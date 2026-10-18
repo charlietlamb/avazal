@@ -65,7 +65,7 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 
 - [ ] `MailAccountStatus` is a tagged union `Connecting | Backfilling | Live | Degraded { reason } | ReauthRequired | Disconnected` with one pure `transition(status, signal)` table. Illegal transitions do not compile.
 - [ ] `SyncCursor` is a tagged union keyed by provider. Gmail holds `{ historyId }`. Outlook later adds per-folder delta links without touching callers.
-- [ ] `MailEvent` is a `Schema.Union` of `message.received`, `message.changed`, `message.deleted`, `mailbox.status_changed`. Payloads carry ids only.
+- [ ] `MailEvent` is a `Schema.Union` of `message.synced`, `message.ready`, `message.deleted`, and `mailbox.status_changed`. `message.synced` means headers, labels, and thread are stored. `message.ready` means the body is fetched, encrypted, and parsed, which is the hook for AI later. Payloads carry ids only.
 - [ ] Tables are `mail_accounts`, `mail_credentials`, `mail_sync_states`, `mail_threads`, `mail_messages`, `mail_message_bodies`, `mail_labels`, `mail_message_labels`, and `mail_events` with a per-account `seq`. Every row carries `organization_id`.
 
 **You see.**
@@ -189,14 +189,14 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 **Files.**
 
 - [ ] Create `packages/jobs/src/job-queue.ts` with the `JobQueue` port, a `JobQueueSqs` layer, and a `JobQueueMemory` layer for tests.
-- [ ] Add a `localstack` service to `docker-compose.yml` with both queues created on boot.
+- [ ] Add a `localstack` service to `docker-compose.yml` with the queue created on boot.
 - [ ] Create `packages/mail/src/services/sync-mailbox.ts` and `backfill-mailbox.ts`.
 - [ ] Create `apps/worker/` as the worker composition root with `bun dev` wiring through turbo.
 
 **Build.**
 
-- [ ] Jobs are a `MailJob` Schema union of `Sync`, `BackfillPage`, and `RenewWatch`, all on `mail-sync.fifo` with `MessageGroupId` set to the account id. One account never runs two jobs at once, so backfill can never race sync on the cursor, while accounts run in parallel. `MessageDeduplicationId` is the account id, job tag, and `historyId`.
-- [ ] `mail-ai` is a standard queue for triage, drafting, and embedding jobs.
+- [ ] Jobs are a `MailJob` Schema union of `Sync`, `HydrateMessages`, `BackfillPage`, and `RenewWatch`, all on `mail-sync.fifo` with `MessageGroupId` set to the account id. One account never runs two jobs at once, so backfill can never race sync on the cursor, while accounts run in parallel. `MessageDeduplicationId` is the account id, job tag, and `historyId`.
+- [ ] `Sync` stores headers and emits `message.synced`, then enqueues `HydrateMessages`, which fetches bodies and emits `message.ready`. The inbox never waits on body fetches.
 - [ ] Extra notifications are harmless because every run reads from the stored cursor. A run with nothing new costs one `history.list` call.
 - [ ] `RateLimited { retryAfter }` hides the message with `ChangeMessageVisibility` until the retry time. Poison messages move to a dead-letter queue after five receives.
 - [ ] `apps/worker/src/main.ts` is one Effect program. It yields `JobQueue` and `MailSync` and routes each job with `Match.valueTags`. `JobQueue.consume` is a bounded-concurrency `Stream` over long-polled batches.
@@ -206,7 +206,7 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 
 **You see.**
 
-- [ ] Sending an email to a connected test mailbox inserts one `message.received` row in `mail_events` within ten seconds.
+- [ ] Sending an email to a connected test mailbox inserts one `message.synced` row and then one `message.ready` row in `mail_events` within ten seconds.
 
 **Verify, unit.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
@@ -216,7 +216,7 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 
 - [ ] Lane 1. Connect a mailbox. Save `lane-1.png`. Pass when it reaches `Live` and `mail_messages` holds the last 30 days of headers.
 - [ ] Lane 2. Kill the worker mid-backfill and restart it. Save `lane-2.png`. Pass when backfill resumes from the stored page token and no message row is duplicated.
-- [ ] Lane 3. Send ten emails in one minute. Save `lane-3.png`. Pass when ten `message.received` events exist and the worker log never shows two overlapping runs for one account.
+- [ ] Lane 3. Send ten emails in one minute. Save `lane-3.png`. Pass when ten `message.synced` and ten `message.ready` events exist and the worker log never shows two overlapping runs for one account.
 
 **Verify, perf.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
@@ -246,7 +246,6 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 - [ ] The webhook verifies the Pub/Sub OIDC token against audience `https://api.avazal.com/webhooks/gmail` and service account `gmail-push-invoker@avazal-prod.iam.gserviceaccount.com`, enqueues `sync-mailbox`, and returns 204 without calling Gmail.
 - [ ] Inserting into `mail_events` issues `NOTIFY mail_events` with the account id. The SSE route sends `{ accountId, seq }` hints and the client pulls events after its last `seq`.
 - [ ] EventBridge Scheduler sends a daily `renew-watches` message and a five-minute `sweep-stale` message. Each fans out per account onto `mail-sync.fifo`. Rising sweep counts reveal a dead subscription.
-- [ ] A relay reads new `mail_events` rows past its stored offset and sends AI jobs to `mail-ai`. The events table is the outbox, so no job is lost when SQS is briefly down.
 
 **You see.**
 
@@ -330,9 +329,9 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 
 **Build.**
 
-- [ ] One ECS Fargate ARM64 task of 0.25 vCPU and 0.5 GB in us-east-2, public subnet, no NAT gateway. Secrets come from `avazal/server/core/*` plus the two queue URLs. The task role may only send, receive, delete, and change visibility on those queues.
+- [ ] One ECS Fargate ARM64 task of 0.25 vCPU and 0.5 GB in us-east-2, public subnet, no NAT gateway. Secrets come from `avazal/server/core/*` plus the queue URL. The task role may only send, receive, delete, and change visibility on that queue.
 - [ ] The deploy workflow builds the image tagged by commit SHA and updates the service to that tag, the same lesson as the server deploy.
-- [ ] `infra/worker.sh` also creates the two SQS queues with their dead-letter queues and the two EventBridge Scheduler schedules, idempotently.
+- [ ] `infra/worker.sh` also creates the SQS queue with their dead-letter queues and the two EventBridge Scheduler schedules, idempotently.
 - [ ] Production push turns on. `gmail-push-sub` already targets the webhook route.
 
 **You see.**
