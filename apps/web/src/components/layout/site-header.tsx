@@ -1,5 +1,6 @@
 import { Wordmark } from "@avazal/ui/components/wordmark";
 import { Link } from "@tanstack/react-router";
+import { ThemeShortcut } from "@/components/layout/theme-shortcut";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 
 export function SiteHeader() {
@@ -9,6 +10,7 @@ export function SiteHeader() {
         <Wordmark />
       </Link>
       <ThemeToggle />
+      <ThemeShortcut />
     </header>
   );
 }

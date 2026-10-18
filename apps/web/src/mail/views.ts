@@ -56,5 +56,18 @@ const VIEWS = [
 
 export type ViewId = (typeof VIEWS)[number]["id"];
 
+export const DEFAULT_VIEW: ViewId = "needs-reply";
+
+export const INBOX_TABS = VIEWS.filter((view) => view.kind === "tab");
+
+export const findView = (id: string): View | undefined =>
+  VIEWS.find((view) => view.id === id);
+
+export const isViewId = (id: string): id is ViewId =>
+  findView(id) !== undefined;
+
 export const viewById = (id: ViewId): View =>
   VIEWS.find((view) => view.id === id) ?? VIEWS[0];
+
+export const breadcrumbFor = (view: View): readonly string[] =>
+  view.kind === "tab" ? ["Inbox", view.label] : [view.label];

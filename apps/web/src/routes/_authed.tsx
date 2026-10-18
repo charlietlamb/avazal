@@ -1,5 +1,4 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
-import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import { Landing } from "@/components/landing/landing";
 import { getSession } from "@/lib/get-session";
 
@@ -10,11 +9,5 @@ export const Route = createFileRoute("/_authed")({
 
 function AuthedLayout() {
   const { authenticated } = Route.useRouteContext();
-  return authenticated ? (
-    <DashboardShell>
-      <Outlet />
-    </DashboardShell>
-  ) : (
-    <Landing />
-  );
+  return authenticated ? <Outlet /> : <Landing />;
 }

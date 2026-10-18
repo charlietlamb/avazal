@@ -3,6 +3,7 @@ import { LANDING_DITHER } from "@avazal/ui/lib/dither-presets";
 import { cn } from "@avazal/ui/lib/utils";
 import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
 import { LandingNav } from "@/components/landing/landing-nav";
+import { ThemeShortcut } from "@/components/layout/theme-shortcut";
 import { LegalLinks } from "@/components/legal/legal-links";
 import { PRIMARY_CTA, SECONDARY_CTA } from "@/lib/link-classes";
 import { CONTACT_URL } from "@/lib/urls";
@@ -12,6 +13,7 @@ export function Landing() {
     <main className="relative isolate min-h-svh overflow-hidden bg-background text-foreground">
       <Dither preset={LANDING_DITHER} />
       <LandingNav />
+      <ThemeShortcut />
       <section className="absolute inset-x-6 bottom-16 flex flex-col gap-8 lg:inset-x-[72px] lg:bottom-[88px] lg:flex-row lg:items-end lg:justify-between lg:gap-12">
         <h1
           className={cn(

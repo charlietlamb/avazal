@@ -151,6 +151,18 @@ const KEYMAP = {
     group: "App",
     when: (context) => !context.menuOpen,
   },
+  "sidebar.toggle": {
+    keys: "mod+b",
+    label: "Toggle sidebar",
+    group: "App",
+    when: (context) => !context.menuOpen,
+  },
+  "list.toggle": {
+    keys: "mod+\\",
+    label: "Toggle list pane",
+    group: "App",
+    when: (context) => !context.menuOpen,
+  },
   "settings.open": {
     keys: "mod+,",
     label: "Settings",
@@ -165,7 +177,9 @@ const KEYMAP = {
   },
 } as const satisfies Record<string, Binding>;
 
-type CommandId = keyof typeof KEYMAP;
+export type CommandId = keyof typeof KEYMAP;
+
+export const keysFor = (id: CommandId) => KEYMAP[id].keys;
 
 const ENTRIES = Object.entries(KEYMAP) as [CommandId, Binding][];
 

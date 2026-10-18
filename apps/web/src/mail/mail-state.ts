@@ -28,7 +28,10 @@ interface Sent extends At {
   readonly messageId: MessageId;
 }
 
-type ComposeFields = Pick<Draft, "to" | "cc" | "bcc" | "subject" | "body">;
+export type ComposeFields = Pick<
+  Draft,
+  "to" | "cc" | "bcc" | "subject" | "body"
+>;
 
 type MailCommand =
   | ThreadCommand<"MarkDone", At>

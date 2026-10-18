@@ -1,7 +1,6 @@
 import { Providers } from "@avazal/ui/components/providers";
 import { HeadContent, Scripts } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { ThemeShortcut } from "@/components/layout/theme-shortcut";
 
 export function RootDocument({ children }: { readonly children: ReactNode }) {
   return (
@@ -10,10 +9,7 @@ export function RootDocument({ children }: { readonly children: ReactNode }) {
         <HeadContent />
       </head>
       <body>
-        <Providers>
-          <ThemeShortcut />
-          {children}
-        </Providers>
+        <Providers>{children}</Providers>
         <Scripts />
       </body>
     </html>
