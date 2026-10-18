@@ -113,11 +113,13 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 - [ ] `MailAccountStatus` is a tagged union `Connecting | Backfilling | Live | Degraded { reason } | ReauthRequired | Disconnected` with one pure `transition(status, signal)` table. Illegal transitions do not compile.
 - [ ] `SyncCursor` is a tagged union keyed by provider. Gmail holds `{ historyId }`. Outlook later adds per-folder delta links without touching callers.
 - [ ] `MailEvent` is a `Schema.Union` of `message.synced`, `message.ready`, `message.deleted`, and `mailbox.status_changed`. `message.synced` means headers, labels, and thread are stored. `message.ready` means the body is fetched, encrypted, and parsed, which is the hook for AI later. Payloads carry ids only.
-- [ ] Tables are `mail_accounts`, `mail_credentials`, `mail_sync_states`, `mail_threads`, `mail_messages`, `mail_message_bodies`, `mail_labels`, `mail_message_labels`, and `mail_events` with a per-account `seq`. Every row carries `organization_id`.
+- [ ] Tables are `mail_accounts`, `mail_sync_states`, `mail_threads`, `mail_messages`, `mail_message_bodies`, `mail_labels`, `mail_message_labels`, and `mail_events` with a per-account `seq`. Every row carries `organization_id`.
+- [ ] There is no credentials table. Better Auth's `account` table owns every OAuth token. `mail_accounts.auth_account_id` references `account.id` with a unique index, so one Better Auth account backs at most one mailbox.
+- [ ] Amend open PR #2 to this shape. It currently ships `mail_credentials`, which is removed.
 
 **You see.**
 
-- [ ] `bun run db:migrate` applies the migration to local Postgres and `\dt mail_*` lists nine tables.
+- [ ] `bun run db:migrate` applies the migration to local Postgres and `\dt mail_*` lists eight tables.
 
 **Verify, unit.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
@@ -142,36 +144,45 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 - [ ] Rebased onto the parent branch, checks green at the head SHA.
 - [ ] The owner appends the PR to the `feat/gmail-sync` stack. The operator lands it bottom-up.
 
-## Connect a Gmail account with encrypted credentials (MAIL-2)
+## Connect a Gmail account through Better Auth (MAIL-2)
 
 **Depends on.** MAIL-1.
 
+Better Auth owns the whole connection. It runs the OAuth dance, PKCE, state, the callback, the `account` row, token encryption at rest, and refresh. Our code reads tokens through one Effect service and reacts to account lifecycle hooks. Rebuild open PR #3 to this shape. Its `packages/vault`, `OAuthClient` port, `seal-grant.ts`, `repositories/credentials.ts`, and `routes/mail/{connect,callback,state-cookie}.ts` are deleted.
+
 **Files.**
 
-- [ ] Create `packages/vault/src/key-vault.ts` with `KeyVault` and two layers, `KeyVaultKms` and `KeyVaultLocal`.
-- [ ] Create `packages/mail/src/services/connect-mailbox.ts` and `packages/mail/src/repositories/credentials.ts`.
-- [ ] Create `apps/server/src/routes/mail/connect.ts` and `callback.ts`.
+- [ ] Edit `packages/auth/src/auth.ts` to add the `genericOAuth` plugin with a `gmail` provider, `account.encryptOAuthTokens: true`, `account.accountLinking.allowDifferentEmails: true`, and the account `databaseHooks`.
+- [ ] Edit `packages/auth/src/config.ts` so the `gmail` provider's authorization and token URLs come from `Config` with Google's URLs as defaults. Tests point them at `GmailFake`.
+- [ ] Create `packages/auth/src/connections.ts` with the `Connections` service, `ConnectionsLive`, and `ConnectionsMemory`.
+- [ ] Rewrite `packages/mail/src/services/mail-tokens.ts` on top of `Connections`. Its `MailTokens.accessToken(accountId)` interface stays as MAIL-3 already consumes it.
+- [ ] Rewrite `packages/mail/src/services/connect-mailbox.ts` as `onAccountLinked` and `onAccountUnlinked`, invoked from the hooks through the server's `ManagedRuntime`.
+- [ ] Add `/oauth2/callback/gmail` redirect URIs for dev and prod to the OAuth clients in `avazal-dev` and `avazal-prod`.
 
 **Build.**
 
-- [ ] `KeyVault.seal` and `open` use envelope encryption. A data key per mail account comes from AWS KMS in production and from a local key in development. Deleting the account's wrapped key shreds its data.
-- [ ] Connect runs Google incremental auth for `gmail.modify` with `access_type=offline` and `prompt=consent`, separate from sign-in.
-- [ ] The callback stores the sealed refresh token, creates the account in `Connecting`, and enqueues the first backfill.
-- [ ] Token refresh is compare-and-set on `expires_at`. `invalid_grant` moves the account to `ReauthRequired`.
+- [ ] Sign-in and mailbox are different providers. `google` stays a social provider with basic scopes for sign-in. `gmail` is a `genericOAuth` provider on Google's endpoints with `openid email https://www.googleapis.com/auth/gmail.modify`, `accessType: "offline"`, `prompt: "consent"`, `pkce: true`, and `disableSignUp: true`. A re-sign-in can never overwrite the mailbox grant.
+- [ ] The web client connects with `authClient.oauth2.link({ providerId: "gmail", callbackURL: "/inbox" })`. Linking a second Gmail adds a second `account` row. A user may connect a Gmail whose address differs from their sign-in email.
+- [ ] `databaseHooks.account.create.after` for `providerId === "gmail"` creates the `mail_accounts` row in `Connecting` under the user's first organization, resolved the same way sign-in resolves it, and enqueues the first `BackfillPage`. A re-link of the same Google account updates the existing row through `account.update.after` and fires `Reconnected` when the mailbox was `ReauthRequired`.
+- [ ] `databaseHooks.account.delete.after` moves the mailbox to `Disconnected` and enqueues `StopWatch`. Unlinking is Better Auth's `/unlink-account`.
+- [ ] `Connections.accessToken({ userId, providerId, accountId })` wraps `auth.api.getAccessToken` in `Effect.tryPromise`, returns `Redacted<string>`, and fails with `ConnectionNotFound` or `TokenUnavailable`. One `withSpan`, account ids annotated, never the token.
+- [ ] Better Auth reports every refresh failure as `FAILED_TO_GET_ACCESS_TOKEN` and cannot tell revoked from transient. `MailTokens` maps the first failure to `Degraded { reason: "token refresh failed" }` and `Transient`, and maps three consecutive failures spanning at least 15 minutes of `Clock` time to `ReauthRequired` and `AuthRevoked`. A success resets the count.
+- [ ] Refresh has no lock in Better Auth. That is safe here because Google refresh tokens do not rotate and `mail-sync.fifo` already runs one job per account at a time.
+- [ ] `GmailFake` gains a `/token` endpoint that honours `revokeToken()` with `invalid_grant`, so the hooks and the degrade path run in integration tests.
 
 **You see.**
 
-- [ ] Connecting `charlielamb200@gmail.com` locally creates one `mail_accounts` row in `Connecting` and a `mail_credentials` row whose token column is ciphertext.
+- [ ] Connecting `charlielamb200@gmail.com` locally creates one `account` row with `provider_id = 'gmail'` whose token columns are ciphertext, and one `mail_accounts` row in `Connecting` pointing at it.
 
 **Verify, unit.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
-- [ ] `packages/vault/tests/key-vault.test.ts` round-trips a literal string and asserts ciphertext differs per account.
-- [ ] `packages/mail/tests/connect-mailbox.test.ts` asserts a second callback for the same Google account updates the credential instead of adding a row.
+- [ ] `packages/mail/tests/mail-tokens.test.ts` runs over `ConnectionsMemory` and `TestClock`. It asserts one failure yields `Degraded`, three failures across 15 minutes yield `ReauthRequired`, and a success in between resets the count.
+- [ ] `packages/mail/tests/connect-mailbox.integration.test.ts` drives Better Auth's link flow against `GmailFake` and asserts a second link of the same Google account updates the mailbox instead of adding a row, and an unlink moves it to `Disconnected`.
 
 **Verify, live.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
-- [ ] Lane 1. Connect both test mailboxes in Chrome. Save `connect.png`. Pass when two accounts exist and `psql` shows no plaintext token.
-- [ ] Lane 2. Revoke access at myaccount.google.com/permissions, then force a refresh. Save `lane-2.png`. Pass when the account reaches `ReauthRequired`.
+- [ ] Lane 1. Sign in as `charlie@useautumn.com`, then connect both test mailboxes in Chrome. Save `connect.png`. Pass when two `gmail` accounts and two mailboxes exist and `psql` shows no plaintext token.
+- [ ] Lane 2. Revoke access at myaccount.google.com/permissions, then force three refreshes 5 minutes apart under a shortened threshold. Save `lane-2.png`. Pass when the mailbox reaches `ReauthRequired` and a re-link returns it to `Live`.
 
 **Verify, perf.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
@@ -199,6 +210,7 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 **Build.**
 
 - [ ] `MailProvider` exposes `profile`, `listPage`, `fetchMessages`, `pullChanges(cursor)`, `ensureWatch`, `stopWatch`, `modify(semanticOp)`, `createDraft`, `send`. It never exposes Gmail labels or history ids to callers.
+- [ ] `GmailProviderLive` takes tokens only from `MailTokens`, which MAIL-2 backs with Better Auth. Rebase open PR #4 onto the rebuilt MAIL-2 and keep its provider code.
 - [ ] `GmailProviderLive` wraps Effect `HttpClient`, decodes every response with `wire.ts` schemas, and batches fetches in groups of 50.
 - [ ] Errors map to `CursorExpired`, `RateLimited { retryAfter }`, `AuthRevoked`, and `Transient`. Only `Transient` retries with `Schedule.exponential` and jitter.
 - [ ] `quota.ts` charges Google's per-method units through an Effect `RateLimiter` per project, with realtime calls ahead of backfill.
@@ -333,7 +345,7 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 **Build.**
 
 - [ ] The inbox lists threads newest first from Postgres and subscribes to the SSE stream. New mail appears without a reload.
-- [ ] A connect button starts MAIL-2's flow. Account status shows when an account is backfilling, degraded, or needs reauth.
+- [ ] A connect button calls `authClient.oauth2.link({ providerId: "gmail" })`. Account status shows when an account is backfilling, degraded, or needs reauth.
 
 **You see.**
 
@@ -430,6 +442,8 @@ An earlier prototype proved pg-boss's `stately` queue collapses bursts per mailb
 - App Runner for the combined server and worker throttles CPU between requests, which would stall background polling, and it stopped taking new customers in April 2026.
 - A separate worker service is the scaling path, not the starting point. Setting `WORKER_ENABLED=false` on API tasks and running a worker-only service splits them with no code change.
 
+- Our own OAuth routes with a per-account KMS vault, the first MAIL-2. It gave precise `invalid_grant` detection and envelope encryption, and lost because Better Auth already owns sign-in, and owning connections too deletes the routes, the state cookie, the credential table, and the refresh code. The cost is app-secret encryption and a heuristic for revoked grants.
+
 ## Appendix C. Risks
 
 - Google quota is 6,000 units per user per minute on new projects. MAIL-3 charges every call and MAIL-4 watches backfill rate.
@@ -440,11 +454,13 @@ An earlier prototype proved pg-boss's `stately` queue collapses bursts per mailb
 - `JobQueue` keeps a swap to BullMQ or Hatchet to one adapter if coalescing becomes necessary.
 - `GmailFake` can drift from real Gmail. The live contract suite from MAIL-0 runs the same scenarios against a real mailbox before MAIL-4 and MAIL-7 merge.
 - The API moves off App Runner in MAIL-7. DNS cutover is reversible until App Runner is deleted.
+- Better Auth encrypts tokens with `BETTER_AUTH_SECRET`. Rotating it without a re-encrypt step strands every token, so rotation needs a migration script before it is ever done.
 - Testing-mode refresh tokens expire after seven days on `avazal-dev`. Reconnect weekly during development.
 
 ## Appendix D. Links and reading list
 
 - Architecture overview at https://claude.ai/artifact/Gn5JYdQGdhubjL4yrrwHQP.
+- AI connections, classification, and drafting follow in `docs/plans/ai-drafting.md`.
 
 - `reports/Gmail sync architecture.md` and `research_notes/Gmail sync architecture/` in the parent `avazal` folder.
 - `research_notes/Gmail sync architecture/job_engines.md` and `research_notes/Gmail sync queue choice/` for the queue decision.
