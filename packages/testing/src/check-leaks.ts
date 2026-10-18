@@ -14,7 +14,7 @@ import {
 const leakedDatabases = Effect.gen(function* () {
   const rows = yield* adminQuery(
     yield* adminDatabaseUrl,
-    `SELECT datname FROM pg_database WHERE datname LIKE '${TEST_DATABASE_PREFIX}%'`
+    `SELECT datname FROM pg_database WHERE starts_with(datname, '${TEST_DATABASE_PREFIX}')`
   );
   return rows.map((row) => String(row.datname));
 });

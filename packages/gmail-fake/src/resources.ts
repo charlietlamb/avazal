@@ -20,19 +20,23 @@ const textPart = (mimeType: string, partId: string, text: string) => ({
   body: { size: Buffer.byteLength(text), data: base64Url(text) },
 });
 
-const fullPayload = (message: StoredMessage) => ({
-  partId: "",
-  mimeType: "multipart/alternative",
-  filename: "",
-  headers: headersOf(message),
-  body: { size: 0 },
-  parts: [
-    textPart("text/plain", "0", message.text),
-    ...(message.html === undefined
-      ? []
-      : [textPart("text/html", "1", message.html)]),
-  ],
-});
+const fullPayload = (message: StoredMessage) =>
+  message.html === undefined
+    ? {
+        ...textPart("text/plain", "", message.text),
+        headers: headersOf(message),
+      }
+    : {
+        partId: "",
+        mimeType: "multipart/alternative",
+        filename: "",
+        headers: headersOf(message),
+        body: { size: 0 },
+        parts: [
+          textPart("text/plain", "0", message.text),
+          textPart("text/html", "1", message.html),
+        ],
+      };
 
 export const messageRef = (message: {
   readonly id: string;
@@ -67,7 +71,11 @@ export const messageResource = (
     );
     return {
       ...minimal,
-      payload: { mimeType: "multipart/alternative", headers },
+      payload: {
+        mimeType:
+          message.html === undefined ? "text/plain" : "multipart/alternative",
+        headers,
+      },
     };
   }
   return { ...minimal, payload: fullPayload(message) };

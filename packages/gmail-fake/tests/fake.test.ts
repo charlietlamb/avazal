@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { Effect, TestContext } from "effect";
+import { Effect, TestClock, TestContext } from "effect";
 import { GmailFake, GmailFakeLive } from "../src/gmail-fake";
 
 const run = (body: Effect.Effect<void, never, GmailFake>) =>
@@ -78,6 +78,8 @@ describe("GmailFake", () => {
 
         yield* fake.rateLimit("30 seconds");
         const limited = yield* call(profile, { headers });
+        const stillLimited = yield* call(profile, { headers });
+        yield* TestClock.adjust("30 seconds");
         const recovered = yield* call(profile, { headers });
         yield* fake.revokeToken();
         const revoked = yield* call(profile, { headers });
@@ -90,6 +92,7 @@ describe("GmailFake", () => {
         expect(limited.body.error.message).toBe(
           "User-rate limit exceeded.  Retry after 1970-01-01T00:00:30.000Z"
         );
+        expect(stillLimited.status).toBe(429);
         expect(recovered.body.emailAddress).toBe("owner@example.com");
         expect(revoked.status).toBe(401);
         expect(refresh.body.error).toBe("invalid_grant");

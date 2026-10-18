@@ -69,7 +69,7 @@ export class Mailbox {
     const message: StoredMessage = {
       id,
       threadId: input.threadId ?? id,
-      labelIds: [...(input.labelIds ?? ["INBOX", "UNREAD"])],
+      labelIds: [...new Set(input.labelIds ?? ["INBOX", "UNREAD"])],
       internalDate: input.internalDate ?? now,
       historyId,
       from: input.from,
@@ -79,7 +79,7 @@ export class Mailbox {
       html: input.html,
     };
     this.messages.set(id, message);
-    return message;
+    return { ...message, labelIds: [...message.labelIds] };
   }
 
   remove(id: string) {
@@ -97,8 +97,15 @@ export class Mailbox {
     if (!message) {
       return;
     }
-    const added = add.filter((label) => !message.labelIds.includes(label));
-    const removed = remove.filter((label) => message.labelIds.includes(label));
+    const added = [...new Set(add)].filter(
+      (label) => !message.labelIds.includes(label)
+    );
+    const removed = [...new Set(remove)].filter((label) =>
+      message.labelIds.includes(label)
+    );
+    if (added.length === 0 && removed.length === 0) {
+      return message;
+    }
     const labelIds = [
       ...message.labelIds.filter((label) => !removed.includes(label)),
       ...added,
@@ -127,7 +134,7 @@ export class Mailbox {
 
   newestFirst() {
     return [...this.messages.values()].sort(
-      (a, b) => b.internalDate - a.internalDate
+      (a, b) => b.internalDate - a.internalDate || b.historyId - a.historyId
     );
   }
 }

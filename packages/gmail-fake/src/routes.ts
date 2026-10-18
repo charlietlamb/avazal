@@ -270,6 +270,7 @@ const authorized = (state: FakeState, request: Request) => {
 const guarded = (
   state: FakeState,
   request: Request,
+  now: number,
   run: () => Promise<Response>
 ) => {
   if (!authorized(state, request)) {
@@ -281,9 +282,8 @@ const guarded = (
       )
     );
   }
-  if (state.rateLimitedUntil !== undefined) {
+  if (state.rateLimitedUntil !== undefined && now < state.rateLimitedUntil) {
     const retryAt = new Date(state.rateLimitedUntil).toISOString();
-    state.rateLimitedUntil = undefined;
     return Promise.resolve(
       apiError(
         429,
@@ -360,11 +360,15 @@ export const handle = (state: FakeState, request: Request, now: number) => {
     return tokenResponse(state, request);
   }
   if (url.pathname === "/batch/gmail/v1" && request.method === "POST") {
-    return guarded(state, request, () => batchResponse(state, request, now));
+    return guarded(state, request, now, () =>
+      batchResponse(state, request, now)
+    );
   }
   if (url.pathname.startsWith(API_PREFIX)) {
     state.requests.push({ method: request.method, path: url.pathname });
-    return guarded(state, request, () => routeApi(state, request, url, now));
+    return guarded(state, request, now, () =>
+      routeApi(state, request, url, now)
+    );
   }
   return Promise.resolve(notFound());
 };

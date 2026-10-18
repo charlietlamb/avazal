@@ -35,47 +35,50 @@ it.layer(Harness)("integration harness", (it) => {
     })
   );
 
-  it.effect("round-trips a FIFO message with a five-receive redrive", () =>
-    Effect.gen(function* () {
-      const { client, queueUrl } = yield* TestQueue;
-      yield* Effect.promise(() =>
-        client.send(
-          new SendMessageCommand({
-            QueueUrl: queueUrl,
-            MessageBody: '{"_tag":"Sync"}',
-            MessageGroupId: "acct_1",
-            MessageDeduplicationId: "acct_1:Sync:1",
-          })
-        )
-      );
-      const received = yield* Effect.promise(() =>
-        client.send(
-          new ReceiveMessageCommand({
-            QueueUrl: queueUrl,
-            WaitTimeSeconds: 1,
-            MessageSystemAttributeNames: ["MessageGroupId"],
-          })
-        )
-      );
-      const attributes = yield* Effect.promise(() =>
-        client.send(
-          new GetQueueAttributesCommand({
-            QueueUrl: queueUrl,
-            AttributeNames: ["RedrivePolicy"],
-          })
-        )
-      );
+  it.effect(
+    "round-trips a FIFO message on a queue with a five-receive redrive policy",
+    () =>
+      Effect.gen(function* () {
+        const { client, queueUrl } = yield* TestQueue;
+        yield* Effect.promise(() =>
+          client.send(
+            new SendMessageCommand({
+              QueueUrl: queueUrl,
+              MessageBody: '{"_tag":"Sync"}',
+              MessageGroupId: "acct_1",
+              MessageDeduplicationId: "acct_1:Sync:1",
+            })
+          )
+        );
+        const received = yield* Effect.promise(() =>
+          client.send(
+            new ReceiveMessageCommand({
+              QueueUrl: queueUrl,
+              WaitTimeSeconds: 1,
+              MessageSystemAttributeNames: ["MessageGroupId"],
+            })
+          )
+        );
+        const attributes = yield* Effect.promise(() =>
+          client.send(
+            new GetQueueAttributesCommand({
+              QueueUrl: queueUrl,
+              AttributeNames: ["RedrivePolicy"],
+            })
+          )
+        );
 
-      expect(
-        received.Messages?.map((message) => [
-          message.Body,
-          message.Attributes?.MessageGroupId,
-        ])
-      ).toEqual([['{"_tag":"Sync"}', "acct_1"]]);
-      expect(
-        JSON.parse(attributes.Attributes?.RedrivePolicy ?? "{}").maxReceiveCount
-      ).toBe(5);
-    })
+        expect(
+          received.Messages?.map((message) => [
+            message.Body,
+            message.Attributes?.MessageGroupId,
+          ])
+        ).toEqual([['{"_tag":"Sync"}', "acct_1"]]);
+        expect(
+          JSON.parse(attributes.Attributes?.RedrivePolicy ?? "{}")
+            .maxReceiveCount
+        ).toBe(5);
+      })
   );
 
   it.effect("serves a scripted Gmail mailbox", () =>
