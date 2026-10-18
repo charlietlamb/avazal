@@ -2,6 +2,7 @@ import { createContext, type Dispatch, type RefObject, use } from "react";
 import type { MailUiAction, MailUiState } from "@/mail/ui-state";
 
 export interface DraftEditorHandle {
+  readonly flush: () => void;
   readonly focus: () => void;
   readonly getBody: () => string;
   readonly setBody: (body: string) => void;

@@ -83,6 +83,7 @@ export function useMailCommands({
   };
 
   const send = () => {
+    editor.current?.flush();
     if (route.composing && route.draftId) {
       const draftId = route.draftId;
       mutate((client) => client.sendCompose(draftId));
