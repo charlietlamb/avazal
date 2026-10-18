@@ -4,14 +4,15 @@ import {
   mailMessage,
   mailMessageBody,
   mailSyncState,
+  mailThread,
 } from "@avazal/db/schema";
-import { and, eq, gt, inArray, isNull } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { type MailAccountId, MailAccountStatus } from "../domain/account";
 import { SyncCursor } from "../domain/cursor";
 import type { MailMessageId } from "../domain/events";
 import type { ProviderMessage } from "../ports/mail-provider";
-import { appendEvents, lockAccount } from "./events";
+import { appendEvents, lockAccount, type Tx } from "./events";
 import { upsertMessages } from "./upsert-messages";
 
 export interface AccountSyncState {
@@ -99,6 +100,38 @@ export class MailStore extends Context.Tag("@avazal/mail/MailStore")<
   MailStoreShape
 >() {}
 
+const CHUNK = 500;
+
+const refreshThreads = async (tx: Tx, threadIds: readonly string[]) => {
+  if (threadIds.length === 0) {
+    return;
+  }
+  await tx.execute(sql`
+    UPDATE ${mailThread} SET
+      subject = latest.subject,
+      snippet = latest.snippet,
+      last_message_at = latest.internal_date
+    FROM (
+      SELECT DISTINCT ON (thread_id) thread_id, subject, snippet, internal_date
+      FROM ${mailMessage}
+      WHERE thread_id IN ${sql`(${sql.join(
+        threadIds.map((id) => sql`${id}`),
+        sql`, `
+      )})`}
+      ORDER BY thread_id, internal_date DESC
+    ) AS latest
+    WHERE ${mailThread.id} = latest.thread_id
+  `);
+  await tx
+    .delete(mailThread)
+    .where(
+      and(
+        inArray(mailThread.id, [...threadIds]),
+        sql`NOT EXISTS (SELECT 1 FROM ${mailMessage} WHERE ${mailMessage.threadId} = ${mailThread.id})`
+      )
+    );
+};
+
 const decodeStatus = Schema.decodeUnknownSync(MailAccountStatus);
 const decodeCursor = Schema.decodeUnknownSync(SyncCursor);
 const encodeCursor = Schema.encodeSync(SyncCursor);
@@ -164,26 +197,43 @@ export const MailStoreLive = Layer.effect(
             .from(mailSyncState)
             .where(eq(mailSyncState.accountId, account.accountId))
             .for("update");
-          const upserted = await upsertMessages(
-            tx,
-            account,
-            batch.headers,
-            newIds,
-            now,
-            batch.synced !== "none"
-          );
-          const deleted =
-            batch.deleted.length === 0
-              ? []
-              : await tx
-                  .delete(mailMessage)
-                  .where(
-                    and(
-                      eq(mailMessage.accountId, account.accountId),
-                      inArray(mailMessage.providerMessageId, [...batch.deleted])
+          const upserted: Awaited<ReturnType<typeof upsertMessages>>[number][] =
+            [];
+          for (let start = 0; start < batch.headers.length; start += CHUNK) {
+            upserted.push(
+              ...(await upsertMessages(
+                tx,
+                account,
+                batch.headers.slice(start, start + CHUNK),
+                newIds.slice(start, start + CHUNK),
+                now,
+                batch.synced !== "none"
+              ))
+            );
+          }
+          const deleted: { id: string; threadId: string }[] = [];
+          for (let start = 0; start < batch.deleted.length; start += CHUNK) {
+            deleted.push(
+              ...(await tx
+                .delete(mailMessage)
+                .where(
+                  and(
+                    eq(mailMessage.accountId, account.accountId),
+                    inArray(
+                      mailMessage.providerMessageId,
+                      batch.deleted.slice(start, start + CHUNK)
                     )
                   )
-                  .returning({ id: mailMessage.id });
+                )
+                .returning({
+                  id: mailMessage.id,
+                  threadId: mailMessage.threadId,
+                }))
+            );
+          }
+          await refreshThreads(tx, [
+            ...new Set(deleted.map((row) => row.threadId)),
+          ]);
           if (batch.synced !== "none") {
             await appendEvents(
               tx,
@@ -394,7 +444,7 @@ export const MailStoreLive = Layer.effect(
             .update(mailSyncState)
             .set({
               backfillPageToken: progress.pageToken,
-              ...(progress.completed ? { backfillCompletedAt: now } : {}),
+              backfillCompletedAt: progress.completed ? now : null,
               updatedAt: now,
             })
             .where(eq(mailSyncState.accountId, accountId))

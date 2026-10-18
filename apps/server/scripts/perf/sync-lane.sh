@@ -31,8 +31,8 @@ cleanup() {
     done
   fi
   for pid in "${PIDS[@]}"; do kill -9 "$pid" 2>/dev/null || true; done
-  aws_local sqs delete-queue --queue-url "$QUEUE_URL" >/dev/null 2>&1 || true
-  aws_local sqs delete-queue --queue-url "$DLQ_URL" >/dev/null 2>&1 || true
+  [ -n "${QUEUE_URL:-}" ] && aws_local sqs delete-queue --queue-url "$QUEUE_URL" >/dev/null 2>&1
+  [ -n "${DLQ_URL:-}" ] && aws_local sqs delete-queue --queue-url "$DLQ_URL" >/dev/null 2>&1
   psql "$ADMIN_URL" -qc "DROP DATABASE IF EXISTS $RUN WITH (FORCE)" >/dev/null 2>&1 || true
   rm -rf "$WORK"
 }
@@ -120,6 +120,7 @@ python3 -c "
 seconds = ($END_MS - $START_MS) / 1000
 rate = $RATE_TOTAL / (seconds / 60)
 print(f'backfill headers={$RATE_TOTAL} seconds={seconds:.1f} headers_per_minute={rate:.0f} budget>=250', 'PASS' if rate >= 250 else 'FAIL')
+raise SystemExit(0 if rate >= 250 else 1)
 "
 
 echo "== perf: delivery to message.synced over $SENDS sends"
@@ -139,6 +140,7 @@ import sys
 values = sorted(float(line) for line in sys.stdin if line.strip())
 p95 = values[min(len(values) - 1, int(0.95 * len(values)))]
 print(f'synced latency samples={len(values)} p50={values[len(values)//2]:.2f}s p95={p95:.2f}s max={values[-1]:.2f}s budget<=10s', 'PASS' if p95 <= 10 else 'FAIL')
+raise SystemExit(0 if p95 <= 10 else 1)
 "
 wait_for "all live messages ready" "[ \$(sql \"select count(*) from mail_events e join mail_messages m on m.id = e.payload->>'messageId' where e.type = 'message.ready' and m.subject like 'live-%' and e.account_id = '$RATE_ACCOUNT'\") -ge $SENDS ]" 60
 sql "select e.type, count(*) from mail_events e join mail_messages m on m.id = e.payload->>'messageId' where m.subject like 'live-%' and e.account_id = '$RATE_ACCOUNT' group by e.type order by e.type"

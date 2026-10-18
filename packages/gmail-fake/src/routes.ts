@@ -69,7 +69,6 @@ const listMessages = (state: FakeState, url: URL) => {
     .filter(
       (message) =>
         includeSpamTrash ||
-        labelIds.length > 0 ||
         !message.labelIds.some((label) => label === "SPAM" || label === "TRASH")
     )
     .filter((message) => after === undefined || message.internalDate > after)

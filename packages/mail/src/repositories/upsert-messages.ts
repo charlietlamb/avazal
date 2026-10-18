@@ -161,6 +161,7 @@ export const upsertMessages = async (
       set: {
         snippet: sql`excluded.snippet`,
         syncedAt: sql`excluded.synced_at`,
+        needsBody: sql`${mailMessage.needsBody} OR excluded.needs_body`,
       },
     })
     .returning({

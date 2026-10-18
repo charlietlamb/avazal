@@ -38,7 +38,10 @@ const program = Effect.gen(function* () {
       .innerJoin(user, eq(user.id, mailAccount.userId))
       .where(eq(user.email, `${slug}@acme.test`))
   );
-  yield* Console.log(row?.id ?? "no mailbox");
+  if (!row) {
+    return yield* Effect.die("linking created no mailbox");
+  }
+  yield* Console.log(row.id);
 });
 
 Effect.runPromise(

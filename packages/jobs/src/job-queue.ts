@@ -89,7 +89,7 @@ export const JobQueueConfigLive = Layer.effect(
     visibilityTimeoutSeconds: Config.integer(
       "MAIL_QUEUE_VISIBILITY_SECONDS"
     ).pipe(Config.withDefault(60)),
-    batchSize: Config.succeed(10),
+    batchSize: Config.succeed(1),
     concurrency: Config.integer("MAIL_WORKER_CONCURRENCY").pipe(
       Config.withDefault(10)
     ),

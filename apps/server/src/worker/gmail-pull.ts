@@ -6,6 +6,7 @@ import {
   HttpClientResponse,
 } from "@effect/platform";
 import {
+  Cause,
   Clock,
   Config,
   Context,
@@ -186,7 +187,9 @@ export const GmailPullLive = Layer.scopedDiscard(
     yield* Effect.forkScoped(
       pullLoop(config.value).pipe(
         Effect.catchAllCause((cause) =>
-          Effect.logError("gmail pull subscriber restarting", cause)
+          Cause.isInterruptedOnly(cause)
+            ? Effect.failCause(cause)
+            : Effect.logError("gmail pull subscriber restarting", cause)
         ),
         Effect.zipRight(Effect.sleep("5 seconds")),
         Effect.forever
