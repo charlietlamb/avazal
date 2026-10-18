@@ -9,6 +9,7 @@ COPY apps/web/package.json ./apps/web/
 COPY packages/auth/package.json ./packages/auth/
 COPY packages/db/package.json ./packages/db/
 COPY packages/email/package.json ./packages/email/
+COPY packages/gmail/package.json ./packages/gmail/
 COPY packages/gmail-fake/package.json ./packages/gmail-fake/
 COPY packages/ids/package.json ./packages/ids/
 COPY packages/mail/package.json ./packages/mail/
