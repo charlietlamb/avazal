@@ -38,7 +38,7 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 ### Boot recipe
 
 - [ ] `git fetch origin feat/gmail-sync && git checkout <head SHA>`.
-- [ ] `bun install && bun run db:setup && bun dev`, then wait for `server listening` and the worker's `queues ready` log line.
+- [ ] `bun install && bun run db:setup && bun dev`, then wait for `server listening` and the worker's `polling sqs` log line. Locally the worker uses LocalStack SQS from `docker-compose.yml`.
 - [ ] Drive the web surface through Claude in Chrome and the API through `curl`. Save screenshots to `/tmp/mail-<pr-id>/`.
 - [ ] Read these before the first PR. `AGENTS.md` skills under `.agents/skills/effect-best-practises`, `~/.agents/skills/effect-service-design/SKILL.md`, `~/.agents/skills/repo-map/SKILL.md`, `~/.agents/skills/code-standards/SKILL.md`, and `reports/Gmail sync architecture.md` in the parent `avazal` folder.
 - [ ] Follow repo conventions over skill defaults. Effect 3.21 with `Context.Tag` and `XLive` layers. Drizzle schema under `packages/db/src/schema/<area>`. No `//` comments.
@@ -182,19 +182,23 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 - [ ] Rebased onto the parent branch, checks green at the head SHA.
 - [ ] The owner appends the PR to the `feat/gmail-sync` stack. The operator lands it bottom-up.
 
-## Sync mailboxes in a pg-boss worker (MAIL-4)
+## Sync mailboxes in an SQS worker (MAIL-4)
 
 **Depends on.** MAIL-3.
 
 **Files.**
 
-- [ ] Create `packages/jobs/src/job-queue.ts` with the `JobQueue` port and `JobQueuePgBoss` layer.
+- [ ] Create `packages/jobs/src/job-queue.ts` with the `JobQueue` port, a `JobQueueSqs` layer, and a `JobQueueMemory` layer for tests.
+- [ ] Add a `localstack` service to `docker-compose.yml` with the three queues created on boot.
 - [ ] Create `packages/mail/src/services/sync-mailbox.ts` and `backfill-mailbox.ts`.
 - [ ] Create `apps/worker/` as the worker composition root with `bun dev` wiring through turbo.
 
 **Build.**
 
-- [ ] Queue `sync-mailbox` uses policy `stately` with `singletonKey` set to the account id. Bursts collapse to one queued run and runs never overlap per mailbox, as proven in Appendix A.
+- [ ] Queues are `mail-sync.fifo`, `mail-backfill.fifo`, and `mail-ai` standard. FIFO `MessageGroupId` is the account id, so one account never runs two jobs at once while accounts run in parallel. `MessageDeduplicationId` is the account id plus the notified `historyId`.
+- [ ] Extra notifications are harmless because every run reads from the stored cursor. A run with nothing new costs one `history.list` call.
+- [ ] `RateLimited { retryAfter }` hides the message with `ChangeMessageVisibility` until the retry time. Poison messages move to a dead-letter queue after five receives.
+- [ ] The worker long-polls `mail-sync.fifo` before `mail-backfill.fifo`, so realtime work always wins.
 - [ ] `SyncMailbox` pulls changes from the stored cursor, upserts messages, labels and threads, inserts `mail_events`, and advances the cursor monotonically, all in one transaction. `CursorExpired` re-lists the last seven days and resets the cursor.
 - [ ] `BackfillMailbox` runs in pages at lower priority. It stores its page token in `mail_sync_states` and re-enqueues itself, so a crash resumes at the last committed page. Headers first, then bodies for the user's sent mail.
 - [ ] Locally a `gmail-pull` subscriber enqueues `sync-mailbox` for the notified account.
@@ -211,7 +215,7 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 
 - [ ] Lane 1. Connect a mailbox. Save `lane-1.png`. Pass when it reaches `Live` and `mail_messages` holds the last 30 days of headers.
 - [ ] Lane 2. Kill the worker mid-backfill and restart it. Save `lane-2.png`. Pass when backfill resumes from the stored page token and no message row is duplicated.
-- [ ] Lane 3. Send ten emails in one minute. Save `lane-3.png`. Pass when ten `message.received` events exist and the pg-boss table never holds two active `sync-mailbox` jobs for one account.
+- [ ] Lane 3. Send ten emails in one minute. Save `lane-3.png`. Pass when ten `message.received` events exist and the worker log never shows two overlapping runs for one account.
 
 **Verify, perf.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
@@ -240,7 +244,8 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 
 - [ ] The webhook verifies the Pub/Sub OIDC token against audience `https://api.avazal.com/webhooks/gmail` and service account `gmail-push-invoker@avazal-prod.iam.gserviceaccount.com`, enqueues `sync-mailbox`, and returns 204 without calling Gmail.
 - [ ] Inserting into `mail_events` issues `NOTIFY mail_events` with the account id. The SSE route sends `{ accountId, seq }` hints and the client pulls events after its last `seq`.
-- [ ] A pg-boss cron renews every watch daily with jitter. A second cron re-syncs any mailbox with no sync in five minutes, so a dead subscription shows up as rising sweep counts.
+- [ ] EventBridge Scheduler sends a daily `renew-watches` message and a five-minute `sweep-stale` message. Each fans out per account onto `mail-sync.fifo`. Rising sweep counts reveal a dead subscription.
+- [ ] A relay reads new `mail_events` rows past its stored offset and sends AI jobs to `mail-ai`. The events table is the outbox, so no job is lost when SQS is briefly down.
 
 **You see.**
 
@@ -324,8 +329,9 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 
 **Build.**
 
-- [ ] One ECS Fargate ARM64 task of 0.25 vCPU and 0.5 GB in us-east-2, public subnet, no NAT gateway. Secrets come from `avazal/server/core/*` plus a direct, unpooled `DATABASE_URL_DIRECT` for pg-boss.
+- [ ] One ECS Fargate ARM64 task of 0.25 vCPU and 0.5 GB in us-east-2, public subnet, no NAT gateway. Secrets come from `avazal/server/core/*` plus the three queue URLs. The task role may only send, receive, delete, and change visibility on those queues.
 - [ ] The deploy workflow builds the image tagged by commit SHA and updates the service to that tag, the same lesson as the server deploy.
+- [ ] `infra/worker.sh` also creates the three SQS queues with their dead-letter queues and the two EventBridge Scheduler schedules, idempotently.
 - [ ] Production push turns on. `gmail-push-sub` already targets the webhook route.
 
 **You see.**
@@ -342,10 +348,10 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 
 **Verify, perf.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
-- [ ] Metric. Production arrival to SSE hint at p95. Monthly cost from the AWS pricing calculator.
+- [ ] Metric. Production arrival to SSE hint at p95. Monthly cost of the worker task plus SQS and Scheduler from the AWS pricing calculator.
 - [ ] Probe. Run the metric's measurement at the PR head over the stated sample, scripted under `scripts/perf/`.
 - [ ] Baseline. Trunk lacks the feature, so the rule is an absolute budget. Record that fact.
-- [ ] Rule. Fails above 12 seconds at p95 or above $15 a month for the worker.
+- [ ] Rule. Fails above 12 seconds at p95 or above $15 a month for the worker, queues, and schedules at beta scale.
 
 **Review gate.** None. MAIL-7 is not review-gated.
 
@@ -361,30 +367,30 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 
 ## Appendix A. Prototype evidence
 
-The pg-boss question was settled by running it, not by asking. The prototype is `research_notes/Gmail sync architecture/pgboss-stately-proto.ts`, run on Bun against Postgres 17 with pg-boss 12.38.0. A `stately` queue keyed by mailbox received 30 sends in three bursts. The measured result was three runs, in which mailbox A's two runs never overlapped, mailbox B ran in parallel, a burst during an active run produced exactly one follow-up, and pickup took about 0.5 seconds.
+An earlier prototype proved pg-boss's `stately` queue collapses bursts per mailbox on Bun, in `research_notes/Gmail sync architecture/pgboss-stately-proto.ts`. The plan moved to SQS after deeper research in `research_notes/Gmail sync queue choice/`. SQS FIFO is not prototyped yet. MAIL-4 lane 3 is the proof that FIFO groups keep one run per account.
 
 ## Appendix B. Alternatives rejected
 
-- Hatchet Cloud covers per-key concurrency, coalescing, and rate limits, but adds a vendor and a second source of job state. It costs about $570 a month at 2,000 mailboxes. It stays the fallback if pg-boss falls short.
-- Temporal has experimental Bun support and fights the Effect runtime.
-- Inngest and Trigger.dev price per execution and pass $1,000 a month at medium scale.
-- DBOS has no official Bun support and a paid dashboard.
-- Effect Cluster and Workflow fit best long term but are unstable in Effect 4 and need 3.22 on the 3.x line. `JobQueue` stays engine-agnostic so the worker can move later.
-- SQS FIFO with Lambda dedupes only within five minutes and has no priority.
+- A Postgres queue with pg-boss works and collapses bursts natively. It lost because it shares the app database, where long transactions stall dequeue, and because Neon's pooler blocks LISTEN and session locks.
+- BullMQ on Valkey is the only open-source option with built-in "one running, one pending" per key. It lost because it adds a Redis service at about $25 to $60 a month, and cursor-based sync makes the coalescing unnecessary.
+- Hatchet Cloud covers every requirement but adds a vendor and costs about $570 a month at 2,000 mailboxes.
+- Temporal, Inngest, Trigger.dev, and Restate cost $300 to $800 a month at 2,000 mailboxes, and Temporal's Bun support is experimental.
+- Kafka, NATS, and RabbitMQ give per-key ordering but no coalescing, with far more to operate than this scale needs.
+- Effect Cluster fits best long term but is unstable. `JobQueue` stays engine-agnostic so the worker can move later.
 - App Runner for the worker bills CPU only while serving requests and stopped taking new customers in April 2026.
-- Nylas and other providers were rejected earlier. See the build-vs-buy section of the architecture report.
 
 ## Appendix C. Risks
 
 - Google quota is 6,000 units per user per minute on new projects. MAIL-3 charges every call and MAIL-4 watches backfill rate.
 - History cursors can expire in hours. MAIL-4 owns the resync path and its test.
 - Pub/Sub can drop notifications. MAIL-5's sweep cron is the safety net and its rate is the alarm.
-- A Postgres queue keeps Neon from scaling to zero, about $19 a month at 0.25 CU. MAIL-7 records the real figure.
-- pg-boss has one main maintainer. `JobQueue` keeps the swap to Hatchet to one adapter.
+- SQS FIFO delivers every notification. MAIL-4 lane 3 checks that duplicates stay no-ops and quota stays inside budget.
+- SQS FIFO has no per-message delay. Retries rely on `ChangeMessageVisibility`, capped at 12 hours.
+- `JobQueue` keeps a swap to BullMQ or Hatchet to one adapter if coalescing becomes necessary.
 - Testing-mode refresh tokens expire after seven days on `avazal-dev`. Reconnect weekly during development.
 
 ## Appendix D. Links and reading list
 
 - `reports/Gmail sync architecture.md` and `research_notes/Gmail sync architecture/` in the parent `avazal` folder.
-- `research_notes/Gmail sync architecture/job_engines.md` for the engine comparison.
+- `research_notes/Gmail sync architecture/job_engines.md` and `research_notes/Gmail sync queue choice/` for the queue decision.
 - MAIL-3 and MAIL-4 get `~/.agents/skills/how/SKILL.md` before editing. MAIL-4 gets `~/.agents/skills/interrogate/SKILL.md` on its sync transaction.
