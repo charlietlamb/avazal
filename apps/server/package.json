@@ -11,7 +11,10 @@
     "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'",
     "perf:sync": "bash scripts/perf/sync-lane.sh",
     "perf:fake-gmail": "bun scripts/perf/fake-gmail.ts",
-    "perf:connect-fake": "bun scripts/perf/connect-fake.ts"
+    "perf:connect-fake": "bun scripts/perf/connect-fake.ts",
+    "perf:push": "bash scripts/perf/push-lane.sh",
+    "perf:push-signer": "bun scripts/perf/push-signer.ts",
+    "perf:push-probe": "bun scripts/perf/push-lane.ts"
   },
   "dependencies": {
     "@avazal/auth": "workspace:*",
@@ -29,6 +32,7 @@
   "devDependencies": {
     "@avazal/gmail-fake": "workspace:*",
     "@avazal/testing": "workspace:*",
+    "@aws-sdk/client-sqs": "catalog:",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
     "drizzle-orm": "catalog:",

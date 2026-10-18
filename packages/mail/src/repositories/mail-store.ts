@@ -1,12 +1,24 @@
 import { Database } from "@avazal/db/client";
 import {
   mailAccount,
+  mailEvent,
   mailMessage,
   mailMessageBody,
   mailSyncState,
   mailThread,
 } from "@avazal/db/schema";
-import { and, eq, gt, inArray, isNull, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  or,
+  sql,
+} from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { type MailAccountId, MailAccountStatus } from "../domain/account";
 import { SyncCursor } from "../domain/cursor";
@@ -24,6 +36,13 @@ export interface AccountSyncState {
 }
 
 export type SyncedEvents = "all" | "inserted" | "none";
+
+export interface StoredEvent {
+  readonly createdAt: Date;
+  readonly payload: unknown;
+  readonly seq: number;
+  readonly type: string;
+}
 
 export interface ChangeBatch {
   readonly cursor: SyncCursor | undefined;
@@ -49,6 +68,12 @@ export interface MailStoreShape {
     accountId: MailAccountId,
     messageIds: readonly MailMessageId[]
   ) => Effect.Effect<void>;
+  readonly eventsAfter: (
+    organizationId: string,
+    accountId: string,
+    after: number,
+    limit: number
+  ) => Effect.Effect<readonly StoredEvent[] | undefined>;
   readonly initCursor: (
     accountId: MailAccountId,
     cursor: SyncCursor,
@@ -84,11 +109,18 @@ export interface MailStoreShape {
     expiresAt: Date,
     now: Date
   ) => Effect.Effect<void>;
+  readonly stalledBackfills: (
+    idleSince: Date
+  ) => Effect.Effect<readonly MailAccountId[]>;
   readonly storeBodies: (
     account: AccountSyncState,
     bodies: readonly SealedBody[],
     now: Date
   ) => Effect.Effect<number>;
+  readonly syncableAccounts: () => Effect.Effect<readonly MailAccountId[]>;
+  readonly watchesDueBefore: (
+    before: Date
+  ) => Effect.Effect<readonly MailAccountId[]>;
   readonly withoutBodies: (
     accountId: MailAccountId,
     providerMessageIds: readonly string[]
@@ -131,6 +163,8 @@ const refreshThreads = async (tx: Tx, threadIds: readonly string[]) => {
       )
     );
 };
+
+const WATCHED_STATUSES = ["Backfilling", "Live", "Degraded"] as const;
 
 const decodeStatus = Schema.decodeUnknownSync(MailAccountStatus);
 const decodeCursor = Schema.decodeUnknownSync(SyncCursor);
@@ -452,6 +486,102 @@ export const MailStoreLive = Layer.effect(
           Effect.asVoid,
           Effect.withSpan("MailStore.setBackfill"),
           Effect.annotateLogs({ accountId })
+        ),
+      eventsAfter: (organizationId, accountId, after, limit) =>
+        query(async () => {
+          const [owner] = await db
+            .select({ id: mailAccount.id })
+            .from(mailAccount)
+            .where(
+              and(
+                eq(mailAccount.id, accountId),
+                eq(mailAccount.organizationId, organizationId)
+              )
+            );
+          if (!owner) {
+            return;
+          }
+          return db
+            .select({
+              seq: mailEvent.seq,
+              type: mailEvent.type,
+              payload: mailEvent.payload,
+              createdAt: mailEvent.createdAt,
+            })
+            .from(mailEvent)
+            .where(
+              and(eq(mailEvent.accountId, accountId), gt(mailEvent.seq, after))
+            )
+            .orderBy(asc(mailEvent.seq))
+            .limit(limit);
+        }).pipe(
+          Effect.withSpan("MailStore.eventsAfter"),
+          Effect.annotateLogs({ accountId })
+        ),
+      watchesDueBefore: (before) =>
+        query(() =>
+          db
+            .select({ id: mailAccount.id })
+            .from(mailAccount)
+            .innerJoin(
+              mailSyncState,
+              eq(mailSyncState.accountId, mailAccount.id)
+            )
+            .where(
+              and(
+                inArray(mailAccount.status, [...WATCHED_STATUSES]),
+                or(
+                  isNull(mailSyncState.watchExpiresAt),
+                  lt(mailSyncState.watchExpiresAt, before)
+                )
+              )
+            )
+        ).pipe(
+          Effect.map((rows) => rows.map((row) => row.id as MailAccountId)),
+          Effect.withSpan("MailStore.watchesDueBefore")
+        ),
+      syncableAccounts: () =>
+        query(() =>
+          db
+            .select({ id: mailAccount.id })
+            .from(mailAccount)
+            .innerJoin(
+              mailSyncState,
+              eq(mailSyncState.accountId, mailAccount.id)
+            )
+            .where(
+              and(
+                inArray(mailAccount.status, [...WATCHED_STATUSES]),
+                isNotNull(mailSyncState.cursor)
+              )
+            )
+        ).pipe(
+          Effect.map((rows) => rows.map((row) => row.id as MailAccountId)),
+          Effect.withSpan("MailStore.syncableAccounts")
+        ),
+      stalledBackfills: (idleSince) =>
+        query(() =>
+          db
+            .select({ id: mailAccount.id })
+            .from(mailAccount)
+            .innerJoin(
+              mailSyncState,
+              eq(mailSyncState.accountId, mailAccount.id)
+            )
+            .where(
+              and(
+                inArray(mailAccount.status, [
+                  "Connecting",
+                  "Backfilling",
+                  "Degraded",
+                ]),
+                isNull(mailSyncState.backfillCompletedAt),
+                lt(mailSyncState.updatedAt, idleSince)
+              )
+            )
+        ).pipe(
+          Effect.map((rows) => rows.map((row) => row.id as MailAccountId)),
+          Effect.withSpan("MailStore.stalledBackfills")
         ),
       setWatchExpiry: (accountId, expiresAt, now) =>
         query(() =>

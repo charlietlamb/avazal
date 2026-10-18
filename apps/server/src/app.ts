@@ -13,6 +13,8 @@ import { Context, Effect, Layer } from "effect";
 import { ServerConfig, ServerConfigLive } from "./config";
 import { MailLive } from "./mail-live";
 import { route } from "./routes";
+import { makeApiHandler } from "./routes/api";
+import { PushVerifierLive } from "./routes/webhooks/push-verifier";
 import { WorkerLive } from "./worker/worker-live";
 
 export class HttpServer extends Context.Tag("@avazal/server/HttpServer")<
@@ -20,17 +22,26 @@ export class HttpServer extends Context.Tag("@avazal/server/HttpServer")<
   Bun.Server<unknown>
 >() {}
 
+const IDLE_TIMEOUT_SECONDS = 120;
+
+export const makeFetch = Effect.gen(function* () {
+  const auth = yield* Auth;
+  const api = yield* makeApiHandler;
+  return (request: Request) => route(request, auth, api);
+});
+
 const HttpServerLive = Layer.scoped(
   HttpServer,
   Effect.gen(function* () {
     const config = yield* ServerConfig;
-    const auth = yield* Auth;
+    const fetch = yield* makeFetch;
     const server = yield* Effect.acquireRelease(
       Effect.sync(() =>
         Bun.serve({
-          fetch: (request) => route(request, auth),
+          fetch,
           hostname: config.host,
           port: config.port,
+          idleTimeout: IDLE_TIMEOUT_SECONDS,
         })
       ),
       (server) => Effect.sync(() => server.stop(true))
@@ -45,7 +56,7 @@ const HttpServerLive = Layer.scoped(
 );
 
 const InfrastructureLive = Layer.mergeAll(
-  DatabaseLive.pipe(Layer.provide(DatabaseConfigLive)),
+  DatabaseLive.pipe(Layer.provideMerge(DatabaseConfigLive)),
   EmailLive.pipe(Layer.provide(EmailConfigLive)),
   AuthConfigLive,
   GmailConfigLive,
@@ -54,7 +65,8 @@ const InfrastructureLive = Layer.mergeAll(
   JobQueueSqs.pipe(
     Layer.provide(Layer.mergeAll(SqsClientLive, JobQueueConfigLive))
   ),
-  Layer.succeed(OrganizationSeeder, { seed: async () => undefined })
+  Layer.succeed(OrganizationSeeder, { seed: async () => undefined }),
+  PushVerifierLive
 );
 
 const AppLive = Layer.mergeAll(ServerConfigLive, MailLive).pipe(

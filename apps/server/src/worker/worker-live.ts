@@ -1,8 +1,9 @@
 import { JobQueue, Outcome } from "@avazal/jobs";
-import { decodeMailJob } from "@avazal/mail/jobs";
+import { decodeMailJob, groupOf } from "@avazal/mail/jobs";
 import { MailSync } from "@avazal/mail/mail-sync";
 import { Config, Effect, Layer, Match } from "effect";
 import { GmailPullConfigLive, GmailPullLive } from "./gmail-pull";
+import { LocalSchedulesLive } from "./local-schedules";
 
 export const MailWorkerLive = Layer.scopedDiscard(
   Effect.gen(function* () {
@@ -13,15 +14,19 @@ export const MailWorkerLive = Layer.scopedDiscard(
       Effect.gen(function* () {
         const job = yield* decodeMailJob(body);
         yield* Match.valueTags(job, {
-          Sync: ({ accountId }) => mailSync.sync(accountId),
+          Sync: ({ accountId, historyId }) =>
+            mailSync.sync(
+              accountId,
+              historyId === undefined ? "sweep" : "push"
+            ),
           HydrateMessages: ({ accountId, messageIds }) =>
             mailSync.hydrateMessages(accountId, messageIds),
           BackfillPage: ({ accountId, ...page }) =>
             mailSync.backfillPage(accountId, page),
           RenewWatch: ({ accountId }) => mailSync.renewWatch(accountId),
-        }).pipe(
-          Effect.annotateLogs({ accountId: job.accountId, job: job._tag })
-        );
+          RenewWatches: () => Effect.asVoid(mailSync.renewWatches()),
+          SweepStale: () => Effect.asVoid(mailSync.sweepStale()),
+        }).pipe(Effect.annotateLogs({ group: groupOf(job), job: job._tag }));
         return Outcome.Done();
       }).pipe(
         Effect.catchTag("RateLimited", ({ retryAfter }) =>
@@ -41,6 +46,7 @@ export const WorkerLive = Layer.unwrapEffect(
       enabled
         ? Layer.mergeAll(
             MailWorkerLive,
+            LocalSchedulesLive,
             GmailPullLive.pipe(Layer.provide(GmailPullConfigLive))
           )
         : Layer.empty

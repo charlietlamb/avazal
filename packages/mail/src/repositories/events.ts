@@ -14,6 +14,8 @@ import { MailEvent } from "../domain/events";
 type Db = typeof Database.Service;
 export type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
+export const MAIL_EVENTS_CHANNEL = "mail_events";
+
 const encodeEvent = Schema.encodeSync(MailEvent);
 const decodeStatus = Schema.decodeUnknownSync(MailAccountStatus);
 
@@ -51,6 +53,13 @@ export const appendEvents = async (
       payload: encodeEvent(event),
       createdAt: now,
     }))
+  );
+  await tx.execute(
+    sql`SELECT pg_notify(${MAIL_EVENTS_CHANNEL}, ${JSON.stringify({
+      accountId: account.accountId,
+      organizationId: account.organizationId,
+      seq: first + events.length - 1,
+    })})`
   );
 };
 
