@@ -1,6 +1,6 @@
 # Gmail sync engine plan
 
-Avazal users connect Gmail and see their inbox update within seconds of mail arriving. This plan builds that engine. Every Gmail change becomes an event in Postgres that the app, AI triage, and later lifecycle marketing consume. The rule the program enforces is that Gmail's history cursor is the only source of truth. Push notifications only wake the engine. The PRs land in order as MAIL-1, MAIL-2, MAIL-3, MAIL-4, MAIL-5, MAIL-6, MAIL-7.
+Avazal users connect Gmail and see their inbox update within seconds of mail arriving. This plan builds that engine. Every Gmail change becomes an event in Postgres that the app, AI triage, and later lifecycle marketing consume. The rule the program enforces is that Gmail's history cursor is the only source of truth. Push notifications only wake the engine. The PRs land in order as MAIL-0, MAIL-1, MAIL-2, MAIL-3, MAIL-4, MAIL-5, MAIL-6, MAIL-7.
 
 ## How to read this
 
@@ -15,14 +15,14 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 ### Arm the program
 
 - [ ] State this plan to the operator, then stop. Start only on the operator's explicit go.
-- [ ] On the operator's go, arm a `/goal` with this text. "Build `docs/plans/gmail-sync.md` as the `feat/gmail-sync` stack, MAIL-1 through MAIL-7 in order. A PR is done only when its unit, live, and perf boxes are checked. The operator lands the stack. Done when MAIL-7's production check passes."
+- [ ] On the operator's go, arm a `/goal` with this text. "Build `docs/plans/gmail-sync.md` as the `feat/gmail-sync` stack, MAIL-0 through MAIL-7 in order. A PR is done only when its unit, live, and perf boxes are checked. The operator lands the stack. Done when MAIL-7's production check passes."
 - [ ] Arm a 30-minute audit tick with `/loop`. Each tick re-reads this plan and the armed goal, checks progress by side effects, and posts a status message only when a PR opened, a verdict changed, or a decision needs the operator.
 - [ ] Re-read `git show origin/main:docs/plans/gmail-sync.md` at every tick.
 
 ### Spawn owners
 
 - [ ] One owner builds the whole stack in order, because every PR depends on the one before it.
-- [ ] Hold the file boundaries. MAIL-1 to MAIL-5 touch `packages/` and `apps/server` and `apps/worker` only. MAIL-6 touches `apps/web` and `apps/server/src/routes/mail`. MAIL-7 touches `apps/worker`, `infra/`, and `.github/`.
+- [ ] Hold the file boundaries. MAIL-0 to MAIL-5 touch `packages/`, `apps/server`, `docker-compose.yml`, and `.github/workflows/ci.yml` only. MAIL-6 touches `apps/web` and `apps/server/src/routes/mail`. MAIL-7 touches `apps/server/Dockerfile`, `infra/`, and `.github/`.
 
 ### PR mechanics, for every PR
 
@@ -38,21 +38,68 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 ### Boot recipe
 
 - [ ] `git fetch origin feat/gmail-sync && git checkout <head SHA>`.
-- [ ] `bun install && bun run db:setup && bun dev`, then wait for `server listening` and the worker's `polling sqs` log line. Locally the worker uses LocalStack SQS from `docker-compose.yml`.
+- [ ] `bun install && bun run db:setup && bun dev`, then wait for `server listening` and the `worker polling` log line. Locally SQS is LocalStack from `docker-compose.yml`.
 - [ ] Drive the web surface through Claude in Chrome and the API through `curl`. Save screenshots to `/tmp/mail-<pr-id>/`.
 - [ ] Read these before the first PR. `AGENTS.md` skills under `.agents/skills/effect-best-practises`, `~/.agents/skills/effect-service-design/SKILL.md`, `~/.agents/skills/repo-map/SKILL.md`, `~/.agents/skills/code-standards/SKILL.md`, and `reports/Gmail sync architecture.md` in the parent `avazal` folder.
 - [ ] Follow repo conventions over skill defaults. Effect 3.21 with `Context.Tag` and `XLive` layers. Drizzle schema under `packages/db/src/schema/<area>`. No `//` comments.
+- [ ] Follow the repo `effect` skill. Time comes from `Clock`, never `Date.now()`. Every exported service method has one `Effect.withSpan`. Logs use `Effect.annotateLogs` with ids only and never tokens. Environment comes from `Config`. HTTP routes are Effect `HttpApi` groups in `packages/schema`.
+- [ ] Every service has a production layer and an honest test layer per `effect-service-design`. Tests cross the same interface production callers use.
 
 ### Local loop, for every live check
 
-- [ ] `bun run db:setup && bun dev` starts Postgres, the API on 3003, the web app on 3005, and the worker.
+- [ ] `bun run db:setup && bun dev` starts Postgres, LocalStack SQS, the server on 3003 with the worker layer on, and the web app on 3005.
 - [ ] Gmail credentials come from `~/.config/avazal/google-oauth-dev.json` into `.env.local` as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
 - [ ] Test mailboxes are `charlielamb200@gmail.com` and `charlie@useautumn.com`, the two test users on `avazal-dev`.
 - [ ] Locally the worker pulls notifications from the `gmail-pull` subscription in `avazal-dev`. No public endpoint is needed.
 
-## Model the mail domain and its storage (MAIL-1)
+## Build the integration test harness (MAIL-0)
 
 **Depends on.** None.
+
+**Files.**
+
+- [ ] Create `packages/gmail-fake/` with an in-memory Gmail API server and a scripting service.
+- [ ] Create `packages/testing/src/` with `TestDatabase`, `TestQueue`, `PubSubSigner`, and the `it.layer` helper.
+- [ ] Add `localstack` to `docker-compose.yml` and as a service in `.github/workflows/ci.yml`, alongside Postgres.
+
+**Build.**
+
+- [ ] `GmailFake` is a `Bun.serve` server acquired in an Effect scope. It implements the Gmail endpoints the adapter calls (profile, messages list and get, batch, history list, watch, stop, drafts, send) over an in-memory mailbox. `GmailFakeControl` scripts it with `deliver(message)`, `expireHistory()`, `rateLimit(seconds)`, and `revokeToken()`.
+- [ ] `TestDatabase` creates a fresh schema per test file, runs the Drizzle migrations, and drops it on scope close.
+- [ ] `TestQueue` creates uniquely named FIFO and dead-letter queues in LocalStack per test file.
+- [ ] `PubSubSigner` signs push requests with a test key, and the webhook's verifier reads its JWKS from `Config` so tests swap keys without code paths.
+- [ ] Tests run with `TestClock`, so backoff, watch expiry, and the five-minute sweep advance without real waiting.
+- [ ] Three tiers. Unit tests cover pure code with no layers. Integration tests run real services over `TestDatabase`, `TestQueue`, and `GmailFake`, in CI. A live contract suite runs the same scenarios against the real `charlielamb200@gmail.com` mailbox on demand, which keeps `GmailFake` honest.
+
+**You see.**
+
+- [ ] `bun run test:integration` boots Postgres, LocalStack, and `GmailFake`, runs a smoke test, and tears everything down.
+
+**Verify, unit.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
+
+- [ ] `packages/gmail-fake/tests/fake.test.ts` delivers a literal message and asserts `history.list` returns it with an advanced `historyId`, and that `expireHistory()` makes the next call return 404.
+
+**Verify, live.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
+
+- [ ] Lane 1. Run `bun run test:integration` in CI. Save `lane-1.png` of the green job. Pass when the smoke test passes and the run leaves no LocalStack queues or Postgres schemas behind.
+
+**Verify, perf.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
+
+- [ ] Metric. Wall time of `bun run test:integration`.
+- [ ] Probe. Time the CI step.
+- [ ] Baseline. Trunk has no integration suite. Record that fact.
+- [ ] Rule. Fails above 90 seconds for the smoke suite.
+
+**Review gate.** None. MAIL-0 is not review-gated.
+
+**Merge.**
+
+- [ ] Rebased onto the parent branch, checks green at the head SHA.
+- [ ] The owner appends the PR to the `feat/gmail-sync` stack. The operator lands it bottom-up.
+
+## Model the mail domain and its storage (MAIL-1)
+
+**Depends on.** MAIL-0.
 
 **Files.**
 
@@ -162,7 +209,7 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 
 **Verify, unit.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
-- [ ] `packages/gmail/tests/gmail-provider.test.ts` replays recorded Gmail responses through an `HttpClient` test layer and asserts literal decoded values, a 404 history response becoming `CursorExpired`, and a 429 becoming `RateLimited`.
+- [ ] `packages/gmail/tests/gmail-provider.integration.test.ts` points `GmailProviderLive` at `GmailFake` and asserts literal decoded values, `expireHistory()` becoming `CursorExpired`, `rateLimit(30)` becoming `RateLimited { retryAfter: 30 seconds }`, and `revokeToken()` becoming `AuthRevoked`.
 
 **Verify, live.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
@@ -191,7 +238,7 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 - [ ] Create `packages/jobs/src/job-queue.ts` with the `JobQueue` port, a `JobQueueSqs` layer, and a `JobQueueMemory` layer for tests.
 - [ ] Add a `localstack` service to `docker-compose.yml` with the queue created on boot.
 - [ ] Create `packages/mail/src/services/sync-mailbox.ts` and `backfill-mailbox.ts`.
-- [ ] Create `apps/worker/` as the worker composition root with `bun dev` wiring through turbo.
+- [ ] Create `apps/server/src/worker/worker-live.ts` with the `WorkerLive` layer, merged into the server's layer graph when `Config` `WORKER_ENABLED` is true.
 
 **Build.**
 
@@ -199,7 +246,7 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 - [ ] `Sync` stores headers and emits `message.synced`, then enqueues `HydrateMessages`, which fetches bodies and emits `message.ready`. The inbox never waits on body fetches.
 - [ ] Extra notifications are harmless because every run reads from the stored cursor. A run with nothing new costs one `history.list` call.
 - [ ] `RateLimited { retryAfter }` hides the message with `ChangeMessageVisibility` until the retry time. Poison messages move to a dead-letter queue after five receives.
-- [ ] `apps/worker/src/main.ts` is one Effect program. It yields `JobQueue` and `MailSync` and routes each job with `Match.valueTags`. `JobQueue.consume` is a bounded-concurrency `Stream` over long-polled batches.
+- [ ] `WorkerLive` is one scoped Effect forked with `Layer.scopedDiscard`. It yields `JobQueue` and `MailSync` and routes each job with `Match.valueTags`. `JobQueue.consume` is a bounded-concurrency `Stream` over long-polled batches, and shutdown drains in-flight jobs.
 - [ ] `SyncMailbox` pulls changes from the stored cursor, upserts messages, labels and threads, inserts `mail_events`, and advances the cursor monotonically, all in one transaction. `CursorExpired` re-lists the last seven days and resets the cursor.
 - [ ] `BackfillPage` handles one page, stores its page token in `mail_sync_states`, and enqueues the next page into the same group, so realtime syncs interleave between pages and a crash resumes at the last committed page. Headers first, then bodies for the user's sent mail.
 - [ ] Locally a `gmail-pull` subscriber enqueues `sync-mailbox` for the notified account.
@@ -210,7 +257,7 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 
 **Verify, unit.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
-- [ ] `packages/mail/tests/sync-mailbox.test.ts` runs the service against a fake `MailProvider` and real Postgres. It asserts a duplicate change set produces no new events, an expired cursor triggers the resync path, and the cursor never moves backward.
+- [ ] `packages/mail/tests/sync-mailbox.integration.test.ts` runs `WorkerLive` over `TestDatabase`, `TestQueue`, and `GmailFake`. It asserts a delivered message yields `message.synced` then `message.ready`, a duplicate notification adds no event, `expireHistory()` triggers the resync path, `rateLimit(30)` defers the job by 30 seconds of `TestClock`, and the cursor never moves backward.
 
 **Verify, live.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
@@ -253,7 +300,7 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 
 **Verify, unit.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
-- [ ] `apps/server/tests/gmail-webhook.test.ts` asserts an unsigned request gets 401 and a valid one enqueues exactly one job.
+- [ ] `apps/server/tests/gmail-webhook.integration.test.ts` posts through `PubSubSigner`. It asserts an unsigned request gets 401, a signed one enqueues exactly one job on `TestQueue`, and an SSE client sees the hint after `GmailFake` delivers.
 
 **Verify, live.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
@@ -318,20 +365,22 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 - [ ] Rebased onto the parent branch, checks green at the head SHA.
 - [ ] The owner appends the PR to the `feat/gmail-sync` stack. The operator lands it bottom-up.
 
-## Deploy the worker to ECS Fargate (MAIL-7)
+## Move the server and worker to ECS Fargate (MAIL-7)
 
 **Depends on.** MAIL-6.
 
 **Files.**
 
-- [ ] Create `apps/worker/Dockerfile` and `.github/workflows/deploy-worker.yml`.
-- [ ] Create `infra/worker.sh`, an idempotent AWS CLI script.
+- [ ] Edit `.github/workflows/deploy-server.yml` to deploy to ECS instead of App Runner.
+- [ ] Create `infra/server.sh`, an idempotent AWS CLI script.
 
 **Build.**
 
-- [ ] One ECS Fargate ARM64 task of 0.25 vCPU and 0.5 GB in us-east-2, public subnet, no NAT gateway. Secrets come from `avazal/server/core/*` plus the queue URL. The task role may only send, receive, delete, and change visibility on that queue.
-- [ ] The deploy workflow builds the image tagged by commit SHA and updates the service to that tag, the same lesson as the server deploy.
-- [ ] `infra/worker.sh` also creates the SQS queue with their dead-letter queues and the two EventBridge Scheduler schedules, idempotently.
+- [ ] One ECS Fargate ARM64 service in us-east-2 runs the existing server image with `WORKER_ENABLED=true`, 0.5 vCPU and 1 GB, in a public subnet with no NAT gateway, behind an Application Load Balancer with an ACM certificate for `api.avazal.com`. The ALB health check is `/healthz`.
+- [ ] Secrets come from `avazal/server/core/*` plus the queue URL. The task role may only send, receive, delete, and change visibility on that queue.
+- [ ] `infra/server.sh` creates the queue, its dead-letter queue, and the two EventBridge Scheduler schedules, idempotently.
+- [ ] The deploy workflow builds the image tagged by commit SHA and updates the service to that tag.
+- [ ] Cut `api.avazal.com` DNS over to the ALB. App Runner stays up until the operator confirms, so the cutover reverses by pointing DNS back.
 - [ ] Production push turns on. `gmail-push-sub` already targets the webhook route.
 
 **You see.**
@@ -340,18 +389,19 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 
 **Verify, unit.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
-- [ ] `bash infra/worker.sh` run twice in a row exits 0 and the second run changes nothing.
+- [ ] `bash infra/server.sh` run twice in a row exits 0 and the second run changes nothing.
 
 **Verify, live.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
-- [ ] Lane 1. Stop the ECS task. Save `lane-1.png`. Pass when ECS restarts it and queued jobs complete.
+- [ ] Lane 1. Stop the ECS task. Save `lane-1.png`. Pass when ECS restarts it, `/healthz` recovers behind the ALB, and queued jobs complete.
+- [ ] Lane 2. After cutover, sign in at www.avazal.com. Save `lane-2.png`. Pass when auth and the live inbox work against the ALB.
 
 **Verify, perf.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
-- [ ] Metric. Production arrival to SSE hint at p95. Monthly cost of the worker task plus SQS and Scheduler from the AWS pricing calculator.
+- [ ] Metric. Production arrival to SSE hint at p95. Monthly cost of the task, the load balancer, SQS, and Scheduler from the AWS pricing calculator.
 - [ ] Probe. Run the metric's measurement at the PR head over the stated sample, scripted under `scripts/perf/`.
 - [ ] Baseline. Trunk lacks the feature, so the rule is an absolute budget. Record that fact.
-- [ ] Rule. Fails above 12 seconds at p95 or above $15 a month for the worker, queues, and schedules at beta scale.
+- [ ] Rule. Fails above 12 seconds at p95 or above $40 a month for the task, load balancer, queue, and schedules at beta scale.
 
 **Review gate.** None. MAIL-7 is not review-gated.
 
@@ -377,7 +427,8 @@ An earlier prototype proved pg-boss's `stately` queue collapses bursts per mailb
 - Temporal, Inngest, Trigger.dev, and Restate cost $300 to $800 a month at 2,000 mailboxes, and Temporal's Bun support is experimental.
 - Kafka, NATS, and RabbitMQ give per-key ordering but no coalescing, with far more to operate than this scale needs.
 - Effect Cluster fits best long term but is unstable. `JobQueue` stays engine-agnostic so the worker can move later.
-- App Runner for the worker bills CPU only while serving requests and stopped taking new customers in April 2026.
+- App Runner for the combined server and worker throttles CPU between requests, which would stall background polling, and it stopped taking new customers in April 2026.
+- A separate worker service is the scaling path, not the starting point. Setting `WORKER_ENABLED=false` on API tasks and running a worker-only service splits them with no code change.
 
 ## Appendix C. Risks
 
@@ -387,6 +438,8 @@ An earlier prototype proved pg-boss's `stately` queue collapses bursts per mailb
 - SQS FIFO delivers every notification. MAIL-4 lane 3 checks that duplicates stay no-ops and quota stays inside budget.
 - SQS FIFO has no per-message delay. Retries rely on `ChangeMessageVisibility`, capped at 12 hours.
 - `JobQueue` keeps a swap to BullMQ or Hatchet to one adapter if coalescing becomes necessary.
+- `GmailFake` can drift from real Gmail. The live contract suite from MAIL-0 runs the same scenarios against a real mailbox before MAIL-4 and MAIL-7 merge.
+- The API moves off App Runner in MAIL-7. DNS cutover is reversible until App Runner is deleted.
 - Testing-mode refresh tokens expire after seven days on `avazal-dev`. Reconnect weekly during development.
 
 ## Appendix D. Links and reading list
