@@ -1,4 +1,4 @@
-import { bigint, jsonb, pgTable, text } from "drizzle-orm/pg-core";
+import { bigint, integer, jsonb, pgTable, text } from "drizzle-orm/pg-core";
 import { mailAccount } from "./accounts";
 import { instant, organizationId, sameTenant } from "./columns";
 
@@ -15,6 +15,8 @@ export const mailSyncState = pgTable(
       .notNull()
       .default(0),
     lastSyncedAt: instant("last_synced_at"),
+    tokenFailures: integer("token_failures").notNull().default(0),
+    tokenFailingSince: instant("token_failing_since"),
     updatedAt: instant("updated_at").notNull(),
   },
   (table) => [

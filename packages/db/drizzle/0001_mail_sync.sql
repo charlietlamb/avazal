@@ -2,25 +2,14 @@ CREATE TABLE "mail_accounts" (
 	"id" text PRIMARY KEY NOT NULL,
 	"organization_id" text NOT NULL,
 	"user_id" text NOT NULL,
+	"auth_account_id" text,
 	"provider" text NOT NULL,
-	"email" text NOT NULL,
+	"email" text,
 	"status" text NOT NULL,
 	"status_reason" text,
 	"created_at" timestamp with time zone NOT NULL,
 	"updated_at" timestamp with time zone NOT NULL,
 	CONSTRAINT "mail_accounts_id_org_key" UNIQUE("id","organization_id")
-);
---> statement-breakpoint
-CREATE TABLE "mail_credentials" (
-	"account_id" text PRIMARY KEY NOT NULL,
-	"organization_id" text NOT NULL,
-	"wrapped_key" text NOT NULL,
-	"sealed_refresh_token" text NOT NULL,
-	"sealed_access_token" text,
-	"access_token_expires_at" timestamp with time zone,
-	"scope" text NOT NULL,
-	"created_at" timestamp with time zone NOT NULL,
-	"updated_at" timestamp with time zone NOT NULL
 );
 --> statement-breakpoint
 CREATE TABLE "mail_events" (
@@ -81,6 +70,8 @@ CREATE TABLE "mail_sync_states" (
 	"watch_expires_at" timestamp with time zone,
 	"last_event_seq" bigint DEFAULT 0 NOT NULL,
 	"last_synced_at" timestamp with time zone,
+	"token_failures" integer DEFAULT 0 NOT NULL,
+	"token_failing_since" timestamp with time zone,
 	"updated_at" timestamp with time zone NOT NULL
 );
 --> statement-breakpoint
@@ -97,7 +88,7 @@ CREATE TABLE "mail_threads" (
 --> statement-breakpoint
 ALTER TABLE "mail_accounts" ADD CONSTRAINT "mail_accounts_organization_id_organization_id_fk" FOREIGN KEY ("organization_id") REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "mail_accounts" ADD CONSTRAINT "mail_accounts_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "mail_credentials" ADD CONSTRAINT "mail_credentials_account_fk" FOREIGN KEY ("account_id","organization_id") REFERENCES "public"."mail_accounts"("id","organization_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "mail_accounts" ADD CONSTRAINT "mail_accounts_auth_account_id_account_id_fk" FOREIGN KEY ("auth_account_id") REFERENCES "public"."account"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "mail_events" ADD CONSTRAINT "mail_events_account_fk" FOREIGN KEY ("account_id","organization_id") REFERENCES "public"."mail_accounts"("id","organization_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "mail_labels" ADD CONSTRAINT "mail_labels_account_fk" FOREIGN KEY ("account_id","organization_id") REFERENCES "public"."mail_accounts"("id","organization_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "mail_messages" ADD CONSTRAINT "mail_messages_account_fk" FOREIGN KEY ("account_id","organization_id") REFERENCES "public"."mail_accounts"("id","organization_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -107,7 +98,8 @@ ALTER TABLE "mail_message_labels" ADD CONSTRAINT "mail_message_labels_message_fk
 ALTER TABLE "mail_message_labels" ADD CONSTRAINT "mail_message_labels_label_fk" FOREIGN KEY ("label_id","organization_id") REFERENCES "public"."mail_labels"("id","organization_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "mail_sync_states" ADD CONSTRAINT "mail_sync_states_account_fk" FOREIGN KEY ("account_id","organization_id") REFERENCES "public"."mail_accounts"("id","organization_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "mail_threads" ADD CONSTRAINT "mail_threads_account_fk" FOREIGN KEY ("account_id","organization_id") REFERENCES "public"."mail_accounts"("id","organization_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-CREATE UNIQUE INDEX "mail_accounts_org_provider_email_idx" ON "mail_accounts" USING btree ("organization_id","provider","email");--> statement-breakpoint
+CREATE UNIQUE INDEX "mail_accounts_auth_account_idx" ON "mail_accounts" USING btree ("auth_account_id");--> statement-breakpoint
+CREATE INDEX "mail_accounts_provider_email_idx" ON "mail_accounts" USING btree ("provider","email");--> statement-breakpoint
 CREATE INDEX "mail_accounts_status_idx" ON "mail_accounts" USING btree ("status");--> statement-breakpoint
 CREATE INDEX "mail_accounts_user_idx" ON "mail_accounts" USING btree ("user_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "mail_labels_account_provider_idx" ON "mail_labels" USING btree ("account_id","provider_label_id");--> statement-breakpoint

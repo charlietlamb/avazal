@@ -1,5 +1,5 @@
 {
-  "id": "4a2ab2c5-b245-4f03-a005-781f4324e09c",
+  "id": "c5529754-5c5f-4ce7-94e3-f006cdaa572e",
   "prevId": "a7e8bd5d-e094-4522-a1e9-b89d9bd662ee",
   "version": "7",
   "dialect": "postgresql",
@@ -254,6 +254,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "auth_account_id": {
+          "name": "auth_account_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "provider": {
           "name": "provider",
           "type": "text",
@@ -264,7 +270,7 @@
           "name": "email",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "status": {
           "name": "status",
@@ -292,15 +298,24 @@
         }
       },
       "indexes": {
-        "mail_accounts_org_provider_email_idx": {
-          "name": "mail_accounts_org_provider_email_idx",
+        "mail_accounts_auth_account_idx": {
+          "name": "mail_accounts_auth_account_idx",
           "columns": [
             {
-              "expression": "organization_id",
+              "expression": "auth_account_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
-            },
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "mail_accounts_provider_email_idx": {
+          "name": "mail_accounts_provider_email_idx",
+          "columns": [
             {
               "expression": "provider",
               "isExpression": false,
@@ -314,7 +329,7 @@
               "nulls": "last"
             }
           ],
-          "isUnique": true,
+          "isUnique": false,
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -368,6 +383,15 @@
           "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
+        },
+        "mail_accounts_auth_account_id_account_id_fk": {
+          "name": "mail_accounts_auth_account_id_account_id_fk",
+          "tableFrom": "mail_accounts",
+          "tableTo": "account",
+          "columnsFrom": ["auth_account_id"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -378,83 +402,6 @@
           "columns": ["id", "organization_id"]
         }
       },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.mail_credentials": {
-      "name": "mail_credentials",
-      "schema": "",
-      "columns": {
-        "account_id": {
-          "name": "account_id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "organization_id": {
-          "name": "organization_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "wrapped_key": {
-          "name": "wrapped_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "sealed_refresh_token": {
-          "name": "sealed_refresh_token",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "sealed_access_token": {
-          "name": "sealed_access_token",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "access_token_expires_at": {
-          "name": "access_token_expires_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "scope": {
-          "name": "scope",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "mail_credentials_account_fk": {
-          "name": "mail_credentials_account_fk",
-          "tableFrom": "mail_credentials",
-          "tableTo": "mail_accounts",
-          "columnsFrom": ["account_id", "organization_id"],
-          "columnsTo": ["id", "organization_id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -918,6 +865,19 @@
         },
         "last_synced_at": {
           "name": "last_synced_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "token_failures": {
+          "name": "token_failures",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "token_failing_since": {
+          "name": "token_failing_since",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false

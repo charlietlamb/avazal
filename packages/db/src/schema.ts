@@ -6,7 +6,6 @@ import { session } from "./schema/auth/sessions";
 import { user } from "./schema/auth/users";
 import { verification } from "./schema/auth/verifications";
 import { mailAccount } from "./schema/mail/accounts";
-import { mailCredential } from "./schema/mail/credentials";
 import { mailEvent } from "./schema/mail/events";
 import { mailLabel } from "./schema/mail/labels";
 import { mailMessageBody } from "./schema/mail/message-bodies";
@@ -23,7 +22,6 @@ export { session } from "./schema/auth/sessions";
 export { user } from "./schema/auth/users";
 export { verification } from "./schema/auth/verifications";
 export { mailAccount } from "./schema/mail/accounts";
-export { mailCredential } from "./schema/mail/credentials";
 export { mailEvent } from "./schema/mail/events";
 export { mailLabel } from "./schema/mail/labels";
 export { mailMessageBody } from "./schema/mail/message-bodies";
@@ -41,7 +39,6 @@ export const schema = {
   user,
   verification,
   mailAccount,
-  mailCredential,
   mailEvent,
   mailLabel,
   mailMessage,
