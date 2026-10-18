@@ -18,6 +18,8 @@
     "effect": "catalog:"
   },
   "devDependencies": {
+    "@avazal/db": "workspace:*",
+    "@avazal/testing": "workspace:*",
     "@types/bun": "catalog:",
     "typescript": "catalog:"
   }

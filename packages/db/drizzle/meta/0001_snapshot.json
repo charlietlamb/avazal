@@ -1,5 +1,5 @@
 {
-  "id": "fa7ab3cb-ac55-46ed-8d72-7e7e3f5b9271",
+  "id": "4a2ab2c5-b245-4f03-a005-781f4324e09c",
   "prevId": "a7e8bd5d-e094-4522-a1e9-b89d9bd662ee",
   "version": "7",
   "dialect": "postgresql",
@@ -333,6 +333,21 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "mail_accounts_user_idx": {
+          "name": "mail_accounts_user_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -356,7 +371,13 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "mail_accounts_id_org_key": {
+          "name": "mail_accounts_id_org_key",
+          "nullsNotDistinct": false,
+          "columns": ["id", "organization_id"]
+        }
+      },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -422,21 +443,12 @@
       },
       "indexes": {},
       "foreignKeys": {
-        "mail_credentials_account_id_mail_accounts_id_fk": {
-          "name": "mail_credentials_account_id_mail_accounts_id_fk",
+        "mail_credentials_account_fk": {
+          "name": "mail_credentials_account_fk",
           "tableFrom": "mail_credentials",
           "tableTo": "mail_accounts",
-          "columnsFrom": ["account_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "mail_credentials_organization_id_organization_id_fk": {
-          "name": "mail_credentials_organization_id_organization_id_fk",
-          "tableFrom": "mail_credentials",
-          "tableTo": "organization",
-          "columnsFrom": ["organization_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": ["account_id", "organization_id"],
+          "columnsTo": ["id", "organization_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -490,21 +502,12 @@
       },
       "indexes": {},
       "foreignKeys": {
-        "mail_events_account_id_mail_accounts_id_fk": {
-          "name": "mail_events_account_id_mail_accounts_id_fk",
+        "mail_events_account_fk": {
+          "name": "mail_events_account_fk",
           "tableFrom": "mail_events",
           "tableTo": "mail_accounts",
-          "columnsFrom": ["account_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "mail_events_organization_id_organization_id_fk": {
-          "name": "mail_events_organization_id_organization_id_fk",
-          "tableFrom": "mail_events",
-          "tableTo": "organization",
-          "columnsFrom": ["organization_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": ["account_id", "organization_id"],
+          "columnsTo": ["id", "organization_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -579,27 +582,24 @@
         }
       },
       "foreignKeys": {
-        "mail_labels_organization_id_organization_id_fk": {
-          "name": "mail_labels_organization_id_organization_id_fk",
-          "tableFrom": "mail_labels",
-          "tableTo": "organization",
-          "columnsFrom": ["organization_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "mail_labels_account_id_mail_accounts_id_fk": {
-          "name": "mail_labels_account_id_mail_accounts_id_fk",
+        "mail_labels_account_fk": {
+          "name": "mail_labels_account_fk",
           "tableFrom": "mail_labels",
           "tableTo": "mail_accounts",
-          "columnsFrom": ["account_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": ["account_id", "organization_id"],
+          "columnsTo": ["id", "organization_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "mail_labels_id_org_key": {
+          "name": "mail_labels_id_org_key",
+          "nullsNotDistinct": false,
+          "columns": ["id", "organization_id"]
+        }
+      },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -714,36 +714,33 @@
         }
       },
       "foreignKeys": {
-        "mail_messages_organization_id_organization_id_fk": {
-          "name": "mail_messages_organization_id_organization_id_fk",
-          "tableFrom": "mail_messages",
-          "tableTo": "organization",
-          "columnsFrom": ["organization_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "mail_messages_account_id_mail_accounts_id_fk": {
-          "name": "mail_messages_account_id_mail_accounts_id_fk",
+        "mail_messages_account_fk": {
+          "name": "mail_messages_account_fk",
           "tableFrom": "mail_messages",
           "tableTo": "mail_accounts",
-          "columnsFrom": ["account_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": ["account_id", "organization_id"],
+          "columnsTo": ["id", "organization_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "mail_messages_thread_id_mail_threads_id_fk": {
-          "name": "mail_messages_thread_id_mail_threads_id_fk",
+        "mail_messages_thread_fk": {
+          "name": "mail_messages_thread_fk",
           "tableFrom": "mail_messages",
           "tableTo": "mail_threads",
-          "columnsFrom": ["thread_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": ["thread_id", "account_id"],
+          "columnsTo": ["id", "account_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "mail_messages_id_org_key": {
+          "name": "mail_messages_id_org_key",
+          "nullsNotDistinct": false,
+          "columns": ["id", "organization_id"]
+        }
+      },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -785,21 +782,12 @@
       },
       "indexes": {},
       "foreignKeys": {
-        "mail_message_bodies_message_id_mail_messages_id_fk": {
-          "name": "mail_message_bodies_message_id_mail_messages_id_fk",
+        "mail_message_bodies_message_fk": {
+          "name": "mail_message_bodies_message_fk",
           "tableFrom": "mail_message_bodies",
           "tableTo": "mail_messages",
-          "columnsFrom": ["message_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "mail_message_bodies_organization_id_organization_id_fk": {
-          "name": "mail_message_bodies_organization_id_organization_id_fk",
-          "tableFrom": "mail_message_bodies",
-          "tableTo": "organization",
-          "columnsFrom": ["organization_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": ["message_id", "organization_id"],
+          "columnsTo": ["id", "organization_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -851,30 +839,21 @@
         }
       },
       "foreignKeys": {
-        "mail_message_labels_message_id_mail_messages_id_fk": {
-          "name": "mail_message_labels_message_id_mail_messages_id_fk",
+        "mail_message_labels_message_fk": {
+          "name": "mail_message_labels_message_fk",
           "tableFrom": "mail_message_labels",
           "tableTo": "mail_messages",
-          "columnsFrom": ["message_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": ["message_id", "organization_id"],
+          "columnsTo": ["id", "organization_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "mail_message_labels_label_id_mail_labels_id_fk": {
-          "name": "mail_message_labels_label_id_mail_labels_id_fk",
+        "mail_message_labels_label_fk": {
+          "name": "mail_message_labels_label_fk",
           "tableFrom": "mail_message_labels",
           "tableTo": "mail_labels",
-          "columnsFrom": ["label_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "mail_message_labels_organization_id_organization_id_fk": {
-          "name": "mail_message_labels_organization_id_organization_id_fk",
-          "tableFrom": "mail_message_labels",
-          "tableTo": "organization",
-          "columnsFrom": ["organization_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": ["label_id", "organization_id"],
+          "columnsTo": ["id", "organization_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -952,21 +931,12 @@
       },
       "indexes": {},
       "foreignKeys": {
-        "mail_sync_states_account_id_mail_accounts_id_fk": {
-          "name": "mail_sync_states_account_id_mail_accounts_id_fk",
+        "mail_sync_states_account_fk": {
+          "name": "mail_sync_states_account_fk",
           "tableFrom": "mail_sync_states",
           "tableTo": "mail_accounts",
-          "columnsFrom": ["account_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "mail_sync_states_organization_id_organization_id_fk": {
-          "name": "mail_sync_states_organization_id_organization_id_fk",
-          "tableFrom": "mail_sync_states",
-          "tableTo": "organization",
-          "columnsFrom": ["organization_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": ["account_id", "organization_id"],
+          "columnsTo": ["id", "organization_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1069,27 +1039,24 @@
         }
       },
       "foreignKeys": {
-        "mail_threads_organization_id_organization_id_fk": {
-          "name": "mail_threads_organization_id_organization_id_fk",
-          "tableFrom": "mail_threads",
-          "tableTo": "organization",
-          "columnsFrom": ["organization_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "mail_threads_account_id_mail_accounts_id_fk": {
-          "name": "mail_threads_account_id_mail_accounts_id_fk",
+        "mail_threads_account_fk": {
+          "name": "mail_threads_account_fk",
           "tableFrom": "mail_threads",
           "tableTo": "mail_accounts",
-          "columnsFrom": ["account_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": ["account_id", "organization_id"],
+          "columnsTo": ["id", "organization_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "mail_threads_id_account_key": {
+          "name": "mail_threads_id_account_key",
+          "nullsNotDistinct": false,
+          "columns": ["id", "account_id"]
+        }
+      },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false

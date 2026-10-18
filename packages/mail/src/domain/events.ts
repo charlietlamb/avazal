@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import { MailAccountId } from "./account";
+import { MailAccountId, MailAccountStatus } from "./account";
 
 export const MailMessageId = Schema.TemplateLiteral(
   "mmsg_",
@@ -19,7 +19,7 @@ export const MailEvent = Schema.Union(
   messageEvent("message.deleted"),
   Schema.TaggedStruct("mailbox.status_changed", {
     accountId: MailAccountId,
-    status: Schema.String,
+    status: MailAccountStatus,
   })
 );
 export type MailEvent = typeof MailEvent.Type;

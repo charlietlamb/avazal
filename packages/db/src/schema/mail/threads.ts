@@ -1,25 +1,29 @@
-import { index, pgTable, text, uniqueIndex } from "drizzle-orm/pg-core";
+import { index, pgTable, text, unique, uniqueIndex } from "drizzle-orm/pg-core";
 import { mailAccount } from "./accounts";
-import { instant, organizationId } from "./columns";
+import { instant, organizationId, sameTenant } from "./columns";
 
 export const mailThread = pgTable(
   "mail_threads",
   {
     id: text("id").primaryKey(),
     organizationId: organizationId(),
-    accountId: text("account_id")
-      .notNull()
-      .references(() => mailAccount.id, { onDelete: "cascade" }),
+    accountId: text("account_id").notNull(),
     providerThreadId: text("provider_thread_id").notNull(),
     subject: text("subject").notNull(),
     snippet: text("snippet").notNull(),
     lastMessageAt: instant("last_message_at").notNull(),
   },
   (table) => [
+    sameTenant(
+      "mail_threads_account_fk",
+      [table.accountId, table.organizationId],
+      [mailAccount.id, mailAccount.organizationId]
+    ),
     uniqueIndex("mail_threads_account_provider_idx").on(
       table.accountId,
       table.providerThreadId
     ),
+    unique("mail_threads_id_account_key").on(table.id, table.accountId),
     index("mail_threads_account_last_message_idx").on(
       table.accountId,
       table.lastMessageAt.desc()
