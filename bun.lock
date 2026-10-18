@@ -42,6 +42,7 @@
       "name": "@avazal/web",
       "version": "0.0.0",
       "dependencies": {
+        "@avazal/schema": "workspace:*",
         "@avazal/ui": "workspace:*",
         "@fontsource-variable/fraunces": "catalog:",
         "@fontsource-variable/geist": "catalog:",
@@ -51,6 +52,7 @@
         "@tanstack/react-router": "catalog:",
         "@tanstack/react-start": "catalog:",
         "better-auth": "catalog:",
+        "effect": "catalog:",
         "next-themes": "catalog:",
         "nitro": "catalog:",
         "react": "catalog:",

@@ -11,6 +11,7 @@
     "test": "bun test --pass-with-no-tests"
   },
   "dependencies": {
+    "@avazal/schema": "workspace:*",
     "@avazal/ui": "workspace:*",
     "@fontsource-variable/fraunces": "catalog:",
     "@fontsource-variable/geist": "catalog:",
@@ -20,8 +21,9 @@
     "@tanstack/react-router": "catalog:",
     "@tanstack/react-start": "catalog:",
     "better-auth": "catalog:",
-    "nitro": "catalog:",
+    "effect": "catalog:",
     "next-themes": "catalog:",
+    "nitro": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:"
   },

@@ -107,7 +107,7 @@ export type FollowUp = typeof FollowUp.Type;
 
 export const Waiting = Schema.Struct({
   since: Schema.DateTimeUtc,
-  typicalReply: Schema.String,
+  typicalReply: Schema.optional(Schema.String),
 });
 export type Waiting = typeof Waiting.Type;
 
@@ -120,7 +120,7 @@ export type KeyFact = typeof KeyFact.Type;
 export const Thread = Schema.Struct({
   id: ThreadId,
   subject: Schema.String,
-  category: Category,
+  category: Schema.optional(Category),
   triage: Triage,
   status: ThreadStatus,
   participants: Schema.Array(Contact),
