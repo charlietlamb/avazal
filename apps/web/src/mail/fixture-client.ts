@@ -20,6 +20,9 @@ const lastSentence = (text: string) =>
 
 const finishInMyVoice = (body: string) => {
   const trimmed = body.trimEnd();
+  if (trimmed === "") {
+    return body;
+  }
   if (trimmed.endsWith("Charlie")) {
     return trimmed;
   }
