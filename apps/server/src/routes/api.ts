@@ -8,7 +8,12 @@ import {
 import { Effect, Layer } from "effect";
 import { AuthenticationLive } from "./mail/authentication";
 import { listEvents, streamEvents } from "./mail/events";
+import { listThreads } from "./mail/threads";
 import { gmailPush } from "./webhooks/gmail";
+
+const InboxLive = HttpApiBuilder.group(AvazalApi, "inbox", (handlers) =>
+  handlers.handle("threads", listThreads)
+);
 
 const MailEventsLive = HttpApiBuilder.group(
   AvazalApi,
@@ -23,7 +28,7 @@ const WebhooksLive = HttpApiBuilder.group(AvazalApi, "webhooks", (handlers) =>
 
 const ApiLive = Layer.mergeAll(
   HttpApiBuilder.api(AvazalApi).pipe(
-    Layer.provide(Layer.mergeAll(MailEventsLive, WebhooksLive)),
+    Layer.provide(Layer.mergeAll(InboxLive, MailEventsLive, WebhooksLive)),
     Layer.provide(AuthenticationLive)
   ),
   HttpServer.layerContext,

@@ -8,10 +8,14 @@
     "build": "vite build",
     "start": "node .output/server/index.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "bun test --pass-with-no-tests"
+    "test": "bun test --pass-with-no-tests",
+    "perf:inbox": "bash scripts/perf/inbox-lane.sh",
+    "perf:inbox-probe": "bun scripts/perf/inbox-lane.ts"
   },
   "dependencies": {
+    "@avazal/schema": "workspace:*",
     "@avazal/ui": "workspace:*",
+    "effect": "catalog:",
     "@fontsource-variable/fraunces": "catalog:",
     "@fontsource-variable/geist": "catalog:",
     "@fontsource-variable/geist-mono": "catalog:",
@@ -26,11 +30,14 @@
     "react-dom": "catalog:"
   },
   "devDependencies": {
+    "@avazal/testing": "workspace:*",
     "@tailwindcss/vite": "catalog:",
+    "@types/bun": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "catalog:",
+    "playwright-core": "catalog:",
     "tailwindcss": "catalog:",
     "tw-animate-css": "catalog:",
     "vite": "catalog:"
