@@ -26,9 +26,14 @@ change() {
   echo "$1 $2" >>"$CHANGE_LOG"
   echo "change: $*" >&2
   if [ "$DRY_RUN" = 1 ]; then
+    echo "dry-run-$2"
     return 0
   fi
   aws_ "$@"
+}
+
+planned() {
+  [[ "$1" == dry-run-* ]]
 }
 
 note() {
@@ -121,17 +126,17 @@ ensure_security_group() {
 }
 
 ensure_ingress() {
-  local group="$1" port="$2" source="$3" existing
-  existing="$(aws_ ec2 describe-security-group-rules --filters "Name=group-id,Values=$group" \
+  local group="$1" port="$2" source="$3" existing=0
+  planned "$group" || existing="$(aws_ ec2 describe-security-group-rules --filters "Name=group-id,Values=$group" \
     --query "SecurityGroupRules[?IsEgress==\`false\` && FromPort==\`$port\` && (CidrIpv4=='$source' || ReferencedGroupInfo.GroupId=='$source')] | length(@)" --output text)"
   if [ "$existing" != "0" ]; then
     note "ingress $group:$port from $source"
     return
   fi
-  if [[ "$source" == sg-* ]]; then
-    change ec2 authorize-security-group-ingress --group-id "$group" --protocol tcp --port "$port" --source-group "$source" >/dev/null
-  else
+  if [[ "$source" == */* ]]; then
     change ec2 authorize-security-group-ingress --group-id "$group" --protocol tcp --port "$port" --cidr "$source" >/dev/null
+  else
+    change ec2 authorize-security-group-ingress --group-id "$group" --protocol tcp --port "$port" --source-group "$source" >/dev/null
   fi
 }
 

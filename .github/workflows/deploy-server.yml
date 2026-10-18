@@ -69,6 +69,12 @@ jobs:
           aws ecs update-service --cluster "$ECS_CLUSTER" --service "$ECS_SERVICE" \
             --task-definition "${{ steps.task.outputs.arn }}" >/dev/null
           aws ecs wait services-stable --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE"
+          read -r RUNNING ROLLOUT < <(aws ecs describe-services --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE" \
+            --query "services[0].deployments[?status=='PRIMARY'] | [0].[taskDefinition, rolloutState]" --output text)
+          if [ "$RUNNING" != "${{ steps.task.outputs.arn }}" ] || [ "$ROLLOUT" != "COMPLETED" ]; then
+            echo "primary deployment is $RUNNING ($ROLLOUT), expected ${{ steps.task.outputs.arn }}; ECS rolled back" >&2
+            exit 1
+          fi
 
       - name: Check health behind the load balancer
         env:
