@@ -1,0 +1,242 @@
+export interface KeyContext {
+  readonly composing: boolean;
+  readonly draftStale: boolean;
+  readonly helpOpen: boolean;
+  readonly menuOpen: boolean;
+  readonly threadOpen: boolean;
+  readonly typing: boolean;
+}
+
+export interface KeyInput {
+  readonly altKey: boolean;
+  readonly ctrlKey: boolean;
+  readonly key: string;
+  readonly metaKey: boolean;
+  readonly shiftKey: boolean;
+}
+
+type KeyGroup = "Navigate" | "Thread" | "Compose" | "App";
+
+interface Binding {
+  readonly group: KeyGroup;
+  readonly keys: string;
+  readonly label: string;
+  readonly when: (context: KeyContext) => boolean;
+}
+
+const idle = (context: KeyContext) =>
+  !(context.menuOpen || context.helpOpen || context.composing);
+
+const reading = (context: KeyContext) => idle(context) && context.threadOpen;
+
+const writing = (context: KeyContext) =>
+  !(context.menuOpen || context.helpOpen) &&
+  (context.composing || context.threadOpen);
+
+const always = () => true;
+
+const KEYMAP = {
+  "menu.close": {
+    keys: "escape",
+    label: "Close menu",
+    group: "App",
+    when: (context) => context.menuOpen,
+  },
+  "help.close": {
+    keys: "escape",
+    label: "Close shortcuts",
+    group: "App",
+    when: (context) => context.helpOpen && !context.menuOpen,
+  },
+  "compose.close": {
+    keys: "escape",
+    label: "Close compose",
+    group: "Compose",
+    when: (context) =>
+      context.composing && !(context.menuOpen || context.helpOpen),
+  },
+  "thread.close": {
+    keys: "escape",
+    label: "Back to list",
+    group: "Navigate",
+    when: reading,
+  },
+  "thread.next": {
+    keys: "j",
+    label: "Next thread",
+    group: "Navigate",
+    when: idle,
+  },
+  "thread.prev": {
+    keys: "k",
+    label: "Previous thread",
+    group: "Navigate",
+    when: idle,
+  },
+  "thread.open": {
+    keys: "enter",
+    label: "Open thread",
+    group: "Navigate",
+    when: (context) => idle(context) && !context.threadOpen,
+  },
+  "go.inbox": {
+    keys: "g i",
+    label: "Go to inbox",
+    group: "Navigate",
+    when: idle,
+  },
+  "go.waiting": {
+    keys: "g w",
+    label: "View waiting",
+    group: "Navigate",
+    when: idle,
+  },
+  "go.updates": {
+    keys: "g u",
+    label: "Skim updates",
+    group: "Navigate",
+    when: idle,
+  },
+  "thread.done": {
+    keys: "e",
+    label: "Mark done",
+    group: "Thread",
+    when: reading,
+  },
+  "thread.remind": {
+    keys: "h",
+    label: "Remind me tomorrow at 9:00",
+    group: "Thread",
+    when: reading,
+  },
+  "thread.expand": {
+    keys: ";",
+    label: "Expand earlier messages",
+    group: "Thread",
+    when: reading,
+  },
+  "draft.focus": {
+    keys: "r",
+    label: "Reply or edit draft",
+    group: "Thread",
+    when: reading,
+  },
+  "compose.open": {
+    keys: "c",
+    label: "Compose",
+    group: "Compose",
+    when: idle,
+  },
+  "draft.send": {
+    keys: "mod+enter",
+    label: "Send",
+    group: "Compose",
+    when: (context) => writing(context) && !context.draftStale,
+  },
+  "draft.rewrite": {
+    keys: "mod+j",
+    label: "Finish in my voice",
+    group: "Compose",
+    when: writing,
+  },
+  "menu.toggle": {
+    keys: "mod+k",
+    label: "Command menu",
+    group: "App",
+    when: always,
+  },
+  "help.toggle": {
+    keys: "shift+?",
+    label: "Keyboard shortcuts",
+    group: "App",
+    when: (context) => !context.menuOpen,
+  },
+  "settings.open": {
+    keys: "mod+,",
+    label: "Settings",
+    group: "App",
+    when: always,
+  },
+  "theme.toggle": {
+    keys: "t",
+    label: "Toggle theme",
+    group: "App",
+    when: (context) => !(context.menuOpen || context.composing),
+  },
+} as const satisfies Record<string, Binding>;
+
+type CommandId = keyof typeof KEYMAP;
+
+const ENTRIES = Object.entries(KEYMAP) as [CommandId, Binding][];
+
+const KEY_NAMES: Record<string, string> = {
+  Enter: "enter",
+  Escape: "escape",
+  " ": "space",
+  ArrowUp: "up",
+  ArrowDown: "down",
+};
+
+const keyToken = (input: KeyInput) => {
+  const key = KEY_NAMES[input.key] ?? input.key.toLowerCase();
+  const modifiers = [
+    input.metaKey || input.ctrlKey ? "mod" : undefined,
+    input.altKey ? "alt" : undefined,
+    input.shiftKey ? "shift" : undefined,
+  ].filter((modifier) => modifier !== undefined);
+  return [...modifiers, key].join("+");
+};
+
+const allowedWhileTyping = (token: string) =>
+  token.startsWith("mod+") || token === "escape";
+
+export type Resolution =
+  | { readonly kind: "command"; readonly id: CommandId }
+  | { readonly kind: "pending"; readonly prefix: string }
+  | { readonly kind: "none" };
+
+const NONE: Resolution = { kind: "none" };
+
+export const resolveKey = (
+  input: KeyInput,
+  context: KeyContext,
+  pending?: string
+): Resolution => {
+  const token = keyToken(input);
+  if (context.typing && !allowedWhileTyping(token)) {
+    return NONE;
+  }
+  const sequence = pending ? `${pending} ${token}` : token;
+  const active = ENTRIES.filter(([, binding]) => binding.when(context));
+  const match = active.find(([, binding]) => binding.keys === sequence);
+  if (match) {
+    return { kind: "command", id: match[0] };
+  }
+  const continues = active.some(([, binding]) =>
+    binding.keys.startsWith(`${sequence} `)
+  );
+  return continues ? { kind: "pending", prefix: sequence } : NONE;
+};
+
+const GLYPHS: Record<string, string> = {
+  mod: "⌘",
+  enter: "↵",
+  escape: "esc",
+  shift: "⇧",
+};
+
+const LETTER = /^[a-z]$/;
+
+const glyph = (part: string) => GLYPHS[part] ?? part.toUpperCase();
+
+const chordGlyph = (chord: string) => {
+  const parts = chord.split("+");
+  const key = parts.at(-1) ?? "";
+  const modifiers = parts
+    .slice(0, -1)
+    .filter((modifier) => modifier !== "shift" || LETTER.test(key));
+  return [...modifiers, key].map(glyph).join("");
+};
+
+export const keyGlyphs = (keys: string): readonly string[] =>
+  keys.split(" ").map(chordGlyph);
