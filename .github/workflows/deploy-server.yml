@@ -63,9 +63,14 @@ jobs:
           echo "arn=$ARN" >> "$GITHUB_OUTPUT"
 
       - name: Deploy
+        env:
+          IMAGE: ${{ steps.ecr.outputs.registry }}/avazal-server:${{ github.sha }}
         run: |
-          aws apprunner start-deployment --service-arn "${{ steps.service.outputs.arn }}" \
-            --region "$AWS_REGION" >/dev/null
+          aws apprunner describe-service --service-arn "${{ steps.service.outputs.arn }}" \
+            --region "$AWS_REGION" --query 'Service.SourceConfiguration' --output json \
+            | jq --arg image "$IMAGE" '.ImageRepository.ImageIdentifier = $image' > source.json
+          aws apprunner update-service --service-arn "${{ steps.service.outputs.arn }}" \
+            --region "$AWS_REGION" --source-configuration file://source.json >/dev/null
 
       - name: Wait for the deployment to settle
         env:
