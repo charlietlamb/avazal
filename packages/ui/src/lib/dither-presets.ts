@@ -23,11 +23,17 @@ export interface DitherLayer {
   readonly type?: DitheringType;
 }
 
+export interface DitherTint {
+  readonly color: string;
+  readonly opacity: number;
+}
+
 export interface DitherPreset {
   readonly id: string;
   readonly layers: readonly DitherLayer[];
   readonly name: string;
   readonly opacity: number;
+  readonly tints?: Readonly<Record<"dark" | "light", DitherTint>>;
 }
 
 type LayerOptions = Partial<Omit<DitherLayer, "mask">>;
@@ -47,8 +53,9 @@ const preset = (
   id: string,
   name: string,
   opacity: number,
-  layers: readonly DitherLayer[]
-): DitherPreset => ({ id, layers, name, opacity });
+  layers: readonly DitherLayer[],
+  tints?: DitherPreset["tints"]
+): DitherPreset => ({ id, layers, name, opacity, tints });
 
 export const CURRENT_DITHER = preset("current", "Current", 0.13, [
   layer(beam(135, 0, 95), {
@@ -58,11 +65,20 @@ export const CURRENT_DITHER = preset("current", "Current", 0.13, [
   }),
 ]);
 
-export const LANDING_DITHER = preset("landing", "Crisp 4x4", 0.14, [
-  layer(beam(135, 0, 95), {
-    clumps: { cut: 0.5, edge: 14, frequency: 0.0045, seed: 5 },
-    scale: 0.5,
-    size: 2.5,
-    type: "4x4",
-  }),
-]);
+export const LANDING_DITHER = preset(
+  "landing",
+  "Crisp 4x4",
+  0.14,
+  [
+    layer(beam(135, 0, 95), {
+      clumps: { cut: 0.5, edge: 14, frequency: 0.0045, seed: 5 },
+      scale: 0.5,
+      size: 2.5,
+      type: "4x4",
+    }),
+  ],
+  {
+    dark: { color: "#5B52FF", opacity: 0.4 },
+    light: { color: "#1200FF", opacity: 0.38 },
+  }
+);

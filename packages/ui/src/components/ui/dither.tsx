@@ -5,6 +5,8 @@ import {
   type DitherLayer,
   type DitherPreset,
 } from "@avazal/ui/lib/dither-presets";
+import { cn } from "@avazal/ui/lib/utils";
+import { useTheme } from "next-themes";
 import type { CSSProperties } from "react";
 
 const clumpsImage = ({
@@ -29,22 +31,32 @@ const maskOf = (layer: DitherLayer): CSSProperties =>
       };
 
 export function Dither({
+  className,
   preset = CURRENT_DITHER,
 }: {
+  readonly className?: string;
   readonly preset?: DitherPreset;
 }) {
+  const { resolvedTheme } = useTheme();
+  const tint = preset.tints?.[resolvedTheme === "dark" ? "dark" : "light"];
+
   return (
     <div
       aria-hidden
-      className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[90svh] invert dark:invert-0"
+      className={cn(
+        "pointer-events-none absolute inset-x-0 top-0 -z-10 h-[90svh]",
+        tint === undefined && "invert dark:invert-0",
+        className
+      )}
       style={{
         animation: "dither-in 700ms ease-out both",
-        opacity: preset.opacity,
+        opacity: tint?.opacity ?? preset.opacity,
       }}
     >
       {preset.layers.map((layer, index) => (
         <DitherField
           className="inset-0"
+          color={tint?.color}
           key={`${preset.id}-${index}`}
           rotation={layer.rotation}
           scale={layer.scale}

@@ -8,12 +8,14 @@ type DitherFieldProps = Pick<
   "offsetX" | "offsetY" | "rotation" | "scale" | "shape" | "size" | "type"
 > & {
   readonly className?: string;
+  readonly color?: string;
   readonly speed: number;
   readonly style?: CSSProperties;
 };
 
 export function DitherField({
   className,
+  color = "#ffffff",
   speed,
   style,
   ...shader
@@ -25,7 +27,7 @@ export function DitherField({
       <Dithering
         className="size-full"
         colorBack="#00000000"
-        colorFront="#ffffff"
+        colorFront={color}
         speed={still ? 0 : speed}
         {...shader}
         size={shader.size ?? 3}

@@ -2,7 +2,7 @@ import { Wordmark } from "@avazal/ui/components/wordmark";
 import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
-import { FADE_LINK, PRIMARY_CTA } from "@/lib/link-classes";
+import { BRAND_CTA, FADE_LINK } from "@/lib/link-classes";
 import { CONTACT_URL, DOCS_URL } from "@/lib/urls";
 
 const QUIET =
@@ -21,7 +21,7 @@ export function LandingNav({ signIn = true }: { readonly signIn?: boolean }) {
         {signIn ? (
           <>
             <GoogleSignInButton className={cn(FADE_LINK, "text-[14px]")} />
-            <a className={cn(PRIMARY_CTA, "h-[30px] px-3")} href={CONTACT_URL}>
+            <a className={cn(BRAND_CTA, "h-[30px] px-3")} href={CONTACT_URL}>
               Talk to us
             </a>
           </>
