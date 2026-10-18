@@ -9,6 +9,7 @@
     "packages/*"
   ],
   "catalog": {
+    "@aws-sdk/client-sqs": "3.1152.0",
     "@base-ui/react": "1.5.0",
     "@better-auth/drizzle-adapter": "1.6.13",
     "@biomejs/biome": "2.4.16",
@@ -40,6 +41,7 @@
     "drizzle-orm": "0.45.2",
     "effect": "3.21.2",
     "husky": "^9.1.7",
+    "jose": "6.2.12",
     "knip": "6.15.0",
     "mint": "4.2.1047",
     "next-themes": "0.4.6",
@@ -71,7 +73,8 @@
     "fix": "ultracite fix",
     "knip": "knip --no-config-hints",
     "test": "turbo run test",
-    "db:up": "docker compose up -d --wait postgres",
+    "test:integration": "bun run db:up && bun test --timeout 30000 integration.test && bun --cwd packages/testing leaks",
+    "db:up": "docker compose up -d --wait postgres localstack",
     "db:down": "docker compose down",
     "db:reset": "docker compose down -v && bun run db:setup",
     "db:setup": "bun run db:up && bun run db:migrate",

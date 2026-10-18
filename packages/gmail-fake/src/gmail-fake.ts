@@ -1,0 +1,76 @@
+import { Clock, Context, Duration, Effect, Layer, Runtime } from "effect";
+import { type FakeMessageInput, Mailbox, type StoredMessage } from "./mailbox";
+import { type FakeRequest, type FakeState, handle } from "./routes";
+
+export interface GmailFakeShape {
+  readonly baseUrl: string;
+  readonly deliver: (input: FakeMessageInput) => Effect.Effect<StoredMessage>;
+  readonly emailAddress: string;
+  readonly expireHistory: () => Effect.Effect<void>;
+  readonly rateLimit: (
+    retryAfter: Duration.DurationInput
+  ) => Effect.Effect<void>;
+  readonly remove: (messageId: string) => Effect.Effect<void>;
+  readonly requests: () => Effect.Effect<readonly FakeRequest[]>;
+  readonly revokeToken: () => Effect.Effect<void>;
+  readonly tokenUrl: string;
+  readonly watchExpiration: () => Effect.Effect<number | undefined>;
+}
+
+export class GmailFake extends Context.Tag("@avazal/gmail-fake/GmailFake")<
+  GmailFake,
+  GmailFakeShape
+>() {}
+
+export const makeGmailFake = (emailAddress: string) =>
+  Effect.gen(function* () {
+    const runtime = yield* Effect.runtime<never>();
+    const now = () => Runtime.runSync(runtime)(Clock.currentTimeMillis);
+    const state: FakeState = {
+      mailbox: new Mailbox(emailAddress),
+      accessTokens: new Set(),
+      requests: [],
+      revoked: false,
+      rateLimitedUntil: undefined,
+      watchExpiration: undefined,
+    };
+    const server = yield* Effect.acquireRelease(
+      Effect.sync(() =>
+        Bun.serve({
+          hostname: "127.0.0.1",
+          port: 0,
+          fetch: (request) => handle(state, request, now()),
+        })
+      ),
+      (server) => Effect.promise(() => server.stop(true))
+    );
+    const baseUrl = `http://127.0.0.1:${server.port}`;
+
+    return GmailFake.of({
+      baseUrl,
+      tokenUrl: `${baseUrl}/token`,
+      emailAddress,
+      deliver: (input) =>
+        Clock.currentTimeMillis.pipe(
+          Effect.map((millis) => state.mailbox.deliver(input, millis))
+        ),
+      remove: (messageId) => Effect.sync(() => state.mailbox.remove(messageId)),
+      expireHistory: () => Effect.sync(() => state.mailbox.expireHistory()),
+      rateLimit: (retryAfter) =>
+        Effect.gen(function* () {
+          const millis = yield* Clock.currentTimeMillis;
+          state.rateLimitedUntil = millis + Duration.toMillis(retryAfter);
+        }),
+      revokeToken: () =>
+        Effect.sync(() => {
+          state.revoked = true;
+        }),
+      requests: () => Effect.sync(() => [...state.requests]),
+      watchExpiration: () => Effect.sync(() => state.watchExpiration),
+    });
+  });
+
+export const GmailFakeLive = Layer.scoped(
+  GmailFake,
+  makeGmailFake("owner@example.com")
+);

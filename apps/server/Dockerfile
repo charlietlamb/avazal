@@ -9,7 +9,9 @@ COPY apps/web/package.json ./apps/web/
 COPY packages/auth/package.json ./packages/auth/
 COPY packages/db/package.json ./packages/db/
 COPY packages/email/package.json ./packages/email/
+COPY packages/gmail-fake/package.json ./packages/gmail-fake/
 COPY packages/schema/package.json ./packages/schema/
+COPY packages/testing/package.json ./packages/testing/
 COPY packages/ui/package.json ./packages/ui/
 
 RUN bun install --frozen-lockfile --ignore-scripts

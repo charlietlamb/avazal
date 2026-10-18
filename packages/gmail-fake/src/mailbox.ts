@@ -1,0 +1,133 @@
+export interface FakeMessageInput {
+  readonly from: string;
+  readonly html?: string;
+  readonly internalDate?: number;
+  readonly labelIds?: readonly string[];
+  readonly subject: string;
+  readonly text: string;
+  readonly threadId?: string;
+  readonly to?: string;
+}
+
+export interface StoredMessage {
+  readonly from: string;
+  readonly historyId: number;
+  readonly html: string | undefined;
+  readonly id: string;
+  readonly internalDate: number;
+  readonly labelIds: string[];
+  readonly subject: string;
+  readonly text: string;
+  readonly threadId: string;
+  readonly to: string;
+}
+
+export type HistoryChange =
+  | { readonly type: "messageAdded"; readonly messageId: string }
+  | { readonly type: "messageDeleted"; readonly messageId: string }
+  | {
+      readonly type: "labelAdded" | "labelRemoved";
+      readonly messageId: string;
+      readonly labelIds: readonly string[];
+    };
+
+interface HistoryRecord {
+  readonly change: HistoryChange;
+  readonly id: number;
+}
+
+const hexId = (n: number) => (0x18_00_00_00_00 + n).toString(16);
+
+export class Mailbox {
+  readonly messages = new Map<string, StoredMessage>();
+  readonly deleted = new Map<string, StoredMessage>();
+  readonly history: HistoryRecord[] = [];
+  historyId = 1000;
+  historyFloor = 0;
+  private sequence = 0;
+
+  readonly emailAddress: string;
+
+  constructor(emailAddress: string) {
+    this.emailAddress = emailAddress;
+  }
+
+  nextId() {
+    this.sequence += 1;
+    return hexId(this.sequence);
+  }
+
+  private record(change: HistoryChange) {
+    this.historyId += 1;
+    this.history.push({ id: this.historyId, change });
+    return this.historyId;
+  }
+
+  deliver(input: FakeMessageInput, now: number) {
+    const id = this.nextId();
+    const historyId = this.record({ type: "messageAdded", messageId: id });
+    const message: StoredMessage = {
+      id,
+      threadId: input.threadId ?? id,
+      labelIds: [...(input.labelIds ?? ["INBOX", "UNREAD"])],
+      internalDate: input.internalDate ?? now,
+      historyId,
+      from: input.from,
+      to: input.to ?? this.emailAddress,
+      subject: input.subject,
+      text: input.text,
+      html: input.html,
+    };
+    this.messages.set(id, message);
+    return message;
+  }
+
+  remove(id: string) {
+    const message = this.messages.get(id);
+    if (!message) {
+      return;
+    }
+    this.messages.delete(id);
+    this.deleted.set(id, message);
+    this.record({ type: "messageDeleted", messageId: id });
+  }
+
+  modify(id: string, add: readonly string[], remove: readonly string[]) {
+    const message = this.messages.get(id);
+    if (!message) {
+      return;
+    }
+    const added = add.filter((label) => !message.labelIds.includes(label));
+    const removed = remove.filter((label) => message.labelIds.includes(label));
+    const labelIds = [
+      ...message.labelIds.filter((label) => !removed.includes(label)),
+      ...added,
+    ];
+    if (added.length > 0) {
+      this.record({ type: "labelAdded", messageId: id, labelIds: added });
+    }
+    if (removed.length > 0) {
+      this.record({ type: "labelRemoved", messageId: id, labelIds: removed });
+    }
+    const updated = { ...message, labelIds, historyId: this.historyId };
+    this.messages.set(id, updated);
+    return updated;
+  }
+
+  expireHistory() {
+    this.historyFloor = this.historyId;
+  }
+
+  historySince(startHistoryId: number) {
+    if (startHistoryId < this.historyFloor) {
+      return;
+    }
+    return this.history.filter((record) => record.id > startHistoryId);
+  }
+
+  newestFirst() {
+    return [...this.messages.values()].sort(
+      (a, b) => b.internalDate - a.internalDate
+    );
+  }
+}

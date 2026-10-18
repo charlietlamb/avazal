@@ -25,3 +25,6 @@ jobs:
       - run: bun run check
       - run: bun run typecheck
       - run: bun run test
+
+      - name: Integration tests
+        run: time bun run test:integration
