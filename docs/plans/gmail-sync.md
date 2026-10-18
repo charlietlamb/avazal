@@ -189,18 +189,19 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 **Files.**
 
 - [ ] Create `packages/jobs/src/job-queue.ts` with the `JobQueue` port, a `JobQueueSqs` layer, and a `JobQueueMemory` layer for tests.
-- [ ] Add a `localstack` service to `docker-compose.yml` with the three queues created on boot.
+- [ ] Add a `localstack` service to `docker-compose.yml` with both queues created on boot.
 - [ ] Create `packages/mail/src/services/sync-mailbox.ts` and `backfill-mailbox.ts`.
 - [ ] Create `apps/worker/` as the worker composition root with `bun dev` wiring through turbo.
 
 **Build.**
 
-- [ ] Queues are `mail-sync.fifo`, `mail-backfill.fifo`, and `mail-ai` standard. FIFO `MessageGroupId` is the account id, so one account never runs two jobs at once while accounts run in parallel. `MessageDeduplicationId` is the account id plus the notified `historyId`.
+- [ ] Jobs are a `MailJob` Schema union of `Sync`, `BackfillPage`, and `RenewWatch`, all on `mail-sync.fifo` with `MessageGroupId` set to the account id. One account never runs two jobs at once, so backfill can never race sync on the cursor, while accounts run in parallel. `MessageDeduplicationId` is the account id, job tag, and `historyId`.
+- [ ] `mail-ai` is a standard queue for triage, drafting, and embedding jobs.
 - [ ] Extra notifications are harmless because every run reads from the stored cursor. A run with nothing new costs one `history.list` call.
 - [ ] `RateLimited { retryAfter }` hides the message with `ChangeMessageVisibility` until the retry time. Poison messages move to a dead-letter queue after five receives.
-- [ ] The worker long-polls `mail-sync.fifo` before `mail-backfill.fifo`, so realtime work always wins.
+- [ ] `apps/worker/src/main.ts` is one Effect program. It yields `JobQueue` and `MailSync` and routes each job with `Match.valueTags`. `JobQueue.consume` is a bounded-concurrency `Stream` over long-polled batches.
 - [ ] `SyncMailbox` pulls changes from the stored cursor, upserts messages, labels and threads, inserts `mail_events`, and advances the cursor monotonically, all in one transaction. `CursorExpired` re-lists the last seven days and resets the cursor.
-- [ ] `BackfillMailbox` runs in pages at lower priority. It stores its page token in `mail_sync_states` and re-enqueues itself, so a crash resumes at the last committed page. Headers first, then bodies for the user's sent mail.
+- [ ] `BackfillPage` handles one page, stores its page token in `mail_sync_states`, and enqueues the next page into the same group, so realtime syncs interleave between pages and a crash resumes at the last committed page. Headers first, then bodies for the user's sent mail.
 - [ ] Locally a `gmail-pull` subscriber enqueues `sync-mailbox` for the notified account.
 
 **You see.**
@@ -329,9 +330,9 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 
 **Build.**
 
-- [ ] One ECS Fargate ARM64 task of 0.25 vCPU and 0.5 GB in us-east-2, public subnet, no NAT gateway. Secrets come from `avazal/server/core/*` plus the three queue URLs. The task role may only send, receive, delete, and change visibility on those queues.
+- [ ] One ECS Fargate ARM64 task of 0.25 vCPU and 0.5 GB in us-east-2, public subnet, no NAT gateway. Secrets come from `avazal/server/core/*` plus the two queue URLs. The task role may only send, receive, delete, and change visibility on those queues.
 - [ ] The deploy workflow builds the image tagged by commit SHA and updates the service to that tag, the same lesson as the server deploy.
-- [ ] `infra/worker.sh` also creates the three SQS queues with their dead-letter queues and the two EventBridge Scheduler schedules, idempotently.
+- [ ] `infra/worker.sh` also creates the two SQS queues with their dead-letter queues and the two EventBridge Scheduler schedules, idempotently.
 - [ ] Production push turns on. `gmail-push-sub` already targets the webhook route.
 
 **You see.**
@@ -390,6 +391,8 @@ An earlier prototype proved pg-boss's `stately` queue collapses bursts per mailb
 - Testing-mode refresh tokens expire after seven days on `avazal-dev`. Reconnect weekly during development.
 
 ## Appendix D. Links and reading list
+
+- Architecture overview at https://claude.ai/artifact/Gn5JYdQGdhubjL4yrrwHQP.
 
 - `reports/Gmail sync architecture.md` and `research_notes/Gmail sync architecture/` in the parent `avazal` folder.
 - `research_notes/Gmail sync architecture/job_engines.md` and `research_notes/Gmail sync queue choice/` for the queue decision.
