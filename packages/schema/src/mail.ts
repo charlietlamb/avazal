@@ -7,6 +7,13 @@ import {
   HttpApiSchema,
 } from "@effect/platform";
 import { Context, Schema } from "effect";
+import {
+  SenderOverrideRequest,
+  Tab,
+  TabCounts,
+  ThreadDetail,
+  ThreadRow,
+} from "./mail-ai";
 
 export interface Session {
   readonly organizationId: string;
@@ -65,35 +72,39 @@ export const InboxMailbox = Schema.Struct({
 });
 export type InboxMailbox = typeof InboxMailbox.Type;
 
-export const InboxThread = Schema.Struct({
-  id: Schema.String,
-  accountId: Schema.String,
-  subject: Schema.String,
-  snippet: Schema.String,
-  from: Schema.String,
-  unread: Schema.Boolean,
-  lastMessageAt: Schema.Date,
-});
-export type InboxThread = typeof InboxThread.Type;
-
-export const Inbox = Schema.Struct({
+export const InboxPage = Schema.Struct({
   mailboxes: Schema.Array(InboxMailbox),
-  threads: Schema.Array(InboxThread),
+  threads: Schema.Array(ThreadRow),
+  counts: TabCounts,
 });
-export type Inbox = typeof Inbox.Type;
+export type InboxPage = typeof InboxPage.Type;
 
 export class InboxApi extends HttpApiGroup.make("inbox")
   .add(
     HttpApiEndpoint.get("threads", "/v1/mail/threads")
       .setUrlParams(
         Schema.Struct({
+          tab: Schema.optionalWith(Tab, { default: () => "needs_reply" }),
           limit: Schema.optionalWith(
             Schema.NumberFromString.pipe(Schema.int(), Schema.positive()),
             { default: () => 100 }
           ),
         })
       )
-      .addSuccess(Inbox)
+      .addSuccess(InboxPage)
+  )
+  .add(
+    HttpApiEndpoint.get("thread", "/v1/mail/threads/:threadId")
+      .setPath(Schema.Struct({ threadId: Schema.String }))
+      .addSuccess(ThreadDetail)
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.put("senderOverride", "/v1/mail/senders/:email/override")
+      .setPath(Schema.Struct({ email: Schema.String }))
+      .setPayload(SenderOverrideRequest)
+      .addSuccess(HttpApiSchema.NoContent)
+      .addError(HttpApiError.NotFound)
   )
   .middleware(Authentication) {}
 
