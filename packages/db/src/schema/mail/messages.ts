@@ -1,4 +1,12 @@
-import { index, pgTable, text, unique, uniqueIndex } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import {
+  boolean,
+  index,
+  pgTable,
+  text,
+  unique,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
 import { mailAccount } from "./accounts";
 import { instant, organizationId, sameTenant } from "./columns";
 import { mailThread } from "./threads";
@@ -17,6 +25,7 @@ export const mailMessage = pgTable(
     snippet: text("snippet").notNull(),
     internalDate: instant("internal_date").notNull(),
     syncedAt: instant("synced_at").notNull(),
+    needsBody: boolean("needs_body").notNull().default(false),
   },
   (table) => [
     sameTenant(
@@ -35,5 +44,8 @@ export const mailMessage = pgTable(
     ),
     unique("mail_messages_id_org_key").on(table.id, table.organizationId),
     index("mail_messages_thread_idx").on(table.threadId),
+    index("mail_messages_needs_body_idx")
+      .on(table.accountId)
+      .where(sql`${table.needsBody}`),
   ]
 );

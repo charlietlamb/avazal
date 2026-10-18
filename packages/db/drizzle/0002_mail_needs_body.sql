@@ -1,0 +1,2 @@
+ALTER TABLE "mail_messages" ADD COLUMN "needs_body" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+CREATE INDEX "mail_messages_needs_body_idx" ON "mail_messages" USING btree ("account_id") WHERE "mail_messages"."needs_body";

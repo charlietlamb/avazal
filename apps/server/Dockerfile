@@ -12,6 +12,7 @@ COPY packages/email/package.json ./packages/email/
 COPY packages/gmail/package.json ./packages/gmail/
 COPY packages/gmail-fake/package.json ./packages/gmail-fake/
 COPY packages/ids/package.json ./packages/ids/
+COPY packages/jobs/package.json ./packages/jobs/
 COPY packages/mail/package.json ./packages/mail/
 COPY packages/schema/package.json ./packages/schema/
 COPY packages/testing/package.json ./packages/testing/

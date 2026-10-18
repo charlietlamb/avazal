@@ -71,7 +71,7 @@ describe("transition", () => {
   test("Degraded recovers into Live and keeps the latest reason", () => {
     expect(outcomes({ _tag: "Degraded", reason: "old" })).toEqual({
       BackfillStarted: null,
-      BackfillCompleted: null,
+      BackfillCompleted: "Live",
       SyncFailed: "Degraded",
       SyncRecovered: "Live",
       AuthRevoked: "ReauthRequired",

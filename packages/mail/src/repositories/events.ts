@@ -22,7 +22,7 @@ export const statusColumns = (status: MailAccountStatus) => ({
   statusReason: status._tag === "Degraded" ? status.reason : null,
 });
 
-const appendEvents = async (
+export const appendEvents = async (
   tx: Tx,
   account: {
     readonly accountId: MailAccountId;
@@ -53,6 +53,13 @@ const appendEvents = async (
     }))
   );
 };
+
+export const lockAccount = (tx: Tx, accountId: MailAccountId) =>
+  tx
+    .select({ id: mailAccount.id })
+    .from(mailAccount)
+    .where(eq(mailAccount.id, accountId))
+    .for("update");
 
 export const applySignalInTx = async (
   tx: Tx,

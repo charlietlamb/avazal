@@ -42,6 +42,7 @@ export const browserSession = (
         await fetch(
           new Request(`${apiOrigin}${path}`, {
             headers: { cookie: jar.header() },
+            redirect: "manual",
           })
         )
       ),

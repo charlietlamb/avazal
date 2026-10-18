@@ -202,6 +202,7 @@ export const GmailProviderLive = Layer.effect(
               maxResults: String(request.pageSize ?? 100),
               ...(request.pageToken ? { pageToken: request.pageToken } : {}),
               ...(label ? { labelIds: label } : {}),
+              ...(request.includeSpamTrash ? { includeSpamTrash: "true" } : {}),
               ...(request.after
                 ? {
                     q: `after:${Math.floor(request.after.getTime() / 1000)}`,
@@ -240,6 +241,7 @@ export const GmailProviderLive = Layer.effect(
         Effect.gen(function* () {
           const changes = emptyChangeSet();
           let page = yield* historyPage(cursor.historyId);
+          const snapshot = page.historyId;
           foldHistory(changes, page.history);
           while (page.nextPageToken !== undefined) {
             page = yield* historyPage(cursor.historyId, page.nextPageToken);
@@ -248,7 +250,7 @@ export const GmailProviderLive = Layer.effect(
           return {
             upserted: [...changes.upserted],
             deleted: [...changes.deleted],
-            cursor: gmailCursor(page.historyId),
+            cursor: gmailCursor(snapshot),
           };
         }).pipe(Effect.withSpan("GmailProvider.pullChanges"));
 

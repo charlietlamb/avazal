@@ -8,20 +8,30 @@
     "build": "tsc --project tsconfig.json --noEmit",
     "start": "bun --env-file=../../.env --env-file=../../.env.local run src/server.ts",
     "typecheck": "tsc --project tsconfig.json --noEmit",
-    "test": "bun test --pass-with-no-tests"
+    "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'",
+    "perf:sync": "bash scripts/perf/sync-lane.sh",
+    "perf:fake-gmail": "bun scripts/perf/fake-gmail.ts",
+    "perf:connect-fake": "bun scripts/perf/connect-fake.ts"
   },
   "dependencies": {
     "@avazal/auth": "workspace:*",
     "@avazal/db": "workspace:*",
     "@avazal/email": "workspace:*",
+    "@avazal/gmail": "workspace:*",
+    "@avazal/jobs": "workspace:*",
     "@avazal/mail": "workspace:*",
     "@avazal/schema": "workspace:*",
+    "@effect/platform": "catalog:",
     "@effect/platform-bun": "catalog:",
-    "effect": "catalog:"
+    "effect": "catalog:",
+    "jose": "catalog:"
   },
   "devDependencies": {
+    "@avazal/gmail-fake": "workspace:*",
+    "@avazal/testing": "workspace:*",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
+    "drizzle-orm": "catalog:",
     "typescript": "catalog:"
   }
 }

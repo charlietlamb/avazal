@@ -4,6 +4,7 @@ import { makeId } from "@avazal/ids";
 import { Clock, Context, Effect, Layer, Option, Runtime, Schema } from "effect";
 import type { MailAccountId } from "../domain/account";
 import { MailAccounts } from "../repositories/mail-accounts";
+import { MailJobs } from "./mail-jobs";
 
 const IdTokenClaims = Schema.parseJson(
   Schema.Struct({ email: Schema.optional(Schema.String) })
@@ -39,6 +40,17 @@ export const ConnectMailboxLive = Layer.effect(
   ConnectMailbox,
   Effect.gen(function* () {
     const mailboxes = yield* MailAccounts;
+    const jobs = yield* MailJobs;
+    const backfill = (accountId: MailAccountId) =>
+      jobs
+        .enqueue({ _tag: "BackfillPage", accountId, phase: "headers" })
+        .pipe(
+          Effect.catchAll((error) =>
+            Effect.logWarning("backfill enqueue failed").pipe(
+              Effect.annotateLogs({ accountId, reason: error.reason })
+            )
+          )
+        );
 
     const onAccountLinked = (account: LinkedAccount) =>
       Effect.gen(function* () {
@@ -56,7 +68,9 @@ export const ConnectMailboxLive = Layer.effect(
         });
         if (!created) {
           yield* Effect.logWarning("gmail linked without an organization");
+          return;
         }
+        yield* backfill(created);
         return created;
       }).pipe(
         Effect.withSpan("ConnectMailbox.onAccountLinked"),
@@ -82,6 +96,7 @@ export const ConnectMailboxLive = Layer.effect(
             { _tag: "Reconnected" },
             yield* now
           );
+          yield* backfill(mailbox.id);
         }
       }).pipe(
         Effect.withSpan("ConnectMailbox.onAccountUpdated"),

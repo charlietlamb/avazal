@@ -1,0 +1,367 @@
+import { expect } from "bun:test";
+import { Database } from "@avazal/db/client";
+import { mailMessage } from "@avazal/db/schema";
+import { GmailFake } from "@avazal/gmail-fake";
+import { MailStore } from "@avazal/mail/mail-store";
+import { NotifyMailbox } from "@avazal/mail/notify-mailbox";
+import { it } from "@avazal/testing/effect-test";
+import { eq } from "drizzle-orm";
+import { Clock, Effect } from "effect";
+import {
+  accountState,
+  connect,
+  events,
+  eventually,
+  WorkerHarness,
+  wait,
+} from "./worker-harness";
+
+const DAY_MS = 86_400_000;
+
+const historyCalls = Effect.flatMap(GmailFake, (fake) =>
+  Effect.map(
+    fake.requests(),
+    (requests) =>
+      requests.filter((request) => request.path.endsWith("/history")).length
+  )
+);
+
+it.live(WorkerHarness, 60_000)("WorkerLive syncs a mailbox", (it) => {
+  it.effect(
+    "backfills, then turns a delivery into message.synced then message.ready",
+    () =>
+      Effect.gen(function* () {
+        const fake = yield* GmailFake;
+        const notify = yield* NotifyMailbox;
+        const db = yield* Database;
+        const now = yield* Clock.currentTimeMillis;
+        yield* fake.deliver({
+          from: "old@example.com",
+          subject: "Last week",
+          text: "Old",
+          internalDate: now - 7 * DAY_MS,
+        });
+        yield* fake.deliver({
+          from: "me@example.com",
+          to: "you@example.com",
+          subject: "Sent last week",
+          text: "Sent body",
+          labelIds: ["SENT"],
+          internalDate: now - 6 * DAY_MS,
+        });
+
+        const accountId = yield* connect("live");
+        const live = yield* eventually(
+          accountState(accountId),
+          (state) => state?.status === "Live"
+        );
+        const backfilled = yield* Effect.promise(() =>
+          db
+            .select({ subject: mailMessage.subject })
+            .from(mailMessage)
+            .where(eq(mailMessage.accountId, accountId))
+        );
+        const afterBackfill = yield* events(accountId);
+
+        const arrived = yield* fake.deliver({
+          from: "new@example.com",
+          subject: "Fresh",
+          text: "Fresh body",
+        });
+        yield* notify.notify({
+          emailAddress: "owner@example.com",
+          historyId: arrived.historyId,
+        });
+        const afterDelivery = yield* eventually(
+          events(accountId),
+          (rows) => rows.length === afterBackfill.length + 2
+        );
+        const [synced, ready] = afterDelivery.slice(afterBackfill.length);
+
+        expect(backfilled.map((row) => row.subject).sort()).toEqual([
+          "Last week",
+          "Sent last week",
+        ]);
+        expect(live?.cursor).toEqual({ _tag: "Gmail", historyId: "1002" });
+        expect(live?.watchExpiresAt).not.toBeNull();
+        expect(
+          afterBackfill.map((row) => [
+            row.type,
+            (row.payload as { status?: { _tag: string } }).status?._tag,
+          ])
+        ).toEqual([
+          ["mailbox.status_changed", "Backfilling"],
+          ["message.ready", undefined],
+          ["mailbox.status_changed", "Live"],
+        ]);
+        expect([synced?.type, ready?.type]).toEqual([
+          "message.synced",
+          "message.ready",
+        ]);
+        expect((synced?.payload as { messageId: string }).messageId).toBe(
+          (ready?.payload as { messageId: string }).messageId
+        );
+        expect(afterDelivery.map((row) => row.seq)).toEqual([1, 2, 3, 4, 5]);
+      })
+  );
+
+  it.effect(
+    "a repeated notification adds no event and costs one history call",
+    () =>
+      Effect.gen(function* () {
+        const notify = yield* NotifyMailbox;
+        const store = yield* MailStore;
+        const db = yield* Database;
+        const [account] = yield* Effect.promise(() =>
+          db.select({ id: mailMessage.accountId }).from(mailMessage).limit(1)
+        );
+        const accountId = account?.id as Parameters<typeof store.load>[0];
+        const before = yield* events(accountId);
+        const callsBefore = yield* historyCalls;
+
+        yield* notify.notify({
+          emailAddress: "owner@example.com",
+          historyId: "2001",
+        });
+        yield* notify.notify({
+          emailAddress: "owner@example.com",
+          historyId: "2001",
+        });
+        yield* notify.notify({
+          emailAddress: "owner@example.com",
+          historyId: "2002",
+        });
+        const calls = yield* eventually(
+          historyCalls,
+          (count) => count >= callsBefore + 2
+        );
+        yield* wait(2500);
+
+        expect(calls - callsBefore).toBe(2);
+        expect((yield* historyCalls) - callsBefore).toBe(2);
+        expect(yield* events(accountId)).toEqual(before);
+      })
+  );
+});
+
+it.live(WorkerHarness, 60_000)("WorkerLive after history expires", (it) => {
+  it.effect(
+    "resyncs the last seven days, reconciles deletions, and moves the cursor forward",
+    () =>
+      Effect.gen(function* () {
+        const fake = yield* GmailFake;
+        const notify = yield* NotifyMailbox;
+        const accountId = yield* connect("expired");
+        yield* eventually(
+          accountState(accountId),
+          (state) => state?.status === "Live"
+        );
+        const kept = yield* fake.deliver({
+          from: "kept@example.com",
+          subject: "Kept",
+          text: "Kept body",
+        });
+        const trashed = yield* fake.deliver({
+          from: "trash@example.com",
+          subject: "Trashed but kept",
+          text: "Trash body",
+          labelIds: ["TRASH"],
+        });
+        const doomed = yield* fake.deliver({
+          from: "doomed@example.com",
+          subject: "Deleted while history expired",
+          text: "Doomed body",
+        });
+        yield* notify.notify({
+          emailAddress: "owner@example.com",
+          historyId: doomed.historyId,
+        });
+        const before = yield* eventually(
+          events(accountId),
+          (rows) =>
+            rows.filter((row) => row.type === "message.ready").length === 3
+        );
+        const idOf = (subject: string) =>
+          Effect.flatMap(Database, (db) =>
+            Effect.promise(async () => {
+              const [row] = await db
+                .select({ id: mailMessage.id })
+                .from(mailMessage)
+                .where(eq(mailMessage.subject, subject));
+              return row?.id;
+            })
+          );
+        const doomedId = yield* idOf(doomed.subject);
+
+        yield* fake.remove(doomed.id);
+        const arrived = yield* fake.deliver({
+          from: "late@example.com",
+          subject: "After expiry",
+          text: "Body",
+        });
+        yield* fake.expireHistory();
+        yield* notify.notify({
+          emailAddress: "owner@example.com",
+          historyId: arrived.historyId,
+        });
+        const after = yield* eventually(
+          events(accountId),
+          (rows) => rows.length === before.length + 3
+        );
+        const arrivedId = yield* idOf(arrived.subject);
+
+        expect(
+          after
+            .slice(before.length)
+            .map((row) => [
+              row.type,
+              (row.payload as { messageId: string }).messageId,
+            ])
+        ).toEqual([
+          ["message.synced", arrivedId],
+          ["message.deleted", doomedId],
+          ["message.ready", arrivedId],
+        ]);
+        expect(yield* idOf(kept.subject)).toBeDefined();
+        expect(yield* idOf(trashed.subject)).toBeDefined();
+        expect((yield* accountState(accountId))?.cursor).toEqual({
+          _tag: "Gmail",
+          historyId: "1005",
+        });
+      })
+  );
+});
+
+it.live(WorkerHarness, 60_000)("WorkerLive under a rate limit", (it) => {
+  it.effect("defers the job until the retry time, then syncs", () =>
+    Effect.gen(function* () {
+      const fake = yield* GmailFake;
+      const notify = yield* NotifyMailbox;
+      const accountId = yield* connect("limited");
+      yield* eventually(
+        accountState(accountId),
+        (state) => state?.status === "Live"
+      );
+      const before = yield* events(accountId);
+
+      const arrived = yield* fake.deliver({
+        from: "busy@example.com",
+        subject: "Rate limited",
+        text: "Body",
+      });
+      yield* fake.rateLimit("3 seconds");
+      const notifiedAt = Date.now();
+      yield* notify.notify({
+        emailAddress: "owner@example.com",
+        historyId: arrived.historyId,
+      });
+      yield* eventually(
+        events(accountId),
+        (rows) => rows.length === before.length + 2
+      );
+      const elapsed = Date.now() - notifiedAt;
+
+      expect(elapsed).toBeGreaterThanOrEqual(3000);
+      expect((yield* accountState(accountId))?.status).toBe("Live");
+    })
+  );
+});
+
+it.live(WorkerHarness, 60_000)(
+  "WorkerLive after a crash before hydration",
+  (it) => {
+    it.effect("hydrates a committed message whose job was never enqueued", () =>
+      Effect.gen(function* () {
+        const fake = yield* GmailFake;
+        const store = yield* MailStore;
+        const notify = yield* NotifyMailbox;
+        const accountId = yield* connect("orphan");
+        yield* eventually(
+          accountState(accountId),
+          (state) => state?.status === "Live"
+        );
+        const account = yield* store.load(accountId);
+        const orphan = yield* fake.deliver({
+          from: "orphan@example.com",
+          subject: "Committed, never hydrated",
+          text: "Orphan body",
+        });
+
+        yield* store.applyChanges(
+          account as NonNullable<typeof account>,
+          {
+            headers: [
+              {
+                providerMessageId: orphan.id,
+                providerThreadId: orphan.threadId,
+                from: orphan.from,
+                to: orphan.to,
+                subject: orphan.subject,
+                snippet: orphan.text,
+                internalDate: new Date(orphan.internalDate),
+                folder: "inbox",
+                unread: true,
+                starred: false,
+              },
+            ],
+            deleted: [],
+            cursor: { _tag: "Gmail", historyId: BigInt(orphan.historyId) },
+            synced: "all",
+          },
+          [{ threadId: "mthr_orphan", messageId: "mmsg_orphan" as never }],
+          new Date()
+        );
+        yield* notify.notify({
+          emailAddress: "owner@example.com",
+          historyId: "9001",
+        });
+        const rows = yield* eventually(events(accountId), (all) =>
+          all.some((row) => row.type === "message.ready")
+        );
+
+        expect(
+          rows
+            .filter((row) => row.type !== "mailbox.status_changed")
+            .map((row) => [
+              row.type,
+              (row.payload as { messageId: string }).messageId,
+            ])
+        ).toEqual([
+          ["message.synced", "mmsg_orphan"],
+          ["message.ready", "mmsg_orphan"],
+        ]);
+      })
+    );
+  }
+);
+
+it.live(WorkerHarness, 60_000)("MailStore cursor", (it) => {
+  it.effect("never moves the cursor backward", () =>
+    Effect.gen(function* () {
+      const store = yield* MailStore;
+      const accountId = yield* connect("cursor");
+      yield* eventually(
+        accountState(accountId),
+        (state) => state?.status === "Live"
+      );
+      const account = yield* store.load(accountId);
+
+      yield* store.applyChanges(
+        account as NonNullable<typeof account>,
+        {
+          headers: [],
+          deleted: [],
+          cursor: { _tag: "Gmail", historyId: 5n },
+          synced: "all",
+        },
+        [],
+        new Date()
+      );
+
+      expect((yield* accountState(accountId))?.cursor).toEqual({
+        _tag: "Gmail",
+        historyId: "1000",
+      });
+    })
+  );
+});
