@@ -72,13 +72,13 @@ const threadActions = (now: DateTime.Utc): readonly ActionItem[] => [
 ];
 
 export const menuActions = ({
-  threadOpen,
+  hasThread,
   now,
 }: {
-  readonly threadOpen: boolean;
+  readonly hasThread: boolean;
   readonly now: DateTime.Utc;
 }): readonly ActionItem[] => [
-  ...(threadOpen ? threadActions(now) : []),
+  ...(hasThread ? threadActions(now) : []),
   ...GLOBAL_COMMANDS.map(([id, icon]) => commandItem(id, icon)),
 ];
 

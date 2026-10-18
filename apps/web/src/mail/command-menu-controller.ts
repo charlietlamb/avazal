@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import {
   type ActionItem,
@@ -6,20 +7,24 @@ import {
   type ThreadItem,
 } from "@/mail/command-menu-items";
 import { useInboxThreads } from "@/mail/command-menu-threads";
-import { mailClient } from "@/mail/mail-queries";
+import { mailClient, viewThreadsQuery } from "@/mail/mail-queries";
 import { useLeaveCompose } from "@/mail/use-leave-compose";
-import { useMailMutation } from "@/mail/use-mail-mutation";
 import { useMailRoute } from "@/mail/use-mail-route";
 import { useMailUi } from "@/mail/use-mail-ui";
+import { useResolveThread } from "@/mail/use-resolve-thread";
 import { useRunCommand } from "@/mail/use-run-command";
 
 export function useCommandMenu() {
   const { state, dispatch } = useMailUi();
   const run = useRunCommand();
   const navigate = useNavigate();
-  const { mutate } = useMailMutation();
   const leaveCompose = useLeaveCompose();
-  const { view, threadId } = useMailRoute();
+  const route = useMailRoute();
+  const { data: viewThreads = [] } = useQuery(viewThreadsQuery(route.view));
+  const { target, resolve } = useResolveThread({
+    route,
+    threads: viewThreads,
+  });
   const open = state.overlay === "menu";
   const groups = useInboxThreads(open);
   const now = mailClient.now();
@@ -32,10 +37,7 @@ export function useCommandMenu() {
       run(effect.id);
       return;
     }
-    if (threadId) {
-      mutate((client) => client.remind(threadId, effect.at));
-      navigate({ to: "/mail/$view", params: { view } });
-    }
+    resolve((client, id) => client.remind(id, effect.at));
   };
 
   const openThread = (item: ThreadItem) => {
@@ -50,7 +52,7 @@ export function useCommandMenu() {
   return {
     open,
     close,
-    actions: menuActions({ threadOpen: threadId !== null, now }),
+    actions: menuActions({ hasThread: target !== null, now }),
     threads: menuThreads(groups, mailClient.self, now),
     runAction,
     openThread,

@@ -30,8 +30,8 @@ const viewThreads = async (view: ViewId) => ({
 });
 
 describe("menuActions", () => {
-  test("lists app actions with their key hints when no thread is open", () => {
-    expect(rows(menuActions({ threadOpen: false, now: FIXTURE_NOW }))).toEqual([
+  test("lists app actions with their key hints when there is no thread to act on", () => {
+    expect(rows(menuActions({ hasThread: false, now: FIXTURE_NOW }))).toEqual([
       ["Compose", "C"],
       ["Keyboard shortcuts", "?"],
       ["Toggle theme", "T"],
@@ -41,8 +41,8 @@ describe("menuActions", () => {
     ]);
   });
 
-  test("leads with reminders and Mark done when a thread is open", () => {
-    const items = menuActions({ threadOpen: true, now: FIXTURE_NOW });
+  test("leads with reminders and Mark done when a thread is open or focused", () => {
+    const items = menuActions({ hasThread: true, now: FIXTURE_NOW });
     expect(rows(items).slice(0, 5)).toEqual([
       ["Remind me tomorrow at 9:00", "H"],
       ["Remind me next week", null],
@@ -74,10 +74,31 @@ describe("menuThreads", () => {
       [
         "Re: Usage-based pricing questions",
         "waiting",
-        "Tom Becker · reminder Thu",
+        "Tom Becker · nudge Thu",
       ],
-      ["Data room access", "waiting", "James Wu · reminder Mon"],
+      ["Data room access", "waiting", "James Wu · nudge Mon"],
     ]);
+  });
+});
+
+describe("searching the menu", () => {
+  test("remind finds the reminder actions and no follow-up threads", async () => {
+    const groups = await Promise.all(
+      (["needs-reply", "waiting"] as const).map(viewThreads)
+    );
+    const matches = (text: string) => menuScore(text, "remind") === 1;
+    const actions = menuActions({ hasThread: true, now: FIXTURE_NOW }).filter(
+      (item) => matches(`${item.label} ${item.hint ?? ""}`)
+    );
+    const threads = menuThreads(groups, client.self, FIXTURE_NOW).filter(
+      (item) => matches(`${item.subject} ${item.meta}`)
+    );
+    expect(rows(actions)).toEqual([
+      ["Remind me tomorrow at 9:00", "H"],
+      ["Remind me next week", null],
+      ["Remind me if no reply in 3 days", null],
+    ]);
+    expect(threads).toEqual([]);
   });
 });
 

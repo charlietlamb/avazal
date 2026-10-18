@@ -45,6 +45,6 @@ export const summarize = (
     unread: thread.messages.some(
       (message) => !(message.read || isSelf(self, message.from))
     ),
-    meta: followUp ? `${name} · reminder ${weekday(followUp.sendAt)}` : name,
+    meta: followUp ? `${name} · nudge ${weekday(followUp.sendAt)}` : name,
   };
 };

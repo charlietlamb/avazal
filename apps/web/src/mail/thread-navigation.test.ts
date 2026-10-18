@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { ThreadId } from "@avazal/schema/mail";
 import { fixtureState } from "@/mail/fixtures";
 import { threadsForView } from "@/mail/mail-selectors";
-import { focused } from "@/mail/thread-navigation";
+import { actionTarget, focused } from "@/mail/thread-navigation";
 
 const updates = threadsForView(fixtureState(), "updates");
 
@@ -25,5 +25,25 @@ describe("focused", () => {
 
   test("returns null for an empty list", () => {
     expect(focused([], null)).toBeNull();
+  });
+});
+
+describe("actionTarget", () => {
+  test("targets the open thread over the list cursor", () => {
+    const open = ThreadId.make("thr_lumen_intro");
+    expect(actionTarget(open, updates, updates[1]?.id ?? null)).toBe(open);
+  });
+
+  test("targets the focused list thread when nothing is open", () => {
+    expect(subjectOf(actionTarget(null, updates, null))).toBe(
+      "Payout of $18,420.00 is on the way"
+    );
+    expect(subjectOf(actionTarget(null, updates, updates[1]?.id ?? null))).toBe(
+      "Weekly digest for Avazal"
+    );
+  });
+
+  test("has no target in an empty list", () => {
+    expect(actionTarget(null, [], null)).toBeNull();
   });
 });

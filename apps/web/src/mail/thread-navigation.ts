@@ -37,3 +37,9 @@ export const focused = (
   threads.some((thread) => thread.id === cursor)
     ? cursor
     : (threads[0]?.id ?? null);
+
+export const actionTarget = (
+  open: ThreadId | null,
+  threads: readonly Thread[],
+  cursor: ThreadId | null
+): ThreadId | null => open ?? focused(threads, cursor);

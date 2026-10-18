@@ -3,13 +3,13 @@ import { useSidebar } from "@avazal/ui/components/ui/sidebar-provider";
 import { useNavigate } from "@tanstack/react-router";
 import { useToggleTheme } from "@/lib/use-toggle-theme";
 import type { CommandId } from "@/mail/keymap";
-import type { MailClient } from "@/mail/mail-client";
 import { tomorrowMorning } from "@/mail/mail-time";
-import { focused, step, successor } from "@/mail/thread-navigation";
+import { focused, step } from "@/mail/thread-navigation";
 import { useLeaveCompose } from "@/mail/use-leave-compose";
 import { useMailMutation } from "@/mail/use-mail-mutation";
 import type { MailRoute } from "@/mail/use-mail-route";
 import { useMailUi } from "@/mail/use-mail-ui";
+import { useResolveThread } from "@/mail/use-resolve-thread";
 import type { ViewId } from "@/mail/views";
 
 export function useMailCommands({
@@ -25,6 +25,7 @@ export function useMailCommands({
   const { toggleSidebar } = useSidebar();
   const { mutate, runAsync } = useMailMutation();
   const leaveCompose = useLeaveCompose();
+  const { resolve } = useResolveThread({ route, threads });
   const { view, threadId } = route;
 
   const showView = (target: ViewId) =>
@@ -53,21 +54,6 @@ export function useMailCommands({
       return;
     }
     dispatch({ type: "cursor", threadId: next });
-  };
-
-  const resolveAndAdvance = (
-    run: (client: MailClient, id: ThreadId) => Promise<unknown>
-  ) => {
-    if (!threadId) {
-      return;
-    }
-    const next = successor(threads, threadId);
-    mutate((client) => run(client, threadId));
-    if (next) {
-      open(next);
-      return;
-    }
-    goTo(view);
   };
 
   const startCompose = async () => {
@@ -99,7 +85,9 @@ export function useMailCommands({
       showView(view);
       return;
     }
-    resolveAndAdvance((client, id) => client.send(id));
+    if (threadId) {
+      resolve((client, id) => client.send(id));
+    }
   };
 
   const commands: Record<CommandId, () => unknown> = {
@@ -115,11 +103,9 @@ export function useMailCommands({
     "go.inbox": () => goTo("needs-reply"),
     "go.waiting": () => goTo("waiting"),
     "go.updates": () => goTo("updates"),
-    "thread.done": () => resolveAndAdvance((client, id) => client.markDone(id)),
+    "thread.done": () => resolve((client, id) => client.markDone(id)),
     "thread.remind": () =>
-      resolveAndAdvance((client, id) =>
-        client.remind(id, tomorrowMorning(client.now()))
-      ),
+      resolve((client, id) => client.remind(id, tomorrowMorning(client.now()))),
     "thread.expand": () => threadId && dispatch({ type: "expand", threadId }),
     "draft.focus": () => editor.current?.focus(),
     "compose.open": startCompose,
