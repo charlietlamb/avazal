@@ -86,3 +86,8 @@ export const recipientsLine = (
   const to = `to ${label(message.to)}`;
   return message.cc.length > 0 ? `${to} · cc ${label(message.cc)}` : to;
 };
+
+const fullName = (contact: Contact) => contact.name;
+
+export const expandedRecipients = (message: Message, self: Contact) =>
+  recipientsLine(message, self, message.cc.length > 0 ? firstName : fullName);

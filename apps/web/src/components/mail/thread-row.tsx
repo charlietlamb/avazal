@@ -18,8 +18,8 @@ export function ThreadRow({
   const tone = summary.unread ? "text-ink" : "text-ink-secondary";
   return (
     <Link
-      aria-current={selected ? "true" : undefined}
-      className="flex flex-col gap-[3px] rounded-lg px-3 py-2.5 hover:bg-selected/60 aria-[current=true]:bg-selected"
+      className="flex flex-col gap-[3px] rounded-lg px-3 py-2.5 hover:bg-selected/60 data-selected:bg-selected"
+      data-selected={selected}
       params={{ view, threadId: thread.id }}
       to="/mail/$view/$threadId"
     >

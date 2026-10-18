@@ -29,3 +29,11 @@ export const position = (threads: readonly Thread[], current: ThreadId) => ({
   index: threads.findIndex((thread) => thread.id === current) + 1,
   total: threads.length,
 });
+
+export const focused = (
+  threads: readonly Thread[],
+  cursor: ThreadId | null
+): ThreadId | null =>
+  threads.some((thread) => thread.id === cursor)
+    ? cursor
+    : (threads[0]?.id ?? null);

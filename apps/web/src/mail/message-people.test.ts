@@ -3,6 +3,7 @@ import { ThreadId } from "@avazal/schema/mail";
 import { fixtureState } from "@/mail/fixtures";
 import { threadById } from "@/mail/mail-selectors";
 import {
+  expandedRecipients,
   firstName,
   foldSummary,
   participantsSummary,
@@ -57,6 +58,13 @@ describe("message people", () => {
         (contact) => contact.name
       )
     ).toBe("to you, Marcus Webb");
+  });
+
+  test("expanded messages use first names with cc and full names without", () => {
+    expect([
+      expandedRecipients(message("thr_pilot_redlines", -1), self),
+      expandedRecipients(message("thr_usage_pricing", -1), self),
+    ]).toEqual(["to you, Sam · cc Lena", "to Tom Becker"]);
   });
 
   test("folded messages list distinct senders with you last and their range", () => {

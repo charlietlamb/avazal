@@ -5,7 +5,7 @@ import { useToggleTheme } from "@/lib/use-toggle-theme";
 import type { CommandId } from "@/mail/keymap";
 import type { MailClient } from "@/mail/mail-client";
 import { tomorrowMorning } from "@/mail/mail-time";
-import { step, successor } from "@/mail/thread-navigation";
+import { focused, step, successor } from "@/mail/thread-navigation";
 import { useMailMutation } from "@/mail/use-mail-mutation";
 import type { MailRoute } from "@/mail/use-mail-route";
 import { useMailUi } from "@/mail/use-mail-ui";
@@ -102,7 +102,7 @@ export function useMailCommands({
     "thread.close": () => goTo(view),
     "thread.next": () => move(1),
     "thread.prev": () => move(-1),
-    "thread.open": () => open(state.cursor ?? threads[0]?.id ?? null),
+    "thread.open": () => open(focused(threads, state.cursor)),
     "go.inbox": () => goTo("needs-reply"),
     "go.waiting": () => goTo("waiting"),
     "go.updates": () => goTo("updates"),
