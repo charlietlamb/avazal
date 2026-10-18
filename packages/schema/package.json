@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./api": "./src/api.ts"
+    "./api": "./src/api.ts",
+    "./mail": "./src/mail.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",
