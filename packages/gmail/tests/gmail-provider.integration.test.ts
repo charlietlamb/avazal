@@ -1,0 +1,195 @@
+import { expect } from "bun:test";
+import { Database } from "@avazal/db/client";
+import { mailAccount } from "@avazal/db/schema";
+import { GmailFake } from "@avazal/gmail-fake";
+import { MailProvider } from "@avazal/mail/mail-provider";
+import { it } from "@avazal/testing/effect-test";
+import { eq } from "drizzle-orm";
+import { Duration, Effect, Exit, Fiber, Option, TestClock } from "effect";
+import {
+  connectAccount,
+  connections,
+  ProviderHarness,
+} from "./provider-harness";
+
+it.layer(ProviderHarness)("GmailProviderLive over GmailFake", (it) => {
+  it.effect("decodes headers, bodies, pages, and history into the port", () =>
+    Effect.gen(function* () {
+      const fake = yield* GmailFake;
+      const provider = yield* MailProvider;
+      const { accountId } = yield* connectAccount("decode");
+      const mailbox = provider.mailbox(accountId, "realtime");
+      const before = yield* mailbox.profile();
+
+      yield* fake.deliver({
+        from: "Ada <ada@example.com>",
+        subject: "Plain",
+        text: "Plain body",
+        internalDate: 1000,
+      });
+      yield* fake.deliver({
+        from: "Grace <grace@example.com>",
+        subject: "Rich",
+        text: "Rich body",
+        html: "<p>Rich body</p>",
+        labelIds: ["INBOX", "STARRED"],
+        internalDate: 2000,
+      });
+      const page = yield* mailbox.listPage({ pageSize: 50 });
+      const headers = yield* mailbox.fetchMessages(page.providerMessageIds);
+      const [rich] = yield* mailbox.fetchBodies(["1800000002"]);
+      const changes = yield* mailbox.pullChanges(before.cursor);
+
+      expect(before).toEqual({
+        email: "owner@example.com",
+        cursor: { _tag: "Gmail", historyId: 1000n },
+      });
+      expect(page).toEqual({
+        providerMessageIds: ["1800000002", "1800000001"],
+        nextPageToken: undefined,
+      });
+      expect(headers).toEqual([
+        {
+          providerMessageId: "1800000002",
+          providerThreadId: "1800000002",
+          from: "Grace <grace@example.com>",
+          to: "owner@example.com",
+          subject: "Rich",
+          snippet: "Rich body",
+          internalDate: new Date(2000),
+          folder: "inbox",
+          unread: false,
+          starred: true,
+        },
+        {
+          providerMessageId: "1800000001",
+          providerThreadId: "1800000001",
+          from: "Ada <ada@example.com>",
+          to: "owner@example.com",
+          subject: "Plain",
+          snippet: "Plain body",
+          internalDate: new Date(1000),
+          folder: "inbox",
+          unread: true,
+          starred: false,
+        },
+      ]);
+      expect(rich?.body).toEqual({
+        text: "Rich body",
+        html: "<p>Rich body</p>",
+      });
+      expect(changes).toEqual({
+        upserted: ["1800000001", "1800000002"],
+        deleted: [],
+        cursor: { _tag: "Gmail", historyId: 1002n },
+      });
+    })
+  );
+
+  it.effect("keeps a line break in a header value from adding headers", () =>
+    Effect.gen(function* () {
+      const provider = yield* MailProvider;
+      const mailbox = provider.mailbox(
+        (yield* connectAccount("crlf")).accountId,
+        "realtime"
+      );
+
+      const sent = yield* mailbox.send({
+        to: "friend@example.com\r\nBcc: thief@example.com",
+        subject: "Hi\r\nX-Injected: yes",
+        text: "Body",
+      });
+      const [stored] = yield* mailbox.fetchMessages([sent.providerMessageId]);
+
+      expect(stored?.to).toBe("friend@example.com Bcc: thief@example.com");
+      expect(stored?.subject).toBe("Hi X-Injected: yes");
+      expect(stored?.folder).toBe("sent");
+    })
+  );
+
+  it.effect("maps expired history to CursorExpired", () =>
+    Effect.gen(function* () {
+      const fake = yield* GmailFake;
+      const provider = yield* MailProvider;
+      const mailbox = provider.mailbox(
+        (yield* connectAccount("expired")).accountId,
+        "realtime"
+      );
+      yield* fake.deliver({ from: "a@example.com", subject: "x", text: "x" });
+
+      yield* fake.expireHistory();
+      const failure = yield* Effect.flip(
+        mailbox.pullChanges({ _tag: "Gmail", historyId: 1000n })
+      );
+
+      expect(failure._tag).toBe("CursorExpired");
+    })
+  );
+
+  it.effect("maps a 429 to RateLimited with the stated retry time", () =>
+    Effect.gen(function* () {
+      const fake = yield* GmailFake;
+      const provider = yield* MailProvider;
+      const mailbox = provider.mailbox(
+        (yield* connectAccount("limited")).accountId,
+        "realtime"
+      );
+
+      yield* fake.rateLimit("30 seconds");
+      const failure = yield* Effect.flip(mailbox.profile());
+
+      expect(failure._tag).toBe("RateLimited");
+      expect(
+        failure._tag === "RateLimited" && Duration.toMillis(failure.retryAfter)
+      ).toBe(30_000);
+    })
+  );
+});
+
+it.layer(ProviderHarness)("GmailProviderLive after revocation", (it) => {
+  it.effect(
+    "degrades on a failed refresh and requires reauth after fifteen minutes",
+    () =>
+      Effect.gen(function* () {
+        const fake = yield* GmailFake;
+        const provider = yield* MailProvider;
+        const db = yield* Database;
+        const { accountId, sub } = yield* connectAccount("revoked");
+        const mailbox = provider.mailbox(accountId, "realtime");
+        const statusNow = Effect.promise(async () => {
+          const [row] = await db
+            .select({ status: mailAccount.status })
+            .from(mailAccount)
+            .where(eq(mailAccount.id, accountId));
+          return row?.status;
+        });
+        const profileOutcome = Effect.gen(function* () {
+          const attempt = yield* Effect.fork(Effect.flip(mailbox.profile()));
+          for (;;) {
+            const done = yield* Fiber.poll(attempt);
+            if (Option.isSome(done)) {
+              return Exit.match(done.value, {
+                onFailure: () => "defect",
+                onSuccess: (error) => error._tag,
+              });
+            }
+            yield* TestClock.adjust(Duration.seconds(5));
+            yield* Effect.promise(() => Bun.sleep(10));
+          }
+        });
+
+        yield* fake.revokeToken();
+        connections.control.fail(sub);
+        const first = yield* profileOutcome;
+        const afterFirst = yield* statusNow;
+        yield* TestClock.adjust(Duration.minutes(15));
+        const later = yield* profileOutcome;
+
+        expect([first, afterFirst]).toEqual(["Transient", "Degraded"]);
+        expect([later, yield* statusNow]).toEqual([
+          "AuthRevoked",
+          "ReauthRequired",
+        ]);
+      })
+  );
+});

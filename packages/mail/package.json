@@ -10,7 +10,8 @@
     "./events": "./src/domain/events.ts",
     "./mail-accounts": "./src/repositories/mail-accounts.ts",
     "./connect-mailbox": "./src/services/connect-mailbox.ts",
-    "./mail-tokens": "./src/services/mail-tokens.ts"
+    "./mail-tokens": "./src/services/mail-tokens.ts",
+    "./mail-provider": "./src/ports/mail-provider.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",

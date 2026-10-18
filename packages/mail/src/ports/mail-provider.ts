@@ -1,0 +1,122 @@
+import { Context, type Effect } from "effect";
+import type { MailAccountId } from "../domain/account";
+import type { SyncCursor } from "../domain/cursor";
+import type {
+  AuthRevoked,
+  CursorExpired,
+  RateLimited,
+  Transient,
+} from "../domain/errors";
+
+export type Folder = "inbox" | "sent" | "drafts" | "spam" | "trash" | "archive";
+
+export interface ProviderMessage {
+  readonly folder: Folder;
+  readonly from: string;
+  readonly internalDate: Date;
+  readonly providerMessageId: string;
+  readonly providerThreadId: string;
+  readonly snippet: string;
+  readonly starred: boolean;
+  readonly subject: string;
+  readonly to: string;
+  readonly unread: boolean;
+}
+
+export interface ProviderBody {
+  readonly html: string | undefined;
+  readonly text: string;
+}
+
+export interface ProviderMessageWithBody extends ProviderMessage {
+  readonly body: ProviderBody;
+}
+
+export interface MessagePage {
+  readonly nextPageToken: string | undefined;
+  readonly providerMessageIds: readonly string[];
+}
+
+export interface PageRequest {
+  readonly after?: Date;
+  readonly folder?: Exclude<Folder, "archive">;
+  readonly pageSize?: number;
+  readonly pageToken?: string;
+}
+
+export interface Changes {
+  readonly cursor: SyncCursor;
+  readonly deleted: readonly string[];
+  readonly upserted: readonly string[];
+}
+
+export type SemanticOp =
+  | "markRead"
+  | "markUnread"
+  | "star"
+  | "unstar"
+  | "archive"
+  | "moveToInbox"
+  | "trash";
+
+export interface OutgoingMessage {
+  readonly providerThreadId?: string;
+  readonly subject: string;
+  readonly text: string;
+  readonly to: string;
+}
+
+export interface SentMessage {
+  readonly providerMessageId: string;
+  readonly providerThreadId: string;
+}
+
+export type Priority = "realtime" | "backfill";
+
+export type ProviderError = RateLimited | AuthRevoked | Transient;
+
+export interface ProviderMailbox {
+  readonly createDraft: (
+    message: OutgoingMessage
+  ) => Effect.Effect<SentMessage, ProviderError>;
+  readonly ensureWatch: () => Effect.Effect<
+    { readonly expiresAt: Date; readonly cursor: SyncCursor },
+    ProviderError
+  >;
+  readonly fetchBodies: (
+    providerMessageIds: readonly string[]
+  ) => Effect.Effect<readonly ProviderMessageWithBody[], ProviderError>;
+  readonly fetchMessages: (
+    providerMessageIds: readonly string[]
+  ) => Effect.Effect<readonly ProviderMessage[], ProviderError>;
+  readonly listPage: (
+    request: PageRequest
+  ) => Effect.Effect<MessagePage, ProviderError>;
+  readonly modify: (
+    providerMessageId: string,
+    op: SemanticOp
+  ) => Effect.Effect<void, ProviderError>;
+  readonly profile: () => Effect.Effect<
+    { readonly email: string; readonly cursor: SyncCursor },
+    ProviderError
+  >;
+  readonly pullChanges: (
+    cursor: SyncCursor
+  ) => Effect.Effect<Changes, CursorExpired | ProviderError>;
+  readonly send: (
+    message: OutgoingMessage
+  ) => Effect.Effect<SentMessage, ProviderError>;
+  readonly stopWatch: () => Effect.Effect<void, ProviderError>;
+}
+
+export interface MailProviderShape {
+  readonly mailbox: (
+    accountId: MailAccountId,
+    priority: Priority
+  ) => ProviderMailbox;
+}
+
+export class MailProvider extends Context.Tag("@avazal/mail/MailProvider")<
+  MailProvider,
+  MailProviderShape
+>() {}
