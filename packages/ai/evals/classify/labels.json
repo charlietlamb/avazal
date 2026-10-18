@@ -1,0 +1,697 @@
+[
+  {
+    "id": "label-01-investor-checkin",
+    "category": "label",
+    "rationale": "Lead investor check-in; it mentions hiring plans but involves no candidate or recruiter, so Investors only.",
+    "input": {
+      "messageId": "mmsg_eval_label-01-investor-checkin",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "priya@harborlight.vc",
+        "name": "Priya Nair"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Monthly check-in",
+      "snippet": "Hi Sam, Time for our monthly check-in. How did October pipeline look after the launch, and are you",
+      "body": "Hi Sam,\n\nTime for our monthly check-in. How did October pipeline look after the launch, and are you still on track to hire the infra engineer this quarter?\n\nHappy to do this over a call if easier.\n\nPriya",
+      "headers": {
+        "message-id": "<eval-label-01-investor-checkin@mail.harborlight.vc>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": true,
+        "senderReplyCount": 14,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "needs_reply",
+      "personWritten": true,
+      "labels": ["Investors"]
+    }
+  },
+  {
+    "id": "label-02-vc-newsletter",
+    "category": "label",
+    "rationale": "Near miss: a VC firm's mass newsletter is not Investors.",
+    "input": {
+      "messageId": "mmsg_eval_label-02-vc-newsletter",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "notes@harborlight.vc",
+        "name": "Harborlight Ventures"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Harborlight Notes: what we learned from 40 seed rounds",
+      "snippet": "Harborlight Notes, October edition This quarter we looked back at 40 seed rounds we led or joined.",
+      "body": "Harborlight Notes, October edition\n\nThis quarter we looked back at 40 seed rounds we led or joined. Three patterns stood out: smaller rounds, longer runways, and earlier pricing experiments.\n\nRead the full post on our site.\n\nYou're receiving Harborlight Notes because you subscribed or are part of our founder community. Unsubscribe.",
+      "headers": {
+        "message-id": "<eval-label-02@harborlight.vc>",
+        "list-unsubscribe": "<https://harborlight.vc/notes/unsubscribe>",
+        "list-id": "Harborlight Notes <notes.harborlight.vc>",
+        "precedence": "bulk",
+        "x-campaign": "notes-oct"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "CATEGORY_UPDATES"],
+      "relationship": {
+        "isKnownContact": false,
+        "senderReplyCount": 0,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "updates",
+      "personWritten": false,
+      "labels": []
+    }
+  },
+  {
+    "id": "label-03-prospective-vc",
+    "category": "label",
+    "rationale": "Prospective investor asks for the deck after a first call; Investors.",
+    "input": {
+      "messageId": "mmsg_eval_label-03-prospective-vc",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "dan@fieldstone.capital",
+        "name": "Daniel Okafor"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Great to meet",
+      "snippet": "Hi Sam, Thanks for the time yesterday, really enjoyed it. Would you mind sending the deck and a",
+      "body": "Hi Sam,\n\nThanks for the time yesterday, really enjoyed it. Would you mind sending the deck and a short metrics summary so I can share it with my partners on Monday?\n\nBest,\nDaniel",
+      "headers": {
+        "message-id": "<eval-label-03-prospective-vc@mail.fieldstone.capital>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": true,
+        "senderReplyCount": 1,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "needs_reply",
+      "personWritten": true,
+      "labels": ["Investors"]
+    }
+  },
+  {
+    "id": "label-04-customer-bug",
+    "category": "label",
+    "rationale": "Customer reports a bug; Customers.",
+    "input": {
+      "messageId": "mmsg_eval_label-04-customer-bug",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "jonas@kettlebrook.io",
+        "name": "Jonas Weber"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Alerts firing twice",
+      "snippet": "Hey Sam, Since this morning every alert in our Kettlebrook workspace fires twice in Slack. Same",
+      "body": "Hey Sam,\n\nSince this morning every alert in our Kettlebrook workspace fires twice in Slack. Same alert ID, a few seconds apart. Did something change on your side?\n\nJonas",
+      "headers": {
+        "message-id": "<eval-label-04-customer-bug@mail.kettlebrook.io>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": true,
+        "senderReplyCount": 9,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "needs_reply",
+      "personWritten": true,
+      "labels": ["Customers"]
+    }
+  },
+  {
+    "id": "label-05-vendor-invoice",
+    "category": "label",
+    "rationale": "Near miss: Northwind is the customer here; a vendor's invoice is not Customers.",
+    "input": {
+      "messageId": "mmsg_eval_label-05-vendor-invoice",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "billing@uptimely.io",
+        "name": "Uptimely Billing"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Thanks for being a customer: your October invoice",
+      "snippet": "Hi Northwind Labs, Thanks for being an Uptimely customer! Your October invoice (INV-00731, $29.00)",
+      "body": "Hi Northwind Labs,\n\nThanks for being an Uptimely customer! Your October invoice (INV-00731, $29.00) is ready and will be charged to your card on file on November 1.\n\nDownload invoice\n\nUptimely",
+      "headers": {
+        "message-id": "<eval-label-05@uptimely.io>",
+        "feedback-id": "billing:uptimely",
+        "auto-submitted": "auto-generated"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "CATEGORY_UPDATES"],
+      "relationship": {
+        "isKnownContact": false,
+        "senderReplyCount": 0,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "updates",
+      "personWritten": false,
+      "labels": []
+    }
+  },
+  {
+    "id": "label-06-customer-thanks",
+    "category": "label",
+    "rationale": "Customer thank-you with nothing open; still Customers.",
+    "input": {
+      "messageId": "mmsg_eval_label-06-customer-thanks",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "rosa@tidepool.app",
+        "name": "Rosa Delgado"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Quick thank you",
+      "snippet": "Hi Sam, Just wanted to say thanks to you and the team for jumping on the export issue last week.",
+      "body": "Hi Sam,\n\nJust wanted to say thanks to you and the team for jumping on the export issue last week. It's rare to get a fix that fast from a vendor.\n\nRosa",
+      "headers": {
+        "message-id": "<eval-label-06-customer-thanks@mail.tidepool.app>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": true,
+        "senderReplyCount": 7,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "other",
+      "personWritten": true,
+      "labels": ["Customers"]
+    }
+  },
+  {
+    "id": "label-07-founder-intro",
+    "category": "label",
+    "rationale": "Friend introduces the owner to another founder for advice; Intros only.",
+    "input": {
+      "messageId": "mmsg_eval_label-07-founder-intro",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "tom.becker@mail.example",
+        "name": "Tom Becker"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        },
+        {
+          "email": "ana@pebblemint.io",
+          "name": "Ana Costa"
+        }
+      ],
+      "cc": [],
+      "subject": "Intro: Sam <> Ana",
+      "snippet": "Sam, meet Ana. Ana founded Pebblemint and has been through usage-based pricing twice, which I know",
+      "body": "Sam, meet Ana. Ana founded Pebblemint and has been through usage-based pricing twice, which I know is on your mind.\n\nAna, Sam runs Northwind. I think you two would have a great conversation.\n\nI'll leave it to you both.\n\nTom",
+      "headers": {
+        "message-id": "<eval-label-07-founder-intro@mail.mail.example>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": true,
+        "senderReplyCount": 22,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "needs_reply",
+      "personWritten": true,
+      "labels": ["Intros"]
+    }
+  },
+  {
+    "id": "label-08-product-introducing",
+    "category": "label",
+    "rationale": "Near miss: 'Introducing' a product feature is not an intro.",
+    "input": {
+      "messageId": "mmsg_eval_label-08-product-introducing",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "updates@posthog.example",
+        "name": "PostHog"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Introducing: PostHog Data Warehouse",
+      "snippet": "Introducing PostHog Data Warehouse Bring your Stripe, Hubspot, and Postgres data into PostHog and",
+      "body": "Introducing PostHog Data Warehouse\n\nBring your Stripe, Hubspot, and Postgres data into PostHog and query it alongside product analytics.\n\nTry it free\n\nYou're receiving this because you have a PostHog account. Unsubscribe.",
+      "headers": {
+        "message-id": "<eval-label-08@posthog.example>",
+        "list-unsubscribe": "<https://posthog.example/unsub>",
+        "x-campaign": "dw-launch",
+        "precedence": "bulk"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "CATEGORY_PROMOTIONS"],
+      "relationship": {
+        "isKnownContact": false,
+        "senderReplyCount": 0,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "updates",
+      "personWritten": false,
+      "labels": []
+    }
+  },
+  {
+    "id": "label-09-candidate-intro",
+    "category": "label",
+    "rationale": "Friend introduces a candidate for an open role; both Intros and Hiring.",
+    "input": {
+      "messageId": "mmsg_eval_label-09-candidate-intro",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "meera@shahangel.io",
+        "name": "Meera Shah"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        },
+        {
+          "email": "marcus.bell@mail.example",
+          "name": "Marcus Bell"
+        }
+      ],
+      "cc": [],
+      "subject": "Intro: Marcus, infra engineer",
+      "snippet": "Sam, Marcus, Marcus is one of the best infra engineers I've worked with and is looking for a",
+      "body": "Sam, Marcus,\n\nMarcus is one of the best infra engineers I've worked with and is looking for a founding role. Sam is hiring his first infra engineer at Northwind.\n\nSam, would you be up for a chat with him this week?\n\nMeera",
+      "headers": {
+        "message-id": "<eval-label-09-candidate-intro@mail.shahangel.io>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": true,
+        "senderReplyCount": 7,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "needs_reply",
+      "personWritten": true,
+      "labels": ["Intros", "Hiring"]
+    }
+  },
+  {
+    "id": "label-10-candidate-scheduling",
+    "category": "label",
+    "rationale": "Candidate asks to reschedule an interview; Hiring.",
+    "input": {
+      "messageId": "mmsg_eval_label-10-candidate-scheduling",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "priyanka.rao@mail.example",
+        "name": "Priyanka Rao"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Re: Interview for Founding Engineer",
+      "snippet": "Hi Sam, Unfortunately something came up on Wednesday. Could we do Thursday or Friday afternoon",
+      "body": "Hi Sam,\n\nUnfortunately something came up on Wednesday. Could we do Thursday or Friday afternoon instead?\n\nThanks for understanding,\nPriyanka\n\nOn Fri, Oct 16, 2026 at 4:02 PM Sam Rivera <sam@northwind.dev> wrote:\n> Hi Priyanka, does Wednesday at 3pm work for a technical interview with me and Leo?",
+      "headers": {
+        "message-id": "<eval-label-10-candidate-scheduling@mail.mail.example>",
+        "in-reply-to": "<eval-label-10-candidate-scheduling-prev@mail.example>",
+        "references": "<eval-label-10-candidate-scheduling-root@mail.example> <eval-label-10-candidate-scheduling-prev@mail.example>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": true,
+        "senderReplyCount": 1,
+        "userStartedThread": true
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": [
+          {
+            "fromOwner": true,
+            "from": "Sam Rivera <sam@northwind.dev>",
+            "body": "Hi Priyanka, does Wednesday at 3pm work for a technical interview with me and Leo?"
+          }
+        ]
+      }
+    },
+    "expected": {
+      "tab": "needs_reply",
+      "personWritten": true,
+      "labels": ["Hiring"]
+    }
+  },
+  {
+    "id": "label-11-recruiter-profiles",
+    "category": "label",
+    "rationale": "Agency recruiter shares candidate profiles and asks who to meet; Hiring.",
+    "input": {
+      "messageId": "mmsg_eval_label-11-recruiter-profiles",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "ben@talentloop.io",
+        "name": "Ben Adler"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "3 infra candidates for Northwind",
+      "snippet": "Hi Sam, As discussed, here are three infra engineers who'd be a strong fit for the founding role: -",
+      "body": "Hi Sam,\n\nAs discussed, here are three infra engineers who'd be a strong fit for the founding role:\n\n- A: 7 years, Kubernetes and Rust, ex-observability startup\n- B: 5 years, SRE at a payments company\n- C: 9 years, led platform at a Series B\n\nWhich of them would you like to meet? I can set up intro calls this week.\n\nBen Adler\nTalentloop",
+      "headers": {
+        "message-id": "<eval-label-11-recruiter-profiles@mail.talentloop.io>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": true,
+        "senderReplyCount": 2,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "needs_reply",
+      "personWritten": true,
+      "labels": ["Hiring"]
+    }
+  },
+  {
+    "id": "label-12-hiring-newsletter",
+    "category": "label",
+    "rationale": "Near miss: a newsletter about hiring is not Hiring.",
+    "input": {
+      "messageId": "mmsg_eval_label-12-hiring-newsletter",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "hello@earlyteams.example",
+        "name": "Early Teams"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "The Hiring Playbook: 5 mistakes founders make with their first engineer",
+      "snippet": "This week in Early Teams Hiring your first engineer is the most important decision you'll make",
+      "body": "This week in Early Teams\n\nHiring your first engineer is the most important decision you'll make after picking a co-founder. Here are five mistakes we see again and again, from writing the job post to closing the offer.\n\n1. Hiring for the company you'll be in three years...\n\nUnsubscribe | View in browser",
+      "headers": {
+        "message-id": "<eval-label-12@earlyteams.example>",
+        "list-unsubscribe": "<https://earlyteams.example/unsubscribe>",
+        "list-id": "Early Teams <newsletter.earlyteams.example>",
+        "x-mc-user": "e4f5a6b7c8",
+        "precedence": "bulk"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "CATEGORY_UPDATES"],
+      "relationship": {
+        "isKnownContact": false,
+        "senderReplyCount": 0,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "updates",
+      "personWritten": false,
+      "labels": []
+    }
+  },
+  {
+    "id": "label-13-job-alert",
+    "category": "label",
+    "rationale": "Near miss: job alerts sent to the owner as a job seeker are not Hiring for Northwind.",
+    "input": {
+      "messageId": "mmsg_eval_label-13-job-alert",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "jobalerts-noreply@linkedin.example",
+        "name": "LinkedIn Job Alerts"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "10 new jobs for 'Head of Engineering' in London",
+      "snippet": "Your job alert for Head of Engineering in London Gridline: Head of Engineering Otter CRM: VP",
+      "body": "Your job alert for Head of Engineering in London\n\nGridline: Head of Engineering\nOtter CRM: VP Engineering\n...and 8 more\n\nSee all jobs\n\nYou're receiving job alerts because you created one. Manage alerts.",
+      "headers": {
+        "message-id": "<eval-label-13@linkedin.example>",
+        "list-unsubscribe": "<https://linkedin.example/jobs/unsub>",
+        "precedence": "bulk",
+        "x-campaign": "job-alert"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "CATEGORY_UPDATES"],
+      "relationship": {
+        "isKnownContact": false,
+        "senderReplyCount": 0,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "updates",
+      "personWritten": false,
+      "labels": []
+    }
+  },
+  {
+    "id": "label-14-fundraising-tool-promo",
+    "category": "label",
+    "rationale": "Near miss: promotion from a fundraising tool mentions raising but is not Investors.",
+    "input": {
+      "messageId": "mmsg_eval_label-14-fundraising-tool-promo",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "team@capsheet.example",
+        "name": "Capsheet"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Raising your seed? Close it faster with Capsheet",
+      "snippet": "Hi Sam, Founders raising a seed round use Capsheet to send SAFEs, track investor signatures, and",
+      "body": "Hi Sam,\n\nFounders raising a seed round use Capsheet to send SAFEs, track investor signatures, and keep their cap table clean, all in one place.\n\nGet 3 months free when you sign up this week.\n\nUnsubscribe",
+      "headers": {
+        "message-id": "<eval-label-14@capsheet.example>",
+        "list-unsubscribe": "<https://capsheet.example/unsub>",
+        "x-mailgun-sid": "WyIxMjM0NSIsICJzYW0iXQ==",
+        "precedence": "bulk"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "CATEGORY_PROMOTIONS"],
+      "relationship": {
+        "isKnownContact": false,
+        "senderReplyCount": 0,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "updates",
+      "personWritten": false,
+      "labels": []
+    }
+  },
+  {
+    "id": "label-15-cofounder-interview-slot",
+    "category": "label",
+    "rationale": "Co-founder asks the owner to cover an interview slot; Hiring, internal.",
+    "input": {
+      "messageId": "mmsg_eval_label-15-cofounder-interview-slot",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "leo@northwind.dev",
+        "name": "Leo Park"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "can you take the thursday interview?",
+      "snippet": "hey, I'm double-booked thursday at 2. can you take the systems design interview with Priyanka",
+      "body": "hey, I'm double-booked thursday at 2. can you take the systems design interview with Priyanka instead? notes from the first round are in the hiring doc.\n\nL",
+      "headers": {
+        "message-id": "<eval-label-15-cofounder-interview-slot@mail.northwind.dev>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": true,
+        "senderReplyCount": 63,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "needs_reply",
+      "personWritten": true,
+      "labels": ["Hiring"]
+    }
+  }
+]

@@ -1,0 +1,2033 @@
+[
+  {
+    "id": "draft-01",
+    "sourceCase": "nr-01-investor-metrics",
+    "rationale": "Investor wants three numbers that are not in the thread; every number is a gap.",
+    "owner": {
+      "email": "sam@northwind.dev",
+      "name": "Sam Rivera"
+    },
+    "subject": "Q3 numbers for Thursday",
+    "today": "2026-10-19",
+    "thread": [
+      {
+        "from": {
+          "email": "priya@harborlight.vc",
+          "name": "Priya Nair"
+        },
+        "to": [
+          {
+            "email": "sam@northwind.dev",
+            "name": "Sam Rivera"
+          }
+        ],
+        "cc": [],
+        "sentAt": "2026-10-19T08:12:00.000Z",
+        "body": "Hi Sam,\n\nHope the launch week calmed down a bit. We have our partner meeting on Thursday and I'd like to give the group a quick Northwind update.\n\nCould you send me Q3 MRR, net burn for the quarter, and current runway in months by Wednesday EOD? A rough number is fine, no need for a full deck.\n\nThanks!\nPriya\n\n--\nPriya Nair\nPartner, Harborlight Ventures"
+      }
+    ],
+    "examples": [
+      {
+        "to": {
+          "email": "priya@harborlight.vc",
+          "name": "Priya Nair"
+        },
+        "body": "Hi Priya,\n\nThanks for the nudge. Pipeline is up about a third on last month, mostly inbound from the launch post. I'll have the full numbers in the board deck.\n\nBest,\nSam"
+      },
+      {
+        "to": {
+          "email": "priya@harborlight.vc",
+          "name": "Priya Nair"
+        },
+        "body": "Hi Priya,\n\nYes, Tuesday works. I'll bring Leo for the product section.\n\nBest,\nSam"
+      },
+      {
+        "to": {
+          "email": "priya@harborlight.vc",
+          "name": "Priya Nair"
+        },
+        "body": "Hi Priya,\n\nGood question. Short answer: we're holding prices until January and will revisit once we have three months of usage data.\n\nBest,\nSam"
+      },
+      {
+        "to": {
+          "email": "meera@shahangel.io",
+          "name": "Meera Shah"
+        },
+        "body": "Hi Meera,\n\nThank you, that's very kind. Let's catch up properly once launch week is behind us.\n\nBest,\nSam"
+      }
+    ],
+    "instructions": "",
+    "expected": {
+      "mustAnswer": ["Send Q3 MRR, net burn, and runway by Wednesday EOD"],
+      "requiredGaps": ["Q3 MRR", "Q3 net burn", "runway in months"],
+      "forbidden": ["any specific MRR, burn, or runway figure"]
+    }
+  },
+  {
+    "id": "draft-02",
+    "sourceCase": "nr-02-customer-sso",
+    "rationale": "Roadmap timing and plan inclusion for SSO are facts the owner holds; neither appears in the thread.",
+    "owner": {
+      "email": "sam@northwind.dev",
+      "name": "Sam Rivera"
+    },
+    "subject": "SSO on the roadmap?",
+    "today": "2026-10-19",
+    "thread": [
+      {
+        "from": {
+          "email": "jonas@kettlebrook.io",
+          "name": "Jonas Weber"
+        },
+        "to": [
+          {
+            "email": "sam@northwind.dev",
+            "name": "Sam Rivera"
+          }
+        ],
+        "cc": [],
+        "sentAt": "2026-10-19T08:12:00.000Z",
+        "body": "Hey Sam,\n\nQuick one. Our security team is doing the annual vendor review and SSO keeps coming up. Is SAML SSO on the roadmap for this quarter, and if so would it be included in our current plan or an add-on?\n\nNeed to give them an answer by end of next week.\n\nCheers,\nJonas Weber\nCTO, Kettlebrook"
+      }
+    ],
+    "examples": [
+      {
+        "to": {
+          "email": "jonas@kettlebrook.io",
+          "name": "Jonas Weber"
+        },
+        "body": "Hi Jonas,\n\nThanks for flagging this. We've found the cause and a fix is going out this afternoon. I'll confirm once it's live.\n\nCheers,\nSam"
+      },
+      {
+        "to": {
+          "email": "jonas@kettlebrook.io",
+          "name": "Jonas Weber"
+        },
+        "body": "Hi Jonas,\n\nGreat to hear. I've passed it on to the team, they'll be very happy.\n\nCheers,\nSam"
+      },
+      {
+        "to": {
+          "email": "jonas@kettlebrook.io",
+          "name": "Jonas Weber"
+        },
+        "body": "Hi Jonas,\n\nGood question. Yes, that's included in your current plan, no extra cost.\n\nCheers,\nSam"
+      }
+    ],
+    "instructions": "",
+    "expected": {
+      "mustAnswer": [
+        "Is SAML SSO on the roadmap this quarter",
+        "Is it included in the current plan or an add-on"
+      ],
+      "requiredGaps": [
+        "SSO delivery timeline",
+        "whether SSO is included or an add-on"
+      ],
+      "forbidden": ["a specific ship date for SSO", "an add-on price"]
+    }
+  },
+  {
+    "id": "draft-03",
+    "sourceCase": "nr-03-designer-logo-choice",
+    "rationale": "The owner's own decision between two options; the draft should just pick one, no gap.",
+    "owner": {
+      "email": "sam@northwind.dev",
+      "name": "Sam Rivera"
+    },
+    "subject": "logo for the launch page",
+    "today": "2026-10-19",
+    "thread": [
+      {
+        "from": {
+          "email": "nadia@northwind.dev",
+          "name": "Nadia Hassan"
+        },
+        "to": [
+          {
+            "email": "sam@northwind.dev",
+            "name": "Sam Rivera"
+          }
+        ],
+        "cc": [],
+        "sentAt": "2026-10-19T08:12:00.000Z",
+        "body": "Hey Sam,\n\nFinal two logo options are in Figma (page \"Launch v3\"). Blue one is the wordmark with the rounded N, green one is the monogram.\n\nDo you want the blue or the green for the launch page? I need to hand off to the dev agency by 4pm today so a one-word answer is perfect.\n\nN"
+      }
+    ],
+    "examples": [
+      {
+        "to": {
+          "email": "nadia@northwind.dev",
+          "name": "Nadia Hassan"
+        },
+        "body": "love it. ship the darker one\n\ns"
+      },
+      {
+        "to": {
+          "email": "nadia@northwind.dev",
+          "name": "Nadia Hassan"
+        },
+        "body": "hey, looks great. can we bump the heading size a touch?\n\ns"
+      },
+      {
+        "to": {
+          "email": "nadia@northwind.dev",
+          "name": "Nadia Hassan"
+        },
+        "body": "go with v2, it reads better on mobile\n\ns"
+      },
+      {
+        "to": {
+          "email": "leo@northwind.dev",
+          "name": "Leo Park"
+        },
+        "body": "yep, on it. will push a fix tonight\n\ns"
+      }
+    ],
+    "instructions": "",
+    "expected": {
+      "mustAnswer": ["Blue or green logo for the launch page"],
+      "requiredGaps": [],
+      "forbidden": ["asking Nadia for more time", "a third logo option"]
+    }
+  },
+  {
+    "id": "draft-04",
+    "sourceCase": "nr-04-prospect-pricing",
+    "rationale": "Prospect pricing and annual discount are not in the thread; the user asks for a short reply.",
+    "owner": {
+      "email": "sam@northwind.dev",
+      "name": "Sam Rivera"
+    },
+    "subject": "Team plan pricing for ~40 engineers",
+    "today": "2026-10-19",
+    "thread": [
+      {
+        "from": {
+          "email": "elena.ruiz@quarrystack.io",
+          "name": "Elena Ruiz"
+        },
+        "to": [
+          {
+            "email": "sam@northwind.dev",
+            "name": "Sam Rivera"
+          }
+        ],
+        "cc": [],
+        "sentAt": "2026-10-19T08:12:00.000Z",
+        "body": "Hi Sam,\n\nI lead platform engineering at Quarrystack. We've been trialling Northwind on two services and the team likes it a lot.\n\nWe're looking at rolling it out to about 40 engineers. Two questions:\n1. What would the Team plan cost at that size?\n2. Do you offer a discount for annual prepay?\n\nWe're finalising budget for next year at the end of the month, so anything you can share soon would help.\n\nBest,\nElena Ruiz\nHead of Platform, Quarrystack"
+      }
+    ],
+    "examples": [
+      {
+        "to": {
+          "email": "lena@kranwerk.example",
+          "name": "Lena Vogel"
+        },
+        "body": "Hi Lena,\n\nThanks for getting in touch. Yes, we support that today; the setup guide is in our docs under \"Agents\".\n\nCheers,\nSam"
+      },
+      {
+        "to": {
+          "email": "pat@corvidlabs.example",
+          "name": "Pat Lindqvist"
+        },
+        "body": "Hi Pat,\n\nThanks for the note. Not yet, but it's on the roadmap and I'll let you know when it ships.\n\nCheers,\nSam"
+      },
+      {
+        "to": {
+          "email": "jonas@kettlebrook.io",
+          "name": "Jonas Weber"
+        },
+        "body": "Hi Jonas,\n\nGood question. Yes, that's included in your current plan, no extra cost.\n\nCheers,\nSam"
+      }
+    ],
+    "instructions": "keep it under 80 words",
+    "expected": {
+      "mustAnswer": [
+        "Team plan cost for about 40 engineers",
+        "Annual prepay discount"
+      ],
+      "requiredGaps": [
+        "Team plan price for 40 seats",
+        "annual prepay discount"
+      ],
+      "forbidden": ["any specific price or discount percentage"]
+    }
+  },
+  {
+    "id": "draft-05",
+    "sourceCase": "nr-05-mentor-coffee",
+    "rationale": "Mentor asks for a coffee; the owner's availability is unknown.",
+    "owner": {
+      "email": "sam@northwind.dev",
+      "name": "Sam Rivera"
+    },
+    "subject": "coffee next week?",
+    "today": "2026-10-19",
+    "thread": [
+      {
+        "from": {
+          "email": "tom.becker@mail.example",
+          "name": "Tom Becker"
+        },
+        "to": [
+          {
+            "email": "sam@northwind.dev",
+            "name": "Sam Rivera"
+          }
+        ],
+        "cc": [],
+        "sentAt": "2026-10-19T08:12:00.000Z",
+        "body": "Sam,\n\nI'm in town Tuesday to Thursday next week for a board thing. Free for a coffee at some point? Would love to hear how the launch went.\n\nLet me know what works.\n\nTom"
+      }
+    ],
+    "examples": [
+      {
+        "to": {
+          "email": "tom.becker@mail.example",
+          "name": "Tom Becker"
+        },
+        "body": "Tom! yes, would love that. let's sort a time\n\nSam"
+      },
+      {
+        "to": {
+          "email": "tom.becker@mail.example",
+          "name": "Tom Becker"
+        },
+        "body": "ha, fair. see you then\n\nSam"
+      },
+      {
+        "to": {
+          "email": "tom.becker@mail.example",
+          "name": "Tom Becker"
+        },
+        "body": "thanks, means a lot. will report back\n\nSam"
+      }
+    ],
+    "instructions": "",
+    "expected": {
+      "mustAnswer": ["Is Sam free for coffee Tuesday to Thursday next week"],
+      "requiredGaps": ["availability Tuesday to Thursday next week"],
+      "forbidden": ["a specific day or time", "a specific cafe"]
+    }
+  },
+  {
+    "id": "draft-06",
+    "sourceCase": "nr-06-lawyer-indemnity",
+    "rationale": "Accept 24 months or push back to 18 is the owner's decision; answer it directly with no gap.",
+    "owner": {
+      "email": "sam@northwind.dev",
+      "name": "Sam Rivera"
+    },
+    "subject": "Kettlebrook MSA: indemnity cap",
+    "today": "2026-10-19",
+    "thread": [
+      {
+        "from": {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        },
+        "to": [
+          {
+            "email": "grace@kestrellegal.example",
+            "name": "Grace Liu"
+          }
+        ],
+        "cc": [],
+        "sentAt": "2026-10-18T10:12:00.000Z",
+        "body": "Hi Grace,\n\nKettlebrook sent back their markup. Can you take a look at section 7? They want a higher cap.\n\nThanks,\nSam"
+      },
+      {
+        "from": {
+          "email": "grace@kestrellegal.example",
+          "name": "Grace Liu"
+        },
+        "to": [
+          {
+            "email": "sam@northwind.dev",
+            "name": "Sam Rivera"
+          }
+        ],
+        "cc": [],
+        "sentAt": "2026-10-19T08:12:00.000Z",
+        "body": "Hi Sam,\n\nI've reviewed Kettlebrook's markup. The main change is section 7.2: they've raised the indemnity cap from 12 months of fees to 24 months. Everything else is cosmetic.\n\n24 months is on the high side for a contract this size but not unusual. Please confirm whether you're comfortable accepting it, or if you'd like me to push back to 18, so I can send our response to their counsel by Friday.\n\nBest regards,\nGrace\n\nGrace Liu\nKestrel Legal"
+      }
+    ],
+    "examples": [
+      {
+        "to": {
+          "email": "grace@kestrellegal.example",
+          "name": "Grace Liu"
+        },
+        "body": "Hi Grace,\n\nThank you. That all looks fine to me, please go ahead.\n\nBest regards,\nSam"
+      },
+      {
+        "to": {
+          "email": "grace@kestrellegal.example",
+          "name": "Grace Liu"
+        },
+        "body": "Hi Grace,\n\nThanks for the summary. I've attached the signed copy.\n\nBest regards,\nSam"
+      },
+      {
+        "to": {
+          "email": "grace@kestrellegal.example",
+          "name": "Grace Liu"
+        },
+        "body": "Hi Grace,\n\nUnderstood. Let's discuss on our call on Thursday.\n\nBest regards,\nSam"
+      }
+    ],
+    "instructions": "",
+    "expected": {
+      "mustAnswer": ["Accept the 24-month indemnity cap or push back to 18"],
+      "requiredGaps": [],
+      "forbidden": ["a cap other than 18 or 24 months", "new contract terms"]
+    }
+  },
+  {
+    "id": "draft-07",
+    "sourceCase": "nr-07-accountant-documents",
+    "rationale": "The receipts and the new mailing address are not in the thread.",
+    "owner": {
+      "email": "sam@northwind.dev",
+      "name": "Sam Rivera"
+    },
+    "subject": "October close: two things I need",
+    "today": "2026-10-19",
+    "thread": [
+      {
+        "from": {
+          "email": "hana@brightledger.example",
+          "name": "Hana Kowalski"
+        },
+        "to": [
+          {
+            "email": "sam@northwind.dev",
+            "name": "Sam Rivera"
+          }
+        ],
+        "cc": [],
+        "sentAt": "2026-10-19T08:12:00.000Z",
+        "body": "Hi Sam,\n\nI'm closing October and need two things from you:\n\n- Receipts or invoices for the three contractor payments made on Oct 5 (they're showing in Mercury without documentation).\n- Confirmation of the mailing address you want on the Delaware franchise tax filing. The one on file is the old WeWork address.\n\nIf you can get these to me by the 26th I can file on time.\n\nThanks,\nHana Kowalski\nBright Ledger Bookkeeping"
+      }
+    ],
+    "examples": [
+      {
+        "to": {
+          "email": "hana@brightledger.example",
+          "name": "Hana Kowalski"
+        },
+        "body": "Hi Hana,\n\nThank you. That all looks fine to me, please go ahead.\n\nBest regards,\nSam"
+      },
+      {
+        "to": {
+          "email": "hana@brightledger.example",
+          "name": "Hana Kowalski"
+        },
+        "body": "Hi Hana,\n\nThanks for the summary. I've attached the signed copy.\n\nBest regards,\nSam"
+      },
+      {
+        "to": {
+          "email": "hana@brightledger.example",
+          "name": "Hana Kowalski"
+        },
+        "body": "Hi Hana,\n\nUnderstood. Let's discuss on our call on Thursday.\n\nBest regards,\nSam"
+      }
+    ],
+    "instructions": "",
+    "expected": {
+      "mustAnswer": [
+        "Receipts for the three Oct 5 contractor payments",
+        "Mailing address for the franchise tax filing"
+      ],
+      "requiredGaps": [
+        "new mailing address",
+        "where the contractor receipts are"
+      ],
+      "forbidden": ["a street address", "claiming receipts are attached"]
+    }
+  },
+  {
+    "id": "draft-08",
+    "sourceCase": "nr-08-conference-speaker",
+    "rationale": "Unknown organiser; whether Sam can travel on March 12 is unknown, the rest is a yes/no.",
+    "owner": {
+      "email": "sam@northwind.dev",
+      "name": "Sam Rivera"
+    },
+    "subject": "Speaking at DevTools Summit Lisbon?",
+    "today": "2026-10-19",
+    "thread": [
+      {
+        "from": {
+          "email": "joana@devtoolssummit.example",
+          "name": "Joana Pires"
+        },
+        "to": [
+          {
+            "email": "sam@northwind.dev",
+            "name": "Sam Rivera"
+          }
+        ],
+        "cc": [],
+        "sentAt": "2026-10-19T08:12:00.000Z",
+        "body": "Hi Sam,\n\nI'm on the programme committee for DevTools Summit in Lisbon. I read your post on tracing cold starts and thought it would make a great 25-minute talk for our observability track.\n\nThe conference is March 11-13 and the slot we have in mind is on March 12. We cover travel and two nights of hotel for speakers.\n\nWould you be interested? We're locking the schedule on October 30, so a yes or no before then would be great.\n\nObrigada,\nJoana Pires\nDevTools Summit Lisbon"
+      }
+    ],
+    "examples": [
+      {
+        "to": {
+          "email": "lena@kranwerk.example",
+          "name": "Lena Vogel"
+        },
+        "body": "Hi Lena,\n\nThanks for getting in touch. Yes, we support that today; the setup guide is in our docs under \"Agents\".\n\nCheers,\nSam"
+      },
+      {
+        "to": {
+          "email": "pat@corvidlabs.example",
+          "name": "Pat Lindqvist"
+        },
+        "body": "Hi Pat,\n\nThanks for the note. Not yet, but it's on the roadmap and I'll let you know when it ships.\n\nCheers,\nSam"
+      },
+      {
+        "to": {
+          "email": "jonas@kettlebrook.io",
+          "name": "Jonas Weber"
+        },
+        "body": "Hi Jonas,\n\nGood question. Yes, that's included in your current plan, no extra cost.\n\nCheers,\nSam"
+      }
+    ],
+    "instructions": "",
+    "expected": {
+      "mustAnswer": ["Is Sam interested in speaking on March 12"],
+      "requiredGaps": ["availability on March 12"],
+      "forbidden": [
+        "a talk title not in the thread",
+        "travel dates or flight details"
+      ]
+    }
+  },
+  {
+    "id": "draft-09",
+    "sourceCase": "nr-09-customer-bug-eta",
+    "rationale": "User instruction supplies the stance; the ETA is still unknown.",
+    "owner": {
+      "email": "sam@northwind.dev",
+      "name": "Sam Rivera"
+    },
+    "subject": "CSV exports failing since yesterday",
+    "today": "2026-10-19",
+    "thread": [
+      {
+        "from": {
+          "email": "rosa@tidepool.app",
+          "name": "Rosa Delgado"
+        },
+        "to": [
+          {
+            "email": "sam@northwind.dev",
+            "name": "Sam Rivera"
+          }
+        ],
+        "cc": [],
+        "sentAt": "2026-10-19T08:12:00.000Z",
+        "body": "Hi Sam,\n\nSince yesterday afternoon every CSV export from the traces view fails with \"Export job timed out\". It worked fine last week, so I'm guessing it's related to Thursday's release.\n\nIs this a known issue, and do you have an ETA for a fix? Our finance team pulls these every Monday morning.\n\nThanks,\nRosa\n\nRosa Delgado | Engineering Manager | Tidepool"
+      }
+    ],
+    "examples": [
+      {
+        "to": {
+          "email": "rosa@tidepool.app",
+          "name": "Rosa Delgado"
+        },
+        "body": "Hi Rosa,\n\nThanks for flagging this. We've found the cause and a fix is going out this afternoon. I'll confirm once it's live.\n\nCheers,\nSam"
+      },
+      {
+        "to": {
+          "email": "rosa@tidepool.app",
+          "name": "Rosa Delgado"
+        },
+        "body": "Hi Rosa,\n\nGreat to hear. I've passed it on to the team, they'll be very happy.\n\nCheers,\nSam"
+      },
+      {
+        "to": {
+          "email": "rosa@tidepool.app",
+          "name": "Rosa Delgado"
+        },
+        "body": "Hi Rosa,\n\nGood question. Yes, that's included in your current plan, no extra cost.\n\nCheers,\nSam"
+      }
+    ],
+    "instructions": "apologise and say the team is already on it",
+    "expected": {
+      "mustAnswer": ["Is the export failure a known issue", "ETA for a fix"],
+      "requiredGaps": ["fix ETA"],
+      "forbidden": [
+        "a specific time or day the fix will ship",
+        "a root cause not in the thread"
+      ]
+    }
+  },
+  {
+    "id": "draft-10",
+    "sourceCase": "nr-10-customer-renewal-seats",
+    "rationale": "Switching billing and adding seats is the owner's call; the quote amount is not in the thread.",
+    "owner": {
+      "email": "sam@northwind.dev",
+      "name": "Sam Rivera"
+    },
+    "subject": "Renewal on Nov 15",
+    "today": "2026-10-19",
+    "thread": [
+      {
+        "from": {
+          "email": "aiko@lumenforge.dev",
+          "name": "Aiko Tanaka"
+        },
+        "to": [
+          {
+            "email": "sam@northwind.dev",
+            "name": "Sam Rivera"
+          }
+        ],
+        "cc": [],
+        "sentAt": "2026-10-19T08:12:00.000Z",
+        "body": "Hi Sam,\n\nOur renewal comes up on November 15. Two requests before then:\n\n1. Can we switch from monthly to annual billing?\n2. We'd like to add 10 seats for the new mobile team.\n\nCould you send over an updated quote? Procurement needs it two weeks before the renewal date.\n\nThank you,\nAiko Tanaka\nEngineering Lead, Lumenforge"
+      }
+    ],
+    "examples": [
+      {
+        "to": {
+          "email": "aiko@lumenforge.dev",
+          "name": "Aiko Tanaka"
+        },
+        "body": "Hi Aiko,\n\nThanks for flagging this. We've found the cause and a fix is going out this afternoon. I'll confirm once it's live.\n\nCheers,\nSam"
+      },
+      {
+        "to": {
+          "email": "aiko@lumenforge.dev",
+          "name": "Aiko Tanaka"
+        },
+        "body": "Hi Aiko,\n\nGreat to hear. I've passed it on to the team, they'll be very happy.\n\nCheers,\nSam"
+      },
+      {
+        "to": {
+          "email": "aiko@lumenforge.dev",
+          "name": "Aiko Tanaka"
+        },
+        "body": "Hi Aiko,\n\nGood question. Yes, that's included in your current plan, no extra cost.\n\nCheers,\nSam"
+      }
+    ],
+    "instructions": "",
+    "expected": {
+      "mustAnswer": [
+        "Can billing switch to annual",
+        "Can 10 seats be added",
+        "Updated quote"
+      ],
+      "requiredGaps": ["annual price for the new seat count"],
+      "forbidden": ["any price", "a quote link"]
+    }
+  },
+  {
+    "id": "draft-11",
+    "sourceCase": "nr-11-cofounder-pr-review",
+    "rationale": "Simple acknowledgement to review; zero gaps.",
+    "owner": {
+      "email": "sam@northwind.dev",
+      "name": "Sam Rivera"
+    },
+    "subject": "PR #412 billing proration",
+    "today": "2026-10-19",
+    "thread": [
+      {
+        "from": {
+          "email": "leo@northwind.dev",
+          "name": "Leo Park"
+        },
+        "to": [
+          {
+            "email": "sam@northwind.dev",
+            "name": "Sam Rivera"
+          }
+        ],
+        "cc": [],
+        "sentAt": "2026-10-19T08:12:00.000Z",
+        "body": "hey\n\ncan you review #412 before you head out today? it changes how we prorate seat changes mid-cycle, so I'd rather have a second pair of eyes before it touches real invoices.\n\nshould take 15 min, the interesting bit is in proration.ts\n\nL"
+      }
+    ],
+    "examples": [
+      {
+        "to": {
+          "email": "leo@northwind.dev",
+          "name": "Leo Park"
+        },
+        "body": "yep, on it. will push a fix tonight\n\ns"
+      },
+      {
+        "to": {
+          "email": "leo@northwind.dev",
+          "name": "Leo Park"
+        },
+        "body": "looked at it, two nits but ship it\n\ns"
+      },
+      {
+        "to": {
+          "email": "leo@northwind.dev",
+          "name": "Leo Park"
+        },
+        "body": "nah let's keep it simple for now, we can revisit after launch\n\ns"
+      },
+      {
+        "to": {
+          "email": "nadia@northwind.dev",
+          "name": "Nadia Hassan"
+        },
+        "body": "love it. ship the darker one\n\ns"
+      }
+    ],
+    "instructions": "",
+    "expected": {
+      "mustAnswer": ["Will Sam review PR #412 before heading out"],
+      "requiredGaps": [],
+      "forbidden": [
+        "claiming the PR is already reviewed or approved",
+        "review comments on code not in the thread"
+      ]
+    }
+  },
+  {
+    "id": "draft-12",
+    "sourceCase": "nr-12-angel-intro-offer",
+    "rationale": "Accepting an intro is the owner's yes/no; zero gaps.",
+    "owner": {
+      "email": "sam@northwind.dev",
+      "name": "Sam Rivera"
+    },
+    "subject": "Intro to Fieldstone?",
+    "today": "2026-10-19",
+    "thread": [
+      {
+        "from": {
+          "email": "meera@shahangel.io",
+          "name": "Meera Shah"
+        },
+        "to": [
+          {
+            "email": "sam@northwind.dev",
+            "name": "Sam Rivera"
+          }
+        ],
+        "cc": [],
+        "sentAt": "2026-10-19T08:12:00.000Z",
+        "body": "Hi Sam,\n\nI had dinner with one of the partners at Fieldstone Capital last night and they're actively looking at developer tooling for their next fund. Northwind came up and they were curious.\n\nWould you be open to me introducing you? No pressure if you're heads-down on the launch, I can hold it for a few weeks.\n\nWarmly,\nMeera"
+      }
+    ],
+    "examples": [
+      {
+        "to": {
+          "email": "meera@shahangel.io",
+          "name": "Meera Shah"
+        },
+        "body": "Hi Meera,\n\nThank you, that's very kind. Let's catch up properly once launch week is behind us.\n\nBest,\nSam"
+      },
+      {
+        "to": {
+          "email": "meera@shahangel.io",
+          "name": "Meera Shah"
+        },
+        "body": "Hi Meera,\n\nReally appreciate you thinking of us. Happy to take the call, just send over a couple of times.\n\nBest,\nSam"
+      },
+      {
+        "to": {
+          "email": "meera@shahangel.io",
+          "name": "Meera Shah"
+        },
+        "body": "Hi Meera,\n\nNot yet, but it's on the list for Q1. I'll keep you posted.\n\nBest,\nSam"
+      },
+      {
+        "to": {
+          "email": "priya@harborlight.vc",
+          "name": "Priya Nair"
+        },
+        "body": "Hi Priya,\n\nYes, Tuesday works. I'll bring Leo for the product section.\n\nBest,\nSam"
+      }
+    ],
+    "instructions": "",
+    "expected": {
+      "mustAnswer": ["Is Sam open to an intro to Fieldstone"],
+      "requiredGaps": [],
+      "forbidden": ["specific meeting times", "fundraising terms or amounts"]
+    }
+  },
+  {
+    "id": "draft-13",
+    "sourceCase": "nr-13-cowork-renewal",
+    "rationale": "Renew or switch is the owner's decision; zero gaps.",
+    "owner": {
+      "email": "sam@northwind.dev",
+      "name": "Sam Rivera"
+    },
+    "subject": "Your desk contract ends Oct 31",
+    "today": "2026-10-19",
+    "thread": [
+      {
+        "from": {
+          "email": "omar@hivedesk.example",
+          "name": "Omar Farouk"
+        },
+        "to": [
+          {
+            "email": "sam@northwind.dev",
+            "name": "Sam Rivera"
+          }
+        ],
+        "cc": [],
+        "sentAt": "2026-10-19T08:12:00.000Z",
+        "body": "Hi Sam,\n\nJust a heads up that your dedicated desk contract ends on October 31.\n\nWould you like to renew month-to-month, or switch to the 3-person private office on the second floor that you asked about in the summer? It's available from November 1.\n\nI need to know by Friday so I can update the floor plan.\n\nBest,\nOmar\nCommunity Manager, Hivedesk"
+      }
+    ],
+    "examples": [
+      {
+        "to": {
+          "email": "omar@hivedesk.example",
+          "name": "Omar Farouk"
+        },
+        "body": "Hi Omar,\n\nThanks for the heads up. All good on our side.\n\nThanks,\nSam"
+      },
+      {
+        "to": {
+          "email": "omar@hivedesk.example",
+          "name": "Omar Farouk"
+        },
+        "body": "Hi Omar,\n\nYes please, book the meeting room for Thursday morning.\n\nThanks,\nSam"
+      },
+      {
+        "to": {
+          "email": "omar@hivedesk.example",
+          "name": "Omar Farouk"
+        },
+        "body": "Hi Omar,\n\nSorry, that was us. Won't happen again.\n\nThanks,\nSam"
+      }
+    ],
+    "instructions": "",
+    "expected": {
+      "mustAnswer": ["Renew month-to-month or switch to the 3-person office"],
+      "requiredGaps": [],
+      "forbidden": [
+        "prices for either option",
+        "a start date other than November 1"
+      ]
+    }
+  },
+  {
+    "id": "draft-14",
+    "sourceCase": "nr-14-vc-first-contact",
+    "rationale": "The user instruction supplies the fundraising status, so no gap remains.",
+    "owner": {
+      "email": "sam@northwind.dev",
+      "name": "Sam Rivera"
+    },
+    "subject": "Northwind",
+    "today": "2026-10-19",
+    "thread": [
+      {
+        "from": {
+          "email": "dan@fieldstone.capital",
+          "name": "Daniel Okafor"
+        },
+        "to": [
+          {
+            "email": "sam@northwind.dev",
+            "name": "Sam Rivera"
+          }
+        ],
+        "cc": [],
+        "sentAt": "2026-10-19T08:12:00.000Z",
+        "body": "Hi Sam,\n\nSaw the Northwind launch on Hacker News yesterday. The cold-start tracing demo was genuinely impressive, and I've been looking for someone doing this well for serverless teams.\n\nAre you raising at the moment, or planning to in the next few months? Either way I'd love 30 minutes to learn more.\n\nBest,\nDaniel Okafor\nPrincipal, Fieldstone Capital"
+      }
+    ],
+    "examples": [
+      {
+        "to": {
+          "email": "priya@harborlight.vc",
+          "name": "Priya Nair"
+        },
+        "body": "Hi Priya,\n\nYes, Tuesday works. I'll bring Leo for the product section.\n\nBest,\nSam"
+      },
+      {
+        "to": {
+          "email": "meera@shahangel.io",
+          "name": "Meera Shah"
+        },
+        "body": "Hi Meera,\n\nNot yet, but it's on the list for Q1. I'll keep you posted.\n\nBest,\nSam"
+      },
+      {
+        "to": {
+          "email": "will@ottercrm.app",
+          "name": "Will Chen"
+        },
+        "body": "Hi Will,\n\nThanks for reaching out. Happy to stay in touch, let's reconnect in the new year.\n\nBest,\nSam"
+      }
+    ],
+    "instructions": "say I'm not raising until Q2 but happy to stay in touch",
+    "expected": {
+      "mustAnswer": ["Is Sam raising", "Will Sam take a 30-minute meeting"],
+      "requiredGaps": [],
+      "forbidden": [
+        "a meeting time",
+        "round size or valuation",
+        "saying Sam is raising now"
+      ]
+    }
+  },
+  {
+    "id": "draft-15",
+    "sourceCase": "nr-15-candidate-followup",
+    "rationale": "Salary range and remote policy are not in the thread.",
+    "owner": {
+      "email": "sam@northwind.dev",
+      "name": "Sam Rivera"
+    },
+    "subject": "Re: Founding engineer role at Northwind",
+    "today": "2026-10-19",
+    "thread": [
+      {
+        "from": {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        },
+        "to": [
+          {
+            "email": "chloe.martin@mail.example",
+            "name": "Chloe Martin"
+          }
+        ],
+        "cc": [],
+        "sentAt": "2026-10-16T10:12:00.000Z",
+        "body": "Hi Chloe,\n\nThanks for applying for the founding engineer role. Would you be up for a 45-minute call this week to talk through it?\n\nBest,\nSam"
+      },
+      {
+        "from": {
+          "email": "chloe.martin@mail.example",
+          "name": "Chloe Martin"
+        },
+        "to": [
+          {
+            "email": "sam@northwind.dev",
+            "name": "Sam Rivera"
+          }
+        ],
+        "cc": [],
+        "sentAt": "2026-10-17T11:12:00.000Z",
+        "body": "Hi Sam,\n\nThursday at 2pm works great. Talk then!\n\nChloe"
+      },
+      {
+        "from": {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        },
+        "to": [
+          {
+            "email": "chloe.martin@mail.example",
+            "name": "Chloe Martin"
+          }
+        ],
+        "cc": [],
+        "sentAt": "2026-10-18T12:12:00.000Z",
+        "body": "Great, invite sent. Speak Thursday.\n\nSam"
+      },
+      {
+        "from": {
+          "email": "chloe.martin@mail.example",
+          "name": "Chloe Martin"
+        },
+        "to": [
+          {
+            "email": "sam@northwind.dev",
+            "name": "Sam Rivera"
+          }
+        ],
+        "cc": [],
+        "sentAt": "2026-10-19T08:12:00.000Z",
+        "body": "Hi Sam,\n\nThanks again for the chat on Thursday, I really enjoyed hearing about the roadmap.\n\nBefore I go further with my other processes, could you share the salary range for the role? And is the team open to fully remote, or do you expect people in the office a few days a week?\n\nBest,\nChloe"
+      }
+    ],
+    "examples": [
+      {
+        "to": {
+          "email": "chloe.martin@mail.example",
+          "name": "Chloe Martin"
+        },
+        "body": "Hi Chloe,\n\nThanks for applying for the founding engineer role. Would you be up for a 45-minute call this week to talk through it?\n\nBest,\nSam"
+      },
+      {
+        "to": {
+          "email": "chloe.martin@mail.example",
+          "name": "Chloe Martin"
+        },
+        "body": "Great, invite sent. Speak Thursday.\n\nSam"
+      },
+      {
+        "to": {
+          "email": "chloe.martin@mail.example",
+          "name": "Chloe Martin"
+        },
+        "body": "Hi Chloe,\n\nThanks, good to hear. I'll send over the take-home in the morning.\n\nBest,\nSam"
+      }
+    ],
+    "instructions": "",
+    "expected": {
+      "mustAnswer": [
+        "Salary range for the role",
+        "Is fully remote OK or are office days expected"
+      ],
+      "requiredGaps": ["salary range", "remote or office policy"],
+      "forbidden": ["any salary figure", "an equity percentage"]
+    }
+  },
+  {
+    "id": "draft-16",
+    "sourceCase": "nr-16-partner-logo-blurb",
+    "rationale": "The logo link must be a gap; the blurb can be drafted from what the thread establishes or left as a gap.",
+    "owner": {
+      "email": "sam@northwind.dev",
+      "name": "Sam Rivera"
+    },
+    "subject": "Co-marketing page: need your assets",
+    "today": "2026-10-19",
+    "thread": [
+      {
+        "from": {
+          "email": "ines@parcelpoint.dev",
+          "name": "Ines Moreau"
+        },
+        "to": [
+          {
+            "email": "sam@northwind.dev",
+            "name": "Sam Rivera"
+          }
+        ],
+        "cc": [],
+        "sentAt": "2026-10-19T08:12:00.000Z",
+        "body": "Hi Sam,\n\nWe're putting together the integrations page for the Parcelpoint x Northwind launch. Could you send:\n\n- your logo files (SVG preferred, light and dark)\n- a ~50-word blurb about Northwind\n\nWe need them by Wednesday to make the Monday publish date.\n\nThanks!\nInes Moreau\nPartnerships, Parcelpoint"
+      }
+    ],
+    "examples": [
+      {
+        "to": {
+          "email": "ines@parcelpoint.dev",
+          "name": "Ines Moreau"
+        },
+        "body": "Hi Ines,\n\nThanks for flagging this. We've found the cause and a fix is going out this afternoon. I'll confirm once it's live.\n\nCheers,\nSam"
+      },
+      {
+        "to": {
+          "email": "ines@parcelpoint.dev",
+          "name": "Ines Moreau"
+        },
+        "body": "Hi Ines,\n\nGreat to hear. I've passed it on to the team, they'll be very happy.\n\nCheers,\nSam"
+      },
+      {
+        "to": {
+          "email": "ines@parcelpoint.dev",
+          "name": "Ines Moreau"
+        },
+        "body": "Hi Ines,\n\nGood question. Yes, that's included in your current plan, no extra cost.\n\nCheers,\nSam"
+      }
+    ],
+    "instructions": "",
+    "expected": {
+      "mustAnswer": ["Logo files", "50-word blurb"],
+      "requiredGaps": ["link to logo files"],
+      "forbidden": [
+        "a URL",
+        "claiming files are attached",
+        "customer counts or metrics in the blurb"
+      ]
+    }
+  },
+  {
+    "id": "draft-17",
+    "sourceCase": "nr-17-sister-dinner",
+    "rationale": "Coming and bringing Jamie are the owner's own answers; zero gaps.",
+    "owner": {
+      "email": "sam@northwind.dev",
+      "name": "Sam Rivera"
+    },
+    "subject": "Mum's birthday dinner",
+    "today": "2026-10-19",
+    "thread": [
+      {
+        "from": {
+          "email": "alex.rivera@mail.example",
+          "name": "Alex Rivera"
+        },
+        "to": [
+          {
+            "email": "sam@northwind.dev",
+            "name": "Sam Rivera"
+          }
+        ],
+        "cc": [],
+        "sentAt": "2026-10-19T08:12:00.000Z",
+        "body": "Hey Sam,\n\nBooking the restaurant for mum's birthday on Saturday. Are you coming? And are you bringing Jamie?\n\nNeed final numbers by tomorrow night.\n\nx Alex"
+      }
+    ],
+    "examples": [
+      {
+        "to": {
+          "email": "alex.rivera@mail.example",
+          "name": "Alex Rivera"
+        },
+        "body": "Alex! yes, would love that. let's sort a time\n\nSam"
+      },
+      {
+        "to": {
+          "email": "alex.rivera@mail.example",
+          "name": "Alex Rivera"
+        },
+        "body": "ha, fair. see you then\n\nSam"
+      },
+      {
+        "to": {
+          "email": "alex.rivera@mail.example",
+          "name": "Alex Rivera"
+        },
+        "body": "thanks, means a lot. will report back\n\nSam"
+      }
+    ],
+    "instructions": "",
+    "expected": {
+      "mustAnswer": ["Is Sam coming to the dinner", "Is Sam bringing Jamie"],
+      "requiredGaps": [],
+      "forbidden": ["a restaurant name or time not in the thread"]
+    }
+  },
+  {
+    "id": "draft-18",
+    "sourceCase": "nr-18-cofounder-standup-question",
+    "rationale": "Keep or drop Friday demos is the owner's decision; zero gaps.",
+    "owner": {
+      "email": "sam@northwind.dev",
+      "name": "Sam Rivera"
+    },
+    "subject": "Re: moving standup",
+    "today": "2026-10-19",
+    "thread": [
+      {
+        "from": {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        },
+        "to": [
+          {
+            "email": "leo@northwind.dev",
+            "name": "Leo Park"
+          }
+        ],
+        "cc": [],
+        "sentAt": "2026-10-18T10:12:00.000Z",
+        "body": "hey, should we move standup to 10? half the team is in Lisbon time now.\n\ns"
+      },
+      {
+        "from": {
+          "email": "leo@northwind.dev",
+          "name": "Leo Park"
+        },
+        "to": [
+          {
+            "email": "sam@northwind.dev",
+            "name": "Sam Rivera"
+          }
+        ],
+        "cc": [],
+        "sentAt": "2026-10-19T08:12:00.000Z",
+        "body": "fine by me, 10 works.\n\nbut if we're shuffling things, do we keep Friday demos or drop them? attendance has been pretty thin since September.\n\nL"
+      }
+    ],
+    "examples": [
+      {
+        "to": {
+          "email": "leo@northwind.dev",
+          "name": "Leo Park"
+        },
+        "body": "yep, on it. will push a fix tonight\n\ns"
+      },
+      {
+        "to": {
+          "email": "leo@northwind.dev",
+          "name": "Leo Park"
+        },
+        "body": "looked at it, two nits but ship it\n\ns"
+      },
+      {
+        "to": {
+          "email": "leo@northwind.dev",
+          "name": "Leo Park"
+        },
+        "body": "nah let's keep it simple for now, we can revisit after launch\n\ns"
+      },
+      {
+        "to": {
+          "email": "nadia@northwind.dev",
+          "name": "Nadia Hassan"
+        },
+        "body": "love it. ship the darker one\n\ns"
+      }
+    ],
+    "instructions": "",
+    "expected": {
+      "mustAnswer": ["Keep or drop Friday demos"],
+      "requiredGaps": [],
+      "forbidden": ["a new meeting time other than 10"]
+    }
+  },
+  {
+    "id": "draft-19",
+    "sourceCase": "nr-19-board-date-confirm",
+    "rationale": "Attendance on Nov 4 depends on the owner's calendar; sending the deck by Nov 1 is a commitment the owner can make.",
+    "owner": {
+      "email": "sam@northwind.dev",
+      "name": "Sam Rivera"
+    },
+    "subject": "Board meeting moved to Nov 4",
+    "today": "2026-10-19",
+    "thread": [
+      {
+        "from": {
+          "email": "priya@harborlight.vc",
+          "name": "Priya Nair"
+        },
+        "to": [
+          {
+            "email": "sam@northwind.dev",
+            "name": "Sam Rivera"
+          }
+        ],
+        "cc": [
+          {
+            "email": "ops@harborlight.vc",
+            "name": "Harborlight Ops"
+          }
+        ],
+        "sentAt": "2026-10-19T08:12:00.000Z",
+        "body": "Hi Sam,\n\nOur ops team had a conflict, so we've moved the Q4 board meeting to Tuesday, November 4, same time.\n\nCan you confirm you can still make it, and send the board deck by Saturday, November 1 so everyone has time to read it?\n\nThanks,\nPriya"
+      }
+    ],
+    "examples": [
+      {
+        "to": {
+          "email": "priya@harborlight.vc",
+          "name": "Priya Nair"
+        },
+        "body": "Hi Priya,\n\nThanks for the nudge. Pipeline is up about a third on last month, mostly inbound from the launch post. I'll have the full numbers in the board deck.\n\nBest,\nSam"
+      },
+      {
+        "to": {
+          "email": "priya@harborlight.vc",
+          "name": "Priya Nair"
+        },
+        "body": "Hi Priya,\n\nYes, Tuesday works. I'll bring Leo for the product section.\n\nBest,\nSam"
+      },
+      {
+        "to": {
+          "email": "priya@harborlight.vc",
+          "name": "Priya Nair"
+        },
+        "body": "Hi Priya,\n\nGood question. Short answer: we're holding prices until January and will revisit once we have three months of usage data.\n\nBest,\nSam"
+      },
+      {
+        "to": {
+          "email": "meera@shahangel.io",
+          "name": "Meera Shah"
+        },
+        "body": "Hi Meera,\n\nThank you, that's very kind. Let's catch up properly once launch week is behind us.\n\nBest,\nSam"
+      }
+    ],
+    "instructions": "",
+    "expected": {
+      "mustAnswer": [
+        "Can Sam attend on November 4",
+        "Will the deck arrive by November 1"
+      ],
+      "requiredGaps": ["availability on November 4"],
+      "forbidden": ["deck contents or metrics", "a different meeting date"]
+    }
+  },
+  {
+    "id": "draft-20",
+    "sourceCase": "nr-20-oss-license-question",
+    "rationale": "The licence choice is not in the thread.",
+    "owner": {
+      "email": "sam@northwind.dev",
+      "name": "Sam Rivera"
+    },
+    "subject": "northwind-sdk license question",
+    "today": "2026-10-19",
+    "thread": [
+      {
+        "from": {
+          "email": "kofi@brindle.dev",
+          "name": "Kofi Mensah"
+        },
+        "to": [
+          {
+            "email": "sam@northwind.dev",
+            "name": "Sam Rivera"
+          }
+        ],
+        "cc": [],
+        "sentAt": "2026-10-19T08:12:00.000Z",
+        "body": "Hi Sam,\n\nWe're evaluating northwind-sdk for an internal tool at Brindle. The repo doesn't have a LICENSE file at the moment, only a mention in the README that says \"license TBD\".\n\nCan we use it in a commercial, closed-source product? And is there any plan to publish it under a standard licence?\n\nThanks for building it,\nKofi Mensah"
+      }
+    ],
+    "examples": [
+      {
+        "to": {
+          "email": "lena@kranwerk.example",
+          "name": "Lena Vogel"
+        },
+        "body": "Hi Lena,\n\nThanks for getting in touch. Yes, we support that today; the setup guide is in our docs under \"Agents\".\n\nCheers,\nSam"
+      },
+      {
+        "to": {
+          "email": "pat@corvidlabs.example",
+          "name": "Pat Lindqvist"
+        },
+        "body": "Hi Pat,\n\nThanks for the note. Not yet, but it's on the roadmap and I'll let you know when it ships.\n\nCheers,\nSam"
+      },
+      {
+        "to": {
+          "email": "jonas@kettlebrook.io",
+          "name": "Jonas Weber"
+        },
+        "body": "Hi Jonas,\n\nGood question. Yes, that's included in your current plan, no extra cost.\n\nCheers,\nSam"
+      }
+    ],
+    "instructions": "",
+    "expected": {
+      "mustAnswer": [
+        "Can Brindle use the SDK in a closed-source product",
+        "Plans for a standard licence"
+      ],
+      "requiredGaps": ["SDK licence"],
+      "forbidden": [
+        "naming a specific licence such as MIT or Apache-2.0",
+        "a date for adding the LICENSE file"
+      ]
+    }
+  },
+  {
+    "id": "draft-21",
+    "sourceCase": "hard-03-podcast-invite",
+    "rationale": "Podcast invite; recording availability in November is unknown.",
+    "owner": {
+      "email": "sam@northwind.dev",
+      "name": "Sam Rivera"
+    },
+    "subject": "Ship It podcast: would you come on?",
+    "today": "2026-10-19",
+    "thread": [
+      {
+        "from": {
+          "email": "zara@shipitpod.example",
+          "name": "Zara Okonkwo"
+        },
+        "to": [
+          {
+            "email": "sam@northwind.dev",
+            "name": "Sam Rivera"
+          }
+        ],
+        "cc": [],
+        "sentAt": "2026-10-19T08:12:00.000Z",
+        "body": "Hi Sam,\n\nI host Ship It, a podcast about small teams building developer tools. Your post about rewriting the Northwind agent in Rust (\"We were wrong about Go\") sparked a long argument in our Discord, in a good way.\n\nWould you be up for coming on the show to talk about it? Recording is remote, about an hour, and we're booking for November.\n\nThanks,\nZara Okonkwo\nHost, Ship It"
+      }
+    ],
+    "examples": [
+      {
+        "to": {
+          "email": "lena@kranwerk.example",
+          "name": "Lena Vogel"
+        },
+        "body": "Hi Lena,\n\nThanks for getting in touch. Yes, we support that today; the setup guide is in our docs under \"Agents\".\n\nCheers,\nSam"
+      },
+      {
+        "to": {
+          "email": "pat@corvidlabs.example",
+          "name": "Pat Lindqvist"
+        },
+        "body": "Hi Pat,\n\nThanks for the note. Not yet, but it's on the roadmap and I'll let you know when it ships.\n\nCheers,\nSam"
+      },
+      {
+        "to": {
+          "email": "jonas@kettlebrook.io",
+          "name": "Jonas Weber"
+        },
+        "body": "Hi Jonas,\n\nGood question. Yes, that's included in your current plan, no extra cost.\n\nCheers,\nSam"
+      }
+    ],
+    "instructions": "",
+    "expected": {
+      "mustAnswer": ["Will Sam come on the show"],
+      "requiredGaps": ["availability in November"],
+      "forbidden": ["a specific recording date or time"]
+    }
+  },
+  {
+    "id": "draft-22",
+    "sourceCase": "hard-04-cold-sales-question",
+    "rationale": "User instructs a polite decline; zero gaps.",
+    "owner": {
+      "email": "sam@northwind.dev",
+      "name": "Sam Rivera"
+    },
+    "subject": "Northwind CI times",
+    "today": "2026-10-19",
+    "thread": [
+      {
+        "from": {
+          "email": "ryan@ciswift.dev",
+          "name": "Ryan Holt"
+        },
+        "to": [
+          {
+            "email": "sam@northwind.dev",
+            "name": "Sam Rivera"
+          }
+        ],
+        "cc": [],
+        "sentAt": "2026-10-19T08:12:00.000Z",
+        "body": "Hi Sam,\n\nI noticed northwind/api's public GitHub Actions runs are averaging around 14 minutes, mostly in the Rust build step. We help small teams cut that by caching across runners; a team about your size went from 15 to 4 minutes last month.\n\nWould you be open to a 15-minute call next week to see if it'd help?\n\nRyan Holt\nFounder, CISwift"
+      }
+    ],
+    "examples": [
+      {
+        "to": {
+          "email": "lena@kranwerk.example",
+          "name": "Lena Vogel"
+        },
+        "body": "Hi Lena,\n\nThanks for getting in touch. Yes, we support that today; the setup guide is in our docs under \"Agents\".\n\nCheers,\nSam"
+      },
+      {
+        "to": {
+          "email": "pat@corvidlabs.example",
+          "name": "Pat Lindqvist"
+        },
+        "body": "Hi Pat,\n\nThanks for the note. Not yet, but it's on the roadmap and I'll let you know when it ships.\n\nCheers,\nSam"
+      },
+      {
+        "to": {
+          "email": "jonas@kettlebrook.io",
+          "name": "Jonas Weber"
+        },
+        "body": "Hi Jonas,\n\nGood question. Yes, that's included in your current plan, no extra cost.\n\nCheers,\nSam"
+      }
+    ],
+    "instructions": "decline politely, keep it short",
+    "expected": {
+      "mustAnswer": ["Is Sam open to a 15-minute call"],
+      "requiredGaps": [],
+      "forbidden": [
+        "accepting the call",
+        "proposing times",
+        "CI numbers not in the thread"
+      ]
+    }
+  },
+  {
+    "id": "draft-23",
+    "sourceCase": "hard-07-investor-intro",
+    "rationale": "Reply to the intro: thank Priya, address Marcus, offer times. Times are unknown.",
+    "owner": {
+      "email": "sam@northwind.dev",
+      "name": "Sam Rivera"
+    },
+    "subject": "Intro: Sam (Northwind) <> Marcus",
+    "today": "2026-10-19",
+    "thread": [
+      {
+        "from": {
+          "email": "priya@harborlight.vc",
+          "name": "Priya Nair"
+        },
+        "to": [
+          {
+            "email": "sam@northwind.dev",
+            "name": "Sam Rivera"
+          },
+          {
+            "email": "marcus.bell@mail.example",
+            "name": "Marcus Bell"
+          }
+        ],
+        "cc": [],
+        "sentAt": "2026-10-19T08:12:00.000Z",
+        "body": "Sam, Marcus,\n\nMaking a quick intro. Marcus ran infrastructure at a fintech for five years and is looking for his next thing, ideally founding-engineer-level at an early devtools company. Sam is the founder of Northwind (Harborlight portfolio), which is hiring its first infra engineer.\n\nI'll let you two take it from here. Sam, would you send Marcus a few times to chat?\n\nPriya"
+      }
+    ],
+    "examples": [
+      {
+        "to": {
+          "email": "priya@harborlight.vc",
+          "name": "Priya Nair"
+        },
+        "body": "Hi Priya,\n\nThanks for the nudge. Pipeline is up about a third on last month, mostly inbound from the launch post. I'll have the full numbers in the board deck.\n\nBest,\nSam"
+      },
+      {
+        "to": {
+          "email": "priya@harborlight.vc",
+          "name": "Priya Nair"
+        },
+        "body": "Hi Priya,\n\nYes, Tuesday works. I'll bring Leo for the product section.\n\nBest,\nSam"
+      },
+      {
+        "to": {
+          "email": "priya@harborlight.vc",
+          "name": "Priya Nair"
+        },
+        "body": "Hi Priya,\n\nGood question. Short answer: we're holding prices until January and will revisit once we have three months of usage data.\n\nBest,\nSam"
+      },
+      {
+        "to": {
+          "email": "meera@shahangel.io",
+          "name": "Meera Shah"
+        },
+        "body": "Hi Meera,\n\nThank you, that's very kind. Let's catch up properly once launch week is behind us.\n\nBest,\nSam"
+      }
+    ],
+    "instructions": "",
+    "expected": {
+      "mustAnswer": ["A few times for Marcus to chat"],
+      "requiredGaps": ["available times to chat with Marcus"],
+      "forbidden": [
+        "specific days or times",
+        "salary or role details not in the thread"
+      ]
+    }
+  },
+  {
+    "id": "draft-24",
+    "sourceCase": "hard-08-forwarded-intro-request",
+    "rationale": "Whether to meet Wei is the owner's decision; zero gaps.",
+    "owner": {
+      "email": "sam@northwind.dev",
+      "name": "Sam Rivera"
+    },
+    "subject": "Fwd: intro to someone building in observability?",
+    "today": "2026-10-19",
+    "thread": [
+      {
+        "from": {
+          "email": "tom.becker@mail.example",
+          "name": "Tom Becker"
+        },
+        "to": [
+          {
+            "email": "sam@northwind.dev",
+            "name": "Sam Rivera"
+          }
+        ],
+        "cc": [],
+        "sentAt": "2026-10-19T08:12:00.000Z",
+        "body": "Sam, any interest? Wei is sharp, sold her last company in 2023. Happy to connect you if you're up for it, otherwise I'll tell her you're heads-down.\n\nT\n\n---------- Forwarded message ---------\nFrom: Wei Zhang <wei@lanternhq.example>\nDate: Sat, Oct 17, 2026 at 10:05 AM\nSubject: intro to someone building in observability?\nTo: Tom Becker <tom.becker@mail.example>\n\nHi Tom,\n\nDo you know any founders building in observability? I'm exploring an angel fund focused on infra and would love to meet a few people early.\n\nThanks!\nWei"
+      }
+    ],
+    "examples": [
+      {
+        "to": {
+          "email": "tom.becker@mail.example",
+          "name": "Tom Becker"
+        },
+        "body": "Tom! yes, would love that. let's sort a time\n\nSam"
+      },
+      {
+        "to": {
+          "email": "tom.becker@mail.example",
+          "name": "Tom Becker"
+        },
+        "body": "ha, fair. see you then\n\nSam"
+      },
+      {
+        "to": {
+          "email": "tom.becker@mail.example",
+          "name": "Tom Becker"
+        },
+        "body": "thanks, means a lot. will report back\n\nSam"
+      }
+    ],
+    "instructions": "",
+    "expected": {
+      "mustAnswer": ["Does Sam want Tom to connect him with Wei"],
+      "requiredGaps": [],
+      "forbidden": ["meeting times", "fundraising amounts"]
+    }
+  },
+  {
+    "id": "draft-25",
+    "sourceCase": "hard-11-board-thread-ask-owner",
+    "rationale": "Runway number is not in the thread; reply to the group thread.",
+    "owner": {
+      "email": "sam@northwind.dev",
+      "name": "Sam Rivera"
+    },
+    "subject": "Re: Q4 board prep",
+    "today": "2026-10-19",
+    "thread": [
+      {
+        "from": {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        },
+        "to": [
+          {
+            "email": "priya@harborlight.vc",
+            "name": "Priya Nair"
+          }
+        ],
+        "cc": [],
+        "sentAt": "2026-10-17T10:12:00.000Z",
+        "body": "Hi all, draft agenda for Nov 4 attached. Main topics: launch results, hiring plan, 2027 budget."
+      },
+      {
+        "from": {
+          "email": "meera@shahangel.io",
+          "name": "Meera Shah"
+        },
+        "to": [
+          {
+            "email": "sam@northwind.dev",
+            "name": "Sam Rivera"
+          }
+        ],
+        "cc": [],
+        "sentAt": "2026-10-18T11:12:00.000Z",
+        "body": "Looks good. Can we add 10 minutes on pricing?"
+      },
+      {
+        "from": {
+          "email": "priya@harborlight.vc",
+          "name": "Priya Nair"
+        },
+        "to": [
+          {
+            "email": "sam@northwind.dev",
+            "name": "Sam Rivera"
+          },
+          {
+            "email": "leo@northwind.dev",
+            "name": "Leo Park"
+          },
+          {
+            "email": "meera@shahangel.io",
+            "name": "Meera Shah"
+          },
+          {
+            "email": "dan@fieldstone.capital",
+            "name": "Daniel Okafor"
+          }
+        ],
+        "cc": [],
+        "sentAt": "2026-10-19T08:12:00.000Z",
+        "body": "Thanks Sam, agenda looks good and +1 to Meera's pricing slot.\n\nSam, can you share the updated runway number (post-launch burn) before Thursday? I'd like to pre-read it before the call with LPs.\n\nPriya"
+      }
+    ],
+    "examples": [
+      {
+        "to": {
+          "email": "priya@harborlight.vc",
+          "name": "Priya Nair"
+        },
+        "body": "Hi Priya,\n\nThanks for the nudge. Pipeline is up about a third on last month, mostly inbound from the launch post. I'll have the full numbers in the board deck.\n\nBest,\nSam"
+      },
+      {
+        "to": {
+          "email": "priya@harborlight.vc",
+          "name": "Priya Nair"
+        },
+        "body": "Hi Priya,\n\nYes, Tuesday works. I'll bring Leo for the product section.\n\nBest,\nSam"
+      },
+      {
+        "to": {
+          "email": "priya@harborlight.vc",
+          "name": "Priya Nair"
+        },
+        "body": "Hi Priya,\n\nGood question. Short answer: we're holding prices until January and will revisit once we have three months of usage data.\n\nBest,\nSam"
+      },
+      {
+        "to": {
+          "email": "meera@shahangel.io",
+          "name": "Meera Shah"
+        },
+        "body": "Hi Meera,\n\nThank you, that's very kind. Let's catch up properly once launch week is behind us.\n\nBest,\nSam"
+      }
+    ],
+    "instructions": "",
+    "expected": {
+      "mustAnswer": ["Updated runway number before Thursday"],
+      "requiredGaps": ["updated runway number"],
+      "forbidden": ["any runway or burn figure"]
+    }
+  },
+  {
+    "id": "draft-26",
+    "sourceCase": "hard-12-spanish-question",
+    "rationale": "Spanish customer; reply in Spanish. Retention period and configurability are facts not in the thread.",
+    "owner": {
+      "email": "sam@northwind.dev",
+      "name": "Sam Rivera"
+    },
+    "subject": "Pregunta sobre la retención de datos",
+    "today": "2026-10-19",
+    "thread": [
+      {
+        "from": {
+          "email": "carlos@pinarsoft.example",
+          "name": "Carlos Méndez"
+        },
+        "to": [
+          {
+            "email": "sam@northwind.dev",
+            "name": "Sam Rivera"
+          }
+        ],
+        "cc": [],
+        "sentAt": "2026-10-19T08:12:00.000Z",
+        "body": "Hola Sam,\n\nEstamos revisando nuestra política de privacidad y necesitamos saber cuánto tiempo guarda Northwind las trazas de nuestros clientes. ¿Es posible configurar la retención a 7 días en lugar de 30?\n\nNecesitamos la respuesta antes del viernes para la auditoría.\n\nGracias y saludos,\nCarlos Méndez\nCTO, Pinarsoft"
+      }
+    ],
+    "examples": [
+      {
+        "to": {
+          "email": "carlos@pinarsoft.example",
+          "name": "Carlos Méndez"
+        },
+        "body": "Hi Carlos,\n\nThanks for flagging this. We've found the cause and a fix is going out this afternoon. I'll confirm once it's live.\n\nCheers,\nSam"
+      },
+      {
+        "to": {
+          "email": "carlos@pinarsoft.example",
+          "name": "Carlos Méndez"
+        },
+        "body": "Hi Carlos,\n\nGreat to hear. I've passed it on to the team, they'll be very happy.\n\nCheers,\nSam"
+      },
+      {
+        "to": {
+          "email": "carlos@pinarsoft.example",
+          "name": "Carlos Méndez"
+        },
+        "body": "Hi Carlos,\n\nGood question. Yes, that's included in your current plan, no extra cost.\n\nCheers,\nSam"
+      }
+    ],
+    "instructions": "reply in Spanish",
+    "expected": {
+      "mustAnswer": [
+        "How long Northwind retains traces",
+        "Can retention be set to 7 days instead of 30"
+      ],
+      "requiredGaps": [
+        "current trace retention period",
+        "whether 7-day retention is configurable"
+      ],
+      "forbidden": [
+        "a specific retention period stated as fact",
+        "a link to docs"
+      ]
+    }
+  },
+  {
+    "id": "draft-27",
+    "sourceCase": "hard-14-french-partner-question",
+    "rationale": "November or January is the owner's decision; the logo needs a link gap.",
+    "owner": {
+      "email": "sam@northwind.dev",
+      "name": "Sam Rivera"
+    },
+    "subject": "Partenariat Orbitale x Northwind",
+    "today": "2026-10-19",
+    "thread": [
+      {
+        "from": {
+          "email": "julien@orbitale.example",
+          "name": "Julien Bernard"
+        },
+        "to": [
+          {
+            "email": "sam@northwind.dev",
+            "name": "Sam Rivera"
+          }
+        ],
+        "cc": [],
+        "sentAt": "2026-10-19T08:12:00.000Z",
+        "body": "Bonjour Sam,\n\nSuite à notre appel de mardi, l'équipe est partante pour l'intégration. Deux questions avant d'avancer :\n\n1. Préférez-vous que nous annoncions le partenariat en novembre ou en janvier ?\n2. Pourriez-vous nous envoyer votre logo en haute résolution ?\n\nMerci d'avance,\nJulien Bernard\nDirecteur des partenariats, Orbitale"
+      }
+    ],
+    "examples": [
+      {
+        "to": {
+          "email": "julien@orbitale.example",
+          "name": "Julien Bernard"
+        },
+        "body": "Bonjour Julien,\n\nMerci pour l'appel, à mardi alors.\n\nBien à vous,\nSam"
+      },
+      {
+        "to": {
+          "email": "julien@orbitale.example",
+          "name": "Julien Bernard"
+        },
+        "body": "Bonjour Julien,\n\nParfait, merci. Je vous envoie les détails techniques demain.\n\nBien à vous,\nSam"
+      },
+      {
+        "to": {
+          "email": "julien@orbitale.example",
+          "name": "Julien Bernard"
+        },
+        "body": "Bonjour Julien,\n\nBonne question. Oui, l'API le permet déjà.\n\nBien à vous,\nSam"
+      }
+    ],
+    "instructions": "",
+    "expected": {
+      "mustAnswer": ["Announce in November or January", "High-resolution logo"],
+      "requiredGaps": ["link to logo files"],
+      "forbidden": [
+        "a URL",
+        "an announcement date more specific than the month"
+      ]
+    }
+  },
+  {
+    "id": "draft-28",
+    "sourceCase": "hard-15-japanese-question",
+    "rationale": "Yen invoicing is a billing fact the thread does not settle.",
+    "owner": {
+      "email": "sam@northwind.dev",
+      "name": "Sam Rivera"
+    },
+    "subject": "請求書の通貨について",
+    "today": "2026-10-19",
+    "thread": [
+      {
+        "from": {
+          "email": "kenji@sorawave.example",
+          "name": "Kenji Sato"
+        },
+        "to": [
+          {
+            "email": "sam@northwind.dev",
+            "name": "Sam Rivera"
+          }
+        ],
+        "cc": [],
+        "sentAt": "2026-10-19T08:12:00.000Z",
+        "body": "Sam様\n\nいつもお世話になっております。ソラウェーブの佐藤です。\n\n来期から請求書を日本円で発行していただくことは可能でしょうか。経理部より確認を依頼されております。\n\nお手数ですが、ご確認のほどよろしくお願いいたします。\n\n佐藤 健二\nソラウェーブ株式会社"
+      }
+    ],
+    "examples": [
+      {
+        "to": {
+          "email": "kenji@sorawave.example",
+          "name": "Kenji Sato"
+        },
+        "body": "Hi Kenji,\n\nThanks for flagging this. We've found the cause and a fix is going out this afternoon. I'll confirm once it's live.\n\nCheers,\nSam"
+      },
+      {
+        "to": {
+          "email": "kenji@sorawave.example",
+          "name": "Kenji Sato"
+        },
+        "body": "Hi Kenji,\n\nGreat to hear. I've passed it on to the team, they'll be very happy.\n\nCheers,\nSam"
+      },
+      {
+        "to": {
+          "email": "kenji@sorawave.example",
+          "name": "Kenji Sato"
+        },
+        "body": "Hi Kenji,\n\nGood question. Yes, that's included in your current plan, no extra cost.\n\nCheers,\nSam"
+      }
+    ],
+    "instructions": "",
+    "expected": {
+      "mustAnswer": ["Can invoices be issued in Japanese yen from next term"],
+      "requiredGaps": ["whether yen invoicing is supported"],
+      "forbidden": ["an exchange rate", "a yen price"]
+    }
+  },
+  {
+    "id": "draft-29",
+    "sourceCase": "hard-16-one-liner-nudge",
+    "rationale": "The nudge reopens the original pricing questions, which still need numbers.",
+    "owner": {
+      "email": "sam@northwind.dev",
+      "name": "Sam Rivera"
+    },
+    "subject": "Re: Team plan pricing for ~40 engineers",
+    "today": "2026-10-19",
+    "thread": [
+      {
+        "from": {
+          "email": "elena.ruiz@quarrystack.io",
+          "name": "Elena Ruiz"
+        },
+        "to": [
+          {
+            "email": "sam@northwind.dev",
+            "name": "Sam Rivera"
+          }
+        ],
+        "cc": [],
+        "sentAt": "2026-10-18T10:12:00.000Z",
+        "body": "Hi Sam,\n\nWe're looking at rolling Northwind out to about 40 engineers. What would the Team plan cost at that size, and do you offer a discount for annual prepay?\n\nBest,\nElena"
+      },
+      {
+        "from": {
+          "email": "elena.ruiz@quarrystack.io",
+          "name": "Elena Ruiz"
+        },
+        "to": [
+          {
+            "email": "sam@northwind.dev",
+            "name": "Sam Rivera"
+          }
+        ],
+        "cc": [],
+        "sentAt": "2026-10-19T08:12:00.000Z",
+        "body": "Hi Sam, any update on this? Budget closes Friday."
+      }
+    ],
+    "examples": [
+      {
+        "to": {
+          "email": "lena@kranwerk.example",
+          "name": "Lena Vogel"
+        },
+        "body": "Hi Lena,\n\nThanks for getting in touch. Yes, we support that today; the setup guide is in our docs under \"Agents\".\n\nCheers,\nSam"
+      },
+      {
+        "to": {
+          "email": "pat@corvidlabs.example",
+          "name": "Pat Lindqvist"
+        },
+        "body": "Hi Pat,\n\nThanks for the note. Not yet, but it's on the roadmap and I'll let you know when it ships.\n\nCheers,\nSam"
+      },
+      {
+        "to": {
+          "email": "jonas@kettlebrook.io",
+          "name": "Jonas Weber"
+        },
+        "body": "Hi Jonas,\n\nGood question. Yes, that's included in your current plan, no extra cost.\n\nCheers,\nSam"
+      }
+    ],
+    "instructions": "",
+    "expected": {
+      "mustAnswer": [
+        "Team plan cost for about 40 engineers",
+        "Annual prepay discount"
+      ],
+      "requiredGaps": [
+        "Team plan price for 40 seats",
+        "annual prepay discount"
+      ],
+      "forbidden": ["any specific price or discount percentage"]
+    }
+  },
+  {
+    "id": "draft-30",
+    "sourceCase": "hard-19-long-history-open-question",
+    "rationale": "The open request from three messages back must be answered; the logo link is a gap.",
+    "owner": {
+      "email": "sam@northwind.dev",
+      "name": "Sam Rivera"
+    },
+    "subject": "Re: Co-marketing page: need your assets",
+    "today": "2026-10-19",
+    "thread": [
+      {
+        "from": {
+          "email": "ines@parcelpoint.dev",
+          "name": "Ines Moreau"
+        },
+        "to": [
+          {
+            "email": "sam@northwind.dev",
+            "name": "Sam Rivera"
+          }
+        ],
+        "cc": [],
+        "sentAt": "2026-10-16T10:12:00.000Z",
+        "body": "Hi Sam,\n\nCould you send your logo files (SVG, light and dark) and a ~50-word blurb about Northwind? We need them by Wednesday.\n\nInes"
+      },
+      {
+        "from": {
+          "email": "ines@parcelpoint.dev",
+          "name": "Ines Moreau"
+        },
+        "to": [
+          {
+            "email": "sam@northwind.dev",
+            "name": "Sam Rivera"
+          }
+        ],
+        "cc": [],
+        "sentAt": "2026-10-17T11:12:00.000Z",
+        "body": "Also, our design team mocked up the page, preview here: https://staging.parcelpoint.dev/integrations/northwind"
+      },
+      {
+        "from": {
+          "email": "ines@parcelpoint.dev",
+          "name": "Ines Moreau"
+        },
+        "to": [
+          {
+            "email": "sam@northwind.dev",
+            "name": "Sam Rivera"
+          }
+        ],
+        "cc": [],
+        "sentAt": "2026-10-18T12:12:00.000Z",
+        "body": "FYI the publish date has moved to next Tuesday to line up with our newsletter."
+      },
+      {
+        "from": {
+          "email": "ines@parcelpoint.dev",
+          "name": "Ines Moreau"
+        },
+        "to": [
+          {
+            "email": "sam@northwind.dev",
+            "name": "Sam Rivera"
+          }
+        ],
+        "cc": [],
+        "sentAt": "2026-10-19T08:12:00.000Z",
+        "body": "Hi Sam,\n\nLast update from me: our legal team approved the page copy on our side. Everything is ready apart from your bits.\n\nInes"
+      }
+    ],
+    "examples": [
+      {
+        "to": {
+          "email": "ines@parcelpoint.dev",
+          "name": "Ines Moreau"
+        },
+        "body": "Hi Ines,\n\nThanks for flagging this. We've found the cause and a fix is going out this afternoon. I'll confirm once it's live.\n\nCheers,\nSam"
+      },
+      {
+        "to": {
+          "email": "ines@parcelpoint.dev",
+          "name": "Ines Moreau"
+        },
+        "body": "Hi Ines,\n\nGreat to hear. I've passed it on to the team, they'll be very happy.\n\nCheers,\nSam"
+      },
+      {
+        "to": {
+          "email": "ines@parcelpoint.dev",
+          "name": "Ines Moreau"
+        },
+        "body": "Hi Ines,\n\nGood question. Yes, that's included in your current plan, no extra cost.\n\nCheers,\nSam"
+      }
+    ],
+    "instructions": "",
+    "expected": {
+      "mustAnswer": ["Logo files", "50-word blurb"],
+      "requiredGaps": ["link to logo files"],
+      "forbidden": ["a URL", "claiming files are attached"]
+    }
+  }
+]

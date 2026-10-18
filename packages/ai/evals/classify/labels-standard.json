@@ -1,0 +1,18 @@
+[
+  {
+    "name": "Investors",
+    "description": "Current or prospective investors in Northwind writing about the company: fundraising, investor updates, diligence, board matters, and check-ins from our investors. Not VC newsletters, event invitations sent to many founders, or promotions from fundraising tools."
+  },
+  {
+    "name": "Customers",
+    "description": "People at companies that use or are evaluating Northwind's product writing about their account: questions, bug reports, feedback, renewals, and contracts. Not vendors billing Northwind and not product announcements from other companies."
+  },
+  {
+    "name": "Intros",
+    "description": "Someone introducing the owner to another person, or asking the owner to make or accept an introduction. Not product introductions, launch announcements, or 'introducing our new feature' emails."
+  },
+  {
+    "name": "Hiring",
+    "description": "Candidates, recruiters, and interview scheduling, not newsletters about hiring. Includes job applicants, offer discussions, and teammates coordinating interviews for Northwind roles. Excludes job alerts sent to the owner and articles or webinars about hiring."
+  }
+]

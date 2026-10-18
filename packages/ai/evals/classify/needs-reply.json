@@ -1,0 +1,901 @@
+[
+  {
+    "id": "nr-01-investor-metrics",
+    "category": "needs_reply",
+    "rationale": "Lead investor asks for specific Q3 numbers before a dated meeting; direct request to the owner.",
+    "input": {
+      "messageId": "mmsg_eval_nr-01-investor-metrics",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "priya@harborlight.vc",
+        "name": "Priya Nair"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Q3 numbers for Thursday",
+      "snippet": "Hi Sam, Hope the launch week calmed down a bit. We have our partner meeting on Thursday and I'd",
+      "body": "Hi Sam,\n\nHope the launch week calmed down a bit. We have our partner meeting on Thursday and I'd like to give the group a quick Northwind update.\n\nCould you send me Q3 MRR, net burn for the quarter, and current runway in months by Wednesday EOD? A rough number is fine, no need for a full deck.\n\nThanks!\nPriya\n\n--\nPriya Nair\nPartner, Harborlight Ventures",
+      "headers": {
+        "message-id": "<eval-nr-01-investor-metrics@mail.harborlight.vc>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": true,
+        "senderReplyCount": 14,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "needs_reply",
+      "personWritten": true
+    }
+  },
+  {
+    "id": "nr-02-customer-sso",
+    "category": "needs_reply",
+    "rationale": "Known customer asks a roadmap question on behalf of their security team.",
+    "input": {
+      "messageId": "mmsg_eval_nr-02-customer-sso",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "jonas@kettlebrook.io",
+        "name": "Jonas Weber"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "SSO on the roadmap?",
+      "snippet": "Hey Sam, Quick one. Our security team is doing the annual vendor review and SSO keeps coming up. Is",
+      "body": "Hey Sam,\n\nQuick one. Our security team is doing the annual vendor review and SSO keeps coming up. Is SAML SSO on the roadmap for this quarter, and if so would it be included in our current plan or an add-on?\n\nNeed to give them an answer by end of next week.\n\nCheers,\nJonas Weber\nCTO, Kettlebrook",
+      "headers": {
+        "message-id": "<eval-nr-02-customer-sso@mail.kettlebrook.io>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": true,
+        "senderReplyCount": 9,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "needs_reply",
+      "personWritten": true
+    }
+  },
+  {
+    "id": "nr-03-designer-logo-choice",
+    "category": "needs_reply",
+    "rationale": "Teammate asks the owner to pick between two options today; a decision only the owner can make.",
+    "input": {
+      "messageId": "mmsg_eval_nr-03-designer-logo-choice",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "nadia@northwind.dev",
+        "name": "Nadia Hassan"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "logo for the launch page",
+      "snippet": "Hey Sam, Final two logo options are in Figma (page \"Launch v3\"). Blue one is the wordmark with the",
+      "body": "Hey Sam,\n\nFinal two logo options are in Figma (page \"Launch v3\"). Blue one is the wordmark with the rounded N, green one is the monogram.\n\nDo you want the blue or the green for the launch page? I need to hand off to the dev agency by 4pm today so a one-word answer is perfect.\n\nN",
+      "headers": {
+        "message-id": "<eval-nr-03-designer-logo-choice@mail.northwind.dev>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": true,
+        "senderReplyCount": 41,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "needs_reply",
+      "personWritten": true
+    }
+  },
+  {
+    "id": "nr-04-prospect-pricing",
+    "category": "needs_reply",
+    "rationale": "Unknown sender with a concrete buying need asks pricing questions; a real person, not cold outreach.",
+    "input": {
+      "messageId": "mmsg_eval_nr-04-prospect-pricing",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "elena.ruiz@quarrystack.io",
+        "name": "Elena Ruiz"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Team plan pricing for ~40 engineers",
+      "snippet": "Hi Sam, I lead platform engineering at Quarrystack. We've been trialling Northwind on two services",
+      "body": "Hi Sam,\n\nI lead platform engineering at Quarrystack. We've been trialling Northwind on two services and the team likes it a lot.\n\nWe're looking at rolling it out to about 40 engineers. Two questions:\n1. What would the Team plan cost at that size?\n2. Do you offer a discount for annual prepay?\n\nWe're finalising budget for next year at the end of the month, so anything you can share soon would help.\n\nBest,\nElena Ruiz\nHead of Platform, Quarrystack",
+      "headers": {
+        "message-id": "<eval-nr-04-prospect-pricing@mail.quarrystack.io>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": false,
+        "senderReplyCount": 0,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "needs_reply",
+      "personWritten": true
+    }
+  },
+  {
+    "id": "nr-05-mentor-coffee",
+    "category": "needs_reply",
+    "rationale": "Mentor asks for a coffee and the owner's availability; scheduling request from a known contact.",
+    "input": {
+      "messageId": "mmsg_eval_nr-05-mentor-coffee",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "tom.becker@mail.example",
+        "name": "Tom Becker"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "coffee next week?",
+      "snippet": "Sam, I'm in town Tuesday to Thursday next week for a board thing. Free for a coffee at some point?",
+      "body": "Sam,\n\nI'm in town Tuesday to Thursday next week for a board thing. Free for a coffee at some point? Would love to hear how the launch went.\n\nLet me know what works.\n\nTom",
+      "headers": {
+        "message-id": "<eval-nr-05-mentor-coffee@mail.mail.example>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": true,
+        "senderReplyCount": 22,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "needs_reply",
+      "personWritten": true
+    }
+  },
+  {
+    "id": "nr-06-lawyer-indemnity",
+    "category": "needs_reply",
+    "rationale": "Company lawyer needs the owner's approval on a contract term with a deadline.",
+    "input": {
+      "messageId": "mmsg_eval_nr-06-lawyer-indemnity",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "grace@kestrellegal.example",
+        "name": "Grace Liu"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Kettlebrook MSA: indemnity cap",
+      "snippet": "Hi Sam, I've reviewed Kettlebrook's markup. The main change is section 7.2: they've raised the",
+      "body": "Hi Sam,\n\nI've reviewed Kettlebrook's markup. The main change is section 7.2: they've raised the indemnity cap from 12 months of fees to 24 months. Everything else is cosmetic.\n\n24 months is on the high side for a contract this size but not unusual. Please confirm whether you're comfortable accepting it, or if you'd like me to push back to 18, so I can send our response to their counsel by Friday.\n\nBest regards,\nGrace\n\nGrace Liu\nKestrel Legal\n\nOn Fri, Oct 16, 2026 at 4:02 PM Sam Rivera <sam@northwind.dev> wrote:\n> Hi Grace,\n>\n> Kettlebrook sent back their markup. Can you take a look at section 7? They want a higher cap.\n>\n> Thanks,\n> Sam",
+      "headers": {
+        "message-id": "<eval-nr-06-lawyer-indemnity@mail.kestrellegal.example>",
+        "in-reply-to": "<eval-nr-06-lawyer-indemnity-prev@mail.example>",
+        "references": "<eval-nr-06-lawyer-indemnity-root@mail.example> <eval-nr-06-lawyer-indemnity-prev@mail.example>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": true,
+        "senderReplyCount": 17,
+        "userStartedThread": true
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": [
+          {
+            "fromOwner": true,
+            "from": "Sam Rivera <sam@northwind.dev>",
+            "body": "Hi Grace,\n\nKettlebrook sent back their markup. Can you take a look at section 7? They want a higher cap.\n\nThanks,\nSam"
+          }
+        ]
+      }
+    },
+    "expected": {
+      "tab": "needs_reply",
+      "personWritten": true
+    }
+  },
+  {
+    "id": "nr-07-accountant-documents",
+    "category": "needs_reply",
+    "rationale": "Accountant requests documents and a confirmation; owner owes a reply with information.",
+    "input": {
+      "messageId": "mmsg_eval_nr-07-accountant-documents",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "hana@brightledger.example",
+        "name": "Hana Kowalski"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "October close: two things I need",
+      "snippet": "Hi Sam, I'm closing October and need two things from you: - Receipts or invoices for the three",
+      "body": "Hi Sam,\n\nI'm closing October and need two things from you:\n\n- Receipts or invoices for the three contractor payments made on Oct 5 (they're showing in Mercury without documentation).\n- Confirmation of the mailing address you want on the Delaware franchise tax filing. The one on file is the old WeWork address.\n\nIf you can get these to me by the 26th I can file on time.\n\nThanks,\nHana Kowalski\nBright Ledger Bookkeeping",
+      "headers": {
+        "message-id": "<eval-nr-07-accountant-documents@mail.brightledger.example>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": true,
+        "senderReplyCount": 11,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "needs_reply",
+      "personWritten": true
+    }
+  },
+  {
+    "id": "nr-08-conference-speaker",
+    "category": "needs_reply",
+    "rationale": "Unknown organiser invites the owner to speak with a response deadline; individually written invitation.",
+    "input": {
+      "messageId": "mmsg_eval_nr-08-conference-speaker",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "joana@devtoolssummit.example",
+        "name": "Joana Pires"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Speaking at DevTools Summit Lisbon?",
+      "snippet": "Hi Sam, I'm on the programme committee for DevTools Summit in Lisbon. I read your post on tracing",
+      "body": "Hi Sam,\n\nI'm on the programme committee for DevTools Summit in Lisbon. I read your post on tracing cold starts and thought it would make a great 25-minute talk for our observability track.\n\nThe conference is March 11-13 and the slot we have in mind is on March 12. We cover travel and two nights of hotel for speakers.\n\nWould you be interested? We're locking the schedule on October 30, so a yes or no before then would be great.\n\nObrigada,\nJoana Pires\nDevTools Summit Lisbon",
+      "headers": {
+        "message-id": "<eval-nr-08-conference-speaker@mail.devtoolssummit.example>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": false,
+        "senderReplyCount": 0,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "needs_reply",
+      "personWritten": true
+    }
+  },
+  {
+    "id": "nr-09-customer-bug-eta",
+    "category": "needs_reply",
+    "rationale": "Customer reports an outage and asks whether it is known and for an ETA.",
+    "input": {
+      "messageId": "mmsg_eval_nr-09-customer-bug-eta",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "rosa@tidepool.app",
+        "name": "Rosa Delgado"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "CSV exports failing since yesterday",
+      "snippet": "Hi Sam, Since yesterday afternoon every CSV export from the traces view fails with \"Export job",
+      "body": "Hi Sam,\n\nSince yesterday afternoon every CSV export from the traces view fails with \"Export job timed out\". It worked fine last week, so I'm guessing it's related to Thursday's release.\n\nIs this a known issue, and do you have an ETA for a fix? Our finance team pulls these every Monday morning.\n\nThanks,\nRosa\n\nRosa Delgado | Engineering Manager | Tidepool",
+      "headers": {
+        "message-id": "<eval-nr-09-customer-bug-eta@mail.tidepool.app>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": true,
+        "senderReplyCount": 6,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "needs_reply",
+      "personWritten": true
+    }
+  },
+  {
+    "id": "nr-10-customer-renewal-seats",
+    "category": "needs_reply",
+    "rationale": "Customer asks to change billing and add seats ahead of a renewal date.",
+    "input": {
+      "messageId": "mmsg_eval_nr-10-customer-renewal-seats",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "aiko@lumenforge.dev",
+        "name": "Aiko Tanaka"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Renewal on Nov 15",
+      "snippet": "Hi Sam, Our renewal comes up on November 15. Two requests before then: 1. Can we switch from",
+      "body": "Hi Sam,\n\nOur renewal comes up on November 15. Two requests before then:\n\n1. Can we switch from monthly to annual billing?\n2. We'd like to add 10 seats for the new mobile team.\n\nCould you send over an updated quote? Procurement needs it two weeks before the renewal date.\n\nThank you,\nAiko Tanaka\nEngineering Lead, Lumenforge",
+      "headers": {
+        "message-id": "<eval-nr-10-customer-renewal-seats@mail.lumenforge.dev>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": true,
+        "senderReplyCount": 8,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "needs_reply",
+      "personWritten": true
+    }
+  },
+  {
+    "id": "nr-11-cofounder-pr-review",
+    "category": "needs_reply",
+    "rationale": "Co-founder asks the owner to review a PR before leaving; request needing an acknowledgement.",
+    "input": {
+      "messageId": "mmsg_eval_nr-11-cofounder-pr-review",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "leo@northwind.dev",
+        "name": "Leo Park"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "PR #412 billing proration",
+      "snippet": "hey can you review #412 before you head out today? it changes how we prorate seat changes",
+      "body": "hey\n\ncan you review #412 before you head out today? it changes how we prorate seat changes mid-cycle, so I'd rather have a second pair of eyes before it touches real invoices.\n\nshould take 15 min, the interesting bit is in proration.ts\n\nL",
+      "headers": {
+        "message-id": "<eval-nr-11-cofounder-pr-review@mail.northwind.dev>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": true,
+        "senderReplyCount": 63,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "needs_reply",
+      "personWritten": true
+    }
+  },
+  {
+    "id": "nr-12-angel-intro-offer",
+    "category": "needs_reply",
+    "rationale": "Known angel offers an introduction and asks if the owner is open to it; yes/no decision.",
+    "input": {
+      "messageId": "mmsg_eval_nr-12-angel-intro-offer",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "meera@shahangel.io",
+        "name": "Meera Shah"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Intro to Fieldstone?",
+      "snippet": "Hi Sam, I had dinner with one of the partners at Fieldstone Capital last night and they're actively",
+      "body": "Hi Sam,\n\nI had dinner with one of the partners at Fieldstone Capital last night and they're actively looking at developer tooling for their next fund. Northwind came up and they were curious.\n\nWould you be open to me introducing you? No pressure if you're heads-down on the launch, I can hold it for a few weeks.\n\nWarmly,\nMeera",
+      "headers": {
+        "message-id": "<eval-nr-12-angel-intro-offer@mail.shahangel.io>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": true,
+        "senderReplyCount": 7,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "needs_reply",
+      "personWritten": true
+    }
+  },
+  {
+    "id": "nr-13-cowork-renewal",
+    "category": "needs_reply",
+    "rationale": "Coworking manager needs a decision on the desk contract by Friday.",
+    "input": {
+      "messageId": "mmsg_eval_nr-13-cowork-renewal",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "omar@hivedesk.example",
+        "name": "Omar Farouk"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Your desk contract ends Oct 31",
+      "snippet": "Hi Sam, Just a heads up that your dedicated desk contract ends on October 31. Would you like to",
+      "body": "Hi Sam,\n\nJust a heads up that your dedicated desk contract ends on October 31.\n\nWould you like to renew month-to-month, or switch to the 3-person private office on the second floor that you asked about in the summer? It's available from November 1.\n\nI need to know by Friday so I can update the floor plan.\n\nBest,\nOmar\nCommunity Manager, Hivedesk",
+      "headers": {
+        "message-id": "<eval-nr-13-cowork-renewal@mail.hivedesk.example>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": true,
+        "senderReplyCount": 4,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "needs_reply",
+      "personWritten": true
+    }
+  },
+  {
+    "id": "nr-14-vc-first-contact",
+    "category": "needs_reply",
+    "rationale": "Unknown VC reaches out individually asking if the owner is raising and for a meeting; investor interest is not cold outreach.",
+    "input": {
+      "messageId": "mmsg_eval_nr-14-vc-first-contact",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "dan@fieldstone.capital",
+        "name": "Daniel Okafor"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Northwind",
+      "snippet": "Hi Sam, Saw the Northwind launch on Hacker News yesterday. The cold-start tracing demo was",
+      "body": "Hi Sam,\n\nSaw the Northwind launch on Hacker News yesterday. The cold-start tracing demo was genuinely impressive, and I've been looking for someone doing this well for serverless teams.\n\nAre you raising at the moment, or planning to in the next few months? Either way I'd love 30 minutes to learn more.\n\nBest,\nDaniel Okafor\nPrincipal, Fieldstone Capital",
+      "headers": {
+        "message-id": "<eval-nr-14-vc-first-contact@mail.fieldstone.capital>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": false,
+        "senderReplyCount": 0,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "needs_reply",
+      "personWritten": true
+    }
+  },
+  {
+    "id": "nr-15-candidate-followup",
+    "category": "needs_reply",
+    "rationale": "Candidate in a thread the owner started asks salary and remote questions after an interview.",
+    "input": {
+      "messageId": "mmsg_eval_nr-15-candidate-followup",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "chloe.martin@mail.example",
+        "name": "Chloe Martin"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Re: Founding engineer role at Northwind",
+      "snippet": "Hi Sam, Thanks again for the chat on Thursday, I really enjoyed hearing about the roadmap. Before I",
+      "body": "Hi Sam,\n\nThanks again for the chat on Thursday, I really enjoyed hearing about the roadmap.\n\nBefore I go further with my other processes, could you share the salary range for the role? And is the team open to fully remote, or do you expect people in the office a few days a week?\n\nBest,\nChloe\n\nOn Fri, Oct 16, 2026 at 4:02 PM Sam Rivera <sam@northwind.dev> wrote:\n> Great, invite sent. Speak Thursday.\n>\n> Sam",
+      "headers": {
+        "message-id": "<eval-nr-15-candidate-followup@mail.mail.example>",
+        "in-reply-to": "<eval-nr-15-candidate-followup-prev@mail.example>",
+        "references": "<eval-nr-15-candidate-followup-root@mail.example> <eval-nr-15-candidate-followup-prev@mail.example>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": true,
+        "senderReplyCount": 2,
+        "userStartedThread": true
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": [
+          {
+            "fromOwner": true,
+            "from": "Sam Rivera <sam@northwind.dev>",
+            "body": "Hi Chloe,\n\nThanks for applying for the founding engineer role. Would you be up for a 45-minute call this week to talk through it?\n\nBest,\nSam"
+          },
+          {
+            "fromOwner": false,
+            "from": "Chloe Martin <chloe.martin@mail.example>",
+            "body": "Hi Sam,\n\nThursday at 2pm works great. Talk then!\n\nChloe"
+          },
+          {
+            "fromOwner": true,
+            "from": "Sam Rivera <sam@northwind.dev>",
+            "body": "Great, invite sent. Speak Thursday.\n\nSam"
+          }
+        ]
+      }
+    },
+    "expected": {
+      "tab": "needs_reply",
+      "personWritten": true
+    }
+  },
+  {
+    "id": "nr-16-partner-logo-blurb",
+    "category": "needs_reply",
+    "rationale": "Partner needs assets and a blurb by a deadline; direct request.",
+    "input": {
+      "messageId": "mmsg_eval_nr-16-partner-logo-blurb",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "ines@parcelpoint.dev",
+        "name": "Ines Moreau"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Co-marketing page: need your assets",
+      "snippet": "Hi Sam, We're putting together the integrations page for the Parcelpoint x Northwind launch. Could",
+      "body": "Hi Sam,\n\nWe're putting together the integrations page for the Parcelpoint x Northwind launch. Could you send:\n\n- your logo files (SVG preferred, light and dark)\n- a ~50-word blurb about Northwind\n\nWe need them by Wednesday to make the Monday publish date.\n\nThanks!\nInes Moreau\nPartnerships, Parcelpoint",
+      "headers": {
+        "message-id": "<eval-nr-16-partner-logo-blurb@mail.parcelpoint.dev>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": true,
+        "senderReplyCount": 3,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "needs_reply",
+      "personWritten": true
+    }
+  },
+  {
+    "id": "nr-17-sister-dinner",
+    "category": "needs_reply",
+    "rationale": "Family member asks a yes/no and headcount question with a deadline.",
+    "input": {
+      "messageId": "mmsg_eval_nr-17-sister-dinner",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "alex.rivera@mail.example",
+        "name": "Alex Rivera"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Mum's birthday dinner",
+      "snippet": "Hey Sam, Booking the restaurant for mum's birthday on Saturday. Are you coming? And are you",
+      "body": "Hey Sam,\n\nBooking the restaurant for mum's birthday on Saturday. Are you coming? And are you bringing Jamie?\n\nNeed final numbers by tomorrow night.\n\nx Alex",
+      "headers": {
+        "message-id": "<eval-nr-17-sister-dinner@mail.mail.example>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": true,
+        "senderReplyCount": 30,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "needs_reply",
+      "personWritten": true
+    }
+  },
+  {
+    "id": "nr-18-cofounder-standup-question",
+    "category": "needs_reply",
+    "rationale": "Owner started the thread; co-founder answers and asks a follow-up decision back.",
+    "input": {
+      "messageId": "mmsg_eval_nr-18-cofounder-standup-question",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "leo@northwind.dev",
+        "name": "Leo Park"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Re: moving standup",
+      "snippet": "fine by me, 10 works. but if we're shuffling things, do we keep Friday demos or drop them?",
+      "body": "fine by me, 10 works.\n\nbut if we're shuffling things, do we keep Friday demos or drop them? attendance has been pretty thin since September.\n\nL\n\nOn Fri, Oct 16, 2026 at 4:02 PM Sam Rivera <sam@northwind.dev> wrote:\n> hey, should we move standup to 10? half the team is in Lisbon time now.\n>\n> s",
+      "headers": {
+        "message-id": "<eval-nr-18-cofounder-standup-question@mail.northwind.dev>",
+        "in-reply-to": "<eval-nr-18-cofounder-standup-question-prev@mail.example>",
+        "references": "<eval-nr-18-cofounder-standup-question-root@mail.example> <eval-nr-18-cofounder-standup-question-prev@mail.example>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": true,
+        "senderReplyCount": 63,
+        "userStartedThread": true
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": [
+          {
+            "fromOwner": true,
+            "from": "Sam Rivera <sam@northwind.dev>",
+            "body": "hey, should we move standup to 10? half the team is in Lisbon time now.\n\ns"
+          }
+        ]
+      }
+    },
+    "expected": {
+      "tab": "needs_reply",
+      "personWritten": true
+    }
+  },
+  {
+    "id": "nr-19-board-date-confirm",
+    "category": "needs_reply",
+    "rationale": "Investor asks the owner to confirm attendance and a deliverable deadline after a reschedule.",
+    "input": {
+      "messageId": "mmsg_eval_nr-19-board-date-confirm",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "priya@harborlight.vc",
+        "name": "Priya Nair"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [
+        {
+          "email": "ops@harborlight.vc",
+          "name": "Harborlight Ops"
+        }
+      ],
+      "subject": "Board meeting moved to Nov 4",
+      "snippet": "Hi Sam, Our ops team had a conflict, so we've moved the Q4 board meeting to Tuesday, November 4,",
+      "body": "Hi Sam,\n\nOur ops team had a conflict, so we've moved the Q4 board meeting to Tuesday, November 4, same time.\n\nCan you confirm you can still make it, and send the board deck by Saturday, November 1 so everyone has time to read it?\n\nThanks,\nPriya",
+      "headers": {
+        "message-id": "<eval-nr-19-board-date-confirm@mail.harborlight.vc>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": true,
+        "senderReplyCount": 14,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "needs_reply",
+      "personWritten": true
+    }
+  },
+  {
+    "id": "nr-20-oss-license-question",
+    "category": "needs_reply",
+    "rationale": "Unknown developer asks a specific licensing question about the owner's SDK.",
+    "input": {
+      "messageId": "mmsg_eval_nr-20-oss-license-question",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "kofi@brindle.dev",
+        "name": "Kofi Mensah"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "northwind-sdk license question",
+      "snippet": "Hi Sam, We're evaluating northwind-sdk for an internal tool at Brindle. The repo doesn't have a",
+      "body": "Hi Sam,\n\nWe're evaluating northwind-sdk for an internal tool at Brindle. The repo doesn't have a LICENSE file at the moment, only a mention in the README that says \"license TBD\".\n\nCan we use it in a commercial, closed-source product? And is there any plan to publish it under a standard licence?\n\nThanks for building it,\nKofi Mensah",
+      "headers": {
+        "message-id": "<eval-nr-20-oss-license-question@mail.brindle.dev>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": false,
+        "senderReplyCount": 0,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "needs_reply",
+      "personWritten": true
+    }
+  }
+]

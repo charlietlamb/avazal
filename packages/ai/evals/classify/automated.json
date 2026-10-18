@@ -1,0 +1,911 @@
+[
+  {
+    "id": "auto-01-stripe-receipt",
+    "category": "automated",
+    "rationale": "Payment receipt from a billing platform with ESP headers.",
+    "input": {
+      "messageId": "mmsg_eval_auto-01-stripe-receipt",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "receipts@stripe.com",
+        "name": "Linear"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Your receipt from Linear #2291-0441",
+      "snippet": "Receipt from Linear Amount paid: $96.00 Date paid: Oct 18, 2026 Payment method: Visa ending in 4242",
+      "body": "Receipt from Linear\n\nAmount paid: $96.00\nDate paid: Oct 18, 2026\nPayment method: Visa ending in 4242\n\nLinear Standard (12 seats)   $96.00\n\nIf you have any questions, contact us at billing@linear.example.\n\nSomething wrong with the email? View it in your browser.",
+      "headers": {
+        "message-id": "<eval-auto-01@stripe.com>",
+        "feedback-id": "receipts:stripe",
+        "x-ses-outgoing": "2026.10.18-54.240.8.21",
+        "auto-submitted": "auto-generated",
+        "reply-to": "billing@linear.example"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "CATEGORY_UPDATES"],
+      "relationship": {
+        "isKnownContact": false,
+        "senderReplyCount": 0,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "updates",
+      "personWritten": false
+    }
+  },
+  {
+    "id": "auto-02-stripe-payout",
+    "category": "automated",
+    "rationale": "Payout notification from a payments platform.",
+    "input": {
+      "messageId": "mmsg_eval_auto-02-stripe-payout",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "notifications@stripe.com",
+        "name": "Stripe"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Your payout of $4,812.40 is on the way",
+      "snippet": "Northwind Labs, Inc. A payout of $4,812.40 USD is on its way to your bank account ending in 6789.",
+      "body": "Northwind Labs, Inc.\n\nA payout of $4,812.40 USD is on its way to your bank account ending in 6789. It should arrive by Oct 20, 2026.\n\nView payout details in the Dashboard.\n\nYou're receiving this email because you're an administrator of the Northwind Labs, Inc. account. Manage notification preferences.",
+      "headers": {
+        "message-id": "<eval-auto-02@stripe.com>",
+        "feedback-id": "payouts:stripe",
+        "x-ses-outgoing": "2026.10.17-54.240.8.40",
+        "auto-submitted": "auto-generated"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "CATEGORY_UPDATES"],
+      "relationship": {
+        "isKnownContact": false,
+        "senderReplyCount": 0,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "updates",
+      "personWritten": false
+    }
+  },
+  {
+    "id": "auto-03-github-pr-review",
+    "category": "automated",
+    "rationale": "Code-host notification about a review request, with list headers.",
+    "input": {
+      "messageId": "mmsg_eval_auto-03-github-pr-review",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "notifications@github.com",
+        "name": "Leo Park"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "[northwind/api] Billing proration for mid-cycle seat changes (PR #412)",
+      "snippet": "@leopark requested your review on: northwind/api#412 Billing proration for mid-cycle seat changes.",
+      "body": "@leopark requested your review on: northwind/api#412 Billing proration for mid-cycle seat changes.\n\nChanges the proration logic so seat additions mid-cycle are charged daily.\n\nYou can view, comment on, or merge this pull request online at:\n  https://github.com/northwind/api/pull/412\n\n--\nReply to this email directly, view it on GitHub, or unsubscribe.\nYou are receiving this because your review was requested.",
+      "headers": {
+        "message-id": "<eval-auto-03@github.com>",
+        "list-id": "northwind/api <api.northwind.github.com>",
+        "list-unsubscribe": "<mailto:unsub+412@reply.github.com>",
+        "precedence": "list",
+        "x-auto-response-suppress": "All",
+        "reply-to": "northwind/api <reply+412@reply.github.com>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "CATEGORY_UPDATES"],
+      "relationship": {
+        "isKnownContact": false,
+        "senderReplyCount": 0,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "updates",
+      "personWritten": false
+    }
+  },
+  {
+    "id": "auto-04-newsletter",
+    "category": "automated",
+    "rationale": "Editorial newsletter the owner subscribed to.",
+    "input": {
+      "messageId": "mmsg_eval_auto-04-newsletter",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "hello@serverlessweekly.example",
+        "name": "Serverless Weekly"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Serverless Weekly #318: cold starts, again",
+      "snippet": "Hi friend, This week: three teams share how they cut cold starts in half, a deep dive on",
+      "body": "Hi friend,\n\nThis week: three teams share how they cut cold starts in half, a deep dive on provisioned concurrency pricing, and a new open-source tracer worth a look.\n\n1. Cold starts, again\nWhy your 200ms function takes 2s on Monday mornings...\n\n2. Provisioned concurrency: is it worth it?\n...\n\nThanks for reading! Forward this to a friend who'd like it.\nUnsubscribe | Update preferences",
+      "headers": {
+        "message-id": "<eval-auto-04@mail.serverlessweekly.example>",
+        "list-unsubscribe": "<https://serverlessweekly.example/unsub?u=abc123>",
+        "list-id": "Serverless Weekly <weekly.serverlessweekly.example>",
+        "precedence": "bulk",
+        "x-mc-user": "a1b2c3d4e5",
+        "x-campaign": "sw318"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "CATEGORY_UPDATES"],
+      "relationship": {
+        "isKnownContact": false,
+        "senderReplyCount": 0,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "updates",
+      "personWritten": false
+    }
+  },
+  {
+    "id": "auto-05-security-code",
+    "category": "automated",
+    "rationale": "One-time sign-in code.",
+    "input": {
+      "messageId": "mmsg_eval_auto-05-security-code",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "no-reply@slack.com",
+        "name": "Slack"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Slack confirmation code: 482-913",
+      "snippet": "Confirm your email address Your confirmation code is below. Enter it in your open browser window",
+      "body": "Confirm your email address\n\nYour confirmation code is below. Enter it in your open browser window and we'll help you get signed in.\n\n482-913\n\nIf you didn't request this email, there's nothing to worry about, you can safely ignore it.",
+      "headers": {
+        "message-id": "<eval-auto-05@slack.com>",
+        "auto-submitted": "auto-generated",
+        "x-sg-eid": "Zk9xQm1wTkVhR2Rv",
+        "feedback-id": "confirm:slack"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "CATEGORY_UPDATES"],
+      "relationship": {
+        "isKnownContact": false,
+        "senderReplyCount": 0,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "updates",
+      "personWritten": false
+    }
+  },
+  {
+    "id": "auto-06-calendar-invite",
+    "category": "automated",
+    "rationale": "Calendar system invitation for a meeting someone else scheduled.",
+    "input": {
+      "messageId": "mmsg_eval_auto-06-calendar-invite",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "calendar-notification@google.com",
+        "name": "Google Calendar"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Invitation: Northwind <> Tidepool sync @ Wed Oct 21, 2026 3pm - 3:30pm (GMT)",
+      "snippet": "Rosa Delgado has invited you to this event. Northwind <> Tidepool sync Wednesday Oct 21, 2026 3pm -",
+      "body": "Rosa Delgado has invited you to this event.\n\nNorthwind <> Tidepool sync\nWednesday Oct 21, 2026 3pm - 3:30pm (Greenwich Mean Time)\nJoining info: meet.example/abc-defg-hij\n\nGuests: Rosa Delgado (organizer), sam@northwind.dev\n\nReply for sam@northwind.dev: Yes / No / Maybe / More options\n\nInvitation from Google Calendar. You are receiving this email because you are an attendee on the event.",
+      "headers": {
+        "message-id": "<eval-auto-06@google.com>",
+        "auto-submitted": "auto-generated",
+        "reply-to": "Rosa Delgado <rosa@tidepool.app>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "CATEGORY_UPDATES"],
+      "relationship": {
+        "isKnownContact": false,
+        "senderReplyCount": 0,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "updates",
+      "personWritten": false
+    }
+  },
+  {
+    "id": "auto-07-vercel-deploy-failed",
+    "category": "automated",
+    "rationale": "Platform notification about a failed deployment.",
+    "input": {
+      "messageId": "mmsg_eval_auto-07-vercel-deploy-failed",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "notifications@vercel.com",
+        "name": "Vercel"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Failed production deployment on northwind-web",
+      "snippet": "A production deployment failed for northwind-web. Commit: \"fix pricing table spacing\" by nadia",
+      "body": "A production deployment failed for northwind-web.\n\nCommit: \"fix pricing table spacing\" by nadia\nBranch: main\nError: Build exited with code 1\n\nView the build logs to see what went wrong.\n\nYou're receiving this because you're a member of the Northwind team. Manage notifications.",
+      "headers": {
+        "message-id": "<eval-auto-07@vercel.com>",
+        "list-unsubscribe": "<https://vercel.com/account/notifications>",
+        "feedback-id": "deploy:vercel",
+        "auto-submitted": "auto-generated"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "CATEGORY_UPDATES"],
+      "relationship": {
+        "isKnownContact": false,
+        "senderReplyCount": 0,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "updates",
+      "personWritten": false
+    }
+  },
+  {
+    "id": "auto-08-promo",
+    "category": "automated",
+    "rationale": "Marketing promotion with promotions category.",
+    "input": {
+      "messageId": "mmsg_eval_auto-08-promo",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "deals@figma.example",
+        "name": "Figma"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Last chance: 30% off Figma Organization for startups",
+      "snippet": "Hi Sam, Your startup could save 30% on Figma Organization when you upgrade before October 31.",
+      "body": "Hi Sam,\n\nYour startup could save 30% on Figma Organization when you upgrade before October 31.\n\nShared libraries, branching, and advanced design systems, all at startup pricing.\n\nClaim offer\n\nYou received this email because you signed up for Figma updates. Unsubscribe.",
+      "headers": {
+        "message-id": "<eval-auto-08@mail.figma.example>",
+        "list-unsubscribe": "<https://figma.example/unsubscribe?id=xyz>",
+        "precedence": "bulk",
+        "x-campaign": "startup-q4",
+        "x-mailgun-sid": "WyJmNDQ1MCIsICJzYW0iXQ=="
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "CATEGORY_PROMOTIONS"],
+      "relationship": {
+        "isKnownContact": false,
+        "senderReplyCount": 0,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "updates",
+      "personWritten": false
+    }
+  },
+  {
+    "id": "auto-09-aws-billing-alert",
+    "category": "automated",
+    "rationale": "Cloud billing alert from an automated system.",
+    "input": {
+      "messageId": "mmsg_eval_auto-09-aws-billing-alert",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "no-reply@aws.example",
+        "name": "AWS Budgets"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "AWS Budgets: Monthly cost budget has exceeded 80%",
+      "snippet": "AWS Budget Notification Budget name: monthly-prod Budget amount: $2,500.00 Alert threshold: > 80%",
+      "body": "AWS Budget Notification\n\nBudget name: monthly-prod\nBudget amount: $2,500.00\nAlert threshold: > 80%\nActual amount: $2,047.18\n\nGo to the Budgets dashboard to review.\n\nPlease do not reply to this message.",
+      "headers": {
+        "message-id": "<eval-auto-09@aws.example>",
+        "x-ses-outgoing": "2026.10.18-23.251.226.7",
+        "feedback-id": "budgets:aws",
+        "auto-submitted": "auto-generated"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "CATEGORY_UPDATES"],
+      "relationship": {
+        "isKnownContact": false,
+        "senderReplyCount": 0,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "updates",
+      "personWritten": false
+    }
+  },
+  {
+    "id": "auto-10-linear-digest",
+    "category": "automated",
+    "rationale": "Daily activity digest from a project tool.",
+    "input": {
+      "messageId": "mmsg_eval_auto-10-linear-digest",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "notifications@linear.example",
+        "name": "Linear"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Your daily summary for Northwind",
+      "snippet": "Here's what happened in Northwind yesterday. NOR-881 Export job timeout on large traces (Done) by",
+      "body": "Here's what happened in Northwind yesterday.\n\nNOR-881 Export job timeout on large traces (Done) by Leo Park\nNOR-884 SSO: SAML metadata upload (In Progress) by Leo Park\nNOR-890 Pricing page copy (In Review) by Nadia Hassan\n\n3 issues updated, 1 completed.\n\nUnsubscribe from daily summaries.",
+      "headers": {
+        "message-id": "<eval-auto-10@linear.example>",
+        "list-unsubscribe": "<https://linear.example/settings/notifications>",
+        "list-id": "Linear notifications <notifications.linear.example>",
+        "precedence": "bulk"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "CATEGORY_UPDATES"],
+      "relationship": {
+        "isKnownContact": false,
+        "senderReplyCount": 0,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "updates",
+      "personWritten": false
+    }
+  },
+  {
+    "id": "auto-11-shipping",
+    "category": "automated",
+    "rationale": "Shipping confirmation for an order.",
+    "input": {
+      "messageId": "mmsg_eval_auto-11-shipping",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "shipment-tracking@amazon.example",
+        "name": "Amazon.example"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Your package has shipped",
+      "snippet": "Hello Sam, Your order of \"USB-C Dock, 12-in-1\" has shipped. Arriving Wednesday, October 21. Track",
+      "body": "Hello Sam,\n\nYour order of \"USB-C Dock, 12-in-1\" has shipped.\n\nArriving Wednesday, October 21.\n\nTrack package\n\nWe hope to see you again soon.",
+      "headers": {
+        "message-id": "<eval-auto-11@amazon.example>",
+        "feedback-id": "ship:amazon",
+        "x-ses-outgoing": "2026.10.16-54.240.11.2"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "CATEGORY_UPDATES"],
+      "relationship": {
+        "isKnownContact": false,
+        "senderReplyCount": 0,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "updates",
+      "personWritten": false
+    }
+  },
+  {
+    "id": "auto-12-social-notification",
+    "category": "automated",
+    "rationale": "Social platform notification of a mention.",
+    "input": {
+      "messageId": "mmsg_eval_auto-12-social-notification",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "messages-noreply@linkedin.example",
+        "name": "LinkedIn"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Daniel Okafor mentioned you in a post",
+      "snippet": "Daniel Okafor mentioned you in a post \"Really impressed by what Sam Rivera and the Northwind team",
+      "body": "Daniel Okafor mentioned you in a post\n\n\"Really impressed by what Sam Rivera and the Northwind team shipped this week...\"\n\nView post\n\nThis email was intended for Sam Rivera (Founder at Northwind). Unsubscribe.",
+      "headers": {
+        "message-id": "<eval-auto-12@linkedin.example>",
+        "list-unsubscribe": "<https://linkedin.example/unsub>",
+        "x-campaign": "mention",
+        "precedence": "bulk"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "CATEGORY_SOCIAL"],
+      "relationship": {
+        "isKnownContact": false,
+        "senderReplyCount": 0,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "updates",
+      "personWritten": false
+    }
+  },
+  {
+    "id": "auto-13-calendly-booking",
+    "category": "automated",
+    "rationale": "Scheduling tool booking confirmation.",
+    "input": {
+      "messageId": "mmsg_eval_auto-13-calendly-booking",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "notifications@calendly.com",
+        "name": "Calendly"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "New Event: Elena Ruiz - 30 Minute Meeting",
+      "snippet": "Hi Sam Rivera, A new event has been scheduled. Event Type: 30 Minute Meeting Invitee: Elena Ruiz",
+      "body": "Hi Sam Rivera,\n\nA new event has been scheduled.\n\nEvent Type: 30 Minute Meeting\nInvitee: Elena Ruiz\nInvitee Email: elena.ruiz@quarrystack.io\nEvent Date/Time: 10:00am - Thursday, October 22, 2026 (London)\n\nView event in Calendly",
+      "headers": {
+        "message-id": "<eval-auto-13@calendly.com>",
+        "auto-submitted": "auto-generated",
+        "x-sg-eid": "cGxhY2Vob2xkZXI",
+        "reply-to": "Elena Ruiz <elena.ruiz@quarrystack.io>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "CATEGORY_UPDATES"],
+      "relationship": {
+        "isKnownContact": false,
+        "senderReplyCount": 0,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "updates",
+      "personWritten": false
+    }
+  },
+  {
+    "id": "auto-14-password-reset",
+    "category": "automated",
+    "rationale": "Password reset link.",
+    "input": {
+      "messageId": "mmsg_eval_auto-14-password-reset",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "noreply@notion.example",
+        "name": "Notion"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Reset your Notion password",
+      "snippet": "Hi Sam, Someone requested a password reset for your Notion account. Click the link below to set a",
+      "body": "Hi Sam,\n\nSomeone requested a password reset for your Notion account. Click the link below to set a new password. This link expires in 30 minutes.\n\nReset password\n\nIf you didn't request this, you can ignore this email.",
+      "headers": {
+        "message-id": "<eval-auto-14@notion.example>",
+        "auto-submitted": "auto-generated",
+        "x-auto-response-suppress": "All",
+        "feedback-id": "auth:notion"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "CATEGORY_UPDATES"],
+      "relationship": {
+        "isKnownContact": false,
+        "senderReplyCount": 0,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "updates",
+      "personWritten": false
+    }
+  },
+  {
+    "id": "auto-15-product-update",
+    "category": "automated",
+    "rationale": "Vendor product announcement newsletter.",
+    "input": {
+      "messageId": "mmsg_eval_auto-15-product-update",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "updates@posthog.example",
+        "name": "PostHog"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "What's new in October: session replay for mobile",
+      "snippet": "Hey there, October was a big month. Here's what shipped: - Session replay for iOS and Android -",
+      "body": "Hey there,\n\nOctober was a big month. Here's what shipped:\n\n- Session replay for iOS and Android\n- Faster funnels on large projects\n- A new SQL editor\n\nRead the full changelog on our blog.\n\nYou're receiving this because you have a PostHog account. Unsubscribe from product updates.",
+      "headers": {
+        "message-id": "<eval-auto-15@posthog.example>",
+        "list-unsubscribe": "<https://posthog.example/unsub>",
+        "list-id": "<product-updates.posthog.example>",
+        "x-campaign": "oct-changelog"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "CATEGORY_PROMOTIONS"],
+      "relationship": {
+        "isKnownContact": false,
+        "senderReplyCount": 0,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "updates",
+      "personWritten": false
+    }
+  },
+  {
+    "id": "auto-16-poor-saas-invoice",
+    "category": "automated",
+    "rationale": "Header-poor: invoice from a small SaaS sent without list headers or a category label; content is clearly a system-generated billing notice.",
+    "input": {
+      "messageId": "mmsg_eval_auto-16-poor-saas-invoice",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "billing@uptimely.io",
+        "name": "Uptimely Billing"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Invoice INV-00731 for October",
+      "snippet": "Invoice INV-00731 Billed to: Northwind Labs, Inc. Period: Oct 1 - Oct 31, 2026 Plan: Pro (50",
+      "body": "Invoice INV-00731\n\nBilled to: Northwind Labs, Inc.\nPeriod: Oct 1 - Oct 31, 2026\nPlan: Pro (50 monitors)\nTotal: $29.00\n\nYour card on file will be charged automatically on November 1.\n\nUptimely\nDownload PDF",
+      "headers": {
+        "message-id": "<eval-auto-16@uptimely.io>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD"],
+      "relationship": {
+        "isKnownContact": false,
+        "senderReplyCount": 0,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "updates",
+      "personWritten": false
+    }
+  },
+  {
+    "id": "auto-17-poor-uptime-alert",
+    "category": "automated",
+    "rationale": "Header-poor: monitoring alert with no list or ESP headers and no category label.",
+    "input": {
+      "messageId": "mmsg_eval_auto-17-poor-uptime-alert",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "alerts@uptimely.io",
+        "name": "Uptimely"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "DOWN: api.northwind.dev is not responding",
+      "snippet": "Monitor: api.northwind.dev (HTTPS) Status: DOWN Started: 2026-10-18 03:14:07 UTC Reason: Connection",
+      "body": "Monitor: api.northwind.dev (HTTPS)\nStatus: DOWN\nStarted: 2026-10-18 03:14:07 UTC\nReason: Connection timeout after 30s\nChecked from: Frankfurt, London, Virginia\n\nWe'll notify you when it's back up.\n\nUptimely monitor #4410",
+      "headers": {
+        "message-id": "<eval-auto-17@uptimely.io>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD"],
+      "relationship": {
+        "isKnownContact": false,
+        "senderReplyCount": 0,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "updates",
+      "personWritten": false
+    }
+  },
+  {
+    "id": "auto-18-poor-form-submission",
+    "category": "automated",
+    "rationale": "Header-poor: website form notification relaying a visitor's message; the email itself is generated by the form tool.",
+    "input": {
+      "messageId": "mmsg_eval_auto-18-poor-form-submission",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "forms@sitebuilder.example",
+        "name": "Northwind Website"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "New form submission: Contact us",
+      "snippet": "You have a new form submission on northwind.dev. Form: Contact us Submitted: Oct 18, 2026, 9:42 PM",
+      "body": "You have a new form submission on northwind.dev.\n\nForm: Contact us\nSubmitted: Oct 18, 2026, 9:42 PM\n\nName: Pat Lindqvist\nEmail: pat@corvidlabs.example\nMessage: Do you support Python 3.13 yet?\n\nView all submissions in your dashboard.",
+      "headers": {
+        "message-id": "<eval-auto-18@sitebuilder.example>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD"],
+      "relationship": {
+        "isKnownContact": false,
+        "senderReplyCount": 0,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "updates",
+      "personWritten": false
+    }
+  },
+  {
+    "id": "auto-19-poor-domain-renewal",
+    "category": "automated",
+    "rationale": "Header-poor: registrar renewal notice without list headers or category.",
+    "input": {
+      "messageId": "mmsg_eval_auto-19-poor-domain-renewal",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "support@namehold.example",
+        "name": "Namehold"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "northwind.dev renews in 30 days",
+      "snippet": "Dear Customer, This is a reminder that the following domain is set to auto-renew in 30 days:",
+      "body": "Dear Customer,\n\nThis is a reminder that the following domain is set to auto-renew in 30 days:\n\nnorthwind.dev  -  renews Nov 18, 2026  -  $14.00/yr\n\nNo action is required if your payment details are up to date.\n\nRegards,\nNamehold Customer Accounts",
+      "headers": {
+        "message-id": "<eval-auto-19@namehold.example>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD"],
+      "relationship": {
+        "isKnownContact": false,
+        "senderReplyCount": 0,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "updates",
+      "personWritten": false
+    }
+  },
+  {
+    "id": "auto-20-poor-bank-statement",
+    "category": "automated",
+    "rationale": "Header-poor: bank statement notification without list headers or category; templated and account-wide.",
+    "input": {
+      "messageId": "mmsg_eval_auto-20-poor-bank-statement",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "statements@mercury.example",
+        "name": "Mercury"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Your September statement is ready",
+      "snippet": "Hi Sam, Your September 2026 statement for Northwind Labs, Inc. Checking ••1234 is now available.",
+      "body": "Hi Sam,\n\nYour September 2026 statement for Northwind Labs, Inc. Checking ••1234 is now available.\n\nLog in to Mercury to view and download it.\n\nMercury",
+      "headers": {
+        "message-id": "<eval-auto-20@mercury.example>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD"],
+      "relationship": {
+        "isKnownContact": false,
+        "senderReplyCount": 0,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "updates",
+      "personWritten": false
+    }
+  }
+]
