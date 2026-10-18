@@ -87,9 +87,10 @@ export class InboxApi extends HttpApiGroup.make("inbox")
     HttpApiEndpoint.get("threads", "/v1/mail/threads")
       .setUrlParams(
         Schema.Struct({
-          limit: Schema.optionalWith(Schema.NumberFromString, {
-            default: () => 100,
-          }),
+          limit: Schema.optionalWith(
+            Schema.NumberFromString.pipe(Schema.int(), Schema.positive()),
+            { default: () => 100 }
+          ),
         })
       )
       .addSuccess(Inbox)

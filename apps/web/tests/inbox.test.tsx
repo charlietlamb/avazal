@@ -55,7 +55,10 @@ test("lists threads in the order given, newest first, with a reconnect badge", (
   );
 
   expect(threadOrder).toEqual(["mthr_new", "mthr_old"]);
-  expect(badges).toEqual([["ReauthRequired", "Reconnect needed"]]);
+  expect(badges).toEqual([
+    ["Live", "Up to date"],
+    ["ReauthRequired", "Reconnect needed"],
+  ]);
   expect(html).toContain(">Reconnect</button>");
   expect(html).toContain(">5m</time>");
   expect(html).toContain(">2d</time>");

@@ -33,8 +33,8 @@ cleanup() {
     done
   fi
   for pid in "${PIDS[@]}"; do kill -9 "$pid" 2>/dev/null || true; done
-  aws_local sqs delete-queue --queue-url "$QUEUE_URL" >/dev/null 2>&1 || true
-  aws_local sqs delete-queue --queue-url "$DLQ_URL" >/dev/null 2>&1 || true
+  [ -n "${QUEUE_URL:-}" ] && aws_local sqs delete-queue --queue-url "$QUEUE_URL" >/dev/null 2>&1
+  [ -n "${DLQ_URL:-}" ] && aws_local sqs delete-queue --queue-url "$DLQ_URL" >/dev/null 2>&1
   psql "$ADMIN_URL" -qc "DROP DATABASE IF EXISTS $RUN WITH (FORCE)" >/dev/null 2>&1 || true
   rm -rf "$WORK"
 }
@@ -49,6 +49,13 @@ wait_for() {
   echo "timed out waiting for $description" >&2
   exit 1
 }
+
+for port in "$CONTROL_PORT" "$SIGNER_PORT" "$SERVER_PORT" "$WEB_PORT"; do
+  if lsof -nP -iTCP:"$port" -sTCP:LISTEN >/dev/null 2>&1; then
+    echo "port $port is already in use" >&2
+    exit 1
+  fi
+done
 
 cd "$ROOT"
 docker compose up -d --wait postgres localstack >/dev/null
@@ -95,9 +102,8 @@ bun run apps/server/src/server.ts >"$SERVER_LOG" 2>&1 &
 PIDS+=($!)
 wait_for "server" "curl -sf http://127.0.0.1:$SERVER_PORT/healthz >/dev/null" 60
 
-(cd apps/web && PORT="$WEB_PORT" AUTH_SERVER_URL="$BETTER_AUTH_URL" node .output/server/index.mjs >"$WORK/web.log" 2>&1) &
+(cd apps/web && PORT="$WEB_PORT" AUTH_SERVER_URL="$BETTER_AUTH_URL" exec node .output/server/index.mjs >"$WORK/web.log" 2>&1) &
 PIDS+=($!)
 wait_for "web" "curl -sf http://localhost:$WEB_PORT/ >/dev/null" 60
-
 
 bun apps/web/scripts/perf/inbox-lane.ts

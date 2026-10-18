@@ -546,7 +546,9 @@ export const MailStoreLive = Layer.effect(
               lastMessageAt: mailThread.lastMessageAt,
               from: sql<string>`COALESCE((
                 SELECT ${mailMessage.fromAddress} FROM ${mailMessage}
-                WHERE ${mailMessage.threadId} = ${mailThread.id}
+                JOIN ${mailMessageLabel} ON ${mailMessageLabel.messageId} = ${mailMessage.id}
+                JOIN ${mailLabel} ON ${mailLabel.id} = ${mailMessageLabel.labelId}
+                WHERE ${mailMessage.threadId} = ${mailThread.id} AND ${mailLabel.name} = 'inbox'
                 ORDER BY ${mailMessage.internalDate} DESC LIMIT 1
               ), '')`,
               unread: sql<boolean>`${labelled("unread")}`,

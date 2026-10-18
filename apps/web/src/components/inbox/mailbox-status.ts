@@ -4,6 +4,7 @@ interface MailboxStatusView {
 }
 
 const STATUS_VIEWS: Record<string, MailboxStatusView | undefined> = {
+  Live: { label: "Up to date", needsReconnect: false },
   Connecting: { label: "Connecting", needsReconnect: false },
   Backfilling: { label: "Importing the last 30 days", needsReconnect: false },
   Degraded: { label: "Sync delayed", needsReconnect: false },

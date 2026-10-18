@@ -6,6 +6,7 @@ import { connectGmail } from "@/lib/auth-client";
 import { InboxView } from "./inbox-view";
 
 const INBOX_KEY = ["mail", "inbox"] as const;
+const CLOCK_TICK_MS = 60_000;
 const decodeInbox = Schema.decodeUnknownSync(InboxSchema);
 
 const fetchInbox = async () => {
@@ -16,14 +17,17 @@ const fetchInbox = async () => {
   return decodeInbox(await response.json());
 };
 
-const EMPTY = { mailboxes: [], threads: [] };
-
 export function Inbox() {
   const queryClient = useQueryClient();
-  const { data } = useQuery({ queryKey: INBOX_KEY, queryFn: fetchInbox });
+  const { data, isPending, isError } = useQuery({
+    queryKey: INBOX_KEY,
+    queryFn: fetchInbox,
+  });
   const [now, setNow] = useState(() => new Date());
+  const [connectError, setConnectError] = useState<string>();
 
   useEffect(() => {
+    const tick = setInterval(() => setNow(new Date()), CLOCK_TICK_MS);
     const events = new EventSource("/v1/mail/events");
     events.onmessage = () => {
       setNow(new Date());
@@ -31,8 +35,38 @@ export function Inbox() {
     };
     events.onopen = () =>
       queryClient.invalidateQueries({ queryKey: INBOX_KEY });
-    return () => events.close();
+    return () => {
+      clearInterval(tick);
+      events.close();
+    };
   }, [queryClient]);
 
-  return <InboxView inbox={data ?? EMPTY} now={now} onConnect={connectGmail} />;
+  const connect = async () => {
+    setConnectError(undefined);
+    const { error } = await connectGmail();
+    if (error) {
+      setConnectError("Gmail could not be connected. Try again.");
+    }
+  };
+
+  if (isPending) {
+    return <p className="text-muted-foreground text-sm">Loading your inbox…</p>;
+  }
+  if (isError) {
+    return (
+      <p className="text-muted-foreground text-sm">
+        Your inbox could not be loaded. Refresh to try again.
+      </p>
+    );
+  }
+  return (
+    <>
+      {connectError ? (
+        <p className="mb-4 text-destructive text-sm" role="alert">
+          {connectError}
+        </p>
+      ) : null}
+      <InboxView inbox={data} now={now} onConnect={connect} />
+    </>
+  );
 }
