@@ -7,6 +7,7 @@ import {
 } from "@/mail/command-menu-items";
 import { useInboxThreads } from "@/mail/command-menu-threads";
 import { mailClient } from "@/mail/mail-queries";
+import { useLeaveCompose } from "@/mail/use-leave-compose";
 import { useMailMutation } from "@/mail/use-mail-mutation";
 import { useMailRoute } from "@/mail/use-mail-route";
 import { useMailUi } from "@/mail/use-mail-ui";
@@ -17,6 +18,7 @@ export function useCommandMenu() {
   const run = useRunCommand();
   const navigate = useNavigate();
   const { mutate } = useMailMutation();
+  const leaveCompose = useLeaveCompose();
   const { view, threadId } = useMailRoute();
   const open = state.overlay === "menu";
   const groups = useInboxThreads(open);
@@ -38,6 +40,7 @@ export function useCommandMenu() {
 
   const openThread = (item: ThreadItem) => {
     close();
+    leaveCompose();
     navigate({
       to: "/mail/$view/$threadId",
       params: { view: item.view, threadId: item.threadId },

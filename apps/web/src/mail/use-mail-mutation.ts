@@ -10,6 +10,7 @@ export function useMailMutation() {
     queryClient.invalidateQueries({ queryKey: mailKeys.all });
   const { mutate } = useMutation({
     mutationFn: (run: MailRun<unknown>) => run(mailClient),
+    scope: { id: "mail" },
     onSettled: invalidate,
   });
   const runAsync = async <T>(run: MailRun<T>) => {

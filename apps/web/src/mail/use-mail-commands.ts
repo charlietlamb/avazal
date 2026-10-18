@@ -6,6 +6,7 @@ import type { CommandId } from "@/mail/keymap";
 import type { MailClient } from "@/mail/mail-client";
 import { tomorrowMorning } from "@/mail/mail-time";
 import { focused, step, successor } from "@/mail/thread-navigation";
+import { useLeaveCompose } from "@/mail/use-leave-compose";
 import { useMailMutation } from "@/mail/use-mail-mutation";
 import type { MailRoute } from "@/mail/use-mail-route";
 import { useMailUi } from "@/mail/use-mail-ui";
@@ -23,14 +24,21 @@ export function useMailCommands({
   const { toggle: toggleTheme } = useToggleTheme();
   const { toggleSidebar } = useSidebar();
   const { mutate, runAsync } = useMailMutation();
+  const leaveCompose = useLeaveCompose();
   const { view, threadId } = route;
 
-  const goTo = (target: ViewId) =>
+  const showView = (target: ViewId) =>
     navigate({ to: "/mail/$view", params: { view: target } });
+
+  const goTo = (target: ViewId) => {
+    leaveCompose();
+    showView(target);
+  };
 
   const open = (target: ThreadId | null) => {
     dispatch({ type: "cursor", threadId: target });
     if (target) {
+      leaveCompose();
       navigate({
         to: "/mail/$view/$threadId",
         params: { view, threadId: target },
@@ -63,6 +71,7 @@ export function useMailCommands({
   };
 
   const startCompose = async () => {
+    leaveCompose();
     const draft = await runAsync((client) => client.startCompose());
     navigate({
       to: "/mail/$view/compose",
@@ -87,7 +96,7 @@ export function useMailCommands({
     if (route.composing && route.draftId) {
       const draftId = route.draftId;
       mutate((client) => client.sendCompose(draftId));
-      goTo(view);
+      showView(view);
       return;
     }
     resolveAndAdvance((client, id) => client.send(id));
@@ -118,7 +127,10 @@ export function useMailCommands({
     "draft.rewrite": rewrite,
     "sidebar.toggle": toggleSidebar,
     "list.toggle": () => dispatch({ type: "toggleList" }),
-    "settings.open": () => navigate({ to: "/settings" }),
+    "settings.open": () => {
+      leaveCompose();
+      navigate({ to: "/settings" });
+    },
     "theme.toggle": toggleTheme,
   };
 

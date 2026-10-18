@@ -14,6 +14,7 @@ import type { ViewId } from "@/mail/views";
 export interface MailClient {
   readonly apply: (event: MailEvent) => Promise<void>;
   readonly cancelFollowUp: (threadId: ThreadId) => Promise<void>;
+  readonly closeCompose: (draftId: DraftId) => Promise<void>;
   readonly counts: () => Promise<MailCounts>;
   readonly finishInMyVoice: (body: string) => Promise<string>;
   readonly getCompose: (draftId: DraftId) => Promise<Draft | null>;

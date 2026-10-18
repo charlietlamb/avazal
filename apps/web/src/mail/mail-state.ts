@@ -55,6 +55,7 @@ type MailCommand =
       readonly draftId: DraftId;
       readonly fields: ComposeFields;
     }
+  | { readonly _tag: "CloseCompose"; readonly draftId: DraftId }
   | ({ readonly _tag: "SendCompose"; readonly draftId: DraftId } & Sent);
 
 export type MailInput = MailCommand | MailEvent;
@@ -173,6 +174,20 @@ const sendCompose = (
   };
 };
 
+const isUntouched = (draft: Draft) =>
+  draft.to.length === 0 &&
+  draft.cc.length === 0 &&
+  draft.bcc.length === 0 &&
+  (draft.subject ?? "").trim() === "" &&
+  draft.body.trim() === "";
+
+const closeCompose = (state: MailState, draftId: DraftId): MailState => ({
+  ...state,
+  compose: state.compose.filter(
+    (draft) => draft.id !== draftId || !isUntouched(draft)
+  ),
+});
+
 const applyEvent = (state: MailState, event: MailEvent): MailState => {
   if (event.type === "message.synced") {
     return mapThread(state, event.message.threadId, (thread) => ({
@@ -260,6 +275,8 @@ export const reduce = (state: MailState, input: MailInput): MailState => {
           draft.id === input.draftId ? { ...draft, ...input.fields } : draft
         ),
       };
+    case "CloseCompose":
+      return closeCompose(state, input.draftId);
     case "SendCompose":
       return sendCompose(state, input.draftId, input);
     default:

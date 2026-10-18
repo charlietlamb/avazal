@@ -96,6 +96,7 @@ export const createFixtureClient = (
     },
     saveCompose: (draftId, fields) =>
       dispatch({ _tag: "SaveCompose", draftId, fields }),
+    closeCompose: (draftId) => dispatch({ _tag: "CloseCompose", draftId }),
     sendCompose: (draftId) =>
       dispatch({ _tag: "SendCompose", draftId, ...sent() }),
     finishInMyVoice: (body) => Promise.resolve(finishInMyVoice(body)),

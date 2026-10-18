@@ -1,5 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { Message, MessageId, ThreadId } from "@avazal/schema/mail";
+import {
+  type Draft,
+  DraftId,
+  Message,
+  MessageId,
+  ThreadId,
+} from "@avazal/schema/mail";
 import { DateTime, Schema } from "effect";
 import { FIXTURE_NOW, fixtureState } from "@/mail/fixtures";
 import { mailCounts, threadById, threadsForView } from "@/mail/mail-selectors";
@@ -172,5 +178,40 @@ describe("stale drafts", () => {
       "Re: Usage-based pricing questions",
       "Data room access",
     ]);
+  });
+});
+
+describe("compose drafts", () => {
+  const blank: Draft = {
+    id: DraftId.make("drf_blank"),
+    threadId: ThreadId.make("thr_blank"),
+    kind: "new",
+    to: [],
+    cc: [],
+    bcc: [],
+    subject: "",
+    body: "",
+    basedOn: null,
+    status: { _tag: "editing" },
+  };
+  const start: MailInput = { _tag: "StartCompose", draft: blank };
+  const close: MailInput = { _tag: "CloseCompose", draftId: blank.id };
+
+  test("closing an untouched compose discards it", () => {
+    expect(mailCounts(run(start)).drafts).toBe(6);
+    expect(mailCounts(run(start, close)).drafts).toBe(5);
+  });
+
+  test("closing a compose with a subject keeps it", () => {
+    const state = run(
+      start,
+      {
+        _tag: "SaveCompose",
+        draftId: blank.id,
+        fields: { to: [], cc: [], bcc: [], subject: "Lunch", body: "  " },
+      },
+      close
+    );
+    expect(mailCounts(state).drafts).toBe(6);
   });
 });
