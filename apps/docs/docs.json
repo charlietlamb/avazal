@@ -1,0 +1,85 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "theme": "almond",
+  "name": "Avazal",
+  "description": "Avazal extracts every record from legacy software and delivers it as typed datasets.",
+  "colors": {
+    "primary": "#171816",
+    "light": "#f7f7f7",
+    "dark": "#171816"
+  },
+  "appearance": {
+    "default": "dark"
+  },
+  "contextual": {
+    "options": ["copy", "view", "chatgpt", "claude"]
+  },
+  "fonts": {
+    "heading": {
+      "family": "Geist",
+      "weight": 500
+    },
+    "body": {
+      "family": "Geist"
+    }
+  },
+  "favicon": "/favicon.svg",
+  "logo": {
+    "light": "/logo/light.svg",
+    "dark": "/logo/dark.svg",
+    "href": "https://www.avazal.com"
+  },
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "icon": "book",
+        "groups": [
+          {
+            "group": "Get started",
+            "pages": ["introduction", "how-it-works", "security"]
+          },
+          {
+            "group": "Connect",
+            "pages": ["api", "mcp"]
+          }
+        ]
+      },
+      {
+        "tab": "API reference",
+        "icon": "rectangle-terminal",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": ["api-reference/introduction"]
+          },
+          {
+            "group": "Endpoints",
+            "openapi": {
+              "source": "openapi.json",
+              "directory": "api-reference"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "navbar": {
+    "primary": {
+      "type": "button",
+      "label": "Sign in",
+      "href": "https://www.avazal.com/login"
+    },
+    "links": [
+      {
+        "label": "Talk to us",
+        "href": "mailto:hello@avazal.com"
+      }
+    ]
+  },
+  "footer": {
+    "socials": {
+      "website": "https://www.avazal.com"
+    }
+  }
+}

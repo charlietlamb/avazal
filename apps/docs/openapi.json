@@ -1,0 +1,826 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Avazal API",
+    "version": "1.0.0",
+    "description": "Read the exports Avazal has extracted for your organization. Every endpoint authenticates with a bearer credential: an API key or an OAuth access token."
+  },
+  "paths": {
+    "/v1/auth.whoami": {
+      "post": {
+        "tags": ["Auth"],
+        "operationId": "auth.whoami",
+        "parameters": [],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The organization every call with this credential acts for, and what the credential may do there.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Whoami"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request did not match the expected schema",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpApiDecodeError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unauthorized"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NotFound",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "InternalError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalError"
+                }
+              }
+            }
+          }
+        },
+        "description": "Sources, extractions and exports reached with this credential belong to this organization.",
+        "summary": "Show which organization a credential uses",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WhoamiRequest"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/v1/sources.create": {
+      "post": {
+        "tags": ["Sources"],
+        "operationId": "sources.create",
+        "parameters": [],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A legacy platform account Avazal extracts from.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Source"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request did not match the expected schema",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpApiDecodeError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Forbidden"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NotFound",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "InternalError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalError"
+                }
+              }
+            }
+          }
+        },
+        "description": "Registers a legacy platform account. Its login is added separately in the dashboard and never passes through this API.",
+        "summary": "Add a source",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSource"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/v1/sources.get": {
+      "post": {
+        "tags": ["Sources"],
+        "operationId": "sources.get",
+        "parameters": [],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A legacy platform account Avazal extracts from.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Source"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request did not match the expected schema",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpApiDecodeError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Forbidden"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NotFound",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "InternalError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Show a source",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["id"],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "a string matching the pattern ^src_[0-9A-Z]{24}$",
+                    "pattern": "^src_[0-9A-Z]{24}$"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/v1/sources.list": {
+      "post": {
+        "tags": ["Sources"],
+        "operationId": "sources.list",
+        "parameters": [],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "SourceList",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request did not match the expected schema",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpApiDecodeError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Forbidden"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NotFound",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "InternalError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List sources",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$id": "/schemas/%7B%7D",
+                "anyOf": [
+                  {
+                    "type": "object"
+                  },
+                  {
+                    "type": "array"
+                  }
+                ]
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/v1/sources.delete": {
+      "post": {
+        "tags": ["Sources"],
+        "operationId": "sources.delete",
+        "parameters": [],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$id": "/schemas/%7B%7D",
+                  "anyOf": [
+                    {
+                      "type": "object"
+                    },
+                    {
+                      "type": "array"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request did not match the expected schema",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpApiDecodeError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Forbidden"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NotFound",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "InternalError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalError"
+                }
+              }
+            }
+          }
+        },
+        "description": "Deletes the source and erases every credential stored for it.",
+        "summary": "Delete a source",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["id"],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "a string matching the pattern ^src_[0-9A-Z]{24}$",
+                    "pattern": "^src_[0-9A-Z]{24}$"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "WhoamiRequest": {
+        "$id": "/schemas/%7B%7D",
+        "anyOf": [
+          {
+            "type": "object"
+          },
+          {
+            "type": "array"
+          }
+        ],
+        "description": "Describe the organization and credential behind this call."
+      },
+      "Whoami": {
+        "type": "object",
+        "required": ["credential", "organization", "permissions"],
+        "properties": {
+          "credential": {
+            "$ref": "#/components/schemas/WhoamiCredential"
+          },
+          "organization": {
+            "type": "object",
+            "required": ["id", "name", "slug"],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "slug": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "sources:read",
+                "sources:write",
+                "extractions:read",
+                "extractions:write",
+                "apiKeys:read",
+                "apiKeys:write",
+                "members:read",
+                "members:write",
+                "exports:read",
+                "exports:write",
+                "credentials:read",
+                "credentials:write",
+                "credentials:use",
+                "organization:admin",
+                "platform:impersonate"
+              ]
+            }
+          }
+        },
+        "additionalProperties": false,
+        "description": "The organization every call with this credential acts for, and what the credential may do there."
+      },
+      "WhoamiCredential": {
+        "anyOf": [
+          {
+            "type": "object",
+            "required": ["kind", "name", "start"],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": ["apiKey"]
+              },
+              "name": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "start": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": ["kind"],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": ["oauth"]
+              }
+            },
+            "additionalProperties": false
+          }
+        ],
+        "description": "The credential that authenticated the call. For an API key, its name and its first characters, never the secret."
+      },
+      "HttpApiDecodeError": {
+        "type": "object",
+        "required": ["issues", "message", "_tag"],
+        "properties": {
+          "issues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Issue"
+            }
+          },
+          "message": {
+            "type": "string"
+          },
+          "_tag": {
+            "type": "string",
+            "enum": ["HttpApiDecodeError"]
+          }
+        },
+        "additionalProperties": false,
+        "description": "The request did not match the expected schema"
+      },
+      "Issue": {
+        "type": "object",
+        "required": ["_tag", "path", "message"],
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "Pointer",
+              "Unexpected",
+              "Missing",
+              "Composite",
+              "Refinement",
+              "Transformation",
+              "Type",
+              "Forbidden"
+            ],
+            "description": "The tag identifying the type of parse issue"
+          },
+          "path": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PropertyKey"
+            },
+            "description": "The path to the property where the issue occurred"
+          },
+          "message": {
+            "type": "string",
+            "description": "A descriptive message explaining the issue"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Represents an error encountered while parsing a value to match the schema"
+      },
+      "PropertyKey": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "object",
+            "required": ["_tag", "key"],
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["symbol"]
+              },
+              "key": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false,
+            "description": "an object to be decoded into a globally shared symbol"
+          }
+        ]
+      },
+      "Unauthorized": {
+        "type": "object",
+        "required": ["message", "_tag"],
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "_tag": {
+            "type": "string",
+            "enum": ["Unauthorized"]
+          }
+        },
+        "additionalProperties": false
+      },
+      "NotFound": {
+        "type": "object",
+        "required": ["message", "_tag"],
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "_tag": {
+            "type": "string",
+            "enum": ["NotFound"]
+          }
+        },
+        "additionalProperties": false
+      },
+      "InternalError": {
+        "type": "object",
+        "required": ["message", "_tag"],
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "_tag": {
+            "type": "string",
+            "enum": ["InternalError"]
+          }
+        },
+        "additionalProperties": false
+      },
+      "CreateSource": {
+        "type": "object",
+        "required": ["baseUrl", "connectorId", "label"],
+        "properties": {
+          "baseUrl": {
+            "type": "string"
+          },
+          "connectorId": {
+            "$ref": "#/components/schemas/ConnectorId"
+          },
+          "label": {
+            "type": "string",
+            "description": "a string that will be trimmed"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ConnectorId": {
+        "type": "string",
+        "enum": ["sandbox-pm"],
+        "description": "The legacy platform this source signs in to."
+      },
+      "Source": {
+        "type": "object",
+        "required": [
+          "baseUrl",
+          "connectorId",
+          "createdAt",
+          "id",
+          "label",
+          "organizationId",
+          "state"
+        ],
+        "properties": {
+          "baseUrl": {
+            "type": "string"
+          },
+          "connectorId": {
+            "$ref": "#/components/schemas/ConnectorId"
+          },
+          "createdAt": {
+            "$ref": "#/components/schemas/DateTimeUtc"
+          },
+          "id": {
+            "type": "string",
+            "description": "a string matching the pattern ^src_[0-9A-Z]{24}$",
+            "pattern": "^src_[0-9A-Z]{24}$"
+          },
+          "label": {
+            "type": "string"
+          },
+          "organizationId": {
+            "type": "string",
+            "description": "a string at least 1 character(s) long",
+            "title": "minLength(1)",
+            "minLength": 1
+          },
+          "state": {
+            "$ref": "#/components/schemas/SourceState"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A legacy platform account Avazal extracts from."
+      },
+      "DateTimeUtc": {
+        "type": "string",
+        "description": "a string to be decoded into a DateTime.Utc"
+      },
+      "SourceState": {
+        "type": "string",
+        "enum": [
+          "awaiting_credentials",
+          "ready",
+          "connected",
+          "extracting",
+          "needs_attention",
+          "disconnected",
+          "failed"
+        ]
+      },
+      "Forbidden": {
+        "type": "object",
+        "required": ["message", "_tag"],
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "_tag": {
+            "type": "string",
+            "enum": ["Forbidden"]
+          }
+        },
+        "additionalProperties": false
+      },
+      "SourceList": {
+        "type": "object",
+        "required": ["data"],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Source"
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "securitySchemes": {
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  },
+  "security": [],
+  "tags": [
+    {
+      "name": "Auth",
+      "description": "Check the credential a client is using before it starts work."
+    },
+    {
+      "name": "Sources",
+      "description": "The legacy platform accounts Avazal extracts from."
+    }
+  ],
+  "servers": [
+    {
+      "description": "Production",
+      "url": "https://api.avazal.com"
+    }
+  ]
+}

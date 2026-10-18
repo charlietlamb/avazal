@@ -1,0 +1,31 @@
+/// <reference types="vite/client" />
+import { createRootRoute, Outlet } from "@tanstack/react-router";
+import "@fontsource-variable/geist";
+import "@fontsource-variable/geist-mono";
+import "@fontsource-variable/fraunces";
+import { RootDocument } from "@/components/layout/root-document";
+import "../styles/globals.css";
+
+export const Route = createRootRoute({
+  head: () => ({
+    meta: [
+      { charSet: "utf-8" },
+      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { title: "Avazal" },
+      {
+        name: "description",
+        content: "A clean platform foundation for Avazal.",
+      },
+    ],
+    links: [{ rel: "icon", type: "image/svg+xml", href: "/favicon.svg" }],
+  }),
+  component: RootComponent,
+});
+
+function RootComponent() {
+  return (
+    <RootDocument>
+      <Outlet />
+    </RootDocument>
+  );
+}

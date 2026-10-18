@@ -1,0 +1,16 @@
+---
+title: MCP
+description: Give an AI agent the same access as the API.
+---
+
+Avazal runs an MCP server at `https://api.avazal.com/mcp`. Every API endpoint is also an MCP tool with the same name, such as `auth.whoami`, so an agent can do whatever the API can.
+
+Add it to any MCP client. The client signs you in with OAuth the first time, or you can pass an API key as a bearer token.
+
+```json
+{
+  "mcpServers": {
+    "avazal": { "url": "https://api.avazal.com/mcp" }
+  }
+}
+```

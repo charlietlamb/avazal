@@ -1,0 +1,13 @@
+{
+  "name": "@avazal/docs",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "preview": "mint dev --port 3007",
+    "check:links": "mint broken-links"
+  },
+  "devDependencies": {
+    "mint": "catalog:"
+  }
+}

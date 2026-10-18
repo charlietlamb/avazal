@@ -1,0 +1,90 @@
+name: Deploy server
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/server/**"
+      - "packages/auth/**"
+      - "packages/db/**"
+      - "packages/email/**"
+      - "packages/schema/**"
+      - "package.json"
+      - "bun.lock"
+      - ".dockerignore"
+      - ".github/workflows/deploy-server.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-server
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: us-east-2
+  ECR_REPO: avazal-server
+  APPRUNNER_SERVICE: avazal-server
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          docker build --platform linux/amd64 \
+            --build-arg BUILD_REVISION="${{ github.sha }}" \
+            -f apps/server/Dockerfile \
+            -t "$REGISTRY/$ECR_REPO:latest" \
+            -t "$REGISTRY/$ECR_REPO:${{ github.sha }}" .
+          docker push "$REGISTRY/$ECR_REPO:latest"
+          docker push "$REGISTRY/$ECR_REPO:${{ github.sha }}"
+
+      - id: service
+        name: Find the service
+        run: |
+          ARN="$(aws apprunner list-services --region "$AWS_REGION" \
+            --query "ServiceSummaryList[?ServiceName=='$APPRUNNER_SERVICE'].ServiceArn | [0]" \
+            --output text)"
+          [ "$ARN" != "None" ] || { echo "No service named $APPRUNNER_SERVICE"; exit 1; }
+          echo "arn=$ARN" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy
+        run: |
+          aws apprunner start-deployment --service-arn "${{ steps.service.outputs.arn }}" \
+            --region "$AWS_REGION" >/dev/null
+
+      - name: Wait for the deployment to settle
+        env:
+          API_URL: ${{ vars.AVAZAL_API_URL || 'https://api.avazal.com' }}
+        run: |
+          sleep 30
+          for _ in $(seq 1 40); do
+            STATUS="$(aws apprunner describe-service --service-arn "${{ steps.service.outputs.arn }}" \
+              --region "$AWS_REGION" --query 'Service.Status' --output text)"
+            echo "status: $STATUS"
+            case "$STATUS" in
+              RUNNING)
+                if curl --fail --silent --show-error --max-time 10 "$API_URL/healthz" \
+                  | jq --exit-status '.ok == true' >/dev/null; then
+                  exit 0
+                fi
+                ;;
+              CREATE_FAILED|DELETE_FAILED) exit 1 ;;
+            esac
+            sleep 15
+          done
+          exit 1

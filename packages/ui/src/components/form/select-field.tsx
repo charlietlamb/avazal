@@ -1,0 +1,33 @@
+import { FieldInfo } from "@avazal/ui/components/form/field-info";
+import { LabelledSelect } from "@avazal/ui/components/form/labelled-select";
+import { useFieldContext } from "@avazal/ui/hooks/form-context";
+
+interface SelectOption {
+  label: string;
+  value: string;
+}
+
+interface SelectFieldProps {
+  label: string;
+  options: SelectOption[];
+  placeholder?: string;
+}
+
+export function SelectField({ label, options, placeholder }: SelectFieldProps) {
+  const field = useFieldContext<string>();
+
+  return (
+    <div className="grid gap-2">
+      <LabelledSelect
+        id={field.name}
+        label={label}
+        onChange={(value) => field.handleChange(value)}
+        options={options}
+        placeholder={placeholder}
+        size="lg"
+        value={field.state.value}
+      />
+      <FieldInfo field={field} />
+    </div>
+  );
+}

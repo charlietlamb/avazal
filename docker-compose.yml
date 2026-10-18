@@ -1,0 +1,23 @@
+name: avazal
+
+services:
+  postgres:
+    image: postgres:18.3-alpine
+    container_name: avazal-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: avazal
+    ports:
+      - "5433:5432"
+    volumes:
+      - avazal-postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d avazal"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  avazal-postgres-data:

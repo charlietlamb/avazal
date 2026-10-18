@@ -1,0 +1,21 @@
+import { Providers } from "@avazal/ui/components/providers";
+import { HeadContent, Scripts } from "@tanstack/react-router";
+import type { ReactNode } from "react";
+import { ThemeShortcut } from "@/components/layout/theme-shortcut";
+
+export function RootDocument({ children }: { readonly children: ReactNode }) {
+  return (
+    <html className="antialiased" lang="en" suppressHydrationWarning>
+      <head>
+        <HeadContent />
+      </head>
+      <body>
+        <Providers>
+          <ThemeShortcut />
+          {children}
+        </Providers>
+        <Scripts />
+      </body>
+    </html>
+  );
+}
