@@ -14,7 +14,8 @@ export const Route = createRootRoute({
       { title: "Avazal" },
       {
         name: "description",
-        content: "A clean platform foundation for Avazal.",
+        content:
+          "Agentic email for Gmail. Avazal sorts your inbox, drafts replies in your voice and sends only what you approve.",
       },
     ],
     links: [{ rel: "icon", type: "image/svg+xml", href: "/favicon.svg" }],

@@ -18,12 +18,13 @@ export function Landing() {
             "max-w-[760px] text-pretty font-light text-[40px] leading-[44px] tracking-[-0.04em] lg:text-[64px] lg:leading-[66px] lg:tracking-[-0.045em]"
           )}
         >
-          Get your data out of legacy software.
+          Agentic email that works your inbox for you.
         </h1>
         <div className="flex w-full max-w-[380px] shrink-0 flex-col gap-5 lg:pb-1.5">
           <p className="max-w-[372px] font-light text-[16px] text-muted-foreground leading-6">
-            We extract every record from the platforms your customers are
-            leaving and deliver it as clean, typed datasets ready to import.
+            Connect Gmail and Avazal sorts what comes in, drafts replies in your
+            own voice and follows up on threads. Nothing sends until you approve
+            it.
           </p>
           <div className="flex flex-wrap gap-2">
             <a className={cn(PRIMARY_CTA, "h-9 px-4")} href={CONTACT_URL}>
