@@ -32,8 +32,8 @@ cleanup() {
     done
   fi
   for pid in "${PIDS[@]}"; do kill -9 "$pid" 2>/dev/null || true; done
-  aws_local sqs delete-queue --queue-url "$QUEUE_URL" >/dev/null 2>&1 || true
-  aws_local sqs delete-queue --queue-url "$DLQ_URL" >/dev/null 2>&1 || true
+  [ -n "${QUEUE_URL:-}" ] && aws_local sqs delete-queue --queue-url "$QUEUE_URL" >/dev/null 2>&1
+  [ -n "${DLQ_URL:-}" ] && aws_local sqs delete-queue --queue-url "$DLQ_URL" >/dev/null 2>&1
   psql "$ADMIN_URL" -qc "DROP DATABASE IF EXISTS $RUN WITH (FORCE)" >/dev/null 2>&1 || true
   rm -rf "$WORK"
 }

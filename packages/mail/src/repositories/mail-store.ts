@@ -479,6 +479,7 @@ export const MailStoreLive = Layer.effect(
             .set({
               backfillPageToken: progress.pageToken,
               backfillCompletedAt: progress.completed ? now : null,
+              backfillProgressAt: now,
               updatedAt: now,
             })
             .where(eq(mailSyncState.accountId, accountId))
@@ -576,7 +577,10 @@ export const MailStoreLive = Layer.effect(
                   "Degraded",
                 ]),
                 isNull(mailSyncState.backfillCompletedAt),
-                lt(mailSyncState.updatedAt, idleSince)
+                lt(
+                  sql`COALESCE(${mailSyncState.backfillProgressAt}, ${mailAccount.updatedAt})`,
+                  idleSince
+                )
               )
             )
         ).pipe(

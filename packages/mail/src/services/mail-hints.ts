@@ -10,6 +10,7 @@ import {
   Runtime,
   Schedule,
   Schema,
+  type Scope,
   Stream,
 } from "effect";
 import { Client } from "pg";
@@ -25,11 +26,16 @@ const Notification = Schema.parseJson(
 type Notification = typeof Notification.Type;
 
 const decodeNotification = Schema.decodeUnknownOption(Notification);
+const HINT_BUFFER = 1024;
 
 export interface MailHintsShape {
-  readonly forOrganization: (
+  readonly subscribe: (
     organizationId: string
-  ) => Stream.Stream<{ readonly accountId: string; readonly seq: number }>;
+  ) => Effect.Effect<
+    Stream.Stream<{ readonly accountId: string; readonly seq: number }>,
+    never,
+    Scope.Scope
+  >;
 }
 
 export class MailHints extends Context.Tag("@avazal/mail/MailHints")<
@@ -41,7 +47,7 @@ export const MailHintsLive = Layer.scoped(
   MailHints,
   Effect.gen(function* () {
     const config = yield* DatabaseConfig;
-    const hub = yield* PubSub.unbounded<Notification>();
+    const hub = yield* PubSub.sliding<Notification>(HINT_BUFFER);
     const runtime = yield* Effect.runtime<never>();
     const listening = yield* Deferred.make<void>();
     const publish = (payload: string | undefined) =>
@@ -81,10 +87,12 @@ export const MailHintsLive = Layer.scoped(
     yield* Deferred.await(listening);
 
     return MailHints.of({
-      forOrganization: (organizationId) =>
-        Stream.fromPubSub(hub).pipe(
-          Stream.filter((hint) => hint.organizationId === organizationId),
-          Stream.map(({ accountId, seq }) => ({ accountId, seq }))
+      subscribe: (organizationId) =>
+        Effect.map(PubSub.subscribe(hub), (queue) =>
+          Stream.fromQueue(queue).pipe(
+            Stream.filter((hint) => hint.organizationId === organizationId),
+            Stream.map(({ accountId, seq }) => ({ accountId, seq }))
+          )
         ),
     });
   })

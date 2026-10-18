@@ -13,17 +13,20 @@ export const streamEvents = () =>
   Effect.gen(function* () {
     const session = yield* CurrentSession;
     const hints = yield* MailHints;
-    const body = Stream.make(sse(": connected")).pipe(
-      Stream.concat(
-        Stream.merge(
-          hints
-            .forOrganization(session.organizationId)
-            .pipe(Stream.map((hint) => sse(`data: ${JSON.stringify(hint)}`))),
-          Stream.tick(HEARTBEAT).pipe(Stream.map(() => sse(": ping")))
+    const body = Stream.unwrapScoped(
+      Effect.map(hints.subscribe(session.organizationId), (subscribed) =>
+        Stream.make(sse(": connected")).pipe(
+          Stream.concat(
+            Stream.merge(
+              subscribed.pipe(
+                Stream.map((hint) => sse(`data: ${JSON.stringify(hint)}`))
+              ),
+              Stream.tick(HEARTBEAT).pipe(Stream.map(() => sse(": ping")))
+            )
+          )
         )
-      ),
-      Stream.encodeText
-    );
+      )
+    ).pipe(Stream.encodeText);
     return HttpServerResponse.stream(body, {
       contentType: "text/event-stream",
       headers: { "cache-control": "no-cache", "x-accel-buffering": "no" },

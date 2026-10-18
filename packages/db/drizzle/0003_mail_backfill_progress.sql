@@ -1,0 +1,1 @@
+ALTER TABLE "mail_sync_states" ADD COLUMN "backfill_progress_at" timestamp with time zone;

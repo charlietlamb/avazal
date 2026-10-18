@@ -18,6 +18,14 @@ const INVOKER = env("GMAIL_PUSH_SERVICE_ACCOUNT");
 const SENDS = Number(process.env.SENDS ?? 20);
 const SWEEP_LANE = process.env.SWEEP_LANE === "1";
 const BUDGET_SECONDS = 12;
+const SERVER_ENTRY = new URL("../../src/server.ts", import.meta.url).pathname;
+const failures: string[] = [];
+const verdict = (passed: boolean, label: string) => {
+  if (!passed) {
+    failures.push(label);
+  }
+  return passed ? "PASS" : "FAIL";
+};
 const SWEEP_BUDGET_SECONDS = 360;
 
 const sleep = (millis: number) => Bun.sleep(millis);
@@ -41,7 +49,7 @@ const until = async <A>(
 
 let server: ReturnType<typeof Bun.spawn> | undefined;
 const startServer = async () => {
-  server = Bun.spawn(["bun", "run", "apps/server/src/server.ts"], {
+  server = Bun.spawn(["bun", "run", SERVER_ENTRY], {
     stdout: Bun.file(SERVER_LOG),
     stderr: Bun.file(`${SERVER_LOG}.err`),
     env: process.env,
@@ -159,6 +167,7 @@ const percentile = (values: number[], p: number) => {
   );
 };
 
+process.on("exit", () => server?.kill(9));
 await startServer();
 await connect();
 const mailbox = await until(async () => {
@@ -190,7 +199,7 @@ for (let index = 0; index < SENDS; index += 1) {
 }
 const p95 = percentile(latencies, 0.95);
 console.log(
-  `sse latency samples=${latencies.length} p50=${percentile(latencies, 0.5).toFixed(2)}s p95=${p95.toFixed(2)}s max=${Math.max(...latencies).toFixed(2)}s budget<=${BUDGET_SECONDS}s ${p95 <= BUDGET_SECONDS ? "PASS" : "FAIL"}`
+  `sse latency samples=${latencies.length} p50=${percentile(latencies, 0.5).toFixed(2)}s p95=${p95.toFixed(2)}s max=${Math.max(...latencies).toFixed(2)}s budget<=${BUDGET_SECONDS}s ${verdict(p95 <= BUDGET_SECONDS, "latency")}`
 );
 
 await sleep(1000);
@@ -213,7 +222,7 @@ const missedTypes = missed.map((event) => event.type);
 const recovered =
   missedTypes.filter((type) => type === "message.synced").length === 2;
 console.log(
-  `lane 2: killed server at seq ${lastSeq}, reconnected hint seq ${reconnected.seq}, pulled ${missed.length} events after ${lastSeq}: ${missedTypes.join(",")} ${recovered ? "PASS" : "FAIL"}`
+  `lane 2: killed server at seq ${lastSeq}, reconnected hint seq ${reconnected.seq}, pulled ${missed.length} events after ${lastSeq}: ${missedTypes.join(",")} ${verdict(recovered, "reconnect")}`
 );
 
 if (SWEEP_LANE) {
@@ -233,11 +242,10 @@ if (SWEEP_LANE) {
   );
   const seconds = (Date.now() - started) / 1000;
   console.log(
-    `lane 1: sweep delivered a pushless message in ${seconds.toFixed(0)}s budget<=${SWEEP_BUDGET_SECONDS}s ${seconds <= SWEEP_BUDGET_SECONDS ? "PASS" : "FAIL"}`
+    `lane 1: sweep delivered a pushless message in ${seconds.toFixed(0)}s budget<=${SWEEP_BUDGET_SECONDS}s ${verdict(seconds <= SWEEP_BUDGET_SECONDS, "sweep")}`
   );
 }
 
 streaming = false;
-server?.kill(9);
 await Promise.race([follower, sleep(500)]);
-process.exit(0);
+process.exit(failures.length === 0 ? 0 : 1);

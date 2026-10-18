@@ -10,6 +10,7 @@ export const mailSyncState = pgTable(
     cursor: jsonb("cursor"),
     backfillPageToken: text("backfill_page_token"),
     backfillCompletedAt: instant("backfill_completed_at"),
+    backfillProgressAt: instant("backfill_progress_at"),
     watchExpiresAt: instant("watch_expires_at"),
     lastEventSeq: bigint("last_event_seq", { mode: "number" })
       .notNull()

@@ -46,7 +46,10 @@ export class MailEventsApi extends HttpApiGroup.make("mailEvents")
       .setUrlParams(
         Schema.Struct({
           accountId: Schema.String,
-          after: Schema.NumberFromString,
+          after: Schema.NumberFromString.pipe(
+            Schema.int(),
+            Schema.nonNegative()
+          ),
         })
       )
       .addSuccess(MailEventPage)
