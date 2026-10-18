@@ -1,5 +1,5 @@
 import { DraftId, ThreadId } from "@avazal/schema/mail";
-import { useMatch, useParams, useSearch } from "@tanstack/react-router";
+import { useRouterState } from "@tanstack/react-router";
 import { DEFAULT_VIEW, isViewId, type ViewId } from "@/mail/views";
 
 export interface MailRoute {
@@ -9,20 +9,27 @@ export interface MailRoute {
   readonly view: ViewId;
 }
 
-export function useMailRoute(): MailRoute {
-  const params = useParams({ strict: false });
-  const search = useSearch({ strict: false });
-  const compose = useMatch({
-    from: "/_authed/mail/$view/compose",
-    shouldThrow: false,
-  });
-  const view =
-    params.view && isViewId(params.view) ? params.view : DEFAULT_VIEW;
+const COMPOSE_SEGMENT = "compose";
+
+export const parseMailRoute = (
+  pathname: string,
+  search: Readonly<Record<string, unknown>>
+): MailRoute => {
+  const [, , rawView, rawLeaf] = pathname.split("/");
+  const composing = rawLeaf === COMPOSE_SEGMENT;
+  const draft = search.draft;
   return {
-    view,
-    threadId: params.threadId ? ThreadId.make(params.threadId) : null,
-    composing: compose !== undefined,
+    view: rawView && isViewId(rawView) ? rawView : DEFAULT_VIEW,
+    threadId: rawLeaf && !composing ? ThreadId.make(rawLeaf) : null,
+    composing,
     draftId:
-      "draft" in search && search.draft ? DraftId.make(search.draft) : null,
+      composing && typeof draft === "string" && draft
+        ? DraftId.make(draft)
+        : null,
   };
+};
+
+export function useMailRoute(): MailRoute {
+  const location = useRouterState({ select: (state) => state.location });
+  return parseMailRoute(location.pathname, location.search);
 }
