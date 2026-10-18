@@ -1,6 +1,6 @@
 import { Clock, Context, Duration, Effect, Layer, Runtime } from "effect";
 import { type FakeMessageInput, Mailbox, type StoredMessage } from "./mailbox";
-import { type FakeRequest, type FakeState, handle } from "./routes";
+import { type FakeRequest, type FakeState, handle, subjectOf } from "./routes";
 
 export interface GmailFakeShape {
   readonly baseUrl: string;
@@ -13,6 +13,7 @@ export interface GmailFakeShape {
   readonly remove: (messageId: string) => Effect.Effect<void>;
   readonly requests: () => Effect.Effect<readonly FakeRequest[]>;
   readonly revokeToken: () => Effect.Effect<void>;
+  readonly subject: string;
   readonly tokenUrl: string;
   readonly watchExpiration: () => Effect.Effect<number | undefined>;
 }
@@ -50,6 +51,7 @@ export const makeGmailFake = (emailAddress: string) =>
       baseUrl,
       tokenUrl: `${baseUrl}/token`,
       emailAddress,
+      subject: subjectOf(emailAddress),
       deliver: (input) =>
         Clock.currentTimeMillis.pipe(
           Effect.map((millis) => state.mailbox.deliver(input, millis))

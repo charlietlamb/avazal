@@ -1,0 +1,91 @@
+import type { Database } from "@avazal/db/client";
+import { mailAccount, mailEvent, mailSyncState } from "@avazal/db/schema";
+import { eq, sql } from "drizzle-orm";
+import { Schema } from "effect";
+import {
+  type AccountSignal,
+  type MailAccountId,
+  MailAccountStatus,
+  type SignalFor,
+  transition,
+} from "../domain/account";
+import { MailEvent } from "../domain/events";
+
+type Db = typeof Database.Service;
+export type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+
+const encodeEvent = Schema.encodeSync(MailEvent);
+const decodeStatus = Schema.decodeUnknownSync(MailAccountStatus);
+
+export const statusColumns = (status: MailAccountStatus) => ({
+  status: status._tag,
+  statusReason: status._tag === "Degraded" ? status.reason : null,
+});
+
+const appendEvents = async (
+  tx: Tx,
+  account: {
+    readonly accountId: MailAccountId;
+    readonly organizationId: string;
+  },
+  events: readonly MailEvent[],
+  now: Date
+) => {
+  if (events.length === 0) {
+    return;
+  }
+  const [state] = await tx
+    .update(mailSyncState)
+    .set({
+      lastEventSeq: sql`${mailSyncState.lastEventSeq} + ${events.length}`,
+    })
+    .where(eq(mailSyncState.accountId, account.accountId))
+    .returning({ last: mailSyncState.lastEventSeq });
+  const first = (state?.last ?? events.length) - events.length + 1;
+  await tx.insert(mailEvent).values(
+    events.map((event, index) => ({
+      accountId: account.accountId,
+      organizationId: account.organizationId,
+      seq: first + index,
+      type: event._tag,
+      payload: encodeEvent(event),
+      createdAt: now,
+    }))
+  );
+};
+
+export const applySignalInTx = async (
+  tx: Tx,
+  accountId: MailAccountId,
+  signal: AccountSignal,
+  now: Date
+) => {
+  const [row] = await tx
+    .select({
+      organizationId: mailAccount.organizationId,
+      status: mailAccount.status,
+      statusReason: mailAccount.statusReason,
+    })
+    .from(mailAccount)
+    .where(eq(mailAccount.id, accountId))
+    .for("update");
+  if (!row) {
+    return;
+  }
+  const current = decodeStatus({ _tag: row.status, reason: row.statusReason });
+  const next = transition(current, signal as SignalFor<MailAccountStatus>);
+  if (!next) {
+    return;
+  }
+  await tx
+    .update(mailAccount)
+    .set({ ...statusColumns(next), updatedAt: now })
+    .where(eq(mailAccount.id, accountId));
+  await appendEvents(
+    tx,
+    { accountId, organizationId: row.organizationId },
+    [{ _tag: "mailbox.status_changed", accountId, status: next }],
+    now
+  );
+  return next;
+};

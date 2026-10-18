@@ -1,0 +1,237 @@
+import { Database } from "@avazal/db/client";
+import { account, mailAccount, mailSyncState, member } from "@avazal/db/schema";
+import { asc, eq, sql } from "drizzle-orm";
+import { Context, Effect, Layer, Schema } from "effect";
+import {
+  type AccountSignal,
+  type MailAccountId,
+  MailAccountStatus,
+} from "../domain/account";
+import { applySignalInTx, statusColumns } from "./events";
+
+export interface NewMailbox {
+  readonly authAccountId: string;
+  readonly email: string | null;
+  readonly id: MailAccountId;
+  readonly now: Date;
+  readonly provider: string;
+  readonly userId: string;
+}
+
+export interface TokenSubject {
+  readonly accountId: MailAccountId;
+  readonly providerAccountId: string;
+  readonly providerId: string;
+  readonly status: MailAccountStatus;
+  readonly tokenFailingSince: Date | null;
+  readonly tokenFailures: number;
+  readonly userId: string;
+}
+
+export interface MailAccountsShape {
+  readonly applySignal: (
+    accountId: MailAccountId,
+    signal: AccountSignal,
+    now: Date
+  ) => Effect.Effect<MailAccountStatus | undefined>;
+  readonly clearTokenFailures: (
+    accountId: MailAccountId
+  ) => Effect.Effect<void>;
+  readonly create: (
+    mailbox: NewMailbox
+  ) => Effect.Effect<MailAccountId | undefined>;
+  readonly detach: (accountId: MailAccountId, now: Date) => Effect.Effect<void>;
+  readonly findByAuthAccount: (
+    authAccountId: string
+  ) => Effect.Effect<
+    | { readonly id: MailAccountId; readonly status: MailAccountStatus }
+    | undefined
+  >;
+  readonly recordTokenFailure: (
+    accountId: MailAccountId,
+    now: Date
+  ) => Effect.Effect<{ readonly failures: number; readonly since: Date }>;
+  readonly tokenSubject: (
+    accountId: MailAccountId
+  ) => Effect.Effect<TokenSubject | undefined>;
+}
+
+export class MailAccounts extends Context.Tag("@avazal/mail/MailAccounts")<
+  MailAccounts,
+  MailAccountsShape
+>() {}
+
+const decodeStatus = Schema.decodeUnknownSync(MailAccountStatus);
+
+export const MailAccountsLive = Layer.effect(
+  MailAccounts,
+  Effect.gen(function* () {
+    const db = yield* Database;
+    const query = <A>(run: () => Promise<A>) => Effect.promise(run);
+
+    const firstOrganization = (userId: string) =>
+      db
+        .select({ organizationId: member.organizationId })
+        .from(member)
+        .where(eq(member.userId, userId))
+        .orderBy(asc(member.createdAt))
+        .limit(1);
+
+    return MailAccounts.of({
+      create: (mailbox) =>
+        query(() =>
+          db.transaction(async (tx) => {
+            const [membership] = await firstOrganization(mailbox.userId);
+            if (!membership) {
+              return;
+            }
+            const [inserted] = await tx
+              .insert(mailAccount)
+              .values({
+                id: mailbox.id,
+                organizationId: membership.organizationId,
+                userId: mailbox.userId,
+                authAccountId: mailbox.authAccountId,
+                provider: mailbox.provider,
+                email: mailbox.email,
+                ...statusColumns({ _tag: "Connecting" }),
+                createdAt: mailbox.now,
+                updatedAt: mailbox.now,
+              })
+              .onConflictDoNothing()
+              .returning({ id: mailAccount.id });
+            if (!inserted) {
+              return;
+            }
+            await tx.insert(mailSyncState).values({
+              accountId: mailbox.id,
+              organizationId: membership.organizationId,
+              updatedAt: mailbox.now,
+            });
+            return mailbox.id;
+          })
+        ).pipe(
+          Effect.withSpan("MailAccounts.create"),
+          Effect.annotateLogs({
+            accountId: mailbox.id,
+            authAccountId: mailbox.authAccountId,
+          })
+        ),
+      findByAuthAccount: (authAccountId) =>
+        query(() =>
+          db
+            .select({
+              id: mailAccount.id,
+              status: mailAccount.status,
+              statusReason: mailAccount.statusReason,
+            })
+            .from(mailAccount)
+            .where(eq(mailAccount.authAccountId, authAccountId))
+        ).pipe(
+          Effect.map(([row]) =>
+            row
+              ? {
+                  id: row.id as MailAccountId,
+                  status: decodeStatus({
+                    _tag: row.status,
+                    reason: row.statusReason,
+                  }),
+                }
+              : undefined
+          ),
+          Effect.withSpan("MailAccounts.findByAuthAccount"),
+          Effect.annotateLogs({ authAccountId })
+        ),
+      detach: (accountId, now) =>
+        query(() =>
+          db
+            .update(mailAccount)
+            .set({ authAccountId: null, updatedAt: now })
+            .where(eq(mailAccount.id, accountId))
+        ).pipe(
+          Effect.asVoid,
+          Effect.withSpan("MailAccounts.detach"),
+          Effect.annotateLogs({ accountId })
+        ),
+      tokenSubject: (accountId) =>
+        query(() =>
+          db
+            .select({
+              userId: mailAccount.userId,
+              providerId: account.providerId,
+              providerAccountId: account.accountId,
+              status: mailAccount.status,
+              statusReason: mailAccount.statusReason,
+              tokenFailures: mailSyncState.tokenFailures,
+              tokenFailingSince: mailSyncState.tokenFailingSince,
+            })
+            .from(mailAccount)
+            .innerJoin(account, eq(account.id, mailAccount.authAccountId))
+            .innerJoin(
+              mailSyncState,
+              eq(mailSyncState.accountId, mailAccount.id)
+            )
+            .where(eq(mailAccount.id, accountId))
+        ).pipe(
+          Effect.map(([row]) =>
+            row
+              ? {
+                  accountId,
+                  userId: row.userId,
+                  providerId: row.providerId,
+                  providerAccountId: row.providerAccountId,
+                  status: decodeStatus({
+                    _tag: row.status,
+                    reason: row.statusReason,
+                  }),
+                  tokenFailures: row.tokenFailures,
+                  tokenFailingSince: row.tokenFailingSince,
+                }
+              : undefined
+          ),
+          Effect.withSpan("MailAccounts.tokenSubject"),
+          Effect.annotateLogs({ accountId })
+        ),
+      recordTokenFailure: (accountId, now) =>
+        query(() =>
+          db
+            .update(mailSyncState)
+            .set({
+              tokenFailures: sql`${mailSyncState.tokenFailures} + 1`,
+              tokenFailingSince: sql`COALESCE(${mailSyncState.tokenFailingSince}, ${now})`,
+              updatedAt: now,
+            })
+            .where(eq(mailSyncState.accountId, accountId))
+            .returning({
+              failures: mailSyncState.tokenFailures,
+              since: mailSyncState.tokenFailingSince,
+            })
+        ).pipe(
+          Effect.map(([row]) => ({
+            failures: row?.failures ?? 1,
+            since: row?.since ?? now,
+          })),
+          Effect.withSpan("MailAccounts.recordTokenFailure"),
+          Effect.annotateLogs({ accountId })
+        ),
+      clearTokenFailures: (accountId) =>
+        query(() =>
+          db
+            .update(mailSyncState)
+            .set({ tokenFailures: 0, tokenFailingSince: null })
+            .where(eq(mailSyncState.accountId, accountId))
+        ).pipe(
+          Effect.asVoid,
+          Effect.withSpan("MailAccounts.clearTokenFailures"),
+          Effect.annotateLogs({ accountId })
+        ),
+      applySignal: (accountId, signal, now) =>
+        query(() =>
+          db.transaction((tx) => applySignalInTx(tx, accountId, signal, now))
+        ).pipe(
+          Effect.withSpan("MailAccounts.applySignal"),
+          Effect.annotateLogs({ accountId, signal: signal._tag })
+        ),
+    });
+  })
+);

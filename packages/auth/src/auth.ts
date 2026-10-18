@@ -3,17 +3,43 @@ import { member, schema } from "@avazal/db/schema";
 import { Email } from "@avazal/email";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { betterAuth } from "better-auth";
-import { magicLink, organization } from "better-auth/plugins";
+import { genericOAuth, magicLink, organization } from "better-auth/plugins";
 import { asc, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Redacted } from "effect";
-import { AuthConfig } from "./config";
+import { AccountHooks } from "./account-hooks";
+import { AuthConfig, type GmailOAuthConfig } from "./config";
 import { OrganizationSeeder } from "./organization-seeder";
+
+export const GMAIL_PROVIDER_ID = "gmail";
+const GMAIL_SCOPES = [
+  "openid",
+  "email",
+  "https://www.googleapis.com/auth/gmail.modify",
+];
+
+const gmailProvider = (gmail: GmailOAuthConfig) => ({
+  providerId: GMAIL_PROVIDER_ID,
+  clientId: gmail.clientId,
+  clientSecret: Redacted.value(gmail.clientSecret),
+  authorizationUrl: gmail.authorizationUrl,
+  tokenUrl: gmail.tokenUrl,
+  userInfoUrl: gmail.userInfoUrl,
+  scopes: GMAIL_SCOPES,
+  accessType: "offline",
+  prompt: "consent" as const,
+  pkce: true,
+  disableSignUp: true,
+  mapProfileToUser: (profile: Record<string, unknown>) => ({
+    name: String(profile.name ?? profile.email ?? ""),
+  }),
+});
 
 const makeAuth = Effect.gen(function* () {
   const config = yield* AuthConfig;
   const db = yield* Database;
   const email = yield* Email;
   const organizationSeeder = yield* OrganizationSeeder;
+  const accountHooks = yield* AccountHooks;
 
   const socialProviders: Record<
     string,
@@ -48,7 +74,16 @@ const makeAuth = Effect.gen(function* () {
     advanced: {
       cookiePrefix: "avazal",
     },
+    account: {
+      encryptOAuthTokens: true,
+      accountLinking: { allowDifferentEmails: true },
+    },
     databaseHooks: {
+      account: {
+        create: { after: (account) => accountHooks.onLinked(account) },
+        update: { after: (account) => accountHooks.onUpdated(account) },
+        delete: { before: (account) => accountHooks.onUnlinking(account) },
+      },
       session: {
         create: {
           before: async (session) => ({
@@ -71,6 +106,9 @@ const makeAuth = Effect.gen(function* () {
     },
     socialProviders,
     plugins: [
+      ...(config.gmail
+        ? [genericOAuth({ config: [gmailProvider(config.gmail)] })]
+        : []),
       organization({
         organizationHooks: {
           afterCreateOrganization: async ({ organization: org }) => {
