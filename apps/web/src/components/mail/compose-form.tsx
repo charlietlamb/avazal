@@ -14,6 +14,7 @@ export function ComposeForm({ draft }: { readonly draft: Draft }) {
         <fields.Field name="to">
           {(field) => (
             <RecipientRow
+              autoFocus
               known={known}
               label="To"
               onChange={field.handleChange}

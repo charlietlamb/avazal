@@ -12,7 +12,9 @@ export function RecipientRow({
   known,
   onChange,
   trailing,
+  autoFocus = false,
 }: {
+  readonly autoFocus?: boolean;
   readonly label: string;
   readonly recipients: readonly Contact[];
   readonly known: readonly Contact[];
@@ -61,6 +63,7 @@ export function RecipientRow({
         ))}
         <input
           autoComplete="off"
+          autoFocus={autoFocus}
           className="h-6 min-w-32 flex-1 bg-transparent text-[13px] text-ink leading-4 outline-none placeholder:text-ink-faint"
           id={id}
           onInput={(event) => event.currentTarget.setCustomValidity("")}
