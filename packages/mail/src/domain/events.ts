@@ -1,0 +1,25 @@
+import { Schema } from "effect";
+import { MailAccountId } from "./account";
+
+export const MailMessageId = Schema.TemplateLiteral(
+  "mmsg_",
+  Schema.String
+).pipe(Schema.brand("MailMessageId"));
+export type MailMessageId = typeof MailMessageId.Type;
+
+const messageEvent = <Tag extends string>(tag: Tag) =>
+  Schema.TaggedStruct(tag, {
+    accountId: MailAccountId,
+    messageId: MailMessageId,
+  });
+
+export const MailEvent = Schema.Union(
+  messageEvent("message.synced"),
+  messageEvent("message.ready"),
+  messageEvent("message.deleted"),
+  Schema.TaggedStruct("mailbox.status_changed", {
+    accountId: MailAccountId,
+    status: Schema.String,
+  })
+);
+export type MailEvent = typeof MailEvent.Type;
