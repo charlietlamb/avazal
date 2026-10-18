@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
+  type FocusTarget,
+  isTypingIn,
   type KeyContext,
   type KeyInput,
   keyGlyphs,
@@ -121,6 +123,33 @@ describe("go-to sequences", () => {
 
   test("g is ignored while typing", () => {
     expect(command("g", { ...LIST, typing: true })).toBe("none");
+  });
+});
+
+describe("isTypingIn", () => {
+  const element = (
+    tagName: string,
+    ancestors: readonly string[] = []
+  ): FocusTarget => ({
+    tagName,
+    isContentEditable: false,
+    closest: (selector) => (ancestors.includes(selector) ? {} : null),
+  });
+
+  test("text fields and editable content count as typing", () => {
+    expect([
+      isTypingIn(element("INPUT")),
+      isTypingIn(element("TEXTAREA")),
+      isTypingIn({ ...element("DIV"), isContentEditable: true }),
+      isTypingIn(element("BUTTON")),
+      isTypingIn(null),
+    ]).toEqual([true, true, true, false, false]);
+  });
+
+  test("an input left focused inside a closing dialog does not swallow keys", () => {
+    expect(isTypingIn(element("INPUT", ['[role="dialog"][data-closed]']))).toBe(
+      false
+    );
   });
 });
 

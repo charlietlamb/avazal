@@ -1,14 +1,15 @@
 import { useEffect, useEffectEvent, useRef } from "react";
-import { type CommandId, type KeyContext, resolveKey } from "@/mail/keymap";
+import {
+  type CommandId,
+  isTypingIn,
+  type KeyContext,
+  resolveKey,
+} from "@/mail/keymap";
 
 const SEQUENCE_TIMEOUT_MS = 1000;
 
 const isTyping = (target: EventTarget | null) =>
-  target instanceof HTMLElement &&
-  (target.isContentEditable ||
-    target.tagName === "INPUT" ||
-    target.tagName === "TEXTAREA" ||
-    target.tagName === "SELECT");
+  isTypingIn(target instanceof HTMLElement ? target : null);
 
 export function useMailKeymap(
   context: Omit<KeyContext, "typing">,

@@ -208,6 +208,21 @@ const keyToken = (input: KeyInput) => {
   return [...modifiers, key].join("+");
 };
 
+export interface FocusTarget {
+  readonly closest: (selector: string) => unknown;
+  readonly isContentEditable: boolean;
+  readonly tagName: string;
+}
+
+const TYPEABLE_TAGS = new Set(["INPUT", "TEXTAREA", "SELECT"]);
+
+const CLOSING_DIALOG = '[role="dialog"][data-closed]';
+
+export const isTypingIn = (target: FocusTarget | null) =>
+  target !== null &&
+  (target.isContentEditable || TYPEABLE_TAGS.has(target.tagName)) &&
+  target.closest(CLOSING_DIALOG) === null;
+
 const allowedWhileTyping = (token: string) =>
   token.startsWith("mod+") || token === "escape";
 
