@@ -110,6 +110,8 @@ describe("resolveRecipient", () => {
     ["  chen ", maya],
     ["MAYA@northbeam.vc", maya],
     ["new@example.com", { name: "new", email: "new@example.com" }],
+    ["new@example.com,", { name: "new", email: "new@example.com" }],
+    ["a@b.com, c@d.com", null],
     ["Nobody", null],
     ["", null],
   ])("%p resolves to %p", (text, expected) => {

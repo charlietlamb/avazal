@@ -51,7 +51,8 @@ export const knownContacts = ({
   );
 };
 
-const EMAIL = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
+const EMAIL = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;
+const TRAILING_SEPARATORS = /[\s,;]+$/;
 const WHITESPACE = /\s+/;
 
 const only = <A>(matches: readonly A[]) =>
@@ -77,7 +78,7 @@ export const resolveRecipient = (
   text: string,
   known: readonly Address[]
 ): Address | null => {
-  const query = text.trim();
+  const query = text.replace(TRAILING_SEPARATORS, "").trim();
   if (query === "") {
     return null;
   }
