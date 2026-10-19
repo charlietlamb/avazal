@@ -1,0 +1,113 @@
+import type { Session } from "@avazal/schema/mail";
+import type { AiSettings, DraftId } from "@avazal/schema/mail-ai";
+import { Clock, Context, Effect, Layer } from "effect";
+import { DraftNotFound } from "../domain/draft-errors";
+import { DraftStore } from "../repositories/draft-store";
+
+export interface DraftsShape {
+  readonly discard: (
+    session: Session,
+    id: DraftId
+  ) => Effect.Effect<void, DraftNotFound>;
+  readonly edit: (
+    session: Session,
+    id: DraftId,
+    body: string
+  ) => Effect.Effect<void, DraftNotFound>;
+  readonly keep: (
+    session: Session,
+    id: DraftId
+  ) => Effect.Effect<void, DraftNotFound>;
+  readonly settings: (session: Session) => Effect.Effect<AiSettings>;
+  readonly updateSettings: (
+    session: Session,
+    settings: AiSettings
+  ) => Effect.Effect<AiSettings>;
+}
+
+export class Drafts extends Context.Tag("@avazal/ai/Drafts")<
+  Drafts,
+  DraftsShape
+>() {}
+
+const now = Effect.map(Clock.currentTimeMillis, (millis) => new Date(millis));
+
+export const DraftsLive = Layer.effect(
+  Drafts,
+  Effect.gen(function* () {
+    const store = yield* DraftStore;
+
+    const owned = (session: Session, id: DraftId) =>
+      Effect.flatMap(store.byId(session.organizationId, id), (draft) =>
+        draft === undefined
+          ? Effect.fail(new DraftNotFound())
+          : Effect.succeed(draft)
+      );
+
+    const ensure = (written: boolean) =>
+      written ? Effect.void : Effect.fail(new DraftNotFound());
+
+    return Drafts.of({
+      edit: (session, id, body) =>
+        Effect.gen(function* () {
+          yield* owned(session, id);
+          yield* ensure(yield* store.saveEdit(id, body, yield* now));
+        }).pipe(
+          Effect.withSpan("Drafts.edit"),
+          Effect.annotateLogs({ draftId: id })
+        ),
+      discard: (session, id) =>
+        Effect.gen(function* () {
+          yield* owned(session, id);
+          yield* ensure(
+            yield* store.writeStatus({
+              id,
+              from: ["Ready", "Stale", "Failed"],
+              status: { _tag: "Discarded" },
+              now: yield* now,
+            })
+          );
+        }).pipe(
+          Effect.withSpan("Drafts.discard"),
+          Effect.annotateLogs({ draftId: id })
+        ),
+      keep: (session, id) =>
+        Effect.gen(function* () {
+          const draft = yield* owned(session, id);
+          if (draft.status._tag !== "Stale") {
+            return yield* new DraftNotFound();
+          }
+          yield* ensure(
+            yield* store.writeStatus({
+              id,
+              from: ["Stale"],
+              status: { _tag: "Ready", draft: draft.status.draft },
+              messageId: draft.status.before.messageId,
+              now: yield* now,
+            })
+          );
+        }).pipe(
+          Effect.withSpan("Drafts.keep"),
+          Effect.annotateLogs({ draftId: id })
+        ),
+      settings: (session) =>
+        store
+          .settings(session.userId)
+          .pipe(
+            Effect.withSpan("Drafts.settings"),
+            Effect.annotateLogs({ userId: session.userId })
+          ),
+      updateSettings: (session, settings) =>
+        Effect.gen(function* () {
+          return yield* store.writeSettings(
+            session.userId,
+            settings,
+            yield* now
+          );
+        }).pipe(
+          Effect.withSpan("Drafts.updateSettings"),
+          Effect.annotateLogs({ userId: session.userId })
+        ),
+    });
+  })
+);

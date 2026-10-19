@@ -1,0 +1,122 @@
+import type { Database } from "@avazal/db/client";
+import {
+  aiSettings,
+  mailAccount,
+  mailClassification,
+  mailThread,
+  user,
+} from "@avazal/db/schema";
+import type { MailAccountId } from "@avazal/mail/account";
+import type { AiSettings, StoredTab } from "@avazal/schema/mail-ai";
+import { and, eq } from "drizzle-orm";
+import { parseAddress } from "../domain/address";
+import { latestInbound } from "../domain/should-draft";
+import { isFromOwner } from "../domain/stored-facts";
+import { draftForThread, type StoredDraft } from "./draft-rows";
+import {
+  type StoredMessage,
+  sentToCount,
+  threadMessages,
+} from "./message-facts";
+
+type Db = typeof Database.Service;
+
+export interface ContextMessage extends StoredMessage {
+  readonly fromOwner: boolean;
+}
+
+export interface DraftContext {
+  readonly accountId: MailAccountId;
+  readonly draft: StoredDraft | undefined;
+  readonly latestInboundTab: StoredTab | null;
+  readonly messages: readonly ContextMessage[];
+  readonly organizationId: string;
+  readonly owner: { readonly email: string; readonly name: string };
+  readonly providerThreadId: string;
+  readonly sentToSender: number;
+  readonly settings: AiSettings;
+  readonly subject: string;
+  readonly threadId: string;
+  readonly userId: string;
+}
+
+export type ThreadScope =
+  | { readonly accountId: string; readonly threadId: string }
+  | { readonly organizationId: string; readonly threadId: string };
+
+const scopeFilter = (scope: ThreadScope) =>
+  "accountId" in scope
+    ? and(
+        eq(mailThread.id, scope.threadId),
+        eq(mailThread.accountId, scope.accountId)
+      )
+    : and(
+        eq(mailThread.id, scope.threadId),
+        eq(mailThread.organizationId, scope.organizationId)
+      );
+
+const latestTab = (db: Db, messageId: string) =>
+  db
+    .select({ tab: mailClassification.tab })
+    .from(mailClassification)
+    .where(eq(mailClassification.messageId, messageId))
+    .then(([row]) => (row?.tab ?? null) as StoredTab | null);
+
+export const draftContext = async (
+  db: Db,
+  scope: ThreadScope
+): Promise<DraftContext | undefined> => {
+  const [thread] = await db
+    .select({
+      accountId: mailThread.accountId,
+      organizationId: mailThread.organizationId,
+      providerThreadId: mailThread.providerThreadId,
+      subject: mailThread.subject,
+      userId: mailAccount.userId,
+      ownerEmail: mailAccount.email,
+      ownerName: user.name,
+      draftsEnabled: aiSettings.draftsEnabled,
+      instructions: aiSettings.instructions,
+    })
+    .from(mailThread)
+    .innerJoin(mailAccount, eq(mailAccount.id, mailThread.accountId))
+    .innerJoin(user, eq(user.id, mailAccount.userId))
+    .leftJoin(aiSettings, eq(aiSettings.userId, mailAccount.userId))
+    .where(scopeFilter(scope));
+  if (!thread) {
+    return;
+  }
+  const messages = (await threadMessages(db, scope.threadId)).map(
+    (message) => ({
+      ...message,
+      fromOwner: isFromOwner(message),
+    })
+  );
+  const inbound = latestInbound(messages);
+  return {
+    accountId: thread.accountId as MailAccountId,
+    organizationId: thread.organizationId,
+    userId: thread.userId,
+    threadId: scope.threadId,
+    providerThreadId: thread.providerThreadId,
+    subject: thread.subject,
+    owner: {
+      email: (thread.ownerEmail ?? "").toLowerCase(),
+      name: thread.ownerName,
+    },
+    settings: {
+      draftsEnabled: thread.draftsEnabled ?? false,
+      instructions: thread.instructions ?? "",
+    },
+    messages,
+    latestInboundTab: inbound ? await latestTab(db, inbound.id) : null,
+    sentToSender: inbound
+      ? await sentToCount(
+          db,
+          thread.accountId,
+          parseAddress(inbound.fromAddress).email
+        )
+      : 0,
+    draft: await draftForThread(db, scope.threadId),
+  };
+};

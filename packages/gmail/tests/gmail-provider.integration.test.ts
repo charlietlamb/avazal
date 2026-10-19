@@ -121,6 +121,49 @@ it.layer(ProviderHarness)("GmailProviderLive over GmailFake", (it) => {
     })
   );
 
+  it.effect(
+    "sends a threaded reply with Cc and reads the default send-as signature as text",
+    () =>
+      Effect.gen(function* () {
+        const fake = yield* GmailFake;
+        const provider = yield* MailProvider;
+        const mailbox = provider.mailbox(
+          (yield* connectAccount("reply")).accountId,
+          "realtime"
+        );
+        const before = yield* mailbox.signature();
+        yield* fake.setSignature("<div><b>Olive</b><br>Acme</div>");
+
+        const sent = yield* mailbox.send({
+          to: "Maya <maya@fund.example>",
+          cc: "sam@acme.test",
+          subject: "Re: Térm sheet",
+          text: "Yes.",
+          providerThreadId: "thread-7",
+          inReplyTo: "<m2@fund.example>",
+          references: "<m1@acme.test> <m2@fund.example>",
+        });
+        const [stored] = yield* mailbox.fetchMessages([sent.providerMessageId]);
+
+        expect(before).toBe(null);
+        expect(yield* mailbox.signature()).toBe("Olive\nAcme");
+        expect(sent.providerThreadId).toBe("thread-7");
+        expect({
+          to: stored?.to,
+          cc: stored?.cc,
+          subject: stored?.subject,
+          inReplyTo: stored?.headers["in-reply-to"],
+          references: stored?.headers.references,
+        }).toEqual({
+          to: "Maya <maya@fund.example>",
+          cc: "sam@acme.test",
+          subject: "Re: Térm sheet",
+          inReplyTo: "<m2@fund.example>",
+          references: "<m1@acme.test> <m2@fund.example>",
+        });
+      })
+  );
+
   it.effect("maps expired history to CursorExpired", () =>
     Effect.gen(function* () {
       const fake = yield* GmailFake;

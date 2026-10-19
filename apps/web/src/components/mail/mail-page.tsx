@@ -1,7 +1,9 @@
 import { MailScreen } from "@/components/mail/mail-screen";
-import { connectGmail, useSessionUserName } from "@/lib/auth-client";
+import { useSessionUserName } from "@/lib/auth-client";
 import { useMailNavigate } from "@/mail/mail-navigation";
 import type { MailView } from "@/mail/mail-view";
+import { useConnectGmail } from "@/mail/use-connect-gmail";
+import { useDraftActions } from "@/mail/use-draft-actions";
 import { useMailData } from "@/mail/use-mail-data";
 import { useMailEvents } from "@/mail/use-mail-events";
 import { useSenderOverride } from "@/mail/use-sender-override";
@@ -22,10 +24,14 @@ export function MailPage({
     onSkipped: () => navigate({ thread: undefined }),
   });
   const label = useThreadLabel();
+  const gmail = useConnectGmail();
+  const drafts = useDraftActions();
   return (
     <MailScreen
       actions={{
-        connect: connectGmail,
+        connect: gmail.connect,
+        connectError: gmail.error,
+        drafts,
         labelFailed: label.failed,
         overrideFailed: override.failed,
         overridePending: override.pending,

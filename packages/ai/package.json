@@ -17,13 +17,22 @@
     "./test-ai-queue": "./src/services/test-ai-queue.ts",
     "./label-errors": "./src/domain/label-errors.ts",
     "./label-store": "./src/repositories/label-store.ts",
-    "./smart-labels": "./src/services/smart-labels.ts"
+    "./smart-labels": "./src/services/smart-labels.ts",
+    "./draft-model": "./src/services/draft-model.ts",
+    "./draft-model-scripted": "./src/services/draft-model-scripted.ts",
+    "./draft-reply": "./src/services/draft-reply.ts",
+    "./draft-store": "./src/repositories/draft-store.ts",
+    "./draft-trigger": "./src/services/draft-trigger.ts",
+    "./drafts": "./src/services/drafts.ts",
+    "./mail-signatures": "./src/services/mail-signatures.ts",
+    "./send-reply": "./src/services/send-reply.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",
     "typecheck": "tsc --project tsconfig.json --noEmit",
     "eval:classify": "bun evals/run-classify.ts",
-    "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts' --path-ignore-patterns='**/*.live.test.ts'"
+    "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts' --path-ignore-patterns='**/*.live.test.ts'",
+    "test:live": "bun test tests/anthropic.live.test.ts tests/jev.live.test.ts --timeout 60000"
   },
   "dependencies": {
     "@avazal/auth": "workspace:*",

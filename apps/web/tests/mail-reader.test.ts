@@ -70,8 +70,9 @@ const detail = (
         }
       : {}),
   },
-  sender: { email: "notifications@stripe.com", override },
+  sender: { email: "notifications@stripe.com", override, labelOverrides: [] },
   messages: [],
+  draft: null,
 });
 
 test("offers skip inbox only outside needs reply and waiting", () => {

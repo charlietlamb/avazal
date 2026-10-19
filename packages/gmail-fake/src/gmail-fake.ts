@@ -13,6 +13,8 @@ export interface GmailFakeShape {
   readonly remove: (messageId: string) => Effect.Effect<void>;
   readonly requests: () => Effect.Effect<readonly FakeRequest[]>;
   readonly revokeToken: () => Effect.Effect<void>;
+  readonly sent: () => Effect.Effect<readonly StoredMessage[]>;
+  readonly setSignature: (html: string | null) => Effect.Effect<void>;
   readonly subject: string;
   readonly tokenUrl: string;
   readonly watchExpiration: () => Effect.Effect<number | undefined>;
@@ -33,6 +35,8 @@ export const makeGmailFake = (emailAddress: string) =>
       requests: [],
       revoked: false,
       rateLimitedUntil: undefined,
+      sent: [],
+      signature: null,
       watchExpiration: undefined,
     };
     const server = yield* Effect.acquireRelease(
@@ -68,6 +72,11 @@ export const makeGmailFake = (emailAddress: string) =>
           state.revoked = true;
         }),
       requests: () => Effect.sync(() => [...state.requests]),
+      sent: () => Effect.sync(() => [...state.sent]),
+      setSignature: (html) =>
+        Effect.sync(() => {
+          state.signature = html;
+        }),
       watchExpiration: () => Effect.sync(() => state.watchExpiration),
     });
   });

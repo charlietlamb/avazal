@@ -34,6 +34,7 @@ export const withThreadLabel = (
   labelId: SmartLabelId,
   choice: LabelChoice
 ): ThreadDetail => ({
+  ...detail,
   thread:
     choice === null
       ? detail.thread
@@ -45,7 +46,6 @@ export const withThreadLabel = (
     ...detail.sender,
     labelOverrides: withOverride(detail.sender.labelOverrides, labelId, choice),
   },
-  messages: detail.messages,
 });
 
 export const overrideMode = (

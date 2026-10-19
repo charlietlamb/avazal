@@ -11,6 +11,7 @@ import {
   applyEdits,
   type FixtureEdits,
 } from "@/components/dev/mail-fixture-edits";
+import { DRAFTING } from "@/components/dev/mail-fixtures-drafting";
 import {
   OTHER,
   UPDATES,
@@ -31,11 +32,14 @@ export const FIXTURE_STATES = [
   "thread-loading",
   "thread-error",
   "thread-missing",
+  "draft-writing",
+  "draft-slow",
 ] as const;
 export type FixtureState = (typeof FIXTURE_STATES)[number];
 
 const DETAILS: readonly ThreadDetail[] = [
   ...NEEDS_REPLY,
+  ...DRAFTING,
   ...WAITING,
   ...UPDATES,
   ...OTHER,
@@ -48,8 +52,11 @@ const mailbox = (status: string): InboxMailbox => ({
   statusReason: null,
 });
 
+export const fixtureDetails = (edits: FixtureEdits) =>
+  DETAILS.map((detail) => applyEdits(detail, edits));
+
 const listed = (edits: FixtureEdits) =>
-  DETAILS.map((detail) => applyEdits(detail, edits)).filter(
+  fixtureDetails(edits).filter(
     (detail) => detail.sender.override?._tag !== "SkipInbox"
   );
 

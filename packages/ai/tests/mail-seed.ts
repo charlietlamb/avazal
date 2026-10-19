@@ -40,6 +40,7 @@ export const seedAccount = (slug: string) =>
 
 export interface Delivery {
   readonly bodyFetched?: boolean;
+  readonly cc?: string;
   readonly from: string;
   readonly headers?: Readonly<Record<string, string>>;
   readonly id: string;
@@ -70,7 +71,7 @@ export const deliver = (accountId: MailAccountId, delivery: Delivery) =>
             providerThreadId: delivery.threadId,
             from: delivery.from,
             to: delivery.to ?? "Olive Owner <owner@acme.test>",
-            cc: "",
+            cc: delivery.cc ?? "",
             headers: delivery.headers ?? {},
             labelIds: delivery.labelIds ?? ["INBOX", "UNREAD"],
             subject: delivery.subject,

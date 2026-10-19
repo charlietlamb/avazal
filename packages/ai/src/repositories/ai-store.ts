@@ -4,6 +4,8 @@ import type { MailAccountId } from "@avazal/mail/account";
 import type { MailMessageId } from "@avazal/mail/events";
 import type { InboxMailbox } from "@avazal/schema/mail";
 import {
+  type DraftId,
+  DraftStatus,
   SenderOverride,
   type SmartLabelId,
   StoredTab,
@@ -11,6 +13,7 @@ import {
 import { and, asc, eq, ne } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { parseAddress } from "../domain/address";
+import { draftSummary } from "../domain/draft-text";
 import type { StoredClassification } from "../domain/supersedes";
 import type { ThreadFacts } from "../domain/thread-rows";
 import {
@@ -95,6 +98,16 @@ export class AiStore extends Context.Tag("@avazal/ai/AiStore")<
 
 const decodeOverride = Schema.decodeUnknownSync(SenderOverride);
 const decodeTab = Schema.decodeUnknownSync(StoredTab);
+const decodeDraftStatus = Schema.decodeUnknownSync(DraftStatus);
+
+const draftOf = (row: ThreadFactsRow) =>
+  row.draft_id === null
+    ? undefined
+    : draftSummary(
+        row.draft_id as DraftId,
+        decodeDraftStatus(row.draft_status),
+        row.draft_edited_body
+      );
 
 const toThreadFacts = (row: ThreadFactsRow): ThreadFacts => ({
   id: row.id,
@@ -102,6 +115,7 @@ const toThreadFacts = (row: ThreadFactsRow): ThreadFacts => ({
   subject: row.subject,
   snippet: row.snippet,
   counterpart: row.counterpart_from,
+  draft: draftOf(row),
   unread: row.unread,
   lastMessageAt: new Date(row.last_message_at),
   ownerSentLastAt:

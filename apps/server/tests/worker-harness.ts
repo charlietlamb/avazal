@@ -1,7 +1,13 @@
 import { AiStoreLive } from "@avazal/ai/ai-store";
+import { makeDraftModelScripted } from "@avazal/ai/draft-model-scripted";
+import { DraftStoreLive } from "@avazal/ai/draft-store";
+import { DraftTriggerLive } from "@avazal/ai/draft-trigger";
+import { DraftsLive } from "@avazal/ai/drafts";
 import { InboxLive } from "@avazal/ai/inbox";
 import { makeJevMemory } from "@avazal/ai/jev-memory";
 import { LabelStoreLive } from "@avazal/ai/label-store";
+import { MailSignaturesLive } from "@avazal/ai/mail-signatures";
+import { ReplySenderLive } from "@avazal/ai/send-reply";
 import { SmartLabelsLive } from "@avazal/ai/smart-labels";
 import { TestAiQueue } from "@avazal/ai/test-ai-queue";
 import { Auth } from "@avazal/auth";
@@ -26,7 +32,7 @@ import { TestDatabase } from "@avazal/testing/test-database";
 import { FetchHttpClient } from "@effect/platform";
 import { asc, eq } from "drizzle-orm";
 import { Effect, Layer, Option, Redacted } from "effect";
-import { MailLive } from "../src/mail-live";
+import { MailLive, MailProviderLive } from "../src/mail-live";
 import { MailWorkerLive } from "../src/worker/worker-live";
 
 const API_ORIGIN = "http://127.0.0.1:3003";
@@ -78,11 +84,25 @@ const jev = makeJevMemory((request) =>
   Object.fromEntries(Object.keys(request.questions).map((key) => [key, 0]))
 );
 
-const AiHarness = Layer.mergeAll(InboxLive, SmartLabelsLive).pipe(
+const draftModel = makeDraftModelScripted(() => ({
+  _tag: "Object",
+  value: { body: "Sounds good.", gaps: [] },
+}));
+
+const AiHarness = Layer.mergeAll(
+  InboxLive,
+  SmartLabelsLive,
+  DraftsLive,
+  ReplySenderLive
+).pipe(
+  Layer.provideMerge(DraftTriggerLive),
   Layer.provideMerge(
     Layer.mergeAll(
       AiStoreLive,
       LabelStoreLive,
+      DraftStoreLive,
+      MailSignaturesLive,
+      draftModel.layer,
       TestAiQueue,
       SecretBoxLive,
       jev.layer
@@ -93,6 +113,7 @@ const AiHarness = Layer.mergeAll(InboxLive, SmartLabelsLive).pipe(
 
 export const ServicesHarness = MailLive.pipe(
   Layer.provideMerge(AiHarness),
+  Layer.provideMerge(MailProviderLive),
   Layer.provideMerge(Infrastructure)
 );
 

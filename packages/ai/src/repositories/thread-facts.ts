@@ -7,6 +7,9 @@ export interface ThreadFactsRow {
   readonly account_id: string;
   readonly classified_tab: string | null;
   readonly counterpart_from: string;
+  readonly draft_edited_body: string | null;
+  readonly draft_id: string | null;
+  readonly draft_status: unknown;
   readonly id: string;
   readonly label_ids: readonly string[];
   readonly last_message_at: Date;
@@ -32,6 +35,7 @@ const threadFacts = (db: Db, scope: SQL) =>
         COALESCE(inbound.from_address, split_part(latest.to_address, ',', 1), '') AS counterpart_from,
         classified.tab AS classified_tab,
         so.action AS override_action,
+        d.id AS draft_id, d.status AS draft_status, d.edited_body AS draft_edited_body,
         ARRAY(
           SELECT DISTINCT a.label_id FROM smart_label_assignments a
           JOIN mail_messages lm ON lm.id = a.message_id
@@ -58,6 +62,7 @@ const threadFacts = (db: Db, scope: SQL) =>
         WHERE m.thread_id = t.id AND NOT ${isSent("m")}
         ORDER BY m.internal_date DESC LIMIT 1
       ) classified ON true
+      LEFT JOIN mail_drafts d ON d.thread_id = t.id
       LEFT JOIN sender_overrides so
         ON so.account_id = t.account_id
         AND so.sender_email = ${senderEmailSql(sql`inbound.from_address`)}

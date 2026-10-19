@@ -4,6 +4,7 @@ import type {
   StoredTab,
   Tab,
   TabCounts,
+  ThreadDraftSummary,
   ThreadRow,
 } from "@avazal/schema/mail-ai";
 import { displayName, parseAddress } from "./address";
@@ -12,6 +13,7 @@ import { threadTab } from "./tabs";
 export interface ThreadFacts {
   readonly accountId: string;
   readonly counterpart: string;
+  readonly draft: ThreadDraftSummary | undefined;
   readonly id: string;
   readonly labels: readonly SmartLabelId[];
   readonly lastMessageAt: Date;
@@ -51,6 +53,7 @@ export const toThreadRow = (
     ...(tab === "waiting" && facts.ownerSentLastAt !== null
       ? { waiting: { since: facts.ownerSentLastAt, typicalReplyHours: null } }
       : {}),
+    ...(facts.draft === undefined ? {} : { draft: facts.draft }),
   };
 };
 

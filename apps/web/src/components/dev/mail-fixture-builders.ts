@@ -1,8 +1,11 @@
-import type {
-  SmartLabelId,
-  ThreadDetail,
-  ThreadMessage,
-  ThreadRow,
+import {
+  gapTokenIds,
+  type SmartLabelId,
+  type ThreadDetail,
+  type ThreadDraft,
+  type ThreadDraftSummary,
+  type ThreadMessage,
+  type ThreadRow,
 } from "@avazal/schema/mail-ai";
 
 export const FIXTURE_NOW = new Date(2026, 9, 19, 10, 15);
@@ -38,7 +41,29 @@ export const message = (
   fromOwner: from === OWNER,
 });
 
+const draftGaps = (draft: ThreadDraft) => {
+  const { status } = draft;
+  if (status._tag !== "Ready" && status._tag !== "Stale") {
+    return 0;
+  }
+  return gapTokenIds(draft.editedBody ?? status.draft.body).length;
+};
+
+export const draftSummary = (
+  draft: ThreadDraft | null
+): { readonly draft?: ThreadDraftSummary } =>
+  draft
+    ? {
+        draft: {
+          id: draft.id,
+          status: draft.status._tag,
+          gaps: draftGaps(draft),
+        },
+      }
+    : {};
+
 interface ThreadInput {
+  readonly draft?: ThreadDraft | null;
   readonly from: string;
   readonly labelOverrides?: ThreadDetail["sender"]["labelOverrides"];
   readonly labels?: readonly SmartLabelId[];
@@ -56,6 +81,7 @@ const snippetOf = (messages: readonly ThreadMessage[]) =>
 export const thread = (
   id: string,
   {
+    draft = null,
     from,
     labels = [],
     messages,
@@ -79,7 +105,9 @@ export const thread = (
     tab,
     labels,
     ...(waiting ? { waiting } : {}),
+    ...draftSummary(draft),
   },
   sender: { email: emailOf(from), override, labelOverrides },
   messages,
+  draft,
 });

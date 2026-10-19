@@ -1,4 +1,5 @@
 import { SecretBox, type SecretBoxError } from "@avazal/auth/secret-box";
+import type { Transient } from "@avazal/mail/errors";
 import type { SenderOverride } from "@avazal/schema/mail-ai";
 import { Clock, Context, Effect, Layer } from "effect";
 import { parseAddress } from "../domain/address";
@@ -12,6 +13,7 @@ import {
   classifyFacts,
   classifyLabels,
 } from "./classify-facts";
+import { DraftTrigger } from "./draft-trigger";
 import { Jev, type JevError } from "./jev";
 import { readFacts } from "./read-facts";
 
@@ -20,7 +22,7 @@ export type ClassifyResult = "classified" | "unchanged" | "skipped";
 export interface ClassifierShape {
   readonly classify: (
     job: ClassifyJob
-  ) => Effect.Effect<ClassifyResult, JevError | SecretBoxError>;
+  ) => Effect.Effect<ClassifyResult, JevError | SecretBoxError | Transient>;
 }
 
 export class Classifier extends Context.Tag("@avazal/ai/Classifier")<
@@ -35,6 +37,7 @@ export const ClassifierLive = Layer.effect(
   Effect.gen(function* () {
     const store = yield* AiStore;
     const labelStore = yield* LabelStore;
+    const drafts = yield* DraftTrigger;
     const services = Context.make(SecretBox, yield* SecretBox).pipe(
       Context.add(Jev, yield* Jev)
     );
@@ -75,7 +78,15 @@ export const ClassifierLive = Layer.effect(
           assignments: outcome.assignments,
           now: yield* now,
         });
-        return written ? ("classified" as const) : ("unchanged" as const);
+        if (!written) {
+          return "unchanged" as const;
+        }
+        yield* drafts.afterClassified(
+          job.accountId,
+          loaded.threadId,
+          job.messageId
+        );
+        return "classified" as const;
       });
 
     const classifyAll = (
@@ -103,7 +114,15 @@ export const ClassifierLive = Layer.effect(
             inputTokens: outcome.usage?.input_tokens ?? 0,
           })
         );
-        return written ? ("classified" as const) : ("unchanged" as const);
+        if (!written) {
+          return "unchanged" as const;
+        }
+        yield* drafts.afterClassified(
+          job.accountId,
+          loaded.threadId,
+          job.messageId
+        );
+        return "classified" as const;
       });
 
     const classify = (job: ClassifyJob) =>

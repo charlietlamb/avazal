@@ -7,6 +7,15 @@ import {
 } from "@effect/platform";
 import { Effect, Layer } from "effect";
 import { AuthenticationLive } from "./mail/authentication";
+import {
+  aiSettings,
+  discardDraft,
+  editDraft,
+  keepDraft,
+  requestDraft,
+  sendReply,
+  updateAiSettings,
+} from "./mail/drafts";
 import { listEvents, streamEvents } from "./mail/events";
 import {
   applyThreadLabel,
@@ -36,6 +45,17 @@ const LabelsLive = HttpApiBuilder.group(AvazalApi, "labels", (handlers) =>
     .handle("applyToThread", applyThreadLabel)
 );
 
+const DraftsLive = HttpApiBuilder.group(AvazalApi, "drafts", (handlers) =>
+  handlers
+    .handle("request", requestDraft)
+    .handle("edit", editDraft)
+    .handle("discard", discardDraft)
+    .handle("keep", keepDraft)
+    .handle("reply", sendReply)
+    .handle("settings", aiSettings)
+    .handle("updateSettings", updateAiSettings)
+);
+
 const MailEventsLive = HttpApiBuilder.group(
   AvazalApi,
   "mailEvents",
@@ -50,7 +70,13 @@ const WebhooksLive = HttpApiBuilder.group(AvazalApi, "webhooks", (handlers) =>
 const ApiLive = Layer.mergeAll(
   HttpApiBuilder.api(AvazalApi).pipe(
     Layer.provide(
-      Layer.mergeAll(InboxLive, LabelsLive, MailEventsLive, WebhooksLive)
+      Layer.mergeAll(
+        InboxLive,
+        LabelsLive,
+        DraftsLive,
+        MailEventsLive,
+        WebhooksLive
+      )
     ),
     Layer.provide(AuthenticationLive)
   ),

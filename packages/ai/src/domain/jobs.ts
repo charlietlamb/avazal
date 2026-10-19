@@ -9,7 +9,15 @@ const ClassifyJob = Schema.TaggedStruct("Classify", {
 });
 export type ClassifyJob = typeof ClassifyJob.Type;
 
-export const AiJob = Schema.Union(ClassifyJob);
+const DraftJob = Schema.TaggedStruct("Draft", {
+  accountId: MailAccountId,
+  threadId: Schema.String,
+  messageId: MailMessageId,
+  requestedAt: Schema.optional(Schema.Number),
+});
+export type DraftJob = typeof DraftJob.Type;
+
+export const AiJob = Schema.Union(ClassifyJob, DraftJob);
 export type AiJob = typeof AiJob.Type;
 
 export const encodeAiJob = Schema.encodeSync(Schema.parseJson(AiJob));

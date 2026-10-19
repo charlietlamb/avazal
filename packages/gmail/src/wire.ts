@@ -74,6 +74,24 @@ export const Sent = Schema.Struct({
   threadId: Schema.String,
 });
 
+export const SendAsList = Schema.Struct({
+  sendAs: Schema.optionalWith(
+    Schema.Array(
+      Schema.Struct({
+        sendAsEmail: Schema.String,
+        signature: Schema.optional(Schema.String),
+        isDefault: Schema.optionalWith(Schema.Boolean, {
+          default: () => false,
+        }),
+        isPrimary: Schema.optionalWith(Schema.Boolean, {
+          default: () => false,
+        }),
+      })
+    ),
+    { default: () => [] }
+  ),
+});
+
 export const Draft = Schema.Struct({ id: Schema.String, message: Sent });
 
 export const ErrorBody = Schema.Struct({

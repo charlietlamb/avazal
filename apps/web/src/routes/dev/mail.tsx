@@ -32,6 +32,7 @@ function DevMailRoute() {
   const search = Route.useSearch();
   return (
     <MailPreview
+      key={search.state}
       state={search.state}
       threadId={search.thread ?? null}
       view={mailView(search)}

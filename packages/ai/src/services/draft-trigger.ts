@@ -1,0 +1,138 @@
+import type { MailAccountId } from "@avazal/mail/account";
+import type { Transient } from "@avazal/mail/errors";
+import type { MailMessageId } from "@avazal/mail/events";
+import { Clock, Context, Effect, Layer } from "effect";
+import { isOpen } from "../domain/draft-write";
+import { latestInbound, shouldDraft } from "../domain/should-draft";
+import type { DraftContext } from "../repositories/draft-context";
+import { DraftStore } from "../repositories/draft-store";
+import { AiQueue, enqueueAiJobs } from "./ai-queue";
+import { draftBefore, toDraftFacts } from "./draft-facts";
+
+export interface DraftTriggerShape {
+  readonly afterClassified: (
+    accountId: MailAccountId,
+    threadId: string,
+    messageId: string
+  ) => Effect.Effect<void, Transient>;
+  readonly request: (
+    organizationId: string,
+    threadId: string
+  ) => Effect.Effect<boolean, Transient>;
+}
+
+export class DraftTrigger extends Context.Tag("@avazal/ai/DraftTrigger")<
+  DraftTrigger,
+  DraftTriggerShape
+>() {}
+
+const now = Effect.map(Clock.currentTimeMillis, (millis) => new Date(millis));
+
+export const DraftTriggerLive = Layer.effect(
+  DraftTrigger,
+  Effect.gen(function* () {
+    const store = yield* DraftStore;
+    const queue = Layer.succeed(AiQueue, yield* AiQueue);
+
+    const enqueue = (
+      context: DraftContext,
+      messageId: string,
+      requestedAt?: number
+    ) =>
+      enqueueAiJobs([
+        {
+          _tag: "Draft",
+          accountId: context.accountId,
+          threadId: context.threadId,
+          messageId: messageId as MailMessageId,
+          ...(requestedAt === undefined ? {} : { requestedAt }),
+        },
+      ]).pipe(Effect.provide(queue));
+
+    const markStale = (context: DraftContext) =>
+      Effect.gen(function* () {
+        const draft = context.draft;
+        const inbound = latestInbound(context.messages);
+        if (
+          draft === undefined ||
+          inbound === undefined ||
+          !isOpen(draft.status)
+        ) {
+          return;
+        }
+        yield* store.writeStatus({
+          id: draft.id,
+          from: ["Ready", "Stale"],
+          status: {
+            _tag: "Stale",
+            draft: draft.status.draft,
+            before: draftBefore(inbound),
+          },
+          now: yield* now,
+        });
+      });
+
+    const afterClassified = (
+      accountId: MailAccountId,
+      threadId: string,
+      messageId: string
+    ) =>
+      Effect.gen(function* () {
+        const context = yield* store.context({ accountId, threadId });
+        if (
+          context === undefined ||
+          latestInbound(context.messages)?.id !== messageId
+        ) {
+          return;
+        }
+        const draft = context.draft;
+        const olderOpenDraft =
+          draft !== undefined &&
+          draft.messageId !== messageId &&
+          isOpen(draft.status);
+        if (olderOpenDraft && draft.editedBody !== null) {
+          return yield* markStale(context);
+        }
+        const decision = shouldDraft(
+          toDraftFacts(context, "automatic", messageId)
+        );
+        if (decision._tag === "Write") {
+          return yield* enqueue(context, decision.messageId);
+        }
+        if (olderOpenDraft) {
+          yield* markStale(context);
+        }
+      }).pipe(
+        Effect.withSpan("DraftTrigger.afterClassified"),
+        Effect.annotateLogs({ accountId, threadId, messageId })
+      );
+
+    const request = (organizationId: string, threadId: string) =>
+      Effect.gen(function* () {
+        const context = yield* store.context({ organizationId, threadId });
+        if (context === undefined) {
+          return false;
+        }
+        const decision = shouldDraft(
+          toDraftFacts(
+            context,
+            "requested",
+            latestInbound(context.messages)?.id ?? ""
+          )
+        );
+        if (decision._tag === "Write") {
+          yield* enqueue(
+            context,
+            decision.messageId,
+            yield* Clock.currentTimeMillis
+          );
+        }
+        return true;
+      }).pipe(
+        Effect.withSpan("DraftTrigger.request"),
+        Effect.annotateLogs({ threadId })
+      );
+
+    return DraftTrigger.of({ afterClassified, request });
+  })
+);

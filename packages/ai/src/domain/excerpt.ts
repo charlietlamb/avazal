@@ -40,7 +40,7 @@ export const stripQuotedAndSignature = (body: string) => {
   return kept.join("\n").replace(BLANK_RUNS, "\n\n").trim();
 };
 
-const truncate = (text: string, maxChars: number) => {
+export const truncate = (text: string, maxChars: number) => {
   if (text.length <= maxChars) {
     return text;
   }

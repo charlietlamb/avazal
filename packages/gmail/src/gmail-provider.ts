@@ -29,12 +29,14 @@ import { emptyChangeSet, foldHistory } from "./history";
 import { folderLabel, OP_LABELS, toBody, toProviderMessage } from "./messages";
 import { type GmailMethod, GmailQuota } from "./quota";
 import { failureFor } from "./responses";
+import { signatureText } from "./signature-text";
 import {
   Draft,
   HistoryList,
   Message,
   MessageList,
   Profile,
+  SendAsList,
   Sent,
   WatchResponse,
 } from "./wire";
@@ -71,12 +73,28 @@ const gmailCursor = (historyId: string): SyncCursor => ({
 const LINE_BREAKS = /[\r\n]+/g;
 const headerValue = (value: string) => value.replace(LINE_BREAKS, " ");
 
+const NON_ASCII = /[^\x20-\x7e]/;
+const encodedWord = (value: string) =>
+  NON_ASCII.test(value)
+    ? `=?UTF-8?B?${Buffer.from(value).toString("base64")}?=`
+    : value;
+
+const optionalHeader = (name: string, value: string | undefined) =>
+  value === undefined || value.trim() === ""
+    ? []
+    : [`${name}: ${headerValue(value)}`];
+
 const rawMessage = (message: OutgoingMessage) =>
   Buffer.from(
     [
       `To: ${headerValue(message.to)}`,
-      `Subject: ${headerValue(message.subject)}`,
+      ...optionalHeader("Cc", message.cc),
+      `Subject: ${encodedWord(headerValue(message.subject))}`,
+      ...optionalHeader("In-Reply-To", message.inReplyTo),
+      ...optionalHeader("References", message.references),
+      "MIME-Version: 1.0",
       'Content-Type: text/plain; charset="UTF-8"',
+      "Content-Transfer-Encoding: 8bit",
       "",
       message.text,
     ].join("\r\n")
@@ -372,6 +390,24 @@ export const GmailProviderLive = Layer.effect(
               providerThreadId: sent.threadId,
             })),
             Effect.withSpan("GmailProvider.send")
+          ),
+        signature: () =>
+          call(
+            "settings.sendAs.list",
+            HttpClientRequest.get(`${api}/settings/sendAs`),
+            SendAsList
+          ).pipe(
+            Effect.map(({ sendAs }) => {
+              const chosen =
+                sendAs.find((entry) => entry.isDefault) ??
+                sendAs.find((entry) => entry.isPrimary);
+              const text = signatureText(chosen?.signature ?? "");
+              return text === "" ? null : text;
+            }),
+            Effect.catchTag("NotFound", () =>
+              Effect.fail(new Transient({ reason: "gmail sendAs 404" }))
+            ),
+            Effect.withSpan("GmailProvider.signature")
           ),
       };
     };

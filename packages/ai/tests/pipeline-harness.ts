@@ -20,13 +20,21 @@ import type { ReadyMessages } from "@avazal/mail/ready-messages";
 import { seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { FetchHttpClient } from "@effect/platform";
-import { Effect, Layer, Redacted } from "effect";
+import { Effect, Layer, Match, Redacted } from "effect";
 import { decodeAiJob } from "../src/domain/jobs";
 import { type AiStore, AiStoreLive } from "../src/repositories/ai-store";
+import { DraftStoreLive } from "../src/repositories/draft-store";
 import { LabelStoreLive } from "../src/repositories/label-store";
 import { AiQueue } from "../src/services/ai-queue";
 import { Classifier, ClassifierLive } from "../src/services/classify";
+import { makeDraftModelScripted } from "../src/services/draft-model-scripted";
+import { DraftReply, DraftReplyLive } from "../src/services/draft-reply";
+import { DraftTriggerLive } from "../src/services/draft-trigger";
+import { DraftsLive } from "../src/services/drafts";
+import { InboxLive } from "../src/services/inbox";
 import { makeJevMemory } from "../src/services/jev-memory";
+import { MailSignaturesLive } from "../src/services/mail-signatures";
+import { ReplySenderLive } from "../src/services/send-reply";
 import { TestAiQueue } from "../src/services/test-ai-queue";
 
 const connections = makeConnectionsMemory();
@@ -39,6 +47,16 @@ export const jev = makeJevMemory((request) =>
     ])
   )
 );
+
+export const READY_DRAFT = {
+  body: "Yes, I can sign it by Friday. I will send it back at {{gap:1}}.",
+  gaps: [{ id: 1, label: "send time", question: "When will you send it?" }],
+};
+
+export const model = makeDraftModelScripted(() => ({
+  _tag: "Object",
+  value: READY_DRAFT,
+}));
 
 const GmailConfigFromFake = Layer.effect(
   GmailConfig,
@@ -62,8 +80,17 @@ const Foundation = Layer.mergeAll(
 export const pipelineHarness = <E>(
   ready: Layer.Layer<ReadyMessages, E, AiQueue | AiStore>
 ) =>
-  Layer.mergeAll(MailSyncLive, ClassifierLive).pipe(
+  Layer.mergeAll(
+    MailSyncLive,
+    ClassifierLive,
+    DraftReplyLive,
+    DraftsLive,
+    ReplySenderLive,
+    InboxLive
+  ).pipe(
     Layer.provideMerge(ready),
+    Layer.provideMerge(DraftTriggerLive),
+    Layer.provideMerge(MailSignaturesLive),
     Layer.provideMerge(GmailProviderLive),
     Layer.provideMerge(MailTokensLive),
     Layer.provideMerge(
@@ -74,6 +101,8 @@ export const pipelineHarness = <E>(
         MailJobsLive,
         AiStoreLive,
         LabelStoreLive,
+        DraftStoreLive,
+        model.layer,
         GmailConfigFromFake,
         GmailQuotaLive,
         FetchHttpClient.layer,
@@ -133,6 +162,7 @@ export const runWorkers = Effect.gen(function* () {
   const aiQueue = yield* AiQueue;
   const mailSync = yield* MailSync;
   const classifier = yield* Classifier;
+  const drafts = yield* DraftReply;
   yield* Effect.forkScoped(
     mailQueue.consume((delivery) =>
       Effect.gen(function* () {
@@ -148,7 +178,10 @@ export const runWorkers = Effect.gen(function* () {
     aiQueue.consume((delivery) =>
       Effect.gen(function* () {
         const job = yield* decodeAiJob(delivery.body);
-        yield* classifier.classify(job);
+        yield* Match.valueTags(job, {
+          Classify: (classify) => classifier.classify(classify),
+          Draft: (draft) => drafts.run(draft),
+        });
         return Outcome.Done();
       })
     )

@@ -9,9 +9,12 @@ import { TestDatabase } from "@avazal/testing/test-database";
 import { eq } from "drizzle-orm";
 import { Effect, Layer, Redacted } from "effect";
 import { AiStore, AiStoreLive } from "../src/repositories/ai-store";
+import { DraftStoreLive } from "../src/repositories/draft-store";
 import { LabelStore, LabelStoreLive } from "../src/repositories/label-store";
 import { Classifier, ClassifierLive } from "../src/services/classify";
+import { DraftTriggerLive } from "../src/services/draft-trigger";
 import { JEV_MEMORY_MODEL, makeJevMemory } from "../src/services/jev-memory";
+import { TestAiQueue } from "../src/services/test-ai-queue";
 import { classificationOf, deliver, eventsOf, seedAccount } from "./mail-seed";
 
 const answers: Record<string, Record<string, number>> = {
@@ -29,8 +32,16 @@ const jev = makeJevMemory((request) => {
 });
 
 const Harness = ClassifierLive.pipe(
+  Layer.provideMerge(DraftTriggerLive),
   Layer.provideMerge(
-    Layer.mergeAll(AiStoreLive, LabelStoreLive, MailStoreLive, jev.layer)
+    Layer.mergeAll(
+      AiStoreLive,
+      LabelStoreLive,
+      DraftStoreLive,
+      MailStoreLive,
+      TestAiQueue,
+      jev.layer
+    )
   ),
   Layer.provideMerge(
     Layer.succeed(

@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
-import { mailMessage } from "@avazal/db/schema";
+import { mailAccount, mailMessage } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/gmail-fake";
 import type { MailAccountId } from "@avazal/mail/account";
 import { Transient } from "@avazal/mail/errors";
@@ -10,11 +10,13 @@ import { ReadyMessages } from "@avazal/mail/ready-messages";
 import { it } from "@avazal/testing/effect-test";
 import { eq, sql } from "drizzle-orm";
 import { Effect, Layer } from "effect";
+import { DraftStore } from "../src/repositories/draft-store";
 import { ReadyMessagesLive } from "../src/services/ready-messages-live";
 import { classificationOf } from "./mail-seed";
 import {
   connectAccount,
   jev,
+  model,
   pipelineHarness,
   runWorkers,
 } from "./pipeline-harness";
@@ -100,6 +102,64 @@ it.live(pipelineHarness(ReadyMessagesLive), 60_000)(
             },
           ]);
           expect(jev.calls().length).toBe(1);
+        }).pipe(Effect.scoped)
+    );
+
+    it.effect(
+      "a known sender's question goes on from message.classified to draft.ready",
+      () =>
+        Effect.gen(function* () {
+          jev.reset();
+          model.reset();
+          const db = yield* Database;
+          const fake = yield* GmailFake;
+          yield* runWorkers;
+          const { accountId, organizationId } =
+            yield* connectAccount("drafted");
+          const [owner] = yield* Effect.promise(() =>
+            db
+              .select({ userId: mailAccount.userId })
+              .from(mailAccount)
+              .where(eq(mailAccount.id, accountId))
+          );
+          yield* (yield* DraftStore).writeSettings(
+            owner?.userId ?? "",
+            { draftsEnabled: true, instructions: "" },
+            new Date(0)
+          );
+          yield* fake.deliver({
+            from: fake.emailAddress,
+            to: "Maya <maya@fund.example>",
+            subject: "Intro",
+            text: "Happy to help.",
+            labelIds: ["SENT"],
+            internalDate: Date.now() - 3_600_000,
+          });
+
+          yield* deliverAndSync(accountId, "Term sheet");
+          const events = yield* eventually(
+            listedEvents(organizationId, accountId),
+            (rows) => rows.some((row) => row.type === "draft.ready")
+          );
+          const inbound = events.find(
+            (row) => row.type === "message.classified"
+          )?.messageId;
+
+          expect(
+            events
+              .filter(
+                (row) =>
+                  row.type === "draft.ready" ||
+                  (inbound !== undefined && row.messageId === inbound)
+              )
+              .map((row) => row.type)
+          ).toEqual([
+            "message.synced",
+            "message.ready",
+            "message.classified",
+            "draft.ready",
+          ]);
+          expect(model.prompts().length).toBe(1);
         }).pipe(Effect.scoped)
     );
   }

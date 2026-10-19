@@ -1,0 +1,98 @@
+import { describe, expect, test } from "bun:test";
+import { FIXTURE_NOW } from "@/components/dev/mail-fixture-builders";
+import { DRAFTING } from "@/components/dev/mail-fixtures-drafting";
+import { WAITING } from "@/components/dev/mail-fixtures-elsewhere";
+import { NEEDS_REPLY } from "@/components/dev/mail-fixtures-needs-reply";
+import {
+  DRAFT_SLOW_MS,
+  draftSignature,
+  draftView,
+  staleNote,
+} from "@/mail/draft-view";
+import { draftsToReview } from "@/mail/reader-intro";
+
+const [maya, daniel] = NEEDS_REPLY;
+const [nina, omar] = DRAFTING;
+const [tom] = WAITING;
+
+const later = (ms: number) => new Date(FIXTURE_NOW.getTime() + ms);
+
+describe("draftView", () => {
+  test("composes a ready draft", () => {
+    const view = daniel ? draftView(daniel, undefined, FIXTURE_NOW) : null;
+    expect(view?.kind).toBe("compose");
+  });
+
+  test("marks a stale draft with the reply it missed", () => {
+    const view = maya ? draftView(maya, undefined, FIXTURE_NOW) : null;
+    expect(view?.kind === "compose" ? view.before?.messageId : null).toBe(
+      "mmsg_maya_2"
+    );
+  });
+
+  test("offers a draft on a needs reply thread without one", () => {
+    expect(omar ? draftView(omar, undefined, FIXTURE_NOW) : null).toEqual({
+      kind: "write",
+    });
+  });
+
+  test("shows a failed draft", () => {
+    expect(nina ? draftView(nina, undefined, FIXTURE_NOW) : null).toEqual({
+      kind: "failed",
+    });
+  });
+
+  test("shows nothing once the reply is sent", () => {
+    expect(tom ? draftView(tom, undefined, FIXTURE_NOW) : null).toEqual({
+      kind: "none",
+    });
+  });
+
+  test("writes until the draft changes, then says it is slow", () => {
+    if (!omar) {
+      throw new Error("missing fixture");
+    }
+    const request = {
+      status: "writing",
+      baseline: draftSignature(omar.draft),
+      startedAt: FIXTURE_NOW,
+    } as const;
+    expect(draftView(omar, request, later(1000))).toEqual({ kind: "writing" });
+    expect(draftView(omar, request, later(DRAFT_SLOW_MS))).toEqual({
+      kind: "slow",
+    });
+  });
+
+  test("ignores a request once a new draft arrives", () => {
+    if (!daniel) {
+      throw new Error("missing fixture");
+    }
+    const request = {
+      status: "writing",
+      baseline: "none",
+      startedAt: FIXTURE_NOW,
+    } as const;
+    expect(draftView(daniel, request, FIXTURE_NOW).kind).toBe("compose");
+  });
+});
+
+test("names the reply a stale draft missed", () => {
+  expect(
+    staleNote(
+      {
+        messageId: "mmsg_maya_2",
+        from: "Maya Chen <maya@northbeam.vc>",
+        at: new Date(2026, 9, 19, 9, 58),
+      },
+      FIXTURE_NOW
+    )
+  ).toBe("Written before Maya's 9:58 reply.");
+});
+
+test("counts ready and stale drafts for review", () => {
+  expect(
+    draftsToReview(
+      [...NEEDS_REPLY, ...DRAFTING, ...WAITING].map((d) => d.thread)
+    )
+  ).toBe(4);
+});

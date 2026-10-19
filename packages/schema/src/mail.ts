@@ -215,6 +215,7 @@ export class DraftsApi extends HttpApiGroup.make("drafts")
       .setPayload(ReplyRequest)
       .addSuccess(HttpApiSchema.NoContent)
       .addError(HttpApiError.NotFound)
+      .addError(HttpApiError.BadRequest)
   )
   .add(
     HttpApiEndpoint.get("settings", "/v1/mail/settings/ai").addSuccess(

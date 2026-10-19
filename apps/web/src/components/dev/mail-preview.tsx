@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { fixtureDraftRequests } from "@/components/dev/fixture-draft-requests";
 import { FIXTURE_NOW } from "@/components/dev/mail-fixture-builders";
 import {
   editLabel,
@@ -7,10 +8,12 @@ import {
 } from "@/components/dev/mail-fixture-edits";
 import {
   type FixtureState,
+  fixtureDetails,
   fixtureInbox,
   fixtureThread,
 } from "@/components/dev/mail-fixtures";
 import { MailPreviewToolbar } from "@/components/dev/mail-preview-toolbar";
+import { useFixtureDraftActions } from "@/components/dev/use-fixture-draft-actions";
 import { MailScreen } from "@/components/mail/mail-screen";
 import { useMailNavigate } from "@/mail/mail-navigation";
 import type { MailView } from "@/mail/mail-view";
@@ -26,11 +29,21 @@ export function MailPreview({
 }) {
   const navigate = useMailNavigate();
   const [edits, setEdits] = useState(NO_EDITS);
+  const drafts = useFixtureDraftActions({
+    details: fixtureDetails(edits),
+    initialRequests: fixtureDraftRequests(state),
+    setEdits,
+  });
   return (
     <>
       <MailScreen
         actions={{
           connect: () => undefined,
+          connectError:
+            state === "disconnected"
+              ? "Gmail could not be connected. Try again."
+              : null,
+          drafts,
           labelFailed: false,
           overrideFailed: false,
           overridePending: false,

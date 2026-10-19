@@ -7,10 +7,13 @@ import { TestDatabase } from "@avazal/testing/test-database";
 import { asc, eq } from "drizzle-orm";
 import { Effect, Layer, Redacted } from "effect";
 import { AiStoreLive } from "../src/repositories/ai-store";
+import { DraftStoreLive } from "../src/repositories/draft-store";
 import { LabelStoreLive } from "../src/repositories/label-store";
 import { Classifier, ClassifierLive } from "../src/services/classify";
+import { DraftTriggerLive } from "../src/services/draft-trigger";
 import { InboxLive } from "../src/services/inbox";
 import { makeJevMemory } from "../src/services/jev-memory";
+import { MailSignatures } from "../src/services/mail-signatures";
 import { SmartLabelsLive } from "../src/services/smart-labels";
 import { TestAiQueue } from "../src/services/test-ai-queue";
 
@@ -52,15 +55,23 @@ export const askedNames = () =>
       )
     );
 
+const NoSignatures = Layer.succeed(
+  MailSignatures,
+  MailSignatures.of({ signature: () => Effect.succeed(null) })
+);
+
 export const LabelHarness = Layer.mergeAll(
   SmartLabelsLive,
   ClassifierLive,
   InboxLive
 ).pipe(
+  Layer.provideMerge(DraftTriggerLive),
   Layer.provideMerge(
     Layer.mergeAll(
       AiStoreLive,
       LabelStoreLive,
+      DraftStoreLive,
+      NoSignatures,
       MailStoreLive,
       TestAiQueue,
       jev.layer

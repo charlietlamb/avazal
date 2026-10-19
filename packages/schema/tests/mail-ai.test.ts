@@ -3,6 +3,8 @@ import { Schema } from "effect";
 import { InboxPage, LabelLimitReached, LabelNameTaken } from "../src/mail";
 import {
   Classification,
+  Draft,
+  DraftStatus,
   LabelPreview,
   Probability,
   SenderOverride,
@@ -159,6 +161,19 @@ describe("mail-ai schemas", () => {
           fromOwner: false,
         },
       ],
+      draft: {
+        id: "mdrf_1",
+        status: {
+          _tag: "Ready",
+          draft: {
+            body: "Yes, by {{gap:1}}.",
+            gaps: [{ id: 1, label: "day", question: "Which day?" }],
+          },
+        },
+        editedBody: null,
+        signature: "Olive Owner",
+        recipients: { to: ["Maya <maya@fund.example>"], cc: [] },
+      },
     };
     expect(roundTrip(ThreadDetail, detail).encoded).toEqual(detail);
   });
@@ -264,5 +279,54 @@ describe("mail-ai schemas", () => {
     expect(Schema.encodeSync(LabelNameTaken)(new LabelNameTaken())).toEqual({
       _tag: "LabelNameTaken",
     });
+  });
+});
+
+const decodeDraft = Schema.decodeUnknownEither(Draft);
+const gap = (id: number) => ({ id, label: "send time", question: "When?" });
+
+describe("draft schemas", () => {
+  test("Draft accepts a body whose gap tokens match its gaps one to one", () => {
+    const draft = Schema.decodeUnknownSync(Draft)({
+      body: "I can do {{gap:1}} or {{gap:2}}, and {{gap:1}} again.",
+      gaps: [gap(1), gap(2)],
+    });
+    expect([draft.body, draft.gaps.map((each) => each.id)]).toEqual([
+      "I can do {{gap:1}} or {{gap:2}}, and {{gap:1}} again.",
+      [1, 2],
+    ]);
+  });
+
+  test("Draft rejects a token without a gap, a gap without a token, duplicate gap ids, and an empty body", () => {
+    expect(
+      [
+        { body: "At {{gap:1}} and {{gap:2}}.", gaps: [gap(1)] },
+        { body: "At {{gap:1}}.", gaps: [gap(1), gap(2)] },
+        { body: "At {{gap:1}}.", gaps: [gap(1), gap(1)] },
+        { body: "", gaps: [] },
+      ].map((input) => decodeDraft(input)._tag)
+    ).toEqual(["Left", "Left", "Left", "Left"]);
+  });
+
+  test("DraftStatus round-trips every variant, with Stale's before date as an ISO string", () => {
+    const draft = { body: "See you at {{gap:1}}.", gaps: [gap(1)] };
+    const statuses = [
+      { _tag: "Ready", draft },
+      {
+        _tag: "Stale",
+        draft,
+        before: {
+          messageId: "mmsg_2",
+          from: "Maya",
+          at: "2026-10-18T09:58:00.000Z",
+        },
+      },
+      { _tag: "Sent", edited: true },
+      { _tag: "Discarded" },
+      { _tag: "Failed", reason: "check:unknown_number" },
+    ];
+    expect(
+      statuses.map((status) => roundTrip(DraftStatus, status).encoded)
+    ).toEqual(statuses);
   });
 });

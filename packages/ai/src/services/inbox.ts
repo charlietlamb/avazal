@@ -5,17 +5,22 @@ import type { InboxPage, Session } from "@avazal/schema/mail";
 import type {
   SenderOverrideRequest,
   ThreadDetail,
+  ThreadDraft,
   ThreadRow,
 } from "@avazal/schema/mail-ai";
 import { Clock, Context, Effect, Layer } from "effect";
 import { displayName, parseAddress } from "../domain/address";
+import { replyRecipients } from "../domain/recipients";
 import { isFromOwner } from "../domain/stored-facts";
 import { waitingSince } from "../domain/tabs";
 import { type InboxView, inboxRows, toThreadRow } from "../domain/thread-rows";
 import { AiStore } from "../repositories/ai-store";
+import type { DraftContext } from "../repositories/draft-context";
+import { DraftStore } from "../repositories/draft-store";
 import { LabelStore } from "../repositories/label-store";
 import type { StoredMessage } from "../repositories/message-facts";
 import { AiQueue, enqueueAiJobs } from "./ai-queue";
+import { MailSignatures } from "./mail-signatures";
 
 export interface InboxShape {
   readonly page: (
@@ -46,6 +51,8 @@ export const InboxLive = Layer.effect(
     const store = yield* AiStore;
     const labelStore = yield* LabelStore;
     const box = yield* SecretBox;
+    const draftStore = yield* DraftStore;
+    const signatures = yield* MailSignatures;
     const queue = Layer.succeed(AiQueue, yield* AiQueue);
     const now = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms));
 
@@ -65,6 +72,24 @@ export const InboxLive = Layer.effect(
               : yield* box.open(message.sealedText),
           fromOwner: isFromOwner(message),
         };
+      });
+
+    const threadDraft = (context: DraftContext | undefined) =>
+      Effect.gen(function* () {
+        const draft = context?.draft;
+        if (context === undefined || draft === undefined) {
+          return null;
+        }
+        const signature = yield* signatures
+          .signature(context.accountId)
+          .pipe(Effect.orElseSucceed(() => null));
+        return {
+          id: draft.id,
+          status: draft.status,
+          editedBody: draft.editedBody,
+          signature,
+          recipients: replyRecipients(context.owner.email, context.messages),
+        } satisfies ThreadDraft;
       });
 
     return Inbox.of({
@@ -108,8 +133,12 @@ export const InboxLive = Layer.effect(
             facts.accountId,
             row.fromEmail
           );
+          const draft = yield* threadDraft(
+            yield* draftStore.context({ organizationId, threadId })
+          );
           return {
             thread: row,
+            draft,
             sender: {
               email: row.fromEmail,
               override: facts.override,

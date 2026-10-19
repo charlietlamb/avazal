@@ -4,6 +4,11 @@ import type {
   ThreadDetail,
 } from "@avazal/schema/mail-ai";
 import {
+  type DraftEdits,
+  NO_DRAFT_EDITS,
+  withDraftEdits,
+} from "@/components/dev/mail-fixture-draft-edits";
+import {
   type LabelChoice,
   withLabel,
   withThreadLabel,
@@ -16,12 +21,16 @@ interface LabelToggle {
 
 type LabelToggles = readonly LabelToggle[];
 
-export interface FixtureEdits {
+export interface FixtureEdits extends DraftEdits {
   readonly labels: Readonly<Record<string, LabelToggles>>;
   readonly overrides: Readonly<Record<string, SenderOverride | null>>;
 }
 
-export const NO_EDITS: FixtureEdits = { labels: {}, overrides: {} };
+export const NO_EDITS: FixtureEdits = {
+  ...NO_DRAFT_EDITS,
+  labels: {},
+  overrides: {},
+};
 
 const withOverride = (
   detail: ThreadDetail,
@@ -74,9 +83,12 @@ export const applyEdits = (
   edits: FixtureEdits
 ): ThreadDetail => {
   const email = detail.sender.email;
-  return withToggles(
-    withOverride(detail, edits.overrides[email]),
-    edits.labels[email]
+  return withDraftEdits(
+    withToggles(
+      withOverride(detail, edits.overrides[email]),
+      edits.labels[email]
+    ),
+    edits
   );
 };
 

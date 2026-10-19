@@ -4,6 +4,7 @@ import type {
 } from "@avazal/schema/mail-ai";
 import { cn } from "@avazal/ui/lib/utils";
 import { MailLink } from "@/components/mail/mail-link";
+import { RowDraftTag } from "@/components/mail/row-draft-tag";
 import { RowLabels } from "@/components/mail/row-labels";
 import { senderName } from "@/mail/addresses";
 import { daysBetween, listTime } from "@/mail/mail-time";
@@ -47,6 +48,7 @@ export function ThreadRow({
           </span>
         </span>
         <span className="flex shrink-0 items-center gap-2">
+          <RowDraftTag draft={thread.draft} />
           <RowLabels labels={labels} />
           <span className="text-ink-muted text-xs tabular-nums leading-4">
             {rowTime(thread, now)}

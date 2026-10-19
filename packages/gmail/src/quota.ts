@@ -11,6 +11,7 @@ export const METHOD_UNITS = {
   "history.list": 2,
   "users.watch": 100,
   "users.stop": 1,
+  "settings.sendAs.list": 1,
 } as const;
 
 export type GmailMethod = keyof typeof METHOD_UNITS;

@@ -82,7 +82,10 @@ export type SemanticOp =
   | "trash";
 
 export interface OutgoingMessage {
+  readonly cc?: string;
+  readonly inReplyTo?: string;
   readonly providerThreadId?: string;
+  readonly references?: string;
   readonly subject: string;
   readonly text: string;
   readonly to: string;
@@ -128,6 +131,7 @@ export interface ProviderMailbox {
   readonly send: (
     message: OutgoingMessage
   ) => Effect.Effect<SentMessage, ProviderError>;
+  readonly signature: () => Effect.Effect<string | null, ProviderError>;
   readonly stopWatch: () => Effect.Effect<void, ProviderError>;
 }
 

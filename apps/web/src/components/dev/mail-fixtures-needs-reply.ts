@@ -9,6 +9,7 @@ import {
   OWNER,
   thread,
 } from "@/components/dev/mail-fixture-builders";
+import { readyDraft, staleDraft } from "@/components/dev/mail-fixture-drafts";
 
 const MAYA = "Maya Chen <maya@northbeam.vc>";
 const DANIEL = "Daniel Ortiz <daniel@harborpm.com>";
@@ -16,6 +17,10 @@ const LENA = "Lena Fischer <lena@harborpm.com>";
 const SAM = "Sam Patel <sam@avazal.com>";
 const PRIYA = "Priya Raman <priya@foundry.co>";
 const SARAH = "Sarah Kim <sarah@harborpm.com>";
+const JORDAN = "Jordan Lee <jordan@lumenhealth.com>";
+
+const MAYA_REPLY =
+  "Hi Maya, great to hear. Tuesday at 3pm or Wednesday at 2pm both work, and I'll bring Sam so we can go deep on the pipeline.";
 
 export const NEEDS_REPLY = [
   thread("mthr_maya", {
@@ -24,8 +29,32 @@ export const NEEDS_REPLY = [
     subject: "Partner meeting next week?",
     tab: "needs_reply",
     unread: true,
+    draft: staleDraft(
+      "maya",
+      {
+        body: MAYA_REPLY,
+        editedBody: MAYA_REPLY.replace(
+          "great to hear",
+          "great to hear from you"
+        ),
+        to: [MAYA],
+      },
+      { messageId: "mmsg_maya_2", from: MAYA, at: at(19, 9, 58) }
+    ),
     messages: [
+      message("mmsg_maya_0", {
+        from: OWNER,
+        to: MAYA,
+        sentAt: at(14, 16, 5),
+        text: "Sharing the memo ahead of Friday. Happy to walk the partners through it.",
+      }),
       message("mmsg_maya_1", {
+        from: MAYA,
+        to: OWNER,
+        sentAt: at(19, 9, 41),
+        text: "The partners loved the memo, could we get everyone together next week? Tue or Wed afternoon works.\n\nMaya",
+      }),
+      message("mmsg_maya_2", {
         from: MAYA,
         to: OWNER,
         sentAt: at(19, 9, 58),
@@ -39,6 +68,18 @@ export const NEEDS_REPLY = [
     subject: "Pilot contract redlines",
     tab: "needs_reply",
     unread: true,
+    draft: readyDraft("daniel", {
+      body: "Hi Daniel, 6 months with a {{gap:1}} extension at our option works for us. Lena, happy for you to make that change in 7.2 and send the final over. Sam's confirmed the data stays in the EU throughout.",
+      gaps: [
+        {
+          id: 1,
+          label: "extension length",
+          question: "How long can the extension option run?",
+        },
+      ],
+      to: [DANIEL, SAM],
+      cc: [LENA],
+    }),
     messages: [
       message("mmsg_daniel_1", {
         from: OWNER,
@@ -101,10 +142,27 @@ export const NEEDS_REPLY = [
     subject: "Intro: Avazal and Lumen Health",
     tab: "needs_reply",
     unread: true,
+    draft: readyDraft("priya", {
+      body: "Thanks Priya!\n\nJordan, great to meet you. I'd love to hear more about the CRM project. Are you free {{gap:1}} for a first call? I can walk you through how {{gap:2}} moved their whole portfolio over in a week.",
+      gaps: [
+        {
+          id: 1,
+          label: "a time",
+          question: "When are you free for a first call with Jordan?",
+        },
+        {
+          id: 2,
+          label: "customer",
+          question: "Which customer story should Jordan hear about?",
+        },
+      ],
+      to: [JORDAN],
+      cc: [PRIYA],
+    }),
     messages: [
       message("mmsg_priya_1", {
         from: PRIYA,
-        to: `${OWNER}, Jordan Lee <jordan@lumenhealth.com>`,
+        to: `${OWNER}, ${JORDAN}`,
         sentAt: at(19, 7, 58),
         text: "Charlie, meet Jordan. Their COO is replacing their CRM this quarter and I think Avazal is a great fit.\n\nJordan, Charlie is the founder of Avazal. I'll let you two take it from here.",
       }),
@@ -115,6 +173,10 @@ export const NEEDS_REPLY = [
     labels: [CUSTOMERS_ID],
     subject: "Harbor PM call notes",
     tab: "needs_reply",
+    draft: readyDraft("sarah", {
+      body: "Hi Sarah, yes. The import handles 8 years of tenant history, and we can run a test import this week so they see it before March.\n\nI'll send the export checklist today.",
+      to: [SARAH],
+    }),
     messages: [
       message("mmsg_sarah_1", {
         from: SARAH,

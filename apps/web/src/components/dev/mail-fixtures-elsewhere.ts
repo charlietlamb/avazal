@@ -5,6 +5,7 @@ import {
   OWNER,
   thread,
 } from "@/components/dev/mail-fixture-builders";
+import { sentDraft } from "@/components/dev/mail-fixture-drafts";
 
 const TOM = "Tom Becker <tom@quantly.io>";
 const JAMES = "James Wu <james@ridgeline.vc>";
@@ -22,6 +23,7 @@ export const WAITING = [
     subject: "Re: Usage-based pricing questions",
     tab: "waiting",
     waiting: { since: at(16, 9, 0), typicalReplyHours: 20 },
+    draft: sentDraft("tom", TOM),
     messages: [
       message("mmsg_tom_1", {
         from: TOM,

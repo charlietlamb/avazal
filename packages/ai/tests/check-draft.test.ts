@@ -1,0 +1,80 @@
+import { describe, expect, test } from "bun:test";
+import { Draft } from "@avazal/schema/mail-ai";
+import { Either } from "effect";
+import { type CheckSources, checkDraft } from "../src/domain/check-draft";
+
+const sources: CheckSources = {
+  ownerName: "Olive Owner",
+  signature: "Olive Owner\nFounder, Acme Robotics\n+44 20 7946 0958",
+  texts: [
+    "Can we meet at 9:30 on the 24th? The deck is at https://acme.example/deck and costs 1,200.",
+    "Always cc ops@acme.test",
+  ],
+};
+
+const ruleOf = (body: string, gaps: Draft["gaps"] = []) =>
+  Either.match(checkDraft(new Draft({ body, gaps }), sources), {
+    onLeft: (failure) => failure.rule,
+    onRight: () => "ok",
+  });
+
+describe("checkDraft", () => {
+  test("accepts a draft whose links and numbers all come from the sources, with a short sign-off", () => {
+    expect(
+      ruleOf(
+        "Yes, 9:30 on the 24th works. The deck at https://acme.example/deck. is fine at 1200, cc ops@acme.test.\n\nThanks,\nOlive"
+      )
+    ).toBe("ok");
+  });
+
+  test("accepts the owner's full name as a sign-off and ignores digits inside gap tokens", () => {
+    expect(
+      ruleOf("I can do {{gap:1}}.\n\nBest,\nOlive Owner", [
+        { id: 1, label: "time", question: "When?" },
+      ])
+    ).toBe("ok");
+  });
+
+  test("rejects a draft that repeats a line of the Gmail signature", () => {
+    expect(ruleOf("Sounds good.\n\nOlive Owner\nFounder, Acme Robotics")).toBe(
+      "signature"
+    );
+  });
+
+  test("rejects a closing paragraph with contact details", () => {
+    expect(ruleOf("Sounds good.\n\nOlive\nolive@acme.test")).toBe(
+      "contact_block"
+    );
+    expect(ruleOf("Sounds good.\n\nOlive\n+1 (415) 555-0100")).toBe(
+      "contact_block"
+    );
+  });
+
+  test("rejects a link or email address absent from the sources", () => {
+    expect(ruleOf("Book here: https://cal.example/olive and we are set.")).toBe(
+      "unknown_link"
+    );
+    expect(ruleOf("Write to finance@acme.test about it.\n\nThanks")).toBe(
+      "unknown_link"
+    );
+  });
+
+  test("rejects a number absent from the sources", () => {
+    expect(ruleOf("Let us meet at 10:00 instead.")).toBe("unknown_number");
+    expect(ruleOf("The price is 1,500.")).toBe("unknown_number");
+  });
+
+  test("skips the signature rule when the account has no signature", () => {
+    expect(
+      Either.isRight(
+        checkDraft(
+          new Draft({ body: "Founder, Acme Robotics here.", gaps: [] }),
+          {
+            ...sources,
+            signature: null,
+          }
+        )
+      )
+    ).toBe(true);
+  });
+});

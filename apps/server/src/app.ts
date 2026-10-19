@@ -12,7 +12,7 @@ import { FetchHttpClient } from "@effect/platform";
 import { Context, Effect, Layer } from "effect";
 import { AiLive } from "./ai-live";
 import { ServerConfig, ServerConfigLive } from "./config";
-import { MailLive } from "./mail-live";
+import { MailLive, MailProviderLive } from "./mail-live";
 import { route } from "./routes";
 import { makeApiHandler } from "./routes/api";
 import { PushVerifierLive } from "./routes/webhooks/push-verifier";
@@ -70,7 +70,10 @@ const InfrastructureLive = Layer.mergeAll(
 
 const AppLive = Layer.mergeAll(
   ServerConfigLive,
-  MailLive.pipe(Layer.provideMerge(AiLive))
+  MailLive.pipe(
+    Layer.provideMerge(AiLive),
+    Layer.provideMerge(MailProviderLive)
+  )
 ).pipe(Layer.provideMerge(InfrastructureLive));
 
 export const main = Layer.launch(Layer.merge(HttpServerLive, WorkerLive)).pipe(

@@ -1,0 +1,160 @@
+import { SecretBox, type SecretBoxError } from "@avazal/auth/secret-box";
+import { makeId } from "@avazal/ids";
+import type { DraftId, DraftStatus } from "@avazal/schema/mail-ai";
+import { Clock, Context, Effect, Layer } from "effect";
+import { displayName, parseAddress } from "../domain/address";
+import { pickExamples } from "../domain/examples";
+import type { DraftJob } from "../domain/jobs";
+import { draftPrompt } from "../domain/prompt";
+import { latestInbound, shouldDraft } from "../domain/should-draft";
+import type { DraftContext } from "../repositories/draft-context";
+import { DraftStore } from "../repositories/draft-store";
+import { type DraftOutcome, generateChecked } from "./draft-attempts";
+import { toDraftFacts } from "./draft-facts";
+import { DraftModel, type DraftModelFailed } from "./draft-model";
+import { MailSignatures } from "./mail-signatures";
+
+export type DraftResult = "ready" | "failed" | "skipped" | "unchanged";
+
+export interface DraftReplyShape {
+  readonly run: (
+    job: DraftJob
+  ) => Effect.Effect<DraftResult, DraftModelFailed | SecretBoxError>;
+}
+
+export class DraftReply extends Context.Tag("@avazal/ai/DraftReply")<
+  DraftReply,
+  DraftReplyShape
+>() {}
+
+const newDraftId = Effect.map(makeId("mdrf"), (id) => id as DraftId);
+
+const statusOf = (outcome: DraftOutcome): DraftStatus =>
+  outcome._tag === "Accepted"
+    ? { _tag: "Ready", draft: outcome.draft }
+    : { _tag: "Failed", reason: outcome.reason };
+
+export const DraftReplyLive = Layer.effect(
+  DraftReply,
+  Effect.gen(function* () {
+    const store = yield* DraftStore;
+    const box = yield* SecretBox;
+    const signatures = yield* MailSignatures;
+    const model = Layer.succeed(DraftModel, yield* DraftModel);
+
+    const openText = (sealed: string | null, fallback: string) =>
+      sealed === null ? Effect.succeed(fallback) : box.open(sealed);
+
+    const promptParts = (context: DraftContext, signature: string | null) =>
+      Effect.gen(function* () {
+        const thread = yield* Effect.forEach(context.messages, (message) =>
+          Effect.map(openText(message.sealedText, message.snippet), (text) => ({
+            at: message.internalDate,
+            from: displayName(parseAddress(message.fromAddress)),
+            fromOwner: message.fromOwner,
+            text,
+          }))
+        );
+        const replies = yield* Effect.forEach(
+          yield* store.ownerReplies(context.accountId, context.threadId),
+          (reply) =>
+            Effect.map(box.open(reply.sealedText), (text) => ({
+              ...reply,
+              text,
+            }))
+        );
+        const sender = latestInbound(context.messages);
+        const examples = pickExamples(
+          replies,
+          sender ? parseAddress(sender.fromAddress).email : "",
+          signature
+        );
+        return { thread, examples };
+      });
+
+    const run = (job: DraftJob) =>
+      Effect.gen(function* () {
+        const context = yield* store.context({
+          accountId: job.accountId,
+          threadId: job.threadId,
+        });
+        if (context === undefined) {
+          return "skipped" as const;
+        }
+        const trigger =
+          job.requestedAt === undefined ? "automatic" : "requested";
+        const decision = shouldDraft(
+          toDraftFacts(context, trigger, job.messageId)
+        );
+        if (decision._tag === "Skip") {
+          yield* Effect.logInfo("draft skipped").pipe(
+            Effect.annotateLogs({ reason: decision.reason })
+          );
+          return "skipped" as const;
+        }
+        const signature = yield* signatures
+          .signature(context.accountId)
+          .pipe(Effect.orElseSucceed(() => null));
+        const { thread, examples } = yield* promptParts(context, signature);
+        const instructions = context.settings.instructions;
+        const outcome = yield* generateChecked(
+          draftPrompt({
+            owner: context.owner,
+            instructions,
+            examples,
+            thread,
+            today: new Date(yield* Clock.currentTimeMillis),
+          }),
+          {
+            ownerName: context.owner.name,
+            signature,
+            texts: [
+              context.subject,
+              instructions,
+              ...thread.map((message) => message.text),
+              ...examples.map((example) => example.text),
+            ],
+          }
+        ).pipe(Effect.provide(model));
+        const written = yield* store.writeGenerated({
+          id: yield* newDraftId,
+          accountId: context.accountId,
+          organizationId: context.organizationId,
+          threadId: context.threadId,
+          messageId: decision.messageId,
+          status: statusOf(outcome),
+          model: outcome.model,
+          inputTokens: outcome.usage.inputTokens,
+          outputTokens: outcome.usage.outputTokens,
+          requestedAt:
+            job.requestedAt === undefined
+              ? undefined
+              : new Date(job.requestedAt),
+          now: new Date(yield* Clock.currentTimeMillis),
+        });
+        yield* Effect.logInfo("draft generated").pipe(
+          Effect.annotateLogs({
+            outcome: outcome._tag,
+            written,
+            inputTokens: outcome.usage.inputTokens,
+            outputTokens: outcome.usage.outputTokens,
+          })
+        );
+        if (!written) {
+          return "unchanged" as const;
+        }
+        return outcome._tag === "Accepted"
+          ? ("ready" as const)
+          : ("failed" as const);
+      }).pipe(
+        Effect.withSpan("DraftReply.run"),
+        Effect.annotateLogs({
+          accountId: job.accountId,
+          threadId: job.threadId,
+          messageId: job.messageId,
+        })
+      );
+
+    return DraftReply.of({ run });
+  })
+);

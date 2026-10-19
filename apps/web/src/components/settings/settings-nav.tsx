@@ -15,6 +15,9 @@ export function SettingsNav() {
       <Link className={LINK} to="/settings/labels">
         Labels
       </Link>
+      <Link className={LINK} to="/settings/drafts">
+        Drafts
+      </Link>
     </nav>
   );
 }
