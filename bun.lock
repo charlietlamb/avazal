@@ -108,6 +108,26 @@
         "typescript": "catalog:",
       },
     },
+    "packages/gmail": {
+      "name": "@avazal/gmail",
+      "version": "0.0.0",
+      "dependencies": {
+        "@avazal/mail": "workspace:*",
+        "@effect/platform": "catalog:",
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@avazal/auth": "workspace:*",
+        "@avazal/db": "workspace:*",
+        "@avazal/email": "workspace:*",
+        "@avazal/gmail-fake": "workspace:*",
+        "@avazal/testing": "workspace:*",
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "drizzle-orm": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "packages/gmail-fake": {
       "name": "@avazal/gmail-fake",
       "version": "0.0.0",
@@ -298,6 +318,8 @@
     "@avazal/docs": ["@avazal/docs@workspace:apps/docs"],
 
     "@avazal/email": ["@avazal/email@workspace:packages/email"],
+
+    "@avazal/gmail": ["@avazal/gmail@workspace:packages/gmail"],
 
     "@avazal/gmail-fake": ["@avazal/gmail-fake@workspace:packages/gmail-fake"],
 

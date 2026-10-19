@@ -1,0 +1,34 @@
+{
+  "name": "@avazal/gmail",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./config": "./src/config.ts",
+    "./gmail-provider": "./src/gmail-provider.ts",
+    "./quota": "./src/quota.ts"
+  },
+  "scripts": {
+    "build": "tsc --project tsconfig.json --noEmit",
+    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'",
+    "perf": "bun scripts/perf/quota.ts",
+    "probe": "bun --env-file=../../.env --env-file=../../.env.local run scripts/probe.ts"
+  },
+  "dependencies": {
+    "@avazal/mail": "workspace:*",
+    "@effect/platform": "catalog:",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@avazal/auth": "workspace:*",
+    "@avazal/db": "workspace:*",
+    "@avazal/email": "workspace:*",
+    "@avazal/gmail-fake": "workspace:*",
+    "@avazal/testing": "workspace:*",
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "drizzle-orm": "catalog:",
+    "typescript": "catalog:"
+  }
+}

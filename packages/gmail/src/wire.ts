@@ -1,0 +1,89 @@
+import { Schema } from "effect";
+
+export const Profile = Schema.Struct({
+  emailAddress: Schema.String,
+  historyId: Schema.String,
+});
+
+const Header = Schema.Struct({ name: Schema.String, value: Schema.String });
+
+interface Part {
+  readonly body?: { readonly data?: string | undefined } | undefined;
+  readonly headers?: readonly (typeof Header.Type)[] | undefined;
+  readonly mimeType: string;
+  readonly parts?: readonly Part[] | undefined;
+}
+
+export const MessagePart: Schema.Schema<Part> = Schema.Struct({
+  mimeType: Schema.String,
+  headers: Schema.optional(Schema.Array(Header)),
+  body: Schema.optional(
+    Schema.Struct({ data: Schema.optional(Schema.String) })
+  ),
+  parts: Schema.optional(
+    Schema.Array(Schema.suspend((): Schema.Schema<Part> => MessagePart))
+  ),
+});
+
+export const Message = Schema.Struct({
+  id: Schema.String,
+  threadId: Schema.String,
+  labelIds: Schema.optionalWith(Schema.Array(Schema.String), {
+    default: () => [],
+  }),
+  snippet: Schema.optionalWith(Schema.String, { default: () => "" }),
+  internalDate: Schema.NumberFromString,
+  payload: MessagePart,
+});
+export type Message = typeof Message.Type;
+
+const MessageRef = Schema.Struct({ id: Schema.String });
+
+export const MessageList = Schema.Struct({
+  messages: Schema.optionalWith(Schema.Array(MessageRef), {
+    default: () => [],
+  }),
+  nextPageToken: Schema.optional(Schema.String),
+});
+
+const Changed = Schema.Struct({ message: MessageRef });
+
+export const HistoryList = Schema.Struct({
+  history: Schema.optionalWith(
+    Schema.Array(
+      Schema.Struct({
+        messagesAdded: Schema.optional(Schema.Array(Changed)),
+        messagesDeleted: Schema.optional(Schema.Array(Changed)),
+        labelsAdded: Schema.optional(Schema.Array(Changed)),
+        labelsRemoved: Schema.optional(Schema.Array(Changed)),
+      })
+    ),
+    { default: () => [] }
+  ),
+  historyId: Schema.String,
+  nextPageToken: Schema.optional(Schema.String),
+});
+
+export const WatchResponse = Schema.Struct({
+  historyId: Schema.String,
+  expiration: Schema.NumberFromString,
+});
+
+export const Sent = Schema.Struct({
+  id: Schema.String,
+  threadId: Schema.String,
+});
+
+export const Draft = Schema.Struct({ id: Schema.String, message: Sent });
+
+export const ErrorBody = Schema.Struct({
+  error: Schema.Struct({
+    code: Schema.Number,
+    message: Schema.String,
+    errors: Schema.optionalWith(
+      Schema.Array(Schema.Struct({ reason: Schema.optional(Schema.String) })),
+      { default: () => [] }
+    ),
+  }),
+});
+export type ErrorBody = typeof ErrorBody.Type;
