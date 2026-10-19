@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { Attachment } from "./attachment";
 import { acknowledgements, DeliveryFailureView } from "./deliverability";
 import { OutboxId, OutboxStatus } from "./outbox";
 import { EmailAddress, RecipientInput } from "./recipient";
@@ -325,6 +326,9 @@ export const ComposeFields = Schema.Struct({
   bcc: Schema.Array(RecipientInput),
   subject: Schema.String.pipe(Schema.maxLength(998)),
   body: Schema.String,
+  attachments: Schema.optionalWith(Schema.Array(Attachment), {
+    default: () => [],
+  }),
 });
 export type ComposeFields = typeof ComposeFields.Type;
 

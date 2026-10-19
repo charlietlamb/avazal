@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/gmail-fake.ts"
+    ".": "./src/gmail-fake.ts",
+    "./outgoing": "./src/outgoing.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",

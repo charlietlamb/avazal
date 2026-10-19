@@ -6,9 +6,10 @@ import type {
   MailAccountStatus,
 } from "../src/domain/account";
 import type { OutboxEntry } from "../src/domain/outbox";
-import type { MessageId, OutgoingEmail } from "../src/domain/outgoing";
+import type { MessageId, ResolvedEmail } from "../src/domain/outgoing";
 import {
   MailProvider,
+  type ProviderAttachment,
   type ProviderError,
   type ProviderMailbox,
   type SentMessage,
@@ -20,6 +21,7 @@ import {
   OutboxRepository,
   type OutboxRepositoryShape,
 } from "../src/repositories/outbox";
+import { AttachmentStoreMemory } from "../src/services/attachment-store-memory";
 import { OutboxConfig } from "../src/services/outbox-config";
 import { OutboxQueue } from "../src/services/outbox-queue";
 
@@ -29,7 +31,7 @@ type SendStep =
   | { readonly _tag: "Fail"; readonly error: ProviderError };
 
 export interface Recorded {
-  readonly accepted: OutgoingEmail[];
+  readonly accepted: ResolvedEmail[];
   readonly settled: Settlement[];
   readonly signals: { accountId: MailAccountId; signal: AccountSignal }[];
   readonly wakes: { outboxId: OutboxId; delay: Duration.Duration }[];
@@ -146,6 +148,18 @@ const memoryRepository = (
         () => ({ sendAt }),
         now
       ),
+    findSent: (owner, providerMessageId) =>
+      Effect.map(Ref.get(rows), (current) =>
+        Option.fromNullable(
+          [...current.values()].find(
+            (entry) =>
+              entry.status === "sent" &&
+              entry.providerMessageId === providerMessageId &&
+              entry.organizationId === owner.organizationId &&
+              entry.userId === owner.userId
+          )
+        )
+      ),
     get: (id) =>
       Effect.map(Ref.get(rows), (current) =>
         Option.fromNullable(current.get(id))
@@ -213,14 +227,15 @@ const memoryRepository = (
   };
 };
 
-const sentFor = (email: OutgoingEmail): SentMessage => ({
+const sentFor = (email: ResolvedEmail): SentMessage => ({
   providerMessageId: `gm-${email.messageId}`,
   providerThreadId: "gm-thread",
 });
 
 const scriptedMailbox = (
   script: SendStep[],
-  recorded: Recorded
+  recorded: Recorded,
+  files: () => readonly ProviderAttachment[]
 ): ProviderMailbox => ({
   send: (email) =>
     Effect.suspend(() => {
@@ -242,6 +257,7 @@ const scriptedMailbox = (
       )
     ),
   ensureWatch: dieUnused,
+  fetchAttachments: () => Effect.sync(files),
   fetchBodies: dieUnused,
   fetchMessages: dieUnused,
   listPage: dieUnused,
@@ -267,8 +283,9 @@ export const outboxFakes = (
 ) => {
   const control: {
     accountStatus: MailAccountStatus;
+    providerFiles: readonly ProviderAttachment[];
     settleCrashes: number;
-  } = { accountStatus: { _tag: "Live" }, settleCrashes: 0 };
+  } = { accountStatus: { _tag: "Live" }, providerFiles: [], settleCrashes: 0 };
   const recorded: Recorded = {
     accepted: [],
     settled: [],
@@ -285,7 +302,10 @@ export const outboxFakes = (
     ),
     Layer.succeed(
       MailProvider,
-      MailProvider.of({ mailbox: () => scriptedMailbox(script, recorded) })
+      MailProvider.of({
+        mailbox: () =>
+          scriptedMailbox(script, recorded, () => control.providerFiles),
+      })
     ),
     Layer.succeed(
       OutboxQueue,
@@ -329,6 +349,7 @@ export const outboxFakes = (
         tokenSubject: dieUnused,
       })
     ),
+    AttachmentStoreMemory,
     config
   );
   return { layer, recorded, control };

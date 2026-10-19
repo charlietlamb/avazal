@@ -9,7 +9,7 @@ import type {
   RateLimited,
   Transient,
 } from "../domain/errors";
-import type { MessageId, OutgoingEmail } from "../domain/outgoing";
+import type { MessageId, ResolvedEmail } from "../domain/outgoing";
 
 export type Folder = "inbox" | "sent" | "drafts" | "spam" | "trash" | "archive";
 
@@ -94,6 +94,12 @@ export type SemanticOp =
   | "moveToInbox"
   | "trash";
 
+export interface ProviderAttachment {
+  readonly bytes: Uint8Array;
+  readonly contentType: string;
+  readonly filename: string;
+}
+
 export interface SentMessage {
   readonly providerMessageId: string;
   readonly providerThreadId: string;
@@ -112,6 +118,9 @@ export interface ProviderMailbox {
     { readonly expiresAt: Date; readonly cursor: SyncCursor },
     ProviderError
   >;
+  readonly fetchAttachments: (
+    providerMessageId: string
+  ) => Effect.Effect<readonly ProviderAttachment[], ProviderError>;
   readonly fetchBodies: (
     providerMessageIds: readonly string[]
   ) => Effect.Effect<readonly ProviderMessageWithBody[], ProviderError>;
@@ -136,7 +145,7 @@ export interface ProviderMailbox {
     cursor: SyncCursor
   ) => Effect.Effect<Changes, CursorExpired | ProviderError>;
   readonly send: (
-    email: OutgoingEmail
+    email: ResolvedEmail
   ) => Effect.Effect<SentMessage, ProviderError>;
   readonly sendAs: () => Effect.Effect<SendAsAliases, ProviderError>;
   readonly stopWatch: () => Effect.Effect<void, ProviderError>;

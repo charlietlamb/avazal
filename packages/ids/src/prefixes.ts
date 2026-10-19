@@ -9,6 +9,7 @@ const ID_PREFIXES = [
   "mcmp",
   "mmid",
   "mout",
+  "att",
   "slbl",
   "sandbox_msg",
   "sandbox_thr",

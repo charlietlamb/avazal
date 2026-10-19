@@ -11,9 +11,11 @@ import {
 } from "effect";
 import type { ProviderError } from "../domain/errors";
 import type { OutboxEntry } from "../domain/outbox";
+import type { OutgoingEmail } from "../domain/outgoing";
 import { MailProvider } from "../ports/mail-provider";
 import { MailAccounts } from "../repositories/mail-accounts";
 import { type Lease, OutboxRepository } from "../repositories/outbox";
+import { AttachmentStore } from "./attachment-store";
 import { OutboxConfig } from "./outbox-config";
 import { makeSettle } from "./outbox-settle";
 
@@ -28,6 +30,8 @@ const describe = Match.type<SendError>().pipe(
   })
 );
 
+const ATTACHMENT_CONCURRENCY = 4;
+
 const retryFloor = Match.type<SendError>().pipe(
   Match.tag("RateLimited", ({ retryAfter }) => retryAfter),
   Match.orElse(() => Duration.zero)
@@ -39,6 +43,7 @@ export const makeDelivery = Effect.gen(function* () {
   const provider = yield* MailProvider;
   const accounts = yield* MailAccounts;
   const config = yield* OutboxConfig;
+  const store = yield* AttachmentStore;
   const backoff = Schedule.exponential(config.retryBase).pipe(
     Schedule.jittered,
     Schedule.delays
@@ -101,6 +106,20 @@ export const makeDelivery = Effect.gen(function* () {
       return Option.as(released, delay);
     });
 
+  const resolved = (email: OutgoingEmail) =>
+    Effect.map(
+      Effect.forEach(
+        email.attachments,
+        (attachment) =>
+          Effect.map(store.get(attachment.key), (bytes) => ({
+            ...attachment,
+            bytes,
+          })),
+        { concurrency: ATTACHMENT_CONCURRENCY }
+      ),
+      (attachments) => ({ ...email, attachments })
+    );
+
   const send = (entry: OutboxEntry) => {
     const mailbox = provider.mailbox(entry.accountId, "realtime");
     const accepted =
@@ -110,7 +129,7 @@ export const makeDelivery = Effect.gen(function* () {
     return Effect.flatMap(accepted, (found) =>
       Option.match(found, {
         onSome: Effect.succeed,
-        onNone: () => mailbox.send(entry.message),
+        onNone: () => Effect.flatMap(resolved(entry.message), mailbox.send),
       })
     );
   };
@@ -123,6 +142,14 @@ export const makeDelivery = Effect.gen(function* () {
         yield* Effect.flatMap(
           repository.finish(lease, outcome.right, now),
           settle
+        );
+        return Option.none<Duration.Duration>();
+      }
+      if (outcome.left._tag === "AttachmentMissing") {
+        yield* fail(
+          lease,
+          { _tag: "Rejected", reason: "An attachment is no longer available" },
+          now
         );
         return Option.none<Duration.Duration>();
       }

@@ -1,3 +1,4 @@
+import { attachmentPart } from "./mime-attachment";
 import { encodeBody } from "./mime-body";
 import {
   addressList,
@@ -5,7 +6,7 @@ import {
   singleLine,
   unstructured,
 } from "./mime-header";
-import type { MessageId, OutgoingEmail } from "./outgoing";
+import type { MessageId, ResolvedEmail } from "./outgoing";
 
 export interface MimeOptions {
   readonly bccHeader?: boolean;
@@ -15,10 +16,21 @@ const NOT_BOUNDARY = /[^A-Za-z0-9]+/g;
 
 const rfc5322Date = (date: Date) => date.toUTCString().replace("GMT", "+0000");
 
-const boundaryFor = (messageId: MessageId) =>
-  `=_avz_${messageId.slice(1, -1).replace(NOT_BOUNDARY, "_")}`;
+const boundaryFor = (messageId: MessageId, prefix: "" | "mixed_") =>
+  `=_avz_${prefix}${messageId.slice(1, -1).replace(NOT_BOUNDARY, "_")}`;
 
-const part = (contentType: string, content: string) => {
+const multipart = (
+  subtype: "alternative" | "mixed",
+  boundary: string,
+  parts: readonly (readonly string[])[]
+) => [
+  `Content-Type: multipart/${subtype}; boundary="${boundary}"`,
+  "",
+  ...parts.flatMap((lines) => [`--${boundary}`, ...lines]),
+  `--${boundary}--`,
+];
+
+const textPart = (contentType: string, content: string) => {
   const body = encodeBody(content);
   return [
     `Content-Type: ${contentType}; charset=UTF-8`,
@@ -28,21 +40,21 @@ const part = (contentType: string, content: string) => {
   ];
 };
 
-const bodyLines = (email: OutgoingEmail) => {
-  if (email.body.html === undefined) {
-    return part("text/plain", email.body.text);
-  }
-  const boundary = boundaryFor(email.messageId);
-  return [
-    `Content-Type: multipart/alternative; boundary="${boundary}"`,
-    "",
-    `--${boundary}`,
-    ...part("text/plain", email.body.text),
-    `--${boundary}`,
-    ...part("text/html", email.body.html),
-    `--${boundary}--`,
-  ];
-};
+const bodyLines = (email: ResolvedEmail) =>
+  email.body.html === undefined
+    ? textPart("text/plain", email.body.text)
+    : multipart("alternative", boundaryFor(email.messageId, ""), [
+        textPart("text/plain", email.body.text),
+        textPart("text/html", email.body.html),
+      ]);
+
+const contentLines = (email: ResolvedEmail) =>
+  email.attachments.length === 0
+    ? bodyLines(email)
+    : multipart("mixed", boundaryFor(email.messageId, "mixed_"), [
+        bodyLines(email),
+        ...email.attachments.map(attachmentPart),
+      ]);
 
 const optional = (name: string, value: string | undefined) =>
   value === undefined || value.trim() === ""
@@ -50,7 +62,7 @@ const optional = (name: string, value: string | undefined) =>
     : [foldHeader(name, singleLine(value))];
 
 export const encodeMime = (
-  email: OutgoingEmail,
+  email: ResolvedEmail,
   date: Date,
   options: MimeOptions = {}
 ) =>
@@ -65,5 +77,5 @@ export const encodeMime = (
     ...optional("In-Reply-To", email.threading?.inReplyTo),
     ...optional("References", email.threading?.references?.join(" ")),
     "MIME-Version: 1.0",
-    ...bodyLines(email),
+    ...contentLines(email),
   ].join("\r\n");

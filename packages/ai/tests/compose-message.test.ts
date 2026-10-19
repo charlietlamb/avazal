@@ -20,6 +20,7 @@ const fields = (overrides: Partial<AddressedCompose>): AddressedCompose => ({
   bcc: [],
   subject: "Hello",
   body: "Body",
+  attachments: [],
   ...overrides,
 });
 

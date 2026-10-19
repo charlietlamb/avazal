@@ -188,6 +188,7 @@ export const seedTestOrg = Effect.gen(function* () {
           bcc: [],
           subject: draft.subject,
           body: draft.body,
+          attachments: [],
         },
         now,
       });

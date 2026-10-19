@@ -1,3 +1,5 @@
+import { filenameOf } from "./parameters";
+
 const HEADER_BREAK = /\r?\n\r?\n/;
 const LINE_BREAK = /\r?\n/;
 const FOLD = /\r?\n(?=[ \t])/g;
@@ -9,11 +11,20 @@ const HEX_PAIR = /^[0-9A-F]{2}$/i;
 const LEADING_BREAK = /^\r?\n/;
 const TRAILING_BREAK = /\r?\n$/;
 const BOUNDARY = /boundary="?([^";]+)"?/i;
+const ATTACHMENT_DISPOSITION = /^\s*attachment/i;
+const WHITESPACE = /\s+/g;
 const THREADING_HEADERS = ["In-Reply-To", "References"] as const;
+
+export interface OutgoingFile {
+  readonly contentType: string;
+  readonly data: string;
+  readonly filename: string;
+}
 
 export interface OutgoingRaw {
   readonly bcc: string | undefined;
   readonly cc: string | undefined;
+  readonly files: readonly OutgoingFile[];
   readonly from: string | undefined;
   readonly headers: Readonly<Record<string, string>>;
   readonly html: string | undefined;
@@ -85,8 +96,11 @@ const decodedBody = (entity: Entity) => {
   return body.replace(CRLF, "\n");
 };
 
-const parts = (entity: Entity) => {
-  const boundary = entity.headers.get("content-type")?.match(BOUNDARY)?.[1];
+const contentTypeOf = (entity: Entity) =>
+  entity.headers.get("content-type") ?? "text/plain";
+
+const leaves = (entity: Entity): readonly Entity[] => {
+  const boundary = contentTypeOf(entity).match(BOUNDARY)?.[1];
   if (boundary === undefined) {
     return [entity];
   }
@@ -95,12 +109,31 @@ const parts = (entity: Entity) => {
     .slice(1, -1)
     .map((part) =>
       parseEntity(part.replace(LEADING_BREAK, "").replace(TRAILING_BREAK, ""))
-    );
+    )
+    .flatMap(leaves);
 };
 
-const partOf = (entities: readonly Entity[], type: string) => {
-  const found = entities.find((entity) =>
-    (entity.headers.get("content-type") ?? "text/plain").startsWith(type)
+const fileOf = (entity: Entity): OutgoingFile[] => {
+  const disposition = entity.headers.get("content-disposition") ?? "";
+  if (!ATTACHMENT_DISPOSITION.test(disposition)) {
+    return [];
+  }
+  const contentType = contentTypeOf(entity);
+  return [
+    {
+      filename: filenameOf(disposition, contentType),
+      contentType: (contentType.split(";")[0] ?? "").trim(),
+      data: Buffer.from(entity.body.replace(WHITESPACE, ""), "base64").toString(
+        "base64url"
+      ),
+    },
+  ];
+};
+
+const textOf = (entities: readonly Entity[], type: string) => {
+  const found = entities.find(
+    (entity) =>
+      fileOf(entity).length === 0 && contentTypeOf(entity).startsWith(type)
   );
   return found === undefined ? undefined : decodedBody(found);
 };
@@ -112,7 +145,7 @@ const optionalHeader = (entity: Entity, name: string) => {
 
 export const parseOutgoing = (raw: string): OutgoingRaw => {
   const message = parseEntity(raw);
-  const bodies = parts(message);
+  const parts = leaves(message);
   return {
     to: optionalHeader(message, "to") ?? "",
     cc: optionalHeader(message, "cc"),
@@ -126,7 +159,8 @@ export const parseOutgoing = (raw: string): OutgoingRaw => {
         return value === undefined ? [] : [[name, value] as const];
       })
     ),
-    text: partOf(bodies, "text/plain") ?? "",
-    html: partOf(bodies, "text/html"),
+    text: textOf(parts, "text/plain") ?? "",
+    html: textOf(parts, "text/html"),
+    files: parts.flatMap(fileOf),
   };
 };

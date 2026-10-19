@@ -3,7 +3,8 @@ import { Database } from "@avazal/db/client";
 import { mailAccount } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/gmail-fake";
 import { MailProvider } from "@avazal/mail/mail-provider";
-import { MessageId, type OutgoingEmail } from "@avazal/mail/outgoing";
+import { MessageId, type ResolvedEmail } from "@avazal/mail/outgoing";
+import { AttachmentKey } from "@avazal/schema/attachment";
 import { EmailAddress } from "@avazal/schema/recipient";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
@@ -19,7 +20,7 @@ const recipient = (email: string, name?: string) => ({
   ...(name === undefined ? {} : { name }),
 });
 
-const outgoing = (overrides: Partial<OutgoingEmail>): OutgoingEmail => ({
+const outgoing = (overrides: Partial<ResolvedEmail>): ResolvedEmail => ({
   from: recipient("owner@example.com", "Olive Owner"),
   to: [recipient("maya@fund.example")],
   cc: [],
@@ -29,6 +30,14 @@ const outgoing = (overrides: Partial<OutgoingEmail>): OutgoingEmail => ({
   messageId: MessageId.make("<mmid_default@example.com>"),
   attachments: [],
   ...overrides,
+});
+
+const file = (filename: string, contentType: string, bytes: Uint8Array) => ({
+  key: AttachmentKey.make("org/org_1/att_1"),
+  filename,
+  contentType,
+  size: bytes.byteLength,
+  bytes,
 });
 
 it.layer(ProviderHarness)("GmailProviderLive over GmailFake", (it) => {
@@ -170,6 +179,98 @@ it.layer(ProviderHarness)("GmailProviderLive over GmailFake", (it) => {
         });
         expect(attachmentGets).toHaveLength(1);
       })
+  );
+
+  it.effect(
+    "sends a 10 MB attachment through the upload endpoint and Gmail decodes the bytes intact",
+    () =>
+      Effect.gen(function* () {
+        const fake = yield* GmailFake;
+        const provider = yield* MailProvider;
+        const mailbox = provider.mailbox(
+          (yield* connectAccount("upload")).accountId,
+          "realtime"
+        );
+        const bytes = new Uint8Array(10 * 1024 * 1024).map(
+          (_, index) => (index * 31) % 251
+        );
+
+        const sent = yield* mailbox.send(
+          outgoing({
+            subject: "Site survey",
+            threading: { providerThreadId: "thread-survey" },
+            messageId: MessageId.make("<mmid_upload@example.com>"),
+            attachments: [
+              file("Site survey – März.pdf", "application/pdf", bytes),
+            ],
+          })
+        );
+        const sends = (yield* fake.requests()).filter(({ path }) =>
+          path.endsWith("/messages/send")
+        );
+        const outbound = (yield* fake.sent()).at(-1);
+        const [fetched] = yield* mailbox.fetchAttachments(
+          sent.providerMessageId
+        );
+
+        expect(sends.at(-1)?.path).toBe(
+          "/upload/gmail/v1/users/me/messages/send"
+        );
+        expect(outbound?.threadId).toBe("thread-survey");
+        expect(outbound?.text).toBe("Yes.");
+        expect(
+          outbound?.files.map(({ filename, contentType }) => ({
+            filename,
+            contentType,
+          }))
+        ).toEqual([
+          {
+            filename: "Site survey – März.pdf",
+            contentType: "application/pdf",
+          },
+        ]);
+        expect(
+          Buffer.from(outbound?.files[0]?.data ?? "", "base64url").equals(
+            Buffer.from(bytes)
+          )
+        ).toBe(true);
+        expect(fetched?.filename).toBe("Site survey – März.pdf");
+        expect(
+          Buffer.from(fetched?.bytes ?? []).equals(Buffer.from(bytes))
+        ).toBe(true);
+      })
+  );
+
+  it.effect("keeps a small attachment on the JSON send endpoint", () =>
+    Effect.gen(function* () {
+      const fake = yield* GmailFake;
+      const provider = yield* MailProvider;
+      const mailbox = provider.mailbox(
+        (yield* connectAccount("small-file")).accountId,
+        "realtime"
+      );
+
+      yield* mailbox.send(
+        outgoing({
+          messageId: MessageId.make("<mmid_small@example.com>"),
+          attachments: [
+            file("notes.txt", "text/plain", new TextEncoder().encode("hi")),
+          ],
+        })
+      );
+      const sends = (yield* fake.requests()).filter(({ path }) =>
+        path.endsWith("/messages/send")
+      );
+      const outbound = (yield* fake.sent()).at(-1);
+
+      expect(sends.at(-1)?.path).toBe("/gmail/v1/users/me/messages/send");
+      expect(
+        outbound?.files.map(({ filename, data }) => [
+          filename,
+          Buffer.from(data, "base64url").toString(),
+        ])
+      ).toEqual([["notes.txt", "hi"]]);
+    })
   );
 
   it.effect("keeps a line break in a header value from adding headers", () =>

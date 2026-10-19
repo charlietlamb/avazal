@@ -11,7 +11,7 @@ import {
 } from "@avazal/mail/mail-provider";
 import { MailTokens } from "@avazal/mail/mail-tokens";
 import { encodeMime } from "@avazal/mail/mime";
-import type { MessageId, OutgoingEmail } from "@avazal/mail/outgoing";
+import type { MessageId, ResolvedEmail } from "@avazal/mail/outgoing";
 import {
   HttpClient,
   HttpClientRequest,
@@ -27,6 +27,11 @@ import {
   Schedule,
   Schema,
 } from "effect";
+import {
+  type AttachmentPart,
+  attachmentParts,
+  uploadBody,
+} from "./attachments";
 import { BATCH_SIZE, decodeBatch, encodeBatch } from "./batch";
 import { missingInlineImages, toBody } from "./body";
 import { GmailConfig } from "./config";
@@ -57,6 +62,8 @@ const METADATA_QUERY = [
 const BATCH_BOUNDARY = "avazal_batch";
 const MODIFY_BATCH_SIZE = 1000;
 const ATTACHMENT_CONCURRENCY = 4;
+const UPLOAD_THRESHOLD_BYTES = 5 * 1024 * 1024;
+const NOT_BOUNDARY = /[^A-Za-z0-9]+/g;
 
 const transientRetry = {
   schedule: Schedule.exponential("200 millis").pipe(
@@ -78,12 +85,13 @@ const gmailCursor = (historyId: string): SyncCursor => ({
   historyId: BigInt(historyId),
 });
 
-const rawMessage = (email: OutgoingEmail) =>
+const rawMessage = (email: ResolvedEmail) =>
   Effect.map(Clock.currentTimeMillis, (millis) =>
-    Buffer.from(
-      encodeMime(email, new Date(millis), { bccHeader: true })
-    ).toString("base64url")
+    encodeMime(email, new Date(millis), { bccHeader: true })
   );
+
+const uploadBoundary = (messageId: MessageId) =>
+  `avz_upload_${messageId.slice(1, -1).replace(NOT_BOUNDARY, "_")}`;
 
 export const makeGmailProvider = Effect.gen(function* () {
   const config = yield* GmailConfig;
@@ -327,13 +335,67 @@ export const makeGmailProvider = Effect.gen(function* () {
         )
       );
 
-    const outgoing = (email: OutgoingEmail) =>
-      Effect.map(rawMessage(email), (raw) => ({
-        raw,
-        ...(email.threading
-          ? { threadId: email.threading.providerThreadId }
-          : {}),
-      }));
+    const sendRequest = (email: ResolvedEmail, raw: string) => {
+      const threadId = email.threading?.providerThreadId;
+      if (Buffer.byteLength(raw) <= UPLOAD_THRESHOLD_BYTES) {
+        return HttpClientRequest.post(`${api}/messages/send`).pipe(
+          HttpClientRequest.bodyUnsafeJson({
+            raw: Buffer.from(raw).toString("base64url"),
+            ...(threadId === undefined ? {} : { threadId }),
+          })
+        );
+      }
+      const boundary = uploadBoundary(email.messageId);
+      return HttpClientRequest.post(
+        `${config.gmailApiUrl}/upload${API_PATH}/messages/send`
+      ).pipe(
+        HttpClientRequest.setUrlParam("uploadType", "multipart"),
+        HttpClientRequest.bodyText(
+          uploadBody(boundary, raw, threadId),
+          `multipart/related; boundary=${boundary}`
+        )
+      );
+    };
+
+    const partData = (messageId: string, part: AttachmentPart) => {
+      if (part.data !== undefined) {
+        return Effect.succeed([part.data]);
+      }
+      if (part.attachmentId === undefined) {
+        return Effect.succeed([]);
+      }
+      return Effect.map(attachment(messageId, part.attachmentId), (fetched) =>
+        fetched.map(([, data]) => data)
+      );
+    };
+
+    const fetchAttachments = (providerMessageId: string) =>
+      call(
+        "messages.get",
+        HttpClientRequest.get(`${api}/messages/${providerMessageId}`).pipe(
+          HttpClientRequest.setUrlParam("format", "full")
+        ),
+        Message
+      ).pipe(
+        Effect.flatMap((message) =>
+          Effect.forEach(
+            attachmentParts(message.payload),
+            (part) =>
+              Effect.map(partData(message.id, part), (found) =>
+                found.map((data) => ({
+                  filename: part.filename,
+                  contentType: part.contentType,
+                  bytes: new Uint8Array(Buffer.from(data, "base64url")),
+                }))
+              ),
+            { concurrency: ATTACHMENT_CONCURRENCY }
+          )
+        ),
+        Effect.map(Arr.flatten),
+        Effect.catchTag("NotFound", () => Effect.succeed([])),
+        Effect.withSpan("GmailProvider.fetchAttachments"),
+        Effect.annotateLogs({ providerMessageId })
+      );
 
     const findByMessageId = (messageId: MessageId) =>
       call(
@@ -427,15 +489,10 @@ export const makeGmailProvider = Effect.gen(function* () {
           { discard: true }
         ).pipe(Effect.withSpan("GmailProvider.modify")),
       findByMessageId,
+      fetchAttachments,
       send: (email) =>
-        Effect.flatMap(outgoing(email), (body) =>
-          callOnce(
-            "messages.send",
-            HttpClientRequest.post(`${api}/messages/send`).pipe(
-              HttpClientRequest.bodyUnsafeJson(body)
-            ),
-            Sent
-          )
+        Effect.flatMap(rawMessage(email), (raw) =>
+          callOnce("messages.send", sendRequest(email, raw), Sent)
         ).pipe(
           Effect.catchTag("NotFound", () =>
             Effect.fail(new Transient({ reason: "gmail send 404" }))

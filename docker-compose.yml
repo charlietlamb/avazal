@@ -24,12 +24,13 @@ services:
     container_name: avazal-localstack
     restart: unless-stopped
     environment:
-      SERVICES: sqs,kms
+      SERVICES: sqs,kms,s3
       AWS_DEFAULT_REGION: us-east-2
     ports:
       - "4566:4566"
     volumes:
       - ./docker/localstack/create-queues.sh:/etc/localstack/init/ready.d/create-queues.sh:ro
+      - ./docker/localstack/create-buckets.sh:/etc/localstack/init/ready.d/create-buckets.sh:ro
     healthcheck:
       test: ["CMD-SHELL", "curl -sf localhost:4566/_localstack/init/ready | grep -q '\"completed\": true'"]
       interval: 5s

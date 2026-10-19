@@ -1,8 +1,10 @@
 import { describe, expect, test } from "bun:test";
+import { parseOutgoing } from "@avazal/gmail-fake/outgoing";
+import { AttachmentKey } from "@avazal/schema/attachment";
 import { EmailAddress, type Recipient } from "@avazal/schema/recipient";
 import { FastCheck } from "effect";
 import { encodeMime } from "../src/domain/mime";
-import { MessageId, type OutgoingEmail } from "../src/domain/outgoing";
+import { MessageId, type ResolvedEmail } from "../src/domain/outgoing";
 
 const ENCODED_WORD = /=\?UTF-8\?B\?([^?]*)\?=/g;
 const BETWEEN_WORDS = /\?=\s+=\?/g;
@@ -99,7 +101,7 @@ const outgoing = FastCheck.record({
 type Generated =
   typeof outgoing extends FastCheck.Arbitrary<infer A> ? A : never;
 
-const asEmail = (input: Generated): OutgoingEmail => {
+const asEmail = (input: Generated): ResolvedEmail => {
   const [first, ...rest] = input.to;
   return {
     ...input,
@@ -135,6 +137,61 @@ describe("encodeMime properties", () => {
         ).toBe(true);
       }),
       { numRuns: 300 }
+    );
+  });
+
+  test("attachments decode back to their filenames, types, and bytes", () => {
+    const file = FastCheck.record({
+      filename: text(120),
+      contentType: FastCheck.constantFrom(
+        "application/pdf",
+        "image/png",
+        "text/plain",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+      ),
+      bytes: FastCheck.uint8Array({ maxLength: 3000 }),
+    });
+    FastCheck.assert(
+      FastCheck.property(
+        outgoing,
+        FastCheck.array(file, { minLength: 1, maxLength: 4 }),
+        FastCheck.boolean(),
+        (input, files, html) => {
+          const base = asEmail(input);
+          const raw = encodeMime(
+            {
+              ...base,
+              body: html ? { text: "Body", html: "<p>Body</p>" } : base.body,
+              attachments: files.map((generated) => ({
+                ...generated,
+                key: AttachmentKey.make("org/org_1/att_1"),
+                size: generated.bytes.byteLength,
+              })),
+            },
+            new Date(0)
+          );
+          const parsed = parseOutgoing(raw);
+
+          expect(
+            parsed.files.map((decoded) => ({
+              filename: decoded.filename,
+              contentType: decoded.contentType,
+              bytes: [...Buffer.from(decoded.data, "base64url")],
+            }))
+          ).toEqual(
+            files.map((generated) => ({
+              filename: generated.filename,
+              contentType: generated.contentType,
+              bytes: [...generated.bytes],
+            }))
+          );
+          expect(parsed.text).toBe("Body");
+          expect(raw.split("\r\n").every((line) => line.length <= 998)).toBe(
+            true
+          );
+        }
+      ),
+      { numRuns: 200 }
     );
   });
 });

@@ -1,4 +1,5 @@
 import { makeId } from "@avazal/ids";
+import { Attachment } from "@avazal/schema/attachment";
 import { Recipient } from "@avazal/schema/recipient";
 import { Effect, Schema } from "effect";
 
@@ -28,9 +29,17 @@ export const OutgoingEmail = Schema.Struct({
     })
   ),
   messageId: MessageId,
-  attachments: Schema.Tuple(),
+  attachments: Schema.Array(Attachment),
 });
 export type OutgoingEmail = typeof OutgoingEmail.Type;
+
+export interface AttachmentFile extends Attachment {
+  readonly bytes: Uint8Array;
+}
+
+export interface ResolvedEmail extends Omit<OutgoingEmail, "attachments"> {
+  readonly attachments: readonly AttachmentFile[];
+}
 
 export const newMessageId = (domain: string) =>
   makeId("mmid").pipe(

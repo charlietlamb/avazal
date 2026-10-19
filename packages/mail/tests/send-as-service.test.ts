@@ -40,6 +40,7 @@ const countingProvider = (
         )
       ),
     ensureWatch: dieUnused,
+    fetchAttachments: dieUnused,
     fetchBodies: dieUnused,
     fetchMessages: dieUnused,
     findByMessageId: dieUnused,

@@ -69,6 +69,10 @@ export interface OutboxRepositoryShape {
     failure: SendFailure,
     now: Date
   ) => Effect.Effect<Option.Option<OutboxEntry>>;
+  readonly findSent: (
+    owner: Session,
+    providerMessageId: string
+  ) => Effect.Effect<Option.Option<OutboxEntry>>;
   readonly finish: (
     lease: Lease,
     sent: SentMessage,
@@ -265,6 +269,23 @@ export const OutboxRepositoryLive = Layer.effect(
           { status: "scheduled", claimedAt: null, sendAt },
           now
         ).pipe(Effect.annotateLogs({ outboxId: lease.id })),
+      findSent: (owner, providerMessageId) =>
+        query("findSent", () =>
+          db
+            .select()
+            .from(mailOutbox)
+            .where(
+              and(
+                ownedBy(owner),
+                eq(mailOutbox.providerMessageId, providerMessageId),
+                eq(mailOutbox.status, "sent")
+              )
+            )
+            .limit(1)
+        ).pipe(
+          Effect.map(firstEntry),
+          Effect.annotateLogs({ organizationId: owner.organizationId })
+        ),
       get: (id) =>
         query("get", () =>
           db.select().from(mailOutbox).where(eq(mailOutbox.id, id))

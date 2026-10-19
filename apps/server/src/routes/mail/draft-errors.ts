@@ -2,6 +2,10 @@ import type { ReplySender } from "@avazal/ai/send-reply";
 import { ReconnectRequired } from "@avazal/schema/errors";
 import { HttpApiError } from "@effect/platform";
 import { Effect, Match } from "effect";
+import {
+  attachmentsTooLarge,
+  attachmentUnavailable,
+} from "./attachment-errors";
 import { invalidSendTime } from "./outbox-errors";
 import { sendRefused, sendUnconfirmed } from "./send-check-errors";
 import {
@@ -25,6 +29,8 @@ export const replyFailure = Match.type<ReplyError>().pipe(
     InvalidSendTime: invalidSendTime,
     SendRefused: sendRefused,
     SendUnconfirmed: sendUnconfirmed,
+    AttachmentsOverLimit: attachmentsTooLarge,
+    AttachmentUnavailable: attachmentUnavailable,
     AuthRevoked: gmailRevoked,
     RateLimited: gmailRateLimited,
     Transient: gmailUnreachable,

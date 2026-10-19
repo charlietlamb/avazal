@@ -4,6 +4,10 @@ import { InvalidRecipients, NoMailbox } from "@avazal/schema/mail";
 import { InvalidSender } from "@avazal/schema/send-as";
 import { HttpApiError } from "@effect/platform";
 import { Effect, Match } from "effect";
+import {
+  attachmentsTooLarge,
+  attachmentUnavailable,
+} from "./attachment-errors";
 import { invalidSendTime } from "./outbox-errors";
 import { sendRefused, sendUnconfirmed } from "./send-check-errors";
 import {
@@ -37,6 +41,8 @@ export const composeSendFailure = Match.type<ComposeSendError>().pipe(
     InvalidSendTime: invalidSendTime,
     SendRefused: sendRefused,
     SendUnconfirmed: sendUnconfirmed,
+    AttachmentsOverLimit: attachmentsTooLarge,
+    AttachmentUnavailable: attachmentUnavailable,
     AuthRevoked: gmailRevoked,
     RateLimited: gmailRateLimited,
     Transient: gmailUnreachable,

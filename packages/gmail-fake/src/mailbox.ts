@@ -1,3 +1,9 @@
+import type { OutgoingFile } from "./outgoing";
+
+export interface StoredFile extends OutgoingFile {
+  readonly attachmentId: string;
+}
+
 export interface FakePart {
   readonly body?: {
     readonly attachmentId?: string;
@@ -17,6 +23,7 @@ export interface FakeMessageInput {
   readonly attachments?: Readonly<Record<string, string>>;
   readonly bcc?: string;
   readonly cc?: string;
+  readonly files?: readonly OutgoingFile[];
   readonly from: string;
   readonly headers?: Readonly<Record<string, string>>;
   readonly html?: string;
@@ -35,6 +42,7 @@ export interface StoredMessage {
   readonly attachments: Readonly<Record<string, string>>;
   readonly bcc: string | undefined;
   readonly cc: string | undefined;
+  readonly files: readonly StoredFile[];
   readonly from: string;
   readonly headers: Readonly<Record<string, string>>;
   readonly historyId: number;
@@ -95,6 +103,10 @@ export class Mailbox {
   deliver(input: FakeMessageInput, now: number) {
     const id = this.nextId();
     const historyId = this.record({ type: "messageAdded", messageId: id });
+    const files = (input.files ?? []).map((file, index) => ({
+      ...file,
+      attachmentId: `${id}-file-${index}`,
+    }));
     const message: StoredMessage = {
       id,
       threadId: input.threadId ?? id,
@@ -112,7 +124,13 @@ export class Mailbox {
       html: input.html,
       payload: input.payload,
       snippet: input.snippet,
-      attachments: input.attachments ?? {},
+      files,
+      attachments: {
+        ...input.attachments,
+        ...Object.fromEntries(
+          files.map((file) => [file.attachmentId, file.data])
+        ),
+      },
     };
     this.messages.set(id, message);
     return { ...message, labelIds: [...message.labelIds] };

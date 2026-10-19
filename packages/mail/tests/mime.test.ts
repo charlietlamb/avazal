@@ -1,14 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import { EmailAddress } from "@avazal/schema/recipient";
 import { encodeMime } from "../src/domain/mime";
-import { MessageId, type OutgoingEmail } from "../src/domain/outgoing";
+import { MessageId, type ResolvedEmail } from "../src/domain/outgoing";
 
 const recipient = (email: string, name?: string) => ({
   email: EmailAddress.make(email),
   ...(name === undefined ? {} : { name }),
 });
 
-const email = (overrides: Partial<OutgoingEmail>): OutgoingEmail => ({
+const email = (overrides: Partial<ResolvedEmail>): ResolvedEmail => ({
   from: recipient("olive@acme.test", "Olive Owner"),
   to: [recipient("maya@fund.example", "Maya Chen")],
   cc: [],

@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { index, pgTable, text } from "drizzle-orm/pg-core";
+import { index, jsonb, pgTable, text } from "drizzle-orm/pg-core";
 import { user } from "../auth/users";
 import { mailAccount } from "../mail/accounts";
 import { instant, organizationId, sameTenant } from "../mail/columns";
@@ -23,6 +23,7 @@ export const composeDraft = pgTable(
     subject: text("subject").notNull().default(""),
     body: text("body").notNull().default(""),
     fromAddress: text("from_address"),
+    attachments: jsonb("attachments").notNull().default(sql`'[]'::jsonb`),
     outboxId: text("outbox_id").references(() => mailOutbox.id, {
       onDelete: "set null",
     }),

@@ -8,6 +8,7 @@ import {
 } from "@effect/platform";
 import { Effect, Layer } from "effect";
 import { errorEnvelope } from "../http/error-envelope";
+import { removeAttachment, uploadAttachment } from "./mail/attachments";
 import { AuthenticationLive } from "./mail/authentication";
 import {
   createCompose,
@@ -99,6 +100,15 @@ const OutboxLive = HttpApiBuilder.group(AvazalApi, "outbox", (handlers) =>
     .handle("scheduled", listScheduledSends)
 );
 
+const AttachmentsLive = HttpApiBuilder.group(
+  AvazalApi,
+  "attachments",
+  (handlers) =>
+    handlers
+      .handle("upload", uploadAttachment)
+      .handle("remove", removeAttachment)
+);
+
 const MailEventsLive = HttpApiBuilder.group(
   AvazalApi,
   "mailEvents",
@@ -145,6 +155,7 @@ const ApiLive = Layer.mergeAll(
         DraftsLive,
         ComposeLive,
         OutboxLive,
+        AttachmentsLive,
         MailEventsLive,
         MailSettingsLive,
         SendingHealthLive,

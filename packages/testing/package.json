@@ -8,6 +8,7 @@
     "./effect-test": "./src/effect-test.ts",
     "./fixtures": "./src/fixtures.ts",
     "./test-database": "./src/test-database.ts",
+    "./test-bucket": "./src/test-bucket.ts",
     "./test-queue": "./src/test-queue.ts",
     "./pubsub-signer": "./src/pubsub-signer.ts"
   },
@@ -19,6 +20,7 @@
   },
   "dependencies": {
     "@avazal/db": "workspace:*",
+    "@aws-sdk/client-s3": "catalog:",
     "@aws-sdk/client-sqs": "catalog:",
     "drizzle-orm": "catalog:",
     "effect": "catalog:",

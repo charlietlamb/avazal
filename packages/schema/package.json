@@ -5,6 +5,8 @@
   "type": "module",
   "exports": {
     "./api": "./src/api.ts",
+    "./attachment": "./src/attachment.ts",
+    "./attachments-api": "./src/attachments-api.ts",
     "./avazal-api": "./src/avazal-api.ts",
     "./mail": "./src/mail.ts",
     "./mail-settings": "./src/mail-settings.ts",

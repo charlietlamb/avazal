@@ -15,7 +15,7 @@ import { Clock, Duration, Effect, Option, Schema } from "effect";
 import type { MailAccountId } from "../domain/account";
 import type { SyncCursor } from "../domain/cursor";
 import { Transient } from "../domain/errors";
-import type { MessageId, OutgoingEmail } from "../domain/outgoing";
+import type { MessageId, ResolvedEmail } from "../domain/outgoing";
 import type {
   MailProviderShape,
   ProviderMailbox,
@@ -39,7 +39,7 @@ const optionalHeader = (name: string, value: string | undefined) =>
 
 const decodeEmail = Schema.decodeUnknown(EmailAddress);
 
-const addressHeader = (recipients: OutgoingEmail["cc"]) =>
+const addressHeader = (recipients: ResolvedEmail["cc"]) =>
   recipients.map(formatAddress).join(", ");
 
 export const makeSandboxProvider = Effect.gen(function* () {
@@ -94,7 +94,7 @@ export const makeSandboxProvider = Effect.gen(function* () {
       Effect.annotateLogs({ accountId })
     );
 
-  const record = (accountId: MailAccountId, email: OutgoingEmail) =>
+  const record = (accountId: MailAccountId, email: ResolvedEmail) =>
     Effect.gen(function* () {
       const account = yield* store.load(accountId);
       if (!account) {
@@ -150,6 +150,16 @@ export const makeSandboxProvider = Effect.gen(function* () {
         ],
         at
       );
+      yield* Effect.logInfo("sandbox send recorded").pipe(
+        Effect.annotateLogs({
+          providerMessageId,
+          attachments: email.attachments.length,
+          attachmentBytes: email.attachments.reduce(
+            (total, file) => total + file.bytes.byteLength,
+            0
+          ),
+        })
+      );
       return { providerMessageId, providerThreadId };
     }).pipe(
       Effect.withSpan("SandboxProvider.send"),
@@ -195,6 +205,7 @@ export const makeSandboxProvider = Effect.gen(function* () {
     listPage: () =>
       Effect.succeed({ providerMessageIds: [], nextPageToken: undefined }),
     fetchMessages: () => Effect.succeed([]),
+    fetchAttachments: () => Effect.succeed([]),
     fetchBodies: () => Effect.succeed([]),
     modify: () => Effect.void,
     findByMessageId: (messageId) => findSent(accountId, messageId),

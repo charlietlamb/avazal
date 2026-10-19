@@ -1,0 +1,2 @@
+ALTER TABLE "mail_compose_drafts" ADD COLUMN "attachments" jsonb DEFAULT '[]'::jsonb NOT NULL;--> statement-breakpoint
+CREATE INDEX "mail_outbox_provider_message_idx" ON "mail_outbox" USING btree ("provider_message_id") WHERE "mail_outbox"."provider_message_id" is not null;

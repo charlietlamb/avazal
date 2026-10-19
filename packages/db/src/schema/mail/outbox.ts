@@ -40,6 +40,9 @@ export const mailOutbox = pgTable(
       [mailAccount.id, mailAccount.userId]
     ),
     index("mail_outbox_status_send_at_idx").on(table.status, table.sendAt),
+    index("mail_outbox_provider_message_idx")
+      .on(table.providerMessageId)
+      .where(sql`${table.providerMessageId} is not null`),
     index("mail_outbox_unsettled_idx")
       .on(table.updatedAt)
       .where(sql`${table.settledAt} is null`),

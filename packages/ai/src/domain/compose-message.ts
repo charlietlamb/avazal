@@ -25,5 +25,5 @@ export const composeMessage = (
   subject: fields.subject.trim(),
   body: { text: withSignature(fields.body, sender.signature) },
   messageId: sender.messageId,
-  attachments: [],
+  attachments: fields.attachments,
 });

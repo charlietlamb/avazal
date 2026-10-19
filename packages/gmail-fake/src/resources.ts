@@ -1,4 +1,9 @@
-import type { HistoryChange, Mailbox, StoredMessage } from "./mailbox";
+import type {
+  HistoryChange,
+  Mailbox,
+  StoredFile,
+  StoredMessage,
+} from "./mailbox";
 
 export type MessageFormat = "minimal" | "metadata" | "full";
 
@@ -22,6 +27,38 @@ const textPart = (mimeType: string, partId: string, text: string) => ({
   body: { size: Buffer.byteLength(text), data: base64Url(text) },
 });
 
+const childId = (partId: string, index: number) =>
+  partId === "" ? String(index) : `${partId}.${index}`;
+
+const bodyPayload = (message: StoredMessage, partId: string) =>
+  message.html === undefined
+    ? textPart("text/plain", partId, message.text)
+    : {
+        partId,
+        mimeType: "multipart/alternative",
+        filename: "",
+        headers: [],
+        body: { size: 0 },
+        parts: [
+          textPart("text/plain", childId(partId, 0), message.text),
+          textPart("text/html", childId(partId, 1), message.html),
+        ],
+      };
+
+const filePart = (file: StoredFile, partId: string) => ({
+  partId,
+  mimeType: file.contentType,
+  filename: file.filename,
+  headers: [
+    { name: "Content-Type", value: file.contentType },
+    { name: "Content-Disposition", value: "attachment" },
+  ],
+  body: {
+    attachmentId: file.attachmentId,
+    size: Buffer.from(file.data, "base64url").length,
+  },
+});
+
 const fullPayload = (message: StoredMessage) => {
   if (message.payload !== undefined) {
     return {
@@ -29,22 +66,20 @@ const fullPayload = (message: StoredMessage) => {
       headers: [...headersOf(message), ...(message.payload.headers ?? [])],
     };
   }
-  return message.html === undefined
-    ? {
-        ...textPart("text/plain", "", message.text),
-        headers: headersOf(message),
-      }
-    : {
-        partId: "",
-        mimeType: "multipart/alternative",
-        filename: "",
-        headers: headersOf(message),
-        body: { size: 0 },
-        parts: [
-          textPart("text/plain", "0", message.text),
-          textPart("text/html", "1", message.html),
-        ],
-      };
+  if (message.files.length === 0) {
+    return { ...bodyPayload(message, ""), headers: headersOf(message) };
+  }
+  return {
+    partId: "",
+    mimeType: "multipart/mixed",
+    filename: "",
+    headers: headersOf(message),
+    body: { size: 0 },
+    parts: [
+      bodyPayload(message, "0"),
+      ...message.files.map((file, index) => filePart(file, String(index + 1))),
+    ],
+  };
 };
 
 export const messageRef = (message: {

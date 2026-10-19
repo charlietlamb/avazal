@@ -1,5 +1,7 @@
+import { ListBucketsCommand } from "@aws-sdk/client-s3";
 import { ListQueuesCommand } from "@aws-sdk/client-sqs";
 import { Console, Effect } from "effect";
+import { localstackS3, TEST_BUCKET_PREFIX } from "./test-bucket";
 import {
   adminDatabaseUrl,
   adminQuery,
@@ -28,8 +30,23 @@ const leakedQueues = Effect.gen(function* () {
   return QueueUrls ?? [];
 });
 
+const leakedBuckets = Effect.gen(function* () {
+  const client = localstackS3(yield* localstackUrl);
+  const { Buckets } = yield* Effect.promise(() =>
+    client.send(new ListBucketsCommand({}))
+  );
+  client.destroy();
+  return (Buckets ?? []).flatMap(({ Name }) =>
+    Name?.startsWith(TEST_BUCKET_PREFIX) ? [Name] : []
+  );
+});
+
 const program = Effect.gen(function* () {
-  const leaks = [...(yield* leakedDatabases), ...(yield* leakedQueues)];
+  const leaks = [
+    ...(yield* leakedDatabases),
+    ...(yield* leakedQueues),
+    ...(yield* leakedBuckets),
+  ];
   yield* Console.log(`test resources left behind: ${leaks.length}`);
   for (const leak of leaks) {
     yield* Console.log(leak);

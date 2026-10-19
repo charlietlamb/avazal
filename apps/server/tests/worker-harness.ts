@@ -41,6 +41,7 @@ import { OutboxConfig } from "@avazal/mail/outbox-config";
 import { OutboxRepositoryLive } from "@avazal/mail/outbox-repository";
 import { ReadyMessagesNoop } from "@avazal/mail/ready-messages";
 import { SendAsLive } from "@avazal/mail/send-as";
+import { TestAttachmentStore } from "@avazal/mail/test-attachment-store";
 import { TestOutboxQueue } from "@avazal/mail/test-outbox-queue";
 import { browserSession, signUp } from "@avazal/testing/auth-session";
 import { TestDatabase } from "@avazal/testing/test-database";
@@ -101,7 +102,8 @@ const Infrastructure = Layer.mergeAll(
   FetchHttpClient.layer,
   TestJobQueue,
   TestOutboxQueue,
-  TestDnsResolver({ mx: { [ANY_HOST]: ["mx.fake.test"] } })
+  TestDnsResolver({ mx: { [ANY_HOST]: ["mx.fake.test"] } }),
+  TestAttachmentStore
 ).pipe(Layer.provideMerge(Layer.mergeAll(TestDatabase, GmailFakeLive)));
 
 const jev = makeJevMemory((request) =>

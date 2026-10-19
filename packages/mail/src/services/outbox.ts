@@ -8,6 +8,11 @@ import {
 import { Clock, Context, Duration, Effect, Layer, Option, Order } from "effect";
 import type { MailAccountId } from "../domain/account";
 import {
+  type AttachmentRejection,
+  AttachmentUnavailable,
+  overLimit,
+} from "../domain/attachment";
+import {
   AlreadySent,
   InvalidSendTime,
   MailboxNeedsReconnect,
@@ -19,6 +24,7 @@ import {
 import type { OutgoingEmail } from "../domain/outgoing";
 import { MailAccounts } from "../repositories/mail-accounts";
 import { OutboxRepository } from "../repositories/outbox";
+import { AttachmentStore } from "./attachment-store";
 import { OutboxConfig } from "./outbox-config";
 import { makeDelivery } from "./outbox-delivery";
 import { OutboxQueue } from "./outbox-queue";
@@ -44,7 +50,7 @@ export interface OutboxShape {
     request: OutboxRequest
   ) => Effect.Effect<
     SendAccepted,
-    SourceBusy | MailboxNeedsReconnect | InvalidSendTime
+    SourceBusy | MailboxNeedsReconnect | InvalidSendTime | AttachmentRejection
   >;
   readonly get: (
     actor: Session,
@@ -89,6 +95,8 @@ const ownedBy = (actor: Session) => (entry: OutboxEntry) =>
   entry.organizationId === actor.organizationId &&
   entry.userId === actor.userId;
 
+const HEAD_CONCURRENCY = 4;
+
 const make = Effect.gen(function* () {
   const repository = yield* OutboxRepository;
   const accounts = yield* MailAccounts;
@@ -96,6 +104,29 @@ const make = Effect.gen(function* () {
   const settle = yield* makeSettle;
   const config = yield* OutboxConfig;
   const delivery = yield* makeDelivery;
+  const store = yield* AttachmentStore;
+
+  const verifyAttachments = (actor: Session, email: OutgoingEmail) =>
+    Effect.gen(function* () {
+      const tooLarge = overLimit(email.attachments);
+      if (Option.isSome(tooLarge)) {
+        return yield* tooLarge.value;
+      }
+      yield* Effect.forEach(
+        email.attachments,
+        (attachment) =>
+          store.head(actor, attachment.key).pipe(
+            Effect.map(Option.exists(({ size }) => size === attachment.size)),
+            Effect.catchTag("ForeignAttachment", () => Effect.succeed(false)),
+            Effect.flatMap((available) =>
+              available
+                ? Effect.void
+                : new AttachmentUnavailable({ filename: attachment.filename })
+            )
+          ),
+        { concurrency: HEAD_CONCURRENCY, discard: true }
+      );
+    });
 
   const wake = (id: OutboxId, delay: Duration.Duration) =>
     queue
@@ -122,6 +153,7 @@ const make = Effect.gen(function* () {
       if (account?._tag === "ReauthRequired") {
         return yield* new MailboxNeedsReconnect();
       }
+      yield* verifyAttachments(actor, request.email);
       const now = yield* currentDate;
       if (request.sendAt !== undefined) {
         yield* checkSendAt(request.sendAt, now);

@@ -1,6 +1,7 @@
 import type { Database } from "@avazal/db/client";
 import { composeDraft, mailAccount, user } from "@avazal/db/schema";
 import { MailAccountId } from "@avazal/mail/account";
+import { Attachment } from "@avazal/schema/attachment";
 import type { Session } from "@avazal/schema/mail";
 import {
   ComposeDraft,
@@ -31,6 +32,7 @@ const decodeDraft = Schema.decodeUnknownSync(
   Schema.Struct({ ...ComposeDraft.fields, updatedAt: Schema.DateFromSelf })
 );
 const decodeSender = Schema.decodeUnknownSync(SenderMailbox);
+const encodeAttachments = Schema.encodeSync(Schema.Array(Attachment));
 
 const draftColumns = {
   id: composeDraft.id,
@@ -41,6 +43,7 @@ const draftColumns = {
   bcc: composeDraft.bcc,
   subject: composeDraft.subject,
   body: composeDraft.body,
+  attachments: composeDraft.attachments,
   updatedAt: composeDraft.updatedAt,
 };
 
@@ -58,6 +61,7 @@ const fieldValues = (fields: ComposeFields) => ({
   bcc: fields.bcc.map(formatAddress),
   subject: fields.subject,
   body: fields.body,
+  attachments: encodeAttachments(fields.attachments),
 });
 
 const ownedBy = (owner: Session) =>

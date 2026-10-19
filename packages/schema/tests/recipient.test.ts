@@ -143,6 +143,7 @@ describe("RecipientInput", () => {
       ...wire,
       from: null,
       to: ["Ada <ada@example.com>"],
+      attachments: [],
     });
     expect(
       Schema.decodeUnknownSync(ComposeFields)({

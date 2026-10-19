@@ -186,7 +186,7 @@ it.live(ServicesHarness, 90_000)("Outbox against gmail-fake", (it) => {
         const claimed = yield* repository.claim(outboxId, claimedAt, claimedAt);
         yield* (yield* MailProvider)
           .mailbox(sender.accountId, "realtime")
-          .send(email)
+          .send({ ...email, attachments: [] })
           .pipe(Effect.orDie);
 
         yield* wait(Duration.toMillis(TEST_OUTBOX_CONFIG.lease) + 100);
@@ -298,6 +298,7 @@ it.live(ServicesHarness, 90_000)("Compose through the outbox", (it) => {
           bcc: [],
           subject: "Undo me",
           body: "Not yet.",
+          attachments: [],
         });
         const listed = Effect.map(compose.list(sender.owner), (drafts) =>
           drafts.map(({ subject }) => subject)
@@ -341,6 +342,7 @@ it.live(ServicesHarness, 90_000)("Compose through the outbox", (it) => {
           bcc: [],
           subject: "Crash before settle",
           body: "Once.",
+          attachments: [],
         });
         const { outboxId } = yield* compose.send(sender.owner, draft.id, {});
         const now = new Date(yield* Clock.currentTimeMillis);

@@ -5,6 +5,12 @@
   "type": "module",
   "exports": {
     "./account": "./src/domain/account.ts",
+    "./attachment-domain": "./src/domain/attachment.ts",
+    "./attachment-store": "./src/services/attachment-store.ts",
+    "./attachment-store-memory": "./src/services/attachment-store-memory.ts",
+    "./forward-attachments": "./src/services/forward-attachments.ts",
+    "./s3-attachment-store": "./src/services/s3-attachment-store.ts",
+    "./test-attachment-store": "./src/services/test-attachment-store.ts",
     "./cursor": "./src/domain/cursor.ts",
     "./errors": "./src/domain/errors.ts",
     "./events": "./src/domain/events.ts",
@@ -46,6 +52,8 @@
     "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "catalog:",
+    "@aws-sdk/s3-request-presigner": "catalog:",
     "@avazal/auth": "workspace:*",
     "@avazal/db": "workspace:*",
     "@avazal/ids": "workspace:*",

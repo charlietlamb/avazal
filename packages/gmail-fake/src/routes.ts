@@ -43,6 +43,7 @@ export interface FakeState {
 }
 
 const API_PREFIX = "/gmail/v1/users/me";
+const UPLOAD_SEND_PATH = "/upload/gmail/v1/users/me/messages/send";
 const WATCH_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 const apiError = (code: number, status: string, message: string) =>
@@ -172,15 +173,17 @@ const senderOf = (state: FakeState, from: string | undefined) => {
     : state.mailbox.emailAddress;
 };
 
-const createOutgoing = async (context: RouteContext, label: string) => {
-  const body = await readJson(context.request);
-  const draft = (body.message ?? body) as Record<string, unknown>;
-  const outgoing = parseOutgoing(
-    Buffer.from(String(draft.raw ?? ""), "base64url").toString()
-  );
-  const message = context.state.mailbox.deliver(
+const storeOutgoing = (
+  state: FakeState,
+  now: number,
+  raw: string,
+  threadId: unknown,
+  label: string
+) => {
+  const outgoing = parseOutgoing(raw);
+  const message = state.mailbox.deliver(
     {
-      from: senderOf(context.state, outgoing.from),
+      from: senderOf(state, outgoing.from),
       to: outgoing.to,
       ...(outgoing.cc === undefined ? {} : { cc: outgoing.cc }),
       ...(outgoing.bcc === undefined ? {} : { bcc: outgoing.bcc }),
@@ -191,15 +194,61 @@ const createOutgoing = async (context: RouteContext, label: string) => {
       ...(outgoing.html === undefined ? {} : { html: outgoing.html }),
       subject: outgoing.subject,
       text: outgoing.text,
-      threadId: typeof draft.threadId === "string" ? draft.threadId : undefined,
+      files: outgoing.files,
+      threadId: typeof threadId === "string" ? threadId : undefined,
       labelIds: [label],
     },
-    context.now
+    now
   );
   if (label === "SENT") {
-    context.state.sent.push(message);
+    state.sent.push(message);
   }
   return message;
+};
+
+const createOutgoing = async (context: RouteContext, label: string) => {
+  const body = await readJson(context.request);
+  const draft = (body.message ?? body) as Record<string, unknown>;
+  return storeOutgoing(
+    context.state,
+    context.now,
+    Buffer.from(String(draft.raw ?? ""), "base64url").toString(),
+    draft.threadId,
+    label
+  );
+};
+
+const RELATED_BOUNDARY = /boundary="?([^";]+)"?/i;
+const PART_HEAD = /\r?\n\r?\n/;
+const PART_EDGE = /^\r?\n|\r?\n$/g;
+
+const relatedParts = (contentType: string, body: string) => {
+  const boundary = contentType.match(RELATED_BOUNDARY)?.[1] ?? "";
+  return body
+    .split(`--${boundary}`)
+    .slice(1, -1)
+    .map((part) => {
+      const trimmed = part.replace(PART_EDGE, "");
+      const split = trimmed.search(PART_HEAD);
+      const head = trimmed.slice(0, split).toLowerCase();
+      const content = trimmed.slice(split).replace(PART_HEAD, "");
+      return { head, content };
+    });
+};
+
+const uploadSend = async (state: FakeState, request: Request, now: number) => {
+  const parts = relatedParts(
+    request.headers.get("content-type") ?? "",
+    await request.text()
+  );
+  const metadata = parts.find(({ head }) => head.includes("application/json"));
+  const raw = parts.find(({ head }) => head.includes("message/rfc822"));
+  if (metadata === undefined || raw === undefined) {
+    return apiError(400, "INVALID_ARGUMENT", "Expected metadata and a message");
+  }
+  const { threadId } = JSON.parse(metadata.content) as Record<string, unknown>;
+  const message = storeOutgoing(state, now, raw.content, threadId, "SENT");
+  return Response.json({ ...messageRef(message), labelIds: message.labelIds });
 };
 
 interface RouteContext {
@@ -566,6 +615,15 @@ export const handle = (state: FakeState, request: Request, now: number) => {
     return guarded(state, request, now, () =>
       batchResponse(state, request, now)
     );
+  }
+  if (url.pathname === UPLOAD_SEND_PATH && request.method === "POST") {
+    state.requests.push({ method: "POST", path: url.pathname });
+    if (url.searchParams.get("uploadType") !== "multipart") {
+      return Promise.resolve(
+        apiError(400, "INVALID_ARGUMENT", "Expected uploadType=multipart")
+      );
+    }
+    return guarded(state, request, now, () => uploadSend(state, request, now));
   }
   if (url.pathname.startsWith(API_PREFIX)) {
     state.requests.push({ method: request.method, path: url.pathname });

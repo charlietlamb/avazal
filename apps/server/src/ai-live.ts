@@ -22,6 +22,7 @@ import { OutboxLive } from "@avazal/mail/outbox";
 import { OutboxConfigLive } from "@avazal/mail/outbox-config";
 import { OutboxQueueLive } from "@avazal/mail/outbox-queue";
 import { OutboxRepositoryLive } from "@avazal/mail/outbox-repository";
+import { AttachmentStoreLive } from "@avazal/mail/s3-attachment-store";
 import { SendAsLive } from "@avazal/mail/send-as";
 import { Layer } from "effect";
 
@@ -44,6 +45,7 @@ export const AiLive = Layer.mergeAll(
       OutboxRepositoryLive,
       OutboxQueueLive,
       OutboxConfigLive,
+      AttachmentStoreLive,
       AiStoreLive,
       LabelStoreLive,
       DraftStoreLive,

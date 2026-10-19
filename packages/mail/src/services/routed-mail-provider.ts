@@ -33,6 +33,7 @@ const mailboxVia = (
       )) as unknown as ProviderMailbox[K];
   return {
     ensureWatch: via("ensureWatch"),
+    fetchAttachments: via("fetchAttachments"),
     fetchBodies: via("fetchBodies"),
     fetchMessages: via("fetchMessages"),
     findByMessageId: via("findByMessageId"),

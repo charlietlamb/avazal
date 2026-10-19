@@ -127,6 +127,13 @@
       "when": 1792428876122,
       "tag": "0017_mail_sending_domain_first_check",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1792432719639,
+      "tag": "0018_mail_attachments",
+      "breakpoints": true
     }
   ]
 }

@@ -1,5 +1,6 @@
 import { makeBrandedId } from "@avazal/ids";
 import type { MailAccountId } from "@avazal/mail/account";
+import type { AttachmentRejection } from "@avazal/mail/attachment-domain";
 import type { SendRefused, SendUnconfirmed } from "@avazal/mail/errors";
 import type { ProviderError } from "@avazal/mail/mail-provider";
 import { Outbox } from "@avazal/mail/outbox";
@@ -85,6 +86,7 @@ export interface ComposeShape {
     | InvalidSendTime
     | SendRefused
     | SendUnconfirmed
+    | AttachmentRejection
     | ProviderError
   >;
   readonly senders: (

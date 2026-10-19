@@ -9,6 +9,7 @@ import { GmailFake, GmailFakeLive } from "@avazal/gmail-fake";
 import { JobQueue, Outcome } from "@avazal/jobs";
 import { TestJobQueue } from "@avazal/jobs/test-job-queue";
 import { MailAccountId } from "@avazal/mail/account";
+import { AttachmentStoreMemory } from "@avazal/mail/attachment-store-memory";
 import { DeliveryReportsNoop } from "@avazal/mail/delivery-reports";
 import { decodeMailJob } from "@avazal/mail/jobs";
 import { MailAccounts, MailAccountsLive } from "@avazal/mail/mail-accounts";
@@ -104,6 +105,7 @@ const Foundation = Layer.mergeAll(
   TestJobQueue,
   TestAiQueue,
   TestOutboxQueue,
+  AttachmentStoreMemory,
   Layer.succeed(
     SecretBox,
     makeSecretBox(Redacted.make("test-secret-at-least-32-characters-long"))

@@ -6,6 +6,7 @@ import {
   HttpApiSchema,
 } from "@effect/platform";
 import { Context, Schema } from "effect";
+import { AttachmentsTooLarge, InvalidAttachment } from "./attachment";
 import {
   NoOrganization,
   RateLimited,
@@ -271,6 +272,8 @@ export class DraftsApi extends HttpApiGroup.make("drafts")
       .addError(HttpApiError.BadRequest)
       .addError(HttpApiError.Conflict)
       .addError(InvalidSendTime)
+      .addError(AttachmentsTooLarge)
+      .addError(InvalidAttachment)
       .addError(ReconnectRequired)
       .addError(RateLimited)
       .addError(ServerUnreachable)
@@ -358,6 +361,8 @@ export class ComposeApi extends HttpApiGroup.make("compose")
       .addError(InvalidRecipients)
       .addError(InvalidSender)
       .addError(InvalidSendTime)
+      .addError(AttachmentsTooLarge)
+      .addError(InvalidAttachment)
       .addError(NoMailbox)
       .addError(ReconnectRequired)
       .addError(RateLimited)
