@@ -1,5 +1,5 @@
 import type { ComposeDraft } from "@avazal/schema/mail-ai";
-import { MailLink } from "@/components/mail/mail-link";
+import { ListRow } from "@/components/mail/list-row";
 import { summarizeCompose } from "@/mail/compose-summary";
 import { listTime } from "@/mail/mail-time";
 
@@ -16,12 +16,11 @@ export function ComposeDraftRow({
 }) {
   const summary = summarizeCompose(draft);
   return (
-    <MailLink
-      aria-current={selected ? "true" : undefined}
-      className="flex flex-col gap-[3px] rounded-lg px-3 py-2.5 transition-colors duration-100 hover:bg-selected/60 data-focused:bg-selected"
-      data-focused={focused || undefined}
-      data-thread={draft.id}
+    <ListRow
+      focused={focused}
       go={{ compose: draft.id }}
+      id={draft.id}
+      selected={selected}
     >
       <span className="flex items-center justify-between gap-3">
         <span className="flex min-w-0 items-center gap-2">
@@ -45,6 +44,6 @@ export function ComposeDraftRow({
       <span className="truncate pl-3.5 text-ink-faint text-xs leading-4">
         {summary.preview}
       </span>
-    </MailLink>
+    </ListRow>
   );
 }

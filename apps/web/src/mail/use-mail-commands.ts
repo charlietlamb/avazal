@@ -15,9 +15,11 @@ const revealRow = (id: string | null) => {
   if (id === null) {
     return;
   }
-  document
-    .querySelector(`[data-thread="${CSS.escape(id)}"]`)
-    ?.scrollIntoView({ block: "nearest" });
+  const row = document.querySelector<HTMLElement>(
+    `[data-thread="${CSS.escape(id)}"]`
+  );
+  row?.focus({ preventScroll: true });
+  row?.scrollIntoView({ block: "nearest" });
 };
 
 export function useMailCommands({

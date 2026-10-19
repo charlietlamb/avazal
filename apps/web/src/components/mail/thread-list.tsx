@@ -35,27 +35,29 @@ export function ThreadList({
           {empty}
         </p>
       ) : null}
-      {composeDrafts.map((draft) => (
-        <ComposeDraftRow
-          draft={draft}
-          focused={draft.id === highlighted}
-          key={draft.id}
-          now={now}
-          selected={draft.id === selectedId}
-        />
-      ))}
-      {page.threads.map((thread) => (
-        <ThreadRow
-          focused={thread.id === highlighted}
-          key={thread.id}
-          labels={appliedLabels(thread.labels, page.labels).filter(
-            (label) => label.id !== viewLabelId
-          )}
-          now={now}
-          selected={thread.id === selectedId}
-          thread={thread}
-        />
-      ))}
+      <ul aria-label="Threads" className="flex flex-col">
+        {composeDrafts.map((draft) => (
+          <ComposeDraftRow
+            draft={draft}
+            focused={draft.id === highlighted}
+            key={draft.id}
+            now={now}
+            selected={draft.id === selectedId}
+          />
+        ))}
+        {page.threads.map((thread) => (
+          <ThreadRow
+            focused={thread.id === highlighted}
+            key={thread.id}
+            labels={appliedLabels(thread.labels, page.labels).filter(
+              (label) => label.id !== viewLabelId
+            )}
+            now={now}
+            selected={thread.id === selectedId}
+            thread={thread}
+          />
+        ))}
+      </ul>
     </>
   );
 }
