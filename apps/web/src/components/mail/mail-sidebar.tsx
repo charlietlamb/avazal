@@ -1,7 +1,8 @@
 import type { InboxPage } from "@avazal/schema/mail";
 import { Sidebar } from "@avazal/ui/components/ui/sidebar";
 import { SidebarMenu } from "@avazal/ui/components/ui/sidebar-menu";
-import { NotepadIcon, TrayIcon } from "@phosphor-icons/react";
+import { ClockIcon, NotepadIcon, TrayIcon } from "@phosphor-icons/react";
+import { useQuery } from "@tanstack/react-query";
 import { ComposeButton } from "@/components/mail/compose-button";
 import { LabelDot } from "@/components/mail/label-dot";
 import { SidebarBrand } from "@/components/mail/sidebar-brand";
@@ -11,11 +12,14 @@ import {
   type SidebarUserInfo,
 } from "@/components/mail/sidebar-user";
 import { TabDot } from "@/components/mail/tab-dot";
+import { scheduledQuery } from "@/mail/mail-queries";
 import {
   isFolderView,
   isLabelView,
+  isScheduledView,
   isTabView,
   type MailView,
+  SCHEDULED_VIEW,
 } from "@/mail/mail-view";
 import { TAB_ORDER, TABS } from "@/mail/tabs";
 
@@ -29,6 +33,7 @@ export function MailSidebar({
   readonly view: MailView | null;
 }) {
   const unread = page?.unreadCounts;
+  const scheduled = useQuery(scheduledQuery()).data?.length;
   return (
     <Sidebar className="p-0" collapsible="offcanvas" variant="inset">
       <div className="flex h-full flex-col gap-4 px-2 pb-2.5">
@@ -50,6 +55,14 @@ export function MailSidebar({
             go={{ folder: "drafts" }}
             label="Drafts"
             marker={<NotepadIcon />}
+          />
+          <SidebarNavItem
+            active={view !== null && isScheduledView(view)}
+            count={scheduled || undefined}
+            countTone="muted"
+            go={SCHEDULED_VIEW}
+            label="Scheduled"
+            marker={<ClockIcon />}
           />
         </SidebarMenu>
         <div className="flex flex-col gap-px">

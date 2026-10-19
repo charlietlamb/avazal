@@ -12,6 +12,7 @@ type SendOrigin =
 
 export type SendPhase =
   | { readonly _tag: "Undoable" }
+  | { readonly _tag: "Scheduled" }
   | { readonly _tag: "Sending" }
   | { readonly _tag: "Retrying"; readonly retryAt: Date }
   | { readonly _tag: "Sent" }
@@ -34,6 +35,14 @@ export type SendEvent =
   | { readonly _tag: "Updated"; readonly update: OutboxUpdate };
 
 const SENDING: SendPhase = { _tag: "Sending" };
+
+export const firstPhase = (send: {
+  readonly sendAt: Date;
+  readonly undoUntil: Date;
+}): SendPhase =>
+  send.sendAt.getTime() > send.undoUntil.getTime()
+    ? { _tag: "Scheduled" }
+    : { _tag: "Undoable" };
 
 const TERMINAL = new Set<SendPhase["_tag"]>(["Sent", "Undone", "Failed"]);
 

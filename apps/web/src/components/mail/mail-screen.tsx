@@ -5,15 +5,16 @@ import { MailCommandsProvider } from "@/components/mail/mail-commands-provider";
 import { MailFrame, type MailFrameProps } from "@/components/mail/mail-frame";
 import { MailOverlays } from "@/components/mail/mail-overlays";
 import { MailUiProvider } from "@/components/mail/mail-ui-provider";
-import { listEntries } from "@/mail/list-entries";
+import { listEntries, scheduledEntries } from "@/mail/list-entries";
 import { MailActionsProvider } from "@/mail/mail-actions";
-import { composeListQuery } from "@/mail/mail-queries";
+import { composeListQuery, scheduledQuery } from "@/mail/mail-queries";
 import type { MailActions } from "@/mail/mail-state";
-import { isFolderView } from "@/mail/mail-view";
+import { isFolderView, isScheduledView } from "@/mail/mail-view";
 
 const SIDEBAR_STYLE = { "--sidebar-width": "232px" } as CSSProperties;
 
-export interface MailScreenProps extends Omit<MailFrameProps, "composeDrafts"> {
+export interface MailScreenProps
+  extends Omit<MailFrameProps, "composeDrafts" | "scheduled"> {
   readonly actions: MailActions;
 }
 
@@ -24,8 +25,11 @@ export function MailScreen({ actions, ...frame }: MailScreenProps) {
   const inDrafts = isFolderView(view);
   const { data } = useQuery(composeListQuery(inDrafts));
   const composeDrafts = inDrafts ? (data ?? []) : [];
+  const scheduled = useQuery(scheduledQuery()).data ?? null;
   const threads = page?.threads ?? [];
-  const entries = listEntries(threads, composeDrafts);
+  const entries = isScheduledView(view)
+    ? scheduledEntries(scheduled ?? [])
+    : listEntries(threads, composeDrafts);
   const openRow =
     threads.find((row) => row.id === threadId) ?? detail?.thread ?? null;
   return (
@@ -40,7 +44,11 @@ export function MailScreen({ actions, ...frame }: MailScreenProps) {
             entries={entries}
             openUnread={openRow?.unread ?? false}
           >
-            <MailFrame {...frame} composeDrafts={composeDrafts} />
+            <MailFrame
+              {...frame}
+              composeDrafts={composeDrafts}
+              scheduled={scheduled}
+            />
             <MailOverlays
               detail={detail}
               entries={entries}

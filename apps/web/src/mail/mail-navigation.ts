@@ -1,3 +1,4 @@
+import type { OutboxId } from "@avazal/schema/outbox";
 import { useNavigate } from "@tanstack/react-router";
 import { useCallback } from "react";
 import type { ComposeTarget } from "@/mail/mail-search";
@@ -6,9 +7,14 @@ import type { MailView } from "@/mail/mail-view";
 export type MailTarget =
   | MailView
   | { readonly thread: string | undefined }
-  | { readonly compose: ComposeTarget | undefined };
+  | { readonly compose: ComposeTarget | undefined }
+  | { readonly send: OutboxId | undefined };
 
-const CLOSED = { thread: undefined, compose: undefined } as const;
+const CLOSED = {
+  thread: undefined,
+  compose: undefined,
+  send: undefined,
+} as const;
 
 export const patchSearch =
   (target: MailTarget) =>
@@ -28,10 +34,16 @@ export const patchSearch =
     if ("folder" in target) {
       return { ...prev, ...CLOSED, folder: target.folder, label: undefined };
     }
-    if ("compose" in target) {
-      return { ...prev, compose: target.compose, thread: undefined };
+    if ("scheduled" in target) {
+      return { ...prev, ...CLOSED, folder: "scheduled", label: undefined };
     }
-    return { ...prev, thread: target.thread, compose: undefined };
+    if ("compose" in target) {
+      return { ...prev, ...CLOSED, compose: target.compose };
+    }
+    if ("send" in target) {
+      return { ...prev, ...CLOSED, send: target.send };
+    }
+    return { ...prev, ...CLOSED, thread: target.thread };
   };
 
 const patchAll =

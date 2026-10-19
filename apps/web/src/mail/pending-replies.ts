@@ -27,6 +27,7 @@ export const pendingReplyMessage = (
 const showsMessage = (send: TrackedSend, threadId: string) =>
   send.origin.kind === "reply" &&
   send.origin.threadId === threadId &&
+  send.phase._tag !== "Scheduled" &&
   (!isSettledPhase(send.phase) || send.phase._tag === "Sent");
 
 const ingested = (messages: readonly ThreadMessage[], pending: ThreadMessage) =>

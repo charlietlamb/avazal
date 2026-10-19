@@ -1,3 +1,4 @@
+import type { OutboxId } from "@avazal/schema/outbox";
 import { useRouterState } from "@tanstack/react-router";
 import {
   type ComposeTarget,
@@ -9,6 +10,7 @@ import type { MailView } from "@/mail/mail-view";
 
 export interface MailRoute {
   readonly compose: ComposeTarget | null;
+  readonly sendId: OutboxId | null;
   readonly threadId: string | null;
   readonly view: MailView;
 }
@@ -19,6 +21,7 @@ export const parseMailRoute = (search: MailSearchInput): MailRoute => {
     view: mailView(parsed),
     threadId: parsed.thread ?? null,
     compose: parsed.compose ?? null,
+    sendId: parsed.send ?? null,
   };
 };
 

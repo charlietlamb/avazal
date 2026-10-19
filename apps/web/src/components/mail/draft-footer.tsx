@@ -2,6 +2,7 @@ import type { ThreadDetail } from "@avazal/schema/mail-ai";
 import { Button } from "@avazal/ui/components/button";
 import { useMutation } from "@tanstack/react-query";
 import { SendButton } from "@/components/mail/send-button";
+import { SendLaterButton } from "@/components/mail/send-later-button";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { useMailActions } from "@/mail/mail-actions";
 
@@ -22,6 +23,7 @@ const footerNote = (
 export function DraftFooter({
   detail,
   onRegenerate,
+  onSchedule,
   onSend,
   reason,
   regenerationFailed,
@@ -31,6 +33,7 @@ export function DraftFooter({
 }: {
   readonly detail: ThreadDetail;
   readonly onRegenerate: () => void;
+  readonly onSchedule: (at: Date) => void;
   readonly onSend: () => void;
   readonly reason: string | null;
   readonly regenerationFailed: boolean;
@@ -50,6 +53,7 @@ export function DraftFooter({
   return (
     <div className="flex items-center gap-1.5 px-2.5 pb-2.5">
       <SendButton disabled={stale} onSend={onSend} sending={sending} />
+      <SendLaterButton disabled={stale || sending} onSchedule={onSchedule} />
       <p
         aria-live="polite"
         className="min-w-0 flex-1 truncate pl-1.5 text-[13px] text-ink-muted leading-4"

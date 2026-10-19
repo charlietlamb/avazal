@@ -120,11 +120,17 @@ const draftsIntro = (count: number): ReaderIntro => ({
   hints: browseWhen(count),
 });
 
+const scheduledIntro = (count: number): ReaderIntro => ({
+  title: count === 0 ? "Nothing scheduled" : plural(count, "send", "sends"),
+  subtitle: "Mail you set to send later",
+  hints: count > 0 ? BROWSE : ELSEWHERE,
+});
+
 export const viewIntro = (
   view: MailView,
   label: SmartLabel | null,
   page: InboxPage | null,
-  composeCount = 0
+  listedCount = 0
 ): ReaderIntro | null => {
   if (!page?.mailboxes.length) {
     return null;
@@ -132,6 +138,7 @@ export const viewIntro = (
   return matchView<ReaderIntro | null>(view, {
     tab: (tab) => readerIntro(tab, page.counts, draftsToReview(page.threads)),
     label: () => (label ? labelIntro(label, page.threads.length) : null),
-    folder: () => draftsIntro(page.threads.length + composeCount),
+    folder: () => draftsIntro(page.threads.length + listedCount),
+    scheduled: () => scheduledIntro(listedCount),
   });
 };

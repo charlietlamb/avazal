@@ -19,7 +19,13 @@ export interface FolderView {
   readonly folder: Folder;
 }
 
-export type MailView = TabView | LabelView | FolderView;
+export interface ScheduledView {
+  readonly scheduled: true;
+}
+
+export const SCHEDULED_VIEW: ScheduledView = { scheduled: true };
+
+export type MailView = TabView | LabelView | FolderView | ScheduledView;
 
 export const isLabelView = (view: MailView): view is LabelView =>
   "label" in view;
@@ -29,15 +35,22 @@ export const isFolderView = (view: MailView): view is FolderView =>
 
 export const isTabView = (view: MailView): view is TabView => "tab" in view;
 
+export const isScheduledView = (view: MailView): view is ScheduledView =>
+  "scheduled" in view;
+
 interface ViewCases<A> {
   readonly folder: (folder: Folder) => A;
   readonly label: (label: SmartLabelId) => A;
+  readonly scheduled: () => A;
   readonly tab: (tab: Tab) => A;
 }
 
 export const matchView = <A>(view: MailView, cases: ViewCases<A>): A => {
   if (isFolderView(view)) {
     return cases.folder(view.folder);
+  }
+  if (isScheduledView(view)) {
+    return cases.scheduled();
   }
   if (isLabelView(view)) {
     return cases.label(view.label);
@@ -58,6 +71,7 @@ export const viewTitle = (view: MailView, label: SmartLabel | null) =>
     tab: (tab) => TABS[tab].label,
     label: () => label?.name ?? "Label",
     folder: (folder) => FOLDERS[folder].label,
+    scheduled: () => "Scheduled",
   });
 
 export const viewEmpty = (view: MailView, label: SmartLabel | null) =>
@@ -66,4 +80,5 @@ export const viewEmpty = (view: MailView, label: SmartLabel | null) =>
     label: () =>
       label ? `Nothing labeled ${label.name} yet` : "This label is gone",
     folder: (folder) => FOLDERS[folder].empty,
+    scheduled: () => "Nothing scheduled",
   });

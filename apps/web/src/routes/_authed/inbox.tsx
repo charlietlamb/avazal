@@ -12,6 +12,7 @@ function InboxRoute() {
   return (
     <MailPage
       compose={search.compose ?? null}
+      sendId={search.send ?? null}
       threadId={search.thread ?? null}
       view={mailView(search)}
     />

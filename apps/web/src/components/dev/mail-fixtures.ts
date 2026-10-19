@@ -96,6 +96,7 @@ const inView = (view: MailView) => (detail: ThreadDetail) =>
     tab: (tab) => detail.thread.tab === tab,
     label: (label) => detail.thread.labels.includes(label),
     folder: () => hasDraftToReview(detail.thread),
+    scheduled: () => false,
   });
 
 const pageFor = (

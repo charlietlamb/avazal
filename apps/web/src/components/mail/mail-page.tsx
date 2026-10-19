@@ -1,3 +1,4 @@
+import type { OutboxId } from "@avazal/schema/outbox";
 import { MailScreen } from "@/components/mail/mail-screen";
 import { startGmailConnect } from "@/errors/show-error-toast";
 import { useSessionUser } from "@/lib/auth-client";
@@ -15,10 +16,12 @@ import { useThreadLabel } from "@/mail/use-thread-label";
 
 export function MailPage({
   compose,
+  sendId,
   threadId,
   view,
 }: {
   readonly compose: ComposeTarget | null;
+  readonly sendId: OutboxId | null;
   readonly threadId: string | null;
   readonly view: MailView;
 }) {
@@ -51,6 +54,7 @@ export function MailPage({
       compose={compose}
       inbox={inbox}
       now={now}
+      sendId={sendId}
       thread={thread}
       threadId={threadId}
       user={user}

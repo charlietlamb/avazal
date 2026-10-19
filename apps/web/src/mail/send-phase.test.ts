@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { ComposeDraftId } from "@avazal/schema/mail-ai";
 import { OutboxId, type OutboxUpdate } from "@avazal/schema/outbox";
 import {
+  firstPhase,
   latestUndoable,
   nextPhase,
   recipientLabel,
@@ -78,6 +79,23 @@ describe("nextPhase", () => {
     ]);
   });
 
+  test("a send due after its undo window starts scheduled and skips the undo window", () => {
+    const scheduled = firstPhase({ sendAt: AT(3600), undoUntil: AT(5) });
+    expect([
+      firstPhase({ sendAt: AT(5), undoUntil: AT(5) }),
+      scheduled,
+      nextPhase(scheduled, { _tag: "WindowClosed" }),
+      nextPhase(scheduled, update({ sendAt: AT(7200) })),
+      nextPhase(scheduled, update({ status: "sending", attempts: 1 })),
+    ]).toEqual([
+      { _tag: "Undoable" },
+      { _tag: "Scheduled" },
+      { _tag: "Scheduled" },
+      { _tag: "Scheduled" },
+      { _tag: "Sending" },
+    ]);
+  });
+
   test("a settled send ignores late events", () => {
     expect([
       replay([update({ status: "sent", attempts: 1 }), { _tag: "Undone" }]),
@@ -88,7 +106,7 @@ describe("nextPhase", () => {
 
 describe("sendToastView", () => {
   test("the undo window shows Undo with the time left on the bar", () => {
-    expect(sendToastView(send({ _tag: "Undoable" }), 2000)).toEqual({
+    expect(sendToastView(send({ _tag: "Undoable" }), 2000, "UTC")).toEqual({
       action: null,
       duration: Number.POSITIVE_INFINITY,
       key: "undo",
@@ -101,7 +119,9 @@ describe("sendToastView", () => {
   });
 
   test("past the window the toast keeps spinning without Undo", () => {
-    expect(sendToastView(send({ _tag: "Undoable" }), 5000)).toMatchObject({
+    expect(
+      sendToastView(send({ _tag: "Undoable" }), 5000, "UTC")
+    ).toMatchObject({
       key: "sending",
       undoable: false,
       progress: null,
@@ -131,8 +151,12 @@ describe("sendToastView", () => {
       send({ _tag: "Failed", reconnect: true }),
       send({ _tag: "Failed", reconnect: false }),
       send({ _tag: "Undone" }),
+      {
+        ...send({ _tag: "Scheduled" }),
+        sendAt: new Date("1970-01-02T08:00:00Z"),
+      },
     ].map((tracked) => {
-      const view = sendToastView(tracked, 6000);
+      const view = sendToastView(tracked, 6000, "UTC");
       return view && [view.title, view.action, view.duration];
     });
 
@@ -143,6 +167,7 @@ describe("sendToastView", () => {
       ["Not sent. Reconnect Gmail", "reconnect", Number.POSITIVE_INFINITY],
       ["Couldn't send to Ada Lovelace", "openDraft", Number.POSITIVE_INFINITY],
       null,
+      ["Sends tomorrow at 8:00 AM", "scheduled", 4000],
     ]);
   });
 });

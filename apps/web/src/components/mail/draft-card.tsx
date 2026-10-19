@@ -61,6 +61,7 @@ export function DraftCard({
       <DraftFooter
         detail={detail}
         onRegenerate={composer.regenerate}
+        onSchedule={composer.scheduleSend}
         onSend={composer.attemptSend}
         reason={composer.reason}
         regenerationFailed={draft.regenerationFailedAt !== null}

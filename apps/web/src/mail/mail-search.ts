@@ -4,9 +4,10 @@ import {
   SmartLabelId,
   Tab,
 } from "@avazal/schema/mail-ai";
+import { OutboxId } from "@avazal/schema/outbox";
 import type { SearchSchemaInput } from "@tanstack/react-router";
 import { Option, Schema } from "effect";
-import type { MailView } from "@/mail/mail-view";
+import { type MailView, SCHEDULED_VIEW } from "@/mail/mail-view";
 import { DEFAULT_TAB } from "@/mail/tabs";
 
 export const ComposeTarget = Schema.Union(
@@ -15,23 +16,29 @@ export const ComposeTarget = Schema.Union(
 );
 export type ComposeTarget = typeof ComposeTarget.Type;
 
+const MailFolder = Schema.Union(Folder, Schema.Literal("scheduled"));
+type MailFolder = typeof MailFolder.Type;
+
 export interface MailSearch {
   readonly compose?: ComposeTarget;
-  readonly folder?: Folder;
+  readonly folder?: MailFolder;
   readonly label?: SmartLabelId;
+  readonly send?: OutboxId;
   readonly tab: Tab;
   readonly thread?: string;
 }
 
 const decodeTab = Schema.decodeUnknownOption(Tab);
 const decodeLabel = Schema.decodeUnknownOption(SmartLabelId);
-const decodeFolder = Schema.decodeUnknownOption(Folder);
+const decodeFolder = Schema.decodeUnknownOption(MailFolder);
 const decodeCompose = Schema.decodeUnknownOption(ComposeTarget);
+const decodeSend = Schema.decodeUnknownOption(OutboxId);
 
 export interface MailSearchInput extends SearchSchemaInput {
   readonly compose?: unknown;
   readonly folder?: unknown;
   readonly label?: unknown;
+  readonly send?: unknown;
   readonly tab?: unknown;
   readonly thread?: unknown;
 }
@@ -41,6 +48,10 @@ export const validateMailSearch = (search: MailSearchInput): MailSearch => {
   const label = Option.getOrUndefined(decodeLabel(search.label));
   const folder = Option.getOrUndefined(decodeFolder(search.folder));
   const compose = Option.getOrUndefined(decodeCompose(search.compose));
+  const send =
+    folder === "scheduled"
+      ? Option.getOrUndefined(decodeSend(search.send))
+      : undefined;
   const thread =
     typeof search.thread === "string" && search.thread.length > 0
       ? search.thread
@@ -51,10 +62,14 @@ export const validateMailSearch = (search: MailSearchInput): MailSearch => {
     ...(folder ? { folder } : {}),
     ...(compose ? { compose } : {}),
     ...(thread && !compose ? { thread } : {}),
+    ...(send && !compose && !thread ? { send } : {}),
   };
 };
 
 export const mailView = (search: MailSearch): MailView => {
+  if (search.folder === "scheduled") {
+    return SCHEDULED_VIEW;
+  }
   if (search.folder) {
     return { folder: search.folder };
   }

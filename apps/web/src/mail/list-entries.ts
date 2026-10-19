@@ -1,4 +1,5 @@
 import type { ComposeDraft, ThreadRow } from "@avazal/schema/mail-ai";
+import type { ScheduledSend } from "@avazal/schema/outbox-api";
 import type { MailTarget } from "@/mail/mail-navigation";
 import { actionTarget } from "@/mail/thread-navigation";
 
@@ -23,6 +24,15 @@ export const listEntries = (
     thread: true,
   })),
 ];
+
+export const scheduledEntries = (
+  sends: readonly ScheduledSend[]
+): readonly ListEntry[] =>
+  sends.map((send) => ({
+    id: send.id,
+    target: { send: send.id },
+    thread: false,
+  }));
 
 export const threadTarget = (
   entries: readonly ListEntry[],

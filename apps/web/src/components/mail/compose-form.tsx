@@ -83,6 +83,7 @@ export function ComposeForm({
       <ComposeFooter
         notice={compose.notice}
         onDiscard={compose.discard}
+        onSchedule={compose.scheduleSend}
         onSend={compose.attemptSend}
         sending={compose.sending}
       />

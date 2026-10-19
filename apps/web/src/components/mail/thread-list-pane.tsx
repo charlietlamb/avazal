@@ -1,17 +1,19 @@
 import type { ComposeDraft, SmartLabel } from "@avazal/schema/mail-ai";
+import type { ScheduledSend } from "@avazal/schema/outbox-api";
 import { cn } from "@avazal/ui/lib/utils";
 import { FolderViewHeader } from "@/components/mail/folder-view-header";
+import { InboxListBody } from "@/components/mail/inbox-list-body";
 import { InboxTabs } from "@/components/mail/inbox-tabs";
 import { LabelViewHeader } from "@/components/mail/label-view-header";
-import { RetryMessage } from "@/components/mail/retry-message";
-import { ThreadList } from "@/components/mail/thread-list";
-import { ThreadRowSkeletons } from "@/components/mail/thread-row-skeletons";
+import { ScheduledList } from "@/components/mail/scheduled-list";
 import type { InboxState } from "@/mail/mail-state";
 import {
   isLabelView,
+  isScheduledView,
   type MailView,
   matchView,
   viewEmpty,
+  viewTitle,
 } from "@/mail/mail-view";
 
 export function ThreadListPane({
@@ -21,6 +23,7 @@ export function ThreadListPane({
   label,
   now,
   readerOpen,
+  scheduled,
   selectedId,
   view,
 }: {
@@ -30,9 +33,11 @@ export function ThreadListPane({
   readonly label: SmartLabel | null;
   readonly now: Date;
   readonly readerOpen: boolean;
+  readonly scheduled: readonly ScheduledSend[] | null;
   readonly selectedId: string | null;
   readonly view: MailView;
 }) {
+  const empty = viewEmpty(view, label);
   return (
     <aside
       className={cn(
@@ -44,27 +49,30 @@ export function ThreadListPane({
         {matchView(view, {
           tab: (tab) => <InboxTabs tab={tab} />,
           label: () => <LabelViewHeader label={label} />,
-          folder: (folder) => <FolderViewHeader folder={folder} />,
+          folder: () => <FolderViewHeader title={viewTitle(view, label)} />,
+          scheduled: () => <FolderViewHeader title={viewTitle(view, label)} />,
         })}
       </header>
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-1.5">
-        {inbox.status === "loading" ? <ThreadRowSkeletons /> : null}
-        {inbox.status === "error" ? (
-          <div className="px-3 py-2.5">
-            <RetryMessage error={inbox.error} subject="your inbox" />
-          </div>
-        ) : null}
-        {inbox.status === "ready" ? (
-          <ThreadList
+        {isScheduledView(view) ? (
+          <ScheduledList
+            cursor={cursor}
+            empty={empty}
+            now={now}
+            selectedId={selectedId}
+            sends={scheduled}
+          />
+        ) : (
+          <InboxListBody
             composeDrafts={composeDrafts}
             cursor={cursor}
-            empty={viewEmpty(view, label)}
+            empty={empty}
+            inbox={inbox}
             now={now}
-            page={inbox.page}
             selectedId={selectedId}
             viewLabelId={isLabelView(view) ? view.label : null}
           />
-        ) : null}
+        )}
       </div>
     </aside>
   );

@@ -7,6 +7,7 @@ import {
 } from "@avazal/schema/mail-ai";
 import { Schema } from "effect";
 import { type MailView, matchView } from "@/mail/mail-view";
+import { DEFAULT_TAB } from "@/mail/tabs";
 
 const INBOX_LIMIT = 100;
 
@@ -58,6 +59,7 @@ const viewParam = (view: MailView): [string, string] =>
     tab: (tab) => ["tab", tab],
     label: (label) => ["label", label],
     folder: (folder) => ["folder", folder],
+    scheduled: () => ["tab", DEFAULT_TAB],
   });
 
 export const fetchInboxPage = async (view: MailView) => {

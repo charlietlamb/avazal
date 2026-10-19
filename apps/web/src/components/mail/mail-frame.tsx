@@ -1,4 +1,6 @@
 import type { ComposeDraft } from "@avazal/schema/mail-ai";
+import type { OutboxId } from "@avazal/schema/outbox";
+import type { ScheduledSend } from "@avazal/schema/outbox-api";
 import { ComposePane } from "@/components/mail/compose-pane";
 import { MailSidebar } from "@/components/mail/mail-sidebar";
 import { MailTopBar } from "@/components/mail/mail-top-bar";
@@ -22,6 +24,8 @@ export interface MailFrameProps {
   readonly composeDrafts: readonly ComposeDraft[];
   readonly inbox: InboxState;
   readonly now: Date;
+  readonly scheduled: readonly ScheduledSend[] | null;
+  readonly sendId: OutboxId | null;
   readonly thread: ThreadState;
   readonly threadId: string | null;
   readonly user: SidebarUserInfo | null;
@@ -33,6 +37,8 @@ export function MailFrame({
   composeDrafts,
   inbox,
   now,
+  scheduled,
+  sendId,
   thread,
   threadId,
   user,
@@ -59,8 +65,13 @@ export function MailFrame({
               inbox={inbox}
               label={label}
               now={now}
-              readerOpen={compose !== null || threadId !== null}
-              selectedId={compose === "new" ? null : (compose ?? threadId)}
+              readerOpen={
+                compose !== null || threadId !== null || sendId !== null
+              }
+              scheduled={scheduled}
+              selectedId={
+                compose === "new" ? null : (compose ?? threadId ?? sendId)
+              }
               view={view}
             />
           )}
@@ -71,6 +82,8 @@ export function MailFrame({
                 label={label}
                 now={now}
                 page={page}
+                scheduled={scheduled}
+                sendId={sendId}
                 thread={thread}
                 view={view}
               />

@@ -66,6 +66,7 @@ export function MailPreview({
         compose={compose}
         inbox={fixtureInbox(state, view, edits)}
         now={FIXTURE_NOW}
+        sendId={null}
         thread={fixtureThread(state, threadId, edits)}
         threadId={threadId}
         user={PREVIEW_USER}

@@ -86,7 +86,7 @@ describe("withPendingReplies", () => {
     ).toEqual(["m0", "m1", "pending:mout_1"]);
   });
 
-  test("drops undone and failed replies and other threads' replies", () => {
+  test("drops undone, failed, and scheduled replies and other threads' replies", () => {
     expect(
       ids(
         withPendingReplies(
@@ -94,6 +94,7 @@ describe("withPendingReplies", () => {
           [
             reply({ _tag: "Undone" }),
             reply({ _tag: "Failed", reconnect: true }),
+            reply({ _tag: "Scheduled" }),
             reply({ _tag: "Undoable" }, "thr_2"),
           ],
           "thr_1"

@@ -61,6 +61,10 @@ const ERROR_COPY: Record<AppErrorTag, ErrorCopy> = {
     title: "Too late to undo",
     description: "This email already went out.",
   },
+  InvalidSendTime: {
+    title: "Pick another time",
+    description: "Scheduled mail can go out any time in the next year.",
+  },
   InvalidRecipients: {
     title: "Some addresses can't receive mail",
     description: "Check the recipients and try again.",

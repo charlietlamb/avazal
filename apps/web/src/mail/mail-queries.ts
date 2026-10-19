@@ -9,6 +9,7 @@ import { fetchComposeDraft, listComposeDrafts } from "@/mail/compose-api";
 import { fetchLabels } from "@/mail/labels-api";
 import { fetchInboxPage, fetchThreadDetail } from "@/mail/mail-api";
 import type { MailView } from "@/mail/mail-view";
+import { listScheduledSends } from "@/mail/outbox-api";
 
 const MISSING_INLINE: ErrorMeta = { inlineErrors: ["NotFound"] };
 
@@ -46,6 +47,11 @@ export const composeQuery = (id: ComposeDraftId) =>
     queryFn: () => fetchComposeDraft(id),
     meta: MISSING_INLINE,
   });
+
+export const SCHEDULED_KEY = [...MAIL_KEY, "scheduled"] as const;
+
+export const scheduledQuery = () =>
+  queryOptions({ queryKey: SCHEDULED_KEY, queryFn: listScheduledSends });
 
 export const labelsQuery = () =>
   queryOptions({ queryKey: LABELS_KEY, queryFn: fetchLabels });

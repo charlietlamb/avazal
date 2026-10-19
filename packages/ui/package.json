@@ -24,6 +24,7 @@
     "cmdk": "catalog:",
     "date-fns": "catalog:",
     "next-themes": "catalog:",
+    "react-day-picker": "catalog:",
     "sonner": "catalog:",
     "tailwind-merge": "catalog:"
   },

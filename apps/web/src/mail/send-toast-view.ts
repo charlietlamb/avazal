@@ -1,6 +1,7 @@
+import { scheduledFor } from "@/mail/schedule-label";
 import type { TrackedSend } from "@/mail/send-phase";
 
-export type SendToastAction = "view" | "reconnect" | "openDraft";
+export type SendToastAction = "view" | "reconnect" | "openDraft" | "scheduled";
 
 export interface SendToastView {
   readonly action: SendToastAction | null;
@@ -12,11 +13,11 @@ export interface SendToastView {
   } | null;
   readonly spinning: boolean;
   readonly title: string;
-  readonly tone: "busy" | "done" | "problem";
+  readonly tone: "busy" | "done" | "scheduled" | "problem";
   readonly undoable: boolean;
 }
 
-const SENT_TOAST_MS = 4000;
+const SETTLED_TOAST_MS = 4000;
 
 const STICKY = Number.POSITIVE_INFINITY;
 
@@ -36,11 +37,23 @@ const secondsUntil = (at: Date, now: number) =>
 
 export const sendToastView = (
   send: TrackedSend,
-  now: number
+  now: number,
+  timeZone: string
 ): SendToastView | null => {
   const { phase, recipient } = send;
   const sending = `Sending to ${recipient}…`;
   switch (phase._tag) {
+    case "Scheduled":
+      return {
+        ...busy(
+          `Sends ${scheduledFor(send.sendAt, new Date(now), timeZone)}`,
+          "scheduled"
+        ),
+        action: "scheduled",
+        duration: SETTLED_TOAST_MS,
+        spinning: false,
+        tone: "scheduled",
+      };
     case "Undoable": {
       const remainingMs = send.undoUntil.getTime() - now;
       if (remainingMs <= 0) {
@@ -69,7 +82,7 @@ export const sendToastView = (
       return {
         ...busy(`Sent to ${recipient}`, "sent"),
         action: send.origin.kind === "reply" ? "view" : null,
-        duration: SENT_TOAST_MS,
+        duration: SETTLED_TOAST_MS,
         spinning: false,
         tone: "done",
       };
@@ -96,4 +109,16 @@ export const SEND_ACTION_LABELS: Record<SendToastAction, string> = {
   view: "View",
   reconnect: "Reconnect",
   openDraft: "Open draft",
+  scheduled: "View",
 };
+
+export const noticeView = (
+  title: string,
+  action: SendToastAction | null
+): SendToastView => ({
+  ...busy(title, "notice"),
+  action,
+  duration: SETTLED_TOAST_MS,
+  spinning: false,
+  tone: "done",
+});

@@ -107,7 +107,7 @@ export function useDraftComposer({
     },
   }));
 
-  const attemptSend = () => {
+  const submit = (sendAt: Date | undefined) => {
     const check = sendCheck(segments, { draftId: draft.id, stale });
     if (check.kind === "blocked") {
       setAttempted(true);
@@ -118,11 +118,15 @@ export function useDraftComposer({
       gate
         .run(async () => {
           autosave.drop();
-          await send.mutateAsync(check.reply);
+          await send.mutateAsync(
+            sendAt === undefined ? check.reply : { ...check.reply, sendAt }
+          );
         })
         .catch(() => undefined);
     }
   };
+
+  const attemptSend = () => submit(undefined);
 
   const regenerate = async () => {
     await autosave.flush();
@@ -157,6 +161,7 @@ export function useDraftComposer({
     attemptSend,
     regenerate,
     reason: attempted ? sendBlockedReason(segments) : null,
+    scheduleSend: (at: Date) => submit(at),
     send,
     sendFailed:
       send.error !== null &&

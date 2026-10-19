@@ -1,5 +1,6 @@
 import type { OutboxId, OutboxUpdate } from "@avazal/schema/outbox";
 import {
+  firstPhase,
   isSettledPhase,
   nextPhase,
   type SendEvent,
@@ -44,12 +45,11 @@ const makeSendTracker = (
       };
     },
     track: (send: NewSend) => {
-      publish(
-        new Map(sends).set(send.outboxId, {
-          ...send,
-          phase: { _tag: "Undoable" },
-        })
-      );
+      const phase = firstPhase(send);
+      publish(new Map(sends).set(send.outboxId, { ...send, phase }));
+      if (phase._tag !== "Undoable") {
+        return;
+      }
       schedule(
         () => advance(send.outboxId, { _tag: "WindowClosed" }),
         Math.max(0, send.undoUntil.getTime() - clock())

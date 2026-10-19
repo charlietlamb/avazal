@@ -40,6 +40,22 @@ describe("toAppError", () => {
     });
   });
 
+  test("decodes a send time the server refused", () => {
+    expect(
+      toAppError(
+        failed(422, {
+          _tag: "InvalidSendTime",
+          message: "Pick a time in the next year",
+          reason: "past",
+        })
+      )
+    ).toEqual({
+      _tag: "InvalidSendTime",
+      message: "Pick a time in the next year",
+      traceId: null,
+    });
+  });
+
   test("keeps the fields a tag carries", () => {
     expect(
       toAppError(failed(429, { _tag: "RateLimited", retryAfterSeconds: 30 }))

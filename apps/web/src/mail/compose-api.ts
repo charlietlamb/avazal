@@ -1,6 +1,6 @@
 import { InvalidRecipients, NoMailbox } from "@avazal/schema/mail";
 import { ComposeDraft, type ComposeDraftId } from "@avazal/schema/mail-ai";
-import { SendAccepted } from "@avazal/schema/outbox";
+import { SendAccepted, SendOptions } from "@avazal/schema/outbox";
 import { Option, Schema } from "effect";
 import type { ComposeInput } from "@/mail/compose-saver";
 import {
@@ -15,6 +15,7 @@ const COMPOSE_PATH = "/v1/mail/compose";
 const decodeDraft = Schema.decodeUnknownSync(ComposeDraft);
 const decodeDrafts = Schema.decodeUnknownSync(Schema.Array(ComposeDraft));
 const decodeAccepted = Schema.decodeUnknownSync(SendAccepted);
+const encodeOptions = Schema.encodeSync(SendOptions);
 const decodeProblem = Schema.decodeUnknownOption(
   Schema.Union(NoMailbox, InvalidRecipients)
 );
@@ -49,8 +50,14 @@ export const removeComposeDraft = async (id: ComposeDraftId) => {
   await request(draftPath(id), { method: "DELETE" });
 };
 
-export const sendComposeDraft = async (id: ComposeDraftId) => {
-  const response = await request(`${draftPath(id)}/send`, { method: "POST" });
+export const sendComposeDraft = async (
+  id: ComposeDraftId,
+  options: SendOptions
+) => {
+  const response = await request(
+    `${draftPath(id)}/send`,
+    jsonBody("POST", encodeOptions(options))
+  );
   return decodeAccepted(await response.json());
 };
 

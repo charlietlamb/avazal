@@ -51,11 +51,17 @@ import { useMailUi } from "@/mail/use-mail-ui";
 
 type CopyRow = Exclude<RecipientRow, "to">;
 
+interface ComposeSend {
+  readonly fields: ComposeInput;
+  readonly sendAt: Date | undefined;
+}
+
 const SEND_ERRORS: ErrorMeta = {
   inlineErrors: [
     "BadRequest",
     "Conflict",
     "InvalidRecipients",
+    "InvalidSendTime",
     "NoMailbox",
     "NotFound",
     "Unknown",
@@ -151,17 +157,20 @@ export function useComposeForm(draft: ComposeDraft | null) {
 
   const send = useMutation({
     meta: SEND_ERRORS,
-    mutationFn: async (fields: ComposeInput) => {
+    mutationFn: async ({ fields, sendAt }: ComposeSend) => {
       const id = await saver.flush(fields);
       if (id === null) {
         throw new Error("The draft was not saved");
       }
-      const accepted = await sendComposeDraft(id).catch((error: unknown) => {
-        if (!isNotFound(error)) {
-          throw error;
+      const options = sendAt === undefined ? {} : { sendAt };
+      const accepted = await sendComposeDraft(id, options).catch(
+        (error: unknown) => {
+          if (!isNotFound(error)) {
+            throw error;
+          }
+          return null;
         }
-        return null;
-      });
+      );
       if (accepted !== null) {
         sendTracker.track(composeSend(id, fields.to, accepted, new Date()));
       }
@@ -179,7 +188,7 @@ export function useComposeForm(draft: ComposeDraft | null) {
     },
   });
 
-  const attemptSend = () => {
+  const submit = (sendAt: Date | undefined) => {
     if (send.isPending) {
       return;
     }
@@ -193,8 +202,10 @@ export function useComposeForm(draft: ComposeDraft | null) {
       form.setFieldValue(row, plan.fields[row]);
     }
     form.setFieldValue("typed", NO_TYPED);
-    send.mutate(plan.fields);
+    send.mutate({ fields: plan.fields, sendAt });
   };
+
+  const attemptSend = () => submit(undefined);
 
   const discard = () => {
     saver.discard().finally(() => refreshMail(queryClient));
@@ -215,6 +226,7 @@ export function useComposeForm(draft: ComposeDraft | null) {
     form,
     inputs,
     notice,
+    scheduleSend: (at: Date) => submit(at),
     sending: send.isPending,
     shown,
     toggle: (row: CopyRow) =>
