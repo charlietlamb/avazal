@@ -14,6 +14,8 @@ export interface Tracked {
   readonly selector: string;
 }
 
+const FRAME_LIMIT = 1000;
+
 type Frame = Record<string, readonly [number, number]>;
 
 interface FrameWindow {
@@ -51,33 +53,37 @@ export const boxesOf = (page: Page, tracked: readonly Tracked[]) =>
   }, tracked);
 
 export const startFrames = (page: Page, tracked: readonly Tracked[]) =>
-  page.evaluate((entries) => {
-    const store = window as FrameWindow;
-    store.__frames = [];
-    store.__framesOn = true;
-    const tick = () => {
-      if (!store.__framesOn) {
-        return;
-      }
-      const frame: Frame = {};
-      for (const { key, selector } of entries) {
-        document.querySelectorAll(selector).forEach((element, index) => {
-          const id = element.getAttribute("data-message") ?? String(index);
-          const rect = element.getBoundingClientRect();
-          if (rect.width === 0 && rect.height === 0) {
-            return;
-          }
-          frame[`${key}:${id}`] = [
-            Math.round(rect.top * 10) / 10,
-            Math.round(rect.height * 10) / 10,
-          ];
-        });
-      }
-      store.__frames?.push(frame);
+  page.evaluate(
+    ([entries, FRAME_LIMIT_MS]) => {
+      const store = window as FrameWindow;
+      store.__frames = [];
+      store.__framesOn = true;
+      const started = performance.now();
+      const tick = () => {
+        if (!store.__framesOn || performance.now() - started > FRAME_LIMIT_MS) {
+          return;
+        }
+        const frame: Frame = {};
+        for (const { key, selector } of entries) {
+          document.querySelectorAll(selector).forEach((element, index) => {
+            const id = element.getAttribute("data-message") ?? String(index);
+            const rect = element.getBoundingClientRect();
+            if (rect.width === 0 && rect.height === 0) {
+              return;
+            }
+            frame[`${key}:${id}`] = [
+              Math.round(rect.top * 10) / 10,
+              Math.round(rect.height * 10) / 10,
+            ];
+          });
+        }
+        store.__frames?.push(frame);
+        requestAnimationFrame(tick);
+      };
       requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
-  }, tracked);
+    },
+    [tracked, FRAME_LIMIT] as const
+  );
 
 export const stopFrames = (page: Page): Promise<Frame[]> =>
   page.evaluate(() => {

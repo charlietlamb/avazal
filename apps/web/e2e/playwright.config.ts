@@ -25,6 +25,7 @@ export default defineConfig({
     ...devices["Desktop Chrome"],
     baseURL: webUrl,
     viewport: { width: 1440, height: 1000 },
+    contextOptions: { reducedMotion: "reduce" },
     storageState: AUTH_STATE,
     trace: "retain-on-failure",
     reducedMotion: "reduce",
