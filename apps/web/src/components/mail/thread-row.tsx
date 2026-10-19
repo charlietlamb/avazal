@@ -35,7 +35,7 @@ export function ThreadRow({
       id={thread.id}
       selected={selected}
     >
-      <span className="flex items-center justify-between gap-3">
+      <span className="flex h-4 items-center justify-between gap-3">
         <span className="flex min-w-0 items-center gap-2">
           <span
             className={cn(

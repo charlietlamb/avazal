@@ -22,7 +22,7 @@ export function ComposeDraftRow({
       id={draft.id}
       selected={selected}
     >
-      <span className="flex items-center justify-between gap-3">
+      <span className="flex h-4 items-center justify-between gap-3">
         <span className="flex min-w-0 items-center gap-2">
           <span className="size-1.5 shrink-0" />
           <span className="truncate font-medium text-[13px] text-ink-secondary leading-4">
