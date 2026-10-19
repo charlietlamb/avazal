@@ -49,8 +49,8 @@ test("remote images stay blocked until Show images, cid images always show", asy
   await serveRemoteImages(page);
   await openThread(page, "updates", "Your weekly PostHog digest");
   const frame = emailFrame(page);
-  await expect(page.getByText("2 remote images hidden")).toBeVisible();
-  await expect(frame.locator("img[data-blocked-src]")).toHaveCount(2);
+  await expect(page.getByText("1 remote image hidden")).toBeVisible();
+  await expect(frame.locator("img[data-blocked-src]")).toHaveCount(1);
   await expect(frame.locator("img[alt=PostHog]")).toHaveAttribute(
     "src",
     PNG_DATA_URI
@@ -58,7 +58,7 @@ test("remote images stay blocked until Show images, cid images always show", asy
   expect(remote).toEqual([]);
 
   await page.getByRole("button", { name: "Show images" }).click();
-  await expect(page.getByText("remote images hidden")).toHaveCount(0);
+  await expect(page.getByText("remote image hidden")).toHaveCount(0);
   await expect(frame.locator("img[data-blocked-src]")).toHaveCount(0);
   await expect
     .poll(() =>
@@ -70,6 +70,51 @@ test("remote images stay blocked until Show images, cid images always show", asy
   expect(remote).toContain(
     "https://images.avazal.test/posthog/hero-week-42.png"
   );
+  expect(remote.filter((url) => url.includes("t.posthog.example"))).toEqual([]);
+  await expect(frame.locator("img[width='1']")).toHaveCount(0);
+});
+
+test("simple HTML with a tracking pixel takes the app surface and typography", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ colorScheme: "dark" });
+  await context.addInitScript(() => localStorage.setItem("theme", "dark"));
+  const page = await context.newPage();
+  const remote: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().startsWith("https://")) {
+      remote.push(request.url());
+    }
+  });
+  await openThread(page, "other", "Personal Slashy Vid (pls open)");
+  const frameBox = page.locator("[data-testid=email-frame]");
+  await expect(frameBox).toHaveAttribute("data-surface", "app");
+  await expect(page.getByText("remote image hidden")).toHaveCount(0);
+  const paragraph = emailFrame(page).locator("p").first();
+  await expect(paragraph).toHaveText("Hey Charlie,");
+  await expect(emailFrame(page).locator("img")).toHaveCount(0);
+  const style = await paragraph.evaluate((element) => {
+    const computed = getComputedStyle(element);
+    return {
+      family: computed.fontFamily,
+      size: computed.fontSize,
+      lineHeight: computed.lineHeight,
+    };
+  });
+  expect(style.family).toContain("Geist Variable");
+  expect([style.size, style.lineHeight]).toEqual(["14px", "22px"]);
+  const header = await page.locator("article header").first().boundingBox();
+  const body = await frameBox.boundingBox();
+  expect(Math.round(body?.x ?? 0)).toBe(Math.round((header?.x ?? 0) + 38));
+  expect(remote).toEqual([]);
+  await context.close();
+});
+
+test("the paper surface pads designed mail", async ({ page }) => {
+  await openThread(page, "updates", "Your weekly PostHog digest");
+  const paper = page.locator("[data-testid=email-frame]");
+  await expect(paper).toHaveAttribute("data-surface", "paper");
+  await expect(paper).toHaveCSS("padding", "24px");
 });
 
 test("links open in a new tab without an opener or referrer", async ({

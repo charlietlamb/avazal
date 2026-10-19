@@ -45,6 +45,12 @@ export const CORPUS: readonly CorpusEmail[] = [
     kind: "html",
   },
   {
+    slug: "slashy-simple-html",
+    tab: "other",
+    subject: "Personal Slashy Vid (pls open)",
+    kind: "html",
+  },
+  {
     slug: "personal-plain",
     tab: "other",
     subject: "Dinner on the 28th",
@@ -121,6 +127,7 @@ export const CORPUS: readonly CorpusEmail[] = [
 
 export const VISUAL: readonly string[] = [
   "posthog-digest",
+  "slashy-simple-html",
   "personal-plain",
   "gmail-reply-thread",
   "multi-paragraph-plain",

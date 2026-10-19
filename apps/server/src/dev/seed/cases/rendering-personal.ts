@@ -182,6 +182,52 @@ const withAttachments: SeedThread = {
   ],
 };
 
+const SLASHY_HTML = `<div dir="ltr" style="font-size: 16px; line-height: 1.6; color: #111111;">
+<p>Hey Charlie,</p>
+<p>I recorded a quick personal video showing how Slashy would plug into Avazal. It's under two minutes.</p>
+<p><b>• Drafts that sound like you</b><br><b>• Follow-ups that send themselves</b><br><b>• Works inside the Gmail you already use</b></p>
+<p>Watch it here: <a href="https://slashy.example/v/charlie-avazal">slashy.example/v/charlie-avazal</a></p>
+<p><span style="background-color: transparent;">Happy to set up a call if it looks useful: <a href="https://cal.example/harsha">grab a slot</a>.</span></p>
+<p>Harsha<br><i>Founder, Slashy</i></p>
+<table cellpadding="0" cellspacing="0" border="0" style="margin-top: 16px;"><tr><td style="color: #8a8a8a; font-size: 12px;">Sent with <a href="https://slashy.example" style="color: #8a8a8a;">Slashy</a></td></tr></table>
+<img src="https://t.slashy.example/o/7c1e9a.gif" width="1" height="1" alt="" style="display: block; border: 0; width: 1px; height: 1px;">
+</div>`;
+
+const SLASHY_TEXT = `Hey Charlie,
+
+I recorded a quick personal video showing how Slashy would plug into Avazal. It's under two minutes.
+
+* Drafts that sound like you
+* Follow-ups that send themselves
+* Works inside the Gmail you already use
+
+Watch it here: https://slashy.example/v/charlie-avazal
+
+Happy to set up a call if it looks useful: https://cal.example/harsha
+
+Harsha
+Founder, Slashy
+
+Sent with Slashy`;
+
+const slashy: SeedThread = {
+  subject: "Personal Slashy Vid (pls open)",
+  triage: "other",
+  messages: [
+    {
+      from: person("Harsha", "harsha@slashy.example"),
+      to: [TEST_OWNER],
+      ago: "4 hours",
+      unread: true,
+      mime: {
+        snippet:
+          "Hey Charlie, I recorded a quick personal video showing how Slashy would plug into Avazal. It&#39;s under two minutes.",
+        payload: alternative(plain(SLASHY_TEXT), html(SLASHY_HTML)),
+      },
+    },
+  ],
+};
+
 const latin1: SeedThread = {
   subject: "Réunion à Genève",
   triage: "other",
@@ -258,6 +304,7 @@ const rtl: SeedThread = {
 
 export const RENDERING_PERSONAL: readonly SeedThread[] = [
   priyaNote,
+  slashy,
   launchThread,
   forwarded,
   withAttachments,
