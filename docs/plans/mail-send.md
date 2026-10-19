@@ -29,14 +29,14 @@ Today `ReplySender` and `Compose` in `@avazal/ai` each claim a two-minute lease,
 
 No behaviour change. The new types and encoder replace the old ones under the existing send paths.
 
-- [ ] `packages/mail/src/domain/outgoing.ts` with Effect Schema. `EmailAddress` is a branded, trimmed, lowercased string with one validation. `Recipient` is `{ email: EmailAddress, name?: string }`. `MessageId` is a branded `<id@domain>` string. `OutgoingEmail` is `from: Recipient`, `to: NonEmptyArray<Recipient>`, `cc`, `bcc`, `subject`, `body: { text, html? }`, `threading?: { providerThreadId, inReplyTo?, references? }`, `messageId`, `attachments: []` for now. Types derive with `typeof X.Type`. Evidence, schema unit tests for valid, invalid, and display-name addresses.
-- [ ] `RecipientInput` decodes `"Name <a@b.com>"` or a bare address at the HTTP edge into `Recipient`. The compose and reply payloads take `Recipient` arrays, so `checkRecipients` and its regex go away. Evidence, an invalid address returns 422 from the schema, not the service.
-- [ ] `packages/mail/src/domain/mime.ts` is pure. It encodes `OutgoingEmail` to RFC 5322 bytes. RFC 2047 encoded words for non-ASCII names and subjects, folding at 78 characters, `Date`, `Message-ID`, `From`, `MIME-Version`, `text/plain; charset=UTF-8` with quoted-printable for long or non-ASCII lines, and `multipart/alternative` when `html` is set. Bcc is never written. Evidence, snapshot tests of raw output and a property test that decodes headers back to the input.
-- [ ] `newMessageId(domain)` uses `@avazal/ids` and the sender's domain. Evidence, a seeded `Random` gives a stable id.
-- [ ] `ProviderMailbox.send` takes `OutgoingEmail`. `GmailProvider` encodes with `mime.ts` and posts `raw`. `SandboxProvider` records the same message and `Message-ID`. The Gmail adapter's `rawMessage` is deleted.
-- [ ] `ProviderMailbox.findByMessageId(messageId)` returns `Option<SentMessage>`. Gmail uses `messages.list?q=rfc822msgid:<id>` including sent and drafts. Sandbox and `gmail-fake` implement it. Evidence, adapter tests against `gmail-fake`.
-- [ ] `formatAddress`, `parseAddress`, `replyRecipients`, and `replyMessage` move to `@avazal/mail` domain and return `Recipient` and `OutgoingEmail`. `@avazal/ai` imports them. Evidence, existing reply and compose tests pass unchanged in behaviour.
-- [ ] No `as` casts on ids. `makeId("mcmp")` and account ids return branded types. Evidence, `git grep " as ComposeDraftId\| as MailAccountId"` is empty.
+- [x] `packages/mail/src/domain/outgoing.ts` with Effect Schema. `EmailAddress` is a branded, trimmed, lowercased string with one validation. `Recipient` is `{ email: EmailAddress, name?: string }`. `MessageId` is a branded `<id@domain>` string. `OutgoingEmail` is `from: Recipient`, `to: NonEmptyArray<Recipient>`, `cc`, `bcc`, `subject`, `body: { text, html? }`, `threading?: { providerThreadId, inReplyTo?, references? }`, `messageId`, `attachments: []` for now. Types derive with `typeof X.Type`. Evidence, schema unit tests for valid, invalid, and display-name addresses.
+- [x] `RecipientInput` decodes `"Name <a@b.com>"` or a bare address at the HTTP edge into `Recipient`. The compose and reply payloads take `Recipient` arrays, so `checkRecipients` and its regex go away. Evidence, an invalid address returns 422 from the schema, not the service. Built with 400: `@effect/platform` 0.97 decodes payloads before any handler or middleware and fixes `HttpApiDecodeError` at 400, so the schema rejection is 400 `HttpApiDecodeError`.
+- [x] `packages/mail/src/domain/mime.ts` is pure. It encodes `OutgoingEmail` to RFC 5322 bytes. RFC 2047 encoded words for non-ASCII names and subjects, folding at 78 characters, `Date`, `Message-ID`, `From`, `MIME-Version`, `text/plain; charset=UTF-8` with quoted-printable for long or non-ASCII lines, and `multipart/alternative` when `html` is set. Bcc is never written. Evidence, snapshot tests of raw output and a property test that decodes headers back to the input. The Gmail adapter alone writes `Bcc`, because Gmail reads recipients from the raw headers and strips `Bcc` before delivery.
+- [x] `newMessageId(domain)` uses `@avazal/ids` and the sender's domain. Evidence, a seeded `Random` gives a stable id.
+- [x] `ProviderMailbox.send` takes `OutgoingEmail`. `GmailProvider` encodes with `mime.ts` and posts `raw`. `SandboxProvider` records the same message and `Message-ID`. The Gmail adapter's `rawMessage` is deleted.
+- [x] `ProviderMailbox.findByMessageId(messageId)` returns `Option<SentMessage>`. Gmail uses `messages.list?q=rfc822msgid:<id>` including sent and drafts. Sandbox and `gmail-fake` implement it. Evidence, adapter tests against `gmail-fake`.
+- [x] `formatAddress`, `parseAddress`, `replyRecipients`, and `replyMessage` move to `@avazal/mail` domain and return `Recipient` and `OutgoingEmail`. `@avazal/ai` imports them. Evidence, existing reply and compose tests pass unchanged in behaviour.
+- [x] No `as` casts on ids. `makeId("mcmp")` and account ids return branded types. Evidence, `git grep " as ComposeDraftId\| as MailAccountId"` is empty.
 
 ## The outbox (SEND-1)
 
@@ -59,14 +59,14 @@ No behaviour change. The new types and encoder replace the old ones under the ex
 - [ ] `GET /v1/mail/outbox?status=scheduled` lists scheduled sends.
 - [ ] Transport errors are `Schema.TaggedError` in `schema` with statuses. `InvalidRecipients` 422, `NoMailbox` 409, `ReconnectRequired` 409, `AlreadySent` 409, `NotFound` 404. One mapper per domain. No `Effect.die` for provider errors anywhere in `apps/server/src/routes/mail`. Evidence, grep.
 - [ ] Web. ⌘↵ shows "Sending… Undo" for the window, `z` or the Undo button cancels and reopens the draft with its text intact. `outbox.updated` drives "Sent", a retrying state, and "Reconnect Gmail" on `ReconnectRequired`. The thread shows the sent message optimistically until sync ingests it. Evidence, Chrome walkthrough screenshots in light and dark.
-- [ ] Paper. Add the Sending/Undo toast and the failed and reconnect states to "Avazal · Screens" in light and dark before building them.
+- [ ] ~~Paper. Add the Sending/Undo toast and the failed and reconnect states to "Avazal · Screens" in light and dark before building them.~~ Dropped, per the user. The UI is built straight in the app with the existing tokens, using the existing Paper screens as reference only.
 
 ## Send later (SEND-3)
 
 - [ ] Compose and reply gain "Send later" with presets, later today, tomorrow morning, Monday morning, and a custom time in the user's time zone. Evidence, unit tests for preset times across a DST boundary.
 - [ ] Scheduled sends appear in a Scheduled view in the sidebar with a count, can be opened, edited, rescheduled, or cancelled. Editing a scheduled send cancels and re-enqueues.
 - [ ] A send scheduled more than 15 minutes out delivers within a minute of `send_at`. Evidence, integration test with a test clock and a live check with a three-minute schedule.
-- [ ] Paper first, light and dark.
+- [ ] ~~Paper first, light and dark.~~ Dropped, per the user. Built straight in the app.
 
 ## Send-as aliases (SEND-4)
 
@@ -81,7 +81,7 @@ No behaviour change. The new types and encoder replace the old ones under the ex
 - [ ] `OutgoingEmail.attachments` is `{ key, filename, contentType, size }`. `mime.ts` emits `multipart/mixed` with base64 parts and RFC 2231 filenames.
 - [ ] Gmail sends over 5 MB use the `upload/gmail/v1/users/me/messages/send?uploadType=multipart` endpoint. Evidence, adapter test against `gmail-fake` with a 10 MB file.
 - [ ] Forwarding includes the original attachments by reference without re-uploading when the provider supports it, otherwise copies them through the store.
-- [ ] Compose gets drag and drop and an attach button with progress, removal, and size errors. Paper first.
+- [ ] Compose gets drag and drop and an attach button with progress, removal, and size errors. The Paper-first step is dropped, per the user; the From picker and attachments are built straight in the app.
 
 ## Workspace domain check (SEND-6)
 
