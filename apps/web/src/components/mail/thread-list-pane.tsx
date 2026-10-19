@@ -1,4 +1,5 @@
 import type { ComposeDraft, SmartLabel } from "@avazal/schema/mail-ai";
+import { cn } from "@avazal/ui/lib/utils";
 import { FolderViewHeader } from "@/components/mail/folder-view-header";
 import { InboxTabs } from "@/components/mail/inbox-tabs";
 import { LabelViewHeader } from "@/components/mail/label-view-header";
@@ -19,6 +20,7 @@ export function ThreadListPane({
   inbox,
   label,
   now,
+  readerOpen,
   selectedId,
   view,
 }: {
@@ -27,11 +29,17 @@ export function ThreadListPane({
   readonly inbox: InboxState;
   readonly label: SmartLabel | null;
   readonly now: Date;
+  readonly readerOpen: boolean;
   readonly selectedId: string | null;
   readonly view: MailView;
 }) {
   return (
-    <aside className="flex w-[380px] shrink-0 flex-col border-border border-r">
+    <aside
+      className={cn(
+        "flex w-[320px] shrink-0 flex-col border-border border-r xl:w-[380px]",
+        readerOpen && "max-lg:hidden"
+      )}
+    >
       <header className="flex h-12 shrink-0 items-center border-border border-b px-3">
         {matchView(view, {
           tab: (tab) => <InboxTabs tab={tab} />,

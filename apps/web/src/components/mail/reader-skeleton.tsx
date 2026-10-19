@@ -7,11 +7,11 @@ export function ReaderSkeleton() {
       <div
         aria-busy="true"
         aria-label="Loading thread"
-        className="flex flex-col gap-5 pt-8 pr-[120px] pl-10"
+        className="flex flex-col gap-5 px-8 pt-8 xl:pr-[120px] xl:pl-10"
         data-skeleton
         role="status"
       >
-        <span className="skeleton-text w-80 text-[24px] leading-[30px]">
+        <span className="skeleton-text w-80 max-w-full text-[24px] leading-[30px]">
           Subject
         </span>
         <span className="skeleton-text w-56 text-[13px] leading-4">

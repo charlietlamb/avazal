@@ -58,6 +58,7 @@ export function MailFrame({
               inbox={inbox}
               label={label}
               now={now}
+              readerOpen={compose !== null || threadId !== null}
               selectedId={compose === "new" ? null : (compose ?? threadId)}
               view={view}
             />

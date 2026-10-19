@@ -59,7 +59,7 @@ export function ReaderBar({
             <CaretDownIcon />
           </StepLink>
           {index > 0 ? (
-            <span className="pl-1.5 text-ink-faint text-xs tabular-nums leading-4">
+            <span className="whitespace-nowrap pl-1.5 text-ink-faint text-xs tabular-nums leading-4 max-lg:hidden">
               {index} of {total}
             </span>
           ) : null}

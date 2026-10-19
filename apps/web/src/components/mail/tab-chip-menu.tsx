@@ -22,7 +22,7 @@ export function TabChipMenu({ detail }: { readonly detail: ThreadDetail }) {
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={`Sorted as ${TABS[thread.tab].label}. Change where mail from ${name} goes`}
-        className="flex h-[22px] cursor-pointer items-center gap-1.5 rounded-[5px] px-2 text-ink-secondary text-xs leading-4 shadow-[inset_0_0_0_1px_var(--ring-line)] transition-colors hover:bg-selected data-popup-open:bg-selected"
+        className="flex h-[22px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-[5px] px-2 text-ink-secondary text-xs leading-4 shadow-[inset_0_0_0_1px_var(--ring-line)] transition-colors hover:bg-selected data-popup-open:bg-selected"
         disabled={overridePending}
       >
         <TabDot className="size-1.5" tab={thread.tab} />

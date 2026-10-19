@@ -24,7 +24,7 @@ export function ThreadReader({
   return (
     <>
       <ReaderBar detail={detail} labels={labels} threads={threads} />
-      <article className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto pt-8 pr-10 pb-10 pl-10 xl:pr-[120px]">
+      <article className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-8 pt-8 pb-10 xl:pr-[120px] xl:pl-10">
         <div className="flex max-w-[660px] flex-col gap-5">
           <h1 className="text-balance font-semibold text-[24px] text-ink leading-[30px] tracking-[-0.02em]">
             {detail.thread.subject || "(no subject)"}
