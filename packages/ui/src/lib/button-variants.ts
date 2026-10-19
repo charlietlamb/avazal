@@ -32,7 +32,7 @@ export const buttonVariants = cva(
         "mail-sm":
           "h-[26px] gap-2 rounded-md px-2.5 text-xs leading-4 tracking-normal",
         "mail-icon":
-          "size-7 rounded-md text-icon hover:bg-selected hover:text-ink-secondary [&_svg:not([class*='size-'])]:size-[15px]",
+          "size-7 rounded-sm text-icon hover:bg-selected hover:text-ink-secondary [&_svg:not([class*='size-'])]:size-[15px]",
       },
     },
     defaultVariants: { variant: "default", size: "default" },

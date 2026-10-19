@@ -31,7 +31,7 @@ export function SidebarNavItem({
   return (
     <SidebarMenuItem>
       <SidebarMenuButton
-        className="h-[30px] gap-[9px] rounded-md px-2 text-[13px] text-ink-secondary leading-4 data-active:font-medium data-active:text-ink [&_svg]:size-[15px]"
+        className="h-[30px] gap-[9px] rounded-sm px-2 text-[13px] text-ink-secondary leading-4 data-active:font-medium data-active:text-ink [&_svg]:size-[15px] [&_svg]:text-icon data-active:[&_svg]:text-ink-secondary"
         isActive={active}
         render={<MailLink go={go} />}
       >

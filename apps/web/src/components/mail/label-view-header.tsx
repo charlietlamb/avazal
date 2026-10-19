@@ -20,7 +20,7 @@ export function LabelViewHeader({
         {label.description}
       </p>
       <Link
-        className="shrink-0 rounded-md px-1.5 py-1 text-ink-muted text-xs leading-4 hover:text-ink"
+        className="shrink-0 rounded-sm px-1.5 py-1 text-ink-muted text-xs leading-4 hover:text-ink"
         search={{ edit: label.id }}
         to="/settings/labels"
       >

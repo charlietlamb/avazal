@@ -8,7 +8,7 @@ export function InboxTabs({ tab }: { readonly tab: Tab }) {
       {TAB_ORDER.map((id) => (
         <MailLink
           aria-current={id === tab ? "page" : undefined}
-          className="flex h-[26px] items-center rounded-md px-2.5 text-[13px] text-ink-muted leading-4 hover:text-ink aria-[current=page]:bg-selected aria-[current=page]:text-ink"
+          className="flex h-[26px] items-center rounded-sm px-2.5 text-[13px] text-ink-muted leading-4 hover:text-ink aria-[current=page]:bg-selected aria-[current=page]:text-ink"
           go={{ tab: id }}
           key={id}
         >

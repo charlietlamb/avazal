@@ -21,7 +21,7 @@ export function ListRow({
     <li>
       <MailLink
         aria-current={selected ? "true" : undefined}
-        className="flex flex-col gap-[3px] rounded-lg px-3 py-2.5 outline-none transition-colors duration-100 hover:bg-selected/60 focus-visible:bg-selected/60 data-focused:bg-selected"
+        className="flex flex-col gap-[3px] rounded-md px-3 py-2.5 outline-none transition-colors duration-100 hover:bg-selected/60 focus-visible:bg-selected/60 data-focused:bg-selected"
         data-focused={focused || undefined}
         data-thread={id}
         go={go}

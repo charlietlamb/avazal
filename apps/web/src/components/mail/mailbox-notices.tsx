@@ -19,7 +19,7 @@ export function MailboxNotices({
         const view = statusView(mailbox.status);
         return view ? (
           <div
-            className="mx-1.5 mb-1.5 flex items-center justify-between gap-3 rounded-lg bg-selected px-3 py-2"
+            className="mx-1.5 mb-1.5 flex items-center justify-between gap-3 rounded-md bg-selected px-3 py-2"
             data-mailbox={mailbox.id}
             key={mailbox.id}
           >

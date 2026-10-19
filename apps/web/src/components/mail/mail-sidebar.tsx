@@ -38,7 +38,7 @@ export function MailSidebar({
             countTone="muted"
             go={{ tab: "needs_reply" }}
             label="Inbox"
-            marker={<TrayIcon className="text-ink-secondary" />}
+            marker={<TrayIcon />}
           />
           <SidebarNavItem
             active={isFolderView(view)}
@@ -46,7 +46,7 @@ export function MailSidebar({
             countTone="brand"
             go={{ folder: "drafts" }}
             label="Drafts"
-            marker={<NotepadIcon className="text-ink-secondary" />}
+            marker={<NotepadIcon />}
           />
         </SidebarMenu>
         <div className="flex flex-col gap-px">

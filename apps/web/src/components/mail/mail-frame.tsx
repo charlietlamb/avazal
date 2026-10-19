@@ -50,7 +50,7 @@ export function MailFrame({
           subject={readerSubject(compose, thread)}
           view={view}
         />
-        <main className="flex min-h-0 flex-1 overflow-clip rounded-xl bg-panel shadow-panel">
+        <main className="flex min-h-0 flex-1 overflow-clip rounded-[12px] bg-panel shadow-panel">
           {state.listCollapsed ? null : (
             <ThreadListPane
               composeDrafts={composeDrafts}
