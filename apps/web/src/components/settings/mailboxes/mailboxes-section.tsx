@@ -6,12 +6,16 @@ import { DkimSetupCards } from "@/components/settings/sending-health/dkim-setup-
 import { SettingsList } from "@/components/settings/settings-list";
 import { SettingsQueryState } from "@/components/settings/settings-query-state";
 import { SettingsSection } from "@/components/settings/settings-section";
-import { mailboxesQuery } from "@/settings/settings-queries";
+import {
+  mailboxesQuery,
+  sendingHealthQuery,
+} from "@/settings/settings-queries";
 import { useConnectResult } from "@/settings/use-connect-result";
 import { useMailboxActions } from "@/settings/use-mailbox-actions";
 
 export function MailboxesSection() {
   const mailboxes = useQuery(mailboxesQuery);
+  const health = useQuery(sendingHealthQuery);
   const { connect, disconnect } = useMailboxActions();
   useConnectResult();
   return (
@@ -26,7 +30,15 @@ export function MailboxesSection() {
       section="mailboxes"
     >
       <DkimSetupCards />
-      <SettingsQueryState noun="your mailboxes" query={mailboxes} rows={1}>
+      <SettingsQueryState
+        noun="your mailboxes"
+        query={{
+          data: health.isPending ? undefined : mailboxes.data,
+          error: mailboxes.error,
+          refetch: mailboxes.refetch,
+        }}
+        rows={1}
+      >
         {(rows) =>
           rows.length === 0 ? (
             <div className="flex flex-col items-center gap-3 rounded-[10px] border border-border border-dashed px-6 py-10 text-center">
