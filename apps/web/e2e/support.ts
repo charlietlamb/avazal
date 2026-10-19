@@ -94,3 +94,66 @@ export const sentThreadId = async (subject: string) => {
     await client.end();
   }
 };
+
+const query = async <Row extends Record<string, unknown>>(
+  sql: string,
+  values: readonly unknown[]
+) => {
+  const client = new Client({ connectionString: process.env.DATABASE_URL });
+  await client.connect();
+  try {
+    return (await client.query<Row>(sql, [...values])).rows;
+  } finally {
+    await client.end();
+  }
+};
+
+export interface OutboxRow {
+  readonly attempts: number;
+  readonly from: string;
+  readonly id: string;
+  readonly lastError: unknown;
+  readonly sendAt: Date;
+  readonly status: string;
+}
+
+export const outboxRows = async (
+  subject: string
+): Promise<readonly OutboxRow[]> => {
+  const rows = await query<{
+    id: string;
+    attempts: number;
+    from_email: string;
+    last_error: unknown;
+    send_at: Date;
+    status: string;
+  }>(
+    "SELECT id, status, attempts, last_error, send_at, message->'from'->>'email' AS from_email FROM mail_outbox WHERE message->>'subject' = $1 ORDER BY created_at",
+    [subject]
+  );
+  return rows.map((row) => ({
+    id: row.id,
+    status: row.status,
+    attempts: row.attempts,
+    lastError: row.last_error,
+    sendAt: row.send_at,
+    from: row.from_email,
+  }));
+};
+
+export const toasts = (page: Page) => page.locator("[data-sonner-toast]");
+
+export const setMailboxStatus = async (email: string, status: string) => {
+  await query("UPDATE mail_accounts SET status = $2 WHERE email = $1", [
+    email,
+    status,
+  ]);
+};
+
+export const gmailControl = async (path: string, body?: unknown) => {
+  const response = await fetch(`${process.env.E2E_GMAIL_CONTROL_URL}${path}`, {
+    method: body === undefined ? "GET" : "POST",
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+  return response.status === 204 ? undefined : response.json();
+};

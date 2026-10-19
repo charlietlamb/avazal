@@ -47,7 +47,7 @@ export class GmailFake extends Context.Tag("@avazal/gmail-fake/GmailFake")<
   GmailFakeShape
 >() {}
 
-export const makeGmailFake = (emailAddress: string) =>
+export const makeGmailFake = (emailAddress: string, port = 0) =>
   Effect.gen(function* () {
     const runtime = yield* Effect.runtime<never>();
     const now = () => Runtime.runSync(runtime)(Clock.currentTimeMillis);
@@ -69,7 +69,7 @@ export const makeGmailFake = (emailAddress: string) =>
       Effect.sync(() =>
         Bun.serve({
           hostname: "127.0.0.1",
-          port: 0,
+          port,
           fetch: (request) => handle(state, request, now()),
         })
       ),

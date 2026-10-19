@@ -3,13 +3,17 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 RUN="${E2E_RUN:-e2e$$}"
+DATABASE="${E2E_DATABASE:-$RUN}"
+QUEUE_PREFIX="${E2E_QUEUE_PREFIX:-$RUN}"
 SERVER_PORT="${E2E_SERVER_PORT:-3073}"
 WEB_PORT="${E2E_WEB_PORT:-3075}"
+GMAIL_PORT="${E2E_GMAIL_PORT:-3077}"
+GMAIL_CONTROL_PORT="${E2E_GMAIL_CONTROL_PORT:-3078}"
 WORK="$(mktemp -d)"
 ADMIN_URL="postgres://postgres:postgres@127.0.0.1:5433/postgres"
-DB_URL="postgres://postgres:postgres@127.0.0.1:5433/$RUN"
+DB_URL="postgres://postgres:postgres@127.0.0.1:5433/$DATABASE"
 LOCALSTACK="${LOCALSTACK_URL:-http://127.0.0.1:4566}"
-BUCKET_PREFIX="$(echo "$RUN" | tr '_' '-' | tr '[:upper:]' '[:lower:]')"
+BUCKET_PREFIX="$(echo "$QUEUE_PREFIX" | tr '_' '-' | tr '[:upper:]' '[:lower:]')"
 PIDS=()
 
 aws_local() {
@@ -20,7 +24,7 @@ aws_local() {
 cleanup() {
   local code=$?
   if [ "$code" -ne 0 ]; then
-    for log in server web; do
+    for log in gmail server web; do
       echo "--- $log.log" >&2
       tail -40 "$WORK/$log.log" >&2 2>/dev/null || true
     done
@@ -29,13 +33,13 @@ cleanup() {
     pkill -TERM -P "$pid" 2>/dev/null || true
     kill -TERM "$pid" 2>/dev/null || true
   done
-  for queue in $(aws_local sqs list-queues --queue-name-prefix "$RUN-" \
+  for queue in $(aws_local sqs list-queues --queue-name-prefix "$QUEUE_PREFIX-" \
     --query 'QueueUrls[]' --output text 2>/dev/null); do
     aws_local sqs delete-queue --queue-url "$queue" >/dev/null 2>&1 || true
   done
   aws_local s3 rb "s3://$BUCKET_PREFIX-attachments" --force >/dev/null 2>&1 || true
   if [ -z "${E2E_KEEP_DB:-}" ]; then
-    psql "$ADMIN_URL" -qc "DROP DATABASE IF EXISTS $RUN WITH (FORCE)" >/dev/null 2>&1 || true
+    psql "$ADMIN_URL" -qc "DROP DATABASE IF EXISTS $DATABASE WITH (FORCE)" >/dev/null 2>&1 || true
   fi
   rm -rf "$WORK"
 }
@@ -51,7 +55,7 @@ wait_for() {
   exit 1
 }
 
-for port in "$SERVER_PORT" "$WEB_PORT"; do
+for port in "$SERVER_PORT" "$WEB_PORT" "$GMAIL_PORT" "$GMAIL_CONTROL_PORT"; do
   if lsof -nP -iTCP:"$port" -sTCP:LISTEN >/dev/null 2>&1; then
     echo "port $port is already in use" >&2
     exit 1
@@ -64,20 +68,20 @@ if ! { psql "$ADMIN_URL" -qAtc "SELECT 1" >/dev/null 2>&1 \
   docker compose up -d --wait postgres localstack >/dev/null
 fi
 if [ -z "${E2E_KEEP_DB:-}" ]; then
-  psql "$ADMIN_URL" -qc "DROP DATABASE IF EXISTS $RUN WITH (FORCE)" >/dev/null
+  psql "$ADMIN_URL" -qc "DROP DATABASE IF EXISTS $DATABASE WITH (FORCE)" >/dev/null
 fi
-if [ -z "$(psql "$ADMIN_URL" -qAtc "SELECT 1 FROM pg_database WHERE datname = '$RUN'")" ]; then
-  psql "$ADMIN_URL" -qc "CREATE DATABASE $RUN"
+if [ -z "$(psql "$ADMIN_URL" -qAtc "SELECT 1 FROM pg_database WHERE datname = '$DATABASE'")" ]; then
+  psql "$ADMIN_URL" -qc "CREATE DATABASE $DATABASE"
 fi
 DATABASE_URL="$DB_URL" bun run db:migrate >"$WORK/migrate.log" 2>&1
 
-AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test QUEUE_PREFIX="$RUN" \
+AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test QUEUE_PREFIX="$QUEUE_PREFIX" \
   SQS_CLI="aws --endpoint-url $LOCALSTACK --region us-east-2 sqs" \
   bash docker/localstack/create-queues.sh
 AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test QUEUE_PREFIX="$BUCKET_PREFIX" \
   S3_CLI="aws --endpoint-url $LOCALSTACK --region us-east-2 s3api" \
   bash docker/localstack/create-buckets.sh
-QUEUES="$LOCALSTACK/000000000000/$RUN"
+QUEUES="$LOCALSTACK/000000000000/$QUEUE_PREFIX"
 MAIL_QUEUE_URL="$QUEUES-sync.fifo"
 AI_QUEUE_URL="$QUEUES-ai"
 AI_BACKFILL_QUEUE_URL="$QUEUES-ai-backfill"
@@ -96,12 +100,22 @@ export AWS_ENDPOINT_URL_SQS="$LOCALSTACK" MAIL_QUEUE_URL AI_QUEUE_URL
 export AI_BACKFILL_QUEUE_URL OUTBOX_QUEUE_URL
 export AWS_ENDPOINT_URL_S3="$LOCALSTACK" ATTACHMENTS_BUCKET="$BUCKET_PREFIX-attachments"
 export MAIL_QUEUE_WAIT_SECONDS=1 OUTBOX_QUEUE_WAIT_SECONDS=1 AI_QUEUE_WAIT_SECONDS=1
-export MAIL_UNDO_SECONDS="${E2E_UNDO_SECONDS:-2}"
+export MAIL_UNDO_SECONDS="${E2E_UNDO_SECONDS:-5}"
+export MAIL_SEND_RETRY_BASE="${E2E_SEND_RETRY_BASE:-2 seconds}"
 export RAMP_START_PER_DAY="${E2E_RAMP_PER_DAY:-3}" RAMP_MIN_GAP_MINUTES=0
 export RAMP_WORKDAY_START_HOUR=0 RAMP_WORKDAY_END_HOUR=24 RAMP_WORKING_DAYS=0,1,2,3,4,5,6
 export WORKER_ENABLED=true MAIL_LOCAL_SCHEDULES=false DEV_SANDBOX=true
 export HOST=127.0.0.1 PORT="$SERVER_PORT"
 export E2E_WEB_URL="http://127.0.0.1:$WEB_PORT"
+GMAIL_URL="http://127.0.0.1:$GMAIL_PORT"
+export GMAIL_API_URL="$GMAIL_URL" GMAIL_TOKEN_URL="$GMAIL_URL/token"
+export GMAIL_AUTHORIZATION_URL="$GMAIL_URL/o/oauth2/v2/auth"
+export GMAIL_USERINFO_URL="$GMAIL_URL/userinfo"
+export E2E_GMAIL_CONTROL_URL="http://127.0.0.1:$GMAIL_CONTROL_PORT"
+
+bun run apps/server/scripts/e2e/stack-gmail-fake.ts "$GMAIL_PORT" "$GMAIL_CONTROL_PORT" >"$WORK/gmail.log" 2>&1 &
+PIDS+=($!)
+wait_for "gmail fake" "curl -sf $E2E_GMAIL_CONTROL_URL/healthz >/dev/null" 30
 
 bun run apps/server/src/server.ts >"$WORK/server.log" 2>&1 &
 PIDS+=($!)
@@ -116,5 +130,5 @@ fi
 PIDS+=($!)
 wait_for "web" "curl -sf $E2E_WEB_URL/ >/dev/null" 120
 
-echo "stack ready web=$E2E_WEB_URL server=$AUTH_SERVER_URL db=$RUN"
+echo "stack ready web=$E2E_WEB_URL server=$AUTH_SERVER_URL db=$DATABASE"
 "$@"
