@@ -2,9 +2,9 @@ import type { DraftStatus, DraftStatusTag } from "@avazal/schema/mail-ai";
 
 export interface ExistingDraft {
   readonly editedBody: string | null;
+  readonly generatedAt: Date;
   readonly messageId: string;
   readonly statusTag: DraftStatusTag;
-  readonly updatedAt: Date;
 }
 
 export interface GeneratedDraft {
@@ -25,7 +25,7 @@ export const acceptsGenerated = (
   }
   const sameMessage = existing.messageId === incoming.messageId;
   if (incoming.requestedAt !== undefined) {
-    return !(sameMessage && existing.updatedAt >= incoming.requestedAt);
+    return !(sameMessage && existing.generatedAt >= incoming.requestedAt);
   }
   return !(sameMessage || holdsEdits(existing));
 };

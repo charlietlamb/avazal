@@ -1,27 +1,21 @@
 import type { Database } from "@avazal/db/client";
-import { mailDraft } from "@avazal/db/schema";
+import { mailAccount, mailDraft } from "@avazal/db/schema";
 import type { MailAccountId } from "@avazal/mail/account";
-import { appendEvents, lockAccount, type Tx } from "@avazal/mail/event-log";
-import {
-  type DraftId,
-  DraftStatus,
-  type DraftStatusTag,
-} from "@avazal/schema/mail-ai";
-import { and, eq, inArray } from "drizzle-orm";
+import { lockAccount, type Tx } from "@avazal/mail/event-log";
+import { type DraftId, DraftStatus } from "@avazal/schema/mail-ai";
+import { and, eq } from "drizzle-orm";
 import { Schema } from "effect";
-import { acceptsGenerated } from "../domain/draft-write";
+import { acceptsGenerated, isOpen } from "../domain/draft-write";
+import { appendDraftEvent, type DraftRef } from "./draft-events";
 
 type Db = typeof Database.Service;
 
-export interface StoredDraft {
-  readonly accountId: MailAccountId;
+export interface StoredDraft extends DraftRef {
   readonly editedBody: string | null;
-  readonly id: DraftId;
+  readonly generatedAt: Date;
   readonly messageId: string;
-  readonly organizationId: string;
+  readonly regenerationFailedAt: Date | null;
   readonly status: DraftStatus;
-  readonly threadId: string;
-  readonly updatedAt: Date;
 }
 
 export interface GeneratedWrite {
@@ -39,7 +33,7 @@ export interface GeneratedWrite {
 }
 
 const decodeStatus = Schema.decodeUnknownSync(DraftStatus);
-const encodeStatus = Schema.encodeSync(DraftStatus);
+export const encodeStatus = Schema.encodeSync(DraftStatus);
 
 const draftColumns = {
   id: mailDraft.id,
@@ -49,7 +43,8 @@ const draftColumns = {
   messageId: mailDraft.messageId,
   status: mailDraft.status,
   editedBody: mailDraft.editedBody,
-  updatedAt: mailDraft.updatedAt,
+  generatedAt: mailDraft.generatedAt,
+  regenerationFailedAt: mailDraft.regenerationFailedAt,
 };
 
 type DraftRow = { readonly status: unknown } & Omit<StoredDraft, "status">;
@@ -68,13 +63,12 @@ export const draftForThread = (db: Db | Tx, threadId: string) =>
     .where(eq(mailDraft.threadId, threadId))
     .then(([row]) => (row ? toStoredDraft(row as DraftRow) : undefined));
 
-export const draftById = (db: Db, organizationId: string, id: DraftId) =>
+export const ownedDraft = (db: Db, userId: string, id: DraftId) =>
   db
     .select(draftColumns)
     .from(mailDraft)
-    .where(
-      and(eq(mailDraft.id, id), eq(mailDraft.organizationId, organizationId))
-    )
+    .innerJoin(mailAccount, eq(mailAccount.id, mailDraft.accountId))
+    .where(and(eq(mailDraft.id, id), eq(mailAccount.userId, userId)))
     .then(([row]) => (row ? toStoredDraft(row as DraftRow) : undefined));
 
 const lockedDraft = (tx: Tx, threadId: string) =>
@@ -84,6 +78,14 @@ const lockedDraft = (tx: Tx, threadId: string) =>
     .where(eq(mailDraft.threadId, threadId))
     .for("update")
     .then(([row]) => (row ? toStoredDraft(row as DraftRow) : undefined));
+
+const keepOpenDraft = async (tx: Tx, existing: StoredDraft, now: Date) => {
+  await tx
+    .update(mailDraft)
+    .set({ regenerationFailedAt: now, updatedAt: now })
+    .where(eq(mailDraft.id, existing.id));
+  await appendDraftEvent(tx, existing, "draft.changed", now);
+};
 
 export const writeGenerated = (db: Db, write: GeneratedWrite) =>
   db.transaction(async (tx) => {
@@ -96,6 +98,10 @@ export const writeGenerated = (db: Db, write: GeneratedWrite) =>
     if (!accepted) {
       return false;
     }
+    if (write.status._tag === "Failed" && existing && isOpen(existing.status)) {
+      await keepOpenDraft(tx, existing, write.now);
+      return true;
+    }
     const values = {
       messageId: write.messageId,
       status: encodeStatus(write.status),
@@ -104,6 +110,8 @@ export const writeGenerated = (db: Db, write: GeneratedWrite) =>
       model: write.model,
       inputTokens: write.inputTokens,
       outputTokens: write.outputTokens,
+      generatedAt: write.now,
+      regenerationFailedAt: null,
       updatedAt: write.now,
     };
     await tx
@@ -118,61 +126,7 @@ export const writeGenerated = (db: Db, write: GeneratedWrite) =>
       })
       .onConflictDoUpdate({ target: mailDraft.threadId, set: values });
     if (write.status._tag === "Ready") {
-      await appendEvents(
-        tx,
-        { accountId: write.accountId, organizationId: write.organizationId },
-        [
-          {
-            _tag: "draft.ready",
-            accountId: write.accountId,
-            threadId: write.threadId,
-          },
-        ],
-        write.now
-      );
+      await appendDraftEvent(tx, write, "draft.ready", write.now);
     }
     return true;
   });
-
-export interface StatusWrite {
-  readonly editedBody?: string | null;
-  readonly from: readonly DraftStatusTag[];
-  readonly id: DraftId;
-  readonly messageId?: string;
-  readonly now: Date;
-  readonly status: DraftStatus;
-}
-
-export const writeStatus = (db: Db, write: StatusWrite) =>
-  db
-    .update(mailDraft)
-    .set({
-      status: encodeStatus(write.status),
-      statusTag: write.status._tag,
-      updatedAt: write.now,
-      ...(write.editedBody === undefined
-        ? {}
-        : { editedBody: write.editedBody }),
-      ...(write.messageId === undefined ? {} : { messageId: write.messageId }),
-    })
-    .where(
-      and(
-        eq(mailDraft.id, write.id),
-        inArray(mailDraft.statusTag, [...write.from])
-      )
-    )
-    .returning({ id: mailDraft.id })
-    .then((rows) => rows.length > 0);
-
-export const saveEditedBody = (db: Db, id: DraftId, body: string, now: Date) =>
-  db
-    .update(mailDraft)
-    .set({ editedBody: body, updatedAt: now })
-    .where(
-      and(
-        eq(mailDraft.id, id),
-        inArray(mailDraft.statusTag, ["Ready", "Stale"])
-      )
-    )
-    .returning({ id: mailDraft.id })
-    .then((rows) => rows.length > 0);

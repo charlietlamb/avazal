@@ -7,6 +7,7 @@ export interface GmailFakeShape {
   readonly deliver: (input: FakeMessageInput) => Effect.Effect<StoredMessage>;
   readonly emailAddress: string;
   readonly expireHistory: () => Effect.Effect<void>;
+  readonly failNext: (path: string, status: number) => Effect.Effect<void>;
   readonly rateLimit: (
     retryAfter: Duration.DurationInput
   ) => Effect.Effect<void>;
@@ -32,6 +33,7 @@ export const makeGmailFake = (emailAddress: string) =>
     const state: FakeState = {
       mailbox: new Mailbox(emailAddress),
       accessTokens: new Set(),
+      failures: [],
       requests: [],
       revoked: false,
       rateLimitedUntil: undefined,
@@ -62,6 +64,10 @@ export const makeGmailFake = (emailAddress: string) =>
         ),
       remove: (messageId) => Effect.sync(() => state.mailbox.remove(messageId)),
       expireHistory: () => Effect.sync(() => state.mailbox.expireHistory()),
+      failNext: (path, status) =>
+        Effect.sync(() => {
+          state.failures.push({ path, status });
+        }),
       rateLimit: (retryAfter) =>
         Effect.gen(function* () {
           const millis = yield* Clock.currentTimeMillis;

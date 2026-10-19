@@ -233,6 +233,7 @@ it.live(pipelineHarness(ReadyMessagesNoop), 90_000)("DraftReply", (it) => {
         yield* classifyAndDraft(seeded.accountId, "mmsg_sent-m1");
 
         yield* (yield* ReplySender).reply(seeded.session, seeded.threadId, {
+          draftId: draftIdOf(yield* draftOf(seeded)),
           body: "Yes, I can sign it by Friday.  I will send it back at noon.",
           gapValues: { "1": "noon" },
         });
@@ -272,6 +273,7 @@ it.live(pipelineHarness(ReadyMessagesNoop), 90_000)("DraftReply", (it) => {
         yield* classifyAndDraft(seeded.accountId, "mmsg_edited-m1");
 
         yield* (yield* ReplySender).reply(seeded.session, seeded.threadId, {
+          draftId: draftIdOf(yield* draftOf(seeded)),
           body: "Signed already, attached.",
           gapValues: { "1": "noon" },
         });
@@ -291,6 +293,7 @@ it.live(pipelineHarness(ReadyMessagesNoop), 90_000)("DraftReply", (it) => {
 
       const failure = yield* Effect.flip(
         (yield* ReplySender).reply(seeded.session, seeded.threadId, {
+          draftId: draftIdOf(yield* draftOf(seeded)),
           body: READY_DRAFT.body,
           gapValues: {},
         })
@@ -336,7 +339,7 @@ it.live(pipelineHarness(ReadyMessagesNoop), 90_000)("DraftReply", (it) => {
         );
         const before = yield* draftOf(seeded);
         const found = yield* (yield* DraftTrigger).request(
-          seeded.session.organizationId,
+          seeded.session,
           seeded.threadId
         );
         const requestedJobs = yield* drainAiJobs;

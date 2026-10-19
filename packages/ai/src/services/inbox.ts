@@ -28,7 +28,7 @@ export interface InboxShape {
     view: InboxView
   ) => Effect.Effect<InboxPage>;
   readonly setSenderOverride: (
-    organizationId: string,
+    owner: Session,
     senderEmail: string,
     request: SenderOverrideRequest
   ) => Effect.Effect<boolean, Transient>;
@@ -87,6 +87,7 @@ export const InboxLive = Layer.effect(
           id: draft.id,
           status: draft.status,
           editedBody: draft.editedBody,
+          regenerationFailedAt: draft.regenerationFailedAt,
           signature,
           recipients: replyRecipients(context.owner.email, context.messages),
         } satisfies ThreadDraft;
@@ -152,19 +153,19 @@ export const InboxLive = Layer.effect(
           Effect.withSpan("Inbox.thread"),
           Effect.annotateLogs({ threadId })
         ),
-      setSenderOverride: (organizationId, senderEmail, request) =>
+      setSenderOverride: (owner, senderEmail, request) =>
         Effect.gen(function* () {
-          const owner = yield* store.accountOrganization(
-            organizationId,
+          const organizationId = yield* store.accountOrganization(
+            owner,
             request.accountId
           );
-          if (owner === undefined) {
+          if (organizationId === undefined) {
             return false;
           }
           const accountId = request.accountId as MailAccountId;
           const email = senderEmail.trim().toLowerCase();
           yield* store.writeOverride({
-            organizationId: owner,
+            organizationId,
             accountId,
             senderEmail: email,
             action: request.override,

@@ -8,7 +8,7 @@ import {
   type SmartLabelId,
   type SmartLabelInput,
 } from "@avazal/schema/mail-ai";
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { Schema } from "effect";
 
 type Db = typeof Database.Service;
@@ -95,13 +95,35 @@ const ownedLabels = (db: Db | Tx, userId: string) =>
 export const listLabels = (db: Db, userId: string) => ownedLabels(db, userId);
 
 const lockedLabels = async (tx: Tx, userId: string) => {
-  await tx
-    .select({ userId: aiSettings.userId })
-    .from(aiSettings)
-    .where(eq(aiSettings.userId, userId))
-    .for("update");
+  await tx.execute(
+    sql`SELECT pg_advisory_xact_lock(hashtext(${`smart_labels:${userId}`}))`
+  );
   return ownedLabels(tx, userId);
 };
+
+const NAME_INDEX = "smart_labels_user_name_idx";
+
+const violatesNameIndex = (error: unknown): boolean => {
+  if (typeof error !== "object" || error === null) {
+    return false;
+  }
+  const { code, constraint, cause } = error as {
+    readonly cause?: unknown;
+    readonly code?: unknown;
+    readonly constraint?: unknown;
+  };
+  return (
+    (code === "23505" && constraint === NAME_INDEX) || violatesNameIndex(cause)
+  );
+};
+
+const nameTakenOnConflict = (write: Promise<LabelWrite>) =>
+  write.catch((error: unknown): LabelWrite => {
+    if (violatesNameIndex(error)) {
+      return { _tag: "NameTaken" };
+    }
+    throw error;
+  });
 
 const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
@@ -111,17 +133,19 @@ export const createLabel = (
   label: NewLabel,
   now: Date
 ) =>
-  db.transaction(async (tx): Promise<LabelWrite> => {
-    const existing = await lockedLabels(tx, owner.userId);
-    if (existing.length >= MAX_SMART_LABELS) {
-      return { _tag: "LimitReached" };
-    }
-    if (existing.some((other) => sameName(other.name, label.name))) {
-      return { _tag: "NameTaken" };
-    }
-    await tx.insert(smartLabel).values(insertValues(owner, label, now));
-    return { _tag: "Saved", label: toSmartLabel(label), previous: null };
-  });
+  nameTakenOnConflict(
+    db.transaction(async (tx): Promise<LabelWrite> => {
+      const existing = await lockedLabels(tx, owner.userId);
+      if (existing.length >= MAX_SMART_LABELS) {
+        return { _tag: "LimitReached" };
+      }
+      if (existing.some((other) => sameName(other.name, label.name))) {
+        return { _tag: "NameTaken" };
+      }
+      await tx.insert(smartLabel).values(insertValues(owner, label, now));
+      return { _tag: "Saved", label: toSmartLabel(label), previous: null };
+    })
+  );
 
 export const updateLabel = (
   db: Db,
@@ -129,30 +153,32 @@ export const updateLabel = (
   label: NewLabel,
   now: Date
 ) =>
-  db.transaction(async (tx): Promise<LabelWrite> => {
-    const existing = await lockedLabels(tx, owner.userId);
-    const previous = existing.find((other) => other.id === label.id);
-    if (!previous) {
-      return { _tag: "NotFound" };
-    }
-    if (
-      existing.some(
-        (other) => other.id !== label.id && sameName(other.name, label.name)
-      )
-    ) {
-      return { _tag: "NameTaken" };
-    }
-    await tx
-      .update(smartLabel)
-      .set({
-        name: label.name,
-        description: label.description,
-        color: label.color,
-        updatedAt: now,
-      })
-      .where(eq(smartLabel.id, label.id));
-    return { _tag: "Saved", label: toSmartLabel(label), previous };
-  });
+  nameTakenOnConflict(
+    db.transaction(async (tx): Promise<LabelWrite> => {
+      const existing = await lockedLabels(tx, owner.userId);
+      const previous = existing.find((other) => other.id === label.id);
+      if (!previous) {
+        return { _tag: "NotFound" };
+      }
+      if (
+        existing.some(
+          (other) => other.id !== label.id && sameName(other.name, label.name)
+        )
+      ) {
+        return { _tag: "NameTaken" };
+      }
+      await tx
+        .update(smartLabel)
+        .set({
+          name: label.name,
+          description: label.description,
+          color: label.color,
+          updatedAt: now,
+        })
+        .where(eq(smartLabel.id, label.id));
+      return { _tag: "Saved", label: toSmartLabel(label), previous };
+    })
+  );
 
 export const removeLabel = (db: Db, userId: string, labelId: SmartLabelId) =>
   db

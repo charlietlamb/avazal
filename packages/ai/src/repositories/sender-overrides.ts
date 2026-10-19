@@ -1,5 +1,6 @@
 import type { Database } from "@avazal/db/client";
 import { mailAccount, senderOverride } from "@avazal/db/schema";
+import type { Session } from "@avazal/schema/mail";
 import type { SenderOverride } from "@avazal/schema/mail-ai";
 import { and, eq, sql } from "drizzle-orm";
 import { senderEmailSql } from "./thread-facts";
@@ -24,7 +25,7 @@ export const overrideAction = (
 
 export const accountOrganization = (
   db: Db,
-  organizationId: string,
+  owner: Session,
   accountId: string
 ) =>
   db
@@ -33,7 +34,8 @@ export const accountOrganization = (
     .where(
       and(
         eq(mailAccount.id, accountId),
-        eq(mailAccount.organizationId, organizationId)
+        eq(mailAccount.organizationId, owner.organizationId),
+        eq(mailAccount.userId, owner.userId)
       )
     )
     .then(([row]) => row?.organizationId);

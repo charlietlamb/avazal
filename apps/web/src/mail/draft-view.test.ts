@@ -76,6 +76,44 @@ describe("draftView", () => {
   });
 });
 
+describe("closing and failing drafts", () => {
+  test("a regeneration that failed and kept the draft ends the writing state", () => {
+    const draft = daniel?.draft;
+    if (!(daniel && draft)) {
+      throw new Error("missing fixture");
+    }
+    const request = {
+      status: "writing",
+      baseline: draftSignature(draft),
+      startedAt: FIXTURE_NOW,
+    } as const;
+    const failed = {
+      ...daniel,
+      draft: { ...draft, regenerationFailedAt: later(500) },
+    };
+
+    expect(draftView(daniel, request, later(1000))).toEqual({
+      kind: "writing",
+    });
+    expect(draftView(failed, request, later(1000)).kind).toBe("compose");
+  });
+
+  test("an owner reply sent from Gmail closes the draft", () => {
+    const draft = tom?.draft;
+    if (!(tom && draft)) {
+      throw new Error("missing fixture");
+    }
+    const superseded = {
+      ...tom,
+      draft: { ...draft, status: { _tag: "Superseded" } as const },
+    };
+
+    expect(draftView(superseded, undefined, FIXTURE_NOW)).toEqual({
+      kind: "none",
+    });
+  });
+});
+
 test("names the reply a stale draft missed", () => {
   expect(
     staleNote(

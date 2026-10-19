@@ -25,7 +25,7 @@ export const requestDraft = ({ path }: ThreadCall) =>
   Effect.gen(function* () {
     const session = yield* CurrentSession;
     const found = yield* (yield* DraftTrigger)
-      .request(session.organizationId, path.threadId)
+      .request(session, path.threadId)
       .pipe(Effect.orDie);
     if (!found) {
       return yield* notFound();
@@ -83,6 +83,7 @@ export const sendReply = ({
     Effect.catchTags({
       ReplyThreadNotFound: notFound,
       GapsUnfilled: () => new HttpApiError.BadRequest(),
+      DraftConflict: () => new HttpApiError.Conflict(),
       RateLimited: Effect.die,
       AuthRevoked: Effect.die,
       Transient: Effect.die,

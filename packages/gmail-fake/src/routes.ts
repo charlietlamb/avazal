@@ -13,8 +13,14 @@ export interface FakeRequest {
   readonly path: string;
 }
 
+interface FakeFailure {
+  readonly path: string;
+  readonly status: number;
+}
+
 export interface FakeState {
   readonly accessTokens: Set<string>;
+  readonly failures: FakeFailure[];
   readonly mailbox: Mailbox;
   rateLimitedUntil: number | undefined;
   readonly requests: FakeRequest[];
@@ -407,6 +413,11 @@ const batchResponse = async (
   });
 };
 
+const takeFailure = (state: FakeState, path: string) => {
+  const index = state.failures.findIndex((failure) => failure.path === path);
+  return index === -1 ? undefined : state.failures.splice(index, 1)[0];
+};
+
 export const handle = (state: FakeState, request: Request, now: number) => {
   const url = new URL(request.url);
   if (url.pathname === "/token" && request.method === "POST") {
@@ -431,6 +442,12 @@ export const handle = (state: FakeState, request: Request, now: number) => {
   }
   if (url.pathname.startsWith(API_PREFIX)) {
     state.requests.push({ method: request.method, path: url.pathname });
+    const failure = takeFailure(state, url.pathname.slice(API_PREFIX.length));
+    if (failure !== undefined) {
+      return Promise.resolve(
+        apiError(failure.status, "UNAVAILABLE", "The service is unavailable.")
+      );
+    }
     return guarded(state, request, now, () =>
       routeApi(state, request, url, now)
     );

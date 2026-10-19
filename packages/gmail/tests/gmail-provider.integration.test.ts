@@ -164,6 +164,37 @@ it.layer(ProviderHarness)("GmailProviderLive over GmailFake", (it) => {
       })
   );
 
+  it.effect(
+    "never retries messages.send on a transient failure, so a reply cannot go out twice",
+    () =>
+      Effect.gen(function* () {
+        const fake = yield* GmailFake;
+        const provider = yield* MailProvider;
+        const mailbox = provider.mailbox(
+          (yield* connectAccount("send-once")).accountId,
+          "realtime"
+        );
+        const sendCalls = Effect.map(
+          fake.requests(),
+          (requests) =>
+            requests.filter((request) =>
+              request.path.endsWith("/messages/send")
+            ).length
+        );
+        const sentBefore = (yield* fake.sent()).length;
+        const callsBefore = yield* sendCalls;
+
+        yield* fake.failNext("/messages/send", 503);
+        const failure = yield* Effect.flip(
+          mailbox.send({ to: "maya@fund.example", subject: "Hi", text: "Yes." })
+        );
+
+        expect(failure._tag).toBe("Transient");
+        expect((yield* sendCalls) - callsBefore).toBe(1);
+        expect((yield* fake.sent()).length).toBe(sentBefore);
+      })
+  );
+
   it.effect("maps expired history to CursorExpired", () =>
     Effect.gen(function* () {
       const fake = yield* GmailFake;

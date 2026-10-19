@@ -171,6 +171,7 @@ describe("mail-ai schemas", () => {
           },
         },
         editedBody: null,
+        regenerationFailedAt: null,
         signature: "Olive Owner",
         recipients: { to: ["Maya <maya@fund.example>"], cc: [] },
       },

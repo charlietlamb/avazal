@@ -162,6 +162,7 @@ export const DraftStatus = Schema.Union(
   Schema.TaggedStruct("Stale", { draft: Draft, before: DraftBefore }),
   Schema.TaggedStruct("Sent", { edited: Schema.Boolean }),
   Schema.TaggedStruct("Discarded", {}),
+  Schema.TaggedStruct("Superseded", {}),
   Schema.TaggedStruct("Failed", { reason: Schema.String })
 );
 export type DraftStatus = typeof DraftStatus.Type;
@@ -171,6 +172,7 @@ export const DraftStatusTag = Schema.Literal(
   "Stale",
   "Sent",
   "Discarded",
+  "Superseded",
   "Failed"
 );
 export type DraftStatusTag = typeof DraftStatusTag.Type;
@@ -192,6 +194,7 @@ export const ThreadDraft = Schema.Struct({
   id: DraftId,
   status: DraftStatus,
   editedBody: Schema.NullOr(Schema.String),
+  regenerationFailedAt: Schema.NullOr(Schema.Date),
   signature: Schema.NullOr(Schema.String),
   recipients: DraftRecipients,
 });
@@ -209,6 +212,7 @@ export const DraftEditRequest = Schema.Struct({
 export type DraftEditRequest = typeof DraftEditRequest.Type;
 
 export const ReplyRequest = Schema.Struct({
+  draftId: DraftId,
   body: Schema.String.pipe(Schema.nonEmptyString()),
   gapValues: Schema.Record({ key: Schema.String, value: Schema.String }),
 });

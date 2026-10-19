@@ -38,7 +38,7 @@ export const DraftsLive = Layer.effect(
     const store = yield* DraftStore;
 
     const owned = (session: Session, id: DraftId) =>
-      Effect.flatMap(store.byId(session.organizationId, id), (draft) =>
+      Effect.flatMap(store.owned(session.userId, id), (draft) =>
         draft === undefined
           ? Effect.fail(new DraftNotFound())
           : Effect.succeed(draft)
@@ -58,10 +58,10 @@ export const DraftsLive = Layer.effect(
         ),
       discard: (session, id) =>
         Effect.gen(function* () {
-          yield* owned(session, id);
+          const draft = yield* owned(session, id);
           yield* ensure(
             yield* store.writeStatus({
-              id,
+              draft,
               from: ["Ready", "Stale", "Failed"],
               status: { _tag: "Discarded" },
               now: yield* now,
@@ -79,7 +79,7 @@ export const DraftsLive = Layer.effect(
           }
           yield* ensure(
             yield* store.writeStatus({
-              id,
+              draft,
               from: ["Stale"],
               status: { _tag: "Ready", draft: draft.status.draft },
               messageId: draft.status.before.messageId,

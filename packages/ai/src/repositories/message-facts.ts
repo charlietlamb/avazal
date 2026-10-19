@@ -5,7 +5,7 @@ import {
   mailMessageBody,
   user,
 } from "@avazal/db/schema";
-import { and, asc, count, eq, or, sql } from "drizzle-orm";
+import { and, asc, count, eq, type SQL, sql } from "drizzle-orm";
 
 type Db = typeof Database.Service;
 
@@ -88,7 +88,14 @@ export const storedFacts = async (
   };
 };
 
+const recipientEmail = (part: SQL) =>
+  sql`lower(trim(coalesce(substring(${part} from '<([^>]+)>'), ${part})))`;
+
 export const sentToCount = async (db: Db, accountId: string, email: string) => {
+  const wanted = email.trim().toLowerCase();
+  if (wanted === "") {
+    return 0;
+  }
   const [row] = await db
     .select({ sent: count() })
     .from(mailMessage)
@@ -96,10 +103,12 @@ export const sentToCount = async (db: Db, accountId: string, email: string) => {
       and(
         eq(mailMessage.accountId, accountId),
         sql`'SENT' = ANY(${mailMessage.providerLabels})`,
-        or(
-          sql`position(${email} in lower(${mailMessage.toAddress})) > 0`,
-          sql`position(${email} in lower(${mailMessage.ccAddress})) > 0`
-        )
+        sql`EXISTS (
+          SELECT 1 FROM regexp_split_to_table(
+            ${mailMessage.toAddress} || ',' || ${mailMessage.ccAddress}, ','
+          ) AS part
+          WHERE ${recipientEmail(sql`part`)} = ${wanted}
+        )`
       )
     );
   return row?.sent ?? 0;

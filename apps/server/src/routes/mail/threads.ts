@@ -55,7 +55,7 @@ export const setSenderOverride = ({ path, payload }: SenderOverrideCall) =>
   Effect.gen(function* () {
     const session = yield* CurrentSession;
     const saved = yield* (yield* Inbox)
-      .setSenderOverride(session.organizationId, path.email, payload)
+      .setSenderOverride(session, path.email, payload)
       .pipe(Effect.orDie);
     if (!saved) {
       return yield* new HttpApiError.NotFound();

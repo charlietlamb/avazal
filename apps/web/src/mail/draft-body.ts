@@ -1,4 +1,4 @@
-import type { Gap, ReplyRequest } from "@avazal/schema/mail-ai";
+import type { DraftId, Gap, ReplyRequest } from "@avazal/schema/mail-ai";
 
 export type DraftSegment =
   | { readonly kind: "text"; readonly text: string }
@@ -7,7 +7,13 @@ export type DraftSegment =
 export type SendCheck =
   | { readonly kind: "ready"; readonly reply: ReplyRequest }
   | { readonly kind: "blocked"; readonly gapId: number }
+  | { readonly kind: "stale" }
   | { readonly kind: "empty" };
+
+export interface SendTarget {
+  readonly draftId: DraftId;
+  readonly stale: boolean;
+}
 
 const GAP_TOKEN = /\{\{gap:(\d+)\}\}/g;
 
@@ -75,7 +81,13 @@ const gapValues = (segments: readonly DraftSegment[]) =>
     ])
   );
 
-export const sendCheck = (segments: readonly DraftSegment[]): SendCheck => {
+export const sendCheck = (
+  segments: readonly DraftSegment[],
+  target: SendTarget
+): SendCheck => {
+  if (target.stale) {
+    return { kind: "stale" };
+  }
   const [firstEmpty] = emptyGapIds(segments);
   if (firstEmpty !== undefined) {
     return { kind: "blocked", gapId: firstEmpty };
@@ -84,7 +96,10 @@ export const sendCheck = (segments: readonly DraftSegment[]): SendCheck => {
   if (body.length === 0) {
     return { kind: "empty" };
   }
-  return { kind: "ready", reply: { body, gapValues: gapValues(segments) } };
+  return {
+    kind: "ready",
+    reply: { draftId: target.draftId, body, gapValues: gapValues(segments) },
+  };
 };
 
 export const sendBlockedReason = (segments: readonly DraftSegment[]) => {

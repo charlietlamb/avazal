@@ -42,18 +42,21 @@ export interface DraftContext {
 
 export type ThreadScope =
   | { readonly accountId: string; readonly threadId: string }
+  | { readonly userId: string; readonly threadId: string }
   | { readonly organizationId: string; readonly threadId: string };
 
+const ownerFilter = (scope: ThreadScope) => {
+  if ("accountId" in scope) {
+    return eq(mailThread.accountId, scope.accountId);
+  }
+  if ("userId" in scope) {
+    return eq(mailAccount.userId, scope.userId);
+  }
+  return eq(mailThread.organizationId, scope.organizationId);
+};
+
 const scopeFilter = (scope: ThreadScope) =>
-  "accountId" in scope
-    ? and(
-        eq(mailThread.id, scope.threadId),
-        eq(mailThread.accountId, scope.accountId)
-      )
-    : and(
-        eq(mailThread.id, scope.threadId),
-        eq(mailThread.organizationId, scope.organizationId)
-      );
+  and(eq(mailThread.id, scope.threadId), ownerFilter(scope));
 
 const latestTab = (db: Db, messageId: string) =>
   db

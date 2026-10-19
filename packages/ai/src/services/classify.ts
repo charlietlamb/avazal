@@ -78,16 +78,11 @@ export const ClassifierLive = Layer.effect(
           assignments: outcome.assignments,
           now: yield* now,
         });
-        if (!written) {
-          return "unchanged" as const;
-        }
-        yield* drafts.afterClassified(
-          job.accountId,
-          loaded.threadId,
-          job.messageId
-        );
-        return "classified" as const;
+        return written ? ("classified" as const) : ("unchanged" as const);
       });
+
+    const afterClassified = (job: ClassifyJob, loaded: LoadedFacts) =>
+      drafts.afterClassified(job.accountId, loaded.threadId, job.messageId);
 
     const classifyAll = (
       job: ClassifyJob,
@@ -114,21 +109,18 @@ export const ClassifierLive = Layer.effect(
             inputTokens: outcome.usage?.input_tokens ?? 0,
           })
         );
-        if (!written) {
-          return "unchanged" as const;
-        }
-        yield* drafts.afterClassified(
-          job.accountId,
-          loaded.threadId,
-          job.messageId
-        );
-        return "classified" as const;
+        yield* afterClassified(job, loaded);
+        return written ? ("classified" as const) : ("unchanged" as const);
       });
 
     const classify = (job: ClassifyJob) =>
       Effect.gen(function* () {
         const loaded = yield* store.facts(job.accountId, job.messageId);
-        if (!loaded || isFromOwner(loaded.message)) {
+        if (!loaded) {
+          return "skipped" as const;
+        }
+        if (isFromOwner(loaded.message)) {
+          yield* drafts.afterOwnerSent(job.accountId, loaded.threadId);
           return "skipped" as const;
         }
         const senderEmail = parseAddress(loaded.message.fromAddress).email;
@@ -139,6 +131,7 @@ export const ClassifierLive = Layer.effect(
           return yield* relabel(job, loaded, yield* options);
         }
         if (override === null && standsWithoutOverride(existing)) {
+          yield* afterClassified(job, loaded);
           return "unchanged" as const;
         }
         return yield* classifyAll(job, loaded, yield* options);

@@ -1,4 +1,9 @@
-import type { Draft, ReplyRequest, ThreadDraft } from "@avazal/schema/mail-ai";
+import type {
+  Draft,
+  ReplyRequest,
+  ThreadDetail,
+  ThreadDraft,
+} from "@avazal/schema/mail-ai";
 import { useMutation } from "@tanstack/react-query";
 import { type FocusEvent, type KeyboardEvent, useRef, useState } from "react";
 import {
@@ -12,6 +17,7 @@ import {
 } from "@/mail/draft-body";
 import { focusedGap, focusGap, readSegments } from "@/mail/draft-dom";
 import { useMailActions } from "@/mail/mail-actions";
+import { makeSendGate } from "@/mail/send-gate";
 import { useDraftAutosave } from "@/mail/use-draft-autosave";
 
 const isSendKey = (event: KeyboardEvent) =>
@@ -19,12 +25,14 @@ const isSendKey = (event: KeyboardEvent) =>
 
 export function useDraftComposer({
   content,
+  detail,
   draft,
-  threadId,
+  stale,
 }: {
   readonly content: Draft;
+  readonly detail: ThreadDetail;
   readonly draft: ThreadDraft;
-  readonly threadId: string;
+  readonly stale: boolean;
 }) {
   const { drafts } = useMailActions();
   const editorRef = useRef<HTMLDivElement>(null);
@@ -39,8 +47,9 @@ export function useDraftComposer({
     initial: savedBody(initial),
     save: (body) => drafts.save(draft.id, body).catch(() => undefined),
   });
+  const [gate] = useState(makeSendGate);
   const send = useMutation({
-    mutationFn: (reply: ReplyRequest) => drafts.send(threadId, reply),
+    mutationFn: (reply: ReplyRequest) => drafts.send(detail.thread.id, reply),
   });
 
   const focusOn = (gapId: number | null) => {
@@ -86,16 +95,25 @@ export function useDraftComposer({
   }));
 
   const attemptSend = () => {
-    const check = sendCheck(segments);
+    const check = sendCheck(segments, { draftId: draft.id, stale });
     if (check.kind === "blocked") {
       setAttempted(true);
       focusOn(check.gapId);
       return;
     }
-    if (check.kind === "ready" && !send.isPending) {
-      autosave.drop();
-      send.mutate(check.reply);
+    if (check.kind === "ready") {
+      gate
+        .run(async () => {
+          autosave.drop();
+          await send.mutateAsync(check.reply);
+        })
+        .catch(() => undefined);
     }
+  };
+
+  const regenerate = async () => {
+    await autosave.flush();
+    drafts.request(detail);
   };
 
   const moveBetweenGaps = (event: KeyboardEvent<HTMLElement>) => {
@@ -125,6 +143,7 @@ export function useDraftComposer({
 
   return {
     attemptSend,
+    regenerate,
     reason: attempted ? sendBlockedReason(segments) : null,
     send,
     surface,

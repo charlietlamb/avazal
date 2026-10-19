@@ -23,13 +23,19 @@ import { FetchHttpClient } from "@effect/platform";
 import { Effect, Layer, Match, Redacted } from "effect";
 import { decodeAiJob } from "../src/domain/jobs";
 import { type AiStore, AiStoreLive } from "../src/repositories/ai-store";
-import { DraftStoreLive } from "../src/repositories/draft-store";
+import {
+  type DraftStore,
+  DraftStoreLive,
+} from "../src/repositories/draft-store";
 import { LabelStoreLive } from "../src/repositories/label-store";
 import { AiQueue } from "../src/services/ai-queue";
 import { Classifier, ClassifierLive } from "../src/services/classify";
 import { makeDraftModelScripted } from "../src/services/draft-model-scripted";
 import { DraftReply, DraftReplyLive } from "../src/services/draft-reply";
-import { DraftTriggerLive } from "../src/services/draft-trigger";
+import {
+  type DraftTrigger,
+  DraftTriggerLive,
+} from "../src/services/draft-trigger";
 import { DraftsLive } from "../src/services/drafts";
 import { InboxLive } from "../src/services/inbox";
 import { makeJevMemory } from "../src/services/jev-memory";
@@ -78,7 +84,12 @@ const Foundation = Layer.mergeAll(
 );
 
 export const pipelineHarness = <E>(
-  ready: Layer.Layer<ReadyMessages, E, AiQueue | AiStore>
+  ready: Layer.Layer<ReadyMessages, E, AiQueue | AiStore>,
+  trigger: Layer.Layer<
+    DraftTrigger,
+    never,
+    AiQueue | DraftStore
+  > = DraftTriggerLive
 ) =>
   Layer.mergeAll(
     MailSyncLive,
@@ -89,7 +100,7 @@ export const pipelineHarness = <E>(
     InboxLive
   ).pipe(
     Layer.provideMerge(ready),
-    Layer.provideMerge(DraftTriggerLive),
+    Layer.provideMerge(trigger),
     Layer.provideMerge(MailSignaturesLive),
     Layer.provideMerge(GmailProviderLive),
     Layer.provideMerge(MailTokensLive),

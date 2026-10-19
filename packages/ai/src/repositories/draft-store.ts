@@ -7,29 +7,41 @@ import {
   type ThreadScope,
 } from "./draft-context";
 import {
-  draftById,
   type GeneratedWrite,
-  type StatusWrite,
+  ownedDraft,
   type StoredDraft,
-  saveEditedBody,
   writeGenerated,
-  writeStatus,
 } from "./draft-rows";
+import {
+  claimSend,
+  type FinishedSend,
+  finishSend,
+  releaseSend,
+  type SendClaim,
+} from "./draft-send-claims";
 import { readSettings, writeSettings } from "./draft-settings";
+import {
+  type StatusWrite,
+  saveEditedBody,
+  writeStatus,
+} from "./draft-status-writes";
 import { ownerReplies, type SealedReply } from "./owner-replies";
 
 export interface DraftStoreShape {
-  readonly byId: (
-    organizationId: string,
-    id: DraftId
-  ) => Effect.Effect<StoredDraft | undefined>;
+  readonly claimSend: (claim: SendClaim) => Effect.Effect<boolean>;
   readonly context: (
     scope: ThreadScope
   ) => Effect.Effect<DraftContext | undefined>;
+  readonly finishSend: (finished: FinishedSend) => Effect.Effect<void>;
+  readonly owned: (
+    userId: string,
+    id: DraftId
+  ) => Effect.Effect<StoredDraft | undefined>;
   readonly ownerReplies: (
     accountId: string,
     excludeThreadId: string
   ) => Effect.Effect<readonly SealedReply[]>;
+  readonly releaseSend: (id: DraftId, claimedAt: Date) => Effect.Effect<void>;
   readonly saveEdit: (
     id: DraftId,
     body: string,
@@ -62,8 +74,8 @@ export const DraftStoreLive = Layer.effect(
         query("context", () => draftContext(db, scope)).pipe(
           Effect.annotateLogs({ threadId: scope.threadId })
         ),
-      byId: (organizationId, id) =>
-        query("byId", () => draftById(db, organizationId, id)).pipe(
+      owned: (userId, id) =>
+        query("owned", () => ownedDraft(db, userId, id)).pipe(
           Effect.annotateLogs({ draftId: id })
         ),
       ownerReplies: (accountId, excludeThreadId) =>
@@ -79,11 +91,23 @@ export const DraftStoreLive = Layer.effect(
         ),
       writeStatus: (write) =>
         query("writeStatus", () => writeStatus(db, write)).pipe(
-          Effect.annotateLogs({ draftId: write.id })
+          Effect.annotateLogs({ draftId: write.draft.id })
         ),
       saveEdit: (id, body, now) =>
         query("saveEdit", () => saveEditedBody(db, id, body, now)).pipe(
           Effect.annotateLogs({ draftId: id })
+        ),
+      claimSend: (claim) =>
+        query("claimSend", () => claimSend(db, claim)).pipe(
+          Effect.annotateLogs({ draftId: claim.id })
+        ),
+      releaseSend: (id, claimedAt) =>
+        query("releaseSend", () => releaseSend(db, id, claimedAt)).pipe(
+          Effect.annotateLogs({ draftId: id })
+        ),
+      finishSend: (finished) =>
+        query("finishSend", () => finishSend(db, finished)).pipe(
+          Effect.annotateLogs({ draftId: finished.draft.id })
         ),
       settings: (userId) =>
         query("settings", () => readSettings(db, userId)).pipe(

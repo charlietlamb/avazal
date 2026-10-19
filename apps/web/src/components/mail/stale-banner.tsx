@@ -8,10 +8,12 @@ export function StaleBanner({
   before,
   detail,
   now,
+  onRegenerate,
 }: {
   readonly before: DraftBefore;
   readonly detail: ThreadDetail;
   readonly now: Date;
+  readonly onRegenerate: () => void;
 }) {
   const { drafts } = useMailActions();
   const keep = useMutation({ mutationFn: drafts.keep });
@@ -26,11 +28,7 @@ export function StaleBanner({
         {keep.isError ? "Couldn't keep this draft. " : null}
         {staleNote(before, now)}
       </p>
-      <Button
-        onClick={() => drafts.request(detail)}
-        size="mail-sm"
-        variant="brand"
-      >
+      <Button onClick={onRegenerate} size="mail-sm" variant="brand">
         Update draft
       </Button>
       <Button

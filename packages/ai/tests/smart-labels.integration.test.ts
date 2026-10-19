@@ -10,6 +10,8 @@ import {
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";
+import { DraftStore } from "../src/repositories/draft-store";
+import { createLabel } from "../src/repositories/label-rows";
 import { Inbox } from "../src/services/inbox";
 import { SmartLabels } from "../src/services/smart-labels";
 import { drainAiJobs } from "./ai-jobs";
@@ -644,5 +646,84 @@ it.live(LabelHarness, 60_000)("SmartLabels", (it) => {
           },
         ]);
       })
+  );
+
+  it.effect(
+    "concurrent creates for a user with no settings row keep the cap and report a taken name",
+    () =>
+      Effect.gen(function* () {
+        const db = yield* Database;
+        const session = owner(yield* seedAccount("racing"));
+        const create = (name: string, index: number) =>
+          Effect.promise(() =>
+            createLabel(
+              db,
+              session,
+              {
+                ...hiring,
+                id: `slbl_racing-${name}-${index}` as SmartLabelId,
+                name,
+              },
+              new Date(index)
+            )
+          ).pipe(Effect.map((write) => write._tag));
+
+        const sameName = yield* Effect.all(
+          [create("Hiring", 0), create("hiring", 1)],
+          { concurrency: 2 }
+        );
+        const distinct = yield* Effect.all(
+          Array.from({ length: 11 }, (_, index) =>
+            create(`Label ${index}`, index + 2)
+          ),
+          { concurrency: 11 }
+        );
+
+        expect([...sameName].sort()).toEqual(["NameTaken", "Saved"]);
+        expect(distinct.filter((tag) => tag === "Saved").length).toBe(9);
+        expect(distinct.filter((tag) => tag === "LimitReached").length).toBe(2);
+      })
+  );
+
+  it.effect("a labels-only reclassification never starts a draft", () =>
+    Effect.gen(function* () {
+      const seeded = yield* seedAccount("relabel-draft");
+      const session = owner(seeded);
+      yield* deliver(seeded.accountId, {
+        id: "relabel-old",
+        threadId: "relabel-old",
+        from: "Olive Owner <owner@acme.test>",
+        to: "Maya Chen <maya@fund.example>",
+        labelIds: ["SENT"],
+        subject: "Earlier",
+        text: "Thanks Maya.",
+        minutesAgo: 600,
+      });
+      const message = yield* deliver(seeded.accountId, {
+        id: "relabel-m1",
+        threadId: "relabel-thread",
+        from: "Maya Chen <maya@fund.example>",
+        subject: "Offer letter",
+        text: "Can you review the offer letter?",
+      });
+      scriptJev({ "Offer letter": { needs_reply: 0.9, Hiring: 0.9 } });
+      yield* drainAiJobs;
+
+      yield* classify(seeded.accountId, message);
+      const afterFull = yield* drainAiJobs;
+      yield* (yield* DraftStore).writeSettings(
+        seeded.userId,
+        { draftsEnabled: true, instructions: "" },
+        new Date(0)
+      );
+      yield* (yield* SmartLabels).create(session, hiring);
+      yield* drainAiJobs;
+      const relabeled = yield* classify(seeded.accountId, message, true);
+      const afterRelabel = yield* drainAiJobs;
+
+      expect(afterFull).toEqual([]);
+      expect(relabeled).toBe("classified");
+      expect(afterRelabel).toEqual([]);
+    })
   );
 });

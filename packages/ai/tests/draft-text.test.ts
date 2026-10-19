@@ -40,4 +40,22 @@ describe("sentAsSuggested", () => {
       )
     ).toBe(false);
   });
+
+  test("adjacent gaps each need at least one character", () => {
+    expect(sentAsSuggested("At {{gap:1}}{{gap:2}}.", {}, "At 9am.")).toBe(true);
+    expect(sentAsSuggested("At {{gap:1}}{{gap:2}}.", {}, "At 9.")).toBe(false);
+    expect(sentAsSuggested("At {{gap:1}}.", {}, "At .")).toBe(false);
+  });
+
+  test("an adversarial near match with many gaps finishes quickly", () => {
+    const gaps = Array.from({ length: 24 }, (_, id) => `{{gap:${id + 1}}}`);
+    const draft = `x ${gaps.join(" x ")} y`;
+    const sent = `${"x ".repeat(20_000)}z`;
+    const started = performance.now();
+
+    const result = sentAsSuggested(draft, {}, sent);
+
+    expect(result).toBe(false);
+    expect(performance.now() - started).toBeLessThan(200);
+  });
 });

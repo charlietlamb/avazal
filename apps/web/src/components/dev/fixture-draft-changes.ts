@@ -38,6 +38,7 @@ export const generatedDraft = (detail: ThreadDetail): ThreadDraft => {
       ...detail.draft,
       status: { _tag: "Ready", draft: status.draft },
       editedBody: null,
+      regenerationFailedAt: null,
     };
   }
   const name = firstName(

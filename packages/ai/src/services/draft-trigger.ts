@@ -1,8 +1,10 @@
 import type { MailAccountId } from "@avazal/mail/account";
 import type { Transient } from "@avazal/mail/errors";
 import type { MailMessageId } from "@avazal/mail/events";
+import type { Session } from "@avazal/schema/mail";
 import { Clock, Context, Effect, Layer } from "effect";
 import { isOpen } from "../domain/draft-write";
+import { ownerRepliedSince } from "../domain/reply-guard";
 import { latestInbound, shouldDraft } from "../domain/should-draft";
 import type { DraftContext } from "../repositories/draft-context";
 import { DraftStore } from "../repositories/draft-store";
@@ -15,8 +17,12 @@ export interface DraftTriggerShape {
     threadId: string,
     messageId: string
   ) => Effect.Effect<void, Transient>;
+  readonly afterOwnerSent: (
+    accountId: MailAccountId,
+    threadId: string
+  ) => Effect.Effect<void>;
   readonly request: (
-    organizationId: string,
+    session: Session,
     threadId: string
   ) => Effect.Effect<boolean, Transient>;
 }
@@ -56,12 +62,14 @@ export const DraftTriggerLive = Layer.effect(
         if (
           draft === undefined ||
           inbound === undefined ||
-          !isOpen(draft.status)
+          !isOpen(draft.status) ||
+          (draft.status._tag === "Stale" &&
+            draft.status.before.messageId === inbound.id)
         ) {
           return;
         }
         yield* store.writeStatus({
-          id: draft.id,
+          draft,
           from: ["Ready", "Stale"],
           status: {
             _tag: "Stale",
@@ -90,26 +98,52 @@ export const DraftTriggerLive = Layer.effect(
           draft !== undefined &&
           draft.messageId !== messageId &&
           isOpen(draft.status);
+        if (olderOpenDraft) {
+          yield* markStale(context);
+        }
         if (olderOpenDraft && draft.editedBody !== null) {
-          return yield* markStale(context);
+          return;
         }
         const decision = shouldDraft(
           toDraftFacts(context, "automatic", messageId)
         );
         if (decision._tag === "Write") {
-          return yield* enqueue(context, decision.messageId);
-        }
-        if (olderOpenDraft) {
-          yield* markStale(context);
+          yield* enqueue(context, decision.messageId);
         }
       }).pipe(
         Effect.withSpan("DraftTrigger.afterClassified"),
         Effect.annotateLogs({ accountId, threadId, messageId })
       );
 
-    const request = (organizationId: string, threadId: string) =>
+    const afterOwnerSent = (accountId: MailAccountId, threadId: string) =>
       Effect.gen(function* () {
-        const context = yield* store.context({ organizationId, threadId });
+        const context = yield* store.context({ accountId, threadId });
+        const draft = context?.draft;
+        if (
+          context === undefined ||
+          draft === undefined ||
+          !isOpen(draft.status) ||
+          !ownerRepliedSince(context.messages, draft.messageId)
+        ) {
+          return;
+        }
+        yield* store.writeStatus({
+          draft,
+          from: ["Ready", "Stale"],
+          status: { _tag: "Superseded" },
+          now: yield* now,
+        });
+      }).pipe(
+        Effect.withSpan("DraftTrigger.afterOwnerSent"),
+        Effect.annotateLogs({ accountId, threadId })
+      );
+
+    const request = (session: Session, threadId: string) =>
+      Effect.gen(function* () {
+        const context = yield* store.context({
+          userId: session.userId,
+          threadId,
+        });
         if (context === undefined) {
           return false;
         }
@@ -133,6 +167,6 @@ export const DraftTriggerLive = Layer.effect(
         Effect.annotateLogs({ threadId })
       );
 
-    return DraftTrigger.of({ afterClassified, request });
+    return DraftTrigger.of({ afterClassified, afterOwnerSent, request });
   })
 );

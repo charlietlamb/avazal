@@ -13,20 +13,38 @@ const fillGaps = (body: string, values: Readonly<Record<string, string>>) =>
 const unfilledGaps = (body: string) => new Set(gapTokenIds(body)).size;
 
 const normalize = (text: string) => text.replace(WHITESPACE, " ").trim();
-const REGEX_SPECIAL = /[.*+?^${}()|[\]\\]/g;
-const escapeRegex = (text: string) => text.replace(REGEX_SPECIAL, "\\$&");
+const literalParts = (body: string) =>
+  body.split(GAP_TOKEN).filter((_, index) => index % 2 === 0);
+
+const matchesWithGaps = (parts: readonly string[], sent: string) => {
+  const [first = "", ...rest] = parts;
+  const last = rest.pop();
+  if (last === undefined) {
+    return sent === first;
+  }
+  if (!sent.startsWith(first)) {
+    return false;
+  }
+  let cursor = first.length;
+  for (const part of rest) {
+    const found = sent.indexOf(part, cursor + 1);
+    if (found === -1) {
+      return false;
+    }
+    cursor = found + part.length;
+  }
+  return sent.endsWith(last) && sent.length - last.length > cursor;
+};
 
 export const sentAsSuggested = (
   draftBody: string,
   gapValues: Readonly<Record<string, string>>,
   sentBody: string
-) => {
-  const pattern = normalize(fillGaps(draftBody, gapValues))
-    .split(GAP_TOKEN)
-    .map((part, index) => (index % 2 === 1 ? "[\\s\\S]+?" : escapeRegex(part)))
-    .join("");
-  return new RegExp(`^${pattern}$`).test(normalize(sentBody));
-};
+) =>
+  matchesWithGaps(
+    literalParts(normalize(fillGaps(draftBody, gapValues))),
+    normalize(sentBody)
+  );
 
 const currentBody = (status: DraftStatus, editedBody: string | null) =>
   status._tag === "Ready" || status._tag === "Stale"
@@ -38,7 +56,11 @@ export const draftSummary = (
   status: DraftStatus,
   editedBody: string | null
 ): ThreadDraftSummary | undefined => {
-  if (status._tag === "Sent" || status._tag === "Discarded") {
+  if (
+    status._tag === "Sent" ||
+    status._tag === "Discarded" ||
+    status._tag === "Superseded"
+  ) {
     return;
   }
   const body = currentBody(status, editedBody);

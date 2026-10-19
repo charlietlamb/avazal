@@ -27,6 +27,7 @@ export const readyDraft = (key: string, input: DraftInput): ThreadDraft => ({
     draft: new Draft({ body: input.body, gaps: input.gaps ?? [] }),
   },
   editedBody: input.editedBody ?? null,
+  regenerationFailedAt: null,
   signature: SIGNATURE,
   recipients: recipients(input),
 });
@@ -43,6 +44,7 @@ export const staleDraft = (
     before,
   },
   editedBody: input.editedBody ?? null,
+  regenerationFailedAt: null,
   signature: SIGNATURE,
   recipients: recipients(input),
 });
@@ -51,6 +53,7 @@ export const failedDraft = (key: string, to: string): ThreadDraft => ({
   id: draftId(key),
   status: { _tag: "Failed", reason: "The draft repeated your signature." },
   editedBody: null,
+  regenerationFailedAt: null,
   signature: SIGNATURE,
   recipients: { to: [to], cc: [] },
 });
@@ -59,6 +62,7 @@ export const sentDraft = (key: string, to: string): ThreadDraft => ({
   id: draftId(key),
   status: { _tag: "Sent", edited: true },
   editedBody: null,
+  regenerationFailedAt: null,
   signature: SIGNATURE,
   recipients: { to: [to], cc: [] },
 });

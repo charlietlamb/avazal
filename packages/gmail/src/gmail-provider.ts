@@ -149,7 +149,7 @@ export const GmailProviderLive = Layer.effect(
           Effect.mapError(() => new Transient({ reason: "gmail body unread" }))
         );
 
-      const call = <A, I>(
+      const callOnce = <A, I>(
         method: GmailMethod,
         request: HttpClientRequest.HttpClientRequest,
         schema: Schema.Schema<A, I>
@@ -167,9 +167,14 @@ export const GmailProviderLive = Layer.effect(
           );
         }).pipe(
           quota.charge(method, 1, priority),
-          Effect.retry(transientRetry),
           Effect.annotateLogs({ accountId, method })
         );
+
+      const call = <A, I>(
+        method: GmailMethod,
+        request: HttpClientRequest.HttpClientRequest,
+        schema: Schema.Schema<A, I>
+      ) => callOnce(method, request, schema).pipe(Effect.retry(transientRetry));
 
       const batchGet = (ids: readonly string[], query: string) =>
         Effect.gen(function* () {
@@ -384,7 +389,16 @@ export const GmailProviderLive = Layer.effect(
             Effect.withSpan("GmailProvider.createDraft")
           ),
         send: (message) =>
-          post("messages.send", "/messages/send", outgoing(message), Sent).pipe(
+          callOnce(
+            "messages.send",
+            HttpClientRequest.post(`${api}/messages/send`).pipe(
+              HttpClientRequest.bodyUnsafeJson(outgoing(message))
+            ),
+            Sent
+          ).pipe(
+            Effect.catchTag("NotFound", () =>
+              Effect.fail(new Transient({ reason: "gmail send 404" }))
+            ),
             Effect.map((sent) => ({
               providerMessageId: sent.id,
               providerThreadId: sent.threadId,

@@ -25,16 +25,12 @@ export function DraftCard({
   readonly draft: ThreadDraft;
   readonly now: Date;
 }) {
-  const composer = useDraftComposer({
-    content,
-    draft,
-    threadId: detail.thread.id,
-  });
+  const stale = before !== null;
+  const composer = useDraftComposer({ content, detail, draft, stale });
   if (composer.send.isSuccess) {
     return <DraftNotice>Reply sent.</DraftNotice>;
   }
   const { to, cc } = draft.recipients;
-  const stale = before !== null;
   return (
     <section
       aria-label="Draft"
@@ -51,7 +47,12 @@ export function DraftCard({
         <DraftAddressRow addresses={cc} aligned label="Cc" tone="secondary" />
       ) : null}
       {before ? (
-        <StaleBanner before={before} detail={detail} now={now} />
+        <StaleBanner
+          before={before}
+          detail={detail}
+          now={now}
+          onRegenerate={composer.regenerate}
+        />
       ) : null}
       <div className="px-3.5 pt-3.5 pb-4">
         <DraftEditor {...composer.surface} stale={stale} />
@@ -59,8 +60,10 @@ export function DraftCard({
       </div>
       <DraftFooter
         detail={detail}
+        onRegenerate={composer.regenerate}
         onSend={composer.attemptSend}
         reason={composer.reason}
+        regenerationFailed={draft.regenerationFailedAt !== null}
         sendFailed={composer.send.isError}
         sending={composer.send.isPending}
         stale={stale}

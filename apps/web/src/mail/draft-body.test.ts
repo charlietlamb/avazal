@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { Gap } from "@avazal/schema/mail-ai";
+import { DraftId, type Gap } from "@avazal/schema/mail-ai";
 import {
   adjacentGap,
   type DraftSegment,
@@ -76,9 +76,10 @@ describe("filling gaps", () => {
 
 describe("sendCheck", () => {
   const segments = parseDraftBody(BODY, [WHEN, WHO]);
+  const open = { draftId: DraftId.make("mdrf_open"), stale: false };
 
   test("blocks on the first empty gap", () => {
-    expect(sendCheck(filled(segments, { 2: "Harbor" }))).toEqual({
+    expect(sendCheck(filled(segments, { 2: "Harbor" }), open)).toEqual({
       kind: "blocked",
       gapId: 1,
     });
@@ -86,10 +87,11 @@ describe("sendCheck", () => {
 
   test("sends the final body and the gap values once every gap is filled", () => {
     expect(
-      sendCheck(filled(segments, { 1: "Thursday at 2", 2: "Harbor" }))
+      sendCheck(filled(segments, { 1: "Thursday at 2", 2: "Harbor" }), open)
     ).toEqual({
       kind: "ready",
       reply: {
+        draftId: DraftId.make("mdrf_open"),
         body: "Are you free Thursday at 2? Ask Harbor about it.",
         gapValues: { "1": "Thursday at 2", "2": "Harbor" },
       },
@@ -97,9 +99,18 @@ describe("sendCheck", () => {
   });
 
   test("refuses an empty body", () => {
-    expect(sendCheck([{ kind: "text", text: "  \n" }])).toEqual({
+    expect(sendCheck([{ kind: "text", text: "  \n" }], open)).toEqual({
       kind: "empty",
     });
+  });
+
+  test("refuses a stale draft even when every gap is filled", () => {
+    expect(
+      sendCheck(filled(segments, { 1: "Thursday", 2: "Harbor" }), {
+        ...open,
+        stale: true,
+      })
+    ).toEqual({ kind: "stale" });
   });
 
   test("explains how many gaps are left", () => {

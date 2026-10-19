@@ -2,7 +2,7 @@ import { Database } from "@avazal/db/client";
 import { mailAccount } from "@avazal/db/schema";
 import type { MailAccountId } from "@avazal/mail/account";
 import type { MailMessageId } from "@avazal/mail/events";
-import type { InboxMailbox } from "@avazal/schema/mail";
+import type { InboxMailbox, Session } from "@avazal/schema/mail";
 import {
   type DraftId,
   DraftStatus,
@@ -48,7 +48,7 @@ export interface LoadedFacts extends StoredFacts {
 
 export interface AiStoreShape {
   readonly accountOrganization: (
-    organizationId: string,
+    owner: Session,
     accountId: string
   ) => Effect.Effect<string | undefined>;
   readonly classification: (
@@ -168,9 +168,9 @@ export const AiStoreLive = Layer.effect(
           ),
           Effect.annotateLogs({ accountId })
         ),
-      accountOrganization: (organizationId, accountId) =>
+      accountOrganization: (owner, accountId) =>
         query("accountOrganization", () =>
-          accountOrganization(db, organizationId, accountId)
+          accountOrganization(db, owner, accountId)
         ).pipe(Effect.annotateLogs({ accountId })),
       writeOverride: (write) =>
         query("writeOverride", () => writeOverride(db, write)).pipe(

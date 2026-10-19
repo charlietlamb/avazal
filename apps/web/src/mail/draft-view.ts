@@ -37,7 +37,8 @@ export const draftSignature = (draft: ThreadDraft | null) => {
   const { status } = draft;
   const body =
     status._tag === "Ready" || status._tag === "Stale" ? status.draft.body : "";
-  return `${draft.id}|${status._tag}|${body}`;
+  const failedAt = draft.regenerationFailedAt?.getTime() ?? "";
+  return `${draft.id}|${status._tag}|${body}|${failedAt}`;
 };
 
 const requestView = (request: DraftRequest, now: Date): DraftView => {
