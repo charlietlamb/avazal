@@ -23,6 +23,7 @@ import { OutboxConfig } from "@avazal/mail/outbox-config";
 import { OutboxRepositoryLive } from "@avazal/mail/outbox-repository";
 import type { ReadyMessages } from "@avazal/mail/ready-messages";
 import { SendAsLive } from "@avazal/mail/send-as";
+import { SendGuardAllow } from "@avazal/mail/send-guard";
 import { TestOutboxQueue } from "@avazal/mail/test-outbox-queue";
 import type { Session } from "@avazal/schema/mail";
 import { seedOrganization } from "@avazal/testing/fixtures";
@@ -125,6 +126,7 @@ export const pipelineHarness = <E>(
     InboxLive
   ).pipe(
     Layer.provideMerge(DeliveryReportsNoop),
+    Layer.provideMerge(SendGuardAllow),
     Layer.provideMerge(ready),
     Layer.provideMerge(ClassifierLive),
     Layer.provideMerge(trigger),

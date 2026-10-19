@@ -4,6 +4,8 @@ import { SecretBoxLive } from "@avazal/auth/secret-box";
 import { DeliveryFailuresLive } from "@avazal/deliverability/delivery-failures";
 import { DeliveryReportsLive } from "@avazal/deliverability/delivery-reports";
 import { RecipientSuppressionsLive } from "@avazal/deliverability/recipient-suppressions";
+import { SendGuardLive } from "@avazal/deliverability/send-guard";
+import { SendVerdictsLive } from "@avazal/deliverability/send-verdicts";
 import { SendingDomainsLive } from "@avazal/deliverability/sending-domains";
 import { SendingHealthLive } from "@avazal/deliverability/sending-health";
 import { makeGmailProvider } from "@avazal/gmail/gmail-provider";
@@ -56,10 +58,8 @@ export const MailProviderLive = RoutedMailProvider(providers).pipe(
   Layer.provideMerge(MailCoreLive)
 );
 
-const DeliverabilityLive = Layer.mergeAll(
-  SendingHealthLive,
-  DeliveryReportsLive
-).pipe(
+export const SendChecksLive = SendGuardLive.pipe(
+  Layer.provideMerge(SendVerdictsLive),
   Layer.provideMerge(
     Layer.mergeAll(
       SendingDomainsLive,
@@ -67,6 +67,11 @@ const DeliverabilityLive = Layer.mergeAll(
       RecipientSuppressionsLive
     )
   )
+);
+
+const DeliverabilityLive = Layer.mergeAll(
+  SendingHealthLive,
+  DeliveryReportsLive
 );
 
 export const MailLive = Layer.mergeAll(

@@ -11,6 +11,9 @@ const SEQUENCE_TIMEOUT_MS = 1000;
 const isTyping = (target: EventTarget | null) =>
   isTypingIn(target instanceof HTMLElement ? target : null);
 
+const insideAlert = (target: EventTarget | null) =>
+  target instanceof Element && target.closest('[role="alertdialog"]') !== null;
+
 export function useMailKeymap({
   context,
   canSend,
@@ -26,7 +29,7 @@ export function useMailKeymap({
   const timeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
-    if (event.defaultPrevented) {
+    if (event.defaultPrevented || insideAlert(event.target)) {
       return;
     }
     const resolution = resolveKey(

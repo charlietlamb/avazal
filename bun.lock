@@ -153,6 +153,7 @@
         "@avazal/db": "workspace:*",
         "@avazal/mail": "workspace:*",
         "@avazal/schema": "workspace:*",
+        "@effect/platform": "catalog:",
         "drizzle-orm": "catalog:",
         "effect": "catalog:",
       },

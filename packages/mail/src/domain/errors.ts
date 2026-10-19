@@ -1,3 +1,4 @@
+import { SendBlock } from "@avazal/schema/deliverability";
 import { Schema } from "effect";
 
 export class CursorExpired extends Schema.TaggedError<CursorExpired>()(
@@ -34,4 +35,14 @@ export type ProviderError =
 export class MailboxWithoutOrganization extends Schema.TaggedError<MailboxWithoutOrganization>()(
   "MailboxWithoutOrganization",
   {}
+) {}
+
+export class SendRefused extends Schema.TaggedError<SendRefused>()(
+  "SendRefused",
+  { block: SendBlock }
+) {}
+
+export class SendUnconfirmed extends Schema.TaggedError<SendUnconfirmed>()(
+  "SendUnconfirmed",
+  { blocks: Schema.Array(SendBlock) }
 ) {}

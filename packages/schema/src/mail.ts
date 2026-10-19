@@ -36,6 +36,13 @@ import {
 } from "./mail-ai";
 import { InvalidSendTime, SendAccepted, SendOptions } from "./outbox";
 import { ComposeSenders, InvalidSender } from "./send-as";
+import {
+  AttachmentBlocked,
+  RecipientSuppressed,
+  SenderAuthFailing,
+  SendLimitReached,
+  SendNeedsConfirmation,
+} from "./send-errors";
 
 export interface Session {
   readonly organizationId: string;
@@ -255,6 +262,11 @@ export class DraftsApi extends HttpApiGroup.make("drafts")
       .setPath(ThreadPath)
       .setPayload(ReplyRequest)
       .addSuccess(SendAccepted, { status: 202 })
+      .addError(RecipientSuppressed)
+      .addError(SenderAuthFailing)
+      .addError(SendLimitReached)
+      .addError(AttachmentBlocked)
+      .addError(SendNeedsConfirmation)
       .addError(HttpApiError.NotFound)
       .addError(HttpApiError.BadRequest)
       .addError(HttpApiError.Conflict)
@@ -336,6 +348,11 @@ export class ComposeApi extends HttpApiGroup.make("compose")
       .setPath(ComposePath)
       .setPayload(SendOptions)
       .addSuccess(SendAccepted, { status: 202 })
+      .addError(RecipientSuppressed)
+      .addError(SenderAuthFailing)
+      .addError(SendLimitReached)
+      .addError(AttachmentBlocked)
+      .addError(SendNeedsConfirmation)
       .addError(HttpApiError.NotFound)
       .addError(HttpApiError.Conflict)
       .addError(InvalidRecipients)

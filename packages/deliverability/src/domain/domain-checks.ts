@@ -6,7 +6,7 @@ import { evaluateSpf, spfItem } from "./spf";
 
 const MANAGED_BY_GOOGLE = new Set(["gmail.com", "googlemail.com"]);
 
-const isManagedByGoogle = (domain: string) =>
+export const isManagedByGoogle = (domain: string) =>
   MANAGED_BY_GOOGLE.has(domain.toLowerCase());
 
 export const domainOf = (email: string) =>

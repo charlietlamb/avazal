@@ -38,6 +38,7 @@ export interface FakeState {
   revoked: boolean;
   readonly sent: StoredMessage[];
   signature: string | null;
+  readonly unsafeUrls: Set<string>;
   watchExpiration: number | undefined;
 }
 
@@ -508,6 +509,32 @@ const takeFailure = (state: FakeState, path: string) => {
   return index === -1 ? undefined : state.failures.splice(index, 1)[0];
 };
 
+const WEB_RISK_TTL_MS = 30 * 60 * 1000;
+
+const webRiskSearch = (
+  state: FakeState,
+  request: Request,
+  url: URL,
+  now: number
+) => {
+  if (request.headers.get("x-goog-api-key") === null) {
+    return apiError(
+      403,
+      "PERMISSION_DENIED",
+      "Method doesn't allow unregistered callers."
+    );
+  }
+  const uri = url.searchParams.get("uri") ?? "";
+  return state.unsafeUrls.has(uri)
+    ? Response.json({
+        threat: {
+          threatTypes: ["MALWARE"],
+          expireTime: new Date(now + WEB_RISK_TTL_MS).toISOString(),
+        },
+      })
+    : Response.json({});
+};
+
 export const handle = (state: FakeState, request: Request, now: number) => {
   const url = new URL(request.url);
   if (url.pathname === "/token" && request.method === "POST") {
@@ -530,6 +557,10 @@ export const handle = (state: FakeState, request: Request, now: number) => {
         })
       )
     );
+  }
+  if (url.pathname === "/v1/uris:search" && request.method === "GET") {
+    state.requests.push({ method: "GET", path: url.pathname });
+    return Promise.resolve(webRiskSearch(state, request, url, now));
   }
   if (url.pathname === "/batch/gmail/v1" && request.method === "POST") {
     return guarded(state, request, now, () =>

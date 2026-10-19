@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import { DeliveryFailureView } from "./deliverability";
+import { acknowledgements, DeliveryFailureView } from "./deliverability";
 import { OutboxId, OutboxStatus } from "./outbox";
 import { EmailAddress, RecipientInput } from "./recipient";
 
@@ -233,6 +233,7 @@ export const ReplyRequest = Schema.Struct({
   body: Schema.String.pipe(Schema.nonEmptyString()),
   gapValues: Schema.Record({ key: Schema.String, value: Schema.String }),
   sendAt: Schema.optional(Schema.Date),
+  acknowledged: acknowledgements,
 });
 export type ReplyRequest = typeof ReplyRequest.Type;
 

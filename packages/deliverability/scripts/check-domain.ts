@@ -23,6 +23,10 @@ const checkDomain = (domain: string) =>
         );
       }
     }
+    const mx = yield* Effect.either(resolver.resolve("mx", domain));
+    yield* Console.log(
+      `${domain} mx ${mx._tag === "Right" ? mx.right.join(",") || "none" : "failed"}`
+    );
     for (const item of domainChecks(domain, answers)) {
       yield* Console.log(`${domain} ${item.id} ${item.state}: ${item.detail}`);
     }

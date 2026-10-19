@@ -29,6 +29,7 @@ import { useMailActions } from "@/mail/mail-actions";
 import { makeSendGate } from "@/mail/send-gate";
 import { useDraftAutosave } from "@/mail/use-draft-autosave";
 import { useMailUi } from "@/mail/use-mail-ui";
+import { useSendGate } from "@/mail/use-send-gate";
 
 const REPLY_ERRORS: ErrorMeta = {
   inlineErrors: ["BadRequest", "Conflict", "NotFound", "Unknown"],
@@ -60,6 +61,8 @@ export function useDraftComposer({
     save: (body) => drafts.save(draft.id, body).catch(() => undefined),
   });
   const [gate] = useState(makeSendGate);
+  const verdictGate = useSendGate();
+  const [held, setHeld] = useState<string | null>(null);
   const send = useMutation({
     mutationFn: (reply: ReplyRequest) => drafts.send(detail.thread.id, reply),
     meta: REPLY_ERRORS,
@@ -117,10 +120,21 @@ export function useDraftComposer({
     if (check.kind === "ready") {
       gate
         .run(async () => {
-          autosave.drop();
-          await send.mutateAsync(
-            sendAt === undefined ? check.reply : { ...check.reply, sendAt }
+          const outcome = await verdictGate.review(
+            { _tag: "reply", threadId: detail.thread.id, reply: check.reply },
+            JSON.stringify(check.reply)
           );
+          if (outcome.kind === "held") {
+            setHeld(outcome.notice);
+            return;
+          }
+          setHeld(null);
+          autosave.drop();
+          await send.mutateAsync({
+            ...check.reply,
+            acknowledged: outcome.acknowledged,
+            ...(sendAt === undefined ? {} : { sendAt }),
+          });
         })
         .catch(() => undefined);
     }
@@ -160,7 +174,9 @@ export function useDraftComposer({
   return {
     attemptSend,
     regenerate,
-    reason: attempted ? sendBlockedReason(segments) : null,
+    reason: held ?? (attempted ? sendBlockedReason(segments) : null),
+    sendDialog: verdictGate.dialog,
+    sendWarnings: verdictGate.warnings,
     scheduleSend: (at: Date) => submit(at),
     send,
     sendFailed:

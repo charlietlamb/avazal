@@ -48,6 +48,7 @@ import { organizationSettings, setAutoJoin } from "./settings/organization";
 import {
   checkSendingDomain,
   sendingHealthOverview,
+  sendVerdict,
 } from "./settings/sending-health";
 import { gmailPush } from "./webhooks/gmail";
 
@@ -119,6 +120,7 @@ const SendingHealthLive = HttpApiBuilder.group(
     handlers
       .handle("overview", sendingHealthOverview)
       .handle("check", checkSendingDomain)
+      .handle("verdict", sendVerdict)
 );
 
 const OrganizationLive = HttpApiBuilder.group(

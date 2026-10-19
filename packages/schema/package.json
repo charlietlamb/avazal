@@ -16,6 +16,7 @@
     "./outbox-api": "./src/outbox-api.ts",
     "./recipient": "./src/recipient.ts",
     "./send-as": "./src/send-as.ts",
+    "./send-errors": "./src/send-errors.ts",
     "./sending-health": "./src/sending-health.ts"
   },
   "scripts": {

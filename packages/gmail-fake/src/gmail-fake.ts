@@ -16,6 +16,7 @@ export interface GmailFakeShape {
   readonly emailAddress: string;
   readonly expireHistory: () => Effect.Effect<void>;
   readonly failNext: (path: string, status: number) => Effect.Effect<void>;
+  readonly flagUnsafe: (url: string) => Effect.Effect<void>;
   readonly labelsOf: (
     messageId: string
   ) => Effect.Effect<readonly string[] | undefined>;
@@ -54,6 +55,7 @@ export const makeGmailFake = (emailAddress: string) =>
       accessTokens: new Set(),
       aliases: [],
       bounces: new Map(),
+      unsafeUrls: new Set(),
       failures: [],
       requests: [],
       revoked: false,
@@ -84,6 +86,10 @@ export const makeGmailFake = (emailAddress: string) =>
           Effect.map((millis) => state.mailbox.deliver(input, millis))
         ),
       remove: (messageId) => Effect.sync(() => state.mailbox.remove(messageId)),
+      flagUnsafe: (url) =>
+        Effect.sync(() => {
+          state.unsafeUrls.add(url);
+        }),
       bounce: (address, bounce) =>
         Effect.sync(() => {
           state.bounces.set(address.toLowerCase(), bounce);

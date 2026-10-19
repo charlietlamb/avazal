@@ -9,6 +9,8 @@ import { DraftEditor } from "@/components/mail/draft-editor";
 import { DraftFooter } from "@/components/mail/draft-footer";
 import { DraftNotice } from "@/components/mail/draft-notice";
 import { DraftSignature } from "@/components/mail/draft-signature";
+import { SendConfirmDialog } from "@/components/mail/send-confirm-dialog";
+import { SendWarnings } from "@/components/mail/send-warnings";
 import { StaleBanner } from "@/components/mail/stale-banner";
 import { useDraftComposer } from "@/mail/use-draft-composer";
 
@@ -58,6 +60,12 @@ export function DraftCard({
         <DraftEditor {...composer.surface} stale={stale} />
         <DraftSignature signature={draft.signature} />
       </div>
+      {composer.sendWarnings.length > 0 ? (
+        <div className="px-3.5 pb-1">
+          <SendWarnings warnings={composer.sendWarnings} />
+        </div>
+      ) : null}
+      <SendConfirmDialog {...composer.sendDialog} />
       <DraftFooter
         detail={detail}
         onRegenerate={composer.regenerate}

@@ -4,7 +4,9 @@ import { OrganizationSeeder } from "@avazal/auth/organization-seeder";
 import { OrganizationSettingsLive } from "@avazal/auth/organization-settings";
 import { DatabaseLive } from "@avazal/db/client";
 import { DatabaseConfigLive } from "@avazal/db/config";
+import { GoogleWebRiskLive } from "@avazal/deliverability/google-web-risk";
 import { SystemDnsResolverLive } from "@avazal/deliverability/system-dns-resolver";
+import { WebRiskConfigLive } from "@avazal/deliverability/web-risk-config";
 import { EmailLive } from "@avazal/email";
 import { EmailConfigLive } from "@avazal/email/config";
 import { GmailConfigLive } from "@avazal/gmail/config";
@@ -16,7 +18,7 @@ import { AiLive } from "./ai-live";
 import { ServerConfig, ServerConfigLive } from "./config";
 import { DevSandbox, DevSandboxLive } from "./dev/dev-sandbox";
 import { unhandledResponse } from "./http/error-envelope";
-import { MailLive, MailProviderLive } from "./mail-live";
+import { MailLive, MailProviderLive, SendChecksLive } from "./mail-live";
 import { type DevRoutes, route } from "./routes";
 import { makeApiHandler } from "./routes/api";
 import { DEV_SIGN_IN_PATH, makeDevSignIn } from "./routes/dev/sign-in";
@@ -93,6 +95,11 @@ const AppLive = Layer.mergeAll(
   OrganizationSettingsLive,
   MailLive.pipe(
     Layer.provideMerge(AiLive),
+    Layer.provideMerge(
+      SendChecksLive.pipe(
+        Layer.provide(GoogleWebRiskLive.pipe(Layer.provide(WebRiskConfigLive)))
+      )
+    ),
     Layer.provideMerge(MailProviderLive)
   )
 ).pipe(Layer.provideMerge(InfrastructureLive));

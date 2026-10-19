@@ -1,13 +1,20 @@
 import { makeBrandedId } from "@avazal/ids";
+import type { MailAccountId } from "@avazal/mail/account";
+import type { SendRefused, SendUnconfirmed } from "@avazal/mail/errors";
 import type { ProviderError } from "@avazal/mail/mail-provider";
 import { Outbox } from "@avazal/mail/outbox";
 import type {
   InvalidSendTime,
   MailboxNeedsReconnect,
 } from "@avazal/mail/outbox-domain";
-import { newMessageId, senderDomain } from "@avazal/mail/outgoing";
+import {
+  newMessageId,
+  type OutgoingEmail,
+  senderDomain,
+} from "@avazal/mail/outgoing";
 import { SendAs } from "@avazal/mail/send-as";
 import { aliasSender, chooseAlias } from "@avazal/mail/send-as-domain";
+import { SendGuard } from "@avazal/mail/send-guard";
 import type { Session } from "@avazal/schema/mail";
 import {
   type ComposeCreate,
@@ -28,6 +35,11 @@ import {
 import { composeMessage } from "../domain/compose-message";
 import { ComposeStore } from "../repositories/compose-store";
 
+export interface ComposePreview {
+  readonly accountId: MailAccountId;
+  readonly email: OutgoingEmail;
+}
+
 export interface ComposeShape {
   readonly create: (
     actor: Session,
@@ -38,6 +50,17 @@ export interface ComposeShape {
     id: ComposeDraftId
   ) => Effect.Effect<ComposeDraft, ComposeNotFound>;
   readonly list: (actor: Session) => Effect.Effect<readonly ComposeDraft[]>;
+  readonly preview: (
+    actor: Session,
+    id: ComposeDraftId
+  ) => Effect.Effect<
+    ComposePreview,
+    | ComposeNotFound
+    | RecipientsMissing
+    | SenderAliasMissing
+    | SenderMailboxMissing
+    | ProviderError
+  >;
   readonly remove: (
     actor: Session,
     id: ComposeDraftId
@@ -60,6 +83,8 @@ export interface ComposeShape {
     | SenderMailboxMissing
     | MailboxNeedsReconnect
     | InvalidSendTime
+    | SendRefused
+    | SendUnconfirmed
     | ProviderError
   >;
   readonly senders: (
@@ -100,6 +125,7 @@ const make = Effect.gen(function* () {
   const store = yield* ComposeStore;
   const outbox = yield* Outbox;
   const sendAs = yield* SendAs;
+  const guard = yield* SendGuard;
 
   const list = Effect.fn("Compose.list")(
     (actor: Session) => store.list(actor),
@@ -136,36 +162,54 @@ const make = Effect.gen(function* () {
     return yield* found(yield* store.save(actor, id, fields, yield* now));
   }, byCompose);
 
+  const build = (actor: Session, id: ComposeDraftId) =>
+    Effect.gen(function* () {
+      const draft = yield* found(yield* store.find(actor, id));
+      const { to } = draft;
+      if (!Arr.isNonEmptyReadonlyArray(to)) {
+        return yield* new RecipientsMissing();
+      }
+      const sender = yield* store.senderMailbox(actor, draft.accountId);
+      if (sender === undefined) {
+        return yield* new SenderMailboxMissing();
+      }
+      const alias = chooseAlias(yield* sendAs.aliases(sender.id), draft.from);
+      if (Option.isNone(alias)) {
+        return yield* new SenderAliasMissing({ email: draft.from ?? "" });
+      }
+      const from = aliasSender(alias.value, sender.address.name);
+      const email = composeMessage(
+        { ...draft, to },
+        {
+          from,
+          messageId: yield* newMessageId(senderDomain(from)),
+          signature: alias.value.signature,
+        }
+      );
+      return { accountId: sender.id, email };
+    });
+
+  const preview = Effect.fn("Compose.preview")(function* (
+    actor: Session,
+    id: ComposeDraftId
+  ) {
+    return yield* build(actor, id);
+  }, byCompose);
+
   const send = Effect.fn("Compose.send")(function* (
     actor: Session,
     id: ComposeDraftId,
-    { sendAt }: SendOptions
+    { sendAt, acknowledged }: SendOptions
   ) {
-    const draft = yield* found(yield* store.find(actor, id));
-    const { to } = draft;
-    if (!Arr.isNonEmptyReadonlyArray(to)) {
-      return yield* new RecipientsMissing();
-    }
-    const sender = yield* store.senderMailbox(actor, draft.accountId);
-    if (sender === undefined) {
-      return yield* new SenderMailboxMissing();
-    }
-    const alias = chooseAlias(yield* sendAs.aliases(sender.id), draft.from);
-    if (Option.isNone(alias)) {
-      return yield* new SenderAliasMissing({ email: draft.from ?? "" });
-    }
-    const from = aliasSender(alias.value, sender.address.name);
-    const email = composeMessage(
-      { ...draft, to },
-      {
-        from,
-        messageId: yield* newMessageId(senderDomain(from)),
-        signature: alias.value.signature,
-      }
-    );
+    const { accountId, email } = yield* build(actor, id);
+    yield* guard.review(actor, {
+      accountId,
+      email,
+      acknowledged: acknowledged ?? [],
+    });
     return yield* outbox
       .enqueue(actor, {
-        accountId: sender.id,
+        accountId,
         email,
         source: "compose",
         sourceId: id,
@@ -198,7 +242,16 @@ const make = Effect.gen(function* () {
     }
   }, byCompose);
 
-  return Compose.of({ list, create, get, save, send, senders, remove });
+  return Compose.of({
+    list,
+    create,
+    get,
+    save,
+    preview,
+    send,
+    senders,
+    remove,
+  });
 });
 
 export const ComposeLive = Layer.effect(Compose, make);

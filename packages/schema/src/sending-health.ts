@@ -1,7 +1,16 @@
 import { HttpApiEndpoint, HttpApiError, HttpApiGroup } from "@effect/platform";
 import { Schema } from "effect";
-import { DomainHealth } from "./deliverability";
-import { Authentication } from "./mail";
+import { DomainHealth, SendVerdict } from "./deliverability";
+import { RateLimited, ReconnectRequired, ServerUnreachable } from "./errors";
+import { Authentication, InvalidRecipients, NoMailbox } from "./mail";
+import { ComposeDraftId, ReplyRequest } from "./mail-ai";
+import { InvalidSender } from "./send-as";
+
+export const VerdictRequest = Schema.Union(
+  Schema.TaggedStruct("compose", { composeId: ComposeDraftId }),
+  Schema.TaggedStruct("reply", { threadId: Schema.String, reply: ReplyRequest })
+);
+export type VerdictRequest = typeof VerdictRequest.Type;
 
 const DomainPath = Schema.Struct({ domain: Schema.String });
 
@@ -16,5 +25,19 @@ export class SendingHealthApi extends HttpApiGroup.make("sendingHealth")
       .setPath(DomainPath)
       .addSuccess(DomainHealth)
       .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.post("verdict", "/v1/mail/sending-health/verdict")
+      .setPayload(VerdictRequest)
+      .addSuccess(SendVerdict)
+      .addError(HttpApiError.NotFound)
+      .addError(HttpApiError.BadRequest)
+      .addError(HttpApiError.Conflict)
+      .addError(InvalidRecipients)
+      .addError(InvalidSender)
+      .addError(NoMailbox)
+      .addError(ReconnectRequired)
+      .addError(RateLimited)
+      .addError(ServerUnreachable)
   )
   .middleware(Authentication) {}

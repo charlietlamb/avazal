@@ -50,6 +50,7 @@ import { sendTracker } from "@/mail/send-tracker";
 import { TAB_ORDER } from "@/mail/tabs";
 import { composeSend } from "@/mail/track-sends";
 import { useMailUi } from "@/mail/use-mail-ui";
+import { useSendGate } from "@/mail/use-send-gate";
 
 type CopyRow = Exclude<RecipientRow, "to">;
 
@@ -159,6 +160,8 @@ export function useComposeForm(draft: ComposeDraft | null) {
     },
   });
 
+  const gate = useSendGate();
+
   const send = useMutation({
     meta: SEND_ERRORS,
     mutationFn: async ({ fields, sendAt }: ComposeSend) => {
@@ -166,7 +169,17 @@ export function useComposeForm(draft: ComposeDraft | null) {
       if (id === null) {
         throw new Error("The draft was not saved");
       }
-      const options = sendAt === undefined ? {} : { sendAt };
+      const outcome = await gate.review(
+        { _tag: "compose", composeId: id },
+        JSON.stringify(fields)
+      );
+      if (outcome.kind === "held") {
+        return outcome;
+      }
+      const options = {
+        acknowledged: outcome.acknowledged,
+        ...(sendAt === undefined ? {} : { sendAt }),
+      };
       const accepted = await sendComposeDraft(id, options).catch(
         (error: unknown) => {
           if (!isNotFound(error)) {
@@ -178,8 +191,13 @@ export function useComposeForm(draft: ComposeDraft | null) {
       if (accepted !== null) {
         sendTracker.track(composeSend(id, fields.to, accepted, new Date()));
       }
+      return outcome;
     },
-    onSuccess: () => {
+    onSuccess: (outcome) => {
+      if (outcome.kind === "held") {
+        setNotice(outcome.notice);
+        return;
+      }
       saver.close();
       dispatch({ type: "composeClosed" });
       refreshMail(queryClient);
@@ -232,6 +250,8 @@ export function useComposeForm(draft: ComposeDraft | null) {
     notice,
     aliases: senders.data?.aliases,
     scheduleSend: (at: Date) => submit(at),
+    sendDialog: gate.dialog,
+    sendWarnings: gate.warnings,
     sending: send.isPending,
     shown,
     toggle: (row: CopyRow) =>

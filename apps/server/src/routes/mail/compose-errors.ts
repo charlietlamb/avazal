@@ -5,6 +5,7 @@ import { InvalidSender } from "@avazal/schema/send-as";
 import { HttpApiError } from "@effect/platform";
 import { Effect, Match } from "effect";
 import { invalidSendTime } from "./outbox-errors";
+import { sendRefused, sendUnconfirmed } from "./send-check-errors";
 import {
   gmailRateLimited,
   gmailRevoked,
@@ -34,6 +35,8 @@ export const composeSendFailure = Match.type<ComposeSendError>().pipe(
       Effect.fail(new InvalidSender({ email })),
     MailboxNeedsReconnect: () => Effect.fail(new ReconnectRequired()),
     InvalidSendTime: invalidSendTime,
+    SendRefused: sendRefused,
+    SendUnconfirmed: sendUnconfirmed,
     AuthRevoked: gmailRevoked,
     RateLimited: gmailRateLimited,
     Transient: gmailUnreachable,

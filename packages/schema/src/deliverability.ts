@@ -86,6 +86,11 @@ export const WarningId = Schema.Literal(
 );
 export type WarningId = typeof WarningId.Type;
 
+export const Acknowledgement = Schema.Union(BlockId, WarningId);
+export type Acknowledgement = typeof Acknowledgement.Type;
+
+export const acknowledgements = Schema.optional(Schema.Array(Acknowledgement));
+
 export const SendBlock = Schema.Struct({
   id: BlockId,
   message: Schema.String,
@@ -142,3 +147,20 @@ export const hasCapability = (
   const granted = new Set((scope ?? "").split(SCOPE_SEPARATOR));
   return CAPABILITY_SCOPES[capability].every((needed) => granted.has(needed));
 };
+
+export const URL_SHORTENER_HOSTS: ReadonlySet<string> = new Set([
+  "bit.ly",
+  "tinyurl.com",
+  "t.co",
+  "goo.gl",
+  "ow.ly",
+  "is.gd",
+  "buff.ly",
+  "rebrand.ly",
+  "cutt.ly",
+  "shorturl.at",
+  "tiny.cc",
+  "rb.gy",
+  "t.ly",
+  "bl.ink",
+]);

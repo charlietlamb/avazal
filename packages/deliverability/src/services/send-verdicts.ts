@@ -1,0 +1,158 @@
+import type { MailAccountId } from "@avazal/mail/account";
+import { MailStore } from "@avazal/mail/mail-store";
+import type { OutgoingEmail } from "@avazal/mail/outgoing";
+import type { SendVerdict } from "@avazal/schema/deliverability";
+import type { Session } from "@avazal/schema/mail";
+import { parseAddressList } from "@avazal/schema/recipient";
+import { Clock, Context, Duration, Effect, Layer, Option } from "effect";
+import { DELIVERY_WINDOW } from "../domain/delivery-health";
+import { domainOf, isManagedByGoogle } from "../domain/domain-checks";
+import type { DomainChecks } from "../domain/records";
+import {
+  draftLinks,
+  type VerdictContext,
+  type VerdictDraft,
+  verdict,
+} from "../domain/verdict";
+import { DnsResolver } from "../ports/dns-resolver";
+import { WebRisk } from "../ports/web-risk";
+import { DeliveryFailures } from "../repositories/delivery-failures";
+import { RecipientSuppressions } from "../repositories/recipient-suppressions";
+import { SendingDomains } from "../repositories/sending-domains";
+
+const LAST_DAY = Duration.days(1);
+const ENFORCING_DMARC = /\bp=(quarantine|reject)\b/i;
+const DOMAIN_CONCURRENCY = 8;
+
+export interface SendVerdictsShape {
+  readonly review: (
+    session: Session,
+    accountId: MailAccountId,
+    draft: VerdictDraft
+  ) => Effect.Effect<SendVerdict>;
+}
+
+export class SendVerdicts extends Context.Tag(
+  "@avazal/deliverability/SendVerdicts"
+)<SendVerdicts, SendVerdictsShape>() {}
+
+export const draftOfEmail = (email: OutgoingEmail): VerdictDraft => ({
+  recipients: [...email.to, ...email.cc, ...email.bcc].map(
+    (recipient) => recipient.email
+  ),
+  senderEmail: email.from.email,
+  subject: email.subject,
+  text: email.body.text,
+  html: email.body.html,
+  isReply: email.threading !== undefined,
+  attachmentNames: [],
+});
+
+const stateOf = (checks: DomainChecks, id: "spf" | "dkim" | "dmarc") =>
+  checks.find((item) => item.id === id);
+
+export const authFailing = (checks: DomainChecks) =>
+  stateOf(checks, "spf")?.state === "action" &&
+  stateOf(checks, "dkim")?.state === "action" &&
+  ENFORCING_DMARC.test(stateOf(checks, "dmarc")?.evidence ?? "");
+
+export const SendVerdictsLive = Layer.effect(
+  SendVerdicts,
+  Effect.gen(function* () {
+    const resolver = yield* DnsResolver;
+    const webRisk = yield* WebRisk;
+    const suppressions = yield* RecipientSuppressions;
+    const failures = yield* DeliveryFailures;
+    const domains = yield* SendingDomains;
+    const store = yield* MailStore;
+
+    const receives = (domain: string) =>
+      Effect.gen(function* () {
+        const mx = yield* resolver.resolve("mx", domain);
+        if (mx.length > 0) {
+          return true;
+        }
+        return (yield* resolver.resolve("a", domain)).length > 0;
+      }).pipe(Effect.orElseSucceed(() => true));
+
+    const unreachable = (draft: VerdictDraft) =>
+      Effect.gen(function* () {
+        const senderDomain = domainOf(draft.senderEmail);
+        const candidates = [...new Set(draft.recipients.map(domainOf))].filter(
+          (domain) => domain !== senderDomain && !isManagedByGoogle(domain)
+        );
+        const checked = yield* Effect.forEach(
+          candidates,
+          (domain) =>
+            Effect.map(receives(domain), (ok) => (ok ? [] : [domain])),
+          { concurrency: DOMAIN_CONCURRENCY }
+        );
+        return new Set(checked.flat());
+      });
+
+    const contextFor = (
+      session: Session,
+      accountId: MailAccountId,
+      draft: VerdictDraft
+    ) =>
+      Effect.gen(function* () {
+        const now = new Date(yield* Clock.currentTimeMillis);
+        const senderDomain = domainOf(draft.senderEmail);
+        const suppressed = yield* suppressions.active(
+          accountId,
+          draft.recipients,
+          now
+        );
+        const sent = yield* store.sentAddressesSince(
+          accountId,
+          new Date(now.getTime() - Duration.toMillis(LAST_DAY))
+        );
+        const recent = yield* failures.since(
+          accountId,
+          new Date(now.getTime() - Duration.toMillis(DELIVERY_WINDOW))
+        );
+        const stored = yield* domains.get(session.organizationId, senderDomain);
+        return {
+          suppressed: new Set(suppressed.map((entry) => entry.address)),
+          unreachableDomains: yield* unreachable(draft),
+          senderAuthFailing: Option.match(stored, {
+            onNone: () => false,
+            onSome: (domain) => authFailing(domain.checks),
+          }),
+          messagesLastDay: sent.length,
+          externalRecipientsLastDay: new Set(
+            sent
+              .flatMap((message) => [
+                ...parseAddressList(message.to),
+                ...parseAddressList(message.cc),
+              ])
+              .map((recipient) => recipient.email)
+              .filter((address) => domainOf(address) !== senderDomain)
+          ),
+          rejectingDomains: new Set(
+            recent
+              .filter((failure) => failure.class === "policy")
+              .map((failure) => failure.receiver)
+          ),
+          unsafeLinks: yield* webRisk.unsafe(draftLinks(draft)),
+        } satisfies VerdictContext;
+      });
+
+    const review = Effect.fn("SendVerdicts.review")(
+      function* (
+        session: Session,
+        accountId: MailAccountId,
+        draft: VerdictDraft
+      ) {
+        return verdict(draft, yield* contextFor(session, accountId, draft));
+      },
+      (effect, session, accountId) =>
+        Effect.annotateLogs(effect, {
+          organizationId: session.organizationId,
+          accountId,
+        })
+    );
+
+    return SendVerdicts.of({ review });
+  })
+);

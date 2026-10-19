@@ -1,13 +1,20 @@
+import type { MailAccountId } from "@avazal/mail/account";
+import type { SendRefused, SendUnconfirmed } from "@avazal/mail/errors";
 import type { ProviderError } from "@avazal/mail/mail-provider";
 import { Outbox } from "@avazal/mail/outbox";
 import type {
   InvalidSendTime,
   MailboxNeedsReconnect,
 } from "@avazal/mail/outbox-domain";
-import { newMessageId, senderDomain } from "@avazal/mail/outgoing";
+import {
+  newMessageId,
+  type OutgoingEmail,
+  senderDomain,
+} from "@avazal/mail/outgoing";
 import { replyMessage, replyRecipients } from "@avazal/mail/reply";
 import { SendAs } from "@avazal/mail/send-as";
 import { aliasSender, replyAlias } from "@avazal/mail/send-as-domain";
+import { SendGuard } from "@avazal/mail/send-guard";
 import type { Session } from "@avazal/schema/mail";
 import { gapTokenIds, type ReplyRequest } from "@avazal/schema/mail-ai";
 import type { SendAccepted } from "@avazal/schema/outbox";
@@ -21,7 +28,20 @@ import { sentAsSuggested } from "../domain/draft-text";
 import { replyBlock } from "../domain/reply-guard";
 import { DraftStore } from "../repositories/draft-store";
 
+export interface ReplyPreview {
+  readonly accountId: MailAccountId;
+  readonly email: OutgoingEmail;
+}
+
 export interface ReplySenderShape {
+  readonly preview: (
+    actor: Session,
+    threadId: string,
+    request: ReplyRequest
+  ) => Effect.Effect<
+    ReplyPreview,
+    ReplyThreadNotFound | GapsUnfilled | DraftConflict | ProviderError
+  >;
   readonly reply: (
     actor: Session,
     threadId: string,
@@ -33,6 +53,8 @@ export interface ReplySenderShape {
     | DraftConflict
     | MailboxNeedsReconnect
     | InvalidSendTime
+    | SendRefused
+    | SendUnconfirmed
     | ProviderError
   >;
 }
@@ -46,9 +68,10 @@ const make = Effect.gen(function* () {
   const store = yield* DraftStore;
   const outbox = yield* Outbox;
   const sendAs = yield* SendAs;
+  const guard = yield* SendGuard;
 
-  const reply = Effect.fn("ReplySender.reply")(
-    function* (actor: Session, threadId: string, request: ReplyRequest) {
+  const build = (actor: Session, threadId: string, request: ReplyRequest) =>
+    Effect.gen(function* () {
       const context = yield* store.context({
         userId: actor.userId,
         threadId,
@@ -90,9 +113,36 @@ const make = Effect.gen(function* () {
         request.gapValues,
         request.body
       );
+      return { accountId: context.accountId, draft, email, edited };
+    });
+
+  const preview = Effect.fn("ReplySender.preview")(
+    function* (actor: Session, threadId: string, request: ReplyRequest) {
+      const { accountId, email } = yield* build(actor, threadId, request);
+      return { accountId, email };
+    },
+    (effect, actor, threadId) =>
+      Effect.annotateLogs(effect, {
+        organizationId: actor.organizationId,
+        threadId,
+      })
+  );
+
+  const reply = Effect.fn("ReplySender.reply")(
+    function* (actor: Session, threadId: string, request: ReplyRequest) {
+      const { accountId, draft, email, edited } = yield* build(
+        actor,
+        threadId,
+        request
+      );
+      yield* guard.review(actor, {
+        accountId,
+        email,
+        acknowledged: request.acknowledged ?? [],
+      });
       return yield* outbox
         .enqueue(actor, {
-          accountId: context.accountId,
+          accountId,
           email,
           source: "draft",
           sourceId: draft.id,
@@ -121,7 +171,7 @@ const make = Effect.gen(function* () {
       })
   );
 
-  return ReplySender.of({ reply });
+  return ReplySender.of({ preview, reply });
 });
 
 export const ReplySenderLive = Layer.effect(ReplySender, make);

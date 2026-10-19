@@ -25,6 +25,7 @@
     "./reply": "./src/domain/reply.ts",
     "./ready-messages": "./src/ports/ready-messages.ts",
     "./delivery-reports": "./src/ports/delivery-reports.ts",
+    "./send-guard": "./src/ports/send-guard.ts",
     "./jobs": "./src/domain/jobs.ts",
     "./mail-store": "./src/repositories/mail-store.ts",
     "./mail-jobs": "./src/services/mail-jobs.ts",

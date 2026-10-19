@@ -8,7 +8,7 @@ const sources: CheckSources = {
   ownerStatements: ["Tell them Thursday works for me."],
   signature: "Olive Owner\nFounder, Acme Robotics\n+44 20 7946 0958",
   texts: [
-    "Can we meet at 9:30 on the 24th? The deck is at https://acme.example/deck and costs 1,200.",
+    "Can we meet at 9:30 on the 24th? The deck is at https://acme.example/deck and costs 1,200. Short link https://bit.ly/acme-deck",
     "Always cc ops@acme.test",
   ],
 };
@@ -20,6 +20,21 @@ const ruleOf = (body: string, gaps: Draft["gaps"] = []) =>
   });
 
 describe("checkDraft", () => {
+  test("rejects a shortened link even when the thread used it", () => {
+    expect(ruleOf("The deck is at https://bit.ly/acme-deck.\n\nOlive")).toBe(
+      "url_shortener"
+    );
+  });
+
+  test("rejects a body that opens like a subject line", () => {
+    expect(ruleOf("Re: the deck\n\nLooks good.\n\nOlive")).toBe("fake_reply");
+    expect(ruleOf("Fwd: notes")).toBe("fake_reply");
+  });
+
+  test("rejects invisible characters", () => {
+    expect(ruleOf("Looks\u200b good.\n\nOlive")).toBe("hidden_text");
+  });
+
   test("accepts a draft whose links and numbers all come from the sources, with a short sign-off", () => {
     expect(
       ruleOf(

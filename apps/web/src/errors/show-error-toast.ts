@@ -18,6 +18,7 @@ const ACTIONS: Record<Exclude<ErrorAction, "retry">, () => void> = {
   connect: startGmailConnect,
   reconnect: startGmailConnect,
   signIn: () => window.location.reload(),
+  fixSendingHealth: () => window.location.assign("/settings/sending-health"),
 };
 
 export const errorActionRun = (

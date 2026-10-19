@@ -3,6 +3,7 @@ import { ReconnectRequired } from "@avazal/schema/errors";
 import { HttpApiError } from "@effect/platform";
 import { Effect, Match } from "effect";
 import { invalidSendTime } from "./outbox-errors";
+import { sendRefused, sendUnconfirmed } from "./send-check-errors";
 import {
   gmailRateLimited,
   gmailRevoked,
@@ -22,6 +23,8 @@ export const replyFailure = Match.type<ReplyError>().pipe(
     DraftConflict: () => Effect.fail(new HttpApiError.Conflict()),
     MailboxNeedsReconnect: () => Effect.fail(new ReconnectRequired()),
     InvalidSendTime: invalidSendTime,
+    SendRefused: sendRefused,
+    SendUnconfirmed: sendUnconfirmed,
     AuthRevoked: gmailRevoked,
     RateLimited: gmailRateLimited,
     Transient: gmailUnreachable,

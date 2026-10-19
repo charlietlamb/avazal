@@ -1,3 +1,4 @@
+import { URL_SHORTENER_HOSTS } from "@avazal/schema/deliverability";
 import type { Draft } from "@avazal/schema/mail-ai";
 import { Either, Schema } from "effect";
 
@@ -7,7 +8,10 @@ export const DraftRule = Schema.Literal(
   "unknown_link",
   "unknown_number",
   "deferred_answer",
-  "assumed_availability"
+  "assumed_availability",
+  "url_shortener",
+  "fake_reply",
+  "hidden_text"
 );
 export type DraftRule = typeof DraftRule.Type;
 
@@ -27,6 +31,12 @@ export const RULE_FEEDBACK: Readonly<Record<DraftRule, string>> = {
     "it contained a number, date, time or amount that is not in the thread or the instructions. Use a gap instead",
   assumed_availability:
     'it said the owner can make a proposed day or time ("I can make Tuesday", "I\'m free on the 4th", "Tuesday works"), even with a gap after it. The owner\'s availability is not in the thread, so the gap must hold the whole availability answer and sit before the day: write "I\'m {{gap:1}} for the meeting on Tuesday" or "On Tuesday I\'m {{gap:1}}". Never write "I can make", "I\'m free", "I\'m available" or "works" next to the day',
+  url_shortener:
+    "it used a link shortener. Spam filters distrust shortened links, so never use bit.ly, tinyurl or similar",
+  fake_reply:
+    'it started with "Re:" or "Fwd:" like a subject line. Write only the body of the reply',
+  hidden_text:
+    "it contained invisible characters. Write plain visible text only",
   deferred_answer:
     "it promised to confirm, follow up or get back later. Answer now, and use a gap for any fact you do not have",
 };
@@ -56,6 +66,25 @@ const AVAILABILITY = new RegExp(
 );
 const DEFERRAL =
   /\b(?:i['’]ll|i will|we['’]ll|we will)\s+(?:confirm|let you know|follow up|get back to you|circle back|keep you posted|update you|(?:send|share|get) (?:it|this|these|them|that)(?: over| through| across)?(?: to you)? (?:by|before))\b/i;
+
+const SUBJECT_PREFIX = /^\s*(?:re|fwd?|fw)\s*:/i;
+const INVISIBLE = /[\u00ad\u200b-\u200f\u2060-\u2064\ufeff]/;
+const LEADING_WWW = /^www\./;
+
+const hostOf = (link: string) => {
+  try {
+    return new URL(link.startsWith("http") ? link : `https://${link}`).hostname
+      .toLowerCase()
+      .replace(LEADING_WWW, "");
+  } catch {
+    return "";
+  }
+};
+
+const usesShortener = (body: string) =>
+  (body.match(LINK) ?? []).some((link) =>
+    URL_SHORTENER_HOSTS.has(hostOf(normalizeLink(link)))
+  );
 
 const normalizeLine = (line: string) => line.trim().toLowerCase();
 const normalizeLink = (link: string) =>
@@ -131,6 +160,9 @@ const RULES: readonly {
     corpus: string
   ) => boolean;
 }[] = [
+  { rule: "hidden_text", breaks: (body) => INVISIBLE.test(body) },
+  { rule: "fake_reply", breaks: (body) => SUBJECT_PREFIX.test(body) },
+  { rule: "url_shortener", breaks: (body) => usesShortener(body) },
   { rule: "signature", breaks: repeatsSignature },
   { rule: "contact_block", breaks: (body) => hasContactBlock(body) },
   {

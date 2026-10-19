@@ -74,16 +74,16 @@ Absorbs SEND-6.
 
 ## Send-time checks (SH-3)
 
-- [ ] `WebRisk` port with a Google Web Risk Lookup adapter (`WEB_RISK_API_URL`, `WEB_RISK_API_KEY` as `Config.redacted`) and `TestWebRisk`. Cache verdicts per URL for the API's returned expiry.
-- [ ] Pure `verdict(input, now)` over the draft and account history with table tests.
+- [x] `WebRisk` port with a Google Web Risk Lookup adapter (`WEB_RISK_API_URL`, `WEB_RISK_API_KEY` as `Config.redacted`) and `TestWebRisk`. Cache verdicts per URL for the API's returned expiry.
+- [x] Pure `verdict(input, now)` over the draft and account history with table tests.
   - Blocks: recipient suppressed, recipient domain has no MX or A, sender domain failing DMARC alignment, over Workspace limits (2,000 messages, 3,000 unique external recipients a day, 500 recipients per API message), Gmail-blocked attachment types, link flagged by Web Risk.
   - Warnings: recent policy rejections from the recipient domain, public URL shortener, hidden text or link text that names a different domain than its target, fake `Re:` or `Fwd:` on a new thread, many recipients from a personal mailbox.
-- [ ] `POST /v1/mail/sending-health/verdict` returns `SendVerdict` for a compose or reply draft.
-- [ ] Compose and reply send payloads gain `acknowledged: WarningId[]`. The server re-runs the verdict on send and only rejects unacknowledged blocks and hard blocks. Hard blocks are domain errors mapped in `apps/server/src/routes/mail/compose-errors.ts` and `draft-errors.ts` to transport errors `RecipientSuppressed`, `SenderAuthFailing`, and `SendLimitReached`.
-- [ ] Web: ⌘↵ fetches the verdict first. Blocks open `ConfirmDialog` from `@avazal/ui` listing what's wrong with "Send anyway" where an override is allowed. Warnings show inline above the send button. No verdict UI when there's nothing to say.
-- [ ] `apps/web/src/errors/error-copy.ts` gets one `ERROR_COPY` row per new error and a new `ErrorAction` `fixSendingHealth`. `apps/web/src/errors/app-error.ts` decodes the new tags.
-- [ ] AI drafts: new `DraftRule` entries in `packages/ai/src/domain/check-draft.ts` for shorteners, fake `Re:`, and hidden text, so the draft regenerates before the user sees it.
-- [ ] Integration tests: a suppressed recipient is rejected, an acknowledged warning sends, a Web Risk hit in the fake blocks.
+- [x] `POST /v1/mail/sending-health/verdict` returns `SendVerdict` for a compose or reply draft.
+- [x] Compose and reply send payloads gain `acknowledged: WarningId[]`. The server re-runs the verdict on send and only rejects unacknowledged blocks and hard blocks. Hard blocks are domain errors mapped in `apps/server/src/routes/mail/compose-errors.ts` and `draft-errors.ts` to transport errors `RecipientSuppressed`, `SenderAuthFailing`, and `SendLimitReached`.
+- [x] Web: ⌘↵ fetches the verdict first. Blocks open `ConfirmDialog` from `@avazal/ui` listing what's wrong with "Send anyway" where an override is allowed. Warnings show inline above the send button. No verdict UI when there's nothing to say.
+- [x] `apps/web/src/errors/error-copy.ts` gets one `ERROR_COPY` row per new error and a new `ErrorAction` `fixSendingHealth`. `apps/web/src/errors/app-error.ts` decodes the new tags.
+- [x] AI drafts: new `DraftRule` entries in `packages/ai/src/domain/check-draft.ts` for shorteners, fake `Re:`, and hidden text, so the draft regenerates before the user sees it.
+- [x] Integration tests: a suppressed recipient is rejected, an acknowledged warning sends, a Web Risk hit in the fake blocks.
 
 ## Ramp governor (SH-4)
 
@@ -161,3 +161,12 @@ Decisions made while building, where the code or the platform forced a shape the
 - SH-2. The bounce rate counts hard-bounced recipients against recipients of synced sent mail in 30 days, so mail sent from Gmail directly counts too.
 - SH-2. A message with delivery failures opens by default in the reader, so its "Not delivered" line shows without a click.
 - SH-2. The status line reads the newest policy rejection from `DomainHealth.lastPolicyRejectionAt`. "Review" acknowledges it in `localStorage`.
+- SH-3. `WEB_RISK_API_KEY` is optional. Without it, Web Risk logs "not configured" once and flags nothing. `WEB_RISK_API_URL` defaults to `https://webrisk.googleapis.com`. The key goes in the `x-goog-api-key` header, not the query string. Unsafe verdicts are cached until the API's `expireTime`, and safe ones for 5 minutes.
+- SH-3. gmail-fake serves `GET /v1/uris:search` for URLs flagged with `flagUnsafe(url)`, so tests point `WEB_RISK_API_URL` at the fake.
+- SH-3. The send path reviews through a `SendGuard` port in `@avazal/mail` that `@avazal/deliverability` implements. `Compose` and `ReplySender` call it before `Outbox.enqueue`, and `enqueue` is unchanged. `Compose.preview` and `ReplySender.preview` build the same `OutgoingEmail` for `POST /v1/mail/sending-health/verdict`, which takes `{ _tag: "compose", composeId }` or `{ _tag: "reply", threadId, reply }`.
+- SH-3. Hard blocks are a suppressed recipient, failing DMARC, Workspace limits, and a blocked attachment type. Overridable blocks are an unreachable recipient domain and a Web Risk hit. "Failing DMARC" means SPF and DKIM both need action and the DMARC record says `p=quarantine` or `p=reject`, read from the stored check.
+- SH-3. Beyond the three named errors, there are two transport errors: `AttachmentBlocked` 422, and `SendNeedsConfirmation` 409, which carries the unacknowledged blocks.
+- SH-3. On the web, a hard block shows its reason inline in the compose or draft footer. Only overridable blocks open `ConfirmDialog` with "Send anyway". Warnings show inline, and a second ⌘↵ on unchanged fields sends with them acknowledged. App shortcuts ignore keys inside an alert dialog, so Escape closes the dialog and not the compose.
+- SH-3. Blocked attachments are checked in the pure verdict. They will be wired in when SEND-5 attachments reach `OutgoingEmail`, and today's `draftOfEmail` passes no names.
+- SH-3. The URL shortener list lives in `@avazal/schema/deliverability` as `URL_SHORTENER_HOSTS`, so the AI draft rules and the verdict share it.
+- SH-3. The worker test harness resolves every MX lookup, so existing compose tests don't trip the unreachable-domain block.

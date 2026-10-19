@@ -4,6 +4,7 @@ import { ComposeFooter } from "@/components/mail/compose-footer";
 import { ComposeFromRow } from "@/components/mail/compose-from-row";
 import { ComposeHeader } from "@/components/mail/compose-header";
 import { RecipientRow } from "@/components/mail/recipient-row";
+import { SendConfirmDialog } from "@/components/mail/send-confirm-dialog";
 import type { RecipientRow as Row } from "@/mail/compose-send";
 import { showsFromPicker } from "@/mail/send-as";
 import { useComposeForm } from "@/mail/use-compose-form";
@@ -99,7 +100,9 @@ export function ComposeForm({
         onSchedule={compose.scheduleSend}
         onSend={compose.attemptSend}
         sending={compose.sending}
+        warnings={compose.sendWarnings}
       />
+      <SendConfirmDialog {...compose.sendDialog} />
     </>
   );
 }

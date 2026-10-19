@@ -1,3 +1,4 @@
+import { SendBlock } from "@avazal/schema/deliverability";
 import {
   NoOrganization,
   RateLimited,
@@ -15,6 +16,13 @@ import { DomainIneligible, DomainTaken } from "@avazal/schema/organization";
 import { InvalidSendTime } from "@avazal/schema/outbox";
 import { AlreadySent } from "@avazal/schema/outbox-api";
 import { InvalidSender } from "@avazal/schema/send-as";
+import {
+  AttachmentBlocked,
+  RecipientSuppressed,
+  SenderAuthFailing,
+  SendLimitReached,
+  SendNeedsConfirmation,
+} from "@avazal/schema/send-errors";
 import { Option, Schema } from "effect";
 import { AuthRequestError } from "@/lib/auth-client";
 import { MailRequestError } from "@/mail/mail-api";
@@ -54,6 +62,14 @@ export const AppError = Schema.Union(
   plain("LabelNameTaken"),
   plain("DomainIneligible"),
   plain("DomainTaken"),
+  plain("RecipientSuppressed"),
+  plain("SenderAuthFailing"),
+  plain("SendLimitReached"),
+  plain("AttachmentBlocked"),
+  Schema.TaggedStruct("SendNeedsConfirmation", {
+    ...Context,
+    blocks: Schema.Array(SendBlock),
+  }),
   Schema.TaggedStruct("Unknown", {
     ...Context,
     serverTag: Schema.NullOr(Schema.String),
@@ -82,6 +98,11 @@ const decodeKnown = Schema.decodeUnknownOption(
     LabelNameTaken,
     DomainIneligible,
     DomainTaken,
+    RecipientSuppressed,
+    SenderAuthFailing,
+    SendLimitReached,
+    AttachmentBlocked,
+    SendNeedsConfirmation,
     HttpApiDecodeError
   )
 );
@@ -113,6 +134,12 @@ const fromKnown = (body: KnownBody, received: Received): AppError => {
       };
     case "InvalidRecipients":
       return { _tag: "InvalidRecipients", ...received, invalid: body.invalid };
+    case "SendNeedsConfirmation":
+      return {
+        _tag: "SendNeedsConfirmation",
+        ...received,
+        blocks: body.blocks,
+      };
     default:
       return { _tag: body._tag, ...received };
   }
@@ -136,7 +163,7 @@ const fromBody = (body: unknown, traceId: string | null) =>
 
 type PlainTag = Exclude<
   AppErrorTag,
-  "InvalidRecipients" | "RateLimited" | "Unknown"
+  "InvalidRecipients" | "RateLimited" | "SendNeedsConfirmation" | "Unknown"
 >;
 
 const BY_STATUS: Readonly<Record<number, PlainTag>> = {

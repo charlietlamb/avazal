@@ -13,6 +13,8 @@ export class DnsResolver extends Context.Tag(
   "@avazal/deliverability/DnsResolver"
 )<DnsResolver, DnsResolverShape>() {}
 
+export const ANY_HOST = "*";
+
 export type DnsRecords = Readonly<
   Partial<Record<DnsRecordType, Readonly<Record<string, readonly string[]>>>>
 >;
@@ -27,6 +29,10 @@ export const TestDnsResolver = (
       resolve: (type, host) =>
         failing.includes(host.toLowerCase())
           ? Effect.fail(new DnsLookupFailed({ host, reason: "ETIMEOUT" }))
-          : Effect.succeed(records[type]?.[host.toLowerCase()] ?? []),
+          : Effect.succeed(
+              records[type]?.[host.toLowerCase()] ??
+                records[type]?.[ANY_HOST] ??
+                []
+            ),
     })
   );

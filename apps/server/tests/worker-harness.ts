@@ -25,7 +25,9 @@ import { OrganizationSettingsLive } from "@avazal/auth/organization-settings";
 import { SecretBoxLive } from "@avazal/auth/secret-box";
 import { Database } from "@avazal/db/client";
 import { mailAccount, mailEvent, mailSyncState, user } from "@avazal/db/schema";
-import { TestDnsResolver } from "@avazal/deliverability/dns-resolver";
+import { ANY_HOST, TestDnsResolver } from "@avazal/deliverability/dns-resolver";
+import { GoogleWebRiskLive } from "@avazal/deliverability/google-web-risk";
+import { WebRiskConfig } from "@avazal/deliverability/web-risk-config";
 import { EmailLive } from "@avazal/email";
 import { EmailConfig } from "@avazal/email/config";
 import { GmailConfig } from "@avazal/gmail/config";
@@ -45,7 +47,7 @@ import { FetchHttpClient } from "@effect/platform";
 import { asc, eq } from "drizzle-orm";
 import { Duration, Effect, Layer, Option, Redacted } from "effect";
 import { DevSandbox, type DevSandboxShape } from "../src/dev/dev-sandbox";
-import { MailLive, MailProviderLive } from "../src/mail-live";
+import { MailLive, MailProviderLive, SendChecksLive } from "../src/mail-live";
 import { AiWorkerLive } from "../src/worker/ai-worker-live";
 import { OutboxWorkerLive } from "../src/worker/outbox-worker-live";
 import { MailWorkerLive } from "../src/worker/worker-live";
@@ -56,6 +58,10 @@ const WEB_URL = "http://localhost:3005";
 const FakeConfigs = Layer.effectContext(
   Effect.map(GmailFake, (fake) =>
     Layer.mergeAll(
+      Layer.succeed(WebRiskConfig, {
+        apiUrl: fake.baseUrl,
+        apiKey: Option.some(Redacted.make("test-web-risk-key")),
+      }),
       Layer.succeed(GmailConfig, {
         gmailApiUrl: fake.baseUrl,
         pubsubTopic: "projects/test/topics/gmail",
@@ -94,7 +100,7 @@ const Infrastructure = Layer.mergeAll(
   FetchHttpClient.layer,
   TestJobQueue,
   TestOutboxQueue,
-  TestDnsResolver({})
+  TestDnsResolver({ mx: { [ANY_HOST]: ["mx.fake.test"] } })
 ).pipe(Layer.provideMerge(Layer.mergeAll(TestDatabase, GmailFakeLive)));
 
 const jev = makeJevMemory((request) =>
@@ -114,6 +120,8 @@ export const TEST_OUTBOX_CONFIG = {
   sweepLimit: 500,
   settleGrace: Duration.millis(200),
 };
+
+const SendChecks = SendChecksLive.pipe(Layer.provide(GoogleWebRiskLive));
 
 const aiServices = (
   jevLayer: Layer.Layer<Jev>,
@@ -160,6 +168,7 @@ const servicesHarness = (
 ) =>
   MailLive.pipe(
     Layer.provideMerge(aiHarness(outbox)),
+    Layer.provideMerge(SendChecks),
     Layer.provideMerge(MailProviderLive),
     Layer.provideMerge(Infrastructure),
     Layer.provideMerge(Layer.succeed(DevSandbox, sandbox))
@@ -171,6 +180,7 @@ export const classifyingWorkerHarness = (jevLayer: Layer.Layer<Jev>) =>
     Layer.provideMerge(
       ReadyMessagesLive.pipe(Layer.provideMerge(aiServices(jevLayer)))
     ),
+    Layer.provideMerge(SendChecks),
     Layer.provideMerge(MailProviderLive),
     Layer.provideMerge(Infrastructure),
     Layer.provideMerge(Layer.succeed(DevSandbox, { enabled: false }))
