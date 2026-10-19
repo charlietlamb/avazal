@@ -58,7 +58,9 @@ export const fixtureDetails = (edits: FixtureEdits) =>
 
 const listed = (edits: FixtureEdits) =>
   fixtureDetails(edits).filter(
-    (detail) => detail.sender.override?._tag !== "SkipInbox"
+    (detail) =>
+      detail.sender.override?._tag !== "SkipInbox" &&
+      !edits.archived.has(detail.thread.id)
   );
 
 const countsOf = (details: readonly ThreadDetail[]): TabCounts => {

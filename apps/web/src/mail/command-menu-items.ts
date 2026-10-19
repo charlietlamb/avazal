@@ -16,6 +16,7 @@ import { type MailView, viewTitle } from "@/mail/mail-view";
 import { MOVE_TARGETS, TABS } from "@/mail/tabs";
 
 export type ActionIcon =
+  | "done"
   | "label"
   | "move"
   | "settings"
@@ -95,7 +96,9 @@ export const menuActions = ({
   readonly labels: readonly SmartLabel[];
   readonly mod: ModKey;
 }): readonly ActionItem[] => [
-  ...(hasThread ? MOVE_TARGETS.map(moveItem) : []),
+  ...(hasThread
+    ? [commandItem(mod)(["thread.done", "done"]), ...MOVE_TARGETS.map(moveItem)]
+    : []),
   ...GLOBAL_COMMANDS.map(commandItem(mod)),
   ...labels.map(labelItem),
 ];

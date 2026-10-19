@@ -37,9 +37,10 @@ describe("menuActions", () => {
     ]);
   });
 
-  test("leads with moving the sender when a thread is open or focused", () => {
+  test("leads with Mark done and moving the sender when a thread is open or focused", () => {
     const items = menuActions({ hasThread: true, labels: [], mod: "Ctrl" });
-    expect(rows(items).slice(0, 6)).toEqual([
+    expect(rows(items).slice(0, 7)).toEqual([
+      ["Mark done", "E"],
       ["Move sender to Needs reply", null],
       ["Move sender to Updates", null],
       ["Move sender to Other", null],
@@ -47,7 +48,11 @@ describe("menuActions", () => {
       ["Toggle theme", "T"],
       ["Settings", "Ctrl ,"],
     ]);
-    expect(items[1]?.effect).toEqual({ kind: "move", tab: "updates" });
+    expect(items.map((item) => item.effect).slice(0, 3)).toEqual([
+      { kind: "command", id: "thread.done" },
+      { kind: "move", tab: "needs_reply" },
+      { kind: "move", tab: "updates" },
+    ]);
   });
 });
 

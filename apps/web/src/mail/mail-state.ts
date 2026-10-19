@@ -32,6 +32,8 @@ export interface DraftActions {
 }
 
 export interface MailActions {
+  readonly archive: (threadId: string) => void;
+  readonly archiveFailed: boolean;
   readonly connect: () => void;
   readonly connectError: string | null;
   readonly drafts: DraftActions;

@@ -2,6 +2,7 @@ import { MailScreen } from "@/components/mail/mail-screen";
 import { useSessionUserName } from "@/lib/auth-client";
 import { useMailNavigate } from "@/mail/mail-navigation";
 import type { MailView } from "@/mail/mail-view";
+import { useArchive } from "@/mail/use-archive";
 import { useConnectGmail } from "@/mail/use-connect-gmail";
 import { useDraftActions } from "@/mail/use-draft-actions";
 import { useMailData } from "@/mail/use-mail-data";
@@ -26,9 +27,12 @@ export function MailPage({
   const label = useThreadLabel();
   const gmail = useConnectGmail();
   const drafts = useDraftActions();
+  const archive = useArchive();
   return (
     <MailScreen
       actions={{
+        archive: archive.archive,
+        archiveFailed: archive.failed,
         connect: gmail.connect,
         connectError: gmail.error,
         drafts,

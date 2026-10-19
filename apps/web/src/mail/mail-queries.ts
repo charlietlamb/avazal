@@ -10,9 +10,11 @@ import type { MailView } from "@/mail/mail-view";
 const MAIL_KEY = ["mail"] as const;
 const LABELS_KEY = ["labels"] as const;
 
+export const INBOX_KEY = [...MAIL_KEY, "inbox"] as const;
+
 export const inboxQuery = (view: MailView) =>
   queryOptions({
-    queryKey: [...MAIL_KEY, "inbox", view],
+    queryKey: [...INBOX_KEY, view],
     queryFn: () => fetchInboxPage(view),
   });
 

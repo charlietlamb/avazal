@@ -51,6 +51,8 @@ describe("resolveKey", () => {
     ["j", THREAD, "thread.next"],
     ["Escape", THREAD, "thread.close"],
     ["r", THREAD, "draft.focus"],
+    ["e", THREAD, "thread.done"],
+    ["e", LIST, "thread.done"],
     ["Meta+Enter", DRAFT, "draft.send"],
     ["Escape", MENU, "menu.close"],
     ["Meta+k", MENU, "menu.toggle"],
@@ -188,6 +190,7 @@ describe("bindingsByGroup", () => {
     expect(
       bindingsByGroup("Thread").map((binding) => [binding.label, binding.keys])
     ).toEqual([
+      ["Mark done", "e"],
       ["Reply or edit draft", "r"],
       ["Send", "mod+enter"],
     ]);

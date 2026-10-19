@@ -100,6 +100,12 @@ const KEYMAP = {
     group: "Navigate",
     when: idle,
   },
+  "thread.done": {
+    keys: "e",
+    label: "Mark done",
+    group: "Thread",
+    when: idle,
+  },
   "draft.focus": {
     keys: "r",
     label: "Reply or edit draft",

@@ -66,6 +66,12 @@ export const fetchThreadDetail = async (threadId: string) => {
   return decodeThreadDetail(await response.json());
 };
 
+export const archiveThread = async (threadId: string) => {
+  await request(`/v1/mail/threads/${encodeURIComponent(threadId)}/archive`, {
+    method: "POST",
+  });
+};
+
 export const putSenderOverride = async (
   email: string,
   body: SenderOverrideRequest

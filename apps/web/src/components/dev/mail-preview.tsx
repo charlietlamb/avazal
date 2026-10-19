@@ -2,6 +2,7 @@ import { useState } from "react";
 import { fixtureDraftRequests } from "@/components/dev/fixture-draft-requests";
 import { FIXTURE_NOW } from "@/components/dev/mail-fixture-builders";
 import {
+  editArchive,
   editLabel,
   editOverride,
   NO_EDITS,
@@ -38,6 +39,9 @@ export function MailPreview({
     <>
       <MailScreen
         actions={{
+          archive: (threadId) =>
+            setEdits((current) => editArchive(current, threadId)),
+          archiveFailed: false,
           connect: () => undefined,
           connectError:
             state === "disconnected"

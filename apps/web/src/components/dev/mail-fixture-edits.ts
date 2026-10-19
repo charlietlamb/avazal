@@ -22,12 +22,14 @@ interface LabelToggle {
 type LabelToggles = readonly LabelToggle[];
 
 export interface FixtureEdits extends DraftEdits {
+  readonly archived: ReadonlySet<string>;
   readonly labels: Readonly<Record<string, LabelToggles>>;
   readonly overrides: Readonly<Record<string, SenderOverride | null>>;
 }
 
 export const NO_EDITS: FixtureEdits = {
   ...NO_DRAFT_EDITS,
+  archived: new Set(),
   labels: {},
   overrides: {},
 };
@@ -91,6 +93,14 @@ export const applyEdits = (
     edits
   );
 };
+
+export const editArchive = (
+  edits: FixtureEdits,
+  threadId: string
+): FixtureEdits => ({
+  ...edits,
+  archived: new Set([...edits.archived, threadId]),
+});
 
 export const editOverride = (
   edits: FixtureEdits,

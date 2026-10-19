@@ -7,7 +7,12 @@ import type { CommandId } from "@/mail/keymap";
 import { useMailActions } from "@/mail/mail-actions";
 import { type MailTarget, useMailNavigate } from "@/mail/mail-navigation";
 import { useMailRoute } from "@/mail/mail-route";
-import { focused, step } from "@/mail/thread-navigation";
+import {
+  actionTarget,
+  focused,
+  step,
+  successor,
+} from "@/mail/thread-navigation";
 import { useMailUi } from "@/mail/use-mail-ui";
 
 interface Identified {
@@ -36,7 +41,7 @@ export function useMailCommands({
   const { state, dispatch, editor } = useMailUi();
   const { toggleSidebar } = useSidebar();
   const { toggle: toggleTheme } = useToggleTheme();
-  const { drafts } = useMailActions();
+  const { archive, drafts } = useMailActions();
   const { threadId } = route;
 
   const point = (id: string | null) => {
@@ -64,6 +69,19 @@ export function useMailCommands({
   const go = (target: MailTarget) => {
     dispatch({ type: "cursor", id: null });
     navigate(target);
+  };
+
+  const markDone = () => {
+    const target = actionTarget(threadId, threads, state.cursor);
+    if (target === null) {
+      return;
+    }
+    const next = successor(threads, target);
+    archive(target);
+    point(next);
+    if (threadId) {
+      navigate({ thread: next ?? undefined });
+    }
   };
 
   const focusDraft = () => {
@@ -97,6 +115,7 @@ export function useMailCommands({
     "go.updates": () => go({ tab: "updates" }),
     "go.other": () => go({ tab: "other" }),
     "go.drafts": () => go({ folder: "drafts" }),
+    "thread.done": markDone,
     "draft.focus": focusDraft,
     "draft.send": () => editor.current?.send(),
     "sidebar.toggle": toggleSidebar,
