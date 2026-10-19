@@ -23,6 +23,7 @@ const MAIL_KEY = ["mail"] as const;
 const LABELS_KEY = ["labels"] as const;
 
 export const INBOX_KEY = [...MAIL_KEY, "inbox"] as const;
+export const THREAD_ACTION_KEY = [...MAIL_KEY, "thread-action"] as const;
 export const THREAD_KEY = [...MAIL_KEY, "thread"] as const;
 
 export const inboxQuery = (view: MailView) =>
