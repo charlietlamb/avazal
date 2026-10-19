@@ -1,8 +1,9 @@
 import { expect } from "bun:test";
 import { Inbox } from "@avazal/ai/inbox";
 import { ReplySender } from "@avazal/ai/send-reply";
+import { makeSecretBox, SecretBox } from "@avazal/auth/secret-box";
 import { Database } from "@avazal/db/client";
-import { mailAccount, mailSyncState } from "@avazal/db/schema";
+import { mailAccount, mailMessageBody, mailSyncState } from "@avazal/db/schema";
 import type { MailAccountId } from "@avazal/mail/account";
 import type { MailMessageId } from "@avazal/mail/events";
 import { MailJobs } from "@avazal/mail/mail-jobs";
@@ -12,7 +13,16 @@ import type { Session } from "@avazal/schema/mail";
 import type { DraftId } from "@avazal/schema/mail-ai";
 import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
-import { Duration, Effect, Layer, TestClock, TestContext } from "effect";
+import {
+  Cause,
+  Duration,
+  Effect,
+  Layer,
+  Logger,
+  Redacted,
+  TestClock,
+  TestContext,
+} from "effect";
 import { makeFetch } from "../src/app";
 import { TEST_OWNER } from "../src/dev/seed/people";
 import { seedTestOrg } from "../src/dev/seed/test-org";
@@ -65,6 +75,64 @@ const devSignIn = Effect.gen(function* () {
     };
   });
 }).pipe(Effect.scoped);
+
+const ROTATED_SECRET = Redacted.make("a-secret-from-before-the-key-rotated");
+
+const rotatedBox = makeSecretBox(ROTATED_SECRET);
+
+interface LoggedFailure {
+  readonly cause: string;
+  readonly message: string;
+}
+
+const openFirstThread = <E, R>(afterSignIn: Effect.Effect<void, E, R>) =>
+  Effect.gen(function* () {
+    const logged: LoggedFailure[] = [];
+    const capture = Logger.make<unknown, void>(({ message, cause }) => {
+      logged.push({
+        message: String(message),
+        cause: Cause.isEmpty(cause) ? "" : Cause.pretty(cause),
+      });
+    });
+    const fetch = yield* makeFetch.pipe(
+      Effect.provide(Logger.replace(Logger.defaultLogger, capture))
+    );
+    const headers = yield* Effect.promise(async () => {
+      const signedIn = await fetch(
+        new Request(`${API}/api/dev/sign-in`, {
+          method: "POST",
+          headers: { origin: WEB },
+        })
+      );
+      const cookie = (signedIn.headers.getSetCookie()[0] ?? "").split(";")[0];
+      return { cookie: cookie ?? "", origin: WEB };
+    });
+    yield* afterSignIn;
+    return yield* Effect.promise(async () => {
+      const inbox = await fetch(
+        new Request(`${API}/v1/mail/threads?tab=needs_reply`, { headers })
+      );
+      const { threads } = (await inbox.json()) as {
+        readonly threads: readonly { readonly id: string }[];
+      };
+      const thread = await fetch(
+        new Request(`${API}/v1/mail/threads/${threads[0]?.id}`, { headers })
+      );
+      return {
+        status: thread.status,
+        body: thread.status === 200 ? await thread.json() : await thread.text(),
+        logged,
+      };
+    });
+  }).pipe(Effect.scoped);
+
+const resealBodies = Effect.gen(function* () {
+  const db = yield* Database;
+  const sealed = yield* rotatedBox.seal("sealed before the key rotated");
+  yield* Effect.promise(() =>
+    db.update(mailMessageBody).set({ sealedText: sealed })
+  );
+});
 
 const snapshot = Effect.gen(function* () {
   const db = yield* Database;
@@ -168,6 +236,49 @@ it.live(harness(true), 60_000)("sandbox jobs", (it) => {
       expect(signedIn.session?.session.activeOrganizationId).toBe(
         organization?.id as string
       );
+    })
+  );
+
+  it.effect(
+    "a test org sealed under a rotated secret is reseeded on sign-in",
+    () =>
+      Effect.gen(function* () {
+        yield* seedTestOrg.pipe(Effect.provideService(SecretBox, rotatedBox));
+
+        const opened = yield* openFirstThread(Effect.void);
+
+        expect(opened.status).toBe(200);
+        expect(opened.body).toMatchObject({
+          thread: { subject: expect.any(String) },
+          messages: expect.arrayContaining([
+            expect.objectContaining({ text: expect.any(String) }),
+          ]),
+        });
+        expect(opened.logged).toEqual([
+          {
+            message:
+              "test org was sealed under another BETTER_AUTH_SECRET, reseeding",
+            cause: "",
+          },
+          { message: "test org seeded", cause: "" },
+        ]);
+      })
+  );
+
+  it.effect("a thread handler defect is logged with its cause", () =>
+    Effect.gen(function* () {
+      yield* seedTestOrg;
+
+      const opened = yield* openFirstThread(resealBodies);
+
+      expect(opened.status).toBe(500);
+      expect(opened.logged.map(({ message }) => message)).toContain(
+        "http request failed"
+      );
+      expect(
+        opened.logged.find(({ message }) => message === "http request failed")
+          ?.cause
+      ).toContain("SecretBoxError");
     })
   );
 
