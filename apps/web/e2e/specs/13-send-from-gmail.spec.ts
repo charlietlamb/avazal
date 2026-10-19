@@ -70,7 +70,7 @@ const compose = async (page: Page, subject: string) => {
   await expect(page.getByText("You're all caught up")).toBeVisible();
   await page.getByRole("button", { name: COMPOSE_BUTTON }).click();
   const to = page.getByLabel("To", { exact: true });
-  await to.fill("maya@harborlight.example");
+  await to.fill("maya@avazal.com");
   await to.press("Enter");
   await page.getByPlaceholder("What's this about?").fill(subject);
   await page
@@ -104,7 +104,7 @@ test("the From picker sends from the chosen Gmail alias with its signature", asy
     )
   ).toEqual([
     "From: Northwind Sales <sales@northwind.example>",
-    "To: maya@harborlight.example",
+    "To: maya@avazal.com",
     `Subject: ${subject}`,
   ]);
   expect(raw?.split("\r\n\r\n").slice(1).join("\r\n\r\n")).toBe(
