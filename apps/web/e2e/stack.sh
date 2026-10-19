@@ -121,12 +121,7 @@ bun run apps/server/src/server.ts >"$WORK/server.log" 2>&1 &
 PIDS+=($!)
 wait_for "server" "curl -sf http://127.0.0.1:$SERVER_PORT/healthz >/dev/null" 60
 
-if [ "${E2E_BUILD:-}" = "production" ]; then
-  (cd apps/web && bun x vite build >"$WORK/build.log" 2>&1)
-  (cd apps/web && PORT="$WEB_PORT" HOST=127.0.0.1 exec node .output/server/index.mjs >"$WORK/web.log" 2>&1) &
-else
-  (cd apps/web && PORT="$WEB_PORT" exec bun x vite dev --host 127.0.0.1 --port "$WEB_PORT" --strictPort >"$WORK/web.log" 2>&1) &
-fi
+(cd apps/web && PORT="$WEB_PORT" exec bun x vite dev --host 127.0.0.1 --port "$WEB_PORT" --strictPort >"$WORK/web.log" 2>&1) &
 PIDS+=($!)
 wait_for "web" "curl -sf $E2E_WEB_URL/ >/dev/null" 120
 

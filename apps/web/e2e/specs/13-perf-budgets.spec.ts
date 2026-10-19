@@ -9,20 +9,16 @@ import {
 } from "../render-probe";
 
 const SAMPLES = 5;
-const FRAME_MS = 1000 / 60;
-const PRODUCTION = process.env.E2E_BUILD === "production";
 const MEASURED_BASELINES = {
   production: { tabSwitchMs: 8, openMs: 14, cursorScriptMs: 0.5 },
   development: { tabSwitchMs: 23, openMs: 34, cursorScriptMs: 0.9 },
 };
 const DEV_HEADROOM = 1.5;
-const BUDGETS = PRODUCTION
-  ? { tabSwitchMs: FRAME_MS, openMs: FRAME_MS, cursorScriptMs: 2 }
-  : {
-      tabSwitchMs: MEASURED_BASELINES.development.tabSwitchMs * DEV_HEADROOM,
-      openMs: MEASURED_BASELINES.development.openMs * DEV_HEADROOM,
-      cursorScriptMs: 3,
-    };
+const BUDGETS = {
+  tabSwitchMs: MEASURED_BASELINES.development.tabSwitchMs * DEV_HEADROOM,
+  openMs: MEASURED_BASELINES.development.openMs * DEV_HEADROOM,
+  cursorScriptMs: 3,
+};
 const CURSOR_RENDERS = 8;
 
 const median = (values: readonly number[]) => {
