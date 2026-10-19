@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { spawn } from "bun";
@@ -8,14 +8,9 @@ const REPO_ROOT = resolve(import.meta.dirname, "..");
 const LOCAL_ENV_PATH = join(REPO_ROOT, ".env.local");
 const INFISICAL_DIR = join(homedir(), ".infisical");
 const NON_SESSION_FILES = new Set(["migration-notice.json"]);
-const WORK_CREDENTIALS = [
-  "INFISICAL_EMAIL",
-  "INFISICAL_PASSWORD",
-  "INFISICAL_ORGANIZATION_ID",
-  "INFISICAL_TOKEN",
-  "INFISICAL_CLIENT_ID",
-  "INFISICAL_CLIENT_SECRET",
-];
+const PROJECT_ID: string = JSON.parse(
+  readFileSync(join(REPO_ROOT, ".infisical.json"), "utf8")
+).workspaceId;
 
 const fail = (message: string): never => {
   console.error(`[with-secrets] ${message}`);
@@ -45,6 +40,7 @@ const resolveCommand = ({ env, command }: ReturnType<typeof parseArgs>) => {
       "infisical",
       "run",
       `--env=${env}`,
+      `--projectId=${PROJECT_ID}`,
       "--recursive",
       "--silent",
       "--",
@@ -62,8 +58,16 @@ const resolveCommand = ({ env, command }: ReturnType<typeof parseArgs>) => {
   );
 };
 
+const strippedKeys = Object.keys(process.env).filter((key) =>
+  key.startsWith("INFISICAL_")
+);
+if (strippedKeys.length > 0) {
+  console.error(
+    `[with-secrets] ignoring shell Infisical vars: ${strippedKeys.join(", ")}`
+  );
+}
 const childEnv = Object.fromEntries(
-  Object.entries(process.env).filter(([key]) => !WORK_CREDENTIALS.includes(key))
+  Object.entries(process.env).filter(([key]) => !strippedKeys.includes(key))
 );
 
 const proc = spawn(resolveCommand(parseArgs(process.argv.slice(2))), {
