@@ -1,4 +1,9 @@
 import DOMPurify from "dompurify";
+import {
+  type EmailSurface,
+  isTrackingImage,
+  surfaceOf,
+} from "@/mail/email-surface";
 
 export interface EmailView {
   readonly showImages: boolean;
@@ -12,7 +17,7 @@ export interface EmailTheme {
   readonly muted: string;
 }
 
-export type EmailSurface = "paper" | "native" | "app";
+export type { EmailSurface } from "@/mail/email-surface";
 
 export interface EmailDocument {
   readonly blockedImages: number;
@@ -51,10 +56,8 @@ const FORWARD_MARKER = /^\s*-{2,}\s*Forwarded message/i;
 const REMOTE = /^\s*(?:https?:)?\/\//i;
 const REMOTE_URL = /url\(\s*(['"]?)\s*(?:https?:)?\/\/[^)]*\)/gi;
 const CSS_IMPORT = /@import[^;]+;?/gi;
-const DARK_SCHEME = /prefers-color-scheme\s*:\s*dark/i;
 const STYLE_BLOCK = /(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi;
 const COMMENT_FENCE = /<!--|-->/g;
-const DESIGNED_STYLE = /background(?:-color|-image)?\s*:/i;
 
 const isForward = (element: Element) =>
   element.classList.contains("gmail_quote") &&
@@ -130,6 +133,14 @@ const blockImages = (root: Element) => {
   return blocked;
 };
 
+const removeTrackingImages = (root: Element) => {
+  for (const image of root.querySelectorAll("img")) {
+    if (isTrackingImage(image)) {
+      image.remove();
+    }
+  }
+};
+
 const openLinksOutside = (root: Element) => {
   for (const link of root.querySelectorAll("a[href]")) {
     link.setAttribute("target", "_blank");
@@ -143,26 +154,6 @@ const dropImports = (root: Element) => {
   }
 };
 
-const styleText = (root: Element) =>
-  [...root.querySelectorAll("style")]
-    .map((style) => style.textContent ?? "")
-    .join("\n");
-
-const declaresDark = (root: Element) =>
-  DARK_SCHEME.test(styleText(root)) ||
-  [
-    ...root.querySelectorAll(
-      "meta[name='color-scheme'], meta[name='supported-color-schemes']"
-    ),
-  ].some((meta) => (meta.getAttribute("content") ?? "").includes("dark"));
-
-const isDesigned = (root: Element) =>
-  root.querySelector("table, img, [bgcolor], [background]") !== null ||
-  DESIGNED_STYLE.test(styleText(root)) ||
-  [...root.querySelectorAll("[style]")].some((element) =>
-    DESIGNED_STYLE.test(element.getAttribute("style") ?? "")
-  );
-
 const unfenceStyles = (html: string) =>
   html.replace(
     STYLE_BLOCK,
@@ -171,7 +162,7 @@ const unfenceStyles = (html: string) =>
   );
 
 const BASE_CSS = `html,body{margin:0;padding:0}
-body{overflow-wrap:anywhere;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;overflow-wrap:anywhere;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
 img{max-width:100%}
 img[data-blocked-src]{color:transparent;background:#eef0f3}
 pre{white-space:pre-wrap}`;
@@ -182,15 +173,9 @@ const appCss = (
 html,body{background:transparent!important}
 body{font-family:"Geist Variable",ui-sans-serif,system-ui,sans-serif;font-size:14px;line-height:22px;color:${theme.ink}}
 body *{color:inherit!important;background-color:transparent!important;font-family:inherit!important}
+body :where(div,p,span,font,a,b,strong,i,em,u,s,small,big,li,ul,ol,dl,dt,dd,td,th,blockquote,center,address,cite,code,pre){font-size:inherit!important;line-height:inherit!important}
 body a{color:${theme.link}!important;text-decoration:underline;text-underline-offset:2px}
 blockquote{margin:0;padding-left:14px;border-left:2px solid ${theme.muted}}`;
-
-const surfaceOf = (root: Element, dark: boolean): EmailSurface => {
-  if (!isDesigned(root)) {
-    return "app";
-  }
-  return dark && declaresDark(root) ? "native" : "paper";
-};
 
 const surfaceCss = (surface: EmailSurface, theme: EmailTheme) => {
   if (surface === "app") {
@@ -220,12 +205,13 @@ export const emailDocument = (
       : document.implementation.createHTMLDocument().documentElement;
   dropImports(root);
   openLinksOutside(root);
+  removeTrackingImages(root);
   const start = quoteStart(root);
   if (start !== undefined && !view.showQuoted) {
     removeQuoted(start);
   }
-  const blockedImages = view.showImages ? 0 : blockImages(root);
   const surface = surfaceOf(root, dark);
+  const blockedImages = view.showImages ? 0 : blockImages(root);
   const head =
     root.querySelector("head") ??
     root.insertBefore(
