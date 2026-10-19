@@ -14,6 +14,10 @@ import {
 } from "@/mail/keymap";
 import { type MailView, viewTitle } from "@/mail/mail-view";
 import { MOVE_TARGETS, TABS } from "@/mail/tabs";
+import {
+  SETTINGS_ENTRIES,
+  type SettingsPath,
+} from "@/settings/settings-sections";
 
 export type ActionIcon =
   | "compose"
@@ -28,7 +32,8 @@ export type ActionIcon =
 type MenuEffect =
   | { readonly kind: "command"; readonly id: CommandId }
   | { readonly kind: "move"; readonly tab: StoredTab }
-  | { readonly kind: "label"; readonly id: SmartLabelId };
+  | { readonly kind: "label"; readonly id: SmartLabelId }
+  | { readonly kind: "settings"; readonly to: SettingsPath };
 
 export interface ActionItem {
   readonly effect: MenuEffect;
@@ -89,6 +94,14 @@ const labelItem = (label: SmartLabel): ActionItem => ({
   effect: { kind: "label", id: label.id },
 });
 
+const settingsItems: readonly ActionItem[] = SETTINGS_ENTRIES.map((entry) => ({
+  key: `settings:${entry.id}`,
+  label: entry.command,
+  hint: null,
+  icon: "settings",
+  effect: { kind: "settings", to: entry.to },
+}));
+
 export const menuActions = ({
   hasThread,
   labels,
@@ -103,6 +116,7 @@ export const menuActions = ({
     : []),
   ...GLOBAL_COMMANDS.map(commandItem(mod)),
   ...labels.map(labelItem),
+  ...settingsItems,
 ];
 
 export const menuThreads = (

@@ -14,6 +14,7 @@ import {
   fixtureThread,
 } from "@/components/dev/mail-fixtures";
 import { MailPreviewToolbar } from "@/components/dev/mail-preview-toolbar";
+import { PREVIEW_USER } from "@/components/dev/preview-user";
 import { useFixtureDraftActions } from "@/components/dev/use-fixture-draft-actions";
 import { MailScreen } from "@/components/mail/mail-screen";
 import { useMailNavigate } from "@/mail/mail-navigation";
@@ -73,7 +74,7 @@ export function MailPreview({
         now={FIXTURE_NOW}
         thread={fixtureThread(state, threadId, edits)}
         threadId={threadId}
-        userName="Charlie Lamb"
+        user={PREVIEW_USER}
         view={view}
       />
       <MailPreviewToolbar state={state} />

@@ -35,6 +35,13 @@ describe("menuActions", () => {
       ["Go to Investors", null],
       ["Go to Customers", null],
       ["Go to Intros", null],
+      ["Edit your profile", null],
+      ["Workspace settings", null],
+      ["Invite and manage members", null],
+      ["Manage connected accounts", null],
+      ["Manage sender rules", null],
+      ["Draft settings", null],
+      ["Manage labels", null],
     ]);
   });
 

@@ -6,7 +6,10 @@ import { ComposeButton } from "@/components/mail/compose-button";
 import { LabelDot } from "@/components/mail/label-dot";
 import { SidebarBrand } from "@/components/mail/sidebar-brand";
 import { SidebarNavItem } from "@/components/mail/sidebar-nav-item";
-import { SidebarUser } from "@/components/mail/sidebar-user";
+import {
+  SidebarUser,
+  type SidebarUserInfo,
+} from "@/components/mail/sidebar-user";
 import { TabDot } from "@/components/mail/tab-dot";
 import {
   isFolderView,
@@ -18,12 +21,12 @@ import { TAB_ORDER, TABS } from "@/mail/tabs";
 
 export function MailSidebar({
   page,
-  userName,
+  user,
   view,
 }: {
   readonly page: InboxPage | null;
-  readonly userName: string | null;
-  readonly view: MailView;
+  readonly user: SidebarUserInfo | null;
+  readonly view: MailView | null;
 }) {
   const counts = page?.counts;
   return (
@@ -33,7 +36,7 @@ export function MailSidebar({
         <ComposeButton />
         <SidebarMenu>
           <SidebarNavItem
-            active={isTabView(view)}
+            active={view !== null && isTabView(view)}
             count={counts?.needs_reply}
             countTone="muted"
             go={{ tab: "needs_reply" }}
@@ -41,7 +44,7 @@ export function MailSidebar({
             marker={<TrayIcon />}
           />
           <SidebarNavItem
-            active={isFolderView(view)}
+            active={view !== null && isFolderView(view)}
             count={page?.drafts || undefined}
             countTone="brand"
             go={{ folder: "drafts" }}
@@ -63,7 +66,9 @@ export function MailSidebar({
             ))}
             {page?.labels.map((label) => (
               <SidebarNavItem
-                active={isLabelView(view) && view.label === label.id}
+                active={
+                  view !== null && isLabelView(view) && view.label === label.id
+                }
                 count={page.labelCounts[label.id] ?? 0}
                 go={{ label: label.id }}
                 key={label.id}
@@ -73,7 +78,7 @@ export function MailSidebar({
             ))}
           </SidebarMenu>
         </div>
-        <SidebarUser name={userName} />
+        <SidebarUser active={view === null} user={user} />
       </div>
     </Sidebar>
   );

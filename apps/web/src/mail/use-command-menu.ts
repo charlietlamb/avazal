@@ -6,6 +6,7 @@ import type {
 } from "@avazal/schema/mail-ai";
 import { useMetaKeyLabel } from "@avazal/ui/hooks/use-meta-key-label";
 import { type UseQueryResult, useQueries } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
 import {
   type ActionItem,
   menuActions,
@@ -56,6 +57,7 @@ export function useCommandMenu({
   const { state, dispatch } = useMailUi();
   const run = useRunCommand();
   const navigate = useMailNavigate();
+  const navigateTo = useNavigate();
   const mod = useMetaKeyLabel();
   const { setOverride } = useMailActions();
   const { threadId } = useMailRoute();
@@ -85,6 +87,9 @@ export function useCommandMenu({
         if (target) {
           setOverride(target, { _tag: "Move", tab: effect.tab });
         }
+        return;
+      case "settings":
+        navigateTo({ to: effect.to });
         return;
       default:
         navigate({ label: effect.id });

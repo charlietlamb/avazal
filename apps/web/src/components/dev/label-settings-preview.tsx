@@ -6,9 +6,9 @@ import {
   type LabelSettingsState,
 } from "@/components/dev/label-settings-fixtures";
 import { LabelSettingsToolbar } from "@/components/dev/label-settings-toolbar";
+import { SettingsPreviewFrame } from "@/components/dev/settings-preview-frame";
 import { useFixtureLabelActions } from "@/components/dev/use-fixture-label-actions";
 import { LabelSettings } from "@/components/labels/label-settings";
-import { SettingsLayout } from "@/components/settings/settings-layout";
 import type { LabelEditTarget } from "@/labels/label-settings-state";
 
 export function LabelSettingsPreview({
@@ -21,14 +21,14 @@ export function LabelSettingsPreview({
   const { labels, actions } = useFixtureLabelActions(initialLabels(state));
   return (
     <>
-      <SettingsLayout>
+      <SettingsPreviewFrame>
         <LabelSettings
           actions={actions}
           editing={fixtureEditing(state, edit)}
           initialPreview={fixturePreview(state)}
           labels={fixtureLabelsState(state, labels)}
         />
-      </SettingsLayout>
+      </SettingsPreviewFrame>
       <LabelSettingsToolbar state={state} />
     </>
   );

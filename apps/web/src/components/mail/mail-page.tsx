@@ -1,5 +1,5 @@
 import { MailScreen } from "@/components/mail/mail-screen";
-import { useSessionUserName } from "@/lib/auth-client";
+import { useSessionUser } from "@/lib/auth-client";
 import { useMailNavigate } from "@/mail/mail-navigation";
 import type { ComposeTarget } from "@/mail/mail-search";
 import type { MailView } from "@/mail/mail-view";
@@ -22,7 +22,7 @@ export function MailPage({
 }) {
   const now = useMailEvents();
   const navigate = useMailNavigate();
-  const userName = useSessionUserName();
+  const user = useSessionUser();
   const { inbox, thread, retry } = useMailData(view, threadId);
   const override = useSenderOverride({
     onSkipped: () => navigate({ thread: undefined }),
@@ -51,7 +51,7 @@ export function MailPage({
       now={now}
       thread={thread}
       threadId={threadId}
-      userName={userName}
+      user={user}
       view={view}
     />
   );

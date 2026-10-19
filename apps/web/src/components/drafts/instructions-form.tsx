@@ -13,7 +13,7 @@ export function InstructionsForm({
   const { form, result } = useInstructionsForm({ settings, update });
   return (
     <form
-      className="flex flex-col gap-4 border-border border-t p-5"
+      className="flex flex-col gap-3 px-4 py-4"
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
@@ -48,7 +48,7 @@ export function InstructionsForm({
               disabled={instructions === settings.instructions || submitting}
               size="mail"
               type="submit"
-              variant="brand"
+              variant="line"
             >
               {submitting ? "Saving…" : "Save instructions"}
             </Button>

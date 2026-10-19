@@ -4,17 +4,54 @@ import {
 } from "better-auth/client/plugins";
 import { createAuthClient } from "better-auth/react";
 
-const authClient = createAuthClient({
+export const authClient = createAuthClient({
   plugins: [organizationClient(), genericOAuthClient()],
 });
 
 const { signIn } = authClient;
 
+const currentPath = () =>
+  `${window.location.pathname}${window.location.search}`;
+
 export const signInWithGoogle = () =>
-  signIn.social({ provider: "google", callbackURL: "/" });
+  signIn.social({ provider: "google", callbackURL: currentPath() });
 
-export const connectGmail = () =>
-  authClient.oauth2.link({ providerId: "gmail", callbackURL: "/inbox" });
+export const connectGmail = (callbackURL = "/inbox") =>
+  authClient.oauth2.link({ providerId: "gmail", callbackURL });
 
-export const useSessionUserName = () =>
-  authClient.useSession().data?.user.name ?? null;
+export const signOut = async () => {
+  await authClient.signOut();
+  window.location.assign("/");
+};
+
+export const useSessionUser = () => authClient.useSession().data?.user ?? null;
+
+export class AuthRequestError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
+interface AuthResult<Data> {
+  readonly data: Data | null;
+  readonly error: {
+    readonly message?: string | undefined;
+    readonly status: number;
+  } | null;
+}
+
+export const unwrap = async <Data>(
+  call: Promise<AuthResult<Data>>
+): Promise<Data> => {
+  const { data, error } = await call;
+  if (error) {
+    throw new AuthRequestError(
+      error.message ?? "Something went wrong.",
+      error.status
+    );
+  }
+  return data as Data;
+};

@@ -1,4 +1,10 @@
+import { MAX_SMART_LABELS } from "@avazal/schema/mail-ai";
+import { Button } from "@avazal/ui/components/button";
+import { PlusIcon } from "@phosphor-icons/react";
 import { LabelSettingsBody } from "@/components/labels/label-settings-body";
+import { SettingsQueryState } from "@/components/settings/settings-query-state";
+import { SettingsSection } from "@/components/settings/settings-section";
+import { LIMIT_MESSAGE } from "@/labels/label-save-error";
 import type {
   LabelEditTarget,
   LabelSettingsActions,
@@ -17,38 +23,55 @@ export function LabelSettings({
   readonly initialPreview?: PreviewResult | null;
   readonly labels: LabelsState;
 }) {
+  const loaded = labels.status === "ready" ? labels.labels : undefined;
+  const full = (loaded?.length ?? 0) >= MAX_SMART_LABELS;
   return (
-    <section className="flex flex-col gap-8">
-      <header className="flex flex-col gap-2">
-        <h1 className="font-light text-3xl tracking-tight">Labels</h1>
-        <p className="max-w-xl text-[13px] text-ink-muted leading-5">
-          Avazal reads each new email and adds a label when it matches your
-          description. Labels show up as views in your inbox.
-        </p>
-      </header>
-      {labels.status === "loading" ? (
-        <div className="h-64 rounded-xl bg-panel shadow-panel" />
-      ) : null}
-      {labels.status === "error" ? (
-        <p className="text-[13px] text-ink-faint leading-[18px]">
-          Couldn't load your labels.{" "}
-          <button
-            className="text-ink-secondary underline-offset-2 hover:underline"
-            onClick={actions.retry}
-            type="button"
+    <SettingsSection
+      actions={
+        <div className="flex items-center gap-3">
+          {loaded ? (
+            <span className="text-ink-faint text-xs tabular-nums leading-4">
+              {loaded.length} of {MAX_SMART_LABELS}
+            </span>
+          ) : null}
+          <Button
+            disabled={loaded === undefined || full}
+            onClick={() => actions.edit("new")}
+            size="mail"
+            title={full ? LIMIT_MESSAGE : undefined}
+            variant="brand"
           >
-            Try again
-          </button>
+            <PlusIcon />
+            New label
+          </Button>
+        </div>
+      }
+      description="Avazal reads each new email and adds a label when it matches your description. Labels show up as views in your inbox."
+      section="labels"
+    >
+      <SettingsQueryState
+        noun="your labels"
+        query={{
+          data: loaded,
+          error: labels.status === "error",
+          refetch: actions.retry,
+        }}
+        rows={3}
+      >
+        {(ready) => (
+          <LabelSettingsBody
+            actions={actions}
+            editing={editing}
+            initialPreview={initialPreview}
+            labels={ready}
+          />
+        )}
+      </SettingsQueryState>
+      {full ? (
+        <p className="-mt-6 text-ink-muted text-xs leading-4">
+          {LIMIT_MESSAGE}
         </p>
       ) : null}
-      {labels.status === "ready" ? (
-        <LabelSettingsBody
-          actions={actions}
-          editing={editing}
-          initialPreview={initialPreview}
-          labels={labels.labels}
-        />
-      ) : null}
-    </section>
+    </SettingsSection>
   );
 }

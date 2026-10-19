@@ -3,6 +3,7 @@ import type {
   SmartLabel,
   SmartLabelInput,
 } from "@avazal/schema/mail-ai";
+import { DialogTitle } from "@avazal/ui/components/ui/dialog";
 import { DeleteLabelButton } from "@/components/labels/delete-label-button";
 import { LabelColorPicker } from "@/components/labels/label-color-picker";
 import { LabelEditorFooter } from "@/components/labels/label-editor-footer";
@@ -28,7 +29,6 @@ export function LabelEditor({
   onCancel,
   onSave,
   saveError,
-  saved,
 }: {
   readonly actions: LabelSettingsActions;
   readonly defaultColor: LabelColor;
@@ -37,13 +37,12 @@ export function LabelEditor({
   readonly onCancel: () => void;
   readonly onSave: (input: SmartLabelInput) => Promise<void>;
   readonly saveError: LabelSaveError | null;
-  readonly saved: boolean;
 }) {
   const form = useLabelForm({ label, defaultColor, onSave });
   const preview = useLabelPreview(actions.preview, initialPreview);
   return (
     <form
-      className="flex flex-col rounded-xl bg-panel shadow-panel"
+      className="flex flex-col"
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
@@ -51,9 +50,9 @@ export function LabelEditor({
       }}
     >
       <header className="flex h-12 items-center justify-between gap-3 border-border border-b pr-2 pl-5">
-        <h2 className="truncate font-medium text-[13px] text-ink leading-4">
+        <DialogTitle className="truncate font-medium text-[13px] text-ink leading-4">
           {label ? `Edit ${label.name}` : "New label"}
-        </h2>
+        </DialogTitle>
         {label ? (
           <DeleteLabelButton
             label={label}
@@ -101,18 +100,12 @@ export function LabelEditor({
       <form.Subscribe selector={(state) => state.values}>
         {(values) => <LabelPreviewPanel preview={preview} values={values} />}
       </form.Subscribe>
-      <form.Subscribe
-        selector={(state) => ({
-          dirty: state.isDirty,
-          submitting: state.isSubmitting,
-        })}
-      >
-        {({ dirty, submitting }) => (
+      <form.Subscribe selector={(state) => state.isSubmitting}>
+        {(submitting) => (
           <LabelEditorFooter
             creating={label === null}
             error={saveError?.onName ? null : (saveError?.message ?? null)}
             onCancel={onCancel}
-            saved={saved && !dirty}
             submitting={submitting}
           />
         )}

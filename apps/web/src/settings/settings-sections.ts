@@ -1,0 +1,89 @@
+export const SETTINGS_GROUPS = [
+  {
+    label: "Account",
+    items: [
+      {
+        id: "profile",
+        label: "Profile",
+        command: "Edit your profile",
+        to: "/settings/profile",
+      },
+    ],
+  },
+  {
+    label: "Organization",
+    items: [
+      {
+        id: "organization",
+        label: "General",
+        command: "Workspace settings",
+        to: "/settings/organization",
+      },
+      {
+        id: "members",
+        label: "Members",
+        command: "Invite and manage members",
+        to: "/settings/members",
+      },
+    ],
+  },
+  {
+    label: "Mail",
+    items: [
+      {
+        id: "mailboxes",
+        label: "Connected accounts",
+        command: "Manage connected accounts",
+        to: "/settings/mailboxes",
+      },
+      {
+        id: "senders",
+        label: "Senders",
+        command: "Manage sender rules",
+        to: "/settings/senders",
+      },
+    ],
+  },
+  {
+    label: "AI",
+    items: [
+      {
+        id: "drafts",
+        label: "Drafts",
+        command: "Draft settings",
+        to: "/settings/drafts",
+      },
+      {
+        id: "labels",
+        label: "Labels",
+        command: "Manage labels",
+        to: "/settings/labels",
+      },
+    ],
+  },
+] as const;
+
+type SettingsGroup = (typeof SETTINGS_GROUPS)[number];
+
+export type SettingsSectionEntry = SettingsGroup["items"][number];
+
+export type SettingsSectionId = SettingsSectionEntry["id"];
+
+export type SettingsPath = SettingsSectionEntry["to"];
+
+export const SETTINGS_ENTRIES = SETTINGS_GROUPS.flatMap((group) =>
+  group.items.map((item) => ({ ...item, group: group.label }))
+);
+
+export const DEFAULT_SETTINGS_PATH: SettingsPath = "/settings/profile";
+
+export const settingsSection = (id: SettingsSectionId) => {
+  const entry = SETTINGS_ENTRIES.find((candidate) => candidate.id === id);
+  if (!entry) {
+    throw new Error(`Unknown settings section ${id}`);
+  }
+  return entry;
+};
+
+export const sectionAtPath = (pathname: string) =>
+  SETTINGS_ENTRIES.find((entry) => pathname.startsWith(entry.to)) ?? null;

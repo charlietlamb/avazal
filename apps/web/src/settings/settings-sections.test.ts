@@ -1,0 +1,31 @@
+import { describe, expect, test } from "bun:test";
+import {
+  SETTINGS_ENTRIES,
+  sectionAtPath,
+  settingsSection,
+} from "@/settings/settings-sections";
+
+describe("settings sections", () => {
+  test("every section has a unique id and path", () => {
+    const items = SETTINGS_ENTRIES;
+    expect(new Set(items.map((item) => item.id)).size).toBe(items.length);
+    expect(new Set(items.map((item) => item.to)).size).toBe(items.length);
+  });
+
+  test("a section knows the group it belongs to", () => {
+    expect(settingsSection("labels")).toEqual({
+      id: "labels",
+      label: "Labels",
+      command: "Manage labels",
+      to: "/settings/labels",
+      group: "AI",
+    });
+  });
+
+  test("the current path resolves to its section", () => {
+    expect(sectionAtPath("/settings/members")?.id).toBe("members");
+    expect(sectionAtPath("/settings/labels?edit=new")?.id).toBe("labels");
+    expect(sectionAtPath("/settings")).toBeNull();
+    expect(sectionAtPath("/inbox")).toBeNull();
+  });
+});

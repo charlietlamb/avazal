@@ -86,9 +86,34 @@ function SelectItem({
   )
 }
 
+function SelectGroup({ className, ...props }: SelectPrimitive.Group.Props) {
+  return (
+    <SelectPrimitive.Group
+      data-slot="select-group"
+      className={cn("py-0.5", className)}
+      {...props}
+    />
+  )
+}
+
+function SelectLabel({
+  className,
+  ...props
+}: SelectPrimitive.GroupLabel.Props) {
+  return (
+    <SelectPrimitive.GroupLabel
+      data-slot="select-label"
+      className={cn("px-2 pt-1 pb-1 text-muted-foreground text-xs", className)}
+      {...props}
+    />
+  )
+}
+
 export {
   Select,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 }

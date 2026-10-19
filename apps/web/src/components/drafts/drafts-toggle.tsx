@@ -1,6 +1,7 @@
 import type { AiSettings } from "@avazal/schema/mail-ai";
 import { Switch } from "@avazal/ui/components/switch";
 import { useMutation } from "@tanstack/react-query";
+import { SettingsRow } from "@/components/settings/settings-row";
 
 const TOGGLE_ID = "drafts-enabled";
 
@@ -16,31 +17,27 @@ export function DraftsToggle({
     ? mutation.variables.draftsEnabled
     : settings.draftsEnabled;
   return (
-    <div className="flex items-start justify-between gap-6 p-5">
-      <div className="flex flex-col gap-1">
-        <label
-          className="font-medium text-[13px] text-ink leading-4"
-          htmlFor={TOGGLE_ID}
-        >
-          Write drafts for emails that need a reply
-        </label>
-        <p className="text-[13px] text-ink-muted leading-5">
+    <SettingsRow
+      description={
+        <>
           Drafts wait under the thread. Nothing is sent until you press Send.
-        </p>
-        {mutation.isError ? (
-          <p className="text-destructive text-xs" role="alert">
-            Couldn't save. Try again.
-          </p>
-        ) : null}
-      </div>
+          {mutation.isError ? (
+            <span className="mt-1 block text-destructive" role="alert">
+              Couldn't save. Try again.
+            </span>
+          ) : null}
+        </>
+      }
+      htmlFor={TOGGLE_ID}
+      title="Write drafts for emails that need a reply"
+    >
       <Switch
         checked={checked}
-        className="mt-px"
         id={TOGGLE_ID}
         onCheckedChange={(draftsEnabled) =>
           mutation.mutate({ ...settings, draftsEnabled })
         }
       />
-    </div>
+    </SettingsRow>
   );
 }

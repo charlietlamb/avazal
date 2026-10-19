@@ -1,26 +1,18 @@
 import { Button } from "@avazal/ui/components/button";
 import { cn } from "@avazal/ui/lib/utils";
 
-const status = (error: string | null, saved: boolean) => {
-  if (error) {
-    return error;
-  }
-  return saved
-    ? "Saved. Labeling mail from the last 14 days."
-    : "Labels mail from the last 14 days when you save.";
-};
+const status = (error: string | null) =>
+  error ?? "Labels mail from the last 14 days when you save.";
 
 export function LabelEditorFooter({
   creating,
   error,
   onCancel,
-  saved,
   submitting,
 }: {
   readonly creating: boolean;
   readonly error: string | null;
   readonly onCancel: () => void;
-  readonly saved: boolean;
   readonly submitting: boolean;
 }) {
   return (
@@ -32,7 +24,7 @@ export function LabelEditorFooter({
         )}
         role={error ? "alert" : "status"}
       >
-        {status(error, saved)}
+        {status(error)}
       </p>
       <div className="flex items-center gap-1.5">
         <Button onClick={onCancel} size="mail" type="button" variant="quiet">

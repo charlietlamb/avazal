@@ -1,14 +1,7 @@
-import { createFileRoute, Outlet } from "@tanstack/react-router";
-import { SettingsLayout } from "@/components/settings/settings-layout";
+import { createFileRoute } from "@tanstack/react-router";
+import { SettingsShell } from "@/components/settings/settings-shell";
 
 export const Route = createFileRoute("/_authed/settings")({
-  component: Settings,
+  ssr: false,
+  component: SettingsShell,
 });
-
-function Settings() {
-  return (
-    <SettingsLayout>
-      <Outlet />
-    </SettingsLayout>
-  );
-}

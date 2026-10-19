@@ -3,6 +3,7 @@ import { ComposePane } from "@/components/mail/compose-pane";
 import { MailSidebar } from "@/components/mail/mail-sidebar";
 import { MailTopBar } from "@/components/mail/mail-top-bar";
 import { ReaderPane } from "@/components/mail/reader-pane";
+import type { SidebarUserInfo } from "@/components/mail/sidebar-user";
 import { ThreadListPane } from "@/components/mail/thread-list-pane";
 import type { ComposeTarget } from "@/mail/mail-search";
 import type { InboxState, ThreadState } from "@/mail/mail-state";
@@ -23,7 +24,7 @@ export interface MailFrameProps {
   readonly now: Date;
   readonly thread: ThreadState;
   readonly threadId: string | null;
-  readonly userName: string | null;
+  readonly user: SidebarUserInfo | null;
   readonly view: MailView;
 }
 
@@ -34,7 +35,7 @@ export function MailFrame({
   now,
   thread,
   threadId,
-  userName,
+  user,
   view,
 }: MailFrameProps) {
   const { state } = useMailUi();
@@ -42,7 +43,7 @@ export function MailFrame({
   const label = viewLabel(view, page?.labels ?? []);
   return (
     <>
-      <MailSidebar page={page} userName={userName} view={view} />
+      <MailSidebar page={page} user={user} view={view} />
       <div className="flex min-w-0 flex-1 flex-col pr-2 pb-2 md:peer-data-[state=collapsed]:pl-2">
         <MailTopBar
           label={label}

@@ -1,0 +1,17 @@
+import { useQuery } from "@tanstack/react-query";
+import { Outlet } from "@tanstack/react-router";
+import { SettingsFrame } from "@/components/settings/settings-frame";
+import { useSessionUser } from "@/lib/auth-client";
+import { inboxQuery } from "@/mail/mail-queries";
+
+const INBOX_VIEW = { tab: "needs_reply" } as const;
+
+export function SettingsShell() {
+  const user = useSessionUser();
+  const { data: page } = useQuery(inboxQuery(INBOX_VIEW));
+  return (
+    <SettingsFrame page={page ?? null} user={user}>
+      <Outlet />
+    </SettingsFrame>
+  );
+}

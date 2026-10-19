@@ -6,16 +6,16 @@ export function LabelListEmpty({
   readonly onCreate: () => void;
 }) {
   return (
-    <div className="flex flex-col items-start gap-3 px-4 py-5">
+    <div className="flex flex-col items-center gap-3 rounded-[10px] border border-border border-dashed px-6 py-10 text-center">
       <div className="flex flex-col gap-1">
-        <p className="font-medium text-[13px] text-ink leading-4">
+        <p className="font-medium text-[13px] text-ink leading-5">
           No labels yet
         </p>
-        <p className="text-ink-faint text-xs leading-4">
+        <p className="max-w-xs text-ink-muted text-xs leading-4">
           Labels group mail by what it's about, like investors or customers.
         </p>
       </div>
-      <Button onClick={onCreate} size="mail-sm" variant="default">
+      <Button onClick={onCreate} size="mail" variant="brand">
         Create a label
       </Button>
     </div>

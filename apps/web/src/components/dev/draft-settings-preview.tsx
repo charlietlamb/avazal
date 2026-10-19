@@ -7,9 +7,9 @@ import {
   fixtureDraftSettingsState,
   initialDraftSettings,
 } from "@/components/dev/draft-settings-fixtures";
+import { SettingsPreviewFrame } from "@/components/dev/settings-preview-frame";
 import { DraftSettings } from "@/components/drafts/draft-settings";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
-import { SettingsLayout } from "@/components/settings/settings-layout";
 
 export function DraftSettingsPreview({
   state,
@@ -19,12 +19,12 @@ export function DraftSettingsPreview({
   const [settings, setSettings] = useState(() => initialDraftSettings(state));
   return (
     <>
-      <SettingsLayout>
+      <SettingsPreviewFrame>
         <DraftSettings
           actions={fixtureDraftSettingsActions(state, setSettings)}
           state={fixtureDraftSettingsState(state, settings)}
         />
-      </SettingsLayout>
+      </SettingsPreviewFrame>
       <nav
         aria-label="Preview states"
         className="fixed right-4 bottom-4 z-50 flex max-w-[calc(100vw-2rem)] items-center gap-1 overflow-x-auto rounded-lg bg-raised p-1 shadow-menu"

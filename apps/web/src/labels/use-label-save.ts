@@ -13,11 +13,10 @@ interface SaveInput {
 export function useLabelSave(actions: LabelSettingsActions) {
   const mutation = useMutation({
     mutationFn: ({ target, input }: SaveInput) => actions.save(target, input),
-    onSuccess: (label) => actions.edit(label.id),
+    onSuccess: () => actions.edit(null),
   });
   return {
     error: mutation.error,
-    savedId: mutation.data?.id ?? null,
     save: (target: LabelEditTarget, input: SmartLabelInput) =>
       mutation.mutateAsync({ target, input }).then(
         () => undefined,
