@@ -5,6 +5,14 @@ import { organization } from "./schema/auth/organizations";
 import { session } from "./schema/auth/sessions";
 import { user } from "./schema/auth/users";
 import { verification } from "./schema/auth/verifications";
+import { mailAccount } from "./schema/mail/accounts";
+import { mailEvent } from "./schema/mail/events";
+import { mailLabel } from "./schema/mail/labels";
+import { mailMessageBody } from "./schema/mail/message-bodies";
+import { mailMessageLabel } from "./schema/mail/message-labels";
+import { mailMessage } from "./schema/mail/messages";
+import { mailSyncState } from "./schema/mail/sync-states";
+import { mailThread } from "./schema/mail/threads";
 
 export { account } from "./schema/auth/accounts";
 export { invitation } from "./schema/auth/invitations";
@@ -13,6 +21,14 @@ export { organization } from "./schema/auth/organizations";
 export { session } from "./schema/auth/sessions";
 export { user } from "./schema/auth/users";
 export { verification } from "./schema/auth/verifications";
+export { mailAccount } from "./schema/mail/accounts";
+export { mailEvent } from "./schema/mail/events";
+export { mailLabel } from "./schema/mail/labels";
+export { mailMessageBody } from "./schema/mail/message-bodies";
+export { mailMessageLabel } from "./schema/mail/message-labels";
+export { mailMessage } from "./schema/mail/messages";
+export { mailSyncState } from "./schema/mail/sync-states";
+export { mailThread } from "./schema/mail/threads";
 
 export const schema = {
   account,
@@ -22,4 +38,12 @@ export const schema = {
   session,
   user,
   verification,
+  mailAccount,
+  mailEvent,
+  mailLabel,
+  mailMessage,
+  mailMessageBody,
+  mailMessageLabel,
+  mailSyncState,
+  mailThread,
 };

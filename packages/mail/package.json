@@ -1,0 +1,26 @@
+{
+  "name": "@avazal/mail",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./account": "./src/domain/account.ts",
+    "./cursor": "./src/domain/cursor.ts",
+    "./errors": "./src/domain/errors.ts",
+    "./events": "./src/domain/events.ts"
+  },
+  "scripts": {
+    "build": "tsc --project tsconfig.json --noEmit",
+    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'"
+  },
+  "dependencies": {
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@avazal/db": "workspace:*",
+    "@avazal/testing": "workspace:*",
+    "@types/bun": "catalog:",
+    "typescript": "catalog:"
+  }
+}

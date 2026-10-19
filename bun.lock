@@ -118,6 +118,30 @@
         "typescript": "catalog:",
       },
     },
+    "packages/ids": {
+      "name": "@avazal/ids",
+      "version": "0.0.0",
+      "dependencies": {
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "packages/mail": {
+      "name": "@avazal/mail",
+      "version": "0.0.0",
+      "dependencies": {
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@avazal/db": "workspace:*",
+        "@avazal/testing": "workspace:*",
+        "@types/bun": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "packages/schema": {
       "name": "@avazal/schema",
       "version": "0.0.0",
@@ -269,6 +293,10 @@
     "@avazal/email": ["@avazal/email@workspace:packages/email"],
 
     "@avazal/gmail-fake": ["@avazal/gmail-fake@workspace:packages/gmail-fake"],
+
+    "@avazal/ids": ["@avazal/ids@workspace:packages/ids"],
+
+    "@avazal/mail": ["@avazal/mail@workspace:packages/mail"],
 
     "@avazal/schema": ["@avazal/schema@workspace:packages/schema"],
 

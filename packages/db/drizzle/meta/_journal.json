@@ -8,6 +8,13 @@
       "when": 1792339812783,
       "tag": "0000_core_auth",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1792361869702,
+      "tag": "0001_mail_sync",
+      "breakpoints": true
     }
   ]
 }
