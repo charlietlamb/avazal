@@ -5,7 +5,13 @@ import type {
   ThreadDraft,
 } from "@avazal/schema/mail-ai";
 import { useMutation } from "@tanstack/react-query";
-import { type FocusEvent, type KeyboardEvent, useRef, useState } from "react";
+import {
+  type FocusEvent,
+  type KeyboardEvent,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from "react";
 import {
   adjacentGap,
   type DraftSegment,
@@ -19,9 +25,7 @@ import { focusedGap, focusGap, readSegments } from "@/mail/draft-dom";
 import { useMailActions } from "@/mail/mail-actions";
 import { makeSendGate } from "@/mail/send-gate";
 import { useDraftAutosave } from "@/mail/use-draft-autosave";
-
-const isSendKey = (event: KeyboardEvent) =>
-  event.key === "Enter" && (event.metaKey || event.ctrlKey);
+import { useMailUi } from "@/mail/use-mail-ui";
 
 export function useDraftComposer({
   content,
@@ -35,6 +39,7 @@ export function useDraftComposer({
   readonly stale: boolean;
 }) {
   const { drafts } = useMailActions();
+  const { editor } = useMailUi();
   const editorRef = useRef<HTMLDivElement>(null);
   const pointerFocus = useRef(false);
   const [initial] = useState(() =>
@@ -132,14 +137,13 @@ export function useDraftComposer({
     }
   };
 
-  keyDown.current = (event) => {
-    if (isSendKey(event)) {
-      event.preventDefault();
-      attemptSend();
-      return;
-    }
-    moveBetweenGaps(event);
-  };
+  keyDown.current = moveBetweenGaps;
+
+  useImperativeHandle(editor, () => ({
+    canSend: () => !(stale || send.isPending || send.isSuccess),
+    focus: () => editorRef.current?.focus(),
+    send: attemptSend,
+  }));
 
   return {
     attemptSend,

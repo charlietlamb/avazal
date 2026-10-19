@@ -9,7 +9,15 @@ import { viewIntro } from "@/mail/reader-intro";
 
 const introFor = (state: FixtureState, view: MailView) => {
   const inbox = fixtureInbox(state, view, NO_EDITS);
-  return inbox.status === "ready" ? viewIntro(view, null, inbox.page) : null;
+  const intro =
+    inbox.status === "ready" ? viewIntro(view, null, inbox.page) : null;
+  return (
+    intro && {
+      title: intro.title,
+      subtitle: intro.subtitle,
+      hints: intro.hints.map((hint) => hint.label),
+    }
+  );
 };
 
 describe("viewIntro", () => {
@@ -17,7 +25,7 @@ describe("viewIntro", () => {
     expect(introFor("empty", { tab: "needs_reply" })).toEqual({
       title: "You're all caught up",
       subtitle: "0 waiting on others · 0 updates",
-      browsable: false,
+      hints: ["View waiting", "Skim updates"],
     });
   });
 
@@ -29,12 +37,12 @@ describe("viewIntro", () => {
       {
         title: "4 drafts",
         subtitle: "Replies Avazal wrote and messages you started",
-        browsable: true,
+        hints: ["Open first", "Move down / up"],
       },
       {
         title: "No drafts",
         subtitle: "Replies Avazal wrote and messages you started",
-        browsable: false,
+        hints: ["Go to inbox"],
       },
     ]);
   });

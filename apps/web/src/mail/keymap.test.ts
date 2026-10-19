@@ -1,0 +1,195 @@
+import { describe, expect, test } from "bun:test";
+import {
+  bindingsByGroup,
+  type FocusTarget,
+  isTypingIn,
+  type KeyContext,
+  type KeyInput,
+  keyGlyphs,
+  keySpeech,
+  resolveKey,
+} from "@/mail/keymap";
+
+const LIST: KeyContext = {
+  composing: false,
+  helpOpen: false,
+  menuOpen: false,
+  sendable: false,
+  threadOpen: false,
+  typing: false,
+};
+const THREAD: KeyContext = { ...LIST, threadOpen: true };
+const DRAFT: KeyContext = { ...THREAD, sendable: true };
+const MENU: KeyContext = { ...LIST, menuOpen: true, typing: true };
+
+const press = (shortcut: string): KeyInput => {
+  const parts = shortcut.split("+");
+  return {
+    key: parts.at(-1) ?? "",
+    metaKey: parts.includes("Meta"),
+    ctrlKey: parts.includes("Control"),
+    shiftKey: parts.includes("Shift"),
+    altKey: parts.includes("Alt"),
+  };
+};
+
+const command = (shortcut: string, context: KeyContext, pending?: string) => {
+  const resolution = resolveKey(press(shortcut), context, pending);
+  return resolution.kind === "command" ? resolution.id : resolution.kind;
+};
+
+describe("resolveKey", () => {
+  test.each([
+    ["j", LIST, "thread.next"],
+    ["k", LIST, "thread.prev"],
+    ["Enter", LIST, "thread.open"],
+    ["Meta+k", LIST, "menu.toggle"],
+    ["Shift+?", LIST, "help.toggle"],
+    ["Meta+,", LIST, "settings.open"],
+    ["Meta+b", LIST, "sidebar.toggle"],
+    ["Meta+\\", THREAD, "list.toggle"],
+    ["j", THREAD, "thread.next"],
+    ["Escape", THREAD, "thread.close"],
+    ["r", THREAD, "draft.focus"],
+    ["Meta+Enter", DRAFT, "draft.send"],
+    ["Escape", MENU, "menu.close"],
+    ["Meta+k", MENU, "menu.toggle"],
+    ["Escape", { ...LIST, helpOpen: true }, "help.close"],
+  ] as const)("%s resolves to its command", (shortcut, context, expected) => {
+    expect(command(shortcut, context)).toBe(expected);
+  });
+
+  test("thread actions do nothing without an open thread", () => {
+    expect(["r", "Escape"].map((key) => command(key, LIST))).toEqual([
+      "none",
+      "none",
+    ]);
+  });
+
+  test("ctrl counts as the mod key", () => {
+    expect(command("Control+k", LIST)).toBe("menu.toggle");
+  });
+
+  test("send passes through when there is nothing to send", () => {
+    expect([
+      command("Meta+Enter", THREAD),
+      command("Meta+Enter", DRAFT),
+    ]).toEqual(["none", "draft.send"]);
+  });
+
+  test("plain letters are ignored while typing but mod combos still work", () => {
+    const typing = { ...DRAFT, typing: true };
+    expect([
+      command("j", typing),
+      command("r", typing),
+      command("Meta+Enter", typing),
+    ]).toEqual(["none", "none", "draft.send"]);
+  });
+
+  test("the command menu swallows list navigation", () => {
+    expect([
+      command("j", { ...MENU, typing: false }),
+      command("Meta+Enter", { ...MENU, sendable: true }),
+    ]).toEqual(["none", "none"]);
+  });
+
+  test("the theme key is left to the app wide theme shortcut", () => {
+    expect(command("t", LIST)).toBe("none");
+  });
+});
+
+describe("go-to sequences", () => {
+  test("g waits for the next key", () => {
+    expect(resolveKey(press("g"), LIST)).toEqual({
+      kind: "pending",
+      prefix: "g",
+    });
+  });
+
+  test.each([
+    ["i", "go.inbox"],
+    ["w", "go.waiting"],
+    ["u", "go.updates"],
+    ["o", "go.other"],
+    ["d", "go.drafts"],
+  ] as const)("g then %s resolves to %s", (key, expected) => {
+    expect(command(key, LIST, "g")).toBe(expected);
+  });
+
+  test("g then an unbound key clears the prefix", () => {
+    expect(resolveKey(press("x"), LIST, "g")).toEqual({ kind: "none" });
+  });
+
+  test("w without a prefix does nothing", () => {
+    expect(command("w", LIST)).toBe("none");
+  });
+
+  test("g is ignored while typing", () => {
+    expect(command("g", { ...LIST, typing: true })).toBe("none");
+  });
+});
+
+describe("isTypingIn", () => {
+  const element = (
+    tagName: string,
+    ancestors: readonly string[] = []
+  ): FocusTarget => ({
+    tagName,
+    isContentEditable: false,
+    closest: (selector) => (ancestors.includes(selector) ? {} : null),
+  });
+
+  test("text fields and editable content count as typing", () => {
+    expect([
+      isTypingIn(element("INPUT")),
+      isTypingIn(element("TEXTAREA")),
+      isTypingIn({ ...element("DIV"), isContentEditable: true }),
+      isTypingIn(element("BUTTON")),
+      isTypingIn(null),
+    ]).toEqual([true, true, true, false, false]);
+  });
+
+  test("an input left focused inside a closing dialog does not swallow keys", () => {
+    expect(isTypingIn(element("INPUT", ['[role="dialog"][data-closed]']))).toBe(
+      false
+    );
+  });
+});
+
+describe("keyGlyphs", () => {
+  test("renders chords and sequences with the Apple command key", () => {
+    expect(
+      ["mod+k", "g w", "shift+?", "mod+enter", "escape"].map((keys) =>
+        keyGlyphs(keys, "⌘")
+      )
+    ).toEqual([["⌘K"], ["G", "W"], ["?"], ["⌘↵"], ["esc"]]);
+  });
+
+  test("renders Ctrl on other platforms", () => {
+    expect(
+      ["mod+k", "mod+enter", "mod+\\"].map((keys) => keyGlyphs(keys, "Ctrl"))
+    ).toEqual([["Ctrl K"], ["Ctrl ↵"], ["Ctrl \\"]]);
+  });
+});
+
+describe("keySpeech", () => {
+  test("names every key for screen readers", () => {
+    expect([
+      keySpeech("mod+k", "⌘"),
+      keySpeech("mod+enter", "Ctrl"),
+      keySpeech("g w", "⌘"),
+      keySpeech("shift+?", "⌘"),
+    ]).toEqual(["Command K", "Control Enter", "G then W", "Question mark"]);
+  });
+});
+
+describe("bindingsByGroup", () => {
+  test("reads one group of the keymap in registry order", () => {
+    expect(
+      bindingsByGroup("Thread").map((binding) => [binding.label, binding.keys])
+    ).toEqual([
+      ["Reply or edit draft", "r"],
+      ["Send", "mod+enter"],
+    ]);
+  });
+});

@@ -15,11 +15,13 @@ const rowTime = (thread: ThreadRowData, now: Date) =>
     : listTime(thread.lastMessageAt, now);
 
 export function ThreadRow({
+  focused,
   labels,
   thread,
   now,
   selected,
 }: {
+  readonly focused: boolean;
   readonly labels: readonly SmartLabel[];
   readonly thread: ThreadRowData;
   readonly now: Date;
@@ -29,7 +31,8 @@ export function ThreadRow({
   return (
     <MailLink
       aria-current={selected ? "true" : undefined}
-      className="flex flex-col gap-[3px] rounded-lg px-3 py-2.5 transition-colors duration-100 hover:bg-selected/60 aria-[current=true]:bg-selected"
+      className="flex flex-col gap-[3px] rounded-lg px-3 py-2.5 transition-colors duration-100 hover:bg-selected/60 data-focused:bg-selected"
+      data-focused={focused || undefined}
       data-thread={thread.id}
       go={{ thread: thread.id }}
     >

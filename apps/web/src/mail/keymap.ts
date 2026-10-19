@@ -1,0 +1,283 @@
+export interface KeyContext {
+  readonly composing: boolean;
+  readonly helpOpen: boolean;
+  readonly menuOpen: boolean;
+  readonly sendable: boolean;
+  readonly threadOpen: boolean;
+  readonly typing: boolean;
+}
+
+export interface KeyInput {
+  readonly altKey: boolean;
+  readonly ctrlKey: boolean;
+  readonly key: string;
+  readonly metaKey: boolean;
+  readonly shiftKey: boolean;
+}
+
+export type KeyGroup = "Navigate" | "Thread" | "Compose" | "App";
+
+interface Binding {
+  readonly global?: true;
+  readonly group: KeyGroup;
+  readonly keys: string;
+  readonly label: string;
+  readonly when: (context: KeyContext) => boolean;
+}
+
+const overlaid = (context: KeyContext) => context.menuOpen || context.helpOpen;
+
+const idle = (context: KeyContext) => !(overlaid(context) || context.composing);
+
+const reading = (context: KeyContext) => idle(context) && context.threadOpen;
+
+const always = () => true;
+
+const KEYMAP = {
+  "menu.close": {
+    keys: "escape",
+    label: "Close menu",
+    group: "App",
+    when: (context) => context.menuOpen,
+  },
+  "help.close": {
+    keys: "escape",
+    label: "Close shortcuts",
+    group: "App",
+    when: (context) => context.helpOpen && !context.menuOpen,
+  },
+  "thread.close": {
+    keys: "escape",
+    label: "Back to list",
+    group: "Navigate",
+    when: reading,
+  },
+  "thread.next": {
+    keys: "j",
+    label: "Next thread",
+    group: "Navigate",
+    when: idle,
+  },
+  "thread.prev": {
+    keys: "k",
+    label: "Previous thread",
+    group: "Navigate",
+    when: idle,
+  },
+  "thread.open": {
+    keys: "enter",
+    label: "Open thread",
+    group: "Navigate",
+    when: (context) => idle(context) && !context.threadOpen,
+  },
+  "go.inbox": {
+    keys: "g i",
+    label: "Go to inbox",
+    group: "Navigate",
+    when: idle,
+  },
+  "go.waiting": {
+    keys: "g w",
+    label: "View waiting",
+    group: "Navigate",
+    when: idle,
+  },
+  "go.updates": {
+    keys: "g u",
+    label: "Skim updates",
+    group: "Navigate",
+    when: idle,
+  },
+  "go.other": {
+    keys: "g o",
+    label: "View other",
+    group: "Navigate",
+    when: idle,
+  },
+  "go.drafts": {
+    keys: "g d",
+    label: "Go to drafts",
+    group: "Navigate",
+    when: idle,
+  },
+  "draft.focus": {
+    keys: "r",
+    label: "Reply or edit draft",
+    group: "Thread",
+    when: reading,
+  },
+  "draft.send": {
+    keys: "mod+enter",
+    label: "Send",
+    group: "Thread",
+    when: (context) => !overlaid(context) && context.sendable,
+  },
+  "menu.toggle": {
+    keys: "mod+k",
+    label: "Command menu",
+    group: "App",
+    when: always,
+  },
+  "help.toggle": {
+    keys: "shift+?",
+    label: "Keyboard shortcuts",
+    group: "App",
+    when: (context) => !context.menuOpen,
+  },
+  "sidebar.toggle": {
+    keys: "mod+b",
+    label: "Toggle sidebar",
+    group: "App",
+    when: (context) => !context.menuOpen,
+  },
+  "list.toggle": {
+    keys: "mod+\\",
+    label: "Toggle list pane",
+    group: "App",
+    when: (context) => !context.menuOpen,
+  },
+  "settings.open": {
+    keys: "mod+,",
+    label: "Settings",
+    group: "App",
+    when: always,
+  },
+  "theme.toggle": {
+    keys: "t",
+    label: "Toggle theme",
+    group: "App",
+    global: true,
+    when: always,
+  },
+} as const satisfies Record<string, Binding>;
+
+export type CommandId = keyof typeof KEYMAP;
+
+export const keysFor = (id: CommandId) => KEYMAP[id].keys;
+
+const ENTRIES = Object.entries(KEYMAP) as [CommandId, Binding][];
+
+export const bindingsByGroup = (group: KeyGroup) =>
+  ENTRIES.filter(([, binding]) => binding.group === group).map(
+    ([id, binding]) => ({ id, keys: binding.keys, label: binding.label })
+  );
+
+const KEY_NAMES: Record<string, string> = {
+  Enter: "enter",
+  Escape: "escape",
+  " ": "space",
+  ArrowUp: "up",
+  ArrowDown: "down",
+};
+
+const keyToken = (input: KeyInput) => {
+  const key = KEY_NAMES[input.key] ?? input.key.toLowerCase();
+  const modifiers = [
+    input.metaKey || input.ctrlKey ? "mod" : undefined,
+    input.altKey ? "alt" : undefined,
+    input.shiftKey ? "shift" : undefined,
+  ].filter((modifier) => modifier !== undefined);
+  return [...modifiers, key].join("+");
+};
+
+export interface FocusTarget {
+  readonly closest: (selector: string) => unknown;
+  readonly isContentEditable: boolean;
+  readonly tagName: string;
+}
+
+const TYPEABLE_TAGS = new Set(["INPUT", "TEXTAREA", "SELECT"]);
+
+const CLOSING_DIALOG = '[role="dialog"][data-closed]';
+
+export const isTypingIn = (target: FocusTarget | null) =>
+  target !== null &&
+  (target.isContentEditable || TYPEABLE_TAGS.has(target.tagName)) &&
+  target.closest(CLOSING_DIALOG) === null;
+
+const allowedWhileTyping = (token: string) =>
+  token.startsWith("mod+") || token === "escape";
+
+export type Resolution =
+  | { readonly kind: "command"; readonly id: CommandId }
+  | { readonly kind: "pending"; readonly prefix: string }
+  | { readonly kind: "none" };
+
+const NONE: Resolution = { kind: "none" };
+
+export const resolveKey = (
+  input: KeyInput,
+  context: KeyContext,
+  pending?: string
+): Resolution => {
+  const token = keyToken(input);
+  if (context.typing && !allowedWhileTyping(token)) {
+    return NONE;
+  }
+  const sequence = pending ? `${pending} ${token}` : token;
+  const active = ENTRIES.filter(
+    ([, binding]) => !binding.global && binding.when(context)
+  );
+  const match = active.find(([, binding]) => binding.keys === sequence);
+  if (match) {
+    return { kind: "command", id: match[0] };
+  }
+  const continues = active.some(([, binding]) =>
+    binding.keys.startsWith(`${sequence} `)
+  );
+  return continues ? { kind: "pending", prefix: sequence } : NONE;
+};
+
+export type ModKey = "⌘" | "Ctrl";
+
+const GLYPHS: Record<string, string> = {
+  enter: "↵",
+  escape: "esc",
+  shift: "⇧",
+};
+
+const SPOKEN: Record<string, string> = {
+  enter: "Enter",
+  escape: "Escape",
+  shift: "Shift",
+  ",": "Comma",
+  "\\": "Backslash",
+  "?": "Question mark",
+};
+
+const LETTER = /^[a-z]$/;
+
+const chordParts = (chord: string) => {
+  const parts = chord.split("+");
+  const key = parts.at(-1) ?? "";
+  const modifiers = parts
+    .slice(0, -1)
+    .filter((modifier) => modifier !== "shift" || LETTER.test(key));
+  return [...modifiers, key];
+};
+
+const chordGlyph = (chord: string, mod: ModKey) => {
+  const glyphs = chordParts(chord).map((part) =>
+    part === "mod" ? mod : (GLYPHS[part] ?? part.toUpperCase())
+  );
+  return glyphs.join(mod === "⌘" ? "" : " ");
+};
+
+export const keyGlyphs = (keys: string, mod: ModKey): readonly string[] =>
+  keys.split(" ").map((chord) => chordGlyph(chord, mod));
+
+const chordSpeech = (chord: string, mod: ModKey) =>
+  chordParts(chord)
+    .map((part) => {
+      if (part === "mod") {
+        return mod === "⌘" ? "Command" : "Control";
+      }
+      return SPOKEN[part] ?? part.toUpperCase();
+    })
+    .join(" ");
+
+export const keySpeech = (keys: string, mod: ModKey) =>
+  keys
+    .split(" ")
+    .map((chord) => chordSpeech(chord, mod))
+    .join(" then ");

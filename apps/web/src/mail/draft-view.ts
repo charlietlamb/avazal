@@ -88,3 +88,7 @@ export const staleNote = (before: DraftBefore, now: Date) =>
 
 export const draftEditorKey = (draft: ThreadDraft, content: Draft) =>
   `${draft.id}|${content.body}`;
+
+const REQUESTABLE = new Set<DraftView["kind"]>(["write", "slow", "failed"]);
+
+export const canRequestDraft = (view: DraftView) => REQUESTABLE.has(view.kind);

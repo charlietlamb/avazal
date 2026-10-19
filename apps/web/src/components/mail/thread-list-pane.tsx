@@ -14,12 +14,14 @@ import {
 } from "@/mail/mail-view";
 
 export function ThreadListPane({
+  cursor,
   inbox,
   label,
   now,
   selectedId,
   view,
 }: {
+  readonly cursor: string | null;
   readonly inbox: InboxState;
   readonly label: SmartLabel | null;
   readonly now: Date;
@@ -44,6 +46,7 @@ export function ThreadListPane({
         ) : null}
         {inbox.status === "ready" ? (
           <ThreadList
+            cursor={cursor}
             empty={viewEmpty(view, label)}
             now={now}
             page={inbox.page}

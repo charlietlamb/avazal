@@ -6,12 +6,14 @@ import { ThreadRow } from "@/components/mail/thread-row";
 import { appliedLabels } from "@/mail/thread-labels";
 
 export function ThreadList({
+  cursor,
   empty,
   page,
   now,
   selectedId,
   viewLabelId,
 }: {
+  readonly cursor: string | null;
   readonly empty: string;
   readonly page: InboxPage;
   readonly now: Date;
@@ -31,6 +33,7 @@ export function ThreadList({
       ) : null}
       {page.threads.map((thread) => (
         <ThreadRow
+          focused={thread.id === (selectedId ?? cursor)}
           key={thread.id}
           labels={appliedLabels(thread.labels, page.labels).filter(
             (label) => label.id !== viewLabelId
