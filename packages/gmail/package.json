@@ -4,10 +4,11 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./body": "./src/body.ts",
     "./config": "./src/config.ts",
     "./gmail-provider": "./src/gmail-provider.ts",
-    "./quota": "./src/quota.ts",
     "./messages": "./src/messages.ts",
+    "./quota": "./src/quota.ts",
     "./wire": "./src/wire.ts"
   },
   "scripts": {
@@ -20,7 +21,8 @@
   "dependencies": {
     "@avazal/mail": "workspace:*",
     "@effect/platform": "catalog:",
-    "effect": "catalog:"
+    "effect": "catalog:",
+    "iconv-lite": "catalog:"
   },
   "devDependencies": {
     "@avazal/auth": "workspace:*",

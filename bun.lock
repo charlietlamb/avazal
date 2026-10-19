@@ -159,6 +159,7 @@
         "@avazal/mail": "workspace:*",
         "@effect/platform": "catalog:",
         "effect": "catalog:",
+        "iconv-lite": "catalog:",
       },
       "devDependencies": {
         "@avazal/auth": "workspace:*",
@@ -324,6 +325,7 @@
     "drizzle-orm": "0.45.2",
     "effect": "3.22.3",
     "husky": "^9.1.7",
+    "iconv-lite": "0.7.3",
     "jose": "6.2.12",
     "knip": "6.15.0",
     "mint": "4.2.1047",

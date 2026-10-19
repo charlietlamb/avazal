@@ -110,7 +110,7 @@ export interface InlineImage {
   readonly filename: string;
 }
 
-const imageAttachmentId = (image: InlineImage) =>
+export const imageAttachmentId = (image: InlineImage) =>
   `att_${image.contentId.replaceAll(/[^a-z0-9]/gi, "_")}`;
 
 export const inlineImage = (image: InlineImage): MimePart => ({

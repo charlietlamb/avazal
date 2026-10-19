@@ -1,11 +1,11 @@
 import {
   CAPTURED_HEADERS,
   type Folder,
-  type ProviderBody,
   type ProviderMessage,
   type SemanticOp,
 } from "@avazal/mail/mail-provider";
-import type { Message, MessagePart } from "./wire";
+import { snippetText } from "./mail-text";
+import type { Message } from "./wire";
 
 const FOLDER_LABELS: readonly (readonly [string, Folder])[] = [
   ["TRASH", "trash"],
@@ -60,46 +60,9 @@ export const toProviderMessage = (message: Message): ProviderMessage => ({
   headers: capturedHeaders(message),
   labelIds: message.labelIds,
   subject: header(message, "subject"),
-  snippet: message.snippet,
+  snippet: snippetText(message.snippet),
   internalDate: new Date(message.internalDate),
   folder: folderOf(message.labelIds),
   unread: message.labelIds.includes("UNREAD"),
   starred: message.labelIds.includes("STARRED"),
-});
-
-const CHARSET = /charset="?([^";\s]+)"?/i;
-
-const charsetOf = (part: typeof MessagePart.Type) =>
-  part.headers
-    ?.find((header) => header.name.toLowerCase() === "content-type")
-    ?.value.match(CHARSET)?.[1] ?? "utf-8";
-
-const decoderFor = (charset: string) => {
-  try {
-    return new TextDecoder(charset);
-  } catch {
-    return new TextDecoder("utf-8");
-  }
-};
-
-const decode = (part: typeof MessagePart.Type) =>
-  part.body?.data === undefined
-    ? undefined
-    : decoderFor(charsetOf(part)).decode(
-        Buffer.from(part.body.data, "base64url")
-      );
-
-const firstPart = (
-  part: typeof MessagePart.Type,
-  mimeType: string
-): string | undefined =>
-  part.mimeType === mimeType
-    ? decode(part)
-    : part.parts
-        ?.map((child) => firstPart(child, mimeType))
-        .find((text) => text !== undefined);
-
-export const toBody = (message: Message): ProviderBody => ({
-  text: firstPart(message.payload, "text/plain") ?? "",
-  html: firstPart(message.payload, "text/html"),
 });

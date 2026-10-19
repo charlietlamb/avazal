@@ -1,4 +1,20 @@
+interface FakePart {
+  readonly body?: {
+    readonly attachmentId?: string;
+    readonly data?: string;
+    readonly size?: number;
+  };
+  readonly filename?: string;
+  readonly headers?: readonly {
+    readonly name: string;
+    readonly value: string;
+  }[];
+  readonly mimeType: string;
+  readonly parts?: readonly FakePart[];
+}
+
 export interface FakeMessageInput {
+  readonly attachments?: Readonly<Record<string, string>>;
   readonly bcc?: string;
   readonly cc?: string;
   readonly from: string;
@@ -7,6 +23,8 @@ export interface FakeMessageInput {
   readonly internalDate?: number;
   readonly labelIds?: readonly string[];
   readonly messageId?: string;
+  readonly payload?: FakePart;
+  readonly snippet?: string;
   readonly subject: string;
   readonly text: string;
   readonly threadId?: string;
@@ -14,6 +32,7 @@ export interface FakeMessageInput {
 }
 
 export interface StoredMessage {
+  readonly attachments: Readonly<Record<string, string>>;
   readonly bcc: string | undefined;
   readonly cc: string | undefined;
   readonly from: string;
@@ -24,6 +43,8 @@ export interface StoredMessage {
   readonly internalDate: number;
   readonly labelIds: string[];
   readonly messageId: string;
+  readonly payload: FakePart | undefined;
+  readonly snippet: string | undefined;
   readonly subject: string;
   readonly text: string;
   readonly threadId: string;
@@ -89,6 +110,9 @@ export class Mailbox {
       subject: input.subject,
       text: input.text,
       html: input.html,
+      payload: input.payload,
+      snippet: input.snippet,
+      attachments: input.attachments ?? {},
     };
     this.messages.set(id, message);
     return { ...message, labelIds: [...message.labelIds] };

@@ -22,8 +22,14 @@ const textPart = (mimeType: string, partId: string, text: string) => ({
   body: { size: Buffer.byteLength(text), data: base64Url(text) },
 });
 
-const fullPayload = (message: StoredMessage) =>
-  message.html === undefined
+const fullPayload = (message: StoredMessage) => {
+  if (message.payload !== undefined) {
+    return {
+      ...message.payload,
+      headers: [...headersOf(message), ...(message.payload.headers ?? [])],
+    };
+  }
+  return message.html === undefined
     ? {
         ...textPart("text/plain", "", message.text),
         headers: headersOf(message),
@@ -39,6 +45,7 @@ const fullPayload = (message: StoredMessage) =>
           textPart("text/html", "1", message.html),
         ],
       };
+};
 
 export const messageRef = (message: {
   readonly id: string;
@@ -57,7 +64,7 @@ export const messageResource = (
     id: message.id,
     threadId: message.threadId,
     labelIds: message.labelIds,
-    snippet: message.text.slice(0, 100),
+    snippet: message.snippet ?? message.text.slice(0, 100),
     historyId: String(message.historyId),
     internalDate: String(message.internalDate),
     sizeEstimate: Buffer.byteLength(message.text),

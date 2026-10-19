@@ -8,7 +8,13 @@ export const Profile = Schema.Struct({
 const Header = Schema.Struct({ name: Schema.String, value: Schema.String });
 
 interface Part {
-  readonly body?: { readonly data?: string | undefined } | undefined;
+  readonly body?:
+    | {
+        readonly attachmentId?: string | undefined;
+        readonly data?: string | undefined;
+      }
+    | undefined;
+  readonly filename?: string | undefined;
   readonly headers?: readonly (typeof Header.Type)[] | undefined;
   readonly mimeType: string;
   readonly parts?: readonly Part[] | undefined;
@@ -16,9 +22,13 @@ interface Part {
 
 export const MessagePart: Schema.Schema<Part> = Schema.Struct({
   mimeType: Schema.String,
+  filename: Schema.optional(Schema.String),
   headers: Schema.optional(Schema.Array(Header)),
   body: Schema.optional(
-    Schema.Struct({ data: Schema.optional(Schema.String) })
+    Schema.Struct({
+      data: Schema.optional(Schema.String),
+      attachmentId: Schema.optional(Schema.String),
+    })
   ),
   parts: Schema.optional(
     Schema.Array(Schema.suspend((): Schema.Schema<Part> => MessagePart))
@@ -36,6 +46,9 @@ export const Message = Schema.Struct({
   payload: MessagePart,
 });
 export type Message = typeof Message.Type;
+export type MessagePart = typeof MessagePart.Type;
+
+export const AttachmentBody = Schema.Struct({ data: Schema.String });
 
 const MessageRef = Schema.Struct({ id: Schema.String });
 

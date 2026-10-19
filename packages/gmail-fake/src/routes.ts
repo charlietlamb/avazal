@@ -107,6 +107,16 @@ const getMessage = (state: FakeState, id: string, url: URL) => {
   );
 };
 
+const getAttachment = (state: FakeState, id: string, attachmentId: string) => {
+  const data = state.mailbox.messages.get(id)?.attachments[attachmentId];
+  return data === undefined
+    ? notFound()
+    : Response.json({
+        size: Buffer.from(data, "base64url").length,
+        data,
+      });
+};
+
 const listHistory = (state: FakeState, url: URL) => {
   const start = Number(url.searchParams.get("startHistoryId"));
   const records = state.mailbox.historySince(start);
@@ -267,6 +277,12 @@ const routes: readonly Route[] = [
   { method: "POST", pattern: /^\/messages\/send$/, run: send },
   { method: "POST", pattern: /^\/messages\/batchModify$/, run: batchModify },
   { method: "POST", pattern: /^\/messages\/([^/]+)\/modify$/, run: modify },
+  {
+    method: "GET",
+    pattern: /^\/messages\/([^/]+)\/attachments\/([^/]+)$/,
+    run: ({ state, params }) =>
+      getAttachment(state, params[0] ?? "", params[1] ?? ""),
+  },
   {
     method: "GET",
     pattern: /^\/messages\/([^/]+)$/,

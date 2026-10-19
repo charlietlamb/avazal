@@ -1,6 +1,8 @@
-import { toBody } from "@avazal/gmail/messages";
+import { toBody } from "@avazal/gmail/body";
+import { toProviderMessage } from "@avazal/gmail/messages";
 import { Message } from "@avazal/gmail/wire";
 import { Schema } from "effect";
+import { imageAttachmentId } from "./mime";
 import type { SeedMessage } from "./seed-case";
 
 export interface SeedBody {
@@ -28,10 +30,16 @@ export const seedBody = (message: SeedMessage): SeedBody => {
     snippet: message.mime.snippet,
     payload: message.mime.payload,
   });
-  const body = toBody(wire);
+  const attachments = new Map(
+    (message.mime.images ?? []).map((image) => [
+      imageAttachmentId(image),
+      Buffer.from(image.base64, "base64").toString("base64url"),
+    ])
+  );
+  const body = toBody(wire, attachments);
   return {
     text: body.text,
     html: body.html ?? null,
-    snippet: wire.snippet,
+    snippet: toProviderMessage(wire).snippet,
   };
 };

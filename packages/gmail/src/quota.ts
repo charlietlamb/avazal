@@ -6,6 +6,7 @@ export const METHOD_UNITS = {
   "messages.list": 5,
   "messages.get": 5,
   "messages.batchModify": 50,
+  "messages.attachments.get": 5,
   "messages.send": 100,
   "history.list": 2,
   "users.watch": 100,

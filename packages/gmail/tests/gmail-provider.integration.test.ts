@@ -119,6 +119,59 @@ it.layer(ProviderHarness)("GmailProviderLive over GmailFake", (it) => {
     })
   );
 
+  it.effect(
+    "decodes snippets and resolves inline cid images through attachments.get",
+    () =>
+      Effect.gen(function* () {
+        const fake = yield* GmailFake;
+        const provider = yield* MailProvider;
+        const { accountId } = yield* connectAccount("inline");
+        const mailbox = provider.mailbox(accountId, "realtime");
+        const png = Buffer.from([0x89, 0x50, 0x4e, 0x47]).toString("base64url");
+        const delivered = yield* fake.deliver({
+          from: "PostHog <digest@posthog.example>",
+          subject: "Weekly digest",
+          text: "",
+          snippet: "What&#39;s new with your data this week?",
+          attachments: { "att-logo": png },
+          payload: {
+            mimeType: "multipart/related",
+            parts: [
+              {
+                mimeType: "text/html",
+                headers: [
+                  { name: "Content-Type", value: "text/html; charset=utf-8" },
+                ],
+                body: {
+                  data: Buffer.from(
+                    '<p>What&#39;s new</p><img src="cid:logo@posthog">'
+                  ).toString("base64url"),
+                },
+              },
+              {
+                mimeType: "image/png",
+                filename: "logo.png",
+                headers: [{ name: "Content-ID", value: "<logo@posthog>" }],
+                body: { attachmentId: "att-logo", size: 4 },
+              },
+            ],
+          },
+        });
+
+        const [fetched] = yield* mailbox.fetchBodies([delivered.id]);
+        const attachmentGets = (yield* fake.requests()).filter((request) =>
+          request.path.includes("/attachments/")
+        );
+
+        expect(fetched?.snippet).toBe("What's new with your data this week?");
+        expect(fetched?.body).toEqual({
+          html: '<p>What&#39;s new</p><img src="data:image/png;base64,iVBORw==">',
+          text: "What's new",
+        });
+        expect(attachmentGets).toHaveLength(1);
+      })
+  );
+
   it.effect("keeps a line break in a header value from adding headers", () =>
     Effect.gen(function* () {
       const provider = yield* MailProvider;

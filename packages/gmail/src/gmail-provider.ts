@@ -28,13 +28,15 @@ import {
   Schema,
 } from "effect";
 import { BATCH_SIZE, decodeBatch, encodeBatch } from "./batch";
+import { missingInlineImages, toBody } from "./body";
 import { GmailConfig } from "./config";
 import { emptyChangeSet, foldHistory } from "./history";
-import { folderLabel, OP_LABELS, toBody, toProviderMessage } from "./messages";
+import { htmlText } from "./mail-text";
+import { folderLabel, OP_LABELS, toProviderMessage } from "./messages";
 import { type GmailMethod, GmailQuota } from "./quota";
 import { failureFor } from "./responses";
-import { signatureText } from "./signature-text";
 import {
+  AttachmentBody,
   HistoryList,
   Message,
   MessageList,
@@ -54,6 +56,7 @@ const METADATA_QUERY = [
 ].join("&");
 const BATCH_BOUNDARY = "avazal_batch";
 const MODIFY_BATCH_SIZE = 1000;
+const ATTACHMENT_CONCURRENCY = 4;
 
 const transientRetry = {
   schedule: Schedule.exponential("200 millis").pipe(
@@ -221,6 +224,30 @@ export const makeGmailProvider = Effect.gen(function* () {
         batchGet(chunk, query)
       ).pipe(Effect.map(Arr.flatten));
 
+    const attachment = (messageId: string, attachmentId: string) =>
+      call(
+        "messages.attachments.get",
+        HttpClientRequest.get(
+          `${api}/messages/${messageId}/attachments/${attachmentId}`
+        ),
+        AttachmentBody
+      ).pipe(
+        Effect.map(({ data }) => [[attachmentId, data] as const]),
+        Effect.catchTag("NotFound", () => Effect.succeed([]))
+      );
+
+    const withBody = (message: Message) =>
+      Effect.forEach(
+        missingInlineImages(message),
+        (attachmentId) => attachment(message.id, attachmentId),
+        { concurrency: ATTACHMENT_CONCURRENCY }
+      ).pipe(
+        Effect.map((fetched) => ({
+          ...toProviderMessage(message),
+          body: toBody(message, new Map(fetched.flat())),
+        }))
+      );
+
     const listPage = (request: PageRequest) => {
       const label = request.folder ? folderLabel(request.folder) : undefined;
       return call(
@@ -357,11 +384,10 @@ export const makeGmailProvider = Effect.gen(function* () {
         ),
       fetchBodies: (ids) =>
         fetchAll(ids, "format=full").pipe(
-          Effect.map((messages) =>
-            messages.map((message) => ({
-              ...toProviderMessage(message),
-              body: toBody(message),
-            }))
+          Effect.flatMap((messages) =>
+            Effect.forEach(messages, withBody, {
+              concurrency: ATTACHMENT_CONCURRENCY,
+            })
           ),
           Effect.withSpan("GmailProvider.fetchBodies")
         ),
@@ -431,7 +457,7 @@ export const makeGmailProvider = Effect.gen(function* () {
             const chosen =
               sendAs.find((entry) => entry.isDefault) ??
               sendAs.find((entry) => entry.isPrimary);
-            const text = signatureText(chosen?.signature ?? "");
+            const text = htmlText(chosen?.signature ?? "");
             return text === "" ? null : text;
           }),
           Effect.catchTag("NotFound", () =>
