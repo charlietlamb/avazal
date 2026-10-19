@@ -16,6 +16,7 @@ import {
   Fiber,
   Layer,
   Option,
+  Ref,
   Schedule,
   Schema,
 } from "effect";
@@ -23,7 +24,8 @@ import {
 const MAX_VISIBILITY_SECONDS = 43_200;
 const MIN_DEFER_SECONDS = 1;
 const RECEIVE_BACKOFF = Schedule.exponential("1 second").pipe(
-  Schedule.union(Schedule.spaced("30 seconds"))
+  Schedule.union(Schedule.spaced("30 seconds")),
+  Schedule.jittered
 );
 const RESEND_AFTER_RECEIVES = 3;
 
@@ -143,8 +145,9 @@ export const makeJobQueue = (
   client: SQSClient,
   config: JobQueueConfigShape
 ): Effect.Effect<JobQueueShape> =>
-  Effect.sync(() => {
+  Effect.gen(function* () {
     const QueueUrl = config.queueUrl;
+    const receiveFailing = yield* Ref.make(false);
     const fifo = isFifoQueue(QueueUrl);
     const groupOf = (message: Message) =>
       fifo
@@ -216,12 +219,22 @@ export const makeJobQueue = (
       )
     ).pipe(
       Effect.map((output) => output.Messages ?? []),
-      Effect.tapError((error) =>
-        Effect.logWarning(
-          "job queue receive failed",
-          Cause.die(error.cause)
-        ).pipe(Effect.annotateLogs({ queueUrl: QueueUrl }))
+      Effect.tap(() =>
+        Effect.whenEffect(
+          Effect.logInfo("job queue receive recovered"),
+          Ref.getAndSet(receiveFailing, false)
+        )
       ),
+      Effect.tapError((error) =>
+        Effect.unlessEffect(
+          Effect.logWarning(
+            "job queue receive failed, backing off",
+            Cause.die(error.cause)
+          ),
+          Ref.getAndSet(receiveFailing, true)
+        )
+      ),
+      Effect.annotateLogs({ queueUrl: QueueUrl }),
       Effect.retry(RECEIVE_BACKOFF),
       Effect.orDie
     );
