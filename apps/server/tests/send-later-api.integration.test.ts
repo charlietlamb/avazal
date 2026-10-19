@@ -1,0 +1,159 @@
+import { expect } from "bun:test";
+import { it } from "@avazal/testing/effect-test";
+import { Effect } from "effect";
+import { apiHarness } from "./api-client";
+import {
+  type Call,
+  cancel,
+  composeDraft,
+  sendCompose,
+  signedIn,
+} from "./send-api-calls";
+
+const HOUR = 3_600_000;
+
+const Harness = apiHarness({ enabled: true });
+
+const hoursFromNow = (hours: number) =>
+  new Date(Date.now() + hours * HOUR).toISOString();
+
+const reschedule = (call: Call, outboxId: string, sendAt: string) =>
+  call(`/v1/mail/outbox/${outboxId}/reschedule`, {
+    method: "POST",
+    body: JSON.stringify({ sendAt }),
+  });
+
+const scheduledById = (call: Call, outboxId: string) =>
+  Effect.map(call("/v1/mail/outbox?status=scheduled"), ({ body }) =>
+    body.find(({ id }: { id: string }) => id === outboxId)
+  );
+
+it.live(Harness, 60_000)("send later API", (it) => {
+  it.effect(
+    "compose send with sendAt answers 202 for that time, lists the body, and reschedule moves it",
+    () =>
+      Effect.gen(function* () {
+        const call = yield* signedIn;
+        const id = yield* composeDraft(call, "Board deck");
+        const sendAt = hoursFromNow(3);
+        const accepted = yield* sendCompose(call, id, sendAt);
+        const { outboxId } = accepted.body;
+        const listed = yield* scheduledById(call, outboxId);
+        const earlier = hoursFromNow(1);
+        const moved = yield* reschedule(call, outboxId, earlier);
+        const relisted = yield* scheduledById(call, outboxId);
+        yield* cancel(call, outboxId);
+        const afterCancel = yield* reschedule(call, outboxId, sendAt);
+
+        expect(accepted.status).toBe(202);
+        expect(accepted.body.sendAt).toBe(sendAt);
+        expect(Date.parse(accepted.body.undoUntil)).toBeLessThan(
+          Date.parse(sendAt)
+        );
+        expect(listed).toMatchObject({
+          id: outboxId,
+          source: "compose",
+          sourceId: id,
+          status: "scheduled",
+          sendAt,
+          subject: "Board deck",
+          to: [{ email: "ada@example.com", name: "Ada Lovelace" }],
+        });
+        expect(listed.body).toStartWith("Board deck body.\n\n-- \n");
+        expect(moved.status).toBe(200);
+        expect(moved.body).toMatchObject({
+          id: outboxId,
+          status: "scheduled",
+          sendAt: earlier,
+        });
+        expect(relisted.sendAt).toBe(earlier);
+        expect(afterCancel).toEqual({
+          status: 409,
+          body: {
+            _tag: "AlreadySent",
+            message: "This email already left the outbox",
+            status: "cancelled",
+          },
+        });
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "a send time in the past or over a year out answers 422, and an unknown send 404",
+    () =>
+      Effect.gen(function* () {
+        const call = yield* signedIn;
+        const id = yield* composeDraft(call, "Wrong time");
+        const past = yield* sendCompose(call, id, hoursFromNow(-1));
+        const accepted = yield* sendCompose(call, id, hoursFromNow(2));
+        const tooFar = yield* reschedule(
+          call,
+          accepted.body.outboxId,
+          hoursFromNow(24 * 366)
+        );
+        const missing = yield* reschedule(
+          call,
+          "mout_nothinghere",
+          hoursFromNow(1)
+        );
+
+        expect(past).toEqual({
+          status: 422,
+          body: {
+            _tag: "InvalidSendTime",
+            message: "Pick a time in the next year",
+            reason: "past",
+          },
+        });
+        expect(accepted.status).toBe(202);
+        expect(tooFar).toEqual({
+          status: 422,
+          body: {
+            _tag: "InvalidSendTime",
+            message: "Pick a time in the next year",
+            reason: "tooFar",
+          },
+        });
+        expect(missing.status).toBe(404);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect("reply with sendAt schedules the reply for that time", () =>
+    Effect.gen(function* () {
+      const call = yield* signedIn;
+      const inbox = yield* call("/v1/mail/threads?tab=needs_reply");
+      const target = inbox.body.threads.find(
+        ({ subject }: { subject: string }) =>
+          subject === "Re: Pilot contract redlines"
+      );
+      const detail = yield* call(`/v1/mail/threads/${target.id}`);
+      const sendAt = hoursFromNow(14);
+      const accepted = yield* call(`/v1/mail/threads/${target.id}/reply`, {
+        method: "POST",
+        body: JSON.stringify({
+          draftId: detail.body.draft.id,
+          body: "Signing first thing tomorrow.",
+          gapValues: {},
+          sendAt,
+        }),
+      });
+      const listed = yield* scheduledById(call, accepted.body.outboxId);
+      const thread = yield* call(`/v1/mail/threads/${target.id}`);
+
+      expect(accepted.status).toBe(202);
+      expect(accepted.body.sendAt).toBe(sendAt);
+      expect(listed).toMatchObject({
+        source: "draft",
+        sourceId: detail.body.draft.id,
+        sendAt,
+        subject: "Re: Pilot contract redlines",
+      });
+      expect(listed.body).toStartWith("Signing first thing tomorrow.");
+      expect(thread.body.draft.sending).toEqual({
+        outboxId: accepted.body.outboxId,
+        status: "scheduled",
+        sendAt,
+      });
+    }).pipe(Effect.scoped)
+  );
+});

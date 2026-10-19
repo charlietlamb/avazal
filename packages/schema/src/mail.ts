@@ -34,7 +34,7 @@ import {
   ThreadLabelRequest,
   ThreadRow,
 } from "./mail-ai";
-import { SendAccepted } from "./outbox";
+import { InvalidSendTime, SendAccepted, SendOptions } from "./outbox";
 
 export interface Session {
   readonly organizationId: string;
@@ -257,6 +257,7 @@ export class DraftsApi extends HttpApiGroup.make("drafts")
       .addError(HttpApiError.NotFound)
       .addError(HttpApiError.BadRequest)
       .addError(HttpApiError.Conflict)
+      .addError(InvalidSendTime)
       .addError(ReconnectRequired)
       .addError(RateLimited)
       .addError(ServerUnreachable)
@@ -321,10 +322,12 @@ export class ComposeApi extends HttpApiGroup.make("compose")
   .add(
     HttpApiEndpoint.post("send", "/v1/mail/compose/:composeId/send")
       .setPath(ComposePath)
+      .setPayload(SendOptions)
       .addSuccess(SendAccepted, { status: 202 })
       .addError(HttpApiError.NotFound)
       .addError(HttpApiError.Conflict)
       .addError(InvalidRecipients)
+      .addError(InvalidSendTime)
       .addError(NoMailbox)
       .addError(ReconnectRequired)
       .addError(RateLimited)

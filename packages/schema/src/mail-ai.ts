@@ -231,6 +231,7 @@ export const ReplyRequest = Schema.Struct({
   draftId: DraftId,
   body: Schema.String.pipe(Schema.nonEmptyString()),
   gapValues: Schema.Record({ key: Schema.String, value: Schema.String }),
+  sendAt: Schema.optional(Schema.Date),
 });
 export type ReplyRequest = typeof ReplyRequest.Type;
 

@@ -1,7 +1,10 @@
 import { makeBrandedId } from "@avazal/ids";
 import type { ProviderError } from "@avazal/mail/mail-provider";
 import { Outbox } from "@avazal/mail/outbox";
-import type { MailboxNeedsReconnect } from "@avazal/mail/outbox-domain";
+import type {
+  InvalidSendTime,
+  MailboxNeedsReconnect,
+} from "@avazal/mail/outbox-domain";
 import { newMessageId, senderDomain } from "@avazal/mail/outgoing";
 import type { Session } from "@avazal/schema/mail";
 import {
@@ -10,7 +13,7 @@ import {
   ComposeDraftId,
   type ComposeFields,
 } from "@avazal/schema/mail-ai";
-import type { SendAccepted } from "@avazal/schema/outbox";
+import type { SendAccepted, SendOptions } from "@avazal/schema/outbox";
 import { Array as Arr, Clock, Context, Effect, Layer } from "effect";
 import {
   ComposeNotFound,
@@ -43,7 +46,8 @@ export interface ComposeShape {
   ) => Effect.Effect<ComposeDraft, ComposeNotFound>;
   readonly send: (
     actor: Session,
-    id: ComposeDraftId
+    id: ComposeDraftId,
+    options: SendOptions
   ) => Effect.Effect<
     SendAccepted,
     | ComposeNotFound
@@ -51,6 +55,7 @@ export interface ComposeShape {
     | RecipientsMissing
     | SenderMailboxMissing
     | MailboxNeedsReconnect
+    | InvalidSendTime
     | ProviderError
   >;
 }
@@ -125,7 +130,8 @@ const make = Effect.gen(function* () {
 
   const send = Effect.fn("Compose.send")(function* (
     actor: Session,
-    id: ComposeDraftId
+    id: ComposeDraftId,
+    { sendAt }: SendOptions
   ) {
     const draft = yield* found(yield* store.find(actor, id));
     const { to } = draft;
@@ -150,6 +156,7 @@ const make = Effect.gen(function* () {
         email,
         source: "compose",
         sourceId: id,
+        ...(sendAt === undefined ? {} : { sendAt }),
         attach: (outboxId) => store.attachOutbox(actor, { id, outboxId }),
       })
       .pipe(Effect.catchTag("SourceBusy", () => new ComposeSending()));

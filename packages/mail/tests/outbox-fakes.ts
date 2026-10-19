@@ -136,6 +136,16 @@ const memoryRepository = (
         () => ({ status: "scheduled", claimedAt: null, sendAt }),
         now
       ),
+    reschedule: (owner, id, sendAt, now) =>
+      write(
+        id,
+        (entry) =>
+          entry.status === "scheduled" &&
+          entry.organizationId === owner.organizationId &&
+          entry.userId === owner.userId,
+        () => ({ sendAt }),
+        now
+      ),
     get: (id) =>
       Effect.map(Ref.get(rows), (current) =>
         Option.fromNullable(current.get(id))

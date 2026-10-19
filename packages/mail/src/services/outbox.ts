@@ -9,10 +9,12 @@ import { Clock, Context, Duration, Effect, Layer, Option, Order } from "effect";
 import type { MailAccountId } from "../domain/account";
 import {
   AlreadySent,
+  InvalidSendTime,
   MailboxNeedsReconnect,
   type OutboxEntry,
   OutboxNotFound,
   SourceBusy,
+  sendTimeProblem,
 } from "../domain/outbox";
 import type { OutgoingEmail } from "../domain/outgoing";
 import { MailAccounts } from "../repositories/mail-accounts";
@@ -40,7 +42,10 @@ export interface OutboxShape {
   readonly enqueue: (
     actor: Session,
     request: OutboxRequest
-  ) => Effect.Effect<SendAccepted, SourceBusy | MailboxNeedsReconnect>;
+  ) => Effect.Effect<
+    SendAccepted,
+    SourceBusy | MailboxNeedsReconnect | InvalidSendTime
+  >;
   readonly get: (
     actor: Session,
     id: OutboxId
@@ -48,6 +53,14 @@ export interface OutboxShape {
   readonly listScheduled: (
     actor: Session
   ) => Effect.Effect<readonly OutboxEntry[]>;
+  readonly reschedule: (
+    actor: Session,
+    id: OutboxId,
+    sendAt: Date
+  ) => Effect.Effect<
+    OutboxEntry,
+    OutboxNotFound | AlreadySent | InvalidSendTime
+  >;
   readonly sweep: () => Effect.Effect<number>;
 }
 
@@ -62,6 +75,15 @@ const currentDate = Effect.map(
   (millis) => new Date(millis)
 );
 const earlier = Order.min(Order.Date);
+
+const checkSendAt = (sendAt: Date, now: Date) =>
+  Option.match(sendTimeProblem(sendAt, now), {
+    onNone: () => Effect.void,
+    onSome: (reason) => Effect.fail(new InvalidSendTime({ reason })),
+  });
+
+const until = (sendAt: Date, now: Date) =>
+  Duration.millis(sendAt.getTime() - now.getTime());
 
 const ownedBy = (actor: Session) => (entry: OutboxEntry) =>
   entry.organizationId === actor.organizationId &&
@@ -101,6 +123,9 @@ const make = Effect.gen(function* () {
         return yield* new MailboxNeedsReconnect();
       }
       const now = yield* currentDate;
+      if (request.sendAt !== undefined) {
+        yield* checkSendAt(request.sendAt, now);
+      }
       const undoUntil = new Date(
         now.getTime() + Duration.toMillis(config.undo)
       );
@@ -123,7 +148,7 @@ const make = Effect.gen(function* () {
         }
         return yield* new SourceBusy();
       }
-      yield* wake(entry.id, Duration.millis(sendAt.getTime() - now.getTime()));
+      yield* wake(entry.id, until(sendAt, now));
       yield* Effect.logInfo("send enqueued").pipe(
         Effect.annotateLogs({ outboxId: entry.id })
       );
@@ -152,6 +177,26 @@ const make = Effect.gen(function* () {
         return current;
       }
       return yield* new AlreadySent({ status: current.status });
+    },
+    (effect, actor, id) =>
+      Effect.annotateLogs(effect, {
+        organizationId: actor.organizationId,
+        outboxId: id,
+      })
+  );
+
+  const reschedule = Effect.fn("Outbox.reschedule")(
+    function* (actor: Session, id: OutboxId, sendAt: Date) {
+      const now = yield* currentDate;
+      yield* checkSendAt(sendAt, now);
+      const moved = yield* repository.reschedule(actor, id, sendAt, now);
+      if (Option.isNone(moved)) {
+        const current = yield* owned(actor, id);
+        return yield* new AlreadySent({ status: current.status });
+      }
+      yield* wake(id, until(sendAt, now));
+      yield* Effect.logInfo("send rescheduled");
+      return moved.value;
     },
     (effect, actor, id) =>
       Effect.annotateLogs(effect, {
@@ -206,7 +251,15 @@ const make = Effect.gen(function* () {
     return due.length;
   });
 
-  return Outbox.of({ enqueue, cancel, get, listScheduled, deliver, sweep });
+  return Outbox.of({
+    enqueue,
+    cancel,
+    get,
+    listScheduled,
+    reschedule,
+    deliver,
+    sweep,
+  });
 });
 
 export const OutboxLive = Layer.effect(Outbox, make);

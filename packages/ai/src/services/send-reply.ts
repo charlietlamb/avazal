@@ -1,6 +1,9 @@
 import type { ProviderError } from "@avazal/mail/mail-provider";
 import { Outbox } from "@avazal/mail/outbox";
-import type { MailboxNeedsReconnect } from "@avazal/mail/outbox-domain";
+import type {
+  InvalidSendTime,
+  MailboxNeedsReconnect,
+} from "@avazal/mail/outbox-domain";
 import { newMessageId, senderDomain } from "@avazal/mail/outgoing";
 import { replyMessage, replyRecipients } from "@avazal/mail/reply";
 import type { Session } from "@avazal/schema/mail";
@@ -29,6 +32,7 @@ export interface ReplySenderShape {
     | GapsUnfilled
     | DraftConflict
     | MailboxNeedsReconnect
+    | InvalidSendTime
     | ProviderError
   >;
 }
@@ -89,6 +93,7 @@ const make = Effect.gen(function* () {
           email,
           source: "draft",
           sourceId: draft.id,
+          ...(request.sendAt === undefined ? {} : { sendAt: request.sendAt }),
           attach: (outboxId) =>
             store.attachOutbox({
               id: draft.id,

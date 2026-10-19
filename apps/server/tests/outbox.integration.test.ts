@@ -15,7 +15,15 @@ import { EmailAddress } from "@avazal/schema/recipient";
 import { it } from "@avazal/testing/effect-test";
 import { ReceiveMessageCommand } from "@aws-sdk/client-sqs";
 import { eq } from "drizzle-orm";
-import { Clock, Duration, Effect, Option, Schema } from "effect";
+import {
+  Clock,
+  Duration,
+  Effect,
+  Option,
+  Schema,
+  TestClock,
+  TestContext,
+} from "effect";
 import {
   accountState,
   connectWithSession,
@@ -122,6 +130,9 @@ const entryOf = (owner: Session, id: OutboxId) =>
 const gmailSender = onceConnected("outbox");
 const revokedSender = onceConnected("outbox-revoked");
 const composeSender = onceConnected("outbox-compose");
+const laterSender = onceConnected("outbox-later");
+
+const HOP = Duration.minutes(15);
 
 it.live(ServicesHarness, 90_000)("Outbox against gmail-fake", (it) => {
   it.effect(
@@ -292,12 +303,14 @@ it.live(ServicesHarness, 90_000)("Compose through the outbox", (it) => {
         );
 
         const before = yield* listed;
-        const receipt = yield* compose.send(sender.owner, draft.id);
+        const receipt = yield* compose.send(sender.owner, draft.id, {});
         const whileQueued = yield* listed;
-        const resend = yield* Effect.flip(compose.send(sender.owner, draft.id));
+        const resend = yield* Effect.flip(
+          compose.send(sender.owner, draft.id, {})
+        );
         const cancelled = yield* outbox.cancel(sender.owner, receipt.outboxId);
         const afterUndo = yield* listed;
-        const sentAgain = yield* compose.send(sender.owner, draft.id);
+        const sentAgain = yield* compose.send(sender.owner, draft.id, {});
         yield* outbox.deliver(sentAgain.outboxId);
 
         expect(before).toEqual(["Undo me"]);
@@ -327,7 +340,7 @@ it.live(ServicesHarness, 90_000)("Compose through the outbox", (it) => {
           subject: "Crash before settle",
           body: "Once.",
         });
-        const { outboxId } = yield* compose.send(sender.owner, draft.id);
+        const { outboxId } = yield* compose.send(sender.owner, draft.id, {});
         const now = new Date(yield* Clock.currentTimeMillis);
         yield* repository.claim(outboxId, now, now);
         yield* repository.finish(
@@ -394,6 +407,68 @@ it.live(ServicesHarness, 90_000)("Outbox with a revoked token", (it) => {
         ).toBe(sendRequests);
         expect((yield* entryOf(sender.owner, outboxId)).attempts).toBe(1);
         expect(yield* sentWith(email.messageId)).toBe(0);
+      })
+  );
+});
+
+it.live(ServicesHarness, 90_000)("Send later against gmail-fake", (it) => {
+  it.effect(
+    "a send scheduled three hours out delivers within a minute of send_at and not before, and the sweep catches a missed wake-up",
+    () =>
+      Effect.gen(function* () {
+        const sender = yield* laterSender;
+        const outbox = yield* Outbox;
+        return yield* Effect.gen(function* () {
+          yield* TestClock.setTime(Date.now());
+          const start = yield* Clock.currentTimeMillis;
+          const sendAt = new Date(start + Duration.toMillis("3 hours"));
+          const woken = yield* enqueue(sender, "later", sendAt);
+          const missed = yield* enqueue(sender, "later-missed", sendAt);
+          const hops: { minutes: number; status: string; sends: number }[] = [];
+          for (let hop = 1; hop <= 11; hop += 1) {
+            yield* TestClock.adjust(HOP);
+            yield* outbox.deliver(woken.outboxId);
+            hops.push({
+              minutes: ((yield* Clock.currentTimeMillis) - start) / 60_000,
+              status: (yield* entryOf(sender.owner, woken.outboxId)).status,
+              sends: yield* sentWith(woken.email.messageId),
+            });
+          }
+          yield* TestClock.adjust(Duration.subtract(HOP, Duration.seconds(1)));
+          yield* outbox.deliver(woken.outboxId);
+          const oneSecondEarly = {
+            status: (yield* entryOf(sender.owner, woken.outboxId)).status,
+            sends: yield* sentWith(woken.email.messageId),
+            swept: yield* outbox.sweep(),
+          };
+          yield* TestClock.adjust("1 second");
+          yield* outbox.deliver(woken.outboxId);
+          const sent = yield* entryOf(sender.owner, woken.outboxId);
+          yield* TestClock.adjust("30 seconds");
+          const swept = yield* outbox.sweep();
+          yield* outbox.deliver(missed.outboxId);
+          const caught = yield* entryOf(sender.owner, missed.outboxId);
+
+          expect(hops).toEqual(
+            Array.from({ length: 11 }, (_, index) => ({
+              minutes: (index + 1) * 15,
+              status: "scheduled",
+              sends: 0,
+            }))
+          );
+          expect(oneSecondEarly).toEqual({
+            status: "scheduled",
+            sends: 0,
+            swept: 0,
+          });
+          expect(sent.status).toBe("sent");
+          expect(sent.updatedAt.getTime() - sendAt.getTime()).toBe(0);
+          expect(yield* sentWith(woken.email.messageId)).toBe(1);
+          expect(swept).toBe(1);
+          expect(caught.status).toBe("sent");
+          expect(caught.updatedAt.getTime() - sendAt.getTime()).toBe(30_000);
+          expect(yield* sentWith(missed.email.messageId)).toBe(1);
+        }).pipe(Effect.provide(TestContext.TestContext));
       })
   );
 });

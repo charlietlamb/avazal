@@ -27,7 +27,7 @@ it.live(ApiHarness, 60_000)("compose send", (it) => {
             (response) => response.body.id as string
           );
         const send = (id: string) =>
-          call(`/v1/mail/compose/${id}/send`, { method: "POST" });
+          call(`/v1/mail/compose/${id}/send`, { method: "POST", body: "{}" });
         const sentBefore = (yield* fake.sent()).length;
 
         const ready = yield* create({

@@ -7,7 +7,14 @@ import {
 import { Schema } from "effect";
 import { Authentication } from "./mail";
 import { ComposeDraft, ThreadDraft } from "./mail-ai";
-import { OutboxId, OutboxSource, OutboxStatus, SendFailure } from "./outbox";
+import {
+  InvalidSendTime,
+  OutboxId,
+  OutboxSource,
+  OutboxStatus,
+  RescheduleRequest,
+  SendFailure,
+} from "./outbox";
 import { Recipient } from "./recipient";
 
 export const ScheduledSend = Schema.Struct({
@@ -19,6 +26,7 @@ export const ScheduledSend = Schema.Struct({
   sendAt: Schema.Date,
   subject: Schema.String,
   to: Schema.Array(Recipient),
+  body: Schema.String,
   error: Schema.NullOr(SendFailure),
 });
 export type ScheduledSend = typeof ScheduledSend.Type;
@@ -56,6 +64,15 @@ export class OutboxApi extends HttpApiGroup.make("outbox")
       .addSuccess(RestoredDraft)
       .addError(HttpApiError.NotFound)
       .addError(AlreadySent)
+  )
+  .add(
+    HttpApiEndpoint.post("reschedule", "/v1/mail/outbox/:outboxId/reschedule")
+      .setPath(OutboxPath)
+      .setPayload(RescheduleRequest)
+      .addSuccess(ScheduledSend)
+      .addError(HttpApiError.NotFound)
+      .addError(AlreadySent)
+      .addError(InvalidSendTime)
   )
   .add(
     HttpApiEndpoint.get("scheduled", "/v1/mail/outbox")

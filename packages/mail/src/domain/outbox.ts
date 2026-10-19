@@ -3,9 +3,10 @@ import {
   OutboxSource,
   OutboxStatus,
   SendFailure,
+  SendTimeProblem,
 } from "@avazal/schema/outbox";
 import type { ScheduledSend } from "@avazal/schema/outbox-api";
-import { Schema } from "effect";
+import { Duration, Option, Schema } from "effect";
 import { MailAccountId } from "./account";
 import { OutgoingEmail } from "./outgoing";
 
@@ -63,6 +64,26 @@ export class MailboxNeedsReconnect extends Schema.TaggedError<MailboxNeedsReconn
   {}
 ) {}
 
+export class InvalidSendTime extends Schema.TaggedError<InvalidSendTime>()(
+  "InvalidSendTime",
+  { reason: SendTimeProblem }
+) {}
+
+const SCHEDULE_HORIZON = Duration.days(365);
+
+export const sendTimeProblem = (
+  sendAt: Date,
+  now: Date
+): Option.Option<SendTimeProblem> => {
+  const ahead = sendAt.getTime() - now.getTime();
+  if (ahead < 0) {
+    return Option.some("past");
+  }
+  return ahead > Duration.toMillis(SCHEDULE_HORIZON)
+    ? Option.some("tooFar")
+    : Option.none();
+};
+
 export const scheduledSend = (entry: OutboxEntry): ScheduledSend => ({
   id: entry.id,
   accountId: entry.accountId,
@@ -72,5 +93,6 @@ export const scheduledSend = (entry: OutboxEntry): ScheduledSend => ({
   sendAt: entry.sendAt,
   subject: entry.message.subject,
   to: entry.message.to,
+  body: entry.message.body.text,
   error: entry.lastError,
 });

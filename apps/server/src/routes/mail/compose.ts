@@ -5,6 +5,7 @@ import type {
   ComposeDraftId,
   ComposeFields,
 } from "@avazal/schema/mail-ai";
+import type { SendOptions } from "@avazal/schema/outbox";
 import { Effect } from "effect";
 import {
   composeMissing,
@@ -67,9 +68,16 @@ export const removeCompose = ({ path }: ComposeCall) =>
     Effect.annotateLogs({ composeId: path.composeId })
   );
 
-export const sendCompose = ({ path }: ComposeCall) =>
+export const sendCompose = ({
+  path,
+  payload,
+}: ComposeCall & { readonly payload: SendOptions }) =>
   Effect.gen(function* () {
-    return yield* (yield* Compose).send(yield* CurrentSession, path.composeId);
+    return yield* (yield* Compose).send(
+      yield* CurrentSession,
+      path.composeId,
+      payload
+    );
   }).pipe(
     Effect.catchAll(composeSendFailure),
     Effect.withSpan("ComposeApi.send"),

@@ -2,9 +2,9 @@ import { SendUndo } from "@avazal/ai/send-undo";
 import { Outbox } from "@avazal/mail/outbox";
 import { scheduledSend } from "@avazal/mail/outbox-domain";
 import { CurrentSession } from "@avazal/schema/mail";
-import type { OutboxId } from "@avazal/schema/outbox";
+import type { OutboxId, RescheduleRequest } from "@avazal/schema/outbox";
 import { Effect } from "effect";
-import { undoFailure } from "./outbox-errors";
+import { rescheduleFailure, undoFailure } from "./outbox-errors";
 
 interface OutboxCall {
   readonly path: { readonly outboxId: OutboxId };
@@ -27,3 +27,20 @@ export const listScheduledSends = () =>
     const entries = yield* (yield* Outbox).listScheduled(yield* CurrentSession);
     return entries.map(scheduledSend);
   }).pipe(Effect.withSpan("OutboxApi.scheduled"));
+
+export const rescheduleSend = ({
+  path,
+  payload,
+}: OutboxCall & { readonly payload: RescheduleRequest }) =>
+  Effect.gen(function* () {
+    const entry = yield* (yield* Outbox).reschedule(
+      yield* CurrentSession,
+      path.outboxId,
+      payload.sendAt
+    );
+    return scheduledSend(entry);
+  }).pipe(
+    Effect.catchAll(rescheduleFailure),
+    Effect.withSpan("OutboxApi.reschedule"),
+    Effect.annotateLogs({ outboxId: path.outboxId })
+  );

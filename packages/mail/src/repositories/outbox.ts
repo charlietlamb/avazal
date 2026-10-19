@@ -81,6 +81,12 @@ export interface OutboxRepositoryShape {
     sendAt: Date,
     now: Date
   ) => Effect.Effect<Option.Option<OutboxEntry>>;
+  readonly reschedule: (
+    owner: Session,
+    id: OutboxId,
+    sendAt: Date,
+    now: Date
+  ) => Effect.Effect<Option.Option<OutboxEntry>>;
   readonly unsettled: (
     updatedBefore: Date,
     limit: number
@@ -208,6 +214,17 @@ export const OutboxRepositoryLive = Layer.effect(
             eq(mailOutbox.status, "scheduled")
           ),
           { status: "cancelled" },
+          now
+        ).pipe(Effect.annotateLogs({ outboxId: id })),
+      reschedule: (owner, id, sendAt, now) =>
+        transition(
+          "reschedule",
+          and(
+            eq(mailOutbox.id, id),
+            ownedBy(owner),
+            eq(mailOutbox.status, "scheduled")
+          ),
+          { sendAt },
           now
         ).pipe(Effect.annotateLogs({ outboxId: id })),
       finish: (lease, sent, now) =>

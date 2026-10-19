@@ -1,3 +1,4 @@
+import { HttpApiSchema } from "@effect/platform";
 import { Schema } from "effect";
 
 export const OutboxId = Schema.TemplateLiteral("mout_", Schema.String).pipe(
@@ -39,3 +40,25 @@ export const OutboxUpdate = Schema.Struct({
   error: Schema.optional(SendFailure),
 });
 export type OutboxUpdate = typeof OutboxUpdate.Type;
+
+export const SendOptions = Schema.Struct({
+  sendAt: Schema.optional(Schema.Date),
+});
+export type SendOptions = typeof SendOptions.Type;
+
+export const RescheduleRequest = Schema.Struct({ sendAt: Schema.Date });
+export type RescheduleRequest = typeof RescheduleRequest.Type;
+
+export const SendTimeProblem = Schema.Literal("past", "tooFar");
+export type SendTimeProblem = typeof SendTimeProblem.Type;
+
+export class InvalidSendTime extends Schema.TaggedError<InvalidSendTime>()(
+  "InvalidSendTime",
+  {
+    message: Schema.optionalWith(Schema.String, {
+      default: () => "Pick a time in the next year",
+    }),
+    reason: SendTimeProblem,
+  },
+  HttpApiSchema.annotations({ status: 422 })
+) {}

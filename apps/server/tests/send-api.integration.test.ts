@@ -3,55 +3,16 @@ import { Database } from "@avazal/db/client";
 import { mailAccount } from "@avazal/db/schema";
 import { it } from "@avazal/testing/effect-test";
 import { Duration, Effect } from "effect";
-import { makeFetch } from "../src/app";
-import { apiClient, apiHarness } from "./api-client";
+import { apiHarness } from "./api-client";
+import { cancel, composeDraft, sendCompose, signedIn } from "./send-api-calls";
 import { eventually, TEST_OUTBOX_CONFIG } from "./worker-harness";
 
-const API = "http://127.0.0.1:3003";
-const WEB = "http://localhost:3005";
 const UNDO_SECONDS = 2;
 
 const Harness = apiHarness(
   { enabled: true },
   { ...TEST_OUTBOX_CONFIG, undo: Duration.seconds(UNDO_SECONDS) }
 );
-
-const signedIn = Effect.gen(function* () {
-  const fetch = yield* makeFetch;
-  const cookie = yield* Effect.promise(async () => {
-    const response = await fetch(
-      new Request(`${API}/api/dev/sign-in`, {
-        method: "POST",
-        headers: { origin: WEB },
-      })
-    );
-    return (response.headers.getSetCookie()[0] ?? "").split(";")[0] ?? "";
-  });
-  return yield* apiClient({ jar: { header: () => cookie } });
-});
-
-type Call = Effect.Effect.Success<typeof signedIn>;
-
-const composeDraft = (call: Call, subject: string) =>
-  Effect.map(
-    call("/v1/mail/compose", {
-      method: "POST",
-      body: JSON.stringify({
-        to: ["Ada Lovelace <ada@example.com>"],
-        cc: [],
-        bcc: [],
-        subject,
-        body: `${subject} body.`,
-      }),
-    }),
-    (response) => response.body.id as string
-  );
-
-const sendCompose = (call: Call, id: string) =>
-  call(`/v1/mail/compose/${id}/send`, { method: "POST" });
-
-const cancel = (call: Call, outboxId: string) =>
-  call(`/v1/mail/outbox/${outboxId}/cancel`, { method: "POST" });
 
 const setAccountStatus = (status: string) =>
   Effect.flatMap(Database, (db) =>
@@ -104,6 +65,7 @@ it.live(Harness, 60_000)("send API", (it) => {
             sendAt: accepted.body.sendAt,
             subject: "Launch plan",
             to: [{ email: "ada@example.com", name: "Ada Lovelace" }],
+            body: "Launch plan body.\n\n-- \nCharlie Lamb\nAvazal Test",
             error: null,
           },
         ]);

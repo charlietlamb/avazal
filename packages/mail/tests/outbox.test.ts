@@ -1,6 +1,8 @@
 import { describe, expect } from "bun:test";
+import { delaySeconds } from "@avazal/jobs";
 import { it } from "@avazal/testing/effect-test";
 import {
+  Clock,
   ConfigProvider,
   Duration,
   Effect,
@@ -454,5 +456,134 @@ describe("Outbox undo window", () => {
         expect(yield* undoFor({})).toBe(5000);
         expect(yield* undoFor({ MAIL_UNDO_SECONDS: "12" })).toBe(12_000);
       })
+  );
+});
+
+const HOUR = 3_600_000;
+
+describe("Outbox send later", () => {
+  it.effect(
+    "a send three hours out hops through the queue in 15 minute delays and sends at send_at, not before",
+    () => {
+      const fakes = outboxFakes();
+      return withOutbox(
+        fakes,
+        Effect.gen(function* () {
+          const outbox = yield* Outbox;
+          const receipt = yield* outbox.enqueue(
+            OWNER,
+            request(new Date(3 * HOUR))
+          );
+          const hops: { at: number; status: string }[] = [];
+          while (fakes.recorded.accepted.length === 0 && hops.length < 20) {
+            const requested = fakes.recorded.wakes.at(-1)?.delay ?? 0;
+            yield* TestClock.adjust(
+              Duration.seconds(delaySeconds(Duration.toSeconds(requested)))
+            );
+            yield* outbox.deliver(receipt.outboxId);
+            hops.push({
+              at: yield* Clock.currentTimeMillis,
+              status: (yield* snapshot(outbox, receipt.outboxId)).status,
+            });
+          }
+
+          expect(receipt.undoUntil.getTime()).toBe(5000);
+          expect(hops.map(({ at }) => at / 60_000)).toEqual([
+            15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180,
+          ]);
+          expect(hops.map(({ status }) => status)).toEqual([
+            ...Array.from({ length: 11 }, () => "scheduled"),
+            "sent",
+          ]);
+          expect(
+            fakes.recorded.wakes.map(({ delay }) => Duration.toMinutes(delay))
+          ).toEqual([180, 165, 150, 135, 120, 105, 90, 75, 60, 45, 30, 15]);
+          expect(fakes.recorded.accepted.length).toBe(1);
+        })
+      );
+    }
+  );
+
+  it.effect("refuses a send time in the past or more than a year out", () => {
+    const fakes = outboxFakes();
+    return withOutbox(
+      fakes,
+      Effect.gen(function* () {
+        const outbox = yield* Outbox;
+        yield* TestClock.adjust("1 hour");
+        const past = yield* Effect.flip(
+          outbox.enqueue(OWNER, request(new Date(HOUR - 1)))
+        );
+        const tooFar = yield* Effect.flip(
+          outbox.enqueue(OWNER, request(new Date(HOUR + 366 * 24 * HOUR)))
+        );
+        const yearOut = yield* outbox.enqueue(
+          OWNER,
+          request(new Date(HOUR + 365 * 24 * HOUR))
+        );
+
+        expect([past, tooFar]).toMatchObject([
+          { _tag: "InvalidSendTime", reason: "past" },
+          { _tag: "InvalidSendTime", reason: "tooFar" },
+        ]);
+        expect(yearOut.sendAt.getTime()).toBe(HOUR + 365 * 24 * HOUR);
+        expect(
+          (yield* outbox.listScheduled(OWNER)).map(({ id }) => id)
+        ).toEqual([yearOut.outboxId]);
+      })
+    );
+  });
+});
+
+describe("Outbox.reschedule", () => {
+  it.effect(
+    "moves a scheduled send, wakes at the new time, and refuses strangers, past times, and sent rows",
+    () => {
+      const fakes = outboxFakes();
+      return withOutbox(
+        fakes,
+        Effect.gen(function* () {
+          const outbox = yield* Outbox;
+          const { outboxId } = yield* outbox.enqueue(
+            OWNER,
+            request(new Date(3 * HOUR))
+          );
+          const moved = yield* outbox.reschedule(
+            OWNER,
+            outboxId,
+            new Date(HOUR)
+          );
+          const stranger = yield* Effect.flip(
+            outbox.reschedule(STRANGER, outboxId, new Date(2 * HOUR))
+          );
+          const past = yield* Effect.flip(
+            outbox.reschedule(OWNER, outboxId, new Date(-1))
+          );
+          yield* TestClock.adjust("1 hour");
+          yield* outbox.deliver(outboxId);
+          const late = yield* Effect.flip(
+            outbox.reschedule(OWNER, outboxId, new Date(5 * HOUR))
+          );
+
+          expect({ status: moved.status, sendAt: moved.sendAt }).toEqual({
+            status: "scheduled",
+            sendAt: new Date(HOUR),
+          });
+          expect(
+            fakes.recorded.wakes.map(({ delay }) => Duration.toMinutes(delay))
+          ).toEqual([180, 60]);
+          expect(stranger._tag).toBe("OutboxNotFound");
+          expect(past).toMatchObject({
+            _tag: "InvalidSendTime",
+            reason: "past",
+          });
+          expect(late).toMatchObject({ _tag: "AlreadySent", status: "sent" });
+          expect(yield* snapshot(outbox, outboxId)).toMatchObject({
+            status: "sent",
+            sendAt: HOUR,
+          });
+        })
+      );
+    }
   );
 });
