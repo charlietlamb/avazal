@@ -64,7 +64,7 @@ export const AuthConfigLive = Layer.effect(
   Config.all({
     secret: Config.redacted("BETTER_AUTH_SECRET"),
     url: Config.string("BETTER_AUTH_URL").pipe(
-      Config.withDefault("http://127.0.0.1:3003")
+      Config.withDefault("http://localhost:3005")
     ),
     trustedOrigins: Config.string("AUTH_TRUSTED_ORIGINS").pipe(
       Config.map((value) =>
