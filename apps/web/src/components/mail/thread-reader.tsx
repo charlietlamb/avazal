@@ -28,13 +28,11 @@ export function ThreadReader({
         className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-8 pt-8 pb-10 xl:pr-[120px] xl:pl-10"
         key={detail.thread.id}
       >
-        <div className="flex max-w-[660px] flex-col gap-5">
-          <h1 className="text-balance font-semibold text-[24px] text-ink leading-[30px] tracking-[-0.02em] [overflow-wrap:anywhere]">
-            {detail.thread.subject || "(no subject)"}
-          </h1>
-          <ThreadMessages messages={detail.messages} now={now} owner={owner} />
-          <ThreadFooter detail={detail} now={now} owner={owner} />
-        </div>
+        <h1 className="text-balance font-semibold text-[24px] text-ink leading-[30px] tracking-[-0.02em] [overflow-wrap:anywhere]">
+          {detail.thread.subject || "(no subject)"}
+        </h1>
+        <ThreadMessages messages={detail.messages} now={now} owner={owner} />
+        <ThreadFooter detail={detail} now={now} owner={owner} />
       </article>
     </>
   );

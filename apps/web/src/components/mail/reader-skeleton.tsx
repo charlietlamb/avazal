@@ -17,7 +17,7 @@ export function ReaderSkeleton() {
         <span className="skeleton-text w-56 text-[13px] leading-4">
           Participants
         </span>
-        <span className="skeleton-text w-full max-w-[660px] text-[14px] leading-[22px]">
+        <span className="skeleton-text w-full text-[14px] leading-[22px]">
           Body
         </span>
         <span className="skeleton-text w-2/3 max-w-[440px] text-[14px] leading-[22px]">
