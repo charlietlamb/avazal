@@ -19,11 +19,11 @@ Today `ReplySender` and `Compose` in `@avazal/ai` each claim a two-minute lease,
 
 ## Program checklist
 
-- [ ] One owner builds the stack in order on `feat/mail-send`, one PR per section, stacked.
-- [ ] Run `bun run check`, `typecheck`, `knip`, `test`, and `test:integration` before every push. Hooks on. Run gates from a worktree outside `.claude/worktrees` nesting if biome trips on nested configs.
-- [ ] Every live box runs on the local stack with the sandbox test org (`DEV_SANDBOX=true`, `bun run db:seed`, "Use test org") and, where a box says so, against the fake Gmail.
-- [ ] No `//` comments. No AI attribution in commits or PR bodies.
-- [ ] After SEND-5 is green, merge the stack to `main` bottom-up and push. Per the user, SEND-0 to SEND-2 land together first, then each later section lands as it goes green.
+- [x] One owner builds the stack in order on `feat/mail-send`, one PR per section, stacked.
+- [x] Run `bun run check`, `typecheck`, `knip`, `test`, and `test:integration` before every push. Hooks on. Run gates from a worktree outside `.claude/worktrees` nesting if biome trips on nested configs.
+- [x] Every live box runs on the local stack with the sandbox test org (`DEV_SANDBOX=true`, `bun run db:seed`, "Use test org") and, where a box says so, against the fake Gmail.
+- [x] No `//` comments. No AI attribution in commits or PR bodies.
+- [x] After SEND-5 is green, merge the stack to `main` bottom-up and push. Per the user, SEND-0 to SEND-2 land together first, then each later section lands as it goes green.
 
 ## Typed messages, MIME, and the provider port (SEND-0)
 
