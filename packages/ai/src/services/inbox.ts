@@ -15,6 +15,7 @@ import { isFromOwner } from "../domain/stored-facts";
 import { waitingSince } from "../domain/tabs";
 import { type InboxView, inboxRows, toThreadRow } from "../domain/thread-rows";
 import { AiStore } from "../repositories/ai-store";
+import { ComposeStore } from "../repositories/compose-store";
 import type { DraftContext } from "../repositories/draft-context";
 import { DraftStore } from "../repositories/draft-store";
 import { LabelStore } from "../repositories/label-store";
@@ -50,6 +51,7 @@ export const InboxLive = Layer.effect(
   Effect.gen(function* () {
     const store = yield* AiStore;
     const labelStore = yield* LabelStore;
+    const composeStore = yield* ComposeStore;
     const box = yield* SecretBox;
     const draftStore = yield* DraftStore;
     const signatures = yield* MailSignatures;
@@ -109,7 +111,13 @@ export const InboxLive = Layer.effect(
             view,
             labels.map((label) => label.id)
           );
-          return { mailboxes, labels, ...rows, drafts: draftedThreads };
+          const composeDrafts = yield* composeStore.count(session);
+          return {
+            mailboxes,
+            labels,
+            ...rows,
+            drafts: draftedThreads + composeDrafts,
+          };
         }).pipe(
           Effect.withSpan("Inbox.page"),
           Effect.annotateLogs({

@@ -1,6 +1,8 @@
 import { AiQueueLive } from "@avazal/ai/ai-queue";
 import { AiStoreLive } from "@avazal/ai/ai-store";
 import { ClassifierLive } from "@avazal/ai/classify";
+import { ComposeLive } from "@avazal/ai/compose";
+import { ComposeStoreLive } from "@avazal/ai/compose-store";
 import { DraftModelLive } from "@avazal/ai/draft-model";
 import { DraftReplyLive } from "@avazal/ai/draft-reply";
 import { DraftStoreLive } from "@avazal/ai/draft-store";
@@ -23,7 +25,8 @@ export const AiLive = Layer.mergeAll(
   SmartLabelsLive,
   DraftReplyLive,
   DraftsLive,
-  ReplySenderLive
+  ReplySenderLive,
+  ComposeLive
 ).pipe(
   Layer.provideMerge(DraftTriggerLive),
   Layer.provideMerge(
@@ -31,6 +34,7 @@ export const AiLive = Layer.mergeAll(
       AiStoreLive,
       LabelStoreLive,
       DraftStoreLive,
+      ComposeStoreLive,
       DraftModelLive,
       MailSignaturesLive,
       JevLive,

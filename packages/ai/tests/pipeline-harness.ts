@@ -23,6 +23,7 @@ import { FetchHttpClient } from "@effect/platform";
 import { Effect, Layer, Match, Redacted } from "effect";
 import { decodeAiJob } from "../src/domain/jobs";
 import { type AiStore, AiStoreLive } from "../src/repositories/ai-store";
+import { ComposeStoreLive } from "../src/repositories/compose-store";
 import {
   type DraftStore,
   DraftStoreLive,
@@ -113,6 +114,7 @@ export const pipelineHarness = <E>(
         AiStoreLive,
         LabelStoreLive,
         DraftStoreLive,
+        ComposeStoreLive,
         model.layer,
         GmailConfigFromFake,
         GmailQuotaLive,

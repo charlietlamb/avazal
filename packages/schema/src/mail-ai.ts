@@ -283,3 +283,31 @@ export type SenderOverrideRequest = typeof SenderOverrideRequest.Type;
 
 export const Folder = Schema.Literal("drafts");
 export type Folder = typeof Folder.Type;
+
+export const ComposeDraftId = Schema.TemplateLiteral(
+  "mcmp_",
+  Schema.String
+).pipe(Schema.brand("ComposeDraftId"));
+export type ComposeDraftId = typeof ComposeDraftId.Type;
+
+export const ComposeFields = Schema.Struct({
+  to: Schema.Array(Schema.String),
+  cc: Schema.Array(Schema.String),
+  bcc: Schema.Array(Schema.String),
+  subject: Schema.String.pipe(Schema.maxLength(998)),
+  body: Schema.String,
+});
+export type ComposeFields = typeof ComposeFields.Type;
+
+export const ComposeCreate = Schema.Struct({
+  accountId: Schema.optional(Schema.String),
+  ...ComposeFields.fields,
+});
+export type ComposeCreate = typeof ComposeCreate.Type;
+
+export class ComposeDraft extends Schema.Class<ComposeDraft>("ComposeDraft")({
+  id: ComposeDraftId,
+  accountId: Schema.String,
+  ...ComposeFields.fields,
+  updatedAt: Schema.Date,
+}) {}

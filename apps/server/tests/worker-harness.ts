@@ -1,4 +1,6 @@
 import { AiStoreLive } from "@avazal/ai/ai-store";
+import { ComposeLive } from "@avazal/ai/compose";
+import { ComposeStoreLive } from "@avazal/ai/compose-store";
 import { makeDraftModelScripted } from "@avazal/ai/draft-model-scripted";
 import { DraftStoreLive } from "@avazal/ai/draft-store";
 import { DraftTriggerLive } from "@avazal/ai/draft-trigger";
@@ -93,7 +95,8 @@ const AiHarness = Layer.mergeAll(
   InboxLive,
   SmartLabelsLive,
   DraftsLive,
-  ReplySenderLive
+  ReplySenderLive,
+  ComposeLive
 ).pipe(
   Layer.provideMerge(DraftTriggerLive),
   Layer.provideMerge(
@@ -101,6 +104,7 @@ const AiHarness = Layer.mergeAll(
       AiStoreLive,
       LabelStoreLive,
       DraftStoreLive,
+      ComposeStoreLive,
       MailSignaturesLive,
       draftModel.layer,
       TestAiQueue,

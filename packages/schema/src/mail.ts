@@ -9,6 +9,10 @@ import {
 import { Context, Schema } from "effect";
 import {
   AiSettings,
+  ComposeCreate,
+  ComposeDraft,
+  ComposeDraftId,
+  ComposeFields,
   DraftEditRequest,
   DraftId,
   Folder,
@@ -233,6 +237,47 @@ export class DraftsApi extends HttpApiGroup.make("drafts")
   )
   .middleware(Authentication) {}
 
+export class NoMailbox extends Schema.TaggedError<NoMailbox>()(
+  "NoMailbox",
+  {},
+  HttpApiSchema.annotations({ status: 409 })
+) {}
+
+const ComposePath = Schema.Struct({ composeId: ComposeDraftId });
+
+export class ComposeApi extends HttpApiGroup.make("compose")
+  .add(
+    HttpApiEndpoint.get("list", "/v1/mail/compose").addSuccess(
+      Schema.Array(ComposeDraft)
+    )
+  )
+  .add(
+    HttpApiEndpoint.post("create", "/v1/mail/compose")
+      .setPayload(ComposeCreate)
+      .addSuccess(ComposeDraft, { status: 201 })
+      .addError(NoMailbox)
+  )
+  .add(
+    HttpApiEndpoint.get("get", "/v1/mail/compose/:composeId")
+      .setPath(ComposePath)
+      .addSuccess(ComposeDraft)
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.put("save", "/v1/mail/compose/:composeId")
+      .setPath(ComposePath)
+      .setPayload(ComposeFields)
+      .addSuccess(ComposeDraft)
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.del("remove", "/v1/mail/compose/:composeId")
+      .setPath(ComposePath)
+      .addSuccess(HttpApiSchema.NoContent)
+      .addError(HttpApiError.NotFound)
+  )
+  .middleware(Authentication) {}
+
 export const PushEnvelope = Schema.Struct({
   message: Schema.Struct({
     data: Schema.String,
@@ -252,5 +297,6 @@ export class AvazalApi extends HttpApi.make("avazal")
   .add(InboxApi)
   .add(LabelsApi)
   .add(DraftsApi)
+  .add(ComposeApi)
   .add(MailEventsApi)
   .add(WebhooksApi) {}

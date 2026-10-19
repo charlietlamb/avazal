@@ -7,6 +7,7 @@ import { TestDatabase } from "@avazal/testing/test-database";
 import { asc, eq } from "drizzle-orm";
 import { Effect, Layer, Redacted } from "effect";
 import { AiStoreLive } from "../src/repositories/ai-store";
+import { ComposeStoreLive } from "../src/repositories/compose-store";
 import { DraftStoreLive } from "../src/repositories/draft-store";
 import { LabelStoreLive } from "../src/repositories/label-store";
 import { Classifier, ClassifierLive } from "../src/services/classify";
@@ -71,6 +72,7 @@ export const LabelHarness = Layer.mergeAll(
       AiStoreLive,
       LabelStoreLive,
       DraftStoreLive,
+      ComposeStoreLive,
       NoSignatures,
       MailStoreLive,
       TestAiQueue,

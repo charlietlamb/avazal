@@ -27,6 +27,7 @@ export const mailAccount = pgTable(
   (table) => [
     uniqueIndex("mail_accounts_auth_account_idx").on(table.authAccountId),
     unique("mail_accounts_id_org_key").on(table.id, table.organizationId),
+    unique("mail_accounts_id_user_key").on(table.id, table.userId),
     index("mail_accounts_provider_email_idx").on(table.provider, table.email),
     index("mail_accounts_status_idx").on(table.status),
     index("mail_accounts_user_idx").on(table.userId),

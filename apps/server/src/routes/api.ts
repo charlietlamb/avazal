@@ -8,6 +8,13 @@ import {
 import { Effect, Layer } from "effect";
 import { AuthenticationLive } from "./mail/authentication";
 import {
+  createCompose,
+  getCompose,
+  listCompose,
+  removeCompose,
+  saveCompose,
+} from "./mail/compose";
+import {
   aiSettings,
   discardDraft,
   editDraft,
@@ -56,6 +63,15 @@ const DraftsLive = HttpApiBuilder.group(AvazalApi, "drafts", (handlers) =>
     .handle("updateSettings", updateAiSettings)
 );
 
+const ComposeLive = HttpApiBuilder.group(AvazalApi, "compose", (handlers) =>
+  handlers
+    .handle("list", listCompose)
+    .handle("create", createCompose)
+    .handle("get", getCompose)
+    .handle("save", saveCompose)
+    .handle("remove", removeCompose)
+);
+
 const MailEventsLive = HttpApiBuilder.group(
   AvazalApi,
   "mailEvents",
@@ -74,6 +90,7 @@ const ApiLive = Layer.mergeAll(
         InboxLive,
         LabelsLive,
         DraftsLive,
+        ComposeLive,
         MailEventsLive,
         WebhooksLive
       )

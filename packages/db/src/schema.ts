@@ -1,5 +1,6 @@
 import { aiSettings } from "./schema/ai/ai-settings";
 import { mailClassification } from "./schema/ai/classifications";
+import { composeDraft } from "./schema/ai/compose-drafts";
 import { mailDraft } from "./schema/ai/drafts";
 import { senderOverride } from "./schema/ai/sender-overrides";
 import { smartLabelAssignment } from "./schema/ai/smart-label-assignments";
@@ -23,6 +24,7 @@ import { mailThread } from "./schema/mail/threads";
 
 export { aiSettings } from "./schema/ai/ai-settings";
 export { mailClassification } from "./schema/ai/classifications";
+export { composeDraft } from "./schema/ai/compose-drafts";
 export { mailDraft } from "./schema/ai/drafts";
 export { senderOverride } from "./schema/ai/sender-overrides";
 export { smartLabelAssignment } from "./schema/ai/smart-label-assignments";
@@ -67,4 +69,5 @@ export const schema = {
   smartLabelOverride,
   aiSettings,
   mailDraft,
+  composeDraft,
 };
