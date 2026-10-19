@@ -34,7 +34,7 @@ export function MessageExpanded({
           onClick={onCollapse}
           type="button"
         >
-          <span className="shrink-0 font-medium text-[13px] text-ink leading-4">
+          <span className="min-w-0 truncate font-medium text-[13px] text-ink leading-4">
             {senderLabel(message)}
           </span>
           <span className="min-w-0 flex-1 truncate text-ink-faint text-xs leading-4">

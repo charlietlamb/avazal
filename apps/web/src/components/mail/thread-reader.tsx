@@ -29,7 +29,7 @@ export function ThreadReader({
         key={detail.thread.id}
       >
         <div className="flex max-w-[660px] flex-col gap-5">
-          <h1 className="text-balance font-semibold text-[24px] text-ink leading-[30px] tracking-[-0.02em]">
+          <h1 className="text-balance font-semibold text-[24px] text-ink leading-[30px] tracking-[-0.02em] [overflow-wrap:anywhere]">
             {detail.thread.subject || "(no subject)"}
           </h1>
           <ThreadMessages messages={detail.messages} now={now} owner={owner} />
