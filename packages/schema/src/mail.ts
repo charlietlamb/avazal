@@ -29,6 +29,7 @@ import {
   ThreadLabelRequest,
   ThreadRow,
 } from "./mail-ai";
+import { SendAccepted } from "./outbox";
 
 export interface Session {
   readonly organizationId: string;
@@ -243,10 +244,12 @@ export class DraftsApi extends HttpApiGroup.make("drafts")
     HttpApiEndpoint.post("reply", "/v1/mail/threads/:threadId/reply")
       .setPath(ThreadPath)
       .setPayload(ReplyRequest)
-      .addSuccess(HttpApiSchema.NoContent)
+      .addSuccess(SendAccepted, { status: 202 })
       .addError(HttpApiError.NotFound)
       .addError(HttpApiError.BadRequest)
       .addError(HttpApiError.Conflict)
+      .addError(ReconnectRequired)
+      .addError(RateLimited)
   )
   .add(
     HttpApiEndpoint.get("settings", "/v1/mail/settings/ai").addSuccess(
@@ -308,11 +311,13 @@ export class ComposeApi extends HttpApiGroup.make("compose")
   .add(
     HttpApiEndpoint.post("send", "/v1/mail/compose/:composeId/send")
       .setPath(ComposePath)
-      .addSuccess(HttpApiSchema.NoContent)
+      .addSuccess(SendAccepted, { status: 202 })
       .addError(HttpApiError.NotFound)
       .addError(HttpApiError.Conflict)
       .addError(InvalidRecipients)
       .addError(NoMailbox)
+      .addError(ReconnectRequired)
+      .addError(RateLimited)
   )
   .middleware(Authentication) {}
 

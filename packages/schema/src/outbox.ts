@@ -24,9 +24,18 @@ export const SendFailure = Schema.Union(
 );
 export type SendFailure = typeof SendFailure.Type;
 
-export const OutboxReceipt = Schema.Struct({
+export const SendAccepted = Schema.Struct({
   outboxId: OutboxId,
   sendAt: Schema.Date,
   undoUntil: Schema.Date,
 });
-export type OutboxReceipt = typeof OutboxReceipt.Type;
+export type SendAccepted = typeof SendAccepted.Type;
+
+export const OutboxUpdate = Schema.Struct({
+  outboxId: OutboxId,
+  status: OutboxStatus,
+  sendAt: Schema.Date,
+  attempts: Schema.Int,
+  error: Schema.optional(SendFailure),
+});
+export type OutboxUpdate = typeof OutboxUpdate.Type;

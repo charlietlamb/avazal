@@ -1,6 +1,10 @@
 import type { OutboxId, SendFailure } from "@avazal/schema/outbox";
 import { Duration, Effect, Layer, Option, Ref } from "effect";
-import type { AccountSignal, MailAccountId } from "../src/domain/account";
+import type {
+  AccountSignal,
+  MailAccountId,
+  MailAccountStatus,
+} from "../src/domain/account";
 import type { OutboxEntry } from "../src/domain/outbox";
 import type { MessageId, OutgoingEmail } from "../src/domain/outgoing";
 import {
@@ -225,7 +229,10 @@ export const outboxFakes = (
   script: SendStep[] = [],
   config: Layer.Layer<OutboxConfig> = Layer.succeed(OutboxConfig, TEST_CONFIG)
 ) => {
-  const control = { settleCrashes: 0 };
+  const control: {
+    accountStatus: MailAccountStatus;
+    settleCrashes: number;
+  } = { accountStatus: { _tag: "Live" }, settleCrashes: 0 };
   const recorded: Recorded = {
     accepted: [],
     settled: [],
@@ -281,6 +288,7 @@ export const outboxFakes = (
         detach: dieUnused,
         findByAuthAccount: dieUnused,
         recordTokenFailure: dieUnused,
+        status: () => Effect.sync(() => control.accountStatus),
         tokenSubject: dieUnused,
       })
     ),

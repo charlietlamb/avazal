@@ -53,6 +53,9 @@ export interface MailAccountsShape {
     accountId: MailAccountId,
     now: Date
   ) => Effect.Effect<{ readonly failures: number; readonly since: Date }>;
+  readonly status: (
+    accountId: MailAccountId
+  ) => Effect.Effect<MailAccountStatus | undefined>;
   readonly tokenSubject: (
     accountId: MailAccountId
   ) => Effect.Effect<TokenSubject | undefined>;
@@ -141,6 +144,24 @@ export const MailAccountsLive = Layer.effect(
         ).pipe(
           Effect.asVoid,
           Effect.withSpan("MailAccounts.detach"),
+          Effect.annotateLogs({ accountId })
+        ),
+      status: (accountId) =>
+        query(() =>
+          db
+            .select({
+              status: mailAccount.status,
+              statusReason: mailAccount.statusReason,
+            })
+            .from(mailAccount)
+            .where(eq(mailAccount.id, accountId))
+        ).pipe(
+          Effect.map(([row]) =>
+            row
+              ? decodeStatus({ _tag: row.status, reason: row.statusReason })
+              : undefined
+          ),
+          Effect.withSpan("MailAccounts.status"),
           Effect.annotateLogs({ accountId })
         ),
       tokenSubject: (accountId) =>

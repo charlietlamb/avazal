@@ -1,6 +1,7 @@
 import { makeBrandedId } from "@avazal/ids";
 import type { ProviderError } from "@avazal/mail/mail-provider";
 import { Outbox } from "@avazal/mail/outbox";
+import type { MailboxNeedsReconnect } from "@avazal/mail/outbox-domain";
 import { newMessageId, senderDomain } from "@avazal/mail/outgoing";
 import type { Session } from "@avazal/schema/mail";
 import {
@@ -9,7 +10,7 @@ import {
   ComposeDraftId,
   type ComposeFields,
 } from "@avazal/schema/mail-ai";
-import type { OutboxReceipt } from "@avazal/schema/outbox";
+import type { SendAccepted } from "@avazal/schema/outbox";
 import { Array as Arr, Clock, Context, Effect, Layer } from "effect";
 import {
   ComposeNotFound,
@@ -44,11 +45,12 @@ export interface ComposeShape {
     actor: Session,
     id: ComposeDraftId
   ) => Effect.Effect<
-    OutboxReceipt,
+    SendAccepted,
     | ComposeNotFound
     | ComposeSending
     | RecipientsMissing
     | SenderMailboxMissing
+    | MailboxNeedsReconnect
     | ProviderError
   >;
 }

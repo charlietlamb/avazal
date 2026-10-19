@@ -9,12 +9,14 @@ import {
 } from "./mail";
 import { MailSettingsApi } from "./mail-settings";
 import { OrganizationApi } from "./organization";
+import { OutboxApi } from "./outbox-api";
 
 export class AvazalApi extends HttpApi.make("avazal")
   .add(InboxApi)
   .add(LabelsApi)
   .add(DraftsApi)
   .add(ComposeApi)
+  .add(OutboxApi)
   .add(MailEventsApi)
   .add(MailSettingsApi)
   .add(OrganizationApi)

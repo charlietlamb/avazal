@@ -12,6 +12,7 @@ import { freeToSend } from "./outbox-link";
 type Db = typeof Database.Service;
 
 export interface DraftOutboxAttach {
+  readonly body: string;
   readonly edited: boolean;
   readonly id: DraftId;
   readonly messageId: string;
@@ -39,7 +40,11 @@ const unsent = (ref: DraftOutboxRef) =>
 export const attachDraftOutbox = (db: Db, attach: DraftOutboxAttach) =>
   db
     .update(mailDraft)
-    .set({ outboxId: attach.outboxId, sendEdited: attach.edited })
+    .set({
+      outboxId: attach.outboxId,
+      sendEdited: attach.edited,
+      editedBody: attach.body,
+    })
     .where(
       and(
         eq(mailDraft.id, attach.id),

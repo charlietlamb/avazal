@@ -35,6 +35,7 @@ import {
   removeLabel,
   updateLabel,
 } from "./mail/labels";
+import { cancelSend, listScheduledSends } from "./mail/outbox";
 import {
   actOnThread,
   getThread,
@@ -84,6 +85,10 @@ const ComposeLive = HttpApiBuilder.group(AvazalApi, "compose", (handlers) =>
     .handle("send", sendCompose)
 );
 
+const OutboxLive = HttpApiBuilder.group(AvazalApi, "outbox", (handlers) =>
+  handlers.handle("cancel", cancelSend).handle("scheduled", listScheduledSends)
+);
+
 const MailEventsLive = HttpApiBuilder.group(
   AvazalApi,
   "mailEvents",
@@ -119,6 +124,7 @@ const ApiLive = Layer.mergeAll(
         LabelsLive,
         DraftsLive,
         ComposeLive,
+        OutboxLive,
         MailEventsLive,
         MailSettingsLive,
         OrganizationLive,

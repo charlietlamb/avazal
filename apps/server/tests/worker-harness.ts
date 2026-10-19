@@ -16,6 +16,7 @@ import { MailSignaturesLive } from "@avazal/ai/mail-signatures";
 import { OutboxSourcesLive } from "@avazal/ai/outbox-sources";
 import { ReadyMessagesLive } from "@avazal/ai/ready-messages";
 import { ReplySenderLive } from "@avazal/ai/send-reply";
+import { SendUndoLive } from "@avazal/ai/send-undo";
 import { SmartLabelsLive } from "@avazal/ai/smart-labels";
 import { TestAiQueue } from "@avazal/ai/test-ai-queue";
 import { Auth } from "@avazal/auth";
@@ -112,7 +113,10 @@ export const TEST_OUTBOX_CONFIG = {
   settleGrace: Duration.millis(200),
 };
 
-const aiServices = (jevLayer: Layer.Layer<Jev>) =>
+const aiServices = (
+  jevLayer: Layer.Layer<Jev>,
+  outbox: typeof OutboxConfig.Service = TEST_OUTBOX_CONFIG
+) =>
   Layer.mergeAll(
     InboxLive,
     SmartLabelsLive,
@@ -120,6 +124,7 @@ const aiServices = (jevLayer: Layer.Layer<Jev>) =>
     DraftReplyLive,
     ReplySenderLive,
     ComposeLive,
+    SendUndoLive,
     MailSettingsLive,
     OrganizationSettingsLive
   ).pipe(
@@ -130,7 +135,7 @@ const aiServices = (jevLayer: Layer.Layer<Jev>) =>
     Layer.provideMerge(
       Layer.mergeAll(
         OutboxRepositoryLive,
-        Layer.succeed(OutboxConfig, TEST_OUTBOX_CONFIG),
+        Layer.succeed(OutboxConfig, outbox),
         AiStoreLive,
         LabelStoreLive,
         DraftStoreLive,
@@ -144,13 +149,15 @@ const aiServices = (jevLayer: Layer.Layer<Jev>) =>
     )
   );
 
-const AiHarness = aiServices(jev.layer).pipe(
-  Layer.provideMerge(ReadyMessagesNoop)
-);
+const aiHarness = (outbox: typeof OutboxConfig.Service) =>
+  aiServices(jev.layer, outbox).pipe(Layer.provideMerge(ReadyMessagesNoop));
 
-const servicesHarness = (sandbox: DevSandboxShape) =>
+const servicesHarness = (
+  sandbox: DevSandboxShape,
+  outbox: typeof OutboxConfig.Service
+) =>
   MailLive.pipe(
-    Layer.provideMerge(AiHarness),
+    Layer.provideMerge(aiHarness(outbox)),
     Layer.provideMerge(MailProviderLive),
     Layer.provideMerge(Infrastructure),
     Layer.provideMerge(Layer.succeed(DevSandbox, sandbox))
@@ -167,11 +174,17 @@ export const classifyingWorkerHarness = (jevLayer: Layer.Layer<Jev>) =>
     Layer.provideMerge(Layer.succeed(DevSandbox, { enabled: false }))
   );
 
-export const ServicesHarness = servicesHarness({ enabled: false });
+export const ServicesHarness = servicesHarness(
+  { enabled: false },
+  TEST_OUTBOX_CONFIG
+);
 
-export const workerHarness = (sandbox: DevSandboxShape) =>
+export const workerHarness = (
+  sandbox: DevSandboxShape,
+  outbox: typeof OutboxConfig.Service = TEST_OUTBOX_CONFIG
+) =>
   Layer.merge(MailWorkerLive, OutboxWorkerLive).pipe(
-    Layer.provideMerge(servicesHarness(sandbox))
+    Layer.provideMerge(servicesHarness(sandbox, outbox))
   );
 
 export const WorkerHarness = workerHarness({ enabled: false });

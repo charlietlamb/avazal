@@ -1,15 +1,13 @@
 import { SecretBox, type SecretBoxError } from "@avazal/auth/secret-box";
 import { toMailAccountId } from "@avazal/mail/account";
 import type { Transient } from "@avazal/mail/errors";
-import { type ReplyRecipients, replyRecipients } from "@avazal/mail/reply";
 import type { InboxPage, Session } from "@avazal/schema/mail";
 import type {
   SenderOverrideRequest,
   ThreadDetail,
-  ThreadDraft,
   ThreadRow,
 } from "@avazal/schema/mail-ai";
-import { formatAddress, parseAddress } from "@avazal/schema/recipient";
+import { parseAddress } from "@avazal/schema/recipient";
 import { Clock, Context, Effect, Layer } from "effect";
 import { displayName } from "../domain/address";
 import { CostWindowsConfig, windowStart } from "../domain/cost-windows";
@@ -19,17 +17,11 @@ import { waitingSince } from "../domain/tabs";
 import { type InboxView, inboxRows, toThreadRow } from "../domain/thread-rows";
 import { AiStore } from "../repositories/ai-store";
 import { ComposeStore } from "../repositories/compose-store";
-import type { DraftContext } from "../repositories/draft-context";
 import { DraftStore } from "../repositories/draft-store";
 import { LabelStore } from "../repositories/label-store";
 import type { StoredMessage } from "../repositories/message-facts";
 import { AiQueue, enqueueAiJobs } from "./ai-queue";
-import { MailSignatures } from "./mail-signatures";
-
-const draftRecipients = (recipients: ReplyRecipients) => ({
-  to: recipients.to.map(formatAddress),
-  cc: recipients.cc.map(formatAddress),
-});
+import { makeThreadDraft } from "./thread-draft";
 
 export interface InboxShape {
   readonly page: (
@@ -62,7 +54,7 @@ export const InboxLive = Layer.effect(
     const composeStore = yield* ComposeStore;
     const box = yield* SecretBox;
     const draftStore = yield* DraftStore;
-    const signatures = yield* MailSignatures;
+    const threadDraft = yield* makeThreadDraft;
     const queue = Layer.succeed(AiQueue, yield* AiQueue);
     const now = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms));
     const windows = yield* CostWindowsConfig;
@@ -84,30 +76,6 @@ export const InboxLive = Layer.effect(
               : yield* box.open(message.sealedText),
           fromOwner: isFromOwner(message),
         };
-      });
-
-    const threadDraft = (context: DraftContext | undefined) =>
-      Effect.gen(function* () {
-        const draft = context?.draft;
-        if (context === undefined || draft === undefined) {
-          return null;
-        }
-        const signature = yield* signatures
-          .signature(context.accountId)
-          .pipe(Effect.orElseSucceed(() => null));
-        return {
-          id: draft.id,
-          status: draft.status,
-          editedBody: draft.editedBody,
-          regenerationFailedAt: draft.regenerationFailedAt,
-          ...(context.sending === undefined
-            ? {}
-            : { sending: context.sending }),
-          signature,
-          recipients: draftRecipients(
-            replyRecipients(context.owner.email, context.messages)
-          ),
-        } satisfies ThreadDraft;
       });
 
     return Inbox.of({

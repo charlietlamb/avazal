@@ -2,18 +2,20 @@ import { makeBrandedId } from "@avazal/ids";
 import type { Session } from "@avazal/schema/mail";
 import {
   OutboxId,
-  type OutboxReceipt,
   type OutboxSource,
+  type SendAccepted,
 } from "@avazal/schema/outbox";
 import { Clock, Context, Duration, Effect, Layer, Option, Order } from "effect";
 import type { MailAccountId } from "../domain/account";
 import {
   AlreadySent,
+  MailboxNeedsReconnect,
   type OutboxEntry,
   OutboxNotFound,
   SourceBusy,
 } from "../domain/outbox";
 import type { OutgoingEmail } from "../domain/outgoing";
+import { MailAccounts } from "../repositories/mail-accounts";
 import { OutboxRepository } from "../repositories/outbox";
 import { OutboxConfig } from "./outbox-config";
 import { makeDelivery } from "./outbox-delivery";
@@ -38,7 +40,7 @@ export interface OutboxShape {
   readonly enqueue: (
     actor: Session,
     request: OutboxRequest
-  ) => Effect.Effect<OutboxReceipt, SourceBusy>;
+  ) => Effect.Effect<SendAccepted, SourceBusy | MailboxNeedsReconnect>;
   readonly get: (
     actor: Session,
     id: OutboxId
@@ -67,6 +69,7 @@ const ownedBy = (actor: Session) => (entry: OutboxEntry) =>
 
 const make = Effect.gen(function* () {
   const repository = yield* OutboxRepository;
+  const accounts = yield* MailAccounts;
   const queue = yield* OutboxQueue;
   const settle = yield* makeSettle;
   const config = yield* OutboxConfig;
@@ -93,6 +96,10 @@ const make = Effect.gen(function* () {
 
   const enqueue = Effect.fn("Outbox.enqueue")(
     function* (actor: Session, request: OutboxRequest) {
+      const account = yield* accounts.status(request.accountId);
+      if (account?._tag === "ReauthRequired") {
+        return yield* new MailboxNeedsReconnect();
+      }
       const now = yield* currentDate;
       const undoUntil = new Date(
         now.getTime() + Duration.toMillis(config.undo)

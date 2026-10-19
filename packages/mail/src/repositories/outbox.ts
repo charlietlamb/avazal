@@ -105,6 +105,7 @@ const updatedEvent = (entry: OutboxEntry): MailEvent => ({
   outboxId: entry.id,
   status: entry.status,
   sendAt: entry.sendAt,
+  attempts: entry.attempts,
   ...(entry.lastError === null ? {} : { error: entry.lastError }),
 });
 

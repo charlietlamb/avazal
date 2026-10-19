@@ -48,7 +48,7 @@ it.live(ApiHarness, 60_000)("compose send", (it) => {
         );
         const resend = yield* send(ready);
 
-        expect(sent.status).toBe(204);
+        expect(sent.status).toBe(202);
         expect({
           to: outbound?.to,
           cc: outbound?.cc,
@@ -131,7 +131,7 @@ it.live(ApiHarness, 60_000)("compose send", (it) => {
         );
         const raceSends = (yield* fake.sent()).slice(sentBeforeRace);
 
-        expect(raced.map(({ status }) => status).sort()).toEqual([204, 409]);
+        expect(raced.map(({ status }) => status).sort()).toEqual([202, 409]);
         expect(raceSends.map(({ subject }) => subject)).toEqual(["Once"]);
         expect(
           (yield* call("/v1/mail/compose")).body.map(

@@ -8,10 +8,9 @@ import type {
   DraftId,
   ReplyRequest,
 } from "@avazal/schema/mail-ai";
-import { HttpApiError } from "@effect/platform";
 import { Effect } from "effect";
-
-const notFound = () => new HttpApiError.NotFound();
+import { unavailableFailure } from "../../http/provider-errors";
+import { draftMissing, replyFailure } from "./draft-errors";
 
 interface ThreadCall {
   readonly path: { readonly threadId: string };
@@ -26,9 +25,9 @@ export const requestDraft = ({ path }: ThreadCall) =>
     const session = yield* CurrentSession;
     const found = yield* (yield* DraftTrigger)
       .request(session, path.threadId)
-      .pipe(Effect.orDie);
+      .pipe(Effect.catchTag("Transient", unavailableFailure));
     if (!found) {
-      return yield* notFound();
+      return yield* draftMissing();
     }
   }).pipe(
     Effect.withSpan("DraftsApi.request"),
@@ -46,7 +45,7 @@ export const editDraft = ({
       payload.body
     );
   }).pipe(
-    Effect.catchTag("DraftNotFound", notFound),
+    Effect.catchTag("DraftNotFound", draftMissing),
     Effect.withSpan("DraftsApi.edit"),
     Effect.annotateLogs({ draftId: path.draftId })
   );
@@ -55,7 +54,7 @@ export const discardDraft = ({ path }: DraftCall) =>
   Effect.gen(function* () {
     yield* (yield* Drafts).discard(yield* CurrentSession, path.draftId);
   }).pipe(
-    Effect.catchTag("DraftNotFound", notFound),
+    Effect.catchTag("DraftNotFound", draftMissing),
     Effect.withSpan("DraftsApi.discard"),
     Effect.annotateLogs({ draftId: path.draftId })
   );
@@ -64,7 +63,7 @@ export const keepDraft = ({ path }: DraftCall) =>
   Effect.gen(function* () {
     yield* (yield* Drafts).keep(yield* CurrentSession, path.draftId);
   }).pipe(
-    Effect.catchTag("DraftNotFound", notFound),
+    Effect.catchTag("DraftNotFound", draftMissing),
     Effect.withSpan("DraftsApi.keep"),
     Effect.annotateLogs({ draftId: path.draftId })
   );
@@ -74,21 +73,13 @@ export const sendReply = ({
   payload,
 }: ThreadCall & { readonly payload: ReplyRequest }) =>
   Effect.gen(function* () {
-    yield* (yield* ReplySender).reply(
+    return yield* (yield* ReplySender).reply(
       yield* CurrentSession,
       path.threadId,
       payload
     );
   }).pipe(
-    Effect.catchTags({
-      ReplyThreadNotFound: notFound,
-      GapsUnfilled: () => new HttpApiError.BadRequest(),
-      DraftConflict: () => new HttpApiError.Conflict(),
-      RateLimited: Effect.die,
-      AuthRevoked: Effect.die,
-      Transient: Effect.die,
-      ProviderUnavailable: Effect.die,
-    }),
+    Effect.catchAll(replyFailure),
     Effect.withSpan("DraftsApi.reply"),
     Effect.annotateLogs({ threadId: path.threadId })
   );

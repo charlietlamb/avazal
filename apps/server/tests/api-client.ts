@@ -1,25 +1,30 @@
 import { Effect, Layer } from "effect";
 import { makeFetch } from "../src/app";
+import type { DevSandboxShape } from "../src/dev/dev-sandbox";
 import {
   makePushVerifier,
   PushVerifier,
 } from "../src/routes/webhooks/push-verifier";
-import { WorkerHarness } from "./worker-harness";
+import { TEST_OUTBOX_CONFIG, workerHarness } from "./worker-harness";
 
 const API = "http://127.0.0.1:3003";
 
-export const ApiHarness = WorkerHarness.pipe(
-  Layer.provideMerge(
-    Layer.succeed(
-      PushVerifier,
-      makePushVerifier({
-        jwksUrl: "http://127.0.0.1:9/certs",
-        audience: "unused",
-        serviceAccount: "unused",
-      })
-    )
-  )
+const UnusedPushVerifier = Layer.succeed(
+  PushVerifier,
+  makePushVerifier({
+    jwksUrl: "http://127.0.0.1:9/certs",
+    audience: "unused",
+    serviceAccount: "unused",
+  })
 );
+
+export const apiHarness = (
+  sandbox: DevSandboxShape,
+  outbox = TEST_OUTBOX_CONFIG
+) =>
+  workerHarness(sandbox, outbox).pipe(Layer.provideMerge(UnusedPushVerifier));
+
+export const ApiHarness = apiHarness({ enabled: false });
 
 export const apiClient = (session: {
   readonly jar: { readonly header: () => string };

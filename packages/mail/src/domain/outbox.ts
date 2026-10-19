@@ -4,6 +4,7 @@ import {
   OutboxStatus,
   SendFailure,
 } from "@avazal/schema/outbox";
+import type { ScheduledSend } from "@avazal/schema/outbox-api";
 import { Schema } from "effect";
 import { MailAccountId } from "./account";
 import { OutgoingEmail } from "./outgoing";
@@ -56,3 +57,20 @@ export class AlreadySent extends Schema.TaggedError<AlreadySent>()(
   "AlreadySent",
   { status: OutboxStatus }
 ) {}
+
+export class MailboxNeedsReconnect extends Schema.TaggedError<MailboxNeedsReconnect>()(
+  "MailboxNeedsReconnect",
+  {}
+) {}
+
+export const scheduledSend = (entry: OutboxEntry): ScheduledSend => ({
+  id: entry.id,
+  accountId: entry.accountId,
+  source: entry.source,
+  sourceId: entry.sourceId,
+  status: entry.status,
+  sendAt: entry.sendAt,
+  subject: entry.message.subject,
+  to: entry.message.to,
+  error: entry.lastError,
+});

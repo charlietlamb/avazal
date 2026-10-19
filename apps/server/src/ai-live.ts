@@ -16,6 +16,7 @@ import { MailSignaturesLive } from "@avazal/ai/mail-signatures";
 import { OutboxSourcesLive } from "@avazal/ai/outbox-sources";
 import { ReadyMessagesLive } from "@avazal/ai/ready-messages";
 import { ReplySenderLive } from "@avazal/ai/send-reply";
+import { SendUndoLive } from "@avazal/ai/send-undo";
 import { SmartLabelsLive } from "@avazal/ai/smart-labels";
 import { SecretBoxLive } from "@avazal/auth/secret-box";
 import { OutboxLive } from "@avazal/mail/outbox";
@@ -32,6 +33,7 @@ export const AiLive = Layer.mergeAll(
   DraftsLive,
   ReplySenderLive,
   ComposeLive,
+  SendUndoLive,
   MailSettingsLive
 ).pipe(
   Layer.provideMerge(DraftTriggerLive),

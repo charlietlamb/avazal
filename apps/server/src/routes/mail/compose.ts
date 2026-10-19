@@ -1,18 +1,16 @@
 import { Compose } from "@avazal/ai/compose";
-import {
-  CurrentSession,
-  InvalidRecipients,
-  NoMailbox,
-} from "@avazal/schema/mail";
+import { CurrentSession } from "@avazal/schema/mail";
 import type {
   ComposeCreate,
   ComposeDraftId,
   ComposeFields,
 } from "@avazal/schema/mail-ai";
-import { HttpApiError } from "@effect/platform";
 import { Effect } from "effect";
-
-const notFound = () => new HttpApiError.NotFound();
+import {
+  composeMissing,
+  composeSendFailure,
+  senderMissing,
+} from "./compose-errors";
 
 interface ComposeCall {
   readonly path: { readonly composeId: ComposeDraftId };
@@ -31,7 +29,7 @@ export const createCompose = ({
   Effect.gen(function* () {
     return yield* (yield* Compose).create(yield* CurrentSession, payload);
   }).pipe(
-    Effect.catchTag("SenderMailboxMissing", () => new NoMailbox()),
+    Effect.catchTag("SenderMailboxMissing", senderMissing),
     Effect.withSpan("ComposeApi.create")
   );
 
@@ -39,7 +37,7 @@ export const getCompose = ({ path }: ComposeCall) =>
   Effect.gen(function* () {
     return yield* (yield* Compose).get(yield* CurrentSession, path.composeId);
   }).pipe(
-    Effect.catchTag("ComposeNotFound", notFound),
+    Effect.catchTag("ComposeNotFound", composeMissing),
     Effect.withSpan("ComposeApi.get"),
     Effect.annotateLogs({ composeId: path.composeId })
   );
@@ -55,7 +53,7 @@ export const saveCompose = ({
       payload
     );
   }).pipe(
-    Effect.catchTag("ComposeNotFound", notFound),
+    Effect.catchTag("ComposeNotFound", composeMissing),
     Effect.withSpan("ComposeApi.save"),
     Effect.annotateLogs({ composeId: path.composeId })
   );
@@ -64,25 +62,16 @@ export const removeCompose = ({ path }: ComposeCall) =>
   Effect.gen(function* () {
     yield* (yield* Compose).remove(yield* CurrentSession, path.composeId);
   }).pipe(
-    Effect.catchTag("ComposeNotFound", notFound),
+    Effect.catchTag("ComposeNotFound", composeMissing),
     Effect.withSpan("ComposeApi.remove"),
     Effect.annotateLogs({ composeId: path.composeId })
   );
 
 export const sendCompose = ({ path }: ComposeCall) =>
   Effect.gen(function* () {
-    yield* (yield* Compose).send(yield* CurrentSession, path.composeId);
+    return yield* (yield* Compose).send(yield* CurrentSession, path.composeId);
   }).pipe(
-    Effect.catchTags({
-      ComposeNotFound: notFound,
-      ComposeSending: () => new HttpApiError.Conflict(),
-      RecipientsMissing: () => new InvalidRecipients({ invalid: [] }),
-      SenderMailboxMissing: () => new NoMailbox(),
-      RateLimited: Effect.die,
-      AuthRevoked: Effect.die,
-      ProviderUnavailable: Effect.die,
-      Transient: Effect.die,
-    }),
+    Effect.catchAll(composeSendFailure),
     Effect.withSpan("ComposeApi.send"),
     Effect.annotateLogs({ composeId: path.composeId })
   );

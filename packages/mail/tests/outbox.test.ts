@@ -295,6 +295,26 @@ describe("Outbox.enqueue", () => {
       );
     }
   );
+
+  it.effect(
+    "refuses a mailbox that needs reconnecting before writing a row or waking a worker",
+    () => {
+      const fakes = outboxFakes();
+      fakes.control.accountStatus = { _tag: "ReauthRequired" };
+      return withOutbox(
+        fakes,
+        Effect.gen(function* () {
+          const outbox = yield* Outbox;
+          const refused = yield* Effect.flip(outbox.enqueue(OWNER, request()));
+          const scheduled = yield* outbox.listScheduled(OWNER);
+
+          expect(refused._tag).toBe("MailboxNeedsReconnect");
+          expect(scheduled).toEqual([]);
+          expect(fakes.recorded.wakes).toEqual([]);
+        })
+      );
+    }
+  );
 });
 
 describe("Outbox.cancel", () => {

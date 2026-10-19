@@ -12,6 +12,7 @@
     "./mail-ai": "./src/mail-ai.ts",
     "./errors": "./src/errors.ts",
     "./outbox": "./src/outbox.ts",
+    "./outbox-api": "./src/outbox-api.ts",
     "./recipient": "./src/recipient.ts"
   },
   "scripts": {

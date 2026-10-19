@@ -1,10 +1,11 @@
 import type { ProviderError } from "@avazal/mail/mail-provider";
 import { Outbox } from "@avazal/mail/outbox";
+import type { MailboxNeedsReconnect } from "@avazal/mail/outbox-domain";
 import { newMessageId, senderDomain } from "@avazal/mail/outgoing";
 import { replyMessage, replyRecipients } from "@avazal/mail/reply";
 import type { Session } from "@avazal/schema/mail";
 import { gapTokenIds, type ReplyRequest } from "@avazal/schema/mail-ai";
-import type { OutboxReceipt } from "@avazal/schema/outbox";
+import type { SendAccepted } from "@avazal/schema/outbox";
 import { Recipient } from "@avazal/schema/recipient";
 import { Array as Arr, Context, Effect, Layer, Option, Schema } from "effect";
 import {
@@ -23,8 +24,12 @@ export interface ReplySenderShape {
     threadId: string,
     request: ReplyRequest
   ) => Effect.Effect<
-    OutboxReceipt,
-    ReplyThreadNotFound | GapsUnfilled | DraftConflict | ProviderError
+    SendAccepted,
+    | ReplyThreadNotFound
+    | GapsUnfilled
+    | DraftConflict
+    | MailboxNeedsReconnect
+    | ProviderError
   >;
 }
 
@@ -89,6 +94,7 @@ const make = Effect.gen(function* () {
               id: draft.id,
               messageId: draft.messageId,
               outboxId,
+              body: request.body,
               edited,
             }),
         })

@@ -1,4 +1,4 @@
-import { OutboxId, OutboxStatus, SendFailure } from "@avazal/schema/outbox";
+import { OutboxUpdate } from "@avazal/schema/outbox";
 import { Schema } from "effect";
 import { MailAccountId, MailAccountStatus } from "./account";
 
@@ -38,10 +38,7 @@ export const MailEvent = Schema.Union(
   }),
   Schema.TaggedStruct("outbox.updated", {
     accountId: MailAccountId,
-    outboxId: OutboxId,
-    status: OutboxStatus,
-    sendAt: Schema.Date,
-    error: Schema.optional(SendFailure),
+    ...OutboxUpdate.fields,
   })
 );
 export type MailEvent = typeof MailEvent.Type;
