@@ -64,12 +64,15 @@ const queryBound = (query: string, operator: "after" | "before") => {
   return match ? Number(match[1]) * 1000 : undefined;
 };
 
+const RFC822_MESSAGE_ID = /rfc822msgid:(\S+)/;
+
 const listMessages = (state: FakeState, url: URL) => {
   const labelIds = url.searchParams.getAll("labelIds");
   const includeSpamTrash = url.searchParams.get("includeSpamTrash") === "true";
   const query = url.searchParams.get("q") ?? "";
   const after = queryBound(query, "after");
   const before = queryBound(query, "before");
+  const messageId = query.match(RFC822_MESSAGE_ID)?.[1];
   const matching = state.mailbox
     .newestFirst()
     .filter((message) =>
@@ -81,7 +84,10 @@ const listMessages = (state: FakeState, url: URL) => {
         !message.labelIds.some((label) => label === "SPAM" || label === "TRASH")
     )
     .filter((message) => after === undefined || message.internalDate > after)
-    .filter((message) => before === undefined || message.internalDate < before);
+    .filter((message) => before === undefined || message.internalDate < before)
+    .filter(
+      (message) => messageId === undefined || message.messageId === messageId
+    );
   const { page, nextPageToken } = pageOf(matching, url, 100);
   return Response.json({
     messages: page.map(messageRef),
@@ -140,6 +146,10 @@ const createOutgoing = async (context: RouteContext, label: string) => {
       ...(outgoing.cc === undefined ? {} : { cc: outgoing.cc }),
       ...(outgoing.bcc === undefined ? {} : { bcc: outgoing.bcc }),
       headers: outgoing.headers,
+      ...(outgoing.messageId === undefined
+        ? {}
+        : { messageId: outgoing.messageId }),
+      ...(outgoing.html === undefined ? {} : { html: outgoing.html }),
       subject: outgoing.subject,
       text: outgoing.text,
       threadId: typeof draft.threadId === "string" ? draft.threadId : undefined,

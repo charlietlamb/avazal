@@ -1,5 +1,6 @@
 import type { DraftBefore } from "@avazal/schema/mail-ai";
-import { displayName, parseAddress } from "../domain/address";
+import { parseAddress } from "@avazal/schema/recipient";
+import { displayName } from "../domain/address";
 import type { DraftFacts, DraftTrigger } from "../domain/should-draft";
 import type {
   ContextMessage,

@@ -1,13 +1,14 @@
 import type { MailAccountId } from "@avazal/mail/account";
 import type { Transient } from "@avazal/mail/errors";
-import type { MailMessageId } from "@avazal/mail/events";
+import { toMailMessageId } from "@avazal/mail/events";
+import { latestInbound } from "@avazal/mail/reply";
 import type { Session } from "@avazal/schema/mail";
 import { Clock, Context, Effect, Layer } from "effect";
 import { CostWindowsConfig, windowStart } from "../domain/cost-windows";
 import { isOpen } from "../domain/draft-write";
 import type { AiLane } from "../domain/jobs";
 import { ownerRepliedSince } from "../domain/reply-guard";
-import { latestInbound, shouldDraft } from "../domain/should-draft";
+import { shouldDraft } from "../domain/should-draft";
 import type { DraftContext } from "../repositories/draft-context";
 import { DraftStore } from "../repositories/draft-store";
 import { AiQueue, enqueueAiJobs } from "./ai-queue";
@@ -55,7 +56,7 @@ export const DraftTriggerLive = Layer.effect(
           _tag: "Draft",
           accountId: context.accountId,
           threadId: context.threadId,
-          messageId: messageId as MailMessageId,
+          messageId: toMailMessageId(messageId),
           ...(lane === "realtime" ? {} : { lane }),
           ...(requestedAt === undefined ? {} : { requestedAt }),
         },

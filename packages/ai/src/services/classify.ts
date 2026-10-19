@@ -1,8 +1,8 @@
 import { SecretBox, type SecretBoxError } from "@avazal/auth/secret-box";
 import type { Transient } from "@avazal/mail/errors";
 import type { SenderOverride } from "@avazal/schema/mail-ai";
+import { parseAddress } from "@avazal/schema/recipient";
 import { Clock, Context, Effect, Layer } from "effect";
-import { parseAddress } from "../domain/address";
 import { CostWindowsConfig, windowStart } from "../domain/cost-windows";
 import type { MessageFacts } from "../domain/facts";
 import { type ClassifyJob, laneOf } from "../domain/jobs";

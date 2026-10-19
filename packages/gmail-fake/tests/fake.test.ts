@@ -86,6 +86,78 @@ describe("GmailFake", () => {
       })
     ));
 
+  test("sends raw MIME and finds it again by rfc822msgid", () =>
+    run(
+      Effect.gen(function* () {
+        const fake = yield* GmailFake;
+        const headers = yield* accessToken;
+        const api = `${fake.baseUrl}/gmail/v1/users/me`;
+        const raw = [
+          "From: Olive <owner@example.com>",
+          "To: =?UTF-8?B?Sm9zw6k=?= <jose@example.com>, Ann Lee",
+          " <ann@example.com>",
+          "Bcc: audit@example.com",
+          "Subject: =?UTF-8?B?Q2Fmw6k=?= =?UTF-8?Q?_plans?=",
+          "Message-ID: <mmid_1@example.com>",
+          "In-Reply-To: <m1@example.com>",
+          "MIME-Version: 1.0",
+          'Content-Type: multipart/alternative; boundary="=_b"',
+          "",
+          "--=_b",
+          "Content-Type: text/plain; charset=UTF-8",
+          "Content-Transfer-Encoding: quoted-printable",
+          "",
+          "na=C3=AFve and a soft=",
+          " break",
+          "--=_b",
+          "Content-Type: text/html; charset=UTF-8",
+          "Content-Transfer-Encoding: 7bit",
+          "",
+          "<p>Hi</p>",
+          "--=_b--",
+        ].join("\r\n");
+
+        const sent = yield* call(`${api}/messages/send`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({
+            raw: Buffer.from(raw).toString("base64url"),
+          }),
+        });
+        const found = yield* call(
+          `${api}/messages?q=${encodeURIComponent("rfc822msgid:<mmid_1@example.com>")}`,
+          { headers }
+        );
+        const unknown = yield* call(
+          `${api}/messages?q=${encodeURIComponent("rfc822msgid:<mmid_2@example.com>")}`,
+          { headers }
+        );
+        const [stored] = yield* fake.sent();
+
+        expect(found.body.messages).toEqual([
+          { id: sent.body.id, threadId: sent.body.threadId },
+        ]);
+        expect(unknown.body.messages).toEqual([]);
+        expect({
+          to: stored?.to,
+          bcc: stored?.bcc,
+          subject: stored?.subject,
+          messageId: stored?.messageId,
+          headers: stored?.headers,
+          text: stored?.text,
+          html: stored?.html,
+        }).toEqual({
+          to: "José <jose@example.com>, Ann Lee <ann@example.com>",
+          bcc: "audit@example.com",
+          subject: "Café plans",
+          messageId: "<mmid_1@example.com>",
+          headers: { "In-Reply-To": "<m1@example.com>" },
+          text: "naïve and a soft break",
+          html: "<p>Hi</p>",
+        });
+      })
+    ));
+
   test("rate limits one call and rejects revoked tokens", () =>
     run(
       Effect.gen(function* () {

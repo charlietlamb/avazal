@@ -1,48 +1,48 @@
-import { makeId } from "@avazal/ids";
-import type { MailAccountId } from "@avazal/mail/account";
+import { makeBrandedId } from "@avazal/ids";
 import { MailProvider, type ProviderError } from "@avazal/mail/mail-provider";
+import { newMessageId, senderDomain } from "@avazal/mail/outgoing";
 import type { Session } from "@avazal/schema/mail";
-import type {
-  ComposeCreate,
-  ComposeDraft,
+import {
+  type ComposeCreate,
+  type ComposeDraft,
   ComposeDraftId,
-  ComposeFields,
+  type ComposeFields,
 } from "@avazal/schema/mail-ai";
-import { Clock, Context, Duration, Effect, Layer } from "effect";
+import { Array as Arr, Clock, Context, Duration, Effect, Layer } from "effect";
 import {
   ComposeNotFound,
-  RecipientsInvalid,
+  RecipientsMissing,
   SenderMailboxMissing,
 } from "../domain/compose-errors";
-import { checkRecipients, composeMessage } from "../domain/compose-message";
+import { composeMessage } from "../domain/compose-message";
 import { ComposeStore } from "../repositories/compose-store";
 import { MailSignatures } from "./mail-signatures";
 
 export interface ComposeShape {
   readonly create: (
-    session: Session,
+    actor: Session,
     request: ComposeCreate
   ) => Effect.Effect<ComposeDraft, SenderMailboxMissing>;
   readonly get: (
-    session: Session,
+    actor: Session,
     id: ComposeDraftId
   ) => Effect.Effect<ComposeDraft, ComposeNotFound>;
-  readonly list: (session: Session) => Effect.Effect<readonly ComposeDraft[]>;
+  readonly list: (actor: Session) => Effect.Effect<readonly ComposeDraft[]>;
   readonly remove: (
-    session: Session,
+    actor: Session,
     id: ComposeDraftId
   ) => Effect.Effect<void, ComposeNotFound>;
   readonly save: (
-    session: Session,
+    actor: Session,
     id: ComposeDraftId,
     fields: ComposeFields
   ) => Effect.Effect<ComposeDraft, ComposeNotFound>;
   readonly send: (
-    session: Session,
+    actor: Session,
     id: ComposeDraftId
   ) => Effect.Effect<
     void,
-    ComposeNotFound | RecipientsInvalid | SenderMailboxMissing | ProviderError
+    ComposeNotFound | RecipientsMissing | SenderMailboxMissing | ProviderError
   >;
 }
 
@@ -54,7 +54,7 @@ export class Compose extends Context.Tag("@avazal/ai/Compose")<
 const SEND_LEASE = Duration.minutes(2);
 
 const now = Effect.map(Clock.currentTimeMillis, (millis) => new Date(millis));
-const newComposeId = Effect.map(makeId("mcmp"), (id) => id as ComposeDraftId);
+const newComposeId = makeBrandedId(ComposeDraftId, "mcmp");
 
 const found = <A>(value: A | undefined) =>
   value === undefined
@@ -68,65 +68,81 @@ export const ComposeLive = Layer.effect(
     const provider = yield* MailProvider;
     const signatures = yield* MailSignatures;
 
-    const deliver = (session: Session, draft: ComposeDraft) =>
+    const deliver = (actor: Session, draft: ComposeDraft) =>
       Effect.gen(function* () {
-        const check = checkRecipients(draft);
-        if (check._tag === "Invalid") {
-          return yield* new RecipientsInvalid({ invalid: check.invalid });
+        const { to } = draft;
+        if (!Arr.isNonEmptyReadonlyArray(to)) {
+          return yield* new RecipientsMissing();
         }
-        const sender = yield* store.senderAccount(session, draft.accountId);
+        const sender = yield* store.senderMailbox(actor, draft.accountId);
         if (sender === undefined) {
           return yield* new SenderMailboxMissing();
         }
-        const accountId = sender as MailAccountId;
-        const signature = yield* signatures.signature(accountId);
+        const email = composeMessage(
+          { ...draft, to },
+          {
+            from: sender.address,
+            messageId: yield* newMessageId(senderDomain(sender.address)),
+            signature: yield* signatures.signature(sender.id),
+          }
+        );
         yield* provider
-          .mailbox(accountId, "realtime")
-          .send(composeMessage(draft, signature));
+          .mailbox(sender.id, "realtime")
+          .send(email)
+          .pipe(
+            Effect.annotateLogs({
+              accountId: sender.id,
+              messageId: email.messageId,
+            })
+          );
       });
 
     return Compose.of({
-      list: (session) =>
+      list: (actor) =>
         store
-          .list(session)
+          .list(actor)
           .pipe(
             Effect.withSpan("Compose.list"),
-            Effect.annotateLogs({ userId: session.userId })
+            Effect.annotateLogs({ organizationId: actor.organizationId })
           ),
-      create: (session, { accountId, ...fields }) =>
+      create: (actor, { accountId, ...fields }) =>
         Effect.gen(function* () {
-          const sender = yield* store.senderAccount(session, accountId);
+          const sender = yield* store.senderMailbox(actor, accountId);
           if (sender === undefined) {
             return yield* new SenderMailboxMissing();
           }
-          return yield* store.insert(session, {
+          return yield* store.insert(actor, {
             id: yield* newComposeId,
-            accountId: sender,
+            accountId: sender.id,
             fields,
             now: yield* now,
           });
         }).pipe(
           Effect.withSpan("Compose.create"),
-          Effect.annotateLogs({ userId: session.userId })
+          Effect.annotateLogs({ organizationId: actor.organizationId })
         ),
-      get: (session, id) =>
-        Effect.flatMap(store.find(session, id), found).pipe(
+      get: (actor, id) =>
+        Effect.flatMap(store.find(actor, id), found).pipe(
           Effect.withSpan("Compose.get"),
-          Effect.annotateLogs({ composeId: id })
+          Effect.annotateLogs({
+            organizationId: actor.organizationId,
+            composeId: id,
+          })
         ),
-      save: (session, id, fields) =>
+      save: (actor, id, fields) =>
         Effect.gen(function* () {
-          return yield* found(
-            yield* store.save(session, id, fields, yield* now)
-          );
+          return yield* found(yield* store.save(actor, id, fields, yield* now));
         }).pipe(
           Effect.withSpan("Compose.save"),
-          Effect.annotateLogs({ composeId: id })
+          Effect.annotateLogs({
+            organizationId: actor.organizationId,
+            composeId: id,
+          })
         ),
-      send: (session, id) =>
+      send: (actor, id) =>
         Effect.gen(function* () {
           const claimedAt = yield* now;
-          const draft = yield* store.claimSend(session, {
+          const draft = yield* store.claimSend(actor, {
             id,
             claimedAt,
             staleBefore: new Date(
@@ -136,22 +152,28 @@ export const ComposeLive = Layer.effect(
           if (draft === undefined) {
             return yield* new ComposeNotFound();
           }
-          yield* deliver(session, draft).pipe(
+          yield* deliver(actor, draft).pipe(
             Effect.tapError(() => store.releaseSend(id, claimedAt))
           );
           yield* store.finishSend(id, claimedAt);
         }).pipe(
           Effect.withSpan("Compose.send"),
-          Effect.annotateLogs({ composeId: id })
+          Effect.annotateLogs({
+            organizationId: actor.organizationId,
+            composeId: id,
+          })
         ),
-      remove: (session, id) =>
+      remove: (actor, id) =>
         Effect.gen(function* () {
-          if (!(yield* store.remove(session, id))) {
+          if (!(yield* store.remove(actor, id))) {
             return yield* new ComposeNotFound();
           }
         }).pipe(
           Effect.withSpan("Compose.remove"),
-          Effect.annotateLogs({ composeId: id })
+          Effect.annotateLogs({
+            organizationId: actor.organizationId,
+            composeId: id,
+          })
         ),
     });
   })

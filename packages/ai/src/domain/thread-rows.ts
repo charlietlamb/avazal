@@ -8,7 +8,8 @@ import type {
   ThreadDraftSummary,
   ThreadRow,
 } from "@avazal/schema/mail-ai";
-import { displayName, parseAddress } from "./address";
+import { parseAddress } from "@avazal/schema/recipient";
+import { displayName } from "./address";
 import { threadTab } from "./tabs";
 
 export interface ThreadFacts {

@@ -13,8 +13,8 @@ import {
   smartLabel,
   user,
 } from "@avazal/db/schema";
-import { makeId } from "@avazal/ids";
-import type { MailAccountId } from "@avazal/mail/account";
+import { makeBrandedId, makeId } from "@avazal/ids";
+import { MailAccountId } from "@avazal/mail/account";
 import { MailAccounts } from "@avazal/mail/mail-accounts";
 import { MailStore } from "@avazal/mail/mail-store";
 import {
@@ -22,13 +22,17 @@ import {
   SANDBOX_PROVIDER_ID,
 } from "@avazal/mail/sandbox-provider";
 import type { Session } from "@avazal/schema/mail";
-import type { ComposeDraftId } from "@avazal/schema/mail-ai";
+import { ComposeDraftId } from "@avazal/schema/mail-ai";
+import { Recipient } from "@avazal/schema/recipient";
 import { and, eq } from "drizzle-orm";
-import { Clock, Duration, Effect } from "effect";
+import { Clock, Duration, Effect, Schema } from "effect";
 import { SEED_CASES } from "./cases";
 import { TEST_ORGANIZATION, TEST_OWNER } from "./people";
-import type { SeedLabel } from "./seed-case";
-import { address, writeThread } from "./write-thread";
+import type { Person, SeedLabel } from "./seed-case";
+import { writeThread } from "./write-thread";
+
+const seedRecipient = (who: Person) =>
+  Schema.decodeUnknownSync(Recipient)({ email: who.email, name: who.name });
 
 const WATCH_LIFETIME = Duration.days(7);
 
@@ -108,7 +112,7 @@ const connectSandbox = (owner: Session, now: Date) =>
     const accounts = yield* MailAccounts;
     const store = yield* MailStore;
     const accountId = yield* accounts.create({
-      id: (yield* makeId("macc")) as MailAccountId,
+      id: yield* makeBrandedId(MailAccountId, "macc"),
       organizationId: owner.organizationId,
       userId: owner.userId,
       authAccountId: null,
@@ -175,10 +179,10 @@ export const seedTestOrg = Effect.gen(function* () {
   yield* Effect.forEach(SEED_CASES.compose, (draft) =>
     Effect.gen(function* () {
       yield* compose.insert(owner, {
-        id: (yield* makeId("mcmp")) as ComposeDraftId,
+        id: yield* makeBrandedId(ComposeDraftId, "mcmp"),
         accountId: account.accountId,
         fields: {
-          to: draft.to.map(address),
+          to: draft.to.map(seedRecipient),
           cc: [],
           bcc: [],
           subject: draft.subject,

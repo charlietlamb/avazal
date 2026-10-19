@@ -1,5 +1,5 @@
-import type { ComposeFields } from "@avazal/schema/mail-ai";
 import { parseAddress } from "@/mail/addresses";
+import type { ComposeInput } from "@/mail/compose-saver";
 
 export interface ComposeSummary {
   readonly preview: string;
@@ -14,7 +14,7 @@ export const recipientName = (recipient: string) => {
   return address.name || address.email;
 };
 
-export const summarizeCompose = (draft: ComposeFields): ComposeSummary => {
+export const summarizeCompose = (draft: ComposeInput): ComposeSummary => {
   const names = draft.to.map(recipientName).join(", ");
   return {
     to: names ? `To: ${names}` : "No recipients",

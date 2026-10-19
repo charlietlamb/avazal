@@ -1,4 +1,4 @@
-import { parseAddress, parseAddressList } from "./address";
+import { parseAddress, parseAddressList } from "@avazal/schema/recipient";
 import type { MessageFacts } from "./facts";
 import { EARLIER_MESSAGES } from "./state";
 

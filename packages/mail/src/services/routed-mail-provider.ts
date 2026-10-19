@@ -32,10 +32,10 @@ const mailboxVia = (
         )(...args)
       )) as unknown as ProviderMailbox[K];
   return {
-    createDraft: via("createDraft"),
     ensureWatch: via("ensureWatch"),
     fetchBodies: via("fetchBodies"),
     fetchMessages: via("fetchMessages"),
+    findByMessageId: via("findByMessageId"),
     listPage: via("listPage"),
     modify: via("modify"),
     profile: via("profile"),

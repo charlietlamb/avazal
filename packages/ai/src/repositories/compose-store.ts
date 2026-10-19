@@ -13,8 +13,9 @@ import {
   listComposeDrafts,
   type NewComposeDraft,
   removeComposeDraft,
+  type SenderMailbox,
   saveComposeDraft,
-  senderAccount,
+  senderMailbox,
 } from "./compose-rows";
 import {
   type ComposeSendClaim,
@@ -56,10 +57,10 @@ export interface ComposeStoreShape {
     fields: ComposeFields,
     now: Date
   ) => Effect.Effect<ComposeDraft | undefined>;
-  readonly senderAccount: (
+  readonly senderMailbox: (
     owner: Session,
     accountId: string | undefined
-  ) => Effect.Effect<string | undefined>;
+  ) => Effect.Effect<SenderMailbox | undefined>;
 }
 
 export class ComposeStore extends Context.Tag("@avazal/ai/ComposeStore")<
@@ -87,8 +88,8 @@ export const ComposeStoreLive = Layer.effect(
         query("find", () => findComposeDraft(db, owner, id)).pipe(
           Effect.annotateLogs({ composeId: id })
         ),
-      senderAccount: (owner, accountId) =>
-        query("senderAccount", () => senderAccount(db, owner, accountId)).pipe(
+      senderMailbox: (owner, accountId) =>
+        query("senderMailbox", () => senderMailbox(db, owner, accountId)).pipe(
           Effect.annotateLogs({ userId: owner.userId, accountId })
         ),
       insert: (owner, draft) =>

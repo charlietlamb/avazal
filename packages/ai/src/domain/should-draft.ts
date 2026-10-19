@@ -1,6 +1,7 @@
+import { latestInbound } from "@avazal/mail/reply";
 import type { StoredTab } from "@avazal/schema/mail-ai";
+import { parseAddressList } from "@avazal/schema/recipient";
 import { Data } from "effect";
-import { parseAddressList } from "./address";
 
 export type DraftTrigger = "automatic" | "requested";
 
@@ -98,10 +99,6 @@ const RULES: readonly Rule[] = [
       facts.answeringSentAt < facts.answerableSince,
   },
 ];
-
-export const latestInbound = <M extends { readonly fromOwner: boolean }>(
-  messages: readonly M[]
-) => messages.findLast((message) => !message.fromOwner);
 
 export const shouldDraft = (facts: DraftFacts): DraftDecision => {
   const inbound = latestInbound(facts.messages);

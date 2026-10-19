@@ -1,43 +1,29 @@
-import type { OutgoingMessage } from "@avazal/mail/mail-provider";
+import type { MessageId, OutgoingEmail } from "@avazal/mail/outgoing";
+import { withSignature } from "@avazal/mail/reply";
 import type { ComposeFields } from "@avazal/schema/mail-ai";
-import { parseAddress } from "./address";
-import { formatAddress } from "./recipients";
-import { withSignature } from "./reply-message";
+import type { Recipient } from "@avazal/schema/recipient";
+import type { Array as Arr } from "effect";
 
-const EMAIL =
-  /^[^\s@<>()[\]\\,;:"]+@[^\s@<>()[\]\\,;:"]+\.[^\s@<>()[\]\\,;:".]+$/;
+export interface AddressedCompose extends ComposeFields {
+  readonly to: Arr.NonEmptyReadonlyArray<Recipient>;
+}
 
-const recipientsOf = (fields: ComposeFields) => [
-  ...fields.to,
-  ...fields.cc,
-  ...fields.bcc,
-];
-
-const isValidRecipient = (entry: string) =>
-  EMAIL.test(parseAddress(entry).email);
-
-export type RecipientCheck =
-  | { readonly _tag: "Valid" }
-  | { readonly _tag: "Invalid"; readonly invalid: readonly string[] };
-
-export const checkRecipients = (fields: ComposeFields): RecipientCheck => {
-  const recipients = recipientsOf(fields);
-  const invalid = recipients.filter((entry) => !isValidRecipient(entry));
-  return recipients.length === 0 || invalid.length > 0
-    ? { _tag: "Invalid", invalid }
-    : { _tag: "Valid" };
-};
-
-const addressHeader = (entries: readonly string[]) =>
-  entries.map((entry) => formatAddress(parseAddress(entry))).join(", ");
+export interface ComposeSender {
+  readonly from: Recipient;
+  readonly messageId: MessageId;
+  readonly signature: string | null;
+}
 
 export const composeMessage = (
-  fields: ComposeFields,
-  signature: string | null
-): OutgoingMessage => ({
-  to: addressHeader(fields.to),
-  ...(fields.cc.length === 0 ? {} : { cc: addressHeader(fields.cc) }),
-  ...(fields.bcc.length === 0 ? {} : { bcc: addressHeader(fields.bcc) }),
+  fields: AddressedCompose,
+  sender: ComposeSender
+): OutgoingEmail => ({
+  from: sender.from,
+  to: fields.to,
+  cc: fields.cc,
+  bcc: fields.bcc,
   subject: fields.subject.trim(),
-  text: withSignature(fields.body, signature),
+  body: { text: withSignature(fields.body, sender.signature) },
+  messageId: sender.messageId,
+  attachments: [],
 });

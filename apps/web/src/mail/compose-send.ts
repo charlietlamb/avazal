@@ -1,6 +1,6 @@
-import type { ComposeFields } from "@avazal/schema/mail-ai";
 import type { Address } from "@/mail/addresses";
 import { resolveRecipient, withRecipient } from "@/mail/compose-recipients";
+import type { ComposeInput } from "@/mail/compose-saver";
 
 export const RECIPIENT_ROWS = ["to", "cc", "bcc"] as const;
 export type RecipientRow = (typeof RECIPIENT_ROWS)[number];
@@ -9,12 +9,12 @@ export type TypedRecipients = Readonly<Record<RecipientRow, string>>;
 
 export const NO_TYPED: TypedRecipients = { to: "", cc: "", bcc: "" };
 
-export interface ComposeValues extends ComposeFields {
+export interface ComposeValues extends ComposeInput {
   readonly typed: TypedRecipients;
 }
 
 export type SendPlan =
-  | { readonly kind: "ready"; readonly fields: ComposeFields }
+  | { readonly kind: "ready"; readonly fields: ComposeInput }
   | {
       readonly kind: "blocked";
       readonly message: string;
@@ -30,7 +30,7 @@ export const composeFields = ({
   bcc,
   subject,
   body,
-}: ComposeValues): ComposeFields => ({ to, cc, bcc, subject, body });
+}: ComposeValues): ComposeInput => ({ to, cc, bcc, subject, body });
 
 export const planSend = (
   values: ComposeValues,
@@ -47,8 +47,8 @@ export const planSend = (
       fields = { ...fields, [row]: withRecipient(fields[row], contact) };
     }
   }
-  if (RECIPIENT_ROWS.every((row) => fields[row].length === 0)) {
-    return { kind: "blocked", message: "Add a recipient.", row: "to" };
+  if (fields.to.length === 0) {
+    return { kind: "blocked", message: "Add a recipient in To.", row: "to" };
   }
   return { kind: "ready", fields };
 };

@@ -1,4 +1,4 @@
-import { parseAddressList } from "./address";
+import { parseAddressList } from "@avazal/schema/recipient";
 import { stripQuotedAndSignature, truncate } from "./excerpt";
 
 const EXAMPLE_LIMIT = 5;

@@ -1,26 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { parseAddress, parseAddressList } from "../src/domain/address";
 import { excerpt, stripQuotedAndSignature } from "../src/domain/excerpt";
 import { jevState } from "../src/domain/state";
 import { toMessageFacts } from "../src/domain/stored-facts";
 import { factsWith, personFacts } from "./facts-fixture";
-
-describe("addresses", () => {
-  test("parses names, quotes, and bare addresses, lowercasing emails", () => {
-    expect(parseAddress('"Maya, Fund" <Maya@Fund.Example>')).toEqual({
-      name: "Maya, Fund",
-      email: "maya@fund.example",
-    });
-    expect(parseAddress(" bo@x.example ")).toEqual({ email: "bo@x.example" });
-    expect(
-      parseAddressList('"Lee, Ann" <ann@x.example>, bo@x.example')
-    ).toEqual([
-      { name: "Lee, Ann", email: "ann@x.example" },
-      { email: "bo@x.example" },
-    ]);
-    expect(parseAddressList("")).toEqual([]);
-  });
-});
 
 describe("excerpt", () => {
   test("drops quoted history, quote markers, and signatures", () => {

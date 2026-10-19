@@ -10,7 +10,7 @@ const headersOf = (message: StoredMessage) => [
   ...(message.cc === undefined ? [] : [{ name: "Cc", value: message.cc }]),
   { name: "Subject", value: message.subject },
   { name: "Date", value: new Date(message.internalDate).toUTCString() },
-  { name: "Message-ID", value: `<${message.id}@fake.gmail>` },
+  { name: "Message-ID", value: message.messageId },
   ...Object.entries(message.headers).map(([name, value]) => ({ name, value })),
 ];
 

@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { RecipientInput } from "./recipient";
 
 export const Probability = Schema.Number.pipe(
   Schema.between(0, 1),
@@ -298,9 +299,9 @@ export const ComposeDraftId = Schema.TemplateLiteral(
 export type ComposeDraftId = typeof ComposeDraftId.Type;
 
 export const ComposeFields = Schema.Struct({
-  to: Schema.Array(Schema.String),
-  cc: Schema.Array(Schema.String),
-  bcc: Schema.Array(Schema.String),
+  to: Schema.Array(RecipientInput),
+  cc: Schema.Array(RecipientInput),
+  bcc: Schema.Array(RecipientInput),
   subject: Schema.String.pipe(Schema.maxLength(998)),
   body: Schema.String,
 });

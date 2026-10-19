@@ -1,5 +1,6 @@
 import type { ComposeDraft } from "@avazal/schema/mail-ai";
 import { ListRow } from "@/components/mail/list-row";
+import { composeInput } from "@/mail/compose-saver";
 import { summarizeCompose } from "@/mail/compose-summary";
 import { listTime } from "@/mail/mail-time";
 
@@ -14,7 +15,7 @@ export function ComposeDraftRow({
   readonly now: Date;
   readonly selected: boolean;
 }) {
-  const summary = summarizeCompose(draft);
+  const summary = summarizeCompose(composeInput(draft));
   return (
     <ListRow
       focused={focused}

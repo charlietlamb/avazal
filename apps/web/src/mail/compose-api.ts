@@ -1,10 +1,7 @@
 import { InvalidRecipients, NoMailbox } from "@avazal/schema/mail";
-import {
-  ComposeDraft,
-  type ComposeDraftId,
-  type ComposeFields,
-} from "@avazal/schema/mail-ai";
+import { ComposeDraft, type ComposeDraftId } from "@avazal/schema/mail-ai";
 import { Option, Schema } from "effect";
+import type { ComposeInput } from "@/mail/compose-saver";
 import {
   isNotFound,
   jsonBody,
@@ -33,14 +30,14 @@ export const fetchComposeDraft = async (id: ComposeDraftId) => {
   return decodeDraft(await response.json());
 };
 
-export const createComposeDraft = async (fields: ComposeFields) => {
+export const createComposeDraft = async (fields: ComposeInput) => {
   const response = await request(COMPOSE_PATH, jsonBody("POST", fields));
   return decodeDraft(await response.json());
 };
 
 export const saveComposeDraft = async (
   id: ComposeDraftId,
-  fields: ComposeFields
+  fields: ComposeInput
 ) => {
   const response = await request(draftPath(id), jsonBody("PUT", fields));
   return decodeDraft(await response.json());

@@ -61,36 +61,52 @@ it.live(ApiHarness, 60_000)("compose send", (it) => {
         expect(afterSend.status).toBe(404);
         expect(resend.status).toBe(404);
 
-        const invalid = yield* create({
+        const broken = {
           to: ["not an email", "ada@example.com"],
           cc: [],
           bcc: ["audit@example"],
           subject: "Broken",
           body: "",
+        };
+        const rejectedCreate = yield* call("/v1/mail/compose", {
+          method: "POST",
+          body: JSON.stringify(broken),
         });
         const empty = yield* create({
           to: [],
           cc: [],
-          bcc: [],
+          bcc: ["audit@example.com"],
           subject: "Nobody",
           body: "",
         });
-        const rejected = yield* send(invalid);
+        const rejectedSave = yield* call(`/v1/mail/compose/${empty}`, {
+          method: "PUT",
+          body: JSON.stringify(broken),
+        });
+        const kept = yield* call(`/v1/mail/compose/${empty}`);
         const rejectedEmpty = yield* send(empty);
-        const kept = yield* call(`/v1/mail/compose/${invalid}`);
 
-        expect(rejected).toEqual({
-          status: 400,
-          body: {
-            _tag: "InvalidRecipients",
-            invalid: ["not an email", "audit@example"],
-          },
+        expect(
+          [rejectedCreate, rejectedSave].map(({ status }) => status)
+        ).toEqual([400, 400]);
+        expect(
+          [rejectedCreate, rejectedSave].map(({ body }) => body._tag)
+        ).toEqual(["HttpApiDecodeError", "HttpApiDecodeError"]);
+        expect({
+          status: kept.status,
+          to: kept.body.to,
+          bcc: kept.body.bcc,
+          subject: kept.body.subject,
+        }).toEqual({
+          status: 200,
+          to: [],
+          bcc: ["audit@example.com"],
+          subject: "Nobody",
         });
         expect(rejectedEmpty).toEqual({
           status: 400,
           body: { _tag: "InvalidRecipients", invalid: [] },
         });
-        expect(kept.status).toBe(200);
 
         const contested = yield* create({
           to: ["lin@example.com"],
@@ -111,7 +127,7 @@ it.live(ApiHarness, 60_000)("compose send", (it) => {
           (yield* call("/v1/mail/compose")).body.map(
             ({ subject }: { subject: string }) => subject
           )
-        ).toEqual(["Nobody", "Broken"]);
+        ).toEqual(["Nobody"]);
       }).pipe(Effect.scoped)
   );
 });

@@ -1,12 +1,14 @@
 import { SecretBox, type SecretBoxError } from "@avazal/auth/secret-box";
-import { makeId } from "@avazal/ids";
-import type { DraftId, DraftStatus } from "@avazal/schema/mail-ai";
+import { makeBrandedId } from "@avazal/ids";
+import { latestInbound } from "@avazal/mail/reply";
+import { DraftId, type DraftStatus } from "@avazal/schema/mail-ai";
+import { parseAddress } from "@avazal/schema/recipient";
 import { Clock, Context, Effect, Layer } from "effect";
-import { displayName, parseAddress } from "../domain/address";
+import { displayName } from "../domain/address";
 import { pickExamples } from "../domain/examples";
 import type { DraftJob } from "../domain/jobs";
 import { draftPrompt } from "../domain/prompt";
-import { latestInbound, shouldDraft } from "../domain/should-draft";
+import { shouldDraft } from "../domain/should-draft";
 import type { DraftContext } from "../repositories/draft-context";
 import { DraftStore } from "../repositories/draft-store";
 import { type DraftOutcome, generateChecked } from "./draft-attempts";
@@ -27,7 +29,7 @@ export class DraftReply extends Context.Tag("@avazal/ai/DraftReply")<
   DraftReplyShape
 >() {}
 
-const newDraftId = Effect.map(makeId("mdrf"), (id) => id as DraftId);
+const newDraftId = makeBrandedId(DraftId, "mdrf");
 
 const statusOf = (outcome: DraftOutcome): DraftStatus =>
   outcome._tag === "Accepted"

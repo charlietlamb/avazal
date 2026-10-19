@@ -1,22 +1,32 @@
 import { MailProvider, type ProviderError } from "@avazal/mail/mail-provider";
+import { newMessageId, senderDomain } from "@avazal/mail/outgoing";
+import { replyMessage, replyRecipients } from "@avazal/mail/reply";
 import type { Session } from "@avazal/schema/mail";
 import { gapTokenIds, type ReplyRequest } from "@avazal/schema/mail-ai";
-import { Clock, Context, Duration, Effect, Layer } from "effect";
+import { Recipient } from "@avazal/schema/recipient";
+import {
+  Array as Arr,
+  Clock,
+  Context,
+  Duration,
+  Effect,
+  Layer,
+  Option,
+  Schema,
+} from "effect";
 import {
   DraftConflict,
   GapsUnfilled,
   ReplyThreadNotFound,
 } from "../domain/draft-errors";
 import { sentAsSuggested } from "../domain/draft-text";
-import { replyRecipients } from "../domain/recipients";
 import { replyBlock } from "../domain/reply-guard";
-import { replyMessage } from "../domain/reply-message";
 import { DraftStore } from "../repositories/draft-store";
 import { MailSignatures } from "./mail-signatures";
 
 export interface ReplySenderShape {
   readonly reply: (
-    session: Session,
+    actor: Session,
     threadId: string,
     request: ReplyRequest
   ) => Effect.Effect<
@@ -32,6 +42,8 @@ export class ReplySender extends Context.Tag("@avazal/ai/ReplySender")<
 
 const SEND_LEASE = Duration.minutes(2);
 
+const ownerAddress = Schema.decodeUnknownOption(Recipient);
+
 export const ReplySenderLive = Layer.effect(
   ReplySender,
   Effect.gen(function* () {
@@ -39,10 +51,10 @@ export const ReplySenderLive = Layer.effect(
     const provider = yield* MailProvider;
     const signatures = yield* MailSignatures;
 
-    const reply = (session: Session, threadId: string, request: ReplyRequest) =>
+    const reply = (actor: Session, threadId: string, request: ReplyRequest) =>
       Effect.gen(function* () {
         const context = yield* store.context({
-          userId: session.userId,
+          userId: actor.userId,
           threadId,
         });
         const draft = context?.draft;
@@ -57,14 +69,16 @@ export const ReplySenderLive = Layer.effect(
         if (unfilled > 0) {
           return yield* new GapsUnfilled({ gaps: unfilled });
         }
-        const recipients = replyRecipients(
+        const { to, cc } = replyRecipients(
           context.owner.email,
           context.messages
         );
-        if (recipients.to.length === 0) {
+        const from = ownerAddress(context.owner);
+        if (!Arr.isNonEmptyReadonlyArray(to) || Option.isNone(from)) {
           return yield* new ReplyThreadNotFound();
         }
         const signature = yield* signatures.signature(context.accountId);
+        const messageId = yield* newMessageId(senderDomain(from.value));
         const claimedAt = new Date(yield* Clock.currentTimeMillis);
         const claimed = yield* store.claimSend({
           id: draft.id,
@@ -82,9 +96,11 @@ export const ReplySenderLive = Layer.effect(
           .send(
             replyMessage({
               body: request.body,
+              from: from.value,
+              messageId,
               messages: context.messages,
               providerThreadId: context.providerThreadId,
-              recipients,
+              recipients: { to, cc },
               signature,
               subject: context.subject,
             })
@@ -105,7 +121,11 @@ export const ReplySenderLive = Layer.effect(
         });
       }).pipe(
         Effect.withSpan("ReplySender.reply"),
-        Effect.annotateLogs({ threadId, draftId: request.draftId })
+        Effect.annotateLogs({
+          organizationId: actor.organizationId,
+          threadId,
+          draftId: request.draftId,
+        })
       );
 
     return ReplySender.of({ reply });

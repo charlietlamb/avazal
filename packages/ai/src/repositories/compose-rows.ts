@@ -1,30 +1,35 @@
 import type { Database } from "@avazal/db/client";
-import { composeDraft, mailAccount } from "@avazal/db/schema";
+import { composeDraft, mailAccount, user } from "@avazal/db/schema";
+import { MailAccountId } from "@avazal/mail/account";
 import type { Session } from "@avazal/schema/mail";
 import {
   ComposeDraft,
   type ComposeDraftId,
   type ComposeFields,
 } from "@avazal/schema/mail-ai";
-import { and, asc, count, desc, eq, ne } from "drizzle-orm";
+import { formatAddress, Recipient } from "@avazal/schema/recipient";
+import { and, asc, count, desc, eq, isNotNull, ne } from "drizzle-orm";
+import { Schema } from "effect";
 
 type Db = typeof Database.Service;
 
 export interface NewComposeDraft {
-  readonly accountId: string;
+  readonly accountId: MailAccountId;
   readonly fields: ComposeFields;
   readonly id: ComposeDraftId;
   readonly now: Date;
 }
 
-interface DraftRow extends Omit<ComposeFields, "to" | "cc" | "bcc"> {
-  readonly accountId: string;
-  readonly bcc: readonly string[];
-  readonly cc: readonly string[];
-  readonly id: string;
-  readonly to: readonly string[];
-  readonly updatedAt: Date;
-}
+const SenderMailbox = Schema.Struct({
+  id: MailAccountId,
+  address: Recipient,
+});
+export type SenderMailbox = typeof SenderMailbox.Type;
+
+const decodeDraft = Schema.decodeUnknownSync(
+  Schema.Struct({ ...ComposeDraft.fields, updatedAt: Schema.DateFromSelf })
+);
+const decodeSender = Schema.decodeUnknownSync(SenderMailbox);
 
 export const draftColumns = {
   id: composeDraft.id,
@@ -37,18 +42,17 @@ export const draftColumns = {
   updatedAt: composeDraft.updatedAt,
 };
 
-const toComposeDraft = (row: DraftRow) =>
-  new ComposeDraft({ ...row, id: row.id as ComposeDraftId });
+const toComposeDraft = (row: unknown) => new ComposeDraft(decodeDraft(row));
 
-export const firstDraft = (rows: readonly DraftRow[]) => {
+export const firstDraft = (rows: readonly unknown[]) => {
   const [row] = rows;
   return row === undefined ? undefined : toComposeDraft(row);
 };
 
 const fieldValues = (fields: ComposeFields) => ({
-  to: [...fields.to],
-  cc: [...fields.cc],
-  bcc: [...fields.bcc],
+  to: fields.to.map(formatAddress),
+  cc: fields.cc.map(formatAddress),
+  bcc: fields.bcc.map(formatAddress),
   subject: fields.subject,
   body: fields.body,
 });
@@ -84,25 +88,34 @@ export const findComposeDraft = (db: Db, owner: Session, id: ComposeDraftId) =>
     .where(ownedDraft(owner, id))
     .then(firstDraft);
 
-export const senderAccount = (
+export const senderMailbox = (
   db: Db,
   owner: Session,
   accountId: string | undefined
 ) =>
   db
-    .select({ id: mailAccount.id })
+    .select({ id: mailAccount.id, email: mailAccount.email, name: user.name })
     .from(mailAccount)
+    .innerJoin(user, eq(user.id, mailAccount.userId))
     .where(
       and(
         eq(mailAccount.organizationId, owner.organizationId),
         eq(mailAccount.userId, owner.userId),
         ne(mailAccount.status, "Disconnected"),
+        isNotNull(mailAccount.email),
         accountId === undefined ? undefined : eq(mailAccount.id, accountId)
       )
     )
     .orderBy(asc(mailAccount.createdAt), asc(mailAccount.id))
     .limit(1)
-    .then(([row]) => row?.id);
+    .then(([row]) =>
+      row === undefined
+        ? undefined
+        : decodeSender({
+            id: row.id,
+            address: { email: row.email, name: row.name },
+          })
+    );
 
 export const insertComposeDraft = (
   db: Db,
@@ -121,7 +134,7 @@ export const insertComposeDraft = (
       updatedAt: draft.now,
     })
     .returning(draftColumns)
-    .then((rows) => toComposeDraft(rows[0] as DraftRow));
+    .then((rows) => toComposeDraft(rows[0]));
 
 export const saveComposeDraft = (
   db: Db,

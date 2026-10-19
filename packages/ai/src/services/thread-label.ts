@@ -1,9 +1,9 @@
-import type { MailAccountId } from "@avazal/mail/account";
+import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
 import type { MailMessageId } from "@avazal/mail/events";
 import type { Session } from "@avazal/schema/mail";
 import type { SmartLabelId } from "@avazal/schema/mail-ai";
+import { parseAddress } from "@avazal/schema/recipient";
 import { Clock, Effect } from "effect";
-import { parseAddress } from "../domain/address";
 import { LabelNotFound, ThreadNotFound } from "../domain/label-errors";
 import { AiStore } from "../repositories/ai-store";
 import { LabelStore } from "../repositories/label-store";
@@ -44,7 +44,7 @@ const threadSender = (
       return yield* new ThreadNotFound();
     }
     return {
-      accountId: thread.accountId as MailAccountId,
+      accountId: toMailAccountId(thread.accountId),
       labelId,
       senderEmail: parseAddress(thread.counterpart).email,
     };

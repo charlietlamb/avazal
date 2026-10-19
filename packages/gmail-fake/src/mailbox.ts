@@ -6,6 +6,7 @@ export interface FakeMessageInput {
   readonly html?: string;
   readonly internalDate?: number;
   readonly labelIds?: readonly string[];
+  readonly messageId?: string;
   readonly subject: string;
   readonly text: string;
   readonly threadId?: string;
@@ -22,6 +23,7 @@ export interface StoredMessage {
   readonly id: string;
   readonly internalDate: number;
   readonly labelIds: string[];
+  readonly messageId: string;
   readonly subject: string;
   readonly text: string;
   readonly threadId: string;
@@ -83,6 +85,7 @@ export class Mailbox {
       cc: input.cc,
       bcc: input.bcc,
       headers: input.headers ?? {},
+      messageId: input.messageId ?? `<${id}@fake.gmail>`,
       subject: input.subject,
       text: input.text,
       html: input.html,

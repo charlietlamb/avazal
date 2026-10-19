@@ -1,9 +1,5 @@
 import type { InboxPage } from "@avazal/schema/mail";
-import type {
-  ComposeDraft,
-  ComposeFields,
-  ThreadDetail,
-} from "@avazal/schema/mail-ai";
+import type { ComposeDraft, ThreadDetail } from "@avazal/schema/mail-ai";
 import { useAppForm } from "@avazal/ui/hooks/use-app-form";
 import {
   type QueryClient,
@@ -22,7 +18,12 @@ import {
   sendComposeDraft,
 } from "@/mail/compose-api";
 import { knownContacts } from "@/mail/compose-recipients";
-import { EMPTY_COMPOSE, makeComposeSaver } from "@/mail/compose-saver";
+import {
+  type ComposeInput,
+  composeInput,
+  EMPTY_COMPOSE,
+  makeComposeSaver,
+} from "@/mail/compose-saver";
 import {
   type ComposeValues,
   composeFields,
@@ -69,16 +70,8 @@ const hasRecipient = (values: ComposeValues) =>
     (row) => values[row].length > 0 || values.typed[row].trim() !== ""
   );
 
-const fieldsOf = (draft: ComposeDraft | null): ComposeFields =>
-  draft
-    ? {
-        to: draft.to,
-        cc: draft.cc,
-        bcc: draft.bcc,
-        subject: draft.subject,
-        body: draft.body,
-      }
-    : EMPTY_COMPOSE;
+const fieldsOf = (draft: ComposeDraft | null): ComposeInput =>
+  draft ? composeInput(draft) : EMPTY_COMPOSE;
 
 export function useComposeForm(draft: ComposeDraft | null) {
   const queryClient = useQueryClient();
@@ -144,7 +137,7 @@ export function useComposeForm(draft: ComposeDraft | null) {
 
   const send = useMutation({
     meta: INLINE_ERRORS,
-    mutationFn: async (fields: ComposeFields) => {
+    mutationFn: async (fields: ComposeInput) => {
       const id = await saver.flush(fields);
       if (id === null) {
         throw new Error("The draft was not saved");

@@ -1,14 +1,14 @@
 import { AiStore } from "@avazal/ai/ai-store";
 import { DraftStore } from "@avazal/ai/draft-store";
 import { SecretBox } from "@avazal/auth/secret-box";
-import { makeId } from "@avazal/ids";
-import type { MailMessageId } from "@avazal/mail/events";
+import { makeBrandedId, makeId } from "@avazal/ids";
+import { MailMessageId } from "@avazal/mail/events";
 import type { ProviderMessage } from "@avazal/mail/mail-provider";
 import { type AccountSyncState, MailStore } from "@avazal/mail/mail-store";
 import {
   Classification,
   Draft,
-  type DraftId,
+  DraftId,
   type DraftStatus,
   type LabelProbability,
   Probability,
@@ -69,7 +69,7 @@ const CLASSIFIED: Record<
   },
 };
 
-export const address = (who: Person) => `${who.name} <${who.email}>`;
+const address = (who: Person) => `${who.name} <${who.email}>`;
 const addresses = (people: readonly Person[] = []) =>
   people.map(address).join(", ");
 const domainOf = (email: string) => email.split("@")[1] ?? "avazal.test";
@@ -162,7 +162,7 @@ const writeDraft = (
       );
     }
     const ref = {
-      id: (yield* makeId("mdrf")) as DraftId,
+      id: yield* makeBrandedId(DraftId, "mdrf"),
       accountId: mailbox.account.accountId,
       organizationId: mailbox.account.organizationId,
       threadId,
@@ -234,7 +234,7 @@ export const writeThread = (mailbox: SeedMailbox, thread: SeedThread) =>
     const written = yield* Effect.forEach(thread.messages, (message) =>
       Effect.all({
         providerMessageId: makeId("sandbox_msg"),
-        messageId: Effect.map(makeId("mmsg"), (id) => id as MailMessageId),
+        messageId: makeBrandedId(MailMessageId, "mmsg"),
       }).pipe(
         Effect.map(
           (ids): WrittenMessage => ({

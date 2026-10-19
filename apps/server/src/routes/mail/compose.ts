@@ -75,7 +75,7 @@ export const sendCompose = ({ path }: ComposeCall) =>
   }).pipe(
     Effect.catchTags({
       ComposeNotFound: notFound,
-      RecipientsInvalid: ({ invalid }) => new InvalidRecipients({ invalid }),
+      RecipientsMissing: () => new InvalidRecipients({ invalid: [] }),
       SenderMailboxMissing: () => new NoMailbox(),
       RateLimited: Effect.die,
       AuthRevoked: Effect.die,

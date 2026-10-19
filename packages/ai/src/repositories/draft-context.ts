@@ -6,11 +6,11 @@ import {
   mailThread,
   user,
 } from "@avazal/db/schema";
-import type { MailAccountId } from "@avazal/mail/account";
+import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
+import { latestInbound } from "@avazal/mail/reply";
 import type { AiSettings, StoredTab } from "@avazal/schema/mail-ai";
+import { parseAddress } from "@avazal/schema/recipient";
 import { and, eq } from "drizzle-orm";
-import { parseAddress } from "../domain/address";
-import { latestInbound } from "../domain/should-draft";
 import { isFromOwner } from "../domain/stored-facts";
 import { draftForThread, type StoredDraft } from "./draft-rows";
 import {
@@ -97,7 +97,7 @@ export const draftContext = async (
   );
   const inbound = latestInbound(messages);
   return {
-    accountId: thread.accountId as MailAccountId,
+    accountId: toMailAccountId(thread.accountId),
     organizationId: thread.organizationId,
     userId: thread.userId,
     threadId: scope.threadId,

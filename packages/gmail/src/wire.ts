@@ -92,7 +92,9 @@ export const SendAsList = Schema.Struct({
   ),
 });
 
-export const Draft = Schema.Struct({ id: Schema.String, message: Sent });
+export const SentList = Schema.Struct({
+  messages: Schema.optionalWith(Schema.Array(Sent), { default: () => [] }),
+});
 
 export const ErrorBody = Schema.Struct({
   error: Schema.Struct({

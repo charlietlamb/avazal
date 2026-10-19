@@ -1,4 +1,4 @@
-import { Context, type Effect } from "effect";
+import { Context, type Effect, type Option } from "effect";
 import type { MailAccountId } from "../domain/account";
 import type { SyncCursor } from "../domain/cursor";
 import type {
@@ -8,6 +8,7 @@ import type {
   RateLimited,
   Transient,
 } from "../domain/errors";
+import type { MessageId, OutgoingEmail } from "../domain/outgoing";
 
 export type Folder = "inbox" | "sent" | "drafts" | "spam" | "trash" | "archive";
 
@@ -82,17 +83,6 @@ export type SemanticOp =
   | "moveToInbox"
   | "trash";
 
-export interface OutgoingMessage {
-  readonly bcc?: string;
-  readonly cc?: string;
-  readonly inReplyTo?: string;
-  readonly providerThreadId?: string;
-  readonly references?: string;
-  readonly subject: string;
-  readonly text: string;
-  readonly to: string;
-}
-
 export interface SentMessage {
   readonly providerMessageId: string;
   readonly providerThreadId: string;
@@ -107,9 +97,6 @@ export type ProviderError =
   | ProviderUnavailable;
 
 export interface ProviderMailbox {
-  readonly createDraft: (
-    message: OutgoingMessage
-  ) => Effect.Effect<SentMessage, ProviderError>;
   readonly ensureWatch: () => Effect.Effect<
     { readonly expiresAt: Date; readonly cursor: SyncCursor },
     ProviderError
@@ -120,6 +107,9 @@ export interface ProviderMailbox {
   readonly fetchMessages: (
     providerMessageIds: readonly string[]
   ) => Effect.Effect<readonly ProviderMessage[], ProviderError>;
+  readonly findByMessageId: (
+    messageId: MessageId
+  ) => Effect.Effect<Option.Option<SentMessage>, ProviderError>;
   readonly listPage: (
     request: PageRequest
   ) => Effect.Effect<MessagePage, ProviderError>;
@@ -135,7 +125,7 @@ export interface ProviderMailbox {
     cursor: SyncCursor
   ) => Effect.Effect<Changes, CursorExpired | ProviderError>;
   readonly send: (
-    message: OutgoingMessage
+    email: OutgoingEmail
   ) => Effect.Effect<SentMessage, ProviderError>;
   readonly signature: () => Effect.Effect<string | null, ProviderError>;
   readonly stopWatch: () => Effect.Effect<void, ProviderError>;

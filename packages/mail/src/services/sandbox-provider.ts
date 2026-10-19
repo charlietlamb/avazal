@@ -1,15 +1,22 @@
 import { SecretBox } from "@avazal/auth/secret-box";
 import { Database } from "@avazal/db/client";
-import { mailAccount, organization, user } from "@avazal/db/schema";
+import {
+  mailAccount,
+  mailMessage,
+  mailThread,
+  organization,
+  user,
+} from "@avazal/db/schema";
 import { makeId } from "@avazal/ids";
-import { eq } from "drizzle-orm";
-import { Clock, Duration, Effect } from "effect";
+import { formatAddress } from "@avazal/schema/recipient";
+import { and, eq, sql } from "drizzle-orm";
+import { Clock, Duration, Effect, Option } from "effect";
 import type { MailAccountId } from "../domain/account";
 import type { SyncCursor } from "../domain/cursor";
 import { Transient } from "../domain/errors";
+import type { MessageId, OutgoingEmail } from "../domain/outgoing";
 import type {
   MailProviderShape,
-  OutgoingMessage,
   ProviderMailbox,
   ProviderMessage,
 } from "../ports/mail-provider";
@@ -28,6 +35,9 @@ const snippetOf = (text: string) =>
 
 const optionalHeader = (name: string, value: string | undefined) =>
   value === undefined || value.trim() === "" ? {} : { [name]: value };
+
+const addressHeader = (recipients: OutgoingEmail["cc"]) =>
+  recipients.map(formatAddress).join(", ");
 
 export const makeSandboxProvider = Effect.gen(function* () {
   const db = yield* Database;
@@ -58,34 +68,36 @@ export const makeSandboxProvider = Effect.gen(function* () {
       )
     );
 
-  const record = (accountId: MailAccountId, message: OutgoingMessage) =>
+  const record = (accountId: MailAccountId, email: OutgoingEmail) =>
     Effect.gen(function* () {
       const account = yield* store.load(accountId);
       if (!account) {
         return yield* new Transient({ reason: "sandbox account missing" });
       }
-      const sender = yield* owner(accountId);
       const at = yield* now;
       const providerMessageId = yield* makeId("sandbox_msg");
       const providerThreadId =
-        message.providerThreadId ?? (yield* makeId("sandbox_thr"));
+        email.threading?.providerThreadId ?? (yield* makeId("sandbox_thr"));
       const header: ProviderMessage = {
         providerMessageId,
         providerThreadId,
-        from: `${sender.name} <${sender.email}>`,
-        to: message.to,
-        cc: message.cc ?? "",
-        subject: message.subject,
-        snippet: snippetOf(message.text),
+        from: formatAddress(email.from),
+        to: addressHeader(email.to),
+        cc: addressHeader(email.cc),
+        subject: email.subject,
+        snippet: snippetOf(email.body.text),
         folder: "sent",
         labelIds: ["SENT"],
         unread: false,
         starred: false,
         internalDate: at,
         headers: {
-          "message-id": `<${providerMessageId}@sandbox.avazal.test>`,
-          ...optionalHeader("in-reply-to", message.inReplyTo),
-          ...optionalHeader("references", message.references),
+          "message-id": email.messageId,
+          ...optionalHeader("in-reply-to", email.threading?.inReplyTo),
+          ...optionalHeader(
+            "references",
+            email.threading?.references?.join(" ")
+          ),
         },
       };
       const [stored] = yield* store.applyChanges(
@@ -98,7 +110,7 @@ export const makeSandboxProvider = Effect.gen(function* () {
         return yield* new Transient({ reason: "sandbox send not recorded" });
       }
       const sealedText = yield* box
-        .seal(message.text)
+        .seal(email.body.text)
         .pipe(Effect.mapError(({ reason }) => new Transient({ reason })));
       yield* store.storeBodies(
         account,
@@ -108,6 +120,28 @@ export const makeSandboxProvider = Effect.gen(function* () {
       return { providerMessageId, providerThreadId };
     }).pipe(
       Effect.withSpan("SandboxProvider.send"),
+      Effect.annotateLogs({ accountId })
+    );
+
+  const findSent = (accountId: MailAccountId, messageId: MessageId) =>
+    Effect.promise(() =>
+      db
+        .select({
+          providerMessageId: mailMessage.providerMessageId,
+          providerThreadId: mailThread.providerThreadId,
+        })
+        .from(mailMessage)
+        .innerJoin(mailThread, eq(mailThread.id, mailMessage.threadId))
+        .where(
+          and(
+            eq(mailMessage.accountId, accountId),
+            sql`${mailMessage.headers}->>'message-id' = ${messageId}`
+          )
+        )
+        .limit(1)
+    ).pipe(
+      Effect.map(([row]) => Option.fromNullable(row)),
+      Effect.withSpan("SandboxProvider.findByMessageId"),
       Effect.annotateLogs({ accountId })
     );
 
@@ -130,12 +164,8 @@ export const makeSandboxProvider = Effect.gen(function* () {
     fetchMessages: () => Effect.succeed([]),
     fetchBodies: () => Effect.succeed([]),
     modify: () => Effect.void,
-    createDraft: () =>
-      Effect.all({
-        providerMessageId: makeId("sandbox_msg"),
-        providerThreadId: makeId("sandbox_thr"),
-      }),
-    send: (message) => record(accountId, message),
+    findByMessageId: (messageId) => findSent(accountId, messageId),
+    send: (email) => record(accountId, email),
     signature: () =>
       Effect.map(
         owner(accountId),

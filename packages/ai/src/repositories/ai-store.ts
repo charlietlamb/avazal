@@ -1,17 +1,18 @@
 import { Database } from "@avazal/db/client";
-import type { MailAccountId } from "@avazal/mail/account";
-import type { MailMessageId } from "@avazal/mail/events";
-import type { Session } from "@avazal/schema/mail";
+import { mailAccount } from "@avazal/db/schema";
+import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
+import { type MailMessageId, toMailMessageId } from "@avazal/mail/events";
+import type { InboxMailbox, Session } from "@avazal/schema/mail";
 import {
-  type DraftId,
+  DraftId,
   DraftStatus,
   SenderOverride,
   type SmartLabelId,
   StoredTab,
 } from "@avazal/schema/mail-ai";
-
+import { parseAddress } from "@avazal/schema/recipient";
+import { and, asc, eq, ne } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
-import { parseAddress } from "../domain/address";
 import { draftSummary } from "../domain/draft-text";
 import type { MailboxSortCounts } from "../domain/sort-progress";
 import type { StoredClassification } from "../domain/supersedes";
@@ -109,12 +110,13 @@ export class AiStore extends Context.Tag("@avazal/ai/AiStore")<
 const decodeOverride = Schema.decodeUnknownSync(SenderOverride);
 const decodeTab = Schema.decodeUnknownSync(StoredTab);
 const decodeDraftStatus = Schema.decodeUnknownSync(DraftStatus);
+const decodeDraftId = Schema.decodeUnknownSync(DraftId);
 
 const draftOf = (row: ThreadFactsRow) =>
   row.draft_id === null
     ? undefined
     : draftSummary(
-        row.draft_id as DraftId,
+        decodeDraftId(row.draft_id),
         decodeDraftStatus(row.draft_status),
         row.draft_edited_body
       );
@@ -191,7 +193,7 @@ export const AiStoreLive = Layer.effect(
         query("latestInboundFromSender", () =>
           latestInboundFromSender(db, accountId, senderEmail)
         ).pipe(
-          Effect.map((ids) => ids.map((id) => id as MailMessageId)),
+          Effect.map((ids) => ids.map((id) => toMailMessageId(id))),
           Effect.annotateLogs({ accountId })
         ),
       inboxThreads: (organizationId, windows) =>
@@ -220,8 +222,8 @@ export const AiStoreLive = Layer.effect(
         query("unclassifiedReady", () => unclassifiedReady(db, window)).pipe(
           Effect.map((rows) =>
             rows.map((row) => ({
-              accountId: row.accountId as MailAccountId,
-              messageId: row.messageId as MailMessageId,
+              accountId: toMailAccountId(row.accountId),
+              messageId: toMailMessageId(row.messageId),
             }))
           )
         ),

@@ -1,10 +1,8 @@
 import { describe, expect, test } from "bun:test";
+import { ComposeDraft, ComposeDraftId } from "@avazal/schema/mail-ai";
+import { Schema } from "effect";
 import {
-  ComposeDraft,
-  ComposeDraftId,
-  type ComposeFields,
-} from "@avazal/schema/mail-ai";
-import {
+  type ComposeInput,
   EMPTY_COMPOSE,
   isBlankCompose,
   makeComposeSaver,
@@ -20,18 +18,18 @@ const fakeStore = () => {
   return {
     calls,
     store: {
-      create: (fields: ComposeFields) => {
+      create: (fields: ComposeInput) => {
         calls.push(["create", fields.to]);
         return Promise.resolve(
-          new ComposeDraft({
+          Schema.decodeUnknownSync(ComposeDraft)({
             id: DRAFT_ID,
             accountId: "macc_1",
             ...fields,
-            updatedAt: new Date(0),
+            updatedAt: new Date(0).toISOString(),
           })
         );
       },
-      save: (id: ComposeDraftId, fields: ComposeFields) => {
+      save: (id: ComposeDraftId, fields: ComposeInput) => {
         calls.push(["save", id, fields.to]);
         return Promise.resolve();
       },
@@ -86,15 +84,24 @@ describe("sending a compose with an address still typed in the To field", () => 
     });
   });
 
-  test("needs at least one recipient and keeps Bcc", () => {
+  test("needs a To recipient and keeps Bcc", () => {
     expect([
       planSend(values({ subject: "Hi" }), known),
       planSend(values({ bcc: ["board@acme.test"] }), known),
+      planSend(
+        values({ to: ["maya@northbeam.vc"], bcc: ["board@acme.test"] }),
+        known
+      ),
     ]).toEqual([
-      { kind: "blocked", row: "to", message: "Add a recipient." },
+      { kind: "blocked", row: "to", message: "Add a recipient in To." },
+      { kind: "blocked", row: "to", message: "Add a recipient in To." },
       {
         kind: "ready",
-        fields: { ...EMPTY_COMPOSE, bcc: ["board@acme.test"] },
+        fields: {
+          ...EMPTY_COMPOSE,
+          to: ["maya@northbeam.vc"],
+          bcc: ["board@acme.test"],
+        },
       },
     ]);
   });

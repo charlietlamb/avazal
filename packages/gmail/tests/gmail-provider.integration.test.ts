@@ -3,6 +3,8 @@ import { Database } from "@avazal/db/client";
 import { mailAccount } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/gmail-fake";
 import { MailProvider } from "@avazal/mail/mail-provider";
+import { MessageId, type OutgoingEmail } from "@avazal/mail/outgoing";
+import { EmailAddress } from "@avazal/schema/recipient";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
 import { Duration, Effect, Exit, Fiber, Option, TestClock } from "effect";
@@ -11,6 +13,23 @@ import {
   connections,
   ProviderHarness,
 } from "./provider-harness";
+
+const recipient = (email: string, name?: string) => ({
+  email: EmailAddress.make(email),
+  ...(name === undefined ? {} : { name }),
+});
+
+const outgoing = (overrides: Partial<OutgoingEmail>): OutgoingEmail => ({
+  from: recipient("owner@example.com", "Olive Owner"),
+  to: [recipient("maya@fund.example")],
+  cc: [],
+  bcc: [],
+  subject: "Hi",
+  body: { text: "Yes." },
+  messageId: MessageId.make("<mmid_default@example.com>"),
+  attachments: [],
+  ...overrides,
+});
 
 it.layer(ProviderHarness)("GmailProviderLive over GmailFake", (it) => {
   it.effect("decodes headers, bodies, pages, and history into the port", () =>
@@ -108,14 +127,20 @@ it.layer(ProviderHarness)("GmailProviderLive over GmailFake", (it) => {
         "realtime"
       );
 
-      const sent = yield* mailbox.send({
-        to: "friend@example.com\r\nBcc: thief@example.com",
-        subject: "Hi\r\nX-Injected: yes",
-        text: "Body",
-      });
+      const sent = yield* mailbox.send(
+        outgoing({
+          to: [
+            recipient("friend@example.com", "Friend\r\nBcc: thief@example.com"),
+          ],
+          subject: "Hi\r\nX-Injected: yes",
+          messageId: MessageId.make("<mmid_crlf@example.com>"),
+        })
+      );
       const [stored] = yield* mailbox.fetchMessages([sent.providerMessageId]);
 
-      expect(stored?.to).toBe("friend@example.com Bcc: thief@example.com");
+      expect(stored?.to).toBe(
+        '"Friend Bcc: thief@example.com" <friend@example.com>'
+      );
       expect(stored?.subject).toBe("Hi X-Injected: yes");
       expect(stored?.folder).toBe("sent");
     })
@@ -134,16 +159,20 @@ it.layer(ProviderHarness)("GmailProviderLive over GmailFake", (it) => {
         const before = yield* mailbox.signature();
         yield* fake.setSignature("<div><b>Olive</b><br>Acme</div>");
 
-        const sent = yield* mailbox.send({
-          to: "Maya <maya@fund.example>",
-          cc: "sam@acme.test",
-          bcc: "audit@acme.test",
-          subject: "Re: Térm sheet",
-          text: "Yes.",
-          providerThreadId: "thread-7",
-          inReplyTo: "<m2@fund.example>",
-          references: "<m1@acme.test> <m2@fund.example>",
-        });
+        const sent = yield* mailbox.send(
+          outgoing({
+            to: [recipient("maya@fund.example", "Maya")],
+            cc: [recipient("sam@acme.test")],
+            bcc: [recipient("audit@acme.test")],
+            subject: "Re: Térm sheet",
+            threading: {
+              providerThreadId: "thread-7",
+              inReplyTo: "<m2@fund.example>",
+              references: ["<m1@acme.test>", "<m2@fund.example>"],
+            },
+            messageId: MessageId.make("<mmid_reply@example.com>"),
+          })
+        );
         const [stored] = yield* mailbox.fetchMessages([sent.providerMessageId]);
         const outbound = (yield* fake.sent()).at(-1);
 
@@ -157,13 +186,41 @@ it.layer(ProviderHarness)("GmailProviderLive over GmailFake", (it) => {
           subject: stored?.subject,
           inReplyTo: stored?.headers["in-reply-to"],
           references: stored?.headers.references,
+          messageId: stored?.headers["message-id"],
         }).toEqual({
           to: "Maya <maya@fund.example>",
           cc: "sam@acme.test",
           subject: "Re: Térm sheet",
           inReplyTo: "<m2@fund.example>",
           references: "<m1@acme.test> <m2@fund.example>",
+          messageId: "<mmid_reply@example.com>",
         });
+      })
+  );
+
+  it.effect(
+    "finds a sent message by its Message-ID and returns None for an unknown one",
+    () =>
+      Effect.gen(function* () {
+        const provider = yield* MailProvider;
+        const mailbox = provider.mailbox(
+          (yield* connectAccount("find")).accountId,
+          "realtime"
+        );
+        const messageId = MessageId.make("<mmid_find@example.com>");
+
+        const sent = yield* mailbox.send(
+          outgoing({ messageId, body: { text: "Hi", html: "<p>Hi</p>" } })
+        );
+        const found = yield* mailbox.findByMessageId(messageId);
+        const missing = yield* mailbox.findByMessageId(
+          MessageId.make("<mmid_never@example.com>")
+        );
+        const [body] = yield* mailbox.fetchBodies([sent.providerMessageId]);
+
+        expect(found).toEqual(Option.some(sent));
+        expect(missing).toEqual(Option.none());
+        expect(body?.body).toEqual({ text: "Hi", html: "<p>Hi</p>" });
       })
   );
 
@@ -188,9 +245,7 @@ it.layer(ProviderHarness)("GmailProviderLive over GmailFake", (it) => {
         const callsBefore = yield* sendCalls;
 
         yield* fake.failNext("/messages/send", 503);
-        const failure = yield* Effect.flip(
-          mailbox.send({ to: "maya@fund.example", subject: "Hi", text: "Yes." })
-        );
+        const failure = yield* Effect.flip(mailbox.send(outgoing({})));
 
         expect(failure._tag).toBe("Transient");
         expect((yield* sendCalls) - callsBefore).toBe(1);

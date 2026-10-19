@@ -1,6 +1,7 @@
 import { SecretBox, type SecretBoxError } from "@avazal/auth/secret-box";
-import type { MailAccountId } from "@avazal/mail/account";
+import { toMailAccountId } from "@avazal/mail/account";
 import type { Transient } from "@avazal/mail/errors";
+import { type ReplyRecipients, replyRecipients } from "@avazal/mail/reply";
 import type { InboxPage, Session } from "@avazal/schema/mail";
 import type {
   SenderOverrideRequest,
@@ -8,10 +9,10 @@ import type {
   ThreadDraft,
   ThreadRow,
 } from "@avazal/schema/mail-ai";
+import { formatAddress, parseAddress } from "@avazal/schema/recipient";
 import { Clock, Context, Effect, Layer } from "effect";
-import { displayName, parseAddress } from "../domain/address";
+import { displayName } from "../domain/address";
 import { CostWindowsConfig, windowStart } from "../domain/cost-windows";
-import { replyRecipients } from "../domain/recipients";
 import { sortProgress } from "../domain/sort-progress";
 import { isFromOwner } from "../domain/stored-facts";
 import { waitingSince } from "../domain/tabs";
@@ -24,6 +25,11 @@ import { LabelStore } from "../repositories/label-store";
 import type { StoredMessage } from "../repositories/message-facts";
 import { AiQueue, enqueueAiJobs } from "./ai-queue";
 import { MailSignatures } from "./mail-signatures";
+
+const draftRecipients = (recipients: ReplyRecipients) => ({
+  to: recipients.to.map(formatAddress),
+  cc: recipients.cc.map(formatAddress),
+});
 
 export interface InboxShape {
   readonly page: (
@@ -95,7 +101,9 @@ export const InboxLive = Layer.effect(
           editedBody: draft.editedBody,
           regenerationFailedAt: draft.regenerationFailedAt,
           signature,
-          recipients: replyRecipients(context.owner.email, context.messages),
+          recipients: draftRecipients(
+            replyRecipients(context.owner.email, context.messages)
+          ),
         } satisfies ThreadDraft;
       });
 
@@ -190,7 +198,7 @@ export const InboxLive = Layer.effect(
           if (organizationId === undefined) {
             return false;
           }
-          const accountId = request.accountId as MailAccountId;
+          const accountId = toMailAccountId(request.accountId);
           const email = senderEmail.trim().toLowerCase();
           yield* store.writeOverride({
             organizationId,

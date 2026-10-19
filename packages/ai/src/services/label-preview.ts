@@ -1,13 +1,14 @@
 import type { MailAccountId } from "@avazal/mail/account";
 import type { MailMessageId } from "@avazal/mail/events";
-import type {
-  LabelPreview,
-  LabelPreviewMatch,
+import {
+  type LabelPreview,
+  type LabelPreviewMatch,
   SmartLabelId,
-  SmartLabelInput,
+  type SmartLabelInput,
 } from "@avazal/schema/mail-ai";
+import { parseAddress } from "@avazal/schema/recipient";
 import { Effect, Order } from "effect";
-import { displayName, parseAddress } from "../domain/address";
+import { displayName } from "../domain/address";
 import { LABEL_THRESHOLD } from "../domain/label-questions";
 import { AiStore } from "../repositories/ai-store";
 import { LabelStore } from "../repositories/label-store";
@@ -16,7 +17,7 @@ import { readFacts } from "./read-facts";
 
 const PREVIEW_MESSAGES = 50;
 const PREVIEW_CONCURRENCY = 5;
-const PREVIEW_LABEL_ID = "slbl_preview" as SmartLabelId;
+const PREVIEW_LABEL_ID = SmartLabelId.make("slbl_preview");
 
 const byProbability = Order.reverse(
   Order.mapInput(Order.number, (match: LabelPreviewMatch) => match.probability)

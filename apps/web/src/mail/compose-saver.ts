@@ -1,21 +1,22 @@
-import type {
-  ComposeDraft,
-  ComposeDraftId,
+import {
+  type ComposeDraft,
+  type ComposeDraftId,
   ComposeFields,
 } from "@avazal/schema/mail-ai";
+import { Schema } from "effect";
+
+export type ComposeInput = typeof ComposeFields.Encoded;
+export const composeInput = Schema.encodeSync(ComposeFields);
 
 const SAVE_DEBOUNCE_MS = 600;
 
 export interface ComposeStore {
-  readonly create: (fields: ComposeFields) => Promise<ComposeDraft>;
+  readonly create: (fields: ComposeInput) => Promise<ComposeDraft>;
   readonly remove: (id: ComposeDraftId) => Promise<void>;
-  readonly save: (
-    id: ComposeDraftId,
-    fields: ComposeFields
-  ) => Promise<unknown>;
+  readonly save: (id: ComposeDraftId, fields: ComposeInput) => Promise<unknown>;
 }
 
-export const EMPTY_COMPOSE: ComposeFields = {
+export const EMPTY_COMPOSE: ComposeInput = {
   to: [],
   cc: [],
   bcc: [],
@@ -23,14 +24,14 @@ export const EMPTY_COMPOSE: ComposeFields = {
   body: "",
 };
 
-export const isBlankCompose = (fields: ComposeFields) =>
+export const isBlankCompose = (fields: ComposeInput) =>
   fields.to.length === 0 &&
   fields.cc.length === 0 &&
   fields.bcc.length === 0 &&
   fields.subject.trim() === "" &&
   fields.body.trim() === "";
 
-const sameFields = (left: ComposeFields, right: ComposeFields) =>
+const sameFields = (left: ComposeInput, right: ComposeInput) =>
   JSON.stringify(left) === JSON.stringify(right);
 
 export const makeComposeSaver = ({
@@ -47,15 +48,15 @@ export const makeComposeSaver = ({
   readonly store: ComposeStore;
 }) => {
   let id: ComposeDraftId | null = initial?.id ?? null;
-  let saved: ComposeFields = initial ?? EMPTY_COMPOSE;
+  let saved = initial ? composeInput(initial) : EMPTY_COMPOSE;
   let latest = saved;
-  let pending: ComposeFields | null = null;
+  let pending: ComposeInput | null = null;
   let timer: ReturnType<typeof setTimeout> | null = null;
   let queue: Promise<void> = Promise.resolve();
   let touched = false;
   let closed = false;
 
-  const persist = async (fields: ComposeFields) => {
+  const persist = async (fields: ComposeInput) => {
     if (id === null) {
       if (isBlankCompose(fields)) {
         return;
@@ -69,7 +70,7 @@ export const makeComposeSaver = ({
     saved = fields;
   };
 
-  const write = (fields: ComposeFields) => {
+  const write = (fields: ComposeInput) => {
     const run = queue.then(() => persist(fields));
     queue = run.catch(() => undefined);
     return run;
@@ -89,7 +90,7 @@ export const makeComposeSaver = ({
     return fields === null ? queue : write(fields);
   };
 
-  const schedule = (fields: ComposeFields) => {
+  const schedule = (fields: ComposeInput) => {
     if (closed || sameFields(fields, latest)) {
       return;
     }
@@ -102,7 +103,7 @@ export const makeComposeSaver = ({
     }, delayMs);
   };
 
-  const flush = async (fields: ComposeFields = latest) => {
+  const flush = async (fields: ComposeInput = latest) => {
     latest = fields;
     pending = id === null || !sameFields(fields, saved) ? fields : pending;
     await flushPending();
