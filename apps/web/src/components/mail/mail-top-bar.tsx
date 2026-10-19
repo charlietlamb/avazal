@@ -4,8 +4,8 @@ import { Button } from "@avazal/ui/components/button";
 import { useSidebar } from "@avazal/ui/components/ui/sidebar-provider";
 import { SidebarSimpleIcon } from "@phosphor-icons/react";
 import { MailLink } from "@/components/mail/mail-link";
+import { SyncStatus } from "@/components/mail/sync-status";
 import { type MailView, viewTitle } from "@/mail/mail-view";
-import { syncLabel } from "@/mail/mailbox-status";
 
 const SEPARATOR = <span className="text-ink-ghost">/</span>;
 
@@ -52,11 +52,7 @@ export function MailTopBar({
           </>
         )}
       </nav>
-      {mailboxes === null ? null : (
-        <span className="shrink-0 text-ink-muted text-xs leading-4">
-          {syncLabel(mailboxes)}
-        </span>
-      )}
+      {mailboxes === null ? null : <SyncStatus mailboxes={mailboxes} />}
     </header>
   );
 }

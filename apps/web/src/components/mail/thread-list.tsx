@@ -2,7 +2,6 @@ import type { InboxPage } from "@avazal/schema/mail";
 import type { ComposeDraft, SmartLabelId } from "@avazal/schema/mail-ai";
 import { ComposeDraftRow } from "@/components/mail/compose-draft-row";
 import { ConnectPrompt } from "@/components/mail/connect-prompt";
-import { MailboxNotices } from "@/components/mail/mailbox-notices";
 import { ThreadRow } from "@/components/mail/thread-row";
 import { appliedLabels } from "@/mail/thread-labels";
 
@@ -29,7 +28,6 @@ export function ThreadList({
   const highlighted = selectedId ?? cursor;
   return (
     <>
-      <MailboxNotices mailboxes={page.mailboxes} />
       {page.threads.length + composeDrafts.length === 0 ? (
         <p className="px-3 py-2.5 text-[13px] text-ink-faint leading-[18px]">
           {empty}

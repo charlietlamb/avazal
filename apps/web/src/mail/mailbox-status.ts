@@ -1,27 +1,39 @@
 import type { InboxMailbox } from "@avazal/schema/mail";
 
-interface MailboxStatusView {
+export type SyncTone = "quiet" | "progress" | "warning" | "error";
+
+export interface SyncStatus {
   readonly label: string;
   readonly needsReconnect: boolean;
+  readonly tone: SyncTone;
 }
 
-const STATUS_VIEWS: Record<string, MailboxStatusView | undefined> = {
-  Connecting: { label: "Connecting", needsReconnect: false },
-  Backfilling: { label: "Importing the last 30 days", needsReconnect: false },
-  Degraded: { label: "Sync delayed", needsReconnect: false },
-  ReauthRequired: { label: "Reconnect needed", needsReconnect: true },
-};
+const BY_SEVERITY: readonly (readonly [string, SyncStatus])[] = [
+  [
+    "ReauthRequired",
+    { label: "Gmail needs reconnecting", needsReconnect: true, tone: "error" },
+  ],
+  [
+    "Degraded",
+    { label: "Sync delayed", needsReconnect: false, tone: "warning" },
+  ],
+  [
+    "Backfilling",
+    {
+      label: "Importing the last 30 days",
+      needsReconnect: false,
+      tone: "progress",
+    },
+  ],
+  [
+    "Connecting",
+    { label: "Connecting Gmail", needsReconnect: false, tone: "quiet" },
+  ],
+];
 
-const SEVERITY = ["ReauthRequired", "Degraded", "Backfilling", "Connecting"];
-
-export const statusView = (status: string) => STATUS_VIEWS[status];
-
-export const syncLabel = (mailboxes: readonly InboxMailbox[]) => {
-  if (mailboxes.length === 0) {
-    return "Not connected";
-  }
-  const worst = SEVERITY.find((status) =>
+export const syncStatus = (
+  mailboxes: readonly InboxMailbox[]
+): SyncStatus | null =>
+  BY_SEVERITY.find(([status]) =>
     mailboxes.some((mailbox) => mailbox.status === status)
-  );
-  return (worst && STATUS_VIEWS[worst]?.label) ?? "Synced just now";
-};
+  )?.[1] ?? null;
