@@ -224,9 +224,10 @@ export function useComposeForm(draft: ComposeDraft | null) {
         return;
       }
       saver.close();
-      dispatch({ type: "composeClosed" });
       refreshMail(queryClient);
-      navigate({ compose: undefined });
+      navigate({ compose: undefined }).then(() =>
+        dispatch({ type: "composeClosed" })
+      );
     },
     onError: (error) => {
       if (handledInline(SEND_ERRORS, toAppError(error))) {
