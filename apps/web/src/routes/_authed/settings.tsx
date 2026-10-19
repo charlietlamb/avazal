@@ -1,5 +1,5 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
-import { DashboardShell } from "@/components/dashboard/dashboard-shell";
+import { SettingsLayout } from "@/components/settings/settings-layout";
 
 export const Route = createFileRoute("/_authed/settings")({
   component: Settings,
@@ -7,8 +7,8 @@ export const Route = createFileRoute("/_authed/settings")({
 
 function Settings() {
   return (
-    <DashboardShell>
+    <SettingsLayout>
       <Outlet />
-    </DashboardShell>
+    </SettingsLayout>
   );
 }

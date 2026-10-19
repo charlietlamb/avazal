@@ -88,6 +88,7 @@
       "dependencies": {
         "@avazal/auth": "workspace:*",
         "@avazal/db": "workspace:*",
+        "@avazal/ids": "workspace:*",
         "@avazal/jobs": "workspace:*",
         "@avazal/mail": "workspace:*",
         "@avazal/schema": "workspace:*",
@@ -99,6 +100,7 @@
         "@avazal/gmail": "workspace:*",
         "@avazal/gmail-fake": "workspace:*",
         "@avazal/testing": "workspace:*",
+        "@aws-sdk/client-sqs": "catalog:",
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
         "typescript": "catalog:",

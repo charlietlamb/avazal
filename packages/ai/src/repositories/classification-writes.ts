@@ -2,15 +2,16 @@ import type { Database } from "@avazal/db/client";
 import { mailClassification, mailMessage } from "@avazal/db/schema";
 import type { MailAccountId } from "@avazal/mail/account";
 import { appendEvents, lockAccount } from "@avazal/mail/event-log";
-import type { MailMessageId } from "@avazal/mail/events";
-import type { Classification } from "@avazal/schema/mail-ai";
+import type { Classification, LabelProbability } from "@avazal/schema/mail-ai";
 import { eq } from "drizzle-orm";
 import { type StoredClassification, supersedes } from "../domain/supersedes";
+import { classifiedEvent, replaceAssignments } from "./label-assignments";
 
 type Db = typeof Database.Service;
 
 export interface ClassificationWrite {
   readonly accountId: MailAccountId;
+  readonly assignments: readonly LabelProbability[];
   readonly classification: Classification;
   readonly model: string | null;
   readonly now: Date;
@@ -23,6 +24,7 @@ const storedColumns = {
   source: mailClassification.source,
   fromPerson: mailClassification.fromPerson,
   needsReply: mailClassification.needsReply,
+  labels: mailClassification.labels,
 };
 
 export const existingClassification = (db: Db, messageId: string) =>
@@ -57,6 +59,7 @@ export const writeClassification = (db: Db, write: ClassificationWrite) =>
       source: classification.source,
       fromPerson: classification.fromPerson,
       needsReply: classification.needsReply,
+      labels: classification.labels,
       model: write.model,
       classifiedAt: write.now,
     };
@@ -73,16 +76,16 @@ export const writeClassification = (db: Db, write: ClassificationWrite) =>
         target: mailClassification.messageId,
         set: values,
       });
+    await replaceAssignments(tx, {
+      messageId: classification.messageId,
+      organizationId: write.organizationId,
+      assignments: write.assignments,
+      now: write.now,
+    });
     await appendEvents(
       tx,
       { accountId: write.accountId, organizationId: write.organizationId },
-      [
-        {
-          _tag: "message.classified",
-          accountId: write.accountId,
-          messageId: classification.messageId as MailMessageId,
-        },
-      ],
+      [classifiedEvent(write.accountId, classification.messageId)],
       write.now
     );
     return true;

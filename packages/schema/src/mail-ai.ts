@@ -83,8 +83,17 @@ export const LabelPreview = Schema.Struct({
 });
 export type LabelPreview = typeof LabelPreview.Type;
 
+export const LabelOverrideMode = Schema.Literal("always", "never");
+export type LabelOverrideMode = typeof LabelOverrideMode.Type;
+
+export const SenderLabelOverride = Schema.Struct({
+  labelId: SmartLabelId,
+  mode: LabelOverrideMode,
+});
+export type SenderLabelOverride = typeof SenderLabelOverride.Type;
+
 export const ThreadLabelRequest = Schema.Struct({
-  apply: Schema.Boolean,
+  apply: Schema.NullOr(Schema.Boolean),
 });
 export type ThreadLabelRequest = typeof ThreadLabelRequest.Type;
 
@@ -143,6 +152,7 @@ export type ThreadMessage = typeof ThreadMessage.Type;
 export const ThreadSender = Schema.Struct({
   email: Schema.String,
   override: Schema.NullOr(SenderOverride),
+  labelOverrides: Schema.Array(SenderLabelOverride),
 });
 export type ThreadSender = typeof ThreadSender.Type;
 

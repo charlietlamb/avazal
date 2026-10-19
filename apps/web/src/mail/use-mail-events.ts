@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { MAIL_KEY } from "@/mail/mail-queries";
+import { refreshMail } from "@/mail/mail-queries";
 
 export function useMailEvents() {
   const queryClient = useQueryClient();
@@ -9,7 +9,7 @@ export function useMailEvents() {
   useEffect(() => {
     const refresh = () => {
       setNow(new Date());
-      queryClient.invalidateQueries({ queryKey: MAIL_KEY });
+      refreshMail(queryClient);
     };
     const events = new EventSource("/v1/mail/events");
     events.onmessage = refresh;

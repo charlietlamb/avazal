@@ -23,6 +23,7 @@ import { FetchHttpClient } from "@effect/platform";
 import { Effect, Layer, Redacted } from "effect";
 import { decodeAiJob } from "../src/domain/jobs";
 import { type AiStore, AiStoreLive } from "../src/repositories/ai-store";
+import { LabelStoreLive } from "../src/repositories/label-store";
 import { AiQueue } from "../src/services/ai-queue";
 import { Classifier, ClassifierLive } from "../src/services/classify";
 import { makeJevMemory } from "../src/services/jev-memory";
@@ -72,6 +73,7 @@ export const pipelineHarness = <E>(
         MailStoreLive,
         MailJobsLive,
         AiStoreLive,
+        LabelStoreLive,
         GmailConfigFromFake,
         GmailQuotaLive,
         FetchHttpClient.layer,
@@ -146,7 +148,7 @@ export const runWorkers = Effect.gen(function* () {
     aiQueue.consume((delivery) =>
       Effect.gen(function* () {
         const job = yield* decodeAiJob(delivery.body);
-        yield* classifier.classify(job.accountId, job.messageId);
+        yield* classifier.classify(job);
         return Outcome.Done();
       })
     )

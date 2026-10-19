@@ -13,8 +13,7 @@ export const AiWorkerLive = Layer.scopedDiscard(
       Effect.gen(function* () {
         const job = yield* decodeAiJob(body);
         yield* Match.valueTags(job, {
-          Classify: ({ accountId, messageId }) =>
-            classifier.classify(accountId, messageId),
+          Classify: (classify) => classifier.classify(classify),
         }).pipe(Effect.annotateLogs({ job: job._tag }));
         return Outcome.Done();
       });

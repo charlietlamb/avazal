@@ -1,5 +1,8 @@
 import { AiStoreLive } from "@avazal/ai/ai-store";
 import { InboxLive } from "@avazal/ai/inbox";
+import { makeJevMemory } from "@avazal/ai/jev-memory";
+import { LabelStoreLive } from "@avazal/ai/label-store";
+import { SmartLabelsLive } from "@avazal/ai/smart-labels";
 import { TestAiQueue } from "@avazal/ai/test-ai-queue";
 import { Auth } from "@avazal/auth";
 import { AuthConfig } from "@avazal/auth/config";
@@ -71,8 +74,20 @@ const Infrastructure = Layer.mergeAll(
   TestJobQueue
 ).pipe(Layer.provideMerge(Layer.mergeAll(TestDatabase, GmailFakeLive)));
 
-const AiHarness = InboxLive.pipe(
-  Layer.provideMerge(Layer.mergeAll(AiStoreLive, TestAiQueue, SecretBoxLive)),
+const jev = makeJevMemory((request) =>
+  Object.fromEntries(Object.keys(request.questions).map((key) => [key, 0]))
+);
+
+const AiHarness = Layer.mergeAll(InboxLive, SmartLabelsLive).pipe(
+  Layer.provideMerge(
+    Layer.mergeAll(
+      AiStoreLive,
+      LabelStoreLive,
+      TestAiQueue,
+      SecretBoxLive,
+      jev.layer
+    )
+  ),
   Layer.provideMerge(ReadyMessagesNoop)
 );
 

@@ -1,23 +1,30 @@
 import { Inbox } from "@avazal/ai/inbox";
 import { CurrentSession } from "@avazal/schema/mail";
-import type { SenderOverrideRequest, Tab } from "@avazal/schema/mail-ai";
+import type {
+  SenderOverrideRequest,
+  SmartLabelId,
+  Tab,
+} from "@avazal/schema/mail-ai";
 import { HttpApiError } from "@effect/platform";
 import { Effect } from "effect";
 
 const MAX_THREADS = 500;
 
 interface ThreadsRequest {
-  readonly urlParams: { readonly limit: number; readonly tab: Tab };
+  readonly urlParams: {
+    readonly label?: SmartLabelId | undefined;
+    readonly limit: number;
+    readonly tab: Tab;
+  };
 }
 
 export const listThreads = ({ urlParams }: ThreadsRequest) =>
   Effect.gen(function* () {
-    const session = yield* CurrentSession;
-    return yield* (yield* Inbox).page(
-      session.organizationId,
-      urlParams.tab,
-      Math.min(Math.max(urlParams.limit, 1), MAX_THREADS)
-    );
+    return yield* (yield* Inbox).page(yield* CurrentSession, {
+      tab: urlParams.tab,
+      label: urlParams.label,
+      limit: Math.min(Math.max(urlParams.limit, 1), MAX_THREADS),
+    });
   }).pipe(Effect.withSpan("InboxApi.threads"));
 
 interface ThreadRequest {

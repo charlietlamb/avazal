@@ -1,3 +1,5 @@
+import { neutralizeInstructions } from "./neutralize";
+
 const QUOTE_HEADER = /^on\s.+wrote:\s*$/i;
 const WRAPPED_QUOTE_HEADER = /^on\s.+$/i;
 const WROTE_LINE = /^.*wrote:\s*$/i;
@@ -47,4 +49,4 @@ const truncate = (text: string, maxChars: number) => {
 };
 
 export const excerpt = (body: string, maxChars: number) =>
-  truncate(stripQuotedAndSignature(body), maxChars);
+  truncate(neutralizeInstructions(stripQuotedAndSignature(body)), maxChars);

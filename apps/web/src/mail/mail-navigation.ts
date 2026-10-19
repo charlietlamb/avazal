@@ -1,17 +1,20 @@
-import type { Tab } from "@avazal/schema/mail-ai";
 import { useNavigate } from "@tanstack/react-router";
 import { useCallback } from "react";
+import type { MailView } from "@/mail/mail-view";
 
-export type MailTarget =
-  | { readonly tab: Tab }
-  | { readonly thread: string | undefined };
+export type MailTarget = MailView | { readonly thread: string | undefined };
 
 export const patchSearch =
   (target: MailTarget) =>
-  <Search extends object>(prev: Search) =>
-    "tab" in target
-      ? { ...prev, tab: target.tab, thread: undefined }
-      : { ...prev, thread: target.thread };
+  <Search extends object>(prev: Search) => {
+    if ("tab" in target) {
+      return { ...prev, tab: target.tab, label: undefined, thread: undefined };
+    }
+    if ("label" in target) {
+      return { ...prev, label: target.label, thread: undefined };
+    }
+    return { ...prev, thread: target.thread };
+  };
 
 export function useMailNavigate() {
   const navigate = useNavigate();

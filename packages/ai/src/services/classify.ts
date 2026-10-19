@@ -1,21 +1,25 @@
 import { SecretBox, type SecretBoxError } from "@avazal/auth/secret-box";
-import type { MailAccountId } from "@avazal/mail/account";
-import type { MailMessageId } from "@avazal/mail/events";
+import type { SenderOverride } from "@avazal/schema/mail-ai";
 import { Clock, Context, Effect, Layer } from "effect";
 import { parseAddress } from "../domain/address";
-import { EARLIER_MESSAGES } from "../domain/state";
-import { isFromOwner, toMessageFacts } from "../domain/stored-facts";
+import type { ClassifyJob } from "../domain/jobs";
+import { isFromOwner } from "../domain/stored-facts";
 import { standsWithoutOverride } from "../domain/supersedes";
 import { AiStore, type LoadedFacts } from "../repositories/ai-store";
-import { classifyFacts } from "./classify-facts";
+import { LabelStore } from "../repositories/label-store";
+import {
+  type ClassifyOptions,
+  classifyFacts,
+  classifyLabels,
+} from "./classify-facts";
 import { Jev, type JevError } from "./jev";
+import { readFacts } from "./read-facts";
 
 export type ClassifyResult = "classified" | "unchanged" | "skipped";
 
 export interface ClassifierShape {
   readonly classify: (
-    accountId: MailAccountId,
-    messageId: MailMessageId
+    job: ClassifyJob
   ) => Effect.Effect<ClassifyResult, JevError | SecretBoxError>;
 }
 
@@ -24,77 +28,108 @@ export class Classifier extends Context.Tag("@avazal/ai/Classifier")<
   ClassifierShape
 >() {}
 
-const relevantMessages = (loaded: LoadedFacts) => {
-  const position = loaded.thread.findIndex(
-    (message) => message.id === loaded.message.id
-  );
-  return loaded.thread.slice(
-    Math.max(position - EARLIER_MESSAGES, 0),
-    position + 1
-  );
-};
+const now = Effect.map(Clock.currentTimeMillis, (millis) => new Date(millis));
 
 export const ClassifierLive = Layer.effect(
   Classifier,
   Effect.gen(function* () {
     const store = yield* AiStore;
-    const box = yield* SecretBox;
-    const jev = yield* Jev;
+    const labelStore = yield* LabelStore;
+    const services = Context.make(SecretBox, yield* SecretBox).pipe(
+      Context.add(Jev, yield* Jev)
+    );
 
-    const openTexts = (loaded: LoadedFacts) =>
-      Effect.forEach(
-        relevantMessages(loaded).flatMap((message) =>
-          message.sealedText === null
-            ? []
-            : [{ id: message.id, sealed: message.sealedText }]
-        ),
-        ({ id, sealed }) =>
-          Effect.map(box.open(sealed), (text) => [id, text] as const)
-      ).pipe(Effect.map((pairs) => new Map(pairs)));
+    const optionsFor = (
+      job: ClassifyJob,
+      senderEmail: string,
+      override: SenderOverride | null
+    ) =>
+      Effect.all({
+        account: labelStore.forAccount(job.accountId),
+        labelOverrides: labelStore.senderOverrides(job.accountId, senderEmail),
+      }).pipe(
+        Effect.map(
+          ({ account, labelOverrides }): ClassifyOptions => ({
+            override,
+            labels: account?.labels ?? [],
+            labelOverrides,
+          })
+        )
+      );
 
-    const classify = (accountId: MailAccountId, messageId: MailMessageId) =>
+    const relabel = (
+      job: ClassifyJob,
+      loaded: LoadedFacts,
+      options: ClassifyOptions
+    ) =>
       Effect.gen(function* () {
-        const loaded = yield* store.facts(accountId, messageId);
-        if (!loaded || isFromOwner(loaded.message)) {
-          return "skipped" as const;
-        }
-        const senderEmail = parseAddress(loaded.message.fromAddress).email;
-        const override = yield* store.override(accountId, senderEmail);
-        if (
-          override === null &&
-          standsWithoutOverride(yield* store.classification(messageId))
-        ) {
-          return "unchanged" as const;
-        }
-        const facts = toMessageFacts({
-          message: loaded.message,
-          owner: loaded.owner,
-          sentToSender: loaded.sentToSender,
-          thread: loaded.thread,
-          texts: yield* openTexts(loaded),
+        const outcome = yield* classifyLabels(
+          yield* readFacts(loaded),
+          options
+        );
+        const written = yield* labelStore.writeLabels({
+          accountId: job.accountId,
+          organizationId: loaded.organizationId,
+          messageId: job.messageId,
+          labels: outcome.labels,
+          assignments: outcome.assignments,
+          now: yield* now,
         });
-        const outcome = yield* classifyFacts(facts, { override });
+        return written ? ("classified" as const) : ("unchanged" as const);
+      });
+
+    const classifyAll = (
+      job: ClassifyJob,
+      loaded: LoadedFacts,
+      options: ClassifyOptions
+    ) =>
+      Effect.gen(function* () {
+        const outcome = yield* classifyFacts(yield* readFacts(loaded), options);
         const written = yield* store.writeClassification({
-          accountId,
+          accountId: job.accountId,
           organizationId: loaded.organizationId,
           threadId: loaded.threadId,
           classification: outcome.classification,
+          assignments: outcome.assignments,
           model: outcome.model,
-          now: new Date(yield* Clock.currentTimeMillis),
+          now: yield* now,
         });
         yield* Effect.logInfo("message classified").pipe(
           Effect.annotateLogs({
             source: outcome.classification.source,
             tab: outcome.classification.tab,
+            labels: outcome.assignments.length,
             written,
             inputTokens: outcome.usage?.input_tokens ?? 0,
           })
         );
         return written ? ("classified" as const) : ("unchanged" as const);
+      });
+
+    const classify = (job: ClassifyJob) =>
+      Effect.gen(function* () {
+        const loaded = yield* store.facts(job.accountId, job.messageId);
+        if (!loaded || isFromOwner(loaded.message)) {
+          return "skipped" as const;
+        }
+        const senderEmail = parseAddress(loaded.message.fromAddress).email;
+        const override = yield* store.override(job.accountId, senderEmail);
+        const existing = yield* store.classification(job.messageId);
+        const options = optionsFor(job, senderEmail, override);
+        if (job.labelsOnly === true && existing !== undefined) {
+          return yield* relabel(job, loaded, yield* options);
+        }
+        if (override === null && standsWithoutOverride(existing)) {
+          return "unchanged" as const;
+        }
+        return yield* classifyAll(job, loaded, yield* options);
       }).pipe(
-        Effect.provideService(Jev, jev),
+        Effect.provide(services),
         Effect.withSpan("Classifier.classify"),
-        Effect.annotateLogs({ accountId, messageId })
+        Effect.annotateLogs({
+          accountId: job.accountId,
+          messageId: job.messageId,
+        })
       );
 
     return Classifier.of({ classify });

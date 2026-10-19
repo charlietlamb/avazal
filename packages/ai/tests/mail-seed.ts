@@ -35,10 +35,11 @@ export const seedAccount = (slug: string) =>
         .insert(mailSyncState)
         .values({ accountId, organizationId, updatedAt: EPOCH });
     });
-    return { accountId, organizationId };
+    return { accountId, organizationId, userId };
   });
 
 export interface Delivery {
+  readonly bodyFetched?: boolean;
   readonly from: string;
   readonly headers?: Readonly<Record<string, string>>;
   readonly id: string;
@@ -82,11 +83,14 @@ export const deliver = (accountId: MailAccountId, delivery: Delivery) =>
         ],
         deleted: [],
         cursor: undefined,
-        synced: "all",
+        synced: delivery.bodyFetched === false ? "none" : "all",
       },
       [{ threadId: `mthr_${delivery.threadId}`, messageId }],
       at
     );
+    if (delivery.bodyFetched === false) {
+      return messageId;
+    }
     yield* store.storeBodies(
       account,
       [

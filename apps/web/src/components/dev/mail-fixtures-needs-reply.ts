@@ -1,4 +1,9 @@
 import {
+  CUSTOMERS_ID,
+  INTROS_ID,
+  INVESTORS_ID,
+} from "@/components/dev/label-fixtures";
+import {
   at,
   message,
   OWNER,
@@ -15,6 +20,7 @@ const SARAH = "Sarah Kim <sarah@harborpm.com>";
 export const NEEDS_REPLY = [
   thread("mthr_maya", {
     from: MAYA,
+    labels: [INVESTORS_ID],
     subject: "Partner meeting next week?",
     tab: "needs_reply",
     unread: true,
@@ -29,6 +35,7 @@ export const NEEDS_REPLY = [
   }),
   thread("mthr_daniel", {
     from: DANIEL,
+    labels: [CUSTOMERS_ID],
     subject: "Pilot contract redlines",
     tab: "needs_reply",
     unread: true,
@@ -86,6 +93,11 @@ export const NEEDS_REPLY = [
   }),
   thread("mthr_priya", {
     from: PRIYA,
+    labels: [INTROS_ID, CUSTOMERS_ID],
+    labelOverrides: [
+      { labelId: CUSTOMERS_ID, mode: "always" },
+      { labelId: INVESTORS_ID, mode: "never" },
+    ],
     subject: "Intro: Avazal and Lumen Health",
     tab: "needs_reply",
     unread: true,
@@ -100,6 +112,7 @@ export const NEEDS_REPLY = [
   }),
   thread("mthr_sarah", {
     from: SARAH,
+    labels: [CUSTOMERS_ID],
     subject: "Harbor PM call notes",
     tab: "needs_reply",
     messages: [

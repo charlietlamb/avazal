@@ -1,5 +1,10 @@
-import type { ThreadDetail, ThreadRow } from "@avazal/schema/mail-ai";
+import type {
+  SmartLabel,
+  ThreadDetail,
+  ThreadRow,
+} from "@avazal/schema/mail-ai";
 import { CaretDownIcon, CaretUpIcon } from "@phosphor-icons/react";
+import { LabelChipMenu } from "@/components/mail/label-chip-menu";
 import { ReaderHeader } from "@/components/mail/reader-header";
 import { StepLink } from "@/components/mail/step-link";
 import { TabChipMenu } from "@/components/mail/tab-chip-menu";
@@ -8,12 +13,14 @@ import { threadPosition } from "@/mail/thread-navigation";
 
 export function ReaderBar({
   detail,
+  labels,
   threads,
 }: {
   readonly detail: ThreadDetail;
+  readonly labels: readonly SmartLabel[];
   readonly threads: readonly ThreadRow[];
 }) {
-  const { overrideFailed } = useMailActions();
+  const { labelFailed, overrideFailed } = useMailActions();
   const { index, total, next, previous } = threadPosition(
     threads,
     detail.thread.id
@@ -22,11 +29,12 @@ export function ReaderBar({
     <ReaderHeader
       actions={
         <>
-          {overrideFailed ? (
+          {overrideFailed || labelFailed ? (
             <span className="text-destructive text-xs leading-4">
               Couldn't save that change
             </span>
           ) : null}
+          <LabelChipMenu detail={detail} labels={labels} />
           <TabChipMenu detail={detail} />
         </>
       }

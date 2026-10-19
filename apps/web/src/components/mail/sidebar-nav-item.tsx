@@ -1,4 +1,3 @@
-import type { Tab } from "@avazal/schema/mail-ai";
 import {
   SidebarMenuButton,
   SidebarMenuItem,
@@ -6,28 +5,29 @@ import {
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 import { MailLink } from "@/components/mail/mail-link";
+import type { MailTarget } from "@/mail/mail-navigation";
 
 export function SidebarNavItem({
   active = false,
   count,
   emphasis = false,
   label,
+  go,
   marker,
-  tab,
 }: {
   readonly active?: boolean;
   readonly count: number | undefined;
   readonly emphasis?: boolean;
+  readonly go: MailTarget;
   readonly label: string;
   readonly marker: ReactNode;
-  readonly tab: Tab;
 }) {
   return (
     <SidebarMenuItem>
       <SidebarMenuButton
         className="h-[30px] gap-[9px] rounded-md px-2 text-[13px] text-ink-secondary leading-4 data-active:font-medium data-active:text-ink [&_svg]:size-[15px]"
         isActive={active}
-        render={<MailLink go={{ tab }} />}
+        render={<MailLink go={go} />}
       >
         <span className="flex w-[15px] shrink-0 justify-center">{marker}</span>
         <span className="flex-1 truncate">{label}</span>

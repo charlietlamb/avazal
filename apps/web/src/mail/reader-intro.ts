@@ -1,6 +1,8 @@
-import type { Tab, TabCounts } from "@avazal/schema/mail-ai";
+import type { InboxPage } from "@avazal/schema/mail";
+import type { SmartLabel, Tab, TabCounts } from "@avazal/schema/mail-ai";
+import { isLabelView, type MailView } from "@/mail/mail-view";
 
-interface ReaderIntro {
+export interface ReaderIntro {
   readonly browsable: boolean;
   readonly subtitle: string;
   readonly title: string;
@@ -52,3 +54,26 @@ const INTROS: Record<Tab, (counts: TabCounts) => ReaderIntro> = {
 };
 
 export const readerIntro = (tab: Tab, counts: TabCounts) => INTROS[tab](counts);
+
+const labelIntro = (label: SmartLabel, count: number): ReaderIntro => ({
+  title:
+    count === 0
+      ? `Nothing labeled ${label.name}`
+      : `${plural(count, "thread", "threads")} in ${label.name}`,
+  subtitle: "Avazal applies this label from your description",
+  browsable: count > 0,
+});
+
+export const viewIntro = (
+  view: MailView,
+  label: SmartLabel | null,
+  page: InboxPage | null
+): ReaderIntro | null => {
+  if (!page?.mailboxes.length) {
+    return null;
+  }
+  if (!isLabelView(view)) {
+    return readerIntro(view.tab, page.counts);
+  }
+  return label ? labelIntro(label, page.threads.length) : null;
+};

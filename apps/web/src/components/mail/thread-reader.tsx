@@ -1,15 +1,21 @@
-import type { ThreadDetail, ThreadRow } from "@avazal/schema/mail-ai";
+import type {
+  SmartLabel,
+  ThreadDetail,
+  ThreadRow,
+} from "@avazal/schema/mail-ai";
 import { ReaderBar } from "@/components/mail/reader-bar";
 import { ThreadFooter } from "@/components/mail/thread-footer";
 import { ThreadMessages } from "@/components/mail/thread-messages";
 
 export function ThreadReader({
   detail,
+  labels,
   now,
   ownerEmail,
   threads,
 }: {
   readonly detail: ThreadDetail;
+  readonly labels: readonly SmartLabel[];
   readonly now: Date;
   readonly ownerEmail: string | null;
   readonly threads: readonly ThreadRow[];
@@ -17,7 +23,7 @@ export function ThreadReader({
   const owner = { email: ownerEmail };
   return (
     <>
-      <ReaderBar detail={detail} threads={threads} />
+      <ReaderBar detail={detail} labels={labels} threads={threads} />
       <article className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto pt-8 pr-10 pb-10 pl-10 xl:pr-[120px]">
         <div className="flex max-w-[660px] flex-col gap-5">
           <h1 className="text-balance font-semibold text-[24px] text-ink leading-[30px] tracking-[-0.02em]">

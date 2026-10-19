@@ -1,4 +1,5 @@
 import type {
+  SmartLabelId,
   ThreadDetail,
   ThreadMessage,
   ThreadRow,
@@ -39,6 +40,8 @@ export const message = (
 
 interface ThreadInput {
   readonly from: string;
+  readonly labelOverrides?: ThreadDetail["sender"]["labelOverrides"];
+  readonly labels?: readonly SmartLabelId[];
   readonly messages: readonly ThreadMessage[];
   readonly override?: ThreadDetail["sender"]["override"];
   readonly subject: string;
@@ -54,8 +57,10 @@ export const thread = (
   id: string,
   {
     from,
+    labels = [],
     messages,
     override = null,
+    labelOverrides = [],
     subject,
     tab,
     unread = false,
@@ -72,8 +77,9 @@ export const thread = (
     unread,
     lastMessageAt: messages.at(-1)?.sentAt ?? FIXTURE_NOW,
     tab,
+    labels,
     ...(waiting ? { waiting } : {}),
   },
-  sender: { email: emailOf(from), override },
+  sender: { email: emailOf(from), override, labelOverrides },
   messages,
 });

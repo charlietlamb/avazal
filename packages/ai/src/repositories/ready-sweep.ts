@@ -3,9 +3,8 @@ import {
   mailAccount,
   mailClassification,
   mailMessage,
-  mailMessageBody,
 } from "@avazal/db/schema";
-import { and, asc, eq, gt, inArray, isNull, lt, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, lt, sql } from "drizzle-orm";
 
 type Db = typeof Database.Service;
 
@@ -21,7 +20,6 @@ export const unclassifiedReady = (db: Db, window: SweepWindow) =>
   db
     .select({ accountId: mailMessage.accountId, messageId: mailMessage.id })
     .from(mailMessage)
-    .innerJoin(mailMessageBody, eq(mailMessageBody.messageId, mailMessage.id))
     .innerJoin(mailAccount, eq(mailAccount.id, mailMessage.accountId))
     .leftJoin(
       mailClassification,
@@ -30,11 +28,12 @@ export const unclassifiedReady = (db: Db, window: SweepWindow) =>
     .where(
       and(
         isNull(mailClassification.messageId),
+        eq(mailMessage.needsBody, false),
         inArray(mailAccount.status, [...ACTIVE_STATUSES]),
         gt(mailMessage.internalDate, window.since),
         lt(mailMessage.syncedAt, window.syncedBefore),
         sql`NOT ('SENT' = ANY(${mailMessage.providerLabels}))`
       )
     )
-    .orderBy(asc(mailMessage.internalDate))
+    .orderBy(desc(mailMessage.internalDate))
     .limit(window.limit);

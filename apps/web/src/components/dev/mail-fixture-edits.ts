@@ -1,0 +1,103 @@
+import type {
+  SenderOverride,
+  SmartLabelId,
+  ThreadDetail,
+} from "@avazal/schema/mail-ai";
+import {
+  type LabelChoice,
+  withLabel,
+  withThreadLabel,
+} from "@/mail/thread-labels";
+
+interface LabelToggle {
+  readonly choice: LabelChoice;
+  readonly labelId: SmartLabelId;
+}
+
+type LabelToggles = readonly LabelToggle[];
+
+export interface FixtureEdits {
+  readonly labels: Readonly<Record<string, LabelToggles>>;
+  readonly overrides: Readonly<Record<string, SenderOverride | null>>;
+}
+
+export const NO_EDITS: FixtureEdits = { labels: {}, overrides: {} };
+
+const withOverride = (
+  detail: ThreadDetail,
+  override: SenderOverride | null | undefined
+): ThreadDetail => {
+  if (override === undefined) {
+    return detail;
+  }
+  const tab = override?._tag === "Move" ? override.tab : detail.thread.tab;
+  return {
+    ...detail,
+    thread: { ...detail.thread, tab },
+    sender: { ...detail.sender, override },
+  };
+};
+
+const withAvazalDecision = (
+  current: ThreadDetail,
+  base: ThreadDetail,
+  labelId: SmartLabelId
+): ThreadDetail => {
+  const cleared = withThreadLabel(current, labelId, null);
+  return {
+    ...cleared,
+    thread: {
+      ...cleared.thread,
+      labels: withLabel(
+        cleared.thread.labels,
+        labelId,
+        base.thread.labels.includes(labelId)
+      ),
+    },
+  };
+};
+
+const withToggles = (
+  detail: ThreadDetail,
+  toggles: LabelToggles | undefined
+): ThreadDetail =>
+  (toggles ?? []).reduce(
+    (current, { labelId, choice }) =>
+      choice === null
+        ? withAvazalDecision(current, detail, labelId)
+        : withThreadLabel(current, labelId, choice),
+    detail
+  );
+
+export const applyEdits = (
+  detail: ThreadDetail,
+  edits: FixtureEdits
+): ThreadDetail => {
+  const email = detail.sender.email;
+  return withToggles(
+    withOverride(detail, edits.overrides[email]),
+    edits.labels[email]
+  );
+};
+
+export const editOverride = (
+  edits: FixtureEdits,
+  email: string,
+  override: SenderOverride | null
+): FixtureEdits => ({
+  ...edits,
+  overrides: { ...edits.overrides, [email]: override },
+});
+
+export const editLabel = (
+  edits: FixtureEdits,
+  email: string,
+  labelId: SmartLabelId,
+  choice: LabelChoice
+): FixtureEdits => ({
+  ...edits,
+  labels: {
+    ...edits.labels,
+    [email]: [...(edits.labels[email] ?? []), { labelId, choice }],
+  },
+});

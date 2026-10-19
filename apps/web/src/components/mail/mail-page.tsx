@@ -1,40 +1,44 @@
-import type { Tab } from "@avazal/schema/mail-ai";
 import { MailScreen } from "@/components/mail/mail-screen";
 import { connectGmail, useSessionUserName } from "@/lib/auth-client";
 import { useMailNavigate } from "@/mail/mail-navigation";
+import type { MailView } from "@/mail/mail-view";
 import { useMailData } from "@/mail/use-mail-data";
 import { useMailEvents } from "@/mail/use-mail-events";
 import { useSenderOverride } from "@/mail/use-sender-override";
+import { useThreadLabel } from "@/mail/use-thread-label";
 
 export function MailPage({
-  tab,
   threadId,
+  view,
 }: {
-  readonly tab: Tab;
   readonly threadId: string | null;
+  readonly view: MailView;
 }) {
   const now = useMailEvents();
   const navigate = useMailNavigate();
   const userName = useSessionUserName();
-  const { inbox, thread, retry } = useMailData(tab, threadId);
+  const { inbox, thread, retry } = useMailData(view, threadId);
   const override = useSenderOverride({
     onSkipped: () => navigate({ thread: undefined }),
   });
+  const label = useThreadLabel();
   return (
     <MailScreen
       actions={{
         connect: connectGmail,
+        labelFailed: label.failed,
         overrideFailed: override.failed,
         overridePending: override.pending,
         retry,
+        setLabel: label.setLabel,
         setOverride: override.setOverride,
       }}
       inbox={inbox}
       now={now}
-      tab={tab}
       thread={thread}
       threadId={threadId}
       userName={userName}
+      view={view}
     />
   );
 }

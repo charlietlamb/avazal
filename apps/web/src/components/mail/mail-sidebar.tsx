@@ -1,32 +1,37 @@
-import type { TabCounts } from "@avazal/schema/mail-ai";
+import type { InboxPage } from "@avazal/schema/mail";
 import { Sidebar } from "@avazal/ui/components/ui/sidebar";
 import { SidebarMenu } from "@avazal/ui/components/ui/sidebar-menu";
 import { TrayIcon } from "@phosphor-icons/react";
+import { LabelDot } from "@/components/mail/label-dot";
 import { SidebarBrand } from "@/components/mail/sidebar-brand";
 import { SidebarNavItem } from "@/components/mail/sidebar-nav-item";
 import { SidebarUser } from "@/components/mail/sidebar-user";
 import { TabDot } from "@/components/mail/tab-dot";
+import { isLabelView, type MailView } from "@/mail/mail-view";
 import { TAB_ORDER, TABS } from "@/mail/tabs";
 
 export function MailSidebar({
-  counts,
+  page,
   userName,
+  view,
 }: {
-  readonly counts: TabCounts | null;
+  readonly page: InboxPage | null;
   readonly userName: string | null;
+  readonly view: MailView;
 }) {
+  const counts = page?.counts;
   return (
     <Sidebar className="p-0" collapsible="offcanvas" variant="inset">
       <div className="flex h-full flex-col gap-4 px-2 pb-2.5">
         <SidebarBrand />
         <SidebarMenu>
           <SidebarNavItem
-            active
+            active={!isLabelView(view)}
             count={counts?.needs_reply}
             emphasis
+            go={{ tab: "needs_reply" }}
             label="Inbox"
             marker={<TrayIcon className="text-ink-secondary" />}
-            tab="needs_reply"
           />
         </SidebarMenu>
         <div className="flex flex-col gap-px">
@@ -35,10 +40,20 @@ export function MailSidebar({
             {TAB_ORDER.map((tab) => (
               <SidebarNavItem
                 count={counts?.[tab]}
+                go={{ tab }}
                 key={tab}
                 label={TABS[tab].label}
                 marker={<TabDot tab={tab} />}
-                tab={tab}
+              />
+            ))}
+            {page?.labels.map((label) => (
+              <SidebarNavItem
+                active={isLabelView(view) && view.label === label.id}
+                count={page.labelCounts[label.id] ?? 0}
+                go={{ label: label.id }}
+                key={label.id}
+                label={label.name}
+                marker={<LabelDot color={label.color} />}
               />
             ))}
           </SidebarMenu>

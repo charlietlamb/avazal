@@ -82,7 +82,7 @@ export const InboxPage = Schema.Struct({
   threads: Schema.Array(ThreadRow),
   counts: TabCounts,
   labels: Schema.Array(SmartLabel),
-  labelCounts: Schema.Record({ key: Schema.String, value: Schema.Number }),
+  labelCounts: Schema.Record({ key: SmartLabelId, value: Schema.Number }),
 });
 export type InboxPage = typeof InboxPage.Type;
 
@@ -116,6 +116,18 @@ export class InboxApi extends HttpApiGroup.make("inbox")
   )
   .middleware(Authentication) {}
 
+export class LabelLimitReached extends Schema.TaggedError<LabelLimitReached>()(
+  "LabelLimitReached",
+  {},
+  HttpApiSchema.annotations({ status: 409 })
+) {}
+
+export class LabelNameTaken extends Schema.TaggedError<LabelNameTaken>()(
+  "LabelNameTaken",
+  {},
+  HttpApiSchema.annotations({ status: 409 })
+) {}
+
 const LabelPath = Schema.Struct({ labelId: SmartLabelId });
 
 export class LabelsApi extends HttpApiGroup.make("labels")
@@ -128,7 +140,8 @@ export class LabelsApi extends HttpApiGroup.make("labels")
     HttpApiEndpoint.post("create", "/v1/mail/labels")
       .setPayload(SmartLabelInput)
       .addSuccess(SmartLabel, { status: 201 })
-      .addError(HttpApiError.Conflict)
+      .addError(LabelLimitReached)
+      .addError(LabelNameTaken)
   )
   .add(
     HttpApiEndpoint.put("update", "/v1/mail/labels/:labelId")
@@ -136,7 +149,7 @@ export class LabelsApi extends HttpApiGroup.make("labels")
       .setPayload(SmartLabelInput)
       .addSuccess(SmartLabel)
       .addError(HttpApiError.NotFound)
-      .addError(HttpApiError.Conflict)
+      .addError(LabelNameTaken)
   )
   .add(
     HttpApiEndpoint.del("remove", "/v1/mail/labels/:labelId")

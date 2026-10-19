@@ -1,14 +1,18 @@
 import { describe, expect, test } from "bun:test";
 import { Schema } from "effect";
-import { InboxPage } from "../src/mail";
+import { InboxPage, LabelLimitReached, LabelNameTaken } from "../src/mail";
 import {
   Classification,
+  LabelPreview,
   Probability,
   SenderOverride,
   SenderOverrideRequest,
+  SmartLabel,
+  SmartLabelInput,
   StoredTab,
   Tab,
   ThreadDetail,
+  ThreadLabelRequest,
   ThreadRow,
 } from "../src/mail-ai";
 
@@ -28,6 +32,7 @@ const rowJson = {
   unread: true,
   lastMessageAt: "2026-10-18T09:58:00.000Z",
   tab: "waiting",
+  labels: ["slbl_investors"],
   waiting: { since: "2026-10-15T09:00:00.000Z", typicalReplyHours: null },
 };
 
@@ -69,13 +74,14 @@ describe("mail-ai schemas", () => {
     ).toBe("Left");
   });
 
-  test("Classification round-trips with a null needsReply", () => {
+  test("Classification round-trips with a null needsReply and label probabilities", () => {
     const { decoded, encoded } = roundTrip(Classification, {
       messageId: "mmsg_1",
       tab: "other",
       source: "jev",
       fromPerson: 0.8,
       needsReply: null,
+      labels: [{ labelId: "slbl_investors", probability: 0.91 }],
     });
     expect(decoded).toBeInstanceOf(Classification);
     expect(encoded).toEqual({
@@ -84,7 +90,14 @@ describe("mail-ai schemas", () => {
       source: "jev",
       fromPerson: 0.8,
       needsReply: null,
+      labels: [{ labelId: "slbl_investors", probability: 0.91 }],
     });
+    expect(
+      Schema.decodeUnknownEither(Classification)({
+        ...(encoded as object),
+        labels: [{ labelId: "investors", probability: 0.91 }],
+      })._tag
+    ).toBe("Left");
   });
 
   test("ThreadRow decodes dates and encodes them back to ISO strings", () => {
@@ -108,14 +121,32 @@ describe("mail-ai schemas", () => {
       ],
       threads: [rowJson],
       counts: { needs_reply: 3, waiting: 1, updates: 12, other: 4 },
+      labels: [
+        {
+          id: "slbl_investors",
+          name: "Investors",
+          description: "Investors writing about the company.",
+          color: "violet",
+        },
+      ],
+      labelCounts: { slbl_investors: 2 },
     };
     expect(roundTrip(InboxPage, page).encoded).toEqual(page);
+    const { labelCounts } = Schema.decodeUnknownSync(InboxPage)({
+      ...page,
+      labelCounts: { investors: 2, slbl_hiring: 1 },
+    });
+    expect(Object.entries(labelCounts)).toEqual([["slbl_hiring", 1]]);
   });
 
   test("ThreadDetail round-trips the sender override and messages", () => {
     const detail = {
       thread: rowJson,
-      sender: { email: "maya@fund.example", override: { _tag: "SkipInbox" } },
+      sender: {
+        email: "maya@fund.example",
+        override: { _tag: "SkipInbox" },
+        labelOverrides: [{ labelId: "slbl_investors", mode: "always" }],
+      },
       messages: [
         {
           id: "mmsg_1",
@@ -138,6 +169,100 @@ describe("mail-ai schemas", () => {
     ).toEqual({
       decoded: { accountId: "macc_1", override: null },
       encoded: { accountId: "macc_1", override: null },
+    });
+  });
+
+  test("SmartLabelInput trims name and description and caps their lengths", () => {
+    const decode = Schema.decodeUnknownEither(SmartLabelInput);
+    const valid = {
+      name: "  Hiring ",
+      description: " Candidates and recruiters. ",
+      color: "teal",
+    };
+
+    expect(Schema.decodeUnknownSync(SmartLabelInput)(valid)).toEqual({
+      name: "Hiring",
+      description: "Candidates and recruiters.",
+      color: "teal",
+    });
+    expect(decode({ ...valid, name: "x".repeat(32) })._tag).toBe("Right");
+    expect(decode({ ...valid, name: "x".repeat(33) })._tag).toBe("Left");
+    expect(decode({ ...valid, name: "   " })._tag).toBe("Left");
+    expect(decode({ ...valid, description: "y".repeat(500) })._tag).toBe(
+      "Right"
+    );
+    expect(decode({ ...valid, description: "y".repeat(501) })._tag).toBe(
+      "Left"
+    );
+  });
+
+  test("LabelColor accepts only the palette", () => {
+    const decode = Schema.decodeUnknownEither(SmartLabelInput);
+    const withColor = (color: string) =>
+      decode({ name: "Hiring", description: "Candidates.", color })._tag;
+
+    expect(
+      [
+        "gray",
+        "red",
+        "orange",
+        "yellow",
+        "green",
+        "teal",
+        "blue",
+        "violet",
+        "pink",
+      ].map(withColor)
+    ).toEqual(new Array(9).fill("Right"));
+    expect(withColor("purple")).toBe("Left");
+  });
+
+  test("SmartLabel round-trips and requires an slbl_ id", () => {
+    const label = {
+      id: "slbl_hiring",
+      name: "Hiring",
+      description: "Candidates.",
+      color: "teal",
+    };
+    const { decoded, encoded } = roundTrip(SmartLabel, label);
+
+    expect(decoded).toBeInstanceOf(SmartLabel);
+    expect(encoded).toEqual(label);
+    expect(
+      Schema.decodeUnknownEither(SmartLabel)({ ...label, id: "lbl_hiring" })
+        ._tag
+    ).toBe("Left");
+  });
+
+  test("LabelPreview and ThreadLabelRequest round-trip", () => {
+    const preview = {
+      scanned: 50,
+      matches: [
+        {
+          messageId: "mmsg_1",
+          threadId: "mthr_1",
+          subject: "Interview Tuesday?",
+          from: "Maya",
+          probability: 0.92,
+        },
+      ],
+    };
+
+    expect(roundTrip(LabelPreview, preview).encoded).toEqual(preview);
+    expect(roundTrip(ThreadLabelRequest, { apply: false }).encoded).toEqual({
+      apply: false,
+    });
+    expect(roundTrip(ThreadLabelRequest, { apply: null }).encoded).toEqual({
+      apply: null,
+    });
+  });
+
+  test("the two label conflicts encode as distinct tagged errors", () => {
+    expect(
+      Schema.encodeSync(LabelLimitReached)(new LabelLimitReached())
+    ).toEqual({ _tag: "LabelLimitReached" });
+    expect(Schema.encodeSync(LabelNameTaken)(new LabelNameTaken())).toEqual({
+      _tag: "LabelNameTaken",
     });
   });
 });

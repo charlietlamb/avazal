@@ -1,11 +1,16 @@
 import type { InboxMailbox, InboxPage } from "@avazal/schema/mail";
 import type {
-  SenderOverride,
+  SmartLabel,
   Tab,
   TabCounts,
   ThreadDetail,
 } from "@avazal/schema/mail-ai";
+import { FIXTURE_LABELS } from "@/components/dev/label-fixtures";
 import { ACCOUNT_ID } from "@/components/dev/mail-fixture-builders";
+import {
+  applyEdits,
+  type FixtureEdits,
+} from "@/components/dev/mail-fixture-edits";
 import {
   OTHER,
   UPDATES,
@@ -13,9 +18,11 @@ import {
 } from "@/components/dev/mail-fixtures-elsewhere";
 import { NEEDS_REPLY } from "@/components/dev/mail-fixtures-needs-reply";
 import type { InboxState, ThreadState } from "@/mail/mail-state";
+import { isLabelView, type MailView } from "@/mail/mail-view";
 
 export const FIXTURE_STATES = [
   "default",
+  "no-labels",
   "empty",
   "disconnected",
   "reconnect",
@@ -26,10 +33,6 @@ export const FIXTURE_STATES = [
   "thread-missing",
 ] as const;
 export type FixtureState = (typeof FIXTURE_STATES)[number];
-
-export type FixtureOverrides = Readonly<
-  Record<string, SenderOverride | null | undefined>
->;
 
 const DETAILS: readonly ThreadDetail[] = [
   ...NEEDS_REPLY,
@@ -45,24 +48,8 @@ const mailbox = (status: string): InboxMailbox => ({
   statusReason: null,
 });
 
-const withOverride = (
-  detail: ThreadDetail,
-  overrides: FixtureOverrides
-): ThreadDetail => {
-  const override = overrides[detail.sender.email];
-  if (override === undefined) {
-    return detail;
-  }
-  const tab = override?._tag === "Move" ? override.tab : detail.thread.tab;
-  return {
-    ...detail,
-    thread: { ...detail.thread, tab },
-    sender: { ...detail.sender, override },
-  };
-};
-
-const listed = (overrides: FixtureOverrides) =>
-  DETAILS.map((detail) => withOverride(detail, overrides)).filter(
+const listed = (edits: FixtureEdits) =>
+  DETAILS.map((detail) => applyEdits(detail, edits)).filter(
     (detail) => detail.sender.override?._tag !== "SkipInbox"
   );
 
@@ -77,22 +64,49 @@ const countsOf = (details: readonly ThreadDetail[]): TabCounts => {
   };
 };
 
-const pageFor = (
-  tab: Tab,
+const labelCountsOf = (
   details: readonly ThreadDetail[],
-  mailboxes: readonly InboxMailbox[]
+  labels: readonly SmartLabel[]
+) =>
+  Object.fromEntries(
+    labels.map((label) => [
+      label.id,
+      details.filter((detail) => detail.thread.labels.includes(label.id))
+        .length,
+    ])
+  );
+
+const inView = (view: MailView) => (detail: ThreadDetail) =>
+  isLabelView(view)
+    ? detail.thread.labels.includes(view.label)
+    : detail.thread.tab === view.tab;
+
+const pageFor = (
+  view: MailView,
+  details: readonly ThreadDetail[],
+  mailboxes: readonly InboxMailbox[],
+  labels: readonly SmartLabel[] = FIXTURE_LABELS
 ): InboxPage => ({
   mailboxes,
-  threads: details
-    .filter((detail) => detail.thread.tab === tab)
-    .map((detail) => detail.thread),
+  threads: details.filter(inView(view)).map((detail) => detail.thread),
   counts: countsOf(details),
+  labels,
+  labelCounts: labelCountsOf(details, labels),
 });
+
+const withoutLabel = (detail: ThreadDetail): ThreadDetail => ({
+  ...detail,
+  thread: { ...detail.thread, labels: [] },
+  sender: { ...detail.sender, labelOverrides: [] },
+});
+
+const withoutLabels = (details: readonly ThreadDetail[]) =>
+  details.map(withoutLabel);
 
 export const fixtureInbox = (
   state: FixtureState,
-  tab: Tab,
-  overrides: FixtureOverrides
+  view: MailView,
+  edits: FixtureEdits
 ): InboxState => {
   switch (state) {
     case "loading":
@@ -100,18 +114,28 @@ export const fixtureInbox = (
     case "error":
       return { status: "error" };
     case "empty":
-      return { status: "ready", page: pageFor(tab, [], [mailbox("Live")]) };
+      return { status: "ready", page: pageFor(view, [], [mailbox("Live")]) };
     case "disconnected":
-      return { status: "ready", page: pageFor(tab, [], []) };
+      return { status: "ready", page: pageFor(view, [], []) };
+    case "no-labels":
+      return {
+        status: "ready",
+        page: pageFor(
+          view,
+          withoutLabels(listed(edits)),
+          [mailbox("Live")],
+          []
+        ),
+      };
     case "reconnect":
       return {
         status: "ready",
-        page: pageFor(tab, listed(overrides), [mailbox("ReauthRequired")]),
+        page: pageFor(view, listed(edits), [mailbox("ReauthRequired")]),
       };
     default:
       return {
         status: "ready",
-        page: pageFor(tab, listed(overrides), [mailbox("Live")]),
+        page: pageFor(view, listed(edits), [mailbox("Live")]),
       };
   }
 };
@@ -119,7 +143,7 @@ export const fixtureInbox = (
 export const fixtureThread = (
   state: FixtureState,
   threadId: string | null,
-  overrides: FixtureOverrides
+  edits: FixtureEdits
 ): ThreadState => {
   if (threadId === null) {
     return { status: "closed" };
@@ -134,5 +158,9 @@ export const fixtureThread = (
   if (state === "thread-missing" || !detail) {
     return { status: "missing" };
   }
-  return { status: "ready", detail: withOverride(detail, overrides) };
+  const edited = applyEdits(detail, edits);
+  return {
+    status: "ready",
+    detail: state === "no-labels" ? withoutLabel(edited) : edited,
+  };
 };

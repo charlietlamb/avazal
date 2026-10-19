@@ -1,20 +1,22 @@
 import type { InboxPage } from "@avazal/schema/mail";
-import type { Tab } from "@avazal/schema/mail-ai";
+import type { SmartLabelId } from "@avazal/schema/mail-ai";
 import { ConnectPrompt } from "@/components/mail/connect-prompt";
 import { MailboxNotices } from "@/components/mail/mailbox-notices";
 import { ThreadRow } from "@/components/mail/thread-row";
-import { TABS } from "@/mail/tabs";
+import { appliedLabels } from "@/mail/thread-labels";
 
 export function ThreadList({
+  empty,
   page,
   now,
   selectedId,
-  tab,
+  viewLabelId,
 }: {
+  readonly empty: string;
   readonly page: InboxPage;
   readonly now: Date;
   readonly selectedId: string | null;
-  readonly tab: Tab;
+  readonly viewLabelId: SmartLabelId | null;
 }) {
   if (page.mailboxes.length === 0) {
     return <ConnectPrompt />;
@@ -24,12 +26,15 @@ export function ThreadList({
       <MailboxNotices mailboxes={page.mailboxes} />
       {page.threads.length === 0 ? (
         <p className="px-3 py-2.5 text-[13px] text-ink-faint leading-[18px]">
-          {TABS[tab].empty}
+          {empty}
         </p>
       ) : null}
       {page.threads.map((thread) => (
         <ThreadRow
           key={thread.id}
+          labels={appliedLabels(thread.labels, page.labels).filter(
+            (label) => label.id !== viewLabelId
+          )}
           now={now}
           selected={thread.id === selectedId}
           thread={thread}

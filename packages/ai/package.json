@@ -14,7 +14,10 @@
     "./jev": "./src/services/jev.ts",
     "./jev-memory": "./src/services/jev-memory.ts",
     "./ready-messages": "./src/services/ready-messages-live.ts",
-    "./test-ai-queue": "./src/services/test-ai-queue.ts"
+    "./test-ai-queue": "./src/services/test-ai-queue.ts",
+    "./label-errors": "./src/domain/label-errors.ts",
+    "./label-store": "./src/repositories/label-store.ts",
+    "./smart-labels": "./src/services/smart-labels.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",
@@ -25,6 +28,7 @@
   "dependencies": {
     "@avazal/auth": "workspace:*",
     "@avazal/db": "workspace:*",
+    "@avazal/ids": "workspace:*",
     "@avazal/jobs": "workspace:*",
     "@avazal/mail": "workspace:*",
     "@avazal/schema": "workspace:*",
@@ -36,6 +40,7 @@
     "@avazal/gmail": "workspace:*",
     "@avazal/gmail-fake": "workspace:*",
     "@avazal/testing": "workspace:*",
+    "@aws-sdk/client-sqs": "catalog:",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
     "typescript": "catalog:"

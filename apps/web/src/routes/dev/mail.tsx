@@ -7,6 +7,7 @@ import { MailPreview } from "@/components/dev/mail-preview";
 import {
   type MailSearch,
   type MailSearchInput,
+  mailView,
   validateMailSearch,
 } from "@/mail/mail-search";
 
@@ -28,6 +29,12 @@ export const Route = createFileRoute("/dev/mail")({
 });
 
 function DevMailRoute() {
-  const { state, tab, thread } = Route.useSearch();
-  return <MailPreview state={state} tab={tab} threadId={thread ?? null} />;
+  const search = Route.useSearch();
+  return (
+    <MailPreview
+      state={search.state}
+      threadId={search.thread ?? null}
+      view={mailView(search)}
+    />
+  );
 }

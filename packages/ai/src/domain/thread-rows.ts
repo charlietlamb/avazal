@@ -1,5 +1,6 @@
 import type {
   SenderOverride,
+  SmartLabelId,
   StoredTab,
   Tab,
   TabCounts,
@@ -12,6 +13,7 @@ export interface ThreadFacts {
   readonly accountId: string;
   readonly counterpart: string;
   readonly id: string;
+  readonly labels: readonly SmartLabelId[];
   readonly lastMessageAt: Date;
   readonly latestInboundTab: StoredTab | null;
   readonly override: SenderOverride | null;
@@ -45,11 +47,24 @@ export const toThreadRow = (
     unread: facts.unread,
     lastMessageAt: facts.lastMessageAt,
     tab,
+    labels: facts.labels,
     ...(tab === "waiting" && facts.ownerSentLastAt !== null
       ? { waiting: { since: facts.ownerSentLastAt, typicalReplyHours: null } }
       : {}),
   };
 };
+
+export interface InboxView {
+  readonly label: SmartLabelId | undefined;
+  readonly limit: number;
+  readonly tab: Tab;
+}
+
+export interface InboxRows {
+  readonly counts: TabCounts;
+  readonly labelCounts: Readonly<Record<SmartLabelId, number>>;
+  readonly threads: readonly ThreadRow[];
+}
 
 const emptyCounts = (): Record<Tab, number> => ({
   needs_reply: 0,
@@ -58,19 +73,37 @@ const emptyCounts = (): Record<Tab, number> => ({
   other: 0,
 });
 
-export const tabPage = (
+const inView = (view: InboxView) => (row: ThreadRow) =>
+  view.label === undefined
+    ? row.tab === view.tab
+    : row.labels.includes(view.label);
+
+export const inboxRows = (
   threads: readonly ThreadFacts[],
   now: Date,
-  tab: Tab,
-  limit: number
-): { readonly counts: TabCounts; readonly threads: readonly ThreadRow[] } => {
-  const rows = threads.flatMap((facts) => toThreadRow(facts, now) ?? []);
+  view: InboxView,
+  ownLabels: readonly SmartLabelId[]
+): InboxRows => {
+  const owned = new Set(ownLabels);
+  const rows = threads.flatMap((facts) => {
+    const row = toThreadRow(facts, now);
+    return row === null
+      ? []
+      : [{ ...row, labels: row.labels.filter((id) => owned.has(id)) }];
+  });
   const counts = emptyCounts();
+  const labelCounts: Record<SmartLabelId, number> = Object.fromEntries(
+    ownLabels.map((id) => [id, 0])
+  );
   for (const row of rows) {
     counts[row.tab] += 1;
+    for (const id of row.labels) {
+      labelCounts[id] = (labelCounts[id] ?? 0) + 1;
+    }
   }
   return {
     counts,
-    threads: rows.filter((row) => row.tab === tab).slice(0, limit),
+    labelCounts,
+    threads: rows.filter(inView(view)).slice(0, view.limit),
   };
 };

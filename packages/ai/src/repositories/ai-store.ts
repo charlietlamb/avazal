@@ -3,7 +3,11 @@ import { mailAccount } from "@avazal/db/schema";
 import type { MailAccountId } from "@avazal/mail/account";
 import type { MailMessageId } from "@avazal/mail/events";
 import type { InboxMailbox } from "@avazal/schema/mail";
-import { SenderOverride, StoredTab } from "@avazal/schema/mail-ai";
+import {
+  SenderOverride,
+  type SmartLabelId,
+  StoredTab,
+} from "@avazal/schema/mail-ai";
 import { and, asc, eq, ne } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { parseAddress } from "../domain/address";
@@ -106,6 +110,7 @@ const toThreadFacts = (row: ThreadFactsRow): ThreadFacts => ({
     row.classified_tab === null ? null : decodeTab(row.classified_tab),
   override:
     row.override_action === null ? null : decodeOverride(row.override_action),
+  labels: row.label_ids as readonly SmartLabelId[],
 });
 
 export const AiStoreLive = Layer.effect(

@@ -8,6 +8,7 @@ export interface ThreadFactsRow {
   readonly classified_tab: string | null;
   readonly counterpart_from: string;
   readonly id: string;
+  readonly label_ids: readonly string[];
   readonly last_message_at: Date;
   readonly override_action: unknown;
   readonly owner_sent_last_at: Date | null;
@@ -31,6 +32,11 @@ const threadFacts = (db: Db, scope: SQL) =>
         COALESCE(inbound.from_address, split_part(latest.to_address, ',', 1), '') AS counterpart_from,
         classified.tab AS classified_tab,
         so.action AS override_action,
+        ARRAY(
+          SELECT DISTINCT a.label_id FROM smart_label_assignments a
+          JOIN mail_messages lm ON lm.id = a.message_id
+          WHERE lm.thread_id = t.id ORDER BY a.label_id
+        ) AS label_ids,
         EXISTS (
           SELECT 1 FROM mail_messages u
           WHERE u.thread_id = t.id AND 'UNREAD' = ANY(u.provider_labels)

@@ -1,3 +1,4 @@
+import { CUSTOMERS_ID, INVESTORS_ID } from "@/components/dev/label-fixtures";
 import {
   at,
   message,
@@ -17,6 +18,7 @@ const CONF = "SaaStr Events <events@saastr.com>";
 export const WAITING = [
   thread("mthr_tom", {
     from: TOM,
+    labels: [CUSTOMERS_ID],
     subject: "Re: Usage-based pricing questions",
     tab: "waiting",
     waiting: { since: at(16, 9, 0), typicalReplyHours: 20 },
@@ -37,6 +39,7 @@ export const WAITING = [
   }),
   thread("mthr_james", {
     from: JAMES,
+    labels: [INVESTORS_ID],
     subject: "Data room access",
     tab: "waiting",
     waiting: { since: at(15, 11, 0), typicalReplyHours: null },

@@ -1,22 +1,24 @@
 import type { InboxMailbox } from "@avazal/schema/mail";
-import type { Tab } from "@avazal/schema/mail-ai";
+import type { SmartLabel } from "@avazal/schema/mail-ai";
 import { Button } from "@avazal/ui/components/button";
 import { useSidebar } from "@avazal/ui/components/ui/sidebar-provider";
 import { SidebarSimpleIcon } from "@phosphor-icons/react";
 import { MailLink } from "@/components/mail/mail-link";
+import { type MailView, viewTitle } from "@/mail/mail-view";
 import { syncLabel } from "@/mail/mailbox-status";
-import { TABS } from "@/mail/tabs";
 
 const SEPARATOR = <span className="text-ink-ghost">/</span>;
 
 export function MailTopBar({
+  label,
   mailboxes,
   subject,
-  tab,
+  view,
 }: {
+  readonly label: SmartLabel | null;
   readonly mailboxes: readonly InboxMailbox[] | null;
   readonly subject: string | null;
-  readonly tab: Tab;
+  readonly view: MailView;
 }) {
   const { toggleSidebar } = useSidebar();
   return (
@@ -38,8 +40,8 @@ export function MailTopBar({
           Inbox
         </MailLink>
         {SEPARATOR}
-        <MailLink className="shrink-0 hover:text-ink" go={{ tab }}>
-          {TABS[tab].label}
+        <MailLink className="shrink-0 hover:text-ink" go={view}>
+          {viewTitle(view, label)}
         </MailLink>
         {subject === null ? null : (
           <>

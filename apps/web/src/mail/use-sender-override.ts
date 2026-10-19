@@ -1,7 +1,7 @@
 import type { SenderOverride, ThreadDetail } from "@avazal/schema/mail-ai";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { putSenderOverride } from "@/mail/mail-api";
-import { MAIL_KEY } from "@/mail/mail-queries";
+import { refreshMail } from "@/mail/mail-queries";
 
 interface OverrideInput {
   readonly detail: ThreadDetail;
@@ -25,7 +25,7 @@ export function useSenderOverride({
         onSkipped();
       }
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: MAIL_KEY }),
+    onSettled: () => refreshMail(queryClient),
   });
   return {
     failed: mutation.isError,

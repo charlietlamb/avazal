@@ -28,6 +28,9 @@ export const isFromOwner = (message: {
 const textOf = (source: FactsSource, message: FactsMessage) =>
   source.texts.get(message.id) ?? message.snippet;
 
+const bodyOf = (source: FactsSource, message: FactsMessage) =>
+  source.texts.get(message.id) ?? `${message.subject}\n\n${message.snippet}`;
+
 export const toMessageFacts = (source: FactsSource): MessageFacts => {
   const { message, thread } = source;
   const position = thread.findIndex((candidate) => candidate.id === message.id);
@@ -41,7 +44,7 @@ export const toMessageFacts = (source: FactsSource): MessageFacts => {
     cc: parseAddressList(message.ccAddress),
     subject: message.subject,
     snippet: message.snippet,
-    body: textOf(source, message),
+    body: bodyOf(source, message),
     headers: message.headers,
     gmailLabels: message.providerLabels,
     relationship: {

@@ -1,16 +1,8 @@
-import type { Tab, TabCounts } from "@avazal/schema/mail-ai";
 import { Kbd } from "@avazal/ui/components/ui/kbd";
 import { ReaderHeader } from "@/components/mail/reader-header";
-import { readerIntro } from "@/mail/reader-intro";
+import type { ReaderIntro } from "@/mail/reader-intro";
 
-export function EmptyReader({
-  counts,
-  tab,
-}: {
-  readonly counts: TabCounts | null;
-  readonly tab: Tab;
-}) {
-  const intro = counts ? readerIntro(tab, counts) : null;
+export function EmptyReader({ intro }: { readonly intro: ReaderIntro | null }) {
   return (
     <>
       <ReaderHeader />

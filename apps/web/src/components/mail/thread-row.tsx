@@ -1,6 +1,10 @@
-import type { ThreadRow as ThreadRowData } from "@avazal/schema/mail-ai";
+import type {
+  SmartLabel,
+  ThreadRow as ThreadRowData,
+} from "@avazal/schema/mail-ai";
 import { cn } from "@avazal/ui/lib/utils";
 import { MailLink } from "@/components/mail/mail-link";
+import { RowLabels } from "@/components/mail/row-labels";
 import { senderName } from "@/mail/addresses";
 import { daysBetween, listTime } from "@/mail/mail-time";
 
@@ -10,10 +14,12 @@ const rowTime = (thread: ThreadRowData, now: Date) =>
     : listTime(thread.lastMessageAt, now);
 
 export function ThreadRow({
+  labels,
   thread,
   now,
   selected,
 }: {
+  readonly labels: readonly SmartLabel[];
   readonly thread: ThreadRowData;
   readonly now: Date;
   readonly selected: boolean;
@@ -40,8 +46,11 @@ export function ThreadRow({
             {senderName(thread.from, thread.fromEmail)}
           </span>
         </span>
-        <span className="shrink-0 text-ink-muted text-xs tabular-nums leading-4">
-          {rowTime(thread, now)}
+        <span className="flex shrink-0 items-center gap-2">
+          <RowLabels labels={labels} />
+          <span className="text-ink-muted text-xs tabular-nums leading-4">
+            {rowTime(thread, now)}
+          </span>
         </span>
       </span>
       <span className={cn("truncate pl-3.5 text-[13px] leading-[18px]", tone)}>

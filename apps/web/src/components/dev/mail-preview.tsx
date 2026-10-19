@@ -1,8 +1,11 @@
-import type { SenderOverride, Tab } from "@avazal/schema/mail-ai";
 import { useState } from "react";
 import { FIXTURE_NOW } from "@/components/dev/mail-fixture-builders";
 import {
-  type FixtureOverrides,
+  editLabel,
+  editOverride,
+  NO_EDITS,
+} from "@/components/dev/mail-fixture-edits";
+import {
   type FixtureState,
   fixtureInbox,
   fixtureThread,
@@ -10,41 +13,47 @@ import {
 import { MailPreviewToolbar } from "@/components/dev/mail-preview-toolbar";
 import { MailScreen } from "@/components/mail/mail-screen";
 import { useMailNavigate } from "@/mail/mail-navigation";
+import type { MailView } from "@/mail/mail-view";
 
 export function MailPreview({
   state,
-  tab,
   threadId,
+  view,
 }: {
   readonly state: FixtureState;
-  readonly tab: Tab;
   readonly threadId: string | null;
+  readonly view: MailView;
 }) {
   const navigate = useMailNavigate();
-  const [overrides, setOverrides] = useState<FixtureOverrides>({});
-  const setOverride = (email: string, override: SenderOverride | null) => {
-    setOverrides((current) => ({ ...current, [email]: override }));
-    if (override?._tag === "SkipInbox") {
-      navigate({ thread: undefined });
-    }
-  };
+  const [edits, setEdits] = useState(NO_EDITS);
   return (
     <>
       <MailScreen
         actions={{
           connect: () => undefined,
+          labelFailed: false,
           overrideFailed: false,
           overridePending: false,
           retry: () => undefined,
-          setOverride: (detail, override) =>
-            setOverride(detail.sender.email, override),
+          setLabel: (detail, labelId, choice) =>
+            setEdits((current) =>
+              editLabel(current, detail.sender.email, labelId, choice)
+            ),
+          setOverride: (detail, override) => {
+            setEdits((current) =>
+              editOverride(current, detail.sender.email, override)
+            );
+            if (override?._tag === "SkipInbox") {
+              navigate({ thread: undefined });
+            }
+          },
         }}
-        inbox={fixtureInbox(state, tab, overrides)}
+        inbox={fixtureInbox(state, view, edits)}
         now={FIXTURE_NOW}
-        tab={tab}
-        thread={fixtureThread(state, threadId, overrides)}
+        thread={fixtureThread(state, threadId, edits)}
         threadId={threadId}
         userName="Charlie Lamb"
+        view={view}
       />
       <MailPreviewToolbar state={state} />
     </>

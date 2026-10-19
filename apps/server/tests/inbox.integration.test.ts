@@ -194,6 +194,7 @@ it.live(Harness, 60_000)("inbox threads", (it) => {
       expect(detail.body.sender).toEqual({
         email: "grace@example.com",
         override: null,
+        labelOverrides: [],
       });
       expect(
         detail.body.messages.map(

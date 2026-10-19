@@ -9,6 +9,7 @@ import { TestDatabase } from "@avazal/testing/test-database";
 import { eq } from "drizzle-orm";
 import { Effect, Layer, Redacted } from "effect";
 import { AiStore, AiStoreLive } from "../src/repositories/ai-store";
+import { LabelStore, LabelStoreLive } from "../src/repositories/label-store";
 import { Classifier, ClassifierLive } from "../src/services/classify";
 import { JEV_MEMORY_MODEL, makeJevMemory } from "../src/services/jev-memory";
 import { classificationOf, deliver, eventsOf, seedAccount } from "./mail-seed";
@@ -28,7 +29,9 @@ const jev = makeJevMemory((request) => {
 });
 
 const Harness = ClassifierLive.pipe(
-  Layer.provideMerge(Layer.mergeAll(AiStoreLive, MailStoreLive, jev.layer)),
+  Layer.provideMerge(
+    Layer.mergeAll(AiStoreLive, LabelStoreLive, MailStoreLive, jev.layer)
+  ),
   Layer.provideMerge(
     Layer.succeed(
       SecretBox,
@@ -40,7 +43,18 @@ const Harness = ClassifierLive.pipe(
 
 const classify = (accountId: MailAccountId, messageId: string) =>
   Effect.flatMap(Classifier, (classifier) =>
-    classifier.classify(accountId, messageId as never)
+    classifier.classify({
+      _tag: "Classify",
+      accountId,
+      messageId: messageId as never,
+    })
+  );
+
+const seededLabelIds = (accountId: MailAccountId) =>
+  Effect.flatMap(LabelStore, (labels) =>
+    Effect.map(labels.forAccount(accountId), (account) =>
+      (account?.labels ?? []).map((label) => label.id)
+    )
   );
 
 const eventTypes = (accountId: MailAccountId) =>
@@ -92,6 +106,7 @@ it.live(Harness)("Classifier", (it) => {
       expect(Object.keys(call?.questions ?? {})).toEqual([
         "from_person",
         "needs_reply",
+        ...(yield* seededLabelIds(accountId)),
       ]);
       expect(
         (call?.state as { email: { body_excerpt: string; owner_in: string } })
@@ -150,68 +165,72 @@ it.live(Harness)("Classifier", (it) => {
     })
   );
 
-  it.effect("a sender override skips Jev and later clearing it asks Jev", () =>
-    Effect.gen(function* () {
-      jev.reset();
-      const store = yield* AiStore;
-      const { accountId, organizationId } = yield* seedAccount("override");
-      const messageId = yield* deliver(accountId, {
-        id: "o1",
-        threadId: "ot1",
-        from: "Maya <MAYA@fund.example>",
-        subject: "Term sheet",
-        text: "Sign please.",
-      });
-      const writeOverride = (
-        action: Parameters<typeof store.writeOverride>[0]["action"]
-      ) =>
-        store.writeOverride({
-          organizationId,
-          accountId,
-          senderEmail: "maya@fund.example",
-          action,
-          now: new Date(0),
+  it.effect(
+    "a sender override skips the core questions and later clearing it asks them",
+    () =>
+      Effect.gen(function* () {
+        jev.reset();
+        const store = yield* AiStore;
+        const { accountId, organizationId } = yield* seedAccount("override");
+        const messageId = yield* deliver(accountId, {
+          id: "o1",
+          threadId: "ot1",
+          from: "Maya <MAYA@fund.example>",
+          subject: "Term sheet",
+          text: "Sign please.",
         });
+        const writeOverride = (
+          action: Parameters<typeof store.writeOverride>[0]["action"]
+        ) =>
+          store.writeOverride({
+            organizationId,
+            accountId,
+            senderEmail: "maya@fund.example",
+            action,
+            now: new Date(0),
+          });
 
-      yield* writeOverride({ _tag: "SkipInbox" });
-      yield* classify(accountId, messageId);
-      const skipped = yield* classificationOf(messageId);
-      const callsWhileSkipped = jev.calls().length;
-      yield* writeOverride({ _tag: "Move", tab: "other" });
-      yield* classify(accountId, messageId);
-      const moved = yield* classificationOf(messageId);
-      yield* writeOverride(null);
-      yield* classify(accountId, messageId);
+        yield* writeOverride({ _tag: "SkipInbox" });
+        yield* classify(accountId, messageId);
+        const skipped = yield* classificationOf(messageId);
+        const asksWhileSkipped = jev
+          .calls()
+          .map((call) => Object.keys(call.questions));
+        yield* writeOverride({ _tag: "Move", tab: "other" });
+        yield* classify(accountId, messageId);
+        const moved = yield* classificationOf(messageId);
+        yield* writeOverride(null);
+        yield* classify(accountId, messageId);
 
-      expect(skipped).toEqual([
-        {
-          tab: "updates",
-          source: "override",
-          fromPerson: null,
-          needsReply: null,
-          model: null,
-        },
-      ]);
-      expect(callsWhileSkipped).toBe(0);
-      expect(moved[0]?.tab).toBe("other");
-      expect(yield* classificationOf(messageId)).toEqual([
-        {
-          tab: "needs_reply",
-          source: "jev",
-          fromPerson: 0.875,
-          needsReply: 0.75,
-          model: JEV_MEMORY_MODEL,
-        },
-      ]);
-      expect(jev.calls().length).toBe(1);
-      expect(yield* eventTypes(accountId)).toEqual([
-        "message.synced",
-        "message.ready",
-        "message.classified",
-        "message.classified",
-        "message.classified",
-      ]);
-    })
+        expect(skipped).toEqual([
+          {
+            tab: "updates",
+            source: "override",
+            fromPerson: null,
+            needsReply: null,
+            model: JEV_MEMORY_MODEL,
+          },
+        ]);
+        expect(asksWhileSkipped).toEqual([yield* seededLabelIds(accountId)]);
+        expect(moved[0]?.tab).toBe("other");
+        expect(yield* classificationOf(messageId)).toEqual([
+          {
+            tab: "needs_reply",
+            source: "jev",
+            fromPerson: 0.875,
+            needsReply: 0.75,
+            model: JEV_MEMORY_MODEL,
+          },
+        ]);
+        expect(jev.calls().length).toBe(3);
+        expect(yield* eventTypes(accountId)).toEqual([
+          "message.synced",
+          "message.ready",
+          "message.classified",
+          "message.classified",
+          "message.classified",
+        ]);
+      })
   );
 
   it.effect(
@@ -310,7 +329,7 @@ it.live(Harness)("Classifier", (it) => {
         expect(ownResult).toBe("skipped");
         expect(yield* classificationOf(reply)).toEqual([]);
         expect(jev.calls().map((call) => Object.keys(call.questions))).toEqual([
-          ["from_person"],
+          ["from_person", ...(yield* seededLabelIds(accountId))],
         ]);
         expect((yield* classificationOf(inbound))[0]?.needsReply).toBeNull();
       })

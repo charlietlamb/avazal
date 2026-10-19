@@ -1,10 +1,9 @@
 import { SecretBox, type SecretBoxError } from "@avazal/auth/secret-box";
 import type { MailAccountId } from "@avazal/mail/account";
 import type { Transient } from "@avazal/mail/errors";
-import type { InboxPage } from "@avazal/schema/mail";
+import type { InboxPage, Session } from "@avazal/schema/mail";
 import type {
   SenderOverrideRequest,
-  Tab,
   ThreadDetail,
   ThreadRow,
 } from "@avazal/schema/mail-ai";
@@ -12,16 +11,16 @@ import { Clock, Context, Effect, Layer } from "effect";
 import { displayName, parseAddress } from "../domain/address";
 import { isFromOwner } from "../domain/stored-facts";
 import { waitingSince } from "../domain/tabs";
-import { tabPage, toThreadRow } from "../domain/thread-rows";
+import { type InboxView, inboxRows, toThreadRow } from "../domain/thread-rows";
 import { AiStore } from "../repositories/ai-store";
+import { LabelStore } from "../repositories/label-store";
 import type { StoredMessage } from "../repositories/message-facts";
 import { AiQueue, enqueueAiJobs } from "./ai-queue";
 
 export interface InboxShape {
   readonly page: (
-    organizationId: string,
-    tab: Tab,
-    limit: number
+    session: Session,
+    view: InboxView
   ) => Effect.Effect<InboxPage>;
   readonly setSenderOverride: (
     organizationId: string,
@@ -45,6 +44,7 @@ export const InboxLive = Layer.effect(
   Inbox,
   Effect.gen(function* () {
     const store = yield* AiStore;
+    const labelStore = yield* LabelStore;
     const box = yield* SecretBox;
     const queue = Layer.succeed(AiQueue, yield* AiQueue);
     const now = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms));
@@ -68,18 +68,28 @@ export const InboxLive = Layer.effect(
       });
 
     return Inbox.of({
-      page: (organizationId, tab, limit) =>
+      page: (session, view) =>
         Effect.gen(function* () {
-          const mailboxes = yield* store.mailboxes(organizationId);
+          const mailboxes = yield* store.mailboxes(session.organizationId);
+          const labels = yield* labelStore.list(session);
           const at = yield* now;
           const threads = yield* store.inboxThreads(
-            organizationId,
+            session.organizationId,
             waitingSince(at)
           );
-          return { mailboxes, ...tabPage(threads, at, tab, limit) };
+          const rows = inboxRows(
+            threads,
+            at,
+            view,
+            labels.map((label) => label.id)
+          );
+          return { mailboxes, labels, ...rows };
         }).pipe(
           Effect.withSpan("Inbox.page"),
-          Effect.annotateLogs({ organizationId, tab })
+          Effect.annotateLogs({
+            organizationId: session.organizationId,
+            labelId: view.label,
+          })
         ),
       thread: (organizationId, threadId) =>
         Effect.gen(function* () {
@@ -94,9 +104,19 @@ export const InboxLive = Layer.effect(
             yield* store.threadMessages(threadId),
             toMessage
           );
+          const labelOverrides = yield* labelStore.senderOverrides(
+            facts.accountId,
+            row.fromEmail
+          );
           return {
             thread: row,
-            sender: { email: row.fromEmail, override: facts.override },
+            sender: {
+              email: row.fromEmail,
+              override: facts.override,
+              labelOverrides: [...labelOverrides]
+                .map(([labelId, mode]) => ({ labelId, mode }))
+                .sort((a, b) => a.labelId.localeCompare(b.labelId)),
+            },
             messages,
           };
         }).pipe(
