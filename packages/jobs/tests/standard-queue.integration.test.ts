@@ -1,9 +1,14 @@
 import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
-import { makeTestQueue } from "@avazal/testing/test-queue";
+import {
+  localstackClient,
+  localstackUrl,
+  makeTestQueue,
+} from "@avazal/testing/test-queue";
 import { Effect, Layer } from "effect";
 import {
   type Delivery,
+  delaySeconds,
   isFifoQueue,
   JobQueue,
   makeJobQueue,
@@ -69,5 +74,62 @@ it.live(StandardQueue)("JobQueue on a standard queue", (it) => {
       expect(isFifoQueue("https://sqs/000/mail-sync.fifo")).toBe(true);
       expect(isFifoQueue("https://sqs/000/mail-ai")).toBe(false);
     }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "a standard queue holds a message for its DelaySeconds, clamped to 0..900",
+    () =>
+      Effect.gen(function* () {
+        const queue = yield* JobQueue;
+        const received: { body: string; at: number }[] = [];
+        const sentAt = Date.now();
+        yield* queue.send({
+          groupId: "outbox",
+          deduplicationId: "delayed",
+          delaySeconds: 2,
+          body: "delayed",
+        });
+        yield* Effect.forkScoped(
+          queue.consume((delivery) =>
+            Effect.sync(() => {
+              received.push({ body: delivery.body, at: Date.now() });
+              return Outcome.Done();
+            })
+          )
+        );
+        yield* wait(1000);
+        const early = received.length;
+        const start = Date.now();
+        while (received.length === 0 && Date.now() - start < 10_000) {
+          yield* wait(100);
+        }
+
+        expect(early).toBe(0);
+        expect(received.map(({ body }) => body)).toEqual(["delayed"]);
+        expect((received[0]?.at ?? 0) - sentAt).toBeGreaterThanOrEqual(1900);
+        expect([-3, 0, 1.2, 900, 1200].map(delaySeconds)).toEqual([
+          0, 0, 2, 900, 900,
+        ]);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect("names the SQS error when the queue does not exist", () =>
+    Effect.gen(function* () {
+      const endpoint = yield* localstackUrl;
+      const missing = yield* makeJobQueue(localstackClient(endpoint), {
+        queueUrl: `${endpoint}/000000000000/missing-queue`,
+        waitTimeSeconds: 0,
+        visibilityTimeoutSeconds: 2,
+        batchSize: 1,
+        concurrency: 1,
+      });
+
+      const failure = yield* Effect.flip(
+        missing.send({ groupId: "g", deduplicationId: "d", body: "x" })
+      );
+
+      expect(failure.reason).toBe("send failed");
+      expect(String(failure.cause)).toContain("QueueDoesNotExist");
+    })
   );
 });

@@ -8,11 +8,12 @@ import {
 } from "@avazal/db/schema";
 import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
 import { latestInbound } from "@avazal/mail/reply";
-import type { AiSettings, StoredTab } from "@avazal/schema/mail-ai";
+import type { AiSettings, LiveSend, StoredTab } from "@avazal/schema/mail-ai";
 import { parseAddress } from "@avazal/schema/recipient";
 import { and, eq } from "drizzle-orm";
 import { isFromOwner } from "../domain/stored-facts";
 import { draftForThread, type StoredDraft } from "./draft-rows";
+import { liveSend } from "./live-send";
 import {
   type StoredMessage,
   sentToCount,
@@ -33,6 +34,7 @@ export interface DraftContext {
   readonly organizationId: string;
   readonly owner: { readonly email: string; readonly name: string };
   readonly providerThreadId: string;
+  readonly sending: LiveSend | undefined;
   readonly sentToSender: number;
   readonly settings: AiSettings;
   readonly subject: string;
@@ -96,6 +98,7 @@ export const draftContext = async (
     })
   );
   const inbound = latestInbound(messages);
+  const draft = await draftForThread(db, scope.threadId);
   return {
     accountId: toMailAccountId(thread.accountId),
     organizationId: thread.organizationId,
@@ -120,6 +123,7 @@ export const draftContext = async (
           parseAddress(inbound.fromAddress).email
         )
       : 0,
-    draft: await draftForThread(db, scope.threadId),
+    draft,
+    sending: draft ? await liveSend(db, "draft", draft.id) : undefined,
   };
 };

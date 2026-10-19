@@ -11,6 +11,7 @@
     "./organization": "./src/organization.ts",
     "./mail-ai": "./src/mail-ai.ts",
     "./errors": "./src/errors.ts",
+    "./outbox": "./src/outbox.ts",
     "./recipient": "./src/recipient.ts"
   },
   "scripts": {

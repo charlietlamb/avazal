@@ -3,6 +3,7 @@ import { index, pgTable, text } from "drizzle-orm/pg-core";
 import { user } from "../auth/users";
 import { mailAccount } from "../mail/accounts";
 import { instant, organizationId, sameTenant } from "../mail/columns";
+import { mailOutbox } from "../mail/outbox";
 
 const addressList = (name: string) =>
   text(name).array().notNull().default(sql`'{}'::text[]`);
@@ -21,7 +22,9 @@ export const composeDraft = pgTable(
     bcc: addressList("bcc_addresses"),
     subject: text("subject").notNull().default(""),
     body: text("body").notNull().default(""),
-    sendClaimedAt: instant("send_claimed_at"),
+    outboxId: text("outbox_id").references(() => mailOutbox.id, {
+      onDelete: "set null",
+    }),
     createdAt: instant("created_at").notNull(),
     updatedAt: instant("updated_at").notNull(),
   },

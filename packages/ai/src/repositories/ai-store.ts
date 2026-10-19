@@ -1,8 +1,7 @@
 import { Database } from "@avazal/db/client";
-import { mailAccount } from "@avazal/db/schema";
 import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
 import { type MailMessageId, toMailMessageId } from "@avazal/mail/events";
-import type { InboxMailbox, Session } from "@avazal/schema/mail";
+import type { Session } from "@avazal/schema/mail";
 import {
   DraftId,
   DraftStatus,
@@ -11,7 +10,6 @@ import {
   StoredTab,
 } from "@avazal/schema/mail-ai";
 import { parseAddress } from "@avazal/schema/recipient";
-import { and, asc, eq, ne } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { draftSummary } from "../domain/draft-text";
 import type { MailboxSortCounts } from "../domain/sort-progress";

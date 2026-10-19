@@ -1,0 +1,205 @@
+import { makeBrandedId } from "@avazal/ids";
+import type { Session } from "@avazal/schema/mail";
+import {
+  OutboxId,
+  type OutboxReceipt,
+  type OutboxSource,
+} from "@avazal/schema/outbox";
+import { Clock, Context, Duration, Effect, Layer, Option, Order } from "effect";
+import type { MailAccountId } from "../domain/account";
+import {
+  AlreadySent,
+  type OutboxEntry,
+  OutboxNotFound,
+  SourceBusy,
+} from "../domain/outbox";
+import type { OutgoingEmail } from "../domain/outgoing";
+import { OutboxRepository } from "../repositories/outbox";
+import { OutboxConfig } from "./outbox-config";
+import { makeDelivery } from "./outbox-delivery";
+import { OutboxQueue } from "./outbox-queue";
+import { makeSettle } from "./outbox-settle";
+
+export interface OutboxRequest {
+  readonly accountId: MailAccountId;
+  readonly attach: (outboxId: OutboxId) => Effect.Effect<boolean>;
+  readonly email: OutgoingEmail;
+  readonly sendAt?: Date;
+  readonly source: OutboxSource;
+  readonly sourceId: string;
+}
+
+export interface OutboxShape {
+  readonly cancel: (
+    actor: Session,
+    id: OutboxId
+  ) => Effect.Effect<OutboxEntry, OutboxNotFound | AlreadySent>;
+  readonly deliver: (id: OutboxId) => Effect.Effect<void>;
+  readonly enqueue: (
+    actor: Session,
+    request: OutboxRequest
+  ) => Effect.Effect<OutboxReceipt, SourceBusy>;
+  readonly get: (
+    actor: Session,
+    id: OutboxId
+  ) => Effect.Effect<OutboxEntry, OutboxNotFound>;
+  readonly listScheduled: (
+    actor: Session
+  ) => Effect.Effect<readonly OutboxEntry[]>;
+  readonly sweep: () => Effect.Effect<number>;
+}
+
+export class Outbox extends Context.Tag("@avazal/mail/Outbox")<
+  Outbox,
+  OutboxShape
+>() {}
+
+const newOutboxId = makeBrandedId(OutboxId, "mout");
+const currentDate = Effect.map(
+  Clock.currentTimeMillis,
+  (millis) => new Date(millis)
+);
+const earlier = Order.min(Order.Date);
+
+const ownedBy = (actor: Session) => (entry: OutboxEntry) =>
+  entry.organizationId === actor.organizationId &&
+  entry.userId === actor.userId;
+
+const make = Effect.gen(function* () {
+  const repository = yield* OutboxRepository;
+  const queue = yield* OutboxQueue;
+  const settle = yield* makeSettle;
+  const config = yield* OutboxConfig;
+  const delivery = yield* makeDelivery;
+
+  const wake = (id: OutboxId, delay: Duration.Duration) =>
+    queue
+      .deliverAfter(id, delay)
+      .pipe(
+        Effect.catchAll((error) =>
+          Effect.logWarning("outbox wake-up not queued").pipe(
+            Effect.annotateLogs({ outboxId: id, reason: error.reason })
+          )
+        )
+      );
+
+  const owned = (actor: Session, id: OutboxId) =>
+    Effect.flatMap(repository.get(id), (entry) =>
+      Effect.mapError(
+        Option.filter(entry, ownedBy(actor)),
+        () => new OutboxNotFound()
+      )
+    );
+
+  const enqueue = Effect.fn("Outbox.enqueue")(
+    function* (actor: Session, request: OutboxRequest) {
+      const now = yield* currentDate;
+      const undoUntil = new Date(
+        now.getTime() + Duration.toMillis(config.undo)
+      );
+      const sendAt = request.sendAt ?? undoUntil;
+      const entry = yield* repository.insert({
+        id: yield* newOutboxId,
+        organizationId: actor.organizationId,
+        userId: actor.userId,
+        accountId: request.accountId,
+        source: request.source,
+        sourceId: request.sourceId,
+        message: request.email,
+        sendAt,
+        now,
+      });
+      if (!(yield* request.attach(entry.id))) {
+        const refused = yield* repository.cancel(actor, entry.id, now);
+        if (Option.isSome(refused)) {
+          yield* settle(refused.value);
+        }
+        return yield* new SourceBusy();
+      }
+      yield* wake(entry.id, Duration.millis(sendAt.getTime() - now.getTime()));
+      yield* Effect.logInfo("send enqueued").pipe(
+        Effect.annotateLogs({ outboxId: entry.id })
+      );
+      return {
+        outboxId: entry.id,
+        sendAt,
+        undoUntil: earlier(undoUntil, sendAt),
+      };
+    },
+    (effect, actor, request) =>
+      Effect.annotateLogs(effect, {
+        organizationId: actor.organizationId,
+        accountId: request.accountId,
+      })
+  );
+
+  const cancel = Effect.fn("Outbox.cancel")(
+    function* (actor: Session, id: OutboxId) {
+      const cancelled = yield* repository.cancel(actor, id, yield* currentDate);
+      if (Option.isSome(cancelled)) {
+        yield* settle(cancelled.value);
+        return cancelled.value;
+      }
+      const current = yield* owned(actor, id);
+      if (current.status === "cancelled") {
+        return current;
+      }
+      return yield* new AlreadySent({ status: current.status });
+    },
+    (effect, actor, id) =>
+      Effect.annotateLogs(effect, {
+        organizationId: actor.organizationId,
+        outboxId: id,
+      })
+  );
+
+  const get = Effect.fn("Outbox.get")(
+    (actor: Session, id: OutboxId) => owned(actor, id),
+    (effect, actor, id) =>
+      Effect.annotateLogs(effect, {
+        organizationId: actor.organizationId,
+        outboxId: id,
+      })
+  );
+
+  const listScheduled = Effect.fn("Outbox.listScheduled")(
+    (actor: Session) => repository.listScheduled(actor),
+    (effect, actor) =>
+      Effect.annotateLogs(effect, { organizationId: actor.organizationId })
+  );
+
+  const deliver = Effect.fn("Outbox.deliver")(
+    function* (id: OutboxId) {
+      const next = yield* delivery.attempt(id);
+      if (Option.isSome(next)) {
+        yield* wake(id, next.value);
+      }
+    },
+    (effect, id) => Effect.annotateLogs(effect, { outboxId: id })
+  );
+
+  const sweep = Effect.fn("Outbox.sweep")(function* () {
+    const now = yield* currentDate;
+    const due = yield* repository.due(
+      now,
+      new Date(now.getTime() - Duration.toMillis(config.lease)),
+      config.sweepLimit
+    );
+    yield* Effect.forEach(due, (id) => wake(id, Duration.zero), {
+      discard: true,
+    });
+    const unsettled = yield* repository.unsettled(
+      new Date(now.getTime() - Duration.toMillis(config.settleGrace)),
+      config.sweepLimit
+    );
+    yield* Effect.forEach(unsettled, settle, { discard: true });
+    yield* Effect.logInfo("outbox sweep enqueued").pipe(
+      Effect.annotateLogs({ due: due.length, resettled: unsettled.length })
+    );
+    return due.length;
+  });
+
+  return Outbox.of({ enqueue, cancel, get, listScheduled, deliver, sweep });
+});
+
+export const OutboxLive = Layer.effect(Outbox, make);

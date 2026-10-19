@@ -85,6 +85,13 @@
       "when": 1792412519790,
       "tag": "0011_mail_pending_changes",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1792415157560,
+      "tag": "0012_mail_outbox",
+      "breakpoints": true
     }
   ]
 }

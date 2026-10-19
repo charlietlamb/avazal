@@ -7,6 +7,12 @@ import type {
 } from "@avazal/schema/mail-ai";
 import { Context, Effect, Layer } from "effect";
 import {
+  attachComposeOutbox,
+  type ComposeOutboxRef,
+  completeComposeSend,
+  releaseComposeOutbox,
+} from "./compose-outbox";
+import {
   countComposeDrafts,
   findComposeDraft,
   insertComposeDraft,
@@ -17,36 +23,24 @@ import {
   saveComposeDraft,
   senderMailbox,
 } from "./compose-rows";
-import {
-  type ComposeSendClaim,
-  claimComposeSend,
-  finishComposeSend,
-  releaseComposeSend,
-} from "./compose-send-claims";
 
 export interface ComposeStoreShape {
-  readonly claimSend: (
+  readonly attachOutbox: (
     owner: Session,
-    claim: ComposeSendClaim
-  ) => Effect.Effect<ComposeDraft | undefined>;
+    ref: ComposeOutboxRef
+  ) => Effect.Effect<boolean>;
+  readonly completeSend: (ref: ComposeOutboxRef) => Effect.Effect<void>;
   readonly count: (owner: Session) => Effect.Effect<number>;
   readonly find: (
     owner: Session,
     id: ComposeDraftId
   ) => Effect.Effect<ComposeDraft | undefined>;
-  readonly finishSend: (
-    id: ComposeDraftId,
-    claimedAt: Date
-  ) => Effect.Effect<void>;
   readonly insert: (
     owner: Session,
     draft: NewComposeDraft
   ) => Effect.Effect<ComposeDraft>;
   readonly list: (owner: Session) => Effect.Effect<readonly ComposeDraft[]>;
-  readonly releaseSend: (
-    id: ComposeDraftId,
-    claimedAt: Date
-  ) => Effect.Effect<void>;
+  readonly releaseOutbox: (ref: ComposeOutboxRef) => Effect.Effect<void>;
   readonly remove: (
     owner: Session,
     id: ComposeDraftId
@@ -100,17 +94,17 @@ export const ComposeStoreLive = Layer.effect(
         query("save", () => saveComposeDraft(db, owner, id, fields, now)).pipe(
           Effect.annotateLogs({ composeId: id })
         ),
-      claimSend: (owner, claim) =>
-        query("claimSend", () => claimComposeSend(db, owner, claim)).pipe(
-          Effect.annotateLogs({ composeId: claim.id })
+      attachOutbox: (owner, ref) =>
+        query("attachOutbox", () => attachComposeOutbox(db, owner, ref)).pipe(
+          Effect.annotateLogs({ composeId: ref.id, outboxId: ref.outboxId })
         ),
-      releaseSend: (id, claimedAt) =>
-        query("releaseSend", () => releaseComposeSend(db, id, claimedAt)).pipe(
-          Effect.annotateLogs({ composeId: id })
+      completeSend: (ref) =>
+        query("completeSend", () => completeComposeSend(db, ref)).pipe(
+          Effect.annotateLogs({ composeId: ref.id, outboxId: ref.outboxId })
         ),
-      finishSend: (id, claimedAt) =>
-        query("finishSend", () => finishComposeSend(db, id, claimedAt)).pipe(
-          Effect.annotateLogs({ composeId: id })
+      releaseOutbox: (ref) =>
+        query("releaseOutbox", () => releaseComposeOutbox(db, ref)).pipe(
+          Effect.annotateLogs({ composeId: ref.id, outboxId: ref.outboxId })
         ),
       remove: (owner, id) =>
         query("remove", () => removeComposeDraft(db, owner, id)).pipe(

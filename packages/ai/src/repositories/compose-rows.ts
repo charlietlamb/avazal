@@ -10,6 +10,7 @@ import {
 import { formatAddress, Recipient } from "@avazal/schema/recipient";
 import { and, asc, count, desc, eq, isNotNull, ne } from "drizzle-orm";
 import { Schema } from "effect";
+import { freeToSend } from "./outbox-link";
 
 type Db = typeof Database.Service;
 
@@ -31,7 +32,7 @@ const decodeDraft = Schema.decodeUnknownSync(
 );
 const decodeSender = Schema.decodeUnknownSync(SenderMailbox);
 
-export const draftColumns = {
+const draftColumns = {
   id: composeDraft.id,
   accountId: composeDraft.accountId,
   to: composeDraft.to,
@@ -44,7 +45,7 @@ export const draftColumns = {
 
 const toComposeDraft = (row: unknown) => new ComposeDraft(decodeDraft(row));
 
-export const firstDraft = (rows: readonly unknown[]) => {
+const firstDraft = (rows: readonly unknown[]) => {
   const [row] = rows;
   return row === undefined ? undefined : toComposeDraft(row);
 };
@@ -66,11 +67,14 @@ const ownedBy = (owner: Session) =>
 export const ownedDraft = (owner: Session, id: ComposeDraftId) =>
   and(ownedBy(owner), eq(composeDraft.id, id));
 
+const listed = (owner: Session) =>
+  and(ownedBy(owner), freeToSend(composeDraft.outboxId));
+
 export const listComposeDrafts = (db: Db, owner: Session) =>
   db
     .select(draftColumns)
     .from(composeDraft)
-    .where(ownedBy(owner))
+    .where(listed(owner))
     .orderBy(desc(composeDraft.updatedAt), asc(composeDraft.id))
     .then((rows) => rows.map(toComposeDraft));
 
@@ -78,7 +82,7 @@ export const countComposeDrafts = (db: Db, owner: Session) =>
   db
     .select({ total: count() })
     .from(composeDraft)
-    .where(ownedBy(owner))
+    .where(listed(owner))
     .then(([row]) => row?.total ?? 0);
 
 export const findComposeDraft = (db: Db, owner: Session, id: ComposeDraftId) =>

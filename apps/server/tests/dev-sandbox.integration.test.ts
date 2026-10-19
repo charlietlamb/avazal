@@ -331,7 +331,10 @@ it.live(harness(true), 60_000)("sandbox jobs", (it) => {
         body: target.body,
         gapValues: {},
       });
-      const detail = yield* inbox.thread(owner.organizationId, target.threadId);
+      const detail = yield* eventually(
+        Effect.orDie(inbox.thread(owner.organizationId, target.threadId)),
+        (thread) => thread?.draft?.status._tag === "Sent"
+      );
       const needsReply = yield* inbox.page(owner, {
         tab: "needs_reply",
         label: undefined,

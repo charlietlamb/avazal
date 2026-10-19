@@ -14,3 +14,8 @@ export class RecipientsMissing extends Schema.TaggedError<RecipientsMissing>()(
   "RecipientsMissing",
   {}
 ) {}
+
+export class ComposeSending extends Schema.TaggedError<ComposeSending>()(
+  "ComposeSending",
+  {}
+) {}

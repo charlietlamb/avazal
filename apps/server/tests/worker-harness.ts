@@ -13,6 +13,7 @@ import { makeJevMemory } from "@avazal/ai/jev-memory";
 import { LabelStoreLive } from "@avazal/ai/label-store";
 import { MailSettingsLive } from "@avazal/ai/mail-settings";
 import { MailSignaturesLive } from "@avazal/ai/mail-signatures";
+import { OutboxSourcesLive } from "@avazal/ai/outbox-sources";
 import { ReadyMessagesLive } from "@avazal/ai/ready-messages";
 import { ReplySenderLive } from "@avazal/ai/send-reply";
 import { SmartLabelsLive } from "@avazal/ai/smart-labels";
@@ -31,15 +32,20 @@ import { GmailQuotaLive } from "@avazal/gmail/quota";
 import { GmailFake, GmailFakeLive } from "@avazal/gmail-fake";
 import { TestJobQueue } from "@avazal/jobs/test-job-queue";
 import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
+import { OutboxLive } from "@avazal/mail/outbox";
+import { OutboxConfig } from "@avazal/mail/outbox-config";
+import { OutboxRepositoryLive } from "@avazal/mail/outbox-repository";
 import { ReadyMessagesNoop } from "@avazal/mail/ready-messages";
+import { TestOutboxQueue } from "@avazal/mail/test-outbox-queue";
 import { browserSession, signUp } from "@avazal/testing/auth-session";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { FetchHttpClient } from "@effect/platform";
 import { asc, eq } from "drizzle-orm";
-import { Effect, Layer, Option, Redacted } from "effect";
+import { Duration, Effect, Layer, Option, Redacted } from "effect";
 import { DevSandbox, type DevSandboxShape } from "../src/dev/dev-sandbox";
 import { MailLive, MailProviderLive } from "../src/mail-live";
 import { AiWorkerLive } from "../src/worker/ai-worker-live";
+import { OutboxWorkerLive } from "../src/worker/outbox-worker-live";
 import { MailWorkerLive } from "../src/worker/worker-live";
 
 const API_ORIGIN = "http://127.0.0.1:3003";
@@ -84,7 +90,8 @@ const Infrastructure = Layer.mergeAll(
   Layer.succeed(OrganizationSeeder, { seed: async () => undefined }),
   GmailQuotaLive,
   FetchHttpClient.layer,
-  TestJobQueue
+  TestJobQueue,
+  TestOutboxQueue
 ).pipe(Layer.provideMerge(Layer.mergeAll(TestDatabase, GmailFakeLive)));
 
 const jev = makeJevMemory((request) =>
@@ -95,6 +102,15 @@ const draftModel = makeDraftModelScripted(() => ({
   _tag: "Object",
   value: { body: "Sounds good.", gaps: [] },
 }));
+
+export const TEST_OUTBOX_CONFIG = {
+  undo: Duration.zero,
+  retryBase: Duration.millis(50),
+  lease: Duration.seconds(2),
+  maxAttempts: 8,
+  sweepLimit: 500,
+  settleGrace: Duration.millis(200),
+};
 
 const aiServices = (jevLayer: Layer.Layer<Jev>) =>
   Layer.mergeAll(
@@ -109,8 +125,12 @@ const aiServices = (jevLayer: Layer.Layer<Jev>) =>
   ).pipe(
     Layer.provideMerge(ClassifierLive),
     Layer.provideMerge(DraftTriggerLive),
+    Layer.provideMerge(OutboxLive),
+    Layer.provideMerge(OutboxSourcesLive),
     Layer.provideMerge(
       Layer.mergeAll(
+        OutboxRepositoryLive,
+        Layer.succeed(OutboxConfig, TEST_OUTBOX_CONFIG),
         AiStoreLive,
         LabelStoreLive,
         DraftStoreLive,
@@ -150,7 +170,9 @@ export const classifyingWorkerHarness = (jevLayer: Layer.Layer<Jev>) =>
 export const ServicesHarness = servicesHarness({ enabled: false });
 
 export const workerHarness = (sandbox: DevSandboxShape) =>
-  MailWorkerLive.pipe(Layer.provideMerge(servicesHarness(sandbox)));
+  Layer.merge(MailWorkerLive, OutboxWorkerLive).pipe(
+    Layer.provideMerge(servicesHarness(sandbox))
+  );
 
 export const WorkerHarness = workerHarness({ enabled: false });
 

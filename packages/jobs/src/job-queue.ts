@@ -22,6 +22,7 @@ import {
 } from "effect";
 
 const MAX_VISIBILITY_SECONDS = 43_200;
+const MAX_DELAY_SECONDS = 900;
 const MIN_DEFER_SECONDS = 1;
 const RECEIVE_BACKOFF = Schedule.exponential("1 second").pipe(
   Schedule.union(Schedule.spaced("30 seconds")),
@@ -32,6 +33,7 @@ const RESEND_AFTER_RECEIVES = 3;
 export interface Envelope {
   readonly body: string;
   readonly deduplicationId: string;
+  readonly delaySeconds?: number;
   readonly groupId: string;
 }
 
@@ -133,6 +135,9 @@ const sqs = <A>(reason: string, run: (signal: AbortSignal) => Promise<A>) =>
     catch: (cause) => new JobQueueError({ reason, cause }),
   });
 
+export const delaySeconds = (seconds: number) =>
+  Math.min(MAX_DELAY_SECONDS, Math.max(0, Math.ceil(seconds)));
+
 const visibilitySeconds = (duration: Duration.Duration) =>
   Math.min(
     MAX_VISIBILITY_SECONDS,
@@ -189,6 +194,9 @@ export const makeJobQueue = (
                   MessageDeduplicationId: envelope.deduplicationId,
                 }
               : {}),
+            ...(fifo || envelope.delaySeconds === undefined
+              ? {}
+              : { DelaySeconds: delaySeconds(envelope.delaySeconds) }),
           }),
           { abortSignal }
         )

@@ -1,15 +1,18 @@
 import { JobQueue, Outcome } from "@avazal/jobs";
 import { decodeMailJob, groupOf } from "@avazal/mail/jobs";
 import { MailSync } from "@avazal/mail/mail-sync";
+import { Outbox } from "@avazal/mail/outbox";
 import { Config, Effect, Layer, Match } from "effect";
 import { AiWorkerLive } from "./ai-worker-live";
 import { GmailPullConfigLive, GmailPullLive } from "./gmail-pull";
 import { LocalSchedulesLive } from "./local-schedules";
+import { OutboxWorkerLive } from "./outbox-worker-live";
 
 export const MailWorkerLive = Layer.scopedDiscard(
   Effect.gen(function* () {
     const queue = yield* JobQueue;
     const mailSync = yield* MailSync;
+    const outbox = yield* Outbox;
 
     const run = (body: string) =>
       Effect.gen(function* () {
@@ -27,7 +30,8 @@ export const MailWorkerLive = Layer.scopedDiscard(
           RenewWatch: ({ accountId }) => mailSync.renewWatch(accountId),
           PushChanges: ({ accountId }) => mailSync.pushChanges(accountId),
           RenewWatches: () => Effect.asVoid(mailSync.renewWatches()),
-          SweepStale: () => Effect.asVoid(mailSync.sweepStale()),
+          SweepStale: () =>
+            Effect.asVoid(Effect.zip(mailSync.sweepStale(), outbox.sweep())),
         }).pipe(Effect.annotateLogs({ group: groupOf(job), job: job._tag }));
         return Outcome.Done();
       }).pipe(
@@ -49,6 +53,7 @@ export const WorkerLive = Layer.unwrapEffect(
         ? Layer.mergeAll(
             MailWorkerLive,
             AiWorkerLive,
+            OutboxWorkerLive,
             LocalSchedulesLive,
             GmailPullLive.pipe(Layer.provide(GmailPullConfigLive))
           )

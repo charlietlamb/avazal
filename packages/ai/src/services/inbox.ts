@@ -100,6 +100,9 @@ export const InboxLive = Layer.effect(
           status: draft.status,
           editedBody: draft.editedBody,
           regenerationFailedAt: draft.regenerationFailedAt,
+          ...(context.sending === undefined
+            ? {}
+            : { sending: context.sending }),
           signature,
           recipients: draftRecipients(
             replyRecipients(context.owner.email, context.messages)

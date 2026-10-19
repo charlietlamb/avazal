@@ -1,4 +1,5 @@
 import {
+  boolean,
   integer,
   jsonb,
   pgTable,
@@ -8,6 +9,7 @@ import {
 import { mailAccount } from "../mail/accounts";
 import { instant, organizationId, sameTenant } from "../mail/columns";
 import { mailMessage } from "../mail/messages";
+import { mailOutbox } from "../mail/outbox";
 import { mailThread } from "../mail/threads";
 
 export const mailDraft = pgTable(
@@ -26,7 +28,10 @@ export const mailDraft = pgTable(
     outputTokens: integer("output_tokens").notNull().default(0),
     generatedAt: instant("generated_at").notNull().defaultNow(),
     regenerationFailedAt: instant("regeneration_failed_at"),
-    sendClaimedAt: instant("send_claimed_at"),
+    outboxId: text("outbox_id").references(() => mailOutbox.id, {
+      onDelete: "set null",
+    }),
+    sendEdited: boolean("send_edited").notNull().default(false),
     createdAt: instant("created_at").notNull(),
     updatedAt: instant("updated_at").notNull(),
   },

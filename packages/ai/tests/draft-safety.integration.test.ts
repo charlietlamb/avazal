@@ -1,12 +1,15 @@
 import { expect } from "bun:test";
 import { GmailFake } from "@avazal/gmail-fake";
 import { Transient } from "@avazal/mail/errors";
+import { Outbox } from "@avazal/mail/outbox";
+import { OutboxRepository } from "@avazal/mail/outbox-repository";
 import { ReadyMessagesNoop } from "@avazal/mail/ready-messages";
 import type { Session } from "@avazal/schema/mail";
 import { DraftId, type ReplyRequest } from "@avazal/schema/mail-ai";
+import type { OutboxId } from "@avazal/schema/outbox";
 import { it } from "@avazal/testing/effect-test";
 import { seedMember } from "@avazal/testing/fixtures";
-import { Effect, Either, Layer } from "effect";
+import { Clock, Effect, Either, Layer, Option } from "effect";
 import { DraftTrigger, DraftTriggerLive } from "../src/services/draft-trigger";
 import { Drafts } from "../src/services/drafts";
 import { Inbox } from "../src/services/inbox";
@@ -22,7 +25,12 @@ import {
   seedKnownThread,
 } from "./draft-seed";
 import { deliver, eventsOf } from "./mail-seed";
-import { model, pipelineHarness, READY_DRAFT } from "./pipeline-harness";
+import {
+  deliverScheduled,
+  model,
+  pipelineHarness,
+  READY_DRAFT,
+} from "./pipeline-harness";
 
 const OWNER = "Olive Owner <owner@example.com>";
 
@@ -55,12 +63,26 @@ const outcome = <E extends { readonly _tag: string }, R>(
 
 const sentOn = (seeded: SeededThread) =>
   Effect.map(
-    Effect.flatMap(GmailFake, (fake) => fake.sent()),
+    deliverScheduled(seeded.session).pipe(
+      Effect.zipRight(Effect.flatMap(GmailFake, (fake) => fake.sent()))
+    ),
     (sent) =>
       sent.filter(
         (message) => message.threadId === seeded.threadId.replace("mthr_", "")
       ).length
   );
+
+const sentWithoutSettling = (outboxId: OutboxId) =>
+  Effect.gen(function* () {
+    const repository = yield* OutboxRepository;
+    const now = new Date(yield* Clock.currentTimeMillis);
+    yield* repository.claim(outboxId, now, now);
+    return yield* repository.finish(
+      { id: outboxId, claimedAt: now },
+      { providerMessageId: "gm-crashed", providerThreadId: "gm-thread" },
+      now
+    );
+  });
 
 const draftEventTypes = (seeded: SeededThread) =>
   Effect.map(eventsOf(seeded.accountId), (rows) =>
@@ -87,7 +109,7 @@ const memberOf = (seeded: SeededThread, slug: string) =>
 
 it.live(pipelineHarness(ReadyMessagesNoop), 90_000)("Draft safety", (it) => {
   it.effect(
-    "two concurrent sends of one draft send one email and reject the other with a conflict",
+    "two concurrent sends of one draft send one email, reject the other with a conflict, and show the queued send on the draft",
     () =>
       Effect.gen(function* () {
         const { seeded, draftId } = yield* readyThread("double");
@@ -102,10 +124,17 @@ it.live(pipelineHarness(ReadyMessagesNoop), 90_000)("Draft safety", (it) => {
           concurrency: 2,
         });
         const again = yield* outcome(send);
+        const sendingOf = Effect.map(
+          (yield* Inbox).thread(seeded.session.organizationId, seeded.threadId),
+          (detail) => detail?.draft?.sending?.status
+        );
+        const whileQueued = yield* sendingOf;
 
         expect([...concurrent].sort()).toEqual(["DraftConflict", "sent"]);
         expect(again).toBe("DraftConflict");
+        expect(whileQueued).toBe("scheduled");
         expect(yield* sentOn(seeded)).toBe(1);
+        expect(yield* sendingOf).toBe(undefined);
         expect((yield* draftOf(seeded))?.status).toEqual({
           _tag: "Sent",
           edited: false,
@@ -114,7 +143,7 @@ it.live(pipelineHarness(ReadyMessagesNoop), 90_000)("Draft safety", (it) => {
   );
 
   it.effect(
-    "a failed Gmail send releases the claim so the same draft can be sent again",
+    "a failed Gmail send keeps the draft claimed while the outbox retries it, then sends once",
     () =>
       Effect.gen(function* () {
         const { seeded, draftId } = yield* readyThread("retry-send");
@@ -127,15 +156,47 @@ it.live(pipelineHarness(ReadyMessagesNoop), 90_000)("Draft safety", (it) => {
 
         yield* (yield* GmailFake).failNext("/messages/send", 503);
         const first = yield* outcome(send);
+        yield* deliverScheduled(seeded.session);
+        const whileRetrying = yield* outcome(send);
         const afterFailure = (yield* draftOf(seeded))?.status._tag;
-        const second = yield* outcome(send);
+        yield* Effect.sleep("100 millis");
 
-        expect([first, afterFailure, second]).toEqual([
-          "Transient",
-          "Ready",
+        expect([first, whileRetrying, afterFailure]).toEqual([
           "sent",
+          "DraftConflict",
+          "Ready",
         ]);
         expect(yield* sentOn(seeded)).toBe(1);
+        expect((yield* draftOf(seeded))?.status).toEqual({
+          _tag: "Sent",
+          edited: false,
+        });
+      })
+  );
+
+  it.effect(
+    "a crash after the sent write and before settle is repaired by the sweep as Sent { edited: true }",
+    () =>
+      Effect.gen(function* () {
+        const { seeded, draftId } = yield* readyThread("settle-crash");
+        const receipt = yield* (yield* ReplySender).reply(
+          seeded.session,
+          seeded.threadId,
+          { draftId, body: "Signed already.", gapValues: { "1": "noon" } }
+        );
+        const written = yield* sentWithoutSettling(receipt.outboxId);
+        const beforeSweep = (yield* draftOf(seeded))?.status._tag;
+        yield* Effect.sleep("300 millis");
+        yield* (yield* Outbox).sweep();
+
+        expect(Option.map(written, ({ status }) => status)).toEqual(
+          Option.some("sent")
+        );
+        expect(beforeSweep).toBe("Ready");
+        expect((yield* draftOf(seeded))?.status).toEqual({
+          _tag: "Sent",
+          edited: true,
+        });
       })
   );
 

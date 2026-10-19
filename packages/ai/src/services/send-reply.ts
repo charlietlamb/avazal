@@ -1,19 +1,12 @@
-import { MailProvider, type ProviderError } from "@avazal/mail/mail-provider";
+import type { ProviderError } from "@avazal/mail/mail-provider";
+import { Outbox } from "@avazal/mail/outbox";
 import { newMessageId, senderDomain } from "@avazal/mail/outgoing";
 import { replyMessage, replyRecipients } from "@avazal/mail/reply";
 import type { Session } from "@avazal/schema/mail";
 import { gapTokenIds, type ReplyRequest } from "@avazal/schema/mail-ai";
+import type { OutboxReceipt } from "@avazal/schema/outbox";
 import { Recipient } from "@avazal/schema/recipient";
-import {
-  Array as Arr,
-  Clock,
-  Context,
-  Duration,
-  Effect,
-  Layer,
-  Option,
-  Schema,
-} from "effect";
+import { Array as Arr, Context, Effect, Layer, Option, Schema } from "effect";
 import {
   DraftConflict,
   GapsUnfilled,
@@ -30,7 +23,7 @@ export interface ReplySenderShape {
     threadId: string,
     request: ReplyRequest
   ) => Effect.Effect<
-    void,
+    OutboxReceipt,
     ReplyThreadNotFound | GapsUnfilled | DraftConflict | ProviderError
   >;
 }
@@ -40,94 +33,81 @@ export class ReplySender extends Context.Tag("@avazal/ai/ReplySender")<
   ReplySenderShape
 >() {}
 
-const SEND_LEASE = Duration.minutes(2);
-
 const ownerAddress = Schema.decodeUnknownOption(Recipient);
 
-export const ReplySenderLive = Layer.effect(
-  ReplySender,
-  Effect.gen(function* () {
-    const store = yield* DraftStore;
-    const provider = yield* MailProvider;
-    const signatures = yield* MailSignatures;
+const make = Effect.gen(function* () {
+  const store = yield* DraftStore;
+  const outbox = yield* Outbox;
+  const signatures = yield* MailSignatures;
 
-    const reply = (actor: Session, threadId: string, request: ReplyRequest) =>
-      Effect.gen(function* () {
-        const context = yield* store.context({
-          userId: actor.userId,
-          threadId,
-        });
-        const draft = context?.draft;
-        if (context === undefined || draft?.id !== request.draftId) {
-          return yield* new ReplyThreadNotFound();
-        }
-        const blocked = replyBlock(draft, context.messages);
-        if (blocked !== undefined || draft.status._tag !== "Ready") {
-          return yield* new DraftConflict({ reason: blocked ?? "closed" });
-        }
-        const unfilled = new Set(gapTokenIds(request.body)).size;
-        if (unfilled > 0) {
-          return yield* new GapsUnfilled({ gaps: unfilled });
-        }
-        const { to, cc } = replyRecipients(
-          context.owner.email,
-          context.messages
-        );
-        const from = ownerAddress(context.owner);
-        if (!Arr.isNonEmptyReadonlyArray(to) || Option.isNone(from)) {
-          return yield* new ReplyThreadNotFound();
-        }
-        const signature = yield* signatures.signature(context.accountId);
-        const messageId = yield* newMessageId(senderDomain(from.value));
-        const claimedAt = new Date(yield* Clock.currentTimeMillis);
-        const claimed = yield* store.claimSend({
-          id: draft.id,
-          messageId: draft.messageId,
-          claimedAt,
-          staleBefore: new Date(
-            claimedAt.getTime() - Duration.toMillis(SEND_LEASE)
-          ),
-        });
-        if (!claimed) {
-          return yield* new DraftConflict({ reason: "sending" });
-        }
-        yield* provider
-          .mailbox(context.accountId, "realtime")
-          .send(
-            replyMessage({
-              body: request.body,
-              from: from.value,
-              messageId,
-              messages: context.messages,
-              providerThreadId: context.providerThreadId,
-              recipients: { to, cc },
-              signature,
-              subject: context.subject,
-            })
-          )
-          .pipe(Effect.tapError(() => store.releaseSend(draft.id, claimedAt)));
-        yield* store.finishSend({
-          draft,
-          claimedAt,
-          status: {
-            _tag: "Sent",
-            edited: !sentAsSuggested(
-              draft.status.draft.body,
-              request.gapValues,
-              request.body
-            ),
-          },
-          now: new Date(yield* Clock.currentTimeMillis),
-        });
-      }).pipe(
-        Effect.withSpan("ReplySender.reply"),
-        Effect.annotateLogs({
-          organizationId: actor.organizationId,
-          threadId,
-          draftId: request.draftId,
-        })
+  const reply = Effect.fn("ReplySender.reply")(
+    function* (actor: Session, threadId: string, request: ReplyRequest) {
+      const context = yield* store.context({
+        userId: actor.userId,
+        threadId,
+      });
+      const draft = context?.draft;
+      if (context === undefined || draft?.id !== request.draftId) {
+        return yield* new ReplyThreadNotFound();
+      }
+      const blocked = replyBlock(draft, context.messages);
+      if (blocked !== undefined || draft.status._tag !== "Ready") {
+        return yield* new DraftConflict({ reason: blocked ?? "closed" });
+      }
+      const unfilled = new Set(gapTokenIds(request.body)).size;
+      if (unfilled > 0) {
+        return yield* new GapsUnfilled({ gaps: unfilled });
+      }
+      const { to, cc } = replyRecipients(context.owner.email, context.messages);
+      const from = ownerAddress(context.owner);
+      if (!Arr.isNonEmptyReadonlyArray(to) || Option.isNone(from)) {
+        return yield* new ReplyThreadNotFound();
+      }
+      const email = replyMessage({
+        body: request.body,
+        from: from.value,
+        messageId: yield* newMessageId(senderDomain(from.value)),
+        messages: context.messages,
+        providerThreadId: context.providerThreadId,
+        recipients: { to, cc },
+        signature: yield* signatures.signature(context.accountId),
+        subject: context.subject,
+      });
+      const edited = !sentAsSuggested(
+        draft.status.draft.body,
+        request.gapValues,
+        request.body
       );
+      return yield* outbox
+        .enqueue(actor, {
+          accountId: context.accountId,
+          email,
+          source: "draft",
+          sourceId: draft.id,
+          attach: (outboxId) =>
+            store.attachOutbox({
+              id: draft.id,
+              messageId: draft.messageId,
+              outboxId,
+              edited,
+            }),
+        })
+        .pipe(
+          Effect.catchTag(
+            "SourceBusy",
+            () => new DraftConflict({ reason: "sending" })
+          )
+        );
+    },
+    (effect, actor, threadId, request) =>
+      Effect.annotateLogs(effect, {
+        organizationId: actor.organizationId,
+        threadId,
+        draftId: request.draftId,
+      })
+  );
 
-    return ReplySender.of({ reply });
-  })
-);
+  return ReplySender.of({ reply });
+});
+
+export const ReplySenderLive = Layer.effect(ReplySender, make);

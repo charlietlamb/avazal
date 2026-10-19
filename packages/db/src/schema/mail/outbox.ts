@@ -1,0 +1,47 @@
+import { sql } from "drizzle-orm";
+import { index, integer, jsonb, pgTable, text } from "drizzle-orm/pg-core";
+import { user } from "../auth/users";
+import { mailAccount } from "./accounts";
+import { instant, organizationId, sameTenant } from "./columns";
+
+export const mailOutbox = pgTable(
+  "mail_outbox",
+  {
+    id: text("id").primaryKey(),
+    organizationId: organizationId(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    accountId: text("account_id").notNull(),
+    source: text("source").notNull(),
+    sourceId: text("source_id").notNull(),
+    message: jsonb("message").notNull(),
+    messageId: text("message_id").notNull().unique(),
+    status: text("status").notNull(),
+    sendAt: instant("send_at").notNull(),
+    attempts: integer("attempts").notNull().default(0),
+    claimedAt: instant("claimed_at"),
+    lastError: jsonb("last_error"),
+    providerMessageId: text("provider_message_id"),
+    providerThreadId: text("provider_thread_id"),
+    settledAt: instant("settled_at"),
+    createdAt: instant("created_at").notNull(),
+    updatedAt: instant("updated_at").notNull(),
+  },
+  (table) => [
+    sameTenant(
+      "mail_outbox_account_fk",
+      [table.accountId, table.organizationId],
+      [mailAccount.id, mailAccount.organizationId]
+    ),
+    sameTenant(
+      "mail_outbox_owner_fk",
+      [table.accountId, table.userId],
+      [mailAccount.id, mailAccount.userId]
+    ),
+    index("mail_outbox_status_send_at_idx").on(table.status, table.sendAt),
+    index("mail_outbox_unsettled_idx")
+      .on(table.updatedAt)
+      .where(sql`${table.settledAt} is null`),
+  ]
+);

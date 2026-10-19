@@ -19,7 +19,12 @@ import {
   seedKnownThread,
 } from "./draft-seed";
 import { eventsOf } from "./mail-seed";
-import { model, pipelineHarness, READY_DRAFT } from "./pipeline-harness";
+import {
+  deliverScheduled,
+  model,
+  pipelineHarness,
+  READY_DRAFT,
+} from "./pipeline-harness";
 
 const draftReadyCount = (accountId: Parameters<typeof eventsOf>[0]) =>
   Effect.map(
@@ -245,6 +250,7 @@ it.live(pipelineHarness(ReadyMessagesNoop), 90_000)("DraftReply", (it) => {
           body: "Yes, I can sign it by Friday.  I will send it back at noon.",
           gapValues: { "1": "noon" },
         });
+        yield* deliverScheduled(seeded.session);
         const sent = (yield* fake.sent()).at(-1);
 
         expect((yield* draftOf(seeded))?.status).toEqual({
@@ -285,6 +291,7 @@ it.live(pipelineHarness(ReadyMessagesNoop), 90_000)("DraftReply", (it) => {
           body: "Signed already, attached.",
           gapValues: { "1": "noon" },
         });
+        yield* deliverScheduled(seeded.session);
 
         expect((yield* draftOf(seeded))?.status).toEqual({
           _tag: "Sent",

@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { OutboxId, OutboxStatus } from "./outbox";
 import { RecipientInput } from "./recipient";
 
 export const Probability = Schema.Number.pipe(
@@ -197,9 +198,17 @@ export const DraftRecipients = Schema.Struct({
 });
 export type DraftRecipients = typeof DraftRecipients.Type;
 
+export const LiveSend = Schema.Struct({
+  outboxId: OutboxId,
+  status: OutboxStatus,
+  sendAt: Schema.Date,
+});
+export type LiveSend = typeof LiveSend.Type;
+
 export const ThreadDraft = Schema.Struct({
   id: DraftId,
   status: DraftStatus,
+  sending: Schema.optional(LiveSend),
   editedBody: Schema.NullOr(Schema.String),
   regenerationFailedAt: Schema.NullOr(Schema.Date),
   signature: Schema.NullOr(Schema.String),

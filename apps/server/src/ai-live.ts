@@ -13,10 +13,15 @@ import { JevLive } from "@avazal/ai/jev";
 import { LabelStoreLive } from "@avazal/ai/label-store";
 import { MailSettingsLive } from "@avazal/ai/mail-settings";
 import { MailSignaturesLive } from "@avazal/ai/mail-signatures";
+import { OutboxSourcesLive } from "@avazal/ai/outbox-sources";
 import { ReadyMessagesLive } from "@avazal/ai/ready-messages";
 import { ReplySenderLive } from "@avazal/ai/send-reply";
 import { SmartLabelsLive } from "@avazal/ai/smart-labels";
 import { SecretBoxLive } from "@avazal/auth/secret-box";
+import { OutboxLive } from "@avazal/mail/outbox";
+import { OutboxConfigLive } from "@avazal/mail/outbox-config";
+import { OutboxQueueLive } from "@avazal/mail/outbox-queue";
+import { OutboxRepositoryLive } from "@avazal/mail/outbox-repository";
 import { Layer } from "effect";
 
 export const AiLive = Layer.mergeAll(
@@ -30,8 +35,13 @@ export const AiLive = Layer.mergeAll(
   MailSettingsLive
 ).pipe(
   Layer.provideMerge(DraftTriggerLive),
+  Layer.provideMerge(OutboxLive),
+  Layer.provideMerge(OutboxSourcesLive),
   Layer.provideMerge(
     Layer.mergeAll(
+      OutboxRepositoryLive,
+      OutboxQueueLive,
+      OutboxConfigLive,
       AiStoreLive,
       LabelStoreLive,
       DraftStoreLive,

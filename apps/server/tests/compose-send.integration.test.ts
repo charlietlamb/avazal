@@ -7,7 +7,7 @@ import { accountState, connectWithSession, eventually } from "./worker-harness";
 
 it.live(ApiHarness, 60_000)("compose send", (it) => {
   it.effect(
-    "sends a compose draft once to every recipient and then removes it",
+    "sends a compose draft once through the outbox to every recipient and then removes it",
     () =>
       Effect.gen(function* () {
         const fake = yield* GmailFake;
@@ -38,8 +38,14 @@ it.live(ApiHarness, 60_000)("compose send", (it) => {
           body: "Here is the plan.",
         });
         const sent = yield* send(ready);
-        const [outbound] = (yield* fake.sent()).slice(sentBefore);
-        const afterSend = yield* call(`/v1/mail/compose/${ready}`);
+        const [outbound] = (yield* eventually(
+          fake.sent(),
+          (all) => all.length > sentBefore
+        )).slice(sentBefore);
+        const afterSend = yield* eventually(
+          call(`/v1/mail/compose/${ready}`),
+          ({ status }) => status === 404
+        );
         const resend = yield* send(ready);
 
         expect(sent.status).toBe(204);
@@ -119,9 +125,13 @@ it.live(ApiHarness, 60_000)("compose send", (it) => {
         const raced = yield* Effect.all([send(contested), send(contested)], {
           concurrency: "unbounded",
         });
+        yield* eventually(
+          call(`/v1/mail/compose/${contested}`),
+          ({ status }) => status === 404
+        );
         const raceSends = (yield* fake.sent()).slice(sentBeforeRace);
 
-        expect(raced.map(({ status }) => status).sort()).toEqual([204, 404]);
+        expect(raced.map(({ status }) => status).sort()).toEqual([204, 409]);
         expect(raceSends.map(({ subject }) => subject)).toEqual(["Once"]);
         expect(
           (yield* call("/v1/mail/compose")).body.map(

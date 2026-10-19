@@ -28,6 +28,7 @@
     "./drafts": "./src/services/drafts.ts",
     "./mail-settings": "./src/services/mail-settings.ts",
     "./mail-signatures": "./src/services/mail-signatures.ts",
+    "./outbox-sources": "./src/services/outbox-sources-live.ts",
     "./send-reply": "./src/services/send-reply.ts"
   },
   "scripts": {

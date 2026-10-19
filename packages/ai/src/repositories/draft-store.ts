@@ -7,18 +7,18 @@ import {
   type ThreadScope,
 } from "./draft-context";
 import {
+  attachDraftOutbox,
+  completeDraftSend,
+  type DraftOutboxAttach,
+  type DraftOutboxRef,
+  releaseDraftOutbox,
+} from "./draft-outbox";
+import {
   type GeneratedWrite,
   ownedDraft,
   type StoredDraft,
   writeGenerated,
 } from "./draft-rows";
-import {
-  claimSend,
-  type FinishedSend,
-  finishSend,
-  releaseSend,
-  type SendClaim,
-} from "./draft-send-claims";
 import { readSettings, writeSettings } from "./draft-settings";
 import {
   type StatusWrite,
@@ -28,11 +28,11 @@ import {
 import { ownerReplies, type SealedReply } from "./owner-replies";
 
 export interface DraftStoreShape {
-  readonly claimSend: (claim: SendClaim) => Effect.Effect<boolean>;
+  readonly attachOutbox: (attach: DraftOutboxAttach) => Effect.Effect<boolean>;
+  readonly completeSend: (ref: DraftOutboxRef) => Effect.Effect<void>;
   readonly context: (
     scope: ThreadScope
   ) => Effect.Effect<DraftContext | undefined>;
-  readonly finishSend: (finished: FinishedSend) => Effect.Effect<void>;
   readonly owned: (
     userId: string,
     id: DraftId
@@ -41,7 +41,7 @@ export interface DraftStoreShape {
     accountId: string,
     excludeThreadId: string
   ) => Effect.Effect<readonly SealedReply[]>;
-  readonly releaseSend: (id: DraftId, claimedAt: Date) => Effect.Effect<void>;
+  readonly releaseOutbox: (ref: DraftOutboxRef) => Effect.Effect<void>;
   readonly saveEdit: (
     id: DraftId,
     body: string,
@@ -97,17 +97,17 @@ export const DraftStoreLive = Layer.effect(
         query("saveEdit", () => saveEditedBody(db, id, body, now)).pipe(
           Effect.annotateLogs({ draftId: id })
         ),
-      claimSend: (claim) =>
-        query("claimSend", () => claimSend(db, claim)).pipe(
-          Effect.annotateLogs({ draftId: claim.id })
+      attachOutbox: (attach) =>
+        query("attachOutbox", () => attachDraftOutbox(db, attach)).pipe(
+          Effect.annotateLogs({ draftId: attach.id, outboxId: attach.outboxId })
         ),
-      releaseSend: (id, claimedAt) =>
-        query("releaseSend", () => releaseSend(db, id, claimedAt)).pipe(
-          Effect.annotateLogs({ draftId: id })
+      completeSend: (ref) =>
+        query("completeSend", () => completeDraftSend(db, ref)).pipe(
+          Effect.annotateLogs({ draftId: ref.id, outboxId: ref.outboxId })
         ),
-      finishSend: (finished) =>
-        query("finishSend", () => finishSend(db, finished)).pipe(
-          Effect.annotateLogs({ draftId: finished.draft.id })
+      releaseOutbox: (ref) =>
+        query("releaseOutbox", () => releaseDraftOutbox(db, ref)).pipe(
+          Effect.annotateLogs({ draftId: ref.id, outboxId: ref.outboxId })
         ),
       settings: (userId) =>
         query("settings", () => readSettings(db, userId)).pipe(

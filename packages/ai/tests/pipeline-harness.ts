@@ -16,11 +16,23 @@ import { MailProvider } from "@avazal/mail/mail-provider";
 import { MailStore, MailStoreLive } from "@avazal/mail/mail-store";
 import { MailSync, MailSyncLive } from "@avazal/mail/mail-sync";
 import { MailTokensLive } from "@avazal/mail/mail-tokens";
+import { Outbox, OutboxLive } from "@avazal/mail/outbox";
+import { OutboxConfig } from "@avazal/mail/outbox-config";
+import { OutboxRepositoryLive } from "@avazal/mail/outbox-repository";
 import type { ReadyMessages } from "@avazal/mail/ready-messages";
+import { TestOutboxQueue } from "@avazal/mail/test-outbox-queue";
+import type { Session } from "@avazal/schema/mail";
 import { seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { FetchHttpClient } from "@effect/platform";
-import { type ConfigError, Effect, Layer, Match, Redacted } from "effect";
+import {
+  type ConfigError,
+  Duration,
+  Effect,
+  Layer,
+  Match,
+  Redacted,
+} from "effect";
 import { decodeAiJob } from "../src/domain/jobs";
 import { type AiStore, AiStoreLive } from "../src/repositories/ai-store";
 import { ComposeStoreLive } from "../src/repositories/compose-store";
@@ -41,6 +53,7 @@ import { DraftsLive } from "../src/services/drafts";
 import { InboxLive } from "../src/services/inbox";
 import { makeJevMemory } from "../src/services/jev-memory";
 import { MailSignaturesLive } from "../src/services/mail-signatures";
+import { OutboxSourcesLive } from "../src/services/outbox-sources-live";
 import { ReplySenderLive } from "../src/services/send-reply";
 import { TestAiQueue } from "../src/services/test-ai-queue";
 
@@ -73,11 +86,21 @@ const GmailConfigFromFake = Layer.effect(
   }))
 );
 
+const OutboxNow = Layer.succeed(OutboxConfig, {
+  undo: Duration.zero,
+  retryBase: Duration.millis(10),
+  lease: Duration.minutes(2),
+  maxAttempts: 8,
+  sweepLimit: 500,
+  settleGrace: Duration.millis(200),
+});
+
 const Foundation = Layer.mergeAll(
   TestDatabase,
   GmailFakeLive,
   TestJobQueue,
   TestAiQueue,
+  TestOutboxQueue,
   Layer.succeed(
     SecretBox,
     makeSecretBox(Redacted.make("test-secret-at-least-32-characters-long"))
@@ -103,6 +126,8 @@ export const pipelineHarness = <E>(
     Layer.provideMerge(ClassifierLive),
     Layer.provideMerge(trigger),
     Layer.provideMerge(MailSignaturesLive),
+    Layer.provideMerge(OutboxLive),
+    Layer.provideMerge(OutboxSourcesLive),
     Layer.provideMerge(GmailProviderLive),
     Layer.provideMerge(MailTokensLive),
     Layer.provideMerge(
@@ -111,6 +136,8 @@ export const pipelineHarness = <E>(
         MailAccountsLive,
         MailStoreLive,
         MailJobsLive,
+        OutboxRepositoryLive,
+        OutboxNow,
         AiStoreLive,
         LabelStoreLive,
         DraftStoreLive,
@@ -205,3 +232,12 @@ export const runWorkers = Effect.gen(function* () {
     )
   );
 });
+
+export const deliverScheduled = (owner: Session) =>
+  Effect.gen(function* () {
+    const outbox = yield* Outbox;
+    const scheduled = yield* outbox.listScheduled(owner);
+    yield* Effect.forEach(scheduled, ({ id }) => outbox.deliver(id), {
+      discard: true,
+    });
+  });
