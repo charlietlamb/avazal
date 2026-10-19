@@ -1,0 +1,374 @@
+import type { Mailbox } from "./mailbox";
+import {
+  historyResource,
+  historyTypeMatches,
+  type MessageFormat,
+  messageRef,
+  messageResource,
+} from "./resources";
+
+export interface FakeRequest {
+  readonly method: string;
+  readonly path: string;
+}
+
+export interface FakeState {
+  readonly accessTokens: Set<string>;
+  readonly mailbox: Mailbox;
+  rateLimitedUntil: number | undefined;
+  readonly requests: FakeRequest[];
+  revoked: boolean;
+  watchExpiration: number | undefined;
+}
+
+const API_PREFIX = "/gmail/v1/users/me";
+const WATCH_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+const apiError = (code: number, status: string, message: string) =>
+  Response.json(
+    {
+      error: {
+        code,
+        message,
+        status,
+        errors: [{ message, domain: "global", reason: status }],
+      },
+    },
+    { status: code }
+  );
+
+const notFound = () =>
+  apiError(404, "NOT_FOUND", "Requested entity was not found.");
+
+const pageOf = <A>(items: readonly A[], url: URL, fallbackSize: number) => {
+  const start = Number(url.searchParams.get("pageToken") ?? "0");
+  const size = Number(url.searchParams.get("maxResults") ?? fallbackSize);
+  const end = start + size;
+  return {
+    page: items.slice(start, end),
+    nextPageToken: end < items.length ? String(end) : undefined,
+  };
+};
+
+const queryBound = (query: string, operator: "after" | "before") => {
+  const match = query.match(new RegExp(`${operator}:(\\d+)`));
+  return match ? Number(match[1]) * 1000 : undefined;
+};
+
+const listMessages = (state: FakeState, url: URL) => {
+  const labelIds = url.searchParams.getAll("labelIds");
+  const query = url.searchParams.get("q") ?? "";
+  const after = queryBound(query, "after");
+  const before = queryBound(query, "before");
+  const matching = state.mailbox
+    .newestFirst()
+    .filter((message) =>
+      labelIds.every((label) => message.labelIds.includes(label))
+    )
+    .filter((message) => after === undefined || message.internalDate > after)
+    .filter((message) => before === undefined || message.internalDate < before);
+  const { page, nextPageToken } = pageOf(matching, url, 100);
+  return Response.json({
+    messages: page.map(messageRef),
+    nextPageToken,
+    resultSizeEstimate: matching.length,
+  });
+};
+
+const getMessage = (state: FakeState, id: string, url: URL) => {
+  const message = state.mailbox.messages.get(id);
+  if (!message) {
+    return notFound();
+  }
+  const format = (url.searchParams.get("format") ?? "full") as MessageFormat;
+  return Response.json(
+    messageResource(message, format, url.searchParams.getAll("metadataHeaders"))
+  );
+};
+
+const listHistory = (state: FakeState, url: URL) => {
+  const start = Number(url.searchParams.get("startHistoryId"));
+  const records = state.mailbox.historySince(start);
+  if (!records) {
+    return notFound();
+  }
+  const historyTypes = url.searchParams.getAll("historyTypes");
+  const matching = records.filter((record) =>
+    historyTypeMatches(record.change, historyTypes)
+  );
+  const { page, nextPageToken } = pageOf(matching, url, 100);
+  return Response.json({
+    history: page.map((record) =>
+      historyResource(state.mailbox, record.id, record.change)
+    ),
+    historyId: String(state.mailbox.historyId),
+    nextPageToken,
+  });
+};
+
+const readJson = async (request: Request) =>
+  (await request.json()) as Record<string, unknown>;
+
+const stringList = (value: unknown) =>
+  Array.isArray(value) ? value.map(String) : [];
+
+const SUBJECT_LINE = /^Subject: (.*)$/m;
+const TO_LINE = /^To: (.*)$/m;
+const HEADER_BREAK = /\r?\n\r?\n/;
+
+const createOutgoing = async (context: RouteContext, label: string) => {
+  const body = await readJson(context.request);
+  const draft = (body.message ?? body) as Record<string, unknown>;
+  const raw = Buffer.from(String(draft.raw ?? ""), "base64url").toString();
+  return context.state.mailbox.deliver(
+    {
+      from: context.state.mailbox.emailAddress,
+      to: raw.match(TO_LINE)?.[1] ?? "",
+      subject: raw.match(SUBJECT_LINE)?.[1] ?? "",
+      text: raw.split(HEADER_BREAK).slice(1).join("\n\n"),
+      threadId: typeof draft.threadId === "string" ? draft.threadId : undefined,
+      labelIds: [label],
+    },
+    context.now
+  );
+};
+
+interface RouteContext {
+  readonly now: number;
+  readonly params: readonly string[];
+  readonly request: Request;
+  readonly state: FakeState;
+  readonly url: URL;
+}
+
+interface Route {
+  readonly method: "GET" | "POST";
+  readonly pattern: RegExp;
+  readonly run: (context: RouteContext) => Response | Promise<Response>;
+}
+
+const profile = ({ state }: RouteContext) =>
+  Response.json({
+    emailAddress: state.mailbox.emailAddress,
+    messagesTotal: state.mailbox.messages.size,
+    threadsTotal: new Set(
+      [...state.mailbox.messages.values()].map((message) => message.threadId)
+    ).size,
+    historyId: String(state.mailbox.historyId),
+  });
+
+const watch = ({ state, now }: RouteContext) => {
+  state.watchExpiration = now + WATCH_TTL_MS;
+  return Response.json({
+    historyId: String(state.mailbox.historyId),
+    expiration: String(state.watchExpiration),
+  });
+};
+
+const stop = ({ state }: RouteContext) => {
+  state.watchExpiration = undefined;
+  return new Response(null, { status: 204 });
+};
+
+const createDraft = async (context: RouteContext) => {
+  const message = await createOutgoing(context, "DRAFT");
+  return Response.json({
+    id: `r-${message.id}`,
+    message: { ...messageRef(message), labelIds: message.labelIds },
+  });
+};
+
+const send = async (context: RouteContext) => {
+  const message = await createOutgoing(context, "SENT");
+  return Response.json({ ...messageRef(message), labelIds: message.labelIds });
+};
+
+const modify = async ({ state, request, params }: RouteContext) => {
+  const body = await readJson(request);
+  const message = state.mailbox.modify(
+    params[0] ?? "",
+    stringList(body.addLabelIds),
+    stringList(body.removeLabelIds)
+  );
+  return message
+    ? Response.json(messageResource(message, "minimal", []))
+    : notFound();
+};
+
+const routes: readonly Route[] = [
+  { method: "GET", pattern: /^\/profile$/, run: profile },
+  {
+    method: "GET",
+    pattern: /^\/messages$/,
+    run: ({ state, url }) => listMessages(state, url),
+  },
+  {
+    method: "GET",
+    pattern: /^\/history$/,
+    run: ({ state, url }) => listHistory(state, url),
+  },
+  { method: "POST", pattern: /^\/watch$/, run: watch },
+  { method: "POST", pattern: /^\/stop$/, run: stop },
+  { method: "POST", pattern: /^\/drafts$/, run: createDraft },
+  { method: "POST", pattern: /^\/messages\/send$/, run: send },
+  { method: "POST", pattern: /^\/messages\/([^/]+)\/modify$/, run: modify },
+  {
+    method: "GET",
+    pattern: /^\/messages\/([^/]+)$/,
+    run: ({ state, url, params }) => getMessage(state, params[0] ?? "", url),
+  },
+];
+
+const routeApi = (
+  state: FakeState,
+  request: Request,
+  url: URL,
+  now: number
+): Promise<Response> => {
+  const path = url.pathname.slice(API_PREFIX.length);
+  for (const route of routes) {
+    const match = route.method === request.method && path.match(route.pattern);
+    if (match) {
+      return Promise.resolve(
+        route.run({ state, request, url, now, params: match.slice(1) })
+      );
+    }
+  }
+  return Promise.resolve(notFound());
+};
+
+const tokenResponse = async (state: FakeState, request: Request) => {
+  const form = new URLSearchParams(await request.text());
+  const grant = form.get("grant_type");
+  if (state.revoked && grant === "refresh_token") {
+    return Response.json(
+      {
+        error: "invalid_grant",
+        error_description: "Token has been expired or revoked.",
+      },
+      { status: 400 }
+    );
+  }
+  const accessToken = `fake-access-${state.accessTokens.size + 1}`;
+  state.accessTokens.add(accessToken);
+  return Response.json({
+    access_token: accessToken,
+    expires_in: 3599,
+    token_type: "Bearer",
+    scope: "https://www.googleapis.com/auth/gmail.modify",
+    ...(grant === "authorization_code"
+      ? { refresh_token: `fake-refresh-${state.mailbox.emailAddress}` }
+      : {}),
+  });
+};
+
+const authorized = (state: FakeState, request: Request) => {
+  const token = request.headers.get("authorization")?.replace("Bearer ", "");
+  return !state.revoked && token !== undefined && state.accessTokens.has(token);
+};
+
+const guarded = (
+  state: FakeState,
+  request: Request,
+  now: number,
+  run: () => Promise<Response>
+) => {
+  if (!authorized(state, request)) {
+    return Promise.resolve(
+      apiError(
+        401,
+        "UNAUTHENTICATED",
+        "Request had invalid authentication credentials."
+      )
+    );
+  }
+  if (state.rateLimitedUntil !== undefined && now < state.rateLimitedUntil) {
+    const retryAt = new Date(state.rateLimitedUntil).toISOString();
+    return Promise.resolve(
+      apiError(
+        429,
+        "RESOURCE_EXHAUSTED",
+        `User-rate limit exceeded.  Retry after ${retryAt}`
+      )
+    );
+  }
+  return run();
+};
+
+const CONTENT_ID = /^Content-ID: ?(.*)$/im;
+const REQUEST_LINE = /^(GET|POST) (\S+)/m;
+const BOUNDARY = /boundary=(.+)$/;
+const ANGLE_BRACKETS = /[<>]/g;
+
+const batchParts = (body: string, boundary: string) =>
+  body
+    .split(`--${boundary}`)
+    .map((part) => part.trim())
+    .filter((part) => part.length > 0 && part !== "--")
+    .map((part) => {
+      const contentId = part.match(CONTENT_ID)?.[1]?.trim() ?? "";
+      const requestLine = part.match(REQUEST_LINE);
+      return {
+        contentId,
+        method: requestLine?.[1] ?? "GET",
+        path: requestLine?.[2] ?? "/",
+      };
+    });
+
+const batchResponse = async (
+  state: FakeState,
+  request: Request,
+  now: number
+) => {
+  const boundary =
+    request.headers.get("content-type")?.match(BOUNDARY)?.[1] ?? "";
+  const parts = batchParts(await request.text(), boundary);
+  const responseBoundary = "batch_fake";
+  const rendered = await Promise.all(
+    parts.map(async (part) => {
+      const url = new URL(part.path, "http://fake.local");
+      state.requests.push({ method: part.method, path: url.pathname });
+      const response = await routeApi(
+        state,
+        new Request(url, { method: part.method }),
+        url,
+        now
+      );
+      return [
+        `--${responseBoundary}`,
+        "Content-Type: application/http",
+        `Content-ID: <response-${part.contentId.replace(ANGLE_BRACKETS, "")}>`,
+        "",
+        `HTTP/1.1 ${response.status} ${response.statusText || "OK"}`,
+        "Content-Type: application/json; charset=UTF-8",
+        "",
+        await response.text(),
+      ].join("\r\n");
+    })
+  );
+  return new Response(`${rendered.join("\r\n")}\r\n--${responseBoundary}--`, {
+    headers: {
+      "content-type": `multipart/mixed; boundary=${responseBoundary}`,
+    },
+  });
+};
+
+export const handle = (state: FakeState, request: Request, now: number) => {
+  const url = new URL(request.url);
+  if (url.pathname === "/token" && request.method === "POST") {
+    state.requests.push({ method: "POST", path: url.pathname });
+    return tokenResponse(state, request);
+  }
+  if (url.pathname === "/batch/gmail/v1" && request.method === "POST") {
+    return guarded(state, request, now, () =>
+      batchResponse(state, request, now)
+    );
+  }
+  if (url.pathname.startsWith(API_PREFIX)) {
+    state.requests.push({ method: request.method, path: url.pathname });
+    return guarded(state, request, now, () =>
+      routeApi(state, request, url, now)
+    );
+  }
+  return Promise.resolve(notFound());
+};

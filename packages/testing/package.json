@@ -1,0 +1,32 @@
+{
+  "name": "@avazal/testing",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./effect-test": "./src/effect-test.ts",
+    "./test-database": "./src/test-database.ts",
+    "./test-queue": "./src/test-queue.ts",
+    "./pubsub-signer": "./src/pubsub-signer.ts"
+  },
+  "scripts": {
+    "build": "tsc --project tsconfig.json --noEmit",
+    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'",
+    "leaks": "bun src/check-leaks.ts"
+  },
+  "dependencies": {
+    "@avazal/db": "workspace:*",
+    "@aws-sdk/client-sqs": "catalog:",
+    "drizzle-orm": "catalog:",
+    "effect": "catalog:",
+    "jose": "catalog:",
+    "pg": "catalog:"
+  },
+  "devDependencies": {
+    "@avazal/gmail-fake": "workspace:*",
+    "@types/bun": "catalog:",
+    "@types/pg": "catalog:",
+    "typescript": "catalog:"
+  }
+}
