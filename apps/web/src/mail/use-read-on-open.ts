@@ -1,15 +1,15 @@
 import { useEffect, useEffectEvent } from "react";
 import { useMailActions } from "@/mail/mail-actions";
 import { openedSession, readDelay, readDwellMs } from "@/mail/read-marker";
-import { useMailUi } from "@/mail/use-mail-ui";
+import { useMailUiSelect } from "@/mail/use-mail-ui";
 
 const READ_DWELL_MS = readDwellMs(import.meta.env.VITE_MAIL_READ_DWELL_MS);
 
 export function useReadOnOpen(threadId: string | null, unread: boolean) {
-  const { state } = useMailUi();
+  const reading = useMailUiSelect((state) => state.reading);
   const { act } = useMailActions();
   const delay = readDelay(
-    openedSession(state.reading, threadId),
+    openedSession(reading, threadId),
     unread,
     READ_DWELL_MS
   );

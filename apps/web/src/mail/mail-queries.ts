@@ -17,6 +17,7 @@ import { listScheduledSends } from "@/mail/outbox-api";
 
 const MISSING_INLINE: ErrorMeta = { inlineErrors: ["NotFound"] };
 const SENDERS_STALE_MS = 5 * 60_000;
+const MAIL_STALE_MS = 30_000;
 
 const MAIL_KEY = ["mail"] as const;
 const LABELS_KEY = ["labels"] as const;
@@ -28,12 +29,14 @@ export const inboxQuery = (view: MailView) =>
   queryOptions({
     queryKey: [...INBOX_KEY, view],
     queryFn: () => fetchInboxPage(view),
+    staleTime: MAIL_STALE_MS,
   });
 
 export const threadQuery = (threadId: string | null) =>
   queryOptions({
     queryKey: [...THREAD_KEY, threadId],
     queryFn: threadId ? () => fetchThreadDetail(threadId) : skipToken,
+    staleTime: MAIL_STALE_MS,
     meta: MISSING_INLINE,
   });
 
@@ -64,7 +67,11 @@ export const composeSendersQuery = (accountId: string | undefined) =>
 export const SCHEDULED_KEY = [...MAIL_KEY, "scheduled"] as const;
 
 export const scheduledQuery = () =>
-  queryOptions({ queryKey: SCHEDULED_KEY, queryFn: listScheduledSends });
+  queryOptions({
+    queryKey: SCHEDULED_KEY,
+    queryFn: listScheduledSends,
+    staleTime: MAIL_STALE_MS,
+  });
 
 export const labelsQuery = () =>
   queryOptions({ queryKey: LABELS_KEY, queryFn: fetchLabels });

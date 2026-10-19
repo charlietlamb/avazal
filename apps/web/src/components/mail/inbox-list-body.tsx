@@ -6,19 +6,19 @@ import type { InboxState } from "@/mail/mail-state";
 
 export function InboxListBody({
   composeDrafts,
-  cursor,
   empty,
   inbox,
   now,
   selectedId,
+  viewKey,
   viewLabelId,
 }: {
   readonly composeDrafts: readonly ComposeDraft[];
-  readonly cursor: string | null;
   readonly empty: string;
   readonly inbox: InboxState;
   readonly now: Date;
   readonly selectedId: string | null;
+  readonly viewKey: string;
   readonly viewLabelId: SmartLabelId | null;
 }) {
   switch (inbox.status) {
@@ -34,11 +34,12 @@ export function InboxListBody({
       return (
         <ThreadList
           composeDrafts={composeDrafts}
-          cursor={cursor}
           empty={empty}
           now={now}
           page={inbox.page}
+          pending={inbox.pending}
           selectedId={selectedId}
+          viewKey={viewKey}
           viewLabelId={viewLabelId}
         />
       );

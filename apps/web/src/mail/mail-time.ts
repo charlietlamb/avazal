@@ -1,11 +1,27 @@
 const DAY_MS = 86_400_000;
 const PERIOD_SUFFIX = /\s?[AP]M$/;
 
+const formatters = new Map<string, Intl.DateTimeFormat>();
+
+const formatter = (
+  options: Intl.DateTimeFormatOptions,
+  timeZone: string | undefined
+) => {
+  const key = `${timeZone ?? ""}|${JSON.stringify(options)}`;
+  const cached = formatters.get(key);
+  if (cached) {
+    return cached;
+  }
+  const created = new Intl.DateTimeFormat("en-US", { ...options, timeZone });
+  formatters.set(key, created);
+  return created;
+};
+
 const format = (
   at: Date,
   options: Intl.DateTimeFormatOptions,
   timeZone: string | undefined
-) => new Intl.DateTimeFormat("en-US", { ...options, timeZone }).format(at);
+) => formatter(options, timeZone).format(at);
 
 const dayKey = (at: Date, timeZone: string | undefined) =>
   format(at, { year: "numeric", month: "numeric", day: "numeric" }, timeZone);

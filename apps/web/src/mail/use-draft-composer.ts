@@ -29,7 +29,7 @@ import { focusedGap, focusGap, readSegments } from "@/mail/draft-dom";
 import { useMailActions } from "@/mail/mail-actions";
 import { makeSendGate } from "@/mail/send-gate";
 import { useDraftAutosave } from "@/mail/use-draft-autosave";
-import { useMailUi } from "@/mail/use-mail-ui";
+import { useDraftEditor } from "@/mail/use-mail-ui";
 import { useSendGate } from "@/mail/use-send-gate";
 
 const REPLY_ERRORS: ErrorMeta = {
@@ -48,7 +48,7 @@ export function useDraftComposer({
   readonly stale: boolean;
 }) {
   const { drafts } = useMailActions();
-  const { editor } = useMailUi();
+  const editor = useDraftEditor();
   const editorRef = useRef<HTMLDivElement>(null);
   const pointerFocus = useRef(false);
   const [initial] = useState(() =>

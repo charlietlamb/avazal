@@ -3,6 +3,7 @@ import { MailScreen } from "@/components/mail/mail-screen";
 import { startGmailConnect } from "@/errors/show-error-toast";
 import { useSessionUser } from "@/lib/auth-client";
 import { useMailNavigate } from "@/mail/mail-navigation";
+import { usePrefetchTabs } from "@/mail/mail-prefetch";
 import type { ComposeTarget } from "@/mail/mail-search";
 import type { MailView } from "@/mail/mail-view";
 import { useDraftActions } from "@/mail/use-draft-actions";
@@ -36,6 +37,7 @@ export function MailPage({
   const drafts = useDraftActions();
   const act = useThreadActions();
   const undoSend = useSendToasts();
+  usePrefetchTabs(inbox.status === "ready");
   useReconnectToast(
     inbox.status === "ready" ? inbox.page.mailboxes : undefined
   );

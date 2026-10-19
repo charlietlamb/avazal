@@ -136,12 +136,17 @@ export const fixtureInbox = (
     case "error":
       return { status: "error", error: FIXTURE_FAILURE };
     case "empty":
-      return { status: "ready", page: pageFor(view, [], [mailbox("Live")]) };
+      return {
+        status: "ready",
+        pending: false,
+        page: pageFor(view, [], [mailbox("Live")]),
+      };
     case "disconnected":
-      return { status: "ready", page: pageFor(view, [], []) };
+      return { status: "ready", pending: false, page: pageFor(view, [], []) };
     case "no-labels":
       return {
         status: "ready",
+        pending: false,
         page: pageFor(
           view,
           withoutLabels(listed(edits)),
@@ -152,11 +157,13 @@ export const fixtureInbox = (
     case "reconnect":
       return {
         status: "ready",
+        pending: false,
         page: pageFor(view, listed(edits), [mailbox("ReauthRequired")]),
       };
     default:
       return {
         status: "ready",
+        pending: false,
         page: pageFor(view, listed(edits), [mailbox("Live")]),
       };
   }
@@ -172,7 +179,7 @@ export const fixtureThread = (
   }
   const detail = DETAILS.find((candidate) => candidate.thread.id === threadId);
   if (state === "thread-loading") {
-    return { status: "loading" };
+    return { status: "loading", row: detail?.thread ?? null };
   }
   if (state === "thread-error") {
     return { status: "error", error: FIXTURE_FAILURE };

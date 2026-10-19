@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { ShortcutsSheet } from "@/components/mail/shortcuts-sheet";
 import { useMailKeymap } from "@/mail/use-mail-keymap";
-import { useMailUi } from "@/mail/use-mail-ui";
+import { useMailUiSelect } from "@/mail/use-mail-ui";
 import { RunCommandContext } from "@/mail/use-run-command";
 import { useSettingsCommands } from "@/settings/use-settings-commands";
 
@@ -12,14 +12,14 @@ export function SettingsCommands({
 }: {
   readonly children: ReactNode;
 }) {
-  const { state } = useMailUi();
+  const overlay = useMailUiSelect((state) => state.overlay);
   const run = useSettingsCommands();
   useMailKeymap({
     context: {
       composing: false,
       threadOpen: false,
-      menuOpen: state.overlay === "menu",
-      helpOpen: state.overlay === "help",
+      menuOpen: overlay === "menu",
+      helpOpen: overlay === "help",
     },
     canSend: NEVER,
     canUndo: NEVER,

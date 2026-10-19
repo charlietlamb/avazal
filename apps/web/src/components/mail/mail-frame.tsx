@@ -10,11 +10,14 @@ import { ThreadListPane } from "@/components/mail/thread-list-pane";
 import type { ComposeTarget } from "@/mail/mail-search";
 import type { InboxState, ThreadState } from "@/mail/mail-state";
 import { type MailView, viewLabel } from "@/mail/mail-view";
-import { useMailUi } from "@/mail/use-mail-ui";
+import { useMailUiSelect } from "@/mail/use-mail-ui";
 
 const readerSubject = (compose: ComposeTarget | null, thread: ThreadState) => {
   if (compose !== null) {
     return "New message";
+  }
+  if (thread.status === "loading") {
+    return thread.row?.subject ?? null;
   }
   return thread.status === "ready" ? thread.detail.thread.subject : null;
 };
@@ -44,7 +47,7 @@ export function MailFrame({
   user,
   view,
 }: MailFrameProps) {
-  const { state } = useMailUi();
+  const listCollapsed = useMailUiSelect((state) => state.listCollapsed);
   const page = inbox.status === "ready" ? inbox.page : null;
   const label = viewLabel(view, page?.labels ?? []);
   return (
@@ -58,10 +61,9 @@ export function MailFrame({
           view={view}
         />
         <main className="panel-edge flex min-h-0 flex-1 overflow-clip rounded-[12px] bg-panel shadow-panel">
-          {state.listCollapsed ? null : (
+          {listCollapsed ? null : (
             <ThreadListPane
               composeDrafts={composeDrafts}
-              cursor={state.cursor}
               inbox={inbox}
               label={label}
               now={now}

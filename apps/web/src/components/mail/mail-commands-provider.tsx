@@ -5,7 +5,7 @@ import { useMailActions } from "@/mail/mail-actions";
 import { useMailRoute } from "@/mail/mail-route";
 import { useMailCommands } from "@/mail/use-mail-commands";
 import { useMailKeymap } from "@/mail/use-mail-keymap";
-import { useMailUi } from "@/mail/use-mail-ui";
+import { useDraftEditor, useMailUiSelect } from "@/mail/use-mail-ui";
 import { useReadOnOpen } from "@/mail/use-read-on-open";
 import { RunCommandContext } from "@/mail/use-run-command";
 
@@ -20,7 +20,8 @@ export function MailCommandsProvider({
   readonly entries: readonly ListEntry[];
   readonly openUnread: boolean;
 }) {
-  const { state, editor } = useMailUi();
+  const overlay = useMailUiSelect((state) => state.overlay);
+  const editor = useDraftEditor();
   const { undoSend } = useMailActions();
   const { compose, threadId } = useMailRoute();
   const run = useMailCommands({ detail, entries });
@@ -29,8 +30,8 @@ export function MailCommandsProvider({
     context: {
       composing: compose !== null,
       threadOpen: threadId !== null,
-      menuOpen: state.overlay === "menu",
-      helpOpen: state.overlay === "help",
+      menuOpen: overlay === "menu",
+      helpOpen: overlay === "help",
     },
     canSend: () => editor.current?.canSend() ?? false,
     canUndo: undoSend.available,

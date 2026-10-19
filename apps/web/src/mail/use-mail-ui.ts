@@ -1,5 +1,16 @@
-import { createContext, type Dispatch, type RefObject, use } from "react";
-import type { MailUiAction, MailUiState } from "@/mail/mail-ui-state";
+import {
+  createContext,
+  type Dispatch,
+  type RefObject,
+  use,
+  useSyncExternalStore,
+} from "react";
+import {
+  INITIAL_UI,
+  type MailUiAction,
+  type MailUiState,
+  reduceUi,
+} from "@/mail/mail-ui-state";
 
 export interface DraftHandle {
   readonly canSend: () => boolean;
@@ -7,16 +18,61 @@ export interface DraftHandle {
   readonly send: () => void;
 }
 
-export const MailUiContext = createContext<{
+export interface MailUiStore {
   readonly dispatch: Dispatch<MailUiAction>;
+  readonly getState: () => MailUiState;
+  readonly subscribe: (listener: () => void) => () => void;
+}
+
+export const createMailUiStore = (): MailUiStore => {
+  let state = INITIAL_UI;
+  const listeners = new Set<() => void>();
+  return {
+    getState: () => state,
+    dispatch: (action) => {
+      const next = reduceUi(state, action);
+      if (next === state) {
+        return;
+      }
+      state = next;
+      for (const listener of listeners) {
+        listener();
+      }
+    },
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+};
+
+export const MailUiContext = createContext<{
   readonly editor: RefObject<DraftHandle | null>;
-  readonly state: MailUiState;
+  readonly store: MailUiStore;
 } | null>(null);
 
-export function useMailUi() {
+function useMailUiContext() {
   const value = use(MailUiContext);
   if (!value) {
     throw new Error("useMailUi needs a MailUiProvider");
   }
   return value;
+}
+
+export function useMailUiStore() {
+  return useMailUiContext().store;
+}
+
+export function useMailUiDispatch() {
+  return useMailUiContext().store.dispatch;
+}
+
+export function useDraftEditor() {
+  return useMailUiContext().editor;
+}
+
+export function useMailUiSelect<A>(select: (state: MailUiState) => A): A {
+  const { store } = useMailUiContext();
+  const read = () => select(store.getState());
+  return useSyncExternalStore(store.subscribe, read, read);
 }

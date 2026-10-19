@@ -149,6 +149,10 @@
   html:has([data-slot="sidebar-wrapper"]) {
     scrollbar-gutter: auto;
   }
+  .overflow-y-auto,
+  .overflow-auto {
+    scrollbar-gutter: stable;
+  }
   body {
     @apply bg-background text-foreground;
   }

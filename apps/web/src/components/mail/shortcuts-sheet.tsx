@@ -9,12 +9,13 @@ import { cn } from "@avazal/ui/lib/utils";
 import { useRef } from "react";
 import { ShortcutsGroup } from "@/components/mail/shortcuts-group";
 import { SCRIM_BACKDROP } from "@/mail/command-menu-styles";
-import { useMailUi } from "@/mail/use-mail-ui";
+import { useMailUiDispatch, useMailUiSelect } from "@/mail/use-mail-ui";
 
 const GROUPS = ["Navigate", "Thread", "Compose", "App"] as const;
 
 export function ShortcutsSheet() {
-  const { state, dispatch } = useMailUi();
+  const open = useMailUiSelect((state) => state.overlay === "help");
+  const dispatch = useMailUiDispatch();
   const list = useRef<HTMLDivElement>(null);
   const close = () => dispatch({ type: "overlay", overlay: "none" });
   return (
@@ -24,7 +25,7 @@ export function ShortcutsSheet() {
           close();
         }
       }}
-      open={state.overlay === "help"}
+      open={open}
     >
       <SheetContent
         className={cn(

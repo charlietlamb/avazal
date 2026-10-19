@@ -82,3 +82,11 @@ export const viewEmpty = (view: MailView, label: SmartLabel | null) =>
     folder: (folder) => FOLDERS[folder].empty,
     scheduled: () => "Nothing scheduled",
   });
+
+export const viewKey = (view: MailView) =>
+  matchView(view, {
+    tab: (tab) => `tab:${tab}`,
+    label: (label) => `label:${label}`,
+    folder: (folder) => `folder:${folder}`,
+    scheduled: () => "scheduled",
+  });

@@ -14,11 +14,15 @@ import type { LabelChoice } from "@/mail/thread-labels";
 export type InboxState =
   | { readonly status: "loading" }
   | { readonly status: "error"; readonly error: unknown }
-  | { readonly status: "ready"; readonly page: InboxPage };
+  | {
+      readonly status: "ready";
+      readonly page: InboxPage;
+      readonly pending: boolean;
+    };
 
 export type ThreadState =
   | { readonly status: "closed" }
-  | { readonly status: "loading" }
+  | { readonly status: "loading"; readonly row: ThreadRow | null }
   | { readonly status: "missing" }
   | { readonly status: "error"; readonly error: unknown }
   | { readonly status: "ready"; readonly detail: ThreadDetail };

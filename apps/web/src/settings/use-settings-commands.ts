@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useToggleTheme } from "@/lib/use-toggle-theme";
 import type { CommandId } from "@/mail/keymap";
 import { type MailTarget, patchSearch } from "@/mail/mail-navigation";
-import { useMailUi } from "@/mail/use-mail-ui";
+import { useMailUiDispatch } from "@/mail/use-mail-ui";
 
 const INBOX_TARGETS: Partial<Record<CommandId, MailTarget>> = {
   "compose.open": { compose: "new" },
@@ -16,7 +16,7 @@ const INBOX_TARGETS: Partial<Record<CommandId, MailTarget>> = {
 
 export function useSettingsCommands(): (id: CommandId) => void {
   const navigate = useNavigate();
-  const { dispatch } = useMailUi();
+  const dispatch = useMailUiDispatch();
   const { toggleSidebar } = useSidebar();
   const { toggle: toggleTheme } = useToggleTheme();
   const close = () => dispatch({ type: "overlay", overlay: "none" });

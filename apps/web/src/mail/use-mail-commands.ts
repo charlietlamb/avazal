@@ -1,5 +1,6 @@
 import type { ThreadDetail } from "@avazal/schema/mail-ai";
 import { useSidebar } from "@avazal/ui/components/ui/sidebar-provider";
+import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useToggleTheme } from "@/lib/use-toggle-theme";
 import { canRequestDraft, draftView } from "@/mail/draft-view";
@@ -7,11 +8,12 @@ import type { CommandId } from "@/mail/keymap";
 import { type ListEntry, threadTarget } from "@/mail/list-entries";
 import { useMailActions } from "@/mail/mail-actions";
 import { type MailTarget, useMailNavigate } from "@/mail/mail-navigation";
+import { prefetchTarget } from "@/mail/mail-prefetch";
 import { useMailRoute } from "@/mail/mail-route";
 import type { OpenIntent } from "@/mail/read-marker";
 import { revealRow } from "@/mail/reveal-row";
 import { focused, step, successor } from "@/mail/thread-navigation";
-import { useMailUi } from "@/mail/use-mail-ui";
+import { useDraftEditor, useMailUiStore } from "@/mail/use-mail-ui";
 
 export function useMailCommands({
   detail,
@@ -23,7 +25,11 @@ export function useMailCommands({
   const route = useMailRoute();
   const navigate = useMailNavigate();
   const navigateTo = useNavigate();
-  const { state, dispatch, editor } = useMailUi();
+  const queryClient = useQueryClient();
+  const store = useMailUiStore();
+  const { dispatch } = store;
+  const editor = useDraftEditor();
+  const cursor = () => store.getState().cursor;
   const { toggleSidebar } = useSidebar();
   const { toggle: toggleTheme } = useToggleTheme();
   const { act, drafts, undoSend } = useMailActions();
@@ -32,6 +38,10 @@ export function useMailCommands({
   const point = (id: string | null) => {
     dispatch({ type: "cursor", id });
     revealRow(id);
+    const entry = entries.find((candidate) => candidate.id === id);
+    if (entry) {
+      prefetchTarget(queryClient, entry.target);
+    }
   };
 
   const open = (id: string | null, intent: OpenIntent) => {
@@ -46,7 +56,7 @@ export function useMailCommands({
   };
 
   const move = (delta: 1 | -1) => {
-    const next = step(entries, threadId ?? state.cursor, delta);
+    const next = step(entries, threadId ?? cursor(), delta);
     if (threadId) {
       open(next, "skim");
       return;
@@ -59,7 +69,7 @@ export function useMailCommands({
     navigate(target);
   };
 
-  const target = () => threadTarget(entries, threadId, state.cursor);
+  const target = () => threadTarget(entries, threadId, cursor());
 
   const markDone = () => {
     const done = target();
@@ -124,12 +134,12 @@ export function useMailCommands({
       navigate({ compose: "new" });
     },
     "compose.close": () => {
-      point(compose === "new" ? state.cursor : compose);
+      point(compose === "new" ? cursor() : compose);
       navigate({ compose: undefined });
     },
     "thread.next": () => move(1),
     "thread.prev": () => move(-1),
-    "thread.open": () => open(focused(entries, state.cursor), "explicit"),
+    "thread.open": () => open(focused(entries, cursor()), "explicit"),
     "go.inbox": () => go({ tab: "needs_reply" }),
     "go.waiting": () => go({ tab: "waiting" }),
     "go.updates": () => go({ tab: "updates" }),

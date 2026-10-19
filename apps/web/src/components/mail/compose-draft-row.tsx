@@ -6,19 +6,19 @@ import { listTime } from "@/mail/mail-time";
 
 export function ComposeDraftRow({
   draft,
-  focused,
+  cursorShown,
   now,
   selected,
 }: {
   readonly draft: ComposeDraft;
-  readonly focused: boolean;
+  readonly cursorShown: boolean;
   readonly now: Date;
   readonly selected: boolean;
 }) {
   const summary = summarizeCompose(composeInput(draft));
   return (
     <ListRow
-      focused={focused}
+      cursorShown={cursorShown}
       go={{ compose: draft.id }}
       id={draft.id}
       selected={selected}

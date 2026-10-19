@@ -5,13 +5,13 @@ import { presetTime } from "@/mail/schedule-label";
 import { summarizeScheduled } from "@/mail/scheduled-summary";
 
 export function ScheduledSendRow({
-  focused,
+  cursorShown,
   now,
   selected,
   send,
   timeZone,
 }: {
-  readonly focused: boolean;
+  readonly cursorShown: boolean;
   readonly now: Date;
   readonly selected: boolean;
   readonly send: ScheduledSend;
@@ -20,7 +20,7 @@ export function ScheduledSendRow({
   const summary = summarizeScheduled(send);
   return (
     <ListRow
-      focused={focused}
+      cursorShown={cursorShown}
       go={{ send: send.id }}
       id={send.id}
       selected={selected}

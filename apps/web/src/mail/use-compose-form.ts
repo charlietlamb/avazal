@@ -50,7 +50,7 @@ import type { MailSearchInput } from "@/mail/mail-search";
 import { sendTracker } from "@/mail/send-tracker";
 import { TAB_ORDER } from "@/mail/tabs";
 import { composeSend } from "@/mail/track-sends";
-import { useMailUi } from "@/mail/use-mail-ui";
+import { useDraftEditor, useMailUiDispatch } from "@/mail/use-mail-ui";
 import { useSendGate } from "@/mail/use-send-gate";
 
 type CopyRow = Exclude<RecipientRow, "to">;
@@ -103,7 +103,8 @@ export function useComposeForm(draft: ComposeDraft | null) {
   const router = useRouter();
   const navigateTo = useNavigate();
   const navigate = useMailNavigate();
-  const { dispatch, editor } = useMailUi();
+  const dispatch = useMailUiDispatch();
+  const editor = useDraftEditor();
   const inputs = useRef<Partial<Record<RecipientRow, HTMLInputElement>>>({});
   const body = useRef<HTMLTextAreaElement>(null);
   const mounted = useRef(false);

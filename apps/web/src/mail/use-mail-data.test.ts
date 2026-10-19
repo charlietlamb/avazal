@@ -7,40 +7,56 @@ const serverError = new MailRequestError(`/v1/mail/threads/${THREAD}`, 500);
 
 test("a thread still on its first attempt is loading", () => {
   expect(
-    toThreadState(THREAD, {
-      data: undefined,
-      error: null,
-      failureReason: null,
-    })
-  ).toEqual({ status: "loading" });
+    toThreadState(
+      THREAD,
+      {
+        data: undefined,
+        error: null,
+        failureReason: null,
+      },
+      null
+    )
+  ).toEqual({ status: "loading", row: null });
 });
 
 test("a thread whose first attempt failed shows the error while it retries", () => {
   expect(
-    toThreadState(THREAD, {
-      data: undefined,
-      error: null,
-      failureReason: serverError,
-    })
+    toThreadState(
+      THREAD,
+      {
+        data: undefined,
+        error: null,
+        failureReason: serverError,
+      },
+      null
+    )
   ).toEqual({ status: "error", error: serverError });
 });
 
 test("a thread that exhausted its retries shows the error", () => {
   expect(
-    toThreadState(THREAD, {
-      data: undefined,
-      error: serverError,
-      failureReason: serverError,
-    })
+    toThreadState(
+      THREAD,
+      {
+        data: undefined,
+        error: serverError,
+        failureReason: serverError,
+      },
+      null
+    )
   ).toEqual({ status: "error", error: serverError });
 });
 
 test("a missing thread is reported as gone", () => {
   expect(
-    toThreadState(THREAD, {
-      data: undefined,
-      error: new MailRequestError(`/v1/mail/threads/${THREAD}`, 404),
-      failureReason: null,
-    })
+    toThreadState(
+      THREAD,
+      {
+        data: undefined,
+        error: new MailRequestError(`/v1/mail/threads/${THREAD}`, 404),
+        failureReason: null,
+      },
+      null
+    )
   ).toEqual({ status: "missing" });
 });

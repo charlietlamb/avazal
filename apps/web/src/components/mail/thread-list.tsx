@@ -1,55 +1,77 @@
 import type { InboxPage } from "@avazal/schema/mail";
 import type { ComposeDraft, SmartLabelId } from "@avazal/schema/mail-ai";
+import { cn } from "@avazal/ui/lib/utils";
 import { ComposeDraftRow } from "@/components/mail/compose-draft-row";
 import { ConnectPrompt } from "@/components/mail/connect-prompt";
 import { ThreadRow } from "@/components/mail/thread-row";
-import { appliedLabels } from "@/mail/thread-labels";
+import { useVirtualRows } from "@/mail/use-virtual-rows";
 
 export function ThreadList({
   composeDrafts,
-  cursor,
   empty,
   page,
+  pending,
   now,
   selectedId,
+  viewKey,
   viewLabelId,
 }: {
   readonly composeDrafts: readonly ComposeDraft[];
-  readonly cursor: string | null;
   readonly empty: string;
   readonly page: InboxPage;
+  readonly pending: boolean;
   readonly now: Date;
   readonly selectedId: string | null;
+  readonly viewKey: string;
   readonly viewLabelId: SmartLabelId | null;
 }) {
+  const ids = [
+    ...composeDrafts.map((draft) => draft.id),
+    ...page.threads.map((thread) => thread.id),
+  ];
+  const { list, start, end, padding } = useVirtualRows(ids);
   if (page.mailboxes.length === 0) {
     return <ConnectPrompt />;
   }
-  const highlighted = selectedId ?? cursor;
+  const cursorShown = selectedId === null;
+  const drafts = composeDrafts.slice(start, end);
+  const threads = page.threads.slice(
+    Math.max(start - composeDrafts.length, 0),
+    Math.max(end - composeDrafts.length, 0)
+  );
   return (
     <>
-      {page.threads.length + composeDrafts.length === 0 ? (
+      {ids.length === 0 ? (
         <p className="px-3 py-2.5 text-[13px] text-ink-faint leading-[18px]">
           {empty}
         </p>
       ) : null}
-      <ul aria-label="Threads" className="flex flex-col">
-        {composeDrafts.map((draft) => (
+      <ul
+        aria-label="Threads"
+        className={cn(
+          "flex flex-col transition-opacity",
+          pending && "opacity-60"
+        )}
+        data-pending={pending || undefined}
+        data-view={pending ? undefined : viewKey}
+        ref={list}
+        style={padding}
+      >
+        {drafts.map((draft) => (
           <ComposeDraftRow
+            cursorShown={cursorShown}
             draft={draft}
-            focused={draft.id === highlighted}
             key={draft.id}
             now={now}
             selected={draft.id === selectedId}
           />
         ))}
-        {page.threads.map((thread) => (
+        {threads.map((thread) => (
           <ThreadRow
-            focused={thread.id === highlighted}
+            cursorShown={cursorShown}
+            hiddenLabel={viewLabelId}
             key={thread.id}
-            labels={appliedLabels(thread.labels, page.labels).filter(
-              (label) => label.id !== viewLabelId
-            )}
+            labels={page.labels}
             now={now}
             selected={thread.id === selectedId}
             thread={thread}

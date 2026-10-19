@@ -13,12 +13,12 @@ import {
   type MailView,
   matchView,
   viewEmpty,
+  viewKey,
   viewTitle,
 } from "@/mail/mail-view";
 
 export function ThreadListPane({
   composeDrafts,
-  cursor,
   inbox,
   label,
   now,
@@ -28,7 +28,6 @@ export function ThreadListPane({
   view,
 }: {
   readonly composeDrafts: readonly ComposeDraft[];
-  readonly cursor: string | null;
   readonly inbox: InboxState;
   readonly label: SmartLabel | null;
   readonly now: Date;
@@ -53,10 +52,9 @@ export function ThreadListPane({
           scheduled: () => <FolderViewHeader title={viewTitle(view, label)} />,
         })}
       </header>
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-1.5">
+      <div className="relative flex min-h-0 flex-1 flex-col overflow-y-auto p-1.5">
         {isScheduledView(view) ? (
           <ScheduledList
-            cursor={cursor}
             empty={empty}
             now={now}
             selectedId={selectedId}
@@ -65,11 +63,11 @@ export function ThreadListPane({
         ) : (
           <InboxListBody
             composeDrafts={composeDrafts}
-            cursor={cursor}
             empty={empty}
             inbox={inbox}
             now={now}
             selectedId={selectedId}
+            viewKey={viewKey(view)}
             viewLabelId={isLabelView(view) ? view.label : null}
           />
         )}

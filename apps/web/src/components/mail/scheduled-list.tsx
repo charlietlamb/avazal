@@ -4,19 +4,16 @@ import { ScheduledSendRow } from "@/components/mail/scheduled-send-row";
 import { ThreadRowSkeletons } from "@/components/mail/thread-row-skeletons";
 
 export function ScheduledList({
-  cursor,
   empty,
   now,
   selectedId,
   sends,
 }: {
-  readonly cursor: string | null;
   readonly empty: string;
   readonly now: Date;
   readonly selectedId: string | null;
   readonly sends: readonly ScheduledSend[] | null;
 }) {
-  const highlighted = selectedId ?? cursor;
   const timeZone = browserTimeZone();
   if (sends === null) {
     return <ThreadRowSkeletons />;
@@ -32,7 +29,7 @@ export function ScheduledList({
     <ul aria-label="Scheduled sends" className="flex flex-col">
       {sends.map((send) => (
         <ScheduledSendRow
-          focused={send.id === highlighted}
+          cursorShown={selectedId === null}
           key={send.id}
           now={now}
           selected={send.id === selectedId}

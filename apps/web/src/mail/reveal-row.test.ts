@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { type RowTarget, revealRow } from "@/mail/reveal-row";
+import {
+  type RowTarget,
+  registerRowMounter,
+  revealRow,
+} from "@/mail/reveal-row";
 
 const rows = (ids: readonly string[]) => {
   const calls: string[] = [];
@@ -23,6 +27,18 @@ describe("revealRow", () => {
       "focus second preventScroll=true",
       "scroll second nearest",
     ]);
+  });
+
+  test("asks the virtual list to mount a row that is scrolled away", () => {
+    const mounted: string[] = [];
+    const list = rows(["first"]);
+    const find = (id: string) =>
+      mounted.includes(id) ? rows([id]).find(id) : list.find(id);
+    const unregister = registerRowMounter((id) => mounted.push(id));
+    revealRow("far", find);
+    unregister();
+    revealRow("further", find);
+    expect(mounted).toEqual(["far"]);
   });
 
   test("leaves focus alone when there is no cursor or the row is gone", () => {

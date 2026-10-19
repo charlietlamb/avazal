@@ -1,10 +1,13 @@
-import { type ReactNode, useMemo, useReducer, useRef } from "react";
-import { INITIAL_UI, reduceUi } from "@/mail/mail-ui-state";
-import { type DraftHandle, MailUiContext } from "@/mail/use-mail-ui";
+import { type ReactNode, useRef, useState } from "react";
+import {
+  createMailUiStore,
+  type DraftHandle,
+  MailUiContext,
+} from "@/mail/use-mail-ui";
 
 export function MailUiProvider({ children }: { readonly children: ReactNode }) {
-  const [state, dispatch] = useReducer(reduceUi, INITIAL_UI);
+  const [store] = useState(createMailUiStore);
   const editor = useRef<DraftHandle | null>(null);
-  const value = useMemo(() => ({ state, dispatch, editor }), [state]);
+  const [value] = useState(() => ({ store, editor }));
   return <MailUiContext value={value}>{children}</MailUiContext>;
 }
