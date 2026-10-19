@@ -27,6 +27,7 @@ const withReply = (detail: ThreadDetail, reply: ThreadMessage) => ({
     ...detail.thread,
     snippet: reply.text.split("\n")[0] ?? "",
     lastMessageAt: reply.sentAt,
+    messageCount: detail.messages.length + 1,
   },
   messages: [...detail.messages, reply],
 });

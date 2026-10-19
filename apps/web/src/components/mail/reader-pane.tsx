@@ -9,8 +9,9 @@ import { RetryMessage } from "@/components/mail/retry-message";
 import { ScheduledReader } from "@/components/mail/scheduled-reader";
 import { ThreadReader } from "@/components/mail/thread-reader";
 import type { ThreadState } from "@/mail/mail-state";
-import { isScheduledView, type MailView } from "@/mail/mail-view";
+import { isScheduledView, type MailView, viewKey } from "@/mail/mail-view";
 import { viewIntro } from "@/mail/reader-intro";
+import { seedDetail } from "@/mail/thread-seed";
 
 export function ReaderPane({
   composeCount,
@@ -49,9 +50,25 @@ export function ReaderPane({
   }
   switch (thread.status) {
     case "closed":
-      return <EmptyReader intro={viewIntro(view, label, page, composeCount)} />;
+      return (
+        <EmptyReader
+          intro={viewIntro(view, label, page, composeCount)}
+          key={viewKey(view)}
+        />
+      );
     case "loading":
-      return <ReaderSkeleton />;
+      return thread.row ? (
+        <ThreadReader
+          detail={seedDetail(thread.row)}
+          labels={page?.labels ?? []}
+          loading
+          now={now}
+          ownerEmail={null}
+          threads={page?.threads ?? []}
+        />
+      ) : (
+        <ReaderSkeleton />
+      );
     case "missing":
       return <ReaderNotice>This thread is no longer here.</ReaderNotice>;
     case "error":
@@ -65,6 +82,7 @@ export function ReaderPane({
         <ThreadReader
           detail={thread.detail}
           labels={page?.labels ?? []}
+          loading={false}
           now={now}
           ownerEmail={
             page?.mailboxes.find(

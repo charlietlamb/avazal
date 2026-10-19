@@ -20,6 +20,7 @@ export interface ThreadFacts {
   readonly labels: readonly SmartLabelId[];
   readonly lastMessageAt: Date;
   readonly latestInboundTab: StoredTab | null;
+  readonly messageCount: number;
   readonly override: SenderOverride | null;
   readonly ownerSentLastAt: Date | null;
   readonly snippet: string;
@@ -53,6 +54,7 @@ export const toThreadRow = (
     fromEmail: sender.email,
     unread: facts.unread,
     lastMessageAt: facts.lastMessageAt,
+    messageCount: facts.messageCount,
     tab,
     labels: facts.labels,
     ...(tab === "waiting" && facts.ownerSentLastAt !== null

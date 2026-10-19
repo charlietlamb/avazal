@@ -16,6 +16,7 @@ export function MessageRow({
   return (
     <button
       className="flex h-10 shrink-0 cursor-pointer items-center gap-2.5 border-border border-b text-left hover:bg-selected/60"
+      data-message={message.id}
       onClick={onOpen}
       type="button"
     >

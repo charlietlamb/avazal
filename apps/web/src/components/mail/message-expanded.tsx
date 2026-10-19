@@ -1,4 +1,5 @@
 import type { ThreadMessage } from "@avazal/schema/mail-ai";
+import { cn } from "@avazal/ui/lib/utils";
 import { ContactAvatar } from "@/components/mail/contact-avatar";
 import { DeliveryFailureNotes } from "@/components/mail/delivery-failure-notes";
 import { MessageBody } from "@/components/mail/message-body";
@@ -10,22 +11,31 @@ import {
   senderLabel,
 } from "@/mail/people";
 
+const COLLAPSED_WHILE_MEASURING =
+  "has-[[data-measuring=collapse]]:invisible has-[[data-measuring=collapse]]:absolute has-[[data-measuring=collapse]]:inset-x-0 has-[[data-measuring=collapse]]:top-[39px]";
+
 export function MessageExpanded({
   message,
+  newest,
   now,
   owner,
   onCollapse,
   sending,
 }: {
   readonly message: ThreadMessage;
+  readonly newest: boolean;
   readonly now: Date;
   readonly owner: Owner;
   readonly sending: boolean;
   readonly onCollapse?: () => void;
 }) {
   return (
-    <section className="flex flex-col gap-3 pt-[14px] pb-[18px]">
-      <header className="flex items-center gap-2.5">
+    <section
+      className="relative flex flex-col gap-[7px] pb-[18px] has-[[data-measuring=collapse]]:pb-0"
+      data-message={message.id}
+      data-newest={newest || undefined}
+    >
+      <header className="flex h-[39px] shrink-0 items-center gap-2.5">
         <ContactAvatar
           email={message.fromEmail}
           name={messageSender(message)}
@@ -46,8 +56,16 @@ export function MessageExpanded({
         </button>
         <MessageStamp message={message} now={now} sending={sending} />
       </header>
-      <div className="flex flex-col gap-2.5 pl-[30px]">
-        <MessageBody message={message} />
+      <div
+        className={cn(
+          "flex flex-col gap-2.5 pl-[30px]",
+          COLLAPSED_WHILE_MEASURING
+        )}
+      >
+        <MessageBody
+          message={message}
+          reserve={newest ? "estimate" : "collapse"}
+        />
         <DeliveryFailureNotes failures={message.deliveryFailures} />
       </div>
     </section>

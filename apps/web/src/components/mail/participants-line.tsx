@@ -13,7 +13,7 @@ export function ParticipantsLine({
   readonly messages: readonly ThreadMessage[];
 }) {
   return (
-    <div className="-mt-2.5 flex items-center gap-2.5">
+    <div className="-mt-2.5 flex items-center gap-2.5" data-participants>
       <div className="flex">
         {participants(messages).map((message, index) => (
           <ContactAvatar

@@ -38,7 +38,7 @@ export function ThreadMessages({
           <MessageFoldRow
             key="fold"
             messages={entry.messages}
-            onUnfold={unfold}
+            onUnfold={() => unfold(entry.messages[0]?.id ?? "fold")}
           />
         );
       case "collapsed":
@@ -55,6 +55,7 @@ export function ThreadMessages({
           <MessageExpanded
             key={entry.message.id}
             message={entry.message}
+            newest={entry.message.id === newestId}
             now={now}
             onCollapse={
               entry.message.id === newestId
@@ -70,7 +71,10 @@ export function ThreadMessages({
   return (
     <>
       <ParticipantsLine messages={messages} />
-      <div className="flex flex-col border-border border-y [&>section:not(:last-child)]:border-border [&>section:not(:last-child)]:border-b">
+      <div
+        className="flex flex-col border-border border-y [&>section:not(:last-child)]:border-border [&>section:not(:last-child)]:border-b"
+        data-messages
+      >
         {layout.entries.map(renderEntry)}
       </div>
     </>

@@ -33,6 +33,7 @@ const rowJson = {
   fromEmail: "maya@fund.example",
   unread: true,
   lastMessageAt: "2026-10-18T09:58:00.000Z",
+  messageCount: 2,
   tab: "waiting",
   labels: ["slbl_investors"],
   waiting: { since: "2026-10-15T09:00:00.000Z", typicalReplyHours: null },

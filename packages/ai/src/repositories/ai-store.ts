@@ -128,6 +128,7 @@ const toThreadFacts = (row: ThreadFactsRow): ThreadFacts => ({
   draft: draftOf(row),
   unread: row.unread,
   lastMessageAt: new Date(row.last_message_at),
+  messageCount: Number(row.message_count),
   ownerSentLastAt:
     row.owner_sent_last_at === null ? null : new Date(row.owner_sent_last_at),
   latestInboundTab:

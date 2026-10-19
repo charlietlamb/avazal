@@ -1,11 +1,27 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  cachedFrameSize,
+  type FrameSize,
+  framedWidth,
+  rememberFrameSize,
+} from "@/mail/frame-sizes";
 
-interface FrameSize {
-  readonly height: number;
-  readonly naturalWidth: number;
+export const PAPER_MIN_WIDTH = 640;
+export const PAPER_PADDING = 24;
+const SETTLE_LIMIT_MS = 1500;
+
+export interface FrameDocument {
+  readonly framed: boolean;
+  readonly padding: number;
+  readonly srcDoc: string;
+  readonly version: string;
 }
 
-const INITIAL: FrameSize = { height: 0, naturalWidth: 0 };
+interface Shown {
+  readonly size: FrameSize;
+  readonly srcDoc: string;
+  readonly version: string;
+}
 
 const naturalWidthOf = (document: Document) => {
   const root = document.documentElement;
@@ -15,6 +31,23 @@ const naturalWidthOf = (document: Document) => {
   root.style.width = previous;
   return width;
 };
+
+const imageSettled = (image: HTMLImageElement) =>
+  image.complete
+    ? Promise.resolve()
+    : new Promise<void>((resolve) => {
+        image.addEventListener("load", () => resolve(), { once: true });
+        image.addEventListener("error", () => resolve(), { once: true });
+      });
+
+const settled = (document: Document) =>
+  Promise.race([
+    Promise.all([
+      document.fonts.ready,
+      ...[...document.images].map(imageSettled),
+    ]),
+    new Promise((resolve) => setTimeout(resolve, SETTLE_LIMIT_MS)),
+  ]);
 
 const forwardKeys = (frame: Document) => {
   const forward = (event: KeyboardEvent) => {
@@ -36,46 +69,109 @@ const forwardKeys = (frame: Document) => {
   return () => frame.removeEventListener("keydown", forward);
 };
 
-export function useEmailFrame(srcDoc: string) {
-  const ref = useRef<HTMLIFrameElement>(null);
-  const [size, setSize] = useState(INITIAL);
+export function useEmailFrame({
+  framed,
+  padding,
+  srcDoc,
+  version,
+}: FrameDocument) {
+  const host = useRef<HTMLDivElement>(null);
+  const frames = useRef(new Map<string, HTMLIFrameElement>());
+  const latest = useRef(version);
+  const [shown, setShown] = useState<Shown | null>(null);
+  const available = () => host.current?.parentElement?.clientWidth ?? 0;
 
-  useEffect(() => {
-    const frame = ref.current;
-    if (frame === null) {
+  useLayoutEffect(() => {
+    latest.current = version;
+    setShown((current) => {
+      if (current !== null) {
+        return current;
+      }
+      const cached = cachedFrameSize(version, available());
+      return cached ? { version, srcDoc, size: cached } : null;
+    });
+  }, [version, srcDoc]);
+
+  const measure = async (
+    frame: HTMLIFrameElement,
+    measured: string,
+    measuredDoc: string
+  ) => {
+    const document = frame.contentDocument;
+    if (document === null) {
       return;
     }
-    let cleanup: () => void = () => undefined;
-    const attach = () => {
-      cleanup();
-      const document = frame.contentDocument;
-      if (document === null) {
+    await settled(document);
+    if (latest.current !== measured) {
+      return;
+    }
+    const width = available();
+    const naturalWidth = naturalWidthOf(document);
+    const previous = frame.style.width;
+    frame.style.width = `${framed ? framedWidth(width, naturalWidth, PAPER_MIN_WIDTH, padding) : width}px`;
+    const height = document.documentElement.scrollHeight;
+    frame.style.width = previous;
+    const size = { height, naturalWidth };
+    rememberFrameSize(measured, width, size);
+    setShown({ version: measured, srcDoc: measuredDoc, size });
+  };
+
+  const shownVersion = shown?.version ?? null;
+  useEffect(() => {
+    const frame = shownVersion ? frames.current.get(shownVersion) : undefined;
+    const document = frame?.contentDocument;
+    if (!(frame && document && shownVersion)) {
+      return;
+    }
+    const resize = () => {
+      if (document.readyState !== "complete") {
         return;
       }
-      const naturalWidth = naturalWidthOf(document);
-      const update = () =>
-        setSize({
-          naturalWidth,
-          height: document.documentElement.scrollHeight,
-        });
-      const observer = new ResizeObserver(update);
-      observer.observe(document.documentElement);
-      const stopKeys = forwardKeys(document);
-      update();
-      cleanup = () => {
-        observer.disconnect();
-        stopKeys();
-      };
+      const height = document.documentElement.scrollHeight;
+      setShown((current) =>
+        current === null ||
+        current.version !== shownVersion ||
+        current.size.height === height
+          ? current
+          : { ...current, size: { ...current.size, height } }
+      );
     };
-    frame.addEventListener("load", attach);
-    if (frame.contentDocument?.readyState === "complete") {
-      attach();
-    }
+    const observer = new ResizeObserver(resize);
+    observer.observe(document.documentElement);
+    const stopKeys = forwardKeys(document);
     return () => {
-      frame.removeEventListener("load", attach);
-      cleanup();
+      observer.disconnect();
+      stopKeys();
     };
-  }, [srcDoc]);
+  }, [shownVersion]);
 
-  return { ref, size };
+  const documents =
+    shown === null || shown.version === version
+      ? [{ srcDoc, version }]
+      : [shown, { srcDoc, version }];
+
+  return {
+    host,
+    shown,
+    documents,
+    measuring: shown === null || shown.version !== version,
+    frameRef:
+      (frameVersion: string, frameDoc: string) =>
+      (frame: HTMLIFrameElement | null) => {
+        if (frame === null) {
+          return;
+        }
+        frames.current.set(frameVersion, frame);
+        const loaded = () => {
+          if (frameVersion === latest.current) {
+            measure(frame, frameVersion, frameDoc).catch(() => undefined);
+          }
+        };
+        frame.addEventListener("load", loaded);
+        return () => {
+          frame.removeEventListener("load", loaded);
+          frames.current.delete(frameVersion);
+        };
+      },
+  };
 }

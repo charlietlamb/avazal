@@ -13,6 +13,7 @@ export function MessageFoldRow({
   return (
     <button
       className="flex h-9 shrink-0 cursor-pointer items-center gap-3 border-border border-b text-left hover:bg-selected/60"
+      data-message="fold"
       onClick={onUnfold}
       type="button"
     >

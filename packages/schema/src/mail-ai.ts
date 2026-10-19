@@ -253,6 +253,7 @@ export const ThreadRow = Schema.Struct({
   fromEmail: Schema.String,
   unread: Schema.Boolean,
   lastMessageAt: Schema.Date,
+  messageCount: Schema.Number,
   tab: Tab,
   labels: Schema.Array(SmartLabelId),
   waiting: Schema.optional(Waiting),

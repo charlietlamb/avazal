@@ -1,52 +1,91 @@
 import { cn } from "@avazal/ui/lib/utils";
+import type { CSSProperties } from "react";
 import type { EmailSurface } from "@/mail/email-html";
-import { useEmailFrame } from "@/mail/use-email-frame";
+import {
+  PAPER_MIN_WIDTH,
+  PAPER_PADDING,
+  useEmailFrame,
+} from "@/mail/use-email-frame";
 
-const PAPER_MIN_WIDTH = 640;
-const PAPER_PADDING = 24;
 const SANDBOX = "allow-same-origin allow-popups allow-popups-to-escape-sandbox";
 
+const HIDDEN: CSSProperties = {
+  position: "absolute",
+  top: 0,
+  left: 0,
+  height: 0,
+  visibility: "hidden",
+};
+
+export type FrameReserve =
+  | { readonly kind: "estimate"; readonly height: number }
+  | { readonly kind: "collapse" };
+
 export function EmailFrame({
+  reserve,
   srcDoc,
   surface,
   title,
+  version,
 }: {
+  readonly reserve: FrameReserve;
   readonly srcDoc: string;
   readonly surface: EmailSurface;
   readonly title: string;
+  readonly version: string;
 }) {
-  const { ref, size } = useEmailFrame(srcDoc);
   const framed = surface !== "app";
+  const padding = surface === "paper" ? PAPER_PADDING : 0;
+  const { host, shown, documents, measuring, frameRef } = useEmailFrame({
+    framed,
+    padding,
+    srcDoc,
+    version,
+  });
+  const colorScheme = surface === "native" ? "dark" : "light";
+  const waiting = shown === null;
   return (
     <div
+      aria-busy={measuring || undefined}
       className={cn(
-        "w-full",
+        "relative w-full",
         framed && "mx-auto overflow-hidden rounded-lg",
-        surface === "paper" && "bg-white p-6 ring-1 ring-border"
+        surface === "paper" && !waiting && "bg-white p-6 ring-1 ring-border"
       )}
+      data-measuring={waiting ? reserve.kind : undefined}
       data-surface={surface}
       data-testid="email-frame"
-      style={
-        framed
-          ? {
-              maxWidth:
-                Math.max(PAPER_MIN_WIDTH, size.naturalWidth) +
-                (surface === "paper" ? PAPER_PADDING * 2 : 0),
-            }
-          : undefined
-      }
+      ref={host}
+      style={{
+        maxWidth: framed
+          ? Math.max(PAPER_MIN_WIDTH, shown?.size.naturalWidth ?? 0) +
+            padding * 2
+          : undefined,
+        height:
+          waiting && reserve.kind === "estimate" ? reserve.height : undefined,
+      }}
     >
-      <iframe
-        className="block w-full border-0"
-        ref={ref}
-        sandbox={SANDBOX}
-        srcDoc={srcDoc}
-        style={{
-          height: size.height,
-          colorScheme: surface === "native" ? "dark" : "light",
-        }}
-        title={title}
-      />
+      {waiting && reserve.kind === "estimate" ? (
+        <div className="skeleton-block absolute inset-0 rounded-lg" />
+      ) : null}
+      {documents.map((document) => {
+        const revealed = shown?.version === document.version;
+        return (
+          <iframe
+            className="block w-full border-0"
+            key={document.version}
+            ref={frameRef(document.version, document.srcDoc)}
+            sandbox={SANDBOX}
+            srcDoc={document.srcDoc}
+            style={
+              revealed
+                ? { height: shown?.size.height, colorScheme }
+                : { ...HIDDEN, colorScheme }
+            }
+            title={title}
+          />
+        );
+      })}
     </div>
   );
 }

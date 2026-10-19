@@ -13,6 +13,7 @@ export interface ThreadFactsRow {
   readonly id: string;
   readonly label_ids: readonly string[];
   readonly last_message_at: Date;
+  readonly message_count: number;
   readonly override_action: unknown;
   readonly owner_sent_last_at: Date | null;
   readonly snippet: string;
@@ -42,6 +43,7 @@ const threadFacts = (db: Db, scope: SQL, sortSince: Date) =>
           JOIN mail_messages lm ON lm.id = a.message_id
           WHERE lm.thread_id = t.id ORDER BY a.label_id
         ) AS label_ids,
+        (SELECT count(*)::int FROM mail_messages c WHERE c.thread_id = t.id) AS message_count,
         EXISTS (
           SELECT 1 FROM mail_messages u
           WHERE u.thread_id = t.id AND 'UNREAD' = ANY(u.provider_labels)

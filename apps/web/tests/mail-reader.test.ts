@@ -86,6 +86,7 @@ const detail = (
     fromEmail: "notifications@stripe.com",
     unread: false,
     lastMessageAt: new Date("2026-10-19T08:31:00Z"),
+    messageCount: 0,
     tab,
     ...(tab === "waiting"
       ? {

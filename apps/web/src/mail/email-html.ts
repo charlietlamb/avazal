@@ -24,6 +24,7 @@ export interface EmailDocument {
   readonly hasQuoted: boolean;
   readonly srcDoc: string;
   readonly surface: EmailSurface;
+  readonly version: string;
 }
 
 const FORBID_TAGS = [
@@ -221,8 +222,10 @@ export const emailDocument = (
   const style = root.ownerDocument.createElement("style");
   style.textContent = `${BASE_CSS}\n${surfaceCss(surface, theme)}`;
   head.prepend(style);
+  const srcDoc = `<!doctype html>${root.outerHTML}`;
   return {
-    srcDoc: `<!doctype html>${root.outerHTML}`,
+    srcDoc,
+    version: `${view.showImages ? "images" : "blocked"}:${view.showQuoted ? "quoted" : "folded"}:${surface}`,
     blockedImages,
     hasQuoted: start !== undefined,
     surface,

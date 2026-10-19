@@ -22,7 +22,11 @@ export function MessageSolo({
   readonly sending: boolean;
 }) {
   return (
-    <section className="flex flex-col gap-3.5">
+    <section
+      className="flex flex-col gap-3.5"
+      data-message={message.id}
+      data-newest
+    >
       <header className="flex items-center gap-2.5">
         <ContactAvatar
           email={message.fromEmail}
@@ -44,7 +48,7 @@ export function MessageSolo({
         <MessageStamp message={message} now={now} sending={sending} />
       </header>
       <div className="flex flex-col gap-2.5 pl-[38px]">
-        <MessageBody message={message} />
+        <MessageBody message={message} reserve="estimate" />
         <DeliveryFailureNotes failures={message.deliveryFailures} />
       </div>
     </section>

@@ -32,6 +32,7 @@ const thread = (
   labels: [],
   lastMessageAt: minutesAgo(minutes),
   latestInboundTab: tab,
+  messageCount: 1,
   override: null,
   ownerSentLastAt: null,
   snippet: "",

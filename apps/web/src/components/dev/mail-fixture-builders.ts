@@ -104,6 +104,7 @@ export const thread = (
     fromEmail: emailOf(from),
     unread,
     lastMessageAt: messages.at(-1)?.sentAt ?? FIXTURE_NOW,
+    messageCount: messages.length,
     tab,
     labels,
     ...(waiting ? { waiting } : {}),
