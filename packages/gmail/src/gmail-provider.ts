@@ -100,332 +100,329 @@ const rawMessage = (message: OutgoingMessage) =>
     ].join("\r\n")
   ).toString("base64url");
 
-export const GmailProviderLive = Layer.effect(
-  MailProvider,
-  Effect.gen(function* () {
-    const config = yield* GmailConfig;
-    const http = yield* HttpClient.HttpClient;
-    const tokens = yield* MailTokens;
-    const quota = yield* GmailQuota;
+export const makeGmailProvider = Effect.gen(function* () {
+  const config = yield* GmailConfig;
+  const http = yield* HttpClient.HttpClient;
+  const tokens = yield* MailTokens;
+  const quota = yield* GmailQuota;
 
-    const mailbox = (
-      accountId: MailAccountId,
-      priority: Priority
-    ): ProviderMailbox => {
-      const api = `${config.gmailApiUrl}${API_PATH}`;
+  const mailbox = (
+    accountId: MailAccountId,
+    priority: Priority
+  ): ProviderMailbox => {
+    const api = `${config.gmailApiUrl}${API_PATH}`;
 
-      const send = (
-        request: HttpClientRequest.HttpClientRequest,
-        token: Redacted.Redacted<string>
-      ) =>
-        http
-          .execute(
-            HttpClientRequest.bearerToken(request, Redacted.value(token))
+    const send = (
+      request: HttpClientRequest.HttpClientRequest,
+      token: Redacted.Redacted<string>
+    ) =>
+      http
+        .execute(HttpClientRequest.bearerToken(request, Redacted.value(token)))
+        .pipe(
+          Effect.mapError(
+            () => new Transient({ reason: "gmail request failed" })
           )
-          .pipe(
-            Effect.mapError(
-              () => new Transient({ reason: "gmail request failed" })
-            )
-          );
-
-      const authorized = (request: HttpClientRequest.HttpClientRequest) =>
-        Effect.gen(function* () {
-          const first = yield* send(
-            request,
-            yield* tokens.accessToken(accountId)
-          );
-          if (first.status !== 401) {
-            return first;
-          }
-          const retried = yield* send(
-            request,
-            yield* tokens.refreshAccessToken(accountId)
-          );
-          return retried.status === 401 ? yield* new AuthRevoked() : retried;
-        });
-
-      const readBody = (response: HttpClientResponse.HttpClientResponse) =>
-        response.text.pipe(
-          Effect.mapError(() => new Transient({ reason: "gmail body unread" }))
         );
 
-      const callOnce = <A, I>(
-        method: GmailMethod,
-        request: HttpClientRequest.HttpClientRequest,
-        schema: Schema.Schema<A, I>
-      ) =>
-        Effect.gen(function* () {
-          const response = yield* authorized(request);
-          const body = yield* readBody(response);
-          if (response.status === 200) {
-            return yield* decodeJson(schema, body);
-          }
+    const authorized = (request: HttpClientRequest.HttpClientRequest) =>
+      Effect.gen(function* () {
+        const first = yield* send(
+          request,
+          yield* tokens.accessToken(accountId)
+        );
+        if (first.status !== 401) {
+          return first;
+        }
+        const retried = yield* send(
+          request,
+          yield* tokens.refreshAccessToken(accountId)
+        );
+        return retried.status === 401 ? yield* new AuthRevoked() : retried;
+      });
+
+    const readBody = (response: HttpClientResponse.HttpClientResponse) =>
+      response.text.pipe(
+        Effect.mapError(() => new Transient({ reason: "gmail body unread" }))
+      );
+
+    const callOnce = <A, I>(
+      method: GmailMethod,
+      request: HttpClientRequest.HttpClientRequest,
+      schema: Schema.Schema<A, I>
+    ) =>
+      Effect.gen(function* () {
+        const response = yield* authorized(request);
+        const body = yield* readBody(response);
+        if (response.status === 200) {
+          return yield* decodeJson(schema, body);
+        }
+        return yield* failureFor(
+          response.status,
+          body,
+          response.headers["retry-after"]
+        );
+      }).pipe(
+        quota.charge(method, 1, priority),
+        Effect.annotateLogs({ accountId, method })
+      );
+
+    const call = <A, I>(
+      method: GmailMethod,
+      request: HttpClientRequest.HttpClientRequest,
+      schema: Schema.Schema<A, I>
+    ) => callOnce(method, request, schema).pipe(Effect.retry(transientRetry));
+
+    const batchGet = (ids: readonly string[], query: string) =>
+      Effect.gen(function* () {
+        const request = HttpClientRequest.post(
+          `${config.gmailApiUrl}/batch/gmail/v1`
+        ).pipe(
+          HttpClientRequest.bodyText(
+            encodeBatch(
+              BATCH_BOUNDARY,
+              ids.map((id) => `${API_PATH}/messages/${id}?${query}`)
+            ),
+            `multipart/mixed; boundary=${BATCH_BOUNDARY}`
+          )
+        );
+        const response = yield* authorized(request);
+        const body = yield* readBody(response);
+        if (response.status !== 200) {
           return yield* failureFor(
             response.status,
             body,
             response.headers["retry-after"]
           );
-        }).pipe(
-          quota.charge(method, 1, priority),
-          Effect.annotateLogs({ accountId, method })
-        );
-
-      const call = <A, I>(
-        method: GmailMethod,
-        request: HttpClientRequest.HttpClientRequest,
-        schema: Schema.Schema<A, I>
-      ) => callOnce(method, request, schema).pipe(Effect.retry(transientRetry));
-
-      const batchGet = (ids: readonly string[], query: string) =>
-        Effect.gen(function* () {
-          const request = HttpClientRequest.post(
-            `${config.gmailApiUrl}/batch/gmail/v1`
-          ).pipe(
-            HttpClientRequest.bodyText(
-              encodeBatch(
-                BATCH_BOUNDARY,
-                ids.map((id) => `${API_PATH}/messages/${id}?${query}`)
-              ),
-              `multipart/mixed; boundary=${BATCH_BOUNDARY}`
-            )
-          );
-          const response = yield* authorized(request);
-          const body = yield* readBody(response);
-          if (response.status !== 200) {
-            return yield* failureFor(
-              response.status,
-              body,
-              response.headers["retry-after"]
-            );
+        }
+        const messages: Message[] = [];
+        for (const part of decodeBatch(
+          response.headers["content-type"] ?? "",
+          body
+        )) {
+          if (part.status === 200) {
+            messages.push(yield* decodeJson(Message, part.body));
+          } else if (part.status !== 404) {
+            return yield* failureFor(part.status, part.body, undefined);
           }
-          const messages: Message[] = [];
-          for (const part of decodeBatch(
-            response.headers["content-type"] ?? "",
-            body
-          )) {
-            if (part.status === 200) {
-              messages.push(yield* decodeJson(Message, part.body));
-            } else if (part.status !== 404) {
-              return yield* failureFor(part.status, part.body, undefined);
-            }
-          }
-          return messages;
-        }).pipe(
-          quota.charge("messages.get", ids.length, priority),
-          Effect.retry(transientRetry),
-          Effect.catchTag("NotFound", () => Effect.succeed([]))
-        );
+        }
+        return messages;
+      }).pipe(
+        quota.charge("messages.get", ids.length, priority),
+        Effect.retry(transientRetry),
+        Effect.catchTag("NotFound", () => Effect.succeed([]))
+      );
 
-      const fetchAll = (ids: readonly string[], query: string) =>
-        Effect.forEach(Arr.chunksOf(ids, BATCH_SIZE), (chunk) =>
-          batchGet(chunk, query)
-        ).pipe(Effect.map(Arr.flatten));
+    const fetchAll = (ids: readonly string[], query: string) =>
+      Effect.forEach(Arr.chunksOf(ids, BATCH_SIZE), (chunk) =>
+        batchGet(chunk, query)
+      ).pipe(Effect.map(Arr.flatten));
 
-      const listPage = (request: PageRequest) => {
-        const label = request.folder ? folderLabel(request.folder) : undefined;
-        return call(
-          "messages.list",
-          HttpClientRequest.get(`${api}/messages`).pipe(
-            HttpClientRequest.setUrlParams({
-              maxResults: String(request.pageSize ?? 100),
-              ...(request.pageToken ? { pageToken: request.pageToken } : {}),
-              ...(label ? { labelIds: label } : {}),
-              ...(request.includeSpamTrash ? { includeSpamTrash: "true" } : {}),
-              ...(request.after
-                ? {
-                    q: `after:${Math.floor(request.after.getTime() / 1000)}`,
-                  }
-                : {}),
-            })
-          ),
-          MessageList
-        ).pipe(
-          Effect.map((page) => ({
-            providerMessageIds: page.messages.map((message) => message.id),
-            nextPageToken: page.nextPageToken,
-          })),
-          Effect.catchTag("NotFound", () =>
-            Effect.fail(new Transient({ reason: "gmail list 404" }))
-          ),
-          Effect.withSpan("GmailProvider.listPage")
-        );
-      };
-
-      const historyPage = (startHistoryId: bigint, pageToken?: string) =>
-        call(
-          "history.list",
-          HttpClientRequest.get(`${api}/history`).pipe(
-            HttpClientRequest.setUrlParams({
-              startHistoryId: startHistoryId.toString(),
-              ...(pageToken ? { pageToken } : {}),
-            })
-          ),
-          HistoryList
-        ).pipe(
-          Effect.catchTag("NotFound", () => Effect.fail(new CursorExpired()))
-        );
-
-      const pullChanges = (cursor: SyncCursor) =>
-        Effect.gen(function* () {
-          const changes = emptyChangeSet();
-          let page = yield* historyPage(cursor.historyId);
-          const snapshot = page.historyId;
-          foldHistory(changes, page.history);
-          while (page.nextPageToken !== undefined) {
-            page = yield* historyPage(cursor.historyId, page.nextPageToken);
-            foldHistory(changes, page.history);
-          }
-          return {
-            upserted: [...changes.upserted],
-            deleted: [...changes.deleted],
-            cursor: gmailCursor(snapshot),
-          };
-        }).pipe(Effect.withSpan("GmailProvider.pullChanges"));
-
-      const post = <A, I>(
-        method: GmailMethod,
-        path: string,
-        body: unknown,
-        schema: Schema.Schema<A, I>
-      ) =>
-        call(
-          method,
-          HttpClientRequest.post(`${api}${path}`).pipe(
-            HttpClientRequest.bodyUnsafeJson(body)
-          ),
-          schema
-        ).pipe(
-          Effect.catchTag("NotFound", () =>
-            Effect.fail(new Transient({ reason: `gmail ${path} 404` }))
-          )
-        );
-
-      const outgoing = (message: OutgoingMessage) => ({
-        raw: rawMessage(message),
-        ...(message.providerThreadId
-          ? { threadId: message.providerThreadId }
-          : {}),
-      });
-
-      return {
-        profile: () =>
-          call(
-            "users.getProfile",
-            HttpClientRequest.get(`${api}/profile`),
-            Profile
-          ).pipe(
-            Effect.map((profile) => ({
-              email: profile.emailAddress,
-              cursor: gmailCursor(profile.historyId),
-            })),
-            Effect.catchTag("NotFound", () =>
-              Effect.fail(new Transient({ reason: "gmail profile 404" }))
-            ),
-            Effect.withSpan("GmailProvider.profile")
-          ),
-        listPage,
-        fetchMessages: (ids) =>
-          fetchAll(ids, METADATA_QUERY).pipe(
-            Effect.map((messages) => messages.map(toProviderMessage)),
-            Effect.withSpan("GmailProvider.fetchMessages")
-          ),
-        fetchBodies: (ids) =>
-          fetchAll(ids, "format=full").pipe(
-            Effect.map((messages) =>
-              messages.map((message) => ({
-                ...toProviderMessage(message),
-                body: toBody(message),
-              }))
-            ),
-            Effect.withSpan("GmailProvider.fetchBodies")
-          ),
-        pullChanges,
-        ensureWatch: () =>
-          post(
-            "users.watch",
-            "/watch",
-            { topicName: config.pubsubTopic },
-            WatchResponse
-          ).pipe(
-            Effect.map((watch) => ({
-              expiresAt: new Date(watch.expiration),
-              cursor: gmailCursor(watch.historyId),
-            })),
-            Effect.withSpan("GmailProvider.ensureWatch")
-          ),
-        stopWatch: () =>
-          Effect.gen(function* () {
-            const response = yield* authorized(
-              HttpClientRequest.post(`${api}/stop`)
-            );
-            if (response.status !== 204 && response.status !== 200) {
-              const body = yield* readBody(response);
-              return yield* failureFor(response.status, body, undefined);
-            }
-          }).pipe(
-            quota.charge("users.stop", 1, priority),
-            Effect.retry(transientRetry),
-            Effect.catchTag("NotFound", () => Effect.void),
-            Effect.withSpan("GmailProvider.stopWatch")
-          ),
-        modify: (id, op) =>
-          post(
-            "messages.modify",
-            `/messages/${id}/modify`,
-            OP_LABELS[op],
-            Schema.Unknown
-          ).pipe(Effect.asVoid, Effect.withSpan("GmailProvider.modify")),
-        createDraft: (message) =>
-          post(
-            "drafts.create",
-            "/drafts",
-            { message: outgoing(message) },
-            Draft
-          ).pipe(
-            Effect.map((draft) => ({
-              providerMessageId: draft.message.id,
-              providerThreadId: draft.message.threadId,
-            })),
-            Effect.withSpan("GmailProvider.createDraft")
-          ),
-        send: (message) =>
-          callOnce(
-            "messages.send",
-            HttpClientRequest.post(`${api}/messages/send`).pipe(
-              HttpClientRequest.bodyUnsafeJson(outgoing(message))
-            ),
-            Sent
-          ).pipe(
-            Effect.catchTag("NotFound", () =>
-              Effect.fail(new Transient({ reason: "gmail send 404" }))
-            ),
-            Effect.map((sent) => ({
-              providerMessageId: sent.id,
-              providerThreadId: sent.threadId,
-            })),
-            Effect.withSpan("GmailProvider.send")
-          ),
-        signature: () =>
-          call(
-            "settings.sendAs.list",
-            HttpClientRequest.get(`${api}/settings/sendAs`),
-            SendAsList
-          ).pipe(
-            Effect.map(({ sendAs }) => {
-              const chosen =
-                sendAs.find((entry) => entry.isDefault) ??
-                sendAs.find((entry) => entry.isPrimary);
-              const text = signatureText(chosen?.signature ?? "");
-              return text === "" ? null : text;
-            }),
-            Effect.catchTag("NotFound", () =>
-              Effect.fail(new Transient({ reason: "gmail sendAs 404" }))
-            ),
-            Effect.withSpan("GmailProvider.signature")
-          ),
-      };
+    const listPage = (request: PageRequest) => {
+      const label = request.folder ? folderLabel(request.folder) : undefined;
+      return call(
+        "messages.list",
+        HttpClientRequest.get(`${api}/messages`).pipe(
+          HttpClientRequest.setUrlParams({
+            maxResults: String(request.pageSize ?? 100),
+            ...(request.pageToken ? { pageToken: request.pageToken } : {}),
+            ...(label ? { labelIds: label } : {}),
+            ...(request.includeSpamTrash ? { includeSpamTrash: "true" } : {}),
+            ...(request.after
+              ? {
+                  q: `after:${Math.floor(request.after.getTime() / 1000)}`,
+                }
+              : {}),
+          })
+        ),
+        MessageList
+      ).pipe(
+        Effect.map((page) => ({
+          providerMessageIds: page.messages.map((message) => message.id),
+          nextPageToken: page.nextPageToken,
+        })),
+        Effect.catchTag("NotFound", () =>
+          Effect.fail(new Transient({ reason: "gmail list 404" }))
+        ),
+        Effect.withSpan("GmailProvider.listPage")
+      );
     };
 
-    return MailProvider.of({ mailbox });
-  })
-);
+    const historyPage = (startHistoryId: bigint, pageToken?: string) =>
+      call(
+        "history.list",
+        HttpClientRequest.get(`${api}/history`).pipe(
+          HttpClientRequest.setUrlParams({
+            startHistoryId: startHistoryId.toString(),
+            ...(pageToken ? { pageToken } : {}),
+          })
+        ),
+        HistoryList
+      ).pipe(
+        Effect.catchTag("NotFound", () => Effect.fail(new CursorExpired()))
+      );
+
+    const pullChanges = (cursor: SyncCursor) =>
+      Effect.gen(function* () {
+        const changes = emptyChangeSet();
+        let page = yield* historyPage(cursor.historyId);
+        const snapshot = page.historyId;
+        foldHistory(changes, page.history);
+        while (page.nextPageToken !== undefined) {
+          page = yield* historyPage(cursor.historyId, page.nextPageToken);
+          foldHistory(changes, page.history);
+        }
+        return {
+          upserted: [...changes.upserted],
+          deleted: [...changes.deleted],
+          cursor: gmailCursor(snapshot),
+        };
+      }).pipe(Effect.withSpan("GmailProvider.pullChanges"));
+
+    const post = <A, I>(
+      method: GmailMethod,
+      path: string,
+      body: unknown,
+      schema: Schema.Schema<A, I>
+    ) =>
+      call(
+        method,
+        HttpClientRequest.post(`${api}${path}`).pipe(
+          HttpClientRequest.bodyUnsafeJson(body)
+        ),
+        schema
+      ).pipe(
+        Effect.catchTag("NotFound", () =>
+          Effect.fail(new Transient({ reason: `gmail ${path} 404` }))
+        )
+      );
+
+    const outgoing = (message: OutgoingMessage) => ({
+      raw: rawMessage(message),
+      ...(message.providerThreadId
+        ? { threadId: message.providerThreadId }
+        : {}),
+    });
+
+    return {
+      profile: () =>
+        call(
+          "users.getProfile",
+          HttpClientRequest.get(`${api}/profile`),
+          Profile
+        ).pipe(
+          Effect.map((profile) => ({
+            email: profile.emailAddress,
+            cursor: gmailCursor(profile.historyId),
+          })),
+          Effect.catchTag("NotFound", () =>
+            Effect.fail(new Transient({ reason: "gmail profile 404" }))
+          ),
+          Effect.withSpan("GmailProvider.profile")
+        ),
+      listPage,
+      fetchMessages: (ids) =>
+        fetchAll(ids, METADATA_QUERY).pipe(
+          Effect.map((messages) => messages.map(toProviderMessage)),
+          Effect.withSpan("GmailProvider.fetchMessages")
+        ),
+      fetchBodies: (ids) =>
+        fetchAll(ids, "format=full").pipe(
+          Effect.map((messages) =>
+            messages.map((message) => ({
+              ...toProviderMessage(message),
+              body: toBody(message),
+            }))
+          ),
+          Effect.withSpan("GmailProvider.fetchBodies")
+        ),
+      pullChanges,
+      ensureWatch: () =>
+        post(
+          "users.watch",
+          "/watch",
+          { topicName: config.pubsubTopic },
+          WatchResponse
+        ).pipe(
+          Effect.map((watch) => ({
+            expiresAt: new Date(watch.expiration),
+            cursor: gmailCursor(watch.historyId),
+          })),
+          Effect.withSpan("GmailProvider.ensureWatch")
+        ),
+      stopWatch: () =>
+        Effect.gen(function* () {
+          const response = yield* authorized(
+            HttpClientRequest.post(`${api}/stop`)
+          );
+          if (response.status !== 204 && response.status !== 200) {
+            const body = yield* readBody(response);
+            return yield* failureFor(response.status, body, undefined);
+          }
+        }).pipe(
+          quota.charge("users.stop", 1, priority),
+          Effect.retry(transientRetry),
+          Effect.catchTag("NotFound", () => Effect.void),
+          Effect.withSpan("GmailProvider.stopWatch")
+        ),
+      modify: (id, op) =>
+        post(
+          "messages.modify",
+          `/messages/${id}/modify`,
+          OP_LABELS[op],
+          Schema.Unknown
+        ).pipe(Effect.asVoid, Effect.withSpan("GmailProvider.modify")),
+      createDraft: (message) =>
+        post(
+          "drafts.create",
+          "/drafts",
+          { message: outgoing(message) },
+          Draft
+        ).pipe(
+          Effect.map((draft) => ({
+            providerMessageId: draft.message.id,
+            providerThreadId: draft.message.threadId,
+          })),
+          Effect.withSpan("GmailProvider.createDraft")
+        ),
+      send: (message) =>
+        callOnce(
+          "messages.send",
+          HttpClientRequest.post(`${api}/messages/send`).pipe(
+            HttpClientRequest.bodyUnsafeJson(outgoing(message))
+          ),
+          Sent
+        ).pipe(
+          Effect.catchTag("NotFound", () =>
+            Effect.fail(new Transient({ reason: "gmail send 404" }))
+          ),
+          Effect.map((sent) => ({
+            providerMessageId: sent.id,
+            providerThreadId: sent.threadId,
+          })),
+          Effect.withSpan("GmailProvider.send")
+        ),
+      signature: () =>
+        call(
+          "settings.sendAs.list",
+          HttpClientRequest.get(`${api}/settings/sendAs`),
+          SendAsList
+        ).pipe(
+          Effect.map(({ sendAs }) => {
+            const chosen =
+              sendAs.find((entry) => entry.isDefault) ??
+              sendAs.find((entry) => entry.isPrimary);
+            const text = signatureText(chosen?.signature ?? "");
+            return text === "" ? null : text;
+          }),
+          Effect.catchTag("NotFound", () =>
+            Effect.fail(new Transient({ reason: "gmail sendAs 404" }))
+          ),
+          Effect.withSpan("GmailProvider.signature")
+        ),
+    };
+  };
+
+  return MailProvider.of({ mailbox });
+});
+
+export const GmailProviderLive = Layer.effect(MailProvider, makeGmailProvider);

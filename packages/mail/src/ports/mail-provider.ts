@@ -4,6 +4,7 @@ import type { SyncCursor } from "../domain/cursor";
 import type {
   AuthRevoked,
   CursorExpired,
+  ProviderUnavailable,
   RateLimited,
   Transient,
 } from "../domain/errors";
@@ -98,7 +99,11 @@ export interface SentMessage {
 
 export type Priority = "realtime" | "backfill";
 
-export type ProviderError = RateLimited | AuthRevoked | Transient;
+export type ProviderError =
+  | RateLimited
+  | AuthRevoked
+  | Transient
+  | ProviderUnavailable;
 
 export interface ProviderMailbox {
   readonly createDraft: (

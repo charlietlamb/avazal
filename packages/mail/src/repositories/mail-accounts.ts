@@ -10,7 +10,7 @@ import {
 import { applySignalInTx, statusColumns } from "./events";
 
 export interface NewMailbox {
-  readonly authAccountId: string;
+  readonly authAccountId: string | null;
   readonly email: string | null;
   readonly id: MailAccountId;
   readonly now: Date;
