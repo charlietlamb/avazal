@@ -3,7 +3,7 @@ import {
   type HttpClientRequest,
   HttpClientResponse,
 } from "@effect/platform";
-import { Effect, Layer, Record, Redacted, Schedule } from "effect";
+import { Duration, Effect, Layer, Record, Redacted, Schedule } from "effect";
 import { Jev, makeJev } from "./jev";
 
 export interface JevRequest {
@@ -36,7 +36,10 @@ const respond = (
     })
   );
 
-export const makeJevMemory = (answer: JevAnswers) => {
+export const makeJevMemory = (
+  answer: JevAnswers,
+  latency: Duration.DurationInput = Duration.zero
+) => {
   const calls: JevRequest[] = [];
   const statuses: number[] = [];
   let overloaded = 0;
@@ -63,7 +66,7 @@ export const makeJevMemory = (answer: JevAnswers) => {
           output_tokens: 0,
         },
       });
-    })
+    }).pipe(Effect.delay(latency))
   );
 
   const layer = Layer.effect(

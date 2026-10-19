@@ -1,15 +1,19 @@
 import { AiStoreLive } from "@avazal/ai/ai-store";
+import { ClassifierLive } from "@avazal/ai/classify";
 import { ComposeLive } from "@avazal/ai/compose";
 import { ComposeStoreLive } from "@avazal/ai/compose-store";
 import { makeDraftModelScripted } from "@avazal/ai/draft-model-scripted";
+import { DraftReplyLive } from "@avazal/ai/draft-reply";
 import { DraftStoreLive } from "@avazal/ai/draft-store";
 import { DraftTriggerLive } from "@avazal/ai/draft-trigger";
 import { DraftsLive } from "@avazal/ai/drafts";
 import { InboxLive } from "@avazal/ai/inbox";
+import type { Jev } from "@avazal/ai/jev";
 import { makeJevMemory } from "@avazal/ai/jev-memory";
 import { LabelStoreLive } from "@avazal/ai/label-store";
 import { MailSettingsLive } from "@avazal/ai/mail-settings";
 import { MailSignaturesLive } from "@avazal/ai/mail-signatures";
+import { ReadyMessagesLive } from "@avazal/ai/ready-messages";
 import { ReplySenderLive } from "@avazal/ai/send-reply";
 import { SmartLabelsLive } from "@avazal/ai/smart-labels";
 import { TestAiQueue } from "@avazal/ai/test-ai-queue";
@@ -35,6 +39,7 @@ import { asc, eq } from "drizzle-orm";
 import { Effect, Layer, Option, Redacted } from "effect";
 import { DevSandbox, type DevSandboxShape } from "../src/dev/dev-sandbox";
 import { MailLive, MailProviderLive } from "../src/mail-live";
+import { AiWorkerLive } from "../src/worker/ai-worker-live";
 import { MailWorkerLive } from "../src/worker/worker-live";
 
 const API_ORIGIN = "http://127.0.0.1:3003";
@@ -91,29 +96,35 @@ const draftModel = makeDraftModelScripted(() => ({
   value: { body: "Sounds good.", gaps: [] },
 }));
 
-const AiHarness = Layer.mergeAll(
-  InboxLive,
-  SmartLabelsLive,
-  DraftsLive,
-  ReplySenderLive,
-  ComposeLive,
-  MailSettingsLive,
-  OrganizationSettingsLive
-).pipe(
-  Layer.provideMerge(DraftTriggerLive),
-  Layer.provideMerge(
-    Layer.mergeAll(
-      AiStoreLive,
-      LabelStoreLive,
-      DraftStoreLive,
-      ComposeStoreLive,
-      MailSignaturesLive,
-      draftModel.layer,
-      TestAiQueue,
-      SecretBoxLive,
-      jev.layer
+const aiServices = (jevLayer: Layer.Layer<Jev>) =>
+  Layer.mergeAll(
+    InboxLive,
+    SmartLabelsLive,
+    DraftsLive,
+    DraftReplyLive,
+    ReplySenderLive,
+    ComposeLive,
+    MailSettingsLive,
+    OrganizationSettingsLive
+  ).pipe(
+    Layer.provideMerge(ClassifierLive),
+    Layer.provideMerge(DraftTriggerLive),
+    Layer.provideMerge(
+      Layer.mergeAll(
+        AiStoreLive,
+        LabelStoreLive,
+        DraftStoreLive,
+        ComposeStoreLive,
+        MailSignaturesLive,
+        draftModel.layer,
+        TestAiQueue,
+        SecretBoxLive,
+        jevLayer
+      )
     )
-  ),
+  );
+
+const AiHarness = aiServices(jev.layer).pipe(
   Layer.provideMerge(ReadyMessagesNoop)
 );
 
@@ -123,6 +134,17 @@ const servicesHarness = (sandbox: DevSandboxShape) =>
     Layer.provideMerge(MailProviderLive),
     Layer.provideMerge(Infrastructure),
     Layer.provideMerge(Layer.succeed(DevSandbox, sandbox))
+  );
+
+export const classifyingWorkerHarness = (jevLayer: Layer.Layer<Jev>) =>
+  Layer.mergeAll(MailWorkerLive, AiWorkerLive).pipe(
+    Layer.provideMerge(MailLive),
+    Layer.provideMerge(
+      ReadyMessagesLive.pipe(Layer.provideMerge(aiServices(jevLayer)))
+    ),
+    Layer.provideMerge(MailProviderLive),
+    Layer.provideMerge(Infrastructure),
+    Layer.provideMerge(Layer.succeed(DevSandbox, { enabled: false }))
   );
 
 export const ServicesHarness = servicesHarness({ enabled: false });
@@ -156,16 +178,29 @@ export const eventually = <A, R>(
     }
   });
 
-export const connectWithSession = (slug: string) =>
+export const signUpWithSession = (slug: string) =>
   Effect.gen(function* () {
     const auth = yield* Auth;
-    const db = yield* Database;
     const session = browserSession(
       (request) => auth.handler(request),
       API_ORIGIN,
       WEB_URL
     );
     yield* signUp(session, `${slug}@acme.test`);
+    return session;
+  });
+
+export const connectWithSession = (slug: string) =>
+  Effect.flatMap(signUpWithSession(slug), (session) =>
+    linkGmail(slug, session)
+  );
+
+export const linkGmail = (
+  slug: string,
+  session: Effect.Effect.Success<ReturnType<typeof signUpWithSession>>
+) =>
+  Effect.gen(function* () {
+    const db = yield* Database;
     yield* Effect.promise(async () => {
       const started = await session.post("/api/auth/oauth2/link", {
         providerId: "gmail",

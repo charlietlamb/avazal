@@ -26,6 +26,23 @@ const accessToken = Effect.gen(function* () {
 });
 
 describe("GmailFake", () => {
+  test("consent sends the browser back to the app with a code and its state", () =>
+    run(
+      Effect.gen(function* () {
+        const fake = yield* GmailFake;
+        const response = yield* Effect.promise(() =>
+          fetch(
+            `${fake.baseUrl}/o/oauth2/v2/auth?redirect_uri=${encodeURIComponent("http://127.0.0.1:3065/api/auth/oauth2/callback/gmail")}&state=s1`,
+            { redirect: "manual" }
+          )
+        );
+        expect([response.status, response.headers.get("location")]).toEqual([
+          302,
+          "http://127.0.0.1:3065/api/auth/oauth2/callback/gmail?code=fake-consent&state=s1",
+        ]);
+      })
+    ));
+
   test("history lists a delivered message until history expires", () =>
     run(
       Effect.gen(function* () {

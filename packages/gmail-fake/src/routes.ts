@@ -425,6 +425,12 @@ export const handle = (state: FakeState, request: Request, now: number) => {
     state.requests.push({ method: "POST", path: url.pathname });
     return tokenResponse(state, request, now);
   }
+  if (url.pathname === "/o/oauth2/v2/auth" && request.method === "GET") {
+    const redirect = new URL(url.searchParams.get("redirect_uri") ?? "");
+    redirect.searchParams.set("code", "fake-consent");
+    redirect.searchParams.set("state", url.searchParams.get("state") ?? "");
+    return Promise.resolve(Response.redirect(redirect.toString(), 302));
+  }
   if (url.pathname === "/userinfo" && request.method === "GET") {
     return guarded(state, request, now, () =>
       Promise.resolve(
