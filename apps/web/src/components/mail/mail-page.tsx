@@ -1,6 +1,7 @@
 import { MailScreen } from "@/components/mail/mail-screen";
 import { useSessionUserName } from "@/lib/auth-client";
 import { useMailNavigate } from "@/mail/mail-navigation";
+import type { ComposeTarget } from "@/mail/mail-search";
 import type { MailView } from "@/mail/mail-view";
 import { useArchive } from "@/mail/use-archive";
 import { useConnectGmail } from "@/mail/use-connect-gmail";
@@ -11,9 +12,11 @@ import { useSenderOverride } from "@/mail/use-sender-override";
 import { useThreadLabel } from "@/mail/use-thread-label";
 
 export function MailPage({
+  compose,
   threadId,
   view,
 }: {
+  readonly compose: ComposeTarget | null;
   readonly threadId: string | null;
   readonly view: MailView;
 }) {
@@ -43,6 +46,7 @@ export function MailPage({
         setLabel: label.setLabel,
         setOverride: override.setOverride,
       }}
+      compose={compose}
       inbox={inbox}
       now={now}
       thread={thread}

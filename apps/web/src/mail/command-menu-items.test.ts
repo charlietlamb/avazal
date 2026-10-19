@@ -23,6 +23,7 @@ describe("menuActions", () => {
     expect(
       rows(menuActions({ hasThread: false, labels: FIXTURE_LABELS, mod: "⌘" }))
     ).toEqual([
+      ["Compose", "C"],
       ["Keyboard shortcuts", "?"],
       ["Toggle theme", "T"],
       ["Settings", "⌘,"],
@@ -44,9 +45,9 @@ describe("menuActions", () => {
       ["Move sender to Needs reply", null],
       ["Move sender to Updates", null],
       ["Move sender to Other", null],
+      ["Compose", "C"],
       ["Keyboard shortcuts", "?"],
       ["Toggle theme", "T"],
-      ["Settings", "Ctrl ,"],
     ]);
     expect(items.map((item) => item.effect).slice(0, 3)).toEqual([
       { kind: "command", id: "thread.done" },

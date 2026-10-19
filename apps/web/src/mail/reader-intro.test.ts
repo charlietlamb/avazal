@@ -25,7 +25,7 @@ describe("viewIntro", () => {
     expect(introFor("empty", { tab: "needs_reply" })).toEqual({
       title: "You're all caught up",
       subtitle: "0 waiting on others · 0 updates",
-      hints: ["View waiting", "Skim updates", "Command menu"],
+      hints: ["View waiting", "Skim updates", "Compose", "Command menu"],
     });
   });
 
@@ -37,12 +37,12 @@ describe("viewIntro", () => {
       {
         title: "4 drafts",
         subtitle: "Replies Avazal wrote and messages you started",
-        hints: ["Open first", "Move down / up", "Command menu"],
+        hints: ["Open first", "Move down / up", "Compose", "Command menu"],
       },
       {
         title: "No drafts",
         subtitle: "Replies Avazal wrote and messages you started",
-        hints: ["Go to inbox", "Command menu"],
+        hints: ["Go to inbox", "Compose", "Command menu"],
       },
     ]);
   });

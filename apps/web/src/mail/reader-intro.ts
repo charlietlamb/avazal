@@ -20,6 +20,7 @@ export interface ReaderIntro {
 }
 
 const COMMON: readonly ReaderHint[] = [
+  { label: "Compose", commands: ["compose.open"] },
   { label: "Command menu", commands: ["menu.toggle"] },
 ];
 
@@ -122,7 +123,8 @@ const draftsIntro = (count: number): ReaderIntro => ({
 export const viewIntro = (
   view: MailView,
   label: SmartLabel | null,
-  page: InboxPage | null
+  page: InboxPage | null,
+  composeCount = 0
 ): ReaderIntro | null => {
   if (!page?.mailboxes.length) {
     return null;
@@ -130,6 +132,6 @@ export const viewIntro = (
   return matchView<ReaderIntro | null>(view, {
     tab: (tab) => readerIntro(tab, page.counts, draftsToReview(page.threads)),
     label: () => (label ? labelIntro(label, page.threads.length) : null),
-    folder: () => draftsIntro(page.threads.length),
+    folder: () => draftsIntro(page.threads.length + composeCount),
   });
 };

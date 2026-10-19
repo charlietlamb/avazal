@@ -1,4 +1,4 @@
-import type { SmartLabel } from "@avazal/schema/mail-ai";
+import type { ComposeDraft, SmartLabel } from "@avazal/schema/mail-ai";
 import { FolderViewHeader } from "@/components/mail/folder-view-header";
 import { InboxTabs } from "@/components/mail/inbox-tabs";
 import { LabelViewHeader } from "@/components/mail/label-view-header";
@@ -14,6 +14,7 @@ import {
 } from "@/mail/mail-view";
 
 export function ThreadListPane({
+  composeDrafts,
   cursor,
   inbox,
   label,
@@ -21,6 +22,7 @@ export function ThreadListPane({
   selectedId,
   view,
 }: {
+  readonly composeDrafts: readonly ComposeDraft[];
   readonly cursor: string | null;
   readonly inbox: InboxState;
   readonly label: SmartLabel | null;
@@ -46,6 +48,7 @@ export function ThreadListPane({
         ) : null}
         {inbox.status === "ready" ? (
           <ThreadList
+            composeDrafts={composeDrafts}
             cursor={cursor}
             empty={viewEmpty(view, label)}
             now={now}

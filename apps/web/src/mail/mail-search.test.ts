@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { SmartLabelId } from "@avazal/schema/mail-ai";
-import { patchSearch } from "@/mail/mail-navigation";
+import { type MailTarget, patchSearch } from "@/mail/mail-navigation";
 import {
   type MailSearchInput,
   mailView,
@@ -9,6 +9,11 @@ import {
 
 const parse = (input: Record<string, unknown>) =>
   validateMailSearch(input as unknown as MailSearchInput);
+
+const patch = (
+  target: MailTarget,
+  search: Record<string, unknown>
+): Record<string, unknown> => patchSearch(target)(search);
 
 const investors = SmartLabelId.make("slbl_investors");
 const customers = SmartLabelId.make("slbl_customers");
@@ -61,7 +66,7 @@ describe("patchSearch", () => {
   };
 
   test("choosing a tab leaves the label view", () => {
-    expect(patchSearch({ tab: "updates" })(prev)).toEqual({
+    expect(patch({ tab: "updates" }, prev)).toEqual({
       tab: "updates",
       label: undefined,
       thread: undefined,
@@ -69,7 +74,7 @@ describe("patchSearch", () => {
   });
 
   test("choosing a label closes the open thread", () => {
-    expect(patchSearch({ label: customers })(prev)).toEqual({
+    expect(patch({ label: customers }, prev)).toEqual({
       tab: "needs_reply",
       label: customers,
       thread: undefined,
@@ -77,7 +82,7 @@ describe("patchSearch", () => {
   });
 
   test("opening a thread keeps the label view", () => {
-    expect(patchSearch({ thread: "mthr_james" })(prev)).toEqual({
+    expect(patch({ thread: "mthr_james" }, prev)).toEqual({
       tab: "needs_reply",
       label: investors,
       thread: "mthr_james",
@@ -85,7 +90,7 @@ describe("patchSearch", () => {
   });
 
   test("opening the drafts folder leaves the label view and closes the thread", () => {
-    expect(patchSearch({ folder: "drafts" })(prev)).toEqual({
+    expect(patch({ folder: "drafts" }, prev)).toEqual({
       tab: "needs_reply",
       label: undefined,
       folder: "drafts",
@@ -98,11 +103,40 @@ describe("patchSearch", () => {
       tab: "needs_reply",
       folder: "drafts",
     };
-    expect(patchSearch({ tab: "waiting" })(drafts)).toEqual({
+    expect(patch({ tab: "waiting" }, drafts)).toEqual({
       tab: "waiting",
       label: undefined,
       folder: undefined,
       thread: undefined,
     });
+  });
+
+  test("composing closes the open thread and keeps the view", () => {
+    expect(patch({ compose: "new" }, prev)).toEqual({
+      tab: "needs_reply",
+      label: investors,
+      thread: undefined,
+      compose: "new",
+    });
+  });
+
+  test("opening a thread or a view leaves compose", () => {
+    const composing: Record<string, unknown> = {
+      tab: "needs_reply",
+      compose: "new",
+    };
+    expect([
+      patch({ thread: "mthr_james" }, composing),
+      patch({ folder: "drafts" }, composing),
+    ]).toEqual([
+      { tab: "needs_reply", thread: "mthr_james", compose: undefined },
+      {
+        tab: "needs_reply",
+        folder: "drafts",
+        label: undefined,
+        thread: undefined,
+        compose: undefined,
+      },
+    ]);
   });
 });

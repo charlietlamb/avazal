@@ -1,5 +1,6 @@
 import type { ThreadDetail } from "@avazal/schema/mail-ai";
 import type { ReactNode } from "react";
+import type { ListEntry } from "@/mail/list-entries";
 import { useMailRoute } from "@/mail/mail-route";
 import { useMailCommands } from "@/mail/use-mail-commands";
 import { useMailKeymap } from "@/mail/use-mail-keymap";
@@ -9,18 +10,18 @@ import { RunCommandContext } from "@/mail/use-run-command";
 export function MailCommandsProvider({
   children,
   detail,
-  threads,
+  entries,
 }: {
   readonly children: ReactNode;
   readonly detail: ThreadDetail | null;
-  readonly threads: readonly { readonly id: string }[];
+  readonly entries: readonly ListEntry[];
 }) {
   const { state, editor } = useMailUi();
-  const { threadId } = useMailRoute();
-  const run = useMailCommands({ detail, threads });
+  const { compose, threadId } = useMailRoute();
+  const run = useMailCommands({ detail, entries });
   useMailKeymap({
     context: {
-      composing: false,
+      composing: compose !== null,
       threadOpen: threadId !== null,
       menuOpen: state.overlay === "menu",
       helpOpen: state.overlay === "help",

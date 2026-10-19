@@ -20,6 +20,7 @@ const LIST: KeyContext = {
 };
 const THREAD: KeyContext = { ...LIST, threadOpen: true };
 const DRAFT: KeyContext = { ...THREAD, sendable: true };
+const COMPOSE: KeyContext = { ...LIST, composing: true, typing: true };
 const MENU: KeyContext = { ...LIST, menuOpen: true, typing: true };
 
 const press = (shortcut: string): KeyInput => {
@@ -54,6 +55,9 @@ describe("resolveKey", () => {
     ["e", THREAD, "thread.done"],
     ["e", LIST, "thread.done"],
     ["Meta+Enter", DRAFT, "draft.send"],
+    ["c", LIST, "compose.open"],
+    ["Escape", COMPOSE, "compose.close"],
+    ["Meta+Enter", { ...COMPOSE, sendable: true }, "draft.send"],
     ["Escape", MENU, "menu.close"],
     ["Meta+k", MENU, "menu.toggle"],
     ["Escape", { ...LIST, helpOpen: true }, "help.close"],
@@ -86,6 +90,15 @@ describe("resolveKey", () => {
       command("r", typing),
       command("Meta+Enter", typing),
     ]).toEqual(["none", "none", "draft.send"]);
+  });
+
+  test("compose ignores list keys and letters typed into its fields", () => {
+    expect([
+      command("j", { ...COMPOSE, typing: false }),
+      command("e", { ...COMPOSE, typing: false }),
+      command("c", COMPOSE),
+      command("c", { ...COMPOSE, typing: false }),
+    ]).toEqual(["none", "none", "none", "compose.open"]);
   });
 
   test("the command menu swallows list navigation", () => {
@@ -186,13 +199,22 @@ describe("keySpeech", () => {
 });
 
 describe("bindingsByGroup", () => {
+  test("reads the compose group in registry order", () => {
+    expect(
+      bindingsByGroup("Compose").map((binding) => [binding.label, binding.keys])
+    ).toEqual([
+      ["Close compose", "escape"],
+      ["Compose", "c"],
+      ["Send", "mod+enter"],
+    ]);
+  });
+
   test("reads one group of the keymap in registry order", () => {
     expect(
       bindingsByGroup("Thread").map((binding) => [binding.label, binding.keys])
     ).toEqual([
       ["Mark done", "e"],
       ["Reply or edit draft", "r"],
-      ["Send", "mod+enter"],
     ]);
   });
 });

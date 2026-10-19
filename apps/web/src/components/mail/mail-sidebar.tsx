@@ -2,6 +2,7 @@ import type { InboxPage } from "@avazal/schema/mail";
 import { Sidebar } from "@avazal/ui/components/ui/sidebar";
 import { SidebarMenu } from "@avazal/ui/components/ui/sidebar-menu";
 import { NotepadIcon, TrayIcon } from "@phosphor-icons/react";
+import { ComposeButton } from "@/components/mail/compose-button";
 import { LabelDot } from "@/components/mail/label-dot";
 import { SidebarBrand } from "@/components/mail/sidebar-brand";
 import { SidebarNavItem } from "@/components/mail/sidebar-nav-item";
@@ -29,6 +30,7 @@ export function MailSidebar({
     <Sidebar className="p-0" collapsible="offcanvas" variant="inset">
       <div className="flex h-full flex-col gap-4 px-2 pb-2.5">
         <SidebarBrand />
+        <ComposeButton />
         <SidebarMenu>
           <SidebarNavItem
             active={isTabView(view)}

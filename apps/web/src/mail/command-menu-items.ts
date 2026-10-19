@@ -16,6 +16,7 @@ import { type MailView, viewTitle } from "@/mail/mail-view";
 import { MOVE_TARGETS, TABS } from "@/mail/tabs";
 
 export type ActionIcon =
+  | "compose"
   | "done"
   | "label"
   | "move"
@@ -51,6 +52,7 @@ export interface ViewThreads {
 }
 
 const GLOBAL_COMMANDS: readonly (readonly [CommandId, ActionIcon])[] = [
+  ["compose.open", "compose"],
   ["help.toggle", "shortcuts"],
   ["theme.toggle", "theme"],
   ["settings.open", "settings"],

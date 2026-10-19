@@ -9,7 +9,7 @@ const WHITESPACE = /\s+/;
 
 const localPart = (email: string) => email.split("@")[0] ?? email;
 
-const parseAddress = (raw: string): Address => {
+export const parseAddress = (raw: string): Address => {
   const trimmed = raw.trim();
   const match = ANGLE_ADDRESS.exec(trimmed);
   if (!match) {
@@ -37,6 +37,18 @@ const splitList = (raw: string) => {
   }
   parts.push(current);
   return parts.filter((part) => part.trim().length > 0);
+};
+
+const NEEDS_QUOTES = /[",;<>@()[\]\\:]/;
+
+export const formatAddress = ({ name, email }: Address) => {
+  if (name === "" || name === localPart(email)) {
+    return email;
+  }
+  const quoted = NEEDS_QUOTES.test(name)
+    ? `"${name.replaceAll('"', "'")}"`
+    : name;
+  return `${quoted} <${email}>`;
 };
 
 export const parseAddressList = (raw: string): readonly Address[] =>

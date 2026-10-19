@@ -1,22 +1,31 @@
 import { SidebarProvider } from "@avazal/ui/components/ui/sidebar-provider";
+import { useQuery } from "@tanstack/react-query";
 import type { CSSProperties } from "react";
 import { MailCommandsProvider } from "@/components/mail/mail-commands-provider";
 import { MailFrame, type MailFrameProps } from "@/components/mail/mail-frame";
 import { MailOverlays } from "@/components/mail/mail-overlays";
 import { MailUiProvider } from "@/components/mail/mail-ui-provider";
+import { listEntries } from "@/mail/list-entries";
 import { MailActionsProvider } from "@/mail/mail-actions";
+import { composeListQuery } from "@/mail/mail-queries";
 import type { MailActions } from "@/mail/mail-state";
+import { isFolderView } from "@/mail/mail-view";
 
 const SIDEBAR_STYLE = { "--sidebar-width": "232px" } as CSSProperties;
 
-export interface MailScreenProps extends MailFrameProps {
+export interface MailScreenProps extends Omit<MailFrameProps, "composeDrafts"> {
   readonly actions: MailActions;
 }
 
 export function MailScreen({ actions, ...frame }: MailScreenProps) {
-  const { inbox, thread } = frame;
+  const { inbox, thread, view } = frame;
   const page = inbox.status === "ready" ? inbox.page : null;
   const detail = thread.status === "ready" ? thread.detail : null;
+  const inDrafts = isFolderView(view);
+  const { data } = useQuery(composeListQuery(inDrafts));
+  const composeDrafts = inDrafts ? (data ?? []) : [];
+  const threads = page?.threads ?? [];
+  const entries = listEntries(threads, composeDrafts);
   return (
     <MailActionsProvider actions={actions}>
       <MailUiProvider>
@@ -24,12 +33,13 @@ export function MailScreen({ actions, ...frame }: MailScreenProps) {
           className="h-svh min-h-0 bg-background text-xs"
           style={SIDEBAR_STYLE}
         >
-          <MailCommandsProvider detail={detail} threads={page?.threads ?? []}>
-            <MailFrame {...frame} />
+          <MailCommandsProvider detail={detail} entries={entries}>
+            <MailFrame {...frame} composeDrafts={composeDrafts} />
             <MailOverlays
               detail={detail}
+              entries={entries}
               labels={page?.labels ?? []}
-              threads={page?.threads ?? []}
+              threads={threads}
             />
           </MailCommandsProvider>
         </SidebarProvider>

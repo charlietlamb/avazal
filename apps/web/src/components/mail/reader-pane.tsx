@@ -10,12 +10,14 @@ import type { MailView } from "@/mail/mail-view";
 import { viewIntro } from "@/mail/reader-intro";
 
 export function ReaderPane({
+  composeCount,
   label,
   now,
   page,
   thread,
   view,
 }: {
+  readonly composeCount: number;
   readonly label: SmartLabel | null;
   readonly now: Date;
   readonly page: InboxPage | null;
@@ -24,7 +26,7 @@ export function ReaderPane({
 }) {
   switch (thread.status) {
     case "closed":
-      return <EmptyReader intro={viewIntro(view, label, page)} />;
+      return <EmptyReader intro={viewIntro(view, label, page, composeCount)} />;
     case "loading":
       return <ReaderSkeleton />;
     case "missing":

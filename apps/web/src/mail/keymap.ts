@@ -46,6 +46,12 @@ const KEYMAP = {
     group: "App",
     when: (context) => context.helpOpen && !context.menuOpen,
   },
+  "compose.close": {
+    keys: "escape",
+    label: "Close compose",
+    group: "Compose",
+    when: (context) => context.composing && !overlaid(context),
+  },
   "thread.close": {
     keys: "escape",
     label: "Back to list",
@@ -112,10 +118,16 @@ const KEYMAP = {
     group: "Thread",
     when: reading,
   },
+  "compose.open": {
+    keys: "c",
+    label: "Compose",
+    group: "Compose",
+    when: (context) => !overlaid(context),
+  },
   "draft.send": {
     keys: "mod+enter",
     label: "Send",
-    group: "Thread",
+    group: "Compose",
     when: (context) => !overlaid(context) && context.sendable,
   },
   "menu.toggle": {

@@ -13,13 +13,13 @@ import {
   type ThreadItem,
   type ViewThreads,
 } from "@/mail/command-menu-items";
+import { type ListEntry, threadTarget } from "@/mail/list-entries";
 import { useMailActions } from "@/mail/mail-actions";
 import { useMailNavigate } from "@/mail/mail-navigation";
 import { inboxQuery } from "@/mail/mail-queries";
 import { useMailRoute } from "@/mail/mail-route";
 import type { MailView } from "@/mail/mail-view";
 import { TAB_ORDER } from "@/mail/tabs";
-import { actionTarget } from "@/mail/thread-navigation";
 import { useMailUi } from "@/mail/use-mail-ui";
 import { useRunCommand } from "@/mail/use-run-command";
 
@@ -44,10 +44,12 @@ const targetRow = (
 
 export function useCommandMenu({
   detail,
+  entries,
   labels,
   threads,
 }: {
   readonly detail: ThreadDetail | null;
+  readonly entries: readonly ListEntry[];
   readonly labels: readonly SmartLabel[];
   readonly threads: readonly ThreadRow[];
 }) {
@@ -66,7 +68,7 @@ export function useCommandMenu({
     combine: toViewThreads,
   });
   const target = targetRow(
-    actionTarget(threadId, threads, state.cursor),
+    threadTarget(entries, threadId, state.cursor),
     detail,
     threads
   );

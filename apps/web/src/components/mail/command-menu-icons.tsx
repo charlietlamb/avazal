@@ -5,12 +5,14 @@ import {
   GearSixIcon,
   type Icon,
   KeyboardIcon,
+  PencilSimpleIcon,
   SquaresFourIcon,
   TagIcon,
 } from "@phosphor-icons/react";
 import type { ActionIcon } from "@/mail/command-menu-items";
 
 export const ACTION_ICONS: Record<ActionIcon, Icon> = {
+  compose: PencilSimpleIcon,
   done: CheckIcon,
   label: TagIcon,
   move: ArrowBendUpRightIcon,

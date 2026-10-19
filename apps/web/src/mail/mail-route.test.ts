@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { SmartLabelId } from "@avazal/schema/mail-ai";
+import { ComposeDraftId, SmartLabelId } from "@avazal/schema/mail-ai";
 import { parseMailRoute } from "@/mail/mail-route";
 import type { MailSearchInput } from "@/mail/mail-search";
 
@@ -11,6 +11,7 @@ describe("parseMailRoute", () => {
     expect(route({ tab: "waiting" })).toEqual({
       view: { tab: "waiting" },
       threadId: null,
+      compose: null,
     });
   });
 
@@ -18,6 +19,7 @@ describe("parseMailRoute", () => {
     expect(route({ label: "slbl_investors", thread: "mthr_maya" })).toEqual({
       view: { label: SmartLabelId.make("slbl_investors") },
       threadId: "mthr_maya",
+      compose: null,
     });
   });
 
@@ -25,6 +27,7 @@ describe("parseMailRoute", () => {
     expect(route({ folder: "drafts", thread: "mthr_maya" })).toEqual({
       view: { folder: "drafts" },
       threadId: "mthr_maya",
+      compose: null,
     });
   });
 
@@ -32,6 +35,7 @@ describe("parseMailRoute", () => {
     expect(route({ tab: "not-a-tab", thread: "" })).toEqual({
       view: { tab: "needs_reply" },
       threadId: null,
+      compose: null,
     });
   });
 
@@ -39,6 +43,22 @@ describe("parseMailRoute", () => {
     expect(route({ tab: "updates", state: "loading" })).toEqual({
       view: { tab: "updates" },
       threadId: null,
+      compose: null,
     });
+  });
+
+  test("compose carries its draft and opens no thread", () => {
+    expect(route({ compose: "mcmp_1", thread: "mthr_maya" })).toEqual({
+      view: { tab: "needs_reply" },
+      threadId: null,
+      compose: ComposeDraftId.make("mcmp_1"),
+    });
+  });
+
+  test("a new compose and an unknown compose id", () => {
+    expect([
+      route({ folder: "drafts", compose: "new" }).compose,
+      route({ compose: "mthr_maya" }).compose,
+    ]).toEqual(["new", null]);
   });
 });

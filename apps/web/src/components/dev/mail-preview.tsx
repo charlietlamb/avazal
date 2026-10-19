@@ -17,13 +17,16 @@ import { MailPreviewToolbar } from "@/components/dev/mail-preview-toolbar";
 import { useFixtureDraftActions } from "@/components/dev/use-fixture-draft-actions";
 import { MailScreen } from "@/components/mail/mail-screen";
 import { useMailNavigate } from "@/mail/mail-navigation";
+import type { ComposeTarget } from "@/mail/mail-search";
 import type { MailView } from "@/mail/mail-view";
 
 export function MailPreview({
+  compose,
   state,
   threadId,
   view,
 }: {
+  readonly compose: ComposeTarget | null;
   readonly state: FixtureState;
   readonly threadId: string | null;
   readonly view: MailView;
@@ -65,6 +68,7 @@ export function MailPreview({
             }
           },
         }}
+        compose={compose}
         inbox={fixtureInbox(state, view, edits)}
         now={FIXTURE_NOW}
         thread={fixtureThread(state, threadId, edits)}

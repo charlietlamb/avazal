@@ -4,20 +4,12 @@ import { useNavigate } from "@tanstack/react-router";
 import { useToggleTheme } from "@/lib/use-toggle-theme";
 import { canRequestDraft, draftView } from "@/mail/draft-view";
 import type { CommandId } from "@/mail/keymap";
+import { type ListEntry, threadTarget } from "@/mail/list-entries";
 import { useMailActions } from "@/mail/mail-actions";
 import { type MailTarget, useMailNavigate } from "@/mail/mail-navigation";
 import { useMailRoute } from "@/mail/mail-route";
-import {
-  actionTarget,
-  focused,
-  step,
-  successor,
-} from "@/mail/thread-navigation";
+import { focused, step, successor } from "@/mail/thread-navigation";
 import { useMailUi } from "@/mail/use-mail-ui";
-
-interface Identified {
-  readonly id: string;
-}
 
 const revealRow = (id: string | null) => {
   if (id === null) {
@@ -30,10 +22,10 @@ const revealRow = (id: string | null) => {
 
 export function useMailCommands({
   detail,
-  threads,
+  entries,
 }: {
   readonly detail: ThreadDetail | null;
-  readonly threads: readonly Identified[];
+  readonly entries: readonly ListEntry[];
 }): (id: CommandId) => void {
   const route = useMailRoute();
   const navigate = useMailNavigate();
@@ -42,7 +34,7 @@ export function useMailCommands({
   const { toggleSidebar } = useSidebar();
   const { toggle: toggleTheme } = useToggleTheme();
   const { archive, drafts } = useMailActions();
-  const { threadId } = route;
+  const { compose, threadId } = route;
 
   const point = (id: string | null) => {
     dispatch({ type: "cursor", id });
@@ -54,11 +46,13 @@ export function useMailCommands({
       return;
     }
     point(id);
-    navigate({ thread: id });
+    navigate(
+      entries.find((entry) => entry.id === id)?.target ?? { thread: id }
+    );
   };
 
   const move = (delta: 1 | -1) => {
-    const next = step(threads, threadId ?? state.cursor, delta);
+    const next = step(entries, threadId ?? state.cursor, delta);
     if (threadId) {
       open(next);
       return;
@@ -72,16 +66,18 @@ export function useMailCommands({
   };
 
   const markDone = () => {
-    const target = actionTarget(threadId, threads, state.cursor);
+    const target = threadTarget(entries, threadId, state.cursor);
     if (target === null) {
       return;
     }
-    const next = successor(threads, target);
+    const next = successor(entries, target);
     archive(target);
     point(next);
-    if (threadId) {
-      navigate({ thread: next ?? undefined });
+    if (threadId === null) {
+      return;
     }
+    const entry = entries.find((candidate) => candidate.id === next);
+    navigate(entry?.target ?? { thread: undefined });
   };
 
   const focusDraft = () => {
@@ -107,9 +103,17 @@ export function useMailCommands({
       point(threadId);
       navigate({ thread: undefined });
     },
+    "compose.open": () => {
+      dispatch({ type: "composeStarted" });
+      navigate({ compose: "new" });
+    },
+    "compose.close": () => {
+      point(compose === "new" ? null : compose);
+      navigate({ compose: undefined });
+    },
     "thread.next": () => move(1),
     "thread.prev": () => move(-1),
-    "thread.open": () => open(focused(threads, state.cursor)),
+    "thread.open": () => open(focused(entries, state.cursor)),
     "go.inbox": () => go({ tab: "needs_reply" }),
     "go.waiting": () => go({ tab: "waiting" }),
     "go.updates": () => go({ tab: "updates" }),

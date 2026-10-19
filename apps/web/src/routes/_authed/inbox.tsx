@@ -9,5 +9,11 @@ export const Route = createFileRoute("/_authed/inbox")({
 
 function InboxRoute() {
   const search = Route.useSearch();
-  return <MailPage threadId={search.thread ?? null} view={mailView(search)} />;
+  return (
+    <MailPage
+      compose={search.compose ?? null}
+      threadId={search.thread ?? null}
+      view={mailView(search)}
+    />
+  );
 }
