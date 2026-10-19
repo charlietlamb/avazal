@@ -68,7 +68,7 @@
     "zod": "4.4.3"
   },
   "scripts": {
-    "dev": "infisical run --env=dev --recursive --silent -- turbo dev",
+    "dev": "env -u INFISICAL_TOKEN infisical run --env=dev --recursive --silent -- turbo dev",
     "build": "turbo run build",
     "start": "bun --cwd apps/web start",
     "start:server": "bun --cwd apps/server start",
