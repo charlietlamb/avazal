@@ -38,6 +38,7 @@ export const message = (
   cc,
   sentAt,
   text,
+  html: null,
   fromOwner: from === OWNER,
 });
 

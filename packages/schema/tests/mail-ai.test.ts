@@ -162,6 +162,7 @@ describe("mail-ai schemas", () => {
           cc: "",
           sentAt: "2026-10-15T08:00:00.000Z",
           text: "Can you sign by Friday?",
+          html: "<p>Can you sign by <b>Friday</b>?</p>",
           fromOwner: false,
         },
       ],

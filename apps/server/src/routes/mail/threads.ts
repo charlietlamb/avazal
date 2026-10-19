@@ -1,5 +1,6 @@
 import { Inbox } from "@avazal/ai/inbox";
 import { ThreadActions } from "@avazal/mail/thread-actions";
+import { ThreadBodies } from "@avazal/mail/thread-bodies";
 import { CurrentSession } from "@avazal/schema/mail";
 import type {
   Folder,
@@ -39,6 +40,7 @@ interface ThreadRequest {
 export const getThread = ({ path }: ThreadRequest) =>
   Effect.gen(function* () {
     const session = yield* CurrentSession;
+    yield* (yield* ThreadBodies).ensure(session.organizationId, path.threadId);
     const detail = yield* (yield* Inbox)
       .thread(session.organizationId, path.threadId)
       .pipe(Effect.orDie);

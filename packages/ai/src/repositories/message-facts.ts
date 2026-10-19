@@ -16,6 +16,7 @@ export interface StoredMessage {
   readonly id: string;
   readonly internalDate: Date;
   readonly providerLabels: readonly string[];
+  readonly sealedHtml: string | null;
   readonly sealedText: string | null;
   readonly snippet: string;
   readonly subject: string;
@@ -42,6 +43,7 @@ const messageColumns = {
   providerLabels: mailMessage.providerLabels,
   internalDate: mailMessage.internalDate,
   sealedText: mailMessageBody.sealedText,
+  sealedHtml: mailMessageBody.sealedHtml,
 };
 
 export const threadMessages = (db: Db, threadId: string) =>

@@ -307,13 +307,13 @@ it.live(harness(true), 60_000)("sandbox jobs", (it) => {
             status_reason: null,
             token_failures: 0,
             cursor: { _tag: "Sandbox", historyId: "0" },
-            threads: 33,
-            messages: 50,
-            bodies: 50,
-            classifications: 39,
+            threads: 52,
+            messages: 74,
+            bodies: 74,
+            classifications: 60,
             drafts: 4,
             labels: 3,
-            assignments: 10,
+            assignments: 15,
             overrides: 1,
           },
         ]);
@@ -355,7 +355,7 @@ it.live(harness(true), 60_000)("sandbox jobs", (it) => {
       expect(needsReply.threads.map(({ id }) => id)).not.toContain(
         target.threadId
       );
-      expect(needsReply.counts.needs_reply).toBe(5);
+      expect(needsReply.counts.needs_reply).toBe(9);
       expect(detail?.thread.tab).toBe("other");
       expect(detail?.draft?.status._tag).toBe("Sent");
       expect(detail?.messages).toHaveLength(8);

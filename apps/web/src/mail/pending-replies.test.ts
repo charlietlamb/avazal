@@ -18,6 +18,7 @@ const message = (
   cc: "",
   sentAt,
   text: id,
+  html: null,
   fromOwner,
 });
 

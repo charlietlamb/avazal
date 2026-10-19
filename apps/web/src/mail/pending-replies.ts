@@ -20,6 +20,7 @@ export const pendingReplyMessage = (
   cc: detail.draft?.recipients.cc.join(", ") ?? "",
   sentAt: accepted.sendAt,
   text: reply.body,
+  html: null,
   fromOwner: true,
 });
 

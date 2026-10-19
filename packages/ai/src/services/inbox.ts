@@ -74,6 +74,10 @@ export const InboxLive = Layer.effect(
             message.sealedText === null
               ? message.snippet
               : yield* box.open(message.sealedText),
+          html:
+            message.sealedHtml === null
+              ? null
+              : yield* box.open(message.sealedHtml),
           fromOwner: isFromOwner(message),
         };
       });

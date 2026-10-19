@@ -273,6 +273,7 @@ export const ThreadMessage = Schema.Struct({
   cc: Schema.String,
   sentAt: Schema.Date,
   text: Schema.String,
+  html: Schema.NullOr(Schema.String),
   fromOwner: Schema.Boolean,
 });
 export type ThreadMessage = typeof ThreadMessage.Type;

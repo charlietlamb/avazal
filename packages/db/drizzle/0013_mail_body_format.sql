@@ -1,0 +1,3 @@
+ALTER TABLE "mail_message_bodies" ADD COLUMN "format" smallint DEFAULT 1 NOT NULL;--> statement-breakpoint
+UPDATE "mail_messages" SET "snippet" = replace(replace(replace(replace(replace("snippet", '&#39;', ''''), '&quot;', '"'), '&lt;', '<'), '&gt;', '>'), '&amp;', '&') WHERE "snippet" ~ '&(#39|quot|lt|gt|amp);' AND "account_id" IN (SELECT "id" FROM "mail_accounts" WHERE "provider" = 'gmail');--> statement-breakpoint
+UPDATE "mail_threads" SET "snippet" = replace(replace(replace(replace(replace("snippet", '&#39;', ''''), '&quot;', '"'), '&lt;', '<'), '&gt;', '>'), '&amp;', '&') WHERE "snippet" ~ '&(#39|quot|lt|gt|amp);' AND "account_id" IN (SELECT "id" FROM "mail_accounts" WHERE "provider" = 'gmail');

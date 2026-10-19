@@ -120,6 +120,7 @@ describe("sendToastView", () => {
         cc: "",
         sentAt: AT(5),
         text: "Hi",
+        html: null,
         fromOwner: true,
       },
     };

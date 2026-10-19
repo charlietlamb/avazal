@@ -70,6 +70,13 @@ export interface StoredMessageRef {
   readonly providerMessageId: string;
 }
 
+export const BODY_FORMAT = 2;
+
+export interface StaleBody {
+  readonly accountId: MailAccountId;
+  readonly messageId: MailMessageId;
+}
+
 export interface SealedBody {
   readonly messageId: MailMessageId;
   readonly sealedHtml: string | null;
@@ -142,6 +149,10 @@ export interface MailStoreShape {
     expiresAt: Date,
     now: Date
   ) => Effect.Effect<void>;
+  readonly staleBodies: (
+    organizationId: string,
+    threadId: string
+  ) => Effect.Effect<readonly StaleBody[]>;
   readonly stalledBackfills: (
     idleSince: Date
   ) => Effect.Effect<readonly MailAccountId[]>;
@@ -369,17 +380,30 @@ export const MailStoreLive = Layer.effect(
             return [];
           }
           await lockAccount(tx, account.accountId);
-          const inserted = await tx
+          const written = await tx
             .insert(mailMessageBody)
             .values(
               bodies.map((body) => ({
                 ...body,
                 organizationId: account.organizationId,
+                format: BODY_FORMAT,
                 fetchedAt: now,
               }))
             )
-            .onConflictDoNothing()
-            .returning({ messageId: mailMessageBody.messageId });
+            .onConflictDoUpdate({
+              target: mailMessageBody.messageId,
+              set: {
+                sealedText: sql`excluded.sealed_text`,
+                sealedHtml: sql`excluded.sealed_html`,
+                format: sql`excluded.format`,
+                fetchedAt: sql`excluded.fetched_at`,
+              },
+            })
+            .returning({
+              messageId: mailMessageBody.messageId,
+              inserted: sql<boolean>`xmax = 0`,
+            });
+          const inserted = written.filter((row) => row.inserted);
           await tx
             .update(mailMessage)
             .set({ needsBody: false })
@@ -480,6 +504,38 @@ export const MailStoreLive = Layer.effect(
           Effect.asVoid,
           Effect.withSpan("MailStore.clearPendingBodies"),
           Effect.annotateLogs({ accountId })
+        ),
+      staleBodies: (organizationId, threadId) =>
+        query(() =>
+          db
+            .select({
+              accountId: mailMessage.accountId,
+              messageId: mailMessage.id,
+            })
+            .from(mailMessage)
+            .leftJoin(
+              mailMessageBody,
+              eq(mailMessageBody.messageId, mailMessage.id)
+            )
+            .where(
+              and(
+                eq(mailMessage.organizationId, organizationId),
+                eq(mailMessage.threadId, threadId),
+                or(
+                  isNull(mailMessageBody.messageId),
+                  lt(mailMessageBody.format, BODY_FORMAT)
+                )
+              )
+            )
+        ).pipe(
+          Effect.map((rows) =>
+            rows.map((row) => ({
+              accountId: row.accountId as MailAccountId,
+              messageId: row.messageId as MailMessageId,
+            }))
+          ),
+          Effect.withSpan("MailStore.staleBodies"),
+          Effect.annotateLogs({ threadId })
         ),
       withoutBodies: (accountId, providerMessageIds) =>
         query(() =>

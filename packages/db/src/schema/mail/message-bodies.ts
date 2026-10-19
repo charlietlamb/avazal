@@ -1,4 +1,4 @@
-import { pgTable, text } from "drizzle-orm/pg-core";
+import { pgTable, smallint, text } from "drizzle-orm/pg-core";
 import { instant, organizationId, sameTenant } from "./columns";
 import { mailMessage } from "./messages";
 
@@ -9,6 +9,7 @@ export const mailMessageBody = pgTable(
     organizationId: organizationId(),
     sealedText: text("sealed_text").notNull(),
     sealedHtml: text("sealed_html"),
+    format: smallint("format").notNull().default(1),
     fetchedAt: instant("fetched_at").notNull(),
   },
   (table) => [

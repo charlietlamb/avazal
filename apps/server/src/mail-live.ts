@@ -19,6 +19,7 @@ import {
   SANDBOX_PROVIDER_ID,
 } from "@avazal/mail/sandbox-provider";
 import { ThreadActionsLive } from "@avazal/mail/thread-actions";
+import { ThreadBodiesLive } from "@avazal/mail/thread-bodies";
 import { Effect, Layer } from "effect";
 import { DevSandbox } from "./dev/dev-sandbox";
 
@@ -46,6 +47,7 @@ export const MailProviderLive = RoutedMailProvider(providers).pipe(
 
 export const MailLive = Layer.mergeAll(
   ThreadActionsLive,
+  ThreadBodiesLive,
   MailSyncLive,
   NotifyMailboxLive,
   MailHintsLive
