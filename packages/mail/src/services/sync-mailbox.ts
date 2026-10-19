@@ -9,6 +9,8 @@ import { type AccountSyncState, MailStore } from "../repositories/mail-store";
 import { type BackfillRequest, backfillPage } from "./backfill-mailbox";
 import { hydrate } from "./hydrate-messages";
 import { MailJobs } from "./mail-jobs";
+import { renewWatches } from "./renew-watch";
+import { sweepStale } from "./sweep-stale";
 import { isActive, newIdsFor } from "./sync-deps";
 
 const RESYNC_WINDOW = Duration.days(7);
@@ -32,7 +34,9 @@ export interface MailSyncShape {
     messageIds: readonly MailMessageId[]
   ) => JobResult;
   readonly renewWatch: (accountId: MailAccountId) => JobResult;
-  readonly sync: (accountId: MailAccountId) => JobResult;
+  readonly renewWatches: () => Effect.Effect<number, Transient>;
+  readonly sweepStale: () => Effect.Effect<number, Transient>;
+  readonly sync: (accountId: MailAccountId, trigger: SyncTrigger) => JobResult;
 }
 
 export class MailSync extends Context.Tag("@avazal/mail/MailSync")<
@@ -58,7 +62,9 @@ const listRecent = (accountId: MailAccountId, after: Date) =>
     return ids;
   });
 
-const syncAccount = (account: AccountSyncState) =>
+export type SyncTrigger = "push" | "sweep";
+
+const syncAccount = (account: AccountSyncState, trigger: SyncTrigger) =>
   Effect.gen(function* () {
     if (!account.cursor) {
       return;
@@ -92,6 +98,17 @@ const syncAccount = (account: AccountSyncState) =>
             synced: "inserted" as const,
           };
         });
+    if (
+      trigger === "sweep" &&
+      batch.upserted.length + batch.deleted.length > 0
+    ) {
+      yield* Effect.logWarning("sweep found changes push missed").pipe(
+        Effect.annotateLogs({
+          upserted: batch.upserted.length,
+          deleted: batch.deleted.length,
+        })
+      );
+    }
     const headers = yield* mailbox.fetchMessages(batch.upserted);
     yield* store.applyChanges(
       account,
@@ -177,7 +194,18 @@ export const MailSyncLive = Layer.effect(
       );
 
     return MailSync.of({
-      sync: (accountId) => run(accountId, "sync", syncAccount),
+      sync: (accountId, trigger) =>
+        run(accountId, "sync", (account) => syncAccount(account, trigger)),
+      renewWatches: () =>
+        renewWatches.pipe(
+          Effect.provide(context),
+          Effect.withSpan("MailSync.renewWatches")
+        ),
+      sweepStale: () =>
+        sweepStale.pipe(
+          Effect.provide(context),
+          Effect.withSpan("MailSync.sweepStale")
+        ),
       hydrateMessages: (accountId, messageIds) =>
         run(accountId, "hydrateMessages", (account) =>
           hydrate(account, messageIds, "realtime").pipe(

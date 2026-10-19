@@ -21,8 +21,15 @@ export const MailJob = Schema.Union(
     pageToken: Schema.optional(Schema.String),
     afterSeconds: Schema.optional(Schema.Number),
   }),
-  Schema.TaggedStruct("RenewWatch", { accountId: MailAccountId })
+  Schema.TaggedStruct("RenewWatch", { accountId: MailAccountId }),
+  Schema.TaggedStruct("RenewWatches", {}),
+  Schema.TaggedStruct("SweepStale", {})
 );
+
+export const SCHEDULE_GROUP = "schedules";
+
+export const groupOf = (job: MailJob) =>
+  "accountId" in job ? job.accountId : SCHEDULE_GROUP;
 export type MailJob = typeof MailJob.Type;
 
 export const encodeMailJob = Schema.encodeSync(Schema.parseJson(MailJob));
@@ -30,22 +37,31 @@ export const decodeMailJob = Schema.decodeUnknown(Schema.parseJson(MailJob));
 
 const MINUTE_MS = 60_000;
 
-const startsWork = (job: MailJob) => {
+type DedupWindow = "content" | "minute" | "unique";
+
+const windowOf = (job: MailJob): DedupWindow => {
   switch (job._tag) {
     case "Sync":
-      return job.historyId === undefined;
+      return job.historyId === undefined ? "minute" : "content";
     case "BackfillPage":
-      return job.pageToken === undefined;
+      return job.pageToken === undefined ? "minute" : "content";
+    case "RenewWatches":
+    case "SweepStale":
+      return "minute";
     case "RenewWatch":
-      return true;
+      return "unique";
     default:
-      return false;
+      return "content";
   }
 };
 
-export const deduplicationId = (job: MailJob, nowMillis: number) => {
-  const window = startsWork(job) ? `|${Math.floor(nowMillis / MINUTE_MS)}` : "";
-  return createHash("sha256")
-    .update(`${encodeMailJob(job)}${window}`)
-    .digest("hex");
+const windowKey: Record<DedupWindow, (nowMillis: number) => string> = {
+  content: () => "",
+  minute: (nowMillis) => `|${Math.floor(nowMillis / MINUTE_MS)}`,
+  unique: (nowMillis) => `|${nowMillis}`,
 };
+
+export const deduplicationId = (job: MailJob, nowMillis: number) =>
+  createHash("sha256")
+    .update(`${encodeMailJob(job)}${windowKey[windowOf(job)](nowMillis)}`)
+    .digest("hex");

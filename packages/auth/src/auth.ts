@@ -106,9 +106,9 @@ const makeAuth = Effect.gen(function* () {
     },
     socialProviders,
     plugins: [
-      ...(config.gmail
-        ? [genericOAuth({ config: [gmailProvider(config.gmail)] })]
-        : []),
+      genericOAuth({
+        config: config.gmail ? [gmailProvider(config.gmail)] : [],
+      }),
       organization({
         organizationHooks: {
           afterCreateOrganization: async ({ organization: org }) => {

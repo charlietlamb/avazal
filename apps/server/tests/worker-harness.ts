@@ -66,9 +66,12 @@ const Infrastructure = Layer.mergeAll(
   TestJobQueue
 ).pipe(Layer.provideMerge(Layer.mergeAll(TestDatabase, GmailFakeLive)));
 
-export const WorkerHarness = MailWorkerLive.pipe(
-  Layer.provideMerge(MailLive),
+export const ServicesHarness = MailLive.pipe(
   Layer.provideMerge(Infrastructure)
+);
+
+export const WorkerHarness = MailWorkerLive.pipe(
+  Layer.provideMerge(ServicesHarness)
 );
 
 export const wait = (millis: number) =>
@@ -95,7 +98,7 @@ export const eventually = <A, R>(
     }
   });
 
-export const connect = (slug: string) =>
+export const connectWithSession = (slug: string) =>
   Effect.gen(function* () {
     const auth = yield* Auth;
     const db = yield* Database;
@@ -123,8 +126,11 @@ export const connect = (slug: string) =>
         .innerJoin(user, eq(user.id, mailAccount.userId))
         .where(eq(user.email, `${slug}@acme.test`))
     );
-    return row?.id as MailAccountId;
+    return { accountId: row?.id as MailAccountId, session };
   });
+
+export const connect = (slug: string) =>
+  Effect.map(connectWithSession(slug), ({ accountId }) => accountId);
 
 export const events = (accountId: MailAccountId) =>
   Effect.flatMap(Database, (db) =>

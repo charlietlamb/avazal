@@ -7,6 +7,7 @@ import {
   ConnectMailboxLive,
 } from "@avazal/mail/connect-mailbox";
 import { MailAccountsLive } from "@avazal/mail/mail-accounts";
+import { MailHintsLive } from "@avazal/mail/mail-hints";
 import { MailJobsLive } from "@avazal/mail/mail-jobs";
 import { MailStoreLive } from "@avazal/mail/mail-store";
 import { MailSyncLive } from "@avazal/mail/mail-sync";
@@ -21,7 +22,11 @@ const MailCoreLive = AccountHooksLive.pipe(
   )
 );
 
-export const MailLive = Layer.mergeAll(MailSyncLive, NotifyMailboxLive).pipe(
+export const MailLive = Layer.mergeAll(
+  MailSyncLive,
+  NotifyMailboxLive,
+  MailHintsLive
+).pipe(
   Layer.provideMerge(GmailProviderLive),
   Layer.provideMerge(MailTokensLive),
   Layer.provideMerge(Layer.mergeAll(ConnectionsLive, SecretBoxLive)),
