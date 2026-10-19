@@ -168,10 +168,10 @@ it.live(SignedPush.pipe(Layer.provideMerge(WorkerHarness)), 60_000)(
         expect(stream.status).toBe(200);
         expect(stream.headers.get("content-type")).toBe("text/event-stream");
         expect(text.startsWith(": connected")).toBe(true);
-        expect(hint).toEqual({
-          accountId,
-          seq: (before.at(-1)?.seq ?? 0) + 1,
-        });
+        expect({
+          accountId: hint.accountId,
+          fresh: hint.seq > (before.at(-1)?.seq ?? 0),
+        }).toEqual({ accountId, fresh: true });
       }).pipe(Effect.scoped)
     );
   }

@@ -33,7 +33,8 @@ const threadSender = (
     }
     const thread = yield* (yield* AiStore).thread(
       owner.organizationId,
-      threadId
+      threadId,
+      new Date(yield* Clock.currentTimeMillis)
     );
     const account =
       thread === undefined

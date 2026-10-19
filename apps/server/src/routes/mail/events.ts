@@ -2,10 +2,23 @@ import { MailHints } from "@avazal/mail/mail-hints";
 import { MailStore } from "@avazal/mail/mail-store";
 import { CurrentSession } from "@avazal/schema/mail";
 import { HttpApiError, HttpServerResponse } from "@effect/platform";
-import { Effect, Stream } from "effect";
+import { Chunk, Effect, Stream } from "effect";
 
 const PAGE_SIZE = 500;
 const HEARTBEAT = "25 seconds";
+const COALESCE_WINDOW = "250 millis";
+const COALESCE_LIMIT = 1024;
+
+interface Hint {
+  readonly accountId: string;
+  readonly seq: number;
+}
+
+const latestPerAccount = (hints: Chunk.Chunk<Hint>) => [
+  ...new Map(
+    Chunk.toReadonlyArray(hints).map((hint) => [hint.accountId, hint])
+  ).values(),
+];
 
 const sse = (line: string) => `${line}\n\n`;
 
@@ -19,6 +32,8 @@ export const streamEvents = () =>
           Stream.concat(
             Stream.merge(
               subscribed.pipe(
+                Stream.groupedWithin(COALESCE_LIMIT, COALESCE_WINDOW),
+                Stream.mapConcat(latestPerAccount),
                 Stream.map((hint) => sse(`data: ${JSON.stringify(hint)}`))
               ),
               Stream.tick(HEARTBEAT).pipe(Stream.map(() => sse(": ping")))

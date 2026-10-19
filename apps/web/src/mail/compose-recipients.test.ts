@@ -57,6 +57,7 @@ describe("knownContacts", () => {
           email: "MAYA@Northbeam.vc",
           status: "Live",
           statusReason: null,
+          sorting: null,
         },
       ],
     };

@@ -8,6 +8,7 @@ import {
   type InboxView,
   inboxRows,
   type ThreadFacts,
+  toThreadRow,
 } from "../src/domain/thread-rows";
 
 const NOW = new Date("2026-10-19T12:00:00.000Z");
@@ -33,6 +34,7 @@ const thread = (
   override: null,
   ownerSentLastAt: null,
   snippet: "",
+  sorting: false,
   subject: id,
   unread: false,
 });
@@ -44,6 +46,12 @@ const THREADS = [
   thread("failed", 4, "updates", "Failed"),
   thread("older", 5, "updates", "Ready"),
 ];
+
+const awaiting: ThreadFacts = {
+  ...thread("new", 1, "other"),
+  latestInboundTab: null,
+  sorting: true,
+};
 
 const view = (overrides: Partial<InboxView>): InboxView => ({
   tab: "needs_reply",
@@ -81,6 +89,22 @@ describe("inboxRows drafts folder", () => {
     expect(
       inboxRows([], NOW, view({ folder: "drafts" }), []).draftedThreads
     ).toBe(0);
+  });
+
+  test("an unsorted thread waits in Other with a sorting mark", () => {
+    const row = toThreadRow(awaiting, NOW);
+    expect([row?.tab, row?.sorting]).toEqual(["other", true]);
+  });
+
+  test("an override or an owner reply already decides the tab", () => {
+    expect([
+      toThreadRow(
+        { ...awaiting, override: { _tag: "Move", tab: "needs_reply" } },
+        NOW
+      )?.sorting,
+      toThreadRow({ ...awaiting, ownerSentLastAt: minutesAgo(5) }, NOW)
+        ?.sorting,
+    ]).toEqual([undefined, undefined]);
   });
 
   test("leaves tab views and counts unchanged", () => {

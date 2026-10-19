@@ -237,6 +237,7 @@ export const ThreadRow = Schema.Struct({
   labels: Schema.Array(SmartLabelId),
   waiting: Schema.optional(Waiting),
   draft: Schema.optional(ThreadDraftSummary),
+  sorting: Schema.optional(Schema.Literal(true)),
 });
 export type ThreadRow = typeof ThreadRow.Type;
 

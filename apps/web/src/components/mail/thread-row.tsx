@@ -6,6 +6,7 @@ import { cn } from "@avazal/ui/lib/utils";
 import { ListRow } from "@/components/mail/list-row";
 import { RowDraftTag } from "@/components/mail/row-draft-tag";
 import { RowLabels } from "@/components/mail/row-labels";
+import { RowSortingTag } from "@/components/mail/row-sorting-tag";
 import { senderName } from "@/mail/addresses";
 import { daysBetween, listTime } from "@/mail/mail-time";
 
@@ -50,6 +51,7 @@ export function ThreadRow({
           </span>
         </span>
         <span className="flex shrink-0 items-center gap-2">
+          <RowSortingTag sorting={thread.sorting === true} />
           <RowDraftTag draft={thread.draft} />
           <RowLabels labels={labels} />
           <span className="text-ink-muted text-xs tabular-nums leading-4">

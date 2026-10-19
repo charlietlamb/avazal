@@ -119,9 +119,10 @@ describe("mail-ai schemas", () => {
           email: "me@acme.test",
           status: "Live",
           statusReason: null,
+          sorting: { sorted: 120, total: 300 },
         },
       ],
-      threads: [rowJson],
+      threads: [{ ...rowJson, sorting: true }],
       counts: { needs_reply: 3, waiting: 1, updates: 12, other: 4 },
       labels: [
         {

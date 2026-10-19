@@ -53,6 +53,7 @@ const mailbox = (status: string): InboxMailbox => ({
   email: "charlie@avazal.com",
   status,
   statusReason: null,
+  sorting: null,
 });
 
 export const fixtureDetails = (edits: FixtureEdits) =>

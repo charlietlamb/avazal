@@ -1,8 +1,7 @@
 import { Database } from "@avazal/db/client";
-import { mailAccount } from "@avazal/db/schema";
 import type { MailAccountId } from "@avazal/mail/account";
 import type { MailMessageId } from "@avazal/mail/events";
-import type { InboxMailbox, Session } from "@avazal/schema/mail";
+import type { Session } from "@avazal/schema/mail";
 import {
   type DraftId,
   DraftStatus,
@@ -10,10 +9,11 @@ import {
   type SmartLabelId,
   StoredTab,
 } from "@avazal/schema/mail-ai";
-import { and, asc, eq, ne } from "drizzle-orm";
+
 import { Context, Effect, Layer, Schema } from "effect";
 import { parseAddress } from "../domain/address";
 import { draftSummary } from "../domain/draft-text";
+import type { MailboxSortCounts } from "../domain/sort-progress";
 import type { StoredClassification } from "../domain/supersedes";
 import type { ThreadFacts } from "../domain/thread-rows";
 import {
@@ -21,6 +21,7 @@ import {
   existingClassification,
   writeClassification,
 } from "./classification-writes";
+import { inboxMailboxes } from "./inbox-mailboxes";
 import {
   type StoredFacts,
   type StoredMessage,
@@ -40,10 +41,17 @@ import {
   inboxThreadFacts,
   oneThreadFacts,
   type ThreadFactsRow,
+  type ThreadWindows,
 } from "./thread-facts";
 
 export interface LoadedFacts extends StoredFacts {
   readonly sentToSender: number;
+}
+
+export interface MailboxRow extends MailboxSortCounts {
+  readonly email: string | null;
+  readonly id: string;
+  readonly statusReason: string | null;
 }
 
 export interface AiStoreShape {
@@ -60,22 +68,24 @@ export interface AiStoreShape {
   ) => Effect.Effect<LoadedFacts | undefined>;
   readonly inboxThreads: (
     organizationId: string,
-    sentSince: Date
+    windows: ThreadWindows
   ) => Effect.Effect<readonly ThreadFacts[]>;
   readonly latestInboundFromSender: (
     accountId: string,
     senderEmail: string
   ) => Effect.Effect<readonly MailMessageId[]>;
   readonly mailboxes: (
-    organizationId: string
-  ) => Effect.Effect<readonly InboxMailbox[]>;
+    organizationId: string,
+    sortSince: Date
+  ) => Effect.Effect<readonly MailboxRow[]>;
   readonly override: (
     accountId: string,
     senderEmail: string
   ) => Effect.Effect<SenderOverride | null>;
   readonly thread: (
     organizationId: string,
-    threadId: string
+    threadId: string,
+    sortSince: Date
   ) => Effect.Effect<ThreadFacts | undefined>;
   readonly threadMessages: (
     threadId: string
@@ -125,6 +135,7 @@ const toThreadFacts = (row: ThreadFactsRow): ThreadFacts => ({
   override:
     row.override_action === null ? null : decodeOverride(row.override_action),
   labels: row.label_ids as readonly SmartLabelId[],
+  sorting: row.sorting,
 });
 
 export const AiStoreLive = Layer.effect(
@@ -183,16 +194,16 @@ export const AiStoreLive = Layer.effect(
           Effect.map((ids) => ids.map((id) => id as MailMessageId)),
           Effect.annotateLogs({ accountId })
         ),
-      inboxThreads: (organizationId, sentSince) =>
+      inboxThreads: (organizationId, windows) =>
         query("inboxThreads", () =>
-          inboxThreadFacts(db, organizationId, sentSince)
+          inboxThreadFacts(db, organizationId, windows)
         ).pipe(
           Effect.map((rows) => rows.map(toThreadFacts)),
           Effect.annotateLogs({ organizationId })
         ),
-      thread: (organizationId, threadId) =>
+      thread: (organizationId, threadId, sortSince) =>
         query("thread", () =>
-          oneThreadFacts(db, organizationId, threadId)
+          oneThreadFacts(db, organizationId, threadId, sortSince)
         ).pipe(
           Effect.map((row) => (row ? toThreadFacts(row) : undefined)),
           Effect.annotateLogs({ threadId })
@@ -201,23 +212,9 @@ export const AiStoreLive = Layer.effect(
         query("threadMessages", () => threadMessages(db, threadId)).pipe(
           Effect.annotateLogs({ threadId })
         ),
-      mailboxes: (organizationId) =>
+      mailboxes: (organizationId, sortSince) =>
         query("mailboxes", () =>
-          db
-            .select({
-              id: mailAccount.id,
-              email: mailAccount.email,
-              status: mailAccount.status,
-              statusReason: mailAccount.statusReason,
-            })
-            .from(mailAccount)
-            .where(
-              and(
-                eq(mailAccount.organizationId, organizationId),
-                ne(mailAccount.status, "Disconnected")
-              )
-            )
-            .orderBy(asc(mailAccount.createdAt))
+          inboxMailboxes(db, organizationId, sortSince)
         ).pipe(Effect.annotateLogs({ organizationId })),
       unclassifiedReady: (window) =>
         query("unclassifiedReady", () => unclassifiedReady(db, window)).pipe(

@@ -81,11 +81,18 @@ export class MailEventsApi extends HttpApiGroup.make("mailEvents")
   )
   .middleware(Authentication) {}
 
+export const SortProgress = Schema.Struct({
+  sorted: Schema.Number,
+  total: Schema.Number,
+});
+export type SortProgress = typeof SortProgress.Type;
+
 export const InboxMailbox = Schema.Struct({
   id: Schema.String,
   email: Schema.NullOr(Schema.String),
   status: Schema.String,
   statusReason: Schema.NullOr(Schema.String),
+  sorting: Schema.NullOr(SortProgress),
 });
 export type InboxMailbox = typeof InboxMailbox.Type;
 

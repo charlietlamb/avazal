@@ -10,7 +10,9 @@ import type {
 } from "@avazal/schema/mail-ai";
 import { Clock, Context, Effect, Layer } from "effect";
 import { displayName, parseAddress } from "../domain/address";
+import { CostWindowsConfig, windowStart } from "../domain/cost-windows";
 import { replyRecipients } from "../domain/recipients";
+import { sortProgress } from "../domain/sort-progress";
 import { isFromOwner } from "../domain/stored-facts";
 import { waitingSince } from "../domain/tabs";
 import { type InboxView, inboxRows, toThreadRow } from "../domain/thread-rows";
@@ -57,6 +59,8 @@ export const InboxLive = Layer.effect(
     const signatures = yield* MailSignatures;
     const queue = Layer.succeed(AiQueue, yield* AiQueue);
     const now = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms));
+    const windows = yield* CostWindowsConfig;
+    const sortSince = (at: Date) => windowStart(at.getTime(), windows.model);
 
     const toMessage = (message: StoredMessage) =>
       Effect.gen(function* () {
@@ -98,13 +102,16 @@ export const InboxLive = Layer.effect(
     return Inbox.of({
       page: (session, view) =>
         Effect.gen(function* () {
-          const mailboxes = yield* store.mailboxes(session.organizationId);
-          const labels = yield* labelStore.list(session);
           const at = yield* now;
-          const threads = yield* store.inboxThreads(
+          const mailboxes = yield* store.mailboxes(
             session.organizationId,
-            waitingSince(at)
+            sortSince(at)
           );
+          const labels = yield* labelStore.list(session);
+          const threads = yield* store.inboxThreads(session.organizationId, {
+            sentSince: waitingSince(at),
+            sortSince: sortSince(at),
+          });
           const { draftedThreads, ...rows } = inboxRows(
             threads,
             at,
@@ -113,7 +120,15 @@ export const InboxLive = Layer.effect(
           );
           const composeDrafts = yield* composeStore.count(session);
           return {
-            mailboxes,
+            mailboxes: mailboxes.map(
+              ({ backfillCompletedAt, sorted, total, ...mailbox }) => ({
+                ...mailbox,
+                sorting: sortProgress(
+                  { ...mailbox, backfillCompletedAt, sorted, total },
+                  at
+                ),
+              })
+            ),
             labels,
             ...rows,
             drafts: draftedThreads + composeDrafts,
@@ -128,11 +143,15 @@ export const InboxLive = Layer.effect(
         ),
       thread: (organizationId, threadId) =>
         Effect.gen(function* () {
-          const facts = yield* store.thread(organizationId, threadId);
+          const at = yield* now;
+          const facts = yield* store.thread(
+            organizationId,
+            threadId,
+            sortSince(at)
+          );
           if (!facts) {
             return;
           }
-          const at = yield* now;
           const row = (toThreadRow(facts, at) ??
             toThreadRow({ ...facts, override: SKIPPED_AS }, at)) as ThreadRow;
           const messages = yield* Effect.forEach(

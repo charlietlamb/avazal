@@ -22,6 +22,7 @@ export interface ThreadFacts {
   readonly override: SenderOverride | null;
   readonly ownerSentLastAt: Date | null;
   readonly snippet: string;
+  readonly sorting: boolean;
   readonly subject: string;
   readonly unread: boolean;
 }
@@ -40,6 +41,8 @@ export const toThreadRow = (
     return null;
   }
   const sender = parseAddress(facts.counterpart);
+  const awaitingModel =
+    facts.sorting && facts.override === null && facts.ownerSentLastAt === null;
   return {
     id: facts.id,
     accountId: facts.accountId,
@@ -55,6 +58,7 @@ export const toThreadRow = (
       ? { waiting: { since: facts.ownerSentLastAt, typicalReplyHours: null } }
       : {}),
     ...(facts.draft === undefined ? {} : { draft: facts.draft }),
+    ...(awaitingModel ? { sorting: true as const } : {}),
   };
 };
 

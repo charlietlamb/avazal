@@ -8,32 +8,60 @@ export interface SyncStatus {
   readonly tone: SyncTone;
 }
 
-const BY_SEVERITY: readonly (readonly [string, SyncStatus])[] = [
-  [
-    "ReauthRequired",
-    { label: "Gmail needs reconnecting", needsReconnect: true, tone: "error" },
-  ],
-  [
-    "Degraded",
-    { label: "Sync delayed", needsReconnect: false, tone: "warning" },
-  ],
-  [
-    "Backfilling",
-    {
-      label: "Importing the last 30 days",
+type MailboxSync = Pick<InboxMailbox, "status"> &
+  Partial<Pick<InboxMailbox, "sorting">>;
+
+type Rule = (mailbox: MailboxSync) => SyncStatus | null;
+
+const whenStatus =
+  (status: string, result: SyncStatus): Rule =>
+  (mailbox) =>
+    mailbox.status === status ? result : null;
+
+const importing: Rule = ({ status, sorting }) => {
+  if (sorting && sorting.total > 0) {
+    return {
+      label: `Importing · ${sorting.sorted} of ${sorting.total} sorted`,
       needsReconnect: false,
       tone: "progress",
-    },
-  ],
-  [
-    "Connecting",
-    { label: "Connecting Gmail", needsReconnect: false, tone: "quiet" },
-  ],
+    };
+  }
+  return status === "Backfilling"
+    ? {
+        label: "Importing the last 30 days",
+        needsReconnect: false,
+        tone: "progress",
+      }
+    : null;
+};
+
+const BY_SEVERITY: readonly Rule[] = [
+  whenStatus("ReauthRequired", {
+    label: "Gmail needs reconnecting",
+    needsReconnect: true,
+    tone: "error",
+  }),
+  whenStatus("Degraded", {
+    label: "Sync delayed",
+    needsReconnect: false,
+    tone: "warning",
+  }),
+  importing,
+  whenStatus("Connecting", {
+    label: "Connecting Gmail",
+    needsReconnect: false,
+    tone: "quiet",
+  }),
 ];
 
 export const syncStatus = (
-  mailboxes: readonly InboxMailbox[]
-): SyncStatus | null =>
-  BY_SEVERITY.find(([status]) =>
-    mailboxes.some((mailbox) => mailbox.status === status)
-  )?.[1] ?? null;
+  mailboxes: readonly MailboxSync[]
+): SyncStatus | null => {
+  for (const rule of BY_SEVERITY) {
+    const status = mailboxes.map(rule).find((result) => result !== null);
+    if (status) {
+      return status;
+    }
+  }
+  return null;
+};
