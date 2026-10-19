@@ -1,4 +1,4 @@
-import type { HealthItem } from "@avazal/schema/deliverability";
+import type { RampIncrease, RampProgress } from "@avazal/schema/deliverability";
 import {
   addDays,
   type LocalDate,
@@ -154,31 +154,46 @@ export const rampPlan = (history: RampHistory, now: Date): RampPlan => {
 export const rampSlot = (history: RampHistory, now: Date): Date | undefined =>
   rampDone(history, now) ? undefined : rampPlan(history, now).slot;
 
-const slotLabel = (at: Date, timeZone: string) =>
-  new Intl.DateTimeFormat("en-GB", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone,
-  }).format(at);
+const increaseAfter = (
+  history: RampHistory,
+  today: LocalDate,
+  end: LocalDate,
+  limit: number
+): RampIncrease | undefined => {
+  const { settings, timeZone } = history;
+  const date = Array.from(
+    { length: civilDays(end) - civilDays(today) - 1 },
+    (_, index) => addDays(today, index + 1)
+  ).find((candidate) => budgetOn(history, candidate) > limit);
+  return date === undefined
+    ? undefined
+    : {
+        on: at(date, settings.workdayStartHour, timeZone),
+        perDay: budgetOn(history, date),
+      };
+};
 
-export const rampItem = (
+export const rampProgress = (
   history: RampHistory,
   now: Date,
   mailbox: string
-): HealthItem | undefined => {
+): RampProgress | undefined => {
   if (rampDone(history, now)) {
     return;
   }
+  const { settings, timeZone } = history;
+  const today = dateOf(now, timeZone);
+  const end = addDays(dateOf(history.rampStart, timeZone), settings.weeks * 7);
   const plan = rampPlan(history, now);
-  const full = plan.usedToday >= plan.budgetToday;
+  const nextIncrease = increaseAfter(history, today, end, plan.budgetToday);
   return {
-    id: "ramp",
-    state: full ? "watch" : "good",
-    title: `Warm-up for ${mailbox}`,
-    detail: `Week ${plan.week} of ${plan.weeks}, ${plan.usedToday} of ${plan.budgetToday} new contacts today. Avazal paces mail to people you haven't written to before, so receivers learn to trust you.`,
-    evidence: `Next free slot for a new contact: ${slotLabel(plan.nextFree, history.timeZone)}`,
+    mailbox,
+    week: plan.week,
+    weeks: plan.weeks,
+    sentToday: plan.usedToday,
+    limitToday: plan.budgetToday,
+    held: plan.budgetToday < budgetForWeek(settings, weekOf(history, today)),
+    ...(nextIncrease === undefined ? {} : { nextIncrease }),
+    endsOn: at(end, settings.workdayStartHour, timeZone),
   };
 };

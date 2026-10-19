@@ -3,6 +3,7 @@ import {
   type RampHistory,
   type RampSettings,
   rampPlan,
+  rampProgress,
   rampSlot,
 } from "../src/domain/ramp";
 
@@ -113,5 +114,102 @@ describe("rampSlot", () => {
         new Date("2026-10-23T15:59:00Z")
       )
     ).toEqual(new Date("2026-10-26T09:00:00Z"));
+  });
+});
+
+describe("rampProgress", () => {
+  const MAILBOX = "ana@fund.example";
+  const ENDS_ON = new Date("2026-11-16T09:00:00Z");
+
+  test.each([
+    {
+      name: "mid-ramp, the next increase is the start of week two",
+      overrides: {
+        newContactSends: every("2026-10-07T08:00:00Z", 24, 3),
+      },
+      now: "2026-10-07T10:00:00Z",
+      expected: {
+        mailbox: MAILBOX,
+        week: 1,
+        weeks: 6,
+        sentToday: 3,
+        limitToday: 20,
+        held: false,
+        nextIncrease: { on: new Date("2026-10-12T08:00:00Z"), perDay: 24 },
+        endsOn: ENDS_ON,
+      },
+    },
+    {
+      name: "an incident before the week boundary pushes the increase back",
+      overrides: { lastIncidentAt: new Date("2026-10-09T09:00:00Z") },
+      now: "2026-10-09T10:00:00Z",
+      expected: {
+        mailbox: MAILBOX,
+        week: 1,
+        weeks: 6,
+        sentToday: 0,
+        limitToday: 20,
+        held: false,
+        nextIncrease: { on: new Date("2026-10-16T08:00:00Z"), perDay: 24 },
+        endsOn: ENDS_ON,
+      },
+    },
+    {
+      name: "a held week stays at the old budget until the hold ends",
+      overrides: { lastIncidentAt: new Date("2026-10-11T12:00:00Z") },
+      now: "2026-10-13T10:00:00Z",
+      expected: {
+        mailbox: MAILBOX,
+        week: 2,
+        weeks: 6,
+        sentToday: 0,
+        limitToday: 20,
+        held: true,
+        nextIncrease: { on: new Date("2026-10-18T08:00:00Z"), perDay: 24 },
+        endsOn: ENDS_ON,
+      },
+    },
+    {
+      name: "the last week has no further increase",
+      overrides: {},
+      now: "2026-11-10T10:00:00Z",
+      expected: {
+        mailbox: MAILBOX,
+        week: 6,
+        weeks: 6,
+        sentToday: 0,
+        limitToday: 50,
+        held: false,
+        endsOn: ENDS_ON,
+      },
+    },
+    {
+      name: "an increase after the clocks change opens at local 9:00",
+      overrides: {},
+      now: "2026-10-23T10:00:00Z",
+      expected: {
+        mailbox: MAILBOX,
+        week: 3,
+        weeks: 6,
+        sentToday: 0,
+        limitToday: 29,
+        held: false,
+        nextIncrease: { on: new Date("2026-10-26T09:00:00Z"), perDay: 35 },
+        endsOn: ENDS_ON,
+      },
+    },
+  ])("$name", ({ overrides, now, expected }) => {
+    expect(rampProgress(history(overrides), new Date(now), MAILBOX)).toEqual(
+      expected
+    );
+  });
+
+  test("a finished ramp reports no progress", () => {
+    expect(
+      rampProgress(history(), new Date("2026-11-16T10:00:00Z"), MAILBOX)
+    ).toBeUndefined();
+    expect(
+      rampProgress(history(), new Date("2026-11-15T10:00:00Z"), MAILBOX)?.week
+    ).toBe(6);
   });
 });
