@@ -8,19 +8,9 @@ import { type ListEntry, threadTarget } from "@/mail/list-entries";
 import { useMailActions } from "@/mail/mail-actions";
 import { type MailTarget, useMailNavigate } from "@/mail/mail-navigation";
 import { useMailRoute } from "@/mail/mail-route";
+import { revealRow } from "@/mail/reveal-row";
 import { focused, step, successor } from "@/mail/thread-navigation";
 import { useMailUi } from "@/mail/use-mail-ui";
-
-const revealRow = (id: string | null) => {
-  if (id === null) {
-    return;
-  }
-  const row = document.querySelector<HTMLElement>(
-    `[data-thread="${CSS.escape(id)}"]`
-  );
-  row?.focus({ preventScroll: true });
-  row?.scrollIntoView({ block: "nearest" });
-};
 
 export function useMailCommands({
   detail,
@@ -110,7 +100,7 @@ export function useMailCommands({
       navigate({ compose: "new" });
     },
     "compose.close": () => {
-      point(compose === "new" ? null : compose);
+      point(compose === "new" ? state.cursor : compose);
       navigate({ compose: undefined });
     },
     "thread.next": () => move(1),
