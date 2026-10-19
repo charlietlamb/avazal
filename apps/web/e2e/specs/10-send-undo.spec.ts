@@ -1,6 +1,8 @@
 import { expect, type Page, test } from "@playwright/test";
 import { openTab, outboxRows, toasts } from "../support";
 
+const SENDING_TO_SAM = /^Sending to (sam|Sam Patel)…/;
+const SENT_TO_SAM = /^Sent to (sam|Sam Patel)/;
 const BODY = "Hey Sam,\n\nCan we move the review to Friday?";
 
 const startCompose = async (page: Page, subject: string) => {
@@ -20,7 +22,7 @@ test("a composed send shows Undo with Z, z reopens the draft, and sending again 
   await startCompose(page, subject);
   await page.getByRole("button", { name: "Send", exact: true }).click();
 
-  const sending = toasts(page).filter({ hasText: "Sending to sam…" });
+  const sending = toasts(page).filter({ hasText: SENDING_TO_SAM });
   await expect(sending).toBeVisible();
   const undo = sending.getByRole("button", { name: "Undo" });
   await expect(undo).toBeVisible();
@@ -34,7 +36,7 @@ test("a composed send shows Undo with Z, z reopens the draft, and sending again 
     BODY
   );
   await page.getByRole("button", { name: "Send", exact: true }).click();
-  await expect(toasts(page).filter({ hasText: "Sent to sam" })).toBeVisible({
+  await expect(toasts(page).filter({ hasText: SENT_TO_SAM })).toBeVisible({
     timeout: 20_000,
   });
 
