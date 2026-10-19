@@ -2,6 +2,7 @@ export interface KeyContext {
   readonly composing: boolean;
   readonly helpOpen: boolean;
   readonly menuOpen: boolean;
+  readonly onControl: boolean;
   readonly sendable: boolean;
   readonly threadOpen: boolean;
   readonly typing: boolean;
@@ -57,7 +58,7 @@ const KEYMAP = {
     keys: "escape",
     label: "Back to list",
     group: "Navigate",
-    when: reading,
+    when: (context) => reading(context) && !context.typing,
   },
   "thread.next": {
     keys: "j",
@@ -130,6 +131,12 @@ const KEYMAP = {
     label: "Reply or edit draft",
     group: "Thread",
     when: reading,
+  },
+  "draft.leave": {
+    keys: "escape",
+    label: "Leave the reply",
+    group: "Thread",
+    when: (context) => reading(context) && context.typing,
   },
   "compose.open": {
     keys: "c",
@@ -237,6 +244,16 @@ export const isTypingIn = (target: FocusTarget | null) =>
 const allowedWhileTyping = (token: string) =>
   token.startsWith("mod+") || token === "escape";
 
+const CONTROL =
+  'a[href], button, summary, [role="button"], [role="link"], [role="menuitem"], [role="tab"], [role="option"], [role="checkbox"], [role="switch"], [role="radio"]';
+
+export const isOnControl = (target: FocusTarget | null) =>
+  target !== null &&
+  target.closest(CONTROL) !== null &&
+  target.closest("[data-thread]") === null;
+
+const ACTIVATION_KEYS = new Set(["enter", "space"]);
+
 export type Resolution =
   | { readonly kind: "command"; readonly id: CommandId }
   | { readonly kind: "pending"; readonly prefix: string }
@@ -251,6 +268,9 @@ export const resolveKey = (
 ): Resolution => {
   const token = keyToken(input);
   if (context.typing && !allowedWhileTyping(token)) {
+    return NONE;
+  }
+  if (context.onControl && ACTIVATION_KEYS.has(token)) {
     return NONE;
   }
   const sequence = pending ? `${pending} ${token}` : token;

@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   bindingsByGroup,
   type FocusTarget,
+  isOnControl,
   isTypingIn,
   type KeyContext,
   type KeyInput,
@@ -14,6 +15,7 @@ const LIST: KeyContext = {
   composing: false,
   helpOpen: false,
   menuOpen: false,
+  onControl: false,
   sendable: false,
   threadOpen: false,
   typing: false,
@@ -75,6 +77,24 @@ describe("resolveKey", () => {
       "none",
       "none",
     ]);
+  });
+
+  test("Enter and Space on a focused control keep their native action", () => {
+    const control = { ...LIST, onControl: true };
+    expect([
+      command("Enter", control),
+      command(" ", control),
+      command("j", control),
+      command("Meta+k", control),
+      command("Meta+Enter", { ...DRAFT, onControl: true }),
+    ]).toEqual(["none", "none", "thread.next", "menu.toggle", "draft.send"]);
+  });
+
+  test("Escape in the reply leaves the editor before it closes the thread", () => {
+    expect([
+      command("Escape", { ...THREAD, typing: true }),
+      command("Escape", THREAD),
+    ]).toEqual(["draft.leave", "thread.close"]);
   });
 
   test("ctrl counts as the mod key", () => {
@@ -207,6 +227,25 @@ describe("isTypingIn", () => {
   });
 });
 
+describe("isOnControl", () => {
+  const element = (ancestors: readonly string[]): FocusTarget => ({
+    tagName: "A",
+    isContentEditable: false,
+    closest: (selector) =>
+      ancestors.some((ancestor) => selector.includes(ancestor)) ? {} : null,
+  });
+
+  test("links and buttons are controls but thread rows are not", () => {
+    expect([
+      isOnControl(element(["a[href]"])),
+      isOnControl(element(['[role="menuitem"]'])),
+      isOnControl(element(["a[href]", "[data-thread]"])),
+      isOnControl(element([])),
+      isOnControl(null),
+    ]).toEqual([true, true, false, false, false]);
+  });
+});
+
 describe("keyGlyphs", () => {
   test("renders chords and sequences with the Apple command key", () => {
     expect(
@@ -250,6 +289,7 @@ describe("bindingsByGroup", () => {
       ["Mark as read", "shift+i"],
       ["Mark as unread", "shift+u"],
       ["Reply or edit draft", "r"],
+      ["Leave the reply", "escape"],
     ]);
   });
 

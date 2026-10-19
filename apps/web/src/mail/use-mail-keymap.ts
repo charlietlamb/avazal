@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useRef } from "react";
 import {
   type CommandId,
+  isOnControl,
   isTypingIn,
   type KeyContext,
   resolveKey,
@@ -8,11 +9,13 @@ import {
 
 const SEQUENCE_TIMEOUT_MS = 1000;
 
-const isTyping = (target: EventTarget | null) =>
-  isTypingIn(target instanceof HTMLElement ? target : null);
+const asElement = (target: EventTarget | null) =>
+  target instanceof HTMLElement ? target : null;
 
-const insideAlert = (target: EventTarget | null) =>
-  target instanceof Element && target.closest('[role="alertdialog"]') !== null;
+const OWNS_ITS_KEYS = '[role="alertdialog"], [role="menu"], [role="listbox"]';
+
+const ownsItsKeys = (target: EventTarget | null) =>
+  target instanceof Element && target.closest(OWNS_ITS_KEYS) !== null;
 
 export function useMailKeymap({
   context,
@@ -20,7 +23,10 @@ export function useMailKeymap({
   canUndo,
   run,
 }: {
-  readonly context: Omit<KeyContext, "typing" | "sendable" | "undoable">;
+  readonly context: Omit<
+    KeyContext,
+    "onControl" | "typing" | "sendable" | "undoable"
+  >;
   readonly canSend: () => boolean;
   readonly canUndo: () => boolean;
   readonly run: (id: CommandId) => void;
@@ -29,14 +35,15 @@ export function useMailKeymap({
   const timeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
-    if (event.defaultPrevented || insideAlert(event.target)) {
+    if (event.defaultPrevented || ownsItsKeys(event.target)) {
       return;
     }
     const resolution = resolveKey(
       event,
       {
         ...context,
-        typing: isTyping(event.target),
+        onControl: isOnControl(asElement(event.target)),
+        typing: isTypingIn(asElement(event.target)),
         sendable: canSend(),
         undoable: canUndo(),
       },
