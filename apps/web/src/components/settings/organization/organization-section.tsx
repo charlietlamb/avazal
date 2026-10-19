@@ -1,4 +1,7 @@
-import { canManageOrganization } from "@avazal/schema/organization";
+import {
+  canManageOrganization,
+  type OrganizationSettings,
+} from "@avazal/schema/organization";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { InlineTextRow } from "@/components/settings/inline-text-row";
 import { DomainJoinRow } from "@/components/settings/organization/domain-join-row";
@@ -14,6 +17,49 @@ import {
 } from "@/settings/settings-queries";
 
 const NAME_MAX = 64;
+
+const PLACEHOLDER_SETTINGS: OrganizationSettings = {
+  role: "member",
+  autoJoinDomain: null,
+  eligibleDomain: null,
+};
+
+function WorkspaceRows({
+  manager,
+  name,
+  onRename,
+  slug,
+}: {
+  readonly manager: boolean;
+  readonly name: string;
+  readonly onRename: (name: string) => Promise<unknown>;
+  readonly slug: string;
+}) {
+  return (
+    <SettingsList>
+      <InlineTextRow
+        description={
+          manager
+            ? "Shown to everyone in the workspace."
+            : "Only owners and admins can rename the workspace."
+        }
+        disabled={!manager}
+        id="organization-name"
+        key={name}
+        label="Name"
+        maxLength={NAME_MAX}
+        onSave={onRename}
+        value={name}
+      />
+      <SettingsRow
+        description="The workspace's permanent identifier."
+        title="Slug"
+      >
+        <span className="font-mono text-ink-secondary text-xs">{slug}</span>
+      </SettingsRow>
+    </SettingsList>
+  );
+}
 
 export function OrganizationSection() {
   const queryClient = useQueryClient();
@@ -32,39 +78,40 @@ export function OrganizationSection() {
       description="Your workspace name and who can join it."
       section="organization"
     >
-      <SettingsQueryState noun="your workspace" query={organization}>
+      <SettingsQueryState
+        noun="your workspace"
+        placeholder={
+          <WorkspaceRows
+            manager={false}
+            name="Workspace"
+            onRename={rename}
+            slug="workspace"
+          />
+        }
+        query={organization}
+      >
         {(workspace) => (
-          <SettingsList>
-            <InlineTextRow
-              description={
-                manager
-                  ? "Shown to everyone in the workspace."
-                  : "Only owners and admins can rename the workspace."
-              }
-              disabled={!manager}
-              id="organization-name"
-              key={workspace?.name}
-              label="Name"
-              maxLength={NAME_MAX}
-              onSave={rename}
-              value={workspace?.name ?? ""}
-            />
-            <SettingsRow
-              description="The workspace's permanent identifier."
-              title="Slug"
-            >
-              <span className="font-mono text-ink-secondary text-xs">
-                {workspace?.slug}
-              </span>
-            </SettingsRow>
-          </SettingsList>
+          <WorkspaceRows
+            manager={manager}
+            name={workspace?.name ?? ""}
+            onRename={rename}
+            slug={workspace?.slug ?? ""}
+          />
         )}
       </SettingsQueryState>
       <SettingsGroup
         description="Let teammates in without an invite."
         title="Joining"
       >
-        <SettingsQueryState noun="joining settings" query={settings} rows={1}>
+        <SettingsQueryState
+          noun="joining settings"
+          placeholder={
+            <SettingsList>
+              <DomainJoinRow settings={PLACEHOLDER_SETTINGS} />
+            </SettingsList>
+          }
+          query={settings}
+        >
           {(loaded) => (
             <SettingsList>
               <DomainJoinRow settings={loaded} />

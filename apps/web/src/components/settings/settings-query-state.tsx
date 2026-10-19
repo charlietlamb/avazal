@@ -1,3 +1,4 @@
+import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import type { ReactNode } from "react";
 import { InlineError } from "@/components/errors/inline-error";
 
@@ -10,11 +11,13 @@ interface QueryLike<Data> {
 export function SettingsQueryState<Data>({
   children,
   noun,
+  placeholder,
   query,
   rows = 2,
 }: {
   readonly children: (data: Data) => ReactNode;
   readonly noun: string;
+  readonly placeholder?: ReactNode;
   readonly query: QueryLike<Data>;
   readonly rows?: number;
 }) {
@@ -30,6 +33,9 @@ export function SettingsQueryState<Data>({
         subject={noun}
       />
     );
+  }
+  if (placeholder !== undefined) {
+    return <SkeletonScope>{placeholder}</SkeletonScope>;
   }
   return (
     <div

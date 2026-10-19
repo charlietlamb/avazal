@@ -1,5 +1,6 @@
 import { MAX_SMART_LABELS } from "@avazal/schema/mail-ai";
 import { Button } from "@avazal/ui/components/button";
+import { cn } from "@avazal/ui/lib/utils";
 import { PlusIcon } from "@phosphor-icons/react";
 import { LabelSettingsBody } from "@/components/labels/label-settings-body";
 import { SettingsQueryState } from "@/components/settings/settings-query-state";
@@ -29,11 +30,14 @@ export function LabelSettings({
     <SettingsSection
       actions={
         <div className="flex items-center gap-3">
-          {loaded ? (
-            <span className="text-ink-faint text-xs tabular-nums leading-4">
-              {loaded.length} of {MAX_SMART_LABELS}
-            </span>
-          ) : null}
+          <span
+            className={cn(
+              "text-ink-faint text-xs tabular-nums leading-4",
+              loaded === undefined && "invisible"
+            )}
+          >
+            {loaded?.length ?? 0} of {MAX_SMART_LABELS}
+          </span>
           <Button
             disabled={loaded === undefined || full}
             onClick={() => actions.edit("new")}
