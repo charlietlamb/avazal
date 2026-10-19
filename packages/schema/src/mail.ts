@@ -11,6 +11,7 @@ import {
   AiSettings,
   DraftEditRequest,
   DraftId,
+  Folder,
   LabelPreview,
   ReplyRequest,
   SenderOverrideRequest,
@@ -87,6 +88,7 @@ export const InboxPage = Schema.Struct({
   counts: TabCounts,
   labels: Schema.Array(SmartLabel),
   labelCounts: Schema.Record({ key: SmartLabelId, value: Schema.Number }),
+  drafts: Schema.Number,
 });
 export type InboxPage = typeof InboxPage.Type;
 
@@ -97,6 +99,7 @@ export class InboxApi extends HttpApiGroup.make("inbox")
         Schema.Struct({
           tab: Schema.optionalWith(Tab, { default: () => "needs_reply" }),
           label: Schema.optional(SmartLabelId),
+          folder: Schema.optional(Folder),
           limit: Schema.optionalWith(
             Schema.NumberFromString.pipe(Schema.int(), Schema.positive()),
             { default: () => 100 }

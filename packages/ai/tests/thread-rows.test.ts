@@ -1,0 +1,97 @@
+import { describe, expect, test } from "bun:test";
+import type {
+  DraftId,
+  DraftStatusTag,
+  StoredTab,
+} from "@avazal/schema/mail-ai";
+import {
+  type InboxView,
+  inboxRows,
+  type ThreadFacts,
+} from "../src/domain/thread-rows";
+
+const NOW = new Date("2026-10-19T12:00:00.000Z");
+const minutesAgo = (minutes: number) =>
+  new Date(NOW.getTime() - minutes * 60_000);
+
+const thread = (
+  id: string,
+  minutes: number,
+  tab: StoredTab,
+  draft?: DraftStatusTag
+): ThreadFacts => ({
+  id,
+  accountId: "macc_one",
+  counterpart: `${id}@example.com`,
+  draft:
+    draft === undefined
+      ? undefined
+      : { id: `mdrf_${id}` as DraftId, status: draft, gaps: 0 },
+  labels: [],
+  lastMessageAt: minutesAgo(minutes),
+  latestInboundTab: tab,
+  override: null,
+  ownerSentLastAt: null,
+  snippet: "",
+  subject: id,
+  unread: false,
+});
+
+const THREADS = [
+  thread("ready", 1, "needs_reply", "Ready"),
+  thread("plain", 2, "needs_reply"),
+  thread("stale", 3, "other", "Stale"),
+  thread("failed", 4, "updates", "Failed"),
+  thread("older", 5, "updates", "Ready"),
+];
+
+const view = (overrides: Partial<InboxView>): InboxView => ({
+  tab: "needs_reply",
+  label: undefined,
+  folder: undefined,
+  limit: 100,
+  ...overrides,
+});
+
+const ids = (threads: readonly { readonly id: string }[]) =>
+  threads.map(({ id }) => id);
+
+describe("inboxRows drafts folder", () => {
+  test("lists threads with a ready or stale draft across tabs, newest first", () => {
+    const rows = inboxRows(THREADS, NOW, view({ folder: "drafts" }), []);
+
+    expect(ids(rows.threads)).toEqual(["ready", "stale", "older"]);
+  });
+
+  test("honors the limit", () => {
+    const rows = inboxRows(
+      THREADS,
+      NOW,
+      view({ folder: "drafts", limit: 2 }),
+      []
+    );
+
+    expect(ids(rows.threads)).toEqual(["ready", "stale"]);
+  });
+
+  test("counts drafted threads whatever the view", () => {
+    expect(
+      inboxRows(THREADS, NOW, view({ tab: "other" }), []).draftedThreads
+    ).toBe(3);
+    expect(
+      inboxRows([], NOW, view({ folder: "drafts" }), []).draftedThreads
+    ).toBe(0);
+  });
+
+  test("leaves tab views and counts unchanged", () => {
+    const rows = inboxRows(THREADS, NOW, view({}), []);
+
+    expect(ids(rows.threads)).toEqual(["ready", "plain"]);
+    expect(rows.counts).toEqual({
+      needs_reply: 2,
+      waiting: 0,
+      updates: 2,
+      other: 1,
+    });
+  });
+});

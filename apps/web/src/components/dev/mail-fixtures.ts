@@ -99,6 +99,7 @@ const pageFor = (
   counts: countsOf(details),
   labels,
   labelCounts: labelCountsOf(details, labels),
+  drafts: 0,
 });
 
 const withoutLabel = (detail: ThreadDetail): ThreadDetail => ({

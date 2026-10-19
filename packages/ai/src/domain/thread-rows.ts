@@ -1,4 +1,5 @@
 import type {
+  Folder,
   SenderOverride,
   SmartLabelId,
   StoredTab,
@@ -58,6 +59,7 @@ export const toThreadRow = (
 };
 
 export interface InboxView {
+  readonly folder: Folder | undefined;
   readonly label: SmartLabelId | undefined;
   readonly limit: number;
   readonly tab: Tab;
@@ -65,6 +67,7 @@ export interface InboxView {
 
 export interface InboxRows {
   readonly counts: TabCounts;
+  readonly draftedThreads: number;
   readonly labelCounts: Readonly<Record<SmartLabelId, number>>;
   readonly threads: readonly ThreadRow[];
 }
@@ -76,10 +79,19 @@ const emptyCounts = (): Record<Tab, number> => ({
   other: 0,
 });
 
-const inView = (view: InboxView) => (row: ThreadRow) =>
-  view.label === undefined
+const OPEN_DRAFT: ReadonlySet<string> = new Set(["Ready", "Stale"]);
+
+const hasOpenDraft = (row: ThreadRow) =>
+  row.draft !== undefined && OPEN_DRAFT.has(row.draft.status);
+
+const inView = (view: InboxView) => (row: ThreadRow) => {
+  if (view.folder === "drafts") {
+    return hasOpenDraft(row);
+  }
+  return view.label === undefined
     ? row.tab === view.tab
     : row.labels.includes(view.label);
+};
 
 export const inboxRows = (
   threads: readonly ThreadFacts[],
@@ -106,6 +118,7 @@ export const inboxRows = (
   }
   return {
     counts,
+    draftedThreads: rows.filter(hasOpenDraft).length,
     labelCounts,
     threads: rows.filter(inView(view)).slice(0, view.limit),
   };

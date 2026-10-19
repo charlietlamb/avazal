@@ -280,3 +280,6 @@ export const SenderOverrideRequest = Schema.Struct({
   override: Schema.NullOr(SenderOverride),
 });
 export type SenderOverrideRequest = typeof SenderOverrideRequest.Type;
+
+export const Folder = Schema.Literal("drafts");
+export type Folder = typeof Folder.Type;

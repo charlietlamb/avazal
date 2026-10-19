@@ -1,6 +1,7 @@
 import { Inbox } from "@avazal/ai/inbox";
 import { CurrentSession } from "@avazal/schema/mail";
 import type {
+  Folder,
   SenderOverrideRequest,
   SmartLabelId,
   Tab,
@@ -12,6 +13,7 @@ const MAX_THREADS = 500;
 
 interface ThreadsRequest {
   readonly urlParams: {
+    readonly folder?: Folder | undefined;
     readonly label?: SmartLabelId | undefined;
     readonly limit: number;
     readonly tab: Tab;
@@ -23,6 +25,7 @@ export const listThreads = ({ urlParams }: ThreadsRequest) =>
     return yield* (yield* Inbox).page(yield* CurrentSession, {
       tab: urlParams.tab,
       label: urlParams.label,
+      folder: urlParams.folder,
       limit: Math.min(Math.max(urlParams.limit, 1), MAX_THREADS),
     });
   }).pipe(Effect.withSpan("InboxApi.threads"));

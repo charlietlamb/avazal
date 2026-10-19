@@ -537,11 +537,13 @@ it.live(LabelHarness, 60_000)("SmartLabels", (it) => {
         const needsReply = yield* inbox.page(session, {
           tab: "needs_reply",
           label: undefined,
+          folder: undefined,
           limit: 10,
         });
         const investorView = yield* inbox.page(session, {
           tab: "needs_reply",
           label: investors,
+          folder: undefined,
           limit: 10,
         });
         const rows = (page: typeof needsReply) =>

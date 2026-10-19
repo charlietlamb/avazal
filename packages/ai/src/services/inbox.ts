@@ -103,18 +103,19 @@ export const InboxLive = Layer.effect(
             session.organizationId,
             waitingSince(at)
           );
-          const rows = inboxRows(
+          const { draftedThreads, ...rows } = inboxRows(
             threads,
             at,
             view,
             labels.map((label) => label.id)
           );
-          return { mailboxes, labels, ...rows };
+          return { mailboxes, labels, ...rows, drafts: draftedThreads };
         }).pipe(
           Effect.withSpan("Inbox.page"),
           Effect.annotateLogs({
             organizationId: session.organizationId,
             labelId: view.label,
+            folder: view.folder,
           })
         ),
       thread: (organizationId, threadId) =>
