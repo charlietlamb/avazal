@@ -6,11 +6,13 @@ import { SettingsList } from "@/components/settings/settings-list";
 import { SettingsQueryState } from "@/components/settings/settings-query-state";
 import { SettingsSection } from "@/components/settings/settings-section";
 import { mailboxesQuery } from "@/settings/settings-queries";
+import { useConnectResult } from "@/settings/use-connect-result";
 import { useMailboxActions } from "@/settings/use-mailbox-actions";
 
 export function MailboxesSection() {
   const mailboxes = useQuery(mailboxesQuery);
-  const { connect, connectError, disconnect } = useMailboxActions();
+  const { connect, disconnect } = useMailboxActions();
+  useConnectResult();
   return (
     <SettingsSection
       actions={
@@ -22,11 +24,6 @@ export function MailboxesSection() {
       description="The mailboxes Avazal reads, sorts and drafts replies for."
       section="mailboxes"
     >
-      {connectError ? (
-        <p className="text-destructive text-xs" role="alert">
-          {connectError}
-        </p>
-      ) : null}
       <SettingsQueryState noun="your mailboxes" query={mailboxes} rows={1}>
         {(rows) =>
           rows.length === 0 ? (

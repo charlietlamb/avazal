@@ -1,3 +1,4 @@
+import { TRACE_ID_HEADER } from "@avazal/schema/errors";
 import { InboxPage } from "@avazal/schema/mail";
 import {
   type SenderOverrideRequest,
@@ -14,11 +15,18 @@ const decodeThreadDetail = Schema.decodeUnknownSync(ThreadDetail);
 export class MailRequestError extends Error {
   readonly body: unknown;
   readonly status: number;
+  readonly traceId: string | null;
 
-  constructor(path: string, status: number, body: unknown = null) {
+  constructor(
+    path: string,
+    status: number,
+    body: unknown = null,
+    traceId: string | null = null
+  ) {
     super(`${path} ${status}`);
     this.status = status;
     this.body = body;
+    this.traceId = traceId;
   }
 }
 
@@ -31,7 +39,8 @@ export const request = async (path: string, init?: RequestInit) => {
     throw new MailRequestError(
       path,
       response.status,
-      await errorBody(response)
+      await errorBody(response),
+      response.headers.get(TRACE_ID_HEADER)
     );
   }
   return response;

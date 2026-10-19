@@ -4,10 +4,13 @@ import {
   queryOptions,
   skipToken,
 } from "@tanstack/react-query";
+import type { ErrorMeta } from "@/errors/error-policy";
 import { fetchComposeDraft, listComposeDrafts } from "@/mail/compose-api";
 import { fetchLabels } from "@/mail/labels-api";
-import { fetchInboxPage, fetchThreadDetail, isNotFound } from "@/mail/mail-api";
+import { fetchInboxPage, fetchThreadDetail } from "@/mail/mail-api";
 import type { MailView } from "@/mail/mail-view";
+
+const MISSING_INLINE: ErrorMeta = { inlineErrors: ["NotFound"] };
 
 const MAIL_KEY = ["mail"] as const;
 const LABELS_KEY = ["labels"] as const;
@@ -25,7 +28,7 @@ export const threadQuery = (threadId: string | null) =>
   queryOptions({
     queryKey: [...THREAD_KEY, threadId],
     queryFn: threadId ? () => fetchThreadDetail(threadId) : skipToken,
-    retry: (failures, error) => !isNotFound(error) && failures < 3,
+    meta: MISSING_INLINE,
   });
 
 const COMPOSE_KEY = [...MAIL_KEY, "compose"] as const;
@@ -41,7 +44,7 @@ export const composeQuery = (id: ComposeDraftId) =>
   queryOptions({
     queryKey: [...COMPOSE_KEY, id],
     queryFn: () => fetchComposeDraft(id),
-    retry: (failures, error) => !isNotFound(error) && failures < 3,
+    meta: MISSING_INLINE,
   });
 
 export const labelsQuery = () =>

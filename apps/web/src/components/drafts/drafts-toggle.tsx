@@ -2,6 +2,7 @@ import type { AiSettings } from "@avazal/schema/mail-ai";
 import { Switch } from "@avazal/ui/components/switch";
 import { useMutation } from "@tanstack/react-query";
 import { SettingsRow } from "@/components/settings/settings-row";
+import { INLINE_ERRORS } from "@/errors/error-policy";
 
 const TOGGLE_ID = "drafts-enabled";
 
@@ -12,7 +13,10 @@ export function DraftsToggle({
   readonly settings: AiSettings;
   readonly update: (settings: AiSettings) => Promise<AiSettings>;
 }) {
-  const mutation = useMutation({ mutationFn: update });
+  const mutation = useMutation({
+    mutationFn: update,
+    meta: INLINE_ERRORS,
+  });
   const checked = mutation.isPending
     ? mutation.variables.draftsEnabled
     : settings.draftsEnabled;

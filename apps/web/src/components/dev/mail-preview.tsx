@@ -45,15 +45,8 @@ export function MailPreview({
         actions={{
           archive: (threadId) =>
             setEdits((current) => editArchive(current, threadId)),
-          archiveFailed: false,
           connect: () => undefined,
-          connectError:
-            state === "disconnected"
-              ? "Gmail could not be connected. Try again."
-              : null,
           drafts,
-          labelFailed: false,
-          overrideFailed: false,
           overridePending: false,
           retry: () => undefined,
           setLabel: (detail, labelId, choice) =>

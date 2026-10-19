@@ -12,14 +12,14 @@ import type { LabelChoice } from "@/mail/thread-labels";
 
 export type InboxState =
   | { readonly status: "loading" }
-  | { readonly status: "error" }
+  | { readonly status: "error"; readonly error: unknown }
   | { readonly status: "ready"; readonly page: InboxPage };
 
 export type ThreadState =
   | { readonly status: "closed" }
   | { readonly status: "loading" }
   | { readonly status: "missing" }
-  | { readonly status: "error" }
+  | { readonly status: "error"; readonly error: unknown }
   | { readonly status: "ready"; readonly detail: ThreadDetail };
 
 export interface DraftActions {
@@ -33,12 +33,8 @@ export interface DraftActions {
 
 export interface MailActions {
   readonly archive: (threadId: string) => void;
-  readonly archiveFailed: boolean;
   readonly connect: () => void;
-  readonly connectError: string | null;
   readonly drafts: DraftActions;
-  readonly labelFailed: boolean;
-  readonly overrideFailed: boolean;
   readonly overridePending: boolean;
   readonly retry: () => void;
   readonly setLabel: (

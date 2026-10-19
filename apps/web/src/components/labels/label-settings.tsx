@@ -53,7 +53,7 @@ export function LabelSettings({
         noun="your labels"
         query={{
           data: loaded,
-          error: labels.status === "error",
+          error: labels.status === "error" ? labels.error : null,
           refetch: actions.retry,
         }}
         rows={3}

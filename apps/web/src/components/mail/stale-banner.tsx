@@ -1,6 +1,7 @@
 import type { DraftBefore, ThreadDetail } from "@avazal/schema/mail-ai";
 import { Button } from "@avazal/ui/components/button";
 import { useMutation } from "@tanstack/react-query";
+import { INLINE_ERRORS } from "@/errors/error-policy";
 import { staleNote } from "@/mail/draft-view";
 import { useMailActions } from "@/mail/mail-actions";
 
@@ -16,7 +17,10 @@ export function StaleBanner({
   readonly onRegenerate: () => void;
 }) {
   const { drafts } = useMailActions();
-  const keep = useMutation({ mutationFn: drafts.keep });
+  const keep = useMutation({
+    mutationFn: drafts.keep,
+    meta: INLINE_ERRORS,
+  });
   const draftId = detail.draft?.id;
   return (
     <div className="flex min-h-10 shrink-0 items-center gap-2.5 border-warning-border border-b bg-warning-surface py-1.5 pr-2.5 pl-3.5">

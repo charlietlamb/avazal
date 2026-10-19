@@ -32,8 +32,5 @@ export function useArchive() {
     },
     onSettled: () => refreshMail(queryClient),
   });
-  return {
-    archive: (threadId: string) => mutation.mutate(threadId),
-    failed: mutation.isError,
-  };
+  return (threadId: string) => mutation.mutate(threadId);
 }

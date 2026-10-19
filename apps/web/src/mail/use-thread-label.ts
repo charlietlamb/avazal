@@ -31,7 +31,6 @@ export function useThreadLabel() {
     onSettled: () => refreshMail(queryClient),
   });
   return {
-    failed: mutation.isError,
     setLabel: (
       detail: ThreadDetail,
       labelId: SmartLabelId,

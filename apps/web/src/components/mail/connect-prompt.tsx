@@ -1,5 +1,4 @@
 import { Button } from "@avazal/ui/components/button";
-import { ConnectError } from "@/components/mail/connect-error";
 import { useMailActions } from "@/mail/mail-actions";
 
 export function ConnectPrompt() {
@@ -12,7 +11,6 @@ export function ConnectPrompt() {
       <Button onClick={connect} size="mail-sm" variant="brand">
         Connect Gmail
       </Button>
-      <ConnectError />
     </div>
   );
 }

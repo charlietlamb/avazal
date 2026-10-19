@@ -1,13 +1,14 @@
 import { MailScreen } from "@/components/mail/mail-screen";
+import { startGmailConnect } from "@/errors/show-error-toast";
 import { useSessionUser } from "@/lib/auth-client";
 import { useMailNavigate } from "@/mail/mail-navigation";
 import type { ComposeTarget } from "@/mail/mail-search";
 import type { MailView } from "@/mail/mail-view";
 import { useArchive } from "@/mail/use-archive";
-import { useConnectGmail } from "@/mail/use-connect-gmail";
 import { useDraftActions } from "@/mail/use-draft-actions";
 import { useMailData } from "@/mail/use-mail-data";
 import { useMailEvents } from "@/mail/use-mail-events";
+import { useReconnectToast } from "@/mail/use-reconnect-toast";
 import { useSenderOverride } from "@/mail/use-sender-override";
 import { useThreadLabel } from "@/mail/use-thread-label";
 
@@ -28,19 +29,17 @@ export function MailPage({
     onSkipped: () => navigate({ thread: undefined }),
   });
   const label = useThreadLabel();
-  const gmail = useConnectGmail();
   const drafts = useDraftActions();
   const archive = useArchive();
+  useReconnectToast(
+    inbox.status === "ready" ? inbox.page.mailboxes : undefined
+  );
   return (
     <MailScreen
       actions={{
-        archive: archive.archive,
-        archiveFailed: archive.failed,
-        connect: gmail.connect,
-        connectError: gmail.error,
+        archive,
+        connect: startGmailConnect,
         drafts,
-        labelFailed: label.failed,
-        overrideFailed: override.failed,
         overridePending: override.pending,
         retry,
         setLabel: label.setLabel,

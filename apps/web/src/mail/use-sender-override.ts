@@ -28,7 +28,6 @@ export function useSenderOverride({
     onSettled: () => refreshMail(queryClient),
   });
   return {
-    failed: mutation.isError,
     pending: mutation.isPending,
     setOverride: (thread: ThreadRow, override: SenderOverride | null) =>
       mutation.mutate({ thread, override }),

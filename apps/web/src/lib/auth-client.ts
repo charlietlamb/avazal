@@ -1,3 +1,4 @@
+import { CONNECT_RESULT_PATH } from "@avazal/schema/errors";
 import {
   genericOAuthClient,
   organizationClient,
@@ -16,8 +17,14 @@ const currentPath = () =>
 export const signInWithGoogle = () =>
   signIn.social({ provider: "google", callbackURL: currentPath() });
 
-export const connectGmail = (callbackURL = "/inbox") =>
-  authClient.oauth2.link({ providerId: "gmail", callbackURL });
+export const connectGmail = () =>
+  unwrap(
+    authClient.oauth2.link({
+      providerId: "gmail",
+      callbackURL: currentPath(),
+      errorCallbackURL: CONNECT_RESULT_PATH,
+    })
+  );
 
 export const signOut = async () => {
   await authClient.signOut();

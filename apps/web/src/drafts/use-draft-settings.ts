@@ -18,7 +18,7 @@ const settingsState = (
   if (settings) {
     return { status: "ready", settings };
   }
-  return error ? { status: "error" } : { status: "loading" };
+  return error ? { status: "error", error } : { status: "loading" };
 };
 
 export function useDraftSettings(): {

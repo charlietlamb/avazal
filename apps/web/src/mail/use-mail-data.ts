@@ -9,19 +9,19 @@ import type { MailView } from "@/mail/mail-view";
 interface QueryView<Data> {
   readonly data: Data | undefined;
   readonly error: unknown;
-  readonly failureCount: number;
+  readonly failureReason: unknown;
 }
 
 const toInboxState = ({ data, error }: QueryView<InboxPage>): InboxState => {
   if (data) {
     return { status: "ready", page: data };
   }
-  return error ? { status: "error" } : { status: "loading" };
+  return error ? { status: "error", error } : { status: "loading" };
 };
 
 export const toThreadState = (
   threadId: string | null,
-  { data, error, failureCount }: QueryView<ThreadDetail>
+  { data, error, failureReason }: QueryView<ThreadDetail>
 ): ThreadState => {
   if (threadId === null) {
     return { status: "closed" };
@@ -29,12 +29,11 @@ export const toThreadState = (
   if (data) {
     return { status: "ready", detail: data };
   }
-  if (isNotFound(error)) {
+  const failure = error ?? failureReason;
+  if (isNotFound(failure)) {
     return { status: "missing" };
   }
-  return error || failureCount > 0
-    ? { status: "error" }
-    : { status: "loading" };
+  return failure ? { status: "error", error: failure } : { status: "loading" };
 };
 
 export function useMailData(view: MailView, threadId: string | null) {

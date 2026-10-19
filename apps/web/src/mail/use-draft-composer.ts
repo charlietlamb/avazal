@@ -12,6 +12,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { INLINE_ERRORS } from "@/errors/error-policy";
 import { isPlainEnter } from "@/mail/compose-recipients";
 import {
   adjacentGap,
@@ -56,6 +57,7 @@ export function useDraftComposer({
   const [gate] = useState(makeSendGate);
   const send = useMutation({
     mutationFn: (reply: ReplyRequest) => drafts.send(detail.thread.id, reply),
+    meta: INLINE_ERRORS,
   });
 
   const focusOn = (gapId: number | null) => {

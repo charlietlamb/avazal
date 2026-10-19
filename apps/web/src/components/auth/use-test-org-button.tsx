@@ -1,5 +1,6 @@
 import { cn } from "@avazal/ui/lib/utils";
 import { useMutation } from "@tanstack/react-query";
+import { INLINE_ERRORS } from "@/errors/error-policy";
 
 const DEV_SIGN_IN_PATH = "/api/dev/sign-in";
 const UNAVAILABLE = "The test org is unavailable. Check the server logs.";
@@ -21,6 +22,7 @@ export function UseTestOrgButton({
 }) {
   const signIn = useMutation({
     mutationFn: signInAsTestOrg,
+    meta: INLINE_ERRORS,
     onSuccess: () => window.location.assign("/inbox"),
   });
 

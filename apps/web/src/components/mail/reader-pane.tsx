@@ -34,7 +34,7 @@ export function ReaderPane({
     case "error":
       return (
         <ReaderNotice>
-          <RetryMessage message="Couldn't load this thread." />
+          <RetryMessage error={thread.error} subject="this thread" />
         </ReaderNotice>
       );
     default:

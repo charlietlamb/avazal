@@ -60,5 +60,5 @@ const labelsState = (
   if (labels) {
     return { status: "ready", labels };
   }
-  return error ? { status: "error" } : { status: "loading" };
+  return error ? { status: "error", error } : { status: "loading" };
 };

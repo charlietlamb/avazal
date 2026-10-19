@@ -18,7 +18,7 @@ export function ComposeSaved({ id }: { readonly id: ComposeDraftId }) {
   }
   return error ? (
     <ReaderNotice>
-      <RetryMessage message="Couldn't load this draft." />
+      <RetryMessage error={error} subject="this draft" />
     </ReaderNotice>
   ) : (
     <ReaderSkeleton />

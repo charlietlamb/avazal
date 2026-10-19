@@ -38,6 +38,8 @@ export const FIXTURE_STATES = [
 ] as const;
 export type FixtureState = (typeof FIXTURE_STATES)[number];
 
+const FIXTURE_FAILURE = new TypeError("Failed to fetch");
+
 const DETAILS: readonly ThreadDetail[] = [
   ...NEEDS_REPLY,
   ...DRAFTING,
@@ -125,7 +127,7 @@ export const fixtureInbox = (
     case "loading":
       return { status: "loading" };
     case "error":
-      return { status: "error" };
+      return { status: "error", error: FIXTURE_FAILURE };
     case "empty":
       return { status: "ready", page: pageFor(view, [], [mailbox("Live")]) };
     case "disconnected":
@@ -166,7 +168,7 @@ export const fixtureThread = (
     return { status: "loading" };
   }
   if (state === "thread-error") {
-    return { status: "error" };
+    return { status: "error", error: FIXTURE_FAILURE };
   }
   if (state === "thread-missing" || !detail) {
     return { status: "missing" };

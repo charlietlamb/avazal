@@ -1,5 +1,6 @@
 import type { OrganizationRole } from "@avazal/schema/organization";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { INLINE_ERRORS } from "@/errors/error-policy";
 import { authClient, unwrap } from "@/lib/auth-client";
 import type { InviteRole } from "@/settings/member-access";
 import { fullOrganizationQuery } from "@/settings/settings-queries";
@@ -18,24 +19,27 @@ export function useMemberActions(): MemberActions {
   const queryClient = useQueryClient();
   const refreshed = () =>
     queryClient.invalidateQueries({ queryKey: fullOrganizationQuery.queryKey });
-  const mutation = useMutation({
+  const options = {
     mutationFn: (run: () => Promise<unknown>) => run(),
     onSettled: refreshed,
-  });
-  const run = (call: () => Promise<unknown>) => mutation.mutateAsync(call);
+  };
+  const toasted = useMutation(options);
+  const inline = useMutation({ ...options, meta: INLINE_ERRORS });
   return {
     invite: (email, role) =>
-      run(() => unwrap(authClient.organization.inviteMember({ email, role }))),
+      inline.mutateAsync(() =>
+        unwrap(authClient.organization.inviteMember({ email, role }))
+      ),
     cancelInvite: (invitationId) =>
-      run(() =>
+      toasted.mutateAsync(() =>
         unwrap(authClient.organization.cancelInvitation({ invitationId }))
       ),
     changeRole: (memberId, role) =>
-      run(() =>
+      toasted.mutateAsync(() =>
         unwrap(authClient.organization.updateMemberRole({ memberId, role }))
       ),
     remove: (memberId) =>
-      run(() =>
+      toasted.mutateAsync(() =>
         unwrap(
           authClient.organization.removeMember({ memberIdOrEmail: memberId })
         )

@@ -51,7 +51,7 @@ export function ThreadListPane({
         {inbox.status === "loading" ? <ThreadRowSkeletons /> : null}
         {inbox.status === "error" ? (
           <div className="px-3 py-2.5">
-            <RetryMessage message="Couldn't load your inbox." />
+            <RetryMessage error={inbox.error} subject="your inbox" />
           </div>
         ) : null}
         {inbox.status === "ready" ? (

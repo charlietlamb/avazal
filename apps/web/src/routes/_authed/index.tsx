@@ -2,7 +2,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_authed/")({
   beforeLoad: ({ context }) => {
-    if (context.authenticated) {
+    if (context.session !== "signedOut") {
       throw redirect({ to: "/inbox" });
     }
   },

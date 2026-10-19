@@ -9,7 +9,6 @@ import { LabelChipMenu } from "@/components/mail/label-chip-menu";
 import { ReaderHeader } from "@/components/mail/reader-header";
 import { StepLink } from "@/components/mail/step-link";
 import { TabChipMenu } from "@/components/mail/tab-chip-menu";
-import { useMailActions } from "@/mail/mail-actions";
 import { threadPosition } from "@/mail/thread-navigation";
 import { useRunCommand } from "@/mail/use-run-command";
 
@@ -22,7 +21,6 @@ export function ReaderBar({
   readonly labels: readonly SmartLabel[];
   readonly threads: readonly ThreadRow[];
 }) {
-  const { archiveFailed, labelFailed, overrideFailed } = useMailActions();
   const run = useRunCommand();
   const { index, total, next, previous } = threadPosition(
     threads,
@@ -32,11 +30,6 @@ export function ReaderBar({
     <ReaderHeader
       actions={
         <>
-          {archiveFailed || overrideFailed || labelFailed ? (
-            <span className="text-destructive text-xs leading-4">
-              Couldn't save that change
-            </span>
-          ) : null}
           <LabelChipMenu detail={detail} labels={labels} />
           <TabChipMenu detail={detail} />
           <Button

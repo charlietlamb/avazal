@@ -1,7 +1,6 @@
 import type { InboxMailbox } from "@avazal/schema/mail";
 import { Button } from "@avazal/ui/components/button";
 import { cn } from "@avazal/ui/lib/utils";
-import { ConnectError } from "@/components/mail/connect-error";
 import { useMailActions } from "@/mail/mail-actions";
 import { type SyncTone, syncStatus } from "@/mail/mailbox-status";
 
@@ -34,17 +33,14 @@ export function SyncStatus({
             {status.label}
           </span>
           {status.needsReconnect ? (
-            <>
-              <Button
-                className="h-[22px] rounded-[5px] px-2 font-medium text-brand-text"
-                onClick={connect}
-                size="mail-sm"
-                variant="line"
-              >
-                Reconnect
-              </Button>
-              <ConnectError />
-            </>
+            <Button
+              className="h-[22px] rounded-[5px] px-2 font-medium text-brand-text"
+              onClick={connect}
+              size="mail-sm"
+              variant="line"
+            >
+              Reconnect
+            </Button>
           ) : null}
         </>
       ) : null}

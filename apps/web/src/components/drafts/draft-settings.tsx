@@ -24,7 +24,7 @@ export function DraftSettings({
         noun="your draft settings"
         query={{
           data: state.status === "ready" ? state.settings : undefined,
-          error: state.status === "error",
+          error: state.status === "error" ? state.error : null,
           refetch: actions.retry,
         }}
       >

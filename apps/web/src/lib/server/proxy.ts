@@ -1,3 +1,5 @@
+import { ServerUnreachable } from "@avazal/schema/errors";
+import { Schema } from "effect";
 import { serverUrl } from "./server-url";
 
 const METHODS_WITHOUT_BODY = new Set(["GET", "HEAD"]);
@@ -31,5 +33,10 @@ async function forward(request: Request, pathname: string) {
     method: request.method,
     redirect: "manual",
     ...(body && body.byteLength > 0 ? { body } : {}),
-  });
+  }).catch(unreachable);
 }
+
+const encodeUnreachable = Schema.encodeSync(ServerUnreachable);
+
+const unreachable = () =>
+  Response.json(encodeUnreachable(new ServerUnreachable({})), { status: 502 });

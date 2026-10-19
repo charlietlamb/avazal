@@ -1,0 +1,135 @@
+import { MAX_SMART_LABELS } from "@avazal/schema/mail-ai";
+import type { AppError, AppErrorTag } from "@/errors/app-error";
+
+export type ErrorAction = "retry" | "connect" | "reconnect" | "signIn";
+
+export interface ErrorCopy {
+  readonly action?: ErrorAction;
+  readonly description?: string;
+  readonly title: string;
+}
+
+export const ACTION_LABELS: Record<ErrorAction, string> = {
+  retry: "Try again",
+  connect: "Connect Gmail",
+  reconnect: "Reconnect Gmail",
+  signIn: "Sign in again",
+};
+
+const UNREACHABLE: ErrorCopy = {
+  title: "Can't reach Avazal",
+  description: "Check your connection and try again.",
+  action: "retry",
+};
+
+const ERROR_COPY: Record<AppErrorTag, ErrorCopy> = {
+  Unauthorized: {
+    title: "You're signed out",
+    description: "Sign in again to pick up where you left off.",
+    action: "signIn",
+  },
+  Forbidden: {
+    title: "You don't have access to this",
+    description: "Ask a workspace owner or admin.",
+  },
+  NotFound: { title: "This isn't here anymore" },
+  BadRequest: {
+    title: "That didn't go through",
+    description: "Check what you entered and try again.",
+  },
+  Conflict: {
+    title: "This changed somewhere else",
+    description: "Try again with the latest version.",
+    action: "retry",
+  },
+  NoOrganization: {
+    title: "Your account has no workspace",
+    description: "Sign in again, or ask a teammate to invite you.",
+    action: "signIn",
+  },
+  ReconnectRequired: {
+    title: "Gmail needs reconnecting",
+    description: "Avazal lost access to your Gmail.",
+    action: "reconnect",
+  },
+  NoMailbox: {
+    title: "Connect Gmail first",
+    description: "Avazal needs a mailbox to read and send mail.",
+    action: "connect",
+  },
+  InvalidRecipients: {
+    title: "Some addresses can't receive mail",
+    description: "Check the recipients and try again.",
+  },
+  RateLimited: {
+    title: "Gmail is busy",
+    description: "Wait a moment, then try again.",
+    action: "retry",
+  },
+  Network: UNREACHABLE,
+  ServerUnreachable: UNREACHABLE,
+  ServerError: {
+    title: "Something went wrong on our side",
+    description: "Try again in a moment.",
+    action: "retry",
+  },
+  LabelLimitReached: {
+    title: `You have ${MAX_SMART_LABELS} labels`,
+    description: "Delete one to add another.",
+  },
+  LabelNameTaken: {
+    title: "You already have a label with this name",
+    description: "Choose another name.",
+  },
+  DomainIneligible: {
+    title: "This domain can't be opened up",
+    description: "Invite people by email instead.",
+  },
+  DomainTaken: {
+    title: "Another workspace already uses this domain",
+  },
+  Unknown: { title: "Something went wrong", action: "retry" },
+};
+
+export interface InlineErrorCopy {
+  readonly action: ErrorAction;
+  readonly title: string;
+}
+
+export const inlineErrorCopy = (error: AppError): InlineErrorCopy => {
+  const copy = ERROR_COPY[error._tag];
+  return { title: copy.title, action: copy.action ?? "retry" };
+};
+
+export interface ErrorToast {
+  readonly action: ErrorAction | null;
+  readonly description: string | null;
+  readonly id: string;
+  readonly title: string;
+}
+
+const describe = (error: AppError, copy: ErrorCopy, dev: boolean) => {
+  if (error._tag === "Unknown") {
+    return error.message ?? copy.description ?? null;
+  }
+  if (error._tag === "ServerError" && error.traceId !== null && !dev) {
+    return `${copy.description} Reference ${error.traceId}.`;
+  }
+  return copy.description ?? null;
+};
+
+const debugLine = (error: AppError) =>
+  [error._tag, error.traceId].filter((part) => part !== null).join(" · ");
+
+export const errorToast = (error: AppError, dev: boolean): ErrorToast => {
+  const copy = ERROR_COPY[error._tag];
+  const description = describe(error, copy, dev);
+  return {
+    id: `${error._tag}:${copy.title}`,
+    title: copy.title,
+    description: dev
+      ? [description, debugLine(error)].filter(Boolean).join("\n")
+      : description,
+    action: copy.action ?? null,
+  };
+};

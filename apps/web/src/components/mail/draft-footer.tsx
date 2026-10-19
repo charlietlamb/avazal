@@ -2,6 +2,7 @@ import type { ThreadDetail } from "@avazal/schema/mail-ai";
 import { Button } from "@avazal/ui/components/button";
 import { useMutation } from "@tanstack/react-query";
 import { SendButton } from "@/components/mail/send-button";
+import { INLINE_ERRORS } from "@/errors/error-policy";
 import { useMailActions } from "@/mail/mail-actions";
 
 const footerNote = (
@@ -38,7 +39,10 @@ export function DraftFooter({
   readonly stale: boolean;
 }) {
   const { drafts } = useMailActions();
-  const discard = useMutation({ mutationFn: drafts.discard });
+  const discard = useMutation({
+    mutationFn: drafts.discard,
+    meta: INLINE_ERRORS,
+  });
   const draftId = detail.draft?.id;
   const note = discard.isError
     ? "Couldn't discard. Try again."

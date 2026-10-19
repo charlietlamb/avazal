@@ -28,8 +28,11 @@ export const fixtureDraftSettingsState = (
   state: DraftSettingsFixture,
   settings: AiSettings
 ): DraftSettingsState => {
-  if (state === "loading" || state === "error") {
+  if (state === "loading") {
     return { status: state };
+  }
+  if (state === "error") {
+    return { status: state, error: new TypeError("Failed to fetch") };
   }
   return { status: "ready", settings };
 };

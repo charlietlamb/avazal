@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { InlineError } from "@/components/errors/inline-error";
 
 interface QueryLike<Data> {
   readonly data: Data | undefined;
@@ -22,16 +23,12 @@ export function SettingsQueryState<Data>({
   }
   if (query.error) {
     return (
-      <p className="text-[13px] text-ink-faint leading-5" role="alert">
-        Couldn't load {noun}.{" "}
-        <button
-          className="text-ink-secondary underline-offset-2 hover:underline"
-          onClick={() => query.refetch()}
-          type="button"
-        >
-          Try again
-        </button>
-      </p>
+      <InlineError
+        className="leading-5"
+        error={query.error}
+        onRetry={() => query.refetch()}
+        subject={noun}
+      />
     );
   }
   return (

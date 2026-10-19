@@ -1,4 +1,5 @@
 import { queryOptions, useMutation, useQuery } from "@tanstack/react-query";
+import { INLINE_ERRORS } from "@/errors/error-policy";
 import { AuthRequestError, authClient, unwrap } from "@/lib/auth-client";
 
 const invitationQuery = (invitationId: string) =>
@@ -9,6 +10,7 @@ const invitationQuery = (invitationId: string) =>
         authClient.organization.getInvitation({ query: { id: invitationId } })
       ),
     retry: false,
+    meta: INLINE_ERRORS,
   });
 
 const goToInbox = () => window.location.assign("/inbox");
@@ -23,11 +25,13 @@ export function useInvitation(invitationId: string) {
   const accept = useMutation({
     mutationFn: () =>
       unwrap(authClient.organization.acceptInvitation({ invitationId })),
+    meta: INLINE_ERRORS,
     onSuccess: goToInbox,
   });
   const decline = useMutation({
     mutationFn: () =>
       unwrap(authClient.organization.rejectInvitation({ invitationId })),
+    meta: INLINE_ERRORS,
     onSuccess: goToInbox,
   });
   const failed = accept.error ?? decline.error;

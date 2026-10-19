@@ -2,6 +2,7 @@ import { Button } from "@avazal/ui/components/button";
 import { useMutation } from "@tanstack/react-query";
 import { ContactAvatar } from "@/components/mail/contact-avatar";
 import { SettingsRow } from "@/components/settings/settings-row";
+import { INLINE_ERRORS } from "@/errors/error-policy";
 import { overrideLabel, type SenderRuleRow } from "@/settings/sender-rules";
 
 export function SenderRuleRowView({
@@ -17,6 +18,7 @@ export function SenderRuleRowView({
 }) {
   const mutation = useMutation({
     mutationFn: () => (row.removed ? onUndo() : onRemove()),
+    meta: INLINE_ERRORS,
   });
   const { rule } = row;
   const effect = row.removed ? "Removed" : overrideLabel(rule.override);

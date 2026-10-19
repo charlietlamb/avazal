@@ -8,6 +8,6 @@ export const Route = createFileRoute("/_authed")({
 });
 
 function AuthedLayout() {
-  const { authenticated } = Route.useRouteContext();
-  return authenticated ? <Outlet /> : <Landing />;
+  const { session } = Route.useRouteContext();
+  return session === "signedOut" ? <Landing /> : <Outlet />;
 }

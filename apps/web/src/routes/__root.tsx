@@ -1,8 +1,10 @@
 /// <reference types="vite/client" />
-import { createRootRoute, Outlet } from "@tanstack/react-router";
+import { createRootRoute } from "@tanstack/react-router";
 import "@fontsource-variable/geist";
 import "@fontsource-variable/geist-mono";
 import "@fontsource-variable/fraunces";
+import { RouteError } from "@/components/errors/route-error";
+import { RouteNotFound } from "@/components/errors/route-not-found";
 import { RootDocument } from "@/components/layout/root-document";
 import "../styles/globals.css";
 
@@ -20,13 +22,7 @@ export const Route = createRootRoute({
     ],
     links: [{ rel: "icon", type: "image/svg+xml", href: "/favicon.svg" }],
   }),
-  component: RootComponent,
+  shellComponent: RootDocument,
+  errorComponent: RouteError,
+  notFoundComponent: RouteNotFound,
 });
-
-function RootComponent() {
-  return (
-    <RootDocument>
-      <Outlet />
-    </RootDocument>
-  );
-}

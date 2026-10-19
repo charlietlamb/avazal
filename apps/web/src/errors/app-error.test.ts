@@ -1,0 +1,115 @@
+import { describe, expect, test } from "bun:test";
+import { LabelNameTaken } from "@avazal/schema/mail";
+import { toAppError } from "@/errors/app-error";
+import { AuthRequestError } from "@/lib/auth-client";
+import { MailRequestError } from "@/mail/mail-api";
+
+const failed = (status: number, body: unknown = null, traceId?: string) =>
+  new MailRequestError("/v1/mail/threads", status, body, traceId ?? null);
+
+describe("toAppError", () => {
+  test("decodes a tagged body and keeps the trace id header", () => {
+    expect(
+      toAppError(
+        failed(
+          409,
+          { _tag: "ReconnectRequired", message: "Gmail needs reconnecting" },
+          "trace-1"
+        )
+      )
+    ).toEqual({
+      _tag: "ReconnectRequired",
+      message: "Gmail needs reconnecting",
+      traceId: "trace-1",
+    });
+  });
+
+  test("keeps the fields a tag carries", () => {
+    expect(
+      toAppError(failed(429, { _tag: "RateLimited", retryAfterSeconds: 30 }))
+    ).toEqual({
+      _tag: "RateLimited",
+      message: null,
+      traceId: null,
+      retryAfterSeconds: 30,
+    });
+  });
+
+  test("falls back to the body trace id when the header is missing", () => {
+    expect(
+      toAppError(failed(500, { _tag: "ServerError", traceId: "trace-2" }))
+    ).toEqual({ _tag: "ServerError", message: null, traceId: "trace-2" });
+  });
+
+  test("maps empty bodies by status", () => {
+    expect(
+      [401, 403, 404, 400, 409, 429, 500, 502, 418].map(
+        (status) => toAppError(failed(status))._tag
+      )
+    ).toEqual([
+      "Unauthorized",
+      "Forbidden",
+      "NotFound",
+      "BadRequest",
+      "Conflict",
+      "RateLimited",
+      "ServerError",
+      "ServerUnreachable",
+      "Unknown",
+    ]);
+  });
+
+  test("keeps an unknown tag and its server message", () => {
+    expect(
+      toAppError(
+        failed(422, { _tag: "SendRejected", message: "Gmail said no" })
+      )
+    ).toEqual({
+      _tag: "Unknown",
+      message: "Gmail said no",
+      traceId: null,
+      serverTag: "SendRejected",
+    });
+  });
+
+  test("reads an Effect decode error as a bad request", () => {
+    expect(
+      toAppError(
+        failed(400, { _tag: "HttpApiDecodeError", message: "Expected string" })
+      )
+    ).toEqual({
+      _tag: "BadRequest",
+      message: "Expected string",
+      traceId: null,
+    });
+  });
+
+  test("reads a failed fetch as a network error", () => {
+    expect(toAppError(new TypeError("Failed to fetch"))).toEqual({
+      _tag: "Network",
+      message: "Failed to fetch",
+      traceId: null,
+    });
+  });
+
+  test("reads any other thrown value as unknown", () => {
+    expect(toAppError(new TypeError("x is not a function"))).toEqual({
+      _tag: "Unknown",
+      message: "x is not a function",
+      traceId: null,
+      serverTag: null,
+    });
+  });
+
+  test("maps auth failures by status", () => {
+    expect(toAppError(new AuthRequestError("Session expired", 401))).toEqual({
+      _tag: "Unauthorized",
+      message: "Session expired",
+      traceId: null,
+    });
+  });
+
+  test("decodes a tagged error that was already thrown as a class", () => {
+    expect(toAppError(new LabelNameTaken())._tag).toBe("LabelNameTaken");
+  });
+});

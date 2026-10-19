@@ -13,6 +13,7 @@ import {
 } from "@tanstack/react-query";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useEffect, useImperativeHandle, useRef, useState } from "react";
+import { INLINE_ERRORS } from "@/errors/error-policy";
 import {
   composeProblem,
   createComposeDraft,
@@ -142,6 +143,7 @@ export function useComposeForm(draft: ComposeDraft | null) {
   });
 
   const send = useMutation({
+    meta: INLINE_ERRORS,
     mutationFn: async (fields: ComposeFields) => {
       const id = await saver.flush(fields);
       if (id === null) {
