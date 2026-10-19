@@ -60,6 +60,7 @@ const transitions = {
     Disconnect: () => disconnected,
   },
   Degraded: {
+    BackfillCompleted: () => live,
     SyncFailed: degraded,
     SyncRecovered: () => live,
     AuthRevoked: () => reauthRequired,

@@ -1,0 +1,49 @@
+import { SecretBox } from "@avazal/auth/secret-box";
+import { Clock, Effect } from "effect";
+import { Transient } from "../domain/errors";
+import type { MailMessageId } from "../domain/events";
+import { MailProvider, type Priority } from "../ports/mail-provider";
+import { type AccountSyncState, MailStore } from "../repositories/mail-store";
+
+export const hydrate = (
+  account: AccountSyncState,
+  messageIds: readonly MailMessageId[],
+  priority: Priority
+) =>
+  Effect.gen(function* () {
+    if (messageIds.length === 0) {
+      return;
+    }
+    const store = yield* MailStore;
+    const box = yield* SecretBox;
+    const mailbox = (yield* MailProvider).mailbox(account.accountId, priority);
+    const refs = yield* store.providerIds(account.accountId, messageIds);
+    const idByProvider = new Map(
+      refs.map((ref) => [ref.providerMessageId, ref.id])
+    );
+    const fetched = yield* mailbox.fetchBodies(
+      refs.map((ref) => ref.providerMessageId)
+    );
+    const sealed = yield* Effect.forEach(fetched, (message) =>
+      Effect.all({
+        messageId: Effect.succeed(
+          idByProvider.get(message.providerMessageId) as MailMessageId
+        ),
+        sealedText: box.seal(message.body.text),
+        sealedHtml:
+          message.body.html === undefined
+            ? Effect.succeed(null)
+            : box.seal(message.body.html),
+      })
+    ).pipe(Effect.mapError((error) => new Transient({ reason: error.reason })));
+    yield* store.storeBodies(
+      account,
+      sealed,
+      new Date(yield* Clock.currentTimeMillis)
+    );
+    const fetchedIds = new Set(sealed.map((body) => body.messageId));
+    const vanished = messageIds.filter((id) => !fetchedIds.has(id));
+    if (vanished.length > 0) {
+      yield* store.clearPendingBodies(account.accountId, vanished);
+    }
+  });

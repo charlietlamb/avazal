@@ -1,0 +1,469 @@
+import { Database } from "@avazal/db/client";
+import {
+  mailAccount,
+  mailMessage,
+  mailMessageBody,
+  mailSyncState,
+  mailThread,
+} from "@avazal/db/schema";
+import { and, eq, gt, inArray, isNull, sql } from "drizzle-orm";
+import { Context, Effect, Layer, Schema } from "effect";
+import { type MailAccountId, MailAccountStatus } from "../domain/account";
+import { SyncCursor } from "../domain/cursor";
+import type { MailMessageId } from "../domain/events";
+import type { ProviderMessage } from "../ports/mail-provider";
+import { appendEvents, lockAccount, type Tx } from "./events";
+import { upsertMessages } from "./upsert-messages";
+
+export interface AccountSyncState {
+  readonly accountId: MailAccountId;
+  readonly backfillCompleted: boolean;
+  readonly cursor: SyncCursor | undefined;
+  readonly organizationId: string;
+  readonly status: MailAccountStatus;
+}
+
+export type SyncedEvents = "all" | "inserted" | "none";
+
+export interface ChangeBatch {
+  readonly cursor: SyncCursor | undefined;
+  readonly deleted: readonly string[];
+  readonly headers: readonly ProviderMessage[];
+  readonly synced: SyncedEvents;
+}
+
+export interface SealedBody {
+  readonly messageId: MailMessageId;
+  readonly sealedHtml: string | null;
+  readonly sealedText: string;
+}
+
+export interface MailStoreShape {
+  readonly applyChanges: (
+    account: AccountSyncState,
+    batch: ChangeBatch,
+    newIds: readonly { threadId: string; messageId: MailMessageId }[],
+    now: Date
+  ) => Effect.Effect<readonly MailMessageId[]>;
+  readonly clearPendingBodies: (
+    accountId: MailAccountId,
+    messageIds: readonly MailMessageId[]
+  ) => Effect.Effect<void>;
+  readonly initCursor: (
+    accountId: MailAccountId,
+    cursor: SyncCursor,
+    now: Date
+  ) => Effect.Effect<void>;
+  readonly load: (
+    accountId: MailAccountId
+  ) => Effect.Effect<AccountSyncState | undefined>;
+  readonly pendingBodies: (
+    accountId: MailAccountId,
+    limit: number
+  ) => Effect.Effect<readonly MailMessageId[]>;
+  readonly providerIds: (
+    accountId: MailAccountId,
+    messageIds: readonly MailMessageId[]
+  ) => Effect.Effect<
+    readonly { id: MailMessageId; providerMessageId: string }[]
+  >;
+  readonly recentProviderIds: (
+    accountId: MailAccountId,
+    after: Date
+  ) => Effect.Effect<readonly string[]>;
+  readonly setBackfill: (
+    accountId: MailAccountId,
+    progress: {
+      readonly pageToken: string | null;
+      readonly completed: boolean;
+    },
+    now: Date
+  ) => Effect.Effect<void>;
+  readonly setWatchExpiry: (
+    accountId: MailAccountId,
+    expiresAt: Date,
+    now: Date
+  ) => Effect.Effect<void>;
+  readonly storeBodies: (
+    account: AccountSyncState,
+    bodies: readonly SealedBody[],
+    now: Date
+  ) => Effect.Effect<number>;
+  readonly withoutBodies: (
+    accountId: MailAccountId,
+    providerMessageIds: readonly string[]
+  ) => Effect.Effect<readonly MailMessageId[]>;
+}
+
+export class MailStore extends Context.Tag("@avazal/mail/MailStore")<
+  MailStore,
+  MailStoreShape
+>() {}
+
+const CHUNK = 500;
+
+const refreshThreads = async (tx: Tx, threadIds: readonly string[]) => {
+  if (threadIds.length === 0) {
+    return;
+  }
+  await tx.execute(sql`
+    UPDATE ${mailThread} SET
+      subject = latest.subject,
+      snippet = latest.snippet,
+      last_message_at = latest.internal_date
+    FROM (
+      SELECT DISTINCT ON (thread_id) thread_id, subject, snippet, internal_date
+      FROM ${mailMessage}
+      WHERE thread_id IN ${sql`(${sql.join(
+        threadIds.map((id) => sql`${id}`),
+        sql`, `
+      )})`}
+      ORDER BY thread_id, internal_date DESC
+    ) AS latest
+    WHERE ${mailThread.id} = latest.thread_id
+  `);
+  await tx
+    .delete(mailThread)
+    .where(
+      and(
+        inArray(mailThread.id, [...threadIds]),
+        sql`NOT EXISTS (SELECT 1 FROM ${mailMessage} WHERE ${mailMessage.threadId} = ${mailThread.id})`
+      )
+    );
+};
+
+const decodeStatus = Schema.decodeUnknownSync(MailAccountStatus);
+const decodeCursor = Schema.decodeUnknownSync(SyncCursor);
+const encodeCursor = Schema.encodeSync(SyncCursor);
+
+const laterCursor = (stored: unknown, next: SyncCursor) => {
+  if (stored === null || stored === undefined) {
+    return next;
+  }
+  const current = decodeCursor(stored);
+  return next.historyId > current.historyId ? next : current;
+};
+
+export const MailStoreLive = Layer.effect(
+  MailStore,
+  Effect.gen(function* () {
+    const db = yield* Database;
+    const query = <A>(run: () => Promise<A>) => Effect.promise(run);
+
+    const load = (accountId: MailAccountId) =>
+      query(() =>
+        db
+          .select({
+            organizationId: mailAccount.organizationId,
+            status: mailAccount.status,
+            statusReason: mailAccount.statusReason,
+            cursor: mailSyncState.cursor,
+            backfillCompletedAt: mailSyncState.backfillCompletedAt,
+          })
+          .from(mailAccount)
+          .innerJoin(mailSyncState, eq(mailSyncState.accountId, mailAccount.id))
+          .where(eq(mailAccount.id, accountId))
+      ).pipe(
+        Effect.map(([row]) =>
+          row
+            ? {
+                accountId,
+                organizationId: row.organizationId,
+                status: decodeStatus({
+                  _tag: row.status,
+                  reason: row.statusReason,
+                }),
+                cursor:
+                  row.cursor === null ? undefined : decodeCursor(row.cursor),
+                backfillCompleted: row.backfillCompletedAt !== null,
+              }
+            : undefined
+        ),
+        Effect.withSpan("MailStore.load"),
+        Effect.annotateLogs({ accountId })
+      );
+
+    const applyChanges = (
+      account: AccountSyncState,
+      batch: ChangeBatch,
+      newIds: readonly { threadId: string; messageId: MailMessageId }[],
+      now: Date
+    ) =>
+      query(() =>
+        db.transaction(async (tx) => {
+          await lockAccount(tx, account.accountId);
+          const [state] = await tx
+            .select({ cursor: mailSyncState.cursor })
+            .from(mailSyncState)
+            .where(eq(mailSyncState.accountId, account.accountId))
+            .for("update");
+          const upserted: Awaited<ReturnType<typeof upsertMessages>>[number][] =
+            [];
+          for (let start = 0; start < batch.headers.length; start += CHUNK) {
+            upserted.push(
+              ...(await upsertMessages(
+                tx,
+                account,
+                batch.headers.slice(start, start + CHUNK),
+                newIds.slice(start, start + CHUNK),
+                now,
+                batch.synced !== "none"
+              ))
+            );
+          }
+          const deleted: { id: string; threadId: string }[] = [];
+          for (let start = 0; start < batch.deleted.length; start += CHUNK) {
+            deleted.push(
+              ...(await tx
+                .delete(mailMessage)
+                .where(
+                  and(
+                    eq(mailMessage.accountId, account.accountId),
+                    inArray(
+                      mailMessage.providerMessageId,
+                      batch.deleted.slice(start, start + CHUNK)
+                    )
+                  )
+                )
+                .returning({
+                  id: mailMessage.id,
+                  threadId: mailMessage.threadId,
+                }))
+            );
+          }
+          await refreshThreads(tx, [
+            ...new Set(deleted.map((row) => row.threadId)),
+          ]);
+          if (batch.synced !== "none") {
+            await appendEvents(
+              tx,
+              account,
+              [
+                ...upserted
+                  .filter(({ inserted }) => batch.synced === "all" || inserted)
+                  .map(({ id }) => ({
+                    _tag: "message.synced" as const,
+                    accountId: account.accountId,
+                    messageId: id,
+                  })),
+                ...deleted.map(({ id }) => ({
+                  _tag: "message.deleted" as const,
+                  accountId: account.accountId,
+                  messageId: id as MailMessageId,
+                })),
+              ],
+              now
+            );
+          }
+          await tx
+            .update(mailSyncState)
+            .set({
+              ...(batch.cursor
+                ? {
+                    cursor: encodeCursor(
+                      laterCursor(state?.cursor, batch.cursor)
+                    ),
+                  }
+                : {}),
+              lastSyncedAt: now,
+              updatedAt: now,
+            })
+            .where(eq(mailSyncState.accountId, account.accountId));
+          return upserted
+            .filter(({ inserted }) => inserted)
+            .map(({ id }) => id);
+        })
+      ).pipe(
+        Effect.withSpan("MailStore.applyChanges"),
+        Effect.annotateLogs({ accountId: account.accountId })
+      );
+
+    const storeBodies = (
+      account: AccountSyncState,
+      bodies: readonly SealedBody[],
+      now: Date
+    ) =>
+      query(() =>
+        db.transaction(async (tx) => {
+          if (bodies.length === 0) {
+            return 0;
+          }
+          await lockAccount(tx, account.accountId);
+          const inserted = await tx
+            .insert(mailMessageBody)
+            .values(
+              bodies.map((body) => ({
+                ...body,
+                organizationId: account.organizationId,
+                fetchedAt: now,
+              }))
+            )
+            .onConflictDoNothing()
+            .returning({ messageId: mailMessageBody.messageId });
+          await tx
+            .update(mailMessage)
+            .set({ needsBody: false })
+            .where(
+              inArray(
+                mailMessage.id,
+                bodies.map((body) => body.messageId)
+              )
+            );
+          await appendEvents(
+            tx,
+            account,
+            inserted.map(({ messageId }) => ({
+              _tag: "message.ready" as const,
+              accountId: account.accountId,
+              messageId: messageId as MailMessageId,
+            })),
+            now
+          );
+          return inserted.length;
+        })
+      ).pipe(
+        Effect.withSpan("MailStore.storeBodies"),
+        Effect.annotateLogs({ accountId: account.accountId })
+      );
+
+    return MailStore.of({
+      load,
+      applyChanges,
+      storeBodies,
+      providerIds: (accountId, messageIds) =>
+        query(() =>
+          db
+            .select({
+              id: mailMessage.id,
+              providerMessageId: mailMessage.providerMessageId,
+            })
+            .from(mailMessage)
+            .where(
+              and(
+                eq(mailMessage.accountId, accountId),
+                inArray(mailMessage.id, [...messageIds])
+              )
+            )
+        ).pipe(
+          Effect.map((rows) =>
+            rows.map((row) => ({ ...row, id: row.id as MailMessageId }))
+          ),
+          Effect.withSpan("MailStore.providerIds"),
+          Effect.annotateLogs({ accountId })
+        ),
+      recentProviderIds: (accountId, after) =>
+        query(() =>
+          db
+            .select({ providerMessageId: mailMessage.providerMessageId })
+            .from(mailMessage)
+            .where(
+              and(
+                eq(mailMessage.accountId, accountId),
+                gt(mailMessage.internalDate, after)
+              )
+            )
+        ).pipe(
+          Effect.map((rows) => rows.map((row) => row.providerMessageId)),
+          Effect.withSpan("MailStore.recentProviderIds"),
+          Effect.annotateLogs({ accountId })
+        ),
+      pendingBodies: (accountId, limit) =>
+        query(() =>
+          db
+            .select({ id: mailMessage.id })
+            .from(mailMessage)
+            .where(
+              and(
+                eq(mailMessage.accountId, accountId),
+                eq(mailMessage.needsBody, true)
+              )
+            )
+            .orderBy(mailMessage.internalDate)
+            .limit(limit)
+        ).pipe(
+          Effect.map((rows) => rows.map((row) => row.id as MailMessageId)),
+          Effect.withSpan("MailStore.pendingBodies"),
+          Effect.annotateLogs({ accountId })
+        ),
+      clearPendingBodies: (accountId, messageIds) =>
+        query(() =>
+          db
+            .update(mailMessage)
+            .set({ needsBody: false })
+            .where(
+              and(
+                eq(mailMessage.accountId, accountId),
+                inArray(mailMessage.id, [...messageIds])
+              )
+            )
+        ).pipe(
+          Effect.asVoid,
+          Effect.withSpan("MailStore.clearPendingBodies"),
+          Effect.annotateLogs({ accountId })
+        ),
+      withoutBodies: (accountId, providerMessageIds) =>
+        query(() =>
+          db
+            .select({ id: mailMessage.id })
+            .from(mailMessage)
+            .leftJoin(
+              mailMessageBody,
+              eq(mailMessageBody.messageId, mailMessage.id)
+            )
+            .where(
+              and(
+                eq(mailMessage.accountId, accountId),
+                inArray(mailMessage.providerMessageId, [...providerMessageIds]),
+                isNull(mailMessageBody.messageId)
+              )
+            )
+        ).pipe(
+          Effect.map((rows) => rows.map((row) => row.id as MailMessageId)),
+          Effect.withSpan("MailStore.withoutBodies"),
+          Effect.annotateLogs({ accountId })
+        ),
+      initCursor: (accountId, cursor, now) =>
+        query(() =>
+          db
+            .update(mailSyncState)
+            .set({ cursor: encodeCursor(cursor), updatedAt: now })
+            .where(
+              and(
+                eq(mailSyncState.accountId, accountId),
+                isNull(mailSyncState.cursor)
+              )
+            )
+        ).pipe(
+          Effect.asVoid,
+          Effect.withSpan("MailStore.initCursor"),
+          Effect.annotateLogs({ accountId })
+        ),
+      setBackfill: (accountId, progress, now) =>
+        query(() =>
+          db
+            .update(mailSyncState)
+            .set({
+              backfillPageToken: progress.pageToken,
+              backfillCompletedAt: progress.completed ? now : null,
+              updatedAt: now,
+            })
+            .where(eq(mailSyncState.accountId, accountId))
+        ).pipe(
+          Effect.asVoid,
+          Effect.withSpan("MailStore.setBackfill"),
+          Effect.annotateLogs({ accountId })
+        ),
+      setWatchExpiry: (accountId, expiresAt, now) =>
+        query(() =>
+          db
+            .update(mailSyncState)
+            .set({ watchExpiresAt: expiresAt, updatedAt: now })
+            .where(eq(mailSyncState.accountId, accountId))
+        ).pipe(
+          Effect.asVoid,
+          Effect.withSpan("MailStore.setWatchExpiry"),
+          Effect.annotateLogs({ accountId })
+        ),
+    });
+  })
+);

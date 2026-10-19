@@ -28,14 +28,21 @@
         "@avazal/auth": "workspace:*",
         "@avazal/db": "workspace:*",
         "@avazal/email": "workspace:*",
+        "@avazal/gmail": "workspace:*",
+        "@avazal/jobs": "workspace:*",
         "@avazal/mail": "workspace:*",
         "@avazal/schema": "workspace:*",
+        "@effect/platform": "catalog:",
         "@effect/platform-bun": "catalog:",
         "effect": "catalog:",
+        "jose": "catalog:",
       },
       "devDependencies": {
+        "@avazal/gmail-fake": "workspace:*",
+        "@avazal/testing": "workspace:*",
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
+        "drizzle-orm": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -150,6 +157,20 @@
         "typescript": "catalog:",
       },
     },
+    "packages/jobs": {
+      "name": "@avazal/jobs",
+      "version": "0.0.0",
+      "dependencies": {
+        "@aws-sdk/client-sqs": "catalog:",
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@avazal/testing": "workspace:*",
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "packages/mail": {
       "name": "@avazal/mail",
       "version": "0.0.0",
@@ -157,6 +178,7 @@
         "@avazal/auth": "workspace:*",
         "@avazal/db": "workspace:*",
         "@avazal/ids": "workspace:*",
+        "@avazal/jobs": "workspace:*",
         "drizzle-orm": "catalog:",
         "effect": "catalog:",
       },
@@ -324,6 +346,8 @@
     "@avazal/gmail-fake": ["@avazal/gmail-fake@workspace:packages/gmail-fake"],
 
     "@avazal/ids": ["@avazal/ids@workspace:packages/ids"],
+
+    "@avazal/jobs": ["@avazal/jobs@workspace:packages/jobs"],
 
     "@avazal/mail": ["@avazal/mail@workspace:packages/mail"],
 

@@ -1,0 +1,161 @@
+import { expect } from "bun:test";
+import { it } from "@avazal/testing/effect-test";
+import { TestQueue } from "@avazal/testing/test-queue";
+import { GetQueueAttributesCommand } from "@aws-sdk/client-sqs";
+import { Clock, Duration, Effect } from "effect";
+import { type Delivery, JobQueue, Outcome } from "../src/job-queue";
+import { TestJobQueue } from "../src/test-job-queue";
+
+const QueueLive = TestJobQueue;
+
+const wait = (millis: number) =>
+  Effect.promise(() => new Promise((resolve) => setTimeout(resolve, millis)));
+
+const until = (check: Effect.Effect<boolean>, timeoutMillis = 15_000) =>
+  Effect.gen(function* () {
+    const start = Date.now();
+    while (!(yield* check)) {
+      if (Date.now() - start > timeoutMillis) {
+        return yield* Effect.die("condition not met in time");
+      }
+      yield* wait(100);
+    }
+  });
+
+const send = (groupId: string, body: string) =>
+  Effect.flatMap(JobQueue, (queue) =>
+    queue.send({ groupId, deduplicationId: `${groupId}:${body}`, body })
+  );
+
+it.live(QueueLive)("JobQueueSqs over LocalStack", (it) => {
+  it.effect("runs one group in order and separate groups in parallel", () =>
+    Effect.gen(function* () {
+      const queue = yield* JobQueue;
+      const log: string[] = [];
+      let running = 0;
+      let peak = 0;
+      const perGroup = new Map<string, number>();
+      let groupPeak = 0;
+      const handle = (delivery: Delivery) =>
+        Effect.gen(function* () {
+          running += 1;
+          peak = Math.max(peak, running);
+          const inGroup = (perGroup.get(delivery.groupId) ?? 0) + 1;
+          perGroup.set(delivery.groupId, inGroup);
+          groupPeak = Math.max(groupPeak, inGroup);
+          yield* wait(150);
+          log.push(delivery.body);
+          perGroup.set(delivery.groupId, inGroup - 1);
+          running -= 1;
+          return Outcome.Done();
+        });
+
+      for (const body of ["a1", "a2", "a3"]) {
+        yield* send("order-a", body);
+      }
+      for (const body of ["b1", "b2"]) {
+        yield* send("order-b", body);
+      }
+      yield* Effect.forkScoped(queue.consume(handle));
+      yield* until(Effect.sync(() => log.length === 5));
+
+      expect(log.filter((body) => body.startsWith("a"))).toEqual([
+        "a1",
+        "a2",
+        "a3",
+      ]);
+      expect(log.filter((body) => body.startsWith("b"))).toEqual(["b1", "b2"]);
+      expect(groupPeak).toBe(1);
+      expect(peak).toBe(2);
+    }).pipe(Effect.scoped)
+  );
+
+  it.effect("defers a message by the requested time", () =>
+    Effect.gen(function* () {
+      const queue = yield* JobQueue;
+      const seen: number[] = [];
+      const handle = () =>
+        Effect.gen(function* () {
+          seen.push(yield* Clock.currentTimeMillis);
+          return seen.length === 1
+            ? Outcome.Defer(Duration.seconds(3))
+            : Outcome.Done();
+        });
+
+      yield* send("defer", "d1");
+      yield* Effect.forkScoped(queue.consume(handle));
+      yield* until(Effect.sync(() => seen.length === 2));
+
+      expect((seen[1] ?? 0) - (seen[0] ?? 0)).toBeGreaterThanOrEqual(2900);
+    }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "re-sends a message deferred repeatedly instead of dead-lettering it",
+    () =>
+      Effect.gen(function* () {
+        const queue = yield* JobQueue;
+        const { client, deadLetterQueueUrl } = yield* TestQueue;
+        let attempts = 0;
+        const handle = () =>
+          Effect.sync(() => {
+            attempts += 1;
+            return attempts <= 6
+              ? Outcome.Defer(Duration.seconds(1))
+              : Outcome.Done();
+          });
+
+        yield* send("deferred", "d-many");
+        yield* Effect.forkScoped(queue.consume(handle));
+        yield* until(
+          Effect.sync(() => attempts >= 7),
+          30_000
+        );
+        const dead = yield* Effect.promise(() =>
+          client.send(
+            new GetQueueAttributesCommand({
+              QueueUrl: deadLetterQueueUrl,
+              AttributeNames: ["ApproximateNumberOfMessages"],
+            })
+          )
+        );
+
+        expect(attempts).toBeGreaterThanOrEqual(7);
+        expect(dead.Attributes?.ApproximateNumberOfMessages).toBe("0");
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect("moves a message that keeps failing to the dead-letter queue", () =>
+    Effect.gen(function* () {
+      const queue = yield* JobQueue;
+      const { client, deadLetterQueueUrl } = yield* TestQueue;
+      let receives = 0;
+      const handle = () =>
+        Effect.suspend(() => {
+          receives += 1;
+          return Effect.fail("poison");
+        });
+      const deadLetters = Effect.promise(() =>
+        client.send(
+          new GetQueueAttributesCommand({
+            QueueUrl: deadLetterQueueUrl,
+            AttributeNames: ["ApproximateNumberOfMessages"],
+          })
+        )
+      ).pipe(
+        Effect.map((output) =>
+          Number(output.Attributes?.ApproximateNumberOfMessages ?? 0)
+        )
+      );
+
+      yield* send("poison", "p1");
+      yield* Effect.forkScoped(queue.consume(handle));
+      yield* until(
+        Effect.map(deadLetters, (count) => count === 1),
+        25_000
+      );
+
+      expect([4, 5]).toContain(receives);
+    }).pipe(Effect.scoped)
+  );
+});

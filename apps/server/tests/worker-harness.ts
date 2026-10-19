@@ -1,0 +1,159 @@
+import { Auth } from "@avazal/auth";
+import { AuthConfig } from "@avazal/auth/config";
+import { OrganizationSeeder } from "@avazal/auth/organization-seeder";
+import { Database } from "@avazal/db/client";
+import { mailAccount, mailEvent, mailSyncState, user } from "@avazal/db/schema";
+import { EmailLive } from "@avazal/email";
+import { EmailConfig } from "@avazal/email/config";
+import { GmailConfig } from "@avazal/gmail/config";
+import { GmailQuotaLive } from "@avazal/gmail/quota";
+import { GmailFake, GmailFakeLive } from "@avazal/gmail-fake";
+import { TestJobQueue } from "@avazal/jobs/test-job-queue";
+import type { MailAccountId } from "@avazal/mail/account";
+import {
+  browserSession,
+  signUpWithOrganization,
+} from "@avazal/testing/auth-session";
+import { TestDatabase } from "@avazal/testing/test-database";
+import { FetchHttpClient } from "@effect/platform";
+import { asc, eq } from "drizzle-orm";
+import { Effect, Layer, Option, Redacted } from "effect";
+import { MailLive } from "../src/mail-live";
+import { MailWorkerLive } from "../src/worker/worker-live";
+
+const API_ORIGIN = "http://127.0.0.1:3003";
+const WEB_URL = "http://localhost:3005";
+
+const FakeConfigs = Layer.effectContext(
+  Effect.map(GmailFake, (fake) =>
+    Layer.mergeAll(
+      Layer.succeed(GmailConfig, {
+        gmailApiUrl: fake.baseUrl,
+        pubsubTopic: "projects/test/topics/gmail",
+      }),
+      Layer.succeed(AuthConfig, {
+        github: undefined,
+        google: undefined,
+        gmail: {
+          clientId: "test-client",
+          clientSecret: Redacted.make("test-secret"),
+          authorizationUrl: `${fake.baseUrl}/o/oauth2/v2/auth`,
+          tokenUrl: fake.tokenUrl,
+          userInfoUrl: `${fake.baseUrl}/userinfo`,
+        },
+        secret: Redacted.make("test-secret-at-least-32-characters-long"),
+        trustedOrigins: [WEB_URL],
+        url: API_ORIGIN,
+      })
+    )
+  ).pipe(Effect.flatMap(Layer.build), Effect.scoped)
+);
+
+const Infrastructure = Layer.mergeAll(
+  FakeConfigs,
+  EmailLive.pipe(
+    Layer.provide(
+      Layer.succeed(EmailConfig, {
+        apiKey: Option.none(),
+        appName: "Avazal",
+        from: "Avazal <test@example.com>",
+      })
+    )
+  ),
+  Layer.succeed(OrganizationSeeder, { seed: async () => undefined }),
+  GmailQuotaLive,
+  FetchHttpClient.layer,
+  TestJobQueue
+).pipe(Layer.provideMerge(Layer.mergeAll(TestDatabase, GmailFakeLive)));
+
+export const WorkerHarness = MailWorkerLive.pipe(
+  Layer.provideMerge(MailLive),
+  Layer.provideMerge(Infrastructure)
+);
+
+export const wait = (millis: number) =>
+  Effect.promise(() => new Promise((resolve) => setTimeout(resolve, millis)));
+
+export const eventually = <A, R>(
+  probe: Effect.Effect<A, never, R>,
+  done: (value: A) => boolean,
+  timeoutMillis = 15_000
+) =>
+  Effect.gen(function* () {
+    const start = Date.now();
+    for (;;) {
+      const value = yield* probe;
+      if (done(value)) {
+        return value;
+      }
+      if (Date.now() - start > timeoutMillis) {
+        return yield* Effect.die(
+          `condition not met: ${JSON.stringify(value, (_, v) => (typeof v === "bigint" ? v.toString() : v))}`
+        );
+      }
+      yield* wait(100);
+    }
+  });
+
+export const connect = (slug: string) =>
+  Effect.gen(function* () {
+    const auth = yield* Auth;
+    const db = yield* Database;
+    const session = browserSession(
+      (request) => auth.handler(request),
+      API_ORIGIN,
+      WEB_URL
+    );
+    yield* signUpWithOrganization(session, `${slug}@acme.test`);
+    yield* Effect.promise(async () => {
+      const started = await session.post("/api/auth/oauth2/link", {
+        providerId: "gmail",
+        callbackURL: `${WEB_URL}/inbox`,
+      });
+      const { url } = (await started.json()) as { url: string };
+      const state = new URL(url).searchParams.get("state") ?? "";
+      await session.get(
+        `/api/auth/oauth2/callback/gmail?code=${slug}&state=${state}`
+      );
+    });
+    const [row] = yield* Effect.promise(() =>
+      db
+        .select({ id: mailAccount.id })
+        .from(mailAccount)
+        .innerJoin(user, eq(user.id, mailAccount.userId))
+        .where(eq(user.email, `${slug}@acme.test`))
+    );
+    return row?.id as MailAccountId;
+  });
+
+export const events = (accountId: MailAccountId) =>
+  Effect.flatMap(Database, (db) =>
+    Effect.promise(() =>
+      db
+        .select({
+          seq: mailEvent.seq,
+          type: mailEvent.type,
+          payload: mailEvent.payload,
+        })
+        .from(mailEvent)
+        .where(eq(mailEvent.accountId, accountId))
+        .orderBy(asc(mailEvent.seq))
+    )
+  );
+
+export const accountState = (accountId: MailAccountId) =>
+  Effect.flatMap(Database, (db) =>
+    Effect.promise(async () => {
+      const [row] = await db
+        .select({
+          status: mailAccount.status,
+          cursor: mailSyncState.cursor,
+          backfillCompletedAt: mailSyncState.backfillCompletedAt,
+          watchExpiresAt: mailSyncState.watchExpiresAt,
+        })
+        .from(mailAccount)
+        .innerJoin(mailSyncState, eq(mailSyncState.accountId, mailAccount.id))
+        .where(eq(mailAccount.id, accountId));
+      return row;
+    })
+  );

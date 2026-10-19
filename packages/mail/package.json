@@ -11,7 +11,12 @@
     "./mail-accounts": "./src/repositories/mail-accounts.ts",
     "./connect-mailbox": "./src/services/connect-mailbox.ts",
     "./mail-tokens": "./src/services/mail-tokens.ts",
-    "./mail-provider": "./src/ports/mail-provider.ts"
+    "./mail-provider": "./src/ports/mail-provider.ts",
+    "./jobs": "./src/domain/jobs.ts",
+    "./mail-store": "./src/repositories/mail-store.ts",
+    "./mail-jobs": "./src/services/mail-jobs.ts",
+    "./mail-sync": "./src/services/sync-mailbox.ts",
+    "./notify-mailbox": "./src/services/notify-mailbox.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",
@@ -22,6 +27,7 @@
     "@avazal/auth": "workspace:*",
     "@avazal/db": "workspace:*",
     "@avazal/ids": "workspace:*",
+    "@avazal/jobs": "workspace:*",
     "drizzle-orm": "catalog:",
     "effect": "catalog:"
   },

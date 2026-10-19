@@ -5,6 +5,7 @@ import { OrganizationSeeder } from "@avazal/auth/organization-seeder";
 import { EmailLive } from "@avazal/email";
 import { EmailConfig } from "@avazal/email/config";
 import { GmailFake, GmailFakeLive } from "@avazal/gmail-fake";
+import { TestJobQueue } from "@avazal/jobs/test-job-queue";
 import { browserSession } from "@avazal/testing/auth-session";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { Effect, Layer, Option, Redacted } from "effect";
@@ -13,6 +14,7 @@ import {
   AccountHooksLive,
   ConnectMailboxLive,
 } from "../src/services/connect-mailbox";
+import { MailJobsLive } from "../src/services/mail-jobs";
 import { MailTokensLive } from "../src/services/mail-tokens";
 
 const API_ORIGIN = "http://127.0.0.1:3003";
@@ -56,7 +58,8 @@ export const AuthHarness = MailTokensLive.pipe(
   Layer.provideMerge(AuthTest),
   Layer.provideMerge(AccountHooksLive),
   Layer.provideMerge(ConnectMailboxLive),
-  Layer.provideMerge(MailAccountsLive),
+  Layer.provideMerge(Layer.mergeAll(MailAccountsLive, MailJobsLive)),
+  Layer.provideMerge(TestJobQueue),
   Layer.provideMerge(Layer.mergeAll(TestDatabase, GmailFakeLive))
 );
 

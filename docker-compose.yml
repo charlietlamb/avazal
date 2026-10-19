@@ -28,8 +28,10 @@ services:
       AWS_DEFAULT_REGION: us-east-2
     ports:
       - "4566:4566"
+    volumes:
+      - ./docker/localstack/create-queues.sh:/etc/localstack/init/ready.d/create-queues.sh:ro
     healthcheck:
-      test: ["CMD-SHELL", "curl -sf localhost:4566/_localstack/health | grep -q '\"sqs\": \"\\(available\\|running\\)\"'"]
+      test: ["CMD-SHELL", "curl -sf localhost:4566/_localstack/init/ready | grep -q '\"completed\": true'"]
       interval: 5s
       timeout: 5s
       retries: 20

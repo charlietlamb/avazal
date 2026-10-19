@@ -1,0 +1,199 @@
+import { readFile } from "node:fs/promises";
+import { GmailNotification, NotifyMailbox } from "@avazal/mail/notify-mailbox";
+import {
+  HttpClient,
+  HttpClientRequest,
+  HttpClientResponse,
+} from "@effect/platform";
+import {
+  Cause,
+  Clock,
+  Config,
+  Context,
+  Effect,
+  Layer,
+  Option,
+  Redacted,
+  Ref,
+  Schema,
+} from "effect";
+import { importPKCS8, SignJWT } from "jose";
+
+const PUBSUB_SCOPE = "https://www.googleapis.com/auth/pubsub";
+const TOKEN_MARGIN_MS = 60_000;
+
+const ServiceAccount = Schema.parseJson(
+  Schema.Struct({
+    client_email: Schema.String,
+    private_key: Schema.Redacted(Schema.String),
+    token_uri: Schema.String,
+  })
+);
+
+const AccessToken = Schema.Struct({
+  access_token: Schema.String,
+  expires_in: Schema.Number,
+});
+
+const PullResponse = Schema.Struct({
+  receivedMessages: Schema.optionalWith(
+    Schema.Array(
+      Schema.Struct({
+        ackId: Schema.String,
+        message: Schema.Struct({ data: Schema.String }),
+      })
+    ),
+    { default: () => [] }
+  ),
+});
+
+const decodeNotification = Schema.decodeUnknownOption(
+  Schema.parseJson(GmailNotification)
+);
+
+export interface GmailPullConfigShape {
+  readonly apiUrl: string;
+  readonly credentialsFile: string;
+  readonly subscription: string;
+}
+
+export class GmailPullConfig extends Context.Tag(
+  "@avazal/server/GmailPullConfig"
+)<GmailPullConfig, Option.Option<GmailPullConfigShape>>() {}
+
+export const GmailPullConfigLive = Layer.effect(
+  GmailPullConfig,
+  Config.option(
+    Config.all({
+      subscription: Config.string("GMAIL_PULL_SUBSCRIPTION"),
+      credentialsFile: Config.string("GMAIL_PULL_CREDENTIALS_FILE"),
+      apiUrl: Config.string("PUBSUB_API_URL").pipe(
+        Config.withDefault("https://pubsub.googleapis.com")
+      ),
+    })
+  ).pipe(
+    Config.map(
+      Option.filter(
+        (config) =>
+          config.subscription.trim().length > 0 &&
+          config.credentialsFile.trim().length > 0
+      )
+    )
+  )
+);
+
+const tokenSource = (credentialsFile: string) =>
+  Effect.gen(function* () {
+    const http = yield* HttpClient.HttpClient;
+    const account = yield* Effect.promise(() =>
+      readFile(credentialsFile, "utf8")
+    ).pipe(Effect.flatMap(Schema.decodeUnknown(ServiceAccount)));
+    const key = yield* Effect.promise(() =>
+      importPKCS8(Redacted.value(account.private_key), "RS256")
+    );
+    const cache = yield* Ref.make<{ token: string; expiresAt: number }>({
+      token: "",
+      expiresAt: 0,
+    });
+    return Effect.gen(function* () {
+      const now = yield* Clock.currentTimeMillis;
+      const cached = yield* Ref.get(cache);
+      if (cached.expiresAt - TOKEN_MARGIN_MS > now) {
+        return cached.token;
+      }
+      const assertion = yield* Effect.promise(() =>
+        new SignJWT({ scope: PUBSUB_SCOPE })
+          .setProtectedHeader({ alg: "RS256" })
+          .setIssuer(account.client_email)
+          .setAudience(account.token_uri)
+          .setIssuedAt(Math.floor(now / 1000))
+          .setExpirationTime(Math.floor(now / 1000) + 3600)
+          .sign(key)
+      );
+      const granted = yield* http
+        .execute(
+          HttpClientRequest.post(account.token_uri).pipe(
+            HttpClientRequest.bodyUrlParams({
+              grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+              assertion,
+            })
+          )
+        )
+        .pipe(
+          Effect.flatMap(HttpClientResponse.filterStatusOk),
+          Effect.flatMap(HttpClientResponse.schemaBodyJson(AccessToken))
+        );
+      yield* Ref.set(cache, {
+        token: granted.access_token,
+        expiresAt: now + granted.expires_in * 1000,
+      });
+      return granted.access_token;
+    });
+  });
+
+const pullLoop = (config: GmailPullConfigShape) =>
+  Effect.gen(function* () {
+    const http = yield* HttpClient.HttpClient;
+    const notify = yield* NotifyMailbox;
+    const token = yield* tokenSource(config.credentialsFile);
+    const endpoint = `${config.apiUrl}/v1/${config.subscription}`;
+    const post = (action: string, body: unknown) =>
+      Effect.flatMap(token, (bearer) =>
+        http.execute(
+          HttpClientRequest.post(`${endpoint}:${action}`).pipe(
+            HttpClientRequest.bearerToken(bearer),
+            HttpClientRequest.bodyUnsafeJson(body)
+          )
+        )
+      ).pipe(Effect.flatMap(HttpClientResponse.filterStatusOk));
+
+    const pullOnce = Effect.gen(function* () {
+      const pulled = yield* post("pull", { maxMessages: 10 }).pipe(
+        Effect.flatMap(HttpClientResponse.schemaBodyJson(PullResponse))
+      );
+      for (const received of pulled.receivedMessages) {
+        const notification = decodeNotification(
+          Buffer.from(received.message.data, "base64").toString()
+        );
+        if (Option.isSome(notification)) {
+          yield* notify.notify(notification.value);
+        }
+      }
+      if (pulled.receivedMessages.length > 0) {
+        yield* post("acknowledge", {
+          ackIds: pulled.receivedMessages.map((received) => received.ackId),
+        });
+      }
+    });
+
+    yield* Effect.logInfo("gmail pull subscriber started");
+    return yield* pullOnce.pipe(
+      Effect.catchAll((error) =>
+        Effect.logWarning("gmail pull failed").pipe(
+          Effect.annotateLogs({ reason: String(error) }),
+          Effect.zipRight(Effect.sleep("5 seconds"))
+        )
+      ),
+      Effect.forever
+    );
+  });
+
+export const GmailPullLive = Layer.scopedDiscard(
+  Effect.gen(function* () {
+    const config = yield* GmailPullConfig;
+    if (Option.isNone(config)) {
+      return yield* Effect.logInfo("gmail pull subscriber disabled");
+    }
+    yield* Effect.forkScoped(
+      pullLoop(config.value).pipe(
+        Effect.catchAllCause((cause) =>
+          Cause.isInterruptedOnly(cause)
+            ? Effect.failCause(cause)
+            : Effect.logError("gmail pull subscriber restarting", cause)
+        ),
+        Effect.zipRight(Effect.sleep("5 seconds")),
+        Effect.forever
+      )
+    );
+  })
+);

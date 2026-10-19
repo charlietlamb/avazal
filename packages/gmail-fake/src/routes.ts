@@ -57,6 +57,7 @@ const queryBound = (query: string, operator: "after" | "before") => {
 
 const listMessages = (state: FakeState, url: URL) => {
   const labelIds = url.searchParams.getAll("labelIds");
+  const includeSpamTrash = url.searchParams.get("includeSpamTrash") === "true";
   const query = url.searchParams.get("q") ?? "";
   const after = queryBound(query, "after");
   const before = queryBound(query, "before");
@@ -64,6 +65,11 @@ const listMessages = (state: FakeState, url: URL) => {
     .newestFirst()
     .filter((message) =>
       labelIds.every((label) => message.labelIds.includes(label))
+    )
+    .filter(
+      (message) =>
+        includeSpamTrash ||
+        !message.labelIds.some((label) => label === "SPAM" || label === "TRASH")
     )
     .filter((message) => after === undefined || message.internalDate > after)
     .filter((message) => before === undefined || message.internalDate < before);

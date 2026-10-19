@@ -15,6 +15,13 @@
       "when": 1792361869702,
       "tag": "0001_mail_sync",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1792362508594,
+      "tag": "0002_mail_needs_body",
+      "breakpoints": true
     }
   ]
 }

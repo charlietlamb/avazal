@@ -8,7 +8,8 @@
     "./config": "./src/config.ts",
     "./organization-seeder": "./src/organization-seeder.ts",
     "./account-hooks": "./src/account-hooks.ts",
-    "./connections": "./src/connections.ts"
+    "./connections": "./src/connections.ts",
+    "./secret-box": "./src/secret-box.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",
