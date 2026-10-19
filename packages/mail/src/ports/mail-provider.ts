@@ -10,10 +10,31 @@ import type {
 
 export type Folder = "inbox" | "sent" | "drafts" | "spam" | "trash" | "archive";
 
+export const CAPTURED_HEADERS = [
+  "list-unsubscribe",
+  "list-id",
+  "precedence",
+  "auto-submitted",
+  "feedback-id",
+  "x-ses-outgoing",
+  "x-mailgun-sid",
+  "x-sg-eid",
+  "x-mc-user",
+  "x-campaign",
+  "reply-to",
+  "x-auto-response-suppress",
+  "message-id",
+  "in-reply-to",
+  "references",
+] as const;
+
 export interface ProviderMessage {
+  readonly cc: string;
   readonly folder: Folder;
   readonly from: string;
+  readonly headers: Readonly<Record<string, string>>;
   readonly internalDate: Date;
+  readonly labelIds: readonly string[];
   readonly providerMessageId: string;
   readonly providerThreadId: string;
   readonly snippet: string;

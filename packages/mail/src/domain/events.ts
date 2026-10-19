@@ -17,6 +17,7 @@ export const MailEvent = Schema.Union(
   messageEvent("message.synced"),
   messageEvent("message.ready"),
   messageEvent("message.deleted"),
+  messageEvent("message.classified"),
   Schema.TaggedStruct("mailbox.status_changed", {
     accountId: MailAccountId,
     status: MailAccountStatus,

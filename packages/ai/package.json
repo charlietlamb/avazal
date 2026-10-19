@@ -4,18 +4,38 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./facts": "./src/domain/facts.ts"
+    "./facts": "./src/domain/facts.ts",
+    "./jobs": "./src/domain/jobs.ts",
+    "./ai-queue": "./src/services/ai-queue.ts",
+    "./ai-store": "./src/repositories/ai-store.ts",
+    "./classify": "./src/services/classify.ts",
+    "./classify-facts": "./src/services/classify-facts.ts",
+    "./inbox": "./src/services/inbox.ts",
+    "./jev": "./src/services/jev.ts",
+    "./jev-memory": "./src/services/jev-memory.ts",
+    "./ready-messages": "./src/services/ready-messages-live.ts",
+    "./test-ai-queue": "./src/services/test-ai-queue.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",
     "typecheck": "tsc --project tsconfig.json --noEmit",
+    "eval:classify": "bun evals/run-classify.ts",
     "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts' --path-ignore-patterns='**/*.live.test.ts'"
   },
   "dependencies": {
+    "@avazal/auth": "workspace:*",
+    "@avazal/db": "workspace:*",
+    "@avazal/jobs": "workspace:*",
+    "@avazal/mail": "workspace:*",
     "@avazal/schema": "workspace:*",
+    "@effect/platform": "catalog:",
+    "drizzle-orm": "catalog:",
     "effect": "catalog:"
   },
   "devDependencies": {
+    "@avazal/gmail": "workspace:*",
+    "@avazal/gmail-fake": "workspace:*",
+    "@avazal/testing": "workspace:*",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
     "typescript": "catalog:"

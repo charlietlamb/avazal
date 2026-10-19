@@ -7,9 +7,11 @@ const base64Url = (text: string) => Buffer.from(text).toString("base64url");
 const headersOf = (message: StoredMessage) => [
   { name: "From", value: message.from },
   { name: "To", value: message.to },
+  ...(message.cc === undefined ? [] : [{ name: "Cc", value: message.cc }]),
   { name: "Subject", value: message.subject },
   { name: "Date", value: new Date(message.internalDate).toUTCString() },
   { name: "Message-ID", value: `<${message.id}@fake.gmail>` },
+  ...Object.entries(message.headers).map(([name, value]) => ({ name, value })),
 ];
 
 const textPart = (mimeType: string, partId: string, text: string) => ({

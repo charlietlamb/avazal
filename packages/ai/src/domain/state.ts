@@ -1,0 +1,51 @@
+import { excerpt } from "./excerpt";
+import type { Address, MessageFacts } from "./facts";
+
+const BODY_EXCERPT_CHARS = 4000;
+const EARLIER_EXCERPT_CHARS = 400;
+export const EARLIER_MESSAGES = 3;
+
+export type OwnerIn = "to" | "cc" | "none";
+
+const formatAddress = (address: Address) =>
+  address.name === undefined
+    ? address.email
+    : `${address.name} <${address.email}>`;
+
+const sameEmail = (owner: Address) => (address: Address) =>
+  address.email.toLowerCase() === owner.email.toLowerCase();
+
+const ownerIn = (facts: MessageFacts): OwnerIn => {
+  if (facts.to.some(sameEmail(facts.owner))) {
+    return "to";
+  }
+  return facts.cc.some(sameEmail(facts.owner)) ? "cc" : "none";
+};
+
+export const jevState = (facts: MessageFacts) => ({
+  account_owner: formatAddress(facts.owner),
+  relationship: {
+    is_known_contact: facts.relationship.isKnownContact,
+    sender_reply_count: facts.relationship.senderReplyCount,
+    user_started_thread: facts.relationship.userStartedThread,
+  },
+  email: {
+    from: formatAddress(facts.from),
+    to: facts.to.map(formatAddress),
+    cc: facts.cc.map(formatAddress),
+    owner_in: ownerIn(facts),
+    subject: facts.subject,
+    snippet: facts.snippet,
+    body_excerpt: excerpt(facts.body, BODY_EXCERPT_CHARS),
+  },
+  thread: {
+    owner_sent_last: facts.thread.ownerSentLast,
+    messages_before_email: facts.thread.earlier
+      .slice(-EARLIER_MESSAGES)
+      .map((message) => ({
+        from_owner: message.fromOwner,
+        from: message.from,
+        body_excerpt: excerpt(message.body, EARLIER_EXCERPT_CHARS),
+      })),
+  },
+});

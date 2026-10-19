@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   boolean,
   index,
+  jsonb,
   pgTable,
   text,
   unique,
@@ -21,6 +22,15 @@ export const mailMessage = pgTable(
     providerMessageId: text("provider_message_id").notNull(),
     fromAddress: text("from_address").notNull(),
     toAddress: text("to_address").notNull(),
+    ccAddress: text("cc_address").notNull().default(""),
+    headers: jsonb("headers")
+      .$type<Record<string, string>>()
+      .notNull()
+      .default({}),
+    providerLabels: text("provider_labels")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     subject: text("subject").notNull(),
     snippet: text("snippet").notNull(),
     internalDate: instant("internal_date").notNull(),

@@ -17,6 +17,7 @@
     "perf:push-probe": "bun scripts/perf/push-lane.ts"
   },
   "dependencies": {
+    "@avazal/ai": "workspace:*",
     "@avazal/auth": "workspace:*",
     "@avazal/db": "workspace:*",
     "@avazal/email": "workspace:*",

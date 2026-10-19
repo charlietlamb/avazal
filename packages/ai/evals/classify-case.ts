@@ -18,12 +18,11 @@ export const EvalLabel = Schema.Struct({
 });
 export type EvalLabel = typeof EvalLabel.Type;
 
-export const ClassifyExpectation = Schema.Struct({
+const ClassifyExpectation = Schema.Struct({
   tab: StoredTab,
   personWritten: Schema.Boolean,
   labels: Schema.optional(Schema.Array(Schema.String)),
 });
-export type ClassifyExpectation = typeof ClassifyExpectation.Type;
 
 export const ClassifyCase = Schema.Struct({
   id: Schema.String,

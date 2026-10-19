@@ -1,0 +1,154 @@
+import { makeConnectionsMemory } from "@avazal/auth/connections";
+import { makeSecretBox, SecretBox } from "@avazal/auth/secret-box";
+import { Database } from "@avazal/db/client";
+import { account } from "@avazal/db/schema";
+import { GmailConfig } from "@avazal/gmail/config";
+import { GmailProviderLive } from "@avazal/gmail/gmail-provider";
+import { GmailQuotaLive } from "@avazal/gmail/quota";
+import { GmailFake, GmailFakeLive } from "@avazal/gmail-fake";
+import { JobQueue, Outcome } from "@avazal/jobs";
+import { TestJobQueue } from "@avazal/jobs/test-job-queue";
+import type { MailAccountId } from "@avazal/mail/account";
+import { decodeMailJob } from "@avazal/mail/jobs";
+import { MailAccounts, MailAccountsLive } from "@avazal/mail/mail-accounts";
+import { MailJobsLive } from "@avazal/mail/mail-jobs";
+import { MailProvider } from "@avazal/mail/mail-provider";
+import { MailStore, MailStoreLive } from "@avazal/mail/mail-store";
+import { MailSync, MailSyncLive } from "@avazal/mail/mail-sync";
+import { MailTokensLive } from "@avazal/mail/mail-tokens";
+import type { ReadyMessages } from "@avazal/mail/ready-messages";
+import { seedOrganization } from "@avazal/testing/fixtures";
+import { TestDatabase } from "@avazal/testing/test-database";
+import { FetchHttpClient } from "@effect/platform";
+import { Effect, Layer, Redacted } from "effect";
+import { decodeAiJob } from "../src/domain/jobs";
+import { type AiStore, AiStoreLive } from "../src/repositories/ai-store";
+import { AiQueue } from "../src/services/ai-queue";
+import { Classifier, ClassifierLive } from "../src/services/classify";
+import { makeJevMemory } from "../src/services/jev-memory";
+import { TestAiQueue } from "../src/services/test-ai-queue";
+
+const connections = makeConnectionsMemory();
+
+export const jev = makeJevMemory((request) =>
+  Object.fromEntries(
+    Object.keys(request.questions).map((key) => [
+      key,
+      key === "from_person" ? 0.875 : 0.75,
+    ])
+  )
+);
+
+const GmailConfigFromFake = Layer.effect(
+  GmailConfig,
+  Effect.map(GmailFake, (fake) => ({
+    gmailApiUrl: fake.baseUrl,
+    pubsubTopic: "projects/test/topics/gmail-push",
+  }))
+);
+
+const Foundation = Layer.mergeAll(
+  TestDatabase,
+  GmailFakeLive,
+  TestJobQueue,
+  TestAiQueue,
+  Layer.succeed(
+    SecretBox,
+    makeSecretBox(Redacted.make("test-secret-at-least-32-characters-long"))
+  )
+);
+
+export const pipelineHarness = <E>(
+  ready: Layer.Layer<ReadyMessages, E, AiQueue | AiStore>
+) =>
+  Layer.mergeAll(MailSyncLive, ClassifierLive).pipe(
+    Layer.provideMerge(ready),
+    Layer.provideMerge(GmailProviderLive),
+    Layer.provideMerge(MailTokensLive),
+    Layer.provideMerge(
+      Layer.mergeAll(
+        connections.layer,
+        MailAccountsLive,
+        MailStoreLive,
+        MailJobsLive,
+        AiStoreLive,
+        GmailConfigFromFake,
+        GmailQuotaLive,
+        FetchHttpClient.layer,
+        jev.layer
+      )
+    ),
+    Layer.provideMerge(Foundation)
+  );
+
+export const connectAccount = (slug: string) =>
+  Effect.gen(function* () {
+    const fake = yield* GmailFake;
+    const db = yield* Database;
+    const mailboxes = yield* MailAccounts;
+    const { organizationId, userId } = yield* seedOrganization(slug);
+    const sub = `sub-${slug}`;
+    yield* Effect.promise(() =>
+      db.insert(account).values({
+        id: `acct_${slug}`,
+        accountId: sub,
+        providerId: "gmail",
+        userId,
+        createdAt: new Date(0),
+        updatedAt: new Date(0),
+      })
+    );
+    const accountId = (yield* mailboxes.create({
+      id: `macc_${slug}` as MailAccountId,
+      userId,
+      authAccountId: `acct_${slug}`,
+      provider: "gmail",
+      email: fake.emailAddress,
+      now: new Date(0),
+    })) as MailAccountId;
+    for (const signal of ["BackfillStarted", "BackfillCompleted"] as const) {
+      yield* mailboxes.applySignal(accountId, { _tag: signal }, new Date(0));
+    }
+    const token = yield* Effect.promise(async () => {
+      const response = await fetch(fake.tokenUrl, {
+        method: "POST",
+        body: new URLSearchParams({ grant_type: "authorization_code" }),
+      });
+      return ((await response.json()) as { access_token: string }).access_token;
+    });
+    connections.control.grant(sub, token);
+    const mailbox = (yield* MailProvider).mailbox(accountId, "realtime");
+    yield* (yield* MailStore).initCursor(
+      accountId,
+      (yield* Effect.orDie(mailbox.profile())).cursor,
+      new Date(0)
+    );
+    return { accountId, organizationId };
+  });
+
+export const runWorkers = Effect.gen(function* () {
+  const mailQueue = yield* JobQueue;
+  const aiQueue = yield* AiQueue;
+  const mailSync = yield* MailSync;
+  const classifier = yield* Classifier;
+  yield* Effect.forkScoped(
+    mailQueue.consume((delivery) =>
+      Effect.gen(function* () {
+        const job = yield* decodeMailJob(delivery.body);
+        if (job._tag === "HydrateMessages") {
+          yield* mailSync.hydrateMessages(job.accountId, job.messageIds);
+        }
+        return Outcome.Done();
+      })
+    )
+  );
+  yield* Effect.forkScoped(
+    aiQueue.consume((delivery) =>
+      Effect.gen(function* () {
+        const job = yield* decodeAiJob(delivery.body);
+        yield* classifier.classify(job.accountId, job.messageId);
+        return Outcome.Done();
+      })
+    )
+  );
+});

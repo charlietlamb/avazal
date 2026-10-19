@@ -1,0 +1,61 @@
+import type { ThreadMessage } from "@avazal/schema/mail-ai";
+
+export type MessageEntry =
+  | { readonly kind: "collapsed"; readonly message: ThreadMessage }
+  | { readonly kind: "fold"; readonly messages: readonly ThreadMessage[] }
+  | { readonly kind: "expanded"; readonly message: ThreadMessage };
+
+export type MessageLayout =
+  | { readonly kind: "solo"; readonly message: ThreadMessage }
+  | { readonly kind: "list"; readonly entries: readonly MessageEntry[] };
+
+const FOLD_AFTER = 3;
+
+const entryFor =
+  (open: ReadonlySet<string>) =>
+  (message: ThreadMessage): MessageEntry =>
+    open.has(message.id)
+      ? { kind: "expanded", message }
+      : { kind: "collapsed", message };
+
+const earlierEntries = (
+  earlier: readonly ThreadMessage[],
+  open: ReadonlySet<string>,
+  unfolded: boolean
+): readonly MessageEntry[] => {
+  const toEntry = entryFor(open);
+  const first = earlier[0];
+  const last = earlier.at(-1);
+  if (unfolded || earlier.length <= FOLD_AFTER || !first || !last) {
+    return earlier.map(toEntry);
+  }
+  return [
+    toEntry(first),
+    { kind: "fold", messages: earlier.slice(1, -1) },
+    toEntry(last),
+  ];
+};
+
+export const messageLayout = ({
+  messages,
+  open,
+  unfolded,
+}: {
+  readonly messages: readonly ThreadMessage[];
+  readonly open: ReadonlySet<string>;
+  readonly unfolded: boolean;
+}): MessageLayout => {
+  const newest = messages.at(-1);
+  if (!newest || messages.length === 1) {
+    return newest
+      ? { kind: "solo", message: newest }
+      : { kind: "list", entries: [] };
+  }
+  return {
+    kind: "list",
+    entries: [
+      ...earlierEntries(messages.slice(0, -1), open, unfolded),
+      { kind: "expanded", message: newest },
+    ],
+  };
+};

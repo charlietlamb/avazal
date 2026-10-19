@@ -1,6 +1,10 @@
+import { AiStoreLive } from "@avazal/ai/ai-store";
+import { InboxLive } from "@avazal/ai/inbox";
+import { TestAiQueue } from "@avazal/ai/test-ai-queue";
 import { Auth } from "@avazal/auth";
 import { AuthConfig } from "@avazal/auth/config";
 import { OrganizationSeeder } from "@avazal/auth/organization-seeder";
+import { SecretBoxLive } from "@avazal/auth/secret-box";
 import { Database } from "@avazal/db/client";
 import { mailAccount, mailEvent, mailSyncState, user } from "@avazal/db/schema";
 import { EmailLive } from "@avazal/email";
@@ -10,6 +14,7 @@ import { GmailQuotaLive } from "@avazal/gmail/quota";
 import { GmailFake, GmailFakeLive } from "@avazal/gmail-fake";
 import { TestJobQueue } from "@avazal/jobs/test-job-queue";
 import type { MailAccountId } from "@avazal/mail/account";
+import { ReadyMessagesNoop } from "@avazal/mail/ready-messages";
 import {
   browserSession,
   signUpWithOrganization,
@@ -66,7 +71,13 @@ const Infrastructure = Layer.mergeAll(
   TestJobQueue
 ).pipe(Layer.provideMerge(Layer.mergeAll(TestDatabase, GmailFakeLive)));
 
+const AiHarness = InboxLive.pipe(
+  Layer.provideMerge(Layer.mergeAll(AiStoreLive, TestAiQueue, SecretBoxLive)),
+  Layer.provideMerge(ReadyMessagesNoop)
+);
+
 export const ServicesHarness = MailLive.pipe(
+  Layer.provideMerge(AiHarness),
   Layer.provideMerge(Infrastructure)
 );
 

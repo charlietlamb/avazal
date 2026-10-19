@@ -2,6 +2,7 @@ import type { MailAccountId } from "@avazal/mail/account";
 import type { SyncCursor } from "@avazal/mail/cursor";
 import { AuthRevoked, CursorExpired, Transient } from "@avazal/mail/errors";
 import {
+  CAPTURED_HEADERS,
   MailProvider,
   type OutgoingMessage,
   type PageRequest,
@@ -39,8 +40,12 @@ import {
 } from "./wire";
 
 const API_PATH = "/gmail/v1/users/me";
-const METADATA_QUERY =
-  "format=metadata&metadataHeaders=From&metadataHeaders=To&metadataHeaders=Subject";
+const METADATA_QUERY = [
+  "format=metadata",
+  ...["From", "To", "Cc", "Subject", ...CAPTURED_HEADERS].map(
+    (name) => `metadataHeaders=${encodeURIComponent(name)}`
+  ),
+].join("&");
 const BATCH_BOUNDARY = "avazal_batch";
 
 const transientRetry = {

@@ -2,6 +2,7 @@ import { JobQueue, Outcome } from "@avazal/jobs";
 import { decodeMailJob, groupOf } from "@avazal/mail/jobs";
 import { MailSync } from "@avazal/mail/mail-sync";
 import { Config, Effect, Layer, Match } from "effect";
+import { AiWorkerLive } from "./ai-worker-live";
 import { GmailPullConfigLive, GmailPullLive } from "./gmail-pull";
 import { LocalSchedulesLive } from "./local-schedules";
 
@@ -46,6 +47,7 @@ export const WorkerLive = Layer.unwrapEffect(
       enabled
         ? Layer.mergeAll(
             MailWorkerLive,
+            AiWorkerLive,
             LocalSchedulesLive,
             GmailPullLive.pipe(Layer.provide(GmailPullConfigLive))
           )

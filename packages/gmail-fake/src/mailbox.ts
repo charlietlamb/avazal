@@ -1,5 +1,7 @@
 export interface FakeMessageInput {
+  readonly cc?: string;
   readonly from: string;
+  readonly headers?: Readonly<Record<string, string>>;
   readonly html?: string;
   readonly internalDate?: number;
   readonly labelIds?: readonly string[];
@@ -10,7 +12,9 @@ export interface FakeMessageInput {
 }
 
 export interface StoredMessage {
+  readonly cc: string | undefined;
   readonly from: string;
+  readonly headers: Readonly<Record<string, string>>;
   readonly historyId: number;
   readonly html: string | undefined;
   readonly id: string;
@@ -74,6 +78,8 @@ export class Mailbox {
       historyId,
       from: input.from,
       to: input.to ?? this.emailAddress,
+      cc: input.cc,
+      headers: input.headers ?? {},
       subject: input.subject,
       text: input.text,
       html: input.html,

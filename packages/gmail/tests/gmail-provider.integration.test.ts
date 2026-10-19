@@ -23,6 +23,11 @@ it.layer(ProviderHarness)("GmailProviderLive over GmailFake", (it) => {
 
       yield* fake.deliver({
         from: "Ada <ada@example.com>",
+        cc: "Bo <bo@example.com>",
+        headers: {
+          "List-Unsubscribe": "<mailto:unsubscribe@example.com>",
+          "X-Not-Captured": "ignored",
+        },
         subject: "Plain",
         text: "Plain body",
         internalDate: 1000,
@@ -52,6 +57,9 @@ it.layer(ProviderHarness)("GmailProviderLive over GmailFake", (it) => {
         {
           providerMessageId: "1800000002",
           providerThreadId: "1800000002",
+          cc: "",
+          headers: { "message-id": "<1800000002@fake.gmail>" },
+          labelIds: ["INBOX", "STARRED"],
           from: "Grace <grace@example.com>",
           to: "owner@example.com",
           subject: "Rich",
@@ -64,6 +72,12 @@ it.layer(ProviderHarness)("GmailProviderLive over GmailFake", (it) => {
         {
           providerMessageId: "1800000001",
           providerThreadId: "1800000001",
+          cc: "Bo <bo@example.com>",
+          headers: {
+            "message-id": "<1800000001@fake.gmail>",
+            "list-unsubscribe": "<mailto:unsubscribe@example.com>",
+          },
+          labelIds: ["INBOX", "UNREAD"],
           from: "Ada <ada@example.com>",
           to: "owner@example.com",
           subject: "Plain",

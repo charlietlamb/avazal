@@ -1,0 +1,354 @@
+import { expect } from "bun:test";
+import { makeSecretBox, SecretBox } from "@avazal/auth/secret-box";
+import { Database } from "@avazal/db/client";
+import { mailEvent, mailSyncState } from "@avazal/db/schema";
+import type { MailAccountId } from "@avazal/mail/account";
+import { MailStoreLive } from "@avazal/mail/mail-store";
+import { it } from "@avazal/testing/effect-test";
+import { TestDatabase } from "@avazal/testing/test-database";
+import { eq } from "drizzle-orm";
+import { Effect, Layer, Redacted } from "effect";
+import { AiStore, AiStoreLive } from "../src/repositories/ai-store";
+import { Classifier, ClassifierLive } from "../src/services/classify";
+import { JEV_MEMORY_MODEL, makeJevMemory } from "../src/services/jev-memory";
+import { classificationOf, deliver, eventsOf, seedAccount } from "./mail-seed";
+
+const answers: Record<string, Record<string, number>> = {
+  "Term sheet": { from_person: 0.875, needs_reply: 0.75 },
+  "Lunch?": { from_person: 0.875, needs_reply: 0.25 },
+};
+
+const jev = makeJevMemory((request) => {
+  const subject = (request.state as { email: { subject: string } }).email
+    .subject;
+  const scripted = answers[subject] ?? { from_person: 0.5, needs_reply: 0.5 };
+  return Object.fromEntries(
+    Object.keys(request.questions).map((key) => [key, scripted[key] ?? 0])
+  );
+});
+
+const Harness = ClassifierLive.pipe(
+  Layer.provideMerge(Layer.mergeAll(AiStoreLive, MailStoreLive, jev.layer)),
+  Layer.provideMerge(
+    Layer.succeed(
+      SecretBox,
+      makeSecretBox(Redacted.make("test-secret-at-least-32-characters-long"))
+    )
+  ),
+  Layer.provideMerge(TestDatabase)
+);
+
+const classify = (accountId: MailAccountId, messageId: string) =>
+  Effect.flatMap(Classifier, (classifier) =>
+    classifier.classify(accountId, messageId as never)
+  );
+
+const eventTypes = (accountId: MailAccountId) =>
+  Effect.map(eventsOf(accountId), (rows) => rows.map((row) => row.type));
+
+it.live(Harness)("Classifier", (it) => {
+  it.effect("asks Jev, stores the row, and appends message.classified", () =>
+    Effect.gen(function* () {
+      jev.reset();
+      const { accountId } = yield* seedAccount("person");
+      const messageId = yield* deliver(accountId, {
+        id: "p1",
+        threadId: "t1",
+        from: "Maya <maya@fund.example>",
+        subject: "Term sheet",
+        text: "Can you sign the term sheet by Friday?",
+      });
+
+      const result = yield* classify(accountId, messageId);
+
+      expect(result).toBe("classified");
+      expect(yield* classificationOf(messageId)).toEqual([
+        {
+          tab: "needs_reply",
+          source: "jev",
+          fromPerson: 0.875,
+          needsReply: 0.75,
+          model: JEV_MEMORY_MODEL,
+        },
+      ]);
+      expect(yield* eventsOf(accountId)).toEqual([
+        {
+          seq: 1,
+          type: "message.synced",
+          payload: { _tag: "message.synced", accountId, messageId },
+        },
+        {
+          seq: 2,
+          type: "message.ready",
+          payload: { _tag: "message.ready", accountId, messageId },
+        },
+        {
+          seq: 3,
+          type: "message.classified",
+          payload: { _tag: "message.classified", accountId, messageId },
+        },
+      ]);
+      const [call] = jev.calls();
+      expect(Object.keys(call?.questions ?? {})).toEqual([
+        "from_person",
+        "needs_reply",
+      ]);
+      expect(
+        (call?.state as { email: { body_excerpt: string; owner_in: string } })
+          .email
+      ).toEqual(
+        expect.objectContaining({
+          body_excerpt: "Can you sign the term sheet by Friday?",
+          owner_in: "to",
+        })
+      );
+    })
+  );
+
+  it.effect("a person not asking for a reply lands in other", () =>
+    Effect.gen(function* () {
+      const { accountId } = yield* seedAccount("lunch");
+      const messageId = yield* deliver(accountId, {
+        id: "l1",
+        threadId: "lt1",
+        from: "Sam <sam@friend.example>",
+        subject: "Lunch?",
+        text: "Had a great time at lunch.",
+      });
+
+      yield* classify(accountId, messageId);
+
+      expect((yield* classificationOf(messageId))[0]?.tab).toBe("other");
+    })
+  );
+
+  it.effect("a header rule hit stores updates with no Jev call", () =>
+    Effect.gen(function* () {
+      jev.reset();
+      const { accountId } = yield* seedAccount("rule");
+      const messageId = yield* deliver(accountId, {
+        id: "r1",
+        threadId: "rt1",
+        from: "Stripe <payouts@stripe.com>",
+        subject: "Your payout is on the way",
+        text: "A payout of $1,200 is on its way.",
+        headers: { "list-unsubscribe": "<mailto:u@stripe.com>" },
+      });
+
+      yield* classify(accountId, messageId);
+
+      expect(yield* classificationOf(messageId)).toEqual([
+        {
+          tab: "updates",
+          source: "rule",
+          fromPerson: null,
+          needsReply: null,
+          model: null,
+        },
+      ]);
+      expect(jev.calls()).toEqual([]);
+    })
+  );
+
+  it.effect("a sender override skips Jev and later clearing it asks Jev", () =>
+    Effect.gen(function* () {
+      jev.reset();
+      const store = yield* AiStore;
+      const { accountId, organizationId } = yield* seedAccount("override");
+      const messageId = yield* deliver(accountId, {
+        id: "o1",
+        threadId: "ot1",
+        from: "Maya <MAYA@fund.example>",
+        subject: "Term sheet",
+        text: "Sign please.",
+      });
+      const writeOverride = (
+        action: Parameters<typeof store.writeOverride>[0]["action"]
+      ) =>
+        store.writeOverride({
+          organizationId,
+          accountId,
+          senderEmail: "maya@fund.example",
+          action,
+          now: new Date(0),
+        });
+
+      yield* writeOverride({ _tag: "SkipInbox" });
+      yield* classify(accountId, messageId);
+      const skipped = yield* classificationOf(messageId);
+      const callsWhileSkipped = jev.calls().length;
+      yield* writeOverride({ _tag: "Move", tab: "other" });
+      yield* classify(accountId, messageId);
+      const moved = yield* classificationOf(messageId);
+      yield* writeOverride(null);
+      yield* classify(accountId, messageId);
+
+      expect(skipped).toEqual([
+        {
+          tab: "updates",
+          source: "override",
+          fromPerson: null,
+          needsReply: null,
+          model: null,
+        },
+      ]);
+      expect(callsWhileSkipped).toBe(0);
+      expect(moved[0]?.tab).toBe("other");
+      expect(yield* classificationOf(messageId)).toEqual([
+        {
+          tab: "needs_reply",
+          source: "jev",
+          fromPerson: 0.875,
+          needsReply: 0.75,
+          model: JEV_MEMORY_MODEL,
+        },
+      ]);
+      expect(jev.calls().length).toBe(1);
+      expect(yield* eventTypes(accountId)).toEqual([
+        "message.synced",
+        "message.ready",
+        "message.classified",
+        "message.classified",
+        "message.classified",
+      ]);
+    })
+  );
+
+  it.effect(
+    "duplicate Classify jobs leave one row and one message.classified",
+    () =>
+      Effect.gen(function* () {
+        jev.reset();
+        const { accountId } = yield* seedAccount("duplicate");
+        const sequential = yield* deliver(accountId, {
+          id: "d1",
+          threadId: "dt1",
+          from: "Maya <maya@fund.example>",
+          subject: "Term sheet",
+          text: "First copy.",
+        });
+        const concurrent = yield* deliver(accountId, {
+          id: "d2",
+          threadId: "dt2",
+          from: "Maya <maya@fund.example>",
+          subject: "Term sheet",
+          text: "Second copy.",
+        });
+
+        const first = yield* classify(accountId, sequential);
+        const second = yield* classify(accountId, sequential);
+        const racing = yield* Effect.all(
+          [classify(accountId, concurrent), classify(accountId, concurrent)],
+          { concurrency: 2 }
+        );
+        const events = yield* eventsOf(accountId);
+        const classifiedFor = (messageId: string) =>
+          events.filter(
+            (row) =>
+              row.type === "message.classified" &&
+              (row.payload as { messageId: string }).messageId === messageId
+          ).length;
+
+        expect([first, second]).toEqual(["classified", "unchanged"]);
+        expect([...racing].sort()).toEqual(["classified", "unchanged"]);
+        expect((yield* classificationOf(sequential)).length).toBe(1);
+        expect((yield* classificationOf(concurrent)).length).toBe(1);
+        expect(classifiedFor(sequential)).toBe(1);
+        expect(classifiedFor(concurrent)).toBe(1);
+      })
+  );
+
+  it.effect("retries a Jev 429 and then classifies", () =>
+    Effect.gen(function* () {
+      jev.reset();
+      const { accountId } = yield* seedAccount("overloaded");
+      const messageId = yield* deliver(accountId, {
+        id: "j1",
+        threadId: "jt1",
+        from: "Maya <maya@fund.example>",
+        subject: "Term sheet",
+        text: "Sign please.",
+      });
+      jev.overloadNext(1);
+
+      const result = yield* classify(accountId, messageId);
+
+      expect(result).toBe("classified");
+      expect(jev.statuses()).toEqual([429, 200]);
+      expect((yield* classificationOf(messageId))[0]?.tab).toBe("needs_reply");
+    })
+  );
+
+  it.effect(
+    "skips the owner's own mail and does not ask needs_reply after the owner replied",
+    () =>
+      Effect.gen(function* () {
+        jev.reset();
+        const { accountId } = yield* seedAccount("owner");
+        const inbound = yield* deliver(accountId, {
+          id: "w1",
+          threadId: "wt1",
+          from: "Maya <maya@fund.example>",
+          subject: "Lunch?",
+          text: "Lunch on Friday?",
+          minutesAgo: 30,
+        });
+        const reply = yield* deliver(accountId, {
+          id: "w2",
+          threadId: "wt1",
+          from: "Olive Owner <owner@acme.test>",
+          to: "Maya <maya@fund.example>",
+          subject: "Re: Lunch?",
+          text: "Yes!",
+          labelIds: ["SENT"],
+          minutesAgo: 20,
+        });
+
+        const ownResult = yield* classify(accountId, reply);
+        yield* classify(accountId, inbound);
+
+        expect(ownResult).toBe("skipped");
+        expect(yield* classificationOf(reply)).toEqual([]);
+        expect(jev.calls().map((call) => Object.keys(call.questions))).toEqual([
+          ["from_person"],
+        ]);
+        expect((yield* classificationOf(inbound))[0]?.needsReply).toBeNull();
+      })
+  );
+
+  it.effect("the row and the event commit together or not at all", () =>
+    Effect.gen(function* () {
+      const db = yield* Database;
+      const { accountId, organizationId } = yield* seedAccount("atomic");
+      const messageId = yield* deliver(accountId, {
+        id: "a1",
+        threadId: "at1",
+        from: "Maya <maya@fund.example>",
+        subject: "Term sheet",
+        text: "Sign please.",
+      });
+      yield* Effect.promise(() =>
+        db.insert(mailEvent).values({
+          accountId,
+          organizationId,
+          seq: 3,
+          type: "message.synced",
+          payload: {},
+          createdAt: new Date(0),
+        })
+      );
+
+      const failed = yield* Effect.exit(classify(accountId, messageId));
+      const [state] = yield* Effect.promise(() =>
+        db
+          .select({ last: mailSyncState.lastEventSeq })
+          .from(mailSyncState)
+          .where(eq(mailSyncState.accountId, accountId))
+      );
+
+      expect(failed._tag).toBe("Failure");
+      expect(yield* classificationOf(messageId)).toEqual([]);
+      expect(state?.last).toBe(2);
+    })
+  );
+});

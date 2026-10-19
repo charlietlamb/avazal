@@ -8,11 +8,14 @@ import {
 import { Effect, Layer } from "effect";
 import { AuthenticationLive } from "./mail/authentication";
 import { listEvents, streamEvents } from "./mail/events";
-import { listThreads } from "./mail/threads";
+import { getThread, listThreads, setSenderOverride } from "./mail/threads";
 import { gmailPush } from "./webhooks/gmail";
 
 const InboxLive = HttpApiBuilder.group(AvazalApi, "inbox", (handlers) =>
-  handlers.handle("threads", listThreads)
+  handlers
+    .handle("threads", listThreads)
+    .handle("thread", getThread)
+    .handle("senderOverride", setSenderOverride)
 );
 
 const MailEventsLive = HttpApiBuilder.group(

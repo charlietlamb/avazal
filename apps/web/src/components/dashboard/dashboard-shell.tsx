@@ -7,9 +7,6 @@ export function DashboardShell({ children }: { readonly children: ReactNode }) {
     <div className="min-h-svh bg-background text-foreground">
       <SiteHeader />
       <nav className="flex gap-4 border-border border-b px-6 py-3 text-sm lg:px-[72px]">
-        <Link activeProps={{ className: "font-medium" }} to="/">
-          Overview
-        </Link>
         <Link activeProps={{ className: "font-medium" }} to="/inbox">
           Inbox
         </Link>

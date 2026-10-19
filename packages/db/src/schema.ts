@@ -1,3 +1,5 @@
+import { mailClassification } from "./schema/ai/classifications";
+import { senderOverride } from "./schema/ai/sender-overrides";
 import { account } from "./schema/auth/accounts";
 import { invitation } from "./schema/auth/invitations";
 import { member } from "./schema/auth/members";
@@ -14,6 +16,8 @@ import { mailMessage } from "./schema/mail/messages";
 import { mailSyncState } from "./schema/mail/sync-states";
 import { mailThread } from "./schema/mail/threads";
 
+export { mailClassification } from "./schema/ai/classifications";
+export { senderOverride } from "./schema/ai/sender-overrides";
 export { account } from "./schema/auth/accounts";
 export { invitation } from "./schema/auth/invitations";
 export { member } from "./schema/auth/members";
@@ -46,4 +50,6 @@ export const schema = {
   mailMessageLabel,
   mailSyncState,
   mailThread,
+  mailClassification,
+  senderOverride,
 };

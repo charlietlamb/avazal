@@ -25,6 +25,7 @@
       "name": "@avazal/server",
       "version": "0.0.0",
       "dependencies": {
+        "@avazal/ai": "workspace:*",
         "@avazal/auth": "workspace:*",
         "@avazal/db": "workspace:*",
         "@avazal/email": "workspace:*",
@@ -85,10 +86,19 @@
       "name": "@avazal/ai",
       "version": "0.0.0",
       "dependencies": {
+        "@avazal/auth": "workspace:*",
+        "@avazal/db": "workspace:*",
+        "@avazal/jobs": "workspace:*",
+        "@avazal/mail": "workspace:*",
         "@avazal/schema": "workspace:*",
+        "@effect/platform": "catalog:",
+        "drizzle-orm": "catalog:",
         "effect": "catalog:",
       },
       "devDependencies": {
+        "@avazal/gmail": "workspace:*",
+        "@avazal/gmail-fake": "workspace:*",
+        "@avazal/testing": "workspace:*",
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
         "typescript": "catalog:",
@@ -220,6 +230,7 @@
         "effect": "catalog:",
       },
       "devDependencies": {
+        "@types/bun": "catalog:",
         "typescript": "catalog:",
       },
     },
