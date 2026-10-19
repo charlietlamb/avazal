@@ -119,7 +119,7 @@ test("summarises the selected tab when nothing is open", () => {
     hints: intro.hints.map((hint) => hint.label),
   }).toEqual({
     title: "4 need a reply",
-    subtitle: "2 waiting on others · 1 update",
+    subtitle: "2 waiting on others · 1 update needs no reply",
     hints: ["Open first", "Move down / up", "Compose", "Command menu"],
   });
   expect(readerIntro("other", counts).title).toBe("Nothing else here");

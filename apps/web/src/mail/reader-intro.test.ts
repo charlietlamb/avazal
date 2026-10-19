@@ -24,7 +24,7 @@ describe("viewIntro", () => {
   test("an empty Needs reply reads as inbox zero", () => {
     expect(introFor("empty", { tab: "needs_reply" })).toEqual({
       title: "You're all caught up",
-      subtitle: "0 waiting on others · 0 updates",
+      subtitle: "0 waiting on others · 0 updates need no reply",
       hints: ["View waiting", "Skim updates", "Compose", "Command menu"],
     });
   });
