@@ -14,6 +14,7 @@ const THREADING_HEADERS = ["In-Reply-To", "References"] as const;
 export interface OutgoingRaw {
   readonly bcc: string | undefined;
   readonly cc: string | undefined;
+  readonly from: string | undefined;
   readonly headers: Readonly<Record<string, string>>;
   readonly html: string | undefined;
   readonly messageId: string | undefined;
@@ -116,6 +117,7 @@ export const parseOutgoing = (raw: string): OutgoingRaw => {
     to: optionalHeader(message, "to") ?? "",
     cc: optionalHeader(message, "cc"),
     bcc: optionalHeader(message, "bcc"),
+    from: optionalHeader(message, "from"),
     subject: optionalHeader(message, "subject") ?? "",
     messageId: message.headers.get("message-id"),
     headers: Object.fromEntries(

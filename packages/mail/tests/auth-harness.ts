@@ -16,6 +16,7 @@ import {
 } from "../src/services/connect-mailbox";
 import { MailJobsLive } from "../src/services/mail-jobs";
 import { MailTokensLive } from "../src/services/mail-tokens";
+import { MailboxReconnectsLive } from "../src/services/mailbox-reconnects";
 
 const API_ORIGIN = "http://127.0.0.1:3003";
 export const WEB_URL = "http://localhost:3005";
@@ -58,7 +59,9 @@ export const AuthHarness = MailTokensLive.pipe(
   Layer.provideMerge(AuthTest),
   Layer.provideMerge(AccountHooksLive),
   Layer.provideMerge(ConnectMailboxLive),
-  Layer.provideMerge(Layer.mergeAll(MailAccountsLive, MailJobsLive)),
+  Layer.provideMerge(
+    Layer.mergeAll(MailAccountsLive, MailJobsLive, MailboxReconnectsLive)
+  ),
   Layer.provideMerge(TestJobQueue),
   Layer.provideMerge(Layer.mergeAll(TestDatabase, GmailFakeLive))
 );

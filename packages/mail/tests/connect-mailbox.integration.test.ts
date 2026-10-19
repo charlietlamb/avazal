@@ -6,10 +6,11 @@ import { GmailFake } from "@avazal/gmail-fake";
 import { signUp } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
-import { Effect } from "effect";
+import { Chunk, Effect, PubSub, Queue } from "effect";
 import { toMailAccountId } from "../src/domain/account";
 import { MailAccounts } from "../src/repositories/mail-accounts";
 import { MailTokens } from "../src/services/mail-tokens";
+import { MailboxReconnects } from "../src/services/mailbox-reconnects";
 import { AuthHarness, browser, linkGmail, WEB_URL } from "./auth-harness";
 
 const rows = Effect.flatMap(Database, (db) =>
@@ -82,11 +83,15 @@ it.live(AuthHarness)("Better Auth gmail connection", (it) => {
         },
       ]);
 
+      const reconnects = yield* PubSub.subscribe(yield* MailboxReconnects);
       yield* linkGmail(session);
       const relinked = yield* rows;
 
       expect(relinked.accounts.length).toBe(1);
       expect(relinked.mailboxes.map((row) => row.id)).toEqual([mailboxId]);
+      expect(Chunk.toReadonlyArray(yield* Queue.takeAll(reconnects))).toEqual([
+        mailboxId,
+      ]);
 
       for (const signal of ["BackfillStarted", "BackfillCompleted"] as const) {
         yield* mailboxes.applySignal(mailboxId, { _tag: signal }, new Date());
@@ -125,7 +130,7 @@ it.live(AuthHarness)("Better Auth gmail connection", (it) => {
           status,
         }))
       ).toEqual([{ authAccountId: null, status: "Disconnected" }]);
-    })
+    }).pipe(Effect.scoped)
   );
 });
 

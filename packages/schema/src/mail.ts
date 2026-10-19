@@ -35,6 +35,7 @@ import {
   ThreadRow,
 } from "./mail-ai";
 import { InvalidSendTime, SendAccepted, SendOptions } from "./outbox";
+import { ComposeSenders, InvalidSender } from "./send-as";
 
 export interface Session {
   readonly organizationId: string;
@@ -320,6 +321,17 @@ export class ComposeApi extends HttpApiGroup.make("compose")
       .addError(HttpApiError.NotFound)
   )
   .add(
+    HttpApiEndpoint.get("senders", "/v1/mail/send-as")
+      .setUrlParams(
+        Schema.Struct({ accountId: Schema.optional(Schema.String) })
+      )
+      .addSuccess(ComposeSenders)
+      .addError(NoMailbox)
+      .addError(ReconnectRequired)
+      .addError(RateLimited)
+      .addError(ServerUnreachable)
+  )
+  .add(
     HttpApiEndpoint.post("send", "/v1/mail/compose/:composeId/send")
       .setPath(ComposePath)
       .setPayload(SendOptions)
@@ -327,6 +339,7 @@ export class ComposeApi extends HttpApiGroup.make("compose")
       .addError(HttpApiError.NotFound)
       .addError(HttpApiError.Conflict)
       .addError(InvalidRecipients)
+      .addError(InvalidSender)
       .addError(InvalidSendTime)
       .addError(NoMailbox)
       .addError(ReconnectRequired)

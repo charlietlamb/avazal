@@ -92,7 +92,11 @@ export const SendAsList = Schema.Struct({
     Schema.Array(
       Schema.Struct({
         sendAsEmail: Schema.String,
+        displayName: Schema.optionalWith(Schema.String, {
+          default: () => "",
+        }),
         signature: Schema.optional(Schema.String),
+        verificationStatus: Schema.optional(Schema.String),
         isDefault: Schema.optionalWith(Schema.Boolean, {
           default: () => false,
         }),
@@ -104,6 +108,8 @@ export const SendAsList = Schema.Struct({
     { default: () => [] }
   ),
 });
+
+export type SendAsEntry = (typeof SendAsList.Type)["sendAs"][number];
 
 export const SentList = Schema.Struct({
   messages: Schema.optionalWith(Schema.Array(Sent), { default: () => [] }),

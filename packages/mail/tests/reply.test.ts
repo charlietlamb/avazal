@@ -28,13 +28,16 @@ const message = (overrides: Partial<RecipientMessage>): RecipientMessage => ({
 describe("replyRecipients", () => {
   test("replies to all: sender plus other To in To, other Cc in Cc, never the owner, no duplicates", () => {
     expect(
-      replyRecipients(OWNER, [
-        message({
-          toAddress:
-            "Olive <OLIVE@acme.test>, Sam <sam@acme.test>, maya@fund.example",
-          ccAddress: `"Lee, Jo" <jo@fund.example>, sam@acme.test, ${OWNER}`,
-        }),
-      ])
+      replyRecipients(
+        [OWNER],
+        [
+          message({
+            toAddress:
+              "Olive <OLIVE@acme.test>, Sam <sam@acme.test>, maya@fund.example",
+            ccAddress: `"Lee, Jo" <jo@fund.example>, sam@acme.test, ${OWNER}`,
+          }),
+        ]
+      )
     ).toEqual({
       to: [
         recipient("maya@fund.example", "Maya Chen"),
@@ -46,46 +49,74 @@ describe("replyRecipients", () => {
 
   test("uses Reply-To for the sender slot", () => {
     expect(
-      replyRecipients(OWNER, [
-        message({ headers: { "reply-to": "Desk <desk@fund.example>" } }),
-      ])
+      replyRecipients(
+        [OWNER],
+        [message({ headers: { "reply-to": "Desk <desk@fund.example>" } })]
+      )
     ).toEqual({ to: [recipient("desk@fund.example", "Desk")], cc: [] });
   });
 
   test("answers the latest inbound message even when the owner wrote after it", () => {
     expect(
-      replyRecipients(OWNER, [
-        message({ fromAddress: "bo@x.example" }),
-        message({
-          fromOwner: true,
-          fromAddress: OWNER,
-          toAddress: "bo@x.example",
-        }),
-      ])
+      replyRecipients(
+        [OWNER],
+        [
+          message({ fromAddress: "bo@x.example" }),
+          message({
+            fromOwner: true,
+            fromAddress: OWNER,
+            toAddress: "bo@x.example",
+          }),
+        ]
+      )
     ).toEqual({ to: [recipient("bo@x.example")], cc: [] });
   });
 
   test("an owner-only thread goes back to the owner's own recipients", () => {
     expect(
-      replyRecipients(OWNER, [
-        message({
-          fromOwner: true,
-          fromAddress: OWNER,
-          toAddress: "bo@x.example",
-          ccAddress: "lin@x.example",
-        }),
-      ])
+      replyRecipients(
+        [OWNER],
+        [
+          message({
+            fromOwner: true,
+            fromAddress: OWNER,
+            toAddress: "bo@x.example",
+            ccAddress: "lin@x.example",
+          }),
+        ]
+      )
     ).toEqual({
       to: [recipient("bo@x.example")],
       cc: [recipient("lin@x.example")],
     });
   });
 
+  test("reply-all excludes every alias of the owner, not just the primary", () => {
+    expect(
+      replyRecipients(
+        [OWNER, "sales@acme.test", "olive@acme.example"],
+        [
+          message({
+            toAddress: "Sales <SALES@acme.test>, sam@acme.test",
+            ccAddress: `olive@acme.example, ${OWNER}, jo@fund.example`,
+          }),
+        ]
+      )
+    ).toEqual({
+      to: [
+        recipient("maya@fund.example", "Maya Chen"),
+        recipient("sam@acme.test"),
+      ],
+      cc: [recipient("jo@fund.example")],
+    });
+  });
+
   test("drops addresses that are not sendable", () => {
     expect(
-      replyRecipients(OWNER, [
-        message({ toAddress: `${OWNER}, undisclosed-recipients:;` }),
-      ])
+      replyRecipients(
+        [OWNER],
+        [message({ toAddress: `${OWNER}, undisclosed-recipients:;` })]
+      )
     ).toEqual({ to: [recipient("maya@fund.example", "Maya Chen")], cc: [] });
   });
 });

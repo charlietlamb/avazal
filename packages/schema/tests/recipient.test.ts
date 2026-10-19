@@ -141,8 +141,15 @@ describe("RecipientInput", () => {
     ]);
     expect(Schema.encodeSync(ComposeFields)(decoded)).toEqual({
       ...wire,
+      from: null,
       to: ["Ada <ada@example.com>"],
     });
+    expect(
+      Schema.decodeUnknownSync(ComposeFields)({
+        ...wire,
+        from: " Sales@Example.com ",
+      }).from
+    ).toBe(EmailAddress.make("sales@example.com"));
     expect(
       Either.isLeft(
         Schema.decodeUnknownEither(ComposeFields)({ ...wire, cc: ["nobody"] })

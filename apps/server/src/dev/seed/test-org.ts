@@ -182,6 +182,7 @@ export const seedTestOrg = Effect.gen(function* () {
         id: yield* makeBrandedId(ComposeDraftId, "mcmp"),
         accountId: account.accountId,
         fields: {
+          from: null,
           to: draft.to.map(seedRecipient),
           cc: [],
           bcc: [],

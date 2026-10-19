@@ -9,6 +9,7 @@ import type { SendOptions } from "@avazal/schema/outbox";
 import { Effect } from "effect";
 import {
   composeMissing,
+  composeSendersFailure,
   composeSendFailure,
   senderMissing,
 } from "./compose-errors";
@@ -82,4 +83,19 @@ export const sendCompose = ({
     Effect.catchAll(composeSendFailure),
     Effect.withSpan("ComposeApi.send"),
     Effect.annotateLogs({ composeId: path.composeId })
+  );
+
+export const sendersCompose = ({
+  urlParams,
+}: {
+  readonly urlParams: { readonly accountId?: string | undefined };
+}) =>
+  Effect.gen(function* () {
+    return yield* (yield* Compose).senders(
+      yield* CurrentSession,
+      urlParams.accountId
+    );
+  }).pipe(
+    Effect.catchAll(composeSendersFailure),
+    Effect.withSpan("ComposeApi.senders")
   );

@@ -41,7 +41,7 @@ const mailboxVia = (
     profile: via("profile"),
     pullChanges: via("pullChanges"),
     send: via("send"),
-    signature: via("signature"),
+    sendAs: via("sendAs"),
     stopWatch: via("stopWatch"),
   };
 };

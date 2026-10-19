@@ -8,9 +8,10 @@ import {
   user,
 } from "@avazal/db/schema";
 import { makeId } from "@avazal/ids";
-import { formatAddress } from "@avazal/schema/recipient";
+import { EmailAddress, formatAddress } from "@avazal/schema/recipient";
+import type { SendAsAliases } from "@avazal/schema/send-as";
 import { and, eq, sql } from "drizzle-orm";
-import { Clock, Duration, Effect, Option } from "effect";
+import { Clock, Duration, Effect, Option, Schema } from "effect";
 import type { MailAccountId } from "../domain/account";
 import type { SyncCursor } from "../domain/cursor";
 import { Transient } from "../domain/errors";
@@ -35,6 +36,8 @@ const snippetOf = (text: string) =>
 
 const optionalHeader = (name: string, value: string | undefined) =>
   value === undefined || value.trim() === "" ? {} : { [name]: value };
+
+const decodeEmail = Schema.decodeUnknown(EmailAddress);
 
 const addressHeader = (recipients: OutgoingEmail["cc"]) =>
   recipients.map(formatAddress).join(", ");
@@ -66,6 +69,29 @@ export const makeSandboxProvider = Effect.gen(function* () {
           ? Effect.succeed({ ...row, email: row.email ?? "" })
           : Effect.fail(new Transient({ reason: "sandbox account missing" }))
       )
+    );
+
+  const primaryAlias = (accountId: MailAccountId) =>
+    Effect.gen(function* () {
+      const { email, name, organization: company } = yield* owner(accountId);
+      const address = yield* decodeEmail(email).pipe(
+        Effect.mapError(
+          () => new Transient({ reason: "sandbox address invalid" })
+        )
+      );
+      const aliases: SendAsAliases = [
+        {
+          email: address,
+          displayName: name,
+          isDefault: true,
+          isPrimary: true,
+          signature: `${name}\n${company}`,
+        },
+      ];
+      return aliases;
+    }).pipe(
+      Effect.withSpan("SandboxProvider.sendAs"),
+      Effect.annotateLogs({ accountId })
     );
 
   const record = (accountId: MailAccountId, email: OutgoingEmail) =>
@@ -166,11 +192,7 @@ export const makeSandboxProvider = Effect.gen(function* () {
     modify: () => Effect.void,
     findByMessageId: (messageId) => findSent(accountId, messageId),
     send: (email) => record(accountId, email),
-    signature: () =>
-      Effect.map(
-        owner(accountId),
-        ({ name, organization: company }) => `${name}\n${company}`
-      ),
+    sendAs: () => primaryAlias(accountId),
   });
 
   return { mailbox } satisfies MailProviderShape;

@@ -1,0 +1,1 @@
+ALTER TABLE "mail_compose_drafts" ADD COLUMN "from_address" text;

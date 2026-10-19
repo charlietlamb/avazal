@@ -1,6 +1,12 @@
 import { Clock, Context, Duration, Effect, Layer, Runtime } from "effect";
 import { type FakeMessageInput, Mailbox, type StoredMessage } from "./mailbox";
-import { type FakeRequest, type FakeState, handle, subjectOf } from "./routes";
+import {
+  type FakeAlias,
+  type FakeRequest,
+  type FakeState,
+  handle,
+  subjectOf,
+} from "./routes";
 
 export interface GmailFakeShape {
   readonly baseUrl: string;
@@ -25,6 +31,7 @@ export interface GmailFakeShape {
   readonly requests: () => Effect.Effect<readonly FakeRequest[]>;
   readonly revokeToken: () => Effect.Effect<void>;
   readonly sent: () => Effect.Effect<readonly StoredMessage[]>;
+  readonly setAliases: (aliases: readonly FakeAlias[]) => Effect.Effect<void>;
   readonly setSignature: (html: string | null) => Effect.Effect<void>;
   readonly subject: string;
   readonly tokenUrl: string;
@@ -43,6 +50,7 @@ export const makeGmailFake = (emailAddress: string) =>
     const state: FakeState = {
       mailbox: new Mailbox(emailAddress),
       accessTokens: new Set(),
+      aliases: [],
       failures: [],
       requests: [],
       revoked: false,
@@ -96,6 +104,10 @@ export const makeGmailFake = (emailAddress: string) =>
         }),
       requests: () => Effect.sync(() => [...state.requests]),
       sent: () => Effect.sync(() => [...state.sent]),
+      setAliases: (aliases) =>
+        Effect.sync(() => {
+          state.aliases = aliases;
+        }),
       setSignature: (html) =>
         Effect.sync(() => {
           state.signature = html;

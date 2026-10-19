@@ -292,6 +292,7 @@ it.live(ServicesHarness, 90_000)("Compose through the outbox", (it) => {
         const compose = yield* Compose;
         const outbox = yield* Outbox;
         const draft = yield* compose.create(sender.owner, {
+          from: null,
           to: [{ email: EmailAddress.make("ada@example.com") }],
           cc: [],
           bcc: [],
@@ -334,6 +335,7 @@ it.live(ServicesHarness, 90_000)("Compose through the outbox", (it) => {
         const outbox = yield* Outbox;
         const repository = yield* OutboxRepository;
         const draft = yield* compose.create(sender.owner, {
+          from: null,
           to: [{ email: EmailAddress.make("ada@example.com") }],
           cc: [],
           bcc: [],

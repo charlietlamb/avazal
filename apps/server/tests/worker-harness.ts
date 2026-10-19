@@ -12,7 +12,6 @@ import type { Jev } from "@avazal/ai/jev";
 import { makeJevMemory } from "@avazal/ai/jev-memory";
 import { LabelStoreLive } from "@avazal/ai/label-store";
 import { MailSettingsLive } from "@avazal/ai/mail-settings";
-import { MailSignaturesLive } from "@avazal/ai/mail-signatures";
 import { OutboxSourcesLive } from "@avazal/ai/outbox-sources";
 import { ReadyMessagesLive } from "@avazal/ai/ready-messages";
 import { ReplySenderLive } from "@avazal/ai/send-reply";
@@ -37,6 +36,7 @@ import { OutboxLive } from "@avazal/mail/outbox";
 import { OutboxConfig } from "@avazal/mail/outbox-config";
 import { OutboxRepositoryLive } from "@avazal/mail/outbox-repository";
 import { ReadyMessagesNoop } from "@avazal/mail/ready-messages";
+import { SendAsLive } from "@avazal/mail/send-as";
 import { TestOutboxQueue } from "@avazal/mail/test-outbox-queue";
 import { browserSession, signUp } from "@avazal/testing/auth-session";
 import { TestDatabase } from "@avazal/testing/test-database";
@@ -140,7 +140,7 @@ const aiServices = (
         LabelStoreLive,
         DraftStoreLive,
         ComposeStoreLive,
-        MailSignaturesLive,
+        SendAsLive,
         draftModel.layer,
         TestAiQueue,
         SecretBoxLive,

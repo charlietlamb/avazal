@@ -33,6 +33,9 @@
     "./thread-actions": "./src/services/thread-actions.ts",
     "./routed-mail-provider": "./src/services/routed-mail-provider.ts",
     "./sandbox-provider": "./src/services/sandbox-provider.ts",
+    "./send-as": "./src/services/send-as.ts",
+    "./send-as-domain": "./src/domain/send-as.ts",
+    "./mailbox-reconnects": "./src/services/mailbox-reconnects.ts",
     "./thread-bodies": "./src/services/thread-bodies.ts"
   },
   "scripts": {

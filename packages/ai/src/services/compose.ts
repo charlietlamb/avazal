@@ -6,6 +6,8 @@ import type {
   MailboxNeedsReconnect,
 } from "@avazal/mail/outbox-domain";
 import { newMessageId, senderDomain } from "@avazal/mail/outgoing";
+import { SendAs } from "@avazal/mail/send-as";
+import { aliasSender, chooseAlias } from "@avazal/mail/send-as-domain";
 import type { Session } from "@avazal/schema/mail";
 import {
   type ComposeCreate,
@@ -14,16 +16,17 @@ import {
   type ComposeFields,
 } from "@avazal/schema/mail-ai";
 import type { SendAccepted, SendOptions } from "@avazal/schema/outbox";
-import { Array as Arr, Clock, Context, Effect, Layer } from "effect";
+import type { ComposeSenders } from "@avazal/schema/send-as";
+import { Array as Arr, Clock, Context, Effect, Layer, Option } from "effect";
 import {
   ComposeNotFound,
   ComposeSending,
   RecipientsMissing,
+  SenderAliasMissing,
   SenderMailboxMissing,
 } from "../domain/compose-errors";
 import { composeMessage } from "../domain/compose-message";
 import { ComposeStore } from "../repositories/compose-store";
-import { MailSignatures } from "./mail-signatures";
 
 export interface ComposeShape {
   readonly create: (
@@ -53,11 +56,16 @@ export interface ComposeShape {
     | ComposeNotFound
     | ComposeSending
     | RecipientsMissing
+    | SenderAliasMissing
     | SenderMailboxMissing
     | MailboxNeedsReconnect
     | InvalidSendTime
     | ProviderError
   >;
+  readonly senders: (
+    actor: Session,
+    accountId: string | undefined
+  ) => Effect.Effect<ComposeSenders, SenderMailboxMissing | ProviderError>;
 }
 
 export class Compose extends Context.Tag("@avazal/ai/Compose")<
@@ -91,7 +99,7 @@ const byCompose = <A, E, R>(
 const make = Effect.gen(function* () {
   const store = yield* ComposeStore;
   const outbox = yield* Outbox;
-  const signatures = yield* MailSignatures;
+  const sendAs = yield* SendAs;
 
   const list = Effect.fn("Compose.list")(
     (actor: Session) => store.list(actor),
@@ -142,12 +150,17 @@ const make = Effect.gen(function* () {
     if (sender === undefined) {
       return yield* new SenderMailboxMissing();
     }
+    const alias = chooseAlias(yield* sendAs.aliases(sender.id), draft.from);
+    if (Option.isNone(alias)) {
+      return yield* new SenderAliasMissing({ email: draft.from ?? "" });
+    }
+    const from = aliasSender(alias.value, sender.address.name);
     const email = composeMessage(
       { ...draft, to },
       {
-        from: sender.address,
-        messageId: yield* newMessageId(senderDomain(sender.address)),
-        signature: yield* signatures.signature(sender.id),
+        from,
+        messageId: yield* newMessageId(senderDomain(from)),
+        signature: alias.value.signature,
       }
     );
     return yield* outbox
@@ -162,6 +175,20 @@ const make = Effect.gen(function* () {
       .pipe(Effect.catchTag("SourceBusy", () => new ComposeSending()));
   }, byCompose);
 
+  const senders = Effect.fn("Compose.senders")(function* (
+    actor: Session,
+    accountId: string | undefined
+  ) {
+    const sender = yield* store.senderMailbox(actor, accountId);
+    if (sender === undefined) {
+      return yield* new SenderMailboxMissing();
+    }
+    return {
+      accountId: sender.id,
+      aliases: yield* sendAs.aliases(sender.id),
+    };
+  }, byOrganization);
+
   const remove = Effect.fn("Compose.remove")(function* (
     actor: Session,
     id: ComposeDraftId
@@ -171,7 +198,7 @@ const make = Effect.gen(function* () {
     }
   }, byCompose);
 
-  return Compose.of({ list, create, get, save, send, remove });
+  return Compose.of({ list, create, get, save, send, senders, remove });
 });
 
 export const ComposeLive = Layer.effect(Compose, make);

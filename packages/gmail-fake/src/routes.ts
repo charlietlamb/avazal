@@ -13,6 +13,14 @@ export interface FakeRequest {
   readonly path: string;
 }
 
+export interface FakeAlias {
+  readonly displayName?: string;
+  readonly isDefault?: boolean;
+  readonly sendAsEmail: string;
+  readonly signature?: string;
+  readonly verificationStatus: "accepted" | "pending";
+}
+
 interface FakeFailure {
   readonly path: string;
   readonly status: number;
@@ -20,6 +28,7 @@ interface FakeFailure {
 
 export interface FakeState {
   readonly accessTokens: Set<string>;
+  aliases: readonly FakeAlias[];
   readonly failures: FakeFailure[];
   readonly mailbox: Mailbox;
   rateLimitedUntil: number | undefined;
@@ -143,6 +152,23 @@ const readJson = async (request: Request) =>
 const stringList = (value: unknown) =>
   Array.isArray(value) ? value.map(String) : [];
 
+const ANGLE_ADDRESS = /<([^>]+)>\s*$/;
+
+const addressOf = (header: string) =>
+  (header.match(ANGLE_ADDRESS)?.[1] ?? header).trim().toLowerCase();
+
+const senderOf = (state: FakeState, from: string | undefined) => {
+  const verified = [
+    state.mailbox.emailAddress,
+    ...state.aliases
+      .filter((alias) => alias.verificationStatus === "accepted")
+      .map((alias) => alias.sendAsEmail),
+  ].map(addressOf);
+  return from !== undefined && verified.includes(addressOf(from))
+    ? from
+    : state.mailbox.emailAddress;
+};
+
 const createOutgoing = async (context: RouteContext, label: string) => {
   const body = await readJson(context.request);
   const draft = (body.message ?? body) as Record<string, unknown>;
@@ -151,7 +177,7 @@ const createOutgoing = async (context: RouteContext, label: string) => {
   );
   const message = context.state.mailbox.deliver(
     {
-      from: context.state.mailbox.emailAddress,
+      from: senderOf(context.state, outgoing.from),
       to: outgoing.to,
       ...(outgoing.cc === undefined ? {} : { cc: outgoing.cc }),
       ...(outgoing.bcc === undefined ? {} : { bcc: outgoing.bcc }),
@@ -230,9 +256,15 @@ const sendAs = ({ state }: RouteContext) =>
         sendAsEmail: state.mailbox.emailAddress,
         displayName: "",
         isPrimary: true,
-        isDefault: true,
+        isDefault: !state.aliases.some((alias) => alias.isDefault),
         ...(state.signature === null ? {} : { signature: state.signature }),
       },
+      ...state.aliases.map((alias) => ({
+        displayName: "",
+        isDefault: false,
+        isPrimary: false,
+        ...alias,
+      })),
     ],
   });
 

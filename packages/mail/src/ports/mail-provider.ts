@@ -1,3 +1,4 @@
+import type { SendAsAliases } from "@avazal/schema/send-as";
 import { Context, type Effect, type Option } from "effect";
 import type { MailAccountId } from "../domain/account";
 import type { SyncCursor } from "../domain/cursor";
@@ -127,7 +128,7 @@ export interface ProviderMailbox {
   readonly send: (
     email: OutgoingEmail
   ) => Effect.Effect<SentMessage, ProviderError>;
-  readonly signature: () => Effect.Effect<string | null, ProviderError>;
+  readonly sendAs: () => Effect.Effect<SendAsAliases, ProviderError>;
   readonly stopWatch: () => Effect.Effect<void, ProviderError>;
 }
 

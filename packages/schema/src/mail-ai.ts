@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 import { OutboxId, OutboxStatus } from "./outbox";
-import { RecipientInput } from "./recipient";
+import { EmailAddress, RecipientInput } from "./recipient";
 
 export const Probability = Schema.Number.pipe(
   Schema.between(0, 1),
@@ -310,6 +310,9 @@ export const ComposeDraftId = Schema.TemplateLiteral(
 export type ComposeDraftId = typeof ComposeDraftId.Type;
 
 export const ComposeFields = Schema.Struct({
+  from: Schema.optionalWith(Schema.NullOr(EmailAddress), {
+    default: () => null,
+  }),
   to: Schema.Array(RecipientInput),
   cc: Schema.Array(RecipientInput),
   bcc: Schema.Array(RecipientInput),

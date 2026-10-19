@@ -1,6 +1,8 @@
 import { SecretBox, type SecretBoxError } from "@avazal/auth/secret-box";
 import { makeBrandedId } from "@avazal/ids";
 import { latestInbound } from "@avazal/mail/reply";
+import { SendAs } from "@avazal/mail/send-as";
+import { replyAlias } from "@avazal/mail/send-as-domain";
 import { DraftId, type DraftStatus } from "@avazal/schema/mail-ai";
 import { parseAddress } from "@avazal/schema/recipient";
 import { Clock, Context, Effect, Layer } from "effect";
@@ -14,7 +16,6 @@ import { DraftStore } from "../repositories/draft-store";
 import { type DraftOutcome, generateChecked } from "./draft-attempts";
 import { toDraftFacts } from "./draft-facts";
 import { DraftModel, type DraftModelFailed } from "./draft-model";
-import { MailSignatures } from "./mail-signatures";
 
 export type DraftResult = "ready" | "failed" | "skipped" | "unchanged";
 
@@ -41,7 +42,7 @@ export const DraftReplyLive = Layer.effect(
   Effect.gen(function* () {
     const store = yield* DraftStore;
     const box = yield* SecretBox;
-    const signatures = yield* MailSignatures;
+    const sendAs = yield* SendAs;
     const model = Layer.succeed(DraftModel, yield* DraftModel);
 
     const openText = (sealed: string | null, fallback: string) =>
@@ -94,9 +95,12 @@ export const DraftReplyLive = Layer.effect(
           );
           return "skipped" as const;
         }
-        const signature = yield* signatures
-          .signature(context.accountId)
-          .pipe(Effect.orElseSucceed(() => null));
+        const signature = yield* sendAs.aliases(context.accountId).pipe(
+          Effect.map(
+            (aliases) => replyAlias(aliases, context.messages).signature
+          ),
+          Effect.orElseSucceed(() => null)
+        );
         const { thread, examples } = yield* promptParts(context, signature);
         const instructions = context.settings.instructions;
         const outcome = yield* generateChecked(

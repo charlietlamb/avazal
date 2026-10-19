@@ -200,7 +200,7 @@ it.layer(ProviderHarness)("GmailProviderLive over GmailFake", (it) => {
   );
 
   it.effect(
-    "sends a threaded reply with Cc and Bcc and reads the default send-as signature as text",
+    "sends a threaded reply with Cc and Bcc and reads the primary send-as signature as text",
     () =>
       Effect.gen(function* () {
         const fake = yield* GmailFake;
@@ -209,7 +209,11 @@ it.layer(ProviderHarness)("GmailProviderLive over GmailFake", (it) => {
           (yield* connectAccount("reply")).accountId,
           "realtime"
         );
-        const before = yield* mailbox.signature();
+        const signatureOf = Effect.map(
+          mailbox.sendAs(),
+          ([primary]) => primary.signature
+        );
+        const before = yield* signatureOf;
         yield* fake.setSignature("<div><b>Olive</b><br>Acme</div>");
 
         const sent = yield* mailbox.send(
@@ -230,7 +234,7 @@ it.layer(ProviderHarness)("GmailProviderLive over GmailFake", (it) => {
         const outbound = (yield* fake.sent()).at(-1);
 
         expect(before).toBe(null);
-        expect(yield* mailbox.signature()).toBe("Olive\nAcme");
+        expect(yield* signatureOf).toBe("Olive\nAcme");
         expect(outbound?.bcc).toBe("audit@acme.test");
         expect(sent.providerThreadId).toBe("thread-7");
         expect({
@@ -248,6 +252,77 @@ it.layer(ProviderHarness)("GmailProviderLive over GmailFake", (it) => {
           references: "<m1@acme.test> <m2@fund.example>",
           messageId: "<mmid_reply@example.com>",
         });
+      })
+  );
+
+  it.effect(
+    "lists verified send-as aliases with display names, default flag, and text signatures",
+    () =>
+      Effect.gen(function* () {
+        const fake = yield* GmailFake;
+        const provider = yield* MailProvider;
+        const mailbox = provider.mailbox(
+          (yield* connectAccount("aliases")).accountId,
+          "realtime"
+        );
+        yield* fake.setSignature("<p>Olive</p>");
+        yield* fake.setAliases([
+          {
+            sendAsEmail: "Sales@Acme.test",
+            displayName: "Acme Sales",
+            isDefault: true,
+            signature: "<div>Acme <b>Sales</b></div>",
+            verificationStatus: "accepted",
+          },
+          {
+            sendAsEmail: "olive@home.example",
+            displayName: "Olive O.",
+            verificationStatus: "accepted",
+          },
+          {
+            sendAsEmail: "pending@acme.test",
+            displayName: "Not yet",
+            verificationStatus: "pending",
+          },
+        ]);
+
+        const aliases = yield* mailbox
+          .sendAs()
+          .pipe(Effect.ensuring(fake.setAliases([])));
+
+        expect(
+          aliases.map(
+            ({ email, displayName, isDefault, isPrimary, signature }) => ({
+              email,
+              displayName,
+              isDefault,
+              isPrimary,
+              signature,
+            })
+          )
+        ).toEqual([
+          {
+            email: EmailAddress.make("owner@example.com"),
+            displayName: "",
+            isDefault: false,
+            isPrimary: true,
+            signature: "Olive",
+          },
+          {
+            email: EmailAddress.make("sales@acme.test"),
+            displayName: "Acme Sales",
+            isDefault: true,
+            isPrimary: false,
+            signature: "Acme Sales",
+          },
+          {
+            email: EmailAddress.make("olive@home.example"),
+            displayName: "Olive O.",
+            isDefault: false,
+            isPrimary: false,
+            signature: null,
+          },
+        ]);
       })
   );
 

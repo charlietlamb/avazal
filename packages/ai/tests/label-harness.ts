@@ -2,7 +2,9 @@ import { makeSecretBox, SecretBox } from "@avazal/auth/secret-box";
 import { Database } from "@avazal/db/client";
 import { smartLabelAssignment } from "@avazal/db/schema";
 import type { MailAccountId } from "@avazal/mail/account";
+import { ProviderUnavailable } from "@avazal/mail/errors";
 import { MailStoreLive } from "@avazal/mail/mail-store";
+import { SendAs } from "@avazal/mail/send-as";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { asc, eq } from "drizzle-orm";
 import { Effect, Layer, Redacted } from "effect";
@@ -14,7 +16,6 @@ import { Classifier, ClassifierLive } from "../src/services/classify";
 import { DraftTriggerLive } from "../src/services/draft-trigger";
 import { InboxLive } from "../src/services/inbox";
 import { makeJevMemory } from "../src/services/jev-memory";
-import { MailSignatures } from "../src/services/mail-signatures";
 import { SmartLabelsLive } from "../src/services/smart-labels";
 import { TestAiQueue } from "../src/services/test-ai-queue";
 
@@ -56,9 +57,11 @@ export const askedNames = () =>
       )
     );
 
-const NoSignatures = Layer.succeed(
-  MailSignatures,
-  MailSignatures.of({ signature: () => Effect.succeed(null) })
+const NoSendAs = Layer.succeed(
+  SendAs,
+  SendAs.of({
+    aliases: () => Effect.fail(new ProviderUnavailable({ provider: "none" })),
+  })
 );
 
 export const LabelHarness = Layer.mergeAll(
@@ -73,7 +76,7 @@ export const LabelHarness = Layer.mergeAll(
       LabelStoreLive,
       DraftStoreLive,
       ComposeStoreLive,
-      NoSignatures,
+      NoSendAs,
       MailStoreLive,
       TestAiQueue,
       jev.layer

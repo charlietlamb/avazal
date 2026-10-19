@@ -35,6 +35,7 @@ const decodeSender = Schema.decodeUnknownSync(SenderMailbox);
 const draftColumns = {
   id: composeDraft.id,
   accountId: composeDraft.accountId,
+  from: composeDraft.fromAddress,
   to: composeDraft.to,
   cc: composeDraft.cc,
   bcc: composeDraft.bcc,
@@ -51,6 +52,7 @@ const firstDraft = (rows: readonly unknown[]) => {
 };
 
 const fieldValues = (fields: ComposeFields) => ({
+  fromAddress: fields.from,
   to: fields.to.map(formatAddress),
   cc: fields.cc.map(formatAddress),
   bcc: fields.bcc.map(formatAddress),

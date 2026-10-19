@@ -68,14 +68,16 @@ const senderSlot = (message: RecipientMessage) => {
 };
 
 export const replyRecipients = (
-  ownerEmail: string,
+  ownerAddresses: readonly string[],
   messages: readonly RecipientMessage[]
 ): ReplyRecipients => {
   const target = latestInbound(messages) ?? messages.at(-1);
   if (target === undefined) {
     return { to: [], cc: [] };
   }
-  const seen = new Set([ownerEmail.toLowerCase()]);
+  const seen = new Set(
+    ownerAddresses.map((address) => address.trim().toLowerCase())
+  );
   const to = distinct(
     [
       ...(target.fromOwner ? [] : senderSlot(target)),

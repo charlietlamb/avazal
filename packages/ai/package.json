@@ -27,7 +27,6 @@
     "./draft-trigger": "./src/services/draft-trigger.ts",
     "./drafts": "./src/services/drafts.ts",
     "./mail-settings": "./src/services/mail-settings.ts",
-    "./mail-signatures": "./src/services/mail-signatures.ts",
     "./outbox-sources": "./src/services/outbox-sources-live.ts",
     "./send-reply": "./src/services/send-reply.ts",
     "./send-undo": "./src/services/send-undo.ts"

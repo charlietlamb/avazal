@@ -4,7 +4,7 @@ import type { ComposeFields } from "@avazal/schema/mail-ai";
 import type { Recipient } from "@avazal/schema/recipient";
 import type { Array as Arr } from "effect";
 
-export interface AddressedCompose extends ComposeFields {
+export interface AddressedCompose extends Omit<ComposeFields, "from"> {
   readonly to: Arr.NonEmptyReadonlyArray<Recipient>;
 }
 

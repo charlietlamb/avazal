@@ -222,7 +222,7 @@ const scriptedMailbox = (
   modify: dieUnused,
   profile: dieUnused,
   pullChanges: dieUnused,
-  signature: dieUnused,
+  sendAs: dieUnused,
   stopWatch: dieUnused,
 });
 

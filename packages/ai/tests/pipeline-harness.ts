@@ -16,10 +16,12 @@ import { MailProvider } from "@avazal/mail/mail-provider";
 import { MailStore, MailStoreLive } from "@avazal/mail/mail-store";
 import { MailSync, MailSyncLive } from "@avazal/mail/mail-sync";
 import { MailTokensLive } from "@avazal/mail/mail-tokens";
+import { MailboxReconnectsLive } from "@avazal/mail/mailbox-reconnects";
 import { Outbox, OutboxLive } from "@avazal/mail/outbox";
 import { OutboxConfig } from "@avazal/mail/outbox-config";
 import { OutboxRepositoryLive } from "@avazal/mail/outbox-repository";
 import type { ReadyMessages } from "@avazal/mail/ready-messages";
+import { SendAsLive } from "@avazal/mail/send-as";
 import { TestOutboxQueue } from "@avazal/mail/test-outbox-queue";
 import type { Session } from "@avazal/schema/mail";
 import { seedOrganization } from "@avazal/testing/fixtures";
@@ -52,7 +54,6 @@ import {
 import { DraftsLive } from "../src/services/drafts";
 import { InboxLive } from "../src/services/inbox";
 import { makeJevMemory } from "../src/services/jev-memory";
-import { MailSignaturesLive } from "../src/services/mail-signatures";
 import { OutboxSourcesLive } from "../src/services/outbox-sources-live";
 import { ReplySenderLive } from "../src/services/send-reply";
 import { TestAiQueue } from "../src/services/test-ai-queue";
@@ -125,7 +126,7 @@ export const pipelineHarness = <E>(
     Layer.provideMerge(ready),
     Layer.provideMerge(ClassifierLive),
     Layer.provideMerge(trigger),
-    Layer.provideMerge(MailSignaturesLive),
+    Layer.provideMerge(SendAsLive),
     Layer.provideMerge(OutboxLive),
     Layer.provideMerge(OutboxSourcesLive),
     Layer.provideMerge(GmailProviderLive),
@@ -136,6 +137,7 @@ export const pipelineHarness = <E>(
         MailAccountsLive,
         MailStoreLive,
         MailJobsLive,
+        MailboxReconnectsLive,
         OutboxRepositoryLive,
         OutboxNow,
         AiStoreLive,

@@ -18,7 +18,7 @@ import {
   runDraftJobs,
   seedKnownThread,
 } from "./draft-seed";
-import { eventsOf } from "./mail-seed";
+import { deliver, eventsOf } from "./mail-seed";
 import {
   deliverScheduled,
   model,
@@ -276,6 +276,63 @@ it.live(pipelineHarness(ReadyMessagesNoop), 90_000)("DraftReply", (it) => {
           text: "Yes, I can sign it by Friday.  I will send it back at noon.\n\n-- \nOlive Owner\nAcme",
         });
       })
+  );
+
+  it.effect(
+    "replies from the alias the latest message was sent to, with its signature, and keeps every alias out of reply-all",
+    () =>
+      Effect.gen(function* () {
+        yield* fresh;
+        const fake = yield* GmailFake;
+        yield* fake.setAliases([
+          {
+            sendAsEmail: "sales@acme.test",
+            displayName: "Acme Sales",
+            signature: "<div>Acme Sales desk</div>",
+            verificationStatus: "accepted",
+          },
+          {
+            sendAsEmail: "olive@home.example",
+            verificationStatus: "accepted",
+          },
+        ]);
+        yield* Effect.addFinalizer(() => fake.setAliases([]));
+        const seeded = yield* seedKnownThread("alias", {
+          signature: "<div>Olive Owner</div>",
+        });
+        yield* deliver(seeded.accountId, {
+          id: "alias-m2",
+          threadId: "alias-thread",
+          from: "Maya Chen <maya@fund.example>",
+          to: "Acme Sales <sales@acme.test>, Olive <owner@example.com>, Sam <sam@acme.test>",
+          cc: "olive@home.example, Jo <jo@fund.example>",
+          headers: { "message-id": "<alias-m2@fund.example>" },
+          subject: "Re: Term sheet",
+          text: "Can sales send the term sheet by Friday? When will it arrive?",
+          minutesAgo: 5,
+        });
+        yield* classifyAndDraft(seeded.accountId, "mmsg_alias-m2");
+
+        yield* (yield* ReplySender).reply(seeded.session, seeded.threadId, {
+          draftId: draftIdOf(yield* draftOf(seeded)),
+          body: "Yes, by Friday.",
+          gapValues: {},
+        });
+        yield* deliverScheduled(seeded.session);
+        const sent = (yield* fake.sent()).at(-1);
+
+        expect({
+          from: sent?.from,
+          to: sent?.to,
+          cc: sent?.cc,
+          text: sent?.text,
+        }).toEqual({
+          from: "Acme Sales <sales@acme.test>",
+          to: "Maya Chen <maya@fund.example>, Sam <sam@acme.test>",
+          cc: "Jo <jo@fund.example>",
+          text: "Yes, by Friday.\n\n-- \nAcme Sales desk",
+        });
+      }).pipe(Effect.scoped)
   );
 
   it.effect(

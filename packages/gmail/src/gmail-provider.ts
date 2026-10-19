@@ -31,10 +31,10 @@ import { BATCH_SIZE, decodeBatch, encodeBatch } from "./batch";
 import { missingInlineImages, toBody } from "./body";
 import { GmailConfig } from "./config";
 import { emptyChangeSet, foldHistory } from "./history";
-import { htmlText } from "./mail-text";
 import { folderLabel, OP_LABELS, toProviderMessage } from "./messages";
 import { type GmailMethod, GmailQuota } from "./quota";
 import { failureFor } from "./responses";
+import { verifiedAliases } from "./send-as";
 import {
   AttachmentBody,
   HistoryList,
@@ -447,23 +447,22 @@ export const makeGmailProvider = Effect.gen(function* () {
           Effect.withSpan("GmailProvider.send"),
           Effect.annotateLogs({ messageId: email.messageId })
         ),
-      signature: () =>
+      sendAs: () =>
         call(
           "settings.sendAs.list",
           HttpClientRequest.get(`${api}/settings/sendAs`),
           SendAsList
         ).pipe(
-          Effect.map(({ sendAs }) => {
-            const chosen =
-              sendAs.find((entry) => entry.isDefault) ??
-              sendAs.find((entry) => entry.isPrimary);
-            const text = htmlText(chosen?.signature ?? "");
-            return text === "" ? null : text;
-          }),
           Effect.catchTag("NotFound", () =>
             Effect.fail(new Transient({ reason: "gmail sendAs 404" }))
           ),
-          Effect.withSpan("GmailProvider.signature")
+          Effect.flatMap(({ sendAs }) => {
+            const aliases = verifiedAliases(sendAs);
+            return Arr.isNonEmptyReadonlyArray(aliases)
+              ? Effect.succeed(aliases)
+              : Effect.fail(new Transient({ reason: "gmail sendAs empty" }));
+          }),
+          Effect.withSpan("GmailProvider.sendAs")
         ),
     };
   };

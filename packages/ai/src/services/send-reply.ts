@@ -6,11 +6,12 @@ import type {
 } from "@avazal/mail/outbox-domain";
 import { newMessageId, senderDomain } from "@avazal/mail/outgoing";
 import { replyMessage, replyRecipients } from "@avazal/mail/reply";
+import { SendAs } from "@avazal/mail/send-as";
+import { aliasSender, replyAlias } from "@avazal/mail/send-as-domain";
 import type { Session } from "@avazal/schema/mail";
 import { gapTokenIds, type ReplyRequest } from "@avazal/schema/mail-ai";
 import type { SendAccepted } from "@avazal/schema/outbox";
-import { Recipient } from "@avazal/schema/recipient";
-import { Array as Arr, Context, Effect, Layer, Option, Schema } from "effect";
+import { Array as Arr, Context, Effect, Layer } from "effect";
 import {
   DraftConflict,
   GapsUnfilled,
@@ -19,7 +20,6 @@ import {
 import { sentAsSuggested } from "../domain/draft-text";
 import { replyBlock } from "../domain/reply-guard";
 import { DraftStore } from "../repositories/draft-store";
-import { MailSignatures } from "./mail-signatures";
 
 export interface ReplySenderShape {
   readonly reply: (
@@ -42,12 +42,10 @@ export class ReplySender extends Context.Tag("@avazal/ai/ReplySender")<
   ReplySenderShape
 >() {}
 
-const ownerAddress = Schema.decodeUnknownOption(Recipient);
-
 const make = Effect.gen(function* () {
   const store = yield* DraftStore;
   const outbox = yield* Outbox;
-  const signatures = yield* MailSignatures;
+  const sendAs = yield* SendAs;
 
   const reply = Effect.fn("ReplySender.reply")(
     function* (actor: Session, threadId: string, request: ReplyRequest) {
@@ -67,19 +65,24 @@ const make = Effect.gen(function* () {
       if (unfilled > 0) {
         return yield* new GapsUnfilled({ gaps: unfilled });
       }
-      const { to, cc } = replyRecipients(context.owner.email, context.messages);
-      const from = ownerAddress(context.owner);
-      if (!Arr.isNonEmptyReadonlyArray(to) || Option.isNone(from)) {
+      const aliases = yield* sendAs.aliases(context.accountId);
+      const alias = replyAlias(aliases, context.messages);
+      const { to, cc } = replyRecipients(
+        [context.owner.email, ...aliases.map(({ email }) => email)],
+        context.messages
+      );
+      if (!Arr.isNonEmptyReadonlyArray(to)) {
         return yield* new ReplyThreadNotFound();
       }
+      const from = aliasSender(alias, context.owner.name);
       const email = replyMessage({
         body: request.body,
-        from: from.value,
-        messageId: yield* newMessageId(senderDomain(from.value)),
+        from,
+        messageId: yield* newMessageId(senderDomain(from)),
         messages: context.messages,
         providerThreadId: context.providerThreadId,
         recipients: { to, cc },
-        signature: yield* signatures.signature(context.accountId),
+        signature: alias.signature,
         subject: context.subject,
       });
       const edited = !sentAsSuggested(

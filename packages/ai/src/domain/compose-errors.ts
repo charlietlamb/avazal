@@ -19,3 +19,8 @@ export class ComposeSending extends Schema.TaggedError<ComposeSending>()(
   "ComposeSending",
   {}
 ) {}
+
+export class SenderAliasMissing extends Schema.TaggedError<SenderAliasMissing>()(
+  "SenderAliasMissing",
+  { email: Schema.String }
+) {}

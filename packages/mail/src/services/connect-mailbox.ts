@@ -14,6 +14,7 @@ import {
   Exit,
   Layer,
   Option,
+  PubSub,
   Runtime,
   Schema,
 } from "effect";
@@ -21,6 +22,7 @@ import { MailAccountId } from "../domain/account";
 import { MailboxWithoutOrganization } from "../domain/errors";
 import { MailAccounts } from "../repositories/mail-accounts";
 import { MailJobs } from "./mail-jobs";
+import { MailboxReconnects } from "./mailbox-reconnects";
 
 const IdTokenClaims = Schema.parseJson(
   Schema.Struct({ email: Schema.optional(Schema.String) })
@@ -63,6 +65,7 @@ export const ConnectMailboxLive = Layer.effect(
   Effect.gen(function* () {
     const mailboxes = yield* MailAccounts;
     const jobs = yield* MailJobs;
+    const reconnects = yield* MailboxReconnects;
     const backfill = (accountId: MailAccountId) =>
       jobs
         .enqueue({ _tag: "BackfillPage", accountId, phase: "headers" })
@@ -122,6 +125,7 @@ export const ConnectMailboxLive = Layer.effect(
           return yield* Effect.asVoid(onAccountLinked(account, organization));
         }
         yield* mailboxes.clearTokenFailures(mailbox.id);
+        yield* PubSub.publish(reconnects, mailbox.id);
         if (mailbox.status._tag === "ReauthRequired") {
           yield* mailboxes.applySignal(
             mailbox.id,

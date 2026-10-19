@@ -22,6 +22,7 @@ export const composeDraft = pgTable(
     bcc: addressList("bcc_addresses"),
     subject: text("subject").notNull().default(""),
     body: text("body").notNull().default(""),
+    fromAddress: text("from_address"),
     outboxId: text("outbox_id").references(() => mailOutbox.id, {
       onDelete: "set null",
     }),

@@ -177,6 +177,7 @@ it.live(ApiHarness, 60_000)("compose drafts", (it) => {
         expect(saved.body).toEqual({
           id: first.body.id,
           accountId,
+          from: null,
           to: ["grace@example.com"],
           cc: ["Lin <lin@example.com>"],
           bcc: [],
