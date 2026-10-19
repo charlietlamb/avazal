@@ -4,14 +4,19 @@ import {
   queryOptions,
   skipToken,
 } from "@tanstack/react-query";
-import type { ErrorMeta } from "@/errors/error-policy";
-import { fetchComposeDraft, listComposeDrafts } from "@/mail/compose-api";
+import { type ErrorMeta, INLINE_ERRORS } from "@/errors/error-policy";
+import {
+  fetchComposeDraft,
+  fetchComposeSenders,
+  listComposeDrafts,
+} from "@/mail/compose-api";
 import { fetchLabels } from "@/mail/labels-api";
 import { fetchInboxPage, fetchThreadDetail } from "@/mail/mail-api";
 import type { MailView } from "@/mail/mail-view";
 import { listScheduledSends } from "@/mail/outbox-api";
 
 const MISSING_INLINE: ErrorMeta = { inlineErrors: ["NotFound"] };
+const SENDERS_STALE_MS = 5 * 60_000;
 
 const MAIL_KEY = ["mail"] as const;
 const LABELS_KEY = ["labels"] as const;
@@ -46,6 +51,14 @@ export const composeQuery = (id: ComposeDraftId) =>
     queryKey: [...COMPOSE_KEY, id],
     queryFn: () => fetchComposeDraft(id),
     meta: MISSING_INLINE,
+  });
+
+export const composeSendersQuery = (accountId: string | undefined) =>
+  queryOptions({
+    queryKey: ["send-as", accountId ?? "default"],
+    queryFn: () => fetchComposeSenders(accountId),
+    staleTime: SENDERS_STALE_MS,
+    meta: INLINE_ERRORS,
   });
 
 export const SCHEDULED_KEY = [...MAIL_KEY, "scheduled"] as const;

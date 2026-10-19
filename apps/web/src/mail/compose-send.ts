@@ -25,12 +25,13 @@ export const unknownRecipient = (text: string) =>
   `Couldn't find “${text.trim()}”. Type an email address, or the name of someone you've emailed.`;
 
 export const composeFields = ({
+  from,
   to,
   cc,
   bcc,
   subject,
   body,
-}: ComposeValues): ComposeInput => ({ to, cc, bcc, subject, body });
+}: ComposeValues): ComposeInput => ({ from, to, cc, bcc, subject, body });
 
 export const planSend = (
   values: ComposeValues,

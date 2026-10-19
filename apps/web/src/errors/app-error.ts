@@ -14,6 +14,7 @@ import {
 import { DomainIneligible, DomainTaken } from "@avazal/schema/organization";
 import { InvalidSendTime } from "@avazal/schema/outbox";
 import { AlreadySent } from "@avazal/schema/outbox-api";
+import { InvalidSender } from "@avazal/schema/send-as";
 import { Option, Schema } from "effect";
 import { AuthRequestError } from "@/lib/auth-client";
 import { MailRequestError } from "@/mail/mail-api";
@@ -37,6 +38,7 @@ export const AppError = Schema.Union(
   plain("NoMailbox"),
   plain("AlreadySent"),
   plain("InvalidSendTime"),
+  plain("InvalidSender"),
   Schema.TaggedStruct("InvalidRecipients", {
     ...Context,
     invalid: Schema.Array(Schema.String),
@@ -75,6 +77,7 @@ const decodeKnown = Schema.decodeUnknownOption(
     AlreadySent,
     InvalidSendTime,
     InvalidRecipients,
+    InvalidSender,
     LabelLimitReached,
     LabelNameTaken,
     DomainIneligible,

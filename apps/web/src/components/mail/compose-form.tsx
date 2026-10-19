@@ -1,9 +1,11 @@
 import type { ComposeDraft } from "@avazal/schema/mail-ai";
 import { ComposeCopyToggles } from "@/components/mail/compose-copy-toggles";
 import { ComposeFooter } from "@/components/mail/compose-footer";
+import { ComposeFromRow } from "@/components/mail/compose-from-row";
 import { ComposeHeader } from "@/components/mail/compose-header";
 import { RecipientRow } from "@/components/mail/recipient-row";
 import type { RecipientRow as Row } from "@/mail/compose-send";
+import { showsFromPicker } from "@/mail/send-as";
 import { useComposeForm } from "@/mail/use-compose-form";
 
 const ROW_LABELS: Record<Row, string> = { to: "To", cc: "Cc", bcc: "Bcc" };
@@ -14,7 +16,7 @@ export function ComposeForm({
   readonly draft: ComposeDraft | null;
 }) {
   const compose = useComposeForm(draft);
-  const { form, shown } = compose;
+  const { aliases, form, shown } = compose;
   const visible = (["to", "cc", "bcc"] as const).filter(
     (row) => row === "to" || shown[row]
   );
@@ -22,6 +24,17 @@ export function ComposeForm({
     <>
       <ComposeHeader />
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pt-3 pr-[120px] pl-10">
+        {showsFromPicker(aliases) ? (
+          <form.Field name="from">
+            {(field) => (
+              <ComposeFromRow
+                aliases={aliases}
+                from={field.state.value}
+                onFrom={field.handleChange}
+              />
+            )}
+          </form.Field>
+        ) : null}
         {visible.map((row) => (
           <form.Field key={row} name={row}>
             {(recipients) => (

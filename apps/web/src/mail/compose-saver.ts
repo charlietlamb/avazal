@@ -17,6 +17,7 @@ export interface ComposeStore {
 }
 
 export const EMPTY_COMPOSE: ComposeInput = {
+  from: null,
   to: [],
   cc: [],
   bcc: [],

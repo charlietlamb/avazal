@@ -1,6 +1,7 @@
 import { InvalidRecipients, NoMailbox } from "@avazal/schema/mail";
 import { ComposeDraft, type ComposeDraftId } from "@avazal/schema/mail-ai";
 import { SendAccepted, SendOptions } from "@avazal/schema/outbox";
+import { ComposeSenders, InvalidSender } from "@avazal/schema/send-as";
 import { Option, Schema } from "effect";
 import type { ComposeInput } from "@/mail/compose-saver";
 import {
@@ -16,8 +17,9 @@ const decodeDraft = Schema.decodeUnknownSync(ComposeDraft);
 const decodeDrafts = Schema.decodeUnknownSync(Schema.Array(ComposeDraft));
 const decodeAccepted = Schema.decodeUnknownSync(SendAccepted);
 const encodeOptions = Schema.encodeSync(SendOptions);
+const decodeSenders = Schema.decodeUnknownSync(ComposeSenders);
 const decodeProblem = Schema.decodeUnknownOption(
-  Schema.Union(NoMailbox, InvalidRecipients)
+  Schema.Union(NoMailbox, InvalidRecipients, InvalidSender)
 );
 
 const draftPath = (id: ComposeDraftId) =>
@@ -61,6 +63,15 @@ export const sendComposeDraft = async (
   return decodeAccepted(await response.json());
 };
 
+export const fetchComposeSenders = async (accountId: string | undefined) => {
+  const query =
+    accountId === undefined
+      ? ""
+      : `?${new URLSearchParams({ accountId }).toString()}`;
+  const response = await request(`/v1/mail/send-as${query}`);
+  return decodeSenders(await response.json());
+};
+
 const problemOf = (error: unknown) =>
   error instanceof MailRequestError
     ? Option.getOrNull(decodeProblem(error.body))
@@ -75,6 +86,9 @@ export const composeProblem = (error: unknown) => {
     return problem.invalid.length === 0
       ? "Add a recipient."
       : `Gmail can't send to ${problem.invalid.join(", ")}.`;
+  }
+  if (problem?._tag === "InvalidSender") {
+    return `Gmail won't send from ${problem.email}. Pick another From address.`;
   }
   return isNotFound(error) ? "This draft is gone." : null;
 };

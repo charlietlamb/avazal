@@ -35,6 +35,7 @@ export const FIXTURE_STATES = [
   "thread-missing",
   "draft-writing",
   "draft-slow",
+  "send-as",
 ] as const;
 export type FixtureState = (typeof FIXTURE_STATES)[number];
 

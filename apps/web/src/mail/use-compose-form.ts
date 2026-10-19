@@ -5,6 +5,7 @@ import {
   type QueryClient,
   useMutation,
   useQueries,
+  useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
 import { useNavigate, useRouter } from "@tanstack/react-router";
@@ -37,6 +38,7 @@ import { isNotFound } from "@/mail/mail-api";
 import { patchSearch, useMailNavigate } from "@/mail/mail-navigation";
 import {
   composeQuery,
+  composeSendersQuery,
   INBOX_KEY,
   inboxQuery,
   refreshMail,
@@ -61,6 +63,7 @@ const SEND_ERRORS: ErrorMeta = {
     "BadRequest",
     "Conflict",
     "InvalidRecipients",
+    "InvalidSender",
     "InvalidSendTime",
     "NoMailbox",
     "NotFound",
@@ -108,6 +111,7 @@ export function useComposeForm(draft: ComposeDraft | null) {
     bcc: (draft?.bcc.length ?? 0) > 0,
   });
   useQueries({ queries: TAB_ORDER.map((tab) => inboxQuery({ tab })) });
+  const senders = useQuery(composeSendersQuery(draft?.accountId));
 
   const [saver] = useState(() =>
     makeComposeSaver({
@@ -226,6 +230,7 @@ export function useComposeForm(draft: ComposeDraft | null) {
     form,
     inputs,
     notice,
+    aliases: senders.data?.aliases,
     scheduleSend: (at: Date) => submit(at),
     sending: send.isPending,
     shown,

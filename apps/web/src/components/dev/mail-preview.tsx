@@ -7,6 +7,7 @@ import {
   editOverride,
   NO_EDITS,
 } from "@/components/dev/mail-fixture-edits";
+import { useFixtureSenders } from "@/components/dev/mail-fixture-senders";
 import {
   type FixtureState,
   fixtureDetails,
@@ -33,6 +34,7 @@ export function MailPreview({
   readonly view: MailView;
 }) {
   const navigate = useMailNavigate();
+  useFixtureSenders(state === "send-as");
   const [edits, setEdits] = useState(NO_EDITS);
   const drafts = useFixtureDraftActions({
     details: fixtureDetails(edits),

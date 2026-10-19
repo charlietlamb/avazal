@@ -56,6 +56,22 @@ describe("toAppError", () => {
     });
   });
 
+  test("decodes a From address the server refused", () => {
+    expect(
+      toAppError(
+        failed(422, {
+          _tag: "InvalidSender",
+          message: "That From address is not one of your Gmail aliases",
+          email: "pending@acme.test",
+        })
+      )
+    ).toEqual({
+      _tag: "InvalidSender",
+      message: "That From address is not one of your Gmail aliases",
+      traceId: null,
+    });
+  });
+
   test("keeps the fields a tag carries", () => {
     expect(
       toAppError(failed(429, { _tag: "RateLimited", retryAfterSeconds: 30 }))

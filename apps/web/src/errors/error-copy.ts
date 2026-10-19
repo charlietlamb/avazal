@@ -65,6 +65,10 @@ const ERROR_COPY: Record<AppErrorTag, ErrorCopy> = {
     title: "Pick another time",
     description: "Scheduled mail can go out any time in the next year.",
   },
+  InvalidSender: {
+    title: "Gmail won't send from that address",
+    description: "Pick one of your Gmail send-as addresses.",
+  },
   InvalidRecipients: {
     title: "Some addresses can't receive mail",
     description: "Check the recipients and try again.",
