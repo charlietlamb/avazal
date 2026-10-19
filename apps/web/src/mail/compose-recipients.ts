@@ -115,7 +115,7 @@ export type RecipientKeyAction =
 
 const IGNORE: RecipientKeyAction = { kind: "ignore" };
 
-const isPlainEnter = (press: KeyPress) =>
+export const isPlainEnter = (press: KeyPress) =>
   press.key === "Enter" &&
   !(press.metaKey || press.ctrlKey || press.altKey || press.shiftKey);
 

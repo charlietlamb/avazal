@@ -12,6 +12,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { isPlainEnter } from "@/mail/compose-recipients";
 import {
   adjacentGap,
   type DraftSegment,
@@ -131,7 +132,7 @@ export function useDraftComposer({
       }
       return;
     }
-    if (event.key === "Enter" && event.target instanceof HTMLInputElement) {
+    if (isPlainEnter(event) && event.target instanceof HTMLInputElement) {
       event.preventDefault();
       focusOn(nextEmptyGap(segments, currentGap()));
     }
