@@ -101,3 +101,16 @@ No behaviour change. The new types and encoder replace the old ones under the ex
 - Exactly once comes from our own `Message-ID` plus `findByMessageId` before any retry, not from the lease alone.
 - The provider port takes the typed `OutgoingEmail`, not raw bytes, so a non-Gmail provider can map to its own format.
 - Deliverability of user mail is the user's domain's SPF, DKIM, and DMARC, since Gmail sends it as them. We only check and advise.
+- Send later, send-as aliases, attachments, and the Workspace DNS check are all in scope for this program.
+
+## Appendix. Build notes
+
+Decisions made while building, where the code or the platform forced a shape the body does not name.
+
+- Branches are `feat/mail-send-0` to `feat/mail-send-6`, one per section, each based on the one before.
+- `EmailAddress`, `Recipient`, `RecipientInput`, and the lenient `parseAddress`, `parseAddressList`, and `formatAddress` live in `packages/schema/src/recipient.ts`. Wire contracts belong in `schema`, and `schema` imports no domain package, so the HTTP payloads could not reach them in `@avazal/mail`. `OutgoingEmail`, `MessageId`, `mime.ts`, `replyRecipients`, and `replyMessage` live in `@avazal/mail` as planned.
+- The repo calls the caller `Session` from `@avazal/schema/mail`, not `Actor`. Services take `Session` first.
+- Tables in this repo key on `id`, not `internal_id`. `mail_outbox.id` is the `mout_` id and nothing addresses the row by a handle.
+- Outbox jobs go to a new standard SQS queue, `mail-outbox`, read from `OUTBOX_QUEUE_URL`. The mail queue is FIFO, and FIFO queues ignore per-message `DelaySeconds`.
+- `mail_drafts` gains `outbox_id` and `send_edited`. The edited flag is computed when the reply is enqueued, because the gap values are gone by the time the outbox row reaches `sent`.
+- `@avazal/mail` reaches AI draft state through a port, `OutboxSources`, that `@avazal/ai` implements, the same way `ReadyMessages` works. A domain package never imports another.
