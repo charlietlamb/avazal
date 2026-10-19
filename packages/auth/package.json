@@ -10,7 +10,8 @@
     "./account-hooks": "./src/account-hooks.ts",
     "./connections": "./src/connections.ts",
     "./organization-settings": "./src/organization-settings.ts",
-    "./secret-box": "./src/secret-box.ts"
+    "./secret-box": "./src/secret-box.ts",
+    "./membership": "./src/membership.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",

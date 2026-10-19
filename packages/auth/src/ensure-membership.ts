@@ -75,6 +75,26 @@ const findUser = (db: Db, userId: string) =>
     .where(eq(user.id, userId))
     .then(([row]) => row);
 
+const isMember = (db: Db, userId: string, organizationId: string) =>
+  db
+    .select({ id: member.id })
+    .from(member)
+    .where(
+      and(eq(member.userId, userId), eq(member.organizationId, organizationId))
+    )
+    .limit(1)
+    .then(([row]) => row !== undefined);
+
+export const makeResolveOrganization =
+  (db: Db, ensure: (userId: string) => Promise<string | undefined>) =>
+  async (
+    userId: string,
+    activeOrganizationId: string | null | undefined
+  ): Promise<string | undefined> =>
+    activeOrganizationId && (await isMember(db, userId, activeOrganizationId))
+      ? activeOrganizationId
+      : ensure(userId);
+
 export const makeEnsureMembership =
   (db: Db, api: () => MembershipApi) =>
   async (userId: string): Promise<string | undefined> => {
