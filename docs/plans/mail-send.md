@@ -63,9 +63,9 @@ No behaviour change. The new types and encoder replace the old ones under the ex
 
 ## Send later (SEND-3)
 
-- [ ] Compose and reply gain "Send later" with presets, later today, tomorrow morning, Monday morning, and a custom time in the user's time zone. Evidence, unit tests for preset times across a DST boundary.
-- [ ] Scheduled sends appear in a Scheduled view in the sidebar with a count, can be opened, edited, rescheduled, or cancelled. Editing a scheduled send cancels and re-enqueues.
-- [ ] A send scheduled more than 15 minutes out delivers within a minute of `send_at`. Evidence, integration test with a test clock and a live check with a three-minute schedule.
+- [x] Compose and reply gain "Send later" with presets, later today, tomorrow morning, Monday morning, and a custom time in the user's time zone. Evidence, unit tests for preset times across a DST boundary.
+- [x] Scheduled sends appear in a Scheduled view in the sidebar with a count, can be opened, edited, rescheduled, or cancelled. Editing a scheduled send cancels and re-enqueues. Reschedule moves `send_at` on the same row in one conditional update, so the outbox id stays stable; Edit cancels and reopens the draft.
+- [x] A send scheduled more than 15 minutes out delivers within a minute of `send_at`. Evidence, integration test with a test clock and a live check with a three-minute schedule.
 - [ ] ~~Paper first, light and dark.~~ Dropped, per the user. Built straight in the app.
 
 ## Send-as aliases (SEND-4)
