@@ -3,6 +3,7 @@ const HONORIFIC_SALUTATION = /^\S+(?:様|さん)[,、]?$/u;
 const words = new Intl.Segmenter(undefined, { granularity: "word" });
 const LEADING_WORD = /^[\p{L}']+/u;
 const CLOSING_PUNCTUATION = /[.,!]+$/;
+const TIME_OF_DAY_GREETING = /^good (?:morning|afternoon|evening|day)\b/i;
 
 const MIN_LENGTH_RATIO = 0.5;
 const MAX_LENGTH_RATIO = 2;
@@ -27,7 +28,6 @@ const GREETING_WORDS: Readonly<Record<string, Greeting>> = {
   querida: "dear",
   cher: "dear",
   chère: "dear",
-  good: "good",
   buenos: "good",
   buenas: "good",
 };
@@ -48,9 +48,13 @@ const firstNameOf = (name: string) => (name.split(" ")[0] ?? "").toLowerCase();
 const greetingOf = (text: string, recipientName: string): Greeting => {
   const first = nonEmptyLines(text)[0] ?? "";
   const word = first.match(LEADING_WORD)?.[0]?.toLowerCase() ?? "";
-  const greeting = HONORIFIC_SALUTATION.test(first)
-    ? "hi"
-    : GREETING_WORDS[word];
+  if (HONORIFIC_SALUTATION.test(first)) {
+    return "hi";
+  }
+  if (TIME_OF_DAY_GREETING.test(first)) {
+    return "good";
+  }
+  const greeting = GREETING_WORDS[word];
   if (greeting !== undefined) {
     return greeting;
   }

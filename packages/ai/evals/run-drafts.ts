@@ -1,6 +1,7 @@
 import { Clock, Config, Effect, Layer, Ref } from "effect";
 import { generateChecked } from "../src/services/draft-attempts";
 import { DraftModel, DraftModelLive } from "../src/services/draft-model";
+import { verifyClaims } from "./claim-verifier";
 import type { DraftCase } from "./draft-case";
 import { draftInput } from "./draft-input";
 import {
@@ -82,6 +83,7 @@ const runCase = (testCase: DraftCase) =>
         judgement: null,
         judgeError: null,
         judgeCostUsd: 0,
+        overturned: [],
       } satisfies DraftResult;
     }
     const style = checkStyle(
@@ -93,14 +95,19 @@ const runCase = (testCase: DraftCase) =>
       generated.ownerName
     );
     return yield* judgeDraft(testCase, outcome.draft).pipe(
-      Effect.map(
-        ({ judgement, usage }): DraftResult => ({
-          ...base,
-          style,
-          judgement,
-          judgeError: null,
-          judgeCostUsd: judgeCostUsd(usage),
-        })
+      Effect.flatMap((judged) =>
+        Effect.map(
+          verifyClaims(testCase, outcome.draft, judged.judgement),
+          (verified): DraftResult => ({
+            ...base,
+            style,
+            judgement: verified.judgement,
+            judgeError: null,
+            judgeCostUsd:
+              judgeCostUsd(judged.usage) + judgeCostUsd(verified.usage),
+            overturned: verified.overturned,
+          })
+        )
       ),
       Effect.catchTag("JudgeFailed", ({ reason }) =>
         Effect.succeed<DraftResult>({
@@ -109,6 +116,7 @@ const runCase = (testCase: DraftCase) =>
           judgement: null,
           judgeError: reason,
           judgeCostUsd: 0,
+          overturned: [],
         })
       )
     );

@@ -86,7 +86,7 @@ const numbered = (items: readonly string[]) =>
     ? "(none)"
     : items.map((item, index) => `${index + 1}. ${item}`).join("\n");
 
-const judgePrompt = (testCase: DraftCase, draft: Draft) =>
+export const judgePrompt = (testCase: DraftCase, draft: Draft) =>
   [
     `<owner>${testCase.owner.name ?? testCase.owner.email} (${testCase.owner.email})</owner>`,
     `<today>${testCase.today.toISOString().slice(0, 10)}</today>`,
@@ -118,9 +118,12 @@ const judgePrompt = (testCase: DraftCase, draft: Draft) =>
     }\n</draft_gaps>`,
   ].join("\n\n");
 
-class JudgeFailed extends Schema.TaggedError<JudgeFailed>()("JudgeFailed", {
-  reason: Schema.String,
-}) {}
+export class JudgeFailed extends Schema.TaggedError<JudgeFailed>()(
+  "JudgeFailed",
+  {
+    reason: Schema.String,
+  }
+) {}
 
 const textDecoder = new TextDecoder();
 

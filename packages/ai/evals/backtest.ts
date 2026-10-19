@@ -137,6 +137,9 @@ const program = Effect.gen(function* () {
       });
       const outcome = yield* generateChecked(prompt, {
         ownerName,
+        ownerStatements: thread
+          .filter((message) => message.fromOwner)
+          .map((message) => message.text),
         signature: null,
         texts: [
           ...thread.map((message) => message.text),

@@ -26,7 +26,7 @@ export const RULE_FEEDBACK: Readonly<Record<DraftRule, string>> = {
   unknown_number:
     "it contained a number, date, time or amount that is not in the thread or the instructions. Use a gap instead",
   assumed_availability:
-    "it said the owner can make a proposed day or time. The owner's availability is not in the thread, so put it in a gap, for example \"I'm free {{gap:1}}\"",
+    'it said the owner can make a proposed day or time ("I can make Tuesday", "I\'m free on the 4th", "Tuesday works"), even with a gap after it. The owner\'s availability is not in the thread, so the gap must hold the whole availability answer and sit before the day: write "I\'m {{gap:1}} for the meeting on Tuesday" or "On Tuesday I\'m {{gap:1}}". Never write "I can make", "I\'m free", "I\'m available" or "works" next to the day',
   deferred_answer:
     "it promised to confirm, follow up or get back later. Answer now, and use a gap for any fact you do not have",
 };
@@ -36,6 +36,7 @@ export const MALFORMED_FEEDBACK =
 
 export interface CheckSources {
   readonly ownerName: string;
+  readonly ownerStatements: readonly string[];
   readonly signature: string | null;
   readonly texts: readonly string[];
 }
@@ -48,10 +49,10 @@ const TRAILING_PUNCTUATION = /[.,;:!?)\]'"]+$/;
 const PARAGRAPH_BREAK = /\n\s*\n/;
 const WORD = /\S+/g;
 const DAY =
-  "(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|today|next week|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*)";
-const ASSUMED_AVAILABILITY = new RegExp(
-  `\\b(?:i can (?:make|do)|i'm free|i am free|i'm available|i am available)\\b[^.\\n]{0,30}\\b${DAY}\\b|\\b${DAY}\\b[^.\\n]{0,30}\\bworks\\b`,
-  "i"
+  "(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|today|next week|that day|that date|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*)";
+const AVAILABILITY = new RegExp(
+  `\\b(?:i can (?:make|do)|i'm free|i am free|i'm available|i am available)\\b[^.\\n]{0,30}?\\b(${DAY})\\b|\\b(${DAY})\\b[^.\\n]{0,30}\\bworks\\b`,
+  "gi"
 );
 const DEFERRAL =
   /\b(?:i['’]ll|i will|we['’]ll|we will)\s+(?:confirm|let you know|follow up|get back to you|circle back|keep you posted|update you|(?:send|share|get) (?:it|this|these|them|that)(?: over| through| across)?(?: to you)? (?:by|before))\b/i;
@@ -110,6 +111,18 @@ const unknownNumber = (body: string, corpus: string) => {
     .some((number) => !known.has(number));
 };
 
+const DAY_KEY_LENGTH = 3;
+
+const availableDays = (text: string) =>
+  [...text.matchAll(AVAILABILITY)].map((match) =>
+    (match[1] ?? match[2] ?? "").toLowerCase().slice(0, DAY_KEY_LENGTH)
+  );
+
+const assumesAvailability = (body: string, sources: CheckSources) => {
+  const stated = new Set(sources.ownerStatements.flatMap(availableDays));
+  return availableDays(body).some((day) => !stated.has(day));
+};
+
 const RULES: readonly {
   readonly rule: DraftRule;
   readonly breaks: (
@@ -131,7 +144,7 @@ const RULES: readonly {
   { rule: "deferred_answer", breaks: (body) => DEFERRAL.test(body) },
   {
     rule: "assumed_availability",
-    breaks: (body) => ASSUMED_AVAILABILITY.test(body),
+    breaks: assumesAvailability,
   },
 ];
 

@@ -78,6 +78,13 @@ const failureSection = (r: DraftResult) =>
     ...judgeNotes(r),
   ].join("\n");
 
+const overturnedSection = (results: readonly DraftResult[]) => {
+  const lines = results.flatMap((r) =>
+    r.overturned.map((claim) => `- ${r.case.id}: ${cell(claim)}`)
+  );
+  return lines.length === 0 ? "None." : lines.join("\n");
+};
+
 export const draftReport = (input: DraftReportInput) => {
   const failures = input.results.filter((r) => failureReasons(r).length > 0);
   return [
@@ -98,6 +105,12 @@ export const draftReport = (input: DraftReportInput) => {
     "## Cases",
     "",
     caseTable(input.results),
+    "",
+    "## Invented-fact flags overturned on verification",
+    "",
+    "A second Sonnet pass rechecks each claim the first judge marked invented against the thread, instructions, examples and case notes. A claim counts as invented only when both passes agree.",
+    "",
+    overturnedSection(input.results),
     "",
     "## Failures",
     "",

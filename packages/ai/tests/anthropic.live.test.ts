@@ -50,6 +50,7 @@ test("DraftModelLive decodes a real generateObject(Draft) reply with consistent 
   );
   const check = checkDraft(generation.draft, {
     ownerName: "Olive Owner",
+    ownerStatements: [],
     signature: null,
     texts: [prompt.user],
   });

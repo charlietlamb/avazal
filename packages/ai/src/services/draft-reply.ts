@@ -107,6 +107,12 @@ export const DraftReplyLive = Layer.effect(
           }),
           {
             ownerName: context.owner.name,
+            ownerStatements: [
+              instructions,
+              ...thread
+                .filter((message) => message.fromOwner)
+                .map((message) => message.text),
+            ],
             signature,
             texts: [
               context.subject,

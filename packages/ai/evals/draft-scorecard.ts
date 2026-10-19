@@ -13,6 +13,7 @@ export interface DraftResult {
   readonly judgement: Judgement | null;
   readonly latencyMs: number;
   readonly outcome: DraftOutcome;
+  readonly overturned: readonly string[];
   readonly style: StyleCheck | null;
 }
 
@@ -110,6 +111,7 @@ export const qualityBars = (
   const inconsistent = results.filter(
     (r) => r.style !== null && !r.style.styleConsistent
   );
+  const overturned = results.filter((r) => r.overturned.length > 0);
   const lengthHits = styled.filter((s) => s.lengthWithinBounds).length;
   const styleHits = styled.filter((s) => s.styleConsistent).length;
   return [
@@ -130,6 +132,12 @@ export const qualityBars = (
       target: "0",
       value: `${inventedCount}${idsOf(invented)}`,
       pass: inventedCount === 0 && results.every((r) => r.judgement !== null),
+    },
+    {
+      name: "Invented-fact flags overturned on verification (reported)",
+      target: "report",
+      value: `${overturned.reduce((sum, r) => sum + r.overturned.length, 0)}${idsOf(overturned)}`,
+      pass: true,
     },
     {
       name: "Length ratio within 0.5-2x of mean example words",

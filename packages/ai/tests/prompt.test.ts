@@ -1,10 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import {
-  DRAFT_SYSTEM,
-  draftPrompt,
-  retryPrompt,
-  targetLength,
-} from "../src/domain/prompt";
+import { DRAFT_SYSTEM, draftPrompt, retryPrompt } from "../src/domain/prompt";
 
 const thread = [
   {
@@ -62,7 +57,10 @@ describe("draftPrompt", () => {
         [
           "<task>",
           "Write Olive Owner's reply to the latest email from Maya 'M' Chen.",
-          "Target length: about 15 words, longer only when needed to cover every question.",
+          "Length: about 4 words including the greeting and sign-off, like the examples. Stay between 2 and 8 words even with one short answer or several questions. Only when the answers alone would fall short of 2 words, add a short thanks or acknowledgement like the examples use, never new facts, plans, timing or promises to send something.",
+          "Greeting: none. Start straight with the reply, as the examples do.",
+          "Sign-off: none. End with the last sentence, as the examples do.",
+          "Even in a very short reply, pick in words any option the sender asks the owner to choose (which one, keep or drop, coming or not). Whether something is supported, offered, possible or fits the owner's calendar is a fact, not a choice: its gap holds the whole yes or no.",
           "Write in English.",
           "Today is Monday, 2026-10-19.",
           "</task>",
@@ -90,7 +88,7 @@ describe("draftPrompt", () => {
       "<instructions>\nNone.\n</instructions>",
       "<examples>\nNone yet.\n</examples>",
       '<thread>\n<email from="Bo" author="other" date="2026-10-18 09:58 UTC">\nok?\n</email>\n</thread>',
-      "<task>\nWrite Olive's reply to the latest email from Bo.\nTarget length: two to four sentences, longer only when needed to cover every question.\nWrite in the language of the latest email.\nToday is Monday, 2026-10-19.\n</task>",
+      "<task>\nWrite Olive's reply to the latest email from Bo.\nLength: two to four sentences.\nEven in a very short reply, pick in words any option the sender asks the owner to choose (which one, keep or drop, coming or not). Whether something is supported, offered, possible or fits the owner's calendar is a fact, not a choice: its gap holds the whole yes or no.\nWrite in the language of the latest email.\nToday is Monday, 2026-10-19.\n</task>",
     ]);
   });
 
@@ -112,16 +110,39 @@ describe("draftPrompt", () => {
     expect(prompt.user).toContain("\na   b &lt;=&gt; c\n");
   });
 
-  test("target length is the median example word count, clamped to 15..250", () => {
-    const words = (count: number) => ({
-      text: "w ".repeat(count).trim(),
-      toSender: true,
-    });
-    expect(targetLength([words(40), words(10), words(90)])).toBe(
-      "about 40 words"
+  test("states the examples' length, greeting and sign-off, clamping length to 250 words", () => {
+    const task = (examples: readonly string[], from = "Maya Chen") => {
+      const user = draftPrompt({
+        owner: { email: "olive@acme.test", name: "Olive" },
+        instructions: "",
+        examples: examples.map((text) => ({ text, toSender: true })),
+        thread: [{ at: new Date(0), from, fromOwner: false, text: "ok?" }],
+        today: new Date("2026-10-19T12:00:00.000Z"),
+      }).user;
+      return user
+        .slice(user.indexOf("<task>"), user.indexOf("Write in"))
+        .split("\n")
+        .slice(2, -2);
+    };
+    expect(
+      task([
+        "Hi Lena,\n\nYes, that works.\n\nCheers,\nOlive",
+        "Hi Pat,\n\nNot yet.\n\nCheers,\nOlive",
+        "Hi Jo,\n\nGood question, it is included.\n\nCheers,\nOlive",
+      ])
+    ).toEqual([
+      "Length: about 7 words including the greeting and sign-off, like the examples. Stay between 4 and 13 words even with one short answer or several questions. Only when the answers alone would fall short of 4 words, add a short thanks or acknowledgement like the examples use, never new facts, plans, timing or promises to send something.",
+      'Greeting: open with a line in the same form as "Hi Lena,", addressed to Maya.',
+      'Sign-off: end with "Cheers," on its own line, then "Olive" on the next line, as the examples do.',
+    ]);
+    expect(task(["yep, on it\n\no", "ship it\n\no"], "Leo")).toEqual([
+      "Length: about 3 words including the greeting and sign-off, like the examples. Stay between 2 and 6 words even with one short answer or several questions. Only when the answers alone would fall short of 2 words, add a short thanks or acknowledgement like the examples use, never new facts, plans, timing or promises to send something.",
+      "Greeting: none. Start straight with the reply, as the examples do.",
+      'Sign-off: end with "o" on its own line, as the examples do.',
+    ]);
+    expect(task(["w ".repeat(400).trim()])[0]).toBe(
+      "Length: about 250 words including the greeting and sign-off, like the examples. Stay between 150 and 250 words even with one short answer or several questions. Only when the answers alone would fall short of 150 words, add a short thanks or acknowledgement like the examples use, never new facts, plans, timing or promises to send something."
     );
-    expect(targetLength([words(3)])).toBe("about 15 words");
-    expect(targetLength([words(400)])).toBe("about 250 words");
   });
 
   test("a retry keeps the prompt and appends why the previous draft was rejected", () => {

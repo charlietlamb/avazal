@@ -54,6 +54,12 @@ export const draftInput = (testCase: DraftCase): DraftInput => {
     }),
     sources: {
       ownerName: owner.name,
+      ownerStatements: [
+        testCase.instructions,
+        ...thread
+          .filter((message) => message.fromOwner)
+          .map((message) => message.text),
+      ],
       signature: null,
       texts: [
         testCase.subject,

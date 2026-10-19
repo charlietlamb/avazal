@@ -5,6 +5,7 @@ import { type CheckSources, checkDraft } from "../src/domain/check-draft";
 
 const sources: CheckSources = {
   ownerName: "Olive Owner",
+  ownerStatements: ["Tell them Thursday works for me."],
   signature: "Olive Owner\nFounder, Acme Robotics\n+44 20 7946 0958",
   texts: [
     "Can we meet at 9:30 on the 24th? The deck is at https://acme.example/deck and costs 1,200.",
@@ -87,10 +88,23 @@ describe("checkDraft", () => {
       "assumed_availability"
     );
     expect(
+      ruleOf("I'm free that day {{gap:1}}.", [
+        { id: 1, label: "Talk", question: "Can you give the talk?" },
+      ])
+    ).toBe("assumed_availability");
+    expect(
       ruleOf("I'm free {{gap:1}}.", [
         { id: 1, label: "Availability", question: "When are you free?" },
       ])
     ).toBe("ok");
+  });
+
+  test("accepts availability the owner stated in the instructions or their own messages", () => {
+    expect(ruleOf("Thursday works for me.")).toBe("ok");
+    expect(ruleOf("I can make Thursday afternoon.")).toBe("ok");
+    expect(ruleOf("I can make Thursday, and Friday works too.")).toBe(
+      "assumed_availability"
+    );
   });
 
   test("skips the signature rule when the account has no signature", () => {
