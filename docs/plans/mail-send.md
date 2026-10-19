@@ -70,10 +70,10 @@ No behaviour change. The new types and encoder replace the old ones under the ex
 
 ## Send-as aliases (SEND-4)
 
-- [ ] `ProviderMailbox.sendAs()` returns verified aliases with display name, default flag, and signature. `signature()` derives from it. Cached per account with invalidation on reconnect.
-- [ ] Compose shows a From picker when there is more than one alias. Replies default to the alias the original was addressed to.
-- [ ] `replyRecipients` excludes every alias of the owner, not just the primary address. Evidence, unit test with a reply-all that includes an alias.
-- [ ] `OutgoingEmail.from` is always set, and the sandbox reports the seeded user's primary as its only alias.
+- [x] `ProviderMailbox.sendAs()` returns verified aliases with display name, default flag, and signature. `signature()` derives from it. Cached per account with invalidation on reconnect. The cache is an effect `Cache` with `MAIL_SEND_AS_TTL`; a relink publishes on a `MailboxReconnects` PubSub that drops the entry.
+- [x] Compose shows a From picker when there is more than one alias. Replies default to the alias the original was addressed to.
+- [x] `replyRecipients` excludes every alias of the owner, not just the primary address. Evidence, unit test with a reply-all that includes an alias.
+- [x] `OutgoingEmail.from` is always set, and the sandbox reports the seeded user's primary as its only alias.
 
 ## Attachments (SEND-5)
 
