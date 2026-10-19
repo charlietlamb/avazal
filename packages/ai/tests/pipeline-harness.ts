@@ -144,6 +144,7 @@ export const connectAccount = (slug: string) =>
     );
     const accountId = (yield* mailboxes.create({
       id: `macc_${slug}` as MailAccountId,
+      organizationId,
       userId,
       authAccountId: `acct_${slug}`,
       provider: "gmail",

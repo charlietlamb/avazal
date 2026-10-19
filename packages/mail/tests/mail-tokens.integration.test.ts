@@ -26,7 +26,7 @@ const liveMailbox = (slug: string) =>
   Effect.gen(function* () {
     const db = yield* Database;
     const mailboxes = yield* MailAccounts;
-    const { userId } = yield* seedOrganization(slug);
+    const { organizationId, userId } = yield* seedOrganization(slug);
     const sub = `sub-${slug}`;
     yield* Effect.promise(() =>
       db.insert(account).values({
@@ -40,6 +40,7 @@ const liveMailbox = (slug: string) =>
     );
     const id = (yield* mailboxes.create({
       id: `macc_${slug}` as MailAccountId,
+      organizationId,
       userId,
       authAccountId: `acct_${slug}`,
       provider: "gmail",

@@ -3,9 +3,10 @@ import { schema } from "@avazal/db/schema";
 import { Email } from "@avazal/email";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { betterAuth } from "better-auth";
+import { APIError } from "better-auth/api";
 import { genericOAuth, magicLink, organization } from "better-auth/plugins";
 import { Context, Effect, Layer, Redacted } from "effect";
-import { AccountHooks } from "./account-hooks";
+import { AccountHooks, LinkRejected } from "./account-hooks";
 import { AuthConfig, type GmailOAuthConfig } from "./config";
 import { makeEnsureMembership } from "./ensure-membership";
 import { OrganizationSeeder } from "./organization-seeder";
@@ -33,6 +34,13 @@ const gmailProvider = (gmail: GmailOAuthConfig) => ({
     name: String(profile.name ?? profile.email ?? ""),
   }),
 });
+
+const rejectLink = (error: unknown): never => {
+  throw new APIError("UNPROCESSABLE_ENTITY", {
+    code: error instanceof LinkRejected ? error.code : "mailbox_not_created",
+    message: "The mailbox could not be set up",
+  });
+};
 
 const makeAuth = Effect.gen(function* () {
   const config = yield* AuthConfig;
@@ -72,8 +80,18 @@ const makeAuth = Effect.gen(function* () {
     },
     databaseHooks: {
       account: {
-        create: { after: (account) => accountHooks.onLinked(account) },
-        update: { after: (account) => accountHooks.onUpdated(account) },
+        create: {
+          after: (account) =>
+            accountHooks
+              .onLinked(account, () => ensureMembership(account.userId))
+              .catch(rejectLink),
+        },
+        update: {
+          after: (account) =>
+            accountHooks
+              .onUpdated(account, () => ensureMembership(account.userId))
+              .catch(rejectLink),
+        },
         delete: { before: (account) => accountHooks.onUnlinking(account) },
       },
       session: {

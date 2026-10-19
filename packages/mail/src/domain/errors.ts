@@ -30,3 +30,8 @@ export type ProviderError =
   | AuthRevoked
   | Transient
   | ProviderUnavailable;
+
+export class MailboxWithoutOrganization extends Schema.TaggedError<MailboxWithoutOrganization>()(
+  "MailboxWithoutOrganization",
+  {}
+) {}

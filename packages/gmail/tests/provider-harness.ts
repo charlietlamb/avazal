@@ -51,7 +51,7 @@ export const connectAccount = (slug: string) =>
     const fake = yield* GmailFake;
     const db = yield* Database;
     const mailboxes = yield* MailAccounts;
-    const { userId } = yield* seedOrganization(slug);
+    const { organizationId, userId } = yield* seedOrganization(slug);
     const sub = `sub-${slug}`;
     yield* Effect.promise(() =>
       db.insert(account).values({
@@ -65,6 +65,7 @@ export const connectAccount = (slug: string) =>
     );
     const accountId = (yield* mailboxes.create({
       id: `macc_${slug}` as MailAccountId,
+      organizationId,
       userId,
       authAccountId: `acct_${slug}`,
       provider: "gmail",

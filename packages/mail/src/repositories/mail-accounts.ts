@@ -1,6 +1,6 @@
 import { Database } from "@avazal/db/client";
-import { account, mailAccount, mailSyncState, member } from "@avazal/db/schema";
-import { asc, eq, sql } from "drizzle-orm";
+import { account, mailAccount, mailSyncState } from "@avazal/db/schema";
+import { eq, sql } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import {
   type AccountSignal,
@@ -14,6 +14,7 @@ export interface NewMailbox {
   readonly email: string | null;
   readonly id: MailAccountId;
   readonly now: Date;
+  readonly organizationId: string;
   readonly provider: string;
   readonly userId: string;
 }
@@ -69,27 +70,15 @@ export const MailAccountsLive = Layer.effect(
     const db = yield* Database;
     const query = <A>(run: () => Promise<A>) => Effect.promise(run);
 
-    const firstOrganization = (userId: string) =>
-      db
-        .select({ organizationId: member.organizationId })
-        .from(member)
-        .where(eq(member.userId, userId))
-        .orderBy(asc(member.createdAt))
-        .limit(1);
-
     return MailAccounts.of({
       create: (mailbox) =>
         query(() =>
           db.transaction(async (tx) => {
-            const [membership] = await firstOrganization(mailbox.userId);
-            if (!membership) {
-              return;
-            }
             const [inserted] = await tx
               .insert(mailAccount)
               .values({
                 id: mailbox.id,
-                organizationId: membership.organizationId,
+                organizationId: mailbox.organizationId,
                 userId: mailbox.userId,
                 authAccountId: mailbox.authAccountId,
                 provider: mailbox.provider,
@@ -105,7 +94,7 @@ export const MailAccountsLive = Layer.effect(
             }
             await tx.insert(mailSyncState).values({
               accountId: mailbox.id,
-              organizationId: membership.organizationId,
+              organizationId: mailbox.organizationId,
               updatedAt: mailbox.now,
             });
             return mailbox.id;

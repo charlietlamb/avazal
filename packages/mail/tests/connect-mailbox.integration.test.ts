@@ -1,6 +1,7 @@
 import { expect } from "bun:test";
+import { AccountHooks, LinkRejected } from "@avazal/auth/account-hooks";
 import { Database } from "@avazal/db/client";
-import { account, mailAccount } from "@avazal/db/schema";
+import { account, mailAccount, member, user } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/gmail-fake";
 import { signUp } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
@@ -125,5 +126,79 @@ it.live(AuthHarness)("Better Auth gmail connection", (it) => {
         }))
       ).toEqual([{ authAccountId: null, status: "Disconnected" }]);
     })
+  );
+});
+
+it.live(AuthHarness)("gmail connection without a workspace", (it) => {
+  it.effect("creates a workspace for the user before the mailbox", () =>
+    Effect.gen(function* () {
+      const db = yield* Database;
+      const session = yield* browser;
+      yield* signUp(session, "orphan@acme.test");
+      const [owner] = yield* Effect.promise(() =>
+        db
+          .select({ id: user.id })
+          .from(user)
+          .where(eq(user.email, "orphan@acme.test"))
+      );
+      const userId = owner?.id ?? "";
+      yield* Effect.promise(() =>
+        db.delete(member).where(eq(member.userId, userId))
+      );
+
+      const { callback } = yield* linkGmail(session);
+      const [workspace] = yield* Effect.promise(() =>
+        db
+          .select({ organizationId: member.organizationId })
+          .from(member)
+          .where(eq(member.userId, userId))
+      );
+      const mailboxes = yield* Effect.promise(() =>
+        db
+          .select({ organizationId: mailAccount.organizationId })
+          .from(mailAccount)
+          .where(eq(mailAccount.userId, userId))
+      );
+
+      expect(callback.headers.get("location")).toBe(`${WEB_URL}/inbox`);
+      expect(mailboxes).toEqual([
+        { organizationId: workspace?.organizationId ?? "missing" },
+      ]);
+    })
+  );
+
+  it.effect(
+    "rejects the link with a typed code when no workspace resolves",
+    () =>
+      Effect.gen(function* () {
+        const db = yield* Database;
+        const hooks = yield* AccountHooks;
+        const linked = {
+          id: "acct_without_workspace",
+          accountId: "sub-without-workspace",
+          providerId: "gmail",
+          userId: "user_without_workspace",
+        };
+
+        const rejection = yield* Effect.promise(() =>
+          hooks
+            .onLinked(linked, async () => undefined)
+            .then(
+              () => null,
+              (error: unknown) => error
+            )
+        );
+        const mailboxes = yield* Effect.promise(() =>
+          db
+            .select({ id: mailAccount.id })
+            .from(mailAccount)
+            .where(eq(mailAccount.authAccountId, linked.id))
+        );
+
+        expect(rejection).toEqual(
+          new LinkRejected({ code: "no_organization" })
+        );
+        expect(mailboxes).toEqual([]);
+      })
   );
 });

@@ -109,6 +109,7 @@ const connectSandbox = (owner: Session, now: Date) =>
     const store = yield* MailStore;
     const accountId = yield* accounts.create({
       id: (yield* makeId("macc")) as MailAccountId,
+      organizationId: owner.organizationId,
       userId: owner.userId,
       authAccountId: null,
       provider: SANDBOX_PROVIDER_ID,
@@ -116,7 +117,7 @@ const connectSandbox = (owner: Session, now: Date) =>
       now,
     });
     if (accountId === undefined) {
-      return yield* Effect.dieMessage("test owner has no organization");
+      return yield* Effect.dieMessage("test sandbox mailbox already exists");
     }
     yield* accounts.applySignal(accountId, { _tag: "BackfillStarted" }, now);
     yield* store.initCursor(accountId, SANDBOX_CURSOR, now);

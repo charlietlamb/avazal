@@ -1,8 +1,24 @@
 import { GMAIL_PROVIDER_ID } from "@avazal/auth";
-import { AccountHooks, type LinkedAccount } from "@avazal/auth/account-hooks";
+import {
+  AccountHooks,
+  type LinkedAccount,
+  LinkRejected,
+  type ResolveOrganization,
+} from "@avazal/auth/account-hooks";
 import { makeId } from "@avazal/ids";
-import { Clock, Context, Effect, Layer, Option, Runtime, Schema } from "effect";
+import {
+  Cause,
+  Clock,
+  Context,
+  Effect,
+  Exit,
+  Layer,
+  Option,
+  Runtime,
+  Schema,
+} from "effect";
 import type { MailAccountId } from "../domain/account";
+import { MailboxWithoutOrganization } from "../domain/errors";
 import { MailAccounts } from "../repositories/mail-accounts";
 import { MailJobs } from "./mail-jobs";
 
@@ -21,12 +37,18 @@ const emailFromIdToken = (idToken: string | null | undefined) =>
     Option.getOrNull
   );
 
+export type LinkOrganization = Effect.Effect<string | undefined>;
+
 export interface ConnectMailboxShape {
   readonly onAccountLinked: (
-    account: LinkedAccount
-  ) => Effect.Effect<MailAccountId | undefined>;
+    account: LinkedAccount,
+    organization: LinkOrganization
+  ) => Effect.Effect<MailAccountId | undefined, MailboxWithoutOrganization>;
   readonly onAccountUnlinked: (account: LinkedAccount) => Effect.Effect<void>;
-  readonly onAccountUpdated: (account: LinkedAccount) => Effect.Effect<void>;
+  readonly onAccountUpdated: (
+    account: LinkedAccount,
+    organization: LinkOrganization
+  ) => Effect.Effect<void, MailboxWithoutOrganization>;
 }
 
 export class ConnectMailbox extends Context.Tag("@avazal/mail/ConnectMailbox")<
@@ -52,14 +74,22 @@ export const ConnectMailboxLive = Layer.effect(
           )
         );
 
-    const onAccountLinked = (account: LinkedAccount) =>
+    const onAccountLinked = (
+      account: LinkedAccount,
+      organization: LinkOrganization
+    ) =>
       Effect.gen(function* () {
         if (account.providerId !== GMAIL_PROVIDER_ID) {
           return;
         }
+        const organizationId = yield* organization;
+        if (!organizationId) {
+          return yield* new MailboxWithoutOrganization();
+        }
         const id = (yield* makeId("macc")) as MailAccountId;
         const created = yield* mailboxes.create({
           id,
+          organizationId,
           userId: account.userId,
           authAccountId: account.id,
           provider: GMAIL_PROVIDER_ID,
@@ -67,7 +97,6 @@ export const ConnectMailboxLive = Layer.effect(
           now: yield* now,
         });
         if (!created) {
-          yield* Effect.logWarning("gmail linked without an organization");
           return;
         }
         yield* backfill(created);
@@ -80,14 +109,17 @@ export const ConnectMailboxLive = Layer.effect(
         })
       );
 
-    const onAccountUpdated = (account: LinkedAccount) =>
+    const onAccountUpdated = (
+      account: LinkedAccount,
+      organization: LinkOrganization
+    ) =>
       Effect.gen(function* () {
         if (account.providerId !== GMAIL_PROVIDER_ID) {
           return;
         }
         const mailbox = yield* mailboxes.findByAuthAccount(account.id);
         if (!mailbox) {
-          return yield* Effect.asVoid(onAccountLinked(account));
+          return yield* Effect.asVoid(onAccountLinked(account, organization));
         }
         yield* mailboxes.clearTokenFailures(mailbox.id);
         if (mailbox.status._tag === "ReauthRequired") {
@@ -129,11 +161,43 @@ export const AccountHooksLive = Layer.effect(
   AccountHooks,
   Effect.gen(function* () {
     const connect = yield* ConnectMailbox;
-    const run = Runtime.runPromise(yield* Effect.runtime<never>());
+    const runtime = yield* Effect.runtime<never>();
+    const run = Runtime.runPromise(runtime);
+    const linking = async <A>(
+      account: LinkedAccount,
+      effect: Effect.Effect<A, MailboxWithoutOrganization>
+    ) => {
+      const exit = await Runtime.runPromiseExit(runtime)(
+        effect.pipe(
+          Effect.catchTag("MailboxWithoutOrganization", () =>
+            Effect.fail(new LinkRejected({ code: "no_organization" }))
+          ),
+          Effect.tapErrorCause((cause) =>
+            Effect.logError("mailbox link failed", cause)
+          ),
+          Effect.annotateLogs({
+            authAccountId: account.id,
+            userId: account.userId,
+          })
+        )
+      );
+      if (Exit.isFailure(exit)) {
+        throw Cause.squash(exit.cause);
+      }
+    };
+    const organizationOf = (resolve: ResolveOrganization) =>
+      Effect.promise(resolve);
     return AccountHooks.of({
-      onLinked: (account) =>
-        run(Effect.asVoid(connect.onAccountLinked(account))),
-      onUpdated: (account) => run(connect.onAccountUpdated(account)),
+      onLinked: (account, organization) =>
+        linking(
+          account,
+          connect.onAccountLinked(account, organizationOf(organization))
+        ),
+      onUpdated: (account, organization) =>
+        linking(
+          account,
+          connect.onAccountUpdated(account, organizationOf(organization))
+        ),
       onUnlinking: (account) => run(connect.onAccountUnlinked(account)),
     });
   })
