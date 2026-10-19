@@ -42,6 +42,10 @@ Deferred from `docs/plans/ai-drafting.md`, roughly in priority order. Product sp
 
 - [ ] Send later.
 - [ ] Reminders, H to remind me.
+- [ ] Forward in the reader. `ForwardAttachments.collect` copies the original attachments into the store (by S3 copy for mail Avazal sent, through `messages.attachments.get` otherwise); the UI entry point and a forward compose are not built.
+- [ ] Attachments on replies. Only compose drafts carry attachment refs; `mail_drafts` has no attachments column.
+- [ ] Show received attachments in the reader. Sync does not store attachment metadata for incoming mail.
+- [ ] A send scheduled more than 30 days out loses its attachments to the bucket lifecycle rule and fails with "An attachment is no longer available". Extend the lifecycle or copy objects on schedule.
 - [ ] Compute tabs in SQL. The inbox query loads every inbox thread for the organization and filters in code, which will not hold for large mailboxes. Add an index for the unclassified sweep at the same time.
 - [ ] Support application default credentials in the Gmail pull subscriber. It only takes a service account key in `GMAIL_PULL_CREDENTIALS`.
 - [ ] Move the settings pages into the mail app shell. They still use the old dashboard header.

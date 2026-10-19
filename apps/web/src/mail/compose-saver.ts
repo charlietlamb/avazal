@@ -23,6 +23,7 @@ export const EMPTY_COMPOSE: ComposeInput = {
   bcc: [],
   subject: "",
   body: "",
+  attachments: [],
 };
 
 export const isBlankCompose = (fields: ComposeInput) =>
@@ -30,7 +31,8 @@ export const isBlankCompose = (fields: ComposeInput) =>
   fields.cc.length === 0 &&
   fields.bcc.length === 0 &&
   fields.subject.trim() === "" &&
-  fields.body.trim() === "";
+  fields.body.trim() === "" &&
+  (fields.attachments ?? []).length === 0;
 
 const sameFields = (left: ComposeInput, right: ComposeInput) =>
   JSON.stringify(left) === JSON.stringify(right);

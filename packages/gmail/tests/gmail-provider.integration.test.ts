@@ -32,6 +32,8 @@ const outgoing = (overrides: Partial<ResolvedEmail>): ResolvedEmail => ({
   ...overrides,
 });
 
+const DATE_LINE = /^Date: \w{3}, \d{2} \w{3} \d{4} \d{2}:\d{2}:\d{2} \+0000$/;
+
 const file = (filename: string, contentType: string, bytes: Uint8Array) => ({
   key: AttachmentKey.make("org/org_1/att_1"),
   filename,
@@ -206,7 +208,7 @@ it.layer(ProviderHarness)("GmailProviderLive over GmailFake", (it) => {
           })
         );
         const sends = (yield* fake.requests()).filter(({ path }) =>
-          path.endsWith("/messages/send")
+          path.includes("/messages/send")
         );
         const outbound = (yield* fake.sent()).at(-1);
         const [fetched] = yield* mailbox.fetchAttachments(
@@ -214,7 +216,7 @@ it.layer(ProviderHarness)("GmailProviderLive over GmailFake", (it) => {
         );
 
         expect(sends.at(-1)?.path).toBe(
-          "/upload/gmail/v1/users/me/messages/send"
+          "/upload/gmail/v1/users/me/messages/send?uploadType=multipart"
         );
         expect(outbound?.threadId).toBe("thread-survey");
         expect(outbound?.text).toBe("Yes.");
@@ -241,36 +243,72 @@ it.layer(ProviderHarness)("GmailProviderLive over GmailFake", (it) => {
       })
   );
 
-  it.effect("keeps a small attachment on the JSON send endpoint", () =>
-    Effect.gen(function* () {
-      const fake = yield* GmailFake;
-      const provider = yield* MailProvider;
-      const mailbox = provider.mailbox(
-        (yield* connectAccount("small-file")).accountId,
-        "realtime"
-      );
+  it.effect(
+    "sends a small attachment inline with an RFC 2231 filename and the exact raw MIME",
+    () =>
+      Effect.gen(function* () {
+        const fake = yield* GmailFake;
+        const provider = yield* MailProvider;
+        const mailbox = provider.mailbox(
+          (yield* connectAccount("small-file")).accountId,
+          "realtime"
+        );
 
-      yield* mailbox.send(
-        outgoing({
-          messageId: MessageId.make("<mmid_small@example.com>"),
-          attachments: [
-            file("notes.txt", "text/plain", new TextEncoder().encode("hi")),
-          ],
-        })
-      );
-      const sends = (yield* fake.requests()).filter(({ path }) =>
-        path.endsWith("/messages/send")
-      );
-      const outbound = (yield* fake.sent()).at(-1);
+        yield* mailbox.send(
+          outgoing({
+            messageId: MessageId.make("<mmid_small@example.com>"),
+            attachments: [
+              file(
+                "Résumé – Q3.txt",
+                "text/plain",
+                new TextEncoder().encode("hi")
+              ),
+            ],
+          })
+        );
+        const sends = (yield* fake.requests()).filter(({ path }) =>
+          path.includes("/messages/send")
+        );
+        const outbound = (yield* fake.sent()).at(-1);
+        const lines = (outbound?.raw ?? "").split("\r\n");
+        const boundary = "=_avz_mixed_mmid_small_example_com";
 
-      expect(sends.at(-1)?.path).toBe("/gmail/v1/users/me/messages/send");
-      expect(
-        outbound?.files.map(({ filename, data }) => [
-          filename,
-          Buffer.from(data, "base64url").toString(),
-        ])
-      ).toEqual([["notes.txt", "hi"]]);
-    })
+        expect(sends.at(-1)?.path).toBe("/gmail/v1/users/me/messages/send");
+        expect(lines.find((line) => line.startsWith("Date: "))).toMatch(
+          DATE_LINE
+        );
+        expect(lines.filter((line) => !line.startsWith("Date: "))).toEqual([
+          "From: Olive Owner <owner@example.com>",
+          "To: maya@fund.example",
+          "Subject: Hi",
+          "Message-ID: <mmid_small@example.com>",
+          "MIME-Version: 1.0",
+          `Content-Type: multipart/mixed; boundary="${boundary}"`,
+          "",
+          `--${boundary}`,
+          "Content-Type: text/plain; charset=UTF-8",
+          "Content-Transfer-Encoding: 7bit",
+          "",
+          "Yes.",
+          `--${boundary}`,
+          "Content-Type: text/plain;",
+          ' name="R_sum_ _ Q3.txt"',
+          "Content-Transfer-Encoding: base64",
+          "Content-Disposition: attachment;",
+          ' filename="R_sum_ _ Q3.txt";',
+          " filename*=UTF-8''R%C3%A9sum%C3%A9%20%E2%80%93%20Q3.txt",
+          "",
+          "aGk=",
+          `--${boundary}--`,
+        ]);
+        expect(
+          outbound?.files.map(({ filename, contentType, data }) => [
+            filename,
+            contentType,
+            Buffer.from(data, "base64url").toString(),
+          ])
+        ).toEqual([["Résumé – Q3.txt", "text/plain", "hi"]]);
+      })
   );
 
   it.effect("keeps a line break in a header value from adding headers", () =>

@@ -183,6 +183,7 @@ it.live(ApiHarness, 60_000)("compose drafts", (it) => {
           bcc: [],
           subject: "First, revised",
           body: "",
+          attachments: [],
           updatedAt: saved.body.updatedAt,
         });
         expect(Date.parse(saved.body.updatedAt)).toBeGreaterThan(

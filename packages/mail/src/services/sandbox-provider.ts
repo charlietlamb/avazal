@@ -15,6 +15,7 @@ import { Clock, Duration, Effect, Option, Schema } from "effect";
 import type { MailAccountId } from "../domain/account";
 import type { SyncCursor } from "../domain/cursor";
 import { Transient } from "../domain/errors";
+import { encodeMime } from "../domain/mime";
 import type { MessageId, ResolvedEmail } from "../domain/outgoing";
 import type {
   MailProviderShape,
@@ -38,6 +39,10 @@ const optionalHeader = (name: string, value: string | undefined) =>
   value === undefined || value.trim() === "" ? {} : { [name]: value };
 
 const decodeEmail = Schema.decodeUnknown(EmailAddress);
+const TOP_CONTENT_TYPE = /^Content-Type: (.+)$/m;
+
+const contentTypeOf = (email: ResolvedEmail, at: Date) =>
+  encodeMime(email, at).match(TOP_CONTENT_TYPE)?.[1] ?? "text/plain";
 
 const addressHeader = (recipients: ResolvedEmail["cc"]) =>
   recipients.map(formatAddress).join(", ");
@@ -119,6 +124,7 @@ export const makeSandboxProvider = Effect.gen(function* () {
         internalDate: at,
         headers: {
           "message-id": email.messageId,
+          "content-type": contentTypeOf(email, at),
           ...optionalHeader("in-reply-to", email.threading?.inReplyTo),
           ...optionalHeader(
             "references",

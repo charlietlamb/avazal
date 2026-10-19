@@ -13,6 +13,9 @@ AI_BACKFILL_QUEUE="${AI_QUEUE}-backfill"
 AI_BACKFILL_DLQ="${AI_BACKFILL_DLQ:-mail-ai-backfill-dlq}"
 OUTBOX_QUEUE="${OUTBOX_QUEUE:-mail-outbox}"
 OUTBOX_DLQ="${OUTBOX_DLQ:-mail-outbox-dlq}"
+ATTACHMENTS_BUCKET="${ATTACHMENTS_BUCKET:-avazal-attachments}"
+WEB_ORIGIN="${WEB_ORIGIN:-https://avazal.com}"
+ATTACHMENT_DAYS=30
 SECRETS_PREFIX="${SECRETS_PREFIX:-avazal/server/core}"
 IMAGE_TAG="${IMAGE_TAG:-latest}"
 CONTAINER_PORT=3003
@@ -62,6 +65,55 @@ ensure_queue() {
 
 queue_arn() {
   aws_ sqs get-queue-attributes --queue-url "$1" --attribute-names QueueArn --query Attributes.QueueArn --output text
+}
+
+ensure_bucket_setting() {
+  local bucket="$1" label="$2" current="$3" desired="$4"
+  shift 4
+  if [ "$(echo "$current" | jq -cS .)" = "$(echo "$desired" | jq -cS .)" ]; then
+    note "bucket $bucket $label"
+    return
+  fi
+  change s3api "$@" --bucket "$bucket"
+}
+
+ensure_bucket() {
+  local bucket="$1" origin="$2" access encryption lifecycle cors
+  if aws_ s3api head-bucket --bucket "$bucket" >/dev/null 2>&1; then
+    note "bucket $bucket"
+  else
+    change s3api create-bucket --bucket "$bucket" \
+      --create-bucket-configuration "LocationConstraint=$REGION" >/dev/null
+  fi
+
+  access='{"BlockPublicAcls":true,"IgnorePublicAcls":true,"BlockPublicPolicy":true,"RestrictPublicBuckets":true}'
+  ensure_bucket_setting "$bucket" "public access block" \
+    "$(aws_ s3api get-public-access-block --bucket "$bucket" \
+      --query PublicAccessBlockConfiguration --output json 2>/dev/null || echo '{}')" \
+    "$access" put-public-access-block --public-access-block-configuration "$access"
+
+  encryption='{"Rules":[{"ApplyServerSideEncryptionByDefault":{"SSEAlgorithm":"AES256"}}]}'
+  ensure_bucket_setting "$bucket" "default encryption" \
+    "$(aws_ s3api get-bucket-encryption --bucket "$bucket" --output json 2>/dev/null \
+      | jq -c '{Rules: [.ServerSideEncryptionConfiguration.Rules[] | {ApplyServerSideEncryptionByDefault: {SSEAlgorithm: .ApplyServerSideEncryptionByDefault.SSEAlgorithm}}]}' 2>/dev/null \
+      || echo '{}')" \
+    "$encryption" put-bucket-encryption --server-side-encryption-configuration "$encryption"
+
+  lifecycle="$(jq -cn --argjson days "$ATTACHMENT_DAYS" \
+    '{Rules: [{ID: "expire-org-attachments", Status: "Enabled", Filter: {Prefix: "org/"}, Expiration: {Days: $days}}]}')"
+  ensure_bucket_setting "$bucket" "lifecycle" \
+    "$(aws_ s3api get-bucket-lifecycle-configuration --bucket "$bucket" --output json 2>/dev/null \
+      | jq -c '{Rules: [.Rules[] | {ID, Status, Filter: {Prefix: .Filter.Prefix}, Expiration: {Days: .Expiration.Days}}]}' 2>/dev/null \
+      || echo '{}')" \
+    "$lifecycle" put-bucket-lifecycle-configuration --lifecycle-configuration "$lifecycle"
+
+  cors="$(jq -cn --arg origin "$origin" \
+    '{CORSRules: [{AllowedOrigins: [$origin], AllowedMethods: ["PUT"], AllowedHeaders: ["content-type"], MaxAgeSeconds: 3000}]}')"
+  ensure_bucket_setting "$bucket" "cors" \
+    "$(aws_ s3api get-bucket-cors --bucket "$bucket" --output json 2>/dev/null \
+      | jq -c '{CORSRules: [.CORSRules[] | {AllowedOrigins, AllowedMethods, AllowedHeaders, MaxAgeSeconds}]}' 2>/dev/null \
+      || echo '{}')" \
+    "$cors" put-bucket-cors --cors-configuration "$cors"
 }
 
 ensure_role() {
@@ -158,7 +210,7 @@ ensure_certificate() {
 }
 
 ensure_compute() {
-  local account="$1" queue_url="$2" ai_queue_url="$3" outbox_queue_url="$4" execution_role="$5" task_role="$6"
+  local account="$1" queue_url="$2" ai_queue_url="$3" outbox_queue_url="$4" execution_role="$5" task_role="$6" bucket="$7"
   local vpc subnets alb_sg task_sg cert_arn alb_arn tg_arn
   vpc="$(aws_ ec2 describe-vpcs --filters Name=isDefault,Values=true --query 'Vpcs[0].VpcId' --output text)"
   subnets="$(aws_ ec2 describe-subnets --filters "Name=vpc-id,Values=$vpc" Name=default-for-az,Values=true --query 'Subnets[].SubnetId' --output text | tr '\t' ',')"
@@ -220,7 +272,7 @@ ensure_compute() {
   image="${account}.dkr.ecr.${REGION}.amazonaws.com/${APP}:${IMAGE_TAG}"
   task_definition="$(jq -n \
     --arg family "$APP" --arg image "$image" --arg queue "$queue_url" --arg ai_queue "$ai_queue_url" \
-    --arg outbox_queue "$outbox_queue_url" --arg region "$REGION" \
+    --arg outbox_queue "$outbox_queue_url" --arg region "$REGION" --arg bucket "$bucket" \
     --arg logs "$LOG_GROUP" --arg execution "$execution_role" --arg task "$task_role" \
     --arg cpu "$TASK_CPU" --arg memory "$TASK_MEMORY" --argjson port "$CONTAINER_PORT" \
     --argjson secrets "$secrets" '{
@@ -235,6 +287,7 @@ ensure_compute() {
           {name: "MAIL_QUEUE_URL", value: $queue},
           {name: "AI_QUEUE_URL", value: $ai_queue},
           {name: "OUTBOX_QUEUE_URL", value: $outbox_queue},
+          {name: "ATTACHMENTS_BUCKET", value: $bucket},
           {name: "AWS_REGION", value: $region}
         ],
         secrets: $secrets,
@@ -313,6 +366,14 @@ main() {
     ]}]
   }')"
 
+  ensure_bucket "$ATTACHMENTS_BUCKET" "$WEB_ORIGIN"
+  ensure_inline_policy "${APP}-task" attachments "$(jq -cn --arg objects "arn:aws:s3:::${ATTACHMENTS_BUCKET}/org/*" '{
+    Version: "2012-10-17",
+    Statement: [{Effect: "Allow", Resource: $objects, Action: [
+      "s3:PutObject", "s3:GetObject", "s3:DeleteObject"
+    ]}]
+  }')"
+
   ensure_role "${APP}-execution" ecs-tasks.amazonaws.com
   ensure_managed_policy "${APP}-execution" arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
   ensure_inline_policy "${APP}-execution" read-secrets "$(jq -cn --arg arn "arn:aws:secretsmanager:${REGION}:${account}:secret:${SECRETS_PREFIX}/*" '{
@@ -336,13 +397,15 @@ main() {
     note "compute skipped"
   else
     ensure_compute "$account" "$queue_url" "$ai_queue_url" "$outbox_queue_url" \
-      "arn:aws:iam::${account}:role/${APP}-execution" "arn:aws:iam::${account}:role/${APP}-task"
+      "arn:aws:iam::${account}:role/${APP}-execution" "arn:aws:iam::${account}:role/${APP}-task" \
+      "$ATTACHMENTS_BUCKET"
   fi
 
   echo "queue: $queue_url" >&2
   echo "ai queue: $ai_queue_url" >&2
   echo "ai backfill queue: $ai_backfill_queue_url" >&2
   echo "outbox queue: $outbox_queue_url" >&2
+  echo "attachments bucket: $ATTACHMENTS_BUCKET" >&2
   echo "changes: $(wc -l <"$CHANGE_LOG" | tr -d ' ')" >&2
 }
 

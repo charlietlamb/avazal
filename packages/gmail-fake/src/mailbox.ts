@@ -31,6 +31,7 @@ export interface FakeMessageInput {
   readonly labelIds?: readonly string[];
   readonly messageId?: string;
   readonly payload?: FakePart;
+  readonly raw?: string;
   readonly snippet?: string;
   readonly subject: string;
   readonly text: string;
@@ -52,6 +53,7 @@ export interface StoredMessage {
   readonly labelIds: string[];
   readonly messageId: string;
   readonly payload: FakePart | undefined;
+  readonly raw: string | undefined;
   readonly snippet: string | undefined;
   readonly subject: string;
   readonly text: string;
@@ -123,6 +125,7 @@ export class Mailbox {
       text: input.text,
       html: input.html,
       payload: input.payload,
+      raw: input.raw,
       snippet: input.snippet,
       files,
       attachments: {

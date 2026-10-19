@@ -1,11 +1,13 @@
 import type { SendWarning } from "@avazal/schema/deliverability";
 import { Button } from "@avazal/ui/components/button";
+import { AttachButton } from "@/components/mail/attach-button";
 import { SendButton } from "@/components/mail/send-button";
 import { SendLaterButton } from "@/components/mail/send-later-button";
 import { SendWarnings } from "@/components/mail/send-warnings";
 
 export function ComposeFooter({
   notice,
+  onAttach,
   onDiscard,
   onSchedule,
   onSend,
@@ -13,6 +15,7 @@ export function ComposeFooter({
   warnings,
 }: {
   readonly notice: string | null;
+  readonly onAttach: (files: readonly File[]) => void;
   readonly onDiscard: () => void;
   readonly onSchedule: (at: Date) => void;
   readonly onSend: () => void;
@@ -31,6 +34,7 @@ export function ComposeFooter({
         >
           {notice}
         </p>
+        <AttachButton onFiles={onAttach} />
         <Button
           disabled={sending}
           onClick={onDiscard}

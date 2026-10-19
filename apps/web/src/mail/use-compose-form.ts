@@ -2,6 +2,7 @@ import type { InboxPage } from "@avazal/schema/mail";
 import type { ComposeDraft, ThreadDetail } from "@avazal/schema/mail-ai";
 import { browserTimeZone } from "@avazal/schema/zoned-time";
 import { useAppForm } from "@avazal/ui/hooks/use-app-form";
+import { useStore } from "@tanstack/react-form";
 import {
   type QueryClient,
   useMutation,
@@ -20,6 +21,7 @@ import {
   saveComposeDraft,
   sendComposeDraft,
 } from "@/mail/compose-api";
+import type { AttachmentInput } from "@/mail/compose-attachments";
 import { knownContacts } from "@/mail/compose-recipients";
 import {
   type ComposeInput,
@@ -50,10 +52,13 @@ import type { MailSearchInput } from "@/mail/mail-search";
 import { sendTracker } from "@/mail/send-tracker";
 import { TAB_ORDER } from "@/mail/tabs";
 import { composeSend } from "@/mail/track-sends";
+import { useComposeAttachments } from "@/mail/use-compose-attachments";
 import { useDraftEditor, useMailUiDispatch } from "@/mail/use-mail-ui";
 import { useSendGate } from "@/mail/use-send-gate";
 
 type CopyRow = Exclude<RecipientRow, "to">;
+
+const NO_ATTACHMENTS: readonly AttachmentInput[] = [];
 
 interface ComposeSend {
   readonly fields: ComposeInput;
@@ -62,8 +67,10 @@ interface ComposeSend {
 
 const SEND_ERRORS: ErrorMeta = {
   inlineErrors: [
+    "AttachmentsTooLarge",
     "BadRequest",
     "Conflict",
+    "InvalidAttachment",
     "InvalidRecipients",
     "InvalidSender",
     "InvalidSendTime",
@@ -163,6 +170,20 @@ export function useComposeForm(draft: ComposeDraft | null) {
   });
 
   const gate = useSendGate();
+  const attached = useStore(
+    form.store,
+    (state) => state.values.attachments ?? NO_ATTACHMENTS
+  );
+  const attachments = useComposeAttachments({
+    attached,
+    onAttached: (change) => {
+      form.setFieldValue(
+        "attachments",
+        change(form.getFieldValue("attachments") ?? [])
+      );
+      saver.schedule(composeFields(form.state.values));
+    },
+  });
 
   const send = useMutation({
     meta: SEND_ERRORS,
@@ -218,6 +239,10 @@ export function useComposeForm(draft: ComposeDraft | null) {
     if (send.isPending) {
       return;
     }
+    if (attachments.uploading) {
+      setNotice("Wait for attachments to finish uploading.");
+      return;
+    }
     const plan = planSend(form.state.values, cachedContacts(queryClient));
     if (plan.kind === "blocked") {
       setNotice(plan.message);
@@ -245,6 +270,7 @@ export function useComposeForm(draft: ComposeDraft | null) {
   }));
 
   return {
+    attachments,
     attemptSend,
     body,
     contacts: () => cachedContacts(queryClient),

@@ -1,8 +1,10 @@
 import type { ComposeDraft } from "@avazal/schema/mail-ai";
+import { AttachmentChips } from "@/components/mail/attachment-chips";
 import { ComposeCopyToggles } from "@/components/mail/compose-copy-toggles";
 import { ComposeFooter } from "@/components/mail/compose-footer";
 import { ComposeFromRow } from "@/components/mail/compose-from-row";
 import { ComposeHeader } from "@/components/mail/compose-header";
+import { DropOverlay } from "@/components/mail/drop-overlay";
 import { RecipientRow } from "@/components/mail/recipient-row";
 import { SendConfirmDialog } from "@/components/mail/send-confirm-dialog";
 import type { RecipientRow as Row } from "@/mail/compose-send";
@@ -22,7 +24,11 @@ export function ComposeForm({
     (row) => row === "to" || shown[row]
   );
   return (
-    <>
+    <div
+      className="relative flex min-h-0 flex-1 flex-col"
+      {...compose.attachments.dropzone}
+    >
+      {compose.attachments.dragging ? <DropOverlay /> : null}
       <ComposeHeader />
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pt-3 pr-[120px] pl-10">
         {showsFromPicker(aliases) ? (
@@ -93,9 +99,14 @@ export function ComposeForm({
             />
           )}
         </form.Field>
+        <AttachmentChips
+          chips={compose.attachments.chips}
+          onRemove={compose.attachments.dismiss}
+        />
       </div>
       <ComposeFooter
         notice={compose.notice}
+        onAttach={compose.attachments.add}
         onDiscard={compose.discard}
         onSchedule={compose.scheduleSend}
         onSend={compose.attemptSend}
@@ -103,6 +114,6 @@ export function ComposeForm({
         warnings={compose.sendWarnings}
       />
       <SendConfirmDialog {...compose.sendDialog} />
-    </>
+    </div>
   );
 }

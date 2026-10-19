@@ -8,7 +8,8 @@ WEB_PORT="${E2E_WEB_PORT:-3075}"
 WORK="$(mktemp -d)"
 ADMIN_URL="postgres://postgres:postgres@127.0.0.1:5433/postgres"
 DB_URL="postgres://postgres:postgres@127.0.0.1:5433/$RUN"
-LOCALSTACK="http://127.0.0.1:4566"
+LOCALSTACK="${LOCALSTACK_URL:-http://127.0.0.1:4566}"
+BUCKET_PREFIX="$(echo "$RUN" | tr '_' '-' | tr '[:upper:]' '[:lower:]')"
 PIDS=()
 
 aws_local() {
@@ -32,6 +33,7 @@ cleanup() {
     --query 'QueueUrls[]' --output text 2>/dev/null); do
     aws_local sqs delete-queue --queue-url "$queue" >/dev/null 2>&1 || true
   done
+  aws_local s3 rb "s3://$BUCKET_PREFIX-attachments" --force >/dev/null 2>&1 || true
   if [ -z "${E2E_KEEP_DB:-}" ]; then
     psql "$ADMIN_URL" -qc "DROP DATABASE IF EXISTS $RUN WITH (FORCE)" >/dev/null 2>&1 || true
   fi
@@ -72,6 +74,9 @@ DATABASE_URL="$DB_URL" bun run db:migrate >"$WORK/migrate.log" 2>&1
 AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test QUEUE_PREFIX="$RUN" \
   SQS_CLI="aws --endpoint-url $LOCALSTACK --region us-east-2 sqs" \
   bash docker/localstack/create-queues.sh
+AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test QUEUE_PREFIX="$BUCKET_PREFIX" \
+  S3_CLI="aws --endpoint-url $LOCALSTACK --region us-east-2 s3api" \
+  bash docker/localstack/create-buckets.sh
 QUEUES="$LOCALSTACK/000000000000/$RUN"
 MAIL_QUEUE_URL="$QUEUES-sync.fifo"
 AI_QUEUE_URL="$QUEUES-ai"
@@ -89,6 +94,7 @@ export GMAIL_PUBSUB_TOPIC=projects/e2e/topics/gmail
 export AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_REGION=us-east-2
 export AWS_ENDPOINT_URL_SQS="$LOCALSTACK" MAIL_QUEUE_URL AI_QUEUE_URL
 export AI_BACKFILL_QUEUE_URL OUTBOX_QUEUE_URL
+export AWS_ENDPOINT_URL_S3="$LOCALSTACK" ATTACHMENTS_BUCKET="$BUCKET_PREFIX-attachments"
 export MAIL_QUEUE_WAIT_SECONDS=1 OUTBOX_QUEUE_WAIT_SECONDS=1 AI_QUEUE_WAIT_SECONDS=1
 export MAIL_UNDO_SECONDS="${E2E_UNDO_SECONDS:-2}"
 export RAMP_START_PER_DAY="${E2E_RAMP_PER_DAY:-3}" RAMP_MIN_GAP_MINUTES=0

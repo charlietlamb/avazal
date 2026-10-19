@@ -24,6 +24,32 @@ describe("toAppError", () => {
     });
   });
 
+  test("decodes attachment rejections from a send", () => {
+    expect(
+      toAppError(
+        failed(422, {
+          _tag: "AttachmentsTooLarge",
+          message: "Attachments are over the 25 MB limit",
+          size: 30_000_000,
+          limit: 26_214_400,
+        })
+      )
+    ).toEqual({
+      _tag: "AttachmentsTooLarge",
+      message: "Attachments are over the 25 MB limit",
+      traceId: null,
+    });
+    expect(
+      toAppError(
+        failed(422, {
+          _tag: "InvalidAttachment",
+          message: "An attachment is missing or did not finish uploading",
+          filename: "deck.pdf",
+        })
+      )._tag
+    ).toBe("InvalidAttachment");
+  });
+
   test("decodes a send that already left the outbox", () => {
     expect(
       toAppError(

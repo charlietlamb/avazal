@@ -31,7 +31,16 @@ export const composeFields = ({
   bcc,
   subject,
   body,
-}: ComposeValues): ComposeInput => ({ from, to, cc, bcc, subject, body });
+  attachments = [],
+}: ComposeValues): ComposeInput => ({
+  from,
+  to,
+  cc,
+  bcc,
+  subject,
+  body,
+  attachments,
+});
 
 export const planSend = (
   values: ComposeValues,

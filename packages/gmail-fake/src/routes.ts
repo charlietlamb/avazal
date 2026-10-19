@@ -195,6 +195,7 @@ const storeOutgoing = (
       subject: outgoing.subject,
       text: outgoing.text,
       files: outgoing.files,
+      raw,
       threadId: typeof threadId === "string" ? threadId : undefined,
       labelIds: [label],
     },
@@ -617,7 +618,10 @@ export const handle = (state: FakeState, request: Request, now: number) => {
     );
   }
   if (url.pathname === UPLOAD_SEND_PATH && request.method === "POST") {
-    state.requests.push({ method: "POST", path: url.pathname });
+    state.requests.push({
+      method: "POST",
+      path: `${url.pathname}${url.search}`,
+    });
     if (url.searchParams.get("uploadType") !== "multipart") {
       return Promise.resolve(
         apiError(400, "INVALID_ARGUMENT", "Expected uploadType=multipart")

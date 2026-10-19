@@ -1,12 +1,27 @@
 import { expect } from "bun:test";
+import { Database } from "@avazal/db/client";
+import { composeDraft, mailAccount, mailOutbox } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/gmail-fake";
+import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
+import { AttachmentStore } from "@avazal/mail/attachment-store";
+import {
+  ForwardAttachments,
+  ForwardAttachmentsLive,
+  type ForwardedMessage,
+} from "@avazal/mail/forward-attachments";
+import type { Attachment } from "@avazal/schema/attachment";
+import type { Session } from "@avazal/schema/mail";
 import { it } from "@avazal/testing/effect-test";
+import { eq, sql } from "drizzle-orm";
 import { Effect } from "effect";
 import { ApiHarness, apiClient, apiHarness } from "./api-client";
 import { signedIn } from "./send-api-calls";
 import { accountState, connectWithSession, eventually } from "./worker-harness";
 
 const MB = 1024 * 1024;
+const ATTACHMENT_KEY = /^org\/[^/]+\/att_[0-9a-z]{20}$/;
+const UPLOAD_SEND =
+  "/upload/gmail/v1/users/me/messages/send?uploadType=multipart";
 
 const putBytes = (
   upload: { url: string; headers: Record<string, string> },
@@ -21,9 +36,89 @@ const putBytes = (
     return response.status;
   });
 
-it.live(ApiHarness, 90_000)("attachments API", (it) => {
+const ownerOf = (accountId: MailAccountId) =>
+  Effect.flatMap(Database, (db) =>
+    Effect.promise(async () => {
+      const [row] = await db
+        .select({
+          organizationId: mailAccount.organizationId,
+          userId: mailAccount.userId,
+        })
+        .from(mailAccount)
+        .where(eq(mailAccount.id, accountId));
+      return {
+        organizationId: row?.organizationId ?? "",
+        userId: row?.userId ?? "",
+      };
+    })
+  );
+
+const onlyAccount = Effect.flatMap(Database, (db) =>
+  Effect.promise(async () => {
+    const [row] = await db.select({ id: mailAccount.id }).from(mailAccount);
+    return toMailAccountId(row?.id);
+  })
+);
+
+const draftAttachments = (id: string) =>
+  Effect.flatMap(Database, (db) =>
+    Effect.promise(() =>
+      db
+        .select({ attachments: composeDraft.attachments })
+        .from(composeDraft)
+        .where(eq(composeDraft.id, id))
+    )
+  );
+
+const outboxRows = (subject: string) =>
+  Effect.flatMap(Database, (db) =>
+    Effect.promise(() =>
+      db
+        .select({
+          status: mailOutbox.status,
+          attachments: sql<unknown>`${mailOutbox.message}->'attachments'`,
+          providerMessageId: mailOutbox.providerMessageId,
+        })
+        .from(mailOutbox)
+        .where(sql`${mailOutbox.message}->>'subject' = ${subject}`)
+    )
+  );
+
+const stored = (attachments: readonly Attachment[]) =>
+  Effect.flatMap(AttachmentStore, (store) =>
+    Effect.forEach(attachments, (attachment) =>
+      Effect.map(store.get(attachment.key), (bytes) => ({
+        filename: attachment.filename,
+        size: attachment.size,
+        bytes: bytes.byteLength,
+        head: Buffer.from(bytes.slice(0, 8)).toString("hex"),
+      }))
+    )
+  );
+
+const forward = (owner: Session, message: ForwardedMessage) =>
+  Effect.flatMap(ForwardAttachments, (forwarding) =>
+    forwarding.collect(owner, message)
+  ).pipe(Effect.provide(ForwardAttachmentsLive));
+
+const callsFor = (providerMessageId: string, from: number) =>
+  Effect.map(
+    Effect.flatMap(GmailFake, (fake) => fake.requests()),
+    (requests) =>
+      requests
+        .slice(from)
+        .filter(({ path }) => path.includes(providerMessageId))
+        .map(({ method, path }) => `${method} ${path}`)
+  );
+
+const requestCount = Effect.map(
+  Effect.flatMap(GmailFake, (fake) => fake.requests()),
+  (requests) => requests.length
+);
+
+it.live(ApiHarness, 120_000)("attachments through Gmail", (it) => {
   it.effect(
-    "uploads two files straight to the bucket, sends them with a compose draft, and Gmail receives the bytes",
+    "uploads two files, stores their refs, sends over 5 MB through the upload endpoint, and forwards them by store copy",
     () =>
       Effect.gen(function* () {
         const fake = yield* GmailFake;
@@ -40,7 +135,6 @@ it.live(ApiHarness, 90_000)("attachments API", (it) => {
             method: "POST",
             body: JSON.stringify({ filename, contentType, size }),
           });
-
         const deckUpload = yield* presign(
           "Q3 deck.pdf",
           "application/pdf",
@@ -55,6 +149,7 @@ it.live(ApiHarness, 90_000)("attachments API", (it) => {
           yield* putBytes(deckUpload.body, deck),
           yield* putBytes(notesUpload.body, notes),
         ];
+        const refs = [deckUpload.body.attachment, notesUpload.body.attachment];
         const created = yield* call("/v1/mail/compose", {
           method: "POST",
           body: JSON.stringify({
@@ -63,12 +158,11 @@ it.live(ApiHarness, 90_000)("attachments API", (it) => {
             bcc: [],
             subject: "Board pack",
             body: "Attached.",
-            attachments: [
-              deckUpload.body.attachment,
-              notesUpload.body.attachment,
-            ],
+            attachments: refs,
           }),
         });
+        const draftRows = yield* draftAttachments(created.body.id);
+        const before = yield* requestCount;
         const sentBefore = (yield* fake.sent()).length;
         const sent = yield* call(`/v1/mail/compose/${created.body.id}/send`, {
           method: "POST",
@@ -78,27 +172,38 @@ it.live(ApiHarness, 90_000)("attachments API", (it) => {
           fake.sent(),
           (all) => all.length > sentBefore
         )).slice(sentBefore);
-        const uploadSends = (yield* fake.requests()).filter(
-          ({ path }) => path === "/upload/gmail/v1/users/me/messages/send"
+        const rows = yield* eventually(
+          outboxRows("Board pack"),
+          ([row]) => row?.status === "sent"
         );
+        const sends = (yield* fake.requests())
+          .slice(before)
+          .map(({ path }) => path)
+          .filter((path) => path.includes("/messages/send"));
 
         expect(deckUpload.status).toBe(201);
-        expect(deckUpload.body.attachment).toMatchObject({
+        expect(deckUpload.body.attachment).toEqual({
+          key: deckUpload.body.attachment.key,
           filename: "Q3 deck.pdf",
           contentType: "application/pdf",
           size: 6 * MB,
         });
-        expect(deckUpload.body.attachment.key).toStartWith("org/");
+        expect(deckUpload.body.attachment.key).toMatch(ATTACHMENT_KEY);
         expect(deckUpload.body.headers).toEqual({
           "Content-Type": "application/pdf",
         });
         expect(putStatuses).toEqual([200, 200]);
-        expect(created.body.attachments).toEqual([
-          deckUpload.body.attachment,
-          notesUpload.body.attachment,
-        ]);
+        expect(created.body.attachments).toEqual(refs);
+        expect(draftRows).toEqual([{ attachments: refs }]);
         expect(sent.status).toBe(202);
-        expect(uploadSends.length).toBe(1);
+        expect(sends).toEqual([UPLOAD_SEND]);
+        expect(rows).toEqual([
+          {
+            status: "sent",
+            attachments: refs,
+            providerMessageId: outbound?.id ?? "",
+          },
+        ]);
         expect(
           outbound?.files.map(({ filename, contentType, data }) => ({
             filename,
@@ -122,38 +227,132 @@ it.live(ApiHarness, 90_000)("attachments API", (it) => {
             Buffer.from(deck)
           )
         ).toBe(true);
+        expect(outbound?.raw).toContain(
+          [
+            "Content-Type: text/plain;",
+            ' name="notes _ Fri.txt"',
+            "Content-Transfer-Encoding: base64",
+            "Content-Disposition: attachment;",
+            ' filename="notes _ Fri.txt";',
+            " filename*=UTF-8''notes%20%E2%80%93%20Fri.txt",
+            "",
+            "Tm90ZXMgZm9yIEZyaWRheS4=",
+          ].join("\r\n")
+        );
+
+        const owner = yield* ownerOf(accountId);
+        const beforeForward = yield* requestCount;
+        const forwarded = yield* forward(owner, {
+          accountId,
+          providerMessageId: outbound?.id ?? "",
+        });
+
         expect(
-          Buffer.from(outbound?.files[1]?.data ?? "", "base64url").toString()
-        ).toBe("Notes for Friday.");
+          forwarded.map(({ key }) => refs.some((ref) => ref.key === key))
+        ).toEqual([false, false]);
+        expect(
+          forwarded.map(({ key, ...rest }) => ({
+            ...rest,
+            sameOrganization: key.startsWith(`org/${owner.organizationId}/`),
+          }))
+        ).toEqual([
+          {
+            filename: "Q3 deck.pdf",
+            contentType: "application/pdf",
+            size: 6 * MB,
+            sameOrganization: true,
+          },
+          {
+            filename: "notes – Fri.txt",
+            contentType: "text/plain",
+            size: notes.byteLength,
+            sameOrganization: true,
+          },
+        ]);
+        expect(yield* stored(forwarded)).toEqual([
+          {
+            filename: "Q3 deck.pdf",
+            size: 6 * MB,
+            bytes: 6 * MB,
+            head: "0001020304050607",
+          },
+          {
+            filename: "notes – Fri.txt",
+            size: notes.byteLength,
+            bytes: notes.byteLength,
+            head: "4e6f74657320666f",
+          },
+        ]);
+        expect(yield* callsFor(outbound?.id ?? "", beforeForward)).toEqual([]);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "forwards a received Gmail message by fetching its attachments into the store",
+    () =>
+      Effect.gen(function* () {
+        const fake = yield* GmailFake;
+        const accountId = yield* onlyAccount;
+        const received = yield* fake.deliver({
+          from: "Maya <maya@fund.example>",
+          subject: "Signed term sheet",
+          text: "Signed copy attached.",
+          files: [
+            {
+              filename: "Term sheet – signed.pdf",
+              contentType: "application/pdf",
+              data: Buffer.from("%PDF-1.7 signed").toString("base64url"),
+            },
+          ],
+        });
+        const owner = yield* ownerOf(accountId);
+        const before = yield* requestCount;
+        const forwarded = yield* forward(owner, {
+          accountId,
+          providerMessageId: received.id,
+        });
+
+        expect(yield* callsFor(received.id, before)).toEqual([
+          `GET /gmail/v1/users/me/messages/${received.id}`,
+          `GET /gmail/v1/users/me/messages/${received.id}/attachments/${received.id}-file-0`,
+        ]);
+        expect(forwarded.map(({ key: _key, ...rest }) => rest)).toEqual([
+          {
+            filename: "Term sheet – signed.pdf",
+            contentType: "application/pdf",
+            size: 15,
+          },
+        ]);
+        expect(yield* stored(forwarded)).toEqual([
+          {
+            filename: "Term sheet – signed.pdf",
+            size: 15,
+            bytes: 15,
+            head: "255044462d312e37",
+          },
+        ]);
       }).pipe(Effect.scoped)
   );
 });
 
 it.live(apiHarness({ enabled: true }), 90_000)(
-  "attachments API rejections",
+  "attachment rejections",
   (it) => {
     it.effect(
-      "refuses a file over 25 MB, a send whose upload never finished, and a removed upload",
+      "rejects a file over 25 MB, a total over 25 MB, an unfinished upload, a removed upload, and another organization's key",
       () =>
         Effect.gen(function* () {
           const call = yield* signedIn;
-          const tooLarge = yield* call("/v1/mail/attachments", {
-            method: "POST",
-            body: JSON.stringify({
-              filename: "video.mov",
-              contentType: "video/quicktime",
-              size: 31 * MB,
-            }),
-          });
-          const pending = yield* call("/v1/mail/attachments", {
-            method: "POST",
-            body: JSON.stringify({
-              filename: "draft.pdf",
-              contentType: "application/pdf",
-              size: 4,
-            }),
-          });
-          const sendWith = (attachment: unknown) =>
+          const presign = (filename: string, size: number) =>
+            call("/v1/mail/attachments", {
+              method: "POST",
+              body: JSON.stringify({
+                filename,
+                contentType: "application/pdf",
+                size,
+              }),
+            });
+          const sendWith = (attachments: readonly unknown[]) =>
             Effect.gen(function* () {
               const draft = yield* call("/v1/mail/compose", {
                 method: "POST",
@@ -161,9 +360,9 @@ it.live(apiHarness({ enabled: true }), 90_000)(
                   to: ["ada@example.com"],
                   cc: [],
                   bcc: [],
-                  subject: "Missing file",
+                  subject: "Rejected",
                   body: "",
-                  attachments: [attachment],
+                  attachments,
                 }),
               });
               return yield* call(`/v1/mail/compose/${draft.body.id}/send`, {
@@ -171,13 +370,37 @@ it.live(apiHarness({ enabled: true }), 90_000)(
                 body: "{}",
               });
             });
-          const neverUploaded = yield* sendWith(pending.body.attachment);
+          const unavailable = (filename: string) => ({
+            status: 422,
+            body: {
+              _tag: "InvalidAttachment",
+              message: "An attachment is missing or did not finish uploading",
+              filename,
+            },
+          });
+          const tooLarge = yield* presign("video.pdf", 31 * MB);
+          const first = yield* presign("part-1.pdf", 13 * MB);
+          const second = yield* presign("part-2.pdf", 13 * MB);
+          const overTotal = yield* sendWith([
+            first.body.attachment,
+            second.body.attachment,
+          ]);
+          const pending = yield* presign("draft.pdf", 4);
+          const neverUploaded = yield* sendWith([pending.body.attachment]);
           yield* putBytes(pending.body, new TextEncoder().encode("done"));
           const attachmentId = pending.body.attachment.key.split("/").at(-1);
           const removed = yield* call(`/v1/mail/attachments/${attachmentId}`, {
             method: "DELETE",
           });
-          const afterRemove = yield* sendWith(pending.body.attachment);
+          const afterRemove = yield* sendWith([pending.body.attachment]);
+          const foreign = yield* sendWith([
+            {
+              ...pending.body.attachment,
+              key: "org/org_someone_else/att_stolen",
+              filename: "theirs.pdf",
+            },
+          ]);
+          const outbox = yield* outboxRows("Rejected");
 
           expect(tooLarge).toEqual({
             status: 422,
@@ -188,16 +411,20 @@ it.live(apiHarness({ enabled: true }), 90_000)(
               limit: 26_214_400,
             },
           });
-          expect(neverUploaded).toEqual({
+          expect(overTotal).toEqual({
             status: 422,
             body: {
-              _tag: "InvalidAttachment",
-              message: "An attachment is missing or did not finish uploading",
-              filename: "draft.pdf",
+              _tag: "AttachmentsTooLarge",
+              message: "Attachments are over the 25 MB limit",
+              size: 37_307_236,
+              limit: 26_214_400,
             },
           });
+          expect(neverUploaded).toEqual(unavailable("draft.pdf"));
           expect(removed.status).toBe(204);
-          expect(afterRemove.status).toBe(422);
+          expect(afterRemove).toEqual(unavailable("draft.pdf"));
+          expect(foreign).toEqual(unavailable("theirs.pdf"));
+          expect(outbox).toEqual([]);
         }).pipe(Effect.scoped)
     );
   }

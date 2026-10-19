@@ -25,7 +25,9 @@ import {
 const UPLOAD_TTL = Duration.minutes(15);
 
 const AttachmentsConfig = Config.all({
-  bucket: Config.string("ATTACHMENTS_BUCKET"),
+  bucket: Config.string("ATTACHMENTS_BUCKET").pipe(
+    Config.withDefault("mail-attachments")
+  ),
   region: Config.string("AWS_REGION").pipe(Config.withDefault("us-east-2")),
   endpoint: Config.option(Config.string("AWS_ENDPOINT_URL_S3")),
 });

@@ -1,3 +1,8 @@
+import {
+  AttachmentsTooLarge,
+  formatSize,
+  InvalidAttachment,
+} from "@avazal/schema/attachment";
 import { InvalidRecipients, NoMailbox } from "@avazal/schema/mail";
 import { ComposeDraft, type ComposeDraftId } from "@avazal/schema/mail-ai";
 import { SendAccepted, SendOptions } from "@avazal/schema/outbox";
@@ -19,7 +24,13 @@ const decodeAccepted = Schema.decodeUnknownSync(SendAccepted);
 const encodeOptions = Schema.encodeSync(SendOptions);
 const decodeSenders = Schema.decodeUnknownSync(ComposeSenders);
 const decodeProblem = Schema.decodeUnknownOption(
-  Schema.Union(NoMailbox, InvalidRecipients, InvalidSender)
+  Schema.Union(
+    NoMailbox,
+    InvalidRecipients,
+    InvalidSender,
+    AttachmentsTooLarge,
+    InvalidAttachment
+  )
 );
 
 const draftPath = (id: ComposeDraftId) =>
@@ -89,6 +100,12 @@ export const composeProblem = (error: unknown) => {
   }
   if (problem?._tag === "InvalidSender") {
     return `Gmail won't send from ${problem.email}. Pick another From address.`;
+  }
+  if (problem?._tag === "AttachmentsTooLarge") {
+    return `Attachments come to ${formatSize(problem.size)}. Gmail sends up to 25 MB.`;
+  }
+  if (problem?._tag === "InvalidAttachment") {
+    return `${problem.filename} didn't finish uploading. Remove it and attach it again.`;
   }
   return isNotFound(error) ? "This draft is gone." : null;
 };

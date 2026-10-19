@@ -1,5 +1,9 @@
 import { SendBlock } from "@avazal/schema/deliverability";
 import {
+  AttachmentsTooLarge,
+  InvalidAttachment,
+} from "@avazal/schema/attachment";
+import {
   NoOrganization,
   RateLimited,
   ReconnectRequired,
@@ -47,6 +51,8 @@ export const AppError = Schema.Union(
   plain("AlreadySent"),
   plain("InvalidSendTime"),
   plain("InvalidSender"),
+  plain("AttachmentsTooLarge"),
+  plain("InvalidAttachment"),
   Schema.TaggedStruct("InvalidRecipients", {
     ...Context,
     invalid: Schema.Array(Schema.String),
@@ -94,6 +100,8 @@ const decodeKnown = Schema.decodeUnknownOption(
     InvalidSendTime,
     InvalidRecipients,
     InvalidSender,
+    AttachmentsTooLarge,
+    InvalidAttachment,
     LabelLimitReached,
     LabelNameTaken,
     DomainIneligible,

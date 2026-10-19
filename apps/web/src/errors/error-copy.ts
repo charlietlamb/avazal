@@ -75,6 +75,15 @@ const ERROR_COPY: Record<AppErrorTag, ErrorCopy> = {
     title: "Gmail won't send from that address",
     description: "Pick one of your Gmail send-as addresses.",
   },
+  AttachmentsTooLarge: {
+    title: "Attachments are too large",
+    description:
+      "Gmail sends up to 25 MB per email. Remove a file and try again.",
+  },
+  InvalidAttachment: {
+    title: "An attachment didn't upload",
+    description: "Remove it and attach it again.",
+  },
   InvalidRecipients: {
     title: "Some addresses can't receive mail",
     description: "Check the recipients and try again.",
