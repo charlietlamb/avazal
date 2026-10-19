@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import type { ThreadDetail, ThreadMessage } from "@avazal/schema/mail-ai";
 import { messageLayout } from "../src/mail/message-layout";
+import { participantsSummary } from "../src/mail/people";
 import { readerFooter } from "../src/mail/reader-footer";
 import { readerIntro } from "../src/mail/reader-intro";
 import { threadPosition } from "../src/mail/thread-navigation";
@@ -45,6 +46,30 @@ test("folds the middle of long threads and expands the newest", () => {
     "expanded:c",
   ]);
   expect(kinds([message("solo")])).toEqual(["solo"]);
+});
+
+test("an unfolded thread shows every earlier message collapsed", () => {
+  const five = ["a", "b", "c", "d", "e"].map(message);
+  const layout = messageLayout({
+    messages: five,
+    open: new Set(),
+    unfolded: true,
+  });
+  expect(
+    layout.kind === "list"
+      ? layout.entries.map((entry) => entry.kind)
+      : layout.kind
+  ).toEqual(["collapsed", "collapsed", "collapsed", "collapsed", "expanded"]);
+});
+
+test("a sender who writes with different casing counts once", () => {
+  const shouting = {
+    ...message("b"),
+    fromEmail: "Lena@HarborPM.com",
+  };
+  expect(participantsSummary([message("a"), shouting])).toBe(
+    "Lena · 2 messages"
+  );
 });
 
 const detail = (
