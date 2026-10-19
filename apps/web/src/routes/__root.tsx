@@ -1,11 +1,10 @@
 /// <reference types="vite/client" />
 import { createRootRoute } from "@tanstack/react-router";
-import "@fontsource-variable/geist";
-import "@fontsource-variable/geist-mono";
 import "@fontsource-variable/fraunces";
 import { RouteError } from "@/components/errors/route-error";
 import { RouteNotFound } from "@/components/errors/route-not-found";
 import { RootDocument } from "@/components/layout/root-document";
+import { FONT_FACES, FONT_PRELOADS } from "@/lib/fonts";
 import "../styles/globals.css";
 
 export const Route = createRootRoute({
@@ -20,7 +19,11 @@ export const Route = createRootRoute({
           "Agentic email for Gmail. Avazal sorts your inbox, drafts replies in your voice and sends only what you approve.",
       },
     ],
-    links: [{ rel: "icon", type: "image/svg+xml", href: "/favicon.svg" }],
+    links: [
+      ...FONT_PRELOADS,
+      { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
+    ],
+    styles: [{ children: FONT_FACES }],
   }),
   shellComponent: RootDocument,
   errorComponent: RouteError,
