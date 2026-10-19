@@ -20,7 +20,9 @@
     "./mail-sync": "./src/services/sync-mailbox.ts",
     "./notify-mailbox": "./src/services/notify-mailbox.ts",
     "./mail-hints": "./src/services/mail-hints.ts",
-    "./archive-thread": "./src/services/archive-thread.ts"
+    "./archive-thread": "./src/services/archive-thread.ts",
+    "./routed-mail-provider": "./src/services/routed-mail-provider.ts",
+    "./sandbox-provider": "./src/services/sandbox-provider.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",

@@ -19,8 +19,14 @@ export class Transient extends Schema.TaggedError<Transient>()("Transient", {
   reason: Schema.String,
 }) {}
 
+export class ProviderUnavailable extends Schema.TaggedError<ProviderUnavailable>()(
+  "ProviderUnavailable",
+  { provider: Schema.String }
+) {}
+
 export type ProviderError =
   | CursorExpired
   | RateLimited
   | AuthRevoked
-  | Transient;
+  | Transient
+  | ProviderUnavailable;

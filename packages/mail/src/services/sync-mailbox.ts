@@ -1,7 +1,12 @@
 import type { SecretBox } from "@avazal/auth/secret-box";
 import { Clock, Context, Duration, Effect, Layer, Option } from "effect";
 import type { MailAccountId } from "../domain/account";
-import type { AuthRevoked, RateLimited, Transient } from "../domain/errors";
+import type {
+  AuthRevoked,
+  ProviderUnavailable,
+  RateLimited,
+  Transient,
+} from "../domain/errors";
 import type { MailMessageId } from "../domain/events";
 import { MailProvider } from "../ports/mail-provider";
 import { ReadyMessages } from "../ports/ready-messages";
@@ -172,7 +177,7 @@ export const MailSyncLive = Layer.effect(
         account: AccountSyncState
       ) => Effect.Effect<
         void,
-        AuthRevoked | RateLimited | Transient,
+        AuthRevoked | RateLimited | Transient | ProviderUnavailable,
         Dependencies
       >
     ) =>
@@ -207,6 +212,11 @@ export const MailSyncLive = Layer.effect(
           );
         }
       }).pipe(
+        Effect.catchTag("ProviderUnavailable", ({ provider }) =>
+          Effect.logWarning("mail provider unavailable, job skipped").pipe(
+            Effect.annotateLogs({ provider })
+          )
+        ),
         Effect.provide(context),
         Effect.withSpan(`MailSync.${name}`),
         Effect.annotateLogs({ accountId })

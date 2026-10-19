@@ -2,6 +2,7 @@ import { Dither } from "@avazal/ui/components/ui/dither";
 import { LANDING_DITHER } from "@avazal/ui/lib/dither-presets";
 import { cn } from "@avazal/ui/lib/utils";
 import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
+import { UseTestOrgButton } from "@/components/auth/use-test-org-button";
 import { LandingNav } from "@/components/landing/landing-nav";
 import { LegalLinks } from "@/components/legal/legal-links";
 import { BRAND_CTA, SECONDARY_CTA } from "@/lib/link-classes";
@@ -35,6 +36,7 @@ export function Landing() {
             )}
           />
         </div>
+        {import.meta.env.DEV ? <UseTestOrgButton /> : null}
       </section>
       <div className={cn(DEMO, "mt-14 lg:mt-[72px]")}>
         <img

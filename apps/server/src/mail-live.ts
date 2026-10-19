@@ -1,7 +1,7 @@
-import { AuthLive } from "@avazal/auth";
+import { AuthLive, GMAIL_PROVIDER_ID } from "@avazal/auth";
 import { ConnectionsLive } from "@avazal/auth/connections";
 import { SecretBoxLive } from "@avazal/auth/secret-box";
-import { GmailProviderLive } from "@avazal/gmail/gmail-provider";
+import { makeGmailProvider } from "@avazal/gmail/gmail-provider";
 import { ArchiveThreadLive } from "@avazal/mail/archive-thread";
 import {
   AccountHooksLive,
@@ -14,7 +14,13 @@ import { MailStoreLive } from "@avazal/mail/mail-store";
 import { MailSyncLive } from "@avazal/mail/mail-sync";
 import { MailTokensLive } from "@avazal/mail/mail-tokens";
 import { NotifyMailboxLive } from "@avazal/mail/notify-mailbox";
-import { Layer } from "effect";
+import { RoutedMailProvider } from "@avazal/mail/routed-mail-provider";
+import {
+  makeSandboxProvider,
+  SANDBOX_PROVIDER_ID,
+} from "@avazal/mail/sandbox-provider";
+import { Effect, Layer } from "effect";
+import { DevSandbox } from "./dev/dev-sandbox";
 
 const MailCoreLive = AccountHooksLive.pipe(
   Layer.provideMerge(ConnectMailboxLive),
@@ -23,7 +29,15 @@ const MailCoreLive = AccountHooksLive.pipe(
   )
 );
 
-export const MailProviderLive = GmailProviderLive.pipe(
+const providers = Effect.gen(function* () {
+  const gmail = { [GMAIL_PROVIDER_ID]: yield* makeGmailProvider };
+  if (!(yield* DevSandbox).enabled) {
+    return gmail;
+  }
+  return { ...gmail, [SANDBOX_PROVIDER_ID]: yield* makeSandboxProvider };
+});
+
+export const MailProviderLive = RoutedMailProvider(providers).pipe(
   Layer.provideMerge(MailTokensLive),
   Layer.provideMerge(Layer.mergeAll(ConnectionsLive, SecretBoxLive)),
   Layer.provideMerge(AuthLive),

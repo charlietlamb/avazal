@@ -15,7 +15,8 @@
     "e2e:fake-gmail": "bun scripts/e2e/ai-fake-gmail.ts",
     "perf:push": "bash scripts/perf/push-lane.sh",
     "perf:push-signer": "bun scripts/perf/push-signer.ts",
-    "perf:push-probe": "bun scripts/perf/push-lane.ts"
+    "perf:push-probe": "bun scripts/perf/push-lane.ts",
+    "db:seed": "bun --env-file=../../.env --env-file=../../.env.local run scripts/seed.ts"
   },
   "dependencies": {
     "@avazal/ai": "workspace:*",
@@ -23,11 +24,14 @@
     "@avazal/db": "workspace:*",
     "@avazal/email": "workspace:*",
     "@avazal/gmail": "workspace:*",
+    "@avazal/ids": "workspace:*",
     "@avazal/jobs": "workspace:*",
     "@avazal/mail": "workspace:*",
     "@avazal/schema": "workspace:*",
     "@effect/platform": "catalog:",
     "@effect/platform-bun": "catalog:",
+    "better-auth": "catalog:",
+    "drizzle-orm": "catalog:",
     "effect": "catalog:",
     "jose": "catalog:"
   },
@@ -37,7 +41,6 @@
     "@aws-sdk/client-sqs": "catalog:",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
-    "drizzle-orm": "catalog:",
     "typescript": "catalog:"
   }
 }

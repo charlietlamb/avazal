@@ -87,6 +87,7 @@ export const sendReply = ({
       RateLimited: Effect.die,
       AuthRevoked: Effect.die,
       Transient: Effect.die,
+      ProviderUnavailable: Effect.die,
     }),
     Effect.withSpan("DraftsApi.reply"),
     Effect.annotateLogs({ threadId: path.threadId })

@@ -79,6 +79,7 @@ export const sendCompose = ({ path }: ComposeCall) =>
       SenderMailboxMissing: () => new NoMailbox(),
       RateLimited: Effect.die,
       AuthRevoked: Effect.die,
+      ProviderUnavailable: Effect.die,
       Transient: Effect.die,
     }),
     Effect.withSpan("ComposeApi.send"),
