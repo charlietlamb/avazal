@@ -71,10 +71,6 @@ const connect = async () => {
     password: "correct-horse-battery",
     name: "Push",
   });
-  await session.post("/api/auth/organization/create", {
-    name: "Acme",
-    slug: "push",
-  });
   const started = await session.post("/api/auth/oauth2/link", {
     providerId: "gmail",
     callbackURL: `${WEB}/inbox`,

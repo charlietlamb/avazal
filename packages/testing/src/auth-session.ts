@@ -63,15 +63,11 @@ export const browserSession = (
   };
 };
 
-export const signUpWithOrganization = (session: Session, email: string) =>
-  Effect.promise(async () => {
-    await session.post("/api/auth/sign-up/email", {
+export const signUp = (session: Session, email: string) =>
+  Effect.promise(() =>
+    session.post("/api/auth/sign-up/email", {
       email,
       password: "correct-horse-battery",
       name: "Owner",
-    });
-    await session.post("/api/auth/organization/create", {
-      name: "Acme",
-      slug: email.split("@")[0],
-    });
-  });
+    })
+  );

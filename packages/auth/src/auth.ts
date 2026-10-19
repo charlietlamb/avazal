@@ -1,13 +1,13 @@
 import { Database } from "@avazal/db/client";
-import { member, schema } from "@avazal/db/schema";
+import { schema } from "@avazal/db/schema";
 import { Email } from "@avazal/email";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { betterAuth } from "better-auth";
 import { genericOAuth, magicLink, organization } from "better-auth/plugins";
-import { asc, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Redacted } from "effect";
 import { AccountHooks } from "./account-hooks";
 import { AuthConfig, type GmailOAuthConfig } from "./config";
+import { makeEnsureMembership } from "./ensure-membership";
 import { OrganizationSeeder } from "./organization-seeder";
 
 export const GMAIL_PROVIDER_ID = "gmail";
@@ -58,17 +58,9 @@ const makeAuth = Effect.gen(function* () {
     };
   }
 
-  const findFirstOrganizationId = async (userId: string) => {
-    const rows = await db
-      .select({ organizationId: member.organizationId })
-      .from(member)
-      .where(eq(member.userId, userId))
-      .orderBy(asc(member.createdAt))
-      .limit(1);
-    return rows[0]?.organizationId;
-  };
+  const ensureMembership = makeEnsureMembership(db, () => auth.api);
 
-  return betterAuth({
+  const auth = betterAuth({
     baseURL: config.url,
     trustedOrigins: [...config.trustedOrigins],
     advanced: {
@@ -89,9 +81,7 @@ const makeAuth = Effect.gen(function* () {
           before: async (session) => ({
             data: {
               ...session,
-              activeOrganizationId: await findFirstOrganizationId(
-                session.userId
-              ),
+              activeOrganizationId: await ensureMembership(session.userId),
             },
           }),
         },
@@ -110,6 +100,22 @@ const makeAuth = Effect.gen(function* () {
         config: config.gmail ? [gmailProvider(config.gmail)] : [],
       }),
       organization({
+        schema: {
+          organization: {
+            additionalFields: {
+              autoJoinDomain: { type: "string", required: false, input: false },
+            },
+          },
+        },
+        sendInvitationEmail: ({ id, email: to, organization: org, inviter }) =>
+          Effect.runPromise(
+            email.sendInvitation({
+              email: to,
+              inviterName: inviter.user.name || inviter.user.email,
+              organizationName: org.name,
+              url: `${config.url}/accept-invite/${id}`,
+            })
+          ),
         organizationHooks: {
           afterCreateOrganization: async ({ organization: org }) => {
             await organizationSeeder.seed(org.id);
@@ -123,6 +129,7 @@ const makeAuth = Effect.gen(function* () {
     ],
     secret: Redacted.value(config.secret),
   });
+  return auth;
 });
 
 export type AuthInstance = Effect.Effect.Success<typeof makeAuth>;

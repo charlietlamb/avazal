@@ -8,7 +8,9 @@ const isAuthPath = (pathname: string) =>
   pathname === "/api/auth" || pathname.startsWith("/api/auth/");
 
 const isApiPath = (pathname: string) =>
-  pathname.startsWith("/v1/mail/") || pathname.startsWith("/webhooks/");
+  pathname.startsWith("/v1/mail/") ||
+  pathname.startsWith("/v1/org/") ||
+  pathname.startsWith("/webhooks/");
 
 export type DevRoutes = Readonly<
   Record<string, (request: Request) => Promise<Response>>

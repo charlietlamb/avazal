@@ -69,10 +69,6 @@ await session.post("/api/auth/sign-up/email", {
   password: "correct-horse-battery",
   name: "Inbox",
 });
-await session.post("/api/auth/organization/create", {
-  name: "Acme",
-  slug: "inbox",
-});
 const started = await expectOk(
   "link",
   await session.post("/api/auth/oauth2/link", {

@@ -1,6 +1,7 @@
 import { Auth } from "@avazal/auth";
 import { AuthConfigLive } from "@avazal/auth/config";
 import { OrganizationSeeder } from "@avazal/auth/organization-seeder";
+import { OrganizationSettingsLive } from "@avazal/auth/organization-settings";
 import { DatabaseLive } from "@avazal/db/client";
 import { DatabaseConfigLive } from "@avazal/db/config";
 import { EmailLive } from "@avazal/email";
@@ -81,6 +82,7 @@ const InfrastructureLive = Layer.mergeAll(
 
 const AppLive = Layer.mergeAll(
   ServerConfigLive,
+  OrganizationSettingsLive,
   MailLive.pipe(
     Layer.provideMerge(AiLive),
     Layer.provideMerge(MailProviderLive)

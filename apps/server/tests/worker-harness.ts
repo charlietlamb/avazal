@@ -8,6 +8,7 @@ import { DraftsLive } from "@avazal/ai/drafts";
 import { InboxLive } from "@avazal/ai/inbox";
 import { makeJevMemory } from "@avazal/ai/jev-memory";
 import { LabelStoreLive } from "@avazal/ai/label-store";
+import { MailSettingsLive } from "@avazal/ai/mail-settings";
 import { MailSignaturesLive } from "@avazal/ai/mail-signatures";
 import { ReplySenderLive } from "@avazal/ai/send-reply";
 import { SmartLabelsLive } from "@avazal/ai/smart-labels";
@@ -15,6 +16,7 @@ import { TestAiQueue } from "@avazal/ai/test-ai-queue";
 import { Auth } from "@avazal/auth";
 import { AuthConfig } from "@avazal/auth/config";
 import { OrganizationSeeder } from "@avazal/auth/organization-seeder";
+import { OrganizationSettingsLive } from "@avazal/auth/organization-settings";
 import { SecretBoxLive } from "@avazal/auth/secret-box";
 import { Database } from "@avazal/db/client";
 import { mailAccount, mailEvent, mailSyncState, user } from "@avazal/db/schema";
@@ -26,10 +28,7 @@ import { GmailFake, GmailFakeLive } from "@avazal/gmail-fake";
 import { TestJobQueue } from "@avazal/jobs/test-job-queue";
 import type { MailAccountId } from "@avazal/mail/account";
 import { ReadyMessagesNoop } from "@avazal/mail/ready-messages";
-import {
-  browserSession,
-  signUpWithOrganization,
-} from "@avazal/testing/auth-session";
+import { browserSession, signUp } from "@avazal/testing/auth-session";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { FetchHttpClient } from "@effect/platform";
 import { asc, eq } from "drizzle-orm";
@@ -97,7 +96,9 @@ const AiHarness = Layer.mergeAll(
   SmartLabelsLive,
   DraftsLive,
   ReplySenderLive,
-  ComposeLive
+  ComposeLive,
+  MailSettingsLive,
+  OrganizationSettingsLive
 ).pipe(
   Layer.provideMerge(DraftTriggerLive),
   Layer.provideMerge(
@@ -164,7 +165,7 @@ export const connectWithSession = (slug: string) =>
       API_ORIGIN,
       WEB_URL
     );
-    yield* signUpWithOrganization(session, `${slug}@acme.test`);
+    yield* signUp(session, `${slug}@acme.test`);
     yield* Effect.promise(async () => {
       const started = await session.post("/api/auth/oauth2/link", {
         providerId: "gmail",

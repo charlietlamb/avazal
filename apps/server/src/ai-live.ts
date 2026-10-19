@@ -11,6 +11,7 @@ import { DraftsLive } from "@avazal/ai/drafts";
 import { InboxLive } from "@avazal/ai/inbox";
 import { JevLive } from "@avazal/ai/jev";
 import { LabelStoreLive } from "@avazal/ai/label-store";
+import { MailSettingsLive } from "@avazal/ai/mail-settings";
 import { MailSignaturesLive } from "@avazal/ai/mail-signatures";
 import { ReadyMessagesLive } from "@avazal/ai/ready-messages";
 import { ReplySenderLive } from "@avazal/ai/send-reply";
@@ -26,7 +27,8 @@ export const AiLive = Layer.mergeAll(
   DraftReplyLive,
   DraftsLive,
   ReplySenderLive,
-  ComposeLive
+  ComposeLive,
+  MailSettingsLive
 ).pipe(
   Layer.provideMerge(DraftTriggerLive),
   Layer.provideMerge(

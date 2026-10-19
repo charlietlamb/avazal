@@ -1,0 +1,252 @@
+import { expect } from "bun:test";
+import { Auth } from "@avazal/auth";
+import { Database } from "@avazal/db/client";
+import {
+  invitation,
+  member,
+  organization,
+  session as sessionTable,
+  user,
+} from "@avazal/db/schema";
+import { browserSession, signUp } from "@avazal/testing/auth-session";
+import { it } from "@avazal/testing/effect-test";
+import { asc, eq } from "drizzle-orm";
+import { Effect } from "effect";
+import { ApiHarness, apiClient } from "./api-client";
+
+const API_ORIGIN = "http://127.0.0.1:3003";
+const WEB_URL = "http://localhost:3005";
+
+const signedUp = (email: string) =>
+  Effect.gen(function* () {
+    const auth = yield* Auth;
+    const session = browserSession(
+      (request) => auth.handler(request),
+      API_ORIGIN,
+      WEB_URL
+    );
+    yield* signUp(session, email);
+    return session;
+  });
+
+const verifiedSignIn = (email: string, emailVerified: boolean) =>
+  Effect.gen(function* () {
+    const auth = yield* Auth;
+    const db = yield* Database;
+    const context = yield* Effect.promise(() => auth.$context);
+    return yield* Effect.promise(async () => {
+      const created = await context.internalAdapter.createUser({
+        email,
+        name: email.split("@")[0] ?? email,
+        emailVerified,
+      });
+      const { id } = await context.internalAdapter.createSession(created.id);
+      const [row] = await db
+        .select({ activeOrganizationId: sessionTable.activeOrganizationId })
+        .from(sessionTable)
+        .where(eq(sessionTable.id, id));
+      return {
+        userId: created.id,
+        activeOrganizationId: row?.activeOrganizationId,
+      };
+    });
+  });
+
+const memberships = (email: string) =>
+  Effect.flatMap(Database, (db) =>
+    Effect.promise(() =>
+      db
+        .select({
+          organizationId: member.organizationId,
+          role: member.role,
+          autoJoinDomain: organization.autoJoinDomain,
+          name: organization.name,
+        })
+        .from(member)
+        .innerJoin(user, eq(user.id, member.userId))
+        .innerJoin(organization, eq(organization.id, member.organizationId))
+        .where(eq(user.email, email))
+        .orderBy(asc(member.createdAt))
+    )
+  );
+
+type Call = Effect.Effect.Success<ReturnType<typeof apiClient>>;
+
+const autoJoin = (call: Call, enabled: boolean) =>
+  call("/v1/org/settings/auto-join", {
+    method: "PUT",
+    body: JSON.stringify({ enabled }),
+  });
+
+const settings = (call: Call) => call("/v1/org/settings");
+
+it.live(ApiHarness, 60_000)("organizations", (it) => {
+  it.effect("gives every new user exactly one workspace they own", () =>
+    Effect.gen(function* () {
+      yield* signedUp("first@solo.test");
+      const rows = yield* memberships("first@solo.test");
+      expect(rows.map(({ role, name }) => ({ role, name }))).toEqual([
+        { role: "owner", name: "Solo" },
+      ]);
+      const pat = yield* verifiedSignIn("pat@gmail.com", true);
+      expect(pat.activeOrganizationId).toBeTruthy();
+      expect(
+        (yield* memberships("pat@gmail.com")).map(({ role, name }) => ({
+          role,
+          name,
+        }))
+      ).toEqual([{ role: "owner", name: "pat's workspace" }]);
+    })
+  );
+
+  it.effect(
+    "auto-joins verified work-domain signups only while the owner keeps it on",
+    () =>
+      Effect.gen(function* () {
+        const owner = yield* signedUp("owner@northwind.test");
+        const [home] = yield* memberships("owner@northwind.test");
+        expect(home?.role).toBe("owner");
+
+        const before = yield* settings(yield* apiClient(owner));
+        expect(before).toEqual({
+          status: 200,
+          body: {
+            role: "owner",
+            autoJoinDomain: null,
+            eligibleDomain: "northwind.test",
+          },
+        });
+
+        const enabled = yield* autoJoin(yield* apiClient(owner), true);
+        expect(enabled.status).toBe(200);
+        expect(enabled.body.autoJoinDomain).toBe("northwind.test");
+
+        const ana = yield* verifiedSignIn("ana@northwind.test", true);
+        expect(ana.activeOrganizationId).toBe(home?.organizationId);
+        expect(
+          (yield* memberships("ana@northwind.test")).map(
+            ({ organizationId, role }) => ({ organizationId, role })
+          )
+        ).toEqual([
+          { organizationId: home?.organizationId ?? "", role: "member" },
+        ]);
+
+        const auth = yield* Auth;
+        const context = yield* Effect.promise(() => auth.$context);
+        yield* Effect.promise(() =>
+          context.internalAdapter.createSession(ana.userId)
+        );
+        expect(yield* memberships("ana@northwind.test")).toHaveLength(1);
+
+        yield* verifiedSignIn("ben@northwind.test", false);
+        const ben = yield* memberships("ben@northwind.test");
+        expect(ben).toHaveLength(1);
+        expect(ben[0]?.organizationId).not.toBe(home?.organizationId);
+        expect(ben[0]?.role).toBe("owner");
+
+        const rival = yield* signedUp("eve@northwind.test");
+        const taken = yield* autoJoin(yield* apiClient(rival), true);
+        expect(taken.status).toBe(409);
+        expect(taken.body._tag).toBe("DomainTaken");
+
+        const disabled = yield* autoJoin(yield* apiClient(owner), false);
+        expect(disabled.body.autoJoinDomain).toBeNull();
+        yield* verifiedSignIn("dan@northwind.test", true);
+        const dan = yield* memberships("dan@northwind.test");
+        expect(dan[0]?.organizationId).not.toBe(home?.organizationId);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect("refuses to open a free email provider to everyone", () =>
+    Effect.gen(function* () {
+      const zoe = yield* signedUp("zoe@gmail.com");
+      const refused = yield* autoJoin(yield* apiClient(zoe), true);
+      expect(refused.status).toBe(409);
+      expect(refused.body._tag).toBe("DomainIneligible");
+      expect(
+        (yield* settings(yield* apiClient(zoe))).body.eligibleDomain
+      ).toBeNull();
+    }).pipe(Effect.scoped)
+  );
+
+  it.effect("lets owners invite and keeps members away from org controls", () =>
+    Effect.gen(function* () {
+      const owner = yield* signedUp("lead@acme-roles.test");
+      const [home] = yield* memberships("lead@acme-roles.test");
+      const organizationId = home?.organizationId ?? "";
+
+      const invited = yield* Effect.promise(() =>
+        owner.post("/api/auth/organization/invite-member", {
+          email: "new@elsewhere.test",
+          role: "member",
+          organizationId,
+        })
+      );
+      expect(invited.status).toBe(200);
+      const pending = yield* Effect.flatMap(Database, (db) =>
+        Effect.promise(() =>
+          db
+            .select({ email: invitation.email, status: invitation.status })
+            .from(invitation)
+            .where(eq(invitation.organizationId, organizationId))
+        )
+      );
+      expect(pending).toEqual([
+        { email: "new@elsewhere.test", status: "pending" },
+      ]);
+
+      const helper = yield* signedUp("helper@acme-roles.test");
+      const auth = yield* Auth;
+      const [helperUser] = yield* Effect.flatMap(Database, (db) =>
+        Effect.promise(() =>
+          db
+            .select({ id: user.id })
+            .from(user)
+            .where(eq(user.email, "helper@acme-roles.test"))
+        )
+      );
+      yield* Effect.promise(() =>
+        auth.api.addMember({
+          body: {
+            userId: helperUser?.id ?? "",
+            organizationId,
+            role: "member",
+          },
+        })
+      );
+      const switched = yield* Effect.promise(() =>
+        helper.post("/api/auth/organization/set-active", { organizationId })
+      );
+      expect(switched.status).toBe(200);
+
+      expect((yield* settings(yield* apiClient(helper))).body.role).toBe(
+        "member"
+      );
+      expect((yield* autoJoin(yield* apiClient(helper), true)).status).toBe(
+        403
+      );
+      const memberInvite = yield* Effect.promise(() =>
+        helper.post("/api/auth/organization/invite-member", {
+          email: "sneaky@elsewhere.test",
+          role: "admin",
+          organizationId,
+        })
+      );
+      expect(memberInvite.status).toBe(403);
+
+      const context = yield* Effect.promise(() => auth.$context);
+      const next = yield* Effect.promise(() =>
+        context.internalAdapter.createSession(helperUser?.id ?? "")
+      );
+      const [resumed] = yield* Effect.flatMap(Database, (db) =>
+        Effect.promise(() =>
+          db
+            .select({ activeOrganizationId: sessionTable.activeOrganizationId })
+            .from(sessionTable)
+            .where(eq(sessionTable.id, next.id))
+        )
+      );
+      expect(resumed?.activeOrganizationId).toBe(organizationId);
+    }).pipe(Effect.scoped)
+  );
+});

@@ -5,7 +5,10 @@
   "type": "module",
   "exports": {
     "./api": "./src/api.ts",
+    "./avazal-api": "./src/avazal-api.ts",
     "./mail": "./src/mail.ts",
+    "./mail-settings": "./src/mail-settings.ts",
+    "./organization": "./src/organization.ts",
     "./mail-ai": "./src/mail-ai.ts"
   },
   "scripts": {

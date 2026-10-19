@@ -71,6 +71,13 @@
       "when": 1792401321038,
       "tag": "0009_mail_thread_archive",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1792406733259,
+      "tag": "0010_org_auto_join_domain",
+      "breakpoints": true
     }
   ]
 }

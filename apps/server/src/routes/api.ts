@@ -1,4 +1,4 @@
-import { AvazalApi } from "@avazal/schema/mail";
+import { AvazalApi } from "@avazal/schema/avazal-api";
 import {
   HttpApiBuilder,
   HttpApp,
@@ -41,6 +41,8 @@ import {
   listThreads,
   setSenderOverride,
 } from "./mail/threads";
+import { listMailboxes, listSenders } from "./settings/mail";
+import { organizationSettings, setAutoJoin } from "./settings/organization";
 import { gmailPush } from "./webhooks/gmail";
 
 const InboxLive = HttpApiBuilder.group(AvazalApi, "inbox", (handlers) =>
@@ -89,6 +91,22 @@ const MailEventsLive = HttpApiBuilder.group(
     handlers.handle("stream", streamEvents).handle("list", listEvents)
 );
 
+const MailSettingsLive = HttpApiBuilder.group(
+  AvazalApi,
+  "mailSettings",
+  (handlers) =>
+    handlers.handle("mailboxes", listMailboxes).handle("senders", listSenders)
+);
+
+const OrganizationLive = HttpApiBuilder.group(
+  AvazalApi,
+  "organization",
+  (handlers) =>
+    handlers
+      .handle("settings", organizationSettings)
+      .handle("autoJoin", setAutoJoin)
+);
+
 const WebhooksLive = HttpApiBuilder.group(AvazalApi, "webhooks", (handlers) =>
   handlers.handle("gmail", gmailPush)
 );
@@ -102,6 +120,8 @@ const ApiLive = Layer.mergeAll(
         DraftsLive,
         ComposeLive,
         MailEventsLive,
+        MailSettingsLive,
+        OrganizationLive,
         WebhooksLive
       )
     ),

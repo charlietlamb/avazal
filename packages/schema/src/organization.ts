@@ -1,0 +1,59 @@
+import {
+  HttpApiEndpoint,
+  HttpApiError,
+  HttpApiGroup,
+  HttpApiSchema,
+} from "@effect/platform";
+import { Schema } from "effect";
+import { Authentication } from "./mail";
+
+export const OrganizationRole = Schema.Literal("owner", "admin", "member");
+export type OrganizationRole = typeof OrganizationRole.Type;
+
+export const canManageOrganization = (role: OrganizationRole) =>
+  role !== "member";
+
+const ROLE_STRENGTH: readonly OrganizationRole[] = ["owner", "admin", "member"];
+
+export const parseOrganizationRole = (stored: string): OrganizationRole => {
+  const roles = stored.split(",").map((role) => role.trim());
+  return ROLE_STRENGTH.find((role) => roles.includes(role)) ?? "member";
+};
+
+export const OrganizationSettings = Schema.Struct({
+  role: OrganizationRole,
+  autoJoinDomain: Schema.NullOr(Schema.String),
+  eligibleDomain: Schema.NullOr(Schema.String),
+});
+export type OrganizationSettings = typeof OrganizationSettings.Type;
+
+export const AutoJoinRequest = Schema.Struct({ enabled: Schema.Boolean });
+export type AutoJoinRequest = typeof AutoJoinRequest.Type;
+
+export class DomainIneligible extends Schema.TaggedError<DomainIneligible>()(
+  "DomainIneligible",
+  {},
+  HttpApiSchema.annotations({ status: 409 })
+) {}
+
+export class DomainTaken extends Schema.TaggedError<DomainTaken>()(
+  "DomainTaken",
+  {},
+  HttpApiSchema.annotations({ status: 409 })
+) {}
+
+export class OrganizationApi extends HttpApiGroup.make("organization")
+  .add(
+    HttpApiEndpoint.get("settings", "/v1/org/settings").addSuccess(
+      OrganizationSettings
+    )
+  )
+  .add(
+    HttpApiEndpoint.put("autoJoin", "/v1/org/settings/auto-join")
+      .setPayload(AutoJoinRequest)
+      .addSuccess(OrganizationSettings)
+      .addError(HttpApiError.Forbidden)
+      .addError(DomainIneligible)
+      .addError(DomainTaken)
+  )
+  .middleware(Authentication) {}

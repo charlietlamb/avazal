@@ -3,10 +3,7 @@ import { Auth } from "@avazal/auth";
 import { GmailFake } from "@avazal/gmail-fake";
 import type { MailAccountId } from "@avazal/mail/account";
 import { NotifyMailbox } from "@avazal/mail/notify-mailbox";
-import {
-  browserSession,
-  signUpWithOrganization,
-} from "@avazal/testing/auth-session";
+import { browserSession, signUp } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
 import { Effect } from "effect";
 import { ApiHarness, apiClient } from "./api-client";
@@ -127,7 +124,7 @@ it.live(ApiHarness, 60_000)("archive", (it) => {
           "http://127.0.0.1:3003",
           "http://localhost:3005"
         );
-        yield* signUpWithOrganization(stranger, "archive-stranger@acme.test");
+        yield* signUp(stranger, "archive-stranger@acme.test");
         const foreign = yield* (yield* apiClient(stranger))(
           `/v1/mail/threads/${plans}/archive`,
           { method: "POST" }

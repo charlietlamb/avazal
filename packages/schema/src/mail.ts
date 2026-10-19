@@ -1,5 +1,4 @@
 import {
-  HttpApi,
   HttpApiEndpoint,
   HttpApiError,
   HttpApiGroup,
@@ -312,11 +311,3 @@ export class WebhooksApi extends HttpApiGroup.make("webhooks").add(
     .addSuccess(HttpApiSchema.NoContent)
     .addError(HttpApiError.Unauthorized)
 ) {}
-
-export class AvazalApi extends HttpApi.make("avazal")
-  .add(InboxApi)
-  .add(LabelsApi)
-  .add(DraftsApi)
-  .add(ComposeApi)
-  .add(MailEventsApi)
-  .add(WebhooksApi) {}

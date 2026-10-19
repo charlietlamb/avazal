@@ -1,10 +1,7 @@
 import { Database, DatabaseLive } from "@avazal/db/client";
 import { DatabaseConfigLive } from "@avazal/db/config";
 import { mailAccount, user } from "@avazal/db/schema";
-import {
-  browserSession,
-  signUpWithOrganization,
-} from "@avazal/testing/auth-session";
+import { browserSession, signUp } from "@avazal/testing/auth-session";
 import { eq } from "drizzle-orm";
 import { Config, Console, Effect, Layer } from "effect";
 
@@ -18,7 +15,7 @@ const program = Effect.gen(function* () {
     serverUrl,
     webUrl
   );
-  yield* signUpWithOrganization(session, `${slug}@acme.test`);
+  yield* signUp(session, `${slug}@acme.test`);
   yield* Effect.promise(async () => {
     const started = await session.post("/api/auth/oauth2/link", {
       providerId: "gmail",

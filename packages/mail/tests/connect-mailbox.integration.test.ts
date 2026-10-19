@@ -2,7 +2,7 @@ import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
 import { account, mailAccount } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/gmail-fake";
-import { signUpWithOrganization } from "@avazal/testing/auth-session";
+import { signUp } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";
@@ -42,7 +42,7 @@ it.live(AuthHarness)("Better Auth gmail connection", (it) => {
       const tokens = yield* MailTokens;
       const db = yield* Database;
       const session = yield* browser;
-      yield* signUpWithOrganization(session, "owner@acme.test");
+      yield* signUp(session, "owner@acme.test");
 
       const first = yield* linkGmail(session);
       const linked = yield* rows;
