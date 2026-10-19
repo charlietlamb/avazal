@@ -1,4 +1,4 @@
-interface FakePart {
+export interface FakePart {
   readonly body?: {
     readonly attachmentId?: string;
     readonly data?: string;

@@ -4,12 +4,14 @@ import { Database } from "@avazal/db/client";
 import { mailAccount, mailEvent, mailSyncState } from "@avazal/db/schema";
 import { toMailAccountId } from "@avazal/mail/account";
 import { MailAccountsLive } from "@avazal/mail/mail-accounts";
+import { MailStoreLive } from "@avazal/mail/mail-store";
 import { it } from "@avazal/testing/effect-test";
 import { seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { eq } from "drizzle-orm";
 import { Effect, Either, Layer } from "effect";
 import { TestDnsResolver } from "../src/ports/dns-resolver";
+import { DeliveryFailuresLive } from "../src/repositories/delivery-failures";
 import { SendingDomainsLive } from "../src/repositories/sending-domains";
 import {
   SendingHealth,
@@ -28,7 +30,13 @@ const zone: { txt: Record<string, readonly string[]> } = {
 
 const Live = SendingHealthLive.pipe(
   Layer.provide(
-    Layer.mergeAll(SendingDomainsLive, MailAccountsLive, TestDnsResolver(zone))
+    Layer.mergeAll(
+      SendingDomainsLive,
+      MailAccountsLive,
+      DeliveryFailuresLive,
+      MailStoreLive,
+      TestDnsResolver(zone)
+    )
   ),
   Layer.provideMerge(TestDatabase)
 );
@@ -96,7 +104,7 @@ it.layer(Live)("SendingHealth", (it) => {
 
         const overview = yield* health.overview(session);
         expect(overview.map((entry) => [entry.domain, entry.state])).toEqual([
-          ["gmail.com", "not_applicable"],
+          ["gmail.com", "not_enough_data"],
           [DOMAIN, "action"],
         ]);
         expect(
@@ -105,6 +113,8 @@ it.layer(Live)("SendingHealth", (it) => {
           ["spf", "good"],
           ["dkim", "action"],
           ["dmarc", "good"],
+          ["bounce_rate", "not_enough_data"],
+          ["policy_rejections", "not_enough_data"],
         ]);
 
         expect(yield* healthEvents("macc_work")).toEqual([]);
@@ -114,7 +124,9 @@ it.layer(Live)("SendingHealth", (it) => {
           .toString("base64");
         zone.txt[`google._domainkey.${DOMAIN}`] = [`v=DKIM1; k=rsa; p=${key}`];
         const fixed = yield* health.domain(session, DOMAIN.toUpperCase());
-        expect(fixed.state).toBe("good");
+        expect(fixed.items.find((item) => item.id === "dkim")?.state).toBe(
+          "good"
+        );
         yield* health.checkAll();
         expect(yield* healthEvents("macc_work")).toEqual([
           {

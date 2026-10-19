@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { DeliveryFailureView } from "./deliverability";
 import { OutboxId, OutboxStatus } from "./outbox";
 import { EmailAddress, RecipientInput } from "./recipient";
 
@@ -276,6 +277,9 @@ export const ThreadMessage = Schema.Struct({
   text: Schema.String,
   html: Schema.NullOr(Schema.String),
   fromOwner: Schema.Boolean,
+  deliveryFailures: Schema.optionalWith(Schema.Array(DeliveryFailureView), {
+    default: () => [],
+  }),
 });
 export type ThreadMessage = typeof ThreadMessage.Type;
 

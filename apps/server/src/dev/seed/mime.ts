@@ -100,6 +100,26 @@ const multipart =
     parts,
   });
 
+export const report = multipart("report");
+
+export const deliveryStatus = (
+  blocks: readonly Readonly<Record<string, string>>[]
+): MimePart =>
+  leaf(
+    "message/delivery-status",
+    Buffer.from(
+      blocks
+        .map((block) =>
+          Object.entries(block)
+            .map(([name, value]) => `${name}: ${value}`)
+            .join("\r\n")
+        )
+        .join("\r\n\r\n"),
+      "utf8"
+    ),
+    [{ name: "Content-Type", value: "message/delivery-status" }]
+  );
+
 export const alternative = multipart("alternative");
 export const related = multipart("related");
 export const mixed = multipart("mixed");

@@ -1,3 +1,4 @@
+import { bounceReport, type FakeBounce, recipientsOf } from "./bounces";
 import type { Mailbox, StoredMessage } from "./mailbox";
 import { parseOutgoing } from "./outgoing";
 import {
@@ -29,6 +30,7 @@ interface FakeFailure {
 export interface FakeState {
   readonly accessTokens: Set<string>;
   aliases: readonly FakeAlias[];
+  readonly bounces: Map<string, FakeBounce>;
   readonly failures: FakeFailure[];
   readonly mailbox: Mailbox;
   rateLimitedUntil: number | undefined;
@@ -244,8 +246,26 @@ const createDraft = async (context: RouteContext) => {
   });
 };
 
+const deliverBounces = (context: RouteContext, sent: StoredMessage) => {
+  for (const recipient of recipientsOf(sent)) {
+    const bounce = context.state.bounces.get(recipient);
+    if (bounce !== undefined) {
+      context.state.mailbox.deliver(
+        bounceReport(
+          sent,
+          recipient,
+          bounce,
+          context.state.mailbox.emailAddress
+        ),
+        context.now
+      );
+    }
+  }
+};
+
 const send = async (context: RouteContext) => {
   const message = await createOutgoing(context, "SENT");
+  deliverBounces(context, message);
   return Response.json({ ...messageRef(message), labelIds: message.labelIds });
 };
 

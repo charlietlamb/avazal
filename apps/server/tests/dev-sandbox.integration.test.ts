@@ -259,6 +259,8 @@ it.live(harness(true), 60_000)("sandbox jobs", (it) => {
               "test org was sealed under another BETTER_AUTH_SECRET, reseeding",
             cause: "",
           },
+          { message: "delivery failures recorded", cause: "" },
+          { message: "delivery failures recorded", cause: "" },
           { message: "test org seeded", cause: "" },
         ]);
       })
@@ -307,10 +309,10 @@ it.live(harness(true), 60_000)("sandbox jobs", (it) => {
             status_reason: null,
             token_failures: 0,
             cursor: { _tag: "Sandbox", historyId: "0" },
-            threads: 52,
-            messages: 74,
-            bodies: 74,
-            classifications: 60,
+            threads: 54,
+            messages: 78,
+            bodies: 78,
+            classifications: 62,
             drafts: 4,
             labels: 3,
             assignments: 15,

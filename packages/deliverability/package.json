@@ -11,6 +11,9 @@
     "./dns-resolver": "./src/ports/dns-resolver.ts",
     "./system-dns-resolver": "./src/services/system-dns-resolver.ts",
     "./sending-health": "./src/services/sending-health.ts",
+    "./delivery-reports": "./src/services/delivery-reports.ts",
+    "./bounce": "./src/domain/bounce.ts",
+    "./failure-view": "./src/domain/failure-view.ts",
     "./delivery-failures": "./src/repositories/delivery-failures.ts",
     "./recipient-suppressions": "./src/repositories/recipient-suppressions.ts",
     "./sending-domains": "./src/repositories/sending-domains.ts"

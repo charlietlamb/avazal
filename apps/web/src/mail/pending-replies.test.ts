@@ -20,6 +20,7 @@ const message = (
   text: id,
   html: null,
   fromOwner,
+  deliveryFailures: [],
 });
 
 const reply = (

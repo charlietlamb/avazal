@@ -8,6 +8,7 @@ import type {
   Transient,
 } from "../domain/errors";
 import type { MailMessageId } from "../domain/events";
+import type { DeliveryReports } from "../ports/delivery-reports";
 import { MailProvider } from "../ports/mail-provider";
 import type { ReadyMessages } from "../ports/ready-messages";
 import { MailAccounts } from "../repositories/mail-accounts";
@@ -30,6 +31,7 @@ type Dependencies =
   | MailProvider
   | MailJobs
   | ReadyMessages
+  | DeliveryReports
   | SecretBox;
 
 export interface MailSyncShape {

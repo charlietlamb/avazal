@@ -3,9 +3,30 @@ import { Clock, Effect } from "effect";
 import type { MailAccountId } from "../domain/account";
 import { Transient } from "../domain/errors";
 import type { MailMessageId } from "../domain/events";
+import {
+  DeliveryReports,
+  type ReceivedDeliveryReport,
+} from "../ports/delivery-reports";
 import { MailProvider, type Priority } from "../ports/mail-provider";
 import { ReadyMessages } from "../ports/ready-messages";
 import { type AccountSyncState, MailStore } from "../repositories/mail-store";
+
+const recordReports = (
+  account: AccountSyncState,
+  reports: readonly ReceivedDeliveryReport[]
+) =>
+  Effect.gen(function* () {
+    if (reports.length === 0) {
+      return;
+    }
+    yield* (yield* DeliveryReports).record(account, reports);
+  }).pipe(
+    Effect.catchAll((error) =>
+      Effect.logWarning("delivery report record failed").pipe(
+        Effect.annotateLogs({ reason: error.reason })
+      )
+    )
+  );
 
 export const hydrate = (
   account: AccountSyncState,
@@ -33,6 +54,9 @@ export const hydrate = (
     const sealed = yield* Effect.forEach(known, ({ message, messageId }) =>
       Effect.all({
         messageId: Effect.succeed(messageId),
+        deliveryReport: Effect.succeed(
+          message.body.deliveryReport !== undefined
+        ),
         sealedText: box.seal(message.body.text),
         sealedHtml:
           message.body.html === undefined
@@ -44,6 +68,21 @@ export const hydrate = (
       account,
       sealed,
       new Date(yield* Clock.currentTimeMillis)
+    );
+    yield* recordReports(
+      account,
+      known.flatMap(({ message, messageId }) =>
+        message.body.deliveryReport === undefined
+          ? []
+          : [
+              {
+                reportMessageId: messageId,
+                receivedAt: message.internalDate,
+                inReplyTo: message.headers["in-reply-to"],
+                entries: message.body.deliveryReport,
+              },
+            ]
+      )
     );
     const fetchedIds = new Set(sealed.map((body) => body.messageId));
     const vanished = messageIds.filter((id) => !fetchedIds.has(id));

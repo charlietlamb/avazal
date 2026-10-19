@@ -22,6 +22,7 @@ export const pendingReplyMessage = (
   text: reply.body,
   html: null,
   fromOwner: true,
+  deliveryFailures: [],
 });
 
 const showsMessage = (send: TrackedSend, threadId: string) =>

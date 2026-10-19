@@ -1,11 +1,13 @@
 import { toBody } from "@avazal/gmail/body";
 import { toProviderMessage } from "@avazal/gmail/messages";
 import { Message } from "@avazal/gmail/wire";
+import type { DeliveryReportEntry } from "@avazal/mail/mail-provider";
 import { Schema } from "effect";
 import { imageAttachmentId } from "./mime";
 import type { SeedMessage } from "./seed-case";
 
 export interface SeedBody {
+  readonly deliveryReport: readonly DeliveryReportEntry[] | undefined;
   readonly html: string | null;
   readonly snippet: string;
   readonly text: string;
@@ -21,7 +23,12 @@ const decodeMessage = Schema.decodeUnknownSync(Message);
 
 export const seedBody = (message: SeedMessage): SeedBody => {
   if (message.mime === undefined) {
-    return { text: message.text, html: null, snippet: snippetOf(message.text) };
+    return {
+      text: message.text,
+      html: null,
+      snippet: snippetOf(message.text),
+      deliveryReport: undefined,
+    };
   }
   const wire = decodeMessage({
     id: "seed",
@@ -41,5 +48,6 @@ export const seedBody = (message: SeedMessage): SeedBody => {
     text: body.text,
     html: body.html ?? null,
     snippet: toProviderMessage(wire).snippet,
+    deliveryReport: body.deliveryReport,
   };
 };

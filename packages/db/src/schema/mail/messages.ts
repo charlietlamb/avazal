@@ -36,6 +36,7 @@ export const mailMessage = pgTable(
     internalDate: instant("internal_date").notNull(),
     syncedAt: instant("synced_at").notNull(),
     needsBody: boolean("needs_body").notNull().default(false),
+    deliveryReport: boolean("delivery_report").notNull().default(false),
   },
   (table) => [
     sameTenant(
@@ -54,6 +55,10 @@ export const mailMessage = pgTable(
     ),
     unique("mail_messages_id_org_key").on(table.id, table.organizationId),
     index("mail_messages_thread_idx").on(table.threadId),
+    index("mail_messages_rfc822_id_idx").on(
+      table.accountId,
+      sql`(${table.headers} ->> 'message-id')`
+    ),
     index("mail_messages_needs_body_idx")
       .on(table.accountId)
       .where(sql`${table.needsBody}`),

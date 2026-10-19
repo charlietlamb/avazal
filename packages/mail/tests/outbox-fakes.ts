@@ -150,6 +150,14 @@ const memoryRepository = (
       Effect.map(Ref.get(rows), (current) =>
         Option.fromNullable(current.get(id))
       ),
+    byMessageId: (messageId) =>
+      Effect.map(Ref.get(rows), (current) =>
+        Option.fromNullable(
+          [...current.values()].find(
+            (entry) => entry.message.messageId === messageId
+          )
+        )
+      ),
     listScheduled: (owner) =>
       Effect.map(Ref.get(rows), (current) =>
         [...current.values()].filter(

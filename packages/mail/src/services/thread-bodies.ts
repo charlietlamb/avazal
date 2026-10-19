@@ -1,6 +1,7 @@
 import { SecretBox } from "@avazal/auth/secret-box";
 import { Array as Arr, Context, Effect, Layer } from "effect";
 import type { MailAccountId } from "../domain/account";
+import { DeliveryReports } from "../ports/delivery-reports";
 import { MailProvider } from "../ports/mail-provider";
 import { MailStore } from "../repositories/mail-store";
 import { hydrate } from "./hydrate-messages";
@@ -25,7 +26,8 @@ export const ThreadBodiesLive = Layer.effect(
     const store = yield* MailStore;
     const context = Context.make(MailStore, store).pipe(
       Context.add(SecretBox, yield* SecretBox),
-      Context.add(MailProvider, yield* MailProvider)
+      Context.add(MailProvider, yield* MailProvider),
+      Context.add(DeliveryReports, yield* DeliveryReports)
     );
 
     const refresh = (

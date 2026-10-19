@@ -1,4 +1,5 @@
 import { Clock, Context, Duration, Effect, Layer, Runtime } from "effect";
+import type { FakeBounce } from "./bounces";
 import { type FakeMessageInput, Mailbox, type StoredMessage } from "./mailbox";
 import {
   type FakeAlias,
@@ -10,6 +11,7 @@ import {
 
 export interface GmailFakeShape {
   readonly baseUrl: string;
+  readonly bounce: (address: string, bounce: FakeBounce) => Effect.Effect<void>;
   readonly deliver: (input: FakeMessageInput) => Effect.Effect<StoredMessage>;
   readonly emailAddress: string;
   readonly expireHistory: () => Effect.Effect<void>;
@@ -51,6 +53,7 @@ export const makeGmailFake = (emailAddress: string) =>
       mailbox: new Mailbox(emailAddress),
       accessTokens: new Set(),
       aliases: [],
+      bounces: new Map(),
       failures: [],
       requests: [],
       revoked: false,
@@ -81,6 +84,10 @@ export const makeGmailFake = (emailAddress: string) =>
           Effect.map((millis) => state.mailbox.deliver(input, millis))
         ),
       remove: (messageId) => Effect.sync(() => state.mailbox.remove(messageId)),
+      bounce: (address, bounce) =>
+        Effect.sync(() => {
+          state.bounces.set(address.toLowerCase(), bounce);
+        }),
       expireHistory: () => Effect.sync(() => state.mailbox.expireHistory()),
       labelsOf: (messageId) =>
         Effect.sync(() => {

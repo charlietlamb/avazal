@@ -6,15 +6,29 @@ import { AuthConfigLive } from "@avazal/auth/config";
 import { SecretBoxLive } from "@avazal/auth/secret-box";
 import { DatabaseLive } from "@avazal/db/client";
 import { DatabaseConfigLive } from "@avazal/db/config";
+import { DeliveryFailuresLive } from "@avazal/deliverability/delivery-failures";
+import { DeliveryReportsLive } from "@avazal/deliverability/delivery-reports";
+import { RecipientSuppressionsLive } from "@avazal/deliverability/recipient-suppressions";
 import { MailAccountsLive } from "@avazal/mail/mail-accounts";
 import { MailStoreLive } from "@avazal/mail/mail-store";
+import { OutboxRepositoryLive } from "@avazal/mail/outbox-repository";
 import { BunRuntime } from "@effect/platform-bun";
 import { Console, Effect, Layer } from "effect";
 import { TEST_OWNER } from "../src/dev/seed/people";
 import { seedTestOrg } from "../src/dev/seed/test-org";
 
+const DeliverabilityLive = DeliveryReportsLive.pipe(
+  Layer.provide(
+    Layer.mergeAll(
+      DeliveryFailuresLive,
+      RecipientSuppressionsLive,
+      OutboxRepositoryLive
+    )
+  )
+);
+
 const SeedLive = Layer.mergeAll(
-  MailStoreLive,
+  DeliverabilityLive,
   MailAccountsLive,
   AiStoreLive,
   ComposeStoreLive,
@@ -22,6 +36,7 @@ const SeedLive = Layer.mergeAll(
   DraftStoreLive,
   SecretBoxLive.pipe(Layer.provide(AuthConfigLive))
 ).pipe(
+  Layer.provideMerge(MailStoreLive),
   Layer.provideMerge(DatabaseLive.pipe(Layer.provide(DatabaseConfigLive)))
 );
 

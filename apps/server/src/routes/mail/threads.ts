@@ -1,4 +1,6 @@
 import { Inbox } from "@avazal/ai/inbox";
+import { DeliveryFailures } from "@avazal/deliverability/delivery-failures";
+import { withDeliveryFailures } from "@avazal/deliverability/failure-view";
 import { ThreadActions } from "@avazal/mail/thread-actions";
 import { ThreadBodies } from "@avazal/mail/thread-bodies";
 import { CurrentSession } from "@avazal/schema/mail";
@@ -47,7 +49,12 @@ export const getThread = ({ path }: ThreadRequest) =>
     if (!detail) {
       return yield* new HttpApiError.NotFound();
     }
-    return detail;
+    const failures = yield* (yield* DeliveryFailures).forSentMessages(
+      detail.messages
+        .filter((message) => message.fromOwner)
+        .map((message) => message.id)
+    );
+    return withDeliveryFailures(detail, failures);
   }).pipe(
     Effect.withSpan("InboxApi.thread"),
     Effect.annotateLogs({ threadId: path.threadId })

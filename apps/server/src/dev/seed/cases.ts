@@ -1,4 +1,5 @@
 import { COMPOSE } from "./cases/compose";
+import { DELIVERABILITY } from "./cases/deliverability";
 import { ELSEWHERE } from "./cases/elsewhere";
 import { NEEDS_REPLY } from "./cases/needs-reply";
 import { RENDERING_CLIENTS } from "./cases/rendering-clients";
@@ -12,6 +13,7 @@ export const SEED_CASES: SeedCases = {
   threads: [
     ...NEEDS_REPLY,
     ...WAITING,
+    ...DELIVERABILITY,
     ...UPDATES,
     ...ELSEWHERE,
     ...RENDERING_NEWSLETTERS,

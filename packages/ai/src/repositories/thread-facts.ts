@@ -53,17 +53,18 @@ const threadFacts = (db: Db, scope: SQL, sortSince: Date) =>
       JOIN mail_accounts a ON a.id = t.account_id AND a.status <> 'Disconnected'
       LEFT JOIN LATERAL (
         SELECT m.from_address, m.to_address, m.provider_labels, m.internal_date FROM mail_messages m
-        WHERE m.thread_id = t.id ORDER BY m.internal_date DESC LIMIT 1
+        WHERE m.thread_id = t.id
+        ORDER BY m.delivery_report, m.internal_date DESC LIMIT 1
       ) latest ON true
       LEFT JOIN LATERAL (
         SELECT m.id, m.from_address, m.internal_date FROM mail_messages m
-        WHERE m.thread_id = t.id AND NOT ${isSent("m")}
+        WHERE m.thread_id = t.id AND NOT ${isSent("m")} AND NOT m.delivery_report
         ORDER BY m.internal_date DESC LIMIT 1
       ) inbound ON true
       LEFT JOIN LATERAL (
         SELECT c.tab FROM mail_messages m
         JOIN mail_classifications c ON c.message_id = m.id
-        WHERE m.thread_id = t.id AND NOT ${isSent("m")}
+        WHERE m.thread_id = t.id AND NOT ${isSent("m")} AND NOT m.delivery_report
         ORDER BY m.internal_date DESC LIMIT 1
       ) classified ON true
       LEFT JOIN mail_drafts d ON d.thread_id = t.id

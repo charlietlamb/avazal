@@ -1,11 +1,14 @@
 import { Database } from "@avazal/db/client";
 import { mailDeliveryFailure } from "@avazal/db/schema";
 import type { MailAccountId } from "@avazal/mail/account";
-import { and, asc, eq, gte } from "drizzle-orm";
+import { and, asc, eq, gte, inArray } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { DeliveryFailure } from "../domain/records";
 
 export interface DeliveryFailuresShape {
+  readonly forSentMessages: (
+    sentMessageIds: readonly string[]
+  ) => Effect.Effect<readonly DeliveryFailure[]>;
   readonly get: (
     reportMessageId: string,
     recipient: string
@@ -34,6 +37,23 @@ export const DeliveryFailuresLive = Layer.effect(
       Effect.promise(run).pipe(Effect.withSpan(`DeliveryFailures.${name}`));
 
     return DeliveryFailures.of({
+      forSentMessages: (sentMessageIds) =>
+        sentMessageIds.length === 0
+          ? Effect.succeed([])
+          : query("forSentMessages", () =>
+              db
+                .select()
+                .from(mailDeliveryFailure)
+                .where(
+                  inArray(mailDeliveryFailure.sentMessageId, [
+                    ...sentMessageIds,
+                  ])
+                )
+                .orderBy(
+                  asc(mailDeliveryFailure.reportedAt),
+                  asc(mailDeliveryFailure.recipient)
+                )
+            ).pipe(Effect.map(decodeAll)),
       get: (reportMessageId, recipient) =>
         query("get", () =>
           db

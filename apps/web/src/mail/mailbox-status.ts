@@ -3,6 +3,7 @@ import type { InboxMailbox } from "@avazal/schema/mail";
 export type SyncTone = "quiet" | "progress" | "warning" | "error";
 
 export interface SyncStatus {
+  readonly href?: "/settings/sending-health";
   readonly label: string;
   readonly needsReconnect: boolean;
   readonly tone: SyncTone;
@@ -35,30 +36,73 @@ const importing: Rule = ({ status, sorting }) => {
     : null;
 };
 
-const BY_SEVERITY: readonly Rule[] = [
-  whenStatus("ReauthRequired", {
-    label: "Gmail needs reconnecting",
-    needsReconnect: true,
-    tone: "error",
-  }),
-  whenStatus("Degraded", {
-    label: "Sync delayed",
-    needsReconnect: false,
-    tone: "warning",
-  }),
-  importing,
-  whenStatus("Connecting", {
-    label: "Connecting Gmail",
-    needsReconnect: false,
-    tone: "quiet",
-  }),
+export interface RejectionNotice {
+  readonly acknowledgedAt: Date | null;
+  readonly lastRejectedAt: Date | null;
+  readonly now: Date;
+}
+
+type StatusRule = (
+  mailboxes: readonly MailboxSync[],
+  notice: RejectionNotice | undefined
+) => SyncStatus | null;
+
+const anyMailbox =
+  (rule: Rule): StatusRule =>
+  (mailboxes) =>
+    mailboxes.map(rule).find((result) => result !== null) ?? null;
+
+const RECENT_REJECTION_MS = 7 * 24 * 60 * 60 * 1000;
+
+const recentRejection: StatusRule = (_, notice) => {
+  const at = notice?.lastRejectedAt;
+  if (!(notice && at)) {
+    return null;
+  }
+  const recent = notice.now.getTime() - at.getTime() <= RECENT_REJECTION_MS;
+  const unseen = notice.acknowledgedAt === null || notice.acknowledgedAt < at;
+  return recent && unseen
+    ? {
+        label: "Some mail was rejected",
+        needsReconnect: false,
+        tone: "warning",
+        href: "/settings/sending-health",
+      }
+    : null;
+};
+
+const BY_SEVERITY: readonly StatusRule[] = [
+  anyMailbox(
+    whenStatus("ReauthRequired", {
+      label: "Gmail needs reconnecting",
+      needsReconnect: true,
+      tone: "error",
+    })
+  ),
+  anyMailbox(
+    whenStatus("Degraded", {
+      label: "Sync delayed",
+      needsReconnect: false,
+      tone: "warning",
+    })
+  ),
+  recentRejection,
+  anyMailbox(importing),
+  anyMailbox(
+    whenStatus("Connecting", {
+      label: "Connecting Gmail",
+      needsReconnect: false,
+      tone: "quiet",
+    })
+  ),
 ];
 
 export const syncStatus = (
-  mailboxes: readonly MailboxSync[]
+  mailboxes: readonly MailboxSync[],
+  notice?: RejectionNotice
 ): SyncStatus | null => {
   for (const rule of BY_SEVERITY) {
-    const status = mailboxes.map(rule).find((result) => result !== null);
+    const status = rule(mailboxes, notice);
     if (status) {
       return status;
     }

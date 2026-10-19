@@ -9,6 +9,7 @@ import { GmailFake, GmailFakeLive } from "@avazal/gmail-fake";
 import { JobQueue, Outcome } from "@avazal/jobs";
 import { TestJobQueue } from "@avazal/jobs/test-job-queue";
 import { MailAccountId } from "@avazal/mail/account";
+import { DeliveryReportsNoop } from "@avazal/mail/delivery-reports";
 import { decodeMailJob } from "@avazal/mail/jobs";
 import { MailAccounts, MailAccountsLive } from "@avazal/mail/mail-accounts";
 import { MailJobsLive } from "@avazal/mail/mail-jobs";
@@ -123,6 +124,7 @@ export const pipelineHarness = <E>(
     ReplySenderLive,
     InboxLive
   ).pipe(
+    Layer.provideMerge(DeliveryReportsNoop),
     Layer.provideMerge(ready),
     Layer.provideMerge(ClassifierLive),
     Layer.provideMerge(trigger),

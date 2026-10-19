@@ -47,7 +47,17 @@ export interface ProviderMessage {
   readonly unread: boolean;
 }
 
+export interface DeliveryReportEntry {
+  readonly action: string;
+  readonly diagnosticCode?: string;
+  readonly finalRecipient: string;
+  readonly originalMessageId?: string;
+  readonly remoteMta?: string;
+  readonly status: string;
+}
+
 export interface ProviderBody {
+  readonly deliveryReport?: readonly DeliveryReportEntry[];
   readonly html: string | undefined;
   readonly text: string;
 }

@@ -11,6 +11,7 @@ type Db = typeof Database.Service;
 
 export interface StoredMessage {
   readonly ccAddress: string;
+  readonly deliveryReport: boolean;
   readonly fromAddress: string;
   readonly headers: Readonly<Record<string, string>>;
   readonly id: string;
@@ -42,6 +43,7 @@ const messageColumns = {
   headers: mailMessage.headers,
   providerLabels: mailMessage.providerLabels,
   internalDate: mailMessage.internalDate,
+  deliveryReport: mailMessage.deliveryReport,
   sealedText: mailMessageBody.sealedText,
   sealedHtml: mailMessageBody.sealedHtml,
 };

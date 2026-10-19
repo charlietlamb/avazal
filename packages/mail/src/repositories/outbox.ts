@@ -45,6 +45,9 @@ export interface Lease {
 }
 
 export interface OutboxRepositoryShape {
+  readonly byMessageId: (
+    messageId: string
+  ) => Effect.Effect<Option.Option<OutboxEntry>>;
   readonly cancel: (
     owner: Session,
     id: OutboxId,
@@ -71,6 +74,7 @@ export interface OutboxRepositoryShape {
     now: Date
   ) => Effect.Effect<Option.Option<OutboxEntry>>;
   readonly get: (id: OutboxId) => Effect.Effect<Option.Option<OutboxEntry>>;
+
   readonly insert: (entry: NewOutboxEntry) => Effect.Effect<OutboxEntry>;
   readonly listScheduled: (
     owner: Session
@@ -257,6 +261,13 @@ export const OutboxRepositoryLive = Layer.effect(
         query("get", () =>
           db.select().from(mailOutbox).where(eq(mailOutbox.id, id))
         ).pipe(Effect.map(firstEntry), Effect.annotateLogs({ outboxId: id })),
+      byMessageId: (messageId) =>
+        query("byMessageId", () =>
+          db
+            .select()
+            .from(mailOutbox)
+            .where(eq(mailOutbox.messageId, messageId))
+        ).pipe(Effect.map(firstEntry)),
       listScheduled: (owner) =>
         query("listScheduled", () =>
           db

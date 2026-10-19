@@ -13,6 +13,7 @@ import {
   asc,
   eq,
   gt,
+  gte,
   inArray,
   isNotNull,
   isNull,
@@ -20,7 +21,7 @@ import {
   or,
   sql,
 } from "drizzle-orm";
-import { Context, Effect, Layer, Schema } from "effect";
+import { Context, Effect, Layer, Option, Schema } from "effect";
 import {
   type MailAccountId,
   MailAccountStatus,
@@ -78,6 +79,7 @@ export interface StaleBody {
 }
 
 export interface SealedBody {
+  readonly deliveryReport: boolean;
   readonly messageId: MailMessageId;
   readonly sealedHtml: string | null;
   readonly sealedText: string;
@@ -121,6 +123,10 @@ export interface MailStoreShape {
     changes: readonly PendingChange[],
     now: Date
   ) => Effect.Effect<void>;
+  readonly messageByRfc822Id: (
+    accountId: MailAccountId,
+    rfc822MessageId: string
+  ) => Effect.Effect<Option.Option<MailMessageId>>;
   readonly pendingBodies: (
     accountId: MailAccountId,
     limit: number
@@ -136,6 +142,10 @@ export interface MailStoreShape {
     accountId: MailAccountId,
     after: Date
   ) => Effect.Effect<readonly string[]>;
+  readonly sentAddressesSince: (
+    accountId: MailAccountId,
+    since: Date
+  ) => Effect.Effect<readonly { to: string; cc: string }[]>;
   readonly setBackfill: (
     accountId: MailAccountId,
     progress: {
@@ -383,7 +393,7 @@ export const MailStoreLive = Layer.effect(
           const written = await tx
             .insert(mailMessageBody)
             .values(
-              bodies.map((body) => ({
+              bodies.map(({ deliveryReport: _, ...body }) => ({
                 ...body,
                 organizationId: account.organizationId,
                 format: BODY_FORMAT,
@@ -413,6 +423,18 @@ export const MailStoreLive = Layer.effect(
                 bodies.map((body) => body.messageId)
               )
             );
+          const reports = bodies.filter((body) => body.deliveryReport);
+          if (reports.length > 0) {
+            await tx
+              .update(mailMessage)
+              .set({ deliveryReport: true })
+              .where(
+                inArray(
+                  mailMessage.id,
+                  reports.map((body) => body.messageId)
+                )
+              );
+          }
           await appendEvents(
             tx,
             account,
@@ -434,6 +456,44 @@ export const MailStoreLive = Layer.effect(
       load,
       applyChanges,
       storeBodies,
+      sentAddressesSince: (accountId, since) =>
+        query(() =>
+          db
+            .select({ to: mailMessage.toAddress, cc: mailMessage.ccAddress })
+            .from(mailMessage)
+            .where(
+              and(
+                eq(mailMessage.accountId, accountId),
+                sql`'SENT' = ANY(${mailMessage.providerLabels})`,
+                gte(mailMessage.internalDate, since)
+              )
+            )
+        ).pipe(
+          Effect.withSpan("MailStore.sentAddressesSince"),
+          Effect.annotateLogs({ accountId })
+        ),
+      messageByRfc822Id: (accountId, rfc822MessageId) =>
+        query(() =>
+          db
+            .select({ id: mailMessage.id })
+            .from(mailMessage)
+            .where(
+              and(
+                eq(mailMessage.accountId, accountId),
+                sql`${mailMessage.headers} ->> 'message-id' = ${rfc822MessageId}`
+              )
+            )
+            .orderBy(asc(mailMessage.internalDate))
+            .limit(1)
+        ).pipe(
+          Effect.map(([row]) =>
+            Option.map(Option.fromNullable(row), ({ id }) =>
+              toMailMessageId(id)
+            )
+          ),
+          Effect.withSpan("MailStore.messageByRfc822Id"),
+          Effect.annotateLogs({ accountId })
+        ),
       providerIds: (accountId, messageIds) =>
         query(() =>
           db

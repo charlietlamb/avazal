@@ -1,0 +1,2 @@
+ALTER TABLE "mail_messages" ADD COLUMN "delivery_report" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+CREATE INDEX "mail_messages_rfc822_id_idx" ON "mail_messages" USING btree ("account_id",("headers" ->> 'message-id'));

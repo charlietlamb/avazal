@@ -15,6 +15,7 @@ const message = (id: string): ThreadMessage => ({
   sentAt: new Date("2026-10-16T10:00:00Z"),
   text: "Hi",
   fromOwner: false,
+  deliveryFailures: [],
 });
 
 const kinds = (messages: readonly ThreadMessage[], open: string[] = []) => {

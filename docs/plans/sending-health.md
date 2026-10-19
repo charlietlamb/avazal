@@ -62,15 +62,15 @@ Absorbs SEND-6.
 
 ## Bounce intelligence (SH-2)
 
-- [ ] Gmail adapter: `ProviderBody` gains `deliveryReport?: { status, action, finalRecipient, diagnosticCode?, remoteMta?, originalMessageId? }[]`, filled in `packages/gmail/src/body.ts` from `message/delivery-status` and `text/rfc822-headers` parts, which extraction drops today. Evidence, unit tests on recorded Gmail mailer-daemon and Outlook NDR fixtures.
-- [ ] Pure classifier from RFC 3463 codes: `5.1.x` hard, `4.x.x` soft, `X.7.x` policy. Named Gmail codes get plain copy: `5.7.1` likely unsolicited, `4.7.28` unusual rate, `5.7.26` DMARC, `5.7.27` SPF, `4.7.30` DKIM, `4.7.32` alignment, `5.7.25` PTR. Outlook `5.7.515`. Evidence, table tests.
-- [ ] A `RecordDeliveryFailures` step runs after `storeBodies` in hydrate through a port in mail that deliverability implements, the way `ReadyMessages` is wired. It links to our sent message and outbox row by Message-ID and writes `mail_delivery_failures`. Hard bounces write `mail_recipient_suppressions`. Hydrate stays fetch-and-store.
-- [ ] A thread-tab rule in `packages/ai/src/domain/tabs.ts` keeps delivery reports out of Updates and stops a bounce pulling its thread out of Waiting. Reports already skip Needs reply through `no_reply_sender` and `auto_submitted`.
-- [ ] Thread detail gains `deliveryFailures` per sent message. The reader shows a quiet line under the sent message, e.g. "Rejected by outlook.com as suspected spam (5.7.515)", linking to Sending health.
-- [ ] The top-bar status rule in `apps/web/src/mail/mailbox-status.ts` gains a lower-priority state below Degraded for recent, unacknowledged policy rejections with a link to Sending health. Healthy accounts show nothing.
-- [ ] Sending health gains bounce rate over 30 days with the Wilson rule and policy rejections by receiver.
-- [ ] gmail-fake returns delivery reports for configured addresses. The sandbox seed adds a bounced send and a policy rejection through a new seed case.
-- [ ] Integration test on gmail-fake: send to a bouncing address, the report syncs, the failure and suppression rows exist, the thread shows "Not delivered" and stays in Waiting.
+- [x] Gmail adapter: `ProviderBody` gains `deliveryReport?: { status, action, finalRecipient, diagnosticCode?, remoteMta?, originalMessageId? }[]`, filled in `packages/gmail/src/body.ts` from `message/delivery-status` and `text/rfc822-headers` parts, which extraction drops today. Evidence, unit tests on recorded Gmail mailer-daemon and Outlook NDR fixtures.
+- [x] Pure classifier from RFC 3463 codes: `5.1.x` hard, `4.x.x` soft, `X.7.x` policy. Named Gmail codes get plain copy: `5.7.1` likely unsolicited, `4.7.28` unusual rate, `5.7.26` DMARC, `5.7.27` SPF, `4.7.30` DKIM, `4.7.32` alignment, `5.7.25` PTR. Outlook `5.7.515`. Evidence, table tests.
+- [x] A `RecordDeliveryFailures` step runs after `storeBodies` in hydrate through a port in mail that deliverability implements, the way `ReadyMessages` is wired. It links to our sent message and outbox row by Message-ID and writes `mail_delivery_failures`. Hard bounces write `mail_recipient_suppressions`. Hydrate stays fetch-and-store.
+- [x] A thread-tab rule in `packages/ai/src/domain/tabs.ts` keeps delivery reports out of Updates and stops a bounce pulling its thread out of Waiting. Reports already skip Needs reply through `no_reply_sender` and `auto_submitted`.
+- [x] Thread detail gains `deliveryFailures` per sent message. The reader shows a quiet line under the sent message, e.g. "Rejected by outlook.com as suspected spam (5.7.515)", linking to Sending health.
+- [x] The top-bar status rule in `apps/web/src/mail/mailbox-status.ts` gains a lower-priority state below Degraded for recent, unacknowledged policy rejections with a link to Sending health. Healthy accounts show nothing.
+- [x] Sending health gains bounce rate over 30 days with the Wilson rule and policy rejections by receiver.
+- [x] gmail-fake returns delivery reports for configured addresses. The sandbox seed adds a bounced send and a policy rejection through a new seed case.
+- [x] Integration test on gmail-fake: send to a bouncing address, the report syncs, the failure and suppression rows exist, the thread shows "Not delivered" and stays in Waiting.
 
 ## Send-time checks (SH-3)
 
@@ -153,3 +153,11 @@ Decisions made while building, where the code or the platform forced a shape the
 - SH-1. The resolver is chosen at the composition root, `apps/server/src/app.ts`. The worker test harness provides `TestDnsResolver({})`.
 - SH-1. The one-time DKIM card sits on Connected accounts, where Connect Gmail returns. "Not now" is remembered per domain in `localStorage`.
 - SH-1. `bun --cwd packages/deliverability check-domain <domain...>` runs the real checks against live DNS.
+- SH-2. The Gmail and Outlook report fixtures in `packages/gmail/tests/fixtures/delivery-reports.ts` are built in the Gmail API's shape from real report formats, not recorded from a live mailbox. The Gmail one carries `message/delivery-status` as header-only sub-parts and the Outlook one carries it as body text plus `text/rfc822-headers`, so both shapes are parsed.
+- SH-2. `mail_messages.delivery_report` marks a stored report. `storeBodies` sets it in the same transaction as the body, so classification sees it.
+- SH-2. The tab rule in `tabs.ts` files a report under Other, ahead of rules and overrides. Thread facts rank reports below real mail when picking the latest, inbound, and classified message, so a bounce never makes the owner's send look answered and the thread stays in Waiting.
+- SH-2. A report links to our send by its original Message-ID, then by the report's `In-Reply-To`. The receiver is the recipient's domain.
+- SH-2. Classes: `X.7.x` policy, `5.1.x` hard, everything else soft. Only hard failures write suppressions. A named code in the diagnostic wins over a generic `Status`, so `5.0.0` with `550 5.7.26` reads as DMARC.
+- SH-2. The bounce rate counts hard-bounced recipients against recipients of synced sent mail in 30 days, so mail sent from Gmail directly counts too.
+- SH-2. A message with delivery failures opens by default in the reader, so its "Not delivered" line shows without a click.
+- SH-2. The status line reads the newest policy rejection from `DomainHealth.lastPolicyRejectionAt`. "Review" acknowledges it in `localStorage`.

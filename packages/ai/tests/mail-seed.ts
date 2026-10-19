@@ -99,6 +99,7 @@ export const deliver = (accountId: MailAccountId, delivery: Delivery) =>
           messageId,
           sealedText: yield* Effect.orDie(box.seal(delivery.text)),
           sealedHtml: null,
+          deliveryReport: false,
         },
       ],
       at

@@ -2,6 +2,7 @@ import { AiStore } from "@avazal/ai/ai-store";
 import { DraftStore } from "@avazal/ai/draft-store";
 import { SecretBox } from "@avazal/auth/secret-box";
 import { makeBrandedId, makeId } from "@avazal/ids";
+import { DeliveryReports } from "@avazal/mail/delivery-reports";
 import { MailMessageId } from "@avazal/mail/events";
 import type { ProviderMessage } from "@avazal/mail/mail-provider";
 import { type AccountSyncState, MailStore } from "@avazal/mail/mail-store";
@@ -263,12 +264,32 @@ export const writeThread = (mailbox: SeedMailbox, thread: SeedThread) =>
     const bodies = yield* Effect.forEach(written, ({ messageId, body }) =>
       Effect.all({
         messageId: Effect.succeed(messageId),
+        deliveryReport: Effect.succeed(body.deliveryReport !== undefined),
         sealedText: box.seal(body.text),
         sealedHtml:
           body.html === null ? Effect.succeed(null) : box.seal(body.html),
       })
     );
     yield* store.storeBodies(mailbox.account, bodies, mailbox.now);
+    yield* (yield* DeliveryReports).record(
+      mailbox.account,
+      written.flatMap((each, index) => {
+        const previous = written[index - 1];
+        return each.body.deliveryReport === undefined
+          ? []
+          : [
+              {
+                reportMessageId: each.messageId,
+                receivedAt: each.at,
+                inReplyTo:
+                  previous === undefined
+                    ? undefined
+                    : messageIdHeader(previous),
+                entries: each.body.deliveryReport,
+              },
+            ];
+      })
+    );
     const inbound = written.filter(({ fromOwner }) => !fromOwner);
     yield* classify(mailbox, thread, threadId, inbound);
     if (thread.draft !== undefined) {

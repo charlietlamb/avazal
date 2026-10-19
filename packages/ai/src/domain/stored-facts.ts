@@ -4,6 +4,7 @@ import { EARLIER_MESSAGES } from "./state";
 
 interface FactsMessage {
   readonly ccAddress: string;
+  readonly deliveryReport?: boolean;
   readonly fromAddress: string;
   readonly headers: Readonly<Record<string, string>>;
   readonly id: string;
@@ -47,6 +48,7 @@ export const toMessageFacts = (source: FactsSource): MessageFacts => {
     body: bodyOf(source, message),
     headers: message.headers,
     gmailLabels: message.providerLabels,
+    deliveryReport: message.deliveryReport ?? false,
     relationship: {
       isKnownContact: source.sentToSender > 0,
       senderReplyCount: source.sentToSender,

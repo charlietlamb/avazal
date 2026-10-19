@@ -1,10 +1,7 @@
 import { MailAccountId } from "@avazal/mail/account";
-import { HealthItem } from "@avazal/schema/deliverability";
+import { FailureClass, HealthItem } from "@avazal/schema/deliverability";
 import { OutboxId } from "@avazal/schema/outbox";
 import { Schema } from "effect";
-
-export const FailureClass = Schema.Literal("hard", "soft", "policy");
-export type FailureClass = typeof FailureClass.Type;
 
 export const DeliveryFailure = Schema.Struct({
   reportMessageId: Schema.String,

@@ -20,6 +20,7 @@ const instant = FastCheck.date({
 const storedInput = FastCheck.record({
   override: FastCheck.option(override, { nil: null }),
   automated: FastCheck.boolean(),
+  deliveryReport: FastCheck.constant(false),
   fromPerson: FastCheck.option(probability, { nil: null }),
   needsReply: FastCheck.option(probability, { nil: null }),
 });
@@ -59,6 +60,7 @@ describe("tab properties", () => {
         const tab = storedTab({
           override: null,
           automated: false,
+          deliveryReport: false,
           fromPerson,
           needsReply,
         });

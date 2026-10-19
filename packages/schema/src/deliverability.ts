@@ -49,8 +49,22 @@ export const DomainHealth = Schema.Struct({
   state: HealthState,
   items: Schema.Array(HealthItem),
   checkedAt: Schema.Date,
+  lastPolicyRejectionAt: Schema.optional(Schema.Date),
 });
 export type DomainHealth = typeof DomainHealth.Type;
+
+export const FailureClass = Schema.Literal("hard", "soft", "policy");
+export type FailureClass = typeof FailureClass.Type;
+
+export const DeliveryFailureView = Schema.Struct({
+  recipient: Schema.String,
+  statusCode: Schema.String,
+  class: FailureClass,
+  receiver: Schema.String,
+  summary: Schema.String,
+  reportedAt: Schema.Date,
+});
+export type DeliveryFailureView = typeof DeliveryFailureView.Type;
 
 export const BlockId = Schema.Literal(
   "recipient_suppressed",

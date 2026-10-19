@@ -1,8 +1,16 @@
 import type { MailAccountId } from "@avazal/mail/account";
 import { MailAccounts, type SendingMailbox } from "@avazal/mail/mail-accounts";
+import { MailStore } from "@avazal/mail/mail-store";
 import type { DomainHealth } from "@avazal/schema/deliverability";
 import type { Session } from "@avazal/schema/mail";
-import { Clock, Context, Effect, Layer, Option } from "effect";
+import { parseAddressList } from "@avazal/schema/recipient";
+import { Clock, Context, Duration, Effect, Layer, Option } from "effect";
+import {
+  DELIVERY_WINDOW,
+  type DeliveryHistory,
+  deliveryItems,
+  lastPolicyRejection,
+} from "../domain/delivery-health";
 import { type DnsAnswer, type DnsAnswers, lookupKey } from "../domain/dns";
 import {
   domainChecks,
@@ -13,6 +21,7 @@ import { SendingDomainNotFound } from "../domain/errors";
 import { summarise } from "../domain/health";
 import type { SendingDomain } from "../domain/records";
 import { DnsResolver } from "../ports/dns-resolver";
+import { DeliveryFailures } from "../repositories/delivery-failures";
 import { SendingDomains } from "../repositories/sending-domains";
 
 const MAX_LOOKUP_ROUNDS = 12;
@@ -37,12 +46,23 @@ export class SendingHealth extends Context.Tag(
   "@avazal/deliverability/SendingHealth"
 )<SendingHealth, SendingHealthShape>() {}
 
-const toHealth = (sending: SendingDomain): DomainHealth => ({
-  domain: sending.domain,
-  state: summarise(sending.checks).state,
-  items: sending.checks,
-  checkedAt: sending.checkedAt,
-});
+const toHealth = (
+  sending: SendingDomain,
+  history: DeliveryHistory
+): DomainHealth => {
+  const items = [...sending.checks, ...deliveryItems(history)];
+  const lastPolicyRejectionAt = lastPolicyRejection(history.failures);
+  return {
+    domain: sending.domain,
+    state: summarise(items).state,
+    items,
+    checkedAt: sending.checkedAt,
+    ...(lastPolicyRejectionAt === undefined ? {} : { lastPolicyRejectionAt }),
+  };
+};
+
+const recipientsOf = (sent: { readonly to: string; readonly cc: string }) =>
+  parseAddressList(sent.to).length + parseAddressList(sent.cc).length;
 
 const domainsOf = (mailboxes: readonly SendingMailbox[]) => [
   ...new Set(mailboxes.map((mailbox) => domainOf(mailbox.email))),
@@ -54,6 +74,38 @@ export const SendingHealthLive = Layer.effect(
     const resolver = yield* DnsResolver;
     const domains = yield* SendingDomains;
     const mailboxes = yield* MailAccounts;
+    const store = yield* MailStore;
+    const failures = yield* DeliveryFailures;
+
+    const historyOf = (accountIds: readonly MailAccountId[]) =>
+      Effect.gen(function* () {
+        const now = new Date(yield* Clock.currentTimeMillis);
+        const since = new Date(
+          now.getTime() - Duration.toMillis(DELIVERY_WINDOW)
+        );
+        const sent = yield* Effect.forEach(accountIds, (accountId) =>
+          store.sentAddressesSince(accountId, since)
+        );
+        const failed = yield* Effect.forEach(accountIds, (accountId) =>
+          failures.since(accountId, since)
+        );
+        return {
+          now,
+          sentRecipients: sent
+            .flat()
+            .reduce((total, entry) => total + recipientsOf(entry), 0),
+          failures: failed.flat(),
+        } satisfies DeliveryHistory;
+      });
+
+    const healthOf = (sending: SendingDomain) =>
+      Effect.gen(function* () {
+        const accounts = yield* accountsOn(
+          sending.organizationId,
+          sending.domain
+        );
+        return toHealth(sending, yield* historyOf(accounts));
+      });
 
     const gather = Effect.fn("SendingHealth.gather")(function* (
       domain: string
@@ -117,7 +169,7 @@ export const SendingHealthLive = Layer.effect(
             Effect.annotateLogs({ state })
           );
         }
-        return toHealth(saved);
+        return yield* healthOf(saved);
       },
       (effect, organizationId, domain) =>
         Effect.annotateLogs(effect, { organizationId, domain })
@@ -131,7 +183,7 @@ export const SendingHealthLive = Layer.effect(
         Effect.flatMap(
           Option.match({
             onNone: () => check(organizationId, domain),
-            onSome: (sending) => Effect.succeed(toHealth(sending)),
+            onSome: healthOf,
           })
         )
       );

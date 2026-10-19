@@ -11,6 +11,7 @@ export const personFacts: MessageFacts = {
   body: "Hi Olive,\n\nCan you sign the term sheet by Friday?\n\nThanks,\nMaya",
   headers: { "message-id": "<a1@fund.example>" },
   gmailLabels: ["INBOX", "UNREAD", "CATEGORY_PERSONAL"],
+  deliveryReport: false,
   relationship: {
     isKnownContact: true,
     senderReplyCount: 4,

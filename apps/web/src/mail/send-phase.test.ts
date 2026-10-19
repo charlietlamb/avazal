@@ -142,6 +142,7 @@ describe("sendToastView", () => {
         text: "Hi",
         html: null,
         fromOwner: true,
+        deliveryFailures: [],
       },
     };
     const views = [

@@ -1,13 +1,13 @@
 import { Button } from "@avazal/ui/components/button";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { useStoredValue } from "@/lib/use-stored-value";
 import { missingDkimDomains } from "@/settings/health-view";
 import { sendingHealthQuery } from "@/settings/settings-queries";
-import { useDismissed } from "@/settings/use-dismissed";
 
 function DkimCard({ domain }: { readonly domain: string }) {
-  const { dismissed, dismiss } = useDismissed(`avazal:dkim-card:${domain}`);
-  if (dismissed) {
+  const { value, store } = useStoredValue(`avazal:dkim-card:${domain}`, "1");
+  if (value === "1") {
     return null;
   }
   return (
@@ -25,7 +25,7 @@ function DkimCard({ domain }: { readonly domain: string }) {
         </p>
       </div>
       <div className="flex items-center gap-2">
-        <Button onClick={dismiss} size="mail" variant="quiet">
+        <Button onClick={() => store("1")} size="mail" variant="quiet">
           Not now
         </Button>
         <Button
