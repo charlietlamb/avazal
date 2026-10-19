@@ -52,7 +52,11 @@ export const emailFrame = (page: Page) =>
   page.frameLocator("[data-testid=email-frame] iframe").last();
 
 export const newestBody = (page: Page): Locator =>
-  page.locator("[data-testid=email-frame], [data-testid=message-plain]").last();
+  page
+    .locator(
+      ":is([data-testid=email-frame], [data-testid=message-plain]):not([data-skeleton] *)"
+    )
+    .last();
 
 export const visibleText = async (page: Page) => {
   const body = newestBody(page);

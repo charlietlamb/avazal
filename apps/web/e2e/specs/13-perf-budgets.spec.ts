@@ -1,0 +1,118 @@
+import { expect, type Page, test } from "@playwright/test";
+import { settle, syntheticClick, syntheticKey } from "../layout-shift";
+import {
+  recordRenders,
+  scriptingMs,
+  takeRenders,
+  timeUntil,
+  totalRenders,
+} from "../render-probe";
+
+const SAMPLES = 5;
+const FRAME_MS = 1000 / 60;
+const PRODUCTION = process.env.E2E_BUILD === "production";
+const MEASURED_BASELINES = {
+  production: { tabSwitchMs: 8, openMs: 14, cursorScriptMs: 0.5 },
+  development: { tabSwitchMs: 23, openMs: 34, cursorScriptMs: 0.9 },
+};
+const DEV_HEADROOM = 1.5;
+const BUDGETS = PRODUCTION
+  ? { tabSwitchMs: FRAME_MS, openMs: FRAME_MS, cursorScriptMs: 2 }
+  : {
+      tabSwitchMs: MEASURED_BASELINES.development.tabSwitchMs * DEV_HEADROOM,
+      openMs: MEASURED_BASELINES.development.openMs * DEV_HEADROOM,
+      cursorScriptMs: 3,
+    };
+const CURSOR_RENDERS = 8;
+
+const median = (values: readonly number[]) => {
+  const sorted = values.toSorted((a, b) => a - b);
+  return sorted[Math.floor(sorted.length / 2)] ?? Number.POSITIVE_INFINITY;
+};
+
+const tabLink = (page: Page, label: string) =>
+  page.locator("nav[aria-label=Inbox] a").filter({ hasText: label });
+
+test("a warm tab switch renders from cache within the budget", async ({
+  page,
+}) => {
+  await page.goto("/inbox?tab=needs_reply");
+  await expect(page.locator("ul[data-view='tab:needs_reply']")).toBeVisible();
+  await syntheticClick(tabLink(page, "Updates"));
+  await expect(page.locator("ul[data-view='tab:updates']")).toBeVisible();
+  await settle(page);
+  const samples: number[] = [];
+  for (let sample = 0; sample < SAMPLES; sample++) {
+    for (const [label, tab] of [
+      ["Needs reply", "needs_reply"],
+      ["Updates", "updates"],
+    ] as const) {
+      samples.push(
+        await timeUntil(page, () => syntheticClick(tabLink(page, label)), {
+          present: `ul[data-view="tab:${tab}"]`,
+        })
+      );
+      await settle(page);
+    }
+  }
+  expect(median(samples), `warm tab switch ms ${samples}`).toBeLessThan(
+    BUDGETS.tabSwitchMs
+  );
+});
+
+test("Enter on a prefetched thread paints its header within the budget", async ({
+  page,
+}) => {
+  await page.goto("/inbox?tab=updates");
+  await expect(page.locator("ul[data-view='tab:updates']")).toBeVisible();
+  const samples: number[] = [];
+  for (let sample = 0; sample < SAMPLES; sample++) {
+    await syntheticKey(page, "j");
+    await page.waitForLoadState("networkidle");
+    await settle(page);
+    const subject = await page
+      .locator("[data-thread][data-focused] > span")
+      .nth(1)
+      .innerText();
+    samples.push(
+      await timeUntil(page, () => syntheticKey(page, "Enter"), {
+        present: "article h1",
+      })
+    );
+    await expect(page.locator("article h1")).toHaveText(subject);
+    await syntheticKey(page, "Escape");
+    await expect(page.locator("article")).toHaveCount(0);
+    await settle(page);
+  }
+  expect(median(samples), `prefetched open ms ${samples}`).toBeLessThan(
+    BUDGETS.openMs
+  );
+});
+
+test("a j/k cursor move re-renders two rows and costs little script", async ({
+  page,
+}) => {
+  await recordRenders(page);
+  await page.goto("/inbox?tab=updates");
+  await expect(page.locator("ul[data-view='tab:updates']")).toBeVisible();
+  await syntheticKey(page, "j");
+  await page.waitForLoadState("networkidle");
+  await settle(page);
+  const scripting: number[] = [];
+  const renders: Record<string, number>[] = [];
+  for (const key of ["j", "j", "k", "j", "k", "j"]) {
+    await takeRenders(page);
+    scripting.push(await scriptingMs(page, () => syntheticKey(page, key)));
+    await page.waitForLoadState("networkidle");
+    renders.push(await takeRenders(page));
+  }
+  expect(median(scripting), `j/k scripting ms ${scripting}`).toBeLessThan(
+    BUDGETS.cursorScriptMs
+  );
+  for (const counts of renders) {
+    expect(
+      totalRenders(counts),
+      `components rendered per press ${JSON.stringify(counts)}`
+    ).toBeLessThanOrEqual(CURSOR_RENDERS);
+  }
+});

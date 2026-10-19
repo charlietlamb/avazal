@@ -43,6 +43,8 @@ bun dev
 
 `bun run test:e2e` runs the Playwright suite in `apps/web/e2e` against a throwaway stack. `stack.sh` creates its own database and queues, starts the server on 127.0.0.1:3073 and the web app on 127.0.0.1:3075 with the dev sandbox on, signs in with "Use test org", and tears everything down afterwards. It needs Postgres and LocalStack running (`bun run db:up`) plus `psql` and the AWS CLI. Override the ports with `E2E_SERVER_PORT` and `E2E_WEB_PORT`, and keep the database with `E2E_KEEP_DB=1 E2E_RUN=<name>`. Pass Playwright flags after `--`, for example `bun run test:e2e -- specs/03-comparison.spec.ts`.
 
+The layout specs (`10-layout-shift` to `13-perf-budgets`) guard against layout shift and slow transitions. They record `layout-shift` entries and fail on any score above 0, hold API responses so skeletons can be compared box for box with the loaded page, track element positions every animation frame through thread open and message expand, and check render budgets. The budgets are measured against `vite dev`; run `E2E_BUILD=production bun run test:e2e -- specs/13-perf-budgets.spec.ts` to build the app and hold it to a one-frame budget.
+
 The comparison suite renders every email in the seeded corpus (`apps/server/src/dev/seed/cases/rendering-*.ts`). It checks the visible lines, read from layout and not `innerText`, against `apps/web/e2e/golden/<email>.txt`. Light and dark screenshots for a few key emails live in `apps/web/e2e/visual`. They are recorded on macOS, so the visual spec skips on other platforms unless `E2E_VISUAL=1`. After an intended change, run with `-- --update-snapshots` and review the golden diff before committing it.
 
 ## Apps
