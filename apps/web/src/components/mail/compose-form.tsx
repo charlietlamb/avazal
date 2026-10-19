@@ -1,4 +1,5 @@
 import type { ComposeDraft } from "@avazal/schema/mail-ai";
+import { cn } from "@avazal/ui/lib/utils";
 import { AttachmentChips } from "@/components/mail/attachment-chips";
 import { ComposeCopyToggles } from "@/components/mail/compose-copy-toggles";
 import { ComposeFooter } from "@/components/mail/compose-footer";
@@ -91,7 +92,10 @@ export function ComposeForm({
           {(field) => (
             <textarea
               aria-label="Message"
-              className="field-sizing-content min-h-40 w-full flex-1 resize-none border-0 bg-transparent pt-5 pb-6 text-[14px] text-ink leading-[22px] caret-caret outline-none placeholder:text-ink-faint"
+              className={cn(
+                "field-sizing-content min-h-40 w-full resize-none border-0 bg-transparent pt-5 pb-6 text-[14px] text-ink leading-[22px] caret-caret outline-none placeholder:text-ink-faint",
+                compose.attachments.chips.length === 0 && "flex-1"
+              )}
               onChange={(event) => field.handleChange(event.target.value)}
               placeholder="Write your message"
               ref={compose.body}
