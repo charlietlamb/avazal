@@ -4,6 +4,7 @@ import type {
   ReplyRequest,
   SenderOverride,
   SmartLabelId,
+  ThreadAction,
   ThreadDetail,
   ThreadRow,
 } from "@avazal/schema/mail-ai";
@@ -32,7 +33,7 @@ export interface DraftActions {
 }
 
 export interface MailActions {
-  readonly archive: (threadId: string) => void;
+  readonly act: (threadId: string, action: ThreadAction) => void;
   readonly connect: () => void;
   readonly drafts: DraftActions;
   readonly overridePending: boolean;

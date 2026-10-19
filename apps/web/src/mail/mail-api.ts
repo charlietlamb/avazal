@@ -2,6 +2,7 @@ import { TRACE_ID_HEADER } from "@avazal/schema/errors";
 import { InboxPage } from "@avazal/schema/mail";
 import {
   type SenderOverrideRequest,
+  type ThreadAction,
   ThreadDetail,
 } from "@avazal/schema/mail-ai";
 import { Schema } from "effect";
@@ -75,10 +76,17 @@ export const fetchThreadDetail = async (threadId: string) => {
   return decodeThreadDetail(await response.json());
 };
 
-export const archiveThread = async (threadId: string) => {
-  await request(`/v1/mail/threads/${encodeURIComponent(threadId)}/archive`, {
-    method: "POST",
-  });
+export const actOnThread = async ({
+  threadId,
+  action,
+}: {
+  readonly threadId: string;
+  readonly action: ThreadAction;
+}) => {
+  await request(
+    `/v1/mail/threads/${encodeURIComponent(threadId)}/actions`,
+    jsonBody("POST", { action })
+  );
 };
 
 export const putSenderOverride = async (

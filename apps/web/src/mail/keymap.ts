@@ -112,6 +112,18 @@ const KEYMAP = {
     group: "Thread",
     when: idle,
   },
+  "thread.read": {
+    keys: "shift+i",
+    label: "Mark as read",
+    group: "Thread",
+    when: idle,
+  },
+  "thread.unread": {
+    keys: "shift+u",
+    label: "Mark as unread",
+    group: "Thread",
+    when: idle,
+  },
   "draft.focus": {
     keys: "r",
     label: "Reply or edit draft",

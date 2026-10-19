@@ -24,6 +24,7 @@ export type ActionIcon =
   | "done"
   | "label"
   | "move"
+  | "read"
   | "settings"
   | "shortcuts"
   | "theme"
@@ -102,18 +103,26 @@ const settingsItems: readonly ActionItem[] = SETTINGS_ENTRIES.map((entry) => ({
   effect: { kind: "settings", to: entry.to },
 }));
 
+export interface MenuThread {
+  readonly unread: boolean;
+}
+
+const threadActions = (thread: MenuThread, mod: ModKey) => [
+  commandItem(mod)(["thread.done", "done"]),
+  commandItem(mod)([thread.unread ? "thread.read" : "thread.unread", "read"]),
+  ...MOVE_TARGETS.map(moveItem),
+];
+
 export const menuActions = ({
-  hasThread,
+  thread,
   labels,
   mod,
 }: {
-  readonly hasThread: boolean;
+  readonly thread: MenuThread | null;
   readonly labels: readonly SmartLabel[];
   readonly mod: ModKey;
 }): readonly ActionItem[] => [
-  ...(hasThread
-    ? [commandItem(mod)(["thread.done", "done"]), ...MOVE_TARGETS.map(moveItem)]
-    : []),
+  ...(thread ? threadActions(thread, mod) : []),
   ...GLOBAL_COMMANDS.map(commandItem(mod)),
   ...labels.map(labelItem),
   ...settingsItems,

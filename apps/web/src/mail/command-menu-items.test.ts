@@ -21,7 +21,7 @@ const viewThreads = (view: MailView) => {
 describe("menuActions", () => {
   test("lists app actions, views and labels with key hints when there is no thread to act on", () => {
     expect(
-      rows(menuActions({ hasThread: false, labels: FIXTURE_LABELS, mod: "⌘" }))
+      rows(menuActions({ thread: null, labels: FIXTURE_LABELS, mod: "⌘" }))
     ).toEqual([
       ["Compose", "C"],
       ["Keyboard shortcuts", "?"],
@@ -45,22 +45,35 @@ describe("menuActions", () => {
     ]);
   });
 
-  test("leads with Mark done and moving the sender when a thread is open or focused", () => {
-    const items = menuActions({ hasThread: true, labels: [], mod: "Ctrl" });
+  test("leads with Mark done, the read toggle and moving the sender when a thread is open or focused", () => {
+    const items = menuActions({
+      thread: { unread: true },
+      labels: [],
+      mod: "Ctrl",
+    });
     expect(rows(items).slice(0, 7)).toEqual([
       ["Mark done", "E"],
+      ["Mark as read", "⇧ I"],
       ["Move sender to Needs reply", null],
       ["Move sender to Updates", null],
       ["Move sender to Other", null],
       ["Compose", "C"],
       ["Keyboard shortcuts", "?"],
-      ["Toggle theme", "T"],
     ]);
     expect(items.map((item) => item.effect).slice(0, 3)).toEqual([
       { kind: "command", id: "thread.done" },
+      { kind: "command", id: "thread.read" },
       { kind: "move", tab: "needs_reply" },
-      { kind: "move", tab: "updates" },
     ]);
+  });
+
+  test("offers Mark as unread for a read thread", () => {
+    const items = menuActions({
+      thread: { unread: false },
+      labels: [],
+      mod: "⌘",
+    });
+    expect(rows(items)[1]).toEqual(["Mark as unread", "⇧U"]);
   });
 });
 

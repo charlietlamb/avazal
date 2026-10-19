@@ -28,7 +28,7 @@ export function MailSidebar({
   readonly user: SidebarUserInfo | null;
   readonly view: MailView | null;
 }) {
-  const counts = page?.counts;
+  const unread = page?.unreadCounts;
   return (
     <Sidebar className="p-0" collapsible="offcanvas" variant="inset">
       <div className="flex h-full flex-col gap-4 px-2 pb-2.5">
@@ -37,7 +37,7 @@ export function MailSidebar({
         <SidebarMenu>
           <SidebarNavItem
             active={view !== null && isTabView(view)}
-            count={counts?.needs_reply}
+            count={unread?.needs_reply || undefined}
             countTone="muted"
             go={{ tab: "needs_reply" }}
             label="Inbox"
@@ -57,7 +57,7 @@ export function MailSidebar({
           <SidebarMenu>
             {TAB_ORDER.map((tab) => (
               <SidebarNavItem
-                count={counts?.[tab]}
+                count={unread?.[tab] || undefined}
                 go={{ tab }}
                 key={tab}
                 label={TABS[tab].label}
@@ -69,7 +69,7 @@ export function MailSidebar({
                 active={
                   view !== null && isLabelView(view) && view.label === label.id
                 }
-                count={page.labelCounts[label.id] ?? 0}
+                count={page.labelUnreadCounts[label.id] || undefined}
                 go={{ label: label.id }}
                 key={label.id}
                 label={label.name}

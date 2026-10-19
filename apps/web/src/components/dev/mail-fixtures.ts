@@ -89,6 +89,8 @@ const labelCountsOf = (
     ])
   );
 
+const isUnread = (detail: ThreadDetail) => detail.thread.unread;
+
 const inView = (view: MailView) => (detail: ThreadDetail) =>
   matchView(view, {
     tab: (tab) => detail.thread.tab === tab,
@@ -105,8 +107,10 @@ const pageFor = (
   mailboxes,
   threads: details.filter(inView(view)).map((detail) => detail.thread),
   counts: countsOf(details),
+  unreadCounts: countsOf(details.filter(isUnread)),
   labels,
   labelCounts: labelCountsOf(details, labels),
+  labelUnreadCounts: labelCountsOf(details.filter(isUnread), labels),
   drafts: draftsToReview(details.map((detail) => detail.thread)),
 });
 

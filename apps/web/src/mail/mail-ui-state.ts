@@ -1,4 +1,9 @@
 import type { ComposeDraftId } from "@avazal/schema/mail-ai";
+import {
+  NO_SESSION,
+  type OpenIntent,
+  type ReadSession,
+} from "@/mail/read-marker";
 
 type Overlay = "none" | "menu" | "help";
 
@@ -12,6 +17,7 @@ export interface MailUiState {
   readonly cursor: string | null;
   readonly listCollapsed: boolean;
   readonly overlay: Overlay;
+  readonly reading: ReadSession;
 }
 
 export type MailUiAction =
@@ -23,13 +29,20 @@ export type MailUiAction =
   | { readonly type: "toggleList" }
   | { readonly type: "cursor"; readonly id: string | null }
   | { readonly type: "composeStarted" }
-  | { readonly type: "composeCreated"; readonly id: ComposeDraftId };
+  | { readonly type: "composeCreated"; readonly id: ComposeDraftId }
+  | {
+      readonly type: "opening";
+      readonly id: string | null;
+      readonly intent: OpenIntent;
+    }
+  | { readonly type: "holdUnread"; readonly id: string };
 
 export const INITIAL_UI: MailUiState = {
   compose: { adopted: null, count: 0 },
   cursor: null,
   listCollapsed: false,
   overlay: "none",
+  reading: NO_SESSION,
 };
 
 export const reduceUi = (
@@ -53,6 +66,16 @@ export const reduceUi = (
       };
     case "composeCreated":
       return { ...state, compose: { ...state.compose, adopted: action.id } };
+    case "opening":
+      return {
+        ...state,
+        reading: { threadId: action.id, intent: action.intent, held: false },
+      };
+    case "holdUnread":
+      return {
+        ...state,
+        reading: { threadId: action.id, intent: "skim", held: true },
+      };
     default:
       return { ...state, cursor: action.id };
   }

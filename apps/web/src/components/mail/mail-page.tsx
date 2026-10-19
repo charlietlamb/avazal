@@ -4,12 +4,12 @@ import { useSessionUser } from "@/lib/auth-client";
 import { useMailNavigate } from "@/mail/mail-navigation";
 import type { ComposeTarget } from "@/mail/mail-search";
 import type { MailView } from "@/mail/mail-view";
-import { useArchive } from "@/mail/use-archive";
 import { useDraftActions } from "@/mail/use-draft-actions";
 import { useMailData } from "@/mail/use-mail-data";
 import { useMailEvents } from "@/mail/use-mail-events";
 import { useReconnectToast } from "@/mail/use-reconnect-toast";
 import { useSenderOverride } from "@/mail/use-sender-override";
+import { useThreadActions } from "@/mail/use-thread-actions";
 import { useThreadLabel } from "@/mail/use-thread-label";
 
 export function MailPage({
@@ -30,14 +30,14 @@ export function MailPage({
   });
   const label = useThreadLabel();
   const drafts = useDraftActions();
-  const archive = useArchive();
+  const act = useThreadActions();
   useReconnectToast(
     inbox.status === "ready" ? inbox.page.mailboxes : undefined
   );
   return (
     <MailScreen
       actions={{
-        archive,
+        act,
         connect: startGmailConnect,
         drafts,
         overridePending: override.pending,

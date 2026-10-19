@@ -6,6 +6,7 @@ import type {
 import { Button } from "@avazal/ui/components/button";
 import { CaretDownIcon, CaretUpIcon, CheckIcon } from "@phosphor-icons/react";
 import { LabelChipMenu } from "@/components/mail/label-chip-menu";
+import { ReadToggleButton } from "@/components/mail/read-toggle-button";
 import { ReaderHeader } from "@/components/mail/reader-header";
 import { StepLink } from "@/components/mail/step-link";
 import { TabChipMenu } from "@/components/mail/tab-chip-menu";
@@ -32,6 +33,7 @@ export function ReaderBar({
         <>
           <LabelChipMenu detail={detail} labels={labels} />
           <TabChipMenu detail={detail} />
+          <ReadToggleButton unread={detail.thread.unread} />
           <Button
             aria-keyshortcuts="E"
             aria-label="Mark done"

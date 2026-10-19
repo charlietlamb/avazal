@@ -18,7 +18,7 @@ export interface MailScreenProps extends Omit<MailFrameProps, "composeDrafts"> {
 }
 
 export function MailScreen({ actions, ...frame }: MailScreenProps) {
-  const { inbox, thread, view } = frame;
+  const { inbox, thread, threadId, view } = frame;
   const page = inbox.status === "ready" ? inbox.page : null;
   const detail = thread.status === "ready" ? thread.detail : null;
   const inDrafts = isFolderView(view);
@@ -26,6 +26,8 @@ export function MailScreen({ actions, ...frame }: MailScreenProps) {
   const composeDrafts = inDrafts ? (data ?? []) : [];
   const threads = page?.threads ?? [];
   const entries = listEntries(threads, composeDrafts);
+  const openRow =
+    threads.find((row) => row.id === threadId) ?? detail?.thread ?? null;
   return (
     <MailActionsProvider actions={actions}>
       <MailUiProvider>
@@ -33,7 +35,11 @@ export function MailScreen({ actions, ...frame }: MailScreenProps) {
           className="h-svh min-h-0 bg-background text-xs"
           style={SIDEBAR_STYLE}
         >
-          <MailCommandsProvider detail={detail} entries={entries}>
+          <MailCommandsProvider
+            detail={detail}
+            entries={entries}
+            openUnread={openRow?.unread ?? false}
+          >
             <MailFrame {...frame} composeDrafts={composeDrafts} />
             <MailOverlays
               detail={detail}

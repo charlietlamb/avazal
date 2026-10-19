@@ -54,6 +54,10 @@ describe("resolveKey", () => {
     ["r", THREAD, "draft.focus"],
     ["e", THREAD, "thread.done"],
     ["e", LIST, "thread.done"],
+    ["Shift+U", LIST, "thread.unread"],
+    ["Shift+U", THREAD, "thread.unread"],
+    ["Shift+I", LIST, "thread.read"],
+    ["Shift+I", THREAD, "thread.read"],
     ["Meta+Enter", DRAFT, "draft.send"],
     ["c", LIST, "compose.open"],
     ["Escape", COMPOSE, "compose.close"],
@@ -106,6 +110,16 @@ describe("resolveKey", () => {
       command("j", { ...MENU, typing: false }),
       command("Meta+Enter", { ...MENU, sendable: true }),
     ]).toEqual(["none", "none"]);
+  });
+
+  test("read state keys need shift and stay out of compose, menus and fields", () => {
+    expect([
+      command("u", LIST),
+      command("i", LIST),
+      command("Shift+U", { ...COMPOSE, typing: false }),
+      command("Shift+U", { ...MENU, typing: false }),
+      command("Shift+I", { ...THREAD, typing: true }),
+    ]).toEqual(["none", "none", "none", "none", "none"]);
   });
 
   test("the theme key is left to the app wide theme shortcut", () => {
@@ -174,10 +188,10 @@ describe("isTypingIn", () => {
 describe("keyGlyphs", () => {
   test("renders chords and sequences with the Apple command key", () => {
     expect(
-      ["mod+k", "g w", "shift+?", "mod+enter", "escape"].map((keys) =>
-        keyGlyphs(keys, "⌘")
+      ["mod+k", "g w", "shift+?", "mod+enter", "escape", "shift+u"].map(
+        (keys) => keyGlyphs(keys, "⌘")
       )
-    ).toEqual([["⌘K"], ["G", "W"], ["?"], ["⌘↵"], ["esc"]]);
+    ).toEqual([["⌘K"], ["G", "W"], ["?"], ["⌘↵"], ["esc"], ["⇧U"]]);
   });
 
   test("renders Ctrl on other platforms", () => {
@@ -194,11 +208,29 @@ describe("keySpeech", () => {
       keySpeech("mod+enter", "Ctrl"),
       keySpeech("g w", "⌘"),
       keySpeech("shift+?", "⌘"),
-    ]).toEqual(["Command K", "Control Enter", "G then W", "Question mark"]);
+      keySpeech("shift+i", "Ctrl"),
+    ]).toEqual([
+      "Command K",
+      "Control Enter",
+      "G then W",
+      "Question mark",
+      "Shift I",
+    ]);
   });
 });
 
 describe("bindingsByGroup", () => {
+  test("lists the read state shortcuts in the thread group of the shortcuts sheet", () => {
+    expect(
+      bindingsByGroup("Thread").map((binding) => [binding.label, binding.keys])
+    ).toEqual([
+      ["Mark done", "e"],
+      ["Mark as read", "shift+i"],
+      ["Mark as unread", "shift+u"],
+      ["Reply or edit draft", "r"],
+    ]);
+  });
+
   test("reads the compose group in registry order", () => {
     expect(
       bindingsByGroup("Compose").map((binding) => [binding.label, binding.keys])
@@ -206,15 +238,6 @@ describe("bindingsByGroup", () => {
       ["Close compose", "escape"],
       ["Compose", "c"],
       ["Send", "mod+enter"],
-    ]);
-  });
-
-  test("reads one group of the keymap in registry order", () => {
-    expect(
-      bindingsByGroup("Thread").map((binding) => [binding.label, binding.keys])
-    ).toEqual([
-      ["Mark done", "e"],
-      ["Reply or edit draft", "r"],
     ]);
   });
 });

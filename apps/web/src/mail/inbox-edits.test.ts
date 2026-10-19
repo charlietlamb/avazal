@@ -2,7 +2,12 @@ import { describe, expect, test } from "bun:test";
 import type { InboxPage } from "@avazal/schema/mail";
 import { NO_EDITS } from "@/components/dev/mail-fixture-edits";
 import { fixtureInbox } from "@/components/dev/mail-fixtures";
-import { findThreadRow, withoutThread } from "@/mail/inbox-edits";
+import {
+  alreadyApplied,
+  findThreadRow,
+  PAGE_EDITS,
+  withoutThread,
+} from "@/mail/inbox-edits";
 import type { MailView } from "@/mail/mail-view";
 
 const pageFor = (view: MailView): InboxPage => {
@@ -64,5 +69,61 @@ describe("withoutThread", () => {
 
   test("finds no row for a thread no page lists", () => {
     expect(findThreadRow([needsReply, waiting], "mthr_gone")).toBeNull();
+  });
+});
+
+const unreadSummary = (page: InboxPage) => ({
+  unread: page.threads.filter((thread) => thread.unread).map(({ id }) => id),
+  unreadCounts: page.unreadCounts,
+  labelUnreadCounts: Object.entries(page.labelUnreadCounts),
+});
+
+describe("read state edits", () => {
+  const unreadRow = needsReply.threads.find((thread) => thread.unread);
+
+  test("marking read clears the dot and drops the unread counts", () => {
+    expect(unreadRow && [unreadRow.id, ...unreadRow.labels]).toEqual([
+      "mthr_maya",
+      "slbl_investors",
+    ]);
+    expect(unreadSummary(needsReply)).toEqual({
+      unread: ["mthr_maya", "mthr_daniel", "mthr_priya", "mthr_omar"],
+      unreadCounts: { needs_reply: 4, waiting: 0, updates: 0, other: 1 },
+      labelUnreadCounts: [
+        ["slbl_investors", 1],
+        ["slbl_customers", 2],
+        ["slbl_intros", 1],
+      ],
+    });
+    expect(
+      unreadRow && unreadSummary(PAGE_EDITS.markRead(needsReply, unreadRow))
+    ).toEqual({
+      unread: ["mthr_daniel", "mthr_priya", "mthr_omar"],
+      unreadCounts: { needs_reply: 3, waiting: 0, updates: 0, other: 1 },
+      labelUnreadCounts: [
+        ["slbl_investors", 0],
+        ["slbl_customers", 2],
+        ["slbl_intros", 1],
+      ],
+    });
+  });
+
+  test("marking unread again restores the page", () => {
+    const read = unreadRow && PAGE_EDITS.markRead(needsReply, unreadRow);
+    const readRow = read && findThreadRow([read], unreadRow?.id ?? "");
+    expect(
+      read && readRow && unreadSummary(PAGE_EDITS.markUnread(read, readRow))
+    ).toEqual(unreadSummary(needsReply));
+  });
+
+  test("the read state of a thread decides whether an action is a no-op", () => {
+    const row = needsReply.threads[0] ?? null;
+    expect([
+      alreadyApplied("markRead", row && { ...row, unread: false }),
+      alreadyApplied("markRead", row && { ...row, unread: true }),
+      alreadyApplied("markUnread", row && { ...row, unread: true }),
+      alreadyApplied("archive", row),
+      alreadyApplied("markRead", null),
+    ]).toEqual([true, false, true, false, false]);
   });
 });

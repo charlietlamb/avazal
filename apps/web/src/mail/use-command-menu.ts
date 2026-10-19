@@ -105,7 +105,7 @@ export function useCommandMenu({
   return {
     open,
     close,
-    actions: menuActions({ hasThread: target !== null, labels, mod }),
+    actions: menuActions({ thread: target, labels, mod }),
     threads: menuThreads(groups),
     runAction,
     openThread,

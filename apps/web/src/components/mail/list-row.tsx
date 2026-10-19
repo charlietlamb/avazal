@@ -25,6 +25,7 @@ export function ListRow({
         data-focused={focused || undefined}
         data-thread={id}
         go={go}
+        onClick={() => dispatch({ type: "opening", id, intent: "explicit" })}
         onFocus={() => dispatch({ type: "cursor", id })}
       >
         {children}

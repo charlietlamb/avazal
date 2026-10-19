@@ -8,6 +8,7 @@ import { type ListEntry, threadTarget } from "@/mail/list-entries";
 import { useMailActions } from "@/mail/mail-actions";
 import { type MailTarget, useMailNavigate } from "@/mail/mail-navigation";
 import { useMailRoute } from "@/mail/mail-route";
+import type { OpenIntent } from "@/mail/read-marker";
 import { revealRow } from "@/mail/reveal-row";
 import { focused, step, successor } from "@/mail/thread-navigation";
 import { useMailUi } from "@/mail/use-mail-ui";
@@ -25,7 +26,7 @@ export function useMailCommands({
   const { state, dispatch, editor } = useMailUi();
   const { toggleSidebar } = useSidebar();
   const { toggle: toggleTheme } = useToggleTheme();
-  const { archive, drafts } = useMailActions();
+  const { act, drafts } = useMailActions();
   const { compose, threadId } = route;
 
   const point = (id: string | null) => {
@@ -33,10 +34,11 @@ export function useMailCommands({
     revealRow(id);
   };
 
-  const open = (id: string | null) => {
+  const open = (id: string | null, intent: OpenIntent) => {
     if (id === null) {
       return;
     }
+    dispatch({ type: "opening", id, intent });
     point(id);
     navigate(
       entries.find((entry) => entry.id === id)?.target ?? { thread: id }
@@ -46,7 +48,7 @@ export function useMailCommands({
   const move = (delta: 1 | -1) => {
     const next = step(entries, threadId ?? state.cursor, delta);
     if (threadId) {
-      open(next);
+      open(next, "skim");
       return;
     }
     point(next);
@@ -57,19 +59,40 @@ export function useMailCommands({
     navigate(target);
   };
 
+  const target = () => threadTarget(entries, threadId, state.cursor);
+
   const markDone = () => {
-    const target = threadTarget(entries, threadId, state.cursor);
-    if (target === null) {
+    const done = target();
+    if (done === null) {
       return;
     }
-    const next = successor(entries, target);
-    archive(target);
+    const next = successor(entries, done);
+    act(done, "archive");
     point(next);
     if (threadId === null) {
       return;
     }
+    dispatch({ type: "opening", id: next, intent: "skim" });
     const entry = entries.find((candidate) => candidate.id === next);
     navigate(entry?.target ?? { thread: undefined });
+  };
+
+  const markRead = () => {
+    const read = target();
+    if (read !== null) {
+      act(read, "markRead");
+    }
+  };
+
+  const markUnread = () => {
+    const unread = target();
+    if (unread === null) {
+      return;
+    }
+    if (unread === threadId) {
+      dispatch({ type: "holdUnread", id: unread });
+    }
+    act(unread, "markUnread");
   };
 
   const focusDraft = () => {
@@ -93,6 +116,7 @@ export function useMailCommands({
     "help.toggle": () => dispatch({ type: "toggleOverlay", overlay: "help" }),
     "thread.close": () => {
       point(threadId);
+      dispatch({ type: "opening", id: null, intent: "skim" });
       navigate({ thread: undefined });
     },
     "compose.open": () => {
@@ -105,13 +129,15 @@ export function useMailCommands({
     },
     "thread.next": () => move(1),
     "thread.prev": () => move(-1),
-    "thread.open": () => open(focused(entries, state.cursor)),
+    "thread.open": () => open(focused(entries, state.cursor), "explicit"),
     "go.inbox": () => go({ tab: "needs_reply" }),
     "go.waiting": () => go({ tab: "waiting" }),
     "go.updates": () => go({ tab: "updates" }),
     "go.other": () => go({ tab: "other" }),
     "go.drafts": () => go({ folder: "drafts" }),
     "thread.done": markDone,
+    "thread.read": markRead,
+    "thread.unread": markUnread,
     "draft.focus": focusDraft,
     "draft.send": () => editor.current?.send(),
     "sidebar.toggle": toggleSidebar,

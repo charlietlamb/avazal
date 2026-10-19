@@ -5,20 +5,24 @@ import { useMailRoute } from "@/mail/mail-route";
 import { useMailCommands } from "@/mail/use-mail-commands";
 import { useMailKeymap } from "@/mail/use-mail-keymap";
 import { useMailUi } from "@/mail/use-mail-ui";
+import { useReadOnOpen } from "@/mail/use-read-on-open";
 import { RunCommandContext } from "@/mail/use-run-command";
 
 export function MailCommandsProvider({
   children,
   detail,
   entries,
+  openUnread,
 }: {
   readonly children: ReactNode;
   readonly detail: ThreadDetail | null;
   readonly entries: readonly ListEntry[];
+  readonly openUnread: boolean;
 }) {
   const { state, editor } = useMailUi();
   const { compose, threadId } = useMailRoute();
   const run = useMailCommands({ detail, entries });
+  useReadOnOpen(threadId, openUnread);
   useMailKeymap({
     context: {
       composing: compose !== null,
