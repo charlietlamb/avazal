@@ -22,6 +22,7 @@ export function SettingsCommands({
       helpOpen: state.overlay === "help",
     },
     canSend: NEVER,
+    canUndo: NEVER,
     run,
   });
   return (

@@ -6,7 +6,12 @@ import {
   HttpApiSchema,
 } from "@effect/platform";
 import { Context, Schema } from "effect";
-import { NoOrganization } from "./errors";
+import {
+  NoOrganization,
+  RateLimited,
+  ReconnectRequired,
+  ServerUnreachable,
+} from "./errors";
 import {
   AiSettings,
   ComposeCreate,
@@ -177,6 +182,7 @@ export class LabelsApi extends HttpApiGroup.make("labels")
       .addSuccess(SmartLabel, { status: 201 })
       .addError(LabelLimitReached)
       .addError(LabelNameTaken)
+      .addError(ServerUnreachable)
   )
   .add(
     HttpApiEndpoint.put("update", "/v1/mail/labels/:labelId")
@@ -185,6 +191,7 @@ export class LabelsApi extends HttpApiGroup.make("labels")
       .addSuccess(SmartLabel)
       .addError(HttpApiError.NotFound)
       .addError(LabelNameTaken)
+      .addError(ServerUnreachable)
   )
   .add(
     HttpApiEndpoint.del("remove", "/v1/mail/labels/:labelId")
@@ -208,6 +215,7 @@ export class LabelsApi extends HttpApiGroup.make("labels")
       .setPayload(ThreadLabelRequest)
       .addSuccess(HttpApiSchema.NoContent)
       .addError(HttpApiError.NotFound)
+      .addError(ServerUnreachable)
   )
   .middleware(Authentication) {}
 
@@ -220,6 +228,7 @@ export class DraftsApi extends HttpApiGroup.make("drafts")
       .setPath(ThreadPath)
       .addSuccess(HttpApiSchema.NoContent)
       .addError(HttpApiError.NotFound)
+      .addError(ServerUnreachable)
   )
   .add(
     HttpApiEndpoint.put("edit", "/v1/mail/drafts/:draftId")
@@ -250,6 +259,7 @@ export class DraftsApi extends HttpApiGroup.make("drafts")
       .addError(HttpApiError.Conflict)
       .addError(ReconnectRequired)
       .addError(RateLimited)
+      .addError(ServerUnreachable)
   )
   .add(
     HttpApiEndpoint.get("settings", "/v1/mail/settings/ai").addSuccess(
@@ -318,6 +328,7 @@ export class ComposeApi extends HttpApiGroup.make("compose")
       .addError(NoMailbox)
       .addError(ReconnectRequired)
       .addError(RateLimited)
+      .addError(ServerUnreachable)
   )
   .middleware(Authentication) {}
 

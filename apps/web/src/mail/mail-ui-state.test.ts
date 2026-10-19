@@ -34,4 +34,15 @@ describe("reduceUi", () => {
       { adopted: null, count: 2 },
     ]);
   });
+
+  test("a sent compose gives up its adoption so undo reopens the saved draft", () => {
+    const id = ComposeDraftId.make("mcmp_1");
+    expect(
+      run(
+        { type: "composeStarted" },
+        { type: "composeCreated", id },
+        { type: "composeClosed" }
+      ).compose
+    ).toEqual({ adopted: null, count: 1 });
+  });
 });

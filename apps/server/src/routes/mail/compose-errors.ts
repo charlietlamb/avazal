@@ -3,7 +3,11 @@ import { ReconnectRequired } from "@avazal/schema/errors";
 import { InvalidRecipients, NoMailbox } from "@avazal/schema/mail";
 import { HttpApiError } from "@effect/platform";
 import { Effect, Match } from "effect";
-import { providerFailure } from "../../http/provider-errors";
+import {
+  gmailRateLimited,
+  gmailRevoked,
+  gmailUnreachable,
+} from "./send-errors";
 
 type ComposeSendError = Effect.Effect.Error<
   ReturnType<(typeof Compose.Service)["send"]>
@@ -21,9 +25,9 @@ export const composeSendFailure = Match.type<ComposeSendError>().pipe(
     RecipientsMissing: () =>
       Effect.fail(new InvalidRecipients({ invalid: [] })),
     MailboxNeedsReconnect: () => Effect.fail(new ReconnectRequired()),
-    AuthRevoked: providerFailure,
-    RateLimited: providerFailure,
-    Transient: providerFailure,
-    ProviderUnavailable: providerFailure,
+    AuthRevoked: gmailRevoked,
+    RateLimited: gmailRateLimited,
+    Transient: gmailUnreachable,
+    ProviderUnavailable: gmailUnreachable,
   })
 );

@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { OutboxId } from "@avazal/schema/outbox";
 import { FIXTURE_NOW } from "@/components/dev/mail-fixture-builders";
 import { DRAFTING } from "@/components/dev/mail-fixtures-drafting";
 import { WAITING } from "@/components/dev/mail-fixtures-elsewhere";
@@ -27,6 +28,26 @@ describe("draftView", () => {
     const view = maya ? draftView(maya, undefined, FIXTURE_NOW) : null;
     expect(view?.kind === "compose" ? view.before?.messageId : null).toBe(
       "mmsg_maya_2"
+    );
+  });
+
+  test("hides a ready draft while its reply is in the outbox", () => {
+    const sending =
+      daniel?.draft === null || daniel === undefined
+        ? null
+        : {
+            ...daniel,
+            draft: {
+              ...daniel.draft,
+              sending: {
+                outboxId: OutboxId.make("mout_1"),
+                status: "scheduled" as const,
+                sendAt: FIXTURE_NOW,
+              },
+            },
+          };
+    expect(sending ? draftView(sending, undefined, FIXTURE_NOW) : null).toEqual(
+      { kind: "none" }
     );
   });
 

@@ -9,8 +9,8 @@ import type {
   ReplyRequest,
 } from "@avazal/schema/mail-ai";
 import { Effect } from "effect";
-import { unavailableFailure } from "../../http/provider-errors";
 import { draftMissing, replyFailure } from "./draft-errors";
+import { dependencyUnreachable } from "./send-errors";
 
 interface ThreadCall {
   readonly path: { readonly threadId: string };
@@ -25,7 +25,7 @@ export const requestDraft = ({ path }: ThreadCall) =>
     const session = yield* CurrentSession;
     const found = yield* (yield* DraftTrigger)
       .request(session, path.threadId)
-      .pipe(Effect.catchTag("Transient", unavailableFailure));
+      .pipe(Effect.catchTag("Transient", dependencyUnreachable));
     if (!found) {
       return yield* draftMissing();
     }

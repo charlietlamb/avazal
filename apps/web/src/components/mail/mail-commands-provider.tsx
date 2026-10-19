@@ -1,6 +1,7 @@
 import type { ThreadDetail } from "@avazal/schema/mail-ai";
 import type { ReactNode } from "react";
 import type { ListEntry } from "@/mail/list-entries";
+import { useMailActions } from "@/mail/mail-actions";
 import { useMailRoute } from "@/mail/mail-route";
 import { useMailCommands } from "@/mail/use-mail-commands";
 import { useMailKeymap } from "@/mail/use-mail-keymap";
@@ -20,6 +21,7 @@ export function MailCommandsProvider({
   readonly openUnread: boolean;
 }) {
   const { state, editor } = useMailUi();
+  const { undoSend } = useMailActions();
   const { compose, threadId } = useMailRoute();
   const run = useMailCommands({ detail, entries });
   useReadOnOpen(threadId, openUnread);
@@ -31,6 +33,7 @@ export function MailCommandsProvider({
       helpOpen: state.overlay === "help",
     },
     canSend: () => editor.current?.canSend() ?? false,
+    canUndo: undoSend.available,
     run,
   });
   return <RunCommandContext value={run}>{children}</RunCommandContext>;

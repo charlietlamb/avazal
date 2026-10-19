@@ -9,7 +9,8 @@ import {
 } from "@tanstack/react-query";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useEffect, useImperativeHandle, useRef, useState } from "react";
-import { INLINE_ERRORS } from "@/errors/error-policy";
+import { toAppError } from "@/errors/app-error";
+import { type ErrorMeta, handledInline } from "@/errors/error-policy";
 import {
   composeProblem,
   createComposeDraft,
@@ -43,10 +44,23 @@ import {
 } from "@/mail/mail-queries";
 import { parseMailRoute } from "@/mail/mail-route";
 import type { MailSearchInput } from "@/mail/mail-search";
+import { sendTracker } from "@/mail/send-tracker";
 import { TAB_ORDER } from "@/mail/tabs";
+import { composeSend } from "@/mail/track-sends";
 import { useMailUi } from "@/mail/use-mail-ui";
 
 type CopyRow = Exclude<RecipientRow, "to">;
+
+const SEND_ERRORS: ErrorMeta = {
+  inlineErrors: [
+    "BadRequest",
+    "Conflict",
+    "InvalidRecipients",
+    "NoMailbox",
+    "NotFound",
+    "Unknown",
+  ],
+};
 
 const present = <A>(values: readonly (A | undefined)[]): A[] =>
   values.filter((value): value is A => value !== undefined);
@@ -136,25 +150,33 @@ export function useComposeForm(draft: ComposeDraft | null) {
   });
 
   const send = useMutation({
-    meta: INLINE_ERRORS,
+    meta: SEND_ERRORS,
     mutationFn: async (fields: ComposeInput) => {
       const id = await saver.flush(fields);
       if (id === null) {
         throw new Error("The draft was not saved");
       }
-      await sendComposeDraft(id).catch((error: unknown) => {
+      const accepted = await sendComposeDraft(id).catch((error: unknown) => {
         if (!isNotFound(error)) {
           throw error;
         }
+        return null;
       });
+      if (accepted !== null) {
+        sendTracker.track(composeSend(id, fields.to, accepted, new Date()));
+      }
     },
     onSuccess: () => {
       saver.close();
+      dispatch({ type: "composeClosed" });
       refreshMail(queryClient);
       navigate({ compose: undefined });
     },
-    onError: (error) =>
-      setNotice(composeProblem(error) ?? "Couldn't send. Try again."),
+    onError: (error) => {
+      if (handledInline(SEND_ERRORS, toAppError(error))) {
+        setNotice(composeProblem(error) ?? "Couldn't send. Try again.");
+      }
+    },
   });
 
   const attemptSend = () => {

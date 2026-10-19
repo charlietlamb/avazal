@@ -64,7 +64,7 @@ export function DraftCard({
         onSend={composer.attemptSend}
         reason={composer.reason}
         regenerationFailed={draft.regenerationFailedAt !== null}
-        sendFailed={composer.send.isError}
+        sendFailed={composer.sendFailed}
         sending={composer.send.isPending}
         stale={stale}
       />

@@ -7,7 +7,7 @@ import type {
 } from "@avazal/schema/mail-ai";
 import { HttpApiError } from "@effect/platform";
 import { Effect } from "effect";
-import { unavailableFailure } from "../../http/provider-errors";
+import { dependencyUnreachable } from "./send-errors";
 
 const notFound = () => new HttpApiError.NotFound();
 
@@ -24,7 +24,7 @@ export const createLabel = ({ payload }: CreateCall) =>
   Effect.gen(function* () {
     return yield* (yield* SmartLabels).create(yield* CurrentSession, payload);
   }).pipe(
-    Effect.catchTag("Transient", unavailableFailure),
+    Effect.catchTag("Transient", dependencyUnreachable),
     Effect.withSpan("LabelsApi.create")
   );
 
@@ -42,7 +42,7 @@ export const updateLabel = ({ path, payload }: LabelCall & CreateCall) =>
   }).pipe(
     Effect.catchTags({
       LabelNotFound: notFound,
-      Transient: unavailableFailure,
+      Transient: dependencyUnreachable,
     }),
     Effect.withSpan("LabelsApi.update"),
     Effect.annotateLogs({ labelId: path.labelId })
@@ -81,7 +81,7 @@ export const applyThreadLabel = ({ path, payload }: ThreadLabelCall) =>
     Effect.catchTags({
       LabelNotFound: notFound,
       ThreadNotFound: notFound,
-      Transient: unavailableFailure,
+      Transient: dependencyUnreachable,
     }),
     Effect.withSpan("LabelsApi.applyToThread"),
     Effect.annotateLogs({ threadId: path.threadId, labelId: path.labelId })

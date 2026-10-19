@@ -61,6 +61,7 @@ export function MailPreview({
               navigate({ thread: undefined });
             }
           },
+          undoSend: { available: () => false, run: () => undefined },
         }}
         compose={compose}
         inbox={fixtureInbox(state, view, edits)}

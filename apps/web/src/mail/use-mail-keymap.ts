@@ -14,10 +14,12 @@ const isTyping = (target: EventTarget | null) =>
 export function useMailKeymap({
   context,
   canSend,
+  canUndo,
   run,
 }: {
-  readonly context: Omit<KeyContext, "typing" | "sendable">;
+  readonly context: Omit<KeyContext, "typing" | "sendable" | "undoable">;
   readonly canSend: () => boolean;
+  readonly canUndo: () => boolean;
   readonly run: (id: CommandId) => void;
 }) {
   const pending = useRef<string | undefined>(undefined);
@@ -29,7 +31,12 @@ export function useMailKeymap({
     }
     const resolution = resolveKey(
       event,
-      { ...context, typing: isTyping(event.target), sendable: canSend() },
+      {
+        ...context,
+        typing: isTyping(event.target),
+        sendable: canSend(),
+        undoable: canUndo(),
+      },
       pending.current
     );
     clearTimeout(timeout.current);

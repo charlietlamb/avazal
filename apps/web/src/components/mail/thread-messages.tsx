@@ -12,14 +12,23 @@ export function ThreadMessages({
   messages,
   now,
   owner,
+  sendingIds,
 }: {
   readonly messages: readonly ThreadMessage[];
   readonly now: Date;
   readonly owner: Owner;
+  readonly sendingIds: ReadonlySet<string>;
 }) {
   const { layout, toggle, unfold } = useMessageLayout(messages);
   if (layout.kind === "solo") {
-    return <MessageSolo message={layout.message} now={now} owner={owner} />;
+    return (
+      <MessageSolo
+        message={layout.message}
+        now={now}
+        owner={owner}
+        sending={sendingIds.has(layout.message.id)}
+      />
+    );
   }
   const newestId = messages.at(-1)?.id;
   const renderEntry = (entry: MessageEntry) => {
@@ -53,6 +62,7 @@ export function ThreadMessages({
                 : () => toggle(entry.message.id)
             }
             owner={owner}
+            sending={sendingIds.has(entry.message.id)}
           />
         );
     }

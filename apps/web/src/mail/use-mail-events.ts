@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { refreshMail } from "@/mail/mail-queries";
+import { outboxHint } from "@/mail/outbox-feed";
 
 const CLOCK_TICK_MS = 60_000;
 
@@ -15,7 +16,10 @@ export function useMailEvents() {
       refreshMail(queryClient);
     };
     const events = new EventSource("/v1/mail/events");
-    events.onmessage = refresh;
+    events.onmessage = (message) => {
+      refresh();
+      outboxHint(message.data).catch(() => undefined);
+    };
     events.onopen = refresh;
     return () => {
       clearInterval(tick);

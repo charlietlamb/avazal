@@ -1,3 +1,4 @@
+import type { ReactElement } from "react";
 import { toast } from "sonner";
 
 export interface ErrorNotice {
@@ -9,3 +10,11 @@ export interface ErrorNotice {
 
 export const notifyError = ({ action, description, id, title }: ErrorNotice) =>
   toast.error(title, { action, description, id });
+
+export const notifyCustom = (
+  id: string,
+  render: () => ReactElement,
+  duration: number
+) => toast.custom(render, { id, duration });
+
+export const dismissNotice = (id: string) => toast.dismiss(id);

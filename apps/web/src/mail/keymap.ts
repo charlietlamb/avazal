@@ -5,6 +5,7 @@ export interface KeyContext {
   readonly sendable: boolean;
   readonly threadOpen: boolean;
   readonly typing: boolean;
+  readonly undoable: boolean;
 }
 
 export interface KeyInput {
@@ -141,6 +142,12 @@ const KEYMAP = {
     label: "Send",
     group: "Compose",
     when: (context) => !overlaid(context) && context.sendable,
+  },
+  "send.undo": {
+    keys: "z",
+    label: "Undo send",
+    group: "Compose",
+    when: (context) => !overlaid(context) && context.undoable,
   },
   "menu.toggle": {
     keys: "mod+k",

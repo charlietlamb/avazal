@@ -32,6 +32,11 @@ export interface DraftActions {
   readonly send: (threadId: string, reply: ReplyRequest) => Promise<void>;
 }
 
+export interface UndoSend {
+  readonly available: () => boolean;
+  readonly run: () => void;
+}
+
 export interface MailActions {
   readonly act: (threadId: string, action: ThreadAction) => void;
   readonly connect: () => void;
@@ -47,4 +52,5 @@ export interface MailActions {
     thread: ThreadRow,
     override: SenderOverride | null
   ) => void;
+  readonly undoSend: UndoSend;
 }

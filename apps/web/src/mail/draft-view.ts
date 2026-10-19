@@ -63,6 +63,9 @@ export const draftView = (
   if (draft === null) {
     return offerWrite ? { kind: "write" } : { kind: "none" };
   }
+  if (draft.sending !== undefined) {
+    return { kind: "none" };
+  }
   const { status } = draft;
   switch (status._tag) {
     case "Ready":

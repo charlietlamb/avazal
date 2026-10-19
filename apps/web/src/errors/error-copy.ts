@@ -57,6 +57,10 @@ const ERROR_COPY: Record<AppErrorTag, ErrorCopy> = {
     description: "Avazal needs a mailbox to read and send mail.",
     action: "connect",
   },
+  AlreadySent: {
+    title: "Too late to undo",
+    description: "This email already went out.",
+  },
   InvalidRecipients: {
     title: "Some addresses can't receive mail",
     description: "Check the recipients and try again.",

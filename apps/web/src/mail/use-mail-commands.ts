@@ -26,7 +26,7 @@ export function useMailCommands({
   const { state, dispatch, editor } = useMailUi();
   const { toggleSidebar } = useSidebar();
   const { toggle: toggleTheme } = useToggleTheme();
-  const { act, drafts } = useMailActions();
+  const { act, drafts, undoSend } = useMailActions();
   const { compose, threadId } = route;
 
   const point = (id: string | null) => {
@@ -140,6 +140,7 @@ export function useMailCommands({
     "thread.unread": markUnread,
     "draft.focus": focusDraft,
     "draft.send": () => editor.current?.send(),
+    "send.undo": undoSend.run,
     "sidebar.toggle": toggleSidebar,
     "list.toggle": () => dispatch({ type: "toggleList" }),
     "settings.open": () => navigateTo({ to: "/settings" }),

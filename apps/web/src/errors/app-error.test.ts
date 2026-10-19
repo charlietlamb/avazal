@@ -24,6 +24,22 @@ describe("toAppError", () => {
     });
   });
 
+  test("decodes a send that already left the outbox", () => {
+    expect(
+      toAppError(
+        failed(409, {
+          _tag: "AlreadySent",
+          message: "This email already left the outbox",
+          status: "sent",
+        })
+      )
+    ).toEqual({
+      _tag: "AlreadySent",
+      message: "This email already left the outbox",
+      traceId: null,
+    });
+  });
+
   test("keeps the fields a tag carries", () => {
     expect(
       toAppError(failed(429, { _tag: "RateLimited", retryAfterSeconds: 30 }))

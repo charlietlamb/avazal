@@ -1,7 +1,7 @@
 import type { ThreadMessage } from "@avazal/schema/mail-ai";
 import { ContactAvatar } from "@/components/mail/contact-avatar";
 import { MessageBody } from "@/components/mail/message-body";
-import { messageTime } from "@/mail/mail-time";
+import { MessageStamp } from "@/components/mail/message-stamp";
 import {
   messageSender,
   type Owner,
@@ -14,10 +14,12 @@ export function MessageExpanded({
   now,
   owner,
   onCollapse,
+  sending,
 }: {
   readonly message: ThreadMessage;
   readonly now: Date;
   readonly owner: Owner;
+  readonly sending: boolean;
   readonly onCollapse?: () => void;
 }) {
   return (
@@ -41,12 +43,7 @@ export function MessageExpanded({
             {recipientsLine(message, owner)}
           </span>
         </button>
-        <time
-          className="shrink-0 text-ink-muted text-xs leading-4"
-          dateTime={message.sentAt.toISOString()}
-        >
-          {messageTime(message.sentAt, now)}
-        </time>
+        <MessageStamp message={message} now={now} sending={sending} />
       </header>
       <div className="flex flex-col gap-2.5 pl-[30px]">
         <MessageBody text={message.text} />

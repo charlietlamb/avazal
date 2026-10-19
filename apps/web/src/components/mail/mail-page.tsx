@@ -8,6 +8,7 @@ import { useDraftActions } from "@/mail/use-draft-actions";
 import { useMailData } from "@/mail/use-mail-data";
 import { useMailEvents } from "@/mail/use-mail-events";
 import { useReconnectToast } from "@/mail/use-reconnect-toast";
+import { useSendToasts } from "@/mail/use-send-toasts";
 import { useSenderOverride } from "@/mail/use-sender-override";
 import { useThreadActions } from "@/mail/use-thread-actions";
 import { useThreadLabel } from "@/mail/use-thread-label";
@@ -31,6 +32,7 @@ export function MailPage({
   const label = useThreadLabel();
   const drafts = useDraftActions();
   const act = useThreadActions();
+  const undoSend = useSendToasts();
   useReconnectToast(
     inbox.status === "ready" ? inbox.page.mailboxes : undefined
   );
@@ -44,6 +46,7 @@ export function MailPage({
         retry,
         setLabel: label.setLabel,
         setOverride: override.setOverride,
+        undoSend,
       }}
       compose={compose}
       inbox={inbox}

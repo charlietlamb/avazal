@@ -17,6 +17,7 @@ const LIST: KeyContext = {
   sendable: false,
   threadOpen: false,
   typing: false,
+  undoable: false,
 };
 const THREAD: KeyContext = { ...LIST, threadOpen: true };
 const DRAFT: KeyContext = { ...THREAD, sendable: true };
@@ -120,6 +121,27 @@ describe("resolveKey", () => {
       command("Shift+U", { ...MENU, typing: false }),
       command("Shift+I", { ...THREAD, typing: true }),
     ]).toEqual(["none", "none", "none", "none", "none"]);
+  });
+
+  test("z undoes a send only inside the undo window and never while typing", () => {
+    const undoable = { ...THREAD, undoable: true };
+    expect([
+      command("z", undoable),
+      command("z", { ...COMPOSE, undoable: true, typing: false }),
+      command("z", { ...undoable, typing: true }),
+      command("z", THREAD),
+      command("Shift+Z", undoable),
+      command("Meta+z", undoable),
+      command("z", { ...undoable, menuOpen: true }),
+    ]).toEqual([
+      "send.undo",
+      "send.undo",
+      "none",
+      "none",
+      "none",
+      "none",
+      "none",
+    ]);
   });
 
   test("the theme key is left to the app wide theme shortcut", () => {
@@ -238,6 +260,7 @@ describe("bindingsByGroup", () => {
       ["Close compose", "escape"],
       ["Compose", "c"],
       ["Send", "mod+enter"],
+      ["Undo send", "z"],
     ]);
   });
 });

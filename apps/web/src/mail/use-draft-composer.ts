@@ -12,7 +12,8 @@ import {
   useRef,
   useState,
 } from "react";
-import { INLINE_ERRORS } from "@/errors/error-policy";
+import { toAppError } from "@/errors/app-error";
+import { type ErrorMeta, handledInline } from "@/errors/error-policy";
 import { isPlainEnter } from "@/mail/compose-recipients";
 import {
   adjacentGap,
@@ -28,6 +29,10 @@ import { useMailActions } from "@/mail/mail-actions";
 import { makeSendGate } from "@/mail/send-gate";
 import { useDraftAutosave } from "@/mail/use-draft-autosave";
 import { useMailUi } from "@/mail/use-mail-ui";
+
+const REPLY_ERRORS: ErrorMeta = {
+  inlineErrors: ["BadRequest", "Conflict", "NotFound", "Unknown"],
+};
 
 export function useDraftComposer({
   content,
@@ -57,7 +62,7 @@ export function useDraftComposer({
   const [gate] = useState(makeSendGate);
   const send = useMutation({
     mutationFn: (reply: ReplyRequest) => drafts.send(detail.thread.id, reply),
-    meta: INLINE_ERRORS,
+    meta: REPLY_ERRORS,
   });
 
   const focusOn = (gapId: number | null) => {
@@ -153,6 +158,9 @@ export function useDraftComposer({
     regenerate,
     reason: attempted ? sendBlockedReason(segments) : null,
     send,
+    sendFailed:
+      send.error !== null &&
+      handledInline(REPLY_ERRORS, toAppError(send.error)),
     surface,
   };
 }

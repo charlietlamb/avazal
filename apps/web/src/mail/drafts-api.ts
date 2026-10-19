@@ -3,12 +3,14 @@ import {
   type DraftId,
   type ReplyRequest,
 } from "@avazal/schema/mail-ai";
+import { SendAccepted } from "@avazal/schema/outbox";
 import { Schema } from "effect";
 import { jsonBody, request } from "@/mail/mail-api";
 
 const SETTINGS_PATH = "/v1/mail/settings/ai";
 
 const decodeSettings = Schema.decodeUnknownSync(AiSettings);
+const decodeAccepted = Schema.decodeUnknownSync(SendAccepted);
 
 const threadPath = (threadId: string) =>
   `/v1/mail/threads/${encodeURIComponent(threadId)}`;
@@ -33,7 +35,11 @@ export const keepDraft = async (draftId: DraftId) => {
 };
 
 export const sendReply = async (threadId: string, reply: ReplyRequest) => {
-  await request(`${threadPath(threadId)}/reply`, jsonBody("POST", reply));
+  const response = await request(
+    `${threadPath(threadId)}/reply`,
+    jsonBody("POST", reply)
+  );
+  return decodeAccepted(await response.json());
 };
 
 export const fetchAiSettings = async () => {

@@ -29,6 +29,7 @@ export type MailUiAction =
   | { readonly type: "toggleList" }
   | { readonly type: "cursor"; readonly id: string | null }
   | { readonly type: "composeStarted" }
+  | { readonly type: "composeClosed" }
   | { readonly type: "composeCreated"; readonly id: ComposeDraftId }
   | {
       readonly type: "opening";
@@ -64,6 +65,8 @@ export const reduceUi = (
         ...state,
         compose: { adopted: null, count: state.compose.count + 1 },
       };
+    case "composeClosed":
+      return { ...state, compose: { ...state.compose, adopted: null } };
     case "composeCreated":
       return { ...state, compose: { ...state.compose, adopted: action.id } };
     case "opening":

@@ -6,6 +6,8 @@ import type {
 import { ReaderBar } from "@/components/mail/reader-bar";
 import { ThreadFooter } from "@/components/mail/thread-footer";
 import { ThreadMessages } from "@/components/mail/thread-messages";
+import { withPendingReplies } from "@/mail/pending-replies";
+import { useTrackedSends } from "@/mail/use-tracked-sends";
 
 export function ThreadReader({
   detail,
@@ -21,6 +23,12 @@ export function ThreadReader({
   readonly threads: readonly ThreadRow[];
 }) {
   const owner = { email: ownerEmail };
+  const sends = useTrackedSends();
+  const shown = withPendingReplies(
+    detail.messages,
+    sends.values(),
+    detail.thread.id
+  );
   return (
     <>
       <ReaderBar detail={detail} labels={labels} threads={threads} />
@@ -31,7 +39,12 @@ export function ThreadReader({
         <h1 className="text-balance font-semibold text-[24px] text-ink leading-[30px] tracking-[-0.02em] [overflow-wrap:anywhere]">
           {detail.thread.subject || "(no subject)"}
         </h1>
-        <ThreadMessages messages={detail.messages} now={now} owner={owner} />
+        <ThreadMessages
+          messages={shown.messages}
+          now={now}
+          owner={owner}
+          sendingIds={shown.sendingIds}
+        />
         <ThreadFooter detail={detail} now={now} owner={owner} />
       </article>
     </>
