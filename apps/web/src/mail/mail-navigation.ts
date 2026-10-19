@@ -4,14 +4,25 @@ import type { MailView } from "@/mail/mail-view";
 
 export type MailTarget = MailView | { readonly thread: string | undefined };
 
+const CLOSED = { thread: undefined } as const;
+
 export const patchSearch =
   (target: MailTarget) =>
   <Search extends object>(prev: Search) => {
     if ("tab" in target) {
-      return { ...prev, tab: target.tab, label: undefined, thread: undefined };
+      return {
+        ...prev,
+        ...CLOSED,
+        tab: target.tab,
+        label: undefined,
+        folder: undefined,
+      };
     }
     if ("label" in target) {
-      return { ...prev, label: target.label, thread: undefined };
+      return { ...prev, ...CLOSED, label: target.label, folder: undefined };
+    }
+    if ("folder" in target) {
+      return { ...prev, ...CLOSED, folder: target.folder, label: undefined };
     }
     return { ...prev, thread: target.thread };
   };

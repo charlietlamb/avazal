@@ -7,17 +7,23 @@ import type { ReactNode } from "react";
 import { MailLink } from "@/components/mail/mail-link";
 import type { MailTarget } from "@/mail/mail-navigation";
 
+const COUNT_TONES = {
+  faint: "text-ink-faint",
+  muted: "text-ink-muted",
+  brand: "text-brand-text",
+} as const;
+
 export function SidebarNavItem({
   active = false,
   count,
-  emphasis = false,
+  countTone = "faint",
   label,
   go,
   marker,
 }: {
   readonly active?: boolean;
   readonly count: number | undefined;
-  readonly emphasis?: boolean;
+  readonly countTone?: keyof typeof COUNT_TONES;
   readonly go: MailTarget;
   readonly label: string;
   readonly marker: ReactNode;
@@ -35,7 +41,7 @@ export function SidebarNavItem({
           <span
             className={cn(
               "text-xs tabular-nums leading-4",
-              emphasis ? "text-ink-muted" : "text-ink-faint"
+              COUNT_TONES[countTone]
             )}
           >
             {count}

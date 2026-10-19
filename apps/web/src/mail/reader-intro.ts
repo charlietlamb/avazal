@@ -5,7 +5,7 @@ import type {
   TabCounts,
   ThreadRow,
 } from "@avazal/schema/mail-ai";
-import { isLabelView, type MailView } from "@/mail/mail-view";
+import { type MailView, matchView } from "@/mail/mail-view";
 
 export interface ReaderIntro {
   readonly browsable: boolean;
@@ -69,10 +69,11 @@ export const readerIntro = (tab: Tab, counts: TabCounts, drafts = 0) =>
 
 const REVIEWABLE = new Set(["Ready", "Stale"]);
 
+export const hasDraftToReview = (thread: ThreadRow) =>
+  thread.draft !== undefined && REVIEWABLE.has(thread.draft.status);
+
 export const draftsToReview = (threads: readonly ThreadRow[]) =>
-  threads.filter(
-    (thread) => thread.draft && REVIEWABLE.has(thread.draft.status)
-  ).length;
+  threads.filter(hasDraftToReview).length;
 
 const labelIntro = (label: SmartLabel, count: number): ReaderIntro => ({
   title:
@@ -80,6 +81,12 @@ const labelIntro = (label: SmartLabel, count: number): ReaderIntro => ({
       ? `Nothing labeled ${label.name}`
       : `${plural(count, "thread", "threads")} in ${label.name}`,
   subtitle: "Avazal applies this label from your description",
+  browsable: count > 0,
+});
+
+const draftsIntro = (count: number): ReaderIntro => ({
+  title: count === 0 ? "No drafts" : plural(count, "draft", "drafts"),
+  subtitle: "Replies Avazal wrote and messages you started",
   browsable: count > 0,
 });
 
@@ -91,8 +98,9 @@ export const viewIntro = (
   if (!page?.mailboxes.length) {
     return null;
   }
-  if (!isLabelView(view)) {
-    return readerIntro(view.tab, page.counts, draftsToReview(page.threads));
-  }
-  return label ? labelIntro(label, page.threads.length) : null;
+  return matchView<ReaderIntro | null>(view, {
+    tab: (tab) => readerIntro(tab, page.counts, draftsToReview(page.threads)),
+    label: () => (label ? labelIntro(label, page.threads.length) : null),
+    folder: () => draftsIntro(page.threads.length),
+  });
 };

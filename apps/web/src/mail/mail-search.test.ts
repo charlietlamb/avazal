@@ -24,6 +24,13 @@ describe("validateMailSearch", () => {
   test("drops a label id without the slbl_ prefix", () => {
     expect(parse({ label: "investors" })).toEqual({ tab: "needs_reply" });
   });
+
+  test("keeps the drafts folder and drops an unknown folder", () => {
+    expect([parse({ folder: "drafts" }), parse({ folder: "sent" })]).toEqual([
+      { tab: "needs_reply", folder: "drafts" },
+      { tab: "needs_reply" },
+    ]);
+  });
 });
 
 describe("mailView", () => {
@@ -31,6 +38,14 @@ describe("mailView", () => {
     expect(
       mailView(parse({ tab: "updates", label: "slbl_investors" }))
     ).toEqual({ label: investors });
+  });
+
+  test("the drafts folder wins over a label and the tab", () => {
+    expect(
+      mailView(
+        parse({ tab: "updates", label: "slbl_investors", folder: "drafts" })
+      )
+    ).toEqual({ folder: "drafts" });
   });
 
   test("falls back to the tab", () => {
@@ -66,6 +81,28 @@ describe("patchSearch", () => {
       tab: "needs_reply",
       label: investors,
       thread: "mthr_james",
+    });
+  });
+
+  test("opening the drafts folder leaves the label view and closes the thread", () => {
+    expect(patchSearch({ folder: "drafts" })(prev)).toEqual({
+      tab: "needs_reply",
+      label: undefined,
+      folder: "drafts",
+      thread: undefined,
+    });
+  });
+
+  test("choosing a tab leaves the drafts folder", () => {
+    const drafts: Record<string, unknown> = {
+      tab: "needs_reply",
+      folder: "drafts",
+    };
+    expect(patchSearch({ tab: "waiting" })(drafts)).toEqual({
+      tab: "waiting",
+      label: undefined,
+      folder: undefined,
+      thread: undefined,
     });
   });
 });

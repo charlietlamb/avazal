@@ -19,7 +19,8 @@ import {
 } from "@/components/dev/mail-fixtures-elsewhere";
 import { NEEDS_REPLY } from "@/components/dev/mail-fixtures-needs-reply";
 import type { InboxState, ThreadState } from "@/mail/mail-state";
-import { isLabelView, type MailView } from "@/mail/mail-view";
+import { type MailView, matchView } from "@/mail/mail-view";
+import { draftsToReview, hasDraftToReview } from "@/mail/reader-intro";
 
 export const FIXTURE_STATES = [
   "default",
@@ -84,9 +85,11 @@ const labelCountsOf = (
   );
 
 const inView = (view: MailView) => (detail: ThreadDetail) =>
-  isLabelView(view)
-    ? detail.thread.labels.includes(view.label)
-    : detail.thread.tab === view.tab;
+  matchView(view, {
+    tab: (tab) => detail.thread.tab === tab,
+    label: (label) => detail.thread.labels.includes(label),
+    folder: () => hasDraftToReview(detail.thread),
+  });
 
 const pageFor = (
   view: MailView,
@@ -99,7 +102,7 @@ const pageFor = (
   counts: countsOf(details),
   labels,
   labelCounts: labelCountsOf(details, labels),
-  drafts: 0,
+  drafts: draftsToReview(details.map((detail) => detail.thread)),
 });
 
 const withoutLabel = (detail: ThreadDetail): ThreadDetail => ({
