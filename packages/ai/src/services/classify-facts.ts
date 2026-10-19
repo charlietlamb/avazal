@@ -74,7 +74,9 @@ const askableLabels = (
   source: ClassificationSource,
   options: ClassifyOptions
 ) =>
-  source === "rule" ? [] : labelsToAsk(options.labels, options.labelOverrides);
+  source === "rule" || options.override?._tag === "SkipInbox"
+    ? []
+    : labelsToAsk(options.labels, options.labelOverrides);
 
 const labelOutcome = (
   asked: readonly AskedLabel[],

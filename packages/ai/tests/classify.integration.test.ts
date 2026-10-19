@@ -219,10 +219,10 @@ it.live(Harness)("Classifier", (it) => {
             source: "override",
             fromPerson: null,
             needsReply: null,
-            model: JEV_MEMORY_MODEL,
+            model: null,
           },
         ]);
-        expect(asksWhileSkipped).toEqual([yield* seededLabelIds(accountId)]);
+        expect(asksWhileSkipped).toEqual([]);
         expect(moved[0]?.tab).toBe("other");
         expect(yield* classificationOf(messageId)).toEqual([
           {
@@ -233,7 +233,7 @@ it.live(Harness)("Classifier", (it) => {
             model: JEV_MEMORY_MODEL,
           },
         ]);
-        expect(jev.calls().length).toBe(3);
+        expect(jev.calls().length).toBe(2);
         expect(yield* eventTypes(accountId)).toEqual([
           "message.synced",
           "message.ready",
