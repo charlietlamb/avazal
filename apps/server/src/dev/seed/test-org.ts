@@ -2,10 +2,12 @@ import { AiStore } from "@avazal/ai/ai-store";
 import { ComposeStore } from "@avazal/ai/compose-store";
 import { DraftStore } from "@avazal/ai/draft-store";
 import { LabelStore } from "@avazal/ai/label-store";
+import { SecretBox } from "@avazal/auth/secret-box";
 import { Database } from "@avazal/db/client";
 import {
   aiSettings,
   mailAccount,
+  mailMessageBody,
   member,
   organization,
   smartLabel,
@@ -225,7 +227,33 @@ const seededOwner = Effect.gen(function* () {
   return row as Session | undefined;
 });
 
+const opensUnderCurrentSecret = (owner: Session) =>
+  Effect.gen(function* () {
+    const db = yield* Database;
+    const [body] = yield* query(() =>
+      db
+        .select({ sealedText: mailMessageBody.sealedText })
+        .from(mailMessageBody)
+        .where(eq(mailMessageBody.organizationId, owner.organizationId))
+        .limit(1)
+    );
+    if (body === undefined) {
+      return true;
+    }
+    return yield* (yield* SecretBox).open(body.sealedText).pipe(
+      Effect.as(true),
+      Effect.catchTag("SecretBoxError", () =>
+        Effect.logWarning(
+          "test org was sealed under another BETTER_AUTH_SECRET, reseeding"
+        ).pipe(Effect.as(false))
+      )
+    );
+  });
+
 export const ensureTestOrg = Effect.gen(function* () {
   const existing = yield* seededOwner;
-  return existing ?? (yield* seedTestOrg);
+  if (existing && (yield* opensUnderCurrentSecret(existing))) {
+    return existing;
+  }
+  return yield* seedTestOrg;
 }).pipe(Effect.withSpan("DevSeed.ensureTestOrg"));

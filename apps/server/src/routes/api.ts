@@ -2,10 +2,12 @@ import { AvazalApi } from "@avazal/schema/mail";
 import {
   HttpApiBuilder,
   HttpApp,
+  HttpMiddleware,
   type HttpRouter,
   HttpServer,
+  HttpServerRequest,
 } from "@effect/platform";
-import { Effect, Layer } from "effect";
+import { Cause, Effect, Layer } from "effect";
 import { AuthenticationLive } from "./mail/authentication";
 import {
   createCompose,
@@ -110,13 +112,28 @@ const ApiLive = Layer.mergeAll(
   HttpApiBuilder.Middleware.layer
 );
 
+const logFailures = HttpMiddleware.make((app) =>
+  Effect.tapErrorCause(app, (cause) =>
+    Cause.isInterruptedOnly(cause)
+      ? Effect.void
+      : Effect.flatMap(HttpServerRequest.HttpServerRequest, (request) =>
+          Effect.logError("http request failed", cause).pipe(
+            Effect.annotateLogs({
+              method: request.method,
+              url: request.url,
+            })
+          )
+        )
+  )
+);
+
 export const makeApiHandler = Effect.gen(function* () {
   const context = yield* Layer.build(ApiLive);
   return yield* Effect.gen(function* () {
     const app = yield* HttpApiBuilder.httpApp;
     const runtime =
       yield* Effect.runtime<HttpRouter.HttpRouter.DefaultServices>();
-    return HttpApp.toWebHandlerRuntime(runtime)(app);
+    return HttpApp.toWebHandlerRuntime(runtime)(app, logFailures);
   }).pipe(Effect.provide(context));
 });
 
