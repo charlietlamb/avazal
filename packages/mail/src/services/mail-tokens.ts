@@ -56,13 +56,17 @@ export const MailTokensLive = Layer.effect(
       });
 
     const lookup =
-      (name: string, request: typeof connections.accessToken): TokenLookup =>
+      (name: string, cached: boolean): TokenLookup =>
       (accountId) =>
         Effect.gen(function* () {
           const subject = yield* mailboxes.tokenSubject(accountId);
           if (!subject || subject.status._tag === "Disconnected") {
             return yield* new AuthRevoked();
           }
+          const request =
+            cached && subject.tokenFailures === 0
+              ? connections.accessToken
+              : connections.refreshAccessToken;
           const token = yield* request({
             userId: subject.userId,
             providerId: subject.providerId,
@@ -83,11 +87,8 @@ export const MailTokensLive = Layer.effect(
         );
 
     return MailTokens.of({
-      accessToken: lookup("accessToken", connections.accessToken),
-      refreshAccessToken: lookup(
-        "refreshAccessToken",
-        connections.refreshAccessToken
-      ),
+      accessToken: lookup("accessToken", true),
+      refreshAccessToken: lookup("refreshAccessToken", false),
     });
   })
 );

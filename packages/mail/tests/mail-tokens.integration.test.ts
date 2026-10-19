@@ -69,6 +69,17 @@ const statusOf = (id: MailAccountId) =>
     })
   );
 
+const providerCall = (id: MailAccountId) =>
+  Effect.flatMap(MailTokens, (tokens) =>
+    tokens.accessToken(id).pipe(
+      Effect.zipRight(tokens.refreshAccessToken(id)),
+      Effect.match({
+        onFailure: (error) => error._tag,
+        onSuccess: () => "token",
+      })
+    )
+  );
+
 const attempt = (id: MailAccountId) =>
   Effect.flatMap(MailTokens, (tokens) =>
     tokens.accessToken(id).pipe(
@@ -131,5 +142,24 @@ it.layer(Harness)("MailTokens over Connections", (it) => {
       ]);
       expect((yield* statusOf(id))?.status).toBe("Degraded");
     })
+  );
+
+  it.effect(
+    "a cached token Gmail rejects never resets the count, so a revoked grant reaches reauth",
+    () =>
+      Effect.gen(function* () {
+        const { id, sub } = yield* liveMailbox("revoked");
+        connections.control.grant(sub, "ya29.cached");
+        connections.control.revoke(sub);
+
+        const outcomes = [yield* providerCall(id)];
+        yield* TestClock.adjust(Duration.minutes(5));
+        outcomes.push(yield* providerCall(id));
+        yield* TestClock.adjust(Duration.minutes(10));
+        outcomes.push(yield* providerCall(id));
+
+        expect(outcomes).toEqual(["Transient", "Transient", "AuthRevoked"]);
+        expect((yield* statusOf(id))?.status).toBe("ReauthRequired");
+      })
   );
 });
