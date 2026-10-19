@@ -23,6 +23,7 @@
     "@avazal/ai": "workspace:*",
     "@avazal/auth": "workspace:*",
     "@avazal/db": "workspace:*",
+    "@avazal/deliverability": "workspace:*",
     "@avazal/email": "workspace:*",
     "@avazal/gmail": "workspace:*",
     "@avazal/ids": "workspace:*",

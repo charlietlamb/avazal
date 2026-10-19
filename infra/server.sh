@@ -328,6 +328,7 @@ main() {
   scheduler_role_arn="arn:aws:iam::${account}:role/${APP}-scheduler"
   ensure_schedule "${APP}-renew-watches" "rate(1 day)" RenewWatches "$queue_arn_value" "$scheduler_role_arn"
   ensure_schedule "${APP}-sweep-stale" "rate(5 minutes)" SweepStale "$queue_arn_value" "$scheduler_role_arn"
+  ensure_schedule "${APP}-check-sending-domains" "rate(1 day)" CheckSendingDomains "$queue_arn_value" "$scheduler_role_arn"
 
   ensure_log_group
 

@@ -298,6 +298,7 @@ export const outboxFakes = (
         detach: dieUnused,
         findByAuthAccount: dieUnused,
         recordTokenFailure: dieUnused,
+        sendingMailboxes: dieUnused,
         status: () => Effect.sync(() => control.accountStatus),
         tokenSubject: dieUnused,
       })

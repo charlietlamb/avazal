@@ -47,18 +47,18 @@ No user-visible change.
 
 Absorbs SEND-6.
 
-- [ ] `DnsResolver` port with a Node `dns.promises` adapter and a `TestDnsResolver` of fixed records. Config `DNS_RESOLVER_TIMEOUT_MS`.
-- [ ] Pure checks with table tests against RFC 7208 and Google's Workspace docs:
+- [x] `DnsResolver` port with a Node `dns.promises` adapter and a `TestDnsResolver` of fixed records. Config `DNS_RESOLVER_TIMEOUT_MS`.
+- [x] Pure checks with table tests against RFC 7208 and Google's Workspace docs:
   - SPF: exactly one record, parses, at most 10 DNS-querying terms counted through nested includes, at most 2 void lookups, includes `_spf.google.com`, ends `~all` or `-all`.
   - DKIM: a record at `google._domainkey.<domain>`, RSA key at least 1024 bits with 2048 preferred, not `rsa-sha1`. Missing means Workspace signs with Google's default domain and DMARC can't align. Copy says so.
   - DMARC: record at `_dmarc.<domain>`, policy, `sp`, `rua` present, `pct` accepted but not required.
   - `gmail.com` and `googlemail.com` return `not_applicable` with "Managed by Google".
-- [ ] Each failing check returns the exact record to add or change.
-- [ ] `SendingHealth.domain(session, domain)` runs the checks, stores a `mail_sending_domains` row, and returns `DomainHealth`.
-- [ ] A daily `CheckSendingDomains` `MailJob` re-checks every domain with a connected account, on the local schedule and the EventBridge schedule in `infra/server.sh`. A health change emits a mail event once per account on that domain.
-- [ ] The check also runs when a Gmail account connects, from `ConnectMailbox.onAccountLinked`.
-- [ ] `sending-health` HTTP API group in the four usual places: `packages/schema/src/sending-health.ts` with `.middleware(Authentication)`, `.add()` in `packages/schema/src/avazal-api.ts`, handlers in `apps/server/src/routes/settings/sending-health.ts`, and `HttpApiBuilder.group` in `apps/server/src/routes/api.ts`. Service layers wired in `apps/server/src/mail-live.ts`.
-- [ ] Web: a Sending health entry in `SETTINGS_GROUPS` under Mail, route `apps/web/src/routes/_authed/settings/sending-health.tsx`, one block per domain, item rows with state pills, fixes with copy buttons. A one-time card after connect when DKIM is missing. Evidence, Chrome screenshots light and dark for a `gmail.com` user, a healthy domain, and a domain missing DKIM.
+- [x] Each failing check returns the exact record to add or change.
+- [x] `SendingHealth.domain(session, domain)` runs the checks, stores a `mail_sending_domains` row, and returns `DomainHealth`.
+- [x] A daily `CheckSendingDomains` `MailJob` re-checks every domain with a connected account, on the local schedule and the EventBridge schedule in `infra/server.sh`. A health change emits a mail event once per account on that domain.
+- [x] The check also runs when a Gmail account connects, from `ConnectMailbox.onAccountLinked`.
+- [x] `sending-health` HTTP API group in the four usual places: `packages/schema/src/sending-health.ts` with `.middleware(Authentication)`, `.add()` in `packages/schema/src/avazal-api.ts`, handlers in `apps/server/src/routes/settings/sending-health.ts`, and `HttpApiBuilder.group` in `apps/server/src/routes/api.ts`. Service layers wired in `apps/server/src/mail-live.ts`.
+- [x] Web: a Sending health entry in `SETTINGS_GROUPS` under Mail, route `apps/web/src/routes/_authed/settings/sending-health.tsx`, one block per domain, item rows with state pills, fixes with copy buttons. A one-time card after connect when DKIM is missing. Evidence, Chrome screenshots light and dark for a `gmail.com` user, a healthy domain, and a domain missing DKIM.
 
 ## Bounce intelligence (SH-2)
 
@@ -145,3 +145,11 @@ Decisions made while building, where the code or the platform forced a shape the
 - SH-0. `scopesFor` always adds `openid` and `email`. `hasCapability` checks only the capability's API scopes, because Google echoes identity scopes as `userinfo.email` rather than `email`.
 - SH-0. `rateState(count, total, threshold)` is `good` only when the Wilson upper bound is below the threshold, `action` when the lower bound reaches it, `watch` when the observed rate reaches it, and `not_enough_data` otherwise.
 - SH-0. `mail_sending_domains.checks` stores the DNS `HealthItem`s. `postmaster` gets its schema in SH-6.
+- SH-1. The DNS adapter is `SystemDnsResolverLive`, a small RFC 1035 client over UDP with TCP fallback that asks the system's configured nameservers from `dns.getServers()`. Bun 1.3.14's `node:dns` `resolveTxt` returns each character-string of a TXT record as its own record, so a 2048-bit DKIM key read as three broken records and could not be told apart from three SPF records. `resolveAny` merges every TXT record into one. The wire codec in `src/domain/dns-wire.ts` is pure and unit tested.
+- SH-1. Checks are pure over a `DnsAnswers` map. `pendingLookups(domain, answers)` names the next lookups, so the SPF walk through nested includes, `redirect=`, `a`, `mx`, and `exists` stays pure and the service fetches rounds until nothing is pending.
+- SH-1. A failed DNS lookup makes that item `not_enough_data`, never an error.
+- SH-1. `sending_health.changed` is emitted only when a stored state changes, not on a domain's first check, so connecting an account adds no event to its stream. Events lock the account row first, like every other event writer, after an integration run showed a deadlock against backfill.
+- SH-1. The connect hook enqueues `CheckSendingDomains { accountId }` instead of resolving DNS inside the OAuth callback.
+- SH-1. The resolver is chosen at the composition root, `apps/server/src/app.ts`. The worker test harness provides `TestDnsResolver({})`.
+- SH-1. The one-time DKIM card sits on Connected accounts, where Connect Gmail returns. "Not now" is remembered per domain in `localStorage`.
+- SH-1. `bun --cwd packages/deliverability check-domain <domain...>` runs the real checks against live DNS.

@@ -1,5 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import { authClient, unwrap } from "@/lib/auth-client";
+import { fetchSendingHealth } from "@/settings/sending-health-api";
 import {
   fetchMailboxes,
   fetchOrganizationSettings,
@@ -37,4 +38,9 @@ export const mailboxesQuery = queryOptions({
 export const senderRulesQuery = queryOptions({
   queryKey: ["settings", "senders"],
   queryFn: fetchSenderRules,
+});
+
+export const sendingHealthQuery = queryOptions({
+  queryKey: ["settings", "sending-health"],
+  queryFn: fetchSendingHealth,
 });

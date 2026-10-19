@@ -2,6 +2,7 @@ import { Button } from "@avazal/ui/components/button";
 import { GoogleLogoIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { MailboxRow } from "@/components/settings/mailboxes/mailbox-row";
+import { DkimSetupCards } from "@/components/settings/sending-health/dkim-setup-card";
 import { SettingsList } from "@/components/settings/settings-list";
 import { SettingsQueryState } from "@/components/settings/settings-query-state";
 import { SettingsSection } from "@/components/settings/settings-section";
@@ -24,6 +25,7 @@ export function MailboxesSection() {
       description="The mailboxes Avazal reads, sorts and drafts replies for."
       section="mailboxes"
     >
+      <DkimSetupCards />
       <SettingsQueryState noun="your mailboxes" query={mailboxes} rows={1}>
         {(rows) =>
           rows.length === 0 ? (

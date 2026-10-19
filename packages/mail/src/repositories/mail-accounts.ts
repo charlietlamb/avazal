@@ -1,6 +1,7 @@
 import { Database } from "@avazal/db/client";
 import { account, mailAccount, mailSyncState } from "@avazal/db/schema";
-import { eq, sql } from "drizzle-orm";
+import type { Session } from "@avazal/schema/mail";
+import { and, asc, eq, isNotNull, ne, sql } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import {
   type AccountSignal,
@@ -30,6 +31,14 @@ export interface TokenSubject {
   readonly userId: string;
 }
 
+export interface SendingMailbox {
+  readonly createdAt: Date;
+  readonly email: string;
+  readonly id: MailAccountId;
+  readonly organizationId: string;
+  readonly userId: string;
+}
+
 export interface MailAccountsShape {
   readonly applySignal: (
     accountId: MailAccountId,
@@ -53,6 +62,9 @@ export interface MailAccountsShape {
     accountId: MailAccountId,
     now: Date
   ) => Effect.Effect<{ readonly failures: number; readonly since: Date }>;
+  readonly sendingMailboxes: (
+    owner?: Session
+  ) => Effect.Effect<readonly SendingMailbox[]>;
   readonly status: (
     accountId: MailAccountId
   ) => Effect.Effect<MailAccountStatus | undefined>;
@@ -145,6 +157,40 @@ export const MailAccountsLive = Layer.effect(
           Effect.asVoid,
           Effect.withSpan("MailAccounts.detach"),
           Effect.annotateLogs({ accountId })
+        ),
+      sendingMailboxes: (owner) =>
+        query(() =>
+          db
+            .select({
+              id: mailAccount.id,
+              organizationId: mailAccount.organizationId,
+              userId: mailAccount.userId,
+              email: mailAccount.email,
+              createdAt: mailAccount.createdAt,
+            })
+            .from(mailAccount)
+            .where(
+              and(
+                isNotNull(mailAccount.email),
+                ne(mailAccount.status, "Disconnected"),
+                owner
+                  ? and(
+                      eq(mailAccount.organizationId, owner.organizationId),
+                      eq(mailAccount.userId, owner.userId)
+                    )
+                  : undefined
+              )
+            )
+            .orderBy(asc(mailAccount.createdAt), asc(mailAccount.id))
+        ).pipe(
+          Effect.map((rows) =>
+            rows.flatMap((row) =>
+              row.email
+                ? [{ ...row, id: toMailAccountId(row.id), email: row.email }]
+                : []
+            )
+          ),
+          Effect.withSpan("MailAccounts.sendingMailboxes")
         ),
       status: (accountId) =>
         query(() =>

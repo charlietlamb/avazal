@@ -45,6 +45,10 @@ import {
 } from "./mail/threads";
 import { listMailboxes, listSenders } from "./settings/mail";
 import { organizationSettings, setAutoJoin } from "./settings/organization";
+import {
+  checkSendingDomain,
+  sendingHealthOverview,
+} from "./settings/sending-health";
 import { gmailPush } from "./webhooks/gmail";
 
 const InboxLive = HttpApiBuilder.group(AvazalApi, "inbox", (handlers) =>
@@ -108,6 +112,15 @@ const MailSettingsLive = HttpApiBuilder.group(
     handlers.handle("mailboxes", listMailboxes).handle("senders", listSenders)
 );
 
+const SendingHealthLive = HttpApiBuilder.group(
+  AvazalApi,
+  "sendingHealth",
+  (handlers) =>
+    handlers
+      .handle("overview", sendingHealthOverview)
+      .handle("check", checkSendingDomain)
+);
+
 const OrganizationLive = HttpApiBuilder.group(
   AvazalApi,
   "organization",
@@ -132,6 +145,7 @@ const ApiLive = Layer.mergeAll(
         OutboxLive,
         MailEventsLive,
         MailSettingsLive,
+        SendingHealthLive,
         OrganizationLive,
         WebhooksLive
       )

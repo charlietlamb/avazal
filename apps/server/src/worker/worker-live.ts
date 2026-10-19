@@ -1,3 +1,4 @@
+import { SendingHealth } from "@avazal/deliverability/sending-health";
 import { JobQueue, Outcome } from "@avazal/jobs";
 import { decodeMailJob, groupOf } from "@avazal/mail/jobs";
 import { MailSync } from "@avazal/mail/mail-sync";
@@ -13,6 +14,7 @@ export const MailWorkerLive = Layer.scopedDiscard(
     const queue = yield* JobQueue;
     const mailSync = yield* MailSync;
     const outbox = yield* Outbox;
+    const sendingHealth = yield* SendingHealth;
 
     const run = (body: string) =>
       Effect.gen(function* () {
@@ -32,6 +34,8 @@ export const MailWorkerLive = Layer.scopedDiscard(
           RenewWatches: () => Effect.asVoid(mailSync.renewWatches()),
           SweepStale: () =>
             Effect.asVoid(Effect.zip(mailSync.sweepStale(), outbox.sweep())),
+          CheckSendingDomains: ({ accountId }) =>
+            Effect.asVoid(sendingHealth.checkAll(accountId)),
         }).pipe(Effect.annotateLogs({ group: groupOf(job), job: job._tag }));
         return Outcome.Done();
       }).pipe(

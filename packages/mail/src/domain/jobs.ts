@@ -24,13 +24,16 @@ export const MailJob = Schema.Union(
   Schema.TaggedStruct("RenewWatch", { accountId: MailAccountId }),
   Schema.TaggedStruct("PushChanges", { accountId: MailAccountId }),
   Schema.TaggedStruct("RenewWatches", {}),
-  Schema.TaggedStruct("SweepStale", {})
+  Schema.TaggedStruct("SweepStale", {}),
+  Schema.TaggedStruct("CheckSendingDomains", {
+    accountId: Schema.optional(MailAccountId),
+  })
 );
 
 export const SCHEDULE_GROUP = "schedules";
 
 export const groupOf = (job: MailJob) => {
-  if (!("accountId" in job)) {
+  if (!("accountId" in job && job.accountId)) {
     return SCHEDULE_GROUP;
   }
   return job._tag === "BackfillPage"
@@ -54,6 +57,7 @@ const windowOf = (job: MailJob): DedupWindow => {
       return job.pageToken === undefined ? "minute" : "content";
     case "RenewWatches":
     case "SweepStale":
+    case "CheckSendingDomains":
       return "minute";
     case "RenewWatch":
     case "PushChanges":

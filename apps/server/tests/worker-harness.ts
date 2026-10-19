@@ -25,6 +25,7 @@ import { OrganizationSettingsLive } from "@avazal/auth/organization-settings";
 import { SecretBoxLive } from "@avazal/auth/secret-box";
 import { Database } from "@avazal/db/client";
 import { mailAccount, mailEvent, mailSyncState, user } from "@avazal/db/schema";
+import { TestDnsResolver } from "@avazal/deliverability/dns-resolver";
 import { EmailLive } from "@avazal/email";
 import { EmailConfig } from "@avazal/email/config";
 import { GmailConfig } from "@avazal/gmail/config";
@@ -92,7 +93,8 @@ const Infrastructure = Layer.mergeAll(
   GmailQuotaLive,
   FetchHttpClient.layer,
   TestJobQueue,
-  TestOutboxQueue
+  TestOutboxQueue,
+  TestDnsResolver({})
 ).pipe(Layer.provideMerge(Layer.mergeAll(TestDatabase, GmailFakeLive)));
 
 const jev = makeJevMemory((request) =>

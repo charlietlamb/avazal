@@ -39,6 +39,7 @@ describe("menuActions", () => {
       ["Workspace settings", null],
       ["Invite and manage members", null],
       ["Manage connected accounts", null],
+      ["Check sending health", null],
       ["Manage sender rules", null],
       ["Draft settings", null],
       ["Manage labels", null],

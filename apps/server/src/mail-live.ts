@@ -1,6 +1,8 @@
 import { AuthLive, GMAIL_PROVIDER_ID } from "@avazal/auth";
 import { ConnectionsLive } from "@avazal/auth/connections";
 import { SecretBoxLive } from "@avazal/auth/secret-box";
+import { SendingDomainsLive } from "@avazal/deliverability/sending-domains";
+import { SendingHealthLive } from "@avazal/deliverability/sending-health";
 import { makeGmailProvider } from "@avazal/gmail/gmail-provider";
 import {
   AccountHooksLive,
@@ -51,7 +53,12 @@ export const MailProviderLive = RoutedMailProvider(providers).pipe(
   Layer.provideMerge(MailCoreLive)
 );
 
+const DeliverabilityLive = SendingHealthLive.pipe(
+  Layer.provide(SendingDomainsLive)
+);
+
 export const MailLive = Layer.mergeAll(
+  DeliverabilityLive,
   ThreadActionsLive,
   ThreadBodiesLive,
   MailSyncLive,

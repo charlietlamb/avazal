@@ -15,7 +15,8 @@
     "./outbox": "./src/outbox.ts",
     "./outbox-api": "./src/outbox-api.ts",
     "./recipient": "./src/recipient.ts",
-    "./send-as": "./src/send-as.ts"
+    "./send-as": "./src/send-as.ts",
+    "./sending-health": "./src/sending-health.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",

@@ -1,3 +1,4 @@
+import { HealthState } from "@avazal/schema/deliverability";
 import { OutboxUpdate } from "@avazal/schema/outbox";
 import { Schema } from "effect";
 import { MailAccountId, MailAccountStatus } from "./account";
@@ -35,6 +36,11 @@ export const MailEvent = Schema.Union(
   Schema.TaggedStruct("mailbox.status_changed", {
     accountId: MailAccountId,
     status: MailAccountStatus,
+  }),
+  Schema.TaggedStruct("sending_health.changed", {
+    accountId: MailAccountId,
+    domain: Schema.String,
+    state: HealthState,
   }),
   Schema.TaggedStruct("outbox.updated", {
     accountId: MailAccountId,

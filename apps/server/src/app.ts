@@ -4,6 +4,7 @@ import { OrganizationSeeder } from "@avazal/auth/organization-seeder";
 import { OrganizationSettingsLive } from "@avazal/auth/organization-settings";
 import { DatabaseLive } from "@avazal/db/client";
 import { DatabaseConfigLive } from "@avazal/db/config";
+import { SystemDnsResolverLive } from "@avazal/deliverability/system-dns-resolver";
 import { EmailLive } from "@avazal/email";
 import { EmailConfigLive } from "@avazal/email/config";
 import { GmailConfigLive } from "@avazal/gmail/config";
@@ -74,6 +75,7 @@ const HttpServerLive = Layer.scoped(
 );
 
 const InfrastructureLive = Layer.mergeAll(
+  SystemDnsResolverLive,
   DatabaseLive.pipe(Layer.provideMerge(DatabaseConfigLive)),
   EmailLive.pipe(Layer.provide(EmailConfigLive)),
   AuthConfigLive,

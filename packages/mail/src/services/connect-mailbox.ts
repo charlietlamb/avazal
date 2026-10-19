@@ -77,6 +77,17 @@ export const ConnectMailboxLive = Layer.effect(
           )
         );
 
+    const checkSendingDomain = (accountId: MailAccountId) =>
+      jobs
+        .enqueue({ _tag: "CheckSendingDomains", accountId })
+        .pipe(
+          Effect.catchAll((error) =>
+            Effect.logWarning("sending domain check enqueue failed").pipe(
+              Effect.annotateLogs({ accountId, reason: error.reason })
+            )
+          )
+        );
+
     const onAccountLinked = (
       account: LinkedAccount,
       organization: LinkOrganization
@@ -103,6 +114,7 @@ export const ConnectMailboxLive = Layer.effect(
           return;
         }
         yield* backfill(created);
+        yield* checkSendingDomain(created);
         return created;
       }).pipe(
         Effect.withSpan("ConnectMailbox.onAccountLinked"),
