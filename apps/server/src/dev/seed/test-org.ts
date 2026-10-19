@@ -1,4 +1,5 @@
 import { AiStore } from "@avazal/ai/ai-store";
+import { ComposeStore } from "@avazal/ai/compose-store";
 import { DraftStore } from "@avazal/ai/draft-store";
 import { LabelStore } from "@avazal/ai/label-store";
 import { Database } from "@avazal/db/client";
@@ -19,12 +20,13 @@ import {
   SANDBOX_PROVIDER_ID,
 } from "@avazal/mail/sandbox-provider";
 import type { Session } from "@avazal/schema/mail";
+import type { ComposeDraftId } from "@avazal/schema/mail-ai";
 import { and, eq } from "drizzle-orm";
 import { Clock, Duration, Effect } from "effect";
 import { SEED_CASES } from "./cases";
 import { TEST_ORGANIZATION, TEST_OWNER } from "./people";
 import type { SeedLabel } from "./seed-case";
-import { writeThread } from "./write-thread";
+import { address, writeThread } from "./write-thread";
 
 const WATCH_LIFETIME = Duration.days(7);
 
@@ -164,6 +166,23 @@ export const seedTestOrg = Effect.gen(function* () {
       senderEmail: override.email,
       action: override.action,
       now,
+    })
+  );
+  const compose = yield* ComposeStore;
+  yield* Effect.forEach(SEED_CASES.compose, (draft) =>
+    Effect.gen(function* () {
+      yield* compose.insert(owner, {
+        id: (yield* makeId("mcmp")) as ComposeDraftId,
+        accountId: account.accountId,
+        fields: {
+          to: draft.to.map(address),
+          cc: [],
+          bcc: [],
+          subject: draft.subject,
+          body: draft.body,
+        },
+        now,
+      });
     })
   );
   yield* Effect.logInfo("test org seeded").pipe(

@@ -69,7 +69,7 @@ const CLASSIFIED: Record<
   },
 };
 
-const address = (who: Person) => `${who.name} <${who.email}>`;
+export const address = (who: Person) => `${who.name} <${who.email}>`;
 const addresses = (people: readonly Person[] = []) =>
   people.map(address).join(", ");
 const domainOf = (email: string) => email.split("@")[1] ?? "avazal.test";

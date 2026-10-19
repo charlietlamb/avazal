@@ -1,4 +1,5 @@
 import { AiStoreLive } from "@avazal/ai/ai-store";
+import { ComposeStoreLive } from "@avazal/ai/compose-store";
 import { DraftStoreLive } from "@avazal/ai/draft-store";
 import { LabelStoreLive } from "@avazal/ai/label-store";
 import { AuthConfigLive } from "@avazal/auth/config";
@@ -16,6 +17,7 @@ const SeedLive = Layer.mergeAll(
   MailStoreLive,
   MailAccountsLive,
   AiStoreLive,
+  ComposeStoreLive,
   LabelStoreLive,
   DraftStoreLive,
   SecretBoxLive.pipe(Layer.provide(AuthConfigLive))

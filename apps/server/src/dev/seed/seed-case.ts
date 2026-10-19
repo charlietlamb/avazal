@@ -48,7 +48,14 @@ interface SeedSenderOverride {
   readonly email: string;
 }
 
+export interface SeedCompose {
+  readonly body: string;
+  readonly subject: string;
+  readonly to: readonly Person[];
+}
+
 export interface SeedCases {
+  readonly compose: readonly SeedCompose[];
   readonly senderOverrides: readonly SeedSenderOverride[];
   readonly threads: readonly SeedThread[];
 }
