@@ -69,6 +69,11 @@ export const PAGE_EDITS: Record<
   markRead: withUnread(false),
   markUnread: withUnread(true),
   archive: withoutThread,
+  notSpam: (page, row) => ({
+    ...page,
+    threads: page.threads.filter((thread) => thread.id !== row.id),
+    rescue: less(page.rescue),
+  }),
 };
 
 const UNREAD_AFTER: Partial<Record<ThreadAction, boolean>> = {

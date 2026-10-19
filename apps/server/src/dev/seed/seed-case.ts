@@ -51,6 +51,7 @@ export interface SeedThread {
   readonly headers?: Readonly<Record<string, string>>;
   readonly labels?: readonly SeedLabel[];
   readonly messages: readonly SeedMessage[];
+  readonly spam?: boolean;
   readonly subject: string;
   readonly triage: Triage;
 }

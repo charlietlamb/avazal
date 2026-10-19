@@ -8,7 +8,7 @@ import {
   scheduledQuery,
   threadQuery,
 } from "@/mail/mail-queries";
-import { isFolderView, isScheduledView, type MailView } from "@/mail/mail-view";
+import { isInFolder, isScheduledView, type MailView } from "@/mail/mail-view";
 import { TAB_ORDER } from "@/mail/tabs";
 
 const isView = (target: MailTarget): target is MailView =>
@@ -21,7 +21,7 @@ const prefetchView = (queryClient: QueryClient, view: MailView) => {
   if (isScheduledView(view)) {
     return queryClient.prefetchQuery(scheduledQuery());
   }
-  if (isFolderView(view)) {
+  if (isInFolder(view, "drafts")) {
     queryClient.prefetchQuery(composeListQuery(true));
   }
   return queryClient.prefetchQuery(inboxQuery(view));

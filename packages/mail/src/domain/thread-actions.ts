@@ -1,5 +1,9 @@
 import type { ThreadAction } from "@avazal/schema/mail-ai";
-import type { ProviderMessage } from "../ports/mail-provider";
+import type {
+  Folder,
+  ProviderMessage,
+  SemanticOp,
+} from "../ports/mail-provider";
 
 type ChangeField = "unread" | "inbox";
 
@@ -10,9 +14,10 @@ interface ThreadMessageLabels {
 }
 
 interface ActionEffect {
+  readonly add: readonly string[];
   readonly field: ChangeField;
-  readonly label: string;
-  readonly present: boolean;
+  readonly op: SemanticOp;
+  readonly remove: readonly string[];
   readonly stampsArchive: boolean;
   readonly targets: (
     messages: readonly ThreadMessageLabels[]
@@ -34,35 +39,60 @@ const latest = (messages: readonly ThreadMessageLabels[]) =>
 export const ACTION_EFFECTS: Record<ThreadAction, ActionEffect> = {
   markRead: {
     field: "unread",
-    label: "UNREAD",
-    present: false,
+    add: [],
+    remove: ["UNREAD"],
+    op: "markRead",
     stampsArchive: false,
     targets: (messages) => messages.filter(labelled("UNREAD")),
   },
   markUnread: {
     field: "unread",
-    label: "UNREAD",
-    present: true,
+    add: ["UNREAD"],
+    remove: [],
+    op: "markUnread",
     stampsArchive: false,
     targets: (messages) =>
       messages.some(labelled("UNREAD")) ? [] : latest(messages),
   },
   archive: {
     field: "inbox",
-    label: "INBOX",
-    present: false,
+    add: [],
+    remove: ["INBOX"],
+    op: "archive",
     stampsArchive: true,
     targets: (messages) => messages.filter(labelled("INBOX")),
   },
+  notSpam: {
+    field: "inbox",
+    add: ["INBOX"],
+    remove: ["SPAM"],
+    op: "moveToInbox",
+    stampsArchive: false,
+    targets: (messages) => messages.filter(labelled("SPAM")),
+  },
 };
 
-const withAction = (
+const labelsAfter = (
   labels: readonly string[],
   action: ThreadAction
 ): readonly string[] => {
-  const { label, present } = ACTION_EFFECTS[action];
-  const without = labels.filter((candidate) => candidate !== label);
-  return present ? [...without, label] : without;
+  const { add, remove } = ACTION_EFFECTS[action];
+  const kept = labels.filter(
+    (label) => !(remove.includes(label) || add.includes(label))
+  );
+  return [...kept, ...add];
+};
+
+const folderAfter = (header: ProviderMessage, labelIds: readonly string[]) => {
+  if (labelIds.includes("SPAM")) {
+    return "spam";
+  }
+  if (labelIds.includes("INBOX")) {
+    return "inbox";
+  }
+  return header.folder === "inbox" || header.folder === "spam"
+    ? "archive"
+    : header.folder;
 };
 
 export const withPendingActions = (
@@ -72,14 +102,12 @@ export const withPendingActions = (
   if (actions.length === 0) {
     return header;
   }
-  const labelIds = actions.reduce(withAction, header.labelIds);
+  const labelIds = actions.reduce(labelsAfter, header.labelIds);
+  const folder: Folder = folderAfter(header, labelIds);
   return {
     ...header,
     labelIds,
     unread: labelIds.includes("UNREAD"),
-    folder:
-      header.folder === "inbox" && !labelIds.includes("INBOX")
-        ? "archive"
-        : header.folder,
+    folder,
   };
 };

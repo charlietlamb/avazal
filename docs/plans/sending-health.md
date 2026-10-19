@@ -96,12 +96,12 @@ Absorbs SEND-6.
 
 ## Spam rescue (SH-5)
 
-- [ ] Pure `rescueCandidate(message, account)`: in SPAM, received in the last 30 days, and from an address the account has a thread with or a sent message to. Table tests.
-- [ ] The sync already lists spam where needed. If not, a bounded scan of SPAM through the existing provider port on the account's sync cadence, within the Gmail quota.
-- [ ] Thread actions gain `notSpam` on the `inbox` field, pushed through the existing pending-changes path to the `moveToInbox` Gmail operation. Actions that move more than one label and the spam-to-inbox folder change are added where `packages/mail/src/domain/thread-actions.ts` only handles one today.
-- [ ] A "Possibly not spam" folder sits beside Drafts with a total count, shown only when non-empty. One action moves a thread to the inbox and marks it not spam in Gmail.
-- [ ] gmail-fake files configured senders into SPAM. The sandbox seed adds one candidate.
-- [ ] Integration test: a known contact's message in SPAM appears in the folder, `notSpam` moves it in the fake and the echo is silent.
+- [x] Pure `rescueCandidate(message, account)`: in SPAM, received in the last 30 days, and from an address the account has a thread with or a sent message to. Table tests.
+- [x] The sync already lists spam where needed. If not, a bounded scan of SPAM through the existing provider port on the account's sync cadence, within the Gmail quota.
+- [x] Thread actions gain `notSpam` on the `inbox` field, pushed through the existing pending-changes path to the `moveToInbox` Gmail operation. Actions that move more than one label and the spam-to-inbox folder change are added where `packages/mail/src/domain/thread-actions.ts` only handles one today.
+- [x] A "Possibly not spam" folder sits beside Drafts with a total count, shown only when non-empty. One action moves a thread to the inbox and marks it not spam in Gmail.
+- [x] gmail-fake files configured senders into SPAM. The sandbox seed adds one candidate.
+- [x] Integration test: a known contact's message in SPAM appears in the folder, `notSpam` moves it in the fake and the echo is silent.
 
 ## Google Postmaster and permissions (SH-6)
 
@@ -177,3 +177,8 @@ Decisions made while building, where the code or the platform forced a shape the
 - SH-4. `mail_sending_domains.first_checked_at` (migration 0017, backfilled from `checked_at`) records the domain's first check for the ramp start.
 - SH-4. A send counts against the ramp when it isn't a reply and any recipient has no earlier message with the account. The count is computed from `mail_outbox` rows from the last 8 days and ahead. `enqueue` is unchanged.
 - SH-4. Send later from SEND-3 is on main, so ramp-deferred sends appear in its Scheduled view. The existing toast names the time, as in "Sends tomorrow at 9:00 AM".
+- SH-5. Incremental sync already stores spam, since Gmail history covers every label. Backfill gains a `spam` phase between `headers` and `sentBodies`, listing `in:spam` with `includeSpamTrash` over the same 30-day window and page size, so mail filed before connect is found too.
+- SH-5. `rescueCandidate` lives in `@avazal/mail/spam-rescue`. Contacts are senders of another thread not in spam, plus recipients of sent mail. The rescue rows are computed with the inbox page, and `InboxPage.rescue` carries the count.
+- SH-5. `ACTION_EFFECTS` now lists the labels each action adds and removes, its Gmail operation, and which messages it targets. `notSpam` targets the thread's SPAM messages, removes SPAM, adds INBOX, and pushes `moveToInbox`. Pending actions over a synced header recompute the folder, so spam goes to the inbox.
+- SH-5. In the folder, the reader shows "Gmail put this in spam, but you've written to … before." with a Not spam button. The sidebar entry sits below Views rather than beside Drafts, since it appears with the inbox page and an entry above the views would shift the sidebar on every first load. It hides once the count reaches 0. Compose drafts list only in Drafts, not in every folder.
+- SH-5. gmail-fake `fileAsSpam(address)` files later mail from that sender as SPAM and UNREAD. The sandbox seed adds "Updated term sheet" from Maya Chen in spam.

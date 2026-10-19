@@ -137,6 +137,7 @@ describe("mail-ai schemas", () => {
       labelCounts: { slbl_investors: 2 },
       labelUnreadCounts: { slbl_investors: 1 },
       drafts: 2,
+      rescue: 1,
     };
     expect(roundTrip(InboxPage, page).encoded).toEqual(page);
     const { labelCounts } = Schema.decodeUnknownSync(InboxPage)({

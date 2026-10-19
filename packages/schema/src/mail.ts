@@ -124,6 +124,7 @@ export const InboxPage = Schema.Struct({
     value: Schema.Number,
   }),
   drafts: Schema.Number,
+  rescue: Schema.Number,
 });
 export type InboxPage = typeof InboxPage.Type;
 

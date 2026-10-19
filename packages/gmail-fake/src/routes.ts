@@ -43,6 +43,7 @@ export interface FakeState {
   revoked: boolean;
   readonly sent: SentRaw[];
   signature: string | null;
+  readonly spamSenders: Set<string>;
   readonly unsafeUrls: Set<string>;
   watchExpiration: number | undefined;
 }

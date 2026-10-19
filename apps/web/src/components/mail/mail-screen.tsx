@@ -9,7 +9,7 @@ import { listEntries, scheduledEntries } from "@/mail/list-entries";
 import { MailActionsProvider } from "@/mail/mail-actions";
 import { composeListQuery, scheduledQuery } from "@/mail/mail-queries";
 import type { MailActions } from "@/mail/mail-state";
-import { isFolderView, isScheduledView } from "@/mail/mail-view";
+import { isInFolder, isScheduledView } from "@/mail/mail-view";
 
 const SIDEBAR_STYLE = { "--sidebar-width": "232px" } as CSSProperties;
 
@@ -22,7 +22,7 @@ export function MailScreen({ actions, ...frame }: MailScreenProps) {
   const { inbox, thread, threadId, view } = frame;
   const page = inbox.status === "ready" ? inbox.page : null;
   const detail = thread.status === "ready" ? thread.detail : null;
-  const inDrafts = isFolderView(view);
+  const inDrafts = isInFolder(view, "drafts");
   const { data } = useQuery(composeListQuery(inDrafts));
   const composeDrafts = inDrafts ? (data ?? []) : [];
   const scheduled = useQuery(scheduledQuery()).data ?? null;

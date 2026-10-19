@@ -1,6 +1,10 @@
 import { Clock, Duration, Effect } from "effect";
 import type { BackfillPhase } from "../domain/jobs";
-import { MailProvider, type ProviderMessage } from "../ports/mail-provider";
+import {
+  MailProvider,
+  type PageRequest,
+  type ProviderMessage,
+} from "../ports/mail-provider";
 import { MailAccounts } from "../repositories/mail-accounts";
 import {
   type AccountSyncState,
@@ -47,6 +51,18 @@ const importInbound = (
     );
   });
 
+const PHASE_FILTERS: Record<BackfillPhase, Partial<PageRequest>> = {
+  headers: {},
+  spam: { folder: "spam", includeSpamTrash: true },
+  sentBodies: { folder: "sent" },
+};
+
+const NEXT_PHASE: Record<BackfillPhase, BackfillPhase | undefined> = {
+  headers: "spam",
+  spam: "sentBodies",
+  sentBodies: undefined,
+};
+
 export const backfillPage = (
   account: AccountSyncState,
   { phase, pageToken, afterSeconds: requestedAfter }: BackfillRequest
@@ -77,10 +93,16 @@ export const backfillPage = (
       after: new Date(afterSeconds * 1000),
       pageSize: PAGE_SIZE,
       ...(pageToken ? { pageToken } : {}),
-      ...(phase === "sentBodies" ? { folder: "sent" as const } : {}),
+      ...PHASE_FILTERS[phase],
     });
 
-    if (phase === "headers") {
+    if (phase === "sentBodies") {
+      const missing = yield* store.withoutBodies(
+        accountId,
+        page.providerMessageIds
+      );
+      yield* hydrate(account, missing, "backfill");
+    } else {
       const headers = yield* mailbox.fetchMessages(page.providerMessageIds);
       const stored = yield* store.applyChanges(
         account,
@@ -89,12 +111,6 @@ export const backfillPage = (
         now
       );
       yield* importInbound(account, headers, stored);
-    } else {
-      const missing = yield* store.withoutBodies(
-        accountId,
-        page.providerMessageIds
-      );
-      yield* hydrate(account, missing, "backfill");
     }
 
     if (page.nextPageToken !== undefined) {
@@ -111,7 +127,8 @@ export const backfillPage = (
         afterSeconds,
       });
     }
-    if (phase === "headers") {
+    const next = NEXT_PHASE[phase];
+    if (next !== undefined) {
       yield* store.setBackfill(
         accountId,
         { pageToken: null, completed: false },
@@ -120,7 +137,7 @@ export const backfillPage = (
       return yield* jobs.enqueue({
         _tag: "BackfillPage",
         accountId,
-        phase: "sentBodies",
+        phase: next,
         afterSeconds,
       });
     }

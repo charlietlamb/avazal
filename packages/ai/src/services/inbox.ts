@@ -103,6 +103,16 @@ export const InboxLive = Layer.effect(
             labels.map((label) => label.id)
           );
           const composeDrafts = yield* composeStore.count(session);
+          const rescue = (yield* store.rescueThreads(
+            session.organizationId,
+            at,
+            sortSince(at)
+          )).flatMap((facts) => {
+            const row =
+              toThreadRow(facts, at) ??
+              toThreadRow({ ...facts, override: SKIPPED_AS }, at);
+            return row === null ? [] : [row];
+          });
           return {
             mailboxes: mailboxes.map(
               ({ backfillCompletedAt, sorted, total, ...mailbox }) => ({
@@ -115,7 +125,11 @@ export const InboxLive = Layer.effect(
             ),
             labels,
             ...rows,
+            ...(view.folder === "rescue"
+              ? { threads: rescue.slice(0, view.limit) }
+              : {}),
             drafts: draftedThreads + composeDrafts,
+            rescue: rescue.length,
           };
         }).pipe(
           Effect.withSpan("Inbox.page"),

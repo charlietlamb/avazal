@@ -81,6 +81,9 @@ const providerLabels = (thread: SeedThread, written: WrittenMessage) => {
   if (written.fromOwner) {
     return ["SENT"];
   }
+  if (thread.spam === true) {
+    return ["SPAM", ...(written.message.unread === true ? ["UNREAD"] : [])];
+  }
   return [
     ...(thread.archived === true ? [] : ["INBOX"]),
     ...(written.message.unread === true ? ["UNREAD"] : []),
@@ -91,6 +94,9 @@ const providerLabels = (thread: SeedThread, written: WrittenMessage) => {
 const folderOf = (thread: SeedThread, written: WrittenMessage) => {
   if (written.fromOwner) {
     return "sent" as const;
+  }
+  if (thread.spam === true) {
+    return "spam" as const;
   }
   return thread.archived === true ? ("archive" as const) : ("inbox" as const);
 };

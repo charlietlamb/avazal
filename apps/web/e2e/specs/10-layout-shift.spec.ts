@@ -24,6 +24,7 @@ const VIEWS: readonly string[] = [
   "/inbox?tab=updates",
   "/inbox?tab=other",
   "/inbox?folder=drafts",
+  "/inbox?folder=rescue",
   "/inbox?folder=scheduled",
   "/settings/profile",
   "/settings/organization",

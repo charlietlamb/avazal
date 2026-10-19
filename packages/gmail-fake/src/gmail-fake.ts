@@ -17,6 +17,7 @@ export interface GmailFakeShape {
   readonly emailAddress: string;
   readonly expireHistory: () => Effect.Effect<void>;
   readonly failNext: (path: string, status: number) => Effect.Effect<void>;
+  readonly fileAsSpam: (address: string) => Effect.Effect<void>;
   readonly flagUnsafe: (url: string) => Effect.Effect<void>;
   readonly labelsOf: (
     messageId: string
@@ -47,6 +48,20 @@ export class GmailFake extends Context.Tag("@avazal/gmail-fake/GmailFake")<
   GmailFakeShape
 >() {}
 
+const ANGLE_ADDRESS = /<([^>]+)>\s*$/;
+
+const filedBySender = (
+  state: FakeState,
+  input: FakeMessageInput
+): FakeMessageInput => {
+  const sender = (input.from.match(ANGLE_ADDRESS)?.[1] ?? input.from)
+    .trim()
+    .toLowerCase();
+  return state.spamSenders.has(sender)
+    ? { ...input, labelIds: ["SPAM", "UNREAD"] }
+    : input;
+};
+
 export const makeGmailFake = (emailAddress: string, port = 0) =>
   Effect.gen(function* () {
     const runtime = yield* Effect.runtime<never>();
@@ -57,6 +72,7 @@ export const makeGmailFake = (emailAddress: string, port = 0) =>
       aliases: [],
       bounces: new Map(),
       unsafeUrls: new Set(),
+      spamSenders: new Set(),
       failures: [],
       requests: [],
       revoked: false,
@@ -84,8 +100,14 @@ export const makeGmailFake = (emailAddress: string, port = 0) =>
       subject: subjectOf(emailAddress),
       deliver: (input) =>
         Clock.currentTimeMillis.pipe(
-          Effect.map((millis) => state.mailbox.deliver(input, millis))
+          Effect.map((millis) =>
+            state.mailbox.deliver(filedBySender(state, input), millis)
+          )
         ),
+      fileAsSpam: (address) =>
+        Effect.sync(() => {
+          state.spamSenders.add(address.toLowerCase());
+        }),
       remove: (messageId) => Effect.sync(() => state.mailbox.remove(messageId)),
       flagUnsafe: (url) =>
         Effect.sync(() => {

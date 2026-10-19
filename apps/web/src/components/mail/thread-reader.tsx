@@ -5,8 +5,11 @@ import type {
 } from "@avazal/schema/mail-ai";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { ReaderBar } from "@/components/mail/reader-bar";
+import { RescueNotice } from "@/components/mail/rescue-notice";
 import { ThreadFooter } from "@/components/mail/thread-footer";
 import { ThreadMessages } from "@/components/mail/thread-messages";
+import { useMailRoute } from "@/mail/mail-route";
+import { isInFolder } from "@/mail/mail-view";
 import { withPendingReplies } from "@/mail/pending-replies";
 import { useTrackedSends } from "@/mail/use-tracked-sends";
 
@@ -29,6 +32,7 @@ export function ThreadReader({
   readonly threads: readonly ThreadRow[];
 }) {
   const owner = { email: ownerEmail };
+  const rescue = isInFolder(useMailRoute().view, "rescue");
   const sends = useTrackedSends();
   const shown = withPendingReplies(
     detail.messages,
@@ -47,6 +51,7 @@ export function ThreadReader({
     <>
       <ReaderBar detail={detail} labels={labels} threads={threads} />
       <article className={ARTICLE} key={detail.thread.id}>
+        {rescue ? <RescueNotice detail={detail} /> : null}
         <h1 className="text-balance font-semibold text-[24px] text-ink leading-[30px] tracking-[-0.02em] [overflow-wrap:anywhere]">
           {detail.thread.subject || "(no subject)"}
         </h1>

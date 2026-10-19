@@ -1,7 +1,12 @@
 import type { InboxPage } from "@avazal/schema/mail";
 import { Sidebar } from "@avazal/ui/components/ui/sidebar";
 import { SidebarMenu } from "@avazal/ui/components/ui/sidebar-menu";
-import { ClockIcon, NotepadIcon, TrayIcon } from "@phosphor-icons/react";
+import {
+  ClockIcon,
+  NotepadIcon,
+  ShieldCheckIcon,
+  TrayIcon,
+} from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { memo } from "react";
 import { ComposeButton } from "@/components/mail/compose-button";
@@ -15,7 +20,7 @@ import {
 import { TabDot } from "@/components/mail/tab-dot";
 import { scheduledQuery } from "@/mail/mail-queries";
 import {
-  isFolderView,
+  isInFolder,
   isLabelView,
   isScheduledView,
   isTabView,
@@ -36,6 +41,7 @@ const sidebarKey = ({ page, view }: MailSidebarProps) =>
     view === null ? null : viewKey(view),
     page?.unreadCounts,
     page?.drafts,
+    page?.rescue,
     page?.labels,
     page?.labelUnreadCounts,
   ]);
@@ -59,7 +65,7 @@ export const MailSidebar = memo(
               marker={<TrayIcon />}
             />
             <SidebarNavItem
-              active={view !== null && isFolderView(view)}
+              active={view !== null && isInFolder(view, "drafts")}
               count={page?.drafts || undefined}
               countTone="brand"
               go={{ folder: "drafts" }}
@@ -105,6 +111,18 @@ export const MailSidebar = memo(
               ))}
             </SidebarMenu>
           </div>
+          {page?.rescue ? (
+            <SidebarMenu>
+              <SidebarNavItem
+                active={view !== null && isInFolder(view, "rescue")}
+                count={page.rescue}
+                countTone="muted"
+                go={{ folder: "rescue" }}
+                label="Possibly not spam"
+                marker={<ShieldCheckIcon />}
+              />
+            </SidebarMenu>
+          ) : null}
           <SidebarUser active={view === null} user={user} />
         </div>
       </Sidebar>

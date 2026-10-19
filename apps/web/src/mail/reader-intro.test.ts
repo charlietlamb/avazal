@@ -46,4 +46,12 @@ describe("viewIntro", () => {
       },
     ]);
   });
+
+  test("the rescue folder counts its threads and never mentions drafts", () => {
+    expect(introFor("empty", { folder: "rescue" })).toEqual({
+      title: "Nothing from your contacts in spam",
+      subtitle: "Mail Gmail put in spam from people you've written to",
+      hints: ["Go to inbox", "Compose", "Command menu"],
+    });
+  });
 });

@@ -1,6 +1,7 @@
 import { Database } from "@avazal/db/client";
 import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
 import { type MailMessageId, toMailMessageId } from "@avazal/mail/events";
+import { RESCUE_WINDOW_DAYS, rescueCandidate } from "@avazal/mail/spam-rescue";
 import type { Session } from "@avazal/schema/mail";
 import {
   DraftId,
@@ -39,8 +40,10 @@ import {
 import {
   inboxThreadFacts,
   oneThreadFacts,
+  spamCandidates,
   type ThreadFactsRow,
   type ThreadWindows,
+  threadFactsIn,
 } from "./thread-facts";
 
 export interface LoadedFacts extends StoredFacts {
@@ -81,6 +84,11 @@ export interface AiStoreShape {
     accountId: string,
     senderEmail: string
   ) => Effect.Effect<SenderOverride | null>;
+  readonly rescueThreads: (
+    organizationId: string,
+    now: Date,
+    sortSince: Date
+  ) => Effect.Effect<readonly ThreadFacts[]>;
   readonly thread: (
     organizationId: string,
     threadId: string,
@@ -199,6 +207,33 @@ export const AiStoreLive = Layer.effect(
         query("inboxThreads", () =>
           inboxThreadFacts(db, organizationId, windows)
         ).pipe(
+          Effect.map((rows) => rows.map(toThreadFacts)),
+          Effect.annotateLogs({ organizationId })
+        ),
+      rescueThreads: (organizationId, now, sortSince) =>
+        query("rescueThreads", async () => {
+          const since = new Date(
+            now.getTime() - RESCUE_WINDOW_DAYS * 86_400_000
+          );
+          const candidates = (
+            await spamCandidates(db, organizationId, since)
+          ).filter((row) =>
+            rescueCandidate(
+              {
+                labels: row.labels,
+                receivedAt: new Date(row.received_at),
+                sender: row.sender,
+              },
+              { now, contacts: new Set(row.known ? [row.sender] : []) }
+            )
+          );
+          return threadFactsIn(
+            db,
+            organizationId,
+            candidates.map((row) => row.thread_id),
+            sortSince
+          );
+        }).pipe(
           Effect.map((rows) => rows.map(toThreadFacts)),
           Effect.annotateLogs({ organizationId })
         ),

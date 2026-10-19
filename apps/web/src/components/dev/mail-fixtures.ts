@@ -114,6 +114,7 @@ const pageFor = (
   labelCounts: labelCountsOf(details, labels),
   labelUnreadCounts: labelCountsOf(details.filter(isUnread), labels),
   drafts: draftsToReview(details.map((detail) => detail.thread)),
+  rescue: 0,
 });
 
 const withoutLabel = (detail: ThreadDetail): ThreadDetail => ({

@@ -1,5 +1,6 @@
 import type { InboxPage } from "@avazal/schema/mail";
 import type {
+  Folder,
   SmartLabel,
   Tab,
   TabCounts,
@@ -120,6 +121,20 @@ const draftsIntro = (count: number): ReaderIntro => ({
   hints: browseWhen(count),
 });
 
+const rescueIntro = (count: number): ReaderIntro => ({
+  title:
+    count === 0
+      ? "Nothing from your contacts in spam"
+      : plural(count, "thread", "threads"),
+  subtitle: "Mail Gmail put in spam from people you've written to",
+  hints: browseWhen(count),
+});
+
+const FOLDER_INTROS: Record<Folder, (count: number) => ReaderIntro> = {
+  drafts: draftsIntro,
+  rescue: rescueIntro,
+};
+
 const scheduledIntro = (count: number): ReaderIntro => ({
   title: count === 0 ? "Nothing scheduled" : plural(count, "send", "sends"),
   subtitle: "Mail you set to send later",
@@ -138,7 +153,12 @@ export const viewIntro = (
   return matchView<ReaderIntro | null>(view, {
     tab: (tab) => readerIntro(tab, page.counts, draftsToReview(page.threads)),
     label: () => (label ? labelIntro(label, page.threads.length) : null),
-    folder: () => draftsIntro(page.threads.length + listedCount),
+    folder: (folder) =>
+      FOLDER_INTROS[folder](
+        folder === "drafts"
+          ? page.threads.length + listedCount
+          : page.threads.length
+      ),
     scheduled: () => scheduledIntro(listedCount),
   });
 };

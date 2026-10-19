@@ -109,3 +109,55 @@ export const oneThreadFacts = (
     sql`t.organization_id = ${organizationId} AND t.id = ${threadId}`,
     sortSince
   ).then((rows) => rows[0]);
+
+export interface SpamCandidateRow {
+  readonly known: boolean;
+  readonly labels: readonly string[];
+  readonly received_at: Date;
+  readonly sender: string;
+  readonly thread_id: string;
+}
+
+export const spamCandidates = (db: Db, organizationId: string, since: Date) =>
+  db
+    .execute<SpamCandidateRow & Record<string, unknown>>(
+      sql`
+      SELECT DISTINCT ON (s.thread_id) s.thread_id, s.provider_labels AS labels,
+        s.internal_date AS received_at,
+        ${senderEmailSql(sql`s.from_address`)} AS sender,
+        EXISTS (
+          SELECT 1 FROM mail_messages o
+          WHERE o.account_id = s.account_id AND o.thread_id <> s.thread_id
+            AND NOT 'SPAM' = ANY(o.provider_labels)
+            AND (
+              ${senderEmailSql(sql`o.from_address`)} = ${senderEmailSql(sql`s.from_address`)}
+              OR ('SENT' = ANY(o.provider_labels) AND position(
+                ${senderEmailSql(sql`s.from_address`)} IN lower(o.to_address || ' ' || o.cc_address)
+              ) > 0)
+            )
+        ) AS known
+      FROM mail_messages s
+      JOIN mail_accounts a ON a.id = s.account_id AND a.status <> 'Disconnected'
+      WHERE s.organization_id = ${organizationId}
+        AND 'SPAM' = ANY(s.provider_labels)
+        AND s.internal_date > ${since}
+      ORDER BY s.thread_id, s.internal_date DESC`
+    )
+    .then((result) => result.rows);
+
+export const threadFactsIn = (
+  db: Db,
+  organizationId: string,
+  threadIds: readonly string[],
+  sortSince: Date
+) =>
+  threadIds.length === 0
+    ? Promise.resolve([])
+    : threadFacts(
+        db,
+        sql`t.organization_id = ${organizationId} AND t.id IN (${sql.join(
+          threadIds.map((id) => sql`${id}`),
+          sql`, `
+        )})`,
+        sortSince
+      );

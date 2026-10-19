@@ -1,7 +1,7 @@
 import type { Database } from "@avazal/db/client";
 import { mailMessage, mailPendingChange, mailThread } from "@avazal/db/schema";
 import type { ThreadAction } from "@avazal/schema/mail-ai";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, type SQL, sql } from "drizzle-orm";
 import type { MailAccountId } from "../domain/account";
 import { ACTION_EFFECTS } from "../domain/thread-actions";
 import { appendEvents, lockAccount } from "./events";
@@ -14,9 +14,15 @@ export interface AppliedAction {
 }
 
 const labelsAfter = (action: ThreadAction) => {
-  const { label, present } = ACTION_EFFECTS[action];
-  const without = sql`array_remove(${mailMessage.providerLabels}, ${label})`;
-  return present ? sql`array_append(${without}, ${label})` : without;
+  const { add, remove } = ACTION_EFFECTS[action];
+  const without = [...remove, ...add].reduce<SQL>(
+    (labels, label) => sql`array_remove(${labels}, ${label})`,
+    sql`${mailMessage.providerLabels}`
+  );
+  return add.reduce<SQL>(
+    (labels, label) => sql`array_append(${labels}, ${label})`,
+    without
+  );
 };
 
 export const applyThreadAction = (

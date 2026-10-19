@@ -8,6 +8,7 @@ const mailerDaemon = person(
   "mailer-daemon@googlemail.com"
 );
 const maya = person("Maya Okafor", "maya@contoso.example");
+const mayaChen = person("Maya Chen", "maya@northwind.vc");
 const outlook = person("Microsoft Outlook", "postmaster@outlook.com");
 
 const bouncedSend: SeedThread = {
@@ -80,7 +81,23 @@ const policyRejection: SeedThread = {
   ],
 };
 
+const filedAsSpam: SeedThread = {
+  subject: "Updated term sheet",
+  triage: "other",
+  spam: true,
+  messages: [
+    {
+      from: mayaChen,
+      to: [TEST_OWNER],
+      ago: "5 hours",
+      unread: true,
+      text: "Hi Charlie, attached is the updated term sheet with the changes we discussed. Let me know if anything looks off.",
+    },
+  ],
+};
+
 export const DELIVERABILITY: readonly SeedThread[] = [
   bouncedSend,
   policyRejection,
+  filedAsSpam,
 ];

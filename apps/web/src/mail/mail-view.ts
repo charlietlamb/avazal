@@ -30,10 +30,12 @@ export type MailView = TabView | LabelView | FolderView | ScheduledView;
 export const isLabelView = (view: MailView): view is LabelView =>
   "label" in view;
 
-export const isFolderView = (view: MailView): view is FolderView =>
-  "folder" in view;
+const isFolderView = (view: MailView): view is FolderView => "folder" in view;
 
 export const isTabView = (view: MailView): view is TabView => "tab" in view;
+
+export const isInFolder = (view: MailView, folder: FolderView["folder"]) =>
+  isFolderView(view) && view.folder === folder;
 
 export const isScheduledView = (view: MailView): view is ScheduledView =>
   "scheduled" in view;

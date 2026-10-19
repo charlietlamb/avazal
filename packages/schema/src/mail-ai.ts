@@ -101,7 +101,12 @@ export const ThreadLabelRequest = Schema.Struct({
 });
 export type ThreadLabelRequest = typeof ThreadLabelRequest.Type;
 
-export const ThreadAction = Schema.Literal("markRead", "markUnread", "archive");
+export const ThreadAction = Schema.Literal(
+  "markRead",
+  "markUnread",
+  "archive",
+  "notSpam"
+);
 export type ThreadAction = typeof ThreadAction.Type;
 
 export const ThreadActionRequest = Schema.Struct({ action: ThreadAction });
@@ -308,7 +313,7 @@ export const SenderOverrideRequest = Schema.Struct({
 });
 export type SenderOverrideRequest = typeof SenderOverrideRequest.Type;
 
-export const Folder = Schema.Literal("drafts");
+export const Folder = Schema.Literal("drafts", "rescue");
 export type Folder = typeof Folder.Type;
 
 export const ComposeDraftId = Schema.TemplateLiteral(
