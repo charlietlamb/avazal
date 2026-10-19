@@ -4,7 +4,7 @@ import {
   ThreadDetail,
 } from "@avazal/schema/mail-ai";
 import { Schema } from "effect";
-import type { MailView } from "@/mail/mail-view";
+import { type MailView, matchView } from "@/mail/mail-view";
 
 const INBOX_LIMIT = 100;
 
@@ -44,7 +44,11 @@ export const jsonBody = (method: string, body: unknown): RequestInit => ({
 });
 
 const viewParam = (view: MailView): [string, string] =>
-  "label" in view ? ["label", view.label] : ["tab", view.tab];
+  matchView<[string, string]>(view, {
+    tab: (tab) => ["tab", tab],
+    label: (label) => ["label", label],
+    folder: (folder) => ["folder", folder],
+  });
 
 export const fetchInboxPage = async (view: MailView) => {
   const params = new URLSearchParams([
@@ -60,6 +64,12 @@ export const fetchThreadDetail = async (threadId: string) => {
     `/v1/mail/threads/${encodeURIComponent(threadId)}`
   );
   return decodeThreadDetail(await response.json());
+};
+
+export const archiveThread = async (threadId: string) => {
+  await request(`/v1/mail/threads/${encodeURIComponent(threadId)}/archive`, {
+    method: "POST",
+  });
 };
 
 export const putSenderOverride = async (

@@ -1,5 +1,6 @@
-import { Kbd } from "@avazal/ui/components/ui/kbd";
+import { KeyTiles } from "@/components/mail/key-tiles";
 import { ReaderHeader } from "@/components/mail/reader-header";
+import { keysFor } from "@/mail/keymap";
 import type { ReaderIntro } from "@/mail/reader-intro";
 
 export function EmptyReader({ intro }: { readonly intro: ReaderIntro | null }) {
@@ -16,17 +17,21 @@ export function EmptyReader({ intro }: { readonly intro: ReaderIntro | null }) {
               {intro.subtitle}
             </p>
           </div>
-          {intro.browsable ? (
-            <dl className="flex w-[220px] items-center justify-between">
-              <dt className="text-[13px] text-ink-muted leading-4">
-                Move down / up
-              </dt>
-              <dd aria-hidden className="flex gap-1">
-                <Kbd variant="tile">J</Kbd>
-                <Kbd variant="tile">K</Kbd>
-              </dd>
-            </dl>
-          ) : null}
+          <dl className="flex w-[220px] flex-col gap-2">
+            {intro.hints.map((hint) => (
+              <div
+                className="flex items-center justify-between"
+                key={hint.label}
+              >
+                <dt className="text-[13px] text-ink-muted leading-4">
+                  {hint.label}
+                </dt>
+                <dd>
+                  <KeyTiles keys={hint.commands.map(keysFor)} />
+                </dd>
+              </div>
+            ))}
+          </dl>
         </div>
       ) : null}
     </>

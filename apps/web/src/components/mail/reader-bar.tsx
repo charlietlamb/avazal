@@ -3,13 +3,15 @@ import type {
   ThreadDetail,
   ThreadRow,
 } from "@avazal/schema/mail-ai";
-import { CaretDownIcon, CaretUpIcon } from "@phosphor-icons/react";
+import { Button } from "@avazal/ui/components/button";
+import { CaretDownIcon, CaretUpIcon, CheckIcon } from "@phosphor-icons/react";
 import { LabelChipMenu } from "@/components/mail/label-chip-menu";
 import { ReaderHeader } from "@/components/mail/reader-header";
 import { StepLink } from "@/components/mail/step-link";
 import { TabChipMenu } from "@/components/mail/tab-chip-menu";
 import { useMailActions } from "@/mail/mail-actions";
 import { threadPosition } from "@/mail/thread-navigation";
+import { useRunCommand } from "@/mail/use-run-command";
 
 export function ReaderBar({
   detail,
@@ -20,7 +22,8 @@ export function ReaderBar({
   readonly labels: readonly SmartLabel[];
   readonly threads: readonly ThreadRow[];
 }) {
-  const { labelFailed, overrideFailed } = useMailActions();
+  const { archiveFailed, labelFailed, overrideFailed } = useMailActions();
+  const run = useRunCommand();
   const { index, total, next, previous } = threadPosition(
     threads,
     detail.thread.id
@@ -29,13 +32,22 @@ export function ReaderBar({
     <ReaderHeader
       actions={
         <>
-          {overrideFailed || labelFailed ? (
+          {archiveFailed || overrideFailed || labelFailed ? (
             <span className="text-destructive text-xs leading-4">
               Couldn't save that change
             </span>
           ) : null}
           <LabelChipMenu detail={detail} labels={labels} />
           <TabChipMenu detail={detail} />
+          <Button
+            aria-keyshortcuts="E"
+            aria-label="Mark done"
+            onClick={() => run("thread.done")}
+            size="mail-icon"
+            variant="ghost"
+          >
+            <CheckIcon />
+          </Button>
         </>
       }
       start={

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { fixtureDraftRequests } from "@/components/dev/fixture-draft-requests";
 import { FIXTURE_NOW } from "@/components/dev/mail-fixture-builders";
 import {
+  editArchive,
   editLabel,
   editOverride,
   NO_EDITS,
@@ -16,13 +17,16 @@ import { MailPreviewToolbar } from "@/components/dev/mail-preview-toolbar";
 import { useFixtureDraftActions } from "@/components/dev/use-fixture-draft-actions";
 import { MailScreen } from "@/components/mail/mail-screen";
 import { useMailNavigate } from "@/mail/mail-navigation";
+import type { ComposeTarget } from "@/mail/mail-search";
 import type { MailView } from "@/mail/mail-view";
 
 export function MailPreview({
+  compose,
   state,
   threadId,
   view,
 }: {
+  readonly compose: ComposeTarget | null;
   readonly state: FixtureState;
   readonly threadId: string | null;
   readonly view: MailView;
@@ -38,6 +42,9 @@ export function MailPreview({
     <>
       <MailScreen
         actions={{
+          archive: (threadId) =>
+            setEdits((current) => editArchive(current, threadId)),
+          archiveFailed: false,
           connect: () => undefined,
           connectError:
             state === "disconnected"
@@ -52,15 +59,16 @@ export function MailPreview({
             setEdits((current) =>
               editLabel(current, detail.sender.email, labelId, choice)
             ),
-          setOverride: (detail, override) => {
+          setOverride: (thread, override) => {
             setEdits((current) =>
-              editOverride(current, detail.sender.email, override)
+              editOverride(current, thread.fromEmail, override)
             );
             if (override?._tag === "SkipInbox") {
               navigate({ thread: undefined });
             }
           },
         }}
+        compose={compose}
         inbox={fixtureInbox(state, view, edits)}
         now={FIXTURE_NOW}
         thread={fixtureThread(state, threadId, edits)}

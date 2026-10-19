@@ -36,7 +36,7 @@ export function TabChipMenu({ detail }: { readonly detail: ThreadDetail }) {
           {MOVE_TARGETS.map((tab) => (
             <DropdownMenuItem
               key={tab}
-              onClick={() => setOverride(detail, { _tag: "Move", tab })}
+              onClick={() => setOverride(detail.thread, { _tag: "Move", tab })}
             >
               <span className="flex size-4 items-center justify-center">
                 <TabDot tab={tab} />
@@ -49,7 +49,7 @@ export function TabChipMenu({ detail }: { readonly detail: ThreadDetail }) {
         {sender.override ? (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => setOverride(detail, null)}>
+            <DropdownMenuItem onClick={() => setOverride(detail.thread, null)}>
               <span className="size-4" />
               Let Avazal decide
             </DropdownMenuItem>

@@ -55,8 +55,9 @@ export const counterpart = (
 export const participants = (messages: readonly ThreadMessage[]) => {
   const seen = new Map<string, ThreadMessage>();
   for (const message of messages) {
-    if (!(message.fromOwner || seen.has(message.fromEmail))) {
-      seen.set(message.fromEmail, message);
+    const email = message.fromEmail.toLowerCase();
+    if (!(message.fromOwner || seen.has(email))) {
+      seen.set(email, message);
     }
   }
   return [...seen.values()];

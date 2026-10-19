@@ -1,0 +1,37 @@
+import { describe, expect, test } from "bun:test";
+import { ComposeDraftId } from "@avazal/schema/mail-ai";
+import { INITIAL_UI, type MailUiAction, reduceUi } from "@/mail/mail-ui-state";
+
+const run = (...actions: MailUiAction[]) =>
+  actions.reduce(reduceUi, INITIAL_UI);
+
+describe("reduceUi", () => {
+  test("toggling an overlay opens it, toggling it again closes it", () => {
+    expect([
+      run({ type: "toggleOverlay", overlay: "menu" }).overlay,
+      run(
+        { type: "toggleOverlay", overlay: "menu" },
+        { type: "toggleOverlay", overlay: "help" }
+      ).overlay,
+      run(
+        { type: "toggleOverlay", overlay: "help" },
+        { type: "toggleOverlay", overlay: "help" }
+      ).overlay,
+    ]).toEqual(["menu", "help", "none"]);
+  });
+
+  test("a created compose is adopted until the next compose starts", () => {
+    const id = ComposeDraftId.make("mcmp_1");
+    expect([
+      run({ type: "composeStarted" }, { type: "composeCreated", id }).compose,
+      run(
+        { type: "composeStarted" },
+        { type: "composeCreated", id },
+        { type: "composeStarted" }
+      ).compose,
+    ]).toEqual([
+      { adopted: id, count: 1 },
+      { adopted: null, count: 2 },
+    ]);
+  });
+});

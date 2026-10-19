@@ -1,74 +1,49 @@
 import { SidebarProvider } from "@avazal/ui/components/ui/sidebar-provider";
+import { useQuery } from "@tanstack/react-query";
 import type { CSSProperties } from "react";
-import { MailSidebar } from "@/components/mail/mail-sidebar";
-import { MailTopBar } from "@/components/mail/mail-top-bar";
-import { ReaderPane } from "@/components/mail/reader-pane";
-import { ThreadListPane } from "@/components/mail/thread-list-pane";
+import { MailCommandsProvider } from "@/components/mail/mail-commands-provider";
+import { MailFrame, type MailFrameProps } from "@/components/mail/mail-frame";
+import { MailOverlays } from "@/components/mail/mail-overlays";
+import { MailUiProvider } from "@/components/mail/mail-ui-provider";
+import { listEntries } from "@/mail/list-entries";
 import { MailActionsProvider } from "@/mail/mail-actions";
-import type { InboxState, MailActions, ThreadState } from "@/mail/mail-state";
-import { type MailView, viewLabel } from "@/mail/mail-view";
-import { useMailShortcuts } from "@/mail/use-mail-shortcuts";
+import { composeListQuery } from "@/mail/mail-queries";
+import type { MailActions } from "@/mail/mail-state";
+import { isFolderView } from "@/mail/mail-view";
 
 const SIDEBAR_STYLE = { "--sidebar-width": "232px" } as CSSProperties;
 
-export interface MailScreenProps {
+export interface MailScreenProps extends Omit<MailFrameProps, "composeDrafts"> {
   readonly actions: MailActions;
-  readonly inbox: InboxState;
-  readonly now: Date;
-  readonly thread: ThreadState;
-  readonly threadId: string | null;
-  readonly userName: string | null;
-  readonly view: MailView;
 }
 
-export function MailScreen({
-  actions,
-  inbox,
-  now,
-  thread,
-  threadId,
-  userName,
-  view,
-}: MailScreenProps) {
+export function MailScreen({ actions, ...frame }: MailScreenProps) {
+  const { inbox, thread, view } = frame;
   const page = inbox.status === "ready" ? inbox.page : null;
-  const label = viewLabel(view, page?.labels ?? []);
-  useMailShortcuts({ threads: page?.threads ?? [], threadId });
+  const detail = thread.status === "ready" ? thread.detail : null;
+  const inDrafts = isFolderView(view);
+  const { data } = useQuery(composeListQuery(inDrafts));
+  const composeDrafts = inDrafts ? (data ?? []) : [];
+  const threads = page?.threads ?? [];
+  const entries = listEntries(threads, composeDrafts);
   return (
     <MailActionsProvider actions={actions}>
-      <SidebarProvider
-        className="h-svh min-h-0 bg-background text-xs"
-        style={SIDEBAR_STYLE}
-      >
-        <MailSidebar page={page} userName={userName} view={view} />
-        <div className="flex min-w-0 flex-1 flex-col pr-2 pb-2 md:peer-data-[state=collapsed]:pl-2">
-          <MailTopBar
-            label={label}
-            mailboxes={page?.mailboxes ?? null}
-            subject={
-              thread.status === "ready" ? thread.detail.thread.subject : null
-            }
-            view={view}
-          />
-          <main className="flex min-h-0 flex-1 overflow-clip rounded-xl bg-panel shadow-panel">
-            <ThreadListPane
-              inbox={inbox}
-              label={label}
-              now={now}
-              selectedId={threadId}
-              view={view}
+      <MailUiProvider>
+        <SidebarProvider
+          className="h-svh min-h-0 bg-background text-xs"
+          style={SIDEBAR_STYLE}
+        >
+          <MailCommandsProvider detail={detail} entries={entries}>
+            <MailFrame {...frame} composeDrafts={composeDrafts} />
+            <MailOverlays
+              detail={detail}
+              entries={entries}
+              labels={page?.labels ?? []}
+              threads={threads}
             />
-            <section className="flex min-w-0 flex-1 flex-col">
-              <ReaderPane
-                label={label}
-                now={now}
-                page={page}
-                thread={thread}
-                view={view}
-              />
-            </section>
-          </main>
-        </div>
-      </SidebarProvider>
+          </MailCommandsProvider>
+        </SidebarProvider>
+      </MailUiProvider>
     </MailActionsProvider>
   );
 }

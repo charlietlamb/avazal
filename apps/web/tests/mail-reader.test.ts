@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import type { ThreadDetail, ThreadMessage } from "@avazal/schema/mail-ai";
 import { messageLayout } from "../src/mail/message-layout";
+import { participantsSummary } from "../src/mail/people";
 import { readerFooter } from "../src/mail/reader-footer";
 import { readerIntro } from "../src/mail/reader-intro";
 import { threadPosition } from "../src/mail/thread-navigation";
@@ -47,6 +48,30 @@ test("folds the middle of long threads and expands the newest", () => {
   expect(kinds([message("solo")])).toEqual(["solo"]);
 });
 
+test("an unfolded thread shows every earlier message collapsed", () => {
+  const five = ["a", "b", "c", "d", "e"].map(message);
+  const layout = messageLayout({
+    messages: five,
+    open: new Set(),
+    unfolded: true,
+  });
+  expect(
+    layout.kind === "list"
+      ? layout.entries.map((entry) => entry.kind)
+      : layout.kind
+  ).toEqual(["collapsed", "collapsed", "collapsed", "collapsed", "expanded"]);
+});
+
+test("a sender who writes with different casing counts once", () => {
+  const shouting = {
+    ...message("b"),
+    fromEmail: "Lena@HarborPM.com",
+  };
+  expect(participantsSummary([message("a"), shouting])).toBe(
+    "Lena · 2 messages"
+  );
+});
+
 const detail = (
   tab: ThreadDetail["thread"]["tab"],
   override: ThreadDetail["sender"]["override"] = null
@@ -87,10 +112,15 @@ test("offers skip inbox only outside needs reply and waiting", () => {
 
 test("summarises the selected tab when nothing is open", () => {
   const counts = { needs_reply: 4, waiting: 2, updates: 1, other: 0 };
-  expect(readerIntro("needs_reply", counts)).toEqual({
+  const intro = readerIntro("needs_reply", counts);
+  expect({
+    title: intro.title,
+    subtitle: intro.subtitle,
+    hints: intro.hints.map((hint) => hint.label),
+  }).toEqual({
     title: "4 need a reply",
     subtitle: "2 waiting on others · 1 update",
-    browsable: true,
+    hints: ["Open first", "Move down / up", "Compose", "Command menu"],
   });
   expect(readerIntro("other", counts).title).toBe("Nothing else here");
   expect(readerIntro("needs_reply", { ...counts, needs_reply: 0 }).title).toBe(

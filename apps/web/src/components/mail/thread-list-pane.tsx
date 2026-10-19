@@ -1,19 +1,29 @@
-import type { SmartLabel } from "@avazal/schema/mail-ai";
+import type { ComposeDraft, SmartLabel } from "@avazal/schema/mail-ai";
+import { FolderViewHeader } from "@/components/mail/folder-view-header";
 import { InboxTabs } from "@/components/mail/inbox-tabs";
 import { LabelViewHeader } from "@/components/mail/label-view-header";
 import { RetryMessage } from "@/components/mail/retry-message";
 import { ThreadList } from "@/components/mail/thread-list";
 import { ThreadRowSkeletons } from "@/components/mail/thread-row-skeletons";
 import type { InboxState } from "@/mail/mail-state";
-import { isLabelView, type MailView, viewEmpty } from "@/mail/mail-view";
+import {
+  isLabelView,
+  type MailView,
+  matchView,
+  viewEmpty,
+} from "@/mail/mail-view";
 
 export function ThreadListPane({
+  composeDrafts,
+  cursor,
   inbox,
   label,
   now,
   selectedId,
   view,
 }: {
+  readonly composeDrafts: readonly ComposeDraft[];
+  readonly cursor: string | null;
   readonly inbox: InboxState;
   readonly label: SmartLabel | null;
   readonly now: Date;
@@ -23,11 +33,11 @@ export function ThreadListPane({
   return (
     <aside className="flex w-[380px] shrink-0 flex-col border-border border-r">
       <header className="flex h-12 shrink-0 items-center border-border border-b px-3">
-        {isLabelView(view) ? (
-          <LabelViewHeader label={label} />
-        ) : (
-          <InboxTabs tab={view.tab} />
-        )}
+        {matchView(view, {
+          tab: (tab) => <InboxTabs tab={tab} />,
+          label: () => <LabelViewHeader label={label} />,
+          folder: (folder) => <FolderViewHeader folder={folder} />,
+        })}
       </header>
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-1.5">
         {inbox.status === "loading" ? <ThreadRowSkeletons /> : null}
@@ -38,6 +48,8 @@ export function ThreadListPane({
         ) : null}
         {inbox.status === "ready" ? (
           <ThreadList
+            composeDrafts={composeDrafts}
+            cursor={cursor}
             empty={viewEmpty(view, label)}
             now={now}
             page={inbox.page}

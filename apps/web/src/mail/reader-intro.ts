@@ -5,13 +5,43 @@ import type {
   TabCounts,
   ThreadRow,
 } from "@avazal/schema/mail-ai";
-import { isLabelView, type MailView } from "@/mail/mail-view";
+import type { CommandId } from "@/mail/keymap";
+import { type MailView, matchView } from "@/mail/mail-view";
+
+interface ReaderHint {
+  readonly commands: readonly CommandId[];
+  readonly label: string;
+}
 
 export interface ReaderIntro {
-  readonly browsable: boolean;
+  readonly hints: readonly ReaderHint[];
   readonly subtitle: string;
   readonly title: string;
 }
+
+const COMMON: readonly ReaderHint[] = [
+  { label: "Compose", commands: ["compose.open"] },
+  { label: "Command menu", commands: ["menu.toggle"] },
+];
+
+const BROWSE: readonly ReaderHint[] = [
+  { label: "Open first", commands: ["thread.open"] },
+  { label: "Move down / up", commands: ["thread.next", "thread.prev"] },
+  ...COMMON,
+];
+
+const CAUGHT_UP: readonly ReaderHint[] = [
+  { label: "View waiting", commands: ["go.waiting"] },
+  { label: "Skim updates", commands: ["go.updates"] },
+  ...COMMON,
+];
+
+const ELSEWHERE: readonly ReaderHint[] = [
+  { label: "Go to inbox", commands: ["go.inbox"] },
+  ...COMMON,
+];
+
+const browseWhen = (count: number) => (count > 0 ? BROWSE : ELSEWHERE);
 
 const plural = (count: number, one: string, many: string) =>
   `${count} ${count === 1 ? one : many}`;
@@ -31,12 +61,12 @@ const INTROS: Record<Tab, (counts: TabCounts, drafts: number) => ReaderIntro> =
         ? {
             title: "You're all caught up",
             subtitle: elsewhere(counts),
-            browsable: false,
+            hints: CAUGHT_UP,
           }
         : {
             title: `${counts.needs_reply} need${counts.needs_reply === 1 ? "s" : ""} a reply`,
             subtitle: needsReplySubtitle(counts, drafts),
-            browsable: true,
+            hints: BROWSE,
           },
     waiting: (counts) => ({
       title:
@@ -44,7 +74,7 @@ const INTROS: Record<Tab, (counts: TabCounts, drafts: number) => ReaderIntro> =
           ? "Not waiting on anyone"
           : `Waiting on ${plural(counts.waiting, "reply", "replies")}`,
       subtitle: "Threads you replied to more than 2 days ago",
-      browsable: counts.waiting > 0,
+      hints: browseWhen(counts.waiting),
     }),
     updates: (counts) => ({
       title:
@@ -52,7 +82,7 @@ const INTROS: Record<Tab, (counts: TabCounts, drafts: number) => ReaderIntro> =
           ? "No updates"
           : plural(counts.updates, "update", "updates"),
       subtitle: "None of these need a reply",
-      browsable: counts.updates > 0,
+      hints: browseWhen(counts.updates),
     }),
     other: (counts) => ({
       title:
@@ -60,7 +90,7 @@ const INTROS: Record<Tab, (counts: TabCounts, drafts: number) => ReaderIntro> =
           ? "Nothing else here"
           : plural(counts.other, "other thread", "other threads"),
       subtitle: "Mail that might not need you",
-      browsable: counts.other > 0,
+      hints: browseWhen(counts.other),
     }),
   };
 
@@ -69,10 +99,11 @@ export const readerIntro = (tab: Tab, counts: TabCounts, drafts = 0) =>
 
 const REVIEWABLE = new Set(["Ready", "Stale"]);
 
+export const hasDraftToReview = (thread: ThreadRow) =>
+  thread.draft !== undefined && REVIEWABLE.has(thread.draft.status);
+
 export const draftsToReview = (threads: readonly ThreadRow[]) =>
-  threads.filter(
-    (thread) => thread.draft && REVIEWABLE.has(thread.draft.status)
-  ).length;
+  threads.filter(hasDraftToReview).length;
 
 const labelIntro = (label: SmartLabel, count: number): ReaderIntro => ({
   title:
@@ -80,19 +111,27 @@ const labelIntro = (label: SmartLabel, count: number): ReaderIntro => ({
       ? `Nothing labeled ${label.name}`
       : `${plural(count, "thread", "threads")} in ${label.name}`,
   subtitle: "Avazal applies this label from your description",
-  browsable: count > 0,
+  hints: browseWhen(count),
+});
+
+const draftsIntro = (count: number): ReaderIntro => ({
+  title: count === 0 ? "No drafts" : plural(count, "draft", "drafts"),
+  subtitle: "Replies Avazal wrote and messages you started",
+  hints: browseWhen(count),
 });
 
 export const viewIntro = (
   view: MailView,
   label: SmartLabel | null,
-  page: InboxPage | null
+  page: InboxPage | null,
+  composeCount = 0
 ): ReaderIntro | null => {
   if (!page?.mailboxes.length) {
     return null;
   }
-  if (!isLabelView(view)) {
-    return readerIntro(view.tab, page.counts, draftsToReview(page.threads));
-  }
-  return label ? labelIntro(label, page.threads.length) : null;
+  return matchView<ReaderIntro | null>(view, {
+    tab: (tab) => readerIntro(tab, page.counts, draftsToReview(page.threads)),
+    label: () => (label ? labelIntro(label, page.threads.length) : null),
+    folder: () => draftsIntro(page.threads.length + composeCount),
+  });
 };

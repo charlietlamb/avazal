@@ -51,6 +51,16 @@ test("formats list and message times against today", () => {
   ).toBe("Oct 10 – 14");
 });
 
+test("a day range across months names both months", () => {
+  expect(
+    dayRange(
+      new Date("2026-10-31T11:00:00Z"),
+      new Date("2026-11-01T09:00:00Z"),
+      UTC
+    )
+  ).toBe("Oct 31 – Nov 1");
+});
+
 test("describes typical reply habits", () => {
   expect(typicalReply(null)).toBeNull();
   expect(typicalReply(0.5)).toBe("usually replies within an hour");
