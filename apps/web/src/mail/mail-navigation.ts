@@ -27,10 +27,19 @@ export const patchSearch =
     return { ...prev, thread: target.thread };
   };
 
+const patchAll =
+  (targets: readonly MailTarget[]) =>
+  <Search extends object>(prev: Search) =>
+    targets.reduce<object>(
+      (search, target) => patchSearch(target)(search),
+      prev
+    );
+
 export function useMailNavigate() {
   const navigate = useNavigate();
   return useCallback(
-    (target: MailTarget) => navigate({ to: ".", search: patchSearch(target) }),
+    (...targets: readonly MailTarget[]) =>
+      navigate({ to: ".", search: patchAll(targets) }),
     [navigate]
   );
 }

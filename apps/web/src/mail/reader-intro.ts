@@ -19,18 +19,25 @@ export interface ReaderIntro {
   readonly title: string;
 }
 
+const COMMON: readonly ReaderHint[] = [
+  { label: "Command menu", commands: ["menu.toggle"] },
+];
+
 const BROWSE: readonly ReaderHint[] = [
   { label: "Open first", commands: ["thread.open"] },
   { label: "Move down / up", commands: ["thread.next", "thread.prev"] },
+  ...COMMON,
 ];
 
 const CAUGHT_UP: readonly ReaderHint[] = [
   { label: "View waiting", commands: ["go.waiting"] },
   { label: "Skim updates", commands: ["go.updates"] },
+  ...COMMON,
 ];
 
 const ELSEWHERE: readonly ReaderHint[] = [
   { label: "Go to inbox", commands: ["go.inbox"] },
+  ...COMMON,
 ];
 
 const browseWhen = (count: number) => (count > 0 ? BROWSE : ELSEWHERE);

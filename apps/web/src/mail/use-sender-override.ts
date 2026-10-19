@@ -1,11 +1,11 @@
-import type { SenderOverride, ThreadDetail } from "@avazal/schema/mail-ai";
+import type { SenderOverride, ThreadRow } from "@avazal/schema/mail-ai";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { putSenderOverride } from "@/mail/mail-api";
 import { refreshMail } from "@/mail/mail-queries";
 
 interface OverrideInput {
-  readonly detail: ThreadDetail;
   readonly override: SenderOverride | null;
+  readonly thread: ThreadRow;
 }
 
 export function useSenderOverride({
@@ -15,9 +15,9 @@ export function useSenderOverride({
 }) {
   const queryClient = useQueryClient();
   const mutation = useMutation({
-    mutationFn: ({ detail, override }: OverrideInput) =>
-      putSenderOverride(detail.sender.email, {
-        accountId: detail.thread.accountId,
+    mutationFn: ({ thread, override }: OverrideInput) =>
+      putSenderOverride(thread.fromEmail, {
+        accountId: thread.accountId,
         override,
       }),
     onSuccess: (_, { override }) => {
@@ -30,7 +30,7 @@ export function useSenderOverride({
   return {
     failed: mutation.isError,
     pending: mutation.isPending,
-    setOverride: (detail: ThreadDetail, override: SenderOverride | null) =>
-      mutation.mutate({ detail, override }),
+    setOverride: (thread: ThreadRow, override: SenderOverride | null) =>
+      mutation.mutate({ thread, override }),
   };
 }

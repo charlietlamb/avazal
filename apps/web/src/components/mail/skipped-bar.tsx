@@ -13,7 +13,7 @@ export function SkippedBar({ detail }: { readonly detail: ThreadDetail }) {
       </span>
       <Button
         disabled={overridePending}
-        onClick={() => setOverride(detail, null)}
+        onClick={() => setOverride(detail.thread, null)}
         size="mail"
         variant="line"
       >

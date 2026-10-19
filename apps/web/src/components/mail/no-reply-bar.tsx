@@ -14,7 +14,7 @@ export function NoReplyBar({ detail }: { readonly detail: ThreadDetail }) {
       <Button
         className="min-w-0"
         disabled={overridePending}
-        onClick={() => setOverride(detail, { _tag: "SkipInbox" })}
+        onClick={() => setOverride(detail.thread, { _tag: "SkipInbox" })}
         size="mail"
         variant="line"
       >

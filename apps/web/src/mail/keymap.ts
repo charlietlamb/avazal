@@ -155,6 +155,8 @@ export type CommandId = keyof typeof KEYMAP;
 
 export const keysFor = (id: CommandId) => KEYMAP[id].keys;
 
+export const labelFor = (id: CommandId) => KEYMAP[id].label;
+
 const ENTRIES = Object.entries(KEYMAP) as [CommandId, Binding][];
 
 export const bindingsByGroup = (group: KeyGroup) =>

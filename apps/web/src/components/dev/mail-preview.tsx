@@ -52,9 +52,9 @@ export function MailPreview({
             setEdits((current) =>
               editLabel(current, detail.sender.email, labelId, choice)
             ),
-          setOverride: (detail, override) => {
+          setOverride: (thread, override) => {
             setEdits((current) =>
-              editOverride(current, detail.sender.email, override)
+              editOverride(current, thread.fromEmail, override)
             );
             if (override?._tag === "SkipInbox") {
               navigate({ thread: undefined });

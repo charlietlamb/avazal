@@ -5,6 +5,7 @@ import type {
   SenderOverride,
   SmartLabelId,
   ThreadDetail,
+  ThreadRow,
 } from "@avazal/schema/mail-ai";
 import type { DraftRequest } from "@/mail/draft-view";
 import type { LabelChoice } from "@/mail/thread-labels";
@@ -44,7 +45,7 @@ export interface MailActions {
     choice: LabelChoice
   ) => void;
   readonly setOverride: (
-    detail: ThreadDetail,
+    thread: ThreadRow,
     override: SenderOverride | null
   ) => void;
 }

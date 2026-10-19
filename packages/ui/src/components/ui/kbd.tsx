@@ -7,7 +7,7 @@ const KBD_VARIANTS = {
   muted:
     "h-[18px] min-w-[18px] rounded px-[5px] text-[11px] leading-3 bg-key text-ink-muted",
   brand:
-    "size-4 rounded text-[11px] leading-3 bg-brand-key text-primary-foreground",
+    "size-4 rounded text-[11px] leading-3 bg-brand-key text-brand-key-foreground",
 } as const;
 
 export function Kbd({
