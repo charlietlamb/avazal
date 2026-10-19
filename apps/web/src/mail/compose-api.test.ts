@@ -13,12 +13,22 @@ describe("composeProblem", () => {
         failed(400, { _tag: "InvalidRecipients", invalid: ["bad@", "x"] })
       ),
       composeProblem(failed(400, { _tag: "InvalidRecipients", invalid: [] })),
+      composeProblem(
+        failed(422, { _tag: "InvalidSender", email: "pending@acme.test" })
+      ),
+      composeProblem(failed(422, { _tag: "InvalidSendTime", reason: "past" })),
+      composeProblem(
+        failed(422, { _tag: "InvalidSendTime", reason: "tooFar" })
+      ),
       composeProblem(failed(404, null)),
       composeProblem(failed(500, null)),
     ]).toEqual([
       "Connect Gmail to write and send mail.",
       "Gmail can't send to bad@, x.",
       "Add a recipient.",
+      "Gmail won't send from pending@acme.test. Pick another From address.",
+      "That time has passed. Pick a later one.",
+      "Pick a time in the next year.",
       "This draft is gone.",
       null,
     ]);

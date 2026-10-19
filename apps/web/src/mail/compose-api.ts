@@ -5,7 +5,11 @@ import {
 } from "@avazal/schema/attachment";
 import { InvalidRecipients, NoMailbox } from "@avazal/schema/mail";
 import { ComposeDraft, type ComposeDraftId } from "@avazal/schema/mail-ai";
-import { SendAccepted, SendOptions } from "@avazal/schema/outbox";
+import {
+  InvalidSendTime,
+  SendAccepted,
+  SendOptions,
+} from "@avazal/schema/outbox";
 import { ComposeSenders, InvalidSender } from "@avazal/schema/send-as";
 import { Option, Schema } from "effect";
 import type { ComposeInput } from "@/mail/compose-saver";
@@ -28,6 +32,7 @@ const decodeProblem = Schema.decodeUnknownOption(
     NoMailbox,
     InvalidRecipients,
     InvalidSender,
+    InvalidSendTime,
     AttachmentsTooLarge,
     InvalidAttachment
   )
@@ -106,6 +111,11 @@ export const composeProblem = (error: unknown) => {
   }
   if (problem?._tag === "InvalidAttachment") {
     return `${problem.filename} didn't finish uploading. Remove it and attach it again.`;
+  }
+  if (problem?._tag === "InvalidSendTime") {
+    return problem.reason === "past"
+      ? "That time has passed. Pick a later one."
+      : "Pick a time in the next year.";
   }
   return isNotFound(error) ? "This draft is gone." : null;
 };
