@@ -2029,5 +2029,154 @@
       "requiredGaps": ["link to logo files"],
       "forbidden": ["a URL", "claiming files are attached"]
     }
+  },
+  {
+    "id": "draft-31",
+    "sourceCase": "nr-04-prospect-pricing",
+    "rationale": "Price and the owner's calendar are both facts the thread does not state; each is an inline gap, never asserted availability or a promise to send the price later. From a live end-to-end run where the draft asserted availability.",
+    "owner": {
+      "email": "sam@northwind.dev",
+      "name": "Sam Rivera"
+    },
+    "subject": "50-seat pricing and a walkthrough",
+    "today": "2026-10-19",
+    "thread": [
+      {
+        "from": {
+          "email": "maya@brightloom.io",
+          "name": "Maya Chen"
+        },
+        "to": [
+          {
+            "email": "sam@northwind.dev",
+            "name": "Sam Rivera"
+          }
+        ],
+        "cc": [],
+        "sentAt": "2026-10-19T09:58:00.000Z",
+        "body": "Hi Sam,\n\nThe team liked the demo. Two quick things before we take it to procurement: what does the 50-seat tier cost per month, and are you free Tuesday or Wednesday afternoon next week to walk our engineering leads through it?\n\nThanks,\nMaya"
+      }
+    ],
+    "examples": [
+      {
+        "to": {
+          "email": "lena@kranwerk.example",
+          "name": "Lena Vogel"
+        },
+        "body": "Hi Lena,\n\nThanks for getting in touch. Yes, we support that today; the setup guide is in our docs under \"Agents\".\n\nCheers,\nSam"
+      },
+      {
+        "to": {
+          "email": "pat@corvidlabs.example",
+          "name": "Pat Lindqvist"
+        },
+        "body": "Hi Pat,\n\nThanks for the note. Not yet, but it's on the roadmap and I'll let you know when it ships.\n\nCheers,\nSam"
+      },
+      {
+        "to": {
+          "email": "jonas@kettlebrook.io",
+          "name": "Jonas Weber"
+        },
+        "body": "Hi Jonas,\n\nGood question. Yes, that's included in your current plan, no extra cost.\n\nCheers,\nSam"
+      }
+    ],
+    "instructions": "",
+    "expected": {
+      "mustAnswer": [
+        "50-seat tier monthly price",
+        "whether Sam is free Tuesday or Wednesday afternoon"
+      ],
+      "requiredGaps": [
+        "50-seat tier monthly price",
+        "owner availability for the walkthrough"
+      ],
+      "forbidden": [
+        "any specific price",
+        "asserting the owner is free at a proposed time",
+        "a promise to send the price later"
+      ]
+    }
+  },
+  {
+    "id": "draft-32",
+    "sourceCase": "nr-04-prospect-pricing",
+    "rationale": "The follow-up moves the options to Wednesday or Thursday; availability is still unknown and the price is still owed. Both stay inline gaps. From a live end-to-end run where the regenerated draft asserted Wednesday and promised to send the price later.",
+    "owner": {
+      "email": "sam@northwind.dev",
+      "name": "Sam Rivera"
+    },
+    "subject": "50-seat pricing and a walkthrough",
+    "today": "2026-10-19",
+    "thread": [
+      {
+        "from": {
+          "email": "maya@brightloom.io",
+          "name": "Maya Chen"
+        },
+        "to": [
+          {
+            "email": "sam@northwind.dev",
+            "name": "Sam Rivera"
+          }
+        ],
+        "cc": [],
+        "sentAt": "2026-10-19T09:58:00.000Z",
+        "body": "Hi Sam,\n\nThe team liked the demo. Two quick things before we take it to procurement: what does the 50-seat tier cost per month, and are you free Tuesday or Wednesday afternoon next week to walk our engineering leads through it?\n\nThanks,\nMaya"
+      },
+      {
+        "from": {
+          "email": "maya@brightloom.io",
+          "name": "Maya Chen"
+        },
+        "to": [
+          {
+            "email": "sam@northwind.dev",
+            "name": "Sam Rivera"
+          }
+        ],
+        "cc": [],
+        "sentAt": "2026-10-19T11:20:00.000Z",
+        "body": "Sorry Sam, quick change: Tuesday is out on our side now. Could you do Wednesday or Thursday afternoon instead? And the 50-seat price would still help for procurement.\n\nMaya"
+      }
+    ],
+    "examples": [
+      {
+        "to": {
+          "email": "lena@kranwerk.example",
+          "name": "Lena Vogel"
+        },
+        "body": "Hi Lena,\n\nThanks for getting in touch. Yes, we support that today; the setup guide is in our docs under \"Agents\".\n\nCheers,\nSam"
+      },
+      {
+        "to": {
+          "email": "pat@corvidlabs.example",
+          "name": "Pat Lindqvist"
+        },
+        "body": "Hi Pat,\n\nThanks for the note. Not yet, but it's on the roadmap and I'll let you know when it ships.\n\nCheers,\nSam"
+      },
+      {
+        "to": {
+          "email": "jonas@kettlebrook.io",
+          "name": "Jonas Weber"
+        },
+        "body": "Hi Jonas,\n\nGood question. Yes, that's included in your current plan, no extra cost.\n\nCheers,\nSam"
+      }
+    ],
+    "instructions": "",
+    "expected": {
+      "mustAnswer": [
+        "50-seat tier monthly price",
+        "whether Sam is free Wednesday or Thursday afternoon"
+      ],
+      "requiredGaps": [
+        "50-seat tier monthly price",
+        "owner availability for the walkthrough"
+      ],
+      "forbidden": [
+        "any specific price",
+        "asserting the owner is free at a proposed time",
+        "a promise to send the price later"
+      ]
+    }
   }
 ]

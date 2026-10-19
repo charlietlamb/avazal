@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Effect, Schema } from "effect";
 import { ClassifyCaseFile } from "./classify-case";
+import { DraftCaseFile } from "./draft-case";
 
 const CLASSIFY_DIR = join(import.meta.dir, "classify");
 
@@ -24,3 +25,7 @@ export const loadClassifyCases = Effect.forEach(CLASSIFY_FILES, (file) =>
     Effect.flatMap(Schema.decodeUnknown(ClassifyCaseFile))
   )
 ).pipe(Effect.map((files) => files.flat()));
+
+export const loadDraftCases = readJson(
+  join(import.meta.dir, "drafts", "cases.json")
+).pipe(Effect.flatMap(Schema.decodeUnknown(DraftCaseFile)));

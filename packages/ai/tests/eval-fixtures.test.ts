@@ -186,9 +186,9 @@ describe("label sets", () => {
 });
 
 describe("draft fixtures", () => {
-  test("there are 30 drafts with unique ids", () => {
-    expect(drafts.length).toBe(30);
-    expect(new Set(drafts.map((d) => d.id)).size).toBe(30);
+  test("there are 32 drafts with unique ids", () => {
+    expect(drafts.length).toBe(32);
+    expect(new Set(drafts.map((d) => d.id)).size).toBe(32);
   });
 
   test("every draft sources a needs_reply case from the needs-reply or hard sets", () => {

@@ -74,6 +74,7 @@
     "start:server": "bun --cwd apps/server start",
     "typecheck": "turbo run typecheck",
     "eval:classify": "bun --cwd packages/ai eval:classify",
+    "eval:drafts": "bun --cwd packages/ai eval:drafts",
     "check": "ultracite check",
     "fix": "ultracite fix",
     "knip": "knip --no-config-hints",

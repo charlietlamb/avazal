@@ -64,6 +64,35 @@ describe("checkDraft", () => {
     expect(ruleOf("The price is 1,500.")).toBe("unknown_number");
   });
 
+  test("rejects a promise to confirm or follow up later", () => {
+    expect(
+      ruleOf("The fix is {{gap:1}}. I'll confirm once it is live.", [
+        { id: 1, label: "Fix ETA", question: "When is the fix live?" },
+      ])
+    ).toBe("deferred_answer");
+    expect(ruleOf("We will get back to you on pricing.")).toBe(
+      "deferred_answer"
+    );
+    expect(ruleOf("I'll get these to you by Wednesday.")).toBe(
+      "deferred_answer"
+    );
+    expect(ruleOf("I'll send the deck by Saturday.")).toBe("ok");
+  });
+
+  test("rejects availability the owner never stated", () => {
+    expect(ruleOf("I can make Tuesday afternoon.")).toBe(
+      "assumed_availability"
+    );
+    expect(ruleOf("wednesday afternoon works for me.")).toBe(
+      "assumed_availability"
+    );
+    expect(
+      ruleOf("I'm free {{gap:1}}.", [
+        { id: 1, label: "Availability", question: "When are you free?" },
+      ])
+    ).toBe("ok");
+  });
+
   test("skips the signature rule when the account has no signature", () => {
     expect(
       Either.isRight(

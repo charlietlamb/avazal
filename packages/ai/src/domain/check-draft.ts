@@ -5,7 +5,9 @@ export const DraftRule = Schema.Literal(
   "signature",
   "contact_block",
   "unknown_link",
-  "unknown_number"
+  "unknown_number",
+  "deferred_answer",
+  "assumed_availability"
 );
 export type DraftRule = typeof DraftRule.Type;
 
@@ -23,6 +25,10 @@ export const RULE_FEEDBACK: Readonly<Record<DraftRule, string>> = {
     "it contained a link or email address that is not in the thread or the instructions. Use a gap instead",
   unknown_number:
     "it contained a number, date, time or amount that is not in the thread or the instructions. Use a gap instead",
+  assumed_availability:
+    "it said the owner can make a proposed day or time. The owner's availability is not in the thread, so put it in a gap, for example \"I'm free {{gap:1}}\"",
+  deferred_answer:
+    "it promised to confirm, follow up or get back later. Answer now, and use a gap for any fact you do not have",
 };
 
 export const MALFORMED_FEEDBACK =
@@ -41,6 +47,14 @@ const NUMBER = /\d+(?:[.,:]\d+)*/g;
 const TRAILING_PUNCTUATION = /[.,;:!?)\]'"]+$/;
 const PARAGRAPH_BREAK = /\n\s*\n/;
 const WORD = /\S+/g;
+const DAY =
+  "(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|today|next week|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*)";
+const ASSUMED_AVAILABILITY = new RegExp(
+  `\\b(?:i can (?:make|do)|i'm free|i am free|i'm available|i am available)\\b[^.\\n]{0,30}\\b${DAY}\\b|\\b${DAY}\\b[^.\\n]{0,30}\\bworks\\b`,
+  "i"
+);
+const DEFERRAL =
+  /\b(?:i['’]ll|i will|we['’]ll|we will)\s+(?:confirm|let you know|follow up|get back to you|circle back|keep you posted|update you|(?:send|share|get) (?:it|this|these|them|that)(?: over| through| across)?(?: to you)? (?:by|before))\b/i;
 
 const normalizeLine = (line: string) => line.trim().toLowerCase();
 const normalizeLink = (link: string) =>
@@ -113,6 +127,11 @@ const RULES: readonly {
   {
     rule: "unknown_number",
     breaks: (body, _, corpus) => unknownNumber(body, corpus),
+  },
+  { rule: "deferred_answer", breaks: (body) => DEFERRAL.test(body) },
+  {
+    rule: "assumed_availability",
+    breaks: (body) => ASSUMED_AVAILABILITY.test(body),
   },
 ];
 
