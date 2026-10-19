@@ -18,7 +18,7 @@ export interface ReplyInput {
 const replySubject = (subject: string) =>
   REPLY_PREFIX.test(subject.trim()) ? subject.trim() : `Re: ${subject.trim()}`;
 
-const withSignature = (body: string, signature: string | null) =>
+export const withSignature = (body: string, signature: string | null) =>
   signature === null
     ? body.trimEnd()
     : `${body.trimEnd()}${SIGNATURE_DELIMITER}${signature}`;

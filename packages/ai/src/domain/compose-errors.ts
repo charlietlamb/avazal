@@ -9,3 +9,8 @@ export class SenderMailboxMissing extends Schema.TaggedError<SenderMailboxMissin
   "SenderMailboxMissing",
   {}
 ) {}
+
+export class RecipientsInvalid extends Schema.TaggedError<RecipientsInvalid>()(
+  "RecipientsInvalid",
+  { invalid: Schema.Array(Schema.String) }
+) {}

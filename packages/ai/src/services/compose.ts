@@ -1,4 +1,6 @@
 import { makeId } from "@avazal/ids";
+import type { MailAccountId } from "@avazal/mail/account";
+import { MailProvider, type ProviderError } from "@avazal/mail/mail-provider";
 import type { Session } from "@avazal/schema/mail";
 import type {
   ComposeCreate,
@@ -6,12 +8,15 @@ import type {
   ComposeDraftId,
   ComposeFields,
 } from "@avazal/schema/mail-ai";
-import { Clock, Context, Effect, Layer } from "effect";
+import { Clock, Context, Duration, Effect, Layer } from "effect";
 import {
   ComposeNotFound,
+  RecipientsInvalid,
   SenderMailboxMissing,
 } from "../domain/compose-errors";
+import { checkRecipients, composeMessage } from "../domain/compose-message";
 import { ComposeStore } from "../repositories/compose-store";
+import { MailSignatures } from "./mail-signatures";
 
 export interface ComposeShape {
   readonly create: (
@@ -32,12 +37,21 @@ export interface ComposeShape {
     id: ComposeDraftId,
     fields: ComposeFields
   ) => Effect.Effect<ComposeDraft, ComposeNotFound>;
+  readonly send: (
+    session: Session,
+    id: ComposeDraftId
+  ) => Effect.Effect<
+    void,
+    ComposeNotFound | RecipientsInvalid | SenderMailboxMissing | ProviderError
+  >;
 }
 
 export class Compose extends Context.Tag("@avazal/ai/Compose")<
   Compose,
   ComposeShape
 >() {}
+
+const SEND_LEASE = Duration.minutes(2);
 
 const now = Effect.map(Clock.currentTimeMillis, (millis) => new Date(millis));
 const newComposeId = Effect.map(makeId("mcmp"), (id) => id as ComposeDraftId);
@@ -51,6 +65,25 @@ export const ComposeLive = Layer.effect(
   Compose,
   Effect.gen(function* () {
     const store = yield* ComposeStore;
+    const provider = yield* MailProvider;
+    const signatures = yield* MailSignatures;
+
+    const deliver = (session: Session, draft: ComposeDraft) =>
+      Effect.gen(function* () {
+        const check = checkRecipients(draft);
+        if (check._tag === "Invalid") {
+          return yield* new RecipientsInvalid({ invalid: check.invalid });
+        }
+        const sender = yield* store.senderAccount(session, draft.accountId);
+        if (sender === undefined) {
+          return yield* new SenderMailboxMissing();
+        }
+        const accountId = sender as MailAccountId;
+        const signature = yield* signatures.signature(accountId);
+        yield* provider
+          .mailbox(accountId, "realtime")
+          .send(composeMessage(draft, signature));
+      });
 
     return Compose.of({
       list: (session) =>
@@ -88,6 +121,27 @@ export const ComposeLive = Layer.effect(
           );
         }).pipe(
           Effect.withSpan("Compose.save"),
+          Effect.annotateLogs({ composeId: id })
+        ),
+      send: (session, id) =>
+        Effect.gen(function* () {
+          const claimedAt = yield* now;
+          const draft = yield* store.claimSend(session, {
+            id,
+            claimedAt,
+            staleBefore: new Date(
+              claimedAt.getTime() - Duration.toMillis(SEND_LEASE)
+            ),
+          });
+          if (draft === undefined) {
+            return yield* new ComposeNotFound();
+          }
+          yield* deliver(session, draft).pipe(
+            Effect.tapError(() => store.releaseSend(id, claimedAt))
+          );
+          yield* store.finishSend(id, claimedAt);
+        }).pipe(
+          Effect.withSpan("Compose.send"),
           Effect.annotateLogs({ composeId: id })
         ),
       remove: (session, id) =>

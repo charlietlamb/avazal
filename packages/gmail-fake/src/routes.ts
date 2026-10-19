@@ -138,6 +138,7 @@ const createOutgoing = async (context: RouteContext, label: string) => {
       from: context.state.mailbox.emailAddress,
       to: outgoing.to,
       ...(outgoing.cc === undefined ? {} : { cc: outgoing.cc }),
+      ...(outgoing.bcc === undefined ? {} : { bcc: outgoing.bcc }),
       headers: outgoing.headers,
       subject: outgoing.subject,
       text: outgoing.text,

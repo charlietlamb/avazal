@@ -13,6 +13,7 @@ import {
   listCompose,
   removeCompose,
   saveCompose,
+  sendCompose,
 } from "./mail/compose";
 import {
   aiSettings,
@@ -70,6 +71,7 @@ const ComposeLive = HttpApiBuilder.group(AvazalApi, "compose", (handlers) =>
     .handle("get", getCompose)
     .handle("save", saveCompose)
     .handle("remove", removeCompose)
+    .handle("send", sendCompose)
 );
 
 const MailEventsLive = HttpApiBuilder.group(

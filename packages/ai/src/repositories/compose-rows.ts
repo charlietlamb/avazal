@@ -26,7 +26,7 @@ interface DraftRow extends Omit<ComposeFields, "to" | "cc" | "bcc"> {
   readonly updatedAt: Date;
 }
 
-const draftColumns = {
+export const draftColumns = {
   id: composeDraft.id,
   accountId: composeDraft.accountId,
   to: composeDraft.to,
@@ -40,7 +40,7 @@ const draftColumns = {
 const toComposeDraft = (row: DraftRow) =>
   new ComposeDraft({ ...row, id: row.id as ComposeDraftId });
 
-const firstDraft = (rows: readonly DraftRow[]) => {
+export const firstDraft = (rows: readonly DraftRow[]) => {
   const [row] = rows;
   return row === undefined ? undefined : toComposeDraft(row);
 };
@@ -59,7 +59,7 @@ const ownedBy = (owner: Session) =>
     eq(composeDraft.organizationId, owner.organizationId)
   );
 
-const ownedDraft = (owner: Session, id: ComposeDraftId) =>
+export const ownedDraft = (owner: Session, id: ComposeDraftId) =>
   and(ownedBy(owner), eq(composeDraft.id, id));
 
 export const listComposeDrafts = (db: Db, owner: Session) =>

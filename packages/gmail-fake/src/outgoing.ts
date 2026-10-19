@@ -4,6 +4,7 @@ const ENCODED_WORD = /=\?UTF-8\?B\?([^?]*)\?=/gi;
 const THREADING_HEADERS = ["In-Reply-To", "References"] as const;
 
 export interface OutgoingRaw {
+  readonly bcc: string | undefined;
   readonly cc: string | undefined;
   readonly headers: Readonly<Record<string, string>>;
   readonly subject: string;
@@ -34,6 +35,7 @@ export const parseOutgoing = (raw: string): OutgoingRaw => {
   return {
     to: headers.get("to") ?? "",
     cc: headers.get("cc"),
+    bcc: headers.get("bcc"),
     subject: decodeWords(headers.get("subject") ?? ""),
     headers: Object.fromEntries(
       THREADING_HEADERS.flatMap((name) => {

@@ -1,4 +1,5 @@
 export interface FakeMessageInput {
+  readonly bcc?: string;
   readonly cc?: string;
   readonly from: string;
   readonly headers?: Readonly<Record<string, string>>;
@@ -12,6 +13,7 @@ export interface FakeMessageInput {
 }
 
 export interface StoredMessage {
+  readonly bcc: string | undefined;
   readonly cc: string | undefined;
   readonly from: string;
   readonly headers: Readonly<Record<string, string>>;
@@ -79,6 +81,7 @@ export class Mailbox {
       from: input.from,
       to: input.to ?? this.emailAddress,
       cc: input.cc,
+      bcc: input.bcc,
       headers: input.headers ?? {},
       subject: input.subject,
       text: input.text,

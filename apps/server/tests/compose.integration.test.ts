@@ -2,7 +2,7 @@ import { expect } from "bun:test";
 import { DraftStore } from "@avazal/ai/draft-store";
 import { Auth } from "@avazal/auth";
 import { Database } from "@avazal/db/client";
-import { mailMessage } from "@avazal/db/schema";
+import { mailAccount, mailMessage, member, user } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/gmail-fake";
 import type { MailAccountId } from "@avazal/mail/account";
 import { NotifyMailbox } from "@avazal/mail/notify-mailbox";
@@ -77,6 +77,36 @@ const signUpWithoutMailbox = (slug: string) =>
       "http://localhost:3005"
     );
     yield* signUpWithOrganization(session, `${slug}@acme.test`);
+    return session;
+  });
+
+const OTHER_ACCOUNT = "macc_compose_other";
+
+const signUpWithMailbox = (slug: string) =>
+  Effect.gen(function* () {
+    const session = yield* signUpWithoutMailbox(slug);
+    const db = yield* Database;
+    yield* Effect.promise(async () => {
+      const [membership] = await db
+        .select({
+          userId: member.userId,
+          organizationId: member.organizationId,
+        })
+        .from(member)
+        .innerJoin(user, eq(user.id, member.userId))
+        .where(eq(user.email, `${slug}@acme.test`));
+      const now = new Date();
+      await db.insert(mailAccount).values({
+        id: OTHER_ACCOUNT,
+        organizationId: membership?.organizationId ?? "",
+        userId: membership?.userId ?? "",
+        provider: "gmail",
+        email: `${slug}@example.com`,
+        status: "Live",
+        createdAt: now,
+        updatedAt: now,
+      });
+    });
     return session;
   });
 
@@ -175,8 +205,9 @@ it.live(ApiHarness, 60_000)("compose drafts", (it) => {
           )
         ).toEqual([{ id: draftedThreadId, status: "Ready" }]);
 
-        const other = yield* connectWithSession("compose-other");
-        const otherCall = yield* apiClient(other.session);
+        const otherCall = yield* apiClient(
+          yield* signUpWithMailbox("compose-other")
+        );
         const foreignList = yield* otherCall("/v1/mail/compose");
         const foreignGet = yield* otherCall(
           `/v1/mail/compose/${first.body.id}`
@@ -193,6 +224,10 @@ it.live(ApiHarness, 60_000)("compose drafts", (it) => {
           method: "POST",
           body: JSON.stringify({ accountId, ...fields("Spoofed") }),
         });
+        const foreignOwn = yield* otherCall("/v1/mail/compose", {
+          method: "POST",
+          body: JSON.stringify(fields("Own mailbox")),
+        });
         const foreignInbox = yield* otherCall("/v1/mail/threads");
         const mailboxless = yield* apiClient(
           yield* signUpWithoutMailbox("compose-none")
@@ -208,7 +243,9 @@ it.live(ApiHarness, 60_000)("compose drafts", (it) => {
         expect(foreignRemove.status).toBe(404);
         expect(foreignAccount.status).toBe(409);
         expect(foreignAccount.body._tag).toBe("NoMailbox");
-        expect(foreignInbox.body.drafts).toBe(0);
+        expect(foreignOwn.status).toBe(201);
+        expect(foreignOwn.body.accountId).toBe(OTHER_ACCOUNT);
+        expect(foreignInbox.body.drafts).toBe(1);
         expect(noMailbox.status).toBe(409);
         expect(noMailbox.body._tag).toBe("NoMailbox");
 

@@ -89,6 +89,7 @@ const rawMessage = (message: OutgoingMessage) =>
     [
       `To: ${headerValue(message.to)}`,
       ...optionalHeader("Cc", message.cc),
+      ...optionalHeader("Bcc", message.bcc),
       `Subject: ${encodedWord(headerValue(message.subject))}`,
       ...optionalHeader("In-Reply-To", message.inReplyTo),
       ...optionalHeader("References", message.references),

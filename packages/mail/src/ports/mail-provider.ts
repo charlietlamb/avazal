@@ -82,6 +82,7 @@ export type SemanticOp =
   | "trash";
 
 export interface OutgoingMessage {
+  readonly bcc?: string;
   readonly cc?: string;
   readonly inReplyTo?: string;
   readonly providerThreadId?: string;

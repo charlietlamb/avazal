@@ -13,7 +13,7 @@ export interface RecipientMessage {
 
 const NEEDS_QUOTES = /[",;<>@()[\]\\:]/;
 
-const formatAddress = (address: Address) => {
+export const formatAddress = (address: Address) => {
   if (address.name === undefined) {
     return address.email;
   }

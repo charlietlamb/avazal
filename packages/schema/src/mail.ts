@@ -243,6 +243,12 @@ export class NoMailbox extends Schema.TaggedError<NoMailbox>()(
   HttpApiSchema.annotations({ status: 409 })
 ) {}
 
+export class InvalidRecipients extends Schema.TaggedError<InvalidRecipients>()(
+  "InvalidRecipients",
+  { invalid: Schema.Array(Schema.String) },
+  HttpApiSchema.annotations({ status: 400 })
+) {}
+
 const ComposePath = Schema.Struct({ composeId: ComposeDraftId });
 
 export class ComposeApi extends HttpApiGroup.make("compose")
@@ -275,6 +281,14 @@ export class ComposeApi extends HttpApiGroup.make("compose")
       .setPath(ComposePath)
       .addSuccess(HttpApiSchema.NoContent)
       .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.post("send", "/v1/mail/compose/:composeId/send")
+      .setPath(ComposePath)
+      .addSuccess(HttpApiSchema.NoContent)
+      .addError(HttpApiError.NotFound)
+      .addError(InvalidRecipients)
+      .addError(NoMailbox)
   )
   .middleware(Authentication) {}
 

@@ -122,7 +122,7 @@ it.layer(ProviderHarness)("GmailProviderLive over GmailFake", (it) => {
   );
 
   it.effect(
-    "sends a threaded reply with Cc and reads the default send-as signature as text",
+    "sends a threaded reply with Cc and Bcc and reads the default send-as signature as text",
     () =>
       Effect.gen(function* () {
         const fake = yield* GmailFake;
@@ -137,6 +137,7 @@ it.layer(ProviderHarness)("GmailProviderLive over GmailFake", (it) => {
         const sent = yield* mailbox.send({
           to: "Maya <maya@fund.example>",
           cc: "sam@acme.test",
+          bcc: "audit@acme.test",
           subject: "Re: Térm sheet",
           text: "Yes.",
           providerThreadId: "thread-7",
@@ -144,9 +145,11 @@ it.layer(ProviderHarness)("GmailProviderLive over GmailFake", (it) => {
           references: "<m1@acme.test> <m2@fund.example>",
         });
         const [stored] = yield* mailbox.fetchMessages([sent.providerMessageId]);
+        const outbound = (yield* fake.sent()).at(-1);
 
         expect(before).toBe(null);
         expect(yield* mailbox.signature()).toBe("Olive\nAcme");
+        expect(outbound?.bcc).toBe("audit@acme.test");
         expect(sent.providerThreadId).toBe("thread-7");
         expect({
           to: stored?.to,

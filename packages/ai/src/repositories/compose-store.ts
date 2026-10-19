@@ -16,18 +16,36 @@ import {
   saveComposeDraft,
   senderAccount,
 } from "./compose-rows";
+import {
+  type ComposeSendClaim,
+  claimComposeSend,
+  finishComposeSend,
+  releaseComposeSend,
+} from "./compose-send-claims";
 
 export interface ComposeStoreShape {
+  readonly claimSend: (
+    owner: Session,
+    claim: ComposeSendClaim
+  ) => Effect.Effect<ComposeDraft | undefined>;
   readonly count: (owner: Session) => Effect.Effect<number>;
   readonly find: (
     owner: Session,
     id: ComposeDraftId
   ) => Effect.Effect<ComposeDraft | undefined>;
+  readonly finishSend: (
+    id: ComposeDraftId,
+    claimedAt: Date
+  ) => Effect.Effect<void>;
   readonly insert: (
     owner: Session,
     draft: NewComposeDraft
   ) => Effect.Effect<ComposeDraft>;
   readonly list: (owner: Session) => Effect.Effect<readonly ComposeDraft[]>;
+  readonly releaseSend: (
+    id: ComposeDraftId,
+    claimedAt: Date
+  ) => Effect.Effect<void>;
   readonly remove: (
     owner: Session,
     id: ComposeDraftId
@@ -79,6 +97,18 @@ export const ComposeStoreLive = Layer.effect(
         ),
       save: (owner, id, fields, now) =>
         query("save", () => saveComposeDraft(db, owner, id, fields, now)).pipe(
+          Effect.annotateLogs({ composeId: id })
+        ),
+      claimSend: (owner, claim) =>
+        query("claimSend", () => claimComposeSend(db, owner, claim)).pipe(
+          Effect.annotateLogs({ composeId: claim.id })
+        ),
+      releaseSend: (id, claimedAt) =>
+        query("releaseSend", () => releaseComposeSend(db, id, claimedAt)).pipe(
+          Effect.annotateLogs({ composeId: id })
+        ),
+      finishSend: (id, claimedAt) =>
+        query("finishSend", () => finishComposeSend(db, id, claimedAt)).pipe(
           Effect.annotateLogs({ composeId: id })
         ),
       remove: (owner, id) =>

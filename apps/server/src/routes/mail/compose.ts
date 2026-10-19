@@ -1,5 +1,9 @@
 import { Compose } from "@avazal/ai/compose";
-import { CurrentSession, NoMailbox } from "@avazal/schema/mail";
+import {
+  CurrentSession,
+  InvalidRecipients,
+  NoMailbox,
+} from "@avazal/schema/mail";
 import type {
   ComposeCreate,
   ComposeDraftId,
@@ -62,5 +66,21 @@ export const removeCompose = ({ path }: ComposeCall) =>
   }).pipe(
     Effect.catchTag("ComposeNotFound", notFound),
     Effect.withSpan("ComposeApi.remove"),
+    Effect.annotateLogs({ composeId: path.composeId })
+  );
+
+export const sendCompose = ({ path }: ComposeCall) =>
+  Effect.gen(function* () {
+    yield* (yield* Compose).send(yield* CurrentSession, path.composeId);
+  }).pipe(
+    Effect.catchTags({
+      ComposeNotFound: notFound,
+      RecipientsInvalid: ({ invalid }) => new InvalidRecipients({ invalid }),
+      SenderMailboxMissing: () => new NoMailbox(),
+      RateLimited: Effect.die,
+      AuthRevoked: Effect.die,
+      Transient: Effect.die,
+    }),
+    Effect.withSpan("ComposeApi.send"),
     Effect.annotateLogs({ composeId: path.composeId })
   );
