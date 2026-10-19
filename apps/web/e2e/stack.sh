@@ -1,0 +1,107 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
+RUN="${E2E_RUN:-e2e$$}"
+SERVER_PORT="${E2E_SERVER_PORT:-3073}"
+WEB_PORT="${E2E_WEB_PORT:-3075}"
+WORK="$(mktemp -d)"
+ADMIN_URL="postgres://postgres:postgres@127.0.0.1:5433/postgres"
+DB_URL="postgres://postgres:postgres@127.0.0.1:5433/$RUN"
+LOCALSTACK="http://127.0.0.1:4566"
+PIDS=()
+
+aws_local() {
+  AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test \
+    aws --endpoint-url "$LOCALSTACK" --region us-east-2 "$@"
+}
+
+cleanup() {
+  local code=$?
+  if [ "$code" -ne 0 ]; then
+    for log in server web; do
+      echo "--- $log.log" >&2
+      tail -40 "$WORK/$log.log" >&2 2>/dev/null || true
+    done
+  fi
+  for pid in "${PIDS[@]}"; do
+    pkill -TERM -P "$pid" 2>/dev/null || true
+    kill -TERM "$pid" 2>/dev/null || true
+  done
+  for queue in $(aws_local sqs list-queues --queue-name-prefix "$RUN-" \
+    --query 'QueueUrls[]' --output text 2>/dev/null); do
+    aws_local sqs delete-queue --queue-url "$queue" >/dev/null 2>&1 || true
+  done
+  if [ -z "${E2E_KEEP_DB:-}" ]; then
+    psql "$ADMIN_URL" -qc "DROP DATABASE IF EXISTS $RUN WITH (FORCE)" >/dev/null 2>&1 || true
+  fi
+  rm -rf "$WORK"
+}
+trap cleanup EXIT
+
+wait_for() {
+  local description="$1" check="$2" limit="${3:-120}"
+  for _ in $(seq 1 $((limit * 4))); do
+    if eval "$check"; then return 0; fi
+    sleep 0.25
+  done
+  echo "timed out waiting for $description" >&2
+  exit 1
+}
+
+for port in "$SERVER_PORT" "$WEB_PORT"; do
+  if lsof -nP -iTCP:"$port" -sTCP:LISTEN >/dev/null 2>&1; then
+    echo "port $port is already in use" >&2
+    exit 1
+  fi
+done
+
+cd "$ROOT"
+if ! { psql "$ADMIN_URL" -qAtc "SELECT 1" >/dev/null 2>&1 \
+  && curl -sf "$LOCALSTACK/_localstack/health" >/dev/null; }; then
+  docker compose up -d --wait postgres localstack >/dev/null
+fi
+if [ -z "${E2E_KEEP_DB:-}" ]; then
+  psql "$ADMIN_URL" -qc "DROP DATABASE IF EXISTS $RUN WITH (FORCE)" >/dev/null
+fi
+if [ -z "$(psql "$ADMIN_URL" -qAtc "SELECT 1 FROM pg_database WHERE datname = '$RUN'")" ]; then
+  psql "$ADMIN_URL" -qc "CREATE DATABASE $RUN"
+fi
+DATABASE_URL="$DB_URL" bun run db:migrate >"$WORK/migrate.log" 2>&1
+
+AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test QUEUE_PREFIX="$RUN" \
+  SQS_CLI="aws --endpoint-url $LOCALSTACK --region us-east-2 sqs" \
+  bash docker/localstack/create-queues.sh
+QUEUES="$LOCALSTACK/000000000000/$RUN"
+MAIL_QUEUE_URL="$QUEUES-sync.fifo"
+AI_QUEUE_URL="$QUEUES-ai"
+AI_BACKFILL_QUEUE_URL="$QUEUES-ai-backfill"
+OUTBOX_QUEUE_URL="$QUEUES-outbox"
+
+export DATABASE_URL="$DB_URL"
+export BETTER_AUTH_SECRET="e2e-secret-e2e-secret-e2e-secret-e2e"
+export BETTER_AUTH_URL="http://127.0.0.1:$WEB_PORT"
+export AUTH_SERVER_URL="http://127.0.0.1:$SERVER_PORT"
+export AUTH_TRUSTED_ORIGINS="http://127.0.0.1:$WEB_PORT"
+export GOOGLE_CLIENT_ID=e2e GOOGLE_CLIENT_SECRET=e2e
+export ANTHROPIC_API_KEY=e2e-unused TYPESAFE_API_KEY=e2e-unused
+export GMAIL_PUBSUB_TOPIC=projects/e2e/topics/gmail
+export AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_REGION=us-east-2
+export AWS_ENDPOINT_URL_SQS="$LOCALSTACK" MAIL_QUEUE_URL AI_QUEUE_URL
+export AI_BACKFILL_QUEUE_URL OUTBOX_QUEUE_URL
+export MAIL_QUEUE_WAIT_SECONDS=1 OUTBOX_QUEUE_WAIT_SECONDS=1 AI_QUEUE_WAIT_SECONDS=1
+export MAIL_UNDO_SECONDS="${E2E_UNDO_SECONDS:-2}"
+export WORKER_ENABLED=true MAIL_LOCAL_SCHEDULES=false DEV_SANDBOX=true
+export HOST=127.0.0.1 PORT="$SERVER_PORT"
+export E2E_WEB_URL="http://127.0.0.1:$WEB_PORT"
+
+bun run apps/server/src/server.ts >"$WORK/server.log" 2>&1 &
+PIDS+=($!)
+wait_for "server" "curl -sf http://127.0.0.1:$SERVER_PORT/healthz >/dev/null" 60
+
+(cd apps/web && PORT="$WEB_PORT" exec bun x vite dev --host 127.0.0.1 --port "$WEB_PORT" --strictPort >"$WORK/web.log" 2>&1) &
+PIDS+=($!)
+wait_for "web" "curl -sf $E2E_WEB_URL/ >/dev/null" 120
+
+echo "stack ready web=$E2E_WEB_URL server=$AUTH_SERVER_URL db=$RUN"
+"$@"

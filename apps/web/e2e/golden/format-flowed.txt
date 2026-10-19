@@ -1,0 +1,14 @@
+Hi Charlie,
+
+Following up on the pricing page. I think the annual toggle should default to monthly, since most
+of our pilots start on monthly and switch later.
+
+Two smaller notes:
+- the FAQ link is broken
+- the footer still says 2025
+
+> Can you send notes on the pricing page by Friday? We want to ship it next week.
+
+From the team: thanks for the fast turnaround.
+Sarah Kim
+Harbor PM

@@ -41,6 +41,10 @@ bun dev
 
 `bun run test` runs unit tests. `bun run test:integration` starts Postgres and LocalStack from `docker-compose.yml`, runs every `*.integration.test.ts` file, and fails if any test database or queue is left behind.
 
+`bun run test:e2e` runs the Playwright suite in `apps/web/e2e` against a throwaway stack. `stack.sh` creates its own database and queues, starts the server on 127.0.0.1:3073 and the web app on 127.0.0.1:3075 with the dev sandbox on, signs in with "Use test org", and tears everything down afterwards. It needs Postgres and LocalStack running (`bun run db:up`) plus `psql` and the AWS CLI. Override the ports with `E2E_SERVER_PORT` and `E2E_WEB_PORT`, and keep the database with `E2E_KEEP_DB=1 E2E_RUN=<name>`. Pass Playwright flags after `--`, for example `bun run test:e2e -- specs/03-comparison.spec.ts`.
+
+The comparison suite renders every email in the seeded corpus (`apps/server/src/dev/seed/cases/rendering-*.ts`). It checks the visible lines, read from layout and not `innerText`, against `apps/web/e2e/golden/<email>.txt`. Light and dark screenshots for a few key emails live in `apps/web/e2e/visual`. They are recorded on macOS, so the visual spec skips on other platforms unless `E2E_VISUAL=1`. After an intended change, run with `-- --update-snapshots` and review the golden diff before committing it.
+
 ## Apps
 
 - `apps/server` — Effect HTTP server with health and authentication routes

@@ -1,0 +1,13 @@
+Deploy failed on main at 4fe70a1. Last lines of the log:
+
+
+$ bun run build
+  apps/web build
+    vite v7.1.12 building for production...
+error: Could not resolve "@/mail/message-html"
+    at src/components/mail/message-body.tsx:3:30
+
+exit code 1
+
+
+View run

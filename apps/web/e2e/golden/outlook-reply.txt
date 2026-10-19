@@ -1,0 +1,9 @@
+Hi Charlie,
+
+Thanks for sending the security questionnaire. Our IT team has two follow-ups:
+
+1.    Where is data stored at rest?
+2.    Do you support SSO through Azure AD?
+
+Kind regards,
+Sarah

@@ -8,9 +8,12 @@
         "src/router.tsx",
         "src/routes/**/*.ts",
         "src/routes/**/*.tsx",
-        "vite.config.ts"
+        "vite.config.ts",
+        "e2e/playwright.config.ts",
+        "e2e/global-setup.ts",
+        "e2e/specs/**/*.spec.ts"
       ],
-      "project": "src/**",
+      "project": ["src/**", "e2e/**"],
       "ignore": ["src/routeTree.gen.ts"]
     },
     "packages/ui": {

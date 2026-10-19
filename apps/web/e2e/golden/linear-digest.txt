@@ -1,0 +1,26 @@
+Weekly digest for Avazal
+Cycle 42 · Oct 13 – Oct 19
+
+
+
+Completed
+
+AVA-881 Render HTML mail in a sandboxed frame
+
+
+
+AVA-874 Decode snippets at the Gmail edge
+
+
+
+AVA-866 Keyboard flow for archive
+
+
+
+In review
+
+AVA-890 Outbox retries
+
+
+
+12 issues completed, 3 in review and 5 started this week.

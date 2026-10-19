@@ -16,3 +16,7 @@ build
 *.tsbuildinfo
 .vercel
 .claude/worktrees/
+apps/web/e2e/.auth/
+apps/web/test-results/
+test-results/
+playwright-report/

@@ -1,0 +1,15 @@
+Charlie,
+
+I read through the retention policy draft this morning. Overall it is in
+good shape, but section 4 needs work before we send it to Northwind. The
+wording around deletion windows is ambiguous, and their counsel will ask
+whether backups are covered by the thirty day promise.
+
+Suggested change:
+
+  "Customer data, including backups, is deleted within thirty days of
+  account closure."
+
+Happy to talk it through tomorrow.
+
+Tom
