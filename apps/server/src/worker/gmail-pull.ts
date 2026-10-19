@@ -1,4 +1,3 @@
-import { readFile } from "node:fs/promises";
 import { GmailNotification, NotifyMailbox } from "@avazal/mail/notify-mailbox";
 import {
   HttpClient,
@@ -53,7 +52,7 @@ const decodeNotification = Schema.decodeUnknownOption(
 
 export interface GmailPullConfigShape {
   readonly apiUrl: string;
-  readonly credentialsFile: string;
+  readonly credentials: Redacted.Redacted<string>;
   readonly subscription: string;
 }
 
@@ -66,7 +65,7 @@ export const GmailPullConfigLive = Layer.effect(
   Config.option(
     Config.all({
       subscription: Config.string("GMAIL_PULL_SUBSCRIPTION"),
-      credentialsFile: Config.string("GMAIL_PULL_CREDENTIALS_FILE"),
+      credentials: Config.redacted("GMAIL_PULL_CREDENTIALS"),
       apiUrl: Config.string("PUBSUB_API_URL").pipe(
         Config.withDefault("https://pubsub.googleapis.com")
       ),
@@ -76,18 +75,18 @@ export const GmailPullConfigLive = Layer.effect(
       Option.filter(
         (config) =>
           config.subscription.trim().length > 0 &&
-          config.credentialsFile.trim().length > 0
+          Redacted.value(config.credentials).trim().length > 0
       )
     )
   )
 );
 
-const tokenSource = (credentialsFile: string) =>
+const tokenSource = (credentials: Redacted.Redacted<string>) =>
   Effect.gen(function* () {
     const http = yield* HttpClient.HttpClient;
-    const account = yield* Effect.promise(() =>
-      readFile(credentialsFile, "utf8")
-    ).pipe(Effect.flatMap(Schema.decodeUnknown(ServiceAccount)));
+    const account = yield* Schema.decodeUnknown(ServiceAccount)(
+      Redacted.value(credentials)
+    );
     const key = yield* Effect.promise(() =>
       importPKCS8(Redacted.value(account.private_key), "RS256")
     );
@@ -135,7 +134,7 @@ const pullLoop = (config: GmailPullConfigShape) =>
   Effect.gen(function* () {
     const http = yield* HttpClient.HttpClient;
     const notify = yield* NotifyMailbox;
-    const token = yield* tokenSource(config.credentialsFile);
+    const token = yield* tokenSource(config.credentials);
     const endpoint = `${config.apiUrl}/v1/${config.subscription}`;
     const post = (action: string, body: unknown) =>
       Effect.flatMap(token, (bearer) =>

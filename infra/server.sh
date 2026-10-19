@@ -1,0 +1,306 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+REGION="${AWS_REGION:-us-east-2}"
+APP="${APP:-avazal-server}"
+CLUSTER="${CLUSTER:-avazal}"
+DOMAIN="${DOMAIN:-api.avazal.com}"
+QUEUE="${QUEUE:-mail-sync.fifo}"
+DLQ="${DLQ:-mail-sync-dlq.fifo}"
+SECRETS_PREFIX="${SECRETS_PREFIX:-avazal/server/core}"
+IMAGE_TAG="${IMAGE_TAG:-latest}"
+CONTAINER_PORT=3003
+TASK_CPU=512
+TASK_MEMORY=1024
+LOG_GROUP="/ecs/${APP}"
+SKIP_COMPUTE="${SKIP_COMPUTE:-0}"
+DRY_RUN="${DRY_RUN:-0}"
+CHANGE_LOG="$(mktemp)"
+trap 'rm -f "$CHANGE_LOG"' EXIT
+
+aws_() {
+  aws --region "$REGION" ${AWS_ENDPOINT_URL:+--endpoint-url "$AWS_ENDPOINT_URL"} "$@"
+}
+
+change() {
+  echo "$1 $2" >>"$CHANGE_LOG"
+  echo "change: $*" >&2
+  if [ "$DRY_RUN" = 1 ]; then
+    echo "dry-run-$2"
+    return 0
+  fi
+  aws_ "$@"
+}
+
+planned() {
+  [[ "$1" == dry-run-* ]]
+}
+
+note() {
+  echo "ok: $*" >&2
+}
+
+account_id() {
+  aws_ sts get-caller-identity --query Account --output text
+}
+
+ensure_queue() {
+  local name="$1" attributes="$2" url
+  if url="$(aws_ sqs get-queue-url --queue-name "$name" --query QueueUrl --output text 2>/dev/null)"; then
+    note "queue $name"
+  else
+    url="$(change sqs create-queue --queue-name "$name" --attributes "$attributes" --query QueueUrl --output text)"
+  fi
+  echo "$url"
+}
+
+queue_arn() {
+  aws_ sqs get-queue-attributes --queue-url "$1" --attribute-names QueueArn --query Attributes.QueueArn --output text
+}
+
+ensure_role() {
+  local name="$1" service="$2"
+  if aws_ iam get-role --role-name "$name" >/dev/null 2>&1; then
+    note "role $name"
+    return
+  fi
+  change iam create-role --role-name "$name" --assume-role-policy-document "{
+    \"Version\": \"2012-10-17\",
+    \"Statement\": [{\"Effect\": \"Allow\", \"Principal\": {\"Service\": \"$service\"}, \"Action\": \"sts:AssumeRole\"}]
+  }" >/dev/null
+}
+
+ensure_inline_policy() {
+  local role="$1" name="$2" document="$3" current
+  current="$(aws_ iam get-role-policy --role-name "$role" --policy-name "$name" --query PolicyDocument --output json 2>/dev/null || echo "{}")"
+  if [ "$(echo "$current" | jq -cS .)" = "$(echo "$document" | jq -cS .)" ]; then
+    note "policy $role/$name"
+    return
+  fi
+  change iam put-role-policy --role-name "$role" --policy-name "$name" --policy-document "$document"
+}
+
+ensure_managed_policy() {
+  local role="$1" arn="$2"
+  if aws_ iam list-attached-role-policies --role-name "$role" --query "AttachedPolicies[?PolicyArn=='$arn'] | length(@)" --output text 2>/dev/null | grep -qx 1; then
+    note "managed policy $arn on $role"
+    return
+  fi
+  change iam attach-role-policy --role-name "$role" --policy-arn "$arn"
+}
+
+ensure_schedule() {
+  local name="$1" expression="$2" job="$3" target_arn="$4" role_arn="$5"
+  local target
+  target="$(jq -cn \
+    --arg arn "$target_arn" --arg role "$role_arn" --arg job "$job" \
+    '{Arn: $arn, RoleArn: $role, Input: ("{\"_tag\":\"" + $job + "\",\"at\":\"<aws.scheduler.scheduled-time>\"}"), SqsParameters: {MessageGroupId: "schedules"}}')"
+  if aws_ scheduler get-schedule --name "$name" >/dev/null 2>&1; then
+    note "schedule $name"
+    return
+  fi
+  change scheduler create-schedule --name "$name" \
+    --schedule-expression "$expression" \
+    --flexible-time-window Mode=OFF \
+    --target "$target" >/dev/null
+}
+
+ensure_log_group() {
+  if aws_ logs describe-log-groups --log-group-name-prefix "$LOG_GROUP" --query "logGroups[?logGroupName=='$LOG_GROUP'] | length(@)" --output text | grep -qx 1; then
+    note "log group $LOG_GROUP"
+    return
+  fi
+  change logs create-log-group --log-group-name "$LOG_GROUP"
+  change logs put-retention-policy --log-group-name "$LOG_GROUP" --retention-in-days 30
+}
+
+ensure_security_group() {
+  local name="$1" description="$2" vpc="$3" id
+  id="$(aws_ ec2 describe-security-groups --filters "Name=group-name,Values=$name" "Name=vpc-id,Values=$vpc" --query 'SecurityGroups[0].GroupId' --output text)"
+  if [ "$id" != "None" ]; then
+    note "security group $name"
+    echo "$id"
+    return
+  fi
+  change ec2 create-security-group --group-name "$name" --description "$description" --vpc-id "$vpc" --query GroupId --output text
+}
+
+ensure_ingress() {
+  local group="$1" port="$2" source="$3" existing=0
+  planned "$group" || existing="$(aws_ ec2 describe-security-group-rules --filters "Name=group-id,Values=$group" \
+    --query "SecurityGroupRules[?IsEgress==\`false\` && FromPort==\`$port\` && (CidrIpv4=='$source' || ReferencedGroupInfo.GroupId=='$source')] | length(@)" --output text)"
+  if [ "$existing" != "0" ]; then
+    note "ingress $group:$port from $source"
+    return
+  fi
+  if [[ "$source" == */* ]]; then
+    change ec2 authorize-security-group-ingress --group-id "$group" --protocol tcp --port "$port" --cidr "$source" >/dev/null
+  else
+    change ec2 authorize-security-group-ingress --group-id "$group" --protocol tcp --port "$port" --source-group "$source" >/dev/null
+  fi
+}
+
+ensure_certificate() {
+  local arn
+  arn="$(aws_ acm list-certificates --query "CertificateSummaryList[?DomainName=='$DOMAIN'].CertificateArn | [0]" --output text)"
+  if [ "$arn" != "None" ]; then
+    note "certificate $DOMAIN"
+    echo "$arn"
+    return
+  fi
+  change acm request-certificate --domain-name "$DOMAIN" --validation-method DNS --query CertificateArn --output text
+}
+
+ensure_compute() {
+  local account="$1" queue_url="$2" execution_role="$3" task_role="$4"
+  local vpc subnets alb_sg task_sg cert_arn alb_arn tg_arn
+  vpc="$(aws_ ec2 describe-vpcs --filters Name=isDefault,Values=true --query 'Vpcs[0].VpcId' --output text)"
+  subnets="$(aws_ ec2 describe-subnets --filters "Name=vpc-id,Values=$vpc" Name=default-for-az,Values=true --query 'Subnets[].SubnetId' --output text | tr '\t' ',')"
+
+  local subnet_list
+  read -r -a subnet_list <<<"${subnets//,/ }"
+
+  alb_sg="$(ensure_security_group "${APP}-alb" "Public HTTPS to ${APP}" "$vpc")"
+  task_sg="$(ensure_security_group "${APP}-task" "ALB to ${APP} tasks" "$vpc")"
+  ensure_ingress "$alb_sg" 443 0.0.0.0/0
+  ensure_ingress "$alb_sg" 80 0.0.0.0/0
+  ensure_ingress "$task_sg" "$CONTAINER_PORT" "$alb_sg"
+
+  cert_arn="$(ensure_certificate)"
+  aws_ acm describe-certificate --certificate-arn "$cert_arn" \
+    --query 'Certificate.DomainValidationOptions[].ResourceRecord' --output table >&2 || true
+
+  alb_arn="$(aws_ elbv2 describe-load-balancers --names "$APP" --query 'LoadBalancers[0].LoadBalancerArn' --output text 2>/dev/null || true)"
+  if [ -z "$alb_arn" ] || [ "$alb_arn" = "None" ]; then
+    alb_arn="$(change elbv2 create-load-balancer --name "$APP" --type application --scheme internet-facing \
+      --security-groups "$alb_sg" --subnets "${subnet_list[@]}" --query 'LoadBalancers[0].LoadBalancerArn' --output text)"
+  else
+    note "load balancer $APP"
+  fi
+
+  tg_arn="$(aws_ elbv2 describe-target-groups --names "$APP" --query 'TargetGroups[0].TargetGroupArn' --output text 2>/dev/null || true)"
+  if [ -z "$tg_arn" ] || [ "$tg_arn" = "None" ]; then
+    tg_arn="$(change elbv2 create-target-group --name "$APP" --protocol HTTP --port "$CONTAINER_PORT" \
+      --vpc-id "$vpc" --target-type ip --health-check-path /healthz --matcher HttpCode=200 \
+      --query 'TargetGroups[0].TargetGroupArn' --output text)"
+  else
+    note "target group $APP"
+  fi
+
+  if aws_ elbv2 describe-listeners --load-balancer-arn "$alb_arn" --query 'Listeners[?Port==`443`] | length(@)' --output text 2>/dev/null | grep -qx 1; then
+    note "listener 443"
+  else
+    change elbv2 create-listener --load-balancer-arn "$alb_arn" --protocol HTTPS --port 443 \
+      --certificates "CertificateArn=$cert_arn" --ssl-policy ELBSecurityPolicy-TLS13-1-2-2021-06 \
+      --default-actions "Type=forward,TargetGroupArn=$tg_arn" >/dev/null
+  fi
+  if aws_ elbv2 describe-listeners --load-balancer-arn "$alb_arn" --query 'Listeners[?Port==`80`] | length(@)' --output text 2>/dev/null | grep -qx 1; then
+    note "listener 80"
+  else
+    change elbv2 create-listener --load-balancer-arn "$alb_arn" --protocol HTTP --port 80 \
+      --default-actions 'Type=redirect,RedirectConfig={Protocol=HTTPS,Port=443,StatusCode=HTTP_301}' >/dev/null
+  fi
+
+  if aws_ ecs describe-clusters --clusters "$CLUSTER" --query 'clusters[?status==`ACTIVE`] | length(@)' --output text | grep -qx 1; then
+    note "cluster $CLUSTER"
+  else
+    change ecs create-cluster --cluster-name "$CLUSTER" >/dev/null
+  fi
+
+  local secrets image task_definition
+  secrets="$(aws_ secretsmanager list-secrets --filters "Key=name,Values=${SECRETS_PREFIX}/" \
+    --query 'SecretList[].{name: Name, arn: ARN}' --output json \
+    | jq -c --arg prefix "${SECRETS_PREFIX}/" '[.[] | {name: (.name | ltrimstr($prefix)), valueFrom: .arn}]')"
+  image="${account}.dkr.ecr.${REGION}.amazonaws.com/${APP}:${IMAGE_TAG}"
+  task_definition="$(jq -n \
+    --arg family "$APP" --arg image "$image" --arg queue "$queue_url" --arg region "$REGION" \
+    --arg logs "$LOG_GROUP" --arg execution "$execution_role" --arg task "$task_role" \
+    --arg cpu "$TASK_CPU" --arg memory "$TASK_MEMORY" --argjson port "$CONTAINER_PORT" \
+    --argjson secrets "$secrets" '{
+      family: $family, networkMode: "awsvpc", requiresCompatibilities: ["FARGATE"],
+      cpu: $cpu, memory: $memory, executionRoleArn: $execution, taskRoleArn: $task,
+      runtimePlatform: {cpuArchitecture: "ARM64", operatingSystemFamily: "LINUX"},
+      containerDefinitions: [{
+        name: $family, image: $image, essential: true,
+        portMappings: [{containerPort: $port, protocol: "tcp"}],
+        environment: [
+          {name: "WORKER_ENABLED", value: "true"},
+          {name: "MAIL_QUEUE_URL", value: $queue},
+          {name: "AWS_REGION", value: $region}
+        ],
+        secrets: $secrets,
+        logConfiguration: {logDriver: "awslogs", options: {
+          "awslogs-group": $logs, "awslogs-region": $region, "awslogs-stream-prefix": "server"}}
+      }]
+    }')"
+
+  if aws_ ecs describe-task-definition --task-definition "$APP" >/dev/null 2>&1; then
+    note "task definition $APP (new revisions come from the deploy workflow)"
+  else
+    change ecs register-task-definition --cli-input-json "$task_definition" >/dev/null
+  fi
+
+  if aws_ ecs describe-services --cluster "$CLUSTER" --services "$APP" --query 'services[?status==`ACTIVE`] | length(@)' --output text | grep -qx 1; then
+    note "service $APP"
+  else
+    change ecs create-service --cluster "$CLUSTER" --service-name "$APP" --task-definition "$APP" \
+      --desired-count 1 --launch-type FARGATE \
+      --network-configuration "awsvpcConfiguration={subnets=[${subnets}],securityGroups=[${task_sg}],assignPublicIp=ENABLED}" \
+      --load-balancers "targetGroupArn=${tg_arn},containerName=${APP},containerPort=${CONTAINER_PORT}" \
+      --health-check-grace-period-seconds 60 \
+      --deployment-configuration 'maximumPercent=200,minimumHealthyPercent=100,deploymentCircuitBreaker={enable=true,rollback=true}' >/dev/null
+  fi
+
+  echo "load balancer DNS: $(aws_ elbv2 describe-load-balancers --load-balancer-arns "$alb_arn" --query 'LoadBalancers[0].DNSName' --output text 2>/dev/null || echo pending)" >&2
+}
+
+main() {
+  local account dlq_url dlq_arn queue_url queue_arn_value scheduler_role_arn
+  account="$(account_id)"
+
+  dlq_url="$(ensure_queue "$DLQ" '{"FifoQueue":"true","MessageRetentionPeriod":"1209600"}')"
+  dlq_arn="$(queue_arn "$dlq_url" 2>/dev/null || echo "arn:aws:sqs:${REGION}:${account}:${DLQ}")"
+  queue_url="$(ensure_queue "$QUEUE" "$(jq -cn --arg dlq "$dlq_arn" '{
+    FifoQueue: "true", ContentBasedDeduplication: "true", VisibilityTimeout: "60",
+    RedrivePolicy: ({deadLetterTargetArn: $dlq, maxReceiveCount: 5} | tojson)
+  }')")"
+  queue_arn_value="$(queue_arn "$queue_url" 2>/dev/null || echo "arn:aws:sqs:${REGION}:${account}:${QUEUE}")"
+
+  ensure_role "${APP}-task" ecs-tasks.amazonaws.com
+  ensure_inline_policy "${APP}-task" mail-queue "$(jq -cn --arg queue "$queue_arn_value" '{
+    Version: "2012-10-17",
+    Statement: [{Effect: "Allow", Resource: $queue, Action: [
+      "sqs:SendMessage", "sqs:ReceiveMessage", "sqs:DeleteMessage", "sqs:ChangeMessageVisibility"
+    ]}]
+  }')"
+
+  ensure_role "${APP}-execution" ecs-tasks.amazonaws.com
+  ensure_managed_policy "${APP}-execution" arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
+  ensure_inline_policy "${APP}-execution" read-secrets "$(jq -cn --arg arn "arn:aws:secretsmanager:${REGION}:${account}:secret:${SECRETS_PREFIX}/*" '{
+    Version: "2012-10-17",
+    Statement: [{Effect: "Allow", Action: "secretsmanager:GetSecretValue", Resource: $arn}]
+  }')"
+
+  ensure_role "${APP}-scheduler" scheduler.amazonaws.com
+  ensure_inline_policy "${APP}-scheduler" send-schedules "$(jq -cn --arg queue "$queue_arn_value" '{
+    Version: "2012-10-17",
+    Statement: [{Effect: "Allow", Action: "sqs:SendMessage", Resource: $queue}]
+  }')"
+  scheduler_role_arn="arn:aws:iam::${account}:role/${APP}-scheduler"
+  ensure_schedule "${APP}-renew-watches" "rate(1 day)" RenewWatches "$queue_arn_value" "$scheduler_role_arn"
+  ensure_schedule "${APP}-sweep-stale" "rate(5 minutes)" SweepStale "$queue_arn_value" "$scheduler_role_arn"
+
+  ensure_log_group
+
+  if [ "$SKIP_COMPUTE" = 1 ]; then
+    note "compute skipped"
+  else
+    ensure_compute "$account" "$queue_url" \
+      "arn:aws:iam::${account}:role/${APP}-execution" "arn:aws:iam::${account}:role/${APP}-task"
+  fi
+
+  echo "queue: $queue_url" >&2
+  echo "changes: $(wc -l <"$CHANGE_LOG" | tr -d ' ')" >&2
+}
+
+main "$@"

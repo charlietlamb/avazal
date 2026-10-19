@@ -5,10 +5,7 @@ on:
     branches: [main]
     paths:
       - "apps/server/**"
-      - "packages/auth/**"
-      - "packages/db/**"
-      - "packages/email/**"
-      - "packages/schema/**"
+      - "packages/**"
       - "package.json"
       - "bun.lock"
       - ".dockerignore"
@@ -22,11 +19,12 @@ concurrency:
 env:
   AWS_REGION: us-east-2
   ECR_REPO: avazal-server
-  APPRUNNER_SERVICE: avazal-server
+  ECS_CLUSTER: avazal
+  ECS_SERVICE: avazal-server
 
 jobs:
   deploy:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     permissions:
       contents: read
     steps:
@@ -43,53 +41,50 @@ jobs:
 
       - name: Build and push
         env:
-          REGISTRY: ${{ steps.ecr.outputs.registry }}
+          IMAGE: ${{ steps.ecr.outputs.registry }}/avazal-server:${{ github.sha }}
         run: |
-          docker build --platform linux/amd64 \
+          docker build --platform linux/arm64 \
             --build-arg BUILD_REVISION="${{ github.sha }}" \
             -f apps/server/Dockerfile \
-            -t "$REGISTRY/$ECR_REPO:latest" \
-            -t "$REGISTRY/$ECR_REPO:${{ github.sha }}" .
-          docker push "$REGISTRY/$ECR_REPO:latest"
-          docker push "$REGISTRY/$ECR_REPO:${{ github.sha }}"
+            -t "$IMAGE" .
+          docker push "$IMAGE"
 
-      - id: service
-        name: Find the service
-        run: |
-          ARN="$(aws apprunner list-services --region "$AWS_REGION" \
-            --query "ServiceSummaryList[?ServiceName=='$APPRUNNER_SERVICE'].ServiceArn | [0]" \
-            --output text)"
-          [ "$ARN" != "None" ] || { echo "No service named $APPRUNNER_SERVICE"; exit 1; }
-          echo "arn=$ARN" >> "$GITHUB_OUTPUT"
-
-      - name: Deploy
+      - name: Register a task definition for this commit
+        id: task
         env:
           IMAGE: ${{ steps.ecr.outputs.registry }}/avazal-server:${{ github.sha }}
         run: |
-          aws apprunner describe-service --service-arn "${{ steps.service.outputs.arn }}" \
-            --region "$AWS_REGION" --query 'Service.SourceConfiguration' --output json \
-            | jq --arg image "$IMAGE" '.ImageRepository.ImageIdentifier = $image' > source.json
-          aws apprunner update-service --service-arn "${{ steps.service.outputs.arn }}" \
-            --region "$AWS_REGION" --source-configuration file://source.json >/dev/null
+          aws ecs describe-task-definition --task-definition "$ECS_SERVICE" \
+            --query taskDefinition --output json \
+            | jq --arg image "$IMAGE" '
+                .containerDefinitions[0].image = $image
+                | del(.taskDefinitionArn, .revision, .status, .requiresAttributes,
+                      .compatibilities, .registeredAt, .registeredBy)' > task-definition.json
+          ARN="$(aws ecs register-task-definition --cli-input-json file://task-definition.json \
+            --query taskDefinition.taskDefinitionArn --output text)"
+          echo "arn=$ARN" >> "$GITHUB_OUTPUT"
 
-      - name: Wait for the deployment to settle
+      - name: Deploy
+        run: |
+          aws ecs update-service --cluster "$ECS_CLUSTER" --service "$ECS_SERVICE" \
+            --task-definition "${{ steps.task.outputs.arn }}" >/dev/null
+          aws ecs wait services-stable --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE"
+          read -r RUNNING ROLLOUT < <(aws ecs describe-services --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE" \
+            --query "services[0].deployments[?status=='PRIMARY'] | [0].[taskDefinition, rolloutState]" --output text)
+          if [ "$RUNNING" != "${{ steps.task.outputs.arn }}" ] || [ "$ROLLOUT" != "COMPLETED" ]; then
+            echo "primary deployment is $RUNNING ($ROLLOUT), expected ${{ steps.task.outputs.arn }}; ECS rolled back" >&2
+            exit 1
+          fi
+
+      - name: Check health behind the load balancer
         env:
           API_URL: ${{ vars.AVAZAL_API_URL || 'https://api.avazal.com' }}
         run: |
-          sleep 30
-          for _ in $(seq 1 40); do
-            STATUS="$(aws apprunner describe-service --service-arn "${{ steps.service.outputs.arn }}" \
-              --region "$AWS_REGION" --query 'Service.Status' --output text)"
-            echo "status: $STATUS"
-            case "$STATUS" in
-              RUNNING)
-                if curl --fail --silent --show-error --max-time 10 "$API_URL/healthz" \
-                  | jq --exit-status '.ok == true' >/dev/null; then
-                  exit 0
-                fi
-                ;;
-              CREATE_FAILED|DELETE_FAILED) exit 1 ;;
-            esac
+          for _ in $(seq 1 20); do
+            if curl --fail --silent --show-error --max-time 10 "$API_URL/healthz" \
+              | jq --exit-status '.ok == true' >/dev/null; then
+              exit 0
+            fi
             sleep 15
           done
           exit 1

@@ -1,10 +1,7 @@
 import { expect } from "bun:test";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { GmailFake } from "@avazal/gmail-fake";
 import { it } from "@avazal/testing/effect-test";
-import { Context, Effect, Layer, Option } from "effect";
+import { Context, Effect, Layer, Option, Redacted } from "effect";
 import { decodeJwt, exportPKCS8, generateKeyPair } from "jose";
 import { GmailPullConfig, GmailPullLive } from "../src/worker/gmail-pull";
 import {
@@ -75,30 +72,23 @@ const PubSubFakeLive = Layer.scopedContext(
       (server) => Effect.promise(() => server.stop(true))
     );
     const baseUrl = `http://127.0.0.1:${server.port}`;
-    const directory = yield* Effect.acquireRelease(
-      Effect.promise(() => mkdtemp(join(tmpdir(), "pubsub-"))),
-      (path) => Effect.promise(() => rm(path, { recursive: true }))
-    );
     const { privateKey } = yield* Effect.promise(() =>
       generateKeyPair("RS256", { extractable: true })
     );
-    const credentialsFile = join(directory, "service-account.json");
-    yield* Effect.promise(async () =>
-      writeFile(
-        credentialsFile,
-        JSON.stringify({
-          client_email: "gmail-pull@avazal-dev.iam.gserviceaccount.com",
-          private_key: await exportPKCS8(privateKey),
-          token_uri: `${baseUrl}/token`,
-        })
-      )
+    const privateKeyPem = yield* Effect.promise(() => exportPKCS8(privateKey));
+    const credentials = Redacted.make(
+      JSON.stringify({
+        client_email: "gmail-pull@avazal-dev.iam.gserviceaccount.com",
+        private_key: privateKeyPem,
+        token_uri: `${baseUrl}/token`,
+      })
     );
     return Context.make(PubSubFake, state).pipe(
       Context.add(
         GmailPullConfig,
         Option.some({
           subscription: "projects/avazal-dev/subscriptions/gmail-pull",
-          credentialsFile,
+          credentials,
           apiUrl: baseUrl,
         })
       )
