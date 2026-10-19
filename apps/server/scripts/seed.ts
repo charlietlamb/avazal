@@ -15,7 +15,8 @@ import { OutboxRepositoryLive } from "@avazal/mail/outbox-repository";
 import { BunRuntime } from "@effect/platform-bun";
 import { Console, Effect, Layer } from "effect";
 import { TEST_OWNER } from "../src/dev/seed/people";
-import { seedTestOrg } from "../src/dev/seed/test-org";
+import { SCENARIO_NAMES, seedScenario } from "../src/dev/seed/scenarios";
+import { seedOrgWith } from "../src/dev/seed/test-org";
 
 const DeliverabilityLive = DeliveryReportsLive.pipe(
   Layer.provide(
@@ -40,11 +41,19 @@ const SeedLive = Layer.mergeAll(
   Layer.provideMerge(DatabaseLive.pipe(Layer.provide(DatabaseConfigLive)))
 );
 
+const scenario = process.argv[2] ?? "canonical";
+const cases = seedScenario(scenario);
+if (cases === undefined) {
+  throw new Error(
+    `Unknown seed scenario ${scenario}. Pick one of ${SCENARIO_NAMES.join(", ")}.`
+  );
+}
+
 BunRuntime.runMain(
-  seedTestOrg.pipe(
+  seedOrgWith(cases).pipe(
     Effect.tap((owner) =>
       Console.log(
-        `seeded ${TEST_OWNER.email} in organization ${owner.organizationId}`
+        `seeded ${scenario} for ${TEST_OWNER.email} in organization ${owner.organizationId}`
       )
     ),
     Effect.provide(SeedLive)

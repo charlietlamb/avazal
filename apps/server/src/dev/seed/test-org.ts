@@ -28,7 +28,7 @@ import { and, eq } from "drizzle-orm";
 import { Clock, Duration, Effect, Schema } from "effect";
 import { SEED_CASES } from "./cases";
 import { TEST_ORGANIZATION, TEST_OWNER } from "./people";
-import type { Person, SeedLabel } from "./seed-case";
+import type { Person, SeedCases, SeedLabel } from "./seed-case";
 import { writeThread } from "./write-thread";
 
 const seedRecipient = (who: Person) =>
@@ -144,66 +144,69 @@ const connectSandbox = (owner: Session, now: Date) =>
     return account;
   });
 
-export const seedTestOrg = Effect.gen(function* () {
-  const now = new Date(yield* Clock.currentTimeMillis);
-  const owner = yield* upsertIdentity(now);
-  yield* resetMail(owner);
-  const account = yield* connectSandbox(owner, now);
-  const labels = yield* (yield* LabelStore).list(owner);
-  yield* (yield* DraftStore).writeSettings(
-    owner.userId,
-    { draftsEnabled: true, instructions: "" },
-    now
-  );
-  const mailbox = {
-    account,
-    owner: TEST_OWNER,
-    now,
-    labels: new Map(
-      labels.map((label) => [label.name as SeedLabel, label.id] as const)
-    ),
-  };
-  yield* Effect.forEach(SEED_CASES.threads, (thread) =>
-    writeThread(mailbox, thread)
-  );
-  const ai = yield* AiStore;
-  yield* Effect.forEach(SEED_CASES.senderOverrides, (override) =>
-    ai.writeOverride({
-      organizationId: owner.organizationId,
-      accountId: account.accountId,
-      senderEmail: override.email,
-      action: override.action,
+export const seedOrgWith = (cases: SeedCases) =>
+  Effect.gen(function* () {
+    const now = new Date(yield* Clock.currentTimeMillis);
+    const owner = yield* upsertIdentity(now);
+    yield* resetMail(owner);
+    const account = yield* connectSandbox(owner, now);
+    const labels = yield* (yield* LabelStore).list(owner);
+    yield* (yield* DraftStore).writeSettings(
+      owner.userId,
+      { draftsEnabled: true, instructions: "" },
+      now
+    );
+    const mailbox = {
+      account,
+      owner: TEST_OWNER,
       now,
-    })
-  );
-  const compose = yield* ComposeStore;
-  yield* Effect.forEach(SEED_CASES.compose, (draft) =>
-    Effect.gen(function* () {
-      yield* compose.insert(owner, {
-        id: yield* makeBrandedId(ComposeDraftId, "mcmp"),
+      labels: new Map(
+        labels.map((label) => [label.name as SeedLabel, label.id] as const)
+      ),
+    };
+    yield* Effect.forEach(cases.threads, (thread) =>
+      writeThread(mailbox, thread)
+    );
+    const ai = yield* AiStore;
+    yield* Effect.forEach(cases.senderOverrides, (override) =>
+      ai.writeOverride({
+        organizationId: owner.organizationId,
         accountId: account.accountId,
-        fields: {
-          from: null,
-          to: draft.to.map(seedRecipient),
-          cc: [],
-          bcc: [],
-          subject: draft.subject,
-          body: draft.body,
-          attachments: [],
-        },
+        senderEmail: override.email,
+        action: override.action,
         now,
-      });
-    })
-  );
-  yield* Effect.logInfo("test org seeded").pipe(
-    Effect.annotateLogs({
-      organizationId: owner.organizationId,
-      accountId: account.accountId,
-      threads: SEED_CASES.threads.length,
-    })
-  );
-  return owner;
-}).pipe(Effect.withSpan("DevSeed.seedTestOrg"));
+      })
+    );
+    const compose = yield* ComposeStore;
+    yield* Effect.forEach(cases.compose, (draft) =>
+      Effect.gen(function* () {
+        yield* compose.insert(owner, {
+          id: yield* makeBrandedId(ComposeDraftId, "mcmp"),
+          accountId: account.accountId,
+          fields: {
+            from: null,
+            to: draft.to.map(seedRecipient),
+            cc: [],
+            bcc: [],
+            subject: draft.subject,
+            body: draft.body,
+            attachments: [],
+          },
+          now,
+        });
+      })
+    );
+    yield* Effect.logInfo("test org seeded").pipe(
+      Effect.annotateLogs({
+        organizationId: owner.organizationId,
+        accountId: account.accountId,
+        threads: cases.threads.length,
+      })
+    );
+    return owner;
+  }).pipe(Effect.withSpan("DevSeed.seedTestOrg"));
+
+export const seedTestOrg = seedOrgWith(SEED_CASES);
 
 const seededOwner = Effect.gen(function* () {
   const db = yield* Database;
