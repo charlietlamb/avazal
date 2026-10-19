@@ -149,6 +149,11 @@ export function useMailCommands({
     "thread.read": markRead,
     "thread.unread": markUnread,
     "draft.focus": focusDraft,
+    "draft.leave": () => {
+      if (document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur();
+      }
+    },
     "draft.send": () => editor.current?.send(),
     "send.undo": undoSend.run,
     "sidebar.toggle": toggleSidebar,
