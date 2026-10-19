@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { refreshMail } from "@/mail/mail-queries";
+import { refreshMail, THREAD_ACTION_KEY } from "@/mail/mail-queries";
 import { outboxHint } from "@/mail/outbox-feed";
 
 const CLOCK_TICK_MS = 60_000;
@@ -13,7 +13,9 @@ export function useMailEvents() {
     const tick = setInterval(() => setNow(new Date()), CLOCK_TICK_MS);
     const refresh = () => {
       setNow(new Date());
-      refreshMail(queryClient);
+      if (queryClient.isMutating({ mutationKey: THREAD_ACTION_KEY }) === 0) {
+        refreshMail(queryClient);
+      }
     };
     const events = new EventSource("/v1/mail/events");
     events.onmessage = (message) => {
