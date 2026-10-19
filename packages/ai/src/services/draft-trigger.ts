@@ -3,7 +3,9 @@ import type { Transient } from "@avazal/mail/errors";
 import type { MailMessageId } from "@avazal/mail/events";
 import type { Session } from "@avazal/schema/mail";
 import { Clock, Context, Effect, Layer } from "effect";
+import { CostWindowsConfig, windowStart } from "../domain/cost-windows";
 import { isOpen } from "../domain/draft-write";
+import type { AiLane } from "../domain/jobs";
 import { ownerRepliedSince } from "../domain/reply-guard";
 import { latestInbound, shouldDraft } from "../domain/should-draft";
 import type { DraftContext } from "../repositories/draft-context";
@@ -15,7 +17,8 @@ export interface DraftTriggerShape {
   readonly afterClassified: (
     accountId: MailAccountId,
     threadId: string,
-    messageId: string
+    messageId: string,
+    lane: AiLane
   ) => Effect.Effect<void, Transient>;
   readonly afterOwnerSent: (
     accountId: MailAccountId,
@@ -39,10 +42,12 @@ export const DraftTriggerLive = Layer.effect(
   Effect.gen(function* () {
     const store = yield* DraftStore;
     const queue = Layer.succeed(AiQueue, yield* AiQueue);
+    const windows = yield* CostWindowsConfig;
 
     const enqueue = (
       context: DraftContext,
       messageId: string,
+      lane: AiLane,
       requestedAt?: number
     ) =>
       enqueueAiJobs([
@@ -51,9 +56,17 @@ export const DraftTriggerLive = Layer.effect(
           accountId: context.accountId,
           threadId: context.threadId,
           messageId: messageId as MailMessageId,
+          ...(lane === "realtime" ? {} : { lane }),
           ...(requestedAt === undefined ? {} : { requestedAt }),
         },
       ]).pipe(Effect.provide(queue));
+
+    const answerableSince = (lane: AiLane) =>
+      lane === "backfill"
+        ? Effect.map(Clock.currentTimeMillis, (at) =>
+            windowStart(at, windows.backfillDrafts)
+          )
+        : Effect.succeed(null);
 
     const markStale = (context: DraftContext) =>
       Effect.gen(function* () {
@@ -83,7 +96,8 @@ export const DraftTriggerLive = Layer.effect(
     const afterClassified = (
       accountId: MailAccountId,
       threadId: string,
-      messageId: string
+      messageId: string,
+      lane: AiLane
     ) =>
       Effect.gen(function* () {
         const context = yield* store.context({ accountId, threadId });
@@ -105,14 +119,19 @@ export const DraftTriggerLive = Layer.effect(
           return;
         }
         const decision = shouldDraft(
-          toDraftFacts(context, "automatic", messageId)
+          toDraftFacts(
+            context,
+            "automatic",
+            messageId,
+            yield* answerableSince(lane)
+          )
         );
         if (decision._tag === "Write") {
-          yield* enqueue(context, decision.messageId);
+          yield* enqueue(context, decision.messageId, lane);
         }
       }).pipe(
         Effect.withSpan("DraftTrigger.afterClassified"),
-        Effect.annotateLogs({ accountId, threadId, messageId })
+        Effect.annotateLogs({ accountId, threadId, messageId, lane })
       );
 
     const afterOwnerSent = (accountId: MailAccountId, threadId: string) =>
@@ -158,6 +177,7 @@ export const DraftTriggerLive = Layer.effect(
           yield* enqueue(
             context,
             decision.messageId,
+            "realtime",
             yield* Clock.currentTimeMillis
           );
         }

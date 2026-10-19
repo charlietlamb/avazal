@@ -21,7 +21,9 @@ export const AiWorkerLive = Layer.scopedDiscard(
         return Outcome.Done();
       });
 
-    yield* Effect.forkScoped(queue.consume((delivery) => run(delivery.body)));
+    yield* Effect.forEach(Object.values(queue), (lane) =>
+      Effect.forkScoped(lane.consume((delivery) => run(delivery.body)))
+    );
     yield* Effect.logInfo("ai worker polling");
   })
 );

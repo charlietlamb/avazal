@@ -52,6 +52,11 @@ export interface ChangeBatch {
   readonly synced: SyncedEvents;
 }
 
+export interface StoredMessageRef {
+  readonly id: MailMessageId;
+  readonly providerMessageId: string;
+}
+
 export interface SealedBody {
   readonly messageId: MailMessageId;
   readonly sealedHtml: string | null;
@@ -64,7 +69,7 @@ export interface MailStoreShape {
     batch: ChangeBatch,
     newIds: readonly { threadId: string; messageId: MailMessageId }[],
     now: Date
-  ) => Effect.Effect<readonly MailMessageId[]>;
+  ) => Effect.Effect<readonly StoredMessageRef[]>;
   readonly clearPendingBodies: (
     accountId: MailAccountId,
     messageIds: readonly MailMessageId[]
@@ -312,9 +317,10 @@ export const MailStoreLive = Layer.effect(
               updatedAt: now,
             })
             .where(eq(mailSyncState.accountId, account.accountId));
-          return upserted
-            .filter(({ inserted }) => inserted)
-            .map(({ id }) => id);
+          return upserted.map(({ id, providerMessageId }) => ({
+            id,
+            providerMessageId,
+          }));
         })
       ).pipe(
         Effect.withSpan("MailStore.applyChanges"),

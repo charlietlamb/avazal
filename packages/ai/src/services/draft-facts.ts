@@ -9,10 +9,15 @@ import type {
 export const toDraftFacts = (
   context: DraftContext,
   trigger: DraftTrigger,
-  answering: string
+  answering: string,
+  answerableSince: Date | null = null
 ): DraftFacts => ({
   trigger,
   answering,
+  answeringSentAt:
+    context.messages.find((message) => message.id === answering)
+      ?.internalDate ?? new Date(0),
+  answerableSince,
   ownerEmail: context.owner.email,
   draftsEnabled: context.settings.draftsEnabled,
   latestInboundTab: context.latestInboundTab,

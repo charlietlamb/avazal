@@ -18,6 +18,8 @@ const message = FastCheck.record({
 const automaticFacts = FastCheck.record({
   trigger: FastCheck.constant("automatic" as const),
   answering: FastCheck.constantFrom("m1", "m2", "m3", "m4"),
+  answeringSentAt: FastCheck.constant(new Date("2026-10-19T09:00:00Z")),
+  answerableSince: FastCheck.constant(null),
   ownerEmail: FastCheck.constant(OWNER),
   draftsEnabled: FastCheck.boolean(),
   latestInboundTab: FastCheck.option(Arbitrary.make(StoredTab), { nil: null }),

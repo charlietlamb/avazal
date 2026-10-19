@@ -20,7 +20,7 @@ import type { ReadyMessages } from "@avazal/mail/ready-messages";
 import { seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { FetchHttpClient } from "@effect/platform";
-import { Effect, Layer, Match, Redacted } from "effect";
+import { type ConfigError, Effect, Layer, Match, Redacted } from "effect";
 import { decodeAiJob } from "../src/domain/jobs";
 import { type AiStore, AiStoreLive } from "../src/repositories/ai-store";
 import { ComposeStoreLive } from "../src/repositories/compose-store";
@@ -85,22 +85,22 @@ const Foundation = Layer.mergeAll(
 );
 
 export const pipelineHarness = <E>(
-  ready: Layer.Layer<ReadyMessages, E, AiQueue | AiStore>,
+  ready: Layer.Layer<ReadyMessages, E, AiQueue | AiStore | Classifier>,
   trigger: Layer.Layer<
     DraftTrigger,
-    never,
+    ConfigError.ConfigError,
     AiQueue | DraftStore
   > = DraftTriggerLive
 ) =>
   Layer.mergeAll(
     MailSyncLive,
-    ClassifierLive,
     DraftReplyLive,
     DraftsLive,
     ReplySenderLive,
     InboxLive
   ).pipe(
     Layer.provideMerge(ready),
+    Layer.provideMerge(ClassifierLive),
     Layer.provideMerge(trigger),
     Layer.provideMerge(MailSignaturesLive),
     Layer.provideMerge(GmailProviderLive),
@@ -188,16 +188,18 @@ export const runWorkers = Effect.gen(function* () {
       })
     )
   );
-  yield* Effect.forkScoped(
-    aiQueue.consume((delivery) =>
-      Effect.gen(function* () {
-        const job = yield* decodeAiJob(delivery.body);
-        yield* Match.valueTags(job, {
-          Classify: (classify) => classifier.classify(classify),
-          Draft: (draft) => drafts.run(draft),
-        });
-        return Outcome.Done();
-      })
+  yield* Effect.forEach(Object.values(aiQueue), (lane) =>
+    Effect.forkScoped(
+      lane.consume((delivery) =>
+        Effect.gen(function* () {
+          const job = yield* decodeAiJob(delivery.body);
+          yield* Match.valueTags(job, {
+            Classify: (classify) => classifier.classify(classify),
+            Draft: (draft) => drafts.run(draft),
+          });
+          return Outcome.Done();
+        })
+      )
     )
   );
 });

@@ -3,7 +3,7 @@ import { ReadyMessages } from "@avazal/mail/ready-messages";
 import { it } from "@avazal/testing/effect-test";
 import { Effect, Layer } from "effect";
 import { ReadyMessagesLive } from "../src/services/ready-messages-live";
-import { drainAiJobs } from "./ai-jobs";
+import { drainLane } from "./ai-jobs";
 import { classify, jev, LabelHarness, scriptJev } from "./label-harness";
 import { classificationOf, deliver, seedAccount } from "./mail-seed";
 
@@ -13,7 +13,7 @@ const Harness = ReadyMessagesLive.pipe(Layer.provideMerge(LabelHarness));
 
 it.live(Harness, 60_000)("ready sweep", (it) => {
   it.effect(
-    "classifies backfilled inbound mail from the last 14 days that never got a body, from its subject and snippet",
+    "queues backfilled inbound mail from the last 7 days that never got a body on the backfill lane, from its subject and snippet",
     () =>
       Effect.gen(function* () {
         jev.reset();
@@ -50,14 +50,19 @@ it.live(Harness, 60_000)("ready sweep", (it) => {
         });
 
         const swept = yield* (yield* ReadyMessages).sweep();
-        const jobs = yield* drainAiJobs;
+        const jobs = yield* drainLane("backfill");
         for (const job of jobs) {
           yield* classify(job.accountId, job.messageId);
         }
 
         expect(swept).toBe(1);
         expect(jobs).toEqual([
-          { _tag: "Classify", accountId, messageId: backfilled },
+          {
+            _tag: "Classify",
+            accountId,
+            messageId: backfilled,
+            lane: "backfill",
+          },
         ]);
         expect(
           jev

@@ -102,7 +102,7 @@ export const makeSandboxProvider = Effect.gen(function* () {
         .pipe(Effect.mapError(({ reason }) => new Transient({ reason })));
       yield* store.storeBodies(
         account,
-        [{ messageId: stored, sealedText, sealedHtml: null }],
+        [{ messageId: stored.id, sealedText, sealedHtml: null }],
         at
       );
       return { providerMessageId, providerThreadId };

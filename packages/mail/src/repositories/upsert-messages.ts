@@ -186,6 +186,7 @@ export const upsertMessages = async (
   );
   return messages.map((message) => ({
     id: message.id as MailMessageId,
+    providerMessageId: message.providerMessageId,
     inserted: message.inserted,
   }));
 };

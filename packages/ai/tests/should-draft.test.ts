@@ -10,6 +10,8 @@ const OWNER = "olive@acme.test";
 const facts = (overrides: Partial<DraftFacts> = {}): DraftFacts => ({
   trigger: "automatic",
   answering: "m2",
+  answeringSentAt: new Date("2026-10-19T09:00:00Z"),
+  answerableSince: null,
   ownerEmail: OWNER,
   draftsEnabled: true,
   latestInboundTab: "needs_reply",
@@ -52,6 +54,7 @@ describe("shouldDraft", () => {
       ],
       [{ sentToSender: 0 }, "unknown_sender"],
       [{ currentDraftMessageId: "m2" }, "draft_exists"],
+      [{ answerableSince: new Date("2026-10-19T10:00:00Z") }, "too_old"],
     ];
     expect(
       cases.map(([overrides]) => {
@@ -78,6 +81,22 @@ describe("shouldDraft", () => {
       messages: [{ id: "m2", fromOwner: false, to: "list@acme.test" }],
     });
     expect(shouldDraft(requested)).toEqual({ _tag: "Write", messageId: "m2" });
+  });
+
+  test("a message inside the answerable window still drafts, and a request ignores the window", () => {
+    const since = new Date("2026-10-19T08:00:00Z");
+    expect([
+      shouldDraft(facts({ answerableSince: since })),
+      shouldDraft(
+        facts({
+          trigger: "requested",
+          answerableSince: new Date("2026-10-19T10:00:00Z"),
+        })
+      ),
+    ]).toEqual([
+      { _tag: "Write", messageId: "m2" },
+      { _tag: "Write", messageId: "m2" },
+    ]);
   });
 
   test("an explicit request still skips when the owner sent last", () => {

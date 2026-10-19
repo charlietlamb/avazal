@@ -9,6 +9,8 @@ QUEUE="${QUEUE:-mail-sync.fifo}"
 DLQ="${DLQ:-mail-sync-dlq.fifo}"
 AI_QUEUE="${AI_QUEUE:-mail-ai}"
 AI_DLQ="${AI_DLQ:-mail-ai-dlq}"
+AI_BACKFILL_QUEUE="${AI_QUEUE}-backfill"
+AI_BACKFILL_DLQ="${AI_BACKFILL_DLQ:-mail-ai-backfill-dlq}"
 SECRETS_PREFIX="${SECRETS_PREFIX:-avazal/server/core}"
 IMAGE_TAG="${IMAGE_TAG:-latest}"
 CONTAINER_PORT=3003
@@ -260,6 +262,7 @@ ensure_compute() {
 main() {
   local account dlq_url dlq_arn queue_url queue_arn_value scheduler_role_arn
   local ai_dlq_url ai_dlq_arn ai_queue_url ai_queue_arn
+  local ai_backfill_dlq_url ai_backfill_dlq_arn ai_backfill_queue_url ai_backfill_queue_arn
   account="$(account_id)"
 
   dlq_url="$(ensure_queue "$DLQ" '{"FifoQueue":"true","MessageRetentionPeriod":"1209600"}')"
@@ -278,10 +281,18 @@ main() {
   }')")"
   ai_queue_arn="$(queue_arn "$ai_queue_url" 2>/dev/null || echo "arn:aws:sqs:${REGION}:${account}:${AI_QUEUE}")"
 
+  ai_backfill_dlq_url="$(ensure_queue "$AI_BACKFILL_DLQ" '{"MessageRetentionPeriod":"1209600"}')"
+  ai_backfill_dlq_arn="$(queue_arn "$ai_backfill_dlq_url" 2>/dev/null || echo "arn:aws:sqs:${REGION}:${account}:${AI_BACKFILL_DLQ}")"
+  ai_backfill_queue_url="$(ensure_queue "$AI_BACKFILL_QUEUE" "$(jq -cn --arg dlq "$ai_backfill_dlq_arn" '{
+    VisibilityTimeout: "60",
+    RedrivePolicy: ({deadLetterTargetArn: $dlq, maxReceiveCount: 5} | tojson)
+  }')")"
+  ai_backfill_queue_arn="$(queue_arn "$ai_backfill_queue_url" 2>/dev/null || echo "arn:aws:sqs:${REGION}:${account}:${AI_BACKFILL_QUEUE}")"
+
   ensure_role "${APP}-task" ecs-tasks.amazonaws.com
-  ensure_inline_policy "${APP}-task" mail-queue "$(jq -cn --arg queue "$queue_arn_value" --arg ai_queue "$ai_queue_arn" '{
+  ensure_inline_policy "${APP}-task" mail-queue "$(jq -cn --arg queue "$queue_arn_value" --arg ai_queue "$ai_queue_arn" --arg ai_backfill_queue "$ai_backfill_queue_arn" '{
     Version: "2012-10-17",
-    Statement: [{Effect: "Allow", Resource: [$queue, $ai_queue], Action: [
+    Statement: [{Effect: "Allow", Resource: [$queue, $ai_queue, $ai_backfill_queue], Action: [
       "sqs:SendMessage", "sqs:ReceiveMessage", "sqs:DeleteMessage", "sqs:ChangeMessageVisibility"
     ]}]
   }')"
@@ -313,6 +324,7 @@ main() {
 
   echo "queue: $queue_url" >&2
   echo "ai queue: $ai_queue_url" >&2
+  echo "ai backfill queue: $ai_backfill_queue_url" >&2
   echo "changes: $(wc -l <"$CHANGE_LOG" | tr -d ' ')" >&2
 }
 

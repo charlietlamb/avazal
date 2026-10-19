@@ -6,32 +6,61 @@ import {
   SqsClient,
 } from "@avazal/jobs";
 import { Transient } from "@avazal/mail/errors";
-import { Config, Context, Effect, Layer } from "effect";
-import { type AiJob, encodeAiJob } from "../domain/jobs";
+import { Array as Arr, Config, Context, Effect, Layer } from "effect";
+import { type AiJob, type AiLane, encodeAiJob, laneOf } from "../domain/jobs";
+
+export type AiQueueShape = Readonly<Record<AiLane, JobQueueShape>>;
 
 export class AiQueue extends Context.Tag("@avazal/ai/AiQueue")<
   AiQueue,
-  JobQueueShape
+  AiQueueShape
 >() {}
 
+const realtimeUrl = Config.string("AI_QUEUE_URL");
+
 export const AiQueueConfig = Config.all({
-  queueUrl: Config.string("AI_QUEUE_URL"),
-  waitTimeSeconds: Config.integer("AI_QUEUE_WAIT_SECONDS").pipe(
-    Config.withDefault(20)
-  ),
-  visibilityTimeoutSeconds: Config.integer("AI_QUEUE_VISIBILITY_SECONDS").pipe(
-    Config.withDefault(60)
-  ),
-  batchSize: Config.succeed(10),
-  concurrency: Config.integer("AI_WORKER_CONCURRENCY").pipe(
-    Config.withDefault(10)
-  ),
+  realtime: Config.all({
+    queueUrl: realtimeUrl,
+    waitTimeSeconds: Config.integer("AI_QUEUE_WAIT_SECONDS").pipe(
+      Config.withDefault(20)
+    ),
+    visibilityTimeoutSeconds: Config.integer(
+      "AI_QUEUE_VISIBILITY_SECONDS"
+    ).pipe(Config.withDefault(60)),
+    batchSize: Config.succeed(10),
+    concurrency: Config.integer("AI_WORKER_CONCURRENCY").pipe(
+      Config.withDefault(10)
+    ),
+  }),
+  backfill: Config.all({
+    queueUrl: Config.string("AI_BACKFILL_QUEUE_URL").pipe(
+      Config.orElse(() => Config.map(realtimeUrl, (url) => `${url}-backfill`))
+    ),
+    waitTimeSeconds: Config.integer("AI_QUEUE_WAIT_SECONDS").pipe(
+      Config.withDefault(20)
+    ),
+    visibilityTimeoutSeconds: Config.integer(
+      "AI_QUEUE_VISIBILITY_SECONDS"
+    ).pipe(Config.withDefault(60)),
+    batchSize: Config.succeed(10),
+    concurrency: Config.integer("AI_BACKFILL_WORKER_CONCURRENCY").pipe(
+      Config.withDefault(1)
+    ),
+  }),
 });
 
-export const AiQueueWith = (config: JobQueueConfigShape) =>
+export const AiQueueWith = (
+  config: Readonly<Record<AiLane, JobQueueConfigShape>>
+) =>
   Layer.effect(
     AiQueue,
-    Effect.flatMap(SqsClient, (client) => makeJobQueue(client, config))
+    Effect.gen(function* () {
+      const client = yield* SqsClient;
+      return {
+        realtime: yield* makeJobQueue(client, config.realtime),
+        backfill: yield* makeJobQueue(client, config.backfill),
+      };
+    })
   );
 
 export const AiQueueLive = Layer.unwrapEffect(
@@ -47,7 +76,7 @@ export const enqueueAiJobs = (jobs: readonly AiJob[]) =>
       jobs,
       (job) => {
         const body = encodeAiJob(job);
-        return queue.send({
+        return queue[laneOf(job)].send({
           groupId: job.accountId,
           deduplicationId: createHash("sha256").update(body).digest("hex"),
           body,
@@ -58,5 +87,8 @@ export const enqueueAiJobs = (jobs: readonly AiJob[]) =>
   }).pipe(
     Effect.mapError((error) => new Transient({ reason: error.reason })),
     Effect.withSpan("AiQueue.enqueue"),
-    Effect.annotateLogs({ jobs: jobs.length })
+    Effect.annotateLogs({
+      jobs: jobs.length,
+      lanes: Arr.dedupe(jobs.map(laneOf)).join(","),
+    })
   );

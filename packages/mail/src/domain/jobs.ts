@@ -28,8 +28,14 @@ export const MailJob = Schema.Union(
 
 export const SCHEDULE_GROUP = "schedules";
 
-export const groupOf = (job: MailJob) =>
-  "accountId" in job ? job.accountId : SCHEDULE_GROUP;
+export const groupOf = (job: MailJob) => {
+  if (!("accountId" in job)) {
+    return SCHEDULE_GROUP;
+  }
+  return job._tag === "BackfillPage"
+    ? `${job.accountId}:backfill`
+    : job.accountId;
+};
 export type MailJob = typeof MailJob.Type;
 
 export const encodeMailJob = Schema.encodeSync(Schema.parseJson(MailJob));

@@ -361,12 +361,12 @@ const FlakyTrigger = Layer.effect(
   Effect.map(DraftTrigger, (live) =>
     DraftTrigger.of({
       ...live,
-      afterClassified: (accountId, threadId, messageId) => {
+      afterClassified: (accountId, threadId, messageId, lane) => {
         if (failures.afterClassified > 0) {
           failures.afterClassified -= 1;
           return Effect.fail(new Transient({ reason: "queue unavailable" }));
         }
-        return live.afterClassified(accountId, threadId, messageId);
+        return live.afterClassified(accountId, threadId, messageId, lane);
       },
     })
   )

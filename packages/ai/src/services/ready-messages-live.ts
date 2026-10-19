@@ -1,41 +1,90 @@
+import type { MailAccountId } from "@avazal/mail/account";
+import type { MailMessageId } from "@avazal/mail/events";
 import { ReadyMessages } from "@avazal/mail/ready-messages";
 import { Clock, Duration, Effect, Layer } from "effect";
+import { CostWindowsConfig, windowStart } from "../domain/cost-windows";
+import type { AiLane, ClassifyJob } from "../domain/jobs";
 import { AiStore } from "../repositories/ai-store";
 import { AiQueue, enqueueAiJobs } from "./ai-queue";
+import { Classifier } from "./classify";
 
-const SWEEP_WINDOW = Duration.days(14);
 const SWEEP_GRACE = Duration.minutes(2);
 const SWEEP_LIMIT = 500;
+const INLINE_CONCURRENCY = 4;
+
+const classifyJob = (
+  accountId: MailAccountId,
+  messageId: MailMessageId,
+  lane: AiLane
+): ClassifyJob => ({
+  _tag: "Classify",
+  accountId,
+  messageId,
+  ...(lane === "realtime" ? {} : { lane }),
+});
 
 export const ReadyMessagesLive = Layer.effect(
   ReadyMessages,
   Effect.gen(function* () {
     const store = yield* AiStore;
+    const classifier = yield* Classifier;
     const queue = Layer.succeed(AiQueue, yield* AiQueue);
+    const windows = yield* CostWindowsConfig;
+
+    const settleWithoutModel = (job: ClassifyJob) =>
+      classifier.classify(job, "without_model").pipe(
+        Effect.catchAll((error) =>
+          Effect.logWarning("inline classify failed, queueing").pipe(
+            Effect.annotateLogs({
+              messageId: job.messageId,
+              error: error._tag,
+            }),
+            Effect.as("deferred" as const)
+          )
+        )
+      );
 
     return ReadyMessages.of({
-      notify: (accountId, messageIds) =>
-        enqueueAiJobs(
-          messageIds.map((messageId) => ({
-            _tag: "Classify" as const,
-            accountId,
-            messageId,
-          }))
-        ).pipe(
+      notify: (accountId, messageIds, lane) =>
+        Effect.gen(function* () {
+          const jobs = messageIds.map((messageId) =>
+            classifyJob(accountId, messageId, lane)
+          );
+          const results = yield* Effect.forEach(jobs, settleWithoutModel, {
+            concurrency: INLINE_CONCURRENCY,
+          });
+          const deferred = jobs.filter(
+            (_, index) => results[index] === "deferred"
+          );
+          yield* enqueueAiJobs(deferred);
+          yield* Effect.logInfo("ready messages triaged").pipe(
+            Effect.annotateLogs({
+              ready: jobs.length,
+              settled: results.filter(
+                (result) => result === "classified" || result === "unchanged"
+              ).length,
+              queued: deferred.length,
+              outsideWindow: results.filter((result) => result === "skipped")
+                .length,
+            })
+          );
+        }).pipe(
           Effect.provide(queue),
           Effect.withSpan("ReadyMessages.notify"),
-          Effect.annotateLogs({ accountId })
+          Effect.annotateLogs({ accountId, lane })
         ),
       sweep: () =>
         Effect.gen(function* () {
           const now = yield* Clock.currentTimeMillis;
           const ready = yield* store.unclassifiedReady({
-            since: new Date(now - Duration.toMillis(SWEEP_WINDOW)),
+            since: windowStart(now, windows.model),
             syncedBefore: new Date(now - Duration.toMillis(SWEEP_GRACE)),
             limit: SWEEP_LIMIT,
           });
           yield* enqueueAiJobs(
-            ready.map((message) => ({ _tag: "Classify" as const, ...message }))
+            ready.map((message) =>
+              classifyJob(message.accountId, message.messageId, "backfill")
+            )
           );
           return ready.length;
         }).pipe(Effect.provide(queue), Effect.withSpan("ReadyMessages.sweep")),

@@ -27,3 +27,16 @@ awslocal sqs create-queue \
   --queue-name mail-ai \
   --attributes "{\"VisibilityTimeout\":\"60\",\"RedrivePolicy\":\"{\\\"deadLetterTargetArn\\\":\\\"${ai_dlq_arn}\\\",\\\"maxReceiveCount\\\":\\\"5\\\"}\"}" \
   >/dev/null
+
+ai_backfill_dlq_url="$(awslocal sqs create-queue \
+  --queue-name mail-ai-backfill-dlq \
+  --query QueueUrl --output text)"
+ai_backfill_dlq_arn="$(awslocal sqs get-queue-attributes \
+  --queue-url "$ai_backfill_dlq_url" \
+  --attribute-names QueueArn \
+  --query Attributes.QueueArn --output text)"
+
+awslocal sqs create-queue \
+  --queue-name mail-ai-backfill \
+  --attributes "{\"VisibilityTimeout\":\"60\",\"RedrivePolicy\":\"{\\\"deadLetterTargetArn\\\":\\\"${ai_backfill_dlq_arn}\\\",\\\"maxReceiveCount\\\":\\\"5\\\"}\"}" \
+  >/dev/null

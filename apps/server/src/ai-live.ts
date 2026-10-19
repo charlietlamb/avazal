@@ -20,8 +20,7 @@ import { SecretBoxLive } from "@avazal/auth/secret-box";
 import { Layer } from "effect";
 
 export const AiLive = Layer.mergeAll(
-  ReadyMessagesLive,
-  ClassifierLive,
+  ReadyMessagesLive.pipe(Layer.provideMerge(ClassifierLive)),
   InboxLive,
   SmartLabelsLive,
   DraftReplyLive,

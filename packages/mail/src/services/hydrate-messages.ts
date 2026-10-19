@@ -1,8 +1,10 @@
 import { SecretBox } from "@avazal/auth/secret-box";
 import { Clock, Effect } from "effect";
+import type { MailAccountId } from "../domain/account";
 import { Transient } from "../domain/errors";
 import type { MailMessageId } from "../domain/events";
 import { MailProvider, type Priority } from "../ports/mail-provider";
+import { ReadyMessages } from "../ports/ready-messages";
 import { type AccountSyncState, MailStore } from "../repositories/mail-store";
 
 export const hydrate = (
@@ -48,3 +50,21 @@ export const hydrate = (
     }
     return ready;
   });
+
+export const notifyReady = (
+  accountId: MailAccountId,
+  ready: readonly MailMessageId[],
+  priority: Priority
+) =>
+  Effect.gen(function* () {
+    if (ready.length === 0) {
+      return;
+    }
+    yield* (yield* ReadyMessages).notify(accountId, ready, priority);
+  }).pipe(
+    Effect.catchAll((error) =>
+      Effect.logWarning("ready notify failed, sweep will retry").pipe(
+        Effect.annotateLogs({ reason: error.reason })
+      )
+    )
+  );

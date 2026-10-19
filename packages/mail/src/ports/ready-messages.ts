@@ -2,11 +2,13 @@ import { Context, Effect, Layer } from "effect";
 import type { MailAccountId } from "../domain/account";
 import type { Transient } from "../domain/errors";
 import type { MailMessageId } from "../domain/events";
+import type { Priority } from "./mail-provider";
 
 export interface ReadyMessagesShape {
   readonly notify: (
     accountId: MailAccountId,
-    messageIds: readonly MailMessageId[]
+    messageIds: readonly MailMessageId[],
+    priority: Priority
   ) => Effect.Effect<void, Transient>;
   readonly sweep: () => Effect.Effect<number, Transient>;
 }

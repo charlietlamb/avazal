@@ -1,9 +1,13 @@
 import { Clock, Duration, Effect } from "effect";
 import type { BackfillPhase } from "../domain/jobs";
-import { MailProvider } from "../ports/mail-provider";
+import { MailProvider, type ProviderMessage } from "../ports/mail-provider";
 import { MailAccounts } from "../repositories/mail-accounts";
-import { type AccountSyncState, MailStore } from "../repositories/mail-store";
-import { hydrate } from "./hydrate-messages";
+import {
+  type AccountSyncState,
+  MailStore,
+  type StoredMessageRef,
+} from "../repositories/mail-store";
+import { hydrate, notifyReady } from "./hydrate-messages";
 import { MailJobs } from "./mail-jobs";
 import { newIdsFor } from "./sync-deps";
 
@@ -15,6 +19,33 @@ export interface BackfillRequest {
   readonly pageToken?: string | undefined;
   readonly phase: BackfillPhase;
 }
+
+const OWNER_LABELS = ["SENT", "DRAFT"];
+
+const isInbound = (header: ProviderMessage) =>
+  !header.labelIds.some((label) => OWNER_LABELS.includes(label));
+
+const importInbound = (
+  account: AccountSyncState,
+  headers: readonly ProviderMessage[],
+  stored: readonly StoredMessageRef[]
+) =>
+  Effect.gen(function* () {
+    const idOf = new Map(stored.map((ref) => [ref.providerMessageId, ref.id]));
+    const inbound = headers
+      .filter(isInbound)
+      .sort((a, b) => b.internalDate.getTime() - a.internalDate.getTime());
+    const missing = yield* (yield* MailStore).withoutBodies(
+      account.accountId,
+      inbound.map((header) => header.providerMessageId)
+    );
+    yield* hydrate(account, missing, "backfill");
+    yield* notifyReady(
+      account.accountId,
+      inbound.flatMap((header) => idOf.get(header.providerMessageId) ?? []),
+      "backfill"
+    );
+  });
 
 export const backfillPage = (
   account: AccountSyncState,
@@ -51,12 +82,13 @@ export const backfillPage = (
 
     if (phase === "headers") {
       const headers = yield* mailbox.fetchMessages(page.providerMessageIds);
-      yield* store.applyChanges(
+      const stored = yield* store.applyChanges(
         account,
         { headers, deleted: [], cursor: undefined, synced: "none" },
         yield* newIdsFor(headers),
         now
       );
+      yield* importInbound(account, headers, stored);
     } else {
       const missing = yield* store.withoutBodies(
         accountId,

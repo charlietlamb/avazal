@@ -9,11 +9,11 @@ import type {
 } from "../domain/errors";
 import type { MailMessageId } from "../domain/events";
 import { MailProvider } from "../ports/mail-provider";
-import { ReadyMessages } from "../ports/ready-messages";
+import type { ReadyMessages } from "../ports/ready-messages";
 import { MailAccounts } from "../repositories/mail-accounts";
 import { type AccountSyncState, MailStore } from "../repositories/mail-store";
 import { type BackfillRequest, backfillPage } from "./backfill-mailbox";
-import { hydrate } from "./hydrate-messages";
+import { hydrate, notifyReady } from "./hydrate-messages";
 import { MailJobs } from "./mail-jobs";
 import { renewWatches } from "./renew-watch";
 import { sweepStale } from "./sweep-stale";
@@ -146,23 +146,6 @@ const enqueuePendingBodies = (accountId: MailAccountId) =>
     }
   });
 
-const notifyReady = (
-  accountId: MailAccountId,
-  ready: readonly MailMessageId[]
-) =>
-  Effect.gen(function* () {
-    if (ready.length === 0) {
-      return;
-    }
-    yield* (yield* ReadyMessages).notify(accountId, ready);
-  }).pipe(
-    Effect.catchAll((error) =>
-      Effect.logWarning("ready notify failed, sweep will retry").pipe(
-        Effect.annotateLogs({ reason: error.reason })
-      )
-    )
-  );
-
 export const MailSyncLive = Layer.effect(
   MailSync,
   Effect.gen(function* () {
@@ -238,7 +221,7 @@ export const MailSyncLive = Layer.effect(
       hydrateMessages: (accountId, messageIds) =>
         run(accountId, "hydrateMessages", (account) =>
           hydrate(account, messageIds, "realtime").pipe(
-            Effect.tap((ready) => notifyReady(accountId, ready)),
+            Effect.tap((ready) => notifyReady(accountId, ready, "realtime")),
             Effect.zipRight(enqueuePendingBodies(accountId))
           )
         ),

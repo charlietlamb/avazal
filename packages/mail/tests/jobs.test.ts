@@ -27,3 +27,12 @@ test("collapses starts within a minute and keeps every renewal", () => {
     true
   );
 });
+
+test("backfill pages queue apart from real-time jobs for the same mailbox", () => {
+  const accountId = "macc_a" as never;
+  expect([
+    groupOf({ _tag: "Sync", accountId }),
+    groupOf({ _tag: "HydrateMessages", accountId, messageIds: [] }),
+    groupOf({ _tag: "BackfillPage", accountId, phase: "headers" }),
+  ]).toEqual(["macc_a", "macc_a", "macc_a:backfill"]);
+});

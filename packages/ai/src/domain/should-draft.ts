@@ -11,7 +11,9 @@ interface DraftFactsMessage {
 }
 
 export interface DraftFacts {
+  readonly answerableSince: Date | null;
   readonly answering: string;
+  readonly answeringSentAt: Date;
   readonly currentDraftMessageId: string | null;
   readonly draftsEnabled: boolean;
   readonly latestInboundTab: StoredTab | null;
@@ -29,7 +31,8 @@ export type SkipReason =
   | "not_needs_reply"
   | "owner_not_in_to"
   | "unknown_sender"
-  | "draft_exists";
+  | "draft_exists"
+  | "too_old";
 
 export type DraftDecision = Data.TaggedEnum<{
   Write: { readonly messageId: string };
@@ -86,6 +89,13 @@ const RULES: readonly Rule[] = [
     reason: "draft_exists",
     triggers: AUTOMATIC_ONLY,
     blocks: (facts, inbound) => facts.currentDraftMessageId === inbound.id,
+  },
+  {
+    reason: "too_old",
+    triggers: AUTOMATIC_ONLY,
+    blocks: (facts) =>
+      facts.answerableSince !== null &&
+      facts.answeringSentAt < facts.answerableSince,
   },
 ];
 

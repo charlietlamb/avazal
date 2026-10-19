@@ -92,14 +92,36 @@ const labelOutcome = (
   };
 };
 
+const classifyQuestions = (
+  facts: MessageFacts,
+  source: ClassificationSource,
+  asked: readonly AskedLabel[]
+): NoulQuestions => ({
+  ...(source === "jev" ? coreQuestions(facts) : {}),
+  ...labelQuestions(asked),
+});
+
+export type ModelUse = "classify" | "labels";
+
+export const needsModel = (
+  facts: MessageFacts,
+  options: ClassifyOptions,
+  use: ModelUse
+) => {
+  const source = sourceOf(facts, options.override);
+  const asked = askableLabels(source, options);
+  const questions =
+    use === "classify"
+      ? classifyQuestions(facts, source, asked)
+      : labelQuestions(asked);
+  return Object.keys(questions).length > 0;
+};
+
 export const classifyFacts = (facts: MessageFacts, options: ClassifyOptions) =>
   Effect.gen(function* () {
     const source = sourceOf(facts, options.override);
     const asked = askableLabels(source, options);
-    const answered = yield* ask(facts, {
-      ...(source === "jev" ? coreQuestions(facts) : {}),
-      ...labelQuestions(asked),
-    });
+    const answered = yield* ask(facts, classifyQuestions(facts, source, asked));
     const fromPersonAnswer = answered.answers.from_person ?? null;
     const needsReplyAnswer = answered.answers.needs_reply ?? null;
     const outcome = labelOutcome(asked, answered, options.labelOverrides);
