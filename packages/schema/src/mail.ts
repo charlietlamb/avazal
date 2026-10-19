@@ -119,6 +119,12 @@ export class InboxApi extends HttpApiGroup.make("inbox")
       .addError(HttpApiError.NotFound)
   )
   .add(
+    HttpApiEndpoint.post("archive", "/v1/mail/threads/:threadId/archive")
+      .setPath(Schema.Struct({ threadId: Schema.String }))
+      .addSuccess(HttpApiSchema.NoContent)
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
     HttpApiEndpoint.put("senderOverride", "/v1/mail/senders/:email/override")
       .setPath(Schema.Struct({ email: Schema.String }))
       .setPayload(SenderOverrideRequest)

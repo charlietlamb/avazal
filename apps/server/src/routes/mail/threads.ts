@@ -1,4 +1,5 @@
 import { Inbox } from "@avazal/ai/inbox";
+import { ArchiveThread } from "@avazal/mail/archive-thread";
 import { CurrentSession } from "@avazal/schema/mail";
 import type {
   Folder,
@@ -46,6 +47,20 @@ export const getThread = ({ path }: ThreadRequest) =>
     return detail;
   }).pipe(
     Effect.withSpan("InboxApi.thread"),
+    Effect.annotateLogs({ threadId: path.threadId })
+  );
+
+export const archiveThread = ({ path }: ThreadRequest) =>
+  Effect.gen(function* () {
+    const session = yield* CurrentSession;
+    const archived = yield* (yield* ArchiveThread)
+      .archive(session.organizationId, path.threadId)
+      .pipe(Effect.orDie);
+    if (!archived) {
+      return yield* new HttpApiError.NotFound();
+    }
+  }).pipe(
+    Effect.withSpan("InboxApi.archive"),
     Effect.annotateLogs({ threadId: path.threadId })
   );
 

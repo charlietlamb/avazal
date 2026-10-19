@@ -12,6 +12,7 @@ export const mailThread = pgTable(
     subject: text("subject").notNull(),
     snippet: text("snippet").notNull(),
     lastMessageAt: instant("last_message_at").notNull(),
+    archivedAt: instant("archived_at"),
   },
   (table) => [
     sameTenant(

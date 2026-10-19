@@ -25,6 +25,7 @@ import { SyncCursor } from "../domain/cursor";
 import type { MailMessageId } from "../domain/events";
 import type { ProviderMessage } from "../ports/mail-provider";
 import { appendEvents, lockAccount, type Tx } from "./events";
+import { type InboxThread, inboxThread, markArchived } from "./thread-archive";
 import { upsertMessages } from "./upsert-messages";
 
 export interface AccountSyncState {
@@ -74,6 +75,10 @@ export interface MailStoreShape {
     after: number,
     limit: number
   ) => Effect.Effect<readonly StoredEvent[] | undefined>;
+  readonly inboxThread: (
+    organizationId: string,
+    threadId: string
+  ) => Effect.Effect<InboxThread | undefined>;
   readonly initCursor: (
     accountId: MailAccountId,
     cursor: SyncCursor,
@@ -82,6 +87,10 @@ export interface MailStoreShape {
   readonly load: (
     accountId: MailAccountId
   ) => Effect.Effect<AccountSyncState | undefined>;
+  readonly markArchived: (
+    thread: InboxThread,
+    now: Date
+  ) => Effect.Effect<void>;
   readonly pendingBodies: (
     accountId: MailAccountId,
     limit: number
@@ -471,6 +480,19 @@ export const MailStoreLive = Layer.effect(
           Effect.asVoid,
           Effect.withSpan("MailStore.initCursor"),
           Effect.annotateLogs({ accountId })
+        ),
+      inboxThread: (organizationId, threadId) =>
+        query(() => inboxThread(db, organizationId, threadId)).pipe(
+          Effect.withSpan("MailStore.inboxThread"),
+          Effect.annotateLogs({ threadId })
+        ),
+      markArchived: (thread, now) =>
+        query(() => markArchived(db, thread, now)).pipe(
+          Effect.withSpan("MailStore.markArchived"),
+          Effect.annotateLogs({
+            accountId: thread.accountId,
+            threadId: thread.threadId,
+          })
         ),
       setBackfill: (accountId, progress, now) =>
         query(() =>

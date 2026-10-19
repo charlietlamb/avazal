@@ -2,6 +2,7 @@ import { AuthLive } from "@avazal/auth";
 import { ConnectionsLive } from "@avazal/auth/connections";
 import { SecretBoxLive } from "@avazal/auth/secret-box";
 import { GmailProviderLive } from "@avazal/gmail/gmail-provider";
+import { ArchiveThreadLive } from "@avazal/mail/archive-thread";
 import {
   AccountHooksLive,
   ConnectMailboxLive,
@@ -30,6 +31,7 @@ export const MailProviderLive = GmailProviderLive.pipe(
 );
 
 export const MailLive = Layer.mergeAll(
+  ArchiveThreadLive,
   MailSyncLive,
   NotifyMailboxLive,
   MailHintsLive

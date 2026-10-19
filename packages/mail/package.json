@@ -19,7 +19,8 @@
     "./mail-jobs": "./src/services/mail-jobs.ts",
     "./mail-sync": "./src/services/sync-mailbox.ts",
     "./notify-mailbox": "./src/services/notify-mailbox.ts",
-    "./mail-hints": "./src/services/mail-hints.ts"
+    "./mail-hints": "./src/services/mail-hints.ts",
+    "./archive-thread": "./src/services/archive-thread.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",

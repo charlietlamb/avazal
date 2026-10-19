@@ -33,13 +33,19 @@ import {
   removeLabel,
   updateLabel,
 } from "./mail/labels";
-import { getThread, listThreads, setSenderOverride } from "./mail/threads";
+import {
+  archiveThread,
+  getThread,
+  listThreads,
+  setSenderOverride,
+} from "./mail/threads";
 import { gmailPush } from "./webhooks/gmail";
 
 const InboxLive = HttpApiBuilder.group(AvazalApi, "inbox", (handlers) =>
   handlers
     .handle("threads", listThreads)
     .handle("thread", getThread)
+    .handle("archive", archiveThread)
     .handle("senderOverride", setSenderOverride)
 );
 

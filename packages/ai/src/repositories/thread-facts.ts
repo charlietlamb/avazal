@@ -81,7 +81,8 @@ export const inboxThreadFacts = (
     sql`t.organization_id = ${organizationId} AND (EXISTS (
       SELECT 1 FROM mail_messages i
       WHERE i.thread_id = t.id AND 'INBOX' = ANY(i.provider_labels)
-    ) OR (${isSent("latest")} AND latest.internal_date > ${sentSince}))`
+    ) OR (${isSent("latest")} AND latest.internal_date > ${sentSince}
+      AND (t.archived_at IS NULL OR latest.internal_date > t.archived_at)))`
   );
 
 export const oneThreadFacts = (
