@@ -5,7 +5,7 @@ export const METHOD_UNITS = {
   "users.getProfile": 1,
   "messages.list": 5,
   "messages.get": 5,
-  "messages.modify": 5,
+  "messages.batchModify": 50,
   "messages.send": 100,
   "drafts.create": 10,
   "history.list": 2,

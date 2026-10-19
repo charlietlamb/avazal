@@ -15,6 +15,7 @@ import { type AccountSyncState, MailStore } from "../repositories/mail-store";
 import { type BackfillRequest, backfillPage } from "./backfill-mailbox";
 import { hydrate, notifyReady } from "./hydrate-messages";
 import { MailJobs } from "./mail-jobs";
+import { pushChanges } from "./push-changes";
 import { renewWatches } from "./renew-watch";
 import { sweepStale } from "./sweep-stale";
 import { isActive, newIdsFor } from "./sync-deps";
@@ -40,6 +41,7 @@ export interface MailSyncShape {
     accountId: MailAccountId,
     messageIds: readonly MailMessageId[]
   ) => JobResult;
+  readonly pushChanges: (accountId: MailAccountId) => JobResult;
   readonly renewWatch: (accountId: MailAccountId) => JobResult;
   readonly renewWatches: () => Effect.Effect<number, Transient>;
   readonly sweepStale: () => Effect.Effect<number, Transient>;
@@ -229,6 +231,8 @@ export const MailSyncLive = Layer.effect(
         run(accountId, "backfillPage", (account) =>
           backfillPage(account, page)
         ),
+      pushChanges: (accountId) =>
+        run(accountId, "pushChanges", () => pushChanges(accountId)),
       renewWatch: (accountId) =>
         run(accountId, "renewWatch", () =>
           Effect.gen(function* () {

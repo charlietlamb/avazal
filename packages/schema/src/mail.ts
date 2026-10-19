@@ -6,7 +6,7 @@ import {
   HttpApiSchema,
 } from "@effect/platform";
 import { Context, Schema } from "effect";
-import { NoOrganization, RateLimited, ReconnectRequired } from "./errors";
+import { NoOrganization } from "./errors";
 import {
   AiSettings,
   ComposeCreate,
@@ -24,6 +24,7 @@ import {
   SmartLabelInput,
   Tab,
   TabCounts,
+  ThreadActionRequest,
   ThreadDetail,
   ThreadLabelRequest,
   ThreadRow,
@@ -100,8 +101,13 @@ export const InboxPage = Schema.Struct({
   mailboxes: Schema.Array(InboxMailbox),
   threads: Schema.Array(ThreadRow),
   counts: TabCounts,
+  unreadCounts: TabCounts,
   labels: Schema.Array(SmartLabel),
   labelCounts: Schema.Record({ key: SmartLabelId, value: Schema.Number }),
+  labelUnreadCounts: Schema.Record({
+    key: SmartLabelId,
+    value: Schema.Number,
+  }),
   drafts: Schema.Number,
 });
 export type InboxPage = typeof InboxPage.Type;
@@ -129,12 +135,11 @@ export class InboxApi extends HttpApiGroup.make("inbox")
       .addError(HttpApiError.NotFound)
   )
   .add(
-    HttpApiEndpoint.post("archive", "/v1/mail/threads/:threadId/archive")
+    HttpApiEndpoint.post("act", "/v1/mail/threads/:threadId/actions")
       .setPath(Schema.Struct({ threadId: Schema.String }))
+      .setPayload(ThreadActionRequest)
       .addSuccess(HttpApiSchema.NoContent)
       .addError(HttpApiError.NotFound)
-      .addError(ReconnectRequired)
-      .addError(RateLimited)
   )
   .add(
     HttpApiEndpoint.put("senderOverride", "/v1/mail/senders/:email/override")

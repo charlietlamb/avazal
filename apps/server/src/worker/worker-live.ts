@@ -25,6 +25,7 @@ export const MailWorkerLive = Layer.scopedDiscard(
           BackfillPage: ({ accountId, ...page }) =>
             mailSync.backfillPage(accountId, page),
           RenewWatch: ({ accountId }) => mailSync.renewWatch(accountId),
+          PushChanges: ({ accountId }) => mailSync.pushChanges(accountId),
           RenewWatches: () => Effect.asVoid(mailSync.renewWatches()),
           SweepStale: () => Effect.asVoid(mailSync.sweepStale()),
         }).pipe(Effect.annotateLogs({ group: groupOf(job), job: job._tag }));

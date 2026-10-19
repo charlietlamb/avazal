@@ -124,7 +124,7 @@ export interface ProviderMailbox {
     request: PageRequest
   ) => Effect.Effect<MessagePage, ProviderError>;
   readonly modify: (
-    providerMessageId: string,
+    providerMessageIds: readonly string[],
     op: SemanticOp
   ) => Effect.Effect<void, ProviderError>;
   readonly profile: () => Effect.Effect<

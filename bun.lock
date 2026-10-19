@@ -216,6 +216,7 @@
         "@avazal/db": "workspace:*",
         "@avazal/ids": "workspace:*",
         "@avazal/jobs": "workspace:*",
+        "@avazal/schema": "workspace:*",
         "drizzle-orm": "catalog:",
         "effect": "catalog:",
         "pg": "catalog:",

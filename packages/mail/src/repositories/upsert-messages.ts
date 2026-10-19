@@ -1,10 +1,11 @@
 import {
   mailLabel,
   mailMessage,
+  mailMessageBody,
   mailMessageLabel,
   mailThread,
 } from "@avazal/db/schema";
-import { inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import type { MailAccountId } from "../domain/account";
 import type { MailMessageId } from "../domain/events";
 import type { ProviderMessage } from "../ports/mail-provider";
@@ -28,6 +29,35 @@ const tagsOf = (message: ProviderMessage) => [
 
 const labelId = (accountId: MailAccountId, tag: string) =>
   `mlbl_${accountId.slice("macc_".length)}_${tag}`;
+
+const sameLabels = (left: readonly string[], right: readonly string[]) => {
+  const sorted = [...right].sort();
+  return (
+    left.length === right.length &&
+    [...left].sort().every((label, index) => label === sorted[index])
+  );
+};
+
+const storedState = async (
+  tx: Tx,
+  accountId: MailAccountId,
+  providerMessageIds: readonly string[]
+) => {
+  const rows = await tx
+    .select({
+      providerMessageId: mailMessage.providerMessageId,
+      providerLabels: mailMessage.providerLabels,
+      snippet: mailMessage.snippet,
+    })
+    .from(mailMessage)
+    .where(
+      and(
+        eq(mailMessage.accountId, accountId),
+        inArray(mailMessage.providerMessageId, [...providerMessageIds])
+      )
+    );
+  return new Map(rows.map((row) => [row.providerMessageId, row]));
+};
 
 const latestPerKey = <A>(
   items: readonly A[],
@@ -134,6 +164,19 @@ export const upsertMessages = async (
   if (rows.length === 0) {
     return [];
   }
+  const stored = await storedState(
+    tx,
+    account.accountId,
+    rows.map(({ header }) => header.providerMessageId)
+  );
+  const differs = (header: ProviderMessage) => {
+    const before = stored.get(header.providerMessageId);
+    return (
+      before === undefined ||
+      before.snippet !== header.snippet ||
+      !sameLabels(before.providerLabels, header.labelIds)
+    );
+  };
   const threads = await upsertThreads(tx, account, rows);
   const threadIds = new Map(
     threads.map((thread) => [thread.providerThreadId, thread.id])
@@ -165,7 +208,7 @@ export const upsertMessages = async (
         snippet: sql`excluded.snippet`,
         providerLabels: sql`excluded.provider_labels`,
         syncedAt: sql`excluded.synced_at`,
-        needsBody: sql`${mailMessage.needsBody} OR excluded.needs_body`,
+        needsBody: sql`${mailMessage.needsBody} OR (excluded.needs_body AND NOT EXISTS (SELECT 1 FROM ${mailMessageBody} WHERE ${mailMessageBody.messageId} = ${mailMessage.id}))`,
       },
     })
     .returning({
@@ -176,17 +219,18 @@ export const upsertMessages = async (
   const headerById = new Map(
     rows.map(({ header }) => [header.providerMessageId, header])
   );
-  await replaceLabels(
-    tx,
-    account,
-    messages.map((message) => ({
-      id: message.id,
-      header: headerById.get(message.providerMessageId) as ProviderMessage,
-    }))
-  );
-  return messages.map((message) => ({
+  const written = messages.map((message) => {
+    const header = headerById.get(message.providerMessageId) as ProviderMessage;
+    return { ...message, header, changed: differs(header) };
+  });
+  const changed = written.filter((message) => message.changed);
+  if (changed.length > 0) {
+    await replaceLabels(tx, account, changed);
+  }
+  return written.map((message) => ({
     id: message.id as MailMessageId,
     providerMessageId: message.providerMessageId,
     inserted: message.inserted,
+    changed: message.changed,
   }));
 };

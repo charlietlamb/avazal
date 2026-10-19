@@ -124,6 +124,7 @@ describe("mail-ai schemas", () => {
       ],
       threads: [{ ...rowJson, sorting: true }],
       counts: { needs_reply: 3, waiting: 1, updates: 12, other: 4 },
+      unreadCounts: { needs_reply: 1, waiting: 0, updates: 5, other: 0 },
       labels: [
         {
           id: "slbl_investors",
@@ -133,6 +134,7 @@ describe("mail-ai schemas", () => {
         },
       ],
       labelCounts: { slbl_investors: 2 },
+      labelUnreadCounts: { slbl_investors: 1 },
       drafts: 2,
     };
     expect(roundTrip(InboxPage, page).encoded).toEqual(page);

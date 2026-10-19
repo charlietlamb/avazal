@@ -1,15 +1,15 @@
 import { Inbox } from "@avazal/ai/inbox";
-import { ArchiveThread } from "@avazal/mail/archive-thread";
+import { ThreadActions } from "@avazal/mail/thread-actions";
 import { CurrentSession } from "@avazal/schema/mail";
 import type {
   Folder,
   SenderOverrideRequest,
   SmartLabelId,
   Tab,
+  ThreadActionRequest,
 } from "@avazal/schema/mail-ai";
 import { HttpApiError } from "@effect/platform";
 import { Effect } from "effect";
-import { providerFailure } from "../../http/provider-errors";
 
 const MAX_THREADS = 500;
 
@@ -51,18 +51,24 @@ export const getThread = ({ path }: ThreadRequest) =>
     Effect.annotateLogs({ threadId: path.threadId })
   );
 
-export const archiveThread = ({ path }: ThreadRequest) =>
+interface ThreadActionCall extends ThreadRequest {
+  readonly payload: ThreadActionRequest;
+}
+
+export const actOnThread = ({ path, payload }: ThreadActionCall) =>
   Effect.gen(function* () {
     const session = yield* CurrentSession;
-    const archived = yield* (yield* ArchiveThread)
-      .archive(session.organizationId, path.threadId)
-      .pipe(Effect.catchAll(providerFailure));
-    if (!archived) {
+    const found = yield* (yield* ThreadActions).apply(
+      session.organizationId,
+      path.threadId,
+      payload.action
+    );
+    if (!found) {
       return yield* new HttpApiError.NotFound();
     }
   }).pipe(
-    Effect.withSpan("InboxApi.archive"),
-    Effect.annotateLogs({ threadId: path.threadId })
+    Effect.withSpan("InboxApi.act"),
+    Effect.annotateLogs({ threadId: path.threadId, action: payload.action })
   );
 
 interface SenderOverrideCall {

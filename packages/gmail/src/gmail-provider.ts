@@ -8,6 +8,7 @@ import {
   type PageRequest,
   type Priority,
   type ProviderMailbox,
+  type SemanticOp,
 } from "@avazal/mail/mail-provider";
 import { MailTokens } from "@avazal/mail/mail-tokens";
 import {
@@ -49,6 +50,7 @@ const METADATA_QUERY = [
   ),
 ].join("&");
 const BATCH_BOUNDARY = "avazal_batch";
+const MODIFY_BATCH_SIZE = 1000;
 
 const transientRetry = {
   schedule: Schedule.exponential("200 millis").pipe(
@@ -213,6 +215,28 @@ export const makeGmailProvider = Effect.gen(function* () {
         Effect.catchTag("NotFound", () => Effect.succeed([]))
       );
 
+    const batchModify = (ids: readonly string[], op: SemanticOp) =>
+      Effect.gen(function* () {
+        const response = yield* authorized(
+          HttpClientRequest.post(`${api}/messages/batchModify`).pipe(
+            HttpClientRequest.bodyUnsafeJson({ ids, ...OP_LABELS[op] })
+          )
+        );
+        if (response.status !== 204 && response.status !== 200) {
+          const body = yield* readBody(response);
+          return yield* failureFor(
+            response.status,
+            body,
+            response.headers["retry-after"]
+          );
+        }
+      }).pipe(
+        quota.charge("messages.batchModify", 1, priority),
+        Effect.retry(transientRetry),
+        Effect.catchTag("NotFound", () => Effect.void),
+        Effect.annotateLogs({ accountId, op, messages: ids.length })
+      );
+
     const fetchAll = (ids: readonly string[], query: string) =>
       Effect.forEach(Arr.chunksOf(ids, BATCH_SIZE), (chunk) =>
         batchGet(chunk, query)
@@ -365,13 +389,12 @@ export const makeGmailProvider = Effect.gen(function* () {
           Effect.catchTag("NotFound", () => Effect.void),
           Effect.withSpan("GmailProvider.stopWatch")
         ),
-      modify: (id, op) =>
-        post(
-          "messages.modify",
-          `/messages/${id}/modify`,
-          OP_LABELS[op],
-          Schema.Unknown
-        ).pipe(Effect.asVoid, Effect.withSpan("GmailProvider.modify")),
+      modify: (ids, op) =>
+        Effect.forEach(
+          Arr.chunksOf(ids, MODIFY_BATCH_SIZE),
+          (chunk) => batchModify(chunk, op),
+          { discard: true }
+        ).pipe(Effect.withSpan("GmailProvider.modify")),
       createDraft: (message) =>
         post(
           "drafts.create",

@@ -2,7 +2,6 @@ import { AuthLive, GMAIL_PROVIDER_ID } from "@avazal/auth";
 import { ConnectionsLive } from "@avazal/auth/connections";
 import { SecretBoxLive } from "@avazal/auth/secret-box";
 import { makeGmailProvider } from "@avazal/gmail/gmail-provider";
-import { ArchiveThreadLive } from "@avazal/mail/archive-thread";
 import {
   AccountHooksLive,
   ConnectMailboxLive,
@@ -19,6 +18,7 @@ import {
   makeSandboxProvider,
   SANDBOX_PROVIDER_ID,
 } from "@avazal/mail/sandbox-provider";
+import { ThreadActionsLive } from "@avazal/mail/thread-actions";
 import { Effect, Layer } from "effect";
 import { DevSandbox } from "./dev/dev-sandbox";
 
@@ -45,7 +45,7 @@ export const MailProviderLive = RoutedMailProvider(providers).pipe(
 );
 
 export const MailLive = Layer.mergeAll(
-  ArchiveThreadLive,
+  ThreadActionsLive,
   MailSyncLive,
   NotifyMailboxLive,
   MailHintsLive

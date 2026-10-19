@@ -22,6 +22,7 @@ export const MailJob = Schema.Union(
     afterSeconds: Schema.optional(Schema.Number),
   }),
   Schema.TaggedStruct("RenewWatch", { accountId: MailAccountId }),
+  Schema.TaggedStruct("PushChanges", { accountId: MailAccountId }),
   Schema.TaggedStruct("RenewWatches", {}),
   Schema.TaggedStruct("SweepStale", {})
 );
@@ -55,6 +56,7 @@ const windowOf = (job: MailJob): DedupWindow => {
     case "SweepStale":
       return "minute";
     case "RenewWatch":
+    case "PushChanges":
       return "unique";
     default:
       return "content";

@@ -228,6 +228,16 @@ const modify = async ({ state, request, params }: RouteContext) => {
     : notFound();
 };
 
+const batchModify = async ({ state, request }: RouteContext) => {
+  const body = await readJson(request);
+  const add = stringList(body.addLabelIds);
+  const remove = stringList(body.removeLabelIds);
+  for (const id of stringList(body.ids)) {
+    state.mailbox.modify(id, add, remove);
+  }
+  return new Response(null, { status: 204 });
+};
+
 const routes: readonly Route[] = [
   { method: "GET", pattern: /^\/profile$/, run: profile },
   {
@@ -245,6 +255,7 @@ const routes: readonly Route[] = [
   { method: "POST", pattern: /^\/stop$/, run: stop },
   { method: "POST", pattern: /^\/drafts$/, run: createDraft },
   { method: "POST", pattern: /^\/messages\/send$/, run: send },
+  { method: "POST", pattern: /^\/messages\/batchModify$/, run: batchModify },
   { method: "POST", pattern: /^\/messages\/([^/]+)\/modify$/, run: modify },
   {
     method: "GET",

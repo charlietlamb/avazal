@@ -19,6 +19,14 @@ import {
 
 const TABS = ["needs_reply", "waiting", "updates", "other"] as const;
 
+type Call = Effect.Effect.Success<ReturnType<typeof apiClient>>;
+
+const archive = (call: Call, threadId: string) =>
+  call(`/v1/mail/threads/${threadId}/actions`, {
+    method: "POST",
+    body: JSON.stringify({ action: "archive" }),
+  });
+
 const syncedCount = (accountId: MailAccountId) =>
   Effect.map(
     events(accountId),
@@ -27,7 +35,7 @@ const syncedCount = (accountId: MailAccountId) =>
 
 it.live(ApiHarness, 60_000)("archive", (it) => {
   it.effect(
-    "archives a thread in Gmail and drops it from every inbox tab for good",
+    "archives a thread at once, then in Gmail, and drops it from every inbox tab for good",
     () =>
       Effect.gen(function* () {
         const fake = yield* GmailFake;
@@ -51,11 +59,11 @@ it.live(ApiHarness, 60_000)("archive", (it) => {
           threadId: "thread-plans",
           internalDate: Date.now() - 60_000,
         });
-        yield* fake.deliver({
+        const keepId = (yield* fake.deliver({
           from: "Grace <grace@example.com>",
           subject: "Keep me",
           text: "Stay",
-        });
+        })).id;
         const sent = yield* fake.deliver({
           from: "owner@example.com",
           to: "lin@example.com",
@@ -94,24 +102,17 @@ it.live(ApiHarness, 60_000)("archive", (it) => {
         const plans = yield* threadIdOf("Re: Plans");
         const followUp = yield* threadIdOf("Following up");
 
-        const archived = yield* call(`/v1/mail/threads/${plans}/archive`, {
-          method: "POST",
-        });
-        const archivedSent = yield* call(
-          `/v1/mail/threads/${followUp}/archive`,
-          { method: "POST" }
-        );
+        const archived = yield* archive(call, plans);
+        const archivedSent = yield* archive(call, followUp);
         const after = yield* subjects;
-        const again = yield* call(`/v1/mail/threads/${plans}/archive`, {
-          method: "POST",
-        });
-        const missing = yield* call("/v1/mail/threads/mthr_missing/archive", {
-          method: "POST",
-        });
-        const labelsInGmail = (yield* fake.requests())
-          .filter((request) => request.path.endsWith("/modify"))
-          .map((request) => request.path.split("/").at(-2))
-          .sort();
+        const again = yield* archive(call, plans);
+        const missing = yield* archive(call, "mthr_missing");
+        const inboxInGmail = yield* eventually(
+          Effect.forEach([first.id, second.id, keepId], (id) =>
+            Effect.map(fake.labelsOf(id), (labels) => labels?.includes("INBOX"))
+          ),
+          (inbox) => inbox[0] === false && inbox[1] === false
+        );
 
         expect(before).toEqual(["Following up", "Keep me", "Re: Plans"]);
         expect(archived.status).toBe(204);
@@ -119,7 +120,7 @@ it.live(ApiHarness, 60_000)("archive", (it) => {
         expect(after).toEqual(["Keep me"]);
         expect(again.status).toBe(204);
         expect(missing.status).toBe(404);
-        expect(labelsInGmail).toEqual([first.id, second.id].sort());
+        expect(inboxInGmail).toEqual([false, false, true]);
 
         const auth = yield* Auth;
         const stranger = browserSession(
@@ -128,10 +129,7 @@ it.live(ApiHarness, 60_000)("archive", (it) => {
           "http://localhost:3005"
         );
         yield* signUp(stranger, "archive-stranger@acme.test");
-        const foreign = yield* (yield* apiClient(stranger))(
-          `/v1/mail/threads/${plans}/archive`,
-          { method: "POST" }
-        );
+        const foreign = yield* archive(yield* apiClient(stranger), plans);
         expect(foreign.status).toBe(404);
 
         const syncedBefore = yield* syncedCount(accountId);
@@ -145,29 +143,30 @@ it.live(ApiHarness, 60_000)("archive", (it) => {
           historyId: gmailHistory + 1,
         });
         yield* eventually(
-          syncedCount(accountId),
-          (count) => count >= syncedBefore + 3
+          accountState(accountId),
+          (state) =>
+            (state?.cursor as { historyId?: string } | null)?.historyId ===
+            String(gmailHistory)
         );
         const afterSync = yield* subjects;
 
         expect(afterSync).toEqual(["Keep me", "Keep me"]);
+        expect(yield* syncedCount(accountId)).toBe(syncedBefore + 1);
 
         const keep = yield* threadIdOf("Keep me");
         const db = yield* Database;
         yield* Effect.promise(() =>
           db.delete(account).where(eq(account.providerId, "gmail"))
         );
-        const revoked = yield* call(`/v1/mail/threads/${keep}/archive`, {
-          method: "POST",
-        });
+        const revoked = yield* archive(call, keep);
+        const status = yield* eventually(
+          Effect.map(accountState(accountId), (state) => state?.status),
+          (current) => current !== "Live"
+        );
 
-        expect(revoked).toEqual({
-          status: 409,
-          body: {
-            _tag: "ReconnectRequired",
-            message: "Gmail needs reconnecting",
-          },
-        });
+        expect(revoked.status).toBe(204);
+        expect(yield* subjects).toEqual(["Keep me"]);
+        expect(status).toBe("ReauthRequired");
       }).pipe(Effect.scoped)
   );
 });

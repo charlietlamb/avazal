@@ -97,6 +97,12 @@ export const ThreadLabelRequest = Schema.Struct({
 });
 export type ThreadLabelRequest = typeof ThreadLabelRequest.Type;
 
+export const ThreadAction = Schema.Literal("markRead", "markUnread", "archive");
+export type ThreadAction = typeof ThreadAction.Type;
+
+export const ThreadActionRequest = Schema.Struct({ action: ThreadAction });
+export type ThreadActionRequest = typeof ThreadActionRequest.Type;
+
 export class Classification extends Schema.Class<Classification>(
   "Classification"
 )({

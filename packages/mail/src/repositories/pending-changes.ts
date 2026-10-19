@@ -1,0 +1,142 @@
+import type { Database } from "@avazal/db/client";
+import { mailMessage, mailPendingChange } from "@avazal/db/schema";
+import { ThreadAction } from "@avazal/schema/mail-ai";
+import { and, asc, eq, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
+import { Schema } from "effect";
+import type { MailAccountId } from "../domain/account";
+import { withPendingActions } from "../domain/thread-actions";
+import type { ProviderMessage } from "../ports/mail-provider";
+import type { Tx } from "./events";
+
+type Db = typeof Database.Service;
+
+export interface PendingChange {
+  readonly action: ThreadAction;
+  readonly field: string;
+  readonly messageId: string;
+  readonly providerMessageId: string;
+  readonly requestedAt: Date;
+}
+
+const decodeAction = Schema.decodeUnknownSync(ThreadAction);
+
+const pendingColumns = {
+  action: mailPendingChange.action,
+  field: mailPendingChange.field,
+  messageId: mailPendingChange.messageId,
+  providerMessageId: mailMessage.providerMessageId,
+  requestedAt: mailPendingChange.requestedAt,
+  pushedAt: mailPendingChange.pushedAt,
+};
+
+export const unpushedChanges = (
+  db: Db,
+  accountId: MailAccountId,
+  limit: number
+): Promise<readonly PendingChange[]> =>
+  db
+    .select(pendingColumns)
+    .from(mailPendingChange)
+    .innerJoin(mailMessage, eq(mailMessage.id, mailPendingChange.messageId))
+    .where(
+      and(
+        eq(mailPendingChange.accountId, accountId),
+        isNull(mailPendingChange.pushedAt)
+      )
+    )
+    .orderBy(asc(mailPendingChange.requestedAt))
+    .limit(limit)
+    .then((rows) =>
+      rows.map((row) => ({ ...row, action: decodeAction(row.action) }))
+    );
+
+export const markPushed = async (
+  db: Db,
+  changes: readonly PendingChange[],
+  now: Date
+) => {
+  if (changes.length === 0) {
+    return;
+  }
+  await db
+    .update(mailPendingChange)
+    .set({ pushedAt: now })
+    .where(
+      sql`(${mailPendingChange.messageId}, ${mailPendingChange.field}, ${mailPendingChange.requestedAt}) IN (${sql.join(
+        changes.map(
+          (change) =>
+            sql`(${change.messageId}, ${change.field}, ${change.requestedAt})`
+        ),
+        sql`, `
+      )})`
+    );
+};
+
+export const accountsWithUnpushed = (db: Db, requestedBefore: Date) =>
+  db
+    .selectDistinct({ accountId: mailPendingChange.accountId })
+    .from(mailPendingChange)
+    .where(
+      and(
+        isNull(mailPendingChange.pushedAt),
+        lt(mailPendingChange.requestedAt, requestedBefore)
+      )
+    )
+    .then((rows) => rows.map((row) => row.accountId as MailAccountId));
+
+export const prunePushed = (db: Db, pushedBefore: Date) =>
+  db
+    .delete(mailPendingChange)
+    .where(
+      and(
+        isNotNull(mailPendingChange.pushedAt),
+        lt(mailPendingChange.pushedAt, pushedBefore)
+      )
+    );
+
+export const withLocalIntent = async (
+  tx: Tx,
+  accountId: MailAccountId,
+  headers: readonly ProviderMessage[],
+  readAt: Date
+): Promise<readonly ProviderMessage[]> => {
+  if (headers.length === 0) {
+    return headers;
+  }
+  const pending = await tx
+    .select(pendingColumns)
+    .from(mailPendingChange)
+    .innerJoin(mailMessage, eq(mailMessage.id, mailPendingChange.messageId))
+    .where(
+      and(
+        eq(mailPendingChange.accountId, accountId),
+        inArray(
+          mailMessage.providerMessageId,
+          headers.map((header) => header.providerMessageId)
+        )
+      )
+    );
+  const settled = pending.filter(
+    (change) => change.pushedAt !== null && change.pushedAt <= readAt
+  );
+  if (settled.length > 0) {
+    await tx.delete(mailPendingChange).where(
+      sql`(${mailPendingChange.messageId}, ${mailPendingChange.field}) IN (${sql.join(
+        settled.map((change) => sql`(${change.messageId}, ${change.field})`),
+        sql`, `
+      )})`
+    );
+  }
+  const intended = new Map<string, ThreadAction[]>();
+  for (const change of pending) {
+    if (!settled.includes(change)) {
+      intended.set(change.providerMessageId, [
+        ...(intended.get(change.providerMessageId) ?? []),
+        decodeAction(change.action),
+      ]);
+    }
+  }
+  return headers.map((header) =>
+    withPendingActions(header, intended.get(header.providerMessageId) ?? [])
+  );
+};

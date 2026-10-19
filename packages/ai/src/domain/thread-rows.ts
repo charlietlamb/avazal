@@ -73,7 +73,9 @@ export interface InboxRows {
   readonly counts: TabCounts;
   readonly draftedThreads: number;
   readonly labelCounts: Readonly<Record<SmartLabelId, number>>;
+  readonly labelUnreadCounts: Readonly<Record<SmartLabelId, number>>;
   readonly threads: readonly ThreadRow[];
+  readonly unreadCounts: TabCounts;
 }
 
 const emptyCounts = (): Record<Tab, number> => ({
@@ -110,20 +112,27 @@ export const inboxRows = (
       ? []
       : [{ ...row, labels: row.labels.filter((id) => owned.has(id)) }];
   });
-  const counts = emptyCounts();
-  const labelCounts: Record<SmartLabelId, number> = Object.fromEntries(
-    ownLabels.map((id) => [id, 0])
-  );
-  for (const row of rows) {
-    counts[row.tab] += 1;
-    for (const id of row.labels) {
-      labelCounts[id] = (labelCounts[id] ?? 0) + 1;
+  const tally = (counted: readonly ThreadRow[]) => {
+    const counts = emptyCounts();
+    const labelCounts: Record<SmartLabelId, number> = Object.fromEntries(
+      ownLabels.map((id) => [id, 0])
+    );
+    for (const row of counted) {
+      counts[row.tab] += 1;
+      for (const id of row.labels) {
+        labelCounts[id] = (labelCounts[id] ?? 0) + 1;
+      }
     }
-  }
+    return { counts, labelCounts };
+  };
+  const all = tally(rows);
+  const unread = tally(rows.filter((row) => row.unread));
   return {
-    counts,
+    counts: all.counts,
+    unreadCounts: unread.counts,
     draftedThreads: rows.filter(hasOpenDraft).length,
-    labelCounts,
+    labelCounts: all.labelCounts,
+    labelUnreadCounts: unread.labelCounts,
     threads: rows.filter(inView(view)).slice(0, view.limit),
   };
 };

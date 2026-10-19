@@ -36,7 +36,7 @@ import {
   updateLabel,
 } from "./mail/labels";
 import {
-  archiveThread,
+  actOnThread,
   getThread,
   listThreads,
   setSenderOverride,
@@ -49,7 +49,7 @@ const InboxLive = HttpApiBuilder.group(AvazalApi, "inbox", (handlers) =>
   handlers
     .handle("threads", listThreads)
     .handle("thread", getThread)
-    .handle("archive", archiveThread)
+    .handle("act", actOnThread)
     .handle("senderOverride", setSenderOverride)
 );
 

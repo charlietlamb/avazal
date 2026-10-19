@@ -19,6 +19,7 @@ import { mailLabel } from "./schema/mail/labels";
 import { mailMessageBody } from "./schema/mail/message-bodies";
 import { mailMessageLabel } from "./schema/mail/message-labels";
 import { mailMessage } from "./schema/mail/messages";
+import { mailPendingChange } from "./schema/mail/pending-changes";
 import { mailSyncState } from "./schema/mail/sync-states";
 import { mailThread } from "./schema/mail/threads";
 
@@ -43,6 +44,7 @@ export { mailLabel } from "./schema/mail/labels";
 export { mailMessageBody } from "./schema/mail/message-bodies";
 export { mailMessageLabel } from "./schema/mail/message-labels";
 export { mailMessage } from "./schema/mail/messages";
+export { mailPendingChange } from "./schema/mail/pending-changes";
 export { mailSyncState } from "./schema/mail/sync-states";
 export { mailThread } from "./schema/mail/threads";
 
@@ -60,6 +62,7 @@ export const schema = {
   mailMessage,
   mailMessageBody,
   mailMessageLabel,
+  mailPendingChange,
   mailSyncState,
   mailThread,
   mailClassification,

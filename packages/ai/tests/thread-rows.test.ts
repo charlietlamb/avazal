@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type {
   DraftId,
   DraftStatusTag,
+  SmartLabelId,
   StoredTab,
 } from "@avazal/schema/mail-ai";
 import {
@@ -105,6 +106,43 @@ describe("inboxRows drafts folder", () => {
       toThreadRow({ ...awaiting, ownerSentLastAt: minutesAgo(5) }, NOW)
         ?.sorting,
     ]).toEqual([undefined, undefined]);
+  });
+
+  test("counts unread threads per tab and per label beside the totals", () => {
+    const customers = "slbl_customers" as SmartLabelId;
+    const investors = "slbl_investors" as SmartLabelId;
+    const rows = inboxRows(
+      [
+        {
+          ...thread("labelled", 1, "needs_reply"),
+          unread: true,
+          labels: [customers],
+        },
+        { ...thread("update", 2, "updates"), unread: true },
+        thread("read", 3, "needs_reply"),
+      ],
+      NOW,
+      view({}),
+      [customers, investors]
+    );
+
+    expect([rows.counts, rows.unreadCounts]).toEqual([
+      { needs_reply: 2, waiting: 0, updates: 1, other: 0 },
+      { needs_reply: 1, waiting: 0, updates: 1, other: 0 },
+    ]);
+    expect([
+      Object.entries(rows.labelCounts),
+      Object.entries(rows.labelUnreadCounts),
+    ]).toEqual([
+      [
+        ["slbl_customers", 1],
+        ["slbl_investors", 0],
+      ],
+      [
+        ["slbl_customers", 1],
+        ["slbl_investors", 0],
+      ],
+    ]);
   });
 
   test("leaves tab views and counts unchanged", () => {

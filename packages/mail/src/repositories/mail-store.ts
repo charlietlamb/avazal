@@ -7,6 +7,7 @@ import {
   mailSyncState,
   mailThread,
 } from "@avazal/db/schema";
+import type { ThreadAction } from "@avazal/schema/mail-ai";
 import {
   and,
   asc,
@@ -25,7 +26,15 @@ import { SyncCursor } from "../domain/cursor";
 import type { MailMessageId } from "../domain/events";
 import type { ProviderMessage } from "../ports/mail-provider";
 import { appendEvents, lockAccount, type Tx } from "./events";
-import { type InboxThread, inboxThread, markArchived } from "./thread-archive";
+import {
+  accountsWithUnpushed,
+  markPushed,
+  type PendingChange,
+  prunePushed,
+  unpushedChanges,
+  withLocalIntent,
+} from "./pending-changes";
+import { type AppliedAction, applyThreadAction } from "./thread-actions";
 import { upsertMessages } from "./upsert-messages";
 
 export interface AccountSyncState {
@@ -64,12 +73,21 @@ export interface SealedBody {
 }
 
 export interface MailStoreShape {
+  readonly accountsWithUnpushed: (
+    requestedBefore: Date
+  ) => Effect.Effect<readonly MailAccountId[]>;
   readonly applyChanges: (
     account: AccountSyncState,
     batch: ChangeBatch,
     newIds: readonly { threadId: string; messageId: MailMessageId }[],
     now: Date
   ) => Effect.Effect<readonly StoredMessageRef[]>;
+  readonly applyThreadAction: (
+    organizationId: string,
+    threadId: string,
+    action: ThreadAction,
+    now: Date
+  ) => Effect.Effect<AppliedAction | undefined>;
   readonly clearPendingBodies: (
     accountId: MailAccountId,
     messageIds: readonly MailMessageId[]
@@ -80,10 +98,6 @@ export interface MailStoreShape {
     after: number,
     limit: number
   ) => Effect.Effect<readonly StoredEvent[] | undefined>;
-  readonly inboxThread: (
-    organizationId: string,
-    threadId: string
-  ) => Effect.Effect<InboxThread | undefined>;
   readonly initCursor: (
     accountId: MailAccountId,
     cursor: SyncCursor,
@@ -92,8 +106,8 @@ export interface MailStoreShape {
   readonly load: (
     accountId: MailAccountId
   ) => Effect.Effect<AccountSyncState | undefined>;
-  readonly markArchived: (
-    thread: InboxThread,
+  readonly markPushed: (
+    changes: readonly PendingChange[],
     now: Date
   ) => Effect.Effect<void>;
   readonly pendingBodies: (
@@ -106,6 +120,7 @@ export interface MailStoreShape {
   ) => Effect.Effect<
     readonly { id: MailMessageId; providerMessageId: string }[]
   >;
+  readonly prunePushed: (pushedBefore: Date) => Effect.Effect<void>;
   readonly recentProviderIds: (
     accountId: MailAccountId,
     after: Date
@@ -132,6 +147,10 @@ export interface MailStoreShape {
     now: Date
   ) => Effect.Effect<readonly MailMessageId[]>;
   readonly syncableAccounts: () => Effect.Effect<readonly MailAccountId[]>;
+  readonly unpushedChanges: (
+    accountId: MailAccountId,
+    limit: number
+  ) => Effect.Effect<readonly PendingChange[]>;
   readonly watchesDueBefore: (
     before: Date
   ) => Effect.Effect<readonly MailAccountId[]>;
@@ -245,14 +264,20 @@ export const MailStoreLive = Layer.effect(
             .from(mailSyncState)
             .where(eq(mailSyncState.accountId, account.accountId))
             .for("update");
+          const headers = await withLocalIntent(
+            tx,
+            account.accountId,
+            batch.headers,
+            now
+          );
           const upserted: Awaited<ReturnType<typeof upsertMessages>>[number][] =
             [];
-          for (let start = 0; start < batch.headers.length; start += CHUNK) {
+          for (let start = 0; start < headers.length; start += CHUNK) {
             upserted.push(
               ...(await upsertMessages(
                 tx,
                 account,
-                batch.headers.slice(start, start + CHUNK),
+                headers.slice(start, start + CHUNK),
                 newIds.slice(start, start + CHUNK),
                 now,
                 batch.synced !== "none"
@@ -288,7 +313,9 @@ export const MailStoreLive = Layer.effect(
               account,
               [
                 ...upserted
-                  .filter(({ inserted }) => batch.synced === "all" || inserted)
+                  .filter(({ inserted, changed }) =>
+                    batch.synced === "all" ? changed : inserted
+                  )
                   .map(({ id }) => ({
                     _tag: "message.synced" as const,
                     accountId: account.accountId,
@@ -487,18 +514,31 @@ export const MailStoreLive = Layer.effect(
           Effect.withSpan("MailStore.initCursor"),
           Effect.annotateLogs({ accountId })
         ),
-      inboxThread: (organizationId, threadId) =>
-        query(() => inboxThread(db, organizationId, threadId)).pipe(
-          Effect.withSpan("MailStore.inboxThread"),
-          Effect.annotateLogs({ threadId })
+      applyThreadAction: (organizationId, threadId, action, now) =>
+        query(() =>
+          applyThreadAction(db, organizationId, threadId, action, now)
+        ).pipe(
+          Effect.withSpan("MailStore.applyThreadAction"),
+          Effect.annotateLogs({ organizationId, threadId, action })
         ),
-      markArchived: (thread, now) =>
-        query(() => markArchived(db, thread, now)).pipe(
-          Effect.withSpan("MailStore.markArchived"),
-          Effect.annotateLogs({
-            accountId: thread.accountId,
-            threadId: thread.threadId,
-          })
+      unpushedChanges: (accountId, limit) =>
+        query(() => unpushedChanges(db, accountId, limit)).pipe(
+          Effect.withSpan("MailStore.unpushedChanges"),
+          Effect.annotateLogs({ accountId })
+        ),
+      markPushed: (changes, now) =>
+        query(() => markPushed(db, changes, now)).pipe(
+          Effect.withSpan("MailStore.markPushed"),
+          Effect.annotateLogs({ changes: changes.length })
+        ),
+      accountsWithUnpushed: (requestedBefore) =>
+        query(() => accountsWithUnpushed(db, requestedBefore)).pipe(
+          Effect.withSpan("MailStore.accountsWithUnpushed")
+        ),
+      prunePushed: (pushedBefore) =>
+        query(() => prunePushed(db, pushedBefore)).pipe(
+          Effect.asVoid,
+          Effect.withSpan("MailStore.prunePushed")
         ),
       setBackfill: (accountId, progress, now) =>
         query(() =>
