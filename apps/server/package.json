@@ -12,6 +12,7 @@
     "perf:sync": "bash scripts/perf/sync-lane.sh",
     "perf:fake-gmail": "bun scripts/perf/fake-gmail.ts",
     "perf:connect-fake": "bun scripts/perf/connect-fake.ts",
+    "e2e:fake-gmail": "bun scripts/e2e/ai-fake-gmail.ts",
     "perf:push": "bash scripts/perf/push-lane.sh",
     "perf:push-signer": "bun scripts/perf/push-signer.ts",
     "perf:push-probe": "bun scripts/perf/push-lane.ts"
