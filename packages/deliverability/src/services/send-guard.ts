@@ -13,7 +13,8 @@ export const SendGuardLive = Layer.effect(
           const result = yield* verdicts.review(
             actor,
             send.accountId,
-            draftOfEmail(send.email)
+            draftOfEmail(send.email),
+            send.timeZone
           );
           const hard = result.blocks.find((block) => !block.overridable);
           if (hard !== undefined) {
@@ -25,6 +26,7 @@ export const SendGuardLive = Layer.effect(
           if (unconfirmed.length > 0) {
             return yield* new SendUnconfirmed({ blocks: unconfirmed });
           }
+          return { sendAt: result.slot?.sendAt };
         }).pipe(
           Effect.withSpan("SendGuard.review"),
           Effect.annotateLogs({ accountId: send.accountId })

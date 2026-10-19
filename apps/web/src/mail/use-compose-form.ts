@@ -1,5 +1,6 @@
 import type { InboxPage } from "@avazal/schema/mail";
 import type { ComposeDraft, ThreadDetail } from "@avazal/schema/mail-ai";
+import { browserTimeZone } from "@avazal/schema/zoned-time";
 import { useAppForm } from "@avazal/ui/hooks/use-app-form";
 import {
   type QueryClient,
@@ -169,8 +170,9 @@ export function useComposeForm(draft: ComposeDraft | null) {
       if (id === null) {
         throw new Error("The draft was not saved");
       }
+      const timeZone = browserTimeZone();
       const outcome = await gate.review(
-        { _tag: "compose", composeId: id },
+        { _tag: "compose", composeId: id, timeZone },
         JSON.stringify(fields)
       );
       if (outcome.kind === "held") {
@@ -178,6 +180,7 @@ export function useComposeForm(draft: ComposeDraft | null) {
       }
       const options = {
         acknowledged: outcome.acknowledged,
+        timeZone,
         ...(sendAt === undefined ? {} : { sendAt }),
       };
       const accepted = await sendComposeDraft(id, options).catch(

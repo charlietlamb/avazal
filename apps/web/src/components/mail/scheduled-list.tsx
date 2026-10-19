@@ -1,7 +1,7 @@
 import type { ScheduledSend } from "@avazal/schema/outbox-api";
+import { browserTimeZone } from "@avazal/schema/zoned-time";
 import { ScheduledSendRow } from "@/components/mail/scheduled-send-row";
 import { ThreadRowSkeletons } from "@/components/mail/thread-row-skeletons";
-import { browserTimeZone } from "@/mail/zoned-time";
 
 export function ScheduledList({
   cursor,

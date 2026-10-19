@@ -87,12 +87,12 @@ Absorbs SEND-6.
 
 ## Ramp governor (SH-4)
 
-- [ ] Pure `rampSlot(history, now)`: a per-account budget for mail to new contacts that starts at 20 a day in week one and grows about 20 percent a week for 6 weeks, held flat while any hard bounce or policy rejection happened in the last 7 days, and spread across working hours with no bursts. Replies and existing threads never count. Config `RAMP_START_PER_DAY`, `RAMP_WEEKLY_GROWTH`, `RAMP_WEEKS`. Evidence, table tests across week boundaries and a DST change.
-- [ ] A new contact is an address with no prior thread with the account. The account's ramp start is its first outbox send or the domain's first check, whichever is earlier.
-- [ ] The verdict computes the slot and the caller passes it to `Outbox.enqueue` as `sendAt`. `enqueue` is unchanged. Over budget means scheduled for the next free slot, with a toast naming the time.
-- [ ] Sending health shows "Week 2 of 6, 38 of 40 new contacts today" and the next free slot.
-- [ ] If Send later from SEND-3 is on main, deferred sends appear in its Scheduled view. If not, they appear in Drafts as scheduled. Note which in the PR.
-- [ ] Integration test: the 21st new-contact send on day one is scheduled for the next working day, replies send immediately.
+- [x] Pure `rampSlot(history, now)`: a per-account budget for mail to new contacts that starts at 20 a day in week one and grows about 20 percent a week for 6 weeks, held flat while any hard bounce or policy rejection happened in the last 7 days, and spread across working hours with no bursts. Replies and existing threads never count. Config `RAMP_START_PER_DAY`, `RAMP_WEEKLY_GROWTH`, `RAMP_WEEKS`. Evidence, table tests across week boundaries and a DST change.
+- [x] A new contact is an address with no prior thread with the account. The account's ramp start is its first outbox send or the domain's first check, whichever is earlier.
+- [x] The verdict computes the slot and the caller passes it to `Outbox.enqueue` as `sendAt`. `enqueue` is unchanged. Over budget means scheduled for the next free slot, with a toast naming the time.
+- [x] Sending health shows "Week 2 of 6, 38 of 40 new contacts today" and the next free slot.
+- [x] If Send later from SEND-3 is on main, deferred sends appear in its Scheduled view. If not, they appear in Drafts as scheduled. Note which in the PR.
+- [x] Integration test: the 21st new-contact send on day one is scheduled for the next working day, replies send immediately.
 
 ## Spam rescue (SH-5)
 
@@ -170,3 +170,10 @@ Decisions made while building, where the code or the platform forced a shape the
 - SH-3. Blocked attachments are checked in the pure verdict. They will be wired in when SEND-5 attachments reach `OutgoingEmail`, and today's `draftOfEmail` passes no names.
 - SH-3. The URL shortener list lives in `@avazal/schema/deliverability` as `URL_SHORTENER_HOSTS`, so the AI draft rules and the verdict share it.
 - SH-3. The worker test harness resolves every MX lookup, so existing compose tests don't trip the unreachable-domain block.
+- SH-4. Each week's budget is `round(20 × 1.2^week)`, so 20, 24, 29, 35, 41, 50, and after week 6 there is no limit. A hard bounce or policy rejection in the last 7 days holds the budget at the week of the incident. New-contact sends are spaced evenly across the working day, with a 24-minute gap at 20 a day.
+- SH-4. Config, all with defaults: `RAMP_START_PER_DAY` (20), `RAMP_WEEKLY_GROWTH` (1.2), `RAMP_WEEKS` (6), `RAMP_WORKDAY_START_HOUR` (9), `RAMP_WORKDAY_END_HOUR` (17), `RAMP_WORKING_DAYS` (`1,2,3,4,5`), and the optional `RAMP_MIN_GAP_MINUTES`, which overrides the even spacing. The e2e stack runs 3 a day over a whole-week, all-day window with no gap, so its flows don't depend on the clock. The worker test harness runs 20 a day the same way.
+- SH-4. Working hours follow the sender's browser time zone, sent as `timeZone` with each verdict and send. Without one, the server uses UTC. `zoned-time.ts` moved from the web app to `@avazal/schema/zoned-time` so the server and the browser share it.
+- SH-4. A user-picked send time wins over the ramp slot. The slot only applies to "Send now".
+- SH-4. `mail_sending_domains.first_checked_at` (migration 0017, backfilled from `checked_at`) records the domain's first check for the ramp start.
+- SH-4. A send counts against the ramp when it isn't a reply and any recipient has no earlier message with the account. The count is computed from `mail_outbox` rows from the last 8 days and ahead. `enqueue` is unchanged.
+- SH-4. Send later from SEND-3 is on main, so ramp-deferred sends appear in its Scheduled view. The existing toast names the time, as in "Sends tomorrow at 9:00 AM".

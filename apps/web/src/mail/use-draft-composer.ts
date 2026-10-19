@@ -4,6 +4,7 @@ import type {
   ThreadDetail,
   ThreadDraft,
 } from "@avazal/schema/mail-ai";
+import { browserTimeZone } from "@avazal/schema/zoned-time";
 import { useMutation } from "@tanstack/react-query";
 import {
   type FocusEvent,
@@ -120,8 +121,9 @@ export function useDraftComposer({
     if (check.kind === "ready") {
       gate
         .run(async () => {
+          const reply = { ...check.reply, timeZone: browserTimeZone() };
           const outcome = await verdictGate.review(
-            { _tag: "reply", threadId: detail.thread.id, reply: check.reply },
+            { _tag: "reply", threadId: detail.thread.id, reply },
             JSON.stringify(check.reply)
           );
           if (outcome.kind === "held") {
@@ -131,7 +133,7 @@ export function useDraftComposer({
           setHeld(null);
           autosave.drop();
           await send.mutateAsync({
-            ...check.reply,
+            ...reply,
             acknowledged: outcome.acknowledged,
             ...(sendAt === undefined ? {} : { sendAt }),
           });

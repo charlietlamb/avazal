@@ -9,13 +9,18 @@ export interface GuardedSend {
   readonly accountId: MailAccountId;
   readonly acknowledged: readonly Acknowledgement[];
   readonly email: OutgoingEmail;
+  readonly timeZone: string | undefined;
+}
+
+export interface GuardedSlot {
+  readonly sendAt: Date | undefined;
 }
 
 export interface SendGuardShape {
   readonly review: (
     actor: Session,
     send: GuardedSend
-  ) => Effect.Effect<void, SendRefused | SendUnconfirmed>;
+  ) => Effect.Effect<GuardedSlot, SendRefused | SendUnconfirmed>;
 }
 
 export class SendGuard extends Context.Tag("@avazal/mail/SendGuard")<
@@ -25,5 +30,5 @@ export class SendGuard extends Context.Tag("@avazal/mail/SendGuard")<
 
 export const SendGuardAllow = Layer.succeed(
   SendGuard,
-  SendGuard.of({ review: () => Effect.void })
+  SendGuard.of({ review: () => Effect.succeed({ sendAt: undefined }) })
 );

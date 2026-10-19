@@ -1,4 +1,5 @@
 import type { OutboxId } from "@avazal/schema/outbox";
+import { browserTimeZone } from "@avazal/schema/zoned-time";
 import { dismissNotice, notifyCustom } from "@avazal/ui/lib/notify";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useRef } from "react";
@@ -13,7 +14,6 @@ import { latestUndoable, type TrackedSend } from "@/mail/send-phase";
 import { type SendToastAction, sendToastView } from "@/mail/send-toast-view";
 import { type SendSnapshot, sendTracker } from "@/mail/send-tracker";
 import { useReopenDraft } from "@/mail/use-reopen-draft";
-import { browserTimeZone } from "@/mail/zoned-time";
 
 const UNDO_ERRORS: ErrorMeta = { inlineErrors: ["AlreadySent"] };
 

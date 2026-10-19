@@ -14,20 +14,30 @@ import {
   sendingHealthFailure,
 } from "../mail/sending-health-errors";
 
-export const sendingHealthOverview = () =>
+export const sendingHealthOverview = ({
+  urlParams,
+}: {
+  readonly urlParams: { readonly timeZone?: string };
+}) =>
   Effect.gen(function* () {
-    return yield* (yield* SendingHealth).overview(yield* CurrentSession);
+    return yield* (yield* SendingHealth).overview(
+      yield* CurrentSession,
+      urlParams.timeZone
+    );
   }).pipe(Effect.withSpan("SendingHealthApi.overview"));
 
 export const checkSendingDomain = ({
   path,
+  urlParams,
 }: {
   readonly path: { readonly domain: string };
+  readonly urlParams: { readonly timeZone?: string };
 }) =>
   Effect.gen(function* () {
     return yield* (yield* SendingHealth).domain(
       yield* CurrentSession,
-      path.domain
+      path.domain,
+      urlParams.timeZone
     );
   }).pipe(
     Effect.catchAll(sendingHealthFailure),
@@ -59,7 +69,8 @@ export const sendVerdict = ({
     return yield* (yield* SendVerdicts).review(
       session,
       accountId,
-      draftOfEmail(email)
+      draftOfEmail(email),
+      payload._tag === "compose" ? payload.timeZone : payload.reply.timeZone
     );
   }).pipe(
     Effect.withSpan("SendingHealthApi.verdict"),

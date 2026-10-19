@@ -3,6 +3,7 @@ import { ConnectionsLive } from "@avazal/auth/connections";
 import { SecretBoxLive } from "@avazal/auth/secret-box";
 import { DeliveryFailuresLive } from "@avazal/deliverability/delivery-failures";
 import { DeliveryReportsLive } from "@avazal/deliverability/delivery-reports";
+import { RampHistoriesLive } from "@avazal/deliverability/ramp-histories";
 import { RecipientSuppressionsLive } from "@avazal/deliverability/recipient-suppressions";
 import { SendGuardLive } from "@avazal/deliverability/send-guard";
 import { SendVerdictsLive } from "@avazal/deliverability/send-verdicts";
@@ -21,6 +22,7 @@ import { MailSyncLive } from "@avazal/mail/mail-sync";
 import { MailTokensLive } from "@avazal/mail/mail-tokens";
 import { MailboxReconnectsLive } from "@avazal/mail/mailbox-reconnects";
 import { NotifyMailboxLive } from "@avazal/mail/notify-mailbox";
+import { OutboxRepositoryLive } from "@avazal/mail/outbox-repository";
 import { RoutedMailProvider } from "@avazal/mail/routed-mail-provider";
 import {
   makeSandboxProvider,
@@ -60,6 +62,8 @@ export const MailProviderLive = RoutedMailProvider(providers).pipe(
 
 export const SendChecksLive = SendGuardLive.pipe(
   Layer.provideMerge(SendVerdictsLive),
+  Layer.provideMerge(RampHistoriesLive),
+  Layer.provideMerge(OutboxRepositoryLive),
   Layer.provideMerge(
     Layer.mergeAll(
       SendingDomainsLive,

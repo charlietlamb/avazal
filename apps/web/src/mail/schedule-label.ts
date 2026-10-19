@@ -1,4 +1,8 @@
-import { addDays, type LocalDate, localDateTime } from "@/mail/zoned-time";
+import {
+  addDays,
+  type LocalDate,
+  localDateTime,
+} from "@avazal/schema/zoned-time";
 
 const format = (
   at: Date,

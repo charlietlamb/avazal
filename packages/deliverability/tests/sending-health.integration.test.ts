@@ -5,6 +5,7 @@ import { mailAccount, mailEvent, mailSyncState } from "@avazal/db/schema";
 import { toMailAccountId } from "@avazal/mail/account";
 import { MailAccountsLive } from "@avazal/mail/mail-accounts";
 import { MailStoreLive } from "@avazal/mail/mail-store";
+import { OutboxRepositoryLive } from "@avazal/mail/outbox-repository";
 import { it } from "@avazal/testing/effect-test";
 import { seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
@@ -13,6 +14,8 @@ import { Effect, Either, Layer } from "effect";
 import { TestDnsResolver } from "../src/ports/dns-resolver";
 import { DeliveryFailuresLive } from "../src/repositories/delivery-failures";
 import { SendingDomainsLive } from "../src/repositories/sending-domains";
+import { RampConfig } from "../src/services/ramp-config";
+import { RampHistoriesLive } from "../src/services/ramp-histories";
 import {
   SendingHealth,
   SendingHealthLive,
@@ -35,7 +38,26 @@ const Live = SendingHealthLive.pipe(
       MailAccountsLive,
       DeliveryFailuresLive,
       MailStoreLive,
-      TestDnsResolver(zone)
+      TestDnsResolver(zone),
+      RampHistoriesLive.pipe(
+        Layer.provide(
+          Layer.mergeAll(
+            OutboxRepositoryLive,
+            SendingDomainsLive,
+            DeliveryFailuresLive,
+            MailStoreLive,
+            Layer.succeed(RampConfig, {
+              startPerDay: 20,
+              weeklyGrowth: 1.2,
+              weeks: 6,
+              workdayStartHour: 9,
+              workdayEndHour: 17,
+              workingDays: [1, 2, 3, 4, 5],
+              minGapMinutes: undefined,
+            })
+          )
+        )
+      )
     )
   ),
   Layer.provideMerge(TestDatabase)
@@ -115,6 +137,7 @@ it.layer(Live)("SendingHealth", (it) => {
           ["dmarc", "good"],
           ["bounce_rate", "not_enough_data"],
           ["policy_rejections", "not_enough_data"],
+          ["ramp", "good"],
         ]);
 
         expect(yield* healthEvents("macc_work")).toEqual([]);

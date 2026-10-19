@@ -45,6 +45,7 @@ export type OutboxUpdate = typeof OutboxUpdate.Type;
 export const SendOptions = Schema.Struct({
   sendAt: Schema.optional(Schema.Date),
   acknowledged: acknowledgements,
+  timeZone: Schema.optional(Schema.String),
 });
 export type SendOptions = typeof SendOptions.Type;
 

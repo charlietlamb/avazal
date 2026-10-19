@@ -1,6 +1,6 @@
+import { browserTimeZone } from "@avazal/schema/zoned-time";
 import { useEffect, useRef, useState } from "react";
 import { sendPresets } from "@/mail/send-presets";
-import { browserTimeZone } from "@/mail/zoned-time";
 
 type Surface = "closed" | "menu" | "picker";
 

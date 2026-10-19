@@ -10,6 +10,7 @@ import {
   and,
   asc,
   eq,
+  gte,
   inArray,
   isNull,
   lt,
@@ -73,11 +74,18 @@ export interface OutboxRepositoryShape {
     sent: SentMessage,
     now: Date
   ) => Effect.Effect<Option.Option<OutboxEntry>>;
+  readonly firstCreatedAt: (
+    accountId: MailAccountId
+  ) => Effect.Effect<Option.Option<Date>>;
   readonly get: (id: OutboxId) => Effect.Effect<Option.Option<OutboxEntry>>;
 
   readonly insert: (entry: NewOutboxEntry) => Effect.Effect<OutboxEntry>;
   readonly listScheduled: (
     owner: Session
+  ) => Effect.Effect<readonly OutboxEntry[]>;
+  readonly liveSince: (
+    accountId: MailAccountId,
+    since: Date
   ) => Effect.Effect<readonly OutboxEntry[]>;
   readonly markSettled: (id: OutboxId, now: Date) => Effect.Effect<void>;
   readonly release: (
@@ -261,6 +269,33 @@ export const OutboxRepositoryLive = Layer.effect(
         query("get", () =>
           db.select().from(mailOutbox).where(eq(mailOutbox.id, id))
         ).pipe(Effect.map(firstEntry), Effect.annotateLogs({ outboxId: id })),
+      firstCreatedAt: (accountId) =>
+        query("firstCreatedAt", () =>
+          db
+            .select({ createdAt: mailOutbox.createdAt })
+            .from(mailOutbox)
+            .where(eq(mailOutbox.accountId, accountId))
+            .orderBy(asc(mailOutbox.createdAt))
+            .limit(1)
+        ).pipe(
+          Effect.map(([row]) =>
+            Option.map(Option.fromNullable(row), ({ createdAt }) => createdAt)
+          )
+        ),
+      liveSince: (accountId, since) =>
+        query("liveSince", () =>
+          db
+            .select()
+            .from(mailOutbox)
+            .where(
+              and(
+                eq(mailOutbox.accountId, accountId),
+                inArray(mailOutbox.status, ["scheduled", "sending", "sent"]),
+                gte(mailOutbox.sendAt, since)
+              )
+            )
+            .orderBy(asc(mailOutbox.sendAt))
+        ).pipe(Effect.map(decodeEntries), Effect.annotateLogs({ accountId })),
       byMessageId: (messageId) =>
         query("byMessageId", () =>
           db

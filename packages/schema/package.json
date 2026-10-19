@@ -17,7 +17,8 @@
     "./recipient": "./src/recipient.ts",
     "./send-as": "./src/send-as.ts",
     "./send-errors": "./src/send-errors.ts",
-    "./sending-health": "./src/sending-health.ts"
+    "./sending-health": "./src/sending-health.ts",
+    "./zoned-time": "./src/zoned-time.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",

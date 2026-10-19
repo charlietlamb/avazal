@@ -4,7 +4,7 @@ import {
   localDateTime,
   weekday,
   zonedInstant,
-} from "@/mail/zoned-time";
+} from "@avazal/schema/zoned-time";
 
 type SendPresetId = "laterToday" | "tomorrowMorning" | "mondayMorning";
 

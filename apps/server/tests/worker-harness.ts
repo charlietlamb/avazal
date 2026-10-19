@@ -27,6 +27,7 @@ import { Database } from "@avazal/db/client";
 import { mailAccount, mailEvent, mailSyncState, user } from "@avazal/db/schema";
 import { ANY_HOST, TestDnsResolver } from "@avazal/deliverability/dns-resolver";
 import { GoogleWebRiskLive } from "@avazal/deliverability/google-web-risk";
+import { RampConfig } from "@avazal/deliverability/ramp-config";
 import { WebRiskConfig } from "@avazal/deliverability/web-risk-config";
 import { EmailLive } from "@avazal/email";
 import { EmailConfig } from "@avazal/email/config";
@@ -121,7 +122,21 @@ export const TEST_OUTBOX_CONFIG = {
   settleGrace: Duration.millis(200),
 };
 
-const SendChecks = SendChecksLive.pipe(Layer.provide(GoogleWebRiskLive));
+export const TEST_RAMP = {
+  startPerDay: 20,
+  weeklyGrowth: 1.2,
+  weeks: 6,
+  workdayStartHour: 0,
+  workdayEndHour: 24,
+  workingDays: [0, 1, 2, 3, 4, 5, 6],
+  minGapMinutes: 0,
+};
+
+const SendChecks = SendChecksLive.pipe(
+  Layer.provide(
+    Layer.mergeAll(GoogleWebRiskLive, Layer.succeed(RampConfig, TEST_RAMP))
+  )
+);
 
 const aiServices = (
   jevLayer: Layer.Layer<Jev>,

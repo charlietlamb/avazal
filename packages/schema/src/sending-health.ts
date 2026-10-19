@@ -7,22 +7,29 @@ import { ComposeDraftId, ReplyRequest } from "./mail-ai";
 import { InvalidSender } from "./send-as";
 
 export const VerdictRequest = Schema.Union(
-  Schema.TaggedStruct("compose", { composeId: ComposeDraftId }),
+  Schema.TaggedStruct("compose", {
+    composeId: ComposeDraftId,
+    timeZone: Schema.optional(Schema.String),
+  }),
   Schema.TaggedStruct("reply", { threadId: Schema.String, reply: ReplyRequest })
 );
 export type VerdictRequest = typeof VerdictRequest.Type;
 
 const DomainPath = Schema.Struct({ domain: Schema.String });
+const TimeZoneParams = Schema.Struct({
+  timeZone: Schema.optional(Schema.String),
+});
 
 export class SendingHealthApi extends HttpApiGroup.make("sendingHealth")
   .add(
-    HttpApiEndpoint.get("overview", "/v1/mail/sending-health").addSuccess(
-      Schema.Array(DomainHealth)
-    )
+    HttpApiEndpoint.get("overview", "/v1/mail/sending-health")
+      .setUrlParams(TimeZoneParams)
+      .addSuccess(Schema.Array(DomainHealth))
   )
   .add(
     HttpApiEndpoint.post("check", "/v1/mail/sending-health/:domain/check")
       .setPath(DomainPath)
+      .setUrlParams(TimeZoneParams)
       .addSuccess(DomainHealth)
       .addError(HttpApiError.NotFound)
   )

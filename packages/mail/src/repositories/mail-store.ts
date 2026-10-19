@@ -8,6 +8,7 @@ import {
   mailThread,
 } from "@avazal/db/schema";
 import type { ThreadAction } from "@avazal/schema/mail-ai";
+import { parseAddressList } from "@avazal/schema/recipient";
 import {
   and,
   asc,
@@ -116,6 +117,11 @@ export interface MailStoreShape {
     cursor: SyncCursor,
     now: Date
   ) => Effect.Effect<void>;
+  readonly knownAddresses: (
+    accountId: MailAccountId,
+    addresses: readonly string[],
+    before: Date
+  ) => Effect.Effect<ReadonlySet<string>>;
   readonly load: (
     accountId: MailAccountId
   ) => Effect.Effect<AccountSyncState | undefined>;
@@ -456,6 +462,45 @@ export const MailStoreLive = Layer.effect(
       load,
       applyChanges,
       storeBodies,
+      knownAddresses: (accountId, addresses, before) =>
+        addresses.length === 0
+          ? Effect.succeed(new Set<string>())
+          : query(() =>
+              db
+                .select({
+                  from: mailMessage.fromAddress,
+                  to: mailMessage.toAddress,
+                  cc: mailMessage.ccAddress,
+                })
+                .from(mailMessage)
+                .where(
+                  and(
+                    eq(mailMessage.accountId, accountId),
+                    lt(mailMessage.internalDate, before),
+                    sql`lower(${mailMessage.fromAddress} || ' ' || ${mailMessage.toAddress} || ' ' || ${mailMessage.ccAddress}) LIKE ANY(ARRAY[${sql.join(
+                      addresses.map(
+                        (address) => sql`${`%${address.toLowerCase()}%`}`
+                      ),
+                      sql`, `
+                    )}])`
+                  )
+                )
+            ).pipe(
+              Effect.map((rows) => {
+                const seen = new Set(
+                  rows.flatMap((row) =>
+                    [row.from, row.to, row.cc].flatMap((list) =>
+                      parseAddressList(list).map((entry) => entry.email)
+                    )
+                  )
+                );
+                return new Set(
+                  addresses.filter((address) => seen.has(address.toLowerCase()))
+                );
+              }),
+              Effect.withSpan("MailStore.knownAddresses"),
+              Effect.annotateLogs({ accountId })
+            ),
       sentAddressesSince: (accountId, since) =>
         query(() =>
           db

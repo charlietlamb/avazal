@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import { zonedInstant } from "@avazal/schema/zoned-time";
 import { presetTime, scheduledFor, sendsAt } from "@/mail/schedule-label";
-import { zonedInstant } from "@/mail/zoned-time";
 
 const NOW = new Date("2026-10-19T10:00:00Z");
 

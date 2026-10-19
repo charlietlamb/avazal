@@ -120,6 +120,13 @@
       "when": 1792422860978,
       "tag": "0016_mail_delivery_reports",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1792428876122,
+      "tag": "0017_mail_sending_domain_first_check",
+      "breakpoints": true
     }
   ]
 }

@@ -139,6 +139,7 @@ const make = Effect.gen(function* () {
         accountId,
         email,
         acknowledged: request.acknowledged ?? [],
+        timeZone: request.timeZone,
       });
       return yield* outbox
         .enqueue(actor, {

@@ -1,10 +1,10 @@
 import type { ScheduledSend } from "@avazal/schema/outbox-api";
+import { browserTimeZone } from "@avazal/schema/zoned-time";
 import { Button } from "@avazal/ui/components/button";
 import { ClockIcon } from "@phosphor-icons/react";
 import { SendLaterMenu } from "@/components/mail/send-later-menu";
 import { sendsAt } from "@/mail/schedule-label";
 import { useScheduledActions } from "@/mail/use-scheduled-actions";
-import { browserTimeZone } from "@/mail/zoned-time";
 
 export function ScheduledBanner({ send }: { readonly send: ScheduledSend }) {
   const actions = useScheduledActions(send.id);

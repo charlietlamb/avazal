@@ -137,7 +137,12 @@ it.layer(Repositories)("deliverability repositories", (it) => {
       const later = new Date("2026-10-20T00:00:00Z");
       yield* domains.save({ ...first, checks: [], checkedAt: later });
       expect(yield* domains.get(owner.organizationId, "fund.example")).toEqual(
-        Option.some({ ...first, checks: [], checkedAt: later })
+        Option.some({
+          ...first,
+          checks: [],
+          checkedAt: later,
+          firstCheckedAt: now,
+        })
       );
     })
   );

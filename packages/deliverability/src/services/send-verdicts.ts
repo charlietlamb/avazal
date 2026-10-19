@@ -7,6 +7,7 @@ import { parseAddressList } from "@avazal/schema/recipient";
 import { Clock, Context, Duration, Effect, Layer, Option } from "effect";
 import { DELIVERY_WINDOW } from "../domain/delivery-health";
 import { domainOf, isManagedByGoogle } from "../domain/domain-checks";
+import { rampSlot } from "../domain/ramp";
 import type { DomainChecks } from "../domain/records";
 import {
   draftLinks,
@@ -19,8 +20,10 @@ import { WebRisk } from "../ports/web-risk";
 import { DeliveryFailures } from "../repositories/delivery-failures";
 import { RecipientSuppressions } from "../repositories/recipient-suppressions";
 import { SendingDomains } from "../repositories/sending-domains";
+import { RampHistories } from "./ramp-histories";
 
 const LAST_DAY = Duration.days(1);
+const DEFAULT_TIME_ZONE = "UTC";
 const ENFORCING_DMARC = /\bp=(quarantine|reject)\b/i;
 const DOMAIN_CONCURRENCY = 8;
 
@@ -28,7 +31,8 @@ export interface SendVerdictsShape {
   readonly review: (
     session: Session,
     accountId: MailAccountId,
-    draft: VerdictDraft
+    draft: VerdictDraft,
+    timeZone: string | undefined
   ) => Effect.Effect<SendVerdict>;
 }
 
@@ -65,6 +69,33 @@ export const SendVerdictsLive = Layer.effect(
     const failures = yield* DeliveryFailures;
     const domains = yield* SendingDomains;
     const store = yield* MailStore;
+    const ramps = yield* RampHistories;
+
+    const slotFor = (
+      session: Session,
+      accountId: MailAccountId,
+      draft: VerdictDraft,
+      timeZone: string,
+      now: Date
+    ) =>
+      Effect.gen(function* () {
+        if (draft.isReply) {
+          return;
+        }
+        if (!(yield* ramps.isNewContact(accountId, draft.recipients, now))) {
+          return;
+        }
+        const history = yield* ramps.history(
+          {
+            accountId,
+            organizationId: session.organizationId,
+            senderEmail: draft.senderEmail,
+            timeZone,
+          },
+          now
+        );
+        return rampSlot(history, now);
+      });
 
     const receives = (domain: string) =>
       Effect.gen(function* () {
@@ -142,9 +173,24 @@ export const SendVerdictsLive = Layer.effect(
       function* (
         session: Session,
         accountId: MailAccountId,
-        draft: VerdictDraft
+        draft: VerdictDraft,
+        timeZone: string | undefined
       ) {
-        return verdict(draft, yield* contextFor(session, accountId, draft));
+        const now = new Date(yield* Clock.currentTimeMillis);
+        const checked = verdict(
+          draft,
+          yield* contextFor(session, accountId, draft)
+        );
+        const slot = yield* slotFor(
+          session,
+          accountId,
+          draft,
+          timeZone ?? DEFAULT_TIME_ZONE,
+          now
+        );
+        return slot === undefined
+          ? checked
+          : { ...checked, slot: { sendAt: slot } };
       },
       (effect, session, accountId) =>
         Effect.annotateLogs(effect, {

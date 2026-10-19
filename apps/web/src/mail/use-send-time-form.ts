@@ -1,11 +1,11 @@
-import { useAppForm } from "@avazal/ui/hooks/use-app-form";
-import { customSendTime } from "@/mail/custom-send-time";
 import {
   addDays,
   type LocalDate,
   localDateTime,
   zonedInstant,
-} from "@/mail/zoned-time";
+} from "@avazal/schema/zoned-time";
+import { useAppForm } from "@avazal/ui/hooks/use-app-form";
+import { customSendTime } from "@/mail/custom-send-time";
 
 const DEFAULT_TIME = "08:00";
 const NOON = { hour: 12, minute: 0 };

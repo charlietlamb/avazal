@@ -40,5 +40,6 @@ export const SendingDomain = Schema.Struct({
   domain: Schema.String,
   checks: DomainChecks,
   checkedAt: Schema.DateFromSelf,
+  firstCheckedAt: Schema.DateFromSelf,
 });
 export type SendingDomain = typeof SendingDomain.Type;

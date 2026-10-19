@@ -27,5 +27,6 @@ export default defineConfig({
     viewport: { width: 1440, height: 1000 },
     storageState: AUTH_STATE,
     trace: "retain-on-failure",
+    reducedMotion: "reduce",
   },
 });

@@ -234,6 +234,7 @@ export const ReplyRequest = Schema.Struct({
   gapValues: Schema.Record({ key: Schema.String, value: Schema.String }),
   sendAt: Schema.optional(Schema.Date),
   acknowledged: acknowledgements,
+  timeZone: Schema.optional(Schema.String),
 });
 export type ReplyRequest = typeof ReplyRequest.Type;
 

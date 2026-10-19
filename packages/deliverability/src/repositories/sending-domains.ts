@@ -14,7 +14,7 @@ export interface SendingDomainsShape {
     domain: string
   ) => Effect.Effect<Option.Option<SendingDomain>>;
   readonly save: (
-    domain: SendingDomain,
+    domain: Omit<SendingDomain, "firstCheckedAt">,
     change?: HealthChange
   ) => Effect.Effect<SendingDomain>;
 }
@@ -80,6 +80,7 @@ export const SendingDomainsLive = Layer.effect(
                 domain: sending.domain,
                 checks,
                 checkedAt: sending.checkedAt,
+                firstCheckedAt: sending.checkedAt,
               })
               .onConflictDoUpdate({
                 target: [
