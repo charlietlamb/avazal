@@ -44,6 +44,7 @@
   --color-panel: var(--panel);
   --color-raised: var(--raised);
   --color-selected: var(--selected);
+  --color-menu-selected: var(--menu-selected);
   --color-brand: var(--brand);
   --color-brand-text: var(--brand-text);
   --color-unread: var(--unread);
@@ -131,6 +132,7 @@
   --panel: #ffffff;
   --raised: #ffffff;
   --selected: #f1f5f9;
+  --menu-selected: #f1f5f9;
   --brand: #1200ff;
   --brand-text: #1200ff;
   --unread: #1200ff;
@@ -227,6 +229,7 @@
   --panel: #111113;
   --raised: #161618;
   --selected: #1b1b1f;
+  --menu-selected: #1f1f23;
   --brand: #1200ff;
   --brand-text: #8f89ff;
   --unread: #5b52ff;

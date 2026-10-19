@@ -16,7 +16,7 @@ export function CommandMenuRow({
 }) {
   return (
     <CommandItem
-      className="h-9 gap-2.5 rounded-[7px] px-2.5 py-0 text-[13px] text-ink-secondary leading-4 data-selected:bg-selected data-selected:text-ink data-selected:*:[svg]:text-ink-secondary"
+      className="h-9 gap-2.5 rounded-[7px] px-2.5 py-0 text-[13px] text-ink-secondary leading-4 data-selected:bg-menu-selected data-selected:text-ink data-selected:*:[svg]:text-ink-secondary"
       keywords={[label, trailing ?? ""]}
       onSelect={onSelect}
       value={value}

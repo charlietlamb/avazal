@@ -30,7 +30,7 @@ export function CommandMenu(props: Parameters<typeof useCommandMenu>[0]) {
   return (
     <CommandDialog
       className={cn(
-        "top-[140px] w-[600px] gap-0 rounded-xl border-0 bg-raised shadow-menu sm:max-w-[600px]",
+        "top-[140px] w-[600px] animate-none! gap-0 rounded-[12px] border-0 bg-raised shadow-menu sm:max-w-[600px] [[data-slot=dialog-overlay]:has(~&)]:animate-none!",
         SCRIM_BACKDROP
       )}
       description="Run an action or jump to a thread"
@@ -49,6 +49,7 @@ export function CommandMenu(props: Parameters<typeof useCommandMenu>[0]) {
       >
         <div className="relative">
           <CommandInput
+            aria-label="Search commands and threads"
             className="pr-10 text-[15px] text-ink leading-5 placeholder:text-ink-faint"
             placeholder="Type a command or search threads"
           />
