@@ -3,7 +3,7 @@ import { GmailFake } from "@avazal/gmail-fake";
 import { Transient } from "@avazal/mail/errors";
 import { ReadyMessagesNoop } from "@avazal/mail/ready-messages";
 import type { Session } from "@avazal/schema/mail";
-import type { DraftId, ReplyRequest } from "@avazal/schema/mail-ai";
+import { DraftId, type ReplyRequest } from "@avazal/schema/mail-ai";
 import { it } from "@avazal/testing/effect-test";
 import { seedMember } from "@avazal/testing/fixtures";
 import { Effect, Either, Layer } from "effect";
@@ -37,7 +37,7 @@ const readyThread = (slug: string) =>
     const seeded = yield* seedKnownThread(slug);
     yield* classifyAndDraft(seeded.accountId, `mmsg_${slug}-m1`);
     const draft = yield* draftOf(seeded);
-    return { seeded, draftId: draft?.id ?? ("mdrf_missing" as DraftId) };
+    return { seeded, draftId: draft?.id ?? DraftId.make("mdrf_missing") };
   });
 
 const filledReply = (draftId: DraftId): ReplyRequest => ({
@@ -147,7 +147,7 @@ it.live(pipelineHarness(ReadyMessagesNoop), 90_000)("Draft safety", (it) => {
         (yield* ReplySender).reply(
           seeded.session,
           seeded.threadId,
-          filledReply("mdrf_other" as DraftId)
+          filledReply(DraftId.make("mdrf_other"))
         )
       );
 

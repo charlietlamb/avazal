@@ -8,7 +8,7 @@ import { DatabaseConfigLive } from "@avazal/db/config";
 import { mailAccount } from "@avazal/db/schema";
 import { EmailLive } from "@avazal/email";
 import { EmailConfigLive } from "@avazal/email/config";
-import type { MailAccountId } from "@avazal/mail/account";
+import { toMailAccountId } from "@avazal/mail/account";
 import { MailAccountsLive } from "@avazal/mail/mail-accounts";
 import { MailProvider } from "@avazal/mail/mail-provider";
 import { MailTokensLive } from "@avazal/mail/mail-tokens";
@@ -70,7 +70,7 @@ const probe = Effect.gen(function* () {
     );
   }
   const provider = yield* MailProvider;
-  const mailbox = provider.mailbox(account.id as MailAccountId, "realtime");
+  const mailbox = provider.mailbox(toMailAccountId(account.id), "realtime");
   const profile = yield* mailbox.profile();
   const page = yield* mailbox.listPage({ pageSize: 50 });
   const headers = yield* mailbox.fetchMessages(page.providerMessageIds);

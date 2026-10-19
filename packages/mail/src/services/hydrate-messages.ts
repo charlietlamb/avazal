@@ -26,11 +26,13 @@ export const hydrate = (
     const fetched = yield* mailbox.fetchBodies(
       refs.map((ref) => ref.providerMessageId)
     );
-    const sealed = yield* Effect.forEach(fetched, (message) =>
+    const known = fetched.flatMap((message) => {
+      const messageId = idByProvider.get(message.providerMessageId);
+      return messageId === undefined ? [] : [{ message, messageId }];
+    });
+    const sealed = yield* Effect.forEach(known, ({ message, messageId }) =>
       Effect.all({
-        messageId: Effect.succeed(
-          idByProvider.get(message.providerMessageId) as MailMessageId
-        ),
+        messageId: Effect.succeed(messageId),
         sealedText: box.seal(message.body.text),
         sealedHtml:
           message.body.html === undefined

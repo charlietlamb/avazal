@@ -5,6 +5,7 @@ export const MailAccountId = Schema.TemplateLiteral(
   Schema.String
 ).pipe(Schema.brand("MailAccountId"));
 export type MailAccountId = typeof MailAccountId.Type;
+export const toMailAccountId = Schema.decodeUnknownSync(MailAccountId);
 
 export const MailAccountStatus = Schema.Union(
   Schema.TaggedStruct("Connecting", {}),

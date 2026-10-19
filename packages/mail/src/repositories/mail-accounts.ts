@@ -6,6 +6,7 @@ import {
   type AccountSignal,
   type MailAccountId,
   MailAccountStatus,
+  toMailAccountId,
 } from "../domain/account";
 import { applySignalInTx, statusColumns } from "./events";
 
@@ -120,7 +121,7 @@ export const MailAccountsLive = Layer.effect(
           Effect.map(([row]) =>
             row
               ? {
-                  id: row.id as MailAccountId,
+                  id: toMailAccountId(row.id),
                   status: decodeStatus({
                     _tag: row.status,
                     reason: row.statusReason,

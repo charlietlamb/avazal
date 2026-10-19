@@ -1,5 +1,5 @@
 import { GmailFake, GmailFakeLive } from "@avazal/gmail-fake";
-import type { MailAccountId } from "@avazal/mail/account";
+import { MailAccountId } from "@avazal/mail/account";
 import { MailProvider } from "@avazal/mail/mail-provider";
 import { MailTokens } from "@avazal/mail/mail-tokens";
 import { FetchHttpClient } from "@effect/platform";
@@ -45,7 +45,7 @@ const measure = Effect.gen(function* () {
     });
   }
   const mailbox = (yield* MailProvider).mailbox(
-    "macc_perf" as MailAccountId,
+    MailAccountId.make("macc_perf"),
     "backfill"
   );
   const page = yield* mailbox.listPage({ pageSize: SAMPLE });

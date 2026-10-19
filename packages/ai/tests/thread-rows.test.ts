@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import type {
+import {
   DraftId,
-  DraftStatusTag,
+  type DraftStatusTag,
   SmartLabelId,
-  StoredTab,
+  type StoredTab,
 } from "@avazal/schema/mail-ai";
 import {
   type InboxView,
@@ -28,7 +28,7 @@ const thread = (
   draft:
     draft === undefined
       ? undefined
-      : { id: `mdrf_${id}` as DraftId, status: draft, gaps: 0 },
+      : { id: DraftId.make(`mdrf_${id}`), status: draft, gaps: 0 },
   labels: [],
   lastMessageAt: minutesAgo(minutes),
   latestInboundTab: tab,
@@ -109,8 +109,8 @@ describe("inboxRows drafts folder", () => {
   });
 
   test("counts unread threads per tab and per label beside the totals", () => {
-    const customers = "slbl_customers" as SmartLabelId;
-    const investors = "slbl_investors" as SmartLabelId;
+    const customers = SmartLabelId.make("slbl_customers");
+    const investors = SmartLabelId.make("slbl_investors");
     const rows = inboxRows(
       [
         {

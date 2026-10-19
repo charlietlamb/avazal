@@ -1,8 +1,8 @@
 import type { Database } from "@avazal/db/client";
 import { mailAccount, mailDraft } from "@avazal/db/schema";
-import type { MailAccountId } from "@avazal/mail/account";
+import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
 import { lockAccount, type Tx } from "@avazal/mail/event-log";
-import { type DraftId, DraftStatus } from "@avazal/schema/mail-ai";
+import { DraftId, DraftStatus } from "@avazal/schema/mail-ai";
 import { and, eq } from "drizzle-orm";
 import { Schema } from "effect";
 import { acceptsGenerated, isOpen } from "../domain/draft-write";
@@ -47,12 +47,14 @@ const draftColumns = {
   regenerationFailedAt: mailDraft.regenerationFailedAt,
 };
 
+const decodeDraftId = Schema.decodeUnknownSync(DraftId);
+
 type DraftRow = { readonly status: unknown } & Omit<StoredDraft, "status">;
 
 const toStoredDraft = (row: DraftRow): StoredDraft => ({
   ...row,
-  id: row.id as DraftId,
-  accountId: row.accountId as MailAccountId,
+  id: decodeDraftId(row.id),
+  accountId: toMailAccountId(row.accountId),
   status: decodeStatus(row.status),
 });
 

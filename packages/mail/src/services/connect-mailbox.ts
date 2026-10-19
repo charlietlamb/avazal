@@ -5,7 +5,7 @@ import {
   LinkRejected,
   type ResolveOrganization,
 } from "@avazal/auth/account-hooks";
-import { makeId } from "@avazal/ids";
+import { makeBrandedId } from "@avazal/ids";
 import {
   Cause,
   Clock,
@@ -17,7 +17,7 @@ import {
   Runtime,
   Schema,
 } from "effect";
-import type { MailAccountId } from "../domain/account";
+import { MailAccountId } from "../domain/account";
 import { MailboxWithoutOrganization } from "../domain/errors";
 import { MailAccounts } from "../repositories/mail-accounts";
 import { MailJobs } from "./mail-jobs";
@@ -86,7 +86,7 @@ export const ConnectMailboxLive = Layer.effect(
         if (!organizationId) {
           return yield* new MailboxWithoutOrganization();
         }
-        const id = (yield* makeId("macc")) as MailAccountId;
+        const id = yield* makeBrandedId(MailAccountId, "macc");
         const created = yield* mailboxes.create({
           id,
           organizationId,

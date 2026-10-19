@@ -4,13 +4,12 @@ import { ReplySender } from "@avazal/ai/send-reply";
 import { makeSecretBox, SecretBox } from "@avazal/auth/secret-box";
 import { Database } from "@avazal/db/client";
 import { mailAccount, mailMessageBody, mailSyncState } from "@avazal/db/schema";
-import type { MailAccountId } from "@avazal/mail/account";
-import type { MailMessageId } from "@avazal/mail/events";
+import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
+import { toMailMessageId } from "@avazal/mail/events";
 import { MailJobs } from "@avazal/mail/mail-jobs";
 import { MailSync } from "@avazal/mail/mail-sync";
 import { NotifyMailbox } from "@avazal/mail/notify-mailbox";
 import type { Session } from "@avazal/schema/mail";
-import type { DraftId } from "@avazal/schema/mail-ai";
 import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
 import {
@@ -158,7 +157,7 @@ const seededAccount = Effect.gen(function* () {
   const [row] = yield* Effect.promise(() =>
     db.select({ id: mailAccount.id }).from(mailAccount)
   );
-  return { owner, accountId: row?.id as MailAccountId };
+  return { owner, accountId: toMailAccountId(row?.id) };
 });
 
 const messageIds = Effect.gen(function* () {
@@ -166,7 +165,7 @@ const messageIds = Effect.gen(function* () {
   const result = yield* Effect.promise(() =>
     db.execute<{ id: string }>(sql`SELECT id FROM mail_messages`)
   );
-  return result.rows.map(({ id }) => id as MailMessageId);
+  return result.rows.map(({ id }) => toMailMessageId(id));
 });
 
 const expireWatch = Effect.gen(function* () {
@@ -213,7 +212,7 @@ const replyTarget = (owner: Session) =>
     }
     return {
       threadId: row.id,
-      draftId: draft.id as DraftId,
+      draftId: draft.id,
       body: draft.status.draft.body,
     };
   });

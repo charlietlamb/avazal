@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 import { GmailFake } from "@avazal/gmail-fake";
 import { ReadyMessagesNoop } from "@avazal/mail/ready-messages";
-import type { DraftId } from "@avazal/schema/mail-ai";
+import { DraftId } from "@avazal/schema/mail-ai";
 import { it } from "@avazal/testing/effect-test";
 import { Effect } from "effect";
 import { DraftTrigger } from "../src/services/draft-trigger";
@@ -33,7 +33,7 @@ const fresh = Effect.gen(function* () {
 });
 
 const draftIdOf = (draft: { readonly id: DraftId } | undefined) =>
-  draft?.id ?? ("mdrf_missing" as DraftId);
+  draft?.id ?? DraftId.make("mdrf_missing");
 
 it.live(pipelineHarness(ReadyMessagesNoop), 90_000)("DraftReply", (it) => {
   it.effect(

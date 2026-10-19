@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import type { SmartLabelId } from "@avazal/schema/mail-ai";
+import { SmartLabelId } from "@avazal/schema/mail-ai";
 import { Effect, Schema } from "effect";
 import type { AskedLabel } from "../src/domain/label-questions";
 import { EvalLabel } from "./classify-case";
@@ -15,7 +15,9 @@ export interface EvalLabelSet {
 const decodeLabels = Schema.decodeUnknown(Schema.Array(EvalLabel));
 
 const evalLabelId = (name: string) =>
-  `slbl_eval_${name.toLowerCase().replace(/[^a-z0-9]+/g, "_")}` as SmartLabelId;
+  SmartLabelId.make(
+    `slbl_eval_${name.toLowerCase().replace(/[^a-z0-9]+/g, "_")}`
+  );
 
 export const NO_LABELS: EvalLabelSet = { labels: [], nameOf: (id) => id };
 

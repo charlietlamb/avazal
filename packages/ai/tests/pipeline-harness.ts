@@ -8,7 +8,7 @@ import { GmailQuotaLive } from "@avazal/gmail/quota";
 import { GmailFake, GmailFakeLive } from "@avazal/gmail-fake";
 import { JobQueue, Outcome } from "@avazal/jobs";
 import { TestJobQueue } from "@avazal/jobs/test-job-queue";
-import type { MailAccountId } from "@avazal/mail/account";
+import { MailAccountId } from "@avazal/mail/account";
 import { decodeMailJob } from "@avazal/mail/jobs";
 import { MailAccounts, MailAccountsLive } from "@avazal/mail/mail-accounts";
 import { MailJobsLive } from "@avazal/mail/mail-jobs";
@@ -142,15 +142,17 @@ export const connectAccount = (slug: string) =>
         updatedAt: new Date(0),
       })
     );
-    const accountId = (yield* mailboxes.create({
-      id: `macc_${slug}` as MailAccountId,
-      organizationId,
-      userId,
-      authAccountId: `acct_${slug}`,
-      provider: "gmail",
-      email: fake.emailAddress,
-      now: new Date(0),
-    })) as MailAccountId;
+    const accountId = yield* mailboxes
+      .create({
+        id: MailAccountId.make(`macc_${slug}`),
+        organizationId,
+        userId,
+        authAccountId: `acct_${slug}`,
+        provider: "gmail",
+        email: fake.emailAddress,
+        now: new Date(0),
+      })
+      .pipe(Effect.flatMap(Effect.fromNullable), Effect.orDie);
     for (const signal of ["BackfillStarted", "BackfillCompleted"] as const) {
       yield* mailboxes.applySignal(accountId, { _tag: signal }, new Date(0));
     }

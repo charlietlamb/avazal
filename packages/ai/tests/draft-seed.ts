@@ -2,7 +2,7 @@ import { Database } from "@avazal/db/client";
 import { mailAccount, mailDraft } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/gmail-fake";
 import type { MailAccountId } from "@avazal/mail/account";
-import type { MailMessageId } from "@avazal/mail/events";
+import { toMailMessageId } from "@avazal/mail/events";
 import type { Session } from "@avazal/schema/mail";
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";
@@ -99,7 +99,7 @@ export const classifyMessage = (accountId: MailAccountId, messageId: string) =>
     classifier.classify({
       _tag: "Classify",
       accountId,
-      messageId: messageId as MailMessageId,
+      messageId: toMailMessageId(messageId),
     })
   );
 

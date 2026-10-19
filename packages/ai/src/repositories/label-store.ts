@@ -1,12 +1,12 @@
 import { Database } from "@avazal/db/client";
-import { makeId } from "@avazal/ids";
-import type { MailAccountId } from "@avazal/mail/account";
-import type { MailMessageId } from "@avazal/mail/events";
+import { makeBrandedId } from "@avazal/ids";
+import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
+import { type MailMessageId, toMailMessageId } from "@avazal/mail/events";
 import type { Session } from "@avazal/schema/mail";
-import type {
-  SmartLabel,
+import {
+  type SmartLabel,
   SmartLabelId,
-  SmartLabelInput,
+  type SmartLabelInput,
 } from "@avazal/schema/mail-ai";
 import { Clock, Context, Effect, Layer } from "effect";
 import type { LabelOverrides } from "../domain/label-questions";
@@ -73,7 +73,7 @@ export class LabelStore extends Context.Tag("@avazal/ai/LabelStore")<
   LabelStoreShape
 >() {}
 
-const newLabelId = Effect.map(makeId("slbl"), (id) => id as SmartLabelId);
+const newLabelId = makeBrandedId(SmartLabelId, "slbl");
 const now = Effect.map(Clock.currentTimeMillis, (millis) => new Date(millis));
 
 export const LabelStoreLive = Layer.effect(
@@ -143,7 +143,7 @@ export const LabelStoreLive = Layer.effect(
         ),
       clearSenderLabel: (clear) =>
         query("clearSenderLabel", () => clearSenderLabel(db, clear)).pipe(
-          Effect.map((ids) => ids.map((id) => id as MailMessageId)),
+          Effect.map((ids) => ids.map((id) => toMailMessageId(id))),
           Effect.annotateLogs({
             accountId: clear.accountId,
             labelId: clear.labelId,
@@ -160,8 +160,8 @@ export const LabelStoreLive = Layer.effect(
         query("inbound", () => userInbound(db, userId, window)).pipe(
           Effect.map((rows) =>
             rows.map((row) => ({
-              accountId: row.accountId as MailAccountId,
-              messageId: row.messageId as MailMessageId,
+              accountId: toMailAccountId(row.accountId),
+              messageId: toMailMessageId(row.messageId),
             }))
           ),
           Effect.annotateLogs({ userId })

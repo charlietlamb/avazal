@@ -6,8 +6,8 @@ import {
   mailEvent,
   mailSyncState,
 } from "@avazal/db/schema";
-import type { MailAccountId } from "@avazal/mail/account";
-import type { MailMessageId } from "@avazal/mail/events";
+import { MailAccountId } from "@avazal/mail/account";
+import { MailMessageId } from "@avazal/mail/events";
 import { MailStore } from "@avazal/mail/mail-store";
 import { seedOrganization } from "@avazal/testing/fixtures";
 import { asc, eq } from "drizzle-orm";
@@ -19,7 +19,7 @@ export const seedAccount = (slug: string) =>
   Effect.gen(function* () {
     const db = yield* Database;
     const { organizationId, userId } = yield* seedOrganization(slug);
-    const accountId = `macc_${slug}` as MailAccountId;
+    const accountId = MailAccountId.make(`macc_${slug}`);
     yield* Effect.promise(async () => {
       await db.insert(mailAccount).values({
         id: accountId,
@@ -60,7 +60,7 @@ export const deliver = (accountId: MailAccountId, delivery: Delivery) =>
     if (!account) {
       return yield* Effect.die("account missing");
     }
-    const messageId = `mmsg_${delivery.id}` as MailMessageId;
+    const messageId = MailMessageId.make(`mmsg_${delivery.id}`);
     const at = new Date(Date.now() - (delivery.minutesAgo ?? 10) * 60_000);
     yield* store.applyChanges(
       account,

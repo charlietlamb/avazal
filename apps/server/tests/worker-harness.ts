@@ -30,7 +30,7 @@ import { GmailConfig } from "@avazal/gmail/config";
 import { GmailQuotaLive } from "@avazal/gmail/quota";
 import { GmailFake, GmailFakeLive } from "@avazal/gmail-fake";
 import { TestJobQueue } from "@avazal/jobs/test-job-queue";
-import type { MailAccountId } from "@avazal/mail/account";
+import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
 import { ReadyMessagesNoop } from "@avazal/mail/ready-messages";
 import { browserSession, signUp } from "@avazal/testing/auth-session";
 import { TestDatabase } from "@avazal/testing/test-database";
@@ -219,7 +219,7 @@ export const linkGmail = (
         .innerJoin(user, eq(user.id, mailAccount.userId))
         .where(eq(user.email, `${slug}@acme.test`))
     );
-    return { accountId: row?.id as MailAccountId, session };
+    return { accountId: toMailAccountId(row?.id), session };
   });
 
 export const connect = (slug: string) =>

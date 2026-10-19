@@ -7,7 +7,7 @@ import { signUp } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";
-import type { MailAccountId } from "../src/domain/account";
+import { toMailAccountId } from "../src/domain/account";
 import { MailAccounts } from "../src/repositories/mail-accounts";
 import { MailTokens } from "../src/services/mail-tokens";
 import { AuthHarness, browser, linkGmail, WEB_URL } from "./auth-harness";
@@ -47,7 +47,7 @@ it.live(AuthHarness)("Better Auth gmail connection", (it) => {
 
       const first = yield* linkGmail(session);
       const linked = yield* rows;
-      const mailboxId = linked.mailboxes[0]?.id as MailAccountId;
+      const mailboxId = toMailAccountId(linked.mailboxes[0]?.id);
 
       expect(first.authorize.searchParams.get("scope")).toBe(
         "openid email https://www.googleapis.com/auth/gmail.modify"

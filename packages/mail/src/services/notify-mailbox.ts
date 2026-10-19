@@ -2,7 +2,7 @@ import { Database } from "@avazal/db/client";
 import { mailAccount } from "@avazal/db/schema";
 import { and, eq, notInArray } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
-import type { MailAccountId } from "../domain/account";
+import { toMailAccountId } from "../domain/account";
 import { Transient } from "../domain/errors";
 import { MailJobs } from "./mail-jobs";
 
@@ -51,7 +51,7 @@ export const NotifyMailboxLive = Layer.effect(
           yield* Effect.forEach(accounts, ({ id }) =>
             jobs.enqueue({
               _tag: "Sync",
-              accountId: id as MailAccountId,
+              accountId: toMailAccountId(id),
               historyId: String(notification.historyId),
             })
           );

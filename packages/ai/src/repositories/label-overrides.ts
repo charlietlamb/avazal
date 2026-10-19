@@ -6,7 +6,7 @@ import {
 } from "@avazal/db/schema";
 import type { MailAccountId } from "@avazal/mail/account";
 import { appendEvents, lockAccount } from "@avazal/mail/event-log";
-import { LabelOverrideMode, type SmartLabelId } from "@avazal/schema/mail-ai";
+import { LabelOverrideMode, SmartLabelId } from "@avazal/schema/mail-ai";
 import { and, eq, sql } from "drizzle-orm";
 import { Schema } from "effect";
 import type { LabelOverrides } from "../domain/label-questions";
@@ -16,6 +16,7 @@ import { senderEmailSql } from "./thread-facts";
 type Db = typeof Database.Service;
 
 const decodeMode = Schema.decodeUnknownSync(LabelOverrideMode);
+const decodeLabelId = Schema.decodeUnknownSync(SmartLabelId);
 const ALWAYS_PROBABILITY = 1;
 
 export const senderLabelOverrides = (
@@ -38,7 +39,7 @@ export const senderLabelOverrides = (
     .then(
       (rows) =>
         new Map(
-          rows.map((row) => [row.labelId as SmartLabelId, decodeMode(row.mode)])
+          rows.map((row) => [decodeLabelId(row.labelId), decodeMode(row.mode)])
         )
     );
 

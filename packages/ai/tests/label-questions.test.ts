@@ -1,9 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import {
-  Probability,
-  SmartLabel,
-  type SmartLabelId,
-} from "@avazal/schema/mail-ai";
+import { Probability, SmartLabel, SmartLabelId } from "@avazal/schema/mail-ai";
 import { Record, Schema } from "effect";
 import {
   LABEL_THRESHOLD,
@@ -15,19 +11,19 @@ import {
 } from "../src/domain/label-questions";
 
 const investors = SmartLabel.make({
-  id: "slbl_investors" as SmartLabelId,
+  id: SmartLabelId.make("slbl_investors"),
   name: "Investors",
   description: "Investors writing about the company. Not VC newsletters.",
   color: "violet",
 });
 const hiring = SmartLabel.make({
-  id: "slbl_hiring" as SmartLabelId,
+  id: SmartLabelId.make("slbl_hiring"),
   name: "Hiring",
   description: "Candidates and recruiters, not newsletters about hiring.",
   color: "teal",
 });
 const intros = SmartLabel.make({
-  id: "slbl_intros" as SmartLabelId,
+  id: SmartLabelId.make("slbl_intros"),
   name: "Intros",
   description: "Someone introducing the owner to another person.",
   color: "blue",

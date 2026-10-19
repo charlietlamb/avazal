@@ -4,7 +4,7 @@ import { smartLabelOverride } from "@avazal/db/schema";
 import type { Session } from "@avazal/schema/mail";
 import {
   Probability,
-  type SmartLabelId,
+  SmartLabelId,
   type SmartLabelInput,
 } from "@avazal/schema/mail-ai";
 import { it } from "@avazal/testing/effect-test";
@@ -49,7 +49,7 @@ const idOf = (session: Session, name: string) =>
     labelsOf(session),
     (labels) =>
       labels.find((label) => label.name === name)?.id ??
-      ("slbl_missing" as SmartLabelId)
+      SmartLabelId.make("slbl_missing")
   );
 
 it.live(LabelHarness, 60_000)("SmartLabels", (it) => {
@@ -663,7 +663,7 @@ it.live(LabelHarness, 60_000)("SmartLabels", (it) => {
               session,
               {
                 ...hiring,
-                id: `slbl_racing-${name}-${index}` as SmartLabelId,
+                id: SmartLabelId.make(`slbl_racing-${name}-${index}`),
                 name,
               },
               new Date(index)

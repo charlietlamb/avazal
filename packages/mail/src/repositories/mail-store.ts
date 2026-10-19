@@ -21,9 +21,13 @@ import {
   sql,
 } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
-import { type MailAccountId, MailAccountStatus } from "../domain/account";
+import {
+  type MailAccountId,
+  MailAccountStatus,
+  toMailAccountId,
+} from "../domain/account";
 import { SyncCursor } from "../domain/cursor";
-import type { MailMessageId } from "../domain/events";
+import { type MailMessageId, toMailMessageId } from "../domain/events";
 import type { ProviderMessage } from "../ports/mail-provider";
 import { appendEvents, lockAccount, type Tx } from "./events";
 import {
@@ -324,7 +328,7 @@ export const MailStoreLive = Layer.effect(
                 ...deleted.map(({ id }) => ({
                   _tag: "message.deleted" as const,
                   accountId: account.accountId,
-                  messageId: id as MailMessageId,
+                  messageId: toMailMessageId(id),
                 })),
               ],
               now
@@ -391,11 +395,11 @@ export const MailStoreLive = Layer.effect(
             inserted.map(({ messageId }) => ({
               _tag: "message.ready" as const,
               accountId: account.accountId,
-              messageId: messageId as MailMessageId,
+              messageId: toMailMessageId(messageId),
             })),
             now
           );
-          return inserted.map(({ messageId }) => messageId as MailMessageId);
+          return inserted.map(({ messageId }) => toMailMessageId(messageId));
         })
       ).pipe(
         Effect.withSpan("MailStore.storeBodies"),
@@ -422,7 +426,7 @@ export const MailStoreLive = Layer.effect(
             )
         ).pipe(
           Effect.map((rows) =>
-            rows.map((row) => ({ ...row, id: row.id as MailMessageId }))
+            rows.map((row) => ({ ...row, id: toMailMessageId(row.id) }))
           ),
           Effect.withSpan("MailStore.providerIds"),
           Effect.annotateLogs({ accountId })
@@ -457,7 +461,7 @@ export const MailStoreLive = Layer.effect(
             .orderBy(mailMessage.internalDate)
             .limit(limit)
         ).pipe(
-          Effect.map((rows) => rows.map((row) => row.id as MailMessageId)),
+          Effect.map((rows) => rows.map((row) => toMailMessageId(row.id))),
           Effect.withSpan("MailStore.pendingBodies"),
           Effect.annotateLogs({ accountId })
         ),
@@ -494,7 +498,7 @@ export const MailStoreLive = Layer.effect(
               )
             )
         ).pipe(
-          Effect.map((rows) => rows.map((row) => row.id as MailMessageId)),
+          Effect.map((rows) => rows.map((row) => toMailMessageId(row.id))),
           Effect.withSpan("MailStore.withoutBodies"),
           Effect.annotateLogs({ accountId })
         ),
@@ -606,7 +610,7 @@ export const MailStoreLive = Layer.effect(
               )
             )
         ).pipe(
-          Effect.map((rows) => rows.map((row) => row.id as MailAccountId)),
+          Effect.map((rows) => rows.map((row) => toMailAccountId(row.id))),
           Effect.withSpan("MailStore.watchesDueBefore")
         ),
       syncableAccounts: () =>
@@ -625,7 +629,7 @@ export const MailStoreLive = Layer.effect(
               )
             )
         ).pipe(
-          Effect.map((rows) => rows.map((row) => row.id as MailAccountId)),
+          Effect.map((rows) => rows.map((row) => toMailAccountId(row.id))),
           Effect.withSpan("MailStore.syncableAccounts")
         ),
       stalledBackfills: (idleSince) =>
@@ -652,7 +656,7 @@ export const MailStoreLive = Layer.effect(
               )
             )
         ).pipe(
-          Effect.map((rows) => rows.map((row) => row.id as MailAccountId)),
+          Effect.map((rows) => rows.map((row) => toMailAccountId(row.id))),
           Effect.withSpan("MailStore.stalledBackfills")
         ),
       setWatchExpiry: (accountId, expiresAt, now) =>

@@ -6,7 +6,7 @@ import { mailAccount, mailMessage, member, user } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/gmail-fake";
 import type { MailAccountId } from "@avazal/mail/account";
 import { NotifyMailbox } from "@avazal/mail/notify-mailbox";
-import { Draft, type DraftId } from "@avazal/schema/mail-ai";
+import { Draft, DraftId } from "@avazal/schema/mail-ai";
 import { browserSession, signUp } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
@@ -48,7 +48,7 @@ const seedReadyDraft = (accountId: MailAccountId) =>
     }
     yield* (yield* DraftStore).writeGenerated({
       accountId,
-      id: "mdrf_compose_seed" as DraftId,
+      id: DraftId.make("mdrf_compose_seed"),
       inputTokens: 0,
       messageId: message.id,
       model: "scripted",

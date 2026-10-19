@@ -6,6 +6,7 @@ export const MailMessageId = Schema.TemplateLiteral(
   Schema.String
 ).pipe(Schema.brand("MailMessageId"));
 export type MailMessageId = typeof MailMessageId.Type;
+export const toMailMessageId = Schema.decodeUnknownSync(MailMessageId);
 
 const messageEvent = <Tag extends string>(tag: Tag) =>
   Schema.TaggedStruct(tag, {

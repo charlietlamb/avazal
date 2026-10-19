@@ -7,7 +7,7 @@ import { seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { eq } from "drizzle-orm";
 import { Duration, Effect, Layer, TestClock } from "effect";
-import type { MailAccountId } from "../src/domain/account";
+import { MailAccountId } from "../src/domain/account";
 import {
   MailAccounts,
   MailAccountsLive,
@@ -38,15 +38,17 @@ const liveMailbox = (slug: string) =>
         updatedAt: new Date(0),
       })
     );
-    const id = (yield* mailboxes.create({
-      id: `macc_${slug}` as MailAccountId,
-      organizationId,
-      userId,
-      authAccountId: `acct_${slug}`,
-      provider: "gmail",
-      email: `${slug}@example.com`,
-      now: new Date(0),
-    })) as MailAccountId;
+    const id = yield* mailboxes
+      .create({
+        id: MailAccountId.make(`macc_${slug}`),
+        organizationId,
+        userId,
+        authAccountId: `acct_${slug}`,
+        provider: "gmail",
+        email: `${slug}@example.com`,
+        now: new Date(0),
+      })
+      .pipe(Effect.flatMap(Effect.fromNullable), Effect.orDie);
     for (const signal of ["BackfillStarted", "BackfillCompleted"] as const) {
       yield* mailboxes.applySignal(id, { _tag: signal }, new Date(0));
     }

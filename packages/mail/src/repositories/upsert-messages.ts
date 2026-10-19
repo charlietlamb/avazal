@@ -7,7 +7,7 @@ import {
 } from "@avazal/db/schema";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type { MailAccountId } from "../domain/account";
-import type { MailMessageId } from "../domain/events";
+import { type MailMessageId, toMailMessageId } from "../domain/events";
 import type { ProviderMessage } from "../ports/mail-provider";
 import type { Tx } from "./events";
 
@@ -228,7 +228,7 @@ export const upsertMessages = async (
     await replaceLabels(tx, account, changed);
   }
   return written.map((message) => ({
-    id: message.id as MailMessageId,
+    id: toMailMessageId(message.id),
     providerMessageId: message.providerMessageId,
     inserted: message.inserted,
     changed: message.changed,

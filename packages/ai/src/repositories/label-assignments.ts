@@ -2,7 +2,7 @@ import type { Database } from "@avazal/db/client";
 import { mailClassification, smartLabelAssignment } from "@avazal/db/schema";
 import type { MailAccountId } from "@avazal/mail/account";
 import { appendEvents, lockAccount, type Tx } from "@avazal/mail/event-log";
-import type { MailMessageId } from "@avazal/mail/events";
+import { toMailMessageId } from "@avazal/mail/events";
 import type { LabelProbability } from "@avazal/schema/mail-ai";
 import { eq } from "drizzle-orm";
 import { sameLabels } from "../domain/label-questions";
@@ -50,7 +50,7 @@ export const classifiedEvent = (
 ) => ({
   _tag: "message.classified" as const,
   accountId,
-  messageId: messageId as MailMessageId,
+  messageId: toMailMessageId(messageId),
 });
 
 export interface LabelsWrite extends AssignmentWrite {
