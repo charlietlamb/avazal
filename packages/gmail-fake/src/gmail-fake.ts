@@ -6,6 +6,7 @@ import {
   type FakeRequest,
   type FakeState,
   handle,
+  type SentRaw,
   subjectOf,
 } from "./routes";
 
@@ -33,7 +34,7 @@ export interface GmailFakeShape {
   readonly remove: (messageId: string) => Effect.Effect<void>;
   readonly requests: () => Effect.Effect<readonly FakeRequest[]>;
   readonly revokeToken: () => Effect.Effect<void>;
-  readonly sent: () => Effect.Effect<readonly StoredMessage[]>;
+  readonly sent: () => Effect.Effect<readonly SentRaw[]>;
   readonly setAliases: (aliases: readonly FakeAlias[]) => Effect.Effect<void>;
   readonly setSignature: (html: string | null) => Effect.Effect<void>;
   readonly subject: string;

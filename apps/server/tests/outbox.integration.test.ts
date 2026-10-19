@@ -25,6 +25,12 @@ import {
   TestContext,
 } from "effect";
 import {
+  gmailCalls,
+  outboxRow,
+  sentWithMessageId,
+  wakingSleeps,
+} from "./outbox-rows";
+import {
   accountState,
   connectWithSession,
   eventually,
@@ -127,12 +133,46 @@ const sentWith = (messageId: string) =>
 const entryOf = (owner: Session, id: OutboxId) =>
   Effect.flatMap(Outbox, (outbox) => outbox.get(owner, id)).pipe(Effect.orDie);
 
+const callsSince = (before: number) =>
+  Effect.map(gmailCalls, (calls) => calls.slice(before));
+
+const lookup = (messageId: string) =>
+  `GET /messages?q=rfc822msgid:${messageId}&includeSpamTrash=true&maxResults=1`;
+
 const gmailSender = onceConnected("outbox");
 const revokedSender = onceConnected("outbox-revoked");
 const composeSender = onceConnected("outbox-compose");
 const laterSender = onceConnected("outbox-later");
 
 const HOP = Duration.minutes(15);
+
+const queuedJobs = Effect.gen(function* () {
+  const queue = yield* TestOutboxQueueResources;
+  const name = "record-outbox-delays";
+  const sent: { body: string; delaySeconds: number | undefined }[] = [];
+  yield* Effect.acquireRelease(
+    Effect.sync(() =>
+      queue.client.middlewareStack.add(
+        (next) => (args) => {
+          const input = args.input as {
+            readonly DelaySeconds?: number;
+            readonly MessageBody?: string;
+          };
+          if (input.MessageBody !== undefined) {
+            sent.push({
+              body: input.MessageBody,
+              delaySeconds: input.DelaySeconds,
+            });
+          }
+          return next(args);
+        },
+        { step: "initialize", name }
+      )
+    ),
+    () => Effect.sync(() => queue.client.middlewareStack.remove(name))
+  );
+  return sent;
+});
 
 it.live(ServicesHarness, 90_000)("Outbox against gmail-fake", (it) => {
   it.effect(
@@ -175,13 +215,14 @@ it.live(ServicesHarness, 90_000)("Outbox against gmail-fake", (it) => {
   );
 
   it.effect(
-    "a crash after Gmail accepts and before finish sends exactly once after the lease expires",
+    "a crash after Gmail accepts and before finish reconciles by Message-ID on the next attempt and never sends twice",
     () =>
       Effect.gen(function* () {
         const sender = yield* gmailSender;
         const outbox = yield* Outbox;
         const repository = yield* OutboxRepository;
         const { email, outboxId } = yield* enqueue(sender, "crash");
+        const callsBefore = (yield* gmailCalls).length;
         const claimedAt = new Date(yield* Clock.currentTimeMillis);
         const claimed = yield* repository.claim(outboxId, claimedAt, claimedAt);
         yield* (yield* MailProvider)
@@ -192,17 +233,35 @@ it.live(ServicesHarness, 90_000)("Outbox against gmail-fake", (it) => {
         yield* wait(Duration.toMillis(TEST_OUTBOX_CONFIG.lease) + 100);
         const swept = yield* outbox.sweep();
         yield* outbox.deliver(outboxId);
-        const entry = yield* entryOf(sender.owner, outboxId);
+        const row = yield* outboxRow(outboxId);
+        const delivered = yield* sentWithMessageId(email.messageId);
 
         expect(Option.map(claimed, ({ status }) => status)).toEqual(
           Option.some("sending")
         );
         expect(swept).toBeGreaterThanOrEqual(1);
-        expect({ status: entry.status, attempts: entry.attempts }).toEqual({
+        expect(delivered.length).toBe(1);
+        expect({
+          status: row?.status,
+          attempts: row?.attempts,
+          lastError: row?.lastError,
+          claimedAt: row?.claimedAt,
+          providerMessageId: row?.providerMessageId,
+          providerThreadId: row?.providerThreadId,
+          settled: row?.settledAt instanceof Date,
+        }).toEqual({
           status: "sent",
           attempts: 2,
+          lastError: null,
+          claimedAt: null,
+          providerMessageId: delivered[0]?.id,
+          providerThreadId: delivered[0]?.threadId,
+          settled: true,
         });
-        expect(yield* sentWith(email.messageId)).toBe(1);
+        expect(yield* callsSince(callsBefore)).toEqual([
+          "POST /messages/send",
+          lookup(email.messageId),
+        ]);
       })
   );
 
@@ -240,45 +299,264 @@ it.live(ServicesHarness, 90_000)("Outbox against gmail-fake", (it) => {
         );
 
         expect(
-          outcomes.every(
+          outcomes.filter(
             ({ status, sends }) =>
-              (status === "cancelled" && sends === 0) ||
-              (status === "sent" && sends === 1)
+              !(
+                (status === "cancelled" && sends === 0) ||
+                (status === "sent" && sends === 1)
+              )
           )
-        ).toBe(true);
+        ).toEqual([]);
         expect(outcomes.length).toBe(12);
       })
   );
+});
+
+const AT = new Date("2099-01-05T09:30:00.000Z").getTime();
+
+const underClock = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+  Effect.gen(function* () {
+    yield* TestClock.setTime(AT);
+    return yield* effect;
+  }).pipe(Effect.provide(TestContext.TestContext));
+
+const snapshotOf = (outboxId: OutboxId) =>
+  Effect.map(outboxRow(outboxId), (row) => ({
+    status: row?.status,
+    attempts: row?.attempts,
+    lastError: row?.lastError,
+    sendAt: row?.sendAt.getTime(),
+  }));
+
+const deliverAt = (millis: number, outboxId: OutboxId) =>
+  Effect.gen(function* () {
+    yield* TestClock.setTime(millis);
+    yield* wakingSleeps(
+      Effect.flatMap(Outbox, (outbox) => outbox.deliver(outboxId))
+    );
+    return yield* snapshotOf(outboxId);
+  });
+
+const retrySender = onceConnected("outbox-retry");
+
+it.live(ServicesHarness, 90_000)("Outbox retries against gmail-fake", (it) => {
+  it.effect(
+    "RateLimited releases the row until the retry-after, then reconciles and sends once",
+    () =>
+      underClock(
+        Effect.gen(function* () {
+          const sender = yield* retrySender;
+          const fake = yield* GmailFake;
+          const { email, outboxId } = yield* enqueue(sender, "rate-limited");
+          const callsBefore = (yield* gmailCalls).length;
+          yield* fake.rateLimit("10 minutes");
+
+          const released = yield* deliverAt(AT, outboxId);
+          const early = yield* deliverAt(AT + 599_999, outboxId);
+          const callsWhileLimited = yield* callsSince(callsBefore);
+          yield* fake
+            .rateLimit(Duration.zero)
+            .pipe(Effect.withClock(Clock.make()));
+          const sent = yield* deliverAt(AT + 600_000, outboxId);
+          const row = yield* outboxRow(outboxId);
+
+          expect(released).toEqual({
+            status: "scheduled",
+            attempts: 1,
+            lastError: null,
+            sendAt: AT + 600_000,
+          });
+          expect(early).toEqual(released);
+          expect(callsWhileLimited).toEqual(["POST /messages/send"]);
+          expect(sent).toEqual({
+            status: "sent",
+            attempts: 2,
+            lastError: null,
+            sendAt: AT + 600_000,
+          });
+          expect(row?.settledAt).toEqual(new Date(AT + 600_000));
+          expect(yield* callsSince(callsBefore)).toEqual([
+            "POST /messages/send",
+            lookup(email.messageId),
+            "POST /messages/send",
+          ]);
+          expect(
+            (yield* sentWithMessageId(email.messageId)).map(
+              ({ subject }) => subject
+            )
+          ).toEqual(["rate-limited"]);
+        })
+      )
+  );
 
   it.effect(
-    "a RateLimited burst retries after the retry-after and sends once",
+    "a Gmail 5xx retries with exponential backoff, checking Gmail before each resend",
+    () =>
+      underClock(
+        Effect.gen(function* () {
+          const sender = yield* retrySender;
+          const fake = yield* GmailFake;
+          const { email, outboxId } = yield* enqueue(sender, "transient");
+          const callsBefore = (yield* gmailCalls).length;
+          yield* fake.failNext("/messages/send", 503);
+          yield* fake.failNext("/messages/send", 503);
+
+          const first = yield* deliverAt(AT, outboxId);
+          const firstSendAt = first.sendAt ?? 0;
+          const early = yield* deliverAt(firstSendAt - 1, outboxId);
+          const second = yield* deliverAt(firstSendAt, outboxId);
+          const secondSendAt = second.sendAt ?? 0;
+          const sent = yield* deliverAt(secondSendAt, outboxId);
+
+          expect({
+            status: first.status,
+            attempts: first.attempts,
+            lastError: first.lastError,
+          }).toEqual({ status: "scheduled", attempts: 1, lastError: null });
+          expect(firstSendAt - AT).toBeGreaterThanOrEqual(40);
+          expect(firstSendAt - AT).toBeLessThanOrEqual(60);
+          expect(early).toEqual(first);
+          expect({
+            status: second.status,
+            attempts: second.attempts,
+            lastError: second.lastError,
+          }).toEqual({ status: "scheduled", attempts: 2, lastError: null });
+          expect(secondSendAt - firstSendAt).toBeGreaterThanOrEqual(80);
+          expect(secondSendAt - firstSendAt).toBeLessThanOrEqual(120);
+          expect({ status: sent.status, attempts: sent.attempts }).toEqual({
+            status: "sent",
+            attempts: 3,
+          });
+          expect(yield* callsSince(callsBefore)).toEqual([
+            "POST /messages/send",
+            lookup(email.messageId),
+            "POST /messages/send",
+            lookup(email.messageId),
+            "POST /messages/send",
+          ]);
+          expect((yield* sentWithMessageId(email.messageId)).length).toBe(1);
+        })
+      )
+  );
+
+  it.effect(
+    "eight failed attempts end the row failed with RetriesExhausted and nothing sent",
+    () =>
+      underClock(
+        Effect.gen(function* () {
+          const sender = yield* retrySender;
+          const fake = yield* GmailFake;
+          const { email, outboxId } = yield* enqueue(sender, "exhausted");
+          const callsBefore = (yield* gmailCalls).length;
+          for (let failure = 0; failure < 8; failure += 1) {
+            yield* fake.failNext("/messages/send", 503);
+          }
+
+          const statuses: string[] = [];
+          let dueAt = AT;
+          for (let attempt = 1; attempt <= 9; attempt += 1) {
+            const snapshot = yield* deliverAt(dueAt, outboxId);
+            statuses.push(`${snapshot.status}:${snapshot.attempts}`);
+            dueAt = Math.max(snapshot.sendAt ?? 0, dueAt + 1);
+          }
+          const row = yield* outboxRow(outboxId);
+          const calls = yield* callsSince(callsBefore);
+
+          expect(statuses).toEqual([
+            "scheduled:1",
+            "scheduled:2",
+            "scheduled:3",
+            "scheduled:4",
+            "scheduled:5",
+            "scheduled:6",
+            "scheduled:7",
+            "failed:8",
+            "failed:8",
+          ]);
+          expect({
+            status: row?.status,
+            attempts: row?.attempts,
+            lastError: row?.lastError,
+            providerMessageId: row?.providerMessageId,
+            settled: row?.settledAt instanceof Date,
+          }).toEqual({
+            status: "failed",
+            attempts: 8,
+            lastError: { _tag: "RetriesExhausted", reason: "gmail 503" },
+            providerMessageId: null,
+            settled: true,
+          });
+          expect(calls).toEqual([
+            "POST /messages/send",
+            ...Array.from({ length: 7 }, () => [
+              lookup(email.messageId),
+              "POST /messages/send",
+            ]).flat(),
+          ]);
+          expect(yield* sentWithMessageId(email.messageId)).toEqual([]);
+        })
+      )
+  );
+
+  it.effect(
+    "reschedule racing deliver on a due row either moves send_at with no send, or sends once and answers AlreadySent",
     () =>
       Effect.gen(function* () {
-        const sender = yield* gmailSender;
+        const sender = yield* retrySender;
         const outbox = yield* Outbox;
-        const { email, outboxId } = yield* enqueue(sender, "burst");
-        yield* (yield* GmailFake).rateLimit("1 second");
-
-        yield* outbox.deliver(outboxId);
-        const released = yield* entryOf(sender.owner, outboxId);
-        const entry = yield* eventually(
-          Effect.zipRight(
-            outbox.deliver(outboxId),
-            entryOf(sender.owner, outboxId)
-          ),
-          ({ status }) => status === "sent",
-          10_000
+        const rows = yield* Effect.forEach(
+          Array.from({ length: 12 }, (_, index) => index),
+          (index) => enqueue(sender, `reschedule-race-${index}`)
+        );
+        const later = new Date(
+          (yield* Clock.currentTimeMillis) + Duration.toMillis("1 hour")
         );
 
-        expect({
-          status: released.status,
-          attempts: released.attempts,
-        }).toEqual({ status: "scheduled", attempts: 1 });
+        const answers = yield* Effect.forEach(
+          rows,
+          ({ outboxId }) =>
+            Effect.all(
+              [
+                Effect.match(outbox.reschedule(sender.owner, outboxId, later), {
+                  onFailure: (error) =>
+                    error._tag === "AlreadySent"
+                      ? `AlreadySent:${error.status}`
+                      : error._tag,
+                  onSuccess: () => "moved",
+                }),
+                outbox.deliver(outboxId),
+              ],
+              { concurrency: 2 }
+            ).pipe(Effect.map(([answer]) => answer)),
+          { concurrency: 4 }
+        );
+        const outcomes = yield* Effect.forEach(
+          rows,
+          ({ email, outboxId }, index) =>
+            Effect.map(
+              Effect.all({
+                row: outboxRow(outboxId),
+                sent: sentWithMessageId(email.messageId),
+              }),
+              ({ row, sent }) =>
+                [
+                  answers[index],
+                  row?.status,
+                  row?.sendAt.getTime() === later.getTime(),
+                  sent.length,
+                ].join(" ")
+            )
+        );
+
         expect(
-          released.sendAt.getTime() - released.updatedAt.getTime()
-        ).toBeGreaterThanOrEqual(900);
-        expect(entry.attempts).toBeGreaterThan(1);
-        expect(yield* sentWith(email.messageId)).toBe(1);
+          outcomes.filter(
+            (outcome) =>
+              outcome !== "moved scheduled true 0" &&
+              outcome !== "AlreadySent:sent sent false 1" &&
+              outcome !== "AlreadySent:sending sent false 1"
+          )
+        ).toEqual([]);
+        expect(outcomes.length).toBe(12);
       })
   );
 });
@@ -389,28 +667,34 @@ it.live(ServicesHarness, 90_000)("Outbox with a revoked token", (it) => {
         yield* fake.revokeToken();
         yield* failingSinceLongAgo(sender);
 
+        const callsBefore = (yield* gmailCalls).length;
+
         yield* outbox.deliver(outboxId);
-        const failed = yield* entryOf(sender.owner, outboxId);
-        const sendRequests = (yield* fake.requests()).filter(({ path }) =>
-          path.endsWith("/messages/send")
-        ).length;
+        const failed = yield* outboxRow(outboxId);
         yield* outbox.sweep();
         yield* outbox.deliver(outboxId);
 
-        expect({ status: failed.status, lastError: failed.lastError }).toEqual({
+        expect({
+          status: failed?.status,
+          attempts: failed?.attempts,
+          lastError: failed?.lastError,
+          claimedAt: failed?.claimedAt,
+          providerMessageId: failed?.providerMessageId,
+          settled: failed?.settledAt instanceof Date,
+        }).toEqual({
           status: "failed",
+          attempts: 1,
           lastError: { _tag: "ReconnectRequired" },
+          claimedAt: null,
+          providerMessageId: null,
+          settled: true,
         });
         expect((yield* accountState(sender.accountId))?.status).toBe(
           "ReauthRequired"
         );
-        expect(
-          (yield* fake.requests()).filter(({ path }) =>
-            path.endsWith("/messages/send")
-          ).length
-        ).toBe(sendRequests);
-        expect((yield* entryOf(sender.owner, outboxId)).attempts).toBe(1);
-        expect(yield* sentWith(email.messageId)).toBe(0);
+        expect(yield* outboxRow(outboxId)).toEqual(failed);
+        expect(yield* callsSince(callsBefore)).toEqual([]);
+        expect(yield* sentWithMessageId(email.messageId)).toEqual([]);
       })
   );
 });
@@ -422,6 +706,11 @@ it.live(ServicesHarness, 90_000)("Send later against gmail-fake", (it) => {
       Effect.gen(function* () {
         const sender = yield* laterSender;
         const outbox = yield* Outbox;
+        const queued = yield* queuedJobs;
+        const delaysOf = (outboxId: OutboxId) =>
+          queued
+            .filter(({ body }) => body.includes(outboxId))
+            .map(({ delaySeconds }) => delaySeconds);
         return yield* Effect.gen(function* () {
           yield* TestClock.setTime(Date.now());
           const start = yield* Clock.currentTimeMillis;
@@ -472,7 +761,12 @@ it.live(ServicesHarness, 90_000)("Send later against gmail-fake", (it) => {
           expect(caught.status).toBe("sent");
           expect(caught.updatedAt.getTime() - sendAt.getTime()).toBe(30_000);
           expect(yield* sentWith(missed.email.messageId)).toBe(1);
+          expect(delaysOf(woken.outboxId)).toEqual([
+            ...Array.from({ length: 12 }, () => 900),
+            1,
+          ]);
+          expect(delaysOf(missed.outboxId)).toEqual([900, 0]);
         }).pipe(Effect.provide(TestContext.TestContext));
-      })
+      }).pipe(Effect.scoped)
   );
 });

@@ -179,7 +179,7 @@ const aiServices = (
 const aiHarness = (outbox: typeof OutboxConfig.Service) =>
   aiServices(jev.layer, outbox).pipe(Layer.provideMerge(ReadyMessagesNoop));
 
-const servicesHarness = (
+export const servicesHarness = (
   sandbox: DevSandboxShape,
   outbox: typeof OutboxConfig.Service
 ) =>

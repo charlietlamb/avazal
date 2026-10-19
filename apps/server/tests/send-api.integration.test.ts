@@ -1,9 +1,11 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
-import { mailAccount } from "@avazal/db/schema";
+import { mailAccount, mailMessage } from "@avazal/db/schema";
 import { it } from "@avazal/testing/effect-test";
+import { eq } from "drizzle-orm";
 import { Duration, Effect } from "effect";
 import { apiHarness } from "./api-client";
+import { outboxRow } from "./outbox-rows";
 import { cancel, composeDraft, sendCompose, signedIn } from "./send-api-calls";
 import { eventually, TEST_OUTBOX_CONFIG } from "./worker-harness";
 
@@ -18,6 +20,13 @@ const setAccountStatus = (status: string) =>
   Effect.flatMap(Database, (db) =>
     Effect.promise(() =>
       db.update(mailAccount).set({ status, statusReason: null })
+    )
+  );
+
+const sentMessages = (subject: string) =>
+  Effect.flatMap(Database, (db) =>
+    Effect.promise(() =>
+      db.select().from(mailMessage).where(eq(mailMessage.subject, subject))
     )
   );
 
@@ -70,15 +79,21 @@ it.live(Harness, 60_000)("send API", (it) => {
           },
         ]);
         expect(restored.status).toBe(200);
-        expect(restored.body).toMatchObject({
+        expect(restored.body).toEqual({
           source: "compose",
           draft: {
             id,
+            accountId: restored.body.draft.accountId,
+            from: null,
             to: ["Ada Lovelace <ada@example.com>"],
+            cc: [],
+            bcc: [],
             subject: "Launch plan",
             body: "Launch plan body.",
+            updatedAt: restored.body.draft.updatedAt,
           },
         });
+        expect(restored.body.draft.accountId).toStartWith("macc_");
         expect(again.status).toBe(200);
         expect(afterCancel.body).toEqual([]);
         expect(draft.status).toBe(200);
@@ -157,6 +172,45 @@ it.live(Harness, 60_000)("send API", (it) => {
         );
         expect(reopened.body.draft.sending).toBeUndefined();
       }).pipe(Effect.scoped)
+  );
+
+  it.effect("the sandbox records a sent message without its Bcc anywhere", () =>
+    Effect.gen(function* () {
+      const call = yield* signedIn;
+      const created = yield* call("/v1/mail/compose", {
+        method: "POST",
+        body: JSON.stringify({
+          to: ["Ada Lovelace <ada@example.com>"],
+          cc: ["grace@example.com"],
+          bcc: ["Audit Trail <audit@example.com>"],
+          subject: "Quiet copy",
+          body: "Only Ada and Grace see this.",
+        }),
+      });
+      const accepted = yield* sendCompose(call, created.body.id);
+      yield* eventually(
+        call(`/v1/mail/compose/${created.body.id}`),
+        ({ status }) => status === 404
+      );
+      const [stored] = yield* sentMessages("Quiet copy");
+      const row = yield* outboxRow(accepted.body.outboxId);
+
+      expect({
+        from: stored?.fromAddress,
+        to: stored?.toAddress,
+        cc: stored?.ccAddress,
+        headers: stored?.headers,
+        labels: stored?.providerLabels,
+      }).toEqual({
+        from: "Charlie Lamb <charlie@avazal.test>",
+        to: "Ada Lovelace <ada@example.com>",
+        cc: "grace@example.com",
+        headers: { "message-id": row?.messageId },
+        labels: ["SENT"],
+      });
+      expect(JSON.stringify(stored).includes("audit@example.com")).toBe(false);
+      expect(row?.status).toBe("sent");
+    }).pipe(Effect.scoped)
   );
 
   it.effect(

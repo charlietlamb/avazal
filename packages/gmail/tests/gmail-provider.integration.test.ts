@@ -215,9 +215,10 @@ it.layer(ProviderHarness)("GmailProviderLive over GmailFake", (it) => {
           sent.providerMessageId
         );
 
-        expect(sends.at(-1)?.path).toBe(
-          "/upload/gmail/v1/users/me/messages/send?uploadType=multipart"
-        );
+        expect([sends.at(-1)?.path, sends.at(-1)?.query]).toEqual([
+          "/upload/gmail/v1/users/me/messages/send",
+          "?uploadType=multipart",
+        ]);
         expect(outbound?.threadId).toBe("thread-survey");
         expect(outbound?.text).toBe("Yes.");
         expect(

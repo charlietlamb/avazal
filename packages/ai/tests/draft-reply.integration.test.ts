@@ -332,6 +332,21 @@ it.live(pipelineHarness(ReadyMessagesNoop), 90_000)("DraftReply", (it) => {
           cc: "Jo <jo@fund.example>",
           text: "Yes, by Friday.\n\n-- \nAcme Sales desk",
         });
+        expect(
+          (sent?.raw.split("\r\n\r\n")[0] ?? "")
+            .split("\r\n")
+            .filter((line) =>
+              ["From:", "To:", "Cc:", "Bcc:", "Subject:", "In-Reply-To:"].some(
+                (name) => line.startsWith(name)
+              )
+            )
+        ).toEqual([
+          "From: Acme Sales <sales@acme.test>",
+          "To: Maya Chen <maya@fund.example>, Sam <sam@acme.test>",
+          "Cc: Jo <jo@fund.example>",
+          "Subject: Re: Term sheet",
+          "In-Reply-To: <alias-m2@fund.example>",
+        ]);
       }).pipe(Effect.scoped)
   );
 

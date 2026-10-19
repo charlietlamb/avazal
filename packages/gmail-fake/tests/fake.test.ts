@@ -146,6 +146,7 @@ describe("GmailFake", () => {
           headers: stored?.headers,
           text: stored?.text,
           html: stored?.html,
+          raw: stored?.raw,
         }).toEqual({
           to: "José <jose@example.com>, Ann Lee <ann@example.com>",
           bcc: "audit@example.com",
@@ -154,7 +155,16 @@ describe("GmailFake", () => {
           headers: { "In-Reply-To": "<m1@example.com>" },
           text: "naïve and a soft break",
           html: "<p>Hi</p>",
+          raw,
         });
+        expect(
+          (yield* fake.requests())
+            .filter(({ path }) => path.endsWith("/messages"))
+            .map(({ query }) => decodeURIComponent(query))
+        ).toEqual([
+          "?q=rfc822msgid:<mmid_1@example.com>",
+          "?q=rfc822msgid:<mmid_2@example.com>",
+        ]);
       })
     ));
 

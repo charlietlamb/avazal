@@ -1,8 +1,8 @@
-import { SendBlock } from "@avazal/schema/deliverability";
 import {
   AttachmentsTooLarge,
   InvalidAttachment,
 } from "@avazal/schema/attachment";
+import { SendBlock } from "@avazal/schema/deliverability";
 import {
   NoOrganization,
   RateLimited,

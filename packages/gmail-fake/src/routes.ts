@@ -12,6 +12,11 @@ import {
 export interface FakeRequest {
   readonly method: string;
   readonly path: string;
+  readonly query: string;
+}
+
+export interface SentRaw extends StoredMessage {
+  readonly raw: string;
 }
 
 export interface FakeAlias {
@@ -36,7 +41,7 @@ export interface FakeState {
   rateLimitedUntil: number | undefined;
   readonly requests: FakeRequest[];
   revoked: boolean;
-  readonly sent: StoredMessage[];
+  readonly sent: SentRaw[];
   signature: string | null;
   readonly unsafeUrls: Set<string>;
   watchExpiration: number | undefined;
@@ -202,7 +207,7 @@ const storeOutgoing = (
     now
   );
   if (label === "SENT") {
-    state.sent.push(message);
+    state.sent.push({ ...message, raw });
   }
   return message;
 };
@@ -528,7 +533,11 @@ const batchResponse = async (
   const rendered = await Promise.all(
     parts.map(async (part) => {
       const url = new URL(part.path, "http://fake.local");
-      state.requests.push({ method: part.method, path: url.pathname });
+      state.requests.push({
+        method: part.method,
+        path: url.pathname,
+        query: url.search,
+      });
       const response = await routeApi(
         state,
         new Request(url, { method: part.method }),
@@ -588,7 +597,7 @@ const webRiskSearch = (
 export const handle = (state: FakeState, request: Request, now: number) => {
   const url = new URL(request.url);
   if (url.pathname === "/token" && request.method === "POST") {
-    state.requests.push({ method: "POST", path: url.pathname });
+    state.requests.push({ method: "POST", path: url.pathname, query: "" });
     return tokenResponse(state, request, now);
   }
   if (url.pathname === "/o/oauth2/v2/auth" && request.method === "GET") {
@@ -609,7 +618,11 @@ export const handle = (state: FakeState, request: Request, now: number) => {
     );
   }
   if (url.pathname === "/v1/uris:search" && request.method === "GET") {
-    state.requests.push({ method: "GET", path: url.pathname });
+    state.requests.push({
+      method: "GET",
+      path: url.pathname,
+      query: url.search,
+    });
     return Promise.resolve(webRiskSearch(state, request, url, now));
   }
   if (url.pathname === "/batch/gmail/v1" && request.method === "POST") {
@@ -620,7 +633,8 @@ export const handle = (state: FakeState, request: Request, now: number) => {
   if (url.pathname === UPLOAD_SEND_PATH && request.method === "POST") {
     state.requests.push({
       method: "POST",
-      path: `${url.pathname}${url.search}`,
+      path: url.pathname,
+      query: url.search,
     });
     if (url.searchParams.get("uploadType") !== "multipart") {
       return Promise.resolve(
@@ -630,7 +644,11 @@ export const handle = (state: FakeState, request: Request, now: number) => {
     return guarded(state, request, now, () => uploadSend(state, request, now));
   }
   if (url.pathname.startsWith(API_PREFIX)) {
-    state.requests.push({ method: request.method, path: url.pathname });
+    state.requests.push({
+      method: request.method,
+      path: url.pathname,
+      query: url.search,
+    });
     const failure = takeFailure(state, url.pathname.slice(API_PREFIX.length));
     if (failure !== undefined) {
       return Promise.resolve(

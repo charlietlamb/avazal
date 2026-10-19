@@ -5,7 +5,11 @@ import {
   makePushVerifier,
   PushVerifier,
 } from "../src/routes/webhooks/push-verifier";
-import { TEST_OUTBOX_CONFIG, workerHarness } from "./worker-harness";
+import {
+  servicesHarness,
+  TEST_OUTBOX_CONFIG,
+  workerHarness,
+} from "./worker-harness";
 
 const API = "http://127.0.0.1:3003";
 
@@ -25,6 +29,11 @@ export const apiHarness = (
   workerHarness(sandbox, outbox).pipe(Layer.provideMerge(UnusedPushVerifier));
 
 export const ApiHarness = apiHarness({ enabled: false });
+
+export const apiWithoutWorker = (outbox = TEST_OUTBOX_CONFIG) =>
+  servicesHarness({ enabled: false }, outbox).pipe(
+    Layer.provideMerge(UnusedPushVerifier)
+  );
 
 export const apiClient = (session: {
   readonly jar: { readonly header: () => string };

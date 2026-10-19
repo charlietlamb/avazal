@@ -2,6 +2,7 @@ import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
 import { Effect } from "effect";
 import { apiHarness } from "./api-client";
+import { composeRow, outboxRow } from "./outbox-rows";
 import {
   type Call,
   cancel,
@@ -9,6 +10,7 @@ import {
   sendCompose,
   signedIn,
 } from "./send-api-calls";
+import { eventually } from "./worker-harness";
 
 const HOUR = 3_600_000;
 
@@ -42,7 +44,9 @@ it.live(Harness, 60_000)("send later API", (it) => {
         const earlier = hoursFromNow(1);
         const moved = yield* reschedule(call, outboxId, earlier);
         const relisted = yield* scheduledById(call, outboxId);
-        yield* cancel(call, outboxId);
+        const movedRow = yield* outboxRow(outboxId);
+        const edited = yield* cancel(call, outboxId);
+        const reopened = yield* call(`/v1/mail/compose/${id}`);
         const afterCancel = yield* reschedule(call, outboxId, sendAt);
 
         expect(accepted.status).toBe(202);
@@ -67,6 +71,33 @@ it.live(Harness, 60_000)("send later API", (it) => {
           sendAt: earlier,
         });
         expect(relisted.sendAt).toBe(earlier);
+        expect({
+          status: movedRow?.status,
+          attempts: movedRow?.attempts,
+          sendAt: movedRow?.sendAt.toISOString(),
+        }).toEqual({ status: "scheduled", attempts: 0, sendAt: earlier });
+        expect(edited).toEqual({
+          status: 200,
+          body: {
+            source: "compose",
+            draft: {
+              id,
+              accountId: edited.body.draft.accountId,
+              from: null,
+              to: ["Ada Lovelace <ada@example.com>"],
+              cc: [],
+              bcc: [],
+              subject: "Board deck",
+              body: "Board deck body.",
+              updatedAt: edited.body.draft.updatedAt,
+            },
+          },
+        });
+        expect({ status: reopened.status, body: reopened.body.body }).toEqual({
+          status: 200,
+          body: "Board deck body.",
+        });
+        expect(yield* composeRow(id)).toMatchObject({ outboxId: null });
         expect(afterCancel).toEqual({
           status: 409,
           body: {
@@ -75,6 +106,39 @@ it.live(Harness, 60_000)("send later API", (it) => {
             status: "cancelled",
           },
         });
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "reschedule after the send left answers 409 AlreadySent and leaves send_at alone",
+    () =>
+      Effect.gen(function* () {
+        const call = yield* signedIn;
+        const id = yield* composeDraft(call, "Leaving soon");
+        const sendAt = new Date(Date.now() + 1500).toISOString();
+        const accepted = yield* sendCompose(call, id, sendAt);
+        const { outboxId } = accepted.body;
+        const sent = yield* eventually(
+          outboxRow(outboxId),
+          (row) => row?.status === "sent"
+        );
+        const late = yield* reschedule(call, outboxId, hoursFromNow(2));
+        const after = yield* outboxRow(outboxId);
+
+        expect(late).toEqual({
+          status: 409,
+          body: {
+            _tag: "AlreadySent",
+            message: "This email already left the outbox",
+            status: "sent",
+          },
+        });
+        expect({
+          status: after?.status,
+          attempts: after?.attempts,
+          sendAt: after?.sendAt.toISOString(),
+        }).toEqual({ status: "sent", attempts: 1, sendAt });
+        expect(after).toEqual(sent);
       }).pipe(Effect.scoped)
   );
 

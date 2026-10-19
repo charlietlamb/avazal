@@ -178,7 +178,7 @@ it.live(ApiHarness, 120_000)("attachments through Gmail", (it) => {
         );
         const sends = (yield* fake.requests())
           .slice(before)
-          .map(({ path }) => path)
+          .map(({ path, query }) => `${path}${query}`)
           .filter((path) => path.includes("/messages/send"));
 
         expect(deckUpload.status).toBe(201);

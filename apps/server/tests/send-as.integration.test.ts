@@ -3,6 +3,7 @@ import { GmailFake } from "@avazal/gmail-fake";
 import { it } from "@avazal/testing/effect-test";
 import { Effect } from "effect";
 import { ApiHarness, apiClient } from "./api-client";
+import { composeRow, outboxRowCount, rawBody, rawHeaders } from "./outbox-rows";
 import { accountState, connectWithSession, eventually } from "./worker-harness";
 
 const ALIASES = [
@@ -51,17 +52,20 @@ it.live(ApiHarness, 60_000)("send-as aliases", (it) => {
                 body: "Hello.",
               }),
             });
-            return yield* call(`/v1/mail/compose/${created.body.id}/send`, {
-              method: "POST",
-              body: "{}",
-            });
+            const sent = yield* call(
+              `/v1/mail/compose/${created.body.id}/send`,
+              { method: "POST", body: "{}" }
+            );
+            return { ...sent, composeId: created.body.id as string };
           });
 
         const senders = yield* call(`/v1/mail/send-as?accountId=${accountId}`);
         const sentBefore = (yield* fake.sent()).length;
         const chosen = yield* sendFrom("Olive@Home.example", "Chosen");
         const fallback = yield* sendFrom(null, "Default");
+        const rowsBeforeUnknown = yield* outboxRowCount(accountId);
         const unknown = yield* sendFrom("pending@example.com", "Unknown");
+        const rowsAfterUnknown = yield* outboxRowCount(accountId);
         const sent = (yield* eventually(
           fake.sent(),
           (all) => all.length >= sentBefore + 2
@@ -95,13 +99,34 @@ it.live(ApiHarness, 60_000)("send-as aliases", (it) => {
           ],
         });
         expect([chosen.status, fallback.status]).toEqual([202, 202]);
-        expect(unknown).toEqual({
+        expect({ status: unknown.status, body: unknown.body }).toEqual({
           status: 422,
           body: {
             _tag: "InvalidSender",
             email: "pending@example.com",
             message: "That From address is not one of your Gmail aliases",
           },
+        });
+        expect(rowsAfterUnknown).toBe(rowsBeforeUnknown);
+        expect(yield* composeRow(unknown.composeId)).toMatchObject({
+          fromAddress: "pending@example.com",
+          outboxId: null,
+        });
+        const rawOf = (subject: string) =>
+          sent.find((message) => message.subject === subject)?.raw ?? "";
+        const fromAndBody = (subject: string) => ({
+          from: rawHeaders(rawOf(subject)).filter((line) =>
+            line.startsWith("From:")
+          ),
+          body: rawBody(rawOf(subject)),
+        });
+        expect(fromAndBody("Chosen")).toEqual({
+          from: ['From: "Olive O." <olive@home.example>'],
+          body: "Hello.",
+        });
+        expect(fromAndBody("Default")).toEqual({
+          from: ["From: Acme Sales <sales@example.com>"],
+          body: ["Hello.", "", "-- ", "Acme Sales desk"].join("\r\n"),
         });
         expect(
           sent
