@@ -8,6 +8,7 @@ import {
 } from "@aws-sdk/client-sqs";
 import {
   Array as Arr,
+  Cause,
   Config,
   Context,
   Duration,
@@ -21,6 +22,9 @@ import {
 
 const MAX_VISIBILITY_SECONDS = 43_200;
 const MIN_DEFER_SECONDS = 1;
+const RECEIVE_BACKOFF = Schedule.exponential("1 second").pipe(
+  Schedule.union(Schedule.spaced("30 seconds"))
+);
 const RESEND_AFTER_RECEIVES = 3;
 
 export interface Envelope {
@@ -46,7 +50,7 @@ export const Outcome = {
 
 export class JobQueueError extends Schema.TaggedError<JobQueueError>()(
   "JobQueueError",
-  { reason: Schema.String }
+  { reason: Schema.String, cause: Schema.Defect }
 ) {}
 
 export interface JobQueueShape {
@@ -124,7 +128,7 @@ export const SqsClientLive = Layer.scoped(
 const sqs = <A>(reason: string, run: (signal: AbortSignal) => Promise<A>) =>
   Effect.tryPromise({
     try: run,
-    catch: () => new JobQueueError({ reason }),
+    catch: (cause) => new JobQueueError({ reason, cause }),
   });
 
 const visibilitySeconds = (duration: Duration.Duration) =>
@@ -213,11 +217,13 @@ export const makeJobQueue = (
     ).pipe(
       Effect.map((output) => output.Messages ?? []),
       Effect.tapError((error) =>
-        Effect.logWarning("job queue receive failed").pipe(
-          Effect.annotateLogs({ reason: error.reason })
-        )
+        Effect.logWarning(
+          "job queue receive failed",
+          Cause.die(error.cause)
+        ).pipe(Effect.annotateLogs({ queueUrl: QueueUrl }))
       ),
-      Effect.orElse(() => Effect.as(Effect.sleep("1 second"), []))
+      Effect.retry(RECEIVE_BACKOFF),
+      Effect.orDie
     );
 
     const defer = (

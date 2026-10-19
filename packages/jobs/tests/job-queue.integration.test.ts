@@ -2,8 +2,13 @@ import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
 import { TestQueue } from "@avazal/testing/test-queue";
 import { GetQueueAttributesCommand } from "@aws-sdk/client-sqs";
-import { Clock, Duration, Effect } from "effect";
-import { type Delivery, JobQueue, Outcome } from "../src/job-queue";
+import { Cause, Clock, Duration, Effect, Logger } from "effect";
+import {
+  type Delivery,
+  JobQueue,
+  makeJobQueue,
+  Outcome,
+} from "../src/job-queue";
 import { TestJobQueue } from "../src/test-job-queue";
 
 const QueueLive = TestJobQueue;
@@ -157,5 +162,45 @@ it.live(QueueLive)("JobQueueSqs over LocalStack", (it) => {
 
       expect([4, 5]).toContain(receives);
     }).pipe(Effect.scoped)
+  );
+
+  it.effect("a queue that does not exist fails with the SQS cause", () =>
+    Effect.gen(function* () {
+      const { client, queueUrl } = yield* TestQueue;
+      const missing = yield* makeJobQueue(client, {
+        queueUrl: `${queueUrl}-missing`,
+        waitTimeSeconds: 1,
+        visibilityTimeoutSeconds: 2,
+        batchSize: 1,
+        concurrency: 2,
+      });
+      const logged: string[] = [];
+      const capture = Logger.make<unknown, void>(({ message, cause }) => {
+        logged.push(`${String(message)}: ${Cause.pretty(cause)}`);
+      });
+
+      const failure = yield* Effect.flip(
+        missing.send({ groupId: "g", deduplicationId: "d", body: "b" })
+      );
+      yield* missing
+        .consume(() => Effect.succeed(Outcome.Done()))
+        .pipe(
+          Effect.timeout("2500 millis"),
+          Effect.ignore,
+          Effect.provide(Logger.replace(Logger.defaultLogger, capture))
+        );
+
+      expect(failure.reason).toBe("send failed");
+      expect(String(failure.cause)).toContain("QueueDoesNotExist");
+      expect(logged.length).toBeGreaterThan(0);
+      expect(logged.length).toBeLessThanOrEqual(4);
+      expect(
+        logged.every(
+          (line) =>
+            line.startsWith("job queue receive failed") &&
+            line.includes("QueueDoesNotExist")
+        )
+      ).toBe(true);
+    })
   );
 });
