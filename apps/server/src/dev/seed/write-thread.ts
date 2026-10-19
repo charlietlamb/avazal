@@ -15,6 +15,7 @@ import {
   type SmartLabelId,
 } from "@avazal/schema/mail-ai";
 import { Duration, Effect } from "effect";
+import { type SeedBody, seedBody } from "./seed-body";
 import type {
   Person,
   SeedDraft,
@@ -33,6 +34,7 @@ export interface SeedMailbox {
 
 interface WrittenMessage {
   readonly at: Date;
+  readonly body: SeedBody;
   readonly fromOwner: boolean;
   readonly message: SeedMessage;
   readonly messageId: MailMessageId;
@@ -40,8 +42,6 @@ interface WrittenMessage {
 }
 
 const SEED_MODEL = "seed";
-const SNIPPET_CHARS = 200;
-const WHITESPACE = /\s+/g;
 const ASSIGNED = Probability.make(0.92);
 const NOT_ASSIGNED = Probability.make(0.04);
 
@@ -75,8 +75,6 @@ const addresses = (people: readonly Person[] = []) =>
 const domainOf = (email: string) => email.split("@")[1] ?? "avazal.test";
 const messageIdHeader = (written: WrittenMessage) =>
   `<${written.providerMessageId}@${domainOf(written.message.from.email)}>`;
-const snippetOf = (text: string) =>
-  text.replace(WHITESPACE, " ").trim().slice(0, SNIPPET_CHARS);
 
 const providerLabels = (thread: SeedThread, written: WrittenMessage) => {
   if (written.fromOwner) {
@@ -111,7 +109,7 @@ const toHeader = (
     to: addresses(written.message.to),
     cc: addresses(written.message.cc),
     subject: previous === undefined ? thread.subject : `Re: ${thread.subject}`,
-    snippet: snippetOf(written.message.text),
+    snippet: written.body.snippet,
     folder: folderOf(thread, written),
     labelIds: providerLabels(thread, written),
     unread: written.message.unread === true,
@@ -240,6 +238,7 @@ export const writeThread = (mailbox: SeedMailbox, thread: SeedThread) =>
           (ids): WrittenMessage => ({
             ...ids,
             message,
+            body: seedBody(message),
             fromOwner: message.from.email === mailbox.owner.email,
             at: new Date(
               mailbox.now.getTime() - Duration.toMillis(message.ago)
@@ -261,12 +260,13 @@ export const writeThread = (mailbox: SeedMailbox, thread: SeedThread) =>
       written.map(({ messageId }) => ({ threadId, messageId })),
       mailbox.now
     );
-    const bodies = yield* Effect.forEach(written, ({ messageId, message }) =>
-      Effect.map(box.seal(message.text), (sealedText) => ({
-        messageId,
-        sealedText,
-        sealedHtml: null,
-      }))
+    const bodies = yield* Effect.forEach(written, ({ messageId, body }) =>
+      Effect.all({
+        messageId: Effect.succeed(messageId),
+        sealedText: box.seal(body.text),
+        sealedHtml:
+          body.html === null ? Effect.succeed(null) : box.seal(body.html),
+      })
     );
     yield* store.storeBodies(mailbox.account, bodies, mailbox.now);
     const inbound = written.filter(({ fromOwner }) => !fromOwner);

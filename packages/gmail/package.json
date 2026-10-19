@@ -6,7 +6,9 @@
   "exports": {
     "./config": "./src/config.ts",
     "./gmail-provider": "./src/gmail-provider.ts",
-    "./quota": "./src/quota.ts"
+    "./quota": "./src/quota.ts",
+    "./messages": "./src/messages.ts",
+    "./wire": "./src/wire.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",

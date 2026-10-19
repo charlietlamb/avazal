@@ -1,5 +1,6 @@
 import type { Gap, SenderOverride } from "@avazal/schema/mail-ai";
 import type { Duration } from "effect";
+import type { InlineImage, MimePart } from "./mime";
 
 export interface Person {
   readonly email: string;
@@ -15,14 +16,25 @@ export type SeedLabel = "Investors" | "Customers" | "Intros";
 
 export type Triage = "needs_reply" | "other" | "automated";
 
-export interface SeedMessage {
+interface SeedMime {
+  readonly images?: readonly InlineImage[];
+  readonly payload: MimePart;
+  readonly snippet: string;
+}
+
+interface SeedEnvelope {
   readonly ago: Duration.DurationInput;
   readonly cc?: readonly Person[];
   readonly from: Person;
-  readonly text: string;
   readonly to: readonly Person[];
   readonly unread?: boolean;
 }
+
+export type SeedMessage = SeedEnvelope &
+  (
+    | { readonly mime?: undefined; readonly text: string }
+    | { readonly mime: SeedMime; readonly text?: undefined }
+  );
 
 export type SeedDraft =
   | {
