@@ -1,9 +1,9 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { Landing } from "@/components/landing/landing";
-import { getSession } from "@/lib/get-session";
+import { currentSession } from "@/lib/get-session";
 
 export const Route = createFileRoute("/_authed")({
-  beforeLoad: () => getSession(),
+  beforeLoad: () => currentSession(),
   component: AuthedLayout,
 });
 
