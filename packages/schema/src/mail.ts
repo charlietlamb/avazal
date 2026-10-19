@@ -57,6 +57,46 @@ export class MailEventsApi extends HttpApiGroup.make("mailEvents")
   )
   .middleware(Authentication) {}
 
+export const InboxMailbox = Schema.Struct({
+  id: Schema.String,
+  email: Schema.NullOr(Schema.String),
+  status: Schema.String,
+  statusReason: Schema.NullOr(Schema.String),
+});
+export type InboxMailbox = typeof InboxMailbox.Type;
+
+export const InboxThread = Schema.Struct({
+  id: Schema.String,
+  accountId: Schema.String,
+  subject: Schema.String,
+  snippet: Schema.String,
+  from: Schema.String,
+  unread: Schema.Boolean,
+  lastMessageAt: Schema.Date,
+});
+export type InboxThread = typeof InboxThread.Type;
+
+export const Inbox = Schema.Struct({
+  mailboxes: Schema.Array(InboxMailbox),
+  threads: Schema.Array(InboxThread),
+});
+export type Inbox = typeof Inbox.Type;
+
+export class InboxApi extends HttpApiGroup.make("inbox")
+  .add(
+    HttpApiEndpoint.get("threads", "/v1/mail/threads")
+      .setUrlParams(
+        Schema.Struct({
+          limit: Schema.optionalWith(
+            Schema.NumberFromString.pipe(Schema.int(), Schema.positive()),
+            { default: () => 100 }
+          ),
+        })
+      )
+      .addSuccess(Inbox)
+  )
+  .middleware(Authentication) {}
+
 export const PushEnvelope = Schema.Struct({
   message: Schema.Struct({
     data: Schema.String,
@@ -73,5 +113,6 @@ export class WebhooksApi extends HttpApiGroup.make("webhooks").add(
 ) {}
 
 export class AvazalApi extends HttpApi.make("avazal")
+  .add(InboxApi)
   .add(MailEventsApi)
   .add(WebhooksApi) {}

@@ -2,20 +2,24 @@ import { Database } from "@avazal/db/client";
 import {
   mailAccount,
   mailEvent,
+  mailLabel,
   mailMessage,
   mailMessageBody,
+  mailMessageLabel,
   mailSyncState,
   mailThread,
 } from "@avazal/db/schema";
 import {
   and,
   asc,
+  desc,
   eq,
   gt,
   inArray,
   isNotNull,
   isNull,
   lt,
+  ne,
   or,
   sql,
 } from "drizzle-orm";
@@ -36,6 +40,24 @@ export interface AccountSyncState {
 }
 
 export type SyncedEvents = "all" | "inserted" | "none";
+
+export interface InboxRows {
+  readonly mailboxes: readonly {
+    readonly id: string;
+    readonly email: string | null;
+    readonly status: string;
+    readonly statusReason: string | null;
+  }[];
+  readonly threads: readonly {
+    readonly id: string;
+    readonly accountId: string;
+    readonly subject: string;
+    readonly snippet: string;
+    readonly from: string;
+    readonly unread: boolean;
+    readonly lastMessageAt: Date;
+  }[];
+}
 
 export interface StoredEvent {
   readonly createdAt: Date;
@@ -74,6 +96,10 @@ export interface MailStoreShape {
     after: number,
     limit: number
   ) => Effect.Effect<readonly StoredEvent[] | undefined>;
+  readonly inbox: (
+    organizationId: string,
+    limit: number
+  ) => Effect.Effect<InboxRows>;
   readonly initCursor: (
     accountId: MailAccountId,
     cursor: SyncCursor,
@@ -487,6 +513,61 @@ export const MailStoreLive = Layer.effect(
           Effect.asVoid,
           Effect.withSpan("MailStore.setBackfill"),
           Effect.annotateLogs({ accountId })
+        ),
+      inbox: (organizationId, limit) =>
+        query(async () => {
+          const mailboxes = await db
+            .select({
+              id: mailAccount.id,
+              email: mailAccount.email,
+              status: mailAccount.status,
+              statusReason: mailAccount.statusReason,
+            })
+            .from(mailAccount)
+            .where(
+              and(
+                eq(mailAccount.organizationId, organizationId),
+                ne(mailAccount.status, "Disconnected")
+              )
+            )
+            .orderBy(asc(mailAccount.createdAt));
+          const labelled = (name: string) => sql`EXISTS (
+            SELECT 1 FROM ${mailMessage}
+            JOIN ${mailMessageLabel} ON ${mailMessageLabel.messageId} = ${mailMessage.id}
+            JOIN ${mailLabel} ON ${mailLabel.id} = ${mailMessageLabel.labelId}
+            WHERE ${mailMessage.threadId} = ${mailThread.id} AND ${mailLabel.name} = ${name}
+          )`;
+          const threads = await db
+            .select({
+              id: mailThread.id,
+              accountId: mailThread.accountId,
+              subject: mailThread.subject,
+              snippet: mailThread.snippet,
+              lastMessageAt: mailThread.lastMessageAt,
+              from: sql<string>`COALESCE((
+                SELECT ${mailMessage.fromAddress} FROM ${mailMessage}
+                JOIN ${mailMessageLabel} ON ${mailMessageLabel.messageId} = ${mailMessage.id}
+                JOIN ${mailLabel} ON ${mailLabel.id} = ${mailMessageLabel.labelId}
+                WHERE ${mailMessage.threadId} = ${mailThread.id} AND ${mailLabel.name} = 'inbox'
+                ORDER BY ${mailMessage.internalDate} DESC LIMIT 1
+              ), '')`,
+              unread: sql<boolean>`${labelled("unread")}`,
+            })
+            .from(mailThread)
+            .innerJoin(mailAccount, eq(mailAccount.id, mailThread.accountId))
+            .where(
+              and(
+                eq(mailThread.organizationId, organizationId),
+                ne(mailAccount.status, "Disconnected"),
+                labelled("inbox")
+              )
+            )
+            .orderBy(desc(mailThread.lastMessageAt))
+            .limit(limit);
+          return { mailboxes, threads };
+        }).pipe(
+          Effect.withSpan("MailStore.inbox"),
+          Effect.annotateLogs({ organizationId })
         ),
       eventsAfter: (organizationId, accountId, after, limit) =>
         query(async () => {

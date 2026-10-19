@@ -10,6 +10,9 @@ export function DashboardShell({ children }: { readonly children: ReactNode }) {
         <Link activeProps={{ className: "font-medium" }} to="/">
           Overview
         </Link>
+        <Link activeProps={{ className: "font-medium" }} to="/inbox">
+          Inbox
+        </Link>
         <Link activeProps={{ className: "font-medium" }} to="/settings">
           Settings
         </Link>
