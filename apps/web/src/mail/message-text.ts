@@ -34,13 +34,21 @@ const isQuoteStart = (lines: readonly string[], index: number) => {
   return OUTLOOK_FROM.test(line) && OUTLOOK_FIELD.test(next);
 };
 
+const isTrailingQuote = (lines: readonly string[], index: number) =>
+  !QUOTED.test((lines[index] ?? "").trim()) ||
+  lines
+    .slice(index)
+    .every((line) => line.trim() === "" || QUOTED.test(line.trim()));
+
 const orNull = (text: string) => (text === "" ? null : text);
 
 export const splitMessageText = (text: string): MessageText => {
   const lines = trimEdges(text.replace(LINE_ENDINGS, "\n")).split("\n");
   const forwardAt = lines.findIndex((line) => FORWARDED.test(line.trim()));
   const searched = forwardAt === -1 ? lines : lines.slice(0, forwardAt);
-  const quoteAt = searched.findIndex((_, index) => isQuoteStart(lines, index));
+  const quoteAt = searched.findIndex(
+    (_, index) => isQuoteStart(lines, index) && isTrailingQuote(lines, index)
+  );
   const own = quoteAt <= 0 ? lines : lines.slice(0, quoteAt);
   const quoted = quoteAt <= 0 ? [] : lines.slice(quoteAt);
   const signatureAt = own.findIndex((line) => SIGNATURE.test(line));

@@ -12,7 +12,11 @@ export function MessagePlain({ text }: { readonly text: string }) {
   return (
     <div className="flex flex-col gap-2.5" data-testid="message-plain">
       {body ? (
-        <div className={cn(TEXT, "text-ink-body")} dir="auto">
+        <div
+          className={cn(TEXT, "text-ink-body")}
+          data-testid="message-text"
+          dir="auto"
+        >
           {body}
         </div>
       ) : null}

@@ -67,6 +67,15 @@ describe("splitMessageText", () => {
       { body: "Agreed.", signature: null, quoted: "> earlier text" },
     ],
     [
+      "keeps an interleaved quote inline and still finds the signature",
+      "Notes below.\n\n> Can you send notes?\n\nSure, here they are.\n\n-- \nSarah",
+      {
+        body: "Notes below.\n\n> Can you send notes?\n\nSure, here they are.",
+        signature: "Sarah",
+        quoted: null,
+      },
+    ],
+    [
       "folds an Outlook header block",
       "Kind regards,\nSarah\n\nFrom: Charlie Lamb <c@x.test>\nSent: Thursday\nSubject: Q",
       {
