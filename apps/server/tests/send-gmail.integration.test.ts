@@ -194,6 +194,7 @@ it.live(Harness, 90_000)("HTTP send against gmail-fake", (it) => {
             draft: {
               id,
               accountId: restored.body.draft.accountId,
+              attachments: [],
               from: null,
               to: ["Ada Lovelace <ada@example.com>"],
               cc: [],

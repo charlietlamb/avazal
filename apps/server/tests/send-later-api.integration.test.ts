@@ -83,6 +83,7 @@ it.live(Harness, 60_000)("send later API", (it) => {
             draft: {
               id,
               accountId: edited.body.draft.accountId,
+              attachments: [],
               from: null,
               to: ["Ada Lovelace <ada@example.com>"],
               cc: [],

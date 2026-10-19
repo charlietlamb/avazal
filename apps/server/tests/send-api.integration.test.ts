@@ -84,6 +84,7 @@ it.live(Harness, 60_000)("send API", (it) => {
           draft: {
             id,
             accountId: restored.body.draft.accountId,
+            attachments: [],
             from: null,
             to: ["Ada Lovelace <ada@example.com>"],
             cc: [],
@@ -205,7 +206,10 @@ it.live(Harness, 60_000)("send API", (it) => {
         from: "Charlie Lamb <charlie@avazal.test>",
         to: "Ada Lovelace <ada@example.com>",
         cc: "grace@example.com",
-        headers: { "message-id": row?.messageId },
+        headers: {
+          "content-type": "text/plain; charset=UTF-8",
+          "message-id": row?.messageId,
+        },
         labels: ["SENT"],
       });
       expect(JSON.stringify(stored).includes("audit@example.com")).toBe(false);
