@@ -8,7 +8,11 @@ import {
 } from "@effect/platform";
 import { Context, Schema } from "effect";
 import {
+  AiSettings,
+  DraftEditRequest,
+  DraftId,
   LabelPreview,
+  ReplyRequest,
   SenderOverrideRequest,
   SmartLabel,
   SmartLabelId,
@@ -176,6 +180,54 @@ export class LabelsApi extends HttpApiGroup.make("labels")
   )
   .middleware(Authentication) {}
 
+const DraftPath = Schema.Struct({ draftId: DraftId });
+const ThreadPath = Schema.Struct({ threadId: Schema.String });
+
+export class DraftsApi extends HttpApiGroup.make("drafts")
+  .add(
+    HttpApiEndpoint.post("request", "/v1/mail/threads/:threadId/draft")
+      .setPath(ThreadPath)
+      .addSuccess(HttpApiSchema.NoContent)
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.put("edit", "/v1/mail/drafts/:draftId")
+      .setPath(DraftPath)
+      .setPayload(DraftEditRequest)
+      .addSuccess(HttpApiSchema.NoContent)
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.post("discard", "/v1/mail/drafts/:draftId/discard")
+      .setPath(DraftPath)
+      .addSuccess(HttpApiSchema.NoContent)
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.post("keep", "/v1/mail/drafts/:draftId/keep")
+      .setPath(DraftPath)
+      .addSuccess(HttpApiSchema.NoContent)
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.post("reply", "/v1/mail/threads/:threadId/reply")
+      .setPath(ThreadPath)
+      .setPayload(ReplyRequest)
+      .addSuccess(HttpApiSchema.NoContent)
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.get("settings", "/v1/mail/settings/ai").addSuccess(
+      AiSettings
+    )
+  )
+  .add(
+    HttpApiEndpoint.put("updateSettings", "/v1/mail/settings/ai")
+      .setPayload(AiSettings)
+      .addSuccess(AiSettings)
+  )
+  .middleware(Authentication) {}
+
 export const PushEnvelope = Schema.Struct({
   message: Schema.Struct({
     data: Schema.String,
@@ -194,5 +246,6 @@ export class WebhooksApi extends HttpApiGroup.make("webhooks").add(
 export class AvazalApi extends HttpApi.make("avazal")
   .add(InboxApi)
   .add(LabelsApi)
+  .add(DraftsApi)
   .add(MailEventsApi)
   .add(WebhooksApi) {}

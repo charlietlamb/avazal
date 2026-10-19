@@ -32,6 +32,9 @@
     "@avazal/jobs": "workspace:*",
     "@avazal/mail": "workspace:*",
     "@avazal/schema": "workspace:*",
+    "@effect/ai": "catalog:",
+    "@effect/ai-anthropic": "catalog:",
+    "@effect/experimental": "catalog:",
     "@effect/platform": "catalog:",
     "drizzle-orm": "catalog:",
     "effect": "catalog:"

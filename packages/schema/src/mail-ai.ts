@@ -108,6 +108,112 @@ export class Classification extends Schema.Class<Classification>(
   labels: Schema.Array(LabelProbability),
 }) {}
 
+export const DraftId = Schema.TemplateLiteral("mdrf_", Schema.String).pipe(
+  Schema.brand("DraftId")
+);
+export type DraftId = typeof DraftId.Type;
+
+export const Gap = Schema.Struct({
+  id: Schema.Int.pipe(Schema.positive()),
+  label: Schema.String.pipe(Schema.nonEmptyString(), Schema.maxLength(60)),
+  question: Schema.String.pipe(Schema.nonEmptyString()),
+});
+export type Gap = typeof Gap.Type;
+
+const GAP_TOKEN = /\{\{gap:(\d+)\}\}/g;
+
+export const gapTokenIds = (body: string): readonly number[] =>
+  [...body.matchAll(GAP_TOKEN)].map((match) => Number(match[1]));
+
+const gapsMatchTokens = (draft: {
+  readonly body: string;
+  readonly gaps: readonly Gap[];
+}) => {
+  const tokens = new Set(gapTokenIds(draft.body));
+  const gaps = new Set(draft.gaps.map((gap) => gap.id));
+  return (
+    gaps.size === draft.gaps.length &&
+    tokens.size === gaps.size &&
+    [...tokens].every((id) => gaps.has(id))
+  );
+};
+
+export class Draft extends Schema.Class<Draft>("Draft")(
+  Schema.Struct({
+    body: Schema.String.pipe(Schema.nonEmptyString()),
+    gaps: Schema.Array(Gap),
+  }).pipe(
+    Schema.filter(gapsMatchTokens, {
+      message: () =>
+        "every {{gap:N}} token in body needs exactly one gap with id N, and every gap needs a token",
+    })
+  )
+) {}
+
+export const DraftBefore = Schema.Struct({
+  messageId: Schema.String,
+  from: Schema.String,
+  at: Schema.Date,
+});
+export type DraftBefore = typeof DraftBefore.Type;
+
+export const DraftStatus = Schema.Union(
+  Schema.TaggedStruct("Ready", { draft: Draft }),
+  Schema.TaggedStruct("Stale", { draft: Draft, before: DraftBefore }),
+  Schema.TaggedStruct("Sent", { edited: Schema.Boolean }),
+  Schema.TaggedStruct("Discarded", {}),
+  Schema.TaggedStruct("Failed", { reason: Schema.String })
+);
+export type DraftStatus = typeof DraftStatus.Type;
+
+export const DraftStatusTag = Schema.Literal(
+  "Ready",
+  "Stale",
+  "Sent",
+  "Discarded",
+  "Failed"
+);
+export type DraftStatusTag = typeof DraftStatusTag.Type;
+
+export const ThreadDraftSummary = Schema.Struct({
+  id: DraftId,
+  status: DraftStatusTag,
+  gaps: Schema.Number,
+});
+export type ThreadDraftSummary = typeof ThreadDraftSummary.Type;
+
+export const DraftRecipients = Schema.Struct({
+  to: Schema.Array(Schema.String),
+  cc: Schema.Array(Schema.String),
+});
+export type DraftRecipients = typeof DraftRecipients.Type;
+
+export const ThreadDraft = Schema.Struct({
+  id: DraftId,
+  status: DraftStatus,
+  editedBody: Schema.NullOr(Schema.String),
+  signature: Schema.NullOr(Schema.String),
+  recipients: DraftRecipients,
+});
+export type ThreadDraft = typeof ThreadDraft.Type;
+
+export const AiSettings = Schema.Struct({
+  draftsEnabled: Schema.Boolean,
+  instructions: Schema.String.pipe(Schema.maxLength(2000)),
+});
+export type AiSettings = typeof AiSettings.Type;
+
+export const DraftEditRequest = Schema.Struct({
+  body: Schema.String,
+});
+export type DraftEditRequest = typeof DraftEditRequest.Type;
+
+export const ReplyRequest = Schema.Struct({
+  body: Schema.String.pipe(Schema.nonEmptyString()),
+  gapValues: Schema.Record({ key: Schema.String, value: Schema.String }),
+});
+export type ReplyRequest = typeof ReplyRequest.Type;
+
 export const Waiting = Schema.Struct({
   since: Schema.Date,
   typicalReplyHours: Schema.NullOr(Schema.Number),
@@ -126,6 +232,7 @@ export const ThreadRow = Schema.Struct({
   tab: Tab,
   labels: Schema.Array(SmartLabelId),
   waiting: Schema.optional(Waiting),
+  draft: Schema.optional(ThreadDraftSummary),
 });
 export type ThreadRow = typeof ThreadRow.Type;
 
@@ -160,6 +267,7 @@ export const ThreadDetail = Schema.Struct({
   thread: ThreadRow,
   sender: ThreadSender,
   messages: Schema.Array(ThreadMessage),
+  draft: Schema.NullOr(ThreadDraft),
 });
 export type ThreadDetail = typeof ThreadDetail.Type;
 
