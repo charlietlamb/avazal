@@ -1,15 +1,23 @@
 import { Compose } from "@avazal/ai/compose";
 import { ReplySender } from "@avazal/ai/send-reply";
+import { Postmaster } from "@avazal/deliverability/postmaster";
 import {
   draftOfEmail,
   SendVerdicts,
 } from "@avazal/deliverability/send-verdicts";
 import { SendingHealth } from "@avazal/deliverability/sending-health";
+import { MailAccountId } from "@avazal/mail/account";
+import { MailAccounts } from "@avazal/mail/mail-accounts";
 import { CurrentSession, type Session } from "@avazal/schema/mail";
-import type { VerdictRequest } from "@avazal/schema/sending-health";
-import { Effect } from "effect";
+import type {
+  PermissionRequest,
+  VerdictRequest,
+} from "@avazal/schema/sending-health";
+import { HttpApiError } from "@effect/platform";
+import { Clock, Effect, Option, Schema } from "effect";
 import {
   composePreviewFailure,
+  postmasterFailure,
   replyPreviewFailure,
   sendingHealthFailure,
 } from "../mail/sending-health-errors";
@@ -43,6 +51,56 @@ export const checkSendingDomain = ({
     Effect.catchAll(sendingHealthFailure),
     Effect.withSpan("SendingHealthApi.check"),
     Effect.annotateLogs({ domain: path.domain })
+  );
+
+export const setUpPostmaster = ({
+  path,
+  urlParams,
+}: {
+  readonly path: { readonly domain: string };
+  readonly urlParams: { readonly timeZone?: string };
+}) =>
+  Effect.gen(function* () {
+    return yield* (yield* Postmaster).setup(
+      yield* CurrentSession,
+      path.domain,
+      urlParams.timeZone
+    );
+  }).pipe(
+    Effect.catchAll(postmasterFailure),
+    Effect.withSpan("SendingHealthApi.postmaster"),
+    Effect.annotateLogs({ domain: path.domain })
+  );
+
+const accountIdOf = Schema.decodeUnknownOption(MailAccountId);
+
+export const requestPermission = ({
+  payload,
+}: {
+  readonly payload: PermissionRequest;
+}) =>
+  Effect.gen(function* () {
+    const accountId =
+      payload.accountId === undefined
+        ? undefined
+        : Option.getOrUndefined(accountIdOf(payload.accountId));
+    if (payload.accountId !== undefined && accountId === undefined) {
+      return yield* new HttpApiError.NotFound();
+    }
+    const requested = yield* (yield* MailAccounts).requestPermission(
+      yield* CurrentSession,
+      accountId,
+      new Date(yield* Clock.currentTimeMillis)
+    );
+    if (!requested) {
+      return yield* new HttpApiError.NotFound();
+    }
+  }).pipe(
+    Effect.withSpan("SendingHealthApi.requestPermission"),
+    Effect.annotateLogs({
+      accountId: payload.accountId,
+      capability: payload.capability,
+    })
   );
 
 const draftFor = (session: Session, request: VerdictRequest) =>

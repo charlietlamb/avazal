@@ -1,7 +1,13 @@
+import { GMAIL_PROVIDER_ID } from "@avazal/auth";
 import type { MailAccountId } from "@avazal/mail/account";
 import { MailAccounts, type SendingMailbox } from "@avazal/mail/mail-accounts";
 import { MailStore } from "@avazal/mail/mail-store";
-import type { DomainHealth, HealthItem } from "@avazal/schema/deliverability";
+import {
+  type DomainHealth,
+  type HealthItem,
+  hasCapability,
+  type PostmasterSetup,
+} from "@avazal/schema/deliverability";
 import type { Session } from "@avazal/schema/mail";
 import { parseAddressList } from "@avazal/schema/recipient";
 import { Clock, Context, Duration, Effect, Layer, Option } from "effect";
@@ -15,10 +21,12 @@ import { type DnsAnswer, type DnsAnswers, lookupKey } from "../domain/dns";
 import {
   domainChecks,
   domainOf,
+  isManagedByGoogle,
   pendingLookups,
 } from "../domain/domain-checks";
 import { SendingDomainNotFound } from "../domain/errors";
 import { summarise } from "../domain/health";
+import { postmasterItem, postmasterSetup } from "../domain/postmaster";
 import { rampItem } from "../domain/ramp";
 import type { SendingDomain } from "../domain/records";
 import { DnsResolver } from "../ports/dns-resolver";
@@ -37,6 +45,11 @@ export interface SendingHealthShape {
     timeZone?: string
   ) => Effect.Effect<DomainHealth>;
   readonly checkAll: (accountId?: MailAccountId) => Effect.Effect<number>;
+  readonly current: (
+    session: Session,
+    domain: string,
+    timeZone?: string
+  ) => Effect.Effect<DomainHealth, SendingDomainNotFound>;
   readonly domain: (
     session: Session,
     domain: string,
@@ -52,12 +65,67 @@ export class SendingHealth extends Context.Tag(
   "@avazal/deliverability/SendingHealth"
 )<SendingHealth, SendingHealthShape>() {}
 
+interface PostmasterView {
+  readonly item: HealthItem;
+  readonly setup: PostmasterSetup;
+}
+
+export const postmasterMailbox = (
+  on: readonly SendingMailbox[],
+  storedAccountId: string | undefined,
+  viewer?: string
+) => {
+  const preferred = viewer
+    ? on.filter((mailbox) => mailbox.userId === viewer)
+    : on;
+  const pool = preferred.length > 0 ? preferred : on;
+  return (
+    pool.find((mailbox) => mailbox.id === storedAccountId) ??
+    pool.find((mailbox) => hasCapability(mailbox.scope, "postmaster")) ??
+    pool[0]
+  );
+};
+
+const postmasterView = (
+  sending: SendingDomain,
+  on: readonly SendingMailbox[],
+  viewer?: string
+): PostmasterView | undefined => {
+  if (isManagedByGoogle(sending.domain)) {
+    return;
+  }
+  const mailbox = postmasterMailbox(
+    on.filter((candidate) => candidate.provider === GMAIL_PROVIDER_ID),
+    sending.postmaster?.accountId,
+    viewer
+  );
+  if (mailbox === undefined) {
+    return;
+  }
+  const context = {
+    capable: hasCapability(mailbox.scope, "postmaster"),
+    domain: sending.domain,
+    email: mailbox.email,
+    record: sending.postmaster,
+  };
+  return {
+    item: postmasterItem(context),
+    setup: postmasterSetup({ ...context, accountId: mailbox.id }),
+  };
+};
+
 const toHealth = (
   sending: SendingDomain,
   history: DeliveryHistory,
-  ramp: readonly HealthItem[]
+  ramp: readonly HealthItem[],
+  postmaster: PostmasterView | undefined
 ): DomainHealth => {
-  const items = [...sending.checks, ...deliveryItems(history), ...ramp];
+  const items = [
+    ...sending.checks,
+    ...deliveryItems(history),
+    ...ramp,
+    ...(postmaster ? [postmaster.item] : []),
+  ];
   const lastPolicyRejectionAt = lastPolicyRejection(history.failures);
   return {
     domain: sending.domain,
@@ -65,6 +133,7 @@ const toHealth = (
     items,
     checkedAt: sending.checkedAt,
     ...(lastPolicyRejectionAt === undefined ? {} : { lastPolicyRejectionAt }),
+    ...(postmaster ? { postmaster: postmaster.setup } : {}),
   };
 };
 
@@ -130,13 +199,18 @@ export const SendingHealthLive = Layer.effect(
         return items.filter((item) => item !== undefined);
       });
 
-    const healthOf = (sending: SendingDomain, timeZone = DEFAULT_TIME_ZONE) =>
+    const healthOf = (
+      sending: SendingDomain,
+      timeZone = DEFAULT_TIME_ZONE,
+      viewer?: string
+    ) =>
       Effect.gen(function* () {
         const on = yield* mailboxesOn(sending.organizationId, sending.domain);
         return toHealth(
           sending,
           yield* historyOf(on.map((mailbox) => mailbox.id)),
-          yield* rampItems(sending, on, timeZone)
+          yield* rampItems(sending, on, timeZone),
+          postmasterView(sending, on, viewer)
         );
       });
 
@@ -184,7 +258,12 @@ export const SendingHealthLive = Layer.effect(
       );
 
     const check = Effect.fn("SendingHealth.check")(
-      function* (organizationId: string, domain: string, timeZone?: string) {
+      function* (
+        organizationId: string,
+        domain: string,
+        timeZone?: string,
+        viewer?: string
+      ) {
         const answers = yield* gather(domain);
         const checkedAt = new Date(yield* Clock.currentTimeMillis);
         const checks = domainChecks(domain, answers);
@@ -205,7 +284,7 @@ export const SendingHealthLive = Layer.effect(
             Effect.annotateLogs({ state })
           );
         }
-        return yield* healthOf(saved, timeZone);
+        return yield* healthOf(saved, timeZone, viewer);
       },
       (effect, organizationId, domain) =>
         Effect.annotateLogs(effect, { organizationId, domain })
@@ -214,25 +293,32 @@ export const SendingHealthLive = Layer.effect(
     const ownedDomains = (session: Session) =>
       Effect.map(mailboxes.sendingMailboxes(session), domainsOf);
 
-    const stored = (
-      organizationId: string,
-      domain: string,
-      timeZone?: string
-    ) =>
-      domains.get(organizationId, domain).pipe(
+    const stored = (session: Session, domain: string, timeZone?: string) =>
+      domains.get(session.organizationId, domain).pipe(
         Effect.flatMap(
           Option.match({
-            onNone: () => check(organizationId, domain, timeZone),
-            onSome: (sending) => healthOf(sending, timeZone),
+            onNone: () =>
+              check(session.organizationId, domain, timeZone, session.userId),
+            onSome: (sending) => healthOf(sending, timeZone, session.userId),
           })
         )
       );
+
+    const owned = (session: Session, domain: string) =>
+      Effect.gen(function* () {
+        const wanted = domain.trim().toLowerCase();
+        const all = yield* ownedDomains(session);
+        if (!all.includes(wanted)) {
+          return yield* new SendingDomainNotFound({ domain: wanted });
+        }
+        return wanted;
+      });
 
     const overview = Effect.fn("SendingHealth.overview")(
       function* (session: Session, timeZone?: string) {
         const owned = yield* ownedDomains(session);
         return yield* Effect.forEach(owned, (domain) =>
-          stored(session.organizationId, domain, timeZone)
+          stored(session, domain, timeZone)
         );
       },
       (effect, session) =>
@@ -241,12 +327,13 @@ export const SendingHealthLive = Layer.effect(
 
     const domain = Effect.fn("SendingHealth.domain")(
       function* (session: Session, domain: string, timeZone?: string) {
-        const wanted = domain.trim().toLowerCase();
-        const owned = yield* ownedDomains(session);
-        if (!owned.includes(wanted)) {
-          return yield* new SendingDomainNotFound({ domain: wanted });
-        }
-        return yield* check(session.organizationId, wanted, timeZone);
+        const wanted = yield* owned(session, domain);
+        return yield* check(
+          session.organizationId,
+          wanted,
+          timeZone,
+          session.userId
+        );
       },
       (effect, session) =>
         Effect.annotateLogs(effect, { organizationId: session.organizationId })
@@ -282,6 +369,24 @@ export const SendingHealthLive = Layer.effect(
       return targets.size;
     });
 
-    return SendingHealth.of({ check, checkAll, domain, overview });
+    const current = Effect.fn("SendingHealth.current")(
+      function* (session: Session, domain: string, timeZone?: string) {
+        return yield* stored(session, yield* owned(session, domain), timeZone);
+      },
+      (effect, session, domain) =>
+        Effect.annotateLogs(effect, {
+          organizationId: session.organizationId,
+          domain,
+        })
+    );
+
+    return SendingHealth.of({
+      check: (organizationId, domain, timeZone) =>
+        check(organizationId, domain, timeZone),
+      checkAll,
+      current,
+      domain,
+      overview,
+    });
   })
 );

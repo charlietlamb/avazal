@@ -134,6 +134,13 @@
       "when": 1792432719639,
       "tag": "0018_mail_attachments",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1792440114623,
+      "tag": "0019_mail_account_scope",
+      "breakpoints": true
     }
   ]
 }

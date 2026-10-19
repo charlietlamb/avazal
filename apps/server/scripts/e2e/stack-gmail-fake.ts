@@ -1,4 +1,6 @@
 import {
+  type FakeCompliance,
+  type FakePostmasterDay,
   GmailFake,
   type GmailFakeShape,
   makeGmailFake,
@@ -6,6 +8,30 @@ import {
 import { Console, Duration, Effect, Layer } from "effect";
 
 type FakeAliases = Parameters<GmailFakeShape["setAliases"]>[0];
+
+type Control = (fake: GmailFakeShape, body: never) => Effect.Effect<void>;
+
+const CONTROLS: Readonly<Record<string, Control | undefined>> = {
+  "/aliases": (fake, body: FakeAliases) => fake.setAliases(body),
+  "/rate-limit": (fake, body: { seconds: number }) =>
+    fake.rateLimit(Duration.seconds(body.seconds)),
+  "/signature": (fake, body: { html: string | null }) =>
+    fake.setSignature(body.html),
+  "/sign-in-as": (fake, body: { email: string | null }) =>
+    fake.signInAs(body.email ?? undefined),
+  "/consent-as": (fake, body: { email: string }) => fake.consentAs(body.email),
+  "/refuse-consent": (fake) => fake.refuseConsent(),
+  "/postmaster/publish": (fake, body: { domain: string }) =>
+    fake.postmaster.publishTxt(body.domain),
+  "/postmaster/stats": (
+    fake,
+    body: { domain: string; days: readonly FakePostmasterDay[] }
+  ) => fake.postmaster.setStats(body.domain, body.days),
+  "/postmaster/compliance": (
+    fake,
+    body: { domain: string; compliance: FakeCompliance }
+  ) => fake.postmaster.setCompliance(body.domain, body.compliance),
+};
 
 const OWNER = process.env.E2E_GMAIL_OWNER ?? "olive@northwind.example";
 const FAKE_PORT = Number(process.argv[2] ?? 3077);
@@ -29,19 +55,9 @@ const program = Effect.gen(function* () {
           if (path === "/sent") {
             return Response.json(await run(fake.sent()));
           }
-          if (path === "/aliases" && request.method === "POST") {
-            const aliases = (await request.json()) as FakeAliases;
-            await run(fake.setAliases(aliases));
-            return new Response(null, { status: 204 });
-          }
-          if (path === "/rate-limit" && request.method === "POST") {
-            const { seconds } = (await request.json()) as { seconds: number };
-            await run(fake.rateLimit(Duration.seconds(seconds)));
-            return new Response(null, { status: 204 });
-          }
-          if (path === "/signature" && request.method === "POST") {
-            const { html } = (await request.json()) as { html: string | null };
-            await run(fake.setSignature(html));
+          const control = CONTROLS[path];
+          if (control && request.method === "POST") {
+            await run(control(fake, (await request.json()) as never));
             return new Response(null, { status: 204 });
           }
           return new Response("not found", { status: 404 });

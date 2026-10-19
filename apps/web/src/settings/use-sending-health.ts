@@ -1,7 +1,7 @@
 import type { DomainHealth } from "@avazal/schema/deliverability";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { INLINE_ERRORS } from "@/errors/error-policy";
-import { recheckDomain } from "@/settings/sending-health-api";
+import { recheckDomain, setUpPostmaster } from "@/settings/sending-health-api";
 import { sendingHealthQuery } from "@/settings/settings-queries";
 
 const replaceDomain =
@@ -20,5 +20,14 @@ export function useSendingHealth() {
         replaceDomain(fresh)
       ),
   });
-  return { query, recheck };
+  const postmaster = useMutation({
+    mutationFn: setUpPostmaster,
+    meta: INLINE_ERRORS,
+    onSuccess: (fresh) =>
+      queryClient.setQueryData(
+        sendingHealthQuery.queryKey,
+        replaceDomain(fresh)
+      ),
+  });
+  return { query, recheck, postmaster };
 }

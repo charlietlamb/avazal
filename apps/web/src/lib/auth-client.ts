@@ -1,4 +1,8 @@
-import { CONNECT_RESULT_PATH } from "@avazal/schema/errors";
+import { type Capability, scopesFor } from "@avazal/schema/deliverability";
+import {
+  CONNECT_RESULT_PATH,
+  PERMISSIONS_RESULT_PATH,
+} from "@avazal/schema/errors";
 import {
   genericOAuthClient,
   organizationClient,
@@ -23,6 +27,16 @@ export const connectGmail = () =>
       providerId: "gmail",
       callbackURL: currentPath(),
       errorCallbackURL: CONNECT_RESULT_PATH,
+    })
+  );
+
+export const linkCapability = (capability: Capability) =>
+  unwrap(
+    authClient.oauth2.link({
+      providerId: "gmail",
+      scopes: [...scopesFor(["mail", capability])],
+      callbackURL: PERMISSIONS_RESULT_PATH,
+      errorCallbackURL: PERMISSIONS_RESULT_PATH,
     })
   );
 

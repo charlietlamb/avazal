@@ -1,10 +1,13 @@
 import { DomainHealthBlock } from "@/components/settings/sending-health/domain-health-block";
 import { SettingsQueryState } from "@/components/settings/settings-query-state";
 import { SettingsSection } from "@/components/settings/settings-section";
+import { usePermissionResult } from "@/settings/use-permission-result";
 import { useSendingHealth } from "@/settings/use-sending-health";
 
 export function SendingHealthSection() {
-  const { query, recheck } = useSendingHealth();
+  const { query, recheck, postmaster } = useSendingHealth();
+  usePermissionResult();
+  const setUp = postmaster.mutate;
   return (
     <SettingsSection
       description="Whether receivers can trust mail from your domains, and exactly what to change when they can't."
@@ -25,13 +28,17 @@ export function SendingHealthSection() {
             <div className="flex flex-col gap-10">
               {domains.map((health) => {
                 const mine = recheck.variables === health.domain;
+                const settingUp = postmaster.variables === health.domain;
                 return (
                   <DomainHealthBlock
                     checking={mine && recheck.isPending}
                     failed={mine && recheck.isError}
                     health={health}
                     key={health.domain}
+                    onPostmaster={() => setUp(health.domain)}
                     onRecheck={() => recheck.mutate(health.domain)}
+                    postmasterBusy={settingUp && postmaster.isPending}
+                    postmasterFailed={settingUp && postmaster.isError}
                   />
                 );
               })}

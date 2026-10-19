@@ -5,6 +5,7 @@ import {
 import { SendBlock } from "@avazal/schema/deliverability";
 import {
   NoOrganization,
+  PermissionRequired,
   RateLimited,
   ReconnectRequired,
   ServerError,
@@ -72,6 +73,7 @@ export const AppError = Schema.Union(
   plain("SenderAuthFailing"),
   plain("SendLimitReached"),
   plain("AttachmentBlocked"),
+  plain("PermissionRequired"),
   Schema.TaggedStruct("SendNeedsConfirmation", {
     ...Context,
     blocks: Schema.Array(SendBlock),
@@ -110,6 +112,7 @@ const decodeKnown = Schema.decodeUnknownOption(
     SenderAuthFailing,
     SendLimitReached,
     AttachmentBlocked,
+    PermissionRequired,
     SendNeedsConfirmation,
     HttpApiDecodeError
   )

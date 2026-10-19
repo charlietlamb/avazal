@@ -138,6 +138,11 @@ it.layer(Live)("SendingHealth", (it) => {
           ["bounce_rate", "not_enough_data"],
           ["policy_rejections", "not_enough_data"],
           ["ramp", "good"],
+          ["postmaster", "not_applicable"],
+        ]);
+        expect(overview.map((entry) => entry.postmaster)).toEqual([
+          undefined,
+          { _tag: "NeedsPermission", accountId: "macc_work" },
         ]);
 
         expect(yield* healthEvents("macc_work")).toEqual([]);

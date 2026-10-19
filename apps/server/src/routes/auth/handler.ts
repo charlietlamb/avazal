@@ -1,8 +1,5 @@
 import type { AuthInstance } from "@avazal/auth";
-import {
-  CONNECT_RESULT_PATH,
-  type ConnectFailure,
-} from "@avazal/schema/errors";
+import { type ConnectFailure, connectResultPath } from "@avazal/schema/errors";
 import { Option, Schema } from "effect";
 
 const OAUTH_CALLBACK_PREFIX = "/api/auth/oauth2/callback/";
@@ -12,28 +9,76 @@ const decodeFailureCode = Schema.decodeUnknownOption(
   Schema.parseJson(Schema.Struct({ code: Schema.String }))
 );
 
-const connectFailed = async (response: Response) => {
-  const code = Option.match(decodeFailureCode(await response.text()), {
-    onNone: () => UNKNOWN_FAILURE,
-    onSome: (body) => body.code.toLowerCase(),
-  });
-  return new Response(null, {
+const decodeThrownCode = Schema.decodeUnknownOption(
+  Schema.Struct({ body: Schema.Struct({ code: Schema.String }) })
+);
+
+const failedAt = (code: string) =>
+  new Response(null, {
     status: 302,
     headers: {
-      location: `${CONNECT_RESULT_PATH}?${new URLSearchParams({ error: code })}`,
+      location: `${connectResultPath(code)}?${new URLSearchParams({ error: code })}`,
     },
+  });
+
+const connectFailed = async (response: Response) =>
+  failedAt(
+    Option.match(decodeFailureCode(await response.text()), {
+      onNone: () => UNKNOWN_FAILURE,
+      onSome: (body) => body.code.toLowerCase(),
+    })
+  );
+
+const thrownFailure = (error: unknown) =>
+  failedAt(
+    Option.match(decodeThrownCode(error), {
+      onNone: () => UNKNOWN_FAILURE,
+      onSome: ({ body }) => body.code.toLowerCase(),
+    })
+  );
+
+type ErrorUrlOf = (state: string) => Promise<string | undefined>;
+
+const consentRefused = async (url: URL, errorUrlOf: ErrorUrlOf) => {
+  const code = url.searchParams.get("error");
+  const state = url.searchParams.get("state");
+  if (!(code && state)) {
+    return;
+  }
+  const errorUrl = await errorUrlOf(state).catch(() => undefined);
+  if (errorUrl === undefined) {
+    return;
+  }
+  const [path, query = ""] = errorUrl.split("?");
+  const params = new URLSearchParams(query);
+  params.set("error", code);
+  return new Response(null, {
+    status: 302,
+    headers: { location: `${path}?${params}` },
   });
 };
 
 export const handleAuth = async (
   request: Request,
-  auth: Pick<AuthInstance, "handler">
+  auth: Pick<AuthInstance, "handler">,
+  errorUrlOf: ErrorUrlOf = async () => undefined
 ) => {
-  const response = await auth.handler(request);
-  const isCallback = new URL(request.url).pathname.startsWith(
-    OAUTH_CALLBACK_PREFIX
+  const url = new URL(request.url);
+  if (!url.pathname.startsWith(OAUTH_CALLBACK_PREFIX)) {
+    return auth.handler(request);
+  }
+  const refused = await consentRefused(url, errorUrlOf);
+  if (refused) {
+    return refused;
+  }
+  const outcome = await auth.handler(request).then(
+    (response) => ({ response }),
+    (error: unknown) => ({ error })
   );
-  return isCallback && response.status >= 400
-    ? connectFailed(response)
-    : response;
+  if ("error" in outcome) {
+    return thrownFailure(outcome.error);
+  }
+  return outcome.response.status >= 400
+    ? connectFailed(outcome.response)
+    : outcome.response;
 };

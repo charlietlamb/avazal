@@ -118,6 +118,7 @@ const connectSandbox = (owner: Session, now: Date) =>
       authAccountId: null,
       provider: SANDBOX_PROVIDER_ID,
       email: TEST_OWNER.email,
+      scope: null,
       now,
     });
     if (accountId === undefined) {

@@ -1,7 +1,7 @@
 import { Database } from "@avazal/db/client";
 import { account, mailAccount, mailSyncState } from "@avazal/db/schema";
 import type { Session } from "@avazal/schema/mail";
-import { and, asc, eq, isNotNull, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, isNotNull, ne, sql } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import {
   type AccountSignal,
@@ -18,6 +18,7 @@ export interface NewMailbox {
   readonly now: Date;
   readonly organizationId: string;
   readonly provider: string;
+  readonly scope?: string | null;
   readonly userId: string;
 }
 
@@ -36,6 +37,8 @@ export interface SendingMailbox {
   readonly email: string;
   readonly id: MailAccountId;
   readonly organizationId: string;
+  readonly provider: string;
+  readonly scope: string | null;
   readonly userId: string;
 }
 
@@ -58,10 +61,23 @@ export interface MailAccountsShape {
     | { readonly id: MailAccountId; readonly status: MailAccountStatus }
     | undefined
   >;
+  readonly pendingPermission: (
+    userId: string,
+    since: Date
+  ) => Effect.Effect<MailAccountId | undefined>;
+  readonly recordGrant: (
+    accountId: MailAccountId,
+    scope: string | null
+  ) => Effect.Effect<void>;
   readonly recordTokenFailure: (
     accountId: MailAccountId,
     now: Date
   ) => Effect.Effect<{ readonly failures: number; readonly since: Date }>;
+  readonly requestPermission: (
+    owner: Session,
+    accountId: MailAccountId | undefined,
+    now: Date
+  ) => Effect.Effect<boolean>;
   readonly sendingMailboxes: (
     owner?: Session
   ) => Effect.Effect<readonly SendingMailbox[]>;
@@ -99,6 +115,7 @@ export const MailAccountsLive = Layer.effect(
                 authAccountId: mailbox.authAccountId,
                 provider: mailbox.provider,
                 email: mailbox.email,
+                scope: mailbox.scope ?? null,
                 ...statusColumns({ _tag: "Connecting" }),
                 createdAt: mailbox.now,
                 updatedAt: mailbox.now,
@@ -158,6 +175,71 @@ export const MailAccountsLive = Layer.effect(
           Effect.withSpan("MailAccounts.detach"),
           Effect.annotateLogs({ accountId })
         ),
+      requestPermission: (owner, accountId, now) =>
+        query(() =>
+          db
+            .update(mailAccount)
+            .set({ permissionRequestedAt: now })
+            .where(
+              and(
+                accountId === undefined
+                  ? undefined
+                  : eq(mailAccount.id, accountId),
+                eq(mailAccount.organizationId, owner.organizationId),
+                eq(mailAccount.userId, owner.userId),
+                ne(mailAccount.status, "Disconnected")
+              )
+            )
+            .returning({ id: mailAccount.id })
+        ).pipe(
+          Effect.map((rows) => rows.length > 0),
+          Effect.withSpan("MailAccounts.requestPermission"),
+          Effect.annotateLogs({ accountId })
+        ),
+      pendingPermission: (userId, since) =>
+        query(() =>
+          db
+            .select({ id: mailAccount.id })
+            .from(mailAccount)
+            .where(
+              and(
+                eq(mailAccount.userId, userId),
+                gte(mailAccount.permissionRequestedAt, since)
+              )
+            )
+            .orderBy(desc(mailAccount.permissionRequestedAt))
+            .limit(1)
+        ).pipe(
+          Effect.map(([row]) => (row ? toMailAccountId(row.id) : undefined)),
+          Effect.withSpan("MailAccounts.pendingPermission"),
+          Effect.annotateLogs({ userId })
+        ),
+      recordGrant: (accountId, scope) =>
+        query(() =>
+          db.transaction(async (tx) => {
+            const [granted] =
+              scope === null
+                ? await tx
+                    .select({ userId: mailAccount.userId })
+                    .from(mailAccount)
+                    .where(eq(mailAccount.id, accountId))
+                : await tx
+                    .update(mailAccount)
+                    .set({ scope })
+                    .where(eq(mailAccount.id, accountId))
+                    .returning({ userId: mailAccount.userId });
+            if (granted) {
+              await tx
+                .update(mailAccount)
+                .set({ permissionRequestedAt: null })
+                .where(eq(mailAccount.userId, granted.userId));
+            }
+          })
+        ).pipe(
+          Effect.asVoid,
+          Effect.withSpan("MailAccounts.recordGrant"),
+          Effect.annotateLogs({ accountId })
+        ),
       sendingMailboxes: (owner) =>
         query(() =>
           db
@@ -166,6 +248,8 @@ export const MailAccountsLive = Layer.effect(
               organizationId: mailAccount.organizationId,
               userId: mailAccount.userId,
               email: mailAccount.email,
+              provider: mailAccount.provider,
+              scope: mailAccount.scope,
               createdAt: mailAccount.createdAt,
             })
             .from(mailAccount)

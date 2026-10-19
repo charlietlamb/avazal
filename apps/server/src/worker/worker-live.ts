@@ -1,3 +1,4 @@
+import { Postmaster } from "@avazal/deliverability/postmaster";
 import { SendingHealth } from "@avazal/deliverability/sending-health";
 import { JobQueue, Outcome } from "@avazal/jobs";
 import { decodeMailJob, groupOf } from "@avazal/mail/jobs";
@@ -15,6 +16,7 @@ export const MailWorkerLive = Layer.scopedDiscard(
     const mailSync = yield* MailSync;
     const outbox = yield* Outbox;
     const sendingHealth = yield* SendingHealth;
+    const postmaster = yield* Postmaster;
 
     const run = (body: string) =>
       Effect.gen(function* () {
@@ -36,6 +38,16 @@ export const MailWorkerLive = Layer.scopedDiscard(
             Effect.asVoid(Effect.zip(mailSync.sweepStale(), outbox.sweep())),
           CheckSendingDomains: ({ accountId }) =>
             Effect.asVoid(sendingHealth.checkAll(accountId)),
+          PullPostmaster: () =>
+            postmaster
+              .pullAll()
+              .pipe(
+                Effect.flatMap((pulled) =>
+                  Effect.logInfo("postmaster pulled").pipe(
+                    Effect.annotateLogs({ pulled })
+                  )
+                )
+              ),
         }).pipe(Effect.annotateLogs({ group: groupOf(job), job: job._tag }));
         return Outcome.Done();
       }).pipe(

@@ -142,6 +142,7 @@ it.layer(Repositories)("deliverability repositories", (it) => {
           checks: [],
           checkedAt: later,
           firstCheckedAt: now,
+          postmaster: null,
         })
       );
     })

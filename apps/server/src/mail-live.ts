@@ -3,6 +3,7 @@ import { ConnectionsLive } from "@avazal/auth/connections";
 import { SecretBoxLive } from "@avazal/auth/secret-box";
 import { DeliveryFailuresLive } from "@avazal/deliverability/delivery-failures";
 import { DeliveryReportsLive } from "@avazal/deliverability/delivery-reports";
+import { PostmasterLive } from "@avazal/deliverability/postmaster";
 import { RampHistoriesLive } from "@avazal/deliverability/ramp-histories";
 import { RecipientSuppressionsLive } from "@avazal/deliverability/recipient-suppressions";
 import { SendGuardLive } from "@avazal/deliverability/send-guard";
@@ -73,9 +74,8 @@ export const SendChecksLive = SendGuardLive.pipe(
   )
 );
 
-const DeliverabilityLive = Layer.mergeAll(
-  SendingHealthLive,
-  DeliveryReportsLive
+const DeliverabilityLive = PostmasterLive.pipe(
+  Layer.provideMerge(Layer.mergeAll(SendingHealthLive, DeliveryReportsLive))
 );
 
 export const MailLive = Layer.mergeAll(

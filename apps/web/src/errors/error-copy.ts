@@ -6,7 +6,8 @@ export type ErrorAction =
   | "connect"
   | "reconnect"
   | "signIn"
-  | "fixSendingHealth";
+  | "fixSendingHealth"
+  | "updatePermissions";
 
 export interface ErrorCopy {
   readonly action?: ErrorAction;
@@ -20,6 +21,7 @@ export const ACTION_LABELS: Record<ErrorAction, string> = {
   reconnect: "Reconnect Gmail",
   signIn: "Sign in again",
   fixSendingHealth: "Open Sending health",
+  updatePermissions: "Give access",
 };
 
 const UNREACHABLE: ErrorCopy = {
@@ -131,6 +133,11 @@ const ERROR_COPY: Record<AppErrorTag, ErrorCopy> = {
   AttachmentBlocked: {
     title: "Gmail blocks this attachment",
     description: "Share it as a Drive link instead.",
+  },
+  PermissionRequired: {
+    title: "Avazal needs permission to read Google Postmaster",
+    description: "Give access, then try again.",
+    action: "updatePermissions",
   },
   SendNeedsConfirmation: {
     title: "Check this before it goes",

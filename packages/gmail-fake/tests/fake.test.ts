@@ -38,7 +38,7 @@ describe("GmailFake", () => {
         );
         expect([response.status, response.headers.get("location")]).toEqual([
           302,
-          "http://127.0.0.1:3065/api/auth/oauth2/callback/gmail?code=fake-consent&state=s1",
+          "http://127.0.0.1:3065/api/auth/oauth2/callback/gmail?state=s1&code=consent-1",
         ]);
       })
     ));

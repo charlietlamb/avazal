@@ -111,6 +111,7 @@ GMAIL_URL="http://127.0.0.1:$GMAIL_PORT"
 export GMAIL_API_URL="$GMAIL_URL" GMAIL_TOKEN_URL="$GMAIL_URL/token"
 export GMAIL_AUTHORIZATION_URL="$GMAIL_URL/o/oauth2/v2/auth"
 export GMAIL_USERINFO_URL="$GMAIL_URL/userinfo"
+export POSTMASTER_API_URL="$GMAIL_URL"
 export E2E_GMAIL_CONTROL_URL="http://127.0.0.1:$GMAIL_CONTROL_PORT"
 
 bun run apps/server/scripts/e2e/stack-gmail-fake.ts "$GMAIL_PORT" "$GMAIL_CONTROL_PORT" >"$WORK/gmail.log" 2>&1 &

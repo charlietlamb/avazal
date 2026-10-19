@@ -1,22 +1,20 @@
 import { Database } from "@avazal/db/client";
 import { schema } from "@avazal/db/schema";
 import { Email } from "@avazal/email";
+import { scopesFor } from "@avazal/schema/deliverability";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
 import { genericOAuth, magicLink, organization } from "better-auth/plugins";
-import { Context, Effect, Layer, Redacted } from "effect";
+import { eq } from "drizzle-orm";
+import { Context, Effect, Layer, Option, Redacted, Schema } from "effect";
 import { AccountHooks, LinkRejected } from "./account-hooks";
 import { AuthConfig, type GmailOAuthConfig } from "./config";
 import { makeEnsureMembership } from "./ensure-membership";
 import { OrganizationSeeder } from "./organization-seeder";
 
 export const GMAIL_PROVIDER_ID = "gmail";
-const GMAIL_SCOPES = [
-  "openid",
-  "email",
-  "https://www.googleapis.com/auth/gmail.modify",
-];
+const GMAIL_SCOPES = [...scopesFor(["mail"])];
 
 const gmailProvider = (gmail: GmailOAuthConfig) => ({
   providerId: GMAIL_PROVIDER_ID,
@@ -26,6 +24,7 @@ const gmailProvider = (gmail: GmailOAuthConfig) => ({
   tokenUrl: gmail.tokenUrl,
   userInfoUrl: gmail.userInfoUrl,
   scopes: GMAIL_SCOPES,
+  authorizationUrlParams: { include_granted_scopes: "true" },
   accessType: "offline",
   prompt: "consent" as const,
   pkce: true,
@@ -41,6 +40,9 @@ const rejectLink = (error: unknown): never => {
     message: "The mailbox could not be set up",
   });
 };
+
+const isWrongAccount = (error: unknown) =>
+  error instanceof LinkRejected && error.code === "wrong_account";
 
 const makeAuth = Effect.gen(function* () {
   const config = yield* AuthConfig;
@@ -81,10 +83,17 @@ const makeAuth = Effect.gen(function* () {
     databaseHooks: {
       account: {
         create: {
-          after: (account) =>
+          after: (linked) =>
             accountHooks
-              .onLinked(account, () => ensureMembership(account.userId))
-              .catch(rejectLink),
+              .onLinked(linked, () => ensureMembership(linked.userId))
+              .catch(async (error: unknown) => {
+                if (isWrongAccount(error)) {
+                  await db
+                    .delete(schema.account)
+                    .where(eq(schema.account.id, linked.id));
+                }
+                return rejectLink(error);
+              }),
         },
         update: {
           after: (account) =>
@@ -151,6 +160,23 @@ const makeAuth = Effect.gen(function* () {
 });
 
 export type AuthInstance = Effect.Effect.Success<typeof makeAuth>;
+
+const StoredState = Schema.parseJson(
+  Schema.Struct({ errorURL: Schema.optional(Schema.String) })
+);
+
+export const consentErrorUrl = async (
+  auth: Pick<AuthInstance, "$context">,
+  state: string
+) => {
+  const context = await auth.$context;
+  const stored = await context.internalAdapter.findVerificationValue(state);
+  return stored
+    ? Option.getOrUndefined(
+        Schema.decodeUnknownOption(StoredState)(stored.value)
+      )?.errorURL
+    : undefined;
+};
 
 export class Auth extends Context.Tag("@avazal/auth/Auth")<
   Auth,

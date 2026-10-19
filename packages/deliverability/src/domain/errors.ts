@@ -1,3 +1,4 @@
+import { Capability } from "@avazal/schema/deliverability";
 import { Schema } from "effect";
 
 export class DnsLookupFailed extends Schema.TaggedError<DnsLookupFailed>()(
@@ -8,4 +9,9 @@ export class DnsLookupFailed extends Schema.TaggedError<DnsLookupFailed>()(
 export class SendingDomainNotFound extends Schema.TaggedError<SendingDomainNotFound>()(
   "SendingDomainNotFound",
   { domain: Schema.String }
+) {}
+
+export class PostmasterPermissionMissing extends Schema.TaggedError<PostmasterPermissionMissing>()(
+  "PostmasterPermissionMissing",
+  { capability: Capability, accountId: Schema.String }
 ) {}

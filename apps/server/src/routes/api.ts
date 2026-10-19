@@ -48,8 +48,10 @@ import { listMailboxes, listSenders } from "./settings/mail";
 import { organizationSettings, setAutoJoin } from "./settings/organization";
 import {
   checkSendingDomain,
+  requestPermission,
   sendingHealthOverview,
   sendVerdict,
+  setUpPostmaster,
 } from "./settings/sending-health";
 import { gmailPush } from "./webhooks/gmail";
 
@@ -130,6 +132,8 @@ const SendingHealthLive = HttpApiBuilder.group(
     handlers
       .handle("overview", sendingHealthOverview)
       .handle("check", checkSendingDomain)
+      .handle("postmaster", setUpPostmaster)
+      .handle("requestPermission", requestPermission)
       .handle("verdict", sendVerdict)
 );
 

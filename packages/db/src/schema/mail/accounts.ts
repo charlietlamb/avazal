@@ -21,6 +21,8 @@ export const mailAccount = pgTable(
     email: text("email"),
     status: text("status").notNull(),
     statusReason: text("status_reason"),
+    scope: text("scope"),
+    permissionRequestedAt: instant("permission_requested_at"),
     createdAt: instant("created_at").notNull(),
     updatedAt: instant("updated_at").notNull(),
   },

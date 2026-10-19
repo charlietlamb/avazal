@@ -20,6 +20,7 @@ export const LocalSchedulesLive = Layer.scopedDiscard(
     yield* every(Schedule.spaced("5 minutes"), { _tag: "SweepStale" });
     yield* every(Schedule.spaced("1 day"), { _tag: "RenewWatches" });
     yield* every(Schedule.spaced("1 day"), { _tag: "CheckSendingDomains" });
+    yield* every(Schedule.spaced("1 day"), { _tag: "PullPostmaster" });
     yield* Effect.logInfo("local mail schedules running");
   })
 );

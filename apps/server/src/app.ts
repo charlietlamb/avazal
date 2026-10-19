@@ -4,7 +4,9 @@ import { OrganizationSeeder } from "@avazal/auth/organization-seeder";
 import { OrganizationSettingsLive } from "@avazal/auth/organization-settings";
 import { DatabaseLive } from "@avazal/db/client";
 import { DatabaseConfigLive } from "@avazal/db/config";
+import { GooglePostmasterLive } from "@avazal/deliverability/google-postmaster";
 import { GoogleWebRiskLive } from "@avazal/deliverability/google-web-risk";
+import { PostmasterConfigLive } from "@avazal/deliverability/postmaster-config";
 import { RampConfigLive } from "@avazal/deliverability/ramp-config";
 import { SystemDnsResolverLive } from "@avazal/deliverability/system-dns-resolver";
 import { WebRiskConfigLive } from "@avazal/deliverability/web-risk-config";
@@ -105,6 +107,9 @@ const AppLive = Layer.mergeAll(
           )
         )
       )
+    ),
+    Layer.provideMerge(
+      GooglePostmasterLive.pipe(Layer.provide(PostmasterConfigLive))
     ),
     Layer.provideMerge(MailProviderLive)
   )

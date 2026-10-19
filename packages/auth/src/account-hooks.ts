@@ -6,6 +6,7 @@ export interface LinkedAccount {
   readonly id: string;
   readonly idToken?: string | null | undefined;
   readonly providerId: string;
+  readonly scope?: string | null | undefined;
   readonly userId: string;
 }
 

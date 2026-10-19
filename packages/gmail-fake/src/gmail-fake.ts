@@ -1,6 +1,12 @@
 import { Clock, Context, Duration, Effect, Layer, Runtime } from "effect";
 import type { FakeBounce } from "./bounces";
+import { makeConsentState } from "./consent";
 import { type FakeMessageInput, Mailbox, type StoredMessage } from "./mailbox";
+import {
+  type FakeCompliance,
+  type FakePostmasterDay,
+  makePostmasterState,
+} from "./postmaster";
 import {
   type FakeAlias,
   type FakeRequest,
@@ -10,15 +16,36 @@ import {
   subjectOf,
 } from "./routes";
 
+export type { FakeCompliance, FakePostmasterDay } from "./postmaster";
+
+export interface FakePostmaster {
+  readonly forbid: (domain: string) => Effect.Effect<void>;
+  readonly publishTxt: (domain: string) => Effect.Effect<void>;
+  readonly registered: () => Effect.Effect<
+    Readonly<Record<string, { readonly verified: boolean }>>
+  >;
+  readonly setCompliance: (
+    domain: string,
+    compliance: FakeCompliance
+  ) => Effect.Effect<void>;
+  readonly setStats: (
+    domain: string,
+    days: readonly FakePostmasterDay[]
+  ) => Effect.Effect<void>;
+}
+
 export interface GmailFakeShape {
   readonly baseUrl: string;
   readonly bounce: (address: string, bounce: FakeBounce) => Effect.Effect<void>;
+  readonly consentAs: (email: string) => Effect.Effect<void>;
   readonly deliver: (input: FakeMessageInput) => Effect.Effect<StoredMessage>;
+  readonly denyScopes: (scopes: readonly string[]) => Effect.Effect<void>;
   readonly emailAddress: string;
   readonly expireHistory: () => Effect.Effect<void>;
   readonly failNext: (path: string, status: number) => Effect.Effect<void>;
   readonly fileAsSpam: (address: string) => Effect.Effect<void>;
   readonly flagUnsafe: (url: string) => Effect.Effect<void>;
+  readonly grantedScopes: () => Effect.Effect<readonly string[]>;
   readonly labelsOf: (
     messageId: string
   ) => Effect.Effect<readonly string[] | undefined>;
@@ -29,15 +56,19 @@ export interface GmailFakeShape {
       readonly remove?: readonly string[];
     }
   ) => Effect.Effect<StoredMessage | undefined>;
+  readonly postmaster: FakePostmaster;
   readonly rateLimit: (
     retryAfter: Duration.DurationInput
   ) => Effect.Effect<void>;
+  readonly refuseConsent: () => Effect.Effect<void>;
   readonly remove: (messageId: string) => Effect.Effect<void>;
   readonly requests: () => Effect.Effect<readonly FakeRequest[]>;
   readonly revokeToken: () => Effect.Effect<void>;
+  readonly scopeRequests: () => Effect.Effect<readonly (readonly string[])[]>;
   readonly sent: () => Effect.Effect<readonly SentRaw[]>;
   readonly setAliases: (aliases: readonly FakeAlias[]) => Effect.Effect<void>;
   readonly setSignature: (html: string | null) => Effect.Effect<void>;
+  readonly signInAs: (email: string | undefined) => Effect.Effect<void>;
   readonly subject: string;
   readonly tokenUrl: string;
   readonly watchExpiration: () => Effect.Effect<number | undefined>;
@@ -71,6 +102,8 @@ export const makeGmailFake = (emailAddress: string, port = 0) =>
       accessTokens: new Set(),
       aliases: [],
       bounces: new Map(),
+      consent: makeConsentState(),
+      postmaster: makePostmasterState(),
       unsafeUrls: new Set(),
       spamSenders: new Set(),
       failures: [],
@@ -149,6 +182,54 @@ export const makeGmailFake = (emailAddress: string, port = 0) =>
           state.signature = html;
         }),
       watchExpiration: () => Effect.sync(() => state.watchExpiration),
+      consentAs: (email) =>
+        Effect.sync(() => {
+          state.consent.nextIdentity = email;
+        }),
+      denyScopes: (scopes) =>
+        Effect.sync(() => {
+          state.consent.denied = new Set(scopes);
+        }),
+      refuseConsent: () =>
+        Effect.sync(() => {
+          state.consent.refuseNext = true;
+        }),
+      grantedScopes: () =>
+        Effect.sync(() => [
+          ...(state.consent.granted.get(state.mailbox.emailAddress) ?? []),
+        ]),
+      signInAs: (email) =>
+        Effect.sync(() => {
+          state.consent.signedInAs = email;
+        }),
+      scopeRequests: () => Effect.sync(() => [...state.consent.requested]),
+      postmaster: {
+        forbid: (domain) =>
+          Effect.sync(() => {
+            state.postmaster.forbidden.add(domain);
+          }),
+        publishTxt: (domain) =>
+          Effect.sync(() => {
+            state.postmaster.published.add(domain);
+          }),
+        registered: () =>
+          Effect.sync(() =>
+            Object.fromEntries(
+              [...state.postmaster.registered].map(([domain, entry]) => [
+                domain,
+                { verified: entry.verified },
+              ])
+            )
+          ),
+        setCompliance: (domain, compliance) =>
+          Effect.sync(() => {
+            state.postmaster.compliance.set(domain, compliance);
+          }),
+        setStats: (domain, days) =>
+          Effect.sync(() => {
+            state.postmaster.stats.set(domain, days);
+          }),
+      },
     });
   });
 

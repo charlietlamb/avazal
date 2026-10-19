@@ -1,6 +1,16 @@
 import { bounceReport, type FakeBounce, recipientsOf } from "./bounces";
+import {
+  bearerOf,
+  type ConsentState,
+  consent,
+  type Grant,
+  grantFor,
+  refreshedGrant,
+  refreshTokenOf,
+} from "./consent";
 import type { Mailbox, StoredMessage } from "./mailbox";
 import { parseOutgoing } from "./outgoing";
+import { handlePostmaster, type PostmasterState } from "./postmaster";
 import {
   historyResource,
   historyTypeMatches,
@@ -36,8 +46,10 @@ export interface FakeState {
   readonly accessTokens: Set<string>;
   aliases: readonly FakeAlias[];
   readonly bounces: Map<string, FakeBounce>;
+  readonly consent: ConsentState;
   readonly failures: FakeFailure[];
   readonly mailbox: Mailbox;
+  readonly postmaster: PostmasterState;
   rateLimitedUntil: number | undefined;
   readonly requests: FakeRequest[];
   revoked: boolean;
@@ -422,14 +434,14 @@ const base64Url = (value: object) =>
 
 export const subjectOf = (emailAddress: string) => `sub-${emailAddress}`;
 
-const idToken = (state: FakeState, clientId: string, now: number) =>
+const idToken = (email: string, clientId: string, now: number) =>
   [
     base64Url({ alg: "none", typ: "JWT" }),
     base64Url({
       iss: "https://accounts.google.com",
       aud: clientId,
-      sub: subjectOf(state.mailbox.emailAddress),
-      email: state.mailbox.emailAddress,
+      sub: subjectOf(email),
+      email,
       email_verified: true,
       iat: Math.floor(now / 1000),
       exp: Math.floor(now / 1000) + 3600,
@@ -453,17 +465,23 @@ const tokenResponse = async (
       { status: 400 }
     );
   }
+  const owner = state.mailbox.emailAddress;
+  const granted: Grant =
+    grant === "authorization_code"
+      ? grantFor(state.consent, owner, form.get("code"))
+      : refreshedGrant(state.consent, owner, form.get("refresh_token"));
   const accessToken = `fake-access-${state.accessTokens.size + 1}`;
   state.accessTokens.add(accessToken);
+  state.consent.tokens.set(accessToken, granted);
   return Response.json({
     access_token: accessToken,
     expires_in: 3599,
     token_type: "Bearer",
-    scope: "https://www.googleapis.com/auth/gmail.modify",
+    scope: granted.scopes.join(" "),
     ...(grant === "authorization_code"
       ? {
-          refresh_token: `fake-refresh-${state.mailbox.emailAddress}`,
-          id_token: idToken(state, form.get("client_id") ?? "", now),
+          refresh_token: refreshTokenOf(granted.email),
+          id_token: idToken(granted.email, form.get("client_id") ?? "", now),
         }
       : {}),
   });
@@ -595,27 +613,56 @@ const webRiskSearch = (
     : Response.json({});
 };
 
-export const handle = (state: FakeState, request: Request, now: number) => {
-  const url = new URL(request.url);
+const identityRoute = (
+  state: FakeState,
+  request: Request,
+  url: URL,
+  now: number
+): Promise<Response> | undefined => {
   if (url.pathname === "/token" && request.method === "POST") {
     state.requests.push({ method: "POST", path: url.pathname, query: "" });
     return tokenResponse(state, request, now);
   }
   if (url.pathname === "/o/oauth2/v2/auth" && request.method === "GET") {
-    const redirect = new URL(url.searchParams.get("redirect_uri") ?? "");
-    redirect.searchParams.set("code", "fake-consent");
-    redirect.searchParams.set("state", url.searchParams.get("state") ?? "");
+    const redirect = consent(state.consent, state.mailbox.emailAddress, url);
     return Promise.resolve(Response.redirect(redirect.toString(), 302));
   }
   if (url.pathname === "/userinfo" && request.method === "GET") {
+    const email =
+      state.consent.tokens.get(bearerOf(request) ?? "")?.email ??
+      state.mailbox.emailAddress;
     return guarded(state, request, now, () =>
       Promise.resolve(
         Response.json({
-          sub: subjectOf(state.mailbox.emailAddress),
-          email: state.mailbox.emailAddress,
+          sub: subjectOf(email),
+          email,
           email_verified: true,
         })
       )
+    );
+  }
+  return;
+};
+
+export const handle = (state: FakeState, request: Request, now: number) => {
+  const url = new URL(request.url);
+  const identity = identityRoute(state, request, url, now);
+  if (identity) {
+    return identity;
+  }
+  if (url.pathname.startsWith("/v2/domains")) {
+    state.requests.push({
+      method: request.method,
+      path: url.pathname,
+      query: url.search,
+    });
+    return handlePostmaster(
+      state.postmaster,
+      authorized(state, request)
+        ? state.consent.tokens.get(bearerOf(request) ?? "")
+        : undefined,
+      request,
+      url
     );
   }
   if (url.pathname === "/v1/uris:search" && request.method === "GET") {

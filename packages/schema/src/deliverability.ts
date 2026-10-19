@@ -44,12 +44,28 @@ export const HealthItem = Schema.Struct({
 });
 export type HealthItem = typeof HealthItem.Type;
 
+export const PostmasterSetup = Schema.Union(
+  Schema.TaggedStruct("NeedsPermission", { accountId: Schema.String }),
+  Schema.TaggedStruct("NotRegistered", { accountId: Schema.String }),
+  Schema.TaggedStruct("Verifying", {
+    accountId: Schema.String,
+    record: DnsRecord,
+  }),
+  Schema.TaggedStruct("Forbidden", {
+    accountId: Schema.String,
+    email: Schema.String,
+  }),
+  Schema.TaggedStruct("Verified", { accountId: Schema.String })
+);
+export type PostmasterSetup = typeof PostmasterSetup.Type;
+
 export const DomainHealth = Schema.Struct({
   domain: Schema.String,
   state: HealthState,
   items: Schema.Array(HealthItem),
   checkedAt: Schema.Date,
   lastPolicyRejectionAt: Schema.optional(Schema.Date),
+  postmaster: Schema.optional(PostmasterSetup),
 });
 export type DomainHealth = typeof DomainHealth.Type;
 

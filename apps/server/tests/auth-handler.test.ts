@@ -37,6 +37,52 @@ test("a callback failure without a code is reported as mailbox_not_created", asy
   );
 });
 
+test("a link hook that rejects after the callback redirects with its code", async () => {
+  const rejected = await handleAuth(callback, {
+    handler: () =>
+      Promise.reject({
+        statusCode: 422,
+        body: {
+          code: "wrong_account",
+          message: "The mailbox could not be set up",
+        },
+      }),
+  });
+  const unknown = await handleAuth(callback, {
+    handler: () => Promise.reject(new Error("boom")),
+  });
+  expect(rejected.status).toBe(302);
+  expect(rejected.headers.get("location")).toBe(
+    "/settings/sending-health?error=wrong_account"
+  );
+  expect(unknown.headers.get("location")).toBe(
+    "/settings/mailboxes?error=mailbox_not_created"
+  );
+});
+
+test("a refused consent returns to the error page the link asked for", async () => {
+  const refused = new Request(
+    `${API}/api/auth/oauth2/callback/gmail?error=access_denied&state=abc`
+  );
+  const unreachable = { handler: () => Promise.reject(new Error("unused")) };
+  const permissions = await handleAuth(refused, unreachable, async (state) =>
+    state === "abc" ? "/settings/sending-health" : undefined
+  );
+  const unknown = await handleAuth(
+    refused,
+    answering(
+      Response.redirect(`${API}/api/auth/error?error=access_denied`, 302)
+    ),
+    async () => undefined
+  );
+  expect(permissions.headers.get("location")).toBe(
+    "/settings/sending-health?error=access_denied"
+  );
+  expect(unknown.headers.get("location")).toBe(
+    "http://127.0.0.1:3003/api/auth/error?error=access_denied"
+  );
+});
+
 test("successful callbacks and other auth routes pass through", async () => {
   const redirect = Response.redirect("http://localhost:3005/inbox", 302);
   const ok = await handleAuth(callback, answering(redirect));

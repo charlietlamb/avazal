@@ -1,6 +1,18 @@
 import type { Compose } from "@avazal/ai/compose";
 import type { ReplySender } from "@avazal/ai/send-reply";
-import type { SendingDomainNotFound } from "@avazal/deliverability/errors";
+import type {
+  PostmasterPermissionMissing,
+  SendingDomainNotFound,
+} from "@avazal/deliverability/errors";
+import type {
+  PostmasterReauth,
+  PostmasterUnavailable,
+} from "@avazal/deliverability/postmaster-provider";
+import {
+  PermissionRequired,
+  ReconnectRequired,
+  ServerUnreachable,
+} from "@avazal/schema/errors";
 import { InvalidRecipients } from "@avazal/schema/mail";
 import { InvalidSender } from "@avazal/schema/send-as";
 import { HttpApiError } from "@effect/platform";
@@ -15,6 +27,26 @@ import {
 export const sendingHealthFailure = Match.type<SendingDomainNotFound>().pipe(
   Match.tagsExhaustive({
     SendingDomainNotFound: () => Effect.fail(new HttpApiError.NotFound()),
+  })
+);
+
+export const postmasterFailure = Match.type<
+  | SendingDomainNotFound
+  | PostmasterPermissionMissing
+  | PostmasterReauth
+  | PostmasterUnavailable
+>().pipe(
+  Match.tagsExhaustive({
+    SendingDomainNotFound: () => Effect.fail(new HttpApiError.NotFound()),
+    PostmasterPermissionMissing: ({ capability }) =>
+      Effect.fail(new PermissionRequired({ capability })),
+    PostmasterReauth: () => Effect.fail(new ReconnectRequired()),
+    PostmasterUnavailable: () =>
+      Effect.fail(
+        new ServerUnreachable({
+          message: "Google Postmaster is not reachable right now",
+        })
+      ),
   })
 );
 

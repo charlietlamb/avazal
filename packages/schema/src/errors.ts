@@ -1,5 +1,6 @@
 import { HttpApiSchema } from "@effect/platform";
 import { Schema } from "effect";
+import { Capability } from "./deliverability";
 
 const messageOr = (fallback: string) =>
   Schema.optionalWith(Schema.String, { default: () => fallback });
@@ -44,8 +45,23 @@ export const TRACE_ID_HEADER = "x-trace-id";
 
 export const CONNECT_RESULT_PATH = "/settings/mailboxes";
 
+export const PERMISSIONS_RESULT_PATH = "/settings/sending-health";
+
 export const ConnectFailure = Schema.Literal(
   "no_organization",
-  "mailbox_not_created"
+  "mailbox_not_created",
+  "wrong_account"
 );
 export type ConnectFailure = typeof ConnectFailure.Type;
+
+export const connectResultPath = (code: string) =>
+  code === "wrong_account" ? PERMISSIONS_RESULT_PATH : CONNECT_RESULT_PATH;
+
+export class PermissionRequired extends Schema.TaggedError<PermissionRequired>()(
+  "PermissionRequired",
+  {
+    capability: Capability,
+    message: messageOr("Avazal needs another Google permission"),
+  },
+  HttpApiSchema.annotations({ status: 403 })
+) {}

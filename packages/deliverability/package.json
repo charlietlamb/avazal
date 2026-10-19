@@ -25,7 +25,12 @@
     "./failure-view": "./src/domain/failure-view.ts",
     "./delivery-failures": "./src/repositories/delivery-failures.ts",
     "./recipient-suppressions": "./src/repositories/recipient-suppressions.ts",
-    "./sending-domains": "./src/repositories/sending-domains.ts"
+    "./sending-domains": "./src/repositories/sending-domains.ts",
+    "./postmaster": "./src/services/postmaster.ts",
+    "./postmaster-provider": "./src/ports/postmaster.ts",
+    "./postmaster-config": "./src/services/postmaster-config.ts",
+    "./google-postmaster": "./src/services/google-postmaster.ts",
+    "./postmaster-records": "./src/domain/postmaster.ts"
   },
   "scripts": {
     "check-domain": "bun scripts/check-domain.ts",
@@ -34,6 +39,7 @@
     "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'"
   },
   "dependencies": {
+    "@avazal/auth": "workspace:*",
     "@avazal/db": "workspace:*",
     "@avazal/mail": "workspace:*",
     "@avazal/schema": "workspace:*",

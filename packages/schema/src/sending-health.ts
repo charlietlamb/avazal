@@ -1,7 +1,12 @@
 import { HttpApiEndpoint, HttpApiError, HttpApiGroup } from "@effect/platform";
 import { Schema } from "effect";
-import { DomainHealth, SendVerdict } from "./deliverability";
-import { RateLimited, ReconnectRequired, ServerUnreachable } from "./errors";
+import { Capability, DomainHealth, SendVerdict } from "./deliverability";
+import {
+  PermissionRequired,
+  RateLimited,
+  ReconnectRequired,
+  ServerUnreachable,
+} from "./errors";
 import { Authentication, InvalidRecipients, NoMailbox } from "./mail";
 import { ComposeDraftId, ReplyRequest } from "./mail-ai";
 import { InvalidSender } from "./send-as";
@@ -14,6 +19,12 @@ export const VerdictRequest = Schema.Union(
   Schema.TaggedStruct("reply", { threadId: Schema.String, reply: ReplyRequest })
 );
 export type VerdictRequest = typeof VerdictRequest.Type;
+
+export const PermissionRequest = Schema.Struct({
+  accountId: Schema.optional(Schema.String),
+  capability: Capability,
+});
+export type PermissionRequest = typeof PermissionRequest.Type;
 
 const DomainPath = Schema.Struct({ domain: Schema.String });
 const TimeZoneParams = Schema.Struct({
@@ -31,6 +42,28 @@ export class SendingHealthApi extends HttpApiGroup.make("sendingHealth")
       .setPath(DomainPath)
       .setUrlParams(TimeZoneParams)
       .addSuccess(DomainHealth)
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.post(
+      "postmaster",
+      "/v1/mail/sending-health/:domain/postmaster"
+    )
+      .setPath(DomainPath)
+      .setUrlParams(TimeZoneParams)
+      .addSuccess(DomainHealth)
+      .addError(HttpApiError.NotFound)
+      .addError(PermissionRequired)
+      .addError(ReconnectRequired)
+      .addError(ServerUnreachable)
+  )
+  .add(
+    HttpApiEndpoint.post(
+      "requestPermission",
+      "/v1/mail/sending-health/permissions"
+    )
+      .setPayload(PermissionRequest)
+      .addSuccess(Schema.Void)
       .addError(HttpApiError.NotFound)
   )
   .add(

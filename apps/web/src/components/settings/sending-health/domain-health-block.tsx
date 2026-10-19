@@ -3,19 +3,27 @@ import { Button } from "@avazal/ui/components/button";
 import { useShortAge } from "@avazal/ui/hooks/use-relative-time";
 import { HealthItemRow } from "@/components/settings/sending-health/health-item-row";
 import { HealthStatePill } from "@/components/settings/sending-health/health-state-pill";
+import { PostmasterCard } from "@/components/settings/sending-health/postmaster-card";
 import { SettingsList } from "@/components/settings/settings-list";
 import { checkedLabel, domainSummary } from "@/settings/health-view";
+import { visibleItems } from "@/settings/postmaster-view";
 
 export function DomainHealthBlock({
   checking,
   failed,
   health,
+  onPostmaster,
   onRecheck,
+  postmasterBusy,
+  postmasterFailed,
 }: {
   readonly checking: boolean;
   readonly failed: boolean;
   readonly health: DomainHealth;
+  readonly onPostmaster: () => void;
   readonly onRecheck: () => void;
+  readonly postmasterBusy: boolean;
+  readonly postmasterFailed: boolean;
 }) {
   const age = useShortAge(health.checkedAt);
   return (
@@ -50,10 +58,18 @@ export function DomainHealthBlock({
         )}
       </div>
       <SettingsList>
-        {health.items.map((item) => (
+        {visibleItems(health).map((item) => (
           <HealthItemRow item={item} key={item.id} />
         ))}
       </SettingsList>
+      {health.postmaster ? (
+        <PostmasterCard
+          busy={postmasterBusy}
+          failed={postmasterFailed}
+          onSetUp={onPostmaster}
+          setup={health.postmaster}
+        />
+      ) : null}
     </section>
   );
 }

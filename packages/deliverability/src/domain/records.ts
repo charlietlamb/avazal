@@ -2,6 +2,7 @@ import { MailAccountId } from "@avazal/mail/account";
 import { FailureClass, HealthItem } from "@avazal/schema/deliverability";
 import { OutboxId } from "@avazal/schema/outbox";
 import { Schema } from "effect";
+import { PostmasterRecord } from "./postmaster";
 
 export const DeliveryFailure = Schema.Struct({
   reportMessageId: Schema.String,
@@ -41,5 +42,6 @@ export const SendingDomain = Schema.Struct({
   checks: DomainChecks,
   checkedAt: Schema.DateFromSelf,
   firstCheckedAt: Schema.DateFromSelf,
+  postmaster: Schema.NullOr(PostmasterRecord),
 });
 export type SendingDomain = typeof SendingDomain.Type;

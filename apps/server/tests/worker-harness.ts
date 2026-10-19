@@ -26,7 +26,9 @@ import { SecretBoxLive } from "@avazal/auth/secret-box";
 import { Database } from "@avazal/db/client";
 import { mailAccount, mailEvent, mailSyncState, user } from "@avazal/db/schema";
 import { ANY_HOST, TestDnsResolver } from "@avazal/deliverability/dns-resolver";
+import { GooglePostmasterLive } from "@avazal/deliverability/google-postmaster";
 import { GoogleWebRiskLive } from "@avazal/deliverability/google-web-risk";
+import { PostmasterConfig } from "@avazal/deliverability/postmaster-config";
 import { RampConfig } from "@avazal/deliverability/ramp-config";
 import { WebRiskConfig } from "@avazal/deliverability/web-risk-config";
 import { EmailLive } from "@avazal/email";
@@ -64,6 +66,7 @@ const FakeConfigs = Layer.effectContext(
         apiUrl: fake.baseUrl,
         apiKey: Option.some(Redacted.make("test-web-risk-key")),
       }),
+      Layer.succeed(PostmasterConfig, { apiUrl: fake.baseUrl }),
       Layer.succeed(GmailConfig, {
         gmailApiUrl: fake.baseUrl,
         pubsubTopic: "projects/test/topics/gmail",
@@ -134,10 +137,13 @@ export const TEST_RAMP = {
   minGapMinutes: 0,
 };
 
-const SendChecks = SendChecksLive.pipe(
-  Layer.provide(
-    Layer.mergeAll(GoogleWebRiskLive, Layer.succeed(RampConfig, TEST_RAMP))
-  )
+const SendChecks = Layer.merge(
+  SendChecksLive.pipe(
+    Layer.provide(
+      Layer.mergeAll(GoogleWebRiskLive, Layer.succeed(RampConfig, TEST_RAMP))
+    )
+  ),
+  GooglePostmasterLive
 );
 
 const aiServices = (

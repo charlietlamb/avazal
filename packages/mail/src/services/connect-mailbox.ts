@@ -19,7 +19,10 @@ import {
   Schema,
 } from "effect";
 import { MailAccountId } from "../domain/account";
-import { MailboxWithoutOrganization } from "../domain/errors";
+import {
+  MailboxWithoutOrganization,
+  WrongGoogleAccount,
+} from "../domain/errors";
 import { MailAccounts } from "../repositories/mail-accounts";
 import { MailJobs } from "./mail-jobs";
 import { MailboxReconnects } from "./mailbox-reconnects";
@@ -41,16 +44,20 @@ const emailFromIdToken = (idToken: string | null | undefined) =>
 
 export type LinkOrganization = Effect.Effect<string | undefined>;
 
+type LinkFailure = MailboxWithoutOrganization | WrongGoogleAccount;
+
+const PERMISSION_WINDOW_MS = 10 * 60 * 1000;
+
 export interface ConnectMailboxShape {
   readonly onAccountLinked: (
     account: LinkedAccount,
     organization: LinkOrganization
-  ) => Effect.Effect<MailAccountId | undefined, MailboxWithoutOrganization>;
+  ) => Effect.Effect<MailAccountId | undefined, LinkFailure>;
   readonly onAccountUnlinked: (account: LinkedAccount) => Effect.Effect<void>;
   readonly onAccountUpdated: (
     account: LinkedAccount,
     organization: LinkOrganization
-  ) => Effect.Effect<void, MailboxWithoutOrganization>;
+  ) => Effect.Effect<void, LinkFailure>;
 }
 
 export class ConnectMailbox extends Context.Tag("@avazal/mail/ConnectMailbox")<
@@ -96,6 +103,15 @@ export const ConnectMailboxLive = Layer.effect(
         if (account.providerId !== GMAIL_PROVIDER_ID) {
           return;
         }
+        const at = yield* now;
+        const pending = yield* mailboxes.pendingPermission(
+          account.userId,
+          new Date(at.getTime() - PERMISSION_WINDOW_MS)
+        );
+        if (pending !== undefined) {
+          yield* mailboxes.recordGrant(pending, null);
+          return yield* new WrongGoogleAccount();
+        }
         const organizationId = yield* organization;
         if (!organizationId) {
           return yield* new MailboxWithoutOrganization();
@@ -108,7 +124,8 @@ export const ConnectMailboxLive = Layer.effect(
           authAccountId: account.id,
           provider: GMAIL_PROVIDER_ID,
           email: emailFromIdToken(account.idToken),
-          now: yield* now,
+          scope: account.scope ?? null,
+          now: at,
         });
         if (!created) {
           return;
@@ -136,6 +153,7 @@ export const ConnectMailboxLive = Layer.effect(
         if (!mailbox) {
           return yield* Effect.asVoid(onAccountLinked(account, organization));
         }
+        yield* mailboxes.recordGrant(mailbox.id, account.scope ?? null);
         yield* mailboxes.clearTokenFailures(mailbox.id);
         yield* PubSub.publish(reconnects, mailbox.id);
         if (mailbox.status._tag === "ReauthRequired") {
@@ -181,13 +199,16 @@ export const AccountHooksLive = Layer.effect(
     const run = Runtime.runPromise(runtime);
     const linking = async <A>(
       account: LinkedAccount,
-      effect: Effect.Effect<A, MailboxWithoutOrganization>
+      effect: Effect.Effect<A, LinkFailure>
     ) => {
       const exit = await Runtime.runPromiseExit(runtime)(
         effect.pipe(
-          Effect.catchTag("MailboxWithoutOrganization", () =>
-            Effect.fail(new LinkRejected({ code: "no_organization" }))
-          ),
+          Effect.catchTags({
+            MailboxWithoutOrganization: () =>
+              Effect.fail(new LinkRejected({ code: "no_organization" })),
+            WrongGoogleAccount: () =>
+              Effect.fail(new LinkRejected({ code: "wrong_account" })),
+          }),
           Effect.tapErrorCause((cause) =>
             Effect.logError("mailbox link failed", cause)
           ),

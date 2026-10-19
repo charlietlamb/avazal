@@ -29,6 +29,33 @@ const CONNECT_COPY: Record<ConnectFailure, ErrorCopy> &
     description: "Sign in with that account, or connect a different Gmail.",
   },
   unable_to_link_account: NOT_CONNECTED,
+  wrong_account: {
+    title: "That's a different Google account",
+    description:
+      "Nothing changed. Try again and pick the account you connected to Avazal.",
+    action: "updatePermissions",
+  },
+};
+
+const PERMISSION_COPY: Readonly<Record<string, ErrorCopy>> = {
+  access_denied: {
+    title: "Postmaster access wasn't granted",
+    description: "Mail keeps working. Give access when you want Gmail's data.",
+    action: "updatePermissions",
+  },
+};
+
+export const permissionToast = (code: string): ErrorToast => {
+  const copy =
+    (Object.hasOwn(PERMISSION_COPY, code)
+      ? PERMISSION_COPY[code]
+      : undefined) ?? copyFor(code);
+  return {
+    id: `permissions:${code}`,
+    title: copy.title,
+    description: copy.description ?? null,
+    action: copy.action ?? null,
+  };
 };
 
 const copyFor = (code: string) =>

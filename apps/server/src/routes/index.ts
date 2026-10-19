@@ -1,4 +1,4 @@
-import type { AuthInstance } from "@avazal/auth";
+import { type AuthInstance, consentErrorUrl } from "@avazal/auth";
 import type { ApiHandler } from "./api";
 import { handleAuth } from "./auth/handler";
 import { handleHealth } from "./health/handler";
@@ -34,7 +34,7 @@ export const route = (
   }
 
   if (isAuthPath(pathname)) {
-    return handleAuth(request, auth);
+    return handleAuth(request, auth, (state) => consentErrorUrl(auth, state));
   }
 
   if (isApiPath(pathname)) {

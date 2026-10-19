@@ -37,6 +37,11 @@ export class MailboxWithoutOrganization extends Schema.TaggedError<MailboxWithou
   {}
 ) {}
 
+export class WrongGoogleAccount extends Schema.TaggedError<WrongGoogleAccount>()(
+  "WrongGoogleAccount",
+  {}
+) {}
+
 export class SendRefused extends Schema.TaggedError<SendRefused>()(
   "SendRefused",
   { block: SendBlock }

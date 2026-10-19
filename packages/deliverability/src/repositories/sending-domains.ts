@@ -4,8 +4,9 @@ import type { MailAccountId } from "@avazal/mail/account";
 import { appendEvents, lockAccount } from "@avazal/mail/event-log";
 import type { MailEvent } from "@avazal/mail/events";
 import type { HealthState } from "@avazal/schema/deliverability";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
+import { PostmasterRecord } from "../domain/postmaster";
 import { DomainChecks, SendingDomain } from "../domain/records";
 
 export interface SendingDomainsShape {
@@ -14,9 +15,15 @@ export interface SendingDomainsShape {
     domain: string
   ) => Effect.Effect<Option.Option<SendingDomain>>;
   readonly save: (
-    domain: Omit<SendingDomain, "firstCheckedAt">,
+    domain: Omit<SendingDomain, "firstCheckedAt" | "postmaster">,
     change?: HealthChange
   ) => Effect.Effect<SendingDomain>;
+  readonly savePostmaster: (
+    organizationId: string,
+    domain: string,
+    record: PostmasterRecord
+  ) => Effect.Effect<Option.Option<SendingDomain>>;
+  readonly verifiedPostmaster: () => Effect.Effect<readonly SendingDomain[]>;
 }
 
 export interface HealthChange {
@@ -43,6 +50,7 @@ const changedEvents = (
         state: change.state,
       }));
 const encodeChecks = Schema.encodeSync(DomainChecks);
+const encodePostmaster = Schema.encodeSync(PostmasterRecord);
 
 export const SendingDomainsLive = Layer.effect(
   SendingDomains,
@@ -69,6 +77,31 @@ export const SendingDomainsLive = Layer.effect(
           ),
           Effect.annotateLogs({ organizationId, domain })
         ),
+      savePostmaster: (organizationId, domain, record) =>
+        query("savePostmaster", () =>
+          db
+            .update(mailSendingDomain)
+            .set({ postmaster: encodePostmaster(record) })
+            .where(
+              and(
+                eq(mailSendingDomain.organizationId, organizationId),
+                eq(mailSendingDomain.domain, domain)
+              )
+            )
+            .returning()
+        ).pipe(
+          Effect.map((rows) =>
+            Option.map(Option.fromNullable(rows[0]), decode)
+          ),
+          Effect.annotateLogs({ organizationId, domain })
+        ),
+      verifiedPostmaster: () =>
+        query("verifiedPostmaster", () =>
+          db
+            .select()
+            .from(mailSendingDomain)
+            .where(sql`${mailSendingDomain.postmaster}->>'status' = 'verified'`)
+        ).pipe(Effect.map((rows) => rows.map((row) => decode(row)))),
       save: (sending, change) =>
         query("save", () => {
           const checks = encodeChecks(sending.checks);
