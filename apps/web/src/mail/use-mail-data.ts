@@ -9,6 +9,7 @@ import type { MailView } from "@/mail/mail-view";
 interface QueryView<Data> {
   readonly data: Data | undefined;
   readonly error: unknown;
+  readonly failureCount: number;
 }
 
 const toInboxState = ({ data, error }: QueryView<InboxPage>): InboxState => {
@@ -18,9 +19,9 @@ const toInboxState = ({ data, error }: QueryView<InboxPage>): InboxState => {
   return error ? { status: "error" } : { status: "loading" };
 };
 
-const toThreadState = (
+export const toThreadState = (
   threadId: string | null,
-  { data, error }: QueryView<ThreadDetail>
+  { data, error, failureCount }: QueryView<ThreadDetail>
 ): ThreadState => {
   if (threadId === null) {
     return { status: "closed" };
@@ -31,7 +32,9 @@ const toThreadState = (
   if (isNotFound(error)) {
     return { status: "missing" };
   }
-  return error ? { status: "error" } : { status: "loading" };
+  return error || failureCount > 0
+    ? { status: "error" }
+    : { status: "loading" };
 };
 
 export function useMailData(view: MailView, threadId: string | null) {
