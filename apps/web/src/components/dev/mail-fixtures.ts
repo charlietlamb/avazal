@@ -1,0 +1,173 @@
+import type { InboxMailbox, InboxPage } from "@avazal/schema/mail";
+import type {
+  SmartLabel,
+  Tab,
+  TabCounts,
+  ThreadDetail,
+} from "@avazal/schema/mail-ai";
+import { FIXTURE_LABELS } from "@/components/dev/label-fixtures";
+import { ACCOUNT_ID } from "@/components/dev/mail-fixture-builders";
+import {
+  applyEdits,
+  type FixtureEdits,
+} from "@/components/dev/mail-fixture-edits";
+import { DRAFTING } from "@/components/dev/mail-fixtures-drafting";
+import {
+  OTHER,
+  UPDATES,
+  WAITING,
+} from "@/components/dev/mail-fixtures-elsewhere";
+import { NEEDS_REPLY } from "@/components/dev/mail-fixtures-needs-reply";
+import type { InboxState, ThreadState } from "@/mail/mail-state";
+import { isLabelView, type MailView } from "@/mail/mail-view";
+
+export const FIXTURE_STATES = [
+  "default",
+  "no-labels",
+  "empty",
+  "disconnected",
+  "reconnect",
+  "loading",
+  "error",
+  "thread-loading",
+  "thread-error",
+  "thread-missing",
+  "draft-writing",
+  "draft-slow",
+] as const;
+export type FixtureState = (typeof FIXTURE_STATES)[number];
+
+const DETAILS: readonly ThreadDetail[] = [
+  ...NEEDS_REPLY,
+  ...DRAFTING,
+  ...WAITING,
+  ...UPDATES,
+  ...OTHER,
+];
+
+const mailbox = (status: string): InboxMailbox => ({
+  id: ACCOUNT_ID,
+  email: "charlie@avazal.com",
+  status,
+  statusReason: null,
+});
+
+export const fixtureDetails = (edits: FixtureEdits) =>
+  DETAILS.map((detail) => applyEdits(detail, edits));
+
+const listed = (edits: FixtureEdits) =>
+  fixtureDetails(edits).filter(
+    (detail) => detail.sender.override?._tag !== "SkipInbox"
+  );
+
+const countsOf = (details: readonly ThreadDetail[]): TabCounts => {
+  const count = (tab: Tab) =>
+    details.filter((detail) => detail.thread.tab === tab).length;
+  return {
+    needs_reply: count("needs_reply"),
+    waiting: count("waiting"),
+    updates: count("updates"),
+    other: count("other"),
+  };
+};
+
+const labelCountsOf = (
+  details: readonly ThreadDetail[],
+  labels: readonly SmartLabel[]
+) =>
+  Object.fromEntries(
+    labels.map((label) => [
+      label.id,
+      details.filter((detail) => detail.thread.labels.includes(label.id))
+        .length,
+    ])
+  );
+
+const inView = (view: MailView) => (detail: ThreadDetail) =>
+  isLabelView(view)
+    ? detail.thread.labels.includes(view.label)
+    : detail.thread.tab === view.tab;
+
+const pageFor = (
+  view: MailView,
+  details: readonly ThreadDetail[],
+  mailboxes: readonly InboxMailbox[],
+  labels: readonly SmartLabel[] = FIXTURE_LABELS
+): InboxPage => ({
+  mailboxes,
+  threads: details.filter(inView(view)).map((detail) => detail.thread),
+  counts: countsOf(details),
+  labels,
+  labelCounts: labelCountsOf(details, labels),
+});
+
+const withoutLabel = (detail: ThreadDetail): ThreadDetail => ({
+  ...detail,
+  thread: { ...detail.thread, labels: [] },
+  sender: { ...detail.sender, labelOverrides: [] },
+});
+
+const withoutLabels = (details: readonly ThreadDetail[]) =>
+  details.map(withoutLabel);
+
+export const fixtureInbox = (
+  state: FixtureState,
+  view: MailView,
+  edits: FixtureEdits
+): InboxState => {
+  switch (state) {
+    case "loading":
+      return { status: "loading" };
+    case "error":
+      return { status: "error" };
+    case "empty":
+      return { status: "ready", page: pageFor(view, [], [mailbox("Live")]) };
+    case "disconnected":
+      return { status: "ready", page: pageFor(view, [], []) };
+    case "no-labels":
+      return {
+        status: "ready",
+        page: pageFor(
+          view,
+          withoutLabels(listed(edits)),
+          [mailbox("Live")],
+          []
+        ),
+      };
+    case "reconnect":
+      return {
+        status: "ready",
+        page: pageFor(view, listed(edits), [mailbox("ReauthRequired")]),
+      };
+    default:
+      return {
+        status: "ready",
+        page: pageFor(view, listed(edits), [mailbox("Live")]),
+      };
+  }
+};
+
+export const fixtureThread = (
+  state: FixtureState,
+  threadId: string | null,
+  edits: FixtureEdits
+): ThreadState => {
+  if (threadId === null) {
+    return { status: "closed" };
+  }
+  const detail = DETAILS.find((candidate) => candidate.thread.id === threadId);
+  if (state === "thread-loading") {
+    return { status: "loading" };
+  }
+  if (state === "thread-error") {
+    return { status: "error" };
+  }
+  if (state === "thread-missing" || !detail) {
+    return { status: "missing" };
+  }
+  const edited = applyEdits(detail, edits);
+  return {
+    status: "ready",
+    detail: state === "no-labels" ? withoutLabel(edited) : edited,
+  };
+};

@@ -1,0 +1,112 @@
+import type {
+  SenderOverride,
+  SmartLabelId,
+  StoredTab,
+  Tab,
+  TabCounts,
+  ThreadDraftSummary,
+  ThreadRow,
+} from "@avazal/schema/mail-ai";
+import { displayName, parseAddress } from "./address";
+import { threadTab } from "./tabs";
+
+export interface ThreadFacts {
+  readonly accountId: string;
+  readonly counterpart: string;
+  readonly draft: ThreadDraftSummary | undefined;
+  readonly id: string;
+  readonly labels: readonly SmartLabelId[];
+  readonly lastMessageAt: Date;
+  readonly latestInboundTab: StoredTab | null;
+  readonly override: SenderOverride | null;
+  readonly ownerSentLastAt: Date | null;
+  readonly snippet: string;
+  readonly subject: string;
+  readonly unread: boolean;
+}
+
+export const toThreadRow = (
+  facts: ThreadFacts,
+  now: Date
+): ThreadRow | null => {
+  const tab = threadTab({
+    override: facts.override,
+    ownerSentLastAt: facts.ownerSentLastAt,
+    latestInboundTab: facts.latestInboundTab,
+    now,
+  });
+  if (tab === null) {
+    return null;
+  }
+  const sender = parseAddress(facts.counterpart);
+  return {
+    id: facts.id,
+    accountId: facts.accountId,
+    subject: facts.subject,
+    snippet: facts.snippet,
+    from: displayName(sender),
+    fromEmail: sender.email,
+    unread: facts.unread,
+    lastMessageAt: facts.lastMessageAt,
+    tab,
+    labels: facts.labels,
+    ...(tab === "waiting" && facts.ownerSentLastAt !== null
+      ? { waiting: { since: facts.ownerSentLastAt, typicalReplyHours: null } }
+      : {}),
+    ...(facts.draft === undefined ? {} : { draft: facts.draft }),
+  };
+};
+
+export interface InboxView {
+  readonly label: SmartLabelId | undefined;
+  readonly limit: number;
+  readonly tab: Tab;
+}
+
+export interface InboxRows {
+  readonly counts: TabCounts;
+  readonly labelCounts: Readonly<Record<SmartLabelId, number>>;
+  readonly threads: readonly ThreadRow[];
+}
+
+const emptyCounts = (): Record<Tab, number> => ({
+  needs_reply: 0,
+  waiting: 0,
+  updates: 0,
+  other: 0,
+});
+
+const inView = (view: InboxView) => (row: ThreadRow) =>
+  view.label === undefined
+    ? row.tab === view.tab
+    : row.labels.includes(view.label);
+
+export const inboxRows = (
+  threads: readonly ThreadFacts[],
+  now: Date,
+  view: InboxView,
+  ownLabels: readonly SmartLabelId[]
+): InboxRows => {
+  const owned = new Set(ownLabels);
+  const rows = threads.flatMap((facts) => {
+    const row = toThreadRow(facts, now);
+    return row === null
+      ? []
+      : [{ ...row, labels: row.labels.filter((id) => owned.has(id)) }];
+  });
+  const counts = emptyCounts();
+  const labelCounts: Record<SmartLabelId, number> = Object.fromEntries(
+    ownLabels.map((id) => [id, 0])
+  );
+  for (const row of rows) {
+    counts[row.tab] += 1;
+    for (const id of row.labels) {
+      labelCounts[id] = (labelCounts[id] ?? 0) + 1;
+    }
+  }
+  return {
+    counts,
+    labelCounts,
+    threads: rows.filter(inView(view)).slice(0, view.limit),
+  };
+};

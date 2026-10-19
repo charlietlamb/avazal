@@ -149,6 +149,9 @@ export const upsertMessages = async (
         providerMessageId: header.providerMessageId,
         fromAddress: header.from,
         toAddress: header.to,
+        ccAddress: header.cc,
+        headers: { ...header.headers },
+        providerLabels: [...header.labelIds],
         subject: header.subject,
         snippet: header.snippet,
         internalDate: header.internalDate,
@@ -160,6 +163,7 @@ export const upsertMessages = async (
       target: [mailMessage.accountId, mailMessage.providerMessageId],
       set: {
         snippet: sql`excluded.snippet`,
+        providerLabels: sql`excluded.provider_labels`,
         syncedAt: sql`excluded.synced_at`,
         needsBody: sql`${mailMessage.needsBody} OR excluded.needs_body`,
       },

@@ -1,18 +1,66 @@
-import { MailStore } from "@avazal/mail/mail-store";
+import { Inbox } from "@avazal/ai/inbox";
 import { CurrentSession } from "@avazal/schema/mail";
+import type {
+  SenderOverrideRequest,
+  SmartLabelId,
+  Tab,
+} from "@avazal/schema/mail-ai";
+import { HttpApiError } from "@effect/platform";
 import { Effect } from "effect";
 
 const MAX_THREADS = 500;
 
 interface ThreadsRequest {
-  readonly urlParams: { readonly limit: number };
+  readonly urlParams: {
+    readonly label?: SmartLabelId | undefined;
+    readonly limit: number;
+    readonly tab: Tab;
+  };
 }
 
 export const listThreads = ({ urlParams }: ThreadsRequest) =>
   Effect.gen(function* () {
+    return yield* (yield* Inbox).page(yield* CurrentSession, {
+      tab: urlParams.tab,
+      label: urlParams.label,
+      limit: Math.min(Math.max(urlParams.limit, 1), MAX_THREADS),
+    });
+  }).pipe(Effect.withSpan("InboxApi.threads"));
+
+interface ThreadRequest {
+  readonly path: { readonly threadId: string };
+}
+
+export const getThread = ({ path }: ThreadRequest) =>
+  Effect.gen(function* () {
     const session = yield* CurrentSession;
-    return yield* (yield* MailStore).inbox(
-      session.organizationId,
-      Math.min(Math.max(urlParams.limit, 1), MAX_THREADS)
-    );
-  }).pipe(Effect.withSpan("Inbox.threads"));
+    const detail = yield* (yield* Inbox)
+      .thread(session.organizationId, path.threadId)
+      .pipe(Effect.orDie);
+    if (!detail) {
+      return yield* new HttpApiError.NotFound();
+    }
+    return detail;
+  }).pipe(
+    Effect.withSpan("InboxApi.thread"),
+    Effect.annotateLogs({ threadId: path.threadId })
+  );
+
+interface SenderOverrideCall {
+  readonly path: { readonly email: string };
+  readonly payload: SenderOverrideRequest;
+}
+
+export const setSenderOverride = ({ path, payload }: SenderOverrideCall) =>
+  Effect.gen(function* () {
+    const session = yield* CurrentSession;
+    const saved = yield* (yield* Inbox)
+      .setSenderOverride(session, path.email, payload)
+      .pipe(Effect.orDie);
+    if (!saved) {
+      return yield* new HttpApiError.NotFound();
+    }
+  }).pipe(
+    Effect.withSpan("InboxApi.senderOverride"),
+    Effect.annotateLogs({ accountId: payload.accountId })
+  );

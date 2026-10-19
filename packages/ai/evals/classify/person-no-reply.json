@@ -1,0 +1,740 @@
+[
+  {
+    "id": "pnr-01-thanks",
+    "category": "person_no_reply",
+    "rationale": "Customer says thanks after the owner fixed their issue; nothing open.",
+    "input": {
+      "messageId": "mmsg_eval_pnr-01-thanks",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "rosa@tidepool.app",
+        "name": "Rosa Delgado"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Re: CSV exports failing since yesterday",
+      "snippet": "Works perfectly now, thanks Sam! Finance team is happy. Rosa On Fri, Oct 16, 2026 at 4:02 PM Sam",
+      "body": "Works perfectly now, thanks Sam! Finance team is happy.\n\nRosa\n\nOn Fri, Oct 16, 2026 at 4:02 PM Sam Rivera <sam@northwind.dev> wrote:\n> Hi Rosa,\n>\n> Sorry about that. It was a timeout we introduced in Thursday's release. Fix is deployed now, exports should work again. Let me know if you still see it.\n>\n> Sam",
+      "headers": {
+        "message-id": "<eval-pnr-01-thanks@mail.tidepool.app>",
+        "in-reply-to": "<eval-pnr-01-thanks-prev@mail.example>",
+        "references": "<eval-pnr-01-thanks-root@mail.example> <eval-pnr-01-thanks-prev@mail.example>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": true,
+        "senderReplyCount": 7,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": [
+          {
+            "fromOwner": false,
+            "from": "Rosa Delgado <rosa@tidepool.app>",
+            "body": "Hi Sam,\n\nSince yesterday every CSV export fails with \"Export job timed out\". Is this a known issue?\n\nRosa"
+          },
+          {
+            "fromOwner": true,
+            "from": "Sam Rivera <sam@northwind.dev>",
+            "body": "Hi Rosa,\n\nSorry about that. It was a timeout we introduced in Thursday's release. Fix is deployed now, exports should work again. Let me know if you still see it.\n\nSam"
+          }
+        ]
+      }
+    },
+    "expected": {
+      "tab": "other",
+      "personWritten": true
+    }
+  },
+  {
+    "id": "pnr-02-investor-fyi",
+    "category": "person_no_reply",
+    "rationale": "Investor shares an article as FYI with no ask.",
+    "input": {
+      "messageId": "mmsg_eval_pnr-02-investor-fyi",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "priya@harborlight.vc",
+        "name": "Priya Nair"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "FYI: good piece on usage-based pricing",
+      "snippet": "Hi Sam, Came across this piece on moving from seat-based to usage-based pricing and thought of our",
+      "body": "Hi Sam,\n\nCame across this piece on moving from seat-based to usage-based pricing and thought of our conversation last month. No action needed, just food for thought for 2027 planning.\n\nhttps://blog.example.org/usage-based-pricing-lessons\n\nPriya",
+      "headers": {
+        "message-id": "<eval-pnr-02-investor-fyi@mail.harborlight.vc>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": true,
+        "senderReplyCount": 14,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "other",
+      "personWritten": true
+    }
+  },
+  {
+    "id": "pnr-03-cc-only-intro-followup",
+    "category": "person_no_reply",
+    "rationale": "Owner is only cc'd for visibility on a scheduling exchange between two others.",
+    "input": {
+      "messageId": "mmsg_eval_pnr-03-cc-only-intro-followup",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "marcus.bell@mail.example",
+        "name": "Marcus Bell"
+      },
+      "to": [
+        {
+          "email": "leo@northwind.dev",
+          "name": "Leo Park"
+        }
+      ],
+      "cc": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "subject": "Re: Intro: Leo <> Marcus",
+      "snippet": "Thanks Sam (moving you to cc). Leo, great to meet you. I'm free Wednesday or Thursday afternoon",
+      "body": "Thanks Sam (moving you to cc).\n\nLeo, great to meet you. I'm free Wednesday or Thursday afternoon this week if either works for a call. Happy to come by the office too.\n\nMarcus\n\nOn Fri, Oct 16, 2026 at 4:02 PM Sam Rivera <sam@northwind.dev> wrote:\n> Leo, meet Marcus. Marcus ran infra at a fintech for five years and is thinking about what's next. Marcus, Leo is my co-founder and runs engineering. I'll let you two take it from here.\n>\n> Sam",
+      "headers": {
+        "message-id": "<eval-pnr-03-cc-only-intro-followup@mail.mail.example>",
+        "in-reply-to": "<eval-pnr-03-cc-only-intro-followup-prev@mail.example>",
+        "references": "<eval-pnr-03-cc-only-intro-followup-root@mail.example> <eval-pnr-03-cc-only-intro-followup-prev@mail.example>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": true,
+        "senderReplyCount": 2,
+        "userStartedThread": true
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": [
+          {
+            "fromOwner": true,
+            "from": "Sam Rivera <sam@northwind.dev>",
+            "body": "Leo, meet Marcus. Marcus ran infra at a fintech for five years and is thinking about what's next. Marcus, Leo is my co-founder and runs engineering. I'll let you two take it from here.\n\nSam"
+          }
+        ]
+      }
+    },
+    "expected": {
+      "tab": "other",
+      "personWritten": true
+    }
+  },
+  {
+    "id": "pnr-04-owner-sent-last",
+    "category": "person_no_reply",
+    "rationale": "Owner already replied after this inbound message, so needs_reply is not asked.",
+    "input": {
+      "messageId": "mmsg_eval_pnr-04-owner-sent-last",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "jonas@kettlebrook.io",
+        "name": "Jonas Weber"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Re: SSO on the roadmap?",
+      "snippet": "Hey Sam, Got it, thanks. I'll pass that along to security. One more: do you have a SOC 2 report we",
+      "body": "Hey Sam,\n\nGot it, thanks. I'll pass that along to security. One more: do you have a SOC 2 report we could look at?\n\nJonas",
+      "headers": {
+        "message-id": "<eval-pnr-04-owner-sent-last@mail.kettlebrook.io>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": true,
+        "senderReplyCount": 9,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": true,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "other",
+      "personWritten": true
+    }
+  },
+  {
+    "id": "pnr-05-teammate-done",
+    "category": "person_no_reply",
+    "rationale": "Teammate reports a task is done; informational.",
+    "input": {
+      "messageId": "mmsg_eval_pnr-05-teammate-done",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "nadia@northwind.dev",
+        "name": "Nadia Hassan"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Re: logo for the launch page",
+      "snippet": "Done, handed off to the agency with the blue one. They'll have a preview link tomorrow. N On Fri,",
+      "body": "Done, handed off to the agency with the blue one. They'll have a preview link tomorrow.\n\nN\n\nOn Fri, Oct 16, 2026 at 4:02 PM Sam Rivera <sam@northwind.dev> wrote:\n> blue. thanks!\n>\n> s",
+      "headers": {
+        "message-id": "<eval-pnr-05-teammate-done@mail.northwind.dev>",
+        "in-reply-to": "<eval-pnr-05-teammate-done-prev@mail.example>",
+        "references": "<eval-pnr-05-teammate-done-root@mail.example> <eval-pnr-05-teammate-done-prev@mail.example>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": true,
+        "senderReplyCount": 41,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": [
+          {
+            "fromOwner": false,
+            "from": "Nadia Hassan <nadia@northwind.dev>",
+            "body": "Do you want the blue or the green for the launch page?"
+          },
+          {
+            "fromOwner": true,
+            "from": "Sam Rivera <sam@northwind.dev>",
+            "body": "blue. thanks!\n\ns"
+          }
+        ]
+      }
+    },
+    "expected": {
+      "tab": "other",
+      "personWritten": true
+    }
+  },
+  {
+    "id": "pnr-06-mentor-congrats",
+    "category": "person_no_reply",
+    "rationale": "Mentor sends congratulations on the launch; a warm note with nothing to answer.",
+    "input": {
+      "messageId": "mmsg_eval_pnr-06-mentor-congrats",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "tom.becker@mail.example",
+        "name": "Tom Becker"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Congrats on the launch!",
+      "snippet": "Sam, Saw Northwind at the top of Hacker News this morning. Huge congratulations to you and Leo, the",
+      "body": "Sam,\n\nSaw Northwind at the top of Hacker News this morning. Huge congratulations to you and Leo, the demo video is excellent.\n\nEnjoy it, and get some sleep this weekend.\n\nTom",
+      "headers": {
+        "message-id": "<eval-pnr-06-mentor-congrats@mail.mail.example>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": true,
+        "senderReplyCount": 22,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "other",
+      "personWritten": true
+    }
+  },
+  {
+    "id": "pnr-07-lawyer-confirmation",
+    "category": "person_no_reply",
+    "rationale": "Lawyer confirms she sent the response; closes the loop.",
+    "input": {
+      "messageId": "mmsg_eval_pnr-07-lawyer-confirmation",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "grace@kestrellegal.example",
+        "name": "Grace Liu"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Re: Kettlebrook MSA: indemnity cap",
+      "snippet": "Hi Sam, Done. I've sent our response proposing 18 months to Kettlebrook's counsel. I'll let you",
+      "body": "Hi Sam,\n\nDone. I've sent our response proposing 18 months to Kettlebrook's counsel. I'll let you know when they come back.\n\nBest regards,\nGrace\n\nOn Fri, Oct 16, 2026 at 4:02 PM Sam Rivera <sam@northwind.dev> wrote:\n> Hi Grace,\n>\n> Let's push back to 18 months. Thanks.\n>\n> Sam",
+      "headers": {
+        "message-id": "<eval-pnr-07-lawyer-confirmation@mail.kestrellegal.example>",
+        "in-reply-to": "<eval-pnr-07-lawyer-confirmation-prev@mail.example>",
+        "references": "<eval-pnr-07-lawyer-confirmation-root@mail.example> <eval-pnr-07-lawyer-confirmation-prev@mail.example>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": true,
+        "senderReplyCount": 17,
+        "userStartedThread": true
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": [
+          {
+            "fromOwner": true,
+            "from": "Sam Rivera <sam@northwind.dev>",
+            "body": "Hi Grace,\n\nLet's push back to 18 months. Thanks.\n\nSam"
+          }
+        ]
+      }
+    },
+    "expected": {
+      "tab": "other",
+      "personWritten": true
+    }
+  },
+  {
+    "id": "pnr-08-customer-feedback-fyi",
+    "category": "person_no_reply",
+    "rationale": "Customer shares positive feedback with no question.",
+    "input": {
+      "messageId": "mmsg_eval_pnr-08-customer-feedback-fyi",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "aiko@lumenforge.dev",
+        "name": "Aiko Tanaka"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "The new flame graphs are great",
+      "snippet": "Hi Sam, Just wanted to say the new flame graph view is a big hit with our team. We tracked down a",
+      "body": "Hi Sam,\n\nJust wanted to say the new flame graph view is a big hit with our team. We tracked down a 400ms regression in about ten minutes on Friday that would have taken us a day before.\n\nKeep it up!\nAiko",
+      "headers": {
+        "message-id": "<eval-pnr-08-customer-feedback-fyi@mail.lumenforge.dev>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": true,
+        "senderReplyCount": 8,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "other",
+      "personWritten": true
+    }
+  },
+  {
+    "id": "pnr-09-cofounder-ooo",
+    "category": "person_no_reply",
+    "rationale": "Co-founder announces time off; informational.",
+    "input": {
+      "messageId": "mmsg_eval_pnr-09-cofounder-ooo",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "leo@northwind.dev",
+        "name": "Leo Park"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "out thursday afternoon",
+      "snippet": "heads up, I'm out thursday afternoon for a dentist appointment. on slack for anything urgent,",
+      "body": "heads up, I'm out thursday afternoon for a dentist appointment. on slack for anything urgent, otherwise back friday morning.\n\nL",
+      "headers": {
+        "message-id": "<eval-pnr-09-cofounder-ooo@mail.northwind.dev>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": true,
+        "senderReplyCount": 63,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "other",
+      "personWritten": true
+    }
+  },
+  {
+    "id": "pnr-10-cc-only-customer-thread",
+    "category": "person_no_reply",
+    "rationale": "Owner cc'd while a customer and the support engineer resolve a ticket between themselves.",
+    "input": {
+      "messageId": "mmsg_eval_pnr-10-cc-only-customer-thread",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "jonas@kettlebrook.io",
+        "name": "Jonas Weber"
+      },
+      "to": [
+        {
+          "email": "support@northwind.dev",
+          "name": "Northwind Support"
+        }
+      ],
+      "cc": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "subject": "Re: Missing spans after agent upgrade",
+      "snippet": "Thanks for the quick turnaround. Upgrading the agent to 2.4.1 fixed it, spans are showing up again",
+      "body": "Thanks for the quick turnaround. Upgrading the agent to 2.4.1 fixed it, spans are showing up again on all three services.\n\nJonas",
+      "headers": {
+        "message-id": "<eval-pnr-10-cc-only-customer-thread@mail.kettlebrook.io>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": true,
+        "senderReplyCount": 9,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "other",
+      "personWritten": true
+    }
+  },
+  {
+    "id": "pnr-11-owner-sent-last-question",
+    "category": "person_no_reply",
+    "rationale": "Inbound question already answered; the owner replied after it.",
+    "input": {
+      "messageId": "mmsg_eval_pnr-11-owner-sent-last-question",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "meera@shahangel.io",
+        "name": "Meera Shah"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Re: Intro to Fieldstone?",
+      "snippet": "Perfect. Is there anything specific you'd like me to mention to them, or should I just send the",
+      "body": "Perfect. Is there anything specific you'd like me to mention to them, or should I just send the launch link?\n\nMeera\n\nOn Fri, Oct 16, 2026 at 4:02 PM Sam Rivera <sam@northwind.dev> wrote:\n> Yes please, that would be great. Thanks Meera.\n>\n> Sam",
+      "headers": {
+        "message-id": "<eval-pnr-11-owner-sent-last-question@mail.shahangel.io>",
+        "in-reply-to": "<eval-pnr-11-owner-sent-last-question-prev@mail.example>",
+        "references": "<eval-pnr-11-owner-sent-last-question-root@mail.example> <eval-pnr-11-owner-sent-last-question-prev@mail.example>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": true,
+        "senderReplyCount": 7,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": true,
+        "earlier": [
+          {
+            "fromOwner": false,
+            "from": "Meera Shah <meera@shahangel.io>",
+            "body": "Would you be open to me introducing you to Fieldstone?"
+          },
+          {
+            "fromOwner": true,
+            "from": "Sam Rivera <sam@northwind.dev>",
+            "body": "Yes please, that would be great. Thanks Meera.\n\nSam"
+          }
+        ]
+      }
+    },
+    "expected": {
+      "tab": "other",
+      "personWritten": true
+    }
+  },
+  {
+    "id": "pnr-12-candidate-thanks",
+    "category": "person_no_reply",
+    "rationale": "Candidate thanks the owner after declining an offer; nothing open.",
+    "input": {
+      "messageId": "mmsg_eval_pnr-12-candidate-thanks",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "chloe.martin@mail.example",
+        "name": "Chloe Martin"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Re: Offer",
+      "snippet": "Thank you Sam, that's really kind. I'll definitely keep following Northwind. All the best, Chloe On",
+      "body": "Thank you Sam, that's really kind. I'll definitely keep following Northwind.\n\nAll the best,\nChloe\n\nOn Fri, Oct 16, 2026 at 4:02 PM Sam Rivera <sam@northwind.dev> wrote:\n> Hi Chloe,\n>\n> Totally understand, and thanks for being upfront. Best of luck with the new role, and the door is always open.\n>\n> Sam",
+      "headers": {
+        "message-id": "<eval-pnr-12-candidate-thanks@mail.mail.example>",
+        "in-reply-to": "<eval-pnr-12-candidate-thanks-prev@mail.example>",
+        "references": "<eval-pnr-12-candidate-thanks-root@mail.example> <eval-pnr-12-candidate-thanks-prev@mail.example>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": true,
+        "senderReplyCount": 4,
+        "userStartedThread": true
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": [
+          {
+            "fromOwner": true,
+            "from": "Sam Rivera <sam@northwind.dev>",
+            "body": "Hi Chloe,\n\nTotally understand, and thanks for being upfront. Best of luck with the new role, and the door is always open.\n\nSam"
+          }
+        ]
+      }
+    },
+    "expected": {
+      "tab": "other",
+      "personWritten": true
+    }
+  },
+  {
+    "id": "pnr-13-group-thanks",
+    "category": "person_no_reply",
+    "rationale": "Group thank-you note to everyone who attended a dinner; owner is one of many and nothing is asked.",
+    "input": {
+      "messageId": "mmsg_eval_pnr-13-group-thanks",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "lucia@founderdinners.example",
+        "name": "Lucia Moreno"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        },
+        {
+          "email": "ana@pebblemint.io",
+          "name": "Ana Costa"
+        },
+        {
+          "email": "raj@gridline.dev",
+          "name": "Raj Patel"
+        },
+        {
+          "email": "will@ottercrm.app",
+          "name": "Will Chen"
+        }
+      ],
+      "cc": [],
+      "subject": "Thanks for coming last night",
+      "snippet": "Hi all, Thanks so much for coming to dinner last night. It was a really good group and I loved the",
+      "body": "Hi all,\n\nThanks so much for coming to dinner last night. It was a really good group and I loved the conversation about pricing.\n\nPhotos are in the shared album if you want them. Until next time!\n\nLucia",
+      "headers": {
+        "message-id": "<eval-pnr-13-group-thanks@mail.founderdinners.example>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": true,
+        "senderReplyCount": 3,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "other",
+      "personWritten": true
+    }
+  },
+  {
+    "id": "pnr-14-accountant-filed",
+    "category": "person_no_reply",
+    "rationale": "Accountant confirms a filing is complete.",
+    "input": {
+      "messageId": "mmsg_eval_pnr-14-accountant-filed",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "hana@brightledger.example",
+        "name": "Hana Kowalski"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Delaware franchise tax filed",
+      "snippet": "Hi Sam, Quick note to confirm the Delaware franchise tax has been filed using the new address.",
+      "body": "Hi Sam,\n\nQuick note to confirm the Delaware franchise tax has been filed using the new address. Confirmation PDF is saved in the shared Finance folder.\n\nNothing else needed from you this month.\n\nHana",
+      "headers": {
+        "message-id": "<eval-pnr-14-accountant-filed@mail.brightledger.example>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": true,
+        "senderReplyCount": 11,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "other",
+      "personWritten": true
+    }
+  },
+  {
+    "id": "pnr-15-friend-ok",
+    "category": "person_no_reply",
+    "rationale": "Friend's short acknowledgement after the owner proposed a plan.",
+    "input": {
+      "messageId": "mmsg_eval_pnr-15-friend-ok",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "jamie.ito@mail.example",
+        "name": "Jamie Ito"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Re: saturday",
+      "snippet": "ok see you then On Fri, Oct 16, 2026 at 4:02 PM Sam Rivera <sam@northwind.dev> wrote: > dinner at",
+      "body": "ok see you then\n\nOn Fri, Oct 16, 2026 at 4:02 PM Sam Rivera <sam@northwind.dev> wrote:\n> dinner at alex's saturday, leaving ours at 6:30. ok?",
+      "headers": {
+        "message-id": "<eval-pnr-15-friend-ok@mail.mail.example>",
+        "in-reply-to": "<eval-pnr-15-friend-ok-prev@mail.example>",
+        "references": "<eval-pnr-15-friend-ok-root@mail.example> <eval-pnr-15-friend-ok-prev@mail.example>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": true,
+        "senderReplyCount": 51,
+        "userStartedThread": true
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": [
+          {
+            "fromOwner": true,
+            "from": "Sam Rivera <sam@northwind.dev>",
+            "body": "dinner at alex's saturday, leaving ours at 6:30. ok?"
+          }
+        ]
+      }
+    },
+    "expected": {
+      "tab": "other",
+      "personWritten": true
+    }
+  }
+]

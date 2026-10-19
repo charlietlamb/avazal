@@ -15,3 +15,6 @@ export const signInWithGoogle = () =>
 
 export const connectGmail = () =>
   authClient.oauth2.link({ providerId: "gmail", callbackURL: "/inbox" });
+
+export const useSessionUserName = () =>
+  authClient.useSession().data?.user.name ?? null;

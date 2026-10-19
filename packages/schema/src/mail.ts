@@ -7,6 +7,22 @@ import {
   HttpApiSchema,
 } from "@effect/platform";
 import { Context, Schema } from "effect";
+import {
+  AiSettings,
+  DraftEditRequest,
+  DraftId,
+  LabelPreview,
+  ReplyRequest,
+  SenderOverrideRequest,
+  SmartLabel,
+  SmartLabelId,
+  SmartLabelInput,
+  Tab,
+  TabCounts,
+  ThreadDetail,
+  ThreadLabelRequest,
+  ThreadRow,
+} from "./mail-ai";
 
 export interface Session {
   readonly organizationId: string;
@@ -65,35 +81,152 @@ export const InboxMailbox = Schema.Struct({
 });
 export type InboxMailbox = typeof InboxMailbox.Type;
 
-export const InboxThread = Schema.Struct({
-  id: Schema.String,
-  accountId: Schema.String,
-  subject: Schema.String,
-  snippet: Schema.String,
-  from: Schema.String,
-  unread: Schema.Boolean,
-  lastMessageAt: Schema.Date,
-});
-export type InboxThread = typeof InboxThread.Type;
-
-export const Inbox = Schema.Struct({
+export const InboxPage = Schema.Struct({
   mailboxes: Schema.Array(InboxMailbox),
-  threads: Schema.Array(InboxThread),
+  threads: Schema.Array(ThreadRow),
+  counts: TabCounts,
+  labels: Schema.Array(SmartLabel),
+  labelCounts: Schema.Record({ key: SmartLabelId, value: Schema.Number }),
 });
-export type Inbox = typeof Inbox.Type;
+export type InboxPage = typeof InboxPage.Type;
 
 export class InboxApi extends HttpApiGroup.make("inbox")
   .add(
     HttpApiEndpoint.get("threads", "/v1/mail/threads")
       .setUrlParams(
         Schema.Struct({
+          tab: Schema.optionalWith(Tab, { default: () => "needs_reply" }),
+          label: Schema.optional(SmartLabelId),
           limit: Schema.optionalWith(
             Schema.NumberFromString.pipe(Schema.int(), Schema.positive()),
             { default: () => 100 }
           ),
         })
       )
-      .addSuccess(Inbox)
+      .addSuccess(InboxPage)
+  )
+  .add(
+    HttpApiEndpoint.get("thread", "/v1/mail/threads/:threadId")
+      .setPath(Schema.Struct({ threadId: Schema.String }))
+      .addSuccess(ThreadDetail)
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.put("senderOverride", "/v1/mail/senders/:email/override")
+      .setPath(Schema.Struct({ email: Schema.String }))
+      .setPayload(SenderOverrideRequest)
+      .addSuccess(HttpApiSchema.NoContent)
+      .addError(HttpApiError.NotFound)
+  )
+  .middleware(Authentication) {}
+
+export class LabelLimitReached extends Schema.TaggedError<LabelLimitReached>()(
+  "LabelLimitReached",
+  {},
+  HttpApiSchema.annotations({ status: 409 })
+) {}
+
+export class LabelNameTaken extends Schema.TaggedError<LabelNameTaken>()(
+  "LabelNameTaken",
+  {},
+  HttpApiSchema.annotations({ status: 409 })
+) {}
+
+const LabelPath = Schema.Struct({ labelId: SmartLabelId });
+
+export class LabelsApi extends HttpApiGroup.make("labels")
+  .add(
+    HttpApiEndpoint.get("list", "/v1/mail/labels").addSuccess(
+      Schema.Array(SmartLabel)
+    )
+  )
+  .add(
+    HttpApiEndpoint.post("create", "/v1/mail/labels")
+      .setPayload(SmartLabelInput)
+      .addSuccess(SmartLabel, { status: 201 })
+      .addError(LabelLimitReached)
+      .addError(LabelNameTaken)
+  )
+  .add(
+    HttpApiEndpoint.put("update", "/v1/mail/labels/:labelId")
+      .setPath(LabelPath)
+      .setPayload(SmartLabelInput)
+      .addSuccess(SmartLabel)
+      .addError(HttpApiError.NotFound)
+      .addError(LabelNameTaken)
+  )
+  .add(
+    HttpApiEndpoint.del("remove", "/v1/mail/labels/:labelId")
+      .setPath(LabelPath)
+      .addSuccess(HttpApiSchema.NoContent)
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.post("preview", "/v1/mail/labels/preview")
+      .setPayload(SmartLabelInput)
+      .addSuccess(LabelPreview)
+  )
+  .add(
+    HttpApiEndpoint.put(
+      "applyToThread",
+      "/v1/mail/threads/:threadId/labels/:labelId"
+    )
+      .setPath(
+        Schema.Struct({ threadId: Schema.String, labelId: SmartLabelId })
+      )
+      .setPayload(ThreadLabelRequest)
+      .addSuccess(HttpApiSchema.NoContent)
+      .addError(HttpApiError.NotFound)
+  )
+  .middleware(Authentication) {}
+
+const DraftPath = Schema.Struct({ draftId: DraftId });
+const ThreadPath = Schema.Struct({ threadId: Schema.String });
+
+export class DraftsApi extends HttpApiGroup.make("drafts")
+  .add(
+    HttpApiEndpoint.post("request", "/v1/mail/threads/:threadId/draft")
+      .setPath(ThreadPath)
+      .addSuccess(HttpApiSchema.NoContent)
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.put("edit", "/v1/mail/drafts/:draftId")
+      .setPath(DraftPath)
+      .setPayload(DraftEditRequest)
+      .addSuccess(HttpApiSchema.NoContent)
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.post("discard", "/v1/mail/drafts/:draftId/discard")
+      .setPath(DraftPath)
+      .addSuccess(HttpApiSchema.NoContent)
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.post("keep", "/v1/mail/drafts/:draftId/keep")
+      .setPath(DraftPath)
+      .addSuccess(HttpApiSchema.NoContent)
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.post("reply", "/v1/mail/threads/:threadId/reply")
+      .setPath(ThreadPath)
+      .setPayload(ReplyRequest)
+      .addSuccess(HttpApiSchema.NoContent)
+      .addError(HttpApiError.NotFound)
+      .addError(HttpApiError.BadRequest)
+      .addError(HttpApiError.Conflict)
+  )
+  .add(
+    HttpApiEndpoint.get("settings", "/v1/mail/settings/ai").addSuccess(
+      AiSettings
+    )
+  )
+  .add(
+    HttpApiEndpoint.put("updateSettings", "/v1/mail/settings/ai")
+      .setPayload(AiSettings)
+      .addSuccess(AiSettings)
   )
   .middleware(Authentication) {}
 
@@ -114,5 +247,7 @@ export class WebhooksApi extends HttpApiGroup.make("webhooks").add(
 
 export class AvazalApi extends HttpApi.make("avazal")
   .add(InboxApi)
+  .add(LabelsApi)
+  .add(DraftsApi)
   .add(MailEventsApi)
   .add(WebhooksApi) {}

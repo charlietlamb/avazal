@@ -2,6 +2,7 @@ import type { MailAccountId } from "@avazal/mail/account";
 import type { SyncCursor } from "@avazal/mail/cursor";
 import { AuthRevoked, CursorExpired, Transient } from "@avazal/mail/errors";
 import {
+  CAPTURED_HEADERS,
   MailProvider,
   type OutgoingMessage,
   type PageRequest,
@@ -28,19 +29,25 @@ import { emptyChangeSet, foldHistory } from "./history";
 import { folderLabel, OP_LABELS, toBody, toProviderMessage } from "./messages";
 import { type GmailMethod, GmailQuota } from "./quota";
 import { failureFor } from "./responses";
+import { signatureText } from "./signature-text";
 import {
   Draft,
   HistoryList,
   Message,
   MessageList,
   Profile,
+  SendAsList,
   Sent,
   WatchResponse,
 } from "./wire";
 
 const API_PATH = "/gmail/v1/users/me";
-const METADATA_QUERY =
-  "format=metadata&metadataHeaders=From&metadataHeaders=To&metadataHeaders=Subject";
+const METADATA_QUERY = [
+  "format=metadata",
+  ...["From", "To", "Cc", "Subject", ...CAPTURED_HEADERS].map(
+    (name) => `metadataHeaders=${encodeURIComponent(name)}`
+  ),
+].join("&");
 const BATCH_BOUNDARY = "avazal_batch";
 
 const transientRetry = {
@@ -66,12 +73,28 @@ const gmailCursor = (historyId: string): SyncCursor => ({
 const LINE_BREAKS = /[\r\n]+/g;
 const headerValue = (value: string) => value.replace(LINE_BREAKS, " ");
 
+const NON_ASCII = /[^\x20-\x7e]/;
+const encodedWord = (value: string) =>
+  NON_ASCII.test(value)
+    ? `=?UTF-8?B?${Buffer.from(value).toString("base64")}?=`
+    : value;
+
+const optionalHeader = (name: string, value: string | undefined) =>
+  value === undefined || value.trim() === ""
+    ? []
+    : [`${name}: ${headerValue(value)}`];
+
 const rawMessage = (message: OutgoingMessage) =>
   Buffer.from(
     [
       `To: ${headerValue(message.to)}`,
-      `Subject: ${headerValue(message.subject)}`,
+      ...optionalHeader("Cc", message.cc),
+      `Subject: ${encodedWord(headerValue(message.subject))}`,
+      ...optionalHeader("In-Reply-To", message.inReplyTo),
+      ...optionalHeader("References", message.references),
+      "MIME-Version: 1.0",
       'Content-Type: text/plain; charset="UTF-8"',
+      "Content-Transfer-Encoding: 8bit",
       "",
       message.text,
     ].join("\r\n")
@@ -126,7 +149,7 @@ export const GmailProviderLive = Layer.effect(
           Effect.mapError(() => new Transient({ reason: "gmail body unread" }))
         );
 
-      const call = <A, I>(
+      const callOnce = <A, I>(
         method: GmailMethod,
         request: HttpClientRequest.HttpClientRequest,
         schema: Schema.Schema<A, I>
@@ -144,9 +167,14 @@ export const GmailProviderLive = Layer.effect(
           );
         }).pipe(
           quota.charge(method, 1, priority),
-          Effect.retry(transientRetry),
           Effect.annotateLogs({ accountId, method })
         );
+
+      const call = <A, I>(
+        method: GmailMethod,
+        request: HttpClientRequest.HttpClientRequest,
+        schema: Schema.Schema<A, I>
+      ) => callOnce(method, request, schema).pipe(Effect.retry(transientRetry));
 
       const batchGet = (ids: readonly string[], query: string) =>
         Effect.gen(function* () {
@@ -361,12 +389,39 @@ export const GmailProviderLive = Layer.effect(
             Effect.withSpan("GmailProvider.createDraft")
           ),
         send: (message) =>
-          post("messages.send", "/messages/send", outgoing(message), Sent).pipe(
+          callOnce(
+            "messages.send",
+            HttpClientRequest.post(`${api}/messages/send`).pipe(
+              HttpClientRequest.bodyUnsafeJson(outgoing(message))
+            ),
+            Sent
+          ).pipe(
+            Effect.catchTag("NotFound", () =>
+              Effect.fail(new Transient({ reason: "gmail send 404" }))
+            ),
             Effect.map((sent) => ({
               providerMessageId: sent.id,
               providerThreadId: sent.threadId,
             })),
             Effect.withSpan("GmailProvider.send")
+          ),
+        signature: () =>
+          call(
+            "settings.sendAs.list",
+            HttpClientRequest.get(`${api}/settings/sendAs`),
+            SendAsList
+          ).pipe(
+            Effect.map(({ sendAs }) => {
+              const chosen =
+                sendAs.find((entry) => entry.isDefault) ??
+                sendAs.find((entry) => entry.isPrimary);
+              const text = signatureText(chosen?.signature ?? "");
+              return text === "" ? null : text;
+            }),
+            Effect.catchTag("NotFound", () =>
+              Effect.fail(new Transient({ reason: "gmail sendAs 404" }))
+            ),
+            Effect.withSpan("GmailProvider.signature")
           ),
       };
     };

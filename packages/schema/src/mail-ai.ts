@@ -1,0 +1,282 @@
+import { Schema } from "effect";
+
+export const Probability = Schema.Number.pipe(
+  Schema.between(0, 1),
+  Schema.brand("Probability")
+);
+export type Probability = typeof Probability.Type;
+
+export const Tab = Schema.Literal("needs_reply", "waiting", "updates", "other");
+export type Tab = typeof Tab.Type;
+
+export const StoredTab = Schema.Literal("needs_reply", "updates", "other");
+export type StoredTab = typeof StoredTab.Type;
+
+export const ClassificationSource = Schema.Literal("override", "rule", "jev");
+export type ClassificationSource = typeof ClassificationSource.Type;
+
+export const SenderOverride = Schema.Union(
+  Schema.TaggedStruct("Move", { tab: StoredTab }),
+  Schema.TaggedStruct("SkipInbox", {})
+);
+export type SenderOverride = typeof SenderOverride.Type;
+
+export const SmartLabelId = Schema.TemplateLiteral("slbl_", Schema.String).pipe(
+  Schema.brand("SmartLabelId")
+);
+export type SmartLabelId = typeof SmartLabelId.Type;
+
+export const LabelColor = Schema.Literal(
+  "gray",
+  "red",
+  "orange",
+  "yellow",
+  "green",
+  "teal",
+  "blue",
+  "violet",
+  "pink"
+);
+export type LabelColor = typeof LabelColor.Type;
+
+export const MAX_SMART_LABELS = 10;
+
+const LabelName = Schema.Trim.pipe(
+  Schema.nonEmptyString(),
+  Schema.maxLength(32)
+);
+const LabelDescription = Schema.Trim.pipe(
+  Schema.nonEmptyString(),
+  Schema.maxLength(500)
+);
+
+export const SmartLabelInput = Schema.Struct({
+  name: LabelName,
+  description: LabelDescription,
+  color: LabelColor,
+});
+export type SmartLabelInput = typeof SmartLabelInput.Type;
+
+export class SmartLabel extends Schema.Class<SmartLabel>("SmartLabel")({
+  id: SmartLabelId,
+  ...SmartLabelInput.fields,
+}) {}
+
+export const LabelProbability = Schema.Struct({
+  labelId: SmartLabelId,
+  probability: Probability,
+});
+export type LabelProbability = typeof LabelProbability.Type;
+
+export const LabelPreviewMatch = Schema.Struct({
+  messageId: Schema.String,
+  threadId: Schema.String,
+  subject: Schema.String,
+  from: Schema.String,
+  probability: Probability,
+});
+export type LabelPreviewMatch = typeof LabelPreviewMatch.Type;
+
+export const LabelPreview = Schema.Struct({
+  scanned: Schema.Number,
+  matches: Schema.Array(LabelPreviewMatch),
+});
+export type LabelPreview = typeof LabelPreview.Type;
+
+export const LabelOverrideMode = Schema.Literal("always", "never");
+export type LabelOverrideMode = typeof LabelOverrideMode.Type;
+
+export const SenderLabelOverride = Schema.Struct({
+  labelId: SmartLabelId,
+  mode: LabelOverrideMode,
+});
+export type SenderLabelOverride = typeof SenderLabelOverride.Type;
+
+export const ThreadLabelRequest = Schema.Struct({
+  apply: Schema.NullOr(Schema.Boolean),
+});
+export type ThreadLabelRequest = typeof ThreadLabelRequest.Type;
+
+export class Classification extends Schema.Class<Classification>(
+  "Classification"
+)({
+  messageId: Schema.String,
+  tab: StoredTab,
+  source: ClassificationSource,
+  fromPerson: Schema.NullOr(Probability),
+  needsReply: Schema.NullOr(Probability),
+  labels: Schema.Array(LabelProbability),
+}) {}
+
+export const DraftId = Schema.TemplateLiteral("mdrf_", Schema.String).pipe(
+  Schema.brand("DraftId")
+);
+export type DraftId = typeof DraftId.Type;
+
+export const Gap = Schema.Struct({
+  id: Schema.Int.pipe(Schema.positive()),
+  label: Schema.String.pipe(Schema.nonEmptyString(), Schema.maxLength(60)),
+  question: Schema.String.pipe(Schema.nonEmptyString()),
+});
+export type Gap = typeof Gap.Type;
+
+const GAP_TOKEN = /\{\{gap:(\d+)\}\}/g;
+
+export const gapTokenIds = (body: string): readonly number[] =>
+  [...body.matchAll(GAP_TOKEN)].map((match) => Number(match[1]));
+
+const gapsMatchTokens = (draft: {
+  readonly body: string;
+  readonly gaps: readonly Gap[];
+}) => {
+  const tokens = new Set(gapTokenIds(draft.body));
+  const gaps = new Set(draft.gaps.map((gap) => gap.id));
+  return (
+    gaps.size === draft.gaps.length &&
+    tokens.size === gaps.size &&
+    [...tokens].every((id) => gaps.has(id))
+  );
+};
+
+export class Draft extends Schema.Class<Draft>("Draft")(
+  Schema.Struct({
+    body: Schema.String.pipe(Schema.nonEmptyString()),
+    gaps: Schema.Array(Gap),
+  }).pipe(
+    Schema.filter(gapsMatchTokens, {
+      message: () =>
+        "every {{gap:N}} token in body needs exactly one gap with id N, and every gap needs a token",
+    })
+  )
+) {}
+
+export const DraftBefore = Schema.Struct({
+  messageId: Schema.String,
+  from: Schema.String,
+  at: Schema.Date,
+});
+export type DraftBefore = typeof DraftBefore.Type;
+
+export const DraftStatus = Schema.Union(
+  Schema.TaggedStruct("Ready", { draft: Draft }),
+  Schema.TaggedStruct("Stale", { draft: Draft, before: DraftBefore }),
+  Schema.TaggedStruct("Sent", { edited: Schema.Boolean }),
+  Schema.TaggedStruct("Discarded", {}),
+  Schema.TaggedStruct("Superseded", {}),
+  Schema.TaggedStruct("Failed", { reason: Schema.String })
+);
+export type DraftStatus = typeof DraftStatus.Type;
+
+export const DraftStatusTag = Schema.Literal(
+  "Ready",
+  "Stale",
+  "Sent",
+  "Discarded",
+  "Superseded",
+  "Failed"
+);
+export type DraftStatusTag = typeof DraftStatusTag.Type;
+
+export const ThreadDraftSummary = Schema.Struct({
+  id: DraftId,
+  status: DraftStatusTag,
+  gaps: Schema.Number,
+});
+export type ThreadDraftSummary = typeof ThreadDraftSummary.Type;
+
+export const DraftRecipients = Schema.Struct({
+  to: Schema.Array(Schema.String),
+  cc: Schema.Array(Schema.String),
+});
+export type DraftRecipients = typeof DraftRecipients.Type;
+
+export const ThreadDraft = Schema.Struct({
+  id: DraftId,
+  status: DraftStatus,
+  editedBody: Schema.NullOr(Schema.String),
+  regenerationFailedAt: Schema.NullOr(Schema.Date),
+  signature: Schema.NullOr(Schema.String),
+  recipients: DraftRecipients,
+});
+export type ThreadDraft = typeof ThreadDraft.Type;
+
+export const AiSettings = Schema.Struct({
+  draftsEnabled: Schema.Boolean,
+  instructions: Schema.String.pipe(Schema.maxLength(2000)),
+});
+export type AiSettings = typeof AiSettings.Type;
+
+export const DraftEditRequest = Schema.Struct({
+  body: Schema.String,
+});
+export type DraftEditRequest = typeof DraftEditRequest.Type;
+
+export const ReplyRequest = Schema.Struct({
+  draftId: DraftId,
+  body: Schema.String.pipe(Schema.nonEmptyString()),
+  gapValues: Schema.Record({ key: Schema.String, value: Schema.String }),
+});
+export type ReplyRequest = typeof ReplyRequest.Type;
+
+export const Waiting = Schema.Struct({
+  since: Schema.Date,
+  typicalReplyHours: Schema.NullOr(Schema.Number),
+});
+export type Waiting = typeof Waiting.Type;
+
+export const ThreadRow = Schema.Struct({
+  id: Schema.String,
+  accountId: Schema.String,
+  subject: Schema.String,
+  snippet: Schema.String,
+  from: Schema.String,
+  fromEmail: Schema.String,
+  unread: Schema.Boolean,
+  lastMessageAt: Schema.Date,
+  tab: Tab,
+  labels: Schema.Array(SmartLabelId),
+  waiting: Schema.optional(Waiting),
+  draft: Schema.optional(ThreadDraftSummary),
+});
+export type ThreadRow = typeof ThreadRow.Type;
+
+export const TabCounts = Schema.Struct({
+  needs_reply: Schema.Number,
+  waiting: Schema.Number,
+  updates: Schema.Number,
+  other: Schema.Number,
+});
+export type TabCounts = typeof TabCounts.Type;
+
+export const ThreadMessage = Schema.Struct({
+  id: Schema.String,
+  from: Schema.String,
+  fromEmail: Schema.String,
+  to: Schema.String,
+  cc: Schema.String,
+  sentAt: Schema.Date,
+  text: Schema.String,
+  fromOwner: Schema.Boolean,
+});
+export type ThreadMessage = typeof ThreadMessage.Type;
+
+export const ThreadSender = Schema.Struct({
+  email: Schema.String,
+  override: Schema.NullOr(SenderOverride),
+  labelOverrides: Schema.Array(SenderLabelOverride),
+});
+export type ThreadSender = typeof ThreadSender.Type;
+
+export const ThreadDetail = Schema.Struct({
+  thread: ThreadRow,
+  sender: ThreadSender,
+  messages: Schema.Array(ThreadMessage),
+  draft: Schema.NullOr(ThreadDraft),
+});
+export type ThreadDetail = typeof ThreadDetail.Type;
+
+export const SenderOverrideRequest = Schema.Struct({
+  accountId: Schema.String,
+  override: Schema.NullOr(SenderOverride),
+});
+export type SenderOverrideRequest = typeof SenderOverrideRequest.Type;

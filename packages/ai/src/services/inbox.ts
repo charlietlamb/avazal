@@ -1,0 +1,192 @@
+import { SecretBox, type SecretBoxError } from "@avazal/auth/secret-box";
+import type { MailAccountId } from "@avazal/mail/account";
+import type { Transient } from "@avazal/mail/errors";
+import type { InboxPage, Session } from "@avazal/schema/mail";
+import type {
+  SenderOverrideRequest,
+  ThreadDetail,
+  ThreadDraft,
+  ThreadRow,
+} from "@avazal/schema/mail-ai";
+import { Clock, Context, Effect, Layer } from "effect";
+import { displayName, parseAddress } from "../domain/address";
+import { replyRecipients } from "../domain/recipients";
+import { isFromOwner } from "../domain/stored-facts";
+import { waitingSince } from "../domain/tabs";
+import { type InboxView, inboxRows, toThreadRow } from "../domain/thread-rows";
+import { AiStore } from "../repositories/ai-store";
+import type { DraftContext } from "../repositories/draft-context";
+import { DraftStore } from "../repositories/draft-store";
+import { LabelStore } from "../repositories/label-store";
+import type { StoredMessage } from "../repositories/message-facts";
+import { AiQueue, enqueueAiJobs } from "./ai-queue";
+import { MailSignatures } from "./mail-signatures";
+
+export interface InboxShape {
+  readonly page: (
+    session: Session,
+    view: InboxView
+  ) => Effect.Effect<InboxPage>;
+  readonly setSenderOverride: (
+    owner: Session,
+    senderEmail: string,
+    request: SenderOverrideRequest
+  ) => Effect.Effect<boolean, Transient>;
+  readonly thread: (
+    organizationId: string,
+    threadId: string
+  ) => Effect.Effect<ThreadDetail | undefined, SecretBoxError>;
+}
+
+export class Inbox extends Context.Tag("@avazal/ai/Inbox")<
+  Inbox,
+  InboxShape
+>() {}
+
+const SKIPPED_AS = { _tag: "Move", tab: "updates" } as const;
+
+export const InboxLive = Layer.effect(
+  Inbox,
+  Effect.gen(function* () {
+    const store = yield* AiStore;
+    const labelStore = yield* LabelStore;
+    const box = yield* SecretBox;
+    const draftStore = yield* DraftStore;
+    const signatures = yield* MailSignatures;
+    const queue = Layer.succeed(AiQueue, yield* AiQueue);
+    const now = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms));
+
+    const toMessage = (message: StoredMessage) =>
+      Effect.gen(function* () {
+        const sender = parseAddress(message.fromAddress);
+        return {
+          id: message.id,
+          from: displayName(sender),
+          fromEmail: sender.email,
+          to: message.toAddress,
+          cc: message.ccAddress,
+          sentAt: message.internalDate,
+          text:
+            message.sealedText === null
+              ? message.snippet
+              : yield* box.open(message.sealedText),
+          fromOwner: isFromOwner(message),
+        };
+      });
+
+    const threadDraft = (context: DraftContext | undefined) =>
+      Effect.gen(function* () {
+        const draft = context?.draft;
+        if (context === undefined || draft === undefined) {
+          return null;
+        }
+        const signature = yield* signatures
+          .signature(context.accountId)
+          .pipe(Effect.orElseSucceed(() => null));
+        return {
+          id: draft.id,
+          status: draft.status,
+          editedBody: draft.editedBody,
+          regenerationFailedAt: draft.regenerationFailedAt,
+          signature,
+          recipients: replyRecipients(context.owner.email, context.messages),
+        } satisfies ThreadDraft;
+      });
+
+    return Inbox.of({
+      page: (session, view) =>
+        Effect.gen(function* () {
+          const mailboxes = yield* store.mailboxes(session.organizationId);
+          const labels = yield* labelStore.list(session);
+          const at = yield* now;
+          const threads = yield* store.inboxThreads(
+            session.organizationId,
+            waitingSince(at)
+          );
+          const rows = inboxRows(
+            threads,
+            at,
+            view,
+            labels.map((label) => label.id)
+          );
+          return { mailboxes, labels, ...rows };
+        }).pipe(
+          Effect.withSpan("Inbox.page"),
+          Effect.annotateLogs({
+            organizationId: session.organizationId,
+            labelId: view.label,
+          })
+        ),
+      thread: (organizationId, threadId) =>
+        Effect.gen(function* () {
+          const facts = yield* store.thread(organizationId, threadId);
+          if (!facts) {
+            return;
+          }
+          const at = yield* now;
+          const row = (toThreadRow(facts, at) ??
+            toThreadRow({ ...facts, override: SKIPPED_AS }, at)) as ThreadRow;
+          const messages = yield* Effect.forEach(
+            yield* store.threadMessages(threadId),
+            toMessage
+          );
+          const labelOverrides = yield* labelStore.senderOverrides(
+            facts.accountId,
+            row.fromEmail
+          );
+          const draft = yield* threadDraft(
+            yield* draftStore.context({ organizationId, threadId })
+          );
+          return {
+            thread: row,
+            draft,
+            sender: {
+              email: row.fromEmail,
+              override: facts.override,
+              labelOverrides: [...labelOverrides]
+                .map(([labelId, mode]) => ({ labelId, mode }))
+                .sort((a, b) => a.labelId.localeCompare(b.labelId)),
+            },
+            messages,
+          };
+        }).pipe(
+          Effect.withSpan("Inbox.thread"),
+          Effect.annotateLogs({ threadId })
+        ),
+      setSenderOverride: (owner, senderEmail, request) =>
+        Effect.gen(function* () {
+          const organizationId = yield* store.accountOrganization(
+            owner,
+            request.accountId
+          );
+          if (organizationId === undefined) {
+            return false;
+          }
+          const accountId = request.accountId as MailAccountId;
+          const email = senderEmail.trim().toLowerCase();
+          yield* store.writeOverride({
+            organizationId,
+            accountId,
+            senderEmail: email,
+            action: request.override,
+            now: yield* now,
+          });
+          const messageIds = yield* store.latestInboundFromSender(
+            accountId,
+            email
+          );
+          yield* enqueueAiJobs(
+            messageIds.map((messageId) => ({
+              _tag: "Classify" as const,
+              accountId,
+              messageId,
+            }))
+          ).pipe(Effect.provide(queue));
+          return true;
+        }).pipe(
+          Effect.withSpan("Inbox.setSenderOverride"),
+          Effect.annotateLogs({ accountId: request.accountId })
+        ),
+    });
+  })
+);

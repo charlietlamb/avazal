@@ -133,14 +133,19 @@ const visibilitySeconds = (duration: Duration.Duration) =>
     Math.max(MIN_DEFER_SECONDS, Math.ceil(Duration.toSeconds(duration)))
   );
 
-const groupOf = (message: Message) => message.Attributes?.MessageGroupId ?? "";
+export const isFifoQueue = (queueUrl: string) => queueUrl.endsWith(".fifo");
 
-export const JobQueueSqs = Layer.effect(
-  JobQueue,
-  Effect.gen(function* () {
-    const client = yield* SqsClient;
-    const config = yield* JobQueueConfig;
+export const makeJobQueue = (
+  client: SQSClient,
+  config: JobQueueConfigShape
+): Effect.Effect<JobQueueShape> =>
+  Effect.sync(() => {
     const QueueUrl = config.queueUrl;
+    const fifo = isFifoQueue(QueueUrl);
+    const groupOf = (message: Message) =>
+      fifo
+        ? (message.Attributes?.MessageGroupId ?? "")
+        : (message.MessageId ?? "");
 
     const changeVisibility = (message: Message, seconds: number) =>
       sqs("change visibility failed", (abortSignal) =>
@@ -171,8 +176,12 @@ export const JobQueueSqs = Layer.effect(
           new SendMessageCommand({
             QueueUrl,
             MessageBody: envelope.body,
-            MessageGroupId: envelope.groupId,
-            MessageDeduplicationId: envelope.deduplicationId,
+            ...(fifo
+              ? {
+                  MessageGroupId: envelope.groupId,
+                  MessageDeduplicationId: envelope.deduplicationId,
+                }
+              : {}),
           }),
           { abortSignal }
         )
@@ -325,6 +334,12 @@ export const JobQueueSqs = Layer.effect(
       consume: (handle) =>
         consume(handle).pipe(Effect.withSpan("JobQueue.consume")),
     });
+  });
+
+export const JobQueueSqs = Layer.effect(
+  JobQueue,
+  Effect.gen(function* () {
+    return yield* makeJobQueue(yield* SqsClient, yield* JobQueueConfig);
   })
 );
 

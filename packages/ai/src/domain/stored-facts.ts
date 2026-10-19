@@ -1,0 +1,65 @@
+import { parseAddress, parseAddressList } from "./address";
+import type { MessageFacts } from "./facts";
+import { EARLIER_MESSAGES } from "./state";
+
+interface FactsMessage {
+  readonly ccAddress: string;
+  readonly fromAddress: string;
+  readonly headers: Readonly<Record<string, string>>;
+  readonly id: string;
+  readonly providerLabels: readonly string[];
+  readonly snippet: string;
+  readonly subject: string;
+  readonly toAddress: string;
+}
+
+export interface FactsSource {
+  readonly message: FactsMessage;
+  readonly owner: { readonly email: string; readonly name: string };
+  readonly sentToSender: number;
+  readonly texts: ReadonlyMap<string, string>;
+  readonly thread: readonly FactsMessage[];
+}
+
+export const isFromOwner = (message: {
+  readonly providerLabels: readonly string[];
+}) => message.providerLabels.includes("SENT");
+
+const textOf = (source: FactsSource, message: FactsMessage) =>
+  source.texts.get(message.id) ?? message.snippet;
+
+const bodyOf = (source: FactsSource, message: FactsMessage) =>
+  source.texts.get(message.id) ?? `${message.subject}\n\n${message.snippet}`;
+
+export const toMessageFacts = (source: FactsSource): MessageFacts => {
+  const { message, thread } = source;
+  const position = thread.findIndex((candidate) => candidate.id === message.id);
+  const earlier = thread.slice(0, Math.max(position, 0));
+  const latest = thread.at(-1);
+  return {
+    messageId: message.id,
+    owner: { email: source.owner.email.toLowerCase(), name: source.owner.name },
+    from: parseAddress(message.fromAddress),
+    to: parseAddressList(message.toAddress),
+    cc: parseAddressList(message.ccAddress),
+    subject: message.subject,
+    snippet: message.snippet,
+    body: bodyOf(source, message),
+    headers: message.headers,
+    gmailLabels: message.providerLabels,
+    relationship: {
+      isKnownContact: source.sentToSender > 0,
+      senderReplyCount: source.sentToSender,
+      userStartedThread: thread[0] !== undefined && isFromOwner(thread[0]),
+    },
+    thread: {
+      ownerSentLast:
+        latest !== undefined && latest.id !== message.id && isFromOwner(latest),
+      earlier: earlier.slice(-EARLIER_MESSAGES).map((candidate) => ({
+        fromOwner: isFromOwner(candidate),
+        from: parseAddress(candidate.fromAddress).email,
+        body: textOf(source, candidate),
+      })),
+    },
+  };
+};

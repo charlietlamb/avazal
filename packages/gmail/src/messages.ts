@@ -1,8 +1,9 @@
-import type {
-  Folder,
-  ProviderBody,
-  ProviderMessage,
-  SemanticOp,
+import {
+  CAPTURED_HEADERS,
+  type Folder,
+  type ProviderBody,
+  type ProviderMessage,
+  type SemanticOp,
 } from "@avazal/mail/mail-provider";
 import type { Message, MessagePart } from "./wire";
 
@@ -41,11 +42,23 @@ const header = (message: Message, name: string) =>
     (candidate) => candidate.name.toLowerCase() === name
   )?.value ?? "";
 
+const CAPTURED = new Set<string>(CAPTURED_HEADERS);
+
+const capturedHeaders = (message: Message) =>
+  Object.fromEntries(
+    (message.payload.headers ?? [])
+      .map(({ name, value }) => [name.toLowerCase(), value] as const)
+      .filter(([name]) => CAPTURED.has(name))
+  );
+
 export const toProviderMessage = (message: Message): ProviderMessage => ({
   providerMessageId: message.id,
   providerThreadId: message.threadId,
   from: header(message, "from"),
   to: header(message, "to"),
+  cc: header(message, "cc"),
+  headers: capturedHeaders(message),
+  labelIds: message.labelIds,
   subject: header(message, "subject"),
   snippet: message.snippet,
   internalDate: new Date(message.internalDate),

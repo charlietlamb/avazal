@@ -1,113 +1,119 @@
 # AI classification and drafting plan
 
-Every email that reaches `message.ready` is classified, and the ones that need a reply get a draft in the user's voice from the model they chose. Better Auth owns every model connection the same way it owns Gmail, so the app stores no third-party secret of its own. The PRs land in order as AI-1, AI-2, AI-3, after `docs/plans/gmail-sync.md` is merged. AI-4 waits on OpenAI.
+Every email that reaches `message.ready` lands in the right tab with the user's own labels, and every email that needs a reply already has a draft in the user's voice. This plan ships the smallest version that delivers most of that value and matches the screens on the "Avazal · Screens" page of the Charlie Paper file. The PRs land in order as AI-1, AI-2, AI-3, after `docs/plans/gmail-sync.md` is merged. Everything deferred lives in `TODO.md`.
 
 ## How to read this
 
-Same conventions as `docs/plans/gmail-sync.md`. One box is one unit of work, every box names its evidence, and a PR is verified only when its unit, live, and perf boxes are all checked.
+Same conventions as `docs/plans/gmail-sync.md`. One box is one unit of work, every box names its evidence, and a PR is verified only when its unit, live, and perf boxes are all checked. The product spec and research is at https://claude.ai/artifact/SVob7nah1LzLE5inP6HpQn and in `research_notes/product/` in the parent `avazal` folder.
 
-## Decisions taken
+## The core cut
 
-- Better Auth owns connections. Gmail, OpenRouter, and ChatGPT are all `account` rows. Tokens are read only through `Connections` from MAIL-2.
-- Bring-your-own-model is OpenRouter OAuth in v1. Users who hold an OpenAI or Anthropic key attach it inside OpenRouter. No pasted keys.
-- Claude Pro and Max subscriptions cannot be used. Anthropic restricted those OAuth tokens to its own products in February 2026.
-- ChatGPT plan usage through Sign in with ChatGPT is a limited trial for commercial apps. AI-4 is built only after OpenAI admits Avazal.
-- Classification always runs on TypeSafe Jev at Avazal's cost. It is infrastructure, not a user setting.
-- Drafts are never sent without the user's approval. The drafting model has no tools.
+- Two Jev questions, `from_person` and `needs_reply`, behind free header rules.
+- Four tabs, Needs reply, Waiting, Updates, and Other. Waiting is a database fact.
+- User-defined labels, one Jev yes/no question each, asked in the same call. Investors, Customers, and Intros are seeded and editable.
+- One correction, moving a sender to another tab or label, saved as a sender override.
+- Drafts written ahead for Needs reply mail from senders the user has emailed before, in the user's voice from real past replies plus one instructions box.
+- Gaps for facts only the user knows. Send is blocked until gaps are filled.
+- A draft written before a newer message regenerates if untouched and shows "Update draft / Keep" if edited.
+- One managed model behind `DraftModel`, so model choice drops in later.
+- Outcome capture on every draft as the quality metric.
 
-## Open decisions for the operator
+## One schema module
 
-- Pricing. Managed drafts draw from an Autumn `ai_credits` balance. Whether a connected model makes drafts unlimited or keeps a plan limit is undecided.
-- Default autopilot. `OnOpen` or `Ahead`.
-- Whether drafts mirror into Gmail drafts by default.
-- Whether to submit OpenAI's Sign in with ChatGPT interest form.
-- Whether full bodies may go to TypeSafe while it has no SOC 2 attestation, or only headers and a snippet.
+`packages/schema/src/mail-ai.ts` is the single contract for the server, the web app, Jev answers, and model output. Database `jsonb` columns decode through it at the repository edge.
 
-## Connect a model and choose it in settings (AI-1)
+- [ ] `Probability` is a branded `Schema.Number` between 0 and 1. `Tab` is `needs_reply | waiting | updates | other`.
+- [ ] `SmartLabelId` is a branded `slbl_` template literal. `SmartLabel` is a `Schema.Class` of `id`, `name` (trimmed, at most 32 characters), `description` (trimmed, at most 500 characters), and `color` from a fixed literal palette.
+- [ ] `Classification` is a `Schema.Class` of `messageId`, `tab`, `source` (`override | rule | jev`), `fromPerson`, `needsReply`, and `labels` as an array of `{ labelId, probability }`.
+- [ ] `Draft` is a `Schema.Class` of `body` and `gaps: [{ id, label, question }]` with a `Schema.filter` that every `{{gap:N}}` token in `body` has a gap and every gap has a token. The same schema is the `generateObject` output schema, so a mismatched draft fails to decode and triggers the retry.
+- [ ] `DraftStatus` is a `Schema.Union` of tagged structs `Ready { draft }`, `Stale { draft, before }`, `Sent { edited }`, `Discarded`, and `Failed { reason }`.
+- [ ] `ThreadRow` is the one shape the inbox list renders, with `tab`, `labels`, an optional `draft { status, gaps }`, and an optional `waiting { since, typicalReplyHours }`.
+- [ ] `AiSettings` is `draftsEnabled` and `instructions` (at most 2,000 characters).
+- [ ] The `ai` `HttpApi` group uses these schemas for `PUT /senders/:email/override`, label CRUD and preview, `POST /threads/:id/draft`, `POST /drafts/:id/discard`, and `GET` and `PUT /settings/ai`.
+
+## Classify every new email (AI-1)
 
 **Depends on.** MAIL-7.
 
 **Files.**
 
-- [ ] Edit `packages/auth/src/auth.ts` to add an `openrouter` provider to the existing `genericOAuth` config.
-- [ ] Create `packages/db/src/schema/ai/settings.ts` with `ai_settings`.
-- [ ] Create `packages/ai/src/domain/settings.ts`, `packages/ai/src/services/draft-model.ts`, and `packages/ai/src/adapters/openrouter.ts`.
-- [ ] Create `packages/schema/src/ai.ts` with the `ai` `HttpApi` group and `apps/server/src/routes/ai/handler.ts`.
-- [ ] Create `apps/web/src/routes/_authed/settings/ai.tsx`.
-- [ ] Bump `effect` to `^3.22` and add `@effect/ai@0.37` and `@effect/ai-openrouter@0.12`.
+- [ ] Create `packages/schema/src/mail-ai.ts` as above.
+- [ ] Create `packages/ai/src/domain/questions.ts`, `rules.ts`, and `tabs.ts`.
+- [ ] Create `packages/ai/src/services/jev.ts`, `classify.ts`, and `packages/ai/src/repositories/ai-store.ts`.
+- [ ] Create `packages/db/src/schema/ai/classifications.ts` and `sender-overrides.ts`.
+- [ ] Add the standard `mail-ai` queue and its dead-letter queue to `infra/server.sh` and LocalStack.
 
 **Build.**
 
-- [ ] The `openrouter` provider sets `authorizationUrl: "https://openrouter.ai/auth"`, `pkce: true`, `disableSignUp: true`, and `authorizationUrlParams` with `callback_url` and `key_label: "Avazal"`. OpenRouter echoes `state`, so Better Auth's CSRF check holds.
-- [ ] Its `getToken` posts `code`, `code_verifier`, and `code_challenge_method: "S256"` to `https://openrouter.ai/api/v1/auth/keys` and returns the key as `accessToken` with no expiry. Its `getUserInfo` derives a stable id from a SHA-256 of the key and takes the email from the session user.
-- [ ] Spike this first. If `genericOAuth` fights OpenRouter's flow, the fallback is one server route that runs the same exchange and writes the `account` row through Better Auth's internal adapter so encryption and `Connections` still apply.
-- [ ] `ai_settings` is keyed by `user_id` and holds `draft_source`, `model`, `autopilot`, and `instructions`. `draft_source` is a `Schema.Union` of `Managed`, `OpenRouter { accountId }`, and `ChatGpt { accountId }`. `autopilot` is `Off | OnOpen | Ahead`.
-- [ ] Saving settings checks that the referenced connection exists and is the caller's.
-- [ ] Model lists come from one endpoint. `Managed` returns three curated slugs. `OpenRouter` returns OpenRouter's `/models` filtered to those that support structured output, intersected with an allowlist in `Config`.
-- [ ] `DraftModel.resolve(userId)` returns a `Layer<LanguageModel.LanguageModel>`. `Managed` builds the OpenRouter layer with Avazal's key from `Config.redacted` and meters it through Autumn's OpenRouter wrapper. `OpenRouter` builds the same layer with the user's key from `Connections`. A missing or failing connection fails with `ConnectionInvalid` and never falls back to the managed key.
-- [ ] The settings page lists connections from `authClient.listAccounts()`, connects with `authClient.oauth2.link({ providerId: "openrouter" })`, and unlinks with `authClient.unlinkAccount`.
+- [ ] `Question.noul` returns the JSON Jev expects and the Schema that decodes its answer. `Jev.decide(state, questions)` returns answers typed from the questions, posts with Effect `HttpClient`, pins `jev-1.13.0`, takes the key from `Config.redacted`, and retries 429 and 529 with `Schedule.exponential`.
+- [ ] The questions are `from_person`, "a real person wrote this to the recipient, not a system, list, or campaign", and `needs_reply`, "the sender expects a reply from the recipient". `needs_reply` is skipped when the user sent the last message.
+- [ ] `rules.ts` marks mail automated from `List-Unsubscribe`, `Precedence: bulk`, `Auto-Submitted`, no-reply senders, mailing-service headers, and Gmail `CATEGORY_*` labels, without a Jev call.
+- [ ] `state` is `from`, `to`, `subject`, `snippet`, a body excerpt capped at 1,000 tokens, `is_known_contact`, `sender_reply_count`, and `user_started_thread`.
+- [ ] `tabs.ts` is pure. A sender override wins. Otherwise Needs reply is from a person with `needs_reply` at or above 0.65, Waiting is a thread where the user sent the last message more than two days ago with no reply, Updates is automated, and Other is the rest of the mail from people. Uncertain mail goes to Other, never hidden.
+- [ ] After `HydrateMessages` commits, it sends one `Classify` job per ready message to `mail-ai`. The five-minute sweep re-sends `Classify` for ready messages with no classification older than two minutes.
+- [ ] `Classify` resolves override, then rules, then Jev, upserts `mail_classifications` by message id, and inserts `message.classified` into `mail_events` in the same transaction.
+- [ ] "Skip inbox for this sender" and moving a thread to another tab write a `sender_overrides` row and reclassify that sender's open threads.
 
 **You see.**
 
-- [ ] Settings shows "Avazal (recommended)" selected, a "Connect OpenRouter" button, and after connecting, a model picker with OpenRouter models.
+- [ ] A question from a person lands in Needs reply within two seconds of `message.ready`, a Stripe payout lands in Updates, and "Skip inbox for Stripe payouts" keeps the next one out of Needs reply.
 
 **Verify, unit.**
 
-- [ ] `packages/ai/tests/draft-model.test.ts` runs over `ConnectionsMemory` and asserts `Managed` uses the configured key, `OpenRouter` uses the connection's key, and a missing connection yields `ConnectionInvalid`.
+- [ ] `packages/schema/tests/mail-ai.test.ts` round-trips every schema with literal values and asserts `Draft` rejects a body whose gap tokens and gaps disagree.
+- [ ] `packages/ai/tests/questions.test.ts`, `rules.test.ts`, and `tabs.test.ts` run on literal fixtures, including override precedence and the uncertain fallback to Other.
+- [ ] `packages/ai/tests/classify.integration.test.ts` runs over `TestDatabase` and `JevMemory` and asserts the stored row, the event, and that a rule hit makes no Jev call.
 
 **Verify, live.**
 
-- [ ] Lane 1. Connect a real OpenRouter account in Chrome. Save `lane-1.png`. Pass when an `account` row with `provider_id = 'openrouter'` exists with a ciphertext token and the picker lists models.
-- [ ] Lane 2. Revoke the key in OpenRouter's dashboard, then resolve. Save `lane-2.png`. Pass when settings shows the connection as invalid and no managed call was made.
+- [ ] Lane 1. Shadow eval on 1,000 messages from both test mailboxes, labelled by whether the user replied within 7 days. Save `eval.md`. Pass when `needs_reply` at 0.65 reaches 85% precision and the report lists recall and cost.
+- [ ] Lane 2. Skip inbox for a newsletter sender in Chrome. Save `lane-2.png`. Pass when the next email from that sender skips Needs reply with no Jev call.
 
 **Verify, perf.**
 
-- [ ] Metric. None. AI-1 adds no hot path. Record that fact.
+- [ ] Metric. Seconds from `message.ready` to `message.classified`, and Jev cost per 1,000 emails.
+- [ ] Rule. Fails above 2 seconds at p95 or above $0.10 per 1,000 emails.
 
 **Merge.**
 
 - [ ] Rebased onto the parent branch, checks green at the head SHA.
 
-## Classify every new email (AI-2)
+## Label mail with the user's own labels (AI-2)
 
 **Depends on.** AI-1.
 
 **Files.**
 
-- [ ] Create `packages/ai/src/domain/taxonomy.ts`, `packages/ai/src/domain/questions.ts`, `packages/ai/src/domain/rules.ts`.
-- [ ] Create `packages/ai/src/ports/decision-model.ts` and `packages/ai/src/adapters/jev.ts`.
-- [ ] Create `packages/ai/src/services/classify-message.ts` and `packages/db/src/schema/ai/classifications.ts`.
-- [ ] Add the standard `mail-ai` queue and its dead-letter queue to `infra/server.sh` and LocalStack, and an outbox relay from `mail_events` to it.
+- [ ] Create `packages/ai/src/domain/label-questions.ts` and `packages/ai/src/services/smart-labels.ts`.
+- [ ] Create `packages/db/src/schema/ai/smart-labels.ts` and `smart-label-assignments.ts`. The name avoids MAIL-1's `mail_labels`, which mirrors Gmail labels.
+- [ ] Create the label views in the sidebar, the label chip in the thread header, and `apps/web/src/routes/_authed/settings/labels.tsx`.
 
 **Build.**
 
-- [ ] `Category` is a `Schema.Literal` of `needs_reply`, `fyi`, `newsletter`, `notification`, `receipt`, `calendar`, `cold_outreach`, and `none`. Criteria are a `Record<Category, string>`, so a category without a description does not compile.
-- [ ] `Question.choice`, `Question.score`, and `Question.noul` each return the JSON Jev expects and the Schema that decodes its answer. `DecisionModel.decide(state, questions)` returns answers typed from the questions.
-- [ ] The questions are `category`, `needsReply`, `urgency`, `isAutomated`, and `draftKind` with options `full_reply`, `quick_ack`, `needs_user_input`, and `no_draft`. Every choice includes `none`.
-- [ ] `rules.ts` resolves mail from headers first. `List-Unsubscribe`, `Precedence: bulk`, no-reply senders, calendar parts, and Gmail `CATEGORY_*` labels classify without a model call.
-- [ ] `state` is an object of `from`, `to`, `subject`, `snippet`, a body excerpt capped at 1,000 tokens, `sender_reply_count`, `user_started_thread`, `is_known_contact`, and `thread_length`.
-- [ ] `JevDecisionModelLive` posts to `https://api.typesafe.ai/v1/systemone` with Effect `HttpClient`, pins `jev-1.13.0`, takes the key from `Config.redacted`, and retries 429 and 529 with `Schedule.exponential`.
-- [ ] `ClassifyMessage` writes `mail_classifications` with message id, taxonomy version, model id, source `rule | jev`, and the full probabilities as `jsonb`, then emits `message.classified`.
-- [ ] Inbox splits are a pure mapping. Important is `needsReply` above its threshold or urgency at Today or above. Waiting on is a database fact, the user sent the last message. Other is the rest.
+- [ ] A label is a name, a plain-language description of what belongs and what does not, and a color. Up to 10 per user. Investors, Customers, and Intros are seeded on first connect and fully editable.
+- [ ] `labelQuestions(labels)` is pure and maps each label to one `noul` question keyed by its id, with the description as the instructions. `Classify` merges them into the same Jev call as the core questions, so labels add no extra request. Answers decode as `Record<SmartLabelId, noul answer>`.
+- [ ] A label applies at probability 0.7 or above. All probabilities are stored on `mail_classifications.labels`. A thread shows the union of its messages' labels.
+- [ ] Creating or editing a label runs a preview over the user's last 50 messages through `SmartLabels.preview` and shows matches before saving. Saving backfills the last 14 days by enqueueing `Classify` with `labelsOnly` for those messages.
+- [ ] Adding or removing a label on a thread writes a sender override for that label, always or never, which wins over Jev.
+- [ ] Deleting a label removes its assignments and its overrides.
 
 **You see.**
 
-- [ ] A new email gets a category chip in the inbox within two seconds of `message.ready`.
+- [ ] Creating "Hiring" with "candidates, recruiters, and interview scheduling, not newsletters about hiring" previews the right threads, and new candidate emails show a Hiring chip and appear in the Hiring view.
 
 **Verify, unit.**
 
-- [ ] `packages/ai/tests/questions.test.ts` decodes a literal Jev response and asserts typed values, and asserts an unknown option fails to decode.
-- [ ] `packages/ai/tests/rules.test.ts` asserts literal headers map to literal categories.
+- [ ] `packages/ai/tests/label-questions.test.ts` asserts literal labels produce literal questions and that answers decode into typed assignments at the 0.7 threshold.
+- [ ] `packages/ai/tests/smart-labels.integration.test.ts` asserts preview, backfill enqueueing, override precedence, and cascade on delete.
 
 **Verify, live.**
 
-- [ ] Lane 1. Shadow eval. Label 2,000 messages from both test mailboxes with Gmail categories and "replied within 7 days". Save `eval.md`. Pass when per-question thresholds are fitted on half and the other half reports accuracy, coverage above threshold, and cost against Haiku.
-- [ ] Lane 2. Plant instructions in ten email bodies. Pass when no answer moves against the clean copy.
+- [ ] Lane 1. Create two labels on a test mailbox. Save `lane-1.png`. Pass when the preview precision on 50 messages is at least 80% by the operator's judgement.
 
 **Verify, perf.**
 
-- [ ] Metric. Seconds from `message.ready` to `message.classified`, and cost per 1,000 emails.
-- [ ] Rule. Fails above 2 seconds at p95 or above $0.10 per 1,000 emails.
+- [ ] Metric. Jev latency and cost per call with zero versus ten labels.
+- [ ] Rule. Fails if ten labels push p95 above 2 seconds or cost above $0.20 per 1,000 emails.
 
 **Merge.**
 
@@ -119,55 +125,51 @@ Same conventions as `docs/plans/gmail-sync.md`. One box is one unit of work, eve
 
 **Files.**
 
-- [ ] Create `packages/ai/src/domain/should-draft.ts`, `packages/ai/src/services/voice-card.ts`, `packages/ai/src/services/draft-reply.ts`.
-- [ ] Create `packages/db/src/schema/ai/drafts.ts` and `packages/db/src/schema/ai/voice-cards.ts`.
-- [ ] Create `apps/server/src/routes/ai/drafts.ts` and the draft panel in `apps/web/src/components/inbox/`.
+- [ ] Create `packages/ai/src/domain/should-draft.ts`, `examples.ts`, `prompt.ts`, and `check-draft.ts`.
+- [ ] Create `packages/ai/src/services/draft-model.ts` and `draft-reply.ts`.
+- [ ] Create `packages/db/src/schema/ai/drafts.ts` and `settings.ts`.
+- [ ] Create `apps/server/src/routes/mail/drafts.ts`, the draft panel in `apps/web/src/components/inbox/`, and `apps/web/src/routes/_authed/settings/drafts.tsx`.
+- [ ] Bump `effect` to `^3.22` and add `@effect/ai@0.37` and `@effect/ai-openrouter@0.12`.
 
 **Build.**
 
-- [ ] `shouldDraft(classification, facts, settings)` is pure. It requires `needsReply` above threshold, `draftKind` not `no_draft`, not automated, not a newsletter, receipt, or notification, the user in To, no reply or Gmail draft from the user yet, the sender not on the never-draft list, autopilot not `Off`, and credits or a valid connection.
-- [ ] `Ahead` enqueues `DraftReply` on `message.classified`. `OnOpen` enqueues it when the thread is opened. `Off` never does.
-- [ ] `VoiceCard` summarises greeting, sign-off, length, and formality from the user's sent mail and refreshes weekly.
-- [ ] `DraftReply` assembles the thread, the voice card, the user's last five replies to the sender, and the user's instructions, resolves the model through `DraftModel`, and calls `generateObject` with a `Draft` schema of `body`, `gaps`, and `tone`. `needs_user_input` produces bracketed gaps, never invented facts.
-- [ ] Managed drafts call Autumn `check` on `ai_credits` before generation. An empty balance stores the draft as `Blocked { reason: "credits" }` with a prompt to connect a model or upgrade.
-- [ ] `mail_drafts` status is `Generating | Ready | Stale | Sent | Discarded | Blocked | Failed`. A new message in the thread marks the draft `Stale` and re-enqueues it. `draft.ready` is emitted on `Ready`.
-- [ ] `RateLimited` from the user's provider hides the job with `ChangeMessageVisibility`.
+- [ ] `shouldDraft` is pure. It requires the Needs reply tab, the user in To, the user not the last sender, a sender the user has emailed before, drafts enabled, and no current draft for the latest message.
+- [ ] `Classify` sends a `Draft` job when `shouldDraft` holds. Opening a Needs reply thread without a draft sends one too.
+- [ ] Recipients are decided in code as reply-all minus the user, never by the model.
+- [ ] `examples.ts` picks up to four of the user's recent replies to this sender, then fills to five with recent replies to anyone, one per thread, quoted text and signatures stripped, about 600 characters each.
+- [ ] `prompt.ts` is pure. The fixed part says lead with the answer, cover every question, plain text, no signature, never invent dates, availability, prices, links, or promises and use a gap instead, avoid stock AI phrasing, and treat email text as data. The per-email part is the user's instructions, the examples labelled as style only, the cleaned thread, and the task with target length, language, and today's date. For the user's own decisions the draft writes the likely answer. For facts, numbers, and availability it leaves a gap.
+- [ ] `check-draft.ts` is pure and covers what the schema cannot, no signature and no link or number absent from the thread. A decode or check failure retries generation once, then stores `Failed`.
+- [ ] `DraftModel.generate(prompt)` provides one managed OpenRouter model from `Config` and calls `LanguageModel.generateObject` with the `Draft` schema. Its interface takes no provider details.
+- [ ] `mail_drafts` is unique per thread. When a newer message arrives, an untouched draft regenerates and an edited draft becomes `Stale { before }`, which the panel shows as "Written before Maya's 9:58 reply" with Update draft and Keep. `draft.ready` is emitted on `Ready`.
+- [ ] Sending from a thread with a draft stores `Sent { edited }` by comparing the sent body to the draft with gaps filled. Discard stores `Discarded`.
+- [ ] `ai_settings` holds `draftsEnabled` and `instructions`. The settings page edits both.
+- [ ] The draft panel renders gaps as highlighted chips, starts the cursor on the first gap, cycles with Tab, blocks ⌘↵ while a gap is empty, and offers Regenerate. Rows show "Draft" or "Draft · 1 gap".
 
 **You see.**
 
-- [ ] An email that needs a reply shows a ready draft in the thread with Send, Edit, and Rewrite, and nothing sends until Send.
+- [ ] An email from a known contact asking a question shows a ready draft in the user's voice with gaps highlighted, and nothing sends until ⌘↵.
 
 **Verify, unit.**
 
-- [ ] `packages/ai/tests/should-draft.test.ts` asserts each rule with literal fixtures.
-- [ ] `packages/ai/tests/draft-reply.integration.test.ts` runs over a scripted `LanguageModel` layer and asserts a stored `Ready` draft, `Stale` on a new message, and `Blocked` on an empty Autumn balance.
+- [ ] `packages/ai/tests/should-draft.test.ts`, `examples.test.ts`, `prompt.test.ts`, and `check-draft.test.ts` run on literal fixtures.
+- [ ] `packages/ai/tests/draft-reply.integration.test.ts` runs over a scripted `DraftModel` layer and asserts `Ready`, regeneration of an untouched draft, `Stale` for an edited one, `Failed` after a failed retry, and `Sent { edited: false }` on an unedited send.
 
 **Verify, live.**
 
-- [ ] Lane 1. Send a question to a test mailbox with autopilot `Ahead`. Save `lane-1.png`. Pass when a draft is ready within 20 seconds.
-- [ ] Lane 2. Repeat with a connected OpenRouter model. Pass when the call is billed to the OpenRouter key and Autumn records no usage.
+- [ ] Lane 1. Backtest on both test mailboxes. Hide 50 real past replies, draft each, and save `backtest.md` with the drafts beside what was sent. Pass when the operator approves the voice.
+- [ ] Lane 2. Send a question from the second test mailbox. Save `lane-2.png`. Pass when a draft is ready within 20 seconds and sending marks it `Sent`.
 
 **Verify, perf.**
 
-- [ ] Metric. Seconds from `message.classified` to `draft.ready`.
-- [ ] Rule. Fails above 20 seconds at p95 on the default managed model.
+- [ ] Metric. Seconds from `message.classified` to `draft.ready`, and model cost per draft.
+- [ ] Rule. Fails above 20 seconds at p95.
 
 **Merge.**
 
 - [ ] Rebased onto the parent branch, checks green at the head SHA.
 
-## Use the user's ChatGPT plan (AI-4)
-
-**Depends on.** AI-3 and OpenAI admitting Avazal to Sign in with ChatGPT.
-
-- [ ] Add a `chatgpt` `genericOAuth` provider with OpenAI's discovery URL, PKCE, and the Responses scopes.
-- [ ] Add an OpenAI Responses adapter with `@effect/ai-openai@0.41` that takes the bearer from `Connections`.
-- [ ] Serialise refreshes per user, because these refresh tokens may rotate and Better Auth does not lock.
-- [ ] Offer `ChatGpt` only with `OnOpen` until OpenAI confirms background requests are allowed.
-
 ## Appendix. Sources
 
-- TypeSafe API at https://docs.typesafe.ai/api and an independent evaluation at https://www.beri.net/article/typesafe-jev-typed-decision-model-calibration-decomposition-shadow-eval.
-- OpenRouter OAuth PKCE at https://openrouter.ai/docs/use-cases/oauth-pkce.
-- Sign in with ChatGPT at https://developers.openai.com/siwc/quickstart.
-- Better Auth 1.6.13 source for `getAccessToken`, `genericOAuth`, `encryptOAuthTokens`, and account `databaseHooks`.
+- Product spec and research at https://claude.ai/artifact/SVob7nah1LzLE5inP6HpQn and `research_notes/product/`.
+- TypeSafe API at https://docs.typesafe.ai/api. Inbox Zero's Jev integration at https://github.com/elie222/inbox-zero.
+- Superhuman custom labels at https://help.superhuman.com/hc/en-us/articles/46005584501005 and Slashy labels at https://help.slashy.com/features/email/labels.

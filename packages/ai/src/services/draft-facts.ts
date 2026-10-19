@@ -1,0 +1,32 @@
+import type { DraftBefore } from "@avazal/schema/mail-ai";
+import { displayName, parseAddress } from "../domain/address";
+import type { DraftFacts, DraftTrigger } from "../domain/should-draft";
+import type {
+  ContextMessage,
+  DraftContext,
+} from "../repositories/draft-context";
+
+export const toDraftFacts = (
+  context: DraftContext,
+  trigger: DraftTrigger,
+  answering: string
+): DraftFacts => ({
+  trigger,
+  answering,
+  ownerEmail: context.owner.email,
+  draftsEnabled: context.settings.draftsEnabled,
+  latestInboundTab: context.latestInboundTab,
+  sentToSender: context.sentToSender,
+  currentDraftMessageId: context.draft?.messageId ?? null,
+  messages: context.messages.map((message) => ({
+    id: message.id,
+    fromOwner: message.fromOwner,
+    to: message.toAddress,
+  })),
+});
+
+export const draftBefore = (message: ContextMessage): DraftBefore => ({
+  messageId: message.id,
+  from: displayName(parseAddress(message.fromAddress)),
+  at: message.internalDate,
+});

@@ -31,18 +31,17 @@ export class TestQueue extends Context.Tag("@avazal/testing/TestQueue")<
   TestQueueShape
 >() {}
 
-const createFifoQueue = (
+export type TestQueueKind = "fifo" | "standard";
+
+const createQueue = (
   client: SQSClient,
   name: string,
-  attributes: Record<string, string> = {}
+  attributes: Record<string, string>
 ) =>
   Effect.acquireRelease(
     Effect.promise(async () => {
       const created = await client.send(
-        new CreateQueueCommand({
-          QueueName: name,
-          Attributes: { FifoQueue: "true", ...attributes },
-        })
+        new CreateQueueCommand({ QueueName: name, Attributes: attributes })
       );
       return created.QueueUrl ?? "";
     }),
@@ -63,8 +62,7 @@ const queueArn = (client: SQSClient, queueUrl: string) =>
     return Attributes?.QueueArn ?? "";
   });
 
-export const TestQueueLive = Layer.scoped(
-  TestQueue,
+export const makeTestQueue = (kind: TestQueueKind) =>
   Effect.gen(function* () {
     const endpoint = yield* localstackUrl;
     const client = yield* Effect.acquireRelease(
@@ -72,21 +70,26 @@ export const TestQueueLive = Layer.scoped(
       (client) => Effect.sync(() => client.destroy())
     );
     const suffix = (yield* Random.nextIntBetween(0, 2 ** 31)).toString(36);
-    const deadLetterQueueUrl = yield* createFifoQueue(
+    const fifo = kind === "fifo";
+    const name = (base: string) =>
+      `${TEST_QUEUE_PREFIX}${base}${fifo ? ".fifo" : ""}`;
+    const kindAttributes: Record<string, string> = fifo
+      ? { FifoQueue: "true" }
+      : {};
+    const deadLetterQueueUrl = yield* createQueue(
       client,
-      `${TEST_QUEUE_PREFIX}${suffix}-dlq.fifo`
+      name(`${suffix}-dlq`),
+      kindAttributes
     );
     const deadLetterArn = yield* queueArn(client, deadLetterQueueUrl);
-    const queueUrl = yield* createFifoQueue(
-      client,
-      `${TEST_QUEUE_PREFIX}${suffix}.fifo`,
-      {
-        RedrivePolicy: JSON.stringify({
-          deadLetterTargetArn: deadLetterArn,
-          maxReceiveCount: MAX_RECEIVES,
-        }),
-      }
-    );
-    return { client, queueUrl, deadLetterQueueUrl };
-  })
-);
+    const queueUrl = yield* createQueue(client, name(suffix), {
+      ...kindAttributes,
+      RedrivePolicy: JSON.stringify({
+        deadLetterTargetArn: deadLetterArn,
+        maxReceiveCount: MAX_RECEIVES,
+      }),
+    });
+    return { client, queueUrl, deadLetterQueueUrl } satisfies TestQueueShape;
+  });
+
+export const TestQueueLive = Layer.scoped(TestQueue, makeTestQueue("fifo"));

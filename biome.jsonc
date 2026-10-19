@@ -17,6 +17,16 @@
   },
   "overrides": [
     {
+      "includes": ["apps/web/src/components/mail/draft-editor.tsx"],
+      "linter": {
+        "rules": {
+          "a11y": {
+            "useSemanticElements": "off"
+          }
+        }
+      }
+    },
+    {
       // The Drizzle schema barrel re-exports tables so drizzle-kit can discover
       // them from a single entry point — the barrel is intentional here.
       "includes": ["packages/db/src/schema.ts"],

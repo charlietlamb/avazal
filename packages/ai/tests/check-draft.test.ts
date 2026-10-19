@@ -1,0 +1,123 @@
+import { describe, expect, test } from "bun:test";
+import { Draft } from "@avazal/schema/mail-ai";
+import { Either } from "effect";
+import { type CheckSources, checkDraft } from "../src/domain/check-draft";
+
+const sources: CheckSources = {
+  ownerName: "Olive Owner",
+  ownerStatements: ["Tell them Thursday works for me."],
+  signature: "Olive Owner\nFounder, Acme Robotics\n+44 20 7946 0958",
+  texts: [
+    "Can we meet at 9:30 on the 24th? The deck is at https://acme.example/deck and costs 1,200.",
+    "Always cc ops@acme.test",
+  ],
+};
+
+const ruleOf = (body: string, gaps: Draft["gaps"] = []) =>
+  Either.match(checkDraft(new Draft({ body, gaps }), sources), {
+    onLeft: (failure) => failure.rule,
+    onRight: () => "ok",
+  });
+
+describe("checkDraft", () => {
+  test("accepts a draft whose links and numbers all come from the sources, with a short sign-off", () => {
+    expect(
+      ruleOf(
+        "Yes, 9:30 on the 24th works. The deck at https://acme.example/deck. is fine at 1200, cc ops@acme.test.\n\nThanks,\nOlive"
+      )
+    ).toBe("ok");
+  });
+
+  test("accepts the owner's full name as a sign-off and ignores digits inside gap tokens", () => {
+    expect(
+      ruleOf("I can do {{gap:1}}.\n\nBest,\nOlive Owner", [
+        { id: 1, label: "time", question: "When?" },
+      ])
+    ).toBe("ok");
+  });
+
+  test("rejects a draft that repeats a line of the Gmail signature", () => {
+    expect(ruleOf("Sounds good.\n\nOlive Owner\nFounder, Acme Robotics")).toBe(
+      "signature"
+    );
+  });
+
+  test("rejects a closing paragraph with contact details", () => {
+    expect(ruleOf("Sounds good.\n\nOlive\nolive@acme.test")).toBe(
+      "contact_block"
+    );
+    expect(ruleOf("Sounds good.\n\nOlive\n+1 (415) 555-0100")).toBe(
+      "contact_block"
+    );
+  });
+
+  test("rejects a link or email address absent from the sources", () => {
+    expect(ruleOf("Book here: https://cal.example/olive and we are set.")).toBe(
+      "unknown_link"
+    );
+    expect(ruleOf("Write to finance@acme.test about it.\n\nThanks")).toBe(
+      "unknown_link"
+    );
+  });
+
+  test("rejects a number absent from the sources", () => {
+    expect(ruleOf("Let us meet at 10:00 instead.")).toBe("unknown_number");
+    expect(ruleOf("The price is 1,500.")).toBe("unknown_number");
+  });
+
+  test("rejects a promise to confirm or follow up later", () => {
+    expect(
+      ruleOf("The fix is {{gap:1}}. I'll confirm once it is live.", [
+        { id: 1, label: "Fix ETA", question: "When is the fix live?" },
+      ])
+    ).toBe("deferred_answer");
+    expect(ruleOf("We will get back to you on pricing.")).toBe(
+      "deferred_answer"
+    );
+    expect(ruleOf("I'll get these to you by Wednesday.")).toBe(
+      "deferred_answer"
+    );
+    expect(ruleOf("I'll send the deck by Saturday.")).toBe("ok");
+  });
+
+  test("rejects availability the owner never stated", () => {
+    expect(ruleOf("I can make Tuesday afternoon.")).toBe(
+      "assumed_availability"
+    );
+    expect(ruleOf("wednesday afternoon works for me.")).toBe(
+      "assumed_availability"
+    );
+    expect(
+      ruleOf("I'm free that day {{gap:1}}.", [
+        { id: 1, label: "Talk", question: "Can you give the talk?" },
+      ])
+    ).toBe("assumed_availability");
+    expect(
+      ruleOf("I'm free {{gap:1}}.", [
+        { id: 1, label: "Availability", question: "When are you free?" },
+      ])
+    ).toBe("ok");
+  });
+
+  test("accepts availability the owner stated in the instructions or their own messages", () => {
+    expect(ruleOf("Thursday works for me.")).toBe("ok");
+    expect(ruleOf("I can make Thursday afternoon.")).toBe("ok");
+    expect(ruleOf("I can make Thursday, and Friday works too.")).toBe(
+      "assumed_availability"
+    );
+  });
+
+  test("skips the signature rule when the account has no signature", () => {
+    expect(
+      Either.isRight(
+        checkDraft(
+          new Draft({ body: "Founder, Acme Robotics here.", gaps: [] }),
+          {
+            ...sources,
+            signature: null,
+          }
+        )
+      )
+    ).toBe(true);
+  });
+});

@@ -1,0 +1,62 @@
+{
+  "name": "@avazal/ai",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./facts": "./src/domain/facts.ts",
+    "./jobs": "./src/domain/jobs.ts",
+    "./ai-queue": "./src/services/ai-queue.ts",
+    "./ai-store": "./src/repositories/ai-store.ts",
+    "./classify": "./src/services/classify.ts",
+    "./classify-facts": "./src/services/classify-facts.ts",
+    "./inbox": "./src/services/inbox.ts",
+    "./jev": "./src/services/jev.ts",
+    "./jev-memory": "./src/services/jev-memory.ts",
+    "./ready-messages": "./src/services/ready-messages-live.ts",
+    "./test-ai-queue": "./src/services/test-ai-queue.ts",
+    "./label-errors": "./src/domain/label-errors.ts",
+    "./label-store": "./src/repositories/label-store.ts",
+    "./smart-labels": "./src/services/smart-labels.ts",
+    "./draft-model": "./src/services/draft-model.ts",
+    "./draft-model-scripted": "./src/services/draft-model-scripted.ts",
+    "./draft-reply": "./src/services/draft-reply.ts",
+    "./draft-store": "./src/repositories/draft-store.ts",
+    "./draft-trigger": "./src/services/draft-trigger.ts",
+    "./drafts": "./src/services/drafts.ts",
+    "./mail-signatures": "./src/services/mail-signatures.ts",
+    "./send-reply": "./src/services/send-reply.ts"
+  },
+  "scripts": {
+    "build": "tsc --project tsconfig.json --noEmit",
+    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "eval:classify": "bun evals/run-classify.ts",
+    "eval:backtest": "bun evals/backtest.ts",
+    "eval:drafts": "bun evals/run-drafts.ts",
+    "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts' --path-ignore-patterns='**/*.live.test.ts'",
+    "test:live": "bun test tests/anthropic.live.test.ts tests/jev.live.test.ts --timeout 60000"
+  },
+  "dependencies": {
+    "@avazal/auth": "workspace:*",
+    "@avazal/db": "workspace:*",
+    "@avazal/ids": "workspace:*",
+    "@avazal/jobs": "workspace:*",
+    "@avazal/mail": "workspace:*",
+    "@avazal/schema": "workspace:*",
+    "@effect/ai": "catalog:",
+    "@effect/ai-anthropic": "catalog:",
+    "@effect/experimental": "catalog:",
+    "@effect/platform": "catalog:",
+    "drizzle-orm": "catalog:",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@avazal/gmail": "workspace:*",
+    "@avazal/gmail-fake": "workspace:*",
+    "@avazal/testing": "workspace:*",
+    "@aws-sdk/client-sqs": "catalog:",
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

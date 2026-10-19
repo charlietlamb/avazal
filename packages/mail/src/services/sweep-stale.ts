@@ -1,4 +1,5 @@
 import { Clock, Duration, Effect } from "effect";
+import { ReadyMessages } from "../ports/ready-messages";
 import { MailStore } from "../repositories/mail-store";
 import { MailJobs } from "./mail-jobs";
 
@@ -18,8 +19,13 @@ export const sweepStale = Effect.gen(function* () {
   yield* Effect.forEach(stalled, (accountId) =>
     jobs.enqueue({ _tag: "BackfillPage", accountId, phase: "headers" })
   );
+  const unclassified = yield* (yield* ReadyMessages).sweep();
   yield* Effect.logInfo("sweep enqueued").pipe(
-    Effect.annotateLogs({ syncs: syncable.length, backfills: stalled.length })
+    Effect.annotateLogs({
+      syncs: syncable.length,
+      backfills: stalled.length,
+      ready: unclassified,
+    })
   );
   return syncable.length + stalled.length;
 });

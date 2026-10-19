@@ -1,4 +1,5 @@
-import type { Mailbox } from "./mailbox";
+import type { Mailbox, StoredMessage } from "./mailbox";
+import { parseOutgoing } from "./outgoing";
 import {
   historyResource,
   historyTypeMatches,
@@ -12,12 +13,20 @@ export interface FakeRequest {
   readonly path: string;
 }
 
+interface FakeFailure {
+  readonly path: string;
+  readonly status: number;
+}
+
 export interface FakeState {
   readonly accessTokens: Set<string>;
+  readonly failures: FakeFailure[];
   readonly mailbox: Mailbox;
   rateLimitedUntil: number | undefined;
   readonly requests: FakeRequest[];
   revoked: boolean;
+  readonly sent: StoredMessage[];
+  signature: string | null;
   watchExpiration: number | undefined;
 }
 
@@ -118,25 +127,29 @@ const readJson = async (request: Request) =>
 const stringList = (value: unknown) =>
   Array.isArray(value) ? value.map(String) : [];
 
-const SUBJECT_LINE = /^Subject: (.*)$/m;
-const TO_LINE = /^To: (.*)$/m;
-const HEADER_BREAK = /\r?\n\r?\n/;
-
 const createOutgoing = async (context: RouteContext, label: string) => {
   const body = await readJson(context.request);
   const draft = (body.message ?? body) as Record<string, unknown>;
-  const raw = Buffer.from(String(draft.raw ?? ""), "base64url").toString();
-  return context.state.mailbox.deliver(
+  const outgoing = parseOutgoing(
+    Buffer.from(String(draft.raw ?? ""), "base64url").toString()
+  );
+  const message = context.state.mailbox.deliver(
     {
       from: context.state.mailbox.emailAddress,
-      to: raw.match(TO_LINE)?.[1] ?? "",
-      subject: raw.match(SUBJECT_LINE)?.[1] ?? "",
-      text: raw.split(HEADER_BREAK).slice(1).join("\n\n"),
+      to: outgoing.to,
+      ...(outgoing.cc === undefined ? {} : { cc: outgoing.cc }),
+      headers: outgoing.headers,
+      subject: outgoing.subject,
+      text: outgoing.text,
       threadId: typeof draft.threadId === "string" ? draft.threadId : undefined,
       labelIds: [label],
     },
     context.now
   );
+  if (label === "SENT") {
+    context.state.sent.push(message);
+  }
+  return message;
 };
 
 interface RouteContext {
@@ -189,6 +202,19 @@ const send = async (context: RouteContext) => {
   return Response.json({ ...messageRef(message), labelIds: message.labelIds });
 };
 
+const sendAs = ({ state }: RouteContext) =>
+  Response.json({
+    sendAs: [
+      {
+        sendAsEmail: state.mailbox.emailAddress,
+        displayName: "",
+        isPrimary: true,
+        isDefault: true,
+        ...(state.signature === null ? {} : { signature: state.signature }),
+      },
+    ],
+  });
+
 const modify = async ({ state, request, params }: RouteContext) => {
   const body = await readJson(request);
   const message = state.mailbox.modify(
@@ -213,6 +239,7 @@ const routes: readonly Route[] = [
     pattern: /^\/history$/,
     run: ({ state, url }) => listHistory(state, url),
   },
+  { method: "GET", pattern: /^\/settings\/sendAs$/, run: sendAs },
   { method: "POST", pattern: /^\/watch$/, run: watch },
   { method: "POST", pattern: /^\/stop$/, run: stop },
   { method: "POST", pattern: /^\/drafts$/, run: createDraft },
@@ -386,6 +413,11 @@ const batchResponse = async (
   });
 };
 
+const takeFailure = (state: FakeState, path: string) => {
+  const index = state.failures.findIndex((failure) => failure.path === path);
+  return index === -1 ? undefined : state.failures.splice(index, 1)[0];
+};
+
 export const handle = (state: FakeState, request: Request, now: number) => {
   const url = new URL(request.url);
   if (url.pathname === "/token" && request.method === "POST") {
@@ -410,6 +442,12 @@ export const handle = (state: FakeState, request: Request, now: number) => {
   }
   if (url.pathname.startsWith(API_PREFIX)) {
     state.requests.push({ method: request.method, path: url.pathname });
+    const failure = takeFailure(state, url.pathname.slice(API_PREFIX.length));
+    if (failure !== undefined) {
+      return Promise.resolve(
+        apiError(failure.status, "UNAVAILABLE", "The service is unavailable.")
+      );
+    }
     return guarded(state, request, now, () =>
       routeApi(state, request, url, now)
     );

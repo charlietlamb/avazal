@@ -7,6 +7,8 @@ CLUSTER="${CLUSTER:-avazal}"
 DOMAIN="${DOMAIN:-api.avazal.com}"
 QUEUE="${QUEUE:-mail-sync.fifo}"
 DLQ="${DLQ:-mail-sync-dlq.fifo}"
+AI_QUEUE="${AI_QUEUE:-mail-ai}"
+AI_DLQ="${AI_DLQ:-mail-ai-dlq}"
 SECRETS_PREFIX="${SECRETS_PREFIX:-avazal/server/core}"
 IMAGE_TAG="${IMAGE_TAG:-latest}"
 CONTAINER_PORT=3003
@@ -152,7 +154,7 @@ ensure_certificate() {
 }
 
 ensure_compute() {
-  local account="$1" queue_url="$2" execution_role="$3" task_role="$4"
+  local account="$1" queue_url="$2" ai_queue_url="$3" execution_role="$4" task_role="$5"
   local vpc subnets alb_sg task_sg cert_arn alb_arn tg_arn
   vpc="$(aws_ ec2 describe-vpcs --filters Name=isDefault,Values=true --query 'Vpcs[0].VpcId' --output text)"
   subnets="$(aws_ ec2 describe-subnets --filters "Name=vpc-id,Values=$vpc" Name=default-for-az,Values=true --query 'Subnets[].SubnetId' --output text | tr '\t' ',')"
@@ -213,7 +215,7 @@ ensure_compute() {
     | jq -c --arg prefix "${SECRETS_PREFIX}/" '[.[] | {name: (.name | ltrimstr($prefix)), valueFrom: .arn}]')"
   image="${account}.dkr.ecr.${REGION}.amazonaws.com/${APP}:${IMAGE_TAG}"
   task_definition="$(jq -n \
-    --arg family "$APP" --arg image "$image" --arg queue "$queue_url" --arg region "$REGION" \
+    --arg family "$APP" --arg image "$image" --arg queue "$queue_url" --arg ai_queue "$ai_queue_url" --arg region "$REGION" \
     --arg logs "$LOG_GROUP" --arg execution "$execution_role" --arg task "$task_role" \
     --arg cpu "$TASK_CPU" --arg memory "$TASK_MEMORY" --argjson port "$CONTAINER_PORT" \
     --argjson secrets "$secrets" '{
@@ -226,6 +228,7 @@ ensure_compute() {
         environment: [
           {name: "WORKER_ENABLED", value: "true"},
           {name: "MAIL_QUEUE_URL", value: $queue},
+          {name: "AI_QUEUE_URL", value: $ai_queue},
           {name: "AWS_REGION", value: $region}
         ],
         secrets: $secrets,
@@ -256,6 +259,7 @@ ensure_compute() {
 
 main() {
   local account dlq_url dlq_arn queue_url queue_arn_value scheduler_role_arn
+  local ai_dlq_url ai_dlq_arn ai_queue_url ai_queue_arn
   account="$(account_id)"
 
   dlq_url="$(ensure_queue "$DLQ" '{"FifoQueue":"true","MessageRetentionPeriod":"1209600"}')"
@@ -266,10 +270,18 @@ main() {
   }')")"
   queue_arn_value="$(queue_arn "$queue_url" 2>/dev/null || echo "arn:aws:sqs:${REGION}:${account}:${QUEUE}")"
 
+  ai_dlq_url="$(ensure_queue "$AI_DLQ" '{"MessageRetentionPeriod":"1209600"}')"
+  ai_dlq_arn="$(queue_arn "$ai_dlq_url" 2>/dev/null || echo "arn:aws:sqs:${REGION}:${account}:${AI_DLQ}")"
+  ai_queue_url="$(ensure_queue "$AI_QUEUE" "$(jq -cn --arg dlq "$ai_dlq_arn" '{
+    VisibilityTimeout: "60",
+    RedrivePolicy: ({deadLetterTargetArn: $dlq, maxReceiveCount: 5} | tojson)
+  }')")"
+  ai_queue_arn="$(queue_arn "$ai_queue_url" 2>/dev/null || echo "arn:aws:sqs:${REGION}:${account}:${AI_QUEUE}")"
+
   ensure_role "${APP}-task" ecs-tasks.amazonaws.com
-  ensure_inline_policy "${APP}-task" mail-queue "$(jq -cn --arg queue "$queue_arn_value" '{
+  ensure_inline_policy "${APP}-task" mail-queue "$(jq -cn --arg queue "$queue_arn_value" --arg ai_queue "$ai_queue_arn" '{
     Version: "2012-10-17",
-    Statement: [{Effect: "Allow", Resource: $queue, Action: [
+    Statement: [{Effect: "Allow", Resource: [$queue, $ai_queue], Action: [
       "sqs:SendMessage", "sqs:ReceiveMessage", "sqs:DeleteMessage", "sqs:ChangeMessageVisibility"
     ]}]
   }')"
@@ -295,11 +307,12 @@ main() {
   if [ "$SKIP_COMPUTE" = 1 ]; then
     note "compute skipped"
   else
-    ensure_compute "$account" "$queue_url" \
+    ensure_compute "$account" "$queue_url" "$ai_queue_url" \
       "arn:aws:iam::${account}:role/${APP}-execution" "arn:aws:iam::${account}:role/${APP}-task"
   fi
 
   echo "queue: $queue_url" >&2
+  echo "ai queue: $ai_queue_url" >&2
   echo "changes: $(wc -l <"$CHANGE_LOG" | tr -d ' ')" >&2
 }
 

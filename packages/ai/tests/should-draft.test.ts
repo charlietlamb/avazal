@@ -1,0 +1,96 @@
+import { describe, expect, test } from "bun:test";
+import {
+  type DraftFacts,
+  type SkipReason,
+  shouldDraft,
+} from "../src/domain/should-draft";
+
+const OWNER = "olive@acme.test";
+
+const facts = (overrides: Partial<DraftFacts> = {}): DraftFacts => ({
+  trigger: "automatic",
+  answering: "m2",
+  ownerEmail: OWNER,
+  draftsEnabled: true,
+  latestInboundTab: "needs_reply",
+  sentToSender: 3,
+  currentDraftMessageId: null,
+  messages: [
+    { id: "m1", fromOwner: true, to: "Maya <maya@fund.example>" },
+    { id: "m2", fromOwner: false, to: `Olive <${OWNER}>, Sam <sam@acme.test>` },
+  ],
+  ...overrides,
+});
+
+describe("shouldDraft", () => {
+  test("writes a draft for the latest inbound message when every rule holds", () => {
+    expect(shouldDraft(facts())).toEqual({ _tag: "Write", messageId: "m2" });
+  });
+
+  test("skips with the reason of the first rule that fails", () => {
+    const cases: readonly [Partial<DraftFacts>, SkipReason][] = [
+      [
+        { messages: [{ id: "m1", fromOwner: true, to: "maya@fund.example" }] },
+        "no_inbound",
+      ],
+      [
+        {
+          messages: [
+            ...facts().messages,
+            { id: "m3", fromOwner: true, to: "maya@fund.example" },
+          ],
+        },
+        "owner_sent_last",
+      ],
+      [{ answering: "m1" }, "superseded"],
+      [{ draftsEnabled: false }, "drafts_disabled"],
+      [{ latestInboundTab: "other" }, "not_needs_reply"],
+      [{ latestInboundTab: null }, "not_needs_reply"],
+      [
+        { messages: [{ id: "m2", fromOwner: false, to: "sam@acme.test" }] },
+        "owner_not_in_to",
+      ],
+      [{ sentToSender: 0 }, "unknown_sender"],
+      [{ currentDraftMessageId: "m2" }, "draft_exists"],
+    ];
+    expect(
+      cases.map(([overrides]) => {
+        const decision = shouldDraft(facts(overrides));
+        return decision._tag === "Skip" ? decision.reason : decision._tag;
+      })
+    ).toEqual(cases.map(([, reason]) => reason));
+  });
+
+  test("a draft for an older message does not block a new one", () => {
+    expect(shouldDraft(facts({ currentDraftMessageId: "m0" }))).toEqual({
+      _tag: "Write",
+      messageId: "m2",
+    });
+  });
+
+  test("an explicit request bypasses the settings, tab, To, sender and existing-draft rules", () => {
+    const requested = facts({
+      trigger: "requested",
+      draftsEnabled: false,
+      latestInboundTab: "updates",
+      sentToSender: 0,
+      currentDraftMessageId: "m2",
+      messages: [{ id: "m2", fromOwner: false, to: "list@acme.test" }],
+    });
+    expect(shouldDraft(requested)).toEqual({ _tag: "Write", messageId: "m2" });
+  });
+
+  test("an explicit request still skips when the owner sent last", () => {
+    expect(
+      shouldDraft(
+        facts({
+          trigger: "requested",
+          messages: [
+            ...facts().messages,
+            { id: "m3", fromOwner: true, to: "maya@fund.example" },
+          ],
+        })
+      )
+    ).toEqual({ _tag: "Skip", reason: "owner_sent_last" });
+  });
+});

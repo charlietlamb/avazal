@@ -22,14 +22,15 @@ const MailCoreLive = AccountHooksLive.pipe(
   )
 );
 
-export const MailLive = Layer.mergeAll(
-  MailSyncLive,
-  NotifyMailboxLive,
-  MailHintsLive
-).pipe(
-  Layer.provideMerge(GmailProviderLive),
+export const MailProviderLive = GmailProviderLive.pipe(
   Layer.provideMerge(MailTokensLive),
   Layer.provideMerge(Layer.mergeAll(ConnectionsLive, SecretBoxLive)),
   Layer.provideMerge(AuthLive),
   Layer.provideMerge(MailCoreLive)
+);
+
+export const MailLive = Layer.mergeAll(
+  MailSyncLive,
+  NotifyMailboxLive,
+  MailHintsLive
 );

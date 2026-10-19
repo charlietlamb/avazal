@@ -24,6 +24,7 @@ env:
 
 jobs:
   deploy:
+    if: github.event_name == 'workflow_dispatch' || vars.ECS_ENABLED == 'true'
     runs-on: ubuntu-24.04-arm
     permissions:
       contents: read

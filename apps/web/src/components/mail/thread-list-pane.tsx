@@ -1,0 +1,51 @@
+import type { SmartLabel } from "@avazal/schema/mail-ai";
+import { InboxTabs } from "@/components/mail/inbox-tabs";
+import { LabelViewHeader } from "@/components/mail/label-view-header";
+import { RetryMessage } from "@/components/mail/retry-message";
+import { ThreadList } from "@/components/mail/thread-list";
+import { ThreadRowSkeletons } from "@/components/mail/thread-row-skeletons";
+import type { InboxState } from "@/mail/mail-state";
+import { isLabelView, type MailView, viewEmpty } from "@/mail/mail-view";
+
+export function ThreadListPane({
+  inbox,
+  label,
+  now,
+  selectedId,
+  view,
+}: {
+  readonly inbox: InboxState;
+  readonly label: SmartLabel | null;
+  readonly now: Date;
+  readonly selectedId: string | null;
+  readonly view: MailView;
+}) {
+  return (
+    <aside className="flex w-[380px] shrink-0 flex-col border-border border-r">
+      <header className="flex h-12 shrink-0 items-center border-border border-b px-3">
+        {isLabelView(view) ? (
+          <LabelViewHeader label={label} />
+        ) : (
+          <InboxTabs tab={view.tab} />
+        )}
+      </header>
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-1.5">
+        {inbox.status === "loading" ? <ThreadRowSkeletons /> : null}
+        {inbox.status === "error" ? (
+          <div className="px-3 py-2.5">
+            <RetryMessage message="Couldn't load your inbox." />
+          </div>
+        ) : null}
+        {inbox.status === "ready" ? (
+          <ThreadList
+            empty={viewEmpty(view, label)}
+            now={now}
+            page={inbox.page}
+            selectedId={selectedId}
+            viewLabelId={isLabelView(view) ? view.label : null}
+          />
+        ) : null}
+      </div>
+    </aside>
+  );
+}

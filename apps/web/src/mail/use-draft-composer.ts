@@ -1,0 +1,151 @@
+import type {
+  Draft,
+  ReplyRequest,
+  ThreadDetail,
+  ThreadDraft,
+} from "@avazal/schema/mail-ai";
+import { useMutation } from "@tanstack/react-query";
+import { type FocusEvent, type KeyboardEvent, useRef, useState } from "react";
+import {
+  adjacentGap,
+  type DraftSegment,
+  nextEmptyGap,
+  parseDraftBody,
+  savedBody,
+  sendBlockedReason,
+  sendCheck,
+} from "@/mail/draft-body";
+import { focusedGap, focusGap, readSegments } from "@/mail/draft-dom";
+import { useMailActions } from "@/mail/mail-actions";
+import { makeSendGate } from "@/mail/send-gate";
+import { useDraftAutosave } from "@/mail/use-draft-autosave";
+
+const isSendKey = (event: KeyboardEvent) =>
+  event.key === "Enter" && (event.metaKey || event.ctrlKey);
+
+export function useDraftComposer({
+  content,
+  detail,
+  draft,
+  stale,
+}: {
+  readonly content: Draft;
+  readonly detail: ThreadDetail;
+  readonly draft: ThreadDraft;
+  readonly stale: boolean;
+}) {
+  const { drafts } = useMailActions();
+  const editorRef = useRef<HTMLDivElement>(null);
+  const pointerFocus = useRef(false);
+  const [initial] = useState(() =>
+    parseDraftBody(draft.editedBody ?? content.body, content.gaps)
+  );
+  const latest = useRef<readonly DraftSegment[]>(initial);
+  const [segments, setSegments] = useState(initial);
+  const [attempted, setAttempted] = useState(false);
+  const autosave = useDraftAutosave({
+    initial: savedBody(initial),
+    save: (body) => drafts.save(draft.id, body).catch(() => undefined),
+  });
+  const [gate] = useState(makeSendGate);
+  const send = useMutation({
+    mutationFn: (reply: ReplyRequest) => drafts.send(detail.thread.id, reply),
+  });
+
+  const focusOn = (gapId: number | null) => {
+    if (gapId !== null && editorRef.current) {
+      focusGap(editorRef.current, gapId);
+    }
+  };
+
+  const currentGap = () =>
+    editorRef.current ? focusedGap(editorRef.current) : null;
+
+  const keyDown = useRef<(event: KeyboardEvent<HTMLElement>) => void>(
+    () => undefined
+  );
+
+  const [surface] = useState(() => ({
+    editorRef,
+    initial,
+    onChange: () => {
+      if (!editorRef.current) {
+        return;
+      }
+      latest.current = readSegments(editorRef.current, content.gaps);
+      setSegments(latest.current);
+      autosave.schedule(savedBody(latest.current));
+    },
+    onFocus: (event: FocusEvent<HTMLDivElement>) => {
+      const fromPointer = pointerFocus.current;
+      pointerFocus.current = false;
+      const editor = event.currentTarget;
+      const entered = !editor.contains(event.relatedTarget);
+      if (event.target === editor && entered && !fromPointer) {
+        const gapId = nextEmptyGap(latest.current, null);
+        if (gapId !== null) {
+          focusGap(editor, gapId);
+        }
+      }
+    },
+    onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => keyDown.current(event),
+    onPointerDown: () => {
+      pointerFocus.current = true;
+    },
+  }));
+
+  const attemptSend = () => {
+    const check = sendCheck(segments, { draftId: draft.id, stale });
+    if (check.kind === "blocked") {
+      setAttempted(true);
+      focusOn(check.gapId);
+      return;
+    }
+    if (check.kind === "ready") {
+      gate
+        .run(async () => {
+          autosave.drop();
+          await send.mutateAsync(check.reply);
+        })
+        .catch(() => undefined);
+    }
+  };
+
+  const regenerate = async () => {
+    await autosave.flush();
+    drafts.request(detail);
+  };
+
+  const moveBetweenGaps = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.key === "Tab") {
+      const direction = event.shiftKey ? "previous" : "next";
+      const target = adjacentGap(segments, currentGap(), direction);
+      if (target !== null) {
+        event.preventDefault();
+        focusOn(target);
+      }
+      return;
+    }
+    if (event.key === "Enter" && event.target instanceof HTMLInputElement) {
+      event.preventDefault();
+      focusOn(nextEmptyGap(segments, currentGap()));
+    }
+  };
+
+  keyDown.current = (event) => {
+    if (isSendKey(event)) {
+      event.preventDefault();
+      attemptSend();
+      return;
+    }
+    moveBetweenGaps(event);
+  };
+
+  return {
+    attemptSend,
+    regenerate,
+    reason: attempted ? sendBlockedReason(segments) : null,
+    send,
+    surface,
+  };
+}

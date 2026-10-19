@@ -1,4 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Inbox } from "@/components/inbox/inbox";
+import { MailPage } from "@/components/mail/mail-page";
+import { mailView, validateMailSearch } from "@/mail/mail-search";
 
-export const Route = createFileRoute("/_authed/inbox")({ component: Inbox });
+export const Route = createFileRoute("/_authed/inbox")({
+  validateSearch: validateMailSearch,
+  component: InboxRoute,
+});
+
+function InboxRoute() {
+  const search = Route.useSearch();
+  return <MailPage threadId={search.thread ?? null} view={mailView(search)} />;
+}

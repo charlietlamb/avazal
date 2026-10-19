@@ -1,0 +1,50 @@
+import { MailScreen } from "@/components/mail/mail-screen";
+import { useSessionUserName } from "@/lib/auth-client";
+import { useMailNavigate } from "@/mail/mail-navigation";
+import type { MailView } from "@/mail/mail-view";
+import { useConnectGmail } from "@/mail/use-connect-gmail";
+import { useDraftActions } from "@/mail/use-draft-actions";
+import { useMailData } from "@/mail/use-mail-data";
+import { useMailEvents } from "@/mail/use-mail-events";
+import { useSenderOverride } from "@/mail/use-sender-override";
+import { useThreadLabel } from "@/mail/use-thread-label";
+
+export function MailPage({
+  threadId,
+  view,
+}: {
+  readonly threadId: string | null;
+  readonly view: MailView;
+}) {
+  const now = useMailEvents();
+  const navigate = useMailNavigate();
+  const userName = useSessionUserName();
+  const { inbox, thread, retry } = useMailData(view, threadId);
+  const override = useSenderOverride({
+    onSkipped: () => navigate({ thread: undefined }),
+  });
+  const label = useThreadLabel();
+  const gmail = useConnectGmail();
+  const drafts = useDraftActions();
+  return (
+    <MailScreen
+      actions={{
+        connect: gmail.connect,
+        connectError: gmail.error,
+        drafts,
+        labelFailed: label.failed,
+        overrideFailed: override.failed,
+        overridePending: override.pending,
+        retry,
+        setLabel: label.setLabel,
+        setOverride: override.setOverride,
+      }}
+      inbox={inbox}
+      now={now}
+      thread={thread}
+      threadId={threadId}
+      userName={userName}
+      view={view}
+    />
+  );
+}

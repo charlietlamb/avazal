@@ -12,7 +12,7 @@ export const hydrate = (
 ) =>
   Effect.gen(function* () {
     if (messageIds.length === 0) {
-      return;
+      return [];
     }
     const store = yield* MailStore;
     const box = yield* SecretBox;
@@ -36,7 +36,7 @@ export const hydrate = (
             : box.seal(message.body.html),
       })
     ).pipe(Effect.mapError((error) => new Transient({ reason: error.reason })));
-    yield* store.storeBodies(
+    const ready = yield* store.storeBodies(
       account,
       sealed,
       new Date(yield* Clock.currentTimeMillis)
@@ -46,4 +46,5 @@ export const hydrate = (
     if (vanished.length > 0) {
       yield* store.clearPendingBodies(account.accountId, vanished);
     }
+    return ready;
   });

@@ -1,3 +1,10 @@
+import { aiSettings } from "./schema/ai/ai-settings";
+import { mailClassification } from "./schema/ai/classifications";
+import { mailDraft } from "./schema/ai/drafts";
+import { senderOverride } from "./schema/ai/sender-overrides";
+import { smartLabelAssignment } from "./schema/ai/smart-label-assignments";
+import { smartLabelOverride } from "./schema/ai/smart-label-overrides";
+import { smartLabel } from "./schema/ai/smart-labels";
 import { account } from "./schema/auth/accounts";
 import { invitation } from "./schema/auth/invitations";
 import { member } from "./schema/auth/members";
@@ -14,6 +21,13 @@ import { mailMessage } from "./schema/mail/messages";
 import { mailSyncState } from "./schema/mail/sync-states";
 import { mailThread } from "./schema/mail/threads";
 
+export { aiSettings } from "./schema/ai/ai-settings";
+export { mailClassification } from "./schema/ai/classifications";
+export { mailDraft } from "./schema/ai/drafts";
+export { senderOverride } from "./schema/ai/sender-overrides";
+export { smartLabelAssignment } from "./schema/ai/smart-label-assignments";
+export { smartLabelOverride } from "./schema/ai/smart-label-overrides";
+export { smartLabel } from "./schema/ai/smart-labels";
 export { account } from "./schema/auth/accounts";
 export { invitation } from "./schema/auth/invitations";
 export { member } from "./schema/auth/members";
@@ -46,4 +60,11 @@ export const schema = {
   mailMessageLabel,
   mailSyncState,
   mailThread,
+  mailClassification,
+  senderOverride,
+  smartLabel,
+  smartLabelAssignment,
+  smartLabelOverride,
+  aiSettings,
+  mailDraft,
 };

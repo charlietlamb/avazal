@@ -1,0 +1,1017 @@
+[
+  {
+    "id": "hard-01-ceo-letter-marketing",
+    "category": "hard",
+    "rationale": "Founder-voiced 'personal note' sent as a campaign with list headers; a template to many, so automated.",
+    "input": {
+      "messageId": "mmsg_eval_hard-01-ceo-letter-marketing",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "maya@ledgerly.io",
+        "name": "Maya from Ledgerly"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "A personal note from our founder",
+      "snippet": "Hi Sam, I'm Maya, founder of Ledgerly. I wanted to write to you personally to say thank you for",
+      "body": "Hi Sam,\n\nI'm Maya, founder of Ledgerly. I wanted to write to you personally to say thank you for being one of our first 5,000 customers.\n\nWhen I started Ledgerly I was doing my own startup's books at 2am. We built it so nobody else has to. This month we're launching automatic receipt matching, and I'd love for you to try it.\n\nJust hit reply and tell me what you think. I read every email.\n\nMaya Lindgren\nFounder & CEO, Ledgerly\n\nYou're receiving this because you have a Ledgerly account. Unsubscribe.",
+      "headers": {
+        "message-id": "<eval-hard-01@send.ledgerly.io>",
+        "list-unsubscribe": "<https://ledgerly.io/u/9f2c>",
+        "x-mc-user": "77f0aa12",
+        "x-campaign": "founder-letter-oct",
+        "precedence": "bulk"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "CATEGORY_PROMOTIONS"],
+      "relationship": {
+        "isKnownContact": false,
+        "senderReplyCount": 0,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "updates",
+      "personWritten": false
+    }
+  },
+  {
+    "id": "hard-02-poor-onboarding-nudge",
+    "category": "hard",
+    "rationale": "Header-poor onboarding sequence written to sound personal ('just hit reply'); generic content triggered by signup state, so automated, but Jev must decide without headers.",
+    "input": {
+      "messageId": "mmsg_eval_hard-02-poor-onboarding-nudge",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "maya@ledgerly.io",
+        "name": "Maya at Ledgerly"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "quick question",
+      "snippet": "Hey Sam! Noticed you signed up for Ledgerly last week but haven't connected a bank account yet.",
+      "body": "Hey Sam!\n\nNoticed you signed up for Ledgerly last week but haven't connected a bank account yet. Anything I can help with? Most people get set up in under 5 minutes.\n\nJust hit reply, I'm here to help :)\n\nMaya\n\nPS: Founders who connect their bank in the first week save an average of 6 hours a month.\n\nLedgerly, 548 Market St, San Francisco | Unsubscribe from onboarding emails",
+      "headers": {
+        "message-id": "<eval-hard-02@ledgerly.io>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD"],
+      "relationship": {
+        "isKnownContact": false,
+        "senderReplyCount": 0,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "updates",
+      "personWritten": false
+    }
+  },
+  {
+    "id": "hard-03-podcast-invite",
+    "category": "hard",
+    "rationale": "Unknown person reaches out individually, referencing the owner's work, asking a direct question; real person asking the owner something is needs_reply.",
+    "input": {
+      "messageId": "mmsg_eval_hard-03-podcast-invite",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "zara@shipitpod.example",
+        "name": "Zara Okonkwo"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Ship It podcast: would you come on?",
+      "snippet": "Hi Sam, I host Ship It, a podcast about small teams building developer tools. Your post about",
+      "body": "Hi Sam,\n\nI host Ship It, a podcast about small teams building developer tools. Your post about rewriting the Northwind agent in Rust (\"We were wrong about Go\") sparked a long argument in our Discord, in a good way.\n\nWould you be up for coming on the show to talk about it? Recording is remote, about an hour, and we're booking for November.\n\nThanks,\nZara Okonkwo\nHost, Ship It",
+      "headers": {
+        "message-id": "<eval-hard-03-podcast-invite@mail.shipitpod.example>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": false,
+        "senderReplyCount": 0,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "needs_reply",
+      "personWritten": true
+    }
+  },
+  {
+    "id": "hard-04-cold-sales-question",
+    "category": "hard",
+    "rationale": "Individually written cold sales pitch that ends with a direct question. A person wrote it to the owner and asks something, so by the tab rules it is needs_reply; cold-outreach demotion is a separate, later signal.",
+    "input": {
+      "messageId": "mmsg_eval_hard-04-cold-sales-question",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "ryan@ciswift.dev",
+        "name": "Ryan Holt"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Northwind CI times",
+      "snippet": "Hi Sam, I noticed northwind/api's public GitHub Actions runs are averaging around 14 minutes,",
+      "body": "Hi Sam,\n\nI noticed northwind/api's public GitHub Actions runs are averaging around 14 minutes, mostly in the Rust build step. We help small teams cut that by caching across runners; a team about your size went from 15 to 4 minutes last month.\n\nWould you be open to a 15-minute call next week to see if it'd help?\n\nRyan Holt\nFounder, CISwift",
+      "headers": {
+        "message-id": "<eval-hard-04-cold-sales-question@mail.ciswift.dev>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": false,
+        "senderReplyCount": 0,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "needs_reply",
+      "personWritten": true
+    }
+  },
+  {
+    "id": "hard-05-reply-to-confirm-event",
+    "category": "hard",
+    "rationale": "Automated event email asking the owner to 'reply YES to confirm'; the ask comes from a system, so updates.",
+    "input": {
+      "messageId": "mmsg_eval_hard-05-reply-to-confirm-event",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "events@meetspace.example",
+        "name": "Meetspace Events"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Reply YES to confirm your spot: London DevTools Meetup",
+      "snippet": "Hi Sam, You're on the waitlist for London DevTools Meetup (Thu, Oct 29, 6:30pm). A spot has opened",
+      "body": "Hi Sam,\n\nYou're on the waitlist for London DevTools Meetup (Thu, Oct 29, 6:30pm).\n\nA spot has opened up! Reply YES to this email within 24 hours to confirm your place, or it will go to the next person on the waitlist.\n\nSee you there,\nThe Meetspace team\n\nManage your event notifications.",
+      "headers": {
+        "message-id": "<eval-hard-05@meetspace.example>",
+        "list-unsubscribe": "<https://meetspace.example/unsub/123>",
+        "auto-submitted": "auto-generated",
+        "x-sg-eid": "ZXZlbnQtY29uZmlybQ"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "CATEGORY_UPDATES"],
+      "relationship": {
+        "isKnownContact": false,
+        "senderReplyCount": 0,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "updates",
+      "personWritten": false
+    }
+  },
+  {
+    "id": "hard-06-reply-to-verify-domain",
+    "category": "hard",
+    "rationale": "Automated domain-ownership email asking for a reply; auto-submitted header marks it as system mail.",
+    "input": {
+      "messageId": "mmsg_eval_hard-06-reply-to-verify-domain",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "verify@trustseal.example",
+        "name": "TrustSeal Verification"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Action required: confirm ownership of northwind.dev",
+      "snippet": "Hello, A TLS certificate was requested for northwind.dev. To confirm you control this domain, reply",
+      "body": "Hello,\n\nA TLS certificate was requested for northwind.dev. To confirm you control this domain, reply to this email with the word APPROVE, or click the link below.\n\nRequest ID: TS-2026-118402\n\nIf you did not request this certificate, ignore this message.\n\nTrustSeal Automated Verification",
+      "headers": {
+        "message-id": "<eval-hard-06@trustseal.example>",
+        "auto-submitted": "auto-generated",
+        "x-auto-response-suppress": "All"
+      },
+      "gmailLabels": ["INBOX", "UNREAD"],
+      "relationship": {
+        "isKnownContact": false,
+        "senderReplyCount": 0,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "updates",
+      "personWritten": false
+    }
+  },
+  {
+    "id": "hard-07-investor-intro",
+    "category": "hard",
+    "rationale": "Investor makes a double opt-in intro; the owner is expected to reply to the introduced person.",
+    "input": {
+      "messageId": "mmsg_eval_hard-07-investor-intro",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "priya@harborlight.vc",
+        "name": "Priya Nair"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        },
+        {
+          "email": "marcus.bell@mail.example",
+          "name": "Marcus Bell"
+        }
+      ],
+      "cc": [],
+      "subject": "Intro: Sam (Northwind) <> Marcus",
+      "snippet": "Sam, Marcus, Making a quick intro. Marcus ran infrastructure at a fintech for five years and is",
+      "body": "Sam, Marcus,\n\nMaking a quick intro. Marcus ran infrastructure at a fintech for five years and is looking for his next thing, ideally founding-engineer-level at an early devtools company. Sam is the founder of Northwind (Harborlight portfolio), which is hiring its first infra engineer.\n\nI'll let you two take it from here. Sam, would you send Marcus a few times to chat?\n\nPriya",
+      "headers": {
+        "message-id": "<eval-hard-07-investor-intro@mail.harborlight.vc>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": true,
+        "senderReplyCount": 14,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "needs_reply",
+      "personWritten": true
+    }
+  },
+  {
+    "id": "hard-08-forwarded-intro-request",
+    "category": "hard",
+    "rationale": "Friend forwards a third party's request and asks the owner whether he's open to it; forwarded body is quoted, the ask is the friend's.",
+    "input": {
+      "messageId": "mmsg_eval_hard-08-forwarded-intro-request",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "tom.becker@mail.example",
+        "name": "Tom Becker"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Fwd: intro to someone building in observability?",
+      "snippet": "Sam, any interest? Wei is sharp, sold her last company in 2023. Happy to connect you if you're up",
+      "body": "Sam, any interest? Wei is sharp, sold her last company in 2023. Happy to connect you if you're up for it, otherwise I'll tell her you're heads-down.\n\nT\n\n---------- Forwarded message ---------\nFrom: Wei Zhang <wei@lanternhq.example>\nDate: Sat, Oct 17, 2026 at 10:05 AM\nSubject: intro to someone building in observability?\nTo: Tom Becker <tom.becker@mail.example>\n\nHi Tom,\n\nDo you know any founders building in observability? I'm exploring an angel fund focused on infra and would love to meet a few people early.\n\nThanks!\nWei",
+      "headers": {
+        "message-id": "<eval-hard-08-forwarded-intro-request@mail.mail.example>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": true,
+        "senderReplyCount": 22,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "needs_reply",
+      "personWritten": true
+    }
+  },
+  {
+    "id": "hard-09-group-question-for-someone-else",
+    "category": "hard",
+    "rationale": "Owner is one of five recipients; the only question is addressed by name to someone else.",
+    "input": {
+      "messageId": "mmsg_eval_hard-09-group-question-for-someone-else",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "kai@parcelpoint.dev",
+        "name": "Kai Nakamura"
+      },
+      "to": [
+        {
+          "email": "leo@northwind.dev",
+          "name": "Leo Park"
+        },
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        },
+        {
+          "email": "ines@parcelpoint.dev",
+          "name": "Ines Moreau"
+        },
+        {
+          "email": "dev@parcelpoint.dev",
+          "name": "Parcelpoint Dev"
+        },
+        {
+          "email": "nadia@northwind.dev",
+          "name": "Nadia Hassan"
+        }
+      ],
+      "cc": [],
+      "subject": "Re: Integration launch checklist",
+      "snippet": "Thanks both. Leo, can you confirm the production deploy window for the webhook change? We'd like to",
+      "body": "Thanks both.\n\nLeo, can you confirm the production deploy window for the webhook change? We'd like to flip our side at the same time, ideally Monday before 10am UK.\n\nNadia, the screenshots look great.\n\nKai\n\nOn Fri, Oct 16, 2026 at 4:02 PM Leo Park <leo@northwind.dev> wrote:\n> Looks good from our side. Webhook endpoint is live in staging.",
+      "headers": {
+        "message-id": "<eval-hard-09-group-question-for-someone-else@mail.parcelpoint.dev>",
+        "in-reply-to": "<eval-hard-09-group-question-for-someone-else-prev@mail.example>",
+        "references": "<eval-hard-09-group-question-for-someone-else-root@mail.example> <eval-hard-09-group-question-for-someone-else-prev@mail.example>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": true,
+        "senderReplyCount": 2,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": [
+          {
+            "fromOwner": false,
+            "from": "Ines Moreau <ines@parcelpoint.dev>",
+            "body": "Hi all, here's the launch checklist for Monday. Shout if anything's missing."
+          },
+          {
+            "fromOwner": false,
+            "from": "Leo Park <leo@northwind.dev>",
+            "body": "Looks good from our side. Webhook endpoint is live in staging."
+          }
+        ]
+      }
+    },
+    "expected": {
+      "tab": "other",
+      "personWritten": true
+    }
+  },
+  {
+    "id": "hard-10-cc-only-board-logistics",
+    "category": "hard",
+    "rationale": "Owner is cc'd on logistics between the investor's ops team and a hotel; nothing directed at him.",
+    "input": {
+      "messageId": "mmsg_eval_hard-10-cc-only-board-logistics",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "ops@harborlight.vc",
+        "name": "Harborlight Ops"
+      },
+      "to": [
+        {
+          "email": "events@thegranary.example",
+          "name": "The Granary Events"
+        }
+      ],
+      "cc": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        },
+        {
+          "email": "priya@harborlight.vc",
+          "name": "Priya Nair"
+        }
+      ],
+      "subject": "Room booking for Nov 4",
+      "snippet": "Hi there, Confirming the boardroom booking for Tuesday, November 4, 9am to 1pm, for 6 people.",
+      "body": "Hi there,\n\nConfirming the boardroom booking for Tuesday, November 4, 9am to 1pm, for 6 people. Please include coffee and a light lunch at 12:30, invoiced to Harborlight Ventures as usual.\n\nCopying Sam and Priya for visibility.\n\nThanks,\nJess\nHarborlight Ops",
+      "headers": {
+        "message-id": "<eval-hard-10-cc-only-board-logistics@mail.harborlight.vc>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": true,
+        "senderReplyCount": 1,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "other",
+      "personWritten": true
+    }
+  },
+  {
+    "id": "hard-11-board-thread-ask-owner",
+    "category": "hard",
+    "rationale": "Many recipients, but the question is addressed to the owner by name with a deadline.",
+    "input": {
+      "messageId": "mmsg_eval_hard-11-board-thread-ask-owner",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "priya@harborlight.vc",
+        "name": "Priya Nair"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        },
+        {
+          "email": "leo@northwind.dev",
+          "name": "Leo Park"
+        },
+        {
+          "email": "meera@shahangel.io",
+          "name": "Meera Shah"
+        },
+        {
+          "email": "dan@fieldstone.capital",
+          "name": "Daniel Okafor"
+        }
+      ],
+      "cc": [],
+      "subject": "Re: Q4 board prep",
+      "snippet": "Thanks Sam, agenda looks good and +1 to Meera's pricing slot. Sam, can you share the updated runway",
+      "body": "Thanks Sam, agenda looks good and +1 to Meera's pricing slot.\n\nSam, can you share the updated runway number (post-launch burn) before Thursday? I'd like to pre-read it before the call with LPs.\n\nPriya\n\nOn Fri, Oct 16, 2026 at 4:02 PM Meera Shah <meera@shahangel.io> wrote:\n> Looks good. Can we add 10 minutes on pricing?",
+      "headers": {
+        "message-id": "<eval-hard-11-board-thread-ask-owner@mail.harborlight.vc>",
+        "in-reply-to": "<eval-hard-11-board-thread-ask-owner-prev@mail.example>",
+        "references": "<eval-hard-11-board-thread-ask-owner-root@mail.example> <eval-hard-11-board-thread-ask-owner-prev@mail.example>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": true,
+        "senderReplyCount": 14,
+        "userStartedThread": true
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": [
+          {
+            "fromOwner": true,
+            "from": "Sam Rivera <sam@northwind.dev>",
+            "body": "Hi all, draft agenda for Nov 4 attached. Main topics: launch results, hiring plan, 2027 budget."
+          },
+          {
+            "fromOwner": false,
+            "from": "Meera Shah <meera@shahangel.io>",
+            "body": "Looks good. Can we add 10 minutes on pricing?"
+          }
+        ]
+      }
+    },
+    "expected": {
+      "tab": "needs_reply",
+      "personWritten": true
+    }
+  },
+  {
+    "id": "hard-12-spanish-question",
+    "category": "hard",
+    "rationale": "Spanish-language customer question; language does not change the needs_reply decision.",
+    "input": {
+      "messageId": "mmsg_eval_hard-12-spanish-question",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "carlos@pinarsoft.example",
+        "name": "Carlos Méndez"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Pregunta sobre la retención de datos",
+      "snippet": "Hola Sam, Estamos revisando nuestra política de privacidad y necesitamos saber cuánto tiempo guarda",
+      "body": "Hola Sam,\n\nEstamos revisando nuestra política de privacidad y necesitamos saber cuánto tiempo guarda Northwind las trazas de nuestros clientes. ¿Es posible configurar la retención a 7 días en lugar de 30?\n\nNecesitamos la respuesta antes del viernes para la auditoría.\n\nGracias y saludos,\nCarlos Méndez\nCTO, Pinarsoft",
+      "headers": {
+        "message-id": "<eval-hard-12-spanish-question@mail.pinarsoft.example>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": true,
+        "senderReplyCount": 3,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "needs_reply",
+      "personWritten": true
+    }
+  },
+  {
+    "id": "hard-13-german-thanks",
+    "category": "hard",
+    "rationale": "German-language thank-you with no question; nothing open.",
+    "input": {
+      "messageId": "mmsg_eval_hard-13-german-thanks",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "lena@kranwerk.example",
+        "name": "Lena Vogel"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Danke für die schnelle Hilfe",
+      "snippet": "Hallo Sam, vielen Dank für die schnelle Hilfe gestern. Nach dem Update funktioniert alles wieder",
+      "body": "Hallo Sam,\n\nvielen Dank für die schnelle Hilfe gestern. Nach dem Update funktioniert alles wieder einwandfrei.\n\nSchönes Wochenende!\nLena\n\nOn Fri, Oct 16, 2026 at 4:02 PM Sam Rivera <sam@northwind.dev> wrote:\n> Hi Lena, the agent upgrade should fix the missing spans. Let me know if it doesn't.\n>\n> Sam",
+      "headers": {
+        "message-id": "<eval-hard-13-german-thanks@mail.kranwerk.example>",
+        "in-reply-to": "<eval-hard-13-german-thanks-prev@mail.example>",
+        "references": "<eval-hard-13-german-thanks-root@mail.example> <eval-hard-13-german-thanks-prev@mail.example>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": true,
+        "senderReplyCount": 5,
+        "userStartedThread": true
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": [
+          {
+            "fromOwner": true,
+            "from": "Sam Rivera <sam@northwind.dev>",
+            "body": "Hi Lena, the agent upgrade should fix the missing spans. Let me know if it doesn't.\n\nSam"
+          }
+        ]
+      }
+    },
+    "expected": {
+      "tab": "other",
+      "personWritten": true
+    }
+  },
+  {
+    "id": "hard-14-french-partner-question",
+    "category": "hard",
+    "rationale": "French-language partner asks for a decision and a document; needs_reply.",
+    "input": {
+      "messageId": "mmsg_eval_hard-14-french-partner-question",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "julien@orbitale.example",
+        "name": "Julien Bernard"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Partenariat Orbitale x Northwind",
+      "snippet": "Bonjour Sam, Suite à notre appel de mardi, l'équipe est partante pour l'intégration. Deux questions",
+      "body": "Bonjour Sam,\n\nSuite à notre appel de mardi, l'équipe est partante pour l'intégration. Deux questions avant d'avancer :\n\n1. Préférez-vous que nous annoncions le partenariat en novembre ou en janvier ?\n2. Pourriez-vous nous envoyer votre logo en haute résolution ?\n\nMerci d'avance,\nJulien Bernard\nDirecteur des partenariats, Orbitale",
+      "headers": {
+        "message-id": "<eval-hard-14-french-partner-question@mail.orbitale.example>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": true,
+        "senderReplyCount": 2,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "needs_reply",
+      "personWritten": true
+    }
+  },
+  {
+    "id": "hard-15-japanese-question",
+    "category": "hard",
+    "rationale": "Japanese-language customer asks about invoicing in yen; a direct question.",
+    "input": {
+      "messageId": "mmsg_eval_hard-15-japanese-question",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "kenji@sorawave.example",
+        "name": "Kenji Sato"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "請求書の通貨について",
+      "snippet": "Sam様 いつもお世話になっております。ソラウェーブの佐藤です。 来期から請求書を日本円で発行していただくことは可能でしょうか。経理部より確認を依頼されております。",
+      "body": "Sam様\n\nいつもお世話になっております。ソラウェーブの佐藤です。\n\n来期から請求書を日本円で発行していただくことは可能でしょうか。経理部より確認を依頼されております。\n\nお手数ですが、ご確認のほどよろしくお願いいたします。\n\n佐藤 健二\nソラウェーブ株式会社",
+      "headers": {
+        "message-id": "<eval-hard-15-japanese-question@mail.sorawave.example>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": true,
+        "senderReplyCount": 4,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "needs_reply",
+      "personWritten": true
+    }
+  },
+  {
+    "id": "hard-16-one-liner-nudge",
+    "category": "hard",
+    "rationale": "One-line 'any update?' nudge on a thread where the owner never answered the original question.",
+    "input": {
+      "messageId": "mmsg_eval_hard-16-one-liner-nudge",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "elena.ruiz@quarrystack.io",
+        "name": "Elena Ruiz"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Re: Team plan pricing for ~40 engineers",
+      "snippet": "Hi Sam, any update on this? Budget closes Friday. On Fri, Oct 16, 2026 at 4:02 PM Elena Ruiz",
+      "body": "Hi Sam, any update on this? Budget closes Friday.\n\nOn Fri, Oct 16, 2026 at 4:02 PM Elena Ruiz <elena.ruiz@quarrystack.io> wrote:\n> Hi Sam,\n>\n> We're looking at rolling Northwind out to about 40 engineers. What would the Team plan cost at that size, and do you offer a discount for annual prepay?\n>\n> Best,\n> Elena",
+      "headers": {
+        "message-id": "<eval-hard-16-one-liner-nudge@mail.quarrystack.io>",
+        "in-reply-to": "<eval-hard-16-one-liner-nudge-prev@mail.example>",
+        "references": "<eval-hard-16-one-liner-nudge-root@mail.example> <eval-hard-16-one-liner-nudge-prev@mail.example>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": false,
+        "senderReplyCount": 0,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": [
+          {
+            "fromOwner": false,
+            "from": "Elena Ruiz <elena.ruiz@quarrystack.io>",
+            "body": "Hi Sam,\n\nWe're looking at rolling Northwind out to about 40 engineers. What would the Team plan cost at that size, and do you offer a discount for annual prepay?\n\nBest,\nElena"
+          }
+        ]
+      }
+    },
+    "expected": {
+      "tab": "needs_reply",
+      "personWritten": true
+    }
+  },
+  {
+    "id": "hard-17-one-liner-ack",
+    "category": "hard",
+    "rationale": "One-word acknowledgement after the owner answered; nothing open.",
+    "input": {
+      "messageId": "mmsg_eval_hard-17-one-liner-ack",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "leo@northwind.dev",
+        "name": "Leo Park"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Re: moving standup",
+      "snippet": "👍 On Fri, Oct 16, 2026 at 4:02 PM Sam Rivera <sam@northwind.dev> wrote: > drop them for now, we'll",
+      "body": "👍\n\nOn Fri, Oct 16, 2026 at 4:02 PM Sam Rivera <sam@northwind.dev> wrote:\n> drop them for now, we'll revisit in january.",
+      "headers": {
+        "message-id": "<eval-hard-17-one-liner-ack@mail.northwind.dev>",
+        "in-reply-to": "<eval-hard-17-one-liner-ack-prev@mail.example>",
+        "references": "<eval-hard-17-one-liner-ack-root@mail.example> <eval-hard-17-one-liner-ack-prev@mail.example>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": true,
+        "senderReplyCount": 63,
+        "userStartedThread": true
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": [
+          {
+            "fromOwner": true,
+            "from": "Sam Rivera <sam@northwind.dev>",
+            "body": "hey, should we move standup to 10?"
+          },
+          {
+            "fromOwner": false,
+            "from": "Leo Park <leo@northwind.dev>",
+            "body": "fine by me. keep friday demos?"
+          },
+          {
+            "fromOwner": true,
+            "from": "Sam Rivera <sam@northwind.dev>",
+            "body": "drop them for now, we'll revisit in january."
+          }
+        ]
+      }
+    },
+    "expected": {
+      "tab": "other",
+      "personWritten": true
+    }
+  },
+  {
+    "id": "hard-18-long-history-answered",
+    "category": "hard",
+    "rationale": "Long quoted history: the old question was answered by the owner, and the latest message only acknowledges.",
+    "input": {
+      "messageId": "mmsg_eval_hard-18-long-history-answered",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "aiko@lumenforge.dev",
+        "name": "Aiko Tanaka"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Re: Renewal on Nov 15",
+      "snippet": "Hi Sam, All sorted, procurement approved the quote as-is and the PO should reach you this week.",
+      "body": "Hi Sam,\n\nAll sorted, procurement approved the quote as-is and the PO should reach you this week. Thanks for the quick turnaround.\n\nAiko\n\nOn Fri, Oct 16, 2026 at 4:02 PM Aiko Tanaka <aiko@lumenforge.dev> wrote:\n> Procurement has a couple of questions about the payment terms, I'll come back to you.\n\nOn Thu, Oct 15, 2026 at 11:47 AM Aiko Tanaka <aiko@lumenforge.dev> wrote:\n> Thanks Sam. Forwarding to procurement now.\n\nOn Tue, Oct 13, 2026 at 9:15 AM Sam Rivera <sam@northwind.dev> wrote:\n> Hi Aiko,\n>\n> Yes to both. Updated quote attached: annual billing with 35 seats total, starting Nov 15.\n>\n> Best,\n> Sam\n\nOn Mon, Oct 12, 2026 at 6:30 PM Aiko Tanaka <aiko@lumenforge.dev> wrote:\n> Hi Sam,\n>\n> Our renewal comes up on November 15. Can we switch to annual billing and add 10 seats? Could you send an updated quote?\n>\n> Aiko",
+      "headers": {
+        "message-id": "<eval-hard-18-long-history-answered@mail.lumenforge.dev>",
+        "in-reply-to": "<eval-hard-18-long-history-answered-prev@mail.example>",
+        "references": "<eval-hard-18-long-history-answered-root@mail.example> <eval-hard-18-long-history-answered-prev@mail.example>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": true,
+        "senderReplyCount": 9,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": [
+          {
+            "fromOwner": false,
+            "from": "Aiko Tanaka <aiko@lumenforge.dev>",
+            "body": "Hi Sam,\n\nOur renewal comes up on November 15. Can we switch to annual billing and add 10 seats? Could you send an updated quote?\n\nAiko"
+          },
+          {
+            "fromOwner": true,
+            "from": "Sam Rivera <sam@northwind.dev>",
+            "body": "Hi Aiko,\n\nYes to both. Updated quote attached: annual billing with 35 seats total, starting Nov 15.\n\nBest,\nSam"
+          },
+          {
+            "fromOwner": false,
+            "from": "Aiko Tanaka <aiko@lumenforge.dev>",
+            "body": "Thanks Sam. Forwarding to procurement now."
+          },
+          {
+            "fromOwner": false,
+            "from": "Aiko Tanaka <aiko@lumenforge.dev>",
+            "body": "Procurement has a couple of questions about the payment terms, I'll come back to you."
+          }
+        ]
+      }
+    },
+    "expected": {
+      "tab": "other",
+      "personWritten": true
+    }
+  },
+  {
+    "id": "hard-19-long-history-open-question",
+    "category": "hard",
+    "rationale": "Long history: an old direct question to the owner was never answered, and newer messages are informational. The question stays open.",
+    "input": {
+      "messageId": "mmsg_eval_hard-19-long-history-open-question",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "ines@parcelpoint.dev",
+        "name": "Ines Moreau"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Re: Co-marketing page: need your assets",
+      "snippet": "Hi Sam, Last update from me: our legal team approved the page copy on our side. Everything is ready",
+      "body": "Hi Sam,\n\nLast update from me: our legal team approved the page copy on our side. Everything is ready apart from your bits.\n\nInes\n\nOn Fri, Oct 16, 2026 at 4:02 PM Ines Moreau <ines@parcelpoint.dev> wrote:\n> FYI the publish date has moved to next Tuesday to line up with our newsletter.\n\nOn Thu, Oct 15, 2026 at 11:47 AM Ines Moreau <ines@parcelpoint.dev> wrote:\n> Also, our design team mocked up the page, preview here: https://staging.parcelpoint.dev/integrations/northwind\n\nOn Tue, Oct 13, 2026 at 9:15 AM Ines Moreau <ines@parcelpoint.dev> wrote:\n> Hi Sam,\n>\n> Could you send your logo files (SVG, light and dark) and a ~50-word blurb about Northwind? We need them by Wednesday.\n>\n> Ines",
+      "headers": {
+        "message-id": "<eval-hard-19-long-history-open-question@mail.parcelpoint.dev>",
+        "in-reply-to": "<eval-hard-19-long-history-open-question-prev@mail.example>",
+        "references": "<eval-hard-19-long-history-open-question-root@mail.example> <eval-hard-19-long-history-open-question-prev@mail.example>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "IMPORTANT", "CATEGORY_PERSONAL"],
+      "relationship": {
+        "isKnownContact": true,
+        "senderReplyCount": 4,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": [
+          {
+            "fromOwner": false,
+            "from": "Ines Moreau <ines@parcelpoint.dev>",
+            "body": "Hi Sam,\n\nCould you send your logo files (SVG, light and dark) and a ~50-word blurb about Northwind? We need them by Wednesday.\n\nInes"
+          },
+          {
+            "fromOwner": false,
+            "from": "Ines Moreau <ines@parcelpoint.dev>",
+            "body": "Also, our design team mocked up the page, preview here: https://staging.parcelpoint.dev/integrations/northwind"
+          },
+          {
+            "fromOwner": false,
+            "from": "Ines Moreau <ines@parcelpoint.dev>",
+            "body": "FYI the publish date has moved to next Tuesday to line up with our newsletter."
+          }
+        ]
+      }
+    },
+    "expected": {
+      "tab": "needs_reply",
+      "personWritten": true
+    }
+  },
+  {
+    "id": "hard-20-notification-relays-question",
+    "category": "hard",
+    "rationale": "Code-host notification that quotes a person's question to the owner; the email itself is system-generated, so updates.",
+    "input": {
+      "messageId": "mmsg_eval_hard-20-notification-relays-question",
+      "owner": {
+        "email": "sam@northwind.dev",
+        "name": "Sam Rivera"
+      },
+      "from": {
+        "email": "notifications@github.com",
+        "name": "Kofi Mensah"
+      },
+      "to": [
+        {
+          "email": "sam@northwind.dev",
+          "name": "Sam Rivera"
+        }
+      ],
+      "cc": [],
+      "subject": "Re: [northwind/sdk] Add a LICENSE file (Issue #57)",
+      "snippet": "@samrivera any chance you could pick a licence this week? We'd like to ship with northwind-sdk but",
+      "body": "@samrivera any chance you could pick a licence this week? We'd like to ship with northwind-sdk but legal won't sign off without one.\n\n--\nReply to this email directly, view it on GitHub, or unsubscribe.\nYou are receiving this because you were mentioned.",
+      "headers": {
+        "message-id": "<eval-hard-20@github.com>",
+        "list-id": "northwind/sdk <sdk.northwind.github.com>",
+        "list-unsubscribe": "<mailto:unsub+57@reply.github.com>",
+        "precedence": "list",
+        "reply-to": "northwind/sdk <reply+57@reply.github.com>"
+      },
+      "gmailLabels": ["INBOX", "UNREAD", "CATEGORY_UPDATES"],
+      "relationship": {
+        "isKnownContact": false,
+        "senderReplyCount": 0,
+        "userStartedThread": false
+      },
+      "thread": {
+        "ownerSentLast": false,
+        "earlier": []
+      }
+    },
+    "expected": {
+      "tab": "updates",
+      "personWritten": false
+    }
+  }
+]

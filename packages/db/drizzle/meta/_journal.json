@@ -29,6 +29,34 @@
       "when": 1792365469868,
       "tag": "0003_mail_backfill_progress",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1792370984651,
+      "tag": "0004_ai_classify",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1792371018400,
+      "tag": "0005_ai_labels",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1792371753857,
+      "tag": "0006_ai_drafts",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1792379446563,
+      "tag": "0007_ai_draft_sends",
+      "breakpoints": true
     }
   ]
 }

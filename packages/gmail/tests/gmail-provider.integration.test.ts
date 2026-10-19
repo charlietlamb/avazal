@@ -23,6 +23,11 @@ it.layer(ProviderHarness)("GmailProviderLive over GmailFake", (it) => {
 
       yield* fake.deliver({
         from: "Ada <ada@example.com>",
+        cc: "Bo <bo@example.com>",
+        headers: {
+          "List-Unsubscribe": "<mailto:unsubscribe@example.com>",
+          "X-Not-Captured": "ignored",
+        },
         subject: "Plain",
         text: "Plain body",
         internalDate: 1000,
@@ -52,6 +57,9 @@ it.layer(ProviderHarness)("GmailProviderLive over GmailFake", (it) => {
         {
           providerMessageId: "1800000002",
           providerThreadId: "1800000002",
+          cc: "",
+          headers: { "message-id": "<1800000002@fake.gmail>" },
+          labelIds: ["INBOX", "STARRED"],
           from: "Grace <grace@example.com>",
           to: "owner@example.com",
           subject: "Rich",
@@ -64,6 +72,12 @@ it.layer(ProviderHarness)("GmailProviderLive over GmailFake", (it) => {
         {
           providerMessageId: "1800000001",
           providerThreadId: "1800000001",
+          cc: "Bo <bo@example.com>",
+          headers: {
+            "message-id": "<1800000001@fake.gmail>",
+            "list-unsubscribe": "<mailto:unsubscribe@example.com>",
+          },
+          labelIds: ["INBOX", "UNREAD"],
           from: "Ada <ada@example.com>",
           to: "owner@example.com",
           subject: "Plain",
@@ -105,6 +119,80 @@ it.layer(ProviderHarness)("GmailProviderLive over GmailFake", (it) => {
       expect(stored?.subject).toBe("Hi X-Injected: yes");
       expect(stored?.folder).toBe("sent");
     })
+  );
+
+  it.effect(
+    "sends a threaded reply with Cc and reads the default send-as signature as text",
+    () =>
+      Effect.gen(function* () {
+        const fake = yield* GmailFake;
+        const provider = yield* MailProvider;
+        const mailbox = provider.mailbox(
+          (yield* connectAccount("reply")).accountId,
+          "realtime"
+        );
+        const before = yield* mailbox.signature();
+        yield* fake.setSignature("<div><b>Olive</b><br>Acme</div>");
+
+        const sent = yield* mailbox.send({
+          to: "Maya <maya@fund.example>",
+          cc: "sam@acme.test",
+          subject: "Re: Térm sheet",
+          text: "Yes.",
+          providerThreadId: "thread-7",
+          inReplyTo: "<m2@fund.example>",
+          references: "<m1@acme.test> <m2@fund.example>",
+        });
+        const [stored] = yield* mailbox.fetchMessages([sent.providerMessageId]);
+
+        expect(before).toBe(null);
+        expect(yield* mailbox.signature()).toBe("Olive\nAcme");
+        expect(sent.providerThreadId).toBe("thread-7");
+        expect({
+          to: stored?.to,
+          cc: stored?.cc,
+          subject: stored?.subject,
+          inReplyTo: stored?.headers["in-reply-to"],
+          references: stored?.headers.references,
+        }).toEqual({
+          to: "Maya <maya@fund.example>",
+          cc: "sam@acme.test",
+          subject: "Re: Térm sheet",
+          inReplyTo: "<m2@fund.example>",
+          references: "<m1@acme.test> <m2@fund.example>",
+        });
+      })
+  );
+
+  it.effect(
+    "never retries messages.send on a transient failure, so a reply cannot go out twice",
+    () =>
+      Effect.gen(function* () {
+        const fake = yield* GmailFake;
+        const provider = yield* MailProvider;
+        const mailbox = provider.mailbox(
+          (yield* connectAccount("send-once")).accountId,
+          "realtime"
+        );
+        const sendCalls = Effect.map(
+          fake.requests(),
+          (requests) =>
+            requests.filter((request) =>
+              request.path.endsWith("/messages/send")
+            ).length
+        );
+        const sentBefore = (yield* fake.sent()).length;
+        const callsBefore = yield* sendCalls;
+
+        yield* fake.failNext("/messages/send", 503);
+        const failure = yield* Effect.flip(
+          mailbox.send({ to: "maya@fund.example", subject: "Hi", text: "Yes." })
+        );
+
+        expect(failure._tag).toBe("Transient");
+        expect((yield* sendCalls) - callsBefore).toBe(1);
+        expect((yield* fake.sent()).length).toBe(sentBefore);
+      })
   );
 
   it.effect("maps expired history to CursorExpired", () =>
