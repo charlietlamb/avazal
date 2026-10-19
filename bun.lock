@@ -165,6 +165,7 @@
         "@avazal/db": "workspace:*",
         "@avazal/email": "workspace:*",
         "@avazal/gmail-fake": "workspace:*",
+        "@avazal/schema": "workspace:*",
         "@avazal/testing": "workspace:*",
         "@types/bun": "catalog:",
         "@types/node": "catalog:",

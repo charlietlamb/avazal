@@ -1,9 +1,10 @@
-import { Effect, Random } from "effect";
+import { Effect, Random, Schema } from "effect";
+import type { IdPrefix } from "./prefixes";
 
 const CROCKFORD = "0123456789abcdefghjkmnpqrstvwxyz";
 const ID_LENGTH = 20;
 
-export const makeId = <const Prefix extends string>(prefix: Prefix) =>
+export const makeId = <const Prefix extends IdPrefix>(prefix: Prefix) =>
   Effect.gen(function* () {
     let body = "";
     for (let index = 0; index < ID_LENGTH; index += 1) {
@@ -11,3 +12,9 @@ export const makeId = <const Prefix extends string>(prefix: Prefix) =>
     }
     return `${prefix}_${body}` as `${Prefix}_${string}`;
   });
+
+export const makeBrandedId = <A, const Prefix extends IdPrefix>(
+  schema: Schema.Schema<A, `${Prefix}_${string}`>,
+  prefix: Prefix
+): Effect.Effect<A> =>
+  makeId(prefix).pipe(Effect.flatMap(Schema.decode(schema)), Effect.orDie);
