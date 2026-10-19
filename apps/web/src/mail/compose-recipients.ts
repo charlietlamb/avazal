@@ -19,7 +19,10 @@ const pageAddresses = (page: InboxPage): readonly Address[] =>
 
 const detailAddresses = (detail: ThreadDetail): readonly Address[] =>
   detail.messages.flatMap((message) => [
-    parseAddress(message.from),
+    {
+      name: senderName(message.from, message.fromEmail),
+      email: message.fromEmail.toLowerCase(),
+    },
     ...parseAddressList(message.to),
     ...parseAddressList(message.cc),
   ]);

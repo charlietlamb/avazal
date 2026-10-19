@@ -68,6 +68,40 @@ describe("knownContacts", () => {
   });
 });
 
+describe("knownContacts from server thread details", () => {
+  test("reads a sender from its email, not its display name", () => {
+    const detail = fixtureDetails(NO_EDITS)[0];
+    if (!detail) {
+      throw new Error("the fixtures have a thread");
+    }
+    const message = detail.messages[0];
+    if (!message) {
+      throw new Error("the fixture thread has a message");
+    }
+    const contacts = knownContacts({
+      pages: [],
+      details: [
+        {
+          ...detail,
+          messages: [
+            {
+              ...message,
+              from: "Maya Chen",
+              fromEmail: "Maya@Northbeam.vc",
+              to: "",
+              cc: "",
+            },
+          ],
+        },
+      ],
+    });
+    expect([contacts, resolveRecipient("Maya", contacts)]).toEqual([
+      [maya],
+      maya,
+    ]);
+  });
+});
+
 describe("resolveRecipient", () => {
   test.each([
     ["Maya Chen", maya],
