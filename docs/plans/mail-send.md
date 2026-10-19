@@ -23,7 +23,7 @@ Today `ReplySender` and `Compose` in `@avazal/ai` each claim a two-minute lease,
 - [ ] Run `bun run check`, `typecheck`, `knip`, `test`, and `test:integration` before every push. Hooks on. Run gates from a worktree outside `.claude/worktrees` nesting if biome trips on nested configs.
 - [ ] Every live box runs on the local stack with the sandbox test org (`DEV_SANDBOX=true`, `bun run db:seed`, "Use test org") and, where a box says so, against the fake Gmail.
 - [ ] No `//` comments. No AI attribution in commits or PR bodies.
-- [ ] After SEND-6 is green, merge the stack to `main` bottom-up and push.
+- [ ] After SEND-5 is green, merge the stack to `main` bottom-up and push. Per the user, SEND-0 to SEND-2 land together first, then each later section lands as it goes green.
 
 ## Typed messages, MIME, and the provider port (SEND-0)
 
@@ -54,11 +54,11 @@ No behaviour change. The new types and encoder replace the old ones under the ex
 
 ## HTTP API and undo in the app (SEND-2)
 
-- [ ] `POST /v1/mail/compose/:id/send` and `POST /v1/mail/threads/:id/reply` return `202 { outboxId, sendAt, undoUntil }`.
-- [ ] `POST /v1/mail/outbox/:id/cancel` returns 200 with the restored draft, or 409 `AlreadySent`. Cancelling restores the compose or reply draft to editable.
-- [ ] `GET /v1/mail/outbox?status=scheduled` lists scheduled sends.
-- [ ] Transport errors are `Schema.TaggedError` in `schema` with statuses. `InvalidRecipients` 422, `NoMailbox` 409, `ReconnectRequired` 409, `AlreadySent` 409, `NotFound` 404. One mapper per domain. No `Effect.die` for provider errors anywhere in `apps/server/src/routes/mail`. Evidence, grep.
-- [ ] Web. ⌘↵ shows "Sending… Undo" for the window, `z` or the Undo button cancels and reopens the draft with its text intact. `outbox.updated` drives "Sent", a retrying state, and "Reconnect Gmail" on `ReconnectRequired`. The thread shows the sent message optimistically until sync ingests it. Evidence, Chrome walkthrough screenshots in light and dark.
+- [x] `POST /v1/mail/compose/:id/send` and `POST /v1/mail/threads/:id/reply` return `202 { outboxId, sendAt, undoUntil }`.
+- [x] `POST /v1/mail/outbox/:id/cancel` returns 200 with the restored draft, or 409 `AlreadySent`. Cancelling restores the compose or reply draft to editable.
+- [x] `GET /v1/mail/outbox?status=scheduled` lists scheduled sends.
+- [x] Transport errors are `Schema.TaggedError` in `schema` with statuses. `InvalidRecipients` 422, `NoMailbox` 409, `ReconnectRequired` 409, `AlreadySent` 409, `NotFound` 404. One mapper per domain. No `Effect.die` for provider errors anywhere in `apps/server/src/routes/mail`. Evidence, grep. `AuthRevoked` maps to the shared `ReconnectRequired`, `RateLimited` to 429, and `Transient` or `ProviderUnavailable` to `ServerUnreachable`, through the global error layer on main.
+- [x] Web. ⌘↵ shows "Sending… Undo" for the window, `z` or the Undo button cancels and reopens the draft with its text intact. `outbox.updated` drives "Sent", a retrying state, and "Reconnect Gmail" on `ReconnectRequired`. The thread shows the sent message optimistically until sync ingests it. Evidence, Chrome walkthrough screenshots in light and dark. Screenshots in light and dark are attached to the SEND-2 PR description; the reconnect state was forced by failing the row through the repository, since the sandbox cannot revoke a token.
 - [ ] ~~Paper. Add the Sending/Undo toast and the failed and reconnect states to "Avazal · Screens" in light and dark before building them.~~ Dropped, per the user. The UI is built straight in the app with the existing tokens, using the existing Paper screens as reference only.
 
 ## Send later (SEND-3)
@@ -85,9 +85,11 @@ No behaviour change. The new types and encoder replace the old ones under the ex
 
 ## Workspace domain check (SEND-6)
 
-- [ ] On connect and from settings, look up the mailbox domain's SPF, DKIM at `google._domainkey`, and DMARC with Node's DNS resolver behind a `DomainAuth` service. `@gmail.com` and `@googlemail.com` skip the check.
-- [ ] Results are `pass | missing | misconfigured` per record with the record to add. Settings shows them with copy buttons. A missing record never blocks sending.
-- [ ] Evidence, unit tests with a fake resolver and one live lookup against a known domain.
+Moved out of this program, per the user. Another agent scopes it separately, so this program ends at SEND-5.
+
+- [ ] ~~On connect and from settings, look up the mailbox domain's SPF, DKIM at `google._domainkey`, and DMARC with Node's DNS resolver behind a `DomainAuth` service. `@gmail.com` and `@googlemail.com` skip the check.~~
+- [ ] ~~Results are `pass | missing | misconfigured` per record with the record to add. Settings shows them with copy buttons. A missing record never blocks sending.~~
+- [ ] ~~Evidence, unit tests with a fake resolver and one live lookup against a known domain.~~
 
 ## Operator tasks, outside the stack
 
