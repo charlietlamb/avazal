@@ -1,19 +1,11 @@
-import { MessageQuoted } from "@/components/mail/message-quoted";
-import { splitMessageText } from "@/mail/message-text";
+import type { ThreadMessage } from "@avazal/schema/mail-ai";
+import { MessageHtml } from "@/components/mail/message-html";
+import { MessagePlain } from "@/components/mail/message-plain";
 
-export function MessageBody({ text }: { readonly text: string }) {
-  const { paragraphs, quoted } = splitMessageText(text);
-  return (
-    <>
-      {paragraphs.map((paragraph, index) => (
-        <p
-          className="whitespace-pre-line text-[14px] text-ink-body leading-[22px] [overflow-wrap:anywhere]"
-          key={`${index}:${paragraph.slice(0, 24)}`}
-        >
-          {paragraph}
-        </p>
-      ))}
-      {quoted ? <MessageQuoted quoted={quoted} /> : null}
-    </>
+export function MessageBody({ message }: { readonly message: ThreadMessage }) {
+  return message.html === null ? (
+    <MessagePlain text={message.text} />
+  ) : (
+    <MessageHtml html={message.html} title={`Message from ${message.from}`} />
   );
 }

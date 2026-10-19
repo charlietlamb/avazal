@@ -15,7 +15,6 @@
   "dependencies": {
     "@avazal/schema": "workspace:*",
     "@avazal/ui": "workspace:*",
-    "effect": "catalog:",
     "@fontsource-variable/fraunces": "catalog:",
     "@fontsource-variable/geist": "catalog:",
     "@fontsource-variable/geist-mono": "catalog:",
@@ -24,8 +23,10 @@
     "@tanstack/react-router": "catalog:",
     "@tanstack/react-start": "catalog:",
     "better-auth": "catalog:",
-    "nitro": "catalog:",
+    "dompurify": "catalog:",
+    "effect": "catalog:",
     "next-themes": "catalog:",
+    "nitro": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:"
   },

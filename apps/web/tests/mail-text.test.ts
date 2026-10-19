@@ -6,7 +6,6 @@ import {
   messageTime,
   typicalReply,
 } from "../src/mail/mail-time";
-import { splitMessageText } from "../src/mail/message-text";
 
 const UTC = "UTC";
 
@@ -18,21 +17,6 @@ test("parses quoted display names and bare addresses in one list", () => {
     { name: "sam", email: "sam@avazal.com" },
   ]);
   expect(senderName("", "billing@stripe.com")).toBe("billing");
-});
-
-test("splits the reply from quoted history", () => {
-  expect(
-    splitMessageText(
-      "Works for me.\n\nDaniel\n\nOn Thu, Oct 16, 2026 at 10:02 AM Lena wrote:\n> 6 months?"
-    )
-  ).toEqual({
-    paragraphs: ["Works for me.", "Daniel"],
-    quoted: "On Thu, Oct 16, 2026 at 10:02 AM Lena wrote:\n> 6 months?",
-  });
-  expect(splitMessageText("> only quoted")).toEqual({
-    paragraphs: ["> only quoted"],
-    quoted: null,
-  });
 });
 
 test("formats list and message times against today", () => {

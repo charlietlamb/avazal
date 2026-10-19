@@ -43,7 +43,7 @@ export function MessageSolo({
         <MessageStamp message={message} now={now} sending={sending} />
       </header>
       <div className="flex flex-col gap-2.5 pl-[38px]">
-        <MessageBody text={message.text} />
+        <MessageBody message={message} />
       </div>
     </section>
   );

@@ -1,0 +1,49 @@
+import { cn } from "@avazal/ui/lib/utils";
+import { useState } from "react";
+import { QuotedToggle } from "@/components/mail/quoted-toggle";
+import { splitMessageText } from "@/mail/message-text";
+
+const TEXT =
+  "whitespace-pre-wrap text-[14px] leading-[22px] [overflow-wrap:anywhere]";
+
+export function MessagePlain({ text }: { readonly text: string }) {
+  const { body, signature, quoted } = splitMessageText(text);
+  const [shown, setShown] = useState(false);
+  return (
+    <div className="flex flex-col gap-2.5" data-testid="message-plain">
+      {body ? (
+        <div className={cn(TEXT, "text-ink-body")} dir="auto">
+          {body}
+        </div>
+      ) : null}
+      {signature ? (
+        <div
+          className={cn(TEXT, "text-ink-muted")}
+          data-testid="message-signature"
+          dir="auto"
+        >
+          {signature}
+        </div>
+      ) : null}
+      {quoted ? (
+        <>
+          <QuotedToggle
+            onToggle={() => setShown((current) => !current)}
+            shown={shown}
+          />
+          {shown ? (
+            <blockquote
+              className={cn(
+                TEXT,
+                "border-ring-line border-l-2 py-0.5 pl-3.5 text-ink-muted"
+              )}
+              dir="auto"
+            >
+              {quoted}
+            </blockquote>
+          ) : null}
+        </>
+      ) : null}
+    </div>
+  );
+}
