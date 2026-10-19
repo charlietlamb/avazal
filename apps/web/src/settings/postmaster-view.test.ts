@@ -14,6 +14,8 @@ const health = (postmaster: DomainHealth["postmaster"]): DomainHealth => ({
   domain: "fund.example",
   state: "good",
   items: [item("spf"), item("postmaster")],
+  ramps: [],
+  suppressed: [],
   checkedAt: new Date(0),
   ...(postmaster ? { postmaster } : {}),
 });

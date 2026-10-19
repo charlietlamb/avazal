@@ -19,6 +19,25 @@ describe("health schemas", () => {
       domain: "fund.example",
       state: "action",
       checkedAt: "2026-10-19T09:00:00.000Z",
+      ramps: [
+        {
+          mailbox: "ana@fund.example",
+          week: 2,
+          weeks: 6,
+          sentToday: 5,
+          limitToday: 24,
+          held: false,
+          nextIncrease: { on: "2026-10-26T09:00:00.000Z", perDay: 29 },
+          endsOn: "2026-11-30T09:00:00.000Z",
+        },
+      ],
+      suppressed: [
+        {
+          address: "gone@outlook.example",
+          mailbox: "ana@fund.example",
+          suppressedAt: "2026-10-18T10:00:00.000Z",
+        },
+      ],
       items: [
         {
           id: "dkim",
@@ -39,6 +58,9 @@ describe("health schemas", () => {
     };
     const decoded = Schema.decodeUnknownSync(DomainHealth)(health);
     expect(decoded.checkedAt).toEqual(new Date("2026-10-19T09:00:00.000Z"));
+    expect(decoded.ramps[0]?.nextIncrease?.on).toEqual(
+      new Date("2026-10-26T09:00:00.000Z")
+    );
     const encoded: unknown = Schema.encodeSync(DomainHealth)(decoded);
     expect(encoded).toEqual(health);
   });

@@ -101,6 +101,15 @@ it.layer(Repositories)("deliverability repositories", (it) => {
           expiresAt: new Date("2026-10-18T00:00:00Z"),
           createdAt: now,
         },
+        {
+          accountId,
+          address: "moved@outlook.example",
+          organizationId: owner.organizationId,
+          reason: "hard_bounce",
+          sourceReportMessageId: null,
+          expiresAt: new Date("2026-11-18T00:00:00Z"),
+          createdAt: new Date("2026-10-19T00:00:01Z"),
+        },
       ]);
       const active = yield* suppressions.active(
         accountId,
@@ -110,6 +119,18 @@ it.layer(Repositories)("deliverability repositories", (it) => {
       expect(active.map((entry) => entry.address)).toEqual([
         "gone@outlook.example",
       ]);
+      expect(
+        (yield* suppressions.activeFor([accountId], now)).map((entry) => [
+          entry.address,
+          entry.createdAt,
+        ])
+      ).toEqual([
+        ["moved@outlook.example", new Date("2026-10-19T00:00:01Z")],
+        ["gone@outlook.example", now],
+      ]);
+      expect(
+        yield* suppressions.activeFor([toMailAccountId("macc_other")], now)
+      ).toEqual([]);
       expect(
         Option.isSome(
           yield* suppressions.get(accountId, "lapsed@outlook.example")

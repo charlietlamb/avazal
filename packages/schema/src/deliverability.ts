@@ -16,7 +16,6 @@ export const HealthItemId = Schema.Literal(
   "dmarc",
   "bounce_rate",
   "policy_rejections",
-  "ramp",
   "postmaster"
 );
 export type HealthItemId = typeof HealthItemId.Type;
@@ -59,10 +58,37 @@ export const PostmasterSetup = Schema.Union(
 );
 export type PostmasterSetup = typeof PostmasterSetup.Type;
 
+export const RampIncrease = Schema.Struct({
+  on: Schema.Date,
+  perDay: Schema.Number,
+});
+export type RampIncrease = typeof RampIncrease.Type;
+
+export const RampProgress = Schema.Struct({
+  mailbox: Schema.String,
+  week: Schema.Number,
+  weeks: Schema.Number,
+  sentToday: Schema.Number,
+  limitToday: Schema.Number,
+  held: Schema.Boolean,
+  nextIncrease: Schema.optional(RampIncrease),
+  endsOn: Schema.Date,
+});
+export type RampProgress = typeof RampProgress.Type;
+
+export const SuppressedRecipient = Schema.Struct({
+  address: Schema.String,
+  mailbox: Schema.String,
+  suppressedAt: Schema.Date,
+});
+export type SuppressedRecipient = typeof SuppressedRecipient.Type;
+
 export const DomainHealth = Schema.Struct({
   domain: Schema.String,
   state: HealthState,
   items: Schema.Array(HealthItem),
+  ramps: Schema.Array(RampProgress),
+  suppressed: Schema.Array(SuppressedRecipient),
   checkedAt: Schema.Date,
   lastPolicyRejectionAt: Schema.optional(Schema.Date),
   postmaster: Schema.optional(PostmasterSetup),

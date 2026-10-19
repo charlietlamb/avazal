@@ -72,14 +72,24 @@ it.live(Harness, 120_000)("ramp governor", (it) => {
         expect(Date.parse(reply.body.sendAt)).toBe(
           Date.parse(reply.body.undoUntil)
         );
-        const ramp = health.body
-          .flatMap((domain: { items: { id: string }[] }) => domain.items)
-          .find((item: { id: string }) => item.id === "ramp");
-        expect(ramp).toMatchObject({
-          state: "watch",
-          detail:
-            "Week 1 of 6, 20 of 20 new contacts today. Avazal paces mail to people you haven't written to before, so receivers learn to trust you.",
-        });
+        const startOfDay = nextMidnight - DAY_MS;
+        expect(
+          health.body.flatMap((domain: { ramps: unknown[] }) => domain.ramps)
+        ).toEqual([
+          {
+            mailbox: "charlie@avazal.test",
+            week: 1,
+            weeks: 6,
+            sentToday: 20,
+            limitToday: 20,
+            held: false,
+            nextIncrease: {
+              on: new Date(startOfDay + 7 * DAY_MS).toISOString(),
+              perDay: 24,
+            },
+            endsOn: new Date(startOfDay + 42 * DAY_MS).toISOString(),
+          },
+        ]);
       }).pipe(Effect.scoped)
   );
 });

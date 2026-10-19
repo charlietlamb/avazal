@@ -1,7 +1,7 @@
 import { Database } from "@avazal/db/client";
 import { mailRecipientSuppression } from "@avazal/db/schema";
 import type { MailAccountId } from "@avazal/mail/account";
-import { and, eq, gt, inArray, isNull, or } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, or } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { RecipientSuppression } from "../domain/records";
 
@@ -9,6 +9,10 @@ export interface RecipientSuppressionsShape {
   readonly active: (
     accountId: MailAccountId,
     addresses: readonly string[],
+    now: Date
+  ) => Effect.Effect<readonly RecipientSuppression[]>;
+  readonly activeFor: (
+    accountIds: readonly MailAccountId[],
     now: Date
   ) => Effect.Effect<readonly RecipientSuppression[]>;
   readonly get: (
@@ -35,6 +39,12 @@ export const RecipientSuppressionsLive = Layer.effect(
         Effect.withSpan(`RecipientSuppressions.${name}`)
       );
 
+    const unexpired = (now: Date) =>
+      or(
+        isNull(mailRecipientSuppression.expiresAt),
+        gt(mailRecipientSuppression.expiresAt, now)
+      );
+
     return RecipientSuppressions.of({
       active: (accountId, addresses, now) =>
         addresses.length === 0
@@ -47,16 +57,33 @@ export const RecipientSuppressionsLive = Layer.effect(
                   and(
                     eq(mailRecipientSuppression.accountId, accountId),
                     inArray(mailRecipientSuppression.address, [...addresses]),
-                    or(
-                      isNull(mailRecipientSuppression.expiresAt),
-                      gt(mailRecipientSuppression.expiresAt, now)
-                    )
+                    unexpired(now)
                   )
                 )
             ).pipe(
               Effect.map((rows) => rows.map((row) => decode(row))),
               Effect.annotateLogs({ accountId })
             ),
+      activeFor: (accountIds, now) =>
+        accountIds.length === 0
+          ? Effect.succeed([])
+          : query("activeFor", () =>
+              db
+                .select()
+                .from(mailRecipientSuppression)
+                .where(
+                  and(
+                    inArray(mailRecipientSuppression.accountId, [
+                      ...accountIds,
+                    ]),
+                    unexpired(now)
+                  )
+                )
+                .orderBy(
+                  desc(mailRecipientSuppression.createdAt),
+                  mailRecipientSuppression.address
+                )
+            ).pipe(Effect.map((rows) => rows.map((row) => decode(row)))),
       get: (accountId, address) =>
         query("get", () =>
           db

@@ -1,7 +1,12 @@
 import { expect } from "bun:test";
 import { generateKeyPairSync } from "node:crypto";
 import { Database } from "@avazal/db/client";
-import { mailAccount, mailEvent, mailSyncState } from "@avazal/db/schema";
+import {
+  mailAccount,
+  mailEvent,
+  mailRecipientSuppression,
+  mailSyncState,
+} from "@avazal/db/schema";
 import { toMailAccountId } from "@avazal/mail/account";
 import { MailAccountsLive } from "@avazal/mail/mail-accounts";
 import { MailStoreLive } from "@avazal/mail/mail-store";
@@ -13,6 +18,7 @@ import { eq } from "drizzle-orm";
 import { Effect, Either, Layer } from "effect";
 import { TestDnsResolver } from "../src/ports/dns-resolver";
 import { DeliveryFailuresLive } from "../src/repositories/delivery-failures";
+import { RecipientSuppressionsLive } from "../src/repositories/recipient-suppressions";
 import { SendingDomainsLive } from "../src/repositories/sending-domains";
 import { RampConfig } from "../src/services/ramp-config";
 import { RampHistoriesLive } from "../src/services/ramp-histories";
@@ -37,6 +43,7 @@ const Live = SendingHealthLive.pipe(
       SendingDomainsLive,
       MailAccountsLive,
       DeliveryFailuresLive,
+      RecipientSuppressionsLive,
       MailStoreLive,
       TestDnsResolver(zone),
       RampHistoriesLive.pipe(
@@ -89,6 +96,27 @@ const seedMailbox = (
     });
   });
 
+const seedSuppression = (
+  accountId: string,
+  organizationId: string,
+  address: string,
+  createdAt: Date
+) =>
+  Effect.gen(function* () {
+    const db = yield* Database;
+    yield* Effect.promise(() =>
+      db.insert(mailRecipientSuppression).values({
+        accountId,
+        organizationId,
+        address,
+        reason: "hard_bounce",
+        sourceReportMessageId: null,
+        expiresAt: null,
+        createdAt,
+      })
+    );
+  });
+
 const healthEvents = (accountId: string) =>
   Effect.gen(function* () {
     const db = yield* Database;
@@ -118,6 +146,24 @@ it.layer(Live)("SendingHealth", (it) => {
           owner.userId,
           owner.organizationId
         );
+        yield* seedSuppression(
+          "macc_work",
+          owner.organizationId,
+          "gone@outlook.example",
+          new Date("1969-12-30T10:00:00Z")
+        );
+        yield* seedSuppression(
+          "macc_work",
+          owner.organizationId,
+          "left@acme.example",
+          new Date("1969-12-31T10:00:00Z")
+        );
+        yield* seedSuppression(
+          "macc_personal",
+          owner.organizationId,
+          "friend@old.example",
+          new Date("1969-12-31T12:00:00Z")
+        );
         const session = {
           organizationId: owner.organizationId,
           userId: owner.userId,
@@ -137,8 +183,40 @@ it.layer(Live)("SendingHealth", (it) => {
           ["dmarc", "good"],
           ["bounce_rate", "not_enough_data"],
           ["policy_rejections", "not_enough_data"],
-          ["ramp", "good"],
           ["postmaster", "not_applicable"],
+        ]);
+        expect(overview[1]?.ramps).toEqual([
+          {
+            mailbox: `ana@${DOMAIN}`,
+            week: 1,
+            weeks: 6,
+            sentToday: 0,
+            limitToday: 20,
+            held: false,
+            nextIncrease: { on: new Date("1970-01-08T09:00:00Z"), perDay: 24 },
+            endsOn: new Date("1970-02-12T09:00:00Z"),
+          },
+        ]);
+        expect(overview.map((entry) => entry.suppressed)).toEqual([
+          [
+            {
+              address: "friend@old.example",
+              mailbox: "ana@gmail.com",
+              suppressedAt: new Date("1969-12-31T12:00:00Z"),
+            },
+          ],
+          [
+            {
+              address: "left@acme.example",
+              mailbox: `ana@${DOMAIN}`,
+              suppressedAt: new Date("1969-12-31T10:00:00Z"),
+            },
+            {
+              address: "gone@outlook.example",
+              mailbox: `ana@${DOMAIN}`,
+              suppressedAt: new Date("1969-12-30T10:00:00Z"),
+            },
+          ],
         ]);
         expect(overview.map((entry) => entry.postmaster)).toEqual([
           undefined,

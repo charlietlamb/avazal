@@ -7,6 +7,8 @@ import {
   type HealthItem,
   hasCapability,
   type PostmasterSetup,
+  type RampProgress,
+  type SuppressedRecipient,
 } from "@avazal/schema/deliverability";
 import type { Session } from "@avazal/schema/mail";
 import { parseAddressList } from "@avazal/schema/recipient";
@@ -27,10 +29,11 @@ import {
 import { SendingDomainNotFound } from "../domain/errors";
 import { summarise } from "../domain/health";
 import { postmasterItem, postmasterSetup } from "../domain/postmaster";
-import { rampItem } from "../domain/ramp";
+import { rampProgress } from "../domain/ramp";
 import type { SendingDomain } from "../domain/records";
 import { DnsResolver } from "../ports/dns-resolver";
 import { DeliveryFailures } from "../repositories/delivery-failures";
+import { RecipientSuppressions } from "../repositories/recipient-suppressions";
 import { SendingDomains } from "../repositories/sending-domains";
 import { RampHistories } from "./ramp-histories";
 
@@ -64,6 +67,11 @@ export interface SendingHealthShape {
 export class SendingHealth extends Context.Tag(
   "@avazal/deliverability/SendingHealth"
 )<SendingHealth, SendingHealthShape>() {}
+
+interface Pacing {
+  readonly ramps: readonly RampProgress[];
+  readonly suppressed: readonly SuppressedRecipient[];
+}
 
 interface PostmasterView {
   readonly item: HealthItem;
@@ -117,13 +125,12 @@ const postmasterView = (
 const toHealth = (
   sending: SendingDomain,
   history: DeliveryHistory,
-  ramp: readonly HealthItem[],
+  pacing: Pacing,
   postmaster: PostmasterView | undefined
 ): DomainHealth => {
   const items = [
     ...sending.checks,
     ...deliveryItems(history),
-    ...ramp,
     ...(postmaster ? [postmaster.item] : []),
   ];
   const lastPolicyRejectionAt = lastPolicyRejection(history.failures);
@@ -131,6 +138,8 @@ const toHealth = (
     domain: sending.domain,
     state: summarise(items).state,
     items,
+    ramps: pacing.ramps,
+    suppressed: pacing.suppressed,
     checkedAt: sending.checkedAt,
     ...(lastPolicyRejectionAt === undefined ? {} : { lastPolicyRejectionAt }),
     ...(postmaster ? { postmaster: postmaster.setup } : {}),
@@ -153,6 +162,7 @@ export const SendingHealthLive = Layer.effect(
     const store = yield* MailStore;
     const failures = yield* DeliveryFailures;
     const ramps = yield* RampHistories;
+    const suppressions = yield* RecipientSuppressions;
 
     const historyOf = (accountIds: readonly MailAccountId[]) =>
       Effect.gen(function* () {
@@ -175,14 +185,14 @@ export const SendingHealthLive = Layer.effect(
         } satisfies DeliveryHistory;
       });
 
-    const rampItems = (
+    const pacingOf = (
       sending: SendingDomain,
       on: readonly SendingMailbox[],
       timeZone: string
     ) =>
       Effect.gen(function* () {
         const now = new Date(yield* Clock.currentTimeMillis);
-        const items = yield* Effect.forEach(on, (mailbox) =>
+        const progress = yield* Effect.forEach(on, (mailbox) =>
           Effect.map(
             ramps.history(
               {
@@ -193,10 +203,31 @@ export const SendingHealthLive = Layer.effect(
               },
               now
             ),
-            (history) => rampItem(history, now, mailbox.email)
+            (history) => rampProgress(history, now, mailbox.email)
           )
         );
-        return items.filter((item) => item !== undefined);
+        const emails = new Map(
+          on.map((mailbox) => [mailbox.id, mailbox.email])
+        );
+        const active = yield* suppressions.activeFor(
+          on.map((mailbox) => mailbox.id),
+          now
+        );
+        return {
+          ramps: progress.filter((ramp) => ramp !== undefined),
+          suppressed: active.flatMap((suppression) => {
+            const mailbox = emails.get(suppression.accountId);
+            return mailbox === undefined
+              ? []
+              : [
+                  {
+                    address: suppression.address,
+                    mailbox,
+                    suppressedAt: suppression.createdAt,
+                  },
+                ];
+          }),
+        } satisfies Pacing;
       });
 
     const healthOf = (
@@ -209,7 +240,7 @@ export const SendingHealthLive = Layer.effect(
         return toHealth(
           sending,
           yield* historyOf(on.map((mailbox) => mailbox.id)),
-          yield* rampItems(sending, on, timeZone),
+          yield* pacingOf(sending, on, timeZone),
           postmasterView(sending, on, viewer)
         );
       });
