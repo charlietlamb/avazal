@@ -77,11 +77,11 @@ No behaviour change. The new types and encoder replace the old ones under the ex
 
 ## Attachments (SEND-5)
 
-- [ ] Storage is an S3 bucket behind an `AttachmentStore` service with a LocalStack bucket for dev and tests. Uploads use presigned PUT URLs scoped to the organization, with a 25 MB per-message cap enforced on enqueue.
-- [ ] `OutgoingEmail.attachments` is `{ key, filename, contentType, size }`. `mime.ts` emits `multipart/mixed` with base64 parts and RFC 2231 filenames.
-- [ ] Gmail sends over 5 MB use the `upload/gmail/v1/users/me/messages/send?uploadType=multipart` endpoint. Evidence, adapter test against `gmail-fake` with a 10 MB file.
-- [ ] Forwarding includes the original attachments by reference without re-uploading when the provider supports it, otherwise copies them through the store.
-- [ ] Compose gets drag and drop and an attach button with progress, removal, and size errors. The Paper-first step is dropped, per the user; the From picker and attachments are built straight in the app.
+- [x] Storage is an S3 bucket behind an `AttachmentStore` service with a LocalStack bucket for dev and tests. Uploads use presigned PUT URLs scoped to the organization, with a 25 MB per-message cap enforced on enqueue.
+- [x] `OutgoingEmail.attachments` is `{ key, filename, contentType, size }`. `mime.ts` emits `multipart/mixed` with base64 parts and RFC 2231 filenames.
+- [x] Gmail sends over 5 MB use the `upload/gmail/v1/users/me/messages/send?uploadType=multipart` endpoint. Evidence, adapter test against `gmail-fake` with a 10 MB file.
+- [x] Forwarding includes the original attachments by reference without re-uploading when the provider supports it, otherwise copies them through the store. The app has no forward UI yet, so this ships as `ForwardAttachments.collect` with tests; the UI is in `TODO.md`.
+- [x] Compose gets drag and drop and an attach button with progress, removal, and size errors. The Paper-first step is dropped, per the user; the From picker and attachments are built straight in the app.
 
 ## Workspace domain check (SEND-6)
 
