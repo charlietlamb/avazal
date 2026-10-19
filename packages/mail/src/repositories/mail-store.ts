@@ -5,6 +5,7 @@ import {
   mailMessage,
   mailMessageBody,
   mailSyncState,
+  mailThread,
 } from "@avazal/db/schema";
 import {
   and,
@@ -16,6 +17,7 @@ import {
   isNull,
   lt,
   or,
+  sql,
 } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { type MailAccountId, MailAccountStatus } from "../domain/account";
