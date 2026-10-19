@@ -21,6 +21,73 @@ export const SenderOverride = Schema.Union(
 );
 export type SenderOverride = typeof SenderOverride.Type;
 
+export const SmartLabelId = Schema.TemplateLiteral("slbl_", Schema.String).pipe(
+  Schema.brand("SmartLabelId")
+);
+export type SmartLabelId = typeof SmartLabelId.Type;
+
+export const LabelColor = Schema.Literal(
+  "gray",
+  "red",
+  "orange",
+  "yellow",
+  "green",
+  "teal",
+  "blue",
+  "violet",
+  "pink"
+);
+export type LabelColor = typeof LabelColor.Type;
+
+export const MAX_SMART_LABELS = 10;
+
+const LabelName = Schema.Trim.pipe(
+  Schema.nonEmptyString(),
+  Schema.maxLength(32)
+);
+const LabelDescription = Schema.Trim.pipe(
+  Schema.nonEmptyString(),
+  Schema.maxLength(500)
+);
+
+export const SmartLabelInput = Schema.Struct({
+  name: LabelName,
+  description: LabelDescription,
+  color: LabelColor,
+});
+export type SmartLabelInput = typeof SmartLabelInput.Type;
+
+export class SmartLabel extends Schema.Class<SmartLabel>("SmartLabel")({
+  id: SmartLabelId,
+  ...SmartLabelInput.fields,
+}) {}
+
+export const LabelProbability = Schema.Struct({
+  labelId: SmartLabelId,
+  probability: Probability,
+});
+export type LabelProbability = typeof LabelProbability.Type;
+
+export const LabelPreviewMatch = Schema.Struct({
+  messageId: Schema.String,
+  threadId: Schema.String,
+  subject: Schema.String,
+  from: Schema.String,
+  probability: Probability,
+});
+export type LabelPreviewMatch = typeof LabelPreviewMatch.Type;
+
+export const LabelPreview = Schema.Struct({
+  scanned: Schema.Number,
+  matches: Schema.Array(LabelPreviewMatch),
+});
+export type LabelPreview = typeof LabelPreview.Type;
+
+export const ThreadLabelRequest = Schema.Struct({
+  apply: Schema.Boolean,
+});
+export type ThreadLabelRequest = typeof ThreadLabelRequest.Type;
+
 export class Classification extends Schema.Class<Classification>(
   "Classification"
 )({
@@ -29,6 +96,7 @@ export class Classification extends Schema.Class<Classification>(
   source: ClassificationSource,
   fromPerson: Schema.NullOr(Probability),
   needsReply: Schema.NullOr(Probability),
+  labels: Schema.Array(LabelProbability),
 }) {}
 
 export const Waiting = Schema.Struct({
@@ -47,6 +115,7 @@ export const ThreadRow = Schema.Struct({
   unread: Schema.Boolean,
   lastMessageAt: Schema.Date,
   tab: Tab,
+  labels: Schema.Array(SmartLabelId),
   waiting: Schema.optional(Waiting),
 });
 export type ThreadRow = typeof ThreadRow.Type;
