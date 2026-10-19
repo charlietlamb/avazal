@@ -14,7 +14,7 @@ export function AcceptInvite({
   const invitation = query.data;
   return (
     <main className="flex min-h-svh items-center justify-center bg-background px-4">
-      <section className="flex w-full max-w-[400px] flex-col gap-6 rounded-xl bg-panel p-6 shadow-panel">
+      <section className="panel-edge flex w-full max-w-[400px] flex-col gap-6 rounded-xl bg-panel p-6 shadow-panel">
         {invitation ? (
           <>
             <div className="flex flex-col gap-2">
