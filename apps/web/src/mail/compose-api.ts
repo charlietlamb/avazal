@@ -65,7 +65,9 @@ export const composeProblem = (error: unknown) => {
     return "Connect Gmail to write and send mail.";
   }
   if (problem?._tag === "InvalidRecipients") {
-    return `Gmail can't send to ${problem.invalid.join(", ")}.`;
+    return problem.invalid.length === 0
+      ? "Add a recipient."
+      : `Gmail can't send to ${problem.invalid.join(", ")}.`;
   }
   return isNotFound(error) ? "This draft is gone." : null;
 };
