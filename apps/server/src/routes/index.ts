@@ -10,12 +10,22 @@ const isAuthPath = (pathname: string) =>
 const isApiPath = (pathname: string) =>
   pathname.startsWith("/v1/mail/") || pathname.startsWith("/webhooks/");
 
+export type DevRoutes = Readonly<
+  Record<string, (request: Request) => Promise<Response>>
+>;
+
 export const route = (
   request: Request,
   auth: AuthInstance,
-  api: ApiHandler
+  api: ApiHandler,
+  devRoutes: DevRoutes
 ) => {
   const { pathname } = new URL(request.url);
+  const devRoute = devRoutes[pathname];
+
+  if (devRoute && request.method === "POST") {
+    return devRoute(request);
+  }
 
   if (pathname === "/healthz" || pathname === "/v1/health") {
     return handleHealth();

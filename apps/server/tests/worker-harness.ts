@@ -32,6 +32,7 @@ import { TestDatabase } from "@avazal/testing/test-database";
 import { FetchHttpClient } from "@effect/platform";
 import { asc, eq } from "drizzle-orm";
 import { Effect, Layer, Option, Redacted } from "effect";
+import { DevSandbox, type DevSandboxShape } from "../src/dev/dev-sandbox";
 import { MailLive, MailProviderLive } from "../src/mail-live";
 import { MailWorkerLive } from "../src/worker/worker-live";
 
@@ -111,15 +112,20 @@ const AiHarness = Layer.mergeAll(
   Layer.provideMerge(ReadyMessagesNoop)
 );
 
-export const ServicesHarness = MailLive.pipe(
-  Layer.provideMerge(AiHarness),
-  Layer.provideMerge(MailProviderLive),
-  Layer.provideMerge(Infrastructure)
-);
+const servicesHarness = (sandbox: DevSandboxShape) =>
+  MailLive.pipe(
+    Layer.provideMerge(AiHarness),
+    Layer.provideMerge(MailProviderLive),
+    Layer.provideMerge(Infrastructure),
+    Layer.provideMerge(Layer.succeed(DevSandbox, sandbox))
+  );
 
-export const WorkerHarness = MailWorkerLive.pipe(
-  Layer.provideMerge(ServicesHarness)
-);
+export const ServicesHarness = servicesHarness({ enabled: false });
+
+export const workerHarness = (sandbox: DevSandboxShape) =>
+  MailWorkerLive.pipe(Layer.provideMerge(servicesHarness(sandbox)));
+
+export const WorkerHarness = workerHarness({ enabled: false });
 
 export const wait = (millis: number) =>
   Effect.promise(() => new Promise((resolve) => setTimeout(resolve, millis)));

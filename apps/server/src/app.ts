@@ -12,9 +12,11 @@ import { FetchHttpClient } from "@effect/platform";
 import { Context, Effect, Layer } from "effect";
 import { AiLive } from "./ai-live";
 import { ServerConfig, ServerConfigLive } from "./config";
+import { DevSandbox, DevSandboxLive } from "./dev/dev-sandbox";
 import { MailLive, MailProviderLive } from "./mail-live";
-import { route } from "./routes";
+import { type DevRoutes, route } from "./routes";
 import { makeApiHandler } from "./routes/api";
+import { DEV_SIGN_IN_PATH, makeDevSignIn } from "./routes/dev/sign-in";
 import { PushVerifierLive } from "./routes/webhooks/push-verifier";
 import { WorkerLive } from "./worker/worker-live";
 
@@ -25,10 +27,18 @@ export class HttpServer extends Context.Tag("@avazal/server/HttpServer")<
 
 const IDLE_TIMEOUT_SECONDS = 120;
 
+const makeDevRoutes = Effect.gen(function* () {
+  const routes: DevRoutes = (yield* DevSandbox).enabled
+    ? { [DEV_SIGN_IN_PATH]: yield* makeDevSignIn }
+    : {};
+  return routes;
+});
+
 export const makeFetch = Effect.gen(function* () {
   const auth = yield* Auth;
   const api = yield* makeApiHandler;
-  return (request: Request) => route(request, auth, api);
+  const devRoutes = yield* makeDevRoutes;
+  return (request: Request) => route(request, auth, api, devRoutes);
 });
 
 const HttpServerLive = Layer.scoped(
@@ -65,7 +75,8 @@ const InfrastructureLive = Layer.mergeAll(
   FetchHttpClient.layer,
   JobQueueSqs.pipe(Layer.provide(JobQueueConfigLive)),
   Layer.succeed(OrganizationSeeder, { seed: async () => undefined }),
-  PushVerifierLive
+  PushVerifierLive,
+  DevSandboxLive
 ).pipe(Layer.provideMerge(SqsClientLive));
 
 const AppLive = Layer.mergeAll(
