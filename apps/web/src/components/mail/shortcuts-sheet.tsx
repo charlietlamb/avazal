@@ -6,6 +6,7 @@ import {
   SheetTitle,
 } from "@avazal/ui/components/ui/sheet";
 import { cn } from "@avazal/ui/lib/utils";
+import { useRef } from "react";
 import { ShortcutsGroup } from "@/components/mail/shortcuts-group";
 import { SCRIM_BACKDROP } from "@/mail/command-menu-styles";
 import { useMailUi } from "@/mail/use-mail-ui";
@@ -14,6 +15,7 @@ const GROUPS = ["Navigate", "Thread", "Compose", "App"] as const;
 
 export function ShortcutsSheet() {
   const { state, dispatch } = useMailUi();
+  const list = useRef<HTMLDivElement>(null);
   const close = () => dispatch({ type: "overlay", overlay: "none" });
   return (
     <Sheet
@@ -29,6 +31,7 @@ export function ShortcutsSheet() {
           "gap-0 border-0 bg-raised shadow-menu sm:data-[side=right]:w-[360px] sm:data-[side=right]:rounded-xl sm:data-[side=right]:border-0",
           SCRIM_BACKDROP
         )}
+        initialFocus={list}
         showCloseButton={false}
         side="right"
       >
@@ -48,7 +51,11 @@ export function ShortcutsSheet() {
         <SheetDescription className="sr-only">
           Every keyboard shortcut in mail, grouped by where it works
         </SheetDescription>
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-3">
+        <div
+          className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-3 outline-none"
+          ref={list}
+          tabIndex={-1}
+        >
           {GROUPS.map((group) => (
             <ShortcutsGroup group={group} key={group} />
           ))}
