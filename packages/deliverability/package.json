@@ -1,0 +1,32 @@
+{
+  "name": "@avazal/deliverability",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./health": "./src/domain/health.ts",
+    "./rate": "./src/domain/rate.ts",
+    "./records": "./src/domain/records.ts",
+    "./delivery-failures": "./src/repositories/delivery-failures.ts",
+    "./recipient-suppressions": "./src/repositories/recipient-suppressions.ts",
+    "./sending-domains": "./src/repositories/sending-domains.ts"
+  },
+  "scripts": {
+    "build": "tsc --project tsconfig.json --noEmit",
+    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'"
+  },
+  "dependencies": {
+    "@avazal/db": "workspace:*",
+    "@avazal/mail": "workspace:*",
+    "@avazal/schema": "workspace:*",
+    "drizzle-orm": "catalog:",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@avazal/testing": "workspace:*",
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

@@ -14,6 +14,7 @@ import { session } from "./schema/auth/sessions";
 import { user } from "./schema/auth/users";
 import { verification } from "./schema/auth/verifications";
 import { mailAccount } from "./schema/mail/accounts";
+import { mailDeliveryFailure } from "./schema/mail/delivery-failures";
 import { mailEvent } from "./schema/mail/events";
 import { mailLabel } from "./schema/mail/labels";
 import { mailMessageBody } from "./schema/mail/message-bodies";
@@ -21,6 +22,8 @@ import { mailMessageLabel } from "./schema/mail/message-labels";
 import { mailMessage } from "./schema/mail/messages";
 import { mailOutbox } from "./schema/mail/outbox";
 import { mailPendingChange } from "./schema/mail/pending-changes";
+import { mailRecipientSuppression } from "./schema/mail/recipient-suppressions";
+import { mailSendingDomain } from "./schema/mail/sending-domains";
 import { mailSyncState } from "./schema/mail/sync-states";
 import { mailThread } from "./schema/mail/threads";
 
@@ -40,6 +43,7 @@ export { session } from "./schema/auth/sessions";
 export { user } from "./schema/auth/users";
 export { verification } from "./schema/auth/verifications";
 export { mailAccount } from "./schema/mail/accounts";
+export { mailDeliveryFailure } from "./schema/mail/delivery-failures";
 export { mailEvent } from "./schema/mail/events";
 export { mailLabel } from "./schema/mail/labels";
 export { mailMessageBody } from "./schema/mail/message-bodies";
@@ -47,6 +51,8 @@ export { mailMessageLabel } from "./schema/mail/message-labels";
 export { mailMessage } from "./schema/mail/messages";
 export { mailOutbox } from "./schema/mail/outbox";
 export { mailPendingChange } from "./schema/mail/pending-changes";
+export { mailRecipientSuppression } from "./schema/mail/recipient-suppressions";
+export { mailSendingDomain } from "./schema/mail/sending-domains";
 export { mailSyncState } from "./schema/mail/sync-states";
 export { mailThread } from "./schema/mail/threads";
 
@@ -66,6 +72,9 @@ export const schema = {
   mailMessageLabel,
   mailPendingChange,
   mailOutbox,
+  mailDeliveryFailure,
+  mailRecipientSuppression,
+  mailSendingDomain,
   mailSyncState,
   mailThread,
   mailClassification,

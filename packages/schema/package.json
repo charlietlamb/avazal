@@ -10,6 +10,7 @@
     "./mail-settings": "./src/mail-settings.ts",
     "./organization": "./src/organization.ts",
     "./mail-ai": "./src/mail-ai.ts",
+    "./deliverability": "./src/deliverability.ts",
     "./errors": "./src/errors.ts",
     "./outbox": "./src/outbox.ts",
     "./outbox-api": "./src/outbox-api.ts",

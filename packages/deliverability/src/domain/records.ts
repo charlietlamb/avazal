@@ -1,0 +1,47 @@
+import { MailAccountId } from "@avazal/mail/account";
+import { HealthItem } from "@avazal/schema/deliverability";
+import { OutboxId } from "@avazal/schema/outbox";
+import { Schema } from "effect";
+
+export const FailureClass = Schema.Literal("hard", "soft", "policy");
+export type FailureClass = typeof FailureClass.Type;
+
+export const DeliveryFailure = Schema.Struct({
+  reportMessageId: Schema.String,
+  recipient: Schema.String,
+  accountId: MailAccountId,
+  organizationId: Schema.String,
+  outboxId: Schema.NullOr(OutboxId),
+  sentMessageId: Schema.NullOr(Schema.String),
+  statusCode: Schema.String,
+  class: FailureClass,
+  receiver: Schema.String,
+  diagnostic: Schema.NullOr(Schema.String),
+  reportedAt: Schema.DateFromSelf,
+});
+export type DeliveryFailure = typeof DeliveryFailure.Type;
+
+export const SuppressionReason = Schema.Literal("hard_bounce");
+export type SuppressionReason = typeof SuppressionReason.Type;
+
+export const RecipientSuppression = Schema.Struct({
+  accountId: MailAccountId,
+  address: Schema.String,
+  organizationId: Schema.String,
+  reason: SuppressionReason,
+  sourceReportMessageId: Schema.NullOr(Schema.String),
+  expiresAt: Schema.NullOr(Schema.DateFromSelf),
+  createdAt: Schema.DateFromSelf,
+});
+export type RecipientSuppression = typeof RecipientSuppression.Type;
+
+export const DomainChecks = Schema.Array(HealthItem);
+export type DomainChecks = typeof DomainChecks.Type;
+
+export const SendingDomain = Schema.Struct({
+  organizationId: Schema.String,
+  domain: Schema.String,
+  checks: DomainChecks,
+  checkedAt: Schema.DateFromSelf,
+});
+export type SendingDomain = typeof SendingDomain.Type;

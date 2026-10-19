@@ -1,0 +1,130 @@
+import { Schema } from "effect";
+
+export const HealthState = Schema.Literal(
+  "good",
+  "watch",
+  "action",
+  "not_enough_data",
+  "not_applicable"
+);
+export type HealthState = typeof HealthState.Type;
+
+export const HealthItemId = Schema.Literal(
+  "managed_by_google",
+  "spf",
+  "dkim",
+  "dmarc",
+  "bounce_rate",
+  "policy_rejections",
+  "ramp",
+  "postmaster"
+);
+export type HealthItemId = typeof HealthItemId.Type;
+
+export const DnsRecord = Schema.Struct({
+  type: Schema.Literal("TXT"),
+  host: Schema.String,
+  value: Schema.String,
+});
+export type DnsRecord = typeof DnsRecord.Type;
+
+export const HealthFix = Schema.Struct({
+  summary: Schema.String,
+  record: Schema.optional(DnsRecord),
+});
+export type HealthFix = typeof HealthFix.Type;
+
+export const HealthItem = Schema.Struct({
+  id: HealthItemId,
+  state: HealthState,
+  title: Schema.String,
+  detail: Schema.String,
+  evidence: Schema.String,
+  fix: Schema.optional(HealthFix),
+});
+export type HealthItem = typeof HealthItem.Type;
+
+export const DomainHealth = Schema.Struct({
+  domain: Schema.String,
+  state: HealthState,
+  items: Schema.Array(HealthItem),
+  checkedAt: Schema.Date,
+});
+export type DomainHealth = typeof DomainHealth.Type;
+
+export const BlockId = Schema.Literal(
+  "recipient_suppressed",
+  "recipient_domain_unreachable",
+  "sender_auth_failing",
+  "send_limit_reached",
+  "blocked_attachment",
+  "unsafe_link"
+);
+export type BlockId = typeof BlockId.Type;
+
+export const WarningId = Schema.Literal(
+  "recent_policy_rejections",
+  "url_shortener",
+  "mismatched_link",
+  "hidden_text",
+  "fake_reply",
+  "many_recipients"
+);
+export type WarningId = typeof WarningId.Type;
+
+export const SendBlock = Schema.Struct({
+  id: BlockId,
+  message: Schema.String,
+  overridable: Schema.Boolean,
+});
+export type SendBlock = typeof SendBlock.Type;
+
+export const SendWarning = Schema.Struct({
+  id: WarningId,
+  message: Schema.String,
+});
+export type SendWarning = typeof SendWarning.Type;
+
+export const SendSlot = Schema.Struct({
+  sendAt: Schema.Date,
+});
+export type SendSlot = typeof SendSlot.Type;
+
+export const SendVerdict = Schema.Struct({
+  blocks: Schema.Array(SendBlock),
+  warnings: Schema.Array(SendWarning),
+  slot: Schema.optional(SendSlot),
+});
+export type SendVerdict = typeof SendVerdict.Type;
+
+export const Capability = Schema.Literal("mail", "postmaster");
+export type Capability = typeof Capability.Type;
+
+const IDENTITY_SCOPES = ["openid", "email"] as const;
+
+const CAPABILITY_SCOPES: Record<Capability, readonly string[]> = {
+  mail: ["https://www.googleapis.com/auth/gmail.modify"],
+  postmaster: [
+    "https://www.googleapis.com/auth/postmaster.domain",
+    "https://www.googleapis.com/auth/postmaster.traffic.readonly",
+  ],
+};
+
+const SCOPE_SEPARATOR = /[\s,]+/;
+
+export const scopesFor = (
+  capabilities: readonly Capability[]
+): readonly string[] => [
+  ...new Set([
+    ...IDENTITY_SCOPES,
+    ...capabilities.flatMap((capability) => CAPABILITY_SCOPES[capability]),
+  ]),
+];
+
+export const hasCapability = (
+  scope: string | null,
+  capability: Capability
+): boolean => {
+  const granted = new Set((scope ?? "").split(SCOPE_SEPARATOR));
+  return CAPABILITY_SCOPES[capability].every((needed) => granted.has(needed));
+};

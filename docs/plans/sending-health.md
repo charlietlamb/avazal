@@ -32,16 +32,16 @@ Same conventions as `docs/plans/gmail-sync.md` and `docs/plans/mail-send.md`. On
 
 No user-visible change.
 
-- [ ] Create `packages/deliverability` with `src/domain`, `src/ports`, `src/repositories`, `src/services`, and `tests`, its `package.json` exports per module, no barrels. Add it to the workspace, `turbo.json`, and `knip`. Evidence, `bun run knip` clean.
-- [ ] `packages/schema/src/deliverability.ts`: `HealthState` literal, `HealthItem` (`id`, `state`, `title`, `detail`, `evidence`, `fix?`), `DomainHealth` (`domain`, `state`, `items`, `checkedAt`), `SendVerdict` (`blocks`, `warnings`, `slot?`), and `Capability` (`mail | postmaster`) with `scopesFor(capabilities)` and `hasCapability(scope, capability)`. Types derive with `typeof X.Type`. Evidence, schema unit tests.
-- [ ] `worstOf(states)` and `summarise(items)` are pure with table tests, including that `not_enough_data` never rolls up to `good`.
-- [ ] Bounded rates use a Wilson interval helper. `good` only when the upper bound is below the threshold. Evidence, table tests for 0 of 50, 1 of 212, 10 of 10.
-- [ ] Migration adds three tables in `packages/db/src/schema/mail/`, registered in `schema.ts`:
+- [x] Create `packages/deliverability` with `src/domain`, `src/ports`, `src/repositories`, `src/services`, and `tests`, its `package.json` exports per module, no barrels. Add it to the workspace, `turbo.json`, and `knip`. Evidence, `bun run knip` clean.
+- [x] `packages/schema/src/deliverability.ts`: `HealthState` literal, `HealthItem` (`id`, `state`, `title`, `detail`, `evidence`, `fix?`), `DomainHealth` (`domain`, `state`, `items`, `checkedAt`), `SendVerdict` (`blocks`, `warnings`, `slot?`), and `Capability` (`mail | postmaster`) with `scopesFor(capabilities)` and `hasCapability(scope, capability)`. Types derive with `typeof X.Type`. Evidence, schema unit tests.
+- [x] `worstOf(states)` and `summarise(items)` are pure with table tests, including that `not_enough_data` never rolls up to `good`.
+- [x] Bounded rates use a Wilson interval helper. `good` only when the upper bound is below the threshold. Evidence, table tests for 0 of 50, 1 of 212, 10 of 10.
+- [x] Migration adds three tables in `packages/db/src/schema/mail/`, registered in `schema.ts`:
   - `mail_delivery_failures` keyed by (`report_message_id`, `recipient`), with `account_id`, `organization_id`, `outbox_id` nullable, `sent_message_id` nullable, `status_code`, `class` (`hard | soft | policy`), `receiver`, `diagnostic`, `reported_at`.
   - `mail_recipient_suppressions` keyed by (`account_id`, `address`), with `reason`, `source_report_message_id`, `expires_at` nullable, `created_at`.
   - `mail_sending_domains` keyed by (`organization_id`, `domain`), with `checks jsonb`, `postmaster jsonb` nullable, `checked_at`.
   - jsonb columns encode with `Schema.encodeSync` and decode whole rows with `Schema.decodeUnknownSync`, like `packages/mail/src/repositories/outbox.ts`.
-- [ ] One repository per table under `packages/deliverability/src/repositories/`, returning `Option`.
+- [x] One repository per table under `packages/deliverability/src/repositories/`, returning `Option`.
 
 ## Domain health check (SH-1)
 
@@ -133,3 +133,15 @@ Absorbs SEND-6.
 
 - [ ] Add the Postmaster scopes to the OAuth consent screen and the verification submission once SH-6 confirms them.
 - [ ] Create a Web Risk API key in the Google Cloud project and add `WEB_RISK_API_KEY` to Infisical and Secrets Manager.
+
+## Appendix. Build notes
+
+Decisions made while building, where the code or the platform forced a shape the body does not name.
+
+- Branches are `feat/sending-health-0` to `feat/sending-health-6`, one per section, each landed on `main` as it goes green.
+- SH-0. The workspace glob `packages/*`, turbo's root tasks, and knip's workspace detection pick up `@avazal/deliverability` with no config edits. `bun run knip` is clean.
+- SH-0. `HealthItem.evidence` is a display string, such as the record found or "3 of 212 in 30 days". `fix` is `{ summary, record? }` with `record` the exact `TXT` host and value to publish.
+- SH-0. `SendVerdict.blocks` carry `overridable`, so a block that allows "Send anyway" and a hard block share one shape. `slot` is `{ sendAt }`.
+- SH-0. `scopesFor` always adds `openid` and `email`. `hasCapability` checks only the capability's API scopes, because Google echoes identity scopes as `userinfo.email` rather than `email`.
+- SH-0. `rateState(count, total, threshold)` is `good` only when the Wilson upper bound is below the threshold, `action` when the lower bound reaches it, `watch` when the observed rate reaches it, and `not_enough_data` otherwise.
+- SH-0. `mail_sending_domains.checks` stores the DNS `HealthItem`s. `postmaster` gets its schema in SH-6.
