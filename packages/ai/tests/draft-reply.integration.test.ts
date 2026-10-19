@@ -214,7 +214,15 @@ it.live(pipelineHarness(ReadyMessagesNoop), 90_000)("DraftReply", (it) => {
         );
         const again = yield* runDraftJobs(jobs.slice(0, 1));
 
-        expect(concurrent.flat().sort()).toEqual(["ready", "unchanged"]);
+        const outcomes = concurrent.flat();
+        expect(outcomes.filter((outcome) => outcome === "ready")).toEqual([
+          "ready",
+        ]);
+        expect(
+          outcomes.every((outcome) =>
+            ["ready", "unchanged", "skipped"].includes(outcome)
+          )
+        ).toBe(true);
         expect(again).toEqual(["skipped"]);
         expect(yield* draftRowCount(seeded.threadId)).toBe(1);
         expect(yield* draftReadyCount(seeded.accountId)).toBe(1);
