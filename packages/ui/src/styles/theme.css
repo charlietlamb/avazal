@@ -191,13 +191,13 @@
   --destructive: oklch(0.577 0.245 27.325);
   --border: var(--border-line);
   --input: var(--ring-line);
-  --ring: var(--ink-faint);
+  --ring: var(--brand-text);
   --sidebar: var(--background);
   --sidebar-foreground: var(--ink-secondary);
   --sidebar-accent: rgb(15 23 42 / 4.5%);
   --sidebar-accent-foreground: var(--ink);
   --sidebar-border: var(--border-line);
-  --sidebar-ring: var(--ink-faint);
+  --sidebar-ring: color-mix(in oklch, var(--brand-text) 45%, transparent);
   --success: var(--category-customers);
   --warning: var(--category-needs-reply);
   --alpha-4: rgb(15 23 42 / 4%);
