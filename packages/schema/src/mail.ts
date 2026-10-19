@@ -6,6 +6,7 @@ import {
   HttpApiSchema,
 } from "@effect/platform";
 import { Context, Schema } from "effect";
+import { NoOrganization, RateLimited, ReconnectRequired } from "./errors";
 import {
   AiSettings,
   ComposeCreate,
@@ -39,7 +40,10 @@ export class CurrentSession extends Context.Tag(
 
 export class Authentication extends HttpApiMiddleware.Tag<Authentication>()(
   "Authentication",
-  { failure: HttpApiError.Unauthorized, provides: CurrentSession }
+  {
+    failure: Schema.Union(HttpApiError.Unauthorized, NoOrganization),
+    provides: CurrentSession,
+  }
 ) {}
 
 export const MailHint = Schema.Struct({
@@ -122,6 +126,8 @@ export class InboxApi extends HttpApiGroup.make("inbox")
       .setPath(Schema.Struct({ threadId: Schema.String }))
       .addSuccess(HttpApiSchema.NoContent)
       .addError(HttpApiError.NotFound)
+      .addError(ReconnectRequired)
+      .addError(RateLimited)
   )
   .add(
     HttpApiEndpoint.put("senderOverride", "/v1/mail/senders/:email/override")

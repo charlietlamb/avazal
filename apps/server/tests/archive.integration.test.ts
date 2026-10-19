@@ -1,10 +1,13 @@
 import { expect } from "bun:test";
 import { Auth } from "@avazal/auth";
+import { Database } from "@avazal/db/client";
+import { account } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/gmail-fake";
 import type { MailAccountId } from "@avazal/mail/account";
 import { NotifyMailbox } from "@avazal/mail/notify-mailbox";
 import { browserSession, signUp } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
+import { eq } from "drizzle-orm";
 import { Effect } from "effect";
 import { ApiHarness, apiClient } from "./api-client";
 import {
@@ -148,6 +151,23 @@ it.live(ApiHarness, 60_000)("archive", (it) => {
         const afterSync = yield* subjects;
 
         expect(afterSync).toEqual(["Keep me", "Keep me"]);
+
+        const keep = yield* threadIdOf("Keep me");
+        const db = yield* Database;
+        yield* Effect.promise(() =>
+          db.delete(account).where(eq(account.providerId, "gmail"))
+        );
+        const revoked = yield* call(`/v1/mail/threads/${keep}/archive`, {
+          method: "POST",
+        });
+
+        expect(revoked).toEqual({
+          status: 409,
+          body: {
+            _tag: "ReconnectRequired",
+            message: "Gmail needs reconnecting",
+          },
+        });
       }).pipe(Effect.scoped)
   );
 });

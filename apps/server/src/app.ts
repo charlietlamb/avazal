@@ -10,10 +10,11 @@ import { GmailConfigLive } from "@avazal/gmail/config";
 import { GmailQuotaLive } from "@avazal/gmail/quota";
 import { JobQueueConfigLive, JobQueueSqs, SqsClientLive } from "@avazal/jobs";
 import { FetchHttpClient } from "@effect/platform";
-import { Context, Effect, Layer } from "effect";
+import { Context, Effect, Layer, Runtime } from "effect";
 import { AiLive } from "./ai-live";
 import { ServerConfig, ServerConfigLive } from "./config";
 import { DevSandbox, DevSandboxLive } from "./dev/dev-sandbox";
+import { unhandledResponse } from "./http/error-envelope";
 import { MailLive, MailProviderLive } from "./mail-live";
 import { type DevRoutes, route } from "./routes";
 import { makeApiHandler } from "./routes/api";
@@ -47,16 +48,21 @@ const HttpServerLive = Layer.scoped(
   Effect.gen(function* () {
     const config = yield* ServerConfig;
     const fetch = yield* makeFetch;
+    const runtime = yield* Effect.runtime<never>();
     const server = yield* Effect.acquireRelease(
       Effect.sync(() =>
         Bun.serve({
           fetch,
+          error: (error) => Runtime.runSync(runtime)(unhandledResponse(error)),
           hostname: config.host,
           port: config.port,
           idleTimeout: IDLE_TIMEOUT_SECONDS,
         })
       ),
-      (server) => Effect.sync(() => server.stop(true))
+      (server) =>
+        Effect.promise(() => server.stop(true)).pipe(
+          Effect.zipRight(Effect.logInfo("server stopped"))
+        )
     );
 
     yield* Effect.logInfo(

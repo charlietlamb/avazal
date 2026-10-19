@@ -9,7 +9,8 @@
     "./mail": "./src/mail.ts",
     "./mail-settings": "./src/mail-settings.ts",
     "./organization": "./src/organization.ts",
-    "./mail-ai": "./src/mail-ai.ts"
+    "./mail-ai": "./src/mail-ai.ts",
+    "./errors": "./src/errors.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",

@@ -9,6 +9,7 @@ import type {
 } from "@avazal/schema/mail-ai";
 import { HttpApiError } from "@effect/platform";
 import { Effect } from "effect";
+import { providerFailure } from "../../http/provider-errors";
 
 const MAX_THREADS = 500;
 
@@ -55,7 +56,7 @@ export const archiveThread = ({ path }: ThreadRequest) =>
     const session = yield* CurrentSession;
     const archived = yield* (yield* ArchiveThread)
       .archive(session.organizationId, path.threadId)
-      .pipe(Effect.orDie);
+      .pipe(Effect.catchAll(providerFailure));
     if (!archived) {
       return yield* new HttpApiError.NotFound();
     }

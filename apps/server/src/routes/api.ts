@@ -1,13 +1,13 @@
+import { MembershipLive } from "@avazal/auth/membership";
 import { AvazalApi } from "@avazal/schema/avazal-api";
 import {
   HttpApiBuilder,
   HttpApp,
-  HttpMiddleware,
   type HttpRouter,
   HttpServer,
-  HttpServerRequest,
 } from "@effect/platform";
-import { Cause, Effect, Layer } from "effect";
+import { Effect, Layer } from "effect";
+import { errorEnvelope } from "../http/error-envelope";
 import { AuthenticationLive } from "./mail/authentication";
 import {
   createCompose,
@@ -125,26 +125,11 @@ const ApiLive = Layer.mergeAll(
         WebhooksLive
       )
     ),
-    Layer.provide(AuthenticationLive)
+    Layer.provide(AuthenticationLive.pipe(Layer.provide(MembershipLive)))
   ),
   HttpServer.layerContext,
   HttpApiBuilder.Router.Live,
   HttpApiBuilder.Middleware.layer
-);
-
-const logFailures = HttpMiddleware.make((app) =>
-  Effect.tapErrorCause(app, (cause) =>
-    Cause.isInterruptedOnly(cause)
-      ? Effect.void
-      : Effect.flatMap(HttpServerRequest.HttpServerRequest, (request) =>
-          Effect.logError("http request failed", cause).pipe(
-            Effect.annotateLogs({
-              method: request.method,
-              url: request.url,
-            })
-          )
-        )
-  )
 );
 
 export const makeApiHandler = Effect.gen(function* () {
@@ -153,7 +138,7 @@ export const makeApiHandler = Effect.gen(function* () {
     const app = yield* HttpApiBuilder.httpApp;
     const runtime =
       yield* Effect.runtime<HttpRouter.HttpRouter.DefaultServices>();
-    return HttpApp.toWebHandlerRuntime(runtime)(app, logFailures);
+    return HttpApp.toWebHandlerRuntime(runtime)(errorEnvelope(app));
   }).pipe(Effect.provide(context));
 });
 
