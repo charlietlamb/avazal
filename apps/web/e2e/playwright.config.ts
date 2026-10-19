@@ -26,6 +26,9 @@ export default defineConfig({
     baseURL: webUrl,
     viewport: { width: 1440, height: 1000 },
     contextOptions: { reducedMotion: "reduce" },
+    launchOptions: {
+      args: ["--disable-gpu", "--disable-webgl", "--disable-3d-apis"],
+    },
     storageState: AUTH_STATE,
     trace: "retain-on-failure",
     reducedMotion: "reduce",

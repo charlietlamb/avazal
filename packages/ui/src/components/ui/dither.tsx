@@ -6,6 +6,8 @@ import {
   type DitherPreset,
 } from "@avazal/ui/lib/dither-presets";
 import { cn } from "@avazal/ui/lib/utils";
+import { useReducedMotion } from "@avazal/ui/hooks/use-reduced-motion";
+import { useWebGl } from "@avazal/ui/hooks/use-webgl";
 import { useTheme } from "next-themes";
 import type { CSSProperties } from "react";
 
@@ -38,6 +40,8 @@ export function Dither({
   readonly preset?: DitherPreset;
 }) {
   const { resolvedTheme } = useTheme();
+  const still = useReducedMotion();
+  const webGl = useWebGl();
   const tint = preset.tints?.[resolvedTheme === "dark" ? "dark" : "light"];
 
   return (
@@ -53,7 +57,9 @@ export function Dither({
         opacity: tint?.opacity ?? preset.opacity,
       }}
     >
-      {preset.layers.map((layer, index) => (
+      {still || !webGl
+        ? null
+        : preset.layers.map((layer, index) => (
         <DitherField
           className="inset-0"
           color={tint?.color}
@@ -66,7 +72,7 @@ export function Dither({
           style={maskOf(layer)}
           type={layer.type}
         />
-      ))}
+          ))}
     </div>
   );
 }

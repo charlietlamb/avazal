@@ -70,6 +70,7 @@ test("first load of a label view does not shift", async ({ page }) => {
 
 test("the landing page does not shift", async ({ browser }) => {
   const context = await browser.newContext({
+    reducedMotion: "reduce",
     storageState: { cookies: [], origins: [] },
   });
   const page = await context.newPage();
