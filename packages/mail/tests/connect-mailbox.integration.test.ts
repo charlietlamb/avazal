@@ -1,0 +1,129 @@
+import { expect } from "bun:test";
+import { Database } from "@avazal/db/client";
+import { account, mailAccount } from "@avazal/db/schema";
+import { GmailFake } from "@avazal/gmail-fake";
+import { signUpWithOrganization } from "@avazal/testing/auth-session";
+import { it } from "@avazal/testing/effect-test";
+import { eq } from "drizzle-orm";
+import { Effect } from "effect";
+import type { MailAccountId } from "../src/domain/account";
+import { MailAccounts } from "../src/repositories/mail-accounts";
+import { MailTokens } from "../src/services/mail-tokens";
+import { AuthHarness, browser, linkGmail, WEB_URL } from "./auth-harness";
+
+const rows = Effect.flatMap(Database, (db) =>
+  Effect.promise(async () => ({
+    accounts: await db
+      .select({
+        id: account.id,
+        accountId: account.accountId,
+        accessToken: account.accessToken,
+        refreshToken: account.refreshToken,
+      })
+      .from(account)
+      .where(eq(account.providerId, "gmail")),
+    mailboxes: await db
+      .select({
+        id: mailAccount.id,
+        authAccountId: mailAccount.authAccountId,
+        email: mailAccount.email,
+        status: mailAccount.status,
+        statusReason: mailAccount.statusReason,
+      })
+      .from(mailAccount),
+  }))
+);
+
+it.live(AuthHarness)("Better Auth gmail connection", (it) => {
+  it.effect("links, re-links, degrades on a revoked grant, and unlinks", () =>
+    Effect.gen(function* () {
+      const fake = yield* GmailFake;
+      const mailboxes = yield* MailAccounts;
+      const tokens = yield* MailTokens;
+      const db = yield* Database;
+      const session = yield* browser;
+      yield* signUpWithOrganization(session, "owner@acme.test");
+
+      const first = yield* linkGmail(session);
+      const linked = yield* rows;
+      const mailboxId = linked.mailboxes[0]?.id as MailAccountId;
+
+      expect(first.authorize.searchParams.get("scope")).toBe(
+        "openid email https://www.googleapis.com/auth/gmail.modify"
+      );
+      expect(first.authorize.searchParams.get("access_type")).toBe("offline");
+      expect(first.authorize.searchParams.get("prompt")).toBe("consent");
+      expect(first.authorize.searchParams.get("code_challenge_method")).toBe(
+        "S256"
+      );
+      expect(first.callback.status).toBe(302);
+      expect(first.callback.headers.get("location")).toBe(`${WEB_URL}/inbox`);
+      expect(linked.accounts.map((row) => row.accountId)).toEqual([
+        fake.subject,
+      ]);
+      expect(linked.accounts[0]?.accessToken?.includes("fake-access")).toBe(
+        false
+      );
+      expect(linked.accounts[0]?.refreshToken?.includes("fake-refresh")).toBe(
+        false
+      );
+      expect(
+        linked.mailboxes.map(({ authAccountId, email, status }) => ({
+          authAccountId,
+          email,
+          status,
+        }))
+      ).toEqual([
+        {
+          authAccountId: linked.accounts[0]?.id ?? "",
+          email: "owner@example.com",
+          status: "Connecting",
+        },
+      ]);
+
+      yield* linkGmail(session);
+      const relinked = yield* rows;
+
+      expect(relinked.accounts.length).toBe(1);
+      expect(relinked.mailboxes.map((row) => row.id)).toEqual([mailboxId]);
+
+      for (const signal of ["BackfillStarted", "BackfillCompleted"] as const) {
+        yield* mailboxes.applySignal(mailboxId, { _tag: signal }, new Date());
+      }
+      yield* Effect.promise(() =>
+        db
+          .update(account)
+          .set({ accessTokenExpiresAt: new Date(0) })
+          .where(eq(account.providerId, "gmail"))
+      );
+      yield* fake.revokeToken();
+      const failure = yield* Effect.flip(tokens.accessToken(mailboxId));
+      const degraded = yield* rows;
+
+      expect(failure._tag).toBe("Transient");
+      expect(
+        degraded.mailboxes.map(({ status, statusReason }) => [
+          status,
+          statusReason,
+        ])
+      ).toEqual([["Degraded", "token refresh failed"]]);
+
+      const unlinked = yield* Effect.promise(() =>
+        session.post("/api/auth/unlink-account", {
+          providerId: "gmail",
+          accountId: fake.subject,
+        })
+      );
+      const after = yield* rows;
+
+      expect(unlinked.status).toBe(200);
+      expect(after.accounts).toEqual([]);
+      expect(
+        after.mailboxes.map(({ authAccountId, status }) => ({
+          authAccountId,
+          status,
+        }))
+      ).toEqual([{ authAccountId: null, status: "Disconnected" }]);
+    })
+  );
+});

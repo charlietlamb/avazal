@@ -1,0 +1,80 @@
+import { Auth, AuthLive } from "@avazal/auth";
+import { AuthConfig } from "@avazal/auth/config";
+import { ConnectionsLive } from "@avazal/auth/connections";
+import { OrganizationSeeder } from "@avazal/auth/organization-seeder";
+import { EmailLive } from "@avazal/email";
+import { EmailConfig } from "@avazal/email/config";
+import { GmailFake, GmailFakeLive } from "@avazal/gmail-fake";
+import { browserSession } from "@avazal/testing/auth-session";
+import { TestDatabase } from "@avazal/testing/test-database";
+import { Effect, Layer, Option, Redacted } from "effect";
+import { MailAccountsLive } from "../src/repositories/mail-accounts";
+import {
+  AccountHooksLive,
+  ConnectMailboxLive,
+} from "../src/services/connect-mailbox";
+import { MailTokensLive } from "../src/services/mail-tokens";
+
+const API_ORIGIN = "http://127.0.0.1:3003";
+export const WEB_URL = "http://localhost:3005";
+
+const AuthConfigFromFake = Layer.effect(
+  AuthConfig,
+  Effect.map(GmailFake, (fake) => ({
+    github: undefined,
+    google: undefined,
+    gmail: {
+      clientId: "test-client",
+      clientSecret: Redacted.make("test-secret"),
+      authorizationUrl: `${fake.baseUrl}/o/oauth2/v2/auth`,
+      tokenUrl: fake.tokenUrl,
+      userInfoUrl: `${fake.baseUrl}/userinfo`,
+    },
+    secret: Redacted.make("test-secret-at-least-32-characters-long"),
+    trustedOrigins: [WEB_URL],
+    url: API_ORIGIN,
+  }))
+);
+
+const AuthTest = AuthLive.pipe(
+  Layer.provide(EmailLive),
+  Layer.provide(
+    Layer.mergeAll(
+      AuthConfigFromFake,
+      Layer.succeed(EmailConfig, {
+        apiKey: Option.none(),
+        appName: "Avazal",
+        from: "Avazal <test@example.com>",
+      }),
+      Layer.succeed(OrganizationSeeder, { seed: async () => undefined })
+    )
+  )
+);
+
+export const AuthHarness = MailTokensLive.pipe(
+  Layer.provideMerge(ConnectionsLive),
+  Layer.provideMerge(AuthTest),
+  Layer.provideMerge(AccountHooksLive),
+  Layer.provideMerge(ConnectMailboxLive),
+  Layer.provideMerge(MailAccountsLive),
+  Layer.provideMerge(Layer.mergeAll(TestDatabase, GmailFakeLive))
+);
+
+export const browser = Effect.map(Auth, (auth) =>
+  browserSession((request) => auth.handler(request), API_ORIGIN, WEB_URL)
+);
+
+export const linkGmail = (session: ReturnType<typeof browserSession>) =>
+  Effect.promise(async () => {
+    const started = await session.post("/api/auth/oauth2/link", {
+      providerId: "gmail",
+      callbackURL: `${WEB_URL}/inbox`,
+    });
+    const { url } = (await started.json()) as { url: string };
+    const authorize = new URL(url);
+    const state = authorize.searchParams.get("state") ?? "";
+    const callback = await session.get(
+      `/api/auth/oauth2/callback/gmail?code=granted&state=${state}`
+    );
+    return { authorize, callback };
+  });

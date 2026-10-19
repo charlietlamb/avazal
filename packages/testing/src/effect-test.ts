@@ -27,16 +27,11 @@ const effect = (
     timeout
   );
 
-const layer =
-  <ROut, E>(shared: Layer.Layer<ROut, E>, timeout = DEFAULT_TIMEOUT_MS) =>
-  (
-    name: string,
-    register: (it: LayerScope<ROut | TestServices.TestServices>) => void
-  ) =>
+const runtimeScope =
+  <R, E>(build: () => Layer.Layer<R, E>, timeout: number) =>
+  (name: string, register: (it: LayerScope<R>) => void) =>
     describe(name, () => {
-      const runtime = ManagedRuntime.make(
-        Layer.provideMerge(shared, TestContext.TestContext)
-      );
+      const runtime = ManagedRuntime.make(build());
       beforeAll(() => runtime.runtime(), timeout);
       afterAll(() => runtime.dispose(), timeout);
       register({
@@ -45,4 +40,18 @@ const layer =
       });
     });
 
-export const it = { effect, layer };
+const layer = <ROut, E>(
+  shared: Layer.Layer<ROut, E>,
+  timeout = DEFAULT_TIMEOUT_MS
+) =>
+  runtimeScope(
+    () => Layer.provideMerge(shared, TestContext.TestContext),
+    timeout
+  );
+
+const live = <ROut, E>(
+  shared: Layer.Layer<ROut, E>,
+  timeout = DEFAULT_TIMEOUT_MS
+) => runtimeScope(() => shared, timeout);
+
+export const it = { effect, layer, live };

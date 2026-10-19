@@ -5,6 +5,11 @@ import { DatabaseLive } from "@avazal/db/client";
 import { DatabaseConfigLive } from "@avazal/db/config";
 import { EmailLive } from "@avazal/email";
 import { EmailConfigLive } from "@avazal/email/config";
+import {
+  AccountHooksLive,
+  ConnectMailboxLive,
+} from "@avazal/mail/connect-mailbox";
+import { MailAccountsLive } from "@avazal/mail/mail-accounts";
 import { Context, Effect, Layer } from "effect";
 import { ServerConfig, ServerConfigLive } from "./config";
 import { route } from "./routes";
@@ -43,13 +48,19 @@ const EmailLiveLayer = EmailLive.pipe(Layer.provide(EmailConfigLive));
 const OrganizationSeederLive = Layer.succeed(OrganizationSeeder, {
   seed: async () => undefined,
 });
+const AccountHooksLayer = AccountHooksLive.pipe(
+  Layer.provide(ConnectMailboxLive),
+  Layer.provide(MailAccountsLive),
+  Layer.provide(DatabaseLiveLayer)
+);
 const AuthLiveLayer = AuthLive.pipe(
   Layer.provideMerge(
     Layer.mergeAll(
       AuthConfigLive,
       DatabaseLiveLayer,
       EmailLiveLayer,
-      OrganizationSeederLive
+      OrganizationSeederLive,
+      AccountHooksLayer
     )
   )
 );

@@ -27,8 +27,15 @@ export interface OAuthProviderCredentials {
   readonly clientSecret: Redacted<string>;
 }
 
+export interface GmailOAuthConfig extends OAuthProviderCredentials {
+  readonly authorizationUrl: string;
+  readonly tokenUrl: string;
+  readonly userInfoUrl: string;
+}
+
 export interface AuthConfigShape {
   readonly github: OAuthProviderCredentials | undefined;
+  readonly gmail: GmailOAuthConfig | undefined;
   readonly google: OAuthProviderCredentials | undefined;
   readonly secret: Redacted<string>;
   readonly trustedOrigins: readonly string[];
@@ -39,6 +46,18 @@ export class AuthConfig extends Context.Tag("@avazal/auth/AuthConfig")<
   AuthConfig,
   AuthConfigShape
 >() {}
+
+const gmailEndpoints = Config.all({
+  authorizationUrl: Config.string("GMAIL_AUTHORIZATION_URL").pipe(
+    Config.withDefault("https://accounts.google.com/o/oauth2/v2/auth")
+  ),
+  tokenUrl: Config.string("GMAIL_TOKEN_URL").pipe(
+    Config.withDefault("https://oauth2.googleapis.com/token")
+  ),
+  userInfoUrl: Config.string("GMAIL_USERINFO_URL").pipe(
+    Config.withDefault("https://openidconnect.googleapis.com/v1/userinfo")
+  ),
+});
 
 export const AuthConfigLive = Layer.effect(
   AuthConfig,
@@ -58,5 +77,15 @@ export const AuthConfigLive = Layer.effect(
     ),
     github: oauthProvider("GITHUB").pipe(Config.map(Option.getOrUndefined)),
     google: oauthProvider("GOOGLE").pipe(Config.map(Option.getOrUndefined)),
+    gmail: Config.all({
+      credentials: oauthProvider("GOOGLE"),
+      endpoints: gmailEndpoints,
+    }).pipe(
+      Config.map(({ credentials, endpoints }) =>
+        Option.getOrUndefined(
+          Option.map(credentials, (value) => ({ ...value, ...endpoints }))
+        )
+      )
+    ),
   })
 );

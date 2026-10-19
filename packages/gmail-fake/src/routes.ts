@@ -237,7 +237,31 @@ const routeApi = (
   return Promise.resolve(notFound());
 };
 
-const tokenResponse = async (state: FakeState, request: Request) => {
+const base64Url = (value: object) =>
+  Buffer.from(JSON.stringify(value)).toString("base64url");
+
+export const subjectOf = (emailAddress: string) => `sub-${emailAddress}`;
+
+const idToken = (state: FakeState, clientId: string, now: number) =>
+  [
+    base64Url({ alg: "none", typ: "JWT" }),
+    base64Url({
+      iss: "https://accounts.google.com",
+      aud: clientId,
+      sub: subjectOf(state.mailbox.emailAddress),
+      email: state.mailbox.emailAddress,
+      email_verified: true,
+      iat: Math.floor(now / 1000),
+      exp: Math.floor(now / 1000) + 3600,
+    }),
+    "fake",
+  ].join(".");
+
+const tokenResponse = async (
+  state: FakeState,
+  request: Request,
+  now: number
+) => {
   const form = new URLSearchParams(await request.text());
   const grant = form.get("grant_type");
   if (state.revoked && grant === "refresh_token") {
@@ -257,7 +281,10 @@ const tokenResponse = async (state: FakeState, request: Request) => {
     token_type: "Bearer",
     scope: "https://www.googleapis.com/auth/gmail.modify",
     ...(grant === "authorization_code"
-      ? { refresh_token: `fake-refresh-${state.mailbox.emailAddress}` }
+      ? {
+          refresh_token: `fake-refresh-${state.mailbox.emailAddress}`,
+          id_token: idToken(state, form.get("client_id") ?? "", now),
+        }
       : {}),
   });
 };
@@ -357,7 +384,18 @@ export const handle = (state: FakeState, request: Request, now: number) => {
   const url = new URL(request.url);
   if (url.pathname === "/token" && request.method === "POST") {
     state.requests.push({ method: "POST", path: url.pathname });
-    return tokenResponse(state, request);
+    return tokenResponse(state, request, now);
+  }
+  if (url.pathname === "/userinfo" && request.method === "GET") {
+    return guarded(state, request, now, () =>
+      Promise.resolve(
+        Response.json({
+          sub: subjectOf(state.mailbox.emailAddress),
+          email: state.mailbox.emailAddress,
+          email_verified: true,
+        })
+      )
+    );
   }
   if (url.pathname === "/batch/gmail/v1" && request.method === "POST") {
     return guarded(state, request, now, () =>

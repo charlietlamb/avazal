@@ -11,11 +11,12 @@
     "test": "bun test --pass-with-no-tests"
   },
   "dependencies": {
-    "@effect/platform-bun": "catalog:",
     "@avazal/auth": "workspace:*",
     "@avazal/db": "workspace:*",
     "@avazal/email": "workspace:*",
+    "@avazal/mail": "workspace:*",
     "@avazal/schema": "workspace:*",
+    "@effect/platform-bun": "catalog:",
     "effect": "catalog:"
   },
   "devDependencies": {
