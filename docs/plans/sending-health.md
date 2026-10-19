@@ -1,0 +1,135 @@
+# Sending health plan
+
+Avazal helps a new domain reach the inbox through real 1:1 mail, never a warm-up network. Users see why mail is failing and how to fix it, and get blocked from sends that would hurt them. The PRs land in order as SH-0 to SH-6 on `feat/sending-health`. This plan absorbs SEND-6 from `docs/plans/mail-send.md`. Deferred work goes to `TODO.md`.
+
+The research and product write-up is at https://claude.ai/artifact/4jT2qADYnLHoX48ya6ddDi.
+
+## How to read this
+
+Same conventions as `docs/plans/gmail-sync.md` and `docs/plans/mail-send.md`. One box is one unit of work and names its evidence. A PR is verified only when its unit, live, and perf boxes are all checked. Rules for services, ids, schema, errors, and the HTTP API come from the `repo-map`, `effect-service-design`, `effect`, and `effect-composition` skills. Web work follows `charlie` and `frontend`.
+
+## Decisions
+
+- Code lives in a new `@avazal/deliverability` package that depends on `@avazal/mail`, `@avazal/schema`, `@avazal/db`, and `@avazal/ids` exports, the way `@avazal/ai` does. Mail keeps sync and send.
+- Google is the only external provider. DNS checks use the system resolver. Link safety uses Google Web Risk. Reputation data uses Google Postmaster Tools v2. No Spamhaus, SURBL, URIBL, Validity, or seed vendors.
+- No 0 to 100 score. Every item is `good | watch | action | not_enough_data | not_applicable` and the domain state is the worst item.
+- No inbox placement claims. The strongest send-time message is "No known problems with this email".
+- Statistics and suppressions are per account. No model or statistic is computed across users, to stay within Google's Limited Use policy.
+- DMARC aggregate reports to an Avazal mailbox are deferred to `TODO.md`.
+- Services take `Session` first. Rules are pure functions that take `now`. Effect 3.22 `Context.Tag` plus `XLive` layers with `Effect.fn` methods and `TestX` layers.
+
+## Program checklist
+
+- [ ] One owner builds the stack in order on `feat/sending-health`, one PR per section, stacked.
+- [ ] Run `bun run check`, `typecheck`, `knip`, `test`, and `test:integration` before every push. Hooks on. Run gates from your own worktree; biome and knip trip on nested `.claude/worktrees`. Generate `apps/web/src/routeTree.gen.ts` if missing.
+- [ ] Live boxes run on your own stack on `127.0.0.1` with non-default ports and your own database and queue names, never `localhost`, since browser cookies ignore the port. Use the sandbox test org (`DEV_SANDBOX=true`, `bun run db:seed`, "Use test org") and gmail-fake.
+- [ ] Never run `docker compose up` for the shared LocalStack from a worktree. It recreates `avazal-localstack` and drops other sessions' queues.
+- [ ] UI goes straight into the app with existing tokens. No Paper step.
+- [ ] No `//` comments. No AI attribution in commits or PR bodies.
+- [ ] Land each PR on `main` as soon as it is green: fetch, rebase onto the latest `origin/main`, gates, `git push origin HEAD:main`, close the PR naming the main commit. Regenerate any migration whose number another PR took.
+
+## Package and domain types (SH-0)
+
+No user-visible change.
+
+- [ ] Create `packages/deliverability` with `src/domain`, `src/ports`, `src/repositories`, `src/services`, and `tests`, its `package.json` exports per module, no barrels. Add it to the workspace, `turbo.json`, and `knip`. Evidence, `bun run knip` clean.
+- [ ] `packages/schema/src/deliverability.ts`: `HealthState` literal, `HealthItem` (`id`, `state`, `title`, `detail`, `evidence`, `fix?`), `DomainHealth` (`domain`, `state`, `items`, `checkedAt`), `SendVerdict` (`blocks`, `warnings`, `slot?`), and `Capability` (`mail | postmaster`) with `scopesFor(capabilities)` and `hasCapability(scope, capability)`. Types derive with `typeof X.Type`. Evidence, schema unit tests.
+- [ ] `worstOf(states)` and `summarise(items)` are pure with table tests, including that `not_enough_data` never rolls up to `good`.
+- [ ] Bounded rates use a Wilson interval helper. `good` only when the upper bound is below the threshold. Evidence, table tests for 0 of 50, 1 of 212, 10 of 10.
+- [ ] Migration adds three tables in `packages/db/src/schema/mail/`, registered in `schema.ts`:
+  - `mail_delivery_failures` keyed by (`report_message_id`, `recipient`), with `account_id`, `organization_id`, `outbox_id` nullable, `sent_message_id` nullable, `status_code`, `class` (`hard | soft | policy`), `receiver`, `diagnostic`, `reported_at`.
+  - `mail_recipient_suppressions` keyed by (`account_id`, `address`), with `reason`, `source_report_message_id`, `expires_at` nullable, `created_at`.
+  - `mail_sending_domains` keyed by (`organization_id`, `domain`), with `checks jsonb`, `postmaster jsonb` nullable, `checked_at`.
+  - jsonb columns encode with `Schema.encodeSync` and decode whole rows with `Schema.decodeUnknownSync`, like `packages/mail/src/repositories/outbox.ts`.
+- [ ] One repository per table under `packages/deliverability/src/repositories/`, returning `Option`.
+
+## Domain health check (SH-1)
+
+Absorbs SEND-6.
+
+- [ ] `DnsResolver` port with a Node `dns.promises` adapter and a `TestDnsResolver` of fixed records. Config `DNS_RESOLVER_TIMEOUT_MS`.
+- [ ] Pure checks with table tests against RFC 7208 and Google's Workspace docs:
+  - SPF: exactly one record, parses, at most 10 DNS-querying terms counted through nested includes, at most 2 void lookups, includes `_spf.google.com`, ends `~all` or `-all`.
+  - DKIM: a record at `google._domainkey.<domain>`, RSA key at least 1024 bits with 2048 preferred, not `rsa-sha1`. Missing means Workspace signs with Google's default domain and DMARC can't align. Copy says so.
+  - DMARC: record at `_dmarc.<domain>`, policy, `sp`, `rua` present, `pct` accepted but not required.
+  - `gmail.com` and `googlemail.com` return `not_applicable` with "Managed by Google".
+- [ ] Each failing check returns the exact record to add or change.
+- [ ] `SendingHealth.domain(session, domain)` runs the checks, stores a `mail_sending_domains` row, and returns `DomainHealth`.
+- [ ] A daily `CheckSendingDomains` `MailJob` re-checks every domain with a connected account, on the local schedule and the EventBridge schedule in `infra/server.sh`. A health change emits a mail event once per account on that domain.
+- [ ] The check also runs when a Gmail account connects, from `ConnectMailbox.onAccountLinked`.
+- [ ] `sending-health` HTTP API group in the four usual places: `packages/schema/src/sending-health.ts` with `.middleware(Authentication)`, `.add()` in `packages/schema/src/avazal-api.ts`, handlers in `apps/server/src/routes/settings/sending-health.ts`, and `HttpApiBuilder.group` in `apps/server/src/routes/api.ts`. Service layers wired in `apps/server/src/mail-live.ts`.
+- [ ] Web: a Sending health entry in `SETTINGS_GROUPS` under Mail, route `apps/web/src/routes/_authed/settings/sending-health.tsx`, one block per domain, item rows with state pills, fixes with copy buttons. A one-time card after connect when DKIM is missing. Evidence, Chrome screenshots light and dark for a `gmail.com` user, a healthy domain, and a domain missing DKIM.
+
+## Bounce intelligence (SH-2)
+
+- [ ] Gmail adapter: `ProviderBody` gains `deliveryReport?: { status, action, finalRecipient, diagnosticCode?, remoteMta?, originalMessageId? }[]`, filled in `packages/gmail/src/body.ts` from `message/delivery-status` and `text/rfc822-headers` parts, which extraction drops today. Evidence, unit tests on recorded Gmail mailer-daemon and Outlook NDR fixtures.
+- [ ] Pure classifier from RFC 3463 codes: `5.1.x` hard, `4.x.x` soft, `X.7.x` policy. Named Gmail codes get plain copy: `5.7.1` likely unsolicited, `4.7.28` unusual rate, `5.7.26` DMARC, `5.7.27` SPF, `4.7.30` DKIM, `4.7.32` alignment, `5.7.25` PTR. Outlook `5.7.515`. Evidence, table tests.
+- [ ] A `RecordDeliveryFailures` step runs after `storeBodies` in hydrate through a port in mail that deliverability implements, the way `ReadyMessages` is wired. It links to our sent message and outbox row by Message-ID and writes `mail_delivery_failures`. Hard bounces write `mail_recipient_suppressions`. Hydrate stays fetch-and-store.
+- [ ] A thread-tab rule in `packages/ai/src/domain/tabs.ts` keeps delivery reports out of Updates and stops a bounce pulling its thread out of Waiting. Reports already skip Needs reply through `no_reply_sender` and `auto_submitted`.
+- [ ] Thread detail gains `deliveryFailures` per sent message. The reader shows a quiet line under the sent message, e.g. "Rejected by outlook.com as suspected spam (5.7.515)", linking to Sending health.
+- [ ] The top-bar status rule in `apps/web/src/mail/mailbox-status.ts` gains a lower-priority state below Degraded for recent, unacknowledged policy rejections with a link to Sending health. Healthy accounts show nothing.
+- [ ] Sending health gains bounce rate over 30 days with the Wilson rule and policy rejections by receiver.
+- [ ] gmail-fake returns delivery reports for configured addresses. The sandbox seed adds a bounced send and a policy rejection through a new seed case.
+- [ ] Integration test on gmail-fake: send to a bouncing address, the report syncs, the failure and suppression rows exist, the thread shows "Not delivered" and stays in Waiting.
+
+## Send-time checks (SH-3)
+
+- [ ] `WebRisk` port with a Google Web Risk Lookup adapter (`WEB_RISK_API_URL`, `WEB_RISK_API_KEY` as `Config.redacted`) and `TestWebRisk`. Cache verdicts per URL for the API's returned expiry.
+- [ ] Pure `verdict(input, now)` over the draft and account history with table tests.
+  - Blocks: recipient suppressed, recipient domain has no MX or A, sender domain failing DMARC alignment, over Workspace limits (2,000 messages, 3,000 unique external recipients a day, 500 recipients per API message), Gmail-blocked attachment types, link flagged by Web Risk.
+  - Warnings: recent policy rejections from the recipient domain, public URL shortener, hidden text or link text that names a different domain than its target, fake `Re:` or `Fwd:` on a new thread, many recipients from a personal mailbox.
+- [ ] `POST /v1/mail/sending-health/verdict` returns `SendVerdict` for a compose or reply draft.
+- [ ] Compose and reply send payloads gain `acknowledged: WarningId[]`. The server re-runs the verdict on send and only rejects unacknowledged blocks and hard blocks. Hard blocks are domain errors mapped in `apps/server/src/routes/mail/compose-errors.ts` and `draft-errors.ts` to transport errors `RecipientSuppressed`, `SenderAuthFailing`, and `SendLimitReached`.
+- [ ] Web: ⌘↵ fetches the verdict first. Blocks open `ConfirmDialog` from `@avazal/ui` listing what's wrong with "Send anyway" where an override is allowed. Warnings show inline above the send button. No verdict UI when there's nothing to say.
+- [ ] `apps/web/src/errors/error-copy.ts` gets one `ERROR_COPY` row per new error and a new `ErrorAction` `fixSendingHealth`. `apps/web/src/errors/app-error.ts` decodes the new tags.
+- [ ] AI drafts: new `DraftRule` entries in `packages/ai/src/domain/check-draft.ts` for shorteners, fake `Re:`, and hidden text, so the draft regenerates before the user sees it.
+- [ ] Integration tests: a suppressed recipient is rejected, an acknowledged warning sends, a Web Risk hit in the fake blocks.
+
+## Ramp governor (SH-4)
+
+- [ ] Pure `rampSlot(history, now)`: a per-account budget for mail to new contacts that starts at 20 a day in week one and grows about 20 percent a week for 6 weeks, held flat while any hard bounce or policy rejection happened in the last 7 days, and spread across working hours with no bursts. Replies and existing threads never count. Config `RAMP_START_PER_DAY`, `RAMP_WEEKLY_GROWTH`, `RAMP_WEEKS`. Evidence, table tests across week boundaries and a DST change.
+- [ ] A new contact is an address with no prior thread with the account. The account's ramp start is its first outbox send or the domain's first check, whichever is earlier.
+- [ ] The verdict computes the slot and the caller passes it to `Outbox.enqueue` as `sendAt`. `enqueue` is unchanged. Over budget means scheduled for the next free slot, with a toast naming the time.
+- [ ] Sending health shows "Week 2 of 6, 38 of 40 new contacts today" and the next free slot.
+- [ ] If Send later from SEND-3 is on main, deferred sends appear in its Scheduled view. If not, they appear in Drafts as scheduled. Note which in the PR.
+- [ ] Integration test: the 21st new-contact send on day one is scheduled for the next working day, replies send immediately.
+
+## Spam rescue (SH-5)
+
+- [ ] Pure `rescueCandidate(message, account)`: in SPAM, received in the last 30 days, and from an address the account has a thread with or a sent message to. Table tests.
+- [ ] The sync already lists spam where needed. If not, a bounded scan of SPAM through the existing provider port on the account's sync cadence, within the Gmail quota.
+- [ ] Thread actions gain `notSpam` on the `inbox` field, pushed through the existing pending-changes path to the `moveToInbox` Gmail operation. Actions that move more than one label and the spam-to-inbox folder change are added where `packages/mail/src/domain/thread-actions.ts` only handles one today.
+- [ ] A "Possibly not spam" folder sits beside Drafts with a total count, shown only when non-empty. One action moves a thread to the inbox and marks it not spam in Gmail.
+- [ ] gmail-fake files configured senders into SPAM. The sandbox seed adds one candidate.
+- [ ] Integration test: a known contact's message in SPAM appears in the folder, `notSpam` moves it in the fake and the echo is silent.
+
+## Google Postmaster and permissions (SH-6)
+
+- [ ] Confirm the Postmaster v2 scopes from Google's docs: which allows `domains.create`, `getVerificationToken`, and `verify`, and whether `postmaster.traffic.readonly` covers `domainStats.query` and `getComplianceStatus`. Record the sensitivity tier. Evidence, links in the PR body.
+- [ ] `scopesFor(["mail"])` builds `GMAIL_SCOPES` in `packages/auth/src/auth.ts`. The Gmail provider sets `authorizationUrlParams: { include_granted_scopes: "true" }`, so a plain Reconnect never drops Postmaster.
+- [ ] `LinkedAccount` gains `scope` from `account.scope` (comma-joined). Deliverability reads capabilities through it with `hasCapability`. No query on the account table outside auth.
+- [ ] `ConnectMailbox.onAccountUpdated` only reads scopes; it also fires on every token refresh.
+- [ ] Web `updatePermissions(capability)` in `apps/web/src/lib/auth-client.ts` calls `oauth2.link({ providerId: "gmail", scopes: scopesFor(["mail", capability]), callbackURL, errorCallbackURL })` with Sending health as both URLs, since Better Auth's link `scopes` replaces the provider defaults. A Postmaster `access_denied` gets its own copy.
+- [ ] Shared `PermissionRequired` transport error in `packages/schema/src/errors.ts` with the missing capability, status 403. `ERROR_COPY` row "Avazal needs permission to read Google Postmaster" with an `updatePermissions` `ErrorAction`.
+- [ ] `PostmasterProvider` port with a Google v2 adapter (`POSTMASTER_API_URL`) and a fake. Domain setup: `domains.create`, `getVerificationToken` shown as a TXT card with copy, `verify` polled. A domain owned by another Google account shows "Ask your admin to add you in Postmaster Tools" with steps.
+- [ ] A daily `PullPostmaster` `MailJob` stores spam rate, auth success, delivery errors by reason, and the compliance verdict in `mail_sending_domains.postmaster`. Days with no data show `not_enough_data`, never `good`.
+- [ ] Picking a different Google account at consent is detected on the callback, the extra account row is unlinked, and the user is told to pick the connected account.
+- [ ] Partial grants keep mail working and leave Postmaster `not_applicable` with the button.
+- [ ] gmail-fake records requested scopes, echoes them in the token response, and serves a fake Postmaster v2 API. The permission flow runs against gmail-fake only, since the sandbox account has no Google login.
+- [ ] Integration tests: connect asks for mail scopes only, Update permissions re-links the same row with the full set, partial grant, `PermissionRequired` before and not after, first Postmaster pull.
+- [ ] E2E: an `apps/server/scripts/e2e` fake-Gmail script plus a Chrome walkthrough of the button, consent, TXT card, and first data load, screenshots light and dark.
+
+## What not to build
+
+- A 0 to 100 score or an inbox probability.
+- Google domain and IP reputation tiers. Google is retiring them.
+- Spam-word, capitals, or text-to-image warnings.
+- Open tracking.
+- Role-address or first-contact penalties.
+- Seed placement tests or a cross-user panel.
+- Any warm-up network or synthetic engagement.
+
+## Operator tasks, outside the stack
+
+- [ ] Add the Postmaster scopes to the OAuth consent screen and the verification submission once SH-6 confirms them.
+- [ ] Create a Web Risk API key in the Google Cloud project and add `WEB_RISK_API_KEY` to Infisical and Secrets Manager.
