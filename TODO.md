@@ -47,6 +47,16 @@ Deferred from `docs/plans/ai-drafting.md`, roughly in priority order. Product sp
 - [ ] Move the settings pages into the mail app shell. They still use the old dashboard header.
 - [ ] Reconcile the unmerged `feat/mail-ui` fixtures UI with the live inbox, starting with `/inbox` against `/mail/$view` routes.
 
+## Settings and organizations
+
+- [ ] Scope the inbox to the viewer's own mailboxes before real teams use invites or domain join. `Inbox.page` and `AiStore.mailboxes` read by `organizationId`, so every member of an org sees every member's mail today.
+- [ ] Connect a mailbox into the session's active org. `MailAccounts.create` uses the user's first membership, so an invited user's Gmail lands in their own workspace.
+- [ ] Skip the personal workspace when a new user signs up through an invite link. Today they get one, then join the inviting org on accept.
+- [ ] Re-check domain join when an email/password user verifies their address later. The hook only runs on session create and only for users with no membership.
+- [ ] Command menu and `mod+k` inside settings. Settings runs the shared keymap (`g i`, `c`, `t`, `?`, `mod+b`) but not the mail command menu.
+- [ ] Org logo upload and slug editing.
+- [ ] Leave or delete a workspace, and transfer ownership.
+
 ## Infra
 
 - [ ] Stand up the ECS service, ALB, and SQS queues with `infra/server.sh`, add `TYPESAFE_API_KEY` and `ANTHROPIC_API_KEY` to Secrets Manager and `AI_QUEUE_URL` to the task definition, set the repo variable `ECS_ENABLED`, then move api.avazal.com off App Runner.
