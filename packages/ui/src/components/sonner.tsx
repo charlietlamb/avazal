@@ -15,29 +15,46 @@ type ToasterTheme = NonNullable<ToasterProps["theme"]>;
 const isToasterTheme = (value: string | undefined): value is ToasterTheme =>
   value === "dark" || value === "light" || value === "system";
 
+const ICON = "size-4";
+
 export function Toaster({ ...props }: ToasterProps) {
   const { theme } = useTheme();
 
   return (
     <Sonner
       className="toaster group"
+      gap={8}
       icons={{
-        success: <CheckCircleIcon className="size-4" weight="fill" />,
-        info: <InfoIcon className="size-4" weight="fill" />,
-        warning: <WarningIcon className="size-4" weight="fill" />,
+        success: <CheckCircleIcon className={ICON} weight="fill" />,
+        info: <InfoIcon className={ICON} weight="fill" />,
+        warning: <WarningIcon className={ICON} weight="fill" />,
         error: (
-          <XCircleIcon className="size-4 text-destructive" weight="fill" />
+          <XCircleIcon
+            className={cn(ICON, "text-destructive/80")}
+            weight="fill"
+          />
         ),
-        loading: <SpinnerIcon className={cn("size-4", SPIN)} />,
+        loading: <SpinnerIcon className={cn(ICON, SPIN)} />,
       }}
-      position="top-center"
-      style={{
-        "--normal-bg": "var(--popover)",
-        "--normal-text": "var(--popover-foreground)",
-        "--normal-border": "var(--border)",
-        "--border-radius": "var(--radius-lg)",
-      }}
+      offset={16}
+      position="bottom-right"
+      style={{ "--width": "320px" }}
       theme={isToasterTheme(theme) ? theme : "system"}
+      toastOptions={{
+        duration: 6000,
+        unstyled: true,
+        classNames: {
+          toast:
+            "flex w-(--width) items-start gap-2.5 overflow-hidden rounded-lg bg-panel px-3 py-2.5 font-sans text-ink shadow-(--shadow-popover)",
+          icon: "mt-px flex shrink-0 items-center text-ink-muted",
+          content: "flex min-w-0 flex-1 flex-col gap-0.5",
+          title: "font-medium text-[13px] text-ink leading-[18px]",
+          description:
+            "whitespace-pre-line text-[12px] text-ink-muted! leading-4",
+          actionButton:
+            "-my-0.5 h-6 shrink-0 cursor-pointer self-center rounded-[5px] px-2 font-medium text-[12px] text-brand-text transition-colors duration-150 hover:bg-brand/8 focus-visible:outline-2 focus-visible:outline-ring",
+        },
+      }}
       {...props}
     />
   );
