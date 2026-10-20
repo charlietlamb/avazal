@@ -70,6 +70,7 @@ const ComplianceResponse = Schema.Struct({
 
 const ErrorResponse = Schema.Struct({
   error: Schema.Struct({
+    message: Schema.optional(Schema.String),
     details: Schema.optionalWith(
       Schema.Array(Schema.Struct({ reason: Schema.optional(Schema.String) })),
       { default: () => [] }
@@ -182,12 +183,21 @@ export const GooglePostmasterLive = Layer.effect(
     const refused = (response: HttpClientResponse.HttpClientResponse) =>
       Effect.gen(function* () {
         const text = yield* body(response);
-        const reasons = Option.match(decodeError(text), {
+        const parsed = decodeError(text);
+        const reasons = Option.match(parsed, {
           onNone: (): readonly (string | undefined)[] => [],
-          onSome: (parsed) =>
-            parsed.error.details.map((detail) => detail.reason),
+          onSome: (error) => error.error.details.map((detail) => detail.reason),
         });
         if (response.status === 403) {
+          yield* Effect.logWarning("postmaster refused").pipe(
+            Effect.annotateLogs({
+              reasons: reasons.filter(Boolean).join(","),
+              message: Option.match(parsed, {
+                onNone: () => "",
+                onSome: (error) => error.error.message ?? "",
+              }),
+            })
+          );
           return yield* reasons.includes(SCOPE_INSUFFICIENT)
             ? new PostmasterScopeMissing()
             : new PostmasterForbidden();
