@@ -4,7 +4,11 @@ import {
   InvalidAttachment,
 } from "@avazal/schema/attachment";
 import { InvalidRecipients, NoMailbox } from "@avazal/schema/mail";
-import { ComposeDraft, type ComposeDraftId } from "@avazal/schema/mail-ai";
+import {
+  ComposeCreate,
+  ComposeDraft,
+  type ComposeDraftId,
+} from "@avazal/schema/mail-ai";
 import {
   InvalidSendTime,
   SendAccepted,
@@ -52,15 +56,19 @@ export const fetchComposeDraft = async (id: ComposeDraftId) => {
   return decodeDraft(await response.json());
 };
 
+const decodeCreate = Schema.decodeUnknownSync(ComposeCreate);
+
 export const forwardMessage = async (messageId: string) => {
   const response = await request(
     `/v1/mail/messages/${encodeURIComponent(messageId)}/forward`,
     jsonBody("POST", { timeZone: browserTimeZone() })
   );
-  return decodeDraft(await response.json());
+  return decodeCreate(await response.json());
 };
 
-export const createComposeDraft = async (fields: ComposeInput) => {
+export const createComposeDraft = async (
+  fields: ComposeInput & { readonly accountId?: string }
+) => {
   const response = await request(COMPOSE_PATH, jsonBody("POST", fields));
   return decodeDraft(await response.json());
 };

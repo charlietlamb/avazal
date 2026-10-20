@@ -1,18 +1,17 @@
 import type { ThreadDetail } from "@avazal/schema/mail-ai";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { forwardMessage } from "@/mail/compose-api";
 import { useMailNavigate } from "@/mail/mail-navigation";
-import { composeQuery, refreshMail } from "@/mail/mail-queries";
+import { useMailUiDispatch } from "@/mail/use-mail-ui";
 
 export function useForwardMessage() {
-  const queryClient = useQueryClient();
   const navigate = useMailNavigate();
+  const dispatch = useMailUiDispatch();
   const forward = useMutation({
     mutationFn: forwardMessage,
-    onSuccess: (draft) => {
-      queryClient.setQueryData(composeQuery(draft.id).queryKey, draft);
-      navigate({ compose: draft.id });
-      refreshMail(queryClient);
+    onSuccess: (prefill) => {
+      dispatch({ type: "composeStarted", prefill });
+      navigate({ compose: "new" });
     },
   });
   return (detail: ThreadDetail | null) => {

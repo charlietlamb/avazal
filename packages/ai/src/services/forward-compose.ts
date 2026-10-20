@@ -4,12 +4,10 @@ import { toMailAccountId } from "@avazal/mail/account";
 import { ForwardAttachments } from "@avazal/mail/forward-attachments";
 import type { ProviderError } from "@avazal/mail/mail-provider";
 import type { Session } from "@avazal/schema/mail";
-import type { ComposeDraft } from "@avazal/schema/mail-ai";
+import type { ComposeCreate } from "@avazal/schema/mail-ai";
 import { Context, Data, Effect, Layer } from "effect";
-import type { SenderMailboxMissing } from "../domain/compose-errors";
 import { forwardBody, forwardSubject } from "../domain/forward-message";
 import { forwardSource } from "../repositories/forward-source";
-import { Compose } from "./compose";
 
 export class ForwardSourceMissing extends Data.TaggedError(
   "ForwardSourceMissing"
@@ -20,10 +18,7 @@ export interface ForwardComposeShape {
     actor: Session,
     messageId: string,
     timeZone: string
-  ) => Effect.Effect<
-    ComposeDraft,
-    ForwardSourceMissing | SenderMailboxMissing | ProviderError
-  >;
+  ) => Effect.Effect<ComposeCreate, ForwardSourceMissing | ProviderError>;
 }
 
 export class ForwardCompose extends Context.Tag("@avazal/ai/ForwardCompose")<
@@ -35,7 +30,6 @@ const make = Effect.gen(function* () {
   const db = yield* Database;
   const box = yield* SecretBox;
   const attachments = yield* ForwardAttachments;
-  const compose = yield* Compose;
 
   const forward = Effect.fn("ForwardCompose.forward")(
     function* (actor: Session, messageId: string, timeZone: string) {
@@ -54,7 +48,7 @@ const make = Effect.gen(function* () {
         accountId,
         providerMessageId: source.providerMessageId,
       });
-      return yield* compose.create(actor, {
+      return {
         accountId,
         from: null,
         to: [],
@@ -73,7 +67,7 @@ const make = Effect.gen(function* () {
           timeZone
         ),
         attachments: files,
-      });
+      } satisfies ComposeCreate;
     },
     (effect, actor, messageId) =>
       Effect.annotateLogs(effect, {

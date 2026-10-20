@@ -40,10 +40,7 @@ export const AiLive = Layer.mergeAll(
   SendUndoLive,
   MailSettingsLive,
   ReceivedAttachmentsLive,
-  ForwardComposeLive.pipe(
-    Layer.provideMerge(ComposeLive),
-    Layer.provideMerge(ForwardAttachmentsLive)
-  )
+  ForwardComposeLive.pipe(Layer.provideMerge(ForwardAttachmentsLive))
 ).pipe(
   Layer.provideMerge(DraftTriggerLive),
   Layer.provideMerge(OutboxLive),

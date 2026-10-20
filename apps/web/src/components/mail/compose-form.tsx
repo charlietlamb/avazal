@@ -1,4 +1,4 @@
-import type { ComposeDraft } from "@avazal/schema/mail-ai";
+import type { ComposeCreate, ComposeDraft } from "@avazal/schema/mail-ai";
 import { cn } from "@avazal/ui/lib/utils";
 import { AttachmentChips } from "@/components/mail/attachment-chips";
 import { ComposeCopyToggles } from "@/components/mail/compose-copy-toggles";
@@ -16,10 +16,12 @@ const ROW_LABELS: Record<Row, string> = { to: "To", cc: "Cc", bcc: "Bcc" };
 
 export function ComposeForm({
   draft,
+  prefill = null,
 }: {
   readonly draft: ComposeDraft | null;
+  readonly prefill?: ComposeCreate | null;
 }) {
-  const compose = useComposeForm(draft);
+  const compose = useComposeForm(draft, prefill);
   const { aliases, form, shown } = compose;
   const visible = (["to", "cc", "bcc"] as const).filter(
     (row) => row === "to" || shown[row]

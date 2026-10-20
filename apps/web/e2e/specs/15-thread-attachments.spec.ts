@@ -25,6 +25,20 @@ const draftAttachments = async (subject: string) => {
   }
 };
 
+const composeSubjects = async (subject: string) => {
+  const client = new Client({ connectionString: process.env.DATABASE_URL });
+  await client.connect();
+  try {
+    const { rows } = await client.query<{ subject: string }>(
+      "SELECT subject FROM mail_compose_drafts WHERE subject = $1",
+      [subject]
+    );
+    return rows.map((row) => row.subject);
+  } finally {
+    await client.end();
+  }
+};
+
 test("a reply keeps its attachment across reload, sends it, and the sent copy downloads", async ({
   page,
 }) => {
@@ -111,6 +125,20 @@ test("forwarding opens compose with the message quoted under a forwarded header"
   ]);
   expect(body).toContain("Left comments on slides 4 and 9.");
   await expect(page.getByLabel("To", { exact: true })).toBeFocused();
+
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("textbox", { name: "Message" })).toHaveCount(0);
+  expect(await composeSubjects("Fwd: Board deck feedback")).toEqual([]);
+
+  await openThread(page, "needs_reply", "Board deck feedback");
+  await page.keyboard.press("f");
+  await page.getByLabel("To", { exact: true }).fill("sam@avazal.com");
+  await page.getByLabel("To", { exact: true }).press("Enter");
+  await expect
+    .poll(() => composeSubjects("Fwd: Board deck feedback"), {
+      timeout: 10_000,
+    })
+    .toEqual(["Fwd: Board deck feedback"]);
 });
 
 test("leaving with an unsaved edit asks before the page unloads", async ({

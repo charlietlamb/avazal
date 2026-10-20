@@ -1,4 +1,4 @@
-import type { ComposeDraftId } from "@avazal/schema/mail-ai";
+import type { ComposeCreate, ComposeDraftId } from "@avazal/schema/mail-ai";
 import {
   NO_SESSION,
   type OpenIntent,
@@ -10,6 +10,7 @@ type Overlay = "none" | "menu" | "help";
 interface ComposeSession {
   readonly adopted: ComposeDraftId | null;
   readonly count: number;
+  readonly prefill: ComposeCreate | null;
 }
 
 export interface MailUiState {
@@ -28,7 +29,7 @@ export type MailUiAction =
     }
   | { readonly type: "toggleList" }
   | { readonly type: "cursor"; readonly id: string | null }
-  | { readonly type: "composeStarted" }
+  | { readonly type: "composeStarted"; readonly prefill?: ComposeCreate }
   | { readonly type: "composeClosed" }
   | { readonly type: "composeCreated"; readonly id: ComposeDraftId }
   | {
@@ -39,7 +40,7 @@ export type MailUiAction =
   | { readonly type: "holdUnread"; readonly id: string };
 
 export const INITIAL_UI: MailUiState = {
-  compose: { adopted: null, count: 0 },
+  compose: { adopted: null, count: 0, prefill: null },
   cursor: null,
   listCollapsed: false,
   overlay: "none",
@@ -63,7 +64,11 @@ export const reduceUi = (
     case "composeStarted":
       return {
         ...state,
-        compose: { adopted: null, count: state.compose.count + 1 },
+        compose: {
+          adopted: null,
+          count: state.compose.count + 1,
+          prefill: action.prefill ?? null,
+        },
       };
     case "composeClosed":
       return { ...state, compose: { ...state.compose, adopted: null } };

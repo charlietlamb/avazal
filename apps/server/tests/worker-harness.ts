@@ -164,10 +164,7 @@ const aiServices = (
     MailSettingsLive,
     OrganizationSettingsLive,
     ReceivedAttachmentsLive,
-    ForwardComposeLive.pipe(
-      Layer.provideMerge(ComposeLive),
-      Layer.provideMerge(ForwardAttachmentsLive)
-    )
+    ForwardComposeLive.pipe(Layer.provideMerge(ForwardAttachmentsLive))
   ).pipe(
     Layer.provideMerge(ClassifierLive),
     Layer.provideMerge(DraftTriggerLive),
