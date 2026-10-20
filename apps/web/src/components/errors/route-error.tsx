@@ -6,7 +6,7 @@ import { errorToast } from "@/errors/error-copy";
 
 export function RouteError({ error, reset }: ErrorComponentProps) {
   const router = useRouter();
-  const shown = errorToast(toAppError(error), import.meta.env.DEV);
+  const shown = errorToast(toAppError(error));
   const retry = async () => {
     await router.invalidate();
     reset();

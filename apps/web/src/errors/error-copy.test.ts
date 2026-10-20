@@ -3,64 +3,69 @@ import { connectToast, signInToast } from "@/errors/connect-copy";
 import { errorToast, inlineErrorCopy } from "@/errors/error-copy";
 
 describe("errorToast", () => {
-  test("shows the trace id on a server error", () => {
+  test("keeps the trace id out of the copy and behind Copy details", () => {
     expect(
-      errorToast(
-        { _tag: "ServerError", message: null, traceId: "trace-1" },
-        false
-      )
+      errorToast({ _tag: "ServerError", message: null, traceId: "trace-1" })
     ).toEqual({
       id: "ServerError:Something went wrong on our side",
       title: "Something went wrong on our side",
-      description: "Try again in a moment. Reference trace-1.",
+      description: "Try again in a moment.",
+      details: "ServerError · trace-1",
       action: "retry",
     });
   });
 
-  test("names the trace id once in dev", () => {
+  test("never shows the raw code for a reconnect", () => {
     expect(
-      errorToast(
-        { _tag: "ServerError", message: null, traceId: "trace-1" },
-        true
-      ).description
-    ).toBe("Try again in a moment.\nServerError · trace-1");
+      errorToast({ _tag: "ReconnectRequired", message: null, traceId: "t-9" })
+    ).toEqual({
+      id: "ReconnectRequired:Gmail needs reconnecting",
+      title: "Gmail needs reconnecting",
+      description: "Avazal lost access to your Gmail.",
+      details: "ReconnectRequired · t-9",
+      action: "reconnect",
+    });
   });
 
-  test("adds the tag and trace id in dev", () => {
+  test("has no details without a trace id", () => {
     expect(
-      errorToast({ _tag: "Unauthorized", message: null, traceId: "t-9" }, true)
-    ).toEqual({
-      id: "Unauthorized:You're signed out",
-      title: "You're signed out",
-      description:
-        "Sign in again to pick up where you left off.\nUnauthorized · t-9",
-      action: "signIn",
-    });
+      errorToast({ _tag: "Network", message: "Failed to fetch", traceId: null })
+        .details
+    ).toBeNull();
   });
 
   test("uses the server message for an unknown tag", () => {
     expect(
-      errorToast(
-        {
-          _tag: "Unknown",
-          message: "Gmail said no",
-          traceId: null,
-          serverTag: "SendRejected",
-        },
-        false
-      )
+      errorToast({
+        _tag: "Unknown",
+        message: "Gmail said no",
+        traceId: null,
+        serverTag: "SendRejected",
+      })
     ).toEqual({
       id: "Unknown:Something went wrong",
       title: "Something went wrong",
       description: "Gmail said no",
+      details: "SendRejected",
       action: "retry",
     });
   });
 
+  test("keeps a thrown script error out of the copy", () => {
+    expect(
+      errorToast({
+        _tag: "Unknown",
+        message: "x is not a function",
+        traceId: null,
+        serverTag: null,
+      })
+    ).toMatchObject({ description: null, details: "x is not a function" });
+  });
+
   test("gives identical errors the same id", () => {
     const network = { _tag: "Network", message: null, traceId: null } as const;
-    expect(errorToast(network, false).id).toBe(
-      errorToast({ ...network, message: "Load failed" }, false).id
+    expect(errorToast(network).id).toBe(
+      errorToast({ ...network, message: "Load failed" }).id
     );
   });
 });
@@ -83,6 +88,7 @@ describe("connectToast", () => {
       id: "connect:access_denied",
       title: "Gmail access wasn't granted",
       description: "Allow access when Google asks to connect your inbox.",
+      details: null,
       action: "connect",
     });
   });
@@ -92,6 +98,7 @@ describe("connectToast", () => {
       id: "connect:state_mismatch",
       title: "Gmail couldn't be connected",
       description: "Try connecting again.",
+      details: null,
       action: "connect",
     });
   });
@@ -108,6 +115,7 @@ describe("signInToast", () => {
         id: "sign-in:access_denied",
         title: "Google sign-in was cancelled",
         description: "Sign in again when you're ready.",
+        details: null,
         action: "retry",
       },
       {
@@ -115,12 +123,14 @@ describe("signInToast", () => {
         title: "Google sign-in didn't finish",
         description:
           "It took too long or started in another tab. Sign in again.",
+        details: null,
         action: "retry",
       },
       {
         id: "sign-in:something_else",
         title: "Couldn't sign you in with Google",
         description: "Try again in a moment.",
+        details: null,
         action: "retry",
       },
     ]);

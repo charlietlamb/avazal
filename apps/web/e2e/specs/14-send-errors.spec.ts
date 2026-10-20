@@ -6,22 +6,15 @@ const SCHEDULED_LINK = /^Scheduled/;
 
 const SANDBOX_MAILBOX = "charlie@avazal.test";
 const DAY_MS = 86_400_000;
-const ESCAPED = /[.*+?^${}()|[\]\\]/g;
-
-const escapeRegex = (text: string) => text.replace(ESCAPED, "\\$&");
-
 const expectOneToast = async (
   page: Page,
   title: string,
-  description: string,
-  tag: string
+  description: string
 ) => {
   await expect(toasts(page)).toHaveCount(1);
   const toast = toasts(page).first();
   await expect(toast.locator("[data-title]")).toHaveText(title);
-  await expect(toast.locator("[data-description]")).toHaveText(
-    new RegExp(`^${escapeRegex(description)}(\\s*${tag}( · \\S+)?)?$`)
-  );
+  await expect(toast.locator("[data-description]")).toHaveText(description);
   return toast;
 };
 
@@ -69,11 +62,14 @@ test("sending from a mailbox that needs reconnecting shows one Reconnect toast a
     const toast = await expectOneToast(
       page,
       "Gmail needs reconnecting",
-      "Avazal lost access to your Gmail.",
-      "ReconnectRequired"
+      "Avazal lost access to your Gmail."
     );
     await expect(
       toast.getByRole("button", { name: "Reconnect Gmail" })
+    ).toBeVisible();
+    await expect(toast).not.toContainText("ReconnectRequired");
+    await expect(
+      toast.getByRole("button", { name: "Copy details" })
     ).toBeVisible();
     await expect(page.getByPlaceholder("What's this about?")).toHaveValue(
       subject
@@ -111,8 +107,7 @@ test("cancelling a scheduled send that already left shows one Too late toast", a
   await expectOneToast(
     page,
     "Too late to undo",
-    "This email already went out.",
-    "AlreadySent"
+    "This email already went out."
   );
   expect((await outboxRows(subject)).map(({ status }) => status)).toEqual([
     "sent",
@@ -133,8 +128,7 @@ test("a send time already past on the server shows one Pick another time toast o
   await expectOneToast(
     page,
     "Pick another time",
-    "Scheduled mail can go out any time in the next year.",
-    "InvalidSendTime"
+    "Scheduled mail can go out any time in the next year."
   );
   expect((await outboxRows(subject)).map(({ sendAt }) => sendAt)).toEqual([
     before?.sendAt,

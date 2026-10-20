@@ -54,6 +54,7 @@ export const permissionToast = (code: string): ErrorToast => {
     id: `permissions:${code}`,
     title: copy.title,
     description: copy.description ?? null,
+    details: null,
     action: copy.action ?? null,
   };
 };
@@ -68,6 +69,7 @@ export const connectToast = (code: string): ErrorToast => {
     id: `connect:${code}`,
     title: copy.title,
     description: copy.description ?? null,
+    details: null,
     action: copy.action ?? null,
   };
 };
@@ -104,6 +106,7 @@ export const signInToast = (code: string): ErrorToast => {
     id: `sign-in:${code}`,
     title: copy.title,
     description: copy.description ?? null,
+    details: null,
     action: copy.action ?? null,
   };
 };

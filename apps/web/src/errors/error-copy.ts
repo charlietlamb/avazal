@@ -159,32 +159,33 @@ export const inlineErrorCopy = (error: AppError): InlineErrorCopy => {
 export interface ErrorToast {
   readonly action: ErrorAction | null;
   readonly description: string | null;
+  readonly details: string | null;
   readonly id: string;
   readonly title: string;
 }
 
-const describe = (error: AppError, copy: ErrorCopy, dev: boolean) => {
-  if (error._tag === "Unknown") {
-    return error.message ?? copy.description ?? null;
-  }
-  if (error._tag === "ServerError" && error.traceId !== null && !dev) {
-    return `${copy.description} Reference ${error.traceId}.`;
-  }
-  return copy.description ?? null;
+const describe = (error: AppError, copy: ErrorCopy) =>
+  error._tag === "Unknown" && error.serverTag !== null
+    ? (error.message ?? copy.description ?? null)
+    : (copy.description ?? null);
+
+const detailsOf = (error: AppError) => {
+  const parts =
+    error._tag === "Unknown"
+      ? [error.serverTag ?? error.message, error.traceId]
+      : [error._tag, error.traceId];
+  return error.traceId === null && error._tag !== "Unknown"
+    ? null
+    : parts.filter((part) => part !== null).join(" · ") || null;
 };
 
-const debugLine = (error: AppError) =>
-  [error._tag, error.traceId].filter((part) => part !== null).join(" · ");
-
-export const errorToast = (error: AppError, dev: boolean): ErrorToast => {
+export const errorToast = (error: AppError): ErrorToast => {
   const copy = ERROR_COPY[error._tag];
-  const description = describe(error, copy, dev);
   return {
     id: `${error._tag}:${copy.title}`,
     title: copy.title,
-    description: dev
-      ? [description, debugLine(error)].filter(Boolean).join("\n")
-      : description,
+    description: describe(error, copy),
+    details: detailsOf(error),
     action: copy.action ?? null,
   };
 };
