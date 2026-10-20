@@ -85,8 +85,7 @@ const upsertThreads = (
       latestPerKey(
         rows,
         (row) => row.header.providerThreadId,
-        (candidate, current) =>
-          candidate.header.internalDate > current.header.internalDate
+        () => false
       ).map(({ header, ids }) => ({
         id: ids.threadId,
         organizationId: account.organizationId,
@@ -99,11 +98,7 @@ const upsertThreads = (
     )
     .onConflictDoUpdate({
       target: [mailThread.accountId, mailThread.providerThreadId],
-      set: {
-        subject: sql`CASE WHEN excluded.last_message_at >= ${mailThread.lastMessageAt} THEN excluded.subject ELSE ${mailThread.subject} END`,
-        snippet: sql`CASE WHEN excluded.last_message_at >= ${mailThread.lastMessageAt} THEN excluded.snippet ELSE ${mailThread.snippet} END`,
-        lastMessageAt: sql`GREATEST(${mailThread.lastMessageAt}, excluded.last_message_at)`,
-      },
+      set: { providerThreadId: sql`excluded.provider_thread_id` },
     })
     .returning({
       id: mailThread.id,
@@ -214,6 +209,7 @@ export const upsertMessages = async (
     .returning({
       id: mailMessage.id,
       providerMessageId: mailMessage.providerMessageId,
+      threadId: mailMessage.threadId,
       inserted: sql<boolean>`(xmax = 0)`,
     });
   const headerById = new Map(
@@ -230,6 +226,7 @@ export const upsertMessages = async (
   return written.map((message) => ({
     id: toMailMessageId(message.id),
     providerMessageId: message.providerMessageId,
+    threadId: message.threadId,
     inserted: message.inserted,
     changed: message.changed,
   }));
