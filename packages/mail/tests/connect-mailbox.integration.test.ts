@@ -1,7 +1,13 @@
 import { expect } from "bun:test";
 import { AccountHooks, LinkRejected } from "@avazal/auth/account-hooks";
 import { Database } from "@avazal/db/client";
-import { account, mailAccount, member, user } from "@avazal/db/schema";
+import {
+  account,
+  mailAccount,
+  member,
+  organization,
+  user,
+} from "@avazal/db/schema";
 import { GmailFake } from "@avazal/gmail-fake";
 import { signUp } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
@@ -12,6 +18,14 @@ import { MailAccounts } from "../src/repositories/mail-accounts";
 import { MailTokens } from "../src/services/mail-tokens";
 import { MailboxReconnects } from "../src/services/mailbox-reconnects";
 import { AuthHarness, browser, linkGmail, WEB_URL } from "./auth-harness";
+
+const setActive = (
+  session: Effect.Effect.Success<typeof browser>,
+  organizationId: string
+) =>
+  Effect.promise(() =>
+    session.post("/api/auth/organization/set-active", { organizationId })
+  );
 
 const rows = Effect.flatMap(Database, (db) =>
   Effect.promise(async () => ({
@@ -131,6 +145,59 @@ it.live(AuthHarness)("Better Auth gmail connection", (it) => {
         }))
       ).toEqual([{ authAccountId: null, status: "Disconnected" }]);
     }).pipe(Effect.scoped)
+  );
+});
+
+it.live(AuthHarness)("gmail connection with several workspaces", (it) => {
+  it.effect("lands in the linking session's active workspace", () =>
+    Effect.gen(function* () {
+      const db = yield* Database;
+      const linking = yield* browser;
+      yield* signUp(linking, "multi@acme.test");
+      const [owner] = yield* Effect.promise(() =>
+        db
+          .select({ id: user.id, organizationId: member.organizationId })
+          .from(user)
+          .innerJoin(member, eq(member.userId, user.id))
+          .where(eq(user.email, "multi@acme.test"))
+      );
+      const userId = owner?.id ?? "";
+      const home = owner?.organizationId ?? "";
+      yield* Effect.promise(async () => {
+        await db.insert(organization).values({
+          id: "org_invited",
+          name: "Invited",
+          slug: "invited",
+          createdAt: new Date(),
+        });
+        await db.insert(member).values({
+          id: "member_invited",
+          organizationId: "org_invited",
+          userId,
+          role: "member",
+          createdAt: new Date(),
+        });
+      });
+      yield* setActive(linking, "org_invited");
+      const other = yield* browser;
+      yield* Effect.promise(() =>
+        other.post("/api/auth/sign-in/email", {
+          email: "multi@acme.test",
+          password: "correct-horse-battery",
+        })
+      );
+      yield* setActive(other, home);
+
+      yield* linkGmail(linking);
+      const mailboxes = yield* Effect.promise(() =>
+        db
+          .select({ organizationId: mailAccount.organizationId })
+          .from(mailAccount)
+          .where(eq(mailAccount.userId, userId))
+      );
+
+      expect(mailboxes).toEqual([{ organizationId: "org_invited" }]);
+    })
   );
 });
 

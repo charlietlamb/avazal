@@ -4,14 +4,17 @@ import { Email } from "@avazal/email";
 import { scopesFor } from "@avazal/schema/deliverability";
 import { SIGN_IN_RESULT_PATH } from "@avazal/schema/errors";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
-import { betterAuth } from "better-auth";
+import { type BetterAuthOptions, betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
 import { genericOAuth, magicLink, organization } from "better-auth/plugins";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Redacted, Schema } from "effect";
 import { AccountHooks, LinkRejected } from "./account-hooks";
 import { AuthConfig, type GmailOAuthConfig } from "./config";
-import { makeEnsureMembership } from "./ensure-membership";
+import {
+  makeEnsureMembership,
+  makeResolveOrganization,
+} from "./ensure-membership";
 import { OrganizationSeeder } from "./organization-seeder";
 
 export const GMAIL_PROVIDER_ID = "gmail";
@@ -34,6 +37,16 @@ const gmailProvider = (gmail: GmailOAuthConfig) => ({
     name: String(profile.name ?? profile.email ?? ""),
   }),
 });
+
+type HookContext = Parameters<
+  NonNullable<
+    NonNullable<
+      NonNullable<
+        NonNullable<BetterAuthOptions["databaseHooks"]>["account"]
+      >["create"]
+    >["after"]
+  >
+>[1];
 
 const rejectLink = (error: unknown): never => {
   throw new APIError("UNPROCESSABLE_ENTITY", {
@@ -70,6 +83,25 @@ const makeAuth = Effect.gen(function* () {
   }
 
   const ensureMembership = makeEnsureMembership(db, () => auth.api);
+  const resolveOrganization = makeResolveOrganization(db, ensureMembership);
+  const linkOrganization = async (userId: string, context: HookContext) => {
+    const token = await context?.getSignedCookie(
+      context.context.authCookies.sessionToken.name,
+      context.context.secret
+    );
+    const [current] = token
+      ? await db
+          .select({ organizationId: schema.session.activeOrganizationId })
+          .from(schema.session)
+          .where(
+            and(
+              eq(schema.session.token, token),
+              eq(schema.session.userId, userId)
+            )
+          )
+      : [];
+    return resolveOrganization(userId, current?.organizationId);
+  };
 
   const auth = betterAuth({
     baseURL: config.url,
@@ -85,9 +117,9 @@ const makeAuth = Effect.gen(function* () {
     databaseHooks: {
       account: {
         create: {
-          after: (linked) =>
+          after: (linked, context) =>
             accountHooks
-              .onLinked(linked, () => ensureMembership(linked.userId))
+              .onLinked(linked, () => linkOrganization(linked.userId, context))
               .catch(async (error: unknown) => {
                 if (isWrongAccount(error)) {
                   await db
@@ -98,9 +130,11 @@ const makeAuth = Effect.gen(function* () {
               }),
         },
         update: {
-          after: (account) =>
+          after: (account, context) =>
             accountHooks
-              .onUpdated(account, () => ensureMembership(account.userId))
+              .onUpdated(account, () =>
+                linkOrganization(account.userId, context)
+              )
               .catch(rejectLink),
         },
         delete: { before: (account) => accountHooks.onUnlinking(account) },
