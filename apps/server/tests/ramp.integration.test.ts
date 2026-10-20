@@ -9,6 +9,12 @@ const Harness = apiHarness({ enabled: true });
 const DAY_MS = 86_400_000;
 const NEW_CONTACTS = TEST_RAMP.startPerDay + 1;
 
+const turnOnWarmUp = (call: Call) =>
+  call("/v1/mail/sending-health/avazal.test/warm-up?timeZone=UTC", {
+    method: "POST",
+    body: JSON.stringify({ enabled: true }),
+  });
+
 const sendToNewContact = (call: Call, index: number) =>
   Effect.gen(function* () {
     const created = yield* call("/v1/mail/compose", {
@@ -29,10 +35,11 @@ const sendToNewContact = (call: Call, index: number) =>
 
 it.live(Harness, 120_000)("ramp governor", (it) => {
   it.effect(
-    "the 21st new contact on day one is scheduled for the next working day, and replies send at once",
+    "with warm-up on, the 21st new contact on day one is scheduled for the next working day, and replies send at once",
     () =>
       Effect.gen(function* () {
         const call = yield* signedIn;
+        yield* turnOnWarmUp(call);
         const started = Date.now();
         const accepted = yield* Effect.forEach(
           Array.from({ length: NEW_CONTACTS }, (_, index) => index),
@@ -98,6 +105,7 @@ it.live(Harness, 120_000)("ramp governor", (it) => {
     () =>
       Effect.gen(function* () {
         const call = yield* signedIn;
+        yield* turnOnWarmUp(call);
         const accepted = yield* Effect.forEach(
           Array.from({ length: NEW_CONTACTS }, (_, index) => index),
           (index) => sendToNewContact(call, 100 + index)

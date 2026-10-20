@@ -25,7 +25,7 @@ export const PLACEHOLDER_HEALTH: DomainHealth = {
     ),
   ],
   ramps: [],
-  warmUp: true,
+  warmUp: false,
   suppressed: [],
   checkedAt: new Date(0),
 };

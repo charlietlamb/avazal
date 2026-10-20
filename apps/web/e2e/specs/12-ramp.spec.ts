@@ -21,9 +21,16 @@ const sendToNewContact = async (page: Page, index: number) => {
   return (await toast.first().innerText()).trim();
 };
 
-test("Past the daily budget, a new contact is scheduled, Send now sends it, and Sending health shows the warm-up", async ({
+test("With warm-up on, past the daily budget a new contact is scheduled, Send now sends it, and Sending health shows the warm-up", async ({
   page,
 }) => {
+  await page.goto("/settings/sending-health");
+  const pace = page
+    .getByRole("region", { name: "avazal.test" })
+    .getByRole("switch", { name: "Pace mail to new contacts" });
+  await expect(pace).not.toBeChecked();
+  await pace.click();
+  await expect(pace).toBeChecked();
   const toasts: string[] = [];
   for (let index = 0; index <= DAILY_NEW_CONTACTS; index += 1) {
     const toast = await sendToNewContact(page, index);

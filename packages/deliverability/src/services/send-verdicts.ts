@@ -86,7 +86,7 @@ export const SendVerdictsLive = Layer.effect(
           session.organizationId,
           domainOf(draft.senderEmail)
         );
-        if (Option.exists(sending, (domain) => !domain.warmUp)) {
+        if (!Option.exists(sending, (domain) => domain.warmUp)) {
           return;
         }
         if (!(yield* ramps.isNewContact(accountId, draft.recipients, now))) {

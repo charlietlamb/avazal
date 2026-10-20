@@ -13,7 +13,7 @@ export const mailSendingDomain = pgTable(
     postmaster: jsonb("postmaster"),
     checkedAt: instant("checked_at").notNull(),
     firstCheckedAt: instant("first_checked_at").notNull(),
-    warmUp: boolean("warm_up").notNull().default(true),
+    warmUp: boolean("warm_up").notNull().default(false),
   },
   (table) => [primaryKey({ columns: [table.organizationId, table.domain] })]
 );

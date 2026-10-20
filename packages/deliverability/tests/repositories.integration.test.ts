@@ -164,22 +164,22 @@ it.layer(Repositories)("deliverability repositories", (it) => {
           checkedAt: later,
           firstCheckedAt: now,
           postmaster: null,
-          warmUp: true,
+          warmUp: false,
         })
       );
-      const off = yield* domains.setWarmUp(
+      const on = yield* domains.setWarmUp(
         owner.organizationId,
         "fund.example",
-        false
+        true
       );
       const missing = yield* domains.setWarmUp(
         owner.organizationId,
         "other.example",
-        false
+        true
       );
       yield* domains.save({ ...first, checkedAt: later });
-      expect(Option.map(off, (domain) => domain.warmUp)).toEqual(
-        Option.some(false)
+      expect(Option.map(on, (domain) => domain.warmUp)).toEqual(
+        Option.some(true)
       );
       expect(missing).toEqual(Option.none());
       expect(
@@ -187,7 +187,7 @@ it.layer(Repositories)("deliverability repositories", (it) => {
           yield* domains.get(owner.organizationId, "fund.example"),
           (domain) => domain.warmUp
         )
-      ).toEqual(Option.some(false));
+      ).toEqual(Option.some(true));
     })
   );
 });
