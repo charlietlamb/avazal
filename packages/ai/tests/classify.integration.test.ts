@@ -310,6 +310,76 @@ it.live(Harness)("Classifier", (it) => {
   );
 
   it.effect(
+    "after three failed model attempts it stores a fallback that leaves the sweep and a later answer replaces",
+    () =>
+      Effect.gen(function* () {
+        jev.reset();
+        const store = yield* AiStore;
+        const { accountId } = yield* seedAccount("giveup");
+        const messageId = yield* deliver(accountId, {
+          id: "g1",
+          threadId: "gt1",
+          from: "Maya <maya@fund.example>",
+          subject: "Term sheet",
+          text: "Sign please.",
+        });
+        const job = {
+          _tag: "Classify" as const,
+          accountId,
+          messageId: messageId as never,
+        };
+        const attempt = (number: number) =>
+          Effect.flatMap(Classifier, (classifier) =>
+            classifier.classifyAttempt(job, number)
+          );
+        const unclassified = Effect.map(
+          store.unclassifiedReady({
+            since: new Date(0),
+            syncedBefore: new Date(Date.now() + 60_000),
+            limit: 10,
+          }),
+          (rows) =>
+            rows
+              .filter((row) => row.accountId === accountId)
+              .map((row) => row.messageId)
+        );
+
+        jev.overloadNext(5);
+        const firstError = yield* Effect.flip(attempt(1));
+        const sweptBefore = yield* unclassified;
+        jev.overloadNext(5);
+        const third = yield* attempt(3);
+        const fallback = yield* classificationOf(messageId);
+        const sweptAfter = yield* unclassified;
+        const later = yield* classify(accountId, messageId);
+
+        expect(firstError._tag).toBe("JevError");
+        expect(sweptBefore).toEqual([messageId]);
+        expect(third).toBe("fallback");
+        expect(fallback).toEqual([
+          {
+            tab: "other",
+            source: "fallback",
+            fromPerson: null,
+            needsReply: null,
+            model: null,
+          },
+        ]);
+        expect(sweptAfter).toEqual([]);
+        expect(later).toBe("classified");
+        expect(yield* classificationOf(messageId)).toEqual([
+          {
+            tab: "needs_reply",
+            source: "jev",
+            fromPerson: 0.875,
+            needsReply: 0.75,
+            model: JEV_MEMORY_MODEL,
+          },
+        ]);
+      })
+  );
+
+  it.effect(
     "skips the owner's own mail and does not ask needs_reply after the owner replied",
     () =>
       Effect.gen(function* () {

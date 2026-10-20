@@ -2,7 +2,7 @@ import { AiQueue } from "@avazal/ai/ai-queue";
 import { Classifier } from "@avazal/ai/classify";
 import { DraftReply } from "@avazal/ai/draft-reply";
 import { decodeAiJob } from "@avazal/ai/jobs";
-import { Outcome } from "@avazal/jobs";
+import { type Delivery, Outcome } from "@avazal/jobs";
 import { Effect, Layer, Match } from "effect";
 
 export const AiWorkerLive = Layer.scopedDiscard(
@@ -11,18 +11,19 @@ export const AiWorkerLive = Layer.scopedDiscard(
     const classifier = yield* Classifier;
     const drafts = yield* DraftReply;
 
-    const run = (body: string) =>
+    const run = (delivery: Delivery) =>
       Effect.gen(function* () {
-        const job = yield* decodeAiJob(body);
+        const job = yield* decodeAiJob(delivery.body);
         yield* Match.valueTags(job, {
-          Classify: (classify) => classifier.classify(classify),
+          Classify: (classify) =>
+            classifier.classifyAttempt(classify, delivery.receiveCount),
           Draft: (draft) => drafts.run(draft),
         }).pipe(Effect.annotateLogs({ job: job._tag }));
         return Outcome.Done();
       });
 
     yield* Effect.forEach(Object.values(queue), (lane) =>
-      Effect.forkScoped(lane.consume((delivery) => run(delivery.body)))
+      Effect.forkScoped(lane.consume(run))
     );
     yield* Effect.logInfo("ai worker polling");
   })

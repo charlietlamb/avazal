@@ -1,6 +1,6 @@
 import { SecretBox, type SecretBoxError } from "@avazal/auth/secret-box";
 import type { Transient } from "@avazal/mail/errors";
-import type { SenderOverride } from "@avazal/schema/mail-ai";
+import { Classification, type SenderOverride } from "@avazal/schema/mail-ai";
 import { parseAddress } from "@avazal/schema/recipient";
 import { Clock, Context, Effect, Layer } from "effect";
 import { CostWindowsConfig, windowStart } from "../domain/cost-windows";
@@ -25,14 +25,21 @@ export type ClassifyResult =
   | "classified"
   | "unchanged"
   | "skipped"
-  | "deferred";
+  | "deferred"
+  | "fallback";
 
 export type ClassifyMode = "with_model" | "without_model";
+
+const CLASSIFY_ATTEMPTS = 3;
 
 export interface ClassifierShape {
   readonly classify: (
     job: ClassifyJob,
     mode?: ClassifyMode
+  ) => Effect.Effect<ClassifyResult, JevError | SecretBoxError | Transient>;
+  readonly classifyAttempt: (
+    job: ClassifyJob,
+    attempt: number
   ) => Effect.Effect<ClassifyResult, JevError | SecretBoxError | Transient>;
 }
 
@@ -202,6 +209,41 @@ export const ClassifierLive = Layer.effect(
         })
       );
 
-    return Classifier.of({ classify });
+    const fallback = (job: ClassifyJob) =>
+      Effect.gen(function* () {
+        const loaded = yield* store.facts(job.accountId, job.messageId);
+        if (!loaded || (yield* store.classification(job.messageId))) {
+          return "unchanged" as const;
+        }
+        yield* store.writeClassification({
+          accountId: job.accountId,
+          organizationId: loaded.organizationId,
+          threadId: loaded.threadId,
+          classification: new Classification({
+            messageId: job.messageId,
+            tab: "other",
+            source: "fallback",
+            fromPerson: null,
+            needsReply: null,
+            labels: [],
+          }),
+          assignments: [],
+          model: null,
+          now: yield* now,
+        });
+        yield* Effect.logWarning("model kept failing, stored fallback");
+        return "fallback" as const;
+      });
+
+    const classifyAttempt = (job: ClassifyJob, attempt: number) =>
+      classify(job).pipe(
+        Effect.catchTag("JevError", (error) =>
+          attempt < CLASSIFY_ATTEMPTS ? Effect.fail(error) : fallback(job)
+        ),
+        Effect.withSpan("Classifier.classifyAttempt"),
+        Effect.annotateLogs({ messageId: job.messageId, attempt })
+      );
+
+    return Classifier.of({ classify, classifyAttempt });
   })
 );
