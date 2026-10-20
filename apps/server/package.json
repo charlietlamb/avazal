@@ -23,6 +23,7 @@
   "dependencies": {
     "@avazal/ai": "workspace:*",
     "@avazal/auth": "workspace:*",
+    "@avazal/billing": "workspace:*",
     "@avazal/db": "workspace:*",
     "@avazal/deliverability": "workspace:*",
     "@avazal/email": "workspace:*",

@@ -55,6 +55,7 @@ import {
   listThreads,
   setSenderOverride,
 } from "./mail/threads";
+import { billingAccount } from "./settings/billing";
 import { listMailboxes, listSenders } from "./settings/mail";
 import { organizationSettings, setAutoJoin } from "./settings/organization";
 import {
@@ -157,6 +158,10 @@ const SendingHealthLive = HttpApiBuilder.group(
       .handle("verdict", sendVerdict)
 );
 
+const BillingLive = HttpApiBuilder.group(AvazalApi, "billing", (handlers) =>
+  handlers.handle("account", billingAccount)
+);
+
 const OrganizationLive = HttpApiBuilder.group(
   AvazalApi,
   "organization",
@@ -185,6 +190,7 @@ const ApiLive = Layer.mergeAll(
         MailSettingsLive,
         SendingHealthLive,
         OrganizationLive,
+        BillingLive,
         WebhooksLive
       )
     ),

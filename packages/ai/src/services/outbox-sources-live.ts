@@ -1,3 +1,4 @@
+import { Billing } from "@avazal/billing/billing";
 import { OutboxSources, type Settlement } from "@avazal/mail/outbox-sources";
 import { ComposeDraftId, DraftId } from "@avazal/schema/mail-ai";
 import { Clock, Effect, Layer, Option, Schema } from "effect";
@@ -10,6 +11,7 @@ const decodeComposeId = Schema.decodeUnknownOption(ComposeDraftId);
 const make = Effect.gen(function* () {
   const drafts = yield* DraftStore;
   const compose = yield* ComposeStore;
+  const billing = yield* Billing;
 
   const settleDraft = (settlement: Settlement, id: DraftId) =>
     Effect.gen(function* () {
@@ -44,6 +46,9 @@ const make = Effect.gen(function* () {
         return yield* Effect.logWarning("outbox source id not recognised");
       }
       yield* target.value;
+      if (settlement.status === "sent") {
+        yield* billing.track({ id: settlement.organizationId }, "emails");
+      }
     },
     (effect, settlement) =>
       Effect.annotateLogs(effect, {

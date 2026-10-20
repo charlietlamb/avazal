@@ -1,4 +1,5 @@
 import { SecretBox, type SecretBoxError } from "@avazal/auth/secret-box";
+import { Billing } from "@avazal/billing/billing";
 import { makeBrandedId } from "@avazal/ids";
 import { latestInbound } from "@avazal/mail/reply";
 import { SendAs } from "@avazal/mail/send-as";
@@ -44,6 +45,7 @@ export const DraftReplyLive = Layer.effect(
     const store = yield* DraftStore;
     const box = yield* SecretBox;
     const sendAs = yield* SendAs;
+    const billing = yield* Billing;
     const model = Layer.succeed(DraftModel, yield* DraftModel);
 
     const openText = (sealed: string | null, fallback: string) =>
@@ -155,9 +157,11 @@ export const DraftReplyLive = Layer.effect(
         if (!written) {
           return "unchanged" as const;
         }
-        return outcome._tag === "Accepted"
-          ? ("ready" as const)
-          : ("failed" as const);
+        if (outcome._tag !== "Accepted") {
+          return "failed" as const;
+        }
+        yield* billing.track({ id: context.organizationId }, "drafts");
+        return "ready" as const;
       }).pipe(
         Effect.withSpan("DraftReply.run"),
         Effect.annotateLogs({

@@ -1,0 +1,36 @@
+import type { BillingAccount, UsageFeature } from "@avazal/schema/billing";
+import { Context, Effect, Layer, Schema } from "effect";
+
+export class BillingUnavailable extends Schema.TaggedError<BillingUnavailable>()(
+  "BillingUnavailable",
+  { reason: Schema.String }
+) {}
+
+export interface BillingCustomer {
+  readonly id: string;
+  readonly name?: string;
+}
+
+export interface BillingShape {
+  readonly account: (
+    customer: BillingCustomer
+  ) => Effect.Effect<BillingAccount, BillingUnavailable>;
+  readonly track: (
+    customer: BillingCustomer,
+    feature: UsageFeature
+  ) => Effect.Effect<void>;
+}
+
+export class Billing extends Context.Tag("@avazal/billing/Billing")<
+  Billing,
+  BillingShape
+>() {}
+
+export const BillingOff = Layer.succeed(
+  Billing,
+  Billing.of({
+    track: () => Effect.void,
+    account: () =>
+      Effect.fail(new BillingUnavailable({ reason: "Billing is off" })),
+  })
+);

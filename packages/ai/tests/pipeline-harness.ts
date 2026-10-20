@@ -1,5 +1,6 @@
 import { makeConnectionsMemory } from "@avazal/auth/connections";
 import { makeSecretBox, SecretBox } from "@avazal/auth/secret-box";
+import { BillingOff } from "@avazal/billing/billing";
 import { Database } from "@avazal/db/client";
 import { account } from "@avazal/db/schema";
 import { GmailConfig } from "@avazal/gmail/config";
@@ -157,6 +158,7 @@ export const pipelineHarness = <E>(
         jev.layer
       )
     ),
+    Layer.provideMerge(BillingOff),
     Layer.provideMerge(Foundation)
   );
 
