@@ -62,12 +62,9 @@ export const DraftTriggerLive = Layer.effect(
         },
       ]).pipe(Effect.provide(queue));
 
-    const answerableSince = (lane: AiLane) =>
-      lane === "backfill"
-        ? Effect.map(Clock.currentTimeMillis, (at) =>
-            windowStart(at, windows.backfillDrafts)
-          )
-        : Effect.succeed(null);
+    const answerableSince = Effect.map(Clock.currentTimeMillis, (at) =>
+      windowStart(at, windows.autoDrafts)
+    );
 
     const markStale = (context: DraftContext) =>
       Effect.gen(function* () {
@@ -120,12 +117,7 @@ export const DraftTriggerLive = Layer.effect(
           return;
         }
         const decision = shouldDraft(
-          toDraftFacts(
-            context,
-            "automatic",
-            messageId,
-            yield* answerableSince(lane)
-          )
+          toDraftFacts(context, "automatic", messageId, yield* answerableSince)
         );
         if (decision._tag === "Write") {
           yield* enqueue(context, decision.messageId, lane);

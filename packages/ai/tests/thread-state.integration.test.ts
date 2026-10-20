@@ -3,6 +3,7 @@ import type { MailAccountId } from "@avazal/mail/account";
 import { ReadyMessages } from "@avazal/mail/ready-messages";
 import { it } from "@avazal/testing/effect-test";
 import { Effect, Layer } from "effect";
+import { DraftStore } from "../src/repositories/draft-store";
 import { Inbox } from "../src/services/inbox";
 import { ReadyMessagesLive } from "../src/services/ready-messages-live";
 import { drainLane } from "./ai-jobs";
@@ -134,6 +135,60 @@ it.live(Harness, 60_000)("thread state", (it) => {
           fromEmail: "maya@fund.example",
           messages: ["mmsg_t-ooo-sent", autoReply],
         });
+      })
+  );
+
+  it.effect(
+    "realtime mail older than a day is not auto-drafted, fresh mail is",
+    () =>
+      Effect.gen(function* () {
+        scriptJev({
+          "Term sheet": { needs_reply: 0.9 },
+          Contract: { needs_reply: 0.9 },
+        });
+        const { accountId, userId } = yield* seedAccount("draftage");
+        yield* (yield* DraftStore).writeSettings(
+          userId,
+          { draftsEnabled: true, instructions: "" },
+          new Date(0)
+        );
+        yield* deliver(accountId, {
+          id: "t-age-intro",
+          threadId: "t-age-intro",
+          from: OWNER,
+          to: MAYA,
+          subject: "Intro",
+          text: "Happy to help.",
+          labelIds: ["SENT"],
+          minutesAgo: 8 * DAY_MINUTES,
+        });
+        const old = yield* deliver(accountId, {
+          id: "t-age-old",
+          threadId: "t-age-old",
+          from: MAYA,
+          subject: "Contract",
+          text: "Can you countersign?",
+          minutesAgo: 6 * DAY_MINUTES,
+        });
+        const fresh = yield* deliver(accountId, {
+          id: "t-age-new",
+          threadId: "t-age-new",
+          from: MAYA,
+          subject: "Term sheet",
+          text: "Can you sign by Friday?",
+          minutesAgo: 30,
+        });
+        yield* drainQueues;
+        yield* classify(accountId, old);
+        yield* classify(accountId, fresh);
+
+        const drafts = (yield* drainLane("realtime")).filter(
+          (job) => job._tag === "Draft"
+        );
+        expect((yield* classificationOf(old)).map((row) => row.tab)).toEqual([
+          "needs_reply",
+        ]);
+        expect(drafts.map((job) => job.messageId)).toEqual([fresh]);
       })
   );
 });
