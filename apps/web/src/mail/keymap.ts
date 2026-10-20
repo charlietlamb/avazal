@@ -108,6 +108,12 @@ const KEYMAP = {
     group: "Navigate",
     when: idle,
   },
+  "go.scheduled": {
+    keys: "g s",
+    label: "Go to scheduled",
+    group: "Navigate",
+    when: idle,
+  },
   "thread.done": {
     keys: "e",
     label: "Mark done",

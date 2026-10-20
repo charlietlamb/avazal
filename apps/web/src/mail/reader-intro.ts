@@ -48,7 +48,9 @@ const plural = (count: number, one: string, many: string) =>
   `${count} ${count === 1 ? one : many}`;
 
 const elsewhere = (counts: TabCounts) =>
-  `${counts.waiting} waiting on others · ${plural(counts.updates, "update needs", "updates need")} no reply`;
+  counts.waiting === 0 && counts.updates === 0
+    ? "Nothing waiting on others and no new updates"
+    : `${counts.waiting} waiting on others · ${plural(counts.updates, "update needs", "updates need")} no reply`;
 
 const needsReplySubtitle = (counts: TabCounts, drafts: number) =>
   drafts > 0

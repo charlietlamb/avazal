@@ -32,6 +32,7 @@ describe("menuActions", () => {
       ["Skim updates", "G U"],
       ["View other", "G O"],
       ["Go to drafts", "G D"],
+      ["Go to scheduled", "G S"],
       ["Go to Investors", null],
       ["Go to Customers", null],
       ["Go to Intros", null],
