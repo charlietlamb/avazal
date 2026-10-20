@@ -23,4 +23,10 @@ describe("initials", () => {
   test("letters outside the basic plane stay whole", () => {
     expect(initials("𐐀lfa", "", 1)).toBe("𐐀");
   });
+
+  test("emoji and accented letters are never split in half", () => {
+    expect(initials("Zoë 🦊 Ñúñez")).toBe("Z🦊");
+    expect(initials("👩‍💻 Dev")).toBe("👩‍💻D");
+    expect(initials("Ñúñez")).toBe("ÑÚ");
+  });
 });

@@ -21,7 +21,7 @@ export function MemberRoleSelect({
 }) {
   if (options.length === 0) {
     return (
-      <span className="w-24 text-right text-[13px] text-ink-muted leading-5">
+      <span className="w-28 px-3.5 text-[13px] text-ink-muted leading-5">
         {ROLE_LABELS[role]}
       </span>
     );
@@ -38,7 +38,7 @@ export function MemberRoleSelect({
     >
       <SelectTrigger
         aria-label={label}
-        className="w-24 font-normal text-[13px]"
+        className="w-28 justify-between font-normal text-[13px]"
         size="sm"
         variant="ghost"
       >
