@@ -103,6 +103,7 @@ const DESIGN: DomainHealth = {
     ),
     policy,
   ],
+  warmUp: true,
   ramps: [
     {
       mailbox: `charlie@${DOMAIN}`,
@@ -154,6 +155,7 @@ const FIXTURES: Record<SendingHealthState, readonly DomainHealth[] | null> = {
         policy,
         postmasterData,
       ],
+      warmUp: true,
       ramps: [],
       suppressed: [],
       postmaster: { _tag: "Verified", accountId: "macc_1" },
@@ -175,6 +177,7 @@ const FIXTURES: Record<SendingHealthState, readonly DomainHealth[] | null> = {
         ),
         policy,
       ],
+      warmUp: true,
       ramps: [],
       suppressed: [],
       checkedAt: new Date(NOW - 120_000),
@@ -194,6 +197,7 @@ const FIXTURES: Record<SendingHealthState, readonly DomainHealth[] | null> = {
         policy,
       ],
       state: "watch",
+      warmUp: true,
       ramps: [
         {
           mailbox: `charlie@${DOMAIN}`,

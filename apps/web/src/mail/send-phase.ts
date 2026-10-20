@@ -32,6 +32,7 @@ export interface TrackedSend {
 export type SendEvent =
   | { readonly _tag: "WindowClosed" }
   | { readonly _tag: "Undone" }
+  | { readonly _tag: "SentNow" }
   | { readonly _tag: "Updated"; readonly update: OutboxUpdate };
 
 const SENDING: SendPhase = { _tag: "Sending" };
@@ -77,6 +78,8 @@ export const nextPhase = (phase: SendPhase, event: SendEvent): SendPhase => {
       return phase._tag === "Undoable" ? SENDING : phase;
     case "Undone":
       return { _tag: "Undone" };
+    case "SentNow":
+      return phase._tag === "Scheduled" ? SENDING : phase;
     default:
       return fromUpdate(phase, event.update);
   }

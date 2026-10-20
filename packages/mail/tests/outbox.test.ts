@@ -587,3 +587,38 @@ describe("Outbox.reschedule", () => {
     }
   );
 });
+
+describe("Outbox.sendNow", () => {
+  it.effect(
+    "moves a scheduled send to now, wakes with no delay, and refuses strangers and sent rows",
+    () => {
+      const fakes = outboxFakes();
+      return withOutbox(
+        fakes,
+        Effect.gen(function* () {
+          const outbox = yield* Outbox;
+          const { outboxId } = yield* outbox.enqueue(
+            OWNER,
+            request(new Date(3 * HOUR))
+          );
+          const stranger = yield* Effect.flip(
+            outbox.sendNow(STRANGER, outboxId)
+          );
+          const moved = yield* outbox.sendNow(OWNER, outboxId);
+          yield* outbox.deliver(outboxId);
+          const late = yield* Effect.flip(outbox.sendNow(OWNER, outboxId));
+
+          expect(stranger._tag).toBe("OutboxNotFound");
+          expect({ status: moved.status, sendAt: moved.sendAt }).toEqual({
+            status: "scheduled",
+            sendAt: new Date(0),
+          });
+          expect(
+            fakes.recorded.wakes.map(({ delay }) => Duration.toMinutes(delay))
+          ).toEqual([180, 0]);
+          expect(late).toMatchObject({ _tag: "AlreadySent", status: "sent" });
+        })
+      );
+    }
+  );
+});

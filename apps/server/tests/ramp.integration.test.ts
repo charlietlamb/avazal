@@ -92,4 +92,49 @@ it.live(Harness, 120_000)("ramp governor", (it) => {
         ]);
       }).pipe(Effect.scoped)
   );
+
+  it.effect(
+    "Send now moves a held send to now, and turning warm-up off sends new contacts at once",
+    () =>
+      Effect.gen(function* () {
+        const call = yield* signedIn;
+        const accepted = yield* Effect.forEach(
+          Array.from({ length: NEW_CONTACTS }, (_, index) => index),
+          (index) => sendToNewContact(call, 100 + index)
+        );
+        const held = accepted.at(-1)?.body;
+        const before = Date.now();
+        const moved = yield* call(`/v1/mail/outbox/${held.outboxId}/send-now`, {
+          method: "POST",
+        });
+        const off = yield* call(
+          "/v1/mail/sending-health/avazal.test/warm-up?timeZone=UTC",
+          { method: "POST", body: JSON.stringify({ enabled: false }) }
+        );
+        const unpaced = yield* sendToNewContact(call, 200);
+        const on = yield* call(
+          "/v1/mail/sending-health/avazal.test/warm-up?timeZone=UTC",
+          { method: "POST", body: JSON.stringify({ enabled: true }) }
+        );
+        const repaced = yield* sendToNewContact(call, 201);
+
+        expect(Date.parse(held.sendAt)).toBeGreaterThan(
+          Date.parse(held.undoUntil)
+        );
+        expect(moved.status).toBe(200);
+        expect(Date.parse(moved.body.sendAt)).toBeLessThanOrEqual(Date.now());
+        expect(Date.parse(moved.body.sendAt)).toBeGreaterThanOrEqual(
+          before - 1000
+        );
+        expect(off.status).toBe(200);
+        expect(off.body).toMatchObject({ warmUp: false, ramps: [] });
+        expect(Date.parse(unpaced.body.sendAt)).toBe(
+          Date.parse(unpaced.body.undoUntil)
+        );
+        expect(on.body.warmUp).toBe(true);
+        expect(Date.parse(repaced.body.sendAt)).toBeGreaterThan(
+          Date.parse(repaced.body.undoUntil)
+        );
+      }).pipe(Effect.scoped)
+  );
 });

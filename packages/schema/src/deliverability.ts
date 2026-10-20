@@ -88,6 +88,7 @@ export const DomainHealth = Schema.Struct({
   state: HealthState,
   items: Schema.Array(HealthItem),
   ramps: Schema.Array(RampProgress),
+  warmUp: Schema.optionalWith(Schema.Boolean, { default: () => true }),
   suppressed: Schema.Array(SuppressedRecipient),
   checkedAt: Schema.Date,
   lastPolicyRejectionAt: Schema.optional(Schema.Date),

@@ -26,8 +26,10 @@ function Block({
       health={health}
       onPostmaster={NOOP}
       onRecheck={NOOP}
+      onWarmUp={NOOP}
       postmasterBusy={false}
       postmasterFailed={false}
+      warmUpBusy={false}
     />
   );
 }

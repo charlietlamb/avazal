@@ -1,0 +1,1 @@
+ALTER TABLE "mail_sending_domains" ADD COLUMN "warm_up" boolean DEFAULT true NOT NULL;

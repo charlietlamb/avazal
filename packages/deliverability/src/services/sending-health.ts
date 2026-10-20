@@ -62,6 +62,12 @@ export interface SendingHealthShape {
     session: Session,
     timeZone?: string
   ) => Effect.Effect<readonly DomainHealth[]>;
+  readonly setWarmUp: (
+    session: Session,
+    domain: string,
+    warmUp: boolean,
+    timeZone?: string
+  ) => Effect.Effect<DomainHealth, SendingDomainNotFound>;
 }
 
 export class SendingHealth extends Context.Tag(
@@ -138,7 +144,8 @@ const toHealth = (
     domain: sending.domain,
     state: summarise(items).state,
     items,
-    ramps: pacing.ramps,
+    ramps: sending.warmUp ? pacing.ramps : [],
+    warmUp: sending.warmUp,
     suppressed: pacing.suppressed,
     checkedAt: sending.checkedAt,
     ...(lastPolicyRejectionAt === undefined ? {} : { lastPolicyRejectionAt }),
@@ -411,7 +418,35 @@ export const SendingHealthLive = Layer.effect(
         })
     );
 
+    const setWarmUp = Effect.fn("SendingHealth.setWarmUp")(
+      function* (
+        session: Session,
+        domain: string,
+        warmUp: boolean,
+        timeZone?: string
+      ) {
+        const wanted = yield* owned(session, domain);
+        yield* stored(session, wanted, timeZone);
+        const saved = yield* domains.setWarmUp(
+          session.organizationId,
+          wanted,
+          warmUp
+        );
+        return yield* Option.match(saved, {
+          onNone: () => new SendingDomainNotFound({ domain: wanted }),
+          onSome: (sending) => healthOf(sending, timeZone, session.userId),
+        });
+      },
+      (effect, session, domain, warmUp) =>
+        Effect.annotateLogs(effect, {
+          organizationId: session.organizationId,
+          domain,
+          warmUp,
+        })
+    );
+
     return SendingHealth.of({
+      setWarmUp,
       check: (organizationId, domain, timeZone) =>
         check(organizationId, domain, timeZone),
       checkAll,

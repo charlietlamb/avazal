@@ -14,10 +14,12 @@ const BUTTON =
 
 export function SendToast({
   onAction,
+  onSendNow,
   onUndo,
   view,
 }: {
   readonly onAction: (action: SendToastAction) => void;
+  readonly onSendNow?: () => void;
   readonly onUndo: () => void;
   readonly view: SendToastView;
 }) {
@@ -44,6 +46,15 @@ export function SendToast({
         >
           Undo
           <Kbd variant="muted">Z</Kbd>
+        </button>
+      ) : null}
+      {view.sendNow && onSendNow ? (
+        <button
+          className={cn(BUTTON, "bg-key/60 text-ink hover:bg-key")}
+          onClick={onSendNow}
+          type="button"
+        >
+          Send now
         </button>
       ) : null}
       {action ? (

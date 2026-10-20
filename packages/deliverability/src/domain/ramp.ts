@@ -139,13 +139,22 @@ export const rampDone = (history: RampHistory, now: Date) =>
   weekOf(history, dateOf(now, history.timeZone)) >= history.settings.weeks;
 
 export const rampPlan = (history: RampHistory, now: Date): RampPlan => {
-  const today = dateOf(now, history.timeZone);
-  const nextFree = freeAfter(history, now);
+  const { settings, timeZone } = history;
+  const today = dateOf(now, timeZone);
+  const budgetToday = budgetOn(history, today);
+  const usedToday = sendsOn(history, today).length;
+  const nextFree =
+    usedToday < budgetToday
+      ? now
+      : freeAfter(
+          history,
+          at(addDays(today, 1), settings.workdayStartHour, timeZone)
+        );
   return {
-    week: Math.min(weekOf(history, today), history.settings.weeks - 1) + 1,
-    weeks: history.settings.weeks,
-    budgetToday: budgetOn(history, today),
-    usedToday: sendsOn(history, today).length,
+    week: Math.min(weekOf(history, today), settings.weeks - 1) + 1,
+    weeks: settings.weeks,
+    budgetToday,
+    usedToday,
     nextFree,
     slot: nextFree.getTime() > now.getTime() ? nextFree : undefined,
   };

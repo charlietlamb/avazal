@@ -12,6 +12,7 @@ import { CurrentSession, type Session } from "@avazal/schema/mail";
 import type {
   PermissionRequest,
   VerdictRequest,
+  WarmUpRequest,
 } from "@avazal/schema/sending-health";
 import { HttpApiError } from "@effect/platform";
 import { Clock, Effect, Option, Schema } from "effect";
@@ -50,6 +51,28 @@ export const checkSendingDomain = ({
   }).pipe(
     Effect.catchAll(sendingHealthFailure),
     Effect.withSpan("SendingHealthApi.check"),
+    Effect.annotateLogs({ domain: path.domain })
+  );
+
+export const setWarmUp = ({
+  path,
+  payload,
+  urlParams,
+}: {
+  readonly path: { readonly domain: string };
+  readonly payload: WarmUpRequest;
+  readonly urlParams: { readonly timeZone?: string };
+}) =>
+  Effect.gen(function* () {
+    return yield* (yield* SendingHealth).setWarmUp(
+      yield* CurrentSession,
+      path.domain,
+      payload.enabled,
+      urlParams.timeZone
+    );
+  }).pipe(
+    Effect.catchAll(sendingHealthFailure),
+    Effect.withSpan("SendingHealthApi.warmUp"),
     Effect.annotateLogs({ domain: path.domain })
   );
 

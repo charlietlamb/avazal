@@ -38,3 +38,10 @@ export const listScheduledSends = async () => {
   const response = await request("/v1/mail/outbox?status=scheduled");
   return decodeScheduledList(await response.json());
 };
+
+export const sendNow = async (outboxId: OutboxId) => {
+  const response = await request(`${outboxPath(outboxId)}/send-now`, {
+    method: "POST",
+  });
+  return decodeScheduled(await response.json());
+};

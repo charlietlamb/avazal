@@ -67,6 +67,10 @@ export interface OutboxShape {
     OutboxEntry,
     OutboxNotFound | AlreadySent | InvalidSendTime
   >;
+  readonly sendNow: (
+    actor: Session,
+    id: OutboxId
+  ) => Effect.Effect<OutboxEntry, OutboxNotFound | AlreadySent>;
   readonly sweep: () => Effect.Effect<number>;
 }
 
@@ -237,6 +241,25 @@ const make = Effect.gen(function* () {
       })
   );
 
+  const sendNow = Effect.fn("Outbox.sendNow")(
+    function* (actor: Session, id: OutboxId) {
+      const now = yield* currentDate;
+      const moved = yield* repository.reschedule(actor, id, now, now);
+      if (Option.isNone(moved)) {
+        const current = yield* owned(actor, id);
+        return yield* new AlreadySent({ status: current.status });
+      }
+      yield* wake(id, Duration.zero);
+      yield* Effect.logInfo("send moved to now");
+      return moved.value;
+    },
+    (effect, actor, id) =>
+      Effect.annotateLogs(effect, {
+        organizationId: actor.organizationId,
+        outboxId: id,
+      })
+  );
+
   const get = Effect.fn("Outbox.get")(
     (actor: Session, id: OutboxId) => owned(actor, id),
     (effect, actor, id) =>
@@ -289,6 +312,7 @@ const make = Effect.gen(function* () {
     get,
     listScheduled,
     reschedule,
+    sendNow,
     deliver,
     sweep,
   });

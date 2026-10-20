@@ -15,13 +15,18 @@ export interface SendingDomainsShape {
     domain: string
   ) => Effect.Effect<Option.Option<SendingDomain>>;
   readonly save: (
-    domain: Omit<SendingDomain, "firstCheckedAt" | "postmaster">,
+    domain: Omit<SendingDomain, "firstCheckedAt" | "postmaster" | "warmUp">,
     change?: HealthChange
   ) => Effect.Effect<SendingDomain>;
   readonly savePostmaster: (
     organizationId: string,
     domain: string,
     record: PostmasterRecord
+  ) => Effect.Effect<Option.Option<SendingDomain>>;
+  readonly setWarmUp: (
+    organizationId: string,
+    domain: string,
+    warmUp: boolean
   ) => Effect.Effect<Option.Option<SendingDomain>>;
   readonly verifiedPostmaster: () => Effect.Effect<readonly SendingDomain[]>;
 }
@@ -94,6 +99,24 @@ export const SendingDomainsLive = Layer.effect(
             Option.map(Option.fromNullable(rows[0]), decode)
           ),
           Effect.annotateLogs({ organizationId, domain })
+        ),
+      setWarmUp: (organizationId, domain, warmUp) =>
+        query("setWarmUp", () =>
+          db
+            .update(mailSendingDomain)
+            .set({ warmUp })
+            .where(
+              and(
+                eq(mailSendingDomain.organizationId, organizationId),
+                eq(mailSendingDomain.domain, domain)
+              )
+            )
+            .returning()
+        ).pipe(
+          Effect.map((rows) =>
+            Option.map(Option.fromNullable(rows[0]), decode)
+          ),
+          Effect.annotateLogs({ organizationId, domain, warmUp })
         ),
       verifiedPostmaster: () =>
         query("verifiedPostmaster", () =>

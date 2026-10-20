@@ -58,6 +58,7 @@ const makeSendTracker = (
     updated: (update: OutboxUpdate) =>
       advance(update.outboxId, { _tag: "Updated", update }),
     undone: (id: OutboxId) => advance(id, { _tag: "Undone" }),
+    sentNow: (id: OutboxId) => advance(id, { _tag: "SentNow" }),
     watching: () =>
       [...sends.values()].some((send) => !isSettledPhase(send.phase)),
   };
