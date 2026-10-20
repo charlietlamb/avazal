@@ -6,7 +6,8 @@ import { SettingsGroup } from "@/components/settings/settings-group";
 import { SettingsList } from "@/components/settings/settings-list";
 import { SettingsRow } from "@/components/settings/settings-row";
 import { SettingsSection } from "@/components/settings/settings-section";
-import { authClient, signOut } from "@/lib/auth-client";
+import { startSignOut } from "@/errors/show-error-toast";
+import { authClient } from "@/lib/auth-client";
 
 const PLACEHOLDER_USER = {
   email: "you@example.com",
@@ -34,7 +35,7 @@ export function ProfileSection() {
         <SettingsList>
           <SettingsRow
             action={
-              <Button onClick={signOut} size="mail" variant="line">
+              <Button onClick={startSignOut} size="mail" variant="line">
                 <SignOutIcon />
                 Sign out
               </Button>

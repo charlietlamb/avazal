@@ -71,3 +71,39 @@ export const connectToast = (code: string): ErrorToast => {
     action: copy.action ?? null,
   };
 };
+
+const SIGN_IN_RETRY: ErrorCopy = {
+  title: "Google sign-in didn't finish",
+  description: "It took too long or started in another tab. Sign in again.",
+  action: "retry",
+};
+
+const SIGN_IN_COPY: Readonly<Record<string, ErrorCopy>> = {
+  access_denied: {
+    title: "Google sign-in was cancelled",
+    description: "Sign in again when you're ready.",
+    action: "retry",
+  },
+  state_mismatch: SIGN_IN_RETRY,
+  state_not_found: SIGN_IN_RETRY,
+  state_invalid: SIGN_IN_RETRY,
+  please_restart_the_process: SIGN_IN_RETRY,
+};
+
+const SIGN_IN_FAILED: ErrorCopy = {
+  title: "Couldn't sign you in with Google",
+  description: "Try again in a moment.",
+  action: "retry",
+};
+
+export const signInToast = (code: string): ErrorToast => {
+  const copy =
+    (Object.hasOwn(SIGN_IN_COPY, code) ? SIGN_IN_COPY[code] : undefined) ??
+    SIGN_IN_FAILED;
+  return {
+    id: `sign-in:${code}`,
+    title: copy.title,
+    description: copy.description ?? null,
+    action: copy.action ?? null,
+  };
+};

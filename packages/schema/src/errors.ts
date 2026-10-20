@@ -43,6 +43,8 @@ export class ServerUnreachable extends Schema.TaggedError<ServerUnreachable>()(
 
 export const TRACE_ID_HEADER = "x-trace-id";
 
+export const SIGN_IN_RESULT_PATH = "/";
+
 export const CONNECT_RESULT_PATH = "/settings/mailboxes";
 
 export const PERMISSIONS_RESULT_PATH = "/settings/sending-health";

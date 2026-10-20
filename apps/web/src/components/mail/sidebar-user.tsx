@@ -16,7 +16,7 @@ import {
 import { useNavigate } from "@tanstack/react-router";
 import { ContactAvatar } from "@/components/mail/contact-avatar";
 import { WorkspaceSwitcher } from "@/components/mail/workspace-switcher";
-import { signOut } from "@/lib/auth-client";
+import { startSignOut } from "@/errors/show-error-toast";
 import { keyGlyphs, keysFor } from "@/mail/keymap";
 
 export interface SidebarUserInfo {
@@ -75,7 +75,7 @@ export function SidebarUser({
         </DropdownMenuGroup>
         <WorkspaceSwitcher />
         <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={signOut}>
+        <DropdownMenuItem onClick={startSignOut}>
           <SignOutIcon />
           Sign out
         </DropdownMenuItem>

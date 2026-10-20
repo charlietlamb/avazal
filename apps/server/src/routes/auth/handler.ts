@@ -1,5 +1,9 @@
 import type { AuthInstance } from "@avazal/auth";
-import { type ConnectFailure, connectResultPath } from "@avazal/schema/errors";
+import {
+  type ConnectFailure,
+  connectResultPath,
+  SIGN_IN_RESULT_PATH,
+} from "@avazal/schema/errors";
 import { Option, Schema } from "effect";
 
 const OAUTH_CALLBACK_PREFIX = "/api/auth/oauth2/callback/";
@@ -36,6 +40,17 @@ const thrownFailure = (error: unknown) =>
       onSome: ({ body }) => body.code.toLowerCase(),
     })
   );
+
+const signInFailureCode = (response: Response) => {
+  const location = response.headers.get("location");
+  if (!(location && response.status >= 300 && response.status < 400)) {
+    return;
+  }
+  const target = new URL(location, "http://localhost");
+  return target.pathname === SIGN_IN_RESULT_PATH
+    ? (target.searchParams.get("error") ?? undefined)
+    : undefined;
+};
 
 type ErrorUrlOf = (state: string) => Promise<string | undefined>;
 
@@ -78,7 +93,9 @@ export const handleAuth = async (
   if ("error" in outcome) {
     return thrownFailure(outcome.error);
   }
-  return outcome.response.status >= 400
-    ? connectFailed(outcome.response)
-    : outcome.response;
+  if (outcome.response.status >= 400) {
+    return connectFailed(outcome.response);
+  }
+  const misrouted = signInFailureCode(outcome.response);
+  return misrouted === undefined ? outcome.response : failedAt(misrouted);
 };

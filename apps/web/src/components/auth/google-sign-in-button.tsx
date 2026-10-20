@@ -1,5 +1,5 @@
 import { cn } from "@avazal/ui/lib/utils";
-import { signInWithGoogle } from "@/lib/auth-client";
+import { startGoogleSignIn } from "@/errors/show-error-toast";
 
 function GoogleMark() {
   return (
@@ -22,14 +22,10 @@ export function GoogleSignInButton({
 }: {
   readonly className?: string;
 }) {
-  const handleSignIn = () => {
-    signInWithGoogle();
-  };
-
   return (
     <button
       className={cn("inline-flex items-center gap-2", className)}
-      onClick={handleSignIn}
+      onClick={startGoogleSignIn}
       type="button"
     >
       <GoogleMark />

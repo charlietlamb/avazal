@@ -2,6 +2,7 @@ import { type Capability, scopesFor } from "@avazal/schema/deliverability";
 import {
   CONNECT_RESULT_PATH,
   PERMISSIONS_RESULT_PATH,
+  SIGN_IN_RESULT_PATH,
 } from "@avazal/schema/errors";
 import {
   genericOAuthClient,
@@ -19,7 +20,13 @@ const currentPath = () =>
   `${window.location.pathname}${window.location.search}`;
 
 export const signInWithGoogle = () =>
-  signIn.social({ provider: "google", callbackURL: currentPath() });
+  unwrap(
+    signIn.social({
+      provider: "google",
+      callbackURL: currentPath(),
+      errorCallbackURL: SIGN_IN_RESULT_PATH,
+    })
+  );
 
 export const connectGmail = () =>
   unwrap(
@@ -41,7 +48,7 @@ export const linkCapability = (capability: Capability) =>
   );
 
 export const signOut = async () => {
-  await authClient.signOut();
+  await unwrap(authClient.signOut());
   window.location.assign("/");
 };
 

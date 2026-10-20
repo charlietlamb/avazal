@@ -2,6 +2,7 @@ import { Database } from "@avazal/db/client";
 import { schema } from "@avazal/db/schema";
 import { Email } from "@avazal/email";
 import { scopesFor } from "@avazal/schema/deliverability";
+import { SIGN_IN_RESULT_PATH } from "@avazal/schema/errors";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
@@ -73,6 +74,7 @@ const makeAuth = Effect.gen(function* () {
   const auth = betterAuth({
     baseURL: config.url,
     trustedOrigins: [...config.trustedOrigins],
+    onAPIError: { errorURL: new URL(SIGN_IN_RESULT_PATH, config.url).href },
     advanced: {
       cookiePrefix: "avazal",
     },

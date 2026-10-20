@@ -7,12 +7,24 @@ import {
   type ErrorToast,
   errorToast,
 } from "@/errors/error-copy";
-import { connectGmail } from "@/lib/auth-client";
+import { connectGmail, signInWithGoogle, signOut } from "@/lib/auth-client";
 import { updatePermissions } from "@/settings/update-permissions";
 
 export const startGmailConnect = () => {
   connectGmail().catch((error: unknown) =>
     toastAppError(toAppError(error), startGmailConnect)
+  );
+};
+
+export const startGoogleSignIn = () => {
+  signInWithGoogle().catch((error: unknown) =>
+    toastAppError(toAppError(error), startGoogleSignIn)
+  );
+};
+
+export const startSignOut = () => {
+  signOut().catch((error: unknown) =>
+    toastAppError(toAppError(error), startSignOut)
   );
 };
 

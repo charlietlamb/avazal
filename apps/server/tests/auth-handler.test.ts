@@ -93,3 +93,15 @@ test("successful callbacks and other auth routes pass through", async () => {
   expect(ok.headers.get("location")).toBe("http://localhost:3005/inbox");
   expect(signIn.status).toBe(401);
 });
+
+test("a gmail callback with a stale state lands on mailboxes instead of the sign-in page", async () => {
+  const response = await handleAuth(
+    callback,
+    answering(
+      Response.redirect("http://localhost:3005/?error=state_mismatch", 302)
+    )
+  );
+  expect(response.headers.get("location")).toBe(
+    "/settings/mailboxes?error=state_mismatch"
+  );
+});

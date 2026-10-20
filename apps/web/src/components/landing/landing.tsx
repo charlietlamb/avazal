@@ -5,11 +5,13 @@ import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
 import { UseTestOrgButton } from "@/components/auth/use-test-org-button";
 import { LandingNav } from "@/components/landing/landing-nav";
 import { BRAND_CTA } from "@/lib/link-classes";
+import { useSignInResult } from "@/lib/use-sign-in-result";
 
 const DEMO =
   "aspect-[16/10] w-full max-w-[1120px] shrink-0 overflow-hidden rounded-panel bg-sidebar shadow-[0_0_0_1px_rgb(15_23_42/10%),0_2px_4px_rgb(15_23_42/4%),0_40px_100px_rgb(18_0_255/18%)] dark:shadow-[0_0_0_1px_rgb(255_255_255/8%),0_2px_4px_rgb(0_0_0/30%),0_40px_100px_rgb(0_0_0/50%)]";
 
 export function Landing() {
+  useSignInResult();
   return (
     <main className="relative isolate flex h-svh flex-col items-center overflow-hidden bg-background px-6 text-foreground">
       <Dither className="h-full" preset={LANDING_DITHER} />

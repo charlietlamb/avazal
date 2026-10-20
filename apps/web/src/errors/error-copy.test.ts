@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { connectToast } from "@/errors/connect-copy";
+import { connectToast, signInToast } from "@/errors/connect-copy";
 import { errorToast, inlineErrorCopy } from "@/errors/error-copy";
 
 describe("errorToast", () => {
@@ -94,5 +94,35 @@ describe("connectToast", () => {
       description: "Try connecting again.",
       action: "connect",
     });
+  });
+});
+
+describe("signInToast", () => {
+  test("tells a cancelled Google sign-in apart from a stale one", () => {
+    expect([
+      signInToast("access_denied"),
+      signInToast("state_mismatch"),
+      signInToast("something_else"),
+    ]).toEqual([
+      {
+        id: "sign-in:access_denied",
+        title: "Google sign-in was cancelled",
+        description: "Sign in again when you're ready.",
+        action: "retry",
+      },
+      {
+        id: "sign-in:state_mismatch",
+        title: "Google sign-in didn't finish",
+        description:
+          "It took too long or started in another tab. Sign in again.",
+        action: "retry",
+      },
+      {
+        id: "sign-in:something_else",
+        title: "Couldn't sign you in with Google",
+        description: "Try again in a moment.",
+        action: "retry",
+      },
+    ]);
   });
 });
