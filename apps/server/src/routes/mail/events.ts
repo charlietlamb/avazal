@@ -1,45 +1,78 @@
-import { MailHints } from "@avazal/mail/mail-hints";
+import { Auth } from "@avazal/auth";
+import { type MailHintSignal, MailHints } from "@avazal/mail/mail-hints";
 import { MailStore } from "@avazal/mail/mail-store";
 import { CurrentSession } from "@avazal/schema/mail";
-import { HttpApiError, HttpServerResponse } from "@effect/platform";
+import {
+  HttpApiError,
+  HttpServerRequest,
+  HttpServerResponse,
+} from "@effect/platform";
 import { Chunk, Effect, Stream } from "effect";
 
 const PAGE_SIZE = 500;
 const HEARTBEAT = "25 seconds";
 const COALESCE_WINDOW = "250 millis";
 const COALESCE_LIMIT = 1024;
+const RECONNECT_MS = 3000;
 
-interface Hint {
-  readonly accountId: string;
-  readonly seq: number;
-}
+const coalesceKey = (signal: MailHintSignal) =>
+  signal._tag === "Changed" ? signal.accountId : signal._tag;
 
-const latestPerAccount = (hints: Chunk.Chunk<Hint>) => [
+const latestPerAccount = (signals: Chunk.Chunk<MailHintSignal>) => [
   ...new Map(
-    Chunk.toReadonlyArray(hints).map((hint) => [hint.accountId, hint])
+    Chunk.toReadonlyArray(signals).map((signal) => [
+      coalesceKey(signal),
+      signal,
+    ])
   ).values(),
 ];
 
+const hintData = (signal: MailHintSignal) =>
+  signal._tag === "Changed"
+    ? JSON.stringify({ accountId: signal.accountId, seq: signal.seq })
+    : "resync";
+
 const sse = (line: string) => `${line}\n\n`;
+
+export const eventStream = (
+  signals: Stream.Stream<MailHintSignal>,
+  sessionValid: Effect.Effect<boolean>
+) =>
+  Stream.make(sse(`: connected\nretry: ${RECONNECT_MS}`)).pipe(
+    Stream.concat(
+      Stream.merge(
+        signals.pipe(
+          Stream.groupedWithin(COALESCE_LIMIT, COALESCE_WINDOW),
+          Stream.mapConcat(latestPerAccount),
+          Stream.map((signal) => sse(`data: ${hintData(signal)}`))
+        ),
+        Stream.tick(HEARTBEAT).pipe(
+          Stream.mapEffect(() => sessionValid),
+          Stream.takeWhile(Boolean),
+          Stream.map(() => sse(": ping"))
+        ),
+        { haltStrategy: "either" }
+      )
+    )
+  );
 
 export const streamEvents = () =>
   Effect.gen(function* () {
     const session = yield* CurrentSession;
     const hints = yield* MailHints;
+    const auth = yield* Auth;
+    const headers = new Headers(
+      (yield* HttpServerRequest.HttpServerRequest).headers
+    );
+    const sessionValid = Effect.tryPromise(() =>
+      auth.api.getSession({ headers })
+    ).pipe(
+      Effect.map((current) => current?.user.id === session.userId),
+      Effect.orElseSucceed(() => false)
+    );
     const body = Stream.unwrapScoped(
-      Effect.map(hints.subscribe(session.organizationId), (subscribed) =>
-        Stream.make(sse(": connected")).pipe(
-          Stream.concat(
-            Stream.merge(
-              subscribed.pipe(
-                Stream.groupedWithin(COALESCE_LIMIT, COALESCE_WINDOW),
-                Stream.mapConcat(latestPerAccount),
-                Stream.map((hint) => sse(`data: ${JSON.stringify(hint)}`))
-              ),
-              Stream.tick(HEARTBEAT).pipe(Stream.map(() => sse(": ping")))
-            )
-          )
-        )
+      Effect.map(hints.subscribe(session.organizationId), (signals) =>
+        eventStream(signals, sessionValid)
       )
     ).pipe(Stream.encodeText);
     return HttpServerResponse.stream(body, {

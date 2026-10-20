@@ -25,17 +25,25 @@ const Notification = Schema.parseJson(
 );
 type Notification = typeof Notification.Type;
 
+export type MailHintSignal =
+  | {
+      readonly _tag: "Changed";
+      readonly accountId: string;
+      readonly seq: number;
+    }
+  | { readonly _tag: "Resync" };
+
+type Published = Notification | { readonly _tag: "Resync" };
+
+const RESYNC: Published = { _tag: "Resync" };
+
 const decodeNotification = Schema.decodeUnknownOption(Notification);
 const HINT_BUFFER = 1024;
 
 export interface MailHintsShape {
   readonly subscribe: (
     organizationId: string
-  ) => Effect.Effect<
-    Stream.Stream<{ readonly accountId: string; readonly seq: number }>,
-    never,
-    Scope.Scope
-  >;
+  ) => Effect.Effect<Stream.Stream<MailHintSignal>, never, Scope.Scope>;
 }
 
 export class MailHints extends Context.Tag("@avazal/mail/MailHints")<
@@ -47,7 +55,7 @@ export const MailHintsLive = Layer.scoped(
   MailHints,
   Effect.gen(function* () {
     const config = yield* DatabaseConfig;
-    const hub = yield* PubSub.sliding<Notification>(HINT_BUFFER);
+    const hub = yield* PubSub.sliding<Published>(HINT_BUFFER);
     const runtime = yield* Effect.runtime<never>();
     const listening = yield* Deferred.make<void>();
     const publish = (payload: string | undefined) =>
@@ -68,7 +76,11 @@ export const MailHintsLive = Layer.scoped(
       }),
       (client) => Effect.promise(() => client.end()).pipe(Effect.ignore)
     ).pipe(
-      Effect.tap(() => Deferred.succeed(listening, undefined)),
+      Effect.tap(() =>
+        Effect.flatMap(Deferred.succeed(listening, undefined), (first) =>
+          first ? Effect.void : PubSub.publish(hub, RESYNC)
+        )
+      ),
       Effect.flatMap((client) =>
         Effect.async<never, Error>((resume) => {
           client.on("error", (error) => resume(Effect.fail(error)));
@@ -90,8 +102,18 @@ export const MailHintsLive = Layer.scoped(
       subscribe: (organizationId) =>
         Effect.map(PubSub.subscribe(hub), (queue) =>
           Stream.fromQueue(queue).pipe(
-            Stream.filter((hint) => hint.organizationId === organizationId),
-            Stream.map(({ accountId, seq }) => ({ accountId, seq }))
+            Stream.filterMap((hint): Option.Option<MailHintSignal> => {
+              if (!("organizationId" in hint)) {
+                return Option.some(hint);
+              }
+              return hint.organizationId === organizationId
+                ? Option.some({
+                    _tag: "Changed",
+                    accountId: hint.accountId,
+                    seq: hint.seq,
+                  })
+                : Option.none();
+            })
           )
         ),
     });
