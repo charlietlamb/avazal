@@ -7,6 +7,7 @@ import {
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
 import { Kbd } from "@avazal/ui/components/ui/kbd";
+import { MENU_NOTE } from "@avazal/ui/lib/popup";
 import { CalendarBlankIcon } from "@phosphor-icons/react";
 import type { ReactElement } from "react";
 import { SendTimeDialog } from "@/components/mail/send-time-dialog";
@@ -32,9 +33,7 @@ export function SendLaterMenu({
         <DropdownMenuTrigger disabled={disabled} render={trigger} />
         <DropdownMenuContent align="end" className="w-64" side="top">
           <DropdownMenuGroup>
-            <p className="px-2 pt-1 pb-1.5 text-ink-faint text-xs leading-4">
-              {heading}
-            </p>
+            <p className={MENU_NOTE}>{heading}</p>
             {later.presets.map((preset) => (
               <DropdownMenuItem
                 key={preset.id}

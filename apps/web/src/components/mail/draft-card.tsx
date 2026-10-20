@@ -39,7 +39,7 @@ export function DraftCard({
   return (
     <section
       aria-label="Draft"
-      className="relative flex flex-col overflow-clip rounded-[10px] bg-raised shadow-card"
+      className="relative flex flex-col overflow-clip rounded-lg bg-raised shadow-card"
       {...(stale ? {} : attachments.dropzone)}
     >
       {attachments.dragging ? <DropOverlay /> : null}

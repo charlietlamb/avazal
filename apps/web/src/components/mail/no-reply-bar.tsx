@@ -1,6 +1,7 @@
 import type { ThreadDetail } from "@avazal/schema/mail-ai";
 import { Button } from "@avazal/ui/components/button";
 import { KeyTiles } from "@/components/mail/key-tiles";
+import { ThreadBar } from "@/components/mail/thread-bar";
 import { senderName } from "@/mail/addresses";
 import { keysFor } from "@/mail/keymap";
 import { useMailActions } from "@/mail/mail-actions";
@@ -11,7 +12,7 @@ export function NoReplyBar({ detail }: { readonly detail: ThreadDetail }) {
   const run = useRunCommand();
   const name = senderName(detail.thread.from, detail.thread.fromEmail);
   return (
-    <div className="flex min-h-[52px] shrink-0 items-center justify-between gap-3 rounded-[10px] bg-raised py-2 pr-2.5 pl-4 shadow-card">
+    <ThreadBar>
       <span className="shrink-0 text-[13px] text-ink-muted leading-4">
         No reply needed
       </span>
@@ -36,6 +37,6 @@ export function NoReplyBar({ detail }: { readonly detail: ThreadDetail }) {
           <KeyTiles keys={[keysFor("thread.done")]} variant="brand" />
         </Button>
       </span>
-    </div>
+    </ThreadBar>
   );
 }

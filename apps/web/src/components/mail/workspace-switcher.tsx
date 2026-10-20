@@ -3,6 +3,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from "@avazal/ui/components/dropdown-menu";
+import { MENU_NOTE } from "@avazal/ui/lib/popup";
 import { CheckIcon } from "@phosphor-icons/react";
 import { authClient } from "@/lib/auth-client";
 
@@ -21,9 +22,7 @@ export function WorkspaceSwitcher() {
     <>
       <DropdownMenuSeparator />
       <DropdownMenuGroup>
-        <p className="px-2 pt-1 pb-1.5 text-ink-faint text-xs leading-4">
-          Workspaces
-        </p>
+        <p className={MENU_NOTE}>Workspaces</p>
         {organizations.map((organization) => (
           <DropdownMenuItem
             key={organization.id}

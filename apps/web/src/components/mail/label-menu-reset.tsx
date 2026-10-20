@@ -4,6 +4,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from "@avazal/ui/components/dropdown-menu";
+import { MENU_NOTE } from "@avazal/ui/lib/popup";
 import { LabelDot } from "@/components/mail/label-dot";
 import { useMailActions } from "@/mail/mail-actions";
 import { overrideMode } from "@/mail/thread-labels";
@@ -26,9 +27,7 @@ export function LabelMenuReset({
     <>
       <DropdownMenuSeparator />
       <DropdownMenuGroup>
-        <p className="px-2 pt-1 pb-1.5 text-ink-faint text-xs leading-4">
-          Let Avazal decide
-        </p>
+        <p className={MENU_NOTE}>Let Avazal decide</p>
         {forced.map((label) => (
           <DropdownMenuItem
             key={label.id}

@@ -30,7 +30,7 @@ export function CommandMenu(props: Parameters<typeof useCommandMenu>[0]) {
   return (
     <CommandDialog
       className={cn(
-        "top-[140px] w-[600px] animate-none! gap-0 rounded-[12px] border-0 bg-raised shadow-menu sm:max-w-[600px] [[data-slot=dialog-overlay]:has(~&)]:animate-none!",
+        "top-[140px] w-[600px] animate-none! gap-0 rounded-panel border-0 bg-raised shadow-menu sm:max-w-[600px] [[data-slot=dialog-overlay]:has(~&)]:animate-none!",
         SCRIM_BACKDROP
       )}
       description="Run an action or jump to a thread"

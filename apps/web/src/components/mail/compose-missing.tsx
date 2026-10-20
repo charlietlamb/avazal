@@ -1,4 +1,5 @@
 import { Button } from "@avazal/ui/components/button";
+import { PaneMessage } from "@/components/layout/pane-message";
 import { KeyTiles } from "@/components/mail/key-tiles";
 import { ReaderHeader } from "@/components/mail/reader-header";
 import { keysFor } from "@/mail/keymap";
@@ -10,15 +11,10 @@ export function ComposeMissing() {
     <>
       <ReaderHeader />
       <div className="flex flex-1 flex-col items-center justify-center gap-4 pb-12">
-        <div className="flex flex-col items-center gap-1.5 text-center">
-          <h2 className="font-medium text-[15px] text-ink leading-5">
-            This draft is gone
-          </h2>
-          <p className="text-[13px] text-ink-faint leading-[18px]">
-            It was sent or discarded. Start a new message, or pick one from
-            Drafts.
-          </p>
-        </div>
+        <PaneMessage
+          description="It was sent or discarded. Start a new message, or pick one from Drafts."
+          title="This draft is gone"
+        />
         <Button onClick={() => run("compose.open")} size="mail" variant="line">
           Compose
           <KeyTiles keys={[keysFor("compose.open")]} />

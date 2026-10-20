@@ -10,7 +10,7 @@ export function RescueNotice({ detail }: { readonly detail: ThreadDetail }) {
   return (
     <section
       aria-label="Possibly not spam"
-      className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-[10px] border border-border bg-panel px-4 py-3"
+      className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-lg border border-border bg-panel px-4 py-3"
     >
       <p className="flex min-w-0 items-start gap-2 text-ink-secondary text-xs leading-4">
         <ShieldCheckIcon
