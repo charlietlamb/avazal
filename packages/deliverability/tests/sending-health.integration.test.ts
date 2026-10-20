@@ -185,7 +185,11 @@ it.layer(Live)("SendingHealth", (it) => {
           ["policy_rejections", "not_enough_data"],
           ["postmaster", "not_applicable"],
         ]);
-        expect(overview[1]?.ramps).toEqual([
+        expect(overview[1]?.warmUp).toBe(false);
+        expect(overview[1]?.ramps).toEqual([]);
+        const warmed = yield* health.setWarmUp(session, DOMAIN, true);
+        expect(warmed.warmUp).toBe(true);
+        expect(warmed.ramps).toEqual([
           {
             mailbox: `ana@${DOMAIN}`,
             week: 1,

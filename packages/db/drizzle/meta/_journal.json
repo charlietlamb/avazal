@@ -162,6 +162,13 @@
       "when": 1792523405468,
       "tag": "0022_sending_domain_warm_up",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1792524129041,
+      "tag": "0023_warm_up_off_by_default",
+      "breakpoints": true
     }
   ]
 }
