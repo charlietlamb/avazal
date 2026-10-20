@@ -221,7 +221,9 @@ Pane: `apps/web/src/components/layout/pane-message.tsx`. A centered 15px title a
 
 ### Menus and dialogs
 
-`packages/ui/src/lib/popup.ts` holds `POPUP`, `MODAL` and `MENU_ITEM`, plus `MENU_NOTE` for the faint 12px line at the top of a menu. Submenus use `DropdownMenuSub` in `packages/ui/src/components/dropdown-menu.tsx`: the trigger is a normal item with a trailing caret that stays highlighted while its submenu is open (the account switcher in `apps/web/src/components/mail/account-switcher.tsx`). Confirmations use `packages/ui/src/components/dialog/confirm-dialog.tsx`.
+`packages/ui/src/lib/popup.ts` holds `POPUP`, `MODAL` and `MENU_ITEM`, plus `MENU_NOTE` for the faint 12px line at the top of a menu. Submenus use `DropdownMenuSub` in `packages/ui/src/components/dropdown-menu.tsx`: the trigger is a normal item with a trailing caret that stays highlighted while its submenu is open (the account switcher in `apps/web/src/components/mail/account-switcher.tsx`).
+
+The account menu (`apps/web/src/components/mail/sidebar-user.tsx`) follows Paper "Avazal · Account menu", option 02. It is exactly as wide as its sidebar trigger (`w-(--anchor-width)`). A `MENU_NOTE` with the signed-in address sits above Settings, Switch account and Sign out. The Switch account submenu is 272px: a "Signed in on this device" note, one 32px row per account (20px avatar, the address, a check lane and a number hint that switches on keypress), then Add account and Sign out of all accounts. Addresses lead because every account usually has the same name. Confirmations use `packages/ui/src/components/dialog/confirm-dialog.tsx`.
 
 ### Skeletons
 

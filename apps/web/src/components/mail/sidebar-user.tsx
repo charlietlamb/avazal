@@ -8,6 +8,8 @@ import {
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
 import { useMetaKeyLabel } from "@avazal/ui/hooks/use-meta-key-label";
+import { MENU_NOTE } from "@avazal/ui/lib/popup";
+import { cn } from "@avazal/ui/lib/utils";
 import {
   CaretUpDownIcon,
   GearSixIcon,
@@ -17,7 +19,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { AccountSwitcher } from "@/components/mail/account-switcher";
 import { ContactAvatar } from "@/components/mail/contact-avatar";
 import { WorkspaceSwitcher } from "@/components/mail/workspace-switcher";
-import { startSignOut, startSignOutAll } from "@/errors/show-error-toast";
+import { startSignOut } from "@/errors/show-error-toast";
 import { useDeviceAccounts } from "@/lib/use-device-accounts";
 import { keyGlyphs, keysFor } from "@/mail/keymap";
 
@@ -56,16 +58,13 @@ export function SidebarUser({
         <span className="flex-1 truncate">{user?.name || "Account"}</span>
         <CaretUpDownIcon className="size-3.5 shrink-0 text-ink-faint" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-60" side="top">
+      <DropdownMenuContent
+        align="start"
+        className="w-(--anchor-width)"
+        side="top"
+      >
         {user ? (
-          <div className="flex flex-col gap-0.5 px-2 pt-1.5 pb-2">
-            <span className="truncate font-medium text-[13px] text-ink leading-4">
-              {user.name}
-            </span>
-            <span className="truncate text-ink-faint text-xs leading-4">
-              {user.email}
-            </span>
-          </div>
+          <p className={cn(MENU_NOTE, "truncate")}>{user.email}</p>
         ) : null}
         <DropdownMenuGroup>
           <DropdownMenuItem onClick={() => navigate({ to: "/settings" })}>
@@ -83,12 +82,6 @@ export function SidebarUser({
           <SignOutIcon />
           Sign out
         </DropdownMenuItem>
-        {accounts.length > 1 ? (
-          <DropdownMenuItem onClick={startSignOutAll}>
-            <SignOutIcon className="invisible" />
-            Sign out of all accounts
-          </DropdownMenuItem>
-        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   );

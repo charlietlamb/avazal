@@ -13,7 +13,9 @@ const userButton = (page: Page, name: string) =>
 const openAccounts = async (page: Page, name: string) => {
   await userButton(page, name).click();
   const menu = page.getByRole("menu");
-  await menu.getByRole("menuitem", { name: "Accounts", exact: true }).click();
+  await menu
+    .getByRole("menuitem", { name: "Switch account", exact: true })
+    .click();
   return page.getByRole("menu").last();
 };
 
@@ -45,8 +47,8 @@ test("A second account is added, switched to, switched back and signed out alone
   await expect(accounts.getByText(OWNER.email)).toBeVisible();
   await expect(accounts.getByText(second.email)).toBeVisible();
   await expect(
-    accounts.getByRole("menuitem").filter({ hasText: second.email })
-  ).toContainText(second.name);
+    accounts.getByRole("menuitem", { name: "Sign out of all accounts" })
+  ).toBeVisible();
 
   await accounts.getByRole("menuitem").filter({ hasText: OWNER.email }).click();
   await expect(userButton(page, OWNER.name)).toBeVisible();
@@ -58,9 +60,6 @@ test("A second account is added, switched to, switched back and signed out alone
   await expect(page.locator("[data-thread]")).toHaveCount(0);
 
   await userButton(page, second.name).click();
-  await expect(
-    page.getByRole("menuitem", { name: "Sign out of all accounts" })
-  ).toBeVisible();
   await page.getByRole("menuitem", { name: "Sign out", exact: true }).click();
   await expect(userButton(page, OWNER.name)).toBeVisible();
   const remaining = await openAccounts(page, OWNER.name);
