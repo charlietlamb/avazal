@@ -216,6 +216,9 @@ export const toAppError = (error: unknown): AppError => {
   if (error instanceof AuthRequestError) {
     return fromStatus(error.status, { message: error.message, traceId: null });
   }
+  if (error instanceof DOMException && error.name === "TimeoutError") {
+    return { _tag: "Network", message: error.message, traceId: null };
+  }
   if (error instanceof TypeError && FETCH_FAILED.test(error.message)) {
     return { _tag: "Network", message: error.message, traceId: null };
   }

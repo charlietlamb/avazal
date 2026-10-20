@@ -166,6 +166,16 @@ describe("toAppError", () => {
     });
   });
 
+  test("reads a timed-out read as a network error", () => {
+    expect(
+      toAppError(new DOMException("signal timed out", "TimeoutError"))
+    ).toEqual({
+      _tag: "Network",
+      message: "signal timed out",
+      traceId: null,
+    });
+  });
+
   test("reads any other thrown value as unknown", () => {
     expect(toAppError(new TypeError("x is not a function"))).toEqual({
       _tag: "Unknown",

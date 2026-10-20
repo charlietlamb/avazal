@@ -33,8 +33,18 @@ export class MailRequestError extends Error {
 const errorBody = (response: Response): Promise<unknown> =>
   response.json().catch(() => null);
 
+const READ_TIMEOUT_MS = 30_000;
+
+const isRead = (init?: RequestInit) =>
+  (init?.method ?? "GET").toUpperCase() === "GET";
+
+const withReadTimeout = (init?: RequestInit): RequestInit | undefined =>
+  isRead(init) && !init?.signal
+    ? { ...init, signal: AbortSignal.timeout(READ_TIMEOUT_MS) }
+    : init;
+
 export const request = async (path: string, init?: RequestInit) => {
-  const response = await fetch(path, init);
+  const response = await fetch(path, withReadTimeout(init));
   if (!response.ok) {
     throw new MailRequestError(
       path,
