@@ -109,7 +109,9 @@ export interface MailStoreShape {
     messageIds: readonly MailMessageId[]
   ) => Effect.Effect<void>;
   readonly dropChanges: (
-    changes: readonly PendingChange[]
+    account: AccountSyncState,
+    changes: readonly PendingChange[],
+    now: Date
   ) => Effect.Effect<void>;
   readonly eventsAfter: (
     organizationId: string,
@@ -228,9 +230,11 @@ const refreshThreads = async (tx: Tx, threadIds: readonly string[]) => {
         threadIds.map((id) => sql`${id}`),
         sql`, `
       )})`}
-      ORDER BY thread_id, internal_date DESC
+      ORDER BY thread_id, 'DRAFT' = ANY(provider_labels), internal_date DESC
     ) AS latest
     WHERE ${mailThread.id} = latest.thread_id
+      AND (${mailThread.subject}, ${mailThread.snippet}, ${mailThread.lastMessageAt})
+        IS DISTINCT FROM (latest.subject, latest.snippet, latest.internal_date)
   `);
   await tx
     .delete(mailThread)
@@ -350,7 +354,7 @@ export const MailStoreLive = Layer.effect(
             );
           }
           await refreshThreads(tx, [
-            ...new Set(deleted.map((row) => row.threadId)),
+            ...new Set([...upserted, ...deleted].map((row) => row.threadId)),
           ]);
           if (batch.synced !== "none") {
             await appendEvents(
@@ -736,8 +740,8 @@ export const MailStoreLive = Layer.effect(
           Effect.withSpan("MailStore.markPushed"),
           Effect.annotateLogs({ changes: changes.length })
         ),
-      dropChanges: (changes) =>
-        query(() => dropChanges(db, changes)).pipe(
+      dropChanges: (account, changes, now) =>
+        query(() => dropChanges(db, account, changes, now)).pipe(
           Effect.withSpan("MailStore.dropChanges"),
           Effect.annotateLogs({ changes: changes.length })
         ),

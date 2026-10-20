@@ -1,11 +1,11 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
-import { mailMessage } from "@avazal/db/schema";
+import { mailMessage, mailThread } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/gmail-fake";
 import { MailStore } from "@avazal/mail/mail-store";
 import { NotifyMailbox } from "@avazal/mail/notify-mailbox";
 import { it } from "@avazal/testing/effect-test";
-import { eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { Clock, Effect } from "effect";
 import {
   accountState,
@@ -369,5 +369,67 @@ it.live(WorkerHarness, 60_000)("MailStore cursor", (it) => {
         historyId: "1000",
       });
     })
+  );
+});
+
+it.live(WorkerHarness, 60_000)("WorkerLive with a Gmail draft reply", (it) => {
+  it.effect(
+    "keeps the thread snippet and sort time on the inbound message",
+    () =>
+      Effect.gen(function* () {
+        const fake = yield* GmailFake;
+        const notify = yield* NotifyMailbox;
+        const db = yield* Database;
+        const accountId = yield* connect("drafting");
+        yield* eventually(
+          accountState(accountId),
+          (state) => state?.status === "Live"
+        );
+        const now = yield* Clock.currentTimeMillis;
+        const inboundAt = now - 60_000;
+        const inbound = yield* fake.deliver({
+          from: "client@example.com",
+          subject: "Meeting",
+          text: "Can we meet Tuesday?",
+          snippet: "Can we meet Tuesday?",
+          internalDate: inboundAt,
+        });
+        const draft = yield* fake.deliver({
+          from: "owner@example.com",
+          to: "client@example.com",
+          subject: "Re: Meeting",
+          text: "Half-written reply",
+          snippet: "Half-written reply",
+          threadId: inbound.threadId,
+          labelIds: ["DRAFT"],
+          internalDate: now,
+        });
+        yield* notify.notify({
+          emailAddress: "owner@example.com",
+          historyId: draft.historyId,
+        });
+        const threadOf = Effect.promise(() =>
+          db
+            .select({
+              snippet: mailThread.snippet,
+              lastMessageAt: mailThread.lastMessageAt,
+              messages: sql<number>`(SELECT count(*)::int FROM ${mailMessage} WHERE ${mailMessage.threadId} = ${mailThread.id})`,
+            })
+            .from(mailThread)
+            .where(
+              and(
+                eq(mailThread.accountId, accountId),
+                eq(mailThread.providerThreadId, inbound.threadId)
+              )
+            )
+        );
+        const [thread] = yield* eventually(
+          threadOf,
+          (rows) => rows[0]?.messages === 2
+        );
+
+        expect(thread?.snippet).toBe("Can we meet Tuesday?");
+        expect(thread?.lastMessageAt).toEqual(new Date(inboundAt));
+      })
   );
 });
