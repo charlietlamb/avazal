@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { Landing } from "@/components/landing/landing";
+import { authClient } from "@/lib/auth-client";
 import { currentSession } from "@/lib/get-session";
 
 export const Route = createFileRoute("/_authed")({
@@ -9,5 +10,7 @@ export const Route = createFileRoute("/_authed")({
 
 function AuthedLayout() {
   const { session } = Route.useRouteContext();
-  return session === "signedOut" ? <Landing /> : <Outlet />;
+  const live = authClient.useSession();
+  const endedHere = !(live.isPending || live.error || live.data);
+  return session === "signedOut" || endedHere ? <Landing /> : <Outlet />;
 }
