@@ -3,6 +3,8 @@ import { EMAIL_CORPUS } from "../../src/mail/fixtures/emails";
 import type { EmailFixture } from "../../src/mail/fixtures/emails/email-fixture";
 import { layoutScore, recordShifts, settle, takeShifts } from "../layout-shift";
 
+test.describe.configure({ mode: "parallel" });
+
 const UPDATES = new Set(["designed", "transactional", "images", "hostile"]);
 const SHOW_QUOTED = "••• Show quoted text";
 
