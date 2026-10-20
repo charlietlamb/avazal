@@ -200,6 +200,7 @@ it.live(WorkerHarness, 60_000)("WorkerLive after history expires", (it) => {
           subject: "After expiry",
           text: "Body",
         });
+        yield* fake.modify(kept.id, { remove: ["UNREAD"] });
         yield* fake.expireHistory();
         yield* notify.notify({
           emailAddress: "owner@example.com",
@@ -207,9 +208,10 @@ it.live(WorkerHarness, 60_000)("WorkerLive after history expires", (it) => {
         });
         const after = yield* eventually(
           events(accountId),
-          (rows) => rows.length === before.length + 3
+          (rows) => rows.length === before.length + 4
         );
         const arrivedId = yield* idOf(arrived.subject);
+        const keptId = yield* idOf(kept.subject);
 
         expect(
           after
@@ -220,14 +222,14 @@ it.live(WorkerHarness, 60_000)("WorkerLive after history expires", (it) => {
             ])
         ).toEqual([
           ["message.synced", arrivedId],
+          ["message.synced", keptId],
           ["message.deleted", doomedId],
           ["message.ready", arrivedId],
         ]);
-        expect(yield* idOf(kept.subject)).toBeDefined();
         expect(yield* idOf(trashed.subject)).toBeDefined();
         expect((yield* accountState(accountId))?.cursor).toEqual({
           _tag: "Gmail",
-          historyId: "1005",
+          historyId: "1006",
         });
       })
   );
