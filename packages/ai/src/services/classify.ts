@@ -6,7 +6,7 @@ import { Clock, Context, Effect, Layer } from "effect";
 import { CostWindowsConfig, windowStart } from "../domain/cost-windows";
 import type { MessageFacts } from "../domain/facts";
 import { type ClassifyJob, laneOf } from "../domain/jobs";
-import { isFromOwner } from "../domain/stored-facts";
+import { inSpamOrTrash, isFromOwner } from "../domain/stored-facts";
 import { standsWithoutOverride } from "../domain/supersedes";
 import { AiStore, type LoadedFacts } from "../repositories/ai-store";
 import { LabelStore } from "../repositories/label-store";
@@ -174,6 +174,9 @@ export const ClassifierLive = Layer.effect(
         }
         if (isFromOwner(loaded.message)) {
           yield* drafts.afterOwnerSent(job.accountId, loaded.threadId);
+          return "skipped" as const;
+        }
+        if (inSpamOrTrash(loaded.message)) {
           return "skipped" as const;
         }
         const senderEmail = parseAddress(loaded.message.fromAddress).email;

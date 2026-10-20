@@ -5,7 +5,7 @@ import {
   mailMessage,
 } from "@avazal/db/schema";
 import { and, desc, eq, gt, inArray, isNull, lt } from "drizzle-orm";
-import { isInbound } from "./provider-labels";
+import { isInbound, outsideSpamAndTrash } from "./provider-labels";
 
 type Db = typeof Database.Service;
 
@@ -33,7 +33,8 @@ export const unclassifiedReady = (db: Db, window: SweepWindow) =>
         inArray(mailAccount.status, [...ACTIVE_STATUSES]),
         gt(mailMessage.internalDate, window.since),
         lt(mailMessage.syncedAt, window.syncedBefore),
-        isInbound(mailMessage.providerLabels)
+        isInbound(mailMessage.providerLabels),
+        outsideSpamAndTrash(mailMessage.providerLabels)
       )
     )
     .orderBy(desc(mailMessage.internalDate))
