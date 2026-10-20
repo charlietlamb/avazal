@@ -33,28 +33,22 @@ Deferred from `docs/plans/ai-drafting.md`, roughly in priority order. Product sp
 - [ ] Demote cold outreach that asks a question. Today a cold sales email with a question lands in Needs reply.
 - [ ] Ask before Regenerate overwrites an edited draft.
 - [ ] Keep typed gap values as chips across reloads. Autosave stores them as plain text today.
-- [ ] A Drafts view and sidebar count.
 - [ ] Exclude the owner's send-as aliases from reply-all recipients. `ProviderMailbox.signature()` already calls `sendAs.list` but returns only the signature.
 - [ ] Clear a deleted label's probabilities from `mail_classifications.labels`.
 - [ ] Filter `ThreadDetail.labels` to the viewer's own labels.
 
 ## Mail
 
-- [ ] Send later.
 - [ ] Reminders, H to remind me.
-- [ ] Forward in the reader. `ForwardAttachments.collect` copies the original attachments into the store (by S3 copy for mail Avazal sent, through `messages.attachments.get` otherwise); the UI entry point and a forward compose are not built.
-- [ ] Attachments on replies. Only compose drafts carry attachment refs; `mail_drafts` has no attachments column.
-- [ ] Show received attachments in the reader. Sync does not store attachment metadata for incoming mail.
 - [ ] A send scheduled more than 30 days out loses its attachments to the bucket lifecycle rule and fails with "An attachment is no longer available". Extend the lifecycle or copy objects on schedule.
 - [ ] Compute tabs in SQL. The inbox query loads every inbox thread for the organization and filters in code, which will not hold for large mailboxes. Add an index for the unclassified sweep at the same time.
+- [ ] Pin the resolved address in the image proxy. `RemoteImages` checks every resolved address is public, then `fetch` resolves again, so a DNS rebind between the two can still reach a private host.
 - [ ] Support application default credentials in the Gmail pull subscriber. It only takes a service account key in `GMAIL_PULL_CREDENTIALS`.
 - [ ] Move the settings pages into the mail app shell. They still use the old dashboard header.
 - [ ] Reconcile the unmerged `feat/mail-ui` fixtures UI with the live inbox, starting with `/inbox` against `/mail/$view` routes.
 
 ## Settings and organizations
 
-- [ ] Scope the inbox to the viewer's own mailboxes before real teams use invites or domain join. `Inbox.page` and `AiStore.mailboxes` read by `organizationId`, so every member of an org sees every member's mail today.
-- [ ] Connect a mailbox into the session's active org. `MailAccounts.create` uses the user's first membership, so an invited user's Gmail lands in their own workspace.
 - [ ] Skip the personal workspace when a new user signs up through an invite link. Today they get one, then join the inviting org on accept.
 - [ ] Re-check domain join when an email/password user verifies their address later. The hook only runs on session create and only for users with no membership.
 - [ ] Command menu and `mod+k` inside settings. Settings runs the shared keymap (`g i`, `c`, `t`, `?`, `mod+b`) but not the mail command menu.
