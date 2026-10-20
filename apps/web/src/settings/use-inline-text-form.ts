@@ -4,6 +4,32 @@ import { useState } from "react";
 
 export type InlineSaveState = "idle" | "saved" | "failed";
 
+export interface InlineNote {
+  readonly problem: boolean;
+  readonly text: string | null;
+}
+
+export const inlineNote = ({
+  dirty,
+  invalid,
+  saveState,
+}: {
+  readonly dirty: boolean;
+  readonly invalid: string | undefined;
+  readonly saveState: InlineSaveState;
+}): InlineNote => {
+  if (invalid !== undefined) {
+    return { problem: true, text: invalid };
+  }
+  if (saveState === "failed") {
+    return { problem: true, text: "Couldn't save. Try again." };
+  }
+  return {
+    problem: false,
+    text: saveState === "saved" && !dirty ? "Saved" : null,
+  };
+};
+
 export const requiredText = Schema.standardSchemaV1(
   Schema.Trim.pipe(Schema.nonEmptyString({ message: () => "Can't be empty" }))
 );

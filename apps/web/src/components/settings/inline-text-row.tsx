@@ -1,16 +1,12 @@
 import { Button } from "@avazal/ui/components/button";
 import { Input } from "@avazal/ui/components/input";
+import { cn } from "@avazal/ui/lib/utils";
 import { SettingsRow } from "@/components/settings/settings-row";
 import {
+  inlineNote,
   requiredText,
   useInlineTextForm,
 } from "@/settings/use-inline-text-form";
-
-const SAVE_NOTES = {
-  idle: null,
-  saved: "Saved",
-  failed: "Couldn't save. Try again.",
-} as const;
 
 export function InlineTextRow({
   description,
@@ -49,30 +45,43 @@ export function InlineTextRow({
           >
             {({ dirty, submitting, valid }) => (
               <div className="flex shrink-0 items-center gap-2">
-                <span
-                  aria-live="polite"
-                  className="text-ink-muted text-xs leading-4"
-                >
-                  {dirty ? null : SAVE_NOTES[saveState]}
-                </span>
                 <form.Field
                   name="value"
                   validators={{ onChange: requiredText }}
                 >
-                  {(field) => (
-                    <Input
-                      aria-invalid={field.state.meta.errors.length > 0}
-                      className="w-56"
-                      disabled={disabled}
-                      id={id}
-                      maxLength={maxLength}
-                      onBlur={field.handleBlur}
-                      onChange={(event) =>
-                        field.handleChange(event.target.value)
-                      }
-                      value={field.state.value}
-                    />
-                  )}
+                  {(field) => {
+                    const invalid = field.state.meta.isTouched
+                      ? field.state.meta.errors[0]?.message
+                      : undefined;
+                    const note = inlineNote({ dirty, invalid, saveState });
+                    return (
+                      <>
+                        <span
+                          aria-live="polite"
+                          className={cn(
+                            "text-xs leading-4",
+                            note.problem ? "text-destructive" : "text-ink-muted"
+                          )}
+                          id={`${id}-note`}
+                        >
+                          {note.text}
+                        </span>
+                        <Input
+                          aria-describedby={`${id}-note`}
+                          aria-invalid={invalid !== undefined}
+                          className="w-56"
+                          disabled={disabled}
+                          id={id}
+                          maxLength={maxLength}
+                          onBlur={field.handleBlur}
+                          onChange={(event) =>
+                            field.handleChange(event.target.value)
+                          }
+                          value={field.state.value}
+                        />
+                      </>
+                    );
+                  }}
                 </form.Field>
                 <Button
                   disabled={disabled || !dirty || !valid || submitting}
