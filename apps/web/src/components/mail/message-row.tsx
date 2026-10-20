@@ -26,10 +26,16 @@ export function MessageRow({
         name={messageSender(message)}
         owner={message.fromOwner}
       />
-      <span className="w-24 shrink-0 truncate font-medium text-[13px] text-ink-secondary leading-4">
+      <span
+        className="w-24 shrink-0 truncate text-left font-medium text-[13px] text-ink-secondary leading-4"
+        dir="auto"
+      >
         {senderLabel(message)}
       </span>
-      <span className="min-w-0 flex-1 truncate text-[13px] text-ink-faint leading-4">
+      <span
+        className="min-w-0 flex-1 truncate text-left text-[13px] text-ink-faint leading-4"
+        dir="auto"
+      >
         {firstLine(message.text)}
       </span>
       {message.attachments.length > 0 ? (
