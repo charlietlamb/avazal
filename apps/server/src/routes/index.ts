@@ -8,6 +8,7 @@ const isAuthPath = (pathname: string) =>
   pathname === "/api/auth" || pathname.startsWith("/api/auth/");
 
 const isApiPath = (pathname: string) =>
+  pathname === "/v1/billing" ||
   pathname.startsWith("/v1/mail/") ||
   pathname.startsWith("/v1/org/") ||
   pathname.startsWith("/webhooks/");
