@@ -1,6 +1,6 @@
 import type { Database } from "@avazal/db/client";
 import { member, organization, session, user } from "@avazal/db/schema";
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
 import {
   autoJoinLookupDomain,
   type MembershipPlan,
@@ -95,49 +95,64 @@ export const makeResolveOrganization =
       ? activeOrganizationId
       : ensure(userId);
 
+const existingOrganizationId = async (db: Db, userId: string) =>
+  (await lastActiveOrganizationId(db, userId)) ??
+  (await firstOrganizationId(db, userId));
+
+const settleMembership = async (
+  db: Db,
+  api: () => MembershipApi,
+  userId: string
+): Promise<string | undefined> => {
+  const existing = await existingOrganizationId(db, userId);
+  if (existing) {
+    return existing;
+  }
+  const found = await findUser(db, userId);
+  if (!found) {
+    return;
+  }
+  const plan: MembershipPlan = planMembership({
+    existingOrganizationId: existing,
+    domainOrganizationId: await autoJoinOrganizationId(
+      db,
+      autoJoinLookupDomain(found)
+    ),
+  });
+  switch (plan._tag) {
+    case "Keep":
+      return plan.organizationId;
+    case "Join":
+      await api().addMember({
+        body: { userId, organizationId: plan.organizationId, role: "member" },
+      });
+      return plan.organizationId;
+    case "Create": {
+      const name = workspaceName(found);
+      const created = await api().createOrganization({
+        body: {
+          name,
+          slug: workspaceSlug(
+            name,
+            crypto.randomUUID().slice(0, SLUG_SUFFIX_LENGTH)
+          ),
+          userId,
+        },
+      });
+      return created?.id;
+    }
+    default:
+      return plan satisfies never;
+  }
+};
+
 export const makeEnsureMembership =
   (db: Db, api: () => MembershipApi) =>
-  async (userId: string): Promise<string | undefined> => {
-    const existing =
-      (await lastActiveOrganizationId(db, userId)) ??
-      (await firstOrganizationId(db, userId));
-    if (existing) {
-      return existing;
-    }
-    const found = await findUser(db, userId);
-    if (!found) {
-      return;
-    }
-    const plan: MembershipPlan = planMembership({
-      existingOrganizationId: existing,
-      domainOrganizationId: await autoJoinOrganizationId(
-        db,
-        autoJoinLookupDomain(found)
-      ),
+  async (userId: string): Promise<string | undefined> =>
+    (await existingOrganizationId(db, userId)) ??
+    db.transaction(async (tx) => {
+      await tx.execute(
+        sql`SELECT pg_advisory_xact_lock(hashtext(${`membership:${userId}`}))`
+      );
+      return settleMembership(db, api, userId);
     });
-    switch (plan._tag) {
-      case "Keep":
-        return plan.organizationId;
-      case "Join":
-        await api().addMember({
-          body: { userId, organizationId: plan.organizationId, role: "member" },
-        });
-        return plan.organizationId;
-      case "Create": {
-        const name = workspaceName(found);
-        const created = await api().createOrganization({
-          body: {
-            name,
-            slug: workspaceSlug(
-              name,
-              crypto.randomUUID().slice(0, SLUG_SUFFIX_LENGTH)
-            ),
-            userId,
-          },
-        });
-        return created?.id;
-      }
-      default:
-        return plan satisfies never;
-    }
-  };

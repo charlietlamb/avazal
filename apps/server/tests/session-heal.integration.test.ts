@@ -112,6 +112,37 @@ it.live(ApiHarness, 60_000)("session healing", (it) => {
       }).pipe(Effect.scoped)
   );
 
+  it.effect(
+    "parallel first calls from a user with no workspace create exactly one",
+    () =>
+      Effect.gen(function* () {
+        const db = yield* Database;
+        const browser = yield* signedUp("burst@heal.test");
+        const id = yield* userId("burst@heal.test");
+        yield* Effect.promise(() =>
+          db.delete(member).where(eq(member.userId, id))
+        );
+        yield* forgetOrganization(id);
+
+        const call = yield* apiClient(browser);
+        const statuses = yield* Effect.all(
+          [
+            "/v1/org/settings",
+            "/v1/mail/mailboxes",
+            "/v1/mail/senders",
+            "/v1/mail/settings/ai",
+            "/v1/mail/labels",
+            "/v1/org/settings",
+          ].map((path) => Effect.map(call(path), (reply) => reply.status)),
+          { concurrency: "unbounded" }
+        );
+        const memberships = yield* organizationsOf(id);
+
+        expect(statuses).toEqual([200, 200, 200, 200, 200, 200]);
+        expect(memberships.map(({ role }) => role)).toEqual(["owner"]);
+      }).pipe(Effect.scoped)
+  );
+
   it.effect("only a missing session is unauthorized", () =>
     Effect.gen(function* () {
       const call = yield* apiClient({ jar: { header: () => "" } });
