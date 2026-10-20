@@ -99,6 +99,7 @@ test("the first import sorts a question into Needs reply, a note into Other and 
   ] as const) {
     await expect(async () => {
       await page.goto(`/inbox?tab=${tab}`);
+      await expect(page.locator(`ul[data-view="tab:${tab}"]`)).toBeVisible();
       await expect(threadRow(page, subject)).toBeVisible({ timeout: 2000 });
     }).toPass({ timeout: SYNC_TIMEOUT_MS });
   }
