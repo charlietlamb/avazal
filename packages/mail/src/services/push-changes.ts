@@ -22,12 +22,13 @@ const restoreFromProvider = (
     const headers = yield* mailbox.fetchMessages(
       group.map((change) => change.providerMessageId)
     );
-    yield* store.dropChanges(group);
+    const now = new Date(yield* Clock.currentTimeMillis);
+    yield* store.dropChanges(account, group, now);
     yield* store.applyChanges(
       account,
       { headers, deleted: [], cursor: undefined, synced: "all" },
       yield* newIdsFor(headers),
-      new Date(yield* Clock.currentTimeMillis)
+      now
     );
     yield* Effect.logWarning("provider rejected change, restored").pipe(
       Effect.annotateLogs({

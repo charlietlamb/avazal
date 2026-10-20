@@ -1,8 +1,8 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { connectMailEvents } from "@/mail/mail-event-source";
+import { mailHint } from "@/mail/mail-feed";
 import { refreshMail, THREAD_ACTION_KEY } from "@/mail/mail-queries";
-import { outboxHint } from "@/mail/outbox-feed";
 
 const CLOCK_TICK_MS = 60_000;
 
@@ -23,7 +23,7 @@ export function useMailEvents() {
       onOpen: refresh,
       onMessage: (data) => {
         refresh();
-        outboxHint(data).catch(() => undefined);
+        mailHint(data).catch(() => undefined);
       },
       random: Math.random,
       setTimer: (run, delay) => setTimeout(run, delay),

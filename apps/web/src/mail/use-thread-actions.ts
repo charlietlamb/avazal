@@ -17,6 +17,7 @@ import {
   THREAD_ACTION_KEY,
   threadQuery,
 } from "@/mail/mail-queries";
+import { threadActionWatch } from "@/mail/thread-action-watch";
 
 interface ThreadActionInput {
   readonly action: ThreadAction;
@@ -130,6 +131,7 @@ export function useThreadActions() {
 
   return (threadId: string, action: ThreadAction) => {
     if (!alreadyApplied(action, freshestRow(queryClient, threadId))) {
+      threadActionWatch.acted(threadId);
       mutation.mutate({ threadId, action });
     }
   };

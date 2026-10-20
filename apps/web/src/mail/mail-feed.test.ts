@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { OutboxUpdate } from "@avazal/schema/outbox";
-import { makeOutboxFeed } from "@/mail/outbox-feed";
+import { type ActionFailed, makeMailFeed } from "@/mail/mail-feed";
 
 const event = (seq: number, payload: unknown) => ({
   seq,
@@ -28,10 +28,15 @@ const harness = (watching: boolean, page = 2) => {
       : event(index + 1, { _tag: "message.synced" })
   );
   const updates: OutboxUpdate[] = [];
+  const failures: ActionFailed[] = [];
   const fetched: number[] = [];
   const failing = { next: 0 };
-  const feed = makeOutboxFeed(
-    { updated: (update) => updates.push(update), watching: () => watching },
+  const feed = makeMailFeed(
+    {
+      failed: (failure) => failures.push(failure),
+      updated: (update) => updates.push(update),
+      watching: () => watching,
+    },
     (_accountId, after) => {
       fetched.push(after);
       if (failing.next > 0) {
@@ -44,10 +49,10 @@ const harness = (watching: boolean, page = 2) => {
     }
   );
   const sent = () => updates.map(({ outboxId }) => String(outboxId));
-  return { feed, fetched, sent, failing };
+  return { feed, fetched, sent, failing, failures, log };
 };
 
-describe("makeOutboxFeed", () => {
+describe("makeMailFeed", () => {
   test("pages through every event up to the hinted seq", async () => {
     const { feed, fetched, sent } = harness(true);
     await feed(hint(8));
@@ -82,6 +87,23 @@ describe("makeOutboxFeed", () => {
 
     expect(fetched).toEqual([0, 2]);
     expect(sent()).toEqual([]);
+  });
+
+  test("hands a rejected thread action to the listener", async () => {
+    const { feed, failures, log } = harness(true, 500);
+    log.push(
+      event(131, {
+        _tag: "thread.action_failed",
+        accountId: "macc_1",
+        threadId: "mthr_1",
+        action: "archive",
+      })
+    );
+    await feed(hint(131));
+
+    expect(failures).toEqual([
+      { _tag: "thread.action_failed", threadId: "mthr_1", action: "archive" },
+    ]);
   });
 
   test("only follows the cursor while no send is being watched", async () => {
