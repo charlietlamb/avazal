@@ -16,17 +16,28 @@ export const forwardSubject = (subject: string) => {
 
 const formatterIn = (timeZone: string) =>
   new Intl.DateTimeFormat("en-US", {
-    dateStyle: "medium",
-    timeStyle: "short",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
     timeZone,
   });
 
-const sentLine = (sentAt: Date, timeZone: string) => {
+const partsIn = (sentAt: Date, timeZone: string) => {
   try {
-    return formatterIn(timeZone).format(sentAt);
+    return formatterIn(timeZone).formatToParts(sentAt);
   } catch {
-    return formatterIn("UTC").format(sentAt);
+    return formatterIn("UTC").formatToParts(sentAt);
   }
+};
+
+const sentLine = (sentAt: Date, timeZone: string) => {
+  const parts = partsIn(sentAt, timeZone);
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((entry) => entry.type === type)?.value ?? "";
+  return `${part("month")} ${part("day")}, ${part("year")} at ${part("hour")}:${part("minute")} ${part("dayPeriod")}`;
 };
 
 export const forwardBody = (source: ForwardSource, timeZone: string) =>

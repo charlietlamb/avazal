@@ -29,7 +29,7 @@ const POSTHOG_HTML = `<!DOCTYPE html>
   body { margin: 0; background: #eeefe9; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; color: #151515; }
   .card { background: #ffffff; border-radius: 8px; }
   h1 { font-size: 26px; line-height: 32px; margin: 0 0 8px; }
-  h2 { font-size: 18px; line-height: 24px; margin: 0 0 12px; }
+  h2 { font-size: 18px; line-height: 24px; margin: 0 0 16px; }
   .stat { font-size: 28px; font-weight: 700; color: #1d4aff; }
   .muted { color: #5f6368; font-size: 13px; }
   a.button { display: inline-block; background: #f54e00; color: #ffffff; padding: 12px 20px; border-radius: 6px; text-decoration: none; font-weight: 600; }

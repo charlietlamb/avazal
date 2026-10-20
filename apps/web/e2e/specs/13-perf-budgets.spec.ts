@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { settle, syntheticClick, syntheticKey } from "../layout-shift";
+import { machineSlowdown } from "../machine-speed";
 import {
   recordRenders,
   scriptingMs,
@@ -24,6 +25,19 @@ const CURSOR_RENDERS = 8;
 const median = (values: readonly number[]) => {
   const sorted = values.toSorted((a, b) => a - b);
   return sorted[Math.floor(sorted.length / 2)] ?? Number.POSITIVE_INFINITY;
+};
+
+const expectWithinBudget = async (
+  page: Page,
+  label: string,
+  samples: readonly number[],
+  budgetMs: number
+) => {
+  const { slowdown, workloadMs } = await machineSlowdown(page);
+  expect(
+    median(samples),
+    `${label} ms ${samples} against ${budgetMs} x ${slowdown.toFixed(2)} (workload ${workloadMs.toFixed(1)} ms)`
+  ).toBeLessThan(budgetMs * slowdown);
 };
 
 const tabLink = (page: Page, label: string) =>
@@ -51,7 +65,10 @@ test("a warm tab switch renders from cache within the budget", async ({
       await settle(page);
     }
   }
-  expect(median(samples), `warm tab switch ms ${samples}`).toBeLessThan(
+  await expectWithinBudget(
+    page,
+    "warm tab switch",
+    samples,
     BUDGETS.tabSwitchMs
   );
 });
@@ -80,9 +97,7 @@ test("Enter on a prefetched thread paints its header within the budget", async (
     await expect(page.locator("article")).toHaveCount(0);
     await settle(page);
   }
-  expect(median(samples), `prefetched open ms ${samples}`).toBeLessThan(
-    BUDGETS.openMs
-  );
+  await expectWithinBudget(page, "prefetched open", samples, BUDGETS.openMs);
 });
 
 test("a j/k cursor move re-renders two rows and costs little script", async ({
@@ -102,7 +117,10 @@ test("a j/k cursor move re-renders two rows and costs little script", async ({
     await page.waitForLoadState("networkidle");
     renders.push(await takeRenders(page));
   }
-  expect(median(scripting), `j/k scripting ms ${scripting}`).toBeLessThan(
+  await expectWithinBudget(
+    page,
+    "j/k scripting",
+    scripting,
     BUDGETS.cursorScriptMs
   );
   for (const counts of renders) {
