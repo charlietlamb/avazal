@@ -25,6 +25,18 @@ describe("customSendTime", () => {
     ]);
   });
 
+  test("a clock skipped by spring forward lands just after it, and a repeated one picks the first", () => {
+    expect([
+      pick({ year: 2027, month: 3, day: 28 }, "01:30"),
+      pick({ year: 2026, month: 10, day: 25 }, "01:30"),
+      pick({ year: 2027, month: 3, day: 14 }, "02:30", "America/New_York"),
+    ]).toEqual([
+      "2027-03-28T01:30:00.000Z",
+      "2026-10-25T00:30:00.000Z",
+      "2027-03-14T07:30:00.000Z",
+    ]);
+  });
+
   test("refuses a missing clock, the past, and more than a year out", () => {
     expect([
       pick({ year: 2026, month: 10, day: 20 }, ""),

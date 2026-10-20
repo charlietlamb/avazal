@@ -68,4 +68,49 @@ describe("makeAutosave", () => {
 
     expect(saves.saved).toEqual([]);
   });
+
+  test("a failed save stays unsaved and the next flush retries it", async () => {
+    const attempts: string[] = [];
+    const errors: unknown[] = [];
+    let failing = true;
+    const autosave = makeAutosave({
+      initial: "Hi",
+      onError: (error) => errors.push(error),
+      save: (body) => {
+        attempts.push(body);
+        return failing
+          ? Promise.reject(new Error("offline"))
+          : Promise.resolve();
+      },
+    });
+    autosave.schedule("Hi there");
+    await autosave.flush();
+    const afterFailure = autosave.unsaved();
+    failing = false;
+    await autosave.flush();
+
+    expect(attempts).toEqual(["Hi there", "Hi there"]);
+    expect(errors).toHaveLength(1);
+    expect([afterFailure, autosave.unsaved()]).toEqual([true, false]);
+  });
+
+  test("an edit is unsaved until its save settles", async () => {
+    const saves = deferredSaves();
+    const autosave = makeAutosave({ initial: "Hi", save: saves.save });
+    const before = autosave.unsaved();
+    autosave.schedule("Hi there");
+    const scheduled = autosave.unsaved();
+    const flushed = autosave.flush();
+    await Bun.sleep(1);
+    const saving = autosave.unsaved();
+    saves.settle();
+    await flushed;
+
+    expect([before, scheduled, saving, autosave.unsaved()]).toEqual([
+      false,
+      true,
+      true,
+      false,
+    ]);
+  });
 });

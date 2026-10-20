@@ -94,4 +94,10 @@ export const draftEditorKey = (draft: ThreadDraft, content: Draft) =>
 
 const REQUESTABLE = new Set<DraftView["kind"]>(["write", "slow", "failed"]);
 
-export const canRequestDraft = (view: DraftView) => REQUESTABLE.has(view.kind);
+const canRequestDraft = (view: DraftView) => REQUESTABLE.has(view.kind);
+
+export const canAskForReply = (detail: ThreadDetail, view: DraftView) =>
+  canRequestDraft(view) ||
+  (view.kind === "none" &&
+    detail.messages.at(-1)?.fromOwner === false &&
+    detail.draft?.sending === undefined);

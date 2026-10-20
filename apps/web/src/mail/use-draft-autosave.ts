@@ -1,18 +1,28 @@
 import { useEffect, useRef, useState } from "react";
 import { makeAutosave } from "@/mail/draft-autosave";
+import { useLeaveGuard } from "@/mail/use-leave-guard";
 
-export function useDraftAutosave({
+export function useDraftAutosave<T>({
   initial,
+  onError,
   save,
 }: {
-  readonly initial: string;
-  readonly save: (body: string) => Promise<void>;
+  readonly initial: T;
+  readonly onError: (error: unknown) => void;
+  readonly save: (value: T) => Promise<void>;
 }) {
   const saveRef = useRef(save);
   saveRef.current = save;
+  const errorRef = useRef(onError);
+  errorRef.current = onError;
   const [autosave] = useState(() =>
-    makeAutosave({ initial, save: (body) => saveRef.current(body) })
+    makeAutosave({
+      initial,
+      onError: (error) => errorRef.current(error),
+      save: (value: T) => saveRef.current(value),
+    })
   );
+  useLeaveGuard(autosave);
   useEffect(
     () => () => {
       autosave.flush();

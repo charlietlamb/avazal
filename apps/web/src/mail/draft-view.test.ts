@@ -5,6 +5,7 @@ import { DRAFTING } from "@/components/dev/mail-fixtures-drafting";
 import { WAITING } from "@/components/dev/mail-fixtures-elsewhere";
 import { NEEDS_REPLY } from "@/components/dev/mail-fixtures-needs-reply";
 import {
+  canAskForReply,
   DRAFT_SLOW_MS,
   draftSignature,
   draftView,
@@ -94,6 +95,25 @@ describe("draftView", () => {
       startedAt: FIXTURE_NOW,
     } as const;
     expect(draftView(daniel, request, FIXTURE_NOW).kind).toBe("compose");
+  });
+});
+
+describe("canAskForReply", () => {
+  test("asks for a reply to inbound mail in any tab, not to the owner's own last word", () => {
+    const asked = [omar, tom].map((detail) => {
+      if (detail === undefined) {
+        return null;
+      }
+      const elsewhere = {
+        ...detail,
+        thread: { ...detail.thread, tab: "other" as const },
+      };
+      return canAskForReply(
+        elsewhere,
+        draftView(elsewhere, undefined, FIXTURE_NOW)
+      );
+    });
+    expect(asked).toEqual([true, false]);
   });
 });
 

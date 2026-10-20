@@ -13,6 +13,11 @@ const isTyping = (target: EventTarget | null) => {
   );
 };
 
+const OVERLAY = '[role="menu"], [role="listbox"], [role="dialog"], [role="alertdialog"]';
+
+const insideOverlay = (target: EventTarget | null) =>
+  target instanceof Element && target.closest(OVERLAY) !== null;
+
 interface UseShortcutOptions {
   disabled?: boolean;
   meta?: boolean;
@@ -37,6 +42,9 @@ export function useShortcut(
         return;
       }
       if (!meta && isTyping(event.target)) {
+        return;
+      }
+      if (!meta && key.length === 1 && insideOverlay(event.target)) {
         return;
       }
       if (event.key.toLowerCase() !== key.toLowerCase()) {

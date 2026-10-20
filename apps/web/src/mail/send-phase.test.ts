@@ -9,7 +9,7 @@ import {
   type SendPhase,
   type TrackedSend,
 } from "@/mail/send-phase";
-import { sendToastView } from "@/mail/send-toast-view";
+import { retryTitle, sendToastView } from "@/mail/send-toast-view";
 
 const OUTBOX = OutboxId.make("mout_1");
 const AT = (seconds: number) => new Date(seconds * 1000);
@@ -111,6 +111,7 @@ describe("sendToastView", () => {
       duration: Number.POSITIVE_INFINITY,
       key: "undo",
       progress: { remainingMs: 3000, totalMs: 5000 },
+      retryAt: null,
       spinning: true,
       title: "Sending to Ada Lovelace…",
       tone: "busy",
@@ -143,6 +144,7 @@ describe("sendToastView", () => {
         html: null,
         fromOwner: true,
         deliveryFailures: [],
+        attachments: [],
       },
     };
     const views = [
@@ -169,6 +171,22 @@ describe("sendToastView", () => {
       ["Couldn't send to Ada Lovelace", "openDraft", Number.POSITIVE_INFINITY],
       null,
       ["Sends tomorrow at 8:00 AM", "scheduled", 4000],
+    ]);
+  });
+});
+
+describe("retryTitle", () => {
+  test("counts down to the retry and then says it is retrying", () => {
+    expect([
+      retryTitle(AT(12), 6000),
+      retryTitle(AT(12), 11_200),
+      retryTitle(AT(12), 12_000),
+      retryTitle(AT(12), 15_000),
+    ]).toEqual([
+      "Gmail is busy. Retrying in 6s",
+      "Gmail is busy. Retrying in 1s",
+      "Gmail is busy. Retrying now…",
+      "Gmail is busy. Retrying now…",
     ]);
   });
 });

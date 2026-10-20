@@ -11,6 +11,7 @@ export interface SendToastView {
     readonly remainingMs: number;
     readonly totalMs: number;
   } | null;
+  readonly retryAt: Date | null;
   readonly spinning: boolean;
   readonly title: string;
   readonly tone: "busy" | "done" | "scheduled" | "problem";
@@ -26,14 +27,19 @@ const busy = (title: string, key: string): SendToastView => ({
   duration: STICKY,
   key,
   progress: null,
+  retryAt: null,
   spinning: true,
   title,
   tone: "busy",
   undoable: false,
 });
 
-const secondsUntil = (at: Date, now: number) =>
-  Math.max(1, Math.ceil((at.getTime() - now) / 1000));
+export const retryTitle = (retryAt: Date, now: number) => {
+  const seconds = Math.ceil((retryAt.getTime() - now) / 1000);
+  return seconds > 0
+    ? `Gmail is busy. Retrying in ${seconds}s`
+    : "Gmail is busy. Retrying now…";
+};
 
 export const sendToastView = (
   send: TrackedSend,
@@ -74,10 +80,13 @@ export const sendToastView = (
     case "Sending":
       return busy(sending, "sending");
     case "Retrying":
-      return busy(
-        `Gmail is busy. Retrying in ${secondsUntil(phase.retryAt, now)}s`,
-        `retrying:${phase.retryAt.getTime()}`
-      );
+      return {
+        ...busy(
+          retryTitle(phase.retryAt, now),
+          `retrying:${phase.retryAt.getTime()}`
+        ),
+        retryAt: phase.retryAt,
+      };
     case "Sent":
       return {
         ...busy(`Sent to ${recipient}`, "sent"),
