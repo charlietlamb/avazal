@@ -11,6 +11,7 @@ import { classificationOf, deliver, seedAccount } from "./mail-seed";
 
 const Harness = ReadyMessagesLive.pipe(Layer.provideMerge(LabelHarness));
 
+const DAY_MINUTES = 24 * 60;
 const MAYA = "Maya <maya@fund.example>";
 const OWNER = "Olive Owner <owner@acme.test>";
 
@@ -79,6 +80,59 @@ it.live(Harness, 60_000)("thread state", (it) => {
           tab: "needs_reply",
           fromEmail: "maya@fund.example",
           messages: [inbound],
+        });
+      })
+  );
+
+  it.effect("a note to self is not waiting on anyone", () =>
+    Effect.gen(function* () {
+      const { accountId, organizationId } = yield* seedAccount("selfnote");
+      yield* deliver(accountId, {
+        id: "t-self-note",
+        threadId: "t-self",
+        from: OWNER,
+        to: OWNER,
+        subject: "Passport renewal",
+        text: "Remember to renew before March",
+        labelIds: ["SENT", "INBOX"],
+        minutesAgo: 3 * DAY_MINUTES,
+      });
+
+      expect((yield* threadRow(organizationId, "t-self")).tab).toBe("other");
+    })
+  );
+
+  it.effect(
+    "an out-of-office reply to my last message keeps the thread waiting",
+    () =>
+      Effect.gen(function* () {
+        const { accountId, organizationId } = yield* seedAccount("ooo");
+        yield* deliver(accountId, {
+          id: "t-ooo-sent",
+          threadId: "t-ooo",
+          from: OWNER,
+          to: MAYA,
+          subject: "Term sheet",
+          text: "Here is the signed copy.",
+          labelIds: ["SENT"],
+          minutesAgo: 3 * DAY_MINUTES,
+        });
+        const autoReply = yield* deliver(accountId, {
+          id: "t-ooo-auto",
+          threadId: "t-ooo",
+          from: MAYA,
+          subject: "Automatic reply: Term sheet",
+          text: "I am out of the office until Monday.",
+          headers: { "auto-submitted": "auto-replied" },
+          minutesAgo: 3 * DAY_MINUTES - 1,
+        });
+        yield* classify(accountId, autoReply);
+
+        expect((yield* classificationOf(autoReply))[0]?.tab).toBe("updates");
+        expect(yield* threadRow(organizationId, "t-ooo")).toEqual({
+          tab: "waiting",
+          fromEmail: "maya@fund.example",
+          messages: ["mmsg_t-ooo-sent", autoReply],
         });
       })
   );

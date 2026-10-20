@@ -28,12 +28,25 @@ export const senderEmailSql = (fromAddress: SQL) =>
 
 const labelsOf = (alias: string) => sql.raw(`${alias}.provider_labels`);
 
+const isAutoReply = (alias: string) =>
+  sql.raw(
+    `coalesce(nullif(lower(trim(${alias}.headers->>'auto-submitted')), ''), 'no') <> 'no'`
+  );
+
+const addressesSomeoneElse = (alias: string) =>
+  sql`EXISTS (
+    SELECT 1 FROM regexp_split_to_table(${sql.raw(`${alias}.to_address || ',' || ${alias}.cc_address`)}, ',') AS part
+    WHERE trim(part) <> ''
+      AND ${senderEmailSql(sql`part`)} IS DISTINCT FROM lower(a.email)
+  )`;
+
 const threadFacts = (db: Db, scope: SQL, sortSince: Date) =>
   db
     .execute<ThreadFactsRow & Record<string, unknown>>(
       sql`
       SELECT t.id, t.account_id, t.subject, t.snippet, t.last_message_at,
-        CASE WHEN ${isSent(labelsOf("latest"))} THEN latest.internal_date END AS owner_sent_last_at,
+        CASE WHEN ${isSent(labelsOf("latest"))} AND latest.to_someone_else
+          THEN latest.internal_date END AS owner_sent_last_at,
         COALESCE(inbound.from_address, split_part(latest.to_address, ',', 1), '') AS counterpart_from,
         classified.tab AS classified_tab,
         so.action AS override_action,
@@ -57,9 +70,11 @@ const threadFacts = (db: Db, scope: SQL, sortSince: Date) =>
       FROM mail_threads t
       JOIN mail_accounts a ON a.id = t.account_id AND a.status <> 'Disconnected'
       LEFT JOIN LATERAL (
-        SELECT m.from_address, m.to_address, m.provider_labels, m.internal_date FROM mail_messages m
+        SELECT m.from_address, m.to_address, m.provider_labels, m.internal_date,
+          ${addressesSomeoneElse("m")} AS to_someone_else
+        FROM mail_messages m
         WHERE m.thread_id = t.id AND ${notDraft(labelsOf("m"))}
-        ORDER BY m.delivery_report, m.internal_date DESC LIMIT 1
+        ORDER BY m.delivery_report, ${isAutoReply("m")}, m.internal_date DESC LIMIT 1
       ) latest ON true
       LEFT JOIN LATERAL (
         SELECT m.id, m.from_address, m.internal_date FROM mail_messages m
