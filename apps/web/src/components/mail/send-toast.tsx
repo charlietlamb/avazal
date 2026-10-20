@@ -10,7 +10,7 @@ import {
 } from "@/mail/send-toast-view";
 
 const BUTTON =
-  "-my-0.5 inline-flex h-6 shrink-0 cursor-pointer items-center gap-1.5 rounded-[5px] px-2 font-medium text-[12px] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-ring";
+  "-my-0.5 inline-flex h-6 shrink-0 cursor-pointer items-center gap-1.5 rounded-sm px-2 font-medium text-xs transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-ring";
 
 export function SendToast({
   onAction,

@@ -29,7 +29,7 @@ export function ShortcutsSheet() {
     >
       <SheetContent
         className={cn(
-          "gap-0 border-0 bg-raised shadow-menu motion-reduce:transition-opacity sm:data-[side=right]:w-[360px] sm:data-[side=right]:rounded-[12px] sm:data-[side=right]:border-0",
+          "gap-0 border-0 bg-raised shadow-menu motion-reduce:transition-opacity sm:data-[side=right]:w-[360px] sm:data-[side=right]:rounded-panel sm:data-[side=right]:border-0",
           SCRIM_BACKDROP
         )}
         initialFocus={list}

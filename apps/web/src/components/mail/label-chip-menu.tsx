@@ -7,14 +7,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
+import { MENU_NOTE } from "@avazal/ui/lib/popup";
+import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { LabelChips } from "@/components/mail/label-chips";
 import { LabelMenuChoice } from "@/components/mail/label-menu-choice";
 import { LabelMenuReset } from "@/components/mail/label-menu-reset";
 import { senderName } from "@/mail/addresses";
 import { appliedLabels } from "@/mail/thread-labels";
-
-const MENU_NOTE = "truncate px-2 pt-1 pb-1.5 text-ink-faint text-xs leading-4";
 
 export function LabelChipMenu({
   detail,
@@ -29,20 +29,24 @@ export function LabelChipMenu({
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={`Labels for mail from ${name}`}
-        className="group/labels flex cursor-pointer items-center rounded-[5px] outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+        className="group/labels flex cursor-pointer items-center rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
       >
         <LabelChips labels={appliedLabels(thread.labels, labels)} />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64">
         {labels.length > 0 ? (
           <DropdownMenuGroup>
-            <p className={MENU_NOTE}>Always label mail from {name}</p>
+            <p className={cn("truncate", MENU_NOTE)}>
+              Always label mail from {name}
+            </p>
             {labels.map((label) => (
               <LabelMenuChoice detail={detail} key={label.id} label={label} />
             ))}
           </DropdownMenuGroup>
         ) : (
-          <p className={MENU_NOTE}>Labels sort mail by what it's about.</p>
+          <p className={cn("truncate", MENU_NOTE)}>
+            Labels sort mail by what it's about.
+          </p>
         )}
         <LabelMenuReset detail={detail} labels={labels} />
         <DropdownMenuSeparator />

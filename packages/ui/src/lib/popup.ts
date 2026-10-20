@@ -12,4 +12,6 @@ export const MODAL = `${POPUP} ${POPUP_MOTION} fixed top-1/2 left-1/2 z-50 grid 
 export const MENU_ITEM =
   "relative flex min-h-8 w-full cursor-default select-none items-center gap-2.5 rounded-md px-2 py-1 text-[13px]/5 text-muted-foreground outline-hidden focus:bg-alpha-8 focus:text-foreground focus:**:text-foreground data-highlighted:bg-alpha-8 data-highlighted:text-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0";
 
+export const MENU_NOTE = "px-2 pt-1 pb-1.5 text-ink-faint text-xs leading-4";
+
 export const MENU_SEPARATOR = "-mx-1 my-1 h-px bg-border";
