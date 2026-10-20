@@ -24,6 +24,7 @@ export function useSettingsCommands(): (id: CommandId) => void {
   const close = () => dispatch({ type: "overlay", overlay: "none" });
   const local: Partial<Record<CommandId, () => void>> = {
     "help.toggle": () => dispatch({ type: "toggleOverlay", overlay: "help" }),
+    "menu.toggle": () => dispatch({ type: "toggleOverlay", overlay: "menu" }),
     "help.close": close,
     "menu.close": close,
     "sidebar.toggle": toggleSidebar,

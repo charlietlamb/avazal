@@ -15,7 +15,7 @@ import {
   type ViewThreads,
 } from "@/mail/command-menu-items";
 import { type ListEntry, threadTarget } from "@/mail/list-entries";
-import { useMailActions } from "@/mail/mail-actions";
+import { useOptionalMailActions } from "@/mail/mail-actions";
 import { useMailNavigate } from "@/mail/mail-navigation";
 import { inboxQuery } from "@/mail/mail-queries";
 import { useMailRoute } from "@/mail/mail-route";
@@ -63,7 +63,7 @@ export function useCommandMenu({
   const navigate = useMailNavigate();
   const navigateTo = useNavigate();
   const mod = useMetaKeyLabel();
-  const { setOverride } = useMailActions();
+  const mailActions = useOptionalMailActions();
   const { threadId } = useMailRoute();
   const groups = useQueries({
     queries: SEARCHED_VIEWS.map((view) => ({
@@ -88,7 +88,7 @@ export function useCommandMenu({
         return;
       case "move":
         if (target) {
-          setOverride(target, { _tag: "Move", tab: effect.tab });
+          mailActions?.setOverride(target, { _tag: "Move", tab: effect.tab });
         }
         return;
       case "settings":
