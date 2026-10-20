@@ -17,6 +17,7 @@ const placeholderMessage =
     html: null,
     fromOwner: false,
     deliveryFailures: [],
+    attachments: [],
   });
 
 export const seedDetail = (row: ThreadRow): ThreadDetail => ({

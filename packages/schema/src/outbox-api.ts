@@ -5,6 +5,7 @@ import {
   HttpApiSchema,
 } from "@effect/platform";
 import { Schema } from "effect";
+import { ReceivedAttachment } from "./attachment";
 import { Authentication } from "./mail";
 import { ComposeDraft, ThreadDraft } from "./mail-ai";
 import {
@@ -27,6 +28,9 @@ export const ScheduledSend = Schema.Struct({
   subject: Schema.String,
   to: Schema.Array(Recipient),
   body: Schema.String,
+  attachments: Schema.optionalWith(Schema.Array(ReceivedAttachment), {
+    default: () => [],
+  }),
   error: Schema.NullOr(SendFailure),
 });
 export type ScheduledSend = typeof ScheduledSend.Type;

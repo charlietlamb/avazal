@@ -2,6 +2,7 @@ import { AiSettings, type DraftId, ReplyRequest } from "@avazal/schema/mail-ai";
 import { SendAccepted } from "@avazal/schema/outbox";
 import { Schema } from "effect";
 import { jsonBody, request } from "@/mail/mail-api";
+import type { DraftEdit } from "@/mail/mail-state";
 
 const SETTINGS_PATH = "/v1/mail/settings/ai";
 
@@ -19,8 +20,8 @@ export const requestDraft = async (threadId: string) => {
   await request(`${threadPath(threadId)}/draft`, { method: "POST" });
 };
 
-export const saveDraft = async (draftId: DraftId, body: string) => {
-  await request(draftPath(draftId), jsonBody("PUT", { body }));
+export const saveDraft = async (draftId: DraftId, edit: DraftEdit) => {
+  await request(draftPath(draftId), jsonBody("PUT", edit));
 };
 
 export const discardDraft = async (draftId: DraftId) => {

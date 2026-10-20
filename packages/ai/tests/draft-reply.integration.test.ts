@@ -121,7 +121,7 @@ it.live(pipelineHarness(ReadyMessagesNoop), 90_000)("DraftReply", (it) => {
         yield* classifyAndDraft(seeded.accountId, "mmsg_stale-m1");
         const drafts = yield* Drafts;
         const id = draftIdOf(yield* draftOf(seeded));
-        yield* drafts.edit(seeded.session, id, "My own words.");
+        yield* drafts.edit(seeded.session, id, { body: "My own words." });
 
         const newer = yield* deliverReply(
           seeded,

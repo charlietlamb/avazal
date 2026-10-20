@@ -2,6 +2,7 @@ import type { Database } from "@avazal/db/client";
 import { mailAccount, mailDraft } from "@avazal/db/schema";
 import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
 import { lockAccount, type Tx } from "@avazal/mail/event-log";
+import { Attachment } from "@avazal/schema/attachment";
 import { DraftId, DraftStatus } from "@avazal/schema/mail-ai";
 import { and, eq } from "drizzle-orm";
 import { Schema } from "effect";
@@ -11,6 +12,7 @@ import { appendDraftEvent, type DraftRef } from "./draft-events";
 type Db = typeof Database.Service;
 
 export interface StoredDraft extends DraftRef {
+  readonly attachments: readonly Attachment[];
   readonly editedBody: string | null;
   readonly generatedAt: Date;
   readonly messageId: string;
@@ -34,6 +36,8 @@ export interface GeneratedWrite {
 
 const decodeStatus = Schema.decodeUnknownSync(DraftStatus);
 export const encodeStatus = Schema.encodeSync(DraftStatus);
+const decodeAttachments = Schema.decodeUnknownSync(Schema.Array(Attachment));
+export const encodeAttachments = Schema.encodeSync(Schema.Array(Attachment));
 
 const draftColumns = {
   id: mailDraft.id,
@@ -43,18 +47,23 @@ const draftColumns = {
   messageId: mailDraft.messageId,
   status: mailDraft.status,
   editedBody: mailDraft.editedBody,
+  attachments: mailDraft.attachments,
   generatedAt: mailDraft.generatedAt,
   regenerationFailedAt: mailDraft.regenerationFailedAt,
 };
 
 const decodeDraftId = Schema.decodeUnknownSync(DraftId);
 
-type DraftRow = { readonly status: unknown } & Omit<StoredDraft, "status">;
+type DraftRow = {
+  readonly attachments: unknown;
+  readonly status: unknown;
+} & Omit<StoredDraft, "attachments" | "status">;
 
 const toStoredDraft = (row: DraftRow): StoredDraft => ({
   ...row,
   id: decodeDraftId(row.id),
   accountId: toMailAccountId(row.accountId),
+  attachments: decodeAttachments(row.attachments),
   status: decodeStatus(row.status),
 });
 
@@ -109,6 +118,7 @@ export const writeGenerated = (db: Db, write: GeneratedWrite) =>
       status: encodeStatus(write.status),
       statusTag: write.status._tag,
       editedBody: null,
+      ...(existing && isOpen(existing.status) ? {} : { attachments: [] }),
       model: write.model,
       inputTokens: write.inputTokens,
       outputTokens: write.outputTokens,

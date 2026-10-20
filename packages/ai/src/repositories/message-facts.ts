@@ -10,6 +10,7 @@ import { and, asc, count, eq, type SQL, sql } from "drizzle-orm";
 type Db = typeof Database.Service;
 
 export interface StoredMessage {
+  readonly attachments: unknown;
   readonly ccAddress: string;
   readonly deliveryReport: boolean;
   readonly fromAddress: string;
@@ -46,6 +47,7 @@ const messageColumns = {
   deliveryReport: mailMessage.deliveryReport,
   sealedText: mailMessageBody.sealedText,
   sealedHtml: mailMessageBody.sealedHtml,
+  attachments: mailMessageBody.attachments,
 };
 
 export const threadMessages = (db: Db, threadId: string) =>

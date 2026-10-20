@@ -1,4 +1,5 @@
-import { pgTable, smallint, text } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { jsonb, pgTable, smallint, text } from "drizzle-orm/pg-core";
 import { instant, organizationId, sameTenant } from "./columns";
 import { mailMessage } from "./messages";
 
@@ -9,6 +10,7 @@ export const mailMessageBody = pgTable(
     organizationId: organizationId(),
     sealedText: text("sealed_text").notNull(),
     sealedHtml: text("sealed_html"),
+    attachments: jsonb("attachments").notNull().default(sql`'[]'::jsonb`),
     format: smallint("format").notNull().default(1),
     fetchedAt: instant("fetched_at").notNull(),
   },

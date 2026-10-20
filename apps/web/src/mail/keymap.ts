@@ -144,6 +144,12 @@ const KEYMAP = {
     group: "Thread",
     when: (context) => reading(context) && context.typing,
   },
+  "thread.forward": {
+    keys: "f",
+    label: "Forward",
+    group: "Thread",
+    when: reading,
+  },
   "compose.open": {
     keys: "c",
     label: "Compose",

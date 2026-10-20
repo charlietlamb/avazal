@@ -21,6 +21,7 @@ const message = (
   html: null,
   fromOwner,
   deliveryFailures: [],
+  attachments: [],
 });
 
 const reply = (

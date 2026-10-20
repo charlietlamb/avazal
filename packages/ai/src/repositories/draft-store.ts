@@ -21,8 +21,9 @@ import {
 } from "./draft-rows";
 import { readSettings, writeSettings } from "./draft-settings";
 import {
+  type DraftEdit,
   type StatusWrite,
-  saveEditedBody,
+  saveDraftEdit,
   writeStatus,
 } from "./draft-status-writes";
 import { ownerReplies, type SealedReply } from "./owner-replies";
@@ -44,7 +45,7 @@ export interface DraftStoreShape {
   readonly releaseOutbox: (ref: DraftOutboxRef) => Effect.Effect<void>;
   readonly saveEdit: (
     id: DraftId,
-    body: string,
+    edit: DraftEdit,
     now: Date
   ) => Effect.Effect<boolean>;
   readonly settings: (userId: string) => Effect.Effect<AiSettings>;
@@ -93,8 +94,8 @@ export const DraftStoreLive = Layer.effect(
         query("writeStatus", () => writeStatus(db, write)).pipe(
           Effect.annotateLogs({ draftId: write.draft.id })
         ),
-      saveEdit: (id, body, now) =>
-        query("saveEdit", () => saveEditedBody(db, id, body, now)).pipe(
+      saveEdit: (id, edit, now) =>
+        query("saveEdit", () => saveDraftEdit(db, id, edit, now)).pipe(
           Effect.annotateLogs({ draftId: id })
         ),
       attachOutbox: (attach) =>

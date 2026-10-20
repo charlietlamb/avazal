@@ -7,6 +7,7 @@ import { DraftReplyLive } from "@avazal/ai/draft-reply";
 import { DraftStoreLive } from "@avazal/ai/draft-store";
 import { DraftTriggerLive } from "@avazal/ai/draft-trigger";
 import { DraftsLive } from "@avazal/ai/drafts";
+import { ForwardComposeLive } from "@avazal/ai/forward-compose";
 import { InboxLive } from "@avazal/ai/inbox";
 import type { Jev } from "@avazal/ai/jev";
 import { makeJevMemory } from "@avazal/ai/jev-memory";
@@ -38,10 +39,12 @@ import { GmailQuotaLive } from "@avazal/gmail/quota";
 import { GmailFake, GmailFakeLive } from "@avazal/gmail-fake";
 import { TestJobQueue } from "@avazal/jobs/test-job-queue";
 import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
+import { ForwardAttachmentsLive } from "@avazal/mail/forward-attachments";
 import { OutboxLive } from "@avazal/mail/outbox";
 import { OutboxConfig } from "@avazal/mail/outbox-config";
 import { OutboxRepositoryLive } from "@avazal/mail/outbox-repository";
 import { ReadyMessagesNoop } from "@avazal/mail/ready-messages";
+import { ReceivedAttachmentsLive } from "@avazal/mail/received-attachments";
 import { SendAsLive } from "@avazal/mail/send-as";
 import { TestAttachmentStore } from "@avazal/mail/test-attachment-store";
 import { TestOutboxQueue } from "@avazal/mail/test-outbox-queue";
@@ -159,7 +162,12 @@ const aiServices = (
     ComposeLive,
     SendUndoLive,
     MailSettingsLive,
-    OrganizationSettingsLive
+    OrganizationSettingsLive,
+    ReceivedAttachmentsLive,
+    ForwardComposeLive.pipe(
+      Layer.provideMerge(ComposeLive),
+      Layer.provideMerge(ForwardAttachmentsLive)
+    )
   ).pipe(
     Layer.provideMerge(ClassifierLive),
     Layer.provideMerge(DraftTriggerLive),

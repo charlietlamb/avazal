@@ -1,5 +1,6 @@
 import { Compose } from "@avazal/ai/compose";
-import { CurrentSession } from "@avazal/schema/mail";
+import { ForwardCompose } from "@avazal/ai/forward-compose";
+import { CurrentSession, type ForwardRequest } from "@avazal/schema/mail";
 import type {
   ComposeCreate,
   ComposeDraftId,
@@ -11,6 +12,7 @@ import {
   composeMissing,
   composeSendersFailure,
   composeSendFailure,
+  forwardFailure,
   senderMissing,
 } from "./compose-errors";
 
@@ -33,6 +35,25 @@ export const createCompose = ({
   }).pipe(
     Effect.catchTag("SenderMailboxMissing", senderMissing),
     Effect.withSpan("ComposeApi.create")
+  );
+
+export const forwardMessage = ({
+  path,
+  payload,
+}: {
+  readonly path: { readonly messageId: string };
+  readonly payload: ForwardRequest;
+}) =>
+  Effect.gen(function* () {
+    return yield* (yield* ForwardCompose).forward(
+      yield* CurrentSession,
+      path.messageId,
+      payload.timeZone ?? "UTC"
+    );
+  }).pipe(
+    Effect.catchAll(forwardFailure),
+    Effect.withSpan("ComposeApi.forward"),
+    Effect.annotateLogs({ messageId: path.messageId })
   );
 
 export const getCompose = ({ path }: ComposeCall) =>

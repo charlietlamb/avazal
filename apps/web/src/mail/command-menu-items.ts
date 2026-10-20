@@ -22,6 +22,7 @@ import {
 export type ActionIcon =
   | "compose"
   | "done"
+  | "forward"
   | "label"
   | "move"
   | "read"
@@ -111,6 +112,7 @@ export interface MenuThread {
 const threadActions = (thread: MenuThread, mod: ModKey) => [
   commandItem(mod)(["thread.done", "done"]),
   commandItem(mod)([thread.unread ? "thread.read" : "thread.unread", "read"]),
+  commandItem(mod)(["thread.forward", "forward"]),
   ...MOVE_TARGETS.map(moveItem),
 ];
 

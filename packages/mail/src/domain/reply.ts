@@ -1,3 +1,4 @@
+import type { Attachment } from "@avazal/schema/attachment";
 import {
   type ParsedAddress,
   parseAddressList,
@@ -20,6 +21,7 @@ export interface ReplyRecipients {
 }
 
 export interface ReplyInput {
+  readonly attachments?: readonly Attachment[];
   readonly body: string;
   readonly from: Recipient;
   readonly messageId: MessageId;
@@ -114,5 +116,5 @@ export const replyMessage = (input: ReplyInput): OutgoingEmail => ({
   body: { text: withSignature(input.body, input.signature) },
   threading: threading(input),
   messageId: input.messageId,
-  attachments: [],
+  attachments: input.attachments ?? [],
 });

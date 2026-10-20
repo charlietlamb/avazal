@@ -1,4 +1,5 @@
 import type { ScheduledSend } from "@avazal/schema/outbox-api";
+import { MessageAttachments } from "@/components/mail/message-attachments";
 import { ReaderHeader } from "@/components/mail/reader-header";
 import { ScheduledBanner } from "@/components/mail/scheduled-banner";
 import { scheduledRecipients } from "@/mail/scheduled-summary";
@@ -21,6 +22,7 @@ export function ScheduledReader({ send }: { readonly send: ScheduledSend }) {
         <p className="whitespace-pre-wrap text-[14px] text-ink-body leading-[22px] [overflow-wrap:anywhere]">
           {send.body}
         </p>
+        <MessageAttachments attachments={send.attachments} messageId={null} />
       </article>
     </>
   );

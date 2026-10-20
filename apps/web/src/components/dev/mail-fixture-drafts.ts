@@ -30,6 +30,7 @@ export const readyDraft = (key: string, input: DraftInput): ThreadDraft => ({
   regenerationFailedAt: null,
   signature: SIGNATURE,
   recipients: recipients(input),
+  attachments: [],
 });
 
 export const staleDraft = (
@@ -47,6 +48,7 @@ export const staleDraft = (
   regenerationFailedAt: null,
   signature: SIGNATURE,
   recipients: recipients(input),
+  attachments: [],
 });
 
 export const failedDraft = (key: string, to: string): ThreadDraft => ({
@@ -56,6 +58,7 @@ export const failedDraft = (key: string, to: string): ThreadDraft => ({
   regenerationFailedAt: null,
   signature: SIGNATURE,
   recipients: { to: [to], cc: [] },
+  attachments: [],
 });
 
 export const sentDraft = (key: string, to: string): ThreadDraft => ({
@@ -65,4 +68,5 @@ export const sentDraft = (key: string, to: string): ThreadDraft => ({
   regenerationFailedAt: null,
   signature: SIGNATURE,
   recipients: { to: [to], cc: [] },
+  attachments: [],
 });

@@ -1,4 +1,5 @@
 import type { ThreadMessage } from "@avazal/schema/mail-ai";
+import { PaperclipIcon } from "@phosphor-icons/react";
 import { ContactAvatar } from "@/components/mail/contact-avatar";
 import { listTime } from "@/mail/mail-time";
 import { firstLine } from "@/mail/message-text";
@@ -31,6 +32,12 @@ export function MessageRow({
       <span className="min-w-0 flex-1 truncate text-[13px] text-ink-faint leading-4">
         {firstLine(message.text)}
       </span>
+      {message.attachments.length > 0 ? (
+        <PaperclipIcon
+          aria-label="Has attachments"
+          className="size-3.5 shrink-0 text-icon"
+        />
+      ) : null}
       <span className="w-12 shrink-0 text-right text-ink-faint text-xs leading-4">
         {listTime(message.sentAt, now)}
       </span>

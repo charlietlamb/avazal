@@ -11,6 +11,7 @@ import {
   SendOptions,
 } from "@avazal/schema/outbox";
 import { ComposeSenders, InvalidSender } from "@avazal/schema/send-as";
+import { browserTimeZone } from "@avazal/schema/zoned-time";
 import { Option, Schema } from "effect";
 import type { ComposeInput } from "@/mail/compose-saver";
 import {
@@ -48,6 +49,14 @@ export const listComposeDrafts = async () => {
 
 export const fetchComposeDraft = async (id: ComposeDraftId) => {
   const response = await request(draftPath(id));
+  return decodeDraft(await response.json());
+};
+
+export const forwardMessage = async (messageId: string) => {
+  const response = await request(
+    `/v1/mail/messages/${encodeURIComponent(messageId)}/forward`,
+    jsonBody("POST", { timeZone: browserTimeZone() })
+  );
   return decodeDraft(await response.json());
 };
 

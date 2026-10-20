@@ -75,6 +75,7 @@ it.live(Harness, 60_000)("send API", (it) => {
             subject: "Launch plan",
             to: [{ email: "ada@example.com", name: "Ada Lovelace" }],
             body: "Launch plan body.\n\n-- \nCharlie Lamb\nAvazal Test",
+            attachments: [],
             error: null,
           },
         ]);

@@ -11,6 +11,7 @@
     "./classify": "./src/services/classify.ts",
     "./classify-facts": "./src/services/classify-facts.ts",
     "./compose": "./src/services/compose.ts",
+    "./forward-compose": "./src/services/forward-compose.ts",
     "./compose-store": "./src/repositories/compose-store.ts",
     "./inbox": "./src/services/inbox.ts",
     "./jev": "./src/services/jev.ts",

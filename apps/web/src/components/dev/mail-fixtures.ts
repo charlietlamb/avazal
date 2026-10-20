@@ -18,6 +18,7 @@ import {
   WAITING,
 } from "@/components/dev/mail-fixtures-elsewhere";
 import { NEEDS_REPLY } from "@/components/dev/mail-fixtures-needs-reply";
+import { STRESS } from "@/components/dev/mail-fixtures-stress";
 import type { InboxState, ThreadState } from "@/mail/mail-state";
 import { type MailView, matchView } from "@/mail/mail-view";
 import { draftsToReview, hasDraftToReview } from "@/mail/reader-intro";
@@ -36,6 +37,7 @@ export const FIXTURE_STATES = [
   "draft-writing",
   "draft-slow",
   "send-as",
+  "stress",
 ] as const;
 export type FixtureState = (typeof FIXTURE_STATES)[number];
 
@@ -57,11 +59,16 @@ const mailbox = (status: string): InboxMailbox => ({
   sorting: null,
 });
 
-export const fixtureDetails = (edits: FixtureEdits) =>
-  DETAILS.map((detail) => applyEdits(detail, edits));
+const detailsFor = (state: FixtureState) =>
+  state === "stress" ? STRESS : DETAILS;
 
-const listed = (edits: FixtureEdits) =>
-  fixtureDetails(edits).filter(
+export const fixtureDetails = (
+  edits: FixtureEdits,
+  state: FixtureState = "default"
+) => detailsFor(state).map((detail) => applyEdits(detail, edits));
+
+const listed = (edits: FixtureEdits, state: FixtureState = "default") =>
+  fixtureDetails(edits, state).filter(
     (detail) =>
       detail.sender.override?._tag !== "SkipInbox" &&
       !edits.archived.has(detail.thread.id)
@@ -165,7 +172,7 @@ export const fixtureInbox = (
       return {
         status: "ready",
         pending: false,
-        page: pageFor(view, listed(edits), [mailbox("Live")]),
+        page: pageFor(view, listed(edits, state), [mailbox("Live")]),
       };
   }
 };
@@ -178,7 +185,9 @@ export const fixtureThread = (
   if (threadId === null) {
     return { status: "closed" };
   }
-  const detail = DETAILS.find((candidate) => candidate.thread.id === threadId);
+  const detail = detailsFor(state).find(
+    (candidate) => candidate.thread.id === threadId
+  );
   if (state === "thread-loading") {
     return { status: "loading", row: detail?.thread ?? null };
   }

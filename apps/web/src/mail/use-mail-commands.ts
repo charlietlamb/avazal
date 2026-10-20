@@ -3,7 +3,7 @@ import { useSidebar } from "@avazal/ui/components/ui/sidebar-provider";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useToggleTheme } from "@/lib/use-toggle-theme";
-import { canRequestDraft, draftView } from "@/mail/draft-view";
+import { canAskForReply, draftView } from "@/mail/draft-view";
 import type { CommandId } from "@/mail/keymap";
 import { type ListEntry, threadTarget } from "@/mail/list-entries";
 import { useMailActions } from "@/mail/mail-actions";
@@ -14,6 +14,7 @@ import { SCHEDULED_VIEW } from "@/mail/mail-view";
 import type { OpenIntent } from "@/mail/read-marker";
 import { revealRow } from "@/mail/reveal-row";
 import { focused, step, successor } from "@/mail/thread-navigation";
+import { useForwardMessage } from "@/mail/use-forward-message";
 import { useDraftEditor, useMailUiStore } from "@/mail/use-mail-ui";
 
 export function useMailCommands({
@@ -34,6 +35,7 @@ export function useMailCommands({
   const { toggleSidebar } = useSidebar();
   const { toggle: toggleTheme } = useToggleTheme();
   const { act, drafts, undoSend } = useMailActions();
+  const forward = useForwardMessage();
   const { compose, threadId } = route;
 
   const point = (id: string | null) => {
@@ -121,7 +123,7 @@ export function useMailCommands({
       return;
     }
     const requested = drafts.requests[detail.thread.id];
-    if (canRequestDraft(draftView(detail, requested, new Date()))) {
+    if (canAskForReply(detail, draftView(detail, requested, new Date()))) {
       drafts.request(detail);
     }
   };
@@ -162,6 +164,7 @@ export function useMailCommands({
         document.activeElement.blur();
       }
     },
+    "thread.forward": () => forward(detail),
     "draft.send": () => editor.current?.send(),
     "send.undo": undoSend.run,
     "sidebar.toggle": toggleSidebar,

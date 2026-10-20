@@ -167,6 +167,13 @@ describe("mail-ai schemas", () => {
           html: "<p>Can you sign by <b>Friday</b>?</p>",
           fromOwner: false,
           deliveryFailures: [],
+          attachments: [
+            {
+              filename: "Term sheet.pdf",
+              contentType: "application/pdf",
+              size: 48_211,
+            },
+          ],
         },
       ],
       draft: {
@@ -182,6 +189,7 @@ describe("mail-ai schemas", () => {
         regenerationFailedAt: null,
         signature: "Olive Owner",
         recipients: { to: ["Maya <maya@fund.example>"], cc: [] },
+        attachments: [],
       },
     };
     expect(roundTrip(ThreadDetail, detail).encoded).toEqual(detail);

@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./attachments": "./src/attachments.ts",
     "./body": "./src/body.ts",
     "./config": "./src/config.ts",
     "./gmail-provider": "./src/gmail-provider.ts",

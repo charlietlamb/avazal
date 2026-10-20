@@ -56,8 +56,15 @@ export interface DeliveryReportEntry {
   readonly status: string;
 }
 
+export interface ReceivedFile {
+  readonly contentType: string;
+  readonly filename: string;
+  readonly size: number;
+}
+
 export interface ProviderBody {
   readonly deliveryReport?: readonly DeliveryReportEntry[];
+  readonly files?: readonly ReceivedFile[];
   readonly html: string | undefined;
   readonly text: string;
 }
@@ -118,6 +125,10 @@ export interface ProviderMailbox {
     { readonly expiresAt: Date; readonly cursor: SyncCursor },
     ProviderError
   >;
+  readonly fetchAttachment: (
+    providerMessageId: string,
+    index: number
+  ) => Effect.Effect<Option.Option<ProviderAttachment>, ProviderError>;
   readonly fetchAttachments: (
     providerMessageId: string
   ) => Effect.Effect<readonly ProviderAttachment[], ProviderError>;

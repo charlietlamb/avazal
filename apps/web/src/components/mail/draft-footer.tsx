@@ -1,6 +1,7 @@
 import type { ThreadDetail } from "@avazal/schema/mail-ai";
 import { Button } from "@avazal/ui/components/button";
 import { useMutation } from "@tanstack/react-query";
+import { AttachButton } from "@/components/mail/attach-button";
 import { SendButton } from "@/components/mail/send-button";
 import { SendLaterButton } from "@/components/mail/send-later-button";
 import { INLINE_ERRORS } from "@/errors/error-policy";
@@ -22,6 +23,7 @@ const footerNote = (
 
 export function DraftFooter({
   detail,
+  onAttach,
   onRegenerate,
   onSchedule,
   onSend,
@@ -32,6 +34,7 @@ export function DraftFooter({
   stale,
 }: {
   readonly detail: ThreadDetail;
+  readonly onAttach: (files: readonly File[]) => void;
   readonly onRegenerate: () => void;
   readonly onSchedule: (at: Date) => void;
   readonly onSend: () => void;
@@ -60,6 +63,7 @@ export function DraftFooter({
       >
         {note}
       </p>
+      {stale ? null : <AttachButton onFiles={onAttach} />}
       {stale ? null : (
         <Button
           disabled={sending}

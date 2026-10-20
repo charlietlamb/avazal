@@ -19,6 +19,7 @@ const send = {
     { email: EmailAddress.make("grace@example.com") },
   ],
   body: "\nHere is the deck.\n\n-- \nCharlie",
+  attachments: [],
   error: null,
 };
 

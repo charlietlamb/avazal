@@ -11,7 +11,13 @@ import {
   AttachmentUpload,
   AttachmentUploadRequest,
 } from "./attachment";
+import { RateLimited, ReconnectRequired, ServerUnreachable } from "./errors";
 import { Authentication } from "./mail";
+
+const DownloadPath = Schema.Struct({
+  messageId: Schema.String,
+  index: Schema.NumberFromString.pipe(Schema.int(), Schema.nonNegative()),
+});
 
 export class AttachmentsApi extends HttpApiGroup.make("attachments")
   .add(
@@ -25,5 +31,16 @@ export class AttachmentsApi extends HttpApiGroup.make("attachments")
       .setPath(Schema.Struct({ attachmentId: AttachmentId }))
       .addSuccess(HttpApiSchema.NoContent)
       .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.get(
+      "download",
+      "/v1/mail/messages/:messageId/attachments/:index"
+    )
+      .setPath(DownloadPath)
+      .addError(HttpApiError.NotFound)
+      .addError(ReconnectRequired)
+      .addError(RateLimited)
+      .addError(ServerUnreachable)
   )
   .middleware(Authentication) {}

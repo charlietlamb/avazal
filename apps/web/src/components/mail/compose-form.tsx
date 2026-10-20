@@ -105,6 +105,7 @@ export function ComposeForm({
         </form.Field>
         <AttachmentChips
           chips={compose.attachments.chips}
+          className="pb-6"
           onRemove={compose.attachments.dismiss}
         />
       </div>

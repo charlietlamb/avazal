@@ -12,6 +12,7 @@ const message = (id: string, failed = false): ThreadMessage => ({
   text: "",
   html: null,
   fromOwner: failed,
+  attachments: [],
   deliveryFailures: failed
     ? [
         {

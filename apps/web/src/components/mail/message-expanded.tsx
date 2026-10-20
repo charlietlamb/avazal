@@ -2,6 +2,7 @@ import type { ThreadMessage } from "@avazal/schema/mail-ai";
 import { cn } from "@avazal/ui/lib/utils";
 import { ContactAvatar } from "@/components/mail/contact-avatar";
 import { DeliveryFailureNotes } from "@/components/mail/delivery-failure-notes";
+import { MessageAttachments } from "@/components/mail/message-attachments";
 import { MessageBody } from "@/components/mail/message-body";
 import { MessageStamp } from "@/components/mail/message-stamp";
 import {
@@ -65,6 +66,10 @@ export function MessageExpanded({
         <MessageBody
           message={message}
           reserve={newest ? "estimate" : "collapse"}
+        />
+        <MessageAttachments
+          attachments={message.attachments}
+          messageId={sending ? null : message.id}
         />
         <DeliveryFailureNotes failures={message.deliveryFailures} />
       </div>

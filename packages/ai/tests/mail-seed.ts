@@ -100,6 +100,7 @@ export const deliver = (accountId: MailAccountId, delivery: Delivery) =>
           sealedText: yield* Effect.orDie(box.seal(delivery.text)),
           sealedHtml: null,
           deliveryReport: false,
+          attachments: [],
         },
       ],
       at

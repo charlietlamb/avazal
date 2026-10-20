@@ -8,6 +8,7 @@ import type {
   ThreadDetail,
   ThreadRow,
 } from "@avazal/schema/mail-ai";
+import type { AttachmentInput } from "@/mail/compose-attachments";
 import type { DraftRequest } from "@/mail/draft-view";
 import type { LabelChoice } from "@/mail/thread-labels";
 
@@ -27,12 +28,17 @@ export type ThreadState =
   | { readonly status: "error"; readonly error: unknown }
   | { readonly status: "ready"; readonly detail: ThreadDetail };
 
+export interface DraftEdit {
+  readonly attachments: readonly AttachmentInput[];
+  readonly body: string;
+}
+
 export interface DraftActions {
   readonly discard: (draftId: DraftId) => Promise<void>;
   readonly keep: (draftId: DraftId) => Promise<void>;
   readonly request: (detail: ThreadDetail) => void;
   readonly requests: Readonly<Record<string, DraftRequest>>;
-  readonly save: (draftId: DraftId, body: string) => Promise<void>;
+  readonly save: (draftId: DraftId, edit: DraftEdit) => Promise<void>;
   readonly send: (threadId: string, reply: ReplyRequest) => Promise<void>;
 }
 
