@@ -16,6 +16,7 @@ const currentTheme = (): EmailTheme => ({
   ink: cssVariable("--ink-body"),
   link: cssVariable("--ink"),
   muted: cssVariable("--ink-ghost"),
+  quiet: cssVariable("--ink-muted"),
   fontUrl: new URL(geistFont, window.location.href).href,
 });
 

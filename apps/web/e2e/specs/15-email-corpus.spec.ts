@@ -157,3 +157,25 @@ test("plain-text links open in a new tab", async ({ page }) => {
   await expect(link).toHaveAttribute("target", "_blank");
   await expect(link).toHaveAttribute("rel", "noopener noreferrer");
 });
+
+test("an HTML signature is set apart like a plain-text one", async ({
+  page,
+}) => {
+  await openFixture(page, bySlug("simple-gmail-composed"));
+  const frame = page.frameLocator("[data-testid=email-frame] iframe").last();
+  const colorOf = (selector: string) =>
+    frame
+      .locator(selector)
+      .first()
+      .evaluate((element) => getComputedStyle(element).color);
+  const quiet = await page.evaluate(() => {
+    const probe = document.createElement("span");
+    probe.className = "text-ink-muted";
+    document.body.append(probe);
+    const color = getComputedStyle(probe).color;
+    probe.remove();
+    return color;
+  });
+  expect(await colorOf(".gmail_signature")).toBe(quiet);
+  expect(await colorOf("body")).not.toBe(quiet);
+});

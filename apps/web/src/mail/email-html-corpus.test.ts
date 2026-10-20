@@ -9,6 +9,7 @@ const THEME = {
   ink: "rgb(40, 40, 40)",
   link: "rgb(10, 10, 10)",
   muted: "rgb(150, 150, 150)",
+  quiet: "rgb(110, 110, 110)",
 };
 const FOLDED: EmailView = { showImages: false, showQuoted: false };
 const UNFOLDED: EmailView = { showImages: false, showQuoted: true };
