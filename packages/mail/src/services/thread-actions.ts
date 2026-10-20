@@ -1,6 +1,8 @@
 import type { ThreadAction } from "@avazal/schema/mail-ai";
 import { Clock, Context, Effect, Layer } from "effect";
+import { ReadyMessages } from "../ports/ready-messages";
 import { MailStore } from "../repositories/mail-store";
+import { notifyReady } from "./hydrate-messages";
 import { MailJobs } from "./mail-jobs";
 
 export interface ThreadActionsShape {
@@ -21,6 +23,7 @@ export const ThreadActionsLive = Layer.effect(
   Effect.gen(function* () {
     const store = yield* MailStore;
     const jobs = yield* MailJobs;
+    const ready = yield* ReadyMessages;
 
     return ThreadActions.of({
       apply: (organizationId, threadId, action) =>
@@ -45,6 +48,9 @@ export const ThreadActionsLive = Layer.effect(
                 )
               );
           }
+          yield* notifyReady(applied.accountId, applied.ready, "realtime").pipe(
+            Effect.provideService(ReadyMessages, ready)
+          );
           return true;
         }).pipe(
           Effect.withSpan("ThreadActions.apply"),

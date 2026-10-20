@@ -3,6 +3,7 @@ import { mailMessage, mailPendingChange, mailThread } from "@avazal/db/schema";
 import type { ThreadAction } from "@avazal/schema/mail-ai";
 import { and, eq, inArray, type SQL, sql } from "drizzle-orm";
 import type { MailAccountId } from "../domain/account";
+import { type MailMessageId, toMailMessageId } from "../domain/events";
 import { ACTION_EFFECTS } from "../domain/thread-actions";
 import { appendEvents, lockAccount } from "./events";
 
@@ -11,6 +12,7 @@ type Db = typeof Database.Service;
 export interface AppliedAction {
   readonly accountId: MailAccountId;
   readonly needsPush: boolean;
+  readonly ready: readonly MailMessageId[];
 }
 
 const labelsAfter = (action: ThreadAction) => {
@@ -99,5 +101,11 @@ export const applyThreadAction = (
         now
       );
     }
-    return { accountId, needsPush: targets.length > 0 };
+    return {
+      accountId,
+      needsPush: targets.length > 0,
+      ready: effect.readiesMessages
+        ? targets.map((id) => toMailMessageId(id))
+        : [],
+    };
   });

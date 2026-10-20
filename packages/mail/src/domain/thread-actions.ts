@@ -17,6 +17,7 @@ interface ActionEffect {
   readonly add: readonly string[];
   readonly field: ChangeField;
   readonly op: SemanticOp;
+  readonly readiesMessages: boolean;
   readonly remove: readonly string[];
   readonly stampsArchive: boolean;
   readonly targets: (
@@ -42,6 +43,7 @@ export const ACTION_EFFECTS: Record<ThreadAction, ActionEffect> = {
     add: [],
     remove: ["UNREAD"],
     op: "markRead",
+    readiesMessages: false,
     stampsArchive: false,
     targets: (messages) => messages.filter(labelled("UNREAD")),
   },
@@ -50,6 +52,7 @@ export const ACTION_EFFECTS: Record<ThreadAction, ActionEffect> = {
     add: ["UNREAD"],
     remove: [],
     op: "markUnread",
+    readiesMessages: false,
     stampsArchive: false,
     targets: (messages) =>
       messages.some(labelled("UNREAD")) ? [] : latest(messages),
@@ -59,6 +62,7 @@ export const ACTION_EFFECTS: Record<ThreadAction, ActionEffect> = {
     add: [],
     remove: ["INBOX"],
     op: "archive",
+    readiesMessages: false,
     stampsArchive: true,
     targets: (messages) => messages.filter(labelled("INBOX")),
   },
@@ -67,6 +71,7 @@ export const ACTION_EFFECTS: Record<ThreadAction, ActionEffect> = {
     add: ["INBOX"],
     remove: ["SPAM"],
     op: "moveToInbox",
+    readiesMessages: true,
     stampsArchive: false,
     targets: (messages) => messages.filter(labelled("SPAM")),
   },
