@@ -1,5 +1,9 @@
 import type { InboxPage } from "@avazal/schema/mail";
-import type { ComposeDraft, ThreadDetail } from "@avazal/schema/mail-ai";
+import type {
+  ComposeCreate,
+  ComposeDraft,
+  ThreadDetail,
+} from "@avazal/schema/mail-ai";
 import { browserTimeZone } from "@avazal/schema/zoned-time";
 import { useAppForm } from "@avazal/ui/hooks/use-app-form";
 import { useStore } from "@tanstack/react-form";
@@ -103,10 +107,14 @@ const hasRecipient = (values: ComposeValues) =>
     (row) => values[row].length > 0 || values.typed[row].trim() !== ""
   );
 
-const fieldsOf = (draft: ComposeDraft | null): ComposeInput =>
-  draft ? composeInput(draft) : EMPTY_COMPOSE;
+const fieldsOf = (source: ComposeDraft | ComposeCreate | null): ComposeInput =>
+  source ? composeInput(source) : EMPTY_COMPOSE;
 
-export function useComposeForm(draft: ComposeDraft | null) {
+export function useComposeForm(
+  draft: ComposeDraft | null,
+  prefill: ComposeCreate | null = null
+) {
+  const source = draft ?? prefill;
   const queryClient = useQueryClient();
   const router = useRouter();
   const navigateTo = useNavigate();
@@ -118,17 +126,18 @@ export function useComposeForm(draft: ComposeDraft | null) {
   const mounted = useRef(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [shown, setShown] = useState<Record<CopyRow, boolean>>({
-    cc: (draft?.cc.length ?? 0) > 0,
-    bcc: (draft?.bcc.length ?? 0) > 0,
+    cc: (source?.cc.length ?? 0) > 0,
+    bcc: (source?.bcc.length ?? 0) > 0,
   });
   useQueries({ queries: TAB_ORDER.map((tab) => inboxQuery({ tab })) });
-  const senders = useQuery(composeSendersQuery(draft?.accountId));
+  const senders = useQuery(composeSendersQuery(source?.accountId));
 
   const [saver] = useState(() =>
     makeComposeSaver({
       initial: draft,
       store: {
-        create: createComposeDraft,
+        create: (fields) =>
+          createComposeDraft({ ...fields, accountId: prefill?.accountId }),
         save: saveComposeDraft,
         remove: removeComposeDraft,
       },
@@ -163,7 +172,7 @@ export function useComposeForm(draft: ComposeDraft | null) {
   }, [saver, queryClient]);
 
   const form = useAppForm({
-    defaultValues: { ...fieldsOf(draft), typed: NO_TYPED } as ComposeValues,
+    defaultValues: { ...fieldsOf(source), typed: NO_TYPED } as ComposeValues,
     listeners: {
       onChange: ({ formApi }) => {
         setNotice(null);

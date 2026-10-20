@@ -30,8 +30,8 @@ describe("reduceUi", () => {
         { type: "composeStarted" }
       ).compose,
     ]).toEqual([
-      { adopted: id, count: 1 },
-      { adopted: null, count: 2 },
+      { adopted: id, count: 1, prefill: null },
+      { adopted: null, count: 2, prefill: null },
     ]);
   });
 
@@ -43,6 +43,6 @@ describe("reduceUi", () => {
         { type: "composeCreated", id },
         { type: "composeClosed" }
       ).compose
-    ).toEqual({ adopted: null, count: 1 });
+    ).toEqual({ adopted: null, count: 1, prefill: null });
   });
 });

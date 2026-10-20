@@ -31,7 +31,7 @@ export function DraftCard({
 }) {
   const stale = before !== null;
   const composer = useDraftComposer({ content, detail, draft, stale });
-  if (composer.send.isSuccess) {
+  if (composer.sent) {
     return <DraftNotice>Reply sent.</DraftNotice>;
   }
   const { to, cc } = draft.recipients;

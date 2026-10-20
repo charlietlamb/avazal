@@ -31,7 +31,6 @@ import {
 import { focusedGap, focusGap, readSegments } from "@/mail/draft-dom";
 import { useMailActions } from "@/mail/mail-actions";
 import type { DraftEdit } from "@/mail/mail-state";
-import { makeSendGate } from "@/mail/send-gate";
 import { useDraftAttachments } from "@/mail/use-draft-attachments";
 import { useDraftAutosave } from "@/mail/use-draft-autosave";
 import { useDraftEditor } from "@/mail/use-mail-ui";
@@ -88,13 +87,40 @@ export function useDraftComposer({
         attachments: attached,
       }),
   });
-  const [gate] = useState(makeSendGate);
   const verdictGate = useSendGate();
   const [held, setHeld] = useState<string | null>(null);
   const send = useMutation({
-    mutationFn: (reply: ReplyRequest) => drafts.send(detail.thread.id, reply),
+    mutationFn: async ({
+      reply,
+      sendAt,
+    }: {
+      readonly reply: ReplyRequest;
+      readonly sendAt: Date | undefined;
+    }) => {
+      const outcome = await verdictGate.review(
+        { _tag: "reply", threadId: detail.thread.id, reply },
+        JSON.stringify(reply)
+      );
+      if (outcome.kind === "held") {
+        return outcome;
+      }
+      autosave.drop();
+      await drafts.send(detail.thread.id, {
+        ...reply,
+        acknowledged: outcome.acknowledged,
+        ...(sendAt === undefined ? {} : { sendAt }),
+      });
+      return outcome;
+    },
+    onMutate: () => setHeld(null),
+    onSuccess: (outcome) => {
+      if (outcome.kind === "held") {
+        setHeld(outcome.notice);
+      }
+    },
     meta: REPLY_ERRORS,
   });
+  const sent = send.data?.kind === "send";
 
   const focusOn = (gapId: number | null) => {
     if (gapId !== null && editorRef.current) {
@@ -156,31 +182,15 @@ export function useDraftComposer({
       setHeld(STILL_UPLOADING);
       return;
     }
-    if (check.kind === "ready") {
-      gate
-        .run(async () => {
-          const reply = {
-            ...check.reply,
-            attachments: decodeAttachments(attachments.current()),
-            timeZone: browserTimeZone(),
-          };
-          const outcome = await verdictGate.review(
-            { _tag: "reply", threadId: detail.thread.id, reply },
-            JSON.stringify(check.reply)
-          );
-          if (outcome.kind === "held") {
-            setHeld(outcome.notice);
-            return;
-          }
-          setHeld(null);
-          autosave.drop();
-          await send.mutateAsync({
-            ...reply,
-            acknowledged: outcome.acknowledged,
-            ...(sendAt === undefined ? {} : { sendAt }),
-          });
-        })
-        .catch(() => undefined);
+    if (check.kind === "ready" && !send.isPending) {
+      send.mutate({
+        reply: {
+          ...check.reply,
+          attachments: decodeAttachments(attachments.current()),
+          timeZone: browserTimeZone(),
+        },
+        sendAt,
+      });
     }
   };
 
@@ -210,7 +220,7 @@ export function useDraftComposer({
   keyDown.current = moveBetweenGaps;
 
   useImperativeHandle(editor, () => ({
-    canSend: () => !(stale || send.isPending || send.isSuccess),
+    canSend: () => !(stale || send.isPending || sent),
     focus: () => editorRef.current?.focus(),
     send: attemptSend,
   }));
@@ -224,6 +234,7 @@ export function useDraftComposer({
     sendWarnings: verdictGate.warnings,
     scheduleSend: (at: Date) => submit(at),
     send,
+    sent,
     sendFailed:
       send.error !== null &&
       handledInline(REPLY_ERRORS, toAppError(send.error)),

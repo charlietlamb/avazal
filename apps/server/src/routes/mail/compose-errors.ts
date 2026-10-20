@@ -68,7 +68,6 @@ export const composeSendersFailure = Match.type<ComposeSendersError>().pipe(
 export const forwardFailure = Match.type<ForwardError>().pipe(
   Match.tagsExhaustive({
     ForwardSourceMissing: composeMissing,
-    SenderMailboxMissing: senderMissing,
     AuthRevoked: gmailRevoked,
     RateLimited: gmailRateLimited,
     Transient: gmailUnreachable,

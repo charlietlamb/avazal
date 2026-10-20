@@ -78,6 +78,22 @@ const compose = async (page: Page, subject: string) => {
     .fill("Numbers attached.");
 };
 
+test("a send while Gmail is rate limited before any alias lookup is never silent", async () => {
+  const subject = `Cold limit ${Date.now()}`;
+  await gmailControl("/rate-limit", { seconds: 8 });
+  await compose(page, subject);
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect
+    .poll(
+      async () =>
+        (await toasts(page).count()) > 0 ||
+        (await outboxRows(subject)).length > 0,
+      { timeout: 10_000 }
+    )
+    .toBe(true);
+  await gmailControl("/rate-limit", { seconds: 0 });
+});
+
 test("the From picker sends from the chosen Gmail alias with its signature", async () => {
   const subject = `Q3 numbers ${Date.now()}`;
   await compose(page, subject);

@@ -1,6 +1,11 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
-import { mailMessage, mailMessageBody, mailThread } from "@avazal/db/schema";
+import {
+  composeDraft,
+  mailMessage,
+  mailMessageBody,
+  mailThread,
+} from "@avazal/db/schema";
 import { GmailFake } from "@avazal/gmail-fake";
 import { it } from "@avazal/testing/effect-test";
 import { eq, inArray } from "drizzle-orm";
@@ -272,7 +277,11 @@ it.live(Harness, 60_000)("received attachments", (it) => {
             "attachment; filename=\"Term sheet _ signed.pdf\"; filename*=UTF-8''Term%20sheet%20%E2%80%93%20signed.pdf",
           bytes: "%PDF-1.7 signed",
         });
+        const storedDrafts = yield* Effect.promise(() =>
+          db.select({ id: composeDraft.id }).from(composeDraft)
+        );
         expect([missing.status, foreign.status]).toEqual([404, 404]);
+        expect(storedDrafts).toEqual([]);
         expect({
           status: forwarded.status,
           subject: forwarded.body.subject,
@@ -280,7 +289,7 @@ it.live(Harness, 60_000)("received attachments", (it) => {
           header: forwarded.body.body.split("\n").slice(2, 5),
           files: forwarded.body.attachments.map(({ filename }) => filename),
         }).toEqual({
-          status: 201,
+          status: 200,
           subject: "Fwd: Signed term sheet",
           to: [],
           header: [
