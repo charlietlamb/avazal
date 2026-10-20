@@ -1,5 +1,6 @@
 import type { AiSettings } from "@avazal/schema/mail-ai";
 import { Button } from "@avazal/ui/components/button";
+import { LeaveGuard } from "@/components/settings/leave-guard";
 import { INSTRUCTIONS_MAX } from "@/drafts/draft-settings-state";
 import { saveNote, useInstructionsForm } from "@/drafts/use-instructions-form";
 
@@ -38,6 +39,9 @@ export function InstructionsForm({
       >
         {({ instructions, submitting }) => (
           <div className="flex items-center justify-end gap-3">
+            <LeaveGuard
+              unsaved={instructions !== settings.instructions && !submitting}
+            />
             <p
               aria-live="polite"
               className="text-[13px] text-ink-muted leading-4"

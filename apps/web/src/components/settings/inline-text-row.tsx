@@ -1,6 +1,7 @@
 import { Button } from "@avazal/ui/components/button";
 import { Input } from "@avazal/ui/components/input";
 import { cn } from "@avazal/ui/lib/utils";
+import { LeaveGuard } from "@/components/settings/leave-guard";
 import { SettingsRow } from "@/components/settings/settings-row";
 import {
   inlineNote,
@@ -45,6 +46,7 @@ export function InlineTextRow({
           >
             {({ dirty, submitting, valid }) => (
               <div className="flex shrink-0 items-center gap-2">
+                <LeaveGuard unsaved={dirty} />
                 <form.Field
                   name="value"
                   validators={{ onChange: requiredText }}

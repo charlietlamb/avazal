@@ -7,6 +7,9 @@ const LANDING_URL = /\/$/;
 const DELETE_LABEL = /^Delete label/;
 const LABELS_URL = /\/settings\/labels$/;
 const INBOX_URL = /\/inbox/;
+const PROFILE_URL = /\/settings\/profile$/;
+const MEMBERS_URL = /\/settings\/members$/;
+const DISCARD = /^Discard/;
 
 const sql = async (text: string, values: readonly unknown[]) => {
   const client = new Client({ connectionString: process.env.DATABASE_URL });
@@ -227,4 +230,27 @@ test("An invite is sent, then accepted once the email is verified", async ({
     `DELETE FROM member WHERE user_id = (SELECT id FROM "user" WHERE email = $1)`,
     [email]
   );
+});
+
+test("Leaving a settings page with an unsaved edit asks first", async ({
+  page,
+}) => {
+  await page.goto("/settings/profile");
+  const name = page.getByLabel("Name");
+  await expect(name).not.toHaveValue("");
+  await name.fill("Someone Else");
+  const nav = page.getByRole("navigation", { name: "Settings" });
+  await nav.getByRole("link", { name: "Members" }).click();
+  const confirm = page.getByRole("alertdialog", {
+    name: "Discard unsaved changes?",
+  });
+  await expect(confirm).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(confirm).toHaveCount(0);
+  await expect(page).toHaveURL(PROFILE_URL);
+  await expect(name).toHaveValue("Someone Else");
+
+  await nav.getByRole("link", { name: "Members" }).click();
+  await confirm.getByRole("button", { name: DISCARD }).click();
+  await expect(page).toHaveURL(MEMBERS_URL);
 });
