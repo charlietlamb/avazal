@@ -2,6 +2,7 @@ import type { MailAccountId } from "@avazal/mail/account";
 import type { Transient } from "@avazal/mail/errors";
 import { toMailMessageId } from "@avazal/mail/events";
 import { latestInbound } from "@avazal/mail/reply";
+import { SendAs } from "@avazal/mail/send-as";
 import type { Session } from "@avazal/schema/mail";
 import { Clock, Context, Effect, Layer } from "effect";
 import { CostWindowsConfig, windowStart } from "../domain/cost-windows";
@@ -13,6 +14,7 @@ import type { DraftContext } from "../repositories/draft-context";
 import { DraftStore } from "../repositories/draft-store";
 import { AiQueue, enqueueAiJobs } from "./ai-queue";
 import { draftBefore, toDraftFacts } from "./draft-facts";
+import { ownerAliases } from "./owner-aliases";
 
 export interface DraftTriggerShape {
   readonly afterClassified: (
@@ -42,6 +44,7 @@ export const DraftTriggerLive = Layer.effect(
   DraftTrigger,
   Effect.gen(function* () {
     const store = yield* DraftStore;
+    const sendAs = yield* SendAs;
     const queue = Layer.succeed(AiQueue, yield* AiQueue);
     const windows = yield* CostWindowsConfig;
 
@@ -117,7 +120,13 @@ export const DraftTriggerLive = Layer.effect(
           return;
         }
         const decision = shouldDraft(
-          toDraftFacts(context, "automatic", messageId, yield* answerableSince)
+          toDraftFacts(
+            context,
+            "automatic",
+            messageId,
+            yield* ownerAliases(sendAs, accountId),
+            yield* answerableSince
+          )
         );
         if (decision._tag === "Write") {
           yield* enqueue(context, decision.messageId, lane);
@@ -163,7 +172,8 @@ export const DraftTriggerLive = Layer.effect(
           toDraftFacts(
             context,
             "requested",
-            latestInbound(context.messages)?.id ?? ""
+            latestInbound(context.messages)?.id ?? "",
+            yield* ownerAliases(sendAs, context.accountId)
           )
         );
         if (decision._tag === "Write") {

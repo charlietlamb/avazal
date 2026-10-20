@@ -23,7 +23,7 @@ import { Outbox, OutboxLive } from "@avazal/mail/outbox";
 import { OutboxConfig } from "@avazal/mail/outbox-config";
 import { OutboxRepositoryLive } from "@avazal/mail/outbox-repository";
 import type { ReadyMessages } from "@avazal/mail/ready-messages";
-import { SendAsLive } from "@avazal/mail/send-as";
+import { type SendAs, SendAsLive } from "@avazal/mail/send-as";
 import { SendGuardAllow } from "@avazal/mail/send-guard";
 import { TestOutboxQueue } from "@avazal/mail/test-outbox-queue";
 import type { Session } from "@avazal/schema/mail";
@@ -117,7 +117,7 @@ export const pipelineHarness = <E>(
   trigger: Layer.Layer<
     DraftTrigger,
     ConfigError.ConfigError,
-    AiQueue | DraftStore
+    AiQueue | DraftStore | SendAs
   > = DraftTriggerLive
 ) =>
   Layer.mergeAll(

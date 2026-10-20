@@ -29,6 +29,9 @@ export type ThreadFacts = typeof ThreadFacts.Type;
 export const MessageFacts = Schema.Struct({
   messageId: Schema.String,
   owner: Address,
+  ownerAliases: Schema.optionalWith(Schema.Array(Schema.String), {
+    default: () => [],
+  }),
   from: Address,
   to: Schema.Array(Address),
   cc: Schema.Array(Address),

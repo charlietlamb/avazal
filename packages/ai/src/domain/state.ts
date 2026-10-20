@@ -13,14 +13,17 @@ const formatAddress = (address: Address) =>
     ? address.email
     : `${address.name} <${address.email}>`;
 
-const sameEmail = (owner: Address) => (address: Address) =>
-  address.email.toLowerCase() === owner.email.toLowerCase();
-
 const ownerIn = (facts: MessageFacts): OwnerIn => {
-  if (facts.to.some(sameEmail(facts.owner))) {
+  const owner = new Set(
+    [facts.owner.email, ...facts.ownerAliases].map((email) =>
+      email.toLowerCase()
+    )
+  );
+  const isOwner = (address: Address) => owner.has(address.email.toLowerCase());
+  if (facts.to.some(isOwner)) {
     return "to";
   }
-  return facts.cc.some(sameEmail(facts.owner)) ? "cc" : "none";
+  return facts.cc.some(isOwner) ? "cc" : "none";
 };
 
 export const jevState = (facts: MessageFacts) => ({

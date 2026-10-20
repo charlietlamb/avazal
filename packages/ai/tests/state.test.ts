@@ -84,6 +84,17 @@ describe("jevState", () => {
     });
   });
 
+  test("counts mail to a send-as alias as addressed to the owner", () => {
+    const email = jevState(
+      factsWith({
+        to: [{ email: "Billing@Acme.test" }],
+        cc: [{ email: "team@acme.test" }],
+        ownerAliases: ["billing@acme.test"],
+      })
+    ).email;
+    expect(email.owner_in).toBe("to");
+  });
+
   test("neutralizes instructions in the subject and snippet", () => {
     const email = jevState(
       factsWith({
@@ -137,6 +148,7 @@ describe("toMessageFacts", () => {
     const facts = toMessageFacts({
       message: reply,
       owner: { email: "Owner@acme.test", name: "Olive Owner" },
+      ownerAliases: [],
       sentToSender: 2,
       thread: [opener, reply, followUp],
       texts: new Map([["mmsg_2", "Can you sign by Friday?"]]),

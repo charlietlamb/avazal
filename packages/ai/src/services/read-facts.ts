@@ -14,7 +14,10 @@ const relevantMessages = (loaded: LoadedFacts) => {
   );
 };
 
-export const readFacts = (loaded: LoadedFacts) =>
+export const readFacts = (
+  loaded: LoadedFacts,
+  ownerAliases: readonly string[]
+) =>
   Effect.gen(function* () {
     const box = yield* SecretBox;
     const pairs = yield* Effect.forEach(
@@ -29,6 +32,7 @@ export const readFacts = (loaded: LoadedFacts) =>
     return toMessageFacts({
       message: loaded.message,
       owner: loaded.owner,
+      ownerAliases,
       sentToSender: loaded.sentToSender,
       thread: loaded.thread,
       texts: new Map(pairs),

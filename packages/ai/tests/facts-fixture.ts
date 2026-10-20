@@ -3,6 +3,7 @@ import type { MessageFacts } from "../src/domain/facts";
 export const personFacts: MessageFacts = {
   messageId: "mmsg_person",
   owner: { email: "owner@acme.test", name: "Olive Owner" },
+  ownerAliases: [],
   from: { email: "maya@fund.example", name: "Maya" },
   to: [{ email: "owner@acme.test", name: "Olive Owner" }],
   cc: [],

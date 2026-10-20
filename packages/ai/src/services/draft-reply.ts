@@ -5,7 +5,7 @@ import { SendAs } from "@avazal/mail/send-as";
 import { replyAlias } from "@avazal/mail/send-as-domain";
 import { DraftId, type DraftStatus } from "@avazal/schema/mail-ai";
 import { parseAddress } from "@avazal/schema/recipient";
-import { Clock, Context, Effect, Layer } from "effect";
+import { Clock, Context, Effect, Layer, Option } from "effect";
 import { displayName } from "../domain/address";
 import { pickExamples } from "../domain/examples";
 import type { DraftJob } from "../domain/jobs";
@@ -16,6 +16,7 @@ import { DraftStore } from "../repositories/draft-store";
 import { type DraftOutcome, generateChecked } from "./draft-attempts";
 import { toDraftFacts } from "./draft-facts";
 import { DraftModel, type DraftModelFailed } from "./draft-model";
+import { aliasEmails } from "./owner-aliases";
 
 export type DraftResult = "ready" | "failed" | "skipped" | "unchanged";
 
@@ -86,8 +87,9 @@ export const DraftReplyLive = Layer.effect(
         }
         const trigger =
           job.requestedAt === undefined ? "automatic" : "requested";
+        const aliases = yield* Effect.option(sendAs.aliases(context.accountId));
         const decision = shouldDraft(
-          toDraftFacts(context, trigger, job.messageId)
+          toDraftFacts(context, trigger, job.messageId, aliasEmails(aliases))
         );
         if (decision._tag === "Skip") {
           yield* Effect.logInfo("draft skipped").pipe(
@@ -95,12 +97,10 @@ export const DraftReplyLive = Layer.effect(
           );
           return "skipped" as const;
         }
-        const signature = yield* sendAs.aliases(context.accountId).pipe(
-          Effect.map(
-            (aliases) => replyAlias(aliases, context.messages).signature
-          ),
-          Effect.orElseSucceed(() => null)
-        );
+        const signature = Option.match(aliases, {
+          onNone: () => null,
+          onSome: (found) => replyAlias(found, context.messages).signature,
+        });
         const { thread, examples } = yield* promptParts(context, signature);
         const instructions = context.settings.instructions;
         const outcome = yield* generateChecked(

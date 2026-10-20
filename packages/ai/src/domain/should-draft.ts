@@ -19,7 +19,7 @@ export interface DraftFacts {
   readonly draftsEnabled: boolean;
   readonly latestInboundTab: StoredTab | null;
   readonly messages: readonly DraftFactsMessage[];
-  readonly ownerEmail: string;
+  readonly ownerEmails: readonly string[];
   readonly sentToSender: number;
   readonly trigger: DraftTrigger;
 }
@@ -51,8 +51,8 @@ const EVERY_TRIGGER = new Set<DraftTrigger>(["automatic", "requested"]);
 const AUTOMATIC_ONLY = new Set<DraftTrigger>(["automatic"]);
 
 const ownerInTo = (facts: DraftFacts, inbound: DraftFactsMessage) => {
-  const owner = facts.ownerEmail.toLowerCase();
-  return parseAddressList(inbound.to).some(({ email }) => email === owner);
+  const owner = new Set(facts.ownerEmails.map((email) => email.toLowerCase()));
+  return parseAddressList(inbound.to).some(({ email }) => owner.has(email));
 };
 
 const RULES: readonly Rule[] = [
