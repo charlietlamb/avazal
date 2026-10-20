@@ -13,7 +13,15 @@ import {
   organization,
 } from "better-auth/plugins";
 import { and, eq } from "drizzle-orm";
-import { Context, Effect, Layer, Option, Redacted, Schema } from "effect";
+import {
+  Context,
+  Effect,
+  Layer,
+  Option,
+  Redacted,
+  Runtime,
+  Schema,
+} from "effect";
 import { AccountHooks, LinkRejected } from "./account-hooks";
 import { AuthConfig, type GmailOAuthConfig } from "./config";
 import { rememberDeviceSession } from "./device-session";
@@ -21,10 +29,11 @@ import {
   makeEnsureMembership,
   makeResolveOrganization,
 } from "./ensure-membership";
+import { OrganizationBrand } from "./organization-brand";
 import { OrganizationSeeder } from "./organization-seeder";
 
 export const GMAIL_PROVIDER_ID = "gmail";
-const GMAIL_SCOPES = [...scopesFor(["mail"])];
+const GMAIL_SCOPES = [...scopesFor(["mail"]), "profile"];
 
 const gmailProvider = (gmail: GmailOAuthConfig) => ({
   providerId: GMAIL_PROVIDER_ID,
@@ -70,6 +79,8 @@ const makeAuth = Effect.gen(function* () {
   const email = yield* Email;
   const organizationSeeder = yield* OrganizationSeeder;
   const accountHooks = yield* AccountHooks;
+  const organizationBrand = yield* OrganizationBrand;
+  const runtime = yield* Effect.runtime<never>();
 
   const socialProviders: NonNullable<BetterAuthOptions["socialProviders"]> = {};
   if (config.github) {
@@ -107,6 +118,38 @@ const makeAuth = Effect.gen(function* () {
     return resolveOrganization(userId, current?.organizationId);
   };
 
+  const brandWorkspace = (
+    workspace: { readonly id: string; readonly name: string },
+    creatorEmail: string
+  ) =>
+    organizationBrand
+      .lookup({ email: creatorEmail, name: workspace.name })
+      .pipe(
+        Effect.flatMap(
+          Option.match({
+            onNone: () => Effect.void,
+            onSome: (brand) =>
+              Effect.tryPromise(async () => {
+                const context = await auth.$context;
+                await context.adapter.update({
+                  model: "organization",
+                  where: [{ field: "id", value: workspace.id }],
+                  update: {
+                    logo: brand.logo,
+                    name: brand.title ?? workspace.name,
+                  },
+                });
+              }),
+          })
+        ),
+        Effect.catchAll((error) =>
+          Effect.logWarning("workspace brand not saved").pipe(
+            Effect.annotateLogs({ reason: String(error) })
+          )
+        ),
+        Effect.annotateLogs({ organizationId: workspace.id })
+      );
+
   const auth = betterAuth({
     baseURL: config.url,
     trustedOrigins: [...config.trustedOrigins],
@@ -116,7 +159,10 @@ const makeAuth = Effect.gen(function* () {
     },
     account: {
       encryptOAuthTokens: true,
-      accountLinking: { allowDifferentEmails: true },
+      accountLinking: {
+        allowDifferentEmails: true,
+        updateUserInfoOnLink: true,
+      },
     },
     databaseHooks: {
       account: {
@@ -184,8 +230,9 @@ const makeAuth = Effect.gen(function* () {
             })
           ),
         organizationHooks: {
-          afterCreateOrganization: async ({ organization: org }) => {
+          afterCreateOrganization: async ({ organization: org, user }) => {
             await organizationSeeder.seed(org.id);
+            Runtime.runFork(runtime)(brandWorkspace(org, user.email));
           },
         },
       }),

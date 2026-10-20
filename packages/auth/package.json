@@ -11,7 +11,8 @@
     "./connections": "./src/connections.ts",
     "./organization-settings": "./src/organization-settings.ts",
     "./secret-box": "./src/secret-box.ts",
-    "./membership": "./src/membership.ts"
+    "./membership": "./src/membership.ts",
+    "./organization-brand": "./src/organization-brand.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",
@@ -19,10 +20,11 @@
     "test": "bun test --pass-with-no-tests"
   },
   "dependencies": {
-    "@better-auth/drizzle-adapter": "catalog:",
     "@avazal/db": "workspace:*",
     "@avazal/email": "workspace:*",
     "@avazal/schema": "workspace:*",
+    "@better-auth/drizzle-adapter": "catalog:",
+    "@effect/platform": "catalog:",
     "better-auth": "catalog:",
     "drizzle-orm": "catalog:",
     "effect": "catalog:"
