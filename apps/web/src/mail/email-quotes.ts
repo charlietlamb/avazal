@@ -1,3 +1,5 @@
+import { isBlank } from "@/mail/email-edges";
+
 const CONTAINERS = [
   ".gmail_quote",
   "blockquote[type='cite']",
@@ -18,20 +20,10 @@ const FORWARD_START =
   /^\s*(?:-{2,}\s*Forwarded message|Begin forwarded message:)/i;
 const FORWARD_SUBJECT = /\bSubject:\s*(?:FW|Fwd?)\s*:/i;
 const FORWARD_PEEK = 600;
-const INVISIBLE = /[\s\u00a0\u200b-\u200d\ufeff]+/g;
 
 type Quote =
   | { readonly kind: "container"; readonly element: Element }
   | { readonly kind: "separator"; readonly element: Element };
-
-const hasImage = (node: Node) =>
-  node.nodeName === "IMG" ||
-  ((node.nodeType === Node.ELEMENT_NODE ||
-    node.nodeType === Node.DOCUMENT_FRAGMENT_NODE) &&
-    (node as ParentNode).querySelector("img") !== null);
-
-const isBlank = (node: Node) =>
-  (node.textContent ?? "").replace(INVISIBLE, "") === "" && !hasImage(node);
 
 const following = (element: Element) => {
   const nodes: ChildNode[] = [];
@@ -92,22 +84,7 @@ const quotesOf = (root: Element): readonly Quote[] =>
 const foldable = (quote: Quote) =>
   !isForward(quote) && isTrailing(quote) && hasContentBefore(quote.element);
 
-const removeTrailingBlanks = (body: Element) => {
-  for (
-    let last = body.lastChild;
-    last !== null && isBlank(last);
-    last = body.lastChild
-  ) {
-    last.remove();
-  }
-  const tail = body.lastElementChild;
-  if (tail !== null && body.lastChild === tail && tail.childNodes.length > 0) {
-    removeTrailingBlanks(tail);
-  }
-};
-
 const removeQuote = (quote: Quote) => {
-  const body = quote.element.ownerDocument.body;
   const citePrefix = quote.element.previousElementSibling;
   if (citePrefix?.matches(".moz-cite-prefix")) {
     citePrefix.remove();
@@ -118,7 +95,6 @@ const removeQuote = (quote: Quote) => {
     }
   }
   quote.element.remove();
-  removeTrailingBlanks(body);
 };
 
 export const foldQuotes = (root: Element, show: boolean) => {

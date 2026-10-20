@@ -5,7 +5,7 @@ import { QuotedToggle } from "@/components/mail/quoted-toggle";
 import { splitMessageText } from "@/mail/message-text";
 
 const TEXT =
-  "whitespace-pre-wrap text-[14px] leading-[22px] [overflow-wrap:anywhere]";
+  "whitespace-pre-wrap text-[14px] leading-[22px] [overflow-wrap:anywhere] [unicode-bidi:plaintext]";
 
 export function MessagePlain({ text }: { readonly text: string }) {
   const { body, signature, quoted } = splitMessageText(text);
@@ -23,7 +23,7 @@ export function MessagePlain({ text }: { readonly text: string }) {
       ) : null}
       {signature ? (
         <div
-          className={cn(TEXT, "text-ink-muted")}
+          className={cn(TEXT, "not-first:mt-3 text-ink-muted")}
           data-testid="message-signature"
           dir="auto"
         >
