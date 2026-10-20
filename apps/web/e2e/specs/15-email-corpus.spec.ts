@@ -63,7 +63,8 @@ for (const fixture of EMAIL_CORPUS) {
       dialog.dismiss();
     });
     await openFixture(page, fixture);
-    expect(layoutScore(await takeShifts(page))).toBe(0);
+    const shifts = await takeShifts(page);
+    expect(layoutScore(shifts), JSON.stringify(shifts)).toBe(0);
     expect(await pageOverflow(page)).toBe(0);
     expect(await frameFit(page)).toBeLessThan(2);
     expect(dialogs).toEqual([]);
