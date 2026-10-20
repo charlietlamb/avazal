@@ -28,6 +28,12 @@ export function TextareaField({
             maxLength={maxLength}
             onBlur={field.handleBlur}
             onChange={(event) => field.handleChange(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+                event.preventDefault();
+                event.currentTarget.form?.requestSubmit();
+              }
+            }}
             placeholder={placeholder}
             value={field.state.value}
           />

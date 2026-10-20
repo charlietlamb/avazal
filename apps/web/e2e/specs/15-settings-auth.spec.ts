@@ -1,0 +1,230 @@
+import { expect, test } from "@playwright/test";
+import { Client } from "pg";
+import { toasts } from "../support";
+
+const MAILBOXES_URL = /\/settings\/mailboxes$/;
+const LANDING_URL = /\/$/;
+const DELETE_LABEL = /^Delete label/;
+const LABELS_URL = /\/settings\/labels$/;
+const INBOX_URL = /\/inbox/;
+
+const sql = async (text: string, values: readonly unknown[]) => {
+  const client = new Client({ connectionString: process.env.DATABASE_URL });
+  await client.connect();
+  try {
+    return (await client.query(text, [...values])).rows;
+  } finally {
+    await client.end();
+  }
+};
+
+test.describe("signed out", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test("A cancelled Google sign-in returns to the landing page and says so", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const origin = new URL(page.url()).origin;
+    const started = await page.request.post("/api/auth/sign-in/social", {
+      headers: { origin },
+      data: {
+        provider: "google",
+        callbackURL: "/inbox",
+        errorCallbackURL: "/",
+      },
+    });
+    const { url } = (await started.json()) as { url: string };
+    const state = new URL(url).searchParams.get("state");
+    await page.goto(
+      `/api/auth/callback/google?error=access_denied&state=${state}`
+    );
+    await expect(page).toHaveURL(LANDING_URL);
+    await expect(
+      toasts(page).filter({ hasText: "Google sign-in was cancelled" })
+    ).toBeVisible();
+  });
+
+  test("A stale Google sign-in returns to the landing page", async ({
+    page,
+  }) => {
+    await page.goto("/api/auth/callback/google?code=stale&state=stale");
+    await expect(page).toHaveURL(LANDING_URL);
+    await expect(
+      toasts(page).filter({ hasText: "Google sign-in didn't finish" })
+    ).toBeVisible();
+  });
+});
+
+test("A stale Gmail connect lands on Connected accounts with a toast", async ({
+  page,
+}) => {
+  await page.goto("/api/auth/oauth2/callback/gmail?code=stale&state=stale");
+  await expect(page).toHaveURL(MAILBOXES_URL);
+  await expect(
+    toasts(page).filter({ hasText: "Gmail couldn't be connected" })
+  ).toBeVisible();
+});
+
+test("A session that lost its workspace still lists the member on Members", async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext({
+    baseURL,
+    storageState: { cookies: [], origins: [] },
+  });
+  const page = await context.newPage();
+  const origin = new URL(baseURL ?? "").origin;
+  const email = `heal.${Date.now()}@personal.example`;
+  const signedUp = await page.request.post("/api/auth/sign-up/email", {
+    headers: { origin },
+    data: { email, password: "correct-horse-battery-staple", name: "Hal Heal" },
+  });
+  expect(signedUp.status()).toBe(200);
+  const [user] = await sql(`SELECT id FROM "user" WHERE email = $1`, [email]);
+  await sql("DELETE FROM member WHERE user_id = $1", [user.id]);
+  await sql(
+    "UPDATE session SET active_organization_id = NULL WHERE user_id = $1",
+    [user.id]
+  );
+
+  await page.goto("/settings/members");
+  await expect(page.getByText(email)).toBeVisible();
+  await expect(page.getByText("Owner")).toBeVisible();
+  await context.close();
+});
+
+test("A failed label delete keeps the confirm open and explains why", async ({
+  page,
+}) => {
+  await page.goto("/settings/labels");
+  await page.getByRole("button", { name: "Edit Intros" }).click();
+  await page.route("**/v1/mail/labels/**", (route) =>
+    route.request().method() === "DELETE"
+      ? route.fulfill({ status: 500, body: "" })
+      : route.continue()
+  );
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  const confirm = page.getByRole("alertdialog");
+  await confirm.getByRole("button", { name: DELETE_LABEL }).click();
+  await expect(
+    toasts(page).filter({ hasText: "Something went wrong on our side" })
+  ).toBeVisible();
+  await expect(confirm).toBeVisible();
+  await expect(
+    confirm.getByRole("button", { name: DELETE_LABEL })
+  ).toBeEnabled();
+});
+
+test("A workspace rename that fails says so next to the field", async ({
+  page,
+}) => {
+  await page.goto("/settings/organization");
+  const name = page.getByLabel("Name");
+  await expect(name).toHaveValue("Avazal Test");
+  await name.fill("   ");
+  await expect(page.getByText("Can't be empty")).toBeVisible();
+  await page.route("**/api/auth/organization/update", (route) =>
+    route.fulfill({ status: 500, body: "{}" })
+  );
+  await name.fill("Avazal Renamed");
+  await name.press("Enter");
+  await expect(page.getByText("Couldn't save. Try again.")).toBeVisible();
+  await expect(name).toHaveValue("Avazal Renamed");
+
+  await page.unroute("**/api/auth/organization/update");
+  await name.press("Enter");
+  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  await name.fill("Avazal Test");
+  await name.press("Enter");
+  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  await expect(name).toHaveValue("Avazal Test");
+});
+
+test("Draft instructions save from the keyboard", async ({ page }) => {
+  await page.goto("/settings/drafts");
+  const instructions = page.getByLabel("Instructions");
+  const original = await instructions.inputValue();
+  await instructions.fill("Short and warm. Sign off with Charlie.");
+  await instructions.press("ControlOrMeta+Enter");
+  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  await instructions.fill(original);
+  await instructions.press("ControlOrMeta+Enter");
+  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+});
+
+test("The command menu opens from settings and jumps between sections", async ({
+  page,
+}) => {
+  await page.goto("/settings/profile");
+  await expect(page.getByLabel("Name")).toBeVisible();
+  await page.keyboard.press("ControlOrMeta+k");
+  const menu = page.getByRole("dialog", { name: "Command menu" });
+  await expect(menu).toBeVisible();
+  await menu.getByRole("combobox").fill("Manage labels");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(LABELS_URL);
+  await expect(menu).toHaveCount(0);
+});
+
+test("An invite is sent, then accepted once the email is verified", async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  const email = `invitee.${Date.now()}@avazal.test`;
+  await page.goto("/settings/members");
+  await page.getByRole("button", { name: "Invite", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Invite a teammate" });
+  await dialog.getByLabel("Email").fill(email.toUpperCase());
+  await dialog.getByLabel("Email").press("Enter");
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByText(email)).toBeVisible();
+  const [invite] = await sql(
+    "SELECT id FROM invitation WHERE email = $1 AND status = 'pending'",
+    [email]
+  );
+
+  const context = await browser.newContext({
+    baseURL,
+    storageState: { cookies: [], origins: [] },
+  });
+  const invitee = await context.newPage();
+  const origin = new URL(baseURL ?? "").origin;
+  await invitee.request.post("/api/auth/sign-up/email", {
+    headers: { origin },
+    data: {
+      email,
+      password: "correct-horse-battery-staple",
+      name: "Ivy Invitee",
+    },
+  });
+  await invitee.goto(`/accept-invite/${invite.id}`);
+  await expect(
+    invitee.getByRole("heading", { name: "Confirm your email to join" })
+  ).toBeVisible();
+  await expect(
+    invitee.getByRole("button", { name: "Sign in with Google" })
+  ).toBeVisible();
+
+  await sql(`UPDATE "user" SET email_verified = true WHERE email = $1`, [
+    email,
+  ]);
+  await invitee.reload();
+  await expect(
+    invitee.getByRole("heading", { name: "Join Avazal Test" })
+  ).toBeVisible();
+  await invitee.getByRole("button", { name: "Accept and join" }).click();
+  await invitee.waitForURL(INBOX_URL);
+  const joined = await sql(
+    `SELECT m.role FROM member m JOIN "user" u ON u.id = m.user_id JOIN organization o ON o.id = m.organization_id WHERE u.email = $1 AND o.name = 'Avazal Test'`,
+    [email]
+  );
+  expect(joined).toEqual([{ role: "member" }]);
+  await context.close();
+  await sql(
+    `DELETE FROM member WHERE user_id = (SELECT id FROM "user" WHERE email = $1)`,
+    [email]
+  );
+});

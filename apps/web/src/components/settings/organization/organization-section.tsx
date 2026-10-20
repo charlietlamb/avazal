@@ -45,7 +45,7 @@ function WorkspaceRows({
         }
         disabled={!manager}
         id="organization-name"
-        key={name}
+        key={slug}
         label="Name"
         maxLength={NAME_MAX}
         onSave={onRename}
