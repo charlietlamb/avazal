@@ -62,7 +62,8 @@ export const switchAccount = async (sessionToken: string) => {
 export const signOut = async (returnTo = "/") => {
   const [current, listed] = await Promise.all([
     unwrap(authClient.getSession()),
-    listDeviceSessions(),
+    // A server without multi-session answers 404; sign out normally then.
+    listDeviceSessions().catch(() => []),
   ]);
   await (current && hasOtherAccount(listed, current.user.id)
     ? unwrap(
