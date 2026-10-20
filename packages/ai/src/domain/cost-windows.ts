@@ -1,7 +1,7 @@
 import { Config, Duration } from "effect";
 
 export interface CostWindows {
-  readonly backfillDrafts: Duration.Duration;
+  readonly autoDrafts: Duration.Duration;
   readonly model: Duration.Duration;
 }
 
@@ -13,7 +13,7 @@ const days = (name: string, fallback: number) =>
 
 export const CostWindowsConfig: Config.Config<CostWindows> = Config.all({
   model: days("AI_CLASSIFY_WINDOW_DAYS", 7),
-  backfillDrafts: days("AI_BACKFILL_DRAFT_WINDOW_DAYS", 1),
+  autoDrafts: days("AI_AUTO_DRAFT_WINDOW_DAYS", 1),
 });
 
 export const windowStart = (now: number, window: Duration.Duration) =>
