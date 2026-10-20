@@ -7,43 +7,39 @@ import {
   type ErrorToast,
   errorToast,
 } from "@/errors/error-copy";
-import { connectGmail, signInWithGoogle, signOut } from "@/lib/auth-client";
+import {
+  connectGmail,
+  signInWithGoogle,
+  signOut,
+  signOutAll,
+  switchAccount,
+} from "@/lib/auth-client";
 import { updatePermissions } from "@/settings/update-permissions";
 
-export const startGmailConnect = () => {
-  connectGmail().catch((error: unknown) =>
-    toastAppError(toAppError(error), startGmailConnect)
-  );
+const attempt = (task: () => Promise<unknown>) => {
+  const run = () => {
+    task().catch((error: unknown) => toastAppError(toAppError(error), run));
+  };
+  return run;
 };
 
-export const startGoogleSignIn = () => {
-  signInWithGoogle().catch((error: unknown) =>
-    toastAppError(toAppError(error), startGoogleSignIn)
-  );
-};
+export const startGmailConnect = attempt(connectGmail);
 
-export const startSignOut = () => {
-  signOut().catch((error: unknown) =>
-    toastAppError(toAppError(error), startSignOut)
-  );
-};
+export const startGoogleSignIn = attempt(() => signInWithGoogle());
 
-export const startSwitchAccount = () => {
-  signOut(`${window.location.pathname}${window.location.search}`).catch(
-    (error: unknown) => toastAppError(toAppError(error), startSwitchAccount)
-  );
-};
+export const startAddAccount = attempt(() => signInWithGoogle("/inbox"));
+
+export const startSwitchAccount = (sessionToken: string) =>
+  attempt(() => switchAccount(sessionToken))();
+
+export const startSignOut = attempt(() => signOut());
+
+export const startSignOutAll = attempt(signOutAll);
 
 export const startPermissionUpdate = (
   capability: Capability,
   accountId?: string
-) => {
-  updatePermissions(capability, accountId).catch((error: unknown) =>
-    toastAppError(toAppError(error), () =>
-      startPermissionUpdate(capability, accountId)
-    )
-  );
-};
+) => attempt(() => updatePermissions(capability, accountId))();
 
 const ACTIONS: Record<Exclude<ErrorAction, "retry">, () => void> = {
   connect: startGmailConnect,

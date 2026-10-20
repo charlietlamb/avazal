@@ -14,9 +14,11 @@ import {
   SignOutIcon,
 } from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";
+import { AccountSwitcher } from "@/components/mail/account-switcher";
 import { ContactAvatar } from "@/components/mail/contact-avatar";
 import { WorkspaceSwitcher } from "@/components/mail/workspace-switcher";
-import { startSignOut } from "@/errors/show-error-toast";
+import { startSignOut, startSignOutAll } from "@/errors/show-error-toast";
+import { useDeviceAccounts } from "@/lib/use-device-accounts";
 import { keyGlyphs, keysFor } from "@/mail/keymap";
 
 export interface SidebarUserInfo {
@@ -34,6 +36,7 @@ export function SidebarUser({
 }) {
   const navigate = useNavigate();
   const mod = useMetaKeyLabel();
+  const accounts = useDeviceAccounts();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -72,6 +75,7 @@ export function SidebarUser({
               {keyGlyphs(keysFor("settings.open"), mod).join("")}
             </DropdownMenuShortcut>
           </DropdownMenuItem>
+          <AccountSwitcher accounts={accounts} />
         </DropdownMenuGroup>
         <WorkspaceSwitcher />
         <DropdownMenuSeparator />
@@ -79,6 +83,12 @@ export function SidebarUser({
           <SignOutIcon />
           Sign out
         </DropdownMenuItem>
+        {accounts.length > 1 ? (
+          <DropdownMenuItem onClick={startSignOutAll}>
+            <SignOutIcon className="invisible" />
+            Sign out of all accounts
+          </DropdownMenuItem>
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   );

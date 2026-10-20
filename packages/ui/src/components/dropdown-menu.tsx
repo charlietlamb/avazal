@@ -6,7 +6,7 @@ import {
 } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
-import { CheckIcon } from "@phosphor-icons/react";
+import { CaretRightIcon, CheckIcon } from "@phosphor-icons/react";
 import type * as React from "react";
 
 const MENU_ITEM_CLASS = cn("group/dropdown-menu-item", MENU_ITEM);
@@ -52,14 +52,22 @@ export const DropdownMenuSub = MenuPrimitive.SubmenuRoot;
 export const DropdownMenuGroup = MenuPrimitive.Group;
 
 export function DropdownMenuSubTrigger({
+  children,
   className,
   ...props
 }: MenuPrimitive.SubmenuTrigger.Props) {
   return (
     <MenuPrimitive.SubmenuTrigger
-      className={cn(MENU_ITEM_CLASS, className)}
+      className={cn(
+        MENU_ITEM_CLASS,
+        "data-popup-open:bg-alpha-8 data-popup-open:text-foreground",
+        className
+      )}
       {...props}
-    />
+    >
+      {children}
+      <CaretRightIcon aria-hidden="true" className="ml-auto size-3.5" />
+    </MenuPrimitive.SubmenuTrigger>
   );
 }
 
