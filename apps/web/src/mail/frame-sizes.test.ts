@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   cachedFrameSize,
   estimateBodyHeight,
+  fitZoom,
   framedWidth,
   rememberFrameSize,
 } from "@/mail/frame-sizes";
@@ -58,5 +59,16 @@ describe("framedWidth", () => {
 
   test("leaves room for the paper padding inside a narrow column", () => {
     expect(framedWidth(600, 720, 640, 24)).toBe(552);
+  });
+});
+
+describe("fitZoom", () => {
+  test.each([
+    ["fits already", 600, 640, 1],
+    ["shrinks a 600px email into a 564px frame", 600, 564, 0.94],
+    ["stops at three quarters and scrolls the rest", 2000, 564, 0.75],
+    ["leaves an unmeasured frame alone", 600, 0, 1],
+  ])("%s", (_, natural, width, expected) => {
+    expect(fitZoom(natural, width)).toBe(expected);
   });
 });

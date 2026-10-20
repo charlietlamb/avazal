@@ -114,6 +114,7 @@ const unfenceStyles = (html: string) =>
   );
 
 const BASE_CSS = `html,body{margin:0;padding:0}
+html{overflow-y:hidden}
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;overflow-wrap:anywhere;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
 img{max-width:100%}
 img[data-blocked-src]{color:transparent;background:#eef0f3}
