@@ -1,0 +1,231 @@
+# Avazal design system
+
+The web app's visual rules. Every rule names the file that implements it. Change the file and this document together.
+
+Reference designs live in Paper: file "Charlie", page "Avazal · Screens". Screen 15, "Settings · Sending health", is the reference for settings. "Contact chips · 5 iterations" holds the chip decision.
+
+## Principles
+
+- **Quiet density.** Small type (13px body, 12px captions), hairline borders, one accent. Content carries the page. Chrome stays out of the way.
+- **Whitespace over cards.** Sections are separated by 40px of space, not by boxes. A group is a 13px title and a faint description above one bordered row list. Rows sit directly on that list and are never nested cards.
+- **Fixed lanes.** Repeated rows end in fixed-width slots, so pills and actions line up down the page however long the text is. Settings rows use a 104px action lane and a 128px status lane.
+- **States, not scores.** Status is a word with a dot: Good, Watch, Needs action, Not enough data. No 0 to 100 scores, no gauges.
+- **Status sits next to what it describes.** A pill belongs on the row it is about. Avoid banners for the state of one item.
+- **One primary action per view.** `brand` is used once per view. Everything else is `line` or `quiet`.
+- **Nothing moves unless the user moved it.** Skeletons render the real component tree. See [no-layout-shift](.agents/skills/no-layout-shift/SKILL.md). That skill is the rule, so it is linked here, not copied.
+
+## Tokens
+
+`packages/ui/src/styles/theme.css` is the source of truth. `:root` holds light values, `.dark` holds dark values, and `@theme inline` exposes them to Tailwind as `bg-*`, `text-*` and `border-*`. App components use these tokens only. They never use raw hex, `bg-white` or Tailwind palette colors. The shadcn names (`foreground`, `muted-foreground` and so on) map onto the same values for the primitives in `packages/ui/src/components/ui`.
+
+### Ink (text and icons)
+
+| Token | Role |
+|---|---|
+| `ink` | Titles, names, primary text. |
+| `ink-body` | Message bodies, chip names, record values, fix instructions. |
+| `ink-secondary` | Pill labels, secondary controls, `line` button text. |
+| `ink-muted` | Row descriptions, captions, table headers. |
+| `ink-faint` | Group descriptions, eyebrows, timestamps, field labels in compose. |
+| `ink-ghost` | Separators such as the breadcrumb slash. |
+| `icon` | Glyphs in buttons, copy icons, carets. |
+
+### Surfaces
+
+| Token | Role |
+|---|---|
+| `background` | The app ground behind the panel and the sidebar. |
+| `panel` | The main rounded panel, toasts. |
+| `raised` | Row lists, cards, popovers, the command menu. |
+| `selected` | Selected nav item, pill fill, hover fill, progress track. |
+| `inset` | Header row of record tables. |
+| `menu-selected` | Highlighted menu item. |
+| `control` | Inputs and outlined controls. |
+
+### Lines
+
+| Token | Role |
+|---|---|
+| `border` | Every hairline: lists, dividers, tables, pills, the panel edge. |
+| `border-subtle` | Fainter dividers inside dense lists. |
+| `hairline` | Outline chips and tags, which have no fill and need a touch more line. |
+| `ring-line` | `line` buttons and input outlines. |
+| `ring` | Focus rings. |
+
+### Accent and status
+
+| Token | Role |
+|---|---|
+| `brand`, `primary` | The single primary button, the unread marker. |
+| `brand-text` | Accent text on neutral ground: disclosure links, gap fields. |
+| `success` | Good dot. |
+| `warning` | Watch dot. |
+| `destructive` | Needs action dot, errors, destructive buttons. |
+| `warning-surface`, `warning-border`, `warning-ink` | Send-time warnings only (`apps/web/src/components/mail/send-warnings.tsx`). |
+| `label-*`, `category-*` | User label colors and inbox tab colors. |
+| `avatar-*` | Avatar tints, picked per address by `apps/web/src/mail/avatar-tone.ts`. |
+
+### Shadows
+
+| Token | Role |
+|---|---|
+| `shadow-panel` | The main panel. |
+| `shadow-card` | Thread bars and the draft card inside the reader. |
+| `shadow-menu` | Command menu, shortcuts sheet, preview toolbars. |
+| `--shadow-popover` | Popovers, menus, toasts (`packages/ui/src/lib/popup.ts`). |
+| `--shadow-control` | Outlined controls and inputs. |
+
+In-flow settings content never has a shadow.
+
+## Type scale
+
+Geist for sans, Geist Mono for mono (`--font-sans`, `--font-mono`).
+
+| Role | Size / line height | Weight | Color | Where |
+|---|---|---|---|---|
+| Page title | 23 / 28, tracking -0.02em | 600 | `ink` | `settings-section.tsx`, `accept-invite.tsx` |
+| Eyebrow | 12 / 16 | 500 | `ink-faint` | Above the page title |
+| Subheading | 15 / 20, tracking -0.01em | 600 | `ink` | Domain header (`domain-header.tsx`), settings nav title |
+| Pane message title | 15 / 20 | 500 | `ink` | `apps/web/src/components/layout/pane-message.tsx` |
+| Group title | 13 / 16 | 500 | `ink` | `settings-group.tsx` |
+| Group description | 12 / 16 | 400 | `ink-faint` | `settings-group.tsx` |
+| Row title | 13 / 20 | 500 | `ink` | `settings-row.tsx` |
+| Row description | 12 / 16 | 400 | `ink-muted` | `settings-row.tsx` |
+| Body | 13 / 20 | 400 | `ink-muted` or `ink-body` | Page descriptions, notes |
+| Caption | 12 / 16 | 400 | `ink-muted` | Save notes, meta |
+| Mono value | 12 / 16 | 400 | `ink-body` | Record tables, slugs |
+| Evidence | 12 / 16 | 400 | `ink-faint` | Measured data under a row description (`health-item-row.tsx`) |
+| Micro | 11 / 12 | 400 | varies | `xs` tags, key tiles, the Sending stamp |
+
+Mail reading surfaces keep their own sizes from the Paper mail screens: 14 / 22 message bodies and 24 / 30 thread subjects.
+
+## Spacing
+
+The grid is 2px, and most values are multiples of 4.
+
+- Settings content column: 680px wide, 72px side padding and 56px top padding from `sm` (`settings-content.tsx`).
+- Page header to first section: 40px (`gap-10` in `settings-section.tsx`).
+- Between groups: 40px (`gap-10`). Between domains on Sending health: 64px (`gap-16`).
+- Group header to its list: 12px (`gap-3` in `settings-group.tsx`). Title to description: 4px.
+- Row padding: 14px vertical, 16px horizontal (`py-3.5 px-4`). Title to description: 2px. Row header to row body: 14px.
+- Lanes and controls in a row: 16px gap.
+
+## Radii
+
+`--radius` is 10px. The scale in `theme.css`:
+
+| Class | Size | Use |
+|---|---|---|
+| `rounded-sm` | 6px | Pills, tags, chips, nav items, small buttons, toast actions |
+| `rounded-md` | 8px | Record tables, suppressed list, inner panels |
+| `rounded-lg` | 10px | Row lists, empty states, thread bars, the draft card |
+| `rounded-panel` | 12px | The main app panel, command menu, shortcuts sheet, invite card |
+| `rounded-[7px]` | 7px | `mail` buttons (`button-variants.ts`), matching Paper |
+| `rounded-full` | | Avatars and dots only |
+
+## Components
+
+### Settings section
+
+`apps/web/src/components/settings/settings-section.tsx`. Eyebrow (group name), page title, a 480px-wide description, then the page's groups at 40px gaps. Optional `actions` sit to the right of the title. The page frame is `settings-frame.tsx` and `settings-content.tsx`.
+
+### Settings group
+
+`apps/web/src/components/settings/settings-group.tsx`. A `section` labelled by its title, with a 13px title, an optional faint description and then the row list. Pass `heading="h3"` when the page already has an `h2` per item, as Sending health does per domain.
+
+### Row list
+
+`apps/web/src/components/settings/settings-list.tsx`. One bordered list: `rounded-lg border bg-raised divide-y`. Rows go directly inside it.
+
+### Settings row and lanes
+
+`apps/web/src/components/settings/settings-row.tsx`. One row shape for every settings page.
+
+- `title` and `description` on the left. `htmlFor` turns the title into a label.
+- `leading`: an avatar, icon or tile before the title.
+- `control`: free-width trailing content such as an input, a switch or a role select.
+- `action`: the 104px action lane, right-aligned. Pass `null` to reserve an empty lane so the rows in one list line up.
+- `status`: the 128px status lane, right-aligned, always last. It usually holds a status pill. A row whose status is "you need to act" may put the fixing button here instead, as the Postmaster setup and Reconnect rows do.
+- `children`: the row body under the header, full width, such as a fix, a record table or a disclosure panel.
+- Below `sm` the lanes drop their fixed widths and wrap under the text.
+
+### Status pill
+
+`packages/ui/src/components/status-pill.tsx`. 24px high, a 6px dot and a 12px medium label, `bg-selected`, `border`, `rounded-sm`. Tones: `ok`, `busy` (pulsing), `warning`, `error`, `neutral`. Health states map to tones in `apps/web/src/settings/health-view.ts` (`HEALTH_STATE_VIEW`). Mailbox sync maps in `apps/web/src/settings/mailbox-row.ts`.
+
+### Buttons
+
+`packages/ui/src/lib/button-variants.ts`, rendered by `packages/ui/src/components/button.tsx`.
+
+| Variant | Use |
+|---|---|
+| `brand` | The one primary action of a view: Give access, Invite, Accept and join, Send. |
+| `line` | Secondary actions: Check again, Disconnect, Edit, Remove, Save. |
+| `quiet` | Dismiss and cancel: Not now, Cancel, Decline, Undo. |
+| `ghost` | Icon buttons and menu triggers. |
+| `destructive` | Confirming a destructive dialog. |
+| `default`, `outline`, `bare` | Primitive internals: alert dialog actions, select triggers, copy buttons. |
+
+App sizes are `mail` (28px, 13px text, 7px radius), `mail-sm` (26px, 12px) and `mail-icon` (28px square). Icons in buttons are 14 to 16px in `text-icon`.
+
+### Inputs
+
+`packages/ui/src/components/input.tsx` and `packages/ui/src/lib/field.ts`: `control` fill, `--shadow-control` outline, `rounded-md`, a focus ring in `ring`. Forms use TanStack Form fields from `packages/ui/src/components/form/*`. Inline settings edits use `apps/web/src/components/settings/inline-text-row.tsx`: a 224px input, a `line` Save button and a caption note.
+
+### Tags and chips
+
+`packages/ui/src/lib/tag-variants.ts`. One outline shape: an inset `hairline` ring, no fill, `rounded-sm`.
+
+| Size | Height | Use |
+|---|---|---|
+| `xs` | 18px, 11px text | Row tags: Draft, Sorting (`row-draft-tag.tsx`, `row-sorting-tag.tsx`, `compose-draft-row.tsx`) |
+| `sm` | 22px, 12px text | Label and tab chips in the reader (`label-chips.tsx`, `tab-chip-menu.tsx`) |
+| `person` | 24px, 13px text | Recipient chips in To, Cc and Bcc |
+
+Recipient chips (`apps/web/src/components/mail/recipient-chip.tsx`) follow Paper option 01 "Outline tag": a 16px avatar with one initial, the name in `ink-body`, and a remove button that appears on hover or focus (always shown on coarse pointers).
+
+Read-only people (the participants line, message headers, member rows) follow option 03 "Inline, no chrome": an avatar and a name with no container (`participants-line.tsx`, `message-expanded.tsx`, `message-solo.tsx`, `member-row.tsx`).
+
+### Avatars
+
+`apps/web/src/components/mail/contact-avatar.tsx` on `packages/ui/src/components/avatar.tsx`. Sizes: `xs` 16px, `sm` 20px, `md` 28px, `lg` 40px. Avatars of 20px or less show one initial. `md` and `lg` show two. `packages/ui/src/lib/initials.ts` takes the count. Tints come from the `avatar-*` tokens through `avatarTone`, and the owner gets their own tint.
+
+### Record tables
+
+`apps/web/src/components/settings/record-table.tsx`. Mintlify-style DNS records: a `rounded-md` bordered table with an `inset` header row (Type 44px, Host 240px, Value fills), monospace values and a copy icon per Host and Value (`packages/ui/src/components/copy-button.tsx`, `inline` size). Below `sm` each record stacks as labelled lines.
+
+A fix (`apps/web/src/components/settings/sending-health/health-fix.tsx`) is a 12px instruction above its record table. It is open when the row needs action. On a Watch row it is folded behind a "Show suggested record" disclosure.
+
+### Disclosure
+
+`packages/ui/src/components/disclosure.tsx` on Base UI Collapsible. `DisclosureLink` is the inline toggle: 12px medium `brand-text` with a caret that turns when open. Lane toggles such as "1 suppressed" use `DisclosureTrigger` with their own text (`health-item-row.tsx`).
+
+### Progress
+
+The warm-up meter (`apps/web/src/components/settings/sending-health/warm-up-row.tsx`) is a 248px block: a caption and an "N of M" count above a 4px `selected` track with an `ink-secondary` fill, drawn with `scaleX` so it never reflows.
+
+### Empty states
+
+Inline: `packages/ui/src/components/empty-state.tsx`. A dashed `border` box, `rounded-lg`, centered, 13px title, 12px description and an optional action. Used by every settings page.
+
+Pane: `apps/web/src/components/layout/pane-message.tsx`. A centered 15px title and 13px faint description with no box, for whole-pane states: the empty reader, a missing draft and `errors/error-state.tsx`.
+
+### Thread bars
+
+`apps/web/src/components/mail/thread-bar.tsx`. The 52px raised bar under a thread: No reply needed, Skipped and draft notices.
+
+### Toasts
+
+`packages/ui/src/components/sonner.tsx` styles every toast: `panel` fill, `--shadow-popover`, `rounded-lg`, 13px title, 12px description, and a 24px `rounded-sm` text action. The send toast (`apps/web/src/components/mail/send-toast.tsx`) reuses the same action shape. Toasts are overlays and never push layout.
+
+### Menus and dialogs
+
+`packages/ui/src/lib/popup.ts` holds `POPUP`, `MODAL` and `MENU_ITEM`, plus `MENU_NOTE` for the faint 12px line at the top of a menu. Confirmations use `packages/ui/src/components/dialog/confirm-dialog.tsx`.
+
+### Skeletons
+
+`packages/ui/src/components/ui/skeleton-scope.tsx` paints the real tree. Text gets `skeleton-text` and blocks get `skeleton-block` (`apps/web/src/styles/globals.css`). A loading state renders the loaded component with placeholder data, for example `PLACEHOLDER_HEALTH` in `apps/web/src/settings/health-placeholder.ts` and the default rows in `settings-query-state.tsx`. Never build a separate `animate-pulse` tree.
+
+## Previewing
+
+Every settings state has a dev route with fixtures. `/dev/sending-health?state=design` matches Paper screen 15. The other states are `verifying`, `healthy`, `held`, `loading` and `empty`. `/dev/labels`, `/dev/drafts` and `/dev/mail` cover the rest. Dev routes 404 in production.
