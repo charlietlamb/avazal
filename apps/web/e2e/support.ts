@@ -33,8 +33,9 @@ const IMAGE_PROXY = "/v1/mail/image";
 
 export const remoteImageOf = (url: string) => {
   const parsed = new URL(url);
-  if (parsed.pathname === IMAGE_PROXY) {
-    return parsed.searchParams.get("url") ?? undefined;
+  if (parsed.pathname.startsWith(`${IMAGE_PROXY}/`)) {
+    const encoded = parsed.pathname.split("/").at(-1) ?? "";
+    return Buffer.from(encoded, "base64url").toString();
   }
   return parsed.protocol === "https:" ? url : undefined;
 };

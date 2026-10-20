@@ -7,7 +7,7 @@ import {
   emailDocument,
 } from "@/mail/email-html";
 
-const INITIAL_VIEW: EmailView = { showImages: false, showQuoted: false };
+const INITIAL_VIEW: EmailView = { showQuoted: false };
 
 const cssVariable = (name: string) =>
   getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -33,7 +33,6 @@ export function useEmailDocument(html: string) {
   return {
     email,
     view,
-    showImages: () => setView((current) => ({ ...current, showImages: true })),
     toggleQuoted: () =>
       setView((current) => ({ ...current, showQuoted: !current.showQuoted })),
   };

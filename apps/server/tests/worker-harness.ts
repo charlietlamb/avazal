@@ -40,6 +40,7 @@ import { GmailFake, GmailFakeLive } from "@avazal/gmail-fake";
 import { TestJobQueue } from "@avazal/jobs/test-job-queue";
 import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
 import { ForwardAttachmentsLive } from "@avazal/mail/forward-attachments";
+import { ImageLinksLive } from "@avazal/mail/image-links";
 import { OutboxLive } from "@avazal/mail/outbox";
 import { OutboxConfig } from "@avazal/mail/outbox-config";
 import { OutboxRepositoryLive } from "@avazal/mail/outbox-repository";
@@ -165,6 +166,7 @@ const aiServices = (
     MailSettingsLive,
     OrganizationSettingsLive,
     ReceivedAttachmentsLive,
+    ImageLinksLive,
     RemoteImagesLive,
     ForwardComposeLive.pipe(Layer.provideMerge(ForwardAttachmentsLive))
   ).pipe(

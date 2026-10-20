@@ -31,7 +31,7 @@ const server: ReturnType<typeof Bun.serve> = Bun.serve({
       return Response.redirect("/a.png", 302);
     }
     if (pathname === "/inside") {
-      return Response.redirect(`http://127.0.0.1:${server.port}/a.png`, 302);
+      return Response.redirect(`http://inside.test:${server.port}/a.png`, 302);
     }
     return new Response("missing", { status: 404 });
   },
@@ -39,9 +39,17 @@ const server: ReturnType<typeof Bun.serve> = Bun.serve({
 
 afterAll(() => server.stop(true));
 
-const images = makeRemoteImages(async (hostname) =>
-  hostname === "localhost" ? ["93.184.216.34"] : [hostname]
-);
+const ADDRESSES: Record<string, readonly string[]> = {
+  localhost: ["127.0.0.1"],
+  "rebind.test": ["127.0.0.1"],
+  "inside.test": ["10.0.0.5"],
+  "mixed.test": ["127.0.0.1", "10.0.0.5"],
+};
+
+const images = makeRemoteImages({
+  allow: (address) => address === "127.0.0.1" || isPublicAddress(address),
+  resolve: (hostname, done) => done(null, ADDRESSES[hostname] ?? []),
+});
 
 const fetchImage = (path: string, host = "localhost") =>
   Effect.runPromise(
@@ -87,8 +95,24 @@ describe("RemoteImages", () => {
     expect(Either.isRight(await fetchImage("/hop"))).toBe(true);
   });
 
+  test("connects to the address it checked, not a fresh lookup", async () => {
+    expect(Either.isRight(await fetchImage("/a.png", "rebind.test"))).toBe(
+      true
+    );
+  });
+
   test("refuses hosts that resolve to private addresses", async () => {
-    expect(Either.isLeft(await fetchImage("/a.png", "127.0.0.1"))).toBe(true);
+    for (const host of ["inside.test", "mixed.test", "unknown.test"]) {
+      expect(Either.isLeft(await fetchImage("/a.png", host))).toBe(true);
+    }
+  });
+
+  test("refuses private ip literals", async () => {
+    const strict = makeRemoteImages();
+    const result = await Effect.runPromise(
+      Effect.either(strict.fetch(`http://127.0.0.1:${server.port}/a.png`))
+    );
+    expect(Either.isLeft(result)).toBe(true);
   });
 
   test("refuses a redirect into the private network", async () => {

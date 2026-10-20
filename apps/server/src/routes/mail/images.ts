@@ -1,18 +1,23 @@
+import { ImageLinks } from "@avazal/mail/image-links";
 import { RemoteImages } from "@avazal/mail/remote-images";
 import { HttpApiError, HttpServerResponse } from "@effect/platform";
-import { Effect } from "effect";
+import { Effect, Option } from "effect";
 
 export const proxyImage = ({
-  urlParams,
+  path,
 }: {
-  readonly urlParams: { readonly url: string };
+  readonly path: { readonly signature: string; readonly target: string };
 }) =>
   Effect.gen(function* () {
-    const image = yield* (yield* RemoteImages).fetch(urlParams.url);
+    const url = (yield* ImageLinks).target(path.signature, path.target);
+    if (Option.isNone(url)) {
+      return yield* new HttpApiError.NotFound();
+    }
+    const image = yield* (yield* RemoteImages).fetch(url.value);
     return HttpServerResponse.uint8Array(image.bytes, {
       contentType: image.contentType,
       headers: {
-        "cache-control": "private, max-age=86400",
+        "cache-control": "public, max-age=2592000, immutable",
         "content-security-policy": "default-src 'none'; sandbox",
         "x-content-type-options": "nosniff",
       },

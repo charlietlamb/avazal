@@ -10,7 +10,6 @@ import {
 import { dropRelativeUrls } from "@/mail/email-urls";
 
 export interface EmailView {
-  readonly showImages: boolean;
   readonly showQuoted: boolean;
 }
 
@@ -25,7 +24,6 @@ export interface EmailTheme {
 export type { EmailSurface } from "@/mail/email-surface";
 
 export interface EmailDocument {
-  readonly blockedImages: number;
   readonly hasQuoted: boolean;
   readonly srcDoc: string;
   readonly surface: EmailSurface;
@@ -53,85 +51,28 @@ const REMOTE = /^\s*(?:https?:)?\/\//i;
 const REMOTE_URL = /url\(\s*(['"]?)\s*(?:https?:)?\/\/[^)]*\)/gi;
 const STYLE_BLOCK = /(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi;
 const COMMENT_FENCE = /<!--|-->/g;
-const PROXIED_URL = /url\(\s*(['"]?)\s*((?:https?:)?\/\/[^)'"\s]+)\s*\1\s*\)/gi;
 
-const proxied = (url: string) => {
-  const trimmed = url.trim();
-  const absolute = trimmed.startsWith("//") ? `https:${trimmed}` : trimmed;
-  return `/v1/mail/image?url=${encodeURIComponent(absolute)}`;
-};
-
-const proxyStyles = (css: string) =>
-  stripRemoteStyles(
-    css.replace(PROXIED_URL, (_, __, url: string) => `url("${proxied(url)}")`)
-  ).cleaned;
-
-const proxyImages = (root: Element) => {
+const dropRemoteImages = (root: Element) => {
   for (const image of root.querySelectorAll("img")) {
     image.removeAttribute("srcset");
-    const src = image.getAttribute("src") ?? "";
-    if (REMOTE.test(src)) {
-      image.setAttribute("src", proxied(src));
-    }
-  }
-  for (const element of root.querySelectorAll("[background]")) {
-    const background = element.getAttribute("background") ?? "";
-    if (REMOTE.test(background)) {
-      element.setAttribute("background", proxied(background));
-    }
-  }
-  for (const element of root.querySelectorAll("[style]")) {
-    element.setAttribute(
-      "style",
-      proxyStyles(element.getAttribute("style") ?? "")
-    );
-  }
-  for (const style of root.querySelectorAll("style")) {
-    style.textContent = proxyStyles(style.textContent ?? "");
-  }
-};
-
-const stripRemoteStyles = (css: string) => {
-  let blocked = 0;
-  const cleaned = css.replace(REMOTE_URL, () => {
-    blocked += 1;
-    return "none";
-  });
-  return { cleaned, blocked };
-};
-
-const blockImages = (root: Element) => {
-  let blocked = 0;
-  for (const image of root.querySelectorAll("img")) {
-    image.removeAttribute("srcset");
-    const src = image.getAttribute("src") ?? "";
-    if (REMOTE.test(src)) {
-      image.setAttribute("data-blocked-src", src);
-      image.removeAttribute("src");
-      blocked += 1;
+    if (REMOTE.test(image.getAttribute("src") ?? "")) {
+      image.remove();
     }
   }
   for (const element of root.querySelectorAll("[background]")) {
     if (REMOTE.test(element.getAttribute("background") ?? "")) {
       element.removeAttribute("background");
-      blocked += 1;
     }
   }
   for (const element of root.querySelectorAll("[style]")) {
-    const { cleaned, blocked: count } = stripRemoteStyles(
-      element.getAttribute("style") ?? ""
+    element.setAttribute(
+      "style",
+      (element.getAttribute("style") ?? "").replace(REMOTE_URL, "none")
     );
-    element.setAttribute("style", cleaned);
-    blocked += count;
   }
   for (const style of root.querySelectorAll("style")) {
-    const { cleaned, blocked: count } = stripRemoteStyles(
-      style.textContent ?? ""
-    );
-    style.textContent = cleaned;
-    blocked += count;
+    style.textContent = (style.textContent ?? "").replace(REMOTE_URL, "none");
   }
-  return blocked;
 };
 
 const removeTrackingImages = (root: Element) => {
@@ -160,7 +101,6 @@ const BASE_CSS = `html,body{margin:0;padding:0}
 html{overflow-y:hidden}
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;overflow-wrap:anywhere;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
 img{max-width:100%}
-img[data-blocked-src]{color:transparent;background:#eef0f3}
 pre{white-space:pre-wrap}`;
 
 const appCss = (
@@ -224,10 +164,7 @@ export const emailDocument = (
   for (const meta of root.querySelectorAll("meta")) {
     meta.remove();
   }
-  const blockedImages = view.showImages ? 0 : blockImages(root);
-  if (view.showImages) {
-    proxyImages(root);
-  }
+  dropRemoteImages(root);
   const head =
     root.querySelector("head") ??
     root.insertBefore(
@@ -240,8 +177,7 @@ export const emailDocument = (
   const srcDoc = `<!doctype html>${root.outerHTML}`;
   return {
     srcDoc,
-    version: `${view.showImages ? "images" : "blocked"}:${view.showQuoted ? "quoted" : "folded"}:${surface}`,
-    blockedImages,
+    version: `${view.showQuoted ? "quoted" : "folded"}:${surface}`,
     hasQuoted,
     surface,
   };

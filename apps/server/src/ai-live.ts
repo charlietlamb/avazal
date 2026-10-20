@@ -20,6 +20,7 @@ import { SendUndoLive } from "@avazal/ai/send-undo";
 import { SmartLabelsLive } from "@avazal/ai/smart-labels";
 import { SecretBoxLive } from "@avazal/auth/secret-box";
 import { ForwardAttachmentsLive } from "@avazal/mail/forward-attachments";
+import { ImageLinksLive } from "@avazal/mail/image-links";
 import { OutboxLive } from "@avazal/mail/outbox";
 import { OutboxConfigLive } from "@avazal/mail/outbox-config";
 import { OutboxQueueLive } from "@avazal/mail/outbox-queue";
@@ -41,6 +42,7 @@ export const AiLive = Layer.mergeAll(
   SendUndoLive,
   MailSettingsLive,
   ReceivedAttachmentsLive,
+  ImageLinksLive,
   RemoteImagesLive,
   ForwardComposeLive.pipe(Layer.provideMerge(ForwardAttachmentsLive))
 ).pipe(

@@ -1,6 +1,7 @@
 import { Inbox } from "@avazal/ai/inbox";
 import { DeliveryFailures } from "@avazal/deliverability/delivery-failures";
 import { withDeliveryFailures } from "@avazal/deliverability/failure-view";
+import { ImageLinks } from "@avazal/mail/image-links";
 import { ThreadActions } from "@avazal/mail/thread-actions";
 import { ThreadBodies } from "@avazal/mail/thread-bodies";
 import { CurrentSession } from "@avazal/schema/mail";
@@ -54,7 +55,15 @@ export const getThread = ({ path }: ThreadRequest) =>
         .filter((message) => message.fromOwner)
         .map((message) => message.id)
     );
-    return withDeliveryFailures(detail, failures);
+    const links = yield* ImageLinks;
+    const shown = withDeliveryFailures(detail, failures);
+    return {
+      ...shown,
+      messages: shown.messages.map((message) => ({
+        ...message,
+        html: message.html === null ? null : links.rewrite(message.html),
+      })),
+    };
   }).pipe(
     Effect.withSpan("InboxApi.thread"),
     Effect.annotateLogs({ threadId: path.threadId })

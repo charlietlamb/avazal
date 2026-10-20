@@ -10,6 +10,7 @@
     "./attachment-store-memory": "./src/services/attachment-store-memory.ts",
     "./forward-attachments": "./src/services/forward-attachments.ts",
     "./received-attachments": "./src/services/received-attachments.ts",
+    "./image-links": "./src/services/image-links.ts",
     "./remote-images": "./src/services/remote-images.ts",
     "./remote-image": "./src/domain/remote-image.ts",
     "./s3-attachment-store": "./src/services/s3-attachment-store.ts",
