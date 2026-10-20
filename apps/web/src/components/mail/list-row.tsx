@@ -4,7 +4,7 @@ import type { MailTarget } from "@/mail/mail-navigation";
 import { useMailUiDispatch, useMailUiSelect } from "@/mail/use-mail-ui";
 
 const ROW =
-  "flex h-[76px] flex-col gap-[3px] rounded-md px-3 py-2.5 outline-none hover:bg-selected/60 focus-visible:bg-selected/60 data-focused:bg-selected";
+  "flex h-[76px] flex-col gap-[3px] rounded-md px-3 py-2.5 outline-none hover:bg-selected/60 focus-visible:bg-selected/60 focus-visible:ring-2 focus-visible:ring-ring/30 focus-visible:ring-inset data-focused:bg-selected";
 
 export function ListRow({
   children,

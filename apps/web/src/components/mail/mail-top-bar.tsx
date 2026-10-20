@@ -5,7 +5,7 @@ import { useSidebar } from "@avazal/ui/components/ui/sidebar-provider";
 import { SidebarSimpleIcon } from "@phosphor-icons/react";
 import { MailLink } from "@/components/mail/mail-link";
 import { SyncStatus } from "@/components/mail/sync-status";
-import { type MailView, viewTitle } from "@/mail/mail-view";
+import { isTabView, type MailView, viewTitle } from "@/mail/mail-view";
 
 const SEPARATOR = <span className="text-ink-ghost">/</span>;
 
@@ -36,17 +36,24 @@ export function MailTopBar({
         >
           <SidebarSimpleIcon />
         </Button>
-        <MailLink className="hover:text-ink" go={{ tab: "needs_reply" }}>
-          Inbox
-        </MailLink>
-        {SEPARATOR}
-        <MailLink className="shrink-0 hover:text-ink" go={view}>
+        {isTabView(view) ? (
+          <>
+            <MailLink className="hover:text-ink" go={{ tab: "needs_reply" }}>
+              Inbox
+            </MailLink>
+            {SEPARATOR}
+          </>
+        ) : null}
+        <MailLink
+          className="max-w-48 shrink-0 truncate hover:text-ink"
+          go={view}
+        >
           {viewTitle(view, label)}
         </MailLink>
         {subject === null ? null : (
           <>
             {SEPARATOR}
-            <span className="truncate text-ink">
+            <span className="truncate text-ink" dir="auto">
               {subject || "(no subject)"}
             </span>
           </>
