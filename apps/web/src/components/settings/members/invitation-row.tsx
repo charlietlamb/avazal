@@ -21,7 +21,7 @@ export function InvitationRow({
           <Button onClick={onRevoke} size="mail" variant="line">
             Revoke
           </Button>
-        ) : null
+        ) : undefined
       }
       description={`Invited as ${role} · ${expires}`}
       title={invitation.email}

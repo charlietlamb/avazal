@@ -62,8 +62,11 @@ export function AcceptInvite({
           </>
         ) : null}
         {query.isPending ? (
-          <SkeletonScope>
-            <div aria-label="Loading invitation" role="status">
+          <>
+            <span className="sr-only" role="status">
+              Loading invitation
+            </span>
+            <SkeletonScope>
               <InvitationDetails
                 invitation={PLACEHOLDER}
                 onAccept={NOOP}
@@ -71,8 +74,8 @@ export function AcceptInvite({
                 pending={false}
                 problem={null}
               />
-            </div>
-          </SkeletonScope>
+            </SkeletonScope>
+          </>
         ) : null}
       </section>
     </main>

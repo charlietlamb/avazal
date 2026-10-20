@@ -60,7 +60,7 @@ export function HealthItemRow({
           <>
             {item.detail}
             {shownEvidence ? (
-              <span className="mt-0.5 block whitespace-pre-line text-ink-faint">
+              <span className="wrap-anywhere mt-0.5 block whitespace-pre-line text-ink-faint">
                 {shownEvidence}
               </span>
             ) : null}

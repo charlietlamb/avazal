@@ -82,6 +82,7 @@ it.layer(Repositories)("deliverability repositories", (it) => {
       ).toEqual([]);
 
       const now = new Date("2026-10-19T00:00:00Z");
+      const afterLastBounce = new Date("2026-10-19T00:00:02Z");
       yield* suppressions.suppress([
         {
           accountId,
@@ -120,10 +121,9 @@ it.layer(Repositories)("deliverability repositories", (it) => {
         "gone@outlook.example",
       ]);
       expect(
-        (yield* suppressions.activeFor([accountId], now)).map((entry) => [
-          entry.address,
-          entry.createdAt,
-        ])
+        (yield* suppressions.activeFor([accountId], afterLastBounce)).map(
+          (entry) => [entry.address, entry.createdAt]
+        )
       ).toEqual([
         ["moved@outlook.example", new Date("2026-10-19T00:00:01Z")],
         ["gone@outlook.example", now],
