@@ -34,7 +34,7 @@ export function ComposeDraftRow({
           <span className="flex h-[18px] items-center rounded-[5px] px-1.5 text-[11px] text-brand-text leading-3 shadow-[inset_0_0_0_1px_var(--ring-line)]">
             Draft
           </span>
-          <span className="text-ink-muted text-xs tabular-nums leading-4">
+          <span className="min-w-10 text-right text-ink-muted text-xs tabular-nums leading-4">
             {listTime(draft.updatedAt, now)}
           </span>
         </span>

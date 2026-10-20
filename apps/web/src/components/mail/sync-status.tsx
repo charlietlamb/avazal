@@ -24,7 +24,7 @@ export function SyncStatus({
   return (
     <div
       aria-live="polite"
-      className="flex min-w-0 shrink-0 items-center gap-2"
+      className="flex min-w-0 shrink items-center gap-2"
       role="status"
     >
       {status ? (
@@ -32,7 +32,7 @@ export function SyncStatus({
           <span
             className={cn("size-1.5 shrink-0 rounded-full", DOTS[status.tone])}
           />
-          <span className="truncate text-ink-muted text-xs leading-4">
+          <span className="truncate text-ink-muted text-xs tabular-nums leading-4 max-sm:hidden">
             {status.label}
           </span>
           {status.href ? (

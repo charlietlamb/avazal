@@ -36,6 +36,7 @@ export const ThreadRow = memo(function ThreadRow({
   readonly thread: ThreadRowData;
 }) {
   const tone = thread.unread ? "text-ink" : "text-ink-secondary";
+  const sender = senderName(thread.from, thread.fromEmail);
   const shown = appliedLabels(thread.labels, labels).filter(
     (label) => label.id !== hiddenLabel
   );
@@ -56,15 +57,16 @@ export const ThreadRow = memo(function ThreadRow({
           />
           <span
             className={cn("truncate font-medium text-[13px] leading-4", tone)}
+            dir="auto"
           >
-            {senderName(thread.from, thread.fromEmail)}
+            {sender}
           </span>
         </span>
         <span className="flex shrink-0 items-center gap-2">
           <RowSortingTag sorting={thread.sorting === true} />
           <RowDraftTag draft={thread.draft} />
           <RowLabels labels={shown} />
-          <span className="text-ink-muted text-xs tabular-nums leading-4">
+          <span className="min-w-10 text-right text-ink-muted text-xs tabular-nums leading-4">
             {rowTime(thread, now)}
           </span>
         </span>
@@ -72,12 +74,16 @@ export const ThreadRow = memo(function ThreadRow({
       <span
         className={cn(
           "max-w-full self-start truncate pl-3.5 text-[13px] leading-[18px]",
-          tone
+          thread.subject ? tone : "text-ink-faint"
         )}
+        dir="auto"
       >
         {thread.subject || "(no subject)"}
       </span>
-      <span className="max-w-full self-start truncate pl-3.5 text-ink-faint text-xs leading-4">
+      <span
+        className="max-w-full self-start truncate pl-3.5 text-ink-faint text-xs leading-4"
+        dir="auto"
+      >
         {thread.snippet}
       </span>
     </ListRow>
