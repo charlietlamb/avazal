@@ -1,5 +1,6 @@
 import { excerpt } from "./excerpt";
 import type { Address, MessageFacts } from "./facts";
+import { neutralizeInstructions } from "./neutralize";
 
 const BODY_EXCERPT_CHARS = 4000;
 const EARLIER_EXCERPT_CHARS = 400;
@@ -34,8 +35,8 @@ export const jevState = (facts: MessageFacts) => ({
     to: facts.to.map(formatAddress),
     cc: facts.cc.map(formatAddress),
     owner_in: ownerIn(facts),
-    subject: facts.subject,
-    snippet: facts.snippet,
+    subject: neutralizeInstructions(facts.subject),
+    snippet: neutralizeInstructions(facts.snippet),
     body_excerpt: excerpt(facts.body, BODY_EXCERPT_CHARS),
   },
   thread: {
