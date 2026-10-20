@@ -1,6 +1,7 @@
 import { SecretBox, type SecretBoxError } from "@avazal/auth/secret-box";
 import { toMailAccountId } from "@avazal/mail/account";
 import type { Transient } from "@avazal/mail/errors";
+import { ReceivedAttachment } from "@avazal/schema/attachment";
 import type { InboxPage, Session } from "@avazal/schema/mail";
 import type {
   SenderOverrideRequest,
@@ -8,7 +9,7 @@ import type {
   ThreadRow,
 } from "@avazal/schema/mail-ai";
 import { parseAddress } from "@avazal/schema/recipient";
-import { Clock, Context, Effect, Layer } from "effect";
+import { Clock, Context, Effect, Layer, Schema } from "effect";
 import { displayName } from "../domain/address";
 import { CostWindowsConfig, windowStart } from "../domain/cost-windows";
 import { sortProgress } from "../domain/sort-progress";
@@ -46,6 +47,10 @@ export class Inbox extends Context.Tag("@avazal/ai/Inbox")<
 
 const SKIPPED_AS = { _tag: "Move", tab: "updates" } as const;
 
+const decodeReceived = Schema.decodeUnknownSync(
+  Schema.Array(ReceivedAttachment)
+);
+
 export const InboxLive = Layer.effect(
   Inbox,
   Effect.gen(function* () {
@@ -80,6 +85,7 @@ export const InboxLive = Layer.effect(
               : yield* box.open(message.sealedHtml),
           fromOwner: isFromOwner(message),
           deliveryFailures: [],
+          attachments: decodeReceived(message.attachments ?? []),
         };
       });
 

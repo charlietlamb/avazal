@@ -58,3 +58,27 @@ export const removeAttachment = async (key: string) => {
     method: "DELETE",
   });
 };
+
+const saveBlob = (blob: Blob, filename: string) => {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+};
+
+export const downloadReceived = async ({
+  filename,
+  index,
+  messageId,
+}: {
+  readonly filename: string;
+  readonly index: number;
+  readonly messageId: string;
+}) => {
+  const response = await request(
+    `/v1/mail/messages/${encodeURIComponent(messageId)}/attachments/${index}`
+  );
+  saveBlob(await response.blob(), filename);
+};

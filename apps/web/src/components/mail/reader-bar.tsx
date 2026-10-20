@@ -4,7 +4,12 @@ import type {
   ThreadRow,
 } from "@avazal/schema/mail-ai";
 import { Button } from "@avazal/ui/components/button";
-import { CaretDownIcon, CaretUpIcon, CheckIcon } from "@phosphor-icons/react";
+import {
+  CaretDownIcon,
+  CaretUpIcon,
+  CheckIcon,
+  ShareFatIcon,
+} from "@phosphor-icons/react";
 import { LabelChipMenu } from "@/components/mail/label-chip-menu";
 import { ReadToggleButton } from "@/components/mail/read-toggle-button";
 import { ReaderHeader } from "@/components/mail/reader-header";
@@ -34,6 +39,15 @@ export function ReaderBar({
           <LabelChipMenu detail={detail} labels={labels} />
           <TabChipMenu detail={detail} />
           <ReadToggleButton unread={detail.thread.unread} />
+          <Button
+            aria-keyshortcuts="F"
+            aria-label="Forward"
+            onClick={() => run("thread.forward")}
+            size="mail-icon"
+            variant="ghost"
+          >
+            <ShareFatIcon />
+          </Button>
           <Button
             aria-keyshortcuts="E"
             aria-label="Mark done"

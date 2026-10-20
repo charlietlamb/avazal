@@ -12,6 +12,7 @@ interface Part {
     | {
         readonly attachmentId?: string | undefined;
         readonly data?: string | undefined;
+        readonly size?: number | undefined;
       }
     | undefined;
   readonly filename?: string | undefined;
@@ -28,6 +29,7 @@ export const MessagePart: Schema.Schema<Part> = Schema.Struct({
     Schema.Struct({
       data: Schema.optional(Schema.String),
       attachmentId: Schema.optional(Schema.String),
+      size: Schema.optional(Schema.Number),
     })
   ),
   parts: Schema.optional(

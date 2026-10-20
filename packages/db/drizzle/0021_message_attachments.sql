@@ -1,0 +1,1 @@
+ALTER TABLE "mail_message_bodies" ADD COLUMN "attachments" jsonb DEFAULT '[]'::jsonb NOT NULL;

@@ -1,3 +1,4 @@
+import { Attachment } from "@avazal/schema/attachment";
 import type {
   Draft,
   ReplyRequest,
@@ -6,6 +7,7 @@ import type {
 } from "@avazal/schema/mail-ai";
 import { browserTimeZone } from "@avazal/schema/zoned-time";
 import { useMutation } from "@tanstack/react-query";
+import { Schema } from "effect";
 import {
   type FocusEvent,
   type KeyboardEvent,
@@ -15,6 +17,7 @@ import {
 } from "react";
 import { toAppError } from "@/errors/app-error";
 import { type ErrorMeta, handledInline } from "@/errors/error-policy";
+import { toastAppError } from "@/errors/show-error-toast";
 import { isPlainEnter } from "@/mail/compose-recipients";
 import {
   adjacentGap,
@@ -27,14 +30,28 @@ import {
 } from "@/mail/draft-body";
 import { focusedGap, focusGap, readSegments } from "@/mail/draft-dom";
 import { useMailActions } from "@/mail/mail-actions";
+import type { DraftEdit } from "@/mail/mail-state";
 import { makeSendGate } from "@/mail/send-gate";
+import { useDraftAttachments } from "@/mail/use-draft-attachments";
 import { useDraftAutosave } from "@/mail/use-draft-autosave";
 import { useDraftEditor } from "@/mail/use-mail-ui";
 import { useSendGate } from "@/mail/use-send-gate";
 
 const REPLY_ERRORS: ErrorMeta = {
-  inlineErrors: ["BadRequest", "Conflict", "NotFound", "Unknown"],
+  inlineErrors: [
+    "AttachmentsTooLarge",
+    "BadRequest",
+    "Conflict",
+    "InvalidAttachment",
+    "NotFound",
+    "Unknown",
+  ],
 };
+
+const decodeAttachments = Schema.decodeSync(Schema.Array(Attachment));
+
+const STILL_UPLOADING = "Wait for attachments to finish uploading.";
+const NOTHING_TO_SEND = "Write a reply to send.";
 
 export function useDraftComposer({
   content,
@@ -57,9 +74,19 @@ export function useDraftComposer({
   const latest = useRef<readonly DraftSegment[]>(initial);
   const [segments, setSegments] = useState(initial);
   const [attempted, setAttempted] = useState(false);
-  const autosave = useDraftAutosave({
-    initial: savedBody(initial),
-    save: (body) => drafts.save(draft.id, body).catch(() => undefined),
+  const autosave = useDraftAutosave<DraftEdit>({
+    initial: { body: savedBody(initial), attachments: draft.attachments },
+    onError: (error) =>
+      toastAppError(toAppError(error), () => autosave.flush()),
+    save: (edit) => drafts.save(draft.id, edit),
+  });
+  const attachments = useDraftAttachments({
+    initial: draft.attachments,
+    onChange: (attached) =>
+      autosave.schedule({
+        body: savedBody(latest.current),
+        attachments: attached,
+      }),
   });
   const [gate] = useState(makeSendGate);
   const verdictGate = useSendGate();
@@ -91,7 +118,10 @@ export function useDraftComposer({
       }
       latest.current = readSegments(editorRef.current, content.gaps);
       setSegments(latest.current);
-      autosave.schedule(savedBody(latest.current));
+      autosave.schedule({
+        body: savedBody(latest.current),
+        attachments: attachments.current(),
+      });
     },
     onFocus: (event: FocusEvent<HTMLDivElement>) => {
       const fromPointer = pointerFocus.current;
@@ -118,10 +148,22 @@ export function useDraftComposer({
       focusOn(check.gapId);
       return;
     }
+    if (check.kind === "empty") {
+      setHeld(NOTHING_TO_SEND);
+      return;
+    }
+    if (attachments.uploading) {
+      setHeld(STILL_UPLOADING);
+      return;
+    }
     if (check.kind === "ready") {
       gate
         .run(async () => {
-          const reply = { ...check.reply, timeZone: browserTimeZone() };
+          const reply = {
+            ...check.reply,
+            attachments: decodeAttachments(attachments.current()),
+            timeZone: browserTimeZone(),
+          };
           const outcome = await verdictGate.review(
             { _tag: "reply", threadId: detail.thread.id, reply },
             JSON.stringify(check.reply)
@@ -174,6 +216,7 @@ export function useDraftComposer({
   }));
 
   return {
+    attachments,
     attemptSend,
     regenerate,
     reason: held ?? (attempted ? sendBlockedReason(segments) : null),

@@ -271,6 +271,7 @@ export const writeThread = (mailbox: SeedMailbox, thread: SeedThread) =>
       Effect.all({
         messageId: Effect.succeed(messageId),
         deliveryReport: Effect.succeed(body.deliveryReport !== undefined),
+        attachments: Effect.succeed(body.attachments),
         sealedText: box.seal(body.text),
         sealedHtml:
           body.html === null ? Effect.succeed(null) : box.seal(body.html),

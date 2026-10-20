@@ -41,6 +41,7 @@ export const message = (
   html: null,
   fromOwner: from === OWNER,
   deliveryFailures: [],
+  attachments: [],
 });
 
 const draftGaps = (draft: ThreadDraft) => {

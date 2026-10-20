@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import { Attachment } from "./attachment";
+import { Attachment, ReceivedAttachment } from "./attachment";
 import { acknowledgements, DeliveryFailureView } from "./deliverability";
 import { OutboxId, OutboxStatus } from "./outbox";
 import { EmailAddress, RecipientInput } from "./recipient";
@@ -220,6 +220,9 @@ export const ThreadDraft = Schema.Struct({
   regenerationFailedAt: Schema.NullOr(Schema.Date),
   signature: Schema.NullOr(Schema.String),
   recipients: DraftRecipients,
+  attachments: Schema.optionalWith(Schema.Array(Attachment), {
+    default: () => [],
+  }),
 });
 export type ThreadDraft = typeof ThreadDraft.Type;
 
@@ -231,6 +234,7 @@ export type AiSettings = typeof AiSettings.Type;
 
 export const DraftEditRequest = Schema.Struct({
   body: Schema.String,
+  attachments: Schema.optional(Schema.Array(Attachment)),
 });
 export type DraftEditRequest = typeof DraftEditRequest.Type;
 
@@ -241,6 +245,7 @@ export const ReplyRequest = Schema.Struct({
   sendAt: Schema.optional(Schema.Date),
   acknowledged: acknowledgements,
   timeZone: Schema.optional(Schema.String),
+  attachments: Schema.optional(Schema.Array(Attachment)),
 });
 export type ReplyRequest = typeof ReplyRequest.Type;
 
@@ -287,6 +292,9 @@ export const ThreadMessage = Schema.Struct({
   html: Schema.NullOr(Schema.String),
   fromOwner: Schema.Boolean,
   deliveryFailures: Schema.optionalWith(Schema.Array(DeliveryFailureView), {
+    default: () => [],
+  }),
+  attachments: Schema.optionalWith(Schema.Array(ReceivedAttachment), {
     default: () => [],
   }),
 });

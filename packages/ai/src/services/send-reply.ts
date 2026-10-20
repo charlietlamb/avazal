@@ -109,6 +109,7 @@ const make = Effect.gen(function* () {
         recipients: { to, cc },
         signature: alias.signature,
         subject: context.subject,
+        attachments: request.attachments ?? [],
       });
       const edited = !sentAsSuggested(
         draft.status.draft.body,
@@ -156,6 +157,7 @@ const make = Effect.gen(function* () {
               messageId: draft.messageId,
               outboxId,
               body: request.body,
+              attachments: request.attachments ?? [],
               edited,
             }),
         })

@@ -63,8 +63,8 @@ export function useFixtureDraftActions({
     keep: (draftId) => change(draftId, keptDraft),
     request,
     requests,
-    save: (draftId, body) =>
-      change(draftId, (draft) => editedDraft(draft, body)),
+    save: (draftId, edit) =>
+      change(draftId, (draft) => editedDraft(draft, edit)),
     send: async (threadId, reply) => {
       await settle(600);
       const detail = details.find(

@@ -233,7 +233,9 @@ it.live(pipelineHarness(ReadyMessagesNoop), 90_000)("Draft safety", (it) => {
               filledReply(draftId)
             )
           ),
-          edit: yield* outcome(drafts.edit(intruder, draftId, "Hijacked.")),
+          edit: yield* outcome(
+            drafts.edit(intruder, draftId, { body: "Hijacked." })
+          ),
           keep: yield* outcome(drafts.keep(intruder, draftId)),
           discard: yield* outcome(drafts.discard(intruder, draftId)),
           request: yield* (yield* DraftTrigger).request(
@@ -270,7 +272,7 @@ it.live(pipelineHarness(ReadyMessagesNoop), 90_000)("Draft safety", (it) => {
         const { seeded, draftId } = yield* readyThread("stale-send");
         const drafts = yield* Drafts;
         const sender = yield* ReplySender;
-        yield* drafts.edit(seeded.session, draftId, "My own words.");
+        yield* drafts.edit(seeded.session, draftId, { body: "My own words." });
         const newer = yield* deliverReply(seeded, "stale-send-m2", "And?");
         yield* classifyAndDraft(seeded.accountId, newer);
 
@@ -308,7 +310,9 @@ it.live(pipelineHarness(ReadyMessagesNoop), 90_000)("Draft safety", (it) => {
         const { seeded, draftId } = yield* readyThread("regen-edit");
         yield* (yield* DraftTrigger).request(seeded.session, seeded.threadId);
         yield* Effect.sleep("5 millis");
-        yield* (yield* Drafts).edit(seeded.session, draftId, "Typed late.");
+        yield* (yield* Drafts).edit(seeded.session, draftId, {
+          body: "Typed late.",
+        });
         model.script({
           _tag: "Object",
           value: { body: "A fresh take.", gaps: [] },
@@ -389,7 +393,9 @@ it.live(pipelineHarness(ReadyMessagesNoop), 90_000)("Draft safety", (it) => {
     () =>
       Effect.gen(function* () {
         const { seeded, draftId } = yield* readyThread("regen-fail");
-        yield* (yield* Drafts).edit(seeded.session, draftId, "My own words.");
+        yield* (yield* Drafts).edit(seeded.session, draftId, {
+          body: "My own words.",
+        });
         yield* (yield* DraftTrigger).request(seeded.session, seeded.threadId);
         const invented = {
           _tag: "Object" as const,

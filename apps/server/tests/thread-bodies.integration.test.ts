@@ -18,6 +18,7 @@ import {
 } from "./worker-harness";
 
 const API = "http://127.0.0.1:3003";
+const DATE_LINE = /^Date: /;
 
 const Harness = WorkerHarness.pipe(
   Layer.provideMerge(
@@ -139,9 +140,156 @@ it.live(Harness, 60_000)("thread bodies on open", (it) => {
       expect(thread?.snippet).toBe("What's new with your data this week?");
       expect(beforeOpen).toEqual([]);
       expect(opened).toEqual(expected);
-      expect(afterOpen).toEqual([{ format: 2 }]);
+      expect(afterOpen).toEqual([{ format: 3 }]);
       expect(reopened).toEqual(expected);
-      expect(afterReopen).toEqual([{ format: 2 }]);
+      expect(afterReopen).toEqual([{ format: 3 }]);
     }).pipe(Effect.scoped)
+  );
+});
+
+it.live(Harness, 60_000)("received attachments", (it) => {
+  it.effect(
+    "lists received attachments without inline images, downloads one, and forwards it",
+    () =>
+      Effect.gen(function* () {
+        const fake = yield* GmailFake;
+        const db = yield* Database;
+        const fetch = yield* makeFetch;
+        yield* fake.deliver({
+          from: "Maya <maya@fund.example>",
+          subject: "Signed term sheet",
+          text: "",
+          internalDate: Date.now() - 60_000,
+          attachments: { "att-logo": PNG, "att-pdf": utf8("%PDF-1.7 signed") },
+          payload: {
+            mimeType: "multipart/mixed",
+            parts: [
+              {
+                mimeType: "text/html",
+                headers: [{ name: "Content-Type", value: "text/html" }],
+                body: { data: utf8('<p>Signed.</p><img src="cid:logo@fund">') },
+              },
+              {
+                mimeType: "image/png",
+                filename: "logo.png",
+                headers: [
+                  { name: "Content-ID", value: "<logo@fund>" },
+                  { name: "Content-Disposition", value: "inline" },
+                ],
+                body: { attachmentId: "att-logo", size: 4 },
+              },
+              {
+                mimeType: "application/pdf",
+                filename: "Term sheet – signed.pdf",
+                headers: [{ name: "Content-Disposition", value: "attachment" }],
+                body: { attachmentId: "att-pdf", size: 15 },
+              },
+            ],
+          },
+        });
+        const { accountId, session } = yield* connectWithSession("received");
+        yield* eventually(
+          accountState(accountId),
+          (state) => state?.status === "Live"
+        );
+        const [thread] = yield* Effect.promise(() =>
+          db
+            .select({ id: mailThread.id })
+            .from(mailThread)
+            .where(eq(mailThread.accountId, accountId))
+        );
+        const get = (path: string) =>
+          Effect.promise(async () =>
+            fetch(
+              new Request(`${API}${path}`, {
+                headers: { cookie: session.jar.header() },
+              })
+            )
+          );
+        const detail = yield* Effect.promise(async () => {
+          const response = await fetch(
+            new Request(`${API}/v1/mail/threads/${thread?.id}`, {
+              headers: { cookie: session.jar.header() },
+            })
+          );
+          return (await response.json()) as {
+            readonly messages: readonly {
+              readonly id: string;
+              readonly attachments: readonly unknown[];
+            }[];
+          };
+        });
+        const [message] = detail.messages;
+        const download = yield* get(
+          `/v1/mail/messages/${message?.id}/attachments/0`
+        );
+        const bytes = yield* Effect.promise(() => download.text());
+        const missing = yield* get(
+          `/v1/mail/messages/${message?.id}/attachments/1`
+        );
+        const foreign = yield* get("/v1/mail/messages/mmsg_nope/attachments/0");
+        const forwarded = yield* Effect.promise(async () => {
+          const response = await fetch(
+            new Request(`${API}/v1/mail/messages/${message?.id}/forward`, {
+              method: "POST",
+              headers: {
+                cookie: session.jar.header(),
+                "content-type": "application/json",
+              },
+              body: JSON.stringify({ timeZone: "UTC" }),
+            })
+          );
+          return {
+            status: response.status,
+            body: (await response.json()) as {
+              readonly subject: string;
+              readonly body: string;
+              readonly to: readonly string[];
+              readonly attachments: readonly {
+                readonly key: string;
+                readonly filename: string;
+              }[];
+            },
+          };
+        });
+
+        expect(message?.attachments).toEqual([
+          {
+            filename: "Term sheet – signed.pdf",
+            contentType: "application/pdf",
+            size: 15,
+          },
+        ]);
+        expect({
+          status: download.status,
+          type: download.headers.get("content-type"),
+          disposition: download.headers.get("content-disposition"),
+          bytes,
+        }).toEqual({
+          status: 200,
+          type: "application/pdf",
+          disposition:
+            "attachment; filename=\"Term sheet _ signed.pdf\"; filename*=UTF-8''Term%20sheet%20%E2%80%93%20signed.pdf",
+          bytes: "%PDF-1.7 signed",
+        });
+        expect([missing.status, foreign.status]).toEqual([404, 404]);
+        expect({
+          status: forwarded.status,
+          subject: forwarded.body.subject,
+          to: forwarded.body.to,
+          header: forwarded.body.body.split("\n").slice(2, 5),
+          files: forwarded.body.attachments.map(({ filename }) => filename),
+        }).toEqual({
+          status: 201,
+          subject: "Fwd: Signed term sheet",
+          to: [],
+          header: [
+            "---------- Forwarded message ---------",
+            "From: Maya <maya@fund.example>",
+            expect.stringMatching(DATE_LINE),
+          ],
+          files: ["Term sheet – signed.pdf"],
+        });
+      }).pipe(Effect.scoped)
   );
 });

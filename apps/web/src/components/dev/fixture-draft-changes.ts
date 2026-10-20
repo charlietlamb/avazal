@@ -1,8 +1,10 @@
+import { Attachment } from "@avazal/schema/attachment";
 import type {
   ReplyRequest,
   ThreadDetail,
   ThreadDraft,
 } from "@avazal/schema/mail-ai";
+import { Schema } from "effect";
 import {
   FIXTURE_NOW,
   message,
@@ -10,6 +12,7 @@ import {
 } from "@/components/dev/mail-fixture-builders";
 import { readyDraft } from "@/components/dev/mail-fixture-drafts";
 import { firstName, senderName } from "@/mail/addresses";
+import type { DraftEdit } from "@/mail/mail-state";
 
 export const keptDraft = (draft: ThreadDraft): ThreadDraft =>
   draft.status._tag === "Stale"
@@ -26,9 +29,15 @@ export const sentDraft = (draft: ThreadDraft): ThreadDraft => ({
   status: { _tag: "Sent", edited: true },
 });
 
-export const editedDraft = (draft: ThreadDraft, body: string): ThreadDraft => ({
+const decodeAttachments = Schema.decodeSync(Schema.Array(Attachment));
+
+export const editedDraft = (
+  draft: ThreadDraft,
+  edit: DraftEdit
+): ThreadDraft => ({
   ...draft,
-  editedBody: body,
+  editedBody: edit.body,
+  attachments: decodeAttachments(edit.attachments),
 });
 
 export const generatedDraft = (detail: ThreadDetail): ThreadDraft => {

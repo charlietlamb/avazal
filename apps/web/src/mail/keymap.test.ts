@@ -291,6 +291,7 @@ describe("bindingsByGroup", () => {
       ["Mark as unread", "shift+u"],
       ["Reply or edit draft", "r"],
       ["Leave the reply", "escape"],
+      ["Forward", "f"],
     ]);
   });
 

@@ -8,6 +8,7 @@ import { DraftReplyLive } from "@avazal/ai/draft-reply";
 import { DraftStoreLive } from "@avazal/ai/draft-store";
 import { DraftTriggerLive } from "@avazal/ai/draft-trigger";
 import { DraftsLive } from "@avazal/ai/drafts";
+import { ForwardComposeLive } from "@avazal/ai/forward-compose";
 import { InboxLive } from "@avazal/ai/inbox";
 import { JevLive } from "@avazal/ai/jev";
 import { LabelStoreLive } from "@avazal/ai/label-store";
@@ -18,10 +19,12 @@ import { ReplySenderLive } from "@avazal/ai/send-reply";
 import { SendUndoLive } from "@avazal/ai/send-undo";
 import { SmartLabelsLive } from "@avazal/ai/smart-labels";
 import { SecretBoxLive } from "@avazal/auth/secret-box";
+import { ForwardAttachmentsLive } from "@avazal/mail/forward-attachments";
 import { OutboxLive } from "@avazal/mail/outbox";
 import { OutboxConfigLive } from "@avazal/mail/outbox-config";
 import { OutboxQueueLive } from "@avazal/mail/outbox-queue";
 import { OutboxRepositoryLive } from "@avazal/mail/outbox-repository";
+import { ReceivedAttachmentsLive } from "@avazal/mail/received-attachments";
 import { AttachmentStoreLive } from "@avazal/mail/s3-attachment-store";
 import { SendAsLive } from "@avazal/mail/send-as";
 import { Layer } from "effect";
@@ -35,7 +38,12 @@ export const AiLive = Layer.mergeAll(
   ReplySenderLive,
   ComposeLive,
   SendUndoLive,
-  MailSettingsLive
+  MailSettingsLive,
+  ReceivedAttachmentsLive,
+  ForwardComposeLive.pipe(
+    Layer.provideMerge(ComposeLive),
+    Layer.provideMerge(ForwardAttachmentsLive)
+  )
 ).pipe(
   Layer.provideMerge(DraftTriggerLive),
   Layer.provideMerge(OutboxLive),

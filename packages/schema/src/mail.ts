@@ -305,6 +305,11 @@ export class InvalidRecipients extends Schema.TaggedError<InvalidRecipients>()(
 
 const ComposePath = Schema.Struct({ composeId: ComposeDraftId });
 
+export const ForwardRequest = Schema.Struct({
+  timeZone: Schema.optional(Schema.String),
+});
+export type ForwardRequest = typeof ForwardRequest.Type;
+
 export class ComposeApi extends HttpApiGroup.make("compose")
   .add(
     HttpApiEndpoint.get("list", "/v1/mail/compose").addSuccess(
@@ -316,6 +321,17 @@ export class ComposeApi extends HttpApiGroup.make("compose")
       .setPayload(ComposeCreate)
       .addSuccess(ComposeDraft, { status: 201 })
       .addError(NoMailbox)
+  )
+  .add(
+    HttpApiEndpoint.post("forward", "/v1/mail/messages/:messageId/forward")
+      .setPath(Schema.Struct({ messageId: Schema.String }))
+      .setPayload(ForwardRequest)
+      .addSuccess(ComposeDraft, { status: 201 })
+      .addError(HttpApiError.NotFound)
+      .addError(NoMailbox)
+      .addError(ReconnectRequired)
+      .addError(RateLimited)
+      .addError(ServerUnreachable)
   )
   .add(
     HttpApiEndpoint.get("get", "/v1/mail/compose/:composeId")

@@ -94,5 +94,8 @@ export const scheduledSend = (entry: OutboxEntry): ScheduledSend => ({
   subject: entry.message.subject,
   to: entry.message.to,
   body: entry.message.body.text,
+  attachments: entry.message.attachments.map(
+    ({ filename, contentType, size }) => ({ filename, contentType, size })
+  ),
   error: entry.lastError,
 });

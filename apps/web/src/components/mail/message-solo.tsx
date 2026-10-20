@@ -1,6 +1,7 @@
 import type { ThreadMessage } from "@avazal/schema/mail-ai";
 import { ContactAvatar } from "@/components/mail/contact-avatar";
 import { DeliveryFailureNotes } from "@/components/mail/delivery-failure-notes";
+import { MessageAttachments } from "@/components/mail/message-attachments";
 import { MessageBody } from "@/components/mail/message-body";
 import { MessageStamp } from "@/components/mail/message-stamp";
 import {
@@ -49,6 +50,10 @@ export function MessageSolo({
       </header>
       <div className="flex flex-col gap-2.5 pl-[38px]">
         <MessageBody message={message} reserve="estimate" />
+        <MessageAttachments
+          attachments={message.attachments}
+          messageId={sending ? null : message.id}
+        />
         <DeliveryFailureNotes failures={message.deliveryFailures} />
       </div>
     </section>

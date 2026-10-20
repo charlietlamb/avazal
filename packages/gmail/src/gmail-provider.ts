@@ -29,7 +29,8 @@ import {
 } from "effect";
 import {
   type AttachmentPart,
-  attachmentParts,
+  listedAttachments,
+  receivedFiles,
   uploadBody,
 } from "./attachments";
 import { BATCH_SIZE, decodeBatch, encodeBatch } from "./batch";
@@ -252,7 +253,10 @@ export const makeGmailProvider = Effect.gen(function* () {
       ).pipe(
         Effect.map((fetched) => ({
           ...toProviderMessage(message),
-          body: toBody(message, new Map(fetched.flat())),
+          body: {
+            ...toBody(message, new Map(fetched.flat())),
+            files: receivedFiles(message.payload),
+          },
         }))
       );
 
@@ -369,25 +373,44 @@ export const makeGmailProvider = Effect.gen(function* () {
       );
     };
 
-    const fetchAttachments = (providerMessageId: string) =>
+    const fullMessage = (providerMessageId: string) =>
       call(
         "messages.get",
         HttpClientRequest.get(`${api}/messages/${providerMessageId}`).pipe(
           HttpClientRequest.setUrlParam("format", "full")
         ),
         Message
-      ).pipe(
+      );
+
+    const partFile = (messageId: string, part: AttachmentPart) =>
+      Effect.map(partData(messageId, part), (found) =>
+        found.map((data) => ({
+          filename: part.filename,
+          contentType: part.contentType,
+          bytes: new Uint8Array(Buffer.from(data, "base64url")),
+        }))
+      );
+
+    const fetchAttachment = (providerMessageId: string, index: number) =>
+      fullMessage(providerMessageId).pipe(
+        Effect.flatMap((message) => {
+          const part = listedAttachments(message.payload)[index];
+          return part === undefined
+            ? Effect.succeed([])
+            : partFile(message.id, part);
+        }),
+        Effect.map(Arr.head),
+        Effect.catchTag("NotFound", () => Effect.succeedNone),
+        Effect.withSpan("GmailProvider.fetchAttachment"),
+        Effect.annotateLogs({ providerMessageId, index })
+      );
+
+    const fetchAttachments = (providerMessageId: string) =>
+      fullMessage(providerMessageId).pipe(
         Effect.flatMap((message) =>
           Effect.forEach(
-            attachmentParts(message.payload),
-            (part) =>
-              Effect.map(partData(message.id, part), (found) =>
-                found.map((data) => ({
-                  filename: part.filename,
-                  contentType: part.contentType,
-                  bytes: new Uint8Array(Buffer.from(data, "base64url")),
-                }))
-              ),
+            listedAttachments(message.payload),
+            (part) => partFile(message.id, part),
             { concurrency: ATTACHMENT_CONCURRENCY }
           )
         ),
@@ -489,6 +512,7 @@ export const makeGmailProvider = Effect.gen(function* () {
           { discard: true }
         ).pipe(Effect.withSpan("GmailProvider.modify")),
       findByMessageId,
+      fetchAttachment,
       fetchAttachments,
       send: (email) =>
         Effect.flatMap(rawMessage(email), (raw) =>

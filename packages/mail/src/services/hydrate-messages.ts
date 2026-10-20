@@ -57,6 +57,7 @@ export const hydrate = (
         deliveryReport: Effect.succeed(
           message.body.deliveryReport !== undefined
         ),
+        attachments: Effect.succeed(message.body.files ?? []),
         sealedText: box.seal(message.body.text),
         sealedHtml:
           message.body.html === undefined

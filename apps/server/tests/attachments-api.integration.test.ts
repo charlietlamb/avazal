@@ -429,3 +429,71 @@ it.live(apiHarness({ enabled: true }), 90_000)(
     );
   }
 );
+
+it.live(apiHarness({ enabled: true }), 90_000)("reply attachments", (it) => {
+  it.effect("a reply keeps its attachments through edit, send and undo", () =>
+    Effect.gen(function* () {
+      const call = yield* signedIn;
+      const inbox = yield* call("/v1/mail/threads?tab=needs_reply");
+      const target = inbox.body.threads.find(
+        ({ subject }: { subject: string }) =>
+          subject === "Re: Pilot contract redlines"
+      );
+      const threadPath = `/v1/mail/threads/${target.id}`;
+      const draftId = (yield* call(threadPath)).body.draft.id;
+      const upload = yield* call("/v1/mail/attachments", {
+        method: "POST",
+        body: JSON.stringify({
+          filename: "Redlines v3.pdf",
+          contentType: "application/pdf",
+          size: 4,
+        }),
+      });
+      yield* putBytes(upload.body, new TextEncoder().encode("%PDF"));
+      const ref = upload.body.attachment;
+      const body = "Signed copy attached.";
+      const edited = yield* call(`/v1/mail/drafts/${draftId}`, {
+        method: "PUT",
+        body: JSON.stringify({ body, attachments: [ref] }),
+      });
+      const afterEdit = yield* call(threadPath);
+      const bodyOnly = yield* call(`/v1/mail/drafts/${draftId}`, {
+        method: "PUT",
+        body: JSON.stringify({ body }),
+      });
+      const afterBodyOnly = yield* call(threadPath);
+      const accepted = yield* call(`${threadPath}/reply`, {
+        method: "POST",
+        body: JSON.stringify({
+          draftId,
+          body,
+          gapValues: {},
+          attachments: [ref],
+        }),
+      });
+      const queued = yield* outboxRows("Re: Pilot contract redlines");
+      const restored = yield* call(
+        `/v1/mail/outbox/${accepted.body.outboxId}/cancel`,
+        { method: "POST" }
+      );
+
+      expect([edited.status, bodyOnly.status, accepted.status]).toEqual([
+        204, 204, 202,
+      ]);
+      expect(afterEdit.body.draft.attachments).toEqual([ref]);
+      expect(afterBodyOnly.body.draft.attachments).toEqual([ref]);
+      expect(queued).toEqual([
+        {
+          status: "scheduled",
+          attachments: [ref],
+          providerMessageId: null,
+        },
+      ]);
+      expect(restored.body.draft).toMatchObject({
+        id: draftId,
+        editedBody: body,
+        attachments: [ref],
+      });
+    }).pipe(Effect.scoped)
+  );
+});

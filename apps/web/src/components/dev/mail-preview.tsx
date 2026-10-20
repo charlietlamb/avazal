@@ -37,7 +37,7 @@ export function MailPreview({
   useFixtureSenders(state === "send-as");
   const [edits, setEdits] = useState(NO_EDITS);
   const drafts = useFixtureDraftActions({
-    details: fixtureDetails(edits),
+    details: fixtureDetails(edits, state),
     initialRequests: fixtureDraftRequests(state),
     setEdits,
   });

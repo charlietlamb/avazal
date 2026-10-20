@@ -47,15 +47,16 @@ describe("menuActions", () => {
     ]);
   });
 
-  test("leads with Mark done, the read toggle and moving the sender when a thread is open or focused", () => {
+  test("leads with Mark done, the read toggle, Forward and moving the sender when a thread is open or focused", () => {
     const items = menuActions({
       thread: { unread: true },
       labels: [],
       mod: "Ctrl",
     });
-    expect(rows(items).slice(0, 7)).toEqual([
+    expect(rows(items).slice(0, 8)).toEqual([
       ["Mark done", "E"],
       ["Mark as read", "⇧ I"],
+      ["Forward", "F"],
       ["Move sender to Needs reply", null],
       ["Move sender to Updates", null],
       ["Move sender to Other", null],
@@ -65,7 +66,7 @@ describe("menuActions", () => {
     expect(items.map((item) => item.effect).slice(0, 3)).toEqual([
       { kind: "command", id: "thread.done" },
       { kind: "command", id: "thread.read" },
-      { kind: "move", tab: "needs_reply" },
+      { kind: "command", id: "thread.forward" },
     ]);
   });
 

@@ -42,6 +42,13 @@ export const Attachment = Schema.Struct({
 });
 export type Attachment = typeof Attachment.Type;
 
+export const ReceivedAttachment = Schema.Struct({
+  filename: Schema.String,
+  contentType: Schema.String,
+  size: Size,
+});
+export type ReceivedAttachment = typeof ReceivedAttachment.Type;
+
 export const AttachmentUploadRequest = Schema.Struct({
   filename: Filename,
   contentType: ContentType,

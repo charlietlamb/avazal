@@ -1,6 +1,7 @@
 import type { Database } from "@avazal/db/client";
 import { mailDraft } from "@avazal/db/schema";
 import { lockAccount } from "@avazal/mail/event-log";
+import type { Attachment } from "@avazal/schema/attachment";
 import type {
   DraftId,
   DraftStatus,
@@ -8,7 +9,7 @@ import type {
 } from "@avazal/schema/mail-ai";
 import { and, eq, inArray } from "drizzle-orm";
 import { appendDraftEvent, type DraftRef } from "./draft-events";
-import { encodeStatus } from "./draft-rows";
+import { encodeAttachments, encodeStatus } from "./draft-rows";
 
 type Db = typeof Database.Service;
 
@@ -51,10 +52,27 @@ export const writeStatus = (db: Db, write: StatusWrite) =>
     return true;
   });
 
-export const saveEditedBody = (db: Db, id: DraftId, body: string, now: Date) =>
+export interface DraftEdit {
+  readonly attachments?: readonly Attachment[];
+  readonly body: string;
+}
+
+export const saveDraftEdit = (
+  db: Db,
+  id: DraftId,
+  edit: DraftEdit,
+  now: Date
+) =>
   db
     .update(mailDraft)
-    .set({ editedBody: body, regenerationFailedAt: null, updatedAt: now })
+    .set({
+      editedBody: edit.body,
+      ...(edit.attachments === undefined
+        ? {}
+        : { attachments: encodeAttachments(edit.attachments) }),
+      regenerationFailedAt: null,
+      updatedAt: now,
+    })
     .where(
       and(
         eq(mailDraft.id, id),

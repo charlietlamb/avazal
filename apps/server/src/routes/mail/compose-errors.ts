@@ -1,4 +1,5 @@
 import type { Compose } from "@avazal/ai/compose";
+import type { ForwardCompose } from "@avazal/ai/forward-compose";
 import { ReconnectRequired } from "@avazal/schema/errors";
 import { InvalidRecipients, NoMailbox } from "@avazal/schema/mail";
 import { InvalidSender } from "@avazal/schema/send-as";
@@ -18,6 +19,10 @@ import {
 
 type ComposeSendError = Effect.Effect.Error<
   ReturnType<(typeof Compose.Service)["send"]>
+>;
+
+type ForwardError = Effect.Effect.Error<
+  ReturnType<(typeof ForwardCompose.Service)["forward"]>
 >;
 
 type ComposeSendersError = Effect.Effect.Error<
@@ -52,6 +57,17 @@ export const composeSendFailure = Match.type<ComposeSendError>().pipe(
 
 export const composeSendersFailure = Match.type<ComposeSendersError>().pipe(
   Match.tagsExhaustive({
+    SenderMailboxMissing: senderMissing,
+    AuthRevoked: gmailRevoked,
+    RateLimited: gmailRateLimited,
+    Transient: gmailUnreachable,
+    ProviderUnavailable: gmailUnreachable,
+  })
+);
+
+export const forwardFailure = Match.type<ForwardError>().pipe(
+  Match.tagsExhaustive({
+    ForwardSourceMissing: composeMissing,
     SenderMailboxMissing: senderMissing,
     AuthRevoked: gmailRevoked,
     RateLimited: gmailRateLimited,

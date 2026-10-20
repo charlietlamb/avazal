@@ -39,11 +39,7 @@ export const editDraft = ({
   payload,
 }: DraftCall & { readonly payload: DraftEditRequest }) =>
   Effect.gen(function* () {
-    yield* (yield* Drafts).edit(
-      yield* CurrentSession,
-      path.draftId,
-      payload.body
-    );
+    yield* (yield* Drafts).edit(yield* CurrentSession, path.draftId, payload);
   }).pipe(
     Effect.catchTag("DraftNotFound", draftMissing),
     Effect.withSpan("DraftsApi.edit"),

@@ -30,7 +30,7 @@ import {
 } from "../domain/account";
 import { SyncCursor } from "../domain/cursor";
 import { type MailMessageId, toMailMessageId } from "../domain/events";
-import type { ProviderMessage } from "../ports/mail-provider";
+import type { ProviderMessage, ReceivedFile } from "../ports/mail-provider";
 import { appendEvents, lockAccount, type Tx } from "./events";
 import {
   accountsWithUnpushed,
@@ -72,7 +72,7 @@ export interface StoredMessageRef {
   readonly providerMessageId: string;
 }
 
-export const BODY_FORMAT = 2;
+export const BODY_FORMAT = 3;
 
 export interface StaleBody {
   readonly accountId: MailAccountId;
@@ -80,6 +80,7 @@ export interface StaleBody {
 }
 
 export interface SealedBody {
+  readonly attachments: readonly ReceivedFile[];
   readonly deliveryReport: boolean;
   readonly messageId: MailMessageId;
   readonly sealedHtml: string | null;
@@ -133,6 +134,15 @@ export interface MailStoreShape {
     accountId: MailAccountId,
     rfc822MessageId: string
   ) => Effect.Effect<Option.Option<MailMessageId>>;
+  readonly messageRef: (
+    organizationId: string,
+    messageId: string
+  ) => Effect.Effect<
+    Option.Option<{
+      readonly accountId: MailAccountId;
+      readonly providerMessageId: string;
+    }>
+  >;
   readonly pendingBodies: (
     accountId: MailAccountId,
     limit: number
@@ -411,6 +421,7 @@ export const MailStoreLive = Layer.effect(
               set: {
                 sealedText: sql`excluded.sealed_text`,
                 sealedHtml: sql`excluded.sealed_html`,
+                attachments: sql`excluded.attachments`,
                 format: sql`excluded.format`,
                 fetchedAt: sql`excluded.fetched_at`,
               },
@@ -538,6 +549,33 @@ export const MailStoreLive = Layer.effect(
           ),
           Effect.withSpan("MailStore.messageByRfc822Id"),
           Effect.annotateLogs({ accountId })
+        ),
+      messageRef: (organizationId, messageId) =>
+        query(() =>
+          db
+            .select({
+              accountId: mailMessage.accountId,
+              providerMessageId: mailMessage.providerMessageId,
+            })
+            .from(mailMessage)
+            .where(
+              and(
+                eq(mailMessage.organizationId, organizationId),
+                eq(mailMessage.id, messageId)
+              )
+            )
+            .limit(1)
+        ).pipe(
+          Effect.map(([row]) =>
+            Option.fromNullable(row).pipe(
+              Option.map((found) => ({
+                accountId: found.accountId as MailAccountId,
+                providerMessageId: found.providerMessageId,
+              }))
+            )
+          ),
+          Effect.withSpan("MailStore.messageRef"),
+          Effect.annotateLogs({ messageId })
         ),
       providerIds: (accountId, messageIds) =>
         query(() =>

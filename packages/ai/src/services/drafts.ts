@@ -1,5 +1,9 @@
 import type { Session } from "@avazal/schema/mail";
-import type { AiSettings, DraftId } from "@avazal/schema/mail-ai";
+import type {
+  AiSettings,
+  DraftEditRequest,
+  DraftId,
+} from "@avazal/schema/mail-ai";
 import { Clock, Context, Effect, Layer } from "effect";
 import { DraftNotFound } from "../domain/draft-errors";
 import { DraftStore } from "../repositories/draft-store";
@@ -12,7 +16,7 @@ export interface DraftsShape {
   readonly edit: (
     session: Session,
     id: DraftId,
-    body: string
+    edit: DraftEditRequest
   ) => Effect.Effect<void, DraftNotFound>;
   readonly keep: (
     session: Session,
@@ -48,10 +52,10 @@ export const DraftsLive = Layer.effect(
       written ? Effect.void : Effect.fail(new DraftNotFound());
 
     return Drafts.of({
-      edit: (session, id, body) =>
+      edit: (session, id, edit) =>
         Effect.gen(function* () {
           yield* owned(session, id);
-          yield* ensure(yield* store.saveEdit(id, body, yield* now));
+          yield* ensure(yield* store.saveEdit(id, edit, yield* now));
         }).pipe(
           Effect.withSpan("Drafts.edit"),
           Effect.annotateLogs({ draftId: id })

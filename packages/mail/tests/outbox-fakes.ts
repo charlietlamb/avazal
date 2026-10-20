@@ -257,6 +257,7 @@ const scriptedMailbox = (
       )
     ),
   ensureWatch: dieUnused,
+  fetchAttachment: dieUnused,
   fetchAttachments: () => Effect.sync(files),
   fetchBodies: dieUnused,
   fetchMessages: dieUnused,

@@ -2,16 +2,18 @@ import type { Database } from "@avazal/db/client";
 import { mailDraft } from "@avazal/db/schema";
 import { toMailAccountId } from "@avazal/mail/account";
 import { lockAccount } from "@avazal/mail/event-log";
+import type { Attachment } from "@avazal/schema/attachment";
 import type { DraftId } from "@avazal/schema/mail-ai";
 import type { OutboxId } from "@avazal/schema/outbox";
 import { and, eq, ne } from "drizzle-orm";
 import { appendDraftEvent } from "./draft-events";
-import { encodeStatus } from "./draft-rows";
+import { encodeAttachments, encodeStatus } from "./draft-rows";
 import { freeToSend } from "./outbox-link";
 
 type Db = typeof Database.Service;
 
 export interface DraftOutboxAttach {
+  readonly attachments: readonly Attachment[];
   readonly body: string;
   readonly edited: boolean;
   readonly id: DraftId;
@@ -44,6 +46,7 @@ export const attachDraftOutbox = (db: Db, attach: DraftOutboxAttach) =>
       outboxId: attach.outboxId,
       sendEdited: attach.edited,
       editedBody: attach.body,
+      attachments: encodeAttachments(attach.attachments),
     })
     .where(
       and(

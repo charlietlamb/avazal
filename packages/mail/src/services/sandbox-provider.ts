@@ -152,6 +152,13 @@ export const makeSandboxProvider = Effect.gen(function* () {
             sealedText,
             sealedHtml: null,
             deliveryReport: false,
+            attachments: email.attachments.map(
+              ({ filename, contentType, size }) => ({
+                filename,
+                contentType,
+                size,
+              })
+            ),
           },
         ],
         at
@@ -211,6 +218,7 @@ export const makeSandboxProvider = Effect.gen(function* () {
     listPage: () =>
       Effect.succeed({ providerMessageIds: [], nextPageToken: undefined }),
     fetchMessages: () => Effect.succeed([]),
+    fetchAttachment: () => Effect.succeedNone,
     fetchAttachments: () => Effect.succeed([]),
     fetchBodies: () => Effect.succeed([]),
     modify: () => Effect.void,
