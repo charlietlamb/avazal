@@ -1,0 +1,59 @@
+---
+name: page-performance
+description: How to benchmark and speed up page loads and page changes in the Avazal web app, and how to hunt layout shifts. Use when asked to make pages faster or smoother, to benchmark load or navigation time, to check bundle size, or to prove a loading or skeleton change causes no layout shift.
+---
+
+# Page performance
+
+Measure first, change one thing, measure again with the same command. Report numbers you saw, not numbers you expect. Pair this with the `no-layout-shift` skill, which holds the UI rules; this skill holds the method and the tooling.
+
+## Benchmark
+
+`bun run perf:pages` (from `apps/web`) does the whole loop:
+
+- builds for production and serves it on the e2e stack (`E2E_WEB_MODE=production bash apps/web/e2e/stack.sh …`, served with `bun .output/server/index.mjs`; there is no `node` on the Devin VM);
+- signs in with `POST /api/dev/sign-in` from inside the page;
+- runs `apps/web/scripts/perf/pages.ts` in Playwright Chromium and prints two tables:
+  - cold and warm loads of `/inbox`, `/inbox?tab=waiting`, `/settings/profile`, `/settings/members`: TTFB, FCP, LCP, ready time, CLS, JS kB transferred, request count;
+  - in-app navigations (tab switches, opening a thread, settings sections, settings → inbox): median and max time to ready, CLS.
+
+Every CLS entry records the shifted elements and their rectangles, so a non-zero score names its culprit.
+
+Knobs: `PERF_RUNS=9` (default 5), `PERF_OUT=path.json` to keep raw runs, `PERF_BASE_URL` to point at another server. Add a scenario to the load or navigation lists in `pages.ts`; "ready" means no element matching `[data-skeleton], [aria-busy=true], .animate-pulse` is left.
+
+### Reading the numbers
+
+- Localhost timings swing by about ±100 ms between runs. Use `PERF_RUNS=9` medians, run before and after back to back, and don't call a 20 ms difference a win. Bytes and request counts are deterministic; trust them first.
+- Always benchmark the production build. Dev mode serves unbundled modules and says nothing about real load time.
+- Save baseline JSON before changing anything (`PERF_OUT=~/perf/baseline.json`), then compare medians per scenario.
+
+## Where the time went last time (2026-10)
+
+- **No compression.** Nitro served JS uncompressed: 1.56 MB per cold inbox load. `nitro({ compressPublicAssets: true })` in `apps/web/vite.config.ts` pre-builds `.br`/`.gz`; it dropped to 398 kB. Check with `curl -sI -H 'accept-encoding: br' <asset>` for `content-encoding: br`.
+- **Dev code in the entry chunk.** `/dev/*` route files imported fixture modules (about 240 kB of sample emails) for a state list, which pulled them into the main chunk. Route files now import names and types only from `components/dev/dev-states.ts`; heavy fixtures stay inside the lazily loaded preview components. Route files must not import anything heavy at module scope.
+- **Hover preloading.** `defaultPreload: "intent"` with `defaultPreloadStaleTime: 0` in `router.tsx`: links preload route code on hover or focus, React Query still owns data freshness. `MailLink` also prefetches the target's data.
+- **Tried and reverted:** removing `ssr: false` from `/_authed/settings` cut settings FCP from about 208 to 68 ms, but keystrokes typed during hydration were lost (`15-settings-auth` catches it). Only server-render a route once its inputs survive hydration.
+- Page changes were already fast (tab switch about 20 ms, thread open about 50 ms from cache) and CLS was 0 everywhere; the existing prefetch-on-hover/focus/cursor and keep-previous-data rules are what hold that.
+
+## Bundle analysis
+
+1. `cd apps/web && bun x vite build --sourcemap` (or temporarily set `build.sourcemap`), then sum `sourcesContent` lengths per package from the client `.map` files to see what each chunk carries.
+2. Look for: fixtures or test data, a whole library pulled in for one helper, server-only code (Effect services, schema runtimes) reaching the client, icons imported from a barrel.
+3. Fix with route-level splitting or by moving the import behind a lazy component, then re-run the build and compare chunk sizes. Revert any change that doesn't move a number.
+
+## Hunting layout shifts
+
+- The perf script and e2e helpers (`recordShifts`, `takeShifts`, `shiftReport` in `apps/web/e2e/layout-shift.ts`) use a `layout-shift` `PerformanceObserver` that ignores `hadRecentInput`.
+- Existing guards: `10-layout-shift` (first loads, tab switches, thread opens, long threads, images, toasts), `11-skeleton-parity` (skeleton boxes match loaded boxes), `12-transitions` (frame by frame), `13-perf-budgets` (tab switch, prefetched Enter, j/k render counts). A new shift gets a failing test before the fix.
+- Usual causes and fixes are in `no-layout-shift`. Skeletons come from the real component inside `SkeletonScope` (`packages/ui/src/components/ui/skeleton-scope.tsx`), not a separate tree.
+
+## Running the e2e checks
+
+Run specs in small groups with a line reporter and a timeout; one long multi-spec run once hung for 55 minutes with a dead worker and no output:
+
+```
+timeout 1200 bun run test:e2e -- --reporter=line specs/10-layout-shift.spec.ts
+timeout 1500 bun run test:e2e -- --reporter=line specs/11-skeleton-parity.spec.ts specs/12-transitions.spec.ts specs/13-perf-budgets.spec.ts
+```
+
+`bun run test:e2e` lives at the repo root. Free ports 3073, 3075, 3077 and 3078 first if an old stack is still running.
