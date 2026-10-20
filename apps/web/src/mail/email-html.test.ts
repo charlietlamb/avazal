@@ -36,10 +36,10 @@ describe("emailDocument", () => {
   test("relative URLs are dropped so nothing resolves against the app", () => {
     expect(
       bodyOf(
-        '<p><a href="/settings">a</a><a href="#top">b</a><img src="/api/me" alt="c"><a href="https://x.example/">d</a></p>'
+        '<p><a href="/settings">a</a><a href="#top">b</a><img src="/api/me" alt="c"><a href="https://x.example/">d</a><img src="/v1/mail/image?u=x&amp;s=y" alt="e"></p>'
       ).innerHTML
     ).toBe(
-      '<p style="margin-top: 0px !important; margin-bottom: 0px !important;"><a>a</a><a>b</a><img alt="c"><a href="https://x.example/" target="_blank" rel="noopener noreferrer">d</a></p>'
+      '<p style="margin-top: 0px !important; margin-bottom: 0px !important;"><a>a</a><a>b</a><img alt="c"><a href="https://x.example/" target="_blank" rel="noopener noreferrer">d</a><img src="/v1/mail/image?u=x&amp;s=y" alt="e"></p>'
     );
   });
 
