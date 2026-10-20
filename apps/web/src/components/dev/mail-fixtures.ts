@@ -11,6 +11,7 @@ import {
   applyEdits,
   type FixtureEdits,
 } from "@/components/dev/mail-fixture-edits";
+import { CORPUS } from "@/components/dev/mail-fixtures-corpus";
 import { DRAFTING } from "@/components/dev/mail-fixtures-drafting";
 import {
   OTHER,
@@ -38,6 +39,7 @@ export const FIXTURE_STATES = [
   "draft-slow",
   "send-as",
   "stress",
+  "corpus",
 ] as const;
 export type FixtureState = (typeof FIXTURE_STATES)[number];
 
@@ -59,8 +61,12 @@ const mailbox = (status: string): InboxMailbox => ({
   sorting: null,
 });
 
-const detailsFor = (state: FixtureState) =>
-  state === "stress" ? STRESS : DETAILS;
+const SETS: Partial<Record<FixtureState, readonly ThreadDetail[]>> = {
+  stress: STRESS,
+  corpus: CORPUS,
+};
+
+const detailsFor = (state: FixtureState) => SETS[state] ?? DETAILS;
 
 export const fixtureDetails = (
   edits: FixtureEdits,
