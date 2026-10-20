@@ -1,4 +1,4 @@
-import { Config, Context, Layer, Option } from "effect";
+import { Config, Context, Layer } from "effect";
 import type { RampSettings } from "../domain/ramp";
 
 export class RampConfig extends Context.Tag(
@@ -17,15 +17,6 @@ export const RampConfigLive = Layer.effect(
     weeks: Config.integer("RAMP_WEEKS").pipe(Config.withDefault(6)),
     workdayStartHour: Config.integer("RAMP_WORKDAY_START_HOUR").pipe(
       Config.withDefault(9)
-    ),
-    workdayEndHour: Config.integer("RAMP_WORKDAY_END_HOUR").pipe(
-      Config.withDefault(17)
-    ),
-    workingDays: Config.array(Config.integer(), "RAMP_WORKING_DAYS").pipe(
-      Config.withDefault([1, 2, 3, 4, 5])
-    ),
-    minGapMinutes: Config.option(Config.integer("RAMP_MIN_GAP_MINUTES")).pipe(
-      Config.map(Option.getOrUndefined)
     ),
   })
 );

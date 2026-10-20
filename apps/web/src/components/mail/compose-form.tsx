@@ -112,13 +112,13 @@ export function ComposeForm({
         />
       </div>
       <ComposeFooter
+        issues={compose.sendIssues}
         notice={compose.notice}
         onAttach={compose.attachments.add}
         onDiscard={compose.discard}
         onSchedule={compose.scheduleSend}
         onSend={compose.attemptSend}
         sending={compose.sending}
-        warnings={compose.sendWarnings}
       />
       <SendConfirmDialog {...compose.sendDialog} />
     </div>

@@ -34,7 +34,7 @@ describe("verdictCheck", () => {
     ).toEqual({ kind: "refused", message: "gone@x.example bounced before." });
   });
 
-  test("overridable blocks ask to confirm and warnings alone warn", () => {
+  test("overridable blocks ask to confirm and warnings alone never hold a send", () => {
     expect(
       verdictCheck({ blocks: [unreachable], warnings: [fakeReply] })
     ).toEqual({
@@ -43,8 +43,7 @@ describe("verdictCheck", () => {
       warnings: [fakeReply],
     });
     expect(verdictCheck({ blocks: [], warnings: [fakeReply] })).toEqual({
-      kind: "warn",
-      warnings: [fakeReply],
+      kind: "clear",
     });
   });
 

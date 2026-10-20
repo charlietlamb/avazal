@@ -70,9 +70,9 @@ export function DraftCard({
           onRemove={attachments.dismiss}
         />
       </div>
-      {composer.sendWarnings.length > 0 ? (
+      {composer.sendIssues.length > 0 ? (
         <div className="px-3.5 pb-1">
-          <SendWarnings warnings={composer.sendWarnings} />
+          <SendWarnings issues={composer.sendIssues} />
         </div>
       ) : null}
       <SendConfirmDialog {...composer.sendDialog} />

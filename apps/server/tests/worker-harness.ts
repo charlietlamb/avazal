@@ -137,9 +137,6 @@ export const TEST_RAMP = {
   weeklyGrowth: 1.2,
   weeks: 6,
   workdayStartHour: 0,
-  workdayEndHour: 24,
-  workingDays: [0, 1, 2, 3, 4, 5, 6],
-  minGapMinutes: 0,
 };
 
 const SendChecks = Layer.merge(

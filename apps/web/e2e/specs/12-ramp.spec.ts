@@ -2,12 +2,11 @@ import { expect, type Page, test } from "@playwright/test";
 import { openTab } from "../support";
 
 const DAILY_NEW_CONTACTS = 3;
-const SCHEDULED = /^Sends /;
 const SENT = /^Sent to lead/;
-const SEND_TOAST = /^(Sent to lead|Sends )/;
+const PAST_PACE = `past this week's warm-up pace of ${DAILY_NEW_CONTACTS}. It still sends now.`;
 const WEEK_ONE = /^Week 1 of 6\. Rises to \d+ a day on /;
 
-const sendToNewContact = async (page: Page, index: number) => {
+const composeToNewContact = async (page: Page, index: number) => {
   await openTab(page, "needs_reply");
   await page.keyboard.press("c");
   const to = page.getByLabel("To", { exact: true });
@@ -15,34 +14,34 @@ const sendToNewContact = async (page: Page, index: number) => {
   await to.press("Enter");
   await page.getByPlaceholder("What's this about?").fill(`Intro ${index}`);
   await page.getByRole("textbox", { name: "Message" }).fill("Hello.");
-  await page.getByRole("button", { name: "Send", exact: true }).click();
-  const toast = page.getByText(SEND_TOAST);
-  await expect(toast.first()).toBeVisible({ timeout: 20_000 });
-  return (await toast.first().innerText()).trim();
 };
 
-test("With warm-up on, past the daily budget a new contact is scheduled, Send now sends it, and Sending health shows the warm-up", async ({
+const send = async (page: Page) => {
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(page.getByText(SENT).first()).toBeVisible({ timeout: 20_000 });
+};
+
+test("With warm-up on, past the day's pace the composer says so before Send, and Send still sends now", async ({
   page,
 }) => {
   await page.goto("/settings/sending-health");
-  const pace = page
+  const notes = page
     .getByRole("region", { name: "avazal.test" })
-    .getByRole("switch", { name: "Pace mail to new contacts" });
-  await expect(pace).not.toBeChecked();
-  await pace.click();
-  await expect(pace).toBeChecked();
-  const toasts: string[] = [];
-  for (let index = 0; index <= DAILY_NEW_CONTACTS; index += 1) {
-    const toast = await sendToNewContact(page, index);
-    toasts.push(toast);
-    if (SCHEDULED.test(toast)) {
-      break;
-    }
+    .getByRole("switch", { name: "Warm-up pace notes" });
+  await expect(notes).not.toBeChecked();
+  await notes.click();
+  await expect(notes).toBeChecked();
+  const warnings = page.getByRole("region", { name: "Before you send" });
+  for (let index = 0; index < DAILY_NEW_CONTACTS; index += 1) {
+    await composeToNewContact(page, index);
+    await expect(warnings).toHaveCount(0);
+    await send(page);
   }
-  expect(toasts.some((toast) => SCHEDULED.test(toast))).toBe(true);
-  expect(toasts.at(-1)).toMatch(SCHEDULED);
-  await page.getByRole("button", { name: "Send now" }).click();
-  await expect(page.getByText(SENT)).toBeVisible({ timeout: 20_000 });
+
+  await composeToNewContact(page, DAILY_NEW_CONTACTS);
+  await expect(warnings).toContainText(PAST_PACE);
+  await send(page);
+  await expect(page.getByRole("button", { name: "Send now" })).toHaveCount(0);
 
   await page.goto("/settings/sending-health");
   const warmUp = page

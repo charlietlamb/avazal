@@ -21,7 +21,7 @@ export function WarmUpGroup({
   const switchId = `warm-up-${domain}`;
   return (
     <SettingsGroup
-      description="Past the day's limit, mail to people you haven't written to before waits for the next working day, so receivers learn to trust you."
+      description="A new mailbox earns trust by writing to a few more new people each week. Avazal tells you when you pass the day's pace. It never holds a send."
       heading="h3"
       title="Warm-up"
     >
@@ -37,11 +37,11 @@ export function WarmUpGroup({
           }
           description={
             enabled
-              ? "On. New mailboxes start at a small daily limit for new contacts that grows over six weeks."
-              : "Off. Send always sends straight away."
+              ? "On. The composer notes when you pass today's pace for new contacts."
+              : "Off. No pace notes."
           }
           htmlFor={switchId}
-          title="Pace mail to new contacts"
+          title="Warm-up pace notes"
         />
         {enabled
           ? ramps.map((ramp) => <WarmUpRow key={ramp.mailbox} ramp={ramp} />)

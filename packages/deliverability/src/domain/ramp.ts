@@ -3,18 +3,14 @@ import {
   addDays,
   type LocalDate,
   localDateTime,
-  weekday,
   zonedInstant,
 } from "@avazal/schema/zoned-time";
 
 export interface RampSettings {
-  readonly minGapMinutes: number | undefined;
   readonly startPerDay: number;
   readonly weeklyGrowth: number;
   readonly weeks: number;
-  readonly workdayEndHour: number;
   readonly workdayStartHour: number;
-  readonly workingDays: readonly number[];
 }
 
 export interface RampHistory {
@@ -27,8 +23,6 @@ export interface RampHistory {
 
 export interface RampPlan {
   readonly budgetToday: number;
-  readonly nextFree: Date;
-  readonly slot: Date | undefined;
   readonly usedToday: number;
   readonly week: number;
   readonly weeks: number;
@@ -36,7 +30,6 @@ export interface RampPlan {
 
 const DAY_MS = 86_400_000;
 const HOLD_DAYS = 7;
-const MAX_STEPS = 500;
 
 const civilDays = (date: LocalDate) =>
   Math.floor(Date.UTC(date.year, date.month - 1, date.day) / DAY_MS);
@@ -78,62 +71,10 @@ const heldWeek = (history: RampHistory, date: LocalDate) => {
 export const budgetOn = (history: RampHistory, date: LocalDate) =>
   budgetForWeek(history.settings, heldWeek(history, date));
 
-const isWorkingDay = (settings: RampSettings, date: LocalDate) =>
-  settings.workingDays.includes(weekday(date));
-
 const sendsOn = (history: RampHistory, date: LocalDate) =>
   history.newContactSends.filter((send) =>
     sameDay(dateOf(send, history.timeZone), date)
   );
-
-const nextOpening = (history: RampHistory, from: Date): Date => {
-  const { settings, timeZone } = history;
-  let date = dateOf(from, timeZone);
-  let earliest = from;
-  for (let step = 0; step < MAX_STEPS; step += 1) {
-    const opens = at(date, settings.workdayStartHour, timeZone);
-    const closes = at(date, settings.workdayEndHour, timeZone);
-    if (isWorkingDay(settings, date) && earliest < closes) {
-      return earliest > opens ? earliest : opens;
-    }
-    date = addDays(date, 1);
-    earliest = at(date, settings.workdayStartHour, timeZone);
-  }
-  return earliest;
-};
-
-const spacingMs = (settings: RampSettings, budget: number) =>
-  settings.minGapMinutes === undefined
-    ? ((settings.workdayEndHour - settings.workdayStartHour) * 3_600_000) /
-      Math.max(budget, 1)
-    : settings.minGapMinutes * 60_000;
-
-const freeAfter = (history: RampHistory, now: Date) => {
-  const { settings, timeZone } = history;
-  let candidate = nextOpening(history, now);
-  for (let step = 0; step < MAX_STEPS; step += 1) {
-    const date = dateOf(candidate, timeZone);
-    const budget = budgetOn(history, date);
-    const sends = sendsOn(history, date);
-    if (sends.length >= budget) {
-      candidate = nextOpening(
-        history,
-        at(addDays(date, 1), settings.workdayStartHour, timeZone)
-      );
-      continue;
-    }
-    const gap = spacingMs(settings, budget);
-    const crowded = sends
-      .filter((send) => Math.abs(send.getTime() - candidate.getTime()) < gap)
-      .map((send) => send.getTime() + gap);
-    if (crowded.length > 0) {
-      candidate = nextOpening(history, new Date(Math.max(...crowded)));
-      continue;
-    }
-    return candidate;
-  }
-  return candidate;
-};
 
 export const rampDone = (history: RampHistory, now: Date) =>
   weekOf(history, dateOf(now, history.timeZone)) >= history.settings.weeks;
@@ -141,27 +82,24 @@ export const rampDone = (history: RampHistory, now: Date) =>
 export const rampPlan = (history: RampHistory, now: Date): RampPlan => {
   const { settings, timeZone } = history;
   const today = dateOf(now, timeZone);
-  const budgetToday = budgetOn(history, today);
-  const usedToday = sendsOn(history, today).length;
-  const nextFree =
-    usedToday < budgetToday
-      ? now
-      : freeAfter(
-          history,
-          at(addDays(today, 1), settings.workdayStartHour, timeZone)
-        );
   return {
     week: Math.min(weekOf(history, today), settings.weeks - 1) + 1,
     weeks: settings.weeks,
-    budgetToday,
-    usedToday,
-    nextFree,
-    slot: nextFree.getTime() > now.getTime() ? nextFree : undefined,
+    budgetToday: budgetOn(history, today),
+    usedToday: sendsOn(history, today).length,
   };
 };
 
-export const rampSlot = (history: RampHistory, now: Date): Date | undefined =>
-  rampDone(history, now) ? undefined : rampPlan(history, now).slot;
+export const rampPace = (
+  history: RampHistory,
+  now: Date
+): RampPlan | undefined => {
+  if (rampDone(history, now)) {
+    return;
+  }
+  const plan = rampPlan(history, now);
+  return plan.usedToday >= plan.budgetToday ? plan : undefined;
+};
 
 const increaseAfter = (
   history: RampHistory,

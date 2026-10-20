@@ -26,7 +26,6 @@ export const SendGuardLive = Layer.effect(
           if (unconfirmed.length > 0) {
             return yield* new SendUnconfirmed({ blocks: unconfirmed });
           }
-          return { sendAt: result.slot?.sendAt };
         }).pipe(
           Effect.withSpan("SendGuard.review"),
           Effect.annotateLogs({ accountId: send.accountId })

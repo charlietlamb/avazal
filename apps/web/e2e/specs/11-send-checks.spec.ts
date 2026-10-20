@@ -16,16 +16,14 @@ const compose = async (page: Page, to: string, subject: string) => {
 const send = (page: Page) =>
   page.getByRole("button", { name: "Send", exact: true }).click();
 
-test("A subject that fakes a reply warns inline and sends on the second try", async ({
+test("A subject that fakes a reply warns before Send, and one Send sends", async ({
   page,
 }) => {
   await compose(page, "sam@avazal.com", `Re: our call ${Date.now()}`);
-  await send(page);
   const warnings = page.getByRole("region", { name: "Before you send" });
   await expect(warnings).toContainText(
     "The subject starts like a reply, but this is a new conversation."
   );
-  await expect(page.getByText("Sent to sam")).toHaveCount(0);
   await send(page);
   await expect(page.getByText("Sent to sam")).toBeVisible({
     timeout: SENT_TIMEOUT,
@@ -58,9 +56,11 @@ test("A recipient that bounced is refused with the reason", async ({
   await compose(page, "priya@northwind-old.example", `Hi ${Date.now()}`);
   await send(page);
   await expect(
-    page.getByText(
-      "priya@northwind-old.example bounced before because the address doesn't exist. Remove it to send."
-    )
+    page
+      .getByRole("region", { name: "Before you send" })
+      .getByText(
+        "priya@northwind-old.example bounced before because the address doesn't exist. Remove it to send."
+      )
   ).toBeVisible();
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
 });

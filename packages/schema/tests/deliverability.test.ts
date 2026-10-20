@@ -77,7 +77,7 @@ describe("health schemas", () => {
     expect(Either.isLeft(result)).toBe(true);
   });
 
-  test("a verdict without a slot sends now", () => {
+  test("a verdict is its blocks and warnings", () => {
     expect(
       Schema.decodeUnknownSync(SendVerdict)({ blocks: [], warnings: [] })
     ).toEqual({ blocks: [], warnings: [] });

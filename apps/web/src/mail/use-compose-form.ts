@@ -59,7 +59,7 @@ import { composeSend } from "@/mail/track-sends";
 import { useComposeAttachments } from "@/mail/use-compose-attachments";
 import { useLeaveGuard } from "@/mail/use-leave-guard";
 import { useDraftEditor, useMailUiDispatch } from "@/mail/use-mail-ui";
-import { useSendGate } from "@/mail/use-send-gate";
+import { type SendCheckSource, useSendGate } from "@/mail/use-send-gate";
 
 type CopyRow = Exclude<RecipientRow, "to">;
 
@@ -171,17 +171,39 @@ export function useComposeForm(
     };
   }, [saver, queryClient]);
 
+  const composeCheck = (values: ComposeValues): SendCheckSource | null => {
+    if (!hasRecipient(values)) {
+      return null;
+    }
+    const fields = composeFields(values);
+    return {
+      key: JSON.stringify(fields),
+      request: async () => {
+        const id = await saver.flush(fields);
+        return id === null
+          ? null
+          : { _tag: "compose", composeId: id, timeZone: browserTimeZone() };
+      },
+    };
+  };
+
+  const defaultValues = {
+    ...fieldsOf(source),
+    typed: NO_TYPED,
+  } as ComposeValues;
+  const gate = useSendGate(() => composeCheck(defaultValues));
+
   const form = useAppForm({
-    defaultValues: { ...fieldsOf(source), typed: NO_TYPED } as ComposeValues,
+    defaultValues,
     listeners: {
       onChange: ({ formApi }) => {
         setNotice(null);
         saver.schedule(composeFields(formApi.state.values));
+        gate.watch(composeCheck(formApi.state.values));
       },
     },
   });
 
-  const gate = useSendGate();
   const attached = useStore(
     form.store,
     (state) => state.values.attachments ?? NO_ATTACHMENTS
@@ -205,10 +227,11 @@ export function useComposeForm(
         throw new Error("The draft was not saved");
       }
       const timeZone = browserTimeZone();
-      const outcome = await gate.review(
-        { _tag: "compose", composeId: id, timeZone },
-        JSON.stringify(fields)
-      );
+      const outcome = await gate.review({
+        key: JSON.stringify(fields),
+        request: () =>
+          Promise.resolve({ _tag: "compose", composeId: id, timeZone }),
+      });
       if (outcome.kind === "held") {
         return outcome;
       }
@@ -294,7 +317,7 @@ export function useComposeForm(
     aliases: senders.data?.aliases,
     scheduleSend: (at: Date) => submit(at),
     sendDialog: gate.dialog,
-    sendWarnings: gate.warnings,
+    sendIssues: gate.issues,
     sending: send.isPending,
     shown,
     toggle: (row: CopyRow) =>

@@ -204,20 +204,19 @@ const make = Effect.gen(function* () {
     { sendAt, acknowledged, timeZone }: SendOptions
   ) {
     const { accountId, email } = yield* build(actor, id);
-    const slot = yield* guard.review(actor, {
+    yield* guard.review(actor, {
       accountId,
       email,
       acknowledged: acknowledged ?? [],
       timeZone,
     });
-    const at = sendAt ?? slot.sendAt;
     return yield* outbox
       .enqueue(actor, {
         accountId,
         email,
         source: "compose",
         sourceId: id,
-        ...(at === undefined ? {} : { sendAt: at }),
+        ...(sendAt === undefined ? {} : { sendAt }),
         attach: (outboxId) => store.attachOutbox(actor, { id, outboxId }),
       })
       .pipe(Effect.catchTag("SourceBusy", () => new ComposeSending()));
