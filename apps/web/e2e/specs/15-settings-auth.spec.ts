@@ -254,3 +254,13 @@ test("Leaving a settings page with an unsaved edit asks first", async ({
   await confirm.getByRole("button", { name: DISCARD }).click();
   await expect(page).toHaveURL(MEMBERS_URL);
 });
+
+test("A read that never answers gives up with a retry", async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.route("**/v1/mail/senders", () => new Promise(() => undefined));
+  await page.goto("/settings/senders");
+  await expect(
+    page.getByText("Couldn't load sender rules. Can't reach Avazal.")
+  ).toBeVisible({ timeout: 45_000 });
+  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+});
