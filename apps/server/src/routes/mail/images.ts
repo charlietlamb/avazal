@@ -5,11 +5,13 @@ import { Effect, Option } from "effect";
 
 export const proxyImage = ({
   path,
+  urlParams,
 }: {
-  readonly path: { readonly signature: string; readonly target: string };
+  readonly path: { readonly signature: string };
+  readonly urlParams: { readonly u: string };
 }) =>
   Effect.gen(function* () {
-    const url = (yield* ImageLinks).target(path.signature, path.target);
+    const url = (yield* ImageLinks).target(path.signature, urlParams.u);
     if (Option.isNone(url)) {
       return yield* new HttpApiError.NotFound();
     }

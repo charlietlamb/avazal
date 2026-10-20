@@ -43,7 +43,7 @@ describe("emailDocument", () => {
 
   test("signed proxy images load, direct remote images never do", () => {
     const signed =
-      "/v1/mail/image/abc_DEF-123/aHR0cHM6Ly9jZG4uZXhhbXBsZS9hLnBuZw";
+      "/v1/mail/image/abc_DEF-123?u=aHR0cHM6Ly9jZG4uZXhhbXBsZS9hLnBuZw";
     const { document } = new JSDOM(
       emailDocument(
         `<style>.hero{background:url(${signed})}.x{background:url(https://cdn.example/x.png)}</style><table background="${signed}"><tr><td><img src="${signed}" srcset="https://cdn.example/a@2x.png 2x" alt="a"><img src="https://t.example/open.gif" alt="t"></td></tr></table>`,

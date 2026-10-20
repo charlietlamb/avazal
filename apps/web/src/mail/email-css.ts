@@ -6,7 +6,7 @@ const FIXED = /position\s*:\s*fixed/gi;
 const VIEWPORT_SIZED =
   /[\w-]+\s*:[^;{}]*?\d\s*[dsl]?(?:vh|vw|vmin|vmax)\b[^;{}]*;?/gi;
 const RELATIVE_URL =
-  /url\(\s*(['"]?)(?![a-z][a-z0-9+.-]*:|\/\/|\/v1\/mail\/image\/[\w-]+\/[\w-]+\1\))[^)]*\)/gi;
+  /url\(\s*(['"]?)(?![a-z][a-z0-9+.-]*:|\/\/|\/v1\/mail\/image\/[\w-]+\?u=[\w-]+\1\))[^)]*\)/gi;
 
 const cleanCss = (css: string) =>
   css

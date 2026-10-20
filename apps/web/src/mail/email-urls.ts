@@ -1,5 +1,5 @@
 const ALLOWED = /^\s*(?:[a-z][a-z0-9+.-]*:|\/\/)/i;
-const SIGNED_IMAGE = /^\/v1\/mail\/image\/[\w-]+\/[\w-]+$/;
+const SIGNED_IMAGE = /^\/v1\/mail\/image\/[\w-]+\?u=[\w-]+$/;
 const IMAGE_ATTRIBUTES = new Set(["src", "background"]);
 const URL_ATTRIBUTES = [
   "href",

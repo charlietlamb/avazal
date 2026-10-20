@@ -7,7 +7,7 @@ import { apiHarness } from "./api-client";
 
 const API = "http://127.0.0.1:3003";
 const links = makeImageLinks("test-secret-at-least-32-characters-long");
-const SIGNED_LINK = /\/v1\/mail\/image\/[\w-]+\/[\w-]+/;
+const SIGNED_LINK = /\/v1\/mail\/image\/[\w-]+\?u=[\w-]+/;
 
 const signed = (url: string) =>
   SIGNED_LINK.exec(links.rewrite(`<img src="${url}">`))?.[0] ?? "";
@@ -26,7 +26,7 @@ it.live(apiHarness({ enabled: true }), 60_000)("image proxy", (it) => {
       const target = Buffer.from("https://cdn.example/a.png").toString(
         "base64url"
       );
-      expect(yield* status(`/v1/mail/image/forged/${target}`)).toBe(404);
+      expect(yield* status(`/v1/mail/image/forged?u=${target}`)).toBe(404);
       const link = signed("https://cdn.example/a.png");
       expect(yield* status(`${link}x`)).toBe(404);
     })

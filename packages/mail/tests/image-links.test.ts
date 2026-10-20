@@ -4,15 +4,22 @@ import { IMAGE_PROXY_PATH, makeImageLinks } from "../src/services/image-links";
 
 const links = makeImageLinks("test-secret");
 
-const targetOf = (link: string) => {
+const partsOf = (link: string) => {
   const [signature = "", encoded = ""] = link
     .slice(IMAGE_PROXY_PATH.length + 1)
-    .split("/");
+    .split("?u=");
+  return { signature, encoded };
+};
+
+const targetOf = (link: string) => {
+  const { signature, encoded } = partsOf(link);
   return links.target(signature, encoded);
 };
 
 const firstLink = (html: string) => {
-  const match = new RegExp(`${IMAGE_PROXY_PATH}/[\\w-]+/[\\w-]+`).exec(html);
+  const match = new RegExp(`${IMAGE_PROXY_PATH}/[\\w-]+\\?u=[\\w-]+`).exec(
+    html
+  );
   return match?.[0] ?? "";
 };
 
@@ -23,7 +30,7 @@ describe("ImageLinks", () => {
     );
     expect(html).not.toContain("cdn.example");
     const [first, second] =
-      html.match(/\/v1\/mail\/image\/[\w-]+\/[\w-]+/g) ?? [];
+      html.match(/\/v1\/mail\/image\/[\w-]+\?u=[\w-]+/g) ?? [];
     expect(Option.getOrNull(targetOf(first ?? ""))).toBe(
       "https://cdn.example/a.png?w=1&h=2"
     );
@@ -67,9 +74,7 @@ describe("ImageLinks", () => {
     const link = firstLink(
       links.rewrite('<img src="https://cdn.example/a.png">')
     );
-    const [signature = "", encoded = ""] = link
-      .slice(IMAGE_PROXY_PATH.length + 1)
-      .split("/");
+    const { signature, encoded } = partsOf(link);
     const other = Buffer.from("http://169.254.169.254/").toString("base64url");
     expect(Option.isNone(links.target(signature, other))).toBe(true);
     expect(Option.isNone(links.target("short", encoded))).toBe(true);

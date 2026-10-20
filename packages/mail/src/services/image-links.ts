@@ -67,7 +67,7 @@ export const makeImageLinks = (secret: string): ImageLinksShape => {
     const url = absolute(decodeEntities(raw.trim()));
     return isTracker(url)
       ? undefined
-      : `${IMAGE_PROXY_PATH}/${sign(url)}/${Buffer.from(url).toString("base64url")}`;
+      : `${IMAGE_PROXY_PATH}/${sign(url)}?u=${Buffer.from(url).toString("base64url")}`;
   };
 
   const rewrite = (html: string) =>
