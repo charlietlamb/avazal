@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useToggleTheme } from "@/lib/use-toggle-theme";
 import type { CommandId } from "@/mail/keymap";
 import { type MailTarget, patchSearch } from "@/mail/mail-navigation";
+import { SCHEDULED_VIEW } from "@/mail/mail-view";
 import { useMailUiDispatch } from "@/mail/use-mail-ui";
 
 const INBOX_TARGETS: Partial<Record<CommandId, MailTarget>> = {
@@ -12,6 +13,7 @@ const INBOX_TARGETS: Partial<Record<CommandId, MailTarget>> = {
   "go.updates": { tab: "updates" },
   "go.other": { tab: "other" },
   "go.drafts": { folder: "drafts" },
+  "go.scheduled": SCHEDULED_VIEW,
 };
 
 export function useSettingsCommands(): (id: CommandId) => void {

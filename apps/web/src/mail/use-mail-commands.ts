@@ -10,6 +10,7 @@ import { useMailActions } from "@/mail/mail-actions";
 import { type MailTarget, useMailNavigate } from "@/mail/mail-navigation";
 import { prefetchTarget } from "@/mail/mail-prefetch";
 import { useMailRoute } from "@/mail/mail-route";
+import { SCHEDULED_VIEW } from "@/mail/mail-view";
 import type { OpenIntent } from "@/mail/read-marker";
 import { revealRow } from "@/mail/reveal-row";
 import { focused, step, successor } from "@/mail/thread-navigation";
@@ -151,6 +152,7 @@ export function useMailCommands({
     "go.updates": () => go({ tab: "updates" }),
     "go.other": () => go({ tab: "other" }),
     "go.drafts": () => go({ folder: "drafts" }),
+    "go.scheduled": () => go(SCHEDULED_VIEW),
     "thread.done": markDone,
     "thread.read": markRead,
     "thread.unread": markUnread,
