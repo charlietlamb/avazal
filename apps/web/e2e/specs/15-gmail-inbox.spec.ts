@@ -149,5 +149,7 @@ test("a revoked Gmail token reads as delayed, then asks to reconnect once failur
       page.getByText("Gmail needs reconnecting").first()
     ).toBeVisible({ timeout: 3000 });
   }).toPass({ timeout: SYNC_TIMEOUT_MS });
-  await expect(page.getByRole("button", { name: "Reconnect" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Reconnect", exact: true })
+  ).toBeVisible();
 });
