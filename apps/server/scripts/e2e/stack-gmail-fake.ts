@@ -69,6 +69,26 @@ const OWNER = process.env.E2E_GMAIL_OWNER ?? "olive@northwind.example";
 const FAKE_PORT = Number(process.argv[2] ?? 3077);
 const CONTROL_PORT = Number(process.argv[3] ?? 3078);
 
+interface ReadInput {
+  readonly fake: GmailFakeShape;
+  readonly request: Request;
+  readonly run: <A>(effect: Effect.Effect<A, never, GmailFake>) => Promise<A>;
+  readonly url: URL;
+}
+
+const READS: Readonly<
+  Record<string, ((input: ReadInput) => Promise<unknown>) | undefined>
+> = {
+  "GET /healthz": async () => "ok",
+  "GET /sent": ({ fake, run }) => run(fake.sent()),
+  "POST /deliver": async ({ fake, request, run }) =>
+    run(fake.deliver((await request.json()) as FakeMessageInput)),
+  "GET /labels": async ({ fake, url, run }) =>
+    (await run(fake.labelsOf(url.searchParams.get("id") ?? ""))) ?? null,
+  "POST /jev/v1/systemone": async ({ request }) =>
+    jevAnswer((await request.json()) as JevRequest),
+};
+
 const program = Effect.gen(function* () {
   const fake = yield* GmailFake;
   const runtime = yield* Effect.runtime<GmailFake>();
@@ -80,24 +100,12 @@ const program = Effect.gen(function* () {
         hostname: "127.0.0.1",
         port: CONTROL_PORT,
         fetch: async (request) => {
-          const path = new URL(request.url).pathname;
-          if (path === "/healthz") {
-            return new Response("ok");
+          const url = new URL(request.url);
+          const reply = READS[`${request.method} ${url.pathname}`];
+          if (reply) {
+            return Response.json(await reply({ fake, request, url, run }));
           }
-          if (path === "/sent") {
-            return Response.json(await run(fake.sent()));
-          }
-          if (path === "/deliver" && request.method === "POST") {
-            const input = (await request.json()) as FakeMessageInput;
-            return Response.json(await run(fake.deliver(input)));
-          }
-          if (path === "/labels") {
-            const id = new URL(request.url).searchParams.get("id") ?? "";
-            return Response.json((await run(fake.labelsOf(id))) ?? null);
-          }
-          if (path === "/jev/v1/systemone" && request.method === "POST") {
-            return Response.json(jevAnswer(await request.json()));
-          }
+          const path = url.pathname;
           const control = CONTROLS[path];
           if (control && request.method === "POST") {
             await run(control(fake, (await request.json()) as never));
