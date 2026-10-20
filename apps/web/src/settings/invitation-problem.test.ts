@@ -14,7 +14,7 @@ test("an unverified email gets a way forward instead of the raw message", () => 
   ).toEqual({
     title: "Confirm your email to join",
     description:
-      "You're signed in as pat@example.com. Sign in with Google with that address so Avazal knows it's yours.",
+      "You're signed in as pat@example.com. Sign in with Google using that address to confirm it's yours.",
     switchAccount: true,
   });
 });

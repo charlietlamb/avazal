@@ -34,7 +34,7 @@ export const invitationProblem = (
   if (code !== null && NEEDS_VERIFIED_EMAIL.has(code)) {
     return {
       title: "Confirm your email to join",
-      description: `${you}Sign in with Google with that address so Avazal knows it's yours.`,
+      description: `${you}Sign in with Google using that address to confirm it's yours.`,
       switchAccount: true,
     };
   }
