@@ -57,4 +57,5 @@ export const actionTarget = (
   open: string | null,
   items: readonly Identified[],
   cursor: string | null
-): string | null => open ?? focused(items, cursor);
+): string | null =>
+  open ?? (items.some((item) => item.id === cursor) ? cursor : null);
