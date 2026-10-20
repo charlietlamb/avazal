@@ -35,7 +35,7 @@ const scoreMessage = (
     if (!loaded) {
       return [];
     }
-    const outcome = yield* classifyLabels(yield* readFacts(loaded), {
+    const outcome = yield* classifyLabels(yield* readFacts(loaded, []), {
       override: null,
       labels: [{ ...input, id: PREVIEW_LABEL_ID }],
       labelOverrides: new Map(),

@@ -1,5 +1,6 @@
 import { SecretBox, type SecretBoxError } from "@avazal/auth/secret-box";
 import type { Transient } from "@avazal/mail/errors";
+import { SendAs } from "@avazal/mail/send-as";
 import { Classification, type SenderOverride } from "@avazal/schema/mail-ai";
 import { parseAddress } from "@avazal/schema/recipient";
 import { Clock, Context, Effect, Layer } from "effect";
@@ -19,6 +20,7 @@ import {
 } from "./classify-facts";
 import { DraftTrigger } from "./draft-trigger";
 import { Jev, type JevError } from "./jev";
+import { ownerAliases } from "./owner-aliases";
 import { readFacts } from "./read-facts";
 
 export type ClassifyResult =
@@ -56,6 +58,7 @@ export const ClassifierLive = Layer.effect(
     const store = yield* AiStore;
     const labelStore = yield* LabelStore;
     const drafts = yield* DraftTrigger;
+    const sendAs = yield* SendAs;
     const services = Context.make(SecretBox, yield* SecretBox).pipe(
       Context.add(Jev, yield* Jev)
     );
@@ -100,6 +103,11 @@ export const ClassifierLive = Layer.effect(
         )
       );
 
+    const factsOf = (job: ClassifyJob, loaded: LoadedFacts) =>
+      Effect.flatMap(ownerAliases(sendAs, job.accountId), (aliases) =>
+        readFacts(loaded, aliases)
+      );
+
     const relabel = (
       job: ClassifyJob,
       loaded: LoadedFacts,
@@ -107,7 +115,7 @@ export const ClassifierLive = Layer.effect(
       mode: ClassifyMode
     ) =>
       Effect.gen(function* () {
-        const facts = yield* readFacts(loaded);
+        const facts = yield* factsOf(job, loaded);
         const gated = yield* modelGate(loaded, facts, options, "labels", mode);
         if (gated !== undefined) {
           return gated;
@@ -139,7 +147,7 @@ export const ClassifierLive = Layer.effect(
       mode: ClassifyMode
     ) =>
       Effect.gen(function* () {
-        const facts = yield* readFacts(loaded);
+        const facts = yield* factsOf(job, loaded);
         const gated = yield* modelGate(
           loaded,
           facts,

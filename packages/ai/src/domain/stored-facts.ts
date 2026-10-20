@@ -17,6 +17,7 @@ interface FactsMessage {
 export interface FactsSource {
   readonly message: FactsMessage;
   readonly owner: { readonly email: string; readonly name: string };
+  readonly ownerAliases: readonly string[];
   readonly sentToSender: number;
   readonly texts: ReadonlyMap<string, string>;
   readonly thread: readonly FactsMessage[];
@@ -46,6 +47,7 @@ export const toMessageFacts = (source: FactsSource): MessageFacts => {
   return {
     messageId: message.id,
     owner: { email: source.owner.email.toLowerCase(), name: source.owner.name },
+    ownerAliases: source.ownerAliases,
     from: parseAddress(message.fromAddress),
     to: parseAddressList(message.toAddress),
     cc: parseAddressList(message.ccAddress),

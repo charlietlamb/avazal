@@ -12,7 +12,7 @@ const facts = (overrides: Partial<DraftFacts> = {}): DraftFacts => ({
   answering: "m2",
   answeringSentAt: new Date("2026-10-19T09:00:00Z"),
   answerableSince: null,
-  ownerEmail: OWNER,
+  ownerEmails: [OWNER],
   draftsEnabled: true,
   latestInboundTab: "needs_reply",
   sentToSender: 3,
@@ -27,6 +27,16 @@ const facts = (overrides: Partial<DraftFacts> = {}): DraftFacts => ({
 describe("shouldDraft", () => {
   test("writes a draft for the latest inbound message when every rule holds", () => {
     expect(shouldDraft(facts())).toEqual({ _tag: "Write", messageId: "m2" });
+  });
+
+  test("drafts for mail sent to a send-as alias", () => {
+    const toAlias = facts({
+      ownerEmails: [OWNER, "billing@acme.test"],
+      messages: [
+        { id: "m2", fromOwner: false, to: "Billing <billing@acme.test>" },
+      ],
+    });
+    expect(shouldDraft(toAlias)).toEqual({ _tag: "Write", messageId: "m2" });
   });
 
   test("skips with the reason of the first rule that fails", () => {

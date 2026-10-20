@@ -11,6 +11,7 @@ export const toDraftFacts = (
   context: DraftContext,
   trigger: DraftTrigger,
   answering: string,
+  ownerAliases: readonly string[],
   answerableSince: Date | null = null
 ): DraftFacts => ({
   trigger,
@@ -19,7 +20,7 @@ export const toDraftFacts = (
     context.messages.find((message) => message.id === answering)
       ?.internalDate ?? new Date(0),
   answerableSince,
-  ownerEmail: context.owner.email,
+  ownerEmails: [context.owner.email, ...ownerAliases],
   draftsEnabled: context.settings.draftsEnabled,
   latestInboundTab: context.latestInboundTab,
   sentToSender: context.sentToSender,

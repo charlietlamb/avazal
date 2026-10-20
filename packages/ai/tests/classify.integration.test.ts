@@ -4,6 +4,7 @@ import { Database } from "@avazal/db/client";
 import { mailEvent, mailSyncState } from "@avazal/db/schema";
 import type { MailAccountId } from "@avazal/mail/account";
 import { MailStoreLive } from "@avazal/mail/mail-store";
+import { SendAs } from "@avazal/mail/send-as";
 import { it } from "@avazal/testing/effect-test";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { eq } from "drizzle-orm";
@@ -31,6 +32,25 @@ const jev = makeJevMemory((request) => {
   );
 });
 
+const alias = (email: string, isPrimary: boolean) => ({
+  email: email as never,
+  displayName: "Olive Owner",
+  isDefault: isPrimary,
+  isPrimary,
+  signature: null,
+});
+
+const OwnerAliases = Layer.succeed(
+  SendAs,
+  SendAs.of({
+    aliases: () =>
+      Effect.succeed([
+        alias("owner@acme.test", true),
+        alias("billing@acme.test", false),
+      ]),
+  })
+);
+
 const Harness = ClassifierLive.pipe(
   Layer.provideMerge(DraftTriggerLive),
   Layer.provideMerge(
@@ -39,6 +59,7 @@ const Harness = ClassifierLive.pipe(
       LabelStoreLive,
       DraftStoreLive,
       MailStoreLive,
+      OwnerAliases,
       TestAiQueue,
       jev.layer
     )
@@ -129,6 +150,34 @@ it.live(Harness)("Classifier", (it) => {
         })
       );
     })
+  );
+
+  it.effect(
+    "mail to a send-as alias reaches Jev as addressed to the owner",
+    () =>
+      Effect.gen(function* () {
+        jev.reset();
+        const { accountId } = yield* seedAccount("alias");
+        const messageId = yield* deliver(accountId, {
+          id: "al1",
+          threadId: "alt1",
+          from: "Maya <maya@fund.example>",
+          to: "Billing <billing@acme.test>",
+          subject: "Term sheet",
+          text: "Can you sign the term sheet by Friday?",
+        });
+
+        yield* classify(accountId, messageId);
+
+        expect(
+          jev
+            .calls()
+            .map(
+              (call) =>
+                (call.state as { email: { owner_in: string } }).email.owner_in
+            )
+        ).toEqual(["to"]);
+      })
   );
 
   it.effect("a person not asking for a reply lands in other", () =>
