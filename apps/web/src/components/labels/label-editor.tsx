@@ -4,6 +4,7 @@ import type {
   SmartLabelInput,
 } from "@avazal/schema/mail-ai";
 import { DialogTitle } from "@avazal/ui/components/ui/dialog";
+import { useEffect } from "react";
 import { DeleteLabelButton } from "@/components/labels/delete-label-button";
 import { LabelColorPicker } from "@/components/labels/label-color-picker";
 import { LabelEditorFooter } from "@/components/labels/label-editor-footer";
@@ -21,12 +22,26 @@ import type {
 import { useLabelForm } from "@/labels/use-label-form";
 import { useLabelPreview } from "@/labels/use-label-preview";
 
+function ReportDirty({
+  dirty,
+  onChange,
+}: {
+  readonly dirty: boolean;
+  readonly onChange: (dirty: boolean) => void;
+}) {
+  useEffect(() => {
+    onChange(dirty);
+  }, [dirty, onChange]);
+  return null;
+}
+
 export function LabelEditor({
   actions,
   defaultColor,
   initialPreview,
   label,
   onCancel,
+  onDirtyChange,
   onSave,
   saveError,
 }: {
@@ -35,6 +50,7 @@ export function LabelEditor({
   readonly initialPreview: PreviewResult | null;
   readonly label: SmartLabel | null;
   readonly onCancel: () => void;
+  readonly onDirtyChange: (dirty: boolean) => void;
   readonly onSave: (input: SmartLabelInput) => Promise<void>;
   readonly saveError: LabelSaveError | null;
 }) {
@@ -99,6 +115,9 @@ export function LabelEditor({
       </div>
       <form.Subscribe selector={(state) => state.values}>
         {(values) => <LabelPreviewPanel preview={preview} values={values} />}
+      </form.Subscribe>
+      <form.Subscribe selector={(state) => state.isDirty}>
+        {(dirty) => <ReportDirty dirty={dirty} onChange={onDirtyChange} />}
       </form.Subscribe>
       <form.Subscribe selector={(state) => state.isSubmitting}>
         {(submitting) => (

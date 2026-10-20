@@ -264,3 +264,21 @@ test("A read that never answers gives up with a retry", async ({ page }) => {
   ).toBeVisible({ timeout: 45_000 });
   await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
 });
+
+test("Dismissing a label with unsaved edits asks first", async ({ page }) => {
+  await page.goto("/settings/labels");
+  await page.getByRole("button", { name: "Edit Intros" }).click();
+  const editor = page.getByRole("dialog", { name: "Edit Intros" });
+  await editor.getByLabel("Name").fill("Introductions");
+  await page.keyboard.press("Escape");
+  const confirm = page.getByRole("alertdialog", { name: "Discard changes?" });
+  await expect(confirm).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(confirm).toHaveCount(0);
+  await expect(editor.getByLabel("Name")).toHaveValue("Introductions");
+
+  await page.keyboard.press("Escape");
+  await confirm.getByRole("button", { name: DISCARD }).click();
+  await expect(editor).toHaveCount(0);
+  await expect(page.getByText("Introductions")).toHaveCount(0);
+});
