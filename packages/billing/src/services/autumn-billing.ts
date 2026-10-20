@@ -34,24 +34,33 @@ const AutumnCustomer = Schema.Struct({
 });
 type AutumnCustomer = typeof AutumnCustomer.Type;
 
+const AutumnTotals = Schema.Struct({
+  total: Schema.Record({
+    key: Schema.String,
+    value: Schema.Struct({ sum: Schema.Number }),
+  }),
+});
+type AutumnTotals = typeof AutumnTotals.Type;
+
+const USAGE_RANGE = "30d";
+
 const TRACK_RETRY = Schedule.exponential("200 millis").pipe(
   Schedule.compose(Schedule.recurs(2))
 );
 
-export const accountOf = (customer: AutumnCustomer): BillingAccount => {
+export const accountOf = (
+  customer: AutumnCustomer,
+  { total }: AutumnTotals
+): BillingAccount => {
   const active = customer.products.find(({ status }) => status === "active");
   return {
     plan: active ? { id: active.id, name: active.name } : null,
     usage: USAGE_FEATURES.map((feature) => {
       const balance = customer.features[feature];
-      return {
-        feature,
-        used: balance?.usage ?? 0,
-        limit:
-          balance === undefined || balance.unlimited
-            ? null
-            : balance.included_usage,
-      };
+      // Autumn keeps no running balance for unlimited features, so their usage comes from event totals.
+      return balance === undefined || balance.unlimited
+        ? { feature, used: total[feature]?.sum ?? 0, limit: null }
+        : { feature, used: balance.usage, limit: balance.included_usage };
     }),
   };
 };
@@ -91,6 +100,18 @@ export const AutumnBillingLive = Layer.effect(
         Effect.scoped
       );
 
+    const totals = (customer: BillingCustomer) =>
+      HttpClientRequest.post("/v1/events.aggregate").pipe(
+        HttpClientRequest.bodyJson({
+          customer_id: customer.id,
+          feature_id: USAGE_FEATURES,
+          range: USAGE_RANGE,
+        }),
+        Effect.flatMap(http.execute),
+        Effect.flatMap(HttpClientResponse.schemaBodyJson(AutumnTotals)),
+        Effect.scoped
+      );
+
     const track = (customer: BillingCustomer, feature: UsageFeature) =>
       HttpClientRequest.post("/v1/track").pipe(
         HttpClientRequest.bodyJson({
@@ -114,8 +135,10 @@ export const AutumnBillingLive = Layer.effect(
       );
 
     const account = (customer: BillingCustomer) =>
-      getOrCreate(customer).pipe(
-        Effect.map(accountOf),
+      Effect.all([getOrCreate(customer), totals(customer)], {
+        concurrency: "unbounded",
+      }).pipe(
+        Effect.map(([found, usage]) => accountOf(found, usage)),
         Effect.catchAll((error) =>
           Effect.logWarning("billing account unavailable").pipe(
             Effect.annotateLogs({ error: error._tag }),

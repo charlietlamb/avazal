@@ -8,19 +8,22 @@ const feature = (usage: number, unlimited: boolean, included = 0) => ({
 });
 
 describe("accountOf", () => {
-  test("reads the active plan and each feature's usage, with no limit when unlimited", () => {
+  test("reads the active plan, counts unlimited features from event totals and limited ones from their balance", () => {
     expect(
-      accountOf({
-        products: [
-          { id: "old", name: "Old", status: "expired" },
-          { id: "early_access", name: "Early access", status: "active" },
-        ],
-        features: {
-          emails: feature(12, true),
-          classifications: feature(40, false, 100),
-          drafts: feature(3, true),
+      accountOf(
+        {
+          products: [
+            { id: "old", name: "Old", status: "expired" },
+            { id: "early_access", name: "Early access", status: "active" },
+          ],
+          features: {
+            emails: feature(0, true),
+            classifications: feature(40, false, 100),
+            drafts: feature(0, true),
+          },
         },
-      })
+        { total: { emails: { sum: 12 }, drafts: { sum: 3 } } }
+      )
     ).toEqual({
       plan: { id: "early_access", name: "Early access" },
       usage: [
@@ -32,7 +35,7 @@ describe("accountOf", () => {
   });
 
   test("shows no plan and zero usage for a customer Autumn knows nothing about yet", () => {
-    expect(accountOf({ products: [], features: {} })).toEqual({
+    expect(accountOf({ products: [], features: {} }, { total: {} })).toEqual({
       plan: null,
       usage: [
         { feature: "emails", used: 0, limit: null },

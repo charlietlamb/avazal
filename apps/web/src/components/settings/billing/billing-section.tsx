@@ -38,7 +38,7 @@ function BillingRows({ account }: { readonly account: BillingAccount }) {
         </SettingsList>
       </SettingsGroup>
       <SettingsGroup
-        description="What your workspace has used so far."
+        description="What your workspace used in the last 30 days."
         title="Usage"
       >
         <SettingsList>

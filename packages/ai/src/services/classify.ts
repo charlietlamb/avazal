@@ -131,6 +131,12 @@ export const ClassifierLive = Layer.effect(
           assignments: outcome.assignments,
           now: yield* now,
         });
+        if (written) {
+          yield* billing.track(
+            { id: loaded.organizationId },
+            "classifications"
+          );
+        }
         return written ? ("classified" as const) : ("unchanged" as const);
       });
 
