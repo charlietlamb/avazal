@@ -55,74 +55,76 @@ export const MailSidebar = memo(
         <div className="flex h-full flex-col gap-4 px-2 pb-2.5">
           <SidebarBrand />
           <ComposeButton />
-          <SidebarMenu>
-            <SidebarNavItem
-              active={view !== null && isTabView(view)}
-              count={unread?.needs_reply || undefined}
-              countTone="muted"
-              go={{ tab: "needs_reply" }}
-              label="Inbox"
-              marker={<TrayIcon />}
-            />
-            <SidebarNavItem
-              active={view !== null && isInFolder(view, "drafts")}
-              count={page?.drafts || undefined}
-              countTone="brand"
-              go={{ folder: "drafts" }}
-              label="Drafts"
-              marker={<NotepadIcon />}
-            />
-            <SidebarNavItem
-              active={view !== null && isScheduledView(view)}
-              count={scheduled || undefined}
-              countTone="muted"
-              go={SCHEDULED_VIEW}
-              label="Scheduled"
-              marker={<ClockIcon />}
-            />
-          </SidebarMenu>
-          <div className="flex flex-col gap-px">
-            <p className="px-2 pb-1.5 text-ink-faint text-xs leading-4">
-              Views
-            </p>
-            <SidebarMenu>
-              {TAB_ORDER.map((tab) => (
-                <SidebarNavItem
-                  count={unread?.[tab] || undefined}
-                  go={{ tab }}
-                  key={tab}
-                  label={TABS[tab].label}
-                  marker={<TabDot tab={tab} />}
-                />
-              ))}
-              {page?.labels.map((label) => (
-                <SidebarNavItem
-                  active={
-                    view !== null &&
-                    isLabelView(view) &&
-                    view.label === label.id
-                  }
-                  count={page.labelUnreadCounts[label.id] || undefined}
-                  go={{ label: label.id }}
-                  key={label.id}
-                  label={label.name}
-                  marker={<LabelDot color={label.color} />}
-                />
-              ))}
-            </SidebarMenu>
-          </div>
-          {page?.rescue ? (
+          <div className="-mx-2 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-2">
             <SidebarMenu>
               <SidebarNavItem
-                active={view !== null && isInFolder(view, "rescue")}
-                count={page.rescue}
+                active={view !== null && isTabView(view)}
+                count={unread?.needs_reply || undefined}
                 countTone="muted"
-                go={{ folder: "rescue" }}
-                label="Possibly not spam"
-                marker={<ShieldCheckIcon />}
+                go={{ tab: "needs_reply" }}
+                label="Inbox"
+                marker={<TrayIcon />}
+              />
+              <SidebarNavItem
+                active={view !== null && isInFolder(view, "drafts")}
+                count={page?.drafts || undefined}
+                countTone="brand"
+                go={{ folder: "drafts" }}
+                label="Drafts"
+                marker={<NotepadIcon />}
+              />
+              <SidebarNavItem
+                active={view !== null && isScheduledView(view)}
+                count={scheduled || undefined}
+                countTone="muted"
+                go={SCHEDULED_VIEW}
+                label="Scheduled"
+                marker={<ClockIcon />}
               />
             </SidebarMenu>
-          ) : null}
+            <div className="flex flex-col gap-px">
+              <p className="px-2 pb-1.5 text-ink-faint text-xs leading-4">
+                Views
+              </p>
+              <SidebarMenu>
+                {TAB_ORDER.map((tab) => (
+                  <SidebarNavItem
+                    count={unread?.[tab] || undefined}
+                    go={{ tab }}
+                    key={tab}
+                    label={TABS[tab].label}
+                    marker={<TabDot tab={tab} />}
+                  />
+                ))}
+                {page?.labels.map((label) => (
+                  <SidebarNavItem
+                    active={
+                      view !== null &&
+                      isLabelView(view) &&
+                      view.label === label.id
+                    }
+                    count={page.labelUnreadCounts[label.id] || undefined}
+                    go={{ label: label.id }}
+                    key={label.id}
+                    label={label.name}
+                    marker={<LabelDot color={label.color} />}
+                  />
+                ))}
+              </SidebarMenu>
+            </div>
+            {page?.rescue ? (
+              <SidebarMenu>
+                <SidebarNavItem
+                  active={view !== null && isInFolder(view, "rescue")}
+                  count={page.rescue}
+                  countTone="muted"
+                  go={{ folder: "rescue" }}
+                  label="Possibly not spam"
+                  marker={<ShieldCheckIcon />}
+                />
+              </SidebarMenu>
+            ) : null}
+          </div>
           <SidebarUser active={view === null} user={user} />
         </div>
       </Sidebar>
