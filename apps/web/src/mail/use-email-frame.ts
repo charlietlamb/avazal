@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   cachedFrameSize,
   type FrameSize,
+  fitZoom,
   framedWidth,
   rememberFrameSize,
 } from "@/mail/frame-sizes";
@@ -107,8 +108,13 @@ export function useEmailFrame({
     }
     const width = available();
     const naturalWidth = naturalWidthOf(document);
+    const frameWidth = framed
+      ? framedWidth(width, naturalWidth, PAPER_MIN_WIDTH, padding)
+      : width;
+    const zoom = fitZoom(naturalWidth, frameWidth);
+    document.documentElement.style.zoom = zoom === 1 ? "" : String(zoom);
     const previous = frame.style.width;
-    frame.style.width = `${framed ? framedWidth(width, naturalWidth, PAPER_MIN_WIDTH, padding) : width}px`;
+    frame.style.width = `${frameWidth}px`;
     const height = document.documentElement.scrollHeight;
     frame.style.width = previous;
     const size = { height, naturalWidth };

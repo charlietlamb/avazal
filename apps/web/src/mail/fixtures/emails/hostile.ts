@@ -298,7 +298,7 @@ javascript:alert(6)">Leading newline</a></li>
       ],
       folded: [],
       quoted: false,
-      absent: ["position:fixed", "position:sticky"],
+      absent: ["position:fixed", "position:sticky", "100vh"],
     },
   },
   {

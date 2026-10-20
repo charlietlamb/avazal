@@ -9,6 +9,7 @@ const ESTIMATE_WIDTH = 640;
 const MIN_ESTIMATE = 3 * LINE_HEIGHT;
 const MAX_ESTIMATE = 1200;
 const MAX_CACHED = 500;
+const MIN_FIT_ZOOM = 0.75;
 
 const sizes = new Map<string, FrameSize>();
 
@@ -51,3 +52,8 @@ export const framedWidth = (
   minWidth: number,
   padding: number
 ) => Math.min(available - padding * 2, Math.max(minWidth, naturalWidth));
+
+export const fitZoom = (naturalWidth: number, width: number) =>
+  naturalWidth <= width || width <= 0
+    ? 1
+    : Math.max(MIN_FIT_ZOOM, width / naturalWidth);
