@@ -64,12 +64,14 @@ export const errorActionRun = (
 };
 
 export const presentToast = (shown: ErrorToast, retry?: () => void) => {
+  if (shown.details) {
+    console.error(`${shown.title} (${shown.details})`);
+  }
   const run = errorActionRun(shown.action, retry);
   notifyError({
     id: shown.id,
     title: shown.title,
     description: shown.description ?? undefined,
-    details: shown.details ?? undefined,
     action:
       run && shown.action
         ? { label: ACTION_LABELS[shown.action], onClick: run }

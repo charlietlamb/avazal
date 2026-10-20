@@ -50,8 +50,6 @@ export function Toaster({ ...props }: ToasterProps) {
           content: "flex min-w-0 flex-1 flex-col gap-0.5",
           title: "font-medium text-[13px] text-ink leading-[18px]",
           description: "whitespace-pre-line text-xs text-ink-muted! leading-4",
-          cancelButton:
-            "-my-0.5 h-6 shrink-0 cursor-pointer self-center rounded-sm px-2 font-medium text-xs text-ink-muted transition-colors duration-150 hover:bg-selected hover:text-ink focus-visible:outline-2 focus-visible:outline-ring",
           actionButton:
             "-my-0.5 h-6 shrink-0 cursor-pointer self-center rounded-sm px-2 font-medium text-xs text-brand-text transition-colors duration-150 hover:bg-brand/8 focus-visible:outline-2 focus-visible:outline-ring",
         },

@@ -29,7 +29,9 @@ export function RouteError({ error, reset }: ErrorComponentProps) {
       }
       description={shown.description}
       detail={
-        import.meta.env.DEV && error instanceof Error ? error.message : null
+        import.meta.env.DEV && error instanceof Error
+          ? error.message
+          : shown.details && `Reference ${shown.details}`
       }
       title={shown.title}
     />

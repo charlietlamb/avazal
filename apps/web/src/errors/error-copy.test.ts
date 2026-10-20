@@ -3,7 +3,7 @@ import { connectToast, signInToast } from "@/errors/connect-copy";
 import { errorToast, inlineErrorCopy } from "@/errors/error-copy";
 
 describe("errorToast", () => {
-  test("keeps the trace id out of the copy and behind Copy details", () => {
+  test("keeps the trace id out of the copy and in the details", () => {
     expect(
       errorToast({ _tag: "ServerError", message: null, traceId: "trace-1" })
     ).toEqual({

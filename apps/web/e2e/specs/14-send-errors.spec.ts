@@ -68,9 +68,6 @@ test("sending from a mailbox that needs reconnecting shows one Reconnect toast a
       toast.getByRole("button", { name: "Reconnect Gmail" })
     ).toBeVisible();
     await expect(toast).not.toContainText("ReconnectRequired");
-    await expect(
-      toast.getByRole("button", { name: "Copy details" })
-    ).toBeVisible();
     await expect(page.getByPlaceholder("What's this about?")).toHaveValue(
       subject
     );
