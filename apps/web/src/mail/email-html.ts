@@ -19,6 +19,7 @@ export interface EmailTheme {
   readonly ink: string;
   readonly link: string;
   readonly muted: string;
+  readonly quiet: string;
 }
 
 export type { EmailSurface } from "@/mail/email-surface";
@@ -135,6 +136,7 @@ body :where(div,p,span,font,a,b,strong,i,em,u,s,small,big,li,ul,ol,dl,dt,dd,td,t
 body a[href],body a[href] *{color:${theme.link}!important;text-decoration:underline;text-underline-offset:2px}
 body :is(pre,code,kbd,samp,tt),body :is(pre,code,kbd,samp,tt) *{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace!important;font-size:13px!important}
 body,body :where(p,div,li,dd,dt,td,th,blockquote,h1,h2,h3,h4,h5,h6,pre){unicode-bidi:plaintext}
+body :is(.gmail_signature,.gmail_signature_prefix,.moz-signature,[id=Signature],blockquote,.yahoo_quoted,.moz-cite-prefix),body :is(.gmail_signature,.gmail_signature_prefix,.moz-signature,[id=Signature],blockquote,.yahoo_quoted,.moz-cite-prefix) *{color:${theme.quiet}!important}
 body hr{height:0!important;border:0!important;border-top:1px solid ${theme.muted}!important}
 body :is(blockquote,.yahoo_quoted){margin:0!important;padding:0 0 0 14px!important;border:0!important;border-left:2px solid ${theme.muted}!important}`;
 

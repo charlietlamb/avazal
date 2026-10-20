@@ -3,7 +3,13 @@ import { JSDOM } from "jsdom";
 import { emailDocument } from "@/mail/email-html";
 import { useDom } from "@/mail/fixtures/dom";
 
-const THEME = { fontUrl: "f.woff2", ink: "#111", link: "#000", muted: "#999" };
+const THEME = {
+  fontUrl: "f.woff2",
+  ink: "#111",
+  link: "#000",
+  muted: "#999",
+  quiet: "#666",
+};
 
 const bodyOf = (html: string) =>
   new JSDOM(
