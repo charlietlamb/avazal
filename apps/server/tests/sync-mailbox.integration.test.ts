@@ -413,7 +413,7 @@ it.live(WorkerHarness, 60_000)("WorkerLive with a Gmail draft reply", (it) => {
             .select({
               snippet: mailThread.snippet,
               lastMessageAt: mailThread.lastMessageAt,
-              messages: sql<number>`(SELECT count(*)::int FROM ${mailMessage} WHERE ${mailMessage.threadId} = ${mailThread.id})`,
+              messages: sql<number>`(SELECT count(*)::int FROM mail_messages m WHERE m.thread_id = mail_threads.id)`,
             })
             .from(mailThread)
             .where(
