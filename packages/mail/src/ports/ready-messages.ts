@@ -5,6 +5,9 @@ import type { MailMessageId } from "../domain/events";
 import type { Priority } from "./mail-provider";
 
 export interface ReadyMessagesShape {
+  readonly backfillCompleted: (
+    accountId: MailAccountId
+  ) => Effect.Effect<void, Transient>;
   readonly notify: (
     accountId: MailAccountId,
     messageIds: readonly MailMessageId[],
@@ -21,6 +24,7 @@ export class ReadyMessages extends Context.Tag("@avazal/mail/ReadyMessages")<
 export const ReadyMessagesNoop = Layer.succeed(
   ReadyMessages,
   ReadyMessages.of({
+    backfillCompleted: () => Effect.void,
     notify: () => Effect.void,
     sweep: () => Effect.succeed(0),
   })

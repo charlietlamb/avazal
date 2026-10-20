@@ -318,3 +318,53 @@ it.live(harness(slow), 120_000)("first-run import under load", (it) => {
       }).pipe(Effect.scoped)
   );
 });
+
+const paged = makeJevMemory(answers);
+
+it.live(harness(paged), 120_000)("first-run import past page one", (it) => {
+  it.effect(
+    "drafts for the last day once the sender's history lands on a later page",
+    () =>
+      Effect.gen(function* () {
+        paged.reset();
+        const fake = yield* GmailFake;
+        const now = yield* Clock.currentTimeMillis;
+        yield* fake.deliver({
+          from: `Owner <${fake.emailAddress}>`,
+          to: "Pat <pat@client.test>",
+          subject: "Catch up",
+          text: "Talk soon.",
+          labelIds: ["SENT"],
+          internalDate: now - 20 * DAY_MS,
+        });
+        for (let index = 0; index < 110; index += 1) {
+          yield* fake.deliver({
+            from: "News <news@letters.test>",
+            to: fake.emailAddress,
+            subject: `Digest ${index}`,
+            text: "This week in news.",
+            headers: { "List-Unsubscribe": "<https://letters.test/u>" },
+            internalDate: now - 3 * HOUR_MS - index * HOUR_MS,
+          });
+        }
+        yield* fake.deliver({
+          from: "Pat <pat@client.test>",
+          to: fake.emailAddress,
+          subject: "Ask Pat",
+          text: "Could you review this and get back to me?",
+          internalDate: now - 2 * HOUR_MS,
+        });
+        const signedUp = yield* signUpWithSession("paged");
+        yield* enableDrafts("paged");
+        const { accountId } = yield* linkGmail("paged", signedUp);
+
+        const drafted = yield* eventually(
+          draftedSubjects(accountId),
+          (rows) => rows.length > 0,
+          60_000
+        );
+
+        expect(drafted.map((row) => row.subject)).toEqual(["Ask Pat"]);
+      }).pipe(Effect.scoped)
+  );
+});

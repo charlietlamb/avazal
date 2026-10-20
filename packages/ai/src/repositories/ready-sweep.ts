@@ -17,6 +17,22 @@ export interface SweepWindow {
   readonly syncedBefore: Date;
 }
 
+export const recentInbound = (db: Db, accountId: string, since: Date) =>
+  db
+    .select({ messageId: mailMessage.id })
+    .from(mailMessage)
+    .where(
+      and(
+        eq(mailMessage.accountId, accountId),
+        eq(mailMessage.needsBody, false),
+        gt(mailMessage.internalDate, since),
+        isInbound(mailMessage.providerLabels),
+        outsideSpamAndTrash(mailMessage.providerLabels)
+      )
+    )
+    .orderBy(desc(mailMessage.internalDate))
+    .then((rows) => rows.map((row) => row.messageId));
+
 export const unclassifiedReady = (db: Db, window: SweepWindow) =>
   db
     .select({ accountId: mailMessage.accountId, messageId: mailMessage.id })

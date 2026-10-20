@@ -29,7 +29,11 @@ import {
   storedFacts,
   threadMessages,
 } from "./message-facts";
-import { type SweepWindow, unclassifiedReady } from "./ready-sweep";
+import {
+  recentInbound,
+  type SweepWindow,
+  unclassifiedReady,
+} from "./ready-sweep";
 import {
   accountOrganization,
   latestInboundFromSender,
@@ -84,6 +88,10 @@ export interface AiStoreShape {
     accountId: string,
     senderEmail: string
   ) => Effect.Effect<SenderOverride | null>;
+  readonly recentInbound: (
+    accountId: MailAccountId,
+    since: Date
+  ) => Effect.Effect<readonly MailMessageId[]>;
   readonly rescueThreads: (
     organizationId: string,
     now: Date,
@@ -252,6 +260,11 @@ export const AiStoreLive = Layer.effect(
         query("mailboxes", () =>
           inboxMailboxes(db, organizationId, sortSince)
         ).pipe(Effect.annotateLogs({ organizationId })),
+      recentInbound: (accountId, since) =>
+        query("recentInbound", () => recentInbound(db, accountId, since)).pipe(
+          Effect.map((ids) => ids.map((id) => toMailMessageId(id))),
+          Effect.annotateLogs({ accountId })
+        ),
       unclassifiedReady: (window) =>
         query("unclassifiedReady", () => unclassifiedReady(db, window)).pipe(
           Effect.map((rows) =>

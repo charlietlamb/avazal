@@ -172,6 +172,7 @@ const CrashingNotify = Layer.effect(
       notify: () =>
         Effect.fail(new Transient({ reason: "crashed before enqueue" })),
       sweep: live.sweep,
+      backfillCompleted: live.backfillCompleted,
     })
   )
 ).pipe(Layer.provide(ReadyMessagesLive));
