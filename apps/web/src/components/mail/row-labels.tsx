@@ -7,7 +7,7 @@ export function RowLabels({
   readonly labels: readonly SmartLabel[];
 }) {
   if (labels.length === 0) {
-    return null;
+    return <span aria-hidden className="w-1.5 shrink-0" />;
   }
   const names = labels.map((label) => label.name).join(", ");
   return (

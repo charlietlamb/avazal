@@ -1,6 +1,7 @@
 import type { ComposeDraft } from "@avazal/schema/mail-ai";
 import { tagVariants } from "@avazal/ui/lib/tag-variants";
 import { ListRow } from "@/components/mail/list-row";
+import { RowLabels } from "@/components/mail/row-labels";
 import { composeInput } from "@/mail/compose-saver";
 import { summarizeCompose } from "@/mail/compose-summary";
 import { listTime } from "@/mail/mail-time";
@@ -40,6 +41,7 @@ export function ComposeDraftRow({
           >
             Draft
           </span>
+          <RowLabels labels={[]} />
           <span className="min-w-10 text-right text-ink-muted text-xs tabular-nums leading-4">
             {listTime(draft.updatedAt, now)}
           </span>
