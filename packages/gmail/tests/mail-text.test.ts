@@ -15,7 +15,7 @@ describe("snippetText", () => {
     ["You&#39;ll find &quot;insights&quot;", 'You\'ll find "insights"'],
     ["Q&amp;A: Pricing &lt;&gt; Packaging", "Q&A: Pricing <> Packaging"],
     ["Visa &bull;&bull;&bull;&bull; 4242", "Visa •••• 4242"],
-    ["caf&#xE9; &#233;t&eacute;", "café ét&eacute;"],
+    ["caf&#xE9; &#233;t&eacute;", "café été"],
     ["emoji &#128075; hi", "emoji 👋 hi"],
     ["a&nbsp;&nbsp;b  \n c", "a b c"],
     ["AT&T stays & so does &unknown;", "AT&T stays & so does &unknown;"],

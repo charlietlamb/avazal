@@ -21,6 +21,7 @@ const MAX_INLINE_BYTES = 4_000_000;
 const CID_REFERENCE = /cid:([^"'\s)>]+)/gi;
 const ANGLE_BRACKETS = /^<|>$/g;
 const ATTACHMENT_DISPOSITION = /^\s*attachment/i;
+const IMAGE_TAG = /<img\b/i;
 
 const headerOf = (part: MessagePart, name: string) =>
   part.headers?.find((header) => header.name.toLowerCase() === name)?.value;
@@ -33,6 +34,10 @@ const parameterOf = (value: string, name: string) =>
 const contentType = (part: MessagePart) =>
   headerOf(part, "content-type") ?? part.mimeType;
 
+const META_CHARSET = /<meta[^>]+charset\s*=\s*["']?\s*([\w.:-]+)/i;
+const SNIFF_BYTES = 2048;
+const UTF8 = new TextDecoder("utf-8", { fatal: true });
+
 const decodeCharset = (bytes: Buffer, charset: string) => {
   try {
     return new TextDecoder(charset).decode(bytes);
@@ -43,13 +48,33 @@ const decodeCharset = (bytes: Buffer, charset: string) => {
   }
 };
 
-const decoded = (part: MessagePart) =>
-  part.body?.data === undefined
-    ? undefined
-    : decodeCharset(
-        Buffer.from(part.body.data, "base64url"),
-        parameterOf(contentType(part), "charset") ?? "utf-8"
-      );
+const decodeUndeclared = (bytes: Buffer, type: string) => {
+  const declared =
+    type === "text/html"
+      ? META_CHARSET.exec(
+          bytes.subarray(0, SNIFF_BYTES).toString("latin1")
+        )?.[1]
+      : undefined;
+  if (declared !== undefined) {
+    return decodeCharset(bytes, declared);
+  }
+  try {
+    return UTF8.decode(bytes);
+  } catch {
+    return decodeCharset(bytes, "windows-1252");
+  }
+};
+
+const decoded = (part: MessagePart, type: string) => {
+  if (part.body?.data === undefined) {
+    return;
+  }
+  const bytes = Buffer.from(part.body.data, "base64url");
+  const charset = parameterOf(contentType(part), "charset");
+  return charset === undefined
+    ? decodeUndeclared(bytes, type)
+    : decodeCharset(bytes, charset);
+};
 
 const isAttachment = (part: MessagePart) =>
   (part.filename ?? "") !== "" ||
@@ -70,7 +95,7 @@ const textAsHtml = (text: string) =>
   `<div style="white-space:pre-wrap">${escapeHtml(text)}</div>`;
 
 const leaf = (part: MessagePart, type: string): Rendered => {
-  const content = decoded(part);
+  const content = decoded(part, type);
   if (content === undefined) {
     return NOTHING;
   }
@@ -79,10 +104,20 @@ const leaf = (part: MessagePart, type: string): Rendered => {
     : { html: undefined, text: plainText(content, flowedOptions(part)) };
 };
 
-const alternatives = (options: readonly Rendered[]): Rendered => ({
-  html: options.findLast((option) => option.html !== undefined)?.html,
-  text: options.findLast((option) => option.text !== undefined)?.text,
-});
+const isEmptyHtml = (html: string) =>
+  htmlText(html) === "" && !IMAGE_TAG.test(html);
+
+const alternatives = (options: readonly Rendered[]): Rendered => {
+  const html = options.findLast((option) => option.html !== undefined)?.html;
+  const text = options.findLast((option) => option.text !== undefined)?.text;
+  return {
+    html:
+      html !== undefined && text !== undefined && isEmptyHtml(html)
+        ? undefined
+        : html,
+    text,
+  };
+};
 
 const combined = (sections: readonly Rendered[]): Rendered => {
   const present = sections.filter(
