@@ -1,9 +1,11 @@
 import type { DomainHealth } from "@avazal/schema/deliverability";
+import { Button } from "@avazal/ui/components/button";
 import { EmptyState } from "@avazal/ui/components/empty-state";
 import { useQuery } from "@tanstack/react-query";
 import { DomainHealthBlock } from "@/components/settings/sending-health/domain-health-block";
 import { SettingsQueryState } from "@/components/settings/settings-query-state";
 import { SettingsSection } from "@/components/settings/settings-section";
+import { startGmailConnect } from "@/errors/show-error-toast";
 import { PLACEHOLDER_HEALTH } from "@/settings/health-placeholder";
 import { sendingHealthQuery } from "@/settings/settings-queries";
 import { usePermissionResult } from "@/settings/use-permission-result";
@@ -65,6 +67,11 @@ export function SendingHealthSection() {
         {(domains) =>
           domains.length === 0 ? (
             <EmptyState
+              action={
+                <Button onClick={startGmailConnect} size="mail" variant="brand">
+                  Connect Gmail
+                </Button>
+              }
               description="Connect Gmail and Avazal checks the domain you send from."
               title="No sending domains yet"
             />
