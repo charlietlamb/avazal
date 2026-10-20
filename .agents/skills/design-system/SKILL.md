@@ -1,0 +1,15 @@
+---
+name: design-system
+description: Avazal's visual rules for the web app. Use before any UI work in apps/web or packages/ui, including new screens, restyles, pills, buttons, rows, chips, avatars, empty states, toasts and skeletons, or when asked whether something matches the design.
+---
+
+# Design system
+
+Read `DESIGN.md` at the repo root before you change any UI. It is the source of truth for tokens, type, spacing, radii and component rules, and it names the file that implements each rule.
+
+- Reuse what it lists before adding markup: `SettingsRow` lanes, `StatusPill`, `tagVariants`, `RecordTable`, `EmptyState`, `PaneMessage`, `Disclosure`, `ContactAvatar`.
+- Use tokens from `packages/ui/src/styles/theme.css`. Never raw hex or Tailwind palette colors in app code.
+- Read values from Paper with `get_jsx` and `get_computed_styles`, never from screenshots.
+- Loading states follow the `no-layout-shift` skill.
+- When you add or change a shared component, update `DESIGN.md` in the same change.
+- Preview new states on a dev route (`/dev/sending-health`, `/dev/labels`, `/dev/drafts`, `/dev/mail`) in light and dark before wiring real data.
