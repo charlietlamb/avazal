@@ -19,26 +19,40 @@ const FORWARDED = /^-{2,}\s*Forwarded message\s*-{2,}$/i;
 
 const trimEdges = (text: string) => text.replace(BLANK_EDGES, "");
 
-const isQuoteStart = (lines: readonly string[], index: number) => {
-  const line = (lines[index] ?? "").trim();
-  const next = (lines[index + 1] ?? "").trim();
-  if (QUOTED.test(line) || ATTRIBUTION.test(line)) {
-    return true;
-  }
-  if (ATTRIBUTION_START.test(line) && ATTRIBUTION_END.test(next)) {
-    return true;
-  }
-  if (ORIGINAL_MESSAGE.test(line) || OUTLOOK_RULE.test(line)) {
-    return true;
-  }
-  return OUTLOOK_FROM.test(line) && OUTLOOK_FIELD.test(next);
-};
+const lineAt = (lines: readonly string[], index: number) =>
+  (lines[index] ?? "").trim();
 
-const isTrailingQuote = (lines: readonly string[], index: number) =>
-  !QUOTED.test((lines[index] ?? "").trim()) ||
+const onlyQuotedFrom = (lines: readonly string[], index: number) =>
   lines
     .slice(index)
     .every((line) => line.trim() === "" || QUOTED.test(line.trim()));
+
+const nextFilled = (lines: readonly string[], index: number) =>
+  lines
+    .slice(index)
+    .find((line) => line.trim() !== "")
+    ?.trim() ?? "";
+
+const isQuoteStart = (lines: readonly string[], index: number) => {
+  const line = lineAt(lines, index);
+  const next = lineAt(lines, index + 1);
+  if (QUOTED.test(line)) {
+    return onlyQuotedFrom(lines, index);
+  }
+  if (ATTRIBUTION.test(line)) {
+    return onlyQuotedFrom(lines, index + 1);
+  }
+  if (ATTRIBUTION_START.test(line) && ATTRIBUTION_END.test(next)) {
+    return onlyQuotedFrom(lines, index + 2);
+  }
+  if (OUTLOOK_RULE.test(line)) {
+    return OUTLOOK_FROM.test(nextFilled(lines, index + 1));
+  }
+  return (
+    ORIGINAL_MESSAGE.test(line) ||
+    (OUTLOOK_FROM.test(line) && OUTLOOK_FIELD.test(next))
+  );
+};
 
 const orNull = (text: string) => (text === "" ? null : text);
 
@@ -46,9 +60,7 @@ export const splitMessageText = (text: string): MessageText => {
   const lines = trimEdges(text.replace(LINE_ENDINGS, "\n")).split("\n");
   const forwardAt = lines.findIndex((line) => FORWARDED.test(line.trim()));
   const searched = forwardAt === -1 ? lines : lines.slice(0, forwardAt);
-  const quoteAt = searched.findIndex(
-    (_, index) => isQuoteStart(lines, index) && isTrailingQuote(lines, index)
-  );
+  const quoteAt = searched.findIndex((_, index) => isQuoteStart(lines, index));
   const own = quoteAt <= 0 ? lines : lines.slice(0, quoteAt);
   const quoted = quoteAt <= 0 ? [] : lines.slice(quoteAt);
   const signatureAt = own.findIndex((line) => SIGNATURE.test(line));

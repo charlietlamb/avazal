@@ -1,4 +1,6 @@
 import DOMPurify from "dompurify";
+import { cleanStyles } from "@/mail/email-css";
+import { foldQuotes } from "@/mail/email-quotes";
 import {
   type EmailSurface,
   isTrackingImage,
@@ -37,59 +39,14 @@ const FORBID_TAGS = [
   "iframe",
   "input",
   "link",
-  "meta",
   "object",
   "select",
   "textarea",
 ];
-const QUOTE_SELECTOR = [
-  ".gmail_quote",
-  "blockquote[type='cite']",
-  "#divRplyFwdMsg",
-  "#appendonsend",
-  ".yahoo_quoted",
-  "#mail-editor-reference-message-container",
-  "div[style*='border-top:solid #E1E1E1']",
-  "div[style*='border-top: solid #E1E1E1']",
-  "div[style*='border-top:solid #B5C4DF']",
-].join(",");
-const FORWARD_MARKER = /^\s*-{2,}\s*Forwarded message/i;
 const REMOTE = /^\s*(?:https?:)?\/\//i;
 const REMOTE_URL = /url\(\s*(['"]?)\s*(?:https?:)?\/\/[^)]*\)/gi;
-const CSS_IMPORT = /@import[^;]+;?/gi;
 const STYLE_BLOCK = /(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi;
 const COMMENT_FENCE = /<!--|-->/g;
-
-const isForward = (element: Element) =>
-  element.classList.contains("gmail_quote") &&
-  FORWARD_MARKER.test(
-    element.querySelector(".gmail_attr")?.textContent ?? element.textContent
-  );
-
-const quoteStart = (root: Element) =>
-  [...root.querySelectorAll(QUOTE_SELECTOR)].find(
-    (element) => !isForward(element)
-  );
-
-const isTrailingBlank = (node: ChildNode | null) =>
-  node !== null &&
-  (node.nodeName === "BR" ||
-    (node.nodeType === Node.TEXT_NODE &&
-      (node.textContent ?? "").trim() === ""));
-
-const removeQuoted = (start: Element) => {
-  const parent = start.parentNode;
-  let next = start.nextSibling;
-  while (next !== null) {
-    const after = next.nextSibling;
-    next.remove();
-    next = after;
-  }
-  start.remove();
-  while (parent !== null && isTrailingBlank(parent.lastChild)) {
-    parent.lastChild?.remove();
-  }
-};
 
 const stripRemoteStyles = (css: string) => {
   let blocked = 0;
@@ -149,12 +106,6 @@ const openLinksOutside = (root: Element) => {
   }
 };
 
-const dropImports = (root: Element) => {
-  for (const style of root.querySelectorAll("style")) {
-    style.textContent = (style.textContent ?? "").replace(CSS_IMPORT, "");
-  }
-};
-
 const unfenceStyles = (html: string) =>
   html.replace(
     STYLE_BLOCK,
@@ -176,6 +127,8 @@ body{font-family:"Geist Variable",ui-sans-serif,system-ui,sans-serif;font-size:1
 body *{color:inherit!important;background-color:transparent!important;font-family:inherit!important}
 body :where(div,p,span,font,a,b,strong,i,em,u,s,small,big,li,ul,ol,dl,dt,dd,td,th,blockquote,center,address,cite,code,pre){font-size:inherit!important;line-height:inherit!important}
 body a{color:${theme.link}!important;text-decoration:underline;text-underline-offset:2px}
+body :is(pre,code,kbd,samp,tt),body :is(pre,code,kbd,samp,tt) *{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace!important;font-size:13px!important}
+body,body :where(p,div,li,dd,dt,td,th,blockquote,h1,h2,h3,h4,h5,h6,pre){unicode-bidi:plaintext}
 blockquote{margin:0;padding-left:14px;border-left:2px solid ${theme.muted}}`;
 
 const surfaceCss = (surface: EmailSurface, theme: EmailTheme) => {
@@ -187,31 +140,38 @@ const surfaceCss = (surface: EmailSurface, theme: EmailTheme) => {
     : ":root{color-scheme:dark}";
 };
 
+let purifier: typeof DOMPurify | undefined;
+
+const purify = () => {
+  purifier ??= DOMPurify(window);
+  return purifier;
+};
+
 export const emailDocument = (
   html: string,
   view: EmailView,
   theme: EmailTheme,
   dark: boolean
 ): EmailDocument => {
-  const sanitized = DOMPurify.sanitize(unfenceStyles(html), {
+  const sanitized = purify().sanitize(unfenceStyles(html), {
     WHOLE_DOCUMENT: true,
     RETURN_DOM: true,
     FORBID_TAGS,
-    ADD_TAGS: ["style"],
-    ADD_ATTR: ["target"],
+    ADD_TAGS: ["style", "meta"],
+    ADD_ATTR: ["target", "content"],
   });
   const root =
     sanitized instanceof Element
       ? sanitized
       : document.implementation.createHTMLDocument().documentElement;
-  dropImports(root);
+  cleanStyles(root);
   openLinksOutside(root);
   removeTrackingImages(root);
-  const start = quoteStart(root);
-  if (start !== undefined && !view.showQuoted) {
-    removeQuoted(start);
-  }
+  const hasQuoted = foldQuotes(root, view.showQuoted);
   const surface = surfaceOf(root, dark);
+  for (const meta of root.querySelectorAll("meta")) {
+    meta.remove();
+  }
   const blockedImages = view.showImages ? 0 : blockImages(root);
   const head =
     root.querySelector("head") ??
@@ -227,7 +187,7 @@ export const emailDocument = (
     srcDoc,
     version: `${view.showImages ? "images" : "blocked"}:${view.showQuoted ? "quoted" : "folded"}:${surface}`,
     blockedImages,
-    hasQuoted: start !== undefined,
+    hasQuoted,
     surface,
   };
 };

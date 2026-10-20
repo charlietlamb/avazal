@@ -11,6 +11,16 @@ const BACKGROUND_DECLARATION = /background(?:-color|-image)?\s*:\s*([^;}"]+)/gi;
 const NEUTRAL_BACKGROUND =
   /^(?:none|transparent|inherit|initial|unset|white|#fff|#ffffff|rgba?\(\s*255\s*,\s*255\s*,\s*255\s*(?:,\s*1(?:\.0+)?\s*)?\)|rgba\([^)]*,\s*0(?:\.0+)?\s*\))(?:\s*!important)?$/i;
 const DARK_SCHEME = /prefers-color-scheme\s*:\s*dark/i;
+const HIGHLIGHTS = new Set([
+  "SPAN",
+  "FONT",
+  "MARK",
+  "B",
+  "STRONG",
+  "I",
+  "EM",
+  "U",
+]);
 
 const styleProperty = (element: Element, property: string) =>
   new RegExp(`(?:^|;)\\s*${property}\\s*:\\s*([^;]+)`, "i")
@@ -68,7 +78,8 @@ const isDesigned = (root: Element) => {
         (element.tagName !== "IMG" && hasFixedWidth(element)) ||
         element.hasAttribute("background") ||
         !NEUTRAL_BACKGROUND.test(element.getAttribute("bgcolor") ?? "none") ||
-        coloursBackground(element.getAttribute("style") ?? "")
+        (!HIGHLIGHTS.has(element.tagName) &&
+          coloursBackground(element.getAttribute("style") ?? ""))
     ) ||
     [...root.querySelectorAll("img")].some(isContentImage) ||
     coloursBackground(styleText(root))
