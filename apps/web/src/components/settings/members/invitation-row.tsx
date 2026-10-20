@@ -1,5 +1,6 @@
 import { parseOrganizationRole } from "@avazal/schema/organization";
 import { Button } from "@avazal/ui/components/button";
+import { useState } from "react";
 import { SettingsRow } from "@/components/settings/settings-row";
 import { inviteExpiry } from "@/settings/invite-expiry";
 import { ROLE_LABELS } from "@/settings/member-access";
@@ -14,17 +15,30 @@ export function InvitationRow({
 }) {
   const role = ROLE_LABELS[parseOrganizationRole(invitation.role ?? "member")];
   const expires = inviteExpiry(new Date(invitation.expiresAt), new Date());
+  const [revoking, setRevoking] = useState(false);
+  const revoke = (run: () => Promise<unknown>) => {
+    setRevoking(true);
+    run()
+      .catch(() => undefined)
+      .finally(() => setRevoking(false));
+  };
   return (
     <SettingsRow
       action={
         onRevoke ? (
-          <Button onClick={onRevoke} size="mail" variant="line">
-            Revoke
+          <Button
+            aria-label={`Revoke the invite for ${invitation.email}`}
+            disabled={revoking}
+            onClick={() => revoke(onRevoke)}
+            size="mail"
+            variant="line"
+          >
+            {revoking ? "Revoking…" : "Revoke"}
           </Button>
         ) : undefined
       }
       description={`Invited as ${role} · ${expires}`}
-      title={invitation.email}
+      title={<span className="block truncate">{invitation.email}</span>}
     />
   );
 }

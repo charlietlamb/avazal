@@ -3,7 +3,7 @@ import type {
   SmartLabelId,
   SmartLabelInput,
 } from "@avazal/schema/mail-ai";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import type {
   LabelEditTarget,
@@ -34,8 +34,9 @@ export function useLabelSettings(): {
       refreshed
     );
 
-  const remove = (labelId: SmartLabelId) =>
-    deleteLabel(labelId).then(refreshed);
+  const remove = useMutation({
+    mutationFn: (labelId: SmartLabelId) => deleteLabel(labelId).then(refreshed),
+  });
 
   return {
     labels: labelsState(query.data, query.error),
@@ -46,7 +47,7 @@ export function useLabelSettings(): {
           search: target === null ? {} : { edit: target },
         }),
       preview: previewLabel,
-      remove,
+      remove: remove.mutateAsync,
       retry: () => refreshMail(queryClient),
       save,
     },

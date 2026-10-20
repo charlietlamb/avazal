@@ -34,7 +34,9 @@ export function MemberRow({
         <div className="flex items-center gap-1">
           <MemberRoleSelect
             label={`Role for ${name}`}
-            onChange={(next) => actions.changeRole(member.id, next)}
+            onChange={(next) =>
+              actions.changeRole(member.id, next).catch(() => undefined)
+            }
             options={access.roleOptions}
             role={role}
           />
@@ -48,7 +50,7 @@ export function MemberRow({
           )}
         </div>
       }
-      description={member.user.email}
+      description={<span className="block truncate">{member.user.email}</span>}
       leading={
         <ContactAvatar
           email={member.user.email}

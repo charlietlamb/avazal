@@ -21,8 +21,9 @@ export function AcceptInvite({
 }: {
   readonly invitationId: string;
 }) {
-  const { query, accept, decline, pending, problem } =
+  const { query, accept, accepting, decline, declining, problem } =
     useInvitation(invitationId);
+  const pending = accepting || declining;
   return (
     <main className="flex min-h-svh items-center justify-center bg-background px-4">
       <section className="panel-edge flex w-full max-w-[400px] flex-col gap-6 rounded-panel bg-panel p-6 shadow-panel">

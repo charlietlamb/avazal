@@ -39,7 +39,8 @@ export function useInvitation(invitationId: string) {
     query,
     accept: () => accept.mutate(),
     decline: () => decline.mutate(),
-    pending: accept.isPending || decline.isPending,
+    accepting: accept.isPending,
+    declining: decline.isPending,
     problem: failed ? invitationProblem(failed) : null,
   };
 }

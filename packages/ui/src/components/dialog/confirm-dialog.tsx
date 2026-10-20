@@ -37,7 +37,7 @@ export function ConfirmDialog({
     setPending(true);
     return Promise.resolve()
       .then(onConfirm)
-      .then(onClose)
+      .then(onClose, () => undefined)
       .finally(() => setPending(false));
   }
 
