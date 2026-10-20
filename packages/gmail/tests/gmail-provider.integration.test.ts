@@ -119,6 +119,7 @@ it.layer(ProviderHarness)("GmailProviderLive over GmailFake", (it) => {
         },
       ]);
       expect(rich?.body).toEqual({
+        files: [],
         text: "Rich body",
         html: "<p>Rich body</p>",
       });
@@ -176,6 +177,7 @@ it.layer(ProviderHarness)("GmailProviderLive over GmailFake", (it) => {
 
         expect(fetched?.snippet).toBe("What's new with your data this week?");
         expect(fetched?.body).toEqual({
+          files: [],
           html: '<p>What&#39;s new</p><img src="data:image/png;base64,iVBORw==">',
           text: "What's new",
         });
@@ -488,7 +490,11 @@ it.layer(ProviderHarness)("GmailProviderLive over GmailFake", (it) => {
 
         expect(found).toEqual(Option.some(sent));
         expect(missing).toEqual(Option.none());
-        expect(body?.body).toEqual({ text: "Hi", html: "<p>Hi</p>" });
+        expect(body?.body).toEqual({
+          files: [],
+          text: "Hi",
+          html: "<p>Hi</p>",
+        });
       })
   );
 

@@ -13,7 +13,7 @@ export function ComposeCopyToggles({
   readonly onToggle: (row: CopyRow) => void;
 }) {
   return (
-    <div className="flex shrink-0 items-center gap-1">
+    <div className="flex h-6 shrink-0 items-center gap-1">
       {ROWS.map(({ row, label }) => (
         <button
           aria-pressed={shown[row]}

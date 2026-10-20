@@ -16,6 +16,9 @@ export function MessageAttachment({
 }) {
   const download = useMutation({ mutationFn: downloadReceived });
   const { filename, size } = attachment;
+  const dot = filename.lastIndexOf(".");
+  const stem = dot > 0 ? filename.slice(0, dot) : filename;
+  const extension = dot > 0 ? filename.slice(dot) : "";
   return (
     <li>
       <button
@@ -30,10 +33,11 @@ export function MessageAttachment({
         <FileBadge filename={filename} />
         <span className="min-w-0 flex-1">
           <span
-            className="block truncate text-[13px] text-ink leading-4"
+            className="flex text-[13px] text-ink leading-4"
             title={filename}
           >
-            {filename}
+            <span className="truncate">{stem}</span>
+            <span className="shrink-0">{extension}</span>
           </span>
           <span className="block text-[12px] text-ink-muted tabular-nums leading-4">
             {formatSize(size)}

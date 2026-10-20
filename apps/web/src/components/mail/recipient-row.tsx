@@ -44,9 +44,9 @@ export function RecipientRow({
   };
 
   return (
-    <div className="flex min-h-11 shrink-0 items-center gap-3 border-border border-b py-2.5">
+    <div className="flex min-h-11 shrink-0 items-start gap-3 border-border border-b py-2.5">
       <label
-        className="w-14 shrink-0 text-[13px] text-ink-faint leading-4"
+        className="flex h-6 w-14 shrink-0 items-center text-[13px] text-ink-faint leading-4"
         htmlFor={id}
       >
         {label}
