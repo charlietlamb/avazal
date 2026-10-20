@@ -1,4 +1,5 @@
 import type { ThreadDraftSummary } from "@avazal/schema/mail-ai";
+import { tagVariants } from "@avazal/ui/lib/tag-variants";
 import { draftTagLabel } from "@/mail/draft-body";
 
 const SHOWN = new Set<ThreadDraftSummary["status"]>(["Ready", "Stale"]);
@@ -13,7 +14,7 @@ export function RowDraftTag({
   }
   const label = draftTagLabel(draft.gaps);
   return (
-    <span className="flex h-[18px] shrink-0 items-center gap-1 rounded-[5px] px-1.5 text-[11px] text-ink-muted leading-3 shadow-[inset_0_0_0_1px_var(--ring-line)]">
+    <span className={tagVariants({ className: "text-ink-muted", size: "xs" })}>
       {label.tag}
       {label.gaps ? (
         <>

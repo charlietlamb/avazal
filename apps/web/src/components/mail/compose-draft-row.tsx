@@ -1,4 +1,5 @@
 import type { ComposeDraft } from "@avazal/schema/mail-ai";
+import { tagVariants } from "@avazal/ui/lib/tag-variants";
 import { ListRow } from "@/components/mail/list-row";
 import { composeInput } from "@/mail/compose-saver";
 import { summarizeCompose } from "@/mail/compose-summary";
@@ -31,7 +32,12 @@ export function ComposeDraftRow({
           </span>
         </span>
         <span className="flex shrink-0 items-center gap-2">
-          <span className="flex h-[18px] items-center rounded-[5px] px-1.5 text-[11px] text-brand-text leading-3 shadow-[inset_0_0_0_1px_var(--ring-line)]">
+          <span
+            className={tagVariants({
+              className: "text-brand-text",
+              size: "xs",
+            })}
+          >
             Draft
           </span>
           <span className="min-w-10 text-right text-ink-muted text-xs tabular-nums leading-4">

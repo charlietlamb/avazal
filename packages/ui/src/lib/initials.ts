@@ -1,10 +1,9 @@
 const WHITESPACE = /\s+/;
 
-export function initials(primary: string, fallback = "") {
+export function initials(primary: string, fallback = "", count: 1 | 2 = 2) {
   const source = primary.trim() || fallback;
   const parts = source.split(WHITESPACE).filter(Boolean);
-  if (parts.length >= 2) {
-    return (parts[0][0] + parts[1][0]).toUpperCase();
-  }
-  return source.slice(0, 2).toUpperCase();
+  const letters =
+    parts.length >= 2 ? parts[0][0] + parts[1][0] : source.slice(0, 2);
+  return letters.slice(0, count).toUpperCase();
 }
