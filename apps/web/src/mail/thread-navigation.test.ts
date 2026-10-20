@@ -67,11 +67,15 @@ describe("actionTarget", () => {
     expect(actionTarget("mthr_open", threads, "mthr_b")).toBe("mthr_open");
   });
 
-  test("targets the focused list thread when nothing is open", () => {
+  test("targets the highlighted list thread when nothing is open", () => {
+    expect(actionTarget(null, threads, "mthr_b")).toBe("mthr_b");
+  });
+
+  test("has no target until a row is highlighted", () => {
     expect([
       actionTarget(null, threads, null),
-      actionTarget(null, threads, "mthr_b"),
-    ]).toEqual(["mthr_a", "mthr_b"]);
+      actionTarget(null, threads, "mthr_elsewhere"),
+    ]).toEqual([null, null]);
   });
 
   test("has no target in an empty list", () => {

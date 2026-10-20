@@ -69,7 +69,13 @@ export function useMailCommands({
     navigate(target);
   };
 
-  const target = () => threadTarget(entries, threadId, cursor());
+  const target = () => {
+    const id = threadTarget(entries, threadId, cursor());
+    if (id === null && threadId === null) {
+      point(focused(entries, cursor()));
+    }
+    return id;
+  };
 
   const markDone = () => {
     const done = target();
