@@ -1,0 +1,39 @@
+import { HttpApiEndpoint, HttpApiError, HttpApiGroup } from "@effect/platform";
+import { Schema } from "effect";
+import { Authentication } from "./mail";
+
+export const UsageFeature = Schema.Literal(
+  "emails",
+  "classifications",
+  "drafts"
+);
+export type UsageFeature = typeof UsageFeature.Type;
+
+export const USAGE_FEATURES = UsageFeature.literals;
+
+export const FeatureUsage = Schema.Struct({
+  feature: UsageFeature,
+  used: Schema.Number,
+  limit: Schema.NullOr(Schema.Number),
+});
+export type FeatureUsage = typeof FeatureUsage.Type;
+
+export const BillingPlan = Schema.Struct({
+  id: Schema.String,
+  name: Schema.String,
+});
+export type BillingPlan = typeof BillingPlan.Type;
+
+export const BillingAccount = Schema.Struct({
+  plan: Schema.NullOr(BillingPlan),
+  usage: Schema.Array(FeatureUsage),
+});
+export type BillingAccount = typeof BillingAccount.Type;
+
+export class BillingApi extends HttpApiGroup.make("billing")
+  .add(
+    HttpApiEndpoint.get("account", "/v1/billing")
+      .addSuccess(BillingAccount)
+      .addError(HttpApiError.ServiceUnavailable)
+  )
+  .middleware(Authentication) {}

@@ -24,6 +24,7 @@ import { AuthConfig } from "@avazal/auth/config";
 import { OrganizationSeeder } from "@avazal/auth/organization-seeder";
 import { OrganizationSettingsLive } from "@avazal/auth/organization-settings";
 import { SecretBoxLive } from "@avazal/auth/secret-box";
+import { BillingOff } from "@avazal/billing/billing";
 import { Database } from "@avazal/db/client";
 import { mailAccount, mailEvent, mailSyncState, user } from "@avazal/db/schema";
 import { ANY_HOST, TestDnsResolver } from "@avazal/deliverability/dns-resolver";
@@ -112,7 +113,9 @@ const Infrastructure = Layer.mergeAll(
   TestOutboxQueue,
   TestDnsResolver({ mx: { [ANY_HOST]: ["mx.fake.test"] } }),
   TestAttachmentStore
-).pipe(Layer.provideMerge(Layer.mergeAll(TestDatabase, GmailFakeLive)));
+).pipe(
+  Layer.provideMerge(Layer.mergeAll(TestDatabase, GmailFakeLive, BillingOff))
+);
 
 const jev = makeJevMemory((request) =>
   Object.fromEntries(Object.keys(request.questions).map((key) => [key, 0]))

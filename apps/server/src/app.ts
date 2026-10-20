@@ -2,6 +2,8 @@ import { Auth } from "@avazal/auth";
 import { AuthConfigLive } from "@avazal/auth/config";
 import { OrganizationSeeder } from "@avazal/auth/organization-seeder";
 import { OrganizationSettingsLive } from "@avazal/auth/organization-settings";
+import { AutumnBillingLive } from "@avazal/billing/autumn-billing";
+import { AutumnConfigLive } from "@avazal/billing/autumn-config";
 import { DatabaseLive } from "@avazal/db/client";
 import { DatabaseConfigLive } from "@avazal/db/config";
 import { GooglePostmasterLive } from "@avazal/deliverability/google-postmaster";
@@ -111,6 +113,7 @@ const AppLive = Layer.mergeAll(
     Layer.provideMerge(
       GooglePostmasterLive.pipe(Layer.provide(PostmasterConfigLive))
     ),
+    Layer.provideMerge(AutumnBillingLive.pipe(Layer.provide(AutumnConfigLive))),
     Layer.provideMerge(MailProviderLive)
   )
 ).pipe(Layer.provideMerge(InfrastructureLive));

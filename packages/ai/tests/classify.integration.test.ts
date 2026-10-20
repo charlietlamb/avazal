@@ -1,5 +1,6 @@
 import { expect } from "bun:test";
 import { makeSecretBox, SecretBox } from "@avazal/auth/secret-box";
+import { BillingOff } from "@avazal/billing/billing";
 import { Database } from "@avazal/db/client";
 import { mailEvent, mailSyncState } from "@avazal/db/schema";
 import type { MailAccountId } from "@avazal/mail/account";
@@ -52,6 +53,7 @@ const OwnerAliases = Layer.succeed(
 );
 
 const Harness = ClassifierLive.pipe(
+  Layer.provideMerge(BillingOff),
   Layer.provideMerge(DraftTriggerLive),
   Layer.provideMerge(
     Layer.mergeAll(

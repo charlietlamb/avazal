@@ -39,6 +39,7 @@ describe("menuActions", () => {
       ["Edit your profile", null],
       ["Workspace settings", null],
       ["Invite and manage members", null],
+      ["View plan and usage", null],
       ["Manage connected accounts", null],
       ["Check sending health", null],
       ["Manage sender rules", null],

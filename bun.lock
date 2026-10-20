@@ -27,6 +27,7 @@
       "dependencies": {
         "@avazal/ai": "workspace:*",
         "@avazal/auth": "workspace:*",
+        "@avazal/billing": "workspace:*",
         "@avazal/db": "workspace:*",
         "@avazal/deliverability": "workspace:*",
         "@avazal/email": "workspace:*",
@@ -98,6 +99,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@avazal/auth": "workspace:*",
+        "@avazal/billing": "workspace:*",
         "@avazal/db": "workspace:*",
         "@avazal/ids": "workspace:*",
         "@avazal/jobs": "workspace:*",
@@ -133,6 +135,21 @@
         "effect": "catalog:",
       },
       "devDependencies": {
+        "typescript": "catalog:",
+      },
+    },
+    "packages/billing": {
+      "name": "@avazal/billing",
+      "version": "0.0.0",
+      "dependencies": {
+        "@avazal/schema": "workspace:*",
+        "@effect/platform": "catalog:",
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@avazal/testing": "workspace:*",
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -430,6 +447,8 @@
     "@avazal/ai": ["@avazal/ai@workspace:packages/ai"],
 
     "@avazal/auth": ["@avazal/auth@workspace:packages/auth"],
+
+    "@avazal/billing": ["@avazal/billing@workspace:packages/billing"],
 
     "@avazal/db": ["@avazal/db@workspace:packages/db"],
 

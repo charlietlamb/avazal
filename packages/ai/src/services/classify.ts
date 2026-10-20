@@ -1,4 +1,5 @@
 import { SecretBox, type SecretBoxError } from "@avazal/auth/secret-box";
+import { Billing } from "@avazal/billing/billing";
 import type { Transient } from "@avazal/mail/errors";
 import { SendAs } from "@avazal/mail/send-as";
 import { Classification, type SenderOverride } from "@avazal/schema/mail-ai";
@@ -59,6 +60,7 @@ export const ClassifierLive = Layer.effect(
     const labelStore = yield* LabelStore;
     const drafts = yield* DraftTrigger;
     const sendAs = yield* SendAs;
+    const billing = yield* Billing;
     const services = Context.make(SecretBox, yield* SecretBox).pipe(
       Context.add(Jev, yield* Jev)
     );
@@ -129,6 +131,12 @@ export const ClassifierLive = Layer.effect(
           assignments: outcome.assignments,
           now: yield* now,
         });
+        if (written) {
+          yield* billing.track(
+            { id: loaded.organizationId },
+            "classifications"
+          );
+        }
         return written ? ("classified" as const) : ("unchanged" as const);
       });
 
@@ -178,6 +186,12 @@ export const ClassifierLive = Layer.effect(
           })
         );
         yield* afterClassified(job, loaded);
+        if (written) {
+          yield* billing.track(
+            { id: loaded.organizationId },
+            "classifications"
+          );
+        }
         return written ? ("classified" as const) : ("unchanged" as const);
       });
 

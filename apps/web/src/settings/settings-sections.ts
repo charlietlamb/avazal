@@ -25,6 +25,12 @@ export const SETTINGS_GROUPS = [
         command: "Invite and manage members",
         to: "/settings/members",
       },
+      {
+        id: "billing",
+        label: "Billing",
+        command: "View plan and usage",
+        to: "/settings/billing",
+      },
     ],
   },
   {
