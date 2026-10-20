@@ -4,7 +4,7 @@ import {
   HttpClientResponse,
 } from "@effect/platform";
 import { Duration, Effect, Layer, Record, Redacted, Schedule } from "effect";
-import { Jev, makeJev } from "./jev";
+import { JEV_URL, Jev, makeJev } from "./jev";
 
 export interface JevRequest {
   readonly model: string;
@@ -75,6 +75,7 @@ export const makeJevMemory = (
       apiKey: Redacted.make("jev-memory"),
       model: JEV_MEMORY_MODEL,
       retrySchedule: Schedule.recurs(4),
+      url: JEV_URL,
     })
   ).pipe(Layer.provide(Layer.succeed(HttpClient.HttpClient, client)));
 

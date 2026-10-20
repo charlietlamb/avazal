@@ -63,6 +63,7 @@ export interface JevConfigShape {
   readonly apiKey: Redacted.Redacted<string>;
   readonly model: string;
   readonly retrySchedule: Schedule.Schedule<unknown>;
+  readonly url: string;
 }
 
 export const JEV_RETRY = Schedule.exponential("200 millis").pipe(
@@ -84,7 +85,7 @@ export const makeJev = (config: JevConfigShape) =>
 
     const post = (body: unknown) =>
       Effect.gen(function* () {
-        const request = yield* HttpClientRequest.post(JEV_URL).pipe(
+        const request = yield* HttpClientRequest.post(config.url).pipe(
           HttpClientRequest.bearerToken(Redacted.value(config.apiKey)),
           HttpClientRequest.bodyJson(body)
         );
@@ -142,6 +143,7 @@ export const makeJev = (config: JevConfigShape) =>
 export const JevConfig = Config.all({
   apiKey: Config.redacted("TYPESAFE_API_KEY"),
   model: Config.string("JEV_MODEL").pipe(Config.withDefault("jev-1.13.0")),
+  url: Config.string("TYPESAFE_API_URL").pipe(Config.withDefault(JEV_URL)),
 });
 
 export const JevLive = Layer.effect(
