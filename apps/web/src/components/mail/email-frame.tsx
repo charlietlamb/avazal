@@ -78,8 +78,17 @@ export function EmailFrame({
             sandbox={SANDBOX}
             srcDoc={document.srcDoc}
             style={
-              revealed
-                ? { height: shown?.size.height, colorScheme }
+              revealed && shown
+                ? {
+                    height: shown.size.height,
+                    colorScheme,
+                    ...(shown.size.zoom === 1
+                      ? {}
+                      : {
+                          width: shown.size.layoutWidth,
+                          zoom: shown.size.zoom,
+                        }),
+                  }
                 : { ...HIDDEN, colorScheme }
             }
             title={title}
