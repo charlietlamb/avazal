@@ -2,6 +2,7 @@ import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
 import { toAppError } from "@/errors/app-error";
 import {
   handledInline,
+  isTimedOut,
   makeQueryToastLedger,
   shouldRetryQuery,
 } from "@/errors/error-policy";
@@ -12,7 +13,8 @@ const ledger = makeQueryToastLedger();
 export const queryClient: QueryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      retry: (failures, error) => shouldRetryQuery(failures, toAppError(error)),
+      retry: (failures, error) =>
+        !isTimedOut(error) && shouldRetryQuery(failures, toAppError(error)),
     },
   },
   queryCache: new QueryCache({

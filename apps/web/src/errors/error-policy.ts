@@ -30,6 +30,9 @@ const RETRYABLE: ReadonlySet<AppErrorTag> = new Set([
 
 const MAX_QUERY_RETRIES = 3;
 
+export const isTimedOut = (error: unknown) =>
+  error instanceof DOMException && error.name === "TimeoutError";
+
 export const shouldRetryQuery = (failures: number, error: AppError) =>
   failures < MAX_QUERY_RETRIES && RETRYABLE.has(error._tag);
 

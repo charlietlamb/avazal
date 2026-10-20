@@ -4,6 +4,7 @@ import {
   entersReauth,
   handledInline,
   INLINE_ERRORS,
+  isTimedOut,
   makeQueryToastLedger,
   shouldRetryQuery,
 } from "@/errors/error-policy";
@@ -58,6 +59,13 @@ describe("shouldRetryQuery", () => {
       shouldRetryQuery(0, signedOut),
       shouldRetryQuery(0, notFound),
     ]).toEqual([true, false, false, false]);
+  });
+
+  test("knows a read that timed out", () => {
+    expect([
+      isTimedOut(new DOMException("signal timed out", "TimeoutError")),
+      isTimedOut(new TypeError("Failed to fetch")),
+    ]).toEqual([true, false]);
   });
 });
 
