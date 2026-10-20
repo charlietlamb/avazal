@@ -1,6 +1,7 @@
 import type { ComposeDraft } from "@avazal/schema/mail-ai";
 import type { OutboxId } from "@avazal/schema/outbox";
 import type { ScheduledSend } from "@avazal/schema/outbox-api";
+import { cn } from "@avazal/ui/lib/utils";
 import { ComposePane } from "@/components/mail/compose-pane";
 import { MailSidebar } from "@/components/mail/mail-sidebar";
 import { MailTopBar } from "@/components/mail/mail-top-bar";
@@ -50,10 +51,11 @@ export function MailFrame({
   const listCollapsed = useMailUiSelect((state) => state.listCollapsed);
   const page = inbox.status === "ready" ? inbox.page : null;
   const label = viewLabel(view, page?.labels ?? []);
+  const readerOpen = compose !== null || threadId !== null || sendId !== null;
   return (
     <>
       <MailSidebar page={page} user={user} view={view} />
-      <div className="flex min-w-0 flex-1 flex-col pr-2 pb-2 md:peer-data-[state=collapsed]:pl-2">
+      <div className="flex min-w-0 flex-1 flex-col pr-2 pb-2 max-md:pl-2 md:peer-data-[state=collapsed]:pl-2">
         <MailTopBar
           label={label}
           mailboxes={page?.mailboxes ?? null}
@@ -67,9 +69,7 @@ export function MailFrame({
               inbox={inbox}
               label={label}
               now={now}
-              readerOpen={
-                compose !== null || threadId !== null || sendId !== null
-              }
+              readerOpen={readerOpen}
               scheduled={scheduled}
               selectedId={
                 compose === "new" ? null : (compose ?? threadId ?? sendId)
@@ -77,7 +77,12 @@ export function MailFrame({
               view={view}
             />
           )}
-          <section className="flex min-w-0 flex-1 flex-col">
+          <section
+            className={cn(
+              "flex min-w-0 flex-1 flex-col",
+              !(readerOpen || listCollapsed) && "max-md:hidden"
+            )}
+          >
             {compose === null ? (
               <ReaderPane
                 composeCount={composeDrafts.length}

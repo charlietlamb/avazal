@@ -17,6 +17,14 @@ import {
   viewTitle,
 } from "@/mail/mail-view";
 
+const errorSubject = (view: MailView, label: SmartLabel | null) =>
+  matchView(view, {
+    tab: () => "your inbox",
+    label: () => viewTitle(view, label),
+    folder: () => viewTitle(view, label).toLowerCase(),
+    scheduled: () => "scheduled sends",
+  });
+
 export function ThreadListPane({
   composeDrafts,
   inbox,
@@ -40,7 +48,7 @@ export function ThreadListPane({
   return (
     <aside
       className={cn(
-        "flex w-[320px] shrink-0 flex-col border-border border-r xl:w-[380px]",
+        "flex w-[320px] shrink-0 flex-col border-border border-r max-md:w-full max-md:border-r-0 xl:w-[380px]",
         readerOpen && "max-lg:hidden"
       )}
     >
@@ -52,7 +60,10 @@ export function ThreadListPane({
           scheduled: () => <FolderViewHeader title={viewTitle(view, label)} />,
         })}
       </header>
-      <div className="relative flex min-h-0 flex-1 flex-col overflow-y-auto p-1.5">
+      <div
+        className="relative flex min-h-0 flex-1 flex-col overflow-y-auto p-1.5"
+        key={viewKey(view)}
+      >
         {isScheduledView(view) ? (
           <ScheduledList
             empty={empty}
@@ -67,6 +78,7 @@ export function ThreadListPane({
             inbox={inbox}
             now={now}
             selectedId={selectedId}
+            title={errorSubject(view, label)}
             viewKey={viewKey(view)}
             viewLabelId={isLabelView(view) ? view.label : null}
           />
