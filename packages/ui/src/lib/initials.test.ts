@@ -19,4 +19,8 @@ describe("initials", () => {
     expect(initials("  ", "dan@example.com", 1)).toBe("D");
     expect(initials("", "dan@example.com")).toBe("DA");
   });
+
+  test("letters outside the basic plane stay whole", () => {
+    expect(initials("𐐀lfa", "", 1)).toBe("𐐀");
+  });
 });

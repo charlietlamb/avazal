@@ -5,7 +5,7 @@ export type StatusTone = "ok" | "busy" | "warning" | "error" | "neutral";
 
 const DOT: Record<StatusTone, string> = {
   ok: "bg-success",
-  busy: "animate-pulse bg-ink-faint",
+  busy: "animate-pulse bg-ink-faint motion-reduce:animate-none",
   warning: "bg-warning",
   error: "bg-destructive",
   neutral: "bg-ink-faint",

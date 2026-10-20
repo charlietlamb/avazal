@@ -16,7 +16,7 @@ Reference designs live in Paper: file "Charlie", page "Avazal · Screens". Scree
 
 ## Tokens
 
-`packages/ui/src/styles/theme.css` is the source of truth. `:root` holds light values, `.dark` holds dark values, and `@theme inline` exposes them to Tailwind as `bg-*`, `text-*` and `border-*`. App components use these tokens only. They never use raw hex, `bg-white` or Tailwind palette colors. The shadcn names (`foreground`, `muted-foreground` and so on) map onto the same values for the primitives in `packages/ui/src/components/ui`.
+`packages/ui/src/styles/theme.css` is the source of truth. `:root` holds light values, `.dark` holds dark values, and `@theme inline` exposes them to Tailwind as `bg-*`, `text-*` and `border-*`. App components use these tokens only. They never use raw hex, `bg-white` or Tailwind palette colors. The one exception is the paper surface behind designed HTML email (`email-frame.tsx`), which stays white in both themes. The shadcn names (`foreground`, `muted-foreground` and so on) map onto the same values for the primitives in `packages/ui/src/components/ui`.
 
 ### Ink (text and icons)
 
@@ -56,7 +56,8 @@ Reference designs live in Paper: file "Charlie", page "Avazal · Screens". Scree
 
 | Token | Role |
 |---|---|
-| `brand`, `primary` | The single primary button, the unread marker. |
+| `brand`, `primary` | The single primary button. |
+| `unread` | The unread dot in thread rows. Brighter than `brand` in dark mode. |
 | `brand-text` | Accent text on neutral ground: disclosure links, gap fields. |
 | `success` | Good dot. |
 | `warning` | Watch dot. |
@@ -75,7 +76,7 @@ Reference designs live in Paper: file "Charlie", page "Avazal · Screens". Scree
 | `--shadow-popover` | Popovers, menus, toasts (`packages/ui/src/lib/popup.ts`). |
 | `--shadow-control` | Outlined controls and inputs. |
 
-In-flow settings content never has a shadow.
+In-flow content such as rows, lists and empty states never has a shadow. Controls keep `--shadow-control`.
 
 ## Type scale
 

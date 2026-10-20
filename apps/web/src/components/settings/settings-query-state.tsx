@@ -37,8 +37,11 @@ export function SettingsQueryState<Data>({
     );
   }
   return (
-    <SkeletonScope>
-      <div aria-label={`Loading ${noun}`} role="status">
+    <>
+      <span className="sr-only" role="status">
+        Loading {noun}
+      </span>
+      <SkeletonScope>
         {placeholder ?? (
           <SettingsList>
             {Array.from({ length: rows }, (_, index) => (
@@ -50,7 +53,7 @@ export function SettingsQueryState<Data>({
             ))}
           </SettingsList>
         )}
-      </div>
-    </SkeletonScope>
+      </SkeletonScope>
+    </>
   );
 }

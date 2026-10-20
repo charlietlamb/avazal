@@ -20,13 +20,17 @@ export function PostmasterSetupRow({
   readonly setup: PendingSetup;
 }) {
   const verifying = setup._tag === "Verifying";
-  const latest = useRef(onSetUp);
-  latest.current = onSetUp;
+  const latest = useRef({ busy, onSetUp });
+  latest.current = { busy, onSetUp };
   useEffect(() => {
     if (!verifying) {
       return;
     }
-    const timer = window.setInterval(() => latest.current(), VERIFY_EVERY_MS);
+    const timer = window.setInterval(() => {
+      if (!latest.current.busy) {
+        latest.current.onSetUp();
+      }
+    }, VERIFY_EVERY_MS);
     return () => window.clearInterval(timer);
   }, [verifying]);
   const copy = postmasterCopy(setup);
