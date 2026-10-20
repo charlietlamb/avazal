@@ -269,16 +269,17 @@ test("Dismissing a label with unsaved edits asks first", async ({ page }) => {
   await page.goto("/settings/labels");
   await page.getByRole("button", { name: "Edit Intros" }).click();
   const editor = page.getByRole("dialog", { name: "Edit Intros" });
-  await editor.getByLabel("Name").fill("Introductions");
+  await editor.getByLabel("Name").fill("Intros renamed");
   await page.keyboard.press("Escape");
   const confirm = page.getByRole("alertdialog", { name: "Discard changes?" });
   await expect(confirm).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(confirm).toHaveCount(0);
-  await expect(editor.getByLabel("Name")).toHaveValue("Introductions");
+  await expect(editor.getByLabel("Name")).toHaveValue("Intros renamed");
 
   await page.keyboard.press("Escape");
   await confirm.getByRole("button", { name: DISCARD }).click();
   await expect(editor).toHaveCount(0);
-  await expect(page.getByText("Introductions")).toHaveCount(0);
+  await expect(page.getByText("Intros renamed")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Edit Intros" })).toBeVisible();
 });
