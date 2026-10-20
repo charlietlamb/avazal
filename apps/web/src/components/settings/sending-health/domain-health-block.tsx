@@ -11,16 +11,20 @@ export function DomainHealthBlock({
   health,
   onPostmaster,
   onRecheck,
+  onWarmUp,
   postmasterBusy,
   postmasterFailed,
+  warmUpBusy,
 }: {
   readonly checking: boolean;
   readonly failed: boolean;
   readonly health: DomainHealth;
   readonly onPostmaster: () => void;
   readonly onRecheck: () => void;
+  readonly onWarmUp: (enabled: boolean) => void;
   readonly postmasterBusy: boolean;
   readonly postmasterFailed: boolean;
+  readonly warmUpBusy: boolean;
 }) {
   return (
     <section aria-label={health.domain} className="flex flex-col gap-10">
@@ -33,7 +37,13 @@ export function DomainHealthBlock({
       {HEALTH_GROUPS.map((group) => (
         <HealthGroupList group={group} health={health} key={group.title} />
       ))}
-      <WarmUpGroup ramps={health.ramps} />
+      <WarmUpGroup
+        busy={warmUpBusy}
+        domain={health.domain}
+        enabled={health.warmUp}
+        onToggle={onWarmUp}
+        ramps={health.ramps}
+      />
       <PostmasterGroup
         busy={postmasterBusy}
         failed={postmasterFailed}

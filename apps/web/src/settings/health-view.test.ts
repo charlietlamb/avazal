@@ -27,6 +27,7 @@ const item = (
 const domain = (name: string, items: readonly HealthItem[]): DomainHealth => ({
   domain: name,
   state: "good",
+  warmUp: true,
   items,
   ramps: [],
   suppressed: [],

@@ -18,7 +18,7 @@ function DomainList({
 }: {
   readonly domains: readonly DomainHealth[];
 }) {
-  const { recheck, postmaster } = useSendingHealthActions();
+  const { recheck, postmaster, warmUp } = useSendingHealthActions();
   return (
     <div className="flex flex-col gap-16">
       {domains.map((health) => {
@@ -32,8 +32,14 @@ function DomainList({
             key={health.domain}
             onPostmaster={() => postmaster.mutate(health.domain)}
             onRecheck={() => recheck.mutate(health.domain)}
+            onWarmUp={(enabled) =>
+              warmUp.mutate({ domain: health.domain, enabled })
+            }
             postmasterBusy={settingUp && postmaster.isPending}
             postmasterFailed={settingUp && postmaster.isError}
+            warmUpBusy={
+              warmUp.isPending && warmUp.variables?.domain === health.domain
+            }
           />
         );
       })}
@@ -58,8 +64,10 @@ export function SendingHealthSection() {
             health={PLACEHOLDER_HEALTH}
             onPostmaster={NOOP}
             onRecheck={NOOP}
+            onWarmUp={NOOP}
             postmasterBusy={false}
             postmasterFailed={false}
+            warmUpBusy={false}
           />
         }
         query={query}

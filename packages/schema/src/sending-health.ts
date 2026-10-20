@@ -26,6 +26,9 @@ export const PermissionRequest = Schema.Struct({
 });
 export type PermissionRequest = typeof PermissionRequest.Type;
 
+export const WarmUpRequest = Schema.Struct({ enabled: Schema.Boolean });
+export type WarmUpRequest = typeof WarmUpRequest.Type;
+
 const DomainPath = Schema.Struct({ domain: Schema.String });
 const TimeZoneParams = Schema.Struct({
   timeZone: Schema.optional(Schema.String),
@@ -41,6 +44,14 @@ export class SendingHealthApi extends HttpApiGroup.make("sendingHealth")
     HttpApiEndpoint.post("check", "/v1/mail/sending-health/:domain/check")
       .setPath(DomainPath)
       .setUrlParams(TimeZoneParams)
+      .addSuccess(DomainHealth)
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.post("warmUp", "/v1/mail/sending-health/:domain/warm-up")
+      .setPath(DomainPath)
+      .setUrlParams(TimeZoneParams)
+      .setPayload(WarmUpRequest)
       .addSuccess(DomainHealth)
       .addError(HttpApiError.NotFound)
   )

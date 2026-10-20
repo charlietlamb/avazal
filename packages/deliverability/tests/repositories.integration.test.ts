@@ -164,8 +164,30 @@ it.layer(Repositories)("deliverability repositories", (it) => {
           checkedAt: later,
           firstCheckedAt: now,
           postmaster: null,
+          warmUp: true,
         })
       );
+      const off = yield* domains.setWarmUp(
+        owner.organizationId,
+        "fund.example",
+        false
+      );
+      const missing = yield* domains.setWarmUp(
+        owner.organizationId,
+        "other.example",
+        false
+      );
+      yield* domains.save({ ...first, checkedAt: later });
+      expect(Option.map(off, (domain) => domain.warmUp)).toEqual(
+        Option.some(false)
+      );
+      expect(missing).toEqual(Option.none());
+      expect(
+        Option.map(
+          yield* domains.get(owner.organizationId, "fund.example"),
+          (domain) => domain.warmUp
+        )
+      ).toEqual(Option.some(false));
     })
   );
 });

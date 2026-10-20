@@ -1,7 +1,11 @@
 import type { DomainHealth } from "@avazal/schema/deliverability";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { INLINE_ERRORS } from "@/errors/error-policy";
-import { recheckDomain, setUpPostmaster } from "@/settings/sending-health-api";
+import {
+  recheckDomain,
+  setUpPostmaster,
+  setWarmUp,
+} from "@/settings/sending-health-api";
 import { sendingHealthQuery } from "@/settings/settings-queries";
 
 const replaceDomain =
@@ -28,5 +32,14 @@ export function useSendingHealthActions() {
         replaceDomain(fresh)
       ),
   });
-  return { recheck, postmaster };
+  const warmUp = useMutation({
+    mutationFn: setWarmUp,
+    meta: INLINE_ERRORS,
+    onSuccess: (fresh) =>
+      queryClient.setQueryData(
+        sendingHealthQuery.queryKey,
+        replaceDomain(fresh)
+      ),
+  });
+  return { recheck, postmaster, warmUp };
 }

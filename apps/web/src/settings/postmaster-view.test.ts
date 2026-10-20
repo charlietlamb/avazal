@@ -13,6 +13,7 @@ const postmasterItem: HealthItem = {
 const health = (postmaster: DomainHealth["postmaster"]): DomainHealth => ({
   domain: "fund.example",
   state: "good",
+  warmUp: true,
   items: [postmasterItem],
   ramps: [],
   suppressed: [],

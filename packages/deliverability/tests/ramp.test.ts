@@ -51,20 +51,30 @@ describe("rampSlot", () => {
     ).toEqual(new Date("2026-10-06T08:00:00Z"));
   });
 
-  test("no bursts: a second send waits out the spacing", () => {
+  test("under the day's budget, a send right after another goes now", () => {
     const first = new Date("2026-10-06T10:00:00Z");
     expect(
       rampSlot(
         history({ newContactSends: [first] }),
         new Date("2026-10-06T10:05:00Z")
       )
-    ).toEqual(new Date("2026-10-06T10:24:00Z"));
+    ).toBeUndefined();
   });
 
-  test("evenings and weekends move to the next opening", () => {
-    expect(rampSlot(history(), new Date("2026-10-09T18:30:00Z"))).toEqual(
-      new Date("2026-10-12T08:00:00Z")
-    );
+  test("under the day's budget, evenings and weekends send now", () => {
+    expect(
+      rampSlot(history(), new Date("2026-10-09T18:30:00Z"))
+    ).toBeUndefined();
+  });
+
+  test("over the budget on a Friday evening, the send waits for Monday's opening", () => {
+    const sends = every("2026-10-09T08:00:00Z", 24, 20);
+    expect(
+      rampSlot(
+        history({ newContactSends: sends }),
+        new Date("2026-10-09T18:30:00Z")
+      )
+    ).toEqual(new Date("2026-10-12T08:00:00Z"));
   });
 
   test("the budget grows about 20 percent a week across the week boundary", () => {

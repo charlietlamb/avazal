@@ -24,6 +24,22 @@ export const recheckDomain = async (domain: string) =>
     ).json()
   );
 
+export const setWarmUp = async ({
+  domain,
+  enabled,
+}: {
+  readonly domain: string;
+  readonly enabled: boolean;
+}) =>
+  decodeDomain(
+    await (
+      await request(
+        `/v1/mail/sending-health/${encodeURIComponent(domain)}/warm-up?${zoneQuery()}`,
+        jsonBody("POST", { enabled })
+      )
+    ).json()
+  );
+
 export const setUpPostmaster = async (domain: string) =>
   decodeDomain(
     await (

@@ -79,6 +79,13 @@ export class OutboxApi extends HttpApiGroup.make("outbox")
       .addError(InvalidSendTime)
   )
   .add(
+    HttpApiEndpoint.post("sendNow", "/v1/mail/outbox/:outboxId/send-now")
+      .setPath(OutboxPath)
+      .addSuccess(ScheduledSend)
+      .addError(HttpApiError.NotFound)
+      .addError(AlreadySent)
+  )
+  .add(
     HttpApiEndpoint.get("scheduled", "/v1/mail/outbox")
       .setUrlParams(Schema.Struct({ status: Schema.Literal("scheduled") }))
       .addSuccess(Schema.Array(ScheduledSend))

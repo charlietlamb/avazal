@@ -4,7 +4,11 @@ import { scheduledSend } from "@avazal/mail/outbox-domain";
 import { CurrentSession } from "@avazal/schema/mail";
 import type { OutboxId, RescheduleRequest } from "@avazal/schema/outbox";
 import { Effect } from "effect";
-import { rescheduleFailure, undoFailure } from "./outbox-errors";
+import {
+  rescheduleFailure,
+  sendNowFailure,
+  undoFailure,
+} from "./outbox-errors";
 
 interface OutboxCall {
   readonly path: { readonly outboxId: OutboxId };
@@ -42,5 +46,18 @@ export const rescheduleSend = ({
   }).pipe(
     Effect.catchAll(rescheduleFailure),
     Effect.withSpan("OutboxApi.reschedule"),
+    Effect.annotateLogs({ outboxId: path.outboxId })
+  );
+
+export const sendNowSend = ({ path }: OutboxCall) =>
+  Effect.gen(function* () {
+    const entry = yield* (yield* Outbox).sendNow(
+      yield* CurrentSession,
+      path.outboxId
+    );
+    return scheduledSend(entry);
+  }).pipe(
+    Effect.catchAll(sendNowFailure),
+    Effect.withSpan("OutboxApi.sendNow"),
     Effect.annotateLogs({ outboxId: path.outboxId })
   );

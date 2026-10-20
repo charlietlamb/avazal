@@ -19,6 +19,7 @@ describe("health schemas", () => {
       domain: "fund.example",
       state: "action",
       checkedAt: "2026-10-19T09:00:00.000Z",
+      warmUp: true,
       ramps: [
         {
           mailbox: "ana@fund.example",

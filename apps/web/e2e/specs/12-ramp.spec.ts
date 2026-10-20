@@ -3,6 +3,7 @@ import { openTab } from "../support";
 
 const DAILY_NEW_CONTACTS = 3;
 const SCHEDULED = /^Sends /;
+const SENT = /^Sent to lead/;
 const SEND_TOAST = /^(Sent to lead|Sends )/;
 const WEEK_ONE = /^Week 1 of 6\. Rises to \d+ a day on /;
 
@@ -20,7 +21,7 @@ const sendToNewContact = async (page: Page, index: number) => {
   return (await toast.first().innerText()).trim();
 };
 
-test("Past the daily budget, a new contact is scheduled and Sending health shows the warm-up", async ({
+test("Past the daily budget, a new contact is scheduled, Send now sends it, and Sending health shows the warm-up", async ({
   page,
 }) => {
   const toasts: string[] = [];
@@ -33,6 +34,8 @@ test("Past the daily budget, a new contact is scheduled and Sending health shows
   }
   expect(toasts.some((toast) => SCHEDULED.test(toast))).toBe(true);
   expect(toasts.at(-1)).toMatch(SCHEDULED);
+  await page.getByRole("button", { name: "Send now" }).click();
+  await expect(page.getByText(SENT)).toBeVisible({ timeout: 20_000 });
 
   await page.goto("/settings/sending-health");
   const warmUp = page

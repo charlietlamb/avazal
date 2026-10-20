@@ -27,6 +27,15 @@ export const undoFailure = Match.type<UndoError>().pipe(
   })
 );
 
+export const sendNowFailure = Match.type<
+  Effect.Effect.Error<ReturnType<(typeof Outbox.Service)["sendNow"]>>
+>().pipe(
+  Match.tagsExhaustive({
+    OutboxNotFound: sendMissing,
+    AlreadySent: alreadySent,
+  })
+);
+
 export const rescheduleFailure = Match.type<RescheduleError>().pipe(
   Match.tagsExhaustive({
     OutboxNotFound: sendMissing,

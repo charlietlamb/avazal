@@ -43,7 +43,12 @@ import {
   removeLabel,
   updateLabel,
 } from "./mail/labels";
-import { cancelSend, listScheduledSends, rescheduleSend } from "./mail/outbox";
+import {
+  cancelSend,
+  listScheduledSends,
+  rescheduleSend,
+  sendNowSend,
+} from "./mail/outbox";
 import {
   actOnThread,
   getThread,
@@ -58,6 +63,7 @@ import {
   sendingHealthOverview,
   sendVerdict,
   setUpPostmaster,
+  setWarmUp,
 } from "./settings/sending-health";
 import { gmailPush } from "./webhooks/gmail";
 
@@ -106,6 +112,7 @@ const OutboxLive = HttpApiBuilder.group(AvazalApi, "outbox", (handlers) =>
   handlers
     .handle("cancel", cancelSend)
     .handle("reschedule", rescheduleSend)
+    .handle("sendNow", sendNowSend)
     .handle("scheduled", listScheduledSends)
 );
 
@@ -144,6 +151,7 @@ const SendingHealthLive = HttpApiBuilder.group(
     handlers
       .handle("overview", sendingHealthOverview)
       .handle("check", checkSendingDomain)
+      .handle("warmUp", setWarmUp)
       .handle("postmaster", setUpPostmaster)
       .handle("requestPermission", requestPermission)
       .handle("verdict", sendVerdict)

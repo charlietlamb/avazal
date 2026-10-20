@@ -12,6 +12,7 @@ export interface SendToastView {
     readonly totalMs: number;
   } | null;
   readonly retryAt: Date | null;
+  readonly sendNow: boolean;
   readonly spinning: boolean;
   readonly title: string;
   readonly tone: "busy" | "done" | "scheduled" | "problem";
@@ -19,6 +20,7 @@ export interface SendToastView {
 }
 
 const SETTLED_TOAST_MS = 4000;
+const SCHEDULED_TOAST_MS = 8000;
 
 const STICKY = Number.POSITIVE_INFINITY;
 
@@ -28,6 +30,7 @@ const busy = (title: string, key: string): SendToastView => ({
   key,
   progress: null,
   retryAt: null,
+  sendNow: false,
   spinning: true,
   title,
   tone: "busy",
@@ -56,7 +59,8 @@ export const sendToastView = (
           "scheduled"
         ),
         action: "scheduled",
-        duration: SETTLED_TOAST_MS,
+        duration: SCHEDULED_TOAST_MS,
+        sendNow: true,
         spinning: false,
         tone: "scheduled",
       };

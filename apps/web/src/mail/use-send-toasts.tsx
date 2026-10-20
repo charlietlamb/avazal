@@ -1,21 +1,23 @@
 import type { OutboxId } from "@avazal/schema/outbox";
 import { browserTimeZone } from "@avazal/schema/zoned-time";
 import { dismissNotice, notifyCustom } from "@avazal/ui/lib/notify";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useRef } from "react";
 import { SendToast } from "@/components/mail/send-toast";
 import type { ErrorMeta } from "@/errors/error-policy";
 import { startGmailConnect } from "@/errors/show-error-toast";
 import { useMailNavigate } from "@/mail/mail-navigation";
+import { refreshMail } from "@/mail/mail-queries";
 import type { UndoSend } from "@/mail/mail-state";
 import { SCHEDULED_VIEW } from "@/mail/mail-view";
-import { cancelSend } from "@/mail/outbox-api";
+import { cancelSend, sendNow } from "@/mail/outbox-api";
 import { latestUndoable, type TrackedSend } from "@/mail/send-phase";
 import { type SendToastAction, sendToastView } from "@/mail/send-toast-view";
 import { type SendSnapshot, sendTracker } from "@/mail/send-tracker";
 import { useReopenDraft } from "@/mail/use-reopen-draft";
 
 const UNDO_ERRORS: ErrorMeta = { inlineErrors: ["AlreadySent"] };
+const SEND_NOW_ERRORS: ErrorMeta = { inlineErrors: ["AlreadySent"] };
 
 export function useSendToasts(): UndoSend {
   const navigate = useMailNavigate();
@@ -28,6 +30,16 @@ export function useSendToasts(): UndoSend {
     onSuccess: (restored, outboxId) => {
       sendTracker.undone(outboxId);
       reopen(restored);
+    },
+  });
+
+  const queryClient = useQueryClient();
+  const sendNowMutation = useMutation({
+    mutationFn: sendNow,
+    meta: SEND_NOW_ERRORS,
+    onSuccess: (_moved, outboxId) => {
+      sendTracker.sentNow(outboxId);
+      refreshMail(queryClient);
     },
   });
 
@@ -77,6 +89,11 @@ export function useSendToasts(): UndoSend {
           () => (
             <SendToast
               onAction={(action) => act(send, action)}
+              onSendNow={() => {
+                if (!sendNowMutation.isPending) {
+                  sendNowMutation.mutate(send.outboxId);
+                }
+              }}
               onUndo={() => undoSend(send.outboxId)}
               view={view}
             />

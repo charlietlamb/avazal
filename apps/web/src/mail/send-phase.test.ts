@@ -87,12 +87,16 @@ describe("nextPhase", () => {
       nextPhase(scheduled, { _tag: "WindowClosed" }),
       nextPhase(scheduled, update({ sendAt: AT(7200) })),
       nextPhase(scheduled, update({ status: "sending", attempts: 1 })),
+      nextPhase(scheduled, { _tag: "SentNow" }),
+      nextPhase({ _tag: "Undoable" }, { _tag: "SentNow" }),
     ]).toEqual([
       { _tag: "Undoable" },
       { _tag: "Scheduled" },
       { _tag: "Scheduled" },
       { _tag: "Scheduled" },
       { _tag: "Sending" },
+      { _tag: "Sending" },
+      { _tag: "Undoable" },
     ]);
   });
 
@@ -112,6 +116,7 @@ describe("sendToastView", () => {
       key: "undo",
       progress: { remainingMs: 3000, totalMs: 5000 },
       retryAt: null,
+      sendNow: false,
       spinning: true,
       title: "Sending to Ada Lovelace…",
       tone: "busy",
@@ -170,7 +175,7 @@ describe("sendToastView", () => {
       ["Not sent. Reconnect Gmail", "reconnect", Number.POSITIVE_INFINITY],
       ["Couldn't send to Ada Lovelace", "openDraft", Number.POSITIVE_INFINITY],
       null,
-      ["Sends tomorrow at 8:00 AM", "scheduled", 4000],
+      ["Sends tomorrow at 8:00 AM", "scheduled", 8000],
     ]);
   });
 });

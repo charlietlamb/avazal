@@ -1,4 +1,4 @@
-import { jsonb, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
+import { boolean, jsonb, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 import { organization } from "../auth/organizations";
 import { instant } from "./columns";
 
@@ -13,6 +13,7 @@ export const mailSendingDomain = pgTable(
     postmaster: jsonb("postmaster"),
     checkedAt: instant("checked_at").notNull(),
     firstCheckedAt: instant("first_checked_at").notNull(),
+    warmUp: boolean("warm_up").notNull().default(true),
   },
   (table) => [primaryKey({ columns: [table.organizationId, table.domain] })]
 );
