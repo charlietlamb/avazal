@@ -16,7 +16,12 @@ export type Tab = typeof Tab.Type;
 export const StoredTab = Schema.Literal("needs_reply", "updates", "other");
 export type StoredTab = typeof StoredTab.Type;
 
-export const ClassificationSource = Schema.Literal("override", "rule", "jev");
+export const ClassificationSource = Schema.Literal(
+  "override",
+  "rule",
+  "jev",
+  "fallback"
+);
 export type ClassificationSource = typeof ClassificationSource.Type;
 
 export const SenderOverride = Schema.Union(
