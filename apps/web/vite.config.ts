@@ -9,5 +9,14 @@ export default defineConfig({
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   server: { port: 3005 },
   ssr: { noExternal: [/^@avazal\//] },
-  plugins: [tailwindcss(), tanstackStart(), nitro(), viteReact()],
+  plugins: [
+    tailwindcss(),
+    tanstackStart(),
+    nitro({
+      handlers: [
+        { route: "/v1/mail/image/**", handler: "./src/server/image-proxy.ts" },
+      ],
+    }),
+    viteReact(),
+  ],
 });
