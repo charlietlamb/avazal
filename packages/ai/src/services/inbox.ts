@@ -35,7 +35,7 @@ export interface InboxShape {
     request: SenderOverrideRequest
   ) => Effect.Effect<boolean, Transient>;
   readonly thread: (
-    organizationId: string,
+    viewer: Session,
     threadId: string
   ) => Effect.Effect<ThreadDetail | undefined, SecretBoxError>;
 }
@@ -93,12 +93,9 @@ export const InboxLive = Layer.effect(
       page: (session, view) =>
         Effect.gen(function* () {
           const at = yield* now;
-          const mailboxes = yield* store.mailboxes(
-            session.organizationId,
-            sortSince(at)
-          );
+          const mailboxes = yield* store.mailboxes(session, sortSince(at));
           const labels = yield* labelStore.list(session);
-          const threads = yield* store.inboxThreads(session.organizationId, {
+          const threads = yield* store.inboxThreads(session, {
             sentSince: waitingSince(at),
             sortSince: sortSince(at),
           });
@@ -110,7 +107,7 @@ export const InboxLive = Layer.effect(
           );
           const composeDrafts = yield* composeStore.count(session);
           const rescue = (yield* store.rescueThreads(
-            session.organizationId,
+            session,
             at,
             sortSince(at)
           )).flatMap((facts) => {
@@ -145,14 +142,10 @@ export const InboxLive = Layer.effect(
             folder: view.folder,
           })
         ),
-      thread: (organizationId, threadId) =>
+      thread: (viewer, threadId) =>
         Effect.gen(function* () {
           const at = yield* now;
-          const facts = yield* store.thread(
-            organizationId,
-            threadId,
-            sortSince(at)
-          );
+          const facts = yield* store.thread(viewer, threadId, sortSince(at));
           if (!facts) {
             return;
           }
@@ -167,7 +160,7 @@ export const InboxLive = Layer.effect(
             row.fromEmail
           );
           const draft = yield* threadDraft(
-            yield* draftStore.context({ organizationId, threadId })
+            yield* draftStore.context({ userId: viewer.userId, threadId })
           );
           return {
             thread: row,

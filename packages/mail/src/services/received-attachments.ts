@@ -50,7 +50,7 @@ const make = Effect.gen(function* () {
 
   const download = Effect.fn("ReceivedAttachments.download")(
     function* (actor: Session, messageId: string, index: number) {
-      const ref = yield* mail.messageRef(actor.organizationId, messageId);
+      const ref = yield* mail.messageRef(actor, messageId);
       if (Option.isNone(ref)) {
         return Option.none<ProviderAttachment>();
       }

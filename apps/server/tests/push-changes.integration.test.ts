@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
-import { mailMessage } from "@avazal/db/schema";
+import { mailAccount, mailMessage } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/gmail-fake";
 import type { MailAccountId } from "@avazal/mail/account";
 import { MailStore } from "@avazal/mail/mail-store";
@@ -47,10 +47,19 @@ const syncedMailbox = (slug: string, subjects: readonly string[]) =>
       storedMessages(accountId),
       (rows) => rows.length === subjects.length
     );
-    const account = yield* (yield* MailStore).load(accountId);
+    const db = yield* Database;
+    const [viewer] = yield* Effect.promise(() =>
+      db
+        .select({
+          organizationId: mailAccount.organizationId,
+          userId: mailAccount.userId,
+        })
+        .from(mailAccount)
+        .where(eq(mailAccount.id, accountId))
+    );
     return {
       accountId,
-      organizationId: account?.organizationId ?? "",
+      viewer: viewer ?? { organizationId: "", userId: "" },
       threadOf: (subject: string) =>
         stored.find((row) => row.subject === subject)?.threadId ?? "",
       gmailIdOf: (subject: string) =>
@@ -101,7 +110,7 @@ it.live(WorkerHarness, 60_000)("MailSync.pushChanges", (it) => {
         const callsBefore = yield* batchModifyCalls;
 
         yield* store.applyThreadAction(
-          mailbox.organizationId,
+          mailbox.viewer,
           mailbox.threadOf("Bad batch"),
           "archive",
           new Date()
@@ -169,13 +178,13 @@ it.live(WorkerHarness, 60_000)("MailSync.pushChanges under errors", (it) => {
         const now = Date.now();
 
         yield* store.applyThreadAction(
-          mailbox.organizationId,
+          mailbox.viewer,
           mailbox.threadOf("Archive me"),
           "archive",
           new Date(now - 2000)
         );
         yield* store.applyThreadAction(
-          mailbox.organizationId,
+          mailbox.viewer,
           mailbox.threadOf("Read me"),
           "markRead",
           new Date(now - 1000)

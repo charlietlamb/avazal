@@ -7,6 +7,7 @@ import { Transient } from "@avazal/mail/errors";
 import { MailStore } from "@avazal/mail/mail-store";
 import { MailSync } from "@avazal/mail/mail-sync";
 import { ReadyMessages } from "@avazal/mail/ready-messages";
+import type { Session } from "@avazal/schema/mail";
 import { it } from "@avazal/testing/effect-test";
 import { eq, sql } from "drizzle-orm";
 import { Effect, Layer } from "effect";
@@ -43,9 +44,9 @@ const eventually = <A, R>(
     }
   });
 
-const listedEvents = (organizationId: string, accountId: MailAccountId) =>
+const listedEvents = (viewer: Session, accountId: MailAccountId) =>
   Effect.flatMap(MailStore, (store) =>
-    Effect.map(store.eventsAfter(organizationId, accountId, 0, 100), (events) =>
+    Effect.map(store.eventsAfter(viewer, accountId, 0, 100), (events) =>
       (events ?? []).map((event) => ({
         type: event.type,
         messageId: (event.payload as { messageId?: string }).messageId,
@@ -76,11 +77,12 @@ it.live(pipelineHarness(ReadyMessagesLive), 60_000)(
         Effect.gen(function* () {
           jev.reset();
           yield* runWorkers;
-          const { accountId, organizationId } = yield* connectAccount("flow");
+          const { accountId, organizationId, userId } =
+            yield* connectAccount("flow");
 
           yield* deliverAndSync(accountId, "Term sheet");
           const events = yield* eventually(
-            listedEvents(organizationId, accountId),
+            listedEvents({ organizationId, userId }, accountId),
             (rows) => rows.some((row) => row.type === "message.classified")
           );
           const messageId = firstMessageId(events);
@@ -114,7 +116,7 @@ it.live(pipelineHarness(ReadyMessagesLive), 60_000)(
           const db = yield* Database;
           const fake = yield* GmailFake;
           yield* runWorkers;
-          const { accountId, organizationId } =
+          const { accountId, organizationId, userId } =
             yield* connectAccount("drafted");
           const [owner] = yield* Effect.promise(() =>
             db
@@ -138,7 +140,7 @@ it.live(pipelineHarness(ReadyMessagesLive), 60_000)(
 
           yield* deliverAndSync(accountId, "Term sheet");
           const events = yield* eventually(
-            listedEvents(organizationId, accountId),
+            listedEvents({ organizationId, userId }, accountId),
             (rows) => rows.some((row) => row.type === "draft.ready")
           );
           const inbound = events.find(
@@ -186,11 +188,12 @@ it.live(pipelineHarness(CrashingNotify), 60_000)(
         const db = yield* Database;
         const ready = yield* ReadyMessages;
         yield* runWorkers;
-        const { accountId, organizationId } = yield* connectAccount("crash");
+        const { accountId, organizationId, userId } =
+          yield* connectAccount("crash");
 
         yield* deliverAndSync(accountId, "Term sheet");
         const afterHydrate = yield* eventually(
-          listedEvents(organizationId, accountId),
+          listedEvents({ organizationId, userId }, accountId),
           (rows) => rows.some((row) => row.type === "message.ready")
         );
         yield* wait(1500);
@@ -207,7 +210,7 @@ it.live(pipelineHarness(CrashingNotify), 60_000)(
         );
         yield* (yield* MailSync).sweepStale();
         const events = yield* eventually(
-          listedEvents(organizationId, accountId),
+          listedEvents({ organizationId, userId }, accountId),
           (rows) => rows.some((row) => row.type === "message.classified")
         );
 

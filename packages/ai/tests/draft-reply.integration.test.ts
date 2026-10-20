@@ -55,7 +55,7 @@ it.live(pipelineHarness(ReadyMessagesNoop), 90_000)("DraftReply", (it) => {
           "mmsg_ready-m1"
         );
         const detail = yield* (yield* Inbox).thread(
-          seeded.session.organizationId,
+          seeded.session,
           seeded.threadId
         );
         const [prompt] = model.prompts();
@@ -402,7 +402,7 @@ it.live(pipelineHarness(ReadyMessagesNoop), 90_000)("DraftReply", (it) => {
         draftIdOf(yield* draftOf(seeded))
       );
       const detail = yield* (yield* Inbox).thread(
-        seeded.session.organizationId,
+        seeded.session,
         seeded.threadId
       );
 

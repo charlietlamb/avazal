@@ -32,7 +32,7 @@ const threadSender = (
       return yield* new LabelNotFound();
     }
     const thread = yield* (yield* AiStore).thread(
-      owner.organizationId,
+      owner,
       threadId,
       new Date(yield* Clock.currentTimeMillis)
     );

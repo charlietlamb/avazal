@@ -42,9 +42,9 @@ interface ThreadRequest {
 export const getThread = ({ path }: ThreadRequest) =>
   Effect.gen(function* () {
     const session = yield* CurrentSession;
-    yield* (yield* ThreadBodies).ensure(session.organizationId, path.threadId);
+    yield* (yield* ThreadBodies).ensure(session, path.threadId);
     const detail = yield* (yield* Inbox)
-      .thread(session.organizationId, path.threadId)
+      .thread(session, path.threadId)
       .pipe(Effect.orDie);
     if (!detail) {
       return yield* new HttpApiError.NotFound();
@@ -68,7 +68,7 @@ export const actOnThread = ({ path, payload }: ThreadActionCall) =>
   Effect.gen(function* () {
     const session = yield* CurrentSession;
     const found = yield* (yield* ThreadActions).apply(
-      session.organizationId,
+      session,
       path.threadId,
       payload.action
     );

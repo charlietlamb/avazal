@@ -28,7 +28,8 @@ it.live(Harness, 60_000)("spam and trash", (it) => {
     "spam and trash stay unclassified and unswept, and rescuing spam classifies it",
     () =>
       Effect.gen(function* () {
-        const { accountId, organizationId } = yield* seedAccount("spam");
+        const { accountId, organizationId, userId } =
+          yield* seedAccount("spam");
         const spam = yield* deliver(accountId, {
           id: "sp-spam",
           threadId: "t-spam",
@@ -64,7 +65,7 @@ it.live(Harness, 60_000)("spam and trash", (it) => {
         ).toEqual([inbox]);
 
         const rescued = yield* (yield* ThreadActions).apply(
-          organizationId,
+          { organizationId, userId },
           "mthr_t-spam",
           "notSpam"
         );

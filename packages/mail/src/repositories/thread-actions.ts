@@ -1,11 +1,13 @@
 import type { Database } from "@avazal/db/client";
 import { mailMessage, mailPendingChange, mailThread } from "@avazal/db/schema";
+import type { Session } from "@avazal/schema/mail";
 import type { ThreadAction } from "@avazal/schema/mail-ai";
 import { and, eq, inArray, type SQL, sql } from "drizzle-orm";
 import type { MailAccountId } from "../domain/account";
 import { type MailMessageId, toMailMessageId } from "../domain/events";
 import { ACTION_EFFECTS } from "../domain/thread-actions";
 import { appendEvents, lockAccount } from "./events";
+import { viewerAccountIds } from "./viewer";
 
 type Db = typeof Database.Service;
 
@@ -29,7 +31,7 @@ const labelsAfter = (action: ThreadAction) => {
 
 export const applyThreadAction = (
   db: Db,
-  organizationId: string,
+  viewer: Session,
   threadId: string,
   action: ThreadAction,
   now: Date
@@ -41,7 +43,7 @@ export const applyThreadAction = (
       .where(
         and(
           eq(mailThread.id, threadId),
-          eq(mailThread.organizationId, organizationId)
+          inArray(mailThread.accountId, viewerAccountIds(tx, viewer))
         )
       );
     if (thread === undefined) {
@@ -71,7 +73,7 @@ export const applyThreadAction = (
             messageId,
             field: effect.field,
             action,
-            organizationId,
+            organizationId: viewer.organizationId,
             accountId,
             requestedAt: now,
             pushedAt: null,
@@ -96,7 +98,7 @@ export const applyThreadAction = (
     if (changed) {
       await appendEvents(
         tx,
-        { accountId, organizationId },
+        { accountId, organizationId: viewer.organizationId },
         [{ _tag: "thread.changed", accountId, threadId }],
         now
       );

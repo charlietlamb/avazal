@@ -1,5 +1,6 @@
 import type { Database } from "@avazal/db/client";
 import { mailAccount, mailSyncState } from "@avazal/db/schema";
+import type { Session } from "@avazal/schema/mail";
 import { and, asc, eq, ne, sql } from "drizzle-orm";
 import { isInbound } from "./provider-labels";
 
@@ -10,7 +11,7 @@ const inboundSince = (since: Date) =>
     AND m.internal_date > ${since}
     AND ${isInbound(sql.raw("m.provider_labels"))}`;
 
-export const inboxMailboxes = (db: Db, organizationId: string, since: Date) =>
+export const inboxMailboxes = (db: Db, viewer: Session, since: Date) =>
   db
     .select({
       id: mailAccount.id,
@@ -31,7 +32,8 @@ export const inboxMailboxes = (db: Db, organizationId: string, since: Date) =>
     .leftJoin(mailSyncState, eq(mailSyncState.accountId, mailAccount.id))
     .where(
       and(
-        eq(mailAccount.organizationId, organizationId),
+        eq(mailAccount.organizationId, viewer.organizationId),
+        eq(mailAccount.userId, viewer.userId),
         ne(mailAccount.status, "Disconnected")
       )
     )

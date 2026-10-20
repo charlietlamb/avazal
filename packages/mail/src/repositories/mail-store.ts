@@ -7,6 +7,7 @@ import {
   mailSyncState,
   mailThread,
 } from "@avazal/db/schema";
+import type { Session } from "@avazal/schema/mail";
 import type { ThreadAction } from "@avazal/schema/mail-ai";
 import { parseAddressList } from "@avazal/schema/recipient";
 import {
@@ -43,6 +44,7 @@ import {
 } from "./pending-changes";
 import { type AppliedAction, applyThreadAction } from "./thread-actions";
 import { upsertMessages } from "./upsert-messages";
+import { viewerAccountIds } from "./viewer";
 
 export interface AccountSyncState {
   readonly accountId: MailAccountId;
@@ -99,7 +101,7 @@ export interface MailStoreShape {
     now: Date
   ) => Effect.Effect<readonly StoredMessageRef[]>;
   readonly applyThreadAction: (
-    organizationId: string,
+    viewer: Session,
     threadId: string,
     action: ThreadAction,
     now: Date
@@ -114,7 +116,7 @@ export interface MailStoreShape {
     now: Date
   ) => Effect.Effect<void>;
   readonly eventsAfter: (
-    organizationId: string,
+    viewer: Session,
     accountId: string,
     after: number,
     limit: number
@@ -141,7 +143,7 @@ export interface MailStoreShape {
     rfc822MessageId: string
   ) => Effect.Effect<Option.Option<MailMessageId>>;
   readonly messageRef: (
-    organizationId: string,
+    viewer: Session,
     messageId: string
   ) => Effect.Effect<
     Option.Option<{
@@ -182,7 +184,7 @@ export interface MailStoreShape {
     now: Date
   ) => Effect.Effect<void>;
   readonly staleBodies: (
-    organizationId: string,
+    viewer: Session,
     threadId: string
   ) => Effect.Effect<readonly StaleBody[]>;
   readonly stalledBackfills: (
@@ -556,7 +558,7 @@ export const MailStoreLive = Layer.effect(
           Effect.withSpan("MailStore.messageByRfc822Id"),
           Effect.annotateLogs({ accountId })
         ),
-      messageRef: (organizationId, messageId) =>
+      messageRef: (viewer, messageId) =>
         query(() =>
           db
             .select({
@@ -566,7 +568,7 @@ export const MailStoreLive = Layer.effect(
             .from(mailMessage)
             .where(
               and(
-                eq(mailMessage.organizationId, organizationId),
+                inArray(mailMessage.accountId, viewerAccountIds(db, viewer)),
                 eq(mailMessage.id, messageId)
               )
             )
@@ -654,7 +656,7 @@ export const MailStoreLive = Layer.effect(
           Effect.withSpan("MailStore.clearPendingBodies"),
           Effect.annotateLogs({ accountId })
         ),
-      staleBodies: (organizationId, threadId) =>
+      staleBodies: (viewer, threadId) =>
         query(() =>
           db
             .select({
@@ -668,7 +670,7 @@ export const MailStoreLive = Layer.effect(
             )
             .where(
               and(
-                eq(mailMessage.organizationId, organizationId),
+                inArray(mailMessage.accountId, viewerAccountIds(db, viewer)),
                 eq(mailMessage.threadId, threadId),
                 or(
                   isNull(mailMessageBody.messageId),
@@ -723,12 +725,10 @@ export const MailStoreLive = Layer.effect(
           Effect.withSpan("MailStore.initCursor"),
           Effect.annotateLogs({ accountId })
         ),
-      applyThreadAction: (organizationId, threadId, action, now) =>
-        query(() =>
-          applyThreadAction(db, organizationId, threadId, action, now)
-        ).pipe(
+      applyThreadAction: (viewer, threadId, action, now) =>
+        query(() => applyThreadAction(db, viewer, threadId, action, now)).pipe(
           Effect.withSpan("MailStore.applyThreadAction"),
-          Effect.annotateLogs({ organizationId, threadId, action })
+          Effect.annotateLogs({ threadId, action })
         ),
       unpushedChanges: (accountId, limit) =>
         query(() => unpushedChanges(db, accountId, limit)).pipe(
@@ -770,7 +770,7 @@ export const MailStoreLive = Layer.effect(
           Effect.withSpan("MailStore.setBackfill"),
           Effect.annotateLogs({ accountId })
         ),
-      eventsAfter: (organizationId, accountId, after, limit) =>
+      eventsAfter: (viewer, accountId, after, limit) =>
         query(async () => {
           const [owner] = await db
             .select({ id: mailAccount.id })
@@ -778,7 +778,8 @@ export const MailStoreLive = Layer.effect(
             .where(
               and(
                 eq(mailAccount.id, accountId),
-                eq(mailAccount.organizationId, organizationId)
+                eq(mailAccount.organizationId, viewer.organizationId),
+                eq(mailAccount.userId, viewer.userId)
               )
             );
           if (!owner) {

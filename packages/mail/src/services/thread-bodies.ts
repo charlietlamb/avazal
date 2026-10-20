@@ -1,4 +1,5 @@
 import { SecretBox } from "@avazal/auth/secret-box";
+import type { Session } from "@avazal/schema/mail";
 import { Array as Arr, Context, Effect, Layer } from "effect";
 import type { MailAccountId } from "../domain/account";
 import { DeliveryReports } from "../ports/delivery-reports";
@@ -9,10 +10,7 @@ import { hydrate } from "./hydrate-messages";
 const OPEN_BUDGET = "8 seconds";
 
 export interface ThreadBodiesShape {
-  readonly ensure: (
-    organizationId: string,
-    threadId: string
-  ) => Effect.Effect<void>;
+  readonly ensure: (viewer: Session, threadId: string) => Effect.Effect<void>;
 }
 
 export class ThreadBodies extends Context.Tag("@avazal/mail/ThreadBodies")<
@@ -42,9 +40,9 @@ export const ThreadBodiesLive = Layer.effect(
       });
 
     return ThreadBodies.of({
-      ensure: (organizationId, threadId) =>
+      ensure: (viewer, threadId) =>
         Effect.gen(function* () {
-          const stale = yield* store.staleBodies(organizationId, threadId);
+          const stale = yield* store.staleBodies(viewer, threadId);
           const byAccount = Arr.groupBy(stale, (body) => body.accountId);
           yield* Effect.forEach(
             Object.entries(byAccount),
@@ -69,7 +67,10 @@ export const ThreadBodiesLive = Layer.effect(
           ),
           Effect.provide(context),
           Effect.withSpan("ThreadBodies.ensure"),
-          Effect.annotateLogs({ organizationId, threadId })
+          Effect.annotateLogs({
+            organizationId: viewer.organizationId,
+            threadId,
+          })
         ),
     });
   })
