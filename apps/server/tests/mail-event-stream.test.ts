@@ -1,0 +1,51 @@
+import { expect } from "bun:test";
+import { it } from "@avazal/testing/effect-test";
+import { Chunk, Effect, Fiber, Ref, Stream, TestClock } from "effect";
+import { eventStream } from "../src/routes/mail/events";
+
+it.effect(
+  "the mail event stream pings while the session holds, then closes",
+  () =>
+    Effect.gen(function* () {
+      const valid = yield* Ref.make(true);
+      const output = yield* Effect.fork(
+        Stream.runCollect(eventStream(Stream.never, Ref.get(valid)))
+      );
+
+      yield* TestClock.adjust("25 seconds");
+      yield* Ref.set(valid, false);
+      yield* TestClock.adjust("25 seconds");
+
+      expect(Chunk.toReadonlyArray(yield* Fiber.join(output))).toEqual([
+        ": connected\nretry: 3000\n\n",
+        ": ping\n\n",
+        ": ping\n\n",
+      ]);
+    })
+);
+
+it.effect("the mail event stream sends hints and resyncs as data", () =>
+  Effect.gen(function* () {
+    const output = yield* Effect.fork(
+      Stream.runCollect(
+        eventStream(
+          Stream.make(
+            { _tag: "Changed", accountId: "macc_1", seq: 3 } as const,
+            { _tag: "Changed", accountId: "macc_1", seq: 4 } as const,
+            { _tag: "Resync" } as const
+          ).pipe(Stream.concat(Stream.never)),
+          Effect.succeed(true)
+        ).pipe(Stream.take(4))
+      )
+    );
+
+    yield* TestClock.adjust("1 second");
+
+    expect(Chunk.toReadonlyArray(yield* Fiber.join(output))).toEqual([
+      ": connected\nretry: 3000\n\n",
+      ": ping\n\n",
+      'data: {"accountId":"macc_1","seq":4}\n\n',
+      "data: resync\n\n",
+    ]);
+  })
+);
