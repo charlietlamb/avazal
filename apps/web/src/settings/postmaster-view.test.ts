@@ -1,73 +1,66 @@
 import { describe, expect, test } from "bun:test";
 import type { DomainHealth, HealthItem } from "@avazal/schema/deliverability";
-import { postmasterCopy, visibleItems } from "@/settings/postmaster-view";
+import { postmasterCopy, postmasterRow } from "@/settings/postmaster-view";
 
-const item = (id: HealthItem["id"]): HealthItem => ({
-  id,
-  state: "not_applicable",
-  title: id,
+const postmasterItem: HealthItem = {
+  id: "postmaster",
+  state: "good",
+  title: "Google Postmaster",
   detail: "",
   evidence: "",
-});
+};
 
 const health = (postmaster: DomainHealth["postmaster"]): DomainHealth => ({
   domain: "fund.example",
   state: "good",
-  items: [item("spf"), item("postmaster")],
+  items: [postmasterItem],
   ramps: [],
   suppressed: [],
   checkedAt: new Date(0),
   ...(postmaster ? { postmaster } : {}),
 });
 
-describe("visibleItems", () => {
-  test("the card stands in for the Postmaster row until verification starts", () => {
-    const ids = (postmaster: DomainHealth["postmaster"]) =>
-      visibleItems(health(postmaster)).map(({ id }) => id);
+const VERIFYING = {
+  _tag: "Verifying",
+  accountId: "macc_1",
+  record: { type: "TXT", host: "fund.example", value: "token" },
+} as const;
+
+describe("postmasterRow", () => {
+  test("shows the setup step until Google verifies, then the data row", () => {
+    const tag = (postmaster: DomainHealth["postmaster"]) =>
+      postmasterRow(health(postmaster))?._tag;
     expect([
-      ids({ _tag: "NeedsPermission", accountId: "macc_1" }),
-      ids({ _tag: "NotRegistered", accountId: "macc_1" }),
-      ids({ _tag: "Forbidden", accountId: "macc_1", email: "a@fund.example" }),
-      ids({
-        _tag: "Verifying",
-        accountId: "macc_1",
-        record: { type: "TXT", host: "fund.example", value: "token" },
-      }),
-      ids({ _tag: "Verified", accountId: "macc_1" }),
-      ids(undefined),
-    ]).toEqual([
-      ["spf"],
-      ["spf"],
-      ["spf"],
-      ["spf", "postmaster"],
-      ["spf", "postmaster"],
-      ["spf", "postmaster"],
-    ]);
+      tag({ _tag: "NeedsPermission", accountId: "macc_1" }),
+      tag({ _tag: "NotRegistered", accountId: "macc_1" }),
+      tag({ _tag: "Forbidden", accountId: "macc_1", email: "a@fund.example" }),
+      tag(VERIFYING),
+      tag({ _tag: "Verified", accountId: "macc_1" }),
+      tag(undefined),
+    ]).toEqual(["Setup", "Setup", "Setup", "Setup", "Item", "Item"]);
+  });
+
+  test("is absent when the domain has no Postmaster at all", () => {
+    expect(postmasterRow({ ...health(undefined), items: [] })).toBeUndefined();
   });
 });
 
 describe("postmasterCopy", () => {
-  test("names the next action, and says nothing once verified", () => {
+  test("names the next action for each pending step", () => {
     expect([
-      postmasterCopy({ _tag: "NeedsPermission", accountId: "macc_1" })?.action,
-      postmasterCopy({ _tag: "NotRegistered", accountId: "macc_1" })?.action,
-      postmasterCopy({
-        _tag: "Verifying",
-        accountId: "macc_1",
-        record: { type: "TXT", host: "fund.example", value: "token" },
-      })?.action,
+      postmasterCopy({ _tag: "NeedsPermission", accountId: "macc_1" }).action,
+      postmasterCopy({ _tag: "NotRegistered", accountId: "macc_1" }).action,
+      postmasterCopy(VERIFYING).action,
       postmasterCopy({
         _tag: "Forbidden",
         accountId: "macc_1",
         email: "a@fund.example",
-      })?.action,
-      postmasterCopy({ _tag: "Verified", accountId: "macc_1" }),
+      }).action,
     ]).toEqual([
       "Give access",
       "Set up Postmaster",
       "Check now",
       "Check again",
-      undefined,
     ]);
   });
 });

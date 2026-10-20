@@ -4,6 +4,7 @@ import { openTab } from "../support";
 const DAILY_NEW_CONTACTS = 3;
 const SCHEDULED = /^Sends /;
 const SEND_TOAST = /^(Sent to lead|Sends )/;
+const WEEK_ONE = /^Week 1 of 6\. Rises to \d+ a day on /;
 
 const sendToNewContact = async (page: Page, index: number) => {
   await openTab(page, "needs_reply");
@@ -34,15 +35,13 @@ test("Past the daily budget, a new contact is scheduled and Sending health shows
   expect(toasts.at(-1)).toMatch(SCHEDULED);
 
   await page.goto("/settings/sending-health");
-  const warmUp = page.getByText("Warm-up for charlie@avazal.test");
-  await expect(warmUp).toBeVisible();
+  const warmUp = page
+    .getByRole("region", { name: "avazal.test" })
+    .getByRole("region", { name: "Warm-up" });
+  await expect(warmUp.getByText("charlie@avazal.test")).toBeVisible();
+  await expect(warmUp.getByText(WEEK_ONE)).toBeVisible();
+  await expect(warmUp.getByText("New contacts today")).toBeVisible();
   await expect(
-    page.getByText(
-      `Week 1 of 6, ${DAILY_NEW_CONTACTS} of ${DAILY_NEW_CONTACTS} new contacts today.`,
-      { exact: false }
-    )
-  ).toBeVisible();
-  await expect(
-    page.getByText("Next free slot for a new contact:")
+    warmUp.getByText(`of ${DAILY_NEW_CONTACTS}`, { exact: true })
   ).toBeVisible();
 });

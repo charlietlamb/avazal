@@ -11,9 +11,9 @@ export interface PostmasterCopy {
   readonly title: string;
 }
 
-export const postmasterCopy = (
-  setup: PostmasterSetup
-): PostmasterCopy | undefined => {
+export type PendingSetup = Exclude<PostmasterSetup, { _tag: "Verified" }>;
+
+export const postmasterCopy = (setup: PendingSetup): PostmasterCopy => {
   switch (setup._tag) {
     case "NeedsPermission":
       return {
@@ -34,7 +34,8 @@ export const postmasterCopy = (
     case "Verifying":
       return {
         title: "Waiting for Google to verify",
-        detail: "DNS changes can take a few minutes to reach Google.",
+        detail:
+          "Add this TXT record at your DNS provider. DNS changes can take a few minutes to reach Google.",
         action: "Check now",
         busy: "Checking…",
       };
@@ -45,20 +46,21 @@ export const postmasterCopy = (
         action: "Check again",
         busy: "Checking…",
       };
-    case "Verified":
-      return;
     default:
-      return;
+      return setup satisfies never;
   }
 };
 
-const CARD_ONLY: ReadonlySet<PostmasterSetup["_tag"]> = new Set([
-  "NeedsPermission",
-  "NotRegistered",
-  "Forbidden",
-]);
+export type PostmasterRow =
+  | { readonly _tag: "Setup"; readonly setup: PendingSetup }
+  | { readonly _tag: "Item"; readonly item: HealthItem };
 
-export const visibleItems = (health: DomainHealth): readonly HealthItem[] =>
-  health.postmaster && CARD_ONLY.has(health.postmaster._tag)
-    ? health.items.filter((item) => item.id !== "postmaster")
-    : health.items;
+export const postmasterRow = (
+  health: DomainHealth
+): PostmasterRow | undefined => {
+  if (health.postmaster && health.postmaster._tag !== "Verified") {
+    return { _tag: "Setup", setup: health.postmaster };
+  }
+  const item = health.items.find((candidate) => candidate.id === "postmaster");
+  return item ? { _tag: "Item", item } : undefined;
+};
