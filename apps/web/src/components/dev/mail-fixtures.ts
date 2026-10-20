@@ -5,6 +5,7 @@ import type {
   TabCounts,
   ThreadDetail,
 } from "@avazal/schema/mail-ai";
+import type { FixtureState } from "@/components/dev/dev-states";
 import { FIXTURE_LABELS } from "@/components/dev/label-fixtures";
 import { ACCOUNT_ID } from "@/components/dev/mail-fixture-builders";
 import {
@@ -23,25 +24,6 @@ import { STRESS } from "@/components/dev/mail-fixtures-stress";
 import type { InboxState, ThreadState } from "@/mail/mail-state";
 import { type MailView, matchView } from "@/mail/mail-view";
 import { draftsToReview, hasDraftToReview } from "@/mail/reader-intro";
-
-export const FIXTURE_STATES = [
-  "default",
-  "no-labels",
-  "empty",
-  "disconnected",
-  "reconnect",
-  "loading",
-  "error",
-  "thread-loading",
-  "thread-error",
-  "thread-missing",
-  "draft-writing",
-  "draft-slow",
-  "send-as",
-  "stress",
-  "corpus",
-] as const;
-export type FixtureState = (typeof FIXTURE_STATES)[number];
 
 const FIXTURE_FAILURE = new TypeError("Failed to fetch");
 

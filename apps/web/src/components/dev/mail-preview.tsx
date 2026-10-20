@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { FixtureState } from "@/components/dev/dev-states";
 import { fixtureDraftRequests } from "@/components/dev/fixture-draft-requests";
 import { FIXTURE_NOW } from "@/components/dev/mail-fixture-builders";
 import {
@@ -9,7 +10,6 @@ import {
 } from "@/components/dev/mail-fixture-edits";
 import { useFixtureSenders } from "@/components/dev/mail-fixture-senders";
 import {
-  type FixtureState,
   fixtureDetails,
   fixtureInbox,
   fixtureThread,

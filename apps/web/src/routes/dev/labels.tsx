@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import {
   LABEL_SETTINGS_STATES,
   type LabelSettingsState,
-} from "@/components/dev/label-settings-fixtures";
+} from "@/components/dev/dev-states";
 import { LabelSettingsPreview } from "@/components/dev/label-settings-preview";
 import {
   type LabelSearch,

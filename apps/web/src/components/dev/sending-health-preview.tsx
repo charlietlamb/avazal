@@ -4,8 +4,8 @@ import { Link } from "@tanstack/react-router";
 import {
   SENDING_HEALTH_STATES,
   type SendingHealthState,
-  sendingHealthFixture,
-} from "@/components/dev/sending-health-fixtures";
+} from "@/components/dev/dev-states";
+import { sendingHealthFixture } from "@/components/dev/sending-health-fixtures";
 import { SettingsPreviewFrame } from "@/components/dev/settings-preview-frame";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { DomainHealthBlock } from "@/components/settings/sending-health/domain-health-block";

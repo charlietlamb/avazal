@@ -1,5 +1,6 @@
+import type { FixtureState } from "@/components/dev/dev-states";
 import { FIXTURE_NOW } from "@/components/dev/mail-fixture-builders";
-import type { FixtureState } from "@/components/dev/mail-fixtures";
+
 import { UNDRAFTED_THREAD_ID } from "@/components/dev/mail-fixtures-drafting";
 import { DRAFT_SLOW_MS, type DraftRequest } from "@/mail/draft-view";
 

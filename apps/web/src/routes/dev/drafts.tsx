@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import {
   DRAFT_SETTINGS_STATES,
   type DraftSettingsFixture,
-} from "@/components/dev/draft-settings-fixtures";
+} from "@/components/dev/dev-states";
 import { DraftSettingsPreview } from "@/components/dev/draft-settings-preview";
 
 const isState = (value: unknown): value is DraftSettingsFixture =>

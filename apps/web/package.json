@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "bun test --pass-with-no-tests --path-ignore-patterns='e2e/**'",
     "perf:inbox": "bash scripts/perf/inbox-lane.sh",
+    "perf:pages": "cd ../.. && E2E_WEB_MODE=production bash apps/web/e2e/stack.sh bun apps/web/scripts/perf/pages.ts",
     "perf:inbox-probe": "bun scripts/perf/inbox-lane.ts"
   },
   "dependencies": {

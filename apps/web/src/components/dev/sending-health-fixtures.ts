@@ -1,14 +1,5 @@
 import type { DomainHealth, HealthItem } from "@avazal/schema/deliverability";
-
-export const SENDING_HEALTH_STATES = [
-  "design",
-  "verifying",
-  "healthy",
-  "held",
-  "loading",
-  "empty",
-] as const;
-export type SendingHealthState = (typeof SENDING_HEALTH_STATES)[number];
+import type { SendingHealthState } from "@/components/dev/dev-states";
 
 const DOMAIN = "avazal.com";
 const NOW = Date.now();

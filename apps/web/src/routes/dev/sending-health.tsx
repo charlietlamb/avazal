@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import {
   SENDING_HEALTH_STATES,
   type SendingHealthState,
-} from "@/components/dev/sending-health-fixtures";
+} from "@/components/dev/dev-states";
 import { SendingHealthPreview } from "@/components/dev/sending-health-preview";
 
 const isState = (value: unknown): value is SendingHealthState =>

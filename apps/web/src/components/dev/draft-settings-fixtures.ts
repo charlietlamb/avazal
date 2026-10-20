@@ -1,17 +1,9 @@
 import type { AiSettings } from "@avazal/schema/mail-ai";
+import type { DraftSettingsFixture } from "@/components/dev/dev-states";
 import type {
   DraftSettingsActions,
   DraftSettingsState,
 } from "@/drafts/draft-settings-state";
-
-export const DRAFT_SETTINGS_STATES = [
-  "off",
-  "on",
-  "loading",
-  "error",
-  "save-error",
-] as const;
-export type DraftSettingsFixture = (typeof DRAFT_SETTINGS_STATES)[number];
 
 const ON: AiSettings = {
   draftsEnabled: true,

@@ -2,7 +2,8 @@ import { Link } from "@tanstack/react-router";
 import {
   LABEL_SETTINGS_STATES,
   type LabelSettingsState,
-} from "@/components/dev/label-settings-fixtures";
+} from "@/components/dev/dev-states";
+
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 
 export function LabelSettingsToolbar({

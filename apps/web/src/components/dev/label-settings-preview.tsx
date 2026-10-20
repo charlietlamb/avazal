@@ -1,9 +1,9 @@
+import type { LabelSettingsState } from "@/components/dev/dev-states";
 import {
   fixtureEditing,
   fixtureLabelsState,
   fixturePreview,
   initialLabels,
-  type LabelSettingsState,
 } from "@/components/dev/label-settings-fixtures";
 import { LabelSettingsToolbar } from "@/components/dev/label-settings-toolbar";
 import { SettingsPreviewFrame } from "@/components/dev/settings-preview-frame";
