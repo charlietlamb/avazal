@@ -53,6 +53,7 @@ import { sendTracker } from "@/mail/send-tracker";
 import { TAB_ORDER } from "@/mail/tabs";
 import { composeSend } from "@/mail/track-sends";
 import { useComposeAttachments } from "@/mail/use-compose-attachments";
+import { useLeaveGuard } from "@/mail/use-leave-guard";
 import { useDraftEditor, useMailUiDispatch } from "@/mail/use-mail-ui";
 import { useSendGate } from "@/mail/use-send-gate";
 
@@ -150,6 +151,8 @@ export function useComposeForm(draft: ComposeDraft | null) {
         setNotice(composeProblem(error) ?? "Couldn't save this draft."),
     })
   );
+
+  useLeaveGuard(saver);
 
   useEffect(() => {
     mounted.current = true;

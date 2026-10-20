@@ -14,8 +14,24 @@ export interface Owner {
 const isOwnerAddress = (owner: Owner, address: Address) =>
   owner.email !== null && address.email === owner.email.toLowerCase();
 
-const label = (owner: Owner, address: Address) =>
-  isOwnerAddress(owner, address) ? "you" : firstName(address.name);
+export const shortNames = (names: readonly string[]) => {
+  const counts = new Map<string, number>();
+  for (const name of new Set(names)) {
+    const first = firstName(name);
+    counts.set(first, (counts.get(first) ?? 0) + 1);
+  }
+  return names.map((name) => {
+    const first = firstName(name);
+    return (counts.get(first) ?? 0) > 1 ? name : first;
+  });
+};
+
+const labels = (owner: Owner, addresses: readonly Address[]) => {
+  const short = shortNames(addresses.map((address) => address.name));
+  return addresses.map((address, index) =>
+    isOwnerAddress(owner, address) ? "you" : (short[index] ?? address.name)
+  );
+};
 
 export const messageSender = (message: ThreadMessage) =>
   senderName(message.from, message.fromEmail);
@@ -24,12 +40,10 @@ export const senderLabel = (message: ThreadMessage) =>
   message.fromOwner ? "You" : messageSender(message);
 
 export const recipientsLine = (message: ThreadMessage, owner: Owner) => {
-  const to = parseAddressList(message.to).map((address) =>
-    label(owner, address)
-  );
-  const cc = parseAddressList(message.cc).map((address) =>
-    label(owner, address)
-  );
+  const toAddresses = parseAddressList(message.to);
+  const all = labels(owner, [...toAddresses, ...parseAddressList(message.cc)]);
+  const to = all.slice(0, toAddresses.length);
+  const cc = all.slice(toAddresses.length);
   const parts = [
     to.length > 0 ? `to ${to.join(", ")}` : null,
     cc.length > 0 ? `cc ${cc.join(", ")}` : null,
@@ -63,11 +77,15 @@ export const participants = (messages: readonly ThreadMessage[]) => {
   return [...seen.values()];
 };
 
-const nameInThread = (message: ThreadMessage) =>
-  message.fromOwner ? "you" : firstName(messageSender(message));
+const namesInThread = (messages: readonly ThreadMessage[]) => {
+  const short = shortNames(messages.map(messageSender));
+  return messages.map((message, index) =>
+    message.fromOwner ? "you" : (short[index] ?? messageSender(message))
+  );
+};
 
 export const foldSummary = (messages: readonly ThreadMessage[]) => {
-  const names = [...new Set(messages.map(nameInThread))];
+  const names = [...new Set(namesInThread(messages))];
   const first = messages[0];
   const last = messages.at(-1);
   const range = first && last ? dayRange(first.sentAt, last.sentAt) : "";
@@ -85,9 +103,7 @@ const joinNames = (names: readonly string[]) => {
 };
 
 export const participantsSummary = (messages: readonly ThreadMessage[]) => {
-  const names = participants(messages).map((message) =>
-    firstName(messageSender(message))
-  );
+  const names = shortNames(participants(messages).map(messageSender));
   const withOwner = messages.some((message) => message.fromOwner)
     ? [...names, "you"]
     : names;

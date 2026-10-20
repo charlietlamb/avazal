@@ -138,5 +138,7 @@ export const makeComposeSaver = ({
     }
   };
 
-  return { close, discard, flush, leave, schedule };
+  const unsaved = () => !(closed || sameFields(latest, saved));
+
+  return { close, discard, flush, leave, schedule, unsaved };
 };

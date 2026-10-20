@@ -1,6 +1,7 @@
 import { Kbd } from "@avazal/ui/components/ui/kbd";
 import { cn } from "@avazal/ui/lib/utils";
 import type { CSSProperties } from "react";
+import { RetryCountdown } from "@/components/mail/retry-countdown";
 import { SendToastIcon } from "@/components/mail/send-toast-icon";
 import {
   SEND_ACTION_LABELS,
@@ -33,7 +34,7 @@ export function SendToast({
     >
       <SendToastIcon view={view} />
       <p className="min-w-0 flex-1 truncate font-medium text-[13px] text-ink leading-[18px]">
-        {view.title}
+        {view.retryAt ? <RetryCountdown retryAt={view.retryAt} /> : view.title}
       </p>
       {view.undoable ? (
         <button

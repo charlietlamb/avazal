@@ -1,16 +1,21 @@
 const SAVE_DEBOUNCE_MS = 600;
 
-export const makeAutosave = ({
+const keyOf = (value: unknown) => JSON.stringify(value);
+
+export const makeAutosave = <T>({
   delayMs = SAVE_DEBOUNCE_MS,
   initial,
+  onError = () => undefined,
   save,
 }: {
   readonly delayMs?: number;
-  readonly initial: string;
-  readonly save: (body: string) => Promise<void>;
+  readonly initial: T;
+  readonly onError?: (error: unknown) => void;
+  readonly save: (value: T) => Promise<void>;
 }) => {
-  let saved = initial;
-  let pending: string | null = null;
+  let saved = keyOf(initial);
+  let pending: T | null = null;
+  let saving = 0;
   let timer: ReturnType<typeof setTimeout> | null = null;
   let inFlight: Promise<void> = Promise.resolve();
 
@@ -21,19 +26,37 @@ export const makeAutosave = ({
     }
   };
 
+  const write = (value: T) => {
+    const previous = saved;
+    const key = keyOf(value);
+    saved = key;
+    saving += 1;
+    inFlight = inFlight
+      .then(() => save(value))
+      .catch((error: unknown) => {
+        if (saved === key) {
+          saved = previous;
+          pending ??= value;
+        }
+        onError(error);
+      })
+      .finally(() => {
+        saving -= 1;
+      });
+  };
+
   const flush = () => {
     cancel();
-    const body = pending;
+    const value = pending;
     pending = null;
-    if (body !== null && body !== saved) {
-      saved = body;
-      inFlight = inFlight.then(() => save(body)).catch(() => undefined);
+    if (value !== null && keyOf(value) !== saved) {
+      write(value);
     }
     return inFlight;
   };
 
-  const schedule = (body: string) => {
-    pending = body;
+  const schedule = (value: T) => {
+    pending = value;
     cancel();
     timer = setTimeout(flush, delayMs);
   };
@@ -43,5 +66,8 @@ export const makeAutosave = ({
     pending = null;
   };
 
-  return { drop, flush, schedule };
+  const unsaved = () =>
+    saving > 0 || (pending !== null && keyOf(pending) !== saved);
+
+  return { drop, flush, schedule, unsaved };
 };
