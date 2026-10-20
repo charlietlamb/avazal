@@ -6,11 +6,17 @@ import { SIGN_IN_RESULT_PATH } from "@avazal/schema/errors";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { type BetterAuthOptions, betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
-import { genericOAuth, magicLink, organization } from "better-auth/plugins";
+import {
+  genericOAuth,
+  magicLink,
+  multiSession,
+  organization,
+} from "better-auth/plugins";
 import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Redacted, Schema } from "effect";
 import { AccountHooks, LinkRejected } from "./account-hooks";
 import { AuthConfig, type GmailOAuthConfig } from "./config";
+import { rememberDeviceSession } from "./device-session";
 import {
   makeEnsureMembership,
   makeResolveOrganization,
@@ -65,10 +71,7 @@ const makeAuth = Effect.gen(function* () {
   const organizationSeeder = yield* OrganizationSeeder;
   const accountHooks = yield* AccountHooks;
 
-  const socialProviders: Record<
-    string,
-    { clientId: string; clientSecret: string }
-  > = {};
+  const socialProviders: NonNullable<BetterAuthOptions["socialProviders"]> = {};
   if (config.github) {
     socialProviders.github = {
       clientId: config.github.clientId,
@@ -79,6 +82,7 @@ const makeAuth = Effect.gen(function* () {
     socialProviders.google = {
       clientId: config.google.clientId,
       clientSecret: Redacted.value(config.google.clientSecret),
+      prompt: "select_account",
     };
   }
 
@@ -189,6 +193,8 @@ const makeAuth = Effect.gen(function* () {
         sendMagicLink: ({ email: to, url }) =>
           Effect.runPromise(email.sendMagicLink({ email: to, url })),
       }),
+      multiSession(),
+      rememberDeviceSession(),
     ],
     secret: Redacted.value(config.secret),
   });

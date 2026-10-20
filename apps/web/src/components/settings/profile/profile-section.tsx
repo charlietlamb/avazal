@@ -40,7 +40,7 @@ export function ProfileSection() {
                 Sign out
               </Button>
             }
-            description="Sign out of Avazal in this browser."
+            description="Sign out of this account. Other accounts in this browser stay signed in."
             title="Sign out"
           />
         </SettingsList>

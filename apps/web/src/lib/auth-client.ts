@@ -6,12 +6,14 @@ import {
 } from "@avazal/schema/errors";
 import {
   genericOAuthClient,
+  multiSessionClient,
   organizationClient,
 } from "better-auth/client/plugins";
 import { createAuthClient } from "better-auth/react";
+import { hasOtherAccount } from "@/lib/device-accounts";
 
 export const authClient = createAuthClient({
-  plugins: [organizationClient(), genericOAuthClient()],
+  plugins: [organizationClient(), genericOAuthClient(), multiSessionClient()],
 });
 
 const { signIn } = authClient;
@@ -19,11 +21,11 @@ const { signIn } = authClient;
 const currentPath = () =>
   `${window.location.pathname}${window.location.search}`;
 
-export const signInWithGoogle = () =>
+export const signInWithGoogle = (callbackURL = currentPath()) =>
   unwrap(
     signIn.social({
       provider: "google",
-      callbackURL: currentPath(),
+      callbackURL,
       errorCallbackURL: SIGN_IN_RESULT_PATH,
     })
   );
@@ -47,9 +49,32 @@ export const linkCapability = (capability: Capability) =>
     })
   );
 
+export const listDeviceSessions = () =>
+  unwrap(authClient.multiSession.listDeviceSessions());
+
+// Account changes reload the page so no query, loader or event stream from the
+// previous account survives.
+export const switchAccount = async (sessionToken: string) => {
+  await unwrap(authClient.multiSession.setActive({ sessionToken }));
+  window.location.assign("/inbox");
+};
+
 export const signOut = async (returnTo = "/") => {
-  await unwrap(authClient.signOut());
+  const [current, listed] = await Promise.all([
+    unwrap(authClient.getSession()),
+    listDeviceSessions(),
+  ]);
+  await (current && hasOtherAccount(listed, current.user.id)
+    ? unwrap(
+        authClient.multiSession.revoke({ sessionToken: current.session.token })
+      )
+    : unwrap(authClient.signOut()));
   window.location.assign(returnTo);
+};
+
+export const signOutAll = async () => {
+  await unwrap(authClient.signOut());
+  window.location.assign("/");
 };
 
 export const useSessionUser = () => authClient.useSession().data?.user ?? null;

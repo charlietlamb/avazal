@@ -5,7 +5,7 @@ import {
   InvitationDetails,
   type InvitationSummary,
 } from "@/components/invites/invitation-details";
-import { startSwitchAccount } from "@/errors/show-error-toast";
+import { startGoogleSignIn } from "@/errors/show-error-toast";
 import type { InvitationProblem } from "@/settings/invitation-problem";
 import { useInvitation } from "@/settings/use-invitation";
 
@@ -42,7 +42,7 @@ function ProblemCard({ problem }: { readonly problem: InvitationProblem }) {
           Go to your inbox
         </Button>
         {problem.switchAccount ? (
-          <Button onClick={startSwitchAccount} size="mail" variant="brand">
+          <Button onClick={startGoogleSignIn} size="mail" variant="brand">
             Sign in with Google
           </Button>
         ) : null}
