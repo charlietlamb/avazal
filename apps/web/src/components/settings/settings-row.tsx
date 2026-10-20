@@ -37,7 +37,9 @@ export function SettingsRow({
             </span>
           ) : null}
         </div>
-        {control}
+        {control === undefined ? null : (
+          <div className="ml-auto flex min-w-0 items-center">{control}</div>
+        )}
         {action === undefined ? null : (
           <div className="flex min-h-6 shrink-0 items-center sm:w-[104px] sm:justify-end">
             {action}

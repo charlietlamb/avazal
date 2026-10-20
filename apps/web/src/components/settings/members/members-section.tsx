@@ -4,7 +4,10 @@ import { PlusIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { InviteDialog } from "@/components/settings/members/invite-dialog";
-import { MemberLists } from "@/components/settings/members/member-lists";
+import {
+  MemberLists,
+  MemberListsPlaceholder,
+} from "@/components/settings/members/member-lists";
 import { SettingsQueryState } from "@/components/settings/settings-query-state";
 import { SettingsSection } from "@/components/settings/settings-section";
 import {
@@ -37,7 +40,11 @@ export function MembersSection() {
       }
       section="members"
     >
-      <SettingsQueryState noun="members" query={organization} rows={3}>
+      <SettingsQueryState
+        noun="members"
+        placeholder={<MemberListsPlaceholder />}
+        query={organization}
+      >
         {(workspace) =>
           settings.data ? (
             <MemberLists
