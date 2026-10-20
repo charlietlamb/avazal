@@ -1,6 +1,9 @@
 import type { MailAccountId } from "@avazal/mail/account";
 import type { MailMessageId } from "@avazal/mail/events";
-import { ReadyMessages } from "@avazal/mail/ready-messages";
+import {
+  ReadyMessages,
+  type ReadyMessagesShape,
+} from "@avazal/mail/ready-messages";
 import { Clock, Duration, Effect, Layer } from "effect";
 import { CostWindowsConfig, windowStart } from "../domain/cost-windows";
 import type { AiLane, ClassifyJob } from "../domain/jobs";
@@ -44,34 +47,52 @@ export const ReadyMessagesLive = Layer.effect(
         )
       );
 
+    const notify: ReadyMessagesShape["notify"] = (
+      accountId,
+      messageIds,
+      lane
+    ) =>
+      Effect.gen(function* () {
+        const jobs = messageIds.map((messageId) =>
+          classifyJob(accountId, messageId, lane)
+        );
+        const results = yield* Effect.forEach(jobs, settleWithoutModel, {
+          concurrency: INLINE_CONCURRENCY,
+        });
+        const deferred = jobs.filter(
+          (_, index) => results[index] === "deferred"
+        );
+        yield* enqueueAiJobs(deferred);
+        yield* Effect.logInfo("ready messages triaged").pipe(
+          Effect.annotateLogs({
+            ready: jobs.length,
+            settled: results.filter(
+              (result) => result === "classified" || result === "unchanged"
+            ).length,
+            queued: deferred.length,
+            outsideWindow: results.filter((result) => result === "skipped")
+              .length,
+          })
+        );
+      }).pipe(
+        Effect.provide(queue),
+        Effect.withSpan("ReadyMessages.notify"),
+        Effect.annotateLogs({ accountId, lane })
+      );
+
     return ReadyMessages.of({
-      notify: (accountId, messageIds, lane) =>
+      notify,
+      backfillCompleted: (accountId) =>
         Effect.gen(function* () {
-          const jobs = messageIds.map((messageId) =>
-            classifyJob(accountId, messageId, lane)
+          const now = yield* Clock.currentTimeMillis;
+          const recent = yield* store.recentInbound(
+            accountId,
+            windowStart(now, windows.autoDrafts)
           );
-          const results = yield* Effect.forEach(jobs, settleWithoutModel, {
-            concurrency: INLINE_CONCURRENCY,
-          });
-          const deferred = jobs.filter(
-            (_, index) => results[index] === "deferred"
-          );
-          yield* enqueueAiJobs(deferred);
-          yield* Effect.logInfo("ready messages triaged").pipe(
-            Effect.annotateLogs({
-              ready: jobs.length,
-              settled: results.filter(
-                (result) => result === "classified" || result === "unchanged"
-              ).length,
-              queued: deferred.length,
-              outsideWindow: results.filter((result) => result === "skipped")
-                .length,
-            })
-          );
+          yield* notify(accountId, recent, "backfill");
         }).pipe(
-          Effect.provide(queue),
-          Effect.withSpan("ReadyMessages.notify"),
-          Effect.annotateLogs({ accountId, lane })
+          Effect.withSpan("ReadyMessages.backfillCompleted"),
+          Effect.annotateLogs({ accountId })
         ),
       sweep: () =>
         Effect.gen(function* () {

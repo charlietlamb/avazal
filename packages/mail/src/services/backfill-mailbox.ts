@@ -5,6 +5,7 @@ import {
   type PageRequest,
   type ProviderMessage,
 } from "../ports/mail-provider";
+import { ReadyMessages } from "../ports/ready-messages";
 import { MailAccounts } from "../repositories/mail-accounts";
 import {
   type AccountSyncState,
@@ -147,4 +148,13 @@ export const backfillPage = (
       now
     );
     yield* mailboxes.applySignal(accountId, { _tag: "BackfillCompleted" }, now);
+    yield* (yield* ReadyMessages)
+      .backfillCompleted(accountId)
+      .pipe(
+        Effect.catchAll((error) =>
+          Effect.logWarning("backfill completion notify failed").pipe(
+            Effect.annotateLogs({ reason: error.reason })
+          )
+        )
+      );
   }).pipe(Effect.annotateLogs({ phase }));
