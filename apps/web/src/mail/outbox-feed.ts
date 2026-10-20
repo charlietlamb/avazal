@@ -23,22 +23,36 @@ export const makeOutboxFeed = (
   tracker: Pick<SendTracker, "updated" | "watching">,
   fetchEvents: (accountId: string, after: number) => Promise<EventPage>
 ) => {
-  const seen = new Map<string, number>();
-  return async (data: unknown) => {
+  const cursors = new Map<string, number>();
+  const queues = new Map<string, Promise<unknown>>();
+
+  const catchUp = async (accountId: string, target: number) => {
+    let after =
+      cursors.get(accountId) ?? Math.max(0, target - FIRST_HINT_LOOKBACK);
+    if (!tracker.watching()) {
+      cursors.set(accountId, Math.max(after, target));
+      return;
+    }
+    while (after < target) {
+      const { events } = await fetchEvents(accountId, after);
+      for (const event of events) {
+        Option.map(decodeUpdate(event.payload), tracker.updated);
+      }
+      after = events.at(-1)?.seq ?? target;
+      cursors.set(accountId, after);
+    }
+  };
+
+  return (data: unknown) => {
     const hint = Option.getOrNull(decodeHint(data));
     if (hint === null) {
-      return;
+      return Promise.resolve();
     }
-    const after =
-      seen.get(hint.accountId) ?? Math.max(0, hint.seq - FIRST_HINT_LOOKBACK);
-    seen.set(hint.accountId, Math.max(after, hint.seq));
-    if (hint.seq <= after || !tracker.watching()) {
-      return;
-    }
-    const page = await fetchEvents(hint.accountId, after);
-    for (const event of page.events) {
-      Option.map(decodeUpdate(event.payload), tracker.updated);
-    }
+    const run = (queues.get(hint.accountId) ?? Promise.resolve())
+      .catch(() => undefined)
+      .then(() => catchUp(hint.accountId, hint.seq));
+    queues.set(hint.accountId, run);
+    return run;
   };
 };
 
