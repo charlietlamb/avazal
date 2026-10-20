@@ -1,4 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
+import { INLINE_ERRORS } from "@/errors/error-policy";
 import { authClient, unwrap } from "@/lib/auth-client";
 import { fetchSendingHealth } from "@/settings/sending-health-api";
 import {
@@ -12,6 +13,7 @@ const ORGANIZATION_KEY = ["settings", "organization"] as const;
 export const organizationSettingsQuery = queryOptions({
   queryKey: ORGANIZATION_KEY,
   queryFn: fetchOrganizationSettings,
+  meta: INLINE_ERRORS,
 });
 
 const getFullOrganization = () =>
@@ -27,20 +29,27 @@ export type OrganizationInvitation = FullOrganization["invitations"][number];
 
 export const fullOrganizationQuery = queryOptions({
   queryKey: [...ORGANIZATION_KEY, "full"],
-  queryFn: getFullOrganization,
+  queryFn: async ({ client }) => {
+    await client.ensureQueryData(organizationSettingsQuery);
+    return getFullOrganization();
+  },
+  meta: INLINE_ERRORS,
 });
 
 export const mailboxesQuery = queryOptions({
   queryKey: ["settings", "mailboxes"],
   queryFn: fetchMailboxes,
+  meta: INLINE_ERRORS,
 });
 
 export const senderRulesQuery = queryOptions({
   queryKey: ["settings", "senders"],
   queryFn: fetchSenderRules,
+  meta: INLINE_ERRORS,
 });
 
 export const sendingHealthQuery = queryOptions({
   queryKey: ["settings", "sending-health"],
   queryFn: fetchSendingHealth,
+  meta: INLINE_ERRORS,
 });

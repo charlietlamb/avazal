@@ -4,11 +4,13 @@ import type {
   DraftSettingsActions,
   DraftSettingsState,
 } from "@/drafts/draft-settings-state";
+import { INLINE_ERRORS } from "@/errors/error-policy";
 import { fetchAiSettings, putAiSettings } from "@/mail/drafts-api";
 
 const aiSettingsQuery = queryOptions({
   queryKey: ["settings", "ai"],
   queryFn: fetchAiSettings,
+  meta: INLINE_ERRORS,
 });
 
 const settingsState = (
