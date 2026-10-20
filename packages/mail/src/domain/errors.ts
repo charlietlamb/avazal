@@ -20,6 +20,10 @@ export class Transient extends Schema.TaggedError<Transient>()("Transient", {
   reason: Schema.String,
 }) {}
 
+export class Rejected extends Schema.TaggedError<Rejected>()("Rejected", {
+  reason: Schema.String,
+}) {}
+
 export class ProviderUnavailable extends Schema.TaggedError<ProviderUnavailable>()(
   "ProviderUnavailable",
   { provider: Schema.String }

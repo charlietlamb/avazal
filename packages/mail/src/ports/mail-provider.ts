@@ -7,6 +7,7 @@ import type {
   CursorExpired,
   ProviderUnavailable,
   RateLimited,
+  Rejected,
   Transient,
 } from "../domain/errors";
 import type { MessageId, ResolvedEmail } from "../domain/outgoing";
@@ -147,7 +148,7 @@ export interface ProviderMailbox {
   readonly modify: (
     providerMessageIds: readonly string[],
     op: SemanticOp
-  ) => Effect.Effect<void, ProviderError>;
+  ) => Effect.Effect<void, ProviderError | Rejected>;
   readonly profile: () => Effect.Effect<
     { readonly email: string; readonly cursor: SyncCursor },
     ProviderError

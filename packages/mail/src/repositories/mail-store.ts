@@ -34,6 +34,7 @@ import type { ProviderMessage, ReceivedFile } from "../ports/mail-provider";
 import { appendEvents, lockAccount, type Tx } from "./events";
 import {
   accountsWithUnpushed,
+  dropChanges,
   markPushed,
   type PendingChange,
   prunePushed,
@@ -51,7 +52,7 @@ export interface AccountSyncState {
   readonly status: MailAccountStatus;
 }
 
-export type SyncedEvents = "all" | "inserted" | "none";
+export type SyncedEvents = "all" | "none";
 
 export interface StoredEvent {
   readonly createdAt: Date;
@@ -106,6 +107,9 @@ export interface MailStoreShape {
   readonly clearPendingBodies: (
     accountId: MailAccountId,
     messageIds: readonly MailMessageId[]
+  ) => Effect.Effect<void>;
+  readonly dropChanges: (
+    changes: readonly PendingChange[]
   ) => Effect.Effect<void>;
   readonly eventsAfter: (
     organizationId: string,
@@ -354,9 +358,7 @@ export const MailStoreLive = Layer.effect(
               account,
               [
                 ...upserted
-                  .filter(({ inserted, changed }) =>
-                    batch.synced === "all" ? changed : inserted
-                  )
+                  .filter(({ changed }) => changed)
                   .map(({ id }) => ({
                     _tag: "message.synced" as const,
                     accountId: account.accountId,
@@ -732,6 +734,11 @@ export const MailStoreLive = Layer.effect(
       markPushed: (changes, now) =>
         query(() => markPushed(db, changes, now)).pipe(
           Effect.withSpan("MailStore.markPushed"),
+          Effect.annotateLogs({ changes: changes.length })
+        ),
+      dropChanges: (changes) =>
+        query(() => dropChanges(db, changes)).pipe(
+          Effect.withSpan("MailStore.dropChanges"),
           Effect.annotateLogs({ changes: changes.length })
         ),
       accountsWithUnpushed: (requestedBefore) =>

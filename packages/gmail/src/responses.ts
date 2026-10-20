@@ -1,4 +1,4 @@
-import { RateLimited, Transient } from "@avazal/mail/errors";
+import { RateLimited, Rejected, Transient } from "@avazal/mail/errors";
 import { Clock, Duration, Effect, Option, Schema } from "effect";
 import { ErrorBody } from "./wire";
 
@@ -45,6 +45,23 @@ const isRateLimit = (status: number, body: string) =>
         error.errors.some((entry) => RATE_LIMIT_REASONS.has(entry.reason ?? ""))
       )
     ));
+
+const NOT_REJECTIONS = new Set([401, 404, 408, 429]);
+
+const isRejection = (status: number, body: string) =>
+  status >= 400 &&
+  status < 500 &&
+  !NOT_REJECTIONS.has(status) &&
+  !isRateLimit(status, body);
+
+export const modifyFailureFor = (
+  status: number,
+  body: string,
+  retryAfterHeader: string | undefined
+) =>
+  isRejection(status, body)
+    ? Effect.fail(new Rejected({ reason: `gmail ${status}` }))
+    : failureFor(status, body, retryAfterHeader);
 
 export const failureFor = (
   status: number,

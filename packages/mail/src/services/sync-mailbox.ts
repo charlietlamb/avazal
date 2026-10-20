@@ -91,7 +91,7 @@ const syncAccount = (account: AccountSyncState, trigger: SyncTrigger) =>
       Effect.catchTag("CursorExpired", () => Effect.succeedNone)
     );
     const batch = Option.isSome(pulled)
-      ? { ...pulled.value, synced: "all" as const }
+      ? pulled.value
       : yield* Effect.gen(function* () {
           yield* Effect.logInfo("history expired, resyncing");
           const { cursor } = yield* mailbox.profile();
@@ -106,7 +106,6 @@ const syncAccount = (account: AccountSyncState, trigger: SyncTrigger) =>
             upserted,
             deleted: stored.filter((id) => !listed.has(id)),
             cursor,
-            synced: "inserted" as const,
           };
         });
     if (
@@ -127,7 +126,7 @@ const syncAccount = (account: AccountSyncState, trigger: SyncTrigger) =>
         headers,
         deleted: batch.deleted,
         cursor: batch.cursor,
-        synced: batch.synced,
+        synced: "all",
       },
       yield* newIdsFor(headers),
       new Date(nowMillis)
@@ -166,7 +165,8 @@ export const MailSyncLive = Layer.effect(
         void,
         AuthRevoked | RateLimited | Transient | ProviderUnavailable,
         Dependencies
-      >
+      >,
+      { degradeOnTransient } = { degradeOnTransient: true }
     ) =>
       Effect.gen(function* () {
         const account = yield* store.load(accountId);
@@ -182,13 +182,15 @@ export const MailSyncLive = Layer.effect(
             )
           ),
           Effect.tapErrorTag("Transient", (error) =>
-            Effect.flatMap(now(), (at) =>
-              mailboxes.applySignal(
-                accountId,
-                { _tag: "SyncFailed", reason: error.reason },
-                at
-              )
-            )
+            degradeOnTransient
+              ? Effect.flatMap(now(), (at) =>
+                  mailboxes.applySignal(
+                    accountId,
+                    { _tag: "SyncFailed", reason: error.reason },
+                    at
+                  )
+                )
+              : Effect.void
           )
         );
         if (account.status._tag === "Degraded" && account.backfillCompleted) {
@@ -234,7 +236,9 @@ export const MailSyncLive = Layer.effect(
           backfillPage(account, page)
         ),
       pushChanges: (accountId) =>
-        run(accountId, "pushChanges", () => pushChanges(accountId)),
+        run(accountId, "pushChanges", pushChanges, {
+          degradeOnTransient: false,
+        }),
       renewWatch: (accountId) =>
         run(accountId, "renewWatch", () =>
           Effect.gen(function* () {
