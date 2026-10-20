@@ -146,6 +146,15 @@ describe("toAppError", () => {
     });
   });
 
+  test("trusts the status over an unrecognised tag for auth failures", () => {
+    expect(toAppError(failed(401, { _tag: "Unauthorized" }))._tag).toBe(
+      "Unauthorized"
+    );
+    expect(toAppError(failed(404, { _tag: "NoSuchThread" }))._tag).toBe(
+      "NotFound"
+    );
+  });
+
   test("reads an Effect decode error as a bad request", () => {
     expect(
       toAppError(

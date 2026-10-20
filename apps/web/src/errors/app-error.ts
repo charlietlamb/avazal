@@ -198,6 +198,8 @@ const fromStatus = (status: number, received: Received): AppError => {
     : { _tag: tag, ...received };
 };
 
+const AUTH_STATUSES: ReadonlySet<number> = new Set([401, 403, 404]);
+
 const FETCH_FAILED = /fetch|network|load failed/i;
 
 const unknownError = (message: string | null): AppError => ({
@@ -209,9 +211,15 @@ const unknownError = (message: string | null): AppError => ({
 
 export const toAppError = (error: unknown): AppError => {
   if (error instanceof MailRequestError) {
-    return Option.getOrElse(fromBody(error.body, error.traceId), () =>
-      fromStatus(error.status, { message: null, traceId: error.traceId })
+    const byStatus = () =>
+      fromStatus(error.status, { message: null, traceId: error.traceId });
+    const fromServer = Option.getOrElse(
+      fromBody(error.body, error.traceId),
+      byStatus
     );
+    return fromServer._tag === "Unknown" && AUTH_STATUSES.has(error.status)
+      ? byStatus()
+      : fromServer;
   }
   if (error instanceof AuthRequestError) {
     return fromStatus(error.status, { message: error.message, traceId: null });
