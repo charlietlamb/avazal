@@ -1,3 +1,4 @@
+import type { Session } from "@avazal/schema/mail";
 import type { ThreadAction } from "@avazal/schema/mail-ai";
 import { Clock, Context, Effect, Layer } from "effect";
 import { ReadyMessages } from "../ports/ready-messages";
@@ -7,7 +8,7 @@ import { MailJobs } from "./mail-jobs";
 
 export interface ThreadActionsShape {
   readonly apply: (
-    organizationId: string,
+    viewer: Session,
     threadId: string,
     action: ThreadAction
   ) => Effect.Effect<boolean>;
@@ -26,10 +27,10 @@ export const ThreadActionsLive = Layer.effect(
     const ready = yield* ReadyMessages;
 
     return ThreadActions.of({
-      apply: (organizationId, threadId, action) =>
+      apply: (viewer, threadId, action) =>
         Effect.gen(function* () {
           const applied = yield* store.applyThreadAction(
-            organizationId,
+            viewer,
             threadId,
             action,
             new Date(yield* Clock.currentTimeMillis)
@@ -54,7 +55,11 @@ export const ThreadActionsLive = Layer.effect(
           return true;
         }).pipe(
           Effect.withSpan("ThreadActions.apply"),
-          Effect.annotateLogs({ organizationId, threadId, action })
+          Effect.annotateLogs({
+            organizationId: viewer.organizationId,
+            threadId,
+            action,
+          })
         ),
     });
   })

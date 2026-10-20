@@ -1,6 +1,8 @@
 import type { Database } from "@avazal/db/client";
 import { mailMessage, mailMessageBody } from "@avazal/db/schema";
-import { and, eq } from "drizzle-orm";
+import { viewerAccountIds } from "@avazal/mail/viewer";
+import type { Session } from "@avazal/schema/mail";
+import { and, eq, inArray } from "drizzle-orm";
 
 type Db = typeof Database.Service;
 
@@ -18,7 +20,7 @@ export interface StoredForwardSource {
 
 export const forwardSource = (
   db: Db,
-  organizationId: string,
+  viewer: Session,
   messageId: string
 ): Promise<StoredForwardSource | undefined> =>
   db
@@ -37,7 +39,7 @@ export const forwardSource = (
     .leftJoin(mailMessageBody, eq(mailMessageBody.messageId, mailMessage.id))
     .where(
       and(
-        eq(mailMessage.organizationId, organizationId),
+        inArray(mailMessage.accountId, viewerAccountIds(db, viewer)),
         eq(mailMessage.id, messageId)
       )
     )

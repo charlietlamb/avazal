@@ -35,6 +35,7 @@
     "./send-guard": "./src/ports/send-guard.ts",
     "./jobs": "./src/domain/jobs.ts",
     "./mail-store": "./src/repositories/mail-store.ts",
+    "./viewer": "./src/repositories/viewer.ts",
     "./mail-jobs": "./src/services/mail-jobs.ts",
     "./mail-sync": "./src/services/sync-mailbox.ts",
     "./notify-mailbox": "./src/services/notify-mailbox.ts",

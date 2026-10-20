@@ -89,7 +89,7 @@ export const listEvents = ({ urlParams }: ListRequest) =>
   Effect.gen(function* () {
     const session = yield* CurrentSession;
     const events = yield* (yield* MailStore).eventsAfter(
-      session.organizationId,
+      session,
       urlParams.accountId,
       urlParams.after,
       PAGE_SIZE

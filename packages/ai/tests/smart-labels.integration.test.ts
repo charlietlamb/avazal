@@ -614,17 +614,14 @@ it.live(LabelHarness, 60_000)("SmartLabels", (it) => {
           customers,
           true
         );
-        const forced = yield* inbox.thread(seeded.organizationId, "mthr_t-cl1");
+        const forced = yield* inbox.thread(owner(seeded), "mthr_t-cl1");
         yield* smartLabels.applyToThread(
           session,
           "mthr_t-cl1",
           customers,
           null
         );
-        const cleared = yield* inbox.thread(
-          seeded.organizationId,
-          "mthr_t-cl1"
-        );
+        const cleared = yield* inbox.thread(owner(seeded), "mthr_t-cl1");
         const jobs = yield* drainAiJobs;
 
         expect(forced?.sender.labelOverrides).toEqual([

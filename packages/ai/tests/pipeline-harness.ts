@@ -205,7 +205,7 @@ export const connectAccount = (slug: string) =>
       (yield* Effect.orDie(mailbox.profile())).cursor,
       new Date(0)
     );
-    return { accountId, organizationId };
+    return { accountId, organizationId, userId };
   });
 
 export const runWorkers = Effect.gen(function* () {

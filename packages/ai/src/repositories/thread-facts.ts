@@ -1,6 +1,10 @@
 import type { Database } from "@avazal/db/client";
+import type { Session } from "@avazal/schema/mail";
 import { type SQL, sql } from "drizzle-orm";
 import { isInbound, isSent, notDraft } from "./provider-labels";
+
+const viewerThreads = (viewer: Session) =>
+  sql`t.organization_id = ${viewer.organizationId} AND a.user_id = ${viewer.userId}`;
 
 type Db = typeof Database.Service;
 
@@ -103,12 +107,12 @@ export interface ThreadWindows {
 
 export const inboxThreadFacts = (
   db: Db,
-  organizationId: string,
+  viewer: Session,
   { sentSince, sortSince }: ThreadWindows
 ) =>
   threadFacts(
     db,
-    sql`t.organization_id = ${organizationId} AND (EXISTS (
+    sql`${viewerThreads(viewer)} AND (EXISTS (
       SELECT 1 FROM mail_messages i
       WHERE i.thread_id = t.id AND 'INBOX' = ANY(i.provider_labels)
     ) OR (${isSent(labelsOf("latest"))} AND latest.internal_date > ${sentSince}
@@ -118,13 +122,13 @@ export const inboxThreadFacts = (
 
 export const oneThreadFacts = (
   db: Db,
-  organizationId: string,
+  viewer: Session,
   threadId: string,
   sortSince: Date
 ) =>
   threadFacts(
     db,
-    sql`t.organization_id = ${organizationId} AND t.id = ${threadId}`,
+    sql`${viewerThreads(viewer)} AND t.id = ${threadId}`,
     sortSince
   ).then((rows) => rows[0]);
 
@@ -136,7 +140,7 @@ export interface SpamCandidateRow {
   readonly thread_id: string;
 }
 
-export const spamCandidates = (db: Db, organizationId: string, since: Date) =>
+export const spamCandidates = (db: Db, viewer: Session, since: Date) =>
   db
     .execute<SpamCandidateRow & Record<string, unknown>>(
       sql`
@@ -156,7 +160,8 @@ export const spamCandidates = (db: Db, organizationId: string, since: Date) =>
         ) AS known
       FROM mail_messages s
       JOIN mail_accounts a ON a.id = s.account_id AND a.status <> 'Disconnected'
-      WHERE s.organization_id = ${organizationId}
+      WHERE s.organization_id = ${viewer.organizationId}
+        AND a.user_id = ${viewer.userId}
         AND 'SPAM' = ANY(s.provider_labels)
         AND s.internal_date > ${since}
       ORDER BY s.thread_id, s.internal_date DESC`
@@ -165,7 +170,7 @@ export const spamCandidates = (db: Db, organizationId: string, since: Date) =>
 
 export const threadFactsIn = (
   db: Db,
-  organizationId: string,
+  viewer: Session,
   threadIds: readonly string[],
   sortSince: Date
 ) =>
@@ -173,7 +178,7 @@ export const threadFactsIn = (
     ? Promise.resolve([])
     : threadFacts(
         db,
-        sql`t.organization_id = ${organizationId} AND t.id IN (${sql.join(
+        sql`${viewerThreads(viewer)} AND t.id IN (${sql.join(
           threadIds.map((id) => sql`${id}`),
           sql`, `
         )})`,

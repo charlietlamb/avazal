@@ -205,7 +205,7 @@ const replyTarget = (owner: Session) =>
       limit: 100,
     });
     const row = page.threads.find(({ subject }) => subject === REPLY_SUBJECT);
-    const detail = row && (yield* inbox.thread(owner.organizationId, row.id));
+    const detail = row && (yield* inbox.thread(owner, row.id));
     const draft = detail?.draft;
     if (!(row && draft && draft.status._tag === "Ready")) {
       return yield* Effect.dieMessage("seeded ready draft missing");
@@ -334,7 +334,7 @@ it.live(harness(true), 60_000)("sandbox jobs", (it) => {
         gapValues: {},
       });
       const detail = yield* eventually(
-        Effect.orDie(inbox.thread(owner.organizationId, target.threadId)),
+        Effect.orDie(inbox.thread(owner, target.threadId)),
         (thread) => thread?.draft?.status._tag === "Sent"
       );
       const needsReply = yield* inbox.page(owner, {

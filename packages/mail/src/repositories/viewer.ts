@@ -1,0 +1,17 @@
+import type { Database } from "@avazal/db/client";
+import { mailAccount } from "@avazal/db/schema";
+import type { Session } from "@avazal/schema/mail";
+import { and, eq } from "drizzle-orm";
+
+type Db = typeof Database.Service;
+
+export const viewerAccountIds = (db: Db, viewer: Session) =>
+  db
+    .select({ id: mailAccount.id })
+    .from(mailAccount)
+    .where(
+      and(
+        eq(mailAccount.organizationId, viewer.organizationId),
+        eq(mailAccount.userId, viewer.userId)
+      )
+    );

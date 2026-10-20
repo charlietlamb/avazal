@@ -73,7 +73,7 @@ export interface AiStoreShape {
     messageId: MailMessageId
   ) => Effect.Effect<LoadedFacts | undefined>;
   readonly inboxThreads: (
-    organizationId: string,
+    viewer: Session,
     windows: ThreadWindows
   ) => Effect.Effect<readonly ThreadFacts[]>;
   readonly latestInboundFromSender: (
@@ -81,7 +81,7 @@ export interface AiStoreShape {
     senderEmail: string
   ) => Effect.Effect<readonly MailMessageId[]>;
   readonly mailboxes: (
-    organizationId: string,
+    viewer: Session,
     sortSince: Date
   ) => Effect.Effect<readonly MailboxRow[]>;
   readonly override: (
@@ -93,12 +93,12 @@ export interface AiStoreShape {
     since: Date
   ) => Effect.Effect<readonly MailMessageId[]>;
   readonly rescueThreads: (
-    organizationId: string,
+    viewer: Session,
     now: Date,
     sortSince: Date
   ) => Effect.Effect<readonly ThreadFacts[]>;
   readonly thread: (
-    organizationId: string,
+    viewer: Session,
     threadId: string,
     sortSince: Date
   ) => Effect.Effect<ThreadFacts | undefined>;
@@ -211,43 +211,40 @@ export const AiStoreLive = Layer.effect(
           Effect.map((ids) => ids.map((id) => toMailMessageId(id))),
           Effect.annotateLogs({ accountId })
         ),
-      inboxThreads: (organizationId, windows) =>
-        query("inboxThreads", () =>
-          inboxThreadFacts(db, organizationId, windows)
-        ).pipe(
+      inboxThreads: (viewer, windows) =>
+        query("inboxThreads", () => inboxThreadFacts(db, viewer, windows)).pipe(
           Effect.map((rows) => rows.map(toThreadFacts)),
-          Effect.annotateLogs({ organizationId })
+          Effect.annotateLogs({ organizationId: viewer.organizationId })
         ),
-      rescueThreads: (organizationId, now, sortSince) =>
+      rescueThreads: (viewer, now, sortSince) =>
         query("rescueThreads", async () => {
           const since = new Date(
             now.getTime() - RESCUE_WINDOW_DAYS * 86_400_000
           );
-          const candidates = (
-            await spamCandidates(db, organizationId, since)
-          ).filter((row) =>
-            rescueCandidate(
-              {
-                labels: row.labels,
-                receivedAt: new Date(row.received_at),
-                sender: row.sender,
-              },
-              { now, contacts: new Set(row.known ? [row.sender] : []) }
-            )
+          const candidates = (await spamCandidates(db, viewer, since)).filter(
+            (row) =>
+              rescueCandidate(
+                {
+                  labels: row.labels,
+                  receivedAt: new Date(row.received_at),
+                  sender: row.sender,
+                },
+                { now, contacts: new Set(row.known ? [row.sender] : []) }
+              )
           );
           return threadFactsIn(
             db,
-            organizationId,
+            viewer,
             candidates.map((row) => row.thread_id),
             sortSince
           );
         }).pipe(
           Effect.map((rows) => rows.map(toThreadFacts)),
-          Effect.annotateLogs({ organizationId })
+          Effect.annotateLogs({ organizationId: viewer.organizationId })
         ),
-      thread: (organizationId, threadId, sortSince) =>
+      thread: (viewer, threadId, sortSince) =>
         query("thread", () =>
-          oneThreadFacts(db, organizationId, threadId, sortSince)
+          oneThreadFacts(db, viewer, threadId, sortSince)
         ).pipe(
           Effect.map((row) => (row ? toThreadFacts(row) : undefined)),
           Effect.annotateLogs({ threadId })
@@ -256,10 +253,10 @@ export const AiStoreLive = Layer.effect(
         query("threadMessages", () => threadMessages(db, threadId)).pipe(
           Effect.annotateLogs({ threadId })
         ),
-      mailboxes: (organizationId, sortSince) =>
-        query("mailboxes", () =>
-          inboxMailboxes(db, organizationId, sortSince)
-        ).pipe(Effect.annotateLogs({ organizationId })),
+      mailboxes: (viewer, sortSince) =>
+        query("mailboxes", () => inboxMailboxes(db, viewer, sortSince)).pipe(
+          Effect.annotateLogs({ organizationId: viewer.organizationId })
+        ),
       recentInbound: (accountId, since) =>
         query("recentInbound", () => recentInbound(db, accountId, since)).pipe(
           Effect.map((ids) => ids.map((id) => toMailMessageId(id))),

@@ -34,7 +34,7 @@ const make = Effect.gen(function* () {
   const forward = Effect.fn("ForwardCompose.forward")(
     function* (actor: Session, messageId: string, timeZone: string) {
       const source = yield* Effect.promise(() =>
-        forwardSource(db, actor.organizationId, messageId)
+        forwardSource(db, actor, messageId)
       );
       if (source === undefined) {
         return yield* new ForwardSourceMissing();

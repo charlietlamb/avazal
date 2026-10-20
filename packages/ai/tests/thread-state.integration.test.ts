@@ -1,6 +1,7 @@
 import { expect } from "bun:test";
 import type { MailAccountId } from "@avazal/mail/account";
 import { ReadyMessages } from "@avazal/mail/ready-messages";
+import type { Session } from "@avazal/schema/mail";
 import { it } from "@avazal/testing/effect-test";
 import { Effect, Layer } from "effect";
 import { DraftStore } from "../src/repositories/draft-store";
@@ -16,9 +17,9 @@ const DAY_MINUTES = 24 * 60;
 const MAYA = "Maya <maya@fund.example>";
 const OWNER = "Olive Owner <owner@acme.test>";
 
-const threadRow = (organizationId: string, threadId: string) =>
+const threadRow = (viewer: Session, threadId: string) =>
   Effect.flatMap(Inbox, (inbox) =>
-    inbox.thread(organizationId, `mthr_${threadId}`)
+    inbox.thread(viewer, `mthr_${threadId}`)
   ).pipe(
     Effect.map((detail) => ({
       tab: detail?.thread.tab,
@@ -51,7 +52,8 @@ it.live(Harness, 60_000)("thread state", (it) => {
       Effect.gen(function* () {
         jev.reset();
         scriptJev({ "Term sheet": { needs_reply: 0.9 } });
-        const { accountId, organizationId } = yield* seedAccount("gdraft");
+        const { accountId, organizationId, userId } =
+          yield* seedAccount("gdraft");
         const inbound = yield* termSheet(accountId, "t-gd");
         yield* classify(accountId, inbound);
         const draft = yield* deliver(accountId, {
@@ -77,7 +79,7 @@ it.live(Harness, 60_000)("thread state", (it) => {
         expect(yield* classify(accountId, draft)).toBe("skipped");
         expect(yield* classificationOf(draft)).toEqual([]);
         expect(yield* sweptMessages).toEqual([pending]);
-        expect(yield* threadRow(organizationId, "t-gd")).toEqual({
+        expect(yield* threadRow({ organizationId, userId }, "t-gd")).toEqual({
           tab: "needs_reply",
           fromEmail: "maya@fund.example",
           messages: [inbound],
@@ -87,7 +89,8 @@ it.live(Harness, 60_000)("thread state", (it) => {
 
   it.effect("a note to self is not waiting on anyone", () =>
     Effect.gen(function* () {
-      const { accountId, organizationId } = yield* seedAccount("selfnote");
+      const { accountId, organizationId, userId } =
+        yield* seedAccount("selfnote");
       yield* deliver(accountId, {
         id: "t-self-note",
         threadId: "t-self",
@@ -99,7 +102,9 @@ it.live(Harness, 60_000)("thread state", (it) => {
         minutesAgo: 3 * DAY_MINUTES,
       });
 
-      expect((yield* threadRow(organizationId, "t-self")).tab).toBe("other");
+      expect((yield* threadRow({ organizationId, userId }, "t-self")).tab).toBe(
+        "other"
+      );
     })
   );
 
@@ -107,7 +112,7 @@ it.live(Harness, 60_000)("thread state", (it) => {
     "an out-of-office reply to my last message keeps the thread waiting",
     () =>
       Effect.gen(function* () {
-        const { accountId, organizationId } = yield* seedAccount("ooo");
+        const { accountId, organizationId, userId } = yield* seedAccount("ooo");
         yield* deliver(accountId, {
           id: "t-ooo-sent",
           threadId: "t-ooo",
@@ -130,7 +135,7 @@ it.live(Harness, 60_000)("thread state", (it) => {
         yield* classify(accountId, autoReply);
 
         expect((yield* classificationOf(autoReply))[0]?.tab).toBe("updates");
-        expect(yield* threadRow(organizationId, "t-ooo")).toEqual({
+        expect(yield* threadRow({ organizationId, userId }, "t-ooo")).toEqual({
           tab: "waiting",
           fromEmail: "maya@fund.example",
           messages: ["mmsg_t-ooo-sent", autoReply],

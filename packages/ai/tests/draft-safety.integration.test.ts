@@ -125,7 +125,7 @@ it.live(pipelineHarness(ReadyMessagesNoop), 90_000)("Draft safety", (it) => {
         });
         const again = yield* outcome(send);
         const sendingOf = Effect.map(
-          (yield* Inbox).thread(seeded.session.organizationId, seeded.threadId),
+          (yield* Inbox).thread(seeded.session, seeded.threadId),
           (detail) => detail?.draft?.sending?.status
         );
         const whileQueued = yield* sendingOf;
@@ -345,7 +345,7 @@ it.live(pipelineHarness(ReadyMessagesNoop), 90_000)("Draft safety", (it) => {
 
         const result = yield* classifyMessage(seeded.accountId, ownerMessage);
         const detail = yield* (yield* Inbox).thread(
-          seeded.session.organizationId,
+          seeded.session,
           seeded.threadId
         );
         const send = yield* outcome(
@@ -405,7 +405,7 @@ it.live(pipelineHarness(ReadyMessagesNoop), 90_000)("Draft safety", (it) => {
 
         const results = yield* runDraftJobs(yield* drainAiJobs);
         const detail = yield* (yield* Inbox).thread(
-          seeded.session.organizationId,
+          seeded.session,
           seeded.threadId
         );
 
