@@ -9,6 +9,8 @@ export function getRouter() {
     routeTree,
     context: {},
     defaultErrorComponent: RouteError,
+    defaultPreload: "intent",
+    defaultPreloadStaleTime: 0,
     Wrap: ({ children }) => (
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
     ),

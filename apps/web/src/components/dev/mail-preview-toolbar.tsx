@@ -1,8 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import {
-  FIXTURE_STATES,
-  type FixtureState,
-} from "@/components/dev/mail-fixtures";
+import { FIXTURE_STATES, type FixtureState } from "@/components/dev/dev-states";
+
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 
 export function MailPreviewToolbar({

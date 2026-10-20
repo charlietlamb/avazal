@@ -1,4 +1,5 @@
 import type { SmartLabel, SmartLabelInput } from "@avazal/schema/mail-ai";
+import type { LabelSettingsState } from "@/components/dev/dev-states";
 import {
   FIXTURE_LABELS,
   INVESTORS,
@@ -11,16 +12,6 @@ import type {
   LabelsState,
   PreviewResult,
 } from "@/labels/label-settings-state";
-
-export const LABEL_SETTINGS_STATES = [
-  "default",
-  "empty",
-  "preview",
-  "limit",
-  "loading",
-  "error",
-] as const;
-export type LabelSettingsState = (typeof LABEL_SETTINGS_STATES)[number];
 
 export const initialLabels = (
   state: LabelSettingsState

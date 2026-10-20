@@ -13,6 +13,7 @@ export default defineConfig({
     tailwindcss(),
     tanstackStart(),
     nitro({
+      compressPublicAssets: true,
       handlers: [
         { route: "/v1/mail/image/**", handler: "./src/server/image-proxy.ts" },
       ],

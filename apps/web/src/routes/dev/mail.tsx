@@ -1,8 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import {
-  FIXTURE_STATES,
-  type FixtureState,
-} from "@/components/dev/mail-fixtures";
+import { FIXTURE_STATES, type FixtureState } from "@/components/dev/dev-states";
 import { MailPreview } from "@/components/dev/mail-preview";
 import {
   type MailSearch,

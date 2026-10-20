@@ -1,9 +1,7 @@
 import { describe, expect, test } from "bun:test";
+import type { FixtureState } from "@/components/dev/dev-states";
 import { NO_EDITS } from "@/components/dev/mail-fixture-edits";
-import {
-  type FixtureState,
-  fixtureInbox,
-} from "@/components/dev/mail-fixtures";
+import { fixtureInbox } from "@/components/dev/mail-fixtures";
 import type { MailView } from "@/mail/mail-view";
 import { viewIntro } from "@/mail/reader-intro";
 
