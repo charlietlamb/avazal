@@ -1,5 +1,6 @@
 import { cn } from "@avazal/ui/lib/utils";
 import { useState } from "react";
+import { PlainText } from "@/components/mail/plain-text";
 import { QuotedToggle } from "@/components/mail/quoted-toggle";
 import { splitMessageText } from "@/mail/message-text";
 
@@ -17,7 +18,7 @@ export function MessagePlain({ text }: { readonly text: string }) {
           data-testid="message-text"
           dir="auto"
         >
-          {body}
+          <PlainText text={body} />
         </div>
       ) : null}
       {signature ? (
@@ -26,7 +27,7 @@ export function MessagePlain({ text }: { readonly text: string }) {
           data-testid="message-signature"
           dir="auto"
         >
-          {signature}
+          <PlainText text={signature} />
         </div>
       ) : null}
       {quoted ? (
@@ -43,7 +44,7 @@ export function MessagePlain({ text }: { readonly text: string }) {
               )}
               dir="auto"
             >
-              {quoted}
+              <PlainText text={quoted} />
             </blockquote>
           ) : null}
         </>
