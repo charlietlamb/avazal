@@ -155,15 +155,12 @@ test("designed mail sits on paper in dark mode unless it supports dark", async (
 
 test("the frame grows to fit the whole email", async ({ page }) => {
   await openThread(page, "updates", "Your weekly PostHog digest");
-  const iframe = page.locator("[data-testid=email-frame] iframe");
   await expect
-    .poll(async () => {
-      const height = (await iframe.boundingBox())?.height ?? 0;
-      const content = await emailFrame(page)
+    .poll(() =>
+      emailFrame(page)
         .locator("html")
-        .evaluate((root) => root.scrollHeight);
-      return Math.abs(height - content);
-    })
+        .evaluate((root) => Math.abs(root.clientHeight - root.scrollHeight))
+    )
     .toBeLessThan(2);
 });
 
