@@ -5,7 +5,6 @@ const DOMAIN = "postmaster.example";
 const INBOX_URL = /\/inbox/;
 const HEALTH_URL = /\/settings\/sending-health$/;
 const DAY_MS = 86_400_000;
-const POSTMASTER_ROW = /^Google Postmaster/;
 
 test.describe.configure({ mode: "serial" });
 
@@ -14,17 +13,16 @@ let page: Page;
 const isoDaysAgo = (days: number) =>
   new Date(Date.now() - days * DAY_MS).toISOString().slice(0, 10);
 
-const postmasterCard = () =>
+const postmasterGroup = () =>
   page
     .getByRole("region", { name: DOMAIN })
     .getByRole("region", { name: "Google Postmaster" });
 
+const postmasterCard = () =>
+  postmasterGroup().getByRole("region", { name: "Postmaster setup" });
+
 const postmasterItem = () =>
-  page
-    .getByRole("region", { name: DOMAIN })
-    .locator("div")
-    .filter({ hasText: POSTMASTER_ROW })
-    .first();
+  postmasterGroup().locator("[data-health-item=postmaster]");
 
 test.beforeAll(async ({ browser }) => {
   const baseURL = test.info().project.use.baseURL;

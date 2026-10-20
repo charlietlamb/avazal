@@ -1,6 +1,9 @@
 import { Button } from "@avazal/ui/components/button";
+import { StatusPill } from "@avazal/ui/components/status-pill";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { SettingsList } from "@/components/settings/settings-list";
+import { SettingsRow } from "@/components/settings/settings-row";
 import { useStoredValue } from "@/lib/use-stored-value";
 import { missingDkimDomains } from "@/settings/health-view";
 import { sendingHealthQuery } from "@/settings/settings-queries";
@@ -11,32 +14,29 @@ function DkimCard({ domain }: { readonly domain: string }) {
     return null;
   }
   return (
-    <section
-      aria-label={`Set up DKIM for ${domain}`}
-      className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-[10px] border border-warning-border bg-warning-surface px-4 py-3.5"
-    >
-      <div className="flex min-w-0 max-w-[460px] flex-col gap-0.5">
-        <p className="font-medium text-[13px] text-warning-ink leading-5">
-          Turn on DKIM for {domain}
-        </p>
-        <p className="text-warning-ink text-xs leading-4 opacity-80">
-          Without it, Google signs your mail with its own domain, so DMARC can't
-          vouch for you and more mail lands in spam.
-        </p>
-      </div>
-      <div className="flex items-center gap-2">
-        <Button onClick={() => store("1")} size="mail" variant="quiet">
-          Not now
-        </Button>
-        <Button
-          nativeButton={false}
-          render={<Link to="/settings/sending-health" />}
-          size="mail"
-          variant="brand"
-        >
-          Show me how
-        </Button>
-      </div>
+    <section aria-label={`Set up DKIM for ${domain}`}>
+      <SettingsList>
+        <SettingsRow
+          control={
+            <div className="flex items-center gap-2">
+              <Button onClick={() => store("1")} size="mail" variant="quiet">
+                Not now
+              </Button>
+              <Button
+                nativeButton={false}
+                render={<Link to="/settings/sending-health" />}
+                size="mail"
+                variant="line"
+              >
+                Show me how
+              </Button>
+            </div>
+          }
+          description="Without it, Google signs your mail with its own domain, so DMARC can't vouch for you and more mail lands in spam."
+          status={<StatusPill tone="error">Needs action</StatusPill>}
+          title={`Turn on DKIM for ${domain}`}
+        />
+      </SettingsList>
     </section>
   );
 }
