@@ -28,6 +28,12 @@ export const startSignOut = () => {
   );
 };
 
+export const startSwitchAccount = () => {
+  signOut(`${window.location.pathname}${window.location.search}`).catch(
+    (error: unknown) => toastAppError(toAppError(error), startSwitchAccount)
+  );
+};
+
 export const startPermissionUpdate = (
   capability: Capability,
   accountId?: string
@@ -63,6 +69,7 @@ export const presentToast = (shown: ErrorToast, retry?: () => void) => {
     id: shown.id,
     title: shown.title,
     description: shown.description ?? undefined,
+    details: shown.details ?? undefined,
     action:
       run && shown.action
         ? { label: ACTION_LABELS[shown.action], onClick: run }
@@ -71,4 +78,4 @@ export const presentToast = (shown: ErrorToast, retry?: () => void) => {
 };
 
 export const toastAppError = (error: AppError, retry?: () => void) =>
-  presentToast(errorToast(error, import.meta.env.DEV), retry);
+  presentToast(errorToast(error), retry);

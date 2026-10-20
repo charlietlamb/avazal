@@ -1,6 +1,7 @@
 import { queryOptions, useMutation, useQuery } from "@tanstack/react-query";
 import { INLINE_ERRORS } from "@/errors/error-policy";
-import { AuthRequestError, authClient, unwrap } from "@/lib/auth-client";
+import { authClient, unwrap, useSessionUser } from "@/lib/auth-client";
+import { invitationProblem } from "@/settings/invitation-problem";
 
 const invitationQuery = (invitationId: string) =>
   queryOptions({
@@ -15,12 +16,8 @@ const invitationQuery = (invitationId: string) =>
 
 const goToInbox = () => window.location.assign("/inbox");
 
-export const invitationProblem = (error: unknown) =>
-  error instanceof AuthRequestError
-    ? error.message
-    : "This invitation couldn't be loaded.";
-
 export function useInvitation(invitationId: string) {
+  const email = useSessionUser()?.email ?? null;
   const query = useQuery(invitationQuery(invitationId));
   const accept = useMutation({
     mutationFn: () =>
@@ -34,13 +31,14 @@ export function useInvitation(invitationId: string) {
     meta: INLINE_ERRORS,
     onSuccess: goToInbox,
   });
-  const failed = accept.error ?? decline.error;
+  const failed = query.error ?? accept.error ?? decline.error;
   return {
-    query,
+    invitation: query.data ?? null,
+    loading: query.isPending,
     accept: () => accept.mutate(),
     decline: () => decline.mutate(),
     accepting: accept.isPending,
     declining: decline.isPending,
-    problem: failed ? invitationProblem(failed) : null,
+    problem: failed ? invitationProblem(failed, email) : null,
   };
 }

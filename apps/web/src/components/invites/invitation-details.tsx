@@ -1,5 +1,6 @@
 import { parseOrganizationRole } from "@avazal/schema/organization";
 import { Button } from "@avazal/ui/components/button";
+import type { InvitationProblem } from "@/settings/invitation-problem";
 import { ROLE_LABELS } from "@/settings/member-access";
 
 export interface InvitationSummary {
@@ -10,18 +11,21 @@ export interface InvitationSummary {
 }
 
 export function InvitationDetails({
+  accepting,
+  declining,
   invitation,
   onAccept,
   onDecline,
-  pending,
   problem,
 }: {
+  readonly accepting: boolean;
+  readonly declining: boolean;
   readonly invitation: InvitationSummary;
   readonly onAccept: () => void;
   readonly onDecline: () => void;
-  readonly pending: boolean;
-  readonly problem: string | null;
+  readonly problem: InvitationProblem | null;
 }) {
+  const pending = accepting || declining;
   const role = ROLE_LABELS[parseOrganizationRole(invitation.role ?? "member")];
   return (
     <>
@@ -39,7 +43,7 @@ export function InvitationDetails({
       </div>
       {problem ? (
         <p className="text-destructive text-xs leading-4" role="alert">
-          {problem}
+          {problem.title}. {problem.description}
         </p>
       ) : null}
       <div className="flex justify-end gap-2">
@@ -49,7 +53,7 @@ export function InvitationDetails({
           size="mail"
           variant="quiet"
         >
-          Decline
+          {declining ? "Declining…" : "Decline"}
         </Button>
         <Button
           disabled={pending}
@@ -57,7 +61,7 @@ export function InvitationDetails({
           size="mail"
           variant="brand"
         >
-          {pending ? "Joining…" : "Accept and join"}
+          {accepting ? "Joining…" : "Accept and join"}
         </Button>
       </div>
     </>

@@ -47,25 +47,28 @@ export const linkCapability = (capability: Capability) =>
     })
   );
 
-export const signOut = async () => {
+export const signOut = async (returnTo = "/") => {
   await unwrap(authClient.signOut());
-  window.location.assign("/");
+  window.location.assign(returnTo);
 };
 
 export const useSessionUser = () => authClient.useSession().data?.user ?? null;
 
 export class AuthRequestError extends Error {
+  readonly code: string | null;
   readonly status: number;
 
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, code: string | null = null) {
     super(message);
     this.status = status;
+    this.code = code;
   }
 }
 
 interface AuthResult<Data> {
   readonly data: Data | null;
   readonly error: {
+    readonly code?: string | undefined;
     readonly message?: string | undefined;
     readonly status: number;
   } | null;
@@ -78,7 +81,8 @@ export const unwrap = async <Data>(
   if (error) {
     throw new AuthRequestError(
       error.message ?? "Something went wrong.",
-      error.status
+      error.status,
+      error.code ?? null
     );
   }
   return data as Data;
