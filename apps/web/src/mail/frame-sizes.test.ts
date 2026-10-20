@@ -2,8 +2,8 @@ import { describe, expect, test } from "bun:test";
 import {
   cachedFrameSize,
   estimateBodyHeight,
-  fitZoom,
   framedWidth,
+  frameLayout,
   rememberFrameSize,
 } from "@/mail/frame-sizes";
 
@@ -27,18 +27,23 @@ describe("estimateBodyHeight", () => {
 
 describe("frame size cache", () => {
   test("returns the height measured for the same body at the same width", () => {
-    rememberFrameSize("mmsg_1:blocked", 612.4, {
+    const size = {
       height: 840,
       naturalWidth: 600,
-    });
-    expect(cachedFrameSize("mmsg_1:blocked", 612)).toEqual({
-      height: 840,
-      naturalWidth: 600,
-    });
+      layoutWidth: 640,
+      zoom: 0.9,
+    };
+    rememberFrameSize("mmsg_1:blocked", 612.4, size);
+    expect(cachedFrameSize("mmsg_1:blocked", 612)).toEqual(size);
   });
 
   test("misses for another body version or width", () => {
-    rememberFrameSize("mmsg_2:blocked", 612, { height: 300, naturalWidth: 0 });
+    rememberFrameSize("mmsg_2:blocked", 612, {
+      height: 300,
+      naturalWidth: 0,
+      layoutWidth: 612,
+      zoom: 1,
+    });
     expect(cachedFrameSize("mmsg_2:images", 612)).toBeNull();
     expect(cachedFrameSize("mmsg_2:blocked", 480)).toBeNull();
   });
@@ -62,13 +67,31 @@ describe("framedWidth", () => {
   });
 });
 
-describe("fitZoom", () => {
+describe("frameLayout", () => {
   test.each([
-    ["fits already", 600, 640, 1],
-    ["shrinks a 600px email into a 564px frame", 600, 564, 0.94],
-    ["stops at three quarters and scrolls the rest", 2000, 564, 0.75],
-    ["leaves an unmeasured frame alone", 600, 0, 1],
-  ])("%s", (_, natural, width, expected) => {
-    expect(fitZoom(natural, width)).toBe(expected);
+    ["fits already", 600, 700, 640, { layoutWidth: 700, zoom: 1 }],
+    [
+      "lays a newsletter out at desktop width and shrinks it to the frame",
+      600,
+      564,
+      640,
+      { layoutWidth: 640, zoom: 0.881_25 },
+    ],
+    [
+      "stops at three quarters and leaves the rest to scroll",
+      2000,
+      564,
+      640,
+      { layoutWidth: 752, zoom: 0.75 },
+    ],
+    [
+      "lets simple mail flow at the column width",
+      300,
+      612,
+      0,
+      { layoutWidth: 612, zoom: 1 },
+    ],
+  ])("%s", (_, natural, frame, minimum, expected) => {
+    expect(frameLayout(natural, frame, minimum)).toEqual(expected);
   });
 });

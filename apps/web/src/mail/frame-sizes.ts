@@ -1,6 +1,8 @@
 export interface FrameSize {
   readonly height: number;
+  readonly layoutWidth: number;
   readonly naturalWidth: number;
+  readonly zoom: number;
 }
 
 const LINE_HEIGHT = 22;
@@ -53,7 +55,17 @@ export const framedWidth = (
   padding: number
 ) => Math.min(available - padding * 2, Math.max(minWidth, naturalWidth));
 
-export const fitZoom = (naturalWidth: number, width: number) =>
-  naturalWidth <= width || width <= 0
-    ? 1
-    : Math.max(MIN_FIT_ZOOM, width / naturalWidth);
+export const frameLayout = (
+  naturalWidth: number,
+  frameWidth: number,
+  minLayout: number
+) => {
+  if (frameWidth <= 0) {
+    return { layoutWidth: frameWidth, zoom: 1 };
+  }
+  const layoutWidth = Math.min(
+    Math.max(frameWidth, minLayout, naturalWidth),
+    frameWidth / MIN_FIT_ZOOM
+  );
+  return { layoutWidth, zoom: frameWidth / layoutWidth };
+};
