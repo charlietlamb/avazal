@@ -14,8 +14,8 @@ describe("mailboxRowView", () => {
   test("a healthy Gmail mailbox can be disconnected but needs no reconnect", () => {
     expect(mailboxRowView(mailbox)).toEqual({
       title: "charlie@acme.com",
-      description: "Gmail · Up to date",
-      tone: "ok",
+      description: "Gmail",
+      status: { label: "Up to date", tone: "ok" },
       canReconnect: false,
       canDisconnect: true,
     });
@@ -26,7 +26,7 @@ describe("mailboxRowView", () => {
       mailboxRowView({ ...mailbox, status: "ReauthRequired" })
     ).toMatchObject({
       description: "Gmail needs reconnecting",
-      tone: "error",
+      status: { label: "Needs action", tone: "error" },
       canReconnect: true,
     });
   });
@@ -41,8 +41,8 @@ describe("mailboxRowView", () => {
       })
     ).toEqual({
       title: "Test mailbox",
-      description: "Test mailbox · Up to date",
-      tone: "ok",
+      description: "Test mailbox",
+      status: { label: "Up to date", tone: "ok" },
       canReconnect: false,
       canDisconnect: false,
     });

@@ -12,6 +12,16 @@ export function LabelRow({
 }) {
   return (
     <SettingsRow
+      action={
+        <Button
+          aria-label={`Edit ${label.name}`}
+          onClick={onEdit}
+          size="mail"
+          variant="line"
+        >
+          Edit
+        </Button>
+      }
       description={<span className="line-clamp-2">{label.description}</span>}
       leading={
         <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-selected">
@@ -19,15 +29,6 @@ export function LabelRow({
         </span>
       }
       title={label.name}
-    >
-      <Button
-        aria-label={`Edit ${label.name}`}
-        onClick={onEdit}
-        size="mail"
-        variant="line"
-      >
-        Edit
-      </Button>
-    </SettingsRow>
+    />
   );
 }

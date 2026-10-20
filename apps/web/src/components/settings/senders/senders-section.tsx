@@ -1,3 +1,4 @@
+import { EmptyState } from "@avazal/ui/components/empty-state";
 import { SenderRuleRowView } from "@/components/settings/senders/sender-rule-row";
 import { SettingsList } from "@/components/settings/settings-list";
 import { SettingsQueryState } from "@/components/settings/settings-query-state";
@@ -19,15 +20,10 @@ export function SendersSection() {
       >
         {(loaded) =>
           loaded.length === 0 ? (
-            <div className="flex flex-col items-center gap-1.5 rounded-[10px] border border-border border-dashed px-6 py-10 text-center">
-              <p className="font-medium text-[13px] text-ink leading-5">
-                No sender rules
-              </p>
-              <p className="max-w-xs text-ink-muted text-xs leading-4">
-                Open a thread and use its tab menu to always sort a sender, or
-                skip their mail.
-              </p>
-            </div>
+            <EmptyState
+              description="Open a thread and use its tab menu to always sort a sender, or skip their mail."
+              title="No sender rules"
+            />
           ) : (
             <SettingsList>
               {loaded.map((row) => (

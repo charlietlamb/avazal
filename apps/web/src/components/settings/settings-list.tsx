@@ -11,7 +11,7 @@ export function SettingsList({
   return (
     <div
       className={cn(
-        "flex flex-col divide-y divide-border rounded-[10px] border border-border bg-raised",
+        "flex flex-col divide-y divide-border rounded-lg border border-border bg-raised",
         className
       )}
     >

@@ -1,4 +1,5 @@
 import type { OrganizationSettings } from "@avazal/schema/organization";
+import { EmptyState } from "@avazal/ui/components/empty-state";
 import { InvitationRow } from "@/components/settings/members/invitation-row";
 import { MemberRow } from "@/components/settings/members/member-row";
 import { SettingsGroup } from "@/components/settings/settings-group";
@@ -40,9 +41,7 @@ export function MemberLists({
         title="Pending invites"
       >
         {pending.length === 0 ? (
-          <p className="rounded-[10px] border border-border border-dashed px-4 py-5 text-center text-ink-faint text-xs leading-4">
-            No pending invites.
-          </p>
+          <EmptyState title="No pending invites" />
         ) : (
           <SettingsList>
             {pending.map((invitation) => (

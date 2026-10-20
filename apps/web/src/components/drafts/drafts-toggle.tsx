@@ -22,6 +22,15 @@ export function DraftsToggle({
     : settings.draftsEnabled;
   return (
     <SettingsRow
+      control={
+        <Switch
+          checked={checked}
+          id={TOGGLE_ID}
+          onCheckedChange={(draftsEnabled) =>
+            mutation.mutate({ ...settings, draftsEnabled })
+          }
+        />
+      }
       description={
         <>
           Drafts wait under the thread. Nothing is sent until you press Send.
@@ -34,14 +43,6 @@ export function DraftsToggle({
       }
       htmlFor={TOGGLE_ID}
       title="Write drafts for emails that need a reply"
-    >
-      <Switch
-        checked={checked}
-        id={TOGGLE_ID}
-        onCheckedChange={(draftsEnabled) =>
-          mutation.mutate({ ...settings, draftsEnabled })
-        }
-      />
-    </SettingsRow>
+    />
   );
 }

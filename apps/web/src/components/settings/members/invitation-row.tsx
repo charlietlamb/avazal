@@ -16,14 +16,15 @@ export function InvitationRow({
   const expires = inviteExpiry(new Date(invitation.expiresAt), new Date());
   return (
     <SettingsRow
+      action={
+        onRevoke ? (
+          <Button onClick={onRevoke} size="mail" variant="line">
+            Revoke
+          </Button>
+        ) : null
+      }
       description={`Invited as ${role} · ${expires}`}
       title={invitation.email}
-    >
-      {onRevoke ? (
-        <Button onClick={onRevoke} size="mail" variant="line">
-          Revoke
-        </Button>
-      ) : null}
-    </SettingsRow>
+    />
   );
 }

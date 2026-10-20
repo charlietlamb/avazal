@@ -38,48 +38,58 @@ export function InlineTextRow({
         form.handleSubmit();
       }}
     >
-      <SettingsRow description={description} htmlFor={id} title={label}>
-        <form.Subscribe
-          selector={(state) => ({
-            dirty: state.isDirty,
-            submitting: state.isSubmitting,
-            valid: state.canSubmit,
-          })}
-        >
-          {({ dirty, submitting, valid }) => (
-            <div className="flex shrink-0 items-center gap-2">
-              <span
-                aria-live="polite"
-                className="text-ink-muted text-xs leading-4"
-              >
-                {dirty ? null : SAVE_NOTES[saveState]}
-              </span>
-              <form.Field name="value" validators={{ onChange: requiredText }}>
-                {(field) => (
-                  <Input
-                    aria-invalid={field.state.meta.errors.length > 0}
-                    className="w-56"
-                    disabled={disabled}
-                    id={id}
-                    maxLength={maxLength}
-                    onBlur={field.handleBlur}
-                    onChange={(event) => field.handleChange(event.target.value)}
-                    value={field.state.value}
-                  />
-                )}
-              </form.Field>
-              <Button
-                disabled={disabled || !dirty || !valid || submitting}
-                size="mail"
-                type="submit"
-                variant="line"
-              >
-                {submitting ? "Saving…" : "Save"}
-              </Button>
-            </div>
-          )}
-        </form.Subscribe>
-      </SettingsRow>
+      <SettingsRow
+        control={
+          <form.Subscribe
+            selector={(state) => ({
+              dirty: state.isDirty,
+              submitting: state.isSubmitting,
+              valid: state.canSubmit,
+            })}
+          >
+            {({ dirty, submitting, valid }) => (
+              <div className="flex shrink-0 items-center gap-2">
+                <span
+                  aria-live="polite"
+                  className="text-ink-muted text-xs leading-4"
+                >
+                  {dirty ? null : SAVE_NOTES[saveState]}
+                </span>
+                <form.Field
+                  name="value"
+                  validators={{ onChange: requiredText }}
+                >
+                  {(field) => (
+                    <Input
+                      aria-invalid={field.state.meta.errors.length > 0}
+                      className="w-56"
+                      disabled={disabled}
+                      id={id}
+                      maxLength={maxLength}
+                      onBlur={field.handleBlur}
+                      onChange={(event) =>
+                        field.handleChange(event.target.value)
+                      }
+                      value={field.state.value}
+                    />
+                  )}
+                </form.Field>
+                <Button
+                  disabled={disabled || !dirty || !valid || submitting}
+                  size="mail"
+                  type="submit"
+                  variant="line"
+                >
+                  {submitting ? "Saving…" : "Save"}
+                </Button>
+              </div>
+            )}
+          </form.Subscribe>
+        }
+        description={description}
+        htmlFor={id}
+        title={label}
+      />
     </form>
   );
 }

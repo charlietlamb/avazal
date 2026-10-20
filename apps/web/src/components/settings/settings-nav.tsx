@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { SETTINGS_GROUPS } from "@/settings/settings-sections";
 
 const ROW =
-  "flex h-7 items-center rounded-md px-2.5 text-[13px] text-ink-secondary leading-4 outline-none transition-colors duration-100 hover:bg-selected/60 focus-visible:ring-2 focus-visible:ring-ring/30 aria-[current=page]:bg-selected aria-[current=page]:font-medium aria-[current=page]:text-ink";
+  "flex h-7 items-center rounded-sm px-2.5 text-[13px] text-ink-secondary leading-4 outline-none transition-colors duration-100 hover:bg-selected/60 focus-visible:ring-2 focus-visible:ring-ring/30 aria-[current=page]:bg-selected aria-[current=page]:font-medium aria-[current=page]:text-ink";
 
 export function SettingsNav() {
   return (
