@@ -1,6 +1,5 @@
 Deploy failed on main at 4fe70a1. Last lines of the log:
 
-
 $ bun run build
   apps/web build
     vite v7.1.12 building for production...
