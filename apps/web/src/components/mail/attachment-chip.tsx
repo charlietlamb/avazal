@@ -19,13 +19,13 @@ function ChipDetail({ chip }: { readonly chip: Chip }) {
       );
     case "Failed":
       return (
-        <span className="block truncate text-[12px] text-destructive leading-4">
+        <span className="block truncate text-destructive text-xs leading-4">
           {chip.state.message}
         </span>
       );
     default:
       return (
-        <span className="block text-[12px] text-ink-muted tabular-nums leading-4">
+        <span className="block text-ink-muted text-xs tabular-nums leading-4">
           {formatSize(chip.size)}
         </span>
       );
@@ -62,7 +62,7 @@ export function AttachmentChip({
             {chip.filename}
           </span>
           {chip.state._tag === "Uploading" ? (
-            <span className="text-[12px] text-ink-muted tabular-nums leading-4">
+            <span className="text-ink-muted text-xs tabular-nums leading-4">
               {percent(chip.state.progress)}
             </span>
           ) : null}

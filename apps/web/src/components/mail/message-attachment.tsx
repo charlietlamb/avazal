@@ -39,7 +39,7 @@ export function MessageAttachment({
             <span className="truncate">{stem}</span>
             <span className="shrink-0">{extension}</span>
           </span>
-          <span className="block text-[12px] text-ink-muted tabular-nums leading-4">
+          <span className="block text-ink-muted text-xs tabular-nums leading-4">
             {formatSize(size)}
           </span>
         </span>
