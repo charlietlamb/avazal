@@ -13,8 +13,8 @@ export const buttonVariants = cva(
           "hover:bg-alpha-4 hover:text-foreground aria-expanded:bg-alpha-4",
         bare: "text-muted-foreground hover:text-foreground aria-expanded:text-foreground",
         brand:
-          "bg-primary text-primary-foreground hover:bg-primary/90 disabled:bg-disabled disabled:text-disabled-foreground disabled:opacity-100",
-        line: "font-normal text-ink-secondary shadow-[inset_0_0_0_1px_var(--ring-line)] hover:bg-selected",
+          "skeleton:skeleton-block bg-primary text-primary-foreground hover:bg-primary/90 disabled:bg-disabled disabled:text-disabled-foreground disabled:opacity-100",
+        line: "skeleton:skeleton-block font-normal text-ink-secondary shadow-[inset_0_0_0_1px_var(--ring-line)] hover:bg-selected",
         quiet: "font-normal text-ink-muted hover:text-ink",
         destructive:
           "skeleton:skeleton-block border-destructive/25 bg-destructive/10 text-destructive hover:bg-destructive/15 focus-visible:ring-destructive/20",

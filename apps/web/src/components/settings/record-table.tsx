@@ -26,7 +26,7 @@ function CopyableCell({
       <span className={cn("w-12 shrink-0 sm:hidden", HEAD)}>{label}</span>
       <code
         className={cn(
-          "min-w-0 break-all font-mono text-ink-body text-xs leading-4",
+          "min-w-0 break-words font-mono text-ink-body text-xs leading-4",
           stretch && "flex-1"
         )}
       >

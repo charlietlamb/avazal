@@ -60,9 +60,9 @@ export function HealthItemRow({
           <>
             {item.detail}
             {shownEvidence ? (
-              <code className="mt-1 block whitespace-pre-wrap break-words font-mono text-[11px] text-ink-faint leading-4">
+              <span className="mt-0.5 block whitespace-pre-line text-ink-faint">
                 {shownEvidence}
-              </code>
+              </span>
             ) : null}
           </>
         }
