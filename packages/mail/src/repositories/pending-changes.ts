@@ -50,6 +50,15 @@ export const unpushedChanges = (
       rows.map((row) => ({ ...row, action: decodeAction(row.action) }))
     );
 
+const sameRequest = (changes: readonly PendingChange[]) =>
+  sql`(${mailPendingChange.messageId}, ${mailPendingChange.field}, ${mailPendingChange.requestedAt}) IN (${sql.join(
+    changes.map(
+      (change) =>
+        sql`(${change.messageId}, ${change.field}, ${change.requestedAt})`
+    ),
+    sql`, `
+  )})`;
+
 export const markPushed = async (
   db: Db,
   changes: readonly PendingChange[],
@@ -61,15 +70,17 @@ export const markPushed = async (
   await db
     .update(mailPendingChange)
     .set({ pushedAt: now })
-    .where(
-      sql`(${mailPendingChange.messageId}, ${mailPendingChange.field}, ${mailPendingChange.requestedAt}) IN (${sql.join(
-        changes.map(
-          (change) =>
-            sql`(${change.messageId}, ${change.field}, ${change.requestedAt})`
-        ),
-        sql`, `
-      )})`
-    );
+    .where(sameRequest(changes));
+};
+
+export const dropChanges = async (
+  db: Db,
+  changes: readonly PendingChange[]
+) => {
+  if (changes.length === 0) {
+    return;
+  }
+  await db.delete(mailPendingChange).where(sameRequest(changes));
 };
 
 export const accountsWithUnpushed = (db: Db, requestedBefore: Date) =>

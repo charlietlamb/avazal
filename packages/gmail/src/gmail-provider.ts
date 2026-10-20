@@ -39,7 +39,7 @@ import { GmailConfig } from "./config";
 import { emptyChangeSet, foldHistory } from "./history";
 import { folderLabel, OP_LABELS, toProviderMessage } from "./messages";
 import { type GmailMethod, GmailQuota } from "./quota";
-import { failureFor } from "./responses";
+import { failureFor, modifyFailureFor } from "./responses";
 import { verifiedAliases } from "./send-as";
 import {
   AttachmentBody,
@@ -215,7 +215,7 @@ export const makeGmailProvider = Effect.gen(function* () {
         );
         if (response.status !== 204 && response.status !== 200) {
           const body = yield* readBody(response);
-          return yield* failureFor(
+          return yield* modifyFailureFor(
             response.status,
             body,
             response.headers["retry-after"]

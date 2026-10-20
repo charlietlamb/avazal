@@ -1,36 +1,86 @@
-import { Array as Arr, Clock, Effect } from "effect";
-import type { MailAccountId } from "../domain/account";
+import { Array as Arr, Clock, Effect, Option } from "effect";
 import { ACTION_EFFECTS } from "../domain/thread-actions";
 import { MailProvider } from "../ports/mail-provider";
-import { MailStore } from "../repositories/mail-store";
+import { type AccountSyncState, MailStore } from "../repositories/mail-store";
+import type { PendingChange } from "../repositories/pending-changes";
 import { MailJobs } from "./mail-jobs";
+import { newIdsFor } from "./sync-deps";
 
 const PUSH_LIMIT = 5000;
 
-export const pushChanges = (accountId: MailAccountId) =>
+const restoreFromProvider = (
+  account: AccountSyncState,
+  group: Arr.NonEmptyReadonlyArray<PendingChange>,
+  reason: string
+) =>
   Effect.gen(function* () {
     const store = yield* MailStore;
-    const mailbox = (yield* MailProvider).mailbox(accountId, "realtime");
-    const changes = yield* store.unpushedChanges(accountId, PUSH_LIMIT);
-    yield* Effect.forEach(
+    const mailbox = (yield* MailProvider).mailbox(
+      account.accountId,
+      "realtime"
+    );
+    const headers = yield* mailbox.fetchMessages(
+      group.map((change) => change.providerMessageId)
+    );
+    yield* store.dropChanges(group);
+    yield* store.applyChanges(
+      account,
+      { headers, deleted: [], cursor: undefined, synced: "all" },
+      yield* newIdsFor(headers),
+      new Date(yield* Clock.currentTimeMillis)
+    );
+    yield* Effect.logWarning("provider rejected change, restored").pipe(
+      Effect.annotateLogs({
+        action: Arr.headNonEmpty(group).action,
+        changes: group.length,
+        reason,
+      })
+    );
+  });
+
+const pushGroup = (
+  account: AccountSyncState,
+  group: Arr.NonEmptyReadonlyArray<PendingChange>
+) =>
+  Effect.gen(function* () {
+    const store = yield* MailStore;
+    const mailbox = (yield* MailProvider).mailbox(
+      account.accountId,
+      "realtime"
+    );
+    yield* mailbox.modify(
+      group.map((change) => change.providerMessageId),
+      ACTION_EFFECTS[Arr.headNonEmpty(group).action].op
+    );
+    yield* store.markPushed(group, new Date(yield* Clock.currentTimeMillis));
+  }).pipe(
+    Effect.catchTag("Rejected", ({ reason }) =>
+      restoreFromProvider(account, group, reason)
+    )
+  );
+
+export const pushChanges = (account: AccountSyncState) =>
+  Effect.gen(function* () {
+    const store = yield* MailStore;
+    const changes = yield* store.unpushedChanges(account.accountId, PUSH_LIMIT);
+    const [failures] = yield* Effect.partition(
       Object.values(Arr.groupBy(changes, (change) => change.action)),
-      (group) =>
-        Effect.gen(function* () {
-          yield* mailbox.modify(
-            group.map((change) => change.providerMessageId),
-            ACTION_EFFECTS[Arr.headNonEmpty(group).action].op
-          );
-          yield* store.markPushed(
-            group,
-            new Date(yield* Clock.currentTimeMillis)
-          );
-        }),
-      { discard: true }
+      (group) => pushGroup(account, group)
     );
     if (changes.length === PUSH_LIMIT) {
-      yield* (yield* MailJobs).enqueue({ _tag: "PushChanges", accountId });
+      yield* (yield* MailJobs).enqueue({
+        _tag: "PushChanges",
+        accountId: account.accountId,
+      });
     }
     yield* Effect.logInfo("mailbox changes pushed").pipe(
-      Effect.annotateLogs({ changes: changes.length })
+      Effect.annotateLogs({
+        changes: changes.length,
+        failedGroups: failures.length,
+      })
     );
+    const failure = Arr.head(failures);
+    if (Option.isSome(failure)) {
+      return yield* Effect.fail(failure.value);
+    }
   });
