@@ -42,30 +42,23 @@ test("hostile mail runs no script and keeps no forms, frames or js links", async
   expect(dialogs).toEqual([]);
 });
 
-test("remote images stay blocked until Show images, cid images always show", async ({
+test("remote images load through the proxy, trackers never load, cid images always show", async ({
   page,
 }) => {
-  const remote: string[] = [];
+  const proxied: string[] = [];
   page.on("request", (request) => {
-    const target = remoteImageOf(request.url());
-    if (target) {
-      remote.push(target);
+    const url = new URL(request.url());
+    if (url.pathname.startsWith("/v1/mail/image/")) {
+      proxied.push(remoteImageOf(request.url()) ?? "");
     }
   });
   await serveRemoteImages(page);
   await openThread(page, "updates", "Your weekly PostHog digest");
   const frame = emailFrame(page);
-  await expect(page.getByText("1 remote image hidden")).toBeVisible();
-  await expect(frame.locator("img[data-blocked-src]")).toHaveCount(1);
   await expect(frame.locator("img[alt=PostHog]")).toHaveAttribute(
     "src",
     PNG_DATA_URI
   );
-  expect(remote).toEqual([]);
-
-  await page.getByRole("button", { name: "Show images" }).click();
-  await expect(page.getByText("remote image hidden")).toHaveCount(0);
-  await expect(frame.locator("img[data-blocked-src]")).toHaveCount(0);
   await expect
     .poll(() =>
       frame
@@ -73,10 +66,15 @@ test("remote images stay blocked until Show images, cid images always show", asy
         .evaluate((image: HTMLImageElement) => image.naturalWidth)
     )
     .toBe(600);
-  expect(remote).toContain(
+  expect(proxied).toContain(
     "https://images.avazal.test/posthog/hero-week-42.png"
   );
-  expect(remote.filter((url) => url.includes("t.posthog.example"))).toEqual([]);
+  expect(proxied.filter((url) => url.includes("t.posthog.example"))).toEqual(
+    []
+  );
+  await expect(page.getByRole("button", { name: "Show images" })).toHaveCount(
+    0
+  );
   await expect(frame.locator("img[width='1']")).toHaveCount(0);
 });
 

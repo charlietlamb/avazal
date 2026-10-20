@@ -12,10 +12,8 @@ const THEME = {
 };
 
 const bodyOf = (html: string) =>
-  new JSDOM(
-    emailDocument(html, { showImages: true, showQuoted: false }, THEME, false)
-      .srcDoc
-  ).window.document.body;
+  new JSDOM(emailDocument(html, { showQuoted: false }, THEME, false).srcDoc)
+    .window.document.body;
 
 useDom();
 
@@ -43,31 +41,34 @@ describe("emailDocument", () => {
     );
   });
 
-  test("shown images load through the image proxy", () => {
-    const html =
-      '<style>.hero{background:url(https://cdn.example/bg.png)}</style><table background="https://cdn.example/t.png"><tr><td><img src="//cdn.example/a.png" srcset="https://cdn.example/a@2x.png 2x" alt="a"></td></tr></table>';
-    const { document } = new JSDOM(
-      emailDocument(html, { showImages: true, showQuoted: false }, THEME, false)
-        .srcDoc
-    ).window;
-    const image = document.querySelector("img");
-    expect(image?.getAttribute("src")).toBe(
-      "/v1/mail/image?url=https%3A%2F%2Fcdn.example%2Fa.png"
-    );
-    expect(image?.hasAttribute("srcset")).toBe(false);
-    expect(document.querySelector("table")?.getAttribute("background")).toBe(
-      "/v1/mail/image?url=https%3A%2F%2Fcdn.example%2Ft.png"
-    );
-    expect(document.body.parentElement?.innerHTML).toContain(
-      'url("/v1/mail/image?url=https%3A%2F%2Fcdn.example%2Fbg.png")'
-    );
-  });
-
-  test("proxy urls written into the email itself are dropped", () => {
+  test("signed proxy images load, direct remote images never do", () => {
+    const signed =
+      "/v1/mail/image/abc_DEF-123?u=aHR0cHM6Ly9jZG4uZXhhbXBsZS9hLnBuZw";
     const { document } = new JSDOM(
       emailDocument(
-        '<div style="background:url(/v1/mail/image?url=x)"><img src="/v1/mail/image?url=x" alt="a"></div>',
-        { showImages: false, showQuoted: false },
+        `<style>.hero{background:url(${signed})}.x{background:url(https://cdn.example/x.png)}</style><table background="${signed}"><tr><td><img src="${signed}" srcset="https://cdn.example/a@2x.png 2x" alt="a"><img src="https://t.example/open.gif" alt="t"></td></tr></table>`,
+        { showQuoted: false },
+        THEME,
+        false
+      ).srcDoc
+    ).window;
+    const images = document.querySelectorAll("img");
+    expect(images.length).toBe(1);
+    expect(images[0]?.getAttribute("src")).toBe(signed);
+    expect(images[0]?.hasAttribute("srcset")).toBe(false);
+    expect(document.querySelector("table")?.getAttribute("background")).toBe(
+      signed
+    );
+    const html = document.body.parentElement?.innerHTML ?? "";
+    expect(html).toContain(`url(${signed})`);
+    expect(html).not.toContain("cdn.example");
+  });
+
+  test("unsigned proxy urls written into the email itself are dropped", () => {
+    const { document } = new JSDOM(
+      emailDocument(
+        '<div style="background:url(/v1/mail/image?url=x)"><img src="/v1/mail/image/x" alt="a"></div>',
+        { showQuoted: false },
         THEME,
         false
       ).srcDoc

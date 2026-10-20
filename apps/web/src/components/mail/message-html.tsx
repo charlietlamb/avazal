@@ -1,5 +1,4 @@
 import { EmailFrame, type FrameReserve } from "@/components/mail/email-frame";
-import { ImagesHidden } from "@/components/mail/images-hidden";
 import { QuotedToggle } from "@/components/mail/quoted-toggle";
 import { useEmailDocument } from "@/mail/use-email-document";
 
@@ -14,7 +13,7 @@ export function MessageHtml({
   readonly reserve: FrameReserve;
   readonly title: string;
 }) {
-  const { email, view, showImages, toggleQuoted } = useEmailDocument(html);
+  const { email, view, toggleQuoted } = useEmailDocument(html);
   if (email === null) {
     return (
       <div
@@ -30,12 +29,6 @@ export function MessageHtml({
   }
   return (
     <div className="flex flex-col gap-2.5 [&:has(>[data-measuring])>[data-testid=email-frame]~*]:hidden">
-      {email.blockedImages > 0 || view.showImages ? (
-        <ImagesHidden
-          count={email.blockedImages}
-          onShow={view.showImages ? null : showImages}
-        />
-      ) : null}
       <EmailFrame
         reserve={reserve}
         srcDoc={email.srcDoc}

@@ -10,7 +10,7 @@ import {
   takeShifts,
   takeSkeletons,
 } from "../layout-shift";
-import { serveRemoteImages, type Tab, threadRow } from "../support";
+import { emailFrame, serveRemoteImages, type Tab, threadRow } from "../support";
 import { holdRequests } from "../transitions";
 
 const MORE_MESSAGES = /more messages/;
@@ -174,15 +174,21 @@ test("expanding and collapsing messages does not shift after the click", async (
   await expect(page.locator(`button[data-message="${id}"]`)).toBeVisible();
 });
 
-test("showing images does not shift", async ({ page }) => {
+test("opening an email with proxied images does not shift", async ({
+  page,
+}) => {
   await serveRemoteImages(page);
   await page.goto("/inbox?tab=updates");
-  await syntheticClick(threadRow(page, "Your weekly PostHog digest"));
-  const show = page.getByRole("button", { name: "Show images" });
-  await expect(show).toBeVisible();
-  await expectNoShift(page, "show images", async () => {
-    await show.click();
-    await expect(page.getByText("Remote images shown")).toBeVisible();
+  await expect(threadRow(page, "Your weekly PostHog digest")).toBeVisible();
+  await expectNoShift(page, "open with images", async () => {
+    await syntheticClick(threadRow(page, "Your weekly PostHog digest"));
+    await expect
+      .poll(() =>
+        emailFrame(page)
+          .locator("img[alt^='Hedgehogs']")
+          .evaluate((image: HTMLImageElement) => image.naturalWidth)
+      )
+      .toBe(600);
   });
 });
 
