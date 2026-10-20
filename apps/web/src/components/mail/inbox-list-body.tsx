@@ -10,6 +10,7 @@ export function InboxListBody({
   inbox,
   now,
   selectedId,
+  title,
   viewKey,
   viewLabelId,
 }: {
@@ -18,6 +19,7 @@ export function InboxListBody({
   readonly inbox: InboxState;
   readonly now: Date;
   readonly selectedId: string | null;
+  readonly title: string;
   readonly viewKey: string;
   readonly viewLabelId: SmartLabelId | null;
 }) {
@@ -27,7 +29,7 @@ export function InboxListBody({
     case "error":
       return (
         <div className="px-3 py-2.5">
-          <RetryMessage error={inbox.error} subject="your inbox" />
+          <RetryMessage error={inbox.error} subject={title} />
         </div>
       );
     default:
