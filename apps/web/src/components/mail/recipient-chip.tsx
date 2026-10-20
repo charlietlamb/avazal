@@ -1,3 +1,4 @@
+import { tagVariants } from "@avazal/ui/lib/tag-variants";
 import { XIcon } from "@phosphor-icons/react";
 import { ContactAvatar } from "@/components/mail/contact-avatar";
 import { parseAddress } from "@/mail/addresses";
@@ -14,11 +15,11 @@ export function RecipientChip({
   const name = recipientName(recipient);
   return (
     <span
-      className="group/chip flex h-6 shrink-0 items-center gap-1.5 rounded-xl bg-selected pr-2 pl-1"
+      className={tagVariants({ className: "group/chip", size: "person" })}
       title={email}
     >
-      <ContactAvatar email={email} name={name} />
-      <span className="text-[13px] text-ink leading-4">{name}</span>
+      <ContactAvatar email={email} name={name} size="xs" />
+      <span className="text-ink-body">{name}</span>
       <button
         aria-label={`Remove ${name}`}
         className="-ml-1 flex pointer-coarse:w-3.5 w-0 items-center justify-center overflow-hidden text-ink-faint opacity-0 pointer-coarse:opacity-100 outline-none transition-[width,opacity] duration-150 hover:text-ink focus-visible:w-3.5 focus-visible:opacity-100 group-hover/chip:w-3.5 group-hover/chip:opacity-100"

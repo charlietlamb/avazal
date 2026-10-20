@@ -8,10 +8,13 @@ import { cn } from "@avazal/ui/lib/utils";
 import { avatarTone } from "@/mail/avatar-tone";
 
 const SIZES = {
-  sm: "size-5 text-[9px] leading-3",
-  md: "size-7 text-[11px] leading-[14px]",
-  lg: "size-10 text-sm leading-5",
+  xs: { className: "size-4 text-[9px] leading-3", letters: 1 },
+  sm: { className: "size-5 text-[10px] leading-3", letters: 1 },
+  md: { className: "size-7 text-[11px] leading-[14px]", letters: 2 },
+  lg: { className: "size-10 text-sm leading-5", letters: 2 },
 } as const;
+
+export type ContactAvatarSize = keyof typeof SIZES;
 
 export function ContactAvatar({
   name,
@@ -25,11 +28,12 @@ export function ContactAvatar({
   readonly email: string;
   readonly image?: string | null;
   readonly owner?: boolean;
-  readonly size?: keyof typeof SIZES;
+  readonly size?: ContactAvatarSize;
   readonly className?: string;
 }) {
+  const { className: sizeClass, letters } = SIZES[size];
   return (
-    <Avatar className={cn("after:hidden", SIZES[size], className)}>
+    <Avatar className={cn("after:hidden", sizeClass, className)}>
       {image ? <AvatarImage alt="" src={image} /> : null}
       <AvatarFallback
         className={cn(
@@ -37,7 +41,7 @@ export function ContactAvatar({
           avatarTone(email, owner)
         )}
       >
-        {initials(name, email)}
+        {initials(name, email, letters)}
       </AvatarFallback>
     </Avatar>
   );

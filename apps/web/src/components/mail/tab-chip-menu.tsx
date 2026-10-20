@@ -7,6 +7,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
+import { MENU_NOTE } from "@avazal/ui/lib/popup";
+import { tagVariants } from "@avazal/ui/lib/tag-variants";
+import { cn } from "@avazal/ui/lib/utils";
 import { CheckIcon } from "@phosphor-icons/react";
 import { TabDot } from "@/components/mail/tab-dot";
 import { senderName } from "@/mail/addresses";
@@ -22,7 +25,10 @@ export function TabChipMenu({ detail }: { readonly detail: ThreadDetail }) {
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={`Sorted as ${TABS[thread.tab].label}. Change where mail from ${name} goes`}
-        className="flex h-[22px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-[5px] px-2 text-ink-secondary text-xs leading-4 shadow-[inset_0_0_0_1px_var(--ring-line)] transition-colors hover:bg-selected data-popup-open:bg-selected"
+        className={tagVariants({
+          className:
+            "cursor-pointer text-ink-secondary transition-colors hover:bg-selected data-popup-open:bg-selected",
+        })}
         disabled={overridePending}
       >
         <TabDot className="size-1.5" tab={thread.tab} />
@@ -30,7 +36,7 @@ export function TabChipMenu({ detail }: { readonly detail: ThreadDetail }) {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60">
         <DropdownMenuGroup>
-          <p className="truncate px-2 pt-1 pb-1.5 text-ink-faint text-xs leading-4">
+          <p className={cn("truncate", MENU_NOTE)}>
             Always sort mail from {name} into
           </p>
           {MOVE_TARGETS.map((tab) => (
