@@ -1,5 +1,6 @@
 import { HttpApi } from "@effect/platform";
 import { AttachmentsApi } from "./attachments-api";
+import { ImagesApi } from "./images-api";
 import {
   ComposeApi,
   DraftsApi,
@@ -20,6 +21,7 @@ export class AvazalApi extends HttpApi.make("avazal")
   .add(ComposeApi)
   .add(OutboxApi)
   .add(AttachmentsApi)
+  .add(ImagesApi)
   .add(MailEventsApi)
   .add(MailSettingsApi)
   .add(SendingHealthApi)

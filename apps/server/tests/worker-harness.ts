@@ -45,6 +45,7 @@ import { OutboxConfig } from "@avazal/mail/outbox-config";
 import { OutboxRepositoryLive } from "@avazal/mail/outbox-repository";
 import { ReadyMessagesNoop } from "@avazal/mail/ready-messages";
 import { ReceivedAttachmentsLive } from "@avazal/mail/received-attachments";
+import { RemoteImagesLive } from "@avazal/mail/remote-images";
 import { SendAsLive } from "@avazal/mail/send-as";
 import { TestAttachmentStore } from "@avazal/mail/test-attachment-store";
 import { TestOutboxQueue } from "@avazal/mail/test-outbox-queue";
@@ -164,6 +165,7 @@ const aiServices = (
     MailSettingsLive,
     OrganizationSettingsLive,
     ReceivedAttachmentsLive,
+    RemoteImagesLive,
     ForwardComposeLive.pipe(Layer.provideMerge(ForwardAttachmentsLive))
   ).pipe(
     Layer.provideMerge(ClassifierLive),

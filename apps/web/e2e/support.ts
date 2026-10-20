@@ -29,9 +29,20 @@ export const signInWithTestOrg = async (page: Page) => {
   throw new Error("Use test org never reached the inbox");
 };
 
+const IMAGE_PROXY = "/v1/mail/image";
+
+export const remoteImageOf = (url: string) => {
+  const parsed = new URL(url);
+  if (parsed.pathname === IMAGE_PROXY) {
+    return parsed.searchParams.get("url") ?? undefined;
+  }
+  return parsed.protocol === "https:" ? url : undefined;
+};
+
 export const serveRemoteImages = (page: Page) =>
-  page.route(REMOTE_IMAGE, (route) =>
-    route.fulfill({ body: HERO_PNG, contentType: "image/png" })
+  page.route(
+    (url) => REMOTE_IMAGE.test(remoteImageOf(url.href) ?? ""),
+    (route) => route.fulfill({ body: HERO_PNG, contentType: "image/png" })
   );
 
 export const threadRow = (page: Page, subject: string) =>

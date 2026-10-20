@@ -1,4 +1,4 @@
-const ALLOWED = /^\s*(?:[a-z][a-z0-9+.-]*:|\/\/|\/v1\/mail\/image\?)/i;
+const ALLOWED = /^\s*(?:[a-z][a-z0-9+.-]*:|\/\/)/i;
 const URL_ATTRIBUTES = [
   "href",
   "src",

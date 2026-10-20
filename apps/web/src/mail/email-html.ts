@@ -53,6 +53,43 @@ const REMOTE = /^\s*(?:https?:)?\/\//i;
 const REMOTE_URL = /url\(\s*(['"]?)\s*(?:https?:)?\/\/[^)]*\)/gi;
 const STYLE_BLOCK = /(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi;
 const COMMENT_FENCE = /<!--|-->/g;
+const PROXIED_URL = /url\(\s*(['"]?)\s*((?:https?:)?\/\/[^)'"\s]+)\s*\1\s*\)/gi;
+
+const proxied = (url: string) => {
+  const trimmed = url.trim();
+  const absolute = trimmed.startsWith("//") ? `https:${trimmed}` : trimmed;
+  return `/v1/mail/image?url=${encodeURIComponent(absolute)}`;
+};
+
+const proxyStyles = (css: string) =>
+  stripRemoteStyles(
+    css.replace(PROXIED_URL, (_, __, url: string) => `url("${proxied(url)}")`)
+  ).cleaned;
+
+const proxyImages = (root: Element) => {
+  for (const image of root.querySelectorAll("img")) {
+    image.removeAttribute("srcset");
+    const src = image.getAttribute("src") ?? "";
+    if (REMOTE.test(src)) {
+      image.setAttribute("src", proxied(src));
+    }
+  }
+  for (const element of root.querySelectorAll("[background]")) {
+    const background = element.getAttribute("background") ?? "";
+    if (REMOTE.test(background)) {
+      element.setAttribute("background", proxied(background));
+    }
+  }
+  for (const element of root.querySelectorAll("[style]")) {
+    element.setAttribute(
+      "style",
+      proxyStyles(element.getAttribute("style") ?? "")
+    );
+  }
+  for (const style of root.querySelectorAll("style")) {
+    style.textContent = proxyStyles(style.textContent ?? "");
+  }
+};
 
 const stripRemoteStyles = (css: string) => {
   let blocked = 0;
@@ -188,6 +225,9 @@ export const emailDocument = (
     meta.remove();
   }
   const blockedImages = view.showImages ? 0 : blockImages(root);
+  if (view.showImages) {
+    proxyImages(root);
+  }
   const head =
     root.querySelector("head") ??
     root.insertBefore(

@@ -34,6 +34,7 @@ import {
   updateAiSettings,
 } from "./mail/drafts";
 import { listEvents, streamEvents } from "./mail/events";
+import { proxyImage } from "./mail/images";
 import {
   applyThreadLabel,
   createLabel,
@@ -118,6 +119,10 @@ const AttachmentsLive = HttpApiBuilder.group(
       .handle("download", downloadAttachment)
 );
 
+const ImagesLive = HttpApiBuilder.group(AvazalApi, "images", (handlers) =>
+  handlers.handle("proxy", proxyImage)
+);
+
 const MailEventsLive = HttpApiBuilder.group(
   AvazalApi,
   "mailEvents",
@@ -167,6 +172,7 @@ const ApiLive = Layer.mergeAll(
         ComposeLive,
         OutboxLive,
         AttachmentsLive,
+        ImagesLive,
         MailEventsLive,
         MailSettingsLive,
         SendingHealthLive,

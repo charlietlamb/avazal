@@ -1,0 +1,110 @@
+import { afterAll, describe, expect, test } from "bun:test";
+import { Effect, Either } from "effect";
+import { isPublicAddress } from "../src/domain/remote-image";
+import { makeRemoteImages } from "../src/services/remote-images";
+
+const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47]);
+
+const server: ReturnType<typeof Bun.serve> = Bun.serve({
+  port: 0,
+  fetch: (request) => {
+    const { pathname } = new URL(request.url);
+    if (pathname === "/a.png") {
+      return new Response(PNG, { headers: { "content-type": "image/png" } });
+    }
+    if (pathname === "/page") {
+      return new Response("<p>hi</p>", {
+        headers: { "content-type": "text/html" },
+      });
+    }
+    if (pathname === "/svg") {
+      return new Response("<svg/>", {
+        headers: { "content-type": "image/svg+xml" },
+      });
+    }
+    if (pathname === "/huge") {
+      return new Response(new Uint8Array(6 * 1024 * 1024), {
+        headers: { "content-type": "image/png" },
+      });
+    }
+    if (pathname === "/hop") {
+      return Response.redirect("/a.png", 302);
+    }
+    if (pathname === "/inside") {
+      return Response.redirect(`http://127.0.0.1:${server.port}/a.png`, 302);
+    }
+    return new Response("missing", { status: 404 });
+  },
+});
+
+afterAll(() => server.stop(true));
+
+const images = makeRemoteImages(async (hostname) =>
+  hostname === "localhost" ? ["93.184.216.34"] : [hostname]
+);
+
+const fetchImage = (path: string, host = "localhost") =>
+  Effect.runPromise(
+    Effect.either(images.fetch(`http://${host}:${server.port}${path}`))
+  );
+
+describe("isPublicAddress", () => {
+  test("rejects loopback, private, link-local and mapped addresses", () => {
+    for (const address of [
+      "127.0.0.1",
+      "10.1.2.3",
+      "172.20.0.1",
+      "192.168.1.1",
+      "169.254.169.254",
+      "100.64.0.1",
+      "0.0.0.0",
+      "::1",
+      "fd00::1",
+      "fe80::1",
+      "::ffff:127.0.0.1",
+      "not-an-ip",
+    ]) {
+      expect(isPublicAddress(address)).toBe(false);
+    }
+  });
+
+  test("accepts public addresses", () => {
+    expect(isPublicAddress("93.184.216.34")).toBe(true);
+    expect(isPublicAddress("2606:4700::1111")).toBe(true);
+  });
+});
+
+describe("RemoteImages", () => {
+  test("serves an image from a public host", async () => {
+    const result = await fetchImage("/a.png");
+    expect(Either.getOrThrow(result)).toEqual({
+      bytes: PNG,
+      contentType: "image/png",
+    });
+  });
+
+  test("follows a redirect to a public host", async () => {
+    expect(Either.isRight(await fetchImage("/hop"))).toBe(true);
+  });
+
+  test("refuses hosts that resolve to private addresses", async () => {
+    expect(Either.isLeft(await fetchImage("/a.png", "127.0.0.1"))).toBe(true);
+  });
+
+  test("refuses a redirect into the private network", async () => {
+    expect(Either.isLeft(await fetchImage("/inside"))).toBe(true);
+  });
+
+  test("refuses non-images, svg, oversized bodies and errors", async () => {
+    for (const path of ["/page", "/svg", "/huge", "/nope"]) {
+      expect(Either.isLeft(await fetchImage(path))).toBe(true);
+    }
+  });
+
+  test("refuses non-http urls", async () => {
+    const result = await Effect.runPromise(
+      Effect.either(images.fetch("file:///etc/passwd"))
+    );
+    expect(Either.isLeft(result)).toBe(true);
+  });
+});

@@ -1,5 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { emailFrame, openThread, serveRemoteImages } from "../support";
+import {
+  emailFrame,
+  openThread,
+  remoteImageOf,
+  serveRemoteImages,
+} from "../support";
 
 const PNG_DATA_URI = /^data:image\/png;base64,/;
 const MORE_MESSAGES = /more messages/;
@@ -42,8 +47,9 @@ test("remote images stay blocked until Show images, cid images always show", asy
 }) => {
   const remote: string[] = [];
   page.on("request", (request) => {
-    if (request.url().startsWith("https://")) {
-      remote.push(request.url());
+    const target = remoteImageOf(request.url());
+    if (target) {
+      remote.push(target);
     }
   });
   await serveRemoteImages(page);
@@ -82,8 +88,9 @@ test("simple HTML with a tracking pixel takes the app surface and typography", a
   const page = await context.newPage();
   const remote: string[] = [];
   page.on("request", (request) => {
-    if (request.url().startsWith("https://")) {
-      remote.push(request.url());
+    const target = remoteImageOf(request.url());
+    if (target) {
+      remote.push(target);
     }
   });
   await openThread(page, "other", "Personal Slashy Vid (pls open)");
