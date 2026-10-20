@@ -3,6 +3,7 @@ import { mailAccount, senderOverride } from "@avazal/db/schema";
 import type { Session } from "@avazal/schema/mail";
 import type { SenderOverride } from "@avazal/schema/mail-ai";
 import { and, eq, sql } from "drizzle-orm";
+import { isInbound } from "./provider-labels";
 import { senderEmailSql } from "./thread-facts";
 
 type Db = typeof Database.Service;
@@ -89,7 +90,7 @@ export const latestInboundFromSender = (
       SELECT latest.id FROM mail_threads t
       JOIN LATERAL (
         SELECT m.id, m.from_address FROM mail_messages m
-        WHERE m.thread_id = t.id AND NOT ('SENT' = ANY(m.provider_labels))
+        WHERE m.thread_id = t.id AND ${isInbound(sql.raw("m.provider_labels"))}
         ORDER BY m.internal_date DESC LIMIT 1
       ) latest ON true
       WHERE t.account_id = ${accountId}

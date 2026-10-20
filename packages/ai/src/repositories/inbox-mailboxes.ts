@@ -1,14 +1,14 @@
 import type { Database } from "@avazal/db/client";
 import { mailAccount, mailSyncState } from "@avazal/db/schema";
 import { and, asc, eq, ne, sql } from "drizzle-orm";
+import { isInbound } from "./provider-labels";
 
 type Db = typeof Database.Service;
 
 const inboundSince = (since: Date) =>
   sql`m.account_id = ${mailAccount.id}
     AND m.internal_date > ${since}
-    AND NOT ('SENT' = ANY(m.provider_labels))
-    AND NOT ('DRAFT' = ANY(m.provider_labels))`;
+    AND ${isInbound(sql.raw("m.provider_labels"))}`;
 
 export const inboxMailboxes = (db: Db, organizationId: string, since: Date) =>
   db

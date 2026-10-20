@@ -6,6 +6,7 @@ import {
   user,
 } from "@avazal/db/schema";
 import { and, asc, count, eq, type SQL, sql } from "drizzle-orm";
+import { isSent, notDraft } from "./provider-labels";
 
 type Db = typeof Database.Service;
 
@@ -55,7 +56,12 @@ export const threadMessages = (db: Db, threadId: string) =>
     .select(messageColumns)
     .from(mailMessage)
     .leftJoin(mailMessageBody, eq(mailMessageBody.messageId, mailMessage.id))
-    .where(eq(mailMessage.threadId, threadId))
+    .where(
+      and(
+        eq(mailMessage.threadId, threadId),
+        notDraft(mailMessage.providerLabels)
+      )
+    )
     .orderBy(asc(mailMessage.internalDate), asc(mailMessage.id));
 
 export const storedFacts = async (
@@ -108,7 +114,7 @@ export const sentToCount = async (db: Db, accountId: string, email: string) => {
     .where(
       and(
         eq(mailMessage.accountId, accountId),
-        sql`'SENT' = ANY(${mailMessage.providerLabels})`,
+        isSent(mailMessage.providerLabels),
         sql`EXISTS (
           SELECT 1 FROM regexp_split_to_table(
             ${mailMessage.toAddress} || ',' || ${mailMessage.ccAddress}, ','

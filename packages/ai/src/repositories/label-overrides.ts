@@ -11,6 +11,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { Schema } from "effect";
 import type { LabelOverrides } from "../domain/label-questions";
 import { classifiedEvent } from "./label-assignments";
+import { isInbound } from "./provider-labels";
 import { senderEmailSql } from "./thread-facts";
 
 type Db = typeof Database.Service;
@@ -60,7 +61,7 @@ const RELABEL_LIMIT = 500;
 const senderMessages = (write: SenderLabel) =>
   sql`SELECT ${mailMessage.id} FROM ${mailMessage}
     WHERE ${mailMessage.accountId} = ${write.accountId}
-      AND NOT ('SENT' = ANY(${mailMessage.providerLabels}))
+      AND ${isInbound(mailMessage.providerLabels)}
       AND ${senderEmailSql(sql`${mailMessage.fromAddress}`)} = ${write.senderEmail}`;
 
 export const writeSenderLabel = (db: Db, write: SenderLabelWrite) =>

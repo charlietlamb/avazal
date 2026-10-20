@@ -1,6 +1,7 @@
 import type { Database } from "@avazal/db/client";
 import { mailAccount, mailMessage } from "@avazal/db/schema";
-import { and, desc, eq, gt, ne, sql } from "drizzle-orm";
+import { and, desc, eq, gt, ne } from "drizzle-orm";
+import { isInbound } from "./provider-labels";
 
 type Db = typeof Database.Service;
 
@@ -18,7 +19,7 @@ export const userInbound = (db: Db, userId: string, window: InboundWindow) =>
       and(
         eq(mailAccount.userId, userId),
         ne(mailAccount.status, "Disconnected"),
-        sql`NOT ('SENT' = ANY(${mailMessage.providerLabels}))`,
+        isInbound(mailMessage.providerLabels),
         window.since === null
           ? undefined
           : gt(mailMessage.internalDate, window.since)
