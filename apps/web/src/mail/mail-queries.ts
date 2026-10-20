@@ -10,6 +10,7 @@ import {
   fetchComposeSenders,
   listComposeDrafts,
 } from "@/mail/compose-api";
+import { inboxLimit } from "@/mail/inbox-limits";
 import { fetchLabels } from "@/mail/labels-api";
 import { fetchInboxPage, fetchThreadDetail } from "@/mail/mail-api";
 import type { MailView } from "@/mail/mail-view";
@@ -29,7 +30,7 @@ export const THREAD_KEY = [...MAIL_KEY, "thread"] as const;
 export const inboxQuery = (view: MailView) =>
   queryOptions({
     queryKey: [...INBOX_KEY, view],
-    queryFn: () => fetchInboxPage(view),
+    queryFn: () => fetchInboxPage(view, inboxLimit(view)),
     staleTime: MAIL_STALE_MS,
   });
 

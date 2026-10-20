@@ -9,8 +9,6 @@ import { Schema } from "effect";
 import { type MailView, matchView } from "@/mail/mail-view";
 import { DEFAULT_TAB } from "@/mail/tabs";
 
-const INBOX_LIMIT = 100;
-
 const decodeInboxPage = Schema.decodeUnknownSync(InboxPage);
 const decodeThreadDetail = Schema.decodeUnknownSync(ThreadDetail);
 
@@ -62,10 +60,10 @@ const viewParam = (view: MailView): [string, string] =>
     scheduled: () => ["tab", DEFAULT_TAB],
   });
 
-export const fetchInboxPage = async (view: MailView) => {
+export const fetchInboxPage = async (view: MailView, limit: number) => {
   const params = new URLSearchParams([
     viewParam(view),
-    ["limit", String(INBOX_LIMIT)],
+    ["limit", String(limit)],
   ]);
   const response = await request(`/v1/mail/threads?${params}`);
   return decodeInboxPage(await response.json());

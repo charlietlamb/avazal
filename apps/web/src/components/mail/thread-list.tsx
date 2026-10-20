@@ -1,9 +1,12 @@
 import type { InboxPage } from "@avazal/schema/mail";
 import type { ComposeDraft, SmartLabelId } from "@avazal/schema/mail-ai";
 import { cn } from "@avazal/ui/lib/utils";
+import { useEffect, useEffectEvent } from "react";
 import { ComposeDraftRow } from "@/components/mail/compose-draft-row";
 import { ConnectPrompt } from "@/components/mail/connect-prompt";
 import { ThreadRow } from "@/components/mail/thread-row";
+import { ThreadRowSkeletons } from "@/components/mail/thread-row-skeletons";
+import { useMoreThreads } from "@/mail/use-more-threads";
 import { useVirtualRows } from "@/mail/use-virtual-rows";
 
 export function ThreadList({
@@ -30,6 +33,14 @@ export function ThreadList({
     ...page.threads.map((thread) => thread.id),
   ];
   const { list, start, end, padding } = useVirtualRows(ids);
+  const more = useMoreThreads(page.threads.length);
+  const reachedEnd = !pending && ids.length > 0 && end >= ids.length;
+  const loadMore = useEffectEvent(more.load);
+  useEffect(() => {
+    if (reachedEnd && !more.loading) {
+      loadMore();
+    }
+  }, [reachedEnd, more.loading]);
   if (page.mailboxes.length === 0) {
     return <ConnectPrompt />;
   }
@@ -78,6 +89,7 @@ export function ThreadList({
           />
         ))}
       </ul>
+      {more.loading && !pending ? <ThreadRowSkeletons /> : null}
     </>
   );
 }
