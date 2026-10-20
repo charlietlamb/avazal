@@ -1,6 +1,8 @@
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import type { ReactNode } from "react";
 import { InlineError } from "@/components/errors/inline-error";
+import { SettingsList } from "@/components/settings/settings-list";
+import { SettingsRow } from "@/components/settings/settings-row";
 
 interface QueryLike<Data> {
   readonly data: Data | undefined;
@@ -34,24 +36,21 @@ export function SettingsQueryState<Data>({
       />
     );
   }
-  if (placeholder !== undefined) {
-    return <SkeletonScope>{placeholder}</SkeletonScope>;
-  }
   return (
-    <div
-      aria-busy="true"
-      aria-label={`Loading ${noun}`}
-      className="flex flex-col divide-y divide-border rounded-[10px] border border-border"
-      role="status"
-    >
-      {Array.from({ length: rows }, (_, index) => (
-        <div className="flex h-[60px] items-center gap-4 px-4" key={index}>
-          <div className="flex flex-1 flex-col gap-1.5">
-            <span className="h-3 w-32 animate-pulse rounded bg-selected" />
-            <span className="h-2.5 w-48 animate-pulse rounded bg-selected/70" />
-          </div>
-        </div>
-      ))}
-    </div>
+    <SkeletonScope>
+      <div aria-label={`Loading ${noun}`} role="status">
+        {placeholder ?? (
+          <SettingsList>
+            {Array.from({ length: rows }, (_, index) => (
+              <SettingsRow
+                description="Loading the details for this setting"
+                key={index}
+                title="Loading setting"
+              />
+            ))}
+          </SettingsList>
+        )}
+      </div>
+    </SkeletonScope>
   );
 }

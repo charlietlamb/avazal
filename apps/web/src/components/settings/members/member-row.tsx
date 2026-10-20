@@ -30,6 +30,24 @@ export function MemberRow({
   const name = member.user.name || member.user.email;
   return (
     <SettingsRow
+      control={
+        <div className="flex items-center gap-1">
+          <MemberRoleSelect
+            label={`Role for ${name}`}
+            onChange={(next) => actions.changeRole(member.id, next)}
+            options={access.roleOptions}
+            role={role}
+          />
+          {access.canRemove ? (
+            <RemoveMemberButton
+              name={name}
+              onRemove={() => actions.remove(member.id)}
+            />
+          ) : (
+            <span aria-hidden="true" className="size-7" />
+          )}
+        </div>
+      }
       description={member.user.email}
       leading={
         <ContactAvatar
@@ -47,23 +65,6 @@ export function MemberRow({
           ) : null}
         </>
       }
-    >
-      <div className="flex items-center gap-1">
-        <MemberRoleSelect
-          label={`Role for ${name}`}
-          onChange={(next) => actions.changeRole(member.id, next)}
-          options={access.roleOptions}
-          role={role}
-        />
-        {access.canRemove ? (
-          <RemoveMemberButton
-            name={name}
-            onRemove={() => actions.remove(member.id)}
-          />
-        ) : (
-          <span aria-hidden="true" className="size-7" />
-        )}
-      </div>
-    </SettingsRow>
+    />
   );
 }

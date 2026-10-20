@@ -13,6 +13,14 @@ export function DomainJoinRow({
   const { view, error, toggle } = useDomainJoin(settings);
   return (
     <SettingsRow
+      control={
+        <Switch
+          checked={view.checked}
+          disabled={view.disabled}
+          id={SWITCH_ID}
+          onCheckedChange={toggle}
+        />
+      }
       description={
         <>
           {view.description}
@@ -25,13 +33,6 @@ export function DomainJoinRow({
       }
       htmlFor={SWITCH_ID}
       title={view.title}
-    >
-      <Switch
-        checked={view.checked}
-        disabled={view.disabled}
-        id={SWITCH_ID}
-        onCheckedChange={toggle}
-      />
-    </SettingsRow>
+    />
   );
 }

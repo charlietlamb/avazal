@@ -42,17 +42,18 @@ export function ProfileDetails({
         value={user.name}
       />
       <SettingsRow
+        control={
+          <span className="truncate text-[13px] text-ink-secondary leading-5">
+            {user.email}
+          </span>
+        }
         description={
           user.emailVerified
             ? "Verified. You sign in with this address."
             : "You sign in with this address."
         }
         title="Email"
-      >
-        <span className="truncate text-[13px] text-ink-secondary leading-5">
-          {user.email}
-        </span>
-      </SettingsRow>
+      />
     </SettingsList>
   );
 }

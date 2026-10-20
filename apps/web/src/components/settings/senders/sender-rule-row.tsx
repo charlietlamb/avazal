@@ -26,6 +26,16 @@ export function SenderRuleRowView({
     showMailbox && rule.mailboxEmail ? ` · ${rule.mailboxEmail}` : "";
   return (
     <SettingsRow
+      action={
+        <Button
+          disabled={mutation.isPending}
+          onClick={() => mutation.mutate()}
+          size="mail"
+          variant={row.removed ? "quiet" : "line"}
+        >
+          {row.removed ? "Undo" : "Remove"}
+        </Button>
+      }
       description={
         <>
           {effect}
@@ -50,15 +60,6 @@ export function SenderRuleRowView({
           {rule.senderEmail}
         </span>
       }
-    >
-      <Button
-        disabled={mutation.isPending}
-        onClick={() => mutation.mutate()}
-        size="mail"
-        variant={row.removed ? "quiet" : "line"}
-      >
-        {row.removed ? "Undo" : "Remove"}
-      </Button>
-    </SettingsRow>
+    />
   );
 }

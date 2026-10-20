@@ -41,6 +41,8 @@
   --color-ink-ghost: var(--ink-ghost);
   --color-icon: var(--icon);
   --color-border-subtle: var(--border-subtle);
+  --color-hairline: var(--hairline);
+  --color-inset: var(--inset);
   --color-panel: var(--panel);
   --color-raised: var(--raised);
   --color-selected: var(--selected);
@@ -106,6 +108,7 @@
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) * 1.4);
   --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-panel: 12px;
   --text-label: 0.8125rem;
   --text-label--line-height: 1.25rem;
   --text-2xs: 0.6875rem;
@@ -143,6 +146,8 @@
   --icon: #9ba1a9;
   --border-line: rgb(15 23 42 / 8%);
   --border-subtle: rgb(15 23 42 / 6%);
+  --hairline: rgb(15 23 42 / 10%);
+  --inset: #f8fafc;
   --panel: #ffffff;
   --raised: #ffffff;
   --selected: #f1f5f9;
@@ -241,6 +246,8 @@
   --icon: #9ba1a9;
   --border-line: rgb(255 255 255 / 7%);
   --border-subtle: rgb(255 255 255 / 5%);
+  --hairline: rgb(255 255 255 / 9%);
+  --inset: #1b1b1f;
   --panel: #111113;
   --raised: #161618;
   --selected: #1b1b1f;

@@ -1,4 +1,5 @@
 import { Button } from "@avazal/ui/components/button";
+import { EmptyState } from "@avazal/ui/components/empty-state";
 import { GoogleLogoIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { MailboxRow } from "@/components/settings/mailboxes/mailbox-row";
@@ -41,17 +42,15 @@ export function MailboxesSection() {
       >
         {(rows) =>
           rows.length === 0 ? (
-            <div className="flex flex-col items-center gap-3 rounded-[10px] border border-border border-dashed px-6 py-10 text-center">
-              <p className="font-medium text-[13px] text-ink leading-5">
-                No mailboxes yet
-              </p>
-              <p className="max-w-xs text-ink-muted text-xs leading-4">
-                Connect Gmail and Avazal starts sorting the last 30 days.
-              </p>
-              <Button onClick={connect} size="mail" variant="brand">
-                Connect Gmail
-              </Button>
-            </div>
+            <EmptyState
+              action={
+                <Button onClick={connect} size="mail" variant="brand">
+                  Connect Gmail
+                </Button>
+              }
+              description="Connect Gmail and Avazal starts sorting the last 30 days."
+              title="No mailboxes yet"
+            />
           ) : (
             <SettingsList>
               {rows.map((mailbox) => (

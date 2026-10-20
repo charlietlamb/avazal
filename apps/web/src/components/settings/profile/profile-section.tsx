@@ -33,14 +33,15 @@ export function ProfileSection() {
       <SettingsGroup title="Session">
         <SettingsList>
           <SettingsRow
+            action={
+              <Button onClick={signOut} size="mail" variant="line">
+                <SignOutIcon />
+                Sign out
+              </Button>
+            }
             description="Sign out of Avazal in this browser."
             title="Sign out"
-          >
-            <Button onClick={signOut} size="mail" variant="line">
-              <SignOutIcon />
-              Sign out
-            </Button>
-          </SettingsRow>
+          />
         </SettingsList>
       </SettingsGroup>
     </SettingsSection>

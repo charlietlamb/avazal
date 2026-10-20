@@ -52,11 +52,14 @@ function WorkspaceRows({
         value={name}
       />
       <SettingsRow
+        control={
+          <span className="font-mono text-ink-secondary text-xs leading-5">
+            {slug}
+          </span>
+        }
         description="The workspace's permanent identifier."
         title="Slug"
-      >
-        <span className="font-mono text-ink-secondary text-xs">{slug}</span>
-      </SettingsRow>
+      />
     </SettingsList>
   );
 }
