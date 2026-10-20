@@ -8,6 +8,35 @@ import {
 import { Console, Duration, Effect, Layer } from "effect";
 
 type FakeAliases = Parameters<GmailFakeShape["setAliases"]>[0];
+type FakeMessageInput = Parameters<GmailFakeShape["deliver"]>[0];
+
+interface JevRequest {
+  readonly questions: Readonly<Record<string, unknown>>;
+  readonly state: { readonly email?: { readonly subject?: string } };
+}
+
+const ASKS = /\?/;
+
+const jevProbability = (key: string, asks: boolean) => {
+  if (key === "needs_reply") {
+    return asks ? 0.92 : 0.08;
+  }
+  return key === "from_person" ? 0.95 : 0.04;
+};
+
+const jevAnswer = ({ questions, state }: JevRequest) => {
+  const asks = ASKS.test(JSON.stringify(state));
+  return {
+    model: "e2e-fake-jev",
+    answers: Object.fromEntries(
+      Object.keys(questions).map((key) => [
+        key,
+        { type: "noul", noul: jevProbability(key, asks) },
+      ])
+    ),
+    usage: { input_tokens: 1, output_tokens: 0 },
+  };
+};
 
 type Control = (fake: GmailFakeShape, body: never) => Effect.Effect<void>;
 
@@ -21,6 +50,9 @@ const CONTROLS: Readonly<Record<string, Control | undefined>> = {
     fake.signInAs(body.email ?? undefined),
   "/consent-as": (fake, body: { email: string }) => fake.consentAs(body.email),
   "/refuse-consent": (fake) => fake.refuseConsent(),
+  "/revoke-token": (fake) => fake.revokeToken(),
+  "/fail-next": (fake, body: { path: string; status: number }) =>
+    fake.failNext(body.path, body.status),
   "/postmaster/publish": (fake, body: { domain: string }) =>
     fake.postmaster.publishTxt(body.domain),
   "/postmaster/stats": (
@@ -54,6 +86,17 @@ const program = Effect.gen(function* () {
           }
           if (path === "/sent") {
             return Response.json(await run(fake.sent()));
+          }
+          if (path === "/deliver" && request.method === "POST") {
+            const input = (await request.json()) as FakeMessageInput;
+            return Response.json(await run(fake.deliver(input)));
+          }
+          if (path === "/labels") {
+            const id = new URL(request.url).searchParams.get("id") ?? "";
+            return Response.json((await run(fake.labelsOf(id))) ?? null);
+          }
+          if (path === "/jev/v1/systemone" && request.method === "POST") {
+            return Response.json(jevAnswer(await request.json()));
           }
           const control = CONTROLS[path];
           if (control && request.method === "POST") {
