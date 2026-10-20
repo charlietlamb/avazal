@@ -1,7 +1,7 @@
-import { afterAll, describe, expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import { type EmailView, emailDocument } from "@/mail/email-html";
-import { removeDom } from "@/mail/fixtures/dom";
+import { useDom } from "@/mail/fixtures/dom";
 import { EMAIL_CORPUS } from "@/mail/fixtures/emails";
 
 const THEME = {
@@ -39,7 +39,7 @@ const normalised = (text: string) => text.replace(SPACES, " ").trim();
 const render = (html: string, view: EmailView, dark = false) =>
   emailDocument(html, view, THEME, dark);
 
-afterAll(removeDom);
+useDom();
 
 describe("HTML corpus", () => {
   test.each(HTML)("%s classifies its surface in light and dark", (_, f) => {

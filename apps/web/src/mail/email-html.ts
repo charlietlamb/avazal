@@ -1,11 +1,13 @@
 import DOMPurify from "dompurify";
 import { cleanStyles } from "@/mail/email-css";
+import { flushEdgeMargins, trimBlankEdges } from "@/mail/email-edges";
 import { foldQuotes } from "@/mail/email-quotes";
 import {
   type EmailSurface,
   isTrackingImage,
   surfaceOf,
 } from "@/mail/email-surface";
+import { dropRelativeUrls } from "@/mail/email-urls";
 
 export interface EmailView {
   readonly showImages: boolean;
@@ -39,10 +41,13 @@ const FORBID_TAGS = [
   "iframe",
   "input",
   "link",
+  "math",
   "object",
   "select",
+  "svg",
   "textarea",
 ];
+const FORBID_CONTENTS = ["button", "option", "select", "textarea"];
 const REMOTE = /^\s*(?:https?:)?\/\//i;
 const REMOTE_URL = /url\(\s*(['"]?)\s*(?:https?:)?\/\/[^)]*\)/gi;
 const STYLE_BLOCK = /(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi;
@@ -125,12 +130,13 @@ const appCss = (
 ) => `@font-face{font-family:"Geist Variable";font-style:normal;font-display:swap;font-weight:100 900;src:url(${JSON.stringify(theme.fontUrl)}) format("woff2-variations")}
 html,body{background:transparent!important}
 body{font-family:"Geist Variable",ui-sans-serif,system-ui,sans-serif;font-size:14px;line-height:22px;color:${theme.ink}}
-body *{color:inherit!important;background-color:transparent!important;font-family:inherit!important}
+body *{color:inherit!important;background-color:transparent!important;font-family:inherit!important;border-color:${theme.muted}!important}
 body :where(div,p,span,font,a,b,strong,i,em,u,s,small,big,li,ul,ol,dl,dt,dd,td,th,blockquote,center,address,cite,code,pre){font-size:inherit!important;line-height:inherit!important}
-body a{color:${theme.link}!important;text-decoration:underline;text-underline-offset:2px}
+body a[href],body a[href] *{color:${theme.link}!important;text-decoration:underline;text-underline-offset:2px}
 body :is(pre,code,kbd,samp,tt),body :is(pre,code,kbd,samp,tt) *{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace!important;font-size:13px!important}
 body,body :where(p,div,li,dd,dt,td,th,blockquote,h1,h2,h3,h4,h5,h6,pre){unicode-bidi:plaintext}
-blockquote{margin:0;padding-left:14px;border-left:2px solid ${theme.muted}}`;
+body hr{height:0!important;border:0!important;border-top:1px solid ${theme.muted}!important}
+body :is(blockquote,.yahoo_quoted){margin:0!important;padding:0 0 0 14px!important;border:0!important;border-left:2px solid ${theme.muted}!important}`;
 
 const surfaceCss = (surface: EmailSurface, theme: EmailTheme) => {
   if (surface === "app") {
@@ -158,6 +164,7 @@ export const emailDocument = (
     WHOLE_DOCUMENT: true,
     RETURN_DOM: true,
     FORBID_TAGS,
+    ADD_FORBID_CONTENTS: FORBID_CONTENTS,
     ADD_TAGS: ["style", "meta"],
     ADD_ATTR: ["target", "content"],
   });
@@ -166,10 +173,15 @@ export const emailDocument = (
       ? sanitized
       : document.implementation.createHTMLDocument().documentElement;
   cleanStyles(root);
+  dropRelativeUrls(root);
   openLinksOutside(root);
   removeTrackingImages(root);
   const hasQuoted = foldQuotes(root, view.showQuoted);
   const surface = surfaceOf(root, dark);
+  if (surface === "app") {
+    trimBlankEdges(root);
+    flushEdgeMargins(root);
+  }
   for (const meta of root.querySelectorAll("meta")) {
     meta.remove();
   }

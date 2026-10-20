@@ -1,3 +1,4 @@
+import { afterAll, beforeAll } from "bun:test";
 import { JSDOM } from "jsdom";
 
 const { window } = new JSDOM("<!doctype html><html><body></body></html>");
@@ -9,11 +10,13 @@ const GLOBALS = {
   NodeFilter: window.NodeFilter,
 };
 
-Object.assign(globalThis, GLOBALS);
-
-export const removeDom = () => {
-  for (const name of Object.keys(GLOBALS)) {
-    Reflect.deleteProperty(globalThis, name);
-  }
-  window.close();
+export const useDom = () => {
+  beforeAll(() => {
+    Object.assign(globalThis, GLOBALS);
+  });
+  afterAll(() => {
+    for (const name of Object.keys(GLOBALS)) {
+      Reflect.deleteProperty(globalThis, name);
+    }
+  });
 };
