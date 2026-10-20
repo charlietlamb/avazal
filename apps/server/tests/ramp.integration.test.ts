@@ -33,53 +33,60 @@ const sendToNewContact = (call: Call, index: number) =>
     });
   });
 
-it.live(Harness, 120_000)("ramp governor", (it) => {
+const composeTo = (call: Call, index: number) =>
+  call("/v1/mail/compose", {
+    method: "POST",
+    body: JSON.stringify({
+      to: [`lead${index}@prospects.example`],
+      cc: [],
+      bcc: [],
+      subject: `Intro ${index}`,
+      body: "Hello.",
+    }),
+  });
+
+const verdictFor = (call: Call, composeId: string) =>
+  call("/v1/mail/sending-health/verdict", {
+    method: "POST",
+    body: JSON.stringify({ _tag: "compose", composeId, timeZone: "UTC" }),
+  });
+
+const warningIds = (body: { warnings: { id: string }[] }) =>
+  body.warnings.map(({ id }) => id);
+
+it.live(Harness, 120_000)("warm-up pace", (it) => {
   it.effect(
-    "with warm-up on, the 21st new contact on day one is scheduled for the next working day, and replies send at once",
+    "with warm-up on, the 21st new contact is told it's past the pace and still sends now",
     () =>
       Effect.gen(function* () {
         const call = yield* signedIn;
         yield* turnOnWarmUp(call);
         const started = Date.now();
         const accepted = yield* Effect.forEach(
-          Array.from({ length: NEW_CONTACTS }, (_, index) => index),
+          Array.from({ length: NEW_CONTACTS - 1 }, (_, index) => index),
           (index) => sendToNewContact(call, index)
         );
-        const inbox = yield* call("/v1/mail/threads?tab=needs_reply");
-        const target = inbox.body.threads.find(
-          ({ subject }: { subject: string }) =>
-            subject === "Re: Pilot contract redlines"
-        );
-        const detail = yield* call(`/v1/mail/threads/${target.id}`);
-        const reply = yield* call(`/v1/mail/threads/${target.id}/reply`, {
+        const next = yield* composeTo(call, NEW_CONTACTS);
+        const checked = yield* verdictFor(call, next.body.id);
+        const sent = yield* call(`/v1/mail/compose/${next.body.id}/send`, {
           method: "POST",
-          body: JSON.stringify({
-            draftId: detail.body.draft.id,
-            body: "Signing today.",
-            gapValues: {},
-            timeZone: "UTC",
-          }),
+          body: JSON.stringify({ timeZone: "UTC" }),
         });
         const health = yield* call("/v1/mail/sending-health?timeZone=UTC");
 
-        const sendAt = accepted.map(({ body }) => Date.parse(body.sendAt));
-        const undoUntil = accepted.map(({ body }) =>
-          Date.parse(body.undoUntil)
-        );
-        const nextMidnight = Math.floor(started / DAY_MS) * DAY_MS + DAY_MS;
-
-        expect(accepted.map(({ status }) => status)).toEqual(
-          Array.from({ length: NEW_CONTACTS }, () => 202)
-        );
         expect(
-          sendAt.slice(0, -1).every((at, index) => at === undoUntil[index])
+          [...accepted, sent].every(
+            ({ status, body }) =>
+              status === 202 &&
+              Date.parse(body.sendAt) === Date.parse(body.undoUntil)
+          )
         ).toBe(true);
-        expect(sendAt.at(-1)).toBe(nextMidnight);
-        expect(reply.status).toBe(202);
-        expect(Date.parse(reply.body.sendAt)).toBe(
-          Date.parse(reply.body.undoUntil)
+        expect(checked.status).toBe(200);
+        expect(warningIds(checked.body)).toEqual(["warm_up_pace"]);
+        expect(checked.body.warnings[0].message).toBe(
+          "You've written to 20 new people today, past this week's warm-up pace of 20. It still sends now."
         );
-        const startOfDay = nextMidnight - DAY_MS;
+        const startOfDay = Math.floor(started / DAY_MS) * DAY_MS;
         expect(
           health.body.flatMap((domain: { ramps: unknown[] }) => domain.ramps)
         ).toEqual([
@@ -87,7 +94,7 @@ it.live(Harness, 120_000)("ramp governor", (it) => {
             mailbox: "charlie@avazal.test",
             week: 1,
             weeks: 6,
-            sentToday: 20,
+            sentToday: 21,
             limitToday: 20,
             held: false,
             nextIncrease: {
@@ -101,47 +108,37 @@ it.live(Harness, 120_000)("ramp governor", (it) => {
   );
 
   it.effect(
-    "Send now moves a held send to now, and turning warm-up off sends new contacts at once",
+    "with warm-up off there is no pace note, and Send now moves a send-later to now",
     () =>
       Effect.gen(function* () {
         const call = yield* signedIn;
-        yield* turnOnWarmUp(call);
-        const accepted = yield* Effect.forEach(
-          Array.from({ length: NEW_CONTACTS }, (_, index) => index),
-          (index) => sendToNewContact(call, 100 + index)
-        );
-        const held = accepted.at(-1)?.body;
-        const before = Date.now();
-        const moved = yield* call(`/v1/mail/outbox/${held.outboxId}/send-now`, {
-          method: "POST",
-        });
-        const off = yield* call(
+        yield* call(
           "/v1/mail/sending-health/avazal.test/warm-up?timeZone=UTC",
           { method: "POST", body: JSON.stringify({ enabled: false }) }
         );
-        const unpaced = yield* sendToNewContact(call, 200);
-        const on = yield* call(
-          "/v1/mail/sending-health/avazal.test/warm-up?timeZone=UTC",
-          { method: "POST", body: JSON.stringify({ enabled: true }) }
+        yield* Effect.forEach(
+          Array.from({ length: NEW_CONTACTS }, (_, index) => index),
+          (index) => sendToNewContact(call, 100 + index)
         );
-        const repaced = yield* sendToNewContact(call, 201);
+        const next = yield* composeTo(call, 200);
+        const checked = yield* verdictFor(call, next.body.id);
+        const later = new Date(Date.now() + DAY_MS);
+        const scheduled = yield* call(`/v1/mail/compose/${next.body.id}/send`, {
+          method: "POST",
+          body: JSON.stringify({ timeZone: "UTC", sendAt: later }),
+        });
+        const before = Date.now();
+        const moved = yield* call(
+          `/v1/mail/outbox/${scheduled.body.outboxId}/send-now`,
+          { method: "POST" }
+        );
 
-        expect(Date.parse(held.sendAt)).toBeGreaterThan(
-          Date.parse(held.undoUntil)
-        );
+        expect(warningIds(checked.body)).toEqual([]);
+        expect(Date.parse(scheduled.body.sendAt)).toBe(later.getTime());
         expect(moved.status).toBe(200);
         expect(Date.parse(moved.body.sendAt)).toBeLessThanOrEqual(Date.now());
         expect(Date.parse(moved.body.sendAt)).toBeGreaterThanOrEqual(
           before - 1000
-        );
-        expect(off.status).toBe(200);
-        expect(off.body).toMatchObject({ warmUp: false, ramps: [] });
-        expect(Date.parse(unpaced.body.sendAt)).toBe(
-          Date.parse(unpaced.body.undoUntil)
-        );
-        expect(on.body.warmUp).toBe(true);
-        expect(Date.parse(repaced.body.sendAt)).toBeGreaterThan(
-          Date.parse(repaced.body.undoUntil)
         );
       }).pipe(Effect.scoped)
   );

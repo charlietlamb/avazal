@@ -76,7 +76,7 @@ describe("verdict", () => {
 
   test("Workspace limits", () => {
     const many = Array.from(
-      { length: 501 },
+      { length: 101 },
       (_, index) => `p${index}@x.example`
     );
     expect(ids(draft({ recipients: many }), context()).blocks).toEqual([
@@ -86,6 +86,15 @@ describe("verdict", () => {
       "send_limit_reached:false",
     ]);
     expect(ids(draft(), context({ messagesLastDay: 1999 })).blocks).toEqual([]);
+    expect(
+      ids(draft({ recipients: many.slice(0, 100) }), context()).blocks
+    ).toEqual([]);
+    expect(
+      ids(
+        draft({ senderEmail: "charlie@gmail.com" }),
+        context({ messagesLastDay: 500 })
+      ).blocks
+    ).toEqual(["send_limit_reached:false"]);
     const external = new Set(
       Array.from({ length: 3000 }, (_, index) => `e${index}@y.example`)
     );

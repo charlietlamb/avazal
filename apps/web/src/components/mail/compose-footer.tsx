@@ -1,9 +1,9 @@
-import type { SendWarning } from "@avazal/schema/deliverability";
 import { Button } from "@avazal/ui/components/button";
 import { AttachButton } from "@/components/mail/attach-button";
 import { SendButton } from "@/components/mail/send-button";
 import { SendLaterButton } from "@/components/mail/send-later-button";
 import { SendWarnings } from "@/components/mail/send-warnings";
+import type { SendIssue } from "@/mail/send-check";
 
 export function ComposeFooter({
   notice,
@@ -12,7 +12,7 @@ export function ComposeFooter({
   onSchedule,
   onSend,
   sending,
-  warnings,
+  issues,
 }: {
   readonly notice: string | null;
   readonly onAttach: (files: readonly File[]) => void;
@@ -20,11 +20,11 @@ export function ComposeFooter({
   readonly onSchedule: (at: Date) => void;
   readonly onSend: () => void;
   readonly sending: boolean;
-  readonly warnings: readonly SendWarning[];
+  readonly issues: readonly SendIssue[];
 }) {
   return (
     <footer className="flex shrink-0 flex-col gap-2 pt-3 pr-[120px] pb-5 pl-10">
-      <SendWarnings warnings={warnings} />
+      <SendWarnings issues={issues} />
       <div className="flex items-center gap-1.5">
         <SendButton disabled={false} onSend={onSend} sending={sending} />
         <SendLaterButton disabled={sending} onSchedule={onSchedule} />

@@ -5,6 +5,11 @@ import type {
   SendWarning,
 } from "@avazal/schema/deliverability";
 
+export interface SendIssue {
+  readonly id: string;
+  readonly message: string;
+}
+
 export type VerdictCheck =
   | { readonly kind: "clear" }
   | { readonly kind: "refused"; readonly message: string }
@@ -12,8 +17,7 @@ export type VerdictCheck =
       readonly kind: "confirm";
       readonly blocks: readonly SendBlock[];
       readonly warnings: readonly SendWarning[];
-    }
-  | { readonly kind: "warn"; readonly warnings: readonly SendWarning[] };
+    };
 
 export const verdictCheck = (verdict: SendVerdict): VerdictCheck => {
   const hard = verdict.blocks.find((block) => !block.overridable);
@@ -26,9 +30,6 @@ export const verdictCheck = (verdict: SendVerdict): VerdictCheck => {
       blocks: verdict.blocks,
       warnings: verdict.warnings,
     };
-  }
-  if (verdict.warnings.length > 0) {
-    return { kind: "warn", warnings: verdict.warnings };
   }
   return { kind: "clear" };
 };

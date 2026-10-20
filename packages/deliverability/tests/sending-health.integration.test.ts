@@ -58,9 +58,6 @@ const Live = SendingHealthLive.pipe(
               weeklyGrowth: 1.2,
               weeks: 6,
               workdayStartHour: 9,
-              workdayEndHour: 17,
-              workingDays: [1, 2, 3, 4, 5],
-              minGapMinutes: undefined,
             })
           )
         )

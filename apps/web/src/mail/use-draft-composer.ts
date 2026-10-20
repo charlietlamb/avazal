@@ -34,7 +34,7 @@ import type { DraftEdit } from "@/mail/mail-state";
 import { useDraftAttachments } from "@/mail/use-draft-attachments";
 import { useDraftAutosave } from "@/mail/use-draft-autosave";
 import { useDraftEditor } from "@/mail/use-mail-ui";
-import { useSendGate } from "@/mail/use-send-gate";
+import { type SendCheckSource, useSendGate } from "@/mail/use-send-gate";
 
 const REPLY_ERRORS: ErrorMeta = {
   inlineErrors: [
@@ -79,15 +79,38 @@ export function useDraftComposer({
       toastAppError(toAppError(error), () => autosave.flush()),
     save: (edit) => drafts.save(draft.id, edit),
   });
+  const watchReply = useRef<() => void>(() => undefined);
   const attachments = useDraftAttachments({
     initial: draft.attachments,
-    onChange: (attached) =>
+    onChange: (attached) => {
       autosave.schedule({
         body: savedBody(latest.current),
         attachments: attached,
-      }),
+      });
+      watchReply.current();
+    },
   });
-  const verdictGate = useSendGate();
+  const replyRequest = (reply: Omit<ReplyRequest, "attachments">) => ({
+    ...reply,
+    attachments: decodeAttachments(attachments.current()),
+    timeZone: browserTimeZone(),
+  });
+  const replyCheck = (
+    current: readonly DraftSegment[]
+  ): SendCheckSource | null => {
+    const check = sendCheck(current, { draftId: draft.id, stale });
+    if (check.kind !== "ready") {
+      return null;
+    }
+    return replySource(replyRequest(check.reply));
+  };
+  const replySource = (reply: ReplyRequest): SendCheckSource => ({
+    key: JSON.stringify(reply),
+    request: () =>
+      Promise.resolve({ _tag: "reply", threadId: detail.thread.id, reply }),
+  });
+  const verdictGate = useSendGate(() => replyCheck(initial));
+  watchReply.current = () => verdictGate.watch(replyCheck(latest.current));
   const [held, setHeld] = useState<string | null>(null);
   const send = useMutation({
     mutationFn: async ({
@@ -97,10 +120,7 @@ export function useDraftComposer({
       readonly reply: ReplyRequest;
       readonly sendAt: Date | undefined;
     }) => {
-      const outcome = await verdictGate.review(
-        { _tag: "reply", threadId: detail.thread.id, reply },
-        JSON.stringify(reply)
-      );
+      const outcome = await verdictGate.review(replySource(reply));
       if (outcome.kind === "held") {
         return outcome;
       }
@@ -148,6 +168,7 @@ export function useDraftComposer({
         body: savedBody(latest.current),
         attachments: attachments.current(),
       });
+      watchReply.current();
     },
     onFocus: (event: FocusEvent<HTMLDivElement>) => {
       const fromPointer = pointerFocus.current;
@@ -183,14 +204,7 @@ export function useDraftComposer({
       return;
     }
     if (check.kind === "ready" && !send.isPending) {
-      send.mutate({
-        reply: {
-          ...check.reply,
-          attachments: decodeAttachments(attachments.current()),
-          timeZone: browserTimeZone(),
-        },
-        sendAt,
-      });
+      send.mutate({ reply: replyRequest(check.reply), sendAt });
     }
   };
 
@@ -231,7 +245,7 @@ export function useDraftComposer({
     regenerate,
     reason: held ?? (attempted ? sendBlockedReason(segments) : null),
     sendDialog: verdictGate.dialog,
-    sendWarnings: verdictGate.warnings,
+    sendIssues: verdictGate.issues,
     scheduleSend: (at: Date) => submit(at),
     send,
     sent,

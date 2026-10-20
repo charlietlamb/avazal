@@ -1,13 +1,13 @@
 import type { MailAccountId } from "@avazal/mail/account";
 import { MailStore } from "@avazal/mail/mail-store";
 import type { OutgoingEmail } from "@avazal/mail/outgoing";
-import type { SendVerdict } from "@avazal/schema/deliverability";
+import type { SendVerdict, SendWarning } from "@avazal/schema/deliverability";
 import type { Session } from "@avazal/schema/mail";
 import { parseAddressList } from "@avazal/schema/recipient";
 import { Clock, Context, Duration, Effect, Layer, Option } from "effect";
 import { DELIVERY_WINDOW } from "../domain/delivery-health";
 import { domainOf, isManagedByGoogle } from "../domain/domain-checks";
-import { rampSlot } from "../domain/ramp";
+import { rampPace } from "../domain/ramp";
 import type { DomainChecks } from "../domain/records";
 import {
   draftLinks,
@@ -71,7 +71,7 @@ export const SendVerdictsLive = Layer.effect(
     const store = yield* MailStore;
     const ramps = yield* RampHistories;
 
-    const slotFor = (
+    const paceWarning = (
       session: Session,
       accountId: MailAccountId,
       draft: VerdictDraft,
@@ -101,7 +101,14 @@ export const SendVerdictsLive = Layer.effect(
           },
           now
         );
-        return rampSlot(history, now);
+        const pace = rampPace(history, now);
+        if (pace === undefined) {
+          return;
+        }
+        return {
+          id: "warm_up_pace",
+          message: `You've written to ${pace.usedToday} new people today, past this week's warm-up pace of ${pace.budgetToday}. It still sends now.`,
+        } satisfies SendWarning;
       });
 
     const receives = (domain: string) =>
@@ -188,16 +195,16 @@ export const SendVerdictsLive = Layer.effect(
           draft,
           yield* contextFor(session, accountId, draft)
         );
-        const slot = yield* slotFor(
+        const pace = yield* paceWarning(
           session,
           accountId,
           draft,
           timeZone ?? DEFAULT_TIME_ZONE,
           now
         );
-        return slot === undefined
+        return pace === undefined
           ? checked
-          : { ...checked, slot: { sendAt: slot } };
+          : { ...checked, warnings: [...checked.warnings, pace] };
       },
       (effect, session, accountId) =>
         Effect.annotateLogs(effect, {

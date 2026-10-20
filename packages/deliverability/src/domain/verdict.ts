@@ -9,8 +9,9 @@ import { domainOf, isManagedByGoogle } from "./domain-checks";
 import { hasHiddenText, hostOf, linksIn, linkTextMismatches } from "./links";
 
 export const WORKSPACE_DAILY_MESSAGES = 2000;
+export const PERSONAL_DAILY_MESSAGES = 500;
 export const WORKSPACE_DAILY_EXTERNAL_RECIPIENTS = 3000;
-export const WORKSPACE_RECIPIENTS_PER_MESSAGE = 500;
+export const API_RECIPIENTS_PER_MESSAGE = 100;
 const PERSONAL_MANY_RECIPIENTS = 20;
 const FAKE_THREAD_PREFIX = /^\s*(re|fwd?|fw)\s*:/i;
 
@@ -150,19 +151,23 @@ const limitBlocks = (draft: VerdictDraft, context: VerdictContext) => {
       external.add(address);
     }
   }
-  if (draft.recipients.length > WORKSPACE_RECIPIENTS_PER_MESSAGE) {
+  if (draft.recipients.length > API_RECIPIENTS_PER_MESSAGE) {
     return [
       block(
         "send_limit_reached",
-        `Gmail allows ${WORKSPACE_RECIPIENTS_PER_MESSAGE} recipients per message. This one has ${draft.recipients.length}.`
+        `Gmail allows ${API_RECIPIENTS_PER_MESSAGE} recipients per message sent from an app. This one has ${draft.recipients.length}. Split it into smaller sends.`
       ),
     ];
   }
-  if (context.messagesLastDay >= WORKSPACE_DAILY_MESSAGES) {
+  const personal = isManagedByGoogle(senderDomain);
+  const dailyMessages = personal
+    ? PERSONAL_DAILY_MESSAGES
+    : WORKSPACE_DAILY_MESSAGES;
+  if (context.messagesLastDay >= dailyMessages) {
     return [
       block(
         "send_limit_reached",
-        `You've sent ${context.messagesLastDay} messages in 24 hours, Google Workspace's daily limit.`
+        `You've sent ${context.messagesLastDay} messages in 24 hours, ${personal ? "Gmail" : "Google Workspace"}'s daily limit.`
       ),
     ];
   }

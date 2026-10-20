@@ -2,19 +2,16 @@ import { describe, expect, test } from "bun:test";
 import {
   type RampHistory,
   type RampSettings,
+  rampPace,
   rampPlan,
   rampProgress,
-  rampSlot,
 } from "../src/domain/ramp";
 
 const SETTINGS: RampSettings = {
-  minGapMinutes: undefined,
   startPerDay: 20,
   weeklyGrowth: 1.2,
   weeks: 6,
   workdayStartHour: 9,
-  workdayEndHour: 17,
-  workingDays: [1, 2, 3, 4, 5],
 };
 
 const LONDON = "Europe/London";
@@ -34,47 +31,28 @@ const every = (from: string, minutes: number, count: number) =>
     (_, index) => new Date(new Date(from).getTime() + index * minutes * 60_000)
   );
 
-describe("rampSlot", () => {
-  test("sends now inside working hours with room and spacing", () => {
-    expect(
-      rampSlot(history(), new Date("2026-10-06T10:00:00Z"))
-    ).toBeUndefined();
-  });
-
-  test("the 21st new contact on day one waits for the next working day", () => {
-    const sends = every("2026-10-05T08:00:00Z", 24, 20);
-    expect(
-      rampSlot(
-        history({ newContactSends: sends }),
-        new Date("2026-10-05T15:59:00Z")
-      )
-    ).toEqual(new Date("2026-10-06T08:00:00Z"));
-  });
-
-  test("under the day's budget, a send right after another goes now", () => {
+describe("rampPace", () => {
+  test("under the day's budget there is nothing to say, at any hour", () => {
     const first = new Date("2026-10-06T10:00:00Z");
     expect(
-      rampSlot(
+      rampPace(
         history({ newContactSends: [first] }),
         new Date("2026-10-06T10:05:00Z")
       )
     ).toBeUndefined();
-  });
-
-  test("under the day's budget, evenings and weekends send now", () => {
     expect(
-      rampSlot(history(), new Date("2026-10-09T18:30:00Z"))
+      rampPace(history(), new Date("2026-10-09T23:30:00Z"))
     ).toBeUndefined();
   });
 
-  test("over the budget on a Friday evening, the send waits for Monday's opening", () => {
-    const sends = every("2026-10-09T08:00:00Z", 24, 20);
+  test("the 21st new contact on day one is past the pace", () => {
+    const sends = every("2026-10-05T08:00:00Z", 24, 20);
     expect(
-      rampSlot(
+      rampPace(
         history({ newContactSends: sends }),
-        new Date("2026-10-09T18:30:00Z")
+        new Date("2026-10-05T15:59:00Z")
       )
-    ).toEqual(new Date("2026-10-12T08:00:00Z"));
+    ).toEqual({ week: 1, weeks: 6, budgetToday: 20, usedToday: 20 });
   });
 
   test("the budget grows about 20 percent a week across the week boundary", () => {
@@ -109,21 +87,11 @@ describe("rampSlot", () => {
   test("after 6 weeks the ramp is done", () => {
     const sends = every("2026-11-16T09:00:00Z", 1, 80);
     expect(
-      rampSlot(
+      rampPace(
         history({ newContactSends: sends }),
         new Date("2026-11-16T10:00:00Z")
       )
     ).toBeUndefined();
-  });
-
-  test("working hours follow local time across the DST change", () => {
-    const sends = every("2026-10-23T08:00:00Z", 16, 29);
-    expect(
-      rampSlot(
-        history({ newContactSends: sends }),
-        new Date("2026-10-23T15:59:00Z")
-      )
-    ).toEqual(new Date("2026-10-26T09:00:00Z"));
   });
 });
 

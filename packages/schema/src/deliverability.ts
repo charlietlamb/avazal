@@ -125,7 +125,8 @@ export const WarningId = Schema.Literal(
   "mismatched_link",
   "hidden_text",
   "fake_reply",
-  "many_recipients"
+  "many_recipients",
+  "warm_up_pace"
 );
 export type WarningId = typeof WarningId.Type;
 
@@ -147,15 +148,9 @@ export const SendWarning = Schema.Struct({
 });
 export type SendWarning = typeof SendWarning.Type;
 
-export const SendSlot = Schema.Struct({
-  sendAt: Schema.Date,
-});
-export type SendSlot = typeof SendSlot.Type;
-
 export const SendVerdict = Schema.Struct({
   blocks: Schema.Array(SendBlock),
   warnings: Schema.Array(SendWarning),
-  slot: Schema.optional(SendSlot),
 });
 export type SendVerdict = typeof SendVerdict.Type;
 

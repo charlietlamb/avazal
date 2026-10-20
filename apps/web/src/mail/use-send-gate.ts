@@ -1,13 +1,21 @@
 import type {
   Acknowledgement,
   SendBlock,
+  SendVerdict,
   SendWarning,
 } from "@avazal/schema/deliverability";
 import type { VerdictRequest } from "@avazal/schema/sending-health";
-import { useState } from "react";
+import {
+  keepPreviousData,
+  queryOptions,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
 import {
   acknowledgementsOf,
   confirmDescription,
+  type SendIssue,
   verdictCheck,
 } from "@/mail/send-check";
 import { fetchVerdict } from "@/mail/verdict-api";
@@ -16,85 +24,107 @@ export type GateOutcome =
   | { readonly kind: "send"; readonly acknowledged: readonly Acknowledgement[] }
   | { readonly kind: "held"; readonly notice: string | null };
 
-type GateState =
-  | { readonly kind: "idle" }
-  | {
-      readonly kind: "warned";
-      readonly key: string;
-      readonly warnings: readonly SendWarning[];
-    }
-  | {
-      readonly kind: "confirming";
-      readonly blocks: readonly SendBlock[];
-      readonly resolve: (outcome: GateOutcome) => void;
-      readonly warnings: readonly SendWarning[];
-    };
+export interface SendCheckSource {
+  readonly key: string;
+  readonly request: () => Promise<VerdictRequest | null>;
+}
 
-const IDLE: GateState = { kind: "idle" };
+interface Confirming {
+  readonly blocks: readonly SendBlock[];
+  readonly resolve: (outcome: GateOutcome) => void;
+  readonly warnings: readonly SendWarning[];
+}
+
+const CHECK_DELAY_MS = 500;
+const CHECK_FRESH_MS = 30_000;
+const CLEAR: SendVerdict = { blocks: [], warnings: [] };
 const HELD: GateOutcome = { kind: "held", notice: null };
+const NOTHING: SendCheckSource = {
+  key: "",
+  request: () => Promise.resolve(null),
+};
 
-export function useSendGate() {
-  const [state, setState] = useState<GateState>(IDLE);
+const checkQuery = (source: SendCheckSource) =>
+  queryOptions({
+    queryKey: ["send-check", source.key],
+    queryFn: async () => {
+      const request = await source.request();
+      return request === null ? CLEAR : fetchVerdict(request);
+    },
+    staleTime: CHECK_FRESH_MS,
+    retry: false,
+    meta: { inlineErrors: true },
+  });
 
-  const confirm = (
-    blocks: readonly SendBlock[],
-    warnings: readonly SendWarning[]
-  ) =>
-    new Promise<GateOutcome>((resolve) =>
-      setState({ kind: "confirming", blocks, warnings, resolve })
-    );
+export function useSendGate(initial: () => SendCheckSource | null) {
+  const queryClient = useQueryClient();
+  const [watched, setWatched] = useState(initial);
+  const [confirming, setConfirming] = useState<Confirming | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
 
-  const review = async (
-    request: VerdictRequest,
-    key: string
-  ): Promise<GateOutcome> => {
-    if (state.kind === "warned" && state.key === key) {
-      setState(IDLE);
-      return {
-        kind: "send",
-        acknowledged: acknowledgementsOf([], state.warnings),
-      };
+  const preflight = useQuery({
+    ...checkQuery(watched ?? NOTHING),
+    enabled: watched !== null,
+    placeholderData: keepPreviousData,
+  });
+  const verdict = watched === null ? CLEAR : (preflight.data ?? CLEAR);
+
+  const watch = (source: SendCheckSource | null) => {
+    clearTimeout(timer.current);
+    if (source === null) {
+      setWatched(null);
+      return;
     }
-    const check = verdictCheck(await fetchVerdict(request));
+    timer.current = setTimeout(() => setWatched(source), CHECK_DELAY_MS);
+  };
+
+  const review = async (source: SendCheckSource): Promise<GateOutcome> => {
+    clearTimeout(timer.current);
+    const checked = await queryClient.fetchQuery(checkQuery(source));
+    setWatched(source);
+    const check = verdictCheck(checked);
     switch (check.kind) {
       case "refused":
-        setState(IDLE);
-        return { kind: "held", notice: check.message };
-      case "warn":
-        setState({ kind: "warned", key, warnings: check.warnings });
         return HELD;
       case "confirm":
-        return confirm(check.blocks, check.warnings);
+        return new Promise<GateOutcome>((resolve) =>
+          setConfirming({
+            blocks: check.blocks,
+            warnings: check.warnings,
+            resolve,
+          })
+        );
       default:
-        setState(IDLE);
-        return { kind: "send", acknowledged: [] };
+        return {
+          kind: "send",
+          acknowledged: acknowledgementsOf([], checked.warnings),
+        };
     }
   };
 
   const settle = (outcome: GateOutcome) => {
-    if (state.kind === "confirming") {
-      state.resolve(outcome);
-    }
-    setState(IDLE);
+    confirming?.resolve(outcome);
+    setConfirming(null);
   };
 
+  const issues: readonly SendIssue[] = [...verdict.blocks, ...verdict.warnings];
+
   return {
+    issues,
     review,
-    confirm,
-    warnings: state.kind === "warned" ? state.warnings : [],
+    watch,
     dialog: {
-      open: state.kind === "confirming",
-      description:
-        state.kind === "confirming"
-          ? confirmDescription(state.blocks, state.warnings)
-          : "",
+      open: confirming !== null,
+      description: confirming
+        ? confirmDescription(confirming.blocks, confirming.warnings)
+        : "",
       onConfirm: () =>
         settle({
           kind: "send",
-          acknowledged:
-            state.kind === "confirming"
-              ? acknowledgementsOf(state.blocks, state.warnings)
-              : [],
+          acknowledged: confirming
+            ? acknowledgementsOf(confirming.blocks, confirming.warnings)
+            : [],
         }),
       onClose: () => settle(HELD),
     },
