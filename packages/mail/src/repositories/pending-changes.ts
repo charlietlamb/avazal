@@ -6,7 +6,7 @@ import { Schema } from "effect";
 import type { MailAccountId } from "../domain/account";
 import { withPendingActions } from "../domain/thread-actions";
 import type { ProviderMessage } from "../ports/mail-provider";
-import type { Tx } from "./events";
+import { appendEvents, type Tx } from "./events";
 
 type Db = typeof Database.Service;
 
@@ -16,6 +16,7 @@ export interface PendingChange {
   readonly messageId: string;
   readonly providerMessageId: string;
   readonly requestedAt: Date;
+  readonly threadId: string;
 }
 
 const decodeAction = Schema.decodeUnknownSync(ThreadAction);
@@ -27,6 +28,7 @@ const pendingColumns = {
   providerMessageId: mailMessage.providerMessageId,
   requestedAt: mailPendingChange.requestedAt,
   pushedAt: mailPendingChange.pushedAt,
+  threadId: mailMessage.threadId,
 };
 
 export const unpushedChanges = (
@@ -75,12 +77,34 @@ export const markPushed = async (
 
 export const dropChanges = async (
   db: Db,
-  changes: readonly PendingChange[]
+  account: {
+    readonly accountId: MailAccountId;
+    readonly organizationId: string;
+  },
+  changes: readonly PendingChange[],
+  now: Date
 ) => {
   if (changes.length === 0) {
     return;
   }
-  await db.delete(mailPendingChange).where(sameRequest(changes));
+  await db.transaction(async (tx) => {
+    await tx.delete(mailPendingChange).where(sameRequest(changes));
+    await appendEvents(
+      tx,
+      account,
+      [
+        ...new Map(
+          changes.map((change) => [change.threadId, change.action])
+        ).entries(),
+      ].map(([threadId, action]) => ({
+        _tag: "thread.action_failed" as const,
+        accountId: account.accountId,
+        threadId,
+        action,
+      })),
+      now
+    );
+  });
 };
 
 export const accountsWithUnpushed = (db: Db, requestedBefore: Date) =>

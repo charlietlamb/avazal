@@ -1,4 +1,5 @@
 import { HealthState } from "@avazal/schema/deliverability";
+import { ThreadAction } from "@avazal/schema/mail-ai";
 import { OutboxUpdate } from "@avazal/schema/outbox";
 import { Schema } from "effect";
 import { MailAccountId, MailAccountStatus } from "./account";
@@ -32,6 +33,11 @@ export const MailEvent = Schema.Union(
   Schema.TaggedStruct("thread.changed", {
     accountId: MailAccountId,
     threadId: Schema.String,
+  }),
+  Schema.TaggedStruct("thread.action_failed", {
+    accountId: MailAccountId,
+    threadId: Schema.String,
+    action: ThreadAction,
   }),
   Schema.TaggedStruct("mailbox.status_changed", {
     accountId: MailAccountId,

@@ -1,12 +1,25 @@
 import { MailEventPage, MailHint } from "@avazal/schema/mail";
+import { ThreadAction } from "@avazal/schema/mail-ai";
 import { OutboxUpdate } from "@avazal/schema/outbox";
 import { Option, Schema } from "effect";
+import { CHANGE_REJECTED_TOAST } from "@/errors/error-copy";
+import { presentToast } from "@/errors/show-error-toast";
 import { request } from "@/mail/mail-api";
-import { type SendTracker, sendTracker } from "@/mail/send-tracker";
+import { sendTracker } from "@/mail/send-tracker";
+import { threadActionWatch } from "@/mail/thread-action-watch";
+
+const ActionFailed = Schema.TaggedStruct("thread.action_failed", {
+  threadId: Schema.String,
+  action: ThreadAction,
+});
+export type ActionFailed = typeof ActionFailed.Type;
 
 const decodeHint = Schema.decodeUnknownOption(Schema.parseJson(MailHint));
-const decodeUpdate = Schema.decodeUnknownOption(
-  Schema.TaggedStruct("outbox.updated", OutboxUpdate.fields)
+const decodeEvent = Schema.decodeUnknownOption(
+  Schema.Union(
+    Schema.TaggedStruct("outbox.updated", OutboxUpdate.fields),
+    ActionFailed
+  )
 );
 const decodePage = Schema.decodeUnknownSync(MailEventPage);
 const FIRST_HINT_LOOKBACK = 100;
@@ -19,8 +32,14 @@ const fetchMailEvents = async (accountId: string, after: number) => {
   return decodePage(await response.json());
 };
 
-export const makeOutboxFeed = (
-  tracker: Pick<SendTracker, "updated" | "watching">,
+export interface FeedListener {
+  readonly failed: (failure: ActionFailed) => void;
+  readonly updated: (update: OutboxUpdate) => void;
+  readonly watching: () => boolean;
+}
+
+export const makeMailFeed = (
+  listener: FeedListener,
   fetchEvents: (accountId: string, after: number) => Promise<EventPage>
 ) => {
   const cursors = new Map<string, number>();
@@ -29,14 +48,18 @@ export const makeOutboxFeed = (
   const catchUp = async (accountId: string, target: number) => {
     let after =
       cursors.get(accountId) ?? Math.max(0, target - FIRST_HINT_LOOKBACK);
-    if (!tracker.watching()) {
+    if (!listener.watching()) {
       cursors.set(accountId, Math.max(after, target));
       return;
     }
     while (after < target) {
       const { events } = await fetchEvents(accountId, after);
       for (const event of events) {
-        Option.map(decodeUpdate(event.payload), tracker.updated);
+        Option.map(decodeEvent(event.payload), (decoded) =>
+          decoded._tag === "outbox.updated"
+            ? listener.updated(decoded)
+            : listener.failed(decoded)
+        );
       }
       after = events.at(-1)?.seq ?? target;
       cursors.set(accountId, after);
@@ -56,4 +79,15 @@ export const makeOutboxFeed = (
   };
 };
 
-export const outboxHint = makeOutboxFeed(sendTracker, fetchMailEvents);
+export const mailHint = makeMailFeed(
+  {
+    failed: ({ threadId }) => {
+      if (threadActionWatch.watches(threadId)) {
+        presentToast(CHANGE_REJECTED_TOAST);
+      }
+    },
+    updated: sendTracker.updated,
+    watching: () => sendTracker.watching() || threadActionWatch.watching(),
+  },
+  fetchMailEvents
+);

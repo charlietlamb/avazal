@@ -189,3 +189,10 @@ export const errorToast = (error: AppError): ErrorToast => {
     action: copy.action ?? null,
   };
 };
+
+export const CHANGE_REJECTED_TOAST: ErrorToast = {
+  id: "change-rejected",
+  title: "Gmail didn't accept that change",
+  description: "We put it back to match Gmail.",
+  action: null,
+};

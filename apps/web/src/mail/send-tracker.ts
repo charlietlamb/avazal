@@ -63,8 +63,6 @@ const makeSendTracker = (
   };
 };
 
-export type SendTracker = ReturnType<typeof makeSendTracker>;
-
 export const sendTracker = makeSendTracker(
   (run, delayMs) => {
     setTimeout(run, delayMs);

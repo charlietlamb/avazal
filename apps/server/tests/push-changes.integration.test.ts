@@ -129,9 +129,25 @@ it.live(WorkerHarness, 60_000)("MailSync.pushChanges", (it) => {
           "INBOX",
           "UNREAD",
         ]);
-        expect(added.map((row) => row.type)).toEqual([
-          "thread.changed",
-          "message.synced",
+        expect(added.map((row) => [row.type, row.payload])).toEqual([
+          [
+            "thread.changed",
+            {
+              _tag: "thread.changed",
+              accountId: mailbox.accountId,
+              threadId: mailbox.threadOf("Bad batch"),
+            },
+          ],
+          [
+            "thread.action_failed",
+            {
+              _tag: "thread.action_failed",
+              accountId: mailbox.accountId,
+              threadId: mailbox.threadOf("Bad batch"),
+              action: "archive",
+            },
+          ],
+          ["message.synced", expect.anything()],
         ]);
         expect((yield* accountState(mailbox.accountId))?.status).toBe("Live");
       })
