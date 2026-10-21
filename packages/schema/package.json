@@ -28,7 +28,8 @@
     "./contacts": "./src/contacts.ts",
     "./calendar": "./src/calendar.ts",
     "./scheduling": "./src/scheduling.ts",
-    "./meeting": "./src/meeting.ts"
+    "./meeting": "./src/meeting.ts",
+    "./holds": "./src/holds.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",
