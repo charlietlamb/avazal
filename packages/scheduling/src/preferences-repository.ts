@@ -1,7 +1,7 @@
 import type { Database } from "@avazal/db/client";
 import { schedulingPreferences, user } from "@avazal/db/schema";
 import type { SchedulingPreferences } from "@avazal/schema/scheduling";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 
 type Db = typeof Database.Service;
 
@@ -22,6 +22,17 @@ export const readStoredPreferences = (db: Db, userId: string) =>
     .leftJoin(schedulingPreferences, eq(schedulingPreferences.userId, user.id))
     .where(eq(user.id, userId))
     .then(([row]) => row);
+
+export const timeZonesQuery = (db: Db) =>
+  db
+    .select({
+      saved: schedulingPreferences.timeZone,
+      signedIn: user.timeZone,
+    })
+    .from(user)
+    .leftJoin(schedulingPreferences, eq(schedulingPreferences.userId, user.id))
+    .where(eq(user.id, sql.placeholder("userId")))
+    .prepare("scheduling_time_zones");
 
 export const writePreferences = (
   db: Db,

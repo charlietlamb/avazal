@@ -7,7 +7,7 @@ import { replyAlias } from "@avazal/mail/send-as-domain";
 import { Preferences } from "@avazal/scheduling/preferences";
 import { DraftId, type DraftStatus } from "@avazal/schema/mail-ai";
 import { parseAddress } from "@avazal/schema/recipient";
-import { Clock, Context, Effect, Layer, Option } from "effect";
+import { Clock, Context, Effect, Fiber, Layer, Option } from "effect";
 import { displayName } from "../domain/address";
 import { pickExamples } from "../domain/examples";
 import type { DraftJob } from "../domain/jobs";
@@ -89,6 +89,9 @@ export const DraftReplyLive = Layer.effect(
         if (context === undefined) {
           return "skipped" as const;
         }
+        const timeZone = yield* Effect.fork(
+          preferences.timeZone(context.userId)
+        );
         const trigger =
           job.requestedAt === undefined ? "automatic" : "requested";
         const aliases = yield* Effect.option(sendAs.aliases(context.accountId));
@@ -105,13 +108,7 @@ export const DraftReplyLive = Layer.effect(
           onNone: () => null,
           onSome: (found) => replyAlias(found, context.messages).signature,
         });
-        const [{ thread, examples }, { timeZone }] = yield* Effect.all(
-          [
-            promptParts(context, signature),
-            preferences.get(context.userId, Option.none()),
-          ],
-          { concurrency: "unbounded" }
-        );
+        const { thread, examples } = yield* promptParts(context, signature);
         const instructions = context.settings.instructions;
         const outcome = yield* generateChecked(
           draftPrompt({
@@ -119,7 +116,7 @@ export const DraftReplyLive = Layer.effect(
             instructions,
             examples,
             thread,
-            timeZone,
+            timeZone: yield* Fiber.join(timeZone),
             today: new Date(yield* Clock.currentTimeMillis),
           }),
           {

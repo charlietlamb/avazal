@@ -7,6 +7,7 @@ import {
 } from "./domain/default-preferences";
 import {
   readStoredPreferences,
+  timeZonesQuery,
   writePreferences,
   writeSignInTimeZone,
 } from "./preferences-repository";
@@ -35,6 +36,7 @@ export interface PreferencesShape {
     userId: string,
     timeZone: TimeZone
   ) => Effect.Effect<void>;
+  readonly timeZone: (userId: string) => Effect.Effect<TimeZone>;
   readonly update: (
     userId: string,
     preferences: SchedulingPreferences
@@ -54,6 +56,7 @@ export const PreferencesLive = Layer.effect(
   Effect.gen(function* () {
     const db = yield* Database;
     const calendar = yield* CalendarTimeZone;
+    const timeZones = timeZonesQuery(db);
     return Preferences.of({
       get: (userId, browserTimeZone) =>
         Effect.promise(() => readStoredPreferences(db, userId)).pipe(
@@ -72,6 +75,20 @@ export const PreferencesLive = Layer.effect(
                 )
           ),
           Effect.withSpan("Preferences.get"),
+          Effect.annotateLogs({ userId })
+        ),
+      timeZone: (userId) =>
+        Effect.promise(() => timeZones.execute({ userId })).pipe(
+          Effect.flatMap(([row]) =>
+            Option.match(decodeZone(row?.saved), {
+              onSome: Effect.succeed,
+              onNone: () =>
+                Effect.map(calendar.primary(userId), (zone) =>
+                  fallbackTimeZone(zone, decodeZone(row?.signedIn))
+                ),
+            })
+          ),
+          Effect.withSpan("Preferences.timeZone"),
           Effect.annotateLogs({ userId })
         ),
       update: (userId, preferences) =>
