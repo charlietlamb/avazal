@@ -1,4 +1,5 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { ContactJobs } from "@avazal/contacts/contact-jobs";
 import { Transient } from "@avazal/google-sync/errors";
 import {
   type SyncResource,
@@ -81,6 +82,22 @@ export const makeCalendarResources = Effect.gen(function* () {
   const events = yield* CalendarEvents;
   const config = yield* CalendarConfig;
   const mailboxes = yield* MailAccounts;
+  const contactJobs = yield* ContactJobs;
+
+  const projectMeetings = (accountId: string, syncedAt: Date) =>
+    contactJobs
+      .enqueue({
+        _tag: "ProjectMeetings",
+        accountId: accountId as MailAccountId,
+        syncedAt,
+      })
+      .pipe(
+        Effect.catchAll((error) =>
+          Effect.logWarning("meeting projection not queued").pipe(
+            Effect.annotateLogs({ reason: error.reason })
+          )
+        )
+      );
 
   const signals = (account: CalendarAccount) => (signal: SyncSignal) =>
     SyncSignal.$match(signal, {
@@ -192,11 +209,20 @@ export const makeCalendarResources = Effect.gen(function* () {
         ),
       apply: ({ changes, cursor, reset }) =>
         Effect.flatMap(now, (at) =>
-          events.apply(
-            calendar,
-            { changes, cursor: Option.getOrUndefined(cursor), reset },
-            at
-          )
+          events
+            .apply(
+              calendar,
+              { changes, cursor: Option.getOrUndefined(cursor), reset },
+              at
+            )
+            .pipe(
+              Effect.zipRight(
+                // Every finished listing reprojects, so sweeps retry lost jobs.
+                changes.length > 0 || reset || Option.isSome(cursor)
+                  ? projectMeetings(calendar.accountId, at)
+                  : Effect.void
+              )
+            )
         ),
       isCursorExpired: (error): error is SyncTokenExpired =>
         error._tag === "SyncTokenExpired",
@@ -209,5 +235,5 @@ export const makeCalendarResources = Effect.gen(function* () {
     };
   };
 
-  return { forCalendar, signals };
+  return { forCalendar, projectMeetings, signals };
 });

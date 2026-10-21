@@ -1,4 +1,6 @@
 import { makeConnectionsMemory } from "@avazal/auth/connections";
+import { ContactJobs } from "@avazal/contacts/contact-jobs";
+import type { ContactJob } from "@avazal/contacts/jobs";
 import { Database } from "@avazal/db/client";
 import { account } from "@avazal/db/schema";
 import { GmailFake, GmailFakeLive } from "@avazal/gmail-fake";
@@ -41,13 +43,26 @@ const CalendarJobsRecorded = Layer.succeed(
   })
 );
 
+export const contactJobs: ContactJob[] = [];
+
+const ContactJobsRecorded = Layer.succeed(
+  ContactJobs,
+  ContactJobs.of({
+    enqueue: (job) =>
+      Effect.sync(() => {
+        contactJobs.push(job);
+      }),
+  })
+);
+
 export const CalendarHarness = CalendarSyncLive.pipe(
   Layer.provideMerge(
     Layer.mergeAll(
       GoogleCalendarLive,
       CalendarsLive,
       CalendarEventsLive,
-      CalendarJobsRecorded
+      CalendarJobsRecorded,
+      ContactJobsRecorded
     )
   ),
   Layer.provideMerge(Layer.mergeAll(MailTokensLive, CalendarConfigFromFake)),

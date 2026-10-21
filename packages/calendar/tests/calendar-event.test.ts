@@ -16,6 +16,19 @@ describe("changeOf", () => {
     });
   });
 
+  test("private and confidential events are marked private", () => {
+    const privacy = (visibility?: string) => {
+      const result = change({ id: "e9", visibility, ...timed });
+      return result._tag === "Upsert" && result.event.private;
+    };
+    expect([
+      privacy("private"),
+      privacy("confidential"),
+      privacy("default"),
+      privacy(),
+    ]).toEqual([true, true, false, false]);
+  });
+
   test("a full event keeps title, people, link and the update time", () => {
     expect(
       change({
@@ -54,6 +67,7 @@ describe("changeOf", () => {
         kind: "default",
         availability: "busy",
         holdId: null,
+        private: false,
         organizer: "ben@example.com",
         recurringEventId: "series",
         meetingLink: "https://meet.google.com/abc-defg-hij",

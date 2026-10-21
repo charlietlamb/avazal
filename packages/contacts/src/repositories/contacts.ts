@@ -2,7 +2,7 @@ import { contact, contactDisplayName, contactEmail } from "@avazal/db/schema";
 import type { ContactId } from "@avazal/schema/contacts";
 import { Strength } from "@avazal/schema/contacts";
 import type { Session } from "@avazal/schema/mail";
-import { and, eq, ilike, inArray, like, or, sql } from "drizzle-orm";
+import { and, eq, ilike, inArray, like, lte, or, sql } from "drizzle-orm";
 import { Schema } from "effect";
 import type { ContactFacts } from "../domain/project-contact";
 import { SEARCH_LIMIT, type SearchCandidate } from "../domain/search-rank";
@@ -72,6 +72,20 @@ export const contactAddresses = async (db: Db, contactIds: readonly string[]) =>
     })
     .from(contactEmail)
     .where(inArray(contactEmail.contactId, [...contactIds]));
+
+export const pastNextMeetings = async (db: Db, owner: Owner, now: Date) => {
+  const rows = await db
+    .select({ id: contact.id })
+    .from(contact)
+    .where(
+      and(
+        eq(contact.organizationId, owner.organizationId),
+        eq(contact.userId, owner.userId),
+        lte(contact.nextMeetingAt, now)
+      )
+    );
+  return rows.map((row) => row.id);
+};
 
 export const updateDerived = (
   db: Db,

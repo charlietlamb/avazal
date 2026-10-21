@@ -1,4 +1,5 @@
 import {
+  boolean,
   date,
   foreignKey,
   index,
@@ -31,6 +32,7 @@ export const calendarEvent = pgTable(
     title: text("title").notNull(),
     attendees: jsonb("attendees").notNull(),
     organizer: text("organizer"),
+    private: boolean("private").notNull().default(false),
     holdId: text("hold_id"),
     recurringEventId: text("recurring_event_id"),
     meetingLink: text("meeting_link"),

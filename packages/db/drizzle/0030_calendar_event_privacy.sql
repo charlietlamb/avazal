@@ -1,0 +1,1 @@
+ALTER TABLE "calendar_events" ADD COLUMN "private" boolean DEFAULT false NOT NULL;

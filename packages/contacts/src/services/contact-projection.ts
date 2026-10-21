@@ -3,12 +3,13 @@ import { makeBrandedId } from "@avazal/ids";
 import { ContactId } from "@avazal/schema/contacts";
 import { Clock, Context, Effect, Layer } from "effect";
 import { deriveContact, isEligible } from "../domain/derive-contact";
-import { threadInteractions } from "../domain/interaction";
+import { meetingInteractions, threadInteractions } from "../domain/interaction";
 import {
   contactAddresses,
   contactsByAddress,
   insertContacts,
   mergeContacts,
+  pastNextMeetings,
   updateDerived,
 } from "../repositories/contacts";
 import { accountHasHistory, historyOf } from "../repositories/history";
@@ -22,6 +23,9 @@ import {
   threadPage,
   threadsOf,
 } from "../repositories/interactions";
+import { meetingsOf, replaceMeetings } from "../repositories/meetings";
+
+/* Meetings that started recently may have moved from next to last met. */
 
 export interface ContactProjectionShape {
   readonly backfill: (accountId: string) => Effect.Effect<number>;
@@ -31,6 +35,7 @@ export interface ContactProjectionShape {
     accountId: string,
     messageIds: readonly string[]
   ) => Effect.Effect<void>;
+  readonly recordMeetings: (accountId: string) => Effect.Effect<void>;
 }
 
 export class ContactProjection extends Context.Tag(
@@ -222,6 +227,27 @@ export const ContactProjectionLive = Layer.effect(
         ).pipe(
           Effect.withSpan("ContactProjection.recordFromMessages"),
           Effect.annotateLogs({ accountId, messages: messageIds.length })
+        ),
+      recordMeetings: (accountId) =>
+        withOwner(accountId, undefined, (owner) =>
+          Effect.gen(function* () {
+            const meetings = yield* Effect.promise(() =>
+              meetingsOf(db, accountId)
+            );
+            const observed = meetingInteractions(meetings, owner.addresses);
+            const changed = yield* Effect.promise(() =>
+              replaceMeetings(db, owner, accountId, observed)
+            );
+            yield* syncAddresses(owner, new Set(changed));
+            const at = yield* now;
+            const started = yield* Effect.promise(() =>
+              pastNextMeetings(db, owner, at)
+            );
+            yield* recompute(started);
+          })
+        ).pipe(
+          Effect.withSpan("ContactProjection.recordMeetings"),
+          Effect.annotateLogs({ accountId })
         ),
       backfill: (accountId) =>
         withOwner(accountId, 0, (owner) =>

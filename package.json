@@ -92,6 +92,7 @@
     "test": "turbo run test",
     "test:e2e": "bash apps/web/e2e/run.sh",
     "bench:contacts-backfill": "bun run db:up && bun packages/contacts/bench/backfill.ts",
+    "bench:meetings": "bun run db:up && bun packages/contacts/bench/meetings.ts",
     "test:integration": "bun run db:up && bun test --timeout 30000 integration.test && bun --cwd packages/testing leaks",
     "bench:sync": "bash apps/server/scripts/perf/bench-sync.sh",
     "db:up": "docker compose up -d --wait postgres localstack",

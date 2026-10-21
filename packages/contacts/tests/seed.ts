@@ -1,17 +1,21 @@
 import { Database } from "@avazal/db/client";
 import {
+  calendarCalendar,
+  calendarEvent,
   contact,
   contactInteraction,
   mailAccount,
   mailMessage,
   mailThread,
 } from "@avazal/db/schema";
+import type { Attendee } from "@avazal/schema/calendar";
 import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
 import { asc, eq } from "drizzle-orm";
 import { Effect } from "effect";
 
 export const NOW = new Date("2026-10-21T12:00:00.000Z");
-const hoursAgo = (hours: number) => new Date(NOW.getTime() - hours * 3_600_000);
+export const hoursAgo = (hours: number) =>
+  new Date(NOW.getTime() - hours * 3_600_000);
 
 export interface Mailbox {
   readonly accountId: string;
@@ -115,5 +119,63 @@ export const interactionCount = (userId: string) =>
   Effect.flatMap(Database, (db) =>
     Effect.promise(() =>
       db.$count(contactInteraction, eq(contactInteraction.userId, userId))
+    )
+  );
+
+export const OWNER = "olive@acme.test";
+
+export const person = (
+  email: string,
+  responseStatus: Attendee["responseStatus"] = "accepted",
+  self = false
+): Attendee => ({ email, name: null, responseStatus, self, organizer: false });
+
+export const withOwner = (...attendees: Attendee[]) => [
+  person(OWNER, "accepted", true),
+  ...attendees,
+];
+
+export const seedCalendar = (box: Mailbox) =>
+  Effect.flatMap(Database, (db) =>
+    Effect.promise(() =>
+      db.insert(calendarCalendar).values({
+        id: `ccal_${box.accountId}`,
+        organizationId: box.organizationId,
+        accountId: box.accountId,
+        googleId: box.email,
+        summary: box.email,
+        timeZone: "UTC",
+        updatedAt: NOW,
+      })
+    )
+  );
+
+export const seedEvent = (
+  box: Mailbox,
+  googleId: string,
+  hours: number,
+  attendees: readonly Attendee[],
+  isPrivate = false
+) =>
+  Effect.flatMap(Database, (db) =>
+    Effect.promise(() =>
+      db.insert(calendarEvent).values({
+        id: `cevt_${googleId}`,
+        organizationId: box.organizationId,
+        accountId: box.accountId,
+        calendarId: `ccal_${box.accountId}`,
+        googleId,
+        timeKind: "Timed",
+        startsAt: hoursAgo(hours),
+        endsAt: hoursAgo(hours - 1),
+        timeZone: "UTC",
+        kind: "default",
+        availability: "busy",
+        status: "confirmed",
+        title: googleId,
+        attendees,
+        organizer: OWNER,
+        private: isPrivate,
+      })
     )
   );

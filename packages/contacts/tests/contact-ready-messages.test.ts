@@ -45,6 +45,7 @@ test("projects and notifies inline when the contact job cannot be queued", async
             Effect.sync(() => calls.push("backfill")).pipe(Effect.as(0)),
           merge: () => Effect.void,
           recompute: () => Effect.void,
+          recordMeetings: () => Effect.void,
           recordFromMessages: () => Effect.sync(() => calls.push("record")),
         })
       )
