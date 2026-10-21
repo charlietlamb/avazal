@@ -53,9 +53,13 @@ export const ContactBookLive = Layer.effect(
       detail: (owner, contactId) =>
         traced("detail")(
           owner,
-          Effect.promise(() => contactDetail(db, owner, contactId)).pipe(
-            Effect.map(Option.fromNullable)
-          )
+          Effect.gen(function* () {
+            const now = new Date(yield* Clock.currentTimeMillis);
+            const detail = yield* Effect.promise(() =>
+              contactDetail(db, owner, contactId, now)
+            );
+            return Option.fromNullable(detail);
+          })
         ),
       update: (owner, contactId, patch) =>
         traced("update")(

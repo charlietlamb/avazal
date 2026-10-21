@@ -14,7 +14,7 @@ import type {
   ContactSummary,
 } from "@avazal/schema/contacts";
 import type { Session } from "@avazal/schema/mail";
-import { and, desc, eq, inArray, type SQL, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, lte, type SQL, sql } from "drizzle-orm";
 import { asStrength, strengthRank } from "./contacts";
 import type { Db } from "./interactions";
 
@@ -97,7 +97,8 @@ const recentThreads = (db: Db, owner: Session, emails: readonly string[]) =>
 const recentMeetings = async (
   db: Db,
   owner: Session,
-  emails: readonly string[]
+  emails: readonly string[],
+  now: Date
 ) => {
   const rows = await db
     .select({
@@ -115,7 +116,8 @@ const recentMeetings = async (
         eq(contactInteraction.organizationId, owner.organizationId),
         eq(contactInteraction.userId, owner.userId),
         eq(contactInteraction.kind, "Met"),
-        inArray(contactInteraction.address, [...emails])
+        inArray(contactInteraction.address, [...emails]),
+        lte(contactInteraction.at, now)
       )
     )
     .orderBy(desc(contactInteraction.at))
@@ -128,7 +130,8 @@ const recentMeetings = async (
 export const contactDetail = async (
   db: Db,
   owner: Session,
-  contactId: string
+  contactId: string,
+  now: Date
 ): Promise<ContactDetail | undefined> => {
   const [row] = await db
     .select({
@@ -152,7 +155,7 @@ export const contactDetail = async (
   ).map((email) => email.address);
   const [threads, meetings] = await Promise.all([
     recentThreads(db, owner, emails),
-    recentMeetings(db, owner, emails),
+    recentMeetings(db, owner, emails, now),
   ]);
   return { ...toSummary(row), emails, threads, meetings };
 };

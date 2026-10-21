@@ -125,6 +125,26 @@ const seedHistory = (owner: Owner, slug: string, address: string) =>
     }).pipe(Effect.scoped)
   );
 
+const seedUpcoming = (
+  owner: Owner,
+  slug: string,
+  address: string,
+  count: number
+) =>
+  Effect.flatMap(Database, (db) =>
+    Effect.promise(() =>
+      db.insert(contactInteraction).values(
+        Array.from({ length: count }, (_, index) => ({
+          ...owner,
+          address,
+          kind: "Met",
+          sourceId: `cal:macc_${slug}:upcoming${index}`,
+          at: new Date(Date.now() + (index + 1) * 86_400_000),
+        }))
+      )
+    ).pipe(Effect.scoped)
+  );
+
 it.live(ApiHarness, 60_000)("contacts api", (it) => {
   it.effect("lists pinned first, then strength, then last interaction", () =>
     Effect.gen(function* () {
@@ -198,6 +218,7 @@ it.live(ApiHarness, 60_000)("contacts api", (it) => {
         },
       ]);
       yield* seedHistory(owner, "detailer", "ada@x.test");
+      yield* seedUpcoming(owner, "detailer", "ada@x.test", 5);
       const client = yield* apiClient(session);
       const response = yield* client("/v1/contacts/cnt_ada");
       expect(response.status).toBe(200);

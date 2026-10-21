@@ -26,7 +26,6 @@ export const contactsListQuery = queryOptions({
   queryFn: async ({ signal }) =>
     decodeList(await (await request(CONTACTS_PATH, { signal })).json()),
   staleTime: CONTACTS_STALE_MS,
-  meta: INLINE_ERRORS,
 });
 
 export const contactDetailQuery = (contactId: ContactId) =>
