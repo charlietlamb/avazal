@@ -6,6 +6,7 @@ import type {
 import { browserTimeZone } from "@avazal/schema/zoned-time";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { mentionedDay } from "@/calendar/calendar-layout";
+import { offeredDay } from "@/calendar/offer-blocks";
 import { ThreadDayPane } from "@/calendar/thread-day-pane";
 import { ReaderBar } from "@/components/mail/reader-bar";
 import { RescueNotice } from "@/components/mail/rescue-notice";
@@ -42,11 +43,11 @@ export function ThreadReader({
     sends.values(),
     detail.thread.id
   );
-  const day = mentionedDay(
-    shown.messages.at(-1)?.text ?? "",
-    now,
-    browserTimeZone()
-  );
+  const timeZone = browserTimeZone();
+  const times = detail.draft?.times ?? null;
+  const day =
+    offeredDay(times, timeZone) ??
+    mentionedDay(shown.messages.at(-1)?.text ?? "", now, timeZone);
   const messages = (
     <ThreadMessages
       messages={shown.messages}
@@ -74,7 +75,7 @@ export function ThreadReader({
             </div>
           )}
         </article>
-        {day === undefined ? null : <ThreadDayPane day={day} />}
+        {day === undefined ? null : <ThreadDayPane day={day} times={times} />}
       </div>
     </>
   );
