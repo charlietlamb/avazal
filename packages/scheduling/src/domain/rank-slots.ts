@@ -1,7 +1,8 @@
+import type { Interval } from "@avazal/schema/scheduling";
 import { localDateTime } from "@avazal/schema/zoned-time";
 import type { Busy } from "./busy";
 import { blockingWeights } from "./find-free-slots";
-import { covers, type Interval, MINUTE, overlaps, QUARTER } from "./interval";
+import { covers, MINUTE, overlaps, QUARTER } from "./interval";
 import type { SchedulingRules } from "./slot-request";
 import {
   DEFAULT_WORKING_HOURS,

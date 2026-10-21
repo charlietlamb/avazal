@@ -62,6 +62,70 @@ export const SchedulingPreferences = Schema.Struct({
 });
 export type SchedulingPreferences = typeof SchedulingPreferences.Type;
 
+const DAY_MS = 86_400_000;
+const MAX_WINDOW_DAYS = 31;
+
+const Instant = Schema.transform(Schema.Date, Schema.Number, {
+  strict: true,
+  decode: (date) => date.getTime(),
+  encode: (millis) => new Date(millis),
+});
+
+export const Interval = Schema.Struct({ start: Instant, end: Instant }).pipe(
+  Schema.filter((range) => range.end > range.start, {
+    message: () => "End must be after the start",
+  })
+);
+export type Interval = typeof Interval.Type;
+
+export const RejectionReason = Schema.Literal(
+  "notice",
+  "excludedDay",
+  "outsideHours",
+  "busy",
+  "focus",
+  "buffer"
+);
+export type RejectionReason = typeof RejectionReason.Type;
+
+export const Rejection = Schema.Struct({
+  interval: Interval,
+  reason: RejectionReason,
+});
+export type Rejection = typeof Rejection.Type;
+
+export const SlotRequest = Schema.Struct({
+  window: Interval.pipe(
+    Schema.filter(
+      (window) => window.end - window.start <= MAX_WINDOW_DAYS * DAY_MS,
+      { message: () => `Ask for ${MAX_WINDOW_DAYS} days or fewer` }
+    )
+  ),
+  durationMinutes: Schema.Int.pipe(Schema.between(5, 8 * 60)),
+  excludedDays: Schema.optionalWith(Schema.Array(Weekday), {
+    default: () => [],
+  }),
+  attendees: Schema.optionalWith(
+    Schema.Array(Schema.String).pipe(Schema.maxItems(50)),
+    { default: () => [] }
+  ),
+  theirTimeZone: Schema.optional(TimeZone),
+  allowFocus: Schema.optionalWith(Schema.Boolean, { default: () => false }),
+});
+export type SlotRequest = typeof SlotRequest.Type;
+
+export const SlotResult = Schema.Struct({
+  slots: Schema.Array(Interval),
+  rejected: Schema.Array(Rejection),
+});
+export type SlotResult = typeof SlotResult.Type;
+
+export const Suggestion = Schema.Struct({
+  ...SlotResult.fields,
+  unknownAttendees: Schema.Array(Schema.String),
+});
+export type Suggestion = typeof Suggestion.Type;
+
 export class SchedulingApi extends HttpApiGroup.make("scheduling")
   .add(
     HttpApiEndpoint.get("preferences", "/v1/scheduling/preferences")
@@ -78,5 +142,10 @@ export class SchedulingApi extends HttpApiGroup.make("scheduling")
       "rememberTimeZone",
       "/v1/scheduling/time-zone"
     ).setPayload(Schema.Struct({ timeZone: TimeZone }))
+  )
+  .add(
+    HttpApiEndpoint.post("suggest", "/v1/scheduling/suggest")
+      .setPayload(SlotRequest)
+      .addSuccess(Suggestion)
   )
   .middleware(Authentication) {}

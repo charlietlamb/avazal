@@ -1,8 +1,19 @@
 import { describe, expect, test } from "bun:test";
+import type { SlotRequest } from "@avazal/schema/scheduling";
 import type { Busy } from "../src/domain/busy";
 import { findFreeSlots } from "../src/domain/find-free-slots";
-import type { SchedulingRules, SlotRequest } from "../src/domain/slot-request";
-import { at, clock, hours, NOW, REQUEST, RULES, span, stamp } from "./support";
+import type { SchedulingRules } from "../src/domain/slot-request";
+import {
+  at,
+  clock,
+  hours,
+  NOW,
+  REQUEST,
+  RULES,
+  span,
+  stamp,
+  zone,
+} from "./support";
 
 const find = ({
   busy = [],
@@ -122,7 +133,7 @@ describe("findFreeSlots", () => {
       request: {
         durationMinutes: 360,
         excludedDays: ["tuesday"],
-        theirTimeZone: "Asia/Tokyo",
+        theirTimeZone: zone("Asia/Tokyo"),
       },
     });
     expect(clocks(result)).toEqual(["09:00"]);
@@ -236,7 +247,7 @@ describe("findFreeSlots", () => {
         window: span("2027-03-13T05:00Z", "2027-03-15T04:00Z"),
       },
       rules: {
-        timeZone: "America/New_York",
+        timeZone: zone("America/New_York"),
         workingHours: hours(["saturday", "sunday"], 9, 17),
       },
     });
@@ -257,7 +268,7 @@ describe("findFreeSlots", () => {
   test("an overnight range across the spring-forward night is an hour shorter", () => {
     const options = {
       rules: {
-        timeZone: "America/New_York",
+        timeZone: zone("America/New_York"),
         workingHours: [{ day: "saturday" as const, start: 1320, end: 240 }],
       },
       window: span("2027-03-13T05:00Z", "2027-03-15T04:00Z"),

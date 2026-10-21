@@ -19,6 +19,7 @@ import { ReplySenderLive } from "@avazal/ai/send-reply";
 import { SendUndoLive } from "@avazal/ai/send-undo";
 import { SmartLabelsLive } from "@avazal/ai/smart-labels";
 import { SecretBoxLive } from "@avazal/auth/secret-box";
+import { GoogleCalendarLive } from "@avazal/calendar/google-calendar";
 import { ContactJobsLive } from "@avazal/contacts/contact-jobs";
 import { ContactProjectionLive } from "@avazal/contacts/contact-projection";
 import { ContactReadyMessages } from "@avazal/contacts/contact-ready-messages";
@@ -33,6 +34,7 @@ import { ReceivedAttachmentsLive } from "@avazal/mail/received-attachments";
 import { RemoteImagesLive } from "@avazal/mail/remote-images";
 import { AttachmentStoreLive } from "@avazal/mail/s3-attachment-store";
 import { SendAsLive } from "@avazal/mail/send-as";
+import { AvailabilityLive } from "@avazal/scheduling/availability";
 import {
   NoCalendarTimeZone,
   PreferencesLive,
@@ -78,7 +80,12 @@ export const AiLive = Layer.mergeAll(
       AiQueueLive,
       ContactJobsLive,
       SecretBoxLive,
-      PreferencesLive.pipe(Layer.provide(NoCalendarTimeZone))
+      AvailabilityLive.pipe(
+        Layer.provideMerge(
+          PreferencesLive.pipe(Layer.provide(NoCalendarTimeZone))
+        ),
+        Layer.provide(GoogleCalendarLive)
+      )
     )
   )
 );

@@ -349,6 +349,8 @@
       "name": "@avazal/scheduling",
       "version": "0.0.0",
       "dependencies": {
+        "@avazal/calendar": "workspace:*",
+        "@avazal/contacts": "workspace:*",
         "@avazal/db": "workspace:*",
         "@avazal/schema": "workspace:*",
         "drizzle-orm": "catalog:",

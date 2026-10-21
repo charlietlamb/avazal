@@ -1,6 +1,13 @@
-import type { Interval } from "../src/domain/interval";
-import type { SchedulingRules, SlotRequest } from "../src/domain/slot-request";
-import type { Weekday, WeeklyRange } from "../src/domain/weekly-range";
+import {
+  type Interval,
+  type SlotRequest,
+  TimeZone,
+  type Weekday,
+  type WeeklyRange,
+} from "@avazal/schema/scheduling";
+import type { SchedulingRules } from "../src/domain/slot-request";
+
+export const zone = (name: string) => TimeZone.make(name);
 
 export const at = (iso: string) => Date.parse(iso);
 
@@ -33,7 +40,7 @@ export const RULES: SchedulingRules = {
   focusBlocks: [],
   holds: "free",
   minimumNoticeMinutes: 0,
-  timeZone: "Europe/London",
+  timeZone: zone("Europe/London"),
   workingHours: hours(WORKDAYS, 9, 17),
 };
 

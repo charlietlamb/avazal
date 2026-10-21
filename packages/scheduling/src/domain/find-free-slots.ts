@@ -1,19 +1,13 @@
-import type { Busy, BusyWeight } from "./busy";
-import {
-  type Interval,
-  intersect,
-  MINUTE,
-  merge,
-  QUARTER,
-  subtract,
-} from "./interval";
 import type {
+  Interval,
   Rejection,
   RejectionReason,
-  SchedulingRules,
   SlotRequest,
   SlotResult,
-} from "./slot-request";
+} from "@avazal/schema/scheduling";
+import type { Busy, BusyWeight } from "./busy";
+import { intersect, MINUTE, merge, QUARTER, subtract } from "./interval";
+import type { SchedulingRules } from "./slot-request";
 import { expandWeekly, wholeDays } from "./weekly-range";
 
 export interface FreeSlotInput {
