@@ -49,3 +49,30 @@ it.effect("the mail event stream sends hints and resyncs as data", () =>
     ]);
   })
 );
+
+it.effect(
+  "a calendar change is its own named event and does not swallow a mail hint",
+  () =>
+    Effect.gen(function* () {
+      const output = yield* Effect.fork(
+        Stream.runCollect(
+          eventStream(
+            Stream.make(
+              { _tag: "Changed", accountId: "macc_1", seq: 5 } as const,
+              { _tag: "CalendarChanged", accountId: "macc_1" } as const
+            ).pipe(Stream.concat(Stream.never)),
+            Effect.succeed(true)
+          ).pipe(Stream.take(4))
+        )
+      );
+
+      yield* TestClock.adjust("1 second");
+
+      expect(Chunk.toReadonlyArray(yield* Fiber.join(output))).toEqual([
+        ": connected\nretry: 3000\n\n",
+        ": ping\n\n",
+        'data: {"accountId":"macc_1","seq":5}\n\n',
+        'event: calendar.changed\ndata: {"accountId":"macc_1"}\n\n',
+      ]);
+    })
+);

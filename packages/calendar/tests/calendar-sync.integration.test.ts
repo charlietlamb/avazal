@@ -1,0 +1,230 @@
+import { describe, expect } from "bun:test";
+import { Database } from "@avazal/db/client";
+import { calendarEvent } from "@avazal/db/schema";
+import { GmailFake } from "@avazal/gmail-fake";
+import { MailAccounts } from "@avazal/mail/mail-accounts";
+import { scopesFor } from "@avazal/schema/deliverability";
+import { it } from "@avazal/testing/effect-test";
+import { asc, eq } from "drizzle-orm";
+import { Effect, type Layer, TestClock } from "effect";
+import { Calendars } from "../src/repositories/calendars";
+import { CalendarSync } from "../src/services/calendar-sync";
+import { CalendarHarness, connectAccount, enqueued } from "./calendar-harness";
+
+const NOW = Date.parse("2026-04-15T12:00:00Z");
+
+const rows = (accountId: string) =>
+  Effect.flatMap(Database, (db) =>
+    Effect.promise(() =>
+      db
+        .select()
+        .from(calendarEvent)
+        .where(eq(calendarEvent.accountId, accountId))
+        .orderBy(asc(calendarEvent.title))
+    )
+  );
+
+const seed = Effect.gen(function* () {
+  yield* TestClock.setTime(NOW);
+  const fake = yield* GmailFake;
+  const calendarId = fake.emailAddress;
+  const standup = yield* fake.calendar.addEvent(calendarId, {
+    summary: "Standup",
+    start: { dateTime: "2026-04-16T09:00:00Z", timeZone: "Europe/London" },
+    end: { dateTime: "2026-04-16T09:30:00Z", timeZone: "Europe/London" },
+  });
+  yield* fake.calendar.addEvent(calendarId, {
+    summary: "Clocks change",
+    start: { date: "2026-03-29" },
+    end: { date: "2026-03-30" },
+  });
+  yield* fake.calendar.addEvent(calendarId, {
+    summary: "Holiday",
+    eventType: "outOfOffice",
+    transparency: "transparent",
+    start: { dateTime: "2026-04-20T00:00:00Z" },
+    end: { dateTime: "2026-04-21T00:00:00Z" },
+  });
+  return { calendarId, standup };
+});
+
+// A fresh fake per test: every account shares the fake's one calendar.
+const test = (
+  name: string,
+  body: Effect.Effect<
+    void,
+    unknown,
+    Layer.Layer.Success<typeof CalendarHarness>
+  >
+) => it.effect(name, () => body.pipe(Effect.provide(CalendarHarness)));
+
+describe("CalendarSync over the Google fake", () => {
+  test(
+    "backfill lists calendars and stores their events",
+    Effect.gen(function* () {
+      const { accountId } = yield* connectAccount("cal-first");
+      yield* seed;
+      yield* (yield* CalendarSync).backfill(accountId);
+      const stored = yield* rows(accountId);
+      const [calendar] = yield* (yield* Calendars).list(accountId);
+
+      expect(calendar?.cursor?.syncToken).toBeString();
+      expect(calendar?.channelId).toBeString();
+      expect(
+        stored.map(({ title, kind, availability, timeKind }) => ({
+          title,
+          kind,
+          availability,
+          timeKind,
+        }))
+      ).toEqual([
+        {
+          title: "Clocks change",
+          kind: "default",
+          availability: "busy",
+          timeKind: "AllDay",
+        },
+        {
+          title: "Holiday",
+          kind: "outOfOffice",
+          availability: "free",
+          timeKind: "Timed",
+        },
+        {
+          title: "Standup",
+          kind: "default",
+          availability: "busy",
+          timeKind: "Timed",
+        },
+      ]);
+      expect(stored[0]).toMatchObject({
+        startDate: "2026-03-29",
+        endDate: "2026-03-30",
+        startsAt: null,
+      });
+    })
+  );
+
+  test(
+    "incremental sync applies moves and cancellations",
+    Effect.gen(function* () {
+      const { accountId } = yield* connectAccount("cal-incremental");
+      const { calendarId, standup } = yield* seed;
+      const sync = yield* CalendarSync;
+      const fake = yield* GmailFake;
+      yield* sync.backfill(accountId);
+
+      yield* fake.calendar.moveEvent(calendarId, standup.id, {
+        start: { dateTime: "2026-04-16T10:00:00Z" },
+        end: { dateTime: "2026-04-16T10:30:00Z" },
+      });
+      yield* sync.sync(accountId, calendarId, "push");
+      const moved = (yield* rows(accountId)).find(
+        (row) => row.title === "Standup"
+      );
+      expect(moved?.startsAt).toEqual(new Date("2026-04-16T10:00:00Z"));
+
+      yield* fake.calendar.cancelEvent(calendarId, standup.id);
+      yield* sync.sync(accountId, calendarId, "push");
+      expect((yield* rows(accountId)).map((row) => row.title)).toEqual([
+        "Clocks change",
+        "Holiday",
+      ]);
+    })
+  );
+
+  test(
+    "an expired sync token rebuilds only that calendar",
+    Effect.gen(function* () {
+      const { accountId } = yield* connectAccount("cal-expired");
+      const { calendarId } = yield* seed;
+      const sync = yield* CalendarSync;
+      const fake = yield* GmailFake;
+      yield* sync.backfill(accountId);
+      const before = yield* (yield* Calendars).list(accountId);
+
+      yield* fake.calendar.invalidateTokens();
+      yield* fake.calendar.addEvent(calendarId, {
+        summary: "Added after reset",
+        start: { dateTime: "2026-04-17T09:00:00Z" },
+        end: { dateTime: "2026-04-17T10:00:00Z" },
+      });
+      yield* sync.sync(accountId, calendarId, "push");
+      const after = yield* (yield* Calendars).list(accountId);
+
+      expect((yield* rows(accountId)).map((row) => row.title)).toEqual([
+        "Added after reset",
+        "Clocks change",
+        "Holiday",
+        "Standup",
+      ]);
+      expect(after[0]?.cursor?.syncToken).not.toEqual(
+        before[0]?.cursor?.syncToken
+      );
+    })
+  );
+
+  test(
+    "the fleet sweeps live calendars and renews channels near expiry",
+    Effect.gen(function* () {
+      const { accountId } = yield* connectAccount("cal-fleet");
+      const { calendarId } = yield* seed;
+      const sync = yield* CalendarSync;
+      yield* sync.backfill(accountId);
+      enqueued.length = 0;
+
+      expect(yield* sync.renewWatches()).toBe(0);
+      expect(yield* sync.sweepStale()).toBe(1);
+      yield* TestClock.adjust("167 hours");
+      expect(yield* sync.renewWatches()).toBe(1);
+      expect(enqueued).toEqual([
+        { _tag: "CalendarSync", accountId, calendarId },
+        { _tag: "RenewCalendarWatch", accountId, calendarId },
+      ]);
+    })
+  );
+
+  test(
+    "the sweep backfills an account once it grants calendar",
+    Effect.gen(function* () {
+      const { accountId } = yield* connectAccount("cal-grant");
+      const sync = yield* CalendarSync;
+      enqueued.length = 0;
+
+      expect(yield* sync.sweepStale()).toBe(0);
+      yield* (yield* MailAccounts).recordGrant(
+        accountId,
+        scopesFor(["mail", "calendar"]).join(" ")
+      );
+      expect(yield* sync.sweepStale()).toBe(1);
+      expect(enqueued).toEqual([{ _tag: "CalendarBackfill", accountId }]);
+    })
+  );
+
+  test(
+    "the daily window extension rediscovers calendars added later",
+    Effect.gen(function* () {
+      const fake = yield* GmailFake;
+      const { accountId } = yield* connectAccount("cal-new");
+      yield* (yield* MailAccounts).recordGrant(
+        accountId,
+        scopesFor(["mail", "calendar"]).join(" ")
+      );
+      const sync = yield* CalendarSync;
+      yield* sync.backfill(accountId);
+      yield* fake.calendar.addCalendar({
+        id: "team@acme.test",
+        summary: "Team",
+      });
+      enqueued.length = 0;
+
+      yield* sync.extendWindows();
+      expect(enqueued).toContainEqual({ _tag: "CalendarBackfill", accountId });
+      yield* sync.backfill(accountId);
+      const stored = yield* (yield* Calendars).list(accountId);
+      expect(stored.map(({ googleId }) => googleId).sort()).toEqual(
+        [fake.emailAddress, "team@acme.test"].sort()
+      );
+    })
+  );
+});

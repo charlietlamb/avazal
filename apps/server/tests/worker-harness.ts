@@ -25,6 +25,7 @@ import { OrganizationSeeder } from "@avazal/auth/organization-seeder";
 import { OrganizationSettingsLive } from "@avazal/auth/organization-settings";
 import { SecretBoxLive } from "@avazal/auth/secret-box";
 import { BillingOff } from "@avazal/billing/billing";
+import { CalendarConfig } from "@avazal/calendar/google-calendar";
 import { ContactJobsLive } from "@avazal/contacts/contact-jobs";
 import { ContactProjectionLive } from "@avazal/contacts/contact-projection";
 import { ContactReadyMessages } from "@avazal/contacts/contact-ready-messages";
@@ -74,6 +75,8 @@ import { MailWorkerLive } from "../src/worker/worker-live";
 const API_ORIGIN = "http://127.0.0.1:3003";
 const WEB_URL = "http://localhost:3005";
 
+export const CALENDAR_WEBHOOK = "http://127.0.0.1:3013/webhooks/calendar";
+
 const FakeConfigs = Layer.effectContext(
   Effect.map(GmailFake, (fake) =>
     Layer.mergeAll(
@@ -82,6 +85,10 @@ const FakeConfigs = Layer.effectContext(
         apiKey: Option.some(Redacted.make("test-web-risk-key")),
       }),
       Layer.succeed(PostmasterConfig, { apiUrl: fake.baseUrl }),
+      Layer.succeed(CalendarConfig, {
+        apiUrl: fake.baseUrl,
+        webhookUrl: Option.some(CALENDAR_WEBHOOK),
+      }),
       Layer.succeed(GmailConfig, {
         gmailApiUrl: fake.baseUrl,
         pubsubTopic: "projects/test/topics/gmail",

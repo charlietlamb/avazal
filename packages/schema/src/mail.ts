@@ -7,6 +7,7 @@ import {
 } from "@effect/platform";
 import { Context, Schema } from "effect";
 import { AttachmentsTooLarge, InvalidAttachment } from "./attachment";
+import { CalendarPushHeaders } from "./calendar";
 import {
   NoOrganization,
   RateLimited,
@@ -395,9 +396,15 @@ export const PushEnvelope = Schema.Struct({
   subscription: Schema.optional(Schema.String),
 });
 
-export class WebhooksApi extends HttpApiGroup.make("webhooks").add(
-  HttpApiEndpoint.post("gmail", "/webhooks/gmail")
-    .setPayload(PushEnvelope)
-    .addSuccess(HttpApiSchema.NoContent)
-    .addError(HttpApiError.Unauthorized)
-) {}
+export class WebhooksApi extends HttpApiGroup.make("webhooks")
+  .add(
+    HttpApiEndpoint.post("gmail", "/webhooks/gmail")
+      .setPayload(PushEnvelope)
+      .addSuccess(HttpApiSchema.NoContent)
+      .addError(HttpApiError.Unauthorized)
+  )
+  .add(
+    HttpApiEndpoint.post("calendar", "/webhooks/calendar")
+      .setHeaders(CalendarPushHeaders)
+      .addSuccess(HttpApiSchema.Empty(200))
+  ) {}
