@@ -33,6 +33,7 @@ import { type SendAs, SendAsLive } from "@avazal/mail/send-as";
 import { SendGuardAllow } from "@avazal/mail/send-guard";
 import { TestOutboxQueue } from "@avazal/mail/test-outbox-queue";
 import { AvailabilityLive } from "@avazal/scheduling/availability";
+import { HoldsLive } from "@avazal/scheduling/holds";
 import {
   NoCalendarTimeZone,
   PreferencesLive,
@@ -171,7 +172,7 @@ export const pipelineHarness = <E>(
     Layer.provideMerge(OutboxSourcesLive),
     Layer.provideMerge(GmailProviderLive),
     Layer.provideMerge(
-      ProposalsLive.pipe(
+      Layer.mergeAll(ProposalsLive, HoldsLive).pipe(
         Layer.provideMerge(AvailabilityLive),
         Layer.provide(GoogleCalendarLive),
         Layer.provide(CalendarConfigFromFake)
