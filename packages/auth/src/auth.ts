@@ -33,7 +33,7 @@ import { OrganizationBrand } from "./organization-brand";
 import { OrganizationSeeder } from "./organization-seeder";
 
 export const GMAIL_PROVIDER_ID = "gmail";
-const GMAIL_SCOPES = [...scopesFor(["mail"]), "profile"];
+const GMAIL_SCOPES = [...scopesFor(["mail"])];
 
 const gmailProvider = (gmail: GmailOAuthConfig) => ({
   providerId: GMAIL_PROVIDER_ID,

@@ -66,7 +66,7 @@ it.live(AuthHarness)("Better Auth gmail connection", (it) => {
       const mailboxId = toMailAccountId(linked.mailboxes[0]?.id);
 
       expect(first.authorize.searchParams.get("scope")).toBe(
-        "openid email https://www.googleapis.com/auth/gmail.modify"
+        "openid email profile https://www.googleapis.com/auth/gmail.modify"
       );
       expect(first.authorize.searchParams.get("access_type")).toBe("offline");
       expect(first.authorize.searchParams.get("prompt")).toBe("consent");
@@ -169,14 +169,14 @@ it.live(AuthHarness)("calendar permission on a connected mailbox", (it) => {
       );
 
       expect(calendar.authorize.searchParams.get("scope")).toBe(
-        "openid email https://www.googleapis.com/auth/gmail.modify https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.readonly"
+        "openid email profile https://www.googleapis.com/auth/gmail.modify https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.readonly"
       );
       expect(
         calendar.authorize.searchParams.get("include_granted_scopes")
       ).toBe("true");
       expect(after.map(({ id }) => id)).toEqual([before?.id ?? "missing"]);
       expect(after[0]?.scope).toBe(
-        "openid,email,https://www.googleapis.com/auth/gmail.modify,https://www.googleapis.com/auth/calendar.events,https://www.googleapis.com/auth/calendar.readonly"
+        "openid,email,profile,https://www.googleapis.com/auth/gmail.modify,https://www.googleapis.com/auth/calendar.events,https://www.googleapis.com/auth/calendar.readonly"
       );
       expect(grantState(after[0]?.scope ?? null, "calendar")).toBe("granted");
       expect(grantState(after[0]?.scope ?? null, "mail")).toBe("granted");

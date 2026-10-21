@@ -1,6 +1,7 @@
 const DEFAULT_SCOPES: readonly string[] = [
   "openid",
   "email",
+  "profile",
   "https://www.googleapis.com/auth/gmail.modify",
 ];
 

@@ -437,6 +437,11 @@ const routeApi = (
 const base64Url = (value: object) =>
   Buffer.from(JSON.stringify(value)).toString("base64url");
 
+const profileName = (email: string) => {
+  const local = email.split("@")[0] ?? email;
+  return local.charAt(0).toUpperCase() + local.slice(1);
+};
+
 export const subjectOf = (emailAddress: string) => `sub-${emailAddress}`;
 
 const idToken = (email: string, clientId: string, now: number) =>
@@ -448,6 +453,7 @@ const idToken = (email: string, clientId: string, now: number) =>
       sub: subjectOf(email),
       email,
       email_verified: true,
+      name: profileName(email),
       iat: Math.floor(now / 1000),
       exp: Math.floor(now / 1000) + 3600,
     }),
@@ -642,6 +648,7 @@ const identityRoute = (
           sub: subjectOf(email),
           email,
           email_verified: true,
+          name: profileName(email),
         })
       )
     );
