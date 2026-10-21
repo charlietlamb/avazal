@@ -1,10 +1,11 @@
 import type {
   Availability,
+  CalendarDate,
   EventKind,
   EventTime,
 } from "@avazal/schema/calendar";
-import type { Interval } from "@avazal/schema/scheduling";
-import { zonedInstant } from "@avazal/schema/zoned-time";
+import type { HoldVisibility, Interval } from "@avazal/schema/scheduling";
+import { instantAt } from "./weekly-range";
 
 export type BusyWeight = "focus" | "hard" | "hold" | "soft";
 
@@ -27,12 +28,9 @@ const KIND_WEIGHTS: Partial<Record<EventKind, BusyWeight>> = {
   outOfOffice: "hard",
 };
 
-const localMidnight = (date: string, timeZone: string) => {
+const localMidnight = (date: CalendarDate, timeZone: string) => {
   const [year = 0, month = 1, day = 1] = date.split("-").map(Number);
-  return zonedInstant(
-    { year, month, day, hour: 0, minute: 0 },
-    timeZone
-  ).getTime();
+  return instantAt({ year, month, day }, 0, timeZone);
 };
 
 const intervalOf = (time: EventTime, timeZone: string): Interval =>
@@ -54,3 +52,16 @@ export const busyOf = (source: CalendarBusySource): Busy | undefined => {
       (source.availability === "free" ? "soft" : "hard"),
   };
 };
+
+export const blockingWeights = (
+  holds: HoldVisibility
+): ReadonlySet<BusyWeight> =>
+  new Set(holds === "busy" ? ["hard", "hold"] : ["hard"]);
+
+export const intervalsWeighted = (
+  busy: readonly Busy[],
+  weights: ReadonlySet<BusyWeight>
+): Interval[] =>
+  busy
+    .filter(({ weight }) => weights.has(weight))
+    .map(({ interval }) => interval);

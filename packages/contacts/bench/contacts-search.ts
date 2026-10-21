@@ -8,11 +8,10 @@ import {
 } from "../src/services/contact-search";
 import { NOW, seedMailbox } from "../tests/seed";
 
-const SCENARIOS = ["contacts-search"];
 const CONTACTS = 10_000;
 const QUERIES = 500;
 const CHUNK = 1000;
-const BUDGET_P95_MS = 30;
+const BUDGET_MS = 30;
 const STRENGTHS = ["strong", "good", "weak", "none"];
 const FIRST = ["Maya", "Mark", "Lena", "Sam", "Priya", "Omar", "Ines", "Theo"];
 const LAST = ["Chen", "Marsh", "Ortiz", "Shah", "Malik", "Rossi", "Park"];
@@ -50,15 +49,7 @@ const QUERY_TEXT = [
   "maya.chen8@corp8.example",
 ];
 
-const percentile = (values: readonly number[], fraction: number) => {
-  const sorted = [...values].sort((left, right) => left - right);
-  return (
-    sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * fraction))] ??
-    0
-  );
-};
-
-const program = Effect.gen(function* () {
+export const contactsSearch = Effect.gen(function* () {
   const db = yield* Database;
   const box = yield* seedMailbox("search-bench", "olive@acme.test");
   const owner = { organizationId: box.organizationId, userId: box.userId };
@@ -98,31 +89,8 @@ const program = Effect.gen(function* () {
     yield* search.search(owner, pick(QUERY_TEXT, index));
     timings.push(performance.now() - started);
   }
-  const p95 = Math.round(percentile(timings, 0.95) * 100) / 100;
-  console.log(
-    JSON.stringify({
-      scenario: "contacts-search",
-      contacts: CONTACTS,
-      queries: QUERIES,
-      p50Ms: Math.round(percentile(timings, 0.5) * 100) / 100,
-      p95Ms: p95,
-      budgetP95Ms: BUDGET_P95_MS,
-    })
-  );
-  if (p95 > BUDGET_P95_MS) {
-    process.exitCode = 1;
-  }
-});
-
-const scenario = process.argv[2];
-if (scenario === undefined || !SCENARIOS.includes(scenario)) {
-  console.error(`usage: bun run bench:api <${SCENARIOS.join("|")}>`);
-  process.exit(1);
-}
-
-await Effect.runPromise(
-  program.pipe(
-    Effect.provide(ContactSearchLive.pipe(Layer.provideMerge(TestDatabase))),
-    Effect.scoped
-  )
+  return { budgetMs: BUDGET_MS, timings };
+}).pipe(
+  Effect.provide(ContactSearchLive.pipe(Layer.provideMerge(TestDatabase))),
+  Effect.scoped
 );

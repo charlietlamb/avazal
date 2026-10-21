@@ -5,9 +5,21 @@ import type {
   SlotRequest,
   SlotResult,
 } from "@avazal/schema/scheduling";
-import type { Busy, BusyWeight } from "./busy";
-import { intersect, MINUTE, merge, QUARTER, subtract } from "./interval";
-import type { SchedulingRules } from "./slot-request";
+import {
+  type Busy,
+  type BusyWeight,
+  blockingWeights,
+  intervalsWeighted,
+} from "./busy";
+import {
+  intersect,
+  MINUTE,
+  merge,
+  padded,
+  QUARTER,
+  subtract,
+} from "./interval";
+import type { SchedulingRules } from "./scheduling-rules";
 import { expandWeekly, wholeDays } from "./weekly-range";
 
 export interface FreeSlotInput {
@@ -17,31 +29,16 @@ export interface FreeSlotInput {
   readonly rules: SchedulingRules;
 }
 
-export const blockingWeights = (
-  rules: Pick<SchedulingRules, "holds">
-): ReadonlySet<BusyWeight> =>
-  new Set(rules.holds === "busy" ? ["hard", "hold"] : ["hard"]);
+const FOCUS: ReadonlySet<BusyWeight> = new Set(["focus"]);
 
-const ranges = (
-  busy: readonly Busy[],
-  weights: ReadonlySet<BusyWeight>,
-  pad = 0
-) =>
-  busy
-    .filter(({ weight }) => weights.has(weight))
-    .map(({ interval }) => ({
-      start: interval.start - pad,
-      end: interval.end + pad,
-    }));
-
-const layers = ({
+const rejectionLayers = ({
   busy,
   now,
   request,
   rules,
 }: FreeSlotInput): [RejectionReason, Interval[]][] => {
   const { window } = request;
-  const blocking = blockingWeights(rules);
+  const blocking = intervalsWeighted(busy, blockingWeights(rules.holds));
   return [
     [
       "notice",
@@ -62,21 +59,21 @@ const layers = ({
         expandWeekly(rules.workingHours, window, rules.timeZone)
       ),
     ],
-    ["busy", ranges(busy, blocking)],
+    ["busy", blocking],
     [
       "focus",
       request.allowFocus
         ? []
         : [
-            ...ranges(busy, new Set(["focus"])),
+            ...intervalsWeighted(busy, FOCUS),
             ...expandWeekly(rules.focusBlocks, window, rules.timeZone),
           ],
     ],
-    ["buffer", ranges(busy, blocking, rules.bufferMinutes * MINUTE)],
+    ["buffer", padded(blocking, rules.bufferMinutes * MINUTE)],
   ];
 };
 
-const cut = (free: readonly Interval[], duration: number) =>
+const quarterHourSlots = (free: readonly Interval[], duration: number) =>
   free.flatMap((range) => {
     const slots: Interval[] = [];
     for (
@@ -92,13 +89,13 @@ const cut = (free: readonly Interval[], duration: number) =>
 export const findFreeSlots = (input: FreeSlotInput): SlotResult => {
   const rejected: Rejection[] = [];
   let free = merge([input.request.window]);
-  for (const [reason, blocked] of layers(input)) {
+  for (const [reason, blocked] of rejectionLayers(input)) {
     const hit = intersect(free, merge(blocked));
     rejected.push(...hit.map((interval) => ({ interval, reason })));
     free = subtract(free, hit);
   }
   return {
-    slots: cut(free, input.request.durationMinutes * MINUTE),
+    slots: quarterHourSlots(free, input.request.durationMinutes * MINUTE),
     rejected: rejected.toSorted((a, b) => a.interval.start - b.interval.start),
   };
 };

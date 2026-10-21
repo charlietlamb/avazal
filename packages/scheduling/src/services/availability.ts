@@ -10,14 +10,17 @@ import type {
   Suggestion,
 } from "@avazal/schema/scheduling";
 import { Clock, Context, Effect, Layer, Option } from "effect";
-import { readLocalBusy, readOwnAccounts } from "../busy-repository";
 import { splitAttendees } from "../domain/attendees";
 import { type Busy, busyOf } from "../domain/busy";
 import { findFreeSlots } from "../domain/find-free-slots";
 import { rankSlots } from "../domain/rank-slots";
 import { Preferences } from "../preferences";
+import {
+  readCalendarBusy,
+  readGmailAccounts,
+} from "../repositories/calendar-busy";
 
-const SUGGESTIONS = 3;
+const SUGGESTION_LIMIT = 3;
 
 export interface AvailabilityShape {
   readonly suggest: (
@@ -30,7 +33,11 @@ export class Availability extends Context.Tag(
   "@avazal/scheduling/Availability"
 )<Availability, AvailabilityShape>() {}
 
-const hard = (ranges: readonly BusyRange[]): Busy[] =>
+type BusyByCalendar = ReadonlyMap<string, readonly BusyRange[]>;
+
+const NOBODY_CHECKED: BusyByCalendar = new Map();
+
+const hardBusy = (ranges: readonly BusyRange[]): Busy[] =>
   ranges.map(({ start, end }) => ({
     interval: { start: start.getTime(), end: end.getTime() },
     weight: "hard",
@@ -47,21 +54,21 @@ export const AvailabilityLive = Layer.effect(
       accountId: Option.Option<string>,
       coworkers: readonly string[],
       window: Interval
-    ) =>
+    ): Effect.Effect<BusyByCalendar> =>
       Option.isNone(accountId) || coworkers.length === 0
-        ? Effect.succeed(new Map<string, readonly BusyRange[]>())
+        ? Effect.succeed(NOBODY_CHECKED)
         : calendar
             .freeBusy(accountId.value, coworkers, {
               timeMin: new Date(window.start),
               timeMax: new Date(window.end),
             })
             .pipe(
-              Effect.catchAll((error) =>
+              Effect.tapError((error) =>
                 Effect.logWarning("freeBusy failed, coworkers unknown").pipe(
-                  Effect.annotateLogs({ reason: error._tag }),
-                  Effect.as(new Map<string, readonly BusyRange[]>())
+                  Effect.annotateLogs({ reason: error._tag })
                 )
-              )
+              ),
+              Effect.orElseSucceed(() => NOBODY_CHECKED)
             );
 
     return Availability.of({
@@ -70,8 +77,10 @@ export const AvailabilityLive = Layer.effect(
           const [rules, accounts, local, now] = yield* Effect.all(
             [
               preferences.get(userId, Option.none()),
-              Effect.promise(() => readOwnAccounts(db, userId)),
-              Effect.promise(() => readLocalBusy(db, userId, request.window)),
+              Effect.promise(() => readGmailAccounts(db, userId)),
+              Effect.promise(() =>
+                readCalendarBusy(db, userId, request.window)
+              ),
               Clock.currentTimeMillis,
             ],
             { concurrency: "unbounded" }
@@ -89,7 +98,9 @@ export const AvailabilityLive = Layer.effect(
           );
           const busy = [
             ...local.flatMap((source) => busyOf(source) ?? []),
-            ...coworkers.flatMap((address) => hard(checked.get(address) ?? [])),
+            ...coworkers.flatMap((address) =>
+              hardBusy(checked.get(address) ?? [])
+            ),
           ];
           const { slots, rejected } = findFreeSlots({
             busy,
@@ -100,7 +111,7 @@ export const AvailabilityLive = Layer.effect(
           return {
             slots: rankSlots({
               busy,
-              limit: SUGGESTIONS,
+              limit: SUGGESTION_LIMIT,
               rules,
               slots,
               theirTimeZone: request.theirTimeZone,

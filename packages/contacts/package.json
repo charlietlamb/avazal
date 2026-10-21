@@ -6,6 +6,7 @@
   "exports": {
     "./contact-jobs": "./src/services/contact-jobs.ts",
     "./contact-projection": "./src/services/contact-projection.ts",
+    "./bench/contacts-search": "./bench/contacts-search.ts",
     "./contact-search": "./src/services/contact-search.ts",
     "./contact-ready-messages": "./src/services/contact-ready-messages.ts",
     "./eligibility": "./src/domain/eligibility.ts",

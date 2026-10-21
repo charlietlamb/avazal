@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type { SlotRequest } from "@avazal/schema/scheduling";
 import type { Busy } from "../src/domain/busy";
 import { findFreeSlots } from "../src/domain/find-free-slots";
-import type { SchedulingRules } from "../src/domain/slot-request";
+import type { SchedulingRules } from "../src/domain/scheduling-rules";
 import {
   at,
   clock,

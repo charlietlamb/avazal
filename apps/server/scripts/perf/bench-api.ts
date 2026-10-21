@@ -1,29 +1,24 @@
+import { contactsSearch } from "@avazal/contacts/bench/contacts-search";
 import { GmailFake } from "@avazal/gmail-fake";
+import { DAY, MINUTE, QUARTER } from "@avazal/scheduling/interval";
 import { Effect } from "effect";
 import { ApiHarness, apiClient } from "../../tests/api-client";
 import { connectWithCalendar } from "../../tests/worker-harness";
 
-const DAY = 86_400_000;
-const MINUTE = 60_000;
 const WARMUP = 30;
 const RUNS = 200;
 const COWORKER = "cy@example.com";
 
 const schedulingSuggest = Effect.gen(function* () {
   const fake = yield* GmailFake;
-  const today = Date.UTC(
-    new Date().getUTCFullYear(),
-    new Date().getUTCMonth(),
-    new Date().getUTCDate()
-  );
-  const start = today + DAY;
+  const start = (Math.floor(Date.now() / DAY) + 1) * DAY;
   yield* fake.calendar.addCalendar({
     id: COWORKER,
     summary: "Cy",
     timeZone: "UTC",
   });
   for (let index = 0; index < 500; index++) {
-    const at = start + ((index * 7919) % (14 * 24 * 4)) * 15 * MINUTE;
+    const at = start + ((index * 7919) % ((14 * DAY) / QUARTER)) * QUARTER;
     yield* fake.calendar.addEvent(
       index % 5 === 0 ? COWORKER : fake.emailAddress,
       {
@@ -57,37 +52,31 @@ const schedulingSuggest = Effect.gen(function* () {
     return performance.now() - began;
   });
   yield* Effect.repeatN(once, WARMUP - 1);
-  const times = (yield* Effect.replicateEffect(once, RUNS)).toSorted(
-    (a, b) => a - b
+  const timings = yield* Effect.replicateEffect(once, RUNS);
+  return { budgetMs: 150, timings };
+}).pipe(Effect.provide(ApiHarness), Effect.scoped);
+
+const SCENARIOS = {
+  "contacts-search": contactsSearch,
+  "scheduling-suggest": schedulingSuggest,
+} as const;
+
+const isScenario = (name: string | undefined): name is keyof typeof SCENARIOS =>
+  name !== undefined && name in SCENARIOS;
+
+const name = process.argv[2];
+if (!isScenario(name)) {
+  console.error(
+    `usage: bun run bench:api <${Object.keys(SCENARIOS).join("|")}>`
   );
-  const p = (q: number) => (times[Math.floor(q * (RUNS - 1))] ?? 0).toFixed(1);
-  return { budgetMs: 150, p50: p(0.5), p95: p(0.95), max: p(1) };
-});
-
-const SCENARIOS = { "scheduling-suggest": schedulingSuggest } as const;
-
-const DELEGATED: Record<string, string> = {
-  "contacts-search": "bench:contacts-search",
-};
-
-const name = process.argv[2] as keyof typeof SCENARIOS | undefined;
-const delegated = name ? DELEGATED[name] : undefined;
-if (name && delegated) {
-  const child = Bun.spawnSync(["bun", "run", delegated], {
-    stdio: ["inherit", "inherit", "inherit"],
-  });
-  process.exit(child.exitCode);
-}
-const scenario = name ? SCENARIOS[name] : undefined;
-if (!scenario) {
-  const names = [...Object.keys(SCENARIOS), ...Object.keys(DELEGATED)];
-  console.error(`usage: bun run bench:api <${names.join("|")}>`);
   process.exit(2);
 }
-const result = await Effect.runPromise(
-  scenario.pipe(Effect.provide(ApiHarness), Effect.scoped)
-);
+const { budgetMs, timings } = await Effect.runPromise(SCENARIOS[name]);
+const sorted = timings.toSorted((a, b) => a - b);
+const percentile = (q: number) =>
+  sorted[Math.floor(q * (sorted.length - 1))] ?? 0;
+const p95 = percentile(0.95);
 console.log(
-  `${name}: p50 ${result.p50}ms p95 ${result.p95}ms max ${result.max}ms (budget ${result.budgetMs}ms)`
+  `${name}: p50 ${percentile(0.5).toFixed(1)}ms p95 ${p95.toFixed(1)}ms max ${percentile(1).toFixed(1)}ms (budget ${budgetMs}ms)`
 );
-process.exit(Number(result.p95) > result.budgetMs ? 1 : 0);
+process.exit(p95 > budgetMs ? 1 : 0);
