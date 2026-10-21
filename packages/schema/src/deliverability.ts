@@ -163,7 +163,7 @@ export const Capability = Schema.Literal(
 );
 export type Capability = typeof Capability.Type;
 
-const IDENTITY_SCOPES = ["openid", "email"] as const;
+const IDENTITY_SCOPES = ["openid", "email", "profile"] as const;
 
 const CAPABILITY_SCOPES: Record<Capability, readonly string[]> = {
   mail: ["https://www.googleapis.com/auth/gmail.modify"],
