@@ -1,12 +1,12 @@
 import { Connections } from "@avazal/auth/connections";
-import { Clock, Context, Duration, Effect, Layer, type Redacted } from "effect";
+import { AuthRevoked, Transient } from "@avazal/google-sync/errors";
+import {
+  TOKEN_REFRESH_FAILED,
+  tokenVerdict,
+} from "@avazal/google-sync/sync-resource";
+import { Clock, Context, Effect, Layer, type Redacted } from "effect";
 import type { MailAccountId } from "../domain/account";
-import { AuthRevoked, Transient } from "../domain/errors";
 import { MailAccounts, type TokenSubject } from "../repositories/mail-accounts";
-
-const REAUTH_AFTER_FAILURES = 3;
-const REAUTH_AFTER = Duration.minutes(15);
-const REFRESH_FAILED = "token refresh failed";
 
 type TokenLookup = (
   accountId: MailAccountId
@@ -35,11 +35,7 @@ export const MailTokensLive = Layer.effect(
           subject.accountId,
           now
         );
-        const revoked =
-          streak.failures >= REAUTH_AFTER_FAILURES &&
-          now.getTime() - streak.since.getTime() >=
-            Duration.toMillis(REAUTH_AFTER);
-        if (revoked) {
+        if (tokenVerdict(streak, now) === "Revoked") {
           yield* mailboxes.applySignal(
             subject.accountId,
             { _tag: "AuthRevoked" },
@@ -49,10 +45,10 @@ export const MailTokensLive = Layer.effect(
         }
         yield* mailboxes.applySignal(
           subject.accountId,
-          { _tag: "SyncFailed", reason: REFRESH_FAILED },
+          { _tag: "SyncFailed", reason: TOKEN_REFRESH_FAILED },
           now
         );
-        return yield* new Transient({ reason: REFRESH_FAILED });
+        return yield* new Transient({ reason: TOKEN_REFRESH_FAILED });
       });
 
     const lookup =

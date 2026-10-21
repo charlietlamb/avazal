@@ -15,11 +15,12 @@ const columns = {
   holds: schedulingPreferences.holds,
 };
 
-export const readPreferences = (db: Db, userId: string) =>
+export const readStoredPreferences = (db: Db, userId: string) =>
   db
-    .select(columns)
-    .from(schedulingPreferences)
-    .where(eq(schedulingPreferences.userId, userId))
+    .select({ preferences: columns, signInTimeZone: user.timeZone })
+    .from(user)
+    .leftJoin(schedulingPreferences, eq(schedulingPreferences.userId, user.id))
+    .where(eq(user.id, userId))
     .then(([row]) => row);
 
 export const writePreferences = (
@@ -35,13 +36,6 @@ export const writePreferences = (
       target: schedulingPreferences.userId,
       set: { ...preferences, updatedAt: now },
     });
-
-export const readSignInTimeZone = (db: Db, userId: string) =>
-  db
-    .select({ timeZone: user.timeZone })
-    .from(user)
-    .where(eq(user.id, userId))
-    .then(([row]) => row?.timeZone ?? null);
 
 export const writeSignInTimeZone = (db: Db, userId: string, timeZone: string) =>
   db.update(user).set({ timeZone }).where(eq(user.id, userId));

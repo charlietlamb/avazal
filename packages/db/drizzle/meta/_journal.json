@@ -173,15 +173,22 @@
     {
       "idx": 24,
       "version": "7",
-      "when": 1792579393772,
-      "tag": "0024_scheduling_preferences",
+      "when": 1792578306734,
+      "tag": "0024_google_sync_states",
       "breakpoints": true
     },
     {
       "idx": 25,
       "version": "7",
-      "when": 1792580179401,
-      "tag": "0025_user_time_zone",
+      "when": 1792578311838,
+      "tag": "0025_google_sync_resource",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1792582760226,
+      "tag": "0026_scheduling_preferences",
       "breakpoints": true
     }
   ]

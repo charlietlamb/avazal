@@ -1,6 +1,7 @@
+import { AuthRevoked, Transient } from "@avazal/google-sync/errors";
 import type { MailAccountId } from "@avazal/mail/account";
 import type { SyncCursor } from "@avazal/mail/cursor";
-import { AuthRevoked, CursorExpired, Transient } from "@avazal/mail/errors";
+import { CursorExpired } from "@avazal/mail/errors";
 import {
   CAPTURED_HEADERS,
   MailProvider,

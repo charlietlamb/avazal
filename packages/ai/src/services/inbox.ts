@@ -1,6 +1,6 @@
 import { SecretBox, type SecretBoxError } from "@avazal/auth/secret-box";
+import type { Transient } from "@avazal/google-sync/errors";
 import { toMailAccountId } from "@avazal/mail/account";
-import type { Transient } from "@avazal/mail/errors";
 import { ReceivedAttachment } from "@avazal/schema/attachment";
 import type { InboxPage, Session } from "@avazal/schema/mail";
 import type {

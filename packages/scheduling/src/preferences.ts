@@ -6,8 +6,7 @@ import {
   fallbackTimeZone,
 } from "./domain/default-preferences";
 import {
-  readPreferences,
-  readSignInTimeZone,
+  readStoredPreferences,
   writePreferences,
   writeSignInTimeZone,
 } from "./preferences-repository";
@@ -57,25 +56,20 @@ export const PreferencesLive = Layer.effect(
     const calendar = yield* CalendarTimeZone;
     return Preferences.of({
       get: (userId, browserTimeZone) =>
-        Effect.promise(() => readPreferences(db, userId)).pipe(
+        Effect.promise(() => readStoredPreferences(db, userId)).pipe(
           Effect.flatMap((row) =>
-            row === undefined
-              ? Effect.all([
-                  calendar.primary(userId),
-                  Effect.promise(() => readSignInTimeZone(db, userId)),
-                ]).pipe(
-                  Effect.map(([zone, signedIn]) =>
-                    defaultPreferences(
-                      fallbackTimeZone(
-                        zone,
-                        Option.orElse(browserTimeZone, () =>
-                          decodeZone(signedIn)
-                        )
+            row?.preferences
+              ? Effect.orDie(decodeStored(row.preferences))
+              : Effect.map(calendar.primary(userId), (zone) =>
+                  defaultPreferences(
+                    fallbackTimeZone(
+                      zone,
+                      Option.orElse(browserTimeZone, () =>
+                        decodeZone(row?.signInTimeZone)
                       )
                     )
                   )
                 )
-              : Effect.orDie(decodeStored(row))
           ),
           Effect.withSpan("Preferences.get"),
           Effect.annotateLogs({ userId })

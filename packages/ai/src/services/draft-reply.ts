@@ -105,7 +105,13 @@ export const DraftReplyLive = Layer.effect(
           onNone: () => null,
           onSome: (found) => replyAlias(found, context.messages).signature,
         });
-        const { thread, examples } = yield* promptParts(context, signature);
+        const [{ thread, examples }, { timeZone }] = yield* Effect.all(
+          [
+            promptParts(context, signature),
+            preferences.get(context.userId, Option.none()),
+          ],
+          { concurrency: "unbounded" }
+        );
         const instructions = context.settings.instructions;
         const outcome = yield* generateChecked(
           draftPrompt({
@@ -113,8 +119,7 @@ export const DraftReplyLive = Layer.effect(
             instructions,
             examples,
             thread,
-            timeZone: (yield* preferences.get(context.userId, Option.none()))
-              .timeZone,
+            timeZone,
             today: new Date(yield* Clock.currentTimeMillis),
           }),
           {

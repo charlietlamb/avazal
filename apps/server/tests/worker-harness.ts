@@ -26,7 +26,13 @@ import { OrganizationSettingsLive } from "@avazal/auth/organization-settings";
 import { SecretBoxLive } from "@avazal/auth/secret-box";
 import { BillingOff } from "@avazal/billing/billing";
 import { Database } from "@avazal/db/client";
-import { mailAccount, mailEvent, mailSyncState, user } from "@avazal/db/schema";
+import {
+  gmailSyncRow,
+  googleSyncState,
+  mailAccount,
+  mailEvent,
+  user,
+} from "@avazal/db/schema";
 import { ANY_HOST, TestDnsResolver } from "@avazal/deliverability/dns-resolver";
 import { GooglePostmasterLive } from "@avazal/deliverability/google-postmaster";
 import { GoogleWebRiskLive } from "@avazal/deliverability/google-web-risk";
@@ -330,12 +336,12 @@ export const accountState = (accountId: MailAccountId) =>
       const [row] = await db
         .select({
           status: mailAccount.status,
-          cursor: mailSyncState.cursor,
-          backfillCompletedAt: mailSyncState.backfillCompletedAt,
-          watchExpiresAt: mailSyncState.watchExpiresAt,
+          cursor: googleSyncState.cursor,
+          backfillCompletedAt: googleSyncState.backfillCompletedAt,
+          watchExpiresAt: googleSyncState.watchExpiresAt,
         })
         .from(mailAccount)
-        .innerJoin(mailSyncState, eq(mailSyncState.accountId, mailAccount.id))
+        .innerJoin(googleSyncState, gmailSyncRow(mailAccount.id))
         .where(eq(mailAccount.id, accountId));
       return row;
     })

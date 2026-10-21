@@ -1,3 +1,8 @@
+import type {
+  AuthRevoked,
+  RateLimited,
+  Transient,
+} from "@avazal/google-sync/errors";
 import { SendBlock } from "@avazal/schema/deliverability";
 import { Schema } from "effect";
 
@@ -5,20 +10,6 @@ export class CursorExpired extends Schema.TaggedError<CursorExpired>()(
   "CursorExpired",
   {}
 ) {}
-
-export class RateLimited extends Schema.TaggedError<RateLimited>()(
-  "RateLimited",
-  { retryAfter: Schema.DurationFromMillis }
-) {}
-
-export class AuthRevoked extends Schema.TaggedError<AuthRevoked>()(
-  "AuthRevoked",
-  {}
-) {}
-
-export class Transient extends Schema.TaggedError<Transient>()("Transient", {
-  reason: Schema.String,
-}) {}
 
 export class Rejected extends Schema.TaggedError<Rejected>()("Rejected", {
   reason: Schema.String,

@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 import { GmailFake } from "@avazal/gmail-fake";
-import { Transient } from "@avazal/mail/errors";
+import { Transient } from "@avazal/google-sync/errors";
 import { Outbox } from "@avazal/mail/outbox";
 import { OutboxRepository } from "@avazal/mail/outbox-repository";
 import { ReadyMessagesNoop } from "@avazal/mail/ready-messages";

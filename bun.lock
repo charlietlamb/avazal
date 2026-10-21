@@ -32,6 +32,7 @@
         "@avazal/deliverability": "workspace:*",
         "@avazal/email": "workspace:*",
         "@avazal/gmail": "workspace:*",
+        "@avazal/google-sync": "workspace:*",
         "@avazal/ids": "workspace:*",
         "@avazal/jobs": "workspace:*",
         "@avazal/mail": "workspace:*",
@@ -103,6 +104,7 @@
         "@avazal/auth": "workspace:*",
         "@avazal/billing": "workspace:*",
         "@avazal/db": "workspace:*",
+        "@avazal/google-sync": "workspace:*",
         "@avazal/ids": "workspace:*",
         "@avazal/jobs": "workspace:*",
         "@avazal/mail": "workspace:*",
@@ -213,6 +215,7 @@
         "@avazal/db": "workspace:*",
         "@avazal/email": "workspace:*",
         "@avazal/gmail-fake": "workspace:*",
+        "@avazal/google-sync": "workspace:*",
         "@avazal/schema": "workspace:*",
         "@avazal/testing": "workspace:*",
         "@types/bun": "catalog:",
@@ -229,6 +232,19 @@
       },
       "devDependencies": {
         "@types/bun": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "packages/google-sync": {
+      "name": "@avazal/google-sync",
+      "version": "0.0.0",
+      "dependencies": {
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@avazal/testing": "workspace:*",
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -263,6 +279,7 @@
       "dependencies": {
         "@avazal/auth": "workspace:*",
         "@avazal/db": "workspace:*",
+        "@avazal/google-sync": "workspace:*",
         "@avazal/ids": "workspace:*",
         "@avazal/jobs": "workspace:*",
         "@avazal/schema": "workspace:*",
@@ -477,6 +494,8 @@
     "@avazal/gmail": ["@avazal/gmail@workspace:packages/gmail"],
 
     "@avazal/gmail-fake": ["@avazal/gmail-fake@workspace:packages/gmail-fake"],
+
+    "@avazal/google-sync": ["@avazal/google-sync@workspace:packages/google-sync"],
 
     "@avazal/ids": ["@avazal/ids@workspace:packages/ids"],
 

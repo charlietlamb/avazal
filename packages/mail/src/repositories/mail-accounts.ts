@@ -1,5 +1,10 @@
 import { Database } from "@avazal/db/client";
-import { account, mailAccount, mailSyncState } from "@avazal/db/schema";
+import {
+  account,
+  gmailSyncRow,
+  googleSyncState,
+  mailAccount,
+} from "@avazal/db/schema";
 import type { Session } from "@avazal/schema/mail";
 import { and, asc, desc, eq, gte, isNotNull, ne, sql } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
@@ -125,7 +130,7 @@ export const MailAccountsLive = Layer.effect(
             if (!inserted) {
               return;
             }
-            await tx.insert(mailSyncState).values({
+            await tx.insert(googleSyncState).values({
               accountId: mailbox.id,
               organizationId: mailbox.organizationId,
               updatedAt: mailbox.now,
@@ -303,15 +308,12 @@ export const MailAccountsLive = Layer.effect(
               providerAccountId: account.accountId,
               status: mailAccount.status,
               statusReason: mailAccount.statusReason,
-              tokenFailures: mailSyncState.tokenFailures,
-              tokenFailingSince: mailSyncState.tokenFailingSince,
+              tokenFailures: googleSyncState.tokenFailures,
+              tokenFailingSince: googleSyncState.tokenFailingSince,
             })
             .from(mailAccount)
             .innerJoin(account, eq(account.id, mailAccount.authAccountId))
-            .innerJoin(
-              mailSyncState,
-              eq(mailSyncState.accountId, mailAccount.id)
-            )
+            .innerJoin(googleSyncState, gmailSyncRow(mailAccount.id))
             .where(eq(mailAccount.id, accountId))
         ).pipe(
           Effect.map(([row]) =>
@@ -336,16 +338,16 @@ export const MailAccountsLive = Layer.effect(
       recordTokenFailure: (accountId, now) =>
         query(() =>
           db
-            .update(mailSyncState)
+            .update(googleSyncState)
             .set({
-              tokenFailures: sql`${mailSyncState.tokenFailures} + 1`,
-              tokenFailingSince: sql`COALESCE(${mailSyncState.tokenFailingSince}, ${now})`,
+              tokenFailures: sql`${googleSyncState.tokenFailures} + 1`,
+              tokenFailingSince: sql`COALESCE(${googleSyncState.tokenFailingSince}, ${now})`,
               updatedAt: now,
             })
-            .where(eq(mailSyncState.accountId, accountId))
+            .where(gmailSyncRow(accountId))
             .returning({
-              failures: mailSyncState.tokenFailures,
-              since: mailSyncState.tokenFailingSince,
+              failures: googleSyncState.tokenFailures,
+              since: googleSyncState.tokenFailingSince,
             })
         ).pipe(
           Effect.map(([row]) => ({
@@ -358,9 +360,9 @@ export const MailAccountsLive = Layer.effect(
       clearTokenFailures: (accountId) =>
         query(() =>
           db
-            .update(mailSyncState)
+            .update(googleSyncState)
             .set({ tokenFailures: 0, tokenFailingSince: null })
-            .where(eq(mailSyncState.accountId, accountId))
+            .where(gmailSyncRow(accountId))
         ).pipe(
           Effect.asVoid,
           Effect.withSpan("MailAccounts.clearTokenFailures"),
