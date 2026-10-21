@@ -39,39 +39,64 @@ const at = (date: LocalDate, minutes: number, timeZone: string) =>
     timeZone
   ).getTime();
 
-const localDates = (window: Interval, timeZone: string) => {
-  const dates: LocalDate[] = [];
-  let date: LocalDate = localDateTime(
-    new Date(window.start - 24 * 60 * MINUTE),
-    timeZone
-  );
-  while (at(date, 0, timeZone) < window.end) {
-    dates.push(date);
-    date = addDays(date, 1);
+const DAY = 24 * 60 * MINUTE;
+
+interface Day {
+  readonly date: LocalDate;
+  readonly fallsBack: boolean;
+}
+
+const localDays = (window: Interval, timeZone: string) => {
+  const days: Day[] = [];
+  let date: LocalDate = localDateTime(new Date(window.start - DAY), timeZone);
+  let midnight = at(date, 0, timeZone);
+  while (days.length === 0 || midnight < window.end + DAY) {
+    const next = addDays(date, 1);
+    const nextMidnight = at(next, 0, timeZone);
+    days.push({ date, fallsBack: nextMidnight - midnight > DAY });
+    date = next;
+    midnight = nextMidnight;
   }
-  return dates;
+  return days;
+};
+
+const lastPass = (day: Day, minutes: number, timeZone: string) => {
+  const first = at(day.date, minutes, timeZone);
+  if (!day.fallsBack) {
+    return first;
+  }
+  const wall = (instant: number) =>
+    JSON.stringify(localDateTime(new Date(instant), timeZone));
+  const repeat = [60, 30]
+    .map((shift) => first + shift * MINUTE)
+    .find((candidate) => wall(candidate) === wall(first));
+  return repeat ?? first;
 };
 
 export const expandWeekly = (
   ranges: readonly WeeklyRange[],
   window: Interval,
   timeZone: string
-): Interval[] =>
-  merge(
-    localDates(window, timeZone).flatMap((date) => {
-      const day = WEEKDAYS[weekday(date)];
+): Interval[] => {
+  const days = localDays(window, timeZone);
+  return merge(
+    days.flatMap((day, index) => {
+      const name = WEEKDAYS[weekday(day.date)];
       return ranges
-        .filter((range) => range.day === day)
-        .map((range) => ({
-          start: at(date, range.start, timeZone),
-          end: at(
-            range.end <= range.start ? addDays(date, 1) : date,
-            range.end,
-            timeZone
-          ),
-        }));
+        .filter((range) => range.day === name)
+        .map((range) => {
+          const overnight = range.end <= range.start;
+          const endDay = overnight ? days[index + 1] : day;
+          return {
+            start: at(day.date, range.start, timeZone),
+            end: endDay
+              ? lastPass(endDay, range.end, timeZone)
+              : at(addDays(day.date, 1), range.end, timeZone),
+          };
+        });
     })
   );
+};
 
 export const wholeDays = (
   days: readonly Weekday[],

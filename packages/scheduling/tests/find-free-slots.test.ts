@@ -278,4 +278,15 @@ describe("findFreeSlots", () => {
       )
     ).toEqual([]);
   });
+  test("working hours that end in the repeated fall-back hour run to its second pass", () => {
+    const result = find({
+      now: at("2026-10-01T00:00Z"),
+      request: {
+        durationMinutes: 270,
+        window: span("2026-10-24T00:00Z", "2026-10-26T00:00Z"),
+      },
+      rules: { workingHours: [{ day: "saturday", start: 1320, end: 90 }] },
+    });
+    expect(stamps(result)).toEqual(["2026-10-24T21:00"]);
+  });
 });

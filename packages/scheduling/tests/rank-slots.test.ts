@@ -98,4 +98,26 @@ describe("rankSlots", () => {
       })
     ).toEqual(["2026-11-05T16:00", "2026-11-06T13:00"]);
   });
+  test("only the last shift before a weekend counts as the last hour", () => {
+    expect(
+      rankSlots({
+        busy: [
+          {
+            interval: span("2026-11-06T11:00Z", "2026-11-06T11:30Z"),
+            weight: "hard",
+          },
+        ],
+        limit: 1,
+        rules: {
+          ...RULES,
+          workingHours: [
+            { day: "friday", start: 540, end: 720 },
+            { day: "friday", start: 780, end: 1020 },
+          ],
+        },
+        slots: [slot("2026-11-06T09:00"), slot("2026-11-06T11:30")],
+        theirTimeZone: undefined,
+      }).map((picked) => stamp(picked.start))
+    ).toEqual(["2026-11-06T11:30"]);
+  });
 });

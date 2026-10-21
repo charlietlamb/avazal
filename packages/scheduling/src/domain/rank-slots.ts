@@ -19,6 +19,7 @@ export interface RankInput {
 }
 
 const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
 
 const scorer = ({ busy, rules, slots, theirTimeZone }: RankInput) => {
   const span = {
@@ -32,15 +33,24 @@ const scorer = ({ busy, rules, slots, theirTimeZone }: RankInput) => {
   const theirHours = theirTimeZone
     ? expandWeekly(DEFAULT_WORKING_HOURS, span, theirTimeZone)
     : [];
-  const ours = expandWeekly(rules.workingHours, span, rules.timeZone);
+  const ours = expandWeekly(
+    rules.workingHours,
+    { start: span.start, end: span.end + DAY },
+    rules.timeZone
+  );
   const workdays = new Set(rules.workingHours.map(({ day }) => day));
   const beforeWeekend = (slot: Interval) => {
     const shift = ours.find((range) => covers([range], slot));
     if (!shift || slot.end <= shift.end - HOUR) {
       return false;
     }
-    const day = WEEKDAYS.indexOf(weekdayOf(shift.end - MINUTE, rules.timeZone));
-    return !workdays.has(WEEKDAYS[(day + 1) % 7] ?? "sunday");
+    const day = weekdayOf(shift.end - MINUTE, rules.timeZone);
+    const next = ours.find((range) => range.start >= shift.end);
+    if (next && weekdayOf(next.start, rules.timeZone) === day) {
+      return false;
+    }
+    const index = WEEKDAYS.indexOf(day);
+    return !workdays.has(WEEKDAYS[(index + 1) % 7] ?? "sunday");
   };
   return (slot: Interval) => {
     const adjacent = meetings.some(
@@ -67,14 +77,16 @@ export const rankSlots = (input: RankInput): readonly Interval[] => {
   }
   const score = scorer(input);
   const ordered = input.slots
-    .map((slot) => ({ slot, score: score(slot) }))
-    .toSorted((a, b) => b.score - a.score || a.slot.start - b.slot.start)
-    .map(({ slot }) => slot);
+    .map((slot) => ({
+      day: dayKey(slot, input.rules.timeZone),
+      score: score(slot),
+      slot,
+    }))
+    .toSorted((a, b) => b.score - a.score || a.slot.start - b.slot.start);
   const picked: Interval[] = [];
   const days = new Set<string>();
   const take = (spread: boolean) => {
-    for (const slot of ordered) {
-      const day = dayKey(slot, input.rules.timeZone);
+    for (const { day, slot } of ordered) {
       if (
         picked.length < input.limit &&
         !(spread && days.has(day)) &&
