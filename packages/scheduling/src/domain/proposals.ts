@@ -1,4 +1,4 @@
-import type { ProposedSlot } from "@avazal/schema/meeting";
+import type { ProposedSlot } from "@avazal/schema/mail-ai";
 import type { Interval } from "./interval";
 
 const coveredBy = (slot: ProposedSlot, free: readonly Interval[]) =>

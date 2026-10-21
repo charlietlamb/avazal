@@ -190,6 +190,7 @@ describe("mail-ai schemas", () => {
         signature: "Olive Owner",
         recipients: { to: ["Maya <maya@fund.example>"], cc: [] },
         attachments: [],
+        times: null,
       },
     };
     expect(roundTrip(ThreadDetail, detail).encoded).toEqual(detail);

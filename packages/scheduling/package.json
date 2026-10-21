@@ -7,6 +7,7 @@
     "./busy": "./src/domain/busy.ts",
     "./find-free-slots": "./src/domain/find-free-slots.ts",
     "./interval": "./src/domain/interval.ts",
+    "./proposals": "./src/domain/proposals.ts",
     "./rank-slots": "./src/domain/rank-slots.ts",
     "./scheduling-rules": "./src/domain/scheduling-rules.ts",
     "./slot-label": "./src/domain/slot-label.ts",

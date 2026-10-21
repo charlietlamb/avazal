@@ -217,6 +217,19 @@ export const LiveSend = Schema.Struct({
 });
 export type LiveSend = typeof LiveSend.Type;
 
+export const ProposedSlot = Schema.Struct({
+  start: Schema.Date,
+  end: Schema.Date,
+  label: Schema.String,
+});
+export type ProposedSlot = typeof ProposedSlot.Type;
+
+export const DraftTimes = Schema.Struct({
+  slots: Schema.Array(ProposedSlot),
+  taken: Schema.Array(ProposedSlot),
+});
+export type DraftTimes = typeof DraftTimes.Type;
+
 export const ThreadDraft = Schema.Struct({
   id: DraftId,
   status: DraftStatus,
@@ -227,6 +240,9 @@ export const ThreadDraft = Schema.Struct({
   recipients: DraftRecipients,
   attachments: Schema.optionalWith(Schema.Array(Attachment), {
     default: () => [],
+  }),
+  times: Schema.optionalWith(Schema.NullOr(DraftTimes), {
+    default: () => null,
   }),
 });
 export type ThreadDraft = typeof ThreadDraft.Type;

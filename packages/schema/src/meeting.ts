@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { ProposedSlot } from "./mail-ai";
 import { TimeZone, Weekday } from "./scheduling";
 
 export const LocalDate = Schema.String.pipe(
@@ -14,13 +15,6 @@ export const MeetingRequest = Schema.Struct({
   confidence: Schema.Number.pipe(Schema.between(0, 1)),
 });
 export type MeetingRequest = typeof MeetingRequest.Type;
-
-export const ProposedSlot = Schema.Struct({
-  start: Schema.Date,
-  end: Schema.Date,
-  label: Schema.String,
-});
-export type ProposedSlot = typeof ProposedSlot.Type;
 
 export const ProposedSlots = Schema.Struct({
   request: MeetingRequest,

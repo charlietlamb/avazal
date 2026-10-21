@@ -2,6 +2,7 @@ import {
   Draft,
   type DraftBefore,
   DraftId,
+  type DraftTimes,
   type Gap,
   type ThreadDraft,
 } from "@avazal/schema/mail-ai";
@@ -13,6 +14,7 @@ interface DraftInput {
   readonly cc?: readonly string[];
   readonly editedBody?: string;
   readonly gaps?: readonly Gap[];
+  readonly times?: DraftTimes;
   readonly to: readonly string[];
 }
 
@@ -31,6 +33,7 @@ export const readyDraft = (key: string, input: DraftInput): ThreadDraft => ({
   signature: SIGNATURE,
   recipients: recipients(input),
   attachments: [],
+  times: input.times ?? null,
 });
 
 export const staleDraft = (
@@ -49,6 +52,7 @@ export const staleDraft = (
   signature: SIGNATURE,
   recipients: recipients(input),
   attachments: [],
+  times: null,
 });
 
 export const failedDraft = (key: string, to: string): ThreadDraft => ({
@@ -59,6 +63,7 @@ export const failedDraft = (key: string, to: string): ThreadDraft => ({
   signature: SIGNATURE,
   recipients: { to: [to], cc: [] },
   attachments: [],
+  times: null,
 });
 
 export const sentDraft = (key: string, to: string): ThreadDraft => ({
@@ -69,4 +74,5 @@ export const sentDraft = (key: string, to: string): ThreadDraft => ({
   signature: SIGNATURE,
   recipients: { to: [to], cc: [] },
   attachments: [],
+  times: null,
 });
