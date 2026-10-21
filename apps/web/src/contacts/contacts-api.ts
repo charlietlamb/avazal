@@ -2,23 +2,32 @@ import {
   ContactDetail,
   type ContactId,
   type ContactPatch,
+  ContactSuggestion,
   ContactSummary,
 } from "@avazal/schema/contacts";
 import {
+  type QueryClient,
   queryOptions,
+  skipToken,
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
 import { Schema } from "effect";
+import { INLINE_ERRORS } from "@/errors/error-policy";
+import type { Address } from "@/mail/addresses";
 import { jsonBody, request } from "@/mail/mail-api";
 
 const CONTACTS_PATH = "/v1/contacts";
 const CONTACTS_STALE_MS = 60_000;
+const SEARCH_STALE_MS = 30_000;
 
 export const CONTACTS_KEY = ["contacts"] as const;
 
 const decodeList = Schema.decodeUnknownSync(Schema.Array(ContactSummary));
 const decodeDetail = Schema.decodeUnknownSync(ContactDetail);
+const decodeSuggestions = Schema.decodeUnknownSync(
+  Schema.Array(ContactSuggestion)
+);
 
 export const contactsListQuery = queryOptions({
   queryKey: [...CONTACTS_KEY, "list"],
@@ -52,3 +61,37 @@ export function useUpdateContact() {
     onSettled: () => queryClient.invalidateQueries({ queryKey: CONTACTS_KEY }),
   });
 }
+
+const fetchSuggestions = async (
+  q: string,
+  signal: AbortSignal
+): Promise<readonly Address[]> => {
+  const response = await request(
+    `${CONTACTS_PATH}/search?${new URLSearchParams({ q })}`,
+    { signal }
+  );
+  return decodeSuggestions(await response.json()).map(({ name, email }) => ({
+    name,
+    email,
+  }));
+};
+
+export const contactSuggestionsQuery = (typed: string) => {
+  const q = typed.trim().toLowerCase();
+  return queryOptions({
+    queryKey: [...CONTACTS_KEY, "search", q],
+    queryFn: q === "" ? skipToken : ({ signal }) => fetchSuggestions(q, signal),
+    staleTime: SEARCH_STALE_MS,
+    retry: false,
+    meta: INLINE_ERRORS,
+  });
+};
+
+export const cachedSuggestions = (
+  queryClient: QueryClient,
+  texts: readonly string[]
+): readonly Address[] =>
+  texts.flatMap(
+    (text) =>
+      queryClient.getQueryData(contactSuggestionsQuery(text).queryKey) ?? []
+  );

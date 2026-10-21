@@ -1,6 +1,11 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
-import { calendarEvent, contact, contactEmail } from "@avazal/db/schema";
+import {
+  calendarCalendar,
+  calendarEvent,
+  contact,
+  contactEmail,
+} from "@avazal/db/schema";
 import { it } from "@avazal/testing/effect-test";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { eq } from "drizzle-orm";
@@ -110,33 +115,116 @@ it.live(Harness, 60_000)("meetings into contacts", (it) => {
       })
   );
 
-  it.effect("moving or cancelling a meeting updates the contact", () =>
+  it.effect(
+    "moving a meeting updates the contact; cancelling it removes them",
+    () =>
+      Effect.gen(function* () {
+        yield* TestClock.setTime(NOW.getTime());
+        const box = yield* seedMailbox("mover", OWNER);
+        yield* seedCalendar(box);
+        yield* seedEvent(box, "m1", 48, withOwner(person("maya@fund.example")));
+        const projection = yield* ContactProjection;
+        yield* projection.recordMeetings(box.accountId);
+        const db = yield* Database;
+
+        yield* Effect.promise(() =>
+          db
+            .update(calendarEvent)
+            .set({ startsAt: hoursAgo(5), endsAt: hoursAgo(4) })
+            .where(eq(calendarEvent.googleId, "m1"))
+        );
+        yield* projection.recordMeetings(box.accountId);
+        const [moved] = yield* meetingFacts(box.userId);
+        expect(moved?.lastMetAt).toEqual(hoursAgo(5));
+
+        yield* Effect.promise(() =>
+          db.delete(calendarEvent).where(eq(calendarEvent.googleId, "m1"))
+        );
+        yield* projection.recordMeetings(box.accountId);
+        expect(yield* meetingFacts(box.userId)).toEqual([]);
+      })
+  );
+
+  it.effect("a cancelled meeting keeps a contact the user pinned", () =>
     Effect.gen(function* () {
       yield* TestClock.setTime(NOW.getTime());
-      const box = yield* seedMailbox("mover", OWNER);
+      const box = yield* seedMailbox("pinner", OWNER);
       yield* seedCalendar(box);
-      yield* seedEvent(box, "m1", 48, withOwner(person("maya@fund.example")));
+      yield* seedEvent(box, "p1", 48, withOwner(person("pia@fund.example")));
       const projection = yield* ContactProjection;
       yield* projection.recordMeetings(box.accountId);
       const db = yield* Database;
-
       yield* Effect.promise(() =>
         db
-          .update(calendarEvent)
-          .set({ startsAt: hoursAgo(5), endsAt: hoursAgo(4) })
-          .where(eq(calendarEvent.googleId, "m1"))
+          .update(contact)
+          .set({ pinned: true })
+          .where(eq(contact.userId, box.userId))
       );
-      yield* projection.recordMeetings(box.accountId);
-      const [moved] = yield* meetingFacts(box.userId);
-      expect(moved?.lastMetAt).toEqual(hoursAgo(5));
 
       yield* Effect.promise(() =>
-        db.delete(calendarEvent).where(eq(calendarEvent.googleId, "m1"))
+        db.delete(calendarEvent).where(eq(calendarEvent.googleId, "p1"))
       );
       yield* projection.recordMeetings(box.accountId);
-      const [cancelled] = yield* meetingFacts(box.userId);
-      expect(cancelled?.lastMetAt).toBeNull();
+      expect(yield* meetingFacts(box.userId)).toEqual([
+        {
+          email: "pia@fund.example",
+          internal: false,
+          lastMetAt: null,
+          nextMeetingAt: null,
+        },
+      ]);
     })
+  );
+
+  it.effect(
+    "a meeting on two calendars reads the primary calendar's copy",
+    () =>
+      Effect.gen(function* () {
+        yield* TestClock.setTime(NOW.getTime());
+        const box = yield* seedMailbox("shared", OWNER);
+        yield* seedCalendar(box);
+        yield* seedEvent(box, "s1", 48, withOwner(person("sol@fund.example")));
+        const db = yield* Database;
+        yield* Effect.promise(async () => {
+          await db
+            .update(calendarCalendar)
+            .set({ primary: true })
+            .where(eq(calendarCalendar.accountId, box.accountId));
+          await db.insert(calendarCalendar).values({
+            id: `ccal_${box.accountId}_sol`,
+            organizationId: box.organizationId,
+            accountId: box.accountId,
+            googleId: "sol@fund.example",
+            summary: "Sol",
+            timeZone: "UTC",
+            updatedAt: NOW,
+          });
+          const [event] = await db
+            .select()
+            .from(calendarEvent)
+            .where(eq(calendarEvent.googleId, "s1"));
+          if (event) {
+            await db.insert(calendarEvent).values({
+              ...event,
+              id: "cevt_s1_sol",
+              calendarId: `ccal_${box.accountId}_sol`,
+              attendees: [
+                person(OWNER, "accepted"),
+                person("sol@fund.example", "accepted", true),
+              ],
+            });
+          }
+        });
+        yield* (yield* ContactProjection).recordMeetings(box.accountId);
+        expect(yield* meetingFacts(box.userId)).toEqual([
+          {
+            email: "sol@fund.example",
+            internal: false,
+            lastMetAt: hoursAgo(48),
+            nextMeetingAt: null,
+          },
+        ]);
+      })
   );
 
   it.effect("a meeting that has started moves from next to last met", () =>

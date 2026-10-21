@@ -5,7 +5,7 @@ import type {
   ContactSummary,
 } from "@avazal/schema/contacts";
 import type { Session } from "@avazal/schema/mail";
-import { Clock, Context, Effect, Layer, Option } from "effect";
+import { Context, DateTime, Effect, Layer, Option } from "effect";
 import {
   contactDetail,
   listContacts,
@@ -38,43 +38,36 @@ export const ContactBookLive = Layer.effect(
   Effect.gen(function* () {
     const db = yield* Database;
     const traced =
-      (name: string) =>
-      <A>(owner: Session, effect: Effect.Effect<A>) =>
+      (name: string, owner: Session) =>
+      <A>(effect: Effect.Effect<A>) =>
         effect.pipe(
           Effect.withSpan(`ContactBook.${name}`),
           Effect.annotateLogs({ userId: owner.userId })
         );
     return ContactBook.of({
       list: (owner) =>
-        traced("list")(
-          owner,
-          Effect.promise(() => listContacts(db, owner, LIST_LIMIT))
+        Effect.promise(() => listContacts(db, owner, LIST_LIMIT)).pipe(
+          traced("list", owner)
         ),
       detail: (owner, contactId) =>
-        traced("detail")(
-          owner,
-          Effect.gen(function* () {
-            const now = new Date(yield* Clock.currentTimeMillis);
-            const detail = yield* Effect.promise(() =>
-              contactDetail(db, owner, contactId, now)
-            );
-            return Option.fromNullable(detail);
-          })
-        ),
+        Effect.gen(function* () {
+          const now = yield* DateTime.nowAsDate;
+          const detail = yield* Effect.promise(() =>
+            contactDetail(db, owner, contactId, now)
+          );
+          return Option.fromNullable(detail);
+        }).pipe(traced("detail", owner)),
       update: (owner, contactId, patch) =>
-        traced("update")(
-          owner,
-          Effect.gen(function* () {
-            const now = new Date(yield* Clock.currentTimeMillis);
-            const updated = yield* Effect.promise(() =>
-              updateContact(db, owner, contactId, patch, now)
-            );
-            if (updated) {
-              yield* Effect.promise(() => notifyContactsChanged(db, owner));
-            }
-            return updated;
-          })
-        ),
+        Effect.gen(function* () {
+          const now = yield* DateTime.nowAsDate;
+          const updated = yield* Effect.promise(() =>
+            updateContact(db, owner, contactId, patch, now)
+          );
+          if (updated) {
+            yield* Effect.promise(() => notifyContactsChanged(db, owner));
+          }
+          return updated;
+        }).pipe(traced("update", owner)),
     });
   })
 );
