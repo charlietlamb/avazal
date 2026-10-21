@@ -50,6 +50,8 @@ const CONTROLS: Readonly<Record<string, Control | undefined>> = {
     fake.signInAs(body.email ?? undefined),
   "/consent-as": (fake, body: { email: string }) => fake.consentAs(body.email),
   "/refuse-consent": (fake) => fake.refuseConsent(),
+  "/deny-scopes": (fake, body: { scopes: readonly string[] }) =>
+    fake.denyScopes(body.scopes),
   "/revoke-token": (fake) => fake.revokeToken(),
   "/fail-next": (fake, body: { path: string; status: number }) =>
     fake.failNext(body.path, body.status),
