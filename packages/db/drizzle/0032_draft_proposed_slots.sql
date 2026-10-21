@@ -1,0 +1,1 @@
+ALTER TABLE "mail_drafts" ADD COLUMN "proposed_slots" jsonb;
