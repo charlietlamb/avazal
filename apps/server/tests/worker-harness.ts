@@ -29,6 +29,7 @@ import { CalendarConfig } from "@avazal/calendar/google-calendar";
 import { ContactJobsLive } from "@avazal/contacts/contact-jobs";
 import { ContactProjectionLive } from "@avazal/contacts/contact-projection";
 import { ContactReadyMessages } from "@avazal/contacts/contact-ready-messages";
+import { ContactSearchLive } from "@avazal/contacts/contact-search";
 import { Database } from "@avazal/db/client";
 import {
   gmailSyncRow,
@@ -186,6 +187,7 @@ const aiServices = (
     ComposeLive,
     SendUndoLive,
     MailSettingsLive,
+    ContactSearchLive,
     OrganizationSettingsLive,
     ReceivedAttachmentsLive,
     ImageLinksLive,

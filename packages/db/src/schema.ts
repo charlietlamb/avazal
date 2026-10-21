@@ -52,7 +52,7 @@ export { calendarCalendar } from "./schema/calendar/calendars";
 export { calendarEvent } from "./schema/calendar/events";
 export { contactEmail } from "./schema/contacts/contact-emails";
 export { contactInteraction } from "./schema/contacts/contact-interactions";
-export { contact } from "./schema/contacts/contacts";
+export { contact, contactDisplayName } from "./schema/contacts/contacts";
 export { mailAccount } from "./schema/mail/accounts";
 export { mailDeliveryFailure } from "./schema/mail/delivery-failures";
 export { mailEvent } from "./schema/mail/events";

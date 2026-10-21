@@ -1,4 +1,6 @@
+import { sql } from "drizzle-orm";
 import {
+  type AnyPgColumn,
   boolean,
   index,
   integer,
@@ -9,6 +11,11 @@ import {
 import { organization } from "../auth/organizations";
 import { user } from "../auth/users";
 import { instant, organizationId } from "../mail/columns";
+
+export const contactDisplayName = (table: {
+  readonly name: AnyPgColumn;
+  readonly nameOverride: AnyPgColumn;
+}) => sql`coalesce(${table.nameOverride}, ${table.name})`;
 
 export const contact = pgTable(
   "contacts",
@@ -38,5 +45,9 @@ export const contact = pgTable(
   },
   (table) => [
     index("contacts_owner_idx").on(table.organizationId, table.userId),
+    index("contacts_name_trgm_idx").using(
+      "gin",
+      sql`${contactDisplayName(table)} gin_trgm_ops`
+    ),
   ]
 );

@@ -22,6 +22,7 @@ import { SecretBoxLive } from "@avazal/auth/secret-box";
 import { ContactJobsLive } from "@avazal/contacts/contact-jobs";
 import { ContactProjectionLive } from "@avazal/contacts/contact-projection";
 import { ContactReadyMessages } from "@avazal/contacts/contact-ready-messages";
+import { ContactSearchLive } from "@avazal/contacts/contact-search";
 import { ForwardAttachmentsLive } from "@avazal/mail/forward-attachments";
 import { ImageLinksLive } from "@avazal/mail/image-links";
 import { OutboxLive } from "@avazal/mail/outbox";
@@ -52,6 +53,7 @@ export const AiLive = Layer.mergeAll(
   ComposeLive,
   SendUndoLive,
   MailSettingsLive,
+  ContactSearchLive,
   ReceivedAttachmentsLive,
   ImageLinksLive,
   RemoteImagesLive,

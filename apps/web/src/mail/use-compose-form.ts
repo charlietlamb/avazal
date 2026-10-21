@@ -1,14 +1,8 @@
-import type { InboxPage } from "@avazal/schema/mail";
-import type {
-  ComposeCreate,
-  ComposeDraft,
-  ThreadDetail,
-} from "@avazal/schema/mail-ai";
+import type { ComposeCreate, ComposeDraft } from "@avazal/schema/mail-ai";
 import { browserTimeZone } from "@avazal/schema/zoned-time";
 import { useAppForm } from "@avazal/ui/hooks/use-app-form";
 import { useStore } from "@tanstack/react-form";
 import {
-  type QueryClient,
   useMutation,
   useQueries,
   useQuery,
@@ -26,7 +20,6 @@ import {
   sendComposeDraft,
 } from "@/mail/compose-api";
 import type { AttachmentInput } from "@/mail/compose-attachments";
-import { knownContacts } from "@/mail/compose-recipients";
 import {
   type ComposeInput,
   composeInput,
@@ -41,15 +34,14 @@ import {
   RECIPIENT_ROWS,
   type RecipientRow,
 } from "@/mail/compose-send";
+import { cachedSuggestions } from "@/mail/contacts-api";
 import { isNotFound } from "@/mail/mail-api";
 import { patchSearch, useMailNavigate } from "@/mail/mail-navigation";
 import {
   composeQuery,
   composeSendersQuery,
-  INBOX_KEY,
   inboxQuery,
   refreshMail,
-  THREAD_KEY,
 } from "@/mail/mail-queries";
 import { parseMailRoute } from "@/mail/mail-route";
 import type { MailSearchInput } from "@/mail/mail-search";
@@ -84,23 +76,6 @@ const SEND_ERRORS: ErrorMeta = {
     "Unknown",
   ],
 };
-
-const present = <A>(values: readonly (A | undefined)[]): A[] =>
-  values.filter((value): value is A => value !== undefined);
-
-const cachedContacts = (queryClient: QueryClient) =>
-  knownContacts({
-    pages: present(
-      queryClient
-        .getQueriesData<InboxPage>({ queryKey: INBOX_KEY })
-        .map(([, page]) => page)
-    ),
-    details: present(
-      queryClient
-        .getQueriesData<ThreadDetail>({ queryKey: THREAD_KEY })
-        .map(([, detail]) => detail)
-    ),
-  });
 
 const hasRecipient = (values: ComposeValues) =>
   RECIPIENT_ROWS.some(
@@ -279,7 +254,13 @@ export function useComposeForm(
       setNotice("Wait for attachments to finish uploading.");
       return;
     }
-    const plan = planSend(form.state.values, cachedContacts(queryClient));
+    const plan = planSend(
+      form.state.values,
+      cachedSuggestions(
+        queryClient,
+        RECIPIENT_ROWS.map((row) => form.state.values.typed[row])
+      )
+    );
     if (plan.kind === "blocked") {
       setNotice(plan.message);
       inputs.current[plan.row]?.focus();
@@ -309,7 +290,6 @@ export function useComposeForm(
     attachments,
     attemptSend,
     body,
-    contacts: () => cachedContacts(queryClient),
     discard,
     form,
     inputs,

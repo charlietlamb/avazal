@@ -1,0 +1,115 @@
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { type KeyboardEvent, useState } from "react";
+import type { Address } from "@/mail/addresses";
+import {
+  recipientKeyAction,
+  suggestionHighlight,
+  suggestionMove,
+  withRecipient,
+} from "@/mail/compose-recipients";
+import { unknownRecipient } from "@/mail/compose-send";
+import { contactSuggestionsQuery } from "@/mail/contacts-api";
+
+const NONE: readonly Address[] = [];
+
+const SEARCH_FAILED =
+  "Couldn't search your contacts. Type the full email address.";
+
+interface Picker {
+  readonly closed: boolean;
+  readonly index: number | null;
+  readonly text: string;
+}
+
+export function useRecipientInput({
+  onRecipients,
+  onTyped,
+  recipients,
+  typed,
+}: {
+  readonly onRecipients: (recipients: readonly string[]) => void;
+  readonly onTyped: (text: string) => void;
+  readonly recipients: readonly string[];
+  readonly typed: string;
+}) {
+  const search = useQuery({
+    ...contactSuggestionsQuery(typed),
+    placeholderData: keepPreviousData,
+  });
+  const suggestions = typed.trim() === "" ? NONE : (search.data ?? NONE);
+  const [picker, setPicker] = useState<Picker>({
+    closed: true,
+    index: null,
+    text: typed,
+  });
+  const current = picker.text === typed;
+  const settled = !search.isPlaceholderData;
+  const auto = settled ? suggestionHighlight(typed, suggestions.length) : null;
+  const active =
+    settled &&
+    current &&
+    picker.index !== null &&
+    picker.index < suggestions.length
+      ? picker.index
+      : auto;
+  const open = !(current && picker.closed) && suggestions.length > 0;
+
+  const commit = (next: readonly string[]) => {
+    onRecipients(next);
+    onTyped("");
+  };
+
+  const choose = (index: number) => {
+    const contact = settled ? suggestions[index] : undefined;
+    if (contact) {
+      commit(withRecipient(recipients, contact));
+    }
+  };
+
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    const move =
+      open && settled
+        ? suggestionMove(event, active, suggestions.length)
+        : null;
+    if (move) {
+      event.preventDefault();
+      event.stopPropagation();
+      setPicker({
+        closed: move.kind === "close",
+        index: move.kind === "highlight" ? move.index : active,
+        text: typed,
+      });
+      return;
+    }
+    const action = recipientKeyAction(event, typed, recipients, suggestions);
+    if (action.kind === "ignore") {
+      return;
+    }
+    event.preventDefault();
+    if (action.kind !== "reject") {
+      event.currentTarget.setCustomValidity("");
+    }
+    if (open && active !== null && event.key === "Enter") {
+      choose(active);
+      return;
+    }
+    if (action.kind === "reject") {
+      event.currentTarget.setCustomValidity(
+        search.isError ? SEARCH_FAILED : unknownRecipient(typed)
+      );
+      event.currentTarget.reportValidity();
+      return;
+    }
+    commit(action.recipients);
+  };
+
+  return {
+    active,
+    choose,
+    onBlur: () => setPicker({ closed: true, index: active, text: typed }),
+    onFocus: () => setPicker({ closed: false, index: active, text: typed }),
+    onKeyDown,
+    open,
+    suggestions,
+  };
+}

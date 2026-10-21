@@ -27,3 +27,10 @@ export const Interaction = Schema.Union(
 );
 export type Interaction = typeof Interaction.Type;
 export type InteractionKind = Interaction["_tag"];
+
+export const ContactSuggestion = Schema.Struct({
+  id: ContactId,
+  name: Schema.String,
+  email: Schema.String,
+});
+export type ContactSuggestion = typeof ContactSuggestion.Type;

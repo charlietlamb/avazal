@@ -52,7 +52,6 @@ export function ComposeForm({
                 {(typed) => (
                   <RecipientRow
                     autoFocus={row === "to"}
-                    contacts={compose.contacts}
                     inputRef={(input) => {
                       compose.inputs.current[row] = input ?? undefined;
                     }}
