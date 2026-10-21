@@ -18,7 +18,6 @@ import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { Schema } from "effect";
 import type { EnrichedFields } from "../domain/people-merge";
 import type { ContactFacts } from "../domain/project-contact";
-import { SEARCH_LIMIT, type SearchCandidate } from "../domain/search-rank";
 import type { Db, Owner } from "./interactions";
 
 export interface DerivedContact extends ContactFacts {
@@ -164,6 +163,7 @@ export const mergeContacts = (db: Db, intoId: string, fromId: string) =>
   });
 
 const LIKE_SPECIAL = /[\\%_]/g;
+const SEARCH_LIMIT = 8;
 const isStrength = Schema.is(Strength);
 
 export const asStrength = (value: string): Strength =>
@@ -179,11 +179,7 @@ export const lastInteractionAt = () =>
 
 const escapeLike = (text: string) => text.replace(LIKE_SPECIAL, "\\$&");
 
-export const searchCandidates = async (
-  db: Db,
-  owner: Session,
-  query: string
-): Promise<readonly SearchCandidate[]> => {
+export const searchContacts = (db: Db, owner: Session, query: string) => {
   const prefix = `${escapeLike(query)}%`;
   const display = contactDisplayName(contact);
   const best = db
@@ -191,8 +187,6 @@ export const searchCandidates = async (
       id: contact.id,
       name: sql<string | null>`${display}`.as("display_name"),
       address: contactEmail.address,
-      strength: contact.strength,
-      hidden: contact.hidden,
       tier: sql<number>`case when ${contactEmail.address} = ${query} then 0 when ${contactEmail.address} like ${prefix} then 1 when ${display} ilike ${prefix} then 2 else 3 end`.as(
         "tier"
       ),
@@ -215,15 +209,8 @@ export const searchCandidates = async (
     )
     .orderBy(contact.id, sql`tier`, contactEmail.address)
     .as("best");
-  const rows = await db
-    .select({
-      id: best.id,
-      name: best.name,
-      address: best.address,
-      strength: best.strength,
-      lastInteractionAt: best.lastInteractionAt,
-      hidden: best.hidden,
-    })
+  return db
+    .select({ id: best.id, name: best.name, address: best.address })
     .from(best)
     .orderBy(
       best.tier,
@@ -231,5 +218,4 @@ export const searchCandidates = async (
       sql`${best.lastInteractionAt} desc nulls last`
     )
     .limit(SEARCH_LIMIT);
-  return rows.map((row) => ({ ...row, strength: asStrength(row.strength) }));
 };

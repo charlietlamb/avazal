@@ -1,3 +1,4 @@
+import { authorizedClient } from "@avazal/google-sync/google-api";
 import type { MailAccountId } from "@avazal/mail/account";
 import { MailTokens } from "@avazal/mail/mail-tokens";
 import {
@@ -5,7 +6,7 @@ import {
   HttpClientRequest,
   type HttpClientResponse,
 } from "@effect/platform";
-import { Effect, Layer, Option, Redacted, Schema } from "effect";
+import { Effect, Layer, Option, Schema } from "effect";
 import type {
   Compliance,
   MetricDefinition,
@@ -125,45 +126,17 @@ export const GooglePostmasterLive = Layer.effect(
     const unavailable = (reason: string) =>
       new PostmasterUnavailable({ reason });
 
-    const send = (
-      request: HttpClientRequest.HttpClientRequest,
-      token: Redacted.Redacted<string>
+    const client = authorizedClient(http, tokens, "postmaster");
+    const authorized = (
+      accountId: MailAccountId,
+      request: HttpClientRequest.HttpClientRequest
     ) =>
-      http
-        .execute(HttpClientRequest.bearerToken(request, Redacted.value(token)))
-        .pipe(Effect.mapError(() => unavailable("postmaster request failed")));
-
-    const tokenOf = (
-      lookup: (
-        accountId: MailAccountId
-      ) => ReturnType<typeof tokens.accessToken>,
-      accountId: MailAccountId
-    ) =>
-      lookup(accountId).pipe(
+      client(accountId, request).pipe(
         Effect.catchTags({
           AuthRevoked: () => Effect.fail(new PostmasterReauth()),
           Transient: (error) => Effect.fail(unavailable(error.reason)),
         })
       );
-
-    const authorized = (
-      accountId: MailAccountId,
-      request: HttpClientRequest.HttpClientRequest
-    ) =>
-      Effect.gen(function* () {
-        const first = yield* send(
-          request,
-          yield* tokenOf(tokens.accessToken, accountId)
-        );
-        if (first.status !== 401) {
-          return first;
-        }
-        const retried = yield* send(
-          request,
-          yield* tokenOf(tokens.refreshAccessToken, accountId)
-        );
-        return retried.status === 401 ? yield* new PostmasterReauth() : retried;
-      });
 
     const body = (response: HttpClientResponse.HttpClientResponse) =>
       response.text.pipe(

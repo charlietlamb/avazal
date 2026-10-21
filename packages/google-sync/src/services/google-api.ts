@@ -1,0 +1,75 @@
+import {
+  type HttpClient,
+  HttpClientRequest,
+  type HttpClientResponse,
+} from "@effect/platform";
+import { Clock, Data, Duration, Effect, Redacted, Schedule } from "effect";
+import { AuthRevoked, Transient } from "../domain/errors";
+
+type TokenLookup<Id> = (
+  accountId: Id
+) => Effect.Effect<Redacted.Redacted<string>, AuthRevoked | Transient>;
+
+export interface GoogleTokens<Id> {
+  readonly accessToken: TokenLookup<Id>;
+  readonly refreshAccessToken: TokenLookup<Id>;
+}
+
+class Unauthorized extends Data.TaggedError("Unauthorized") {}
+
+const unlessUnauthorized =
+  <E>(failure: () => E) =>
+  (response: HttpClientResponse.HttpClientResponse) =>
+    response.status === 401 ? Effect.fail(failure()) : Effect.succeed(response);
+
+/* Sends with the stored token, and once more with a refreshed one when Google
+   answers 401; a second 401 means the grant is gone. */
+export const authorizedClient = <Id>(
+  http: HttpClient.HttpClient,
+  tokens: GoogleTokens<Id>,
+  service: string
+) => {
+  const send =
+    (request: HttpClientRequest.HttpClientRequest) =>
+    (token: Redacted.Redacted<string>) =>
+      http
+        .execute(HttpClientRequest.bearerToken(request, Redacted.value(token)))
+        .pipe(
+          Effect.mapError(
+            () => new Transient({ reason: `${service} request failed` })
+          )
+        );
+  return (accountId: Id, request: HttpClientRequest.HttpClientRequest) =>
+    tokens.accessToken(accountId).pipe(
+      Effect.flatMap(send(request)),
+      Effect.flatMap(unlessUnauthorized(() => new Unauthorized())),
+      Effect.catchTag("Unauthorized", () =>
+        tokens
+          .refreshAccessToken(accountId)
+          .pipe(
+            Effect.flatMap(send(request)),
+            Effect.flatMap(unlessUnauthorized(() => new AuthRevoked()))
+          )
+      )
+    );
+};
+
+/* Retry-After is either delay-seconds or an HTTP date. */
+export const retryAfter = (
+  header: string | undefined,
+  fallback: Duration.Duration
+) =>
+  Effect.map(Clock.currentTimeMillis, (now) => {
+    const seconds = Number(header);
+    if (Number.isFinite(seconds) && seconds > 0) {
+      return Duration.seconds(seconds);
+    }
+    const at = header === undefined ? Number.NaN : Date.parse(header);
+    return Number.isNaN(at) ? fallback : Duration.millis(Math.max(0, at - now));
+  });
+
+export const transientBackoff = (retries: number) =>
+  Schedule.exponential("200 millis").pipe(
+    Schedule.jittered,
+    Schedule.intersect(Schedule.recurs(retries))
+  );

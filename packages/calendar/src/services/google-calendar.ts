@@ -1,8 +1,5 @@
-import {
-  AuthRevoked,
-  RateLimited,
-  Transient,
-} from "@avazal/google-sync/errors";
+import { RateLimited, Transient } from "@avazal/google-sync/errors";
+import { authorizedClient, retryAfter } from "@avazal/google-sync/google-api";
 import type { MailAccountId } from "@avazal/mail/account";
 import { MailTokens } from "@avazal/mail/mail-tokens";
 import {
@@ -19,7 +16,6 @@ import {
   identity,
   Layer,
   Option,
-  Redacted,
   Schema,
   Stream,
 } from "effect";
@@ -101,13 +97,6 @@ const Written = Schema.Struct({ id: Schema.String, etag: Schema.String });
 
 const GONE = new Set([404, 410]);
 
-const retryAfterOf = (response: HttpClientResponse.HttpClientResponse) => {
-  const seconds = Number(response.headers["retry-after"]);
-  return Number.isFinite(seconds) && seconds > 0
-    ? Duration.seconds(seconds)
-    : DEFAULT_RETRY_AFTER;
-};
-
 const queryParams = (query: EventsQuery, pageToken: Option.Option<string>) => ({
   maxResults: String(PAGE_SIZE),
   singleEvents: "true",
@@ -129,34 +118,11 @@ export const makeGoogleCalendar = Effect.gen(function* () {
   const tokens = yield* MailTokens;
   const api = `${config.apiUrl}${CALENDAR_PATH}`;
 
-  const send = (
-    request: HttpClientRequest.HttpClientRequest,
-    token: Redacted.Redacted<string>
-  ) =>
-    http
-      .execute(HttpClientRequest.bearerToken(request, Redacted.value(token)))
-      .pipe(
-        Effect.mapError(
-          () => new Transient({ reason: "calendar request failed" })
-        )
-      );
-
+  const client = authorizedClient(http, tokens, "calendar");
   const authorized = (
     accountId: string,
     request: HttpClientRequest.HttpClientRequest
-  ) =>
-    Effect.gen(function* () {
-      const id = accountId as MailAccountId;
-      const first = yield* send(request, yield* tokens.accessToken(id));
-      if (first.status !== 401) {
-        return first;
-      }
-      const retried = yield* send(
-        request,
-        yield* tokens.refreshAccessToken(id)
-      );
-      return retried.status === 401 ? yield* new AuthRevoked() : retried;
-    });
+  ) => client(accountId as MailAccountId, request);
 
   const read = <A, I>(
     schema: Schema.Schema<A, I>,
@@ -164,7 +130,12 @@ export const makeGoogleCalendar = Effect.gen(function* () {
   ) =>
     Effect.gen(function* () {
       if (response.status === 429 || response.status === 403) {
-        return yield* new RateLimited({ retryAfter: retryAfterOf(response) });
+        return yield* new RateLimited({
+          retryAfter: yield* retryAfter(
+            response.headers["retry-after"],
+            DEFAULT_RETRY_AFTER
+          ),
+        });
       }
       if (response.status >= 300) {
         return yield* new Transient({

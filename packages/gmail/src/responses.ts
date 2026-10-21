@@ -1,4 +1,5 @@
 import { RateLimited, Transient } from "@avazal/google-sync/errors";
+import { retryAfter as retryAfterHeader } from "@avazal/google-sync/google-api";
 import { Rejected } from "@avazal/mail/errors";
 import { Clock, Duration, Effect, Option, Schema } from "effect";
 import { ErrorBody } from "./wire";
@@ -17,7 +18,6 @@ const decodeError = Schema.decodeUnknownOption(Schema.parseJson(ErrorBody));
 
 const retryAfter = (body: string, header: string | undefined) =>
   Effect.gen(function* () {
-    const now = yield* Clock.currentTimeMillis;
     const stamp = decodeError(body).pipe(
       Option.flatMapNullable(
         ({ error }) => error.message.match(RETRY_AFTER)?.[1]
@@ -25,17 +25,11 @@ const retryAfter = (body: string, header: string | undefined) =>
       Option.map((iso) => Date.parse(iso)),
       Option.filter((at) => !Number.isNaN(at))
     );
-    if (Option.isSome(stamp)) {
-      return Duration.millis(Math.max(0, stamp.value - now));
+    if (Option.isNone(stamp)) {
+      return yield* retryAfterHeader(header, DEFAULT_RETRY);
     }
-    const seconds = Number(header);
-    if (Number.isFinite(seconds) && seconds > 0) {
-      return Duration.seconds(seconds);
-    }
-    const at = header === undefined ? Number.NaN : Date.parse(header);
-    return Number.isNaN(at)
-      ? DEFAULT_RETRY
-      : Duration.millis(Math.max(0, at - now));
+    const now = yield* Clock.currentTimeMillis;
+    return Duration.millis(Math.max(0, stamp.value - now));
   });
 
 const isRateLimit = (status: number, body: string) =>

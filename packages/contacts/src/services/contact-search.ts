@@ -2,8 +2,7 @@ import { Database } from "@avazal/db/client";
 import { ContactSuggestion } from "@avazal/schema/contacts";
 import type { Session } from "@avazal/schema/mail";
 import { Context, Effect, Layer, Schema } from "effect";
-import { rankContacts } from "../domain/search-rank";
-import { searchCandidates } from "../repositories/contacts";
+import { searchContacts } from "../repositories/contacts";
 
 export interface ContactSearchShape {
   readonly search: (
@@ -30,10 +29,10 @@ export const ContactSearchLive = Layer.effect(
         return (
           query === ""
             ? Effect.succeed([])
-            : Effect.promise(() => searchCandidates(db, owner, query)).pipe(
-                Effect.map((candidates) =>
+            : Effect.promise(() => searchContacts(db, owner, query)).pipe(
+                Effect.map((matches) =>
                   decodeSuggestions(
-                    rankContacts(query, candidates).map((match) => ({
+                    matches.map((match) => ({
                       id: match.id,
                       name: match.name ?? match.address,
                       email: match.address,
