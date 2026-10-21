@@ -88,13 +88,14 @@ export const CalendarReadsLive = Layer.effect(
         Effect.gen(function* () {
           const turnedOn = yield* calendars.setSelected(viewer, calendarIds);
           yield* Effect.forEach(
-            turnedOn,
-            ({ accountId, googleId }) =>
-              jobs.enqueue({
-                _tag: "CalendarSync",
+            turnedOn.flatMap(({ accountId, googleId }) =>
+              (["CalendarSync", "RenewCalendarWatch"] as const).map((_tag) => ({
+                _tag,
                 accountId,
                 calendarId: googleId,
-              }),
+              }))
+            ),
+            jobs.enqueue,
             { discard: true }
           );
           return yield* calendars.forViewer(viewer);

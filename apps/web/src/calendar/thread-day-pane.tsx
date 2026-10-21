@@ -1,17 +1,14 @@
 import { browserTimeZone, type LocalDate } from "@avazal/schema/zoned-time";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { allDayOn, dayWindow } from "@/calendar/calendar-layout";
+import { AllDayLane } from "@/calendar/all-day-lane";
+import { allDayOn, dayWindow, HOUR_HEIGHT } from "@/calendar/calendar-layout";
 import {
   calendarEventsQuery,
   calendarsQuery,
 } from "@/calendar/calendar-queries";
-import {
-  AllDayLane,
-  HOUR_HEIGHT,
-  HourGutter,
-  TimedColumn,
-} from "@/calendar/day-column";
+import { HourGutter } from "@/calendar/hour-gutter";
+import { TimedColumn } from "@/calendar/timed-column";
 
 const FIRST_HOUR = 8;
 

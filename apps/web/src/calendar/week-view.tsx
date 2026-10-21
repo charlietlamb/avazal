@@ -1,12 +1,9 @@
 import type { CalendarEventView } from "@avazal/schema/calendar-api";
 import type { LocalDate } from "@avazal/schema/zoned-time";
-import { allDayOn } from "@/calendar/calendar-layout";
-import {
-  AllDayLane,
-  HOUR_HEIGHT,
-  HourGutter,
-  TimedColumn,
-} from "@/calendar/day-column";
+import { AllDayLane } from "@/calendar/all-day-lane";
+import { allDayOn, HOUR_HEIGHT } from "@/calendar/calendar-layout";
+import { HourGutter } from "@/calendar/hour-gutter";
+import { TimedColumn } from "@/calendar/timed-column";
 
 const FIRST_HOUR = 7;
 

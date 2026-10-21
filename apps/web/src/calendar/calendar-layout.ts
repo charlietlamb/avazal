@@ -8,6 +8,8 @@ import {
   zonedInstant,
 } from "@avazal/schema/zoned-time";
 
+export const HOUR_HEIGHT = 44;
+export const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
 const DAY_MINUTES = 24 * 60;
 const MIN_BLOCK_MINUTES = 15;
 const WEEKDAYS = [
@@ -20,6 +22,8 @@ const WEEKDAYS = [
   "saturday",
 ] as const;
 const WEEKDAY_PATTERN = new RegExp(`\\b(${WEEKDAYS.join("|")})\\b`, "i");
+const NEXT_WEEK = /\bnext week\b/i;
+const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
 
 export interface CalendarWindow {
   readonly from: Date;
@@ -72,7 +76,20 @@ export const mentionedDay = (
   }
   const today = localToday(now, timeZone);
   const target = WEEKDAYS.indexOf(name as (typeof WEEKDAYS)[number]);
+  if (NEXT_WEEK.test(text)) {
+    const fromMonday = (day: number) => (day + 6) % 7;
+    return addDays(today, 7 - fromMonday(weekday(today)) + fromMonday(target));
+  }
   return addDays(today, (target - weekday(today) + 7) % 7);
+};
+
+export const localDateFromKey = (key: string): LocalDate | undefined => {
+  if (!DATE_KEY.test(key)) {
+    return;
+  }
+  const [year = 0, month = 0, day = 0] = key.split("-").map(Number);
+  const date = { year, month, day };
+  return localDateKey(addDays(date, 0)) === key ? date : undefined;
 };
 
 export const allDayOn = (event: CalendarEventView, day: LocalDate) => {
@@ -102,6 +119,17 @@ const wallMinutes = (at: Date, window: CalendarWindow) => {
   return hour * 60 + minute;
 };
 
+const wallSpan = (start: Date, end: Date, window: CalendarWindow) => {
+  const from = wallMinutes(start, window);
+  const to = wallMinutes(end, window);
+  const length =
+    (Math.min(+end, +window.to) - Math.max(+start, +window.from)) / 60_000;
+  return {
+    start: from,
+    end: to > from ? to : Math.min(DAY_MINUTES, from + length),
+  };
+};
+
 interface Placed {
   readonly end: number;
   readonly event: CalendarEventView;
@@ -116,8 +144,7 @@ const spans = (events: readonly CalendarEventView[], window: CalendarWindow) =>
         ? [
             {
               event: { ...rest, time },
-              start: wallMinutes(time.start, window),
-              end: wallMinutes(time.end, window),
+              ...wallSpan(time.start, time.end, window),
             },
           ]
         : []

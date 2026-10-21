@@ -4,6 +4,7 @@ import type { CalendarEventView } from "@avazal/schema/calendar-api";
 import {
   allDayOn,
   dayWindow,
+  localDateFromKey,
   mentionedDay,
   timedBlocks,
   weekDays,
@@ -51,6 +52,18 @@ describe("mentionedDay", () => {
       day: 2,
     });
   });
+  test("moves to the following week when the thread says next week", () => {
+    const nextThursday = { year: 2026, month: 11, day: 5 };
+    expect(
+      mentionedDay("Could we do Thursday next week?", wednesday, LONDON)
+    ).toEqual(nextThursday);
+    expect(
+      mentionedDay("Next week, maybe thursday", wednesday, LONDON)
+    ).toEqual(nextThursday);
+    expect(mentionedDay("next week works, monday?", wednesday, LONDON)).toEqual(
+      { year: 2026, month: 11, day: 2 }
+    );
+  });
   test("keeps today when the thread names today and ignores text without a day", () => {
     expect(mentionedDay("Wednesday works", wednesday, LONDON)).toEqual({
       year: 2026,
@@ -75,6 +88,19 @@ describe("dayWindow", () => {
   test("starts weeks on Monday", () => {
     expect(weekDays(THURSDAY)[0]).toEqual({ year: 2026, month: 10, day: 26 });
     expect(weekDays(THURSDAY)).toHaveLength(7);
+  });
+});
+
+describe("localDateFromKey", () => {
+  test("accepts real calendar dates only", () => {
+    expect(localDateFromKey("2026-11-09")).toEqual({
+      year: 2026,
+      month: 11,
+      day: 9,
+    });
+    expect(localDateFromKey("2026-13-40")).toBeUndefined();
+    expect(localDateFromKey("2026-02-30")).toBeUndefined();
+    expect(localDateFromKey("next-week")).toBeUndefined();
   });
 });
 
@@ -114,6 +140,15 @@ describe("timedBlocks", () => {
       ["Red-eye", 22 / 24],
     ]);
     expect(blocks[1]?.height).toBe(2 / 24);
+  });
+  test("keeps a meeting's real length when it spans the repeated hour", () => {
+    const [block] = timedBlocks(
+      [timed("Late sync", "2026-11-01T05:30:00Z", "2026-11-01T06:15:00Z")],
+      { year: 2026, month: 11, day: 1 },
+      NEW_YORK
+    );
+    expect(block?.top).toBe(90 / 1440);
+    expect(block?.height).toBe(45 / 1440);
   });
   test("splits overlapping events into side-by-side lanes", () => {
     const blocks = timedBlocks(

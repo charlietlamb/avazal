@@ -8,15 +8,14 @@ import { EmptyState } from "@avazal/ui/components/empty-state";
 import { SidebarProvider } from "@avazal/ui/components/ui/sidebar-provider";
 import { buttonVariants } from "@avazal/ui/lib/button-variants";
 import { cn } from "@avazal/ui/lib/utils";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { CSSProperties } from "react";
-import { selectCalendars } from "@/calendar/calendar-api";
 import { weekDays, weekWindow } from "@/calendar/calendar-layout";
+import { CalendarList } from "@/calendar/calendar-list";
 import {
   calendarEventsQuery,
   calendarsQuery,
-  refreshCalendarEvents,
 } from "@/calendar/calendar-queries";
 import { WeekView } from "@/calendar/week-view";
 import { MailHomeContext } from "@/components/mail/mail-link";
@@ -41,54 +40,6 @@ const weekTitle = (days: readonly LocalDate[]) => {
         timeZone: "UTC",
       }).format(new Date(Date.UTC(first.year, first.month - 1, first.day)));
 };
-
-function CalendarList() {
-  const queryClient = useQueryClient();
-  const calendars = useQuery(calendarsQuery());
-  const select = useMutation({
-    mutationFn: selectCalendars,
-    onSuccess: (next) => {
-      queryClient.setQueryData(calendarsQuery().queryKey, next);
-      refreshCalendarEvents(queryClient);
-    },
-  });
-  const list = calendars.data ?? [];
-  const toggle = (id: string) =>
-    select.mutate(
-      list
-        .filter((calendar) => (calendar.id === id) !== calendar.selected)
-        .map((calendar) => calendar.id)
-    );
-  return (
-    <ul aria-label="Calendars" className="flex flex-wrap gap-1.5">
-      {list.map((calendar) => (
-        <li key={calendar.id}>
-          <button
-            aria-pressed={calendar.selected}
-            className={cn(
-              "flex h-6 items-center gap-1.5 rounded-sm border border-border px-2 text-[12px] leading-4",
-              calendar.selected
-                ? "bg-selected text-ink"
-                : "text-ink-faint line-through"
-            )}
-            onClick={() => toggle(calendar.id)}
-            type="button"
-          >
-            <span
-              className="size-1.5 rounded-full bg-ink-faint"
-              style={
-                calendar.color === null
-                  ? undefined
-                  : { backgroundColor: calendar.color }
-              }
-            />
-            {calendar.summary}
-          </button>
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 export function CalendarPage({
   start,
