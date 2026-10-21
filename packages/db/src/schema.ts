@@ -26,6 +26,7 @@ import { mailRecipientSuppression } from "./schema/mail/recipient-suppressions";
 import { mailSendingDomain } from "./schema/mail/sending-domains";
 import { mailSyncState } from "./schema/mail/sync-states";
 import { mailThread } from "./schema/mail/threads";
+import { schedulingPreferences } from "./schema/scheduling/preferences";
 
 export { aiSettings } from "./schema/ai/ai-settings";
 export { mailClassification } from "./schema/ai/classifications";
@@ -55,6 +56,7 @@ export { mailRecipientSuppression } from "./schema/mail/recipient-suppressions";
 export { mailSendingDomain } from "./schema/mail/sending-domains";
 export { mailSyncState } from "./schema/mail/sync-states";
 export { mailThread } from "./schema/mail/threads";
+export { schedulingPreferences } from "./schema/scheduling/preferences";
 
 export const schema = {
   account,
@@ -85,4 +87,5 @@ export const schema = {
   aiSettings,
   mailDraft,
   composeDraft,
+  schedulingPreferences,
 };

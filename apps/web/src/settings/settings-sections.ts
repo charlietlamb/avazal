@@ -8,6 +8,12 @@ export const SETTINGS_GROUPS = [
         command: "Edit your profile",
         to: "/settings/profile",
       },
+      {
+        id: "scheduling",
+        label: "Scheduling",
+        command: "Set scheduling preferences",
+        to: "/settings/scheduling",
+      },
     ],
   },
   {

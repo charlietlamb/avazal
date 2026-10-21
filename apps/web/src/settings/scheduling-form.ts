@@ -1,0 +1,114 @@
+import type { TimeZone, Weekday, WeeklyRange } from "@avazal/schema/scheduling";
+
+const HOUR = 60;
+const DAY_END = 24 * HOUR;
+const NEW_RANGE_MINUTES = HOUR;
+
+const RANGE_PROBLEM = "End time must be after the start time";
+
+const pad = (value: number) => String(value).padStart(2, "0");
+
+export const minutesToClock = (minutes: number) =>
+  `${pad(Math.floor(minutes / HOUR))}:${pad(minutes % HOUR)}`;
+
+export const clockToMinutes = (clock: string) => {
+  const [hours = 0, minutes = 0] = clock.split(":").map(Number);
+  return hours * HOUR + minutes;
+};
+
+export const rangesOn = (ranges: readonly WeeklyRange[], day: Weekday) =>
+  ranges
+    .map((range, index) => ({ index, range }))
+    .filter(({ range }) => range.day === day)
+    .sort((a, b) => a.range.start - b.range.start);
+
+export const addRange = (
+  ranges: readonly WeeklyRange[],
+  day: Weekday,
+  first = { start: 9 * HOUR, end: 17 * HOUR }
+): readonly WeeklyRange[] => {
+  const last = rangesOn(ranges, day).at(-1)?.range;
+  const start = last
+    ? Math.min(last.end, DAY_END - NEW_RANGE_MINUTES)
+    : first.start;
+  const end = last ? Math.min(start + NEW_RANGE_MINUTES, DAY_END) : first.end;
+  return [...ranges, { day, start, end } as WeeklyRange];
+};
+
+export const updateRange = (
+  ranges: readonly WeeklyRange[],
+  index: number,
+  change: Partial<Pick<WeeklyRange, "start" | "end">>
+): readonly WeeklyRange[] =>
+  ranges.map((range, at) =>
+    at === index ? ({ ...range, ...change } as WeeklyRange) : range
+  );
+
+export const removeRange = (
+  ranges: readonly WeeklyRange[],
+  index: number
+): readonly WeeklyRange[] => ranges.filter((_, at) => at !== index);
+
+export const rangeProblem = (range: Pick<WeeklyRange, "start" | "end">) =>
+  range.end > range.start ? null : RANGE_PROBLEM;
+
+const DAY_MINUTES = 24 * HOUR;
+
+const unit = (count: number, name: string) =>
+  `${count} ${name}${count === 1 || name !== "day" ? "" : "s"}`;
+
+export const durationLabel = (minutes: number) => {
+  if (minutes === 0) {
+    return "None";
+  }
+  if (minutes >= DAY_MINUTES && minutes % DAY_MINUTES === 0) {
+    return unit(minutes / DAY_MINUTES, "day");
+  }
+  const hours = Math.floor(minutes / HOUR);
+  const rest = minutes % HOUR;
+  return [hours > 0 ? unit(hours, "hr") : "", rest > 0 ? unit(rest, "min") : ""]
+    .filter(Boolean)
+    .join(" ");
+};
+
+export const withValue = (options: readonly number[], value: number) =>
+  options.includes(value) ? options : [...options, value].sort((a, b) => a - b);
+
+export const preferencesProblem = (preferences: {
+  readonly workingHours: readonly WeeklyRange[];
+  readonly focusBlocks: readonly WeeklyRange[];
+}) =>
+  [...preferences.workingHours, ...preferences.focusBlocks]
+    .map(rangeProblem)
+    .find((problem) => problem !== null) ?? null;
+
+export const WEEK: readonly Weekday[] = [
+  "monday",
+  "tuesday",
+  "wednesday",
+  "thursday",
+  "friday",
+  "saturday",
+  "sunday",
+];
+
+export const DAY_LABELS: Record<Weekday, string> = {
+  monday: "Monday",
+  tuesday: "Tuesday",
+  wednesday: "Wednesday",
+  thursday: "Thursday",
+  friday: "Friday",
+  saturday: "Saturday",
+  sunday: "Sunday",
+};
+
+export const MEETING_OPTIONS = [15, 20, 30, 45, 60, 90] as const;
+export const BUFFER_OPTIONS = [0, 5, 10, 15, 30] as const;
+export const NOTICE_OPTIONS = [0, 60, 120, 240, 480, 1440, 2880] as const;
+
+export const timeZoneOptions = (current: TimeZone): readonly TimeZone[] =>
+  [...new Set(["UTC", current, ...Intl.supportedValuesOf("timeZone")])].sort(
+    (a, b) => a.localeCompare(b)
+  ) as TimeZone[];
+
+export const timeZoneLabel = (zone: string) => zone.replaceAll("_", " ");

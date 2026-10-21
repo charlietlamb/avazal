@@ -134,6 +134,7 @@ const program = Effect.gen(function* () {
         instructions: "",
         owner: { email: owner, name: ownerName },
         thread,
+        timeZone: "UTC",
         today,
       });
       const outcome = yield* generateChecked(prompt, {

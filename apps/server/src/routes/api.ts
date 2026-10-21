@@ -59,6 +59,11 @@ import { billingAccount } from "./settings/billing";
 import { listMailboxes, listSenders } from "./settings/mail";
 import { organizationSettings, setAutoJoin } from "./settings/organization";
 import {
+  rememberTimeZone,
+  schedulingPreferences,
+  updateSchedulingPreferences,
+} from "./settings/scheduling";
+import {
   checkSendingDomain,
   requestPermission,
   sendingHealthOverview,
@@ -171,6 +176,16 @@ const OrganizationLive = HttpApiBuilder.group(
       .handle("autoJoin", setAutoJoin)
 );
 
+const SchedulingLive = HttpApiBuilder.group(
+  AvazalApi,
+  "scheduling",
+  (handlers) =>
+    handlers
+      .handle("preferences", schedulingPreferences)
+      .handle("updatePreferences", updateSchedulingPreferences)
+      .handle("rememberTimeZone", rememberTimeZone)
+);
+
 const WebhooksLive = HttpApiBuilder.group(AvazalApi, "webhooks", (handlers) =>
   handlers.handle("gmail", gmailPush)
 );
@@ -191,6 +206,7 @@ const ApiLive = Layer.mergeAll(
         SendingHealthLive,
         OrganizationLive,
         BillingLive,
+        SchedulingLive,
         WebhooksLive
       )
     ),

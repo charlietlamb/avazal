@@ -35,6 +35,7 @@
         "@avazal/ids": "workspace:*",
         "@avazal/jobs": "workspace:*",
         "@avazal/mail": "workspace:*",
+        "@avazal/scheduling": "workspace:*",
         "@avazal/schema": "workspace:*",
         "@effect/platform": "catalog:",
         "@effect/platform-bun": "catalog:",
@@ -56,6 +57,7 @@
       "name": "@avazal/web",
       "version": "0.0.0",
       "dependencies": {
+        "@avazal/scheduling": "workspace:*",
         "@avazal/schema": "workspace:*",
         "@avazal/ui": "workspace:*",
         "@fontsource-variable/fraunces": "catalog:",
@@ -104,6 +106,7 @@
         "@avazal/ids": "workspace:*",
         "@avazal/jobs": "workspace:*",
         "@avazal/mail": "workspace:*",
+        "@avazal/scheduling": "workspace:*",
         "@avazal/schema": "workspace:*",
         "@effect/ai": "catalog:",
         "@effect/ai-anthropic": "catalog:",
@@ -283,7 +286,9 @@
       "name": "@avazal/scheduling",
       "version": "0.0.0",
       "dependencies": {
+        "@avazal/db": "workspace:*",
         "@avazal/schema": "workspace:*",
+        "drizzle-orm": "catalog:",
         "effect": "catalog:",
       },
       "devDependencies": {

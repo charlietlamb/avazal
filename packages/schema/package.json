@@ -22,7 +22,8 @@
     "./send-errors": "./src/send-errors.ts",
     "./sending-health": "./src/sending-health.ts",
     "./zoned-time": "./src/zoned-time.ts",
-    "./billing": "./src/billing.ts"
+    "./billing": "./src/billing.ts",
+    "./scheduling": "./src/scheduling.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",

@@ -50,6 +50,7 @@ export const draftInput = (testCase: DraftCase): DraftInput => {
       instructions: testCase.instructions,
       examples,
       thread,
+      timeZone: "UTC",
       today: testCase.today,
     }),
     sources: {

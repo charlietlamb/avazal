@@ -37,6 +37,7 @@ describe("menuActions", () => {
       ["Go to Customers", null],
       ["Go to Intros", null],
       ["Edit your profile", null],
+      ["Set scheduling preferences", null],
       ["Workspace settings", null],
       ["Invite and manage members", null],
       ["View plan and usage", null],

@@ -4,6 +4,7 @@ import { makeBrandedId } from "@avazal/ids";
 import { latestInbound } from "@avazal/mail/reply";
 import { SendAs } from "@avazal/mail/send-as";
 import { replyAlias } from "@avazal/mail/send-as-domain";
+import { Preferences } from "@avazal/scheduling/preferences";
 import { DraftId, type DraftStatus } from "@avazal/schema/mail-ai";
 import { parseAddress } from "@avazal/schema/recipient";
 import { Clock, Context, Effect, Layer, Option } from "effect";
@@ -46,6 +47,7 @@ export const DraftReplyLive = Layer.effect(
     const box = yield* SecretBox;
     const sendAs = yield* SendAs;
     const billing = yield* Billing;
+    const preferences = yield* Preferences;
     const model = Layer.succeed(DraftModel, yield* DraftModel);
 
     const openText = (sealed: string | null, fallback: string) =>
@@ -111,6 +113,8 @@ export const DraftReplyLive = Layer.effect(
             instructions,
             examples,
             thread,
+            timeZone: (yield* preferences.get(context.userId, Option.none()))
+              .timeZone,
             today: new Date(yield* Clock.currentTimeMillis),
           }),
           {

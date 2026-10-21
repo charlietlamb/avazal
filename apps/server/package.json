@@ -31,6 +31,7 @@
     "@avazal/ids": "workspace:*",
     "@avazal/jobs": "workspace:*",
     "@avazal/mail": "workspace:*",
+    "@avazal/scheduling": "workspace:*",
     "@avazal/schema": "workspace:*",
     "@effect/platform": "catalog:",
     "@effect/platform-bun": "catalog:",

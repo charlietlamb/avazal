@@ -17,6 +17,18 @@ const thread = [
 ];
 
 describe("draftPrompt", () => {
+  test("names today in the user's time zone, not UTC", () => {
+    const prompt = draftPrompt({
+      owner: { email: "olive@acme.test", name: "Olive Owner" },
+      instructions: "",
+      examples: [],
+      thread,
+      today: new Date("2025-10-20T23:30:00.000Z"),
+      timeZone: "Europe/London",
+    });
+    expect(prompt.user).toContain("Today is Tuesday 21 October 2025.");
+  });
+
   test("renders the per-email part in order: instructions, style-only examples, cleaned thread, task", () => {
     const prompt = draftPrompt({
       owner: { email: "olive@acme.test", name: "Olive Owner" },
@@ -30,6 +42,7 @@ describe("draftPrompt", () => {
       ],
       thread,
       today: new Date("2026-10-19T12:00:00.000Z"),
+      timeZone: "UTC",
     });
 
     expect(prompt.system).toBe(DRAFT_SYSTEM);
@@ -62,7 +75,7 @@ describe("draftPrompt", () => {
           "Sign-off: none. End with the last sentence, as the examples do.",
           "Even in a very short reply, pick in words any option the sender asks the owner to choose (which one, keep or drop, coming or not). Whether something is supported, offered, possible or fits the owner's calendar is a fact, not a choice: its gap holds the whole yes or no.",
           "Write in English.",
-          "Today is Monday, 2026-10-19.",
+          "Today is Monday 19 October 2026.",
           "</task>",
         ].join("\n"),
       ].join("\n\n")
@@ -83,12 +96,13 @@ describe("draftPrompt", () => {
         },
       ],
       today: new Date("2026-10-19T12:00:00.000Z"),
+      timeZone: "UTC",
     });
     expect(prompt.user.split("\n\n")).toEqual([
       "<instructions>\nNone.\n</instructions>",
       "<examples>\nNone yet.\n</examples>",
       '<thread>\n<email from="Bo" author="other" date="2026-10-18 09:58 UTC">\nok?\n</email>\n</thread>',
-      "<task>\nWrite Olive's reply to the latest email from Bo.\nLength: two to four sentences.\nEven in a very short reply, pick in words any option the sender asks the owner to choose (which one, keep or drop, coming or not). Whether something is supported, offered, possible or fits the owner's calendar is a fact, not a choice: its gap holds the whole yes or no.\nWrite in the language of the latest email.\nToday is Monday, 2026-10-19.\n</task>",
+      "<task>\nWrite Olive's reply to the latest email from Bo.\nLength: two to four sentences.\nEven in a very short reply, pick in words any option the sender asks the owner to choose (which one, keep or drop, coming or not). Whether something is supported, offered, possible or fits the owner's calendar is a fact, not a choice: its gap holds the whole yes or no.\nWrite in the language of the latest email.\nToday is Monday 19 October 2026.\n</task>",
     ]);
   });
 
@@ -106,6 +120,7 @@ describe("draftPrompt", () => {
         },
       ],
       today: new Date("2026-10-19T12:00:00.000Z"),
+      timeZone: "UTC",
     });
     expect(prompt.user).toContain("\na   b &lt;=&gt; c\n");
   });
@@ -118,6 +133,7 @@ describe("draftPrompt", () => {
         examples: examples.map((text) => ({ text, toSender: true })),
         thread: [{ at: new Date(0), from, fromOwner: false, text: "ok?" }],
         today: new Date("2026-10-19T12:00:00.000Z"),
+        timeZone: "UTC",
       }).user;
       return user
         .slice(user.indexOf("<task>"), user.indexOf("Write in"))

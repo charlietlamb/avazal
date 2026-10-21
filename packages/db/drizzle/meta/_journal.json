@@ -169,6 +169,20 @@
       "when": 1792524129041,
       "tag": "0023_warm_up_off_by_default",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1792579393772,
+      "tag": "0024_scheduling_preferences",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1792580179401,
+      "tag": "0025_user_time_zone",
+      "breakpoints": true
     }
   ]
 }

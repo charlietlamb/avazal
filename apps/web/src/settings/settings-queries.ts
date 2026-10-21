@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { authClient, unwrap } from "@/lib/auth-client";
 import { fetchBillingAccount } from "@/settings/billing-api";
+import { fetchSchedulingPreferences } from "@/settings/scheduling-api";
 import { fetchSendingHealth } from "@/settings/sending-health-api";
 import {
   fetchMailboxes,
@@ -58,5 +59,11 @@ export const sendingHealthQuery = queryOptions({
 export const billingQuery = queryOptions({
   queryKey: ["settings", "billing"],
   queryFn: fetchBillingAccount,
+  meta: INLINE_ERRORS,
+});
+
+export const schedulingPreferencesQuery = queryOptions({
+  queryKey: ["settings", "scheduling"],
+  queryFn: fetchSchedulingPreferences,
   meta: INLINE_ERRORS,
 });

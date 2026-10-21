@@ -18,6 +18,7 @@ export interface PromptInput {
   readonly instructions: string;
   readonly owner: { readonly email: string; readonly name: string };
   readonly thread: readonly PromptMessage[];
+  readonly timeZone: string;
   readonly today: Date;
 }
 
@@ -55,15 +56,6 @@ Return the reply as body, with its gaps.`;
 const MAX_WORDS = 250;
 const LENGTH_FLOOR = 0.6;
 const LENGTH_CEILING = 1.8;
-const WEEKDAYS = [
-  "Sunday",
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-];
 
 const firstName = (name: string) => name.split(" ")[0] ?? name;
 
@@ -107,8 +99,16 @@ const renderExamples = (examples: readonly Example[], ownerName: string) =>
         ),
       ].join("\n");
 
-const isoDay = (at: Date) =>
-  `${WEEKDAYS[at.getUTCDay()]}, ${at.toISOString().slice(0, 10)}`;
+const localDay = (at: Date, timeZone: string) =>
+  new Intl.DateTimeFormat("en-GB", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone,
+  })
+    .format(at)
+    .replace(",", "");
 
 export const draftPrompt = (input: PromptInput): DraftPrompt => {
   const latest = input.thread.findLast((message) => !message.fromOwner);
@@ -126,7 +126,7 @@ export const draftPrompt = (input: PromptInput): DraftPrompt => {
         ...styleLines(replyStyle(input.examples), sender),
         DECISIONS,
         `Write in ${detectLanguage(latest?.text ?? "")}.`,
-        `Today is ${isoDay(input.today)}.`,
+        `Today is ${localDay(input.today, input.timeZone)}.`,
         "</task>",
       ].join("\n"),
     ].join("\n\n"),
