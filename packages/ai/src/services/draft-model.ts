@@ -1,4 +1,5 @@
 import { Draft } from "@avazal/schema/mail-ai";
+import { MeetingRequest } from "@avazal/schema/meeting";
 import { LanguageModel } from "@effect/ai";
 import { AnthropicClient, AnthropicLanguageModel } from "@effect/ai-anthropic";
 import {
@@ -35,6 +36,9 @@ export interface DraftGeneration {
 }
 
 export interface DraftModelShape {
+  readonly extractMeeting: (
+    prompt: DraftPrompt
+  ) => Effect.Effect<MeetingRequest, DraftModelError>;
   readonly generate: (
     prompt: DraftPrompt
   ) => Effect.Effect<DraftGeneration, DraftModelError>;
@@ -71,16 +75,34 @@ const makeDraftModel = Effect.gen(function* () {
   );
   const language = yield* AnthropicLanguageModel.make({ model });
 
-  const generate = (prompt: DraftPrompt) =>
+  const structured = <A, I extends Record<string, unknown>>(
+    prompt: DraftPrompt,
+    schema: Schema.Schema<A, I>,
+    objectName: string
+  ) =>
     LanguageModel.generateObject({
       prompt: [
         { role: "system", content: prompt.system },
         { role: "user", content: prompt.user },
       ],
-      schema: Draft,
-      objectName: "draft",
+      schema,
+      objectName,
     }).pipe(
       Effect.provideService(LanguageModel.LanguageModel, language),
+      Effect.mapError(
+        (error): DraftModelError =>
+          error._tag === "MalformedOutput"
+            ? new DraftMalformed({
+                model,
+                reason: error.description ?? "malformed output",
+              })
+            : new DraftModelFailed({ reason: error._tag })
+      ),
+      Effect.annotateLogs({ model })
+    );
+
+  const generate = (prompt: DraftPrompt) =>
+    structured(prompt, Draft, "draft").pipe(
       Effect.map(
         (response): DraftGeneration => ({
           draft: response.value,
@@ -91,20 +113,16 @@ const makeDraftModel = Effect.gen(function* () {
           },
         })
       ),
-      Effect.mapError(
-        (error): DraftModelError =>
-          error._tag === "MalformedOutput"
-            ? new DraftMalformed({
-                model,
-                reason: error.description ?? "malformed output",
-              })
-            : new DraftModelFailed({ reason: error._tag })
-      ),
-      Effect.withSpan("DraftModel.generate"),
-      Effect.annotateLogs({ model })
+      Effect.withSpan("DraftModel.generate")
     );
 
-  return DraftModel.of({ generate });
+  const extractMeeting = (prompt: DraftPrompt) =>
+    structured(prompt, MeetingRequest, "meeting_request").pipe(
+      Effect.map((response) => response.value),
+      Effect.withSpan("DraftModel.extractMeeting")
+    );
+
+  return DraftModel.of({ extractMeeting, generate });
 });
 
 export const DraftModelLive = Layer.effect(DraftModel, makeDraftModel).pipe(

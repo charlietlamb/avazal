@@ -121,6 +121,7 @@ export const DraftReplyLive = Layer.effect(
             today: new Date(yield* Clock.currentTimeMillis),
           }),
           {
+            offeredTimes: [],
             ownerName: context.owner.name,
             ownerStatements: [
               instructions,
@@ -144,6 +145,7 @@ export const DraftReplyLive = Layer.effect(
           threadId: context.threadId,
           messageId: decision.messageId,
           status: statusOf(outcome),
+          proposedSlots: null,
           model: outcome.model,
           inputTokens: outcome.usage.inputTokens,
           outputTokens: outcome.usage.outputTokens,

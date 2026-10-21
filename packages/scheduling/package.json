@@ -9,6 +9,7 @@
     "./interval": "./src/domain/interval.ts",
     "./rank-slots": "./src/domain/rank-slots.ts",
     "./scheduling-rules": "./src/domain/scheduling-rules.ts",
+    "./slot-label": "./src/domain/slot-label.ts",
     "./weekly-range": "./src/domain/weekly-range.ts",
     "./default-preferences": "./src/domain/default-preferences.ts",
     "./preferences": "./src/preferences.ts",

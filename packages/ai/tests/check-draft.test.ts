@@ -4,6 +4,7 @@ import { Either } from "effect";
 import { type CheckSources, checkDraft } from "../src/domain/check-draft";
 
 const sources: CheckSources = {
+  offeredTimes: [],
   ownerName: "Olive Owner",
   ownerStatements: ["Tell them Thursday works for me."],
   signature: "Olive Owner\nFounder, Acme Robotics\n+44 20 7946 0958",
@@ -134,5 +135,44 @@ describe("checkDraft", () => {
         )
       )
     ).toBe(true);
+  });
+});
+
+describe("checkDraft with proposed slots", () => {
+  const offered: CheckSources = {
+    ownerName: "Olive Owner",
+    ownerStatements: [],
+    signature: null,
+    texts: ["Can the 4 of us find 30 minutes next week?"],
+    offeredTimes: [
+      "Tue 27 Oct 3pm GMT / 11am EDT",
+      "Thu 29 Oct 10am GMT / 6am EDT",
+    ],
+  };
+  const ruleWith = (body: string) =>
+    Either.match(checkDraft(new Draft({ body, gaps: [] }), offered), {
+      onLeft: (failure) => failure.rule,
+      onRight: () => "ok",
+    });
+
+  test("allows exactly the offered times", () => {
+    expect(
+      ruleWith(
+        "Happy to. Would Tue 27 Oct 3pm GMT / 11am EDT or Thu 29 Oct 10am GMT / 6am EDT work?\n\nOlive"
+      )
+    ).toBe("ok");
+    expect(ruleWith("I'm free Tuesday at 3pm.\n\nOlive")).toBe("ok");
+  });
+
+  test("rejects a day that was not offered", () => {
+    expect(ruleWith("I'm free Wednesday.\n\nOlive")).toBe(
+      "assumed_availability"
+    );
+  });
+
+  test("rejects a time that was not offered", () => {
+    expect(ruleWith("How about Tuesday at 4pm?\n\nOlive")).toBe(
+      "assumed_availability"
+    );
   });
 });

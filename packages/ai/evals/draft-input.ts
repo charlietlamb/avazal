@@ -54,6 +54,7 @@ export const draftInput = (testCase: DraftCase): DraftInput => {
       today: testCase.today,
     }),
     sources: {
+      offeredTimes: [],
       ownerName: owner.name,
       ownerStatements: [
         testCase.instructions,

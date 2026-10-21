@@ -138,6 +138,7 @@ const program = Effect.gen(function* () {
         today,
       });
       const outcome = yield* generateChecked(prompt, {
+        offeredTimes: [],
         ownerName,
         ownerStatements: thread
           .filter((message) => message.fromOwner)

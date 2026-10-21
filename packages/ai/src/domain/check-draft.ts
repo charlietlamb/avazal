@@ -45,6 +45,7 @@ export const MALFORMED_FEEDBACK =
   "its gaps did not match its {{gap:N}} tokens. Every token needs exactly one gaps entry with the same id, and every entry needs exactly one token";
 
 export interface CheckSources {
+  readonly offeredTimes: readonly string[];
   readonly ownerName: string;
   readonly ownerStatements: readonly string[];
   readonly signature: string | null;
@@ -64,6 +65,7 @@ const AVAILABILITY = new RegExp(
   `\\b(?:i can (?:make|do)|i'm free|i am free|i'm available|i am available)\\b[^.\\n]{0,30}?\\b(${DAY})\\b|\\b(${DAY})\\b[^.\\n]{0,30}\\bworks\\b`,
   "gi"
 );
+const TIME_OF_DAY = /\b(\d{1,2}(?::\d{2})?)\s?(am|pm)\b/gi;
 const DEFERRAL =
   /\b(?:i['’]ll|i will|we['’]ll|we will)\s+(?:confirm|let you know|follow up|get back to you|circle back|keep you posted|update you|(?:send|share|get) (?:it|this|these|them|that)(?: over| through| across)?(?: to you)? (?:by|before))\b/i;
 
@@ -147,9 +149,29 @@ const availableDays = (text: string) =>
     (match[1] ?? match[2] ?? "").toLowerCase().slice(0, DAY_KEY_LENGTH)
   );
 
+const DAY_NAME =
+  /\b(?:mon|tue|wed|thu|fri|sat|sun|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/gi;
+
+const offeredDays = (label: string) =>
+  (label.match(DAY_NAME) ?? []).map((day) =>
+    day.toLowerCase().slice(0, DAY_KEY_LENGTH)
+  );
+
+const timesOfDay = (text: string) =>
+  [...text.matchAll(TIME_OF_DAY)].map(([, clock, half]) =>
+    `${clock}${half}`.toLowerCase()
+  );
+
 const assumesAvailability = (body: string, sources: CheckSources) => {
-  const stated = new Set(sources.ownerStatements.flatMap(availableDays));
-  return availableDays(body).some((day) => !stated.has(day));
+  const stated = new Set([
+    ...sources.ownerStatements.flatMap(availableDays),
+    ...sources.offeredTimes.flatMap(offeredDays),
+  ]);
+  const offered = new Set(sources.offeredTimes.flatMap(timesOfDay));
+  return (
+    availableDays(body).some((day) => !stated.has(day)) ||
+    (offered.size > 0 && timesOfDay(body).some((time) => !offered.has(time)))
+  );
 };
 
 const RULES: readonly {
@@ -185,7 +207,9 @@ export const checkDraft = (
   sources: CheckSources
 ): Either.Either<Draft, DraftRejected> => {
   const body = draft.body.replace(GAP_TOKEN, " ");
-  const corpus = sources.texts.join("\n").toLowerCase();
+  const corpus = [...sources.texts, ...sources.offeredTimes]
+    .join("\n")
+    .toLowerCase();
   const broken = RULES.find(({ breaks }) => breaks(body, sources, corpus));
   return broken === undefined
     ? Either.right(draft)
