@@ -1,6 +1,6 @@
 import { GmailFake } from "@avazal/gmail-fake";
 import { Effect } from "effect";
-import { PeopleSync } from "../src/services/people-resource";
+import { PeopleSync } from "../src/services/people-sync";
 import { connectPeople, runPeople } from "../tests/people-harness";
 
 const ENTRIES = 5000;

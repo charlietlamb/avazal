@@ -47,12 +47,7 @@ export interface PeopleProfile {
   readonly title: string | null;
 }
 
-export interface EnrichedFields {
-  readonly company: string | null;
-  readonly name: string | null;
-  readonly photoUrl: string | null;
-  readonly title: string | null;
-}
+export type EnrichedFields = Omit<PeopleProfile, "emails">;
 
 const firstOf = (
   profiles: readonly PeopleProfile[],
@@ -77,9 +72,10 @@ const present = (value: string | undefined) =>
 export const personChange = (person: GooglePerson): PersonChange => {
   const emails = [
     ...new Set(
-      (person.emailAddresses ?? []).flatMap(({ value }) =>
-        present(value) === null ? [] : [normalizeAddress(value ?? "")]
-      )
+      (person.emailAddresses ?? []).flatMap(({ value }) => {
+        const email = present(value);
+        return email === null ? [] : [normalizeAddress(email)];
+      })
     ),
   ];
   if (person.metadata?.deleted || emails.length === 0) {

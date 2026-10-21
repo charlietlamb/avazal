@@ -10,7 +10,7 @@ import { GmailFake } from "@avazal/gmail-fake";
 import { hasCapability } from "@avazal/schema/deliverability";
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";
-import { PeopleSync } from "../src/services/people-resource";
+import { PeopleSync } from "../src/services/people-sync";
 import { connectPeople, runPeople as run } from "./people-harness";
 import type { Mailbox } from "./seed";
 

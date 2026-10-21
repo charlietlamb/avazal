@@ -1,6 +1,10 @@
-import { calendarEvent, contactInteraction } from "@avazal/db/schema";
+import {
+  calendarCalendar,
+  calendarEvent,
+  contactInteraction,
+} from "@avazal/db/schema";
 import { Attendee } from "@avazal/schema/calendar";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { Schema } from "effect";
 import type { ObservedInteraction } from "../domain/derive-contact";
 import type { Meeting } from "../domain/interaction";
@@ -10,13 +14,17 @@ const decodeAttendees = Schema.decodeUnknownSync(Schema.Array(Attendee));
 
 const sourcePrefix = (accountId: string) => `cal:${accountId}:`;
 
+export const meetingSourceId = sql<string>`'cal:' || ${calendarEvent.accountId} || ':' || ${calendarEvent.googleId}`;
+
 export const meetingsOf = async (
   db: Db,
   accountId: string
 ): Promise<readonly Meeting[]> => {
+  /* An event on several calendars counts once, read from the primary
+     calendar's copy, where the user is `self`. */
   const rows = await db
-    .select({
-      googleId: calendarEvent.googleId,
+    .selectDistinctOn([calendarEvent.googleId], {
+      id: meetingSourceId,
       startsAt: calendarEvent.startsAt,
       startDate: calendarEvent.startDate,
       attendees: calendarEvent.attendees,
@@ -24,16 +32,19 @@ export const meetingsOf = async (
       private: calendarEvent.private,
     })
     .from(calendarEvent)
+    .innerJoin(
+      calendarCalendar,
+      eq(calendarCalendar.id, calendarEvent.calendarId)
+    )
     .where(
       and(
         eq(calendarEvent.accountId, accountId),
         eq(calendarEvent.kind, "default")
       )
-    );
-  // An event shared by two calendars arrives once per calendar.
-  const unique = [...new Map(rows.map((row) => [row.googleId, row])).values()];
-  return unique.map((row) => ({
-    id: `${sourcePrefix(accountId)}${row.googleId}`,
+    )
+    .orderBy(calendarEvent.googleId, desc(calendarCalendar.primary));
+  return rows.map((row) => ({
+    id: row.id,
     at: row.startsAt ?? new Date(`${row.startDate}T00:00:00Z`),
     attendees: decodeAttendees(row.attendees),
     organizer: row.organizer,
@@ -71,19 +82,17 @@ export const replaceMeetings = async (
     })
     .from(contactInteraction)
     .where(scope);
-  const wanted = new Set(
-    observed.map((entry) =>
-      meetingKey({ ...entry.interaction, displayName: entry.displayName })
-    )
+  const wanted = new Map(
+    observed.map((entry) => [
+      meetingKey({ ...entry.interaction, displayName: entry.displayName }),
+      entry,
+    ])
   );
   const kept = new Set(existing.map(meetingKey));
   const stale = existing.filter((row) => !wanted.has(meetingKey(row)));
-  const fresh = observed.filter(
-    (entry) =>
-      !kept.has(
-        meetingKey({ ...entry.interaction, displayName: entry.displayName })
-      )
-  );
+  const fresh = [...wanted]
+    .filter(([key]) => !kept.has(key))
+    .map(([, entry]) => entry);
   if (stale.length > 0) {
     await db.delete(contactInteraction).where(
       and(

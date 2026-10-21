@@ -32,7 +32,7 @@ const RATE_LIMIT_REASONS = new Set([
   "userRateLimitExceeded",
 ]);
 
-// otherContacts only accepts names, emailAddresses, phoneNumbers and photos.
+/* otherContacts only accepts names, emailAddresses, phoneNumbers and photos. */
 const ENDPOINTS: Record<
   PeopleSource,
   { readonly path: string; readonly mask: Record<string, string> }

@@ -14,9 +14,10 @@ import type {
   ContactSummary,
 } from "@avazal/schema/contacts";
 import type { Session } from "@avazal/schema/mail";
-import { and, desc, eq, inArray, lte, type SQL, sql } from "drizzle-orm";
-import { asStrength, strengthRank } from "./contacts";
+import { and, desc, eq, inArray, lte, sql } from "drizzle-orm";
+import { asStrength, lastInteractionAt, strengthRank } from "./contacts";
 import type { Db } from "./interactions";
+import { meetingSourceId } from "./meetings";
 
 const RECENT = 5;
 
@@ -25,8 +26,6 @@ const ownedBy = (owner: Session) =>
     eq(contact.organizationId, owner.organizationId),
     eq(contact.userId, owner.userId)
   );
-
-const lastInteraction = sql`greatest(${contact.lastEmailedAt}, ${contact.lastMetAt})`;
 
 const summaryColumns = {
   id: contact.id,
@@ -37,9 +36,7 @@ const summaryColumns = {
   title: contact.title,
   strength: contact.strength,
   pinned: contact.pinned,
-  lastInteractionAt: lastInteraction.mapWith(
-    contact.lastEmailedAt
-  ) as SQL<Date | null>,
+  lastInteractionAt: lastInteractionAt(),
 };
 
 interface SummaryRow {
@@ -68,7 +65,7 @@ export const listContacts = async (
     .orderBy(
       desc(contact.pinned),
       strengthRank(contact.strength),
-      sql`${lastInteraction} desc nulls last`,
+      sql`${lastInteractionAt()} desc nulls last`,
       contact.id
     )
     .limit(limit);
@@ -107,10 +104,7 @@ const recentMeetings = async (
       title: calendarEvent.title,
     })
     .from(contactInteraction)
-    .leftJoin(
-      calendarEvent,
-      sql`${contactInteraction.sourceId} = 'cal:' || ${calendarEvent.accountId} || ':' || ${calendarEvent.googleId}`
-    )
+    .leftJoin(calendarEvent, eq(contactInteraction.sourceId, meetingSourceId))
     .where(
       and(
         eq(contactInteraction.organizationId, owner.organizationId),

@@ -25,9 +25,8 @@ export const historyOf = async (
       )
     )
     .orderBy(asc(contactInteraction.at));
-  const history = new Map<string, ObservedInteraction[]>();
-  for (const row of rows) {
-    const interaction = decodeInteraction({
+  const entries = rows.map((row) => ({
+    interaction: decodeInteraction({
       _tag: row.kind,
       at: row.at,
       address: row.address,
@@ -36,16 +35,11 @@ export const historyOf = async (
       ...(row.latencyMinutes === null
         ? {}
         : { latencyMinutes: row.latencyMinutes }),
-    });
-    const entry = { interaction, bulk: row.bulk, displayName: row.displayName };
-    const list = history.get(row.address);
-    if (list) {
-      list.push(entry);
-    } else {
-      history.set(row.address, [entry]);
-    }
-  }
-  return history;
+    }),
+    bulk: row.bulk,
+    displayName: row.displayName,
+  }));
+  return Map.groupBy(entries, (entry) => entry.interaction.address);
 };
 
 export const accountHasHistory = async (
