@@ -10,6 +10,7 @@
     "./calendar-provider": "./src/ports/calendar-provider.ts",
     "./calendars": "./src/repositories/calendars.ts",
     "./calendar-events": "./src/repositories/events.ts",
+    "./event-time-columns": "./src/repositories/event-time-columns.ts",
     "./google-calendar": "./src/services/google-calendar.ts",
     "./calendar-sync": "./src/services/calendar-sync.ts",
     "./calendar-jobs": "./src/services/calendar-jobs.ts",

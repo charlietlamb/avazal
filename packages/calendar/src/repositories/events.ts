@@ -8,25 +8,23 @@ import type { SyncBatch } from "@avazal/google-sync/sync-resource";
 import { makeId } from "@avazal/ids";
 import { MAIL_EVENTS_CHANNEL } from "@avazal/mail/event-log";
 import { viewerAccountIds } from "@avazal/mail/viewer";
-import {
-  CalendarDate,
-  type EventKind,
-  type EventStatus,
-} from "@avazal/schema/calendar";
+import type { EventStatus } from "@avazal/schema/calendar";
 import type { CalendarEventView } from "@avazal/schema/calendar-api";
 import type { Session } from "@avazal/schema/mail";
 import { and, count, eq, gt, inArray, lt, or, sql } from "drizzle-orm";
 import { Context, Effect, Layer, Option } from "effect";
-import type {
-  CalendarEvent,
-  CalendarEventChange,
-} from "../domain/calendar-event";
+import type { CalendarEventChange } from "../domain/calendar-event";
 import {
   type CalendarCursor,
   calendarSyncRow,
   encodeCursor,
   type StoredCalendar,
 } from "./calendars";
+import {
+  storedEventKind,
+  storedEventTime,
+  storedEventTimeColumns,
+} from "./event-time-columns";
 
 export type EventBatch = SyncBatch<
   CalendarCursor,
@@ -57,49 +55,25 @@ export class CalendarEvents extends Context.Tag(
   "@avazal/calendar/CalendarEvents"
 )<CalendarEvents, CalendarEventsShape>() {}
 
-const timeColumns = ({ time }: CalendarEvent) =>
-  time._tag === "Timed"
-    ? {
-        timeKind: "Timed" as const,
-        startsAt: time.start,
-        endsAt: time.end,
-        timeZone: time.timeZone,
-        startDate: null,
-        endDate: null,
-      }
-    : {
-        timeKind: "AllDay" as const,
-        startsAt: null,
-        endsAt: null,
-        timeZone: null,
-        startDate: time.startDate,
-        endDate: time.endDate,
-      };
-
 type EventRow = typeof calendarEvent.$inferSelect;
 
-const toView = (row: EventRow): CalendarEventView => ({
-  id: row.id,
-  calendarId: row.calendarId,
-  title: row.title,
-  time:
-    row.timeKind === "Timed"
-      ? {
-          _tag: "Timed",
-          start: row.startsAt ?? new Date(0),
-          end: row.endsAt ?? new Date(0),
-          timeZone: row.timeZone ?? "UTC",
-        }
-      : {
-          _tag: "AllDay",
-          startDate: CalendarDate.make(row.startDate ?? ""),
-          endDate: CalendarDate.make(row.endDate ?? ""),
+const toView = (row: EventRow): CalendarEventView[] => {
+  const time = storedEventTime(row);
+  return time
+    ? [
+        {
+          id: row.id,
+          calendarId: row.calendarId,
+          title: row.title,
+          time,
+          kind: storedEventKind(row.kind),
+          availability: row.availability,
+          status: row.status as EventStatus,
+          meetingLink: row.meetingLink,
         },
-  kind: row.kind as EventKind,
-  availability: row.availability,
-  status: row.status as EventStatus,
-  meetingLink: row.meetingLink,
-});
+      ]
+    : [];
+};
 
 const UPDATED_COLUMNS = [
   "etag",
@@ -159,7 +133,7 @@ export const CalendarEventsLive = Layer.effect(
                       calendarId: calendar.id,
                       googleId: event.googleId,
                       etag: event.etag,
-                      ...timeColumns(event),
+                      ...storedEventTimeColumns(event.time),
                       kind: event.kind,
                       availability: event.availability,
                       status: event.status,
@@ -241,7 +215,7 @@ export const CalendarEventsLive = Layer.effect(
               )
             )
         ).pipe(
-          Effect.map((rows) => rows.map(({ event }) => toView(event))),
+          Effect.map((rows) => rows.flatMap(({ event }) => toView(event))),
           Effect.withSpan("CalendarEvents.between")
         ),
       count: (calendarId) =>

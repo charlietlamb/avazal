@@ -1,13 +1,14 @@
+import { localMidnight } from "@avazal/calendar/event-time";
 import { Database } from "@avazal/db/client";
-import { CalendarDate } from "@avazal/schema/calendar";
 import type { ProposedSlot } from "@avazal/schema/mail-ai";
 import type { MeetingRequest, ProposedSlots } from "@avazal/schema/meeting";
 import type { SlotRequest, TimeZone } from "@avazal/schema/scheduling";
+import { addDays, parseLocalDate } from "@avazal/schema/zoned-time";
 import { Context, DateTime, Effect, Layer, Option } from "effect";
-import { localMidnight } from "../domain/busy";
 import { DAY, MINUTE } from "../domain/interval";
 import { slotLabel } from "../domain/slot-label";
 import { takenSlots } from "../domain/taken-slots";
+import { instantAt } from "../domain/weekly-range";
 import {
   calendarAccount,
   readGmailAccounts,
@@ -33,16 +34,14 @@ export class Proposals extends Context.Tag("@avazal/scheduling/Proposals")<
   ProposalsShape
 >() {}
 
-const nextDay = (date: CalendarDate) =>
-  CalendarDate.make(
-    new Date(Date.parse(`${date}T00:00:00Z`) + DAY).toISOString().slice(0, 10)
-  );
-
 const windowOf = ({ from, to }: MeetingRequest["window"], zone: TimeZone) => {
   const start = localMidnight(from, zone);
   return {
     start,
-    end: Math.min(localMidnight(nextDay(to), zone), start + MAX_DAYS * DAY),
+    end: Math.min(
+      instantAt(addDays(parseLocalDate(to), 1), 0, zone),
+      start + MAX_DAYS * DAY
+    ),
   };
 };
 
