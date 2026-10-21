@@ -8,7 +8,7 @@
     "./find-free-slots": "./src/domain/find-free-slots.ts",
     "./interval": "./src/domain/interval.ts",
     "./rank-slots": "./src/domain/rank-slots.ts",
-    "./slot-request": "./src/domain/slot-request.ts",
+    "./scheduling-rules": "./src/domain/scheduling-rules.ts",
     "./weekly-range": "./src/domain/weekly-range.ts",
     "./default-preferences": "./src/domain/default-preferences.ts",
     "./preferences": "./src/preferences.ts",

@@ -48,6 +48,8 @@ export type WeeklyRange = typeof WeeklyRange.Type;
 
 const WeeklyRanges = Schema.Array(WeeklyRange);
 
+const MeetingMinutes = Schema.Int.pipe(Schema.between(5, 8 * 60));
+
 export const HoldVisibility = Schema.Literal("free", "busy");
 export type HoldVisibility = typeof HoldVisibility.Type;
 
@@ -55,7 +57,7 @@ export const SchedulingPreferences = Schema.Struct({
   timeZone: TimeZone,
   workingHours: WeeklyRanges,
   focusBlocks: WeeklyRanges,
-  meetingMinutes: Schema.Int.pipe(Schema.between(5, 8 * 60)),
+  meetingMinutes: MeetingMinutes,
   bufferMinutes: Schema.Int.pipe(Schema.between(0, 4 * 60)),
   minimumNoticeMinutes: Schema.Int.pipe(Schema.between(0, 14 * 24 * 60)),
   holds: HoldVisibility,
@@ -101,7 +103,7 @@ export const SlotRequest = Schema.Struct({
       { message: () => `Ask for ${MAX_WINDOW_DAYS} days or fewer` }
     )
   ),
-  durationMinutes: Schema.Int.pipe(Schema.between(5, 8 * 60)),
+  durationMinutes: MeetingMinutes,
   excludedDays: Schema.optionalWith(Schema.Array(Weekday), {
     default: () => [],
   }),

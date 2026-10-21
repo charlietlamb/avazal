@@ -79,7 +79,9 @@ const FreeBusy = Schema.Struct({
         Schema.Array(Schema.Struct({ start: Schema.Date, end: Schema.Date })),
         { default: () => [] }
       ),
-      errors: Schema.optional(Schema.Array(Schema.Unknown)),
+      errors: Schema.optionalWith(Schema.Array(Schema.Unknown), {
+        default: () => [],
+      }),
     }),
   }),
 });
@@ -245,7 +247,7 @@ export const makeGoogleCalendar = Effect.gen(function* () {
           ({ calendars }) =>
             new Map(
               Object.entries(calendars)
-                .filter(([, entry]) => (entry.errors ?? []).length === 0)
+                .filter(([, entry]) => entry.errors.length === 0)
                 .map(([id, entry]) => [id, entry.busy])
             )
         ),

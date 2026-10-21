@@ -4,6 +4,10 @@ export const MINUTE = 60_000;
 
 export const QUARTER = 15 * MINUTE;
 
+export const HOUR = 60 * MINUTE;
+
+export const DAY = 24 * HOUR;
+
 export const overlaps = (a: Interval, b: Interval) =>
   a.start < b.end && b.start < a.end;
 
@@ -64,6 +68,9 @@ export const subtract = (
     return parts;
   });
 };
+
+export const padded = (intervals: readonly Interval[], by: number) =>
+  intervals.map(({ start, end }) => ({ start: start - by, end: end + by }));
 
 export const covers = (ranges: readonly Interval[], slot: Interval) =>
   ranges.some((range) => range.start <= slot.start && slot.end <= range.end);

@@ -13,16 +13,16 @@ import {
 import type { Interval } from "@avazal/schema/scheduling";
 import { and, eq, gt, gte, lt, lte, ne, or } from "drizzle-orm";
 import { Schema } from "effect";
-import type { CalendarBusySource } from "./domain/busy";
+import type { CalendarBusySource } from "../domain/busy";
+import { DAY } from "../domain/interval";
 
 type Db = typeof Database.Service;
 
-const DAY_MS = 86_400_000;
 const isEventKind = Schema.is(EventKind);
 const connected = ne(mailAccount.status, "Disconnected");
 const isoDate = (millis: number) => new Date(millis).toISOString().slice(0, 10);
 
-export const readOwnAccounts = (db: Db, userId: string) =>
+export const readGmailAccounts = (db: Db, userId: string) =>
   db
     .select({
       id: mailAccount.id,
@@ -38,7 +38,7 @@ export const readOwnAccounts = (db: Db, userId: string) =>
       )
     );
 
-const timeOf = (row: {
+const eventTimeOf = (row: {
   readonly endDate: string | null;
   readonly endsAt: Date | null;
   readonly startDate: string | null;
@@ -63,7 +63,12 @@ const timeOf = (row: {
   return;
 };
 
-export const readLocalBusy = (
+const declinedBySelf = (attendees: unknown) =>
+  (attendees as Attendee[]).some(
+    (attendee) => attendee.self && attendee.responseStatus === "declined"
+  );
+
+export const readCalendarBusy = (
   db: Db,
   userId: string,
   window: Interval
@@ -97,23 +102,20 @@ export const readLocalBusy = (
             gt(calendarEvent.endsAt, new Date(window.start))
           ),
           and(
-            lte(calendarEvent.startDate, isoDate(window.end + DAY_MS)),
-            gte(calendarEvent.endDate, isoDate(window.start - DAY_MS))
+            lte(calendarEvent.startDate, isoDate(window.end + DAY)),
+            gte(calendarEvent.endDate, isoDate(window.start - DAY))
           )
         )
       )
     )
     .then((rows) =>
       rows.flatMap((row) => {
-        const time = timeOf(row);
+        const time = eventTimeOf(row);
         return time
           ? [
               {
                 availability: row.availability,
-                declined: (row.attendees as Attendee[]).some(
-                  (attendee) =>
-                    attendee.self && attendee.responseStatus === "declined"
-                ),
+                declined: declinedBySelf(row.attendees),
                 kind: isEventKind(row.kind) ? row.kind : "default",
                 time,
                 timeZone: row.calendarTimeZone,

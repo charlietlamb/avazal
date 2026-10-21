@@ -26,10 +26,7 @@ import { OrganizationSettingsLive } from "@avazal/auth/organization-settings";
 import { SecretBoxLive } from "@avazal/auth/secret-box";
 import { BillingOff } from "@avazal/billing/billing";
 import { CalendarSync } from "@avazal/calendar/calendar-sync";
-import {
-  CalendarConfig,
-  GoogleCalendarLive,
-} from "@avazal/calendar/google-calendar";
+import { CalendarConfig } from "@avazal/calendar/google-calendar";
 import { ContactJobsLive } from "@avazal/contacts/contact-jobs";
 import { ContactProjectionLive } from "@avazal/contacts/contact-projection";
 import { ContactReadyMessages } from "@avazal/contacts/contact-ready-messages";
@@ -66,11 +63,6 @@ import { RemoteImagesLive } from "@avazal/mail/remote-images";
 import { SendAsLive } from "@avazal/mail/send-as";
 import { TestAttachmentStore } from "@avazal/mail/test-attachment-store";
 import { TestOutboxQueue } from "@avazal/mail/test-outbox-queue";
-import { AvailabilityLive } from "@avazal/scheduling/availability";
-import {
-  NoCalendarTimeZone,
-  PreferencesLive,
-} from "@avazal/scheduling/preferences";
 import { scopesFor } from "@avazal/schema/deliverability";
 import { browserSession, signUp } from "@avazal/testing/auth-session";
 import { TestDatabase } from "@avazal/testing/test-database";
@@ -79,6 +71,7 @@ import { asc, eq } from "drizzle-orm";
 import { Duration, Effect, Layer, Option, Redacted } from "effect";
 import { DevSandbox, type DevSandboxShape } from "../src/dev/dev-sandbox";
 import { MailLive, MailProviderLive, SendChecksLive } from "../src/mail-live";
+import { SchedulingLive } from "../src/scheduling-live";
 import { AiWorkerLive } from "../src/worker/ai-worker-live";
 import { OutboxWorkerLive } from "../src/worker/outbox-worker-live";
 import { MailWorkerLive } from "../src/worker/worker-live";
@@ -216,12 +209,7 @@ const aiServices = (
         draftModel.layer,
         TestAiQueue,
         SecretBoxLive,
-        AvailabilityLive.pipe(
-          Layer.provideMerge(
-            PreferencesLive.pipe(Layer.provide(NoCalendarTimeZone))
-          ),
-          Layer.provide(GoogleCalendarLive)
-        ),
+        SchedulingLive,
         jevLayer
       )
     )

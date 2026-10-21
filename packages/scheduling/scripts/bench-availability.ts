@@ -1,27 +1,28 @@
 import { TimeZone } from "@avazal/schema/scheduling";
 import type { Busy } from "../src/domain/busy";
 import { findFreeSlots } from "../src/domain/find-free-slots";
-import { MINUTE } from "../src/domain/interval";
+import { DAY, MINUTE, QUARTER } from "../src/domain/interval";
 import { rankSlots } from "../src/domain/rank-slots";
+import type { SchedulingRules } from "../src/domain/scheduling-rules";
 import { DEFAULT_WORKING_HOURS } from "../src/domain/weekly-range";
 
 const BUDGET_MS = 5;
 const RUNS = 500;
 const WARMUP = 50;
 const start = Date.parse("2026-11-02T00:00Z");
-const window = { start, end: start + 14 * 24 * 60 * MINUTE };
+const window = { start, end: start + 14 * DAY };
 const weights: Busy["weight"][] = ["hard", "hard", "focus", "hold", "soft"];
 const busy: Busy[] = Array.from({ length: 500 }, (_, index) => {
-  const at = window.start + ((index * 7919) % (14 * 24 * 4)) * 15 * MINUTE;
+  const at = window.start + ((index * 7919) % ((14 * DAY) / QUARTER)) * QUARTER;
   return {
     interval: { start: at, end: at + (15 + (index % 4) * 15) * MINUTE },
     weight: weights[index % weights.length] ?? "hard",
   };
 });
-const rules = {
+const rules: SchedulingRules = {
   bufferMinutes: 10,
   focusBlocks: [],
-  holds: "busy" as const,
+  holds: "busy",
   minimumNoticeMinutes: 240,
   timeZone: TimeZone.make("Europe/London"),
   workingHours: DEFAULT_WORKING_HOURS,

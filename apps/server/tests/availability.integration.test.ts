@@ -1,13 +1,12 @@
 import { expect } from "bun:test";
 import { GmailFake } from "@avazal/gmail-fake";
+import { DAY, HOUR, MINUTE } from "@avazal/scheduling/interval";
 import { it } from "@avazal/testing/effect-test";
 import { Effect } from "effect";
 import { ApiHarness, apiClient } from "./api-client";
 import { connectWithCalendar, signUpWithSession } from "./worker-harness";
 
 const PATH = "/v1/scheduling/suggest";
-const DAY = 86_400_000;
-const HOUR = 3_600_000;
 const COWORKER = "cy@example.com";
 const MISSING_COWORKER = "gone@example.com";
 const EXTERNAL = "zed@other.test";
@@ -92,13 +91,13 @@ it.live(ApiHarness, 60_000)("availability", (it) => {
         for (const slot of slots) {
           const start = Date.parse(slot.start);
           const day = Math.floor((start - monday) / DAY);
-          expect(Date.parse(slot.end) - start).toBe(30 * 60_000);
+          expect(Date.parse(slot.end) - start).toBe(30 * MINUTE);
           expect([0, 4]).toContain(day);
           expect(new Date(start).getUTCHours()).toBeGreaterThanOrEqual(9);
           expect(Date.parse(slot.end)).toBeLessThanOrEqual(at(day, 17));
           const clear =
-            Date.parse(slot.end) <= at(0, 10) - 10 * 60_000 ||
-            start >= at(0, 11) + 10 * 60_000;
+            Date.parse(slot.end) <= at(0, 10) - 10 * MINUTE ||
+            start >= at(0, 11) + 10 * MINUTE;
           expect(day !== 0 || clear).toBe(true);
         }
         expect(

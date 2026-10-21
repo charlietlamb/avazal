@@ -10,7 +10,7 @@ import {
   weekday,
   zonedInstant,
 } from "@avazal/schema/zoned-time";
-import { MINUTE, merge } from "./interval";
+import { DAY, MINUTE, merge } from "./interval";
 
 export const WEEKDAYS = Weekday.literals;
 
@@ -22,13 +22,11 @@ export const DEFAULT_WORKING_HOURS: readonly WeeklyRange[] = WEEKDAYS.slice(
 export const weekdayOf = (at: number, timeZone: string): Weekday =>
   WEEKDAYS[weekday(localDateTime(new Date(at), timeZone))] ?? "sunday";
 
-const at = (date: LocalDate, minutes: number, timeZone: string) =>
+export const instantAt = (date: LocalDate, minutes: number, timeZone: string) =>
   zonedInstant(
     { ...date, hour: Math.floor(minutes / 60), minute: minutes % 60 },
     timeZone
   ).getTime();
-
-const DAY = 24 * 60 * MINUTE;
 
 interface Day {
   readonly date: LocalDate;
@@ -39,10 +37,10 @@ interface Day {
 const localDays = (window: Interval, timeZone: string) => {
   const days: Day[] = [];
   let date: LocalDate = localDateTime(new Date(window.start - DAY), timeZone);
-  let midnight = at(date, 0, timeZone);
+  let midnight = instantAt(date, 0, timeZone);
   while (days.length === 0 || midnight < window.end + DAY) {
     const next = addDays(date, 1);
-    const nextMidnight = at(next, 0, timeZone);
+    const nextMidnight = instantAt(next, 0, timeZone);
     days.push({ date, length: nextMidnight - midnight, midnight });
     date = next;
     midnight = nextMidnight;
@@ -53,7 +51,7 @@ const localDays = (window: Interval, timeZone: string) => {
 const startOf = (day: Day, minutes: number, timeZone: string) =>
   day.length === DAY
     ? day.midnight + minutes * MINUTE
-    : at(day.date, minutes, timeZone);
+    : instantAt(day.date, minutes, timeZone);
 
 const endOf = (day: Day, minutes: number, timeZone: string) => {
   const first = startOf(day, minutes, timeZone);
@@ -85,7 +83,7 @@ export const expandWeekly = (
             start: startOf(day, range.start, timeZone),
             end: endDay
               ? endOf(endDay, range.end, timeZone)
-              : at(addDays(day.date, 1), range.end, timeZone),
+              : instantAt(addDays(day.date, 1), range.end, timeZone),
           };
         });
     })

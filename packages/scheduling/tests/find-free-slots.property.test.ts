@@ -8,12 +8,9 @@ import { localDateTime, weekday } from "@avazal/schema/zoned-time";
 import { FastCheck } from "effect";
 import type { Busy } from "../src/domain/busy";
 import { findFreeSlots } from "../src/domain/find-free-slots";
-import { MINUTE } from "../src/domain/interval";
+import { DAY, MINUTE, QUARTER } from "../src/domain/interval";
 import { WEEKDAYS } from "../src/domain/weekly-range";
 
-const DAYS = WEEKDAYS;
-const QUARTER = 15 * MINUTE;
-const DAY = 24 * 60 * MINUTE;
 const ZONES = [
   "Europe/London",
   "America/New_York",
@@ -27,7 +24,7 @@ const edgeMinute = FastCheck.integer({ min: 0, max: 95 })
   .filter((minute) => minute < 60 || minute >= 180);
 
 const range = FastCheck.record({
-  day: FastCheck.constantFrom(...DAYS),
+  day: FastCheck.constantFrom(...WEEKDAYS),
   start: edgeMinute,
   end: edgeMinute,
 }).filter((candidate) => candidate.start !== candidate.end);
@@ -50,7 +47,7 @@ const scenario = FastCheck.record({
   ),
   days: FastCheck.integer({ min: 1, max: 14 }),
   durationMinutes: FastCheck.constantFrom(15, 30, 45, 60, 90, 120),
-  excludedDays: FastCheck.subarray([...DAYS]),
+  excludedDays: FastCheck.subarray([...WEEKDAYS]),
   focusBlocks: FastCheck.array(range, { maxLength: 3 }),
   holds: FastCheck.constantFrom<"busy" | "free">("busy", "free"),
   minimumNoticeMinutes: FastCheck.integer({ min: 0, max: 32 }).map(
@@ -107,8 +104,8 @@ const inWorkingHours = (
   ranges: readonly WeeklyRange[]
 ) => {
   const local = localDateTime(new Date(at), timeZone);
-  const today = DAYS[weekday(local)];
-  const yesterday = DAYS[(weekday(local) + 6) % 7];
+  const today = WEEKDAYS[weekday(local)];
+  const yesterday = WEEKDAYS[(weekday(local) + 6) % 7];
   const minute = local.hour * 60 + local.minute;
   return ranges.some((candidate) => {
     const overnight = candidate.end <= candidate.start;
