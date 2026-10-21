@@ -32,6 +32,7 @@ import { mailRecipientSuppression } from "./schema/mail/recipient-suppressions";
 import { mailSendingDomain } from "./schema/mail/sending-domains";
 import { googleSyncState } from "./schema/mail/sync-states";
 import { mailThread } from "./schema/mail/threads";
+import { calendarHold } from "./schema/scheduling/holds";
 import { schedulingPreferences } from "./schema/scheduling/preferences";
 
 export { aiSettings } from "./schema/ai/ai-settings";
@@ -72,6 +73,7 @@ export {
   googleSyncState,
 } from "./schema/mail/sync-states";
 export { mailThread } from "./schema/mail/threads";
+export { calendarHold } from "./schema/scheduling/holds";
 export { schedulingPreferences } from "./schema/scheduling/preferences";
 
 export const schema = {
@@ -110,4 +112,5 @@ export const schema = {
   calendarCalendar,
   calendarEvent,
   schedulingPreferences,
+  calendarHold,
 };

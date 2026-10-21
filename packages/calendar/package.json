@@ -13,7 +13,8 @@
     "./google-calendar": "./src/services/google-calendar.ts",
     "./calendar-sync": "./src/services/calendar-sync.ts",
     "./calendar-jobs": "./src/services/calendar-jobs.ts",
-    "./calendar-reads": "./src/services/calendar-reads.ts"
+    "./calendar-reads": "./src/services/calendar-reads.ts",
+    "./calendar-harness": "./tests/calendar-harness.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",

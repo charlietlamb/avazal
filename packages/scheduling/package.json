@@ -16,7 +16,9 @@
     "./preferences": "./src/preferences.ts",
     "./availability": "./src/services/availability.ts",
     "./calendar-time-zone": "./src/calendar-time-zone.ts",
-    "./proposals": "./src/services/proposals.ts"
+    "./proposals": "./src/services/proposals.ts",
+    "./holds": "./src/services/holds.ts",
+    "./hold-seed": "./tests/hold-seed.ts"
   },
   "scripts": {
     "bench:availability": "bun scripts/bench-availability.ts",
@@ -28,11 +30,14 @@
     "@avazal/calendar": "workspace:*",
     "@avazal/contacts": "workspace:*",
     "@avazal/db": "workspace:*",
+    "@avazal/ids": "workspace:*",
     "@avazal/schema": "workspace:*",
-    "effect": "catalog:",
-    "drizzle-orm": "catalog:"
+    "drizzle-orm": "catalog:",
+    "effect": "catalog:"
   },
   "devDependencies": {
+    "@avazal/gmail-fake": "workspace:*",
+    "@avazal/testing": "workspace:*",
     "@types/bun": "catalog:",
     "typescript": "catalog:"
   }

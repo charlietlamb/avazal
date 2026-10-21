@@ -115,7 +115,9 @@ export const makeProposals = ({
                 { start: slot.start.getTime(), end: slot.end.getTime() },
                 (slot.end.getTime() - slot.start.getTime()) / MINUTE,
                 []
-              )
+              ),
+              // Holds are ours; only a real meeting books an offered time.
+              { holds: "free" }
             )
             .pipe(Effect.map(({ slots }) => slots)),
         { concurrency: "unbounded" }

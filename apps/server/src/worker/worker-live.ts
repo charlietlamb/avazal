@@ -10,6 +10,7 @@ import { JobQueue, Outcome } from "@avazal/jobs";
 import { groupOf, MailJob } from "@avazal/mail/jobs";
 import { MailSync } from "@avazal/mail/mail-sync";
 import { Outbox } from "@avazal/mail/outbox";
+import { Holds } from "@avazal/scheduling/holds";
 import { Config, Effect, Layer, Match, Schema } from "effect";
 import { AiWorkerLive } from "./ai-worker-live";
 import { GmailPullConfigLive, GmailPullLive } from "./gmail-pull";
@@ -39,6 +40,7 @@ export const MailWorkerLive = Layer.scopedDiscard(
     const calendarSync = yield* CalendarSync;
     const peopleSync = yield* PeopleSync;
     const proposalChecks = yield* ProposalChecks;
+    const holds = yield* Holds;
 
     const run = (body: string) =>
       Effect.gen(function* () {
@@ -75,12 +77,23 @@ export const MailWorkerLive = Layer.scopedDiscard(
           CalendarSync: ({ accountId, calendarId }) =>
             calendarSync
               .sync(accountId, calendarId, "push")
-              .pipe(Effect.tap(() => proposalChecks.recheck(accountId))),
+              .pipe(
+                Effect.tap(() =>
+                  Effect.all(
+                    [
+                      proposalChecks.recheck(accountId),
+                      holds.reconcile(accountId),
+                    ],
+                    { discard: true }
+                  )
+                )
+              ),
           CalendarBackfill: ({ accountId }) => calendarSync.backfill(accountId),
           RenewCalendarWatch: ({ accountId, calendarId }) =>
             calendarSync.renewWatch(accountId, calendarId),
           ExtendCalendarWindow: () =>
             Effect.asVoid(calendarSync.extendWindows()),
+          ReleaseExpiredHolds: () => Effect.asVoid(holds.expire()),
           CheckSendingDomains: ({ accountId }) =>
             Effect.asVoid(sendingHealth.checkAll(accountId)),
           PullPostmaster: () =>

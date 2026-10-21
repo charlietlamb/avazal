@@ -61,6 +61,7 @@ import {
   listThreads,
   setSenderOverride,
 } from "./mail/threads";
+import { draftHolds, placeHolds } from "./scheduling/holds";
 import { suggestSlots } from "./scheduling/suggest";
 import { billingAccount } from "./settings/billing";
 import { listMailboxes, listSenders } from "./settings/mail";
@@ -193,6 +194,8 @@ const SchedulingLive = HttpApiBuilder.group(
       .handle("updatePreferences", updateSchedulingPreferences)
       .handle("rememberTimeZone", rememberTimeZone)
       .handle("suggest", suggestSlots)
+      .handle("hold", placeHolds)
+      .handle("holds", draftHolds)
 );
 
 const ContactsLive = HttpApiBuilder.group(AvazalApi, "contacts", (handlers) =>

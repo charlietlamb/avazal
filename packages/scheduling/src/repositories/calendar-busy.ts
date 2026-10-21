@@ -2,6 +2,7 @@ import type { Database } from "@avazal/db/client";
 import {
   calendarCalendar,
   calendarEvent,
+  calendarHold,
   mailAccount,
 } from "@avazal/db/schema";
 import {
@@ -11,7 +12,18 @@ import {
   type EventTime,
 } from "@avazal/schema/calendar";
 import type { Interval } from "@avazal/schema/scheduling";
-import { and, eq, gt, gte, lt, lte, ne, or } from "drizzle-orm";
+import {
+  and,
+  eq,
+  gt,
+  gte,
+  inArray,
+  lt,
+  lte,
+  ne,
+  notExists,
+  or,
+} from "drizzle-orm";
 import { Schema } from "effect";
 import type { CalendarBusySource } from "../domain/busy";
 import { DAY } from "../domain/interval";
@@ -68,7 +80,7 @@ const declinedBySelf = (attendees: unknown) =>
     (attendee) => attendee.self && attendee.responseStatus === "declined"
   );
 
-export const readCalendarBusy = (
+const readSyncedBusy = (
   db: Db,
   userId: string,
   window: Interval
@@ -124,3 +136,45 @@ export const readCalendarBusy = (
           : [];
       })
     );
+
+const readUnsyncedHolds = (db: Db, userId: string, window: Interval) =>
+  db
+    .select({ start: calendarHold.slotStart, end: calendarHold.slotEnd })
+    .from(calendarHold)
+    .where(
+      and(
+        eq(calendarHold.userId, userId),
+        inArray(calendarHold.state, ["Requested", "Held"]),
+        lt(calendarHold.slotStart, new Date(window.end)),
+        gt(calendarHold.slotEnd, new Date(window.start)),
+        notExists(
+          db
+            .select({ id: calendarEvent.id })
+            .from(calendarEvent)
+            .where(eq(calendarEvent.holdId, calendarHold.id))
+        )
+      )
+    );
+
+export const readCalendarBusy = async (
+  db: Db,
+  userId: string,
+  window: Interval
+): Promise<CalendarBusySource[]> => {
+  const [synced, holds] = await Promise.all([
+    readSyncedBusy(db, userId, window),
+    readUnsyncedHolds(db, userId, window),
+  ]);
+  return [
+    ...synced,
+    ...holds.map(
+      ({ start, end }): CalendarBusySource => ({
+        availability: "busy",
+        declined: false,
+        kind: "avazalHold",
+        time: { _tag: "Timed", start, end, timeZone: "UTC" },
+        timeZone: "UTC",
+      })
+    ),
+  ];
+};
