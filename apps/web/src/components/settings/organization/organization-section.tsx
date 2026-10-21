@@ -3,7 +3,7 @@ import {
   type OrganizationSettings,
 } from "@avazal/schema/organization";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { WorkspaceLogo } from "@/components/mail/workspace-logo";
+import { darkLogoOf, WorkspaceLogo } from "@/components/mail/workspace-logo";
 import { InlineTextRow } from "@/components/settings/inline-text-row";
 import { DomainJoinRow } from "@/components/settings/organization/domain-join-row";
 import { SettingsGroup } from "@/components/settings/settings-group";
@@ -26,12 +26,14 @@ const PLACEHOLDER_SETTINGS: OrganizationSettings = {
 };
 
 function WorkspaceRows({
+  darkLogo,
   logo,
   manager,
   name,
   onRename,
   slug,
 }: {
+  readonly darkLogo: string | null;
   readonly logo: string | null;
   readonly manager: boolean;
   readonly name: string;
@@ -55,7 +57,14 @@ function WorkspaceRows({
         value={name}
       />
       <SettingsRow
-        control={<WorkspaceLogo logo={logo} name={name} size="lg" />}
+        control={
+          <WorkspaceLogo
+            darkLogo={darkLogo}
+            logo={logo}
+            name={name}
+            size="lg"
+          />
+        }
         description={
           logo
             ? "Found on your company's website."
@@ -97,6 +106,7 @@ export function OrganizationSection() {
         noun="your workspace"
         placeholder={
           <WorkspaceRows
+            darkLogo={null}
             logo={null}
             manager={false}
             name="Workspace"
@@ -108,6 +118,7 @@ export function OrganizationSection() {
       >
         {(workspace) => (
           <WorkspaceRows
+            darkLogo={darkLogoOf(workspace?.metadata)}
             logo={workspace?.logo ?? null}
             manager={manager}
             name={workspace?.name ?? ""}

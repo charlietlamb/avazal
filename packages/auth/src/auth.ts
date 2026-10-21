@@ -137,6 +137,13 @@ const makeAuth = Effect.gen(function* () {
                   update: {
                     logo: brand.logo,
                     name: brand.title ?? workspace.name,
+                    ...(brand.darkLogo
+                      ? {
+                          metadata: JSON.stringify({
+                            darkLogo: brand.darkLogo,
+                          }),
+                        }
+                      : {}),
                   },
                 });
               }),

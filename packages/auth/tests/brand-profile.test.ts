@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   brandableDomain,
-  pickLogo,
+  pickLogos,
   workspaceBrand,
 } from "../src/brand-profile";
 
@@ -13,43 +13,38 @@ const logo = (
   height = width
 ) => ({ url, type, mode, resolution: { width, height } });
 
-describe("pickLogo", () => {
-  test("prefers a square icon over a wordmark", () => {
+describe("pickLogos", () => {
+  test("pairs a light and a dark icon so each theme gets its own", () => {
     expect(
-      pickLogo([
+      pickLogos([
         logo("wordmark", "logo", "light", 90, 24),
-        logo("icon", "icon", "light", 64),
+        logo("light", "icon", "light", 180),
+        logo("dark", "icon", "dark", 180),
       ])
-    ).toBe("icon");
+    ).toEqual({ logo: "light", darkLogo: "dark" });
   });
 
-  test("prefers an icon with its own background, then one for light mode", () => {
+  test("without a pair, uses one icon for both, preferring its own background", () => {
     expect(
-      pickLogo([
-        logo("dark", "icon", "dark", 180),
-        logo("light", "icon", "light", 64),
-        logo("opaque", "icon", "has_opaque_background", 32),
+      pickLogos([
+        logo("light", "icon", "light", 180),
+        logo("opaque", "icon", "has_opaque_background", 64),
       ])
-    ).toBe("opaque");
-    expect(
-      pickLogo([
-        logo("dark", "icon", "dark", 180),
-        logo("light", "icon", "light", 64),
-      ])
-    ).toBe("light");
+    ).toEqual({ logo: "opaque", darkLogo: null });
   });
 
-  test("takes the sharpest of equal icons", () => {
+  test("prefers a square icon over a wordmark, then the sharpest", () => {
     expect(
-      pickLogo([
-        logo("small", "icon", "light", 64),
-        logo("large", "icon", "light", 180),
+      pickLogos([
+        logo("wordmark", "logo", "light", 90, 24),
+        logo("small", "icon", "has_opaque_background", 64),
+        logo("large", "icon", "has_opaque_background", 180),
       ])
-    ).toBe("large");
+    ).toEqual({ logo: "large", darkLogo: null });
   });
 
   test("is null without logos", () => {
-    expect(pickLogo([])).toBeNull();
+    expect(pickLogos([])).toBeNull();
   });
 });
 
@@ -79,7 +74,7 @@ describe("workspaceBrand", () => {
           logos: [logo("icon", "icon", "light", 180)],
         },
       })
-    ).toEqual({ logo: "icon", title: "OpenAI" });
+    ).toEqual({ logo: "icon", darkLogo: null, title: "OpenAI" });
   });
 
   test("is null when the brand has no logo", () => {
