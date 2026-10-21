@@ -1,15 +1,7 @@
 import { describe, expect } from "bun:test";
-import {
-  CalendarHarness,
-  connectAccount,
-} from "@avazal/calendar/calendar-harness";
+import { CalendarHarness } from "@avazal/calendar/calendar-harness";
 import { CalendarProvider } from "@avazal/calendar/calendar-provider";
-import { Database } from "@avazal/db/client";
-import { calendarCalendar, mailAccount } from "@avazal/db/schema";
-import { GmailFake } from "@avazal/gmail-fake";
-import { scopesFor } from "@avazal/schema/deliverability";
 import { it } from "@avazal/testing/effect-test";
-import { eq } from "drizzle-orm";
 import { Effect, Layer, Option, TestClock } from "effect";
 import {
   NoCalendarTimeZone,
@@ -18,7 +10,7 @@ import {
 } from "../src/preferences";
 import { Availability, AvailabilityLive } from "../src/services/availability";
 import { Holds, HoldsLive } from "../src/services/holds";
-import { seedHoldDraft } from "./hold-seed";
+import { seedCalendarDraft } from "./hold-seed";
 
 const NOW = Date.parse("2026-04-15T12:00:00Z");
 const SLOTS = [14, 15, 16].map((hour) => ({
@@ -59,38 +51,7 @@ const test = (
   body: Effect.Effect<void, unknown, Layer.Layer.Success<typeof HoldsHarness>>
 ) => it.effect(name, () => body.pipe(Effect.provide(HoldsHarness)));
 
-const seedDraft = (slug: string) =>
-  Effect.gen(function* () {
-    yield* TestClock.setTime(NOW);
-    const { accountId, organizationId, userId } = yield* connectAccount(slug);
-    const calendarId = (yield* GmailFake).emailAddress;
-    const db = yield* Database;
-    const at = new Date(NOW);
-    yield* Effect.promise(async () => {
-      await db
-        .update(mailAccount)
-        .set({ scope: scopesFor(["calendar"]).join(" ") })
-        .where(eq(mailAccount.id, accountId));
-      await db.insert(calendarCalendar).values({
-        id: `ccal_${slug}`,
-        organizationId,
-        accountId,
-        googleId: calendarId,
-        summary: "Primary",
-        primary: true,
-        timeZone: "UTC",
-        updatedAt: at,
-      });
-    });
-    const draftId = yield* seedHoldDraft({
-      accountId,
-      at,
-      slots: SLOTS,
-      slug,
-      toAddress: calendarId,
-    });
-    return { accountId, calendarId, draftId, userId };
-  });
+const seedDraft = (slug: string) => seedCalendarDraft(slug, NOW, SLOTS);
 
 const liveEvents = (accountId: string, calendarId: string) =>
   Effect.flatMap(CalendarProvider, (google) =>

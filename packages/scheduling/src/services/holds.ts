@@ -1,4 +1,7 @@
-import { CalendarProvider } from "@avazal/calendar/calendar-provider";
+import {
+  CalendarProvider,
+  type EventChanges,
+} from "@avazal/calendar/calendar-provider";
 import { Database } from "@avazal/db/client";
 import {
   calendarCalendar,
@@ -33,6 +36,12 @@ import { Preferences } from "../preferences";
 import { readGmailAccounts } from "../repositories/calendar-busy";
 
 export interface HoldsShape {
+  readonly confirm: (
+    userId: string,
+    draftId: string,
+    slot: ProposedSlot,
+    meeting: EventChanges
+  ) => Effect.Effect<Hold, HoldsUnavailable>;
   readonly expire: () => Effect.Effect<number>;
   readonly forDraft: (
     userId: string,
@@ -212,7 +221,154 @@ export const HoldsLive = Layer.effect(
         Effect.withSpan("Holds.forDraft")
       );
 
+    const placeSlots = (
+      userId: string,
+      draftId: string,
+      draft: Effect.Effect.Success<ReturnType<typeof ownedDraft>>,
+      slots: readonly ProposedSlot[],
+      expiry: HoldExpiry
+    ) =>
+      Effect.gen(function* () {
+        const { accountId, calendarId } = yield* target(userId);
+        const { holds: visibility } = yield* preferences.get(
+          userId,
+          Option.none()
+        );
+        const at = yield* now;
+        const expiresAt = new Date(
+          at.getTime() + Duration.toMillis(EXPIRY[expiry])
+        );
+
+        const place = (slot: ProposedSlot) =>
+          Effect.gen(function* () {
+            const id = yield* makeId("hold");
+            const sameSlot = and(
+              eq(calendarHold.draftId, draftId),
+              eq(calendarHold.slotStart, slot.start)
+            );
+            const [row] = yield* query(async () => {
+              await db
+                .delete(calendarHold)
+                .where(and(sameSlot, inArray(calendarHold.state, FINISHED)));
+              await db
+                .insert(calendarHold)
+                .values({
+                  id,
+                  organizationId: draft.organizationId,
+                  userId,
+                  accountId,
+                  draftId,
+                  threadId: draft.threadId,
+                  calendarId,
+                  slotStart: slot.start,
+                  slotEnd: slot.end,
+                  label: slot.label,
+                  googleEventId: holdEventId(id),
+                  state: "Requested",
+                  expiresAt,
+                  createdAt: at,
+                  updatedAt: at,
+                })
+                .onConflictDoNothing();
+              return db.select().from(calendarHold).where(sameSlot);
+            });
+            if (row === undefined || row.state !== "Requested") {
+              return;
+            }
+            yield* calendar
+              .insertEvent(row.accountId, row.calendarId, {
+                id: row.googleEventId,
+                holdId: row.id,
+                summary: holdTitle(draft.subject),
+                start: row.slotStart,
+                end: row.slotEnd,
+                transparency: visibility === "busy" ? "opaque" : "transparent",
+              })
+              .pipe(
+                Effect.matchEffect({
+                  onFailure: (error) =>
+                    Effect.logWarning("hold insert failed").pipe(
+                      Effect.annotateLogs({
+                        holdId: row.id,
+                        reason: error._tag,
+                      }),
+                      Effect.zipRight(settle(row, "Failed"))
+                    ),
+                  onSuccess: ({ etag }) => settle(row, "Held", { etag }),
+                })
+              );
+          });
+
+        const placed = yield* Effect.forEach(
+          slots,
+          (slot) => Effect.exit(place(slot)),
+          { concurrency: "unbounded" }
+        );
+        yield* Effect.all(placed, { discard: true });
+      });
+
+    const slotRow = (draftId: string, slot: ProposedSlot) =>
+      Effect.map(rowsFor(draftId), (rows) =>
+        rows.find((row) => row.slotStart.getTime() === slot.start.getTime())
+      );
+
+    const isLive = (row: HoldRow) => LIVE.some((state) => state === row.state);
+
+    const confirm: HoldsShape["confirm"] = (userId, draftId, slot, meeting) =>
+      Effect.gen(function* () {
+        const draft = yield* ownedDraft(userId, draftId);
+        const existing = yield* slotRow(draftId, slot);
+        if (existing?.state === "Confirmed") {
+          return toHold(existing);
+        }
+        if (!(existing && isLive(existing))) {
+          yield* placeSlots(userId, draftId, draft, [slot], "1d");
+        }
+        const row = yield* slotRow(draftId, slot);
+        if (row?.state !== "Held" || row.etag === null) {
+          return yield* unavailable("NoCalendar");
+        }
+        const event = { id: row.googleEventId, etag: row.etag };
+        const etag = yield* calendar
+          .patchEvent(row.accountId, row.calendarId, event, {
+            ...meeting,
+            transparency: "opaque",
+            sendUpdates: "all",
+          })
+          .pipe(
+            Effect.map((written) => written.etag),
+            Effect.catchTag("EventChanged", () =>
+              calendar
+                .event(row.accountId, row.calendarId, event.id)
+                .pipe(
+                  Effect.flatMap((current) =>
+                    Option.isSome(current) &&
+                    (current.value.attendees ?? []).length > 0
+                      ? Effect.succeed(current.value.etag ?? null)
+                      : Effect.fail(unavailable("Changed"))
+                  )
+                )
+            ),
+            Effect.mapError((error) =>
+              error._tag === "HoldsUnavailable"
+                ? error
+                : unavailable("NoCalendar")
+            )
+          );
+        yield* settle(row, "Confirmed", { etag });
+        const others = yield* rowsFor(draftId);
+        yield* release(
+          others.filter((other) => other.id !== row.id && isLive(other)),
+          "Released"
+        );
+        return toHold({ ...row, state: "Confirmed", etag });
+      }).pipe(
+        Effect.withSpan("Holds.confirm"),
+        Effect.annotateLogs({ draftId })
+      );
+
     return Holds.of({
+      confirm,
       hold: (userId, draftId, expiry) =>
         Effect.gen(function* () {
           const draft = yield* ownedDraft(userId, draftId);
@@ -223,83 +379,7 @@ export const HoldsLive = Layer.effect(
           if (slots.length === 0) {
             return yield* unavailable("NoTimes");
           }
-          const { accountId, calendarId } = yield* target(userId);
-          const { holds: visibility } = yield* preferences.get(
-            userId,
-            Option.none()
-          );
-          const at = yield* now;
-          const expiresAt = new Date(
-            at.getTime() + Duration.toMillis(EXPIRY[expiry])
-          );
-
-          const place = (slot: ProposedSlot) =>
-            Effect.gen(function* () {
-              const id = yield* makeId("hold");
-              const sameSlot = and(
-                eq(calendarHold.draftId, draftId),
-                eq(calendarHold.slotStart, slot.start)
-              );
-              const [row] = yield* query(async () => {
-                await db
-                  .delete(calendarHold)
-                  .where(and(sameSlot, inArray(calendarHold.state, FINISHED)));
-                await db
-                  .insert(calendarHold)
-                  .values({
-                    id,
-                    organizationId: draft.organizationId,
-                    userId,
-                    accountId,
-                    draftId,
-                    threadId: draft.threadId,
-                    calendarId,
-                    slotStart: slot.start,
-                    slotEnd: slot.end,
-                    label: slot.label,
-                    googleEventId: holdEventId(id),
-                    state: "Requested",
-                    expiresAt,
-                    createdAt: at,
-                    updatedAt: at,
-                  })
-                  .onConflictDoNothing();
-                return db.select().from(calendarHold).where(sameSlot);
-              });
-              if (row === undefined || row.state !== "Requested") {
-                return;
-              }
-              yield* calendar
-                .insertEvent(row.accountId, row.calendarId, {
-                  id: row.googleEventId,
-                  holdId: row.id,
-                  summary: holdTitle(draft.subject),
-                  start: row.slotStart,
-                  end: row.slotEnd,
-                  transparency:
-                    visibility === "busy" ? "opaque" : "transparent",
-                })
-                .pipe(
-                  Effect.matchEffect({
-                    onFailure: (error) =>
-                      Effect.logWarning("hold insert failed").pipe(
-                        Effect.annotateLogs({
-                          holdId: row.id,
-                          reason: error._tag,
-                        }),
-                        Effect.zipRight(settle(row, "Failed"))
-                      ),
-                    onSuccess: ({ etag }) => settle(row, "Held", { etag }),
-                  })
-                );
-            });
-
-          const placed = yield* Effect.forEach(
-            slots,
-            (slot) => Effect.exit(place(slot)),
-            { concurrency: "unbounded" }
-          );
-          yield* Effect.all(placed, { discard: true });
+          yield* placeSlots(userId, draftId, draft, slots, expiry);
           return yield* forDraft(userId, draftId);
         }).pipe(
           Effect.withSpan("Holds.hold", { attributes: { expiry } }),

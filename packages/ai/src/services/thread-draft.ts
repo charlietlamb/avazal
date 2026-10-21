@@ -38,6 +38,7 @@ export const makeThreadDraft = Effect.gen(function* () {
           slots: draft.proposedSlots.slots,
           taken: draft.proposedSlots.taken,
         },
+        acceptance: draft.acceptance,
         regenerationFailedAt: draft.regenerationFailedAt,
         ...(context.sending === undefined ? {} : { sending: context.sending }),
         signature,

@@ -30,8 +30,22 @@ export const HoldRequest = Schema.Struct({
 });
 export type HoldRequest = typeof HoldRequest.Type;
 
+export const ConfirmRequest = Schema.Struct({
+  draftId: Schema.String,
+  force: Schema.optional(Schema.Boolean),
+});
+export type ConfirmRequest = typeof ConfirmRequest.Type;
+
 export class HoldsUnavailable extends Schema.TaggedError<HoldsUnavailable>()(
   "HoldsUnavailable",
-  { reason: Schema.Literal("NoDraft", "NoTimes", "NoCalendar") },
+  {
+    reason: Schema.Literal(
+      "NoDraft",
+      "NoTimes",
+      "NoCalendar",
+      "Changed",
+      "Conflict"
+    ),
+  },
   HttpApiSchema.annotations({ status: 409 })
 ) {}

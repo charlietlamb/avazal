@@ -18,6 +18,7 @@
     "./calendar-time-zone": "./src/calendar-time-zone.ts",
     "./proposals": "./src/services/proposals.ts",
     "./holds": "./src/services/holds.ts",
+    "./confirm-meeting": "./src/services/confirm-meeting.ts",
     "./hold-seed": "./tests/hold-seed.ts"
   },
   "scripts": {

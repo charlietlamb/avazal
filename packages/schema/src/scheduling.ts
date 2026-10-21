@@ -1,6 +1,6 @@
 import { HttpApiEndpoint, HttpApiGroup } from "@effect/platform";
 import { Schema } from "effect";
-import { Hold, HoldRequest, HoldsUnavailable } from "./holds";
+import { ConfirmRequest, Hold, HoldRequest, HoldsUnavailable } from "./holds";
 import { Authentication } from "./mail";
 
 const isTimeZone = (zone: string) => {
@@ -155,6 +155,12 @@ export class SchedulingApi extends HttpApiGroup.make("scheduling")
     HttpApiEndpoint.post("hold", "/v1/scheduling/holds")
       .setPayload(HoldRequest)
       .addSuccess(Schema.Array(Hold))
+      .addError(HoldsUnavailable)
+  )
+  .add(
+    HttpApiEndpoint.post("confirm", "/v1/scheduling/confirm")
+      .setPayload(ConfirmRequest)
+      .addSuccess(Hold)
       .addError(HoldsUnavailable)
   )
   .add(

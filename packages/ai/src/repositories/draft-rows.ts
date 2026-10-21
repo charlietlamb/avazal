@@ -4,7 +4,7 @@ import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
 import { lockAccount, type Tx } from "@avazal/mail/event-log";
 import { Attachment } from "@avazal/schema/attachment";
 import { DraftId, DraftStatus } from "@avazal/schema/mail-ai";
-import { ProposedSlots } from "@avazal/schema/meeting";
+import { ProposedSlots, StoredAcceptance } from "@avazal/schema/meeting";
 import { and, eq } from "drizzle-orm";
 import { Schema } from "effect";
 import { acceptsGenerated, isOpen } from "../domain/draft-write";
@@ -13,6 +13,7 @@ import { appendDraftEvent, type DraftRef } from "./draft-events";
 type Db = typeof Database.Service;
 
 export interface StoredDraft extends DraftRef {
+  readonly acceptance: StoredAcceptance | null;
   readonly attachments: readonly Attachment[];
   readonly editedBody: string | null;
   readonly generatedAt: Date;
@@ -45,6 +46,10 @@ const decodeProposedSlots = Schema.decodeUnknownSync(
   Schema.NullOr(ProposedSlots)
 );
 const encodeProposedSlots = Schema.encodeSync(Schema.NullOr(ProposedSlots));
+const decodeAcceptance = Schema.decodeUnknownSync(
+  Schema.NullOr(StoredAcceptance)
+);
+const encodeAcceptance = Schema.encodeSync(StoredAcceptance);
 
 const draftColumns = {
   id: mailDraft.id,
@@ -56,6 +61,7 @@ const draftColumns = {
   editedBody: mailDraft.editedBody,
   attachments: mailDraft.attachments,
   proposedSlots: mailDraft.proposedSlots,
+  acceptance: mailDraft.acceptance,
   generatedAt: mailDraft.generatedAt,
   regenerationFailedAt: mailDraft.regenerationFailedAt,
 };
@@ -63,10 +69,14 @@ const draftColumns = {
 const decodeDraftId = Schema.decodeUnknownSync(DraftId);
 
 type DraftRow = {
+  readonly acceptance: unknown;
   readonly attachments: unknown;
   readonly proposedSlots: unknown;
   readonly status: unknown;
-} & Omit<StoredDraft, "attachments" | "proposedSlots" | "status">;
+} & Omit<
+  StoredDraft,
+  "acceptance" | "attachments" | "proposedSlots" | "status"
+>;
 
 const toStoredDraft = (row: DraftRow): StoredDraft => ({
   ...row,
@@ -74,6 +84,7 @@ const toStoredDraft = (row: DraftRow): StoredDraft => ({
   accountId: toMailAccountId(row.accountId),
   attachments: decodeAttachments(row.attachments),
   proposedSlots: decodeProposedSlots(row.proposedSlots),
+  acceptance: decodeAcceptance(row.acceptance),
   status: decodeStatus(row.status),
 });
 
@@ -130,6 +141,7 @@ export const writeGenerated = (db: Db, write: GeneratedWrite) =>
       editedBody: null,
       ...(existing && isOpen(existing.status) ? {} : { attachments: [] }),
       proposedSlots: encodeProposedSlots(write.proposedSlots ?? null),
+      ...(write.proposedSlots ? { acceptance: null } : {}),
       model: write.model,
       inputTokens: write.inputTokens,
       outputTokens: write.outputTokens,
@@ -152,4 +164,23 @@ export const writeGenerated = (db: Db, write: GeneratedWrite) =>
       await appendDraftEvent(tx, write, "draft.ready", write.now);
     }
     return true;
+  });
+
+export const writeAcceptance = (
+  db: Db,
+  write: {
+    readonly acceptance: StoredAcceptance;
+    readonly draft: DraftRef;
+    readonly now: Date;
+  }
+) =>
+  db.transaction(async (tx) => {
+    await tx
+      .update(mailDraft)
+      .set({
+        acceptance: encodeAcceptance(write.acceptance),
+        updatedAt: write.now,
+      })
+      .where(eq(mailDraft.id, write.draft.id));
+    await appendDraftEvent(tx, write.draft, "draft.changed", write.now);
   });
