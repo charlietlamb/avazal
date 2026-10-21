@@ -5,6 +5,7 @@ import { Clock, Context, Effect, Layer } from "effect";
 import { deriveContact, isEligible } from "../domain/derive-contact";
 import { meetingInteractions, threadInteractions } from "../domain/interaction";
 import { enrichContact } from "../domain/people-merge";
+import { notifyContactsChanged } from "../repositories/contact-book";
 import {
   contactAddresses,
   contactsByAddress,
@@ -136,6 +137,7 @@ export const ContactProjectionLive = Layer.effect(
               updateDerived(db, contactId, { ...derived, ...enriched }, at)
             );
           }
+          yield* Effect.promise(() => notifyContactsChanged(db, first));
         }
       }).pipe(Effect.withSpan("ContactProjection.recompute"));
 

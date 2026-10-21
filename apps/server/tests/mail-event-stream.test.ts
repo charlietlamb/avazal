@@ -76,3 +76,27 @@ it.effect(
       ]);
     })
 );
+
+it.effect("a contacts change is a named event with no payload", () =>
+  Effect.gen(function* () {
+    const output = yield* Effect.fork(
+      Stream.runCollect(
+        eventStream(
+          Stream.make(
+            { _tag: "ContactsChanged", userId: "usr_1" } as const,
+            { _tag: "ContactsChanged", userId: "usr_1" } as const
+          ).pipe(Stream.concat(Stream.never)),
+          Effect.succeed(true)
+        ).pipe(Stream.take(3))
+      )
+    );
+
+    yield* TestClock.adjust("1 second");
+
+    expect(Chunk.toReadonlyArray(yield* Fiber.join(output))).toEqual([
+      ": connected\nretry: 3000\n\n",
+      ": ping\n\n",
+      "event: contacts.changed\ndata: {}\n\n",
+    ]);
+  })
+);

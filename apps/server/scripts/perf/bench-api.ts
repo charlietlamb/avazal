@@ -1,3 +1,4 @@
+import { contactsList } from "@avazal/contacts/bench/contacts-list";
 import { contactsSearch } from "@avazal/contacts/bench/contacts-search";
 import { GmailFake } from "@avazal/gmail-fake";
 import { DAY, MINUTE, QUARTER } from "@avazal/scheduling/interval";
@@ -96,6 +97,7 @@ const calendarEvents = Effect.gen(function* () {
 const SCENARIOS = {
   "calendar-events": calendarEvents,
   "contacts-search": contactsSearch,
+  "contacts-list": contactsList,
   "scheduling-suggest": schedulingSuggest,
 } as const;
 

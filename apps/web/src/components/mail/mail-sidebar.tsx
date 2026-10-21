@@ -22,6 +22,7 @@ import {
   type SidebarUserInfo,
 } from "@/components/mail/sidebar-user";
 import { TabDot } from "@/components/mail/tab-dot";
+import { PeopleSection } from "@/contacts/people-section";
 import { scheduledQuery } from "@/mail/mail-queries";
 import {
   isInFolder,
@@ -140,6 +141,7 @@ export const MailSidebar = memo(
                 />
               </SidebarMenu>
             ) : null}
+            <PeopleSection />
           </div>
           <SidebarUser active={view === null && !calendar} user={user} />
         </div>

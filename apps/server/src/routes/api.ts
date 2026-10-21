@@ -10,7 +10,10 @@ import { Effect, Layer } from "effect";
 import { errorEnvelope } from "../http/error-envelope";
 import { listCalendars, selectCalendars } from "./calendar/calendars";
 import { listCalendarEvents } from "./calendar/events";
+import { contactDetail } from "./contacts/detail";
+import { listContacts } from "./contacts/list";
 import { searchContacts } from "./contacts/search";
+import { updateContact } from "./contacts/update";
 import {
   downloadAttachment,
   removeAttachment,
@@ -193,7 +196,11 @@ const SchedulingLive = HttpApiBuilder.group(
 );
 
 const ContactsLive = HttpApiBuilder.group(AvazalApi, "contacts", (handlers) =>
-  handlers.handle("search", searchContacts)
+  handlers
+    .handle("search", searchContacts)
+    .handle("list", listContacts)
+    .handle("detail", contactDetail)
+    .handle("update", updateContact)
 );
 
 const CalendarLive = HttpApiBuilder.group(AvazalApi, "calendar", (handlers) =>

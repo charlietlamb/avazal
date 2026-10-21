@@ -29,6 +29,7 @@ import { SecretBoxLive } from "@avazal/auth/secret-box";
 import { BillingOff } from "@avazal/billing/billing";
 import { CalendarSync } from "@avazal/calendar/calendar-sync";
 import { CalendarConfig } from "@avazal/calendar/google-calendar";
+import { ContactBookLive } from "@avazal/contacts/contact-book";
 import { ContactJobsLive } from "@avazal/contacts/contact-jobs";
 import { ContactProjectionLive } from "@avazal/contacts/contact-projection";
 import { ContactReadyMessages } from "@avazal/contacts/contact-ready-messages";
@@ -194,6 +195,7 @@ const aiServices = (
     SendUndoLive,
     MailSettingsLive,
     ContactSearchLive,
+    ContactBookLive,
     OrganizationSettingsLive,
     ReceivedAttachmentsLive,
     ImageLinksLive,

@@ -3,6 +3,7 @@ import type { ContactId } from "@avazal/schema/contacts";
 import { Strength } from "@avazal/schema/contacts";
 import type { Session } from "@avazal/schema/mail";
 import { and, eq, ilike, inArray, like, lte, or, sql } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { Schema } from "effect";
 import type { EnrichedFields } from "../domain/people-merge";
 import type { ContactFacts } from "../domain/project-contact";
@@ -134,6 +135,12 @@ export const mergeContacts = (db: Db, intoId: string, fromId: string) =>
 const LIKE_SPECIAL = /[\\%_]/g;
 const isStrength = Schema.is(Strength);
 
+export const asStrength = (value: string): Strength =>
+  isStrength(value) ? value : "none";
+
+export const strengthRank = (column: AnyPgColumn) =>
+  sql<number>`case ${column} when 'strong' then 0 when 'good' then 1 when 'weak' then 2 else 3 end`;
+
 const escapeLike = (text: string) => text.replace(LIKE_SPECIAL, "\\$&");
 
 export const searchCandidates = async (
@@ -155,10 +162,7 @@ export const searchCandidates = async (
       tier: sql<number>`case when ${contactEmail.address} = ${query} then 0 when ${contactEmail.address} like ${prefix} then 1 when ${display} ilike ${prefix} then 2 else 3 end`.as(
         "tier"
       ),
-      strengthOrder:
-        sql<number>`case ${contact.strength} when 'strong' then 0 when 'good' then 1 when 'weak' then 2 else 3 end`.as(
-          "strength_order"
-        ),
+      strengthOrder: strengthRank(contact.strength).as("strength_order"),
       lastInteraction:
         sql`greatest(${contact.lastEmailedAt}, ${contact.lastMetAt})`.as(
           "last_interaction"
@@ -203,7 +207,7 @@ export const searchCandidates = async (
     );
     return {
       ...row,
-      strength: isStrength(strength) ? strength : "none",
+      strength: asStrength(strength),
       lastInteractionAt: times.length > 0 ? new Date(Math.max(...times)) : null,
     };
   });

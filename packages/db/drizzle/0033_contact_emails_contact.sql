@@ -1,0 +1,1 @@
+CREATE INDEX "contact_emails_contact_idx" ON "contact_emails" USING btree ("contact_id");

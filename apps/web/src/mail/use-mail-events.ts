@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { refreshCalendar } from "@/calendar/calendar-queries";
+import { CONTACTS_KEY } from "@/contacts/contacts-api";
 import { connectMailEvents } from "@/mail/mail-event-source";
 import { mailHint } from "@/mail/mail-feed";
 import { refreshMail, THREAD_ACTION_KEY } from "@/mail/mail-queries";
@@ -23,6 +24,8 @@ export function useMailEvents() {
     const close = connectMailEvents({
       create: () => new EventSource("/v1/mail/events"),
       onCalendarChanged: () => refreshCalendar(queryClient),
+      onContactsChanged: () =>
+        queryClient.invalidateQueries({ queryKey: CONTACTS_KEY }),
       onOpen: refresh,
       onMessage: (data) => {
         refresh();
