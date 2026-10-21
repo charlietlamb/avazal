@@ -1,55 +1,7 @@
-import type { InboxPage } from "@avazal/schema/mail";
-import type { ThreadDetail } from "@avazal/schema/mail-ai";
-import {
-  type Address,
-  formatAddress,
-  parseAddress,
-  parseAddressList,
-  senderName,
-} from "@/mail/addresses";
+import { type Address, formatAddress, parseAddress } from "@/mail/addresses";
 
 const sameEmail = (left: string, right: string) =>
   left.toLowerCase() === right.toLowerCase();
-
-const pageAddresses = (page: InboxPage): readonly Address[] =>
-  page.threads.map((thread) => ({
-    name: senderName(thread.from, thread.fromEmail),
-    email: thread.fromEmail.toLowerCase(),
-  }));
-
-const detailAddresses = (detail: ThreadDetail): readonly Address[] =>
-  detail.messages.flatMap((message) => [
-    {
-      name: senderName(message.from, message.fromEmail),
-      email: message.fromEmail.toLowerCase(),
-    },
-    ...parseAddressList(message.to),
-    ...parseAddressList(message.cc),
-  ]);
-
-export const knownContacts = ({
-  details,
-  pages,
-}: {
-  readonly details: readonly ThreadDetail[];
-  readonly pages: readonly InboxPage[];
-}): readonly Address[] => {
-  const self = pages.flatMap((page) =>
-    page.mailboxes.flatMap((mailbox) => (mailbox.email ? [mailbox.email] : []))
-  );
-  const contacts = [
-    ...pages.flatMap(pageAddresses),
-    ...details.flatMap(detailAddresses),
-  ].filter(
-    (contact) =>
-      contact.email !== "" && !self.some((own) => sameEmail(own, contact.email))
-  );
-  return contacts.filter(
-    (contact, index) =>
-      contacts.findIndex((other) => sameEmail(other.email, contact.email)) ===
-      index
-  );
-};
 
 const EMAIL = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;
 const TRAILING_SEPARATORS = /[\s,;]+$/;
@@ -73,6 +25,9 @@ const byName = (known: readonly Address[], query: string) => {
     )
   );
 };
+
+const isEmailAddress = (text: string) =>
+  EMAIL.test(parseAddress(text.replace(TRAILING_SEPARATORS, "").trim()).email);
 
 export const resolveRecipient = (
   text: string,
@@ -116,9 +71,11 @@ export type RecipientKeyAction =
 
 const IGNORE: RecipientKeyAction = { kind: "ignore" };
 
-export const isPlainEnter = (press: KeyPress) =>
-  press.key === "Enter" &&
+const isBareKey = (press: KeyPress) =>
   !(press.metaKey || press.ctrlKey || press.altKey || press.shiftKey);
+
+export const isPlainEnter = (press: KeyPress) =>
+  press.key === "Enter" && isBareKey(press);
 
 export const recipientKeyAction = (
   press: KeyPress,
@@ -137,3 +94,36 @@ export const recipientKeyAction = (
     ? { kind: "set", recipients: withRecipient(recipients, contact) }
     : { kind: "reject" };
 };
+
+export type SuggestionMove =
+  | { readonly kind: "close" }
+  | { readonly kind: "highlight"; readonly index: number };
+
+export const suggestionMove = (
+  press: KeyPress,
+  index: number | null,
+  count: number
+): SuggestionMove | null => {
+  if (count === 0 || !isBareKey(press)) {
+    return null;
+  }
+  if (press.key === "Escape") {
+    return { kind: "close" };
+  }
+  if (press.key === "ArrowDown") {
+    return {
+      kind: "highlight",
+      index: index === null ? 0 : (index + 1) % count,
+    };
+  }
+  if (press.key === "ArrowUp") {
+    return {
+      kind: "highlight",
+      index: index === null ? count - 1 : (index - 1 + count) % count,
+    };
+  }
+  return null;
+};
+
+export const suggestionHighlight = (text: string, count: number) =>
+  count === 0 || isEmailAddress(text) ? null : 0;

@@ -8,6 +8,7 @@ import {
 } from "@effect/platform";
 import { Effect, Layer } from "effect";
 import { errorEnvelope } from "../http/error-envelope";
+import { searchContacts } from "./contacts/search";
 import {
   downloadAttachment,
   removeAttachment,
@@ -187,6 +188,10 @@ const SchedulingLive = HttpApiBuilder.group(
       .handle("rememberTimeZone", rememberTimeZone)
 );
 
+const ContactsLive = HttpApiBuilder.group(AvazalApi, "contacts", (handlers) =>
+  handlers.handle("search", searchContacts)
+);
+
 const WebhooksLive = HttpApiBuilder.group(AvazalApi, "webhooks", (handlers) =>
   handlers.handle("gmail", gmailPush).handle("calendar", calendarPush)
 );
@@ -208,6 +213,7 @@ const ApiLive = Layer.mergeAll(
         OrganizationLive,
         BillingLive,
         SchedulingLive,
+        ContactsLive,
         WebhooksLive
       )
     ),

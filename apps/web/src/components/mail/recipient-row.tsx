@@ -1,12 +1,14 @@
-import { type KeyboardEvent, type ReactNode, type Ref, useId } from "react";
+import type { ReactNode, Ref } from "react";
+import { useId } from "react";
 import { RecipientChip } from "@/components/mail/recipient-chip";
-import type { Address } from "@/mail/addresses";
-import { recipientKeyAction } from "@/mail/compose-recipients";
-import { unknownRecipient } from "@/mail/compose-send";
+import {
+  RecipientSuggestions,
+  suggestionId,
+} from "@/components/mail/recipient-suggestions";
+import { useRecipientInput } from "@/mail/use-recipient-input";
 
 export function RecipientRow({
   autoFocus = false,
-  contacts,
   inputRef,
   label,
   onRecipients,
@@ -16,7 +18,6 @@ export function RecipientRow({
   typed,
 }: {
   readonly autoFocus?: boolean;
-  readonly contacts: () => readonly Address[];
   readonly inputRef: Ref<HTMLInputElement>;
   readonly label: string;
   readonly onRecipients: (recipients: readonly string[]) => void;
@@ -26,23 +27,8 @@ export function RecipientRow({
   readonly typed: string;
 }) {
   const id = useId();
-
-  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    const action = recipientKeyAction(event, typed, recipients, contacts());
-    if (action.kind === "ignore") {
-      return;
-    }
-    event.preventDefault();
-    const input = event.currentTarget;
-    if (action.kind === "reject") {
-      input.setCustomValidity(unknownRecipient(typed));
-      input.reportValidity();
-      return;
-    }
-    onRecipients(action.recipients);
-    onTyped("");
-  };
-
+  const listId = `${id}-suggestions`;
+  const input = useRecipientInput({ onRecipients, onTyped, recipients, typed });
   return (
     <div className="flex min-h-11 shrink-0 items-start gap-3 border-border border-b py-2.5">
       <label
@@ -51,7 +37,7 @@ export function RecipientRow({
       >
         {label}
       </label>
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+      <div className="relative flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
         {recipients.map((recipient) => (
           <RecipientChip
             key={recipient}
@@ -62,19 +48,44 @@ export function RecipientRow({
           />
         ))}
         <input
+          aria-activedescendant={
+            input.open && input.active !== null
+              ? suggestionId(listId, input.active)
+              : undefined
+          }
+          aria-autocomplete="list"
+          aria-controls={input.open ? listId : undefined}
+          aria-expanded={input.open}
           autoComplete="off"
           autoFocus={autoFocus}
           className="h-6 min-w-32 flex-1 bg-transparent text-[13px] text-ink leading-4 outline-none placeholder:text-ink-faint"
           id={id}
+          onBlur={input.onBlur}
           onChange={(event) => {
             event.currentTarget.setCustomValidity("");
             onTyped(event.currentTarget.value);
           }}
-          onKeyDown={onKeyDown}
+          onFocus={input.onFocus}
+          onKeyDown={input.onKeyDown}
           placeholder={recipients.length === 0 ? "Name or email" : undefined}
           ref={inputRef}
+          role="combobox"
           value={typed}
         />
+        {input.open ? (
+          <RecipientSuggestions
+            active={input.active}
+            id={listId}
+            onChoose={(index) => {
+              const field = document.getElementById(id);
+              if (field instanceof HTMLInputElement) {
+                field.setCustomValidity("");
+              }
+              input.choose(index);
+            }}
+            suggestions={input.suggestions}
+          />
+        ) : null}
       </div>
       {trailing}
     </div>

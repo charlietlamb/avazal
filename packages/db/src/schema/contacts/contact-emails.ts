@@ -1,4 +1,4 @@
-import { pgTable, primaryKey, text } from "drizzle-orm/pg-core";
+import { index, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 import { organizationId } from "../mail/columns";
 import { contact } from "./contacts";
 
@@ -16,5 +16,9 @@ export const contactEmail = pgTable(
     primaryKey({
       columns: [table.organizationId, table.userId, table.address],
     }),
+    index("contact_emails_address_trgm_idx").using(
+      "gin",
+      table.address.op("gin_trgm_ops")
+    ),
   ]
 );
