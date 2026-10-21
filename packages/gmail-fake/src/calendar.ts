@@ -137,7 +137,7 @@ interface Occurrence {
   readonly start: FakeEventTime;
 }
 
-const rule = (recurrence: readonly string[] | undefined) => {
+const rule = (recurrence: readonly string[] | undefined, to: number) => {
   const line = recurrence
     ?.map((entry) => entry.match(RRULE)?.[1])
     .find(Boolean);
@@ -151,7 +151,10 @@ const rule = (recurrence: readonly string[] | undefined) => {
   const until = parts.get("UNTIL");
   return {
     step: unit * Number(parts.get("INTERVAL") ?? "1"),
-    count: Number(parts.get("COUNT") ?? MAX_INSTANCES),
+    count: Number(
+      parts.get("COUNT") ??
+        (Number.isFinite(to) ? Number.POSITIVE_INFINITY : MAX_INSTANCES)
+    ),
     until:
       until === undefined
         ? Number.POSITIVE_INFINITY
@@ -165,8 +168,12 @@ const rule = (recurrence: readonly string[] | undefined) => {
   };
 };
 
-const occurrences = (event: FakeEvent, expand: boolean): Occurrence[] => {
-  const recurrence = rule(event.recurrence);
+const occurrences = (
+  event: FakeEvent,
+  expand: boolean,
+  to = Number.POSITIVE_INFINITY
+): Occurrence[] => {
+  const recurrence = rule(event.recurrence, to);
   if (!(expand && recurrence)) {
     return [
       {
@@ -182,7 +189,7 @@ const occurrences = (event: FakeEvent, expand: boolean): Occurrence[] => {
   const found: Occurrence[] = [];
   for (let index = 0; index < recurrence.count; index += 1) {
     const offset = index * recurrence.step;
-    if (first + offset > recurrence.until) {
+    if (first + offset > recurrence.until || first + offset >= to) {
       break;
     }
     const start = shift(event.start, offset);
@@ -226,8 +233,6 @@ const resource = (owner: string, occurrence: Occurrence) => {
   };
 };
 
-const syncToken = (state: CalendarState) => `${state.epoch}-${state.version}`;
-
 const tokenVersion = (state: CalendarState, token: string) => {
   const [epoch, version] = token.split("-").map(Number);
   return epoch === state.epoch && Number.isInteger(version)
@@ -235,7 +240,11 @@ const tokenVersion = (state: CalendarState, token: string) => {
     : undefined;
 };
 
-const sendNotification = (channel: Channel, resourceState: string) =>
+const sendNotification = (
+  channel: Channel,
+  resourceState: string,
+  messageNumber: number
+) =>
   fetch(channel.address, {
     method: "POST",
     headers: {
@@ -244,7 +253,7 @@ const sendNotification = (channel: Channel, resourceState: string) =>
       "X-Goog-Resource-ID": channel.resourceId,
       "X-Goog-Resource-URI": `https://www.googleapis.com${CALENDAR_PREFIX}/calendars/${encodeURIComponent(channel.calendarId)}/events`,
       "X-Goog-Resource-State": resourceState,
-      "X-Goog-Message-Number": String(channel.messages),
+      "X-Goog-Message-Number": String(messageNumber),
       ...(channel.token === undefined
         ? {}
         : { "X-Goog-Channel-Token": channel.token }),
@@ -257,14 +266,19 @@ const notifyChannel = (
   resourceState: string
 ) => {
   channel.messages += 1;
+  const messageNumber = channel.messages;
   state.delivery = state.delivery.then(() =>
-    sendNotification(channel, resourceState)
+    sendNotification(channel, resourceState, messageNumber)
   );
 };
 
-export const notifyCalendar = (state: CalendarState, calendarId: string) => {
+export const notifyCalendar = (
+  state: CalendarState,
+  calendarId: string,
+  now: number
+) => {
   for (const channel of state.channels.values()) {
-    if (channel.calendarId === calendarId) {
+    if (channel.calendarId === calendarId && channel.expiration > now) {
       notifyChannel(state, channel, "exists");
     }
   }
@@ -283,7 +297,7 @@ const store = (
     version: state.version,
   };
   state.events.set(event.id, event);
-  notifyCalendar(state, event.calendarId);
+  notifyCalendar(state, event.calendarId, now);
   return event;
 };
 
@@ -337,17 +351,22 @@ const listEvents = (state: CalendarState, calendarId: string, url: URL) => {
   const to =
     Date.parse(params.get("timeMax") ?? "") || Number.POSITIVE_INFINITY;
   const showDeleted = token !== null || params.get("showDeleted") === "true";
+  const [offset = "0", snapshot = String(state.version)] = (
+    params.get("pageToken") ?? ""
+  ).split(".");
+  const upTo = Number(snapshot);
   const items = [...state.events.values()]
     .filter(
       (event) =>
         event.calendarId === calendarId &&
         event.version > since &&
+        event.version <= upTo &&
         (showDeleted || event.status === "confirmed")
     )
-    .flatMap((event) => occurrences(event, expand))
+    .flatMap((event) => occurrences(event, expand, to))
     .filter((occurrence) => token !== null || overlaps(occurrence, from, to))
     .sort(byStart);
-  const start = Number(params.get("pageToken") ?? "0");
+  const start = Number(offset);
   const end = start + Math.min(Number(params.get("maxResults") ?? "250"), 2500);
   const calendar = state.calendars.get(calendarId);
   return Response.json({
@@ -356,8 +375,8 @@ const listEvents = (state: CalendarState, calendarId: string, url: URL) => {
     timeZone: calendar?.timeZone ?? "UTC",
     items: items.slice(start, end).map((item) => resource(state.owner, item)),
     ...(end < items.length
-      ? { nextPageToken: String(end) }
-      : { nextSyncToken: syncToken(state) }),
+      ? { nextPageToken: `${end}.${upTo}` }
+      : { nextSyncToken: `${state.epoch}-${upTo}` }),
   });
 };
 
@@ -374,7 +393,7 @@ const busyRanges = (
         event.status === "confirmed" &&
         event.transparency !== "transparent"
     )
-    .flatMap((event) => occurrences(event, true))
+    .flatMap((event) => occurrences(event, true, to))
     .filter((occurrence) => overlaps(occurrence, from, to))
     .map((occurrence) => [
       Math.max(from, startMillis(occurrence.start)),

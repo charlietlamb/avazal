@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { Effect, TestContext } from "effect";
+import { Effect, TestClock, TestContext } from "effect";
 import { GmailFake, GmailFakeLive } from "../src/gmail-fake";
 
 const CALENDAR = "owner@example.com";
@@ -59,6 +59,32 @@ const standup = {
   end: { dateTime: "2026-03-26T09:30:00Z", timeZone: "Europe/London" },
 };
 
+const webhook = Effect.gen(function* () {
+  const received: Record<string, string | null>[] = [];
+  const server = yield* Effect.acquireRelease(
+    Effect.sync(() =>
+      Bun.serve({
+        hostname: "127.0.0.1",
+        port: 0,
+        fetch: (request) => {
+          received.push({
+            channel: request.headers.get("x-goog-channel-id"),
+            token: request.headers.get("x-goog-channel-token"),
+            state: request.headers.get("x-goog-resource-state"),
+            message: request.headers.get("x-goog-message-number"),
+          });
+          return new Response(null, { status: 200 });
+        },
+      })
+    ),
+    (hook) => Effect.promise(() => hook.stop(true))
+  );
+  return {
+    address: `http://127.0.0.1:${server.port}/webhooks/calendar`,
+    received,
+  };
+});
+
 describe("Google Calendar fake", () => {
   test("calendarList returns the primary calendar", () =>
     run(
@@ -107,7 +133,7 @@ describe("Google Calendar fake", () => {
           first.body.items.map((item: { summary: string }) => item.summary),
           first.body.nextPageToken,
           first.body.nextSyncToken,
-        ]).toEqual([["Day 24", "Day 25"], "2", undefined]);
+        ]).toEqual([["Day 24", "Day 25"], expect.any(String), undefined]);
         expect([
           last.body.items.map((item: { summary: string }) => item.summary),
           last.body.nextPageToken,
@@ -413,30 +439,12 @@ describe("Google Calendar fake", () => {
       Effect.gen(function* () {
         const fake = yield* GmailFake;
         const api = yield* authorized;
-        const received: Record<string, string | null>[] = [];
-        const hook = yield* Effect.acquireRelease(
-          Effect.sync(() =>
-            Bun.serve({
-              hostname: "127.0.0.1",
-              port: 0,
-              fetch: (request) => {
-                received.push({
-                  channel: request.headers.get("x-goog-channel-id"),
-                  token: request.headers.get("x-goog-channel-token"),
-                  state: request.headers.get("x-goog-resource-state"),
-                  message: request.headers.get("x-goog-message-number"),
-                });
-                return new Response(null, { status: 200 });
-              },
-            })
-          ),
-          (server) => Effect.promise(() => server.stop(true))
-        );
+        const hook = yield* webhook;
         const event = yield* fake.calendar.addEvent(CALENDAR, standup);
         const watched = yield* api.send("POST", `${events}/watch`, {
           id: "chan-1",
           type: "web_hook",
-          address: `http://127.0.0.1:${hook.port}/webhooks/calendar`,
+          address: hook.address,
           token: "channel-secret",
         });
         yield* fake.calendar.moveEvent(CALENDAR, event.id, {
@@ -456,7 +464,7 @@ describe("Google Calendar fake", () => {
           "chan-1",
           204,
         ]);
-        expect(received).toEqual([
+        expect(hook.received).toEqual([
           {
             channel: "chan-1",
             token: "channel-secret",
@@ -469,6 +477,95 @@ describe("Google Calendar fake", () => {
             state: "exists",
             message: "2",
           },
+        ]);
+      }).pipe(Effect.scoped)
+    ));
+  test("an event added between pages still reaches the next incremental list", () =>
+    run(
+      Effect.gen(function* () {
+        const fake = yield* GmailFake;
+        const api = yield* authorized;
+        for (const day of ["10", "11", "12"]) {
+          yield* fake.calendar.addEvent(CALENDAR, {
+            summary: `Day ${day}`,
+            start: { dateTime: `2026-04-${day}T09:00:00Z` },
+            end: { dateTime: `2026-04-${day}T10:00:00Z` },
+          });
+        }
+        const first = yield* api.get(`${events}?maxResults=2`);
+        const early = yield* fake.calendar.addEvent(CALENDAR, {
+          summary: "Early",
+          start: { dateTime: "2026-04-01T09:00:00Z" },
+          end: { dateTime: "2026-04-01T10:00:00Z" },
+        });
+        const second = yield* api.get(
+          `${events}?maxResults=2&pageToken=${first.body.nextPageToken}`
+        );
+        const next = yield* api.get(
+          `${events}?syncToken=${second.body.nextSyncToken}`
+        );
+
+        expect(
+          [...first.body.items, ...second.body.items].map(
+            (item: { summary: string }) => item.summary
+          )
+        ).toEqual(["Day 10", "Day 11", "Day 12"]);
+        expect(next.body.items.map((item: { id: string }) => item.id)).toEqual([
+          early.id,
+        ]);
+      })
+    ));
+
+  test("singleEvents keeps today's instances of a daily series started years ago", () =>
+    run(
+      Effect.gen(function* () {
+        const fake = yield* GmailFake;
+        const api = yield* authorized;
+        yield* fake.calendar.addEvent(CALENDAR, {
+          summary: "Daily",
+          start: { dateTime: "2024-01-01T09:00:00Z" },
+          end: { dateTime: "2024-01-01T09:15:00Z" },
+          recurrence: ["RRULE:FREQ=DAILY"],
+        });
+        const { body } = yield* api.get(
+          `${events}?singleEvents=true&timeMin=2026-03-01T00:00:00Z&timeMax=2026-03-03T00:00:00Z`
+        );
+
+        expect(
+          body.items.map(
+            (item: { start: { dateTime: string } }) => item.start.dateTime
+          )
+        ).toEqual(["2026-03-01T09:00:00Z", "2026-03-02T09:00:00Z"]);
+      })
+    ));
+
+  test("queued notifications carry increasing message numbers and stop at expiration", () =>
+    run(
+      Effect.gen(function* () {
+        const fake = yield* GmailFake;
+        const api = yield* authorized;
+        const hook = yield* webhook;
+        const event = yield* fake.calendar.addEvent(CALENDAR, standup);
+        yield* api.send("POST", `${events}/watch`, {
+          id: "chan-2",
+          type: "web_hook",
+          address: hook.address,
+          expiration: "60000",
+        });
+        yield* fake.calendar.notify(CALENDAR);
+        yield* fake.calendar.notify(CALENDAR);
+        yield* fake.calendar.flushNotifications();
+        yield* TestClock.adjust("2 minutes");
+        yield* fake.calendar.moveEvent(CALENDAR, event.id, {
+          start: { dateTime: "2026-03-26T11:00:00Z" },
+          end: { dateTime: "2026-03-26T11:30:00Z" },
+        });
+        yield* fake.calendar.flushNotifications();
+
+        expect(hook.received.map(({ message }) => message)).toEqual([
+          "1",
+          "2",
+          "3",
         ]);
       }).pipe(Effect.scoped)
     ));

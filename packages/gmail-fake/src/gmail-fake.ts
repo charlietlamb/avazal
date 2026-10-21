@@ -300,7 +300,9 @@ export const makeGmailFake = (emailAddress: string, port = 0) =>
             calendar.epoch += 1;
           }),
         notify: (calendarId) =>
-          Effect.sync(() => notifyCalendar(calendar, calendarId)),
+          Effect.map(Clock.currentTimeMillis, (millis) =>
+            notifyCalendar(calendar, calendarId, millis)
+          ),
         flushNotifications: () =>
           Effect.promise(() => calendar.delivery).pipe(Effect.asVoid),
       },
