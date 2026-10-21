@@ -1,20 +1,32 @@
 import { expect } from "bun:test";
+import { Database } from "@avazal/db/client";
 import { ReadyMessagesNoop } from "@avazal/mail/ready-messages";
 import { Preferences } from "@avazal/scheduling/preferences";
 import { TimeZone } from "@avazal/schema/scheduling";
 import { it } from "@avazal/testing/effect-test";
 import { Effect, Option } from "effect";
+import { draftContext } from "../src/repositories/draft-context";
 import { seedKnownThread } from "./draft-seed";
 import { pipelineHarness } from "./pipeline-harness";
 
 it.live(pipelineHarness(ReadyMessagesNoop), 60_000)("draft time zone", (it) => {
   it.effect(
-    "uses the saved zone, else the zone remembered at sign-in, else UTC",
+    "the draft context resolves the saved zone, else the one remembered at sign-in, else UTC",
     () =>
       Effect.gen(function* () {
-        const { session } = yield* seedKnownThread("time-zone");
+        const { session, threadId } = yield* seedKnownThread("time-zone");
+        const db = yield* Database;
         const preferences = yield* Preferences;
-        const zone = preferences.timeZone(session.userId);
+        const zone = Effect.promise(() =>
+          draftContext(db, { userId: session.userId, threadId })
+        ).pipe(
+          Effect.flatMap((context) =>
+            preferences.timeZone(
+              session.userId,
+              context?.timeZones ?? { saved: null, signedIn: null }
+            )
+          )
+        );
         expect(yield* zone).toBe(TimeZone.make("UTC"));
 
         yield* preferences.rememberTimeZone(

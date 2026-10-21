@@ -7,7 +7,7 @@ import { replyAlias } from "@avazal/mail/send-as-domain";
 import { Preferences } from "@avazal/scheduling/preferences";
 import { DraftId, type DraftStatus } from "@avazal/schema/mail-ai";
 import { parseAddress } from "@avazal/schema/recipient";
-import { Clock, Context, Effect, Fiber, Layer, Option } from "effect";
+import { Clock, Context, Effect, Layer, Option } from "effect";
 import { displayName } from "../domain/address";
 import { pickExamples } from "../domain/examples";
 import type { DraftJob } from "../domain/jobs";
@@ -89,8 +89,9 @@ export const DraftReplyLive = Layer.effect(
         if (context === undefined) {
           return "skipped" as const;
         }
-        const timeZone = yield* Effect.fork(
-          preferences.timeZone(context.userId)
+        const timeZone = yield* preferences.timeZone(
+          context.userId,
+          context.timeZones
         );
         const trigger =
           job.requestedAt === undefined ? "automatic" : "requested";
@@ -116,7 +117,7 @@ export const DraftReplyLive = Layer.effect(
             instructions,
             examples,
             thread,
-            timeZone: yield* Fiber.join(timeZone),
+            timeZone,
             today: new Date(yield* Clock.currentTimeMillis),
           }),
           {
