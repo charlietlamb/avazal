@@ -62,7 +62,7 @@ const SCENARIOS = {
 } as const;
 
 const isScenario = (name: string | undefined): name is keyof typeof SCENARIOS =>
-  name !== undefined && name in SCENARIOS;
+  name !== undefined && Object.hasOwn(SCENARIOS, name);
 
 const name = process.argv[2];
 if (!isScenario(name)) {
@@ -74,7 +74,7 @@ if (!isScenario(name)) {
 const { budgetMs, timings } = await Effect.runPromise(SCENARIOS[name]);
 const sorted = timings.toSorted((a, b) => a - b);
 const percentile = (q: number) =>
-  sorted[Math.floor(q * (sorted.length - 1))] ?? 0;
+  sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * q))] ?? 0;
 const p95 = percentile(0.95);
 console.log(
   `${name}: p50 ${percentile(0.5).toFixed(1)}ms p95 ${p95.toFixed(1)}ms max ${percentile(1).toFixed(1)}ms (budget ${budgetMs}ms)`
