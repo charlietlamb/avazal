@@ -1,3 +1,4 @@
+import { ProposalChecks } from "@avazal/ai/proposal-checks";
 import { CalendarSync } from "@avazal/calendar/calendar-sync";
 import { CalendarJob, groupOf as calendarGroupOf } from "@avazal/calendar/jobs";
 import { ContactJobHandler } from "@avazal/contacts/contact-ready-messages";
@@ -37,6 +38,7 @@ export const MailWorkerLive = Layer.scopedDiscard(
     const contacts = yield* ContactJobHandler;
     const calendarSync = yield* CalendarSync;
     const peopleSync = yield* PeopleSync;
+    const proposalChecks = yield* ProposalChecks;
 
     const run = (body: string) =>
       Effect.gen(function* () {
@@ -71,7 +73,9 @@ export const MailWorkerLive = Layer.scopedDiscard(
               ])
             ),
           CalendarSync: ({ accountId, calendarId }) =>
-            calendarSync.sync(accountId, calendarId, "push"),
+            calendarSync
+              .sync(accountId, calendarId, "push")
+              .pipe(Effect.tap(() => proposalChecks.recheck(accountId))),
           CalendarBackfill: ({ accountId }) => calendarSync.backfill(accountId),
           RenewCalendarWatch: ({ accountId, calendarId }) =>
             calendarSync.renewWatch(accountId, calendarId),

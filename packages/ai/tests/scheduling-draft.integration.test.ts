@@ -1,6 +1,10 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
-import { mailAccount } from "@avazal/db/schema";
+import {
+  calendarCalendar,
+  calendarEvent,
+  mailAccount,
+} from "@avazal/db/schema";
 import { ReadyMessagesNoop } from "@avazal/mail/ready-messages";
 import { scopesFor } from "@avazal/schema/deliverability";
 import type { MeetingRequest } from "@avazal/schema/meeting";
@@ -8,6 +12,7 @@ import { TimeZone } from "@avazal/schema/scheduling";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";
+import { ProposalChecks } from "../src/services/proposal-checks";
 import {
   classifyAndDraft,
   deliverReply,
@@ -56,6 +61,46 @@ const grantCalendar = (seeded: SeededThread) =>
         .filter(Boolean)
         .join(" ");
       await db.update(mailAccount).set({ scope }).where(mine);
+    })
+  );
+
+const book = (seeded: SeededThread, start: Date, end: Date) =>
+  Effect.flatMap(Database, (db) =>
+    Effect.promise(async () => {
+      const calendarId = `cal_${seeded.accountId}`;
+      const [account] = await db
+        .select({ organizationId: mailAccount.organizationId })
+        .from(mailAccount)
+        .where(eq(mailAccount.id, seeded.accountId));
+      const organizationId = account?.organizationId ?? "";
+      await db
+        .insert(calendarCalendar)
+        .values({
+          id: calendarId,
+          organizationId,
+          accountId: seeded.accountId,
+          googleId: "primary",
+          summary: "Primary",
+          primary: true,
+          timeZone: "UTC",
+          updatedAt: new Date(),
+        })
+        .onConflictDoNothing();
+      await db.insert(calendarEvent).values({
+        id: `evt_${seeded.accountId}`,
+        organizationId,
+        accountId: seeded.accountId,
+        calendarId,
+        googleId: "booked",
+        timeKind: "Timed",
+        startsAt: start,
+        endsAt: end,
+        kind: "default",
+        availability: "busy",
+        status: "confirmed",
+        title: "Booked",
+        attendees: [],
+      });
     })
   );
 
@@ -128,6 +173,28 @@ it.live(pipelineHarness(ReadyMessagesNoop), 60_000)(
         yield* classifyAndDraft(seeded.accountId, "mmsg_schedule-plain-m1");
         expect(model.meetingPrompts().length).toBe(extracted);
         expect((yield* draftOf(seeded))?.proposedSlots).toBeNull();
+      })
+    );
+
+    it.effect("booking an offered time marks it taken on the draft", () =>
+      Effect.gen(function* () {
+        const seeded = yield* seedKnownThread("schedule-booked");
+        yield* grantCalendar(seeded);
+        yield* askToMeet(seeded, "schedule-booked-m2");
+        const [first] = (yield* draftOf(seeded))?.proposedSlots?.slots ?? [];
+        expect(first).toBeDefined();
+        if (!first) {
+          return;
+        }
+        const checks = yield* ProposalChecks;
+        expect(yield* checks.recheck(seeded.accountId)).toBe(0);
+        yield* book(seeded, first.start, first.end);
+        expect(yield* checks.recheck(seeded.accountId)).toBe(1);
+        const draft = yield* draftOf(seeded);
+        expect(draft?.proposedSlots?.taken.map(({ label }) => label)).toEqual([
+          first.label,
+        ]);
+        expect(yield* checks.recheck(seeded.accountId)).toBe(0);
       })
     );
   }

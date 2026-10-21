@@ -14,6 +14,7 @@ import { JevLive } from "@avazal/ai/jev";
 import { LabelStoreLive } from "@avazal/ai/label-store";
 import { MailSettingsLive } from "@avazal/ai/mail-settings";
 import { OutboxSourcesLive } from "@avazal/ai/outbox-sources";
+import { ProposalChecksLive } from "@avazal/ai/proposal-checks";
 import { ReadyMessagesLive } from "@avazal/ai/ready-messages";
 import { ReplySenderLive } from "@avazal/ai/send-reply";
 import { SendUndoLive } from "@avazal/ai/send-undo";
@@ -51,6 +52,7 @@ export const AiLive = Layer.mergeAll(
   InboxLive,
   SmartLabelsLive,
   DraftReplyLive,
+  ProposalChecksLive,
   DraftsLive,
   ReplySenderLive,
   ComposeLive,

@@ -72,6 +72,7 @@ import { DraftsLive } from "../src/services/drafts";
 import { InboxLive } from "../src/services/inbox";
 import { makeJevMemory } from "../src/services/jev-memory";
 import { OutboxSourcesLive } from "../src/services/outbox-sources-live";
+import { ProposalChecksLive } from "../src/services/proposal-checks";
 import { ReplySenderLive } from "../src/services/send-reply";
 import { TestAiQueue } from "../src/services/test-ai-queue";
 
@@ -155,6 +156,7 @@ export const pipelineHarness = <E>(
   Layer.mergeAll(
     MailSyncLive,
     DraftReplyLive,
+    ProposalChecksLive,
     DraftsLive,
     ReplySenderLive,
     InboxLive

@@ -24,6 +24,7 @@
     "./draft-model": "./src/services/draft-model.ts",
     "./draft-model-scripted": "./src/services/draft-model-scripted.ts",
     "./draft-reply": "./src/services/draft-reply.ts",
+    "./proposal-checks": "./src/services/proposal-checks.ts",
     "./draft-store": "./src/repositories/draft-store.ts",
     "./draft-trigger": "./src/services/draft-trigger.ts",
     "./drafts": "./src/services/drafts.ts",
