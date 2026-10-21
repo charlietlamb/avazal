@@ -1,10 +1,15 @@
 import { describe, expect, test } from "bun:test";
+import {
+  type Interval,
+  TimeZone,
+  type WeeklyRange,
+} from "@avazal/schema/scheduling";
 import { localDateTime, weekday } from "@avazal/schema/zoned-time";
 import { FastCheck } from "effect";
 import type { Busy } from "../src/domain/busy";
 import { findFreeSlots } from "../src/domain/find-free-slots";
-import { type Interval, MINUTE } from "../src/domain/interval";
-import { WEEKDAYS, type WeeklyRange } from "../src/domain/weekly-range";
+import { MINUTE } from "../src/domain/interval";
+import { WEEKDAYS } from "../src/domain/weekly-range";
 
 const DAYS = WEEKDAYS;
 const QUARTER = 15 * MINUTE;
@@ -14,7 +19,7 @@ const ZONES = [
   "America/New_York",
   "Asia/Tokyo",
   "Asia/Kolkata",
-] as const;
+].map((name) => TimeZone.make(name));
 
 /* Range edges inside 01:00 to 03:00 can land in a daylight-saving gap, where the wall time has no single instant. */
 const edgeMinute = FastCheck.integer({ min: 0, max: 95 })

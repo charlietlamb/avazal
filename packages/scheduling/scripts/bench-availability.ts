@@ -1,3 +1,4 @@
+import { TimeZone } from "@avazal/schema/scheduling";
 import type { Busy } from "../src/domain/busy";
 import { findFreeSlots } from "../src/domain/find-free-slots";
 import { MINUTE } from "../src/domain/interval";
@@ -22,7 +23,7 @@ const rules = {
   focusBlocks: [],
   holds: "busy" as const,
   minimumNoticeMinutes: 240,
-  timeZone: "Europe/London",
+  timeZone: TimeZone.make("Europe/London"),
   workingHours: DEFAULT_WORKING_HOURS,
 };
 
@@ -35,7 +36,7 @@ const once = () => {
       attendees: [],
       durationMinutes: 30,
       excludedDays: ["tuesday"],
-      theirTimeZone: "America/New_York",
+      theirTimeZone: TimeZone.make("America/New_York"),
       window,
     },
     rules,

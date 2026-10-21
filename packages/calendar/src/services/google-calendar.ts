@@ -71,6 +71,19 @@ const EventsList = Schema.Struct({
   nextSyncToken: Schema.optional(Schema.String),
 });
 
+const FreeBusy = Schema.Struct({
+  calendars: Schema.Record({
+    key: Schema.String,
+    value: Schema.Struct({
+      busy: Schema.optionalWith(
+        Schema.Array(Schema.Struct({ start: Schema.Date, end: Schema.Date })),
+        { default: () => [] }
+      ),
+      errors: Schema.optional(Schema.Array(Schema.Unknown)),
+    }),
+  }),
+});
+
 const Channel = Schema.Struct({
   id: Schema.String,
   resourceId: Schema.String,
@@ -215,6 +228,30 @@ export const makeGoogleCalendar = Effect.gen(function* () {
           expiresAt: new Date(created.expiration),
         })),
         Effect.withSpan("CalendarProvider.watch")
+      ),
+    freeBusy: (accountId, calendarIds, window) =>
+      authorized(
+        accountId,
+        HttpClientRequest.post(`${api}/freeBusy`).pipe(
+          HttpClientRequest.bodyUnsafeJson({
+            timeMin: window.timeMin.toISOString(),
+            timeMax: window.timeMax.toISOString(),
+            items: calendarIds.map((id) => ({ id })),
+          })
+        )
+      ).pipe(
+        Effect.flatMap((response) => read(FreeBusy, response)),
+        Effect.map(
+          ({ calendars }) =>
+            new Map(
+              Object.entries(calendars)
+                .filter(([, entry]) => (entry.errors ?? []).length === 0)
+                .map(([id, entry]) => [id, entry.busy])
+            )
+        ),
+        Effect.withSpan("CalendarProvider.freeBusy", {
+          attributes: { calendars: calendarIds.length },
+        })
       ),
     stop: (accountId, channel) =>
       authorized(

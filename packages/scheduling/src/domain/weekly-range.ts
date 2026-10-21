@@ -1,29 +1,18 @@
 import {
+  type Interval,
+  Weekday,
+  type WeeklyRange,
+} from "@avazal/schema/scheduling";
+import {
   addDays,
   type LocalDate,
   localDateTime,
   weekday,
   zonedInstant,
 } from "@avazal/schema/zoned-time";
-import { type Interval, MINUTE, merge } from "./interval";
+import { MINUTE, merge } from "./interval";
 
-export const WEEKDAYS = [
-  "sunday",
-  "monday",
-  "tuesday",
-  "wednesday",
-  "thursday",
-  "friday",
-  "saturday",
-] as const;
-
-export type Weekday = (typeof WEEKDAYS)[number];
-
-export interface WeeklyRange {
-  readonly day: Weekday;
-  readonly end: number;
-  readonly start: number;
-}
+export const WEEKDAYS = Weekday.literals;
 
 export const DEFAULT_WORKING_HOURS: readonly WeeklyRange[] = WEEKDAYS.slice(
   1,

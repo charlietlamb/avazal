@@ -1,7 +1,4 @@
-export interface Interval {
-  readonly end: number;
-  readonly start: number;
-}
+import type { Interval } from "@avazal/schema/scheduling";
 
 export const MINUTE = 60_000;
 

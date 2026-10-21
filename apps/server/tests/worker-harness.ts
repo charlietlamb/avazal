@@ -25,7 +25,11 @@ import { OrganizationSeeder } from "@avazal/auth/organization-seeder";
 import { OrganizationSettingsLive } from "@avazal/auth/organization-settings";
 import { SecretBoxLive } from "@avazal/auth/secret-box";
 import { BillingOff } from "@avazal/billing/billing";
-import { CalendarConfig } from "@avazal/calendar/google-calendar";
+import { CalendarSync } from "@avazal/calendar/calendar-sync";
+import {
+  CalendarConfig,
+  GoogleCalendarLive,
+} from "@avazal/calendar/google-calendar";
 import { ContactJobsLive } from "@avazal/contacts/contact-jobs";
 import { ContactProjectionLive } from "@avazal/contacts/contact-projection";
 import { ContactReadyMessages } from "@avazal/contacts/contact-ready-messages";
@@ -62,10 +66,12 @@ import { RemoteImagesLive } from "@avazal/mail/remote-images";
 import { SendAsLive } from "@avazal/mail/send-as";
 import { TestAttachmentStore } from "@avazal/mail/test-attachment-store";
 import { TestOutboxQueue } from "@avazal/mail/test-outbox-queue";
+import { AvailabilityLive } from "@avazal/scheduling/availability";
 import {
   NoCalendarTimeZone,
   PreferencesLive,
 } from "@avazal/scheduling/preferences";
+import { scopesFor } from "@avazal/schema/deliverability";
 import { browserSession, signUp } from "@avazal/testing/auth-session";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { FetchHttpClient } from "@effect/platform";
@@ -210,7 +216,12 @@ const aiServices = (
         draftModel.layer,
         TestAiQueue,
         SecretBoxLive,
-        PreferencesLive.pipe(Layer.provide(NoCalendarTimeZone)),
+        AvailabilityLive.pipe(
+          Layer.provideMerge(
+            PreferencesLive.pipe(Layer.provide(NoCalendarTimeZone))
+          ),
+          Layer.provide(GoogleCalendarLive)
+        ),
         jevLayer
       )
     )
@@ -331,6 +342,25 @@ export const linkGmail = (
         .where(eq(user.email, `${slug}@acme.test`))
     );
     return { accountId: toMailAccountId(row?.id), session };
+  });
+
+export const connectWithCalendar = (slug: string) =>
+  Effect.gen(function* () {
+    const connected = yield* connectWithSession(slug);
+    const db = yield* Database;
+    yield* Effect.promise(async () => {
+      const mine = eq(mailAccount.id, connected.accountId);
+      const [row] = await db
+        .select({ scope: mailAccount.scope })
+        .from(mailAccount)
+        .where(mine);
+      const scope = [row?.scope, ...scopesFor(["calendar"])]
+        .filter(Boolean)
+        .join(" ");
+      await db.update(mailAccount).set({ status: "Live", scope }).where(mine);
+    });
+    yield* (yield* CalendarSync).backfill(connected.accountId);
+    return connected;
   });
 
 export const connect = (slug: string) =>

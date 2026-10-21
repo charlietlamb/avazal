@@ -44,6 +44,16 @@ export interface CalendarChannel {
   readonly resourceId: string;
 }
 
+export interface BusyWindow {
+  readonly timeMax: Date;
+  readonly timeMin: Date;
+}
+
+export interface BusyRange {
+  readonly end: Date;
+  readonly start: Date;
+}
+
 export interface CalendarProviderShape {
   readonly calendars: (
     accountId: string
@@ -54,6 +64,11 @@ export interface CalendarProviderShape {
     query: EventsQuery,
     pageToken: Option.Option<string>
   ) => Effect.Effect<EventsPage, CalendarError | SyncTokenExpired>;
+  readonly freeBusy: (
+    accountId: string,
+    calendarIds: readonly string[],
+    window: BusyWindow
+  ) => Effect.Effect<ReadonlyMap<string, readonly BusyRange[]>, CalendarError>;
   readonly stop: (
     accountId: string,
     channel: Pick<CalendarChannel, "id" | "resourceId">
