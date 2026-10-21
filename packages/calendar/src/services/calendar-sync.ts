@@ -6,7 +6,7 @@ import {
   SyncRunnerLive,
   withSyncSignals,
 } from "@avazal/google-sync/sync-runner";
-import { Clock, Context, Duration, Effect, Layer } from "effect";
+import { Clock, Context, DateTime, Duration, Effect, Layer } from "effect";
 import {
   type CalendarError,
   CalendarProvider,
@@ -58,8 +58,6 @@ export class CalendarSync extends Context.Tag("@avazal/calendar/CalendarSync")<
   CalendarSync,
   CalendarSyncShape
 >() {}
-
-const now = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms));
 
 export const CalendarSyncLive = Layer.effect(
   CalendarSync,
@@ -119,7 +117,7 @@ export const CalendarSyncLive = Layer.effect(
         job(accountId, "backfill", (account) =>
           Effect.gen(function* () {
             const entries = yield* provider.calendars(accountId);
-            const at = yield* now;
+            const at = yield* DateTime.nowAsDate;
             const stored = yield* calendars.replaceList(account, entries, at);
             yield* resources.projectMeetings(accountId, at);
             yield* Effect.forEach(

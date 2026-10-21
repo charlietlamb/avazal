@@ -1,24 +1,18 @@
 import type { CalendarEventView } from "@avazal/schema/calendar-api";
-import type { LocalDate } from "@avazal/schema/zoned-time";
+import { type LocalDate, localDateKey } from "@avazal/schema/zoned-time";
 import { AllDayLane } from "@/calendar/all-day-lane";
-import { allDayOn, HOUR_HEIGHT } from "@/calendar/calendar-layout";
+import {
+  allDayRows,
+  formatDay,
+  scrollToHour,
+} from "@/calendar/calendar-layout";
 import { HourGutter } from "@/calendar/hour-gutter";
 import { TimedColumn } from "@/calendar/timed-column";
 
-const FIRST_HOUR = 7;
+const scrollToMorning = scrollToHour(7);
 
 const columnTitle = (day: LocalDate) =>
-  new Intl.DateTimeFormat("en-GB", {
-    weekday: "short",
-    day: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(Date.UTC(day.year, day.month - 1, day.day)));
-
-const scrollToMorning = (element: HTMLDivElement | null) => {
-  if (element !== null) {
-    element.scrollTop = FIRST_HOUR * HOUR_HEIGHT;
-  }
-};
+  formatDay(day, { weekday: "short", day: "numeric" });
 
 export function WeekView({
   days,
@@ -29,10 +23,7 @@ export function WeekView({
   readonly events: readonly CalendarEventView[];
   readonly timeZone: string;
 }) {
-  const rows = Math.max(
-    1,
-    ...days.map((day) => events.filter((event) => allDayOn(event, day)).length)
-  );
+  const rows = allDayRows(events, days);
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-week-view>
       <div className="flex border-border border-b pr-2">
@@ -40,7 +31,7 @@ export function WeekView({
         {days.map((day) => (
           <div
             className="flex min-w-0 flex-1 flex-col border-border border-l"
-            key={`${day.month}-${day.day}`}
+            key={localDateKey(day)}
           >
             <p className="px-2 py-1.5 font-medium text-[12px] text-ink-secondary leading-4">
               {columnTitle(day)}
@@ -59,7 +50,7 @@ export function WeekView({
             <TimedColumn
               day={day}
               events={events}
-              key={`${day.month}-${day.day}`}
+              key={localDateKey(day)}
               timeZone={timeZone}
             />
           ))}

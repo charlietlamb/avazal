@@ -1,3 +1,5 @@
+import { syncToken, syncTokenVersion } from "./sync-tokens";
+
 export interface FakeOtherContactInput {
   readonly email: string;
   readonly name?: string;
@@ -155,13 +157,6 @@ const resource = (contact: OtherContact, fields: ReadonlySet<string>) => {
   };
 };
 
-const tokenVersion = (state: PeopleState, token: string) => {
-  const [epoch, version] = token.split("-").map(Number);
-  return epoch === state.epoch && Number.isInteger(version)
-    ? version
-    : undefined;
-};
-
 export const isPeoplePath = (path: string) =>
   path === OTHER_CONTACTS_PATH || path === CONNECTIONS_PATH;
 
@@ -192,7 +187,7 @@ export const handlePeople = (
     );
   }
   const token = params.get("syncToken");
-  const since = token === null ? 0 : tokenVersion(state, token);
+  const since = token === null ? 0 : syncTokenVersion(state, token);
   if (since === undefined) {
     return expiredToken();
   }
@@ -212,7 +207,7 @@ export const handlePeople = (
       .map((contact) => resource(contact, fields)),
     ...(last ? {} : { nextPageToken: String(end) }),
     ...(last && params.get("requestSyncToken") === "true"
-      ? { nextSyncToken: `${state.epoch}-${state.version}` }
+      ? { nextSyncToken: syncToken(state, state.version) }
       : {}),
     totalSize: contacts.length,
   });

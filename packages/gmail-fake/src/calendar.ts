@@ -1,3 +1,5 @@
+import { syncToken, syncTokenVersion } from "./sync-tokens";
+
 export type FakeEventTime =
   | { readonly dateTime: string; readonly timeZone?: string }
   | { readonly date: string };
@@ -244,13 +246,6 @@ const resource = (owner: string, occurrence: Occurrence) => {
   };
 };
 
-const tokenVersion = (state: CalendarState, token: string) => {
-  const [epoch, version] = token.split("-").map(Number);
-  return epoch === state.epoch && Number.isInteger(version)
-    ? version
-    : undefined;
-};
-
 const sendNotification = (
   channel: Channel,
   resourceState: string,
@@ -353,7 +348,7 @@ const listEvents = (state: CalendarState, calendarId: string, url: URL) => {
   const params = url.searchParams;
   const expand = params.get("singleEvents") === "true";
   const token = params.get("syncToken");
-  const since = token === null ? 0 : tokenVersion(state, token);
+  const since = token === null ? 0 : syncTokenVersion(state, token);
   if (since === undefined) {
     return calendarError(410, "fullSyncRequired", GONE);
   }
@@ -409,7 +404,7 @@ const listEvents = (state: CalendarState, calendarId: string, url: URL) => {
     items: items.slice(start, end).map((item) => resource(state.owner, item)),
     ...(end < items.length
       ? { nextPageToken }
-      : { nextSyncToken: `${state.epoch}-${upTo}` }),
+      : { nextSyncToken: syncToken(state, upTo) }),
   });
 };
 

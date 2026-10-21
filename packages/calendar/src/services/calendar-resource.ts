@@ -8,7 +8,7 @@ import {
 } from "@avazal/google-sync/sync-resource";
 import type { MailAccountId } from "@avazal/mail/account";
 import { MailAccounts } from "@avazal/mail/mail-accounts";
-import { Clock, Effect, Option } from "effect";
+import { Clock, DateTime, Effect, Option } from "effect";
 import { type CalendarEventChange, changeOf } from "../domain/calendar-event";
 import {
   type CalendarError,
@@ -74,8 +74,6 @@ const pageOf = (
   size: page.items.length,
 });
 
-const now = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms));
-
 export const makeCalendarResources = Effect.gen(function* () {
   const provider = yield* CalendarProvider;
   const calendars = yield* Calendars;
@@ -102,7 +100,7 @@ export const makeCalendarResources = Effect.gen(function* () {
   const signals = (account: CalendarAccount) => (signal: SyncSignal) =>
     SyncSignal.$match(signal, {
       Revoked: () =>
-        Effect.flatMap(now, (at) =>
+        Effect.flatMap(DateTime.nowAsDate, (at) =>
           mailboxes.applySignal(
             account.accountId as MailAccountId,
             { _tag: "AuthRevoked" },
@@ -156,7 +154,7 @@ export const makeCalendarResources = Effect.gen(function* () {
               tokenHash: hashChannelToken(request.token),
               expiresAt: channel.expiresAt,
             },
-            yield* now
+            yield* DateTime.nowAsDate
           );
         }),
     });
@@ -207,29 +205,27 @@ export const makeCalendarResources = Effect.gen(function* () {
           ),
           (page) => pageOf(page, calendar, cursor)
         ),
-      apply: ({ changes, cursor, reset }) =>
-        Effect.flatMap(now, (at) =>
-          events
-            .apply(
-              calendar,
-              { changes, cursor: Option.getOrUndefined(cursor), reset },
-              at
+      apply: (batch) =>
+        Effect.flatMap(DateTime.nowAsDate, (at) =>
+          events.apply(calendar, batch, at).pipe(
+            Effect.zipRight(
+              // Every finished listing reprojects, so sweeps retry lost jobs.
+              batch.changes.length > 0 ||
+                batch.reset ||
+                Option.isSome(batch.cursor)
+                ? projectMeetings(calendar.accountId, at)
+                : Effect.void
             )
-            .pipe(
-              Effect.zipRight(
-                // Every finished listing reprojects, so sweeps retry lost jobs.
-                changes.length > 0 || reset || Option.isSome(cursor)
-                  ? projectMeetings(calendar.accountId, at)
-                  : Effect.void
-              )
-            )
+          )
         ),
       isCursorExpired: (error): error is SyncTokenExpired =>
         error._tag === "SyncTokenExpired",
       watch: watch(calendar),
       stopWatch: Effect.zipRight(
         stopChannel(calendar),
-        Effect.flatMap(now, (at) => calendars.setChannel(calendar, null, at))
+        Effect.flatMap(DateTime.nowAsDate, (at) =>
+          calendars.setChannel(calendar, null, at)
+        )
       ),
       signal: signals(account),
     };

@@ -1,11 +1,8 @@
-import { HOUR_HEIGHT, HOURS } from "@/calendar/calendar-layout";
+import { DAY_HEIGHT, HOUR_HEIGHT, HOURS } from "@/calendar/calendar-layout";
 
 export function HourGutter() {
   return (
-    <div
-      className="relative w-11 shrink-0"
-      style={{ height: 24 * HOUR_HEIGHT }}
-    >
+    <div className="relative w-11 shrink-0" style={{ height: DAY_HEIGHT }}>
       {HOURS.slice(1).map((hour) => (
         <span
           className="absolute right-2 -translate-y-1/2 text-[10px] text-ink-faint tabular-nums leading-3"

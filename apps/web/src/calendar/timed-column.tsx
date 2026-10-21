@@ -1,7 +1,7 @@
 import type { CalendarEventView } from "@avazal/schema/calendar-api";
 import type { LocalDate } from "@avazal/schema/zoned-time";
 import { cn } from "@avazal/ui/lib/utils";
-import { HOUR_HEIGHT, timedBlocks } from "@/calendar/calendar-layout";
+import { DAY_HEIGHT, timedBlocks } from "@/calendar/calendar-layout";
 import { HourGrid } from "@/calendar/hour-grid";
 
 const percent = (fraction: number) => `${fraction * 100}%`;
@@ -25,7 +25,7 @@ export function TimedColumn({
   return (
     <div
       className="relative min-w-0 flex-1 border-border border-l"
-      style={{ height: 24 * HOUR_HEIGHT }}
+      style={{ height: DAY_HEIGHT }}
     >
       <HourGrid />
       {timedBlocks(events, day, timeZone).map(

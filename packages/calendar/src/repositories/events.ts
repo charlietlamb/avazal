@@ -4,6 +4,7 @@ import {
   calendarEvent,
   googleSyncState,
 } from "@avazal/db/schema";
+import type { SyncBatch } from "@avazal/google-sync/sync-resource";
 import { makeId } from "@avazal/ids";
 import { MAIL_EVENTS_CHANNEL } from "@avazal/mail/event-log";
 import { viewerAccountIds } from "@avazal/mail/viewer";
@@ -15,23 +16,22 @@ import {
 import type { CalendarEventView } from "@avazal/schema/calendar-api";
 import type { Session } from "@avazal/schema/mail";
 import { and, count, eq, gt, inArray, lt, or, sql } from "drizzle-orm";
-import { Context, Effect, Layer } from "effect";
+import { Context, Effect, Layer, Option } from "effect";
 import type {
   CalendarEvent,
   CalendarEventChange,
 } from "../domain/calendar-event";
 import {
   type CalendarCursor,
-  calendarResource,
+  calendarSyncRow,
   encodeCursor,
   type StoredCalendar,
 } from "./calendars";
 
-export interface EventBatch {
-  readonly changes: readonly CalendarEventChange[];
-  readonly cursor: CalendarCursor | undefined;
-  readonly reset: boolean;
-}
+export type EventBatch = SyncBatch<
+  CalendarCursor,
+  readonly CalendarEventChange[]
+>;
 
 export interface ViewerWindow {
   readonly endDate: string;
@@ -186,24 +186,17 @@ export const CalendarEventsLive = Layer.effect(
               await tx
                 .update(googleSyncState)
                 .set({
-                  ...(batch.cursor === undefined
-                    ? {}
-                    : {
-                        cursor: encodeCursor(batch.cursor),
-                        backfillCompletedAt: sql`COALESCE(${googleSyncState.backfillCompletedAt}, ${now})`,
-                      }),
+                  ...Option.match(batch.cursor, {
+                    onNone: () => ({}),
+                    onSome: (cursor) => ({
+                      cursor: encodeCursor(cursor),
+                      backfillCompletedAt: sql`COALESCE(${googleSyncState.backfillCompletedAt}, ${now})`,
+                    }),
+                  }),
                   lastSyncedAt: now,
                   updatedAt: now,
                 })
-                .where(
-                  and(
-                    eq(googleSyncState.accountId, calendar.accountId),
-                    eq(
-                      googleSyncState.resource,
-                      calendarResource(calendar.googleId)
-                    )
-                  )
-                );
+                .where(calendarSyncRow(calendar));
               await tx.execute(
                 sql`SELECT pg_notify(${MAIL_EVENTS_CHANNEL}, ${JSON.stringify({
                   kind: "calendar",

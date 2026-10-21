@@ -11,6 +11,7 @@ import {
   type HttpClientResponse,
 } from "@effect/platform";
 import {
+  Chunk,
   Config,
   Context,
   Duration,
@@ -19,6 +20,7 @@ import {
   Option,
   Redacted,
   Schema,
+  Stream,
 } from "effect";
 import { GoogleEvent } from "../domain/calendar-event";
 import {
@@ -172,22 +174,27 @@ export const makeGoogleCalendar = Effect.gen(function* () {
 
   return CalendarProvider.of({
     calendars: (accountId) =>
-      Effect.gen(function* () {
-        const entries: ReturnType<typeof toEntry>[] = [];
-        let pageToken: string | undefined;
-        do {
-          const response = yield* authorized(
-            accountId,
-            HttpClientRequest.get(`${api}/users/me/calendarList`).pipe(
-              HttpClientRequest.setUrlParams(pageToken ? { pageToken } : {})
-            )
-          );
-          const page = yield* read(CalendarList, response);
-          entries.push(...page.items.map(toEntry));
-          pageToken = page.nextPageToken;
-        } while (pageToken !== undefined);
-        return entries;
-      }).pipe(Effect.withSpan("CalendarProvider.calendars")),
+      Stream.paginateChunkEffect(undefined, (pageToken: string | undefined) =>
+        authorized(
+          accountId,
+          HttpClientRequest.get(`${api}/users/me/calendarList`).pipe(
+            HttpClientRequest.setUrlParams(pageToken ? { pageToken } : {})
+          )
+        ).pipe(
+          Effect.flatMap((response) => read(CalendarList, response)),
+          Effect.map(
+            (page) =>
+              [
+                Chunk.fromIterable(page.items.map(toEntry)),
+                Option.fromNullable(page.nextPageToken),
+              ] as const
+          )
+        )
+      ).pipe(
+        Stream.runCollect,
+        Effect.map(Chunk.toReadonlyArray),
+        Effect.withSpan("CalendarProvider.calendars")
+      ),
     events: (accountId, calendarId, query, pageToken) =>
       Effect.gen(function* () {
         const response = yield* authorized(
