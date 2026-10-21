@@ -3,7 +3,10 @@ const MAX_DELAY_MS = 30_000;
 const CLOSED = 2;
 
 export interface MailEventSource {
-  addEventListener: (type: "calendar.changed", listener: () => void) => void;
+  addEventListener: (
+    type: "calendar.changed" | "contacts.changed",
+    listener: () => void
+  ) => void;
   close: () => void;
   onerror: ((event: Event) => void) | null;
   onmessage: ((event: MessageEvent) => void) | null;
@@ -15,6 +18,7 @@ interface MailEventsOptions<Timer> {
   readonly clearTimer: (timer: Timer) => void;
   readonly create: () => MailEventSource;
   readonly onCalendarChanged: () => void;
+  readonly onContactsChanged: () => void;
   readonly onMessage: (data: unknown) => void;
   readonly onOpen: () => void;
   readonly random: () => number;
@@ -28,6 +32,7 @@ export const connectMailEvents = <Timer>({
   clearTimer,
   create,
   onCalendarChanged,
+  onContactsChanged,
   onMessage,
   onOpen,
   random,
@@ -46,6 +51,7 @@ export const connectMailEvents = <Timer>({
     };
     source.onmessage = (message) => onMessage(message.data);
     source.addEventListener("calendar.changed", onCalendarChanged);
+    source.addEventListener("contacts.changed", onContactsChanged);
     source.onerror = () => {
       if (source.readyState !== CLOSED) {
         return;

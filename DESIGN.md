@@ -191,6 +191,12 @@ Read-only people (the participants line, message headers, member rows) follow op
 
 `apps/web/src/components/mail/contact-avatar.tsx` on `packages/ui/src/components/avatar.tsx`. Sizes: `xs` 16px, `sm` 20px, `md` 28px, `lg` 40px. Avatars of 20px or less show one initial. `md` and `lg` show two. `packages/ui/src/lib/initials.ts` takes the count. Tints come from the `avatar-*` tokens through `avatarTone`, and the owner gets their own tint.
 
+### People
+
+The sidebar's People section (`apps/web/src/contacts/people-section.tsx`) sits under Views with the same 12px faint eyebrow and 30px rows: a 16px avatar in the marker lane and the name. It lists up to 8 contacts, pinned first. With none yet it shows one faint 12px line: "People you write to or meet show up here."
+
+The contact card (`apps/web/src/contacts/contact-card.tsx`) is a 360px right sheet styled like the shortcuts sheet: a 48px header, a 40px avatar beside the name, "Title · Company" and the address, then 13px fact lines (reply speed, last met, next meeting), `line` Pin and `quiet` Hide buttons at `mail-sm`, and 30px recent-thread rows that open the thread. While loading it renders placeholder data inside `SkeletonScope`.
+
 ### Record tables
 
 `apps/web/src/components/settings/record-table.tsx`. Mintlify-style DNS records: a `rounded-md` bordered table with an `inset` header row (Type 44px, Host 240px, Value fills), monospace values and a copy icon per Host and Value (`packages/ui/src/components/copy-button.tsx`, `inline` size). Below `sm` each record stacks as labelled lines.

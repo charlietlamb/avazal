@@ -34,3 +34,50 @@ export const ContactSuggestion = Schema.Struct({
   email: Schema.String,
 });
 export type ContactSuggestion = typeof ContactSuggestion.Type;
+
+export const ContactSummary = Schema.Struct({
+  id: ContactId,
+  name: Schema.String,
+  email: Schema.String,
+  photoUrl: Schema.NullOr(Schema.String),
+  company: Schema.NullOr(Schema.String),
+  title: Schema.NullOr(Schema.String),
+  strength: Strength,
+  pinned: Schema.Boolean,
+  lastInteractionAt: Schema.NullOr(Schema.Date),
+});
+export type ContactSummary = typeof ContactSummary.Type;
+
+export const ContactThread = Schema.Struct({
+  id: Schema.String,
+  subject: Schema.String,
+  lastMessageAt: Schema.Date,
+});
+export type ContactThread = typeof ContactThread.Type;
+
+export const ContactMeeting = Schema.Struct({
+  title: Schema.NullOr(Schema.String),
+  at: Schema.Date,
+});
+export type ContactMeeting = typeof ContactMeeting.Type;
+
+export const ContactDetail = Schema.Struct({
+  ...ContactSummary.fields,
+  emails: Schema.Array(Schema.String),
+  typicalReplyHours: Schema.NullOr(Schema.Number),
+  lastEmailedAt: Schema.NullOr(Schema.Date),
+  lastMetAt: Schema.NullOr(Schema.Date),
+  nextMeetingAt: Schema.NullOr(Schema.Date),
+  threads: Schema.Array(ContactThread),
+  meetings: Schema.Array(ContactMeeting),
+});
+export type ContactDetail = typeof ContactDetail.Type;
+
+export const ContactPatch = Schema.Struct({
+  pinned: Schema.optional(Schema.Boolean),
+  hidden: Schema.optional(Schema.Boolean),
+  nameOverride: Schema.optional(
+    Schema.NullOr(Schema.String.pipe(Schema.maxLength(200)))
+  ),
+});
+export type ContactPatch = typeof ContactPatch.Type;

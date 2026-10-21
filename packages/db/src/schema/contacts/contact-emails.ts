@@ -16,6 +16,7 @@ export const contactEmail = pgTable(
     primaryKey({
       columns: [table.organizationId, table.userId, table.address],
     }),
+    index("contact_emails_contact_idx").on(table.contactId),
     index("contact_emails_address_trgm_idx").using(
       "gin",
       table.address.op("gin_trgm_ops")

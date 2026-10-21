@@ -24,6 +24,11 @@ const Notification = Schema.parseJson(
       organizationId: Schema.String,
     }),
     Schema.Struct({
+      kind: Schema.Literal("contacts"),
+      organizationId: Schema.String,
+      userId: Schema.String,
+    }),
+    Schema.Struct({
       accountId: Schema.String,
       organizationId: Schema.String,
       seq: Schema.Number,
@@ -39,6 +44,7 @@ export type MailHintSignal =
       readonly seq: number;
     }
   | { readonly _tag: "CalendarChanged"; readonly accountId: string }
+  | { readonly _tag: "ContactsChanged"; readonly userId: string }
   | { readonly _tag: "Resync" };
 
 type Published = Notification | { readonly _tag: "Resync" };
@@ -117,13 +123,16 @@ export const MailHintsLive = Layer.scoped(
               if (hint.organizationId !== organizationId) {
                 return Option.none();
               }
+              if ("seq" in hint) {
+                return Option.some({
+                  _tag: "Changed",
+                  accountId: hint.accountId,
+                  seq: hint.seq,
+                });
+              }
               return Option.some(
-                "seq" in hint
-                  ? {
-                      _tag: "Changed",
-                      accountId: hint.accountId,
-                      seq: hint.seq,
-                    }
+                hint.kind === "contacts"
+                  ? { _tag: "ContactsChanged", userId: hint.userId }
                   : { _tag: "CalendarChanged", accountId: hint.accountId }
               );
             })
