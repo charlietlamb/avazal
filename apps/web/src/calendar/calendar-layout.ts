@@ -52,18 +52,6 @@ export const weekDays = (day: LocalDate) => {
   return Array.from({ length: 7 }, (_, offset) => addDays(monday, offset));
 };
 
-export const weekWindow = (
-  day: LocalDate,
-  timeZone: string
-): CalendarWindow => {
-  const [monday = day] = weekDays(day);
-  return {
-    from: midnight(monday, timeZone),
-    to: midnight(addDays(monday, 7), timeZone),
-    timeZone,
-  };
-};
-
 export const localToday = (now: Date, timeZone: string): LocalDate => {
   const { year, month, day } = localDateTime(now, timeZone);
   return { year, month, day };

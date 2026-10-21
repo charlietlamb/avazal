@@ -118,7 +118,7 @@ let standup: { readonly id: string };
 
 const openCalendar = async (target: Page, week?: string) => {
   await target.goto(
-    week === undefined ? "/calendar" : `/calendar?week=${week}`
+    week === undefined ? "/calendar" : `/calendar?date=${week}`
   );
   await expect(target.locator("[data-week-view]")).toBeVisible();
 };
@@ -300,9 +300,9 @@ test("lane 10: loading and paging the week shifts nothing", async () => {
   await openCalendar(page);
   await expect(block(page, "Standup")).toBeVisible();
   await settle(page);
-  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Next week" }).click();
   await settle(page);
-  await page.getByRole("button", { name: "Previous" }).click();
+  await page.getByRole("button", { name: "Previous week" }).click();
   await expect(block(page, "Standup")).toBeVisible();
   await settle(page);
   const shifts = await takeShifts(page);

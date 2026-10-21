@@ -168,7 +168,7 @@ export function useMailCommands({
     "draft.send": () => editor.current?.send(),
     "send.undo": undoSend.run,
     "sidebar.toggle": toggleSidebar,
-    "list.toggle": () => dispatch({ type: "toggleList" }),
+    "pane.toggle": () => dispatch({ type: "togglePane" }),
     "settings.open": () => navigateTo({ to: "/settings" }),
     "theme.toggle": toggleTheme,
   };

@@ -1,10 +1,13 @@
 import { CalendarEventView, CalendarView } from "@avazal/schema/calendar-api";
+import { SlotRequest, Suggestion } from "@avazal/schema/scheduling";
 import { Schema } from "effect";
 import type { CalendarWindow } from "@/calendar/calendar-layout";
 import { jsonBody, request } from "@/mail/mail-api";
 
 const decodeEvents = Schema.decodeUnknownSync(Schema.Array(CalendarEventView));
 const decodeCalendars = Schema.decodeUnknownSync(Schema.Array(CalendarView));
+const encodeSlotRequest = Schema.encodeSync(SlotRequest);
+const decodeSuggestion = Schema.decodeUnknownSync(Suggestion);
 
 export const fetchCalendarEvents = async ({
   from,
@@ -23,6 +26,14 @@ export const fetchCalendarEvents = async ({
 export const fetchCalendars = async () => {
   const response = await request("/v1/calendar/calendars");
   return decodeCalendars(await response.json());
+};
+
+export const suggestTimes = async (slotRequest: SlotRequest) => {
+  const response = await request(
+    "/v1/scheduling/suggest",
+    jsonBody("POST", encodeSlotRequest(slotRequest))
+  );
+  return decodeSuggestion(await response.json());
 };
 
 export const selectCalendars = async (calendarIds: readonly string[]) => {

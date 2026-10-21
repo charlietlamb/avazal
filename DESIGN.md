@@ -225,10 +225,32 @@ Pane: `apps/web/src/components/layout/pane-message.tsx`. A centered 15px title a
 
 The account menu (`apps/web/src/components/mail/sidebar-user.tsx`) follows Paper "Avazal · Account menu", option 02. It is exactly as wide as its sidebar trigger (`w-(--anchor-width)`). A `MENU_NOTE` with the signed-in address sits above Settings, Switch account and Sign out. The Switch account submenu is 272px: a "Signed in on this device" note, one 32px row per account (20px avatar, the address, a check lane and a number hint that switches on keypress), then Add account and Sign out of all accounts. Addresses lead because every account usually has the same name. Confirmations use `packages/ui/src/components/dialog/confirm-dialog.tsx`.
 
+### Popovers
+
+`packages/ui/src/components/popover.tsx` wraps Base UI's popover with `POPUP` and `POPUP_MOTION`, aligned to the trigger's end with a 6px offset. Use it for small forms anchored to a button, like Find free times (`apps/web/src/calendar/find-times-form.tsx`): a 320px body, 13px semibold title and 12px muted description, the form, then results.
+
+### App shell
+
+Every signed-in page is the sidebar plus one panel (`apps/web/src/components/shell/app-panel.tsx`) with a 44px tab bar on top (`app-tab-bar.tsx`). There is no list column: the panel shows the list when nothing is open and the reader when a thread is open, with a back button (Escape) in the reader bar.
+
+Sidebar (`apps/web/src/components/mail/mail-sidebar.tsx`): the logo mark, search and the sidebar toggle, then nav rows (New email, Inbox, Calendar, Drafts, Scheduled). Rows are 28px with an 8px gap, 8px padding and 14px filled Phosphor icons (`SIDEBAR_ITEM` in `sidebar-nav-item.tsx`). Counts are a 16px pill (`sidebar-count.tsx`). Below a divider, People groups Needs reply threads by sender (`apps/web/src/mail/sidebar-people.ts`): a 16px `rounded-[3px]` avatar, bold name and count when unread, and the latest time. The open person expands to their threads. Views follow.
+
+Thread tabs (`apps/web/src/components/shell/thread-tabs.tsx`) are 28px `rounded-sm` tabs with a 16px avatar, 13px medium subject and a close button, then `+` for a new email. Up to 8 tabs persist in `localStorage` (`apps/web/src/mail/use-thread-tabs.ts`). Closing the active tab opens its right neighbour, else its left, else the list.
+
+Toggles (`sidebar-toggle.tsx`, `pane-toggle.tsx`) use a filled icon while their pane is open.
+
+### Side pane
+
+`apps/web/src/components/mail/reader-side-pane.tsx`. A 360px pane (400px from `2xl`, hidden below `xl`) beside the reader, toggled with `mod+\`. A 40px strip holds the pane's tab and a close button. Calendar is the only tab today (`apps/web/src/calendar/thread-day-pane.tsx`): a 48px day header with a faint relative label and arrows, a strip of 44px day cells (`day-strip.tsx`), the day column with offered times, and an "In draft" footer of 22px time chips (`draft-times-footer.tsx`).
+
+### Calendar page
+
+`apps/web/src/calendar/calendar-screen.tsx`, routed as `/calendar?view=day|week|month&date=YYYY-MM-DD` (the old `week` param still works). The 48px header (`calendar-header.tsx`) holds the title ("October 2026 – Week 43" for weeks), Today, arrows, then Find free times, the calendar filter and a Day/Week/Month switch (`calendar-view-switch.tsx`: a 28px `alpha-4` track with a raised `panel` segment). Today's date sits in an 18px brand pill and gets a 1px brand now line (`now-line.tsx`). Day view is the week grid with one column. Month view (`month-view.tsx`) is a 6×7 grid of cells showing up to three events plus "+N more". Clicking a cell opens that day.
+
 ### Skeletons
 
 `packages/ui/src/components/ui/skeleton-scope.tsx` paints the real tree. Text gets `skeleton-text` and blocks get `skeleton-block` (`apps/web/src/styles/globals.css`). A loading state renders the loaded component with placeholder data, for example `PLACEHOLDER_HEALTH` in `apps/web/src/settings/health-placeholder.ts` and the default rows in `settings-query-state.tsx`. Never build a separate `animate-pulse` tree.
 
 ## Previewing
 
-Every settings state has a dev route with fixtures. `/dev/sending-health?state=design` matches Paper screen 15. The other states are `verifying`, `healthy`, `held`, `loading` and `empty`. `/dev/labels`, `/dev/drafts` and `/dev/mail` cover the rest. Dev routes 404 in production.
+Every settings state has a dev route with fixtures. `/dev/sending-health?state=design` matches Paper screen 15. The other states are `verifying`, `healthy`, `held`, `loading` and `empty`. `/dev/labels`, `/dev/drafts`, `/dev/mail` and `/dev/calendar` cover the rest. The mail and calendar previews seed People and a fixture week of events (`apps/web/src/components/dev/use-fixture-sidebar-data.ts`) and never hit the API. Dev routes 404 in production.

@@ -17,6 +17,7 @@ import {
 import { MailPreviewToolbar } from "@/components/dev/mail-preview-toolbar";
 import { PREVIEW_USER } from "@/components/dev/preview-user";
 import { useFixtureDraftActions } from "@/components/dev/use-fixture-draft-actions";
+import { useFixtureSidebarData } from "@/components/dev/use-fixture-sidebar-data";
 import { MailScreen } from "@/components/mail/mail-screen";
 import { useMailNavigate } from "@/mail/mail-navigation";
 import type { ComposeTarget } from "@/mail/mail-search";
@@ -35,6 +36,7 @@ export function MailPreview({
 }) {
   const navigate = useMailNavigate();
   useFixtureSenders(state === "send-as");
+  useFixtureSidebarData();
   const [edits, setEdits] = useState(NO_EDITS);
   const drafts = useFixtureDraftActions({
     details: fixtureDetails(edits, state),

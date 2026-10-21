@@ -186,9 +186,9 @@ const KEYMAP = {
     group: "App",
     when: (context) => !context.menuOpen,
   },
-  "list.toggle": {
+  "pane.toggle": {
     keys: "mod+\\",
-    label: "Toggle list pane",
+    label: "Toggle side pane",
     group: "App",
     when: (context) => !context.menuOpen,
   },

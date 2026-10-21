@@ -15,7 +15,7 @@ test("an unsubscribed listener hears nothing", () => {
   const seen: string[] = [];
   const unsubscribe = store.subscribe(() => seen.push("heard"));
   unsubscribe();
-  store.dispatch({ type: "toggleList" });
+  store.dispatch({ type: "togglePane" });
   expect(seen).toEqual([]);
-  expect(store.getState().listCollapsed).toBe(true);
+  expect(store.getState().paneOpen).toBe(false);
 });

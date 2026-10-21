@@ -3,6 +3,7 @@ import type { LocalDate } from "@avazal/schema/zoned-time";
 import { cn } from "@avazal/ui/lib/utils";
 import { DAY_HEIGHT, timedBlocks } from "@/calendar/calendar-layout";
 import { HourGrid } from "@/calendar/hour-grid";
+import { NowLine } from "@/calendar/now-line";
 import type { OfferBlock } from "@/calendar/offer-blocks";
 
 const percent = (fraction: number) => `${fraction * 100}%`;
@@ -17,11 +18,13 @@ const clockTime = (at: Date, timeZone: string) =>
 export function TimedColumn({
   day,
   events,
+  now,
   offers = [],
   timeZone,
 }: {
   readonly day: LocalDate;
   readonly events: readonly CalendarEventView[];
+  readonly now?: Date;
   readonly offers?: readonly OfferBlock[];
   readonly timeZone: string;
 }) {
@@ -73,6 +76,9 @@ export function TimedColumn({
           <p className="truncate font-medium">{taken ? "Booked" : "Offered"}</p>
         </div>
       ))}
+      {now === undefined ? null : (
+        <NowLine day={day} now={now} timeZone={timeZone} />
+      )}
     </div>
   );
 }

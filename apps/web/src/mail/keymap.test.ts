@@ -51,7 +51,7 @@ describe("resolveKey", () => {
     ["Shift+?", LIST, "help.toggle"],
     ["Meta+,", LIST, "settings.open"],
     ["Meta+b", LIST, "sidebar.toggle"],
-    ["Meta+\\", THREAD, "list.toggle"],
+    ["Meta+\\", THREAD, "pane.toggle"],
     ["j", THREAD, "thread.next"],
     ["Escape", THREAD, "thread.close"],
     ["r", THREAD, "draft.focus"],

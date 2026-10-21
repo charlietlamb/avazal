@@ -16,8 +16,8 @@ interface ComposeSession {
 export interface MailUiState {
   readonly compose: ComposeSession;
   readonly cursor: string | null;
-  readonly listCollapsed: boolean;
   readonly overlay: Overlay;
+  readonly paneOpen: boolean;
   readonly reading: ReadSession;
 }
 
@@ -27,7 +27,7 @@ export type MailUiAction =
       readonly type: "toggleOverlay";
       readonly overlay: Exclude<Overlay, "none">;
     }
-  | { readonly type: "toggleList" }
+  | { readonly type: "togglePane" }
   | { readonly type: "cursor"; readonly id: string | null }
   | { readonly type: "composeStarted"; readonly prefill?: ComposeCreate }
   | { readonly type: "composeClosed" }
@@ -42,7 +42,7 @@ export type MailUiAction =
 export const INITIAL_UI: MailUiState = {
   compose: { adopted: null, count: 0, prefill: null },
   cursor: null,
-  listCollapsed: false,
+  paneOpen: true,
   overlay: "none",
   reading: NO_SESSION,
 };
@@ -59,8 +59,8 @@ export const reduceUi = (
         ...state,
         overlay: state.overlay === action.overlay ? "none" : action.overlay,
       };
-    case "toggleList":
-      return { ...state, listCollapsed: !state.listCollapsed };
+    case "togglePane":
+      return { ...state, paneOpen: !state.paneOpen };
     case "composeStarted":
       return {
         ...state,

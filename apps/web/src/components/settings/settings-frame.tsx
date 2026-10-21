@@ -1,6 +1,6 @@
 import type { InboxPage } from "@avazal/schema/mail";
 import { SidebarProvider } from "@avazal/ui/components/ui/sidebar-provider";
-import type { CSSProperties, ReactNode } from "react";
+import { type CSSProperties, type ReactNode, useState } from "react";
 import { MailHomeContext } from "@/components/mail/mail-link";
 import { MailSidebar } from "@/components/mail/mail-sidebar";
 import { MailUiProvider } from "@/components/mail/mail-ui-provider";
@@ -10,7 +10,7 @@ import { SettingsContent } from "@/components/settings/settings-content";
 import { SettingsNav } from "@/components/settings/settings-nav";
 import { SettingsTopBar } from "@/components/settings/settings-top-bar";
 
-const SIDEBAR_STYLE = { "--sidebar-width": "232px" } as CSSProperties;
+const SIDEBAR_STYLE = { "--sidebar-width": "260px" } as CSSProperties;
 
 export function SettingsFrame({
   children,
@@ -21,6 +21,7 @@ export function SettingsFrame({
   readonly page: InboxPage | null;
   readonly user: SidebarUserInfo | null;
 }) {
+  const [now] = useState(() => new Date());
   return (
     <MailHomeContext value="/inbox">
       <MailUiProvider>
@@ -29,7 +30,7 @@ export function SettingsFrame({
           style={SIDEBAR_STYLE}
         >
           <SettingsCommands>
-            <MailSidebar page={page} user={user} view={null} />
+            <MailSidebar now={now} page={page} user={user} view={null} />
             <div className="flex min-w-0 flex-1 flex-col pr-2 pb-2 md:peer-data-[state=collapsed]:pl-2">
               <SettingsTopBar />
               <main className="panel-edge flex min-h-0 flex-1 overflow-clip rounded-panel bg-panel shadow-panel">

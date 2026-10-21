@@ -2,32 +2,51 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@avazal/ui/components/ui/sidebar-menu";
-import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { MailLink } from "@/components/mail/mail-link";
+import { SidebarCount } from "@/components/mail/sidebar-count";
 import type { MailTarget } from "@/mail/mail-navigation";
 
-const ITEM =
-  "h-[30px] gap-[9px] rounded-sm px-2 text-[13px] text-ink-secondary leading-4 data-active:font-medium data-active:text-ink [&_svg]:size-[15px] [&_svg]:text-icon data-active:[&_svg]:text-ink-secondary";
+export const SIDEBAR_ITEM =
+  "h-7 gap-2 rounded-sm px-2 text-[13px] text-ink-secondary leading-4 tracking-[-0.01em] data-active:font-medium data-active:text-ink [&_svg]:size-3.5 [&_svg]:text-icon data-active:[&_svg]:text-ink-secondary";
 
-const COUNT_TONES = {
-  faint: "text-ink-faint",
-  muted: "text-ink-muted",
-  brand: "text-brand-text",
-} as const;
+function ItemContent({
+  count,
+  strong,
+  label,
+  marker,
+  trailing,
+}: {
+  readonly count: number | undefined;
+  readonly strong: boolean;
+  readonly label: string;
+  readonly marker: ReactNode;
+  readonly trailing?: ReactNode;
+}) {
+  return (
+    <>
+      <span className="flex w-3.5 shrink-0 justify-center">{marker}</span>
+      <span className="flex-1 truncate">{label}</span>
+      {count === undefined ? null : (
+        <SidebarCount count={count} strong={strong} />
+      )}
+      {trailing}
+    </>
+  );
+}
 
 export function SidebarNavItem({
   active = false,
   count,
-  countTone = "faint",
+  strong = false,
   label,
   go,
   marker,
 }: {
   readonly active?: boolean;
   readonly count: number | undefined;
-  readonly countTone?: keyof typeof COUNT_TONES;
+  readonly strong?: boolean;
   readonly go: MailTarget;
   readonly label: string;
   readonly marker: ReactNode;
@@ -35,22 +54,16 @@ export function SidebarNavItem({
   return (
     <SidebarMenuItem>
       <SidebarMenuButton
-        className={ITEM}
+        className={SIDEBAR_ITEM}
         isActive={active}
         render={<MailLink go={go} />}
       >
-        <span className="flex w-[15px] shrink-0 justify-center">{marker}</span>
-        <span className="flex-1 truncate">{label}</span>
-        {count === undefined ? null : (
-          <span
-            className={cn(
-              "text-xs tabular-nums leading-4",
-              COUNT_TONES[countTone]
-            )}
-          >
-            {count}
-          </span>
-        )}
+        <ItemContent
+          count={count}
+          label={label}
+          marker={marker}
+          strong={strong}
+        />
       </SidebarMenuButton>
     </SidebarMenuItem>
   );
@@ -70,12 +83,42 @@ export function SidebarLinkItem({
   return (
     <SidebarMenuItem>
       <SidebarMenuButton
-        className={ITEM}
+        className={SIDEBAR_ITEM}
         isActive={active}
         render={<Link to={to} />}
       >
-        <span className="flex w-[15px] shrink-0 justify-center">{marker}</span>
-        <span className="flex-1 truncate">{label}</span>
+        <ItemContent
+          count={undefined}
+          label={label}
+          marker={marker}
+          strong={false}
+        />
+      </SidebarMenuButton>
+    </SidebarMenuItem>
+  );
+}
+
+export function SidebarActionItem({
+  label,
+  marker,
+  onClick,
+  trailing,
+}: {
+  readonly label: string;
+  readonly marker: ReactNode;
+  readonly onClick: () => void;
+  readonly trailing: ReactNode;
+}) {
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton className={SIDEBAR_ITEM} onClick={onClick}>
+        <ItemContent
+          count={undefined}
+          label={label}
+          marker={marker}
+          strong={false}
+          trailing={trailing}
+        />
       </SidebarMenuButton>
     </SidebarMenuItem>
   );

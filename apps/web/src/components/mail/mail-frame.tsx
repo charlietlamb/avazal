@@ -1,26 +1,25 @@
 import type { ComposeDraft } from "@avazal/schema/mail-ai";
 import type { OutboxId } from "@avazal/schema/outbox";
 import type { ScheduledSend } from "@avazal/schema/outbox-api";
-import { cn } from "@avazal/ui/lib/utils";
 import { ComposePane } from "@/components/mail/compose-pane";
 import { MailSidebar } from "@/components/mail/mail-sidebar";
-import { MailTopBar } from "@/components/mail/mail-top-bar";
 import { ReaderPane } from "@/components/mail/reader-pane";
 import type { SidebarUserInfo } from "@/components/mail/sidebar-user";
+import { SyncStatus } from "@/components/mail/sync-status";
 import { ThreadListPane } from "@/components/mail/thread-list-pane";
+import { AppPanel } from "@/components/shell/app-panel";
+import { AppTabBar } from "@/components/shell/app-tab-bar";
+import { PaneToggle } from "@/components/shell/pane-toggle";
 import type { ComposeTarget } from "@/mail/mail-search";
 import type { InboxState, ThreadState } from "@/mail/mail-state";
 import { type MailView, viewLabel } from "@/mail/mail-view";
-import { useMailUiSelect } from "@/mail/use-mail-ui";
+import { useRememberThread } from "@/mail/use-remember-thread";
 
-const readerSubject = (compose: ComposeTarget | null, thread: ThreadState) => {
-  if (compose !== null) {
-    return "New message";
+const openRow = (thread: ThreadState) => {
+  if (thread.status === "ready") {
+    return thread.detail.thread;
   }
-  if (thread.status === "loading") {
-    return thread.row?.subject ?? null;
-  }
-  return thread.status === "ready" ? thread.detail.thread.subject : null;
+  return thread.status === "loading" ? thread.row : null;
 };
 
 export interface MailFrameProps {
@@ -48,41 +47,36 @@ export function MailFrame({
   user,
   view,
 }: MailFrameProps) {
-  const listCollapsed = useMailUiSelect((state) => state.listCollapsed);
   const page = inbox.status === "ready" ? inbox.page : null;
   const label = viewLabel(view, page?.labels ?? []);
   const readerOpen = compose !== null || threadId !== null || sendId !== null;
+  useRememberThread(openRow(thread) ?? null);
   return (
     <>
-      <MailSidebar page={page} user={user} view={view} />
-      <div className="flex min-w-0 flex-1 flex-col pr-2 pb-2 max-md:pl-2 md:peer-data-[state=collapsed]:pl-2">
-        <MailTopBar
-          label={label}
-          mailboxes={page?.mailboxes ?? null}
-          subject={readerSubject(compose, thread)}
-          view={view}
-        />
-        <main className="panel-edge flex min-h-0 flex-1 overflow-clip rounded-panel bg-panel shadow-panel">
-          {listCollapsed ? null : (
-            <ThreadListPane
-              composeDrafts={composeDrafts}
-              inbox={inbox}
-              label={label}
-              now={now}
-              readerOpen={readerOpen}
-              scheduled={scheduled}
-              selectedId={
-                compose === "new" ? null : (compose ?? threadId ?? sendId)
-              }
-              view={view}
-            />
-          )}
-          <section
-            className={cn(
-              "flex min-w-0 flex-1 flex-col",
-              !(readerOpen || listCollapsed) && "max-md:hidden"
-            )}
-          >
+      <MailSidebar
+        now={now}
+        page={page}
+        threadId={threadId}
+        user={user}
+        view={view}
+      />
+      <AppPanel
+        bar={
+          <AppTabBar
+            activeId={threadId}
+            end={
+              <>
+                {page === null ? null : (
+                  <SyncStatus mailboxes={page.mailboxes} />
+                )}
+                {threadId === null ? null : <PaneToggle />}
+              </>
+            }
+          />
+        }
+      >
+        {readerOpen ? (
+          <section className="flex min-w-0 flex-1 flex-col">
             {compose === null ? (
               <ReaderPane
                 composeCount={composeDrafts.length}
@@ -98,8 +92,18 @@ export function MailFrame({
               <ComposePane compose={compose} />
             )}
           </section>
-        </main>
-      </div>
+        ) : (
+          <ThreadListPane
+            composeDrafts={composeDrafts}
+            inbox={inbox}
+            label={label}
+            now={now}
+            scheduled={scheduled}
+            selectedId={null}
+            view={view}
+          />
+        )}
+      </AppPanel>
     </>
   );
 }
