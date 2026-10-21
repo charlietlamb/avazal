@@ -146,11 +146,14 @@ export const sendVerdict = ({
 }) =>
   Effect.gen(function* () {
     const session = yield* CurrentSession;
-    const { accountId, email } = yield* draftFor(session, payload);
+    const preview = yield* draftFor(session, payload);
     return yield* (yield* SendVerdicts).review(
       session,
-      accountId,
-      draftOfEmail(email),
+      preview.accountId,
+      {
+        ...draftOfEmail(preview.email),
+        takenSlots: "takenSlots" in preview ? preview.takenSlots : [],
+      },
       payload._tag === "compose" ? payload.timeZone : payload.reply.timeZone
     );
   }).pipe(
