@@ -1,5 +1,5 @@
 import { Draft } from "@avazal/schema/mail-ai";
-import { MeetingRequest } from "@avazal/schema/meeting";
+import { MeetingRequest, SlotReply } from "@avazal/schema/meeting";
 import { LanguageModel } from "@effect/ai";
 import { AnthropicClient, AnthropicLanguageModel } from "@effect/ai-anthropic";
 import {
@@ -36,6 +36,9 @@ export interface DraftGeneration {
 }
 
 export interface DraftModelShape {
+  readonly classifyAcceptance: (
+    prompt: DraftPrompt
+  ) => Effect.Effect<SlotReply, DraftModelError>;
   readonly extractMeeting: (
     prompt: DraftPrompt
   ) => Effect.Effect<MeetingRequest, DraftModelError>;
@@ -122,7 +125,13 @@ const makeDraftModel = Effect.gen(function* () {
       Effect.withSpan("DraftModel.extractMeeting")
     );
 
-  return DraftModel.of({ extractMeeting, generate });
+  const classifyAcceptance = (prompt: DraftPrompt) =>
+    structured(prompt, SlotReply, "slot_reply").pipe(
+      Effect.map((response) => response.value),
+      Effect.withSpan("DraftModel.classifyAcceptance")
+    );
+
+  return DraftModel.of({ classifyAcceptance, extractMeeting, generate });
 });
 
 export const DraftModelLive = Layer.effect(DraftModel, makeDraftModel).pipe(

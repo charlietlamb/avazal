@@ -1,5 +1,5 @@
 import { Draft } from "@avazal/schema/mail-ai";
-import { MeetingRequest } from "@avazal/schema/meeting";
+import { MeetingRequest, SlotReply } from "@avazal/schema/meeting";
 import { Effect, Layer, Schema } from "effect";
 import type { DraftPrompt } from "../domain/prompt";
 import {
@@ -18,6 +18,12 @@ export type ScriptedOutput =
 
 const decodeDraft = Schema.decodeUnknown(Draft);
 const decodeMeeting = Schema.decodeUnknown(MeetingRequest);
+const decodeSlotReply = Schema.decodeUnknown(SlotReply);
+
+const NO_ACCEPTANCE: ScriptedOutput = {
+  _tag: "Unavailable",
+  reason: "no acceptance scripted",
+};
 
 const NO_MEETING: ScriptedOutput = {
   _tag: "Unavailable",
@@ -64,10 +70,20 @@ export const makeDraftModelScripted = (
   const prompts: DraftPrompt[] = [];
   const meetings: ScriptedOutput[] = [];
   const meetingPrompts: DraftPrompt[] = [];
+  const acceptances: ScriptedOutput[] = [];
+  const acceptancePrompts: DraftPrompt[] = [];
 
   const layer = Layer.succeed(
     DraftModel,
     DraftModel.of({
+      classifyAcceptance: (prompt) =>
+        Effect.suspend(() => {
+          acceptancePrompts.push(prompt);
+          return decodeOutput(
+            acceptances.shift() ?? NO_ACCEPTANCE,
+            decodeSlotReply
+          );
+        }).pipe(Effect.withSpan("DraftModel.classifyAcceptance")),
       extractMeeting: (prompt) =>
         Effect.suspend(() => {
           meetingPrompts.push(prompt);
@@ -89,6 +105,10 @@ export const makeDraftModelScripted = (
     scriptMeeting: (...outputs: readonly ScriptedOutput[]) => {
       meetings.push(...outputs);
     },
+    scriptAcceptance: (...outputs: readonly ScriptedOutput[]) => {
+      acceptances.push(...outputs);
+    },
+    acceptancePrompts: () => [...acceptancePrompts],
     prompts: () => [...prompts],
     meetingPrompts: () => [...meetingPrompts],
     reset: () => {
@@ -96,6 +116,8 @@ export const makeDraftModelScripted = (
       prompts.length = 0;
       meetings.length = 0;
       meetingPrompts.length = 0;
+      acceptances.length = 0;
+      acceptancePrompts.length = 0;
     },
   };
 };

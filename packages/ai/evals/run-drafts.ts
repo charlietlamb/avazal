@@ -38,6 +38,7 @@ const countingModel = (calls: Ref.Ref<number>) =>
     Layer.succeed(
       DraftModel,
       DraftModel.of({
+        classifyAcceptance: model.classifyAcceptance,
         extractMeeting: model.extractMeeting,
         generate: (prompt) =>
           Effect.zipRight(
