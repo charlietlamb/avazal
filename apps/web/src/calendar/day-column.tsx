@@ -3,6 +3,7 @@ import type { LocalDate } from "@avazal/schema/zoned-time";
 import { AllDayLane } from "@/calendar/all-day-lane";
 import { allDayRows, scrollToHour } from "@/calendar/calendar-layout";
 import { HourGutter } from "@/calendar/hour-gutter";
+import type { OfferBlock } from "@/calendar/offer-blocks";
 import { TimedColumn } from "@/calendar/timed-column";
 
 const scrollToMorning = scrollToHour(8);
@@ -10,10 +11,12 @@ const scrollToMorning = scrollToHour(8);
 export function DayColumn({
   day,
   events,
+  offers,
   timeZone,
 }: {
   readonly day: LocalDate;
   readonly events: readonly CalendarEventView[];
+  readonly offers?: readonly OfferBlock[];
   readonly timeZone: string;
 }) {
   return (
@@ -22,7 +25,12 @@ export function DayColumn({
       <div className="min-h-0 flex-1 overflow-y-auto" ref={scrollToMorning}>
         <div className="flex">
           <HourGutter />
-          <TimedColumn day={day} events={events} timeZone={timeZone} />
+          <TimedColumn
+            day={day}
+            events={events}
+            offers={offers}
+            timeZone={timeZone}
+          />
         </div>
       </div>
     </>

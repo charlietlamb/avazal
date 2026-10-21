@@ -126,7 +126,8 @@ export const WarningId = Schema.Literal(
   "hidden_text",
   "fake_reply",
   "many_recipients",
-  "warm_up_pace"
+  "warm_up_pace",
+  "slot_taken"
 );
 export type WarningId = typeof WarningId.Type;
 

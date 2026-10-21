@@ -12,6 +12,7 @@ const draft = (overrides: Partial<VerdictDraft> = {}): VerdictDraft => ({
   recipients: ["maya@contoso.example"],
   senderEmail: "charlie@fund.example",
   subject: "Pilot",
+  takenSlots: [],
   text: "Hi Maya",
   ...overrides,
 });
@@ -172,5 +173,20 @@ describe("verdict", () => {
         context()
       ).warnings
     ).toEqual(["many_recipients"]);
+  });
+
+  test("a proposed time that got booked warns but never blocks", () => {
+    const result = verdict(
+      draft({ takenSlots: ["Thu 29 Oct 2pm GMT"] }),
+      context()
+    );
+    expect(result.blocks).toEqual([]);
+    expect(result.warnings).toEqual([
+      {
+        id: "slot_taken",
+        message:
+          "Thu 29 Oct 2pm GMT got booked after this draft was written. Regenerate for new times.",
+      },
+    ]);
   });
 });

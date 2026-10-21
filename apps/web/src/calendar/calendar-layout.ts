@@ -157,6 +157,19 @@ const wallSpan = (start: Date, end: Date, window: CalendarWindow) => {
   };
 };
 
+export const wallPlacement = (
+  start: Date,
+  end: Date,
+  day: LocalDate,
+  timeZone: string
+) => {
+  const span = wallSpan(start, end, dayWindow(day, timeZone));
+  return {
+    top: span.start / DAY_MINUTES,
+    height: (span.end - span.start) / DAY_MINUTES,
+  };
+};
+
 interface Placed {
   readonly end: number;
   readonly event: CalendarEventView;

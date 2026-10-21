@@ -14,6 +14,7 @@ import { makeJevMemory } from "@avazal/ai/jev-memory";
 import { LabelStoreLive } from "@avazal/ai/label-store";
 import { MailSettingsLive } from "@avazal/ai/mail-settings";
 import { OutboxSourcesLive } from "@avazal/ai/outbox-sources";
+import { ProposalChecksLive } from "@avazal/ai/proposal-checks";
 import { ReadyMessagesLive } from "@avazal/ai/ready-messages";
 import { ReplySenderLive } from "@avazal/ai/send-reply";
 import { SendUndoLive } from "@avazal/ai/send-undo";
@@ -185,6 +186,7 @@ const aiServices = (
     SmartLabelsLive,
     DraftsLive,
     DraftReplyLive,
+    ProposalChecksLive,
     ReplySenderLive,
     ComposeLive,
     SendUndoLive,

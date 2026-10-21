@@ -4,6 +4,7 @@ import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
 import { lockAccount, type Tx } from "@avazal/mail/event-log";
 import { Attachment } from "@avazal/schema/attachment";
 import { DraftId, DraftStatus } from "@avazal/schema/mail-ai";
+import { ProposedSlots } from "@avazal/schema/meeting";
 import { and, eq } from "drizzle-orm";
 import { Schema } from "effect";
 import { acceptsGenerated, isOpen } from "../domain/draft-write";
@@ -16,6 +17,7 @@ export interface StoredDraft extends DraftRef {
   readonly editedBody: string | null;
   readonly generatedAt: Date;
   readonly messageId: string;
+  readonly proposedSlots: ProposedSlots | null;
   readonly regenerationFailedAt: Date | null;
   readonly status: DraftStatus;
 }
@@ -29,6 +31,7 @@ export interface GeneratedWrite {
   readonly now: Date;
   readonly organizationId: string;
   readonly outputTokens: number;
+  readonly proposedSlots?: ProposedSlots | null;
   readonly requestedAt: Date | undefined;
   readonly status: DraftStatus;
   readonly threadId: string;
@@ -38,6 +41,10 @@ const decodeStatus = Schema.decodeUnknownSync(DraftStatus);
 export const encodeStatus = Schema.encodeSync(DraftStatus);
 const decodeAttachments = Schema.decodeUnknownSync(Schema.Array(Attachment));
 export const encodeAttachments = Schema.encodeSync(Schema.Array(Attachment));
+const decodeProposedSlots = Schema.decodeUnknownSync(
+  Schema.NullOr(ProposedSlots)
+);
+const encodeProposedSlots = Schema.encodeSync(Schema.NullOr(ProposedSlots));
 
 const draftColumns = {
   id: mailDraft.id,
@@ -48,6 +55,7 @@ const draftColumns = {
   status: mailDraft.status,
   editedBody: mailDraft.editedBody,
   attachments: mailDraft.attachments,
+  proposedSlots: mailDraft.proposedSlots,
   generatedAt: mailDraft.generatedAt,
   regenerationFailedAt: mailDraft.regenerationFailedAt,
 };
@@ -56,14 +64,16 @@ const decodeDraftId = Schema.decodeUnknownSync(DraftId);
 
 type DraftRow = {
   readonly attachments: unknown;
+  readonly proposedSlots: unknown;
   readonly status: unknown;
-} & Omit<StoredDraft, "attachments" | "status">;
+} & Omit<StoredDraft, "attachments" | "proposedSlots" | "status">;
 
 const toStoredDraft = (row: DraftRow): StoredDraft => ({
   ...row,
   id: decodeDraftId(row.id),
   accountId: toMailAccountId(row.accountId),
   attachments: decodeAttachments(row.attachments),
+  proposedSlots: decodeProposedSlots(row.proposedSlots),
   status: decodeStatus(row.status),
 });
 
@@ -119,6 +129,7 @@ export const writeGenerated = (db: Db, write: GeneratedWrite) =>
       statusTag: write.status._tag,
       editedBody: null,
       ...(existing && isOpen(existing.status) ? {} : { attachments: [] }),
+      proposedSlots: encodeProposedSlots(write.proposedSlots ?? null),
       model: write.model,
       inputTokens: write.inputTokens,
       outputTokens: write.outputTokens,

@@ -28,7 +28,7 @@ const KIND_WEIGHTS: Partial<Record<EventKind, BusyWeight>> = {
   outOfOffice: "hard",
 };
 
-const localMidnight = (date: CalendarDate, timeZone: string) => {
+export const localMidnight = (date: CalendarDate, timeZone: string) => {
   const [year = 0, month = 1, day = 1] = date.split("-").map(Number);
   return instantAt({ year, month, day }, 0, timeZone);
 };

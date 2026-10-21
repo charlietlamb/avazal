@@ -32,6 +32,7 @@ import { DraftStore } from "../repositories/draft-store";
 export interface ReplyPreview {
   readonly accountId: MailAccountId;
   readonly email: OutgoingEmail;
+  readonly takenSlots: readonly string[];
 }
 
 export interface ReplySenderShape {
@@ -121,8 +122,18 @@ const make = Effect.gen(function* () {
 
   const preview = Effect.fn("ReplySender.preview")(
     function* (actor: Session, threadId: string, request: ReplyRequest) {
-      const { accountId, email } = yield* build(actor, threadId, request);
-      return { accountId, email };
+      const { accountId, draft, email } = yield* build(
+        actor,
+        threadId,
+        request
+      );
+      return {
+        accountId,
+        email,
+        takenSlots: (draft.proposedSlots?.taken ?? [])
+          .map((slot) => slot.label)
+          .filter((label) => request.body.includes(label)),
+      };
     },
     (effect, actor, threadId) =>
       Effect.annotateLogs(effect, {

@@ -38,6 +38,7 @@ const countingModel = (calls: Ref.Ref<number>) =>
     Layer.succeed(
       DraftModel,
       DraftModel.of({
+        extractMeeting: model.extractMeeting,
         generate: (prompt) =>
           Effect.zipRight(
             Ref.update(calls, (n) => n + 1),

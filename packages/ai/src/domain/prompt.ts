@@ -1,5 +1,6 @@
 import type { Example } from "./examples";
 import { detectLanguage } from "./language";
+import { TIMES_TOKEN } from "./offered-times";
 import {
   asAttribute,
   asData,
@@ -16,6 +17,7 @@ export interface DraftPrompt {
 export interface PromptInput {
   readonly examples: readonly Example[];
   readonly instructions: string;
+  readonly offeredTimes?: readonly string[];
   readonly owner: { readonly email: string; readonly name: string };
   readonly thread: readonly PromptMessage[];
   readonly timeZone: string;
@@ -99,7 +101,7 @@ const renderExamples = (examples: readonly Example[], ownerName: string) =>
         ),
       ].join("\n");
 
-const localDay = (at: Date, timeZone: string) =>
+export const localDay = (at: Date, timeZone: string) =>
   new Intl.DateTimeFormat("en-GB", {
     weekday: "long",
     day: "numeric",
@@ -109,6 +111,14 @@ const localDay = (at: Date, timeZone: string) =>
   })
     .format(at)
     .replace(",", "");
+
+const offeredTimes = (times: readonly string[]) =>
+  times.length === 0
+    ? []
+    : [
+        `<times>\n${times.map((time) => `- ${time}`).join("\n")}\n</times>`,
+        `The owner's calendar is free at the times above. To offer them, write the token ${TIMES_TOKEN} on its own line where the times belong; it is replaced with exactly this list. Never write a day or time the owner can make yourself, and leave no gap for availability.`,
+      ];
 
 export const draftPrompt = (input: PromptInput): DraftPrompt => {
   const latest = input.thread.findLast((message) => !message.fromOwner);
@@ -127,6 +137,7 @@ export const draftPrompt = (input: PromptInput): DraftPrompt => {
         DECISIONS,
         `Write in ${detectLanguage(latest?.text ?? "")}.`,
         `Today is ${localDay(input.today, input.timeZone)}.`,
+        ...offeredTimes(input.offeredTimes ?? []),
         "</task>",
       ].join("\n"),
     ].join("\n\n"),

@@ -89,6 +89,7 @@ export interface VerdictDraft {
   readonly recipients: readonly string[];
   readonly senderEmail: string;
   readonly subject: string;
+  readonly takenSlots: readonly string[];
   readonly text: string;
 }
 
@@ -256,6 +257,12 @@ const warnings = (
       id: "fake_reply",
       message:
         "The subject starts like a reply, but this is a new conversation.",
+    });
+  }
+  if (draft.takenSlots.length > 0) {
+    found.push({
+      id: "slot_taken",
+      message: `${list(draft.takenSlots)} got booked after this draft was written. Regenerate for new times.`,
     });
   }
   if (

@@ -46,6 +46,7 @@ export const draftOfEmail = (email: OutgoingEmail): VerdictDraft => ({
   ),
   senderEmail: email.from.email,
   subject: email.subject,
+  takenSlots: [],
   text: email.body.text,
   html: email.body.html,
   isReply: email.threading !== undefined,

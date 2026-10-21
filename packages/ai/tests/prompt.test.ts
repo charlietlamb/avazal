@@ -167,4 +167,29 @@ describe("draftPrompt", () => {
       user: "U\n\n<rejected>\nYour previous draft was rejected because it had a link. Write a new draft that follows every rule.\n</rejected>",
     });
   });
+
+  test("offers the proposed slots as fixed facts, copied exactly, and nothing else", () => {
+    const base = {
+      owner: { email: "olive@acme.test", name: "Olive Owner" },
+      instructions: "",
+      examples: [],
+      thread,
+      today: new Date("2026-10-21T12:00:00.000Z"),
+      timeZone: "Europe/London",
+    };
+    const offered = draftPrompt({
+      ...base,
+      offeredTimes: [
+        "Tue 27 Oct 3pm GMT / 11am EDT",
+        "Thu 29 Oct 10am GMT / 6am EDT",
+      ],
+    });
+    expect(offered.user).toContain(
+      "<times>\n- Tue 27 Oct 3pm GMT / 11am EDT\n- Thu 29 Oct 10am GMT / 6am EDT\n</times>"
+    );
+    expect(offered.user).toContain("write the token {{times}} on its own line");
+    expect(draftPrompt({ ...base, offeredTimes: [] }).user).not.toContain(
+      "<times>"
+    );
+  });
 });

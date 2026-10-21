@@ -50,6 +50,7 @@ test("DraftModelLive decodes a real generateObject(Draft) reply with consistent 
     }).pipe(Effect.provide(DraftModelLive))
   );
   const check = checkDraft(generation.draft, {
+    offeredTimes: [],
     ownerName: "Olive Owner",
     ownerStatements: [],
     signature: null,

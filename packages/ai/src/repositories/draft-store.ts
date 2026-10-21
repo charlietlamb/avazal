@@ -14,6 +14,12 @@ import {
   releaseDraftOutbox,
 } from "./draft-outbox";
 import {
+  markTaken,
+  type OpenProposal,
+  openProposals,
+  type TakenWrite,
+} from "./draft-proposals";
+import {
   type GeneratedWrite,
   ownedDraft,
   type StoredDraft,
@@ -34,6 +40,10 @@ export interface DraftStoreShape {
   readonly context: (
     scope: ThreadScope
   ) => Effect.Effect<DraftContext | undefined>;
+  readonly markTaken: (write: TakenWrite) => Effect.Effect<boolean>;
+  readonly openProposals: (
+    accountId: string
+  ) => Effect.Effect<readonly OpenProposal[]>;
   readonly owned: (
     userId: string,
     id: DraftId
@@ -78,6 +88,14 @@ export const DraftStoreLive = Layer.effect(
       owned: (userId, id) =>
         query("owned", () => ownedDraft(db, userId, id)).pipe(
           Effect.annotateLogs({ draftId: id })
+        ),
+      openProposals: (accountId) =>
+        query("openProposals", () => openProposals(db, accountId)).pipe(
+          Effect.annotateLogs({ accountId })
+        ),
+      markTaken: (write) =>
+        query("markTaken", () => markTaken(db, write)).pipe(
+          Effect.annotateLogs({ draftId: write.draft.id })
         ),
       ownerReplies: (accountId, excludeThreadId) =>
         query("ownerReplies", () =>

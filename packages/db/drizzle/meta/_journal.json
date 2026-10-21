@@ -225,6 +225,13 @@
       "when": 1792588635109,
       "tag": "0031_people_profiles",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1792591742448,
+      "tag": "0032_draft_proposed_slots",
+      "breakpoints": true
     }
   ]
 }

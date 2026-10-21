@@ -1,3 +1,4 @@
+import type { DraftTimes } from "@avazal/schema/mail-ai";
 import { browserTimeZone, type LocalDate } from "@avazal/schema/zoned-time";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -7,11 +8,18 @@ import {
   calendarsQuery,
 } from "@/calendar/calendar-queries";
 import { DayColumn } from "@/calendar/day-column";
+import { offerBlocks } from "@/calendar/offer-blocks";
 
 const dayTitle = (day: LocalDate) =>
   formatDay(day, { weekday: "long", day: "numeric", month: "short" });
 
-export function ThreadDayPane({ day }: { readonly day: LocalDate }) {
+export function ThreadDayPane({
+  day,
+  times,
+}: {
+  readonly day: LocalDate;
+  readonly times: DraftTimes | null;
+}) {
   const timeZone = browserTimeZone();
   const calendars = useQuery(calendarsQuery());
   const events = useQuery(calendarEventsQuery(dayWindow(day, timeZone)));
@@ -26,7 +34,12 @@ export function ThreadDayPane({ day }: { readonly day: LocalDate }) {
         {dayTitle(day)}
       </header>
       {connected ? (
-        <DayColumn day={day} events={events.data ?? []} timeZone={timeZone} />
+        <DayColumn
+          day={day}
+          events={events.data ?? []}
+          offers={offerBlocks(times, day, timeZone)}
+          timeZone={timeZone}
+        />
       ) : (
         <p className="px-3 text-ink-muted text-xs leading-4">
           Connect Google Calendar in{" "}

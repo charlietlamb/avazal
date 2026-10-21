@@ -1,6 +1,10 @@
 import { makeConnectionsMemory } from "@avazal/auth/connections";
 import { makeSecretBox, SecretBox } from "@avazal/auth/secret-box";
 import { BillingOff } from "@avazal/billing/billing";
+import {
+  CalendarConfig,
+  GoogleCalendarLive,
+} from "@avazal/calendar/google-calendar";
 import { ContactProjectionLive } from "@avazal/contacts/contact-projection";
 import { Database } from "@avazal/db/client";
 import { account } from "@avazal/db/schema";
@@ -28,10 +32,12 @@ import type { ReadyMessages } from "@avazal/mail/ready-messages";
 import { type SendAs, SendAsLive } from "@avazal/mail/send-as";
 import { SendGuardAllow } from "@avazal/mail/send-guard";
 import { TestOutboxQueue } from "@avazal/mail/test-outbox-queue";
+import { AvailabilityLive } from "@avazal/scheduling/availability";
 import {
   NoCalendarTimeZone,
   PreferencesLive,
 } from "@avazal/scheduling/preferences";
+import { ProposalsLive } from "@avazal/scheduling/proposals";
 import type { Session } from "@avazal/schema/mail";
 import { seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
@@ -42,9 +48,11 @@ import {
   Effect,
   Layer,
   Match,
+  Option,
   Redacted,
 } from "effect";
 import { decodeAiJob } from "../src/domain/jobs";
+import type { DraftPrompt } from "../src/domain/prompt";
 import { type AiStore, AiStoreLive } from "../src/repositories/ai-store";
 import { ComposeStoreLive } from "../src/repositories/compose-store";
 import {
@@ -64,6 +72,7 @@ import { DraftsLive } from "../src/services/drafts";
 import { InboxLive } from "../src/services/inbox";
 import { makeJevMemory } from "../src/services/jev-memory";
 import { OutboxSourcesLive } from "../src/services/outbox-sources-live";
+import { ProposalChecksLive } from "../src/services/proposal-checks";
 import { ReplySenderLive } from "../src/services/send-reply";
 import { TestAiQueue } from "../src/services/test-ai-queue";
 
@@ -83,9 +92,19 @@ export const READY_DRAFT = {
   gaps: [{ id: 1, label: "send time", question: "When will you send it?" }],
 };
 
-export const model = makeDraftModelScripted(() => ({
+const OFFERED_TIMES = /<times>\n([\s\S]*?)\n<\/times>/;
+const BULLET = /^- /;
+
+const offering = (prompt: DraftPrompt) => {
+  const times = OFFERED_TIMES.exec(prompt.user)?.[1]
+    ?.split("\n")
+    .map((line) => line.replace(BULLET, ""));
+  return times && { body: `Would ${times.join(" or ")} work?`, gaps: [] };
+};
+
+export const model = makeDraftModelScripted((prompt) => ({
   _tag: "Object",
-  value: READY_DRAFT,
+  value: offering(prompt) ?? READY_DRAFT,
 }));
 
 const GmailConfigFromFake = Layer.effect(
@@ -93,6 +112,14 @@ const GmailConfigFromFake = Layer.effect(
   Effect.map(GmailFake, (fake) => ({
     gmailApiUrl: fake.baseUrl,
     pubsubTopic: "projects/test/topics/gmail-push",
+  }))
+);
+
+const CalendarConfigFromFake = Layer.effect(
+  CalendarConfig,
+  Effect.map(GmailFake, (fake) => ({
+    apiUrl: fake.baseUrl,
+    webhookUrl: Option.none(),
   }))
 );
 
@@ -129,6 +156,7 @@ export const pipelineHarness = <E>(
   Layer.mergeAll(
     MailSyncLive,
     DraftReplyLive,
+    ProposalChecksLive,
     DraftsLive,
     ReplySenderLive,
     InboxLive
@@ -142,6 +170,13 @@ export const pipelineHarness = <E>(
     Layer.provideMerge(OutboxLive),
     Layer.provideMerge(OutboxSourcesLive),
     Layer.provideMerge(GmailProviderLive),
+    Layer.provideMerge(
+      ProposalsLive.pipe(
+        Layer.provideMerge(AvailabilityLive),
+        Layer.provide(GoogleCalendarLive),
+        Layer.provide(CalendarConfigFromFake)
+      )
+    ),
     Layer.provideMerge(MailTokensLive),
     Layer.provideMerge(
       Layer.mergeAll(

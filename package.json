@@ -82,6 +82,7 @@
     "start:server": "bun --cwd apps/server start",
     "typecheck": "turbo run typecheck",
     "bench:api": "bun run db:up && bun apps/server/scripts/perf/bench-api.ts",
+    "bench:draft": "bun run db:up && bun packages/ai/bench/draft.ts",
     "bench:availability": "bun --cwd packages/scheduling bench:availability",
     "eval:classify": "bun --cwd packages/ai eval:classify",
     "eval:drafts": "bun --cwd packages/ai eval:drafts",
