@@ -12,6 +12,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
+import { SEND_CHECK_KEY } from "@/mail/mail-queries";
 import {
   acknowledgementsOf,
   confirmDescription,
@@ -46,7 +47,7 @@ const NOTHING: SendCheckSource = {
 
 const checkQuery = (source: SendCheckSource) =>
   queryOptions({
-    queryKey: ["send-check", source.key],
+    queryKey: [...SEND_CHECK_KEY, source.key],
     queryFn: async () => {
       const request = await source.request();
       return request === null ? CLEAR : fetchVerdict(request);
