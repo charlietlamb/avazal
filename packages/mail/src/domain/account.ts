@@ -18,6 +18,12 @@ export const MailAccountStatus = Schema.Union(
 export type MailAccountStatus = typeof MailAccountStatus.Type;
 type StatusTag = MailAccountStatus["_tag"];
 
+export const SYNCING_STATUSES = [
+  "Backfilling",
+  "Live",
+  "Degraded",
+] as const satisfies readonly StatusTag[];
+
 export const AccountSignal = Schema.Union(
   Schema.TaggedStruct("BackfillStarted", {}),
   Schema.TaggedStruct("BackfillCompleted", {}),

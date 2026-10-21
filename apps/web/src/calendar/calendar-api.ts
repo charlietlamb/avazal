@@ -20,15 +20,15 @@ export const fetchCalendarEvents = async ({
   return decodeEvents(await response.json());
 };
 
-export const fetchCalendars = async () =>
-  decodeCalendars(await (await request("/v1/calendar/calendars")).json());
+export const fetchCalendars = async () => {
+  const response = await request("/v1/calendar/calendars");
+  return decodeCalendars(await response.json());
+};
 
-export const selectCalendars = async (calendarIds: readonly string[]) =>
-  decodeCalendars(
-    await (
-      await request(
-        "/v1/calendar/calendars/selection",
-        jsonBody("PUT", { calendarIds })
-      )
-    ).json()
+export const selectCalendars = async (calendarIds: readonly string[]) => {
+  const response = await request(
+    "/v1/calendar/calendars/selection",
+    jsonBody("PUT", { calendarIds })
   );
+  return decodeCalendars(await response.json());
+};

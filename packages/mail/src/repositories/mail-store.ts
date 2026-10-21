@@ -28,6 +28,7 @@ import { Context, Effect, Layer, Option, Schema } from "effect";
 import {
   type MailAccountId,
   MailAccountStatus,
+  SYNCING_STATUSES,
   toMailAccountId,
 } from "../domain/account";
 import { SyncCursor } from "../domain/cursor";
@@ -248,8 +249,6 @@ const refreshThreads = async (tx: Tx, threadIds: readonly string[]) => {
       )
     );
 };
-
-const WATCHED_STATUSES = ["Backfilling", "Live", "Degraded"] as const;
 
 const decodeStatus = Schema.decodeUnknownSync(MailAccountStatus);
 const decodeCursor = Schema.decodeUnknownSync(SyncCursor);
@@ -806,7 +805,7 @@ export const MailStoreLive = Layer.effect(
             .innerJoin(googleSyncState, gmailSyncRow(mailAccount.id))
             .where(
               and(
-                inArray(mailAccount.status, [...WATCHED_STATUSES]),
+                inArray(mailAccount.status, [...SYNCING_STATUSES]),
                 or(
                   isNull(googleSyncState.watchExpiresAt),
                   lt(googleSyncState.watchExpiresAt, before)
@@ -825,7 +824,7 @@ export const MailStoreLive = Layer.effect(
             .innerJoin(googleSyncState, gmailSyncRow(mailAccount.id))
             .where(
               and(
-                inArray(mailAccount.status, [...WATCHED_STATUSES]),
+                inArray(mailAccount.status, [...SYNCING_STATUSES]),
                 isNotNull(googleSyncState.cursor)
               )
             )

@@ -1,11 +1,12 @@
 import { CalendarDate, type EventTime } from "@avazal/schema/calendar";
 import { Schema } from "effect";
 
-export interface GoogleEventTime {
-  readonly date?: string | undefined;
-  readonly dateTime?: string | undefined;
-  readonly timeZone?: string | undefined;
-}
+export const GoogleEventTime = Schema.Struct({
+  date: Schema.optional(Schema.String),
+  dateTime: Schema.optional(Schema.String),
+  timeZone: Schema.optional(Schema.String),
+});
+export type GoogleEventTime = typeof GoogleEventTime.Type;
 
 const isCalendarDate = Schema.is(CalendarDate);
 

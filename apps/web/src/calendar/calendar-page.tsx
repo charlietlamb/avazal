@@ -11,7 +11,7 @@ import { cn } from "@avazal/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { CSSProperties } from "react";
-import { weekDays, weekWindow } from "@/calendar/calendar-layout";
+import { formatDay, weekDays, weekWindow } from "@/calendar/calendar-layout";
 import { CalendarList } from "@/calendar/calendar-list";
 import {
   calendarEventsQuery,
@@ -30,16 +30,8 @@ const SIDEBAR_STYLE = { "--sidebar-width": "232px" } as CSSProperties;
 const INBOX_VIEW = { tab: "needs_reply" } as const;
 const NAV = cn(buttonVariants({ variant: "line", size: "sm" }));
 
-const weekTitle = (days: readonly LocalDate[]) => {
-  const [first] = days;
-  return first === undefined
-    ? ""
-    : new Intl.DateTimeFormat("en-GB", {
-        month: "long",
-        year: "numeric",
-        timeZone: "UTC",
-      }).format(new Date(Date.UTC(first.year, first.month - 1, first.day)));
-};
+const weekTitle = (monday: LocalDate) =>
+  formatDay(monday, { month: "long", year: "numeric" });
 
 export function CalendarPage({
   start,
@@ -69,7 +61,7 @@ export function CalendarPage({
               <main className="panel-edge flex min-h-0 flex-1 flex-col overflow-clip rounded-panel bg-panel shadow-panel">
                 <header className="flex h-12 shrink-0 items-center gap-3 border-border border-b px-4">
                   <h1 className="font-semibold text-[15px] text-ink leading-5">
-                    {weekTitle(days)}
+                    {weekTitle(monday)}
                   </h1>
                   <div className="flex gap-1">
                     <button

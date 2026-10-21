@@ -5,6 +5,7 @@ import {
   mailAccount,
 } from "@avazal/db/schema";
 import { makeId } from "@avazal/ids";
+import { SYNCING_STATUSES } from "@avazal/mail/account";
 import { viewerAccountIds } from "@avazal/mail/viewer";
 import type { CalendarView } from "@avazal/schema/calendar-api";
 import { hasCapability } from "@avazal/schema/deliverability";
@@ -21,18 +22,24 @@ import {
   not,
   notExists,
   notInArray,
+  type SQL,
   sql,
 } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import type { CalendarListEntry } from "../ports/calendar-provider";
 
-const SYNCING: ReadonlySet<string> = new Set([
-  "Backfilling",
-  "Live",
-  "Degraded",
-]);
+const CALENDAR_RESOURCE_PREFIX = "calendar:";
 
-export const calendarResource = (googleId: string) => `calendar:${googleId}`;
+export const calendarResource = (googleId: string) =>
+  `${CALENDAR_RESOURCE_PREFIX}${googleId}`;
+
+export const calendarSyncRow = (
+  calendar: Pick<StoredCalendar, "accountId" | "googleId">
+) =>
+  and(
+    eq(googleSyncState.accountId, calendar.accountId),
+    eq(googleSyncState.resource, calendarResource(calendar.googleId))
+  );
 
 export const CalendarCursor = Schema.Struct({
   syncToken: Schema.String,
@@ -63,6 +70,10 @@ export interface StoredCalendar {
   readonly watchExpiresAt: Date | null;
 }
 
+export interface ChannelCalendar extends StoredCalendar {
+  readonly channelTokenHash: string | null;
+}
+
 export interface ChannelRecord {
   readonly expiresAt: Date;
   readonly id: string;
@@ -76,10 +87,7 @@ export interface CalendarsShape {
   ) => Effect.Effect<CalendarAccount | undefined>;
   readonly byChannel: (
     channelId: string
-  ) => Effect.Effect<
-    (StoredCalendar & { readonly channelTokenHash: string | null }) | undefined
-  >;
-
+  ) => Effect.Effect<ChannelCalendar | undefined>;
   readonly clearCursor: (calendar: StoredCalendar) => Effect.Effect<void>;
   readonly find: (
     accountId: string,
@@ -128,7 +136,10 @@ export class Calendars extends Context.Tag("@avazal/calendar/Calendars")<
 
 const stateJoin = and(
   eq(googleSyncState.accountId, calendarCalendar.accountId),
-  eq(googleSyncState.resource, sql`'calendar:' || ${calendarCalendar.googleId}`)
+  eq(
+    googleSyncState.resource,
+    sql`${CALENDAR_RESOURCE_PREFIX} || ${calendarCalendar.googleId}`
+  )
 );
 
 const columns = {
@@ -145,55 +156,42 @@ const columns = {
   watchExpiresAt: googleSyncState.watchExpiresAt,
 };
 
-type Row = {
-  [K in keyof typeof columns]: (typeof columns)[K]["_"]["data"] | null;
-};
+interface Row extends Omit<ChannelCalendar, "cursor"> {
+  readonly cursor: unknown;
+}
 
-const stored = (
-  row: Row
-): StoredCalendar & {
-  readonly channelTokenHash: string | null;
-} => ({
-  id: row.id as string,
-  accountId: row.accountId as string,
-  organizationId: row.organizationId as string,
-  googleId: row.googleId as string,
-  selected: row.selected ?? false,
-  timeZone: row.timeZone as string,
-  channelId: row.channelId,
-  channelResourceId: row.channelResourceId,
-  channelTokenHash: row.channelTokenHash,
-  cursor: Option.getOrUndefined(decodeCursor(row.cursor)),
-  watchExpiresAt: row.watchExpiresAt,
+const stored = ({ cursor, ...row }: Row): ChannelCalendar => ({
+  ...row,
+  cursor: Option.getOrUndefined(decodeCursor(cursor)),
 });
 
 export const CalendarsLive = Layer.effect(
   Calendars,
   Effect.gen(function* () {
     const db = yield* Database;
-    const query = <A>(run: () => Promise<A>) => Effect.promise(run);
-    const select = () =>
-      db
-        .select(columns)
-        .from(calendarCalendar)
-        .leftJoin(googleSyncState, stateJoin);
-
-    const list = (accountId: string) =>
-      query(() =>
-        select().where(eq(calendarCalendar.accountId, accountId))
+    const storedWhere = (span: string, where: SQL | undefined) =>
+      Effect.promise(() =>
+        db
+          .select(columns)
+          .from(calendarCalendar)
+          .leftJoin(googleSyncState, stateJoin)
+          .where(where)
       ).pipe(
         Effect.map((rows) => rows.map(stored)),
-        Effect.withSpan("Calendars.list")
+        Effect.withSpan(span)
       );
 
+    const list = (accountId: string) =>
+      storedWhere("Calendars.list", eq(calendarCalendar.accountId, accountId));
+
     const grantedAccounts = (withoutCalendars: boolean) =>
-      query(() =>
+      Effect.promise(() =>
         db
           .select({ id: mailAccount.id, scope: mailAccount.scope })
           .from(mailAccount)
           .where(
             and(
-              inArray(mailAccount.status, [...SYNCING]),
+              inArray(mailAccount.status, [...SYNCING_STATUSES]),
               withoutCalendars
                 ? notExists(
                     db
@@ -217,7 +215,7 @@ export const CalendarsLive = Layer.effect(
 
     return Calendars.of({
       account: (accountId) =>
-        query(() =>
+        Effect.promise(() =>
           db
             .select({
               organizationId: mailAccount.organizationId,
@@ -233,14 +231,16 @@ export const CalendarsLive = Layer.effect(
                   accountId,
                   organizationId: row.organizationId,
                   scope: row.scope,
-                  active: SYNCING.has(row.status),
+                  active: SYNCING_STATUSES.some(
+                    (status) => status === row.status
+                  ),
                 }
               : undefined
           ),
           Effect.withSpan("Calendars.account")
         ),
       forViewer: (viewer) =>
-        query(() =>
+        Effect.promise(() =>
           db
             .select({
               id: calendarCalendar.id,
@@ -263,7 +263,7 @@ export const CalendarsLive = Layer.effect(
             )
         ).pipe(Effect.withSpan("Calendars.forViewer")),
       setSelected: (viewer, calendarIds) =>
-        query(() =>
+        Effect.promise(() =>
           db.transaction(async (tx) => {
             const owned = inArray(
               calendarCalendar.accountId,
@@ -290,44 +290,30 @@ export const CalendarsLive = Layer.effect(
       granted: () => grantedAccounts(false),
       grantedWithoutCalendars: () => grantedAccounts(true),
       byChannel: (channelId) =>
-        query(() =>
-          select().where(eq(calendarCalendar.channelId, channelId))
-        ).pipe(
-          Effect.map(([row]) => (row ? stored(row) : undefined)),
-          Effect.withSpan("Calendars.byChannel")
-        ),
+        storedWhere(
+          "Calendars.byChannel",
+          eq(calendarCalendar.channelId, channelId)
+        ).pipe(Effect.map(([calendar]) => calendar)),
       clearCursor: (calendar) =>
-        query(() =>
+        Effect.promise(() =>
           db
             .update(googleSyncState)
             .set({ cursor: null })
-            .where(
-              and(
-                eq(googleSyncState.accountId, calendar.accountId),
-                eq(
-                  googleSyncState.resource,
-                  calendarResource(calendar.googleId)
-                )
-              )
-            )
+            .where(calendarSyncRow(calendar))
         ).pipe(Effect.asVoid, Effect.withSpan("Calendars.clearCursor")),
       find: (accountId, googleId) =>
-        query(() =>
-          select().where(
-            and(
-              eq(calendarCalendar.accountId, accountId),
-              eq(calendarCalendar.googleId, googleId)
-            )
+        storedWhere(
+          "Calendars.find",
+          and(
+            eq(calendarCalendar.accountId, accountId),
+            eq(calendarCalendar.googleId, googleId)
           )
-        ).pipe(
-          Effect.map(([row]) => (row ? stored(row) : undefined)),
-          Effect.withSpan("Calendars.find")
-        ),
+        ).pipe(Effect.map(([calendar]) => calendar)),
       list,
       replaceList: (account, entries, now) =>
         Effect.gen(function* () {
           const ids = yield* Effect.forEach(entries, () => makeId("ccal"));
-          yield* query(() =>
+          yield* Effect.promise(() =>
             db.transaction(async (tx) => {
               const googleIds = entries.map((entry) => entry.googleId);
               await tx
@@ -335,7 +321,7 @@ export const CalendarsLive = Layer.effect(
                 .where(
                   and(
                     eq(googleSyncState.accountId, account.accountId),
-                    sql`${googleSyncState.resource} LIKE 'calendar:%'`,
+                    sql`${googleSyncState.resource} LIKE ${`${CALENDAR_RESOURCE_PREFIX}%`}`,
                     googleIds.length === 0
                       ? sql`true`
                       : notInArray(
@@ -402,7 +388,7 @@ export const CalendarsLive = Layer.effect(
           return yield* list(account.accountId);
         }).pipe(Effect.withSpan("Calendars.replaceList")),
       setChannel: (calendar, channel, now) =>
-        query(() =>
+        Effect.promise(() =>
           db.transaction(async (tx) => {
             await tx
               .update(calendarCalendar)
@@ -419,67 +405,43 @@ export const CalendarsLive = Layer.effect(
                 watchExpiresAt: channel?.expiresAt ?? null,
                 updatedAt: now,
               })
-              .where(
-                and(
-                  eq(googleSyncState.accountId, calendar.accountId),
-                  eq(
-                    googleSyncState.resource,
-                    calendarResource(calendar.googleId)
-                  )
-                )
-              );
+              .where(calendarSyncRow(calendar));
           })
         ).pipe(Effect.withSpan("Calendars.setChannel")),
       stalledBackfills: (before) =>
-        query(() =>
-          select().where(
-            and(
-              eq(calendarCalendar.selected, true),
-              isNull(googleSyncState.cursor),
-              lt(calendarCalendar.updatedAt, before)
-            )
+        storedWhere(
+          "Calendars.stalledBackfills",
+          and(
+            eq(calendarCalendar.selected, true),
+            isNull(googleSyncState.cursor),
+            lt(calendarCalendar.updatedAt, before)
           )
-        ).pipe(
-          Effect.map((rows) => rows.map(stored)),
-          Effect.withSpan("Calendars.stalledBackfills")
         ),
       syncable: () =>
-        query(() =>
-          select().where(
-            and(
-              eq(calendarCalendar.selected, true),
-              isNotNull(googleSyncState.cursor)
-            )
+        storedWhere(
+          "Calendars.syncable",
+          and(
+            eq(calendarCalendar.selected, true),
+            isNotNull(googleSyncState.cursor)
           )
-        ).pipe(
-          Effect.map((rows) => rows.map(stored)),
-          Effect.withSpan("Calendars.syncable")
         ),
       watchesDueBefore: (before) =>
-        query(() =>
-          select().where(
-            and(
-              eq(calendarCalendar.selected, true),
-              isNotNull(googleSyncState.watchExpiresAt),
-              lt(googleSyncState.watchExpiresAt, before)
-            )
+        storedWhere(
+          "Calendars.watchesDueBefore",
+          and(
+            eq(calendarCalendar.selected, true),
+            isNotNull(googleSyncState.watchExpiresAt),
+            lt(googleSyncState.watchExpiresAt, before)
           )
-        ).pipe(
-          Effect.map((rows) => rows.map(stored)),
-          Effect.withSpan("Calendars.watchesDueBefore")
         ),
       windowsEndingBefore: (before) =>
-        query(() =>
-          select().where(
-            and(
-              eq(calendarCalendar.selected, true),
-              isNotNull(googleSyncState.cursor),
-              sql`(${googleSyncState.cursor}->>'windowEnd')::timestamptz < ${before}`
-            )
+        storedWhere(
+          "Calendars.windowsEndingBefore",
+          and(
+            eq(calendarCalendar.selected, true),
+            isNotNull(googleSyncState.cursor),
+            sql`(${googleSyncState.cursor}->>'windowEnd')::timestamptz < ${before}`
           )
-        ).pipe(
-          Effect.map((rows) => rows.map(stored)),
-          Effect.withSpan("Calendars.windowsEndingBefore")
         ),
     });
   })

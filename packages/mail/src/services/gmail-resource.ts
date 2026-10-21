@@ -11,7 +11,15 @@ import {
   SyncSignal,
   SyncState,
 } from "@avazal/google-sync/sync-resource";
-import { Clock, Duration, Effect, Option } from "effect";
+import {
+  Chunk,
+  Clock,
+  DateTime,
+  Duration,
+  Effect,
+  Option,
+  Stream,
+} from "effect";
 import type { MailAccountId } from "../domain/account";
 import type { SyncCursor } from "../domain/cursor";
 import type { CursorExpired, ProviderUnavailable } from "../domain/errors";
@@ -38,24 +46,30 @@ export type GmailDependencies =
   | MailJobs
   | SecretBox;
 
-const now = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms));
-
 const listRecent = (accountId: MailAccountId, after: Date) =>
   Effect.gen(function* () {
     const mailbox = (yield* MailProvider).mailbox(accountId, "realtime");
-    const ids: string[] = [];
-    let pageToken: string | undefined;
-    do {
-      const page = yield* mailbox.listPage({
-        after,
-        pageSize: 500,
-        includeSpamTrash: true,
-        ...(pageToken ? { pageToken } : {}),
-      });
-      ids.push(...page.providerMessageIds);
-      pageToken = page.nextPageToken;
-    } while (pageToken !== undefined);
-    return ids;
+    const ids = yield* Stream.paginateChunkEffect(
+      undefined,
+      (pageToken: string | undefined) =>
+        mailbox
+          .listPage({
+            after,
+            pageSize: 500,
+            includeSpamTrash: true,
+            ...(pageToken ? { pageToken } : {}),
+          })
+          .pipe(
+            Effect.map(
+              (page) =>
+                [
+                  Chunk.fromIterable(page.providerMessageIds),
+                  Option.fromNullable(page.nextPageToken),
+                ] as const
+            )
+          )
+    ).pipe(Stream.runCollect);
+    return Chunk.toReadonlyArray(ids);
   });
 
 export const enqueuePendingBodies = (accountId: MailAccountId) =>
@@ -98,7 +112,7 @@ export const gmailSignals =
   (account: AccountSyncState) => (signal: SyncSignal) =>
     Effect.gen(function* () {
       const mailboxes = yield* MailAccounts;
-      const at = yield* now;
+      const at = yield* DateTime.nowAsDate;
       yield* SyncSignal.$match(signal, {
         Revoked: () =>
           mailboxes.applySignal(account.accountId, { _tag: "AuthRevoked" }, at),
@@ -164,7 +178,7 @@ export const makeGmailResource = Effect.gen(function* () {
               synced: "all",
             },
             yield* newIdsFor(headers),
-            yield* now
+            yield* DateTime.nowAsDate
           );
           yield* enqueuePendingBodies(account.accountId);
         }).pipe(Effect.provide(context)),
@@ -175,7 +189,7 @@ export const makeGmailResource = Effect.gen(function* () {
         yield* store.setWatchExpiry(
           account.accountId,
           watch.expiresAt,
-          yield* now
+          yield* DateTime.nowAsDate
         );
       }),
       stopWatch: mailbox.stopWatch(),

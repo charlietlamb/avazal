@@ -1,15 +1,19 @@
+import { CalendarDate } from "@avazal/schema/calendar";
 import type { CalendarEventView } from "@avazal/schema/calendar-api";
 import {
   addDays,
   type LocalDate,
   localDateKey,
   localDateTime,
+  parseLocalDate,
   weekday,
   zonedInstant,
 } from "@avazal/schema/zoned-time";
+import { Schema } from "effect";
 
 export const HOUR_HEIGHT = 44;
 export const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
+export const DAY_HEIGHT = HOURS.length * HOUR_HEIGHT;
 const DAY_MINUTES = 24 * 60;
 const MIN_BLOCK_MINUTES = 15;
 const WEEKDAYS = [
@@ -23,7 +27,7 @@ const WEEKDAYS = [
 ] as const;
 const WEEKDAY_PATTERN = new RegExp(`\\b(${WEEKDAYS.join("|")})\\b`, "i");
 const NEXT_WEEK = /\bnext week\b/i;
-const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
+const isCalendarDate = Schema.is(CalendarDate);
 
 export interface CalendarWindow {
   readonly from: Date;
@@ -84,13 +88,27 @@ export const mentionedDay = (
 };
 
 export const localDateFromKey = (key: string): LocalDate | undefined => {
-  if (!DATE_KEY.test(key)) {
+  if (!isCalendarDate(key)) {
     return;
   }
-  const [year = 0, month = 0, day = 0] = key.split("-").map(Number);
-  const date = { year, month, day };
+  const date = parseLocalDate(key);
   return localDateKey(addDays(date, 0)) === key ? date : undefined;
 };
+
+export const formatDay = (
+  day: LocalDate,
+  options: Intl.DateTimeFormatOptions
+) =>
+  new Intl.DateTimeFormat("en-GB", { ...options, timeZone: "UTC" }).format(
+    new Date(Date.UTC(day.year, day.month - 1, day.day))
+  );
+
+export const scrollToHour =
+  (hour: number) => (element: HTMLDivElement | null) => {
+    if (element !== null) {
+      element.scrollTop = hour * HOUR_HEIGHT;
+    }
+  };
 
 export const allDayOn = (event: CalendarEventView, day: LocalDate) => {
   if (event.time._tag !== "AllDay") {
@@ -99,6 +117,15 @@ export const allDayOn = (event: CalendarEventView, day: LocalDate) => {
   const key = localDateKey(day);
   return event.time.startDate <= key && key < event.time.endDate;
 };
+
+export const allDayRows = (
+  events: readonly CalendarEventView[],
+  days: readonly LocalDate[]
+) =>
+  Math.max(
+    1,
+    ...days.map((day) => events.filter((event) => allDayOn(event, day)).length)
+  );
 
 export interface TimedBlock {
   readonly event: CalendarEventView;

@@ -6,13 +6,7 @@ import type {
   EventTime,
 } from "@avazal/schema/calendar";
 import { Schema } from "effect";
-import { eventTimeOf } from "./event-time";
-
-const WireTime = Schema.Struct({
-  date: Schema.optional(Schema.String),
-  dateTime: Schema.optional(Schema.String),
-  timeZone: Schema.optional(Schema.String),
-});
+import { eventTimeOf, GoogleEventTime } from "./event-time";
 
 export const GoogleEvent = Schema.Struct({
   id: Schema.String,
@@ -20,8 +14,8 @@ export const GoogleEvent = Schema.Struct({
   etag: Schema.optional(Schema.String),
   summary: Schema.optional(Schema.String),
   updated: Schema.optional(Schema.String),
-  start: Schema.optional(WireTime),
-  end: Schema.optional(WireTime),
+  start: Schema.optional(GoogleEventTime),
+  end: Schema.optional(GoogleEventTime),
   transparency: Schema.optional(Schema.String),
   visibility: Schema.optional(Schema.String),
   eventType: Schema.optional(Schema.String),
