@@ -56,7 +56,45 @@ const schedulingSuggest = Effect.gen(function* () {
   return { budgetMs: 150, timings };
 }).pipe(Effect.provide(ApiHarness), Effect.scoped);
 
+const WEEK_EVENTS = 200;
+
+const calendarEvents = Effect.gen(function* () {
+  const fake = yield* GmailFake;
+  const from = Date.UTC(2026, 10, 9, 8);
+  for (let index = 0; index < WEEK_EVENTS; index++) {
+    const at = from + ((index * 7919) % ((7 * DAY) / QUARTER)) * QUARTER;
+    yield* fake.calendar.addEvent(fake.emailAddress, {
+      summary: `Event ${index}`,
+      start: { dateTime: new Date(at).toISOString() },
+      end: { dateTime: new Date(at + 30 * MINUTE).toISOString() },
+    });
+  }
+  const { session } = yield* connectWithCalendar("bench-calendar");
+  const client = yield* apiClient(session);
+  const query = new URLSearchParams({
+    from: new Date(from).toISOString(),
+    to: new Date(from + 7 * DAY).toISOString(),
+    timeZone: "America/Los_Angeles",
+  });
+  const once = Effect.gen(function* () {
+    const began = performance.now();
+    const response = yield* client(`/v1/calendar/events?${query}`);
+    if (response.status !== 200) {
+      return yield* Effect.dieMessage(`events responded ${response.status}`);
+    }
+    const events = response.body as unknown[];
+    if (events.length !== WEEK_EVENTS) {
+      return yield* Effect.dieMessage(`events returned ${events.length}`);
+    }
+    return performance.now() - began;
+  });
+  yield* Effect.repeatN(once, WARMUP - 1);
+  const timings = yield* Effect.replicateEffect(once, RUNS);
+  return { budgetMs: 40, timings };
+}).pipe(Effect.provide(ApiHarness), Effect.scoped);
+
 const SCENARIOS = {
+  "calendar-events": calendarEvents,
   "contacts-search": contactsSearch,
   "scheduling-suggest": schedulingSuggest,
 } as const;
