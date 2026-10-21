@@ -1,0 +1,185 @@
+import { Database } from "@avazal/db/client";
+import { calendarEvent, googleSyncState } from "@avazal/db/schema";
+import { makeId } from "@avazal/ids";
+import { MAIL_EVENTS_CHANNEL } from "@avazal/mail/event-log";
+import { and, count, eq, inArray, sql } from "drizzle-orm";
+import { Context, Effect, Layer } from "effect";
+import type {
+  CalendarEvent,
+  CalendarEventChange,
+} from "../domain/calendar-event";
+import {
+  type CalendarCursor,
+  calendarResource,
+  encodeCursor,
+  type StoredCalendar,
+} from "./calendars";
+
+export interface EventBatch {
+  readonly changes: readonly CalendarEventChange[];
+  readonly cursor: CalendarCursor | undefined;
+  readonly reset: boolean;
+}
+
+export interface CalendarEventsShape {
+  readonly apply: (
+    calendar: StoredCalendar,
+    batch: EventBatch,
+    now: Date
+  ) => Effect.Effect<void>;
+  readonly count: (calendarId: string) => Effect.Effect<number>;
+}
+
+export class CalendarEvents extends Context.Tag(
+  "@avazal/calendar/CalendarEvents"
+)<CalendarEvents, CalendarEventsShape>() {}
+
+const timeColumns = ({ time }: CalendarEvent) =>
+  time._tag === "Timed"
+    ? {
+        timeKind: "Timed" as const,
+        startsAt: time.start,
+        endsAt: time.end,
+        timeZone: time.timeZone,
+        startDate: null,
+        endDate: null,
+      }
+    : {
+        timeKind: "AllDay" as const,
+        startsAt: null,
+        endsAt: null,
+        timeZone: null,
+        startDate: time.startDate,
+        endDate: time.endDate,
+      };
+
+const UPDATED_COLUMNS = [
+  "etag",
+  "timeKind",
+  "startsAt",
+  "endsAt",
+  "timeZone",
+  "startDate",
+  "endDate",
+  "kind",
+  "availability",
+  "status",
+  "title",
+  "attendees",
+  "organizer",
+  "holdId",
+  "recurringEventId",
+  "meetingLink",
+  "updated",
+] as const;
+
+export const CalendarEventsLive = Layer.effect(
+  CalendarEvents,
+  Effect.gen(function* () {
+    const db = yield* Database;
+
+    return CalendarEvents.of({
+      apply: (calendar, batch, now) =>
+        Effect.gen(function* () {
+          const upserts = batch.changes.flatMap((change) =>
+            change._tag === "Upsert" ? [change.event] : []
+          );
+          const removed = batch.changes.flatMap((change) =>
+            change._tag === "Removed" ? [change.googleId] : []
+          );
+          const ids = yield* Effect.forEach(upserts, () => makeId("cevt"));
+          yield* Effect.promise(() =>
+            db.transaction(async (tx) => {
+              const scoped = eq(calendarEvent.calendarId, calendar.id);
+              if (batch.reset) {
+                await tx.delete(calendarEvent).where(scoped);
+              }
+              if (removed.length > 0) {
+                await tx
+                  .delete(calendarEvent)
+                  .where(and(scoped, inArray(calendarEvent.googleId, removed)));
+              }
+              if (upserts.length > 0) {
+                await tx
+                  .insert(calendarEvent)
+                  .values(
+                    upserts.map((event, index) => ({
+                      id: ids[index] as string,
+                      organizationId: calendar.organizationId,
+                      accountId: calendar.accountId,
+                      calendarId: calendar.id,
+                      googleId: event.googleId,
+                      etag: event.etag,
+                      ...timeColumns(event),
+                      kind: event.kind,
+                      availability: event.availability,
+                      status: event.status,
+                      title: event.title,
+                      attendees: event.attendees,
+                      organizer: event.organizer,
+                      holdId: event.holdId,
+                      recurringEventId: event.recurringEventId,
+                      meetingLink: event.meetingLink,
+                      updated: event.updated,
+                    }))
+                  )
+                  .onConflictDoUpdate({
+                    target: [calendarEvent.calendarId, calendarEvent.googleId],
+                    set: Object.fromEntries(
+                      UPDATED_COLUMNS.map((key) => [
+                        key,
+                        sql.raw(`excluded."${calendarEvent[key].name}"`),
+                      ])
+                    ),
+                  });
+              }
+              await tx
+                .update(googleSyncState)
+                .set({
+                  ...(batch.cursor === undefined
+                    ? {}
+                    : {
+                        cursor: encodeCursor(batch.cursor),
+                        backfillCompletedAt: sql`COALESCE(${googleSyncState.backfillCompletedAt}, ${now})`,
+                      }),
+                  lastSyncedAt: now,
+                  updatedAt: now,
+                })
+                .where(
+                  and(
+                    eq(googleSyncState.accountId, calendar.accountId),
+                    eq(
+                      googleSyncState.resource,
+                      calendarResource(calendar.googleId)
+                    )
+                  )
+                );
+              await tx.execute(
+                sql`SELECT pg_notify(${MAIL_EVENTS_CHANNEL}, ${JSON.stringify({
+                  kind: "calendar",
+                  accountId: calendar.accountId,
+                  organizationId: calendar.organizationId,
+                })})`
+              );
+            })
+          );
+        }).pipe(
+          Effect.withSpan("CalendarEvents.apply"),
+          Effect.annotateLogs({
+            accountId: calendar.accountId,
+            changes: batch.changes.length,
+          })
+        ),
+      count: (calendarId) =>
+        Effect.promise(() =>
+          db
+            .select({ total: count() })
+            .from(calendarEvent)
+            .where(eq(calendarEvent.calendarId, calendarId))
+        ).pipe(
+          Effect.map(([row]) => row?.total ?? 0),
+          Effect.withSpan("CalendarEvents.count")
+        ),
+    });
+  })
+);

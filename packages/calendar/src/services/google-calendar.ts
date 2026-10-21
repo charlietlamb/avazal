@@ -1,0 +1,239 @@
+import {
+  AuthRevoked,
+  RateLimited,
+  Transient,
+} from "@avazal/google-sync/errors";
+import type { MailAccountId } from "@avazal/mail/account";
+import { MailTokens } from "@avazal/mail/mail-tokens";
+import {
+  HttpClient,
+  HttpClientRequest,
+  type HttpClientResponse,
+} from "@effect/platform";
+import {
+  Config,
+  Context,
+  Duration,
+  Effect,
+  Layer,
+  Option,
+  Redacted,
+  Schema,
+} from "effect";
+import { GoogleEvent } from "../domain/calendar-event";
+import {
+  CalendarProvider,
+  type EventsQuery,
+  SyncTokenExpired,
+} from "../ports/calendar-provider";
+
+const CALENDAR_PATH = "/calendar/v3";
+const PAGE_SIZE = 250;
+const DEFAULT_RETRY_AFTER = Duration.seconds(30);
+
+export interface CalendarConfigShape {
+  readonly apiUrl: string;
+  readonly webhookUrl: Option.Option<string>;
+}
+
+export class CalendarConfig extends Context.Tag(
+  "@avazal/calendar/CalendarConfig"
+)<CalendarConfig, CalendarConfigShape>() {}
+
+export const CalendarConfigLive = Layer.effect(
+  CalendarConfig,
+  Config.all({
+    apiUrl: Config.string("GOOGLE_CALENDAR_API_URL").pipe(
+      Config.withDefault("https://www.googleapis.com")
+    ),
+    webhookUrl: Config.option(Config.string("GOOGLE_CALENDAR_WEBHOOK_URL")),
+  })
+);
+
+const CalendarList = Schema.Struct({
+  items: Schema.Array(
+    Schema.Struct({
+      id: Schema.String,
+      summary: Schema.optional(Schema.String),
+      summaryOverride: Schema.optional(Schema.String),
+      timeZone: Schema.optional(Schema.String),
+      primary: Schema.optional(Schema.Boolean),
+      selected: Schema.optional(Schema.Boolean),
+      backgroundColor: Schema.optional(Schema.String),
+    })
+  ),
+});
+
+const EventsList = Schema.Struct({
+  items: Schema.Array(GoogleEvent),
+  nextPageToken: Schema.optional(Schema.String),
+  nextSyncToken: Schema.optional(Schema.String),
+});
+
+const Channel = Schema.Struct({
+  id: Schema.String,
+  resourceId: Schema.String,
+  expiration: Schema.NumberFromString,
+});
+
+const retryAfterOf = (response: HttpClientResponse.HttpClientResponse) => {
+  const seconds = Number(response.headers["retry-after"]);
+  return Number.isFinite(seconds) && seconds > 0
+    ? Duration.seconds(seconds)
+    : DEFAULT_RETRY_AFTER;
+};
+
+const queryParams = (query: EventsQuery, pageToken: Option.Option<string>) => ({
+  maxResults: String(PAGE_SIZE),
+  singleEvents: "true",
+  ...(query._tag === "Window"
+    ? {
+        timeMin: query.timeMin.toISOString(),
+        timeMax: query.timeMax.toISOString(),
+      }
+    : { syncToken: query.syncToken }),
+  ...Option.match(pageToken, {
+    onNone: () => ({}),
+    onSome: (token) => ({ pageToken: token }),
+  }),
+});
+
+export const makeGoogleCalendar = Effect.gen(function* () {
+  const config = yield* CalendarConfig;
+  const http = yield* HttpClient.HttpClient;
+  const tokens = yield* MailTokens;
+  const api = `${config.apiUrl}${CALENDAR_PATH}`;
+
+  const send = (
+    request: HttpClientRequest.HttpClientRequest,
+    token: Redacted.Redacted<string>
+  ) =>
+    http
+      .execute(HttpClientRequest.bearerToken(request, Redacted.value(token)))
+      .pipe(
+        Effect.mapError(
+          () => new Transient({ reason: "calendar request failed" })
+        )
+      );
+
+  const authorized = (
+    accountId: string,
+    request: HttpClientRequest.HttpClientRequest
+  ) =>
+    Effect.gen(function* () {
+      const id = accountId as MailAccountId;
+      const first = yield* send(request, yield* tokens.accessToken(id));
+      if (first.status !== 401) {
+        return first;
+      }
+      const retried = yield* send(
+        request,
+        yield* tokens.refreshAccessToken(id)
+      );
+      return retried.status === 401 ? yield* new AuthRevoked() : retried;
+    });
+
+  const read = <A, I>(
+    schema: Schema.Schema<A, I>,
+    response: HttpClientResponse.HttpClientResponse
+  ) =>
+    Effect.gen(function* () {
+      if (response.status === 429 || response.status === 403) {
+        return yield* new RateLimited({ retryAfter: retryAfterOf(response) });
+      }
+      if (response.status >= 300) {
+        return yield* new Transient({
+          reason: `calendar responded ${response.status}`,
+        });
+      }
+      return yield* response.json.pipe(
+        Effect.flatMap(Schema.decodeUnknown(schema)),
+        Effect.mapError(
+          () => new Transient({ reason: "calendar response unreadable" })
+        )
+      );
+    });
+
+  return CalendarProvider.of({
+    calendars: (accountId) =>
+      authorized(
+        accountId,
+        HttpClientRequest.get(`${api}/users/me/calendarList`)
+      ).pipe(
+        Effect.flatMap((response) => read(CalendarList, response)),
+        Effect.map(({ items }) =>
+          items.map((item) => ({
+            googleId: item.id,
+            summary: item.summaryOverride ?? item.summary ?? item.id,
+            timeZone: item.timeZone ?? "UTC",
+            primary: item.primary ?? false,
+            selected: item.selected ?? false,
+            color: item.backgroundColor ?? null,
+          }))
+        ),
+        Effect.withSpan("CalendarProvider.calendars")
+      ),
+    events: (accountId, calendarId, query, pageToken) =>
+      Effect.gen(function* () {
+        const response = yield* authorized(
+          accountId,
+          HttpClientRequest.get(
+            `${api}/calendars/${encodeURIComponent(calendarId)}/events`
+          ).pipe(HttpClientRequest.setUrlParams(queryParams(query, pageToken)))
+        );
+        if (response.status === 410) {
+          return yield* new SyncTokenExpired();
+        }
+        const page = yield* read(EventsList, response);
+        return {
+          items: page.items,
+          nextPageToken: Option.fromNullable(page.nextPageToken),
+          nextSyncToken: Option.fromNullable(page.nextSyncToken),
+        };
+      }).pipe(
+        Effect.withSpan("CalendarProvider.events"),
+        Effect.annotateLogs({ accountId, query: query._tag })
+      ),
+    watch: (accountId, calendarId, channel) =>
+      authorized(
+        accountId,
+        HttpClientRequest.post(
+          `${api}/calendars/${encodeURIComponent(calendarId)}/events/watch`
+        ).pipe(
+          HttpClientRequest.bodyUnsafeJson({
+            id: channel.id,
+            type: "web_hook",
+            address: channel.address,
+            token: channel.token,
+          })
+        )
+      ).pipe(
+        Effect.flatMap((response) => read(Channel, response)),
+        Effect.map((created) => ({
+          id: created.id,
+          resourceId: created.resourceId,
+          expiresAt: new Date(created.expiration),
+        })),
+        Effect.withSpan("CalendarProvider.watch")
+      ),
+    stop: (accountId, channel) =>
+      authorized(
+        accountId,
+        HttpClientRequest.post(`${api}/channels/stop`).pipe(
+          HttpClientRequest.bodyUnsafeJson(channel)
+        )
+      ).pipe(
+        Effect.flatMap((response) =>
+          response.status === 404 || response.status < 300
+            ? Effect.void
+            : new Transient({ reason: `stop responded ${response.status}` })
+        ),
+        Effect.withSpan("CalendarProvider.stop")
+      ),
+  });
+});
+
+export const GoogleCalendarLive = Layer.effect(
+  CalendarProvider,
+  makeGoogleCalendar
+);

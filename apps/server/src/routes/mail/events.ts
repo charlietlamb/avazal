@@ -7,7 +7,7 @@ import {
   HttpServerRequest,
   HttpServerResponse,
 } from "@effect/platform";
-import { Chunk, Effect, Stream } from "effect";
+import { Chunk, Effect, Match, Stream } from "effect";
 
 const PAGE_SIZE = 500;
 const HEARTBEAT = "25 seconds";
@@ -16,7 +16,7 @@ const COALESCE_LIMIT = 1024;
 const RECONNECT_MS = 3000;
 
 const coalesceKey = (signal: MailHintSignal) =>
-  signal._tag === "Changed" ? signal.accountId : signal._tag;
+  signal._tag === "Resync" ? signal._tag : `${signal._tag}:${signal.accountId}`;
 
 const latestPerAccount = (signals: Chunk.Chunk<MailHintSignal>) => [
   ...new Map(
@@ -27,10 +27,13 @@ const latestPerAccount = (signals: Chunk.Chunk<MailHintSignal>) => [
   ).values(),
 ];
 
-const hintData = (signal: MailHintSignal) =>
-  signal._tag === "Changed"
-    ? JSON.stringify({ accountId: signal.accountId, seq: signal.seq })
-    : "resync";
+const hintLine = Match.typeTags<MailHintSignal>()({
+  Changed: ({ accountId, seq }) =>
+    `data: ${JSON.stringify({ accountId, seq })}`,
+  CalendarChanged: ({ accountId }) =>
+    `event: calendar.changed\ndata: ${JSON.stringify({ accountId })}`,
+  Resync: () => "data: resync",
+});
 
 const sse = (line: string) => `${line}\n\n`;
 
@@ -44,7 +47,7 @@ export const eventStream = (
         signals.pipe(
           Stream.groupedWithin(COALESCE_LIMIT, COALESCE_WINDOW),
           Stream.mapConcat(latestPerAccount),
-          Stream.map((signal) => sse(`data: ${hintData(signal)}`))
+          Stream.map((signal) => sse(hintLine(signal)))
         ),
         Stream.tick(HEARTBEAT).pipe(
           Stream.mapEffect(() => sessionValid),

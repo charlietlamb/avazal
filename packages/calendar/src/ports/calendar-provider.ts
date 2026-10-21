@@ -1,0 +1,70 @@
+import type {
+  AuthRevoked,
+  RateLimited,
+  Transient,
+} from "@avazal/google-sync/errors";
+import { Context, type Effect, type Option, Schema } from "effect";
+import type { GoogleEvent } from "../domain/calendar-event";
+
+export class SyncTokenExpired extends Schema.TaggedError<SyncTokenExpired>()(
+  "SyncTokenExpired",
+  {}
+) {}
+
+export type CalendarError = AuthRevoked | RateLimited | Transient;
+
+export interface CalendarListEntry {
+  readonly color: string | null;
+  readonly googleId: string;
+  readonly primary: boolean;
+  readonly selected: boolean;
+  readonly summary: string;
+  readonly timeZone: string;
+}
+
+export type EventsQuery =
+  | { readonly _tag: "Window"; readonly timeMin: Date; readonly timeMax: Date }
+  | { readonly _tag: "SyncToken"; readonly syncToken: string };
+
+export interface EventsPage {
+  readonly items: readonly GoogleEvent[];
+  readonly nextPageToken: Option.Option<string>;
+  readonly nextSyncToken: Option.Option<string>;
+}
+
+export interface ChannelRequest {
+  readonly address: string;
+  readonly id: string;
+  readonly token: string;
+}
+
+export interface CalendarChannel {
+  readonly expiresAt: Date;
+  readonly id: string;
+  readonly resourceId: string;
+}
+
+export interface CalendarProviderShape {
+  readonly calendars: (
+    accountId: string
+  ) => Effect.Effect<readonly CalendarListEntry[], CalendarError>;
+  readonly events: (
+    accountId: string,
+    calendarId: string,
+    query: EventsQuery,
+    pageToken: Option.Option<string>
+  ) => Effect.Effect<EventsPage, CalendarError | SyncTokenExpired>;
+  readonly stop: (
+    accountId: string,
+    channel: Pick<CalendarChannel, "id" | "resourceId">
+  ) => Effect.Effect<void, CalendarError>;
+  readonly watch: (
+    accountId: string,
+    calendarId: string,
+    channel: ChannelRequest
+  ) => Effect.Effect<CalendarChannel, CalendarError>;
+}
+
+export class CalendarProvider extends Context.Tag(
+  "@avazal/calendar/CalendarProvider"
+)<CalendarProvider, CalendarProviderShape>() {}

@@ -1,0 +1,36 @@
+import { CalendarDate, type EventTime } from "@avazal/schema/calendar";
+import { Schema } from "effect";
+
+export interface GoogleEventTime {
+  readonly date?: string | undefined;
+  readonly dateTime?: string | undefined;
+  readonly timeZone?: string | undefined;
+}
+
+const isCalendarDate = Schema.is(CalendarDate);
+
+const instant = (value: string | undefined) => {
+  const at = value === undefined ? Number.NaN : Date.parse(value);
+  return Number.isNaN(at) ? undefined : new Date(at);
+};
+
+export const eventTimeOf = (
+  start: GoogleEventTime,
+  end: GoogleEventTime,
+  calendarTimeZone: string
+): EventTime | undefined => {
+  if (isCalendarDate(start.date) && isCalendarDate(end.date)) {
+    return { _tag: "AllDay", startDate: start.date, endDate: end.date };
+  }
+  const from = instant(start.dateTime);
+  const to = instant(end.dateTime);
+  if (from === undefined || to === undefined) {
+    return;
+  }
+  return {
+    _tag: "Timed",
+    start: from,
+    end: to,
+    timeZone: start.timeZone ?? calendarTimeZone,
+  };
+};

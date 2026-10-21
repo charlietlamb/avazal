@@ -13,6 +13,8 @@ import { organization } from "./schema/auth/organizations";
 import { session } from "./schema/auth/sessions";
 import { user } from "./schema/auth/users";
 import { verification } from "./schema/auth/verifications";
+import { calendarCalendar } from "./schema/calendar/calendars";
+import { calendarEvent } from "./schema/calendar/events";
 import { contactEmail } from "./schema/contacts/contact-emails";
 import { contactInteraction } from "./schema/contacts/contact-interactions";
 import { contact } from "./schema/contacts/contacts";
@@ -45,6 +47,8 @@ export { organization } from "./schema/auth/organizations";
 export { session } from "./schema/auth/sessions";
 export { user } from "./schema/auth/users";
 export { verification } from "./schema/auth/verifications";
+export { calendarCalendar } from "./schema/calendar/calendars";
+export { calendarEvent } from "./schema/calendar/events";
 export { contactEmail } from "./schema/contacts/contact-emails";
 export { contactInteraction } from "./schema/contacts/contact-interactions";
 export { contact } from "./schema/contacts/contacts";
@@ -98,4 +102,6 @@ export const schema = {
   contact,
   contactEmail,
   contactInteraction,
+  calendarCalendar,
+  calendarEvent,
 };
