@@ -3,7 +3,9 @@ import { Button } from "@avazal/ui/components/button";
 import { ConfirmDialog } from "@avazal/ui/components/dialog/confirm-dialog";
 import { StatusPill } from "@avazal/ui/components/status-pill";
 import { useState } from "react";
+import { CapabilityRow } from "@/components/settings/mailboxes/capability-row";
 import { SettingsRow } from "@/components/settings/settings-row";
+import { MAILBOX_CAPABILITIES } from "@/settings/capability-row";
 import { mailboxRowView } from "@/settings/mailbox-row";
 
 export function MailboxRow({
@@ -43,6 +45,16 @@ export function MailboxRow({
         }
         title={view.title}
       />
+      {view.canDisconnect
+        ? MAILBOX_CAPABILITIES.map((capability) => (
+            <CapabilityRow
+              accountId={mailbox.id}
+              capability={capability}
+              grant={mailbox.grants[capability]}
+              key={capability}
+            />
+          ))
+        : null}
       <ConfirmDialog
         confirmLabel="Disconnect"
         description="Avazal stops syncing this mailbox and removes its threads from your inbox. Your Gmail account is untouched."

@@ -1,3 +1,4 @@
+import type { Capability } from "@avazal/schema/deliverability";
 import type { ConnectFailure } from "@avazal/schema/errors";
 import type { ErrorCopy, ErrorToast } from "@/errors/error-copy";
 
@@ -37,21 +38,34 @@ const CONNECT_COPY: Record<ConnectFailure, ErrorCopy> &
   },
 };
 
-const PERMISSION_COPY: Readonly<Record<string, ErrorCopy>> = {
-  access_denied: {
+const DENIED_COPY: Record<Capability, ErrorCopy> = {
+  mail: CONNECT_COPY.access_denied,
+  postmaster: {
     title: "Postmaster access wasn't granted",
     description: "Mail keeps working. Give access when you want Gmail's data.",
     action: "updatePermissions",
   },
+  calendar: {
+    title: "Calendar access wasn't granted",
+    description: "Mail keeps working. Connect Calendar when you're ready.",
+  },
+  contacts: {
+    title: "Contacts access wasn't granted",
+    description: "Mail keeps working. Connect Contacts when you're ready.",
+  },
 };
 
-export const permissionToast = (code: string): ErrorToast => {
+export const permissionToast = (
+  code: string,
+  capability: Capability = "postmaster"
+): ErrorToast => {
   const copy =
-    (Object.hasOwn(PERMISSION_COPY, code)
-      ? PERMISSION_COPY[code]
-      : undefined) ?? copyFor(code);
+    code === "access_denied" ? DENIED_COPY[capability] : copyFor(code);
   return {
-    id: `permissions:${code}`,
+    id:
+      capability === "postmaster"
+        ? `permissions:${code}`
+        : `permissions:${capability}:${code}`,
     title: copy.title,
     description: copy.description ?? null,
     details: null,

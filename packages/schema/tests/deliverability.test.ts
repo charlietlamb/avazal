@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { Either, Schema } from "effect";
 import {
   DomainHealth,
+  grantState,
   HealthItem,
   hasCapability,
   SendVerdict,
@@ -12,6 +13,11 @@ const GMAIL = "https://www.googleapis.com/auth/gmail.modify";
 const POSTMASTER_DOMAIN = "https://www.googleapis.com/auth/postmaster.domain";
 const POSTMASTER_TRAFFIC =
   "https://www.googleapis.com/auth/postmaster.traffic.readonly";
+const CALENDAR_EVENTS = "https://www.googleapis.com/auth/calendar.events";
+const CALENDAR_READONLY = "https://www.googleapis.com/auth/calendar.readonly";
+const CONTACTS = "https://www.googleapis.com/auth/contacts.readonly";
+const OTHER_CONTACTS =
+  "https://www.googleapis.com/auth/contacts.other.readonly";
 
 describe("health schemas", () => {
   test("a domain health round-trips through its wire encoding", () => {
@@ -116,5 +122,44 @@ describe("capabilities", () => {
       false
     );
     expect(hasCapability(null, "mail")).toBe(false);
+  });
+
+  test("calendar asks for event writes and calendar reads", () => {
+    expect(scopesFor(["calendar"])).toEqual([
+      "openid",
+      "email",
+      CALENDAR_EVENTS,
+      CALENDAR_READONLY,
+    ]);
+  });
+
+  test("contacts asks for contacts and other contacts", () => {
+    expect(scopesFor(["contacts"])).toEqual([
+      "openid",
+      "email",
+      CONTACTS,
+      OTHER_CONTACTS,
+    ]);
+  });
+
+  test("half of a calendar or contacts pair is not the capability", () => {
+    expect(hasCapability(`${GMAIL},${CALENDAR_READONLY}`, "calendar")).toBe(
+      false
+    );
+    expect(hasCapability(`${GMAIL},${OTHER_CONTACTS}`, "contacts")).toBe(false);
+    expect(
+      hasCapability(
+        `${GMAIL},${CALENDAR_EVENTS},${CALENDAR_READONLY}`,
+        "calendar"
+      )
+    ).toBe(true);
+  });
+
+  test("a grant is granted, partial or missing", () => {
+    const scope = `${GMAIL},${CALENDAR_READONLY}`;
+    expect(grantState(scope, "mail")).toBe("granted");
+    expect(grantState(scope, "calendar")).toBe("partial");
+    expect(grantState(scope, "contacts")).toBe("missing");
+    expect(grantState(null, "calendar")).toBe("missing");
   });
 });

@@ -70,17 +70,20 @@ export const browser = Effect.map(Auth, (auth) =>
   browserSession((request) => auth.handler(request), API_ORIGIN, WEB_URL)
 );
 
-export const linkGmail = (session: ReturnType<typeof browserSession>) =>
+export const linkGmail = (
+  session: ReturnType<typeof browserSession>,
+  scopes?: readonly string[]
+) =>
   Effect.promise(async () => {
     const started = await session.post("/api/auth/oauth2/link", {
       providerId: "gmail",
       callbackURL: `${WEB_URL}/inbox`,
+      ...(scopes ? { scopes } : {}),
     });
     const { url } = (await started.json()) as { url: string };
     const authorize = new URL(url);
-    const state = authorize.searchParams.get("state") ?? "";
-    const callback = await session.get(
-      `/api/auth/oauth2/callback/gmail?code=granted&state=${state}`
-    );
+    const consent = await fetch(url, { redirect: "manual" });
+    const granted = new URL(consent.headers.get("location") ?? "");
+    const callback = await session.get(`${granted.pathname}${granted.search}`);
     return { authorize, callback };
   });
