@@ -7,6 +7,10 @@ import {
   designThread,
   isDesignState,
 } from "@/components/dev/design-preview";
+import {
+  type DesignScene,
+  DesignSceneRunner,
+} from "@/components/dev/design-scenes";
 import type { FixtureState } from "@/components/dev/dev-states";
 import { fixtureDraftRequests } from "@/components/dev/fixture-draft-requests";
 import { FIXTURE_NOW } from "@/components/dev/mail-fixture-builders";
@@ -34,12 +38,14 @@ import type { MailView } from "@/mail/mail-view";
 
 export function MailPreview({
   compose,
+  scene,
   sendId,
   state,
   threadId,
   view,
 }: {
   readonly compose: ComposeTarget | null;
+  readonly scene: DesignScene | null;
   readonly sendId: OutboxId | null;
   readonly state: FixtureState;
   readonly threadId: string | null;
@@ -96,7 +102,9 @@ export function MailPreview({
         threadId={threadId}
         user={design ? DESIGN_USER : PREVIEW_USER}
         view={view}
-      />
+      >
+        {scene === null ? null : <DesignSceneRunner scene={scene} />}
+      </MailScreen>
       {design ? null : <MailPreviewToolbar state={state} />}
     </>
   );

@@ -1,6 +1,6 @@
 import { SidebarProvider } from "@avazal/ui/components/ui/sidebar-provider";
 import { useQuery } from "@tanstack/react-query";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { MailCommandsProvider } from "@/components/mail/mail-commands-provider";
 import { MailFrame, type MailFrameProps } from "@/components/mail/mail-frame";
 import { MailOverlays } from "@/components/mail/mail-overlays";
@@ -16,9 +16,10 @@ const SIDEBAR_STYLE = { "--sidebar-width": "300px" } as CSSProperties;
 export interface MailScreenProps
   extends Omit<MailFrameProps, "composeDrafts" | "scheduled"> {
   readonly actions: MailActions;
+  readonly children?: ReactNode;
 }
 
-export function MailScreen({ actions, ...frame }: MailScreenProps) {
+export function MailScreen({ actions, children, ...frame }: MailScreenProps) {
   const { thread, threadId, view } = frame;
   const inDrafts = isInFolder(view, "drafts");
   const composeList = useQuery(composeListQuery(inDrafts));
@@ -60,6 +61,7 @@ export function MailScreen({ actions, ...frame }: MailScreenProps) {
               labels={page?.labels ?? []}
               threads={threads}
             />
+            {children}
           </MailCommandsProvider>
         </SidebarProvider>
       </MailUiProvider>
