@@ -151,7 +151,7 @@ test.beforeAll(async ({ browser }) => {
     from: "Maya Chen <maya@harborlight.example>",
     labelIds: ["INBOX", "UNREAD"],
     internalDate: Date.now() - 60_000,
-    text: "Can we meet next week? Thursday afternoon works for me.",
+    text: "Can we meet on Thursday? The afternoon works for me.",
   });
 
   const baseURL = test.info().project.use.baseURL;
