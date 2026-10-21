@@ -31,7 +31,7 @@ import {
 import { focusedGap, focusGap, readSegments } from "@/mail/draft-dom";
 import { useMailActions } from "@/mail/mail-actions";
 import type { DraftEdit } from "@/mail/mail-state";
-import { offeredSlots } from "@/mail/proposed-slots";
+import { missingTimes, offeredSlots } from "@/mail/proposed-slots";
 import { useDraftAttachments } from "@/mail/use-draft-attachments";
 import { useDraftAutosave } from "@/mail/use-draft-autosave";
 import { useDraftEditor } from "@/mail/use-mail-ui";
@@ -243,6 +243,7 @@ export function useDraftComposer({
   return {
     attachments,
     attemptSend,
+    missingTimes: missingTimes(draft.times),
     offered: offeredSlots(draft.times, savedBody(segments)),
     regenerate,
     reason: held ?? (attempted ? sendBlockedReason(segments) : null),

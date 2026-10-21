@@ -98,9 +98,21 @@ export const DraftReplyLive = Layer.effect(
           : yield* extractMeetingRequest({ thread, timeZone, today }).pipe(
               Effect.provide(model)
             );
-        return Option.isSome(meeting)
-          ? yield* proposals.propose(context.userId, meeting.value, timeZone)
-          : Option.none<ProposedSlots>();
+        if (Option.isNone(meeting)) {
+          return Option.none<ProposedSlots>();
+        }
+        const request = meeting.value;
+        const proposed = yield* proposals.propose(
+          context.userId,
+          request,
+          timeZone
+        );
+        return Option.orElseSome(proposed, () => ({
+          request,
+          slots: [],
+          taken: [],
+          computedAt: today,
+        }));
       });
 
     const run = (job: DraftJob) =>

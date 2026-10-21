@@ -1,17 +1,11 @@
 import { Button } from "@avazal/ui/components/button";
 import { StatusPill } from "@avazal/ui/components/status-pill";
 import { CalendarBlankIcon } from "@phosphor-icons/react";
-import { useQuery } from "@tanstack/react-query";
 import { SettingsRow } from "@/components/settings/settings-row";
-import { startPermissionUpdate } from "@/errors/show-error-toast";
-import { mailboxesQuery } from "@/settings/settings-queries";
+import { useCalendarGrant } from "@/settings/use-calendar-grant";
 
 export function CalendarRow() {
-  const mailboxes = useQuery(mailboxesQuery).data;
-  const connected = mailboxes?.some(
-    (mailbox) => mailbox.grants.calendar === "granted"
-  );
-  const first = mailboxes?.[0];
+  const { connected, connect } = useCalendarGrant();
   return (
     <SettingsRow
       action={
@@ -19,8 +13,8 @@ export function CalendarRow() {
           <StatusPill tone="ok">Connected</StatusPill>
         ) : (
           <Button
-            disabled={first === undefined}
-            onClick={() => startPermissionUpdate("calendar", first?.id)}
+            disabled={connect === undefined}
+            onClick={connect}
             size="mail"
             type="button"
             variant="line"

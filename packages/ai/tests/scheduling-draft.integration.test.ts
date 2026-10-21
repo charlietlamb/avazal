@@ -112,13 +112,14 @@ it.live(pipelineHarness(ReadyMessagesNoop), 60_000)(
     );
 
     it.effect(
-      "without a calendar grant the draft offers no times and leaves a gap",
+      "without a calendar grant the draft keeps the request, offers no times and leaves a gap",
       () =>
         Effect.gen(function* () {
           const seeded = yield* seedKnownThread("schedule-nocal");
           yield* askToMeet(seeded, "schedule-nocal-m2");
           const draft = yield* draftOf(seeded);
-          expect(draft?.proposedSlots).toBeNull();
+          expect(draft?.proposedSlots?.request).toEqual(meetingRequest());
+          expect(draft?.proposedSlots?.slots).toEqual([]);
           expect(model.prompts().at(-1)?.user).not.toContain("<times>");
         })
     );

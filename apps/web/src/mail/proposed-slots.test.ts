@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { offeredSlots } from "./proposed-slots";
+import { missingTimes, offeredSlots } from "./proposed-slots";
 
 const slot = (iso: string, label: string) => ({
   start: new Date(iso),
@@ -36,5 +36,15 @@ describe("offeredSlots", () => {
 
   test("is empty without proposed slots", () => {
     expect(offeredSlots(null, "Tuesday?")).toEqual([]);
+  });
+});
+
+describe("missingTimes", () => {
+  const slot = { start: new Date(0), end: new Date(1), label: "Tue 3pm" };
+
+  test("is true only when a meeting was asked for and no time was offered", () => {
+    expect(missingTimes(null)).toBe(false);
+    expect(missingTimes({ slots: [], taken: [] })).toBe(true);
+    expect(missingTimes({ slots: [slot], taken: [] })).toBe(false);
   });
 });

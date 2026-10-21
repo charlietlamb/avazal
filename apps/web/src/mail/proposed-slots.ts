@@ -17,3 +17,6 @@ export const offeredSlots = (
     .filter((slot) => body.includes(slot.label))
     .map((slot) => ({ slot, taken: taken.has(slot.label) }));
 };
+
+export const missingTimes = (times: DraftTimes | null) =>
+  times !== null && times.slots.length === 0;

@@ -65,7 +65,11 @@ export function DraftCard({
       <div className="px-3.5 pt-3.5 pb-4">
         <DraftEditor {...composer.surface} stale={stale} />
         <DraftSignature signature={draft.signature} />
-        <TimesStrip className="mt-3.5" offered={composer.offered} />
+        <TimesStrip
+          className="mt-3.5"
+          missing={composer.missingTimes}
+          offered={composer.offered}
+        />
         <AttachmentChips
           chips={attachments.chips}
           className="mt-3.5"
