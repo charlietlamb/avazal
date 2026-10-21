@@ -6,7 +6,7 @@ import {
 } from "@avazal/db/schema";
 import type { SyncBatch } from "@avazal/google-sync/sync-resource";
 import { makeId } from "@avazal/ids";
-import { MAIL_EVENTS_CHANNEL } from "@avazal/mail/event-log";
+import { notifyAccountChanged } from "@avazal/mail/event-log";
 import { viewerAccountIds } from "@avazal/mail/viewer";
 import {
   CalendarDate,
@@ -197,13 +197,11 @@ export const CalendarEventsLive = Layer.effect(
                   updatedAt: now,
                 })
                 .where(calendarSyncRow(calendar));
-              await tx.execute(
-                sql`SELECT pg_notify(${MAIL_EVENTS_CHANNEL}, ${JSON.stringify({
-                  kind: "calendar",
-                  accountId: calendar.accountId,
-                  organizationId: calendar.organizationId,
-                })})`
-              );
+              await notifyAccountChanged(tx, {
+                kind: "calendar",
+                accountId: calendar.accountId,
+                organizationId: calendar.organizationId,
+              });
             })
           );
         }).pipe(

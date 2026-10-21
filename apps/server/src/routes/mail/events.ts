@@ -79,17 +79,8 @@ export const streamEvents = () =>
       Effect.orElseSucceed(() => false)
     );
     const body = Stream.unwrapScoped(
-      Effect.map(hints.subscribe(session.organizationId), (signals) =>
-        eventStream(
-          signals.pipe(
-            Stream.filter(
-              (signal) =>
-                signal._tag !== "ContactsChanged" ||
-                signal.userId === session.userId
-            )
-          ),
-          sessionValid
-        )
+      Effect.map(hints.subscribe(session), (signals) =>
+        eventStream(signals, sessionValid)
       )
     ).pipe(Stream.encodeText);
     return HttpServerResponse.stream(body, {

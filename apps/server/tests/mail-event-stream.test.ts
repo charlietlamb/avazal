@@ -83,8 +83,8 @@ it.effect("a contacts change is a named event with no payload", () =>
       Stream.runCollect(
         eventStream(
           Stream.make(
-            { _tag: "ContactsChanged", userId: "usr_1" } as const,
-            { _tag: "ContactsChanged", userId: "usr_1" } as const
+            { _tag: "ContactsChanged" } as const,
+            { _tag: "ContactsChanged" } as const
           ).pipe(Stream.concat(Stream.never)),
           Effect.succeed(true)
         ).pipe(Stream.take(3))

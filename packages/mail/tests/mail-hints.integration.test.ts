@@ -1,21 +1,29 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
+import { mailAccount } from "@avazal/db/schema";
 import { it } from "@avazal/testing/effect-test";
+import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { sql } from "drizzle-orm";
 import { Chunk, Effect, Fiber, Layer, Stream } from "effect";
-import { MAIL_EVENTS_CHANNEL } from "../src/repositories/events";
+import type { MailAccountId } from "../src/domain/account";
+import {
+  appendEvents,
+  MAIL_EVENTS_CHANNEL,
+  notifyAccountChanged,
+} from "../src/repositories/events";
 import { MailHints, MailHintsLive } from "../src/services/mail-hints";
 
 const Harness = MailHintsLive.pipe(Layer.provideMerge(TestDatabase));
 
-const notify = (organizationId: string, seq: number) =>
+const notify = (organizationId: string, userId: string, seq: number) =>
   Effect.flatMap(Database, (db) =>
     Effect.promise(() =>
       db.execute(
         sql`SELECT pg_notify(${MAIL_EVENTS_CHANNEL}, ${JSON.stringify({
           accountId: "macc_hints",
           organizationId,
+          userId,
           seq,
         })})`
       )
@@ -30,14 +38,93 @@ const dropListener = Effect.flatMap(Database, (db) =>
   )
 );
 
+const seedAccount = (owner: { organizationId: string; userId: string }) =>
+  Effect.flatMap(Database, (db) =>
+    Effect.promise(async () => {
+      const accountId = `macc_${owner.userId}` as MailAccountId;
+      await db.insert(mailAccount).values({
+        id: accountId,
+        organizationId: owner.organizationId,
+        userId: owner.userId,
+        provider: "gmail",
+        email: `${owner.userId}@example.com`,
+        status: "Live",
+        createdAt: new Date(0),
+        updatedAt: new Date(0),
+      });
+      return accountId;
+    })
+  );
+
+const threadChanged = (organizationId: string, accountId: MailAccountId) =>
+  Effect.flatMap(Database, (db) =>
+    Effect.promise(() =>
+      db.transaction((tx) =>
+        appendEvents(
+          tx,
+          { accountId, organizationId },
+          [{ _tag: "thread.changed", accountId, threadId: "mthr_hint" }],
+          new Date(0)
+        )
+      )
+    )
+  );
+
+const calendarChanged = (organizationId: string, accountId: string) =>
+  Effect.flatMap(Database, (db) =>
+    Effect.promise(() =>
+      db.transaction((tx) =>
+        notifyAccountChanged(tx, {
+          kind: "calendar",
+          accountId,
+          organizationId,
+        })
+      )
+    )
+  );
+
 it.live(Harness, 30_000)("MailHintsLive", (it) => {
+  it.effect("keeps a colleague's mailbox hints out of the stream", () =>
+    Effect.gen(function* () {
+      const hints = yield* MailHints;
+      const viewer = yield* seedOrganization("hints_viewer");
+      const colleague = {
+        organizationId: viewer.organizationId,
+        userId: (yield* seedMember(viewer.organizationId, "hints_colleague"))
+          .userId,
+      };
+      const viewerAccount = yield* seedAccount(viewer);
+      const colleagueAccount = yield* seedAccount(colleague);
+      const stream = yield* hints.subscribe(viewer);
+      const received = yield* Effect.fork(
+        Stream.runCollect(Stream.take(stream, 2))
+      );
+
+      yield* threadChanged(viewer.organizationId, colleagueAccount);
+      yield* threadChanged(viewer.organizationId, viewerAccount);
+      yield* calendarChanged(viewer.organizationId, colleagueAccount);
+      yield* calendarChanged(viewer.organizationId, viewerAccount);
+
+      expect(Chunk.toReadonlyArray(yield* Fiber.join(received))).toEqual([
+        { _tag: "Changed", accountId: viewerAccount, seq: 1 },
+        { _tag: "CalendarChanged", accountId: viewerAccount },
+      ]);
+    }).pipe(Effect.scoped)
+  );
+
   it.effect(
     "tells every subscriber to resync after the listener reconnects",
     () =>
       Effect.gen(function* () {
         const hints = yield* MailHints;
-        const ours = yield* hints.subscribe("org_ours");
-        const theirs = yield* hints.subscribe("org_theirs");
+        const ours = yield* hints.subscribe({
+          organizationId: "org_ours",
+          userId: "user_ours",
+        });
+        const theirs = yield* hints.subscribe({
+          organizationId: "org_theirs",
+          userId: "user_theirs",
+        });
         const received = yield* Effect.fork(
           Stream.runCollect(Stream.take(ours, 3))
         );
@@ -45,11 +132,11 @@ it.live(Harness, 30_000)("MailHintsLive", (it) => {
           Stream.runCollect(Stream.take(theirs, 1))
         );
 
-        yield* notify("org_ours", 1);
+        yield* notify("org_ours", "user_ours", 1);
         yield* Effect.sleep("200 millis");
         yield* dropListener;
         yield* Effect.sleep("2 seconds");
-        yield* notify("org_ours", 2);
+        yield* notify("org_ours", "user_ours", 2);
 
         expect(Chunk.toReadonlyArray(yield* Fiber.join(received))).toEqual([
           { _tag: "Changed", accountId: "macc_hints", seq: 1 },
