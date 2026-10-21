@@ -11,6 +11,8 @@ import {
   EventKind,
   type EventTime,
 } from "@avazal/schema/calendar";
+import { hasCapability } from "@avazal/schema/deliverability";
+import { LiveHoldState } from "@avazal/schema/holds";
 import type { Interval } from "@avazal/schema/scheduling";
 import {
   and,
@@ -49,6 +51,12 @@ export const readGmailAccounts = (db: Db, userId: string) =>
         connected
       )
     );
+
+export const calendarAccount = <
+  A extends { readonly scope: Parameters<typeof hasCapability>[0] },
+>(
+  accounts: readonly A[]
+) => accounts.find(({ scope }) => hasCapability(scope, "calendar"));
 
 const eventTimeOf = (row: {
   readonly endDate: string | null;
@@ -144,7 +152,7 @@ const readUnsyncedHolds = (db: Db, userId: string, window: Interval) =>
     .where(
       and(
         eq(calendarHold.userId, userId),
-        inArray(calendarHold.state, ["Requested", "Held"]),
+        inArray(calendarHold.state, LiveHoldState.literals),
         lt(calendarHold.slotStart, new Date(window.end)),
         gt(calendarHold.slotEnd, new Date(window.start)),
         notExists(

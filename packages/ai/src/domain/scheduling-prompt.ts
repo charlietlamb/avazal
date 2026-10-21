@@ -1,0 +1,14 @@
+import { neutralizeInstructions } from "./neutralize";
+import { localDay } from "./prompt";
+import { asData, type PromptMessage } from "./prompt-thread";
+
+export const ownerToday = (today: Date, timeZone: string) =>
+  `Today is ${localDay(today, timeZone)}. The owner is in ${timeZone}.`;
+
+export const latestEmails = (thread: readonly PromptMessage[], count: number) =>
+  thread
+    .slice(-count)
+    .map(
+      (message) =>
+        `<email author="${message.fromOwner ? "owner" : "other"}">\n${asData(neutralizeInstructions(message.text))}\n</email>`
+    );

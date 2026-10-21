@@ -3,37 +3,47 @@ import {
   type EventChanges,
 } from "@avazal/calendar/calendar-provider";
 import { Database } from "@avazal/db/client";
-import {
-  calendarCalendar,
-  calendarEvent,
-  calendarHold,
-  mailAccount,
-  mailDraft,
-  mailThread,
-} from "@avazal/db/schema";
 import { makeId } from "@avazal/ids";
-import { hasCapability } from "@avazal/schema/deliverability";
 import {
   type Hold,
   type HoldExpiry,
   HoldStateTag,
   HoldsUnavailable,
+  isLiveHold,
 } from "@avazal/schema/holds";
 import type { ProposedSlot } from "@avazal/schema/mail-ai";
 import { ProposedSlots } from "@avazal/schema/meeting";
-import { and, asc, eq, inArray, lte, notExists } from "drizzle-orm";
 import {
-  Clock,
   Context,
+  DateTime,
   Duration,
   Effect,
   Layer,
   Option,
   Schema,
 } from "effect";
-import { holdEventId, holdTitle, moveHold } from "../domain/hold";
+import {
+  holdEventId,
+  holdTitle,
+  moveHold,
+  releasedState,
+} from "../domain/hold";
 import { Preferences } from "../preferences";
-import { readGmailAccounts } from "../repositories/calendar-busy";
+import {
+  calendarAccount,
+  readGmailAccounts,
+} from "../repositories/calendar-busy";
+import {
+  type HoldRow,
+  type OwnedDraft,
+  readDraftHolds,
+  readDueHolds,
+  readOwnedDraft,
+  readPrimaryCalendarId,
+  readUnseenHolds,
+  requestHold,
+  writeHoldState,
+} from "../repositories/holds";
 
 export interface HoldsShape {
   readonly confirm: (
@@ -61,16 +71,11 @@ export class Holds extends Context.Tag("@avazal/scheduling/Holds")<
   HoldsShape
 >() {}
 
-type HoldRow = typeof calendarHold.$inferSelect;
-
 const EXPIRY: Readonly<Record<HoldExpiry, Duration.DurationInput>> = {
   "1d": "1 day",
   "3d": "3 days",
   "1w": "7 days",
 };
-
-const FINISHED: readonly HoldStateTag[] = ["Failed", "Released", "Expired"];
-const LIVE: readonly HoldStateTag[] = ["Requested", "Held"];
 
 const decodeState = Schema.decodeUnknownSync(HoldStateTag);
 const decodeProposed = Schema.decodeUnknownOption(ProposedSlots);
@@ -84,8 +89,20 @@ const toHold = (row: HoldRow): Hold => ({
   expiresAt: row.expiresAt,
 });
 
+const isLiveRow = (row: HoldRow) => isLiveHold(row.state);
+
 const unavailable = (reason: HoldsUnavailable["reason"]) =>
   new HoldsUnavailable({ reason });
+
+export const ownedDraft = (
+  db: typeof Database.Service,
+  userId: string,
+  draftId: string
+) =>
+  Effect.promise(() => readOwnedDraft(db, userId, draftId)).pipe(
+    Effect.flatMap(Effect.fromNullable),
+    Effect.orElseFail(() => unavailable("NoDraft"))
+  );
 
 export const HoldsLive = Layer.effect(
   Holds,
@@ -93,12 +110,6 @@ export const HoldsLive = Layer.effect(
     const db = yield* Database;
     const calendar = yield* CalendarProvider;
     const preferences = yield* Preferences;
-    const now = Effect.map(
-      Clock.currentTimeMillis,
-      (millis) => new Date(millis)
-    );
-
-    const query = <A>(run: () => Promise<A>) => Effect.promise(run);
 
     const settle = (
       row: HoldRow,
@@ -106,76 +117,32 @@ export const HoldsLive = Layer.effect(
       changes: Partial<Pick<HoldRow, "etag">> = {}
     ) =>
       Effect.gen(function* () {
-        const from = decodeState(row.state);
-        yield* Effect.orDie(moveHold(from, to));
-        const updatedAt = yield* now;
-        yield* query(() =>
-          db
-            .update(calendarHold)
-            .set({ state: to, ...changes, updatedAt })
-            .where(
-              and(eq(calendarHold.id, row.id), eq(calendarHold.state, from))
-            )
+        const state = yield* Effect.orDie(moveHold(decodeState(row.state), to));
+        const updatedAt = yield* DateTime.nowAsDate;
+        yield* Effect.promise(() =>
+          writeHoldState(db, row, { state, ...changes, updatedAt })
         );
       });
 
-    const rowsFor = (draftId: string) =>
-      query(() =>
-        db
-          .select()
-          .from(calendarHold)
-          .where(eq(calendarHold.draftId, draftId))
-          .orderBy(asc(calendarHold.slotStart))
-      );
-
-    const target = (userId: string) =>
+    const holdCalendar = (userId: string) =>
       Effect.gen(function* () {
-        const accounts = yield* query(() => readGmailAccounts(db, userId));
-        const account = accounts.find(({ scope }) =>
-          hasCapability(scope, "calendar")
+        const account = calendarAccount(
+          yield* Effect.promise(() => readGmailAccounts(db, userId))
         );
         if (account === undefined) {
           return yield* unavailable("NoCalendar");
         }
-        const [primary] = yield* query(() =>
-          db
-            .select({ googleId: calendarCalendar.googleId })
-            .from(calendarCalendar)
-            .where(
-              and(
-                eq(calendarCalendar.accountId, account.id),
-                eq(calendarCalendar.primary, true)
-              )
-            )
-            .limit(1)
-        );
-        const calendarId = primary?.googleId ?? account.email;
+        const calendarId =
+          (yield* Effect.promise(() =>
+            readPrimaryCalendarId(db, account.id)
+          )) ?? account.email;
         return calendarId === null
           ? yield* unavailable("NoCalendar")
           : { accountId: account.id, calendarId };
       });
 
-    const ownedDraft = (userId: string, draftId: string) =>
-      query(() =>
-        db
-          .select({
-            organizationId: mailDraft.organizationId,
-            threadId: mailDraft.threadId,
-            proposedSlots: mailDraft.proposedSlots,
-            subject: mailThread.subject,
-          })
-          .from(mailDraft)
-          .innerJoin(mailAccount, eq(mailAccount.id, mailDraft.accountId))
-          .innerJoin(mailThread, eq(mailThread.id, mailDraft.threadId))
-          .where(and(eq(mailDraft.id, draftId), eq(mailAccount.userId, userId)))
-          .limit(1)
-      ).pipe(
-        Effect.flatMap(([draft]) =>
-          draft === undefined
-            ? Effect.fail(unavailable("NoDraft"))
-            : Effect.succeed(draft)
-        )
-      );
+    const draftRows = (draftId: string) =>
+      Effect.promise(() => readDraftHolds(db, draftId));
 
     const release = (rows: readonly HoldRow[], to: "Released" | "Expired") =>
       Effect.forEach(
@@ -191,7 +158,7 @@ export const HoldsLive = Layer.effect(
                 Effect.logInfo("hold changed in Google, left in place")
               ),
               Effect.zipRight(
-                settle(row, row.state === "Requested" ? "Failed" : to)
+                settle(row, releasedState(decodeState(row.state), to))
               ),
               Effect.as(true),
               Effect.catchAll((error) =>
@@ -205,18 +172,7 @@ export const HoldsLive = Layer.effect(
       ).pipe(Effect.map((released) => released.filter(Boolean).length));
 
     const forDraft: HoldsShape["forDraft"] = (userId, draftId) =>
-      query(() =>
-        db
-          .select()
-          .from(calendarHold)
-          .where(
-            and(
-              eq(calendarHold.draftId, draftId),
-              eq(calendarHold.userId, userId)
-            )
-          )
-          .orderBy(asc(calendarHold.slotStart))
-      ).pipe(
+      Effect.promise(() => readDraftHolds(db, draftId, userId)).pipe(
         Effect.map((rows) => rows.map(toHold)),
         Effect.withSpan("Holds.forDraft")
       );
@@ -224,17 +180,17 @@ export const HoldsLive = Layer.effect(
     const placeSlots = (
       userId: string,
       draftId: string,
-      draft: Effect.Effect.Success<ReturnType<typeof ownedDraft>>,
+      draft: OwnedDraft,
       slots: readonly ProposedSlot[],
       expiry: HoldExpiry
     ) =>
       Effect.gen(function* () {
-        const { accountId, calendarId } = yield* target(userId);
+        const { accountId, calendarId } = yield* holdCalendar(userId);
         const { holds: visibility } = yield* preferences.get(
           userId,
           Option.none()
         );
-        const at = yield* now;
+        const at = yield* DateTime.nowAsDate;
         const expiresAt = new Date(
           at.getTime() + Duration.toMillis(EXPIRY[expiry])
         );
@@ -242,36 +198,24 @@ export const HoldsLive = Layer.effect(
         const place = (slot: ProposedSlot) =>
           Effect.gen(function* () {
             const id = yield* makeId("hold");
-            const sameSlot = and(
-              eq(calendarHold.draftId, draftId),
-              eq(calendarHold.slotStart, slot.start)
+            const row = yield* Effect.promise(() =>
+              requestHold(db, {
+                id,
+                organizationId: draft.organizationId,
+                userId,
+                accountId,
+                draftId,
+                calendarId,
+                slotStart: slot.start,
+                slotEnd: slot.end,
+                label: slot.label,
+                googleEventId: holdEventId(id),
+                state: "Requested",
+                expiresAt,
+                createdAt: at,
+                updatedAt: at,
+              })
             );
-            const [row] = yield* query(async () => {
-              await db
-                .delete(calendarHold)
-                .where(and(sameSlot, inArray(calendarHold.state, FINISHED)));
-              await db
-                .insert(calendarHold)
-                .values({
-                  id,
-                  organizationId: draft.organizationId,
-                  userId,
-                  accountId,
-                  draftId,
-                  threadId: draft.threadId,
-                  calendarId,
-                  slotStart: slot.start,
-                  slotEnd: slot.end,
-                  label: slot.label,
-                  googleEventId: holdEventId(id),
-                  state: "Requested",
-                  expiresAt,
-                  createdAt: at,
-                  updatedAt: at,
-                })
-                .onConflictDoNothing();
-              return db.select().from(calendarHold).where(sameSlot);
-            });
             if (row === undefined || row.state !== "Requested") {
               return;
             }
@@ -299,6 +243,7 @@ export const HoldsLive = Layer.effect(
               );
           });
 
+        // Every slot gets its attempt before the first defect is raised.
         const placed = yield* Effect.forEach(
           slots,
           (slot) => Effect.exit(place(slot)),
@@ -308,20 +253,18 @@ export const HoldsLive = Layer.effect(
       });
 
     const slotRow = (draftId: string, slot: ProposedSlot) =>
-      Effect.map(rowsFor(draftId), (rows) =>
+      Effect.map(draftRows(draftId), (rows) =>
         rows.find((row) => row.slotStart.getTime() === slot.start.getTime())
       );
 
-    const isLive = (row: HoldRow) => LIVE.some((state) => state === row.state);
-
     const confirm: HoldsShape["confirm"] = (userId, draftId, slot, meeting) =>
       Effect.gen(function* () {
-        const draft = yield* ownedDraft(userId, draftId);
+        const draft = yield* ownedDraft(db, userId, draftId);
         const existing = yield* slotRow(draftId, slot);
         if (existing?.state === "Confirmed") {
           return toHold(existing);
         }
-        if (!(existing && isLive(existing))) {
+        if (existing === undefined || !isLiveRow(existing)) {
           yield* placeSlots(userId, draftId, draft, [slot], "1d");
         }
         const row = yield* slotRow(draftId, slot);
@@ -337,6 +280,7 @@ export const HoldsLive = Layer.effect(
           })
           .pipe(
             Effect.map((written) => written.etag),
+            // A retry after Google took the invite but we lost the reply.
             Effect.catchTag("EventChanged", () =>
               calendar
                 .event(row.accountId, row.calendarId, event.id)
@@ -356,9 +300,9 @@ export const HoldsLive = Layer.effect(
             )
           );
         yield* settle(row, "Confirmed", { etag });
-        const others = yield* rowsFor(draftId);
+        const others = yield* draftRows(draftId);
         yield* release(
-          others.filter((other) => other.id !== row.id && isLive(other)),
+          others.filter((other) => other.id !== row.id && isLiveRow(other)),
           "Released"
         );
         return toHold({ ...row, state: "Confirmed", etag });
@@ -371,7 +315,7 @@ export const HoldsLive = Layer.effect(
       confirm,
       hold: (userId, draftId, expiry) =>
         Effect.gen(function* () {
-          const draft = yield* ownedDraft(userId, draftId);
+          const draft = yield* ownedDraft(db, userId, draftId);
           const slots = Option.match(decodeProposed(draft.proposedSlots), {
             onNone: () => [],
             onSome: ({ slots: offered }) => offered,
@@ -387,56 +331,22 @@ export const HoldsLive = Layer.effect(
         ),
       forDraft,
       releaseDraft: (draftId) =>
-        rowsFor(draftId).pipe(
-          Effect.flatMap((rows) =>
-            release(
-              rows.filter((row) => LIVE.some((state) => state === row.state)),
-              "Released"
-            )
-          ),
+        draftRows(draftId).pipe(
+          Effect.flatMap((rows) => release(rows.filter(isLiveRow), "Released")),
           Effect.asVoid,
           Effect.withSpan("Holds.releaseDraft"),
           Effect.annotateLogs({ draftId })
         ),
       expire: () =>
-        Effect.gen(function* () {
-          const at = yield* now;
-          const due = yield* query(() =>
-            db
-              .select()
-              .from(calendarHold)
-              .where(
-                and(
-                  inArray(calendarHold.state, LIVE),
-                  lte(calendarHold.expiresAt, at)
-                )
-              )
-          );
-          return yield* release(due, "Expired");
-        }).pipe(Effect.withSpan("Holds.expire")),
+        DateTime.nowAsDate.pipe(
+          Effect.flatMap((at) => Effect.promise(() => readDueHolds(db, at))),
+          Effect.flatMap((due) => release(due, "Expired")),
+          Effect.withSpan("Holds.expire")
+        ),
       reconcile: (accountId) =>
         Effect.gen(function* () {
-          const unseen = yield* query(() =>
-            db
-              .select()
-              .from(calendarHold)
-              .where(
-                and(
-                  eq(calendarHold.accountId, accountId),
-                  eq(calendarHold.state, "Held"),
-                  notExists(
-                    db
-                      .select({ id: calendarEvent.id })
-                      .from(calendarEvent)
-                      .where(
-                        and(
-                          eq(calendarEvent.accountId, calendarHold.accountId),
-                          eq(calendarEvent.googleId, calendarHold.googleEventId)
-                        )
-                      )
-                  )
-                )
-              )
+          const unseen = yield* Effect.promise(() =>
+            readUnseenHolds(db, accountId)
           );
           yield* Effect.forEach(
             unseen,

@@ -1,4 +1,4 @@
-import type { Hold, HoldExpiry, HoldStateTag } from "@avazal/schema/holds";
+import { type Hold, type HoldExpiry, isLiveHold } from "@avazal/schema/holds";
 
 export const HOLD_EXPIRIES: readonly {
   readonly expiry: HoldExpiry;
@@ -9,13 +9,11 @@ export const HOLD_EXPIRIES: readonly {
   { expiry: "1w", label: "For a week" },
 ];
 
-const LIVE: readonly HoldStateTag[] = ["Requested", "Held"];
-
 export const holdStates = (holds: readonly Hold[]) =>
   new Map(holds.map((hold) => [hold.label, hold.state]));
 
 export const anyHeld = (holds: readonly Hold[]) =>
-  holds.some(({ state }) => LIVE.includes(state));
+  holds.some(({ state }) => isLiveHold(state));
 
 export const allHeld = (holds: readonly Hold[]) =>
   holds.length > 0 && holds.every(({ state }) => state === "Held");

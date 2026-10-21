@@ -1,9 +1,13 @@
 import { HttpApiSchema } from "@effect/platform";
 import { Schema } from "effect";
 
+export const LiveHoldState = Schema.Literal("Requested", "Held");
+export type LiveHoldState = typeof LiveHoldState.Type;
+
+export const isLiveHold = Schema.is(LiveHoldState);
+
 export const HoldStateTag = Schema.Literal(
-  "Requested",
-  "Held",
+  ...LiveHoldState.literals,
   "Failed",
   "Confirmed",
   "Released",
@@ -32,7 +36,7 @@ export type HoldRequest = typeof HoldRequest.Type;
 
 export const ConfirmRequest = Schema.Struct({
   draftId: Schema.String,
-  force: Schema.optional(Schema.Boolean),
+  force: Schema.optionalWith(Schema.Boolean, { default: () => false }),
 });
 export type ConfirmRequest = typeof ConfirmRequest.Type;
 

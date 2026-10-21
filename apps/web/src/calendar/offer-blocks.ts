@@ -1,6 +1,7 @@
 import type { DraftTimes, ProposedSlot } from "@avazal/schema/mail-ai";
 import { type LocalDate, localDateTime } from "@avazal/schema/zoned-time";
 import { dayWindow, wallPlacement } from "@/calendar/calendar-layout";
+import { takenLabels } from "@/mail/proposed-slots";
 
 export interface OfferBlock {
   readonly height: number;
@@ -8,9 +9,6 @@ export interface OfferBlock {
   readonly taken: boolean;
   readonly top: number;
 }
-
-const takenLabels = (times: DraftTimes) =>
-  new Set(times.taken.map((slot) => slot.label));
 
 export const offerBlocks = (
   times: DraftTimes | null,

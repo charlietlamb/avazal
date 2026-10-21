@@ -1,7 +1,7 @@
 import type { MeetingRequest } from "@avazal/schema/meeting";
-import { neutralizeInstructions } from "./neutralize";
-import { type DraftPrompt, localDay } from "./prompt";
-import { asData, type PromptMessage } from "./prompt-thread";
+import type { DraftPrompt } from "./prompt";
+import type { PromptMessage } from "./prompt-thread";
+import { latestEmails, ownerToday } from "./scheduling-prompt";
 
 const MEETING_CONFIDENCE = 0.6;
 
@@ -35,13 +35,8 @@ export const meetingPrompt = (input: {
 }): DraftPrompt => ({
   system: MEETING_SYSTEM,
   user: [
-    `Today is ${localDay(input.today, input.timeZone)}. The owner is in ${input.timeZone}.`,
-    ...input.thread
-      .slice(-4)
-      .map(
-        (message) =>
-          `<email author="${message.fromOwner ? "owner" : "other"}">\n${asData(neutralizeInstructions(message.text))}\n</email>`
-      ),
+    ownerToday(input.today, input.timeZone),
+    ...latestEmails(input.thread, 4),
   ].join("\n\n"),
 });
 

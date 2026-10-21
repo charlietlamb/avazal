@@ -14,13 +14,14 @@ import type {
 } from "@avazal/schema/meeting";
 import { parseAddress } from "@avazal/schema/recipient";
 import type { TimeZone } from "@avazal/schema/scheduling";
-import { Clock, Context, Effect, Layer, Option } from "effect";
+import { Context, DateTime, Effect, Layer, Option } from "effect";
 import { displayName } from "../domain/address";
 import { pickExamples } from "../domain/examples";
 import type { DraftJob } from "../domain/jobs";
 import { draftPrompt } from "../domain/prompt";
 import type { PromptMessage } from "../domain/prompt-thread";
 import { shouldDraft } from "../domain/should-draft";
+import { acceptedSlot } from "../domain/slot-acceptance";
 import type { DraftContext } from "../repositories/draft-context";
 import { DraftStore } from "../repositories/draft-store";
 import { type DraftOutcome, generateChecked } from "./draft-attempts";
@@ -98,12 +99,9 @@ export const DraftReplyLive = Layer.effect(
       const draft = context.draft;
       const reply = latestInbound(context.messages);
       const offered = draft?.proposedSlots;
-      const awaitingReply =
-        draft?.status._tag === "Sent" &&
-        offered !== null &&
-        offered !== undefined &&
-        offered.slots.length > 0;
-      return awaitingReply &&
+      return draft?.status._tag === "Sent" &&
+        offered &&
+        offered.slots.length > 0 &&
         reply !== undefined &&
         reply.internalDate > draft.generatedAt &&
         draft.acceptance?.messageId !== reply.id
@@ -122,22 +120,17 @@ export const DraftReplyLive = Layer.effect(
           return Option.none<Acceptance>();
         }
         const { draft, offered, reply } = open.value;
-        const now = new Date(yield* Clock.currentTimeMillis);
+        const now = yield* DateTime.nowAsDate;
         const acceptance = yield* classifySlotReply({
           offered,
           thread: yield* openThread(context),
           timeZone,
           today: now,
         }).pipe(Effect.provide(model));
-        const slot =
-          acceptance._tag === "Accepted"
-            ? offered.slots.find(
-                ({ start }) => start.toISOString() === acceptance.slotId
-              )
-            : undefined;
+        const slot = acceptedSlot(acceptance, offered);
         if (slot !== undefined) {
           const taken = yield* proposals.recheck(context.userId, {
-            ...offered,
+            request: offered.request,
             slots: [slot],
           });
           const { to, cc } = replyRecipients(ownAddresses, context.messages);
@@ -248,7 +241,7 @@ export const DraftReplyLive = Layer.effect(
         });
         const { thread, examples } = yield* promptParts(context, signature);
         const instructions = context.settings.instructions;
-        const today = new Date(yield* Clock.currentTimeMillis);
+        const today = yield* DateTime.nowAsDate;
         const proposed = yield* proposeTimes(
           context,
           thread,
@@ -303,7 +296,7 @@ export const DraftReplyLive = Layer.effect(
             job.requestedAt === undefined
               ? undefined
               : new Date(job.requestedAt),
-          now: new Date(yield* Clock.currentTimeMillis),
+          now: yield* DateTime.nowAsDate,
         });
         yield* Effect.logInfo("draft generated").pipe(
           Effect.annotateLogs({

@@ -30,6 +30,6 @@ export const confirmMeeting = ({
     return yield* (yield* ConfirmMeeting).confirm(
       userId,
       payload.draftId,
-      payload.force ?? false
+      payload.force
     );
   }).pipe(Effect.withSpan("SchedulingApi.confirm"));

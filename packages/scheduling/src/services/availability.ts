@@ -3,7 +3,6 @@ import {
   CalendarProvider,
 } from "@avazal/calendar/calendar-provider";
 import { Database } from "@avazal/db/client";
-import { hasCapability } from "@avazal/schema/deliverability";
 import type {
   HoldVisibility,
   Interval,
@@ -17,6 +16,7 @@ import { findFreeSlots } from "../domain/find-free-slots";
 import { rankSlots } from "../domain/rank-slots";
 import { Preferences } from "../preferences";
 import {
+  calendarAccount,
   readCalendarBusy,
   readGmailAccounts,
 } from "../repositories/calendar-busy";
@@ -93,9 +93,7 @@ export const AvailabilityLive = Layer.effect(
             accounts.flatMap(({ email }) => (email ? [email] : []))
           );
           const checked = yield* coworkerBusy(
-            Option.fromNullable(
-              accounts.find(({ scope }) => hasCapability(scope, "calendar"))?.id
-            ),
+            Option.fromNullable(calendarAccount(accounts)?.id),
             coworkers,
             request.window
           );
