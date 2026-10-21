@@ -2,11 +2,18 @@ import { Schema } from "effect";
 import { joinableDomain } from "./email-domain";
 import { workspaceName } from "./membership-plan";
 
+const BrandColor = Schema.Struct({
+  hex: Schema.String,
+  source: Schema.optional(Schema.String),
+});
+type BrandColor = typeof BrandColor.Type;
+
 const BrandLogo = Schema.Struct({
   url: Schema.String,
   mode: Schema.String,
   type: Schema.String,
   resolution: Schema.Struct({ width: Schema.Number, height: Schema.Number }),
+  colors: Schema.optionalWith(Schema.Array(BrandColor), { default: () => [] }),
 });
 type BrandLogo = typeof BrandLogo.Type;
 
@@ -15,6 +22,9 @@ export const BrandResponse = Schema.Struct({
     Schema.Struct({
       title: Schema.optional(Schema.NullOr(Schema.String)),
       logos: Schema.optionalWith(Schema.Array(BrandLogo), {
+        default: () => [],
+      }),
+      colors: Schema.optionalWith(Schema.Array(BrandColor), {
         default: () => [],
       }),
     })
@@ -45,21 +55,69 @@ const best = (logos: readonly BrandLogo[]) =>
 const bestIn = (logos: readonly BrandLogo[], mode: string) =>
   best(logos.filter((logo) => logo.mode === mode));
 
-export interface LogoPair {
+const HEX = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i;
+const GREY_SATURATION = 0.2;
+const DARK_LUMINANCE = 0.3;
+const LIGHT_LUMINANCE = 0.7;
+
+type Tone = "dark" | "light" | "color";
+
+const tone = (hex: string): Tone => {
+  const [, ...channels] = HEX.exec(hex) ?? [];
+  const [r = 0, g = 0, b = 0] = channels.map(
+    (channel) => Number.parseInt(channel, 16) / 255
+  );
+  const max = Math.max(r, g, b);
+  const saturation = max === 0 ? 0 : (max - Math.min(r, g, b)) / max;
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  if (saturation > GREY_SATURATION) {
+    return "color";
+  }
+  if (luminance < DARK_LUMINANCE) {
+    return "dark";
+  }
+  return luminance > LIGHT_LUMINANCE ? "light" : "color";
+};
+
+type Monochrome = "dark" | "light";
+
+// A one-colour black or white glyph vanishes on a matching theme, so the
+// client inverts it there instead of boxing it in a tile.
+const monochrome = (colors: readonly BrandColor[]): Monochrome | null => {
+  const tones = new Set(colors.map(({ hex }) => tone(hex)));
+  const [only] = tones;
+  return tones.size === 1 && only !== "color" ? only : null;
+};
+
+export interface WorkspaceLogos {
   readonly darkLogo: string | null;
   readonly logo: string;
+  readonly monochrome: Monochrome | null;
 }
 
-// A light/dark pair follows the theme; otherwise one logo serves both,
-// preferring one with its own background so it reads on either.
-export const pickLogos = (logos: readonly BrandLogo[]): LogoPair | null => {
+export const pickLogos = (
+  logos: readonly BrandLogo[],
+  brandColors: readonly BrandColor[] = []
+): WorkspaceLogos | null => {
   const light = bestIn(logos, "light");
   const dark = bestIn(logos, "dark");
   if (light && dark && light.type === dark.type) {
-    return { logo: light.url, darkLogo: dark.url };
+    return { logo: light.url, darkLogo: dark.url, monochrome: null };
   }
   const single = best(logos);
-  return single ? { logo: single.url, darkLogo: null } : null;
+  if (!single) {
+    return null;
+  }
+  const colors =
+    single.colors.length > 0
+      ? single.colors
+      : brandColors.filter(({ source }) => source === "logo");
+  return {
+    logo: single.url,
+    darkLogo: null,
+    monochrome:
+      single.mode === "has_opaque_background" ? null : monochrome(colors),
+  };
 };
 
 export interface NewWorkspace {
@@ -76,14 +134,17 @@ export const brandableDomain = ({ email, name }: NewWorkspace) => {
     : null;
 };
 
-export interface WorkspaceBrand extends LogoPair {
+export interface WorkspaceBrand extends WorkspaceLogos {
   readonly title: string | null;
 }
 
 export const workspaceBrand = (
   response: BrandResponse
 ): WorkspaceBrand | null => {
-  const logos = pickLogos(response.brand?.logos ?? []);
+  const logos = pickLogos(
+    response.brand?.logos ?? [],
+    response.brand?.colors ?? []
+  );
   const title = response.brand?.title?.trim() || null;
   return logos ? { ...logos, title } : null;
 };

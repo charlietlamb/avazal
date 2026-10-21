@@ -7,24 +7,27 @@ const SIZES = {
   lg: { className: "size-10 text-sm leading-5", px: 40 },
 } as const;
 
-const WorkspaceMetadata = Schema.Struct({
-  darkLogo: Schema.optional(Schema.String),
+const LogoStyle = Schema.Struct({
+  darkLogo: Schema.optional(Schema.NullOr(Schema.String)),
+  monochrome: Schema.optional(Schema.NullOr(Schema.Literal("dark", "light"))),
 });
-const decodeMetadata = Schema.decodeUnknownOption(
-  Schema.Union(WorkspaceMetadata, Schema.parseJson(WorkspaceMetadata))
+const decodeStyle = Schema.decodeUnknownOption(
+  Schema.Union(LogoStyle, Schema.parseJson(LogoStyle))
 );
 
-export const darkLogoOf = (metadata: unknown) =>
-  Option.getOrUndefined(decodeMetadata(metadata))?.darkLogo ?? null;
+const INVERT = {
+  dark: "dark:invert",
+  light: "invert dark:invert-0",
+} as const;
 
 export function WorkspaceLogo({
   logo,
-  darkLogo = null,
+  metadata,
   name,
   size = "sm",
 }: {
   readonly logo?: string | null | undefined;
-  readonly darkLogo?: string | null;
+  readonly metadata?: unknown;
   readonly name: string;
   readonly size?: keyof typeof SIZES;
 }) {
@@ -41,13 +44,16 @@ export function WorkspaceLogo({
       </span>
     );
   }
+  const style = Option.getOrUndefined(decodeStyle(metadata));
+  const darkLogo = style?.darkLogo ?? null;
+  const invert = style?.monochrome ? INVERT[style.monochrome] : null;
   return (
     <span className={cn("shrink-0", sizeClass)}>
       <img
         alt=""
         className={cn(
           "size-full rounded-sm object-contain",
-          darkLogo && "dark:hidden"
+          darkLogo ? "dark:hidden" : invert
         )}
         height={px}
         src={logo}

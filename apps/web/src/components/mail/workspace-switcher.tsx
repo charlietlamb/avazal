@@ -5,7 +5,7 @@ import {
 } from "@avazal/ui/components/dropdown-menu";
 import { MENU_NOTE } from "@avazal/ui/lib/popup";
 import { CheckIcon } from "@phosphor-icons/react";
-import { darkLogoOf, WorkspaceLogo } from "@/components/mail/workspace-logo";
+import { WorkspaceLogo } from "@/components/mail/workspace-logo";
 import { authClient } from "@/lib/auth-client";
 
 const switchTo = async (organizationId: string) => {
@@ -34,8 +34,8 @@ export function WorkspaceSwitcher() {
             }}
           >
             <WorkspaceLogo
-              darkLogo={darkLogoOf(organization.metadata)}
               logo={organization.logo}
+              metadata={organization.metadata}
               name={organization.name}
             />
             <span className="flex-1 truncate">{organization.name}</span>

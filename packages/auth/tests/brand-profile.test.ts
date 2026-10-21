@@ -10,37 +10,62 @@ const logo = (
   type: string,
   mode: string,
   width: number,
+  colors: readonly string[] = [],
   height = width
-) => ({ url, type, mode, resolution: { width, height } });
+) => ({
+  url,
+  type,
+  mode,
+  resolution: { width, height },
+  colors: colors.map((hex) => ({ hex })),
+});
 
 describe("pickLogos", () => {
   test("pairs a light and a dark icon so each theme gets its own", () => {
     expect(
       pickLogos([
-        logo("wordmark", "logo", "light", 90, 24),
-        logo("light", "icon", "light", 180),
-        logo("dark", "icon", "dark", 180),
+        logo("wordmark", "logo", "light", 90, [], 24),
+        logo("light", "icon", "light", 128, ["#242b2c"]),
+        logo("dark", "icon", "dark", 512, ["#6a6a6d", "#ebeaea"]),
       ])
-    ).toEqual({ logo: "light", darkLogo: "dark" });
+    ).toEqual({ logo: "light", darkLogo: "dark", monochrome: null });
   });
 
-  test("without a pair, uses one icon for both, preferring its own background", () => {
+  test("marks a lone black glyph so dark mode can invert it", () => {
+    expect(
+      pickLogos(
+        [
+          logo("icon", "icon", "light", 180),
+          logo("small", "icon", "light", 64),
+        ],
+        [{ hex: "#040404", source: "logo" }]
+      )
+    ).toEqual({ logo: "icon", darkLogo: null, monochrome: "dark" });
+    expect(
+      pickLogos([logo("white", "icon", "dark", 180, ["#fafafa"])])
+    ).toEqual({ logo: "white", darkLogo: null, monochrome: "light" });
+  });
+
+  test("leaves coloured and boxed icons as they are", () => {
+    expect(
+      pickLogos([logo("stripe", "icon", "dark", 512, ["#543cfc", "#a494fc"])])
+    ).toEqual({ logo: "stripe", darkLogo: null, monochrome: null });
     expect(
       pickLogos([
-        logo("light", "icon", "light", 180),
-        logo("opaque", "icon", "has_opaque_background", 64),
+        logo("boxed", "icon", "has_opaque_background", 64, ["#040404"]),
+        logo("bare", "icon", "light", 180, ["#040404"]),
       ])
-    ).toEqual({ logo: "opaque", darkLogo: null });
+    ).toEqual({ logo: "boxed", darkLogo: null, monochrome: null });
   });
 
   test("prefers a square icon over a wordmark, then the sharpest", () => {
     expect(
       pickLogos([
-        logo("wordmark", "logo", "light", 90, 24),
-        logo("small", "icon", "has_opaque_background", 64),
-        logo("large", "icon", "has_opaque_background", 180),
-      ])
-    ).toEqual({ logo: "large", darkLogo: null });
+        logo("wordmark", "logo", "light", 90, [], 24),
+        logo("small", "icon", "light", 64),
+        logo("large", "icon", "light", 180),
+      ])?.logo
+    ).toBe("large");
   });
 
   test("is null without logos", () => {
@@ -72,14 +97,20 @@ describe("workspaceBrand", () => {
         brand: {
           title: " OpenAI ",
           logos: [logo("icon", "icon", "light", 180)],
+          colors: [],
         },
       })
-    ).toEqual({ logo: "icon", darkLogo: null, title: "OpenAI" });
+    ).toEqual({
+      logo: "icon",
+      darkLogo: null,
+      monochrome: null,
+      title: "OpenAI",
+    });
   });
 
   test("is null when the brand has no logo", () => {
     expect(
-      workspaceBrand({ brand: { title: "OpenAI", logos: [] } })
+      workspaceBrand({ brand: { title: "OpenAI", logos: [], colors: [] } })
     ).toBeNull();
     expect(workspaceBrand({})).toBeNull();
   });
