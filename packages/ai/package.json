@@ -49,6 +49,7 @@
     "@avazal/ids": "workspace:*",
     "@avazal/jobs": "workspace:*",
     "@avazal/mail": "workspace:*",
+    "@avazal/scheduling": "workspace:*",
     "@avazal/schema": "workspace:*",
     "@effect/ai": "catalog:",
     "@effect/ai-anthropic": "catalog:",

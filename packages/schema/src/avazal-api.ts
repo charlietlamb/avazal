@@ -13,6 +13,7 @@ import {
 import { MailSettingsApi } from "./mail-settings";
 import { OrganizationApi } from "./organization";
 import { OutboxApi } from "./outbox-api";
+import { SchedulingApi } from "./scheduling";
 import { SendingHealthApi } from "./sending-health";
 
 export class AvazalApi extends HttpApi.make("avazal")
@@ -28,4 +29,5 @@ export class AvazalApi extends HttpApi.make("avazal")
   .add(SendingHealthApi)
   .add(OrganizationApi)
   .add(BillingApi)
+  .add(SchedulingApi)
   .add(WebhooksApi) {}

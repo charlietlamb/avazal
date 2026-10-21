@@ -2,6 +2,7 @@ import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { Landing } from "@/components/landing/landing";
 import { authClient } from "@/lib/auth-client";
 import { currentSession } from "@/lib/get-session";
+import { useRememberTimeZone } from "@/settings/use-remember-time-zone";
 
 export const Route = createFileRoute("/_authed")({
   beforeLoad: () => currentSession(),
@@ -11,6 +12,7 @@ export const Route = createFileRoute("/_authed")({
 function AuthedLayout() {
   const { session } = Route.useRouteContext();
   const live = authClient.useSession();
+  useRememberTimeZone(live.data?.user.id);
   const endedHere = !(live.isPending || live.error || live.data);
   return session === "signedOut" || endedHere ? <Landing /> : <Outlet />;
 }

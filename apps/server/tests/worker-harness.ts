@@ -61,6 +61,10 @@ import { RemoteImagesLive } from "@avazal/mail/remote-images";
 import { SendAsLive } from "@avazal/mail/send-as";
 import { TestAttachmentStore } from "@avazal/mail/test-attachment-store";
 import { TestOutboxQueue } from "@avazal/mail/test-outbox-queue";
+import {
+  NoCalendarTimeZone,
+  PreferencesLive,
+} from "@avazal/scheduling/preferences";
 import { browserSession, signUp } from "@avazal/testing/auth-session";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { FetchHttpClient } from "@effect/platform";
@@ -204,6 +208,7 @@ const aiServices = (
         draftModel.layer,
         TestAiQueue,
         SecretBoxLive,
+        PreferencesLive.pipe(Layer.provide(NoCalendarTimeZone)),
         jevLayer
       )
     )

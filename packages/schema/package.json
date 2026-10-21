@@ -24,7 +24,8 @@
     "./zoned-time": "./src/zoned-time.ts",
     "./billing": "./src/billing.ts",
     "./contacts": "./src/contacts.ts",
-    "./calendar": "./src/calendar.ts"
+    "./calendar": "./src/calendar.ts",
+    "./scheduling": "./src/scheduling.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",

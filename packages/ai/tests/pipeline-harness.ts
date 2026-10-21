@@ -28,6 +28,10 @@ import type { ReadyMessages } from "@avazal/mail/ready-messages";
 import { type SendAs, SendAsLive } from "@avazal/mail/send-as";
 import { SendGuardAllow } from "@avazal/mail/send-guard";
 import { TestOutboxQueue } from "@avazal/mail/test-outbox-queue";
+import {
+  NoCalendarTimeZone,
+  PreferencesLive,
+} from "@avazal/scheduling/preferences";
 import type { Session } from "@avazal/schema/mail";
 import { seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
@@ -157,7 +161,8 @@ export const pipelineHarness = <E>(
         GmailConfigFromFake,
         GmailQuotaLive,
         FetchHttpClient.layer,
-        jev.layer
+        jev.layer,
+        PreferencesLive.pipe(Layer.provide(NoCalendarTimeZone))
       )
     ),
     Layer.provideMerge(BillingOff),

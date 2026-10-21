@@ -4,10 +4,12 @@ import {
   mailAccount,
   mailClassification,
   mailThread,
+  schedulingPreferences,
   user,
 } from "@avazal/db/schema";
 import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
 import { latestInbound } from "@avazal/mail/reply";
+import type { StoredTimeZones } from "@avazal/scheduling/preferences";
 import type { AiSettings, LiveSend, StoredTab } from "@avazal/schema/mail-ai";
 import { parseAddress } from "@avazal/schema/recipient";
 import { and, eq } from "drizzle-orm";
@@ -39,6 +41,7 @@ export interface DraftContext {
   readonly settings: AiSettings;
   readonly subject: string;
   readonly threadId: string;
+  readonly timeZones: StoredTimeZones;
   readonly userId: string;
 }
 
@@ -82,11 +85,17 @@ export const draftContext = async (
       ownerName: user.name,
       draftsEnabled: aiSettings.draftsEnabled,
       instructions: aiSettings.instructions,
+      savedTimeZone: schedulingPreferences.timeZone,
+      signedInTimeZone: user.timeZone,
     })
     .from(mailThread)
     .innerJoin(mailAccount, eq(mailAccount.id, mailThread.accountId))
     .innerJoin(user, eq(user.id, mailAccount.userId))
     .leftJoin(aiSettings, eq(aiSettings.userId, mailAccount.userId))
+    .leftJoin(
+      schedulingPreferences,
+      eq(schedulingPreferences.userId, mailAccount.userId)
+    )
     .where(scopeFilter(scope));
   if (!thread) {
     return;
@@ -106,6 +115,10 @@ export const draftContext = async (
     threadId: scope.threadId,
     providerThreadId: thread.providerThreadId,
     subject: thread.subject,
+    timeZones: {
+      saved: thread.savedTimeZone,
+      signedIn: thread.signedInTimeZone,
+    },
     owner: {
       email: (thread.ownerEmail ?? "").toLowerCase(),
       name: thread.ownerName,

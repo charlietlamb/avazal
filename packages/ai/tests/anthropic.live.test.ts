@@ -35,6 +35,7 @@ test("DraftModelLive decodes a real generateObject(Draft) reply with consistent 
       { text: "Thanks Sam, yes let's do it.\n\nOlive", toSender: false },
     ],
     thread,
+    timeZone: "UTC",
     today: new Date("2026-10-19T12:00:00.000Z"),
   });
 

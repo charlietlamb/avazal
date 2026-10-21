@@ -32,6 +32,10 @@ import { ReceivedAttachmentsLive } from "@avazal/mail/received-attachments";
 import { RemoteImagesLive } from "@avazal/mail/remote-images";
 import { AttachmentStoreLive } from "@avazal/mail/s3-attachment-store";
 import { SendAsLive } from "@avazal/mail/send-as";
+import {
+  NoCalendarTimeZone,
+  PreferencesLive,
+} from "@avazal/scheduling/preferences";
 import { Layer } from "effect";
 
 export const AiLive = Layer.mergeAll(
@@ -71,7 +75,8 @@ export const AiLive = Layer.mergeAll(
       JevLive,
       AiQueueLive,
       ContactJobsLive,
-      SecretBoxLive
+      SecretBoxLive,
+      PreferencesLive.pipe(Layer.provide(NoCalendarTimeZone))
     )
   )
 );

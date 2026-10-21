@@ -9,7 +9,9 @@
     "./interval": "./src/domain/interval.ts",
     "./rank-slots": "./src/domain/rank-slots.ts",
     "./slot-request": "./src/domain/slot-request.ts",
-    "./weekly-range": "./src/domain/weekly-range.ts"
+    "./weekly-range": "./src/domain/weekly-range.ts",
+    "./default-preferences": "./src/domain/default-preferences.ts",
+    "./preferences": "./src/preferences.ts"
   },
   "scripts": {
     "bench:availability": "bun scripts/bench-availability.ts",
@@ -18,8 +20,10 @@
     "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'"
   },
   "dependencies": {
+    "@avazal/db": "workspace:*",
     "@avazal/schema": "workspace:*",
-    "effect": "catalog:"
+    "effect": "catalog:",
+    "drizzle-orm": "catalog:"
   },
   "devDependencies": {
     "@types/bun": "catalog:",
