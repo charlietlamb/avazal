@@ -88,6 +88,7 @@ const memoryResource = (
       if (w.revoked) {
         return Option.some(
           SyncState.TokenFailing({
+            cursor: Option.fromNullable(w.cursor),
             failures: w.streak.failures,
             since: w.streak.since ?? new Date(0),
           })
@@ -215,6 +216,15 @@ run("SyncRunner", (test) => {
       }
       expect(w.signals).toEqual(["Failed", "Failed", "Revoked"]);
       expect(yield* stateOf(w)).toEqual(Option.some("TokenFailing"));
+    })
+  );
+
+  test.effect("a token-failing resource syncs again once tokens work", () =>
+    Effect.gen(function* () {
+      const w = world(["a"]);
+      w.revoked = true;
+      yield* (yield* SyncRunner).syncNow(memoryResource(w), "push");
+      expect(w.local).toEqual(["a"]);
     })
   );
 

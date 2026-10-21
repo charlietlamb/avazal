@@ -116,7 +116,11 @@ const syncResource = <Cursor, Change, E extends Tagged, Expired extends Tagged>(
     const synced = yield* SyncState.$match(state.value, {
       NeverSynced: () => fullSync(resource, "NeverSynced"),
       CursorExpired: () => fullSync(resource, "CursorExpired"),
-      TokenFailing: () => Effect.succeed(0),
+      TokenFailing: ({ cursor }) =>
+        Option.match(cursor, {
+          onNone: () => fullSync(resource, "TokenFailing"),
+          onSome: (live) => incremental(resource, live),
+        }),
       Backfilling: ({ cursor }) =>
         Option.match(cursor, {
           onNone: () => Effect.succeed(0),
