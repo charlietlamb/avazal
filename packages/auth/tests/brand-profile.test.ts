@@ -31,19 +31,22 @@ describe("pickLogos", () => {
     ).toEqual({ logo: "light", darkLogo: "dark", monochrome: null });
   });
 
-  test("marks a lone black glyph so dark mode can invert it", () => {
+  test("marks a lone black or white glyph so the other theme inverts it", () => {
     expect(
-      pickLogos(
-        [
-          logo("icon", "icon", "light", 180),
-          logo("small", "icon", "light", 64),
-        ],
-        [{ hex: "#040404", source: "logo" }]
-      )
-    ).toEqual({ logo: "icon", darkLogo: null, monochrome: "dark" });
+      pickLogos([logo("black", "icon", "light", 64, ["#040404"])])
+    ).toEqual({ logo: "black", darkLogo: null, monochrome: "dark" });
     expect(
       pickLogos([logo("white", "icon", "dark", 180, ["#fafafa"])])
     ).toEqual({ logo: "white", darkLogo: null, monochrome: "light" });
+  });
+
+  test("leaves logos with unknown colours alone", () => {
+    expect(
+      pickLogos([
+        logo("adaptive", "icon", "light", 180),
+        logo("black", "icon", "light", 64, ["#040404"]),
+      ])
+    ).toEqual({ logo: "adaptive", darkLogo: null, monochrome: null });
   });
 
   test("leaves coloured and boxed icons as they are", () => {
@@ -97,7 +100,6 @@ describe("workspaceBrand", () => {
         brand: {
           title: " OpenAI ",
           logos: [logo("icon", "icon", "light", 180)],
-          colors: [],
         },
       })
     ).toEqual({
@@ -110,7 +112,7 @@ describe("workspaceBrand", () => {
 
   test("is null when the brand has no logo", () => {
     expect(
-      workspaceBrand({ brand: { title: "OpenAI", logos: [], colors: [] } })
+      workspaceBrand({ brand: { title: "OpenAI", logos: [] } })
     ).toBeNull();
     expect(workspaceBrand({})).toBeNull();
   });

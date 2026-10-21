@@ -2,10 +2,7 @@ import { Schema } from "effect";
 import { joinableDomain } from "./email-domain";
 import { workspaceName } from "./membership-plan";
 
-const BrandColor = Schema.Struct({
-  hex: Schema.String,
-  source: Schema.optional(Schema.String),
-});
+const BrandColor = Schema.Struct({ hex: Schema.String });
 type BrandColor = typeof BrandColor.Type;
 
 const BrandLogo = Schema.Struct({
@@ -22,9 +19,6 @@ export const BrandResponse = Schema.Struct({
     Schema.Struct({
       title: Schema.optional(Schema.NullOr(Schema.String)),
       logos: Schema.optionalWith(Schema.Array(BrandLogo), {
-        default: () => [],
-      }),
-      colors: Schema.optionalWith(Schema.Array(BrandColor), {
         default: () => [],
       }),
     })
@@ -82,7 +76,8 @@ const tone = (hex: string): Tone => {
 type Monochrome = "dark" | "light";
 
 // A one-colour black or white glyph vanishes on a matching theme, so the
-// client inverts it there instead of boxing it in a tile.
+// client inverts it there instead of boxing it in a tile. Logos without
+// known colours (often SVGs that adapt to the theme themselves) are left be.
 const monochrome = (colors: readonly BrandColor[]): Monochrome | null => {
   const tones = new Set(colors.map(({ hex }) => tone(hex)));
   const [only] = tones;
@@ -96,8 +91,7 @@ export interface WorkspaceLogos {
 }
 
 export const pickLogos = (
-  logos: readonly BrandLogo[],
-  brandColors: readonly BrandColor[] = []
+  logos: readonly BrandLogo[]
 ): WorkspaceLogos | null => {
   const light = bestIn(logos, "light");
   const dark = bestIn(logos, "dark");
@@ -108,15 +102,13 @@ export const pickLogos = (
   if (!single) {
     return null;
   }
-  const colors =
-    single.colors.length > 0
-      ? single.colors
-      : brandColors.filter(({ source }) => source === "logo");
   return {
     logo: single.url,
     darkLogo: null,
     monochrome:
-      single.mode === "has_opaque_background" ? null : monochrome(colors),
+      single.mode === "has_opaque_background"
+        ? null
+        : monochrome(single.colors),
   };
 };
 
@@ -141,10 +133,7 @@ export interface WorkspaceBrand extends WorkspaceLogos {
 export const workspaceBrand = (
   response: BrandResponse
 ): WorkspaceBrand | null => {
-  const logos = pickLogos(
-    response.brand?.logos ?? [],
-    response.brand?.colors ?? []
-  );
+  const logos = pickLogos(response.brand?.logos ?? []);
   const title = response.brand?.title?.trim() || null;
   return logos ? { ...logos, title } : null;
 };
