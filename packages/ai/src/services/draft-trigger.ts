@@ -1,5 +1,5 @@
+import type { Transient } from "@avazal/google-sync/errors";
 import type { MailAccountId } from "@avazal/mail/account";
-import type { Transient } from "@avazal/mail/errors";
 import { toMailMessageId } from "@avazal/mail/events";
 import { latestInbound } from "@avazal/mail/reply";
 import { SendAs } from "@avazal/mail/send-as";

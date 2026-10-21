@@ -24,7 +24,7 @@ import { mailOutbox } from "./schema/mail/outbox";
 import { mailPendingChange } from "./schema/mail/pending-changes";
 import { mailRecipientSuppression } from "./schema/mail/recipient-suppressions";
 import { mailSendingDomain } from "./schema/mail/sending-domains";
-import { mailSyncState } from "./schema/mail/sync-states";
+import { googleSyncState } from "./schema/mail/sync-states";
 import { mailThread } from "./schema/mail/threads";
 
 export { aiSettings } from "./schema/ai/ai-settings";
@@ -53,7 +53,11 @@ export { mailOutbox } from "./schema/mail/outbox";
 export { mailPendingChange } from "./schema/mail/pending-changes";
 export { mailRecipientSuppression } from "./schema/mail/recipient-suppressions";
 export { mailSendingDomain } from "./schema/mail/sending-domains";
-export { mailSyncState } from "./schema/mail/sync-states";
+export {
+  GMAIL_RESOURCE,
+  gmailSyncRow,
+  googleSyncState,
+} from "./schema/mail/sync-states";
 export { mailThread } from "./schema/mail/threads";
 
 export const schema = {
@@ -75,7 +79,7 @@ export const schema = {
   mailDeliveryFailure,
   mailRecipientSuppression,
   mailSendingDomain,
-  mailSyncState,
+  googleSyncState,
   mailThread,
   mailClassification,
   senderOverride,

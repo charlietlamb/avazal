@@ -1,10 +1,10 @@
 import { SecretBox } from "@avazal/auth/secret-box";
 import { Database } from "@avazal/db/client";
 import {
+  googleSyncState,
   mailAccount,
   mailClassification,
   mailEvent,
-  mailSyncState,
 } from "@avazal/db/schema";
 import { MailAccountId } from "@avazal/mail/account";
 import { MailMessageId } from "@avazal/mail/events";
@@ -32,7 +32,7 @@ export const seedAccount = (slug: string) =>
         updatedAt: EPOCH,
       });
       await db
-        .insert(mailSyncState)
+        .insert(googleSyncState)
         .values({ accountId, organizationId, updatedAt: EPOCH });
     });
     return { accountId, organizationId, userId };

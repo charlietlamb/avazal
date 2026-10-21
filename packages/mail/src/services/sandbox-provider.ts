@@ -7,6 +7,7 @@ import {
   organization,
   user,
 } from "@avazal/db/schema";
+import { Transient } from "@avazal/google-sync/errors";
 import { makeId } from "@avazal/ids";
 import { EmailAddress, formatAddress } from "@avazal/schema/recipient";
 import type { SendAsAliases } from "@avazal/schema/send-as";
@@ -14,7 +15,6 @@ import { and, eq, sql } from "drizzle-orm";
 import { Clock, Duration, Effect, Option, Schema } from "effect";
 import type { MailAccountId } from "../domain/account";
 import type { SyncCursor } from "../domain/cursor";
-import { Transient } from "../domain/errors";
 import { encodeMime } from "../domain/mime";
 import type { MessageId, ResolvedEmail } from "../domain/outgoing";
 import type {

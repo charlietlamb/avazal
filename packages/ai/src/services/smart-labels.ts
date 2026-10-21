@@ -1,5 +1,5 @@
 import { SecretBox, type SecretBoxError } from "@avazal/auth/secret-box";
-import type { Transient } from "@avazal/mail/errors";
+import type { Transient } from "@avazal/google-sync/errors";
 import {
   LabelLimitReached,
   LabelNameTaken,

@@ -1,13 +1,12 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
-import { mailSyncState } from "@avazal/db/schema";
+import { gmailSyncRow, googleSyncState } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/gmail-fake";
 import { MailJobs } from "@avazal/mail/mail-jobs";
 import { it } from "@avazal/testing/effect-test";
 import { PubSubSigner, PubSubSignerLive } from "@avazal/testing/pubsub-signer";
 import { TestQueue } from "@avazal/testing/test-queue";
 import { ReceiveMessageCommand } from "@aws-sdk/client-sqs";
-import { eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 import { makeFetch } from "../src/app";
 import {
@@ -221,9 +220,9 @@ it.live(WorkerHarness, 60_000)("renew-watches", (it) => {
       );
       yield* Effect.promise(() =>
         db
-          .update(mailSyncState)
+          .update(googleSyncState)
           .set({ watchExpiresAt: new Date(Date.now() + 3_600_000) })
-          .where(eq(mailSyncState.accountId, accountId))
+          .where(gmailSyncRow(accountId))
       );
 
       yield* jobs.enqueue({ _tag: "RenewWatches" });

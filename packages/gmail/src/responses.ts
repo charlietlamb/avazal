@@ -1,4 +1,5 @@
-import { RateLimited, Rejected, Transient } from "@avazal/mail/errors";
+import { RateLimited, Transient } from "@avazal/google-sync/errors";
+import { Rejected } from "@avazal/mail/errors";
 import { Clock, Duration, Effect, Option, Schema } from "effect";
 import { ErrorBody } from "./wire";
 

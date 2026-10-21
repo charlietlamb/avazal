@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
-import { mailAccount, mailSyncState } from "@avazal/db/schema";
+import { googleSyncState, mailAccount } from "@avazal/db/schema";
 import { MailAccountId } from "@avazal/mail/account";
 import { MailStore } from "@avazal/mail/mail-store";
 import { it } from "@avazal/testing/effect-test";
@@ -35,7 +35,7 @@ const teammateMailbox = (organizationId: string) =>
         updatedAt: EPOCH,
       });
       await db
-        .insert(mailSyncState)
+        .insert(googleSyncState)
         .values({ accountId, organizationId, updatedAt: EPOCH });
     });
     return { accountId, viewer: { organizationId, userId } };

@@ -1,4 +1,9 @@
 import { describe, expect } from "bun:test";
+import {
+  AuthRevoked,
+  RateLimited,
+  Transient,
+} from "@avazal/google-sync/errors";
 import { delaySeconds } from "@avazal/jobs";
 import { it } from "@avazal/testing/effect-test";
 import {
@@ -11,7 +16,6 @@ import {
   TestClock,
 } from "effect";
 import { MailAccountId } from "../src/domain/account";
-import { AuthRevoked, RateLimited, Transient } from "../src/domain/errors";
 import { OutgoingEmail } from "../src/domain/outgoing";
 import { Outbox, OutboxLive } from "../src/services/outbox";
 import { OutboxConfigLive } from "../src/services/outbox-config";

@@ -1,3 +1,4 @@
+import { Transient } from "@avazal/google-sync/errors";
 import {
   type JobQueueConfigShape,
   makeJobQueue,
@@ -6,7 +7,6 @@ import {
 } from "@avazal/jobs";
 import type { OutboxId } from "@avazal/schema/outbox";
 import { Config, Context, Duration, Effect, Layer, Schema } from "effect";
-import { Transient } from "../domain/errors";
 import { OutboxJob } from "../domain/outbox";
 
 export interface OutboxQueueShape {

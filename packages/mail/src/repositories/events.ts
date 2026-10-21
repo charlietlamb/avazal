@@ -1,5 +1,10 @@
 import type { Database } from "@avazal/db/client";
-import { mailAccount, mailEvent, mailSyncState } from "@avazal/db/schema";
+import {
+  gmailSyncRow,
+  googleSyncState,
+  mailAccount,
+  mailEvent,
+} from "@avazal/db/schema";
 import { eq, sql } from "drizzle-orm";
 import { Schema } from "effect";
 import {
@@ -37,12 +42,12 @@ export const appendEvents = async (
     return;
   }
   const [state] = await tx
-    .update(mailSyncState)
+    .update(googleSyncState)
     .set({
-      lastEventSeq: sql`${mailSyncState.lastEventSeq} + ${events.length}`,
+      lastEventSeq: sql`${googleSyncState.lastEventSeq} + ${events.length}`,
     })
-    .where(eq(mailSyncState.accountId, account.accountId))
-    .returning({ last: mailSyncState.lastEventSeq });
+    .where(gmailSyncRow(account.accountId))
+    .returning({ last: googleSyncState.lastEventSeq });
   const first = (state?.last ?? events.length) - events.length + 1;
   await tx.insert(mailEvent).values(
     events.map((event, index) => ({

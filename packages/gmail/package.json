@@ -28,6 +28,7 @@
   "devDependencies": {
     "@avazal/auth": "workspace:*",
     "@avazal/db": "workspace:*",
+    "@avazal/google-sync": "workspace:*",
     "@avazal/email": "workspace:*",
     "@avazal/gmail-fake": "workspace:*",
     "@avazal/schema": "workspace:*",

@@ -1,6 +1,6 @@
 import { SecretBox, type SecretBoxError } from "@avazal/auth/secret-box";
 import { Billing } from "@avazal/billing/billing";
-import type { Transient } from "@avazal/mail/errors";
+import type { Transient } from "@avazal/google-sync/errors";
 import { SendAs } from "@avazal/mail/send-as";
 import { Classification, type SenderOverride } from "@avazal/schema/mail-ai";
 import { parseAddress } from "@avazal/schema/recipient";

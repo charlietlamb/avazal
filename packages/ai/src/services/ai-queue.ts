@@ -1,11 +1,11 @@
 import { createHash } from "node:crypto";
+import { Transient } from "@avazal/google-sync/errors";
 import {
   type JobQueueConfigShape,
   type JobQueueShape,
   makeJobQueue,
   SqsClient,
 } from "@avazal/jobs";
-import { Transient } from "@avazal/mail/errors";
 import { Array as Arr, Config, Context, Effect, Layer } from "effect";
 import { type AiJob, type AiLane, encodeAiJob, laneOf } from "../domain/jobs";
 

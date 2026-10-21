@@ -90,6 +90,7 @@
     "test": "turbo run test",
     "test:e2e": "bash apps/web/e2e/run.sh",
     "test:integration": "bun run db:up && bun test --timeout 30000 integration.test && bun --cwd packages/testing leaks",
+    "bench:sync": "bash apps/server/scripts/perf/bench-sync.sh",
     "db:up": "docker compose up -d --wait postgres localstack",
     "db:down": "docker compose down",
     "db:reset": "docker compose down -v && bun run db:setup",

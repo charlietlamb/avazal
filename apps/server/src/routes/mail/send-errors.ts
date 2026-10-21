@@ -1,9 +1,9 @@
 import type {
   AuthRevoked,
   RateLimited as ProviderRateLimited,
-  ProviderUnavailable,
   Transient,
-} from "@avazal/mail/errors";
+} from "@avazal/google-sync/errors";
+import type { ProviderUnavailable } from "@avazal/mail/errors";
 import {
   RateLimited,
   ReconnectRequired,
