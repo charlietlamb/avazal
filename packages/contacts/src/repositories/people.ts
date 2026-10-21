@@ -94,7 +94,6 @@ export const syncingAccounts = async (db: Db, withoutPeople: boolean) =>
 
 export interface PeopleBatch {
   readonly changes: readonly PersonChange[];
-  readonly cursor: PeopleCursor | undefined;
   readonly reset: boolean;
 }
 
@@ -155,25 +154,6 @@ export const applyPeople = (
           }))
       );
     }
-    if (batch.cursor !== undefined) {
-      const state = {
-        cursor: batch.cursor,
-        lastSyncedAt: now,
-        updatedAt: now,
-      };
-      await tx
-        .insert(googleSyncState)
-        .values({
-          accountId: account.accountId,
-          organizationId: account.organizationId,
-          resource: peopleResource(source),
-          ...state,
-        })
-        .onConflictDoUpdate({
-          target: [googleSyncState.accountId, googleSyncState.resource],
-          set: state,
-        });
-    }
     const linked = upserted.map(({ profile }) => profile.emails);
     return {
       addresses: [
@@ -185,6 +165,30 @@ export const applyPeople = (
       linked,
     };
   });
+
+/* Saved only after the page's contacts are re-enriched, so a failed
+   enrichment replays the page on the next sync. */
+export const saveCursor = async (
+  db: Db,
+  account: PeopleAccount,
+  source: PeopleSource,
+  cursor: PeopleCursor,
+  now: Date
+) => {
+  const state = { cursor, lastSyncedAt: now, updatedAt: now };
+  await db
+    .insert(googleSyncState)
+    .values({
+      accountId: account.accountId,
+      organizationId: account.organizationId,
+      resource: peopleResource(source),
+      ...state,
+    })
+    .onConflictDoUpdate({
+      target: [googleSyncState.accountId, googleSyncState.resource],
+      set: state,
+    });
+};
 
 /* Forgets every People profile and cursor of the account. */
 export const dropPeople = (db: Db, accountId: string) =>

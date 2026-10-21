@@ -25,6 +25,12 @@ import type { PeopleSource } from "../repositories/people";
 
 const PAGE_SIZE = 1000;
 const DEFAULT_RETRY_AFTER = Duration.seconds(30);
+const RATE_LIMIT_REASONS = new Set([
+  "RATE_LIMIT_EXCEEDED",
+  "RESOURCE_EXHAUSTED",
+  "rateLimitExceeded",
+  "userRateLimitExceeded",
+]);
 
 // otherContacts only accepts names, emailAddresses, phoneNumbers and photos.
 const ENDPOINTS: Record<
@@ -135,7 +141,10 @@ const failureOf = (response: HttpClientResponse.HttpClientResponse) =>
       if (response.status === 410 || reasons.includes("EXPIRED_SYNC_TOKEN")) {
         return new SyncTokenExpired();
       }
-      if (response.status === 429 || status === "RESOURCE_EXHAUSTED") {
+      if (
+        response.status === 429 ||
+        [status, ...reasons].some((reason) => RATE_LIMIT_REASONS.has(reason))
+      ) {
         return new RateLimited({ retryAfter: retryAfterOf(response) });
       }
       if (response.status === 403) {

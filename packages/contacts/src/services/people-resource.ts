@@ -20,6 +20,7 @@ import {
   type PeopleSource,
   peopleAccount,
   peopleResource,
+  saveCursor,
   syncingAccounts,
 } from "../repositories/people";
 import { ContactJobs } from "./contact-jobs";
@@ -130,19 +131,18 @@ export const PeopleSyncLive = Layer.effect(
           Effect.gen(function* () {
             const at = yield* now;
             const stored = yield* Effect.promise(() =>
-              applyPeople(
-                db,
-                account,
-                source,
-                { changes, cursor: Option.getOrUndefined(cursor), reset },
-                at
-              )
+              applyPeople(db, account, source, { changes, reset }, at)
             );
             yield* projection.enrichFromPeople(
               account.accountId,
               stored.addresses,
               stored.linked
             );
+            if (Option.isSome(cursor)) {
+              yield* Effect.promise(() =>
+                saveCursor(db, account, source, cursor.value, at)
+              );
+            }
           }),
         isCursorExpired: (error): error is SyncTokenExpired =>
           error._tag === "SyncTokenExpired",
