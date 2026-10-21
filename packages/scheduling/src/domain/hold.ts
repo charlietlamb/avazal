@@ -11,6 +11,15 @@ const MOVES: Readonly<Record<HoldStateTag, readonly HoldStateTag[]>> = {
   Expired: [],
 };
 
+// Ended without a meeting, so the slot can be held again.
+export const ENDED_STATES = ["Failed", "Released", "Expired"] as const;
+
+// A hold still being requested never reached Google, so releasing it fails it.
+export const releasedState = (
+  from: HoldStateTag,
+  to: "Released" | "Expired"
+): HoldStateTag => (from === "Requested" ? "Failed" : to);
+
 class HoldMoveRejected extends Schema.TaggedError<HoldMoveRejected>()(
   "HoldMoveRejected",
   { from: HoldStateTag, to: HoldStateTag }

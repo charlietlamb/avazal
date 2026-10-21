@@ -30,7 +30,6 @@ import {
   EventChanged,
   type EventsQuery,
   SyncTokenExpired,
-  type WrittenEvent,
 } from "../ports/calendar-provider";
 
 const CALENDAR_PATH = "/calendar/v3";
@@ -185,8 +184,20 @@ export const makeGoogleCalendar = Effect.gen(function* () {
   const eventUrl = (calendarId: string, eventId: string) =>
     `${eventsUrl(calendarId)}/${encodeURIComponent(eventId)}`;
 
-  const written = (response: HttpClientResponse.HttpClientResponse) =>
-    read(Written, response).pipe(Effect.map(({ id, etag }) => ({ id, etag })));
+  // Google answers 412 when the If-Match etag no longer matches.
+  const unlessChanged =
+    <A>(
+      eventId: string,
+      onResponse: (
+        response: HttpClientResponse.HttpClientResponse
+      ) => Effect.Effect<A, CalendarError>
+    ) =>
+    (
+      response: HttpClientResponse.HttpClientResponse
+    ): Effect.Effect<A, CalendarError | EventChanged> =>
+      response.status === 412
+        ? Effect.fail(new EventChanged({ eventId }))
+        : onResponse(response);
 
   return CalendarProvider.of({
     insertEvent: (accountId, calendarId, event) =>
@@ -205,9 +216,10 @@ export const makeGoogleCalendar = Effect.gen(function* () {
           )
         );
         if (response.status !== 409) {
-          return yield* written(response);
+          return yield* read(Written, response);
         }
-        return yield* written(
+        return yield* read(
+          Written,
           yield* authorized(
             accountId,
             HttpClientRequest.get(eventUrl(calendarId, event.id))
@@ -259,14 +271,7 @@ export const makeGoogleCalendar = Effect.gen(function* () {
         )
       ).pipe(
         Effect.flatMap(
-          (
-            response
-          ): Effect.Effect<WrittenEvent, CalendarError | EventChanged> => {
-            if (response.status === 412) {
-              return Effect.fail(new EventChanged({ eventId: event.id }));
-            }
-            return written(response);
-          }
+          unlessChanged(event.id, (response) => read(Written, response))
         ),
         Effect.withSpan("CalendarProvider.patchEvent")
       ),
@@ -280,14 +285,11 @@ export const makeGoogleCalendar = Effect.gen(function* () {
         )
       ).pipe(
         Effect.flatMap(
-          (response): Effect.Effect<void, CalendarError | EventChanged> => {
-            if (response.status === 412) {
-              return Effect.fail(new EventChanged({ eventId: event.id }));
-            }
-            return response.status < 300 || GONE.has(response.status)
+          unlessChanged(event.id, (response) =>
+            response.status < 300 || GONE.has(response.status)
               ? Effect.void
-              : Effect.asVoid(read(Schema.Unknown, response));
-          }
+              : Effect.asVoid(read(Schema.Unknown, response))
+          )
         ),
         Effect.withSpan("CalendarProvider.deleteEvent")
       ),

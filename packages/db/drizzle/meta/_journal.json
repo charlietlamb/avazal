@@ -253,6 +253,13 @@
       "when": 1792600468733,
       "tag": "0035_draft_acceptance",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1792604360051,
+      "tag": "0036_drop_hold_thread",
+      "breakpoints": true
     }
   ]
 }

@@ -5,6 +5,9 @@ export interface OfferedSlot {
   readonly taken: boolean;
 }
 
+export const takenLabels = (times: DraftTimes) =>
+  new Set(times.taken.map((slot) => slot.label));
+
 export const offeredSlots = (
   times: DraftTimes | null,
   body: string
@@ -12,7 +15,7 @@ export const offeredSlots = (
   if (times === null) {
     return [];
   }
-  const taken = new Set(times.taken.map((slot) => slot.label));
+  const taken = takenLabels(times);
   return times.slots
     .filter((slot) => body.includes(slot.label))
     .map((slot) => ({ slot, taken: taken.has(slot.label) }));

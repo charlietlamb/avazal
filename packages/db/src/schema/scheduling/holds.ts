@@ -16,7 +16,6 @@ export const calendarHold = pgTable(
     draftId: text("draft_id")
       .notNull()
       .references(() => mailDraft.id, { onDelete: "cascade" }),
-    threadId: text("thread_id").notNull(),
     calendarId: text("calendar_id").notNull(),
     slotStart: instant("slot_start").notNull(),
     slotEnd: instant("slot_end").notNull(),
