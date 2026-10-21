@@ -572,6 +572,41 @@ describe("Google Calendar fake", () => {
       })
     ));
 
+  test("a page token only continues the listing it came from", () =>
+    run(
+      Effect.gen(function* () {
+        const fake = yield* GmailFake;
+        const api = yield* authorized;
+        yield* fake.calendar.addCalendar({
+          id: "team@example.com",
+          summary: "Team",
+          timeZone: "UTC",
+        });
+        for (const day of ["10", "11", "12"]) {
+          yield* fake.calendar.addEvent(CALENDAR, {
+            summary: `Day ${day}`,
+            start: { dateTime: `2026-04-${day}T09:00:00Z` },
+            end: { dateTime: `2026-04-${day}T10:00:00Z` },
+          });
+        }
+        const first = yield* api.get(`${events}?maxResults=2`);
+        const team = `/calendars/${encodeURIComponent("team@example.com")}/events`;
+        const crossed = yield* api.get(
+          `${team}?maxResults=2&pageToken=${first.body.nextPageToken}`
+        );
+        const last = yield* api.get(
+          `${events}?maxResults=2&pageToken=${first.body.nextPageToken}`
+        );
+        const replayed = yield* api.get(
+          `${events}?maxResults=2&pageToken=${first.body.nextPageToken}`
+        );
+
+        expect([crossed.status, last.status, replayed.status]).toEqual([
+          400, 200, 400,
+        ]);
+      })
+    ));
+
   test("singleEvents keeps today's instances of a daily series started years ago", () =>
     run(
       Effect.gen(function* () {

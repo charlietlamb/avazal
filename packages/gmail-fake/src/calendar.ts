@@ -52,6 +52,7 @@ interface Channel {
 }
 
 interface Listing {
+  readonly calendarId: string;
   readonly items: readonly Occurrence[];
   readonly offset: number;
   readonly upTo: number;
@@ -375,18 +376,28 @@ const listEvents = (state: CalendarState, calendarId: string, url: URL) => {
               (occurrence) => token !== null || overlaps(occurrence, from, to)
             )
             .sort(byStart),
+          calendarId,
           offset: 0,
           upTo: state.version,
         }
       : state.listings.get(pageToken);
-  if (listing === undefined) {
+  if (listing === undefined || listing.calendarId !== calendarId) {
     return calendarError(400, "invalid", "Invalid page token value.");
+  }
+  if (pageToken !== null) {
+    state.listings.delete(pageToken);
   }
   const { items, offset: start, upTo } = listing;
   const end = start + Math.min(Number(params.get("maxResults") ?? "250"), 2500);
-  const nextPageToken = `page-${state.listings.size + 1}`;
+  state.nextId += 1;
+  const nextPageToken = `page-${state.nextId}`;
   if (end < items.length) {
-    state.listings.set(nextPageToken, { items, offset: end, upTo });
+    state.listings.set(nextPageToken, {
+      calendarId,
+      items,
+      offset: end,
+      upTo,
+    });
   }
   const calendar = state.calendars.get(calendarId);
   return Response.json({
