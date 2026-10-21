@@ -22,6 +22,7 @@ import { WeekView } from "@/calendar/week-view";
 import { MailHomeContext } from "@/components/mail/mail-link";
 import { MailSidebar } from "@/components/mail/mail-sidebar";
 import { MailUiProvider } from "@/components/mail/mail-ui-provider";
+import { SettingsCommands } from "@/components/settings/settings-commands";
 import { useSessionUser } from "@/lib/auth-client";
 import { inboxQuery } from "@/mail/mail-queries";
 import { useMailEvents } from "@/mail/use-mail-events";
@@ -111,61 +112,63 @@ export function CalendarPage({
           className="h-svh min-h-0 bg-background text-xs"
           style={SIDEBAR_STYLE}
         >
-          <MailSidebar calendar page={page ?? null} user={user} view={null} />
-          <div className="flex min-w-0 flex-1 flex-col py-2 pr-2 md:peer-data-[state=collapsed]:pl-2">
-            <main className="panel-edge flex min-h-0 flex-1 flex-col overflow-clip rounded-panel bg-panel shadow-panel">
-              <header className="flex h-12 shrink-0 items-center gap-3 border-border border-b px-4">
-                <h1 className="font-semibold text-[15px] text-ink leading-5">
-                  {weekTitle(days)}
-                </h1>
-                <div className="flex gap-1">
-                  <button
-                    className={NAV}
-                    onClick={() => onWeek(localDateKey(addDays(monday, -7)))}
-                    type="button"
-                  >
-                    Previous
-                  </button>
-                  <button
-                    className={NAV}
-                    onClick={() => onWeek(undefined)}
-                    type="button"
-                  >
-                    Today
-                  </button>
-                  <button
-                    className={NAV}
-                    onClick={() => onWeek(localDateKey(addDays(monday, 7)))}
-                    type="button"
-                  >
-                    Next
-                  </button>
-                </div>
-                <div className="ml-auto">
-                  <CalendarList />
-                </div>
-              </header>
-              {calendars.data?.length === 0 ? (
-                <div className="flex flex-1 items-center justify-center p-8">
-                  <EmptyState
-                    action={
-                      <Link className={NAV} to="/settings/mailboxes">
-                        Open mailboxes
-                      </Link>
-                    }
-                    description="Grant calendar access to a mailbox to see your week here."
-                    title="Google Calendar isn't connected"
+          <SettingsCommands>
+            <MailSidebar calendar page={page ?? null} user={user} view={null} />
+            <div className="flex min-w-0 flex-1 flex-col py-2 pr-2 md:peer-data-[state=collapsed]:pl-2">
+              <main className="panel-edge flex min-h-0 flex-1 flex-col overflow-clip rounded-panel bg-panel shadow-panel">
+                <header className="flex h-12 shrink-0 items-center gap-3 border-border border-b px-4">
+                  <h1 className="font-semibold text-[15px] text-ink leading-5">
+                    {weekTitle(days)}
+                  </h1>
+                  <div className="flex gap-1">
+                    <button
+                      className={NAV}
+                      onClick={() => onWeek(localDateKey(addDays(monday, -7)))}
+                      type="button"
+                    >
+                      Previous
+                    </button>
+                    <button
+                      className={NAV}
+                      onClick={() => onWeek(undefined)}
+                      type="button"
+                    >
+                      Today
+                    </button>
+                    <button
+                      className={NAV}
+                      onClick={() => onWeek(localDateKey(addDays(monday, 7)))}
+                      type="button"
+                    >
+                      Next
+                    </button>
+                  </div>
+                  <div className="ml-auto">
+                    <CalendarList />
+                  </div>
+                </header>
+                {calendars.data?.length === 0 ? (
+                  <div className="flex flex-1 items-center justify-center p-8">
+                    <EmptyState
+                      action={
+                        <Link className={NAV} to="/settings/mailboxes">
+                          Open mailboxes
+                        </Link>
+                      }
+                      description="Grant calendar access to a mailbox to see your week here."
+                      title="Google Calendar isn't connected"
+                    />
+                  </div>
+                ) : (
+                  <WeekView
+                    days={days}
+                    events={events.data ?? []}
+                    timeZone={timeZone}
                   />
-                </div>
-              ) : (
-                <WeekView
-                  days={days}
-                  events={events.data ?? []}
-                  timeZone={timeZone}
-                />
-              )}
-            </main>
-          </div>
+                )}
+              </main>
+            </div>
+          </SettingsCommands>
         </SidebarProvider>
       </MailUiProvider>
     </MailHomeContext>

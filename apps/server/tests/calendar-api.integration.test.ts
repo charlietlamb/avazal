@@ -13,6 +13,13 @@ const TEAM = "team@acme.test";
 const LOS_ANGELES = "America/Los_Angeles";
 // Thursday 29 October 2026, midnight to midnight in Los Angeles.
 const RANGE = "from=2026-10-29T07:00:00Z&to=2026-10-30T07:00:00Z";
+const WEEK_EVENTS = 200;
+const SAMPLES = 60;
+const P95_BUDGET_MS = 40;
+const WEEK_MS = 7 * 86_400_000;
+// Monday 9 November 2026, midnight in Los Angeles.
+const WEEK_START = Date.parse("2026-11-09T08:00:00Z");
+const WEEK_RANGE = `from=${new Date(WEEK_START).toISOString()}&to=${new Date(WEEK_START + WEEK_MS).toISOString()}`;
 
 const connectCalendar = (slug: string) =>
   Effect.gen(function* () {
@@ -157,6 +164,44 @@ it.live(ApiHarness, 60_000)("calendar api", (it) => {
           "/v1/calendar/events?from=2026-10-30T00:00:00Z&to=2026-10-29T00:00:00Z"
         );
         expect(backwards.status).toBe(400);
+      }).pipe(Effect.scoped)
+  );
+});
+
+it.live(ApiHarness, 60_000)("calendar api under load", (it) => {
+  it.effect(
+    `answers a week of ${WEEK_EVENTS} events inside ${P95_BUDGET_MS}ms at p95`,
+    () =>
+      Effect.gen(function* () {
+        const fake = yield* GmailFake;
+        for (let i = 0; i < WEEK_EVENTS; i++) {
+          const start = WEEK_START + i * (WEEK_MS / WEEK_EVENTS);
+          yield* fake.calendar.addEvent(fake.emailAddress, {
+            summary: `Busy ${i}`,
+            start: { dateTime: new Date(start).toISOString() },
+            end: { dateTime: new Date(start + 30 * 60_000).toISOString() },
+          });
+        }
+        const { call } = yield* connectCalendar("cal-api-perf");
+        const week = `/v1/calendar/events?${WEEK_RANGE}&timeZone=${LOS_ANGELES}`;
+        const first = yield* call(week);
+        expect((first.body as EventBody[]).length).toBe(WEEK_EVENTS);
+        const timings: number[] = [];
+        for (let i = 0; i < SAMPLES; i++) {
+          const started = performance.now();
+          expect((yield* call(week)).status).toBe(200);
+          timings.push(performance.now() - started);
+        }
+        timings.sort((a, b) => a - b);
+        const p95 = timings[Math.ceil(SAMPLES * 0.95) - 1] ?? 0;
+        yield* Effect.logInfo("calendar events p95").pipe(
+          Effect.annotateLogs({
+            events: WEEK_EVENTS,
+            p50Ms: (timings[SAMPLES / 2] ?? 0).toFixed(1),
+            p95Ms: p95.toFixed(1),
+          })
+        );
+        expect(p95).toBeLessThan(P95_BUDGET_MS);
       }).pipe(Effect.scoped)
   );
 });
