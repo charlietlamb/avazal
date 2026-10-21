@@ -161,7 +161,15 @@ describe("checkDraft with proposed slots", () => {
         "Happy to. Would Tue 27 Oct 3pm GMT / 11am EDT or Thu 29 Oct 10am GMT / 6am EDT work?\n\nOlive"
       )
     ).toBe("ok");
-    expect(ruleWith("I'm free Tuesday at 3pm.\n\nOlive")).toBe("ok");
+  });
+
+  test("rejects an offered time not copied exactly, so chips and booked warnings can find it", () => {
+    expect(ruleWith("I'm free Tuesday at 3pm.\n\nOlive")).toBe("inexact_times");
+    expect(
+      ruleWith(
+        "Tuesday 27 October works for me at 11am EDT or 3pm GMT.\n\nOlive"
+      )
+    ).toBe("inexact_times");
   });
 
   test("rejects a day that was not offered", () => {

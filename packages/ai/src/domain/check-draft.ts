@@ -9,6 +9,7 @@ export const DraftRule = Schema.Literal(
   "unknown_number",
   "deferred_answer",
   "assumed_availability",
+  "inexact_times",
   "url_shortener",
   "fake_reply",
   "hidden_text"
@@ -31,6 +32,8 @@ export const RULE_FEEDBACK: Readonly<Record<DraftRule, string>> = {
     "it contained a number, date, time or amount that is not in the thread or the instructions. Use a gap instead",
   assumed_availability:
     'it said the owner can make a proposed day or time ("I can make Tuesday", "I\'m free on the 4th", "Tuesday works"), even with a gap after it. The owner\'s availability is not in the thread, so the gap must hold the whole availability answer and sit before the day: write "I\'m {{gap:1}} for the meeting on Tuesday" or "On Tuesday I\'m {{gap:1}}". Never write "I can make", "I\'m free", "I\'m available" or "works" next to the day',
+  inexact_times:
+    'it named a meeting time without copying an offered time exactly. Write each time you offer word for word as listed in <times>, for example "Tue 27 Oct 3pm GMT / 11am EDT", and name no other time',
   url_shortener:
     "it used a link shortener. Spam filters distrust shortened links, so never use bit.ly, tinyurl or similar",
   fake_reply:
@@ -174,6 +177,13 @@ const assumesAvailability = (body: string, sources: CheckSources) => {
   );
 };
 
+const withoutLabels = (body: string, labels: readonly string[]) =>
+  labels.reduce((rest, label) => rest.split(label).join(" "), body);
+
+const inexactTimes = (body: string, sources: CheckSources) =>
+  sources.offeredTimes.length > 0 &&
+  timesOfDay(withoutLabels(body, sources.offeredTimes)).length > 0;
+
 const RULES: readonly {
   readonly rule: DraftRule;
   readonly breaks: (
@@ -200,6 +210,7 @@ const RULES: readonly {
     rule: "assumed_availability",
     breaks: assumesAvailability,
   },
+  { rule: "inexact_times", breaks: inexactTimes },
 ];
 
 export const checkDraft = (
