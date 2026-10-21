@@ -229,6 +229,7 @@
       "dependencies": {
         "@avazal/auth": "workspace:*",
         "@avazal/db": "workspace:*",
+        "@avazal/google-sync": "workspace:*",
         "@avazal/mail": "workspace:*",
         "@avazal/schema": "workspace:*",
         "@effect/platform": "catalog:",
@@ -291,6 +292,7 @@
       "name": "@avazal/google-sync",
       "version": "0.0.0",
       "dependencies": {
+        "@effect/platform": "catalog:",
         "effect": "catalog:",
       },
       "devDependencies": {

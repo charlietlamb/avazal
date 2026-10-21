@@ -1,8 +1,9 @@
 import {
-  AuthRevoked,
+  type AuthRevoked,
   RateLimited,
   Transient,
 } from "@avazal/google-sync/errors";
+import { authorizedClient, retryAfter } from "@avazal/google-sync/google-api";
 import type { MailAccountId } from "@avazal/mail/account";
 import { MailTokens } from "@avazal/mail/mail-tokens";
 import {
@@ -17,7 +18,6 @@ import {
   Effect,
   Layer,
   Option,
-  Redacted,
   Schema,
 } from "effect";
 import { GooglePerson } from "../domain/people-merge";
@@ -124,13 +124,6 @@ const reasonOf = (response: HttpClientResponse.HttpClientResponse) =>
     Effect.orElseSucceed(() => ({ status: "", reasons: [] as string[] }))
   );
 
-const retryAfterOf = (response: HttpClientResponse.HttpClientResponse) => {
-  const seconds = Number(response.headers["retry-after"]);
-  return Number.isFinite(seconds) && seconds > 0
-    ? Duration.seconds(seconds)
-    : DEFAULT_RETRY_AFTER;
-};
-
 const failureOf = (response: HttpClientResponse.HttpClientResponse) =>
   Effect.flatMap(
     reasonOf(response),
@@ -145,7 +138,10 @@ const failureOf = (response: HttpClientResponse.HttpClientResponse) =>
         response.status === 429 ||
         [status, ...reasons].some((reason) => RATE_LIMIT_REASONS.has(reason))
       ) {
-        return new RateLimited({ retryAfter: retryAfterOf(response) });
+        return Effect.flatMap(
+          retryAfter(response.headers["retry-after"], DEFAULT_RETRY_AFTER),
+          (delay) => new RateLimited({ retryAfter: delay })
+        );
       }
       if (response.status === 403) {
         return new ContactsRevoked();
@@ -161,41 +157,14 @@ export const GooglePeopleLive = Layer.effect(
     const http = yield* HttpClient.HttpClient;
     const tokens = yield* MailTokens;
 
-    const send = (
-      request: HttpClientRequest.HttpClientRequest,
-      token: Redacted.Redacted<string>
-    ) =>
-      http
-        .execute(HttpClientRequest.bearerToken(request, Redacted.value(token)))
-        .pipe(
-          Effect.mapError(
-            () => new Transient({ reason: "people request failed" })
-          )
-        );
-
-    const authorized = (
-      accountId: string,
-      request: HttpClientRequest.HttpClientRequest
-    ) =>
-      Effect.gen(function* () {
-        const id = accountId as MailAccountId;
-        const first = yield* send(request, yield* tokens.accessToken(id));
-        if (first.status !== 401) {
-          return first;
-        }
-        const retried = yield* send(
-          request,
-          yield* tokens.refreshAccessToken(id)
-        );
-        return retried.status === 401 ? yield* new AuthRevoked() : retried;
-      });
+    const authorized = authorizedClient(http, tokens, "people");
 
     return PeopleProvider.of({
       list: (accountId, source, syncToken, pageToken) =>
         Effect.gen(function* () {
           const endpoint = ENDPOINTS[source];
           const response = yield* authorized(
-            accountId,
+            accountId as MailAccountId,
             HttpClientRequest.get(`${config.apiUrl}${endpoint.path}`).pipe(
               HttpClientRequest.setUrlParams({
                 ...endpoint.mask,

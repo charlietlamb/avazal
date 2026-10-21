@@ -6,7 +6,8 @@
   "exports": {
     "./errors": "./src/domain/errors.ts",
     "./sync-resource": "./src/domain/sync-resource.ts",
-    "./sync-runner": "./src/services/sync-runner.ts"
+    "./sync-runner": "./src/services/sync-runner.ts",
+    "./google-api": "./src/services/google-api.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",
@@ -14,6 +15,7 @@
     "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'"
   },
   "dependencies": {
+    "@effect/platform": "catalog:",
     "effect": "catalog:"
   },
   "devDependencies": {

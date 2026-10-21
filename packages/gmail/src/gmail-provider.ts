@@ -1,4 +1,8 @@
-import { AuthRevoked, Transient } from "@avazal/google-sync/errors";
+import { Transient } from "@avazal/google-sync/errors";
+import {
+  authorizedClient,
+  transientBackoff,
+} from "@avazal/google-sync/google-api";
 import type { MailAccountId } from "@avazal/mail/account";
 import type { SyncCursor } from "@avazal/mail/cursor";
 import { CursorExpired } from "@avazal/mail/errors";
@@ -18,16 +22,7 @@ import {
   HttpClientRequest,
   type HttpClientResponse,
 } from "@effect/platform";
-import {
-  Array as Arr,
-  Clock,
-  Effect,
-  Layer,
-  Option,
-  Redacted,
-  Schedule,
-  Schema,
-} from "effect";
+import { Array as Arr, Clock, Effect, Layer, Option, Schema } from "effect";
 import {
   type AttachmentPart,
   listedAttachments,
@@ -68,10 +63,7 @@ const UPLOAD_THRESHOLD_BYTES = 5 * 1024 * 1024;
 const NOT_BOUNDARY = /[^A-Za-z0-9]+/g;
 
 const transientRetry = {
-  schedule: Schedule.exponential("200 millis").pipe(
-    Schedule.jittered,
-    Schedule.intersect(Schedule.recurs(3))
-  ),
+  schedule: transientBackoff(3),
   while: (error: { readonly _tag: string }) => error._tag === "Transient",
 };
 
@@ -107,33 +99,9 @@ export const makeGmailProvider = Effect.gen(function* () {
   ): ProviderMailbox => {
     const api = `${config.gmailApiUrl}${API_PATH}`;
 
-    const send = (
-      request: HttpClientRequest.HttpClientRequest,
-      token: Redacted.Redacted<string>
-    ) =>
-      http
-        .execute(HttpClientRequest.bearerToken(request, Redacted.value(token)))
-        .pipe(
-          Effect.mapError(
-            () => new Transient({ reason: "gmail request failed" })
-          )
-        );
-
+    const client = authorizedClient(http, tokens, "gmail");
     const authorized = (request: HttpClientRequest.HttpClientRequest) =>
-      Effect.gen(function* () {
-        const first = yield* send(
-          request,
-          yield* tokens.accessToken(accountId)
-        );
-        if (first.status !== 401) {
-          return first;
-        }
-        const retried = yield* send(
-          request,
-          yield* tokens.refreshAccessToken(accountId)
-        );
-        return retried.status === 401 ? yield* new AuthRevoked() : retried;
-      });
+      client(accountId, request);
 
     const readBody = (response: HttpClientResponse.HttpClientResponse) =>
       response.text.pipe(
