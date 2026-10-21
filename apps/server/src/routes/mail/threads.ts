@@ -7,9 +7,9 @@ import { ThreadBodies } from "@avazal/mail/thread-bodies";
 import { CurrentSession } from "@avazal/schema/mail";
 import type {
   Folder,
+  InboxTab,
   SenderOverrideRequest,
   SmartLabelId,
-  Tab,
   ThreadActionRequest,
 } from "@avazal/schema/mail-ai";
 import { HttpApiError } from "@effect/platform";
@@ -22,7 +22,7 @@ interface ThreadsRequest {
     readonly folder?: Folder | undefined;
     readonly label?: SmartLabelId | undefined;
     readonly limit: number;
-    readonly tab: Tab;
+    readonly tab: InboxTab;
   };
 }
 

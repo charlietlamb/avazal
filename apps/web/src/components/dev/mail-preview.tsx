@@ -1,4 +1,12 @@
+import type { OutboxId } from "@avazal/schema/outbox";
 import { useState } from "react";
+import { DESIGN_NOW } from "@/components/dev/design-fixtures";
+import {
+  designDetails,
+  designInbox,
+  designThread,
+  isDesignState,
+} from "@/components/dev/design-preview";
 import type { FixtureState } from "@/components/dev/dev-states";
 import { fixtureDraftRequests } from "@/components/dev/fixture-draft-requests";
 import { FIXTURE_NOW } from "@/components/dev/mail-fixture-builders";
@@ -15,7 +23,8 @@ import {
   fixtureThread,
 } from "@/components/dev/mail-fixtures";
 import { MailPreviewToolbar } from "@/components/dev/mail-preview-toolbar";
-import { PREVIEW_USER } from "@/components/dev/preview-user";
+import { DESIGN_USER, PREVIEW_USER } from "@/components/dev/preview-user";
+import { useDesignFixtureData } from "@/components/dev/use-design-fixture-data";
 import { useFixtureDraftActions } from "@/components/dev/use-fixture-draft-actions";
 import { useFixtureSidebarData } from "@/components/dev/use-fixture-sidebar-data";
 import { MailScreen } from "@/components/mail/mail-screen";
@@ -25,11 +34,13 @@ import type { MailView } from "@/mail/mail-view";
 
 export function MailPreview({
   compose,
+  sendId,
   state,
   threadId,
   view,
 }: {
   readonly compose: ComposeTarget | null;
+  readonly sendId: OutboxId | null;
   readonly state: FixtureState;
   readonly threadId: string | null;
   readonly view: MailView;
@@ -37,9 +48,11 @@ export function MailPreview({
   const navigate = useMailNavigate();
   useFixtureSenders(state === "send-as");
   useFixtureSidebarData();
+  useDesignFixtureData(state);
+  const design = isDesignState(state);
   const [edits, setEdits] = useState(NO_EDITS);
   const drafts = useFixtureDraftActions({
-    details: fixtureDetails(edits, state),
+    details: design ? designDetails(edits) : fixtureDetails(edits, state),
     initialRequests: fixtureDraftRequests(state),
     setEdits,
   });
@@ -68,15 +81,23 @@ export function MailPreview({
           undoSend: { available: () => false, run: () => undefined },
         }}
         compose={compose}
-        inbox={fixtureInbox(state, view, edits)}
-        now={FIXTURE_NOW}
-        sendId={null}
-        thread={fixtureThread(state, threadId, edits)}
+        inbox={
+          design
+            ? designInbox(state, view, edits)
+            : fixtureInbox(state, view, edits)
+        }
+        now={design ? DESIGN_NOW : FIXTURE_NOW}
+        sendId={sendId}
+        thread={
+          design
+            ? designThread(state, threadId, edits)
+            : fixtureThread(state, threadId, edits)
+        }
         threadId={threadId}
-        user={PREVIEW_USER}
+        user={design ? DESIGN_USER : PREVIEW_USER}
         view={view}
       />
-      <MailPreviewToolbar state={state} />
+      {design ? null : <MailPreviewToolbar state={state} />}
     </>
   );
 }

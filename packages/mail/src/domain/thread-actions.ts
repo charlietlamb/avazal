@@ -15,6 +15,7 @@ interface ThreadMessageLabels {
 
 interface ActionEffect {
   readonly add: readonly string[];
+  readonly clearsArchive: boolean;
   readonly field: ChangeField;
   readonly op: SemanticOp;
   readonly readiesMessages: boolean;
@@ -27,6 +28,9 @@ interface ActionEffect {
 
 const labelled = (label: string) => (message: ThreadMessageLabels) =>
   message.labels.includes(label);
+
+const received = (message: ThreadMessageLabels) =>
+  !message.labels.includes("SENT");
 
 const latest = (messages: readonly ThreadMessageLabels[]) =>
   messages.reduce<ThreadMessageLabels[]>(
@@ -45,6 +49,7 @@ export const ACTION_EFFECTS: Record<ThreadAction, ActionEffect> = {
     op: "markRead",
     readiesMessages: false,
     stampsArchive: false,
+    clearsArchive: false,
     targets: (messages) => messages.filter(labelled("UNREAD")),
   },
   markUnread: {
@@ -54,6 +59,7 @@ export const ACTION_EFFECTS: Record<ThreadAction, ActionEffect> = {
     op: "markUnread",
     readiesMessages: false,
     stampsArchive: false,
+    clearsArchive: false,
     targets: (messages) =>
       messages.some(labelled("UNREAD")) ? [] : latest(messages),
   },
@@ -64,7 +70,21 @@ export const ACTION_EFFECTS: Record<ThreadAction, ActionEffect> = {
     op: "archive",
     readiesMessages: false,
     stampsArchive: true,
+    clearsArchive: false,
     targets: (messages) => messages.filter(labelled("INBOX")),
+  },
+  unarchive: {
+    field: "inbox",
+    add: ["INBOX"],
+    remove: [],
+    op: "moveToInbox",
+    readiesMessages: false,
+    stampsArchive: false,
+    clearsArchive: true,
+    targets: (messages) =>
+      messages.filter(
+        (message) => received(message) && !labelled("INBOX")(message)
+      ),
   },
   notSpam: {
     field: "inbox",
@@ -73,6 +93,7 @@ export const ACTION_EFFECTS: Record<ThreadAction, ActionEffect> = {
     op: "moveToInbox",
     readiesMessages: true,
     stampsArchive: false,
+    clearsArchive: false,
     targets: (messages) => messages.filter(labelled("SPAM")),
   },
 };

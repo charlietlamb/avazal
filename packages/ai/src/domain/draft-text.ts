@@ -1,5 +1,6 @@
 import {
   type DraftStatus,
+  draftPreview,
   gapTokenIds,
   type ThreadDraftSummary,
 } from "@avazal/schema/mail-ai";
@@ -68,5 +69,6 @@ export const draftSummary = (
     id,
     status: status._tag,
     gaps: body === null ? 0 : unfilledGaps(body),
+    preview: body === null ? "" : draftPreview(body),
   };
 };

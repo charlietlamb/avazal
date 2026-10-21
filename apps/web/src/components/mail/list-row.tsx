@@ -4,17 +4,19 @@ import type { MailTarget } from "@/mail/mail-navigation";
 import { useMailUiDispatch, useMailUiSelect } from "@/mail/use-mail-ui";
 
 const ROW =
-  "flex h-[76px] flex-col gap-[3px] rounded-md px-3 py-2.5 outline-none hover:bg-selected/60 focus-visible:bg-selected/60 focus-visible:ring-2 focus-visible:ring-ring/30 focus-visible:ring-inset data-focused:bg-selected";
+  "group/row flex h-9 items-center gap-2.5 rounded-sm px-3 outline-none hover:bg-alpha-4 focus-visible:ring-2 focus-visible:ring-ring/30 focus-visible:ring-inset data-focused:bg-alpha-4";
 
 export function ListRow({
   children,
   cursorShown,
+  design,
   go,
   id,
   selected,
 }: {
   readonly children: ReactNode;
   readonly cursorShown: boolean;
+  readonly design: string;
   readonly go: MailTarget | null;
   readonly id: string;
   readonly selected: boolean;
@@ -33,6 +35,7 @@ export function ListRow({
       <MailLink
         aria-current={selected ? "true" : undefined}
         className={ROW}
+        data-design={design}
         data-focused={selected || cursor || undefined}
         data-thread={id}
         go={go}

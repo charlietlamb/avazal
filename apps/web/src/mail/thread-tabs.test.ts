@@ -14,10 +14,10 @@ const tab = (id: string, subject = `Subject ${id}`): ThreadTab => ({
 });
 
 describe("openTab", () => {
-  test("appends a new thread", () => {
+  test("puts a new thread first", () => {
     expect(openTab([tab("a")], tab("b")).map(({ id }) => id)).toEqual([
-      "a",
       "b",
+      "a",
     ]);
   });
 
@@ -40,8 +40,8 @@ describe("openTab", () => {
     );
     const next = openTab(tabs, tab("new"));
     expect(next).toHaveLength(MAX_TABS);
-    expect(next[0]?.id).toBe("1");
-    expect(next.at(-1)?.id).toBe("new");
+    expect(next[0]?.id).toBe("new");
+    expect(next.at(-1)?.id).toBe(String(MAX_TABS - 2));
   });
 });
 

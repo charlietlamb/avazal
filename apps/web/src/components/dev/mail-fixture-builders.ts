@@ -1,4 +1,5 @@
 import {
+  draftPreview,
   gapTokenIds,
   type SmartLabelId,
   type ThreadDetail,
@@ -44,12 +45,11 @@ export const message = (
   attachments: [],
 });
 
-const draftGaps = (draft: ThreadDraft) => {
+const draftBody = (draft: ThreadDraft) => {
   const { status } = draft;
-  if (status._tag !== "Ready" && status._tag !== "Stale") {
-    return 0;
-  }
-  return gapTokenIds(draft.editedBody ?? status.draft.body).length;
+  return status._tag === "Ready" || status._tag === "Stale"
+    ? (draft.editedBody ?? status.draft.body)
+    : "";
 };
 
 export const draftSummary = (
@@ -60,7 +60,8 @@ export const draftSummary = (
         draft: {
           id: draft.id,
           status: draft.status._tag,
-          gaps: draftGaps(draft),
+          gaps: gapTokenIds(draftBody(draft)).length,
+          preview: draftPreview(draftBody(draft)),
         },
       }
     : {};

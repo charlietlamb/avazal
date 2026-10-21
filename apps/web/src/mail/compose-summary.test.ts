@@ -12,9 +12,23 @@ describe("summarizeCompose", () => {
         body: "\n  Hey Sam, the partners want Wednesday.  \nThanks",
       })
     ).toEqual({
-      to: "To: Sam Patel, lena",
+      to: "To Sam Patel +1",
       subject: "Northwind partner call",
       preview: "Hey Sam, the partners want Wednesday.",
+    });
+  });
+
+  test("skips a greeting line in the preview", () => {
+    expect(
+      summarizeCompose({
+        ...EMPTY_COMPOSE,
+        to: ["Jordan Lee <jordan@lumenhealth.com>"],
+        body: "Hi all,\n\nQuick update for October:",
+      })
+    ).toEqual({
+      to: "To Jordan Lee",
+      subject: "(no subject)",
+      preview: "Quick update for October:",
     });
   });
 

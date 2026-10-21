@@ -82,3 +82,99 @@ export const typicalReply = (hours: number | null) => {
     ? "usually replies within a day"
     : `usually replies within ${days} days`;
 };
+
+const ORDINAL_SUFFIX: Record<Intl.LDMLPluralRule, string> = {
+  zero: "th",
+  one: "st",
+  two: "nd",
+  few: "rd",
+  many: "th",
+  other: "th",
+};
+
+const ordinals = new Intl.PluralRules("en-GB", { type: "ordinal" });
+
+const ordinal = (day: number) =>
+  `${day}${ORDINAL_SUFFIX[ordinals.select(day)]}`;
+
+const dayOfMonth = (at: Date, timeZone: string | undefined) =>
+  Number(format(at, { day: "numeric" }, timeZone));
+
+const yearOf = (at: Date, timeZone: string | undefined) =>
+  format(at, { year: "numeric" }, timeZone);
+
+const longDate = (at: Date, now: Date, timeZone: string | undefined) => {
+  const weekday = format(at, { weekday: "long" }, timeZone);
+  const month = format(at, { month: "long" }, timeZone);
+  const date = `${weekday} ${ordinal(dayOfMonth(at, timeZone))} ${month}`;
+  return yearOf(at, timeZone) === yearOf(now, timeZone)
+    ? date
+    : `${date} ${yearOf(at, timeZone)}`;
+};
+
+const isYesterday = (at: Date, now: Date, timeZone: string | undefined) =>
+  isSameDay(at, new Date(now.getTime() - DAY_MS), timeZone);
+
+export const rowTime = (at: Date, now: Date, timeZone?: string) =>
+  isSameDay(at, now, timeZone)
+    ? clock(at, timeZone)
+    : clockWithPeriod(at, timeZone);
+
+export const dayLabel = (at: Date, now: Date, timeZone?: string) => {
+  if (isSameDay(at, now, timeZone)) {
+    return "Today";
+  }
+  if (isSameDay(at, new Date(now.getTime() + DAY_MS), timeZone)) {
+    return "Tomorrow";
+  }
+  return isYesterday(at, now, timeZone)
+    ? "Yesterday"
+    : longDate(at, now, timeZone);
+};
+
+export const dayLabelKey = (at: Date, timeZone?: string) =>
+  dayKey(at, timeZone);
+
+const WEEK_DAYS = 6;
+
+export const personTime = (at: Date, now: Date, timeZone?: string) => {
+  if (isSameDay(at, now, timeZone)) {
+    return clock(at, timeZone);
+  }
+  return now.getTime() - at.getTime() < WEEK_DAYS * DAY_MS
+    ? format(at, { weekday: "short" }, timeZone)
+    : shortDay(at, timeZone);
+};
+
+export const collapsedTime = (at: Date, now: Date, timeZone?: string) =>
+  isSameDay(at, now, timeZone)
+    ? clockWithPeriod(at, timeZone)
+    : longDate(at, now, timeZone);
+
+export const expandedTime = (at: Date, now: Date, timeZone?: string) => {
+  if (isSameDay(at, now, timeZone)) {
+    return clockWithPeriod(at, timeZone);
+  }
+  const day = isYesterday(at, now, timeZone)
+    ? "Yesterday"
+    : longDate(at, now, timeZone);
+  return `${day}, ${clockWithPeriod(at, timeZone)}`;
+};
+
+export const clockTime = (at: Date, timeZone?: string) =>
+  clockWithPeriod(at, timeZone);
+
+const MINUTE_MS = 60_000;
+const HOUR_MINUTES = 60;
+
+export const timeUntil = (at: Date, now: Date, timeZone?: string) => {
+  if (!isSameDay(at, now, timeZone) || at <= now) {
+    return null;
+  }
+  const minutes = Math.round((at.getTime() - now.getTime()) / MINUTE_MS);
+  if (minutes < HOUR_MINUTES) {
+    return `In ${minutes} min`;
+  }
+  const hours = Math.round(minutes / HOUR_MINUTES);
+  return hours === 1 ? "In 1 hour" : `In ${hours} hours`;
+};

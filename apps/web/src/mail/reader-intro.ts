@@ -1,6 +1,7 @@
 import type { InboxPage } from "@avazal/schema/mail";
 import type {
   Folder,
+  InboxTab,
   SmartLabel,
   Tab,
   TabCounts,
@@ -97,8 +98,8 @@ const INTROS: Record<Tab, (counts: TabCounts, drafts: number) => ReaderIntro> =
     }),
   };
 
-export const readerIntro = (tab: Tab, counts: TabCounts, drafts = 0) =>
-  INTROS[tab](counts, drafts);
+export const readerIntro = (tab: InboxTab, counts: TabCounts, drafts = 0) =>
+  INTROS[tab === "all" ? "needs_reply" : tab](counts, drafts);
 
 const REVIEWABLE = new Set(["Ready", "Stale"]);
 

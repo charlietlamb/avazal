@@ -56,6 +56,8 @@ const subscribe = (listener: () => void) => {
 
 export const rememberTab = (tab: ThreadTab) => write(openTab(snapshot(), tab));
 
+export const replaceTabs = (tabs: readonly ThreadTab[]) => write(tabs);
+
 export const forgetTab = (id: string) => {
   const { tabs, next } = closeTab(snapshot(), id);
   write(tabs);

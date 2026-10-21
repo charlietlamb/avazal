@@ -23,8 +23,7 @@ export const openTab = (
       ? tabs
       : tabs.with(index, tab);
   }
-  const next = [...tabs, tab];
-  return next.length > MAX_TABS ? next.slice(next.length - MAX_TABS) : next;
+  return [tab, ...tabs].slice(0, MAX_TABS);
 };
 
 export const closeTab = (

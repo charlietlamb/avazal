@@ -1,9 +1,12 @@
+const OWNER_TONE = "bg-avatar-amber text-avatar-amber-foreground";
+
 const TONES = [
-  "bg-avatar-gray text-avatar-gray-foreground",
-  "bg-avatar-violet text-avatar-violet-foreground",
-  "bg-avatar-green text-avatar-green-foreground",
-  "bg-avatar-amber text-avatar-amber-foreground",
-  "bg-avatar-blue text-avatar-blue-foreground",
+  "bg-avatar-rose text-avatar-ink",
+  "bg-avatar-cobalt text-avatar-ink",
+  "bg-avatar-leaf text-avatar-ink",
+  "bg-avatar-gold text-avatar-ink",
+  "bg-avatar-pink text-avatar-ink",
+  "bg-avatar-teal text-avatar-ink",
 ] as const;
 
 const TONE_SEED = 71_533;
@@ -16,4 +19,4 @@ const hash = (text: string) =>
   );
 
 export const avatarTone = (email: string, owner: boolean) =>
-  owner ? TONES[0] : TONES[hash(email.toLowerCase()) % TONES.length];
+  owner ? OWNER_TONE : TONES[hash(email.toLowerCase()) % TONES.length];

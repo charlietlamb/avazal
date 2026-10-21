@@ -8,9 +8,9 @@ import {
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
 import { MENU_NOTE } from "@avazal/ui/lib/popup";
-import { tagVariants } from "@avazal/ui/lib/tag-variants";
 import { cn } from "@avazal/ui/lib/utils";
 import { CheckIcon } from "@phosphor-icons/react";
+import { ChevronIcon } from "@/components/mail/nav-icons";
 import { TabDot } from "@/components/mail/tab-dot";
 import { senderName } from "@/mail/addresses";
 import { useMailActions } from "@/mail/mail-actions";
@@ -25,14 +25,13 @@ export function TabChipMenu({ detail }: { readonly detail: ThreadDetail }) {
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={`Sorted as ${TABS[thread.tab].label}. Change where mail from ${name} goes`}
-        className={tagVariants({
-          className:
-            "cursor-pointer text-ink-secondary transition-colors hover:bg-selected data-popup-open:bg-selected",
-        })}
+        className="mx-2 flex h-6 cursor-pointer items-center gap-1.5 rounded-[5px] bg-chip pr-1.5 pl-2 font-medium text-ink text-xs leading-4 outline-none transition-colors hover:bg-selected focus-visible:ring-2 focus-visible:ring-ring/30 data-popup-open:bg-selected [&_svg]:text-ink-faint data-popup-open:[&_svg]:rotate-180"
+        data-design="tab-chip"
         disabled={overridePending}
       >
-        <TabDot className="size-1.5" tab={thread.tab} />
+        <TabDot tab={thread.tab} />
         {TABS[thread.tab].label}
+        <ChevronIcon />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60">
         <DropdownMenuGroup>

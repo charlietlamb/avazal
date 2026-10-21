@@ -1,13 +1,16 @@
 import { Button } from "@avazal/ui/components/button";
 import { Logo } from "@avazal/ui/components/logo";
-import { MagnifyingGlassIcon } from "@phosphor-icons/react";
+import { SearchIcon } from "@/components/mail/nav-icons";
 import { SidebarToggle } from "@/components/shell/sidebar-toggle";
 import { useRunCommand } from "@/mail/use-run-command";
 
 export function SidebarBrand() {
   const run = useRunCommand();
   return (
-    <div className="flex h-11 shrink-0 items-center justify-between pr-0.5 pl-2">
+    <div
+      className="flex h-9 shrink-0 items-center justify-between pr-2 pl-3"
+      data-design="sidebar-top"
+    >
       <Logo className="size-[18px] text-ink" />
       <span className="flex items-center gap-0.5">
         <Button
@@ -17,7 +20,7 @@ export function SidebarBrand() {
           size="mail-icon"
           variant="ghost"
         >
-          <MagnifyingGlassIcon />
+          <SearchIcon />
         </Button>
         <SidebarToggle />
       </span>

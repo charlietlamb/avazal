@@ -27,7 +27,7 @@ describe("scheduled send summary", () => {
   test("lists bare addresses as written, names them like compose drafts, and previews the first line", () => {
     expect([summarizeScheduled(send), scheduledRecipients(send)]).toEqual([
       {
-        to: "To: Ada Lovelace, grace",
+        to: "To Ada Lovelace +1",
         subject: "Board deck",
         preview: "Here is the deck.",
       },

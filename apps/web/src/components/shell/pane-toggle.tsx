@@ -1,5 +1,5 @@
 import { Button } from "@avazal/ui/components/button";
-import { SidebarSimpleIcon } from "@phosphor-icons/react";
+import { PaneIcon } from "@/components/mail/nav-icons";
 import { useMailUiDispatch, useMailUiSelect } from "@/mail/use-mail-ui";
 
 export function PaneToggle() {
@@ -9,15 +9,12 @@ export function PaneToggle() {
     <Button
       aria-label="Side pane"
       aria-pressed={open}
-      className="text-icon max-xl:hidden"
+      className="text-icon"
       onClick={() => dispatch({ type: "togglePane" })}
       size="mail-icon"
       variant="ghost"
     >
-      <SidebarSimpleIcon
-        className="-scale-x-100"
-        weight={open ? "fill" : "regular"}
-      />
+      <PaneIcon />
     </Button>
   );
 }

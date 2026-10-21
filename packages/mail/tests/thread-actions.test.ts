@@ -70,6 +70,23 @@ describe("withPendingActions", () => {
   });
 });
 
+describe("unarchive", () => {
+  const archived = [
+    message("first", 1, ["UNREAD"]),
+    message("sent", 2, ["SENT"]),
+    message("latest", 3, []),
+  ];
+
+  test("puts every received message back in the inbox and leaves sent mail and read state alone", () => {
+    expect([
+      targets("unarchive", archived),
+      targets("unarchive", THREAD),
+      withPendingActions(header(["UNREAD"]), ["unarchive"]).labelIds,
+      withPendingActions(header([]), ["archive", "unarchive"]).folder,
+    ]).toEqual([["first", "latest"], [], ["UNREAD", "INBOX"], "inbox"]);
+  });
+});
+
 describe("not spam", () => {
   const spam = [
     message("spam", 1, ["SPAM", "UNREAD"]),

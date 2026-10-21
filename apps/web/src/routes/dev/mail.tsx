@@ -31,6 +31,7 @@ function DevMailRoute() {
     <MailPreview
       compose={search.compose ?? null}
       key={search.state}
+      sendId={search.send ?? null}
       state={search.state}
       threadId={search.thread ?? null}
       view={mailView(search)}

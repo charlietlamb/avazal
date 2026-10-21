@@ -35,9 +35,9 @@ describe("parseMailRoute", () => {
     });
   });
 
-  test("an unknown tab falls back to Needs reply and an empty thread is closed", () => {
+  test("an unknown tab falls back to All and an empty thread is closed", () => {
     expect(route({ tab: "not-a-tab", thread: "" })).toEqual({
-      view: { tab: "needs_reply" },
+      view: { tab: "all" },
       threadId: null,
       compose: null,
       sendId: null,
@@ -55,7 +55,7 @@ describe("parseMailRoute", () => {
 
   test("compose carries its draft and opens no thread", () => {
     expect(route({ compose: "mcmp_1", thread: "mthr_maya" })).toEqual({
-      view: { tab: "needs_reply" },
+      view: { tab: "all" },
       threadId: null,
       compose: ComposeDraftId.make("mcmp_1"),
       sendId: null,

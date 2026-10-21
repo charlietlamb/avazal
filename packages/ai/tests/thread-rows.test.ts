@@ -28,7 +28,7 @@ const thread = (
   draft:
     draft === undefined
       ? undefined
-      : { id: DraftId.make(`mdrf_${id}`), status: draft, gaps: 0 },
+      : { id: DraftId.make(`mdrf_${id}`), status: draft, gaps: 0, preview: "" },
   labels: [],
   lastMessageAt: minutesAgo(minutes),
   latestInboundTab: tab,
@@ -170,5 +170,29 @@ describe("inboxRows drafts folder", () => {
       updates: 2,
       other: 1,
     });
+  });
+});
+
+describe("inboxRows all view", () => {
+  test("lists every tab together, newest first, and still counts each tab", () => {
+    const rows = inboxRows(THREADS, NOW, view({ tab: "all" }), []);
+
+    expect([ids(rows.threads), rows.counts]).toEqual([
+      ["ready", "plain", "stale", "failed", "older"],
+      { needs_reply: 2, waiting: 0, updates: 2, other: 1 },
+    ]);
+  });
+
+  test("a label view ignores the tab", () => {
+    const investors = SmartLabelId.make("slbl_investors");
+    const labelled = { ...thread("funded", 1, "updates"), labels: [investors] };
+    const rows = inboxRows(
+      [labelled, ...THREADS],
+      NOW,
+      view({ tab: "all", label: investors }),
+      [investors]
+    );
+
+    expect(ids(rows.threads)).toEqual(["funded"]);
   });
 });

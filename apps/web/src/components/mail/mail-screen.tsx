@@ -11,7 +11,7 @@ import { composeListQuery, scheduledQuery } from "@/mail/mail-queries";
 import type { InboxState, MailActions } from "@/mail/mail-state";
 import { isInFolder, isScheduledView } from "@/mail/mail-view";
 
-const SIDEBAR_STYLE = { "--sidebar-width": "260px" } as CSSProperties;
+const SIDEBAR_STYLE = { "--sidebar-width": "300px" } as CSSProperties;
 
 export interface MailScreenProps
   extends Omit<MailFrameProps, "composeDrafts" | "scheduled"> {

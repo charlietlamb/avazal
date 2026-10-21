@@ -69,6 +69,7 @@ export const PAGE_EDITS: Record<
   markRead: withUnread(false),
   markUnread: withUnread(true),
   archive: withoutThread,
+  unarchive: (page) => page,
   notSpam: (page, row) => ({
     ...page,
     threads: page.threads.filter((thread) => thread.id !== row.id),

@@ -14,7 +14,6 @@ import { LabelChipMenu } from "@/components/mail/label-chip-menu";
 import { ReadToggleButton } from "@/components/mail/read-toggle-button";
 import { ReaderHeader } from "@/components/mail/reader-header";
 import { StepLink } from "@/components/mail/step-link";
-import { TabChipMenu } from "@/components/mail/tab-chip-menu";
 import { threadPosition } from "@/mail/thread-navigation";
 import { useRunCommand } from "@/mail/use-run-command";
 
@@ -37,7 +36,6 @@ export function ReaderBar({
       actions={
         <>
           <LabelChipMenu detail={detail} labels={labels} />
-          <TabChipMenu detail={detail} />
           <ReadToggleButton unread={detail.thread.unread} />
           <Button
             aria-keyshortcuts="F"

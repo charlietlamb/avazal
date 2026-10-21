@@ -13,7 +13,7 @@ export function TabDot({
     <span
       aria-hidden
       className={cn(
-        "size-[7px] shrink-0 rounded-full",
+        "size-[7px] shrink-0 rounded-[2px]",
         TABS[tab].dot,
         className
       )}

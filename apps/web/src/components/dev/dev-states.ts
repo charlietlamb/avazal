@@ -14,6 +14,11 @@ export const FIXTURE_STATES = [
   "send-as",
   "stress",
   "corpus",
+  "design",
+  "design-empty",
+  "design-loading",
+  "design-thread-loading",
+  "design-thread-error",
 ] as const;
 export type FixtureState = (typeof FIXTURE_STATES)[number];
 

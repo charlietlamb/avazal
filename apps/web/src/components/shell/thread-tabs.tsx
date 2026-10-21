@@ -1,5 +1,5 @@
 import { Button } from "@avazal/ui/components/button";
-import { PlusIcon } from "@phosphor-icons/react";
+import { PlusIcon } from "@/components/mail/nav-icons";
 import { ThreadTab } from "@/components/shell/thread-tab";
 import { useMailNavigate } from "@/mail/mail-navigation";
 import { useRunCommand } from "@/mail/use-run-command";
@@ -32,7 +32,7 @@ export function ThreadTabs({ activeId }: { readonly activeId: string | null }) {
       </ul>
       <Button
         aria-label="New email"
-        className="text-icon"
+        className="text-ink-faint"
         onClick={() => run("compose.open")}
         size="mail-icon"
         variant="ghost"

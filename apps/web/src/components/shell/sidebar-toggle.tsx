@@ -1,6 +1,6 @@
 import { Button } from "@avazal/ui/components/button";
 import { useSidebar } from "@avazal/ui/components/ui/sidebar-provider";
-import { SidebarSimpleIcon } from "@phosphor-icons/react";
+import { SidebarIcon } from "@/components/mail/nav-icons";
 
 export function SidebarToggle() {
   const { open, toggleSidebar } = useSidebar();
@@ -13,7 +13,7 @@ export function SidebarToggle() {
       size="mail-icon"
       variant="ghost"
     >
-      <SidebarSimpleIcon weight={open ? "fill" : "regular"} />
+      <SidebarIcon />
     </Button>
   );
 }

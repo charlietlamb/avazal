@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { ThreadRow } from "@avazal/schema/mail-ai";
-import { groupPeople, personOf } from "@/mail/sidebar-people";
+import { groupPeople } from "@/mail/sidebar-people";
 
 const row = (
   id: string,
@@ -57,17 +57,5 @@ describe("groupPeople", () => {
 
   test("returns nobody for no threads", () => {
     expect(groupPeople([])).toEqual([]);
-  });
-});
-
-describe("personOf", () => {
-  test("finds the person who owns a thread", () => {
-    expect(personOf(groupPeople(THREADS), "t3")?.email).toBe(
-      "maya@northwind.vc"
-    );
-  });
-
-  test("finds nobody for no thread", () => {
-    expect(personOf(groupPeople(THREADS), null)).toBeUndefined();
   });
 });

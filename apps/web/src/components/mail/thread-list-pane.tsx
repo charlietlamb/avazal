@@ -1,14 +1,14 @@
+import type { InboxPage } from "@avazal/schema/mail";
 import type { ComposeDraft, SmartLabel } from "@avazal/schema/mail-ai";
 import type { ScheduledSend } from "@avazal/schema/outbox-api";
-import { FolderViewHeader } from "@/components/mail/folder-view-header";
+import { FilterPills } from "@/components/mail/filter-pills";
 import { InboxListBody } from "@/components/mail/inbox-list-body";
-import { InboxTabs } from "@/components/mail/inbox-tabs";
-import { LabelViewHeader } from "@/components/mail/label-view-header";
 import { ScheduledList } from "@/components/mail/scheduled-list";
 import type { InboxState } from "@/mail/mail-state";
 import {
   isLabelView,
   isScheduledView,
+  isTabView,
   type MailView,
   matchView,
   viewEmpty,
@@ -26,6 +26,7 @@ const errorSubject = (view: MailView, label: SmartLabel | null) =>
 
 export function ThreadListPane({
   composeDrafts,
+  countsPage,
   inbox,
   label,
   now,
@@ -34,6 +35,7 @@ export function ThreadListPane({
   view,
 }: {
   readonly composeDrafts: readonly ComposeDraft[];
+  readonly countsPage: InboxPage | null;
   readonly inbox: InboxState;
   readonly label: SmartLabel | null;
   readonly now: Date;
@@ -42,18 +44,14 @@ export function ThreadListPane({
   readonly view: MailView;
 }) {
   const empty = viewEmpty(view, label);
+  const page = inbox.status === "ready" ? inbox.page : countsPage;
   return (
     <section className="flex min-w-0 flex-1 flex-col">
-      <header className="flex h-12 shrink-0 items-center border-border border-b px-3">
-        {matchView(view, {
-          tab: (tab) => <InboxTabs tab={tab} />,
-          label: () => <LabelViewHeader label={label} />,
-          folder: () => <FolderViewHeader title={viewTitle(view, label)} />,
-          scheduled: () => <FolderViewHeader title={viewTitle(view, label)} />,
-        })}
-      </header>
+      {isTabView(view) || isLabelView(view) ? (
+        <FilterPills page={page} view={view} />
+      ) : null}
       <div
-        className="relative flex min-h-0 flex-1 flex-col overflow-y-auto p-1.5"
+        className="relative flex min-h-0 flex-1 flex-col overflow-y-auto"
         key={viewKey(view)}
       >
         {isScheduledView(view) ? (
@@ -62,6 +60,7 @@ export function ThreadListPane({
             now={now}
             selectedId={selectedId}
             sends={scheduled}
+            view={view}
           />
         ) : (
           <InboxListBody
@@ -71,8 +70,8 @@ export function ThreadListPane({
             now={now}
             selectedId={selectedId}
             title={errorSubject(view, label)}
+            view={view}
             viewKey={viewKey(view)}
-            viewLabelId={isLabelView(view) ? view.label : null}
           />
         )}
       </div>

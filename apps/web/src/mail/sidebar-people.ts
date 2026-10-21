@@ -46,13 +46,3 @@ export const groupPeople = (
     .slice(0, limit)
     .flatMap((group) => toPerson(group) ?? []);
 };
-
-export const personOf = (
-  people: readonly SidebarPerson[],
-  threadId: string | null
-) =>
-  threadId === null
-    ? undefined
-    : people.find((person) =>
-        person.threads.some((thread) => thread.id === threadId)
-      );

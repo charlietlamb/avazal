@@ -1,58 +1,113 @@
-import type { InboxPage } from "@avazal/schema/mail";
-import type { ComposeDraft, SmartLabelId } from "@avazal/schema/mail-ai";
+import type { SmartLabel } from "@avazal/schema/mail-ai";
+import { browserTimeZone } from "@avazal/schema/zoned-time";
 import { cn } from "@avazal/ui/lib/utils";
+import { useQuery } from "@tanstack/react-query";
 import { useEffect, useEffectEvent } from "react";
 import { ComposeDraftRow } from "@/components/mail/compose-draft-row";
-import { ConnectPrompt } from "@/components/mail/connect-prompt";
+import { ListHeading } from "@/components/mail/list-heading";
+import { ScheduledSendRow } from "@/components/mail/scheduled-send-row";
 import { ThreadRow } from "@/components/mail/thread-row";
 import { ThreadRowSkeletons } from "@/components/mail/thread-row-skeletons";
+import { contactsListQuery } from "@/contacts/contacts-api";
+import {
+  itemHeight,
+  type ListItem,
+  type ListRow,
+  listItems,
+} from "@/mail/list-items";
+import type { MailView } from "@/mail/mail-view";
 import { useMoreThreads } from "@/mail/use-more-threads";
 import { useVirtualRows } from "@/mail/use-virtual-rows";
 
+const usePhotos = () => {
+  const contacts = useQuery(contactsListQuery).data ?? [];
+  return new Map(
+    contacts.flatMap((contact) =>
+      contact.photoUrl ? [[contact.email.toLowerCase(), contact.photoUrl]] : []
+    )
+  );
+};
+
 export function ThreadList({
-  composeDrafts,
   empty,
-  page,
-  pending,
+  labels,
+  loaded,
   now,
+  pending,
+  rows,
   selectedId,
+  view,
   viewKey,
-  viewLabelId,
 }: {
-  readonly composeDrafts: readonly ComposeDraft[];
   readonly empty: string;
-  readonly page: InboxPage;
-  readonly pending: boolean;
+  readonly labels: readonly SmartLabel[];
+  readonly loaded: number;
   readonly now: Date;
+  readonly pending: boolean;
+  readonly rows: readonly ListRow[];
   readonly selectedId: string | null;
+  readonly view: MailView;
   readonly viewKey: string;
-  readonly viewLabelId: SmartLabelId | null;
 }) {
-  const ids = [
-    ...composeDrafts.map((draft) => draft.id),
-    ...page.threads.map((thread) => thread.id),
-  ];
-  const { list, start, end, padding } = useVirtualRows(ids);
-  const more = useMoreThreads(page.threads.length);
-  const reachedEnd = !pending && ids.length > 0 && end >= ids.length;
+  const timeZone = browserTimeZone();
+  const items = listItems(view, rows, now, timeZone);
+  const photos = usePhotos();
+  const { list, start, end, padding } = useVirtualRows(
+    items.map((item) => item.id),
+    items.map(itemHeight)
+  );
+  const more = useMoreThreads(loaded);
+  const reachedEnd = !pending && items.length > 0 && end >= items.length;
   const loadMore = useEffectEvent(more.load);
   useEffect(() => {
     if (reachedEnd && !more.loading) {
       loadMore();
     }
   }, [reachedEnd, more.loading]);
-  if (page.mailboxes.length === 0) {
-    return <ConnectPrompt />;
-  }
   const cursorShown = selectedId === null;
-  const drafts = composeDrafts.slice(start, end);
-  const threads = page.threads.slice(
-    Math.max(start - composeDrafts.length, 0),
-    Math.max(end - composeDrafts.length, 0)
-  );
+  const renderItem = (item: ListItem, index: number) => {
+    switch (item.kind) {
+      case "heading":
+        return <ListHeading first={index === 0} heading={item} key={item.id} />;
+      case "draft":
+        return (
+          <ComposeDraftRow
+            cursorShown={cursorShown}
+            draft={item.draft}
+            key={item.id}
+            now={now}
+            selected={item.id === selectedId}
+          />
+        );
+      case "scheduled":
+        return (
+          <ScheduledSendRow
+            cursorShown={cursorShown}
+            key={item.id}
+            now={now}
+            selected={item.id === selectedId}
+            send={item.send}
+            timeZone={timeZone}
+          />
+        );
+      default:
+        return (
+          <ThreadRow
+            cursorShown={cursorShown}
+            key={item.id}
+            labels={labels}
+            now={now}
+            photo={photos.get(item.thread.fromEmail.toLowerCase()) ?? null}
+            selected={item.id === selectedId}
+            thread={item.thread}
+            view={view}
+          />
+        );
+    }
+  };
   return (
     <>
-      {ids.length === 0 ? (
+      {items.length === 0 ? (
         <p className="px-3 py-2.5 text-[13px] text-ink-faint leading-[18px]">
           {empty}
         </p>
@@ -60,7 +115,7 @@ export function ThreadList({
       <ul
         aria-label="Threads"
         className={cn(
-          "flex flex-col transition-opacity",
+          "flex flex-col px-1.5 transition-opacity",
           pending && "opacity-60"
         )}
         data-pending={pending || undefined}
@@ -68,28 +123,11 @@ export function ThreadList({
         ref={list}
         style={padding}
       >
-        {drafts.map((draft) => (
-          <ComposeDraftRow
-            cursorShown={cursorShown}
-            draft={draft}
-            key={draft.id}
-            now={now}
-            selected={draft.id === selectedId}
-          />
-        ))}
-        {threads.map((thread) => (
-          <ThreadRow
-            cursorShown={cursorShown}
-            hiddenLabel={viewLabelId}
-            key={thread.id}
-            labels={page.labels}
-            now={now}
-            selected={thread.id === selectedId}
-            thread={thread}
-          />
-        ))}
+        {items
+          .slice(start, end)
+          .map((item, offset) => renderItem(item, start + offset))}
       </ul>
-      {more.loading && !pending ? <ThreadRowSkeletons /> : null}
+      {more.loading && !pending ? <ThreadRowSkeletons view={view} /> : null}
     </>
   );
 }
