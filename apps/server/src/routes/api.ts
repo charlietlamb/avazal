@@ -8,6 +8,8 @@ import {
 } from "@effect/platform";
 import { Effect, Layer } from "effect";
 import { errorEnvelope } from "../http/error-envelope";
+import { listCalendars, selectCalendars } from "./calendar/calendars";
+import { listCalendarEvents } from "./calendar/events";
 import { searchContacts } from "./contacts/search";
 import {
   downloadAttachment,
@@ -194,6 +196,13 @@ const ContactsLive = HttpApiBuilder.group(AvazalApi, "contacts", (handlers) =>
   handlers.handle("search", searchContacts)
 );
 
+const CalendarLive = HttpApiBuilder.group(AvazalApi, "calendar", (handlers) =>
+  handlers
+    .handle("listEvents", listCalendarEvents)
+    .handle("listCalendars", listCalendars)
+    .handle("selectCalendars", selectCalendars)
+);
+
 const WebhooksLive = HttpApiBuilder.group(AvazalApi, "webhooks", (handlers) =>
   handlers.handle("gmail", gmailPush).handle("calendar", calendarPush)
 );
@@ -216,6 +225,7 @@ const ApiLive = Layer.mergeAll(
         BillingLive,
         SchedulingLive,
         ContactsLive,
+        CalendarLive,
         WebhooksLive
       )
     ),

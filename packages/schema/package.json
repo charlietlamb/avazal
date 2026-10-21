@@ -8,6 +8,7 @@
     "./attachment": "./src/attachment.ts",
     "./attachments-api": "./src/attachments-api.ts",
     "./contacts-api": "./src/contacts-api.ts",
+    "./calendar-api": "./src/calendar-api.ts",
     "./images-api": "./src/images-api.ts",
     "./avazal-api": "./src/avazal-api.ts",
     "./mail": "./src/mail.ts",

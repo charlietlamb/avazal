@@ -1,5 +1,8 @@
 import {
+  type FakeCalendar,
   type FakeCompliance,
+  type FakeEventInput,
+  type FakeEventTime,
   type FakePostmasterDay,
   GmailFake,
   type GmailFakeShape,
@@ -55,6 +58,23 @@ const CONTROLS: Readonly<Record<string, Control | undefined>> = {
   "/revoke-token": (fake) => fake.revokeToken(),
   "/fail-next": (fake, body: { path: string; status: number }) =>
     fake.failNext(body.path, body.status),
+  "/calendar/calendar": (fake, body: FakeCalendar) =>
+    fake.calendar.addCalendar(body),
+  "/calendar/move": (
+    fake,
+    body: {
+      calendarId: string;
+      eventId: string;
+      start: FakeEventTime;
+      end: FakeEventTime;
+    }
+  ) =>
+    Effect.asVoid(
+      fake.calendar.moveEvent(body.calendarId, body.eventId, {
+        start: body.start,
+        end: body.end,
+      })
+    ),
   "/postmaster/publish": (fake, body: { domain: string }) =>
     fake.postmaster.publishTxt(body.domain),
   "/postmaster/stats": (
@@ -87,6 +107,13 @@ const READS: Readonly<
     run(fake.deliver((await request.json()) as FakeMessageInput)),
   "GET /labels": async ({ fake, url, run }) =>
     (await run(fake.labelsOf(url.searchParams.get("id") ?? ""))) ?? null,
+  "POST /calendar/event": async ({ fake, request, run }) => {
+    const { calendarId, ...input } =
+      (await request.json()) as FakeEventInput & {
+        calendarId: string;
+      };
+    return run(fake.calendar.addEvent(calendarId, input));
+  },
   "POST /jev/v1/systemone": async ({ request }) =>
     jevAnswer((await request.json()) as JevRequest),
 };

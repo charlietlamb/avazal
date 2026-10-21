@@ -11,6 +11,7 @@ const CLOSED = 2;
 
 type FakeSource = Omit<MailEventSource, "readyState"> & {
   closed: boolean;
+  listeners: Map<string, () => void>;
   readyState: number;
 };
 
@@ -23,6 +24,10 @@ const harness = () => {
       const source: FakeSource = {
         readyState: CONNECTING,
         closed: false,
+        listeners: new Map(),
+        addEventListener: (type, listener) => {
+          source.listeners.set(type, listener);
+        },
         onopen: null,
         onmessage: null,
         onerror: null,
@@ -36,6 +41,7 @@ const harness = () => {
     },
     onOpen: () => log.push("open"),
     onMessage: (data) => log.push(`message ${data}`),
+    onCalendarChanged: () => log.push("calendar"),
     random: () => 1,
     setTimer: (run, delay) => {
       const timer = { delay, run, cleared: false };
@@ -69,6 +75,16 @@ describe("reconnectDelay", () => {
 });
 
 describe("connectMailEvents", () => {
+  test("routes calendar.changed hints apart from mail hints, across reconnects", () => {
+    const { fail, fire, log, open, latest } = harness();
+    open();
+    latest().listeners.get("calendar.changed")?.();
+    fail(CLOSED);
+    fire();
+    latest().listeners.get("calendar.changed")?.();
+    expect(log).toEqual(["open", "calendar", "calendar"]);
+  });
+
   test("reopens a stream the browser gave up on, backing off until it opens", () => {
     const { fail, fire, log, open, sources, timers, latest } = harness();
     open();

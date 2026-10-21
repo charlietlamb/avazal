@@ -96,3 +96,13 @@ export const weekday = (date: LocalDate) => civil(date).getUTCDay();
 
 export const browserTimeZone = () =>
   Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+const pad = (value: number) => String(value).padStart(2, "0");
+
+export const localDateKey = ({ year, month, day }: LocalDate) =>
+  `${year}-${pad(month)}-${pad(day)}`;
+
+export const parseLocalDate = (key: string): LocalDate => {
+  const [year = 0, month = 1, day = 1] = key.split("-").map(Number);
+  return { year, month, day };
+};

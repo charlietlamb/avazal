@@ -1,0 +1,34 @@
+import {
+  keepPreviousData,
+  type QueryClient,
+  queryOptions,
+} from "@tanstack/react-query";
+import { fetchCalendarEvents, fetchCalendars } from "@/calendar/calendar-api";
+import type { CalendarWindow } from "@/calendar/calendar-layout";
+
+const CALENDAR_KEY = ["calendar"] as const;
+const EVENTS_KEY = [...CALENDAR_KEY, "events"] as const;
+
+export const calendarEventsQuery = (window: CalendarWindow) =>
+  queryOptions({
+    queryKey: [
+      ...EVENTS_KEY,
+      window.from.toISOString(),
+      window.to.toISOString(),
+      window.timeZone,
+    ],
+    queryFn: () => fetchCalendarEvents(window),
+    placeholderData: keepPreviousData,
+  });
+
+export const calendarsQuery = () =>
+  queryOptions({
+    queryKey: [...CALENDAR_KEY, "calendars"],
+    queryFn: fetchCalendars,
+  });
+
+export const refreshCalendar = (queryClient: QueryClient) =>
+  queryClient.invalidateQueries({ queryKey: CALENDAR_KEY });
+
+export const refreshCalendarEvents = (queryClient: QueryClient) =>
+  queryClient.invalidateQueries({ queryKey: EVENTS_KEY });

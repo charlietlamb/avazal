@@ -2,6 +2,7 @@ import type { InboxPage } from "@avazal/schema/mail";
 import { Sidebar } from "@avazal/ui/components/ui/sidebar";
 import { SidebarMenu } from "@avazal/ui/components/ui/sidebar-menu";
 import {
+  CalendarBlankIcon,
   ClockIcon,
   NotepadIcon,
   ShieldCheckIcon,
@@ -12,7 +13,10 @@ import { memo } from "react";
 import { ComposeButton } from "@/components/mail/compose-button";
 import { LabelDot } from "@/components/mail/label-dot";
 import { SidebarBrand } from "@/components/mail/sidebar-brand";
-import { SidebarNavItem } from "@/components/mail/sidebar-nav-item";
+import {
+  SidebarLinkItem,
+  SidebarNavItem,
+} from "@/components/mail/sidebar-nav-item";
 import {
   SidebarUser,
   type SidebarUserInfo,
@@ -31,6 +35,7 @@ import {
 import { TAB_ORDER, TABS } from "@/mail/tabs";
 
 interface MailSidebarProps {
+  readonly calendar?: boolean;
   readonly page: InboxPage | null;
   readonly user: SidebarUserInfo | null;
   readonly view: MailView | null;
@@ -47,7 +52,12 @@ const sidebarKey = ({ page, view }: MailSidebarProps) =>
   ]);
 
 export const MailSidebar = memo(
-  function MailSidebar({ page, user, view }: MailSidebarProps) {
+  function MailSidebar({
+    calendar = false,
+    page,
+    user,
+    view,
+  }: MailSidebarProps) {
     const unread = page?.unreadCounts;
     const scheduled = useQuery(scheduledQuery()).data?.length;
     return (
@@ -80,6 +90,12 @@ export const MailSidebar = memo(
                 go={SCHEDULED_VIEW}
                 label="Scheduled"
                 marker={<ClockIcon />}
+              />
+              <SidebarLinkItem
+                active={calendar}
+                label="Calendar"
+                marker={<CalendarBlankIcon />}
+                to="/calendar"
               />
             </SidebarMenu>
             <div className="flex flex-col gap-px">
@@ -125,11 +141,13 @@ export const MailSidebar = memo(
               </SidebarMenu>
             ) : null}
           </div>
-          <SidebarUser active={view === null} user={user} />
+          <SidebarUser active={view === null && !calendar} user={user} />
         </div>
       </Sidebar>
     );
   },
   (previous, next) =>
-    previous.user === next.user && sidebarKey(previous) === sidebarKey(next)
+    previous.user === next.user &&
+    previous.calendar === next.calendar &&
+    sidebarKey(previous) === sidebarKey(next)
 );

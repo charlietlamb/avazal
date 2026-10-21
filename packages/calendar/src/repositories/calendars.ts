@@ -5,14 +5,20 @@ import {
   mailAccount,
 } from "@avazal/db/schema";
 import { makeId } from "@avazal/ids";
+import { viewerAccountIds } from "@avazal/mail/viewer";
+import type { CalendarView } from "@avazal/schema/calendar-api";
 import { hasCapability } from "@avazal/schema/deliverability";
+import type { Session } from "@avazal/schema/mail";
 import {
   and,
+  asc,
+  desc,
   eq,
   inArray,
   isNotNull,
   isNull,
   lt,
+  not,
   notExists,
   notInArray,
   sql,
@@ -79,6 +85,9 @@ export interface CalendarsShape {
     accountId: string,
     googleId: string
   ) => Effect.Effect<StoredCalendar | undefined>;
+  readonly forViewer: (
+    viewer: Session
+  ) => Effect.Effect<readonly CalendarView[]>;
   readonly granted: () => Effect.Effect<readonly string[]>;
   readonly grantedWithoutCalendars: () => Effect.Effect<readonly string[]>;
   readonly list: (
@@ -94,6 +103,12 @@ export interface CalendarsShape {
     channel: ChannelRecord | null,
     now: Date
   ) => Effect.Effect<void>;
+  readonly setSelected: (
+    viewer: Session,
+    calendarIds: readonly string[]
+  ) => Effect.Effect<
+    readonly { readonly accountId: string; readonly googleId: string }[]
+  >;
   readonly stalledBackfills: (
     before: Date
   ) => Effect.Effect<readonly StoredCalendar[]>;
@@ -224,6 +239,54 @@ export const CalendarsLive = Layer.effect(
           ),
           Effect.withSpan("Calendars.account")
         ),
+      forViewer: (viewer) =>
+        query(() =>
+          db
+            .select({
+              id: calendarCalendar.id,
+              accountId: calendarCalendar.accountId,
+              googleId: calendarCalendar.googleId,
+              summary: calendarCalendar.summary,
+              color: calendarCalendar.color,
+              primary: calendarCalendar.primary,
+              selected: calendarCalendar.selected,
+              timeZone: calendarCalendar.timeZone,
+            })
+            .from(calendarCalendar)
+            .where(
+              inArray(calendarCalendar.accountId, viewerAccountIds(db, viewer))
+            )
+            .orderBy(
+              desc(calendarCalendar.primary),
+              asc(calendarCalendar.summary),
+              asc(calendarCalendar.id)
+            )
+        ).pipe(Effect.withSpan("Calendars.forViewer")),
+      setSelected: (viewer, calendarIds) =>
+        query(() =>
+          db.transaction(async (tx) => {
+            const owned = inArray(
+              calendarCalendar.accountId,
+              viewerAccountIds(tx, viewer)
+            );
+            const chosen =
+              calendarIds.length === 0
+                ? sql`false`
+                : inArray(calendarCalendar.id, [...calendarIds]);
+            await tx
+              .update(calendarCalendar)
+              .set({ selected: false })
+              .where(and(owned, not(chosen)));
+            return tx
+              .update(calendarCalendar)
+              .set({ selected: true })
+              .where(and(owned, chosen, eq(calendarCalendar.selected, false)))
+              .returning({
+                accountId: calendarCalendar.accountId,
+                googleId: calendarCalendar.googleId,
+              });
+          })
+        ).pipe(Effect.withSpan("Calendars.setSelected")),
       granted: () => grantedAccounts(false),
       grantedWithoutCalendars: () => grantedAccounts(true),
       byChannel: (channelId) =>
@@ -318,7 +381,6 @@ export const CalendarsLive = Layer.effect(
                   set: {
                     summary: sql`excluded.summary`,
                     primary: sql`excluded."primary"`,
-                    selected: sql`excluded.selected`,
                     color: sql`excluded.color`,
                     timeZone: sql`excluded.time_zone`,
                     updatedAt: now,

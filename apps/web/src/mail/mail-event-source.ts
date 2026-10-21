@@ -3,6 +3,7 @@ const MAX_DELAY_MS = 30_000;
 const CLOSED = 2;
 
 export interface MailEventSource {
+  addEventListener: (type: "calendar.changed", listener: () => void) => void;
   close: () => void;
   onerror: ((event: Event) => void) | null;
   onmessage: ((event: MessageEvent) => void) | null;
@@ -13,6 +14,7 @@ export interface MailEventSource {
 interface MailEventsOptions<Timer> {
   readonly clearTimer: (timer: Timer) => void;
   readonly create: () => MailEventSource;
+  readonly onCalendarChanged: () => void;
   readonly onMessage: (data: unknown) => void;
   readonly onOpen: () => void;
   readonly random: () => number;
@@ -25,6 +27,7 @@ export const reconnectDelay = (attempt: number, random: number) =>
 export const connectMailEvents = <Timer>({
   clearTimer,
   create,
+  onCalendarChanged,
   onMessage,
   onOpen,
   random,
@@ -42,6 +45,7 @@ export const connectMailEvents = <Timer>({
       onOpen();
     };
     source.onmessage = (message) => onMessage(message.data);
+    source.addEventListener("calendar.changed", onCalendarChanged);
     source.onerror = () => {
       if (source.readyState !== CLOSED) {
         return;

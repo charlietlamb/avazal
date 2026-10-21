@@ -113,5 +113,5 @@ export const connectAccount = (slug: string) =>
       yield* mailboxes.applySignal(accountId, { _tag: signal }, new Date(0));
     }
     connections.control.grant(sub, yield* issueToken(fake.tokenUrl));
-    return { accountId, organizationId };
+    return { accountId, organizationId, userId };
   });

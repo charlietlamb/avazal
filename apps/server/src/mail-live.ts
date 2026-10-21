@@ -3,6 +3,7 @@ import { ConnectionsLive } from "@avazal/auth/connections";
 import { SecretBoxLive } from "@avazal/auth/secret-box";
 import { CalendarEventsLive } from "@avazal/calendar/calendar-events";
 import { CalendarJobsLive } from "@avazal/calendar/calendar-jobs";
+import { CalendarReadsLive } from "@avazal/calendar/calendar-reads";
 import { CalendarSyncLive } from "@avazal/calendar/calendar-sync";
 import { CalendarsLive } from "@avazal/calendar/calendars";
 import { GoogleCalendarLive } from "@avazal/calendar/google-calendar";
@@ -83,7 +84,7 @@ const DeliverabilityLive = PostmasterLive.pipe(
   Layer.provideMerge(Layer.mergeAll(SendingHealthLive, DeliveryReportsLive))
 );
 
-const CalendarLive = CalendarSyncLive.pipe(
+const CalendarLive = Layer.mergeAll(CalendarSyncLive, CalendarReadsLive).pipe(
   Layer.provideMerge(
     Layer.mergeAll(
       GoogleCalendarLive,
