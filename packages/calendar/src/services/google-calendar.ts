@@ -62,6 +62,7 @@ const CalendarList = Schema.Struct({
       backgroundColor: Schema.optional(Schema.String),
     })
   ),
+  nextPageToken: Schema.optional(Schema.String),
 });
 
 const EventsList = Schema.Struct({
@@ -156,23 +157,22 @@ export const makeGoogleCalendar = Effect.gen(function* () {
 
   return CalendarProvider.of({
     calendars: (accountId) =>
-      authorized(
-        accountId,
-        HttpClientRequest.get(`${api}/users/me/calendarList`)
-      ).pipe(
-        Effect.flatMap((response) => read(CalendarList, response)),
-        Effect.map(({ items }) =>
-          items.map((item) => ({
-            googleId: item.id,
-            summary: item.summaryOverride ?? item.summary ?? item.id,
-            timeZone: item.timeZone ?? "UTC",
-            primary: item.primary ?? false,
-            selected: item.selected ?? false,
-            color: item.backgroundColor ?? null,
-          }))
-        ),
-        Effect.withSpan("CalendarProvider.calendars")
-      ),
+      Effect.gen(function* () {
+        const entries: ReturnType<typeof toEntry>[] = [];
+        let pageToken: string | undefined;
+        do {
+          const response = yield* authorized(
+            accountId,
+            HttpClientRequest.get(`${api}/users/me/calendarList`).pipe(
+              HttpClientRequest.setUrlParams(pageToken ? { pageToken } : {})
+            )
+          );
+          const page = yield* read(CalendarList, response);
+          entries.push(...page.items.map(toEntry));
+          pageToken = page.nextPageToken;
+        } while (pageToken !== undefined);
+        return entries;
+      }).pipe(Effect.withSpan("CalendarProvider.calendars")),
     events: (accountId, calendarId, query, pageToken) =>
       Effect.gen(function* () {
         const response = yield* authorized(
@@ -231,6 +231,15 @@ export const makeGoogleCalendar = Effect.gen(function* () {
         Effect.withSpan("CalendarProvider.stop")
       ),
   });
+});
+
+const toEntry = (item: (typeof CalendarList.Type)["items"][number]) => ({
+  googleId: item.id,
+  summary: item.summaryOverride ?? item.summary ?? item.id,
+  timeZone: item.timeZone ?? "UTC",
+  primary: item.primary ?? false,
+  selected: item.selected ?? false,
+  color: item.backgroundColor ?? null,
 });
 
 export const GoogleCalendarLive = Layer.effect(

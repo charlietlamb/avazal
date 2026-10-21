@@ -200,4 +200,27 @@ describe("CalendarSync over the Google fake", () => {
       expect(enqueued).toEqual([{ _tag: "CalendarBackfill", accountId }]);
     })
   );
+
+  test(
+    "the daily window extension rediscovers calendars added later",
+    Effect.gen(function* () {
+      const fake = yield* GmailFake;
+      const { accountId } = yield* connectAccount("cal-new");
+      const sync = yield* CalendarSync;
+      yield* sync.backfill(accountId);
+      yield* fake.calendar.addCalendar({
+        id: "team@acme.test",
+        summary: "Team",
+      });
+      enqueued.length = 0;
+
+      yield* sync.extendWindows();
+      expect(enqueued).toContainEqual({ _tag: "CalendarBackfill", accountId });
+      yield* sync.backfill(accountId);
+      const stored = yield* (yield* Calendars).list(accountId);
+      expect(stored.map(({ googleId }) => googleId).sort()).toEqual(
+        [fake.emailAddress, "team@acme.test"].sort()
+      );
+    })
+  );
 });

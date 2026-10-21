@@ -137,7 +137,13 @@ export const CalendarSyncLive = Layer.effect(
                 const resource = resources.forCalendar(account, calendar);
                 return runner
                   .syncNow(resource, "push")
-                  .pipe(Effect.zipRight(resource.watch));
+                  .pipe(
+                    Effect.zipRight(
+                      calendar.watchExpiresAt === null
+                        ? resource.watch
+                        : Effect.void
+                    )
+                  );
               },
               { discard: true }
             );
@@ -161,6 +167,12 @@ export const CalendarSyncLive = Layer.effect(
         Effect.gen(function* () {
           const calendar = yield* calendars.byChannel(push.channelId);
           if (calendar === undefined) {
+            const owner = yield* calendars.account(
+              accountOfChannel(push.channelId)
+            );
+            if (!owner?.active) {
+              return "rejected" as const;
+            }
             yield* provider
               .stop(accountOfChannel(push.channelId), {
                 id: push.channelId,
@@ -174,7 +186,10 @@ export const CalendarSyncLive = Layer.effect(
               );
             return "stopped" as const;
           }
-          if (!sameHash(push.token, calendar.channelTokenHash)) {
+          if (
+            push.resourceId !== calendar.channelResourceId ||
+            !sameHash(push.token, calendar.channelTokenHash)
+          ) {
             return "rejected" as const;
           }
           if (push.state === "sync") {
@@ -193,6 +208,15 @@ export const CalendarSyncLive = Layer.effect(
           );
           yield* Effect.forEach(due, calendars.clearCursor, { discard: true });
           yield* Effect.forEach(due, fleet.sync, { discard: true });
+          const accounts = new Set(
+            (yield* calendars.syncable()).map(({ accountId }) => accountId)
+          );
+          yield* Effect.forEach(
+            accounts,
+            (accountId) =>
+              jobs.enqueue({ _tag: "CalendarBackfill", accountId }),
+            { discard: true }
+          );
           return due.length;
         }).pipe(Effect.withSpan("CalendarSync.extendWindows")),
       renewWatches: () =>
