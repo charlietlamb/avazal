@@ -141,7 +141,7 @@ export const MailSidebar = memo(
                 />
               </SidebarMenu>
             ) : null}
-            <PeopleSection />
+            {page ? <PeopleSection /> : null}
           </div>
           <SidebarUser active={view === null && !calendar} user={user} />
         </div>
