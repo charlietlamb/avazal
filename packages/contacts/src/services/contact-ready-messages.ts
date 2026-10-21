@@ -1,0 +1,60 @@
+import type { Transient } from "@avazal/google-sync/errors";
+import { ReadyMessages } from "@avazal/mail/ready-messages";
+import { Context, Effect, Layer, Match } from "effect";
+import type { ContactJob } from "../domain/jobs";
+import { ContactJobs } from "./contact-jobs";
+import { ContactProjection } from "./contact-projection";
+
+export class ContactJobHandler extends Context.Tag(
+  "@avazal/contacts/ContactJobHandler"
+)<
+  ContactJobHandler,
+  { readonly handle: (job: ContactJob) => Effect.Effect<void, Transient> }
+>() {}
+
+export const ContactReadyMessages = Layer.effectContext(
+  Effect.gen(function* () {
+    const ready = yield* ReadyMessages;
+    const jobs = yield* ContactJobs;
+    const projection = yield* ContactProjection;
+    const handle = (job: ContactJob) =>
+      Match.valueTags(job, {
+        ProjectContacts: ({ accountId, messageIds, priority }) =>
+          projection
+            .recordFromMessages(accountId, messageIds)
+            .pipe(
+              Effect.zipRight(ready.notify(accountId, messageIds, priority))
+            ),
+        BackfillContacts: ({ accountId }) =>
+          projection
+            .backfill(accountId)
+            .pipe(Effect.zipRight(ready.backfillCompleted(accountId))),
+      }).pipe(Effect.withSpan("ContactJobHandler.handle"));
+    const dispatch = (job: ContactJob) =>
+      jobs
+        .enqueue(job)
+        .pipe(
+          Effect.catchAll((error) =>
+            Effect.logWarning("contact job not queued, running inline").pipe(
+              Effect.annotateLogs({ reason: error.reason, job: job._tag }),
+              Effect.zipRight(handle(job))
+            )
+          )
+        );
+    return Context.make(
+      ReadyMessages,
+      ReadyMessages.of({
+        ...ready,
+        notify: (accountId, messageIds, priority) =>
+          dispatch({
+            _tag: "ProjectContacts",
+            accountId,
+            messageIds,
+            priority,
+          }),
+        backfillCompleted: (accountId) =>
+          dispatch({ _tag: "BackfillContacts", accountId }),
+      })
+    ).pipe(Context.add(ContactJobHandler, ContactJobHandler.of({ handle })));
+  })
+);

@@ -33,7 +33,7 @@ export const readFacts = (
       message: loaded.message,
       owner: loaded.owner,
       ownerAliases,
-      sentToSender: loaded.sentToSender,
+      contactThreads: loaded.contactThreads,
       thread: loaded.thread,
       texts: new Map(pairs),
     });

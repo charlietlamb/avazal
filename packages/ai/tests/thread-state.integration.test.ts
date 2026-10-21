@@ -1,4 +1,5 @@
 import { expect } from "bun:test";
+import { ContactProjection } from "@avazal/contacts/contact-projection";
 import type { MailAccountId } from "@avazal/mail/account";
 import { ReadyMessages } from "@avazal/mail/ready-messages";
 import type { Session } from "@avazal/schema/mail";
@@ -167,6 +168,7 @@ it.live(Harness, 60_000)("thread state", (it) => {
           labelIds: ["SENT"],
           minutesAgo: 8 * DAY_MINUTES,
         });
+        yield* (yield* ContactProjection).backfill(accountId);
         const old = yield* deliver(accountId, {
           id: "t-age-old",
           threadId: "t-age-old",

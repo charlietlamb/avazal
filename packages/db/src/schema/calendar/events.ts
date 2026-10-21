@@ -1,0 +1,54 @@
+import {
+  date,
+  foreignKey,
+  index,
+  jsonb,
+  pgTable,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
+import { instant, organizationId } from "../mail/columns";
+import { calendarCalendar } from "./calendars";
+
+export const calendarEvent = pgTable(
+  "calendar_events",
+  {
+    id: text("id").primaryKey(),
+    organizationId: organizationId(),
+    accountId: text("account_id").notNull(),
+    calendarId: text("calendar_id").notNull(),
+    googleId: text("google_id").notNull(),
+    etag: text("etag"),
+    timeKind: text("time_kind", { enum: ["Timed", "AllDay"] }).notNull(),
+    startsAt: instant("starts_at"),
+    endsAt: instant("ends_at"),
+    timeZone: text("time_zone"),
+    startDate: date("start_date", { mode: "string" }),
+    endDate: date("end_date", { mode: "string" }),
+    kind: text("kind").notNull(),
+    availability: text("availability", { enum: ["busy", "free"] }).notNull(),
+    status: text("status").notNull(),
+    title: text("title").notNull(),
+    attendees: jsonb("attendees").notNull(),
+    organizer: text("organizer"),
+    holdId: text("hold_id"),
+    recurringEventId: text("recurring_event_id"),
+    meetingLink: text("meeting_link"),
+    updated: instant("updated"),
+  },
+  (table) => [
+    foreignKey({
+      name: "calendar_events_calendar_fk",
+      columns: [table.calendarId],
+      foreignColumns: [calendarCalendar.id],
+    }).onDelete("cascade"),
+    uniqueIndex("calendar_events_calendar_google_idx").on(
+      table.calendarId,
+      table.googleId
+    ),
+    index("calendar_events_account_starts_idx").on(
+      table.accountId,
+      table.startsAt
+    ),
+  ]
+);

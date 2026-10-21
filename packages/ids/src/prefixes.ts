@@ -11,6 +11,9 @@ const ID_PREFIXES = [
   "mout",
   "att",
   "slbl",
+  "cnt",
+  "ccal",
+  "cevt",
   "sandbox_msg",
   "sandbox_thr",
 ] as const;

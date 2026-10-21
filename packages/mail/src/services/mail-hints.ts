@@ -17,11 +17,18 @@ import { Client } from "pg";
 import { MAIL_EVENTS_CHANNEL } from "../repositories/events";
 
 const Notification = Schema.parseJson(
-  Schema.Struct({
-    accountId: Schema.String,
-    organizationId: Schema.String,
-    seq: Schema.Number,
-  })
+  Schema.Union(
+    Schema.Struct({
+      kind: Schema.Literal("calendar"),
+      accountId: Schema.String,
+      organizationId: Schema.String,
+    }),
+    Schema.Struct({
+      accountId: Schema.String,
+      organizationId: Schema.String,
+      seq: Schema.Number,
+    })
+  )
 );
 type Notification = typeof Notification.Type;
 
@@ -31,6 +38,7 @@ export type MailHintSignal =
       readonly accountId: string;
       readonly seq: number;
     }
+  | { readonly _tag: "CalendarChanged"; readonly accountId: string }
   | { readonly _tag: "Resync" };
 
 type Published = Notification | { readonly _tag: "Resync" };
@@ -106,13 +114,18 @@ export const MailHintsLive = Layer.scoped(
               if (!("organizationId" in hint)) {
                 return Option.some(hint);
               }
-              return hint.organizationId === organizationId
-                ? Option.some({
-                    _tag: "Changed",
-                    accountId: hint.accountId,
-                    seq: hint.seq,
-                  })
-                : Option.none();
+              if (hint.organizationId !== organizationId) {
+                return Option.none();
+              }
+              return Option.some(
+                "seq" in hint
+                  ? {
+                      _tag: "Changed",
+                      accountId: hint.accountId,
+                      seq: hint.seq,
+                    }
+                  : { _tag: "CalendarChanged", accountId: hint.accountId }
+              );
             })
           )
         ),

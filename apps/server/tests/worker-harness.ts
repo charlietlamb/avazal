@@ -25,6 +25,10 @@ import { OrganizationSeeder } from "@avazal/auth/organization-seeder";
 import { OrganizationSettingsLive } from "@avazal/auth/organization-settings";
 import { SecretBoxLive } from "@avazal/auth/secret-box";
 import { BillingOff } from "@avazal/billing/billing";
+import { CalendarConfig } from "@avazal/calendar/google-calendar";
+import { ContactJobsLive } from "@avazal/contacts/contact-jobs";
+import { ContactProjectionLive } from "@avazal/contacts/contact-projection";
+import { ContactReadyMessages } from "@avazal/contacts/contact-ready-messages";
 import { Database } from "@avazal/db/client";
 import {
   gmailSyncRow,
@@ -75,6 +79,8 @@ import { MailWorkerLive } from "../src/worker/worker-live";
 const API_ORIGIN = "http://127.0.0.1:3003";
 const WEB_URL = "http://localhost:3005";
 
+export const CALENDAR_WEBHOOK = "http://127.0.0.1:3013/webhooks/calendar";
+
 const FakeConfigs = Layer.effectContext(
   Effect.map(GmailFake, (fake) =>
     Layer.mergeAll(
@@ -83,6 +89,10 @@ const FakeConfigs = Layer.effectContext(
         apiKey: Option.some(Redacted.make("test-web-risk-key")),
       }),
       Layer.succeed(PostmasterConfig, { apiUrl: fake.baseUrl }),
+      Layer.succeed(CalendarConfig, {
+        apiUrl: fake.baseUrl,
+        webhookUrl: Option.some(CALENDAR_WEBHOOK),
+      }),
       Layer.succeed(GmailConfig, {
         gmailApiUrl: fake.baseUrl,
         pubsubTopic: "projects/test/topics/gmail",
@@ -122,7 +132,9 @@ const Infrastructure = Layer.mergeAll(
   TestJobQueue,
   TestOutboxQueue,
   TestDnsResolver({ mx: { [ANY_HOST]: ["mx.fake.test"] } }),
-  TestAttachmentStore
+  TestAttachmentStore,
+  ContactJobsLive.pipe(Layer.provide(TestJobQueue)),
+  ContactProjectionLive
 ).pipe(
   Layer.provideMerge(Layer.mergeAll(TestDatabase, GmailFakeLive, BillingOff))
 );
@@ -203,7 +215,11 @@ const aiServices = (
   );
 
 const aiHarness = (outbox: typeof OutboxConfig.Service) =>
-  aiServices(jev.layer, outbox).pipe(Layer.provideMerge(ReadyMessagesNoop));
+  aiServices(jev.layer, outbox).pipe(
+    Layer.provideMerge(
+      ContactReadyMessages.pipe(Layer.provide(ReadyMessagesNoop))
+    )
+  );
 
 export const servicesHarness = (
   sandbox: DevSandboxShape,
@@ -221,7 +237,10 @@ export const classifyingWorkerHarness = (jevLayer: Layer.Layer<Jev>) =>
   Layer.mergeAll(MailWorkerLive, AiWorkerLive).pipe(
     Layer.provideMerge(MailLive),
     Layer.provideMerge(
-      ReadyMessagesLive.pipe(Layer.provideMerge(aiServices(jevLayer)))
+      ContactReadyMessages.pipe(
+        Layer.provide(ReadyMessagesLive),
+        Layer.provideMerge(aiServices(jevLayer))
+      )
     ),
     Layer.provideMerge(SendChecks),
     Layer.provideMerge(MailProviderLive),

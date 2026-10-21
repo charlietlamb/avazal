@@ -1,6 +1,11 @@
 import { AuthLive, GMAIL_PROVIDER_ID } from "@avazal/auth";
 import { ConnectionsLive } from "@avazal/auth/connections";
 import { SecretBoxLive } from "@avazal/auth/secret-box";
+import { CalendarEventsLive } from "@avazal/calendar/calendar-events";
+import { CalendarJobsLive } from "@avazal/calendar/calendar-jobs";
+import { CalendarSyncLive } from "@avazal/calendar/calendar-sync";
+import { CalendarsLive } from "@avazal/calendar/calendars";
+import { GoogleCalendarLive } from "@avazal/calendar/google-calendar";
 import { DeliveryFailuresLive } from "@avazal/deliverability/delivery-failures";
 import { DeliveryReportsLive } from "@avazal/deliverability/delivery-reports";
 import { PostmasterLive } from "@avazal/deliverability/postmaster";
@@ -78,10 +83,22 @@ const DeliverabilityLive = PostmasterLive.pipe(
   Layer.provideMerge(Layer.mergeAll(SendingHealthLive, DeliveryReportsLive))
 );
 
+const CalendarLive = CalendarSyncLive.pipe(
+  Layer.provideMerge(
+    Layer.mergeAll(
+      GoogleCalendarLive,
+      CalendarsLive,
+      CalendarEventsLive,
+      CalendarJobsLive
+    )
+  )
+);
+
 export const MailLive = Layer.mergeAll(
   ThreadActionsLive,
   ThreadBodiesLive,
   MailSyncLive,
   NotifyMailboxLive,
-  MailHintsLive
+  MailHintsLive,
+  CalendarLive
 ).pipe(Layer.provideMerge(DeliverabilityLive));

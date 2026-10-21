@@ -1,14 +1,30 @@
+import { CalendarSync } from "@avazal/calendar/calendar-sync";
+import { CalendarJob, groupOf as calendarGroupOf } from "@avazal/calendar/jobs";
+import { ContactJobHandler } from "@avazal/contacts/contact-ready-messages";
+import { ContactJob, contactGroupOf } from "@avazal/contacts/jobs";
 import { Postmaster } from "@avazal/deliverability/postmaster";
 import { SendingHealth } from "@avazal/deliverability/sending-health";
 import { JobQueue, Outcome } from "@avazal/jobs";
-import { decodeMailJob, groupOf } from "@avazal/mail/jobs";
+import { groupOf, MailJob } from "@avazal/mail/jobs";
 import { MailSync } from "@avazal/mail/mail-sync";
 import { Outbox } from "@avazal/mail/outbox";
-import { Config, Effect, Layer, Match } from "effect";
+import { Config, Effect, Layer, Match, Schema } from "effect";
 import { AiWorkerLive } from "./ai-worker-live";
 import { GmailPullConfigLive, GmailPullLive } from "./gmail-pull";
 import { LocalSchedulesLive } from "./local-schedules";
 import { OutboxWorkerLive } from "./outbox-worker-live";
+
+const WorkerJob = Schema.Union(MailJob, ContactJob, CalendarJob);
+const decodeWorkerJob = Schema.decodeUnknown(Schema.parseJson(WorkerJob));
+const isContactJob = Schema.is(ContactJob);
+const isCalendarJob = Schema.is(CalendarJob);
+
+const groupOfJob = (job: typeof WorkerJob.Type) => {
+  if (isContactJob(job)) {
+    return contactGroupOf(job);
+  }
+  return isCalendarJob(job) ? calendarGroupOf(job) : groupOf(job);
+};
 
 export const MailWorkerLive = Layer.scopedDiscard(
   Effect.gen(function* () {
@@ -17,10 +33,12 @@ export const MailWorkerLive = Layer.scopedDiscard(
     const outbox = yield* Outbox;
     const sendingHealth = yield* SendingHealth;
     const postmaster = yield* Postmaster;
+    const contacts = yield* ContactJobHandler;
+    const calendarSync = yield* CalendarSync;
 
     const run = (body: string) =>
       Effect.gen(function* () {
-        const job = yield* decodeMailJob(body);
+        const job = yield* decodeWorkerJob(body);
         yield* Match.valueTags(job, {
           Sync: ({ accountId, historyId }) =>
             mailSync.sync(
@@ -33,9 +51,25 @@ export const MailWorkerLive = Layer.scopedDiscard(
             mailSync.backfillPage(accountId, page),
           RenewWatch: ({ accountId }) => mailSync.renewWatch(accountId),
           PushChanges: ({ accountId }) => mailSync.pushChanges(accountId),
-          RenewWatches: () => Effect.asVoid(mailSync.renewWatches()),
+          RenewWatches: () =>
+            Effect.asVoid(
+              Effect.zip(mailSync.renewWatches(), calendarSync.renewWatches())
+            ),
           SweepStale: () =>
-            Effect.asVoid(Effect.zip(mailSync.sweepStale(), outbox.sweep())),
+            Effect.asVoid(
+              Effect.all([
+                mailSync.sweepStale(),
+                calendarSync.sweepStale(),
+                outbox.sweep(),
+              ])
+            ),
+          CalendarSync: ({ accountId, calendarId }) =>
+            calendarSync.sync(accountId, calendarId, "push"),
+          CalendarBackfill: ({ accountId }) => calendarSync.backfill(accountId),
+          RenewCalendarWatch: ({ accountId, calendarId }) =>
+            calendarSync.renewWatch(accountId, calendarId),
+          ExtendCalendarWindow: () =>
+            Effect.asVoid(calendarSync.extendWindows()),
           CheckSendingDomains: ({ accountId }) =>
             Effect.asVoid(sendingHealth.checkAll(accountId)),
           PullPostmaster: () =>
@@ -48,7 +82,14 @@ export const MailWorkerLive = Layer.scopedDiscard(
                   )
                 )
               ),
-        }).pipe(Effect.annotateLogs({ group: groupOf(job), job: job._tag }));
+          ProjectContacts: contacts.handle,
+          BackfillContacts: contacts.handle,
+        }).pipe(
+          Effect.annotateLogs({
+            group: groupOfJob(job),
+            job: job._tag,
+          })
+        );
         return Outcome.Done();
       }).pipe(
         Effect.catchTag("RateLimited", ({ retryAfter }) =>

@@ -15,10 +15,10 @@ interface FactsMessage {
 }
 
 export interface FactsSource {
+  readonly contactThreads: number;
   readonly message: FactsMessage;
   readonly owner: { readonly email: string; readonly name: string };
   readonly ownerAliases: readonly string[];
-  readonly sentToSender: number;
   readonly texts: ReadonlyMap<string, string>;
   readonly thread: readonly FactsMessage[];
 }
@@ -58,8 +58,8 @@ export const toMessageFacts = (source: FactsSource): MessageFacts => {
     gmailLabels: message.providerLabels,
     deliveryReport: message.deliveryReport ?? false,
     relationship: {
-      isKnownContact: source.sentToSender > 0,
-      senderReplyCount: source.sentToSender,
+      isKnownContact: source.contactThreads > 0,
+      senderReplyCount: source.contactThreads,
       userStartedThread: thread[0] !== undefined && isFromOwner(thread[0]),
     },
     thread: {

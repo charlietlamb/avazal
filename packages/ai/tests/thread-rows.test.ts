@@ -36,6 +36,7 @@ const thread = (
   override: null,
   ownerSentLastAt: null,
   snippet: "",
+  typicalReplyHours: null,
   sorting: false,
   subject: id,
   unread: false,
@@ -107,6 +108,19 @@ describe("inboxRows drafts folder", () => {
       toThreadRow({ ...awaiting, ownerSentLastAt: minutesAgo(5) }, NOW)
         ?.sorting,
     ]).toEqual([undefined, undefined]);
+  });
+
+  test("a waiting row shows the contact's typical reply time", () => {
+    expect(
+      toThreadRow(
+        {
+          ...thread("asked", 1, "needs_reply"),
+          ownerSentLastAt: minutesAgo(60 * 50),
+          typicalReplyHours: 4,
+        },
+        NOW
+      )?.waiting
+    ).toEqual({ since: minutesAgo(60 * 50), typicalReplyHours: 4 });
   });
 
   test("counts unread threads per tab and per label beside the totals", () => {

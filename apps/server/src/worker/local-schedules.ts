@@ -1,3 +1,5 @@
+import { CalendarJobs } from "@avazal/calendar/calendar-jobs";
+import type { Transient } from "@avazal/google-sync/errors";
 import { MailJobs } from "@avazal/mail/mail-jobs";
 import { Config, Effect, Layer, Schedule } from "effect";
 
@@ -9,18 +11,35 @@ export const LocalSchedulesLive = Layer.scopedDiscard(
     if (!enabled) {
       return;
     }
-    const jobs = yield* MailJobs;
+    const mail = yield* MailJobs;
+    const calendar = yield* CalendarJobs;
     const every = (
       interval: Schedule.Schedule<unknown>,
-      job: Parameters<typeof jobs.enqueue>[0]
+      enqueue: Effect.Effect<void, Transient>
     ) =>
       Effect.forkScoped(
-        jobs.enqueue(job).pipe(Effect.ignoreLogged, Effect.repeat(interval))
+        enqueue.pipe(Effect.ignoreLogged, Effect.repeat(interval))
       );
-    yield* every(Schedule.spaced("5 minutes"), { _tag: "SweepStale" });
-    yield* every(Schedule.spaced("1 day"), { _tag: "RenewWatches" });
-    yield* every(Schedule.spaced("1 day"), { _tag: "CheckSendingDomains" });
-    yield* every(Schedule.spaced("1 day"), { _tag: "PullPostmaster" });
+    yield* every(
+      Schedule.spaced("5 minutes"),
+      mail.enqueue({ _tag: "SweepStale" })
+    );
+    yield* every(
+      Schedule.spaced("1 day"),
+      mail.enqueue({ _tag: "RenewWatches" })
+    );
+    yield* every(
+      Schedule.spaced("1 day"),
+      mail.enqueue({ _tag: "CheckSendingDomains" })
+    );
+    yield* every(
+      Schedule.spaced("1 day"),
+      mail.enqueue({ _tag: "PullPostmaster" })
+    );
+    yield* every(
+      Schedule.spaced("1 day"),
+      calendar.enqueue({ _tag: "ExtendCalendarWindow" })
+    );
     yield* Effect.logInfo("local mail schedules running");
   })
 );

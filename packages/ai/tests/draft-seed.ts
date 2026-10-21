@@ -1,3 +1,4 @@
+import { ContactProjection } from "@avazal/contacts/contact-projection";
 import { Database } from "@avazal/db/client";
 import { mailAccount, mailDraft } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/gmail-fake";
@@ -64,6 +65,7 @@ export const seedKnownThread = (
       text: "Happy to help, Maya. Talk Thursday.\n\nOn Mon, Maya wrote:\n> intro?",
       minutesAgo: 600,
     });
+    yield* (yield* ContactProjection).backfill(accountId);
     yield* deliver(accountId, {
       id: `${slug}-m1`,
       threadId: `${slug}-thread`,

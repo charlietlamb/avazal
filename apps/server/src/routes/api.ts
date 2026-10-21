@@ -71,6 +71,7 @@ import {
   setUpPostmaster,
   setWarmUp,
 } from "./settings/sending-health";
+import { calendarPush } from "./webhooks/calendar";
 import { gmailPush } from "./webhooks/gmail";
 
 const InboxLive = HttpApiBuilder.group(AvazalApi, "inbox", (handlers) =>
@@ -187,7 +188,7 @@ const SchedulingLive = HttpApiBuilder.group(
 );
 
 const WebhooksLive = HttpApiBuilder.group(AvazalApi, "webhooks", (handlers) =>
-  handlers.handle("gmail", gmailPush)
+  handlers.handle("gmail", gmailPush).handle("calendar", calendarPush)
 );
 
 const ApiLive = Layer.mergeAll(

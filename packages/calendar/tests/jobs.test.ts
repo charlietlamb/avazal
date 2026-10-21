@@ -1,0 +1,56 @@
+import { describe, expect, test } from "bun:test";
+import { Effect } from "effect";
+import {
+  CALENDAR_SCHEDULE_GROUP,
+  type CalendarJob,
+  decodeCalendarJob,
+  deduplicationId,
+  encodeCalendarJob,
+  groupOf,
+} from "../src/domain/jobs";
+
+const sync: CalendarJob = {
+  _tag: "CalendarSync",
+  accountId: "macc_1",
+  calendarId: "primary",
+};
+
+describe("CalendarJob", () => {
+  test("account jobs share one calendar group per account, schedules share one", () => {
+    expect([
+      groupOf(sync),
+      groupOf({ _tag: "CalendarBackfill", accountId: "macc_1" }),
+      groupOf({
+        _tag: "RenewCalendarWatch",
+        accountId: "macc_1",
+        calendarId: "primary",
+      }),
+      groupOf({ _tag: "ExtendCalendarWindow" }),
+    ]).toEqual([
+      "macc_1:calendar",
+      "macc_1:calendar",
+      "macc_1:calendar",
+      CALENDAR_SCHEDULE_GROUP,
+    ]);
+  });
+
+  test("the same job collapses within a minute and not across minutes", () => {
+    expect(deduplicationId(sync, 60_000)).toBe(deduplicationId(sync, 119_999));
+    expect(deduplicationId(sync, 60_000)).not.toBe(
+      deduplicationId(sync, 120_000)
+    );
+    expect(deduplicationId(sync, 60_000)).not.toBe(
+      deduplicationId({ ...sync, calendarId: "work" }, 60_000)
+    );
+  });
+
+  test("a job round-trips and a mail job body is rejected", async () => {
+    expect(
+      await Effect.runPromise(decodeCalendarJob(encodeCalendarJob(sync)))
+    ).toEqual(sync);
+    const mail = await Effect.runPromise(
+      Effect.either(decodeCalendarJob('{"_tag":"Sync","accountId":"macc_1"}'))
+    );
+    expect(mail._tag).toBe("Left");
+  });
+});

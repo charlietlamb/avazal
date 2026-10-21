@@ -26,6 +26,7 @@ export interface ThreadFacts {
   readonly snippet: string;
   readonly sorting: boolean;
   readonly subject: string;
+  readonly typicalReplyHours: number | null;
   readonly unread: boolean;
 }
 
@@ -58,7 +59,12 @@ export const toThreadRow = (
     tab,
     labels: facts.labels,
     ...(tab === "waiting" && facts.ownerSentLastAt !== null
-      ? { waiting: { since: facts.ownerSentLastAt, typicalReplyHours: null } }
+      ? {
+          waiting: {
+            since: facts.ownerSentLastAt,
+            typicalReplyHours: facts.typicalReplyHours,
+          },
+        }
       : {}),
     ...(facts.draft === undefined ? {} : { draft: facts.draft }),
     ...(awaitingModel ? { sorting: true as const } : {}),
