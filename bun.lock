@@ -161,6 +161,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@avazal/db": "workspace:*",
+        "@avazal/google-sync": "workspace:*",
         "@avazal/ids": "workspace:*",
         "@avazal/jobs": "workspace:*",
         "@avazal/mail": "workspace:*",
