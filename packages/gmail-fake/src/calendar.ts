@@ -23,6 +23,7 @@ export interface FakeEventInput {
   readonly start: FakeEventTime;
   readonly summary?: string;
   readonly transparency?: "opaque" | "transparent";
+  readonly visibility?: "default" | "public" | "private" | "confidential";
 }
 
 export interface FakeEvent extends FakeEventInput {
@@ -229,6 +230,7 @@ const resource = (owner: string, occurrence: Occurrence) => {
     start: occurrence.start,
     end: occurrence.end,
     transparency: event.transparency,
+    visibility: event.visibility,
     eventType: event.eventType ?? "default",
     attendees: event.attendees,
     organizer: { email: owner, self: true },

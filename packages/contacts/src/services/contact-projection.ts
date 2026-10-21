@@ -3,7 +3,7 @@ import { makeBrandedId } from "@avazal/ids";
 import { ContactId } from "@avazal/schema/contacts";
 import { Clock, Context, Effect, Layer } from "effect";
 import { deriveContact, isEligible } from "../domain/derive-contact";
-import { threadInteractions } from "../domain/interaction";
+import { meetingInteractions, threadInteractions } from "../domain/interaction";
 import {
   contactAddresses,
   contactsByAddress,
@@ -22,6 +22,7 @@ import {
   threadPage,
   threadsOf,
 } from "../repositories/interactions";
+import { meetingsOf, replaceMeetings } from "../repositories/meetings";
 
 export interface ContactProjectionShape {
   readonly backfill: (accountId: string) => Effect.Effect<number>;
@@ -31,6 +32,7 @@ export interface ContactProjectionShape {
     accountId: string,
     messageIds: readonly string[]
   ) => Effect.Effect<void>;
+  readonly recordMeetings: (accountId: string) => Effect.Effect<void>;
 }
 
 export class ContactProjection extends Context.Tag(
@@ -222,6 +224,28 @@ export const ContactProjectionLive = Layer.effect(
         ).pipe(
           Effect.withSpan("ContactProjection.recordFromMessages"),
           Effect.annotateLogs({ accountId, messages: messageIds.length })
+        ),
+      recordMeetings: (accountId) =>
+        withOwner(accountId, undefined, (owner) =>
+          Effect.gen(function* () {
+            const meetings = yield* Effect.promise(() =>
+              meetingsOf(db, accountId)
+            );
+            const observed = meetingInteractions(meetings, owner.addresses);
+            const removed = yield* Effect.promise(() =>
+              replaceMeetings(db, owner, accountId, observed)
+            );
+            yield* syncAddresses(
+              owner,
+              new Set([
+                ...observed.map((entry) => entry.interaction.address),
+                ...removed,
+              ])
+            );
+          })
+        ).pipe(
+          Effect.withSpan("ContactProjection.recordMeetings"),
+          Effect.annotateLogs({ accountId })
         ),
       backfill: (accountId) =>
         withOwner(accountId, 0, (owner) =>

@@ -211,6 +211,13 @@
       "when": 1792586406268,
       "tag": "0029_contacts_search",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1792587024141,
+      "tag": "0030_calendar_event_privacy",
+      "breakpoints": true
     }
   ]
 }

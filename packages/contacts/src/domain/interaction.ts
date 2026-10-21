@@ -1,5 +1,7 @@
+import type { Attendee } from "@avazal/schema/calendar";
 import type { Interaction } from "@avazal/schema/contacts";
-import { normalizeAddress } from "./eligibility";
+import type { ObservedInteraction } from "./derive-contact";
+import { domainOf, normalizeAddress } from "./eligibility";
 
 export interface ThreadMessage {
   readonly at: Date;
@@ -58,4 +60,62 @@ export const threadInteractions = (
       { _tag: "Replied", address: from, latencyMinutes, ...base },
     ];
   });
+};
+
+export interface Meeting {
+  readonly at: Date;
+  readonly attendees: readonly Attendee[];
+  readonly id: string;
+  readonly organizer: string | null;
+  readonly private: boolean;
+}
+
+const MAX_ATTENDEES = 20;
+const ROOM_DOMAIN = "resource.calendar.google.com";
+
+const accepted = (meeting: Meeting, owners: ReadonlySet<string>) => {
+  const self = meeting.attendees.find(
+    (attendee) => attendee.self || owners.has(normalizeAddress(attendee.email))
+  );
+  return self
+    ? self.responseStatus === "accepted"
+    : owners.has(normalizeAddress(meeting.organizer ?? ""));
+};
+
+/* Attendees of meetings the user accepted. Private events, rooms and
+   meetings with more than 20 attendees add nothing. */
+export const meetingInteractions = (
+  meetings: readonly Meeting[],
+  ownerAddresses: readonly string[]
+): readonly ObservedInteraction[] => {
+  const owners = new Set(ownerAddresses.map(normalizeAddress));
+  return meetings
+    .filter(
+      (meeting) =>
+        !meeting.private &&
+        meeting.attendees.length <= MAX_ATTENDEES &&
+        accepted(meeting, owners)
+    )
+    .flatMap((meeting) =>
+      meeting.attendees.flatMap((attendee) => {
+        const address = normalizeAddress(attendee.email);
+        return attendee.self ||
+          owners.has(address) ||
+          attendee.responseStatus === "declined" ||
+          domainOf(address).endsWith(ROOM_DOMAIN)
+          ? []
+          : [
+              {
+                interaction: {
+                  _tag: "Met",
+                  at: meeting.at,
+                  address,
+                  sourceId: meeting.id,
+                } as const,
+                displayName: attendee.name,
+                bulk: false,
+              },
+            ];
+      })
+    );
 };

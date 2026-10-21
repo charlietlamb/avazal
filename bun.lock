@@ -164,6 +164,7 @@
       "name": "@avazal/calendar",
       "version": "0.0.0",
       "dependencies": {
+        "@avazal/contacts": "workspace:*",
         "@avazal/db": "workspace:*",
         "@avazal/google-sync": "workspace:*",
         "@avazal/ids": "workspace:*",

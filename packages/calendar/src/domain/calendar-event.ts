@@ -23,6 +23,7 @@ export const GoogleEvent = Schema.Struct({
   start: Schema.optional(WireTime),
   end: Schema.optional(WireTime),
   transparency: Schema.optional(Schema.String),
+  visibility: Schema.optional(Schema.String),
   eventType: Schema.optional(Schema.String),
   recurringEventId: Schema.optional(Schema.String),
   hangoutLink: Schema.optional(Schema.String),
@@ -73,6 +74,7 @@ export interface CalendarEvent {
   readonly kind: EventKind;
   readonly meetingLink: string | null;
   readonly organizer: string | null;
+  readonly private: boolean;
   readonly recurringEventId: string | null;
   readonly status: EventStatus;
   readonly time: EventTime;
@@ -94,6 +96,8 @@ const RESPONSES: ReadonlySet<string> = new Set([
   "tentative",
   "accepted",
 ]);
+
+const PRIVATE: ReadonlySet<string> = new Set(["private", "confidential"]);
 
 const kindOf = (event: GoogleEvent, holdId: string | null): EventKind => {
   if (holdId !== null) {
@@ -160,6 +164,7 @@ export const changeOf = (
       availability: event.transparency === "transparent" ? "free" : "busy",
       holdId,
       organizer: event.organizer?.email ?? null,
+      private: PRIVATE.has(event.visibility ?? ""),
       recurringEventId: event.recurringEventId ?? null,
       meetingLink: meetingLinkOf(event),
       updated,

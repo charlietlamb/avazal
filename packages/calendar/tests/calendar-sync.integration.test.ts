@@ -9,7 +9,12 @@ import { asc, eq } from "drizzle-orm";
 import { Effect, type Layer, TestClock } from "effect";
 import { Calendars } from "../src/repositories/calendars";
 import { CalendarSync } from "../src/services/calendar-sync";
-import { CalendarHarness, connectAccount, enqueued } from "./calendar-harness";
+import {
+  CalendarHarness,
+  connectAccount,
+  contactJobs,
+  enqueued,
+} from "./calendar-harness";
 
 const NOW = Date.parse("2026-04-15T12:00:00Z");
 
@@ -102,6 +107,20 @@ describe("CalendarSync over the Google fake", () => {
         endDate: "2026-03-30",
         startsAt: null,
       });
+    })
+  );
+
+  test(
+    "a sync that stores events queues the meeting projection",
+    Effect.gen(function* () {
+      const { accountId } = yield* connectAccount("cal-meetings");
+      yield* seed;
+      contactJobs.length = 0;
+      yield* (yield* CalendarSync).backfill(accountId);
+
+      expect(
+        contactJobs.map((job) => ({ tag: job._tag, accountId: job.accountId }))
+      ).toContainEqual({ tag: "ProjectMeetings", accountId });
     })
   );
 

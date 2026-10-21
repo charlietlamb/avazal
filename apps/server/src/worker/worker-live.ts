@@ -84,6 +84,7 @@ export const MailWorkerLive = Layer.scopedDiscard(
               ),
           ProjectContacts: contacts.handle,
           BackfillContacts: contacts.handle,
+          ProjectMeetings: contacts.handle,
         }).pipe(
           Effect.annotateLogs({
             group: groupOfJob(job),

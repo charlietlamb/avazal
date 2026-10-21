@@ -29,6 +29,8 @@ export const ContactReadyMessages = Layer.effectContext(
           projection
             .backfill(accountId)
             .pipe(Effect.zipRight(ready.backfillCompleted(accountId))),
+        ProjectMeetings: ({ accountId }) =>
+          projection.recordMeetings(accountId),
       }).pipe(Effect.withSpan("ContactJobHandler.handle"));
     const dispatch = (job: ContactJob) =>
       jobs
