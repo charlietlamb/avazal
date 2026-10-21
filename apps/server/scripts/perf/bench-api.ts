@@ -66,12 +66,22 @@ const schedulingSuggest = Effect.gen(function* () {
 
 const SCENARIOS = { "scheduling-suggest": schedulingSuggest } as const;
 
+const DELEGATED: Record<string, string> = {
+  "contacts-search": "bench:contacts-search",
+};
+
 const name = process.argv[2] as keyof typeof SCENARIOS | undefined;
+const delegated = name ? DELEGATED[name] : undefined;
+if (name && delegated) {
+  const child = Bun.spawnSync(["bun", "run", delegated], {
+    stdio: ["inherit", "inherit", "inherit"],
+  });
+  process.exit(child.exitCode);
+}
 const scenario = name ? SCENARIOS[name] : undefined;
 if (!scenario) {
-  console.error(
-    `usage: bun run bench:api <${Object.keys(SCENARIOS).join("|")}>`
-  );
+  const names = [...Object.keys(SCENARIOS), ...Object.keys(DELEGATED)];
+  console.error(`usage: bun run bench:api <${names.join("|")}>`);
   process.exit(2);
 }
 const result = await Effect.runPromise(

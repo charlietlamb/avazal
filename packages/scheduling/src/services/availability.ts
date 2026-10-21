@@ -3,6 +3,7 @@ import {
   CalendarProvider,
 } from "@avazal/calendar/calendar-provider";
 import { Database } from "@avazal/db/client";
+import { hasCapability } from "@avazal/schema/deliverability";
 import type {
   Interval,
   SlotRequest,
@@ -80,12 +81,14 @@ export const AvailabilityLive = Layer.effect(
             accounts.flatMap(({ email }) => (email ? [email] : []))
           );
           const checked = yield* coworkerBusy(
-            Option.fromNullable(accounts[0]?.id),
+            Option.fromNullable(
+              accounts.find(({ scope }) => hasCapability(scope, "calendar"))?.id
+            ),
             coworkers,
             request.window
           );
           const busy = [
-            ...local.flatMap((source) => busyOf(source, rules.timeZone) ?? []),
+            ...local.flatMap((source) => busyOf(source) ?? []),
             ...coworkers.flatMap((address) => hard(checked.get(address) ?? [])),
           ];
           const { slots, rejected } = findFreeSlots({

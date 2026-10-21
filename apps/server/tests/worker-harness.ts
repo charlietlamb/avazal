@@ -71,6 +71,7 @@ import {
   NoCalendarTimeZone,
   PreferencesLive,
 } from "@avazal/scheduling/preferences";
+import { scopesFor } from "@avazal/schema/deliverability";
 import { browserSession, signUp } from "@avazal/testing/auth-session";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { FetchHttpClient } from "@effect/platform";
@@ -347,12 +348,17 @@ export const connectWithCalendar = (slug: string) =>
   Effect.gen(function* () {
     const connected = yield* connectWithSession(slug);
     const db = yield* Database;
-    yield* Effect.promise(() =>
-      db
-        .update(mailAccount)
-        .set({ status: "Live" })
-        .where(eq(mailAccount.id, connected.accountId))
-    );
+    yield* Effect.promise(async () => {
+      const mine = eq(mailAccount.id, connected.accountId);
+      const [row] = await db
+        .select({ scope: mailAccount.scope })
+        .from(mailAccount)
+        .where(mine);
+      const scope = [row?.scope, ...scopesFor(["calendar"])]
+        .filter(Boolean)
+        .join(" ");
+      await db.update(mailAccount).set({ status: "Live", scope }).where(mine);
+    });
     yield* (yield* CalendarSync).backfill(connected.accountId);
     return connected;
   });

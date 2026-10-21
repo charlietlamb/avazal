@@ -11,7 +11,7 @@ import {
   type EventTime,
 } from "@avazal/schema/calendar";
 import type { Interval } from "@avazal/schema/scheduling";
-import { and, eq, gt, gte, lt, lte, or } from "drizzle-orm";
+import { and, eq, gt, gte, lt, lte, ne, or } from "drizzle-orm";
 import { Schema } from "effect";
 import type { CalendarBusySource } from "./domain/busy";
 
@@ -19,14 +19,23 @@ type Db = typeof Database.Service;
 
 const DAY_MS = 86_400_000;
 const isEventKind = Schema.is(EventKind);
+const connected = ne(mailAccount.status, "Disconnected");
 const isoDate = (millis: number) => new Date(millis).toISOString().slice(0, 10);
 
 export const readOwnAccounts = (db: Db, userId: string) =>
   db
-    .select({ id: mailAccount.id, email: mailAccount.email })
+    .select({
+      id: mailAccount.id,
+      email: mailAccount.email,
+      scope: mailAccount.scope,
+    })
     .from(mailAccount)
     .where(
-      and(eq(mailAccount.userId, userId), eq(mailAccount.provider, "gmail"))
+      and(
+        eq(mailAccount.userId, userId),
+        eq(mailAccount.provider, "gmail"),
+        connected
+      )
     );
 
 const timeOf = (row: {
@@ -69,6 +78,7 @@ export const readLocalBusy = (
       kind: calendarEvent.kind,
       availability: calendarEvent.availability,
       attendees: calendarEvent.attendees,
+      calendarTimeZone: calendarCalendar.timeZone,
     })
     .from(calendarEvent)
     .innerJoin(
@@ -79,6 +89,7 @@ export const readLocalBusy = (
     .where(
       and(
         eq(mailAccount.userId, userId),
+        connected,
         eq(calendarCalendar.selected, true),
         or(
           and(
@@ -105,6 +116,7 @@ export const readLocalBusy = (
                 ),
                 kind: isEventKind(row.kind) ? row.kind : "default",
                 time,
+                timeZone: row.calendarTimeZone,
               },
             ]
           : [];
