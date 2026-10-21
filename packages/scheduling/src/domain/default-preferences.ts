@@ -1,9 +1,9 @@
 import type { SchedulingPreferences } from "@avazal/schema/scheduling";
 import { TimeZone } from "@avazal/schema/scheduling";
-import { Option, Schema } from "effect";
+import { Option } from "effect";
 import { DEFAULT_WORKING_HOURS } from "./weekly-range";
 
-const UTC = Schema.decodeSync(TimeZone)("UTC");
+export const UTC = TimeZone.make("UTC");
 
 export const defaultPreferences = (
   timeZone: TimeZone
@@ -21,7 +21,4 @@ export const fallbackTimeZone = (
   calendar: Option.Option<TimeZone>,
   browser: Option.Option<TimeZone>
 ): TimeZone =>
-  Option.getOrElse(
-    Option.orElse(calendar, () => browser),
-    () => UTC
-  );
+  Option.firstSomeOf([calendar, browser]).pipe(Option.getOrElse(() => UTC));

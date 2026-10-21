@@ -10,7 +10,7 @@ export function usePermissionResult() {
     if (error === undefined) {
       return;
     }
-    presentToast(permissionToast(error));
+    presentToast(permissionToast(error, "postmaster"));
     navigate({ to: ".", search: {}, replace: true });
   }, [error, navigate]);
 }

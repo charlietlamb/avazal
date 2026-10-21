@@ -1,10 +1,14 @@
-import type { TimeZone, Weekday, WeeklyRange } from "@avazal/schema/scheduling";
+import {
+  type TimeZone,
+  type Weekday,
+  WeeklyRange,
+} from "@avazal/schema/scheduling";
+import { Either, Option, ParseResult, Schema } from "effect";
 
 const HOUR = 60;
 const DAY_END = 24 * HOUR;
 const NEW_RANGE_MINUTES = HOUR;
-
-const RANGE_PROBLEM = "End time must be after the start time";
+const FIRST_RANGE = { start: 9 * HOUR, end: 17 * HOUR };
 
 const pad = (value: number) => String(value).padStart(2, "0");
 
@@ -24,15 +28,17 @@ export const rangesOn = (ranges: readonly WeeklyRange[], day: Weekday) =>
 
 export const addRange = (
   ranges: readonly WeeklyRange[],
-  day: Weekday,
-  first = { start: 9 * HOUR, end: 17 * HOUR }
+  day: Weekday
 ): readonly WeeklyRange[] => {
   const last = rangesOn(ranges, day).at(-1)?.range;
-  const start = last
-    ? Math.min(last.end, DAY_END - NEW_RANGE_MINUTES)
-    : first.start;
-  const end = last ? Math.min(start + NEW_RANGE_MINUTES, DAY_END) : first.end;
-  return [...ranges, { day, start, end } as WeeklyRange];
+  if (!last) {
+    return [...ranges, { day, ...FIRST_RANGE }];
+  }
+  const start = Math.min(last.end, DAY_END - NEW_RANGE_MINUTES);
+  return [
+    ...ranges,
+    { day, start, end: Math.min(start + NEW_RANGE_MINUTES, DAY_END) },
+  ];
 };
 
 export const updateRange = (
@@ -40,19 +46,23 @@ export const updateRange = (
   index: number,
   change: Partial<Pick<WeeklyRange, "start" | "end">>
 ): readonly WeeklyRange[] =>
-  ranges.map((range, at) =>
-    at === index ? ({ ...range, ...change } as WeeklyRange) : range
-  );
+  ranges.map((range, at) => (at === index ? { ...range, ...change } : range));
 
 export const removeRange = (
   ranges: readonly WeeklyRange[],
   index: number
 ): readonly WeeklyRange[] => ranges.filter((_, at) => at !== index);
 
-export const rangeProblem = (range: Pick<WeeklyRange, "start" | "end">) =>
-  range.end > range.start ? null : RANGE_PROBLEM;
+const validateRange = Schema.validateEither(WeeklyRange);
 
-const DAY_MINUTES = 24 * HOUR;
+export const rangeProblem = (range: WeeklyRange) =>
+  Either.getLeft(validateRange(range)).pipe(
+    Option.flatMap((error) =>
+      Option.fromNullable(ParseResult.ArrayFormatter.formatErrorSync(error)[0])
+    ),
+    Option.map((issue) => issue.message),
+    Option.getOrNull
+  );
 
 const unit = (count: number, name: string) =>
   `${count} ${name}${count === 1 || name !== "day" ? "" : "s"}`;
@@ -61,8 +71,8 @@ export const durationLabel = (minutes: number) => {
   if (minutes === 0) {
     return "None";
   }
-  if (minutes >= DAY_MINUTES && minutes % DAY_MINUTES === 0) {
-    return unit(minutes / DAY_MINUTES, "day");
+  if (minutes >= DAY_END && minutes % DAY_END === 0) {
+    return unit(minutes / DAY_END, "day");
   }
   const hours = Math.floor(minutes / HOUR);
   const rest = minutes % HOUR;

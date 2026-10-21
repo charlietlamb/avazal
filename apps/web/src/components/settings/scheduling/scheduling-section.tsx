@@ -1,13 +1,14 @@
-import { defaultPreferences } from "@avazal/scheduling/default-preferences";
-import { TimeZone } from "@avazal/schema/scheduling";
+import {
+  defaultPreferences,
+  UTC,
+} from "@avazal/scheduling/default-preferences";
 import { useQuery } from "@tanstack/react-query";
-import { Schema } from "effect";
 import { SchedulingForm } from "@/components/settings/scheduling/scheduling-form";
 import { SettingsQueryState } from "@/components/settings/settings-query-state";
 import { SettingsSection } from "@/components/settings/settings-section";
 import { schedulingPreferencesQuery } from "@/settings/settings-queries";
 
-const PLACEHOLDER = defaultPreferences(Schema.decodeSync(TimeZone)("UTC"));
+const PLACEHOLDER = defaultPreferences(UTC);
 
 export function SchedulingSection() {
   const query = useQuery(schedulingPreferencesQuery);

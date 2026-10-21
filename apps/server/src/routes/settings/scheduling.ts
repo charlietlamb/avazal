@@ -6,7 +6,7 @@ import type {
 } from "@avazal/schema/scheduling";
 import { Effect, Option } from "effect";
 
-export const schedulingPreferences = ({
+export const getSchedulingPreferences = ({
   urlParams,
 }: {
   readonly urlParams: { readonly timeZone?: TimeZone };
