@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 import { CalendarDate } from "./calendar";
-import { ProposedSlot } from "./mail-ai";
+import { MeetingAcceptance, ProposedSlot } from "./mail-ai";
 import { TimeZone, Weekday } from "./scheduling";
 
 export const MeetingRequest = Schema.Struct({
@@ -13,6 +13,12 @@ export const MeetingRequest = Schema.Struct({
 });
 export type MeetingRequest = typeof MeetingRequest.Type;
 
+export const StoredAcceptance = Schema.Struct({
+  ...MeetingAcceptance.fields,
+  request: MeetingRequest,
+});
+export type StoredAcceptance = typeof StoredAcceptance.Type;
+
 export const ProposedSlots = Schema.Struct({
   request: MeetingRequest,
   slots: Schema.Array(ProposedSlot),
@@ -20,3 +26,18 @@ export const ProposedSlots = Schema.Struct({
   computedAt: Schema.Date,
 });
 export type ProposedSlots = typeof ProposedSlots.Type;
+
+export const SlotReply = Schema.Struct({
+  kind: Schema.Literal("accepted", "counter", "declined", "unclear"),
+  slotId: Schema.NullOr(Schema.String),
+  request: Schema.NullOr(MeetingRequest),
+});
+export type SlotReply = typeof SlotReply.Type;
+
+export const Acceptance = Schema.Union(
+  Schema.TaggedStruct("Accepted", { slotId: Schema.String }),
+  Schema.TaggedStruct("CounterProposed", { request: MeetingRequest }),
+  Schema.TaggedStruct("Declined", {}),
+  Schema.TaggedStruct("Unclear", {})
+);
+export type Acceptance = typeof Acceptance.Type;

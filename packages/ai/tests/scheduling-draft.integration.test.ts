@@ -4,6 +4,7 @@ import {
   calendarCalendar,
   calendarEvent,
   mailAccount,
+  mailDraft,
 } from "@avazal/db/schema";
 import { ReadyMessagesNoop } from "@avazal/mail/ready-messages";
 import { Holds } from "@avazal/scheduling/holds";
@@ -72,6 +73,33 @@ const askToMeet = (seeded: SeededThread, id: string) =>
     );
     model.scriptMeeting({ _tag: "Object", value: meetingRequest() });
     return yield* classifyAndDraft(seeded.accountId, `mmsg_${id}`);
+  });
+
+const markSent = (seeded: SeededThread) =>
+  Effect.flatMap(Database, (db) =>
+    Effect.promise(() =>
+      db
+        .update(mailDraft)
+        .set({ status: { _tag: "Sent", edited: false }, statusTag: "Sent" })
+        .where(eq(mailDraft.threadId, seeded.threadId))
+    )
+  );
+
+const answerTimes = (
+  seeded: SeededThread,
+  id: string,
+  text: string,
+  reply: unknown
+) =>
+  Effect.gen(function* () {
+    yield* grantCalendar(seeded);
+    yield* askToMeet(seeded, `${id}-m2`);
+    const offered = (yield* draftOf(seeded))?.proposedSlots?.slots ?? [];
+    yield* markSent(seeded);
+    yield* deliverReply(seeded, `${id}-m3`, text, 0);
+    model.scriptAcceptance({ _tag: "Object", value: reply });
+    yield* classifyAndDraft(seeded.accountId, `mmsg_${id}-m3`);
+    return { offered, draft: yield* draftOf(seeded) };
   });
 
 const bodyOf = (draft: Effect.Effect.Success<ReturnType<typeof draftOf>>) =>
@@ -177,6 +205,87 @@ it.live(pipelineHarness(ReadyMessagesNoop), 60_000)(
           first.label,
         ]);
         expect(yield* checks.recheck(seeded.accountId)).toBe(0);
+      })
+    );
+
+    it.effect(
+      "Thursday works! on the sent times records who picked which slot",
+      () =>
+        Effect.gen(function* () {
+          const seeded = yield* seedKnownThread("schedule-accept");
+          const prompts = model.acceptancePrompts().length;
+          const scripted = (slot: { readonly start: Date }) => ({
+            kind: "accepted",
+            slotId: slot.start.toISOString(),
+            request: null,
+          });
+          const first = yield* seedKnownThread("schedule-accept-probe");
+          yield* grantCalendar(first);
+          yield* askToMeet(first, "schedule-accept-probe-m2");
+          const probe = (yield* draftOf(first))?.proposedSlots?.slots ?? [];
+          const picked = probe[1] ?? probe[0];
+          expect(picked).toBeDefined();
+          if (!picked) {
+            return;
+          }
+          const { draft } = yield* answerTimes(
+            seeded,
+            "schedule-accept",
+            "Thursday works!",
+            scripted(picked)
+          );
+          expect(model.acceptancePrompts().length).toBe(prompts + 1);
+          expect(draft?.acceptance?.slot.start).toEqual(picked.start);
+          expect(draft?.acceptance?.by).toBe("Maya Chen");
+          expect(draft?.acceptance?.attendees).toContain("maya@fund.example");
+          expect(draft?.acceptance?.conflict).toBe(false);
+          expect(draft?.proposedSlots).toBeNull();
+        })
+    );
+
+    it.effect("a counter proposal offers new times for the new request", () =>
+      Effect.gen(function* () {
+        const seeded = yield* seedKnownThread("schedule-counter");
+        const counter = { ...meetingRequest(), durationMinutes: 45 };
+        const { draft } = yield* answerTimes(
+          seeded,
+          "schedule-counter",
+          "Neither works, how about Friday?",
+          { kind: "counter", slotId: null, request: counter }
+        );
+        expect(draft?.acceptance).toBeNull();
+        expect(draft?.proposedSlots?.request.durationMinutes).toBe(45);
+        const slots = draft?.proposedSlots?.slots ?? [];
+        expect(slots.length).toBeGreaterThan(0);
+        for (const slot of slots) {
+          expect(slot.end.getTime() - slot.start.getTime()).toBe(45 * 60_000);
+        }
+      })
+    );
+
+    it.effect("a declined reply records nothing and offers no times", () =>
+      Effect.gen(function* () {
+        const seeded = yield* seedKnownThread("schedule-declined");
+        const { draft } = yield* answerTimes(
+          seeded,
+          "schedule-declined",
+          "None of these work, sorry",
+          { kind: "declined", slotId: null, request: null }
+        );
+        expect(draft?.acceptance).toBeNull();
+        expect(draft?.proposedSlots).toBeNull();
+      })
+    );
+
+    it.effect("a reply on a thread with no sent times is not classified", () =>
+      Effect.gen(function* () {
+        const seeded = yield* seedKnownThread("schedule-unsent");
+        yield* grantCalendar(seeded);
+        yield* askToMeet(seeded, "schedule-unsent-m2");
+        const prompts = model.acceptancePrompts().length;
+        yield* deliverReply(seeded, "schedule-unsent-m3", "Thursday works!");
+        yield* classifyAndDraft(seeded.accountId, "mmsg_schedule-unsent-m3");
+        expect(model.acceptancePrompts().length).toBe(prompts);
       })
     );
   }

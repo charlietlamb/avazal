@@ -33,6 +33,7 @@ export const readyDraft = (key: string, input: DraftInput): ThreadDraft => ({
   signature: SIGNATURE,
   recipients: recipients(input),
   attachments: [],
+  acceptance: null,
   times: input.times ?? null,
 });
 
@@ -52,6 +53,7 @@ export const staleDraft = (
   signature: SIGNATURE,
   recipients: recipients(input),
   attachments: [],
+  acceptance: null,
   times: null,
 });
 
@@ -63,6 +65,7 @@ export const failedDraft = (key: string, to: string): ThreadDraft => ({
   signature: SIGNATURE,
   recipients: { to: [to], cc: [] },
   attachments: [],
+  acceptance: null,
   times: null,
 });
 
@@ -74,5 +77,6 @@ export const sentDraft = (key: string, to: string): ThreadDraft => ({
   signature: SIGNATURE,
   recipients: { to: [to], cc: [] },
   attachments: [],
+  acceptance: null,
   times: null,
 });

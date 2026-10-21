@@ -13,6 +13,7 @@ import {
   type FakeEvent,
   type FakeEventInput,
   type FakeEventTime,
+  type FakeInvite,
   insertEvent,
   makeCalendarState,
   notifyCalendar,
@@ -63,6 +64,7 @@ export interface FakeGoogleCalendar {
   ) => Effect.Effect<FakeEvent | undefined>;
   readonly flushNotifications: () => Effect.Effect<void>;
   readonly invalidateTokens: () => Effect.Effect<void>;
+  readonly invites: () => Effect.Effect<readonly FakeInvite[]>;
   readonly moveEvent: (
     calendarId: string,
     eventId: string,
@@ -305,6 +307,7 @@ export const makeGmailFake = (emailAddress: string, port = 0) =>
           Effect.sync(() => {
             calendar.epoch += 1;
           }),
+        invites: () => Effect.sync(() => [...calendar.invites]),
         notify: (calendarId) =>
           Effect.map(Clock.currentTimeMillis, (millis) =>
             notifyCalendar(calendar, calendarId, millis)

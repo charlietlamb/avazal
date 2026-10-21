@@ -26,6 +26,7 @@ export const mailDraft = pgTable(
     editedBody: text("edited_body"),
     attachments: jsonb("attachments").notNull().default(sql`'[]'::jsonb`),
     proposedSlots: jsonb("proposed_slots"),
+    acceptance: jsonb("acceptance"),
     model: text("model").notNull(),
     inputTokens: integer("input_tokens").notNull().default(0),
     outputTokens: integer("output_tokens").notNull().default(0),

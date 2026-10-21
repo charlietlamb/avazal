@@ -226,12 +226,36 @@ export const makeGoogleCalendar = Effect.gen(function* () {
         ),
         Effect.withSpan("CalendarProvider.event")
       ),
-    patchEvent: (accountId, calendarId, event, changes) =>
+    patchEvent: (
+      accountId,
+      calendarId,
+      event,
+      { attendees, conference, sendUpdates, ...changes }
+    ) =>
       authorized(
         accountId,
         HttpClientRequest.patch(eventUrl(calendarId, event.id)).pipe(
           HttpClientRequest.setHeader("If-Match", event.etag),
-          HttpClientRequest.bodyUnsafeJson(changes)
+          HttpClientRequest.setUrlParams({
+            ...(sendUpdates ? { sendUpdates } : {}),
+            ...(conference ? { conferenceDataVersion: "1" } : {}),
+          }),
+          HttpClientRequest.bodyUnsafeJson({
+            ...changes,
+            ...(attendees
+              ? { attendees: attendees.map((email) => ({ email })) }
+              : {}),
+            ...(conference
+              ? {
+                  conferenceData: {
+                    createRequest: {
+                      requestId: event.id,
+                      conferenceSolutionKey: { type: "hangoutsMeet" },
+                    },
+                  },
+                }
+              : {}),
+          })
         )
       ).pipe(
         Effect.flatMap(

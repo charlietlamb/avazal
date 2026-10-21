@@ -1,15 +1,19 @@
+import { connectAccount } from "@avazal/calendar/calendar-harness";
 import { Database } from "@avazal/db/client";
 import {
+  calendarCalendar,
   mailAccount,
   mailDraft,
   mailMessage,
   mailThread,
 } from "@avazal/db/schema";
+import { GmailFake } from "@avazal/gmail-fake";
 import { CalendarDate } from "@avazal/schema/calendar";
+import { scopesFor } from "@avazal/schema/deliverability";
 import type { ProposedSlot } from "@avazal/schema/mail-ai";
 import { ProposedSlots } from "@avazal/schema/meeting";
 import { eq } from "drizzle-orm";
-import { Effect, Schema } from "effect";
+import { Effect, Schema, TestClock } from "effect";
 
 export const HOLD_SUBJECT = "Intro call";
 
@@ -93,3 +97,40 @@ export const seedHoldDraft = ({
       return draftId;
     })
   );
+
+export const seedCalendarDraft = (
+  slug: string,
+  now: number,
+  slots: readonly ProposedSlot[]
+) =>
+  Effect.gen(function* () {
+    yield* TestClock.setTime(now);
+    const { accountId, organizationId, userId } = yield* connectAccount(slug);
+    const calendarId = (yield* GmailFake).emailAddress;
+    const db = yield* Database;
+    const at = new Date(now);
+    yield* Effect.promise(async () => {
+      await db
+        .update(mailAccount)
+        .set({ scope: scopesFor(["calendar"]).join(" ") })
+        .where(eq(mailAccount.id, accountId));
+      await db.insert(calendarCalendar).values({
+        id: `ccal_${slug}`,
+        organizationId,
+        accountId,
+        googleId: calendarId,
+        summary: "Primary",
+        primary: true,
+        timeZone: "UTC",
+        updatedAt: at,
+      });
+    });
+    const draftId = yield* seedHoldDraft({
+      accountId,
+      at,
+      slots,
+      slug,
+      toAddress: calendarId,
+    });
+    return { accountId, calendarId, draftId, userId };
+  });

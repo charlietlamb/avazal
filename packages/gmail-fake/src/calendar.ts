@@ -61,12 +61,18 @@ interface Listing {
   readonly upTo: number;
 }
 
+export interface FakeInvite {
+  readonly attendees: readonly string[];
+  readonly eventId: string;
+}
+
 export interface CalendarState {
   readonly calendars: Map<string, FakeCalendar>;
   readonly channels: Map<string, Channel>;
   delivery: Promise<unknown>;
   epoch: number;
   readonly events: Map<string, FakeEvent>;
+  readonly invites: FakeInvite[];
   readonly listings: Map<string, Listing>;
   nextId: number;
   readonly owner: string;
@@ -81,6 +87,7 @@ export const makeCalendarState = (owner: string): CalendarState => ({
   delivery: Promise.resolve(),
   epoch: 0,
   events: new Map(),
+  invites: [],
   listings: new Map(),
   nextId: 0,
   owner,
@@ -536,6 +543,7 @@ const patch = async (
   state: CalendarState,
   event: FakeEvent,
   request: Request,
+  url: URL,
   now: number
 ) => {
   const expected = request.headers.get("if-match");
@@ -545,8 +553,20 @@ const patch = async (
       location: "If-Match",
     });
   }
-  const { conferenceData: _, ...changes } = (await request.json()) as Incoming;
-  const updated = updateEvent(state, event.id, changes, now) ?? event;
+  const { conferenceData, ...changes } = (await request.json()) as Incoming;
+  const updated =
+    updateEvent(
+      state,
+      event.id,
+      { ...changes, ...meetLink({ conferenceData }, event.id) },
+      now
+    ) ?? event;
+  if (url.searchParams.get("sendUpdates") === "all") {
+    state.invites.push({
+      eventId: event.id,
+      attendees: (updated.attendees ?? []).map(({ email }) => email),
+    });
+  }
   return Response.json(
     resource(state.owner, occurrences(updated, false)[0] as Occurrence)
   );
@@ -659,7 +679,7 @@ export const handleCalendar = (
     );
   }
   if (method === "PATCH") {
-    return patch(state, event, request, now);
+    return patch(state, event, request, url, now);
   }
   if (method === "DELETE") {
     return remove(state, event, request, now);

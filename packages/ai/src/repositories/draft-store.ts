@@ -23,6 +23,7 @@ import {
   type GeneratedWrite,
   ownedDraft,
   type StoredDraft,
+  writeAcceptance,
   writeGenerated,
 } from "./draft-rows";
 import { readSettings, writeSettings } from "./draft-settings";
@@ -59,6 +60,9 @@ export interface DraftStoreShape {
     now: Date
   ) => Effect.Effect<boolean>;
   readonly settings: (userId: string) => Effect.Effect<AiSettings>;
+  readonly writeAcceptance: (
+    write: Parameters<typeof writeAcceptance>[1]
+  ) => Effect.Effect<void>;
   readonly writeGenerated: (write: GeneratedWrite) => Effect.Effect<boolean>;
   readonly writeSettings: (
     userId: string,
@@ -101,6 +105,10 @@ export const DraftStoreLive = Layer.effect(
         query("ownerReplies", () =>
           ownerReplies(db, accountId, excludeThreadId)
         ).pipe(Effect.annotateLogs({ accountId })),
+      writeAcceptance: (write) =>
+        query("writeAcceptance", () => writeAcceptance(db, write)).pipe(
+          Effect.annotateLogs({ draftId: write.draft.id })
+        ),
       writeGenerated: (write) =>
         query("writeGenerated", () => writeGenerated(db, write)).pipe(
           Effect.annotateLogs({

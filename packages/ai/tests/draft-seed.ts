@@ -84,7 +84,12 @@ export const seedKnownThread = (
     } satisfies SeededThread;
   });
 
-export const deliverReply = (seeded: SeededThread, id: string, text: string) =>
+export const deliverReply = (
+  seeded: SeededThread,
+  id: string,
+  text: string,
+  minutesAgo = 5
+) =>
   deliver(seeded.accountId, {
     id,
     threadId: seeded.threadId.replace("mthr_", ""),
@@ -93,7 +98,7 @@ export const deliverReply = (seeded: SeededThread, id: string, text: string) =>
     headers: { "message-id": `<${id}@fund.example>` },
     subject: "Re: Term sheet",
     text,
-    minutesAgo: 5,
+    minutesAgo,
   });
 
 export const classifyMessage = (accountId: MailAccountId, messageId: string) =>

@@ -35,6 +35,9 @@ export interface WrittenEvent {
 }
 
 export interface EventChanges {
+  readonly attendees?: readonly string[];
+  readonly conference?: boolean;
+  readonly sendUpdates?: "all";
   readonly summary?: string;
   readonly transparency?: Transparency;
 }
