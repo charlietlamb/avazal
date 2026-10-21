@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
-import { contact, contactEmail } from "@avazal/db/schema";
+import { contact, contactEmail, mailMessage } from "@avazal/db/schema";
 import { it } from "@avazal/testing/effect-test";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { eq } from "drizzle-orm";
@@ -268,6 +268,66 @@ it.live(Harness, 60_000)("ContactProjection", (it) => {
         threadCount: 4,
         pinned: true,
       });
+    })
+  );
+  it.effect("ignores unsent drafts", () =>
+    Effect.gen(function* () {
+      yield* TestClock.setTime(NOW.getTime());
+      const box = yield* seedMailbox("drafts", "olive@acme.test");
+      const ids = yield* seedMail(box, [
+        {
+          id: "d1",
+          thread: "da",
+          from: OLIVE,
+          to: "Dee <dee@draft.example>",
+          hoursAgo: 1,
+          labels: ["DRAFT"],
+        },
+      ]);
+      yield* (yield* ContactProjection).recordFromMessages(box.accountId, ids);
+
+      expect(yield* contactsOf(box.userId)).toEqual([]);
+    })
+  );
+
+  it.effect("refreshes interactions when a message is resynced", () =>
+    Effect.gen(function* () {
+      yield* TestClock.setTime(NOW.getTime());
+      const db = yield* Database;
+      const box = yield* seedMailbox("resync", "olive@acme.test");
+      const ids = yield* conversation(box, "r");
+      const projection = yield* ContactProjection;
+      yield* projection.recordFromMessages(box.accountId, ids);
+      const moved = new Date(NOW.getTime() - 14 * 3_600_000);
+      yield* Effect.promise(() =>
+        db
+          .update(mailMessage)
+          .set({ internalDate: moved })
+          .where(eq(mailMessage.id, `mmsg_${box.accountId}_r6`))
+      );
+      yield* projection.recordFromMessages(box.accountId, [
+        `mmsg_${box.accountId}_r6`,
+      ]);
+      const [maya] = yield* contactsOf(box.userId);
+
+      expect(maya?.lastEmailedAt).toEqual(moved);
+    })
+  );
+
+  it.effect("backfills the mailbox on the first projection", () =>
+    Effect.gen(function* () {
+      yield* TestClock.setTime(NOW.getTime());
+      const box = yield* seedMailbox("first", "olive@acme.test");
+      const ids = yield* conversation(box, "f");
+      yield* (yield* ContactProjection).recordFromMessages(
+        box.accountId,
+        ids.slice(-1)
+      );
+
+      expect((yield* contactsOf(box.userId)).map((row) => row.name)).toEqual([
+        "Maya Chen",
+        "Sam",
+      ]);
     })
   );
 });

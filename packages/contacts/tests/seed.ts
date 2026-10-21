@@ -52,6 +52,7 @@ export interface Mail {
   readonly headers?: Record<string, string>;
   readonly hoursAgo: number;
   readonly id: string;
+  readonly labels?: readonly string[];
   readonly thread: string;
   readonly to: string;
 }
@@ -85,7 +86,10 @@ export const seedMail = (box: Mailbox, mails: readonly Mail[]) =>
           toAddress: mail.to,
           ccAddress: mail.cc ?? "",
           headers: mail.headers ?? {},
-          providerLabels: mail.from.includes(box.email) ? ["SENT"] : ["INBOX"],
+          providerLabels: [
+            ...(mail.labels ??
+              (mail.from.includes(box.email) ? ["SENT"] : ["INBOX"])),
+          ],
           subject: mail.thread,
           snippet: "",
           internalDate: hoursAgo(mail.hoursAgo),

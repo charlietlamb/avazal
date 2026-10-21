@@ -30,19 +30,30 @@ export const ContactReadyMessages = Layer.effectContext(
             .backfill(accountId)
             .pipe(Effect.zipRight(ready.backfillCompleted(accountId))),
       }).pipe(Effect.withSpan("ContactJobHandler.handle"));
+    const dispatch = (job: ContactJob) =>
+      jobs
+        .enqueue(job)
+        .pipe(
+          Effect.catchAll((error) =>
+            Effect.logWarning("contact job not queued, running inline").pipe(
+              Effect.annotateLogs({ reason: error.reason, job: job._tag }),
+              Effect.zipRight(handle(job))
+            )
+          )
+        );
     return Context.make(
       ReadyMessages,
       ReadyMessages.of({
         ...ready,
         notify: (accountId, messageIds, priority) =>
-          jobs.enqueue({
+          dispatch({
             _tag: "ProjectContacts",
             accountId,
             messageIds,
             priority,
           }),
         backfillCompleted: (accountId) =>
-          jobs.enqueue({ _tag: "BackfillContacts", accountId }),
+          dispatch({ _tag: "BackfillContacts", accountId }),
       })
     ).pipe(Context.add(ContactJobHandler, ContactJobHandler.of({ handle })));
   })

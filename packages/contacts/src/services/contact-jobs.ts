@@ -1,4 +1,4 @@
-import { JobQueue } from "@avazal/jobs";
+import { JobQueue, type JobQueueError } from "@avazal/jobs";
 import { Context, Effect, Layer } from "effect";
 import {
   type ContactJob,
@@ -8,7 +8,7 @@ import {
 } from "../domain/jobs";
 
 export interface ContactJobsShape {
-  readonly enqueue: (job: ContactJob) => Effect.Effect<void>;
+  readonly enqueue: (job: ContactJob) => Effect.Effect<void, JobQueueError>;
 }
 
 export class ContactJobs extends Context.Tag("@avazal/contacts/ContactJobs")<
@@ -29,11 +29,6 @@ export const ContactJobsLive = Layer.effect(
             body: encodeContactJob(job),
           })
           .pipe(
-            Effect.catchAll((error) =>
-              Effect.logWarning("contact projection not queued").pipe(
-                Effect.annotateLogs({ reason: error.reason })
-              )
-            ),
             Effect.withSpan("ContactJobs.enqueue"),
             Effect.annotateLogs({ accountId: job.accountId, job: job._tag })
           ),

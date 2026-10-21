@@ -5,7 +5,7 @@ import {
   mailMessage,
 } from "@avazal/db/schema";
 import { parseAddress, parseAddressList } from "@avazal/schema/recipient";
-import { and, asc, eq, gt, inArray } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, sql } from "drizzle-orm";
 import type { ObservedInteraction } from "../domain/derive-contact";
 import type { ThreadMessage } from "../domain/interaction";
 
@@ -109,7 +109,8 @@ export const threadMail = async (
     .where(
       and(
         eq(mailMessage.accountId, accountId),
-        inArray(mailMessage.threadId, [...threadIds])
+        inArray(mailMessage.threadId, [...threadIds]),
+        sql`NOT ('DRAFT' = ANY(${mailMessage.providerLabels}))`
       )
     )
     .orderBy(asc(mailMessage.threadId), asc(mailMessage.internalDate));
@@ -155,6 +156,21 @@ export const insertInteractions = async (
           bulk,
         }))
       )
-      .onConflictDoNothing();
+      .onConflictDoUpdate({
+        target: [
+          contactInteraction.organizationId,
+          contactInteraction.userId,
+          contactInteraction.sourceId,
+          contactInteraction.kind,
+          contactInteraction.address,
+        ],
+        set: {
+          threadId: sql`excluded.thread_id`,
+          at: sql`excluded.at`,
+          latencyMinutes: sql`excluded.latency_minutes`,
+          displayName: sql`excluded.display_name`,
+          bulk: sql`excluded.bulk`,
+        },
+      });
   }
 };

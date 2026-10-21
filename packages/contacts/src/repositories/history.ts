@@ -1,6 +1,6 @@
-import { contactInteraction } from "@avazal/db/schema";
+import { contactInteraction, mailThread } from "@avazal/db/schema";
 import { Interaction } from "@avazal/schema/contacts";
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { Schema } from "effect";
 import type { ObservedInteraction } from "../domain/derive-contact";
 import type { Db, Owner } from "./interactions";
@@ -46,4 +46,24 @@ export const historyOf = async (
     }
   }
   return history;
+};
+
+export const accountHasHistory = async (
+  db: Db,
+  owner: Owner,
+  accountId: string
+) => {
+  const rows = await db
+    .select({ one: sql`1` })
+    .from(contactInteraction)
+    .innerJoin(mailThread, eq(mailThread.id, contactInteraction.threadId))
+    .where(
+      and(
+        eq(contactInteraction.organizationId, owner.organizationId),
+        eq(contactInteraction.userId, owner.userId),
+        eq(mailThread.accountId, accountId)
+      )
+    )
+    .limit(1);
+  return rows.length > 0;
 };

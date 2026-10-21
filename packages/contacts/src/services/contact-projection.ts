@@ -11,7 +11,7 @@ import {
   mergeContacts,
   updateDerived,
 } from "../repositories/contacts";
-import { historyOf } from "../repositories/history";
+import { accountHasHistory, historyOf } from "../repositories/history";
 import {
   type Db,
   insertInteractions,
@@ -159,6 +159,34 @@ export const ContactProjectionLive = Layer.effect(
         (owner) => (owner ? run(owner) : Effect.succeed(empty))
       );
 
+    const backfillOwner = (accountId: string, owner: Owner) =>
+      Effect.gen(function* () {
+        const addresses = new Set<string>();
+        let messages = 0;
+        let after = "";
+        while (true) {
+          const threadIds = yield* Effect.promise(() =>
+            threadPage(db, accountId, after, BACKFILL_THREADS)
+          );
+          if (threadIds.length === 0) {
+            break;
+          }
+          const recorded = yield* recordThreads(
+            db,
+            accountId,
+            owner,
+            threadIds
+          );
+          messages += recorded.messages;
+          for (const address of recorded.addresses) {
+            addresses.add(address);
+          }
+          after = threadIds.at(-1) ?? after;
+        }
+        yield* syncAddresses(owner, addresses);
+        return messages;
+      });
+
     return ContactProjection.of({
       recompute,
       merge: (intoId, fromId) =>
@@ -172,6 +200,14 @@ export const ContactProjectionLive = Layer.effect(
       recordFromMessages: (accountId, messageIds) =>
         withOwner(accountId, undefined, (owner) =>
           Effect.gen(function* () {
+            if (
+              !(yield* Effect.promise(() =>
+                accountHasHistory(db, owner, accountId)
+              ))
+            ) {
+              yield* backfillOwner(accountId, owner);
+              return;
+            }
             const threadIds = yield* Effect.promise(() =>
               threadsOf(db, accountId, messageIds)
             );
@@ -189,32 +225,7 @@ export const ContactProjectionLive = Layer.effect(
         ),
       backfill: (accountId) =>
         withOwner(accountId, 0, (owner) =>
-          Effect.gen(function* () {
-            const addresses = new Set<string>();
-            let messages = 0;
-            let after = "";
-            while (true) {
-              const threadIds = yield* Effect.promise(() =>
-                threadPage(db, accountId, after, BACKFILL_THREADS)
-              );
-              if (threadIds.length === 0) {
-                break;
-              }
-              const recorded = yield* recordThreads(
-                db,
-                accountId,
-                owner,
-                threadIds
-              );
-              messages += recorded.messages;
-              for (const address of recorded.addresses) {
-                addresses.add(address);
-              }
-              after = threadIds.at(-1) ?? after;
-            }
-            yield* syncAddresses(owner, addresses);
-            return messages;
-          })
+          backfillOwner(accountId, owner)
         ).pipe(
           Effect.withSpan("ContactProjection.backfill"),
           Effect.annotateLogs({ accountId })
