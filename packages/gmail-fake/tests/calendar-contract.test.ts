@@ -434,6 +434,30 @@ describe("Google Calendar fake", () => {
       })
     ));
 
+  test("insert honours a client event id and rejects a second insert with it", () =>
+    run(
+      Effect.gen(function* () {
+        const google = yield* authorized;
+        const first = yield* google.send("POST", events, {
+          ...standup,
+          id: "avhold0000000000000000000001",
+        });
+        expect(first.status).toBe(200);
+        expect(first.body.id).toBe("avhold0000000000000000000001");
+        const again = yield* google.send("POST", events, {
+          ...standup,
+          id: "avhold0000000000000000000001",
+        });
+        expect(again.status).toBe(409);
+        const listed = yield* google.get(events);
+        expect(
+          listed.body.items.filter(
+            (item: { id: string }) => item.id === "avhold0000000000000000000001"
+          )
+        ).toHaveLength(1);
+      })
+    ));
+
   test("a watched calendar posts the channel token when an event moves", () =>
     run(
       Effect.gen(function* () {

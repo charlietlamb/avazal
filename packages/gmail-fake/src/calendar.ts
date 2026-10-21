@@ -311,7 +311,8 @@ export const insertEvent = (
   state: CalendarState,
   calendarId: string,
   input: FakeEventInput,
-  now: number
+  now: number,
+  id?: string
 ) => {
   state.nextId += 1;
   return store(
@@ -319,7 +320,7 @@ export const insertEvent = (
     {
       ...input,
       calendarId,
-      id: `evt${String(state.nextId).padStart(4, "0")}`,
+      id: id ?? `evt${String(state.nextId).padStart(4, "0")}`,
       status: "confirmed",
     },
     now
@@ -481,15 +482,27 @@ const insert = async (
   request: Request,
   now: number
 ) => {
-  const { conferenceData: _, ...body } = (await request.json()) as Incoming;
+  const {
+    conferenceData: _,
+    id,
+    ...body
+  } = (await request.json()) as Incoming & { readonly id?: string };
   if (body.start === undefined || body.end === undefined) {
     return calendarError(400, "required", "Missing end time.");
+  }
+  if (id !== undefined && state.events.has(id)) {
+    return calendarError(
+      409,
+      "duplicate",
+      "The requested identifier already exists."
+    );
   }
   const event = insertEvent(
     state,
     calendarId,
     { ...body, start: body.start, end: body.end },
-    now
+    now,
+    id
   );
   const linked = updateEvent(
     state,
