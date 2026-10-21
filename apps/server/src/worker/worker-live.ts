@@ -2,6 +2,7 @@ import { CalendarSync } from "@avazal/calendar/calendar-sync";
 import { CalendarJob, groupOf as calendarGroupOf } from "@avazal/calendar/jobs";
 import { ContactJobHandler } from "@avazal/contacts/contact-ready-messages";
 import { ContactJob, contactGroupOf } from "@avazal/contacts/jobs";
+import { PeopleSync } from "@avazal/contacts/people-sync";
 import { Postmaster } from "@avazal/deliverability/postmaster";
 import { SendingHealth } from "@avazal/deliverability/sending-health";
 import { JobQueue, Outcome } from "@avazal/jobs";
@@ -35,6 +36,7 @@ export const MailWorkerLive = Layer.scopedDiscard(
     const postmaster = yield* Postmaster;
     const contacts = yield* ContactJobHandler;
     const calendarSync = yield* CalendarSync;
+    const peopleSync = yield* PeopleSync;
 
     const run = (body: string) =>
       Effect.gen(function* () {
@@ -53,13 +55,18 @@ export const MailWorkerLive = Layer.scopedDiscard(
           PushChanges: ({ accountId }) => mailSync.pushChanges(accountId),
           RenewWatches: () =>
             Effect.asVoid(
-              Effect.zip(mailSync.renewWatches(), calendarSync.renewWatches())
+              Effect.all([
+                mailSync.renewWatches(),
+                calendarSync.renewWatches(),
+                peopleSync.refreshAll(),
+              ])
             ),
           SweepStale: () =>
             Effect.asVoid(
               Effect.all([
                 mailSync.sweepStale(),
                 calendarSync.sweepStale(),
+                peopleSync.sweep(),
                 outbox.sweep(),
               ])
             ),
@@ -85,6 +92,7 @@ export const MailWorkerLive = Layer.scopedDiscard(
           ProjectContacts: contacts.handle,
           BackfillContacts: contacts.handle,
           ProjectMeetings: contacts.handle,
+          SyncPeople: ({ accountId }) => peopleSync.sync(accountId),
         }).pipe(
           Effect.annotateLogs({
             group: groupOfJob(job),

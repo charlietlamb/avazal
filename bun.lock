@@ -194,10 +194,13 @@
         "@avazal/jobs": "workspace:*",
         "@avazal/mail": "workspace:*",
         "@avazal/schema": "workspace:*",
+        "@effect/platform": "catalog:",
         "drizzle-orm": "catalog:",
         "effect": "catalog:",
       },
       "devDependencies": {
+        "@avazal/auth": "workspace:*",
+        "@avazal/gmail-fake": "workspace:*",
         "@avazal/testing": "workspace:*",
         "@types/bun": "catalog:",
         "@types/node": "catalog:",

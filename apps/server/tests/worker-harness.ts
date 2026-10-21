@@ -31,6 +31,8 @@ import { ContactJobsLive } from "@avazal/contacts/contact-jobs";
 import { ContactProjectionLive } from "@avazal/contacts/contact-projection";
 import { ContactReadyMessages } from "@avazal/contacts/contact-ready-messages";
 import { ContactSearchLive } from "@avazal/contacts/contact-search";
+import { GooglePeopleLive, PeopleConfig } from "@avazal/contacts/google-people";
+import { PeopleSyncLive } from "@avazal/contacts/people-sync";
 import { Database } from "@avazal/db/client";
 import {
   gmailSyncRow,
@@ -89,6 +91,7 @@ const FakeConfigs = Layer.effectContext(
         apiKey: Option.some(Redacted.make("test-web-risk-key")),
       }),
       Layer.succeed(PostmasterConfig, { apiUrl: fake.baseUrl }),
+      Layer.succeed(PeopleConfig, { apiUrl: fake.baseUrl }),
       Layer.succeed(CalendarConfig, {
         apiUrl: fake.baseUrl,
         webhookUrl: Option.some(CALENDAR_WEBHOOK),
@@ -210,6 +213,7 @@ const aiServices = (
         TestAiQueue,
         SecretBoxLive,
         SchedulingLive,
+        PeopleSyncLive.pipe(Layer.provide(GooglePeopleLive)),
         jevLayer
       )
     )

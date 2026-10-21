@@ -5,6 +5,7 @@ import { OrganizationSettingsLive } from "@avazal/auth/organization-settings";
 import { AutumnBillingLive } from "@avazal/billing/autumn-billing";
 import { AutumnConfigLive } from "@avazal/billing/autumn-config";
 import { CalendarConfigLive } from "@avazal/calendar/google-calendar";
+import { PeopleConfigLive } from "@avazal/contacts/google-people";
 import { DatabaseLive } from "@avazal/db/client";
 import { DatabaseConfigLive } from "@avazal/db/config";
 import { GooglePostmasterLive } from "@avazal/deliverability/google-postmaster";
@@ -89,6 +90,7 @@ const InfrastructureLive = Layer.mergeAll(
   AuthConfigLive,
   GmailConfigLive,
   CalendarConfigLive,
+  PeopleConfigLive,
   GmailQuotaLive,
   FetchHttpClient.layer,
   JobQueueSqs.pipe(Layer.provide(JobQueueConfigLive)),

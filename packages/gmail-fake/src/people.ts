@@ -3,9 +3,19 @@ export interface FakeOtherContactInput {
   readonly name?: string;
 }
 
-interface OtherContact extends FakeOtherContactInput {
+export interface FakePersonInput extends FakeOtherContactInput {
+  readonly company?: string;
+  readonly emails?: readonly string[];
+  readonly photoUrl?: string;
+  readonly title?: string;
+}
+
+type Source = "connection" | "other";
+
+interface OtherContact extends FakePersonInput {
   readonly deleted: boolean;
   readonly resourceName: string;
+  readonly source: Source;
   readonly version: number;
 }
 
@@ -13,6 +23,7 @@ export interface PeopleState {
   readonly contacts: Map<string, OtherContact>;
   epoch: number;
   nextId: number;
+  revoked: boolean;
   version: number;
 }
 
@@ -20,10 +31,12 @@ export const makePeopleState = (): PeopleState => ({
   contacts: new Map(),
   epoch: 0,
   nextId: 0,
+  revoked: false,
   version: 0,
 });
 
 const OTHER_CONTACTS_PATH = "/v1/otherContacts";
+const CONNECTIONS_PATH = "/v1/people/me/connections";
 const EXPIRED =
   "Sync token is expired. Clear local cache and retry call without the sync token.";
 
@@ -59,16 +72,36 @@ const save = (
   return saved;
 };
 
-export const addOtherContact = (
+const addPerson = (
   state: PeopleState,
-  input: FakeOtherContactInput
+  input: FakePersonInput,
+  source: Source
 ) => {
   state.nextId += 1;
+  const collection = source === "other" ? "otherContacts" : "people";
   return save(state, {
     ...input,
-    resourceName: `otherContacts/c${state.nextId}`,
+    source,
+    resourceName: `${collection}/c${state.nextId}`,
     deleted: false,
   }).resourceName;
+};
+
+export const addOtherContact = (state: PeopleState, input: FakePersonInput) =>
+  addPerson(state, input, "other");
+
+export const addConnection = (state: PeopleState, input: FakePersonInput) =>
+  addPerson(state, input, "connection");
+
+export const updatePerson = (
+  state: PeopleState,
+  resourceName: string,
+  patch: Partial<FakePersonInput>
+) => {
+  const contact = state.contacts.get(resourceName);
+  if (contact !== undefined) {
+    save(state, { ...contact, ...patch });
+  }
 };
 
 export const removeOtherContact = (
@@ -97,7 +130,27 @@ const resource = (contact: OtherContact, fields: ReadonlySet<string>) => {
       ? { names: [{ displayName: contact.name }] }
       : {}),
     ...(fields.has("emailAddresses")
-      ? { emailAddresses: [{ value: contact.email }] }
+      ? {
+          emailAddresses: (contact.emails ?? [contact.email]).map((value) => ({
+            value,
+          })),
+        }
+      : {}),
+    ...(fields.has("photos") && contact.photoUrl !== undefined
+      ? { photos: [{ url: contact.photoUrl }] }
+      : {}),
+    ...(fields.has("organizations") &&
+    (contact.company !== undefined || contact.title !== undefined)
+      ? {
+          organizations: [
+            {
+              ...(contact.company === undefined
+                ? {}
+                : { name: contact.company }),
+              ...(contact.title === undefined ? {} : { title: contact.title }),
+            },
+          ],
+        }
       : {}),
   };
 };
@@ -109,7 +162,8 @@ const tokenVersion = (state: PeopleState, token: string) => {
     : undefined;
 };
 
-export const isPeoplePath = (path: string) => path === OTHER_CONTACTS_PATH;
+export const isPeoplePath = (path: string) =>
+  path === OTHER_CONTACTS_PATH || path === CONNECTIONS_PATH;
 
 export const handlePeople = (
   state: PeopleState,
@@ -117,9 +171,18 @@ export const handlePeople = (
   url: URL
 ) => {
   const params = url.searchParams;
-  const readMask = params.get("readMask");
+  const source: Source =
+    url.pathname === CONNECTIONS_PATH ? "connection" : "other";
+  const readMask = params.get(source === "other" ? "readMask" : "personFields");
   if (request.method !== "GET") {
     return peopleError(404, "NOT_FOUND", "Requested entity was not found.");
+  }
+  if (state.revoked) {
+    return peopleError(
+      403,
+      "PERMISSION_DENIED",
+      "Request had insufficient authentication scopes."
+    );
   }
   if (readMask === null) {
     return peopleError(
@@ -135,13 +198,16 @@ export const handlePeople = (
   }
   const fields = new Set(readMask.split(","));
   const contacts = [...state.contacts.values()].filter(
-    (contact) => contact.version > since && (token !== null || !contact.deleted)
+    (contact) =>
+      contact.source === source &&
+      contact.version > since &&
+      (token !== null || !contact.deleted)
   );
   const start = Number(params.get("pageToken") ?? "0");
   const end = start + Math.min(Number(params.get("pageSize") ?? "100"), 1000);
   const last = end >= contacts.length;
   return Response.json({
-    otherContacts: contacts
+    [source === "other" ? "otherContacts" : "connections"]: contacts
       .slice(start, end)
       .map((contact) => resource(contact, fields)),
     ...(last ? {} : { nextPageToken: String(end) }),

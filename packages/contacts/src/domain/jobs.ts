@@ -13,6 +13,10 @@ export const ContactJob = Schema.Union(
   Schema.TaggedStruct("ProjectMeetings", {
     accountId: MailAccountId,
     syncedAt: Schema.Date,
+  }),
+  Schema.TaggedStruct("SyncPeople", {
+    accountId: MailAccountId,
+    requestedAt: Schema.Date,
   })
 );
 export type ContactJob = typeof ContactJob.Type;

@@ -23,6 +23,8 @@ import { ContactJobsLive } from "@avazal/contacts/contact-jobs";
 import { ContactProjectionLive } from "@avazal/contacts/contact-projection";
 import { ContactReadyMessages } from "@avazal/contacts/contact-ready-messages";
 import { ContactSearchLive } from "@avazal/contacts/contact-search";
+import { GooglePeopleLive } from "@avazal/contacts/google-people";
+import { PeopleSyncLive } from "@avazal/contacts/people-sync";
 import { ForwardAttachmentsLive } from "@avazal/mail/forward-attachments";
 import { ImageLinksLive } from "@avazal/mail/image-links";
 import { OutboxLive } from "@avazal/mail/outbox";
@@ -41,6 +43,10 @@ export const AiLive = Layer.mergeAll(
     Layer.provide(ReadyMessagesLive),
     Layer.provideMerge(ContactProjectionLive),
     Layer.provideMerge(ClassifierLive)
+  ),
+  PeopleSyncLive.pipe(
+    Layer.provide(GooglePeopleLive),
+    Layer.provide(ContactProjectionLive)
   ),
   InboxLive,
   SmartLabelsLive,

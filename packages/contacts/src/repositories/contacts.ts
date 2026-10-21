@@ -4,6 +4,7 @@ import { Strength } from "@avazal/schema/contacts";
 import type { Session } from "@avazal/schema/mail";
 import { and, eq, ilike, inArray, like, lte, or, sql } from "drizzle-orm";
 import { Schema } from "effect";
+import type { EnrichedFields } from "../domain/people-merge";
 import type { ContactFacts } from "../domain/project-contact";
 import { SEARCH_LIMIT, type SearchCandidate } from "../domain/search-rank";
 import type { Db, Owner } from "./interactions";
@@ -90,7 +91,7 @@ export const pastNextMeetings = async (db: Db, owner: Owner, now: Date) => {
 export const updateDerived = (
   db: Db,
   id: string,
-  derived: DerivedContact,
+  derived: DerivedContact & EnrichedFields,
   now: Date
 ) =>
   db

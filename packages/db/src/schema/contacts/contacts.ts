@@ -29,6 +29,8 @@ export const contact = pgTable(
       .references(() => user.id, { onDelete: "cascade" }),
     name: text("name"),
     company: text("company"),
+    title: text("title"),
+    photoUrl: text("photo_url"),
     internal: boolean("internal").notNull().default(false),
     firstSeenAt: instant("first_seen_at"),
     lastEmailedAt: instant("last_emailed_at"),

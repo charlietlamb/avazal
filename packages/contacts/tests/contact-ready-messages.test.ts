@@ -41,6 +41,7 @@ test("projects and notifies inline when the contact job cannot be queued", async
       Layer.succeed(
         ContactProjection,
         ContactProjection.of({
+          enrichFromPeople: () => Effect.void,
           backfill: () =>
             Effect.sync(() => calls.push("backfill")).pipe(Effect.as(0)),
           merge: () => Effect.void,

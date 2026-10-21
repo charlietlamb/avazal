@@ -9,15 +9,19 @@ export class ContactJobHandler extends Context.Tag(
   "@avazal/contacts/ContactJobHandler"
 )<
   ContactJobHandler,
-  { readonly handle: (job: ContactJob) => Effect.Effect<void, Transient> }
+  {
+    readonly handle: (job: ProjectionJob) => Effect.Effect<void, Transient>;
+  }
 >() {}
+
+type ProjectionJob = Exclude<ContactJob, { readonly _tag: "SyncPeople" }>;
 
 export const ContactReadyMessages = Layer.effectContext(
   Effect.gen(function* () {
     const ready = yield* ReadyMessages;
     const jobs = yield* ContactJobs;
     const projection = yield* ContactProjection;
-    const handle = (job: ContactJob) =>
+    const handle = (job: ProjectionJob) =>
       Match.valueTags(job, {
         ProjectContacts: ({ accountId, messageIds, priority }) =>
           projection
@@ -32,7 +36,7 @@ export const ContactReadyMessages = Layer.effectContext(
         ProjectMeetings: ({ accountId }) =>
           projection.recordMeetings(accountId),
       }).pipe(Effect.withSpan("ContactJobHandler.handle"));
-    const dispatch = (job: ContactJob) =>
+    const dispatch = (job: ProjectionJob) =>
       jobs
         .enqueue(job)
         .pipe(

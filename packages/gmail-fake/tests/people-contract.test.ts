@@ -10,31 +10,75 @@ const run = (body: Effect.Effect<void, never, GmailFake>) =>
     )
   );
 
-const otherContacts = Effect.gen(function* () {
-  const fake = yield* GmailFake;
-  const response = yield* Effect.promise(() =>
-    fetch(fake.tokenUrl, {
-      method: "POST",
-      body: new URLSearchParams({
-        grant_type: "authorization_code",
-        code: "c",
-      }),
-    })
-  );
-  const { access_token } = (yield* Effect.promise(() => response.json())) as {
-    access_token: string;
-  };
-  return (query: string) =>
-    Effect.promise(async () => {
-      const listed = await fetch(
-        `${fake.baseUrl}/v1/otherContacts?readMask=names,emailAddresses&${query}`,
-        { headers: { authorization: `Bearer ${access_token}` } }
-      );
-      return { status: listed.status, body: await listed.json() };
-    });
-});
+const listing = (path: string) =>
+  Effect.gen(function* () {
+    const fake = yield* GmailFake;
+    const response = yield* Effect.promise(() =>
+      fetch(fake.tokenUrl, {
+        method: "POST",
+        body: new URLSearchParams({
+          grant_type: "authorization_code",
+          code: "c",
+        }),
+      })
+    );
+    const { access_token } = (yield* Effect.promise(() => response.json())) as {
+      access_token: string;
+    };
+    return (query: string) =>
+      Effect.promise(async () => {
+        const listed = await fetch(`${fake.baseUrl}${path}&${query}`, {
+          headers: { authorization: `Bearer ${access_token}` },
+        });
+        return { status: listed.status, body: await listed.json() };
+      });
+  });
+
+const otherContacts = listing(
+  "/v1/otherContacts?readMask=names,emailAddresses"
+);
 
 describe("Google People fake", () => {
+  test("connections.list returns profiles and incremental updates", () =>
+    run(
+      Effect.gen(function* () {
+        const fake = yield* GmailFake;
+        const list = yield* listing(
+          "/v1/people/me/connections?personFields=names,emailAddresses,photos,organizations"
+        );
+        const id = yield* fake.people.addConnection({
+          email: "ada@acme.example",
+          emails: ["ada@acme.example", "ada@home.example"],
+          name: "Ada Lovelace",
+          photoUrl: "https://photos.example/ada.png",
+          company: "Acme",
+          title: "Engineer",
+        });
+        const full = yield* list("requestSyncToken=true");
+        expect(full.body.connections).toEqual([
+          {
+            resourceName: id,
+            etag: "%c1-1",
+            names: [{ displayName: "Ada Lovelace" }],
+            emailAddresses: [
+              { value: "ada@acme.example" },
+              { value: "ada@home.example" },
+            ],
+            photos: [{ url: "https://photos.example/ada.png" }],
+            organizations: [{ name: "Acme", title: "Engineer" }],
+          },
+        ]);
+
+        yield* fake.people.updatePerson(id, { title: "CTO" });
+        const changed = yield* list(
+          `requestSyncToken=true&syncToken=${full.body.nextSyncToken}`
+        );
+        expect(changed.body.connections[0].organizations).toEqual([
+          { name: "Acme", title: "CTO" },
+        ]);
+      })
+    ));
+
   test("otherContacts.list returns nextSyncToken only on the last page", () =>
     run(
       Effect.gen(function* () {

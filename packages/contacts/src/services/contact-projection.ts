@@ -4,6 +4,7 @@ import { ContactId } from "@avazal/schema/contacts";
 import { Clock, Context, Effect, Layer } from "effect";
 import { deriveContact, isEligible } from "../domain/derive-contact";
 import { meetingInteractions, threadInteractions } from "../domain/interaction";
+import { enrichContact } from "../domain/people-merge";
 import {
   contactAddresses,
   contactsByAddress,
@@ -24,11 +25,17 @@ import {
   threadsOf,
 } from "../repositories/interactions";
 import { meetingsOf, replaceMeetings } from "../repositories/meetings";
-
-/* Meetings that started recently may have moved from next to last met. */
+import { attachAddresses, profilesFor } from "../repositories/people";
 
 export interface ContactProjectionShape {
   readonly backfill: (accountId: string) => Effect.Effect<number>;
+  /* Re-enriches the contacts owning `addresses` after People changed, first
+     attaching each linked group's unowned addresses to its contact. */
+  readonly enrichFromPeople: (
+    accountId: string,
+    addresses: readonly string[],
+    linked: readonly (readonly string[])[]
+  ) => Effect.Effect<void>;
   readonly merge: (intoId: string, fromId: string) => Effect.Effect<void>;
   readonly recompute: (contactIds: readonly string[]) => Effect.Effect<void>;
   readonly recordFromMessages: (
@@ -96,12 +103,12 @@ export const ContactProjectionLive = Layer.effect(
             continue;
           }
           const owner = yield* Effect.promise(() => ownerOfUser(db, first));
-          const history = yield* Effect.promise(() =>
-            historyOf(
-              db,
-              owner,
-              owned.map((row) => row.address)
-            )
+          const ownedAddresses = owned.map((row) => row.address);
+          const [history, profiles] = yield* Effect.promise(() =>
+            Promise.all([
+              historyOf(db, owner, ownedAddresses),
+              profilesFor(db, first, ownedAddresses),
+            ])
           );
           for (const [contactId, emails] of Map.groupBy(
             owned,
@@ -120,8 +127,13 @@ export const ContactProjectionLive = Layer.effect(
               owner.addresses,
               at
             );
+            const enriched = enrichContact(derived, [
+              ...new Set(
+                addresses.flatMap((address) => profiles.get(address) ?? [])
+              ),
+            ]);
             yield* Effect.promise(() =>
-              updateDerived(db, contactId, derived, at)
+              updateDerived(db, contactId, { ...derived, ...enriched }, at)
             );
           }
         }
@@ -248,6 +260,25 @@ export const ContactProjectionLive = Layer.effect(
         ).pipe(
           Effect.withSpan("ContactProjection.recordMeetings"),
           Effect.annotateLogs({ accountId })
+        ),
+      enrichFromPeople: (accountId, addresses, linked) =>
+        withOwner(accountId, undefined, (owner) =>
+          Effect.gen(function* () {
+            const wanted = [...new Set([...addresses, ...linked.flat()])];
+            if (wanted.length === 0) {
+              return;
+            }
+            const known = yield* Effect.promise(() =>
+              contactsByAddress(db, owner, wanted)
+            );
+            const attached = yield* Effect.promise(() =>
+              attachAddresses(db, owner, known, linked)
+            );
+            yield* recompute([...new Set([...known.values(), ...attached])]);
+          })
+        ).pipe(
+          Effect.withSpan("ContactProjection.enrichFromPeople"),
+          Effect.annotateLogs({ accountId, addresses: addresses.length })
         ),
       backfill: (accountId) =>
         withOwner(accountId, 0, (owner) =>
