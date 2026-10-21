@@ -79,6 +79,7 @@ export interface CalendarsShape {
     accountId: string,
     googleId: string
   ) => Effect.Effect<StoredCalendar | undefined>;
+  readonly granted: () => Effect.Effect<readonly string[]>;
   readonly grantedWithoutCalendars: () => Effect.Effect<readonly string[]>;
   readonly list: (
     accountId: string
@@ -170,6 +171,35 @@ export const CalendarsLive = Layer.effect(
         Effect.withSpan("Calendars.list")
       );
 
+    const grantedAccounts = (withoutCalendars: boolean) =>
+      query(() =>
+        db
+          .select({ id: mailAccount.id, scope: mailAccount.scope })
+          .from(mailAccount)
+          .where(
+            and(
+              inArray(mailAccount.status, [...SYNCING]),
+              withoutCalendars
+                ? notExists(
+                    db
+                      .select({ id: calendarCalendar.id })
+                      .from(calendarCalendar)
+                      .where(eq(calendarCalendar.accountId, mailAccount.id))
+                  )
+                : undefined
+            )
+          )
+      ).pipe(
+        Effect.map((rows) =>
+          rows
+            .filter((row) => hasCapability(row.scope, "calendar"))
+            .map((row) => row.id)
+        ),
+        Effect.withSpan("Calendars.granted", {
+          attributes: { withoutCalendars },
+        })
+      );
+
     return Calendars.of({
       account: (accountId) =>
         query(() =>
@@ -194,30 +224,8 @@ export const CalendarsLive = Layer.effect(
           ),
           Effect.withSpan("Calendars.account")
         ),
-      grantedWithoutCalendars: () =>
-        query(() =>
-          db
-            .select({ id: mailAccount.id, scope: mailAccount.scope })
-            .from(mailAccount)
-            .where(
-              and(
-                inArray(mailAccount.status, [...SYNCING]),
-                notExists(
-                  db
-                    .select({ id: calendarCalendar.id })
-                    .from(calendarCalendar)
-                    .where(eq(calendarCalendar.accountId, mailAccount.id))
-                )
-              )
-            )
-        ).pipe(
-          Effect.map((rows) =>
-            rows
-              .filter((row) => hasCapability(row.scope, "calendar"))
-              .map((row) => row.id)
-          ),
-          Effect.withSpan("Calendars.grantedWithoutCalendars")
-        ),
+      granted: () => grantedAccounts(false),
+      grantedWithoutCalendars: () => grantedAccounts(true),
       byChannel: (channelId) =>
         query(() =>
           select().where(eq(calendarCalendar.channelId, channelId))

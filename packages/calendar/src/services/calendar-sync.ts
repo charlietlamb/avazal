@@ -26,19 +26,12 @@ export interface CalendarPush {
   readonly token: string | undefined;
 }
 
-export type CalendarPushOutcome =
-  | "enqueued"
-  | "handshake"
-  | "rejected"
-  | "stopped";
+export type CalendarPushOutcome = "enqueued" | "handshake" | "rejected";
 
 const sameHash = (token: string | undefined, hash: string | null) =>
   token !== undefined &&
   hash !== null &&
   timingSafeEqual(Buffer.from(hashChannelToken(token)), Buffer.from(hash));
-
-const accountOfChannel = (channelId: string) =>
-  channelId.slice(0, Math.max(0, channelId.lastIndexOf("-")));
 
 type JobResult = Effect.Effect<void, RateLimited | Transient>;
 
@@ -166,27 +159,8 @@ export const CalendarSyncLive = Layer.effect(
       notify: (push) =>
         Effect.gen(function* () {
           const calendar = yield* calendars.byChannel(push.channelId);
-          if (calendar === undefined) {
-            const owner = yield* calendars.account(
-              accountOfChannel(push.channelId)
-            );
-            if (!owner?.active) {
-              return "rejected" as const;
-            }
-            yield* provider
-              .stop(accountOfChannel(push.channelId), {
-                id: push.channelId,
-                resourceId: push.resourceId,
-              })
-              .pipe(
-                Effect.catchAllCause(() =>
-                  Effect.logWarning("unknown calendar channel stop failed")
-                ),
-                Effect.forkDaemon
-              );
-            return "stopped" as const;
-          }
           if (
+            calendar === undefined ||
             push.resourceId !== calendar.channelResourceId ||
             !sameHash(push.token, calendar.channelTokenHash)
           ) {
@@ -208,11 +182,8 @@ export const CalendarSyncLive = Layer.effect(
           );
           yield* Effect.forEach(due, calendars.clearCursor, { discard: true });
           yield* Effect.forEach(due, fleet.sync, { discard: true });
-          const accounts = new Set(
-            (yield* calendars.syncable()).map(({ accountId }) => accountId)
-          );
           yield* Effect.forEach(
-            accounts,
+            yield* calendars.granted(),
             (accountId) =>
               jobs.enqueue({ _tag: "CalendarBackfill", accountId }),
             { discard: true }

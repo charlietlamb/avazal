@@ -206,6 +206,10 @@ describe("CalendarSync over the Google fake", () => {
     Effect.gen(function* () {
       const fake = yield* GmailFake;
       const { accountId } = yield* connectAccount("cal-new");
+      yield* (yield* MailAccounts).recordGrant(
+        accountId,
+        scopesFor(["mail", "calendar"]).join(" ")
+      );
       const sync = yield* CalendarSync;
       yield* sync.backfill(accountId);
       yield* fake.calendar.addCalendar({
