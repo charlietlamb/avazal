@@ -33,7 +33,7 @@ export const RULE_FEEDBACK: Readonly<Record<DraftRule, string>> = {
   assumed_availability:
     'it said the owner can make a proposed day or time ("I can make Tuesday", "I\'m free on the 4th", "Tuesday works"), even with a gap after it. The owner\'s availability is not in the thread, so the gap must hold the whole availability answer and sit before the day: write "I\'m {{gap:1}} for the meeting on Tuesday" or "On Tuesday I\'m {{gap:1}}". Never write "I can make", "I\'m free", "I\'m available" or "works" next to the day',
   inexact_times:
-    'it named a meeting time without copying an offered time exactly. Write each time you offer word for word as listed in <times>, for example "Tue 27 Oct 3pm GMT / 11am EDT", and name no other time',
+    "it wrote a meeting time itself. Write the token {{times}} on its own line where the offered times go, since it becomes the exact list, and name no other day or time",
   url_shortener:
     "it used a link shortener. Spam filters distrust shortened links, so never use bit.ly, tinyurl or similar",
   fake_reply:

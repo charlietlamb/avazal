@@ -7,6 +7,7 @@ import {
   MALFORMED_FEEDBACK,
   RULE_FEEDBACK,
 } from "../domain/check-draft";
+import { withOfferedTimes } from "../domain/offered-times";
 import { type DraftPrompt, retryPrompt } from "../domain/prompt";
 import {
   type DraftGeneration,
@@ -39,6 +40,10 @@ export type DraftOutcome =
 
 const attempt = (prompt: DraftPrompt, sources: CheckSources) =>
   Effect.flatMap(DraftModel, (model) => model.generate(prompt)).pipe(
+    Effect.map((generation) => ({
+      ...generation,
+      draft: withOfferedTimes(generation.draft, sources.offeredTimes),
+    })),
     Effect.map(
       (generation): Attempt =>
         Either.match(checkDraft(generation.draft, sources), {

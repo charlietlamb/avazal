@@ -187,7 +187,7 @@ describe("draftPrompt", () => {
     expect(offered.user).toContain(
       "<times>\n- Tue 27 Oct 3pm GMT / 11am EDT\n- Thu 29 Oct 10am GMT / 6am EDT\n</times>"
     );
-    expect(offered.user).toContain("Offer these times, copied exactly");
+    expect(offered.user).toContain("write the token {{times}} on its own line");
     expect(draftPrompt({ ...base, offeredTimes: [] }).user).not.toContain(
       "<times>"
     );

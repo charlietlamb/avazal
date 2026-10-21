@@ -1,5 +1,6 @@
 import type { Example } from "./examples";
 import { detectLanguage } from "./language";
+import { TIMES_TOKEN } from "./offered-times";
 import {
   asAttribute,
   asData,
@@ -116,7 +117,7 @@ const offeredTimes = (times: readonly string[]) =>
     ? []
     : [
         `<times>\n${times.map((time) => `- ${time}`).join("\n")}\n</times>`,
-        "The owner's calendar is free at the times above. Offer these times, copied exactly, as the answer to when the owner can meet. Never name any other day or time as one the owner can make, and leave no gap for availability.",
+        `The owner's calendar is free at the times above. To offer them, write the token ${TIMES_TOKEN} on its own line where the times belong; it is replaced with exactly this list. Never write a day or time the owner can make yourself, and leave no gap for availability.`,
       ];
 
 export const draftPrompt = (input: PromptInput): DraftPrompt => {
