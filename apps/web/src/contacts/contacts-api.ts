@@ -10,7 +10,6 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { Schema } from "effect";
-import { INLINE_ERRORS } from "@/errors/error-policy";
 import { jsonBody, request } from "@/mail/mail-api";
 
 const CONTACTS_PATH = "/v1/contacts";
@@ -38,7 +37,6 @@ export const contactDetailQuery = (contactId: ContactId) =>
         ).json()
       ),
     staleTime: CONTACTS_STALE_MS,
-    meta: INLINE_ERRORS,
   });
 
 export function useUpdateContact() {
