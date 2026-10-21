@@ -119,11 +119,9 @@ export const CalendarSyncLive = Layer.effect(
         job(accountId, "backfill", (account) =>
           Effect.gen(function* () {
             const entries = yield* provider.calendars(accountId);
-            const stored = yield* calendars.replaceList(
-              account,
-              entries,
-              yield* now
-            );
+            const at = yield* now;
+            const stored = yield* calendars.replaceList(account, entries, at);
+            yield* resources.projectMeetings(accountId, at);
             yield* Effect.forEach(
               stored.filter((calendar) => calendar.selected),
               (calendar) => {

@@ -84,11 +84,11 @@ export const makeCalendarResources = Effect.gen(function* () {
   const mailboxes = yield* MailAccounts;
   const contactJobs = yield* ContactJobs;
 
-  const projectMeetings = (calendar: StoredCalendar, syncedAt: Date) =>
+  const projectMeetings = (accountId: string, syncedAt: Date) =>
     contactJobs
       .enqueue({
         _tag: "ProjectMeetings",
-        accountId: calendar.accountId as MailAccountId,
+        accountId: accountId as MailAccountId,
         syncedAt,
       })
       .pipe(
@@ -217,8 +217,9 @@ export const makeCalendarResources = Effect.gen(function* () {
             )
             .pipe(
               Effect.zipRight(
-                changes.length > 0 || reset
-                  ? projectMeetings(calendar, at)
+                // Every finished listing reprojects, so sweeps retry lost jobs.
+                changes.length > 0 || reset || Option.isSome(cursor)
+                  ? projectMeetings(calendar.accountId, at)
                   : Effect.void
               )
             )
@@ -234,5 +235,5 @@ export const makeCalendarResources = Effect.gen(function* () {
     };
   };
 
-  return { forCalendar, signals };
+  return { forCalendar, projectMeetings, signals };
 });

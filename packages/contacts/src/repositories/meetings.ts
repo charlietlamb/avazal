@@ -30,7 +30,9 @@ export const meetingsOf = async (
         eq(calendarEvent.kind, "default")
       )
     );
-  return rows.map((row) => ({
+  // An event shared by two calendars arrives once per calendar.
+  const unique = [...new Map(rows.map((row) => [row.googleId, row])).values()];
+  return unique.map((row) => ({
     id: `${sourcePrefix(accountId)}${row.googleId}`,
     at: row.startsAt ?? new Date(`${row.startDate}T00:00:00Z`),
     attendees: decodeAttendees(row.attendees),

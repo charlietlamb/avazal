@@ -148,7 +148,7 @@ it.live(Harness, 60_000)("meetings into contacts", (it) => {
       const projection = yield* ContactProjection;
       yield* projection.recordMeetings(box.accountId);
 
-      yield* TestClock.adjust("3 hours");
+      yield* TestClock.adjust("3 days");
       yield* projection.recordMeetings(box.accountId);
       const [facts] = yield* meetingFacts(box.userId);
       expect(facts).toMatchObject({

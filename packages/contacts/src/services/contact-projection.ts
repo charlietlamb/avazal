@@ -9,6 +9,7 @@ import {
   contactsByAddress,
   insertContacts,
   mergeContacts,
+  pastNextMeetings,
   updateDerived,
 } from "../repositories/contacts";
 import { accountHasHistory, historyOf } from "../repositories/history";
@@ -25,7 +26,6 @@ import {
 import { meetingsOf, replaceMeetings } from "../repositories/meetings";
 
 /* Meetings that started recently may have moved from next to last met. */
-const MEETING_ROLLOVER_MS = 24 * 3_600_000;
 
 export interface ContactProjectionShape {
   readonly backfill: (accountId: string) => Effect.Effect<number>;
@@ -238,20 +238,12 @@ export const ContactProjectionLive = Layer.effect(
             const changed = yield* Effect.promise(() =>
               replaceMeetings(db, owner, accountId, observed)
             );
-            const until = (yield* now).getTime();
-            const since = until - MEETING_ROLLOVER_MS;
-            yield* syncAddresses(
-              owner,
-              new Set([
-                ...changed,
-                ...observed
-                  .filter(({ interaction }) => {
-                    const at = interaction.at.getTime();
-                    return at >= since && at <= until;
-                  })
-                  .map((entry) => entry.interaction.address),
-              ])
+            yield* syncAddresses(owner, new Set(changed));
+            const at = yield* now;
+            const started = yield* Effect.promise(() =>
+              pastNextMeetings(db, owner, at)
             );
+            yield* recompute(started);
           })
         ).pipe(
           Effect.withSpan("ContactProjection.recordMeetings"),
