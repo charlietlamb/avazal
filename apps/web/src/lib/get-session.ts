@@ -1,7 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { serverUrl } from "@/lib/server/server-url";
-import { rememberBrowserTimeZone } from "@/settings/scheduling-api";
 
 type SessionState = "signedIn" | "signedOut" | "unreachable";
 
@@ -22,9 +21,6 @@ export const currentSession = () =>
     : getSession().then((result) => {
         signedInHere =
           typeof window !== "undefined" && result.session === "signedIn";
-        if (signedInHere) {
-          rememberBrowserTimeZone();
-        }
         return result;
       });
 
