@@ -84,11 +84,12 @@ export const makeCalendarResources = Effect.gen(function* () {
   const mailboxes = yield* MailAccounts;
   const contactJobs = yield* ContactJobs;
 
-  const projectMeetings = (calendar: StoredCalendar) =>
+  const projectMeetings = (calendar: StoredCalendar, syncedAt: Date) =>
     contactJobs
       .enqueue({
         _tag: "ProjectMeetings",
         accountId: calendar.accountId as MailAccountId,
+        syncedAt,
       })
       .pipe(
         Effect.catchAll((error) =>
@@ -217,7 +218,7 @@ export const makeCalendarResources = Effect.gen(function* () {
             .pipe(
               Effect.zipRight(
                 changes.length > 0 || reset
-                  ? projectMeetings(calendar)
+                  ? projectMeetings(calendar, at)
                   : Effect.void
               )
             )
