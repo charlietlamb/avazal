@@ -458,6 +458,25 @@ describe("Google Calendar fake", () => {
       })
     ));
 
+  test("delete needs a fresh If-Match and an event deletes once", () =>
+    run(
+      Effect.gen(function* () {
+        const google = yield* authorized;
+        const created = yield* google.send("POST", events, standup);
+        const path = `${events}/${created.body.id}`;
+        const stale = yield* google.send("DELETE", path, undefined, {
+          "if-match": '"stale"',
+        });
+        expect(stale.status).toBe(412);
+        const fresh = yield* google.send("DELETE", path, undefined, {
+          "if-match": created.body.etag,
+        });
+        expect(fresh.status).toBe(204);
+        const again = yield* google.send("DELETE", path, undefined);
+        expect(again.status).toBe(410);
+      })
+    ));
+
   test("a watched calendar posts the channel token when an event moves", () =>
     run(
       Effect.gen(function* () {

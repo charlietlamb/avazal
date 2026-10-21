@@ -24,9 +24,12 @@ import {
 } from "effect";
 import { GoogleEvent } from "../domain/calendar-event";
 import {
+  type CalendarError,
   CalendarProvider,
+  EventChanged,
   type EventsQuery,
   SyncTokenExpired,
+  type WrittenEvent,
 } from "../ports/calendar-provider";
 
 const CALENDAR_PATH = "/calendar/v3";
@@ -93,6 +96,10 @@ const Channel = Schema.Struct({
   resourceId: Schema.String,
   expiration: Schema.NumberFromString,
 });
+
+const Written = Schema.Struct({ id: Schema.String, etag: Schema.String });
+
+const GONE = new Set([404, 410]);
 
 const retryAfterOf = (response: HttpClientResponse.HttpClientResponse) => {
   const seconds = Number(response.headers["retry-after"]);
@@ -172,7 +179,79 @@ export const makeGoogleCalendar = Effect.gen(function* () {
       );
     });
 
+  const eventsUrl = (calendarId: string) =>
+    `${api}/calendars/${encodeURIComponent(calendarId)}/events`;
+  const eventUrl = (calendarId: string, eventId: string) =>
+    `${eventsUrl(calendarId)}/${encodeURIComponent(eventId)}`;
+
+  const written = (response: HttpClientResponse.HttpClientResponse) =>
+    read(Written, response).pipe(Effect.map(({ id, etag }) => ({ id, etag })));
+
   return CalendarProvider.of({
+    insertEvent: (accountId, calendarId, event) =>
+      Effect.gen(function* () {
+        const response = yield* authorized(
+          accountId,
+          HttpClientRequest.post(eventsUrl(calendarId)).pipe(
+            HttpClientRequest.bodyUnsafeJson({
+              id: event.id,
+              summary: event.summary,
+              transparency: event.transparency,
+              start: { dateTime: event.start.toISOString() },
+              end: { dateTime: event.end.toISOString() },
+              extendedProperties: { private: { avazalHoldId: event.holdId } },
+            })
+          )
+        );
+        if (response.status !== 409) {
+          return yield* written(response);
+        }
+        return yield* written(
+          yield* authorized(
+            accountId,
+            HttpClientRequest.get(eventUrl(calendarId, event.id))
+          )
+        );
+      }).pipe(Effect.withSpan("CalendarProvider.insertEvent")),
+    patchEvent: (accountId, calendarId, event, changes) =>
+      authorized(
+        accountId,
+        HttpClientRequest.patch(eventUrl(calendarId, event.id)).pipe(
+          HttpClientRequest.setHeader("If-Match", event.etag),
+          HttpClientRequest.bodyUnsafeJson(changes)
+        )
+      ).pipe(
+        Effect.flatMap(
+          (
+            response
+          ): Effect.Effect<WrittenEvent, CalendarError | EventChanged> => {
+            if (response.status === 412) {
+              return Effect.fail(new EventChanged({ eventId: event.id }));
+            }
+            return written(response);
+          }
+        ),
+        Effect.withSpan("CalendarProvider.patchEvent")
+      ),
+    deleteEvent: (accountId, calendarId, event) =>
+      authorized(
+        accountId,
+        HttpClientRequest.del(eventUrl(calendarId, event.id)).pipe(
+          HttpClientRequest.setHeader("If-Match", event.etag)
+        )
+      ).pipe(
+        Effect.flatMap(
+          (response): Effect.Effect<void, CalendarError | EventChanged> => {
+            if (response.status === 412) {
+              return Effect.fail(new EventChanged({ eventId: event.id }));
+            }
+            return response.status < 300 || GONE.has(response.status)
+              ? Effect.void
+              : Effect.asVoid(read(Schema.Unknown, response));
+          }
+        ),
+        Effect.withSpan("CalendarProvider.deleteEvent")
+      ),
     calendars: (accountId) =>
       Stream.paginateChunkEffect(undefined, (pageToken: string | undefined) =>
         authorized(

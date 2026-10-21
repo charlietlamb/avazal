@@ -11,7 +11,33 @@ export class SyncTokenExpired extends Schema.TaggedError<SyncTokenExpired>()(
   {}
 ) {}
 
+export class EventChanged extends Schema.TaggedError<EventChanged>()(
+  "EventChanged",
+  { eventId: Schema.String }
+) {}
+
 export type CalendarError = AuthRevoked | RateLimited | Transient;
+
+export type Transparency = "opaque" | "transparent";
+
+export interface HoldEventInput {
+  readonly end: Date;
+  readonly holdId: string;
+  readonly id: string;
+  readonly start: Date;
+  readonly summary: string;
+  readonly transparency: Transparency;
+}
+
+export interface WrittenEvent {
+  readonly etag: string;
+  readonly id: string;
+}
+
+export interface EventChanges {
+  readonly summary?: string;
+  readonly transparency?: Transparency;
+}
 
 export interface CalendarListEntry {
   readonly color: string | null;
@@ -58,6 +84,11 @@ export interface CalendarProviderShape {
   readonly calendars: (
     accountId: string
   ) => Effect.Effect<readonly CalendarListEntry[], CalendarError>;
+  readonly deleteEvent: (
+    accountId: string,
+    calendarId: string,
+    event: WrittenEvent
+  ) => Effect.Effect<void, CalendarError | EventChanged>;
   readonly events: (
     accountId: string,
     calendarId: string,
@@ -69,6 +100,17 @@ export interface CalendarProviderShape {
     calendarIds: readonly string[],
     window: BusyWindow
   ) => Effect.Effect<ReadonlyMap<string, readonly BusyRange[]>, CalendarError>;
+  readonly insertEvent: (
+    accountId: string,
+    calendarId: string,
+    event: HoldEventInput
+  ) => Effect.Effect<WrittenEvent, CalendarError>;
+  readonly patchEvent: (
+    accountId: string,
+    calendarId: string,
+    event: WrittenEvent,
+    changes: EventChanges
+  ) => Effect.Effect<WrittenEvent, CalendarError | EventChanged>;
   readonly stop: (
     accountId: string,
     channel: Pick<CalendarChannel, "id" | "resourceId">

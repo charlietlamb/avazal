@@ -515,6 +515,23 @@ const insert = async (
   );
 };
 
+const remove = (
+  state: CalendarState,
+  event: FakeEvent,
+  request: Request,
+  now: number
+) => {
+  if (event.status === "cancelled") {
+    return calendarError(410, "deleted", "Resource has been deleted");
+  }
+  const expected = request.headers.get("if-match");
+  if (expected !== null && expected !== event.etag) {
+    return calendarError(412, "conditionNotMet", "Precondition Failed");
+  }
+  updateEvent(state, event.id, { status: "cancelled" }, now);
+  return new Response(null, { status: 204 });
+};
+
 const patch = async (
   state: CalendarState,
   event: FakeEvent,
@@ -645,8 +662,7 @@ export const handleCalendar = (
     return patch(state, event, request, now);
   }
   if (method === "DELETE") {
-    updateEvent(state, event.id, { status: "cancelled" }, now);
-    return new Response(null, { status: 204 });
+    return remove(state, event, request, now);
   }
   return notFound();
 };
