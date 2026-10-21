@@ -21,6 +21,5 @@ export const ProposedSlots = Schema.Struct({
   slots: Schema.Array(ProposedSlot),
   taken: Schema.Array(ProposedSlot),
   computedAt: Schema.Date,
-  eventsVersion: Schema.String,
 });
 export type ProposedSlots = typeof ProposedSlots.Type;

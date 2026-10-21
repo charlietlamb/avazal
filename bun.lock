@@ -120,6 +120,7 @@
         "effect": "catalog:",
       },
       "devDependencies": {
+        "@avazal/calendar": "workspace:*",
         "@avazal/contacts": "workspace:*",
         "@avazal/gmail": "workspace:*",
         "@avazal/gmail-fake": "workspace:*",

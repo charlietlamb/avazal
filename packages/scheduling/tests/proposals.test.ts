@@ -1,55 +1,129 @@
-import { describe, expect, test } from "bun:test";
-import { staleReason, takenSlots } from "../src/domain/proposals";
-import { span } from "./support";
+import { describe, expect, it } from "bun:test";
+import type { MeetingRequest, ProposedSlots } from "@avazal/schema/meeting";
+import {
+  type Interval,
+  type SlotRequest,
+  TimeZone,
+} from "@avazal/schema/scheduling";
+import { Effect, Option } from "effect";
+import { Availability } from "../src/services/availability";
+import { makeProposals, type ProposalsShape } from "../src/services/proposals";
 
-const slot = (from: string, to: string, label: string) => ({
-  start: new Date(from),
-  end: new Date(to),
-  label,
+const LONDON = TimeZone.make("Europe/London");
+const NEW_YORK = TimeZone.make("America/New_York");
+const MINUTE = 60_000;
+
+const open = (iso: string): Interval => ({
+  start: Date.parse(iso),
+  end: Date.parse(iso) + 30 * MINUTE,
 });
 
-const tuesday = slot(
-  "2026-10-27T15:00:00Z",
-  "2026-10-27T15:30:00Z",
-  "Tue 27 Oct 3pm GMT"
-);
-const thursday = slot(
-  "2026-10-29T14:00:00Z",
-  "2026-10-29T14:30:00Z",
-  "Thu 29 Oct 2pm GMT"
-);
+const request: MeetingRequest = {
+  durationMinutes: 30,
+  window: { from: "2026-10-26", to: "2026-10-30" },
+  excludedDays: ["tuesday"],
+  attendees: ["maya@fund.example"],
+  theirTimeZone: NEW_YORK,
+  confidence: 0.9,
+};
 
-describe("takenSlots", () => {
-  test("a slot still inside a free interval is not taken", () => {
-    expect(
-      takenSlots(
-        [tuesday, thursday],
-        [
-          span("2026-10-27T09:00:00Z", "2026-10-27T17:00:00Z"),
-          span("2026-10-29T09:00:00Z", "2026-10-29T17:00:00Z"),
-        ]
-      )
-    ).toEqual([]);
+const harness = (free: readonly Interval[], calendar = true) => {
+  const requests: SlotRequest[] = [];
+  const proposals = makeProposals({
+    availability: Availability.of({
+      suggest: (_userId, slotRequest) =>
+        Effect.sync(() => {
+          requests.push(slotRequest);
+          return {
+            slots: free.filter(
+              (slot) =>
+                slot.start >= slotRequest.window.start &&
+                slot.end <= slotRequest.window.end
+            ),
+            rejected: [],
+            unknownAttendees: [],
+          };
+        }),
+    }),
+    hasCalendar: () => Effect.succeed(calendar),
   });
+  const run = <A>(use: (proposals: ProposalsShape) => Effect.Effect<A>) =>
+    Effect.runPromise(use(proposals));
+  return { requests, run };
+};
 
-  test("a slot partly or fully booked is taken", () => {
-    expect(
-      takenSlots(
-        [tuesday, thursday],
-        [
-          span("2026-10-27T09:00:00Z", "2026-10-27T17:00:00Z"),
-          span("2026-10-29T14:15:00Z", "2026-10-29T17:00:00Z"),
-        ]
-      )
-    ).toEqual([thursday]);
-  });
-});
-
-describe("staleReason", () => {
-  test("names the booked times", () => {
-    expect(staleReason([thursday])).toBe("Thu 29 Oct 2pm GMT got booked");
-    expect(staleReason([tuesday, thursday])).toBe(
-      "Tue 27 Oct 3pm GMT and Thu 29 Oct 2pm GMT got booked"
+describe("Proposals", () => {
+  it("asks Availability for the request's days in the owner's zone and labels both zones", async () => {
+    const { requests, run } = harness([open("2026-10-28T15:00:00Z")]);
+    const proposed = await run((proposals) =>
+      proposals.propose("user", request, LONDON)
     );
+    expect(requests).toEqual([
+      {
+        window: {
+          start: Date.parse("2026-10-26T00:00:00Z"),
+          end: Date.parse("2026-10-31T00:00:00Z"),
+        },
+        durationMinutes: 30,
+        excludedDays: ["tuesday"],
+        attendees: ["maya@fund.example"],
+        theirTimeZone: NEW_YORK,
+        allowFocus: false,
+      },
+    ]);
+    expect(Option.map(proposed, ({ slots }) => slots)).toEqual(
+      Option.some([
+        {
+          start: new Date("2026-10-28T15:00:00Z"),
+          end: new Date("2026-10-28T15:30:00Z"),
+          label: "Wed 28 Oct 3pm GMT / 11am EDT",
+        },
+      ])
+    );
+    expect(Option.map(proposed, ({ request: kept }) => kept)).toEqual(
+      Option.some(request)
+    );
+  });
+
+  it("proposes nothing when Availability finds no free time", async () => {
+    const { run } = harness([]);
+    expect(
+      await run((proposals) => proposals.propose("user", request, LONDON))
+    ).toEqual(Option.none());
+  });
+
+  it("proposes nothing, without asking Availability, when no calendar is granted", async () => {
+    const { requests, run } = harness([open("2026-10-28T15:00:00Z")], false);
+    expect(
+      await run((proposals) => proposals.propose("user", request, LONDON))
+    ).toEqual(Option.none());
+    expect(requests).toEqual([]);
+  });
+
+  it("rechecks each offered slot and returns the ones no longer free", async () => {
+    const wednesday = {
+      start: new Date("2026-10-28T15:00:00Z"),
+      end: new Date("2026-10-28T15:30:00Z"),
+      label: "Wed 28 Oct 3pm GMT / 11am EDT",
+    };
+    const thursday = {
+      start: new Date("2026-10-29T14:00:00Z"),
+      end: new Date("2026-10-29T14:30:00Z"),
+      label: "Thu 29 Oct 2pm GMT / 10am EDT",
+    };
+    const proposed: ProposedSlots = {
+      request,
+      slots: [wednesday, thursday],
+      taken: [],
+      computedAt: new Date(0),
+    };
+    const { requests, run } = harness([open("2026-10-28T15:00:00Z")]);
+    expect(
+      await run((proposals) => proposals.recheck("user", proposed))
+    ).toEqual([thursday]);
+    expect(requests.map(({ window }) => window)).toEqual([
+      { start: wednesday.start.getTime(), end: wednesday.end.getTime() },
+      { start: thursday.start.getTime(), end: thursday.end.getTime() },
+    ]);
   });
 });

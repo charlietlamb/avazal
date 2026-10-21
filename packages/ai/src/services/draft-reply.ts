@@ -5,19 +5,24 @@ import { latestInbound } from "@avazal/mail/reply";
 import { SendAs } from "@avazal/mail/send-as";
 import { replyAlias } from "@avazal/mail/send-as-domain";
 import { Preferences } from "@avazal/scheduling/preferences";
+import { Proposals } from "@avazal/scheduling/proposals";
 import { DraftId, type DraftStatus } from "@avazal/schema/mail-ai";
+import type { ProposedSlots } from "@avazal/schema/meeting";
 import { parseAddress } from "@avazal/schema/recipient";
+import type { TimeZone } from "@avazal/schema/scheduling";
 import { Clock, Context, Effect, Layer, Option } from "effect";
 import { displayName } from "../domain/address";
 import { pickExamples } from "../domain/examples";
 import type { DraftJob } from "../domain/jobs";
 import { draftPrompt } from "../domain/prompt";
+import type { PromptMessage } from "../domain/prompt-thread";
 import { shouldDraft } from "../domain/should-draft";
 import type { DraftContext } from "../repositories/draft-context";
 import { DraftStore } from "../repositories/draft-store";
 import { type DraftOutcome, generateChecked } from "./draft-attempts";
 import { toDraftFacts } from "./draft-facts";
 import { DraftModel, type DraftModelFailed } from "./draft-model";
+import { extractMeetingRequest } from "./meeting-requests";
 import { aliasEmails } from "./owner-aliases";
 
 export type DraftResult = "ready" | "failed" | "skipped" | "unchanged";
@@ -48,6 +53,7 @@ export const DraftReplyLive = Layer.effect(
     const sendAs = yield* SendAs;
     const billing = yield* Billing;
     const preferences = yield* Preferences;
+    const proposals = yield* Proposals;
     const model = Layer.succeed(DraftModel, yield* DraftModel);
 
     const openText = (sealed: string | null, fallback: string) =>
@@ -78,6 +84,23 @@ export const DraftReplyLive = Layer.effect(
           signature
         );
         return { thread, examples };
+      });
+
+    const proposeTimes = (
+      context: DraftContext,
+      thread: readonly PromptMessage[],
+      timeZone: TimeZone,
+      today: Date
+    ) =>
+      Effect.gen(function* () {
+        const meeting = context.draft?.proposedSlots
+          ? Option.some(context.draft.proposedSlots.request)
+          : yield* extractMeetingRequest({ thread, timeZone, today }).pipe(
+              Effect.provide(model)
+            );
+        return Option.isSome(meeting)
+          ? yield* proposals.propose(context.userId, meeting.value, timeZone)
+          : Option.none<ProposedSlots>();
       });
 
     const run = (job: DraftJob) =>
@@ -111,6 +134,12 @@ export const DraftReplyLive = Layer.effect(
         });
         const { thread, examples } = yield* promptParts(context, signature);
         const instructions = context.settings.instructions;
+        const today = new Date(yield* Clock.currentTimeMillis);
+        const proposed = yield* proposeTimes(context, thread, timeZone, today);
+        const offeredTimes = Option.match(proposed, {
+          onNone: () => [],
+          onSome: ({ slots }) => slots.map(({ label }) => label),
+        });
         const outcome = yield* generateChecked(
           draftPrompt({
             owner: context.owner,
@@ -118,10 +147,11 @@ export const DraftReplyLive = Layer.effect(
             examples,
             thread,
             timeZone,
-            today: new Date(yield* Clock.currentTimeMillis),
+            today,
+            offeredTimes,
           }),
           {
-            offeredTimes: [],
+            offeredTimes,
             ownerName: context.owner.name,
             ownerStatements: [
               instructions,
@@ -145,7 +175,7 @@ export const DraftReplyLive = Layer.effect(
           threadId: context.threadId,
           messageId: decision.messageId,
           status: statusOf(outcome),
-          proposedSlots: null,
+          proposedSlots: Option.getOrNull(proposed),
           model: outcome.model,
           inputTokens: outcome.usage.inputTokens,
           outputTokens: outcome.usage.outputTokens,

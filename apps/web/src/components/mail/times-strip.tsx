@@ -1,4 +1,4 @@
-import { staleReason } from "@avazal/scheduling/proposals";
+import { staleReason } from "@avazal/scheduling/taken-slots";
 import { tagVariants } from "@avazal/ui/lib/tag-variants";
 import { cn } from "@avazal/ui/lib/utils";
 import { CalendarBlankIcon } from "@phosphor-icons/react";
