@@ -1,0 +1,95 @@
+import { Database } from "@avazal/db/client";
+import {
+  mailAccount,
+  mailDraft,
+  mailMessage,
+  mailThread,
+} from "@avazal/db/schema";
+import { CalendarDate } from "@avazal/schema/calendar";
+import type { ProposedSlot } from "@avazal/schema/mail-ai";
+import { ProposedSlots } from "@avazal/schema/meeting";
+import { eq } from "drizzle-orm";
+import { Effect, Schema } from "effect";
+
+export const HOLD_SUBJECT = "Intro call";
+
+const encodeProposed = Schema.encodeSync(ProposedSlots);
+
+export const seedHoldDraft = ({
+  accountId,
+  at,
+  slots,
+  slug,
+  toAddress,
+}: {
+  readonly accountId: string;
+  readonly at: Date;
+  readonly slots: readonly ProposedSlot[];
+  readonly slug: string;
+  readonly toAddress: string;
+}) =>
+  Effect.flatMap(Database, (db) =>
+    Effect.promise(async () => {
+      const [account] = await db
+        .select({ organizationId: mailAccount.organizationId })
+        .from(mailAccount)
+        .where(eq(mailAccount.id, accountId));
+      const organizationId = account?.organizationId ?? "";
+      const threadId = `mthr_${slug}`;
+      const messageId = `mmsg_${slug}`;
+      const draftId = `mdrf_${slug}`;
+      await db.insert(mailThread).values({
+        id: threadId,
+        organizationId,
+        accountId,
+        providerThreadId: slug,
+        subject: HOLD_SUBJECT,
+        snippet: "",
+        lastMessageAt: at,
+      });
+      await db.insert(mailMessage).values({
+        id: messageId,
+        organizationId,
+        accountId,
+        threadId,
+        providerMessageId: slug,
+        fromAddress: "maya@fund.example",
+        toAddress,
+        subject: HOLD_SUBJECT,
+        snippet: "",
+        internalDate: at,
+        syncedAt: at,
+      });
+      const day = (date: Date) =>
+        CalendarDate.make(date.toISOString().slice(0, 10));
+      await db.insert(mailDraft).values({
+        id: draftId,
+        organizationId,
+        accountId,
+        threadId,
+        messageId,
+        status: { _tag: "Ready" },
+        statusTag: "Ready",
+        proposedSlots: encodeProposed({
+          request: {
+            durationMinutes: 30,
+            window: {
+              from: day(slots[0]?.start ?? at),
+              to: day(slots.at(-1)?.end ?? at),
+            },
+            excludedDays: [],
+            attendees: [],
+            theirTimeZone: null,
+            confidence: 0.9,
+          },
+          slots,
+          taken: [],
+          computedAt: at,
+        }),
+        model: "test",
+        createdAt: at,
+        updatedAt: at,
+      });
+      return draftId;
+    })
+  );

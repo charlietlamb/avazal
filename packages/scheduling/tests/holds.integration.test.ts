@@ -5,29 +5,21 @@ import {
 } from "@avazal/calendar/calendar-harness";
 import { CalendarProvider } from "@avazal/calendar/calendar-provider";
 import { Database } from "@avazal/db/client";
-import {
-  calendarCalendar,
-  mailAccount,
-  mailDraft,
-  mailMessage,
-  mailThread,
-} from "@avazal/db/schema";
+import { calendarCalendar, mailAccount } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/gmail-fake";
-import { CalendarDate } from "@avazal/schema/calendar";
 import { scopesFor } from "@avazal/schema/deliverability";
-import { ProposedSlots } from "@avazal/schema/meeting";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
-import { Effect, Layer, Option, Schema, TestClock } from "effect";
+import { Effect, Layer, Option, TestClock } from "effect";
 import {
   NoCalendarTimeZone,
   Preferences,
   PreferencesLive,
 } from "../src/preferences";
 import { Holds, HoldsLive } from "../src/services/holds";
+import { seedHoldDraft } from "./hold-seed";
 
 const NOW = Date.parse("2026-04-15T12:00:00Z");
-const SUBJECT = "Intro call";
 const SLOTS = [14, 15, 16].map((hour) => ({
   start: new Date(`2026-04-16T${hour}:00:00Z`),
   end: new Date(`2026-04-16T${hour}:30:00Z`),
@@ -66,8 +58,6 @@ const test = (
   body: Effect.Effect<void, unknown, Layer.Layer.Success<typeof HoldsHarness>>
 ) => it.effect(name, () => body.pipe(Effect.provide(HoldsHarness)));
 
-const encodeProposed = Schema.encodeSync(ProposedSlots);
-
 const seedDraft = (slug: string) =>
   Effect.gen(function* () {
     yield* TestClock.setTime(NOW);
@@ -75,9 +65,6 @@ const seedDraft = (slug: string) =>
     const calendarId = (yield* GmailFake).emailAddress;
     const db = yield* Database;
     const at = new Date(NOW);
-    const threadId = `mthr_${slug}`;
-    const messageId = `mmsg_${slug}`;
-    const draftId = `mdrf_${slug}`;
     yield* Effect.promise(async () => {
       await db
         .update(mailAccount)
@@ -93,56 +80,13 @@ const seedDraft = (slug: string) =>
         timeZone: "UTC",
         updatedAt: at,
       });
-      await db.insert(mailThread).values({
-        id: threadId,
-        organizationId,
-        accountId,
-        providerThreadId: slug,
-        subject: SUBJECT,
-        snippet: "",
-        lastMessageAt: at,
-      });
-      await db.insert(mailMessage).values({
-        id: messageId,
-        organizationId,
-        accountId,
-        threadId,
-        providerMessageId: slug,
-        fromAddress: "maya@fund.example",
-        toAddress: calendarId,
-        subject: SUBJECT,
-        snippet: "",
-        internalDate: at,
-        syncedAt: at,
-      });
-      await db.insert(mailDraft).values({
-        id: draftId,
-        organizationId,
-        accountId,
-        threadId,
-        messageId,
-        status: { _tag: "Ready" },
-        statusTag: "Ready",
-        proposedSlots: encodeProposed({
-          request: {
-            durationMinutes: 30,
-            window: {
-              from: CalendarDate.make("2026-04-16"),
-              to: CalendarDate.make("2026-04-17"),
-            },
-            excludedDays: [],
-            attendees: [],
-            theirTimeZone: null,
-            confidence: 0.9,
-          },
-          slots: SLOTS,
-          taken: [],
-          computedAt: at,
-        }),
-        model: "test",
-        createdAt: at,
-        updatedAt: at,
-      });
+    });
+    const draftId = yield* seedHoldDraft({
+      accountId,
+      at,
+      slots: SLOTS,
+      slug,
+      toAddress: calendarId,
     });
     return { accountId, calendarId, draftId, userId };
   });
