@@ -57,7 +57,7 @@ const DENIED_COPY: Record<Capability, ErrorCopy> = {
 
 export const permissionToast = (
   code: string,
-  capability: Capability = "postmaster"
+  capability: Capability
 ): ErrorToast => {
   const copy =
     code === "access_denied" ? DENIED_COPY[capability] : copyFor(code);

@@ -200,7 +200,7 @@ export const grantState = (
 ): GrantState => {
   const granted = new Set((scope ?? "").split(SCOPE_SEPARATOR));
   const needed = CAPABILITY_SCOPES[capability];
-  const held = needed.filter((one) => granted.has(one)).length;
+  const held = needed.filter((required) => granted.has(required)).length;
   if (held === needed.length) {
     return "granted";
   }

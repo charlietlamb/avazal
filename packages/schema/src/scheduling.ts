@@ -46,16 +46,15 @@ export const WeeklyRange = Schema.Struct({
 );
 export type WeeklyRange = typeof WeeklyRange.Type;
 
-export const WorkingHours = Schema.Array(WeeklyRange);
-export const FocusBlocks = Schema.Array(WeeklyRange);
+const WeeklyRanges = Schema.Array(WeeklyRange);
 
 export const HoldVisibility = Schema.Literal("free", "busy");
 export type HoldVisibility = typeof HoldVisibility.Type;
 
 export const SchedulingPreferences = Schema.Struct({
   timeZone: TimeZone,
-  workingHours: WorkingHours,
-  focusBlocks: FocusBlocks,
+  workingHours: WeeklyRanges,
+  focusBlocks: WeeklyRanges,
   meetingMinutes: Schema.Int.pipe(Schema.between(5, 8 * 60)),
   bufferMinutes: Schema.Int.pipe(Schema.between(0, 4 * 60)),
   minimumNoticeMinutes: Schema.Int.pipe(Schema.between(0, 14 * 24 * 60)),

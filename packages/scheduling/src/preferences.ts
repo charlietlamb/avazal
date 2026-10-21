@@ -63,21 +63,27 @@ export const PreferencesLive = Layer.effect(
   Effect.gen(function* () {
     const db = yield* Database;
     const calendar = yield* CalendarTimeZone;
+    const zoneFromCalendar = (
+      userId: string,
+      fallback: Option.Option<TimeZone>
+    ) =>
+      Effect.map(calendar.primary(userId), (zone) =>
+        fallbackTimeZone(zone, fallback)
+      );
     return Preferences.of({
       get: (userId, browserTimeZone) =>
         Effect.promise(() => readStoredPreferences(db, userId)).pipe(
           Effect.flatMap((row) =>
             row?.preferences
               ? Effect.orDie(decodeStored(row.preferences))
-              : Effect.map(calendar.primary(userId), (zone) =>
-                  defaultPreferences(
-                    fallbackTimeZone(
-                      zone,
-                      Option.orElse(browserTimeZone, () =>
-                        decodeZone(row?.signInTimeZone)
-                      )
+              : Effect.map(
+                  zoneFromCalendar(
+                    userId,
+                    Option.orElse(browserTimeZone, () =>
+                      decodeZone(row?.signInTimeZone)
                     )
-                  )
+                  ),
+                  defaultPreferences
                 )
           ),
           Effect.withSpan("Preferences.get"),
@@ -86,10 +92,7 @@ export const PreferencesLive = Layer.effect(
       timeZone: (userId, stored) =>
         Option.match(decodeZone(stored.saved), {
           onSome: Effect.succeed,
-          onNone: () =>
-            Effect.map(calendar.primary(userId), (zone) =>
-              fallbackTimeZone(zone, decodeZone(stored.signedIn))
-            ),
+          onNone: () => zoneFromCalendar(userId, decodeZone(stored.signedIn)),
         }).pipe(
           Effect.withSpan("Preferences.timeZone"),
           Effect.annotateLogs({ userId })

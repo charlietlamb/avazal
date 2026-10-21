@@ -34,6 +34,20 @@ export const requiredText = Schema.standardSchemaV1(
   Schema.Trim.pipe(Schema.nonEmptyString({ message: () => "Can't be empty" }))
 );
 
+export function useSaveState() {
+  const [saveState, setSaveState] = useState<InlineSaveState>("idle");
+  const trackSave = async (save: () => Promise<void>) => {
+    setSaveState("idle");
+    try {
+      await save();
+      setSaveState("saved");
+    } catch {
+      setSaveState("failed");
+    }
+  };
+  return { saveState, trackSave };
+}
+
 export function useInlineTextForm({
   onSave,
   value,
@@ -41,20 +55,15 @@ export function useInlineTextForm({
   readonly onSave: (value: string) => Promise<unknown>;
   readonly value: string;
 }) {
-  const [saveState, setSaveState] = useState<InlineSaveState>("idle");
+  const { saveState, trackSave } = useSaveState();
   const form = useAppForm({
     defaultValues: { value },
-    onSubmit: async ({ value: submitted, formApi }) => {
-      setSaveState("idle");
-      const trimmed = submitted.value.trim();
-      try {
+    onSubmit: ({ value: submitted, formApi }) =>
+      trackSave(async () => {
+        const trimmed = submitted.value.trim();
         await onSave(trimmed);
         formApi.reset({ value: trimmed });
-        setSaveState("saved");
-      } catch {
-        setSaveState("failed");
-      }
-    },
+      }),
   });
   return { form, saveState };
 }

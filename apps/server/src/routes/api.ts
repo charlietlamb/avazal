@@ -60,8 +60,8 @@ import { billingAccount } from "./settings/billing";
 import { listMailboxes, listSenders } from "./settings/mail";
 import { organizationSettings, setAutoJoin } from "./settings/organization";
 import {
+  getSchedulingPreferences,
   rememberTimeZone,
-  schedulingPreferences,
   updateSchedulingPreferences,
 } from "./settings/scheduling";
 import {
@@ -183,7 +183,7 @@ const SchedulingLive = HttpApiBuilder.group(
   "scheduling",
   (handlers) =>
     handlers
-      .handle("preferences", schedulingPreferences)
+      .handle("preferences", getSchedulingPreferences)
       .handle("updatePreferences", updateSchedulingPreferences)
       .handle("rememberTimeZone", rememberTimeZone)
 );
