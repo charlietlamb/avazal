@@ -13,6 +13,9 @@ import { organization } from "./schema/auth/organizations";
 import { session } from "./schema/auth/sessions";
 import { user } from "./schema/auth/users";
 import { verification } from "./schema/auth/verifications";
+import { contactEmail } from "./schema/contacts/contact-emails";
+import { contactInteraction } from "./schema/contacts/contact-interactions";
+import { contact } from "./schema/contacts/contacts";
 import { mailAccount } from "./schema/mail/accounts";
 import { mailDeliveryFailure } from "./schema/mail/delivery-failures";
 import { mailEvent } from "./schema/mail/events";
@@ -42,6 +45,9 @@ export { organization } from "./schema/auth/organizations";
 export { session } from "./schema/auth/sessions";
 export { user } from "./schema/auth/users";
 export { verification } from "./schema/auth/verifications";
+export { contactEmail } from "./schema/contacts/contact-emails";
+export { contactInteraction } from "./schema/contacts/contact-interactions";
+export { contact } from "./schema/contacts/contacts";
 export { mailAccount } from "./schema/mail/accounts";
 export { mailDeliveryFailure } from "./schema/mail/delivery-failures";
 export { mailEvent } from "./schema/mail/events";
@@ -89,4 +95,7 @@ export const schema = {
   aiSettings,
   mailDraft,
   composeDraft,
+  contact,
+  contactEmail,
+  contactInteraction,
 };

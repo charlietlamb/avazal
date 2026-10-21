@@ -15,8 +15,8 @@ import { isFromOwner } from "../domain/stored-facts";
 import { draftForThread, type StoredDraft } from "./draft-rows";
 import { liveSend } from "./live-send";
 import {
+  knownContactThreads,
   type StoredMessage,
-  sentToCount,
   threadMessages,
 } from "./message-facts";
 
@@ -28,6 +28,7 @@ export interface ContextMessage extends StoredMessage {
 
 export interface DraftContext {
   readonly accountId: MailAccountId;
+  readonly contactThreads: number;
   readonly draft: StoredDraft | undefined;
   readonly latestInboundTab: StoredTab | null;
   readonly messages: readonly ContextMessage[];
@@ -35,7 +36,6 @@ export interface DraftContext {
   readonly owner: { readonly email: string; readonly name: string };
   readonly providerThreadId: string;
   readonly sending: LiveSend | undefined;
-  readonly sentToSender: number;
   readonly settings: AiSettings;
   readonly subject: string;
   readonly threadId: string;
@@ -116,8 +116,8 @@ export const draftContext = async (
     },
     messages,
     latestInboundTab: inbound ? await latestTab(db, inbound.id) : null,
-    sentToSender: inbound
-      ? await sentToCount(
+    contactThreads: inbound
+      ? await knownContactThreads(
           db,
           thread.accountId,
           parseAddress(inbound.fromAddress).email

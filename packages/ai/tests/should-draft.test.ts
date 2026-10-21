@@ -15,7 +15,7 @@ const facts = (overrides: Partial<DraftFacts> = {}): DraftFacts => ({
   ownerEmails: [OWNER],
   draftsEnabled: true,
   latestInboundTab: "needs_reply",
-  sentToSender: 3,
+  contactThreads: 3,
   currentDraftMessageId: null,
   messages: [
     { id: "m1", fromOwner: true, to: "Maya <maya@fund.example>" },
@@ -62,7 +62,7 @@ describe("shouldDraft", () => {
         { messages: [{ id: "m2", fromOwner: false, to: "sam@acme.test" }] },
         "owner_not_in_to",
       ],
-      [{ sentToSender: 0 }, "unknown_sender"],
+      [{ contactThreads: 0 }, "unknown_sender"],
       [{ currentDraftMessageId: "m2" }, "draft_exists"],
       [{ answerableSince: new Date("2026-10-19T10:00:00Z") }, "too_old"],
     ];
@@ -86,7 +86,7 @@ describe("shouldDraft", () => {
       trigger: "requested",
       draftsEnabled: false,
       latestInboundTab: "updates",
-      sentToSender: 0,
+      contactThreads: 0,
       currentDraftMessageId: "m2",
       messages: [{ id: "m2", fromOwner: false, to: "list@acme.test" }],
     });

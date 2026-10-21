@@ -1,5 +1,6 @@
 import { makeSecretBox, SecretBox } from "@avazal/auth/secret-box";
 import { BillingOff } from "@avazal/billing/billing";
+import { ContactProjectionLive } from "@avazal/contacts/contact-projection";
 import { Database } from "@avazal/db/client";
 import { smartLabelAssignment } from "@avazal/db/schema";
 import type { MailAccountId } from "@avazal/mail/account";
@@ -75,6 +76,7 @@ export const LabelHarness = Layer.mergeAll(
     Layer.mergeAll(
       BillingOff,
       AiStoreLive,
+      ContactProjectionLive,
       LabelStoreLive,
       DraftStoreLive,
       ComposeStoreLive,

@@ -24,6 +24,7 @@ export interface ThreadFactsRow {
   readonly snippet: string;
   readonly sorting: boolean;
   readonly subject: string;
+  readonly typical_reply_hours: number | null;
   readonly unread: boolean;
 }
 
@@ -53,6 +54,7 @@ const threadFacts = (db: Db, scope: SQL, sortSince: Date) =>
           THEN latest.internal_date END AS owner_sent_last_at,
         COALESCE(inbound.from_address, split_part(latest.to_address, ',', 1), '') AS counterpart_from,
         classified.tab AS classified_tab,
+        waited.typical_reply_hours,
         so.action AS override_action,
         d.id AS draft_id, d.status AS draft_status, d.edited_body AS draft_edited_body,
         ARRAY(
@@ -91,6 +93,12 @@ const threadFacts = (db: Db, scope: SQL, sortSince: Date) =>
         WHERE m.thread_id = t.id AND ${isInbound(labelsOf("m"))} AND NOT m.delivery_report
         ORDER BY m.internal_date DESC LIMIT 1
       ) classified ON true
+      LEFT JOIN LATERAL (
+        SELECT ct.typical_reply_hours FROM contact_emails ce
+        JOIN contacts ct ON ct.id = ce.contact_id
+        WHERE ce.organization_id = t.organization_id AND ce.user_id = a.user_id
+          AND ce.address = ${senderEmailSql(sql`split_part(latest.to_address, ',', 1)`)}
+      ) waited ON ${isSent(labelsOf("latest"))}
       LEFT JOIN mail_drafts d ON d.thread_id = t.id
       LEFT JOIN sender_overrides so
         ON so.account_id = t.account_id

@@ -1,12 +1,14 @@
 import type { Database } from "@avazal/db/client";
 import {
+  contact,
+  contactEmail,
   mailAccount,
   mailMessage,
   mailMessageBody,
   user,
 } from "@avazal/db/schema";
-import { and, asc, count, eq, type SQL, sql } from "drizzle-orm";
-import { isSent, notDraft } from "./provider-labels";
+import { and, asc, eq } from "drizzle-orm";
+import { notDraft } from "./provider-labels";
 
 type Db = typeof Database.Service;
 
@@ -100,28 +102,32 @@ export const storedFacts = async (
   };
 };
 
-const recipientEmail = (part: SQL) =>
-  sql`lower(trim(coalesce(substring(${part} from '<([^>]+)>'), ${part})))`;
-
-export const sentToCount = async (db: Db, accountId: string, email: string) => {
+export const knownContactThreads = async (
+  db: Db,
+  accountId: string,
+  email: string
+) => {
   const wanted = email.trim().toLowerCase();
   if (wanted === "") {
     return 0;
   }
   const [row] = await db
-    .select({ sent: count() })
-    .from(mailMessage)
+    .select({ threads: contact.threadCount })
+    .from(contactEmail)
+    .innerJoin(contact, eq(contact.id, contactEmail.contactId))
+    .innerJoin(
+      mailAccount,
+      and(
+        eq(mailAccount.userId, contactEmail.userId),
+        eq(mailAccount.organizationId, contactEmail.organizationId)
+      )
+    )
     .where(
       and(
-        eq(mailMessage.accountId, accountId),
-        isSent(mailMessage.providerLabels),
-        sql`EXISTS (
-          SELECT 1 FROM regexp_split_to_table(
-            ${mailMessage.toAddress} || ',' || ${mailMessage.ccAddress}, ','
-          ) AS part
-          WHERE ${recipientEmail(sql`part`)} = ${wanted}
-        )`
+        eq(mailAccount.id, accountId),
+        eq(contactEmail.address, wanted),
+        eq(contact.hidden, false)
       )
     );
-  return row?.sent ?? 0;
+  return row?.threads ?? 0;
 };

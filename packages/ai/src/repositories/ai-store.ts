@@ -23,9 +23,9 @@ import {
 } from "./classification-writes";
 import { inboxMailboxes } from "./inbox-mailboxes";
 import {
+  knownContactThreads,
   type StoredFacts,
   type StoredMessage,
-  sentToCount,
   storedFacts,
   threadMessages,
 } from "./message-facts";
@@ -51,7 +51,7 @@ import {
 } from "./thread-facts";
 
 export interface LoadedFacts extends StoredFacts {
-  readonly sentToSender: number;
+  readonly contactThreads: number;
 }
 
 export interface MailboxRow extends MailboxSortCounts {
@@ -153,6 +153,7 @@ const toThreadFacts = (row: ThreadFactsRow): ThreadFacts => ({
     row.override_action === null ? null : decodeOverride(row.override_action),
   labels: row.label_ids as readonly SmartLabelId[],
   sorting: row.sorting,
+  typicalReplyHours: row.typical_reply_hours,
 });
 
 export const AiStoreLive = Layer.effect(
@@ -169,12 +170,12 @@ export const AiStoreLive = Layer.effect(
           if (!stored) {
             return;
           }
-          const sentToSender = await sentToCount(
+          const contactThreads = await knownContactThreads(
             db,
             accountId,
             parseAddress(stored.message.fromAddress).email
           );
-          return { ...stored, sentToSender };
+          return { ...stored, contactThreads };
         }).pipe(Effect.annotateLogs({ accountId, messageId })),
       classification: (messageId) =>
         query("classification", () =>

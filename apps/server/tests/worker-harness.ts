@@ -25,6 +25,9 @@ import { OrganizationSeeder } from "@avazal/auth/organization-seeder";
 import { OrganizationSettingsLive } from "@avazal/auth/organization-settings";
 import { SecretBoxLive } from "@avazal/auth/secret-box";
 import { BillingOff } from "@avazal/billing/billing";
+import { ContactJobsLive } from "@avazal/contacts/contact-jobs";
+import { ContactProjectionLive } from "@avazal/contacts/contact-projection";
+import { ContactReadyMessages } from "@avazal/contacts/contact-ready-messages";
 import { Database } from "@avazal/db/client";
 import {
   gmailSyncRow,
@@ -118,7 +121,9 @@ const Infrastructure = Layer.mergeAll(
   TestJobQueue,
   TestOutboxQueue,
   TestDnsResolver({ mx: { [ANY_HOST]: ["mx.fake.test"] } }),
-  TestAttachmentStore
+  TestAttachmentStore,
+  ContactJobsLive.pipe(Layer.provide(TestJobQueue)),
+  ContactProjectionLive
 ).pipe(
   Layer.provideMerge(Layer.mergeAll(TestDatabase, GmailFakeLive, BillingOff))
 );
@@ -198,7 +203,11 @@ const aiServices = (
   );
 
 const aiHarness = (outbox: typeof OutboxConfig.Service) =>
-  aiServices(jev.layer, outbox).pipe(Layer.provideMerge(ReadyMessagesNoop));
+  aiServices(jev.layer, outbox).pipe(
+    Layer.provideMerge(
+      ContactReadyMessages.pipe(Layer.provide(ReadyMessagesNoop))
+    )
+  );
 
 export const servicesHarness = (
   sandbox: DevSandboxShape,
@@ -216,7 +225,10 @@ export const classifyingWorkerHarness = (jevLayer: Layer.Layer<Jev>) =>
   Layer.mergeAll(MailWorkerLive, AiWorkerLive).pipe(
     Layer.provideMerge(MailLive),
     Layer.provideMerge(
-      ReadyMessagesLive.pipe(Layer.provideMerge(aiServices(jevLayer)))
+      ContactReadyMessages.pipe(
+        Layer.provide(ReadyMessagesLive),
+        Layer.provideMerge(aiServices(jevLayer))
+      )
     ),
     Layer.provideMerge(SendChecks),
     Layer.provideMerge(MailProviderLive),

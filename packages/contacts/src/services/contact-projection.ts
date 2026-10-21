@@ -1,0 +1,235 @@
+import { Database } from "@avazal/db/client";
+import { makeBrandedId } from "@avazal/ids";
+import { ContactId } from "@avazal/schema/contacts";
+import { Clock, Context, Effect, Layer } from "effect";
+import { deriveContact, isEligible } from "../domain/derive-contact";
+import { threadInteractions } from "../domain/interaction";
+import {
+  contactAddresses,
+  contactsByAddress,
+  insertContacts,
+  mergeContacts,
+  updateDerived,
+} from "../repositories/contacts";
+import { accountHasHistory, historyOf } from "../repositories/history";
+import {
+  type Db,
+  insertInteractions,
+  type Owner,
+  ownerOfAccount,
+  ownerOfUser,
+  threadMail,
+  threadPage,
+  threadsOf,
+} from "../repositories/interactions";
+
+export interface ContactProjectionShape {
+  readonly backfill: (accountId: string) => Effect.Effect<number>;
+  readonly merge: (intoId: string, fromId: string) => Effect.Effect<void>;
+  readonly recompute: (contactIds: readonly string[]) => Effect.Effect<void>;
+  readonly recordFromMessages: (
+    accountId: string,
+    messageIds: readonly string[]
+  ) => Effect.Effect<void>;
+}
+
+export class ContactProjection extends Context.Tag(
+  "@avazal/contacts/ContactProjection"
+)<ContactProjection, ContactProjectionShape>() {}
+
+const BACKFILL_THREADS = 500;
+
+const now = Effect.map(Clock.currentTimeMillis, (millis) => new Date(millis));
+
+const recordThreads = (
+  db: Db,
+  accountId: string,
+  owner: Owner,
+  threadIds: readonly string[]
+) =>
+  Effect.promise(async () => {
+    const mail =
+      threadIds.length === 0 ? [] : await threadMail(db, accountId, threadIds);
+    const byId = new Map(mail.map((message) => [message.id, message]));
+    const observed = [
+      ...Map.groupBy(mail, (message) => message.threadId).values(),
+    ].flatMap((thread) =>
+      threadInteractions(thread, owner.addresses).map((interaction) => {
+        const source = byId.get(interaction.sourceId);
+        return {
+          interaction,
+          bulk: interaction._tag === "EmailReceived" && (source?.bulk ?? false),
+          displayName: source?.names.get(interaction.address) ?? null,
+        };
+      })
+    );
+    await insertInteractions(db, owner, observed);
+    return {
+      addresses: new Set(observed.map((entry) => entry.interaction.address)),
+      messages: mail.length,
+    };
+  });
+
+export const ContactProjectionLive = Layer.effect(
+  ContactProjection,
+  Effect.gen(function* () {
+    const db = yield* Database;
+
+    const recompute = (contactIds: readonly string[]) =>
+      Effect.gen(function* () {
+        const rows =
+          contactIds.length === 0
+            ? []
+            : yield* Effect.promise(() => contactAddresses(db, contactIds));
+        const at = yield* now;
+        for (const owned of Map.groupBy(
+          rows,
+          (row) => `${row.organizationId}/${row.userId}`
+        ).values()) {
+          const [first] = owned;
+          if (!first) {
+            continue;
+          }
+          const owner = yield* Effect.promise(() => ownerOfUser(db, first));
+          const history = yield* Effect.promise(() =>
+            historyOf(
+              db,
+              owner,
+              owned.map((row) => row.address)
+            )
+          );
+          for (const [contactId, emails] of Map.groupBy(
+            owned,
+            (row) => row.contactId
+          )) {
+            const addresses = emails.map((row) => row.address).toSorted();
+            const merged = addresses
+              .flatMap((address) => history.get(address) ?? [])
+              .toSorted(
+                (a, b) =>
+                  a.interaction.at.getTime() - b.interaction.at.getTime()
+              );
+            const derived = deriveContact(
+              addresses,
+              merged,
+              owner.addresses,
+              at
+            );
+            yield* Effect.promise(() =>
+              updateDerived(db, contactId, derived, at)
+            );
+          }
+        }
+      }).pipe(Effect.withSpan("ContactProjection.recompute"));
+
+    const syncAddresses = (owner: Owner, addresses: ReadonlySet<string>) =>
+      Effect.gen(function* () {
+        const wanted = [...addresses];
+        if (wanted.length === 0) {
+          return;
+        }
+        const history = yield* Effect.promise(() =>
+          historyOf(db, owner, wanted)
+        );
+        const known = yield* Effect.promise(() =>
+          contactsByAddress(db, owner, wanted)
+        );
+        const fresh = wanted.filter(
+          (address) =>
+            !known.has(address) &&
+            isEligible(address, history.get(address) ?? [], owner.addresses)
+        );
+        const created = yield* Effect.forEach(fresh, (address) =>
+          Effect.map(makeBrandedId(ContactId, "cnt"), (id) => ({ id, address }))
+        );
+        const at = yield* now;
+        yield* Effect.promise(() => insertContacts(db, owner, created, at));
+        yield* recompute([
+          ...new Set([...known.values(), ...created.map((row) => row.id)]),
+        ]);
+      });
+
+    const withOwner = <A>(
+      accountId: string,
+      empty: A,
+      run: (owner: Owner) => Effect.Effect<A>
+    ) =>
+      Effect.flatMap(
+        Effect.promise(() => ownerOfAccount(db, accountId)),
+        (owner) => (owner ? run(owner) : Effect.succeed(empty))
+      );
+
+    const backfillOwner = (accountId: string, owner: Owner) =>
+      Effect.gen(function* () {
+        const addresses = new Set<string>();
+        let messages = 0;
+        let after = "";
+        while (true) {
+          const threadIds = yield* Effect.promise(() =>
+            threadPage(db, accountId, after, BACKFILL_THREADS)
+          );
+          if (threadIds.length === 0) {
+            break;
+          }
+          const recorded = yield* recordThreads(
+            db,
+            accountId,
+            owner,
+            threadIds
+          );
+          messages += recorded.messages;
+          for (const address of recorded.addresses) {
+            addresses.add(address);
+          }
+          after = threadIds.at(-1) ?? after;
+        }
+        yield* syncAddresses(owner, addresses);
+        return messages;
+      });
+
+    return ContactProjection.of({
+      recompute,
+      merge: (intoId, fromId) =>
+        Effect.promise(() => mergeContacts(db, intoId, fromId)).pipe(
+          Effect.flatMap((merged) =>
+            merged ? recompute([intoId]) : Effect.void
+          ),
+          Effect.withSpan("ContactProjection.merge"),
+          Effect.annotateLogs({ contactId: intoId })
+        ),
+      recordFromMessages: (accountId, messageIds) =>
+        withOwner(accountId, undefined, (owner) =>
+          Effect.gen(function* () {
+            if (
+              !(yield* Effect.promise(() =>
+                accountHasHistory(db, owner, accountId)
+              ))
+            ) {
+              yield* backfillOwner(accountId, owner);
+              return;
+            }
+            const threadIds = yield* Effect.promise(() =>
+              threadsOf(db, accountId, messageIds)
+            );
+            const recorded = yield* recordThreads(
+              db,
+              accountId,
+              owner,
+              threadIds
+            );
+            yield* syncAddresses(owner, recorded.addresses);
+          })
+        ).pipe(
+          Effect.withSpan("ContactProjection.recordFromMessages"),
+          Effect.annotateLogs({ accountId, messages: messageIds.length })
+        ),
+      backfill: (accountId) =>
+        withOwner(accountId, 0, (owner) =>
+          backfillOwner(accountId, owner)
+        ).pipe(
+          Effect.withSpan("ContactProjection.backfill"),
+          Effect.annotateLogs({ accountId })
+        ),
+    });
+  })
+);

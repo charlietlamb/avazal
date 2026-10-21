@@ -19,6 +19,9 @@ import { ReplySenderLive } from "@avazal/ai/send-reply";
 import { SendUndoLive } from "@avazal/ai/send-undo";
 import { SmartLabelsLive } from "@avazal/ai/smart-labels";
 import { SecretBoxLive } from "@avazal/auth/secret-box";
+import { ContactJobsLive } from "@avazal/contacts/contact-jobs";
+import { ContactProjectionLive } from "@avazal/contacts/contact-projection";
+import { ContactReadyMessages } from "@avazal/contacts/contact-ready-messages";
 import { ForwardAttachmentsLive } from "@avazal/mail/forward-attachments";
 import { ImageLinksLive } from "@avazal/mail/image-links";
 import { OutboxLive } from "@avazal/mail/outbox";
@@ -32,7 +35,11 @@ import { SendAsLive } from "@avazal/mail/send-as";
 import { Layer } from "effect";
 
 export const AiLive = Layer.mergeAll(
-  ReadyMessagesLive.pipe(Layer.provideMerge(ClassifierLive)),
+  ContactReadyMessages.pipe(
+    Layer.provide(ReadyMessagesLive),
+    Layer.provideMerge(ContactProjectionLive),
+    Layer.provideMerge(ClassifierLive)
+  ),
   InboxLive,
   SmartLabelsLive,
   DraftReplyLive,
@@ -63,6 +70,7 @@ export const AiLive = Layer.mergeAll(
       SendAsLive,
       JevLive,
       AiQueueLive,
+      ContactJobsLive,
       SecretBoxLive
     )
   )
