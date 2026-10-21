@@ -1,0 +1,160 @@
+import type { Database } from "@avazal/db/client";
+import {
+  contactInteraction,
+  mailAccount,
+  mailMessage,
+} from "@avazal/db/schema";
+import { parseAddress, parseAddressList } from "@avazal/schema/recipient";
+import { and, asc, eq, gt, inArray } from "drizzle-orm";
+import type { ObservedInteraction } from "../domain/derive-contact";
+import type { ThreadMessage } from "../domain/interaction";
+
+export type Db = typeof Database.Service;
+
+export interface Owner {
+  readonly addresses: readonly string[];
+  readonly organizationId: string;
+  readonly userId: string;
+}
+
+export interface StoredMail extends ThreadMessage {
+  readonly bulk: boolean;
+  readonly names: ReadonlyMap<string, string>;
+}
+
+const CHUNK = 1000;
+
+const chunks = <A>(items: readonly A[]) =>
+  Array.from({ length: Math.ceil(items.length / CHUNK) }, (_, index) =>
+    items.slice(index * CHUNK, (index + 1) * CHUNK)
+  );
+
+export const ownerOfUser = async (
+  db: Db,
+  scope: { readonly organizationId: string; readonly userId: string }
+): Promise<Owner> => {
+  const mailboxes = await db
+    .select({ email: mailAccount.email })
+    .from(mailAccount)
+    .where(eq(mailAccount.userId, scope.userId));
+  return {
+    ...scope,
+    addresses: mailboxes.flatMap((row) =>
+      row.email ? [row.email.toLowerCase()] : []
+    ),
+  };
+};
+
+export const ownerOfAccount = async (db: Db, accountId: string) => {
+  const [account] = await db
+    .select({
+      organizationId: mailAccount.organizationId,
+      userId: mailAccount.userId,
+    })
+    .from(mailAccount)
+    .where(eq(mailAccount.id, accountId));
+  return account ? ownerOfUser(db, account) : undefined;
+};
+
+export const threadsOf = async (
+  db: Db,
+  accountId: string,
+  messageIds: readonly string[]
+) => {
+  const rows = await db
+    .selectDistinct({ threadId: mailMessage.threadId })
+    .from(mailMessage)
+    .where(
+      and(
+        eq(mailMessage.accountId, accountId),
+        inArray(mailMessage.id, [...messageIds])
+      )
+    );
+  return rows.map((row) => row.threadId);
+};
+
+export const threadPage = async (
+  db: Db,
+  accountId: string,
+  after: string,
+  size: number
+) => {
+  const rows = await db
+    .selectDistinct({ threadId: mailMessage.threadId })
+    .from(mailMessage)
+    .where(
+      and(eq(mailMessage.accountId, accountId), gt(mailMessage.threadId, after))
+    )
+    .orderBy(asc(mailMessage.threadId))
+    .limit(size);
+  return rows.map((row) => row.threadId);
+};
+
+export const threadMail = async (
+  db: Db,
+  accountId: string,
+  threadIds: readonly string[]
+): Promise<readonly StoredMail[]> => {
+  const rows = await db
+    .select({
+      id: mailMessage.id,
+      threadId: mailMessage.threadId,
+      at: mailMessage.internalDate,
+      from: mailMessage.fromAddress,
+      to: mailMessage.toAddress,
+      cc: mailMessage.ccAddress,
+      headers: mailMessage.headers,
+    })
+    .from(mailMessage)
+    .where(
+      and(
+        eq(mailMessage.accountId, accountId),
+        inArray(mailMessage.threadId, [...threadIds])
+      )
+    )
+    .orderBy(asc(mailMessage.threadId), asc(mailMessage.internalDate));
+  return rows.map((row) => {
+    const parties = [
+      parseAddress(row.from),
+      ...parseAddressList(`${row.to},${row.cc}`),
+    ];
+    return {
+      id: row.id,
+      threadId: row.threadId,
+      at: row.at,
+      from: parseAddress(row.from).email,
+      recipients: parties.slice(1).map((party) => party.email),
+      bulk: row.headers["list-unsubscribe"] !== undefined,
+      names: new Map(
+        parties.flatMap((p) => (p.name ? [[p.email, p.name] as const] : []))
+      ),
+    };
+  });
+};
+
+export const insertInteractions = async (
+  db: Db,
+  owner: Owner,
+  rows: readonly ObservedInteraction[]
+) => {
+  for (const chunk of chunks(rows)) {
+    await db
+      .insert(contactInteraction)
+      .values(
+        chunk.map(({ interaction, bulk, displayName }) => ({
+          organizationId: owner.organizationId,
+          userId: owner.userId,
+          address: interaction.address,
+          kind: interaction._tag,
+          sourceId: interaction.sourceId,
+          threadId: "threadId" in interaction ? interaction.threadId : null,
+          at: interaction.at,
+          latencyMinutes:
+            interaction._tag === "Replied" ? interaction.latencyMinutes : null,
+          displayName,
+          bulk,
+        }))
+      )
+      .onConflictDoNothing();
+  }
+};

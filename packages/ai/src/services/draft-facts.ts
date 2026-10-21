@@ -23,7 +23,7 @@ export const toDraftFacts = (
   ownerEmails: [context.owner.email, ...ownerAliases],
   draftsEnabled: context.settings.draftsEnabled,
   latestInboundTab: context.latestInboundTab,
-  sentToSender: context.sentToSender,
+  contactThreads: context.contactThreads,
   currentDraftMessageId: context.draft?.messageId ?? null,
   messages: context.messages.map((message) => ({
     id: message.id,

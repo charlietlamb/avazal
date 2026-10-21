@@ -15,12 +15,12 @@ export interface DraftFacts {
   readonly answerableSince: Date | null;
   readonly answering: string;
   readonly answeringSentAt: Date;
+  readonly contactThreads: number;
   readonly currentDraftMessageId: string | null;
   readonly draftsEnabled: boolean;
   readonly latestInboundTab: StoredTab | null;
   readonly messages: readonly DraftFactsMessage[];
   readonly ownerEmails: readonly string[];
-  readonly sentToSender: number;
   readonly trigger: DraftTrigger;
 }
 
@@ -84,7 +84,7 @@ const RULES: readonly Rule[] = [
   {
     reason: "unknown_sender",
     triggers: AUTOMATIC_ONLY,
-    blocks: (facts) => facts.sentToSender === 0,
+    blocks: (facts) => facts.contactThreads === 0,
   },
   {
     reason: "draft_exists",

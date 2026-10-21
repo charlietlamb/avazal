@@ -183,6 +183,13 @@
       "when": 1792578311838,
       "tag": "0025_google_sync_resource",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1792582535800,
+      "tag": "0026_contacts",
+      "breakpoints": true
     }
   ]
 }

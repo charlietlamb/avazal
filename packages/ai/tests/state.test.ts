@@ -149,7 +149,7 @@ describe("toMessageFacts", () => {
       message: reply,
       owner: { email: "Owner@acme.test", name: "Olive Owner" },
       ownerAliases: [],
-      sentToSender: 2,
+      contactThreads: 2,
       thread: [opener, reply, followUp],
       texts: new Map([["mmsg_2", "Can you sign by Friday?"]]),
     });

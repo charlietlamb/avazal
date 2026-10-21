@@ -1,12 +1,13 @@
 import { expect } from "bun:test";
 import { makeSecretBox, SecretBox } from "@avazal/auth/secret-box";
 import { Database } from "@avazal/db/client";
+import { contact, contactEmail } from "@avazal/db/schema";
 import { MailStoreLive } from "@avazal/mail/mail-store";
 import { it } from "@avazal/testing/effect-test";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { Effect, Layer, Redacted } from "effect";
-import { sentToCount } from "../src/repositories/message-facts";
-import { deliver, seedAccount } from "./mail-seed";
+import { knownContactThreads } from "../src/repositories/message-facts";
+import { seedAccount } from "./mail-seed";
 
 const Harness = MailStoreLive.pipe(
   Layer.provideMerge(
@@ -18,36 +19,54 @@ const Harness = MailStoreLive.pipe(
   Layer.provideMerge(TestDatabase)
 );
 
-it.live(Harness, 60_000)("sentToCount", (it) => {
+const EPOCH = new Date(0);
+
+it.live(Harness, 60_000)("knownContactThreads", (it) => {
   it.effect(
-    "counts sent mail to the exact address only, and nothing for an empty address",
+    "reads the thread count of the viewer's own contact, ignoring hidden ones and other users",
     () =>
       Effect.gen(function* () {
         const db = yield* Database;
-        const { accountId } = yield* seedAccount("known-sender");
-        const sent = (id: string, to: string, cc = "") =>
-          deliver(accountId, {
-            id,
-            threadId: `${id}-thread`,
-            from: "Olive Owner <owner@acme.test>",
-            to,
-            cc,
-            labelIds: ["SENT"],
-            subject: "Hello",
-            text: "Hello.",
+        const { accountId, organizationId, userId } =
+          yield* seedAccount("known-sender");
+        const other = yield* seedAccount("other-user");
+        const seed = (
+          id: string,
+          owner: string,
+          address: string,
+          hidden = false
+        ) =>
+          Effect.promise(async () => {
+            await db.insert(contact).values({
+              id,
+              organizationId:
+                owner === userId ? organizationId : other.organizationId,
+              userId: owner,
+              threadCount: 3,
+              hidden,
+              createdAt: EPOCH,
+              updatedAt: EPOCH,
+            });
+            await db.insert(contactEmail).values({
+              organizationId:
+                owner === userId ? organizationId : other.organizationId,
+              userId: owner,
+              address,
+              contactId: id,
+            });
           });
-        yield* sent("exact", "Maya Chen <maya@fund.example>");
-        yield* sent("cc", "sam@acme.test", '"Chen, Maya" <MAYA@fund.example>');
-        yield* sent("longer", "Aamaya <aamaya@fund.example>");
-        yield* sent("domain", "ops@maya@fund.example.org");
+        yield* seed("cnt_maya", userId, "maya@fund.example");
+        yield* seed("cnt_gone", userId, "gone@fund.example", true);
+        yield* seed("cnt_theirs", other.userId, "ben@fund.example");
         const count = (email: string) =>
-          Effect.promise(() => sentToCount(db, accountId, email));
+          Effect.promise(() => knownContactThreads(db, accountId, email));
 
         expect({
-          maya: yield* count("maya@fund.example"),
-          aamaya: yield* count("aamaya@fund.example"),
+          maya: yield* count("MAYA@fund.example"),
+          hidden: yield* count("gone@fund.example"),
+          otherUser: yield* count("ben@fund.example"),
           empty: yield* count(""),
-        }).toEqual({ maya: 2, aamaya: 1, empty: 0 });
+        }).toEqual({ maya: 3, hidden: 0, otherUser: 0, empty: 0 });
       })
   );
 });

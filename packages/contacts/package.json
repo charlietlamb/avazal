@@ -1,0 +1,37 @@
+{
+  "name": "@avazal/contacts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./contact-jobs": "./src/services/contact-jobs.ts",
+    "./contact-projection": "./src/services/contact-projection.ts",
+    "./contact-ready-messages": "./src/services/contact-ready-messages.ts",
+    "./eligibility": "./src/domain/eligibility.ts",
+    "./jobs": "./src/domain/jobs.ts",
+    "./interaction": "./src/domain/interaction.ts",
+    "./project-contact": "./src/domain/project-contact.ts",
+    "./reply-speed": "./src/domain/reply-speed.ts",
+    "./strength": "./src/domain/strength.ts"
+  },
+  "scripts": {
+    "build": "tsc --project tsconfig.json --noEmit",
+    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'"
+  },
+  "dependencies": {
+    "@avazal/db": "workspace:*",
+    "@avazal/ids": "workspace:*",
+    "@avazal/jobs": "workspace:*",
+    "@avazal/mail": "workspace:*",
+    "@avazal/schema": "workspace:*",
+    "drizzle-orm": "catalog:",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@avazal/testing": "workspace:*",
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

@@ -1,6 +1,7 @@
 import { makeConnectionsMemory } from "@avazal/auth/connections";
 import { makeSecretBox, SecretBox } from "@avazal/auth/secret-box";
 import { BillingOff } from "@avazal/billing/billing";
+import { ContactProjectionLive } from "@avazal/contacts/contact-projection";
 import { Database } from "@avazal/db/client";
 import { account } from "@avazal/db/schema";
 import { GmailConfig } from "@avazal/gmail/config";
@@ -148,6 +149,7 @@ export const pipelineHarness = <E>(
         OutboxRepositoryLive,
         OutboxNow,
         AiStoreLive,
+        ContactProjectionLive,
         LabelStoreLive,
         DraftStoreLive,
         ComposeStoreLive,

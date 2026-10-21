@@ -23,7 +23,7 @@ const automaticFacts = FastCheck.record({
   ownerEmails: FastCheck.constant([OWNER]),
   draftsEnabled: FastCheck.boolean(),
   latestInboundTab: FastCheck.option(Arbitrary.make(StoredTab), { nil: null }),
-  sentToSender: FastCheck.nat(5),
+  contactThreads: FastCheck.nat(5),
   currentDraftMessageId: FastCheck.option(FastCheck.constantFrom("m1", "m2"), {
     nil: null,
   }),
@@ -62,7 +62,7 @@ describe("draft decision properties", () => {
   test("never drafts for a sender the owner has never emailed", () => {
     FastCheck.assert(
       FastCheck.property(automaticFacts, (facts) => {
-        expect(isWrite({ ...facts, sentToSender: 0 })).toBe(false);
+        expect(isWrite({ ...facts, contactThreads: 0 })).toBe(false);
       })
     );
   });

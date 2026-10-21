@@ -58,6 +58,7 @@
     "effect": "catalog:"
   },
   "devDependencies": {
+    "@avazal/contacts": "workspace:*",
     "@avazal/gmail": "workspace:*",
     "@avazal/gmail-fake": "workspace:*",
     "@avazal/testing": "workspace:*",

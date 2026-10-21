@@ -1,4 +1,5 @@
 import { expect } from "bun:test";
+import { ContactProjection } from "@avazal/contacts/contact-projection";
 import { Database } from "@avazal/db/client";
 import { mailAccount, mailMessage } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/gmail-fake";
@@ -137,6 +138,8 @@ it.live(pipelineHarness(ReadyMessagesLive), 60_000)(
             labelIds: ["SENT"],
             internalDate: Date.now() - 3_600_000,
           });
+          yield* (yield* MailSync).sync(accountId, "push");
+          yield* (yield* ContactProjection).backfill(accountId);
 
           yield* deliverAndSync(accountId, "Term sheet");
           const events = yield* eventually(

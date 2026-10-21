@@ -28,6 +28,7 @@
         "@avazal/ai": "workspace:*",
         "@avazal/auth": "workspace:*",
         "@avazal/billing": "workspace:*",
+        "@avazal/contacts": "workspace:*",
         "@avazal/db": "workspace:*",
         "@avazal/deliverability": "workspace:*",
         "@avazal/email": "workspace:*",
@@ -115,6 +116,7 @@
         "effect": "catalog:",
       },
       "devDependencies": {
+        "@avazal/contacts": "workspace:*",
         "@avazal/gmail": "workspace:*",
         "@avazal/gmail-fake": "workspace:*",
         "@avazal/testing": "workspace:*",
@@ -149,6 +151,25 @@
         "effect": "catalog:",
       },
       "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "packages/contacts": {
+      "name": "@avazal/contacts",
+      "version": "0.0.0",
+      "dependencies": {
+        "@avazal/db": "workspace:*",
+        "@avazal/ids": "workspace:*",
+        "@avazal/jobs": "workspace:*",
+        "@avazal/mail": "workspace:*",
+        "@avazal/schema": "workspace:*",
+        "drizzle-orm": "catalog:",
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@avazal/testing": "workspace:*",
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
         "typescript": "catalog:",
@@ -477,6 +498,8 @@
     "@avazal/auth": ["@avazal/auth@workspace:packages/auth"],
 
     "@avazal/billing": ["@avazal/billing@workspace:packages/billing"],
+
+    "@avazal/contacts": ["@avazal/contacts@workspace:packages/contacts"],
 
     "@avazal/db": ["@avazal/db@workspace:packages/db"],
 
