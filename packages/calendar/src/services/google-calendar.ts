@@ -16,6 +16,7 @@ import {
   Context,
   Duration,
   Effect,
+  identity,
   Layer,
   Option,
   Redacted,
@@ -249,7 +250,9 @@ export const makeGoogleCalendar = Effect.gen(function* () {
       authorized(
         accountId,
         HttpClientRequest.del(eventUrl(calendarId, event.id)).pipe(
-          HttpClientRequest.setHeader("If-Match", event.etag)
+          event.etag === undefined
+            ? identity
+            : HttpClientRequest.setHeader("If-Match", event.etag)
         )
       ).pipe(
         Effect.flatMap(

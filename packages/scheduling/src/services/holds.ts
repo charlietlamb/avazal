@@ -61,6 +61,7 @@ const EXPIRY: Readonly<Record<HoldExpiry, Duration.DurationInput>> = {
 };
 
 const FINISHED: readonly HoldStateTag[] = ["Failed", "Released", "Expired"];
+const LIVE: readonly HoldStateTag[] = ["Requested", "Held"];
 
 const decodeState = Schema.decodeUnknownSync(HoldStateTag);
 const decodeProposed = Schema.decodeUnknownOption(ProposedSlots);
@@ -174,13 +175,15 @@ export const HoldsLive = Layer.effect(
           calendar
             .deleteEvent(row.accountId, row.calendarId, {
               id: row.googleEventId,
-              etag: row.etag ?? "",
+              etag: row.etag ?? undefined,
             })
             .pipe(
               Effect.catchTag("EventChanged", () =>
                 Effect.logInfo("hold changed in Google, left in place")
               ),
-              Effect.zipRight(settle(row, to)),
+              Effect.zipRight(
+                settle(row, row.state === "Requested" ? "Failed" : to)
+              ),
               Effect.as(true),
               Effect.catchAll((error) =>
                 Effect.logWarning("hold release failed").pipe(
@@ -291,7 +294,12 @@ export const HoldsLive = Layer.effect(
                 );
             });
 
-          yield* Effect.forEach(slots, place, { concurrency: "unbounded" });
+          const placed = yield* Effect.forEach(
+            slots,
+            (slot) => Effect.exit(place(slot)),
+            { concurrency: "unbounded" }
+          );
+          yield* Effect.all(placed, { discard: true });
           return yield* forDraft(userId, draftId);
         }).pipe(
           Effect.withSpan("Holds.hold", { attributes: { expiry } }),
@@ -302,7 +310,7 @@ export const HoldsLive = Layer.effect(
         rowsFor(draftId).pipe(
           Effect.flatMap((rows) =>
             release(
-              rows.filter(({ state }) => state === "Held"),
+              rows.filter((row) => LIVE.some((state) => state === row.state)),
               "Released"
             )
           ),
@@ -319,7 +327,7 @@ export const HoldsLive = Layer.effect(
               .from(calendarHold)
               .where(
                 and(
-                  eq(calendarHold.state, "Held"),
+                  inArray(calendarHold.state, LIVE),
                   lte(calendarHold.expiresAt, at)
                 )
               )

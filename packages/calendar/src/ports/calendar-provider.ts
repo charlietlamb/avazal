@@ -87,7 +87,7 @@ export interface CalendarProviderShape {
   readonly deleteEvent: (
     accountId: string,
     calendarId: string,
-    event: WrittenEvent
+    event: { readonly etag?: string | undefined; readonly id: string }
   ) => Effect.Effect<void, CalendarError | EventChanged>;
   readonly event: (
     accountId: string,

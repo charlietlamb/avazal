@@ -176,6 +176,26 @@ describe("Holds over the Google fake", () => {
   );
 
   test(
+    "discarding a draft whose placement crashed deletes the stray events",
+    Effect.gen(function* () {
+      const { accountId, calendarId, draftId, userId } =
+        yield* seedDraft("hold-crash-discard");
+      const holds = yield* Holds;
+      crashesAfterInsert = 3;
+      yield* Effect.exit(holds.hold(userId, draftId, "3d"));
+      expect(crashesAfterInsert).toBe(0);
+      expect(yield* liveEvents(accountId, calendarId)).toHaveLength(3);
+      yield* holds.releaseDraft(draftId);
+      expect(yield* liveEvents(accountId, calendarId)).toEqual([]);
+      expect(yield* states(userId, draftId)).toEqual([
+        "Failed",
+        "Failed",
+        "Failed",
+      ]);
+    })
+  );
+
+  test(
     "holding twice at once still places three events",
     Effect.gen(function* () {
       const { accountId, calendarId, draftId, userId } =
