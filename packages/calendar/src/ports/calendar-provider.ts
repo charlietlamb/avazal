@@ -89,6 +89,11 @@ export interface CalendarProviderShape {
     calendarId: string,
     event: WrittenEvent
   ) => Effect.Effect<void, CalendarError | EventChanged>;
+  readonly event: (
+    accountId: string,
+    calendarId: string,
+    eventId: string
+  ) => Effect.Effect<Option.Option<GoogleEvent>, CalendarError>;
   readonly events: (
     accountId: string,
     calendarId: string,

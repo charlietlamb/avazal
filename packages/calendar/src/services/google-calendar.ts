@@ -213,6 +213,18 @@ export const makeGoogleCalendar = Effect.gen(function* () {
           )
         );
       }).pipe(Effect.withSpan("CalendarProvider.insertEvent")),
+    event: (accountId, calendarId, eventId) =>
+      authorized(
+        accountId,
+        HttpClientRequest.get(eventUrl(calendarId, eventId))
+      ).pipe(
+        Effect.flatMap((response) =>
+          GONE.has(response.status)
+            ? Effect.succeedNone
+            : Effect.asSome(read(GoogleEvent, response))
+        ),
+        Effect.withSpan("CalendarProvider.event")
+      ),
     patchEvent: (accountId, calendarId, event, changes) =>
       authorized(
         accountId,
