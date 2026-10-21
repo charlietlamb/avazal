@@ -51,12 +51,19 @@ interface Channel {
   readonly token: string | undefined;
 }
 
+interface Listing {
+  readonly items: readonly Occurrence[];
+  readonly offset: number;
+  readonly upTo: number;
+}
+
 export interface CalendarState {
   readonly calendars: Map<string, FakeCalendar>;
   readonly channels: Map<string, Channel>;
   delivery: Promise<unknown>;
   epoch: number;
   readonly events: Map<string, FakeEvent>;
+  readonly listings: Map<string, Listing>;
   nextId: number;
   readonly owner: string;
   version: number;
@@ -70,6 +77,7 @@ export const makeCalendarState = (owner: string): CalendarState => ({
   delivery: Promise.resolve(),
   epoch: 0,
   events: new Map(),
+  listings: new Map(),
   nextId: 0,
   owner,
   version: 0,
@@ -150,7 +158,7 @@ const rule = (recurrence: readonly string[] | undefined, to: number) => {
   const unit = parts.get("FREQ") === "DAILY" ? DAY_MS : 7 * DAY_MS;
   const until = parts.get("UNTIL");
   return {
-    step: unit * Number(parts.get("INTERVAL") ?? "1"),
+    step: unit * Math.max(1, Number(parts.get("INTERVAL")) || 1),
     count: Number(
       parts.get("COUNT") ??
         (Number.isFinite(to) ? Number.POSITIVE_INFINITY : MAX_INSTANCES)
@@ -351,23 +359,35 @@ const listEvents = (state: CalendarState, calendarId: string, url: URL) => {
   const to =
     Date.parse(params.get("timeMax") ?? "") || Number.POSITIVE_INFINITY;
   const showDeleted = token !== null || params.get("showDeleted") === "true";
-  const [offset = "0", snapshot = String(state.version)] = (
-    params.get("pageToken") ?? ""
-  ).split(".");
-  const upTo = Number(snapshot);
-  const items = [...state.events.values()]
-    .filter(
-      (event) =>
-        event.calendarId === calendarId &&
-        event.version > since &&
-        event.version <= upTo &&
-        (showDeleted || event.status === "confirmed")
-    )
-    .flatMap((event) => occurrences(event, expand, to))
-    .filter((occurrence) => token !== null || overlaps(occurrence, from, to))
-    .sort(byStart);
-  const start = Number(offset);
+  const pageToken = params.get("pageToken");
+  const listing =
+    pageToken === null
+      ? {
+          items: [...state.events.values()]
+            .filter(
+              (event) =>
+                event.calendarId === calendarId &&
+                event.version > since &&
+                (showDeleted || event.status === "confirmed")
+            )
+            .flatMap((event) => occurrences(event, expand, to))
+            .filter(
+              (occurrence) => token !== null || overlaps(occurrence, from, to)
+            )
+            .sort(byStart),
+          offset: 0,
+          upTo: state.version,
+        }
+      : state.listings.get(pageToken);
+  if (listing === undefined) {
+    return calendarError(400, "invalid", "Invalid page token value.");
+  }
+  const { items, offset: start, upTo } = listing;
   const end = start + Math.min(Number(params.get("maxResults") ?? "250"), 2500);
+  const nextPageToken = `page-${state.listings.size + 1}`;
+  if (end < items.length) {
+    state.listings.set(nextPageToken, { items, offset: end, upTo });
+  }
   const calendar = state.calendars.get(calendarId);
   return Response.json({
     kind: "calendar#events",
@@ -375,7 +395,7 @@ const listEvents = (state: CalendarState, calendarId: string, url: URL) => {
     timeZone: calendar?.timeZone ?? "UTC",
     items: items.slice(start, end).map((item) => resource(state.owner, item)),
     ...(end < items.length
-      ? { nextPageToken: `${end}.${upTo}` }
+      ? { nextPageToken }
       : { nextSyncToken: `${state.epoch}-${upTo}` }),
   });
 };

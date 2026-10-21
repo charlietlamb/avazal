@@ -516,6 +516,62 @@ describe("Google Calendar fake", () => {
       })
     ));
 
+  test("an event moved between pages neither hides another nor goes missing", () =>
+    run(
+      Effect.gen(function* () {
+        const fake = yield* GmailFake;
+        const api = yield* authorized;
+        const added: string[] = [];
+        for (const day of ["10", "11", "12", "13"]) {
+          const event = yield* fake.calendar.addEvent(CALENDAR, {
+            summary: `Day ${day}`,
+            start: { dateTime: `2026-04-${day}T09:00:00Z` },
+            end: { dateTime: `2026-04-${day}T10:00:00Z` },
+          });
+          added.push(event.id);
+        }
+        const first = yield* api.get(`${events}?maxResults=2`);
+        yield* fake.calendar.moveEvent(CALENDAR, added[0] ?? "", {
+          start: { dateTime: "2026-04-20T09:00:00Z" },
+          end: { dateTime: "2026-04-20T10:00:00Z" },
+        });
+        const second = yield* api.get(
+          `${events}?maxResults=2&pageToken=${first.body.nextPageToken}`
+        );
+        const next = yield* api.get(
+          `${events}?syncToken=${second.body.nextSyncToken}`
+        );
+
+        expect(
+          [...first.body.items, ...second.body.items].map(
+            (item: { summary: string }) => item.summary
+          )
+        ).toEqual(["Day 10", "Day 11", "Day 12", "Day 13"]);
+        expect(next.body.items.map((item: { id: string }) => item.id)).toEqual([
+          added[0],
+        ]);
+      })
+    ));
+
+  test("a zero INTERVAL is read as 1 instead of hanging", () =>
+    run(
+      Effect.gen(function* () {
+        const fake = yield* GmailFake;
+        const api = yield* authorized;
+        yield* fake.calendar.addEvent(CALENDAR, {
+          summary: "Broken",
+          start: { dateTime: "2026-03-01T09:00:00Z" },
+          end: { dateTime: "2026-03-01T09:15:00Z" },
+          recurrence: ["RRULE:FREQ=DAILY;INTERVAL=0"],
+        });
+        const { body } = yield* api.get(
+          `${events}?singleEvents=true&timeMin=2026-03-01T00:00:00Z&timeMax=2026-03-03T00:00:00Z`
+        );
+
+        expect(body.items.length).toBe(2);
+      })
+    ));
+
   test("singleEvents keeps today's instances of a daily series started years ago", () =>
     run(
       Effect.gen(function* () {
