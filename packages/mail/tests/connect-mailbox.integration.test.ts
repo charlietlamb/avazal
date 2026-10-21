@@ -9,6 +9,7 @@ import {
   user,
 } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/gmail-fake";
+import { grantState, scopesFor } from "@avazal/schema/deliverability";
 import { signUp } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
@@ -144,6 +145,41 @@ it.live(AuthHarness)("Better Auth gmail connection", (it) => {
           status,
         }))
       ).toEqual([{ authAccountId: null, status: "Disconnected" }]);
+    }).pipe(Effect.scoped)
+  );
+});
+
+it.live(AuthHarness)("calendar permission on a connected mailbox", (it) => {
+  it.effect("records the calendar grant on the existing mailbox", () =>
+    Effect.gen(function* () {
+      const db = yield* Database;
+      const session = yield* browser;
+      yield* signUp(session, "calendar@acme.test");
+      yield* linkGmail(session);
+      const [before] = (yield* rows).mailboxes;
+
+      const calendar = yield* linkGmail(
+        session,
+        scopesFor(["mail", "calendar"])
+      );
+      const after = yield* Effect.promise(() =>
+        db
+          .select({ id: mailAccount.id, scope: mailAccount.scope })
+          .from(mailAccount)
+      );
+
+      expect(calendar.authorize.searchParams.get("scope")).toBe(
+        "openid email https://www.googleapis.com/auth/gmail.modify https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.readonly"
+      );
+      expect(
+        calendar.authorize.searchParams.get("include_granted_scopes")
+      ).toBe("true");
+      expect(after.map(({ id }) => id)).toEqual([before?.id ?? "missing"]);
+      expect(after[0]?.scope).toBe(
+        "openid,email,https://www.googleapis.com/auth/gmail.modify,https://www.googleapis.com/auth/calendar.events,https://www.googleapis.com/auth/calendar.readonly"
+      );
+      expect(grantState(after[0]?.scope ?? null, "calendar")).toBe("granted");
+      expect(grantState(after[0]?.scope ?? null, "mail")).toBe("granted");
     }).pipe(Effect.scoped)
   );
 });

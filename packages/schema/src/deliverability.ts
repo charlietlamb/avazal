@@ -1,4 +1,4 @@
-import { Schema } from "effect";
+import { Record, Schema } from "effect";
 
 export const HealthState = Schema.Literal(
   "good",
@@ -154,7 +154,12 @@ export const SendVerdict = Schema.Struct({
 });
 export type SendVerdict = typeof SendVerdict.Type;
 
-export const Capability = Schema.Literal("mail", "postmaster");
+export const Capability = Schema.Literal(
+  "mail",
+  "postmaster",
+  "calendar",
+  "contacts"
+);
 export type Capability = typeof Capability.Type;
 
 const IDENTITY_SCOPES = ["openid", "email"] as const;
@@ -164,6 +169,14 @@ const CAPABILITY_SCOPES: Record<Capability, readonly string[]> = {
   postmaster: [
     "https://www.googleapis.com/auth/postmaster.domain",
     "https://www.googleapis.com/auth/postmaster.traffic.readonly",
+  ],
+  calendar: [
+    "https://www.googleapis.com/auth/calendar.events",
+    "https://www.googleapis.com/auth/calendar.readonly",
+  ],
+  contacts: [
+    "https://www.googleapis.com/auth/contacts.readonly",
+    "https://www.googleapis.com/auth/contacts.other.readonly",
   ],
 };
 
@@ -178,13 +191,33 @@ export const scopesFor = (
   ]),
 ];
 
+export const GrantState = Schema.Literal("granted", "partial", "missing");
+export type GrantState = typeof GrantState.Type;
+
+export const grantState = (
+  scope: string | null,
+  capability: Capability
+): GrantState => {
+  const granted = new Set((scope ?? "").split(SCOPE_SEPARATOR));
+  const needed = CAPABILITY_SCOPES[capability];
+  const held = needed.filter((one) => granted.has(one)).length;
+  if (held === needed.length) {
+    return "granted";
+  }
+  return held === 0 ? "missing" : "partial";
+};
+
+export const grantsOf = (
+  scope: string | null
+): Record<Capability, GrantState> =>
+  Record.map(CAPABILITY_SCOPES, (_, capability) =>
+    grantState(scope, capability)
+  );
+
 export const hasCapability = (
   scope: string | null,
   capability: Capability
-): boolean => {
-  const granted = new Set((scope ?? "").split(SCOPE_SEPARATOR));
-  return CAPABILITY_SCOPES[capability].every((needed) => granted.has(needed));
-};
+): boolean => grantState(scope, capability) === "granted";
 
 export const URL_SHORTENER_HOSTS: ReadonlySet<string> = new Set([
   "bit.ly",

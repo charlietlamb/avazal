@@ -56,6 +56,9 @@ export const ConnectFailure = Schema.Literal(
 );
 export type ConnectFailure = typeof ConnectFailure.Type;
 
+export const permissionResultPath = (capability: Capability) =>
+  capability === "postmaster" ? PERMISSIONS_RESULT_PATH : CONNECT_RESULT_PATH;
+
 export const connectResultPath = (code: string) =>
   code === "wrong_account" ? PERMISSIONS_RESULT_PATH : CONNECT_RESULT_PATH;
 

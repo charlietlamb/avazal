@@ -1,5 +1,6 @@
 import { HttpApiEndpoint, HttpApiGroup } from "@effect/platform";
 import { Schema } from "effect";
+import { Capability, GrantState } from "./deliverability";
 import { Authentication } from "./mail";
 import { SenderOverride } from "./mail-ai";
 
@@ -16,6 +17,7 @@ export const ConnectedMailbox = Schema.Struct({
   status: Schema.String,
   statusReason: Schema.NullOr(Schema.String),
   connection: Schema.NullOr(MailboxConnection),
+  grants: Schema.Record({ key: Capability, value: GrantState }),
 });
 export type ConnectedMailbox = typeof ConnectedMailbox.Type;
 

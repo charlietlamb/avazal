@@ -1,10 +1,15 @@
+import { Capability } from "@avazal/schema/deliverability";
 import type { SearchSchemaInput } from "@tanstack/react-router";
 import { Option, Schema } from "effect";
 
-const ConnectResult = Schema.Struct({ error: Schema.NonEmptyTrimmedString });
+const ConnectResult = Schema.Struct({
+  error: Schema.NonEmptyTrimmedString,
+  capability: Schema.optional(Capability),
+});
 type ConnectResult = typeof ConnectResult.Type;
 
 export interface ConnectResultInput extends SearchSchemaInput {
+  readonly capability?: unknown;
   readonly error?: unknown;
 }
 

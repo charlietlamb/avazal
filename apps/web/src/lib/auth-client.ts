@@ -1,7 +1,7 @@
 import { type Capability, scopesFor } from "@avazal/schema/deliverability";
 import {
   CONNECT_RESULT_PATH,
-  PERMISSIONS_RESULT_PATH,
+  permissionResultPath,
   SIGN_IN_RESULT_PATH,
 } from "@avazal/schema/errors";
 import {
@@ -39,15 +39,17 @@ export const connectGmail = () =>
     })
   );
 
-export const linkCapability = (capability: Capability) =>
-  unwrap(
+export const linkCapability = (capability: Capability) => {
+  const resultPath = permissionResultPath(capability);
+  return unwrap(
     authClient.oauth2.link({
       providerId: "gmail",
       scopes: [...scopesFor(["mail", capability])],
-      callbackURL: PERMISSIONS_RESULT_PATH,
-      errorCallbackURL: PERMISSIONS_RESULT_PATH,
+      callbackURL: resultPath,
+      errorCallbackURL: `${resultPath}?capability=${capability}`,
     })
   );
+};
 
 export const listDeviceSessions = () =>
   unwrap(authClient.multiSession.listDeviceSessions());

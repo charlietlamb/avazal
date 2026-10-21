@@ -1,4 +1,5 @@
 import { Database } from "@avazal/db/client";
+import { grantsOf } from "@avazal/schema/deliverability";
 import type { Session } from "@avazal/schema/mail";
 import { SenderOverride } from "@avazal/schema/mail-ai";
 import type {
@@ -33,13 +34,16 @@ export const MailSettingsLive = Layer.effect(
       mailboxes: (owner) =>
         Effect.promise(() => ownedMailboxes(db, owner)).pipe(
           Effect.map((rows) =>
-            rows.map(({ providerId, providerAccountId, ...mailbox }) => ({
-              ...mailbox,
-              connection:
-                providerId && providerAccountId
-                  ? { providerId, accountId: providerAccountId }
-                  : null,
-            }))
+            rows.map(
+              ({ providerId, providerAccountId, scope, ...mailbox }) => ({
+                ...mailbox,
+                connection:
+                  providerId && providerAccountId
+                    ? { providerId, accountId: providerAccountId }
+                    : null,
+                grants: grantsOf(scope),
+              })
+            )
           ),
           Effect.withSpan("MailSettings.mailboxes"),
           Effect.annotateLogs({ userId: owner.userId })

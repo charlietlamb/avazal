@@ -29,6 +29,12 @@ it.live(ApiHarness, 60_000)("mail settings", (it) => {
               providerId: "gmail",
               accountId: expect.any(String),
             },
+            grants: {
+              mail: "granted",
+              postmaster: "missing",
+              calendar: "missing",
+              contacts: "missing",
+            },
           },
         ]);
 

@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { connectToast, signInToast } from "@/errors/connect-copy";
+import {
+  connectToast,
+  permissionToast,
+  signInToast,
+} from "@/errors/connect-copy";
 import { errorToast, inlineErrorCopy } from "@/errors/error-copy";
 
 describe("errorToast", () => {
@@ -134,5 +138,24 @@ describe("signInToast", () => {
         action: "retry",
       },
     ]);
+  });
+});
+
+describe("permissionToast", () => {
+  test("a denied calendar grant names Calendar and leaves mail alone", () => {
+    expect(permissionToast("access_denied", "calendar")).toEqual({
+      id: "permissions:calendar:access_denied",
+      title: "Calendar access wasn't granted",
+      description: "Mail keeps working. Connect Calendar when you're ready.",
+      details: null,
+      action: null,
+    });
+  });
+
+  test("a denied postmaster grant offers to ask again", () => {
+    expect(permissionToast("access_denied", "postmaster")).toMatchObject({
+      title: "Postmaster access wasn't granted",
+      action: "updatePermissions",
+    });
   });
 });

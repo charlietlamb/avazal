@@ -19,6 +19,7 @@ export const ownedMailboxes = (db: Db, owner: Session) =>
       provider: mailAccount.provider,
       status: mailAccount.status,
       statusReason: mailAccount.statusReason,
+      scope: mailAccount.scope,
       providerId: account.providerId,
       providerAccountId: account.accountId,
     })

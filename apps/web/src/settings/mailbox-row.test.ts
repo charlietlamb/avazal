@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { grantsOf } from "@avazal/schema/deliverability";
 import { mailboxRowView } from "@/settings/mailbox-row";
 
 const mailbox = {
@@ -8,6 +9,7 @@ const mailbox = {
   status: "Live",
   statusReason: null,
   connection: { providerId: "gmail", accountId: "123" },
+  grants: grantsOf("https://www.googleapis.com/auth/gmail.modify"),
 };
 
 describe("mailboxRowView", () => {
