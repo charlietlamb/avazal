@@ -121,15 +121,61 @@ const update = (
   subject: string,
   sentAt: Date,
   text: string,
-  unread = false
+  unread = false,
+  html: string | null = null
 ): ThreadDetail =>
   thread(`thr_design_${key}`, {
     from,
     subject,
     tab: "updates",
     unread,
-    messages: [inbound(`msg_design_${key}_1`, from, sentAt, text)],
+    messages: [{ ...inbound(`msg_design_${key}_1`, from, sentAt, text), html }],
   });
+
+const STRIPE_INVOICE = `<!doctype html>
+<html>
+<head>
+<meta name="color-scheme" content="light dark">
+<style>
+body{margin:0;font-family:Geist,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#ffffff;color:#1a1a1a}
+.card{width:100%;border:0.5px solid rgba(0,0,0,0.12);border-radius:8px;border-collapse:separate;border-spacing:0}
+.pad{padding:24px}
+.meta{font-size:12px;line-height:16px;color:#6b6b6b}
+.amount{font-size:28px;line-height:34px;font-weight:600;color:#111111;padding-top:6px}
+.paid{font-size:13px;line-height:18px;color:#555555;padding-top:6px}
+.lines{width:100%;border-collapse:collapse;margin-top:18px;border-top:0.5px solid rgba(0,0,0,0.12)}
+.lines td{height:36px;font-size:13px;line-height:16px;color:#333333;padding:0}
+.lines .item td{border-bottom:0.5px solid rgba(0,0,0,0.12)}
+.lines .total td{font-weight:500;color:#111111}
+.right{text-align:right}
+.button{display:inline-block;margin-top:18px;height:28px;line-height:28px;padding:0 12px;border-radius:6px;background:rgba(0,0,0,0.06);color:#111111;font-size:12px;font-weight:500;text-decoration:none}
+@media (prefers-color-scheme: dark){
+body{background:transparent;color:#f5f5f5}
+.card{border-color:rgba(255,255,255,0.08)}
+.meta{color:#797979}
+.amount{color:#f5f5f5}
+.paid{color:#a0a0a1}
+.lines{border-top-color:rgba(255,255,255,0.08)}
+.lines td{color:#c9c9cb}
+.lines .item td{border-bottom-color:rgba(255,255,255,0.08)}
+.lines .total td{color:#f5f5f5}
+.button{background:rgba(255,255,255,0.06);color:#f5f5f5}
+}
+</style>
+</head>
+<body>
+<table class="card" width="480" role="presentation"><tr><td class="pad">
+<div class="meta">Invoice #4021 · Avazal Inc.</div>
+<div class="amount">$240.00</div>
+<div class="paid">Paid October 20, 2026</div>
+<table class="lines" role="presentation">
+<tr class="item"><td>Avazal Pro · Monthly × 4 seats</td><td class="right">$240.00</td></tr>
+<tr class="total"><td>Total</td><td class="right">$240.00</td></tr>
+</table>
+<a class="button" href="https://dashboard.stripe.com/invoices">View invoice</a>
+</td></tr></table>
+</body>
+</html>`;
 
 const NINA_FOLDED: readonly [Date, boolean, string][] = [
   [
@@ -304,7 +350,9 @@ export const DESIGN_THREADS: readonly ThreadDetail[] = [
     "Stripe <receipts@stripe.com>",
     "Your October invoice",
     october(20, 18, 2),
-    "Invoice #4021 for $240.00 is now available."
+    "Invoice #4021 for $240.00 is now available.",
+    false,
+    STRIPE_INVOICE
   ),
   thread("thr_design_sarah", {
     from: SARAH,

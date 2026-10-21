@@ -11,22 +11,25 @@ import { rowTime } from "@/mail/mail-time";
 export function ComposeDraftRow({
   draft,
   cursorShown,
+  first = false,
   now,
   selected,
 }: {
   readonly draft: ComposeDraft;
   readonly cursorShown: boolean;
+  readonly first?: boolean;
   readonly now: Date;
   readonly selected: boolean;
 }) {
   const input = composeInput(draft);
   const summary = summarizeCompose(input);
-  const [first] = input.to;
-  const recipient = first === undefined ? null : parseAddress(first);
+  const [firstTo] = input.to;
+  const recipient = firstTo === undefined ? null : parseAddress(firstTo);
   return (
     <ListRow
       cursorShown={cursorShown}
       design="row"
+      first={first}
       go={{ compose: draft.id }}
       id={draft.id}
       selected={selected}

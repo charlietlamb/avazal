@@ -14,8 +14,10 @@ import { SCHEDULED_VIEW } from "@/mail/mail-view";
 import type { OpenIntent } from "@/mail/read-marker";
 import { revealRow } from "@/mail/reveal-row";
 import { focused, step, successor } from "@/mail/thread-navigation";
+import { useDoneToast } from "@/mail/use-done-toast";
 import { useForwardMessage } from "@/mail/use-forward-message";
 import { useDraftEditor, useMailUiStore } from "@/mail/use-mail-ui";
+import { useReaderCommands } from "@/mail/use-reader-commands";
 
 export function useMailCommands({
   detail,
@@ -36,6 +38,8 @@ export function useMailCommands({
   const { toggle: toggleTheme } = useToggleTheme();
   const { act, drafts, undoSend } = useMailActions();
   const forward = useForwardMessage();
+  const readerCommands = useReaderCommands();
+  const doneWithUndo = useDoneToast();
   const { compose, threadId } = route;
 
   const point = (id: string | null) => {
@@ -86,7 +90,7 @@ export function useMailCommands({
       return;
     }
     const next = successor(entries, done);
-    act(done, "archive");
+    doneWithUndo(done, () => point(done));
     point(next);
     if (threadId === null) {
       return;
@@ -129,6 +133,7 @@ export function useMailCommands({
   };
 
   const commands: Record<CommandId, () => void> = {
+    ...readerCommands,
     "menu.close": () => dispatch({ type: "overlay", overlay: "none" }),
     "help.close": () => dispatch({ type: "overlay", overlay: "none" }),
     "menu.toggle": () => dispatch({ type: "toggleOverlay", overlay: "menu" }),

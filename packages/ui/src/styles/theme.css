@@ -71,6 +71,7 @@
   --color-tab-updates: var(--category-updates);
   --color-tab-other: var(--ink-ghost);
   --color-chip: var(--chip);
+  --color-edge: var(--edge);
   --color-chip-ai: var(--chip-ai);
   --color-chip-ai-ink: var(--chip-ai-ink);
   --color-chip-waiting: var(--chip-waiting);
@@ -120,6 +121,7 @@
   --shadow-panel: var(--panel-shadow);
   --shadow-card: var(--card-shadow);
   --shadow-menu: var(--menu-shadow);
+  --shadow-floating: var(--floating-shadow);
   --shadow-avatar-ring: 0 0 0 2px var(--panel);
 
   --radius-sm: calc(var(--radius) * 0.6);
@@ -217,6 +219,7 @@
   --avatar-teal: #3e8e7e;
   --avatar-ink: #ffffff;
   --chip: rgb(15 23 42 / 5%);
+  --edge: rgb(15 23 42 / 12%);
   --chip-ai: rgb(18 0 255 / 7%);
   --chip-ai-ink: #3a2fd6;
   --chip-waiting: rgb(138 128 255 / 12%);
@@ -267,6 +270,8 @@
   --panel-edge: rgb(15 23 42 / 8%);
   --card-shadow: 0 0 0 1px rgb(15 23 42 / 10%), 0 2px 8px rgb(15 23 42 / 4%);
   --menu-shadow: 0 0 0 1px rgb(15 23 42 / 8%), 0 16px 48px rgb(15 23 42 / 16%);
+  --floating-shadow:
+    0 8px 24px rgb(15 23 42 / 12%), 0 0 0 1px rgb(15 23 42 / 4%);
   --shadow-popover:
     0 0 0 1px var(--border-line), 0 16px 32px rgb(15 23 42 / 10%),
     0 4px 10px rgb(15 23 42 / 6%);
@@ -336,6 +341,7 @@
   --avatar-teal: #3e8e7e;
   --avatar-ink: #ffffff;
   --chip: rgb(255 255 255 / 6%);
+  --edge: rgb(255 255 255 / 18%);
   --chip-ai: rgb(110 123 255 / 12%);
   --chip-ai-ink: #a9b1ff;
   --chip-waiting: rgb(143 137 255 / 12%);
@@ -362,10 +368,11 @@
   --alpha-8: rgb(255 255 255 / 9%);
   --control: var(--raised);
 
-  --panel-shadow: 0 1px 3px rgb(0 0 0 / 50%);
+  --panel-shadow: 0 0 0 1px rgb(0 0 0 / 30%);
   --panel-edge: rgb(255 255 255 / 7%);
   --card-shadow: 0 0 0 1px rgb(255 255 255 / 8%);
   --menu-shadow: 0 0 0 1px rgb(255 255 255 / 9%), 0 16px 48px rgb(0 0 0 / 50%);
+  --floating-shadow: 0 8px 24px rgb(0 0 0 / 40%), 0 0 0 1px rgb(0 0 0 / 25%);
   --shadow-popover:
     0 0 0 1px var(--border-line), 0 1px 0 rgb(255 255 255 / 6%) inset,
     0 16px 32px rgb(0 0 0 / 40%), 0 4px 10px rgb(0 0 0 / 30%);

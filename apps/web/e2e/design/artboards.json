@@ -1,0 +1,230 @@
+[
+  {
+    "slug": "view-2-inbox-filter-pills",
+    "id": "5OWY-0",
+    "name": "View 2 — Inbox, filter pills",
+    "url": "/dev/mail?state=design"
+  },
+  {
+    "slug": "view-3-waiting",
+    "id": "5P56-0",
+    "name": "View 3 — Waiting",
+    "url": "/dev/mail?state=design&tab=waiting"
+  },
+  {
+    "slug": "view-4-updates",
+    "id": "5PDE-0",
+    "name": "View 4 — Updates",
+    "url": "/dev/mail?state=design&tab=updates"
+  },
+  {
+    "slug": "view-5-label-investors",
+    "id": "5PLM-0",
+    "name": "View 5 — Label: Investors",
+    "url": "/dev/mail?state=design&label=slbl_investors"
+  },
+  {
+    "slug": "view-7-drafts",
+    "id": "5Q22-0",
+    "name": "View 7 — Drafts",
+    "url": "/dev/mail?state=design&folder=drafts"
+  },
+  {
+    "slug": "view-8-scheduled",
+    "id": "5QAA-0",
+    "name": "View 8 — Scheduled",
+    "url": "/dev/mail?state=design&folder=scheduled"
+  },
+  {
+    "slug": "view-9-possibly-not-spam",
+    "id": "5QII-0",
+    "name": "View 9 — Possibly not spam",
+    "url": "/dev/mail?state=design&folder=rescue"
+  },
+  {
+    "slug": "view-10-inbox-all-done",
+    "id": "5QQQ-0",
+    "name": "View 10 — Inbox, all done",
+    "url": "/dev/mail?state=design-empty&tab=needs_reply"
+  },
+  {
+    "slug": "view-11-inbox-loading",
+    "id": "5QYY-0",
+    "name": "View 11 — Inbox, loading",
+    "url": "/dev/mail?state=design-loading"
+  },
+  {
+    "slug": "selected-1-row-focused-quick-actions",
+    "id": "5SOH-0",
+    "name": "Selected 1 — Row focused, quick actions",
+    "url": "/dev/mail?state=design&scene=row-focus"
+  },
+  {
+    "slug": "selected-2-opened-in-tab-reference-only",
+    "id": "5RZY-0",
+    "name": "Selected 2 — Opened in tab (reference only)",
+    "url": "",
+    "skipped": true,
+    "reason": "Reference only (D-15)"
+  },
+  {
+    "slug": "selected-3-move-to-menu",
+    "id": "5S8B-0",
+    "name": "Selected 3 — Move to menu",
+    "url": "/dev/mail?state=design&thread=thr_design_maya&scene=move-menu"
+  },
+  {
+    "slug": "reader-1-automated-email",
+    "id": "5T2B-0",
+    "name": "Reader 1 — Automated email",
+    "url": "/dev/mail?state=design&thread=thr_design_stripe"
+  },
+  {
+    "slug": "reader-2-waiting-thread",
+    "id": "5U53-0",
+    "name": "Reader 2 — Waiting thread",
+    "url": "/dev/mail?state=design&tab=waiting&thread=thr_design_owen"
+  },
+  {
+    "slug": "reader-3-from-drafts",
+    "id": "5TFJ-0",
+    "name": "Reader 3 — From Drafts",
+    "url": "/dev/mail?state=design&folder=drafts&thread=thr_design_daniel"
+  },
+  {
+    "slug": "reader-4-from-scheduled",
+    "id": "5TLL-0",
+    "name": "Reader 4 — From Scheduled",
+    "url": "/dev/mail?state=design&folder=scheduled&send=mout_design_investors"
+  },
+  {
+    "slug": "reader-5-needs-reply-draft-ready",
+    "id": "5V9O-0",
+    "name": "Reader 5 — Needs reply, draft ready",
+    "url": "/dev/mail?state=design&thread=thr_design_maya"
+  },
+  {
+    "slug": "reader-6-draft-gap-filled",
+    "id": "5VH4-0",
+    "name": "Reader 6 — Draft, gap filled",
+    "url": "/dev/mail?state=design&folder=drafts&thread=thr_design_daniel&scene=gap-filled"
+  },
+  {
+    "slug": "reader-9-long-thread-middle-folded",
+    "id": "5YWW-0",
+    "name": "Reader 9 — Long thread, middle folded",
+    "url": "/dev/mail?state=design&tab=waiting&thread=thr_design_nina"
+  },
+  {
+    "slug": "reader-10-loading",
+    "id": "5Z51-0",
+    "name": "Reader 10 — Loading",
+    "url": "/dev/mail?state=design-thread-loading&tab=waiting&thread=thr_design_nina"
+  },
+  {
+    "slug": "reader-11-couldnt-load",
+    "id": "5ZBR-0",
+    "name": "Reader 11 — Couldn't load",
+    "url": "/dev/mail?state=design-thread-error&tab=waiting&thread=thr_design_nina"
+  },
+  {
+    "slug": "reply-a-compact-linear",
+    "id": "5WNM-0",
+    "name": "Reply A — Compact (Linear)",
+    "url": "/dev/mail?state=design&thread=thr_design_maya&scene=reply-typing",
+    "caret": true
+  },
+  {
+    "slug": "new-email-a-labelled-rows-slashy",
+    "id": "5XLH-0",
+    "name": "New email A — Labelled rows (Slashy)",
+    "url": "/dev/mail?state=design&compose=new",
+    "caret": true
+  },
+  {
+    "slug": "toast-1-done-undo",
+    "id": "5YOE-0",
+    "name": "Toast 1 — Done, undo",
+    "url": "/dev/mail?state=design&scene=done-toast"
+  },
+  {
+    "slug": "calendar-1-week",
+    "id": null,
+    "name": "Calendar 1 — Week",
+    "url": "",
+    "skipped": true,
+    "reason": "Not yet designed (P-6, D-12)"
+  },
+  {
+    "slug": "calendar-2-day",
+    "id": null,
+    "name": "Calendar 2 — Day",
+    "url": "",
+    "skipped": true,
+    "reason": "Not yet designed (P-6, D-12)"
+  },
+  {
+    "slug": "calendar-3-month",
+    "id": null,
+    "name": "Calendar 3 — Month",
+    "url": "",
+    "skipped": true,
+    "reason": "Not yet designed (P-6, D-12)"
+  },
+  {
+    "slug": "calendar-4-find-free-times-open",
+    "id": null,
+    "name": "Calendar 4 — Find free times open",
+    "url": "",
+    "skipped": true,
+    "reason": "Not yet designed (P-6, D-12)"
+  },
+  {
+    "slug": "reader-13-day-pane-open",
+    "id": null,
+    "name": "Reader 13 — Day pane open",
+    "url": "",
+    "skipped": true,
+    "reason": "Not yet designed (P-6, D-12)"
+  },
+  {
+    "slug": "reader-14-invite-card",
+    "id": null,
+    "name": "Reader 14 — Invite card",
+    "url": "",
+    "skipped": true,
+    "reason": "Not yet designed (P-7, D-12)"
+  },
+  {
+    "slug": "contact-card",
+    "id": null,
+    "name": "Contact card",
+    "url": "",
+    "skipped": true,
+    "reason": "Not yet designed (P-7, D-12)"
+  },
+  {
+    "slug": "new-email-a-cc-bcc",
+    "id": null,
+    "name": "New email A — Cc and Bcc expanded",
+    "url": "",
+    "skipped": true,
+    "reason": "Not yet designed (P-7, D-12)"
+  },
+  {
+    "slug": "new-email-a-attachment",
+    "id": null,
+    "name": "New email A — One attachment",
+    "url": "",
+    "skipped": true,
+    "reason": "Not yet designed (P-7, D-12)"
+  },
+  {
+    "slug": "new-email-a-recipient-chips",
+    "id": null,
+    "name": "New email A — Recipient chips",
+    "url": "",
+    "skipped": true,
+    "reason": "Not yet designed (P-7, D-12)"
+  }
+]

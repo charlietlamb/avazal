@@ -5,7 +5,8 @@ import { MailCommandsProvider } from "@/components/mail/mail-commands-provider";
 import { MailFrame, type MailFrameProps } from "@/components/mail/mail-frame";
 import { MailOverlays } from "@/components/mail/mail-overlays";
 import { MailUiProvider } from "@/components/mail/mail-ui-provider";
-import { listEntries, scheduledEntries } from "@/mail/list-entries";
+import { rowEntries } from "@/mail/list-entries";
+import { orderedRows } from "@/mail/list-items";
 import { MailActionsProvider } from "@/mail/mail-actions";
 import { composeListQuery, scheduledQuery } from "@/mail/mail-queries";
 import type { InboxState, MailActions } from "@/mail/mail-state";
@@ -32,9 +33,11 @@ export function MailScreen({ actions, children, ...frame }: MailScreenProps) {
   const detail = thread.status === "ready" ? thread.detail : null;
   const scheduled = useQuery(scheduledQuery()).data ?? null;
   const threads = page?.threads ?? [];
-  const entries = isScheduledView(view)
-    ? scheduledEntries(scheduled ?? [])
-    : listEntries(threads, composeDrafts);
+  const entries = rowEntries(
+    isScheduledView(view)
+      ? orderedRows(view, [], [], scheduled ?? [])
+      : orderedRows(view, threads, composeDrafts, [])
+  );
   const openRow =
     threads.find((row) => row.id === threadId) ?? detail?.thread ?? null;
   return (

@@ -25,7 +25,11 @@ export type ThreadState =
   | { readonly status: "closed" }
   | { readonly status: "loading"; readonly row: ThreadRow | null }
   | { readonly status: "missing" }
-  | { readonly status: "error"; readonly error: unknown }
+  | {
+      readonly status: "error";
+      readonly error: unknown;
+      readonly row: ThreadRow | null;
+    }
   | { readonly status: "ready"; readonly detail: ThreadDetail };
 
 export interface DraftEdit {

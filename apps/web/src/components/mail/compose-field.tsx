@@ -1,0 +1,24 @@
+import { cn } from "@avazal/ui/lib/utils";
+import type { ReactNode } from "react";
+
+export const FIELD_LABEL = "w-13 shrink-0 text-ink-faint text-xs leading-4";
+
+export function ComposeField({
+  children,
+  className,
+}: {
+  readonly children: ReactNode;
+  readonly className?: string;
+}) {
+  return (
+    <div
+      className={cn(
+        "flex min-h-10 shrink-0 items-center gap-2 border-border-subtle border-b-[0.5px] pr-3.5 pl-3.5",
+        className
+      )}
+      data-design="compose-field"
+    >
+      {children}
+    </div>
+  );
+}

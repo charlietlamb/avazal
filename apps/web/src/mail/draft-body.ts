@@ -110,29 +110,6 @@ export const sendBlockedReason = (segments: readonly DraftSegment[]) => {
   return `Fill ${count} gap${count === 1 ? "" : "s"} to send`;
 };
 
-export type GapDirection = "next" | "previous";
-
-export const adjacentGap = (
-  segments: readonly DraftSegment[],
-  current: number | null,
-  direction: GapDirection
-): number | null => {
-  const ids = gapIds(segments);
-  const empty = emptyGapIds(segments);
-  if (current === null) {
-    return direction === "next" ? (empty[0] ?? ids[0] ?? null) : null;
-  }
-  const step = direction === "next" ? 1 : -1;
-  const candidate = ids[ids.indexOf(current) + step];
-  if (candidate !== undefined) {
-    return candidate;
-  }
-  if (empty.length === 0) {
-    return null;
-  }
-  return direction === "next" ? (ids[0] ?? null) : (ids.at(-1) ?? null);
-};
-
 export const nextEmptyGap = (
   segments: readonly DraftSegment[],
   current: number | null
@@ -142,6 +119,43 @@ export const nextEmptyGap = (
   const start = current === null ? -1 : ids.indexOf(current);
   const ordered = [...ids.slice(start + 1), ...ids.slice(0, start + 1)];
   return ordered.find((id) => empty.has(id) && id !== current) ?? null;
+};
+
+export const tabTarget = (
+  segments: readonly DraftSegment[],
+  current: number | null,
+  following: readonly number[]
+): number | null => {
+  if (current !== null) {
+    return nextEmptyGap(segments, current);
+  }
+  const empty = emptyGapIds(segments);
+  return empty.find((id) => following.includes(id)) ?? empty[0] ?? null;
+};
+
+const PARAGRAPH_BREAK = "\n\n";
+
+export const draftParagraphs = (
+  segments: readonly DraftSegment[]
+): readonly (readonly DraftSegment[])[] => {
+  let current: DraftSegment[] = [];
+  const paragraphs: DraftSegment[][] = [current];
+  for (const segment of segments) {
+    if (segment.kind === "gap") {
+      current.push(segment);
+      continue;
+    }
+    segment.text.split(PARAGRAPH_BREAK).forEach((part, index) => {
+      if (index > 0) {
+        current = [];
+        paragraphs.push(current);
+      }
+      if (part.length > 0) {
+        current.push(text(part));
+      }
+    });
+  }
+  return paragraphs;
 };
 
 export const draftTagLabel = (gaps: number) => {

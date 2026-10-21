@@ -54,3 +54,35 @@ describe("messageLayout", () => {
     ]);
   });
 });
+
+const ids = (count: number, unfolded = false) => {
+  const layout = messageLayout({
+    messages: Array.from({ length: count }, (_, index) =>
+      message(`m${index + 1}`)
+    ),
+    open: new Set(),
+    unfolded,
+  });
+  return layout.kind === "list"
+    ? layout.entries.map((entry) =>
+        entry.kind === "fold"
+          ? `fold:${entry.messages.length}`
+          : entry.message.id
+      )
+    : [];
+};
+
+describe("folding long threads", () => {
+  test("five messages stay unfolded", () => {
+    expect(ids(5)).toEqual(["m1", "m2", "m3", "m4", "m5"]);
+  });
+
+  test("more than five keeps the first and the last three around the fold", () => {
+    expect(ids(12)).toEqual(["m1", "fold:8", "m10", "m11", "m12"]);
+    expect(ids(6)).toEqual(["m1", "fold:2", "m4", "m5", "m6"]);
+  });
+
+  test("unfolding shows every message", () => {
+    expect(ids(7, true)).toHaveLength(7);
+  });
+});

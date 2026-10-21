@@ -9,7 +9,8 @@ export type MessageLayout =
   | { readonly kind: "solo"; readonly message: ThreadMessage }
   | { readonly kind: "list"; readonly entries: readonly MessageEntry[] };
 
-const FOLD_AFTER = 3;
+const FOLD_ABOVE = 5;
+const KEPT_BEFORE_NEWEST = 2;
 
 const opensByDefault = (message: ThreadMessage) =>
   message.deliveryFailures.length > 0;
@@ -28,14 +29,13 @@ const earlierEntries = (
 ): readonly MessageEntry[] => {
   const toEntry = entryFor(open);
   const first = earlier[0];
-  const last = earlier.at(-1);
-  if (unfolded || earlier.length <= FOLD_AFTER || !first || !last) {
+  if (unfolded || earlier.length < FOLD_ABOVE || !first) {
     return earlier.map(toEntry);
   }
   return [
     toEntry(first),
-    { kind: "fold", messages: earlier.slice(1, -1) },
-    toEntry(last),
+    { kind: "fold", messages: earlier.slice(1, -KEPT_BEFORE_NEWEST) },
+    ...earlier.slice(-KEPT_BEFORE_NEWEST).map(toEntry),
   ];
 };
 

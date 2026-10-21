@@ -1,14 +1,12 @@
 import type { SmartLabel } from "@avazal/schema/mail-ai";
 import { browserTimeZone } from "@avazal/schema/zoned-time";
 import { cn } from "@avazal/ui/lib/utils";
-import { useQuery } from "@tanstack/react-query";
 import { useEffect, useEffectEvent } from "react";
 import { ComposeDraftRow } from "@/components/mail/compose-draft-row";
 import { ListHeading } from "@/components/mail/list-heading";
 import { ScheduledSendRow } from "@/components/mail/scheduled-send-row";
 import { ThreadRow } from "@/components/mail/thread-row";
 import { ThreadRowSkeletons } from "@/components/mail/thread-row-skeletons";
-import { contactsListQuery } from "@/contacts/contacts-api";
 import {
   itemHeight,
   type ListItem,
@@ -16,17 +14,9 @@ import {
   listItems,
 } from "@/mail/list-items";
 import type { MailView } from "@/mail/mail-view";
+import { useContactPhotos } from "@/mail/use-contact-photos";
 import { useMoreThreads } from "@/mail/use-more-threads";
 import { useVirtualRows } from "@/mail/use-virtual-rows";
-
-const usePhotos = () => {
-  const contacts = useQuery(contactsListQuery).data ?? [];
-  return new Map(
-    contacts.flatMap((contact) =>
-      contact.photoUrl ? [[contact.email.toLowerCase(), contact.photoUrl]] : []
-    )
-  );
-};
 
 export function ThreadList({
   empty,
@@ -51,10 +41,10 @@ export function ThreadList({
 }) {
   const timeZone = browserTimeZone();
   const items = listItems(view, rows, now, timeZone);
-  const photos = usePhotos();
+  const photos = useContactPhotos();
   const { list, start, end, padding } = useVirtualRows(
     items.map((item) => item.id),
-    items.map(itemHeight)
+    items.map(itemHeight(view))
   );
   const more = useMoreThreads(loaded);
   const reachedEnd = !pending && items.length > 0 && end >= items.length;
@@ -65,15 +55,23 @@ export function ThreadList({
     }
   }, [reachedEnd, more.loading]);
   const cursorShown = selectedId === null;
+  const firstRow = items.find((item) => item.kind !== "heading")?.id;
   const renderItem = (item: ListItem, index: number) => {
     switch (item.kind) {
       case "heading":
-        return <ListHeading first={index === 0} heading={item} key={item.id} />;
+        return (
+          <ListHeading
+            heading={item}
+            height={itemHeight(view)(item, index)}
+            key={item.id}
+          />
+        );
       case "draft":
         return (
           <ComposeDraftRow
             cursorShown={cursorShown}
             draft={item.draft}
+            first={item.id === firstRow}
             key={item.id}
             now={now}
             selected={item.id === selectedId}
@@ -83,6 +81,7 @@ export function ThreadList({
         return (
           <ScheduledSendRow
             cursorShown={cursorShown}
+            first={item.id === firstRow}
             key={item.id}
             now={now}
             selected={item.id === selectedId}
@@ -94,6 +93,7 @@ export function ThreadList({
         return (
           <ThreadRow
             cursorShown={cursorShown}
+            first={item.id === firstRow}
             key={item.id}
             labels={labels}
             now={now}

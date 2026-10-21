@@ -1,7 +1,7 @@
 import type { ComposeDraft, ThreadRow } from "@avazal/schema/mail-ai";
 import type { ScheduledSend } from "@avazal/schema/outbox-api";
 import { dayLabel, dayLabelKey } from "@/mail/mail-time";
-import { isTabView, type MailView } from "@/mail/mail-view";
+import { isLabelView, isTabView, type MailView } from "@/mail/mail-view";
 
 export type ListRow =
   | { readonly kind: "thread"; readonly id: string; readonly thread: ThreadRow }
@@ -27,6 +27,7 @@ export interface ListHeading {
 export type ListItem = ListRow | ListHeading;
 
 const FIRST_HEADING_HEIGHT = 28;
+const FIRST_FOLDER_HEADING_HEIGHT = 32;
 const HEADING_HEIGHT = 40;
 const ROW_HEIGHT = 36;
 
@@ -141,9 +142,16 @@ export const listItems = (
 ): readonly ListItem[] =>
   isWaitingView(view) ? waitingItems(rows, now) : dayItems(rows, now, timeZone);
 
-export const itemHeight = (item: ListItem, index: number) => {
-  if (item.kind !== "heading") {
-    return ROW_HEIGHT;
-  }
-  return index === 0 ? FIRST_HEADING_HEIGHT : HEADING_HEIGHT;
-};
+const hasPills = (view: MailView) => isTabView(view) || isLabelView(view);
+
+export const itemHeight =
+  (view: MailView) =>
+  (item: ListItem, index: number): number => {
+    if (item.kind !== "heading") {
+      return ROW_HEIGHT;
+    }
+    if (index > 0) {
+      return HEADING_HEIGHT;
+    }
+    return hasPills(view) ? FIRST_HEADING_HEIGHT : FIRST_FOLDER_HEADING_HEIGHT;
+  };

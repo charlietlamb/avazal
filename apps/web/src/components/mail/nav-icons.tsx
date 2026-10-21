@@ -206,3 +206,54 @@ export function ChevronIcon(props: IconProps) {
     </svg>
   );
 }
+
+export function CheckIcon(props: IconProps) {
+  return (
+    <svg aria-hidden="true" {...frame({ viewBox: "0 0 15 15", ...props })}>
+      <path
+        d="M3 7.8L6 10.5L12 4.5"
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.3"
+      />
+    </svg>
+  );
+}
+
+export function DoneIcon(props: IconProps) {
+  return (
+    <svg
+      aria-hidden="true"
+      {...frame({ height: 12, viewBox: "0 0 16 16", width: 12, ...props })}
+    >
+      <path
+        d="M3 8.5l3 3 7-7"
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.5"
+      />
+    </svg>
+  );
+}
+
+export function OpenIcon(props: IconProps) {
+  return (
+    <svg
+      aria-hidden="true"
+      {...frame({ height: 13, viewBox: "0 0 16 16", width: 13, ...props })}
+    >
+      <path
+        d="M6 3h7v7M13 3L4 12"
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.5"
+      />
+    </svg>
+  );
+}

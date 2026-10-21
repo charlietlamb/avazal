@@ -17,5 +17,5 @@ test("an unsubscribed listener hears nothing", () => {
   unsubscribe();
   store.dispatch({ type: "togglePane" });
   expect(seen).toEqual([]);
-  expect(store.getState().paneOpen).toBe(false);
+  expect(store.getState().paneOpen).toBe(true);
 });

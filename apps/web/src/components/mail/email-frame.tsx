@@ -36,8 +36,10 @@ export function EmailFrame({
 }) {
   const framed = surface !== "app";
   const padding = surface === "paper" ? PAPER_PADDING : 0;
+  const minWidth = surface === "paper" ? PAPER_MIN_WIDTH : null;
   const { host, shown, documents, measuring, frameRef } = useEmailFrame({
     framed,
+    minWidth,
     padding,
     srcDoc,
     version,
@@ -57,10 +59,10 @@ export function EmailFrame({
       data-testid="email-frame"
       ref={host}
       style={{
-        maxWidth: framed
-          ? Math.max(PAPER_MIN_WIDTH, shown?.size.naturalWidth ?? 0) +
-            padding * 2
-          : undefined,
+        maxWidth:
+          framed && minWidth !== null
+            ? Math.max(minWidth, shown?.size.naturalWidth ?? 0) + padding * 2
+            : undefined,
         height:
           waiting && reserve.kind === "estimate" ? reserve.height : undefined,
       }}

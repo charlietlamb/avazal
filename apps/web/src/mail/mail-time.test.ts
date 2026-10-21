@@ -3,6 +3,7 @@ import {
   collapsedTime,
   dayLabel,
   expandedTime,
+  foldRange,
   personTime,
   rowTime,
 } from "@/mail/mail-time";
@@ -69,6 +70,32 @@ describe("design times", () => {
       "Friday 16th October, 2:30 PM",
       "Yesterday, 6:02 PM",
       "9:58 AM",
+    ]);
+  });
+});
+
+describe("foldRange", () => {
+  test("names the days a fold covers, sharing the month when it can", () => {
+    expect([
+      foldRange(
+        at("2026-10-06T09:20:00.000Z"),
+        at("2026-10-14T08:45:00.000Z"),
+        ZONE
+      ),
+      foldRange(
+        at("2026-09-28T09:20:00.000Z"),
+        at("2026-10-03T08:45:00.000Z"),
+        ZONE
+      ),
+      foldRange(
+        at("2026-10-06T09:20:00.000Z"),
+        at("2026-10-06T16:45:00.000Z"),
+        ZONE
+      ),
+    ]).toEqual([
+      "6th – 14th October",
+      "28th September – 3rd October",
+      "6th October",
     ]);
   });
 });

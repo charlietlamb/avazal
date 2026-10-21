@@ -23,7 +23,7 @@ export function MailCommandsProvider({
   const overlay = useMailUiSelect((state) => state.overlay);
   const editor = useDraftEditor();
   const { undoSend } = useMailActions();
-  const { compose, threadId } = useMailRoute();
+  const { compose, sendId, threadId } = useMailRoute();
   const run = useMailCommands({ detail, entries });
   useReadOnOpen(threadId, openUnread);
   useMailKeymap({
@@ -32,7 +32,10 @@ export function MailCommandsProvider({
       threadOpen: threadId !== null,
       menuOpen: overlay === "menu",
       helpOpen: overlay === "help",
+      scheduledOpen: sendId !== null && compose === null,
     },
+    canDraft: () => editor.current !== null,
+    canFillGap: () => editor.current?.gapPending() ?? false,
     canSend: () => editor.current?.canSend() ?? false,
     canUndo: undoSend.available,
     run,

@@ -29,13 +29,9 @@ export function SendToast({
     "--countdown-from": progress.remainingMs / progress.totalMs,
   };
   return (
-    <div
-      aria-live="polite"
-      className="flex w-full min-w-0 items-center gap-2.5"
-      role="status"
-    >
+    <div aria-live="polite" className="contents" role="status">
       <SendToastIcon view={view} />
-      <p className="min-w-0 flex-1 truncate font-medium text-[13px] text-ink leading-[18px]">
+      <p className="min-w-0 flex-1 truncate font-medium text-[13px] text-ink-secondary leading-4">
         {view.retryAt ? <RetryCountdown retryAt={view.retryAt} /> : view.title}
       </p>
       {view.undoable ? (

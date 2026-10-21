@@ -4,6 +4,7 @@ import { DeliveryFailureNotes } from "@/components/mail/delivery-failure-notes";
 import { MessageAttachments } from "@/components/mail/message-attachments";
 import { MessageBody } from "@/components/mail/message-body";
 import { MessageStamp } from "@/components/mail/message-stamp";
+import { useContactPhoto } from "@/contacts/use-contact-photo";
 import {
   messageSender,
   type Owner,
@@ -22,33 +23,35 @@ export function MessageSolo({
   readonly owner: Owner;
   readonly sending: boolean;
 }) {
+  const image = useContactPhoto(message.fromEmail);
   return (
     <section
-      className="flex flex-col gap-3.5"
+      className="-mt-0.5 flex flex-col gap-3.5"
+      data-design="message"
       data-message={message.id}
       data-newest
     >
-      <header className="flex items-center gap-2.5">
+      <header
+        className="flex h-4 items-center gap-2.5"
+        title={recipientsLine(message, owner)}
+      >
         <ContactAvatar
+          className="rounded-[3px]"
           email={message.fromEmail}
+          image={image}
           name={messageSender(message)}
           owner={message.fromOwner}
-          size="md"
+          size="xs"
         />
-        <div className="flex min-w-0 flex-1 flex-col gap-px">
-          <span className="truncate font-medium text-[13px] text-ink leading-4">
-            {senderLabel(message)}
-            <span className="font-normal text-ink-faint">
-              {message.fromOwner ? "" : ` · ${message.fromEmail}`}
-            </span>
-          </span>
-          <span className="truncate text-ink-faint text-xs leading-4">
-            {recipientsLine(message, owner)}
-          </span>
-        </div>
+        <span
+          className="min-w-0 flex-1 truncate font-medium text-[13px] text-ink leading-4"
+          dir="auto"
+        >
+          {senderLabel(message)}
+        </span>
         <MessageStamp message={message} now={now} sending={sending} />
       </header>
-      <div className="flex flex-col gap-2.5 pl-[38px]">
+      <div className="flex flex-col gap-2.5 pl-6.5">
         <MessageBody message={message} reserve="estimate" />
         <MessageAttachments
           attachments={message.attachments}

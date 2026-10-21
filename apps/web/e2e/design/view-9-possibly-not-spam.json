@@ -1,0 +1,364 @@
+{
+  "artboard": "View 9 — Possibly not spam",
+  "url": "/dev/mail?state=design&folder=rescue",
+  "width": 1440,
+  "height": 900,
+  "elements": [
+    {
+      "key": "sidebar",
+      "index": 0,
+      "box": {
+        "x": 0,
+        "y": 0,
+        "width": 300,
+        "height": 900
+      },
+      "styles": {
+        "padding": "8px 0px 0px 0px"
+      }
+    },
+    {
+      "key": "sidebar-top",
+      "index": 0,
+      "box": {
+        "x": 0,
+        "y": 8,
+        "width": 300,
+        "height": 36
+      },
+      "styles": {
+        "padding": "0px 8px 0px 12px"
+      }
+    },
+    {
+      "key": "nav-compose",
+      "index": 0,
+      "box": {
+        "x": 8,
+        "y": 50,
+        "width": 284,
+        "height": 28
+      },
+      "styles": {
+        "borderRadius": "6px",
+        "padding": "0px 8px 0px 8px"
+      }
+    },
+    {
+      "key": "nav-inbox",
+      "index": 0,
+      "box": {
+        "x": 8,
+        "y": 79,
+        "width": 284,
+        "height": 28
+      },
+      "styles": {
+        "borderRadius": "6px",
+        "padding": "0px 8px 0px 8px"
+      }
+    },
+    {
+      "key": "nav-calendar",
+      "index": 0,
+      "box": {
+        "x": 8,
+        "y": 108,
+        "width": 284,
+        "height": 28
+      },
+      "styles": {
+        "borderRadius": "6px",
+        "padding": "0px 8px 0px 8px"
+      }
+    },
+    {
+      "key": "nav-drafts",
+      "index": 0,
+      "box": {
+        "x": 8,
+        "y": 137,
+        "width": 284,
+        "height": 28
+      },
+      "styles": {
+        "borderRadius": "6px",
+        "padding": "0px 8px 0px 8px"
+      }
+    },
+    {
+      "key": "nav-scheduled",
+      "index": 0,
+      "box": {
+        "x": 8,
+        "y": 166,
+        "width": 284,
+        "height": 28
+      },
+      "styles": {
+        "borderRadius": "6px",
+        "padding": "0px 8px 0px 8px"
+      }
+    },
+    {
+      "key": "nav-rescue",
+      "index": 0,
+      "box": {
+        "x": 8,
+        "y": 195,
+        "width": 284,
+        "height": 28
+      },
+      "styles": {
+        "backgroundColor": "#FFFFFF14",
+        "borderRadius": "6px",
+        "padding": "0px 8px 0px 8px"
+      }
+    },
+    {
+      "key": "people",
+      "index": 0,
+      "box": {
+        "x": 0,
+        "y": 234,
+        "width": 300,
+        "height": 614
+      },
+      "styles": {
+        "padding": "10px 8px 0px 8px"
+      }
+    },
+    {
+      "key": "person",
+      "index": 0,
+      "box": {
+        "x": 8,
+        "y": 273,
+        "width": 284,
+        "height": 28
+      },
+      "styles": {
+        "borderRadius": "6px",
+        "padding": "0px 8px 0px 8px"
+      }
+    },
+    {
+      "key": "person",
+      "index": 1,
+      "box": {
+        "x": 8,
+        "y": 302,
+        "width": 284,
+        "height": 28
+      },
+      "styles": {
+        "borderRadius": "6px",
+        "padding": "0px 8px 0px 8px"
+      }
+    },
+    {
+      "key": "person",
+      "index": 2,
+      "box": {
+        "x": 8,
+        "y": 331,
+        "width": 284,
+        "height": 28
+      },
+      "styles": {
+        "borderRadius": "6px",
+        "padding": "0px 8px 0px 8px"
+      }
+    },
+    {
+      "key": "person",
+      "index": 3,
+      "box": {
+        "x": 8,
+        "y": 360,
+        "width": 284,
+        "height": 28
+      },
+      "styles": {
+        "borderRadius": "6px",
+        "padding": "0px 8px 0px 8px"
+      }
+    },
+    {
+      "key": "person",
+      "index": 4,
+      "box": {
+        "x": 8,
+        "y": 389,
+        "width": 284,
+        "height": 28
+      },
+      "styles": {
+        "borderRadius": "6px",
+        "padding": "0px 8px 0px 8px"
+      }
+    },
+    {
+      "key": "person",
+      "index": 5,
+      "box": {
+        "x": 8,
+        "y": 418,
+        "width": 284,
+        "height": 28
+      },
+      "styles": {
+        "borderRadius": "6px",
+        "padding": "0px 8px 0px 8px"
+      }
+    },
+    {
+      "key": "person",
+      "index": 6,
+      "box": {
+        "x": 8,
+        "y": 447,
+        "width": 284,
+        "height": 28
+      },
+      "styles": {
+        "borderRadius": "6px",
+        "padding": "0px 8px 0px 8px"
+      }
+    },
+    {
+      "key": "user",
+      "index": 0,
+      "box": {
+        "x": 0,
+        "y": 848,
+        "width": 300,
+        "height": 52
+      },
+      "styles": {
+        "padding": "8px 16px 12px 16px"
+      }
+    },
+    {
+      "key": "tab-bar",
+      "index": 0,
+      "box": {
+        "x": 300.5,
+        "y": 8.5,
+        "width": 1131,
+        "height": 44
+      },
+      "styles": {
+        "borderWidth": "0px 0px 0.5px 0px",
+        "borderColor": "#FFFFFF14",
+        "padding": "0px 8px 0px 8px"
+      }
+    },
+    {
+      "key": "home-tab",
+      "index": 0,
+      "box": {
+        "x": 308.5,
+        "y": 16.25,
+        "width": 152,
+        "height": 28
+      },
+      "styles": {
+        "backgroundColor": "#FFFFFF14",
+        "borderRadius": "6px",
+        "padding": "0px 10px 0px 8px"
+      }
+    },
+    {
+      "key": "thread-tab",
+      "index": 0,
+      "box": {
+        "x": 462.5,
+        "y": 16.25,
+        "width": 174,
+        "height": 28
+      },
+      "styles": {
+        "borderRadius": "6px",
+        "padding": "0px 10px 0px 8px"
+      }
+    },
+    {
+      "key": "thread-tab",
+      "index": 1,
+      "box": {
+        "x": 638.5,
+        "y": 16.25,
+        "width": 144,
+        "height": 28
+      },
+      "styles": {
+        "borderRadius": "6px",
+        "padding": "0px 10px 0px 8px"
+      }
+    },
+    {
+      "key": "view-meta",
+      "index": 0,
+      "box": {
+        "x": 1256.5,
+        "y": 22.25,
+        "width": 107,
+        "height": 16
+      },
+      "styles": {
+        "color": "#797979",
+        "fontSize": "12px",
+        "fontWeight": "500",
+        "lineHeight": "16px",
+        "padding": "0px 8px 0px 8px"
+      }
+    },
+    {
+      "key": "day-label",
+      "index": 0,
+      "box": {
+        "x": 306.5,
+        "y": 52.5,
+        "width": 1119,
+        "height": 32
+      },
+      "styles": {
+        "color": "#797979",
+        "fontSize": "12px",
+        "fontWeight": "500",
+        "lineHeight": "16px",
+        "padding": "0px 12px 6px 12px"
+      }
+    },
+    {
+      "key": "row",
+      "index": 0,
+      "box": {
+        "x": 306.5,
+        "y": 84.5,
+        "width": 1119,
+        "height": 36
+      },
+      "styles": {
+        "backgroundColor": "#FFFFFF0A",
+        "borderRadius": "6px",
+        "padding": "0px 6px 0px 12px"
+      }
+    },
+    {
+      "key": "row",
+      "index": 1,
+      "box": {
+        "x": 306.5,
+        "y": 120.5,
+        "width": 1119,
+        "height": 36
+      },
+      "styles": {
+        "borderRadius": "6px",
+        "padding": "0px 12px 0px 12px"
+      }
+    }
+  ]
+}

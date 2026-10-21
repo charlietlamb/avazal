@@ -13,6 +13,7 @@ const SETTLE_LIMIT_MS = 1500;
 
 export interface FrameDocument {
   readonly framed: boolean;
+  readonly minWidth: number | null;
   readonly padding: number;
   readonly srcDoc: string;
   readonly version: string;
@@ -72,6 +73,7 @@ const forwardKeys = (frame: Document) => {
 
 export function useEmailFrame({
   framed,
+  minWidth,
   padding,
   srcDoc,
   version,
@@ -108,14 +110,11 @@ export function useEmailFrame({
     }
     const width = available();
     const naturalWidth = naturalWidthOf(document);
+    const floor = minWidth ?? width;
     const frameWidth = framed
-      ? framedWidth(width, naturalWidth, PAPER_MIN_WIDTH, padding)
+      ? framedWidth(width, naturalWidth, floor, padding)
       : width;
-    const { layoutWidth, zoom } = frameLayout(
-      naturalWidth,
-      frameWidth,
-      framed ? PAPER_MIN_WIDTH : 0
-    );
+    const { layoutWidth, zoom } = frameLayout(naturalWidth, frameWidth, floor);
     const previous = { width: frame.style.width, zoom: frame.style.zoom };
     frame.style.width = `${layoutWidth}px`;
     frame.style.zoom = String(zoom);

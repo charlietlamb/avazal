@@ -14,7 +14,8 @@ export function SendButton({
   return (
     <Button
       aria-keyshortcuts={meta === "⌘" ? "Meta+Enter" : "Control+Enter"}
-      className="pr-2 pl-3"
+      className="gap-1.5"
+      data-design="send"
       disabled={disabled || sending}
       onClick={onSend}
       size="mail"
@@ -23,7 +24,7 @@ export function SendButton({
       {sending ? "Sending…" : "Send"}
       <kbd
         aria-hidden
-        className="font-normal font-sans text-[11px] text-brand-key-foreground leading-3 group-disabled/button:text-disabled-key"
+        className="font-medium font-sans text-[11px] text-brand-key-foreground leading-4 group-disabled/button:text-disabled-key"
       >
         {meta === "⌘" ? "⌘↵" : "Ctrl ↵"}
       </kbd>

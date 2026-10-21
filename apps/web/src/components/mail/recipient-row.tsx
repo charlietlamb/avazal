@@ -30,14 +30,17 @@ export function RecipientRow({
   const listId = `${id}-suggestions`;
   const input = useRecipientInput({ onRecipients, onTyped, recipients, typed });
   return (
-    <div className="flex min-h-11 shrink-0 items-start gap-3 border-border border-b py-2.5">
+    <div
+      className="flex min-h-10 shrink-0 items-center gap-2 border-border-subtle border-b-[0.5px] pr-2 pl-3.5"
+      data-design="compose-field"
+    >
       <label
-        className="flex h-6 w-14 shrink-0 items-center text-[13px] text-ink-faint leading-4"
+        className="flex h-7 w-13 shrink-0 items-center text-ink-faint text-xs leading-4"
         htmlFor={id}
       >
         {label}
       </label>
-      <div className="relative flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+      <div className="relative flex min-w-0 flex-1 flex-wrap items-center gap-1.5 py-1">
         {recipients.map((recipient) => (
           <RecipientChip
             key={recipient}
@@ -58,7 +61,7 @@ export function RecipientRow({
           aria-expanded={input.open}
           autoComplete="off"
           autoFocus={autoFocus}
-          className="h-6 min-w-32 flex-1 bg-transparent text-[13px] text-ink leading-4 outline-none placeholder:text-ink-faint"
+          className="h-6 min-w-32 flex-1 bg-transparent text-ink-body text-xs leading-4 caret-caret outline-none placeholder:text-ink-subtle"
           id={id}
           onBlur={input.onBlur}
           onChange={(event) => {
@@ -67,7 +70,7 @@ export function RecipientRow({
           }}
           onFocus={input.onFocus}
           onKeyDown={input.onKeyDown}
-          placeholder={recipients.length === 0 ? "Name or email" : undefined}
+          placeholder={recipients.length === 0 ? "Add recipient" : undefined}
           ref={inputRef}
           role="combobox"
           value={typed}

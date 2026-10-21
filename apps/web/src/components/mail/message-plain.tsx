@@ -2,6 +2,7 @@ import { cn } from "@avazal/ui/lib/utils";
 import { useState } from "react";
 import { PlainText } from "@/components/mail/plain-text";
 import { QuotedToggle } from "@/components/mail/quoted-toggle";
+import { TextBlocks } from "@/components/mail/text-blocks";
 import { splitMessageText } from "@/mail/message-text";
 
 const TEXT =
@@ -18,7 +19,7 @@ export function MessagePlain({ text }: { readonly text: string }) {
           data-testid="message-text"
           dir="auto"
         >
-          <PlainText text={body} />
+          <TextBlocks text={body} />
         </div>
       ) : null}
       {signature ? (

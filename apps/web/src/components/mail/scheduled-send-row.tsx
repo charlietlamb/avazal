@@ -8,24 +8,27 @@ import { summarizeScheduled } from "@/mail/scheduled-summary";
 
 export function ScheduledSendRow({
   cursorShown,
+  first = false,
   now,
   selected,
   send,
   timeZone,
 }: {
   readonly cursorShown: boolean;
+  readonly first?: boolean;
   readonly now: Date;
   readonly selected: boolean;
   readonly send: ScheduledSend;
   readonly timeZone: string;
 }) {
   const summary = summarizeScheduled(send);
-  const [first] = send.to;
+  const [firstTo] = send.to;
   const soon = timeUntil(send.sendAt, now, timeZone);
   return (
     <ListRow
       cursorShown={cursorShown}
       design="row"
+      first={first}
       go={{ send: send.id }}
       id={send.id}
       selected={selected}
@@ -33,8 +36,8 @@ export function ScheduledSendRow({
       <RowSquare tab={null} />
       <ContactAvatar
         className="rounded-[4px]"
-        email={first?.email ?? ""}
-        name={first?.name ?? first?.email ?? "?"}
+        email={firstTo?.email ?? ""}
+        name={firstTo?.name ?? firstTo?.email ?? "?"}
         size="row"
       />
       <span className="w-40 shrink-0 truncate font-medium text-[13px] text-ink-muted leading-4">

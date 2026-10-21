@@ -30,7 +30,7 @@ export function ViewMeta({
   });
   return text === null ? null : (
     <span
-      className="px-2 text-ink-faint text-xs leading-4"
+      className="px-2 font-medium text-ink-faint text-xs leading-4"
       data-design="view-meta"
     >
       {text}

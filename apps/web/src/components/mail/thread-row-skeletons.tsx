@@ -1,6 +1,7 @@
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { ListHeading } from "@/components/mail/list-heading";
 import { ThreadRow } from "@/components/mail/thread-row";
+import { itemHeight } from "@/mail/list-items";
 import type { MailView } from "@/mail/mail-view";
 import { PLACEHOLDER_ROWS } from "@/mail/placeholder-rows";
 
@@ -22,7 +23,6 @@ export function ThreadRowSkeletons({ view }: { readonly view: MailView }) {
       >
         {GROUPS.flatMap((group, groupIndex) => [
           <ListHeading
-            first={groupIndex === 0}
             heading={{
               kind: "heading",
               id: group.id,
@@ -30,6 +30,16 @@ export function ThreadRowSkeletons({ view }: { readonly view: MailView }) {
               note: null,
               tone: "plain",
             }}
+            height={itemHeight(view)(
+              {
+                kind: "heading",
+                id: group.id,
+                label: "",
+                note: null,
+                tone: "plain",
+              },
+              groupIndex
+            )}
             key={group.id}
           />,
           ...PLACEHOLDER_ROWS.slice(

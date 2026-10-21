@@ -11,7 +11,11 @@
     "test": "bun test --pass-with-no-tests --path-ignore-patterns='e2e/**'",
     "perf:inbox": "bash scripts/perf/inbox-lane.sh",
     "perf:pages": "cd ../.. && E2E_WEB_MODE=production bash apps/web/e2e/stack.sh bun apps/web/scripts/perf/pages.ts",
-    "perf:inbox-probe": "bun scripts/perf/inbox-lane.ts"
+    "perf:inbox-probe": "bun scripts/perf/inbox-lane.ts",
+    "design:parity": "bun e2e/design/run.ts",
+    "design:report": "bun e2e/design/report.ts",
+    "design:export": "bun e2e/design/export-specs.ts",
+    "design:tag": "bun e2e/design/tag-layers.ts"
   },
   "dependencies": {
     "@avazal/scheduling": "workspace:*",
@@ -41,13 +45,16 @@
     "@types/jsdom": "catalog:",
     "@types/node": "catalog:",
     "@types/pg": "catalog:",
+    "@types/pngjs": "^6.0.5",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "catalog:",
     "happy-dom": "catalog:",
     "jsdom": "catalog:",
     "pg": "catalog:",
+    "pixelmatch": "^8.0.0",
     "playwright-core": "catalog:",
+    "pngjs": "^7.0.0",
     "tailwindcss": "catalog:",
     "tw-animate-css": "catalog:",
     "vite": "catalog:"

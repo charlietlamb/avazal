@@ -1,8 +1,11 @@
 export interface KeyContext {
   readonly composing: boolean;
+  readonly draftOpen: boolean;
+  readonly gapPending: boolean;
   readonly helpOpen: boolean;
   readonly menuOpen: boolean;
   readonly onControl: boolean;
+  readonly scheduledOpen: boolean;
   readonly sendable: boolean;
   readonly threadOpen: boolean;
   readonly typing: boolean;
@@ -35,6 +38,12 @@ const reading = (context: KeyContext) => idle(context) && context.threadOpen;
 
 const always = () => true;
 
+const reviewingDraft = (context: KeyContext) =>
+  reading(context) && context.draftOpen && !context.typing;
+
+const reviewingScheduled = (context: KeyContext) =>
+  idle(context) && context.scheduledOpen && !context.typing;
+
 const KEYMAP = {
   "menu.close": {
     keys: "escape",
@@ -59,6 +68,12 @@ const KEYMAP = {
     label: "Back to list",
     group: "Navigate",
     when: (context) => reading(context) && !context.typing,
+  },
+  "scheduled.close": {
+    keys: "escape",
+    label: "Back to list",
+    group: "Navigate",
+    when: reviewingScheduled,
   },
   "thread.next": {
     keys: "j",
@@ -162,6 +177,44 @@ const KEYMAP = {
     group: "Compose",
     when: (context) => !overlaid(context) && context.sendable,
   },
+  "draft.schedule": {
+    keys: "s",
+    label: "Schedule",
+    group: "Compose",
+    when: reviewingDraft,
+  },
+  "draft.discard": {
+    keys: "mod+backspace",
+    label: "Discard draft",
+    group: "Compose",
+    when: reviewingDraft,
+  },
+  "draft.nextGap": {
+    keys: "tab",
+    label: "Fill the next gap",
+    group: "Compose",
+    when: (context) =>
+      !overlaid(context) && context.typing && context.gapPending,
+  },
+  "scheduled.sendNow": {
+    keys: "mod+enter",
+    label: "Send now",
+    group: "Compose",
+    when: (context) =>
+      !overlaid(context) && context.scheduledOpen && !context.sendable,
+  },
+  "scheduled.reschedule": {
+    keys: "s",
+    label: "Reschedule",
+    group: "Compose",
+    when: reviewingScheduled,
+  },
+  "scheduled.cancel": {
+    keys: "mod+backspace",
+    label: "Cancel send",
+    group: "Compose",
+    when: reviewingScheduled,
+  },
   "send.undo": {
     keys: "z",
     label: "Undo send",
@@ -221,7 +274,9 @@ export const bindingsByGroup = (group: KeyGroup) =>
   );
 
 const KEY_NAMES: Record<string, string> = {
+  Backspace: "backspace",
   Enter: "enter",
+  Tab: "tab",
   Escape: "escape",
   " ": "space",
   ArrowUp: "up",
@@ -254,7 +309,7 @@ export const isTypingIn = (target: FocusTarget | null) =>
   target.closest(CLOSING_DIALOG) === null;
 
 const allowedWhileTyping = (token: string) =>
-  token.startsWith("mod+") || token === "escape";
+  token.startsWith("mod+") || token === "escape" || token === "tab";
 
 const CONTROL =
   'a[href], button, summary, [role="button"], [role="link"], [role="menuitem"], [role="tab"], [role="option"], [role="checkbox"], [role="switch"], [role="radio"]';
@@ -302,13 +357,17 @@ export const resolveKey = (
 export type ModKey = "⌘" | "Ctrl";
 
 const GLYPHS: Record<string, string> = {
+  backspace: "⌫",
   enter: "↵",
-  escape: "esc",
+  escape: "Esc",
   shift: "⇧",
+  tab: "Tab",
 };
 
 const SPOKEN: Record<string, string> = {
+  backspace: "Backspace",
   enter: "Enter",
+  tab: "Tab",
   escape: "Escape",
   shift: "Shift",
   ",": "Comma",

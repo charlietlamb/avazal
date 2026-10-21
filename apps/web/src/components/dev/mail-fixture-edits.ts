@@ -104,10 +104,20 @@ export const editAct = (
   edits: FixtureEdits,
   threadId: string,
   action: ThreadAction
-): FixtureEdits =>
-  action === "archive"
-    ? { ...edits, archived: new Set([...edits.archived, threadId]) }
-    : { ...edits, reads: { ...edits.reads, [threadId]: action } };
+): FixtureEdits => {
+  if (action === "archive") {
+    return { ...edits, archived: new Set([...edits.archived, threadId]) };
+  }
+  if (action === "unarchive") {
+    return {
+      ...edits,
+      archived: new Set(
+        [...edits.archived].filter((archived) => archived !== threadId)
+      ),
+    };
+  }
+  return { ...edits, reads: { ...edits.reads, [threadId]: action } };
+};
 
 export const editOverride = (
   edits: FixtureEdits,

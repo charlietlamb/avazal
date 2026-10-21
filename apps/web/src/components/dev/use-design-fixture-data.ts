@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   DESIGN_COMPOSE,
   DESIGN_CONTACTS,
@@ -9,7 +9,7 @@ import {
   isDesignState,
 } from "@/components/dev/design-preview";
 import type { FixtureState } from "@/components/dev/dev-states";
-import { NO_EDITS } from "@/components/dev/mail-fixture-edits";
+import type { FixtureEdits } from "@/components/dev/mail-fixture-edits";
 import { contactsListQuery } from "@/contacts/contacts-api";
 import {
   composeListQuery,
@@ -25,24 +25,33 @@ const SIDEBAR_VIEWS = [
   ...TAB_ORDER.map((tab) => ({ tab })),
 ];
 
-export function useDesignFixtureData(state: FixtureState) {
+export function useDesignFixtureData(state: FixtureState, edits: FixtureEdits) {
   const queryClient = useQueryClient();
-  useState(() => {
-    if (!isDesignState(state)) {
-      return;
-    }
+  const design = isDesignState(state);
+  const seedInbox = () => {
     for (const view of SIDEBAR_VIEWS) {
       const key = inboxQuery(view).queryKey;
       const inbox = designInbox(
         state === "design-loading" ? "design" : state,
         view,
-        NO_EDITS
+        edits
       );
       queryClient.setQueryDefaults(key, { enabled: false });
       if (inbox.status === "ready") {
         queryClient.setQueryData(key, inbox.page);
       }
     }
+  };
+  useEffect(() => {
+    if (design) {
+      seedInbox();
+    }
+  });
+  useState(() => {
+    if (!design) {
+      return;
+    }
+    seedInbox();
     for (const enabled of [true, false]) {
       const key = composeListQuery(enabled).queryKey;
       queryClient.setQueryDefaults(key, { enabled: false });

@@ -25,6 +25,7 @@ import {
   applyEdits,
   type FixtureEdits,
 } from "@/components/dev/mail-fixture-edits";
+import { MailRequestError } from "@/mail/mail-api";
 import type { InboxState, ThreadState } from "@/mail/mail-state";
 import { type MailView, matchView } from "@/mail/mail-view";
 import { draftsToReview, hasDraftToReview } from "@/mail/reader-intro";
@@ -42,7 +43,10 @@ export const isDesignState = (state: FixtureState) =>
 
 const DESIGN_LABELS: readonly SmartLabel[] = [INVESTORS];
 
-const DESIGN_FAILURE = new TypeError("Failed to fetch");
+const DESIGN_FAILURE = new MailRequestError(
+  "/v1/mail/threads/thr_design_nina",
+  504
+);
 
 const email = Schema.decodeSync(EmailAddress);
 
@@ -279,7 +283,11 @@ export const designThread = (
     return { status: "loading", row: detail?.thread ?? null };
   }
   if (state === "design-thread-error") {
-    return { status: "error", error: DESIGN_FAILURE };
+    return {
+      status: "error",
+      error: DESIGN_FAILURE,
+      row: detail?.thread ?? null,
+    };
   }
   return detail === undefined
     ? { status: "missing" }

@@ -9,12 +9,16 @@ import { useRunCommand } from "@/mail/use-run-command";
 
 export function AppTabBar({
   activeId,
+  composing = false,
   end,
   home,
+  more,
 }: {
   readonly activeId: string | null;
+  readonly composing?: boolean;
   readonly end?: ReactNode;
   readonly home?: ReactNode;
+  readonly more?: ReactNode;
 }) {
   const { open, isMobile } = useSidebar();
   const run = useRunCommand();
@@ -25,19 +29,21 @@ export function AppTabBar({
     >
       {open && !isMobile ? null : <SidebarToggle />}
       {home}
-      <ThreadTabs activeId={activeId} />
+      <ThreadTabs activeId={activeId} composing={composing} />
       <div className="flex-1" />
       <div className="flex min-w-0 shrink-0 items-center gap-0.5">
         {end}
-        <Button
-          aria-label="More"
-          className="text-icon"
-          onClick={() => run("menu.toggle")}
-          size="mail-icon"
-          variant="ghost"
-        >
-          <MoreIcon />
-        </Button>
+        {more ?? (
+          <Button
+            aria-label="More"
+            className="text-icon"
+            onClick={() => run("menu.toggle")}
+            size="mail-icon"
+            variant="ghost"
+          >
+            <MoreIcon />
+          </Button>
+        )}
         <PaneToggle />
       </div>
     </header>

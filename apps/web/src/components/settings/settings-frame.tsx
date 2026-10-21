@@ -33,7 +33,7 @@ export function SettingsFrame({
             <MailSidebar now={now} page={page} user={user} view={null} />
             <div className="flex min-w-0 flex-1 flex-col pr-2 pb-2 md:peer-data-[state=collapsed]:pl-2">
               <SettingsTopBar />
-              <main className="panel-edge flex min-h-0 flex-1 overflow-clip rounded-panel bg-panel shadow-panel">
+              <main className="flex min-h-0 flex-1 overflow-clip rounded-panel border-[0.5px] border-border bg-panel shadow-panel">
                 <SettingsNav />
                 <SettingsContent>{children}</SettingsContent>
               </main>

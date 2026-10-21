@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { ComposeDraftId } from "@avazal/schema/mail-ai";
-import { type ListEntry, listEntries, threadTarget } from "@/mail/list-entries";
+import { type ListEntry, rowEntries, threadTarget } from "@/mail/list-entries";
 import { step } from "@/mail/thread-navigation";
 
 const entries: readonly ListEntry[] = [
@@ -23,7 +23,7 @@ describe("list entries", () => {
   });
 
   test("an empty folder lists nothing", () => {
-    expect(listEntries([], [])).toEqual([]);
+    expect(rowEntries([])).toEqual([]);
   });
 });
 

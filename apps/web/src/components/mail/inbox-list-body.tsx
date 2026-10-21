@@ -1,11 +1,12 @@
 import type { ComposeDraft } from "@avazal/schema/mail-ai";
 import { ConnectPrompt } from "@/components/mail/connect-prompt";
+import { InboxEmpty } from "@/components/mail/inbox-empty";
 import { RetryMessage } from "@/components/mail/retry-message";
 import { ThreadList } from "@/components/mail/thread-list";
 import { ThreadRowSkeletons } from "@/components/mail/thread-row-skeletons";
 import { orderedRows } from "@/mail/list-items";
 import type { InboxState } from "@/mail/mail-state";
-import type { MailView } from "@/mail/mail-view";
+import { isTabView, type MailView } from "@/mail/mail-view";
 
 export function InboxListBody({
   composeDrafts,
@@ -36,9 +37,17 @@ export function InboxListBody({
         </div>
       );
     default:
-      return inbox.page.mailboxes.length === 0 ? (
-        <ConnectPrompt />
-      ) : (
+      if (inbox.page.mailboxes.length === 0) {
+        return <ConnectPrompt />;
+      }
+      if (
+        isTabView(view) &&
+        inbox.page.threads.length === 0 &&
+        composeDrafts.length === 0
+      ) {
+        return <InboxEmpty page={inbox.page} tab={view.tab} />;
+      }
+      return (
         <ThreadList
           empty={empty}
           labels={inbox.page.labels}

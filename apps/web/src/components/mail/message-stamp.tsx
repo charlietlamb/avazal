@@ -1,5 +1,5 @@
 import type { ThreadMessage } from "@avazal/schema/mail-ai";
-import { messageTime } from "@/mail/mail-time";
+import { expandedTime } from "@/mail/mail-time";
 
 export function MessageStamp({
   message,
@@ -19,10 +19,10 @@ export function MessageStamp({
   }
   return (
     <time
-      className="shrink-0 text-ink-muted text-xs leading-4"
+      className="shrink-0 text-ink-faint text-xs leading-4"
       dateTime={message.sentAt.toISOString()}
     >
-      {messageTime(message.sentAt, now)}
+      {expandedTime(message.sentAt, now)}
     </time>
   );
 }

@@ -4,11 +4,13 @@ import type { ScheduledSend } from "@avazal/schema/outbox-api";
 import { useQueryClient } from "@tanstack/react-query";
 import { ComposePane } from "@/components/mail/compose-pane";
 import { MailSidebar } from "@/components/mail/mail-sidebar";
+import { PanelToastStack } from "@/components/mail/panel-toast-stack";
 import { ReaderPane } from "@/components/mail/reader-pane";
 import type { SidebarUserInfo } from "@/components/mail/sidebar-user";
 import { SyncStatus } from "@/components/mail/sync-status";
 import { TabChipMenu } from "@/components/mail/tab-chip-menu";
 import { ThreadListPane } from "@/components/mail/thread-list-pane";
+import { ThreadMoreMenu } from "@/components/mail/thread-more-menu";
 import { AppPanel } from "@/components/shell/app-panel";
 import { AppTabBar } from "@/components/shell/app-tab-bar";
 import { HomeTab } from "@/components/shell/home-tab";
@@ -16,7 +18,7 @@ import { ViewMeta } from "@/components/shell/view-meta";
 import { inboxQuery } from "@/mail/mail-queries";
 import type { ComposeTarget } from "@/mail/mail-search";
 import type { InboxState, ThreadState } from "@/mail/mail-state";
-import { type MailView, viewLabel } from "@/mail/mail-view";
+import { type MailView, viewLabel, viewTitle } from "@/mail/mail-view";
 import { useRememberThread } from "@/mail/use-remember-thread";
 
 const ALL_VIEW = { tab: "all" } as const;
@@ -25,7 +27,9 @@ const openRow = (thread: ThreadState) => {
   if (thread.status === "ready") {
     return thread.detail.thread;
   }
-  return thread.status === "loading" ? thread.row : null;
+  return thread.status === "loading" || thread.status === "error"
+    ? thread.row
+    : null;
 };
 
 export interface MailFrameProps {
@@ -67,31 +71,44 @@ export function MailFrame({
         bar={
           <AppTabBar
             activeId={threadId}
+            composing={compose !== null}
             end={
               <>
                 {page === null ? null : (
                   <SyncStatus mailboxes={page.mailboxes} />
                 )}
-                {thread.status === "ready" ? (
-                  <TabChipMenu detail={thread.detail} />
-                ) : (
+                {openRow(thread) === null ? (
                   <ViewMeta
                     page={countsPage}
                     scheduled={scheduled}
                     view={view}
                   />
+                ) : (
+                  <TabChipMenu
+                    detail={thread.status === "ready" ? thread.detail : null}
+                    row={openRow(thread)}
+                  />
                 )}
               </>
             }
             home={<HomeTab active={!readerOpen} view={view} />}
+            more={
+              thread.status === "ready" ? (
+                <ThreadMoreMenu
+                  detail={thread.detail}
+                  labels={countsPage?.labels ?? []}
+                />
+              ) : undefined
+            }
           />
         }
+        overlay={<PanelToastStack />}
       >
         {readerOpen ? (
           <section className="flex min-w-0 flex-1 flex-col">
             {compose === null ? (
               <ReaderPane
-                composeCount={composeDrafts.length}
+                composeDrafts={composeDrafts}
                 label={label}
                 now={now}
                 page={page}
@@ -101,7 +118,11 @@ export function MailFrame({
                 view={view}
               />
             ) : (
-              <ComposePane compose={compose} />
+              <ComposePane
+                backLabel={viewTitle(view, label)}
+                compose={compose}
+                sender={user}
+              />
             )}
           </section>
         ) : (

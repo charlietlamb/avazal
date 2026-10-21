@@ -30,7 +30,7 @@ test("a thread whose first attempt failed shows the error while it retries", () 
       },
       null
     )
-  ).toEqual({ status: "error", error: serverError });
+  ).toEqual({ status: "error", error: serverError, row: null });
 });
 
 test("a thread that exhausted its retries shows the error", () => {
@@ -44,7 +44,7 @@ test("a thread that exhausted its retries shows the error", () => {
       },
       null
     )
-  ).toEqual({ status: "error", error: serverError });
+  ).toEqual({ status: "error", error: serverError, row: null });
 });
 
 test("a missing thread is reported as gone", () => {

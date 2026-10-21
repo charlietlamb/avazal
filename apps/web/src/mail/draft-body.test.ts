@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { DraftId, type Gap } from "@avazal/schema/mail-ai";
 import {
-  adjacentGap,
   type DraftSegment,
+  draftParagraphs,
   draftTagLabel,
   emptyGapIds,
   nextEmptyGap,
@@ -10,6 +10,7 @@ import {
   savedBody,
   sendBlockedReason,
   sendCheck,
+  tabTarget,
   writtenBody,
 } from "@/mail/draft-body";
 
@@ -132,26 +133,26 @@ describe("moving between gaps", () => {
     three,
   ]);
 
-  test("Tab from the text starts on the first empty gap", () => {
-    expect(adjacentGap(filled(segments, { 1: "Monday" }), null, "next")).toBe(
+  test("Tab from the text goes to the first empty gap after the caret", () => {
+    expect(tabTarget(filled(segments, { 1: "Monday" }), null, [1, 2, 3])).toBe(
       2
     );
+    expect(tabTarget(segments, null, [3])).toBe(3);
   });
 
-  test("Tab and Shift+Tab step through gaps in order", () => {
-    expect(adjacentGap(segments, 1, "next")).toBe(2);
-    expect(adjacentGap(segments, 2, "previous")).toBe(1);
+  test("Tab from the text wraps to the first empty gap", () => {
+    expect(tabTarget(filled(segments, { 1: "Monday" }), null, [])).toBe(2);
   });
 
-  test("wraps while a gap is still empty", () => {
-    expect(adjacentGap(segments, 3, "next")).toBe(1);
-    expect(adjacentGap(segments, 1, "previous")).toBe(3);
+  test("Tab from a gap skips filled gaps and wraps", () => {
+    expect(tabTarget(filled(segments, { 2: "Harbor" }), 1, [])).toBe(3);
+    expect(tabTarget(segments, 3, [])).toBe(1);
   });
 
-  test("lets focus leave once every gap is filled", () => {
+  test("Tab finds nothing once every gap is filled", () => {
     const done = filled(segments, { 1: "a", 2: "b", 3: "c" });
-    expect(adjacentGap(done, 3, "next")).toBe(null);
-    expect(adjacentGap(done, null, "previous")).toBe(null);
+    expect(tabTarget(done, 3, [])).toBe(null);
+    expect(tabTarget(done, null, [1])).toBe(null);
   });
 
   test("finds the next empty gap after the current one", () => {
@@ -168,4 +169,21 @@ test("labels the inbox row by unfilled gaps", () => {
   expect(draftTagLabel(0)).toEqual({ tag: "Draft", gaps: null });
   expect(draftTagLabel(1)).toEqual({ tag: "Draft", gaps: "1 gap" });
   expect(draftTagLabel(3)).toEqual({ tag: "Draft", gaps: "3 gaps" });
+});
+
+describe("draftParagraphs", () => {
+  test("splits text on blank lines and keeps gaps in their paragraph", () => {
+    const paragraphs = draftParagraphs(
+      parseDraftBody("Hi,\n\nFee is {{gap:1}} a month.\n\nBest,\nCharlie", [
+        WHEN,
+      ])
+    );
+    expect(
+      paragraphs.map((paragraph) =>
+        paragraph.map((segment) =>
+          segment.kind === "gap" ? `[${segment.gap.id}]` : segment.text
+        )
+      )
+    ).toEqual([["Hi,"], ["Fee is ", "[1]", " a month."], ["Best,\nCharlie"]]);
+  });
 });

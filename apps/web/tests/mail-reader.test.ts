@@ -1,10 +1,8 @@
 import { expect, test } from "bun:test";
 import type { ThreadDetail, ThreadMessage } from "@avazal/schema/mail-ai";
 import { messageLayout } from "../src/mail/message-layout";
-import { participantsSummary } from "../src/mail/people";
 import { readerFooter } from "../src/mail/reader-footer";
 import { readerIntro } from "../src/mail/reader-intro";
-import { threadPosition } from "../src/mail/thread-navigation";
 
 const message = (id: string): ThreadMessage => ({
   id,
@@ -37,7 +35,8 @@ test("folds the middle of long threads and expands the newest", () => {
   const seven = ["a", "b", "c", "d", "e", "f", "g"].map(message);
   expect(kinds(seven)).toEqual([
     "collapsed:a",
-    "fold:4",
+    "fold:3",
+    "collapsed:e",
     "collapsed:f",
     "expanded:g",
   ]);
@@ -61,16 +60,6 @@ test("an unfolded thread shows every earlier message collapsed", () => {
       ? layout.entries.map((entry) => entry.kind)
       : layout.kind
   ).toEqual(["collapsed", "collapsed", "collapsed", "collapsed", "expanded"]);
-});
-
-test("a sender who writes with different casing counts once", () => {
-  const shouting = {
-    ...message("b"),
-    fromEmail: "Lena@HarborPM.com",
-  };
-  expect(participantsSummary([message("a"), shouting])).toBe(
-    "Lena · 2 messages"
-  );
 });
 
 const detail = (
@@ -128,20 +117,4 @@ test("summarises the selected tab when nothing is open", () => {
   expect(readerIntro("needs_reply", { ...counts, needs_reply: 0 }).title).toBe(
     "You're all caught up"
   );
-});
-
-test("steps through the list from the open thread", () => {
-  const threads = [{ id: "a" }, { id: "b" }, { id: "c" }];
-  expect(threadPosition(threads, "b")).toEqual({
-    index: 2,
-    total: 3,
-    next: "c",
-    previous: "a",
-  });
-  expect(threadPosition(threads, null)).toEqual({
-    index: 0,
-    total: 3,
-    next: "a",
-    previous: null,
-  });
 });

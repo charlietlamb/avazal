@@ -8,7 +8,7 @@ import { MailLink } from "@/components/mail/mail-link";
 import type { MailTarget } from "@/mail/mail-navigation";
 
 export const SIDEBAR_ITEM =
-  "h-7 gap-2 rounded-sm px-2 font-medium text-[13px] text-ink-muted leading-4 tracking-[-0.01em] data-active:bg-selected data-active:text-ink [&_svg]:size-3.5 [&_svg]:text-icon data-active:[&_svg]:text-ink";
+  "h-7 gap-2 rounded-sm px-2 py-0 font-medium text-[13px] text-ink-muted leading-4 tracking-[-0.01em] data-active:bg-selected data-active:text-ink [&_svg]:size-3.5 [&_svg]:text-icon data-active:[&_svg]:text-ink";
 
 function ItemContent({
   count,

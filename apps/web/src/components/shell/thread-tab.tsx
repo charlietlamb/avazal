@@ -8,10 +8,12 @@ import type { ThreadTab as Tab } from "@/mail/thread-tabs";
 export function ThreadTab({
   active,
   onClose,
+  photo,
   tab,
 }: {
   readonly active: boolean;
   readonly onClose: () => void;
+  readonly photo: string | null;
   readonly tab: Tab;
 }) {
   return (
@@ -30,6 +32,7 @@ export function ThreadTab({
         <ContactAvatar
           className="rounded-[3px]"
           email={tab.fromEmail}
+          image={photo}
           name={senderName(tab.from, tab.fromEmail)}
           size="xs"
         />

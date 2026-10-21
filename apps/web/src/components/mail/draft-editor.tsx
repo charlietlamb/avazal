@@ -6,7 +6,8 @@ import {
   type RefObject,
 } from "react";
 import { GapChip } from "@/components/mail/gap-chip";
-import type { DraftSegment } from "@/mail/draft-body";
+import { type DraftSegment, draftParagraphs } from "@/mail/draft-body";
+import { PARAGRAPH } from "@/mail/draft-dom";
 
 interface DraftEditorProps {
   readonly editorRef: RefObject<HTMLDivElement | null>;
@@ -32,8 +33,8 @@ function DraftEditorSurface({
       aria-label="Draft reply"
       aria-multiline
       className={cn(
-        "min-h-[44px] whitespace-pre-wrap text-[14px] leading-[22px] outline-none [overflow-wrap:anywhere]",
-        stale ? "text-ink-faint" : "text-ink"
+        "min-h-[22px] whitespace-pre-wrap text-[14px] leading-[22px] caret-caret outline-none [overflow-wrap:anywhere] [&>[data-paragraph]:not(:first-child)]:mt-3",
+        stale ? "text-ink-faint" : "text-ink-body"
       )}
       contentEditable="plaintext-only"
       onFocus={onFocus}
@@ -46,13 +47,17 @@ function DraftEditorSurface({
       suppressContentEditableWarning
       tabIndex={0}
     >
-      {initial.map((segment) =>
-        segment.kind === "gap" ? (
-          <GapChip gap={segment.gap} key={`gap:${segment.gap.id}`} />
-        ) : (
-          segment.text
-        )
-      )}
+      {draftParagraphs(initial).map((paragraph, index) => (
+        <div {...PARAGRAPH} key={`paragraph:${index}`}>
+          {paragraph.map((segment) =>
+            segment.kind === "gap" ? (
+              <GapChip gap={segment.gap} key={`gap:${segment.gap.id}`} />
+            ) : (
+              segment.text
+            )
+          )}
+        </div>
+      ))}
     </div>
   );
 }

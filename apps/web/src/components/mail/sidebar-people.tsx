@@ -20,13 +20,10 @@ export function SidebarPeople({ now }: { readonly now: Date }) {
   const [openContact, setOpenContact] = useState<ContactId | null>(null);
   const people = groupPeople(threads);
   const byEmail = contactsByEmail(contacts);
-  if (people.length === 0) {
-    return null;
-  }
   return (
     <section
       aria-label="People"
-      className="flex flex-col gap-px px-2 pt-2.5"
+      className="flex flex-1 flex-col gap-px px-2 pt-2.5"
       data-design="people"
     >
       <p className="flex h-7 items-center px-2 font-medium text-ink-faint text-xs leading-4">

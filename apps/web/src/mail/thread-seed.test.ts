@@ -19,7 +19,13 @@ test("a one message thread seeds a solo layout", () => {
 });
 
 test("a long thread seeds the same rows and fold the loaded thread shows", () => {
-  expect(shape(6)).toEqual(["collapsed", "fold", "collapsed", "expanded"]);
+  expect(shape(6)).toEqual([
+    "collapsed",
+    "fold",
+    "collapsed",
+    "collapsed",
+    "expanded",
+  ]);
 });
 
 test("the seed keeps the row's subject and sender for the reader header", () => {

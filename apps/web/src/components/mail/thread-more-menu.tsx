@@ -1,4 +1,5 @@
 import type { SmartLabel, ThreadDetail } from "@avazal/schema/mail-ai";
+import { Button } from "@avazal/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,13 +11,12 @@ import {
 import { MENU_NOTE } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
-import { LabelChips } from "@/components/mail/label-chips";
 import { LabelMenuChoice } from "@/components/mail/label-menu-choice";
 import { LabelMenuReset } from "@/components/mail/label-menu-reset";
+import { MoreIcon } from "@/components/mail/nav-icons";
 import { senderName } from "@/mail/addresses";
-import { appliedLabels } from "@/mail/thread-labels";
 
-export function LabelChipMenu({
+export function ThreadMoreMenu({
   detail,
   labels,
 }: {
@@ -28,10 +28,16 @@ export function LabelChipMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        aria-label={`Labels for mail from ${name}`}
-        className="group/labels flex cursor-pointer items-center rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+        render={
+          <Button
+            aria-label={`More for mail from ${name}`}
+            className="text-icon"
+            size="mail-icon"
+            variant="ghost"
+          />
+        }
       >
-        <LabelChips labels={appliedLabels(thread.labels, labels)} />
+        <MoreIcon />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64">
         {labels.length > 0 ? (

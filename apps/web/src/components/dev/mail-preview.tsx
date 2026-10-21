@@ -54,9 +54,9 @@ export function MailPreview({
   const navigate = useMailNavigate();
   useFixtureSenders(state === "send-as");
   useFixtureSidebarData();
-  useDesignFixtureData(state);
   const design = isDesignState(state);
   const [edits, setEdits] = useState(NO_EDITS);
+  useDesignFixtureData(state, edits);
   const drafts = useFixtureDraftActions({
     details: design ? designDetails(edits) : fixtureDetails(edits, state),
     initialRequests: fixtureDraftRequests(state),

@@ -1,28 +1,25 @@
 import { cn } from "@avazal/ui/lib/utils";
 import type { ListHeading as Heading } from "@/mail/list-items";
 
+const HEIGHTS: Record<number, string> = { 28: "h-7", 32: "h-8", 40: "h-10" };
+
 export function ListHeading({
-  first,
   heading,
+  height,
 }: {
-  readonly first: boolean;
   readonly heading: Heading;
+  readonly height: number;
 }) {
   return (
     <li
       className={cn(
         "flex shrink-0 items-end gap-1.5 px-3 pb-1.5 font-medium text-xs leading-4",
-        first ? "h-7" : "h-10"
+        HEIGHTS[height],
+        heading.tone === "attention" ? "text-attention" : "text-ink-faint"
       )}
       data-design="day-label"
     >
-      <span
-        className={
-          heading.tone === "attention" ? "text-attention" : "text-ink-faint"
-        }
-      >
-        {heading.label}
-      </span>
+      <span>{heading.label}</span>
       {heading.note ? (
         <span className="font-normal text-ink-subtle">{heading.note}</span>
       ) : null}

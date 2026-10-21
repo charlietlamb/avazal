@@ -51,7 +51,7 @@ export const toThreadState = (
     return { status: "missing" };
   }
   return failure
-    ? { status: "error", error: failure }
+    ? { status: "error", error: failure, row }
     : { status: "loading", row };
 };
 

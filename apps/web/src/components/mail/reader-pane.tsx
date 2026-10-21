@@ -1,20 +1,29 @@
 import type { InboxPage } from "@avazal/schema/mail";
-import type { SmartLabel } from "@avazal/schema/mail-ai";
+import type { ComposeDraft, SmartLabel } from "@avazal/schema/mail-ai";
 import type { OutboxId } from "@avazal/schema/outbox";
 import type { ScheduledSend } from "@avazal/schema/outbox-api";
 import { EmptyReader } from "@/components/mail/empty-reader";
 import { ReaderNotice } from "@/components/mail/reader-notice";
 import { ReaderSkeleton } from "@/components/mail/reader-skeleton";
-import { RetryMessage } from "@/components/mail/retry-message";
 import { ScheduledReader } from "@/components/mail/scheduled-reader";
+import { ThreadErrorReader } from "@/components/mail/thread-error-reader";
 import { ThreadReader } from "@/components/mail/thread-reader";
 import type { ThreadState } from "@/mail/mail-state";
-import { isScheduledView, type MailView, viewKey } from "@/mail/mail-view";
+import {
+  isScheduledView,
+  type MailView,
+  viewKey,
+  viewTitle,
+} from "@/mail/mail-view";
 import { viewIntro } from "@/mail/reader-intro";
+import { readerPosition } from "@/mail/reader-position";
 import { seedDetail } from "@/mail/thread-seed";
 
+const mailboxEmail = (page: InboxPage | null, accountId: string | null) =>
+  page?.mailboxes.find((mailbox) => mailbox.id === accountId)?.email ?? null;
+
 export function ReaderPane({
-  composeCount,
+  composeDrafts,
   label,
   now,
   page,
@@ -23,7 +32,7 @@ export function ReaderPane({
   thread,
   view,
 }: {
-  readonly composeCount: number;
+  readonly composeDrafts: readonly ComposeDraft[];
   readonly label: SmartLabel | null;
   readonly now: Date;
   readonly page: InboxPage | null;
@@ -32,10 +41,28 @@ export function ReaderPane({
   readonly thread: ThreadState;
   readonly view: MailView;
 }) {
+  const backLabel = viewTitle(view, label);
+  const positionOf = (id: string | null) =>
+    readerPosition({
+      drafts: composeDrafts,
+      id,
+      now,
+      sends: scheduled ?? [],
+      threads: page?.threads ?? [],
+      view,
+    });
   if (isScheduledView(view) && thread.status === "closed") {
     const send = scheduled?.find((candidate) => candidate.id === sendId);
     if (send) {
-      return <ScheduledReader send={send} />;
+      return (
+        <ScheduledReader
+          backLabel={backLabel}
+          key={send.id}
+          now={now}
+          position={positionOf(send.id)}
+          send={send}
+        />
+      );
     }
     if (sendId !== null && scheduled !== null) {
       return (
@@ -52,44 +79,44 @@ export function ReaderPane({
     case "closed":
       return (
         <EmptyReader
-          intro={viewIntro(view, label, page, composeCount)}
+          intro={viewIntro(view, label, page, composeDrafts.length)}
           key={viewKey(view)}
         />
       );
     case "loading":
       return thread.row ? (
         <ThreadReader
+          backLabel={backLabel}
           detail={seedDetail(thread.row)}
-          labels={page?.labels ?? []}
           loading
           now={now}
           ownerEmail={null}
-          threads={page?.threads ?? []}
+          position={positionOf(thread.row.id)}
         />
       ) : (
-        <ReaderSkeleton />
+        <ReaderSkeleton backLabel={backLabel} />
       );
     case "missing":
       return <ReaderNotice>This thread is no longer here.</ReaderNotice>;
     case "error":
       return (
-        <ReaderNotice>
-          <RetryMessage error={thread.error} subject="this thread" />
-        </ReaderNotice>
+        <ThreadErrorReader
+          account={mailboxEmail(page, thread.row?.accountId ?? null)}
+          backLabel={backLabel}
+          error={thread.error}
+          position={positionOf(thread.row?.id ?? null)}
+          row={thread.row}
+        />
       );
     default:
       return (
         <ThreadReader
+          backLabel={backLabel}
           detail={thread.detail}
-          labels={page?.labels ?? []}
           loading={false}
           now={now}
-          ownerEmail={
-            page?.mailboxes.find(
-              (mailbox) => mailbox.id === thread.detail.thread.accountId
-            )?.email ?? null
-          }
-          threads={page?.threads ?? []}
+          ownerEmail={mailboxEmail(page, thread.detail.thread.accountId)}
+          position={positionOf(thread.detail.thread.id)}
         />
       );
   }

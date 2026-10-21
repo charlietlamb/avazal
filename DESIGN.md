@@ -2,7 +2,7 @@
 
 The web app's visual rules. Every rule names the file that implements it. Change the file and this document together.
 
-Reference designs live in Paper: file "Charlie", page "Avazal · Screens". Screen 15, "Settings · Sending health", is the reference for settings. "Contact chips · 5 iterations" holds the chip decision.
+Reference designs live in Paper: file "Charlie", page "Avazal · Screens". Screen 15, "Settings · Sending health", is the reference for settings. "Contact chips · 5 iterations" holds the chip decision. The mail app's v1 screens live on page "Avazal layout" and are matched pixel for pixel by `bun run --cwd apps/web design:parity` (see `docs/plans/pixel-perfect.md`). Their data comes from one dataset (`docs/plans/pixel-perfect-dataset.md`), rendered at `/dev/mail?state=design`.
 
 ## Principles
 
@@ -16,7 +16,7 @@ Reference designs live in Paper: file "Charlie", page "Avazal · Screens". Scree
 
 ## Tokens
 
-`packages/ui/src/styles/theme.css` is the source of truth. `:root` holds light values, `.dark` holds dark values, and `@theme inline` exposes them to Tailwind as `bg-*`, `text-*` and `border-*`. App components use these tokens only. They never use raw hex, `bg-white` or Tailwind palette colors. The one exception is the paper surface behind designed HTML email (`email-frame.tsx`), which stays white in both themes. The shadcn names (`foreground`, `muted-foreground` and so on) map onto the same values for the primitives in `packages/ui/src/components/ui`.
+`packages/ui/src/styles/theme.css` is the source of truth. `:root` holds light values, `.dark` holds dark values, and `@theme inline` exposes them to Tailwind as `bg-*`, `text-*` and `border-*`. App components use these tokens only. They never use raw hex, arbitrary color values (`text-[#…]`, `bg-white/8`), `bg-white` or Tailwind palette colors. The dark values come from the Paper v1 screens (D-18). The one exception is the paper surface behind designed HTML email (`email-frame.tsx`), which stays white in both themes. The shadcn names (`foreground`, `muted-foreground` and so on) map onto the same values for the primitives in `packages/ui/src/components/ui`.
 
 ### Ink (text and icons)
 
@@ -26,9 +26,10 @@ Reference designs live in Paper: file "Charlie", page "Avazal · Screens". Scree
 | `ink-body` | Message bodies, chip names, record values, fix instructions. |
 | `ink-secondary` | Pill labels, secondary controls, `line` button text. |
 | `ink-muted` | Row descriptions, captions, table headers. |
-| `ink-faint` | Group descriptions, eyebrows, timestamps, field labels in compose. |
-| `ink-ghost` | Separators such as the breadcrumb slash. |
-| `icon` | Glyphs in buttons, copy icons, carets. |
+| `ink-faint` | Group descriptions, eyebrows, timestamps, previews, day labels, field labels in compose. |
+| `ink-subtle` | Inactive pill counts, placeholders ("(no subject)", "No recipients"), menu shortcuts and notes. |
+| `ink-ghost` | Separators such as the breadcrumb slash, the Other tab dot. |
+| `icon` | Glyphs in buttons, copy icons, carets, inactive nav icons. |
 
 ### Surfaces
 
@@ -37,7 +38,13 @@ Reference designs live in Paper: file "Charlie", page "Avazal · Screens". Scree
 | `background` | The app ground behind the panel and the sidebar. |
 | `panel` | The main rounded panel, toasts. |
 | `raised` | Row lists, cards, popovers, the command menu. |
-| `selected` | Selected nav item, pill fill, hover fill, progress track. |
+| `selected` | Selected nav item, active pill and tab, count badges, progress track. |
+| `alpha-4` | Hover fill and the focused list row. |
+| `chip` | Neutral row chips, the tab bar chip, key tiles in row actions. |
+| `fill-card` | The draft card and composer card in the reader. |
+| `fill-footer` | The reader's shortcut footer. |
+| `fill-fold` | The fold row in long threads. |
+| `rail` | The line between collapsed messages. |
 | `inset` | Header row of record tables. |
 | `menu-selected` | Highlighted menu item. |
 | `control` | Inputs and outlined controls. |
@@ -59,20 +66,24 @@ Reference designs live in Paper: file "Charlie", page "Avazal · Screens". Scree
 | `brand`, `primary` | The single primary button. |
 | `unread` | The unread dot in thread rows. Brighter than `brand` in dark mode. |
 | `brand-text` | Accent text on neutral ground: disclosure links, gap fields. |
+| `chip-ai`, `chip-ai-ink` | AI chips: Draft ready, Follow-up ready, Ready. |
+| `chip-waiting`, `chip-waiting-ink` | The Waiting chip in the All view. |
+| `attention`, `attention-surface` | Overdue in Waiting, gaps in the Drafts view. |
 | `success` | Good dot. |
 | `warning` | Watch dot. |
 | `destructive` | Needs action dot, errors, destructive buttons. |
 | `warning-surface`, `warning-border`, `warning-ink` | Send-time warnings only (`apps/web/src/components/mail/send-warnings.tsx`). |
 | `label-*`, `category-*` | User label colors and inbox tab colors. |
-| `avatar-*` | Avatar tints, picked per address by `apps/web/src/mail/avatar-tone.ts`. |
+| `avatar-*` | Avatars. Contacts get one of six saturated tiles (`avatar-rose`, `-cobalt`, `-leaf`, `-gold`, `-pink`, `-teal`) with `avatar-ink` initials, picked per address by `apps/web/src/mail/avatar-tone.ts`. The owner always uses `avatar-amber` (D-19). |
 
 ### Shadows
 
 | Token | Role |
 |---|---|
 | `shadow-panel` | The main panel. |
-| `shadow-card` | Thread bars and the draft card inside the reader. |
+| `shadow-card` | Thread bars. |
 | `shadow-menu` | Command menu, shortcuts sheet, preview toolbars. |
+| `shadow-floating` | The panel toast and the Move menu, with a 0.5px `edge` border on `raised`. |
 | `--shadow-popover` | Popovers, menus, toasts (`packages/ui/src/lib/popup.ts`). |
 | `--shadow-control` | Outlined controls and inputs. |
 
@@ -98,7 +109,7 @@ Geist for sans, Geist Mono for mono (`--font-sans`, `--font-mono`).
 | Evidence | 12 / 16 | 400 | `ink-faint` | Measured data under a row description (`health-item-row.tsx`) |
 | Micro | 11 / 12 | 400 | varies | `xs` tags, key tiles, the Sending stamp |
 
-Mail reading surfaces keep their own sizes from the Paper mail screens: 14 / 22 message bodies and 24 / 30 thread subjects.
+Mail reading surfaces keep their own sizes from the Paper mail screens: 14 / 22 message bodies and 22 / 28 semibold thread subjects.
 
 ## Spacing
 
@@ -193,7 +204,7 @@ Read-only people (the participants line, message headers, member rows) follow op
 
 ### People
 
-The sidebar's People section (`apps/web/src/contacts/people-section.tsx`) sits under Views with the same 12px faint eyebrow and 30px rows: a 16px avatar in the marker lane and the name. It lists up to 8 contacts, pinned first. With none yet it shows one faint 12px line: "People you write to or meet show up here."
+The sidebar's People section is described under App shell. Clicking an avatar there opens the contact card.
 
 The contact card (`apps/web/src/contacts/contact-card.tsx`) is a 360px right sheet styled like the shortcuts sheet: a 48px header, a 40px avatar beside the name, "Title · Company" and the address, then 13px fact lines (reply speed, last met, next meeting), `line` Pin and `quiet` Hide buttons at `mail-sm`, and 30px recent-thread rows that open the thread. While loading it renders placeholder data inside `SkeletonScope`.
 
@@ -219,11 +230,24 @@ Pane: `apps/web/src/components/layout/pane-message.tsx`. A centered 15px title a
 
 ### Thread bars
 
-`apps/web/src/components/mail/thread-bar.tsx`. The 52px raised bar under a thread: No reply needed, Skipped and draft notices.
+`apps/web/src/components/mail/thread-bar.tsx`. The 52px raised bar under a thread: Skipped and draft notices.
+
+### Reader
+
+Every reader (thread, scheduled send, new email) uses `apps/web/src/components/mail/reader-frame.tsx`: a 600px column centred in the panel (12px top, 40px right, 8px left padding, `scrollbar-gutter: stable both-edges` so the centre never moves), then the 40px footer.
+
+- **Back row** (`reader-back-row.tsx`): 28px. "← <view>" in 13px medium `ink-muted` with an `Esc` tile (10px `ink-subtle` on `chip`, 3px radius), then "n of N" in 12px medium `ink-faint`, counted in the list's display order (`apps/web/src/mail/reader-position.ts`). 14px below it.
+- **Subject** (`reader-subject.tsx`): 22 / 28 semibold `ink`, 20px below it.
+- **Messages** (`thread-messages.tsx`): collapsed rows are 24px (`message-row.tsx`: 16px `rounded-[3px]` avatar, a 104px 13px medium `ink-muted` name, a 13px `ink-subtle` preview, a 12px `ink-subtle` date), joined by 1×8px `rail` segments (`message-rail.tsx`). More than five messages keep the first and the last three and fold the rest into a 28px `fill-fold` row inset 6px (`message-fold-row.tsx`). The expanded message (`message-expanded.tsx`, `message-solo.tsx`) has a 16px header and a 14 / 22 `ink-body` body indented 26px; paragraphs sit 12px apart (`text-blocks.tsx`). Attachments are 30px outline chips with a 0.5px `ring-line` border.
+- **Draft card** (`draft-card.tsx`): `fill-card`, 0.5px `ring-line` border, `rounded-lg`. A 40px To row (12px `ink-faint` label, 13px `ink-secondary` names, 0.5px `border-subtle` line), the body at 14px padding, then Send. While focus is inside it, it becomes the compact composer: the body, then "To <names>", attach and Send on one row.
+- **Gaps** (`gap-chip.tsx`): an empty gap is `brand-text` with a dashed 50% underline offset 4px; a filled gap is plain body text.
+- **Footer** (`reader-footer.tsx`, hints from `apps/web/src/mail/reader-hints.ts`): 40px, `fill-footer`, 0.5px `ring-line` top border, aligned to the column. Each hint is 16px key tiles (`chip`, 10px `ink-muted`) and a 12px `ink-faint` label; only actions that work in the current state are shown.
+- **Couldn't load** (`thread-error-card.tsx`): a `fill-card` card with a warning icon, a 13px medium title, a 13px `ink-muted` line, then a `line` Try again and a `quiet` Open in Gmail.
+- **New email** (`compose-form.tsx`): the same card with 40px From, To (Cc and Bcc on the right) and Subject rows (`compose-field.tsx`, 52px 12px labels), the body, then Send, quiet Send later, attach and delete.
 
 ### Toasts
 
-`packages/ui/src/components/sonner.tsx` styles every toast: `panel` fill, `--shadow-popover`, `rounded-lg`, 13px title, 12px description, and a 24px `rounded-sm` text action. The send toast (`apps/web/src/components/mail/send-toast.tsx`) reuses the same action shape. Toasts are overlays and never push layout.
+Mail toasts live in the panel, not the corner (`apps/web/src/components/mail/panel-toast-stack.tsx`, store in `apps/web/src/mail/panel-toasts.ts`): centered 20px above the panel's bottom edge, 36px high, `raised` fill, 0.5px `edge` border, `shadow-floating`, `rounded-md`. Send toasts (`send-toast.tsx`) and the Done and Move toasts (`action-toast.tsx`: a 15px check, a 13px medium title, the subject, then a quiet Undo with a Z tile) share the stack. Each toast can register an undo with an expiry, and Z runs the newest one still live. Errors and app-wide notices still use `packages/ui/src/components/sonner.tsx` (bottom right). Toasts are overlays and never push layout.
 
 ### Menus and dialogs
 
@@ -237,13 +261,19 @@ The account menu (`apps/web/src/components/mail/sidebar-user.tsx`) follows Paper
 
 ### App shell
 
-Every signed-in page is the sidebar plus one panel (`apps/web/src/components/shell/app-panel.tsx`) with a 44px tab bar on top (`app-tab-bar.tsx`). There is no list column: the panel shows the list when nothing is open and the reader when a thread is open, with a back button (Escape) in the reader bar.
+Every signed-in page is the sidebar plus one panel (`apps/web/src/components/shell/app-panel.tsx`) with a 44px tab bar on top (`app-tab-bar.tsx`). There is no list column: the panel shows the list when nothing is open and the reader when a thread is open.
 
-Sidebar (`apps/web/src/components/mail/mail-sidebar.tsx`): the logo mark, search and the sidebar toggle, then nav rows (New email, Inbox, Calendar, Drafts, Scheduled). Rows are 28px with an 8px gap, 8px padding and 14px filled Phosphor icons (`SIDEBAR_ITEM` in `sidebar-nav-item.tsx`). Counts are a 16px pill (`sidebar-count.tsx`). Below a divider, People groups Needs reply threads by sender (`apps/web/src/mail/sidebar-people.ts`): a 16px `rounded-[3px]` avatar, bold name and count when unread, and the latest time. The open person expands to their threads. Views follow.
+Sidebar (`apps/web/src/components/mail/mail-sidebar.tsx`, 300px): the logo mark, search and the sidebar toggle, then nav rows (New email, Inbox, Calendar, Drafts, Scheduled, and Possibly not spam while rescue has mail). Rows are 28px with an 8px gap, 8px padding and 14px icons drawn from Paper (`nav-icons.tsx`, `SIDEBAR_ITEM` in `sidebar-nav-item.tsx`). Inactive rows are `ink-muted`, the active row is `selected` with `ink`. Counts are plain 11px `ink-faint` text: Inbox shows Needs reply, Drafts shows drafts. Below a divider, People lists the senders of Needs reply threads (`apps/web/src/mail/sidebar-people.ts`): a 16px `rounded-[3px]` avatar, the name (560 weight and `ink` when unread, 450 and `ink-muted` when read), an unread count pill (`sidebar-count.tsx`) and the latest time (`personTime`: the clock today, the weekday this week). The user row at the bottom is a 24px avatar, the name, the plan badge and the address.
 
-Thread tabs (`apps/web/src/components/shell/thread-tabs.tsx`) are 28px `rounded-sm` tabs with a 16px avatar, 13px medium subject and a close button, then `+` for a new email. Up to 8 tabs persist in `localStorage` (`apps/web/src/mail/use-thread-tabs.ts`). Closing the active tab opens its right neighbour, else its left, else the list.
+Tab bar: the home tab (Inbox for the inbox and its pills, else the folder's name), thread tabs (`apps/web/src/components/shell/thread-tabs.tsx`: 28px `rounded-sm`, 16px avatar, 13px medium subject, a 10px close icon on the active tab), `+` for a new email, then on the right the view's count text (`view-meta.tsx`, "7 drafts") or, in a thread, the tab chip that opens the Move menu (`tab-chip-menu.tsx`), then More and the pane toggle. A newly opened thread's tab goes first. Up to 8 tabs persist in `localStorage` (`apps/web/src/mail/use-thread-tabs.ts`). Closing the active tab opens its right neighbour, else its left, else the list.
 
-Toggles (`sidebar-toggle.tsx`, `pane-toggle.tsx`) use a filled icon while their pane is open.
+### Inbox list
+
+Pills (`apps/web/src/components/mail/filter-pills.tsx`): All, Needs reply, Waiting, Updates, Other, then labels, in a 40px row. A pill is 24px, `rounded-sm`, a 7px dot (tabs are 2px-radius squares, labels are round), a 12px medium label and count. The active pill is `selected` with `ink` and `ink-faint`. Inactive pills are `ink-muted` and `ink-subtle`.
+
+Rows (`thread-row.tsx` on `list-row.tsx`) are one 36px line: the 7px tab square, an 18px `rounded-[4px]` avatar, a 160px sender, the 13px medium subject then the `ink-faint` preview, a chip, and a 56px time. Unread is shown only by a 600 sender and `ink` subject and sender. Chips follow `apps/web/src/mail/row-chip.ts` (`row-chip.tsx`). The focused row is `alpha-4` and swaps its time for row actions (`row-actions.tsx`: Done with an E tile, and Open in a tab). Day labels (`list-heading.tsx`, `dayLabel`) are 12px medium `ink-faint`, 40px tall (28px for the first) and bottom-aligned. The Waiting pill groups rows into Overdue (`attention`) and Waiting. The list virtualises with per-item heights (`apps/web/src/mail/virtual-rows.ts`). An empty pill shows `inbox-empty.tsx`: a 28px check, a 14px title and chips to the other non-empty pills.
+
+The Move menu (`tab-chip-menu.tsx`) is 232px on the floating surface: a "Move to" note, Needs reply, Updates and Other (sender overrides, with 1 to 3 shortcuts and a check on the current one), a divider, Done (E) and a "Learns from your moves" note.
 
 ### Side pane
 
@@ -259,4 +289,4 @@ Toggles (`sidebar-toggle.tsx`, `pane-toggle.tsx`) use a filled icon while their 
 
 ## Previewing
 
-Every settings state has a dev route with fixtures. `/dev/sending-health?state=design` matches Paper screen 15. The other states are `verifying`, `healthy`, `held`, `loading` and `empty`. `/dev/labels`, `/dev/drafts`, `/dev/mail` and `/dev/calendar` cover the rest. The mail and calendar previews seed People and a fixture week of events (`apps/web/src/components/dev/use-fixture-sidebar-data.ts`) and never hit the API. Dev routes 404 in production.
+Every settings state has a dev route with fixtures. `/dev/sending-health?state=design` matches Paper screen 15. `/dev/mail?state=design` renders the v1 dataset at Wednesday 21 October 2026, 10:15, and the `scene` param (`row-focus`, `move-menu`, `gap-filled`, `reply-typing`, `done-toast`) drives the store to a designed moment. The other states are `verifying`, `healthy`, `held`, `loading` and `empty`. `/dev/labels`, `/dev/drafts`, `/dev/mail` and `/dev/calendar` cover the rest. The mail and calendar previews seed People and a fixture week of events (`apps/web/src/components/dev/use-fixture-sidebar-data.ts`) and never hit the API. Dev routes 404 in production.

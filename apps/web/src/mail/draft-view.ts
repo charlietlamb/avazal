@@ -5,6 +5,7 @@ import type {
   ThreadDraft,
 } from "@avazal/schema/mail-ai";
 import { firstName, senderName } from "@/mail/addresses";
+import { emptyGapIds, parseDraftBody } from "@/mail/draft-body";
 import { listTime } from "@/mail/mail-time";
 
 export const DRAFT_SLOW_MS = 60_000;
@@ -101,3 +102,25 @@ export const canAskForReply = (detail: ThreadDetail, view: DraftView) =>
   (view.kind === "none" &&
     detail.messages.at(-1)?.fromOwner === false &&
     detail.draft?.sending === undefined);
+
+export type DraftState = "none" | "gaps" | "ready";
+
+export const draftState = (view: DraftView): DraftState => {
+  if (view.kind !== "compose" || view.before !== null) {
+    return "none";
+  }
+  const body = view.draft.editedBody ?? view.content.body;
+  return emptyGapIds(parseDraftBody(body, view.content.gaps)).length > 0
+    ? "gaps"
+    : "ready";
+};
+
+export const liveDraftState = (
+  presence: { readonly emptyGaps: number } | null,
+  fallback: DraftState
+): DraftState => {
+  if (presence === null) {
+    return fallback;
+  }
+  return presence.emptyGaps > 0 ? "gaps" : "ready";
+};

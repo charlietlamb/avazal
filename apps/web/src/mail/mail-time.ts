@@ -46,20 +46,6 @@ export const messageTime = (at: Date, now: Date, timeZone?: string) =>
     ? `Today ${clock(at, timeZone)}`
     : shortDay(at, timeZone);
 
-export const dayRange = (from: Date, to: Date, timeZone?: string) => {
-  const start = shortDay(from, timeZone);
-  const end = shortDay(to, timeZone);
-  if (start === end) {
-    return start;
-  }
-  const sameMonth =
-    format(from, { month: "short" }, timeZone) ===
-    format(to, { month: "short" }, timeZone);
-  return sameMonth
-    ? `${start} – ${format(to, { day: "numeric" }, timeZone)}`
-    : `${start} – ${end}`;
-};
-
 export const daysBetween = (from: Date, to: Date) =>
   Math.max(0, Math.floor((to.getTime() - from.getTime()) / DAY_MS));
 
@@ -177,4 +163,21 @@ export const timeUntil = (at: Date, now: Date, timeZone?: string) => {
   }
   const hours = Math.round(minutes / HOUR_MINUTES);
   return hours === 1 ? "In 1 hour" : `In ${hours} hours`;
+};
+
+const dayAndMonth = (at: Date, timeZone: string | undefined) =>
+  `${ordinal(dayOfMonth(at, timeZone))} ${format(at, { month: "long" }, timeZone)}`;
+
+export const foldRange = (from: Date, to: Date, timeZone?: string) => {
+  const end = dayAndMonth(to, timeZone);
+  if (isSameDay(from, to, timeZone)) {
+    return end;
+  }
+  const sameMonth =
+    format(from, { year: "numeric", month: "numeric" }, timeZone) ===
+    format(to, { year: "numeric", month: "numeric" }, timeZone);
+  const start = sameMonth
+    ? ordinal(dayOfMonth(from, timeZone))
+    : dayAndMonth(from, timeZone);
+  return `${start} – ${end}`;
 };
