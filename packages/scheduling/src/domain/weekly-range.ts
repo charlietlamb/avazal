@@ -43,7 +43,8 @@ const DAY = 24 * 60 * MINUTE;
 
 interface Day {
   readonly date: LocalDate;
-  readonly fallsBack: boolean;
+  readonly length: number;
+  readonly midnight: number;
 }
 
 const localDays = (window: Interval, timeZone: string) => {
@@ -53,16 +54,21 @@ const localDays = (window: Interval, timeZone: string) => {
   while (days.length === 0 || midnight < window.end + DAY) {
     const next = addDays(date, 1);
     const nextMidnight = at(next, 0, timeZone);
-    days.push({ date, fallsBack: nextMidnight - midnight > DAY });
+    days.push({ date, length: nextMidnight - midnight, midnight });
     date = next;
     midnight = nextMidnight;
   }
   return days;
 };
 
-const lastPass = (day: Day, minutes: number, timeZone: string) => {
-  const first = at(day.date, minutes, timeZone);
-  if (!day.fallsBack) {
+const startOf = (day: Day, minutes: number, timeZone: string) =>
+  day.length === DAY
+    ? day.midnight + minutes * MINUTE
+    : at(day.date, minutes, timeZone);
+
+const endOf = (day: Day, minutes: number, timeZone: string) => {
+  const first = startOf(day, minutes, timeZone);
+  if (day.length <= DAY) {
     return first;
   }
   const wall = (instant: number) =>
@@ -85,12 +91,11 @@ export const expandWeekly = (
       return ranges
         .filter((range) => range.day === name)
         .map((range) => {
-          const overnight = range.end <= range.start;
-          const endDay = overnight ? days[index + 1] : day;
+          const endDay = range.end <= range.start ? days[index + 1] : day;
           return {
-            start: at(day.date, range.start, timeZone),
+            start: startOf(day, range.start, timeZone),
             end: endDay
-              ? lastPass(endDay, range.end, timeZone)
+              ? endOf(endDay, range.end, timeZone)
               : at(addDays(day.date, 1), range.end, timeZone),
           };
         });

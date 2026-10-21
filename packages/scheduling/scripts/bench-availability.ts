@@ -5,7 +5,8 @@ import { rankSlots } from "../src/domain/rank-slots";
 import { DEFAULT_WORKING_HOURS } from "../src/domain/weekly-range";
 
 const BUDGET_MS = 5;
-const RUNS = 200;
+const RUNS = 500;
+const WARMUP = 50;
 const start = Date.parse("2026-11-02T00:00Z");
 const window = { start, end: start + 14 * 24 * 60 * MINUTE };
 const weights: Busy["weight"][] = ["hard", "hard", "focus", "hold", "soft"];
@@ -48,7 +49,9 @@ const once = () => {
   });
 };
 
-once();
+for (let run = 0; run < WARMUP; run++) {
+  once();
+}
 const times = Array.from({ length: RUNS }, () => {
   const began = performance.now();
   once();
