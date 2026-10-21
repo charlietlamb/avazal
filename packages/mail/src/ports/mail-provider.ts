@@ -1,14 +1,16 @@
+import type {
+  AuthRevoked,
+  RateLimited,
+  Transient,
+} from "@avazal/google-sync/errors";
 import type { SendAsAliases } from "@avazal/schema/send-as";
 import { Context, type Effect, type Option } from "effect";
 import type { MailAccountId } from "../domain/account";
 import type { SyncCursor } from "../domain/cursor";
 import type {
-  AuthRevoked,
   CursorExpired,
   ProviderUnavailable,
-  RateLimited,
   Rejected,
-  Transient,
 } from "../domain/errors";
 import type { MessageId, ResolvedEmail } from "../domain/outgoing";
 

@@ -1,6 +1,6 @@
+import { Transient } from "@avazal/google-sync/errors";
 import { JobQueue } from "@avazal/jobs";
 import { Clock, Context, Effect, Layer } from "effect";
-import { Transient } from "../domain/errors";
 import {
   deduplicationId,
   encodeMailJob,

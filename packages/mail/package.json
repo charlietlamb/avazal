@@ -62,6 +62,7 @@
     "@aws-sdk/s3-request-presigner": "catalog:",
     "@avazal/auth": "workspace:*",
     "@avazal/db": "workspace:*",
+    "@avazal/google-sync": "workspace:*",
     "@avazal/ids": "workspace:*",
     "@avazal/jobs": "workspace:*",
     "@avazal/schema": "workspace:*",

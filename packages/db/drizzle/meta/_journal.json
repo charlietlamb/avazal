@@ -169,6 +169,20 @@
       "when": 1792524129041,
       "tag": "0023_warm_up_off_by_default",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1792578306734,
+      "tag": "0024_google_sync_states",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1792578311838,
+      "tag": "0025_google_sync_resource",
+      "breakpoints": true
     }
   ]
 }

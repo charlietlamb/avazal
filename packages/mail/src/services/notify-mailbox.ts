@@ -1,9 +1,9 @@
 import { Database } from "@avazal/db/client";
 import { mailAccount } from "@avazal/db/schema";
+import { Transient } from "@avazal/google-sync/errors";
 import { and, eq, notInArray } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { toMailAccountId } from "../domain/account";
-import { Transient } from "../domain/errors";
 import { MailJobs } from "./mail-jobs";
 
 export const GmailNotification = Schema.Struct({

@@ -3,7 +3,11 @@ import { Inbox } from "@avazal/ai/inbox";
 import { ReplySender } from "@avazal/ai/send-reply";
 import { makeSecretBox, SecretBox } from "@avazal/auth/secret-box";
 import { Database } from "@avazal/db/client";
-import { mailAccount, mailMessageBody, mailSyncState } from "@avazal/db/schema";
+import {
+  googleSyncState,
+  mailAccount,
+  mailMessageBody,
+} from "@avazal/db/schema";
 import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
 import { toMailMessageId } from "@avazal/mail/events";
 import { MailJobs } from "@avazal/mail/mail-jobs";
@@ -146,7 +150,7 @@ const snapshot = Effect.gen(function* () {
         (SELECT count(*)::int FROM smart_labels) AS labels,
         (SELECT count(*)::int FROM smart_label_assignments) AS assignments,
         (SELECT count(*)::int FROM sender_overrides) AS overrides
-      FROM mail_accounts a JOIN mail_sync_states s ON s.account_id = a.id`);
+      FROM mail_accounts a JOIN google_sync_states s ON s.account_id = a.id`);
     return result.rows;
   });
 });
@@ -171,7 +175,7 @@ const messageIds = Effect.gen(function* () {
 const expireWatch = Effect.gen(function* () {
   const db = yield* Database;
   yield* Effect.promise(() =>
-    db.update(mailSyncState).set({ watchExpiresAt: null })
+    db.update(googleSyncState).set({ watchExpiresAt: null })
   );
 });
 

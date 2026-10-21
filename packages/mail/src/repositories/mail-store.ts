@@ -1,10 +1,11 @@
 import { Database } from "@avazal/db/client";
 import {
+  gmailSyncRow,
+  googleSyncState,
   mailAccount,
   mailEvent,
   mailMessage,
   mailMessageBody,
-  mailSyncState,
   mailThread,
 } from "@avazal/db/schema";
 import type { Session } from "@avazal/schema/mail";
@@ -275,11 +276,11 @@ export const MailStoreLive = Layer.effect(
             organizationId: mailAccount.organizationId,
             status: mailAccount.status,
             statusReason: mailAccount.statusReason,
-            cursor: mailSyncState.cursor,
-            backfillCompletedAt: mailSyncState.backfillCompletedAt,
+            cursor: googleSyncState.cursor,
+            backfillCompletedAt: googleSyncState.backfillCompletedAt,
           })
           .from(mailAccount)
-          .innerJoin(mailSyncState, eq(mailSyncState.accountId, mailAccount.id))
+          .innerJoin(googleSyncState, gmailSyncRow(mailAccount.id))
           .where(eq(mailAccount.id, accountId))
       ).pipe(
         Effect.map(([row]) =>
@@ -311,9 +312,9 @@ export const MailStoreLive = Layer.effect(
         db.transaction(async (tx) => {
           await lockAccount(tx, account.accountId);
           const [state] = await tx
-            .select({ cursor: mailSyncState.cursor })
-            .from(mailSyncState)
-            .where(eq(mailSyncState.accountId, account.accountId))
+            .select({ cursor: googleSyncState.cursor })
+            .from(googleSyncState)
+            .where(gmailSyncRow(account.accountId))
             .for("update");
           const headers = await withLocalIntent(
             tx,
@@ -380,7 +381,7 @@ export const MailStoreLive = Layer.effect(
             );
           }
           await tx
-            .update(mailSyncState)
+            .update(googleSyncState)
             .set({
               ...(batch.cursor
                 ? {
@@ -392,7 +393,7 @@ export const MailStoreLive = Layer.effect(
               lastSyncedAt: now,
               updatedAt: now,
             })
-            .where(eq(mailSyncState.accountId, account.accountId));
+            .where(gmailSyncRow(account.accountId));
           return upserted.map(({ id, providerMessageId }) => ({
             id,
             providerMessageId,
@@ -712,14 +713,9 @@ export const MailStoreLive = Layer.effect(
       initCursor: (accountId, cursor, now) =>
         query(() =>
           db
-            .update(mailSyncState)
+            .update(googleSyncState)
             .set({ cursor: encodeCursor(cursor), updatedAt: now })
-            .where(
-              and(
-                eq(mailSyncState.accountId, accountId),
-                isNull(mailSyncState.cursor)
-              )
-            )
+            .where(and(gmailSyncRow(accountId), isNull(googleSyncState.cursor)))
         ).pipe(
           Effect.asVoid,
           Effect.withSpan("MailStore.initCursor"),
@@ -757,14 +753,14 @@ export const MailStoreLive = Layer.effect(
       setBackfill: (accountId, progress, now) =>
         query(() =>
           db
-            .update(mailSyncState)
+            .update(googleSyncState)
             .set({
               backfillPageToken: progress.pageToken,
               backfillCompletedAt: progress.completed ? now : null,
               backfillProgressAt: now,
               updatedAt: now,
             })
-            .where(eq(mailSyncState.accountId, accountId))
+            .where(gmailSyncRow(accountId))
         ).pipe(
           Effect.asVoid,
           Effect.withSpan("MailStore.setBackfill"),
@@ -807,16 +803,13 @@ export const MailStoreLive = Layer.effect(
           db
             .select({ id: mailAccount.id })
             .from(mailAccount)
-            .innerJoin(
-              mailSyncState,
-              eq(mailSyncState.accountId, mailAccount.id)
-            )
+            .innerJoin(googleSyncState, gmailSyncRow(mailAccount.id))
             .where(
               and(
                 inArray(mailAccount.status, [...WATCHED_STATUSES]),
                 or(
-                  isNull(mailSyncState.watchExpiresAt),
-                  lt(mailSyncState.watchExpiresAt, before)
+                  isNull(googleSyncState.watchExpiresAt),
+                  lt(googleSyncState.watchExpiresAt, before)
                 )
               )
             )
@@ -829,14 +822,11 @@ export const MailStoreLive = Layer.effect(
           db
             .select({ id: mailAccount.id })
             .from(mailAccount)
-            .innerJoin(
-              mailSyncState,
-              eq(mailSyncState.accountId, mailAccount.id)
-            )
+            .innerJoin(googleSyncState, gmailSyncRow(mailAccount.id))
             .where(
               and(
                 inArray(mailAccount.status, [...WATCHED_STATUSES]),
-                isNotNull(mailSyncState.cursor)
+                isNotNull(googleSyncState.cursor)
               )
             )
         ).pipe(
@@ -848,10 +838,7 @@ export const MailStoreLive = Layer.effect(
           db
             .select({ id: mailAccount.id })
             .from(mailAccount)
-            .innerJoin(
-              mailSyncState,
-              eq(mailSyncState.accountId, mailAccount.id)
-            )
+            .innerJoin(googleSyncState, gmailSyncRow(mailAccount.id))
             .where(
               and(
                 inArray(mailAccount.status, [
@@ -859,9 +846,9 @@ export const MailStoreLive = Layer.effect(
                   "Backfilling",
                   "Degraded",
                 ]),
-                isNull(mailSyncState.backfillCompletedAt),
+                isNull(googleSyncState.backfillCompletedAt),
                 lt(
-                  sql`COALESCE(${mailSyncState.backfillProgressAt}, ${mailAccount.updatedAt})`,
+                  sql`COALESCE(${googleSyncState.backfillProgressAt}, ${mailAccount.updatedAt})`,
                   idleSince
                 )
               )
@@ -873,9 +860,9 @@ export const MailStoreLive = Layer.effect(
       setWatchExpiry: (accountId, expiresAt, now) =>
         query(() =>
           db
-            .update(mailSyncState)
+            .update(googleSyncState)
             .set({ watchExpiresAt: expiresAt, updatedAt: now })
-            .where(eq(mailSyncState.accountId, accountId))
+            .where(gmailSyncRow(accountId))
         ).pipe(
           Effect.asVoid,
           Effect.withSpan("MailStore.setWatchExpiry"),

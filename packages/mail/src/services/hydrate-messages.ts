@@ -1,7 +1,7 @@
 import { SecretBox } from "@avazal/auth/secret-box";
+import { Transient } from "@avazal/google-sync/errors";
 import { Clock, Effect } from "effect";
 import type { MailAccountId } from "../domain/account";
-import { Transient } from "../domain/errors";
 import type { MailMessageId } from "../domain/events";
 import {
   DeliveryReports,

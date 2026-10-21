@@ -45,6 +45,7 @@
     "@avazal/auth": "workspace:*",
     "@avazal/billing": "workspace:*",
     "@avazal/db": "workspace:*",
+    "@avazal/google-sync": "workspace:*",
     "@avazal/ids": "workspace:*",
     "@avazal/jobs": "workspace:*",
     "@avazal/mail": "workspace:*",

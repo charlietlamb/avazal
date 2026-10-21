@@ -2,10 +2,10 @@ import { expect } from "bun:test";
 import { generateKeyPairSync } from "node:crypto";
 import { Database } from "@avazal/db/client";
 import {
+  googleSyncState,
   mailAccount,
   mailEvent,
   mailRecipientSuppression,
-  mailSyncState,
 } from "@avazal/db/schema";
 import { toMailAccountId } from "@avazal/mail/account";
 import { MailAccountsLive } from "@avazal/mail/mail-accounts";
@@ -88,7 +88,7 @@ const seedMailbox = (
         updatedAt: now,
       });
       await db
-        .insert(mailSyncState)
+        .insert(googleSyncState)
         .values({ accountId: id, organizationId, updatedAt: now });
     });
   });

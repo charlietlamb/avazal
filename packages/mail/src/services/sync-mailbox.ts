@@ -1,38 +1,36 @@
-import type { SecretBox } from "@avazal/auth/secret-box";
-import { Clock, Context, Duration, Effect, Layer, Option } from "effect";
-import type { MailAccountId } from "../domain/account";
 import type {
   AuthRevoked,
-  ProviderUnavailable,
   RateLimited,
   Transient,
-} from "../domain/errors";
+} from "@avazal/google-sync/errors";
+import type { SyncTrigger } from "@avazal/google-sync/sync-resource";
+import {
+  SyncRunner,
+  SyncRunnerLive,
+  withSyncSignals,
+} from "@avazal/google-sync/sync-runner";
+import { Context, Effect, Layer } from "effect";
+import type { MailAccountId } from "../domain/account";
+import type { ProviderUnavailable } from "../domain/errors";
 import type { MailMessageId } from "../domain/events";
 import type { DeliveryReports } from "../ports/delivery-reports";
-import { MailProvider } from "../ports/mail-provider";
 import type { ReadyMessages } from "../ports/ready-messages";
-import { MailAccounts } from "../repositories/mail-accounts";
 import { type AccountSyncState, MailStore } from "../repositories/mail-store";
 import { type BackfillRequest, backfillPage } from "./backfill-mailbox";
+import {
+  enqueuePendingBodies,
+  type GmailDependencies,
+  gmailSignals,
+  makeGmailFleet,
+  makeGmailResource,
+} from "./gmail-resource";
 import { hydrate, notifyReady } from "./hydrate-messages";
-import { MailJobs } from "./mail-jobs";
 import { pushChanges } from "./push-changes";
-import { renewWatches } from "./renew-watch";
-import { sweepStale } from "./sweep-stale";
-import { isActive, newIdsFor } from "./sync-deps";
-
-const RESYNC_WINDOW = Duration.days(7);
-const HYDRATE_BATCH = 100;
+import { sweepUnpushed } from "./sweep-stale";
+import { isActive } from "./sync-deps";
 
 type JobResult = Effect.Effect<void, RateLimited | Transient>;
-type Dependencies =
-  | MailStore
-  | MailAccounts
-  | MailProvider
-  | MailJobs
-  | ReadyMessages
-  | DeliveryReports
-  | SecretBox;
+type Dependencies = GmailDependencies | ReadyMessages | DeliveryReports;
 
 export interface MailSyncShape {
   readonly backfillPage: (
@@ -55,150 +53,30 @@ export class MailSync extends Context.Tag("@avazal/mail/MailSync")<
   MailSyncShape
 >() {}
 
-const listRecent = (accountId: MailAccountId, after: Date) =>
-  Effect.gen(function* () {
-    const mailbox = (yield* MailProvider).mailbox(accountId, "realtime");
-    const ids: string[] = [];
-    let pageToken: string | undefined;
-    do {
-      const page = yield* mailbox.listPage({
-        after,
-        pageSize: 500,
-        includeSpamTrash: true,
-        ...(pageToken ? { pageToken } : {}),
-      });
-      ids.push(...page.providerMessageIds);
-      pageToken = page.nextPageToken;
-    } while (pageToken !== undefined);
-    return ids;
-  });
-
-export type SyncTrigger = "push" | "sweep";
-
-const syncAccount = (account: AccountSyncState, trigger: SyncTrigger) =>
-  Effect.gen(function* () {
-    if (!account.cursor) {
-      return;
-    }
-    const store = yield* MailStore;
-    const mailbox = (yield* MailProvider).mailbox(
-      account.accountId,
-      "realtime"
-    );
-    const nowMillis = yield* Clock.currentTimeMillis;
-    const pulled = yield* mailbox.pullChanges(account.cursor).pipe(
-      Effect.map(Option.some),
-      Effect.catchTag("CursorExpired", () => Effect.succeedNone)
-    );
-    const batch = Option.isSome(pulled)
-      ? pulled.value
-      : yield* Effect.gen(function* () {
-          yield* Effect.logInfo("history expired, resyncing");
-          const { cursor } = yield* mailbox.profile();
-          const after = new Date(nowMillis - Duration.toMillis(RESYNC_WINDOW));
-          const upserted = yield* listRecent(account.accountId, after);
-          const listed = new Set(upserted);
-          const stored = yield* store.recentProviderIds(
-            account.accountId,
-            after
-          );
-          return {
-            upserted,
-            deleted: stored.filter((id) => !listed.has(id)),
-            cursor,
-          };
-        });
-    if (
-      trigger === "sweep" &&
-      batch.upserted.length + batch.deleted.length > 0
-    ) {
-      yield* Effect.logWarning("sweep found changes push missed").pipe(
-        Effect.annotateLogs({
-          upserted: batch.upserted.length,
-          deleted: batch.deleted.length,
-        })
-      );
-    }
-    const headers = yield* mailbox.fetchMessages(batch.upserted);
-    yield* store.applyChanges(
-      account,
-      {
-        headers,
-        deleted: batch.deleted,
-        cursor: batch.cursor,
-        synced: "all",
-      },
-      yield* newIdsFor(headers),
-      new Date(nowMillis)
-    );
-    yield* enqueuePendingBodies(account.accountId);
-  });
-
-const enqueuePendingBodies = (accountId: MailAccountId) =>
-  Effect.gen(function* () {
-    const pending = yield* (yield* MailStore).pendingBodies(
-      accountId,
-      HYDRATE_BATCH
-    );
-    if (pending.length > 0) {
-      yield* (yield* MailJobs).enqueue({
-        _tag: "HydrateMessages",
-        accountId,
-        messageIds: pending,
-      });
-    }
-  });
-
 export const MailSyncLive = Layer.effect(
   MailSync,
   Effect.gen(function* () {
     const context = yield* Effect.context<Dependencies>();
     const store = yield* MailStore;
-    const mailboxes = yield* MailAccounts;
+    const runner = yield* SyncRunner;
+    const gmailResource = yield* makeGmailResource;
+    const gmailFleet = yield* makeGmailFleet;
 
-    const run = (
+    const job = (
       accountId: MailAccountId,
       name: string,
       body: (
         account: AccountSyncState
       ) => Effect.Effect<
         void,
-        AuthRevoked | RateLimited | Transient | ProviderUnavailable,
+        RateLimited | Transient | ProviderUnavailable,
         Dependencies
-      >,
-      { degradeOnTransient } = { degradeOnTransient: true }
+      >
     ) =>
       Effect.gen(function* () {
         const account = yield* store.load(accountId);
-        if (!(account && isActive(account.status))) {
-          return;
-        }
-        const now = () =>
-          Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms));
-        yield* body(account).pipe(
-          Effect.catchTag("AuthRevoked", (signal) =>
-            Effect.flatMap(now(), (at) =>
-              mailboxes.applySignal(accountId, signal, at)
-            )
-          ),
-          Effect.tapErrorTag("Transient", (error) =>
-            degradeOnTransient
-              ? Effect.flatMap(now(), (at) =>
-                  mailboxes.applySignal(
-                    accountId,
-                    { _tag: "SyncFailed", reason: error.reason },
-                    at
-                  )
-                )
-              : Effect.void
-          )
-        );
-        if (account.status._tag === "Degraded" && account.backfillCompleted) {
-          yield* mailboxes.applySignal(
-            accountId,
-            { _tag: "SyncRecovered" },
-            yield* now()
-          );
+        if (account) {
+          yield* body(account);
         }
       }).pipe(
         Effect.catchTag("ProviderUnavailable", ({ provider }) =>
@@ -211,19 +89,45 @@ export const MailSyncLive = Layer.effect(
         Effect.annotateLogs({ accountId })
       );
 
+    const run = (
+      accountId: MailAccountId,
+      name: string,
+      body: (
+        account: AccountSyncState
+      ) => Effect.Effect<
+        void,
+        AuthRevoked | RateLimited | Transient | ProviderUnavailable,
+        Dependencies
+      >,
+      options = { failOnTransient: true }
+    ) =>
+      job(accountId, name, (account) =>
+        isActive(account.status)
+          ? body(account).pipe(
+              withSyncSignals(
+                (signal) =>
+                  gmailSignals(account)(signal).pipe(Effect.provide(context)),
+                options
+              )
+            )
+          : Effect.void
+      );
+
     return MailSync.of({
       sync: (accountId, trigger) =>
-        run(accountId, "sync", (account) => syncAccount(account, trigger)),
+        job(accountId, "sync", (account) =>
+          runner.syncNow(gmailResource(account), trigger)
+        ),
       renewWatches: () =>
-        renewWatches.pipe(
-          Effect.provide(context),
-          Effect.withSpan("MailSync.renewWatches")
-        ),
+        runner
+          .renewDue(gmailFleet)
+          .pipe(Effect.withSpan("MailSync.renewWatches")),
       sweepStale: () =>
-        sweepStale.pipe(
-          Effect.provide(context),
-          Effect.withSpan("MailSync.sweepStale")
-        ),
+        Effect.zipWith(
+          runner.sweepStale(gmailFleet),
+          sweepUnpushed,
+          (stale, unpushed) => stale + unpushed
+        ).pipe(Effect.provide(context), Effect.withSpan("MailSync.sweepStale")),
       hydrateMessages: (accountId, messageIds) =>
         run(accountId, "hydrateMessages", (account) =>
           hydrate(account, messageIds, "realtime").pipe(
@@ -237,23 +141,10 @@ export const MailSyncLive = Layer.effect(
         ),
       pushChanges: (accountId) =>
         run(accountId, "pushChanges", pushChanges, {
-          degradeOnTransient: false,
+          failOnTransient: false,
         }),
       renewWatch: (accountId) =>
-        run(accountId, "renewWatch", () =>
-          Effect.gen(function* () {
-            const mailbox = (yield* MailProvider).mailbox(
-              accountId,
-              "realtime"
-            );
-            const watch = yield* mailbox.ensureWatch();
-            yield* store.setWatchExpiry(
-              accountId,
-              watch.expiresAt,
-              new Date(yield* Clock.currentTimeMillis)
-            );
-          })
-        ),
+        run(accountId, "renewWatch", (account) => gmailResource(account).watch),
     });
   })
-);
+).pipe(Layer.provide(SyncRunnerLive));
