@@ -7,9 +7,10 @@ import {
 } from "@/settings/settings-queries";
 
 export const Route = createFileRoute("/_authed/settings/scheduling")({
-  loader: () => {
-    queryClient.prefetchQuery(schedulingPreferencesQuery);
-    queryClient.prefetchQuery(mailboxesQuery);
-  },
+  loader: () =>
+    Promise.allSettled([
+      queryClient.ensureQueryData(schedulingPreferencesQuery),
+      queryClient.ensureQueryData(mailboxesQuery),
+    ]),
   component: SchedulingSection,
 });
