@@ -8,6 +8,14 @@ export function proxyToServer({ request }: { request: Request }) {
   return forward(request, new URL(request.url).pathname);
 }
 
+export const apiProxyHandlers = {
+  GET: proxyToServer,
+  POST: proxyToServer,
+  PUT: proxyToServer,
+  PATCH: proxyToServer,
+  DELETE: proxyToServer,
+};
+
 async function forward(request: Request, pathname: string) {
   const baseUrl = serverUrl();
   if (!baseUrl) {
