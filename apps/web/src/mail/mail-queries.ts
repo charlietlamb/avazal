@@ -10,6 +10,8 @@ import {
   fetchComposeSenders,
   listComposeDrafts,
 } from "@/mail/compose-api";
+import { anyHeld } from "@/mail/draft-holds";
+import { fetchDraftHolds } from "@/mail/holds-api";
 import { inboxLimit } from "@/mail/inbox-limits";
 import { fetchLabels } from "@/mail/labels-api";
 import { fetchInboxPage, fetchThreadDetail } from "@/mail/mail-api";
@@ -19,6 +21,7 @@ import { listScheduledSends } from "@/mail/outbox-api";
 const MISSING_INLINE: ErrorMeta = { inlineErrors: ["NotFound"] };
 const SENDERS_STALE_MS = 5 * 60_000;
 const MAIL_STALE_MS = 30_000;
+const HOLDS_POLL_MS = 30_000;
 
 const MAIL_KEY = ["mail"] as const;
 const LABELS_KEY = ["labels"] as const;
@@ -41,6 +44,14 @@ export const threadQuery = (threadId: string | null) =>
     queryFn: threadId ? () => fetchThreadDetail(threadId) : skipToken,
     staleTime: MAIL_STALE_MS,
     meta: MISSING_INLINE,
+  });
+
+export const draftHoldsQuery = (draftId: string) =>
+  queryOptions({
+    queryKey: [...MAIL_KEY, "holds", draftId],
+    queryFn: () => fetchDraftHolds(draftId),
+    refetchInterval: (query) =>
+      anyHeld(query.state.data ?? []) ? HOLDS_POLL_MS : false,
   });
 
 const COMPOSE_KEY = [...MAIL_KEY, "compose"] as const;

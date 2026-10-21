@@ -95,7 +95,7 @@ it.live(ApiHarness, 120_000)("postmaster and permissions", (it) => {
         );
 
         expect(connect.authorization.searchParams.get("scope")).toBe(
-          `openid email ${GMAIL_MODIFY}`
+          `openid email profile ${GMAIL_MODIFY}`
         );
         expect(
           connect.authorization.searchParams.get("include_granted_scopes")
@@ -104,7 +104,7 @@ it.live(ApiHarness, 120_000)("postmaster and permissions", (it) => {
         expect(connected.accounts).toEqual([
           {
             id: connected.accounts[0]?.id ?? "",
-            scope: `openid,email,${GMAIL_MODIFY}`,
+            scope: `openid,email,profile,${GMAIL_MODIFY}`,
           },
         ]);
         expect(
@@ -116,7 +116,7 @@ it.live(ApiHarness, 120_000)("postmaster and permissions", (it) => {
         ).toEqual([
           {
             id: accountId,
-            scope: `openid,email,${GMAIL_MODIFY}`,
+            scope: `openid,email,profile,${GMAIL_MODIFY}`,
             permissionRequestedAt: null,
           },
         ]);
@@ -162,7 +162,7 @@ it.live(ApiHarness, 120_000)("postmaster and permissions", (it) => {
         expect(afterPartial.mailboxes).toEqual([
           {
             id: accountId,
-            scope: `openid,email,${GMAIL_MODIFY},${PM_DOMAIN}`,
+            scope: `openid,email,profile,${GMAIL_MODIFY},${PM_DOMAIN}`,
             permissionRequestedAt: null,
             status: "Live",
           },
@@ -186,12 +186,12 @@ it.live(ApiHarness, 120_000)("postmaster and permissions", (it) => {
           connected.accounts.map(({ id }) => id)
         );
         expect(afterGrant.mailboxes[0]?.scope).toBe(
-          `openid,email,${GMAIL_MODIFY},${PM_DOMAIN},${PM_TRAFFIC}`
+          `openid,email,profile,${GMAIL_MODIFY},${PM_DOMAIN},${PM_TRAFFIC}`
         );
         expect(yield* fake.scopeRequests()).toEqual([
-          ["openid", "email", GMAIL_MODIFY],
-          ["openid", "email", GMAIL_MODIFY, PM_DOMAIN, PM_TRAFFIC],
-          ["openid", "email", GMAIL_MODIFY, PM_DOMAIN, PM_TRAFFIC],
+          ["openid", "email", "profile", GMAIL_MODIFY],
+          ["openid", "email", "profile", GMAIL_MODIFY, PM_DOMAIN, PM_TRAFFIC],
+          ["openid", "email", "profile", GMAIL_MODIFY, PM_DOMAIN, PM_TRAFFIC],
         ]);
 
         const requestsBefore = (yield* fake.requests()).length;

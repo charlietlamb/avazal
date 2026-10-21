@@ -49,36 +49,42 @@ const QUERY_TEXT = [
   "maya.chen8@corp8.example",
 ];
 
-export const contactsSearch = Effect.gen(function* () {
-  const db = yield* Database;
-  const box = yield* seedMailbox("search-bench", "olive@acme.test");
-  const owner = { organizationId: box.organizationId, userId: box.userId };
-  for (let start = 0; start < CONTACTS; start += CHUNK) {
-    const chunk = people.slice(start, start + CHUNK);
-    yield* Effect.promise(async () => {
-      await db.insert(contact).values(
-        chunk.map((person) => ({
-          id: person.id,
-          ...owner,
-          name: person.name,
-          strength: person.strength,
-          lastEmailedAt: person.lastEmailedAt,
-          createdAt: NOW,
-          updatedAt: NOW,
-        }))
-      );
-      await db.insert(contactEmail).values(
-        chunk.flatMap((person) =>
-          person.addresses.map((address) => ({
+export const seedBenchContacts = (slug: string) =>
+  Effect.gen(function* () {
+    const db = yield* Database;
+    const box = yield* seedMailbox(slug, "olive@acme.test");
+    const owner = { organizationId: box.organizationId, userId: box.userId };
+    for (let start = 0; start < CONTACTS; start += CHUNK) {
+      const chunk = people.slice(start, start + CHUNK);
+      yield* Effect.promise(async () => {
+        await db.insert(contact).values(
+          chunk.map((person) => ({
+            id: person.id,
             ...owner,
-            address,
-            contactId: person.id,
+            name: person.name,
+            strength: person.strength,
+            lastEmailedAt: person.lastEmailedAt,
+            createdAt: NOW,
+            updatedAt: NOW,
           }))
-        )
-      );
-    });
-  }
-  yield* Effect.promise(() => db.execute("analyze contacts, contact_emails"));
+        );
+        await db.insert(contactEmail).values(
+          chunk.flatMap((person) =>
+            person.addresses.map((address) => ({
+              ...owner,
+              address,
+              contactId: person.id,
+            }))
+          )
+        );
+      });
+    }
+    yield* Effect.promise(() => db.execute("analyze contacts, contact_emails"));
+    return owner;
+  });
+
+export const contactsSearch = Effect.gen(function* () {
+  const owner = yield* seedBenchContacts("search-bench");
   const search = yield* ContactSearch;
   for (const text of QUERY_TEXT) {
     yield* search.search(owner, text);

@@ -6,6 +6,7 @@ import {
 } from "@avazal/db/schema";
 import { parseAddress, parseAddressList } from "@avazal/schema/recipient";
 import { and, asc, eq, gt, inArray, sql } from "drizzle-orm";
+import { Array as Arr } from "effect";
 import type { ObservedInteraction } from "../domain/derive-contact";
 import type { ThreadMessage } from "../domain/interaction";
 
@@ -23,11 +24,6 @@ export interface StoredMail extends ThreadMessage {
 }
 
 const CHUNK = 1000;
-
-const chunks = <A>(items: readonly A[]) =>
-  Array.from({ length: Math.ceil(items.length / CHUNK) }, (_, index) =>
-    items.slice(index * CHUNK, (index + 1) * CHUNK)
-  );
 
 export const ownerOfUser = async (
   db: Db,
@@ -138,7 +134,7 @@ export const insertInteractions = async (
   owner: Owner,
   rows: readonly ObservedInteraction[]
 ) => {
-  for (const chunk of chunks(rows)) {
+  for (const chunk of Arr.chunksOf(rows, CHUNK)) {
     await db
       .insert(contactInteraction)
       .values(

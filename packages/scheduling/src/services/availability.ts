@@ -3,8 +3,8 @@ import {
   CalendarProvider,
 } from "@avazal/calendar/calendar-provider";
 import { Database } from "@avazal/db/client";
-import { hasCapability } from "@avazal/schema/deliverability";
 import type {
+  HoldVisibility,
   Interval,
   SlotRequest,
   Suggestion,
@@ -16,6 +16,7 @@ import { findFreeSlots } from "../domain/find-free-slots";
 import { rankSlots } from "../domain/rank-slots";
 import { Preferences } from "../preferences";
 import {
+  calendarAccount,
   readCalendarBusy,
   readGmailAccounts,
 } from "../repositories/calendar-busy";
@@ -25,7 +26,8 @@ const SUGGESTION_LIMIT = 3;
 export interface AvailabilityShape {
   readonly suggest: (
     userId: string,
-    request: SlotRequest
+    request: SlotRequest,
+    options?: { readonly holds?: HoldVisibility }
   ) => Effect.Effect<Suggestion>;
 }
 
@@ -72,9 +74,9 @@ export const AvailabilityLive = Layer.effect(
             );
 
     return Availability.of({
-      suggest: (userId, request) =>
+      suggest: (userId, request, options) =>
         Effect.gen(function* () {
-          const [rules, accounts, local, now] = yield* Effect.all(
+          const [stored, accounts, local, now] = yield* Effect.all(
             [
               preferences.get(userId, Option.none()),
               Effect.promise(() => readGmailAccounts(db, userId)),
@@ -85,14 +87,13 @@ export const AvailabilityLive = Layer.effect(
             ],
             { concurrency: "unbounded" }
           );
+          const rules = { ...stored, holds: options?.holds ?? stored.holds };
           const { coworkers, external } = splitAttendees(
             request.attendees,
             accounts.flatMap(({ email }) => (email ? [email] : []))
           );
           const checked = yield* coworkerBusy(
-            Option.fromNullable(
-              accounts.find(({ scope }) => hasCapability(scope, "calendar"))?.id
-            ),
+            Option.fromNullable(calendarAccount(accounts)?.id),
             coworkers,
             request.window
           );

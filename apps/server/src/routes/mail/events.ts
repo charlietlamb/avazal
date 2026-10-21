@@ -15,8 +15,12 @@ const COALESCE_WINDOW = "250 millis";
 const COALESCE_LIMIT = 1024;
 const RECONNECT_MS = 3000;
 
-const coalesceKey = (signal: MailHintSignal) =>
-  signal._tag === "Resync" ? signal._tag : `${signal._tag}:${signal.accountId}`;
+const coalesceKey = Match.typeTags<MailHintSignal>()({
+  Changed: ({ accountId }) => `Changed:${accountId}`,
+  CalendarChanged: ({ accountId }) => `CalendarChanged:${accountId}`,
+  ContactsChanged: () => "ContactsChanged",
+  Resync: () => "Resync",
+});
 
 const latestPerAccount = (signals: Chunk.Chunk<MailHintSignal>) => [
   ...new Map(
@@ -32,6 +36,7 @@ const hintLine = Match.typeTags<MailHintSignal>()({
     `data: ${JSON.stringify({ accountId, seq })}`,
   CalendarChanged: ({ accountId }) =>
     `event: calendar.changed\ndata: ${JSON.stringify({ accountId })}`,
+  ContactsChanged: () => "event: contacts.changed\ndata: {}",
   Resync: () => "data: resync",
 });
 
@@ -75,7 +80,16 @@ export const streamEvents = () =>
     );
     const body = Stream.unwrapScoped(
       Effect.map(hints.subscribe(session.organizationId), (signals) =>
-        eventStream(signals, sessionValid)
+        eventStream(
+          signals.pipe(
+            Stream.filter(
+              (signal) =>
+                signal._tag !== "ContactsChanged" ||
+                signal.userId === session.userId
+            )
+          ),
+          sessionValid
+        )
       )
     ).pipe(Stream.encodeText);
     return HttpServerResponse.stream(body, {

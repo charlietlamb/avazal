@@ -1,5 +1,6 @@
 import { Auth } from "@avazal/auth";
 import { AuthConfigLive } from "@avazal/auth/config";
+import { OrganizationBrandLive } from "@avazal/auth/organization-brand";
 import { OrganizationSeeder } from "@avazal/auth/organization-seeder";
 import { OrganizationSettingsLive } from "@avazal/auth/organization-settings";
 import { AutumnBillingLive } from "@avazal/billing/autumn-billing";
@@ -99,6 +100,10 @@ const InfrastructureLive = Layer.mergeAll(
   DevSandboxLive
 ).pipe(Layer.provideMerge(SqsClientLive));
 
+const BrandedInfrastructureLive = OrganizationBrandLive.pipe(
+  Layer.provideMerge(InfrastructureLive)
+);
+
 const AppLive = Layer.mergeAll(
   ServerConfigLive,
   OrganizationSettingsLive,
@@ -120,7 +125,7 @@ const AppLive = Layer.mergeAll(
     Layer.provideMerge(AutumnBillingLive.pipe(Layer.provide(AutumnConfigLive))),
     Layer.provideMerge(MailProviderLive)
   )
-).pipe(Layer.provideMerge(InfrastructureLive));
+).pipe(Layer.provideMerge(BrandedInfrastructureLive));
 
 export const main = Layer.launch(Layer.merge(HttpServerLive, WorkerLive)).pipe(
   Effect.provide(AppLive),

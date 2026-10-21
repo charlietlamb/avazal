@@ -42,6 +42,7 @@ const harness = () => {
     onOpen: () => log.push("open"),
     onMessage: (data) => log.push(`message ${data}`),
     onCalendarChanged: () => log.push("calendar"),
+    onContactsChanged: () => log.push("contacts"),
     random: () => 1,
     setTimer: (run, delay) => {
       const timer = { delay, run, cleared: false };
@@ -83,6 +84,16 @@ describe("connectMailEvents", () => {
     fire();
     latest().listeners.get("calendar.changed")?.();
     expect(log).toEqual(["open", "calendar", "calendar"]);
+  });
+
+  test("routes contacts.changed hints to their own handler, across reconnects", () => {
+    const { fail, fire, log, open, latest } = harness();
+    open();
+    latest().listeners.get("contacts.changed")?.();
+    fail(CLOSED);
+    fire();
+    latest().listeners.get("contacts.changed")?.();
+    expect(log).toEqual(["open", "contacts", "contacts"]);
   });
 
   test("reopens a stream the browser gave up on, backing off until it opens", () => {

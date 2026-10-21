@@ -434,6 +434,49 @@ describe("Google Calendar fake", () => {
       })
     ));
 
+  test("insert honours a client event id and rejects a second insert with it", () =>
+    run(
+      Effect.gen(function* () {
+        const google = yield* authorized;
+        const first = yield* google.send("POST", events, {
+          ...standup,
+          id: "avhold0000000000000000000001",
+        });
+        expect(first.status).toBe(200);
+        expect(first.body.id).toBe("avhold0000000000000000000001");
+        const again = yield* google.send("POST", events, {
+          ...standup,
+          id: "avhold0000000000000000000001",
+        });
+        expect(again.status).toBe(409);
+        const listed = yield* google.get(events);
+        expect(
+          listed.body.items.filter(
+            (item: { id: string }) => item.id === "avhold0000000000000000000001"
+          )
+        ).toHaveLength(1);
+      })
+    ));
+
+  test("delete needs a fresh If-Match and an event deletes once", () =>
+    run(
+      Effect.gen(function* () {
+        const google = yield* authorized;
+        const created = yield* google.send("POST", events, standup);
+        const path = `${events}/${created.body.id}`;
+        const stale = yield* google.send("DELETE", path, undefined, {
+          "if-match": '"stale"',
+        });
+        expect(stale.status).toBe(412);
+        const fresh = yield* google.send("DELETE", path, undefined, {
+          "if-match": created.body.etag,
+        });
+        expect(fresh.status).toBe(204);
+        const again = yield* google.send("DELETE", path, undefined);
+        expect(again.status).toBe(410);
+      })
+    ));
+
   test("a watched calendar posts the channel token when an event moves", () =>
     run(
       Effect.gen(function* () {

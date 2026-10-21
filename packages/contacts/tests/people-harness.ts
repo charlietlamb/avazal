@@ -16,7 +16,7 @@ import {
   ContactProjectionLive,
 } from "../src/services/contact-projection";
 import { GooglePeopleLive, PeopleConfig } from "../src/services/google-people";
-import { PeopleSyncLive } from "../src/services/people-resource";
+import { PeopleSyncLive } from "../src/services/people-sync";
 import { type Mail, type Mailbox, seedMail } from "./seed";
 
 const connections = makeConnectionsMemory();

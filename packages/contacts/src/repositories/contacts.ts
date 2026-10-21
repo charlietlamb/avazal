@@ -2,11 +2,22 @@ import { contact, contactDisplayName, contactEmail } from "@avazal/db/schema";
 import type { ContactId } from "@avazal/schema/contacts";
 import { Strength } from "@avazal/schema/contacts";
 import type { Session } from "@avazal/schema/mail";
-import { and, eq, ilike, inArray, like, lte, or, sql } from "drizzle-orm";
+import {
+  and,
+  eq,
+  ilike,
+  inArray,
+  isNull,
+  like,
+  lte,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { Schema } from "effect";
 import type { EnrichedFields } from "../domain/people-merge";
 import type { ContactFacts } from "../domain/project-contact";
-import { SEARCH_LIMIT, type SearchCandidate } from "../domain/search-rank";
 import type { Db, Owner } from "./interactions";
 
 export interface DerivedContact extends ContactFacts {
@@ -99,6 +110,26 @@ export const updateDerived = (
     .set({ ...derived, updatedAt: now })
     .where(eq(contact.id, id));
 
+/* Keeps contacts the user pinned, hid or renamed. */
+export const deleteContactsWithoutEvidence = async (
+  db: Db,
+  contactIds: readonly string[]
+) => {
+  if (contactIds.length === 0) {
+    return;
+  }
+  await db
+    .delete(contact)
+    .where(
+      and(
+        inArray(contact.id, [...contactIds]),
+        eq(contact.pinned, false),
+        eq(contact.hidden, false),
+        isNull(contact.nameOverride)
+      )
+    );
+};
+
 export const mergeContacts = (db: Db, intoId: string, fromId: string) =>
   db.transaction(async (tx) => {
     const [into] = await tx
@@ -132,15 +163,23 @@ export const mergeContacts = (db: Db, intoId: string, fromId: string) =>
   });
 
 const LIKE_SPECIAL = /[\\%_]/g;
+const SEARCH_LIMIT = 8;
 const isStrength = Schema.is(Strength);
+
+export const asStrength = (value: string): Strength =>
+  isStrength(value) ? value : "none";
+
+export const strengthRank = (column: AnyPgColumn) =>
+  sql<number>`case ${column} when 'strong' then 0 when 'good' then 1 when 'weak' then 2 else 3 end`;
+
+export const lastInteractionAt = () =>
+  sql`greatest(${contact.lastEmailedAt}, ${contact.lastMetAt})`.mapWith(
+    contact.lastEmailedAt
+  ) as SQL<Date | null>;
 
 const escapeLike = (text: string) => text.replace(LIKE_SPECIAL, "\\$&");
 
-export const searchCandidates = async (
-  db: Db,
-  owner: Session,
-  query: string
-): Promise<readonly SearchCandidate[]> => {
+export const searchContacts = (db: Db, owner: Session, query: string) => {
   const prefix = `${escapeLike(query)}%`;
   const display = contactDisplayName(contact);
   const best = db
@@ -148,21 +187,11 @@ export const searchCandidates = async (
       id: contact.id,
       name: sql<string | null>`${display}`.as("display_name"),
       address: contactEmail.address,
-      strength: contact.strength,
-      lastEmailedAt: contact.lastEmailedAt,
-      lastMetAt: contact.lastMetAt,
-      hidden: contact.hidden,
       tier: sql<number>`case when ${contactEmail.address} = ${query} then 0 when ${contactEmail.address} like ${prefix} then 1 when ${display} ilike ${prefix} then 2 else 3 end`.as(
         "tier"
       ),
-      strengthOrder:
-        sql<number>`case ${contact.strength} when 'strong' then 0 when 'good' then 1 when 'weak' then 2 else 3 end`.as(
-          "strength_order"
-        ),
-      lastInteraction:
-        sql`greatest(${contact.lastEmailedAt}, ${contact.lastMetAt})`.as(
-          "last_interaction"
-        ),
+      strengthOrder: strengthRank(contact.strength).as("strength_order"),
+      lastInteractionAt: lastInteractionAt().as("last_interaction_at"),
     })
     .from(contactEmail)
     .innerJoin(contact, eq(contact.id, contactEmail.contactId))
@@ -180,31 +209,13 @@ export const searchCandidates = async (
     )
     .orderBy(contact.id, sql`tier`, contactEmail.address)
     .as("best");
-  const rows = await db
-    .select({
-      id: best.id,
-      name: best.name,
-      address: best.address,
-      strength: best.strength,
-      lastEmailedAt: best.lastEmailedAt,
-      lastMetAt: best.lastMetAt,
-      hidden: best.hidden,
-    })
+  return db
+    .select({ id: best.id, name: best.name, address: best.address })
     .from(best)
     .orderBy(
       best.tier,
       best.strengthOrder,
-      sql`${best.lastInteraction} desc nulls last`
+      sql`${best.lastInteractionAt} desc nulls last`
     )
     .limit(SEARCH_LIMIT);
-  return rows.map(({ lastEmailedAt, lastMetAt, strength, ...row }) => {
-    const times = [lastEmailedAt, lastMetAt].flatMap((at) =>
-      at ? [at.getTime()] : []
-    );
-    return {
-      ...row,
-      strength: isStrength(strength) ? strength : "none",
-      lastInteractionAt: times.length > 0 ? new Date(Math.max(...times)) : null,
-    };
-  });
 };

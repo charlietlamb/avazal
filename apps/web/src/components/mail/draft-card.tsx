@@ -67,6 +67,7 @@ export function DraftCard({
         <DraftSignature signature={draft.signature} />
         <TimesStrip
           className="mt-3.5"
+          draftId={draft.id}
           missing={composer.missingTimes}
           offered={composer.offered}
         />

@@ -8,6 +8,7 @@ import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { localToday, mentionedDay } from "@/calendar/calendar-layout";
 import { offeredDay } from "@/calendar/offer-blocks";
 import { ThreadDayPane } from "@/calendar/thread-day-pane";
+import { InviteCard } from "@/components/mail/invite-card";
 import { ReaderBar } from "@/components/mail/reader-bar";
 import { ReaderSidePane } from "@/components/mail/reader-side-pane";
 import { RescueNotice } from "@/components/mail/rescue-notice";
@@ -75,9 +76,15 @@ export function ThreadReader({
             {loading ? <SkeletonScope>{messages}</SkeletonScope> : messages}
             {loading ? null : (
               <div
-                className="flex flex-col empty:hidden group-has-[[data-newest]_[data-measuring]]/article:hidden"
+                className="flex flex-col gap-2 empty:hidden group-has-[[data-newest]_[data-measuring]]/article:hidden"
                 data-footer
               >
+                {detail.draft?.acceptance ? (
+                  <InviteCard
+                    acceptance={detail.draft.acceptance}
+                    draftId={detail.draft.id}
+                  />
+                ) : null}
                 <ThreadFooter detail={detail} now={now} owner={owner} />
               </div>
             )}

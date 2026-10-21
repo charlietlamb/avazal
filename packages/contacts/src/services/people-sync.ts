@@ -9,7 +9,7 @@ import { SyncRunner, SyncRunnerLive } from "@avazal/google-sync/sync-runner";
 import type { MailAccountId } from "@avazal/mail/account";
 import { MailAccounts } from "@avazal/mail/mail-accounts";
 import { hasCapability, scopesFor } from "@avazal/schema/deliverability";
-import { Clock, Context, Effect, Layer, Option } from "effect";
+import { Context, DateTime, Effect, Layer, Option } from "effect";
 import { type PersonChange, personChange } from "../domain/people-merge";
 import {
   applyPeople,
@@ -55,8 +55,6 @@ export class PeopleSync extends Context.Tag("@avazal/contacts/PeopleSync")<
   PeopleSyncShape
 >() {}
 
-const now = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms));
-
 const CONTACT_SCOPES = new Set(scopesFor(["contacts"]));
 
 const pageOf = (page: PeoplePage) => ({
@@ -82,7 +80,7 @@ export const PeopleSyncLive = Layer.effect(
     const signal = (accountId: string) => (event: SyncSignal) =>
       SyncSignal.$match(event, {
         Revoked: () =>
-          Effect.flatMap(now, (at) =>
+          Effect.flatMap(DateTime.nowAsDate, (at) =>
             mailboxes.applySignal(
               accountId as MailAccountId,
               { _tag: "AuthRevoked" },
@@ -129,7 +127,7 @@ export const PeopleSyncLive = Layer.effect(
           ),
         apply: ({ changes, cursor, reset }) =>
           Effect.gen(function* () {
-            const at = yield* now;
+            const at = yield* DateTime.nowAsDate;
             const stored = yield* Effect.promise(() =>
               applyPeople(db, account, source, { changes, reset }, at)
             );
@@ -176,7 +174,7 @@ export const PeopleSyncLive = Layer.effect(
         const granted = accounts.filter((row) =>
           hasCapability(row.scope, "contacts")
         );
-        const requestedAt = yield* now;
+        const requestedAt = yield* DateTime.nowAsDate;
         yield* Effect.forEach(
           granted,
           ({ id }) =>
@@ -203,7 +201,7 @@ export const PeopleSyncLive = Layer.effect(
           }
           yield* Effect.forEach(
             PEOPLE_SOURCES,
-            // People has no push channel, so each job is the primary sync.
+            /* People has no push channel, so each job is the primary sync. */
             (source) => runner.syncNow(resourceFor(account, source), "push"),
             { discard: true }
           ).pipe(Effect.catchTag("ContactsRevoked", () => revoke(account)));

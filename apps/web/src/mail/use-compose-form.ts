@@ -10,6 +10,7 @@ import {
 } from "@tanstack/react-query";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useEffect, useImperativeHandle, useRef, useState } from "react";
+import { cachedSuggestions } from "@/contacts/contacts-api";
 import { toAppError } from "@/errors/app-error";
 import { type ErrorMeta, handledInline } from "@/errors/error-policy";
 import {
@@ -34,7 +35,6 @@ import {
   RECIPIENT_ROWS,
   type RecipientRow,
 } from "@/mail/compose-send";
-import { cachedSuggestions } from "@/mail/contacts-api";
 import { isNotFound } from "@/mail/mail-api";
 import { patchSearch, useMailNavigate } from "@/mail/mail-navigation";
 import {

@@ -1,6 +1,7 @@
 import { Auth, AuthLive } from "@avazal/auth";
 import { AuthConfig } from "@avazal/auth/config";
 import { ConnectionsLive } from "@avazal/auth/connections";
+import { OrganizationBrand } from "@avazal/auth/organization-brand";
 import { OrganizationSeeder } from "@avazal/auth/organization-seeder";
 import { EmailLive } from "@avazal/email";
 import { EmailConfig } from "@avazal/email/config";
@@ -49,7 +50,8 @@ const AuthTest = AuthLive.pipe(
         appName: "Avazal",
         from: "Avazal <test@example.com>",
       }),
-      Layer.succeed(OrganizationSeeder, { seed: async () => undefined })
+      Layer.succeed(OrganizationSeeder, { seed: async () => undefined }),
+      Layer.succeed(OrganizationBrand, { lookup: () => Effect.succeedNone })
     )
   )
 );

@@ -1,3 +1,4 @@
+import { Holds } from "@avazal/scheduling/holds";
 import type { Session } from "@avazal/schema/mail";
 import type {
   AiSettings,
@@ -40,6 +41,7 @@ export const DraftsLive = Layer.effect(
   Drafts,
   Effect.gen(function* () {
     const store = yield* DraftStore;
+    const holds = yield* Holds;
 
     const owned = (session: Session, id: DraftId) =>
       Effect.flatMap(store.owned(session.userId, id), (draft) =>
@@ -71,6 +73,7 @@ export const DraftsLive = Layer.effect(
               now: yield* now,
             })
           );
+          yield* holds.releaseDraft(id);
         }).pipe(
           Effect.withSpan("Drafts.discard"),
           Effect.annotateLogs({ draftId: id })

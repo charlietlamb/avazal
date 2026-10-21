@@ -139,6 +139,7 @@
         "@avazal/email": "workspace:*",
         "@avazal/schema": "workspace:*",
         "@better-auth/drizzle-adapter": "catalog:",
+        "@effect/platform": "catalog:",
         "better-auth": "catalog:",
         "drizzle-orm": "catalog:",
         "effect": "catalog:",
@@ -228,6 +229,7 @@
       "dependencies": {
         "@avazal/auth": "workspace:*",
         "@avazal/db": "workspace:*",
+        "@avazal/google-sync": "workspace:*",
         "@avazal/mail": "workspace:*",
         "@avazal/schema": "workspace:*",
         "@effect/platform": "catalog:",
@@ -290,6 +292,7 @@
       "name": "@avazal/google-sync",
       "version": "0.0.0",
       "dependencies": {
+        "@effect/platform": "catalog:",
         "effect": "catalog:",
       },
       "devDependencies": {
@@ -357,11 +360,14 @@
         "@avazal/calendar": "workspace:*",
         "@avazal/contacts": "workspace:*",
         "@avazal/db": "workspace:*",
+        "@avazal/ids": "workspace:*",
         "@avazal/schema": "workspace:*",
         "drizzle-orm": "catalog:",
         "effect": "catalog:",
       },
       "devDependencies": {
+        "@avazal/gmail-fake": "workspace:*",
+        "@avazal/testing": "workspace:*",
         "@types/bun": "catalog:",
         "typescript": "catalog:",
       },

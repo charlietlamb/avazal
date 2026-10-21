@@ -20,6 +20,7 @@ import { ReplySenderLive } from "@avazal/ai/send-reply";
 import { SendUndoLive } from "@avazal/ai/send-undo";
 import { SmartLabelsLive } from "@avazal/ai/smart-labels";
 import { SecretBoxLive } from "@avazal/auth/secret-box";
+import { ContactBookLive } from "@avazal/contacts/contact-book";
 import { ContactJobsLive } from "@avazal/contacts/contact-jobs";
 import { ContactProjectionLive } from "@avazal/contacts/contact-projection";
 import { ContactReadyMessages } from "@avazal/contacts/contact-ready-messages";
@@ -59,6 +60,7 @@ export const AiLive = Layer.mergeAll(
   SendUndoLive,
   MailSettingsLive,
   ContactSearchLive,
+  ContactBookLive,
   ReceivedAttachmentsLive,
   ImageLinksLive,
   RemoteImagesLive,

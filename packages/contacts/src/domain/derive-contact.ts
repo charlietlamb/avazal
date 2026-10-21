@@ -8,6 +8,13 @@ export interface ObservedInteraction {
   readonly interaction: Interaction;
 }
 
+/* Someone the user wrote to or met; mail they sent alone is not enough. */
+export const hasEvidence = (history: readonly ObservedInteraction[]) =>
+  history.some(
+    ({ interaction }) =>
+      interaction._tag === "EmailSent" || interaction._tag === "Met"
+  );
+
 const candidate = (
   address: string,
   history: readonly ObservedInteraction[],

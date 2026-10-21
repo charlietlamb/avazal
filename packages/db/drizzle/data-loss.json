@@ -1,0 +1,5 @@
+{
+  "0036_drop_hold_thread": {
+    "calendar_holds.thread_id": "Never read; a hold's thread is its draft's thread."
+  }
+}

@@ -1,5 +1,5 @@
 import { Proposals } from "@avazal/scheduling/proposals";
-import { Clock, Context, Effect, Layer } from "effect";
+import { Context, DateTime, Effect, Layer } from "effect";
 import type { OpenProposal } from "../repositories/draft-proposals";
 import { DraftStore } from "../repositories/draft-store";
 
@@ -33,7 +33,7 @@ export const ProposalChecksLive = Layer.effect(
         return yield* store.markTaken({
           draft,
           taken,
-          now: new Date(yield* Clock.currentTimeMillis),
+          now: yield* DateTime.nowAsDate,
         });
       });
 

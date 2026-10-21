@@ -1,5 +1,7 @@
+import { contactsList } from "@avazal/contacts/bench/contacts-list";
 import { contactsSearch } from "@avazal/contacts/bench/contacts-search";
 import { GmailFake } from "@avazal/gmail-fake";
+import { seedHoldDraft } from "@avazal/scheduling/hold-seed";
 import { DAY, MINUTE, QUARTER } from "@avazal/scheduling/interval";
 import { Effect } from "effect";
 import { ApiHarness, apiClient } from "../../tests/api-client";
@@ -93,9 +95,50 @@ const calendarEvents = Effect.gen(function* () {
   return { budgetMs: 40, timings };
 }).pipe(Effect.provide(ApiHarness), Effect.scoped);
 
+const HOLD_RUNS = 20;
+
+const schedulingHold = Effect.gen(function* () {
+  const fake = yield* GmailFake;
+  const { accountId, session } = yield* connectWithCalendar("bench-hold");
+  const client = yield* apiClient(session);
+  const at = new Date();
+  const start = (Math.floor(at.getTime() / DAY) + 1) * DAY;
+  const slots = [0, 1, 2].map((hour) => ({
+    start: new Date(start + hour * 60 * MINUTE),
+    end: new Date(start + (hour * 60 + 30) * MINUTE),
+    label: `Slot ${hour}`,
+  }));
+  const once = (run: number) =>
+    Effect.gen(function* () {
+      const draftId = yield* seedHoldDraft({
+        accountId,
+        at,
+        slots,
+        slug: `bench-hold-${run}`,
+        toAddress: fake.emailAddress,
+      });
+      const began = performance.now();
+      const response = yield* client("/v1/scheduling/holds", {
+        method: "POST",
+        body: JSON.stringify({ draftId, expiry: "3d" }),
+      });
+      if (response.status !== 200) {
+        return yield* Effect.dieMessage(`hold responded ${response.status}`);
+      }
+      return performance.now() - began;
+    });
+  const timings = yield* Effect.forEach(
+    Array.from({ length: HOLD_RUNS }, (_, run) => run),
+    once
+  );
+  return { budgetMs: 1500, timings };
+}).pipe(Effect.provide(ApiHarness), Effect.scoped);
+
 const SCENARIOS = {
   "calendar-events": calendarEvents,
   "contacts-search": contactsSearch,
+  "contacts-list": contactsList,
+  "scheduling-hold": schedulingHold,
   "scheduling-suggest": schedulingSuggest,
 } as const;
 

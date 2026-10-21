@@ -1,13 +1,19 @@
 import { Database } from "@avazal/db/client";
 import { makeBrandedId } from "@avazal/ids";
 import { ContactId } from "@avazal/schema/contacts";
-import { Clock, Context, Effect, Layer } from "effect";
-import { deriveContact, isEligible } from "../domain/derive-contact";
+import { Context, DateTime, Effect, Layer, Option, Stream } from "effect";
+import {
+  deriveContact,
+  hasEvidence,
+  isEligible,
+} from "../domain/derive-contact";
 import { meetingInteractions, threadInteractions } from "../domain/interaction";
 import { enrichContact } from "../domain/people-merge";
+import { notifyContactsChanged } from "../repositories/contact-book";
 import {
   contactAddresses,
   contactsByAddress,
+  deleteContactsWithoutEvidence,
   insertContacts,
   mergeContacts,
   pastNextMeetings,
@@ -51,8 +57,6 @@ export class ContactProjection extends Context.Tag(
 
 const BACKFILL_THREADS = 500;
 
-const now = Effect.map(Clock.currentTimeMillis, (millis) => new Date(millis));
-
 const recordThreads = (
   db: Db,
   accountId: string,
@@ -93,7 +97,8 @@ export const ContactProjectionLive = Layer.effect(
           contactIds.length === 0
             ? []
             : yield* Effect.promise(() => contactAddresses(db, contactIds));
-        const at = yield* now;
+        const at = yield* DateTime.nowAsDate;
+        const withoutEvidence: string[] = [];
         for (const owned of Map.groupBy(
           rows,
           (row) => `${row.organizationId}/${row.userId}`
@@ -135,7 +140,14 @@ export const ContactProjectionLive = Layer.effect(
             yield* Effect.promise(() =>
               updateDerived(db, contactId, { ...derived, ...enriched }, at)
             );
+            if (!hasEvidence(merged)) {
+              withoutEvidence.push(contactId);
+            }
           }
+          yield* Effect.promise(() =>
+            deleteContactsWithoutEvidence(db, withoutEvidence)
+          );
+          yield* Effect.promise(() => notifyContactsChanged(db, first));
         }
       }).pipe(Effect.withSpan("ContactProjection.recompute"));
 
@@ -159,7 +171,7 @@ export const ContactProjectionLive = Layer.effect(
         const created = yield* Effect.forEach(fresh, (address) =>
           Effect.map(makeBrandedId(ContactId, "cnt"), (id) => ({ id, address }))
         );
-        const at = yield* now;
+        const at = yield* DateTime.nowAsDate;
         yield* Effect.promise(() => insertContacts(db, owner, created, at));
         yield* recompute([
           ...new Set([...known.values(), ...created.map((row) => row.id)]),
@@ -177,32 +189,29 @@ export const ContactProjectionLive = Layer.effect(
       );
 
     const backfillOwner = (accountId: string, owner: Owner) =>
-      Effect.gen(function* () {
-        const addresses = new Set<string>();
-        let messages = 0;
-        let after = "";
-        while (true) {
-          const threadIds = yield* Effect.promise(() =>
-            threadPage(db, accountId, after, BACKFILL_THREADS)
-          );
-          if (threadIds.length === 0) {
-            break;
-          }
-          const recorded = yield* recordThreads(
-            db,
-            accountId,
-            owner,
-            threadIds
-          );
-          messages += recorded.messages;
-          for (const address of recorded.addresses) {
-            addresses.add(address);
-          }
-          after = threadIds.at(-1) ?? after;
-        }
-        yield* syncAddresses(owner, addresses);
-        return messages;
-      });
+      Stream.paginateEffect("", (after: string) =>
+        Effect.promise(() =>
+          threadPage(db, accountId, after, BACKFILL_THREADS)
+        ).pipe(
+          Effect.map(
+            (threadIds) =>
+              [threadIds, Option.fromNullable(threadIds.at(-1))] as const
+          )
+        )
+      ).pipe(
+        Stream.mapEffect((threadIds) =>
+          recordThreads(db, accountId, owner, threadIds)
+        ),
+        Stream.runFold(
+          { addresses: new Set<string>(), messages: 0 },
+          (total, recorded) => ({
+            addresses: new Set([...total.addresses, ...recorded.addresses]),
+            messages: total.messages + recorded.messages,
+          })
+        ),
+        Effect.tap(({ addresses }) => syncAddresses(owner, addresses)),
+        Effect.map(({ messages }) => messages)
+      );
 
     return ContactProjection.of({
       recompute,
@@ -217,11 +226,10 @@ export const ContactProjectionLive = Layer.effect(
       recordFromMessages: (accountId, messageIds) =>
         withOwner(accountId, undefined, (owner) =>
           Effect.gen(function* () {
-            if (
-              !(yield* Effect.promise(() =>
-                accountHasHistory(db, owner, accountId)
-              ))
-            ) {
+            const hasHistory = yield* Effect.promise(() =>
+              accountHasHistory(db, owner, accountId)
+            );
+            if (!hasHistory) {
               yield* backfillOwner(accountId, owner);
               return;
             }
@@ -250,8 +258,8 @@ export const ContactProjectionLive = Layer.effect(
             const changed = yield* Effect.promise(() =>
               replaceMeetings(db, owner, accountId, observed)
             );
-            yield* syncAddresses(owner, new Set(changed));
-            const at = yield* now;
+            yield* syncAddresses(owner, changed);
+            const at = yield* DateTime.nowAsDate;
             const started = yield* Effect.promise(() =>
               pastNextMeetings(db, owner, at)
             );

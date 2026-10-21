@@ -230,6 +230,15 @@ export const DraftTimes = Schema.Struct({
 });
 export type DraftTimes = typeof DraftTimes.Type;
 
+export const MeetingAcceptance = Schema.Struct({
+  messageId: Schema.String,
+  by: Schema.String,
+  slot: ProposedSlot,
+  attendees: Schema.Array(Schema.String),
+  conflict: Schema.Boolean,
+});
+export type MeetingAcceptance = typeof MeetingAcceptance.Type;
+
 export const ThreadDraft = Schema.Struct({
   id: DraftId,
   status: DraftStatus,
@@ -242,6 +251,9 @@ export const ThreadDraft = Schema.Struct({
     default: () => [],
   }),
   times: Schema.optionalWith(Schema.NullOr(DraftTimes), {
+    default: () => null,
+  }),
+  acceptance: Schema.optionalWith(Schema.NullOr(MeetingAcceptance), {
     default: () => null,
   }),
 });

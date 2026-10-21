@@ -4,8 +4,10 @@ import {
   mailAccount,
   peopleProfile,
 } from "@avazal/db/schema";
-import { and, eq, inArray, like, sql } from "drizzle-orm";
-import { Schema } from "effect";
+import { SYNCING_STATUSES } from "@avazal/mail/account";
+import { and, eq, inArray, like, notExists, sql } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
+import { Array as Arr, Schema } from "effect";
 import type { PeopleProfile, PersonChange } from "../domain/people-merge";
 import type { Db, Owner } from "./interactions";
 
@@ -13,6 +15,12 @@ export const PEOPLE_SOURCES = ["otherContacts", "connections"] as const;
 export type PeopleSource = (typeof PEOPLE_SOURCES)[number];
 
 export const peopleResource = (source: PeopleSource) => `people:${source}`;
+
+const peopleSyncRows = (accountId: string | AnyPgColumn) =>
+  and(
+    eq(googleSyncState.accountId, accountId),
+    like(googleSyncState.resource, "people:%")
+  );
 
 const RESOURCE_PREFIX: Record<PeopleSource, string> = {
   otherContacts: "otherContacts/",
@@ -23,7 +31,6 @@ export const PeopleCursor = Schema.Struct({ syncToken: Schema.String });
 export type PeopleCursor = typeof PeopleCursor.Type;
 const decodeCursor = Schema.decodeUnknownOption(PeopleCursor);
 
-const SYNCING = ["Backfilling", "Live", "Degraded"];
 const CHUNK = 1000;
 
 export interface PeopleAccount {
@@ -57,18 +64,13 @@ export const peopleAccount = async (
       cursor: googleSyncState.cursor,
     })
     .from(googleSyncState)
-    .where(
-      and(
-        eq(googleSyncState.accountId, accountId),
-        like(googleSyncState.resource, "people:%")
-      )
-    );
+    .where(peopleSyncRows(accountId));
   return {
     accountId,
     organizationId: row.organizationId,
     userId: row.userId,
     scope: row.scope,
-    active: SYNCING.includes(row.status),
+    active: SYNCING_STATUSES.some((status) => status === row.status),
     cursors: new Map(
       states.flatMap(({ resource, cursor }) =>
         decodeCursor(cursor).pipe((decoded) =>
@@ -85,9 +87,14 @@ export const syncingAccounts = async (db: Db, withoutPeople: boolean) =>
     .from(mailAccount)
     .where(
       and(
-        inArray(mailAccount.status, SYNCING),
+        inArray(mailAccount.status, [...SYNCING_STATUSES]),
         withoutPeople
-          ? sql`not exists (select 1 from ${googleSyncState} where ${googleSyncState.accountId} = ${mailAccount.id} and ${googleSyncState.resource} like 'people:%')`
+          ? notExists(
+              db
+                .select()
+                .from(googleSyncState)
+                .where(peopleSyncRows(mailAccount.id))
+            )
           : undefined
       )
     );
@@ -110,8 +117,7 @@ export const applyPeople = (
     const ofAccount = eq(peopleProfile.accountId, account.accountId);
     const names = batch.changes.map((change) => change.resourceName);
     const previous = await tx
-      .select({ emails: peopleProfile.emails })
-      .from(peopleProfile)
+      .delete(peopleProfile)
       .where(
         and(
           ofAccount,
@@ -119,19 +125,8 @@ export const applyPeople = (
             ? like(peopleProfile.resourceName, `${RESOURCE_PREFIX[source]}%`)
             : inArray(peopleProfile.resourceName, names)
         )
-      );
-    if (batch.reset || names.length > 0) {
-      await tx
-        .delete(peopleProfile)
-        .where(
-          and(
-            ofAccount,
-            batch.reset
-              ? like(peopleProfile.resourceName, `${RESOURCE_PREFIX[source]}%`)
-              : inArray(peopleProfile.resourceName, names)
-          )
-        );
-    }
+      )
+      .returning({ emails: peopleProfile.emails });
     const upserted = [
       ...new Map(
         batch.changes.flatMap((change) =>
@@ -139,19 +134,17 @@ export const applyPeople = (
         )
       ).values(),
     ];
-    for (let start = 0; start < upserted.length; start += CHUNK) {
+    for (const chunk of Arr.chunksOf(upserted, CHUNK)) {
       await tx.insert(peopleProfile).values(
-        upserted
-          .slice(start, start + CHUNK)
-          .map(({ resourceName, profile }) => ({
-            accountId: account.accountId,
-            organizationId: account.organizationId,
-            userId: account.userId,
-            resourceName,
-            ...profile,
-            emails: [...profile.emails],
-            updatedAt: now,
-          }))
+        chunk.map(({ resourceName, profile }) => ({
+          accountId: account.accountId,
+          organizationId: account.organizationId,
+          userId: account.userId,
+          resourceName,
+          ...profile,
+          emails: [...profile.emails],
+          updatedAt: now,
+        }))
       );
     }
     const linked = upserted.map(({ profile }) => profile.emails);
@@ -197,14 +190,7 @@ export const dropPeople = (db: Db, accountId: string) =>
       .delete(peopleProfile)
       .where(eq(peopleProfile.accountId, accountId))
       .returning({ emails: peopleProfile.emails });
-    await tx
-      .delete(googleSyncState)
-      .where(
-        and(
-          eq(googleSyncState.accountId, accountId),
-          like(googleSyncState.resource, "people:%")
-        )
-      );
+    await tx.delete(googleSyncState).where(peopleSyncRows(accountId));
     return [...new Set(removed.flatMap((row) => row.emails))];
   });
 

@@ -22,12 +22,14 @@ import { SmartLabelsLive } from "@avazal/ai/smart-labels";
 import { TestAiQueue } from "@avazal/ai/test-ai-queue";
 import { Auth } from "@avazal/auth";
 import { AuthConfig } from "@avazal/auth/config";
+import { OrganizationBrand } from "@avazal/auth/organization-brand";
 import { OrganizationSeeder } from "@avazal/auth/organization-seeder";
 import { OrganizationSettingsLive } from "@avazal/auth/organization-settings";
 import { SecretBoxLive } from "@avazal/auth/secret-box";
 import { BillingOff } from "@avazal/billing/billing";
 import { CalendarSync } from "@avazal/calendar/calendar-sync";
 import { CalendarConfig } from "@avazal/calendar/google-calendar";
+import { ContactBookLive } from "@avazal/contacts/contact-book";
 import { ContactJobsLive } from "@avazal/contacts/contact-jobs";
 import { ContactProjectionLive } from "@avazal/contacts/contact-projection";
 import { ContactReadyMessages } from "@avazal/contacts/contact-ready-messages";
@@ -131,6 +133,7 @@ const Infrastructure = Layer.mergeAll(
     )
   ),
   Layer.succeed(OrganizationSeeder, { seed: async () => undefined }),
+  Layer.succeed(OrganizationBrand, { lookup: () => Effect.succeedNone }),
   GmailQuotaLive,
   FetchHttpClient.layer,
   TestJobQueue,
@@ -192,6 +195,7 @@ const aiServices = (
     SendUndoLive,
     MailSettingsLive,
     ContactSearchLive,
+    ContactBookLive,
     OrganizationSettingsLive,
     ReceivedAttachmentsLive,
     ImageLinksLive,

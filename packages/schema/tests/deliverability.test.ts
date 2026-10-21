@@ -92,13 +92,14 @@ describe("health schemas", () => {
 
 describe("capabilities", () => {
   test("mail asks for identity and Gmail only", () => {
-    expect(scopesFor(["mail"])).toEqual(["openid", "email", GMAIL]);
+    expect(scopesFor(["mail"])).toEqual(["openid", "email", "profile", GMAIL]);
   });
 
   test("mail and postmaster ask for the union without duplicates", () => {
     expect(scopesFor(["mail", "postmaster", "mail"])).toEqual([
       "openid",
       "email",
+      "profile",
       GMAIL,
       POSTMASTER_DOMAIN,
       POSTMASTER_TRAFFIC,
@@ -128,6 +129,7 @@ describe("capabilities", () => {
     expect(scopesFor(["calendar"])).toEqual([
       "openid",
       "email",
+      "profile",
       CALENDAR_EVENTS,
       CALENDAR_READONLY,
     ]);
@@ -137,6 +139,7 @@ describe("capabilities", () => {
     expect(scopesFor(["contacts"])).toEqual([
       "openid",
       "email",
+      "profile",
       CONTACTS,
       OTHER_CONTACTS,
     ]);

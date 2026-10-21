@@ -1,18 +1,19 @@
 import { Database } from "@avazal/db/client";
 import { CalendarDate } from "@avazal/schema/calendar";
-import { hasCapability } from "@avazal/schema/deliverability";
 import type { ProposedSlot } from "@avazal/schema/mail-ai";
 import type { MeetingRequest, ProposedSlots } from "@avazal/schema/meeting";
 import type { SlotRequest, TimeZone } from "@avazal/schema/scheduling";
-import { Clock, Context, Effect, Layer, Option } from "effect";
+import { Context, DateTime, Effect, Layer, Option } from "effect";
 import { localMidnight } from "../domain/busy";
-import { MINUTE } from "../domain/interval";
+import { DAY, MINUTE } from "../domain/interval";
 import { slotLabel } from "../domain/slot-label";
 import { takenSlots } from "../domain/taken-slots";
-import { readGmailAccounts } from "../repositories/calendar-busy";
+import {
+  calendarAccount,
+  readGmailAccounts,
+} from "../repositories/calendar-busy";
 import { Availability, type AvailabilityShape } from "./availability";
 
-const DAY = 24 * 60 * MINUTE;
 const MAX_DAYS = 31;
 
 export interface ProposalsShape {
@@ -23,7 +24,7 @@ export interface ProposalsShape {
   ) => Effect.Effect<Option.Option<ProposedSlots>>;
   readonly recheck: (
     userId: string,
-    proposed: ProposedSlots
+    proposed: Pick<ProposedSlots, "request" | "slots">
   ) => Effect.Effect<readonly ProposedSlot[]>;
 }
 
@@ -100,7 +101,7 @@ export const makeProposals = ({
             };
           }),
           taken: [],
-          computedAt: new Date(yield* Clock.currentTimeMillis),
+          computedAt: yield* DateTime.nowAsDate,
         });
       }).pipe(Effect.withSpan("Proposals.propose")),
     recheck: (userId, proposed) =>
@@ -115,7 +116,9 @@ export const makeProposals = ({
                 { start: slot.start.getTime(), end: slot.end.getTime() },
                 (slot.end.getTime() - slot.start.getTime()) / MINUTE,
                 []
-              )
+              ),
+              // Holds are ours; only a real meeting books an offered time.
+              { holds: "free" }
             )
             .pipe(Effect.map(({ slots }) => slots)),
         { concurrency: "unbounded" }
@@ -137,9 +140,7 @@ export const ProposalsLive = Layer.effect(
         availability: yield* Availability,
         hasCalendar: (userId) =>
           Effect.promise(() => readGmailAccounts(db, userId)).pipe(
-            Effect.map((accounts) =>
-              accounts.some(({ scope }) => hasCapability(scope, "calendar"))
-            )
+            Effect.map((accounts) => calendarAccount(accounts) !== undefined)
           ),
       })
     );

@@ -41,6 +41,7 @@
   "dependencies": {
     "@avazal/auth": "workspace:*",
     "@avazal/db": "workspace:*",
+    "@avazal/google-sync": "workspace:*",
     "@avazal/mail": "workspace:*",
     "@avazal/schema": "workspace:*",
     "@effect/platform": "catalog:",

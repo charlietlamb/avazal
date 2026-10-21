@@ -1,3 +1,4 @@
+import type { ContactId, ContactSummary } from "@avazal/schema/contacts";
 import {
   SidebarMenuButton,
   SidebarMenuItem,
@@ -12,13 +13,17 @@ import { listTime } from "@/mail/mail-time";
 import type { SidebarPerson as Person } from "@/mail/sidebar-people";
 
 export function SidebarPerson({
+  contact,
   expanded,
   now,
+  onOpenContact,
   person,
   threadId,
 }: {
+  readonly contact: ContactSummary | null;
   readonly expanded: boolean;
   readonly now: Date;
+  readonly onOpenContact: (contactId: ContactId) => void;
   readonly person: Person;
   readonly threadId: string | null;
 }) {
@@ -34,6 +39,7 @@ export function SidebarPerson({
           <ContactAvatar
             className="rounded-[3px]"
             email={person.email}
+            image={contact?.photoUrl}
             name={person.name}
             size="xs"
           />
@@ -52,6 +58,14 @@ export function SidebarPerson({
             {listTime(person.latestAt, now)}
           </span>
         </SidebarMenuButton>
+        {contact ? (
+          <button
+            aria-label={`Open contact card for ${person.name}`}
+            className="absolute inset-y-1 left-1 w-6 rounded-sm outline-none hover:shadow-[inset_0_0_0_1px_var(--ring-line)] focus-visible:ring-2 focus-visible:ring-ring/40"
+            onClick={() => onOpenContact(contact.id)}
+            type="button"
+          />
+        ) : null}
       </SidebarMenuItem>
       {expanded
         ? person.threads.map((thread) => (

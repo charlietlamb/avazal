@@ -1,12 +1,4 @@
-import {
-  Clock,
-  Context,
-  Duration,
-  Effect,
-  Layer,
-  Option,
-  Schedule,
-} from "effect";
+import { Clock, Context, Duration, Effect, Layer, Option } from "effect";
 import { AuthRevoked, Transient } from "../domain/errors";
 import {
   type SyncFleet,
@@ -17,14 +9,12 @@ import {
   type SyncTrigger,
   TOKEN_REFRESH_FAILED,
 } from "../domain/sync-resource";
+import { transientBackoff } from "./google-api";
 
 const RENEW_AHEAD = Duration.days(1);
 const BACKFILL_STALL = Duration.minutes(15);
 
-const retryFetch = Schedule.exponential(Duration.millis(200)).pipe(
-  Schedule.jittered,
-  Schedule.intersect(Schedule.recurs(2))
-);
+const retryFetch = transientBackoff(2);
 
 // Token refresh failures are counted by the token policy, so retrying them
 // here would trip reauth three times faster.

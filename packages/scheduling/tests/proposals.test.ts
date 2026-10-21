@@ -33,11 +33,13 @@ const request: MeetingRequest = {
 
 const harness = (free: readonly Interval[], calendar = true) => {
   const requests: SlotRequest[] = [];
+  const holdsAsked: (string | undefined)[] = [];
   const proposals = makeProposals({
     availability: Availability.of({
-      suggest: (_userId, slotRequest) =>
+      suggest: (_userId, slotRequest, options) =>
         Effect.sync(() => {
           requests.push(slotRequest);
+          holdsAsked.push(options?.holds);
           return {
             slots: free.filter(
               (slot) =>
@@ -53,7 +55,7 @@ const harness = (free: readonly Interval[], calendar = true) => {
   });
   const run = <A>(use: (proposals: ProposalsShape) => Effect.Effect<A>) =>
     Effect.runPromise(use(proposals));
-  return { requests, run };
+  return { holdsAsked, requests, run };
 };
 
 describe("Proposals", () => {
@@ -121,7 +123,9 @@ describe("Proposals", () => {
       taken: [],
       computedAt: new Date(0),
     };
-    const { requests, run } = harness([open("2026-10-28T15:00:00Z")]);
+    const { holdsAsked, requests, run } = harness([
+      open("2026-10-28T15:00:00Z"),
+    ]);
     expect(
       await run((proposals) => proposals.recheck("user", proposed))
     ).toEqual([thursday]);
@@ -129,5 +133,6 @@ describe("Proposals", () => {
       { start: wednesday.start.getTime(), end: wednesday.end.getTime() },
       { start: thursday.start.getTime(), end: thursday.end.getTime() },
     ]);
+    expect(holdsAsked).toEqual(["free", "free"]);
   });
 });

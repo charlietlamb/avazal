@@ -232,6 +232,34 @@
       "when": 1792591742448,
       "tag": "0032_draft_proposed_slots",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1792594861439,
+      "tag": "0033_contact_emails_contact",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1792599425580,
+      "tag": "0034_calendar_holds",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1792600468733,
+      "tag": "0035_draft_acceptance",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1792604360051,
+      "tag": "0036_drop_hold_thread",
+      "breakpoints": true
     }
   ]
 }

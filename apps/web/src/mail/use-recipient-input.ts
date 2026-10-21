@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { type KeyboardEvent, useState } from "react";
+import { contactSuggestionsQuery } from "@/contacts/contacts-api";
 import type { Address } from "@/mail/addresses";
 import {
   recipientKeyAction,
@@ -8,7 +9,6 @@ import {
   withRecipient,
 } from "@/mail/compose-recipients";
 import { unknownRecipient } from "@/mail/compose-send";
-import { contactSuggestionsQuery } from "@/mail/contacts-api";
 
 const NONE: readonly Address[] = [];
 

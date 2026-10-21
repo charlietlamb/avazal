@@ -7,16 +7,14 @@
     "./contact-jobs": "./src/services/contact-jobs.ts",
     "./contact-projection": "./src/services/contact-projection.ts",
     "./bench/contacts-search": "./bench/contacts-search.ts",
+    "./bench/contacts-list": "./bench/contacts-list.ts",
     "./contact-search": "./src/services/contact-search.ts",
+    "./contact-book": "./src/services/contact-book.ts",
     "./contact-ready-messages": "./src/services/contact-ready-messages.ts",
     "./eligibility": "./src/domain/eligibility.ts",
     "./jobs": "./src/domain/jobs.ts",
-    "./interaction": "./src/domain/interaction.ts",
-    "./project-contact": "./src/domain/project-contact.ts",
-    "./reply-speed": "./src/domain/reply-speed.ts",
-    "./strength": "./src/domain/strength.ts",
     "./google-people": "./src/services/google-people.ts",
-    "./people-sync": "./src/services/people-resource.ts"
+    "./people-sync": "./src/services/people-sync.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",

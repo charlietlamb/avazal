@@ -61,12 +61,18 @@ interface Listing {
   readonly upTo: number;
 }
 
+export interface FakeInvite {
+  readonly attendees: readonly string[];
+  readonly eventId: string;
+}
+
 export interface CalendarState {
   readonly calendars: Map<string, FakeCalendar>;
   readonly channels: Map<string, Channel>;
   delivery: Promise<unknown>;
   epoch: number;
   readonly events: Map<string, FakeEvent>;
+  readonly invites: FakeInvite[];
   readonly listings: Map<string, Listing>;
   nextId: number;
   readonly owner: string;
@@ -81,6 +87,7 @@ export const makeCalendarState = (owner: string): CalendarState => ({
   delivery: Promise.resolve(),
   epoch: 0,
   events: new Map(),
+  invites: [],
   listings: new Map(),
   nextId: 0,
   owner,
@@ -311,7 +318,8 @@ export const insertEvent = (
   state: CalendarState,
   calendarId: string,
   input: FakeEventInput,
-  now: number
+  now: number,
+  id?: string
 ) => {
   state.nextId += 1;
   return store(
@@ -319,7 +327,7 @@ export const insertEvent = (
     {
       ...input,
       calendarId,
-      id: `evt${String(state.nextId).padStart(4, "0")}`,
+      id: id ?? `evt${String(state.nextId).padStart(4, "0")}`,
       status: "confirmed",
     },
     now
@@ -481,15 +489,27 @@ const insert = async (
   request: Request,
   now: number
 ) => {
-  const { conferenceData: _, ...body } = (await request.json()) as Incoming;
+  const {
+    conferenceData: _,
+    id,
+    ...body
+  } = (await request.json()) as Incoming & { readonly id?: string };
   if (body.start === undefined || body.end === undefined) {
     return calendarError(400, "required", "Missing end time.");
+  }
+  if (id !== undefined && state.events.has(id)) {
+    return calendarError(
+      409,
+      "duplicate",
+      "The requested identifier already exists."
+    );
   }
   const event = insertEvent(
     state,
     calendarId,
     { ...body, start: body.start, end: body.end },
-    now
+    now,
+    id
   );
   const linked = updateEvent(
     state,
@@ -502,10 +522,28 @@ const insert = async (
   );
 };
 
+const remove = (
+  state: CalendarState,
+  event: FakeEvent,
+  request: Request,
+  now: number
+) => {
+  if (event.status === "cancelled") {
+    return calendarError(410, "deleted", "Resource has been deleted");
+  }
+  const expected = request.headers.get("if-match");
+  if (expected !== null && expected !== event.etag) {
+    return calendarError(412, "conditionNotMet", "Precondition Failed");
+  }
+  updateEvent(state, event.id, { status: "cancelled" }, now);
+  return new Response(null, { status: 204 });
+};
+
 const patch = async (
   state: CalendarState,
   event: FakeEvent,
   request: Request,
+  url: URL,
   now: number
 ) => {
   const expected = request.headers.get("if-match");
@@ -515,8 +553,20 @@ const patch = async (
       location: "If-Match",
     });
   }
-  const { conferenceData: _, ...changes } = (await request.json()) as Incoming;
-  const updated = updateEvent(state, event.id, changes, now) ?? event;
+  const { conferenceData, ...changes } = (await request.json()) as Incoming;
+  const updated =
+    updateEvent(
+      state,
+      event.id,
+      { ...changes, ...meetLink({ conferenceData }, event.id) },
+      now
+    ) ?? event;
+  if (url.searchParams.get("sendUpdates") === "all") {
+    state.invites.push({
+      eventId: event.id,
+      attendees: (updated.attendees ?? []).map(({ email }) => email),
+    });
+  }
   return Response.json(
     resource(state.owner, occurrences(updated, false)[0] as Occurrence)
   );
@@ -629,11 +679,10 @@ export const handleCalendar = (
     );
   }
   if (method === "PATCH") {
-    return patch(state, event, request, now);
+    return patch(state, event, request, url, now);
   }
   if (method === "DELETE") {
-    updateEvent(state, event.id, { status: "cancelled" }, now);
-    return new Response(null, { status: 204 });
+    return remove(state, event, request, now);
   }
   return notFound();
 };
