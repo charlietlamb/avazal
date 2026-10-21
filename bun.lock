@@ -147,7 +147,6 @@
         "effect": "catalog:",
       },
       "devDependencies": {
-        "@avazal/testing": "workspace:*",
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
         "typescript": "catalog:",
@@ -277,6 +276,18 @@
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
         "@types/pg": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "packages/scheduling": {
+      "name": "@avazal/scheduling",
+      "version": "0.0.0",
+      "dependencies": {
+        "@avazal/schema": "workspace:*",
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -467,6 +478,8 @@
     "@avazal/jobs": ["@avazal/jobs@workspace:packages/jobs"],
 
     "@avazal/mail": ["@avazal/mail@workspace:packages/mail"],
+
+    "@avazal/scheduling": ["@avazal/scheduling@workspace:packages/scheduling"],
 
     "@avazal/schema": ["@avazal/schema@workspace:packages/schema"],
 

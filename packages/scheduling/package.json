@@ -1,0 +1,28 @@
+{
+  "name": "@avazal/scheduling",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./busy": "./src/domain/busy.ts",
+    "./find-free-slots": "./src/domain/find-free-slots.ts",
+    "./interval": "./src/domain/interval.ts",
+    "./rank-slots": "./src/domain/rank-slots.ts",
+    "./slot-request": "./src/domain/slot-request.ts",
+    "./weekly-range": "./src/domain/weekly-range.ts"
+  },
+  "scripts": {
+    "bench:availability": "bun scripts/bench-availability.ts",
+    "build": "tsc --project tsconfig.json --noEmit",
+    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'"
+  },
+  "dependencies": {
+    "@avazal/schema": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "typescript": "catalog:"
+  }
+}
