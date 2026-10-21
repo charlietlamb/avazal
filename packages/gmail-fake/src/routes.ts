@@ -1,4 +1,5 @@
 import { bounceReport, type FakeBounce, recipientsOf } from "./bounces";
+import { type CalendarState, handleCalendar, isCalendarPath } from "./calendar";
 import {
   bearerOf,
   type ConsentState,
@@ -10,6 +11,7 @@ import {
 } from "./consent";
 import type { Mailbox, StoredMessage } from "./mailbox";
 import { parseOutgoing } from "./outgoing";
+import { handlePeople, isPeoplePath, type PeopleState } from "./people";
 import { handlePostmaster, type PostmasterState } from "./postmaster";
 import {
   historyResource,
@@ -46,9 +48,12 @@ export interface FakeState {
   readonly accessTokens: Set<string>;
   aliases: readonly FakeAlias[];
   readonly bounces: Map<string, FakeBounce>;
+  readonly calendar: CalendarState;
   readonly consent: ConsentState;
   readonly failures: FakeFailure[];
+  readonly logRequests: boolean;
   readonly mailbox: Mailbox;
+  readonly people: PeopleState;
   readonly postmaster: PostmasterState;
   rateLimitedUntil: number | undefined;
   readonly requests: FakeRequest[];
@@ -644,6 +649,33 @@ const identityRoute = (
   return;
 };
 
+const googleApi = (
+  state: FakeState,
+  request: Request,
+  url: URL,
+  now: number
+) => {
+  state.requests.push({
+    method: request.method,
+    path: url.pathname,
+    query: url.search,
+  });
+  if (state.logRequests) {
+    console.info(`google fake ${request.method} ${url.pathname}${url.search}`);
+  }
+  const failure = takeFailure(state, url.pathname);
+  if (failure !== undefined) {
+    return Promise.resolve(
+      apiError(failure.status, "UNAVAILABLE", "The service is unavailable.")
+    );
+  }
+  return guarded(state, request, now, async () =>
+    isPeoplePath(url.pathname)
+      ? handlePeople(state.people, request, url)
+      : await handleCalendar(state.calendar, request, url, now)
+  );
+};
+
 export const handle = (state: FakeState, request: Request, now: number) => {
   const url = new URL(request.url);
   const identity = identityRoute(state, request, url, now);
@@ -690,6 +722,9 @@ export const handle = (state: FakeState, request: Request, now: number) => {
       );
     }
     return guarded(state, request, now, () => uploadSend(state, request, now));
+  }
+  if (isCalendarPath(url.pathname) || isPeoplePath(url.pathname)) {
+    return googleApi(state, request, url, now);
   }
   if (url.pathname.startsWith(API_PREFIX)) {
     state.requests.push({

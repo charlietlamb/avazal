@@ -1,7 +1,31 @@
-import { Clock, Context, Duration, Effect, Layer, Runtime } from "effect";
+import {
+  Clock,
+  Config,
+  Context,
+  Duration,
+  Effect,
+  Layer,
+  Runtime,
+} from "effect";
 import type { FakeBounce } from "./bounces";
+import {
+  type FakeCalendar,
+  type FakeEvent,
+  type FakeEventInput,
+  type FakeEventTime,
+  insertEvent,
+  makeCalendarState,
+  notifyCalendar,
+  updateEvent,
+} from "./calendar";
 import { makeConsentState } from "./consent";
 import { type FakeMessageInput, Mailbox, type StoredMessage } from "./mailbox";
+import {
+  addOtherContact,
+  type FakeOtherContactInput,
+  makePeopleState,
+  removeOtherContact,
+} from "./people";
 import {
   type FakeCompliance,
   type FakePostmasterDay,
@@ -16,7 +40,42 @@ import {
   subjectOf,
 } from "./routes";
 
+export type {
+  FakeCalendar,
+  FakeEvent,
+  FakeEventInput,
+  FakeEventTime,
+} from "./calendar";
+export type { FakeOtherContactInput } from "./people";
 export type { FakeCompliance, FakePostmasterDay } from "./postmaster";
+
+export interface FakeGoogleCalendar {
+  readonly addCalendar: (calendar: FakeCalendar) => Effect.Effect<void>;
+  readonly addEvent: (
+    calendarId: string,
+    input: FakeEventInput
+  ) => Effect.Effect<FakeEvent>;
+  readonly cancelEvent: (
+    calendarId: string,
+    eventId: string
+  ) => Effect.Effect<FakeEvent | undefined>;
+  readonly flushNotifications: () => Effect.Effect<void>;
+  readonly invalidateTokens: () => Effect.Effect<void>;
+  readonly moveEvent: (
+    calendarId: string,
+    eventId: string,
+    time: { readonly end: FakeEventTime; readonly start: FakeEventTime }
+  ) => Effect.Effect<FakeEvent | undefined>;
+  readonly notify: (calendarId: string) => Effect.Effect<void>;
+}
+
+export interface FakeGooglePeople {
+  readonly addOtherContact: (
+    contact: FakeOtherContactInput
+  ) => Effect.Effect<string>;
+  readonly expireTokens: () => Effect.Effect<void>;
+  readonly removeOtherContact: (resourceName: string) => Effect.Effect<void>;
+}
 
 export interface FakePostmaster {
   readonly forbid: (domain: string) => Effect.Effect<void>;
@@ -37,6 +96,7 @@ export interface FakePostmaster {
 export interface GmailFakeShape {
   readonly baseUrl: string;
   readonly bounce: (address: string, bounce: FakeBounce) => Effect.Effect<void>;
+  readonly calendar: FakeGoogleCalendar;
   readonly consentAs: (email: string) => Effect.Effect<void>;
   readonly deliver: (input: FakeMessageInput) => Effect.Effect<StoredMessage>;
   readonly denyScopes: (scopes: readonly string[]) => Effect.Effect<void>;
@@ -56,6 +116,7 @@ export interface GmailFakeShape {
       readonly remove?: readonly string[];
     }
   ) => Effect.Effect<StoredMessage | undefined>;
+  readonly people: FakeGooglePeople;
   readonly postmaster: FakePostmaster;
   readonly rateLimit: (
     retryAfter: Duration.DurationInput
@@ -97,12 +158,19 @@ export const makeGmailFake = (emailAddress: string, port = 0) =>
   Effect.gen(function* () {
     const runtime = yield* Effect.runtime<never>();
     const now = () => Runtime.runSync(runtime)(Clock.currentTimeMillis);
+    const logRequests = yield* Config.boolean("GOOGLE_FAKE_LOG_REQUESTS").pipe(
+      Config.withDefault(false),
+      Effect.orDie
+    );
     const state: FakeState = {
       mailbox: new Mailbox(emailAddress),
       accessTokens: new Set(),
       aliases: [],
       bounces: new Map(),
+      calendar: makeCalendarState(emailAddress),
       consent: makeConsentState(),
+      logRequests,
+      people: makePeopleState(),
       postmaster: makePostmasterState(),
       unsafeUrls: new Set(),
       spamSenders: new Set(),
@@ -125,6 +193,17 @@ export const makeGmailFake = (emailAddress: string, port = 0) =>
       (server) => Effect.promise(() => server.stop(true))
     );
     const baseUrl = `http://127.0.0.1:${server.port}`;
+    const calendar = state.calendar;
+    const updateIn = (
+      calendarId: string,
+      eventId: string,
+      changes: Parameters<typeof updateEvent>[2]
+    ) =>
+      Effect.map(Clock.currentTimeMillis, (millis) =>
+        calendar.events.get(eventId)?.calendarId === calendarId
+          ? updateEvent(calendar, eventId, changes, millis)
+          : undefined
+      );
 
     return GmailFake.of({
       baseUrl,
@@ -203,6 +282,38 @@ export const makeGmailFake = (emailAddress: string, port = 0) =>
           state.consent.signedInAs = email;
         }),
       scopeRequests: () => Effect.sync(() => [...state.consent.requested]),
+      calendar: {
+        addCalendar: (entry) =>
+          Effect.sync(() => {
+            calendar.calendars.set(entry.id, entry);
+          }),
+        addEvent: (calendarId, input) =>
+          Effect.map(Clock.currentTimeMillis, (millis) =>
+            insertEvent(calendar, calendarId, input, millis)
+          ),
+        moveEvent: (calendarId, eventId, time) =>
+          updateIn(calendarId, eventId, time),
+        cancelEvent: (calendarId, eventId) =>
+          updateIn(calendarId, eventId, { status: "cancelled" }),
+        invalidateTokens: () =>
+          Effect.sync(() => {
+            calendar.epoch += 1;
+          }),
+        notify: (calendarId) =>
+          Effect.sync(() => notifyCalendar(calendar, calendarId)),
+        flushNotifications: () =>
+          Effect.promise(() => calendar.delivery).pipe(Effect.asVoid),
+      },
+      people: {
+        addOtherContact: (contact) =>
+          Effect.sync(() => addOtherContact(state.people, contact)),
+        removeOtherContact: (resourceName) =>
+          Effect.sync(() => removeOtherContact(state.people, resourceName)),
+        expireTokens: () =>
+          Effect.sync(() => {
+            state.people.epoch += 1;
+          }),
+      },
       postmaster: {
         forbid: (domain) =>
           Effect.sync(() => {
