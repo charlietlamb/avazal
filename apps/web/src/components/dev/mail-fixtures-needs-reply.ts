@@ -19,6 +19,20 @@ const PRIYA = "Priya Raman <priya@foundry.co>";
 const SARAH = "Sarah Kim <sarah@harborpm.com>";
 const JORDAN = "Jordan Lee <jordan@lumenhealth.com>";
 
+const slot = (start: string, label: string) => ({
+  start: new Date(start),
+  end: new Date(Date.parse(start) + 30 * 60_000),
+  label,
+});
+
+const PRIYA_TIMES = {
+  slots: [
+    slot("2026-10-27T15:00:00Z", "Tue 27 Oct 3pm GMT / 11am EDT"),
+    slot("2026-10-29T14:00:00Z", "Thu 29 Oct 2pm GMT / 10am EDT"),
+  ],
+  taken: [],
+};
+
 const MAYA_REPLY =
   "Hi Maya, great to hear. Tuesday at 3pm or Wednesday at 2pm both work, and I'll bring Sam so we can go deep on the pipeline.";
 
@@ -143,19 +157,15 @@ export const NEEDS_REPLY = [
     tab: "needs_reply",
     unread: true,
     draft: readyDraft("priya", {
-      body: "Thanks Priya!\n\nJordan, great to meet you. I'd love to hear more about the CRM project. Are you free {{gap:1}} for a first call? I can walk you through how {{gap:2}} moved their whole portfolio over in a week.",
+      body: `Thanks Priya!\n\nJordan, great to meet you. I'd love to hear more about the CRM project. Would ${PRIYA_TIMES.slots[0]?.label} or ${PRIYA_TIMES.slots[1]?.label} work for a first call? I can walk you through how {{gap:1}} moved their whole portfolio over in a week.`,
       gaps: [
         {
           id: 1,
-          label: "a time",
-          question: "When are you free for a first call with Jordan?",
-        },
-        {
-          id: 2,
           label: "customer",
           question: "Which customer story should Jordan hear about?",
         },
       ],
+      times: PRIYA_TIMES,
       to: [JORDAN],
       cc: [PRIYA],
     }),
