@@ -3,7 +3,10 @@ import type {
   ThreadDetail,
   ThreadRow,
 } from "@avazal/schema/mail-ai";
+import { browserTimeZone } from "@avazal/schema/zoned-time";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
+import { mentionedDay } from "@/calendar/calendar-layout";
+import { ThreadDayPane } from "@/calendar/thread-day-pane";
 import { ReaderBar } from "@/components/mail/reader-bar";
 import { RescueNotice } from "@/components/mail/rescue-notice";
 import { ThreadFooter } from "@/components/mail/thread-footer";
@@ -39,6 +42,11 @@ export function ThreadReader({
     sends.values(),
     detail.thread.id
   );
+  const day = mentionedDay(
+    shown.messages.at(-1)?.text ?? "",
+    now,
+    browserTimeZone()
+  );
   const messages = (
     <ThreadMessages
       messages={shown.messages}
@@ -50,21 +58,24 @@ export function ThreadReader({
   return (
     <>
       <ReaderBar detail={detail} labels={labels} threads={threads} />
-      <article className={ARTICLE} key={detail.thread.id}>
-        {rescue ? <RescueNotice detail={detail} /> : null}
-        <h1 className="text-balance font-semibold text-[24px] text-ink leading-[30px] tracking-[-0.02em] [overflow-wrap:anywhere]">
-          {detail.thread.subject || "(no subject)"}
-        </h1>
-        {loading ? <SkeletonScope>{messages}</SkeletonScope> : messages}
-        {loading ? null : (
-          <div
-            className="flex flex-col empty:hidden group-has-[[data-newest]_[data-measuring]]/article:hidden"
-            data-footer
-          >
-            <ThreadFooter detail={detail} now={now} owner={owner} />
-          </div>
-        )}
-      </article>
+      <div className="flex min-h-0 flex-1">
+        <article className={ARTICLE} key={detail.thread.id}>
+          {rescue ? <RescueNotice detail={detail} /> : null}
+          <h1 className="text-balance font-semibold text-[24px] text-ink leading-[30px] tracking-[-0.02em] [overflow-wrap:anywhere]">
+            {detail.thread.subject || "(no subject)"}
+          </h1>
+          {loading ? <SkeletonScope>{messages}</SkeletonScope> : messages}
+          {loading ? null : (
+            <div
+              className="flex flex-col empty:hidden group-has-[[data-newest]_[data-measuring]]/article:hidden"
+              data-footer
+            >
+              <ThreadFooter detail={detail} now={now} owner={owner} />
+            </div>
+          )}
+        </article>
+        {day === undefined ? null : <ThreadDayPane day={day} />}
+      </div>
     </>
   );
 }

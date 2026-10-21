@@ -1,6 +1,7 @@
 import { HttpApi } from "@effect/platform";
 import { AttachmentsApi } from "./attachments-api";
 import { BillingApi } from "./billing";
+import { CalendarApi } from "./calendar-api";
 import { ContactsApi } from "./contacts-api";
 import { ImagesApi } from "./images-api";
 import {
@@ -32,4 +33,5 @@ export class AvazalApi extends HttpApi.make("avazal")
   .add(BillingApi)
   .add(SchedulingApi)
   .add(ContactsApi)
+  .add(CalendarApi)
   .add(WebhooksApi) {}
