@@ -40,6 +40,10 @@ export const LocalSchedulesLive = Layer.scopedDiscard(
       Schedule.spaced("1 day"),
       calendar.enqueue({ _tag: "ExtendCalendarWindow" })
     );
+    yield* every(
+      Schedule.spaced("5 minutes"),
+      calendar.enqueue({ _tag: "ReleaseExpiredHolds" })
+    );
     yield* Effect.logInfo("local mail schedules running");
   })
 );

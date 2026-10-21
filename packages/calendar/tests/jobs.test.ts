@@ -26,10 +26,12 @@ describe("CalendarJob", () => {
         calendarId: "primary",
       }),
       groupOf({ _tag: "ExtendCalendarWindow" }),
+      groupOf({ _tag: "ReleaseExpiredHolds" }),
     ]).toEqual([
       "macc_1:calendar",
       "macc_1:calendar",
       "macc_1:calendar",
+      CALENDAR_SCHEDULE_GROUP,
       CALENDAR_SCHEDULE_GROUP,
     ]);
   });
