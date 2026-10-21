@@ -2,6 +2,7 @@ import { AuthLive } from "@avazal/auth";
 import { AccountHooks } from "@avazal/auth/account-hooks";
 import { AuthConfigLive } from "@avazal/auth/config";
 import { ConnectionsLive } from "@avazal/auth/connections";
+import { OrganizationBrand } from "@avazal/auth/organization-brand";
 import { OrganizationSeeder } from "@avazal/auth/organization-seeder";
 import { Database, DatabaseLive } from "@avazal/db/client";
 import { DatabaseConfigLive } from "@avazal/db/config";
@@ -39,7 +40,8 @@ const ProbeLive = GmailProviderLive.pipe(
           AuthConfigLive,
           EmailConfigLive,
           ignoreHooks,
-          Layer.succeed(OrganizationSeeder, { seed: async () => undefined })
+          Layer.succeed(OrganizationSeeder, { seed: async () => undefined }),
+          Layer.succeed(OrganizationBrand, { lookup: () => Effect.succeedNone })
         )
       )
     )
