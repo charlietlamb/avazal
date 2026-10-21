@@ -16,6 +16,7 @@ import {
   Preferences,
   PreferencesLive,
 } from "../src/preferences";
+import { Availability, AvailabilityLive } from "../src/services/availability";
 import { Holds, HoldsLive } from "../src/services/holds";
 import { seedHoldDraft } from "./hold-seed";
 
@@ -47,7 +48,7 @@ const CrashAfterInsert = Layer.effect(
   )
 );
 
-const HoldsHarness = HoldsLive.pipe(
+const HoldsHarness = Layer.merge(HoldsLive, AvailabilityLive).pipe(
   Layer.provide(CrashAfterInsert),
   Layer.provideMerge(PreferencesLive.pipe(Layer.provide(NoCalendarTimeZone))),
   Layer.provideMerge(CalendarHarness)
@@ -156,6 +157,35 @@ describe("Holds over the Google fake", () => {
         "opaque",
         "opaque",
       ]);
+    })
+  );
+
+  test(
+    "busy holds block the next suggestion before the calendar syncs",
+    Effect.gen(function* () {
+      const { draftId, userId } = yield* seedDraft("hold-busy-suggest");
+      const preferences = yield* Preferences;
+      const current = yield* preferences.get(userId, Option.none());
+      yield* preferences.update(userId, { ...current, holds: "busy" });
+      yield* (yield* Holds).hold(userId, draftId, "3d");
+      const { slots } = yield* (yield* Availability).suggest(userId, {
+        window: {
+          start: Date.parse("2026-04-16T14:00:00Z"),
+          end: Date.parse("2026-04-16T17:00:00Z"),
+        },
+        durationMinutes: 30,
+        excludedDays: [],
+        attendees: [],
+        allowFocus: false,
+      });
+      expect(
+        slots.filter((slot) =>
+          SLOTS.some(
+            (held) =>
+              slot.start < held.end.getTime() && held.start.getTime() < slot.end
+          )
+        )
+      ).toEqual([]);
     })
   );
 

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { Hold } from "@avazal/schema/holds";
-import { anyHeld, holdStates } from "@/mail/draft-holds";
+import { allHeld, anyHeld, holdStates } from "@/mail/draft-holds";
 
 const hold = (label: string, state: Hold["state"]): Hold => ({
   id: `hold_${label}`,
@@ -30,5 +30,15 @@ describe("draft holds", () => {
       anyHeld([hold("Thu 2pm", "Released"), hold("Fri 3pm", "Held")])
     ).toBe(true);
     expect(anyHeld([])).toBe(false);
+  });
+
+  test("a draft reads as held only once every hold is Held", () => {
+    expect(
+      allHeld([hold("Thu 2pm", "Held"), hold("Fri 3pm", "Requested")])
+    ).toBe(false);
+    expect(allHeld([hold("Thu 2pm", "Held"), hold("Fri 3pm", "Held")])).toBe(
+      true
+    );
+    expect(allHeld([])).toBe(false);
   });
 });

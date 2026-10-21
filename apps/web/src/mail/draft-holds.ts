@@ -16,3 +16,6 @@ export const holdStates = (holds: readonly Hold[]) =>
 
 export const anyHeld = (holds: readonly Hold[]) =>
   holds.some(({ state }) => LIVE.includes(state));
+
+export const allHeld = (holds: readonly Hold[]) =>
+  holds.length > 0 && holds.every(({ state }) => state === "Held");
