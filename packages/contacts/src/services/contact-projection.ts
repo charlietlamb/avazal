@@ -24,6 +24,9 @@ import {
 } from "../repositories/interactions";
 import { meetingsOf, replaceMeetings } from "../repositories/meetings";
 
+/* Meetings that started recently may have moved from next to last met. */
+const MEETING_ROLLOVER_MS = 24 * 3_600_000;
+
 export interface ContactProjectionShape {
   readonly backfill: (accountId: string) => Effect.Effect<number>;
   readonly merge: (intoId: string, fromId: string) => Effect.Effect<void>;
@@ -232,14 +235,21 @@ export const ContactProjectionLive = Layer.effect(
               meetingsOf(db, accountId)
             );
             const observed = meetingInteractions(meetings, owner.addresses);
-            const removed = yield* Effect.promise(() =>
+            const changed = yield* Effect.promise(() =>
               replaceMeetings(db, owner, accountId, observed)
             );
+            const until = (yield* now).getTime();
+            const since = until - MEETING_ROLLOVER_MS;
             yield* syncAddresses(
               owner,
               new Set([
-                ...observed.map((entry) => entry.interaction.address),
-                ...removed,
+                ...changed,
+                ...observed
+                  .filter(({ interaction }) => {
+                    const at = interaction.at.getTime();
+                    return at >= since && at <= until;
+                  })
+                  .map((entry) => entry.interaction.address),
               ])
             );
           })

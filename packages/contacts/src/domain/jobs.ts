@@ -10,10 +10,7 @@ export const ContactJob = Schema.Union(
     priority: Schema.Literal("realtime", "backfill"),
   }),
   Schema.TaggedStruct("BackfillContacts", { accountId: MailAccountId }),
-  Schema.TaggedStruct("ProjectMeetings", {
-    accountId: MailAccountId,
-    syncedAt: Schema.Date,
-  })
+  Schema.TaggedStruct("ProjectMeetings", { accountId: MailAccountId })
 );
 export type ContactJob = typeof ContactJob.Type;
 
