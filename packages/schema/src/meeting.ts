@@ -1,14 +1,11 @@
 import { Schema } from "effect";
+import { CalendarDate } from "./calendar";
 import { ProposedSlot } from "./mail-ai";
 import { TimeZone, Weekday } from "./scheduling";
 
-export const LocalDate = Schema.String.pipe(
-  Schema.pattern(/^\d{4}-\d{2}-\d{2}$/)
-);
-
 export const MeetingRequest = Schema.Struct({
   durationMinutes: Schema.Int.pipe(Schema.between(5, 8 * 60)),
-  window: Schema.Struct({ from: LocalDate, to: LocalDate }),
+  window: Schema.Struct({ from: CalendarDate, to: CalendarDate }),
   excludedDays: Schema.Array(Weekday),
   attendees: Schema.Array(Schema.String),
   theirTimeZone: Schema.NullOr(TimeZone),

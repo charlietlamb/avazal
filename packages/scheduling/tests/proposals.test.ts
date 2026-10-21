@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+import { CalendarDate } from "@avazal/schema/calendar";
 import type { MeetingRequest, ProposedSlots } from "@avazal/schema/meeting";
 import {
   type Interval,
@@ -20,7 +21,10 @@ const open = (iso: string): Interval => ({
 
 const request: MeetingRequest = {
   durationMinutes: 30,
-  window: { from: "2026-10-26", to: "2026-10-30" },
+  window: {
+    from: CalendarDate.make("2026-10-26"),
+    to: CalendarDate.make("2026-10-30"),
+  },
   excludedDays: ["tuesday"],
   attendees: ["maya@fund.example"],
   theirTimeZone: NEW_YORK,

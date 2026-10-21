@@ -1,14 +1,15 @@
 import { Database } from "@avazal/db/client";
+import { CalendarDate } from "@avazal/schema/calendar";
 import { hasCapability } from "@avazal/schema/deliverability";
 import type { ProposedSlot } from "@avazal/schema/mail-ai";
 import type { MeetingRequest, ProposedSlots } from "@avazal/schema/meeting";
 import type { SlotRequest, TimeZone } from "@avazal/schema/scheduling";
 import { Clock, Context, Effect, Layer, Option } from "effect";
-import { readOwnAccounts } from "../busy-repository";
 import { localMidnight } from "../domain/busy";
 import { MINUTE } from "../domain/interval";
 import { slotLabel } from "../domain/slot-label";
 import { takenSlots } from "../domain/taken-slots";
+import { readGmailAccounts } from "../repositories/calendar-busy";
 import { Availability, type AvailabilityShape } from "./availability";
 
 const DAY = 24 * 60 * MINUTE;
@@ -31,8 +32,10 @@ export class Proposals extends Context.Tag("@avazal/scheduling/Proposals")<
   ProposalsShape
 >() {}
 
-const nextDay = (date: string) =>
-  new Date(Date.parse(`${date}T00:00:00Z`) + DAY).toISOString().slice(0, 10);
+const nextDay = (date: CalendarDate) =>
+  CalendarDate.make(
+    new Date(Date.parse(`${date}T00:00:00Z`) + DAY).toISOString().slice(0, 10)
+  );
 
 const windowOf = ({ from, to }: MeetingRequest["window"], zone: TimeZone) => {
   const start = localMidnight(from, zone);
@@ -133,7 +136,7 @@ export const ProposalsLive = Layer.effect(
       makeProposals({
         availability: yield* Availability,
         hasCalendar: (userId) =>
-          Effect.promise(() => readOwnAccounts(db, userId)).pipe(
+          Effect.promise(() => readGmailAccounts(db, userId)).pipe(
             Effect.map((accounts) =>
               accounts.some(({ scope }) => hasCapability(scope, "calendar"))
             )

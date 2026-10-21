@@ -1,5 +1,6 @@
 import { Database } from "@avazal/db/client";
 import { mailAccount } from "@avazal/db/schema";
+import { CalendarDate } from "@avazal/schema/calendar";
 import { scopesFor } from "@avazal/schema/deliverability";
 import type { MeetingRequest } from "@avazal/schema/meeting";
 import { TimeZone } from "@avazal/schema/scheduling";
@@ -19,7 +20,8 @@ const nextMonday = () => {
   return midnight + ((8 - now.getUTCDay()) % 7 || 7) * DAY;
 };
 
-const isoDate = (millis: number) => new Date(millis).toISOString().slice(0, 10);
+const isoDate = (millis: number) =>
+  CalendarDate.make(new Date(millis).toISOString().slice(0, 10));
 
 export const meetingRequest = (): MeetingRequest => ({
   durationMinutes: 30,
