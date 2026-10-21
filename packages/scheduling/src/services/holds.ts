@@ -10,7 +10,12 @@ import {
 } from "@avazal/db/schema";
 import { makeId } from "@avazal/ids";
 import { hasCapability } from "@avazal/schema/deliverability";
-import { type Hold, type HoldExpiry, HoldStateTag } from "@avazal/schema/holds";
+import {
+  type Hold,
+  type HoldExpiry,
+  HoldStateTag,
+  HoldsUnavailable,
+} from "@avazal/schema/holds";
 import type { ProposedSlot } from "@avazal/schema/mail-ai";
 import { ProposedSlots } from "@avazal/schema/meeting";
 import { and, asc, eq, inArray, lte, notExists } from "drizzle-orm";
@@ -26,11 +31,6 @@ import {
 import { holdEventId, holdTitle, moveHold } from "../domain/hold";
 import { Preferences } from "../preferences";
 import { readGmailAccounts } from "../repositories/calendar-busy";
-
-class HoldsUnavailable extends Schema.TaggedError<HoldsUnavailable>()(
-  "HoldsUnavailable",
-  { reason: Schema.Literal("NoDraft", "NoTimes", "NoCalendar") }
-) {}
 
 export interface HoldsShape {
   readonly expire: () => Effect.Effect<number>;

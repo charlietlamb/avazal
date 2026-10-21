@@ -1,3 +1,4 @@
+import { HttpApiSchema } from "@effect/platform";
 import { Schema } from "effect";
 
 export const HoldStateTag = Schema.Literal(
@@ -22,3 +23,15 @@ export const Hold = Schema.Struct({
   expiresAt: Schema.Date,
 });
 export type Hold = typeof Hold.Type;
+
+export const HoldRequest = Schema.Struct({
+  draftId: Schema.String,
+  expiry: HoldExpiry,
+});
+export type HoldRequest = typeof HoldRequest.Type;
+
+export class HoldsUnavailable extends Schema.TaggedError<HoldsUnavailable>()(
+  "HoldsUnavailable",
+  { reason: Schema.Literal("NoDraft", "NoTimes", "NoCalendar") },
+  HttpApiSchema.annotations({ status: 409 })
+) {}
