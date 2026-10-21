@@ -21,10 +21,12 @@ import {
 import { makeConsentState } from "./consent";
 import { type FakeMessageInput, Mailbox, type StoredMessage } from "./mailbox";
 import {
+  addConnection,
   addOtherContact,
-  type FakeOtherContactInput,
+  type FakePersonInput,
   makePeopleState,
   removeOtherContact,
+  updatePerson,
 } from "./people";
 import {
   type FakeCompliance,
@@ -46,7 +48,7 @@ export type {
   FakeEventInput,
   FakeEventTime,
 } from "./calendar";
-export type { FakeOtherContactInput } from "./people";
+export type { FakeOtherContactInput, FakePersonInput } from "./people";
 export type { FakeCompliance, FakePostmasterDay } from "./postmaster";
 
 export interface FakeGoogleCalendar {
@@ -70,11 +72,15 @@ export interface FakeGoogleCalendar {
 }
 
 export interface FakeGooglePeople {
-  readonly addOtherContact: (
-    contact: FakeOtherContactInput
-  ) => Effect.Effect<string>;
+  readonly addConnection: (person: FakePersonInput) => Effect.Effect<string>;
+  readonly addOtherContact: (contact: FakePersonInput) => Effect.Effect<string>;
   readonly expireTokens: () => Effect.Effect<void>;
   readonly removeOtherContact: (resourceName: string) => Effect.Effect<void>;
+  readonly revokeAccess: () => Effect.Effect<void>;
+  readonly updatePerson: (
+    resourceName: string,
+    patch: Partial<FakePersonInput>
+  ) => Effect.Effect<void>;
 }
 
 export interface FakePostmaster {
@@ -309,11 +315,19 @@ export const makeGmailFake = (emailAddress: string, port = 0) =>
       people: {
         addOtherContact: (contact) =>
           Effect.sync(() => addOtherContact(state.people, contact)),
+        addConnection: (person) =>
+          Effect.sync(() => addConnection(state.people, person)),
+        updatePerson: (resourceName, patch) =>
+          Effect.sync(() => updatePerson(state.people, resourceName, patch)),
         removeOtherContact: (resourceName) =>
           Effect.sync(() => removeOtherContact(state.people, resourceName)),
         expireTokens: () =>
           Effect.sync(() => {
             state.people.epoch += 1;
+          }),
+        revokeAccess: () =>
+          Effect.sync(() => {
+            state.people.revoked = true;
           }),
       },
       postmaster: {
