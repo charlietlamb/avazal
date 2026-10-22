@@ -58,7 +58,7 @@ export function SidebarUser({
       open={open}
     >
       <DropdownMenuTrigger
-        className="relative isolate mt-auto flex shrink-0 items-center gap-2 px-4 pt-2 pb-3 text-left outline-none before:absolute before:inset-x-2 before:top-0.5 before:bottom-1.5 before:-z-10 before:rounded-sm hover:before:bg-alpha-4 focus-visible:ring-2 focus-visible:ring-ring/30 data-popup-open:before:bg-chip"
+        className="relative isolate mx-2 mt-auto flex shrink-0 items-center gap-2 px-2 pt-2 pb-3 text-left outline-none before:absolute before:inset-x-0 before:top-0.5 before:bottom-1.5 before:-z-10 before:rounded-sm hover:before:bg-alpha-4 focus-visible:ring-2 focus-visible:ring-ring/30 data-popup-open:before:bg-chip"
         data-active={active ? "" : undefined}
         data-design="user"
       >
@@ -92,8 +92,7 @@ export function SidebarUser({
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="start"
-        alignOffset={8}
-        className={cn("w-71 min-w-0", FLOATING_MENU)}
+        className={cn("w-(--anchor-width)", FLOATING_MENU)}
         data-design="account-menu"
         side="top"
         sideOffset={6}

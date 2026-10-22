@@ -1,5 +1,5 @@
 {
-  "artboard": "Reader 6 — Draft, gap filled",
+  "artboard": "Reader 6 \u2014 Draft, gap filled",
   "url": "/dev/mail?state=design&folder=drafts&thread=thr_design_daniel&scene=gap-filled",
   "width": 1440,
   "height": 900,
@@ -230,13 +230,13 @@
       "key": "user",
       "index": 0,
       "box": {
-        "x": 0,
+        "x": 8,
         "y": 848,
-        "width": 300,
+        "width": 284,
         "height": 52
       },
       "styles": {
-        "padding": "8px 16px 12px 16px"
+        "padding": "8px 8px 12px 8px"
       }
     },
     {
