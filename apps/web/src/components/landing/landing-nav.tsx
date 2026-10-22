@@ -11,7 +11,21 @@ export function LandingNav() {
         <Link aria-label="Avazal home" className={FADE_LINK} to="/">
           <Wordmark />
         </Link>
-        <GoogleSignInButton className={cn(BRAND_CTA, "h-8.5 px-3.5")} />
+        <nav className="flex items-center gap-5">
+          <Link
+            className={cn(FADE_LINK, "text-label text-muted-foreground")}
+            to="/privacy"
+          >
+            Privacy
+          </Link>
+          <Link
+            className={cn(FADE_LINK, "text-label text-muted-foreground")}
+            to="/terms"
+          >
+            Terms
+          </Link>
+          <GoogleSignInButton className={cn(BRAND_CTA, "h-8.5 px-3.5")} />
+        </nav>
       </div>
     </header>
   );
