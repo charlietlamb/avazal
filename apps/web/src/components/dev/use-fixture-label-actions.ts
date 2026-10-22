@@ -7,7 +7,6 @@ import {
 } from "@avazal/schema/mail-ai";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { INVESTORS_PREVIEW } from "@/components/dev/label-fixtures";
 import type {
   LabelEditTarget,
   LabelSettingsActions,
@@ -62,7 +61,6 @@ export function useFixtureLabelActions(initial: readonly SmartLabel[]): {
           to: ".",
           search: (prev) => ({ ...prev, edit: target ?? undefined }),
         }),
-      preview: () => settle(INVESTORS_PREVIEW),
       remove: (labelId) => {
         setLabels((current) => current.filter((label) => label.id !== labelId));
         return settle(undefined);

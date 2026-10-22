@@ -19,7 +19,7 @@ export function RouteError({ error, reset }: ErrorComponentProps) {
             Try again
           </Button>
           <Button
-            onClick={() => window.location.assign("/inbox")}
+            onClick={() => window.location.assign("/")}
             size="mail"
             variant="line"
           >

@@ -1,5 +1,5 @@
 import type { DomainHealth } from "@avazal/schema/deliverability";
-import { DomainHeader } from "@/components/settings/sending-health/domain-header";
+import { DomainCard } from "@/components/settings/sending-health/domain-card";
 import { HealthGroupList } from "@/components/settings/sending-health/health-group-list";
 import { PostmasterGroup } from "@/components/settings/sending-health/postmaster-group";
 import { WarmUpGroup } from "@/components/settings/sending-health/warm-up-group";
@@ -10,7 +10,6 @@ export function DomainHealthBlock({
   failed,
   health,
   onPostmaster,
-  onRecheck,
   onWarmUp,
   postmasterBusy,
   postmasterFailed,
@@ -20,20 +19,14 @@ export function DomainHealthBlock({
   readonly failed: boolean;
   readonly health: DomainHealth;
   readonly onPostmaster: () => void;
-  readonly onRecheck: () => void;
   readonly onWarmUp: (enabled: boolean) => void;
   readonly postmasterBusy: boolean;
   readonly postmasterFailed: boolean;
   readonly warmUpBusy: boolean;
 }) {
   return (
-    <section aria-label={health.domain} className="flex flex-col gap-10">
-      <DomainHeader
-        checking={checking}
-        failed={failed}
-        health={health}
-        onRecheck={onRecheck}
-      />
+    <section aria-label={health.domain} className="flex flex-col gap-4">
+      <DomainCard checking={checking} failed={failed} health={health} />
       {HEALTH_GROUPS.map((group) => (
         <HealthGroupList group={group} health={health} key={group.title} />
       ))}

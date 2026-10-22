@@ -1,29 +1,28 @@
 import type { InboxPage } from "@avazal/schema/mail";
 import { Sidebar } from "@avazal/ui/components/ui/sidebar";
 import { SidebarMenu } from "@avazal/ui/components/ui/sidebar-menu";
-import {
-  CalendarBlankIcon,
-  ClockIcon,
-  NotepadIcon,
-  ShieldCheckIcon,
-  TrayIcon,
-} from "@phosphor-icons/react";
-import { useQuery } from "@tanstack/react-query";
+import { ShieldCheckIcon } from "@phosphor-icons/react";
 import { memo } from "react";
-import { ComposeButton } from "@/components/mail/compose-button";
-import { LabelDot } from "@/components/mail/label-dot";
+import { KeyTiles } from "@/components/mail/key-tiles";
+import {
+  CalendarIcon,
+  ComposeIcon,
+  DraftsIcon,
+  InboxIcon,
+  ScheduledIcon,
+} from "@/components/mail/nav-icons";
 import { SidebarBrand } from "@/components/mail/sidebar-brand";
 import {
+  SidebarActionItem,
   SidebarLinkItem,
   SidebarNavItem,
 } from "@/components/mail/sidebar-nav-item";
+import { SidebarPeople } from "@/components/mail/sidebar-people";
 import {
   SidebarUser,
   type SidebarUserInfo,
 } from "@/components/mail/sidebar-user";
-import { TabDot } from "@/components/mail/tab-dot";
-import { PeopleSection } from "@/contacts/people-section";
-import { scheduledQuery } from "@/mail/mail-queries";
+import { keysFor } from "@/mail/keymap";
 import {
   isInFolder,
   isLabelView,
@@ -33,115 +32,101 @@ import {
   SCHEDULED_VIEW,
   viewKey,
 } from "@/mail/mail-view";
-import { TAB_ORDER, TABS } from "@/mail/tabs";
+import { useRunCommand } from "@/mail/use-run-command";
 
 interface MailSidebarProps {
   readonly calendar?: boolean;
+  readonly now: Date;
   readonly page: InboxPage | null;
   readonly user: SidebarUserInfo | null;
   readonly view: MailView | null;
 }
 
-const sidebarKey = ({ page, view }: MailSidebarProps) =>
+const sidebarKey = ({ calendar, now, page, view }: MailSidebarProps) =>
   JSON.stringify([
+    calendar,
+    now.getTime(),
     view === null ? null : viewKey(view),
-    page?.unreadCounts,
+    page?.counts.needs_reply,
     page?.drafts,
     page?.rescue,
-    page?.labels,
-    page?.labelUnreadCounts,
   ]);
+
+const inInbox = (view: MailView | null) =>
+  view !== null && (isTabView(view) || isLabelView(view));
 
 export const MailSidebar = memo(
   function MailSidebar({
     calendar = false,
+    now,
     page,
     user,
     view,
   }: MailSidebarProps) {
-    const unread = page?.unreadCounts;
-    const scheduled = useQuery(scheduledQuery()).data?.length;
+    const run = useRunCommand();
     return (
       <Sidebar className="p-0" collapsible="offcanvas" variant="inset">
-        <div className="flex h-full flex-col gap-4 px-2 pb-2.5">
+        <div className="flex h-full flex-col pt-2" data-design="sidebar">
           <SidebarBrand />
-          <ComposeButton />
-          <div className="-mx-2 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-2">
-            <SidebarMenu>
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+            <SidebarMenu className="gap-px px-2 pt-1.5 pb-2.5">
+              <SidebarActionItem
+                design="nav-compose"
+                label="New email"
+                marker={<ComposeIcon />}
+                onClick={() => run("compose.open")}
+                trailing={
+                  <KeyTiles keys={[keysFor("compose.open")]} variant="muted" />
+                }
+              />
               <SidebarNavItem
-                active={view !== null && isTabView(view)}
-                count={unread?.needs_reply || undefined}
-                countTone="muted"
-                go={{ tab: "needs_reply" }}
+                active={inInbox(view)}
+                count={page?.counts.needs_reply || undefined}
+                design="nav-inbox"
+                go={{ tab: "all" }}
                 label="Inbox"
-                marker={<TrayIcon />}
+                marker={<InboxIcon />}
+              />
+              <SidebarLinkItem
+                active={calendar}
+                design="nav-calendar"
+                label="Calendar"
+                marker={<CalendarIcon />}
+                to="/calendar"
               />
               <SidebarNavItem
                 active={view !== null && isInFolder(view, "drafts")}
                 count={page?.drafts || undefined}
-                countTone="brand"
+                design="nav-drafts"
                 go={{ folder: "drafts" }}
                 label="Drafts"
-                marker={<NotepadIcon />}
+                marker={<DraftsIcon />}
               />
               <SidebarNavItem
                 active={view !== null && isScheduledView(view)}
-                count={scheduled || undefined}
-                countTone="muted"
+                count={undefined}
+                design="nav-scheduled"
                 go={SCHEDULED_VIEW}
                 label="Scheduled"
-                marker={<ClockIcon />}
+                marker={<ScheduledIcon />}
               />
-              <SidebarLinkItem
-                active={calendar}
-                label="Calendar"
-                marker={<CalendarBlankIcon />}
-                to="/calendar"
-              />
-            </SidebarMenu>
-            <div className="flex flex-col gap-px">
-              <p className="px-2 pb-1.5 text-ink-faint text-xs leading-4">
-                Views
-              </p>
-              <SidebarMenu>
-                {TAB_ORDER.map((tab) => (
-                  <SidebarNavItem
-                    count={unread?.[tab] || undefined}
-                    go={{ tab }}
-                    key={tab}
-                    label={TABS[tab].label}
-                    marker={<TabDot tab={tab} />}
-                  />
-                ))}
-                {page?.labels.map((label) => (
-                  <SidebarNavItem
-                    active={
-                      view !== null &&
-                      isLabelView(view) &&
-                      view.label === label.id
-                    }
-                    count={page.labelUnreadCounts[label.id] || undefined}
-                    go={{ label: label.id }}
-                    key={label.id}
-                    label={label.name}
-                    marker={<LabelDot color={label.color} />}
-                  />
-                ))}
-              </SidebarMenu>
-            </div>
-            {page?.rescue ? (
-              <SidebarMenu>
+              {page?.rescue ? (
                 <SidebarNavItem
                   active={view !== null && isInFolder(view, "rescue")}
                   count={page.rescue}
-                  countTone="muted"
+                  design="nav-rescue"
                   go={{ folder: "rescue" }}
                   label="Possibly not spam"
-                  marker={<ShieldCheckIcon />}
+                  marker={<ShieldCheckIcon weight="fill" />}
                 />
-              </SidebarMenu>
-            ) : null}
-            {page ? <PeopleSection /> : null}
+              ) : null}
+            </SidebarMenu>
+            {page === null ? null : (
+              <>
+                <div className="mx-4 h-px shrink-0 bg-border-subtle" />
+                <SidebarPeople now={now} />
+              </>
+            )}
           </div>
           <SidebarUser active={view === null && !calendar} user={user} />
         </div>
@@ -149,7 +134,5 @@ export const MailSidebar = memo(
     );
   },
   (previous, next) =>
-    previous.user === next.user &&
-    previous.calendar === next.calendar &&
-    sidebarKey(previous) === sidebarKey(next)
+    previous.user === next.user && sidebarKey(previous) === sidebarKey(next)
 );

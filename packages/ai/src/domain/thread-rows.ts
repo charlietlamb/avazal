@@ -1,5 +1,6 @@
 import type {
   Folder,
+  InboxTab,
   SenderOverride,
   SmartLabelId,
   StoredTab,
@@ -75,7 +76,7 @@ export interface InboxView {
   readonly folder: Folder | undefined;
   readonly label: SmartLabelId | undefined;
   readonly limit: number;
-  readonly tab: Tab;
+  readonly tab: InboxTab;
 }
 
 export interface InboxRows {
@@ -103,9 +104,10 @@ const inView = (view: InboxView) => (row: ThreadRow) => {
   if (view.folder === "drafts") {
     return hasOpenDraft(row);
   }
-  return view.label === undefined
-    ? row.tab === view.tab
-    : row.labels.includes(view.label);
+  if (view.label !== undefined) {
+    return row.labels.includes(view.label);
+  }
+  return view.tab === "all" || row.tab === view.tab;
 };
 
 export const inboxRows = (

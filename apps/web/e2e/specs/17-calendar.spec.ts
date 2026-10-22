@@ -118,7 +118,7 @@ let standup: { readonly id: string };
 
 const openCalendar = async (target: Page, week?: string) => {
   await target.goto(
-    week === undefined ? "/calendar" : `/calendar?week=${week}`
+    week === undefined ? "/calendar" : `/calendar?date=${week}`
   );
   await expect(target.locator("[data-week-view]")).toBeVisible();
 };
@@ -247,6 +247,8 @@ test("lane 3: hiding a calendar hides its events", async () => {
 test("lane 4: a thread that mentions Thursday shows Thursday with the all-day OOO chip", async () => {
   await page.goto("/inbox?tab=needs_reply");
   await threadRow(page, ASK).click();
+  await expect(page.locator("article h1")).toContainText(ASK);
+  await page.getByRole("button", { name: "Side pane" }).click();
   const pane = page.locator("[data-day-pane]");
   await expect(pane).toBeVisible();
   await expect(pane).toContainText("Thursday");
@@ -300,9 +302,9 @@ test("lane 10: loading and paging the week shifts nothing", async () => {
   await openCalendar(page);
   await expect(block(page, "Standup")).toBeVisible();
   await settle(page);
-  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Next week" }).click();
   await settle(page);
-  await page.getByRole("button", { name: "Previous" }).click();
+  await page.getByRole("button", { name: "Previous week" }).click();
   await expect(block(page, "Standup")).toBeVisible();
   await settle(page);
   const shifts = await takeShifts(page);

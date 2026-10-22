@@ -14,8 +14,20 @@ import {
 
 export interface DraftHandle {
   readonly canSend: () => boolean;
+  readonly discard: () => void;
+  readonly fillGap: (value: string) => void;
   readonly focus: () => void;
+  readonly gapPending: () => boolean;
+  readonly nextGap: () => void;
+  readonly schedule: (at: Date) => void;
   readonly send: () => void;
+  readonly write: (text: string) => void;
+}
+
+export interface ScheduledHandle {
+  readonly cancel: () => void;
+  readonly reschedule: (at: Date) => void;
+  readonly sendNow: () => void;
 }
 
 export interface MailUiStore {
@@ -48,6 +60,7 @@ export const createMailUiStore = (): MailUiStore => {
 
 export const MailUiContext = createContext<{
   readonly editor: RefObject<DraftHandle | null>;
+  readonly scheduled: RefObject<ScheduledHandle | null>;
   readonly store: MailUiStore;
 } | null>(null);
 
@@ -69,6 +82,10 @@ export function useMailUiDispatch() {
 
 export function useDraftEditor() {
   return useMailUiContext().editor;
+}
+
+export function useScheduledHandle() {
+  return useMailUiContext().scheduled;
 }
 
 export function useMailUiSelect<A>(select: (state: MailUiState) => A): A {

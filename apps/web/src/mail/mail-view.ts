@@ -1,14 +1,14 @@
 import type {
   Folder,
+  InboxTab,
   SmartLabel,
   SmartLabelId,
-  Tab,
 } from "@avazal/schema/mail-ai";
 import { FOLDERS } from "@/mail/folders";
-import { TABS } from "@/mail/tabs";
+import { INBOX_TABS } from "@/mail/tabs";
 
 export interface TabView {
-  readonly tab: Tab;
+  readonly tab: InboxTab;
 }
 
 export interface LabelView {
@@ -44,7 +44,7 @@ interface ViewCases<A> {
   readonly folder: (folder: Folder) => A;
   readonly label: (label: SmartLabelId) => A;
   readonly scheduled: () => A;
-  readonly tab: (tab: Tab) => A;
+  readonly tab: (tab: InboxTab) => A;
 }
 
 export const matchView = <A>(view: MailView, cases: ViewCases<A>): A => {
@@ -70,7 +70,7 @@ export const viewLabel = (
 
 export const viewTitle = (view: MailView, label: SmartLabel | null) =>
   matchView(view, {
-    tab: (tab) => TABS[tab].label,
+    tab: (tab) => INBOX_TABS[tab].label,
     label: () => label?.name ?? "Label",
     folder: (folder) => FOLDERS[folder].label,
     scheduled: () => "Scheduled",
@@ -78,7 +78,7 @@ export const viewTitle = (view: MailView, label: SmartLabel | null) =>
 
 export const viewEmpty = (view: MailView, label: SmartLabel | null) =>
   matchView(view, {
-    tab: (tab) => TABS[tab].empty,
+    tab: (tab) => INBOX_TABS[tab].empty,
     label: () =>
       label ? `Nothing labeled ${label.name} yet` : "This label is gone",
     folder: (folder) => FOLDERS[folder].empty,

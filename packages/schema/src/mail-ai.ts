@@ -13,6 +13,9 @@ export type Probability = typeof Probability.Type;
 export const Tab = Schema.Literal("needs_reply", "waiting", "updates", "other");
 export type Tab = typeof Tab.Type;
 
+export const InboxTab = Schema.Literal("all", ...Tab.literals);
+export type InboxTab = typeof InboxTab.Type;
+
 export const StoredTab = Schema.Literal("needs_reply", "updates", "other");
 export type StoredTab = typeof StoredTab.Type;
 
@@ -110,6 +113,7 @@ export const ThreadAction = Schema.Literal(
   "markRead",
   "markUnread",
   "archive",
+  "unarchive",
   "notSpam"
 );
 export type ThreadAction = typeof ThreadAction.Type;
@@ -144,6 +148,17 @@ const GAP_TOKEN = /\{\{gap:(\d+)\}\}/g;
 
 export const gapTokenIds = (body: string): readonly number[] =>
   [...body.matchAll(GAP_TOKEN)].map((match) => Number(match[1]));
+
+const GREETING = /^(hi|hey|hello|dear)\b[^.!?]*,$/i;
+const PREVIEW_LENGTH = 120;
+
+export const draftPreview = (body: string) =>
+  (
+    body
+      .split("\n")
+      .map((line) => line.replace(GAP_TOKEN, "…").trim())
+      .find((line) => line.length > 0 && !GREETING.test(line)) ?? ""
+  ).slice(0, PREVIEW_LENGTH);
 
 const gapsMatchTokens = (draft: {
   readonly body: string;
@@ -201,6 +216,7 @@ export const ThreadDraftSummary = Schema.Struct({
   id: DraftId,
   status: DraftStatusTag,
   gaps: Schema.Number,
+  preview: Schema.optionalWith(Schema.String, { default: () => "" }),
 });
 export type ThreadDraftSummary = typeof ThreadDraftSummary.Type;
 

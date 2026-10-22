@@ -1,87 +1,53 @@
-import type { ThreadDetail } from "@avazal/schema/mail-ai";
-import { Button } from "@avazal/ui/components/button";
-import { useMutation } from "@tanstack/react-query";
+import { cn } from "@avazal/ui/lib/utils";
 import { AttachButton } from "@/components/mail/attach-button";
 import { SendButton } from "@/components/mail/send-button";
-import { SendLaterButton } from "@/components/mail/send-later-button";
-import { INLINE_ERRORS } from "@/errors/error-policy";
-import { useMailActions } from "@/mail/mail-actions";
 
-const footerNote = (
-  reason: string | null,
-  sendFailed: boolean,
-  regenerationFailed: boolean
-) => {
-  if (sendFailed) {
-    return "Couldn't send. Try again.";
-  }
-  if (reason === null && regenerationFailed) {
-    return "Couldn't regenerate. Your draft is unchanged.";
-  }
-  return reason;
-};
+const NOTE = "min-w-0 flex-1 truncate text-xs leading-4";
 
 export function DraftFooter({
-  detail,
+  blocked,
+  compact,
+  note,
   onAttach,
-  onRegenerate,
-  onSchedule,
   onSend,
-  reason,
-  regenerationFailed,
-  sendFailed,
+  recipients,
   sending,
   stale,
 }: {
-  readonly detail: ThreadDetail;
+  readonly blocked: boolean;
+  readonly compact: boolean;
+  readonly note: string | null;
   readonly onAttach: (files: readonly File[]) => void;
-  readonly onRegenerate: () => void;
-  readonly onSchedule: (at: Date) => void;
   readonly onSend: () => void;
-  readonly reason: string | null;
-  readonly regenerationFailed: boolean;
-  readonly sendFailed: boolean;
+  readonly recipients: string;
   readonly sending: boolean;
   readonly stale: boolean;
 }) {
-  const { drafts } = useMailActions();
-  const discard = useMutation({
-    mutationFn: drafts.discard,
-    meta: INLINE_ERRORS,
-  });
-  const draftId = detail.draft?.id;
-  const note = discard.isError
-    ? "Couldn't discard. Try again."
-    : footerNote(reason, sendFailed, regenerationFailed);
+  if (compact) {
+    return (
+      <div className="flex items-center gap-1 pr-2 pb-2 pl-3.5">
+        <p aria-live="polite" className={cn(NOTE, "text-ink-faint")}>
+          {note ?? recipients}
+        </p>
+        <AttachButton onFiles={onAttach} />
+        <SendButton
+          disabled={stale || blocked}
+          onSend={onSend}
+          sending={sending}
+        />
+      </div>
+    );
+  }
   return (
-    <div className="flex items-center gap-1.5 px-2.5 pb-2.5">
-      <SendButton disabled={stale} onSend={onSend} sending={sending} />
-      <SendLaterButton disabled={stale || sending} onSchedule={onSchedule} />
-      <p
-        aria-live="polite"
-        className="min-w-0 flex-1 truncate pl-1.5 text-[13px] text-ink-muted leading-4"
-      >
+    <div className="flex items-center gap-2 px-3.5 pb-3.5">
+      <SendButton
+        disabled={stale || blocked}
+        onSend={onSend}
+        sending={sending}
+      />
+      <p aria-live="polite" className={cn(NOTE, "text-ink-muted")}>
         {note}
       </p>
-      {stale ? null : <AttachButton onFiles={onAttach} />}
-      {stale ? null : (
-        <Button
-          disabled={sending}
-          onClick={onRegenerate}
-          size="mail-sm"
-          variant="quiet"
-        >
-          Regenerate
-        </Button>
-      )}
-      <Button
-        disabled={sending || discard.isPending || !draftId}
-        onClick={() => draftId && discard.mutate(draftId)}
-        size="mail-sm"
-        variant="quiet"
-      >
-        Discard
-      </Button>
     </div>
   );
 }

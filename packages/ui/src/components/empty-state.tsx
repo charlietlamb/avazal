@@ -12,7 +12,7 @@ export function EmptyState({
   return (
     <div className="flex flex-col items-center gap-3 rounded-lg border border-border border-dashed px-6 py-10 text-center">
       <div className="flex flex-col items-center gap-1">
-        <p className="font-medium text-[13px] text-ink leading-5">{title}</p>
+        <p className="font-medium text-ink text-label leading-5">{title}</p>
         {description ? (
           <p className="max-w-xs text-pretty text-ink-muted text-xs leading-4">
             {description}

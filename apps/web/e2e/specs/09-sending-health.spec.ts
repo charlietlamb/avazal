@@ -31,6 +31,8 @@ test("Connected accounts offers DKIM setup once and remembers Not now", async ({
   await card.getByRole("button", { name: "Not now" }).click();
   await expect(card).toHaveCount(0);
   await page.reload();
-  await expect(page.getByText("charlie@avazal.test")).toBeVisible();
+  await expect(
+    page.getByRole("main").getByText("charlie@avazal.test")
+  ).toBeVisible();
   await expect(card).toHaveCount(0);
 });

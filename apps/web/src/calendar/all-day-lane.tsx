@@ -22,7 +22,7 @@ export function AllDayLane({
         .filter((event) => allDayOn(event, day))
         .map((event) => (
           <span
-            className="truncate rounded-sm border border-hairline bg-selected px-1.5 font-medium text-[11px] text-ink-body leading-[18px]"
+            className="truncate rounded-sm border border-hairline bg-selected px-1.5 font-medium text-2xs text-ink-body leading-4.5"
             data-all-day={event.title}
             key={event.id}
           >

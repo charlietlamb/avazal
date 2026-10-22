@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { Client } from "pg";
-import { openTab } from "../support";
+import { openTab, sendButton } from "../support";
 
 const MB = 1024 * 1024;
 const BUCKET_PUT = /\/org\/[^/]+\/att_[0-9a-z]+\?/;
@@ -59,7 +59,7 @@ test("attaches with progress, removes, blocks an oversized file, and sends the a
   const to = page.getByLabel("To", { exact: true });
   await to.fill("sam@avazal.com");
   await to.press("Enter");
-  await page.getByPlaceholder("What's this about?").fill(subject);
+  await page.getByPlaceholder("Add a subject").fill(subject);
   await page.getByRole("textbox", { name: "Message" }).fill("Deck attached.");
   const files = page.locator("input[type=file]");
   const chips = page.getByRole("list", { name: "Attachments" });
@@ -101,7 +101,7 @@ test("attaches with progress, removes, blocks an oversized file, and sends the a
   await page.getByRole("button", { name: "Remove walkthrough.mov" }).click();
   await expect(video).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await sendButton(page).click();
   await expect(page.getByText("Sent to sam")).toBeVisible({ timeout: 20_000 });
   await expect
     .poll(() => sentRows(subject), { timeout: 20_000 })

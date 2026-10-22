@@ -1,6 +1,5 @@
 import { LabelLimitReached, LabelNameTaken } from "@avazal/schema/mail";
 import {
-  LabelPreview,
   SmartLabel,
   type SmartLabelId,
   type SmartLabelInput,
@@ -12,7 +11,6 @@ const LABELS_PATH = "/v1/mail/labels";
 
 const decodeLabels = Schema.decodeUnknownSync(Schema.Array(SmartLabel));
 const decodeLabel = Schema.decodeUnknownSync(SmartLabel);
-const decodePreview = Schema.decodeUnknownSync(LabelPreview);
 
 const labelPath = (labelId: SmartLabelId) =>
   `${LABELS_PATH}/${encodeURIComponent(labelId)}`;
@@ -46,14 +44,6 @@ export const updateLabel = (labelId: SmartLabelId, input: SmartLabelInput) =>
 
 export const deleteLabel = async (labelId: SmartLabelId) => {
   await request(labelPath(labelId), { method: "DELETE" });
-};
-
-export const previewLabel = async (input: SmartLabelInput) => {
-  const response = await request(
-    `${LABELS_PATH}/preview`,
-    jsonBody("POST", input)
-  );
-  return decodePreview(await response.json());
 };
 
 export const putThreadLabel = async (

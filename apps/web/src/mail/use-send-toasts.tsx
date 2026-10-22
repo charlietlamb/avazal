@@ -1,6 +1,5 @@
 import type { OutboxId } from "@avazal/schema/outbox";
 import { browserTimeZone } from "@avazal/schema/zoned-time";
-import { dismissNotice, notifyCustom } from "@avazal/ui/lib/notify";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useRef } from "react";
 import { SendToast } from "@/components/mail/send-toast";
@@ -11,7 +10,8 @@ import { refreshMail } from "@/mail/mail-queries";
 import type { UndoSend } from "@/mail/mail-state";
 import { SCHEDULED_VIEW } from "@/mail/mail-view";
 import { cancelSend, sendNow } from "@/mail/outbox-api";
-import { latestUndoable, type TrackedSend } from "@/mail/send-phase";
+import { panelToasts, panelUndo } from "@/mail/panel-toasts";
+import type { TrackedSend } from "@/mail/send-phase";
 import { type SendToastAction, sendToastView } from "@/mail/send-toast-view";
 import { type SendSnapshot, sendTracker } from "@/mail/send-tracker";
 import { useReopenDraft } from "@/mail/use-reopen-draft";
@@ -53,7 +53,7 @@ export function useSendToasts(): UndoSend {
   };
 
   const act = (send: TrackedSend, action: SendToastAction) => {
-    dismissNotice(send.outboxId);
+    panelToasts.dismiss(send.outboxId);
     if (action === "reconnect") {
       startGmailConnect();
       return;
@@ -79,25 +79,33 @@ export function useSendToasts(): UndoSend {
       const presented = shown.current.get(send.outboxId);
       if (view === null) {
         if (presented !== undefined) {
-          dismissNotice(send.outboxId);
+          panelToasts.dismiss(send.outboxId);
           shown.current.delete(send.outboxId);
         }
       } else if (presented !== view.key) {
         shown.current.set(send.outboxId, view.key);
-        notifyCustom(
-          send.outboxId,
-          () => (
-            <SendToast
-              onAction={(action) => act(send, action)}
-              onSendNow={() => {
-                if (!sendNowMutation.isPending) {
-                  sendNowMutation.mutate(send.outboxId);
+        panelToasts.show(
+          {
+            id: send.outboxId,
+            render: () => (
+              <SendToast
+                onAction={(action) => act(send, action)}
+                onSendNow={() => {
+                  if (!sendNowMutation.isPending) {
+                    sendNowMutation.mutate(send.outboxId);
+                  }
+                }}
+                onUndo={() => undoSend(send.outboxId)}
+                view={view}
+              />
+            ),
+            undo: view.undoable
+              ? {
+                  run: () => undoSend(send.outboxId),
+                  until: send.undoUntil.getTime(),
                 }
-              }}
-              onUndo={() => undoSend(send.outboxId)}
-              view={view}
-            />
-          ),
+              : null,
+          },
           view.duration
         );
       }
@@ -109,17 +117,5 @@ export function useSendToasts(): UndoSend {
     []
   );
 
-  return {
-    available: () =>
-      latestUndoable(sendTracker.snapshot().values(), Date.now()) !== undefined,
-    run: () => {
-      const latest = latestUndoable(
-        sendTracker.snapshot().values(),
-        Date.now()
-      );
-      if (latest) {
-        undoSend(latest.outboxId);
-      }
-    },
-  };
+  return panelUndo;
 }

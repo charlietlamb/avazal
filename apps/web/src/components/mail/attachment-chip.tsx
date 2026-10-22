@@ -10,7 +10,7 @@ function ChipDetail({ chip }: { readonly chip: Chip }) {
   switch (chip.state._tag) {
     case "Uploading":
       return (
-        <span className="mt-1.5 block h-[3px] overflow-hidden rounded-full bg-selected">
+        <span className="mt-1.5 block h-0.75 overflow-hidden rounded-full bg-selected">
           <span
             className="block h-full origin-left rounded-full bg-brand transition-transform duration-150 ease-out motion-reduce:transition-none"
             style={{ transform: `scaleX(${chip.state.progress})` }}
@@ -43,7 +43,7 @@ export function AttachmentChip({
   return (
     <li
       className={cn(
-        "flex h-11 w-[212px] shrink-0 items-center gap-2.5 rounded-lg border bg-panel pr-2 pl-2.5",
+        "flex h-11 w-53 shrink-0 items-center gap-2.5 rounded-lg border bg-panel pr-2 pl-2.5",
         failed ? "border-destructive/40 bg-destructive/5" : "border-border"
       )}
     >
@@ -54,7 +54,7 @@ export function AttachmentChip({
         <span className="flex items-baseline gap-2">
           <span
             className={cn(
-              "min-w-0 flex-1 truncate text-[13px] leading-4",
+              "min-w-0 flex-1 truncate text-label leading-4",
               failed ? "text-destructive" : "text-ink"
             )}
             title={chip.filename}

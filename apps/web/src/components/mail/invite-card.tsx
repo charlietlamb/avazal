@@ -17,7 +17,7 @@ export function InviteCard({
   return (
     <ThreadBar>
       <section aria-label="Meeting invite" className="min-w-0">
-        <p aria-live="polite" className="text-[13px] text-ink-body leading-4">
+        <p aria-live="polite" className="text-ink-body text-label leading-4">
           {invite.sent
             ? `Invite sent for ${label}`
             : `${firstName(acceptance.by)} picked ${label}`}

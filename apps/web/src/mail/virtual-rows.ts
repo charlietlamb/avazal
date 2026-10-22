@@ -1,4 +1,3 @@
-export const ROW_HEIGHT = 76;
 const OVERSCAN_ROWS = 8;
 const INITIAL_ROWS = 24;
 
@@ -8,23 +7,44 @@ export interface RowWindow {
 }
 
 export interface Viewport {
-  readonly count: number;
   readonly height: number;
   readonly offset: number;
   readonly scrollTop: number;
 }
 
+export const rowOffsets = (heights: readonly number[]): readonly number[] =>
+  heights.reduce<number[]>(
+    (offsets, height, index) => {
+      offsets.push((offsets[index] ?? 0) + height);
+      return offsets;
+    },
+    [0]
+  );
+
 const clamp = (value: number, max: number) => Math.min(Math.max(value, 0), max);
 
-export const visibleRows = ({
-  count,
-  offset,
-  scrollTop,
-  height,
-}: Viewport): RowWindow => {
+const rowAt = (offsets: readonly number[], position: number) => {
+  let low = 0;
+  let high = offsets.length - 1;
+  while (low < high) {
+    const middle = Math.ceil((low + high) / 2);
+    if ((offsets[middle] ?? 0) <= position) {
+      low = middle;
+    } else {
+      high = middle - 1;
+    }
+  }
+  return low;
+};
+
+export const visibleRows = (
+  offsets: readonly number[],
+  { offset, scrollTop, height }: Viewport
+): RowWindow => {
+  const count = offsets.length - 1;
   const top = scrollTop - offset;
-  const first = Math.floor(top / ROW_HEIGHT);
-  const last = Math.ceil((top + height) / ROW_HEIGHT);
+  const first = rowAt(offsets, top);
+  const last = rowAt(offsets, top + height) + 1;
   return {
     start: clamp(first - OVERSCAN_ROWS, count),
     end: clamp(last + OVERSCAN_ROWS, count),
@@ -37,11 +57,12 @@ export const initialRows = (count: number): RowWindow => ({
 });
 
 export const scrollToReveal = (
+  offsets: readonly number[],
   index: number,
-  { offset, scrollTop, height }: Omit<Viewport, "count">
+  { offset, scrollTop, height }: Viewport
 ): number => {
-  const top = offset + index * ROW_HEIGHT;
-  const bottom = top + ROW_HEIGHT;
+  const top = offset + (offsets[index] ?? 0);
+  const bottom = offset + (offsets[index + 1] ?? offsets[index] ?? 0);
   if (top < scrollTop) {
     return top;
   }

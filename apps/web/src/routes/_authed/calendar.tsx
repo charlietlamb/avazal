@@ -1,31 +1,29 @@
 import { browserTimeZone } from "@avazal/schema/zoned-time";
 import { createFileRoute } from "@tanstack/react-router";
-import { localDateFromKey, localToday } from "@/calendar/calendar-layout";
+import { localToday } from "@/calendar/calendar-layout";
 import { CalendarPage } from "@/calendar/calendar-page";
+import {
+  calendarPlace,
+  placeSearch,
+  validateCalendarSearch,
+} from "@/calendar/calendar-search";
 
 export const Route = createFileRoute("/_authed/calendar")({
   ssr: false,
-  validateSearch: (search: {
-    readonly week?: unknown;
-  }): { readonly week?: string } =>
-    typeof search.week === "string" && localDateFromKey(search.week)
-      ? { week: search.week }
-      : {},
+  validateSearch: validateCalendarSearch,
   component: CalendarRoute,
 });
 
 function CalendarRoute() {
-  const { week } = Route.useSearch();
+  const search = Route.useSearch();
   const navigate = Route.useNavigate();
+  const today = localToday(new Date(), browserTimeZone());
+  const place = calendarPlace(search, today);
   return (
     <CalendarPage
-      onWeek={(next) =>
-        navigate({ search: next === undefined ? {} : { week: next } })
-      }
-      start={
-        (week === undefined ? undefined : localDateFromKey(week)) ??
-        localToday(new Date(), browserTimeZone())
-      }
+      date={place.date}
+      onPlace={(next) => navigate({ search: placeSearch(next, today) })}
+      view={place.view}
     />
   );
 }

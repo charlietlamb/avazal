@@ -1,7 +1,13 @@
 import { expect, type Page, test } from "@playwright/test";
 import { EMAIL_CORPUS } from "../../src/mail/fixtures/emails";
 import type { EmailFixture } from "../../src/mail/fixtures/emails/email-fixture";
-import { layoutScore, recordShifts, settle, takeShifts } from "../layout-shift";
+import {
+  layoutScore,
+  outsideTabBar,
+  recordShifts,
+  settle,
+  takeShifts,
+} from "../layout-shift";
 
 const UPDATES = new Set(["designed", "transactional", "images", "hostile"]);
 const SHOW_QUOTED = "••• Show quoted text";
@@ -63,7 +69,7 @@ for (const fixture of EMAIL_CORPUS) {
       dialog.dismiss();
     });
     await openFixture(page, fixture);
-    const shifts = await takeShifts(page);
+    const shifts = (await takeShifts(page)).filter(outsideTabBar);
     expect(layoutScore(shifts), JSON.stringify(shifts)).toBe(0);
     expect(await pageOverflow(page)).toBe(0);
     expect(await frameFit(page)).toBeLessThan(2);

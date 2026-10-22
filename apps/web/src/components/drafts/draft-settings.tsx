@@ -1,12 +1,16 @@
-import { DraftsToggle } from "@/components/drafts/drafts-toggle";
-import { InstructionsForm } from "@/components/drafts/instructions-form";
-import { SettingsList } from "@/components/settings/settings-list";
+import type { AiSettings } from "@avazal/schema/mail-ai";
+import { DraftSettingsCard } from "@/components/drafts/draft-settings-card";
+import { DraftSettingsEditor } from "@/components/drafts/draft-settings-editor";
+import { DraftSettingsFrame } from "@/components/drafts/draft-settings-frame";
 import { SettingsQueryState } from "@/components/settings/settings-query-state";
-import { SettingsSection } from "@/components/settings/settings-section";
 import type {
   DraftSettingsActions,
   DraftSettingsState,
 } from "@/drafts/draft-settings-state";
+
+const PLACEHOLDER: AiSettings = { draftsEnabled: false, instructions: "" };
+
+const ignore = () => undefined;
 
 export function DraftSettings({
   actions,
@@ -15,26 +19,33 @@ export function DraftSettings({
   readonly actions: DraftSettingsActions;
   readonly state: DraftSettingsState;
 }) {
+  if (state.status === "ready") {
+    return (
+      <DraftSettingsEditor settings={state.settings} update={actions.update} />
+    );
+  }
   return (
-    <SettingsSection
-      description="Avazal can write a reply for each email that needs one, in your voice. Gaps mark anything only you know, like a date or a price."
-      section="drafts"
-    >
+    <DraftSettingsFrame dirty={false} saving={false}>
       <SettingsQueryState
         noun="your draft settings"
+        placeholder={
+          <DraftSettingsCard
+            failed={false}
+            instructions=""
+            onInstructionsChange={ignore}
+            onSubmit={ignore}
+            settings={PLACEHOLDER}
+            update={() => Promise.resolve(PLACEHOLDER)}
+          />
+        }
         query={{
-          data: state.status === "ready" ? state.settings : undefined,
+          data: undefined,
           error: state.status === "error" ? state.error : null,
           refetch: actions.retry,
         }}
       >
-        {(settings) => (
-          <SettingsList>
-            <DraftsToggle settings={settings} update={actions.update} />
-            <InstructionsForm settings={settings} update={actions.update} />
-          </SettingsList>
-        )}
+        {ignore}
       </SettingsQueryState>
-    </SettingsSection>
+    </DraftSettingsFrame>
   );
 }

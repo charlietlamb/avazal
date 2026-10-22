@@ -14,7 +14,7 @@ const invitationQuery = (invitationId: string) =>
     meta: INLINE_ERRORS,
   });
 
-const goToInbox = () => window.location.assign("/inbox");
+const goToInbox = () => window.location.assign("/");
 
 export function useInvitation(invitationId: string) {
   const email = useSessionUser()?.email ?? null;

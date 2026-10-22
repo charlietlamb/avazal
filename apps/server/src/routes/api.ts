@@ -65,7 +65,11 @@ import { confirmMeeting, draftHolds, placeHolds } from "./scheduling/holds";
 import { suggestSlots } from "./scheduling/suggest";
 import { billingAccount } from "./settings/billing";
 import { listMailboxes, listSenders } from "./settings/mail";
-import { organizationSettings, setAutoJoin } from "./settings/organization";
+import {
+  organizationSettings,
+  refreshBrand,
+  setAutoJoin,
+} from "./settings/organization";
 import {
   getSchedulingPreferences,
   rememberTimeZone,
@@ -183,6 +187,7 @@ const OrganizationLive = HttpApiBuilder.group(
     handlers
       .handle("settings", organizationSettings)
       .handle("autoJoin", setAutoJoin)
+      .handle("refreshBrand", refreshBrand)
 );
 
 const SchedulingLive = HttpApiBuilder.group(

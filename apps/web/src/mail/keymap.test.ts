@@ -13,9 +13,12 @@ import {
 
 const LIST: KeyContext = {
   composing: false,
+  draftOpen: false,
+  gapPending: false,
   helpOpen: false,
   menuOpen: false,
   onControl: false,
+  scheduledOpen: false,
   sendable: false,
   threadOpen: false,
   typing: false,
@@ -51,7 +54,7 @@ describe("resolveKey", () => {
     ["Shift+?", LIST, "help.toggle"],
     ["Meta+,", LIST, "settings.open"],
     ["Meta+b", LIST, "sidebar.toggle"],
-    ["Meta+\\", THREAD, "list.toggle"],
+    ["Meta+\\", THREAD, "pane.toggle"],
     ["j", THREAD, "thread.next"],
     ["Escape", THREAD, "thread.close"],
     ["r", THREAD, "draft.focus"],
@@ -169,6 +172,63 @@ describe("resolveKey", () => {
   });
 });
 
+describe("draft and scheduled keys", () => {
+  const REVIEW: KeyContext = { ...DRAFT, draftOpen: true };
+  const IN_DRAFT: KeyContext = { ...REVIEW, typing: true };
+  const SCHEDULED: KeyContext = { ...LIST, scheduledOpen: true };
+
+  test("s schedules and mod+backspace discards a draft from outside it", () => {
+    expect([
+      command("s", REVIEW),
+      command("Meta+Backspace", REVIEW),
+      command("Control+Backspace", REVIEW),
+    ]).toEqual(["draft.schedule", "draft.discard", "draft.discard"]);
+  });
+
+  test("mod+backspace inside the draft keeps deleting text, and s types an s", () => {
+    expect([
+      command("Meta+Backspace", IN_DRAFT),
+      command("s", IN_DRAFT),
+    ]).toEqual(["none", "none"]);
+  });
+
+  test("s and mod+backspace need a draft", () => {
+    expect([command("s", THREAD), command("Meta+Backspace", THREAD)]).toEqual([
+      "none",
+      "none",
+    ]);
+  });
+
+  test("Tab moves to the next gap only while gaps are left in the draft", () => {
+    expect([
+      command("Tab", { ...IN_DRAFT, gapPending: true }),
+      command("Tab", IN_DRAFT),
+      command("Tab", { ...REVIEW, gapPending: true }),
+      command("Shift+Tab", { ...IN_DRAFT, gapPending: true }),
+    ]).toEqual(["draft.nextGap", "none", "none", "none"]);
+  });
+
+  test("a scheduled send takes the same keys for send now, reschedule and cancel", () => {
+    expect([
+      command("Meta+Enter", SCHEDULED),
+      command("s", SCHEDULED),
+      command("Meta+Backspace", SCHEDULED),
+      command("Escape", SCHEDULED),
+      command("s", { ...SCHEDULED, typing: true }),
+    ]).toEqual([
+      "scheduled.sendNow",
+      "scheduled.reschedule",
+      "scheduled.cancel",
+      "scheduled.close",
+      "none",
+    ]);
+  });
+
+  test("mod+enter still sends from inside a composer", () => {
+    expect(command("Meta+Enter", IN_DRAFT)).toBe("draft.send");
+  });
+});
+
 describe("go-to sequences", () => {
   test("g waits for the next key", () => {
     expect(resolveKey(press("g"), LIST)).toEqual({
@@ -253,7 +313,7 @@ describe("keyGlyphs", () => {
       ["mod+k", "g w", "shift+?", "mod+enter", "escape", "shift+u"].map(
         (keys) => keyGlyphs(keys, "⌘")
       )
-    ).toEqual([["⌘K"], ["G", "W"], ["?"], ["⌘↵"], ["esc"], ["⇧U"]]);
+    ).toEqual([["⌘K"], ["G", "W"], ["?"], ["⌘↵"], ["Esc"], ["⇧U"]]);
   });
 
   test("renders Ctrl on other platforms", () => {
@@ -302,6 +362,12 @@ describe("bindingsByGroup", () => {
       ["Close compose", "escape"],
       ["Compose", "c"],
       ["Send", "mod+enter"],
+      ["Schedule", "s"],
+      ["Discard draft", "mod+backspace"],
+      ["Fill the next gap", "tab"],
+      ["Send now", "mod+enter"],
+      ["Reschedule", "s"],
+      ["Cancel send", "mod+backspace"],
       ["Undo send", "z"],
     ]);
   });

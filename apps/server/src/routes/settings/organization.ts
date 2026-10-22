@@ -24,3 +24,13 @@ export const setAutoJoin = ({
     Effect.withSpan("OrganizationApi.autoJoin"),
     Effect.annotateLogs({ enabled: payload.enabled })
   );
+
+export const refreshBrand = () =>
+  Effect.gen(function* () {
+    return yield* (yield* OrganizationSettings).refreshBrand(
+      yield* CurrentSession
+    );
+  }).pipe(
+    Effect.catchTag("NotPermitted", () => new HttpApiError.Forbidden()),
+    Effect.withSpan("OrganizationApi.refreshBrand")
+  );

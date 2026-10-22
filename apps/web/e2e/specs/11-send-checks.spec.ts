@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { openTab } from "../support";
+import { openTab, sendButton } from "../support";
 
 const SENT_TIMEOUT = 20_000;
 
@@ -9,12 +9,11 @@ const compose = async (page: Page, to: string, subject: string) => {
   const field = page.getByLabel("To", { exact: true });
   await field.fill(to);
   await field.press("Enter");
-  await page.getByPlaceholder("What's this about?").fill(subject);
+  await page.getByPlaceholder("Add a subject").fill(subject);
   await page.getByRole("textbox", { name: "Message" }).fill("Quick note.");
 };
 
-const send = (page: Page) =>
-  page.getByRole("button", { name: "Send", exact: true }).click();
+const send = (page: Page) => sendButton(page).click();
 
 test("A subject that fakes a reply warns before Send, and one Send sends", async ({
   page,

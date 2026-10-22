@@ -1,50 +1,62 @@
-import { Button } from "@avazal/ui/components/button";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
-import { SignOutIcon } from "@phosphor-icons/react";
-import { ProfileDetails } from "@/components/settings/profile/profile-details";
-import { SettingsGroup } from "@/components/settings/settings-group";
-import { SettingsList } from "@/components/settings/settings-list";
-import { SettingsRow } from "@/components/settings/settings-row";
+import {
+  InlineTextFormElement,
+  InlineTextSave,
+} from "@/components/settings/inline-text-row";
+import {
+  ProfileDetails,
+  type ProfileUser,
+} from "@/components/settings/profile/profile-details";
 import { SettingsSection } from "@/components/settings/settings-section";
-import { startSignOut } from "@/errors/show-error-toast";
-import { authClient } from "@/lib/auth-client";
+import { authClient, unwrap } from "@/lib/auth-client";
+import { useInlineTextForm } from "@/settings/use-inline-text-form";
 
-const PLACEHOLDER_USER = {
+const FORM_ID = "profile-form";
+
+const PLACEHOLDER_USER: ProfileUser = {
   email: "you@example.com",
   emailVerified: true,
   image: null,
   name: "Your name",
 };
 
+function ProfileForm({
+  loading,
+  onSaved,
+  user,
+}: {
+  readonly loading: boolean;
+  readonly onSaved: () => unknown;
+  readonly user: ProfileUser;
+}) {
+  const { form, saveState } = useInlineTextForm({
+    onSave: (name) => unwrap(authClient.updateUser({ name })).then(onSaved),
+    value: user.name,
+  });
+  return (
+    <SettingsSection
+      actions={<InlineTextSave disabled={loading} form={form} id={FORM_ID} />}
+      description="How you appear in Avazal and how you sign in."
+      section="profile"
+    >
+      <InlineTextFormElement form={form} id={FORM_ID}>
+        <SkeletonScope loading={loading}>
+          <ProfileDetails form={form} saveState={saveState} user={user} />
+        </SkeletonScope>
+      </InlineTextFormElement>
+    </SettingsSection>
+  );
+}
+
 export function ProfileSection() {
   const session = authClient.useSession();
   const user = session.data?.user;
   return (
-    <SettingsSection
-      description="Your name and the email you sign in with."
-      section="profile"
-    >
-      {user ? (
-        <ProfileDetails onSaved={() => session.refetch()} user={user} />
-      ) : (
-        <SkeletonScope>
-          <ProfileDetails onSaved={() => undefined} user={PLACEHOLDER_USER} />
-        </SkeletonScope>
-      )}
-      <SettingsGroup title="Session">
-        <SettingsList>
-          <SettingsRow
-            action={
-              <Button onClick={startSignOut} size="mail" variant="line">
-                <SignOutIcon />
-                Sign out
-              </Button>
-            }
-            description="Sign out of this account. Other accounts in this browser stay signed in."
-            title="Sign out"
-          />
-        </SettingsList>
-      </SettingsGroup>
-    </SettingsSection>
+    <ProfileForm
+      key={user?.id ?? "loading"}
+      loading={user === undefined}
+      onSaved={() => session.refetch()}
+      user={user ?? PLACEHOLDER_USER}
+    />
   );
 }

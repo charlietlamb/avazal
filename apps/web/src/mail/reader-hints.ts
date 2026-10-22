@@ -1,0 +1,101 @@
+import type { Tab } from "@avazal/schema/mail-ai";
+import type { DraftState } from "@/mail/draft-view";
+import { type CommandId, keysFor } from "@/mail/keymap";
+
+export interface FooterHint {
+  readonly command: CommandId | null;
+  readonly keys: readonly string[];
+  readonly label: string;
+}
+
+export interface FooterHints {
+  readonly end: readonly FooterHint[];
+  readonly start: readonly FooterHint[];
+}
+
+export type ReaderMode =
+  | {
+      readonly kind: "thread";
+      readonly composing: boolean;
+      readonly draft: DraftState;
+      readonly inDrafts: boolean;
+      readonly tab: Tab;
+    }
+  | { readonly kind: "loading"; readonly tab: Tab }
+  | { readonly kind: "error" }
+  | { readonly kind: "scheduled" }
+  | { readonly kind: "compose" };
+
+const hint = (command: CommandId, label: string): FooterHint => ({
+  command,
+  keys: [keysFor(command)],
+  label,
+});
+
+const DONE = hint("thread.done", "Done");
+const REPLY = hint("draft.focus", "Reply");
+const FORWARD = hint("thread.forward", "Forward");
+const SEND = hint("draft.send", "Send");
+const SCHEDULE = hint("draft.schedule", "Schedule");
+const DISCARD = hint("draft.discard", "Discard");
+const FILL_GAP = hint("draft.nextGap", "Fill gap");
+const STEP: FooterHint = {
+  command: null,
+  keys: [keysFor("thread.prev"), keysFor("thread.next")],
+  label: "Previous / next",
+};
+const BACK = hint("thread.close", "Back");
+const CLOSE = hint("compose.close", "Close");
+const LEAVE = hint("draft.leave", "Close");
+
+const browsing = (start: readonly FooterHint[]): FooterHints => ({
+  start,
+  end: [STEP, BACK],
+});
+
+const noDraft = (tab: Tab) => {
+  if (tab === "updates" || tab === "other") {
+    return [DONE, FORWARD];
+  }
+  return [DONE, REPLY];
+};
+
+const threadHints = (
+  mode: Extract<ReaderMode, { kind: "thread" }>
+): FooterHints => {
+  if (mode.composing) {
+    return {
+      start: mode.draft === "gaps" ? [FILL_GAP] : [SEND],
+      end: [LEAVE],
+    };
+  }
+  if (mode.draft === "none" || mode.tab === "waiting") {
+    return browsing(noDraft(mode.tab));
+  }
+  const last = mode.inDrafts ? DISCARD : DONE;
+  return browsing(
+    mode.draft === "gaps" ? [FILL_GAP, last] : [SEND, SCHEDULE, last]
+  );
+};
+
+export const footerHints = (mode: ReaderMode): FooterHints => {
+  switch (mode.kind) {
+    case "compose":
+      return { start: [SEND], end: [CLOSE] };
+    case "scheduled":
+      return {
+        start: [
+          hint("scheduled.sendNow", "Send now"),
+          hint("scheduled.reschedule", "Reschedule"),
+          hint("scheduled.cancel", "Cancel send"),
+        ],
+        end: [STEP, hint("scheduled.close", "Back")],
+      };
+    case "error":
+      return browsing([DONE]);
+    case "loading":
+      return browsing(noDraft(mode.tab));
+    default:
+      return threadHints(mode);
+  }
+};

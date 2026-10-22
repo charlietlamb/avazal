@@ -18,7 +18,7 @@ export function SendTimeDialog({
   const { firstDay, form, lastDay } = useSendTimeForm({ onPick, timeZone });
   return (
     <BaseDialog
-      className="sm:max-w-[304px]"
+      className="sm:max-w-76"
       description={`Times are in ${timeZone.replaceAll("_", " ")}.`}
       onClose={onClose}
       open={open}

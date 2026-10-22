@@ -21,18 +21,18 @@ export function SettingsRow({
 }) {
   const Title = htmlFor ? "label" : "span";
   return (
-    <div className="flex flex-col gap-3.5 px-4 py-3.5">
-      <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
+    <div className="flex flex-col gap-3 px-4 py-2">
+      <div className="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-2">
         {leading}
-        <div className="flex min-w-[min(100%,12rem)] flex-1 flex-col gap-0.5">
+        <div className="flex min-w-[min(100%,12rem)] flex-1 flex-col">
           <Title
-            className="truncate font-medium text-[13px] text-ink leading-5"
+            className="truncate text-ink-secondary text-label leading-5"
             htmlFor={htmlFor}
           >
             {title}
           </Title>
           {description ? (
-            <span className="text-ink-muted text-xs leading-4">
+            <span className="text-ink-faint text-xs leading-4">
               {description}
             </span>
           ) : null}
@@ -41,7 +41,7 @@ export function SettingsRow({
           <div className="ml-auto flex min-w-0 items-center">{control}</div>
         )}
         {action === undefined ? null : (
-          <div className="flex min-h-6 shrink-0 items-center sm:w-[104px] sm:justify-end">
+          <div className="flex min-h-6 shrink-0 items-center sm:w-26 sm:justify-end">
             {action}
           </div>
         )}

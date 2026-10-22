@@ -77,7 +77,7 @@ const SEND_ERRORS: ErrorMeta = {
   ],
 };
 
-const hasRecipient = (values: ComposeValues) =>
+export const hasRecipient = (values: ComposeValues) =>
   RECIPIENT_ROWS.some(
     (row) => values[row].length > 0 || values.typed[row].trim() !== ""
   );
@@ -282,8 +282,14 @@ export function useComposeForm(
 
   useImperativeHandle(editor, () => ({
     canSend: () => !send.isPending && hasRecipient(form.state.values),
+    discard,
+    fillGap: () => undefined,
     focus: () => body.current?.focus(),
+    gapPending: () => false,
+    nextGap: () => undefined,
+    schedule: (at: Date) => submit(at),
     send: attemptSend,
+    write: (text: string) => form.setFieldValue("body", text),
   }));
 
   return {

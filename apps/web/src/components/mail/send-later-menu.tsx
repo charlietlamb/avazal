@@ -12,20 +12,22 @@ import { CalendarBlankIcon } from "@phosphor-icons/react";
 import type { ReactElement } from "react";
 import { SendTimeDialog } from "@/components/mail/send-time-dialog";
 import { presetTime } from "@/mail/schedule-label";
-import { useSendLater } from "@/mail/use-send-later";
+import { type MenuControl, useSendLater } from "@/mail/use-send-later";
 
 export function SendLaterMenu({
+  control = null,
   disabled = false,
   heading,
   onPick,
   trigger,
 }: {
+  readonly control?: MenuControl | null;
   readonly disabled?: boolean;
   readonly heading: string;
   readonly onPick: (at: Date) => void;
   readonly trigger: ReactElement;
 }) {
-  const later = useSendLater(onPick);
+  const later = useSendLater(onPick, control);
   const now = new Date();
   return (
     <>

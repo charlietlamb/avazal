@@ -23,13 +23,13 @@ import {
   DraftEditRequest,
   DraftId,
   Folder,
+  InboxTab,
   LabelPreview,
   ReplyRequest,
   SenderOverrideRequest,
   SmartLabel,
   SmartLabelId,
   SmartLabelInput,
-  Tab,
   TabCounts,
   ThreadActionRequest,
   ThreadDetail,
@@ -134,7 +134,7 @@ export class InboxApi extends HttpApiGroup.make("inbox")
     HttpApiEndpoint.get("threads", "/v1/mail/threads")
       .setUrlParams(
         Schema.Struct({
-          tab: Schema.optionalWith(Tab, { default: () => "needs_reply" }),
+          tab: Schema.optionalWith(InboxTab, { default: () => "all" }),
           label: Schema.optional(SmartLabelId),
           folder: Schema.optional(Folder),
           limit: Schema.optionalWith(

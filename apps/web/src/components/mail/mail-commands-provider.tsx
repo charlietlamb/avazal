@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { ListEntry } from "@/mail/list-entries";
 import { useMailActions } from "@/mail/mail-actions";
 import { useMailRoute } from "@/mail/mail-route";
+import { isMenuOverlay } from "@/mail/mail-ui-state";
 import { useMailCommands } from "@/mail/use-mail-commands";
 import { useMailKeymap } from "@/mail/use-mail-keymap";
 import { useDraftEditor, useMailUiSelect } from "@/mail/use-mail-ui";
@@ -23,16 +24,19 @@ export function MailCommandsProvider({
   const overlay = useMailUiSelect((state) => state.overlay);
   const editor = useDraftEditor();
   const { undoSend } = useMailActions();
-  const { compose, threadId } = useMailRoute();
+  const { compose, sendId, threadId } = useMailRoute();
   const run = useMailCommands({ detail, entries });
   useReadOnOpen(threadId, openUnread);
   useMailKeymap({
     context: {
       composing: compose !== null,
       threadOpen: threadId !== null,
-      menuOpen: overlay === "menu",
+      menuOpen: isMenuOverlay(overlay),
       helpOpen: overlay === "help",
+      scheduledOpen: sendId !== null && compose === null,
     },
+    canDraft: () => editor.current !== null,
+    canFillGap: () => editor.current?.gapPending() ?? false,
     canSend: () => editor.current?.canSend() ?? false,
     canUndo: undoSend.available,
     run,

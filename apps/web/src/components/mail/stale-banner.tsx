@@ -28,7 +28,7 @@ export function StaleBanner({
         aria-hidden
         className="size-1.5 shrink-0 rounded-full bg-category-needs-reply"
       />
-      <p className="min-w-0 flex-1 text-[13px] text-warning-ink leading-4">
+      <p className="min-w-0 flex-1 text-label text-warning-ink leading-4">
         {keep.isError ? "Couldn't keep this draft. " : null}
         {staleNote(before, now)}
       </p>

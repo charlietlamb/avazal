@@ -1,4 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
+import {
+  type DesignScene,
+  isDesignScene,
+} from "@/components/dev/design-scenes";
 import { FIXTURE_STATES, type FixtureState } from "@/components/dev/dev-states";
 import { MailPreview } from "@/components/dev/mail-preview";
 import {
@@ -9,6 +13,7 @@ import {
 } from "@/mail/mail-search";
 
 interface DevMailSearch extends MailSearch {
+  readonly scene?: DesignScene;
   readonly state: FixtureState;
 }
 
@@ -17,9 +22,13 @@ const isFixtureState = (value: unknown): value is FixtureState =>
 
 export const Route = createFileRoute("/dev/mail")({
   validateSearch: (
-    search: MailSearchInput & { readonly state?: unknown }
+    search: MailSearchInput & {
+      readonly scene?: unknown;
+      readonly state?: unknown;
+    }
   ): DevMailSearch => ({
     ...validateMailSearch(search),
+    ...(isDesignScene(search.scene) ? { scene: search.scene } : {}),
     state: isFixtureState(search.state) ? search.state : "default",
   }),
   component: DevMailRoute,
@@ -30,7 +39,9 @@ function DevMailRoute() {
   return (
     <MailPreview
       compose={search.compose ?? null}
-      key={search.state}
+      key={`${search.state}:${search.scene ?? ""}`}
+      scene={search.scene ?? null}
+      sendId={search.send ?? null}
       state={search.state}
       threadId={search.thread ?? null}
       view={mailView(search)}

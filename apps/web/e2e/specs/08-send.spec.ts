@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { openTab, openThread, sentThreadId } from "../support";
+import { openTab, openThread, sendButton, sentThreadId } from "../support";
 
 const REPLY_LINES = [
   "Hi Daniel,",
@@ -60,7 +60,7 @@ test("an edited reply is sent and shown with the same line breaks", async ({
   await page.keyboard.press("Backspace");
   await typeLines(page, REPLY_LINES);
   await expect(editor).toHaveText(REPLY_LINES.join("\n"));
-  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await sendButton(page).click();
   await expectSentBody(page, REPLY_LINES);
   await page.reload();
   await expectSentBody(page, REPLY_LINES);
@@ -75,11 +75,11 @@ test("a composed message is sent through the sandbox with its line breaks", asyn
   const to = page.getByLabel("To", { exact: true });
   await to.fill("sam@avazal.com");
   await to.press("Enter");
-  await page.getByPlaceholder("What's this about?").fill(subject);
+  await page.getByPlaceholder("Add a subject").fill(subject);
   await page
     .getByRole("textbox", { name: "Message" })
     .fill(COMPOSE_LINES.join("\n"));
-  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await sendButton(page).click();
   await expect(page.getByText("Sent to sam")).toBeVisible({ timeout: 20_000 });
   const threadId = await sentThreadId(subject);
   expect(threadId).toBeDefined();

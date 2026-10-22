@@ -23,10 +23,7 @@ describe("labelEditorMode", () => {
   });
 
   test("refuses the create form at the limit", () => {
-    expect(labelEditorMode("new", LIMIT_LABELS)).toEqual({
-      kind: "placeholder",
-      reason: "limit",
-    });
+    expect(labelEditorMode("new", LIMIT_LABELS)).toEqual({ kind: "idle" });
   });
 
   test("edits a known label", () => {
@@ -36,10 +33,9 @@ describe("labelEditorMode", () => {
     });
   });
 
-  test("says when nothing exists yet", () => {
-    expect(labelEditorMode(null, [])).toEqual({
-      kind: "placeholder",
-      reason: "empty",
+  test("ignores a label that no longer exists", () => {
+    expect(labelEditorMode(INVESTORS_ID, FIXTURE_LABELS.slice(1))).toEqual({
+      kind: "idle",
     });
   });
 });

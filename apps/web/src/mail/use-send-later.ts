@@ -17,10 +17,18 @@ const menuToggled =
     return current === "picker" ? "picker" : "closed";
   };
 
-export function useSendLater(onPick: (at: Date) => void) {
+export interface MenuControl {
+  readonly onOpenChange: (open: boolean) => void;
+  readonly open: boolean;
+}
+
+export function useSendLater(
+  onPick: (at: Date) => void,
+  control: MenuControl | null = null
+) {
   const [surface, setSurface] = useState<Surface>("closed");
   const timeZone = browserTimeZone();
-  const menuOpen = surface === "menu";
+  const menuOpen = control ? control.open : surface === "menu";
   const pickItem = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -45,10 +53,17 @@ export function useSendLater(onPick: (at: Date) => void) {
     picking: surface === "picker",
     timeZone,
     presets: menuOpen ? sendPresets(new Date(), timeZone) : [],
-    setMenuOpen: (open: boolean) => setSurface(menuToggled(open)),
+    setMenuOpen: (open: boolean) => {
+      control?.onOpenChange(open);
+      setSurface(menuToggled(open));
+    },
     close: () => setSurface("closed"),
-    pickTime: () => setSurface("picker"),
+    pickTime: () => {
+      control?.onOpenChange(false);
+      setSurface("picker");
+    },
     pick: (at: Date) => {
+      control?.onOpenChange(false);
       setSurface("closed");
       onPick(at);
     },

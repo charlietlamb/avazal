@@ -33,10 +33,10 @@ export function InvitationDetails({
         <span className="font-medium text-ink-faint text-xs leading-4">
           Invitation
         </span>
-        <h1 className="font-semibold text-[23px] text-ink leading-7 tracking-[-0.02em]">
+        <h1 className="font-semibold text-heading text-ink leading-7 tracking-heading">
           Join {invitation.organizationName}
         </h1>
-        <p className="text-[13px] text-ink-muted leading-5">
+        <p className="text-ink-muted text-label leading-5">
           {invitation.inviterEmail} invited {invitation.email} to join as{" "}
           {role.toLowerCase()}.
         </p>

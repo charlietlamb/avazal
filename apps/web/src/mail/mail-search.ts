@@ -1,8 +1,8 @@
 import {
   ComposeDraftId,
   Folder,
+  InboxTab,
   SmartLabelId,
-  Tab,
 } from "@avazal/schema/mail-ai";
 import { OutboxId } from "@avazal/schema/outbox";
 import type { SearchSchemaInput } from "@tanstack/react-router";
@@ -24,11 +24,11 @@ export interface MailSearch {
   readonly folder?: MailFolder;
   readonly label?: SmartLabelId;
   readonly send?: OutboxId;
-  readonly tab: Tab;
+  readonly tab: InboxTab;
   readonly thread?: string;
 }
 
-const decodeTab = Schema.decodeUnknownOption(Tab);
+const decodeTab = Schema.decodeUnknownOption(InboxTab);
 const decodeLabel = Schema.decodeUnknownOption(SmartLabelId);
 const decodeFolder = Schema.decodeUnknownOption(MailFolder);
 const decodeCompose = Schema.decodeUnknownOption(ComposeTarget);

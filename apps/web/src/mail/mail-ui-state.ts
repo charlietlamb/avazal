@@ -5,7 +5,23 @@ import {
   type ReadSession,
 } from "@/mail/read-marker";
 
-type Overlay = "none" | "menu" | "help";
+type Overlay =
+  | "none"
+  | "menu"
+  | "help"
+  | "move"
+  | "tabs"
+  | "account"
+  | "accounts";
+
+const MENU_OVERLAYS: ReadonlySet<Overlay> = new Set([
+  "menu",
+  "tabs",
+  "account",
+  "accounts",
+]);
+
+export const isMenuOverlay = (overlay: Overlay) => MENU_OVERLAYS.has(overlay);
 
 interface ComposeSession {
   readonly adopted: ComposeDraftId | null;
@@ -13,12 +29,19 @@ interface ComposeSession {
   readonly prefill: ComposeCreate | null;
 }
 
+interface DraftPresence {
+  readonly emptyGaps: number;
+  readonly focused: boolean;
+}
+
 export interface MailUiState {
   readonly compose: ComposeSession;
   readonly cursor: string | null;
-  readonly listCollapsed: boolean;
+  readonly draft: DraftPresence | null;
   readonly overlay: Overlay;
+  readonly paneOpen: boolean;
   readonly reading: ReadSession;
+  readonly scheduling: boolean;
 }
 
 export type MailUiAction =
@@ -27,7 +50,7 @@ export type MailUiAction =
       readonly type: "toggleOverlay";
       readonly overlay: Exclude<Overlay, "none">;
     }
-  | { readonly type: "toggleList" }
+  | { readonly type: "togglePane" }
   | { readonly type: "cursor"; readonly id: string | null }
   | { readonly type: "composeStarted"; readonly prefill?: ComposeCreate }
   | { readonly type: "composeClosed" }
@@ -37,21 +60,43 @@ export type MailUiAction =
       readonly id: string | null;
       readonly intent: OpenIntent;
     }
-  | { readonly type: "holdUnread"; readonly id: string };
+  | { readonly type: "holdUnread"; readonly id: string }
+  | { readonly type: "draft"; readonly draft: DraftPresence | null }
+  | { readonly type: "scheduling"; readonly open: boolean };
 
 export const INITIAL_UI: MailUiState = {
   compose: { adopted: null, count: 0, prefill: null },
   cursor: null,
-  listCollapsed: false,
+  draft: null,
+  paneOpen: false,
   overlay: "none",
   reading: NO_SESSION,
+  scheduling: false,
 };
+
+const samePresence = (
+  left: DraftPresence | null,
+  right: DraftPresence | null
+) =>
+  left === right ||
+  (left !== null &&
+    right !== null &&
+    left.focused === right.focused &&
+    left.emptyGaps === right.emptyGaps);
 
 export const reduceUi = (
   state: MailUiState,
   action: MailUiAction
 ): MailUiState => {
   switch (action.type) {
+    case "draft":
+      return samePresence(state.draft, action.draft)
+        ? state
+        : { ...state, draft: action.draft };
+    case "scheduling":
+      return state.scheduling === action.open
+        ? state
+        : { ...state, scheduling: action.open };
     case "overlay":
       return { ...state, overlay: action.overlay };
     case "toggleOverlay":
@@ -59,8 +104,8 @@ export const reduceUi = (
         ...state,
         overlay: state.overlay === action.overlay ? "none" : action.overlay,
       };
-    case "toggleList":
-      return { ...state, listCollapsed: !state.listCollapsed };
+    case "togglePane":
+      return { ...state, paneOpen: !state.paneOpen };
     case "composeStarted":
       return {
         ...state,

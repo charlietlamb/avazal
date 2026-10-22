@@ -8,6 +8,7 @@ import {
 } from "@phosphor-icons/react";
 import { useTheme } from "next-themes";
 import "@avazal/ui/lib/css-variables";
+import { PANEL_TOASTER } from "@avazal/ui/lib/notify";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
 
 type ToasterTheme = NonNullable<ToasterProps["theme"]>;
@@ -48,13 +49,37 @@ export function Toaster({ ...props }: ToasterProps) {
             "flex w-(--width) items-start gap-2.5 overflow-hidden rounded-lg bg-panel px-3 py-2.5 font-sans text-ink shadow-(--shadow-popover)",
           icon: "mt-px flex shrink-0 items-center text-ink-muted",
           content: "flex min-w-0 flex-1 flex-col gap-0.5",
-          title: "font-medium text-[13px] text-ink leading-[18px]",
+          title: "font-medium text-label text-ink leading-4.5",
           description: "whitespace-pre-line text-xs text-ink-muted! leading-4",
           actionButton:
             "-my-0.5 h-6 shrink-0 cursor-pointer self-center rounded-sm px-2 font-medium text-xs text-brand-text transition-colors duration-150 hover:bg-brand/8 focus-visible:outline-2 focus-visible:outline-ring",
         },
       }}
       {...props}
+    />
+  );
+}
+
+export function PanelToaster() {
+  const { theme } = useTheme();
+
+  return (
+    <Sonner
+      className="toaster group"
+      expand={false}
+      gap={8}
+      id={PANEL_TOASTER}
+      offset={12}
+      position="bottom-center"
+      style={{ position: "absolute", "--width": "480px" }}
+      theme={isToasterTheme(theme) ? theme : "system"}
+      toastOptions={{
+        unstyled: true,
+        classNames: {
+          toast: "group/toast flex w-full",
+        },
+      }}
+      visibleToasts={3}
     />
   );
 }

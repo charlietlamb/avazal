@@ -14,7 +14,7 @@ export function FileBadge({ filename }: { readonly filename: string }) {
     <span
       aria-hidden
       className={cn(
-        "flex size-[22px] shrink-0 items-center justify-center rounded font-semibold text-[7px] tracking-wide",
+        "flex size-5.5 shrink-0 items-center justify-center rounded font-semibold text-badge tracking-wide",
         TONES[extension] ?? "bg-selected text-ink-muted"
       )}
     >

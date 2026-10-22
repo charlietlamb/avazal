@@ -1,27 +1,25 @@
 import type { CalendarEventView } from "@avazal/schema/calendar-api";
 import { type LocalDate, localDateKey } from "@avazal/schema/zoned-time";
 import { AllDayLane } from "@/calendar/all-day-lane";
-import {
-  allDayRows,
-  formatDay,
-  scrollToHour,
-} from "@/calendar/calendar-layout";
+import { allDayRows, scrollToHour } from "@/calendar/calendar-layout";
+import { DayHeading } from "@/calendar/day-heading";
 import { HourGutter } from "@/calendar/hour-gutter";
 import { TimedColumn } from "@/calendar/timed-column";
 
 const scrollToMorning = scrollToHour(7);
 
-const columnTitle = (day: LocalDate) =>
-  formatDay(day, { weekday: "short", day: "numeric" });
-
 export function WeekView({
   days,
   events,
+  now,
   timeZone,
+  today,
 }: {
   readonly days: readonly LocalDate[];
   readonly events: readonly CalendarEventView[];
+  readonly now: Date;
   readonly timeZone: string;
+  readonly today: LocalDate;
 }) {
   const rows = allDayRows(events, days);
   return (
@@ -33,15 +31,13 @@ export function WeekView({
             className="flex min-w-0 flex-1 flex-col border-border border-l"
             key={localDateKey(day)}
           >
-            <p className="px-2 py-1.5 font-medium text-[12px] text-ink-secondary leading-4">
-              {columnTitle(day)}
-            </p>
+            <DayHeading day={day} today={today} />
             <AllDayLane day={day} events={events} rows={rows} />
           </div>
         ))}
       </div>
       <div
-        className="min-h-0 flex-1 overflow-y-auto pr-2"
+        className="min-h-0 flex-1 overflow-y-auto pr-2 [scrollbar-gutter:stable]"
         ref={scrollToMorning}
       >
         <div className="flex">
@@ -51,6 +47,7 @@ export function WeekView({
               day={day}
               events={events}
               key={localDateKey(day)}
+              now={now}
               timeZone={timeZone}
             />
           ))}

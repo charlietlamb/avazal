@@ -8,7 +8,7 @@ export function RouteNotFound() {
       actions={
         <Button
           nativeButton={false}
-          render={<Link to="/inbox" />}
+          render={<Link to="/" />}
           size="mail"
           variant="line"
         >

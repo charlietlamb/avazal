@@ -13,7 +13,7 @@ export function Calendar({
 }: ComponentProps<typeof DayPicker>) {
   return (
     <DayPicker
-      className={cn("text-[13px] text-ink", className)}
+      className={cn("text-ink text-label", className)}
       classNames={{
         months: "relative flex flex-col",
         month: "flex flex-col gap-2",

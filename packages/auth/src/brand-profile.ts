@@ -112,6 +112,14 @@ export const pickLogos = (
   };
 };
 
+export const brandColumns = (brand: WorkspaceLogos) => ({
+  logo: brand.logo,
+  metadata: JSON.stringify({
+    darkLogo: brand.darkLogo,
+    monochrome: brand.monochrome,
+  }),
+});
+
 export interface NewWorkspace {
   readonly email: string;
   readonly name: string;

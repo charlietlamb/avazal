@@ -10,12 +10,7 @@ import type {
   LabelSettingsActions,
   LabelsState,
 } from "@/labels/label-settings-state";
-import {
-  createLabel,
-  deleteLabel,
-  previewLabel,
-  updateLabel,
-} from "@/mail/labels-api";
+import { createLabel, deleteLabel, updateLabel } from "@/mail/labels-api";
 import { labelsQuery, refreshMail } from "@/mail/mail-queries";
 
 export function useLabelSettings(): {
@@ -46,7 +41,6 @@ export function useLabelSettings(): {
           to: "/settings/labels",
           search: target === null ? {} : { edit: target },
         }),
-      preview: previewLabel,
       remove: remove.mutateAsync,
       retry: () => refreshMail(queryClient),
       save,

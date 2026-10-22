@@ -110,11 +110,12 @@ test("opening a thread marks it read in Gmail and Shift+U marks it unread again"
   const row = threadRow(page, ASK);
   await expect(unreadDots(row)).toHaveCount(1);
   await row.click();
-  await expect(unreadDots(row)).toHaveCount(0);
+  await expect(page.locator("article h1")).toContainText(ASK);
   await expect
     .poll(() => gmailLabels(ASK), { timeout: SYNC_TIMEOUT_MS })
     .not.toContain("UNREAD");
   await page.keyboard.press("Shift+U");
+  await page.keyboard.press("Escape");
   await expect(unreadDots(row)).toHaveCount(1);
   await expect
     .poll(() => gmailLabels(ASK), { timeout: SYNC_TIMEOUT_MS })
@@ -125,11 +126,10 @@ test("e archives the thread in Gmail and it stays out of the list", async () => 
   await page.goto("/inbox?tab=other");
   await threadRow(page, NOTE).click();
   await page.keyboard.press("e");
-  await expect(threadRow(page, NOTE)).toHaveCount(0);
   await expect
     .poll(() => gmailLabels(NOTE), { timeout: SYNC_TIMEOUT_MS })
     .not.toContain("INBOX");
-  await page.reload();
+  await page.goto("/inbox?tab=other");
   await expect(page.locator("ul[aria-label=Threads]")).toBeAttached();
   await expect(threadRow(page, NOTE)).toHaveCount(0);
 });

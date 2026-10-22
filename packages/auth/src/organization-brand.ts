@@ -14,8 +14,6 @@ import {
 } from "effect";
 import {
   BrandResponse,
-  brandableDomain,
-  type NewWorkspace,
   type WorkspaceBrand,
   workspaceBrand,
 } from "./brand-profile";
@@ -26,7 +24,7 @@ const REQUEST_TIMEOUT = Duration.seconds(75);
 
 export interface OrganizationBrandShape {
   readonly lookup: (
-    workspace: NewWorkspace
+    domain: string
   ) => Effect.Effect<Option.Option<WorkspaceBrand>>;
 }
 
@@ -46,7 +44,7 @@ export const OrganizationBrandLive = Layer.effect(
     }
     const http = (yield* HttpClient.HttpClient).pipe(HttpClient.filterStatusOk);
 
-    const retrieve = (domain: string) =>
+    const lookup = (domain: string) =>
       HttpClientRequest.post(API_URL).pipe(
         HttpClientRequest.bearerToken(Redacted.value(apiKey.value)),
         HttpClientRequest.bodyUnsafeJson({
@@ -71,11 +69,6 @@ export const OrganizationBrandLive = Layer.effect(
         Effect.annotateLogs({ domain })
       );
 
-    return OrganizationBrand.of({
-      lookup: (workspace) => {
-        const domain = brandableDomain(workspace);
-        return domain ? retrieve(domain) : Effect.succeedNone;
-      },
-    });
+    return OrganizationBrand.of({ lookup });
   })
 );

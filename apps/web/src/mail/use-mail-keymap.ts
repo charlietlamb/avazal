@@ -19,14 +19,23 @@ const ownsItsKeys = (target: EventTarget | null) =>
 
 export function useMailKeymap({
   context,
+  canDraft,
+  canFillGap,
   canSend,
   canUndo,
   run,
 }: {
   readonly context: Omit<
     KeyContext,
-    "onControl" | "typing" | "sendable" | "undoable"
+    | "draftOpen"
+    | "gapPending"
+    | "onControl"
+    | "typing"
+    | "sendable"
+    | "undoable"
   >;
+  readonly canDraft: () => boolean;
+  readonly canFillGap: () => boolean;
   readonly canSend: () => boolean;
   readonly canUndo: () => boolean;
   readonly run: (id: CommandId) => void;
@@ -42,6 +51,8 @@ export function useMailKeymap({
       event,
       {
         ...context,
+        draftOpen: canDraft(),
+        gapPending: canFillGap(),
         onControl: isOnControl(asElement(event.target)),
         typing: isTypingIn(asElement(event.target)),
         sendable: canSend(),

@@ -23,6 +23,7 @@ import {
   Schema,
 } from "effect";
 import { AccountHooks, LinkRejected } from "./account-hooks";
+import { brandableDomain, brandColumns } from "./brand-profile";
 import { AuthConfig, type GmailOAuthConfig } from "./config";
 import { rememberDeviceSession } from "./device-session";
 import {
@@ -121,38 +122,39 @@ const makeAuth = Effect.gen(function* () {
   const brandWorkspace = (
     workspace: { readonly id: string; readonly name: string },
     creatorEmail: string
-  ) =>
-    organizationBrand
-      .lookup({ email: creatorEmail, name: workspace.name })
-      .pipe(
-        Effect.flatMap(
-          Option.match({
-            onNone: () => Effect.void,
-            onSome: (brand) =>
-              Effect.tryPromise(async () => {
-                const context = await auth.$context;
-                await context.adapter.update({
-                  model: "organization",
-                  where: [{ field: "id", value: workspace.id }],
-                  update: {
-                    logo: brand.logo,
-                    name: brand.title ?? workspace.name,
-                    metadata: JSON.stringify({
-                      darkLogo: brand.darkLogo,
-                      monochrome: brand.monochrome,
-                    }),
-                  },
-                });
-              }),
-          })
-        ),
-        Effect.catchAll((error) =>
-          Effect.logWarning("workspace brand not saved").pipe(
-            Effect.annotateLogs({ reason: String(error) })
-          )
-        ),
-        Effect.annotateLogs({ organizationId: workspace.id })
-      );
+  ) => {
+    const domain = brandableDomain({
+      email: creatorEmail,
+      name: workspace.name,
+    });
+    return (
+      domain ? organizationBrand.lookup(domain) : Effect.succeedNone
+    ).pipe(
+      Effect.flatMap(
+        Option.match({
+          onNone: () => Effect.void,
+          onSome: (brand) =>
+            Effect.tryPromise(async () => {
+              const context = await auth.$context;
+              await context.adapter.update({
+                model: "organization",
+                where: [{ field: "id", value: workspace.id }],
+                update: {
+                  ...brandColumns(brand),
+                  name: brand.title ?? workspace.name,
+                },
+              });
+            }),
+        })
+      ),
+      Effect.catchAll((error) =>
+        Effect.logWarning("workspace brand not saved").pipe(
+          Effect.annotateLogs({ reason: String(error) })
+        )
+      ),
+      Effect.annotateLogs({ organizationId: workspace.id })
+    );
+  };
 
   const auth = betterAuth({
     baseURL: config.url,

@@ -1,11 +1,6 @@
 import { expect, test } from "bun:test";
 import { parseAddressList, senderName } from "../src/mail/addresses";
-import {
-  dayRange,
-  listTime,
-  messageTime,
-  typicalReply,
-} from "../src/mail/mail-time";
+import { listTime, messageTime, typicalReply } from "../src/mail/mail-time";
 
 const UTC = "UTC";
 
@@ -26,23 +21,6 @@ test("formats list and message times against today", () => {
   expect(messageTime(new Date("2026-10-19T09:12:00Z"), now, UTC)).toBe(
     "Today 9:12"
   );
-  expect(
-    dayRange(
-      new Date("2026-10-10T11:00:00Z"),
-      new Date("2026-10-14T17:00:00Z"),
-      UTC
-    )
-  ).toBe("Oct 10 – 14");
-});
-
-test("a day range across months names both months", () => {
-  expect(
-    dayRange(
-      new Date("2026-10-31T11:00:00Z"),
-      new Date("2026-11-01T09:00:00Z"),
-      UTC
-    )
-  ).toBe("Oct 31 – Nov 1");
 });
 
 test("describes typical reply habits", () => {

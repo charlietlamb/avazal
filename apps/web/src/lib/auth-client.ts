@@ -58,7 +58,7 @@ export const listDeviceSessions = () =>
 // previous account survives.
 export const switchAccount = async (sessionToken: string) => {
   await unwrap(authClient.multiSession.setActive({ sessionToken }));
-  window.location.assign("/inbox");
+  window.location.assign("/");
 };
 
 export const signOut = async (returnTo = "/") => {

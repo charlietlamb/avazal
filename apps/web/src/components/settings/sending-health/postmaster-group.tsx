@@ -4,8 +4,7 @@ import type {
 } from "@avazal/schema/deliverability";
 import { HealthItemRow } from "@/components/settings/sending-health/health-item-row";
 import { PostmasterSetupRow } from "@/components/settings/sending-health/postmaster-setup-row";
-import { SettingsGroup } from "@/components/settings/settings-group";
-import { SettingsList } from "@/components/settings/settings-list";
+import { SettingsCard } from "@/components/settings/settings-card";
 import { postmasterRow } from "@/settings/postmaster-view";
 
 const NONE: readonly SuppressedRecipient[] = [];
@@ -26,28 +25,23 @@ export function PostmasterGroup({
     return null;
   }
   return (
-    <SettingsGroup
-      description="Spam rate as Gmail reports it. Google asks senders to stay under 0.1%."
-      heading="h3"
-      title="Google Postmaster"
-    >
-      <SettingsList>
-        {row._tag === "Setup" ? (
-          <PostmasterSetupRow
-            busy={busy}
-            failed={failed}
-            onSetUp={onSetUp}
-            setup={row.setup}
-          />
-        ) : (
-          <HealthItemRow
-            evidence
-            item={row.item}
-            laned={false}
-            suppressed={NONE}
-          />
-        )}
-      </SettingsList>
-    </SettingsGroup>
+    <SettingsCard>
+      {row._tag === "Setup" ? (
+        <PostmasterSetupRow
+          busy={busy}
+          failed={failed}
+          onSetUp={onSetUp}
+          setup={row.setup}
+        />
+      ) : (
+        <HealthItemRow
+          caretLane={false}
+          defaultOpen={false}
+          evidence
+          item={row.item}
+          suppressed={NONE}
+        />
+      )}
+    </SettingsCard>
   );
 }

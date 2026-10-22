@@ -1,4 +1,4 @@
-import type { StoredTab, Tab } from "@avazal/schema/mail-ai";
+import type { InboxTab, StoredTab, Tab } from "@avazal/schema/mail-ai";
 
 interface TabMeta {
   readonly dot: string;
@@ -19,7 +19,7 @@ export const MOVE_TARGETS = [
   "other",
 ] as const satisfies readonly StoredTab[];
 
-export const DEFAULT_TAB: Tab = "needs_reply";
+export const DEFAULT_TAB: InboxTab = "all";
 
 export const TABS: Record<Tab, TabMeta> = {
   needs_reply: {
@@ -34,4 +34,9 @@ export const TABS: Record<Tab, TabMeta> = {
   },
   updates: { label: "Updates", dot: "bg-tab-updates", empty: "No updates" },
   other: { label: "Other", dot: "bg-tab-other", empty: "Nothing else here" },
+};
+
+export const INBOX_TABS: Record<InboxTab, TabMeta> = {
+  all: { label: "Inbox", dot: "", empty: "Nothing in your inbox" },
+  ...TABS,
 };

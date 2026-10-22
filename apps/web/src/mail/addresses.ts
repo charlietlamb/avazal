@@ -60,3 +60,6 @@ export const senderName = (from: string, fromEmail: string) => {
 };
 
 export const firstName = (name: string) => name.split(WHITESPACE)[0] ?? name;
+
+export const recipientNames = (addresses: readonly string[]) =>
+  addresses.map((address) => senderName(address, address)).join(", ");

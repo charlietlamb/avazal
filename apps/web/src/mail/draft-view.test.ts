@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { OutboxId } from "@avazal/schema/outbox";
+import { DESIGN_NOW, DESIGN_THREADS } from "@/components/dev/design-fixtures";
 import { FIXTURE_NOW } from "@/components/dev/mail-fixture-builders";
 import { DRAFTING } from "@/components/dev/mail-fixtures-drafting";
 import { WAITING } from "@/components/dev/mail-fixtures-elsewhere";
@@ -8,6 +9,7 @@ import {
   canAskForReply,
   DRAFT_SLOW_MS,
   draftSignature,
+  draftState,
   draftView,
   staleNote,
 } from "@/mail/draft-view";
@@ -174,4 +176,19 @@ test("counts ready and stale drafts for review", () => {
       [...NEEDS_REPLY, ...DRAFTING, ...WAITING].map((d) => d.thread)
     )
   ).toBe(4);
+});
+
+test("draftState tells a draft with gaps from a ready one and ignores stale drafts", () => {
+  const states = [
+    "thr_design_daniel",
+    "thr_design_maya",
+    "thr_design_sarah",
+    "thr_design_stripe",
+  ].map((id) => {
+    const detail = DESIGN_THREADS.find(
+      (candidate) => candidate.thread.id === id
+    );
+    return detail ? draftState(draftView(detail, undefined, DESIGN_NOW)) : null;
+  });
+  expect(states).toEqual(["gaps", "ready", "none", "none"]);
 });

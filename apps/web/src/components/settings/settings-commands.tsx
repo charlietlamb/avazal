@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { MailOverlays } from "@/components/mail/mail-overlays";
 import { labelsQuery } from "@/mail/mail-queries";
+import { isMenuOverlay } from "@/mail/mail-ui-state";
 import { useMailKeymap } from "@/mail/use-mail-keymap";
 import { useMailUiSelect } from "@/mail/use-mail-ui";
 import { RunCommandContext } from "@/mail/use-run-command";
@@ -22,9 +23,12 @@ export function SettingsCommands({
     context: {
       composing: false,
       threadOpen: false,
-      menuOpen: overlay === "menu",
+      menuOpen: isMenuOverlay(overlay),
       helpOpen: overlay === "help",
+      scheduledOpen: false,
     },
+    canDraft: NEVER,
+    canFillGap: NEVER,
     canSend: NEVER,
     canUndo: NEVER,
     run,

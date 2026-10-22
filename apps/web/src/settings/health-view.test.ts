@@ -5,10 +5,13 @@ import type {
   RampProgress,
 } from "@avazal/schema/deliverability";
 import {
+  checkableDomains,
   checkedLabel,
+  failedRechecks,
   groupItems,
   HEALTH_GROUPS,
   missingDkimDomains,
+  openFixItem,
   rampShare,
   rampSummary,
 } from "./health-view";
@@ -48,9 +51,62 @@ describe("missingDkimDomains", () => {
 
 describe("checkedLabel", () => {
   test("says just now under a minute and the age after", () => {
-    expect(checkedLabel("12s")).toBe("Checked just now.");
-    expect(checkedLabel("5m")).toBe("Checked 5m ago.");
-    expect(checkedLabel("3h")).toBe("Checked 3h ago.");
+    expect(checkedLabel("12s")).toBe("Checked just now");
+    expect(checkedLabel("5m")).toBe("Checked 5m ago");
+    expect(checkedLabel("3h")).toBe("Checked 3h ago");
+  });
+});
+
+const fix = { summary: "Add this record." };
+
+describe("openFixItem", () => {
+  test("opens the first check that needs action and has a fix", () => {
+    expect(
+      openFixItem(
+        domain("fund.example", [
+          { ...item("spf", "watch"), fix },
+          item("dkim", "action"),
+          { ...item("dmarc", "action"), fix },
+          { ...item("bounce_rate", "action"), fix },
+        ])
+      )
+    ).toBe("dmarc");
+  });
+
+  test("opens nothing when no check needs action", () => {
+    expect(
+      openFixItem(domain("fund.example", [{ ...item("spf", "watch"), fix }]))
+    ).toBeUndefined();
+  });
+});
+
+describe("checkableDomains", () => {
+  test("skips domains Google manages", () => {
+    expect(
+      checkableDomains([
+        { ...domain("gmail.com", []), state: "not_applicable" },
+        domain("fund.example", []),
+      ])
+    ).toEqual(["fund.example"]);
+  });
+});
+
+describe("failedRechecks", () => {
+  test("names the domains whose check was rejected", () => {
+    const fresh = domain("a.example", []);
+    expect([
+      ...failedRechecks(
+        ["a.example", "b.example"],
+        [
+          { status: "fulfilled", value: fresh },
+          { status: "rejected", reason: new Error("down") },
+        ]
+      ),
+    ]).toEqual(["b.example"]);
+  });
+
+  test("is empty before any check", () => {
+    expect(failedRechecks(undefined, undefined).size).toBe(0);
   });
 });
 

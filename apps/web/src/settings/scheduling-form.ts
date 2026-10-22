@@ -20,6 +20,19 @@ export const clockToMinutes = (clock: string) => {
   return hours * HOUR + minutes;
 };
 
+const CLOCK = /^(\d{1,2}):?(\d{2})?$/;
+
+export const parseClock = (text: string): number | null => {
+  const match = CLOCK.exec(text.trim());
+  if (!match) {
+    return null;
+  }
+  const hours = Number(match[1]);
+  const minutes = Number(match[2] ?? 0);
+  const total = hours * HOUR + minutes;
+  return minutes < HOUR && total <= DAY_END ? total : null;
+};
+
 export const rangesOn = (ranges: readonly WeeklyRange[], day: Weekday) =>
   ranges
     .map((range, index) => ({ index, range }))
@@ -64,19 +77,22 @@ export const rangeProblem = (range: WeeklyRange) =>
     Option.getOrNull
   );
 
-const unit = (count: number, name: string) =>
-  `${count} ${name}${count === 1 || name !== "day" ? "" : "s"}`;
+const plural = (count: number, name: string) =>
+  `${count} ${name}${count === 1 ? "" : "s"}`;
 
 export const durationLabel = (minutes: number) => {
   if (minutes === 0) {
     return "None";
   }
   if (minutes >= DAY_END && minutes % DAY_END === 0) {
-    return unit(minutes / DAY_END, "day");
+    return plural(minutes / DAY_END, "day");
   }
   const hours = Math.floor(minutes / HOUR);
   const rest = minutes % HOUR;
-  return [hours > 0 ? unit(hours, "hr") : "", rest > 0 ? unit(rest, "min") : ""]
+  if (rest === 0) {
+    return plural(hours, "hour");
+  }
+  return [hours > 0 ? `${hours} hr` : "", `${rest} min`]
     .filter(Boolean)
     .join(" ");
 };
@@ -84,13 +100,20 @@ export const durationLabel = (minutes: number) => {
 export const withValue = (options: readonly number[], value: number) =>
   options.includes(value) ? options : [...options, value].sort((a, b) => a - b);
 
+export const rangesProblem = (ranges: readonly WeeklyRange[]) =>
+  ranges.map(rangeProblem).find((problem) => problem !== null) ?? null;
+
 export const preferencesProblem = (preferences: {
   readonly workingHours: readonly WeeklyRange[];
   readonly focusBlocks: readonly WeeklyRange[];
-}) =>
-  [...preferences.workingHours, ...preferences.focusBlocks]
-    .map(rangeProblem)
-    .find((problem) => problem !== null) ?? null;
+}) => rangesProblem([...preferences.workingHours, ...preferences.focusBlocks]);
+
+export const blocksSummary = (ranges: readonly WeeklyRange[]) => {
+  if (ranges.length === 0) {
+    return "None";
+  }
+  return `${ranges.length} ${ranges.length === 1 ? "block" : "blocks"}`;
+};
 
 export const WEEK: readonly Weekday[] = [
   "monday",

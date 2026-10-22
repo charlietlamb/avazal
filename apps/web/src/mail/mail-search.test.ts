@@ -27,13 +27,13 @@ describe("validateMailSearch", () => {
   });
 
   test("drops a label id without the slbl_ prefix", () => {
-    expect(parse({ label: "investors" })).toEqual({ tab: "needs_reply" });
+    expect(parse({ label: "investors" })).toEqual({ tab: "all" });
   });
 
   test("keeps the drafts folder and drops an unknown folder", () => {
     expect([parse({ folder: "drafts" }), parse({ folder: "sent" })]).toEqual([
-      { tab: "needs_reply", folder: "drafts" },
-      { tab: "needs_reply" },
+      { tab: "all", folder: "drafts" },
+      { tab: "all" },
     ]);
   });
 });

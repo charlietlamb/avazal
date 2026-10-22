@@ -1,7 +1,6 @@
 import type {
   LabelOverrideMode,
   SenderLabelOverride,
-  SmartLabel,
   SmartLabelId,
   ThreadDetail,
 } from "@avazal/schema/mail-ai";
@@ -54,8 +53,3 @@ export const overrideMode = (
 ): LabelOverrideMode | null =>
   detail.sender.labelOverrides.find((override) => override.labelId === labelId)
     ?.mode ?? null;
-
-export const appliedLabels = (
-  ids: readonly SmartLabelId[],
-  labels: readonly SmartLabel[]
-) => labels.filter((label) => ids.includes(label.id));

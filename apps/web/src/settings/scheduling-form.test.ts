@@ -2,9 +2,11 @@ import { describe, expect, test } from "bun:test";
 import type { WeeklyRange } from "@avazal/schema/scheduling";
 import {
   addRange,
+  blocksSummary,
   clockToMinutes,
   durationLabel,
   minutesToClock,
+  parseClock,
   preferencesProblem,
   rangeProblem,
   rangesOn,
@@ -21,6 +23,18 @@ describe("scheduling form", () => {
     expect(minutesToClock(540)).toBe("09:00");
     expect(minutesToClock(1440)).toBe("24:00");
     expect(clockToMinutes("14:30")).toBe(870);
+  });
+
+  test("reads typed times with or without a colon", () => {
+    expect(parseClock("9")).toBe(540);
+    expect(parseClock("9:30")).toBe(570);
+    expect(parseClock("0930")).toBe(570);
+    expect(parseClock(" 17:00 ")).toBe(1020);
+    expect(parseClock("24:00")).toBe(1440);
+    expect(parseClock("24:30")).toBeNull();
+    expect(parseClock("9:75")).toBeNull();
+    expect(parseClock("noon")).toBeNull();
+    expect(parseClock("")).toBeNull();
   });
 
   test("lists one day's ranges in time order, keeping each range's index", () => {
@@ -59,8 +73,18 @@ describe("scheduling options", () => {
     expect(durationLabel(0)).toBe("None");
     expect(durationLabel(45)).toBe("45 min");
     expect(durationLabel(90)).toBe("1 hr 30 min");
-    expect(durationLabel(240)).toBe("4 hr");
+    expect(durationLabel(60)).toBe("1 hour");
+    expect(durationLabel(240)).toBe("4 hours");
+    expect(durationLabel(1440)).toBe("1 day");
     expect(durationLabel(2880)).toBe("2 days");
+  });
+
+  test("counts focus blocks", () => {
+    expect(blocksSummary([])).toBe("None");
+    expect(blocksSummary([monday(540, 600)])).toBe("1 block");
+    expect(blocksSummary([monday(540, 600), monday(840, 900)])).toBe(
+      "2 blocks"
+    );
   });
 
   test("keeps a saved value that isn't one of the presets", () => {

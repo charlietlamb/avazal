@@ -1,9 +1,7 @@
 import { Button } from "@avazal/ui/components/button";
-import { StatusPill } from "@avazal/ui/components/status-pill";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { SettingsList } from "@/components/settings/settings-list";
-import { SettingsRow } from "@/components/settings/settings-row";
 import { useStoredValue } from "@/lib/use-stored-value";
 import { missingDkimDomains } from "@/settings/health-view";
 import { sendingHealthQuery } from "@/settings/settings-queries";
@@ -13,29 +11,39 @@ function DkimCard({ domain }: { readonly domain: string }) {
   if (value === "1") {
     return null;
   }
+  const title = `Turn on DKIM for ${domain}`;
   return (
-    <section aria-label={`Set up DKIM for ${domain}`}>
+    <section aria-label={title}>
       <SettingsList>
-        <SettingsRow
-          control={
-            <div className="flex items-center gap-2">
-              <Button onClick={() => store("1")} size="mail" variant="quiet">
-                Not now
-              </Button>
-              <Button
-                nativeButton={false}
-                render={<Link to="/settings/sending-health" />}
-                size="mail"
-                variant="line"
-              >
-                Show me how
-              </Button>
+        <div className="flex min-h-15 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2">
+          <div className="flex min-w-0 items-start gap-2.5">
+            <span
+              aria-hidden="true"
+              className="mt-1.75 size-1.5 shrink-0 rounded-full bg-warning"
+            />
+            <div className="flex min-w-0 flex-col">
+              <h2 className="text-ink-secondary text-label leading-5">
+                {title}
+              </h2>
+              <p className="text-ink-faint text-xs leading-4">
+                Without it more of your mail lands in spam.
+              </p>
             </div>
-          }
-          description="Without it, Google signs your mail with its own domain, so DMARC can't vouch for you and more mail lands in spam."
-          status={<StatusPill tone="error">Needs action</StatusPill>}
-          title={`Turn on DKIM for ${domain}`}
-        />
+          </div>
+          <div className="ml-auto flex shrink-0 items-center gap-1">
+            <Button onClick={() => store("1")} size="mail" variant="quiet">
+              Not now
+            </Button>
+            <Button
+              nativeButton={false}
+              render={<Link to="/settings/sending-health" />}
+              size="mail"
+              variant="line"
+            >
+              Show me how
+            </Button>
+          </div>
+        </div>
       </SettingsList>
     </section>
   );
@@ -44,7 +52,7 @@ function DkimCard({ domain }: { readonly domain: string }) {
 export function DkimSetupCards() {
   const health = useQuery(sendingHealthQuery);
   return (
-    <div className="flex flex-col gap-3 empty:hidden">
+    <div className="flex flex-col gap-4 empty:hidden">
       {missingDkimDomains(health.data ?? []).map((domain) => (
         <DkimCard domain={domain} key={domain} />
       ))}

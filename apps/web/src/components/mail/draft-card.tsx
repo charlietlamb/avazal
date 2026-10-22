@@ -4,6 +4,7 @@ import type {
   ThreadDetail,
   ThreadDraft,
 } from "@avazal/schema/mail-ai";
+import { cn } from "@avazal/ui/lib/utils";
 import { AttachmentChips } from "@/components/mail/attachment-chips";
 import { DraftAddressRow } from "@/components/mail/draft-address-row";
 import { DraftEditor } from "@/components/mail/draft-editor";
@@ -15,7 +16,11 @@ import { SendConfirmDialog } from "@/components/mail/send-confirm-dialog";
 import { SendWarnings } from "@/components/mail/send-warnings";
 import { StaleBanner } from "@/components/mail/stale-banner";
 import { TimesStrip } from "@/components/mail/times-strip";
+import { recipientNames } from "@/mail/addresses";
 import { useDraftComposer } from "@/mail/use-draft-composer";
+
+export const CARD =
+  "relative flex flex-col overflow-clip rounded-md border-thin border-ring-line bg-fill-card";
 
 export function DraftCard({
   before,
@@ -37,23 +42,20 @@ export function DraftCard({
   }
   const { to, cc } = draft.recipients;
   const { attachments } = composer;
+  const compact = composer.composing && !stale;
   return (
     <section
       aria-label="Draft"
-      className="relative flex flex-col overflow-clip rounded-lg bg-raised shadow-card"
+      className={cn(CARD, compact && "mt-1")}
+      data-design={compact ? "composer" : "draft-card"}
+      {...composer.focusWithin}
       {...(stale ? {} : attachments.dropzone)}
     >
       {attachments.dragging ? <DropOverlay /> : null}
-      <DraftAddressRow
-        addresses={to}
-        aligned={cc.length > 0}
-        aside="Draft"
-        label="To"
-        tone="primary"
-      />
-      {cc.length > 0 ? (
-        <DraftAddressRow addresses={cc} aligned label="Cc" tone="secondary" />
-      ) : null}
+      {compact ? null : <DraftAddressRow addresses={to} label="To" />}
+      {compact || cc.length === 0 ? null : (
+        <DraftAddressRow addresses={cc} label="Cc" />
+      )}
       {before ? (
         <StaleBanner
           before={before}
@@ -62,7 +64,9 @@ export function DraftCard({
           onRegenerate={composer.regenerate}
         />
       ) : null}
-      <div className="px-3.5 pt-3.5 pb-4">
+      <div
+        className={cn("px-3.5 pt-3.5", compact ? "min-h-18 pb-2" : "pb-3.5")}
+      >
         <DraftEditor {...composer.surface} stale={stale} />
         <DraftSignature signature={draft.signature} />
         <TimesStrip
@@ -84,14 +88,12 @@ export function DraftCard({
       ) : null}
       <SendConfirmDialog {...composer.sendDialog} />
       <DraftFooter
-        detail={detail}
+        blocked={composer.blocked}
+        compact={compact}
+        note={composer.note}
         onAttach={attachments.add}
-        onRegenerate={composer.regenerate}
-        onSchedule={composer.scheduleSend}
         onSend={composer.attemptSend}
-        reason={composer.reason}
-        regenerationFailed={draft.regenerationFailedAt !== null}
-        sendFailed={composer.sendFailed}
+        recipients={`To ${recipientNames([...to, ...cc])}`}
         sending={composer.send.isPending}
         stale={stale}
       />

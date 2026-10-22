@@ -2,7 +2,7 @@ import type { Database } from "@avazal/db/client";
 import { mailMessage, mailPendingChange, mailThread } from "@avazal/db/schema";
 import type { Session } from "@avazal/schema/mail";
 import type { ThreadAction } from "@avazal/schema/mail-ai";
-import { and, eq, inArray, type SQL, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, type SQL, sql } from "drizzle-orm";
 import type { MailAccountId } from "../domain/account";
 import { type MailMessageId, toMailMessageId } from "../domain/events";
 import { ACTION_EFFECTS } from "../domain/thread-actions";
@@ -94,7 +94,17 @@ export const applyThreadAction = (
         .set({ archivedAt: now })
         .where(eq(mailThread.id, threadId));
     }
-    const changed = targets.length > 0 || effect.stampsArchive;
+    const cleared = effect.clearsArchive
+      ? await tx
+          .update(mailThread)
+          .set({ archivedAt: null })
+          .where(
+            and(eq(mailThread.id, threadId), isNotNull(mailThread.archivedAt))
+          )
+          .returning({ id: mailThread.id })
+      : [];
+    const changed =
+      targets.length > 0 || effect.stampsArchive || cleared.length > 0;
     if (changed) {
       await appendEvents(
         tx,

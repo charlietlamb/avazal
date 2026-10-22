@@ -24,7 +24,7 @@ test("A contact's message filed as spam can be moved back to the inbox", async (
   await expect(rescueLink).toHaveCount(0);
   await expect(
     page.getByText("Nothing from your contacts in spam")
-  ).toHaveCount(2);
+  ).toHaveCount(1);
   await expect(page.getByText("No drafts")).toHaveCount(0);
   await expect(page.locator("[data-thread]")).toHaveCount(0);
 });

@@ -11,30 +11,43 @@ import { Schema } from "effect";
 import {
   type FocusEvent,
   type KeyboardEvent,
+  useEffect,
   useImperativeHandle,
   useRef,
   useState,
 } from "react";
 import { toAppError } from "@/errors/app-error";
-import { type ErrorMeta, handledInline } from "@/errors/error-policy";
+import {
+  type ErrorMeta,
+  handledInline,
+  INLINE_ERRORS,
+} from "@/errors/error-policy";
 import { toastAppError } from "@/errors/show-error-toast";
 import { isPlainEnter } from "@/mail/compose-recipients";
 import {
-  adjacentGap,
   type DraftSegment,
+  emptyGapIds,
   nextEmptyGap,
   parseDraftBody,
   savedBody,
   sendBlockedReason,
   sendCheck,
+  tabTarget,
 } from "@/mail/draft-body";
-import { focusedGap, focusGap, readSegments } from "@/mail/draft-dom";
+import {
+  focusedGap,
+  focusGap,
+  gapsAfterCaret,
+  readSegments,
+  replaceText,
+  setGapValue,
+} from "@/mail/draft-dom";
 import { useMailActions } from "@/mail/mail-actions";
 import type { DraftEdit } from "@/mail/mail-state";
 import { missingTimes, offeredSlots } from "@/mail/proposed-slots";
 import { useDraftAttachments } from "@/mail/use-draft-attachments";
 import { useDraftAutosave } from "@/mail/use-draft-autosave";
-import { useDraftEditor } from "@/mail/use-mail-ui";
+import { useDraftEditor, useMailUiDispatch } from "@/mail/use-mail-ui";
 import { type SendCheckSource, useSendGate } from "@/mail/use-send-gate";
 
 const REPLY_ERRORS: ErrorMeta = {
@@ -49,6 +62,29 @@ const REPLY_ERRORS: ErrorMeta = {
 };
 
 const decodeAttachments = Schema.decodeSync(Schema.Array(Attachment));
+
+const draftNote = ({
+  discardFailed,
+  reason,
+  regenerationFailed,
+  sendFailed,
+}: {
+  readonly discardFailed: boolean;
+  readonly reason: string | null;
+  readonly regenerationFailed: boolean;
+  readonly sendFailed: boolean;
+}) => {
+  if (discardFailed) {
+    return "Couldn't discard. Try again.";
+  }
+  if (sendFailed) {
+    return "Couldn't send. Try again.";
+  }
+  if (reason === null && regenerationFailed) {
+    return "Couldn't regenerate. Your draft is unchanged.";
+  }
+  return reason;
+};
 
 const STILL_UPLOADING = "Wait for attachments to finish uploading.";
 const NOTHING_TO_SEND = "Write a reply to send.";
@@ -66,7 +102,9 @@ export function useDraftComposer({
 }) {
   const { drafts } = useMailActions();
   const editor = useDraftEditor();
+  const dispatch = useMailUiDispatch();
   const editorRef = useRef<HTMLDivElement>(null);
+  const [focused, setFocused] = useState(false);
   const pointerFocus = useRef(false);
   const [initial] = useState(() =>
     parseDraftBody(draft.editedBody ?? content.body, content.gaps)
@@ -217,15 +255,6 @@ export function useDraftComposer({
   };
 
   const moveBetweenGaps = (event: KeyboardEvent<HTMLElement>) => {
-    if (event.key === "Tab") {
-      const direction = event.shiftKey ? "previous" : "next";
-      const target = adjacentGap(segments, currentGap(), direction);
-      if (target !== null) {
-        event.preventDefault();
-        focusOn(target);
-      }
-      return;
-    }
     if (isPlainEnter(event) && event.target instanceof HTMLInputElement) {
       event.preventDefault();
       focusOn(nextEmptyGap(segments, currentGap()));
@@ -234,27 +263,87 @@ export function useDraftComposer({
 
   keyDown.current = moveBetweenGaps;
 
+  const discard = useMutation({
+    mutationFn: () => drafts.discard(draft.id),
+    meta: INLINE_ERRORS,
+  });
+
+  const emptyGaps = emptyGapIds(segments).length;
+
+  useEffect(() => {
+    dispatch({
+      type: "draft",
+      draft: stale ? null : { focused, emptyGaps },
+    });
+  }, [dispatch, emptyGaps, focused, stale]);
+
+  useEffect(() => () => dispatch({ type: "draft", draft: null }), [dispatch]);
+
+  const editing = () => {
+    const root = editorRef.current;
+    return root?.contains(root.ownerDocument.activeElement) ?? false;
+  };
+
   useImperativeHandle(editor, () => ({
     canSend: () => !(stale || send.isPending || sent),
+    discard: () => {
+      if (!(send.isPending || discard.isPending)) {
+        discard.mutate();
+      }
+    },
+    fillGap: (value: string) => {
+      const [gapId] = emptyGapIds(latest.current);
+      if (gapId !== undefined && editorRef.current) {
+        setGapValue(editorRef.current, gapId, value);
+        surface.onChange();
+      }
+    },
     focus: () => editorRef.current?.focus(),
+    gapPending: () => editing() && emptyGapIds(latest.current).length > 0,
+    nextGap: () => {
+      const root = editorRef.current;
+      if (root) {
+        focusOn(tabTarget(latest.current, currentGap(), gapsAfterCaret(root)));
+      }
+    },
+    schedule: (at: Date) => submit(at),
     send: attemptSend,
+    write: (text: string) => {
+      if (editorRef.current) {
+        replaceText(editorRef.current, text);
+        surface.onChange();
+      }
+    },
   }));
 
   return {
     attachments,
     attemptSend,
+    composing: focused,
+    focusWithin: {
+      onBlur: (event: FocusEvent<HTMLElement>) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) {
+          setFocused(false);
+        }
+      },
+      onFocus: () => setFocused(true),
+    },
     missingTimes: missingTimes(draft.times),
     offered: offeredSlots(draft.times, savedBody(segments)),
     regenerate,
-    reason: held ?? (attempted ? sendBlockedReason(segments) : null),
+    blocked: emptyGaps > 0,
+    note: draftNote({
+      discardFailed: discard.isError,
+      reason: held ?? (attempted ? sendBlockedReason(segments) : null),
+      regenerationFailed: draft.regenerationFailedAt !== null,
+      sendFailed:
+        send.error !== null &&
+        handledInline(REPLY_ERRORS, toAppError(send.error)),
+    }),
     sendDialog: verdictGate.dialog,
     sendIssues: verdictGate.issues,
-    scheduleSend: (at: Date) => submit(at),
     send,
     sent,
-    sendFailed:
-      send.error !== null &&
-      handledInline(REPLY_ERRORS, toAppError(send.error)),
     surface,
   };
 }

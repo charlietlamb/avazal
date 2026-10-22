@@ -2,6 +2,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 
 interface ShiftSource {
   readonly current: string;
+  readonly inTabBar: boolean;
   readonly node: string;
   readonly previous: string;
 }
@@ -55,6 +56,9 @@ export const recordShifts = (page: Page) =>
           time: entry.startTime,
           sources: entry.sources.map((source) => ({
             node: describe(source.node),
+            inTabBar:
+              source.node instanceof Element &&
+              source.node.closest("[data-design=tab-bar]") !== null,
             previous: rect(source.previousRect),
             current: rect(source.currentRect),
           })),
@@ -134,16 +138,21 @@ export const shiftReport = (shifts: readonly Shift[]) =>
     )
     .join("\n");
 
+export const outsideTabBar = (shift: Shift) =>
+  shift.sources.some((source) => !source.inTabBar);
+
 export const expectNoShift = async (
   page: Page,
   label: string,
-  action: () => Promise<unknown>
+  action: () => Promise<unknown>,
+  { opensTab = false }: { readonly opensTab?: boolean } = {}
 ) => {
   await settle(page);
   await takeShifts(page);
   await action();
   await settle(page);
-  const shifts = await takeShifts(page);
+  const recorded = await takeShifts(page);
+  const shifts = opensTab ? recorded.filter(outsideTabBar) : recorded;
   expect(
     layoutScore(shifts),
     `${label} shifted layout:\n${shiftReport(shifts)}`

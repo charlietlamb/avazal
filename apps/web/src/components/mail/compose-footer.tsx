@@ -1,49 +1,72 @@
 import { Button } from "@avazal/ui/components/button";
+import { TrashIcon } from "@phosphor-icons/react";
 import { AttachButton } from "@/components/mail/attach-button";
 import { SendButton } from "@/components/mail/send-button";
-import { SendLaterButton } from "@/components/mail/send-later-button";
+import { SendLaterMenu } from "@/components/mail/send-later-menu";
 import { SendWarnings } from "@/components/mail/send-warnings";
 import type { SendIssue } from "@/mail/send-check";
 
 export function ComposeFooter({
+  issues,
   notice,
   onAttach,
   onDiscard,
   onSchedule,
   onSend,
+  ready,
   sending,
-  issues,
 }: {
+  readonly issues: readonly SendIssue[];
   readonly notice: string | null;
   readonly onAttach: (files: readonly File[]) => void;
   readonly onDiscard: () => void;
   readonly onSchedule: (at: Date) => void;
   readonly onSend: () => void;
+  readonly ready: boolean;
   readonly sending: boolean;
-  readonly issues: readonly SendIssue[];
 }) {
   return (
-    <footer className="flex shrink-0 flex-col gap-2 pt-3 pr-[120px] pb-5 pl-10">
-      <SendWarnings issues={issues} />
-      <div className="flex items-center gap-1.5">
-        <SendButton disabled={false} onSend={onSend} sending={sending} />
-        <SendLaterButton disabled={sending} onSchedule={onSchedule} />
+    <div className="flex flex-col gap-2 pr-2 pb-2.5 pl-2.5">
+      {issues.length > 0 ? (
+        <div className="pr-1.5 pl-1">
+          <SendWarnings issues={issues} />
+        </div>
+      ) : null}
+      <div className="flex items-center gap-0.5">
+        <span className="mr-1 flex">
+          <SendButton disabled={!ready} onSend={onSend} sending={sending} />
+        </span>
+        <SendLaterMenu
+          disabled={sending}
+          heading="Send later"
+          onPick={onSchedule}
+          trigger={
+            <Button
+              className="px-2 data-popup-open:text-ink"
+              size="mail"
+              variant="quiet"
+            >
+              Send later
+            </Button>
+          }
+        />
         <p
           aria-live="polite"
-          className="min-w-0 flex-1 pl-1.5 text-[13px] text-ink-muted leading-4"
+          className="min-w-0 flex-1 truncate pl-1.5 text-ink-muted text-xs leading-4"
         >
           {notice}
         </p>
         <AttachButton onFiles={onAttach} />
         <Button
+          aria-label="Discard draft"
           disabled={sending}
           onClick={onDiscard}
-          size="mail-sm"
+          size="mail-icon"
           variant="quiet"
         >
-          Discard
+          <TrashIcon />
         </Button>
       </div>
-    </footer>
+    </div>
   );
 }

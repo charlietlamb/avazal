@@ -18,3 +18,21 @@ export const notifyCustom = (
 ) => toast.custom(render, { id, duration });
 
 export const dismissNotice = (id: string) => toast.dismiss(id);
+
+export const PANEL_TOASTER = "panel";
+
+export const notifyPanel = (
+  id: string,
+  render: () => ReactElement,
+  duration: number,
+  onGone: () => void
+) =>
+  toast.custom(render, {
+    id,
+    duration,
+    toasterId: PANEL_TOASTER,
+    onAutoClose: onGone,
+    onDismiss: onGone,
+  });
+
+export const dismissPanel = (id: string) => toast.dismiss(id);

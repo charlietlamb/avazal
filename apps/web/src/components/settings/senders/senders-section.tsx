@@ -1,22 +1,51 @@
+import { Button } from "@avazal/ui/components/button";
 import { EmptyState } from "@avazal/ui/components/empty-state";
-import { SenderRuleRowView } from "@/components/settings/senders/sender-rule-row";
-import { SettingsList } from "@/components/settings/settings-list";
+import {
+  SenderRuleLine,
+  SenderRuleRowView,
+} from "@/components/settings/senders/sender-rule-row";
+import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsQueryState } from "@/components/settings/settings-query-state";
 import { SettingsSection } from "@/components/settings/settings-section";
 import { useSenderRules } from "@/settings/use-sender-rules";
+
+const PLACEHOLDER_SENDERS = [
+  "updates@example.com",
+  "news@example.com",
+  "team@example.com",
+];
+
+function SendersPlaceholder() {
+  return (
+    <SettingsCard>
+      {PLACEHOLDER_SENDERS.map((email) => (
+        <SenderRuleLine
+          action={
+            <Button size="mail" variant="line">
+              Remove
+            </Button>
+          }
+          description="Always sorted into Other"
+          email={email}
+          key={email}
+        />
+      ))}
+    </SettingsCard>
+  );
+}
 
 export function SendersSection() {
   const { query, rows, remove, undo } = useSenderRules();
   const mailboxes = new Set(query.data?.map((rule) => rule.accountId));
   return (
     <SettingsSection
-      description="Senders you've told Avazal to always sort somewhere, or keep out of the inbox."
+      description="Senders you've told Avazal to always sort, or keep out of the inbox."
       section="senders"
     >
       <SettingsQueryState
         noun="sender rules"
+        placeholder={<SendersPlaceholder />}
         query={{ ...query, data: rows }}
-        rows={3}
       >
         {(loaded) =>
           loaded.length === 0 ? (
@@ -25,7 +54,7 @@ export function SendersSection() {
               title="No sender rules"
             />
           ) : (
-            <SettingsList>
+            <SettingsCard>
               {loaded.map((row) => (
                 <SenderRuleRowView
                   key={row.key}
@@ -35,7 +64,7 @@ export function SendersSection() {
                   showMailbox={mailboxes.size > 1}
                 />
               ))}
-            </SettingsList>
+            </SettingsCard>
           )
         }
       </SettingsQueryState>

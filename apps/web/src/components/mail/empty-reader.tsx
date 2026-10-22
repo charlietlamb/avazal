@@ -11,13 +11,13 @@ export function EmptyReader({ intro }: { readonly intro: ReaderIntro | null }) {
       {intro ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-5 pb-12">
           <PaneMessage description={intro.subtitle} title={intro.title} />
-          <dl className="flex w-[220px] flex-col gap-2">
+          <dl className="flex w-55 flex-col gap-2">
             {intro.hints.map((hint) => (
               <div
                 className="flex items-center justify-between"
                 key={hint.label}
               >
-                <dt className="text-[13px] text-ink-muted leading-4">
+                <dt className="text-ink-muted text-label leading-4">
                   {hint.label}
                 </dt>
                 <dd>

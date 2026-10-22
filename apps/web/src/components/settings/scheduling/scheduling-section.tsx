@@ -3,8 +3,11 @@ import {
   UTC,
 } from "@avazal/scheduling/default-preferences";
 import { useQuery } from "@tanstack/react-query";
-import { SchedulingForm } from "@/components/settings/scheduling/scheduling-form";
-import { SettingsQueryState } from "@/components/settings/settings-query-state";
+import { InlineError } from "@/components/errors/inline-error";
+import {
+  SCHEDULING_DESCRIPTION,
+  SchedulingForm,
+} from "@/components/settings/scheduling/scheduling-form";
 import { SettingsSection } from "@/components/settings/settings-section";
 import { schedulingPreferencesQuery } from "@/settings/settings-queries";
 
@@ -12,18 +15,26 @@ const PLACEHOLDER = defaultPreferences(UTC);
 
 export function SchedulingSection() {
   const query = useQuery(schedulingPreferencesQuery);
-  return (
-    <SettingsSection
-      description="When you're free to meet. Avazal uses this to suggest times in scheduling drafts."
-      section="scheduling"
-    >
-      <SettingsQueryState
-        noun="scheduling preferences"
-        placeholder={<SchedulingForm disabled preferences={PLACEHOLDER} />}
-        query={query}
+  if (query.data === undefined && query.error) {
+    return (
+      <SettingsSection
+        description={SCHEDULING_DESCRIPTION}
+        section="scheduling"
       >
-        {(preferences) => <SchedulingForm preferences={preferences} />}
-      </SettingsQueryState>
-    </SettingsSection>
+        <InlineError
+          className="leading-5"
+          error={query.error}
+          onRetry={() => query.refetch()}
+          subject="scheduling preferences"
+        />
+      </SettingsSection>
+    );
+  }
+  return (
+    <SchedulingForm
+      key={query.data === undefined ? "loading" : "ready"}
+      loading={query.data === undefined}
+      preferences={query.data ?? PLACEHOLDER}
+    />
   );
 }

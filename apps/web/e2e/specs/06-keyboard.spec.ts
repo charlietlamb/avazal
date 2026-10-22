@@ -44,9 +44,12 @@ test("e archives the open thread and it leaves the list", async ({ page }) => {
     "Deployment ready for avazal"
   );
   await page.keyboard.press("e");
-  await expect(target).toHaveCount(0);
-  await page.reload();
-  await expect(rows(page).first()).toBeVisible();
+  await expect(
+    page
+      .locator("article h1")
+      .filter({ hasText: "Deployment ready for avazal" })
+  ).toHaveCount(0);
+  await openTab(page, "updates");
   await expect(
     rows(page).filter({ hasText: "Deployment ready for avazal" })
   ).toHaveCount(0);

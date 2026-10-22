@@ -12,7 +12,7 @@ export function MessageAttachments({
     return null;
   }
   return (
-    <ul aria-label="Attachments" className="flex flex-wrap gap-2 pt-1">
+    <ul aria-label="Attachments" className="flex flex-wrap gap-2">
       {attachments.map((attachment, index) => (
         <MessageAttachment
           attachment={attachment}

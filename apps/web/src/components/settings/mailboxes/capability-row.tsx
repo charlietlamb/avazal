@@ -26,7 +26,9 @@ export function CapabilityRow({
     <SettingsRow
       description={view.description}
       leading={
-        <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-icon" />
+        <span className="flex size-7.5 shrink-0 items-center justify-center">
+          <Icon aria-hidden="true" className="size-4 text-icon" />
+        </span>
       }
       status={
         view.status ? (

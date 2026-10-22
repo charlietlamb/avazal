@@ -1,54 +1,91 @@
 import type { DraftTimes } from "@avazal/schema/mail-ai";
-import { browserTimeZone, type LocalDate } from "@avazal/schema/zoned-time";
+import {
+  addDays,
+  browserTimeZone,
+  type LocalDate,
+} from "@avazal/schema/zoned-time";
+import { Button } from "@avazal/ui/components/button";
+import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { useState } from "react";
 import { dayWindow, formatDay } from "@/calendar/calendar-layout";
 import {
   calendarEventsQuery,
   calendarsQuery,
 } from "@/calendar/calendar-queries";
+import { relativeDay } from "@/calendar/calendar-range";
 import { DayColumn } from "@/calendar/day-column";
+import { DayStrip } from "@/calendar/day-strip";
 import { offerBlocks } from "@/calendar/offer-blocks";
+import { DraftTimesFooter } from "@/components/mail/draft-times-footer";
 
 const dayTitle = (day: LocalDate) =>
-  formatDay(day, { weekday: "long", day: "numeric", month: "short" });
+  formatDay(day, { weekday: "long", day: "numeric" });
 
 export function ThreadDayPane({
-  day,
+  initialDay,
   times,
+  today,
 }: {
-  readonly day: LocalDate;
+  readonly initialDay: LocalDate;
   readonly times: DraftTimes | null;
+  readonly today: LocalDate;
 }) {
+  const [day, setDay] = useState(initialDay);
   const timeZone = browserTimeZone();
   const calendars = useQuery(calendarsQuery());
   const events = useQuery(calendarEventsQuery(dayWindow(day, timeZone)));
   const connected = calendars.data === undefined || calendars.data.length > 0;
+  if (!connected) {
+    return (
+      <p className="px-4 py-3 text-ink-muted text-xs leading-4">
+        Connect Google Calendar in{" "}
+        <Link className="text-ink underline" to="/settings/mailboxes">
+          Mailboxes
+        </Link>{" "}
+        to see your day next to the thread.
+      </p>
+    );
+  }
   return (
-    <aside
-      aria-label={`Calendar for ${dayTitle(day)}`}
-      className="hidden w-[248px] shrink-0 flex-col border-border border-l xl:flex"
-      data-day-pane
-    >
-      <header className="flex h-10 shrink-0 items-center px-3 font-medium text-[13px] text-ink leading-5">
-        {dayTitle(day)}
-      </header>
-      {connected ? (
-        <DayColumn
-          day={day}
-          events={events.data ?? []}
-          offers={offerBlocks(times, day, timeZone)}
-          timeZone={timeZone}
-        />
-      ) : (
-        <p className="px-3 text-ink-muted text-xs leading-4">
-          Connect Google Calendar in{" "}
-          <Link className="text-ink underline" to="/settings/mailboxes">
-            Mailboxes
-          </Link>{" "}
-          to see this day.
-        </p>
-      )}
-    </aside>
+    <>
+      <div className="flex h-12 shrink-0 items-center gap-2 pr-3 pl-4 tabular-nums">
+        <h2 className="font-semibold text-ink text-sm leading-4.5">
+          {dayTitle(day)}
+        </h2>
+        <span className="text-ink-faint text-label leading-4">
+          {relativeDay(day, today)}
+        </span>
+        <span className="ml-auto flex gap-0.5">
+          <Button
+            aria-label="Previous day"
+            className="text-icon"
+            onClick={() => setDay(addDays(day, -1))}
+            size="mail-icon"
+            variant="ghost"
+          >
+            <CaretLeftIcon />
+          </Button>
+          <Button
+            aria-label="Next day"
+            className="text-icon"
+            onClick={() => setDay(addDays(day, 1))}
+            size="mail-icon"
+            variant="ghost"
+          >
+            <CaretRightIcon />
+          </Button>
+        </span>
+      </div>
+      <DayStrip day={day} onDay={setDay} today={today} />
+      <DayColumn
+        day={day}
+        events={events.data ?? []}
+        offers={offerBlocks(times, day, timeZone)}
+        timeZone={timeZone}
+      />
+      <DraftTimesFooter times={times} />
+    </>
   );
 }

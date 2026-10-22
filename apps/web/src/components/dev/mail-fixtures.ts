@@ -180,7 +180,11 @@ export const fixtureThread = (
     return { status: "loading", row: detail?.thread ?? null };
   }
   if (state === "thread-error") {
-    return { status: "error", error: FIXTURE_FAILURE };
+    return {
+      status: "error",
+      error: FIXTURE_FAILURE,
+      row: detail?.thread ?? null,
+    };
   }
   if (state === "thread-missing" || !detail) {
     return { status: "missing" };

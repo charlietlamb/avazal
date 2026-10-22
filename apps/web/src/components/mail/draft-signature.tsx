@@ -9,7 +9,7 @@ export function DraftSignature({
   }
   return (
     <p
-      className="mt-3 whitespace-pre-line text-[13px] text-ink-faint leading-5"
+      className="mt-3 whitespace-pre-line text-ink-faint text-label leading-5"
       title="Your Gmail signature, added when you send"
     >
       <span className="sr-only">Signature, added when you send: </span>

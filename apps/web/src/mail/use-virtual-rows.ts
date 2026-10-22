@@ -3,21 +3,26 @@ import { flushSync } from "react-dom";
 import { registerRowMounter } from "@/mail/reveal-row";
 import {
   initialRows,
-  ROW_HEIGHT,
   type RowWindow,
+  rowOffsets,
   sameWindow,
   scrollToReveal,
   visibleRows,
 } from "@/mail/virtual-rows";
 
-export function useVirtualRows(ids: readonly string[]) {
+export function useVirtualRows(
+  ids: readonly string[],
+  heights: readonly number[]
+) {
   const list = useRef<HTMLUListElement>(null);
   const [rows, setRows] = useState<RowWindow>(() => initialRows(ids.length));
   const count = ids.length;
-  const latestIds = useRef(ids);
+  const offsets = rowOffsets(heights);
+  const layout = offsets.join(",");
+  const latest = useRef({ ids, offsets });
 
   useLayoutEffect(() => {
-    latestIds.current = ids;
+    latest.current = { ids, offsets };
   });
 
   useLayoutEffect(() => {
@@ -32,7 +37,7 @@ export function useVirtualRows(ids: readonly string[]) {
       height: scroller.clientHeight,
     });
     const update = () => {
-      const next = visibleRows({ count, ...viewport() });
+      const next = visibleRows(latest.current.offsets, viewport());
       setRows((current) => (sameWindow(current, next) ? current : next));
     };
     update();
@@ -40,11 +45,15 @@ export function useVirtualRows(ids: readonly string[]) {
     const observer = new ResizeObserver(update);
     observer.observe(scroller);
     const unregister = registerRowMounter((id) => {
-      const index = latestIds.current.indexOf(id);
+      const index = latest.current.ids.indexOf(id);
       if (index === -1) {
         return;
       }
-      scroller.scrollTop = scrollToReveal(index, viewport());
+      scroller.scrollTop = scrollToReveal(
+        latest.current.offsets,
+        index,
+        viewport()
+      );
       flushSync(update);
     });
     return () => {
@@ -52,7 +61,7 @@ export function useVirtualRows(ids: readonly string[]) {
       observer.disconnect();
       unregister();
     };
-  }, [count]);
+  }, [count, layout]);
 
   const start = Math.min(rows.start, count);
   const end = Math.min(rows.end, count);
@@ -61,8 +70,8 @@ export function useVirtualRows(ids: readonly string[]) {
     start,
     end,
     padding: {
-      paddingTop: start * ROW_HEIGHT,
-      paddingBottom: (count - end) * ROW_HEIGHT,
+      paddingTop: offsets[start] ?? 0,
+      paddingBottom: (offsets[count] ?? 0) - (offsets[end] ?? 0),
     },
   };
 }

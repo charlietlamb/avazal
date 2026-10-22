@@ -6,7 +6,6 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
 } from "@avazal/ui/components/dropdown-menu";
-import { MENU_NOTE } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import {
   CheckIcon,
@@ -17,11 +16,18 @@ import {
 import type { KeyboardEvent } from "react";
 import { ContactAvatar } from "@/components/mail/contact-avatar";
 import {
+  FLOATING_MENU,
+  MENU_ICON,
+  MENU_ITEM,
+  MENU_SEPARATOR,
+} from "@/components/mail/floating-menu";
+import {
   startAddAccount,
   startSignOutAll,
   startSwitchAccount,
 } from "@/errors/show-error-toast";
 import type { DeviceAccount } from "@/lib/device-accounts";
+import { useMailUiDispatch, useMailUiSelect } from "@/mail/use-mail-ui";
 
 const MAX_NUMBERED_ACCOUNTS = 9;
 
@@ -33,9 +39,15 @@ const switchTo = (account: DeviceAccount) => {
 
 export function AccountSwitcher({
   accounts,
+  currentEmail,
 }: {
   readonly accounts: readonly DeviceAccount[];
+  readonly currentEmail: string | null;
 }) {
+  const isCurrent = (account: DeviceAccount) =>
+    account.active || account.email === currentEmail;
+  const open = useMailUiSelect((state) => state.overlay === "accounts");
+  const dispatch = useMailUiDispatch();
   const switchByNumber = (event: KeyboardEvent<HTMLDivElement>) => {
     const index = Number.parseInt(event.key, 10) - 1;
     const account = accounts[index];
@@ -46,50 +58,61 @@ export function AccountSwitcher({
     switchTo(account);
   };
   return (
-    <DropdownMenuSub>
-      <DropdownMenuSubTrigger>
-        <UserSwitchIcon />
-        Switch account
+    <DropdownMenuSub
+      onOpenChange={(next) =>
+        dispatch({ type: "overlay", overlay: next ? "accounts" : "account" })
+      }
+      open={open}
+    >
+      <DropdownMenuSubTrigger className={MENU_ITEM}>
+        <UserSwitchIcon className={MENU_ICON} />
+        <span className="flex-1">Switch account</span>
       </DropdownMenuSubTrigger>
-      <DropdownMenuSubContent className="w-68" onKeyDown={switchByNumber}>
+      <DropdownMenuSubContent
+        alignOffset={-4}
+        className={cn("w-64", FLOATING_MENU)}
+        data-design="accounts-menu"
+        onKeyDown={switchByNumber}
+        sideOffset={9}
+      >
         <DropdownMenuGroup>
-          <p className={MENU_NOTE}>Signed in on this device</p>
-          {accounts.map((account, index) => (
+          {accounts.map((account) => (
             <DropdownMenuItem
+              className={cn(MENU_ITEM, isCurrent(account) && "text-ink")}
               key={account.token}
               onClick={() => switchTo(account)}
             >
               <ContactAvatar
+                className="rounded-xs"
                 email={account.email}
                 image={account.image}
                 name={account.name}
-                owner={account.active}
+                owner={isCurrent(account)}
+                size="xs"
               />
               <span className="min-w-0 flex-1 truncate">{account.email}</span>
-              <CheckIcon
-                aria-label={account.active ? "Signed in" : undefined}
-                className={cn("size-3.5", !account.active && "invisible")}
-              />
-              <span
-                aria-hidden="true"
-                className={cn(
-                  "w-3 text-right text-ink-faint text-xs tabular-nums leading-4",
-                  index >= MAX_NUMBERED_ACCOUNTS && "invisible"
-                )}
-              >
-                {index + 1}
-              </span>
+              {isCurrent(account) ? (
+                <CheckIcon aria-label="Signed in" className={MENU_ICON} />
+              ) : null}
             </DropdownMenuItem>
           ))}
         </DropdownMenuGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={startAddAccount}>
-          <PlusIcon className="size-5 p-0.5" />
+        {accounts.length > 0 ? (
+          <DropdownMenuSeparator className={MENU_SEPARATOR} />
+        ) : null}
+        <DropdownMenuItem
+          className={cn(MENU_ITEM, "text-ink-muted")}
+          onClick={startAddAccount}
+        >
+          <PlusIcon className={MENU_ICON} />
           Add account
         </DropdownMenuItem>
         {accounts.length > 1 ? (
-          <DropdownMenuItem onClick={startSignOutAll}>
-            <SignOutIcon className="size-5 p-0.5" />
+          <DropdownMenuItem
+            className={cn(MENU_ITEM, "text-ink-muted")}
+            onClick={startSignOutAll}
+          >
+            <SignOutIcon className={MENU_ICON} />
             Sign out of all accounts
           </DropdownMenuItem>
         ) : null}

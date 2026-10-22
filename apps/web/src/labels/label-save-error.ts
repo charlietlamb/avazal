@@ -1,7 +1,7 @@
 import { LabelLimitReached, LabelNameTaken } from "@avazal/schema/mail";
 import { MAX_SMART_LABELS } from "@avazal/schema/mail-ai";
 
-export const LIMIT_MESSAGE = `You have ${MAX_SMART_LABELS} labels. Delete one to add another.`;
+const LIMIT_MESSAGE = `You have ${MAX_SMART_LABELS} labels. Delete one to add another.`;
 
 export interface LabelSaveError {
   readonly message: string;

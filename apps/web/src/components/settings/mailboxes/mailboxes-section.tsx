@@ -1,18 +1,47 @@
+import type { ConnectedMailbox } from "@avazal/schema/mail-settings";
 import { Button } from "@avazal/ui/components/button";
 import { EmptyState } from "@avazal/ui/components/empty-state";
-import { GoogleLogoIcon } from "@phosphor-icons/react";
+import { PlusIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { MailboxRow } from "@/components/settings/mailboxes/mailbox-row";
 import { DkimSetupCards } from "@/components/settings/sending-health/dkim-setup-card";
-import { SettingsList } from "@/components/settings/settings-list";
+import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsQueryState } from "@/components/settings/settings-query-state";
 import { SettingsSection } from "@/components/settings/settings-section";
+import { PLACEHOLDER_MAILBOX } from "@/settings/mailbox-row";
 import {
   mailboxesQuery,
   sendingHealthQuery,
 } from "@/settings/settings-queries";
 import { useConnectResult } from "@/settings/use-connect-result";
 import { useMailboxActions } from "@/settings/use-mailbox-actions";
+
+function MailboxesCard({
+  mailboxes,
+  onConnect,
+  onDisconnect,
+}: {
+  readonly mailboxes: readonly ConnectedMailbox[];
+  readonly onConnect: () => void;
+  readonly onDisconnect: (mailbox: ConnectedMailbox) => Promise<unknown>;
+}) {
+  return (
+    <SettingsCard title="Mailboxes" trailing={`${mailboxes.length} connected`}>
+      {mailboxes.map((mailbox) => (
+        <MailboxRow
+          key={mailbox.id}
+          mailbox={mailbox}
+          onDisconnect={() => onDisconnect(mailbox)}
+          onReconnect={onConnect}
+        />
+      ))}
+    </SettingsCard>
+  );
+}
+
+const NOOP = () => undefined;
+const RESOLVED = () => Promise.resolve();
+const PLACEHOLDER = [PLACEHOLDER_MAILBOX];
 
 export function MailboxesSection() {
   const mailboxes = useQuery(mailboxesQuery);
@@ -23,7 +52,7 @@ export function MailboxesSection() {
     <SettingsSection
       actions={
         <Button onClick={connect} size="mail" variant="line">
-          <GoogleLogoIcon />
+          <PlusIcon className="size-3" />
           Connect Gmail
         </Button>
       }
@@ -33,12 +62,18 @@ export function MailboxesSection() {
       <DkimSetupCards />
       <SettingsQueryState
         noun="your mailboxes"
+        placeholder={
+          <MailboxesCard
+            mailboxes={PLACEHOLDER}
+            onConnect={NOOP}
+            onDisconnect={RESOLVED}
+          />
+        }
         query={{
           data: health.isPending ? undefined : mailboxes.data,
           error: mailboxes.error,
           refetch: mailboxes.refetch,
         }}
-        rows={1}
       >
         {(rows) =>
           rows.length === 0 ? (
@@ -52,20 +87,15 @@ export function MailboxesSection() {
               title="No mailboxes yet"
             />
           ) : (
-            <SettingsList>
-              {rows.map((mailbox) => (
-                <MailboxRow
-                  key={mailbox.id}
-                  mailbox={mailbox}
-                  onDisconnect={() =>
-                    mailbox.connection
-                      ? disconnect(mailbox.connection)
-                      : Promise.resolve()
-                  }
-                  onReconnect={connect}
-                />
-              ))}
-            </SettingsList>
+            <MailboxesCard
+              mailboxes={rows}
+              onConnect={connect}
+              onDisconnect={(mailbox) =>
+                mailbox.connection
+                  ? disconnect(mailbox.connection)
+                  : Promise.resolve()
+              }
+            />
           )
         }
       </SettingsQueryState>

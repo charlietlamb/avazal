@@ -1,0 +1,87 @@
+import { expect, type Page, test } from "@playwright/test";
+
+const WIDTHS = [1024, 1280, 1440, 1600, 1760, 1920] as const;
+const LIST = "/dev/mail?state=design&scene=many-tabs";
+const THREAD = `${LIST}&thread=thr_design_maya`;
+
+interface Box {
+  readonly height: number;
+  readonly left: number;
+  readonly right: number;
+}
+
+const CONTROL_HEIGHT = 28;
+
+interface BarLayout {
+  readonly controls: readonly Box[];
+  readonly hidden: boolean;
+  readonly more: boolean;
+  readonly tabs: readonly Box[];
+}
+
+const barLayout = (page: Page): Promise<BarLayout> =>
+  page.evaluate(() => {
+    const nav = document.querySelector('nav[aria-label="Open threads"]');
+    const end = nav?.nextElementSibling;
+    const box = (element: Element) => {
+      const rect = element.getBoundingClientRect();
+      return { left: rect.left, right: rect.right, height: rect.height };
+    };
+    const tabs = [
+      ...(nav?.querySelectorAll("li, [data-design=tab-overflow], button") ??
+        []),
+    ];
+    const controls = [...(end?.children ?? [])].filter(
+      (element) => element.getBoundingClientRect().width > 0
+    );
+    return {
+      tabs: tabs.map(box),
+      controls: controls.map(box),
+      more: nav?.querySelector("[data-design=tab-overflow]") !== null,
+      hidden: (nav?.querySelectorAll("li").length ?? 0) < 11,
+    };
+  });
+
+const expectNoOverlap = (layout: BarLayout) => {
+  const tabsEnd = Math.max(...layout.tabs.map((tab) => tab.right));
+  const controlsStart = Math.min(...layout.controls.map((c) => c.left));
+  expect(tabsEnd, "tabs run into the controls").toBeLessThanOrEqual(
+    controlsStart + 0.5
+  );
+  for (const [index, control] of layout.controls.entries()) {
+    expect(control.height, "a control wrapped").toBeLessThanOrEqual(
+      CONTROL_HEIGHT
+    );
+    const next = layout.controls[index + 1];
+    if (next) {
+      expect(control.right, "controls overlap").toBeLessThanOrEqual(
+        next.left + 0.5
+      );
+    }
+  }
+  expect(layout.more, "hidden tabs need the more chip").toBe(layout.hidden);
+};
+
+for (const width of WIDTHS) {
+  for (const sidebar of ["open", "collapsed"] as const) {
+    for (const [name, url] of [
+      ["list", LIST],
+      ["thread", THREAD],
+    ] as const) {
+      test(`${name} at ${width}px with the sidebar ${sidebar} keeps tabs clear of the controls`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto(url);
+        await expect(
+          page.locator('nav[aria-label="Open threads"] li').first()
+        ).toBeVisible();
+        if (sidebar === "collapsed") {
+          await page.keyboard.press("ControlOrMeta+b");
+        }
+        await page.waitForTimeout(300);
+        expectNoOverlap(await barLayout(page));
+      });
+    }
+  }
+}

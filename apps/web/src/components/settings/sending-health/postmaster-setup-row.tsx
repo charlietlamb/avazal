@@ -1,7 +1,6 @@
 import { Button } from "@avazal/ui/components/button";
-import { ChartLineIcon } from "@phosphor-icons/react";
 import { useEffect, useRef } from "react";
-import { RecordTable } from "@/components/settings/record-table";
+import { RecordStrip } from "@/components/settings/sending-health/record-strip";
 import { SettingsRow } from "@/components/settings/settings-row";
 import { startPermissionUpdate } from "@/errors/show-error-toast";
 import { type PendingSetup, postmasterCopy } from "@/settings/postmaster-view";
@@ -49,12 +48,6 @@ export function PostmasterSetupRow({
             ) : null}
           </>
         }
-        leading={
-          <ChartLineIcon
-            aria-hidden="true"
-            className="mt-0.5 size-4 shrink-0 text-icon"
-          />
-        }
         status={
           <Button
             disabled={pending}
@@ -72,7 +65,7 @@ export function PostmasterSetupRow({
         title={copy.title}
       >
         {setup._tag === "Verifying" ? (
-          <RecordTable records={[setup.record]} />
+          <RecordStrip record={setup.record} />
         ) : null}
       </SettingsRow>
     </section>

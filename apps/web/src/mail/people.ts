@@ -5,7 +5,7 @@ import {
   parseAddressList,
   senderName,
 } from "@/mail/addresses";
-import { dayRange } from "@/mail/mail-time";
+import { foldRange } from "@/mail/mail-time";
 
 export interface Owner {
   readonly email: string | null;
@@ -66,47 +66,26 @@ export const counterpart = (
   );
 };
 
-export const participants = (messages: readonly ThreadMessage[]) => {
+const senders = (messages: readonly ThreadMessage[]) => {
   const seen = new Map<string, ThreadMessage>();
   for (const message of messages) {
     const email = message.fromEmail.toLowerCase();
-    if (!(message.fromOwner || seen.has(email))) {
+    if (!seen.has(email)) {
       seen.set(email, message);
     }
   }
   return [...seen.values()];
 };
 
-const namesInThread = (messages: readonly ThreadMessage[]) => {
-  const short = shortNames(messages.map(messageSender));
-  return messages.map((message, index) =>
-    message.fromOwner ? "you" : (short[index] ?? messageSender(message))
-  );
-};
-
-export const foldSummary = (messages: readonly ThreadMessage[]) => {
-  const names = [...new Set(namesInThread(messages))];
-  const first = messages[0];
-  const last = messages.at(-1);
-  const range = first && last ? dayRange(first.sentAt, last.sentAt) : "";
+export const foldSummary = (
+  folded: readonly ThreadMessage[],
+  thread: readonly ThreadMessage[]
+) => {
+  const first = folded[0];
+  const last = folded.at(-1);
   return {
-    count: `${messages.length} more message${messages.length === 1 ? "" : "s"}`,
-    detail: [names.join(", "), range].filter(Boolean).join(" · "),
+    count: `${folded.length} more`,
+    people: senders(thread),
+    range: first && last ? foldRange(first.sentAt, last.sentAt) : "",
   };
-};
-
-const joinNames = (names: readonly string[]) => {
-  if (names.length <= 1) {
-    return names.join("");
-  }
-  return `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
-};
-
-export const participantsSummary = (messages: readonly ThreadMessage[]) => {
-  const names = shortNames(participants(messages).map(messageSender));
-  const withOwner = messages.some((message) => message.fromOwner)
-    ? [...names, "you"]
-    : names;
-  const count = `${messages.length} message${messages.length === 1 ? "" : "s"}`;
-  return [joinNames(withOwner), count].filter(Boolean).join(" · ");
 };

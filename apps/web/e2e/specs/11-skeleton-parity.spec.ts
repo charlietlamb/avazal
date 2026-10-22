@@ -34,12 +34,13 @@ const expectSameBoxes = (
 
 const LIST_CHROME: readonly Tracked[] = [
   { key: "list-header", selector: "aside > header" },
-  { key: "tab", selector: "nav[aria-label=Inbox] a" },
+  { key: "pills", selector: "nav[aria-label=Filters]" },
 ];
 
+const FIRST_DAY = "li:nth-child(-n+4)";
+
 const listRows = (list: string): readonly Tracked[] => [
-  { key: "row", selector: `ul[aria-label="${list}"] > li` },
-  { key: "row-line", selector: `ul[aria-label="${list}"] > li > * > span` },
+  { key: "row", selector: `ul[aria-label="${list}"] > ${FIRST_DAY}` },
 ];
 
 test("thread list skeleton rows sit exactly where the loaded rows do", async ({

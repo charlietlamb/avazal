@@ -14,8 +14,7 @@ describe("domainJoinView", () => {
       checked: false,
       disabled: false,
       title: "Anyone with an @acme.com email can join",
-      description:
-        "People who sign up with a verified @acme.com address join as members.",
+      description: "Verified addresses join as members.",
     });
   });
 

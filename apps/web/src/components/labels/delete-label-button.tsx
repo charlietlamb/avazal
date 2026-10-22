@@ -14,8 +14,9 @@ export function DeleteLabelButton({
   return (
     <>
       <Button
+        className="px-2 text-destructive hover:text-destructive/80"
         onClick={() => setOpen(true)}
-        size="mail-sm"
+        size="mail"
         type="button"
         variant="quiet"
       >
