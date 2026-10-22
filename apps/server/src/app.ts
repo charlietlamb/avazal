@@ -25,6 +25,7 @@ import { Context, Effect, Layer, Runtime } from "effect";
 import { AiLive } from "./ai-live";
 import { ServerConfig, ServerConfigLive } from "./config";
 import { DevSandbox, DevSandboxLive } from "./dev/dev-sandbox";
+import { GrantFollowUpsLive } from "./grant-follow-ups";
 import { unhandledResponse } from "./http/error-envelope";
 import { MailLive, MailProviderLive, SendChecksLive } from "./mail-live";
 import { type DevRoutes, route } from "./routes";
@@ -127,7 +128,6 @@ const AppLive = Layer.mergeAll(
   )
 ).pipe(Layer.provideMerge(BrandedInfrastructureLive));
 
-export const main = Layer.launch(Layer.merge(HttpServerLive, WorkerLive)).pipe(
-  Effect.provide(AppLive),
-  Effect.scoped
-);
+export const main = Layer.launch(
+  Layer.mergeAll(HttpServerLive, WorkerLive, GrantFollowUpsLive)
+).pipe(Effect.provide(AppLive), Effect.scoped);
