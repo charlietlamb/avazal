@@ -64,6 +64,9 @@ export const forgetTab = (id: string) => {
   return next;
 };
 
+export const keepOnlyTab = (id: string | null) =>
+  write(snapshot().filter((tab) => tab.id === id));
+
 export function useThreadTabs() {
   return useSyncExternalStore(subscribe, snapshot, () => EMPTY);
 }

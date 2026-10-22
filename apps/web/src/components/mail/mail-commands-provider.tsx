@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { ListEntry } from "@/mail/list-entries";
 import { useMailActions } from "@/mail/mail-actions";
 import { useMailRoute } from "@/mail/mail-route";
+import { isMenuOverlay } from "@/mail/mail-ui-state";
 import { useMailCommands } from "@/mail/use-mail-commands";
 import { useMailKeymap } from "@/mail/use-mail-keymap";
 import { useDraftEditor, useMailUiSelect } from "@/mail/use-mail-ui";
@@ -30,7 +31,7 @@ export function MailCommandsProvider({
     context: {
       composing: compose !== null,
       threadOpen: threadId !== null,
-      menuOpen: overlay === "menu",
+      menuOpen: isMenuOverlay(overlay),
       helpOpen: overlay === "help",
       scheduledOpen: sendId !== null && compose === null,
     },

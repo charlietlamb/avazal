@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 
-export const MAX_TABS = 8;
+export const MAX_TABS = 24;
 
 export const ThreadTab = Schema.Struct({
   id: Schema.String,

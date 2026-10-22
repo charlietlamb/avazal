@@ -5,7 +5,23 @@ import {
   type ReadSession,
 } from "@/mail/read-marker";
 
-type Overlay = "none" | "menu" | "help" | "move";
+type Overlay =
+  | "none"
+  | "menu"
+  | "help"
+  | "move"
+  | "tabs"
+  | "account"
+  | "accounts";
+
+const MENU_OVERLAYS: ReadonlySet<Overlay> = new Set([
+  "menu",
+  "tabs",
+  "account",
+  "accounts",
+]);
+
+export const isMenuOverlay = (overlay: Overlay) => MENU_OVERLAYS.has(overlay);
 
 interface ComposeSession {
   readonly adopted: ComposeDraftId | null;

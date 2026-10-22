@@ -39,6 +39,7 @@ const HUG_TOLERANCE = 4;
 
 const HUG_KEYS: ReadonlySet<string> = new Set([
   "attachment",
+  "compose-tab",
   "counter",
   "footer-hint",
   "home-tab",
@@ -47,6 +48,7 @@ const HUG_KEYS: ReadonlySet<string> = new Set([
   "row-chip",
   "send",
   "tab-chip",
+  "tab-overflow",
   "thread-tab",
   "toast",
   "view-meta",

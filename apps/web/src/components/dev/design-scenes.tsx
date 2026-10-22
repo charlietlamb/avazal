@@ -1,5 +1,6 @@
 import type { Dispatch, RefObject } from "react";
 import { useEffect, useEffectEvent } from "react";
+import { DESIGN_MANY_TABS } from "@/components/dev/design-preview";
 import type { CommandId } from "@/mail/keymap";
 import type { MailUiAction } from "@/mail/mail-ui-state";
 import {
@@ -8,6 +9,7 @@ import {
   useMailUiDispatch,
 } from "@/mail/use-mail-ui";
 import { useRunCommand } from "@/mail/use-run-command";
+import { replaceTabs } from "@/mail/use-thread-tabs";
 
 const DESIGN_SCENES = [
   "row-focus",
@@ -15,7 +17,13 @@ const DESIGN_SCENES = [
   "gap-filled",
   "reply-typing",
   "done-toast",
+  "done-burst",
+  "tab-overflow",
+  "account-menu",
 ] as const;
+
+const BURST_STEP_MS = 120;
+const BURST_SIZE = 3;
 export type DesignScene = (typeof DESIGN_SCENES)[number];
 
 export const isDesignScene = (value: unknown): value is DesignScene =>
@@ -42,6 +50,18 @@ const SCENES: Record<DesignScene, (tools: SceneTools) => void> = {
     dispatch({ type: "cursor", id: "thr_design_maya" });
     run("thread.done");
   },
+  "done-burst": ({ dispatch, run }) => {
+    dispatch({ type: "cursor", id: "thr_design_maya" });
+    for (let step = 0; step < BURST_SIZE; step++) {
+      setTimeout(() => run("thread.done"), step * BURST_STEP_MS);
+    }
+  },
+  "tab-overflow": ({ dispatch }) => {
+    replaceTabs(DESIGN_MANY_TABS);
+    dispatch({ type: "overlay", overlay: "tabs" });
+  },
+  "account-menu": ({ dispatch }) =>
+    dispatch({ type: "overlay", overlay: "accounts" }),
 };
 
 export function DesignSceneRunner({ scene }: { readonly scene: DesignScene }) {

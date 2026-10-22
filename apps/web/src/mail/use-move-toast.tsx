@@ -36,8 +36,7 @@ export function useMoveToast() {
         ),
         undo: { run: undo, until: now + MOVE_TOAST_MS },
       },
-      MOVE_TOAST_MS,
-      now
+      MOVE_TOAST_MS
     );
   };
 }

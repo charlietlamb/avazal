@@ -12,3 +12,5 @@ export const FOLDERS: Record<Folder, FolderMeta> = {
     empty: "Nothing from your contacts in spam",
   },
 };
+
+export const FOLDER_ORDER: readonly Folder[] = ["drafts", "rescue"];

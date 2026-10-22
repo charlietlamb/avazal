@@ -25,10 +25,12 @@ import {
   applyEdits,
   type FixtureEdits,
 } from "@/components/dev/mail-fixture-edits";
+import type { DeviceSession } from "@/lib/device-accounts";
 import { MailRequestError } from "@/mail/mail-api";
 import type { InboxState, ThreadState } from "@/mail/mail-state";
 import { type MailView, matchView } from "@/mail/mail-view";
 import { draftsToReview, hasDraftToReview } from "@/mail/reader-intro";
+import type { ThreadTab } from "@/mail/thread-tabs";
 
 const DESIGN_STATES = [
   "design",
@@ -330,3 +332,50 @@ export const DESIGN_TABS = [
     fromEmail: "dortiz@seedfund.vc",
   },
 ] as const;
+
+const MANY_TAB_IDS = [
+  "thr_design_maya",
+  "thr_design_daniel",
+  "thr_design_priya",
+  "thr_design_sarah",
+  "thr_design_tom",
+  "thr_design_ana",
+  "thr_design_seed",
+  "thr_design_owen",
+  "thr_design_rachel",
+  "thr_design_jordan",
+  "thr_design_ben",
+];
+
+const DESIGN_THREAD_TABS: readonly ThreadTab[] = [
+  ...DESIGN_TABS,
+  ...DESIGN_THREADS.map(({ thread }) => ({
+    id: thread.id,
+    subject: thread.subject,
+    from: thread.from,
+    fromEmail: thread.fromEmail,
+  })),
+];
+
+export const DESIGN_MANY_TABS = MANY_TAB_IDS.flatMap((id) =>
+  DESIGN_THREAD_TABS.filter((tab) => tab.id === id).slice(0, 1)
+);
+
+export const DESIGN_DEVICE_SESSIONS: readonly DeviceSession[] = [
+  {
+    session: { token: "design-session-avazal" },
+    user: {
+      id: "design-user-avazal",
+      email: "charlie@avazal.com",
+      name: "Charlie Lamb",
+    },
+  },
+  {
+    session: { token: "design-session-autumn" },
+    user: {
+      id: "design-user-autumn",
+      email: "charlie@useautumn.com",
+      name: "Charlie Lamb",
+    },
+  },
+];

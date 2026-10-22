@@ -12,10 +12,14 @@ import type * as React from "react";
 const MENU_ITEM_CLASS = cn("group/dropdown-menu-item", MENU_ITEM);
 
 type MenuPopupProps = MenuPrimitive.Popup.Props &
-  Pick<MenuPrimitive.Positioner.Props, "align" | "side" | "sideOffset">;
+  Pick<
+    MenuPrimitive.Positioner.Props,
+    "align" | "alignOffset" | "side" | "sideOffset"
+  >;
 
 function MenuPopup({
   align,
+  alignOffset,
   side,
   sideOffset = 4,
   className,
@@ -25,6 +29,7 @@ function MenuPopup({
     <MenuPrimitive.Portal>
       <MenuPrimitive.Positioner
         align={align}
+        alignOffset={alignOffset}
         className="isolate z-50 outline-none"
         side={side}
         sideOffset={sideOffset}

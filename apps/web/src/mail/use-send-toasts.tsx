@@ -106,8 +106,7 @@ export function useSendToasts(): UndoSend {
                 }
               : null,
           },
-          view.duration,
-          now
+          view.duration
         );
       }
     }

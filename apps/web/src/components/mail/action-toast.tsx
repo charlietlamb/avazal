@@ -12,7 +12,7 @@ export function ActionToast({
   return (
     <div aria-live="polite" className="contents" role="status">
       <CheckIcon className="size-3.75 shrink-0 text-icon" />
-      <p className="flex min-w-0 items-center gap-1.5 text-label leading-4">
+      <p className="flex min-w-0 flex-1 items-center gap-1.5 text-label leading-4">
         <span className="shrink-0 font-medium text-ink-secondary">{title}</span>
         <span className="truncate text-ink-muted">{subject}</span>
       </p>

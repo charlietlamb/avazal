@@ -8,6 +8,13 @@ import {
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
 import { cn } from "@avazal/ui/lib/utils";
+import {
+  FLOATING_MENU,
+  MENU_ITEM,
+  MENU_NOTE,
+  MENU_SEPARATOR,
+  MENU_SHORTCUT,
+} from "@/components/mail/floating-menu";
 import { ChevronIcon, DoneIcon } from "@/components/mail/nav-icons";
 import { TabDot } from "@/components/mail/tab-dot";
 import { senderName } from "@/mail/addresses";
@@ -16,11 +23,6 @@ import { MOVE_TARGETS, TABS } from "@/mail/tabs";
 import { useMailUiDispatch, useMailUiSelect } from "@/mail/use-mail-ui";
 import { useMoveToast } from "@/mail/use-move-toast";
 import { useRunCommand } from "@/mail/use-run-command";
-
-const ITEM =
-  "h-7.5 min-h-0 gap-2 rounded-item px-2 py-0 font-medium text-label text-ink-secondary leading-4 data-highlighted:bg-chip data-highlighted:text-ink";
-const SHORTCUT = "font-normal text-2xs text-ink-subtle leading-3.5";
-const NOTE = "flex items-center px-2 text-2xs text-ink-subtle leading-3.5";
 
 const CHIP =
   "mx-2 flex h-6 items-center gap-1.5 rounded-item bg-chip pr-1.5 pl-2 font-medium text-ink text-xs leading-4 [&_svg]:text-ink-faint";
@@ -82,7 +84,7 @@ function MoveMenu({ detail }: { readonly detail: ThreadDetail }) {
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
-        className="w-58 rounded-md border-edge border-thin bg-raised p-1 shadow-floating"
+        className={cn("w-58", FLOATING_MENU)}
         data-design="menu"
         onKeyDown={(event) => {
           const tab = MOVE_TARGETS[Number(event.key) - 1];
@@ -94,10 +96,13 @@ function MoveMenu({ detail }: { readonly detail: ThreadDetail }) {
         }}
       >
         <DropdownMenuGroup>
-          <p className={cn(NOTE, "h-6 font-medium")}>Move to</p>
+          <p className={cn(MENU_NOTE, "h-6 font-medium")}>Move to</p>
           {MOVE_TARGETS.map((tab, index) => (
             <DropdownMenuItem
-              className={cn(ITEM, tab === thread.tab && "bg-chip text-ink")}
+              className={cn(
+                MENU_ITEM,
+                tab === thread.tab && "bg-chip text-ink"
+              )}
               key={tab}
               onClick={() => move(thread, sender.override, tab)}
             >
@@ -106,26 +111,29 @@ function MoveMenu({ detail }: { readonly detail: ThreadDetail }) {
               {tab === thread.tab ? (
                 <DoneIcon className="text-ink-muted" />
               ) : null}
-              <span className={SHORTCUT}>{index + 1}</span>
+              <span className={MENU_SHORTCUT}>{index + 1}</span>
             </DropdownMenuItem>
           ))}
         </DropdownMenuGroup>
-        <DropdownMenuSeparator className="mx-0 h-hairline bg-border" />
-        <DropdownMenuItem className={ITEM} onClick={() => run("thread.done")}>
+        <DropdownMenuSeparator className={MENU_SEPARATOR} />
+        <DropdownMenuItem
+          className={MENU_ITEM}
+          onClick={() => run("thread.done")}
+        >
           <DoneIcon className="text-ink-muted" />
           <span className="flex-1">Done</span>
-          <span className={SHORTCUT}>E</span>
+          <span className={MENU_SHORTCUT}>E</span>
         </DropdownMenuItem>
         {sender.override ? (
           <DropdownMenuItem
-            className={ITEM}
+            className={MENU_ITEM}
             onClick={() => setOverride(detail.thread, null)}
           >
             <span className="size-3" />
             <span className="flex-1">Let Avazal decide</span>
           </DropdownMenuItem>
         ) : null}
-        <p className={cn(NOTE, "h-7")}>Learns from your moves</p>
+        <p className={cn(MENU_NOTE, "h-7")}>Learns from your moves</p>
       </DropdownMenuContent>
     </DropdownMenu>
   );

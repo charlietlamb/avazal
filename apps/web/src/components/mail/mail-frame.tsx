@@ -1,10 +1,10 @@
 import type { ComposeDraft } from "@avazal/schema/mail-ai";
 import type { OutboxId } from "@avazal/schema/outbox";
 import type { ScheduledSend } from "@avazal/schema/outbox-api";
+import { PanelToaster } from "@avazal/ui/components/sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { ComposePane } from "@/components/mail/compose-pane";
 import { MailSidebar } from "@/components/mail/mail-sidebar";
-import { PanelToastStack } from "@/components/mail/panel-toast-stack";
 import { ReaderPane } from "@/components/mail/reader-pane";
 import type { SidebarUserInfo } from "@/components/mail/sidebar-user";
 import { SyncStatus } from "@/components/mail/sync-status";
@@ -112,7 +112,7 @@ export function MailFrame({
             }
           />
         }
-        overlay={<PanelToastStack />}
+        overlay={<PanelToaster />}
       >
         {readerOpen ? (
           <section className="flex min-w-0 flex-1 flex-col">

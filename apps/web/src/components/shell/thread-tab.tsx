@@ -7,11 +7,13 @@ import type { ThreadTab as Tab } from "@/mail/thread-tabs";
 
 export function ThreadTab({
   active,
+  compact,
   onClose,
   photo,
   tab,
 }: {
   readonly active: boolean;
+  readonly compact: boolean;
   readonly onClose: () => void;
   readonly photo: string | null;
   readonly tab: Tab;
@@ -19,8 +21,9 @@ export function ThreadTab({
   return (
     <li
       className={cn(
-        "group/tab flex h-7 min-w-0 max-w-60 shrink items-center gap-2 rounded-sm pr-2.5 pl-2 text-ink-muted hover:bg-alpha-4",
-        active && "bg-selected text-ink hover:bg-selected"
+        "group/tab flex h-7 min-w-24 max-w-60 shrink items-center gap-2 rounded-sm pr-2.5 pl-2 text-ink-muted hover:bg-alpha-4",
+        active && "bg-selected text-ink hover:bg-selected",
+        compact && "w-24 shrink-0"
       )}
       data-design="thread-tab"
     >

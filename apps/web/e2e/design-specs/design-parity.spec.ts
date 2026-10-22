@@ -26,6 +26,9 @@ const STABLE_POLL_MS = 150;
 const STABLE_TIMEOUT_MS = 5000;
 
 const FREEZE_MOTION = `
+[data-sonner-toaster][data-x-position="right"] {
+  display: none !important;
+}
 *, *::before, *::after {
   animation-duration: 0s !important;
   animation-delay: 0s !important;

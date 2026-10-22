@@ -1,26 +1,26 @@
 import { describe, expect, test } from "bun:test";
 import { createElement } from "react";
-import { createPanelToasts } from "@/mail/panel-toasts";
+import { createPanelToasts, type PanelNotifier } from "@/mail/panel-toasts";
 
-const manual = () => {
-  const pending = new Map<number, () => void>();
-  let next = 0;
-  return {
-    pending,
-    schedule: (run: () => void) => {
-      const id = next++;
-      pending.set(id, run);
-      return () => pending.delete(id);
+const recording = () => {
+  const gone = new Map<string, () => void>();
+  const shown: string[] = [];
+  const dismissed: string[] = [];
+  const notifier: PanelNotifier = {
+    dismiss: (id) => dismissed.push(id),
+    show: (id, _render, _duration, onGone) => {
+      shown.push(id);
+      gone.set(id, onGone);
     },
   };
+  return { dismissed, gone, notifier, shown };
 };
 
 const render = () => createElement("span");
 
 describe("panel toasts", () => {
   test("Z picks the newest toast whose undo is still live", () => {
-    const clock = manual();
-    const store = createPanelToasts(clock.schedule);
+    const store = createPanelToasts(recording().notifier);
     const undone: string[] = [];
     store.show(
       {
@@ -28,8 +28,7 @@ describe("panel toasts", () => {
         render,
         undo: { run: () => undone.push("send"), until: 50 },
       },
-      Number.POSITIVE_INFINITY,
-      0
+      Number.POSITIVE_INFINITY
     );
     store.show(
       {
@@ -37,26 +36,47 @@ describe("panel toasts", () => {
         render,
         undo: { run: () => undone.push("done"), until: 30 },
       },
-      4000,
-      10
+      4000
     );
-    store.latestUndo(20)?.undo?.run();
-    store.latestUndo(40)?.undo?.run();
+    store.latestUndo(20)?.run();
+    store.latestUndo(40)?.run();
     expect([undone, store.latestUndo(60)]).toEqual([
       ["done", "send"],
       undefined,
     ]);
   });
 
-  test("a toast leaves after its duration and a repeat id replaces it", () => {
-    const clock = manual();
-    const store = createPanelToasts(clock.schedule);
-    store.show({ id: "a", render, undo: null }, 4000, 0);
-    store.show({ id: "a", render, undo: null }, 4000, 5);
-    expect(store.snapshot()).toHaveLength(1);
-    for (const run of [...clock.pending.values()]) {
-      run();
-    }
-    expect(store.snapshot()).toEqual([]);
+  test("a toast that closes or is dismissed can no longer be undone", () => {
+    const sonner = recording();
+    const store = createPanelToasts(sonner.notifier);
+    const undo = { run: () => undefined, until: 100 };
+    store.show({ id: "a", render, undo }, 4000);
+    store.show({ id: "b", render, undo }, 4000);
+    sonner.gone.get("a")?.();
+    store.dismiss("b");
+    expect([store.latestUndo(0), sonner.dismissed, sonner.shown]).toEqual([
+      undefined,
+      ["b"],
+      ["a", "b"],
+    ]);
+  });
+
+  test("showing an id again moves its undo to the front", () => {
+    const store = createPanelToasts(recording().notifier);
+    const order: string[] = [];
+    store.show(
+      { id: "a", render, undo: { run: () => order.push("a"), until: 9 } },
+      1
+    );
+    store.show(
+      { id: "b", render, undo: { run: () => order.push("b"), until: 9 } },
+      1
+    );
+    store.show(
+      { id: "a", render, undo: { run: () => order.push("a2"), until: 9 } },
+      1
+    );
+    store.latestUndo(0)?.run();
+    expect(order).toEqual(["a2"]);
   });
 });

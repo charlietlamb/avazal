@@ -42,8 +42,7 @@ export function useDoneToast() {
         ),
         undo: { run: undo, until: now + DONE_TOAST_MS },
       },
-      DONE_TOAST_MS,
-      now
+      DONE_TOAST_MS
     );
   };
 }

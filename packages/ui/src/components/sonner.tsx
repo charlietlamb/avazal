@@ -8,6 +8,7 @@ import {
 } from "@phosphor-icons/react";
 import { useTheme } from "next-themes";
 import "@avazal/ui/lib/css-variables";
+import { PANEL_TOASTER } from "@avazal/ui/lib/notify";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
 
 type ToasterTheme = NonNullable<ToasterProps["theme"]>;
@@ -55,6 +56,30 @@ export function Toaster({ ...props }: ToasterProps) {
         },
       }}
       {...props}
+    />
+  );
+}
+
+export function PanelToaster() {
+  const { theme } = useTheme();
+
+  return (
+    <Sonner
+      className="toaster group"
+      expand={false}
+      gap={8}
+      id={PANEL_TOASTER}
+      offset={12}
+      position="bottom-center"
+      style={{ position: "absolute", "--width": "480px" }}
+      theme={isToasterTheme(theme) ? theme : "system"}
+      toastOptions={{
+        unstyled: true,
+        classNames: {
+          toast: "group/toast flex w-full",
+        },
+      }}
+      visibleToasts={3}
     />
   );
 }
