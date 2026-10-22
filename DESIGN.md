@@ -120,14 +120,14 @@ Weights `font-book` (450) and `font-strong` (560). Tracking `tracking-control` (
 
 | Role | Size / line height | Weight | Color | Where |
 |---|---|---|---|---|
-| Page title | 23 / 28, tracking -0.02em | 600 | `ink` | `settings-section.tsx`, `accept-invite.tsx` |
-| Eyebrow | 12 / 16 | 500 | `ink-faint` | Above the page title |
-| Subheading | 15 / 20, tracking -0.01em | 600 | `ink` | Domain header (`domain-header.tsx`), settings nav title |
+| Page title | 23 / 28, tracking -0.02em | 600 | `ink` | `accept-invite.tsx` |
+| Settings page title | 20 / 28 (`text-page`), tracking -0.02em | 600 | `ink` | `settings-section.tsx` |
+| Subheading | 15 / 20, tracking -0.01em | 600 | `ink` | Settings nav title |
 | Pane message title | 15 / 20 | 500 | `ink` | `apps/web/src/components/layout/pane-message.tsx` |
-| Group title | 13 / 16 | 500 | `ink` | `settings-group.tsx` |
-| Group description | 12 / 16 | 400 | `ink-faint` | `settings-group.tsx` |
-| Row title | 13 / 20 | 500 | `ink` | `settings-row.tsx` |
-| Row description | 12 / 16 | 400 | `ink-muted` | `settings-row.tsx` |
+| Card title | 13 / 20 | 500 | `ink` | `settings-card.tsx` |
+| Card meta | 12 / 16 | 400 | `ink-faint` | `settings-card.tsx`, right of the card title |
+| Row title | 13 / 20 | 400 | `ink-secondary` | `settings-row.tsx` |
+| Row description | 12 / 16 | 400 | `ink-faint` | `settings-row.tsx` |
 | Body | 13 / 20 | 400 | `ink-muted` or `ink-body` | Page descriptions, notes |
 | Caption | 12 / 16 | 400 | `ink-muted` | Save notes, meta |
 | Mono value | 12 / 16 | 400 | `ink-body` | Record tables, slugs |
@@ -140,11 +140,10 @@ Mail reading surfaces keep their own sizes from the Paper mail screens: 14 / 22 
 
 The grid is 2px, and most values are multiples of 4. Sizes use the spacing scale (`h-4.5` is 18px, `size-1.75` is 7px, `w-90` is 360px), never `h-[18px]`. Hairlines are `border-thin`, `border-t-thin` and `border-b-thin` (0.5px), and `h-hairline` for a 0.5px rule.
 
-- Settings content column: 680px wide, 72px side padding and 56px top padding from `sm` (`settings-content.tsx`).
-- Page header to first section: 40px (`gap-10` in `settings-section.tsx`).
-- Between groups: 40px (`gap-10`). Between domains on Sending health: 64px (`gap-16`).
-- Group header to its list: 12px (`gap-3` in `settings-group.tsx`). Title to description: 4px.
-- Row padding: 14px vertical, 16px horizontal (`py-3.5 px-4`). Title to description: 2px. Row header to row body: 14px.
+- Settings content column: 600px wide, 72px side padding and 56px top padding from `sm` (`settings-content.tsx`).
+- Page header to first card, and between cards: 16px (`gap-4` in `settings-section.tsx`). Title to description: 2px.
+- Card title row: 40px high, 16px horizontal padding (`settings-card.tsx`).
+- Row: at least 48px, 8px vertical and 16px horizontal padding (`py-2 px-4`). Title to description: 2px. Row header to row body: 12px.
 - Lanes and controls in a row: 16px gap.
 
 ## Radii
@@ -168,11 +167,13 @@ The grid is 2px, and most values are multiples of 4. Sizes use the spacing scale
 
 ### Settings section
 
-`apps/web/src/components/settings/settings-section.tsx`. Eyebrow (group name), page title, a 480px-wide description, then the page's groups at 40px gaps. Optional `actions` sit to the right of the title. The page frame is `settings-frame.tsx` and `settings-content.tsx`.
+`apps/web/src/components/settings/settings-section.tsx`. Page title and description, then the page's cards at 16px gaps. Optional `actions` sit top right. The page frame is `settings-frame.tsx` and `settings-content.tsx`.
 
-### Settings group
+The top-right action always looks like the compose Send button: `Button size="mail" variant="brand"`. Pages that edit settings use `SaveButton` (`save-button.tsx`): it submits the page form by id, shows the ⌘S hint, binds ⌘S, and stays in the grey disabled look until something changes. Secondary header actions such as Check again or Connect Gmail are `line` buttons.
 
-`apps/web/src/components/settings/settings-group.tsx`. A `section` labelled by its title, with a 13px title, an optional faint description and then the row list. Pass `heading="h3"` when the page already has an `h2` per item, as Sending health does per domain.
+### Settings card
+
+`apps/web/src/components/settings/settings-card.tsx`. A `SettingsList` with an optional 40px title row (13px medium title, faint meta on the right, such as a count or "Last 30 days"). Rows follow, divided by hairlines. Every settings page groups its rows in these cards.
 
 ### Row list
 
@@ -237,11 +238,11 @@ The sidebar's People section is described under App shell. Clicking an avatar th
 
 The contact card (`apps/web/src/contacts/contact-card.tsx`) is a 360px right sheet styled like the shortcuts sheet: a 48px header, a 40px avatar beside the name, "Title · Company" and the address, then 13px fact lines (reply speed, last met, next meeting), `line` Pin and `quiet` Hide buttons at `mail-sm`, and 30px recent-thread rows that open the thread. While loading it renders placeholder data inside `SkeletonScope`.
 
-### Record tables
+### Record strip
 
-`apps/web/src/components/settings/record-table.tsx`. Mintlify-style DNS records: a `rounded-md` bordered table with an `inset` header row (Type 44px, Host 240px, Value fills), monospace values and a copy icon per Host and Value (`packages/ui/src/components/copy-button.tsx`, `inline` size). Below `sm` each record stacks as labelled lines.
+`apps/web/src/components/settings/sending-health/record-strip.tsx`. One DNS record on one line: `rounded-control` bordered strip, monospace type (32px, faint), host and value, and a copy button for the value (`packages/ui/src/components/copy-button.tsx`, `inline` size). It wraps on narrow screens.
 
-A fix (`apps/web/src/components/settings/sending-health/health-fix.tsx`) is a 12px instruction above its record table. It is open when the row needs action. On a Watch row it is folded behind a "Show suggested record" disclosure.
+A fix (`apps/web/src/components/settings/sending-health/health-fix.tsx`) is a 12px instruction above its record strip. Rows with a fix open in place behind a caret; the first row that needs action starts open.
 
 ### Disclosure
 

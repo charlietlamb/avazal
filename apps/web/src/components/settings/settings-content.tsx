@@ -14,8 +14,10 @@ export function SettingsContent({
   return (
     <div className="min-w-0 flex-1 overflow-y-auto px-4 py-8 sm:px-18 sm:py-14">
       <div className="mx-auto max-w-170">
-        <SettingsSectionSelect current={sectionAtPath(pathname)} />
-        {children}
+        <div className="max-w-150">
+          <SettingsSectionSelect current={sectionAtPath(pathname)} />
+          {children}
+        </div>
       </div>
     </div>
   );
