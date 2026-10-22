@@ -6,7 +6,8 @@ interface FakeSent {
   readonly subject: string;
 }
 
-const INBOX_URL = /\/inbox/;
+const atMailHome = (url: URL) =>
+  url.pathname === "/" || url.pathname === "/inbox";
 const RETRYING = /^Gmail is busy\. Retrying in \d+s$/;
 
 test.describe.configure({ mode: "serial" });
@@ -56,11 +57,11 @@ const connectGmail = async (page: Page, origin: string) => {
   expect(signedUp.status()).toBe(200);
   const link = await page.request.post("/api/auth/oauth2/link", {
     headers: { origin },
-    data: { providerId: "gmail", callbackURL: `${origin}/inbox` },
+    data: { providerId: "gmail", callbackURL: `${origin}/` },
   });
   const { url } = (await link.json()) as { url: string };
   await page.goto(url);
-  await page.waitForURL(INBOX_URL);
+  await page.waitForURL(atMailHome);
 };
 
 const compose = async (page: Page, subject: string) => {

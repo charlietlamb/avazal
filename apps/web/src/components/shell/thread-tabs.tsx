@@ -67,23 +67,24 @@ function SendTab({ send }: { readonly send: OpenSend }) {
   );
 }
 
-const fixedWidth = (list: HTMLUListElement) =>
-  [...list.querySelectorAll<HTMLElement>("[data-fixed]")].reduce(
-    (total, item) => total + item.offsetWidth + TAB_GAP,
-    0
-  );
+const widthOf = (elements: Iterable<Element>) => {
+  let total = 0;
+  for (const element of elements) {
+    total += element.getBoundingClientRect().width + TAB_GAP;
+  }
+  return total;
+};
 
 function useTabSlots(
   nav: RefObject<HTMLElement | null>,
   list: RefObject<HTMLUListElement | null>,
-  end: RefObject<HTMLElement | null>,
+  endElement: HTMLElement | null,
   count: number
 ) {
   const [slots, setSlots] = useState(Number.POSITIVE_INFINITY);
   useLayoutEffect(() => {
     const navElement = nav.current;
     const listElement = list.current;
-    const endElement = end.current;
     const bar = navElement?.parentElement;
     if (!(navElement && listElement && endElement && bar)) {
       return;
@@ -94,17 +95,28 @@ function useTabSlots(
         Number.parseFloat(getComputedStyle(bar).paddingRight);
       const room =
         barEnd -
-        endElement.offsetWidth -
-        navElement.getBoundingClientRect().left -
-        TAB_GAP;
-      setSlots(tabSlots({ count, fixed: fixedWidth(listElement), room }));
+        widthOf(endElement.children) -
+        navElement.getBoundingClientRect().left;
+      const fixed = widthOf(listElement.querySelectorAll("[data-fixed]"));
+      setSlots(tabSlots({ count, fixed, room }));
     };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(bar);
-    observer.observe(endElement);
-    return () => observer.disconnect();
-  }, [nav, list, end, count]);
+    const sizes = new ResizeObserver(measure);
+    const watch = () => {
+      sizes.disconnect();
+      sizes.observe(bar);
+      for (const child of endElement.children) {
+        sizes.observe(child);
+      }
+      measure();
+    };
+    const children = new MutationObserver(watch);
+    children.observe(endElement, { childList: true });
+    watch();
+    return () => {
+      sizes.disconnect();
+      children.disconnect();
+    };
+  }, [nav, list, endElement, count]);
   return slots;
 }
 
@@ -116,7 +128,7 @@ export function ThreadTabs({
 }: {
   readonly activeId: string | null;
   readonly composing: boolean;
-  readonly end: RefObject<HTMLElement | null>;
+  readonly end: HTMLElement | null;
   readonly send: OpenSend | null;
 }) {
   const tabs = useThreadTabs();

@@ -36,7 +36,7 @@ function MenuPopup({
       >
         <MenuPrimitive.Popup
           className={cn(
-            "max-h-(--available-height) max-w-(--available-width) overflow-y-auto p-1",
+            "no-scrollbar max-h-(--available-height) max-w-(--available-width) overflow-y-auto p-1",
             POPUP,
             POPUP_MOTION,
             className

@@ -10,21 +10,19 @@ const HERO_PNG = readFileSync(
 );
 const SIGN_IN_ATTEMPTS = 5;
 const SEED_TIMEOUT_MS = 120_000;
-const INBOX_URL = /\/inbox/;
 const REMOTE_IMAGE = /^https:\/\/(images|t)\.(avazal\.test|posthog\.example)\//;
 
 export const signInWithTestOrg = async (page: Page) => {
   await page.goto("/");
   await page.waitForLoadState("networkidle");
   const button = page.getByRole("button", { name: "Use test org" });
+  const mail = page.locator("[data-design=sidebar]");
   for (let attempt = 0; attempt < SIGN_IN_ATTEMPTS; attempt++) {
-    if (INBOX_URL.test(page.url())) {
+    if (await mail.isVisible()) {
       return;
     }
     await button.click({ timeout: 5000 }).catch(() => undefined);
-    await page
-      .waitForURL(INBOX_URL, { timeout: SEED_TIMEOUT_MS, waitUntil: "commit" })
-      .catch(() => undefined);
+    await mail.waitFor({ timeout: SEED_TIMEOUT_MS }).catch(() => undefined);
   }
   throw new Error("Use test org never reached the inbox");
 };
@@ -143,8 +141,7 @@ export const outboxRows = async (
   }));
 };
 
-export const toasts = (page: Page) =>
-  page.locator("[data-sonner-toast], [data-design=toast]");
+export const toasts = (page: Page) => page.locator("[data-sonner-toast]");
 
 export const sendButton = (page: Page) => page.locator("[data-design=send]");
 
