@@ -35,6 +35,10 @@ const SECTIONS: readonly LegalSection[] = [
           the next section.
         </li>
         <li>
+          Google Calendar, Google Contacts and Gmail Postmaster Tools data, only
+          if you choose to connect them, as described below.
+        </li>
+        <li>
           Usage and technical information: log data such as IP address, browser
           type, pages visited and error reports, used to operate and secure the
           service.
@@ -71,6 +75,43 @@ const SECTIONS: readonly LegalSection[] = [
           not use it to build or train AI or machine learning models that are
           shared across users. Any model of your writing style is specific to
           your account and is never used for anyone else.
+        </p>
+      </>
+    ),
+  },
+  {
+    heading: "How we use Calendar, Contacts and Postmaster data",
+    body: (
+      <>
+        <p>
+          These permissions are optional. Avazal asks for each one only when you
+          turn on the feature that needs it, and you can disconnect it at any
+          time.
+        </p>
+        <ul>
+          <li>
+            Google Calendar (<code>calendar.readonly</code> and{" "}
+            <code>calendar.events</code>): we read your events and free and busy
+            times to show your calendar and suggest meeting times in drafts. We
+            create, hold and update events only when you offer or accept a time,
+            and send invitations only when you confirm.
+          </li>
+          <li>
+            Google Contacts (<code>contacts.readonly</code> and{" "}
+            <code>contacts.other.readonly</code>): we read names, email
+            addresses and organizations to suggest recipients as you type and to
+            show who you are writing to. We never change your contacts.
+          </li>
+          <li>
+            Gmail Postmaster Tools (<code>postmaster.domain</code> and{" "}
+            <code>postmaster.traffic.readonly</code>): we read delivery
+            statistics for domains you manage, such as spam rate and
+            authentication results, to show your sending health.
+          </li>
+        </ul>
+        <p>
+          We treat this data the same way as Gmail data: no advertising, no
+          sale, and no training of AI models shared across users.
         </p>
       </>
     ),
