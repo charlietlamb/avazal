@@ -2,15 +2,19 @@ import { Database } from "@avazal/db/client";
 import { member, organization, user } from "@avazal/db/schema";
 import type { Session } from "@avazal/schema/mail";
 import {
+  BrandNotFound,
   canManageOrganization,
   DomainIneligible,
   DomainTaken,
   parseOrganizationRole,
+  type RefreshedBrand,
   type OrganizationSettings as Settings,
 } from "@avazal/schema/organization";
 import { and, eq, ne } from "drizzle-orm";
-import { Context, Effect, Layer, Schema } from "effect";
+import { Context, Effect, Layer, Option, Schema } from "effect";
+import { brandColumns } from "./brand-profile";
 import { joinableDomain } from "./email-domain";
+import { OrganizationBrand } from "./organization-brand";
 
 export class NotPermitted extends Schema.TaggedError<NotPermitted>()(
   "NotPermitted",
@@ -19,6 +23,12 @@ export class NotPermitted extends Schema.TaggedError<NotPermitted>()(
 
 export interface OrganizationSettingsShape {
   readonly get: (session: Session) => Effect.Effect<Settings>;
+  readonly refreshBrand: (
+    session: Session
+  ) => Effect.Effect<
+    RefreshedBrand,
+    NotPermitted | DomainIneligible | BrandNotFound
+  >;
   readonly setAutoJoin: (
     session: Session,
     enabled: boolean
@@ -33,6 +43,7 @@ export const OrganizationSettingsLive = Layer.effect(
   OrganizationSettings,
   Effect.gen(function* () {
     const db = yield* Database;
+    const brands = yield* OrganizationBrand;
 
     const load = (session: Session) =>
       Effect.promise(() =>
@@ -109,6 +120,36 @@ export const OrganizationSettingsLive = Layer.effect(
         Effect.annotateLogs({ organizationId: session.organizationId, enabled })
       );
 
+    const refreshBrand = (session: Session) =>
+      Effect.gen(function* () {
+        const current = yield* load(session);
+        if (!canManageOrganization(current.role)) {
+          return yield* new NotPermitted();
+        }
+        const domain = current.autoJoinDomain ?? current.eligibleDomain;
+        if (domain === null) {
+          return yield* new DomainIneligible();
+        }
+        const brand = yield* brands.lookup(domain).pipe(
+          Effect.flatMap(
+            Option.match({
+              onNone: () => new BrandNotFound(),
+              onSome: Effect.succeed,
+            })
+          )
+        );
+        yield* Effect.promise(() =>
+          db
+            .update(organization)
+            .set(brandColumns(brand))
+            .where(eq(organization.id, session.organizationId))
+        );
+        return { logo: brand.logo };
+      }).pipe(
+        Effect.withSpan("OrganizationSettings.refreshBrand"),
+        Effect.annotateLogs({ organizationId: session.organizationId })
+      );
+
     return OrganizationSettings.of({
       get: (session) =>
         load(session).pipe(
@@ -116,6 +157,7 @@ export const OrganizationSettingsLive = Layer.effect(
           Effect.annotateLogs({ organizationId: session.organizationId })
         ),
       setAutoJoin,
+      refreshBrand,
     });
   })
 );

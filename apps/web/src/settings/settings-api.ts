@@ -1,10 +1,14 @@
 import { ConnectedMailbox, SenderRule } from "@avazal/schema/mail-settings";
-import { OrganizationSettings } from "@avazal/schema/organization";
+import {
+  OrganizationSettings,
+  RefreshedBrand,
+} from "@avazal/schema/organization";
 import { Schema } from "effect";
 import { jsonBody, request } from "@/mail/mail-api";
 
 const decodeOrganizationSettings =
   Schema.decodeUnknownSync(OrganizationSettings);
+const decodeRefreshedBrand = Schema.decodeUnknownSync(RefreshedBrand);
 const decodeMailboxes = Schema.decodeUnknownSync(
   Schema.Array(ConnectedMailbox)
 );
@@ -18,6 +22,11 @@ export const putAutoJoin = async (enabled: boolean) =>
     await (
       await request("/v1/org/settings/auto-join", jsonBody("PUT", { enabled }))
     ).json()
+  );
+
+export const postBrandRefresh = async () =>
+  decodeRefreshedBrand(
+    await (await request("/v1/org/brand/refresh", { method: "POST" })).json()
   );
 
 export const fetchMailboxes = async () =>

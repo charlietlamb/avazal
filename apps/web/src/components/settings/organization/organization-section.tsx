@@ -3,15 +3,16 @@ import {
   type OrganizationSettings,
 } from "@avazal/schema/organization";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { WorkspaceLogo } from "@/components/mail/workspace-logo";
 import { InlineTextRow } from "@/components/settings/inline-text-row";
 import { DomainJoinRow } from "@/components/settings/organization/domain-join-row";
+import { LogoRow } from "@/components/settings/organization/logo-row";
 import { SettingsGroup } from "@/components/settings/settings-group";
 import { SettingsList } from "@/components/settings/settings-list";
 import { SettingsQueryState } from "@/components/settings/settings-query-state";
 import { SettingsRow } from "@/components/settings/settings-row";
 import { SettingsSection } from "@/components/settings/settings-section";
 import { authClient, unwrap } from "@/lib/auth-client";
+import { brandDomain } from "@/settings/brand-refresh";
 import {
   fullOrganizationQuery,
   organizationSettingsQuery,
@@ -26,6 +27,7 @@ const PLACEHOLDER_SETTINGS: OrganizationSettings = {
 };
 
 function WorkspaceRows({
+  domain,
   logo,
   metadata,
   manager,
@@ -33,6 +35,7 @@ function WorkspaceRows({
   onRename,
   slug,
 }: {
+  readonly domain: string | null;
   readonly logo: string | null;
   readonly metadata: unknown;
   readonly manager: boolean;
@@ -56,21 +59,12 @@ function WorkspaceRows({
         onSave={onRename}
         value={name}
       />
-      <SettingsRow
-        control={
-          <WorkspaceLogo
-            logo={logo}
-            metadata={metadata}
-            name={name}
-            size="lg"
-          />
-        }
-        description={
-          logo
-            ? "Found on your company's website."
-            : "Workspaces on a company domain get its logo."
-        }
-        title="Logo"
+      <LogoRow
+        domain={domain}
+        logo={logo}
+        manager={manager}
+        metadata={metadata}
+        name={name}
       />
       <SettingsRow
         control={
@@ -106,6 +100,7 @@ export function OrganizationSection() {
         noun="your workspace"
         placeholder={
           <WorkspaceRows
+            domain={null}
             logo={null}
             manager={false}
             metadata={null}
@@ -118,6 +113,7 @@ export function OrganizationSection() {
       >
         {(workspace) => (
           <WorkspaceRows
+            domain={settings.data ? brandDomain(settings.data) : null}
             logo={workspace?.logo ?? null}
             manager={manager}
             metadata={workspace?.metadata}

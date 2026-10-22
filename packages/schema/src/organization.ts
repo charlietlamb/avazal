@@ -42,6 +42,15 @@ export class DomainTaken extends Schema.TaggedError<DomainTaken>()(
   HttpApiSchema.annotations({ status: 409 })
 ) {}
 
+export class BrandNotFound extends Schema.TaggedError<BrandNotFound>()(
+  "BrandNotFound",
+  {},
+  HttpApiSchema.annotations({ status: 404 })
+) {}
+
+export const RefreshedBrand = Schema.Struct({ logo: Schema.String });
+export type RefreshedBrand = typeof RefreshedBrand.Type;
+
 export class OrganizationApi extends HttpApiGroup.make("organization")
   .add(
     HttpApiEndpoint.get("settings", "/v1/org/settings").addSuccess(
@@ -55,5 +64,12 @@ export class OrganizationApi extends HttpApiGroup.make("organization")
       .addError(HttpApiError.Forbidden)
       .addError(DomainIneligible)
       .addError(DomainTaken)
+  )
+  .add(
+    HttpApiEndpoint.post("refreshBrand", "/v1/org/brand/refresh")
+      .addSuccess(RefreshedBrand)
+      .addError(HttpApiError.Forbidden)
+      .addError(DomainIneligible)
+      .addError(BrandNotFound)
   )
   .middleware(Authentication) {}

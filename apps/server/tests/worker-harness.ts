@@ -84,6 +84,15 @@ import { MailWorkerLive } from "../src/worker/worker-live";
 const API_ORIGIN = "http://127.0.0.1:3003";
 const WEB_URL = "http://localhost:3005";
 
+export const BRANDED_DOMAIN = "branded.test";
+
+export const TEST_BRAND = {
+  logo: "https://cdn.test/branded-icon.png",
+  darkLogo: null,
+  monochrome: "dark",
+  title: "Branded Inc",
+} as const;
+
 export const CALENDAR_WEBHOOK = "http://127.0.0.1:3013/webhooks/calendar";
 
 const FakeConfigs = Layer.effectContext(
@@ -133,7 +142,12 @@ const Infrastructure = Layer.mergeAll(
     )
   ),
   Layer.succeed(OrganizationSeeder, { seed: async () => undefined }),
-  Layer.succeed(OrganizationBrand, { lookup: () => Effect.succeedNone }),
+  Layer.succeed(OrganizationBrand, {
+    lookup: (domain) =>
+      domain === BRANDED_DOMAIN
+        ? Effect.succeedSome(TEST_BRAND)
+        : Effect.succeedNone,
+  }),
   GmailQuotaLive,
   FetchHttpClient.layer,
   TestJobQueue,

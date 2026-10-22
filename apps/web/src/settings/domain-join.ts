@@ -2,6 +2,7 @@ import {
   canManageOrganization,
   type OrganizationSettings,
 } from "@avazal/schema/organization";
+import { errorTag } from "@/settings/error-tag";
 
 export interface DomainJoinView {
   readonly checked: boolean;
@@ -41,11 +42,7 @@ export const domainJoinView = (
 };
 
 export const domainJoinError = (error: unknown, domain: string | null) => {
-  const tag =
-    typeof error === "object" && error !== null && "body" in error
-      ? (error.body as { readonly _tag?: string } | null)?._tag
-      : undefined;
-  if (tag === "DomainTaken") {
+  if (errorTag(error) === "DomainTaken") {
     return `Another workspace already lets @${domain ?? "this domain"} join.`;
   }
   return "Couldn't save. Try again.";

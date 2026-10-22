@@ -13,6 +13,7 @@ import { it } from "@avazal/testing/effect-test";
 import { asc, eq } from "drizzle-orm";
 import { Effect } from "effect";
 import { ApiHarness, apiClient } from "./api-client";
+import { BRANDED_DOMAIN, TEST_BRAND } from "./worker-harness";
 
 const API_ORIGIN = "http://127.0.0.1:3003";
 const WEB_URL = "http://localhost:3005";
@@ -79,6 +80,9 @@ const autoJoin = (call: Call, enabled: boolean) =>
   });
 
 const settings = (call: Call) => call("/v1/org/settings");
+
+const refetchBrand = (call: Call) =>
+  call("/v1/org/brand/refresh", { method: "POST" });
 
 it.live(ApiHarness, 60_000)("organizations", (it) => {
   it.effect("gives every new user exactly one workspace they own", () =>
@@ -166,6 +170,52 @@ it.live(ApiHarness, 60_000)("organizations", (it) => {
       expect(
         (yield* settings(yield* apiClient(zoe))).body.eligibleDomain
       ).toBeNull();
+      const unbranded = yield* refetchBrand(yield* apiClient(zoe));
+      expect(unbranded.status).toBe(409);
+      expect(unbranded.body._tag).toBe("DomainIneligible");
+    }).pipe(Effect.scoped)
+  );
+
+  it.effect("refetches the logo from the workspace's company domain", () =>
+    Effect.gen(function* () {
+      const owner = yield* signedUp(`owner@${BRANDED_DOMAIN}`);
+      const [home] = yield* memberships(`owner@${BRANDED_DOMAIN}`);
+      yield* Effect.flatMap(Database, (db) =>
+        Effect.promise(() =>
+          db
+            .update(organization)
+            .set({ name: "Renamed", logo: null, metadata: null })
+            .where(eq(organization.id, home?.organizationId ?? ""))
+        )
+      );
+
+      const refetched = yield* refetchBrand(yield* apiClient(owner));
+      expect(refetched).toEqual({
+        status: 200,
+        body: { logo: TEST_BRAND.logo },
+      });
+      const [saved] = yield* Effect.flatMap(Database, (db) =>
+        Effect.promise(() =>
+          db
+            .select({
+              name: organization.name,
+              logo: organization.logo,
+              metadata: organization.metadata,
+            })
+            .from(organization)
+            .where(eq(organization.id, home?.organizationId ?? ""))
+        )
+      );
+      expect(saved).toEqual({
+        name: "Renamed",
+        logo: TEST_BRAND.logo,
+        metadata: JSON.stringify({ darkLogo: null, monochrome: "dark" }),
+      });
+
+      const plain = yield* signedUp("owner@plain-brand.test");
+      const missing = yield* refetchBrand(yield* apiClient(plain));
+      expect(missing.status).toBe(404);
+      expect(missing.body._tag).toBe("BrandNotFound");
     }).pipe(Effect.scoped)
   );
 
@@ -225,6 +275,7 @@ it.live(ApiHarness, 60_000)("organizations", (it) => {
       expect((yield* autoJoin(yield* apiClient(helper), true)).status).toBe(
         403
       );
+      expect((yield* refetchBrand(yield* apiClient(helper))).status).toBe(403);
       const memberInvite = yield* Effect.promise(() =>
         helper.post("/api/auth/organization/invite-member", {
           email: "sneaky@elsewhere.test",
