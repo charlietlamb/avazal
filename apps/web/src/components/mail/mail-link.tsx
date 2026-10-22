@@ -10,7 +10,7 @@ import {
 import { type MailTarget, patchSearch } from "@/mail/mail-navigation";
 import { prefetchTarget } from "@/mail/mail-prefetch";
 
-export const MailHomeContext = createContext<"." | "/inbox">(".");
+export const MailHomeContext = createContext<"." | "/">(".");
 
 export function MailLink({
   go,

@@ -23,7 +23,7 @@ export function SettingsFrame({
 }) {
   const [now] = useState(() => new Date());
   return (
-    <MailHomeContext value="/inbox">
+    <MailHomeContext value="/">
       <MailUiProvider>
         <SidebarProvider
           className="h-svh min-h-0 bg-background text-xs"

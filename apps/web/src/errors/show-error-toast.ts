@@ -27,7 +27,7 @@ export const startGmailConnect = attempt(connectGmail);
 
 export const startGoogleSignIn = attempt(() => signInWithGoogle());
 
-export const startAddAccount = attempt(() => signInWithGoogle("/inbox"));
+export const startAddAccount = attempt(() => signInWithGoogle("/"));
 
 export const startSwitchAccount = (sessionToken: string) =>
   attempt(() => switchAccount(sessionToken))();

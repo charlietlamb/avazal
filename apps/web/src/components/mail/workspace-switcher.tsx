@@ -10,7 +10,7 @@ import { authClient } from "@/lib/auth-client";
 
 const switchTo = async (organizationId: string) => {
   await authClient.organization.setActive({ organizationId });
-  window.location.assign("/inbox");
+  window.location.assign("/");
 };
 
 export function WorkspaceSwitcher() {

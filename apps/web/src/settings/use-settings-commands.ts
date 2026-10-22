@@ -33,7 +33,7 @@ export function useSettingsCommands(): (id: CommandId) => void {
   return (id) => {
     const target = INBOX_TARGETS[id];
     if (target) {
-      navigate({ to: "/inbox", search: patchSearch(target)({}) });
+      navigate({ to: "/", search: patchSearch(target)({}) });
       return;
     }
     local[id]?.();

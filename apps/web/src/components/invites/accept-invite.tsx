@@ -35,7 +35,7 @@ function ProblemCard({ problem }: { readonly problem: InvitationProblem }) {
       <div className="flex justify-end gap-2">
         <Button
           nativeButton={false}
-          render={<Link to="/inbox" />}
+          render={<Link to="/" />}
           size="mail"
           variant={problem.switchAccount ? "quiet" : "line"}
         >

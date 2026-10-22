@@ -47,7 +47,7 @@ export function CalendarScreen({
   const calendars = useQuery(calendarsQuery());
   const events = useQuery(calendarEventsQuery(window));
   return (
-    <MailHomeContext value="/inbox">
+    <MailHomeContext value="/">
       <MailUiProvider>
         <SidebarProvider
           className="h-svh min-h-0 bg-background text-xs"
