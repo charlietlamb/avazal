@@ -35,7 +35,7 @@ export function ThreadMessages({
     );
   }
   const newestId = messages.at(-1)?.id;
-  const renderEntry = (entry: MessageEntry) => {
+  const renderEntry = (entry: MessageEntry, railed: boolean) => {
     switch (entry.kind) {
       case "fold":
         return (
@@ -65,6 +65,7 @@ export function ThreadMessages({
                 : () => toggle(entry.message.id)
             }
             owner={owner}
+            railed={railed}
             sending={sendingIds.has(entry.message.id)}
           />
         );
@@ -75,7 +76,7 @@ export function ThreadMessages({
     <div className="flex flex-col" data-messages>
       {layout.entries.map((entry, index) => (
         <Fragment key={entryKey(entry)}>
-          {renderEntry(entry)}
+          {renderEntry(entry, index < last)}
           {index < last ? <MessageRail /> : null}
         </Fragment>
       ))}
