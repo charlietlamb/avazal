@@ -27,8 +27,13 @@ export function MembersSection() {
     <SettingsSection
       actions={
         manager ? (
-          <Button onClick={() => setInviting(true)} size="mail" variant="brand">
-            <PlusIcon />
+          <Button
+            className="gap-1.5"
+            onClick={() => setInviting(true)}
+            size="mail"
+            variant="brand"
+          >
+            <PlusIcon className="size-3" />
             Invite
           </Button>
         ) : null

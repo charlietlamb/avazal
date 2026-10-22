@@ -8,40 +8,33 @@ import {
 import { SelectContent } from "@avazal/ui/components/ui/select-content";
 import { ROLE_LABELS } from "@/settings/member-access";
 
+const TRIGGER =
+  "h-7.5 w-30 rounded-control px-2.5 font-normal text-ink-muted text-label leading-5 tracking-normal shadow-line hover:bg-selected hover:text-ink-secondary disabled:opacity-100 [&_svg]:size-3 [&_svg]:text-ink-faint";
+
 export function MemberRoleSelect({
   label,
   onChange,
   options,
-  role,
+  value,
 }: {
   readonly label: string;
   readonly onChange: (role: OrganizationRole) => void;
   readonly options: readonly OrganizationRole[];
-  readonly role: OrganizationRole;
+  readonly value: OrganizationRole;
 }) {
-  if (options.length === 0) {
-    return (
-      <span className="w-28 px-3.5 text-ink-muted text-label leading-5">
-        {ROLE_LABELS[role]}
-      </span>
-    );
-  }
   return (
     <Select
+      disabled={options.length === 0}
       items={ROLE_LABELS}
       onValueChange={(next) => {
-        if (next && next !== role) {
-          onChange(next as OrganizationRole);
+        const picked = options.find((option) => option === next);
+        if (picked && picked !== value) {
+          onChange(picked);
         }
       }}
-      value={role}
+      value={value}
     >
-      <SelectTrigger
-        aria-label={label}
-        className="w-28 justify-between font-normal text-label"
-        size="sm"
-        variant="ghost"
-      >
+      <SelectTrigger aria-label={label} className={TRIGGER} variant="ghost">
         <SelectValue />
       </SelectTrigger>
       <SelectContent align="end">

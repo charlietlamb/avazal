@@ -15,11 +15,13 @@ export function MemberRow({
   me,
   member,
   myRole,
+  removeLane,
 }: {
   readonly actions: MemberActions;
   readonly me: string;
   readonly member: OrganizationMember;
   readonly myRole: OrganizationRole;
+  readonly removeLane: boolean;
 }) {
   const role = parseOrganizationRole(member.role);
   const access = memberAccess({
@@ -38,21 +40,27 @@ export function MemberRow({
               actions.changeRole(member.id, next).catch(() => undefined)
             }
             options={access.roleOptions}
-            role={role}
+            value={role}
           />
           {access.canRemove ? (
             <RemoveMemberButton
               name={name}
               onRemove={() => actions.remove(member.id)}
             />
-          ) : (
+          ) : null}
+          {removeLane && !access.canRemove ? (
             <span aria-hidden="true" className="size-7" />
-          )}
+          ) : null}
         </div>
       }
-      description={<span className="block truncate">{member.user.email}</span>}
+      description={
+        <span className="block truncate text-ink-muted">
+          {member.user.email}
+        </span>
+      }
       leading={
         <ContactAvatar
+          className="size-7.5"
           email={member.user.email}
           image={member.user.image}
           name={name}
@@ -61,9 +69,9 @@ export function MemberRow({
       }
       title={
         <>
-          {name}
+          <span className="font-medium text-ink">{name}</span>
           {member.userId === me ? (
-            <span className="pl-1.5 font-normal text-ink-faint">You</span>
+            <span className="pl-1.5 text-ink-faint text-xs leading-4">You</span>
           ) : null}
         </>
       }

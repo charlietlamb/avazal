@@ -1,9 +1,39 @@
 import { Button } from "@avazal/ui/components/button";
+import { cn } from "@avazal/ui/lib/utils";
 import { useMutation } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import { ContactAvatar } from "@/components/mail/contact-avatar";
 import { SettingsRow } from "@/components/settings/settings-row";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { overrideLabel, type SenderRuleRow } from "@/settings/sender-rules";
+
+export function SenderRuleLine({
+  action,
+  description,
+  dimmed = false,
+  email,
+}: {
+  readonly action: ReactNode;
+  readonly description: ReactNode;
+  readonly dimmed?: boolean;
+  readonly email: string;
+}) {
+  return (
+    <SettingsRow
+      action={<span className="flex min-h-10 items-center">{action}</span>}
+      description={description}
+      leading={
+        <ContactAvatar
+          className={cn("size-7.5", dimmed && "opacity-50")}
+          email={email}
+          name={email}
+          size="md"
+        />
+      }
+      title={<span className={cn(dimmed && "text-ink-faint")}>{email}</span>}
+    />
+  );
+}
 
 export function SenderRuleRowView({
   onRemove,
@@ -25,7 +55,7 @@ export function SenderRuleRowView({
   const mailbox =
     showMailbox && rule.mailboxEmail ? ` · ${rule.mailboxEmail}` : "";
   return (
-    <SettingsRow
+    <SenderRuleLine
       action={
         <Button
           disabled={mutation.isPending}
@@ -47,19 +77,8 @@ export function SenderRuleRowView({
           ) : null}
         </>
       }
-      leading={
-        <ContactAvatar
-          className={row.removed ? "opacity-50" : undefined}
-          email={rule.senderEmail}
-          name={rule.senderEmail}
-          size="md"
-        />
-      }
-      title={
-        <span className={row.removed ? "text-ink-faint" : undefined}>
-          {rule.senderEmail}
-        </span>
-      }
+      dimmed={row.removed}
+      email={rule.senderEmail}
     />
   );
 }

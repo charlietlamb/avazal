@@ -6,11 +6,11 @@ export const FEATURE_COPY: Record<
 > = {
   emails: {
     title: "Emails sent",
-    description: "Messages your workspace sent through Avazal.",
+    description: "Sent through Avazal.",
   },
   classifications: {
     title: "Emails sorted",
-    description: "Incoming messages the AI read and labelled.",
+    description: "Read and labelled by the AI.",
   },
   drafts: {
     title: "Drafts written",
@@ -20,10 +20,7 @@ export const FEATURE_COPY: Record<
 
 const count = new Intl.NumberFormat("en");
 
-export const usedText = ({ used, limit }: FeatureUsage) =>
-  limit === null
-    ? count.format(used)
-    : `${count.format(used)} of ${count.format(limit)}`;
+export const usedText = ({ used }: FeatureUsage) => count.format(used);
 
-export const allowanceText = ({ limit }: FeatureUsage) =>
-  limit === null ? "Unlimited" : `${count.format(limit)} included`;
+export const limitText = ({ limit }: FeatureUsage) =>
+  `/ ${limit === null ? "unlimited" : count.format(limit)}`;

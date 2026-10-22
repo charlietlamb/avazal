@@ -1,11 +1,11 @@
 import type { BillingAccount } from "@avazal/schema/billing";
+import { StatusPill } from "@avazal/ui/components/status-pill";
 import { useQuery } from "@tanstack/react-query";
-import { SettingsGroup } from "@/components/settings/settings-group";
-import { SettingsList } from "@/components/settings/settings-list";
+import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsQueryState } from "@/components/settings/settings-query-state";
 import { SettingsRow } from "@/components/settings/settings-row";
 import { SettingsSection } from "@/components/settings/settings-section";
-import { allowanceText, FEATURE_COPY, usedText } from "@/settings/billing-view";
+import { FEATURE_COPY, limitText, usedText } from "@/settings/billing-view";
 import { billingQuery } from "@/settings/settings-queries";
 
 const PLACEHOLDER: BillingAccount = {
@@ -17,50 +17,51 @@ const PLACEHOLDER: BillingAccount = {
   })),
 };
 
-function BillingRows({ account }: { readonly account: BillingAccount }) {
+function PlanCard({ plan }: { readonly plan: BillingAccount["plan"] }) {
+  return (
+    <SettingsCard>
+      <SettingsRow
+        description={
+          plan === null
+            ? "Your workspace isn't on a plan yet."
+            : "Free, with unlimited use while Avazal is in early access."
+        }
+        status={
+          <span className="flex min-h-11 items-center">
+            {plan === null ? null : (
+              <StatusPill tone="neutral">Current plan</StatusPill>
+            )}
+          </span>
+        }
+        title={plan?.name ?? "No plan"}
+      />
+    </SettingsCard>
+  );
+}
+
+function BillingCards({ account }: { readonly account: BillingAccount }) {
   return (
     <>
-      <SettingsGroup title="Plan">
-        <SettingsList>
+      <PlanCard plan={account.plan} />
+      <SettingsCard title="Usage" trailing="Last 30 days">
+        {account.usage.map((usage) => (
           <SettingsRow
-            description={
-              account.plan === null
-                ? "Your workspace isn't on a plan yet."
-                : "Free, with unlimited use while Avazal is in early access."
-            }
+            description={FEATURE_COPY[usage.feature].description}
+            key={usage.feature}
             status={
-              <span className="text-ink-secondary text-label leading-5">
-                Current plan
-              </span>
-            }
-            title={account.plan?.name ?? "No plan"}
-          />
-        </SettingsList>
-      </SettingsGroup>
-      <SettingsGroup
-        description="What your workspace used in the last 30 days."
-        title="Usage"
-      >
-        <SettingsList>
-          {account.usage.map((usage) => (
-            <SettingsRow
-              action={
-                <span className="text-ink-secondary text-label leading-5">
-                  {allowanceText(usage)}
-                </span>
-              }
-              description={FEATURE_COPY[usage.feature].description}
-              key={usage.feature}
-              status={
+              <span className="flex items-baseline gap-1.5">
                 <span className="font-medium text-ink text-label tabular-nums leading-5">
                   {usedText(usage)}
                 </span>
-              }
-              title={FEATURE_COPY[usage.feature].title}
-            />
-          ))}
-        </SettingsList>
-      </SettingsGroup>
+                <span className="text-ink-subtle text-xs tabular-nums leading-4">
+                  {limitText(usage)}
+                </span>
+              </span>
+            }
+            title={FEATURE_COPY[usage.feature].title}
+          />
+        ))}
+      </SettingsCard>
     </>
   );
 }
@@ -74,10 +75,10 @@ export function BillingSection() {
     >
       <SettingsQueryState
         noun="billing"
-        placeholder={<BillingRows account={PLACEHOLDER} />}
+        placeholder={<BillingCards account={PLACEHOLDER} />}
         query={billing}
       >
-        {(account) => <BillingRows account={account} />}
+        {(account) => <BillingCards account={account} />}
       </SettingsQueryState>
     </SettingsSection>
   );

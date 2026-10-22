@@ -1,34 +1,59 @@
-import type { OrganizationSettings } from "@avazal/schema/organization";
-import { EmptyState } from "@avazal/ui/components/empty-state";
+import {
+  type OrganizationSettings,
+  parseOrganizationRole,
+} from "@avazal/schema/organization";
+import { ContactAvatar } from "@/components/mail/contact-avatar";
 import { InvitationRow } from "@/components/settings/members/invitation-row";
+import { MemberRoleSelect } from "@/components/settings/members/member-role-select";
 import { MemberRow } from "@/components/settings/members/member-row";
-import { SettingsGroup } from "@/components/settings/settings-group";
-import { SettingsList } from "@/components/settings/settings-list";
+import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsRow } from "@/components/settings/settings-row";
 import { useSessionUser } from "@/lib/auth-client";
+import { memberAccess } from "@/settings/member-access";
 import type { FullOrganization } from "@/settings/settings-queries";
 import type { MemberActions } from "@/settings/use-members";
 
-const peopleCount = (count: number) =>
-  count === 1
-    ? "1 person in this workspace."
-    : `${count} people in this workspace.`;
+const INVITE_EXPIRY = "Expire after 48 hours";
+
+const memberCount = (count: number) =>
+  count === 1 ? "1 member" : `${count} members`;
+
+function NoPendingInvites() {
+  return (
+    <p className="flex min-h-12 items-center px-4 py-2 text-ink-faint text-label leading-5">
+      No pending invites.
+    </p>
+  );
+}
 
 export function MemberListsPlaceholder() {
   return (
     <>
-      <SettingsGroup description={peopleCount(2)} title="People">
-        <SettingsList>
-          <SettingsRow description="you@example.com" title="Your name" />
-          <SettingsRow description="teammate@example.com" title="Teammate" />
-        </SettingsList>
-      </SettingsGroup>
-      <SettingsGroup
-        description="Invites expire after 48 hours."
-        title="Pending invites"
-      >
-        <EmptyState title="No pending invites" />
-      </SettingsGroup>
+      <SettingsCard title="People" trailing={memberCount(1)}>
+        <SettingsRow
+          control={
+            <MemberRoleSelect
+              label="Role"
+              onChange={() => undefined}
+              options={[]}
+              value="owner"
+            />
+          }
+          description="you@example.com"
+          leading={
+            <ContactAvatar
+              className="size-7.5"
+              email="you@example.com"
+              name="Your name"
+              size="md"
+            />
+          }
+          title="Your name"
+        />
+      </SettingsCard>
+      <SettingsCard title="Pending invites" trailing={INVITE_EXPIRY}>
+        <NoPendingInvites />
+      </SettingsCard>
     </>
   );
 }
@@ -49,41 +74,43 @@ export function MemberLists({
     (invitation) => invitation.status === "pending"
   );
   const members = workspace?.members ?? [];
+  const removeLane = members.some(
+    (member) =>
+      memberAccess({
+        me,
+        myRole: settings.role,
+        target: {
+          role: parseOrganizationRole(member.role),
+          userId: member.userId,
+        },
+      }).canRemove
+  );
   return (
     <>
-      <SettingsGroup description={peopleCount(members.length)} title="People">
-        <SettingsList>
-          {members.map((member) => (
-            <MemberRow
-              actions={actions}
-              key={member.id}
-              me={me}
-              member={member}
-              myRole={settings.role}
-            />
-          ))}
-        </SettingsList>
-      </SettingsGroup>
-      <SettingsGroup
-        description="Invites expire after 48 hours."
-        title="Pending invites"
-      >
-        {pending.length === 0 ? (
-          <EmptyState title="No pending invites" />
-        ) : (
-          <SettingsList>
-            {pending.map((invitation) => (
-              <InvitationRow
-                invitation={invitation}
-                key={invitation.id}
-                onRevoke={
-                  manager ? () => actions.cancelInvite(invitation.id) : null
-                }
-              />
-            ))}
-          </SettingsList>
-        )}
-      </SettingsGroup>
+      <SettingsCard title="People" trailing={memberCount(members.length)}>
+        {members.map((member) => (
+          <MemberRow
+            actions={actions}
+            key={member.id}
+            me={me}
+            member={member}
+            myRole={settings.role}
+            removeLane={removeLane}
+          />
+        ))}
+      </SettingsCard>
+      <SettingsCard title="Pending invites" trailing={INVITE_EXPIRY}>
+        {pending.length === 0 ? <NoPendingInvites /> : null}
+        {pending.map((invitation) => (
+          <InvitationRow
+            invitation={invitation}
+            key={invitation.id}
+            onRevoke={
+              manager ? () => actions.cancelInvite(invitation.id) : null
+            }
+          />
+        ))}
+      </SettingsCard>
     </>
   );
 }
