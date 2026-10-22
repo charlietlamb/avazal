@@ -12,6 +12,7 @@ const EMPTY: readonly ThreadTab[] = [];
 const decodeTabs = Schema.decodeUnknownOption(Schema.parseJson(ThreadTabs));
 const listeners = new Set<() => void>();
 let cache: readonly ThreadTab[] | null = null;
+let persisting = true;
 
 const readStored = (): readonly ThreadTab[] => {
   try {
@@ -43,7 +44,9 @@ const write = (tabs: readonly ThreadTab[]) => {
     return;
   }
   cache = tabs;
-  persist(tabs);
+  if (persisting) {
+    persist(tabs);
+  }
   for (const listener of listeners) {
     listener();
   }
@@ -56,7 +59,10 @@ const subscribe = (listener: () => void) => {
 
 export const rememberTab = (tab: ThreadTab) => write(openTab(snapshot(), tab));
 
-export const replaceTabs = (tabs: readonly ThreadTab[]) => write(tabs);
+export const previewTabs = (tabs: readonly ThreadTab[]) => {
+  persisting = false;
+  write(tabs);
+};
 
 export const forgetTab = (id: string) => {
   const { tabs, next } = closeTab(snapshot(), id);

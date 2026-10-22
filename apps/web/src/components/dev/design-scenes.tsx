@@ -9,7 +9,7 @@ import {
   useMailUiDispatch,
 } from "@/mail/use-mail-ui";
 import { useRunCommand } from "@/mail/use-run-command";
-import { replaceTabs } from "@/mail/use-thread-tabs";
+import { previewTabs } from "@/mail/use-thread-tabs";
 
 const DESIGN_SCENES = [
   "row-focus",
@@ -19,6 +19,7 @@ const DESIGN_SCENES = [
   "done-toast",
   "done-burst",
   "tab-overflow",
+  "many-tabs",
   "account-menu",
 ] as const;
 
@@ -57,9 +58,10 @@ const SCENES: Record<DesignScene, (tools: SceneTools) => void> = {
     }
   },
   "tab-overflow": ({ dispatch }) => {
-    replaceTabs(DESIGN_MANY_TABS);
+    previewTabs(DESIGN_MANY_TABS);
     dispatch({ type: "overlay", overlay: "tabs" });
   },
+  "many-tabs": () => previewTabs(DESIGN_MANY_TABS),
   "account-menu": ({ dispatch }) =>
     dispatch({ type: "overlay", overlay: "accounts" }),
 };

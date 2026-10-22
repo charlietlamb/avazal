@@ -83,7 +83,7 @@ export function TabOverflowMenu({
                 }}
                 type="button"
               >
-                <CloseIcon />
+                <CloseIcon className="size-2.5" />
               </button>
             </DropdownMenuItem>
           ))}

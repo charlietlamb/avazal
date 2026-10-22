@@ -21,7 +21,7 @@ import {
 } from "@/mail/mail-queries";
 import type { MailView } from "@/mail/mail-view";
 import { TAB_ORDER } from "@/mail/tabs";
-import { replaceTabs } from "@/mail/use-thread-tabs";
+import { previewTabs } from "@/mail/use-thread-tabs";
 import { billingQuery } from "@/settings/settings-queries";
 
 const SIDEBAR_VIEWS: readonly MailView[] = [
@@ -70,7 +70,7 @@ export function useDesignFixtureData(state: FixtureState, edits: FixtureEdits) {
       enabled: false,
     });
     queryClient.setQueryData(contactsListQuery.queryKey, DESIGN_CONTACTS);
-    replaceTabs(DESIGN_TABS);
+    previewTabs(DESIGN_TABS);
     queryClient.setQueryDefaults(DEVICE_SESSIONS_KEY, { enabled: false });
     queryClient.setQueryData(DEVICE_SESSIONS_KEY, DESIGN_DEVICE_SESSIONS);
     queryClient.setQueryDefaults(billingQuery.queryKey, { enabled: false });
