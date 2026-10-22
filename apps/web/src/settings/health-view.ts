@@ -7,6 +7,9 @@ import type {
 } from "@avazal/schema/deliverability";
 import type { StatusTone } from "@avazal/ui/components/status-pill";
 
+export const SENDING_HEALTH_DESCRIPTION =
+  "Whether receivers trust mail from your domains.";
+
 export interface HealthStateView {
   readonly label: string;
   readonly tone: StatusTone;
@@ -20,36 +23,24 @@ export const HEALTH_STATE_VIEW: Record<HealthState, HealthStateView> = {
   not_applicable: { label: "Nothing to set up", tone: "neutral" },
 };
 
-const SUMMARY: Record<HealthState, string> = {
-  good: "No known problems with this domain.",
-  watch: "Mail is sending. A few things are worth a look.",
-  action: "Something here is hurting delivery. Fix the items marked below.",
-  not_enough_data: "Not enough data yet to say this domain is healthy.",
-  not_applicable: "Google handles authentication for this address.",
-};
-
-export const domainSummary = (health: DomainHealth) => SUMMARY[health.state];
-
 export interface HealthGroup {
-  readonly description: (domain: string) => string;
   readonly evidence: boolean;
   readonly items: readonly HealthItemId[];
   readonly suppressedOn?: HealthItemId;
   readonly title: string;
+  readonly trailing: string;
 }
 
 export const HEALTH_GROUPS: readonly HealthGroup[] = [
   {
     title: "Authentication",
-    description: (domain) =>
-      `DNS records that prove mail from ${domain} really comes from you.`,
+    trailing: "DNS records that prove mail is yours",
     items: ["managed_by_google", "spf", "dkim", "dmarc"],
     evidence: false,
   },
   {
     title: "Delivery",
-    description: () =>
-      "How receivers handled mail you sent through Avazal in the last 30 days.",
+    trailing: "Last 30 days",
     items: ["bounce_rate", "policy_rejections"],
     evidence: true,
     suppressedOn: "bounce_rate",
@@ -71,10 +62,28 @@ export const missingDkimDomains = (domains: readonly DomainHealth[]) =>
     )
     .map((health) => health.domain);
 
+export const openFixItem = (health: DomainHealth): HealthItemId | undefined =>
+  health.items.find((item) => item.state === "action" && item.fix)?.id;
+
+export const checkableDomains = (domains: readonly DomainHealth[]) =>
+  domains
+    .filter((health) => health.state !== "not_applicable")
+    .map((health) => health.domain);
+
+export const failedRechecks = (
+  domains: readonly string[] | undefined,
+  results: readonly PromiseSettledResult<DomainHealth>[] | undefined
+): ReadonlySet<string> =>
+  new Set(
+    (domains ?? []).filter(
+      (_, index) => results?.[index]?.status === "rejected"
+    )
+  );
+
 const SECONDS_AGE = /^\d+s$/;
 
 export const checkedLabel = (age: string) =>
-  SECONDS_AGE.test(age) ? "Checked just now." : `Checked ${age} ago.`;
+  SECONDS_AGE.test(age) ? "Checked just now" : `Checked ${age} ago`;
 
 const WEEK_MS = 7 * 86_400_000;
 

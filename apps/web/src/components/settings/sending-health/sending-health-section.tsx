@@ -3,10 +3,16 @@ import { Button } from "@avazal/ui/components/button";
 import { EmptyState } from "@avazal/ui/components/empty-state";
 import { useQuery } from "@tanstack/react-query";
 import { DomainHealthBlock } from "@/components/settings/sending-health/domain-health-block";
+import { RecheckButton } from "@/components/settings/sending-health/recheck-button";
 import { SettingsQueryState } from "@/components/settings/settings-query-state";
 import { SettingsSection } from "@/components/settings/settings-section";
 import { startGmailConnect } from "@/errors/show-error-toast";
 import { PLACEHOLDER_HEALTH } from "@/settings/health-placeholder";
+import {
+  checkableDomains,
+  failedRechecks,
+  SENDING_HEALTH_DESCRIPTION,
+} from "@/settings/health-view";
 import { sendingHealthQuery } from "@/settings/settings-queries";
 import { usePermissionResult } from "@/settings/use-permission-result";
 import { useSendingHealthActions } from "@/settings/use-sending-health";
@@ -14,24 +20,28 @@ import { useSendingHealthActions } from "@/settings/use-sending-health";
 const NOOP = () => undefined;
 
 function DomainList({
+  actions,
   domains,
 }: {
+  readonly actions: ReturnType<typeof useSendingHealthActions>;
   readonly domains: readonly DomainHealth[];
 }) {
-  const { recheck, postmaster, warmUp } = useSendingHealthActions();
+  const { recheck, postmaster, warmUp } = actions;
+  const failed = failedRechecks(recheck.variables, recheck.data);
   return (
-    <div className="flex flex-col gap-16">
+    <div className="flex flex-col gap-10">
       {domains.map((health) => {
-        const mine = recheck.variables === health.domain;
         const settingUp = postmaster.variables === health.domain;
         return (
           <DomainHealthBlock
-            checking={mine && recheck.isPending}
-            failed={mine && recheck.isError}
+            checking={
+              recheck.isPending &&
+              (recheck.variables?.includes(health.domain) ?? false)
+            }
+            failed={failed.has(health.domain)}
             health={health}
             key={health.domain}
             onPostmaster={() => postmaster.mutate(health.domain)}
-            onRecheck={() => recheck.mutate(health.domain)}
             onWarmUp={(enabled) =>
               warmUp.mutate({ domain: health.domain, enabled })
             }
@@ -49,10 +59,20 @@ function DomainList({
 
 export function SendingHealthSection() {
   const query = useQuery(sendingHealthQuery);
+  const actions = useSendingHealthActions();
   usePermissionResult();
+  const checkable = checkableDomains(query.data ?? []);
   return (
     <SettingsSection
-      description="Whether receivers can trust mail from your domains, and exactly what to change when they can't."
+      actions={
+        checkable.length > 0 ? (
+          <RecheckButton
+            checking={actions.recheck.isPending}
+            onClick={() => actions.recheck.mutate(checkable)}
+          />
+        ) : undefined
+      }
+      description={SENDING_HEALTH_DESCRIPTION}
       section="sending-health"
     >
       <SettingsQueryState
@@ -63,7 +83,6 @@ export function SendingHealthSection() {
             failed={false}
             health={PLACEHOLDER_HEALTH}
             onPostmaster={NOOP}
-            onRecheck={NOOP}
             onWarmUp={NOOP}
             postmasterBusy={false}
             postmasterFailed={false}
@@ -84,7 +103,7 @@ export function SendingHealthSection() {
               title="No sending domains yet"
             />
           ) : (
-            <DomainList domains={domains} />
+            <DomainList actions={actions} domains={domains} />
           )
         }
       </SettingsQueryState>

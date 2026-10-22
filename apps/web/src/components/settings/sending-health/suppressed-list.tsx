@@ -9,8 +9,8 @@ export function SuppressedList({
   readonly showMailbox: boolean;
 }) {
   return (
-    <div className="flex flex-col gap-3">
-      <p className="max-w-130 text-ink-body text-xs leading-5">
+    <div className="flex flex-col gap-2">
+      <p className="max-w-130 text-ink-muted text-xs leading-4">
         These addresses bounced, so Avazal won't send to them again.
       </p>
       <ul

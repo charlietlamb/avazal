@@ -12,15 +12,29 @@ const replaceDomain =
   (fresh: DomainHealth) => (domains: readonly DomainHealth[] | undefined) =>
     domains?.map((health) => (health.domain === fresh.domain ? fresh : health));
 
+const replaceChecked =
+  (results: readonly PromiseSettledResult<DomainHealth>[]) =>
+  (domains: readonly DomainHealth[] | undefined) =>
+    results.reduce(
+      (current, result) =>
+        result.status === "fulfilled"
+          ? replaceDomain(result.value)(current)
+          : current,
+      domains
+    );
+
+const recheckAll = (domains: readonly string[]) =>
+  Promise.allSettled(domains.map(recheckDomain));
+
 export function useSendingHealthActions() {
   const queryClient = useQueryClient();
   const recheck = useMutation({
-    mutationFn: recheckDomain,
+    mutationFn: recheckAll,
     meta: INLINE_ERRORS,
-    onSuccess: (fresh) =>
+    onSuccess: (results) =>
       queryClient.setQueryData(
         sendingHealthQuery.queryKey,
-        replaceDomain(fresh)
+        replaceChecked(results)
       ),
   });
   const postmaster = useMutation({

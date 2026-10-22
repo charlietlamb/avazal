@@ -3,6 +3,7 @@ import { Button } from "@avazal/ui/components/button";
 import { ConfirmDialog } from "@avazal/ui/components/dialog/confirm-dialog";
 import { StatusPill } from "@avazal/ui/components/status-pill";
 import { useState } from "react";
+import { ContactAvatar } from "@/components/mail/contact-avatar";
 import { CapabilityRow } from "@/components/settings/mailboxes/capability-row";
 import { SettingsRow } from "@/components/settings/settings-row";
 import { MAILBOX_CAPABILITIES } from "@/settings/capability-row";
@@ -31,9 +32,18 @@ export function MailboxRow({
             >
               Disconnect
             </Button>
-          ) : null
+          ) : undefined
         }
         description={view.description}
+        leading={
+          <ContactAvatar
+            className="size-7.5"
+            email={view.title}
+            name=""
+            owner
+            size="user"
+          />
+        }
         status={
           view.canReconnect ? (
             <Button onClick={onReconnect} size="mail" variant="brand">

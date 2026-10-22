@@ -1,3 +1,4 @@
+import { grantsOf } from "@avazal/schema/deliverability";
 import type { ConnectedMailbox } from "@avazal/schema/mail-settings";
 import type { StatusTone } from "@avazal/ui/components/status-pill";
 import { type SyncTone, syncStatus } from "@/mail/mailbox-status";
@@ -34,4 +35,14 @@ export const mailboxRowView = (mailbox: ConnectedMailbox): MailboxRowView => {
       mailbox.provider === "gmail" && (sync?.needsReconnect ?? false),
     canDisconnect: mailbox.connection !== null,
   };
+};
+
+export const PLACEHOLDER_MAILBOX: ConnectedMailbox = {
+  id: "placeholder",
+  email: "mailbox@example.com",
+  provider: "sandbox",
+  status: "Live",
+  statusReason: null,
+  connection: null,
+  grants: grantsOf(null),
 };

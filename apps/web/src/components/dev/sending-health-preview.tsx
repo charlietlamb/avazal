@@ -1,3 +1,4 @@
+import type { DomainHealth } from "@avazal/schema/deliverability";
 import { EmptyState } from "@avazal/ui/components/empty-state";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { Link } from "@tanstack/react-router";
@@ -9,23 +10,20 @@ import { sendingHealthFixture } from "@/components/dev/sending-health-fixtures";
 import { SettingsPreviewFrame } from "@/components/dev/settings-preview-frame";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { DomainHealthBlock } from "@/components/settings/sending-health/domain-health-block";
+import { RecheckButton } from "@/components/settings/sending-health/recheck-button";
 import { SettingsSection } from "@/components/settings/settings-section";
 import { PLACEHOLDER_HEALTH } from "@/settings/health-placeholder";
+import { SENDING_HEALTH_DESCRIPTION } from "@/settings/health-view";
 
 const NOOP = () => undefined;
 
-function Block({
-  health,
-}: {
-  readonly health: Parameters<typeof DomainHealthBlock>[0]["health"];
-}) {
+function Block({ health }: { readonly health: DomainHealth }) {
   return (
     <DomainHealthBlock
       checking={false}
       failed={false}
       health={health}
       onPostmaster={NOOP}
-      onRecheck={NOOP}
       onWarmUp={NOOP}
       postmasterBusy={false}
       postmasterFailed={false}
@@ -52,7 +50,7 @@ function Body({ state }: { readonly state: SendingHealthState }) {
     );
   }
   return (
-    <div className="flex flex-col gap-16">
+    <div className="flex flex-col gap-10">
       {domains.map((health) => (
         <Block health={health} key={health.domain} />
       ))}
@@ -69,7 +67,8 @@ export function SendingHealthPreview({
     <>
       <SettingsPreviewFrame>
         <SettingsSection
-          description="Whether receivers can trust mail from your domains, and exactly what to change when they can't."
+          actions={<RecheckButton checking={false} onClick={NOOP} />}
+          description={SENDING_HEALTH_DESCRIPTION}
           section="sending-health"
         >
           <Body state={state} />

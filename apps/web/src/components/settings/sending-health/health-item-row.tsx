@@ -7,37 +7,49 @@ import {
   DisclosurePanel,
   DisclosureTrigger,
 } from "@avazal/ui/components/disclosure";
+import { cn } from "@avazal/ui/lib/utils";
 import { CaretRightIcon } from "@phosphor-icons/react";
-import { HealthFixPanel } from "@/components/settings/sending-health/health-fix";
+import type { ReactNode } from "react";
+import { HealthFixBody } from "@/components/settings/sending-health/health-fix";
 import { HealthStatePill } from "@/components/settings/sending-health/health-state-pill";
 import { SuppressedList } from "@/components/settings/sending-health/suppressed-list";
-import { SettingsRow } from "@/components/settings/settings-row";
 
-function SuppressedTrigger({ count }: { readonly count: number }) {
+const HEADER =
+  "flex min-h-12 w-full flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 text-left";
+
+function RowHeader({
+  children,
+  expandable,
+}: {
+  readonly children: ReactNode;
+  readonly expandable: boolean;
+}) {
+  if (!expandable) {
+    return <div className={HEADER}>{children}</div>;
+  }
   return (
-    <DisclosureTrigger className="flex items-center gap-1 rounded-sm text-xs leading-4 hover:[&_span]:text-ink focus-visible:[&_span]:text-ink">
-      <span className="font-medium text-ink">{count}</span>
-      <span className="text-ink-muted">suppressed</span>
-      <CaretRightIcon
-        aria-hidden="true"
-        className="size-3 text-icon transition-transform duration-150 group-data-[panel-open]/disclosure:rotate-90"
-        weight="bold"
-      />
+    <DisclosureTrigger
+      className={cn(
+        HEADER,
+        "cursor-pointer transition-colors duration-150 hover:bg-alpha-4 focus-visible:bg-alpha-4"
+      )}
+    >
+      {children}
     </DisclosureTrigger>
   );
 }
 
-const laneGap = (laned: boolean) => (laned ? null : undefined);
-
 export function HealthItemRow({
+  caretLane,
+  defaultOpen,
   evidence,
   item,
-  laned,
   suppressed,
 }: {
+  readonly caretLane: boolean;
+  readonly defaultOpen: boolean;
   readonly evidence: boolean;
   readonly item: HealthItem;
-  readonly laned: boolean;
   readonly suppressed: readonly SuppressedRecipient[];
 }) {
   const shownEvidence =
@@ -45,40 +57,56 @@ export function HealthItemRow({
       ? item.evidence
       : null;
   const fix = item.fix && item.state !== "good" ? item.fix : null;
+  const expandable = fix !== null || suppressed.length > 0;
   const mailboxes = new Set(suppressed.map((entry) => entry.mailbox));
   return (
-    <Disclosure data-health-item={item.id}>
-      <SettingsRow
-        action={
-          suppressed.length > 0 ? (
-            <SuppressedTrigger count={suppressed.length} />
-          ) : (
-            laneGap(laned)
-          )
-        }
-        description={
-          <>
+    <Disclosure
+      data-health-item={item.id}
+      defaultOpen={expandable && defaultOpen}
+    >
+      <RowHeader expandable={expandable}>
+        <span className="flex min-w-0 flex-1 basis-48 flex-col">
+          <span className="text-ink-secondary text-label leading-5">
+            {item.title}
+          </span>
+          <span className="text-ink-faint text-xs leading-4">
             {item.detail}
             {shownEvidence ? (
-              <span className="wrap-anywhere mt-0.5 block whitespace-pre-line text-ink-faint">
+              <span className="wrap-anywhere mt-0.5 block whitespace-pre-line">
                 {shownEvidence}
               </span>
             ) : null}
-          </>
-        }
-        status={<HealthStatePill state={item.state} />}
-        title={item.title}
-      >
-        {fix ? <HealthFixPanel fix={fix} state={item.state} /> : null}
+          </span>
+        </span>
         {suppressed.length > 0 ? (
-          <DisclosurePanel>
+          <span className="shrink-0 text-ink-muted text-xs tabular-nums leading-4">
+            {suppressed.length} suppressed
+          </span>
+        ) : null}
+        <span className="ml-auto flex shrink-0 items-center gap-2.5">
+          <HealthStatePill state={item.state} />
+          {expandable ? (
+            <CaretRightIcon
+              aria-hidden="true"
+              className="size-3 text-ink-subtle transition-transform duration-150 group-data-[panel-open]/disclosure:rotate-90 group-data-[panel-open]/disclosure:text-ink-faint"
+            />
+          ) : null}
+          {caretLane && !expandable ? (
+            <span aria-hidden="true" className="size-3" />
+          ) : null}
+        </span>
+      </RowHeader>
+      {expandable ? (
+        <DisclosurePanel className="flex flex-col gap-3 px-4 pb-3.5">
+          {fix ? <HealthFixBody fix={fix} /> : null}
+          {suppressed.length > 0 ? (
             <SuppressedList
               recipients={suppressed}
               showMailbox={mailboxes.size > 1}
             />
-          </DisclosurePanel>
-        ) : null}
-      </SettingsRow>
+          ) : null}
+        </DisclosurePanel>
+      ) : null}
     </Disclosure>
   );
 }
