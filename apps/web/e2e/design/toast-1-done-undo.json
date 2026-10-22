@@ -417,7 +417,7 @@
       "key": "row-chip",
       "index": 0,
       "box": {
-        "x": 1308.5,
+        "x": 1264.5,
         "y": 129.5,
         "width": 39,
         "height": 18
@@ -431,6 +431,17 @@
         "borderRadius": "4px",
         "padding": "0px 6px 0px 6px"
       }
+    },
+    {
+      "key": "row-actions",
+      "index": 0,
+      "box": {
+        "x": 1313.5,
+        "y": 126.5,
+        "width": 106,
+        "height": 24
+      },
+      "styles": {}
     },
     {
       "key": "row",
@@ -889,7 +900,7 @@
       "key": "toast",
       "index": 0,
       "box": {
-        "x": 637.5,
+        "x": 676.5,
         "y": 835.5,
         "width": 379,
         "height": 36

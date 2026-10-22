@@ -320,7 +320,7 @@
         "backgroundColor": "#FFFFFF05",
         "borderRadius": "8px",
         "borderWidth": "0.5px",
-        "borderColor": "#FFFFFF2E"
+        "borderColor": "#FFFFFF1A"
       }
     },
     {
@@ -374,12 +374,14 @@
       "box": {
         "x": 560.5,
         "y": 387,
-        "width": 76,
+        "width": 78,
         "height": 28
       },
       "styles": {
         "backgroundColor": "#232326",
-        "borderRadius": "6px",
+        "borderRadius": "7px",
+        "borderWidth": "1px",
+        "borderColor": "#00000000",
         "padding": "0px 10px 0px 10px"
       }
     },

@@ -64,6 +64,7 @@ export function MailFrame({
   const label = viewLabel(view, page?.labels ?? []);
   const readerOpen = compose !== null || threadId !== null || sendId !== null;
   useRememberThread(openRow(thread) ?? null);
+  const openSend = scheduled?.find((send) => send.id === sendId) ?? null;
   return (
     <>
       <MailSidebar now={now} page={countsPage} user={user} view={view} />
@@ -99,6 +100,15 @@ export function MailFrame({
                   labels={countsPage?.labels ?? []}
                 />
               ) : undefined
+            }
+            send={
+              openSend === null || user === null
+                ? null
+                : {
+                    ownerEmail: user.email,
+                    ownerName: user.name,
+                    subject: openSend.subject,
+                  }
             }
           />
         }

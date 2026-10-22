@@ -404,21 +404,23 @@
         "backgroundColor": "#FFFFFF05",
         "borderRadius": "8px",
         "borderWidth": "0.5px",
-        "borderColor": "#FFFFFF2E"
+        "borderColor": "#FFFFFF1A"
       }
     },
     {
       "key": "send",
       "index": 0,
       "box": {
-        "x": 1065.5,
+        "x": 1063.5,
         "y": 335,
-        "width": 76,
+        "width": 78,
         "height": 28
       },
       "styles": {
-        "backgroundColor": "#5B52FF",
-        "borderRadius": "6px",
+        "backgroundColor": "#1200FF",
+        "borderRadius": "7px",
+        "borderWidth": "1px",
+        "borderColor": "#00000000",
         "padding": "0px 10px 0px 10px"
       }
     },

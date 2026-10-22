@@ -374,7 +374,7 @@
       "index": 0,
       "box": {
         "x": 550,
-        "y": 158.5,
+        "y": 154.5,
         "width": 600,
         "height": 24
       },
@@ -385,7 +385,7 @@
       "index": 0,
       "box": {
         "x": 544,
-        "y": 190.5,
+        "y": 186.5,
         "width": 612,
         "height": 28
       },
@@ -400,7 +400,7 @@
       "index": 1,
       "box": {
         "x": 550,
-        "y": 226.5,
+        "y": 222.5,
         "width": 600,
         "height": 24
       },
@@ -411,7 +411,7 @@
       "index": 2,
       "box": {
         "x": 550,
-        "y": 258.5,
+        "y": 254.5,
         "width": 600,
         "height": 24
       },
@@ -422,7 +422,7 @@
       "index": 0,
       "box": {
         "x": 550,
-        "y": 294.5,
+        "y": 290.5,
         "width": 600,
         "height": 110
       },
@@ -433,7 +433,7 @@
       "index": 0,
       "box": {
         "x": 576,
-        "y": 374.5,
+        "y": 370.5,
         "width": 249,
         "height": 30
       },
@@ -449,7 +449,7 @@
       "index": 0,
       "box": {
         "x": 550,
-        "y": 424.5,
+        "y": 420.5,
         "width": 600,
         "height": 155
       },
@@ -465,13 +465,15 @@
       "index": 0,
       "box": {
         "x": 564.5,
-        "y": 537,
-        "width": 74,
+        "y": 533,
+        "width": 78,
         "height": 28
       },
       "styles": {
-        "backgroundColor": "#5B52FF",
-        "borderRadius": "6px",
+        "backgroundColor": "#1200FF",
+        "borderRadius": "7px",
+        "borderWidth": "1px",
+        "borderColor": "#00000000",
         "padding": "0px 10px 0px 10px"
       }
     },

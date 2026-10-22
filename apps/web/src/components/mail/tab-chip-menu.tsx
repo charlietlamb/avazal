@@ -74,7 +74,7 @@ function MoveMenu({ detail }: { readonly detail: ThreadDetail }) {
         aria-label={`Sorted as ${TABS[thread.tab].label}. Move mail from ${name}`}
         className={cn(
           CHIP,
-          "cursor-pointer outline-none transition-colors hover:bg-selected focus-visible:ring-2 focus-visible:ring-ring/30 data-popup-open:bg-selected data-popup-open:[&_svg]:rotate-180"
+          "cursor-pointer outline-none transition-colors hover:bg-selected focus-visible:ring-2 focus-visible:ring-ring/30 data-popup-open:bg-chip data-popup-open:[&_svg]:rotate-180"
         )}
         data-design="tab-chip"
         disabled={overridePending}

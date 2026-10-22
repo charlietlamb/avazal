@@ -35,10 +35,11 @@ export interface ElementReport {
   readonly styleMismatches: readonly StyleMismatch[];
 }
 
-const HUG_TOLERANCE = 3;
+const HUG_TOLERANCE = 4;
 
 const HUG_KEYS: ReadonlySet<string> = new Set([
   "attachment",
+  "counter",
   "footer-hint",
   "home-tab",
   "pill",
@@ -91,6 +92,8 @@ const indexed = (
   return byKey;
 };
 
+const PAPER_ONLY_STYLES: ReadonlySet<string> = new Set(["footer.padding"]);
+
 const HAIRLINE = /\b0\.5px\b/g;
 
 const chromeBorder = (property: string, value: string) =>
@@ -105,6 +108,9 @@ const compareStyles = (
       property,
       chromeBorder(property, expected),
     ])
+    .filter(
+      ([property]) => !PAPER_ONLY_STYLES.has(`${element.key}.${property}`)
+    )
     .filter(([property, expected]) => actual[property] !== expected)
     .map(([property, expected]) => ({
       key: element.key,

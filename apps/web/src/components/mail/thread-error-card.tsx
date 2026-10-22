@@ -21,7 +21,7 @@ export function ThreadErrorCard({
   const copy = threadErrorCopy(toAppError(error));
   return (
     <div
-      className="flex flex-col items-start gap-3 rounded-lg border-[0.5px] border-ring-line bg-fill-card p-3.5"
+      className="flex flex-col items-start gap-3 rounded-md border-[0.5px] border-ring-line bg-fill-card p-3.5"
       data-design="error-card"
       role="alert"
     >

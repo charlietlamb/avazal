@@ -20,7 +20,7 @@ import { recipientNames } from "@/mail/addresses";
 import { useDraftComposer } from "@/mail/use-draft-composer";
 
 export const CARD =
-  "relative flex flex-col overflow-clip rounded-lg border-[0.5px] border-ring-line bg-fill-card";
+  "relative flex flex-col overflow-clip rounded-md border-[0.5px] border-ring-line bg-fill-card";
 
 export function DraftCard({
   before,

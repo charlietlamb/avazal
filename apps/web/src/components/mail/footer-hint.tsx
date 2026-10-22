@@ -8,7 +8,7 @@ export function FooterHint({
   ...button
 }: { readonly hint: Hint } & ComponentProps<"button">) {
   const mod = useMetaKeyLabel();
-  const glyphs = hint.keys.flatMap((keys) => keyGlyphs(keys, mod));
+  const tiles = hint.keys.map((keys) => keyGlyphs(keys, mod).join(""));
   return (
     <button
       aria-keyshortcuts={hint.keys
@@ -20,13 +20,13 @@ export function FooterHint({
       type="button"
       {...button}
     >
-      {glyphs.map((glyph, index) => (
+      {tiles.map((tile, index) => (
         <kbd
           aria-hidden
           className="flex h-4 min-w-4 items-center justify-center rounded-[4px] bg-chip px-1 font-sans text-[10px] text-ink-muted leading-3"
-          key={`${index}:${glyph}`}
+          key={`${index}:${tile}`}
         >
-          {glyph}
+          {tile}
         </kbd>
       ))}
       <span className="text-ink-faint text-xs leading-4 group-enabled/hint:group-hover/hint:text-ink-secondary">
