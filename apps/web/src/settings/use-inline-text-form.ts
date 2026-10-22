@@ -34,7 +34,7 @@ export const requiredText = Schema.standardSchemaV1(
   Schema.Trim.pipe(Schema.nonEmptyString({ message: () => "Can't be empty" }))
 );
 
-export function useSaveState() {
+function useSaveState() {
   const [saveState, setSaveState] = useState<InlineSaveState>("idle");
   const trackSave = async (save: () => Promise<void>) => {
     setSaveState("idle");
@@ -67,3 +67,5 @@ export function useInlineTextForm({
   });
   return { form, saveState };
 }
+
+export type InlineTextForm = ReturnType<typeof useInlineTextForm>["form"];

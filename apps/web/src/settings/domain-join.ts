@@ -35,9 +35,7 @@ export const domainJoinView = (
     checked: settings.autoJoinDomain !== null,
     disabled: !manager,
     title: OPEN_TITLE(domain),
-    description: manager
-      ? `People who sign up with a verified @${domain} address join as members.`
-      : memberNote,
+    description: manager ? "Verified addresses join as members." : memberNote,
   };
 };
 

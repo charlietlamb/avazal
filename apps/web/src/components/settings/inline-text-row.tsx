@@ -1,106 +1,131 @@
-import { Button } from "@avazal/ui/components/button";
 import { Input } from "@avazal/ui/components/input";
-import { cn } from "@avazal/ui/lib/utils";
+import type { ReactNode } from "react";
 import { LeaveGuard } from "@/components/settings/leave-guard";
+import { SaveButton } from "@/components/settings/save-button";
 import { SettingsRow } from "@/components/settings/settings-row";
 import {
+  type InlineSaveState,
+  type InlineTextForm,
   inlineNote,
   requiredText,
-  useInlineTextForm,
 } from "@/settings/use-inline-text-form";
+
+export function InlineTextFormElement({
+  children,
+  form,
+  id,
+}: {
+  readonly children: ReactNode;
+  readonly form: InlineTextForm;
+  readonly id: string;
+}) {
+  return (
+    <form
+      id={id}
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (form.state.isDirty) {
+          form.handleSubmit();
+        }
+      }}
+    >
+      {children}
+    </form>
+  );
+}
+
+export function InlineTextSave({
+  disabled = false,
+  form,
+  id,
+}: {
+  readonly disabled?: boolean;
+  readonly form: InlineTextForm;
+  readonly id: string;
+}) {
+  return (
+    <form.Subscribe
+      selector={(state) => ({
+        dirty: state.isDirty,
+        submitting: state.isSubmitting,
+        valid: state.canSubmit,
+      })}
+    >
+      {({ dirty, submitting, valid }) => (
+        <>
+          <LeaveGuard unsaved={dirty} />
+          <SaveButton
+            disabled={disabled || !dirty || !valid}
+            form={id}
+            saving={submitting}
+          />
+        </>
+      )}
+    </form.Subscribe>
+  );
+}
 
 export function InlineTextRow({
   description,
   disabled = false,
+  form,
   id,
   label,
   maxLength,
-  onSave,
-  value,
+  saveState,
 }: {
   readonly description: string;
   readonly disabled?: boolean;
+  readonly form: InlineTextForm;
   readonly id: string;
   readonly label: string;
   readonly maxLength: number;
-  readonly onSave: (value: string) => Promise<unknown>;
-  readonly value: string;
+  readonly saveState: InlineSaveState;
 }) {
-  const { form, saveState } = useInlineTextForm({ onSave, value });
   return (
-    <form
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        form.handleSubmit();
+    <form.Field name="value" validators={{ onChange: requiredText }}>
+      {(field) => {
+        const invalid = field.state.meta.isTouched
+          ? field.state.meta.errors[0]?.message
+          : undefined;
+        const note = inlineNote({
+          dirty: field.state.meta.isDirty,
+          invalid,
+          saveState,
+        });
+        return (
+          <SettingsRow
+            control={
+              <Input
+                aria-describedby={`${id}-note`}
+                aria-invalid={invalid !== undefined}
+                className="h-7.5 w-60 rounded-control px-2.5 text-label"
+                disabled={disabled}
+                id={id}
+                maxLength={maxLength}
+                onBlur={field.handleBlur}
+                onChange={(event) => field.handleChange(event.target.value)}
+                value={field.state.value}
+              />
+            }
+            description={
+              <>
+                {description}
+                <span
+                  aria-live="polite"
+                  className="block text-destructive empty:hidden"
+                  id={`${id}-note`}
+                >
+                  {note.problem ? note.text : null}
+                </span>
+              </>
+            }
+            htmlFor={id}
+            title={label}
+          />
+        );
       }}
-    >
-      <SettingsRow
-        control={
-          <form.Subscribe
-            selector={(state) => ({
-              dirty: state.isDirty,
-              submitting: state.isSubmitting,
-              valid: state.canSubmit,
-            })}
-          >
-            {({ dirty, submitting, valid }) => (
-              <div className="flex shrink-0 items-center gap-2">
-                <LeaveGuard unsaved={dirty} />
-                <form.Field
-                  name="value"
-                  validators={{ onChange: requiredText }}
-                >
-                  {(field) => {
-                    const invalid = field.state.meta.isTouched
-                      ? field.state.meta.errors[0]?.message
-                      : undefined;
-                    const note = inlineNote({ dirty, invalid, saveState });
-                    return (
-                      <>
-                        <span
-                          aria-live="polite"
-                          className={cn(
-                            "text-xs leading-4",
-                            note.problem ? "text-destructive" : "text-ink-muted"
-                          )}
-                          id={`${id}-note`}
-                        >
-                          {note.text}
-                        </span>
-                        <Input
-                          aria-describedby={`${id}-note`}
-                          aria-invalid={invalid !== undefined}
-                          className="w-56"
-                          disabled={disabled}
-                          id={id}
-                          maxLength={maxLength}
-                          onBlur={field.handleBlur}
-                          onChange={(event) =>
-                            field.handleChange(event.target.value)
-                          }
-                          value={field.state.value}
-                        />
-                      </>
-                    );
-                  }}
-                </form.Field>
-                <Button
-                  disabled={disabled || !dirty || !valid || submitting}
-                  size="mail"
-                  type="submit"
-                  variant="line"
-                >
-                  {submitting ? "Saving…" : "Save"}
-                </Button>
-              </div>
-            )}
-          </form.Subscribe>
-        }
-        description={description}
-        htmlFor={id}
-        title={label}
-      />
-    </form>
+    </form.Field>
   );
 }

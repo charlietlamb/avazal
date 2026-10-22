@@ -31,24 +31,30 @@ export function LogoRow({
   const refetchable = manager && domain !== null;
   return (
     <SettingsRow
-      action={
-        refetchable ? (
-          <Button
-            disabled={refreshing}
-            onClick={refresh}
-            size="mail"
-            type="button"
-            variant="line"
-          >
-            <ArrowClockwiseIcon
-              className={cn("size-3.5 text-icon", refreshing && "animate-spin")}
-            />
-            Refetch
-          </Button>
-        ) : undefined
-      }
       control={
-        <WorkspaceLogo logo={logo} metadata={metadata} name={name} size="lg" />
+        <div className="flex items-center gap-2.5">
+          <WorkspaceLogo
+            logo={logo}
+            metadata={metadata}
+            name={name}
+            size="lg"
+          />
+          {refetchable ? (
+            <Button
+              className="gap-1.5"
+              disabled={refreshing}
+              onClick={refresh}
+              size="mail"
+              type="button"
+              variant="line"
+            >
+              <ArrowClockwiseIcon
+                className={cn("size-3.25", refreshing && "animate-spin")}
+              />
+              Refetch
+            </Button>
+          ) : null}
+        </div>
       }
       description={
         <>

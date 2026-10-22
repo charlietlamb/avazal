@@ -2,147 +2,115 @@ import {
   canManageOrganization,
   type OrganizationSettings,
 } from "@avazal/schema/organization";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { InlineTextRow } from "@/components/settings/inline-text-row";
-import { DomainJoinRow } from "@/components/settings/organization/domain-join-row";
-import { LogoRow } from "@/components/settings/organization/logo-row";
-import { SettingsGroup } from "@/components/settings/settings-group";
-import { SettingsList } from "@/components/settings/settings-list";
+import {
+  type UseQueryResult,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import {
+  InlineTextFormElement,
+  InlineTextSave,
+} from "@/components/settings/inline-text-row";
+import { JoiningCard } from "@/components/settings/organization/joining-card";
+import {
+  WorkspaceCard,
+  type WorkspaceDetails,
+} from "@/components/settings/organization/workspace-card";
 import { SettingsQueryState } from "@/components/settings/settings-query-state";
-import { SettingsRow } from "@/components/settings/settings-row";
 import { SettingsSection } from "@/components/settings/settings-section";
 import { authClient, unwrap } from "@/lib/auth-client";
 import { brandDomain } from "@/settings/brand-refresh";
 import {
+  type FullOrganization,
   fullOrganizationQuery,
   organizationSettingsQuery,
 } from "@/settings/settings-queries";
+import { useInlineTextForm } from "@/settings/use-inline-text-form";
 
-const NAME_MAX = 64;
+const FORM_ID = "organization-form";
 
-const PLACEHOLDER_SETTINGS: OrganizationSettings = {
-  role: "member",
-  autoJoinDomain: null,
-  eligibleDomain: null,
+const PLACEHOLDER_WORKSPACE: WorkspaceDetails = {
+  domain: null,
+  logo: null,
+  metadata: null,
+  name: "Workspace",
+  slug: "workspace",
 };
 
-function WorkspaceRows({
-  domain,
-  logo,
-  metadata,
-  manager,
-  name,
-  onRename,
-  slug,
+const workspaceDetails = (
+  workspace: FullOrganization | null,
+  settings: OrganizationSettings | undefined
+): WorkspaceDetails => ({
+  domain: settings ? brandDomain(settings) : null,
+  logo: workspace?.logo ?? null,
+  metadata: workspace?.metadata,
+  name: workspace?.name ?? "",
+  slug: workspace?.slug ?? "",
+});
+
+function GeneralForm({
+  organization,
+  settings,
 }: {
-  readonly domain: string | null;
-  readonly logo: string | null;
-  readonly metadata: unknown;
-  readonly manager: boolean;
-  readonly name: string;
-  readonly onRename: (name: string) => Promise<unknown>;
-  readonly slug: string;
+  readonly organization: UseQueryResult<FullOrganization | null>;
+  readonly settings: UseQueryResult<OrganizationSettings>;
 }) {
+  const queryClient = useQueryClient();
+  const manager =
+    settings.data !== undefined && canManageOrganization(settings.data.role);
+  const workspace =
+    organization.data === undefined
+      ? PLACEHOLDER_WORKSPACE
+      : workspaceDetails(organization.data, settings.data);
+  const { form, saveState } = useInlineTextForm({
+    onSave: (name) =>
+      unwrap(authClient.organization.update({ data: { name } })).then(() =>
+        queryClient.invalidateQueries({
+          queryKey: fullOrganizationQuery.queryKey,
+        })
+      ),
+    value: workspace.name,
+  });
+  const card = (
+    <WorkspaceCard
+      form={form}
+      manager={manager}
+      saveState={saveState}
+      workspace={workspace}
+    />
+  );
   return (
-    <SettingsList>
-      <InlineTextRow
-        description={
-          manager
-            ? "Shown to everyone in the workspace."
-            : "Only owners and admins can rename the workspace."
-        }
-        disabled={!manager}
-        id="organization-name"
-        key={slug}
-        label="Name"
-        maxLength={NAME_MAX}
-        onSave={onRename}
-        value={name}
-      />
-      <LogoRow
-        domain={domain}
-        logo={logo}
-        manager={manager}
-        metadata={metadata}
-        name={name}
-      />
-      <SettingsRow
-        control={
-          <span className="font-mono text-ink-secondary text-xs leading-5">
-            {slug}
-          </span>
-        }
-        description="The workspace's permanent identifier."
-        title="Slug"
-      />
-    </SettingsList>
+    <SettingsSection
+      actions={<InlineTextSave disabled={!manager} form={form} id={FORM_ID} />}
+      description="Your workspace name, logo and who can join."
+      section="organization"
+    >
+      <InlineTextFormElement form={form} id={FORM_ID}>
+        <SettingsQueryState
+          noun="your workspace"
+          placeholder={card}
+          query={organization}
+        >
+          {() => card}
+        </SettingsQueryState>
+      </InlineTextFormElement>
+      <JoiningCard settings={settings} />
+    </SettingsSection>
   );
 }
 
 export function OrganizationSection() {
-  const queryClient = useQueryClient();
   const settings = useQuery(organizationSettingsQuery);
   const organization = useQuery(fullOrganizationQuery);
-  const manager =
-    settings.data !== undefined && canManageOrganization(settings.data.role);
-  const rename = (name: string) =>
-    unwrap(authClient.organization.update({ data: { name } })).then(() =>
-      queryClient.invalidateQueries({
-        queryKey: fullOrganizationQuery.queryKey,
-      })
-    );
+  const formKey =
+    organization.data === undefined
+      ? "loading"
+      : (organization.data?.id ?? "none");
   return (
-    <SettingsSection
-      description="Your workspace name and who can join it."
-      section="organization"
-    >
-      <SettingsQueryState
-        noun="your workspace"
-        placeholder={
-          <WorkspaceRows
-            domain={null}
-            logo={null}
-            manager={false}
-            metadata={null}
-            name="Workspace"
-            onRename={rename}
-            slug="workspace"
-          />
-        }
-        query={organization}
-      >
-        {(workspace) => (
-          <WorkspaceRows
-            domain={settings.data ? brandDomain(settings.data) : null}
-            logo={workspace?.logo ?? null}
-            manager={manager}
-            metadata={workspace?.metadata}
-            name={workspace?.name ?? ""}
-            onRename={rename}
-            slug={workspace?.slug ?? ""}
-          />
-        )}
-      </SettingsQueryState>
-      <SettingsGroup
-        description="Let teammates in without an invite."
-        title="Joining"
-      >
-        <SettingsQueryState
-          noun="joining settings"
-          placeholder={
-            <SettingsList>
-              <DomainJoinRow settings={PLACEHOLDER_SETTINGS} />
-            </SettingsList>
-          }
-          query={settings}
-        >
-          {(loaded) => (
-            <SettingsList>
-              <DomainJoinRow settings={loaded} />
-            </SettingsList>
-          )}
-        </SettingsQueryState>
-      </SettingsGroup>
-    </SettingsSection>
+    <GeneralForm
+      key={formKey}
+      organization={organization}
+      settings={settings}
+    />
   );
 }
