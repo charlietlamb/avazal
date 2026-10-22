@@ -80,18 +80,8 @@ export const visibleText = async (page: Page) => {
   return body.evaluate(visualLines);
 };
 
-export const unreadDots = (row: Locator) => row.locator(".bg-unread");
-
-const TRAILING_COUNT = /(\d+)\s*$/;
-
-export const sidebarCount = async (page: Page, label: string) => {
-  const link = page
-    .getByRole("link")
-    .filter({ hasText: new RegExp(`^${label}`) })
-    .first();
-  const count = TRAILING_COUNT.exec(await link.innerText())?.[1];
-  return count === undefined ? 0 : Number(count);
-};
+export const unreadDots = (row: Locator) =>
+  row.and(row.page().locator("[data-unread]"));
 
 export const sentThreadId = async (subject: string) => {
   const client = new Client({ connectionString: process.env.DATABASE_URL });
@@ -153,7 +143,10 @@ export const outboxRows = async (
   }));
 };
 
-export const toasts = (page: Page) => page.locator("[data-sonner-toast]");
+export const toasts = (page: Page) =>
+  page.locator("[data-sonner-toast], [data-design=toast]");
+
+export const sendButton = (page: Page) => page.locator("[data-design=send]");
 
 export const setMailboxStatus = async (email: string, status: string) => {
   await query("UPDATE mail_accounts SET status = $2 WHERE email = $1", [

@@ -35,6 +35,7 @@ import { MailScreen } from "@/components/mail/mail-screen";
 import { useMailNavigate } from "@/mail/mail-navigation";
 import type { ComposeTarget } from "@/mail/mail-search";
 import type { MailView } from "@/mail/mail-view";
+import { panelUndo } from "@/mail/panel-toasts";
 
 export function MailPreview({
   compose,
@@ -84,7 +85,7 @@ export function MailPreview({
               navigate({ thread: undefined });
             }
           },
-          undoSend: { available: () => false, run: () => undefined },
+          undoSend: panelUndo,
         }}
         compose={compose}
         inbox={

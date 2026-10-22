@@ -121,8 +121,12 @@ export const MailSidebar = memo(
                 />
               ) : null}
             </SidebarMenu>
-            <div className="mx-4 h-px shrink-0 bg-border-subtle" />
-            <SidebarPeople now={now} />
+            {page === null ? null : (
+              <>
+                <div className="mx-4 h-px shrink-0 bg-border-subtle" />
+                <SidebarPeople now={now} />
+              </>
+            )}
           </div>
           <SidebarUser active={view === null && !calendar} user={user} />
         </div>

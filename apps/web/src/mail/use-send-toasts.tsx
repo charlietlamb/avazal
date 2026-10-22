@@ -10,7 +10,7 @@ import { refreshMail } from "@/mail/mail-queries";
 import type { UndoSend } from "@/mail/mail-state";
 import { SCHEDULED_VIEW } from "@/mail/mail-view";
 import { cancelSend, sendNow } from "@/mail/outbox-api";
-import { panelToasts } from "@/mail/panel-toasts";
+import { panelToasts, panelUndo } from "@/mail/panel-toasts";
 import type { TrackedSend } from "@/mail/send-phase";
 import { type SendToastAction, sendToastView } from "@/mail/send-toast-view";
 import { type SendSnapshot, sendTracker } from "@/mail/send-tracker";
@@ -118,8 +118,5 @@ export function useSendToasts(): UndoSend {
     []
   );
 
-  return {
-    available: () => panelToasts.latestUndo(Date.now()) !== undefined,
-    run: () => panelToasts.latestUndo(Date.now())?.undo?.run(),
-  };
+  return panelUndo;
 }

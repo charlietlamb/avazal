@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { settle, syntheticClick } from "../layout-shift";
-import { threadRow } from "../support";
+import { newestBody, threadRow } from "../support";
 import {
   changeFrames,
   movementsAfterAppearing,
@@ -42,7 +42,7 @@ for (const [subject, tab] of [
     await expect(row).toBeVisible();
     await startFrames(page, THREAD);
     await syntheticClick(row);
-    await expect(page.locator("article [data-footer]")).toBeVisible();
+    await expect(newestBody(page)).toBeVisible();
     await settle(page);
     const frames = await stopFrames(page);
     expect(movementsAfterAppearing(frames)).toEqual([]);

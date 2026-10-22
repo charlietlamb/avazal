@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { openTab } from "../support";
+import { openTab, sendButton } from "../support";
 
 const DAILY_NEW_CONTACTS = 3;
 const SENT = /^Sent to lead/;
@@ -12,12 +12,12 @@ const composeToNewContact = async (page: Page, index: number) => {
   const to = page.getByLabel("To", { exact: true });
   await to.fill(`lead${index}.${Date.now()}@example.com`);
   await to.press("Enter");
-  await page.getByPlaceholder("What's this about?").fill(`Intro ${index}`);
+  await page.getByPlaceholder("Add a subject").fill(`Intro ${index}`);
   await page.getByRole("textbox", { name: "Message" }).fill("Hello.");
 };
 
 const send = async (page: Page) => {
-  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await sendButton(page).click();
   await expect(page.getByText(SENT).first()).toBeVisible({ timeout: 20_000 });
 };
 

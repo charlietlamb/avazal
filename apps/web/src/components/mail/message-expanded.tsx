@@ -14,7 +14,7 @@ import {
 } from "@/mail/people";
 
 const COLLAPSED_WHILE_MEASURING =
-  "has-[[data-measuring=collapse]]:invisible has-[[data-measuring=collapse]]:absolute has-[[data-measuring=collapse]]:inset-x-0 has-[[data-measuring=collapse]]:top-6.5";
+  "has-[[data-measuring=collapse]]:invisible has-[[data-measuring=collapse]]:absolute has-[[data-measuring=collapse]]:inset-x-0 has-[[data-measuring=collapse]]:top-7.5";
 
 export function MessageExpanded({
   message,
@@ -34,7 +34,7 @@ export function MessageExpanded({
   const image = useContactPhoto(message.fromEmail);
   return (
     <section
-      className="relative mt-1 flex flex-col gap-2.5 has-[[data-measuring=collapse]]:gap-0"
+      className="relative flex flex-col gap-2.5 pt-1 has-[[data-measuring=collapse]]:gap-0"
       data-design="message"
       data-message={message.id}
       data-newest={newest || undefined}

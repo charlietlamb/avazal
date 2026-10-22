@@ -422,11 +422,13 @@
       "index": 0,
       "box": {
         "x": 550,
-        "y": 290.5,
+        "y": 286.5,
         "width": 600,
-        "height": 110
+        "height": 114
       },
-      "styles": {}
+      "styles": {
+        "padding": "4px 0px 0px 0px"
+      }
     },
     {
       "key": "attachment",

@@ -58,7 +58,10 @@ export function FilterPills({
   return (
     <nav
       aria-label="Filters"
-      className="mx-1.5 flex h-10 shrink-0 items-center gap-0.5 px-1.5"
+      className={cn(
+        "mx-1.5 flex h-10 shrink-0 items-center gap-0.5 px-1.5",
+        counts === undefined && "invisible"
+      )}
       data-design="pills"
     >
       <Pill

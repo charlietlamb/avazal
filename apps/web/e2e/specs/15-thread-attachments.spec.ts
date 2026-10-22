@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { Client } from "pg";
-import { openThread, toasts } from "../support";
+import { openThread, sendButton, toasts } from "../support";
 
 const AGENDA = "Agenda: pilot numbers, pipeline, next steps.";
 const DOWNLOAD_AGENDA = /Download agenda\.txt/;
@@ -43,7 +43,6 @@ test("a reply keeps its attachment across reload, sends it, and the sent copy do
   page,
 }) => {
   await openThread(page, "needs_reply", "Partner meeting next week?");
-  await page.getByRole("button", { name: "Keep" }).click();
   const draft = page.getByRole("region", { name: "Draft" });
   await expect(
     draft.getByRole("button", { name: "Attach files" })
@@ -74,7 +73,7 @@ test("a reply keeps its attachment across reload, sends it, and the sent copy do
       .filter({ hasText: "agenda.txt" })
   ).toBeVisible();
 
-  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await sendButton(page).click();
   await page
     .getByRole("alertdialog")
     .getByRole("button", { name: "Send anyway" })
@@ -98,9 +97,9 @@ test("received attachments are listed and a missing one explains itself", async 
   await openThread(page, "other", "Pilot report and raw export");
   const files = page.getByRole("list", { name: "Attachments" });
   await expect(files.getByRole("button")).toHaveText([
-    "PDFpilot-report-week-6.pdf471 KB",
-    "XLSXraw-export.xlsx90 KB",
-    "TXTnotes.txt82 B",
+    "pilot-report-week-6.pdf471 KB",
+    "raw-export.xlsx90 KB",
+    "notes.txt82 B",
   ]);
   await files.getByRole("button", { name: DOWNLOAD_REPORT }).click();
   await expect(toasts(page)).toContainText("This isn't here anymore");
@@ -111,7 +110,7 @@ test("forwarding opens compose with the message quoted under a forwarded header"
 }) => {
   await openThread(page, "needs_reply", "Board deck feedback");
   await page.keyboard.press("f");
-  await expect(page.getByPlaceholder("What's this about?")).toHaveValue(
+  await expect(page.getByPlaceholder("Add a subject")).toHaveValue(
     "Fwd: Board deck feedback"
   );
   const body = await page

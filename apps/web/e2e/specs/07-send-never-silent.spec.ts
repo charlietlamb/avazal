@@ -1,5 +1,11 @@
 import { expect, type Page, test } from "@playwright/test";
-import { openTab, openThread, outboxRows, toasts } from "../support";
+import {
+  openTab,
+  openThread,
+  outboxRows,
+  sendButton,
+  toasts,
+} from "../support";
 
 const VERDICT = "**/v1/mail/sending-health/verdict";
 
@@ -21,14 +27,12 @@ test("a reply whose send check is rate limited says so instead of doing nothing"
 }) => {
   await rateLimitVerdicts(page);
   await openThread(page, "needs_reply", "Pilot contract redlines");
-  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await sendButton(page).click();
 
   await expect(toasts(page).filter({ hasText: "Gmail is busy" })).toBeVisible();
   expect(await outboxRows("Re: Pilot contract redlines")).toEqual([]);
 
-  await expect(
-    page.getByRole("button", { name: "Send", exact: true })
-  ).toBeEnabled();
+  await expect(sendButton(page)).toBeEnabled();
 });
 
 test("a compose whose send check is rate limited says so instead of doing nothing", async ({
@@ -41,9 +45,9 @@ test("a compose whose send check is rate limited says so instead of doing nothin
   const to = page.getByLabel("To", { exact: true });
   await to.fill("sam@avazal.com");
   await to.press("Enter");
-  await page.getByPlaceholder("What's this about?").fill(subject);
+  await page.getByPlaceholder("Add a subject").fill(subject);
   await page.getByRole("textbox", { name: "Message" }).fill("Checking in.");
-  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await sendButton(page).click();
 
   await expect(toasts(page).filter({ hasText: "Gmail is busy" })).toBeVisible();
   expect(await outboxRows(subject)).toEqual([]);

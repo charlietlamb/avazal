@@ -17,6 +17,7 @@ export function ListRow({
   go,
   id,
   selected,
+  unread = false,
 }: {
   readonly actions?: ReactNode;
   readonly children: ReactNode;
@@ -27,6 +28,7 @@ export function ListRow({
   readonly go: MailTarget | null;
   readonly id: string;
   readonly selected: boolean;
+  readonly unread?: boolean;
 }) {
   const dispatch = useMailUiDispatch();
   const cursor = useMailUiSelect((ui) => cursorShown && ui.cursor === id);
@@ -49,6 +51,7 @@ export function ListRow({
         data-design={design}
         data-focused={selected || cursor || resting || undefined}
         data-thread={id}
+        data-unread={unread || undefined}
         go={go}
         onClick={() => dispatch({ type: "opening", id, intent: "explicit" })}
         onFocus={() => dispatch({ type: "cursor", id })}

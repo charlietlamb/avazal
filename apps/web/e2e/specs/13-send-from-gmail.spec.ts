@@ -1,7 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { gmailControl, outboxRows, toasts } from "../support";
-
-const COMPOSE_BUTTON = /^Compose/;
+import { gmailControl, outboxRows, sendButton, toasts } from "../support";
 
 interface FakeSent {
   readonly raw: string;
@@ -67,12 +65,12 @@ const connectGmail = async (page: Page, origin: string) => {
 
 const compose = async (page: Page, subject: string) => {
   await page.goto("/inbox");
-  await expect(page.getByText("You're all caught up")).toBeVisible();
-  await page.getByRole("button", { name: COMPOSE_BUTTON }).click();
+  await expect(page.getByText("Nothing in your inbox")).toBeVisible();
+  await page.keyboard.press("c");
   const to = page.getByLabel("To", { exact: true });
   await to.fill("maya@avazal.com");
   await to.press("Enter");
-  await page.getByPlaceholder("What's this about?").fill(subject);
+  await page.getByPlaceholder("Add a subject").fill(subject);
   await page
     .getByRole("textbox", { name: "Message" })
     .fill("Numbers attached.");
@@ -82,7 +80,7 @@ test("a send while Gmail is rate limited before any alias lookup is never silent
   const subject = `Cold limit ${Date.now()}`;
   await gmailControl("/rate-limit", { seconds: 8 });
   await compose(page, subject);
-  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await sendButton(page).click();
   await expect
     .poll(
       async () =>
@@ -108,7 +106,7 @@ test("the From picker sends from the chosen Gmail alias with its signature", asy
   await expect(from.locator("[data-slot=select-value]")).toHaveText(
     "Northwind Sales <sales@northwind.example>"
   );
-  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await sendButton(page).click();
 
   await expect(toasts(page).filter({ hasText: "Sent to maya" })).toBeVisible({
     timeout: 30_000,
@@ -139,7 +137,7 @@ test("a rate-limited send shows one retrying toast, then goes out once", async (
   const subject = `Rate limited ${Date.now()}`;
   await compose(page, subject);
   await gmailControl("/rate-limit", { seconds: 12 });
-  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await sendButton(page).click();
 
   const retrying = toasts(page).filter({ hasText: RETRYING });
   await expect(retrying).toBeVisible({ timeout: 20_000 });

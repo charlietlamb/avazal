@@ -138,6 +138,7 @@ export const ThreadRow = memo(function ThreadRow({
       go={placeholder ? null : { thread: thread.id }}
       id={thread.id}
       selected={selected}
+      unread={thread.unread}
     >
       <RowLead placeholder={placeholder} thread={thread} view={view} />
       <ContactAvatar

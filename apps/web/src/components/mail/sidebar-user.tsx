@@ -68,11 +68,9 @@ export function SidebarUser({
               </span>
             ) : null}
           </span>
-          {user ? (
-            <span className="truncate text-ink-faint text-xs leading-4">
-              {user.email}
-            </span>
-          ) : null}
+          <span className="h-4 truncate text-ink-faint text-xs leading-4">
+            {user?.email}
+          </span>
         </span>
       </DropdownMenuTrigger>
       <DropdownMenuContent

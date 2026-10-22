@@ -18,6 +18,7 @@ const WAITING_LIST = /\/v1\/mail\/threads\?tab=waiting/;
 const THREAD_DETAIL = /\/v1\/mail\/threads\/[^/?]+$/;
 const THREAD_ACTION = /\/v1\/mail\/threads\/[^/?]+\/actions$/;
 const LABEL_LINK = "a[href*='label=']";
+const OPENS_TAB = { opensTab: true } as const;
 const VIEWS: readonly string[] = [
   "/inbox?tab=needs_reply",
   "/inbox?tab=waiting",
@@ -37,7 +38,7 @@ const VIEWS: readonly string[] = [
 ];
 
 const tabLink = (page: Page, label: string) =>
-  page.locator("nav[aria-label=Inbox] a").filter({ hasText: label });
+  page.locator("nav[aria-label=Filters] a").filter({ hasText: label });
 
 const listOf = (page: Page, tab: Tab) =>
   page.locator(`ul[data-view="tab:${tab}"] [data-thread]`).first();
@@ -124,36 +125,51 @@ test("opening an HTML thread cold and warm does not shift", async ({
   await expect(listOf(page, "updates")).toBeVisible();
   const row = threadRow(page, "Your weekly PostHog digest");
   const release = await holdRequests(page, THREAD_DETAIL);
-  await expectNoShift(page, "cold open", async () => {
-    await syntheticClick(row);
-    await expect(page.locator("article h1")).toHaveText(
-      "Your weekly PostHog digest"
-    );
-    release();
-    await expect(
-      page.locator("[data-testid=email-frame]:not([data-measuring])")
-    ).toBeVisible();
-  });
+  await expectNoShift(
+    page,
+    "cold open",
+    async () => {
+      await syntheticClick(row);
+      await expect(page.locator("article h1")).toHaveText(
+        "Your weekly PostHog digest"
+      );
+      release();
+      await expect(
+        page.locator("[data-testid=email-frame]:not([data-measuring])")
+      ).toBeVisible();
+    },
+    OPENS_TAB
+  );
   await page.unroute(THREAD_DETAIL);
   await syntheticKey(page, "Escape");
   await expect(page.locator("article")).toHaveCount(0);
-  await expectNoShift(page, "warm open", async () => {
-    await syntheticClick(row);
-    await expect(
-      page.locator("[data-testid=email-frame]:not([data-measuring])")
-    ).toBeVisible();
-  });
+  await expectNoShift(
+    page,
+    "warm open",
+    async () => {
+      await syntheticClick(row);
+      await expect(
+        page.locator("[data-testid=email-frame]:not([data-measuring])")
+      ).toBeVisible();
+    },
+    OPENS_TAB
+  );
 });
 
 test("opening a long thread does not shift", async ({ page }) => {
   await page.goto("/inbox?tab=needs_reply");
   await expect(listOf(page, "needs_reply")).toBeVisible();
-  await expectNoShift(page, "long thread open", async () => {
-    await syntheticClick(threadRow(page, "Launch date and depot rollout"));
-    await expect(
-      page.getByRole("button", { name: MORE_MESSAGES })
-    ).toBeVisible();
-  });
+  await expectNoShift(
+    page,
+    "long thread open",
+    async () => {
+      await syntheticClick(threadRow(page, "Launch date and depot rollout"));
+      await expect(
+        page.getByRole("button", { name: MORE_MESSAGES })
+      ).toBeVisible();
+    },
+    OPENS_TAB
+  );
 });
 
 test("expanding and collapsing messages does not shift after the click", async ({
@@ -162,6 +178,8 @@ test("expanding and collapsing messages does not shift after the click", async (
   await page.goto("/inbox?tab=needs_reply");
   await syntheticClick(threadRow(page, "Launch date and depot rollout"));
   const fold = page.getByRole("button", { name: MORE_MESSAGES });
+  await expect(fold).toBeVisible();
+  await settle(page);
   await expectNoShift(page, "unfold", () => fold.click());
   const collapsed = page.locator("article button[data-message]").first();
   const id = await collapsed.getAttribute("data-message");
@@ -180,16 +198,21 @@ test("opening an email with proxied images does not shift", async ({
   await serveRemoteImages(page);
   await page.goto("/inbox?tab=updates");
   await expect(threadRow(page, "Your weekly PostHog digest")).toBeVisible();
-  await expectNoShift(page, "open with images", async () => {
-    await syntheticClick(threadRow(page, "Your weekly PostHog digest"));
-    await expect
-      .poll(() =>
-        emailFrame(page)
-          .locator("img[alt^='Hedgehogs']")
-          .evaluate((image: HTMLImageElement) => image.naturalWidth)
-      )
-      .toBe(600);
-  });
+  await expectNoShift(
+    page,
+    "open with images",
+    async () => {
+      await syntheticClick(threadRow(page, "Your weekly PostHog digest"));
+      await expect
+        .poll(() =>
+          emailFrame(page)
+            .locator("img[alt^='Hedgehogs']")
+            .evaluate((image: HTMLImageElement) => image.naturalWidth)
+        )
+        .toBe(600);
+    },
+    OPENS_TAB
+  );
 });
 
 test("a toast does not shift the page", async ({ page }) => {

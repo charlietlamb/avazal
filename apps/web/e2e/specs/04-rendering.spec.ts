@@ -110,7 +110,7 @@ test("simple HTML with a tracking pixel takes the app surface and typography", a
   expect([style.size, style.lineHeight]).toEqual(["14px", "22px"]);
   const header = await page.locator("article header").first().boundingBox();
   const body = await frameBox.boundingBox();
-  expect(Math.round(body?.x ?? 0)).toBe(Math.round((header?.x ?? 0) + 38));
+  expect(Math.round(body?.x ?? 0)).toBe(Math.round((header?.x ?? 0) + 26));
   expect(remote).toEqual([]);
   await context.close();
 });

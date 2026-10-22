@@ -1,5 +1,11 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { openTab, outboxRows, setMailboxStatus, toasts } from "../support";
+import {
+  openTab,
+  outboxRows,
+  sendButton,
+  setMailboxStatus,
+  toasts,
+} from "../support";
 
 const TOMORROW = /Tomorrow morning/;
 const SCHEDULED_LINK = /^Scheduled/;
@@ -19,7 +25,9 @@ const expectOneToast = async (
 };
 
 const notice = (page: Page): Locator =>
-  page.locator("footer p[aria-live=polite]");
+  page
+    .getByRole("region", { name: "New email" })
+    .locator("p[aria-live=polite]");
 
 const compose = async (page: Page, subject: string) => {
   await openTab(page, "needs_reply");
@@ -27,7 +35,7 @@ const compose = async (page: Page, subject: string) => {
   const to = page.getByLabel("To", { exact: true });
   await to.fill("sam@avazal.com");
   await to.press("Enter");
-  await page.getByPlaceholder("What's this about?").fill(subject);
+  await page.getByPlaceholder("Add a subject").fill(subject);
   await page.getByRole("textbox", { name: "Message" }).fill("Checking in.");
 };
 
@@ -58,7 +66,7 @@ test("sending from a mailbox that needs reconnecting shows one Reconnect toast a
   await setMailboxStatus(SANDBOX_MAILBOX, "ReauthRequired");
   try {
     await compose(page, subject);
-    await page.getByRole("button", { name: "Send", exact: true }).click();
+    await sendButton(page).click();
     const toast = await expectOneToast(
       page,
       "Gmail needs reconnecting",
@@ -68,9 +76,7 @@ test("sending from a mailbox that needs reconnecting shows one Reconnect toast a
       toast.getByRole("button", { name: "Reconnect Gmail" })
     ).toBeVisible();
     await expect(toast).not.toContainText("ReconnectRequired");
-    await expect(page.getByPlaceholder("What's this about?")).toHaveValue(
-      subject
-    );
+    await expect(page.getByPlaceholder("Add a subject")).toHaveValue(subject);
     expect(await outboxRows(subject)).toEqual([]);
   } finally {
     await setMailboxStatus(SANDBOX_MAILBOX, "Live");
@@ -170,7 +176,7 @@ test("a From address Gmail no longer verifies is refused inline with no toast an
   await page
     .getByRole("option", { name: "Avazal Press <press@avazal.test>" })
     .click();
-  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await sendButton(page).click();
 
   await expect(notice(page)).toHaveText(
     "Gmail won't send from press@avazal.test. Pick another From address."

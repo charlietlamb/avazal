@@ -1,5 +1,5 @@
 import type { ThreadRow } from "@avazal/schema/mail-ai";
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 import { rememberTab } from "@/mail/use-thread-tabs";
 
 export function useRememberThread(row: ThreadRow | null) {
@@ -7,7 +7,7 @@ export function useRememberThread(row: ThreadRow | null) {
   const subject = row?.subject;
   const from = row?.from;
   const fromEmail = row?.fromEmail;
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (
       id !== undefined &&
       subject !== undefined &&

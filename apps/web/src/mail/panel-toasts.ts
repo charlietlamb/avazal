@@ -77,3 +77,8 @@ export const panelToasts = createPanelToasts((run, ms) => {
   const timer = setTimeout(run, ms);
   return () => clearTimeout(timer);
 });
+
+export const panelUndo = {
+  available: () => panelToasts.latestUndo(Date.now()) !== undefined,
+  run: () => panelToasts.latestUndo(Date.now())?.undo?.run(),
+};
