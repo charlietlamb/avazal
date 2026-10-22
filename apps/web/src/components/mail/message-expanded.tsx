@@ -22,6 +22,7 @@ export function MessageExpanded({
   now,
   owner,
   onCollapse,
+  railed = false,
   sending,
 }: {
   readonly message: ThreadMessage;
@@ -30,6 +31,7 @@ export function MessageExpanded({
   readonly owner: Owner;
   readonly sending: boolean;
   readonly onCollapse?: () => void;
+  readonly railed?: boolean;
 }) {
   const image = useContactPhoto(message.fromEmail);
   return (
@@ -39,6 +41,12 @@ export function MessageExpanded({
       data-message={message.id}
       data-newest={newest || undefined}
     >
+      {railed ? (
+        <span
+          aria-hidden
+          className="absolute top-6 bottom-0 left-2 w-px -translate-x-1/2 bg-rail"
+        />
+      ) : null}
       <header
         className="flex h-4 shrink-0 items-center gap-2.5"
         title={recipientsLine(message, owner)}
