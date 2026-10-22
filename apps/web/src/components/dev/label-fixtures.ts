@@ -1,9 +1,4 @@
-import {
-  type LabelPreview,
-  Probability,
-  SmartLabel,
-  SmartLabelId,
-} from "@avazal/schema/mail-ai";
+import { SmartLabel, SmartLabelId } from "@avazal/schema/mail-ai";
 
 export const INVESTORS_ID = SmartLabelId.make("slbl_investors");
 export const CUSTOMERS_ID = SmartLabelId.make("slbl_customers");
@@ -57,32 +52,3 @@ export const LIMIT_LABELS: readonly SmartLabel[] = [
       })
   ),
 ];
-
-const probability = (value: number) => Probability.make(value);
-
-export const INVESTORS_PREVIEW: LabelPreview = {
-  scanned: 50,
-  matches: [
-    {
-      messageId: "mmsg_maya_1",
-      threadId: "mthr_maya",
-      subject: "Partner meeting next week?",
-      from: "Maya Chen",
-      probability: probability(0.96),
-    },
-    {
-      messageId: "mmsg_james_1",
-      threadId: "mthr_james",
-      subject: "Data room access",
-      from: "James Wu",
-      probability: probability(0.91),
-    },
-    {
-      messageId: "mmsg_ridge_1",
-      threadId: "mthr_ridge",
-      subject: "Q3 portfolio update from Ridgeline",
-      from: "Ridgeline Ventures",
-      probability: probability(0.74),
-    },
-  ],
-};

@@ -1,64 +1,61 @@
-import type { AiSettings } from "@avazal/schema/mail-ai";
-import { Button } from "@avazal/ui/components/button";
-import { LeaveGuard } from "@/components/settings/leave-guard";
+import { Textarea } from "@avazal/ui/components/textarea";
 import { INSTRUCTIONS_MAX } from "@/drafts/draft-settings-state";
-import { saveNote, useInstructionsForm } from "@/drafts/use-instructions-form";
+
+const FIELD_ID = "draft-instructions";
 
 export function InstructionsForm({
-  settings,
-  update,
+  failed,
+  formId,
+  onChange,
+  onSubmit,
+  value,
 }: {
-  readonly settings: AiSettings;
-  readonly update: (settings: AiSettings) => Promise<AiSettings>;
+  readonly failed: boolean;
+  readonly formId: string;
+  readonly onChange: (value: string) => void;
+  readonly onSubmit: () => void;
+  readonly value: string;
 }) {
-  const { form, result } = useInstructionsForm({ settings, update });
   return (
     <form
-      className="flex flex-col gap-3 px-4 py-4"
+      className="flex flex-col gap-2 px-4 pt-3 pb-4"
+      id={formId}
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
-        form.handleSubmit();
+        onSubmit();
       }}
     >
-      <form.AppField name="instructions">
-        {(field) => (
-          <field.TextareaField
-            description="How you like to write: tone, sign-off, things to avoid."
-            label="Instructions"
-            maxLength={INSTRUCTIONS_MAX}
-            placeholder="Short and warm. First names only. Never promise a date without checking with me first."
-          />
-        )}
-      </form.AppField>
-      <form.Subscribe
-        selector={(state) => ({
-          instructions: state.values.instructions,
-          submitting: state.isSubmitting,
-        })}
-      >
-        {({ instructions, submitting }) => (
-          <div className="flex items-center justify-end gap-3">
-            <LeaveGuard
-              unsaved={instructions !== settings.instructions && !submitting}
-            />
-            <p
-              aria-live="polite"
-              className="text-ink-muted text-label leading-4"
-            >
-              {saveNote(result, instructions)}
-            </p>
-            <Button
-              disabled={instructions === settings.instructions || submitting}
-              size="mail"
-              type="submit"
-              variant="line"
-            >
-              {submitting ? "Saving…" : "Save instructions"}
-            </Button>
-          </div>
-        )}
-      </form.Subscribe>
+      <div className="flex justify-between gap-4">
+        <div className="flex min-w-0 flex-col">
+          <label
+            className="text-ink-secondary text-label leading-5"
+            htmlFor={FIELD_ID}
+          >
+            Instructions
+          </label>
+          <span className="text-ink-faint text-xs leading-4">
+            Tone, sign-off and things to avoid.
+          </span>
+        </div>
+        <span className="shrink-0 self-start whitespace-nowrap text-ink-subtle text-xs tabular-nums leading-4">
+          {`${value.length} / ${INSTRUCTIONS_MAX}`}
+        </span>
+      </div>
+      <Textarea
+        aria-invalid={failed}
+        className="rounded-control border-border bg-fill-fold px-2.5 text-ink-body text-label shadow-none placeholder:text-ink-subtle"
+        id={FIELD_ID}
+        maxLength={INSTRUCTIONS_MAX}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder="Short and warm. First names only. Never promise a date without checking with me first."
+        value={value}
+      />
+      {failed ? (
+        <p className="text-destructive text-xs leading-4" role="alert">
+          Couldn't save. Try again.
+        </p>
+      ) : null}
     </form>
   );
 }

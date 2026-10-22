@@ -10,33 +10,29 @@ export function LabelColorPicker({
   readonly value: LabelColor;
 }) {
   return (
-    <fieldset className="grid gap-2">
-      <legend className="pb-2 font-medium text-xs leading-none">Color</legend>
-      <div className="flex flex-wrap gap-1.5">
-        {LABEL_COLOR_ORDER.map((color) => (
-          <label
-            className="relative flex size-7 cursor-pointer items-center justify-center rounded-full"
-            key={color}
-          >
-            <input
-              aria-label={LABEL_COLORS[color].name}
-              checked={value === color}
-              className="peer sr-only"
-              name="label-color"
-              onChange={() => onChange(color)}
-              type="radio"
-              value={color}
-            />
-            <span
-              aria-hidden
-              className={cn(
-                "size-4 rounded-full ring-offset-2 ring-offset-panel transition-shadow duration-100 peer-checked:ring-2 peer-checked:ring-ink-faint peer-focus-visible:ring-2 peer-focus-visible:ring-ring",
-                LABEL_COLORS[color].fill
-              )}
-            />
-          </label>
-        ))}
-      </div>
+    <fieldset className="flex gap-0.5">
+      <legend className="sr-only">Color</legend>
+      {LABEL_COLOR_ORDER.map((color) => (
+        <label
+          className="flex size-6 cursor-pointer items-center justify-center rounded-sm hover:bg-chip has-checked:bg-chip has-focus-visible:ring-2 has-focus-visible:ring-ring"
+          key={color}
+          title={LABEL_COLORS[color].name}
+        >
+          <input
+            aria-label={LABEL_COLORS[color].name}
+            checked={value === color}
+            className="sr-only"
+            name="label-color"
+            onChange={() => onChange(color)}
+            type="radio"
+            value={color}
+          />
+          <span
+            aria-hidden
+            className={cn("size-2.5 rounded-xs", LABEL_COLORS[color].fill)}
+          />
+        </label>
+      ))}
     </fieldset>
   );
 }

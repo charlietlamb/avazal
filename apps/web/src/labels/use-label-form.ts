@@ -25,3 +25,5 @@ export function useLabelForm({
       }),
   });
 }
+
+export type LabelForm = ReturnType<typeof useLabelForm>;

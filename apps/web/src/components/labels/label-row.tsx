@@ -1,7 +1,6 @@
 import type { SmartLabel } from "@avazal/schema/mail-ai";
 import { Button } from "@avazal/ui/components/button";
-import { LabelDot } from "@/components/mail/label-dot";
-import { SettingsRow } from "@/components/settings/settings-row";
+import { LabelMarker } from "@/components/labels/label-marker";
 
 export function LabelRow({
   label,
@@ -11,24 +10,25 @@ export function LabelRow({
   readonly onEdit: () => void;
 }) {
   return (
-    <SettingsRow
-      action={
-        <Button
-          aria-label={`Edit ${label.name}`}
-          onClick={onEdit}
-          size="mail"
-          variant="line"
-        >
-          Edit
-        </Button>
-      }
-      description={<span className="line-clamp-2">{label.description}</span>}
-      leading={
-        <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-selected">
-          <LabelDot className="size-2" color={label.color} />
+    <div className="flex h-14 items-center gap-2.5 pr-2 pl-4">
+      <LabelMarker color={label.color} />
+      <div className="flex min-w-0 max-w-120 flex-1 flex-col">
+        <span className="truncate font-medium text-ink text-label leading-5">
+          {label.name}
         </span>
-      }
-      title={label.name}
-    />
+        <span className="truncate text-ink-faint text-xs leading-4">
+          {label.description}
+        </span>
+      </div>
+      <Button
+        aria-label={`Edit ${label.name}`}
+        className="ml-auto px-2"
+        onClick={onEdit}
+        size="mail"
+        variant="quiet"
+      >
+        Edit
+      </Button>
+    </div>
   );
 }

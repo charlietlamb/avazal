@@ -43,10 +43,3 @@ export const labelFormValues = (
 const decodeInput = Schema.decodeUnknownOption(SmartLabelInput);
 
 export const toLabelInput = (values: LabelFormValues) => decodeInput(values);
-
-export const sameInput = (
-  left: SmartLabelInput,
-  right: LabelFormValues
-): boolean =>
-  left.name === right.name.trim() &&
-  left.description === right.description.trim();

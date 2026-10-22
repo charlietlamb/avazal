@@ -1,16 +1,13 @@
-import type { SmartLabel, SmartLabelInput } from "@avazal/schema/mail-ai";
+import type { SmartLabel } from "@avazal/schema/mail-ai";
 import type { LabelSettingsState } from "@/components/dev/dev-states";
 import {
   FIXTURE_LABELS,
-  INVESTORS,
   INVESTORS_ID,
-  INVESTORS_PREVIEW,
   LIMIT_LABELS,
 } from "@/components/dev/label-fixtures";
 import type {
   LabelEditTarget,
   LabelsState,
-  PreviewResult,
 } from "@/labels/label-settings-state";
 
 export const initialLabels = (
@@ -35,24 +32,11 @@ export const fixtureLabelsState = (
   return { status: "ready", labels };
 };
 
-const INVESTORS_INPUT: SmartLabelInput = {
-  name: INVESTORS.name,
-  description: INVESTORS.description,
-  color: INVESTORS.color,
-};
-
-export const fixturePreview = (
-  state: LabelSettingsState
-): PreviewResult | null =>
-  state === "preview"
-    ? { input: INVESTORS_INPUT, preview: INVESTORS_PREVIEW }
-    : null;
-
 export const fixtureEditing = (
   state: LabelSettingsState,
   edit: LabelEditTarget | undefined
 ): LabelEditTarget | null => {
-  if (state === "preview") {
+  if (state === "editing") {
     return edit ?? INVESTORS_ID;
   }
   return edit ?? null;

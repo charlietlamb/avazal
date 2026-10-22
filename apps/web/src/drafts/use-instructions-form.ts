@@ -1,21 +1,7 @@
 import type { AiSettings } from "@avazal/schema/mail-ai";
 import { useAppForm } from "@avazal/ui/hooks/use-app-form";
+import { useStore } from "@tanstack/react-form";
 import { useState } from "react";
-
-type SaveResult =
-  | { readonly status: "idle" }
-  | { readonly status: "failed" }
-  | { readonly status: "saved"; readonly instructions: string };
-
-export const saveNote = (result: SaveResult, instructions: string) => {
-  if (result.status === "failed") {
-    return "Couldn't save. Try again.";
-  }
-  if (result.status === "saved" && result.instructions === instructions) {
-    return "Saved";
-  }
-  return null;
-};
 
 export function useInstructionsForm({
   settings,
@@ -24,21 +10,28 @@ export function useInstructionsForm({
   readonly settings: AiSettings;
   readonly update: (settings: AiSettings) => Promise<AiSettings>;
 }) {
-  const [result, setResult] = useState<SaveResult>({ status: "idle" });
+  const [failed, setFailed] = useState(false);
   const form = useAppForm({
     defaultValues: { instructions: settings.instructions },
     onSubmit: async ({ value }) => {
-      setResult({ status: "idle" });
+      setFailed(false);
       try {
-        const saved = await update({
-          ...settings,
-          instructions: value.instructions,
-        });
-        setResult({ status: "saved", instructions: saved.instructions });
+        await update({ ...settings, instructions: value.instructions });
       } catch {
-        setResult({ status: "failed" });
+        setFailed(true);
       }
     },
   });
-  return { form, result };
+  const instructions = useStore(
+    form.store,
+    (state) => state.values.instructions
+  );
+  const submitting = useStore(form.store, (state) => state.isSubmitting);
+  return {
+    dirty: instructions !== settings.instructions,
+    failed,
+    form,
+    instructions,
+    submitting,
+  };
 }
