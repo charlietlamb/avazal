@@ -6,11 +6,11 @@ import { useMailUiDispatch } from "@/mail/use-mail-ui";
 import { useRunCommand } from "@/mail/use-run-command";
 
 const DONE =
-  "flex h-6 items-center gap-1.5 rounded-[5px] bg-chip px-1.5 font-medium text-ink text-xs leading-4";
+  "flex h-6 items-center gap-1.5 rounded-item bg-chip px-1.5 font-medium text-ink text-xs leading-4";
 const OPEN =
-  "flex size-6 shrink-0 items-center justify-center rounded-[5px] text-icon";
+  "flex size-6 shrink-0 items-center justify-center rounded-item text-icon";
 const KEY =
-  "flex h-3.5 min-w-3.5 items-center justify-center rounded-[3px] bg-selected px-[3px] font-medium text-[10px] text-ink-muted leading-3";
+  "flex h-3.5 min-w-3.5 items-center justify-center rounded-xs bg-selected px-0.75 font-medium text-3xs text-ink-muted leading-3";
 
 function Faces() {
   return (
@@ -77,7 +77,7 @@ export function RowActions({ id }: { readonly id: string }) {
 }
 
 const NOT_SPAM =
-  "flex h-6 items-center rounded-[5px] bg-selected px-2 font-medium text-ink text-xs leading-4";
+  "flex h-6 items-center rounded-item bg-selected px-2 font-medium text-ink text-xs leading-4";
 
 export function RescueActionsSpace() {
   return (

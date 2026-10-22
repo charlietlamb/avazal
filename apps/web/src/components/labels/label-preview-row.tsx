@@ -13,7 +13,7 @@ export function LabelPreviewRow({
   return (
     <li className="flex items-center gap-4 rounded-md px-2.5 py-2">
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="truncate text-[13px] text-ink leading-[18px]">
+        <span className="truncate text-ink text-label leading-4.5">
           {match.subject || "(no subject)"}
         </span>
         <span className="truncate text-ink-faint text-xs leading-4">

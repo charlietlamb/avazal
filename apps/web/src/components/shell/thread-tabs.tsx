@@ -13,7 +13,7 @@ function ComposeTab() {
   return (
     <li
       className={cn(
-        "flex h-7 shrink-0 items-center gap-2 rounded-sm bg-selected pr-2.5 pl-2 font-medium text-[13px] text-ink leading-4"
+        "flex h-7 shrink-0 items-center gap-2 rounded-sm bg-selected pr-2.5 pl-2 font-medium text-ink text-label leading-4"
       )}
       data-design="compose-tab"
     >
@@ -40,11 +40,11 @@ function SendTab({ send }: { readonly send: OpenSend }) {
   const navigate = useMailNavigate();
   return (
     <li
-      className="flex h-7 min-w-0 max-w-60 shrink items-center gap-2 rounded-sm bg-selected pr-2.5 pl-2 font-medium text-[13px] text-ink leading-4"
+      className="flex h-7 min-w-0 max-w-60 shrink items-center gap-2 rounded-sm bg-selected pr-2.5 pl-2 font-medium text-ink text-label leading-4"
       data-design="thread-tab"
     >
       <ContactAvatar
-        className="rounded-[3px]"
+        className="rounded-xs"
         email={send.ownerEmail}
         name={send.ownerName}
         owner

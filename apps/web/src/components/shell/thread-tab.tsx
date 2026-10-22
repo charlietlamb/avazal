@@ -26,11 +26,11 @@ export function ThreadTab({
     >
       <MailLink
         aria-current={active ? "page" : undefined}
-        className="flex h-full min-w-0 flex-1 items-center gap-2 font-medium text-[13px] leading-4 outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
+        className="flex h-full min-w-0 flex-1 items-center gap-2 font-medium text-label leading-4 outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
         go={{ thread: tab.id }}
       >
         <ContactAvatar
-          className="rounded-[3px]"
+          className="rounded-xs"
           email={tab.fromEmail}
           image={photo}
           name={senderName(tab.from, tab.fromEmail)}

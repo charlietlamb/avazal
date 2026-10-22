@@ -51,10 +51,10 @@ export function ThreadDayPane({
   return (
     <>
       <div className="flex h-12 shrink-0 items-center gap-2 pr-3 pl-4 tabular-nums">
-        <h2 className="font-semibold text-[14px] text-ink leading-[18px]">
+        <h2 className="font-semibold text-ink text-sm leading-4.5">
           {dayTitle(day)}
         </h2>
-        <span className="text-[13px] text-ink-faint leading-4">
+        <span className="text-ink-faint text-label leading-4">
           {relativeDay(day, today)}
         </span>
         <span className="ml-auto flex gap-0.5">

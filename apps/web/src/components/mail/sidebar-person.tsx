@@ -29,13 +29,13 @@ export function SidebarPerson({
       <SidebarMenuButton
         className={cn(
           SIDEBAR_ITEM,
-          unread ? "font-[560] text-ink" : "font-[450] text-ink-muted"
+          unread ? "font-strong text-ink" : "font-book text-ink-muted"
         )}
         data-design="person"
         render={<MailLink go={{ thread: newest?.id }} />}
       >
         <ContactAvatar
-          className="rounded-[3px]"
+          className="rounded-xs"
           email={person.email}
           image={contact?.photoUrl}
           name={person.name}
@@ -43,14 +43,14 @@ export function SidebarPerson({
         />
         <span className="flex-1 truncate">{person.name}</span>
         {unread ? <SidebarCount count={person.unread} strong /> : null}
-        <span className="w-7 shrink-0 text-right font-normal text-[11px] text-ink-faint tabular-nums leading-[14px]">
+        <span className="w-7 shrink-0 text-right font-normal text-2xs text-ink-faint tabular-nums leading-3.5">
           {personTime(person.latestAt, now)}
         </span>
       </SidebarMenuButton>
       {contact ? (
         <button
           aria-label={`Open contact card for ${person.name}`}
-          className="absolute inset-y-1 left-1 w-6 rounded-sm outline-none hover:shadow-[inset_0_0_0_1px_var(--ring-line)] focus-visible:ring-2 focus-visible:ring-ring/40"
+          className="absolute inset-y-1 left-1 w-6 rounded-sm outline-none hover:shadow-line focus-visible:ring-2 focus-visible:ring-ring/40"
           onClick={() => onOpenContact(contact.id)}
           type="button"
         />

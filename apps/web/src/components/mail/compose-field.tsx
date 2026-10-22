@@ -13,7 +13,7 @@ export function ComposeField({
   return (
     <div
       className={cn(
-        "flex min-h-10 shrink-0 items-center gap-2 border-border-subtle border-b-[0.5px] pr-3.5 pl-3.5",
+        "flex min-h-10 shrink-0 items-center gap-2 border-border-subtle border-b-thin pr-3.5 pl-3.5",
         className
       )}
       data-design="compose-field"

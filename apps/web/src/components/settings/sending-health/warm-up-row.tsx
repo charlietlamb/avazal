@@ -13,7 +13,7 @@ export function WarmUpRow({ ramp }: { readonly ramp: RampProgress }) {
               New contacts today
             </span>
             <span className="flex items-baseline gap-1 tabular-nums">
-              <span className="font-medium text-[13px] text-ink leading-4">
+              <span className="font-medium text-ink text-label leading-4">
                 {ramp.sentToday}
               </span>
               <span className="text-ink-muted text-xs leading-4">
@@ -23,10 +23,10 @@ export function WarmUpRow({ ramp }: { readonly ramp: RampProgress }) {
           </div>
           <div
             aria-hidden="true"
-            className="h-1 overflow-clip rounded-[2px] bg-selected"
+            className="h-1 overflow-clip rounded-2xs bg-selected"
           >
             <div
-              className="skeleton:skeleton-block h-full origin-left rounded-[2px] bg-ink-secondary"
+              className="skeleton:skeleton-block h-full origin-left rounded-2xs bg-ink-secondary"
               style={{ transform: `scaleX(${rampShare(ramp)})` }}
             />
           </div>

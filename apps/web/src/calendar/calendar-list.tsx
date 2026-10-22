@@ -43,7 +43,7 @@ export function CalendarList() {
           <button
             aria-pressed={calendar.selected}
             className={cn(
-              "flex h-6 items-center gap-1.5 rounded-sm border border-border px-2 text-[12px] leading-4",
+              "flex h-6 items-center gap-1.5 rounded-sm border border-border px-2 text-xs leading-4",
               calendar.selected
                 ? "bg-selected text-ink"
                 : "text-ink-faint line-through"

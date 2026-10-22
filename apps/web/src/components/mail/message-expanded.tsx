@@ -14,7 +14,7 @@ import {
 } from "@/mail/people";
 
 const COLLAPSED_WHILE_MEASURING =
-  "has-[[data-measuring=collapse]]:invisible has-[[data-measuring=collapse]]:absolute has-[[data-measuring=collapse]]:inset-x-0 has-[[data-measuring=collapse]]:top-[26px]";
+  "has-[[data-measuring=collapse]]:invisible has-[[data-measuring=collapse]]:absolute has-[[data-measuring=collapse]]:inset-x-0 has-[[data-measuring=collapse]]:top-6.5";
 
 export function MessageExpanded({
   message,
@@ -44,7 +44,7 @@ export function MessageExpanded({
         title={recipientsLine(message, owner)}
       >
         <ContactAvatar
-          className="rounded-[3px]"
+          className="rounded-xs"
           email={message.fromEmail}
           image={image}
           name={messageSender(message)}
@@ -52,7 +52,7 @@ export function MessageExpanded({
           size="xs"
         />
         <button
-          className="min-w-0 flex-1 truncate text-left font-medium text-[13px] text-ink leading-4 disabled:cursor-default"
+          className="min-w-0 flex-1 truncate text-left font-medium text-ink text-label leading-4 disabled:cursor-default"
           dir="auto"
           disabled={!onCollapse}
           onClick={onCollapse}

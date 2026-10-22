@@ -3,7 +3,7 @@ import { cn } from "@avazal/ui/lib/utils";
 import { Option, Schema } from "effect";
 
 const SIZES = {
-  sm: { className: "size-5 text-[10px] leading-3", px: 20 },
+  sm: { className: "size-5 text-3xs leading-3", px: 20 },
   lg: { className: "size-10 text-sm leading-5", px: 40 },
 } as const;
 

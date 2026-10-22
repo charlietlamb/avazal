@@ -2,7 +2,44 @@ import { type ClassValue, clsx } from "clsx";
 import { extendTailwindMerge } from "tailwind-merge";
 
 const merge = extendTailwindMerge({
-  extend: { classGroups: { "font-size": [{ text: ["2xs", "3xs", "label"] }] } },
+  extend: {
+    theme: {
+      container: ["toast"],
+      ease: ["emphasised", "sheet"],
+      "font-weight": ["book", "strong"],
+      radius: ["2xs", "xs", "tile", "item", "control", "panel"],
+      shadow: [
+        "line",
+        "hairline",
+        "thumb",
+        "popup",
+        "showcase",
+        "sidebar-border",
+        "sidebar-accent",
+      ],
+      spacing: ["hairline"],
+      text: [
+        "badge",
+        "4xs",
+        "3xs",
+        "2xs",
+        "label",
+        "title",
+        "lead",
+        "subject",
+        "heading",
+        "display-sm",
+        "display",
+        "display-lg",
+      ],
+      tracking: ["control", "heading", "display-sm", "display"],
+    },
+    classGroups: {
+      "border-w": [{ border: ["thin"] }],
+      "border-w-t": [{ "border-t": ["thin"] }],
+      "border-w-b": [{ "border-b": ["thin"] }],
+    },
+  },
 });
 
 export function cn(...inputs: ClassValue[]) {

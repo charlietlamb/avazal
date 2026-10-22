@@ -24,10 +24,10 @@ export function ReaderBackRow({
         go={BACK}
       >
         <ArrowLeftIcon className="size-3.5 text-icon" />
-        <span className="font-medium text-[13px] text-ink-muted leading-4">
+        <span className="font-medium text-ink-muted text-label leading-4">
           {label}
         </span>
-        <kbd className="flex h-4 items-center rounded-[3px] bg-chip px-1 font-medium font-sans text-[10px] text-ink-subtle leading-3">
+        <kbd className="flex h-4 items-center rounded-xs bg-chip px-1 font-medium font-sans text-3xs text-ink-subtle leading-3">
           Esc
         </kbd>
       </MailLink>

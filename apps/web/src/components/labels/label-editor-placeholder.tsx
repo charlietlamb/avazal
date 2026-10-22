@@ -20,10 +20,10 @@ export function LabelEditorPlaceholder({
   return (
     <div className="flex flex-col gap-4 p-5">
       <div className="flex flex-col gap-1">
-        <DialogTitle className="font-medium text-[13px] text-ink leading-4">
+        <DialogTitle className="font-medium text-ink text-label leading-4">
           {COPY[reason].title}
         </DialogTitle>
-        <p className="text-[13px] text-ink-muted leading-5">
+        <p className="text-ink-muted text-label leading-5">
           {COPY[reason].body}
         </p>
       </div>

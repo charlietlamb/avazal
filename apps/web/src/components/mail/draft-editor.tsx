@@ -33,7 +33,7 @@ function DraftEditorSurface({
       aria-label="Draft reply"
       aria-multiline
       className={cn(
-        "min-h-[22px] whitespace-pre-wrap text-[14px] leading-[22px] caret-caret outline-none [overflow-wrap:anywhere] [&>[data-paragraph]:not(:first-child)]:mt-3",
+        "min-h-5.5 whitespace-pre-wrap text-sm leading-5.5 caret-caret outline-none [overflow-wrap:anywhere] [&>[data-paragraph]:not(:first-child)]:mt-3",
         stale ? "text-ink-faint" : "text-ink-body"
       )}
       contentEditable="plaintext-only"

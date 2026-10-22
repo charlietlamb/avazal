@@ -36,7 +36,7 @@ export function CalendarHeader({
   const unit = VIEW_UNIT[view];
   return (
     <header className="flex h-12 shrink-0 items-center gap-2 border-border border-b px-4">
-      <h1 className="mr-1 font-semibold text-[15px] text-ink tabular-nums leading-5">
+      <h1 className="mr-1 font-semibold text-ink text-title tabular-nums leading-5">
         {calendarTitle(view, date)}
       </h1>
       <Button

@@ -25,7 +25,7 @@ export function FoundTimes({
             const label = slotLabel(slot, timeZone);
             return (
               <li
-                className="flex h-8 items-center justify-between gap-2 rounded-md px-2 text-[13px] text-ink-body tabular-nums hover:bg-selected/60"
+                className="flex h-8 items-center justify-between gap-2 rounded-md px-2 text-ink-body text-label tabular-nums hover:bg-selected/60"
                 key={slot.start}
               >
                 {label}

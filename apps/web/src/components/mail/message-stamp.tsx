@@ -12,7 +12,7 @@ export function MessageStamp({
 }) {
   if (sending) {
     return (
-      <span className="shrink-0 rounded-sm bg-brand/8 px-1.5 py-0.5 font-medium text-[11px] text-brand-text leading-3">
+      <span className="shrink-0 rounded-sm bg-brand/8 px-1.5 py-0.5 font-medium text-2xs text-brand-text leading-3">
         Sending
       </span>
     );

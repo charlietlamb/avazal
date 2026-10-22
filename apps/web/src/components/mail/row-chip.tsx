@@ -15,7 +15,7 @@ export function RowChip({ chip }: { readonly chip: Chip | null }) {
   return (
     <span
       className={cn(
-        "flex h-[18px] shrink-0 items-center rounded-[4px] px-1.5 font-medium text-[11px] leading-[14px]",
+        "flex h-4.5 shrink-0 items-center rounded-tile px-1.5 font-medium text-2xs leading-3.5",
         TONES[chip.tone]
       )}
       data-design="row-chip"

@@ -35,19 +35,19 @@ export function ScheduledSendRow({
     >
       <RowSquare tab={null} />
       <ContactAvatar
-        className="rounded-[4px]"
+        className="rounded-tile"
         email={firstTo?.email ?? ""}
         name={firstTo?.name ?? firstTo?.email ?? "?"}
         size="row"
       />
-      <span className="w-40 shrink-0 truncate font-medium text-[13px] text-ink-muted leading-4">
+      <span className="w-40 shrink-0 truncate font-medium text-ink-muted text-label leading-4">
         {summary.to}
       </span>
       <span className="flex min-w-0 flex-1 gap-1.5 overflow-clip">
-        <span className="shrink-0 font-medium text-[13px] text-ink-muted leading-4">
+        <span className="shrink-0 font-medium text-ink-muted text-label leading-4">
           {summary.subject}
         </span>
-        <span className="min-w-0 flex-1 truncate text-[13px] text-ink-faint leading-4">
+        <span className="min-w-0 flex-1 truncate text-ink-faint text-label leading-4">
           {summary.preview}
         </span>
       </span>

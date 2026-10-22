@@ -19,7 +19,7 @@ export function PanelToastStack() {
     >
       {toasts.map((toast) => (
         <div
-          className="pointer-events-auto relative flex h-9 max-w-[min(640px,100%-32px)] items-center gap-2.5 overflow-hidden rounded-md border-[0.5px] border-edge bg-raised pr-1 pl-3 shadow-floating"
+          className="pointer-events-auto relative flex h-9 max-w-toast items-center gap-2.5 overflow-hidden rounded-md border-edge border-thin bg-raised pr-1 pl-3 shadow-floating"
           data-design="toast"
           key={toast.id}
         >

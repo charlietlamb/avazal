@@ -55,14 +55,14 @@ export function ContactCard({
     >
       <SheetContent
         className={cn(
-          "gap-0 border-0 bg-raised shadow-menu motion-reduce:transition-opacity sm:data-[side=right]:w-[360px] sm:data-[side=right]:rounded-panel sm:data-[side=right]:border-0",
+          "gap-0 border-0 bg-raised shadow-menu motion-reduce:transition-opacity sm:data-[side=right]:w-90 sm:data-[side=right]:rounded-panel sm:data-[side=right]:border-0",
           SCRIM_BACKDROP
         )}
         showCloseButton={false}
         side="right"
       >
         <header className="flex h-12 shrink-0 items-center justify-between border-border border-b pr-3 pl-5">
-          <SheetTitle className="font-medium text-[13px] text-ink leading-4">
+          <SheetTitle className="font-medium text-ink text-label leading-4">
             Contact
           </SheetTitle>
           <button
@@ -108,11 +108,11 @@ function ContactCardBody({
             size="lg"
           />
           <div className="flex min-w-0 flex-col gap-0.5">
-            <p className="truncate font-medium text-[15px] text-ink leading-5">
+            <p className="truncate font-medium text-ink text-title leading-5">
               {contact.name}
             </p>
             {role ? (
-              <p className="truncate text-[13px] text-ink-secondary leading-4">
+              <p className="truncate text-ink-secondary text-label leading-4">
                 {role}
               </p>
             ) : null}
@@ -121,7 +121,7 @@ function ContactCardBody({
             </p>
           </div>
         </div>
-        <ul className="flex flex-col gap-1.5 text-[13px] text-ink-body leading-4">
+        <ul className="flex flex-col gap-1.5 text-ink-body text-label leading-4">
           {contactFacts(contact, now).map((fact) => (
             <li key={fact}>{fact}</li>
           ))}
@@ -157,7 +157,7 @@ function ContactCardBody({
             </p>
             {contact.threads.map((thread) => (
               <MailLink
-                className="-mx-2 flex h-[30px] items-center gap-3 rounded-sm px-2 text-[13px] text-ink-secondary leading-4 outline-none hover:bg-selected/60 focus-visible:ring-2 focus-visible:ring-ring/40"
+                className="-mx-2 flex h-7.5 items-center gap-3 rounded-sm px-2 text-ink-secondary text-label leading-4 outline-none hover:bg-selected/60 focus-visible:ring-2 focus-visible:ring-ring/40"
                 go={{ thread: thread.id }}
                 key={thread.id}
                 onClick={onClose}

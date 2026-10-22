@@ -17,7 +17,7 @@ export function ErrorState({
       <PaneMessage description={description} heading="h1" title={title} />
       <div className="flex items-center gap-2">{actions}</div>
       {detail ? (
-        <p className="max-w-md break-words font-mono text-[11px] text-ink-ghost leading-4">
+        <p className="max-w-md break-words font-mono text-2xs text-ink-ghost leading-4">
           {detail}
         </p>
       ) : null}

@@ -66,7 +66,7 @@ export function LabelEditor({
       }}
     >
       <header className="flex h-12 items-center justify-between gap-3 border-border border-b pr-2 pl-5">
-        <DialogTitle className="truncate font-medium text-[13px] text-ink leading-4">
+        <DialogTitle className="truncate font-medium text-ink text-label leading-4">
           {label ? `Edit ${label.name}` : "New label"}
         </DialogTitle>
         {label ? (

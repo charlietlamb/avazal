@@ -29,7 +29,7 @@ export function ShortcutsSheet() {
     >
       <SheetContent
         className={cn(
-          "gap-0 border-0 bg-raised shadow-menu motion-reduce:transition-opacity sm:data-[side=right]:w-[360px] sm:data-[side=right]:rounded-panel sm:data-[side=right]:border-0",
+          "gap-0 border-0 bg-raised shadow-menu motion-reduce:transition-opacity sm:data-[side=right]:w-90 sm:data-[side=right]:rounded-panel sm:data-[side=right]:border-0",
           SCRIM_BACKDROP
         )}
         initialFocus={list}
@@ -37,7 +37,7 @@ export function ShortcutsSheet() {
         side="right"
       >
         <header className="flex h-12 shrink-0 items-center justify-between border-border border-b pr-3 pl-5">
-          <SheetTitle className="font-medium text-[13px] text-ink leading-4">
+          <SheetTitle className="font-medium text-ink text-label leading-4">
             Keyboard shortcuts
           </SheetTitle>
           <button

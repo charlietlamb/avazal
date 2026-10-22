@@ -12,8 +12,8 @@ export function SettingsContent({
     select: (state) => state.location.pathname,
   });
   return (
-    <div className="min-w-0 flex-1 overflow-y-auto px-4 py-8 sm:px-[72px] sm:py-14">
-      <div className="mx-auto max-w-[680px]">
+    <div className="min-w-0 flex-1 overflow-y-auto px-4 py-8 sm:px-18 sm:py-14">
+      <div className="mx-auto max-w-170">
         <SettingsSectionSelect current={sectionAtPath(pathname)} />
         {children}
       </div>

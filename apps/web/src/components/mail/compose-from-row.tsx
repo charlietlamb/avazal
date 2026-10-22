@@ -64,7 +64,7 @@ export function ComposeFromRow({
         <SelectContent className="min-w-64">
           {aliases.map((alias) => (
             <SelectItem
-              className="text-[13px]"
+              className="text-label"
               key={alias.email}
               value={alias.email}
             >

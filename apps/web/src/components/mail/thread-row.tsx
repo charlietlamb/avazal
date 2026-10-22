@@ -141,7 +141,7 @@ export const ThreadRow = memo(function ThreadRow({
     >
       <RowLead placeholder={placeholder} thread={thread} view={view} />
       <ContactAvatar
-        className="rounded-[4px]"
+        className="rounded-tile"
         email={thread.fromEmail}
         image={photo}
         name={senderName(thread.from, thread.fromEmail)}
@@ -149,7 +149,7 @@ export const ThreadRow = memo(function ThreadRow({
       />
       <span
         className={cn(
-          "w-40 shrink-0 truncate text-[13px] leading-4",
+          "w-40 shrink-0 truncate text-label leading-4",
           thread.unread ? "font-semibold" : "font-medium",
           tone
         )}
@@ -160,7 +160,7 @@ export const ThreadRow = memo(function ThreadRow({
       <span className="flex min-w-0 flex-1 gap-1.5 overflow-clip">
         <span
           className={cn(
-            "shrink-0 font-medium text-[13px] leading-4",
+            "shrink-0 font-medium text-label leading-4",
             thread.subject ? tone : "text-ink-subtle"
           )}
           dir="auto"
@@ -168,7 +168,7 @@ export const ThreadRow = memo(function ThreadRow({
           {thread.subject || "(no subject)"}
         </span>
         <span
-          className="min-w-0 flex-1 truncate text-[13px] text-ink-faint leading-4"
+          className="min-w-0 flex-1 truncate text-ink-faint text-label leading-4"
           dir="auto"
         >
           {rowPreview(thread, view)}

@@ -7,7 +7,7 @@ export function RowSquare({ tab }: { readonly tab: Tab | null }) {
     <span
       aria-hidden
       className={cn(
-        "size-[7px] shrink-0 rounded-[2px]",
+        "size-1.75 shrink-0 rounded-2xs",
         tab === null ? null : TABS[tab].dot
       )}
     />

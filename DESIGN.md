@@ -86,12 +86,37 @@ Reference designs live in Paper: file "Charlie", page "Avazal · Screens". Scree
 | `shadow-floating` | The panel toast and the Move menu, with a 0.5px `edge` border on `raised`. |
 | `--shadow-popover` | Popovers, menus, toasts (`packages/ui/src/lib/popup.ts`). |
 | `--shadow-control` | Outlined controls and inputs. |
+| `shadow-popup` | The popover shadow with a top highlight (`popup.ts`). |
+| `shadow-line` | A 1px inset `ring-line` outline: `line` buttons, sidebar person hover. |
+| `shadow-hairline` | A 1px inset `hairline` outline on tags (`tag-variants.ts`). |
+| `shadow-thumb` | The switch thumb. |
+| `shadow-showcase` | The landing page product shot, with a light and a dark value. |
 
 In-flow content such as rows, lists and empty states never has a shadow. Controls keep `--shadow-control`.
 
 ## Type scale
 
 Geist for sans, Geist Mono for mono (`--font-sans`, `--font-mono`).
+
+Every size is a `--text-*` token in `theme.css`, paired with its default line height. App code never uses `text-[13px]`, `leading-[18px]`, `font-[450]` or `tracking-[-0.01em]`. Line heights off the token default use the spacing scale (`leading-4`, `leading-4.5`).
+
+| Token | Size / line height |
+|---|---|
+| `text-badge` | 7 |
+| `text-4xs` | 9 / 12 |
+| `text-3xs` | 10 / 14 |
+| `text-2xs` | 11 / 16 |
+| `text-xs` | 12 / 16 |
+| `text-label` | 13 / 20 |
+| `text-sm` | 14 / 20 |
+| `text-title` | 15 / 20 |
+| `text-lead` | 17 / 26 |
+| `text-xl` | 20 / 28 |
+| `text-subject` | 22 / 28 |
+| `text-heading` | 23 / 28 |
+| `text-display-sm`, `text-display`, `text-display-lg` | 40 / 44, 48 / 52, 60 / 64 |
+
+Weights `font-book` (450) and `font-strong` (560). Tracking `tracking-control` (-0.01em), `tracking-heading` (-0.02em), `tracking-display-sm` (-0.04em) and `tracking-display` (-0.045em). New tokens are also listed in `cn`'s merge config (`packages/ui/src/lib/utils.ts`), or `cn` drops or keeps the wrong class.
 
 | Role | Size / line height | Weight | Color | Where |
 |---|---|---|---|---|
@@ -113,7 +138,7 @@ Mail reading surfaces keep their own sizes from the Paper mail screens: 14 / 22 
 
 ## Spacing
 
-The grid is 2px, and most values are multiples of 4.
+The grid is 2px, and most values are multiples of 4. Sizes use the spacing scale (`h-4.5` is 18px, `size-1.75` is 7px, `w-90` is 360px), never `h-[18px]`. Hairlines are `border-thin`, `border-t-thin` and `border-b-thin` (0.5px), and `h-hairline` for a 0.5px rule.
 
 - Settings content column: 680px wide, 72px side padding and 56px top padding from `sm` (`settings-content.tsx`).
 - Page header to first section: 40px (`gap-10` in `settings-section.tsx`).
@@ -132,7 +157,11 @@ The grid is 2px, and most values are multiples of 4.
 | `rounded-md` | 8px | Record tables, suppressed list, inner panels |
 | `rounded-lg` | 10px | Row lists, empty states, thread bars, the draft card |
 | `rounded-panel` | 12px | The main app panel, command menu, shortcuts sheet, invite card |
-| `rounded-[7px]` | 7px | `mail` buttons (`button-variants.ts`), matching Paper |
+| `rounded-2xs` | 2px | Tab squares in pills and the Move menu |
+| `rounded-xs` | 3px | 16px avatars in tabs and messages, the `Esc` tile, month events |
+| `rounded-tile` | 4px | Key tiles, 18px row avatars, the compose square |
+| `rounded-item` | 5px | Menu items, the calendar view switch, side pane header |
+| `rounded-control` | 7px | `mail` buttons (`button-variants.ts`) and the calendar view switch |
 | `rounded-full` | | Avatars and dots only |
 
 ## Components
@@ -178,7 +207,7 @@ The grid is 2px, and most values are multiples of 4.
 | `destructive` | Confirming a destructive dialog. |
 | `default`, `outline`, `bare` | Primitive internals: alert dialog actions, select triggers, copy buttons. |
 
-App sizes are `mail` (28px, 13px text, 7px radius), `mail-sm` (26px, 12px) and `mail-icon` (28px square). Icons in buttons are 14 to 16px in `text-icon`.
+App sizes are `mail` (28px, `text-label`, `rounded-control`), `mail-sm` (26px, 12px) and `mail-icon` (28px square). Icons in buttons are 14 to 16px in `text-icon`.
 
 ### Inputs
 
@@ -236,9 +265,9 @@ Pane: `apps/web/src/components/layout/pane-message.tsx`. A centered 15px title a
 
 Every reader (thread, scheduled send, new email) uses `apps/web/src/components/mail/reader-frame.tsx`: a 600px column centred in the panel (12px top, 40px right, 8px left padding, `scrollbar-gutter: stable both-edges` so the centre never moves), then the 40px footer.
 
-- **Back row** (`reader-back-row.tsx`): 28px. "← <view>" in 13px medium `ink-muted` with an `Esc` tile (10px `ink-subtle` on `chip`, 3px radius), then "n of N" in 12px medium `ink-faint`, counted in the list's display order (`apps/web/src/mail/reader-position.ts`). 14px below it.
+- **Back row** (`reader-back-row.tsx`): 28px. "← <view>" in 13px medium `ink-muted` with an `Esc` tile (`text-3xs` `ink-subtle` on `chip`, `rounded-xs`), then "n of N" in 12px medium `ink-faint`, counted in the list's display order (`apps/web/src/mail/reader-position.ts`). 14px below it.
 - **Subject** (`reader-subject.tsx`): 22 / 28 semibold `ink`, 20px below it.
-- **Messages** (`thread-messages.tsx`): collapsed rows are 24px (`message-row.tsx`: 16px `rounded-[3px]` avatar, a 104px 13px medium `ink-muted` name, a 13px `ink-subtle` preview, a 12px `ink-subtle` date), joined by 1×8px `rail` segments (`message-rail.tsx`). More than five messages keep the first and the last three and fold the rest into a 28px `fill-fold` row inset 6px (`message-fold-row.tsx`). The expanded message (`message-expanded.tsx`, `message-solo.tsx`) has a 16px header and a 14 / 22 `ink-body` body indented 26px; paragraphs sit 12px apart (`text-blocks.tsx`). Attachments are 30px outline chips with a 0.5px `ring-line` border.
+- **Messages** (`thread-messages.tsx`): collapsed rows are 24px (`message-row.tsx`: 16px `rounded-xs` avatar, a 104px 13px medium `ink-muted` name, a 13px `ink-subtle` preview, a 12px `ink-subtle` date), joined by 1×8px `rail` segments (`message-rail.tsx`). More than five messages keep the first and the last three and fold the rest into a 28px `fill-fold` row inset 6px (`message-fold-row.tsx`). The expanded message (`message-expanded.tsx`, `message-solo.tsx`) has a 16px header and a 14 / 22 `ink-body` body indented 26px; paragraphs sit 12px apart (`text-blocks.tsx`). Attachments are 30px outline chips with a 0.5px `ring-line` border.
 - **Draft card** (`draft-card.tsx`): `fill-card`, 0.5px `ring-line` border, `rounded-lg`. A 40px To row (12px `ink-faint` label, 13px `ink-secondary` names, 0.5px `border-subtle` line), the body at 14px padding, then Send. While focus is inside it, it becomes the compact composer: the body, then "To <names>", attach and Send on one row.
 - **Gaps** (`gap-chip.tsx`): an empty gap is `brand-text` with a dashed 50% underline offset 4px; a filled gap is plain body text.
 - **Footer** (`reader-footer.tsx`, hints from `apps/web/src/mail/reader-hints.ts`): 40px, `fill-footer`, 0.5px `ring-line` top border, aligned to the column. Each hint is 16px key tiles (`chip`, 10px `ink-muted`) and a 12px `ink-faint` label; only actions that work in the current state are shown.
@@ -263,7 +292,7 @@ The account menu (`apps/web/src/components/mail/sidebar-user.tsx`) follows Paper
 
 Every signed-in page is the sidebar plus one panel (`apps/web/src/components/shell/app-panel.tsx`) with a 44px tab bar on top (`app-tab-bar.tsx`). There is no list column: the panel shows the list when nothing is open and the reader when a thread is open.
 
-Sidebar (`apps/web/src/components/mail/mail-sidebar.tsx`, 300px): the logo mark, search and the sidebar toggle, then nav rows (New email, Inbox, Calendar, Drafts, Scheduled, and Possibly not spam while rescue has mail). Rows are 28px with an 8px gap, 8px padding and 14px icons drawn from Paper (`nav-icons.tsx`, `SIDEBAR_ITEM` in `sidebar-nav-item.tsx`). Inactive rows are `ink-muted`, the active row is `selected` with `ink`. Counts are plain 11px `ink-faint` text: Inbox shows Needs reply, Drafts shows drafts. Below a divider, People lists the senders of Needs reply threads (`apps/web/src/mail/sidebar-people.ts`): a 16px `rounded-[3px]` avatar, the name (560 weight and `ink` when unread, 450 and `ink-muted` when read), an unread count pill (`sidebar-count.tsx`) and the latest time (`personTime`: the clock today, the weekday this week). The user row at the bottom is a 24px avatar, the name, the plan badge and the address.
+Sidebar (`apps/web/src/components/mail/mail-sidebar.tsx`, 300px): the logo mark, search and the sidebar toggle, then nav rows (New email, Inbox, Calendar, Drafts, Scheduled, and Possibly not spam while rescue has mail). Rows are 28px with an 8px gap, 8px padding and 14px icons drawn from Paper (`nav-icons.tsx`, `SIDEBAR_ITEM` in `sidebar-nav-item.tsx`). Inactive rows are `ink-muted`, the active row is `selected` with `ink`. Counts are plain 11px `ink-faint` text: Inbox shows Needs reply, Drafts shows drafts. Below a divider, People lists the senders of Needs reply threads (`apps/web/src/mail/sidebar-people.ts`): a 16px `rounded-xs` avatar, the name (`font-strong` and `ink` when unread, `font-book` and `ink-muted` when read), an unread count pill (`sidebar-count.tsx`) and the latest time (`personTime`: the clock today, the weekday this week). The user row at the bottom is a 24px avatar, the name, the plan badge and the address.
 
 Tab bar: the home tab (Inbox for the inbox and its pills, else the folder's name), thread tabs (`apps/web/src/components/shell/thread-tabs.tsx`: 28px `rounded-sm`, 16px avatar, 13px medium subject, a 10px close icon on the active tab), `+` for a new email, then on the right the view's count text (`view-meta.tsx`, "7 drafts") or, in a thread, the tab chip that opens the Move menu (`tab-chip-menu.tsx`), then More and the pane toggle. A newly opened thread's tab goes first. Up to 8 tabs persist in `localStorage` (`apps/web/src/mail/use-thread-tabs.ts`). Closing the active tab opens its right neighbour, else its left, else the list.
 
@@ -271,7 +300,7 @@ Tab bar: the home tab (Inbox for the inbox and its pills, else the folder's name
 
 Pills (`apps/web/src/components/mail/filter-pills.tsx`): All, Needs reply, Waiting, Updates, Other, then labels, in a 40px row. A pill is 24px, `rounded-sm`, a 7px dot (tabs are 2px-radius squares, labels are round), a 12px medium label and count. The active pill is `selected` with `ink` and `ink-faint`. Inactive pills are `ink-muted` and `ink-subtle`.
 
-Rows (`thread-row.tsx` on `list-row.tsx`) are one 36px line: the 7px tab square, an 18px `rounded-[4px]` avatar, a 160px sender, the 13px medium subject then the `ink-faint` preview, a chip, and a 56px time. Unread is shown only by a 600 sender and `ink` subject and sender. Chips follow `apps/web/src/mail/row-chip.ts` (`row-chip.tsx`). The focused row is `alpha-4` and swaps its time for row actions (`row-actions.tsx`: Done with an E tile, and Open in a tab). Day labels (`list-heading.tsx`, `dayLabel`) are 12px medium `ink-faint`, 40px tall (28px for the first) and bottom-aligned. The Waiting pill groups rows into Overdue (`attention`) and Waiting. The list virtualises with per-item heights (`apps/web/src/mail/virtual-rows.ts`). An empty pill shows `inbox-empty.tsx`: a 28px check, a 14px title and chips to the other non-empty pills.
+Rows (`thread-row.tsx` on `list-row.tsx`) are one 36px line: the 7px tab square, an 18px `rounded-tile` avatar, a 160px sender, the 13px medium subject then the `ink-faint` preview, a chip, and a 56px time. Unread is shown only by a 600 sender and `ink` subject and sender. Chips follow `apps/web/src/mail/row-chip.ts` (`row-chip.tsx`). The focused row is `alpha-4` and swaps its time for row actions (`row-actions.tsx`: Done with an E tile, and Open in a tab). Day labels (`list-heading.tsx`, `dayLabel`) are 12px medium `ink-faint`, 40px tall (28px for the first) and bottom-aligned. The Waiting pill groups rows into Overdue (`attention`) and Waiting. The list virtualises with per-item heights (`apps/web/src/mail/virtual-rows.ts`). An empty pill shows `inbox-empty.tsx`: a 28px check, a 14px title and chips to the other non-empty pills.
 
 The Move menu (`tab-chip-menu.tsx`) is 232px on the floating surface: a "Move to" note, Needs reply, Updates and Other (sender overrides, with 1 to 3 shortcuts and a check on the current one), a divider, Done (E) and a "Learns from your moves" note.
 

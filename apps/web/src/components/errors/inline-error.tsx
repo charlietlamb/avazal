@@ -17,7 +17,7 @@ export function InlineError({
   const { action, title } = inlineErrorCopy(toAppError(error));
   return (
     <p
-      className={cn("text-[13px] text-ink-faint leading-[18px]", className)}
+      className={cn("text-ink-faint text-label leading-4.5", className)}
       role="alert"
     >
       Couldn't load {subject}. {title}.{" "}

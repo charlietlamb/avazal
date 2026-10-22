@@ -18,13 +18,12 @@ import { useMoveToast } from "@/mail/use-move-toast";
 import { useRunCommand } from "@/mail/use-run-command";
 
 const ITEM =
-  "h-[30px] min-h-0 gap-2 rounded-[5px] px-2 py-0 font-medium text-[13px] text-ink-secondary leading-4 data-highlighted:bg-chip data-highlighted:text-ink";
-const SHORTCUT = "font-normal text-[11px] text-ink-subtle leading-[14px]";
-const NOTE =
-  "flex items-center px-2 text-[11px] text-ink-subtle leading-[14px]";
+  "h-7.5 min-h-0 gap-2 rounded-item px-2 py-0 font-medium text-label text-ink-secondary leading-4 data-highlighted:bg-chip data-highlighted:text-ink";
+const SHORTCUT = "font-normal text-2xs text-ink-subtle leading-3.5";
+const NOTE = "flex items-center px-2 text-2xs text-ink-subtle leading-3.5";
 
 const CHIP =
-  "mx-2 flex h-6 items-center gap-1.5 rounded-[5px] bg-chip pr-1.5 pl-2 font-medium text-ink text-xs leading-4 [&_svg]:text-ink-faint";
+  "mx-2 flex h-6 items-center gap-1.5 rounded-item bg-chip pr-1.5 pl-2 font-medium text-ink text-xs leading-4 [&_svg]:text-ink-faint";
 
 function ChipFace({ row }: { readonly row: ThreadRow }) {
   return (
@@ -83,7 +82,7 @@ function MoveMenu({ detail }: { readonly detail: ThreadDetail }) {
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
-        className="w-58 rounded-md border-[0.5px] border-edge bg-raised p-1 shadow-floating"
+        className="w-58 rounded-md border-edge border-thin bg-raised p-1 shadow-floating"
         data-design="menu"
         onKeyDown={(event) => {
           const tab = MOVE_TARGETS[Number(event.key) - 1];
@@ -111,7 +110,7 @@ function MoveMenu({ detail }: { readonly detail: ThreadDetail }) {
             </DropdownMenuItem>
           ))}
         </DropdownMenuGroup>
-        <DropdownMenuSeparator className="mx-0 h-[0.5px] bg-border" />
+        <DropdownMenuSeparator className="mx-0 h-hairline bg-border" />
         <DropdownMenuItem className={ITEM} onClick={() => run("thread.done")}>
           <DoneIcon className="text-ink-muted" />
           <span className="flex-1">Done</span>

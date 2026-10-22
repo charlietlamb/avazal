@@ -10,15 +10,15 @@ export function PaneMessage({
   readonly title: string;
 }) {
   return (
-    <div className="flex w-[400px] max-w-full flex-col items-center gap-1.5 text-center">
+    <div className="flex w-100 max-w-full flex-col items-center gap-1.5 text-center">
       <Heading
-        className="text-balance font-medium text-[15px] text-ink leading-5"
+        className="text-balance font-medium text-ink text-title leading-5"
         key={title}
       >
         {title}
       </Heading>
       {description ? (
-        <p className="whitespace-pre-line text-pretty text-[13px] text-ink-faint leading-[18px]">
+        <p className="whitespace-pre-line text-pretty text-ink-faint text-label leading-4.5">
           {description}
         </p>
       ) : null}

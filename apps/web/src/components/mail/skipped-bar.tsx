@@ -9,7 +9,7 @@ export function SkippedBar({ detail }: { readonly detail: ThreadDetail }) {
   const name = senderName(detail.thread.from, detail.thread.fromEmail);
   return (
     <ThreadBar>
-      <span className="truncate text-[13px] text-ink-muted leading-4">
+      <span className="truncate text-ink-muted text-label leading-4">
         Mail from {name} skips your inbox
       </span>
       <Button

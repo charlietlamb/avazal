@@ -26,7 +26,7 @@ export function AppTabBar({
   const run = useRunCommand();
   return (
     <header
-      className="flex h-11 shrink-0 items-center gap-0.5 border-border border-b-[0.5px] px-2"
+      className="flex h-11 shrink-0 items-center gap-0.5 border-border border-b-thin px-2"
       data-design="tab-bar"
     >
       {open && !isMobile ? null : <SidebarToggle />}

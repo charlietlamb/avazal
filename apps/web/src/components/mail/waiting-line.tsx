@@ -13,7 +13,7 @@ export function WaitingLine({
 }) {
   const habit = typicalReply(waiting.typicalReplyHours);
   return (
-    <div className="flex items-center gap-2.5 text-[13px] leading-4">
+    <div className="flex items-center gap-2.5 text-label leading-4">
       <ClockIcon className="size-3.5 shrink-0 text-ink-muted" />
       <span className="text-ink-secondary">
         Waiting on {name} for {pluralDays(daysBetween(waiting.since, now))}

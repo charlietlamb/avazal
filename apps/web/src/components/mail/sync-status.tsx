@@ -37,7 +37,7 @@ export function SyncStatus({
           </span>
           {status.href ? (
             <Button
-              className="h-[22px] rounded-sm px-2 font-medium"
+              className="h-5.5 rounded-sm px-2 font-medium"
               nativeButton={false}
               onClick={acknowledge}
               render={<Link to={status.href} />}
@@ -49,7 +49,7 @@ export function SyncStatus({
           ) : null}
           {status.needsReconnect ? (
             <Button
-              className="h-[22px] rounded-sm px-2 font-medium text-brand-text"
+              className="h-5.5 rounded-sm px-2 font-medium text-brand-text"
               onClick={connect}
               size="mail-sm"
               variant="line"

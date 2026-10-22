@@ -37,7 +37,7 @@ export function MonthCell({
       <span
         aria-current={isToday ? "date" : undefined}
         className={cn(
-          "mb-0.5 flex h-[18px] min-w-[18px] items-center justify-center self-start rounded-full px-1 font-medium text-[11px] tabular-nums leading-[14px]",
+          "mb-0.5 flex h-4.5 min-w-4.5 items-center justify-center self-start rounded-full px-1 font-medium text-2xs tabular-nums leading-3.5",
           inMonth ? "text-ink-secondary" : "text-ink-ghost",
           isToday && "bg-brand text-primary-foreground"
         )}
@@ -50,7 +50,7 @@ export function MonthCell({
       {events.slice(0, SHOWN).map((event) => (
         <span
           className={cn(
-            "flex h-4 shrink-0 items-center gap-1 truncate rounded-[3px] px-1 text-[11px] leading-[14px]",
+            "flex h-4 shrink-0 items-center gap-1 truncate rounded-xs px-1 text-2xs leading-3.5",
             event.time._tag === "AllDay"
               ? "bg-selected text-ink-body"
               : "text-ink-muted"
@@ -67,7 +67,7 @@ export function MonthCell({
         </span>
       ))}
       {hidden > 0 ? (
-        <span className="px-1 text-[11px] text-ink-faint leading-[14px]">
+        <span className="px-1 text-2xs text-ink-faint leading-3.5">
           +{hidden} more
         </span>
       ) : null}

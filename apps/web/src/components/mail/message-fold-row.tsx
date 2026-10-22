@@ -22,16 +22,16 @@ export function MessageFoldRow({
       onClick={onUnfold}
       type="button"
     >
-      <span className="flex size-4 shrink-0 items-center justify-center rounded-[3px] border-[0.5px] border-ring-line">
+      <span className="flex size-4 shrink-0 items-center justify-center rounded-xs border-ring-line border-thin">
         <CaretUpDownIcon className="size-2.5 text-icon" weight="bold" />
       </span>
-      <span className="w-26 shrink-0 font-medium text-[13px] text-ink-body leading-4">
+      <span className="w-26 shrink-0 font-medium text-ink-body text-label leading-4">
         {count}
       </span>
       <span className="flex min-w-0 flex-1 items-center gap-1">
         {people.map((message) => (
           <ContactAvatar
-            className="rounded-[3px]"
+            className="rounded-xs"
             email={message.fromEmail}
             key={message.fromEmail}
             name={messageSender(message)}

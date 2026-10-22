@@ -23,7 +23,7 @@ export function FooterHint({
       {tiles.map((tile, index) => (
         <kbd
           aria-hidden
-          className="flex h-4 min-w-4 items-center justify-center rounded-[4px] bg-chip px-1 font-sans text-[10px] text-ink-muted leading-3"
+          className="flex h-4 min-w-4 items-center justify-center rounded-tile bg-chip px-1 font-sans text-3xs text-ink-muted leading-3"
           key={`${index}:${tile}`}
         >
           {tile}

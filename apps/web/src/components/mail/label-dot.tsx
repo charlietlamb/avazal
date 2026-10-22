@@ -13,7 +13,7 @@ export function LabelDot({
     <span
       aria-hidden
       className={cn(
-        "size-[7px] shrink-0 rounded-full",
+        "size-1.75 shrink-0 rounded-full",
         LABEL_COLORS[color].fill,
         className
       )}

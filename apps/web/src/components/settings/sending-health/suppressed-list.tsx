@@ -10,7 +10,7 @@ export function SuppressedList({
 }) {
   return (
     <div className="flex flex-col gap-3">
-      <p className="max-w-[520px] text-ink-body text-xs leading-5">
+      <p className="max-w-130 text-ink-body text-xs leading-5">
         These addresses bounced, so Avazal won't send to them again.
       </p>
       <ul

@@ -47,7 +47,7 @@ export function LabelEditorDialog({
     <>
       <Dialog onOpenChange={closeOnDismiss(dismiss)} open={editing !== null}>
         <DialogContent
-          className="max-h-[calc(100svh-4rem)] gap-0 overflow-y-auto p-0 sm:max-w-[560px]"
+          className="max-h-[calc(100svh-4rem)] gap-0 overflow-y-auto p-0 sm:max-w-140"
           showCloseButton={false}
         >
           {mode.kind === "placeholder" ? (

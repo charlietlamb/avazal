@@ -23,10 +23,10 @@ export function SettingsSection({
           <span className="font-medium text-ink-faint text-xs leading-4">
             {group}
           </span>
-          <h1 className="font-semibold text-[23px] text-ink leading-7 tracking-[-0.02em]">
+          <h1 className="font-semibold text-heading text-ink leading-7 tracking-heading">
             {label}
           </h1>
-          <p className="max-w-[480px] text-[13px] text-ink-muted leading-5">
+          <p className="max-w-120 text-ink-muted text-label leading-5">
             {description}
           </p>
         </div>

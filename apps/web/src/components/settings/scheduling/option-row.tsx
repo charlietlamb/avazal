@@ -39,7 +39,7 @@ export function OptionRow<Value extends string | number>({
         >
           <SelectTrigger
             aria-label={title}
-            className="w-56 justify-between font-normal text-[13px]"
+            className="w-56 justify-between font-normal text-label"
             size="sm"
           >
             <SelectValue />

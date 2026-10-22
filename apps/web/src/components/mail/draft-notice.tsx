@@ -13,7 +13,7 @@ export function DraftNotice({
 }) {
   return (
     <ThreadBar>
-      <p aria-live="polite" className="text-[13px] text-ink-muted leading-4">
+      <p aria-live="polite" className="text-ink-muted text-label leading-4">
         {children}
       </p>
       {action && onAction ? (

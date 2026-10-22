@@ -112,7 +112,7 @@ export function ComposeForm({
           {(field) => (
             <textarea
               aria-label="Message"
-              className="field-sizing-content min-h-40 w-full resize-none border-0 bg-transparent p-3.5 text-[14px] text-ink-body leading-[22px] caret-caret outline-none placeholder:text-ink-subtle"
+              className="field-sizing-content min-h-40 w-full resize-none border-0 bg-transparent p-3.5 text-ink-body text-sm leading-5.5 caret-caret outline-none placeholder:text-ink-subtle"
               onChange={(event) => field.handleChange(event.target.value)}
               placeholder="Write a message"
               ref={compose.body}

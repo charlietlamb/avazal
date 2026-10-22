@@ -8,7 +8,7 @@ import { MailLink } from "@/components/mail/mail-link";
 import type { MailTarget } from "@/mail/mail-navigation";
 
 export const SIDEBAR_ITEM =
-  "h-7 gap-2 rounded-sm px-2 py-0 font-medium text-[13px] text-ink-muted leading-4 tracking-[-0.01em] data-active:bg-selected data-active:text-ink [&_svg]:size-3.5 [&_svg]:text-icon data-active:[&_svg]:text-ink";
+  "h-7 gap-2 rounded-sm px-2 py-0 font-medium text-label text-ink-muted leading-4 tracking-control data-active:bg-selected data-active:text-ink [&_svg]:size-3.5 [&_svg]:text-icon data-active:[&_svg]:text-ink";
 
 function ItemContent({
   count,
@@ -26,7 +26,7 @@ function ItemContent({
       <span className="flex w-3.5 shrink-0 justify-center">{marker}</span>
       <span className="flex-1 truncate">{label}</span>
       {count === undefined ? null : (
-        <span className="font-normal text-[11px] text-ink-faint tabular-nums leading-[14px]">
+        <span className="font-normal text-2xs text-ink-faint tabular-nums leading-3.5">
           {count}
         </span>
       )}

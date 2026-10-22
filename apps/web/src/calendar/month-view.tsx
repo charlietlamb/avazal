@@ -24,7 +24,7 @@ export function MonthView({
       <div className="grid shrink-0 grid-cols-7">
         {days.slice(0, 7).map((day) => (
           <p
-            className="px-2 py-1.5 font-medium text-[12px] text-ink-faint leading-4"
+            className="px-2 py-1.5 font-medium text-ink-faint text-xs leading-4"
             key={localDateKey(day)}
           >
             {formatDay(day, { weekday: "short" })}

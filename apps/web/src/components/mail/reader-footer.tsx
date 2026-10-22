@@ -48,10 +48,10 @@ export function ReaderFooter({
   };
   return (
     <footer
-      className="flex h-10 shrink-0 justify-center border-ring-line border-t-[0.5px] bg-fill-footer pr-10 pl-2"
+      className="flex h-10 shrink-0 justify-center border-ring-line border-t-thin bg-fill-footer pr-10 pl-2"
       data-design="footer"
     >
-      <div className="flex w-full min-w-0 max-w-[600px] items-center gap-4 overflow-hidden">
+      <div className="flex w-full min-w-0 max-w-150 items-center gap-4 overflow-hidden">
         {hints.start.map(renderHint)}
         <span className="flex-1" />
         {hints.end.map(renderHint)}

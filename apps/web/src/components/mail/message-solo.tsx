@@ -36,7 +36,7 @@ export function MessageSolo({
         title={recipientsLine(message, owner)}
       >
         <ContactAvatar
-          className="rounded-[3px]"
+          className="rounded-xs"
           email={message.fromEmail}
           image={image}
           name={messageSender(message)}
@@ -44,7 +44,7 @@ export function MessageSolo({
           size="xs"
         />
         <span
-          className="min-w-0 flex-1 truncate font-medium text-[13px] text-ink leading-4"
+          className="min-w-0 flex-1 truncate font-medium text-ink text-label leading-4"
           dir="auto"
         >
           {senderLabel(message)}

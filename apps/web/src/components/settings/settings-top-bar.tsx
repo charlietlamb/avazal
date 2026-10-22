@@ -15,7 +15,7 @@ export function SettingsTopBar() {
     <header className="flex h-11 shrink-0 items-center gap-4 pr-1.5">
       <nav
         aria-label="Breadcrumb"
-        className="flex min-w-0 items-center gap-2 text-[13px] text-ink-muted leading-4"
+        className="flex min-w-0 items-center gap-2 text-ink-muted text-label leading-4"
       >
         <Button
           aria-label="Toggle sidebar"

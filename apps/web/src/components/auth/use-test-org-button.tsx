@@ -29,7 +29,7 @@ export function UseTestOrgButton({
   return (
     <div className={cn("flex flex-col items-start gap-1", className)}>
       <button
-        className="text-[13px] text-muted-foreground underline-offset-4 transition-colors duration-150 hover:text-foreground hover:underline disabled:opacity-60"
+        className="text-label text-muted-foreground underline-offset-4 transition-colors duration-150 hover:text-foreground hover:underline disabled:opacity-60"
         disabled={signIn.isPending}
         onClick={() => signIn.mutate()}
         type="button"
@@ -37,7 +37,7 @@ export function UseTestOrgButton({
         {signIn.isPending ? "Opening test org…" : "Use test org"}
       </button>
       {signIn.error ? (
-        <p className="text-[12px] text-destructive">{signIn.error.message}</p>
+        <p className="text-destructive text-xs">{signIn.error.message}</p>
       ) : null}
     </div>
   );

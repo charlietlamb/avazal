@@ -10,7 +10,7 @@ export function SidebarCount({
   return (
     <span
       className={cn(
-        "flex h-4 min-w-[18px] shrink-0 items-center justify-center rounded-[4px] bg-selected px-[5px] text-[11px] tabular-nums leading-[14px]",
+        "flex h-4 min-w-4.5 shrink-0 items-center justify-center rounded-tile bg-selected px-1.25 text-2xs tabular-nums leading-3.5",
         strong ? "font-semibold text-ink" : "text-ink-muted"
       )}
     >

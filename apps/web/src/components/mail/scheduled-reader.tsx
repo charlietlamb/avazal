@@ -58,12 +58,12 @@ export function ScheduledReader({
         className={CARD}
         data-design="draft-card"
       >
-        <div className="flex h-10 shrink-0 items-center gap-2 border-border-subtle border-b-[0.5px] px-3.5">
+        <div className="flex h-10 shrink-0 items-center gap-2 border-border-subtle border-b-thin px-3.5">
           <span className="shrink-0 text-ink-faint text-xs leading-4">To</span>
-          <span className="min-w-0 flex-1 truncate text-[13px] text-ink-secondary leading-4">
+          <span className="min-w-0 flex-1 truncate text-ink-secondary text-label leading-4">
             {recipientNames(scheduledRecipients(send))}
           </span>
-          <ClockIcon className="size-[13px] shrink-0 text-ink-faint" />
+          <ClockIcon className="size-3.25 shrink-0 text-ink-faint" />
           <time
             className="shrink-0 text-ink-faint text-xs tabular-nums leading-4"
             dateTime={send.sendAt.toISOString()}
@@ -71,7 +71,7 @@ export function ScheduledReader({
             {expandedTime(send.sendAt, now)}
           </time>
         </div>
-        <div className="flex flex-col gap-3.5 p-3.5 text-[14px] text-ink-body leading-[22px] [overflow-wrap:anywhere]">
+        <div className="flex flex-col gap-3.5 p-3.5 text-ink-body text-sm leading-5.5 [overflow-wrap:anywhere]">
           <TextBlocks text={send.body} />
           <MessageAttachments attachments={send.attachments} messageId={null} />
         </div>

@@ -6,7 +6,7 @@ import { TextBlocks } from "@/components/mail/text-blocks";
 import { splitMessageText } from "@/mail/message-text";
 
 const TEXT =
-  "whitespace-pre-wrap text-[14px] leading-[22px] [overflow-wrap:anywhere] [unicode-bidi:plaintext]";
+  "whitespace-pre-wrap text-sm leading-5.5 [overflow-wrap:anywhere] [unicode-bidi:plaintext]";
 
 export function MessagePlain({ text }: { readonly text: string }) {
   const { body, signature, quoted } = splitMessageText(text);

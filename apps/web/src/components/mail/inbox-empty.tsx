@@ -43,7 +43,7 @@ export function InboxEmpty({
         <nav aria-label="Elsewhere" className="flex items-center gap-1.5">
           {elsewhere.map((other) => (
             <MailLink
-              className="flex h-[26px] items-center gap-1.5 rounded-sm bg-chip px-2.5 font-medium text-xs leading-4 outline-none hover:bg-selected focus-visible:ring-2 focus-visible:ring-ring/30"
+              className="flex h-6.5 items-center gap-1.5 rounded-sm bg-chip px-2.5 font-medium text-xs leading-4 outline-none hover:bg-selected focus-visible:ring-2 focus-visible:ring-ring/30"
               go={{ tab: other }}
               key={other}
             >

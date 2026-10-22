@@ -38,7 +38,7 @@ export function TimedColumn({
         ({ event, height, lane, lanes, top }) => (
           <div
             className={cn(
-              "absolute overflow-hidden rounded-sm border px-1.5 py-0.5 text-[11px] leading-4",
+              "absolute overflow-hidden rounded-sm border px-1.5 py-0.5 text-2xs leading-4",
               event.availability === "free"
                 ? "border-hairline border-dashed bg-panel text-ink-muted"
                 : "border-border bg-raised text-ink-body shadow-xs"
@@ -54,7 +54,7 @@ export function TimedColumn({
           >
             <p className="truncate font-medium">{event.title}</p>
             {event.time._tag === "Timed" ? (
-              <p className="truncate text-[10px] text-ink-muted tabular-nums">
+              <p className="truncate text-3xs text-ink-muted tabular-nums">
                 {clockTime(event.time.start, timeZone)}
               </p>
             ) : null}
@@ -64,7 +64,7 @@ export function TimedColumn({
       {offers.map(({ height, slot, taken, top }) => (
         <div
           className={cn(
-            "pointer-events-none absolute inset-x-0.5 overflow-hidden rounded-sm border border-dashed px-1.5 py-0.5 text-[11px] leading-4",
+            "pointer-events-none absolute inset-x-0.5 overflow-hidden rounded-sm border border-dashed px-1.5 py-0.5 text-2xs leading-4",
             taken
               ? "border-warning-border bg-warning-surface text-warning-ink line-through"
               : "border-brand bg-selected text-brand-text"

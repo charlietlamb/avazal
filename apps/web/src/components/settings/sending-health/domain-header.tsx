@@ -21,7 +21,7 @@ export function DomainHeader({
     <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
       <div className="flex min-w-0 flex-col gap-1">
         <div className="flex items-center gap-2.5">
-          <h2 className="truncate font-semibold text-[15px] text-ink leading-5 tracking-[-0.01em]">
+          <h2 className="truncate font-semibold text-ink text-title leading-5 tracking-control">
             {health.domain}
           </h2>
           <HealthStatePill state={health.state} />

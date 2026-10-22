@@ -19,7 +19,7 @@ const GROUP =
   "p-0 **:[[cmdk-group-heading]]:h-auto **:[[cmdk-group-heading]]:px-2.5 **:[[cmdk-group-heading]]:pb-1.5 **:[[cmdk-group-heading]]:text-ink-faint **:[[cmdk-group-heading]]:text-xs **:[[cmdk-group-heading]]:leading-4";
 
 const INPUT_ROW =
-  "[&_[data-slot=command-input-wrapper]]:m-0 [&_[data-slot=command-input-wrapper]>div]:h-[52px] [&_[data-slot=command-input-wrapper]>div]:gap-2.5 [&_[data-slot=command-input-wrapper]>div]:px-4 [&_[data-slot=command-input-wrapper]_svg]:size-[15px] [&_[data-slot=command-input-wrapper]_svg]:text-ink-faint";
+  "[&_[data-slot=command-input-wrapper]]:m-0 [&_[data-slot=command-input-wrapper]>div]:h-13 [&_[data-slot=command-input-wrapper]>div]:gap-2.5 [&_[data-slot=command-input-wrapper]>div]:px-4 [&_[data-slot=command-input-wrapper]_svg]:size-3.75 [&_[data-slot=command-input-wrapper]_svg]:text-ink-faint";
 
 const filter = (_value: string, search: string, keywords?: string[]) =>
   menuScore(keywords?.join(" ") ?? "", search);
@@ -30,7 +30,7 @@ export function CommandMenu(props: Parameters<typeof useCommandMenu>[0]) {
   return (
     <CommandDialog
       className={cn(
-        "top-[140px] w-[600px] animate-none! gap-0 rounded-panel border-0 bg-raised shadow-menu sm:max-w-[600px] [[data-slot=dialog-overlay]:has(~&)]:animate-none!",
+        "top-35 w-150 animate-none! gap-0 rounded-panel border-0 bg-raised shadow-menu sm:max-w-150 [[data-slot=dialog-overlay]:has(~&)]:animate-none!",
         SCRIM_BACKDROP
       )}
       description="Run an action or jump to a thread"
@@ -50,15 +50,15 @@ export function CommandMenu(props: Parameters<typeof useCommandMenu>[0]) {
         <div className="relative">
           <CommandInput
             aria-label="Search commands and threads"
-            className="pr-10 text-[15px] text-ink leading-5 placeholder:text-ink-faint"
+            className="pr-10 text-ink text-title leading-5 placeholder:text-ink-faint"
             placeholder="Type a command or search threads"
           />
-          <Kbd className="absolute top-[17px] right-4" variant="muted">
+          <Kbd className="absolute top-4.25 right-4" variant="muted">
             esc
           </Kbd>
         </div>
-        <CommandList className="max-h-[420px] scroll-py-1.5 p-1.5">
-          <CommandEmpty className="px-2.5 py-6 text-[13px] text-ink-faint">
+        <CommandList className="max-h-105 scroll-py-1.5 p-1.5">
+          <CommandEmpty className="px-2.5 py-6 text-ink-faint text-label">
             Nothing matches
           </CommandEmpty>
           <CommandGroup

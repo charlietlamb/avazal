@@ -43,7 +43,7 @@ export function ProfileDetails({
       />
       <SettingsRow
         control={
-          <span className="truncate text-[13px] text-ink-secondary leading-5">
+          <span className="truncate text-ink-secondary text-label leading-5">
             {user.email}
           </span>
         }

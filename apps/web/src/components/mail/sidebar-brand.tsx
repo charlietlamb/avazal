@@ -11,7 +11,7 @@ export function SidebarBrand() {
       className="flex h-9 shrink-0 items-center justify-between pr-2 pl-3"
       data-design="sidebar-top"
     >
-      <Logo className="size-[18px] text-ink" />
+      <Logo className="size-4.5 text-ink" />
       <span className="flex items-center gap-0.5">
         <Button
           aria-label="Search and commands"

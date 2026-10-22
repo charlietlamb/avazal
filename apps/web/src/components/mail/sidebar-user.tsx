@@ -47,7 +47,7 @@ export function SidebarUser({
       >
         {user ? (
           <ContactAvatar
-            className="rounded-[5px]"
+            className="rounded-item"
             email={user.email}
             image={user.image}
             name={user.name}
@@ -55,15 +55,15 @@ export function SidebarUser({
             size="user"
           />
         ) : (
-          <span className="size-6 shrink-0 rounded-[5px] bg-avatar-gray" />
+          <span className="size-6 shrink-0 rounded-item bg-avatar-gray" />
         )}
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="flex items-center gap-1.5">
-            <span className="truncate font-medium text-[13px] text-ink leading-4">
+            <span className="truncate font-medium text-ink text-label leading-4">
               {user?.name || "Account"}
             </span>
             {plan ? (
-              <span className="flex h-4 items-center rounded-[3px] bg-selected px-[5px] text-[11px] text-ink-muted leading-[14px]">
+              <span className="flex h-4 items-center rounded-xs bg-selected px-1.25 text-2xs text-ink-muted leading-3.5">
                 {plan}
               </span>
             ) : null}

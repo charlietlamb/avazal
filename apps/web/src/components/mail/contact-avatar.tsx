@@ -8,11 +8,11 @@ import { cn } from "@avazal/ui/lib/utils";
 import { avatarTone } from "@/mail/avatar-tone";
 
 const SIZES = {
-  xs: { className: "size-4 text-[9px] leading-3", letters: 1 },
-  row: { className: "size-[18px] text-[10px] leading-3", letters: 1 },
-  user: { className: "size-6 text-[11px] leading-[14px]", letters: 1 },
-  sm: { className: "size-5 text-[10px] leading-3", letters: 1 },
-  md: { className: "size-7 text-[11px] leading-[14px]", letters: 2 },
+  xs: { className: "size-4 text-4xs leading-3", letters: 1 },
+  row: { className: "size-4.5 text-3xs leading-3", letters: 1 },
+  user: { className: "size-6 text-2xs leading-3.5", letters: 1 },
+  sm: { className: "size-5 text-3xs leading-3", letters: 1 },
+  md: { className: "size-7 text-2xs leading-3.5", letters: 2 },
   lg: { className: "size-10 text-sm leading-5", letters: 2 },
 } as const;
 

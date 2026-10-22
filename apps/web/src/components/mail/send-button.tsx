@@ -24,7 +24,7 @@ export function SendButton({
       {sending ? "Sending…" : "Send"}
       <kbd
         aria-hidden
-        className="font-medium font-sans text-[11px] text-brand-key-foreground leading-4 group-disabled/button:text-disabled-key"
+        className="font-medium font-sans text-2xs text-brand-key-foreground leading-4 group-disabled/button:text-disabled-key"
       >
         {meta === "⌘" ? "⌘↵" : "Ctrl ↵"}
       </kbd>

@@ -24,7 +24,7 @@ export function MessageRow({
       type="button"
     >
       <ContactAvatar
-        className="rounded-[3px]"
+        className="rounded-xs"
         email={message.fromEmail}
         image={image}
         name={messageSender(message)}
@@ -32,13 +32,13 @@ export function MessageRow({
         size="xs"
       />
       <span
-        className="w-26 shrink-0 truncate font-medium text-[13px] text-ink-muted leading-4 group-hover/row:text-ink-secondary"
+        className="w-26 shrink-0 truncate font-medium text-ink-muted text-label leading-4 group-hover/row:text-ink-secondary"
         dir="auto"
       >
         {senderLabel(message)}
       </span>
       <span
-        className="min-w-0 flex-1 truncate text-[13px] text-ink-subtle leading-4"
+        className="min-w-0 flex-1 truncate text-ink-subtle text-label leading-4"
         dir="auto"
       >
         {firstLine(message.text)}

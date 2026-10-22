@@ -40,7 +40,7 @@ export function HomeTab({
     <MailLink
       aria-current={active ? "page" : undefined}
       className={cn(
-        "flex h-7 shrink-0 items-center gap-2 rounded-sm pr-2.5 pl-2 font-medium text-[13px] text-ink-muted leading-4 outline-none hover:bg-alpha-4 focus-visible:ring-2 focus-visible:ring-ring/30 [&_svg]:text-icon",
+        "flex h-7 shrink-0 items-center gap-2 rounded-sm pr-2.5 pl-2 font-medium text-ink-muted text-label leading-4 outline-none hover:bg-alpha-4 focus-visible:ring-2 focus-visible:ring-ring/30 [&_svg]:text-icon",
         active && "bg-selected text-ink hover:bg-selected [&_svg]:text-ink"
       )}
       data-design="home-tab"

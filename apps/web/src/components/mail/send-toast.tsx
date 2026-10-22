@@ -31,7 +31,7 @@ export function SendToast({
   return (
     <div aria-live="polite" className="contents" role="status">
       <SendToastIcon view={view} />
-      <p className="min-w-0 flex-1 truncate font-medium text-[13px] text-ink-secondary leading-4">
+      <p className="min-w-0 flex-1 truncate font-medium text-ink-secondary text-label leading-4">
         {view.retryAt ? <RetryCountdown retryAt={view.retryAt} /> : view.title}
       </p>
       {view.undoable ? (

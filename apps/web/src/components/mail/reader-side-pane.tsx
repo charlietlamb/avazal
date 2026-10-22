@@ -14,11 +14,11 @@ export function ReaderSidePane({
   return (
     <aside
       aria-label={label}
-      className="hidden w-[360px] shrink-0 flex-col border-border border-l xl:flex 2xl:w-[400px]"
+      className="hidden w-90 shrink-0 flex-col border-border border-l xl:flex 2xl:w-100"
       data-side-pane
     >
       <div className="flex h-10 shrink-0 items-center gap-0.5 border-border border-b pr-2 pl-3">
-        <h2 className="flex h-6 items-center rounded-[5px] bg-selected px-2 font-medium text-ink text-xs leading-4">
+        <h2 className="flex h-6 items-center rounded-item bg-selected px-2 font-medium text-ink text-xs leading-4">
           {label}
         </h2>
         <Button

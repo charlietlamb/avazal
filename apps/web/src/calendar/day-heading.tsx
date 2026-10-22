@@ -15,14 +15,14 @@ export function DayHeading({
     <p
       aria-current={isToday ? "date" : undefined}
       className={cn(
-        "flex h-8 items-center justify-center gap-1.5 px-2 font-medium text-[12px] tabular-nums leading-4",
+        "flex h-8 items-center justify-center gap-1.5 px-2 font-medium text-xs tabular-nums leading-4",
         isToday ? "text-ink" : "text-ink-secondary"
       )}
     >
       {formatDay(day, { weekday: "short" })}
       <span
         className={cn(
-          "flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1",
+          "flex h-4.5 min-w-4.5 items-center justify-center rounded-full px-1",
           isToday && "bg-brand text-primary-foreground"
         )}
       >

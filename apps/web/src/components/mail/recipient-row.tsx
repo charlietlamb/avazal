@@ -31,7 +31,7 @@ export function RecipientRow({
   const input = useRecipientInput({ onRecipients, onTyped, recipients, typed });
   return (
     <div
-      className="flex min-h-10 shrink-0 items-center gap-2 border-border-subtle border-b-[0.5px] pr-2 pl-3.5"
+      className="flex min-h-10 shrink-0 items-center gap-2 border-border-subtle border-b-thin pr-2 pl-3.5"
       data-design="compose-field"
     >
       <label

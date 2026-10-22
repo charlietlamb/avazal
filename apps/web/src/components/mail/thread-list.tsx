@@ -108,7 +108,7 @@ export function ThreadList({
   return (
     <>
       {items.length === 0 ? (
-        <p className="px-3 py-2.5 text-[13px] text-ink-faint leading-[18px]">
+        <p className="px-3 py-2.5 text-ink-faint text-label leading-4.5">
           {empty}
         </p>
       ) : null}

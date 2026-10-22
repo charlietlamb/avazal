@@ -8,7 +8,7 @@ export function QuotedToggle({
   return (
     <button
       aria-expanded={shown}
-      className="w-fit cursor-pointer text-left text-[13px] text-ink-faint leading-4 hover:text-ink-muted"
+      className="w-fit cursor-pointer text-left text-ink-faint text-label leading-4 hover:text-ink-muted"
       onClick={onToggle}
       type="button"
     >

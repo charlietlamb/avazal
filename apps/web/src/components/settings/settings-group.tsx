@@ -17,7 +17,7 @@ export function SettingsGroup({
     <section aria-label={title} className="flex flex-col gap-3">
       <div className="flex min-h-7 items-end justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <Heading className="font-medium text-[13px] text-ink leading-4">
+          <Heading className="font-medium text-ink text-label leading-4">
             {title}
           </Heading>
           {description ? (

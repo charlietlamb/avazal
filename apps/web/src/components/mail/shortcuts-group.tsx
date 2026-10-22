@@ -21,7 +21,7 @@ export function ShortcutsGroup({ group }: { readonly group: KeyGroup }) {
             className="flex h-8 items-center justify-between gap-3 px-3.5"
             key={binding.id}
           >
-            <dt className="truncate text-[13px] text-ink-secondary leading-4">
+            <dt className="truncate text-ink-secondary text-label leading-4">
               {binding.label}
             </dt>
             <dd className="shrink-0">

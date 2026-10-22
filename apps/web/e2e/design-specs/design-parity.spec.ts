@@ -22,6 +22,8 @@ import {
 
 const SCALE = 2;
 const SETTLE_MS = 250;
+const STABLE_POLL_MS = 150;
+const STABLE_TIMEOUT_MS = 5000;
 
 const FREEZE_MOTION = `
 *, *::before, *::after {
@@ -138,6 +140,29 @@ const capturePage = (page: Page): Promise<PageCapture> =>
     };
   });
 
+const layoutSignature = (page: Page): Promise<string> =>
+  page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>("[data-design]")]
+      .map((element) => {
+        const rect = element.getBoundingClientRect();
+        return `${element.dataset.design}:${rect.x},${rect.y},${rect.width},${rect.height}`;
+      })
+      .join("|")
+  );
+
+const waitForStableLayout = async (page: Page): Promise<void> => {
+  const deadline = Date.now() + STABLE_TIMEOUT_MS;
+  let previous = await layoutSignature(page);
+  while (Date.now() < deadline) {
+    await page.waitForTimeout(STABLE_POLL_MS);
+    const current = await layoutSignature(page);
+    if (current === previous) {
+      return;
+    }
+    previous = current;
+  }
+};
+
 const prepare = async (page: Page, board: Artboard): Promise<void> => {
   await page.addInitScript(() => {
     try {
@@ -153,6 +178,7 @@ const prepare = async (page: Page, board: Artboard): Promise<void> => {
   });
   await page.waitForLoadState("networkidle");
   await page.waitForTimeout(SETTLE_MS);
+  await waitForStableLayout(page);
 };
 
 const writeResult = (result: ArtboardResult): void => {

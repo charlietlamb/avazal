@@ -26,7 +26,7 @@ export function SettingsRow({
         {leading}
         <div className="flex min-w-[min(100%,12rem)] flex-1 flex-col gap-0.5">
           <Title
-            className="truncate font-medium text-[13px] text-ink leading-5"
+            className="truncate font-medium text-ink text-label leading-5"
             htmlFor={htmlFor}
           >
             {title}
@@ -41,7 +41,7 @@ export function SettingsRow({
           <div className="ml-auto flex min-w-0 items-center">{control}</div>
         )}
         {action === undefined ? null : (
-          <div className="flex min-h-6 shrink-0 items-center sm:w-[104px] sm:justify-end">
+          <div className="flex min-h-6 shrink-0 items-center sm:w-26 sm:justify-end">
             {action}
           </div>
         )}

@@ -38,13 +38,13 @@ export function ComposeDraftRow({
       {recipient === null ? (
         <span
           aria-hidden
-          className="flex size-[18px] shrink-0 items-center justify-center rounded-[4px] bg-avatar-gray font-semibold text-[10px] text-avatar-gray-foreground leading-3"
+          className="flex size-4.5 shrink-0 items-center justify-center rounded-tile bg-avatar-gray font-semibold text-3xs text-avatar-gray-foreground leading-3"
         >
           ?
         </span>
       ) : (
         <ContactAvatar
-          className="rounded-[4px]"
+          className="rounded-tile"
           email={recipient.email}
           name={recipient.name || recipient.email}
           size="row"
@@ -52,7 +52,7 @@ export function ComposeDraftRow({
       )}
       <span
         className={cn(
-          "w-40 shrink-0 truncate font-medium text-[13px] leading-4",
+          "w-40 shrink-0 truncate font-medium text-label leading-4",
           recipient === null ? "text-ink-subtle" : "text-ink-muted"
         )}
       >
@@ -61,13 +61,13 @@ export function ComposeDraftRow({
       <span className="flex min-w-0 flex-1 gap-1.5 overflow-clip">
         <span
           className={cn(
-            "shrink-0 font-medium text-[13px] leading-4",
+            "shrink-0 font-medium text-label leading-4",
             draft.subject.trim() ? "text-ink-muted" : "text-ink-subtle"
           )}
         >
           {summary.subject}
         </span>
-        <span className="min-w-0 flex-1 truncate text-[13px] text-ink-faint leading-4">
+        <span className="min-w-0 flex-1 truncate text-ink-faint text-label leading-4">
           {summary.preview}
         </span>
       </span>

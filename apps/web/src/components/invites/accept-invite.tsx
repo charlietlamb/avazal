@@ -25,10 +25,10 @@ function ProblemCard({ problem }: { readonly problem: InvitationProblem }) {
         <span className="font-medium text-ink-faint text-xs leading-4">
           Invitation
         </span>
-        <h1 className="font-semibold text-[23px] text-ink leading-7 tracking-[-0.02em]">
+        <h1 className="font-semibold text-heading text-ink leading-7 tracking-heading">
           {problem.title}
         </h1>
-        <p className="text-[13px] text-ink-muted leading-5">
+        <p className="text-ink-muted text-label leading-5">
           {problem.description}
         </p>
       </div>
@@ -68,7 +68,7 @@ export function AcceptInvite({
   const blocking = problem && (problem.switchAccount || !invitation);
   return (
     <main className="flex min-h-svh items-center justify-center bg-background px-4">
-      <section className="panel-edge flex w-full max-w-[400px] flex-col gap-6 rounded-panel bg-panel p-6 shadow-panel">
+      <section className="panel-edge flex w-full max-w-100 flex-col gap-6 rounded-panel bg-panel p-6 shadow-panel">
         {blocking ? <ProblemCard problem={problem} /> : null}
         {invitation && !blocking ? (
           <InvitationDetails

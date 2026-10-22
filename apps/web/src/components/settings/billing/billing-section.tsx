@@ -29,7 +29,7 @@ function BillingRows({ account }: { readonly account: BillingAccount }) {
                 : "Free, with unlimited use while Avazal is in early access."
             }
             status={
-              <span className="text-[13px] text-ink-secondary leading-5">
+              <span className="text-ink-secondary text-label leading-5">
                 Current plan
               </span>
             }
@@ -45,14 +45,14 @@ function BillingRows({ account }: { readonly account: BillingAccount }) {
           {account.usage.map((usage) => (
             <SettingsRow
               action={
-                <span className="text-[13px] text-ink-secondary leading-5">
+                <span className="text-ink-secondary text-label leading-5">
                   {allowanceText(usage)}
                 </span>
               }
               description={FEATURE_COPY[usage.feature].description}
               key={usage.feature}
               status={
-                <span className="font-medium text-[13px] text-ink tabular-nums leading-5">
+                <span className="font-medium text-ink text-label tabular-nums leading-5">
                   {usedText(usage)}
                 </span>
               }

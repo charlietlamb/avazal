@@ -29,7 +29,7 @@ export function NowLine({
       data-now-line
       style={{ top: `${top * 100}%` }}
     >
-      <span className="absolute -top-[3px] -left-[3px] size-[7px] rounded-full bg-brand" />
+      <span className="absolute -top-0.75 -left-0.75 size-1.75 rounded-full bg-brand" />
     </div>
   );
 }

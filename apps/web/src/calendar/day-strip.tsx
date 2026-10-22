@@ -29,7 +29,7 @@ export function DayStrip({
           >
             <span
               className={cn(
-                "text-[11px] leading-[14px]",
+                "text-2xs leading-3.5",
                 selected ? "text-ink-secondary" : "text-ink-faint"
               )}
             >
@@ -37,7 +37,7 @@ export function DayStrip({
             </span>
             <span
               className={cn(
-                "text-[13px] leading-4",
+                "text-label leading-4",
                 selected
                   ? "font-semibold text-ink"
                   : "font-medium text-ink-body",

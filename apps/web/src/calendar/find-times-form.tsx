@@ -5,9 +5,9 @@ import { useFindTimes } from "@/calendar/use-find-times";
 export function FindTimesForm({ window }: { readonly window: CalendarWindow }) {
   const { form, isPast, options, suggestion } = useFindTimes(window);
   return (
-    <div className="flex w-[320px] flex-col gap-3 p-3" data-find-times>
+    <div className="flex w-80 flex-col gap-3 p-3" data-find-times>
       <div className="flex flex-col gap-0.5">
-        <p className="font-semibold text-[13px] text-ink leading-5">
+        <p className="font-semibold text-ink text-label leading-5">
           Find free times
         </p>
         <p className="text-pretty text-ink-muted text-xs leading-4">
