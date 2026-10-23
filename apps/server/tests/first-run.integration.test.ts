@@ -321,6 +321,40 @@ it.live(harness(newest), 90_000)("first-run newest mail", (it) => {
   );
 });
 
+const twice = makeJevMemory(answers);
+
+it.live(harness(twice), 120_000)("first-run import restarted", (it) => {
+  it.effect("a second import while one runs lists every page once", () =>
+    Effect.gen(function* () {
+      twice.reset();
+      const fake = yield* GmailFake;
+      const jobs = yield* MailJobs;
+      yield* seedMailbox({ ask: 0, fyi: 160, old: 0, automated: 0 });
+      const { accountId, session } = yield* connectWithSession("twice");
+      yield* jobs.enqueue({
+        _tag: "BackfillPage",
+        accountId,
+        phase: "headers",
+      });
+      yield* eventually(
+        inboxPage(session.jar.header(), "all"),
+        (page) => page.mailboxes[0]?.status === "Live",
+        60_000
+      );
+      const listings = (yield* fake.requests())
+        .filter(
+          (request) =>
+            request.path.endsWith("/messages") &&
+            request.query.includes("pageToken=")
+        )
+        .map((request) => new URLSearchParams(request.query).get("pageToken"));
+
+      expect(listings.length).toBeGreaterThan(0);
+      expect(new Set(listings).size).toBe(listings.length);
+    }).pipe(Effect.scoped)
+  );
+});
+
 const slow = makeJevMemory(answers, "1 second");
 
 it.live(harness(slow), 120_000)("first-run import under load", (it) => {
