@@ -11,7 +11,7 @@ import { groupOf, MailJob } from "@avazal/mail/jobs";
 import { MailSync } from "@avazal/mail/mail-sync";
 import { Outbox } from "@avazal/mail/outbox";
 import { Holds } from "@avazal/scheduling/holds";
-import { Config, Effect, Layer, Match, Schema } from "effect";
+import { Config, Duration, Effect, Layer, Match, Schema } from "effect";
 import { AiWorkerLive } from "./ai-worker-live";
 import { GmailPullConfigLive, GmailPullLive } from "./gmail-pull";
 import { LocalSchedulesLive } from "./local-schedules";
@@ -119,7 +119,12 @@ export const MailWorkerLive = Layer.scopedDiscard(
         return Outcome.Done();
       }).pipe(
         Effect.catchTag("RateLimited", ({ retryAfter }) =>
-          Effect.succeed(Outcome.Defer(retryAfter))
+          Effect.logInfo("job deferred, rate limited").pipe(
+            Effect.annotateLogs({
+              retryAfterMs: Duration.toMillis(retryAfter),
+            }),
+            Effect.as(Outcome.Defer(retryAfter))
+          )
         )
       );
 

@@ -1,5 +1,14 @@
 import type { Priority } from "@avazal/mail/mail-provider";
-import { Config, Context, Effect, Layer, RateLimiter, Ref } from "effect";
+import {
+  Config,
+  Context,
+  Effect,
+  Layer,
+  RateLimiter,
+  Ref,
+  Scope,
+  SynchronizedRef,
+} from "effect";
 
 export const METHOD_UNITS = {
   "users.getProfile": 1,
@@ -20,7 +29,8 @@ export interface GmailQuotaShape {
   readonly charge: (
     method: GmailMethod,
     calls: number,
-    priority: Priority
+    priority: Priority,
+    user: string
   ) => <A, E, R>(effect: Effect.Effect<A, E, R>) => Effect.Effect<A, E, R>;
   readonly spent: Effect.Effect<number>;
 }
@@ -46,21 +56,49 @@ export const GmailQuotaLive = Layer.scoped(
       interval: "1 minute",
       algorithm: "token-bucket",
     });
+    const userUnitsPerSecond = yield* Config.integer(
+      "GMAIL_USER_UNITS_PER_SECOND"
+    ).pipe(Config.withDefault(200));
+    const scope = yield* Effect.scope;
+    const users = yield* SynchronizedRef.make(
+      new Map<string, RateLimiter.RateLimiter>()
+    );
+    const userLimiter = (user: string) =>
+      SynchronizedRef.modifyEffect(users, (limiters) => {
+        const existing = limiters.get(user);
+        return existing
+          ? Effect.succeed([existing, limiters] as const)
+          : RateLimiter.make({
+              limit: userUnitsPerSecond,
+              interval: "1 second",
+              algorithm: "token-bucket",
+            }).pipe(
+              Scope.extend(scope),
+              Effect.map(
+                (limiter) =>
+                  [limiter, new Map(limiters).set(user, limiter)] as const
+              )
+            );
+      });
     const spent = yield* Ref.make(0);
 
     return GmailQuota.of({
-      charge: (method, calls, priority) => (effect) => {
-        const cost = METHOD_UNITS[method] * calls;
-        const projectLimited = project(
-          Effect.zipRight(
-            Ref.update(spent, (total) => total + cost),
-            effect
-          )
-        ).pipe(RateLimiter.withCost(cost));
-        return priority === "backfill"
-          ? backfill(projectLimited).pipe(RateLimiter.withCost(cost))
-          : projectLimited;
-      },
+      charge: (method, calls, priority, user) => (effect) =>
+        Effect.flatMap(userLimiter(user), (perUser) => {
+          const cost = METHOD_UNITS[method] * calls;
+          const projectLimited = project(
+            Effect.zipRight(
+              Ref.update(spent, (total) => total + cost),
+              effect
+            )
+          ).pipe(RateLimiter.withCost(cost));
+          const userLimited = perUser(projectLimited).pipe(
+            RateLimiter.withCost(Math.min(cost, userUnitsPerSecond))
+          );
+          return priority === "backfill"
+            ? backfill(userLimited).pipe(RateLimiter.withCost(cost))
+            : userLimited;
+        }),
       spent: Ref.get(spent),
     });
   })

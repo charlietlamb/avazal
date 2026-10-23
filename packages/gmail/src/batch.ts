@@ -1,4 +1,4 @@
-export const BATCH_SIZE = 50;
+export const BATCH_SIZE = 20;
 
 export interface BatchPart {
   readonly body: string;
