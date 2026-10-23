@@ -144,7 +144,7 @@ export const makeGmailProvider = Effect.gen(function* () {
           response.headers["retry-after"]
         );
       }).pipe(
-        quota.charge(method, 1, priority),
+        quota.charge(method, 1, priority, accountId),
         Effect.annotateLogs({ accountId, method })
       );
 
@@ -189,7 +189,7 @@ export const makeGmailProvider = Effect.gen(function* () {
         }
         return messages;
       }).pipe(
-        quota.charge("messages.get", ids.length, priority),
+        quota.charge("messages.get", ids.length, priority, accountId),
         Effect.retry(transientRetry),
         Effect.catchTag("NotFound", () => Effect.succeed([]))
       );
@@ -210,7 +210,7 @@ export const makeGmailProvider = Effect.gen(function* () {
           );
         }
       }).pipe(
-        quota.charge("messages.batchModify", 1, priority),
+        quota.charge("messages.batchModify", 1, priority, accountId),
         Effect.retry(transientRetry),
         Effect.catchTag("NotFound", () => Effect.void),
         Effect.annotateLogs({ accountId, op, messages: ids.length })
@@ -488,7 +488,7 @@ export const makeGmailProvider = Effect.gen(function* () {
             return yield* failureFor(response.status, body, undefined);
           }
         }).pipe(
-          quota.charge("users.stop", 1, priority),
+          quota.charge("users.stop", 1, priority, accountId),
           Effect.retry(transientRetry),
           Effect.catchTag("NotFound", () => Effect.void),
           Effect.withSpan("GmailProvider.stopWatch")
