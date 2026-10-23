@@ -78,18 +78,20 @@ export function MailFrame({
                 {page === null ? null : (
                   <SyncStatus mailboxes={page.mailboxes} />
                 )}
-                {openRow(thread) === null ? (
-                  <ViewMeta
-                    page={countsPage}
-                    scheduled={scheduled}
-                    view={view}
-                  />
-                ) : (
-                  <TabChipMenu
-                    detail={thread.status === "ready" ? thread.detail : null}
-                    row={openRow(thread)}
-                  />
-                )}
+                <div className="flex w-32 justify-end">
+                  {openRow(thread) === null ? (
+                    <ViewMeta
+                      page={countsPage}
+                      scheduled={scheduled}
+                      view={view}
+                    />
+                  ) : (
+                    <TabChipMenu
+                      detail={thread.status === "ready" ? thread.detail : null}
+                      row={openRow(thread)}
+                    />
+                  )}
+                </div>
               </>
             }
             home={<HomeTab active={!readerOpen} view={view} />}

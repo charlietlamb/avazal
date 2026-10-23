@@ -24,12 +24,12 @@ import { keepOnlyTab } from "@/mail/use-thread-tabs";
 
 export function TabOverflowMenu({
   activeId,
-  hidden,
   onClose,
+  tabs,
 }: {
   readonly activeId: string | null;
-  readonly hidden: readonly ThreadTab[];
   readonly onClose: (id: string) => void;
+  readonly tabs: readonly ThreadTab[];
 }) {
   const navigate = useMailNavigate();
   const photos = useContactPhotos();
@@ -43,10 +43,10 @@ export function TabOverflowMenu({
       open={open}
     >
       <DropdownMenuTrigger
-        className="flex h-7 shrink-0 items-center gap-1.5 rounded-sm bg-chip px-2 font-medium text-ink-secondary text-label leading-4 outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-ring/30 data-popup-open:text-ink [&_svg]:text-ink-muted"
+        aria-label="All tabs"
+        className="flex size-7 shrink-0 items-center justify-center rounded-sm text-icon outline-none hover:bg-selected hover:text-ink-secondary focus-visible:ring-2 focus-visible:ring-ring/30 data-popup-open:bg-selected data-popup-open:text-ink-secondary"
         data-design="tab-overflow"
       >
-        {hidden.length} more
         <ChevronIcon />
       </DropdownMenuTrigger>
       <DropdownMenuContent
@@ -56,11 +56,15 @@ export function TabOverflowMenu({
       >
         <DropdownMenuGroup>
           <p className={cn(MENU_NOTE, "h-6 font-medium")}>
-            {hidden.length} more tabs
+            {tabs.length} open tabs
           </p>
-          {hidden.map((tab) => (
+          {tabs.map((tab) => (
             <DropdownMenuItem
-              className={cn(MENU_ITEM, "group/item")}
+              className={cn(
+                MENU_ITEM,
+                "group/item",
+                tab.id === activeId && "text-ink"
+              )}
               key={tab.id}
               onClick={() => navigate({ thread: tab.id })}
             >
