@@ -1,11 +1,23 @@
 import { Button } from "@avazal/ui/components/button";
-import { type RefObject, useLayoutEffect, useRef, useState } from "react";
+import { cn } from "@avazal/ui/lib/utils";
+import {
+  type MouseEvent,
+  type RefObject,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { ContactAvatar } from "@/components/mail/contact-avatar";
-import { CloseIcon, PlusIcon } from "@/components/mail/nav-icons";
+import { CloseIcon, ComposeIcon, PlusIcon } from "@/components/mail/nav-icons";
 import { TabOverflowMenu } from "@/components/shell/tab-overflow-menu";
+import {
+  ACTIVE_TAB,
+  TAB,
+  TAB_CLOSE,
+  TAB_TITLE,
+} from "@/components/shell/tab-styles";
 import { ThreadTab } from "@/components/shell/thread-tab";
 import { useMailNavigate } from "@/mail/mail-navigation";
-import { fitTabs, TAB_GAP, tabSlots } from "@/mail/tab-fit";
 import { useContactPhotos } from "@/mail/use-contact-photos";
 import { useRunCommand } from "@/mail/use-run-command";
 import { forgetTab, useThreadTabs } from "@/mail/use-thread-tabs";
@@ -14,14 +26,14 @@ function ComposeTab() {
   const navigate = useMailNavigate();
   return (
     <li
-      className="flex h-7 shrink-0 items-center gap-2 rounded-sm bg-selected pr-2.5 pl-2 font-medium text-ink text-label leading-4"
+      className={cn(TAB, ACTIVE_TAB, "w-auto shrink-0")}
       data-design="compose-tab"
-      data-fixed
     >
+      <ComposeIcon className="shrink-0 text-ink-muted" />
       <span aria-current="page">New email</span>
       <button
         aria-label="Close new email"
-        className="relative flex size-2.5 shrink-0 items-center justify-center text-ink-faint outline-none after:absolute after:-inset-1 hover:text-ink-muted focus-visible:ring-2 focus-visible:ring-ring/30"
+        className={TAB_CLOSE}
         onClick={() => navigate({ compose: undefined })}
         type="button"
       >
@@ -40,11 +52,7 @@ export interface OpenSend {
 function SendTab({ send }: { readonly send: OpenSend }) {
   const navigate = useMailNavigate();
   return (
-    <li
-      className="flex h-7 min-w-0 max-w-60 shrink items-center gap-2 rounded-sm bg-selected pr-2.5 pl-2 font-medium text-ink text-label leading-4"
-      data-design="thread-tab"
-      data-fixed
-    >
+    <li className={cn(TAB, ACTIVE_TAB)} data-design="thread-tab">
       <ContactAvatar
         className="rounded-xs"
         email={send.ownerEmail}
@@ -52,12 +60,12 @@ function SendTab({ send }: { readonly send: OpenSend }) {
         owner
         size="xs"
       />
-      <span aria-current="page" className="truncate">
+      <span aria-current="page" className={TAB_TITLE}>
         {send.subject || "(no subject)"}
       </span>
       <button
         aria-label="Close scheduled email"
-        className="relative flex size-2.5 shrink-0 items-center justify-center text-ink-faint outline-none after:absolute after:-inset-1 hover:text-ink-muted focus-visible:ring-2 focus-visible:ring-ring/30"
+        className={TAB_CLOSE}
         onClick={() => navigate({ send: undefined })}
         type="button"
       >
@@ -67,75 +75,81 @@ function SendTab({ send }: { readonly send: OpenSend }) {
   );
 }
 
-const widthOf = (elements: Iterable<Element>) => {
-  let total = 0;
-  for (const element of elements) {
-    total += element.getBoundingClientRect().width + TAB_GAP;
+type ScrollEdges = "" | "start" | "end" | "start end";
+
+const edgesOf = (strip: HTMLElement): ScrollEdges => {
+  const start = strip.scrollLeft > 1;
+  const end = strip.scrollLeft + strip.clientWidth < strip.scrollWidth - 1;
+  if (start && end) {
+    return "start end";
   }
-  return total;
+  if (start) {
+    return "start";
+  }
+  return end ? "end" : "";
 };
 
-function useTabSlots(
-  nav: RefObject<HTMLElement | null>,
-  list: RefObject<HTMLUListElement | null>,
-  endElement: HTMLElement | null,
+function useScrollEdges(
+  strip: RefObject<HTMLUListElement | null>,
   count: number
 ) {
-  const [slots, setSlots] = useState(Number.POSITIVE_INFINITY);
+  const [edges, setEdges] = useState<ScrollEdges>("");
   useLayoutEffect(() => {
-    const navElement = nav.current;
-    const listElement = list.current;
-    const bar = navElement?.parentElement;
-    if (!(navElement && listElement && endElement && bar)) {
+    const element = strip.current;
+    if (element === null || count === 0) {
+      setEdges("");
       return;
     }
-    const measure = () => {
-      const barEnd =
-        bar.getBoundingClientRect().right -
-        Number.parseFloat(getComputedStyle(bar).paddingRight);
-      const room =
-        barEnd -
-        widthOf(endElement.children) -
-        navElement.getBoundingClientRect().left;
-      const fixed = widthOf(listElement.querySelectorAll("[data-fixed]"));
-      setSlots(tabSlots({ count, fixed, room }));
-    };
+    const measure = () => setEdges(edgesOf(element));
     const sizes = new ResizeObserver(measure);
-    const watch = () => {
-      sizes.disconnect();
-      sizes.observe(bar);
-      for (const child of endElement.children) {
-        sizes.observe(child);
-      }
-      measure();
-    };
-    const children = new MutationObserver(watch);
-    children.observe(endElement, { childList: true });
-    watch();
+    sizes.observe(element);
+    element.addEventListener("scroll", measure, { passive: true });
+    measure();
     return () => {
       sizes.disconnect();
-      children.disconnect();
+      element.removeEventListener("scroll", measure);
     };
-  }, [nav, list, endElement, count]);
-  return slots;
+  }, [strip, count]);
+  return edges;
+}
+
+function useRevealActive(
+  strip: RefObject<HTMLUListElement | null>,
+  activeId: string | null,
+  count: number
+) {
+  useLayoutEffect(() => {
+    const element = strip.current;
+    if (element === null || activeId === null || count === 0) {
+      return;
+    }
+    const reveal = () =>
+      element
+        .querySelector("[aria-current=page]")
+        ?.closest("li")
+        ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const sizes = new ResizeObserver(reveal);
+    sizes.observe(element);
+    reveal();
+    return () => sizes.disconnect();
+  }, [strip, activeId, count]);
 }
 
 export function ThreadTabs({
   activeId,
   composing,
-  end,
   send,
 }: {
   readonly activeId: string | null;
   readonly composing: boolean;
-  readonly end: HTMLElement | null;
   readonly send: OpenSend | null;
 }) {
   const tabs = useThreadTabs();
-  const nav = useRef<HTMLElement>(null);
-  const list = useRef<HTMLUListElement>(null);
-  const slots = useTabSlots(nav, list, end, tabs.length);
-  const { visible, hidden } = fitTabs(tabs, activeId, slots);
+  const strip = useRef<HTMLUListElement>(null);
+  const [frozen, setFrozen] = useState<number | null>(null);
+  const count = tabs.length + (composing ? 1 : 0) + (send === null ? 0 : 1);
+  const edges = useScrollEdges(strip, count);
+  useRevealActive(strip, activeId, count);
   const photos = useContactPhotos();
   const navigate = useMailNavigate();
   const run = useRunCommand();
@@ -145,32 +159,55 @@ export function ThreadTabs({
       navigate({ thread: next ?? undefined });
     }
   };
+  const closeFromTab = (id: string, event: MouseEvent<HTMLElement>) => {
+    if (event.detail > 0 || event.button === 1) {
+      const tab = event.currentTarget.closest("li");
+      setFrozen(tab === null ? null : tab.getBoundingClientRect().width);
+    }
+    close(id);
+  };
+  const overflowing = edges !== "";
   return (
     <nav
       aria-label="Open threads"
-      className="flex min-w-0 items-center gap-0.5"
-      ref={nav}
+      className="flex min-w-0 items-center gap-1.5"
+      onPointerLeave={() => setFrozen(null)}
     >
-      <ul className="flex min-w-0 items-center gap-0.5" ref={list}>
-        {composing ? <ComposeTab /> : null}
-        {send === null ? null : <SendTab send={send} />}
-        {visible.map((tab) => (
-          <ThreadTab
-            active={tab.id === activeId}
-            compact={hidden.length > 0}
-            key={tab.id}
-            onClose={() => close(tab.id)}
-            photo={photos.get(tab.fromEmail.toLowerCase()) ?? null}
-            tab={tab}
-          />
-        ))}
-      </ul>
-      {hidden.length > 0 ? (
-        <TabOverflowMenu activeId={activeId} hidden={hidden} onClose={close} />
+      {count > 0 ? (
+        <ul
+          className="no-scrollbar scroll-fade-x flex min-w-0 items-center gap-1.5 overflow-x-auto"
+          data-scroll={edges}
+          onWheel={(event) => {
+            if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) {
+              event.currentTarget.scrollLeft += event.deltaY;
+            }
+          }}
+          ref={strip}
+        >
+          {composing ? <ComposeTab /> : null}
+          {send === null ? null : <SendTab send={send} />}
+          {tabs.map((tab) => (
+            <ThreadTab
+              active={tab.id === activeId}
+              key={tab.id}
+              onClose={(event) => closeFromTab(tab.id, event)}
+              photo={photos.get(tab.fromEmail.toLowerCase()) ?? null}
+              style={
+                frozen === null
+                  ? undefined
+                  : { width: frozen, minWidth: frozen, flexShrink: 0 }
+              }
+              tab={tab}
+            />
+          ))}
+        </ul>
+      ) : null}
+      {overflowing ? (
+        <TabOverflowMenu activeId={activeId} onClose={close} tabs={tabs} />
       ) : null}
       <Button
         aria-label="New email"
-        className="text-ink-faint"
+        className="shrink-0 text-ink-faint"
         onClick={() => run("compose.open")}
         size="mail-icon"
         variant="ghost"

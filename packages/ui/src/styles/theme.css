@@ -47,6 +47,9 @@
   --color-panel: var(--panel);
   --color-raised: var(--raised);
   --color-selected: var(--selected);
+  --color-tab: var(--tab);
+  --color-tab-active: var(--tab-active);
+  --color-tab-edge: var(--tab-edge);
   --color-menu-selected: var(--menu-selected);
   --color-brand: var(--brand);
   --color-brand-text: var(--brand-text);
@@ -233,6 +236,9 @@
   --panel: #ffffff;
   --raised: #ffffff;
   --selected: #f1f5f9;
+  --tab: rgb(15 23 42 / 4%);
+  --tab-active: var(--panel);
+  --tab-edge: rgb(15 23 42 / 12%);
   --menu-selected: #f1f5f9;
   --brand: #1200ff;
   --brand-text: #1200ff;
@@ -358,6 +364,9 @@
   --panel: #131314;
   --raised: #18181b;
   --selected: rgb(255 255 255 / 8%);
+  --tab: rgb(255 255 255 / 3.5%);
+  --tab-active: rgb(255 255 255 / 7.5%);
+  --tab-edge: rgb(255 255 255 / 8%);
   --menu-selected: #1f1f23;
   --brand: #1200ff;
   --brand-text: #8f89ff;

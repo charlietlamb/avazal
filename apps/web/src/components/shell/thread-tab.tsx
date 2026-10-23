@@ -1,35 +1,46 @@
 import { cn } from "@avazal/ui/lib/utils";
+import type { CSSProperties, MouseEvent } from "react";
 import { ContactAvatar } from "@/components/mail/contact-avatar";
 import { MailLink } from "@/components/mail/mail-link";
 import { CloseIcon } from "@/components/mail/nav-icons";
+import {
+  ACTIVE_TAB,
+  TAB,
+  TAB_CLOSE,
+  TAB_TITLE,
+} from "@/components/shell/tab-styles";
 import { senderName } from "@/mail/addresses";
 import type { ThreadTab as Tab } from "@/mail/thread-tabs";
 
 export function ThreadTab({
   active,
-  compact,
   onClose,
   photo,
+  style,
   tab,
 }: {
   readonly active: boolean;
-  readonly compact: boolean;
-  readonly onClose: () => void;
+  readonly onClose: (event: MouseEvent<HTMLElement>) => void;
   readonly photo: string | null;
+  readonly style?: CSSProperties;
   readonly tab: Tab;
 }) {
   return (
     <li
-      className={cn(
-        "group/tab flex h-7 min-w-24 max-w-60 shrink items-center gap-2 rounded-sm pr-2.5 pl-2 text-ink-muted hover:bg-alpha-4",
-        active && "bg-selected text-ink hover:bg-selected",
-        compact && "w-24 shrink-0"
-      )}
+      className={cn(TAB, active && ACTIVE_TAB)}
       data-design="thread-tab"
+      onAuxClick={(event) => {
+        if (event.button === 1) {
+          event.preventDefault();
+          onClose(event);
+        }
+      }}
+      style={style}
+      title={tab.subject || "(no subject)"}
     >
       <MailLink
         aria-current={active ? "page" : undefined}
-        className="flex h-full min-w-0 flex-1 items-center gap-2 font-medium text-label leading-4 outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
+        className="flex h-full min-w-0 flex-1 items-center gap-2 outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
         go={{ thread: tab.id }}
       >
         <ContactAvatar
@@ -39,15 +50,17 @@ export function ThreadTab({
           name={senderName(tab.from, tab.fromEmail)}
           size="xs"
         />
-        <span className="truncate" dir="auto">
+        <span className={TAB_TITLE} dir="auto">
           {tab.subject || "(no subject)"}
         </span>
       </MailLink>
       <button
         aria-label={`Close ${tab.subject || "tab"}`}
         className={cn(
-          "relative flex size-2.5 shrink-0 items-center justify-center text-ink-faint outline-none after:absolute after:-inset-1 hover:text-ink-muted focus-visible:ring-2 focus-visible:ring-ring/30",
-          active ? "flex" : "hidden group-hover/tab:flex"
+          TAB_CLOSE,
+          active
+            ? "flex"
+            : "hidden group-focus-within/tab:flex group-hover/tab:flex"
         )}
         onClick={onClose}
         type="button"
