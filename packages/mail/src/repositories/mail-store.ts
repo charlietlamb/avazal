@@ -145,6 +145,9 @@ export interface MailStoreShape {
     action: ThreadAction,
     now: Date
   ) => Effect.Effect<AppliedAction | undefined>;
+  readonly backfillPageToken: (
+    accountId: MailAccountId
+  ) => Effect.Effect<string | null>;
   readonly clearPendingBodies: (
     accountId: MailAccountId,
     messageIds: readonly MailMessageId[]
@@ -853,6 +856,16 @@ export const MailStoreLive = Layer.effect(
         ).pipe(
           Effect.map((rows) => rows.map((row) => toMailAccountId(row.id))),
           Effect.withSpan("MailStore.syncableAccounts")
+        ),
+      backfillPageToken: (accountId) =>
+        query(() =>
+          db
+            .select({ token: googleSyncState.backfillPageToken })
+            .from(googleSyncState)
+            .where(gmailSyncRow(accountId))
+        ).pipe(
+          Effect.map(([row]) => row?.token ?? null),
+          Effect.withSpan("MailStore.backfillPageToken")
         ),
       stalledBackfills: (idleSince) =>
         query(() =>

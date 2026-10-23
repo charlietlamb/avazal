@@ -1,6 +1,6 @@
 import { SecretBox } from "@avazal/auth/secret-box";
 import { Transient } from "@avazal/google-sync/errors";
-import { Clock, Effect } from "effect";
+import { Array as Arr, Clock, Effect } from "effect";
 import type { MailAccountId } from "../domain/account";
 import type { MailMessageId } from "../domain/events";
 import {
@@ -28,7 +28,7 @@ const recordReports = (
     )
   );
 
-export const hydrate = (
+const hydrateChunk = (
   account: AccountSyncState,
   messageIds: readonly MailMessageId[],
   priority: Priority
@@ -92,6 +92,17 @@ export const hydrate = (
     }
     return ready;
   });
+
+const HYDRATE_CHUNK = 20;
+
+export const hydrate = (
+  account: AccountSyncState,
+  messageIds: readonly MailMessageId[],
+  priority: Priority
+) =>
+  Effect.forEach(Arr.chunksOf(messageIds, HYDRATE_CHUNK), (chunk) =>
+    hydrateChunk(account, chunk, priority)
+  ).pipe(Effect.map(Arr.flatten));
 
 export const notifyReady = (
   accountId: MailAccountId,
