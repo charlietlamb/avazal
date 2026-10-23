@@ -101,6 +101,11 @@ export interface FakePostmaster {
   ) => Effect.Effect<void>;
 }
 
+const isGmailApi = (request: Request) => {
+  const { pathname } = new URL(request.url);
+  return pathname.startsWith("/gmail/") || pathname.startsWith("/batch/gmail");
+};
+
 export interface GmailFakeShape {
   readonly baseUrl: string;
   readonly bounce: (address: string, bounce: FakeBounce) => Effect.Effect<void>;
@@ -136,6 +141,7 @@ export interface GmailFakeShape {
   readonly scopeRequests: () => Effect.Effect<readonly (readonly string[])[]>;
   readonly sent: () => Effect.Effect<readonly SentRaw[]>;
   readonly setAliases: (aliases: readonly FakeAlias[]) => Effect.Effect<void>;
+  readonly setLatency: (latency: Duration.DurationInput) => Effect.Effect<void>;
   readonly setSignature: (html: string | null) => Effect.Effect<void>;
   readonly signInAs: (email: string | undefined) => Effect.Effect<void>;
   readonly subject: string;
@@ -183,6 +189,7 @@ export const makeGmailFake = (emailAddress: string, port = 0) =>
       unsafeUrls: new Set(),
       spamSenders: new Set(),
       failures: [],
+      latencyMs: 0,
       requests: [],
       revoked: false,
       rateLimitedUntil: undefined,
@@ -195,7 +202,12 @@ export const makeGmailFake = (emailAddress: string, port = 0) =>
         Bun.serve({
           hostname: "127.0.0.1",
           port,
-          fetch: (request) => handle(state, request, now()),
+          fetch: async (request) => {
+            if (state.latencyMs > 0 && isGmailApi(request)) {
+              await Bun.sleep(state.latencyMs);
+            }
+            return handle(state, request, now());
+          },
         })
       ),
       (server) => Effect.promise(() => server.stop(true))
@@ -245,6 +257,10 @@ export const makeGmailFake = (emailAddress: string, port = 0) =>
         }),
       modify: (messageId, { add = [], remove = [] }) =>
         Effect.sync(() => state.mailbox.modify(messageId, add, remove)),
+      setLatency: (latency) =>
+        Effect.sync(() => {
+          state.latencyMs = Duration.toMillis(latency);
+        }),
       failNext: (path, status) =>
         Effect.sync(() => {
           state.failures.push({ path, status });

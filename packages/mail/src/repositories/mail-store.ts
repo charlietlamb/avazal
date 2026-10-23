@@ -32,7 +32,11 @@ import {
   toMailAccountId,
 } from "../domain/account";
 import { SyncCursor } from "../domain/cursor";
-import { type MailMessageId, toMailMessageId } from "../domain/events";
+import {
+  type MailEvent,
+  type MailMessageId,
+  toMailMessageId,
+} from "../domain/events";
 import type { ProviderMessage, ReceivedFile } from "../ports/mail-provider";
 import { appendEvents, lockAccount, type Tx } from "./events";
 import {
@@ -56,7 +60,7 @@ export interface AccountSyncState {
   readonly status: MailAccountStatus;
 }
 
-export type SyncedEvents = "all" | "none";
+export type SyncedEvents = "all" | "imported" | "none";
 
 export interface StoredEvent {
   readonly createdAt: Date;
@@ -71,6 +75,39 @@ export interface ChangeBatch {
   readonly headers: readonly ProviderMessage[];
   readonly synced: SyncedEvents;
 }
+
+const batchEvents = (
+  accountId: MailAccountId,
+  synced: SyncedEvents,
+  upserted: readonly {
+    readonly id: MailMessageId;
+    readonly changed: boolean;
+  }[],
+  deleted: readonly { readonly id: string }[]
+): readonly MailEvent[] => {
+  if (synced === "none") {
+    return [];
+  }
+  if (synced === "imported") {
+    return upserted.length === 0
+      ? []
+      : [{ _tag: "mailbox.imported", accountId, count: upserted.length }];
+  }
+  return [
+    ...upserted
+      .filter(({ changed }) => changed)
+      .map(({ id }) => ({
+        _tag: "message.synced" as const,
+        accountId,
+        messageId: id,
+      })),
+    ...deleted.map(({ id }) => ({
+      _tag: "message.deleted" as const,
+      accountId,
+      messageId: toMailMessageId(id),
+    })),
+  ];
+};
 
 export interface StoredMessageRef {
   readonly id: MailMessageId;
@@ -331,7 +368,7 @@ export const MailStoreLive = Layer.effect(
                 headers.slice(start, start + CHUNK),
                 newIds.slice(start, start + CHUNK),
                 now,
-                batch.synced !== "none"
+                batch.synced === "all"
               ))
             );
           }
@@ -358,27 +395,12 @@ export const MailStoreLive = Layer.effect(
           await refreshThreads(tx, [
             ...new Set([...upserted, ...deleted].map((row) => row.threadId)),
           ]);
-          if (batch.synced !== "none") {
-            await appendEvents(
-              tx,
-              account,
-              [
-                ...upserted
-                  .filter(({ changed }) => changed)
-                  .map(({ id }) => ({
-                    _tag: "message.synced" as const,
-                    accountId: account.accountId,
-                    messageId: id,
-                  })),
-                ...deleted.map(({ id }) => ({
-                  _tag: "message.deleted" as const,
-                  accountId: account.accountId,
-                  messageId: toMailMessageId(id),
-                })),
-              ],
-              now
-            );
-          }
+          await appendEvents(
+            tx,
+            account,
+            batchEvents(account.accountId, batch.synced, upserted, deleted),
+            now
+          );
           await tx
             .update(googleSyncState)
             .set({

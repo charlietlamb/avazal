@@ -22,6 +22,7 @@ import {
 } from "effect";
 
 const MAX_VISIBILITY_SECONDS = 43_200;
+const DEFAULT_JOB_TIMEOUT_SECONDS = 600;
 const MAX_DELAY_SECONDS = 900;
 const MIN_DEFER_SECONDS = 1;
 const RECEIVE_BACKOFF = Schedule.exponential("1 second").pipe(
@@ -152,6 +153,10 @@ export const makeJobQueue = (
 ): Effect.Effect<JobQueueShape> =>
   Effect.gen(function* () {
     const QueueUrl = config.queueUrl;
+    const jobTimeout = yield* Config.integer("JOB_TIMEOUT_SECONDS").pipe(
+      Config.withDefault(DEFAULT_JOB_TIMEOUT_SECONDS),
+      Effect.orElseSucceed(() => DEFAULT_JOB_TIMEOUT_SECONDS)
+    );
     const receiveFailing = yield* Ref.make(false);
     const fifo = isFifoQueue(QueueUrl);
     const groupOf = (message: Message) =>
@@ -279,6 +284,7 @@ export const makeJobQueue = (
             ),
           };
           const outcome = yield* Effect.interruptible(handle(delivery)).pipe(
+            Effect.timeout(Duration.seconds(jobTimeout)),
             Effect.raceFirst(Effect.interruptible(Fiber.join(beat))),
             Effect.sandbox,
             Effect.tapError((cause) =>

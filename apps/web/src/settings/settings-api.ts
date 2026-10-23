@@ -34,3 +34,9 @@ export const fetchMailboxes = async () =>
 
 export const fetchSenderRules = async () =>
   decodeSenders(await (await request("/v1/mail/senders")).json());
+
+export const postReimport = async (mailboxId: string) => {
+  await request(`/v1/mail/mailboxes/${mailboxId}/reimport`, {
+    method: "POST",
+  });
+};

@@ -1,17 +1,62 @@
 import type { InboxMailbox } from "@avazal/schema/mail";
-import { Button } from "@avazal/ui/components/button";
 import { cn } from "@avazal/ui/lib/utils";
+import { WarningCircleIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 import { useMailActions } from "@/mail/mail-actions";
 import { type SyncTone, syncStatus } from "@/mail/mailbox-status";
 import { useRejectionNotice } from "@/mail/use-rejection-notice";
 
-const DOTS: Record<SyncTone, string> = {
-  quiet: "bg-ink-faint",
-  progress: "bg-unread",
-  warning: "bg-warning",
-  error: "bg-label-red",
+const RING_RADIUS = 5.25;
+const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
+const SPINNER_SHARE = 0.28;
+
+function ProgressRing({
+  progress,
+  quiet,
+}: {
+  readonly progress: number | undefined;
+  readonly quiet: boolean;
+}) {
+  const share = progress ?? SPINNER_SHARE;
+  return (
+    <svg
+      aria-hidden="true"
+      className={cn(
+        "size-3.5 shrink-0 -rotate-90",
+        progress === undefined && "motion-safe:animate-spin"
+      )}
+      fill="none"
+      viewBox="0 0 14 14"
+    >
+      <circle
+        className="stroke-alpha-8"
+        cx="7"
+        cy="7"
+        r={RING_RADIUS}
+        strokeWidth="1.75"
+      />
+      <circle
+        className={quiet ? "stroke-ink-faint" : "stroke-brand-text"}
+        cx="7"
+        cy="7"
+        r={RING_RADIUS}
+        strokeDasharray={`${share * RING_LENGTH} ${RING_LENGTH}`}
+        strokeLinecap="round"
+        strokeWidth="1.75"
+      />
+    </svg>
+  );
+}
+
+const ICONS: Record<SyncTone, string | null> = {
+  quiet: null,
+  progress: null,
+  warning: "text-warning",
+  error: "text-label-red",
 };
+
+const ACTION =
+  "font-medium text-brand-text outline-none hover:text-ink focus-visible:underline";
 
 export function SyncStatus({
   mailboxes,
@@ -21,43 +66,51 @@ export function SyncStatus({
   const { connect } = useMailActions();
   const { notice, acknowledge } = useRejectionNotice();
   const status = syncStatus(mailboxes, notice);
+  const icon = status ? ICONS[status.tone] : null;
   return (
-    <div
-      aria-live="polite"
-      className="flex min-w-0 shrink items-center gap-2"
-      role="status"
-    >
+    <div aria-live="polite" className="flex min-w-0 shrink" role="status">
       {status ? (
-        <>
-          <span
-            className={cn("size-1.5 shrink-0 rounded-full", DOTS[status.tone])}
-          />
-          <span className="truncate text-ink-muted text-xs tabular-nums leading-4 max-sm:hidden">
+        <div
+          className={cn(
+            "flex h-7 min-w-0 items-center gap-2 rounded-md bg-tab px-2.5 text-xs leading-4",
+            status.tone === "error" &&
+              "bg-label-red/8 ring-1 ring-label-red/20 ring-inset"
+          )}
+          data-design="sync-status"
+        >
+          {icon === null ? (
+            <ProgressRing
+              progress={status.progress}
+              quiet={status.tone === "quiet"}
+            />
+          ) : (
+            <WarningCircleIcon
+              className={cn("size-3.5 shrink-0", icon)}
+              weight="bold"
+            />
+          )}
+          <span className="truncate font-medium text-ink-secondary max-sm:hidden">
             {status.label}
           </span>
+          {status.detail ? (
+            <span className="text-ink-faint tabular-nums max-sm:hidden">
+              {status.detail}
+            </span>
+          ) : null}
+          {status.href || status.needsReconnect ? (
+            <span aria-hidden="true" className="h-3 w-px bg-border" />
+          ) : null}
           {status.href ? (
-            <Button
-              className="h-5.5 rounded-sm px-2 font-medium"
-              nativeButton={false}
-              onClick={acknowledge}
-              render={<Link to={status.href} />}
-              size="mail-sm"
-              variant="line"
-            >
+            <Link className={ACTION} onClick={acknowledge} to={status.href}>
               Review
-            </Button>
+            </Link>
           ) : null}
           {status.needsReconnect ? (
-            <Button
-              className="h-5.5 rounded-sm px-2 font-medium text-brand-text"
-              onClick={connect}
-              size="mail-sm"
-              variant="line"
-            >
+            <button className={ACTION} onClick={connect} type="button">
               Reconnect
-            </Button>
+            </button>
           ) : null}
-        </>
+        </div>
       ) : null}
     </div>
   );

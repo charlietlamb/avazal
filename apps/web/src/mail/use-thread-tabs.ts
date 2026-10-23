@@ -2,19 +2,24 @@ import { Option, Schema } from "effect";
 import { useSyncExternalStore } from "react";
 import {
   closeTab,
+  type OpenTab,
   openTab,
+  replaceTab,
+  type Section,
+  sectionTab,
   type ThreadTab,
   ThreadTabs,
 } from "@/mail/thread-tabs";
 
 const STORAGE_KEY = "avazal:tabs:v1";
-const EMPTY: readonly ThreadTab[] = [];
+const EMPTY: readonly OpenTab[] = [];
 const decodeTabs = Schema.decodeUnknownOption(Schema.parseJson(ThreadTabs));
 const listeners = new Set<() => void>();
-let cache: readonly ThreadTab[] | null = null;
+let cache: readonly OpenTab[] | null = null;
 let persisting = true;
+let pending: { readonly from: string; readonly to: string } | null = null;
 
-const readStored = (): readonly ThreadTab[] => {
+const readStored = (): readonly OpenTab[] => {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
     return stored === null
@@ -30,7 +35,7 @@ const snapshot = () => {
   return cache;
 };
 
-const persist = (tabs: readonly ThreadTab[]) => {
+const persist = (tabs: readonly OpenTab[]) => {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(tabs));
     return true;
@@ -39,7 +44,7 @@ const persist = (tabs: readonly ThreadTab[]) => {
   }
 };
 
-const write = (tabs: readonly ThreadTab[]) => {
+const write = (tabs: readonly OpenTab[]) => {
   if (tabs === cache) {
     return;
   }
@@ -57,9 +62,28 @@ const subscribe = (listener: () => void) => {
   return () => listeners.delete(listener);
 };
 
-export const rememberTab = (tab: ThreadTab) => write(openTab(snapshot(), tab));
+export const rememberTab = (tab: ThreadTab) => {
+  const swap = pending?.to === tab.id ? pending : null;
+  if (swap !== null) {
+    pending = null;
+  }
+  write(
+    swap === null
+      ? openTab(snapshot(), tab)
+      : replaceTab(snapshot(), swap.from, tab)
+  );
+};
 
-export const previewTabs = (tabs: readonly ThreadTab[]) => {
+export const replaceTabOnOpen = (from: string, to: string | null) => {
+  pending = to === null || to === from ? null : { from, to };
+};
+
+export const rememberSection = (id: Section) =>
+  write(openTab(snapshot(), sectionTab(id)));
+
+export const openTabs = () => snapshot();
+
+export const previewTabs = (tabs: readonly OpenTab[]) => {
   persisting = false;
   write(tabs);
 };

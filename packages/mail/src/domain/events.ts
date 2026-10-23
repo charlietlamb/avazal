@@ -39,6 +39,10 @@ export const MailEvent = Schema.Union(
     threadId: Schema.String,
     action: ThreadAction,
   }),
+  Schema.TaggedStruct("mailbox.imported", {
+    accountId: MailAccountId,
+    count: Schema.Number,
+  }),
   Schema.TaggedStruct("mailbox.status_changed", {
     accountId: MailAccountId,
     status: MailAccountStatus,

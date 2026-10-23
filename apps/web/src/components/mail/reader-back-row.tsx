@@ -1,7 +1,9 @@
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { MailLink } from "@/components/mail/mail-link";
 import type { MailTarget } from "@/mail/mail-navigation";
+import { useMailRoute } from "@/mail/mail-route";
 import type { ReaderPosition } from "@/mail/reader-position";
+import { forgetTab } from "@/mail/use-thread-tabs";
 
 const BACK: MailTarget = { thread: undefined };
 
@@ -12,6 +14,7 @@ export function ReaderBackRow({
   readonly label: string;
   readonly position: ReaderPosition | null;
 }) {
+  const { threadId } = useMailRoute();
   return (
     <div
       className="mb-3.5 -ml-2 flex h-7 shrink-0 items-center"
@@ -22,6 +25,11 @@ export function ReaderBackRow({
         aria-label={`Back to ${label}`}
         className="flex h-6.5 items-center gap-1.5 rounded-sm pr-2 pl-1.5 outline-none hover:bg-alpha-4 focus-visible:ring-2 focus-visible:ring-ring/40"
         go={BACK}
+        onClick={() => {
+          if (threadId !== null) {
+            forgetTab(threadId);
+          }
+        }}
       >
         <ArrowLeftIcon className="size-3.5 text-icon" />
         <span className="font-medium text-ink-muted text-label leading-4">
