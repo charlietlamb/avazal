@@ -1,0 +1,190 @@
+export function CalendarArt() {
+  return (
+    <svg
+      aria-hidden="true"
+      fill="none"
+      height="96"
+      viewBox="0 0 132 96"
+      width="132"
+    >
+      <path
+        className="fill-art-left stroke-art-line"
+        d="M16.9 56.6L69.6 87.0L69.6 81.8L16.9 51.4Z"
+        strokeLinejoin="round"
+        strokeWidth={1.25}
+      />
+      <path
+        className="fill-art-right stroke-art-line"
+        d="M115.7 60.4L69.6 87.0L69.6 81.8L115.7 55.2Z"
+        strokeLinejoin="round"
+        strokeWidth={1.25}
+      />
+      <path
+        className="fill-art-face stroke-art-line"
+        d="M63.0 24.8L115.7 55.2L69.6 81.8L16.9 51.4Z"
+        strokeLinejoin="round"
+        strokeWidth={1.25}
+      />
+      <path
+        className="stroke-art-line"
+        d="M52.7 30.7L105.4 61.1"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={1.25}
+      />
+      <path
+        className="fill-art-cell stroke-art-soft"
+        d="M53.1 35.7L61.4 40.5L54.6 44.5L46.2 39.7Z"
+        strokeLinejoin="round"
+        strokeWidth={1}
+      />
+      <path
+        className="fill-art-cell stroke-art-soft"
+        d="M64.9 42.5L73.2 47.3L66.3 51.3L58.0 46.5Z"
+        strokeLinejoin="round"
+        strokeWidth={1}
+      />
+      <path
+        className="fill-art-cell stroke-art-soft"
+        d="M76.7 49.3L85.0 54.1L78.1 58.1L69.8 53.3Z"
+        strokeLinejoin="round"
+        strokeWidth={1}
+      />
+      <path
+        className="fill-art-cell stroke-art-soft"
+        d="M88.4 56.1L96.7 60.9L89.8 64.8L81.5 60.1Z"
+        strokeLinejoin="round"
+        strokeWidth={1}
+      />
+      <path
+        className="fill-art-cell stroke-art-soft"
+        d="M42.8 41.7L51.1 46.5L44.2 50.4L35.9 45.6Z"
+        strokeLinejoin="round"
+        strokeWidth={1}
+      />
+      <path
+        className="fill-art-cell stroke-art-soft"
+        d="M54.6 48.5L62.9 53.3L56.0 57.2L47.7 52.4Z"
+        strokeLinejoin="round"
+        strokeWidth={1}
+      />
+      <path
+        className="fill-art-accent stroke-art-accent-line"
+        d="M66.3 55.3L74.6 60.1L67.7 64.0L59.4 59.2Z"
+        strokeLinejoin="round"
+        strokeWidth={1}
+      />
+      <path
+        className="fill-art-cell stroke-art-soft"
+        d="M78.1 62.0L86.4 66.8L79.5 70.8L71.2 66.0Z"
+        strokeLinejoin="round"
+        strokeWidth={1}
+      />
+      <path
+        className="fill-art-cell stroke-art-soft"
+        d="M32.4 47.6L40.8 52.4L33.9 56.4L25.6 51.6Z"
+        strokeLinejoin="round"
+        strokeWidth={1}
+      />
+      <path
+        className="fill-art-cell stroke-art-soft"
+        d="M44.2 54.4L52.5 59.2L45.6 63.2L37.3 58.4Z"
+        strokeLinejoin="round"
+        strokeWidth={1}
+      />
+      <path
+        className="fill-art-cell stroke-art-soft"
+        d="M56.0 61.2L64.3 66.0L57.4 70.0L49.1 65.2Z"
+        strokeLinejoin="round"
+        strokeWidth={1}
+      />
+      <path
+        className="fill-art-cell stroke-art-soft"
+        d="M67.7 68.0L76.1 72.8L69.2 76.8L60.9 72.0Z"
+        strokeLinejoin="round"
+        strokeWidth={1}
+      />
+      <path
+        className="stroke-art-line"
+        d="M70.2 35.8v-9a2.4 2.4 0 0 1 4.8 0v3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={1.25}
+      />
+      <path
+        className="stroke-art-line"
+        d="M98.2 52.0v-9a2.4 2.4 0 0 1 4.8 0v3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={1.25}
+      />
+    </svg>
+  );
+}
+
+export function InboxArt() {
+  return (
+    <svg
+      aria-hidden="true"
+      fill="none"
+      height="96"
+      viewBox="0 0 132 96"
+      width="132"
+    >
+      <path
+        className="fill-art-left stroke-art-soft"
+        d="M64.0 46.9L107.6 72.1L107.6 62.2L64.0 37.0Z"
+        strokeLinejoin="round"
+        strokeWidth={1}
+      />
+      <path
+        className="fill-art-right stroke-art-soft"
+        d="M64.0 46.9L28.1 67.6L28.1 57.7L64.0 37.0Z"
+        strokeLinejoin="round"
+        strokeWidth={1}
+      />
+      <path
+        className="fill-art-well stroke-art-soft"
+        d="M64.0 46.9L107.6 72.1L71.8 92.8L28.1 67.6Z"
+        strokeLinejoin="round"
+        strokeWidth={1}
+      />
+      <path
+        className="fill-art-shadow"
+        d="M64.4 57.5L92.4 73.7L72.2 85.4L44.1 69.2Z"
+      />
+      <path
+        className="fill-art-left stroke-art-line"
+        d="M20.4 71.2L71.8 100.9L71.8 87.4L20.4 57.7Z"
+        strokeLinejoin="round"
+        strokeWidth={1.25}
+      />
+      <path
+        className="fill-art-right stroke-art-line"
+        d="M115.4 75.7L71.8 100.9L71.8 87.4L115.4 62.2Z"
+        strokeLinejoin="round"
+        strokeWidth={1.25}
+      />
+      <path
+        className="fill-art-face stroke-art-line"
+        d="M64.0 32.5L115.4 62.2L71.8 87.4L20.4 57.7ZM64.0 37.0L107.6 62.2L71.8 82.9L28.1 57.7Z"
+        fillRule="evenodd"
+        strokeLinejoin="round"
+        strokeWidth={1.25}
+      />
+      <path
+        className="fill-art-face stroke-art-line"
+        d="M64.4 30.5L92.4 46.7L72.2 58.4L44.1 42.2Z"
+        strokeLinejoin="round"
+        strokeWidth={1.25}
+      />
+      <path
+        className="stroke-art-line"
+        d="M64.4 30.5L66.0 43.1M44.1 42.2L66.0 43.1"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={1.25}
+      />
+    </svg>
+  );
+}

@@ -26,8 +26,9 @@ function Pill({
     <MailLink
       aria-current={active ? "page" : undefined}
       className={cn(
-        "flex h-6 items-center gap-1.5 rounded-sm px-2 font-medium text-xs leading-4 outline-none hover:bg-alpha-4 focus-visible:ring-2 focus-visible:ring-ring/30",
-        active && "bg-selected hover:bg-selected"
+        "flex h-6.5 items-center gap-1.5 rounded-md bg-tab px-2.5 font-medium text-xs leading-4 outline-none transition-surface hover:bg-alpha-8 focus-visible:ring-2 focus-visible:ring-ring/30",
+        active &&
+          "bg-tab-active shadow-panel ring-1 ring-tab-edge ring-inset hover:bg-tab-active"
       )}
       data-design="pill"
       go={go}
@@ -59,7 +60,7 @@ export function FilterPills({
     <nav
       aria-label="Filters"
       className={cn(
-        "mx-1.5 flex h-10 shrink-0 items-center gap-0.5 px-1.5",
+        "mx-1.5 flex h-10 shrink-0 items-center gap-1.5 px-1.5",
         counts === undefined && "invisible"
       )}
       data-design="pills"

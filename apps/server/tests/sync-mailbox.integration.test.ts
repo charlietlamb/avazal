@@ -91,6 +91,7 @@ it.live(WorkerHarness, 60_000)("WorkerLive syncs a mailbox", (it) => {
           ])
         ).toEqual([
           ["mailbox.status_changed", "Backfilling"],
+          ["mailbox.imported", undefined],
           ["message.ready", undefined],
           ["message.ready", undefined],
           ["mailbox.status_changed", "Live"],
@@ -102,7 +103,9 @@ it.live(WorkerHarness, 60_000)("WorkerLive syncs a mailbox", (it) => {
         expect((synced?.payload as { messageId: string }).messageId).toBe(
           (ready?.payload as { messageId: string }).messageId
         );
-        expect(afterDelivery.map((row) => row.seq)).toEqual([1, 2, 3, 4, 5, 6]);
+        expect(afterDelivery.map((row) => row.seq)).toEqual([
+          1, 2, 3, 4, 5, 6, 7,
+        ]);
       })
   );
 

@@ -47,7 +47,8 @@ export function ThreadListPane({
   const page = inbox.status === "ready" ? inbox.page : countsPage;
   return (
     <section className="flex min-w-0 flex-1 flex-col">
-      {isTabView(view) || isLabelView(view) ? (
+      {(isTabView(view) || isLabelView(view)) &&
+      page?.mailboxes.length !== 0 ? (
         <FilterPills page={page} view={view} />
       ) : null}
       <div

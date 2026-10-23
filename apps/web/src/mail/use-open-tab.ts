@@ -1,0 +1,38 @@
+import { useNavigate } from "@tanstack/react-router";
+import { use, useCallback } from "react";
+import { MailHomeContext } from "@/components/mail/mail-link";
+import { type MailTarget, patchSearch } from "@/mail/mail-navigation";
+import { sectionTarget } from "@/mail/section-tabs";
+import { isSectionTab, type OpenTab } from "@/mail/thread-tabs";
+
+const INBOX: MailTarget = { tab: "all" };
+
+const targetOf = (tab: OpenTab | null): MailTarget => {
+  if (tab === null) {
+    return INBOX;
+  }
+  if (!isSectionTab(tab)) {
+    return { thread: tab.id };
+  }
+  return tab.id === "calendar" ? INBOX : sectionTarget(tab.id);
+};
+
+export function useOpenTab() {
+  const navigate = useNavigate();
+  const home = use(MailHomeContext);
+  return useCallback(
+    (tab: OpenTab | null) => {
+      if (tab !== null && isSectionTab(tab) && tab.id === "calendar") {
+        navigate({ to: "/calendar" });
+        return;
+      }
+      const target = targetOf(tab);
+      if (home === ".") {
+        navigate({ to: ".", search: patchSearch(target) });
+        return;
+      }
+      navigate({ to: "/", search: patchSearch(target)({}) });
+    },
+    [navigate, home]
+  );
+}

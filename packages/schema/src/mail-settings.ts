@@ -1,4 +1,9 @@
-import { HttpApiEndpoint, HttpApiGroup } from "@effect/platform";
+import {
+  HttpApiEndpoint,
+  HttpApiError,
+  HttpApiGroup,
+  HttpApiSchema,
+} from "@effect/platform";
 import { Schema } from "effect";
 import { Capability, GrantState } from "./deliverability";
 import { Authentication } from "./mail";
@@ -35,6 +40,12 @@ export class MailSettingsApi extends HttpApiGroup.make("mailSettings")
     HttpApiEndpoint.get("mailboxes", "/v1/mail/mailboxes").addSuccess(
       Schema.Array(ConnectedMailbox)
     )
+  )
+  .add(
+    HttpApiEndpoint.post("reimport", "/v1/mail/mailboxes/:mailboxId/reimport")
+      .setPath(Schema.Struct({ mailboxId: Schema.String }))
+      .addSuccess(HttpApiSchema.NoContent)
+      .addError(HttpApiError.NotFound)
   )
   .add(
     HttpApiEndpoint.get("senders", "/v1/mail/senders").addSuccess(

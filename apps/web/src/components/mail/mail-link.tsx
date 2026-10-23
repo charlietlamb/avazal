@@ -10,6 +10,8 @@ import {
 import { type MailTarget, patchSearch } from "@/mail/mail-navigation";
 import { prefetchTarget } from "@/mail/mail-prefetch";
 
+const EXACT_MATCH = { explicitUndefined: true } as const;
+
 export const MailHomeContext = createContext<"." | "/">(".");
 
 export function MailLink({
@@ -24,6 +26,7 @@ export function MailLink({
   const prefetch = () => prefetchTarget(queryClient, go);
   return (
     <Link
+      activeOptions={EXACT_MATCH}
       onFocus={(event: FocusEvent<HTMLAnchorElement>) => {
         prefetch();
         onFocus?.(event);

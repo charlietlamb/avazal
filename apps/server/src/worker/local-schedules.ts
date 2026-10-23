@@ -1,7 +1,7 @@
 import { CalendarJobs } from "@avazal/calendar/calendar-jobs";
 import type { Transient } from "@avazal/google-sync/errors";
 import { MailJobs } from "@avazal/mail/mail-jobs";
-import { Config, Effect, Layer, Schedule } from "effect";
+import { Config, Duration, Effect, Layer, Schedule } from "effect";
 
 export const LocalSchedulesLive = Layer.scopedDiscard(
   Effect.gen(function* () {
@@ -11,6 +11,9 @@ export const LocalSchedulesLive = Layer.scopedDiscard(
     if (!enabled) {
       return;
     }
+    const sweepSeconds = yield* Config.integer("MAIL_LOCAL_SWEEP_SECONDS").pipe(
+      Config.withDefault(30)
+    );
     const mail = yield* MailJobs;
     const calendar = yield* CalendarJobs;
     const every = (
@@ -21,7 +24,7 @@ export const LocalSchedulesLive = Layer.scopedDiscard(
         enqueue.pipe(Effect.ignoreLogged, Effect.repeat(interval))
       );
     yield* every(
-      Schedule.spaced("5 minutes"),
+      Schedule.spaced(Duration.seconds(sweepSeconds)),
       mail.enqueue({ _tag: "SweepStale" })
     );
     yield* every(

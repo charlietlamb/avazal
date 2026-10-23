@@ -3,9 +3,11 @@ import type { InboxMailbox } from "@avazal/schema/mail";
 export type SyncTone = "quiet" | "progress" | "warning" | "error";
 
 export interface SyncStatus {
+  readonly detail?: string;
   readonly href?: "/settings/sending-health";
   readonly label: string;
   readonly needsReconnect: boolean;
+  readonly progress?: number;
   readonly tone: SyncTone;
 }
 
@@ -19,11 +21,15 @@ const whenStatus =
   (mailbox) =>
     mailbox.status === status ? result : null;
 
+const COUNT = new Intl.NumberFormat("en-US");
+
 const importing: Rule = ({ status, sorting }) => {
   if (sorting && sorting.total > 0) {
     return {
-      label: `Importing · ${sorting.sorted} of ${sorting.total} sorted`,
+      label: "Sorting",
+      detail: `${COUNT.format(sorting.sorted)} / ${COUNT.format(sorting.total)}`,
       needsReconnect: false,
+      progress: sorting.sorted / sorting.total,
       tone: "progress",
     };
   }

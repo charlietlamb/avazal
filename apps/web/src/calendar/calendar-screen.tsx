@@ -1,11 +1,8 @@
 import type { InboxPage } from "@avazal/schema/mail";
 import { browserTimeZone } from "@avazal/schema/zoned-time";
-import { EmptyState } from "@avazal/ui/components/empty-state";
 import { SidebarProvider } from "@avazal/ui/components/ui/sidebar-provider";
-import { buttonVariants } from "@avazal/ui/lib/button-variants";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
-import type { CSSProperties } from "react";
+import { useLayoutEffect } from "react";
 import { CalendarBody } from "@/calendar/calendar-body";
 import { CalendarHeader, type CalendarPlace } from "@/calendar/calendar-header";
 import { localToday } from "@/calendar/calendar-layout";
@@ -14,16 +11,17 @@ import {
   calendarsQuery,
 } from "@/calendar/calendar-queries";
 import { daysWindow, rangeDays } from "@/calendar/calendar-range";
+import { ConnectCalendar } from "@/calendar/connect-calendar";
 import { MailHomeContext } from "@/components/mail/mail-link";
 import { MailSidebar } from "@/components/mail/mail-sidebar";
 import { MailUiProvider } from "@/components/mail/mail-ui-provider";
 import type { SidebarUserInfo } from "@/components/mail/sidebar-user";
 import { SettingsCommands } from "@/components/settings/settings-commands";
 import { AppPanel } from "@/components/shell/app-panel";
+import { APP_SIDEBAR_STYLE } from "@/components/shell/app-sidebar-style";
 import { AppTabBar } from "@/components/shell/app-tab-bar";
-
-const SIDEBAR_STYLE = { "--sidebar-width": "260px" } as CSSProperties;
-const CONNECT_LINK = buttonVariants({ variant: "line", size: "mail" });
+import { HomeTab } from "@/components/shell/home-tab";
+import { rememberSection } from "@/mail/use-thread-tabs";
 
 export interface CalendarScreenProps extends CalendarPlace {
   readonly now: Date;
@@ -46,12 +44,13 @@ export function CalendarScreen({
   const window = daysWindow(days, timeZone);
   const calendars = useQuery(calendarsQuery());
   const events = useQuery(calendarEventsQuery(window));
+  useLayoutEffect(() => rememberSection("calendar"), []);
   return (
     <MailHomeContext value="/">
       <MailUiProvider>
         <SidebarProvider
           className="h-svh min-h-0 bg-background text-xs"
-          style={SIDEBAR_STYLE}
+          style={APP_SIDEBAR_STYLE}
         >
           <SettingsCommands>
             <MailSidebar
@@ -61,7 +60,14 @@ export function CalendarScreen({
               user={user}
               view={null}
             />
-            <AppPanel bar={<AppTabBar activeId={null} />}>
+            <AppPanel
+              bar={
+                <AppTabBar
+                  activeId="calendar"
+                  home={<HomeTab active={false} view={null} />}
+                />
+              }
+            >
               <main className="flex min-h-0 min-w-0 flex-1 flex-col">
                 <CalendarHeader
                   date={date}
@@ -71,17 +77,7 @@ export function CalendarScreen({
                   window={window}
                 />
                 {calendars.data?.length === 0 ? (
-                  <div className="flex flex-1 items-center justify-center p-8">
-                    <EmptyState
-                      action={
-                        <Link className={CONNECT_LINK} to="/settings/mailboxes">
-                          Open mailboxes
-                        </Link>
-                      }
-                      description="Grant calendar access to a mailbox to see your week here."
-                      title="Google Calendar isn't connected"
-                    />
-                  </div>
+                  <ConnectCalendar />
                 ) : (
                   <CalendarBody
                     date={date}

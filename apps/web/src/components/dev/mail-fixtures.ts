@@ -35,12 +35,15 @@ const DETAILS: readonly ThreadDetail[] = [
   ...OTHER,
 ];
 
-const mailbox = (status: string): InboxMailbox => ({
+const mailbox = (
+  status: string,
+  sorting: InboxMailbox["sorting"] = null
+): InboxMailbox => ({
   id: ACCOUNT_ID,
   email: "charlie@avazal.com",
   status,
   statusReason: null,
-  sorting: null,
+  sorting,
 });
 
 const SETS: Partial<Record<FixtureState, readonly ThreadDetail[]>> = {
@@ -149,6 +152,22 @@ export const fixtureInbox = (
           [mailbox("Live")],
           []
         ),
+      };
+    case "importing":
+      return {
+        status: "ready",
+        pending: false,
+        page: pageFor(view, listed(edits).slice(0, 3), [
+          mailbox("Backfilling"),
+        ]),
+      };
+    case "sorting":
+      return {
+        status: "ready",
+        pending: false,
+        page: pageFor(view, listed(edits, "default"), [
+          mailbox("Backfilling", { sorted: 1240, total: 2000 }),
+        ]),
       };
     case "reconnect":
       return {

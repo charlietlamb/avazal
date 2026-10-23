@@ -1,16 +1,20 @@
 import { Button } from "@avazal/ui/components/button";
+import { ConnectState } from "@/components/shell/connect-state";
+import { InboxArt } from "@/components/shell/empty-art";
 import { useMailActions } from "@/mail/mail-actions";
 
 export function ConnectPrompt() {
   const { connect } = useMailActions();
   return (
-    <div className="flex flex-col items-start gap-3 px-3 py-2.5">
-      <p className="text-ink-faint text-label leading-4.5">
-        Connect Gmail to see your inbox.
-      </p>
-      <Button onClick={connect} size="mail-sm" variant="brand">
-        Connect Gmail
-      </Button>
-    </div>
+    <ConnectState
+      action={
+        <Button onClick={connect} size="mail" variant="brand">
+          Connect Gmail
+        </Button>
+      }
+      art={<InboxArt />}
+      description="Connect Gmail and Avazal sorts what needs a reply, drafts responses in your voice and keeps every thread in sync."
+      title="Inbox"
+    />
   );
 }

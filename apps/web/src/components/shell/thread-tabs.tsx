@@ -9,6 +9,7 @@ import {
 } from "react";
 import { ContactAvatar } from "@/components/mail/contact-avatar";
 import { CloseIcon, ComposeIcon, PlusIcon } from "@/components/mail/nav-icons";
+import { SectionTab } from "@/components/shell/section-tab";
 import { TabOverflowMenu } from "@/components/shell/tab-overflow-menu";
 import {
   ACTIVE_TAB,
@@ -18,7 +19,9 @@ import {
 } from "@/components/shell/tab-styles";
 import { ThreadTab } from "@/components/shell/thread-tab";
 import { useMailNavigate } from "@/mail/mail-navigation";
+import { isSectionTab } from "@/mail/thread-tabs";
 import { useContactPhotos } from "@/mail/use-contact-photos";
+import { useOpenTab } from "@/mail/use-open-tab";
 import { useRunCommand } from "@/mail/use-run-command";
 import { forgetTab, useThreadTabs } from "@/mail/use-thread-tabs";
 
@@ -149,15 +152,27 @@ export function ThreadTabs({
   const [frozen, setFrozen] = useState<number | null>(null);
   const count = tabs.length + (composing ? 1 : 0) + (send === null ? 0 : 1);
   const edges = useScrollEdges(strip, count);
-  useRevealActive(strip, activeId, count);
+  const shown = composing ? "compose" : (send?.subject ?? activeId);
+  useRevealActive(strip, shown, count);
   const photos = useContactPhotos();
   const navigate = useMailNavigate();
+  const openTab = useOpenTab();
   const run = useRunCommand();
   const close = (id: string) => {
+    const closing = tabs.find((tab) => tab.id === id);
     const next = forgetTab(id);
-    if (id === activeId) {
-      navigate({ thread: next ?? undefined });
+    if (id !== activeId || closing === undefined) {
+      return;
     }
+    if (next !== null) {
+      openTab(next);
+      return;
+    }
+    if (isSectionTab(closing)) {
+      openTab(null);
+      return;
+    }
+    navigate({ thread: undefined });
   };
   const closeFromTab = (id: string, event: MouseEvent<HTMLElement>) => {
     if (event.detail > 0 || event.button === 1) {
@@ -184,22 +199,31 @@ export function ThreadTabs({
           }}
           ref={strip}
         >
-          {composing ? <ComposeTab /> : null}
+          {tabs.map((tab) =>
+            isSectionTab(tab) ? (
+              <SectionTab
+                active={tab.id === activeId}
+                key={tab.id}
+                onClose={(event) => closeFromTab(tab.id, event)}
+                section={tab.id}
+              />
+            ) : (
+              <ThreadTab
+                active={tab.id === activeId}
+                key={tab.id}
+                onClose={(event) => closeFromTab(tab.id, event)}
+                photo={photos.get(tab.fromEmail.toLowerCase()) ?? null}
+                style={
+                  frozen === null
+                    ? undefined
+                    : { width: frozen, minWidth: frozen, flexShrink: 0 }
+                }
+                tab={tab}
+              />
+            )
+          )}
           {send === null ? null : <SendTab send={send} />}
-          {tabs.map((tab) => (
-            <ThreadTab
-              active={tab.id === activeId}
-              key={tab.id}
-              onClose={(event) => closeFromTab(tab.id, event)}
-              photo={photos.get(tab.fromEmail.toLowerCase()) ?? null}
-              style={
-                frozen === null
-                  ? undefined
-                  : { width: frozen, minWidth: frozen, flexShrink: 0 }
-              }
-              tab={tab}
-            />
-          ))}
+          {composing ? <ComposeTab /> : null}
         </ul>
       ) : null}
       {overflowing ? (

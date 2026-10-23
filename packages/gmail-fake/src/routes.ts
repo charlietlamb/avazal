@@ -51,6 +51,7 @@ export interface FakeState {
   readonly calendar: CalendarState;
   readonly consent: ConsentState;
   readonly failures: FakeFailure[];
+  latencyMs: number;
   readonly logRequests: boolean;
   readonly mailbox: Mailbox;
   readonly people: PeopleState;

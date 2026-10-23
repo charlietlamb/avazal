@@ -20,10 +20,12 @@ function MailboxesCard({
   mailboxes,
   onConnect,
   onDisconnect,
+  onReimport,
 }: {
   readonly mailboxes: readonly ConnectedMailbox[];
   readonly onConnect: () => void;
   readonly onDisconnect: (mailbox: ConnectedMailbox) => Promise<unknown>;
+  readonly onReimport: (mailbox: ConnectedMailbox) => Promise<unknown>;
 }) {
   return (
     <SettingsCard title="Mailboxes" trailing={`${mailboxes.length} connected`}>
@@ -33,6 +35,7 @@ function MailboxesCard({
           mailbox={mailbox}
           onDisconnect={() => onDisconnect(mailbox)}
           onReconnect={onConnect}
+          onReimport={() => onReimport(mailbox)}
         />
       ))}
     </SettingsCard>
@@ -46,7 +49,7 @@ const PLACEHOLDER = [PLACEHOLDER_MAILBOX];
 export function MailboxesSection() {
   const mailboxes = useQuery(mailboxesQuery);
   const health = useQuery(sendingHealthQuery);
-  const { connect, disconnect } = useMailboxActions();
+  const { connect, disconnect, reimport } = useMailboxActions();
   useConnectResult();
   return (
     <SettingsSection
@@ -67,6 +70,7 @@ export function MailboxesSection() {
             mailboxes={PLACEHOLDER}
             onConnect={NOOP}
             onDisconnect={RESOLVED}
+            onReimport={RESOLVED}
           />
         }
         query={{
@@ -95,6 +99,7 @@ export function MailboxesSection() {
                   ? disconnect(mailbox.connection)
                   : Promise.resolve()
               }
+              onReimport={(mailbox) => reimport(mailbox.id)}
             />
           )
         }

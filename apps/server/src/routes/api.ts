@@ -64,7 +64,7 @@ import {
 import { confirmMeeting, draftHolds, placeHolds } from "./scheduling/holds";
 import { suggestSlots } from "./scheduling/suggest";
 import { billingAccount } from "./settings/billing";
-import { listMailboxes, listSenders } from "./settings/mail";
+import { listMailboxes, listSenders, reimportMailbox } from "./settings/mail";
 import {
   organizationSettings,
   refreshBrand,
@@ -160,7 +160,10 @@ const MailSettingsLive = HttpApiBuilder.group(
   AvazalApi,
   "mailSettings",
   (handlers) =>
-    handlers.handle("mailboxes", listMailboxes).handle("senders", listSenders)
+    handlers
+      .handle("mailboxes", listMailboxes)
+      .handle("reimport", reimportMailbox)
+      .handle("senders", listSenders)
 );
 
 const SendingHealthLive = HttpApiBuilder.group(

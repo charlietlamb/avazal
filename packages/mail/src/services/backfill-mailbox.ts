@@ -1,8 +1,9 @@
-import { Clock, Duration, Effect } from "effect";
+import { Clock, Duration, Effect, Option } from "effect";
 import type { BackfillPhase } from "../domain/jobs";
 import {
   MailProvider,
   type PageRequest,
+  type Priority,
   type ProviderMessage,
 } from "../ports/mail-provider";
 import { ReadyMessages } from "../ports/ready-messages";
@@ -18,6 +19,7 @@ import { newIdsFor } from "./sync-deps";
 
 const BACKFILL_WINDOW = Duration.days(30);
 const PAGE_SIZE = 100;
+const FIRST_PAGE_SIZE = 25;
 
 export interface BackfillRequest {
   readonly afterSeconds?: number | undefined;
@@ -33,7 +35,8 @@ const isInbound = (header: ProviderMessage) =>
 const importInbound = (
   account: AccountSyncState,
   headers: readonly ProviderMessage[],
-  stored: readonly StoredMessageRef[]
+  stored: readonly StoredMessageRef[],
+  lane: Priority
 ) =>
   Effect.gen(function* () {
     const idOf = new Map(stored.map((ref) => [ref.providerMessageId, ref.id]));
@@ -48,7 +51,7 @@ const importInbound = (
     yield* notifyReady(
       account.accountId,
       inbound.flatMap((header) => idOf.get(header.providerMessageId) ?? []),
-      "backfill"
+      lane
     );
   });
 
@@ -77,25 +80,31 @@ export const backfillPage = (
     const nowMillis = yield* Clock.currentTimeMillis;
     const now = new Date(nowMillis);
 
-    if (phase === "headers" && pageToken === undefined) {
-      yield* mailboxes.applySignal(accountId, { _tag: "BackfillStarted" }, now);
-      yield* store.initCursor(
-        accountId,
-        (yield* mailbox.profile()).cursor,
-        now
-      );
-      yield* jobs.enqueue({ _tag: "RenewWatch", accountId });
-    }
-
+    const firstPage = phase === "headers" && pageToken === undefined;
     const afterSeconds =
       requestedAfter ??
       Math.floor((nowMillis - Duration.toMillis(BACKFILL_WINDOW)) / 1000);
-    const page = yield* mailbox.listPage({
+    const listing = mailbox.listPage({
       after: new Date(afterSeconds * 1000),
-      pageSize: PAGE_SIZE,
+      pageSize: firstPage ? FIRST_PAGE_SIZE : PAGE_SIZE,
       ...(pageToken ? { pageToken } : {}),
       ...PHASE_FILTERS[phase],
     });
+
+    if (firstPage) {
+      yield* mailboxes.applySignal(accountId, { _tag: "BackfillStarted" }, now);
+    }
+    const [page, profile] = yield* Effect.all(
+      [
+        listing,
+        firstPage ? Effect.asSome(mailbox.profile()) : Effect.succeedNone,
+      ],
+      { concurrency: "unbounded" }
+    );
+    if (Option.isSome(profile)) {
+      yield* store.initCursor(accountId, profile.value.cursor, now);
+      yield* jobs.enqueue({ _tag: "RenewWatch", accountId });
+    }
 
     if (phase === "sentBodies") {
       const missing = yield* store.withoutBodies(
@@ -107,12 +116,25 @@ export const backfillPage = (
       const headers = yield* mailbox.fetchMessages(page.providerMessageIds);
       const stored = yield* store.applyChanges(
         account,
-        { headers, deleted: [], cursor: undefined, synced: "none" },
+        { headers, deleted: [], cursor: undefined, synced: "imported" },
         yield* newIdsFor(headers),
         now
       );
-      yield* importInbound(account, headers, stored);
+      yield* importInbound(
+        account,
+        headers,
+        stored,
+        firstPage ? "realtime" : "backfill"
+      );
     }
+
+    yield* Effect.logInfo("backfill page stored").pipe(
+      Effect.annotateLogs({
+        accountId,
+        messages: page.providerMessageIds.length,
+        more: page.nextPageToken !== undefined,
+      })
+    );
 
     if (page.nextPageToken !== undefined) {
       yield* store.setBackfill(

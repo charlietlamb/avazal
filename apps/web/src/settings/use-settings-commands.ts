@@ -1,10 +1,13 @@
 import { useSidebar } from "@avazal/ui/components/ui/sidebar-provider";
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useToggleTheme } from "@/lib/use-toggle-theme";
 import type { CommandId } from "@/mail/keymap";
 import { type MailTarget, patchSearch } from "@/mail/mail-navigation";
 import { SCHEDULED_VIEW } from "@/mail/mail-view";
+import { stepTab } from "@/mail/thread-tabs";
 import { useMailUiDispatch } from "@/mail/use-mail-ui";
+import { useOpenTab } from "@/mail/use-open-tab";
+import { openTabs } from "@/mail/use-thread-tabs";
 
 const INBOX_TARGETS: Partial<Record<CommandId, MailTarget>> = {
   "compose.open": { compose: "new" },
@@ -21,7 +24,20 @@ export function useSettingsCommands(): (id: CommandId) => void {
   const dispatch = useMailUiDispatch();
   const { toggleSidebar } = useSidebar();
   const { toggle: toggleTheme } = useToggleTheme();
+  const openTab = useOpenTab();
+  const onCalendar = useRouterState({
+    select: (state) => state.location.pathname === "/calendar",
+  });
   const close = () => dispatch({ type: "overlay", overlay: "none" });
+  const switchTab = (delta: 1 | -1) => {
+    if (!onCalendar) {
+      return;
+    }
+    const next = stepTab(openTabs(), "calendar", delta);
+    if (next !== undefined) {
+      openTab(next);
+    }
+  };
   const local: Partial<Record<CommandId, () => void>> = {
     "help.toggle": () => dispatch({ type: "toggleOverlay", overlay: "help" }),
     "menu.toggle": () => dispatch({ type: "toggleOverlay", overlay: "menu" }),
@@ -29,6 +45,8 @@ export function useSettingsCommands(): (id: CommandId) => void {
     "menu.close": close,
     "sidebar.toggle": toggleSidebar,
     "theme.toggle": toggleTheme,
+    "tab.next": () => switchTab(1),
+    "tab.prev": () => switchTab(-1),
   };
   return (id) => {
     const target = INBOX_TARGETS[id];

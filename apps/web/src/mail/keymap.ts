@@ -65,7 +65,7 @@ const KEYMAP = {
   },
   "thread.close": {
     keys: "escape",
-    label: "Back to list",
+    label: "Close tab",
     group: "Navigate",
     when: (context) => reading(context) && !context.typing,
   },
@@ -84,6 +84,18 @@ const KEYMAP = {
   "thread.prev": {
     keys: "k",
     label: "Previous thread",
+    group: "Navigate",
+    when: idle,
+  },
+  "tab.next": {
+    keys: "l",
+    label: "Next tab",
+    group: "Navigate",
+    when: idle,
+  },
+  "tab.prev": {
+    keys: "h",
+    label: "Previous tab",
     group: "Navigate",
     when: idle,
   },

@@ -15,12 +15,16 @@ import {
   MENU_SEPARATOR,
 } from "@/components/mail/floating-menu";
 import { ChevronIcon, CloseIcon } from "@/components/mail/nav-icons";
+import { SECTIONS } from "@/components/shell/section-tab";
 import { senderName } from "@/mail/addresses";
-import { useMailNavigate } from "@/mail/mail-navigation";
-import type { ThreadTab } from "@/mail/thread-tabs";
+import { isSectionTab, type OpenTab } from "@/mail/thread-tabs";
 import { useContactPhotos } from "@/mail/use-contact-photos";
 import { useMailUiDispatch, useMailUiSelect } from "@/mail/use-mail-ui";
+import { useOpenTab } from "@/mail/use-open-tab";
 import { keepOnlyTab } from "@/mail/use-thread-tabs";
+
+const tabTitle = (tab: OpenTab) =>
+  isSectionTab(tab) ? SECTIONS[tab.id].label : tab.subject || "(no subject)";
 
 export function TabOverflowMenu({
   activeId,
@@ -29,9 +33,9 @@ export function TabOverflowMenu({
 }: {
   readonly activeId: string | null;
   readonly onClose: (id: string) => void;
-  readonly tabs: readonly ThreadTab[];
+  readonly tabs: readonly OpenTab[];
 }) {
-  const navigate = useMailNavigate();
+  const openTab = useOpenTab();
   const photos = useContactPhotos();
   const open = useMailUiSelect((state) => state.overlay === "tabs");
   const dispatch = useMailUiDispatch();
@@ -66,20 +70,26 @@ export function TabOverflowMenu({
                 tab.id === activeId && "text-ink"
               )}
               key={tab.id}
-              onClick={() => navigate({ thread: tab.id })}
+              onClick={() => openTab(tab)}
             >
-              <ContactAvatar
-                className="rounded-xs"
-                email={tab.fromEmail}
-                image={photos.get(tab.fromEmail.toLowerCase()) ?? null}
-                name={senderName(tab.from, tab.fromEmail)}
-                size="xs"
-              />
+              {isSectionTab(tab) ? (
+                <span className="flex size-4 shrink-0 items-center justify-center text-icon">
+                  {SECTIONS[tab.id].icon}
+                </span>
+              ) : (
+                <ContactAvatar
+                  className="rounded-xs"
+                  email={tab.fromEmail}
+                  image={photos.get(tab.fromEmail.toLowerCase()) ?? null}
+                  name={senderName(tab.from, tab.fromEmail)}
+                  size="xs"
+                />
+              )}
               <span className="flex-1 truncate" dir="auto">
-                {tab.subject || "(no subject)"}
+                {tabTitle(tab)}
               </span>
               <button
-                aria-label={`Close ${tab.subject || "tab"}`}
+                aria-label={`Close ${tabTitle(tab)}`}
                 className="relative hidden size-2.5 shrink-0 items-center justify-center text-ink-faint after:absolute after:-inset-1 hover:text-ink-muted group-data-highlighted/item:flex"
                 onClick={(event) => {
                   event.stopPropagation();

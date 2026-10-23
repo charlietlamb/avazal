@@ -1,3 +1,4 @@
+import type { InboxPage } from "@avazal/schema/mail";
 import type { ComposeDraftId } from "@avazal/schema/mail-ai";
 import {
   type QueryClient,
@@ -22,6 +23,13 @@ const MISSING_INLINE: ErrorMeta = { inlineErrors: ["NotFound"] };
 const SENDERS_STALE_MS = 5 * 60_000;
 const MAIL_STALE_MS = 30_000;
 const HOLDS_POLL_MS = 30_000;
+const IMPORT_POLL_MS = 2000;
+const IMPORTING = new Set(["Connecting", "Backfilling"]);
+
+const importing = (page: InboxPage | undefined) =>
+  page?.mailboxes.some(
+    (mailbox) => IMPORTING.has(mailbox.status) || mailbox.sorting !== null
+  ) ?? false;
 
 const MAIL_KEY = ["mail"] as const;
 const LABELS_KEY = ["labels"] as const;
@@ -36,6 +44,8 @@ export const inboxQuery = (view: MailView) =>
     queryKey: [...INBOX_KEY, view],
     queryFn: () => fetchInboxPage(view, inboxLimit(view)),
     staleTime: MAIL_STALE_MS,
+    refetchInterval: (query) =>
+      importing(query.state.data) ? IMPORT_POLL_MS : false,
   });
 
 export const threadQuery = (threadId: string | null) =>

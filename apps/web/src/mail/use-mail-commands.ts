@@ -13,11 +13,15 @@ import { useMailRoute } from "@/mail/mail-route";
 import { SCHEDULED_VIEW } from "@/mail/mail-view";
 import type { OpenIntent } from "@/mail/read-marker";
 import { revealRow } from "@/mail/reveal-row";
+import { sectionOf } from "@/mail/section-tabs";
 import { focused, step, successor } from "@/mail/thread-navigation";
+import { stepTab } from "@/mail/thread-tabs";
 import { useDoneToast } from "@/mail/use-done-toast";
 import { useForwardMessage } from "@/mail/use-forward-message";
 import { useDraftEditor, useMailUiStore } from "@/mail/use-mail-ui";
+import { useOpenTab } from "@/mail/use-open-tab";
 import { useReaderCommands } from "@/mail/use-reader-commands";
+import { forgetTab, openTabs, replaceTabOnOpen } from "@/mail/use-thread-tabs";
 
 export function useMailCommands({
   detail,
@@ -40,6 +44,7 @@ export function useMailCommands({
   const forward = useForwardMessage();
   const readerCommands = useReaderCommands();
   const doneWithUndo = useDoneToast();
+  const openTab = useOpenTab();
   const { compose, threadId } = route;
 
   const point = (id: string | null) => {
@@ -65,6 +70,7 @@ export function useMailCommands({
   const move = (delta: 1 | -1) => {
     const next = step(entries, threadId ?? cursor(), delta);
     if (threadId) {
+      replaceTabOnOpen(threadId, next);
       open(next, "skim");
       return;
     }
@@ -74,6 +80,18 @@ export function useMailCommands({
   const go = (target: MailTarget) => {
     dispatch({ type: "cursor", id: null });
     navigate(target);
+  };
+
+  const switchTab = (delta: 1 | -1) => {
+    const next = stepTab(openTabs(), threadId ?? sectionOf(route.view), delta);
+    if (next === undefined) {
+      return;
+    }
+    if (next === null && sectionOf(route.view) === null) {
+      navigate({ thread: undefined });
+      return;
+    }
+    openTab(next);
   };
 
   const target = () => {
@@ -95,6 +113,7 @@ export function useMailCommands({
     if (threadId === null) {
       return;
     }
+    replaceTabOnOpen(threadId, next);
     dispatch({ type: "opening", id: next, intent: "skim" });
     const entry = entries.find((candidate) => candidate.id === next);
     navigate(entry?.target ?? { thread: undefined });
@@ -139,6 +158,9 @@ export function useMailCommands({
     "menu.toggle": () => dispatch({ type: "toggleOverlay", overlay: "menu" }),
     "help.toggle": () => dispatch({ type: "toggleOverlay", overlay: "help" }),
     "thread.close": () => {
+      if (threadId !== null) {
+        forgetTab(threadId);
+      }
       point(threadId);
       dispatch({ type: "opening", id: null, intent: "skim" });
       navigate({ thread: undefined });
@@ -153,6 +175,8 @@ export function useMailCommands({
     },
     "thread.next": () => move(1),
     "thread.prev": () => move(-1),
+    "tab.next": () => switchTab(1),
+    "tab.prev": () => switchTab(-1),
     "thread.open": () => open(focused(entries, cursor()), "explicit"),
     "go.inbox": () => go({ tab: "needs_reply" }),
     "go.waiting": () => go({ tab: "waiting" }),

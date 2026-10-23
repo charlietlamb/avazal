@@ -3,6 +3,8 @@ export const FIXTURE_STATES = [
   "no-labels",
   "empty",
   "disconnected",
+  "importing",
+  "sorting",
   "reconnect",
   "loading",
   "error",

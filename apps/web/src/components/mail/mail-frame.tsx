@@ -3,6 +3,7 @@ import type { OutboxId } from "@avazal/schema/outbox";
 import type { ScheduledSend } from "@avazal/schema/outbox-api";
 import { PanelToaster } from "@avazal/ui/components/sonner";
 import { useQueryClient } from "@tanstack/react-query";
+import { useLayoutEffect } from "react";
 import { ComposePane } from "@/components/mail/compose-pane";
 import { MailSidebar } from "@/components/mail/mail-sidebar";
 import { ReaderPane } from "@/components/mail/reader-pane";
@@ -19,7 +20,9 @@ import { inboxQuery } from "@/mail/mail-queries";
 import type { ComposeTarget } from "@/mail/mail-search";
 import type { InboxState, ThreadState } from "@/mail/mail-state";
 import { type MailView, viewLabel, viewTitle } from "@/mail/mail-view";
+import { sectionOf } from "@/mail/section-tabs";
 import { useRememberThread } from "@/mail/use-remember-thread";
+import { rememberSection } from "@/mail/use-thread-tabs";
 
 const ALL_VIEW = { tab: "all" } as const;
 
@@ -64,6 +67,13 @@ export function MailFrame({
   const label = viewLabel(view, page?.labels ?? []);
   const readerOpen = compose !== null || threadId !== null || sendId !== null;
   useRememberThread(openRow(thread) ?? null);
+  const section = sectionOf(view);
+  useLayoutEffect(() => {
+    if (section !== null) {
+      rememberSection(section);
+    }
+  }, [section]);
+  const activeId = readerOpen ? threadId : section;
   const openSend = scheduled?.find((send) => send.id === sendId) ?? null;
   return (
     <>
@@ -71,7 +81,7 @@ export function MailFrame({
       <AppPanel
         bar={
           <AppTabBar
-            activeId={threadId}
+            activeId={activeId}
             composing={compose !== null}
             end={
               <>
@@ -94,7 +104,9 @@ export function MailFrame({
                 </div>
               </>
             }
-            home={<HomeTab active={!readerOpen} view={view} />}
+            home={
+              <HomeTab active={!readerOpen && section === null} view={view} />
+            }
             more={
               thread.status === "ready" ? (
                 <ThreadMoreMenu

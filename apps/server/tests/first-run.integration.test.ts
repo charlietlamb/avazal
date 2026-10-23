@@ -33,6 +33,8 @@ const API = "http://127.0.0.1:3003";
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
 const FIRST_ROW_BUDGET_MS = 10_000;
+const NEWEST_ROWS_BUDGET_MS = 2000;
+const GMAIL_LATENCY = "200 millis";
 
 const answers = (request: {
   readonly questions: Readonly<Record<string, unknown>>;
@@ -268,6 +270,53 @@ it.live(harness(quick), 90_000)("first-run import", (it) => {
         ).toBe(10);
         expect(settled.threads.some((row) => row.sorting === true)).toBe(false);
         expect(drafted.map((row) => row.subject).sort()).toEqual(["Ask 0"]);
+      }).pipe(Effect.scoped)
+  );
+});
+
+const newest = makeJevMemory(answers, "1 second");
+
+it.live(harness(newest), 90_000)("first-run newest mail", (it) => {
+  it.effect(
+    "shows the newest mail in All from SSE hints before bodies or sorting finish",
+    () =>
+      Effect.gen(function* () {
+        newest.reset();
+        yield* seedMailbox({ ask: 0, fyi: 120, old: 0, automated: 0 });
+        yield* (yield* GmailFake).setLatency(GMAIL_LATENCY);
+        const fetch = yield* makeFetch;
+        const signedUp = yield* signUpWithSession("first-newest");
+        const cookie = signedUp.jar.header();
+        const stream = yield* Effect.promise(() =>
+          Promise.resolve(
+            fetch(new Request(`${API}/v1/mail/events`, { headers: { cookie } }))
+          )
+        );
+        const started = Date.now();
+        yield* linkGmail("first-newest", signedUp);
+        const reader = (stream.body as ReadableStream<Uint8Array>).getReader();
+        const decoder = new TextDecoder();
+        const firstRows = Effect.gen(function* () {
+          for (;;) {
+            const chunk = yield* Effect.promise(() => reader.read());
+            if (chunk.done) {
+              return null;
+            }
+            if (!decoder.decode(chunk.value).includes("data: ")) {
+              continue;
+            }
+            const page = yield* inboxPage(cookie, "all");
+            if (page.threads.length > 0) {
+              return { page, elapsed: Date.now() - started };
+            }
+          }
+        });
+        const first = yield* firstRows.pipe(Effect.timeout("10 seconds"));
+        yield* Effect.promise(() => reader.cancel());
+
+        expect(first?.elapsed).toBeLessThan(NEWEST_ROWS_BUDGET_MS);
+        expect(first?.page.threads[0]?.subject).toBe("FYI 0");
+        expect(first?.page.mailboxes[0]?.status).toBe("Backfilling");
       }).pipe(Effect.scoped)
   );
 });

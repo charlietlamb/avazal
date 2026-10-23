@@ -13,6 +13,14 @@ const mailbox = (
 });
 
 describe("syncStatus", () => {
+  test("shows sorted counts and progress while sorting", () => {
+    const status = syncStatus([
+      mailbox("Backfilling", { sorted: 1240, total: 2000 }),
+    ]);
+    expect(status?.detail).toBe("1,240 / 2,000");
+    expect(status?.progress).toBe(0.62);
+  });
+
   test("a healthy or missing mailbox shows nothing", () => {
     expect([syncStatus([mailbox("Live")]), syncStatus([])]).toEqual([
       null,
@@ -48,8 +56,8 @@ describe("syncStatus", () => {
       syncStatus([mailbox("Backfilling", { sorted: 0, total: 0 })])?.label,
       syncStatus([mailbox("Degraded", { sorted: 1, total: 300 })])?.label,
     ]).toEqual([
-      "Importing · 120 of 300 sorted",
-      "Importing · 299 of 300 sorted",
+      "Sorting",
+      "Sorting",
       "Importing the last 30 days",
       "Sync delayed",
     ]);
