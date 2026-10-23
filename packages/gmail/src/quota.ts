@@ -56,9 +56,9 @@ export const GmailQuotaLive = Layer.scoped(
       interval: "1 minute",
       algorithm: "token-bucket",
     });
-    const userUnitsPerSecond = yield* Config.integer(
-      "GMAIL_USER_UNITS_PER_SECOND"
-    ).pipe(Config.withDefault(200));
+    const userUnitsPerMinute = yield* Config.integer(
+      "GMAIL_USER_UNITS_PER_MINUTE"
+    ).pipe(Config.withDefault(6000));
     const scope = yield* Effect.scope;
     const users = yield* SynchronizedRef.make(
       new Map<string, RateLimiter.RateLimiter>()
@@ -69,8 +69,8 @@ export const GmailQuotaLive = Layer.scoped(
         return existing
           ? Effect.succeed([existing, limiters] as const)
           : RateLimiter.make({
-              limit: userUnitsPerSecond,
-              interval: "1 second",
+              limit: userUnitsPerMinute,
+              interval: "1 minute",
               algorithm: "token-bucket",
             }).pipe(
               Scope.extend(scope),
@@ -93,7 +93,7 @@ export const GmailQuotaLive = Layer.scoped(
             )
           ).pipe(RateLimiter.withCost(cost));
           const userLimited = perUser(projectLimited).pipe(
-            RateLimiter.withCost(Math.min(cost, userUnitsPerSecond))
+            RateLimiter.withCost(Math.min(cost, userUnitsPerMinute))
           );
           return priority === "backfill"
             ? backfill(userLimited).pipe(RateLimiter.withCost(cost))
