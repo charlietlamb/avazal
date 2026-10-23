@@ -68,6 +68,19 @@ export const failureFor = (
       return yield* new NotFound();
     }
     if (isRateLimit(status, body)) {
+      yield* Effect.logWarning("gmail rate limited").pipe(
+        Effect.annotateLogs({
+          status,
+          detail: decodeError(body).pipe(
+            Option.map(({ error }) =>
+              [error.message, ...error.errors.map((entry) => entry.reason)]
+                .filter(Boolean)
+                .join(" | ")
+            ),
+            Option.getOrElse(() => body.slice(0, 200))
+          ),
+        })
+      );
       return yield* new RateLimited({
         retryAfter: yield* retryAfter(body, retryAfterHeader),
       });
