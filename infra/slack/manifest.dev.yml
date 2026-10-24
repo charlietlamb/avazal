@@ -1,0 +1,38 @@
+display_information:
+  name: Avazal Dev
+  description: Avazal development app for Slack sync and parity testing.
+  background_color: "#0a0a0b"
+features:
+  bot_user:
+    display_name: Avazal Dev
+    always_online: false
+oauth_config:
+  scopes:
+    user:
+      - channels:history
+      - groups:history
+      - im:history
+      - mpim:history
+      - channels:read
+      - groups:read
+      - im:read
+      - mpim:read
+      - channels:write
+      - groups:write
+      - im:write
+      - mpim:write
+      - chat:write
+      - reactions:read
+      - reactions:write
+      - users:read
+      - users:read.email
+      - users.profile:read
+      - team:read
+      - emoji:read
+      - files:read
+    bot:
+      - chat:write
+settings:
+  org_deploy_enabled: false
+  socket_mode_enabled: false
+  token_rotation_enabled: false
