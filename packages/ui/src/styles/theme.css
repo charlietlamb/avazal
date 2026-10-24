@@ -199,6 +199,10 @@
   --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
+@utility avatar-edge {
+  box-shadow: var(--avatar-edge);
+}
+
 @utility border-thin {
   border-style: solid;
   border-width: 0.5px;
@@ -304,6 +308,8 @@
   --avatar-pink: #ce7492;
   --avatar-teal: #3e8e7e;
   --avatar-ink: #ffffff;
+  --avatar-edge:
+    inset 0 0 0 1px rgb(15 23 42 / 8%), inset 0 1px 0 rgb(255 255 255 / 18%);
   --chip: rgb(15 23 42 / 5%);
   --edge: rgb(15 23 42 / 12%);
   --chip-ai: rgb(18 0 255 / 7%);
@@ -435,13 +441,15 @@
   --avatar-amber-foreground: #e9c7a6;
   --avatar-blue: #2b3646;
   --avatar-blue-foreground: #afc4e4;
-  --avatar-rose: #b44d45;
-  --avatar-cobalt: #4471d0;
-  --avatar-leaf: #5aab6b;
-  --avatar-gold: #e0a033;
-  --avatar-pink: #ce7492;
-  --avatar-teal: #3e8e7e;
-  --avatar-ink: #ffffff;
+  --avatar-rose: #7a3a36;
+  --avatar-cobalt: #35518c;
+  --avatar-leaf: #42754e;
+  --avatar-gold: #966e2b;
+  --avatar-pink: #8a5366;
+  --avatar-teal: #31635a;
+  --avatar-ink: rgb(255 255 255 / 92%);
+  --avatar-edge:
+    inset 0 0 0 1px rgb(255 255 255 / 8%), inset 0 1px 0 rgb(255 255 255 / 10%);
   --chip: rgb(255 255 255 / 6%);
   --edge: rgb(255 255 255 / 18%);
   --chip-ai: rgb(110 123 255 / 12%);
