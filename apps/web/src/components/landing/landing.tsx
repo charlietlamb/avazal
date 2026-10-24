@@ -1,14 +1,11 @@
 import { Dither } from "@avazal/ui/components/ui/dither";
+import { buttonVariants } from "@avazal/ui/lib/button-variants";
 import { LANDING_DITHER } from "@avazal/ui/lib/dither-presets";
-import { cn } from "@avazal/ui/lib/utils";
 import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
 import { UseTestOrgButton } from "@/components/auth/use-test-org-button";
 import { LandingNav } from "@/components/landing/landing-nav";
-import { BRAND_CTA } from "@/lib/link-classes";
+import { REQUEST_ACCESS_URL } from "@/lib/request-access";
 import { useSignInResult } from "@/lib/use-sign-in-result";
-
-const DEMO =
-  "aspect-[16/10] w-full max-w-280 shrink-0 overflow-hidden rounded-panel bg-sidebar shadow-showcase";
 
 export function Landing() {
   useSignInResult();
@@ -16,36 +13,30 @@ export function Landing() {
     <main className="relative isolate flex h-svh flex-col items-center overflow-hidden bg-background px-6 text-foreground">
       <Dither className="h-full" preset={LANDING_DITHER} />
       <LandingNav />
-      <section className="flex w-full max-w-280 flex-col items-start gap-5 pt-32 lg:pt-41">
-        <h1 className="font-light text-display leading-13 tracking-display lg:text-display-lg lg:leading-16">
-          Agentic email
+      <section className="flex w-full max-w-280 flex-1 flex-col items-start justify-center gap-5.5 pb-16">
+        <h1 className="font-display font-medium text-display-sm tracking-display-xl sm:text-display lg:text-display-xl">
+          The operating system <br className="hidden sm:block" />
+          for engineering teams
         </h1>
-        <p className="max-w-140 font-light text-lead text-muted-foreground leading-6.5">
-          Connect Gmail and Avazal sorts what comes in, drafts replies in your
-          own voice and follows up on threads. Nothing sends until you approve
-          it.
+        <p className="max-w-130 text-base text-muted-foreground">
+          One brain across your mail, Slack and calendar. It notices what's
+          owed, tells the right person and drafts the next step.
         </p>
-        <div className="pt-1.5">
-          <GoogleSignInButton className={cn(BRAND_CTA, "h-10 px-4")} />
+        <div className="flex flex-wrap items-center gap-2.5 pt-1.5">
+          <a
+            className={buttonVariants({ variant: "brand", size: "lg" })}
+            href={REQUEST_ACCESS_URL}
+            rel="noopener"
+            target="_blank"
+          >
+            Request access
+          </a>
+          <GoogleSignInButton
+            className={buttonVariants({ variant: "outline", size: "lg" })}
+          />
         </div>
         {import.meta.env.DEV ? <UseTestOrgButton /> : null}
       </section>
-      <div className={cn(DEMO, "mt-12 lg:mt-14")}>
-        <img
-          alt="The Avazal inbox with a drafted reply ready to send"
-          className="size-full object-cover object-top-left dark:hidden"
-          height={1800}
-          src="/landing/inbox-light.webp"
-          width={2880}
-        />
-        <img
-          alt="The Avazal inbox with a drafted reply ready to send"
-          className="hidden size-full object-cover object-top-left dark:block"
-          height={1800}
-          src="/landing/inbox-dark.webp"
-          width={2880}
-        />
-      </div>
     </main>
   );
 }

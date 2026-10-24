@@ -1,8 +1,7 @@
 import { Wordmark } from "@avazal/ui/components/wordmark";
 import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
-import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
-import { BRAND_CTA, FADE_LINK } from "@/lib/link-classes";
+import { FADE_LINK } from "@/lib/link-classes";
 
 export function LandingNav() {
   return (
@@ -24,7 +23,6 @@ export function LandingNav() {
           >
             Terms
           </Link>
-          <GoogleSignInButton className={cn(BRAND_CTA, "h-8.5 px-3.5")} />
         </nav>
       </div>
     </header>

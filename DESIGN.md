@@ -97,7 +97,7 @@ In-flow content such as rows, lists and empty states never has a shadow. Control
 
 ## Type scale
 
-Geist for sans, Geist Mono for mono (`--font-sans`, `--font-mono`).
+Geist for sans, Geist Mono for mono (`--font-sans`, `--font-mono`). Inter (`font-display`) is only for the landing page headline.
 
 Every size is a `--text-*` token in `theme.css`, paired with its default line height. App code never uses `text-[13px]`, `leading-[18px]`, `font-[450]` or `tracking-[-0.01em]`. Line heights off the token default use the spacing scale (`leading-4`, `leading-4.5`).
 
@@ -115,9 +115,9 @@ Every size is a `--text-*` token in `theme.css`, paired with its default line he
 | `text-xl` | 20 / 28 |
 | `text-subject` | 22 / 28 |
 | `text-heading` | 23 / 28 |
-| `text-display-sm`, `text-display`, `text-display-lg` | 40 / 44, 48 / 52, 60 / 64 |
+| `text-display-sm`, `text-display`, `text-display-lg`, `text-display-xl` | 40 / 44, 48 / 52, 60 / 64, 72 / 74 |
 
-Weights `font-book` (450) and `font-strong` (560). Tracking `tracking-control` (-0.01em), `tracking-heading` (-0.02em), `tracking-display-sm` (-0.04em) and `tracking-display` (-0.045em). New tokens are also listed in `cn`'s merge config (`packages/ui/src/lib/utils.ts`), or `cn` drops or keeps the wrong class.
+Weights `font-book` (450) and `font-strong` (560). Tracking `tracking-control` (-0.01em), `tracking-heading` (-0.02em), `tracking-display-sm` (-0.04em), `tracking-display` (-0.045em) and `tracking-display-xl` (-0.06em). New tokens are also listed in `cn`'s merge config (`packages/ui/src/lib/utils.ts`), or `cn` drops or keeps the wrong class.
 
 | Role | Size / line height | Weight | Color | Where |
 |---|---|---|---|---|
