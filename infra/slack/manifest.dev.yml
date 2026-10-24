@@ -32,7 +32,13 @@ oauth_config:
       - files:read
     bot:
       - chat:write
+      - chat:write.customize
+      - channels:join
+      - channels:read
+      - channels:history
 settings:
+  interactivity:
+    is_enabled: true
   org_deploy_enabled: false
-  socket_mode_enabled: false
+  socket_mode_enabled: true
   token_rotation_enabled: false

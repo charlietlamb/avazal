@@ -1,0 +1,391 @@
+# Chat: implementation spec
+
+Team chat in Avazal, Slack first, built so Microsoft Teams (or any chat app) is a second adapter, not a rewrite. This doc is the build spec for Layer 1 of `avazal-wrap.md` (official app + our realtime hub). Live sync (Layer 2) is out of scope. Feature coverage per Slack API stays in `slack-parity.md`; message shapes in `slack-message-schema.md`; parity tooling and Chrome scenarios in `slack-validation.md`. Where this doc and `slack-v1.md` differ, this doc wins (see "Changes from slack-v1").
+
+Worktree: `core-chat`, branch `feat/chat`, DB `avazal_chat`, server `:3013`, web `:3015` (`.env.local`).
+
+## 0. Changes from slack-v1
+
+| slack-v1 | This spec | Why |
+|---|---|---|
+| `slack_*` tables, `packages/slack-sync`, `/v1/slack/*` | `chat_*` tables, `packages/chat` + `packages/chat-sync`, `/v1/chat/*` | One domain model; Slack is an adapter |
+| `SlackChange` | `ChatChange` (same members, provider-neutral fields) | Teams maps into the same changes |
+| Socket Mode not used | Socket Mode in local dev only; Events API HTTP in prod | Dev app manifest already has `socket_mode_enabled: true`; no tunnel needed |
+| Natural keys for every Slack object | Minted ids for workspace, account, conversation; natural keys below them | Short routes (`/v1/chat/conversations/:conversationId`), one-column FKs, ids stay provider-neutral |
+| `ts` text with Slack format check | `external_id` text + `sent_at` timestamptz | Teams ids are not ts; Slack `ts` converts to `sent_at` exactly (µs) |
+| `/v1/slack/events` | `/v1/chat/events` (SSE) + `/v1/realtime/*` (POST) | Section 1 of avazal-wrap |
+
+## 1. Packages
+
+Dependency direction: `schema` ← `chat` ← `slack` / `teams` ← `chat-sync` ← `apps/server`. Adapters never import each other. Nothing outside an adapter knows a Slack field name.
+
+| Package | Owns | Key files |
+|---|---|---|
+| `packages/schema/src/chat.ts`, `chat-api.ts` | Wire-visible domain Schemas and the `HttpApiGroup`s. Web and server both import these. Types derive from Schemas, no hand-written interfaces | `chat.ts` (ids, `Workspace`, `Conversation`, `Member`, `ChatMessage`, `RichText`, `Attachment`, `Reaction`, `ChatFile`, `ReadCursor`, `Presence`, `Typing`, `ChatHint`), `chat-api.ts` (`ChatWorkspacesApi`, `ChatReadApi`, `ChatWriteApi`, `ChatPeopleApi`, `ChatEventsApi`, `RealtimeApi`, `ChatWebhooksApi`) |
+| `packages/chat` | Server-only domain: changes, jobs, provider port, repositories, provider-neutral services | `domain/changes.ts` (`ChatChange`), `domain/jobs.ts` (`ChatJob`), `domain/capabilities.ts`, `domain/errors.ts`, `ports/chat-provider.ts`, `repositories/{chat-store,chat-reads,chat-accounts,chat-events,presence,deliveries,rate-budgets}.ts`, `services/{connect-chat,chat-hints,realtime,presence-merge,routed-chat-provider,sandbox-provider,chat-deletion}.ts` |
+| `packages/slack` | Slack Web API client, Slack wire Schemas, rate tiers, Slack → domain mapping, signature check, Socket Mode, OAuth helpers. Implements `ChatProvider` | `wire.ts` (`call(method, params, schema)`: envelope, cursor paging, errors), `tiers.ts` (method → tier, unlisted override for history/replies), `budget.ts`, `schemas/{message,blocks,rich-text,attachments,file,conversation,user,team,events}.ts`, `mapping/{to-changes,from-history,rich-text,mrkdwn,subtypes,to-blocks}.ts`, `signature.ts`, `socket-mode.ts`, `oauth.ts`, `scopes.ts`, `slack-provider.ts` |
+| `packages/slack-fake` | In-memory Slack over HTTP, like `gmail-fake`: `/api/:method`, `/oauth/v2/authorize` consent, `oauth.v2.access`, signed event delivery to our webhook, a control port (seed, 429, revoke, uninstall) | `slack-fake.ts`, `routes.ts`, `consent.ts`, `workspace-state.ts`, `events.ts`, `fixtures/` (captured by `slack:capture`, scrubbed) |
+| `packages/chat-sync` | The engine: ingest jobs, backfill recent-first, reconcile, read-state refresh, presence poll, sweep. Uses the `SyncResource` runner and `RateLimited`/`AuthRevoked`/`Transient` from `@avazal/google-sync` unchanged | `services/{chat-sync,ingest,backfill,reconcile,refresh-reads,poll-presence,sweep}.ts`, `services/chat-jobs.ts` |
+| `packages/teams` (later) | Microsoft Graph client and mapping into the same `ChatChange`s | Same shape as `packages/slack` |
+
+Renaming `google-sync` to `packages/sync` is out of scope; chat imports it as is.
+
+### 1a. Domain model (`@avazal/schema/chat`)
+
+| Schema | Fields | Notes |
+|---|---|---|
+| `ChatProviderId` | `"slack" \| "teams" \| "sandbox"` | `sandbox` is the dev provider (section 7) |
+| `ChatWorkspaceId`, `ChatAccountId`, `ConversationId` | `TemplateLiteral("chws_"\|"chac_"\|"chcv_", String)` + `brand` | Minted with `makeBrandedId`; prefixes added to `packages/ids/src/prefixes.ts` |
+| `ExternalId` | branded `String` | Provider's own id (`T…`, `C…`, `U…`, `F…`, Slack `ts`) |
+| `Workspace` | `id`, `provider`, `externalId`, `name`, `domain`, `iconUrl`, `plan` (`free`\|`paid`\|null), `status` (`connecting`\|`live`\|`disconnected`), `statusReason`, `capabilities` | One per (organization, provider, external team) |
+| `Conversation` | `id`, `workspaceId`, `externalId`, `kind` (`channel`\|`private`\|`dm`\|`group`\|`self`), `name`, `topic`, `purpose`, `dmMemberId`, `shared` (`none`\|`external`\|`pending`), `archived`, `readOnly`, `postingRestricted`, `threadsRestricted`, `tabs`, `huddle` (live call or null), `latestMessageAt` | `self` is the DM with your own member id |
+| `Member` | `workspaceId`, `externalId`, `orgExternalId`, `kind` (`person`\|`bot`\|`app`\|`system`), `name`, `displayName`, `title`, `email`, `avatarUrl`, `timeZone`, `pronouns`, `fields`, `status` (`emoji`, `text`, `expiresAt`), `deleted`, `guest` | `system` covers `USLACK`/`USLACKBOT` |
+| `RichText` | `blocks: Array<Section \| List \| Quote \| Code>`; inlines: `Text{text, style}`, `Link`, `MemberMention`, `ConversationMention`, `GroupMention`, `Broadcast{range}`, `Emoji{name, skinTone}`, `Date{at, format, fallback}` | One renderer on the web. Slack `rich_text` maps ~1:1; mrkdwn is parsed into it on the server; Teams HTML maps into it |
+| `Attachment` | `Unfurl{url, title, text, imageUrl, service}`, `MessageShare{conversationId, messageId, preview}`, `Card{title, text, fields, imageUrl, color}`, `ProviderBlocks{provider, payload}` | `ProviderBlocks` carries raw Block Kit (or Adaptive Card) for the per-provider app-content renderer; actions always link out unless the app is ours |
+| `ChatMessage` | `conversationId`, `id` (ExternalId), `sentAt`, `author` (`Member` ref or app `{appId, name, iconUrl}`), `kind` (`message`\|`me`\|`system`\|`app`), `system` (`joined`\|`left`\|`renamed`\|`topic`\|`purpose`\|`pinned`\|`huddle`\|`archived`\|`converted`\|`posting`\|`unknown`, with payload), `content: RichText`, `attachments`, `files`, `reactions: Array<{emoji, count, memberIds}>`, `thread: {rootId, replyCount, replyMemberIds, latestReplyAt, broadcast, locked, following}`, `editedAt`, `deletedAt`, `restricted` (`plan`\|`ekm`\|null) | Deleted = tombstone with empty content |
+| `ReadCursor` | `conversationId`, `messageId`, `at`, `threadRootId?` | Thread cursors are Avazal-only for Slack |
+| `Presence` | `memberId`, `state` (`active`\|`away`\|`unknown`), `source` (`avazal`\|`provider`), `inCall`, `dndUntil`, `checkedAt` | Merge rule in section 5c |
+| `Typing` | `conversationId`, `threadRootId?`, `memberId`, `at` | Ephemeral, never stored |
+| `ChatHint` | `Changed{workspaceId, seq}`, `Presence{workspaceId, presences}`, `Typing{…}`, `Read{accountId, cursor}`, `Resync` | What SSE sends |
+
+### 1b. Changes and the adapter port (`packages/chat`)
+
+Every input becomes `ChatChange[]`; only `ChatStore.apply(workspaceId, changes)` writes chat tables (idempotency rules from `slack-v1.md` section 5 apply unchanged: delete wins, edits only move forward by `editedAt`, reactions are row inserts/deletes, thread metadata and read cursors only move forward except explicit mark-unread).
+
+`ChatChange` = `MessageUpserted | MessageDeleted | ReactionAdded | ReactionRemoved | ReactionsReplaced | ConversationUpserted | ConversationRemoved | ConversationMembersSet | MembershipSet | ReadCursorSet | ThreadStateSet | MemberUpserted | OrgUpserted | EmojiChanged | FileUpserted | FileDeleted | PresenceSeen | WorkspaceRevoked`. All `Schema.TaggedStruct`.
+
+`ChatProvider` port (`ports/chat-provider.ts`), one implementation per adapter, routed by `workspace.provider` (`RoutedChatProvider`, same pattern as `RoutedMailProvider`):
+
+| Group | Methods | Errors |
+|---|---|---|
+| Identity | `capabilities`, `describeWorkspace(token)`, `revoke(token)` | `AuthRevoked`, `Transient`, `RateLimited` |
+| Read | `listConversations`, `conversationInfo`, `history(conv, {before, limit})`, `replies(conv, rootId)`, `listMembers`, `memberInfo`, `listEmoji`, `listUsergroups`, `fileStream(fileId, variant)` | same; each returns `ChatChange[]` + next cursor |
+| Write | `send(conv, {content, threadRootId, broadcast, sendAt, files})`, `edit`, `remove`, `react`, `unreact`, `pin`, `unpin`, `permalink`, `markRead(conv, messageId)`, `openDm(memberIds)`, `upload`, `setStatus`, `setDnd`, `setPresence` | plus `Rejected{reason}` (Slack permission errors shown inline) |
+| Ingest | `verify(request)`, `decode(raw) → {deliveryId, workspaceExternalId, changes, followUps}` | `InvalidSignature` |
+| Presence | `presence(memberIds)` | |
+
+`ChatCapabilities` (`domain/capabilities.ts`) is data the UI reads to hide or link out, so no `provider === "slack"` checks in the web:
+
+| Capability | Slack | Teams (expected, to verify) |
+|---|---|---|
+| `presence` | `poll-one` (`users.getPresence`, T3) | `poll-batch` (Graph `getPresencesByUserId`) or subscription |
+| `typing` | `avazal-only` | `avazal-only` |
+| `readState` | `write+poll` (`conversations.mark`, `last_read`) | `write+poll` (chat viewpoint, `markChatReadForUser`) |
+| `threadReadState` | `avazal-only` | n/a for chats, channel replies only |
+| `threads` | `all-conversations` | `channels-only` |
+| `customEmoji`, `scheduleSend`, `pins`, `bookmarks`, `canvases`, `lists`, `huddles` | yes | mostly no; link out |
+| `linkOut(target)` | `slack://` deep link + `app.slack.com` fallback | `msteams://` |
+
+Teams plugs in as `packages/teams` implementing `ChatProvider`, a `teams` `genericOAuth` provider (Microsoft identity, delegated scopes), `POST /webhooks/teams/notifications` (Graph change notifications with validation token and lifecycle events), and `packages/teams-fake`. No table, route or component changes beyond capability-driven ones. Graph details are from memory, not checked this session; verify before that work starts.
+
+## 2. Database (`packages/db/src/schema/chat/`)
+
+Rules, as in `schema/mail`: every table has `organization_id` and a `sameTenant` composite FK (`(parent_id, organization_id)` → parent `(id, organization_id)`, cascade), `instant()` timestamps, closed sets are `text` + check constraint using the Schema literal names, `jsonb` columns typed with `$type<>` from `@avazal/schema/chat`, counts derived by indexed queries. One migration per build step via `bun run db:generate`.
+
+| Table | Key | Columns | Indexes / constraints |
+|---|---|---|---|
+| `chat_workspaces` | `id` (`chws_`) | `organization_id`, `provider`, `external_id`, `enterprise_external_id`, `name`, `domain`, `icon_url`, `plan`, `status`, `status_reason`, `retention_days`, `created_at`, `updated_at` | unique (`organization_id`, `provider`, `external_id`); unique (`id`, `organization_id`); (`provider`, `external_id`) for event routing |
+| `chat_accounts` | `id` (`chac_`) | `organization_id`, `workspace_id`, `user_id`, `auth_account_id` (→ `account.id`, set null), `member_external_id`, `scope`, `status` (`active`\|`reauth`\|`revoked`), `permission_requested_at`, `created_at`, `updated_at` | unique (`workspace_id`, `user_id`); unique (`auth_account_id`); (`workspace_id`, `member_external_id`) |
+| `chat_orgs` | (`workspace_id`, `external_id`) | `organization_id`, `name`, `domain`, `icon_url`, `is_home`, `synced_at` | Slack Connect companies plus our own |
+| `chat_members` | (`workspace_id`, `external_id`) | `organization_id`, `org_external_id`, `kind`, `name`, `display_name`, `real_name`, `title`, `email`, `avatar_url`, `time_zone`, `pronouns`, `fields` jsonb, `status` jsonb, `is_deleted`, `is_guest`, `is_admin`, `synced_at` | (`workspace_id`, lower(`email`)) for contacts link; (`workspace_id`, lower(`display_name`)) for mention lookup |
+| `chat_usergroups` | (`workspace_id`, `external_id`) | `organization_id`, `handle`, `name`, `member_external_ids` text[], `synced_at` | Step 10 |
+| `chat_conversations` | `id` (`chcv_`) | `organization_id`, `workspace_id`, `external_id`, `kind`, `name`, `topic`, `purpose`, `dm_member_external_id`, `shared`, `is_archived`, `is_read_only`, `properties` jsonb (tabs, restrictions, huddle), `created_by`, `remote_created_at`, `latest_message_at`, `synced_at` | unique (`workspace_id`, `external_id`); (`workspace_id`, `latest_message_at` desc); unique (`id`, `organization_id`) |
+| `chat_conversation_members` | (`conversation_id`, `member_external_id`) | `organization_id`, `workspace_id` | Full member list for details (P2); filled lazily |
+| `chat_memberships` | (`account_id`, `conversation_id`) | `organization_id`, `workspace_id`, `last_read_message_id`, `last_read_at`, `muted`, `closed`, `joined_at`, `left_at` | Decides visibility; (`conversation_id`) |
+| `chat_messages` | (`conversation_id`, `external_id`) | `organization_id`, `workspace_id`, `sent_at`, `author_external_id`, `app_external_id`, `kind`, `system` jsonb, `content` jsonb (`RichText`), `attachments` jsonb, `plain_text`, `search` tsvector (generated from `plain_text`), `thread_root_id`, `is_broadcast`, `is_locked`, `reply_count`, `reply_member_ids` text[], `latest_reply_at`, `restricted`, `edited_at`, `deleted_at`, `synced_at` | (`conversation_id`, `sent_at` desc); (`conversation_id`, `thread_root_id`, `sent_at`) where `thread_root_id` not null; (`workspace_id`, `author_external_id`, `sent_at` desc); GIN (`search`) |
+| `chat_mentions` | (`conversation_id`, `message_id`, `target`) | `organization_id`, `workspace_id`, `sent_at`; `target` = member id, `group:<id>`, `here`, `channel`, `everyone` | (`workspace_id`, `target`, `sent_at` desc) for Activity |
+| `chat_reactions` | (`conversation_id`, `message_id`, `emoji`, `member_external_id`) | `organization_id`, `workspace_id`, `message_author_external_id` | (`workspace_id`, `message_author_external_id`) for Activity · Reactions |
+| `chat_files` | (`workspace_id`, `external_id`) | `organization_id`, `name`, `title`, `mime_type`, `file_type`, `mode` (`hosted`\|`snippet`\|`canvas`\|`list`\|`remote`\|`huddle_notes`), `size`, `url_private`, `thumb_url`, `width`, `height`, `access` (`ok`\|`check`), `deleted_at` | none |
+| `chat_message_files` | (`conversation_id`, `message_id`, `file_external_id`) | `organization_id`, `position` | none |
+| `chat_emoji` | (`workspace_id`, `name`) | `organization_id`, `url`, `alias_for` | none |
+| `chat_thread_states` | (`account_id`, `conversation_id`, `root_message_id`) | `organization_id`, `following`, `last_read_message_id`, `source` (`provider`\|`avazal`) | Threads view (V4), S2 Following |
+| `chat_presence` | (`workspace_id`, `member_external_id`) | `organization_id`, `avazal_seen_at`, `provider_state`, `provider_checked_at`, `in_call`, `dnd_until`, `watch_until` | (`workspace_id`, `watch_until`) for the poll scheduler |
+| `chat_sync_states` | (`workspace_id`, `resource`) | Same columns as `google_sync_states`; `resource` = `workspace` or `conversation:<chcv_…>` | `workspace` row holds `last_event_seq` and token streak |
+| `chat_events` | (`workspace_id`, `seq`) | `organization_id`, `conversation_id` (null = workspace-wide), `type`, `payload`, `created_at` | Feed; daily job drops rows older than 7 days |
+| `chat_deliveries` | (`provider`, `delivery_id`) | `received_at` | Retry dedupe; daily drop older than 25h (Slack delayed retries run 24h). Not org-scoped: dedupe happens before routing |
+| `chat_rate_budgets` | (`provider`, `workspace_external_id`, `bucket`) | `next_at` | Shared by all server instances and all orgs, because Slack limits per app per team |
+| Ours, added in their step | `chat_drafts` (account, conversation, thread root), `chat_later` (account, conversation, message, state, remind_at), `chat_preferences` (account, jsonb), `chat_sidebar_sections` | | Steps 11–12 |
+
+Derived reads (`repositories/chat-reads.ts`): unread = messages in a membership's conversation with `sent_at > last_read_at`, author ≠ me, not deleted, and (`thread_root_id` null, = own id, or `is_broadcast`). Mentions join `chat_mentions` on my member id, my groups, `here`/`channel`/`everyone`; every unread in `dm`/`group` counts. Activity = mentions + replies in threads I follow + reactions to my messages + DMs, newest first.
+
+Tenancy and visibility: two Avazal organizations connecting the same Slack team get separate `chat_workspaces` rows and separate copies; nothing is shared across organizations. Within one organization, a message row is visible to an account only through `chat_memberships`.
+
+Deletion:
+
+| Trigger | Action |
+|---|---|
+| `message_deleted` | Tombstone: `deleted_at`, empty `content`/`attachments`/`plain_text`; delete mentions, reactions, file links |
+| `file_deleted` | `deleted_at`, null URLs |
+| `channel_left` / `group_left` for an account | `left_at`; delete the conversation if no active account remains a member |
+| Disconnect, `tokens_revoked`, `invalid_auth` streak | Account `revoked`, memberships deleted, orphan conversations deleted; if no active account remains, delete the workspace (cascade) |
+| `app_uninstalled` | Delete the workspace row (cascade) |
+| Retention (`retention_days`; 90 days on free plan) | Daily job deletes older messages; history pages never insert beyond the window |
+| Better Auth account delete | `onUnlinking` hook runs the disconnect path |
+
+Each deletion logs a row count per table. `slack-validation.md` layer 3 "0 rows after disconnect" becomes a test over every `chat_*` table.
+
+## 3. Connection and auth
+
+| Item | Spec |
+|---|---|
+| Provider | `genericOAuth` provider `slack`, defined in new `packages/auth/src/chat-providers.ts`; `auth.ts` only spreads it into `config` (one line, see section 6c). `disableSignUp: true`, `pkce: true`, `encryptOAuthTokens` already on |
+| Authorize | `https://slack.com/oauth/v2/authorize`, `scopes: []`, `authorizationUrlParams: { user_scope, user_optional }` (Slack ignores `scope` for user tokens). URLs from `Config` (`SLACK_AUTHORIZATION_URL`, `SLACK_TOKEN_URL`, `SLACK_API_URL`) so `slack-fake` can stand in |
+| Token | Custom `getToken`: `oauth.v2.access` → `authed_user.access_token` (`xoxp`), `authed_user.scope`; no refresh (rotation off) |
+| Identity | Custom `getUserInfo`: `auth.test` + `users.info` with that token → `id = "<team>:<user>"` (unique per workspace, so one person can link several), `email`, `name`, `image` |
+| Link hook | `AccountHooks` dispatches by `providerId`: `gmail` → `ConnectMailbox` (today), `slack` → `ConnectChat`. The dispatcher moves to `apps/server/src/account-hooks-live.ts`; `mail-live.ts` provides it. `ConnectChat.onLinked` upserts `chat_workspaces` + `chat_accounts`, writes `ChatWorkspaceSync` and `ChatBackfill` jobs |
+| Token use | `Connections.accessToken({ providerId: "slack", accountId, userId })`, wrapped in `ChatTokens` like `MailTokens`. Never logged |
+| Bot token | Not used for user reads. Only our own app's messages and interactivity, and `infra/slack/sandbox-bot.ts` |
+| Desktop | No OAuth in the app window. After the desktop PR merges, the connect button goes through the link-ticket flow (`desktop.invoke("link")` → `/api/auth/desktop/link?ticket=…` → `oAuth2LinkAccount`) with `providerId: "slack"`. To verify with the desktop branch: the ticket endpoint takes a provider id |
+| Redirect | `${BETTER_AUTH_URL}/api/auth/oauth2/callback/slack`, listed in the manifests' `oauth_config.redirect_urls`. To verify: Slack accepts `http://localhost:3015`; if not, a Cloudflare tunnel (never Fly) |
+| Disconnect | `DELETE /v1/chat/accounts/:accountId` → `auth.revoke` → `unlinkAccount` → hook → deletion path |
+| Scope upgrades | New scopes per step (table below) set `permission_requested_at`; P12 shows "Allow new permissions", like mail |
+
+User scopes (dev manifest has the first block today):
+
+| Step | Required | Optional (`user_optional`) |
+|---|---|---|
+| 5 (connect, read, write) | `channels:history`, `groups:history`, `im:history`, `mpim:history`, `channels:read`, `groups:read`, `im:read`, `mpim:read`, `channels:write`, `groups:write`, `im:write`, `mpim:write`, `chat:write`, `reactions:read`, `reactions:write`, `users:read`, `users:read.email`, `users.profile:read`, `team:read`, `emoji:read` | `files:read` |
+| 9 (write extras) | `pins:read`, `pins:write`, `team.preferences:read` | `files:write` |
+| 10 (people, channels) | `usergroups:read`, `bookmarks:read`, `bookmarks:write`, `users.profile:write`, `users:write`, `dnd:read`, `dnd:write`, `team.billing:read` | `search:read`, `usergroups:write` |
+| 12 (secondary) | | `canvases:read`, `lists:read`, `lists:write` |
+
+Event subscriptions (on behalf of users): `message.channels|groups|im|mpim`, `reaction_added|removed`, `pin_added|removed`, `channel_created|rename|archive|unarchive|deleted|left|shared|unshared`, `group_rename|archive|unarchive|left|open|close`, `im_created|open|close`, `member_joined_channel`, `member_left_channel`, `file_shared|change|deleted`, `user_change`, `team_join`, `team_rename`, `team_domain_change`, `emoji_changed`, `subteam_created|updated|members_changed|self_added|self_removed`, `user_status_changed`, `user_huddle_changed`, `dnd_updated_user`, `tokens_revoked`, `app_uninstalled`, `app_rate_limited`. Delayed event retries on in the prod app.
+
+## 4. Ingest
+
+| | Local dev | Prod |
+|---|---|---|
+| Transport | Socket Mode: `apps.connections.open` with `SLACK_APP_TOKEN` (`xapp`), server-side WebSocket in a scoped fiber (`packages/slack/src/socket-mode.ts`, started by `apps/server/src/chat-live.ts` when `SLACK_SOCKET_MODE=true`). Ack each envelope by `envelope_id`. Reconnect on `disconnect` frames with backoff | Events API: `POST /webhooks/slack/events` and `POST /webhooks/slack/interactivity`, `infra/slack/manifest.yml` with `socket_mode_enabled: false` and request URLs |
+| Verify | Socket is authenticated by the app token | `X-Slack-Signature` = HMAC-SHA256 of `v0:{ts}:{raw body}` with `SLACK_SIGNING_SECRET`, timing-safe compare, reject `X-Slack-Request-Timestamp` older than 5 min. Read the raw body before decoding |
+| Both | Same `Ingest.receive(raw)`: `url_verification` answer; insert (`slack`, `event_id`) into `chat_deliveries`, drop on conflict; resolve `team_id` (+ `authorizations`) → workspace rows; enqueue `ChatIngest` with `groupId = chat:<workspaceId>`; return within 3s | |
+
+- **One socket per dev app.** Slack spreads events across all open Socket Mode connections of an app. Only one local server may hold the dev app's socket (`SLACK_SOCKET_MODE=true` in this worktree only); a second worktree needs its own dev app.
+- **Ordering.** SQS FIFO group per workspace, so `apply` never interleaves for one workspace.
+- **Retries.** `X-Slack-Retry-Num` deliveries dedupe on `event_id`. Delayed retries (hourly, 24h) dedupe the same way. `app_rate_limited` enqueues `ChatReconcile` for every active conversation.
+- **Fan-out.** One Slack event carries one authorization. Visibility is decided by `chat_memberships`, not by who Slack authorized. Fallback for unknown conversations: `conversations.info` with any active account's token.
+- **Own sends.** `chat.postMessage` result applies as `MessageUpserted` right away; the echo event is a no-op.
+- **Interactivity.** Only our app's messages act in place (S2 app approval). Payloads for other apps never reach us; their buttons link out.
+
+`ChatJob` (`packages/chat/src/domain/jobs.ts`), joined into `WorkerJob` in `apps/server/src/worker/worker-live.ts`:
+
+| Job | Does |
+|---|---|
+| `ChatIngest{workspaceId, provider, payload}` | `decode` → `apply` → follow-ups (e.g. `replies` for a reply whose root we lack) |
+| `ChatWorkspaceSync{workspaceId}` | `team.info`, `users.list`, `emoji.list`, `users.conversations` (with and without `exclude_muted`), `conversations.info` `last_read` |
+| `ChatBackfill{workspaceId, conversationId?}` | Recent-first: DMs, then by `latest_message_at`. Unlisted budget: newest 15 per conversation, then older pages one per minute until the retention window |
+| `ChatReconcile{workspaceId, conversationId}` | Newest page diff (`ReactionsReplaced`, missed deletes) |
+| `ChatRefreshReads{accountId, conversationIds}` | `conversations.info` `last_read` for conversations that look unread |
+| `ChatPollPresence{workspaceId}` | Section 5c |
+| `ChatDelete{workspaceId \| accountId}` | Deletion path |
+| `ChatSweep{}` | Local schedule (`local-schedules.ts`): reconcile active conversations, retention, prune `chat_events`/`chat_deliveries` |
+
+Errors map in `packages/slack/src/wire.ts`: `invalid_auth`, `token_revoked`, `account_inactive` → `AuthRevoked`; `ratelimited` (429) → `RateLimited{retryAfter}`; 5xx and timeouts → `Transient`; permission errors → `Rejected`. Budget: reserve `chat_rate_budgets.next_at = greatest(next_at, now()) + interval … returning next_at` before each call, then sleep until it (`Clock`), intervals from `tiers.ts`.
+
+## 5. Server routes
+
+All under `apps/server/src/routes/chat/` (one error file per group), contracts in `@avazal/schema/chat-api`, behind `Authentication`. Every read is served from the store; Slack is called only where the table says.
+
+### 5a. Routes
+
+| Method | Path | Purpose | Slack calls | Step |
+|---|---|---|---|---|
+| GET | `/v1/chat/workspaces` | Workspaces, accounts, status, capabilities, sync progress | none | 5 |
+| POST | `/v1/chat/workspaces/:workspaceId/reimport` | Reset cursors, re-run backfill | via jobs | 6 |
+| DELETE | `/v1/chat/accounts/:accountId` | Disconnect and delete | `auth.revoke` | 5 |
+| GET | `/v1/chat/sidebar?workspaceId=` | Conversations with unread, mention, muted, closed, shared, huddle | none; enqueues `ChatRefreshReads` | 7 |
+| GET | `/v1/chat/conversations/:conversationId` | Header, tabs, restrictions, member count | `conversations.info` if older than 10 min | 7 |
+| GET | `/v1/chat/conversations/:conversationId/messages?before=&after=&around=` | Stream page, members and emoji it references | `conversations.history` on a gap | 7 |
+| GET | `/v1/chat/conversations/:conversationId/messages/:messageId/replies` | Thread pane | `conversations.replies` on first open or stale | 7 |
+| GET | `/v1/chat/activity?workspaceId=&tab=all\|mentions\|threads\|reactions\|dms` | Activity (S3, V11) | none | 7 |
+| GET | `/v1/chat/threads?workspaceId=` | Threads view (V4) | none | 7 |
+| GET | `/v1/chat/workspaces/:workspaceId/members/:memberId` | Profile (P7) | `users.info` / `users.profile.get` if stale; marks presence watch | 7 |
+| GET | `/v1/chat/workspaces/:workspaceId/emoji` | Custom emoji | none | 7 |
+| GET | `/v1/chat/workspaces/:workspaceId/files/:fileId?variant=thumb\|full` | Authenticated file proxy, streamed | `url_private` with token; `files.info` when `access=check` | 7 |
+| GET | `/v1/chat/events` | SSE | none | 6 |
+| GET | `/v1/chat/events/list?workspaceId=&after=` | Feed page, filtered by membership | none | 6 |
+| POST | `/v1/chat/conversations/:conversationId/messages` | Send, reply, broadcast, schedule | `chat.postMessage` (`blocks` from `to-blocks.ts`, `thread_ts`, `reply_broadcast`) or `chat.scheduleMessage` | 8 |
+| PATCH / DELETE | `/v1/chat/conversations/:conversationId/messages/:messageId` | Edit / delete own | `chat.update` / `chat.delete` | 9 |
+| PUT / DELETE | `…/messages/:messageId/reactions/:emoji` | React | `reactions.add` / `reactions.remove` | 8 |
+| PUT / DELETE | `…/messages/:messageId/pin` | Pin | `pins.add` / `pins.remove` | 9 |
+| GET | `…/messages/:messageId/link` | Copy link | `chat.getPermalink` | 9 |
+| POST | `…/messages/:messageId/forward` | Forward as permalink + note | `chat.getPermalink`, `chat.postMessage` | 9 |
+| POST | `…/messages/:messageId/actions` | Our own app's buttons only | our interactivity handler | 9 |
+| POST | `/v1/chat/workspaces/:workspaceId/files` | Upload, snippet, clip | `files.getUploadURLExternal`, upload, `files.completeUploadExternal` | 9 |
+| GET / DELETE | `/v1/chat/workspaces/:workspaceId/scheduled[/:id]` | Scheduled sends | `chat.scheduledMessages.list` / `chat.deleteScheduledMessage` | 9 |
+| POST | `/v1/realtime/heartbeat` | Presence heartbeat `{workspaceIds, watching: memberIds ≤ 50}` | none | 10 |
+| POST | `/v1/realtime/typing` | `{conversationId, threadRootId?}` | none | 10 |
+| POST | `/v1/realtime/read` | Read or mark unread `{conversationId, messageId, threadRootId?, unread?}` | `conversations.mark` (not for thread cursors) | 8 |
+| GET / POST | `/v1/chat/workspaces/:workspaceId/conversations` | Directory (P5), create (D2) | `conversations.list` / `conversations.create` | 11 |
+| PATCH | `/v1/chat/conversations/:conversationId` | Rename, topic, purpose (D3) | `conversations.rename`, `setTopic`, `setPurpose` | 11 |
+| POST | `/v1/chat/conversations/:conversationId/{join,leave,archive,unarchive,close}` | Channel menus (D1) | `conversations.join`, `leave`, `archive`, `unarchive`, `close` | 11 |
+| GET / POST / DELETE | `/v1/chat/conversations/:conversationId/members[/:memberId]` | Members (P2) | `conversations.members`, `invite`, `kick` | 11 |
+| GET / POST / PATCH / DELETE | `/v1/chat/conversations/:conversationId/bookmarks[/:id]` | Bookmarks bar | `bookmarks.*` | 11 |
+| GET | `/v1/chat/conversations/:conversationId/{pins,files}` | Pins and Files tabs | `pins.list`, `files.list` | 11 |
+| POST | `/v1/chat/workspaces/:workspaceId/dms` | New message, group DM (D7) | `conversations.open` | 11 |
+| GET | `/v1/chat/workspaces/:workspaceId/members?query=` | People directory (P4), mention picker | none | 11 |
+| GET | `/v1/chat/workspaces/:workspaceId/usergroups` | P6, `@group` mentions | none (synced) | 11 |
+| GET | `/v1/chat/search?workspaceId=&q=&tab=` | S5, P11: local FTS first | `search.messages`, `search.files` fallback (T2) | 11 |
+| PUT | `/v1/chat/workspaces/:workspaceId/me/{status,dnd,presence,profile}` | D6, P8 | `users.profile.set`, `dnd.setSnooze`/`endSnooze`, `users.setPresence`, `users.setPhoto` | 11 |
+| GET / PUT / DELETE | `/v1/chat/drafts`, `/v1/chat/later` | V5b, V10 (ours) | none | 12 |
+| GET | `/v1/chat/workspaces/:workspaceId/{files,huddles}` | V6, V7 | `files.list`; huddles from store | 12 |
+| GET | `/v1/chat/conversations/:conversationId/canvases/:fileId` | V8 read-only | `canvases.getContent` | 12 |
+| GET / PATCH | `/v1/chat/conversations/:conversationId/lists/:fileId[/items/:id]` | V9 | `slackLists.items.list` / `items.update` | 12 |
+| GET / PUT | `/v1/chat/preferences` | P9, P10 (ours) | none | 12 |
+| POST | `/webhooks/slack/events`, `/webhooks/slack/interactivity` | Ingest (section 4) | none | 6 |
+
+### 5b. SSE `/v1/chat/events`
+
+Same shape as `routes/mail/events.ts`: `: connected` + `retry`, 25s ping that re-checks the session, coalescing by key over 250ms. `ChatHints` (`packages/chat/src/services/chat-hints.ts`) listens on Postgres channel `chat_events` (store commits `NOTIFY` with `{workspaceId, organizationId, seq}`) and `chat_realtime` (presence, typing, read payloads; each under the 8000-byte NOTIFY limit). Lines:
+
+| Event | Data | Client does |
+|---|---|---|
+| (default) | `{workspaceId, seq}` | pull `/v1/chat/events/list?after=` and patch the query cache |
+| `presence` | `{workspaceId, presences}` | update presence map |
+| `typing` | `{conversationId, threadRootId, memberId}` | show "Maya is typing…" for 6s |
+| `read` | `{accountId, cursor}` | your other tabs and devices clear unread |
+| `resync` | none | refetch everything |
+
+The server filters per subscriber: `organizationId`, then workspace membership, then conversation membership for typing and per-conversation events. No WebSockets in the renderer: the desktop CSP is `connect-src 'self'`, and SSE plus POST already pass the `app://` proxy. A second `EventSource` beside `/v1/mail/events` is fine on HTTP/2; if HTTP/1.1 connection limits bite in Chrome, fold both into one stream later.
+
+### 5c. Presence
+
+- **Heartbeat.** Each focused client POSTs every 30s. The server upserts `chat_presence.avazal_seen_at` for the caller's member id in each workspace and `watch_until = now + 2 min` for the `watching` ids, then `NOTIFY chat_realtime`.
+- **Merge** (pure function `presence-merge.ts`): `avazal_seen_at` within 60s → `active, source avazal`; else `provider_state` checked within 5 min → that state; else `unknown`. `in_call` from `user_huddle_changed`, `dnd_until` from `dnd_updated_user`, status from `user_status_changed`.
+- **Poll.** `ChatPollPresence` every 60s per workspace with any watcher: members with `watch_until > now` and no fresh Avazal heartbeat, oldest `provider_checked_at` first, at most once a minute per person, capped at half the `users.getPresence` T3 budget so reads keep the rest. Shared across every Avazal user of the workspace.
+- **Typing.** Composer posts `/v1/realtime/typing` at most every 3s while typing. Never shown for people not on Avazal.
+- **Read.** `/v1/realtime/read` stores the cursor, calls `conversations.mark` (channel cursors only), fans out `read`. Reads made in Slack come back through `ChatRefreshReads`.
+
+## 6. Web UI
+
+Routes (TanStack file routes, search params drive state like mail):
+
+| Route | Renders |
+|---|---|
+| `/_authed/chat` | `ChatPage`: rail + chat sidebar + panel; defaults to Activity |
+| `/_authed/chat/$conversationId?thread=&pane=details\|members\|profile:<id>&tab=` | Conversation stream, thread pane, right panes |
+| `/_authed/chat/{activity,threads,later,drafts,files,huddles,search,people,channels,groups,preferences}` | Secondary views (sections in the tab bar) |
+| `/dev/chat?state=design\|loading\|empty\|disconnected&scene=` | Fixture preview per the `dev` skill, never hits the API |
+
+Code lives in `apps/web/src/chat/` (state, queries, pure logic, tests) and `apps/web/src/components/chat/` (components).
+
+### 6a. Boards → components
+
+| Board | Components (new unless noted) |
+|---|---|
+| Shell, every board | `components/shell/app-rail.tsx` (Slack, Calendar, Email; mono icons; Slack-style footer with avatar), `chat-sidebar.tsx` (workspace title + search + collapse icons, Activity, Threads, Later, Drafts & sent, sections, Channels, Direct messages, External connections, Huddles row), `chat-sidebar-row.tsx`, `chat-tab-bar.tsx` (built from existing `thread-tabs.tsx`, `tab-styles.ts`, `section-tab.tsx`, `tab-overflow-menu.tsx`), `app-panel.tsx` (reuse) |
+| S1 Channel, V1 DM, V2 Group DM, V3 self-DM | `conversation-screen.tsx`, `conversation-header.tsx` (name, lock, shared, members, tabs), `message-stream.tsx` (virtualised with `mail/virtual-rows.ts`, bottom anchor with `mail/scroll-anchor.ts`), `message-item.tsx`, `day-divider.tsx`, `new-line.tsx`, `rich-text.tsx`, `chat-attachment.tsx`, `slack-blocks.tsx` (Block Kit renderer with unknown-block fallback), `file-card.tsx` (reuse `file-badge.tsx`), `reaction-pills.tsx`, `thread-summary.tsx`, `system-row.tsx`, `dm-header.tsx` (presence, status, local time) |
+| S2 Thread · app approval | `thread-pane.tsx` (following, locked, restricted), our app's actions in place |
+| S3 Activity · triage, V11 Activity · Mentions | `activity-screen.tsx`, `activity-row.tsx`, done state (ours) |
+| S4 Agent DM | `conversation-screen.tsx` with agent draft card (reuse `draft-card.tsx` keep/discard flow) |
+| S5 Search, P11 Search · results | `chat-search.tsx`, `search-filter-bar.tsx`, `search-result-row.tsx` |
+| V4 Threads | `threads-screen.tsx` |
+| V5, V5b, V5c Drafts & sent | `drafts-sent-screen.tsx` (scheduled from API, drafts ours, sent from store) |
+| V6 / V6b Files, V7 Huddles, V8 canvas tab, V9 list tab, V10 Later | `files-screen.tsx`, `huddles-screen.tsx`, `canvas-tab.tsx` (sanitised HTML via existing `dompurify`), `list-tab.tsx`, `later-screen.tsx` |
+| P1–P3 Channel details | `conversation-details.tsx` (About, Members, Settings), reuses settings card/row components (`components/settings/settings-card.tsx` and rows) |
+| P4–P6 Directories | `people-directory.tsx`, `channel-directory.tsx`, `usergroup-directory.tsx` on the existing row list |
+| P7, P8 Profile | `profile-pane.tsx` (side pane like `reader-side-pane.tsx`), `edit-profile-dialog.tsx` |
+| P9, P10 Preferences | `chat-preferences.tsx` on settings card/row components, "Only in Avazal" note |
+| P12 Connect, first sync, disconnected | `chat-connect.tsx` (reuse `shell/connect-state.tsx`, `mail/connect-prompt.tsx` pattern), `sync-progress.tsx` |
+| D1–D3 Channel menus, create/browse, edit dialogs | `conversation-menu.tsx`, `create-channel-dialog.tsx`, `browse-channels-dialog.tsx`, `edit-conversation-dialog.tsx` (repo `dialog.tsx`, `alert-dialog.tsx`) |
+| D4 Message menus | `message-hover-bar.tsx`, `message-menu.tsx`, `emoji-picker.tsx` |
+| D5 Composer menus | `chat-composer.tsx` (rich text → `RichText`; toolbar; reuse `key-tiles.tsx`, `send-button.tsx`, `attach-button.tsx`, `attachment-chips.tsx`, `send-later-menu.tsx`, `send-time-dialog.tsx`), `mention-suggestions.tsx` (pattern of `recipient-suggestions.tsx`), `plus-menu.tsx` |
+| D6 Account + status | `status-menu.tsx`, `pause-notifications-menu.tsx` |
+| D7 New message + DMs | `new-message-dialog.tsx` |
+| D8 Channel + message states | Disabled composer, free-plan notice, EKM, archived, empty, error states inside the components above |
+| D9 Slack Connect + external | `org-label.tsx`, `shared-notice.tsx`, pending notice |
+| D10 Link-out + Avazal-only | `link-out.tsx` ("Open in Slack ↗", driven by `capabilities.linkOut`), `only-in-avazal.tsx` |
+
+State: TanStack Query keys under `["chat", workspaceId, …]` in `chat/chat-queries.ts`; `chat/use-chat-events.ts` opens `/v1/chat/events` with `reconnectDelay` from `mail/mail-event-source.ts`, applies feed pages to the cache (`chat/chat-feed.ts`, pure, tested), keeps presence and typing in a small store (`chat/realtime-store.ts`); optimistic send/react/read with rollback (`chat/chat-mutations.ts`). Design rules: DESIGN.md tokens only, existing card/row/button components, top-right action matches the composer Send button, no layout shift (skeletons via `skeleton-scope.tsx`, fixed slots for counts and times).
+
+### 6b. Rail
+
+The rail is new (`app-rail.tsx`) and mounts on the chat route first. Mail and Calendar get it, and Calendar leaves the mail sidebar, after the desktop PR merges (edits `mail-frame.tsx`, `calendar-screen.tsx` and `mail-sidebar.tsx` in one step).
+
+### 6c. Shared files the desktop branch is editing
+
+| File (avazal-wrap 1b) | Until desktop merges | After |
+|---|---|---|
+| `packages/auth/src/auth.ts` | Provider lives in `chat-providers.ts`. The spread into `genericOAuth.config` is one line in its own commit, the last one rebased; steps 1–4 and 7 run on seeded sandbox data without it | Merge the line; base on better-auth 1.6.33 |
+| `apps/web/src/lib/auth-client.ts`, `get-session.ts` | `chat/connect-chat.ts` calls `authClient.oauth2.link({ providerId: "slack" })` (import only) | Add the desktop link-ticket branch next to Gmail's |
+| `mail/keymap.ts`, `use-mail-keymap.ts` | `chat/chat-keymap.ts` handled inside the chat screen (j/k, r reply, e react, t thread, Esc) | Move entries into `KEYMAP` with unique ids; ⌘T, ⌘1–9, ⌘[ ⌘] stay reserved |
+| `mail-sidebar.tsx`, `app-tab-bar.tsx` | Untouched; chat has `chat-sidebar.tsx` and `chat-tab-bar.tsx` from shared pieces | Unify tab bar; move Calendar to the rail |
+| `settings-top-bar.tsx` | Chat preferences at `/chat/preferences` | Add a Slack settings entry |
+| `globals.css` | No new CSS; Tailwind utilities on existing tokens | |
+| `vite.config.ts`, `turbo.json` | Untouched | |
+| Root `package.json`, `bun.lock` | New packages match the `packages/*` workspace glob; scripts go in package-level `package.json`s. No new external deps (client on `@effect/platform` `HttpClient`, Bun's WebSocket). `bun.lock` gains workspace entries only; on rebase, take theirs and re-run `bun install` | |
+
+Desktop-only features (dock badge, notifications) go through `@avazal/schema/desktop` after the merge, never ad-hoc channels.
+
+## 7. Dev seeding
+
+| Mode | How |
+|---|---|
+| Fixtures | `packages/testing/src/chat-boards.ts`: one domain-shaped dataset matching the Paper boards (#design, #eng, #launch with canvas and list tabs, Maya Chen DM, group DM, self-DM, Avazal agent DM, app approval thread, Slack Connect `#northwind-shared`, a live huddle, threads, reactions, custom emoji, files, presence). `/dev/chat` and the seed both read it, so preview and seeded app match |
+| Seeded DB | `bun --cwd apps/server db:seed:chat [canonical\|empty\|bulk]` writes a `sandbox` workspace for the test org (`TEST_OWNER`, `seedOrgWith`) through `ChatStore.apply`. `bulk` = 50 conversations × 2k messages for query timings |
+| Sandbox provider | `packages/chat/src/services/sandbox-provider.ts`, enabled only when `DEV_SANDBOX=true` (refused in production like mail's): writes apply locally, a timer posts replies from seeded people, presence and typing come from a second signed-in session |
+| Real Slack | avazal.slack.com (`T0CB9435L4X`), dev app `A0CBL4DE4FM`, conversations from `slack-validation.md` (`#parity`, `#parity-private`, group DM, `#parity-connect`). Secrets from Infisical `avazal` dev `/slack`: `SLACK_APP_ID`, `SLACK_CLIENT_ID`, `SLACK_CLIENT_SECRET`, `SLACK_SIGNING_SECRET`, `SLACK_BOT_TOKEN`, `SLACK_APP_TOKEN`; `bun run dev` already pulls them with `--recursive`. Set `SLACK_SOCKET_MODE=true` in `.env.local`. Content via `infra/slack/sandbox-bot.ts` (`catalogue`, `seed`, `dump`) with the bot token; only ever in the `parity` conversations |
+| Fixture capture | `bun --cwd packages/slack slack:capture` saves scrubbed real responses and socket envelopes to `packages/slack-fake/fixtures/` |
+
+## 8. Testing
+
+| Layer | What | Where |
+|---|---|---|
+| Unit (`bun:test`) | mrkdwn parser, Slack rich_text ↔ `RichText` round trip, `to-blocks`, subtype mapping, `toChanges`/`fromHistory` golden snapshots on captured fixtures, signature verify (good, stale, tampered), tier table, presence merge, unread derivation, `chat-feed` cache patching, composer serialisation | next to the code, `*.test.ts` |
+| Engine properties | Idempotent, order-free, delete wins, no old overwrite, dropped events recover via reconcile, feed replay = table read (`slack-validation.md` layer 2) | `packages/chat-sync/tests/*.integration.test.ts` (`bun run test:integration`) |
+| Schema | Migration applies clean; cross-tenant insert fails per table; bad `kind` rejected; `EXPLAIN ANALYZE` on bulk seed uses indexes under 20ms for sidebar, stream page, replies, Activity; 0 rows after disconnect | `packages/db/tests/chat.integration.test.ts` |
+| Integration | Routes against `slack-fake`: connect via fake consent, backfill under budget, 429 with `Retry-After`, 5xx mid-page, duplicate and late webhooks, revoke → disconnected + deletion, two instances share the budget | `apps/server/tests/chat-*.integration.test.ts` |
+| E2E (Playwright) | `stack.sh` starts `slack-fake` like `gmail-fake`. Specs: connect + first sync, read loop, send/reply/react with optimistic UI, thread pane, mark read/unread, presence and typing between two browser contexts, disconnect, layout-shift probes, visual against `/dev/chat?state=design` | `apps/web/e2e/specs/2x-chat-*.spec.ts` |
+| Live Chrome | Per step below, side by side with `app.slack.com/client/T0CB9435L4X`, evidence in `e2e/slack-parity/<date>/`. Operator approves each run that posts to Slack | `slack-validation.md` scenarios |
+
+Live Chrome checklist per feature:
+
+| Feature | Scenarios |
+|---|---|
+| Connect, disconnect, uninstall | 29, 30, 32 |
+| Stream rendering | 1–6, 16, 18 |
+| Threads, edits, deletes | 7–9, 22 |
+| Reactions | 10, 23 |
+| Channel changes, people | 11, 12, 19, 20 |
+| DMs, group DMs, Slack Connect | 13, 26, 27 |
+| Read state | 14, 15, 24, 25 |
+| Sends, races, gaps | 21, 28, 31 |
+| Realtime (new) | R1 two Avazal users see each other active within 2s; R2 typing shows and clears; R3 read in tab A clears tab B and Slack; R4 Slack-only person shows polled presence within 60s of opening their DM |
+
+## 9. Build steps
+
+Each step is one PR-sized unit with its own checks; every step passes `bun run check`, `bun run typecheck`, `bun run test`.
+
+| # | Step | Files | Done when |
+|---|---|---|---|
+| 1 | Domain schemas | `packages/schema/src/chat.ts`, `chat-api.ts` (groups declared, no handlers), `packages/ids/src/prefixes.ts`, `packages/chat` skeleton (`domain/changes.ts`, `capabilities.ts`, `errors.ts`, `jobs.ts`, `ports/chat-provider.ts`) | Schemas decode `chat-boards.ts`; `RichText` round-trip tests pass |
+| 2 | DB | `packages/db/src/schema/chat/*.ts`, `schema.ts` exports, migration | Schema integration tests (tenancy, constraints, migration clean) pass on `avazal_chat` |
+| 3 | Store + seed | `packages/chat/src/repositories/{chat-store,chat-reads,chat-events}.ts`, `packages/testing/src/chat-boards.ts`, `apps/server/src/dev/seed/chat/`, `apps/server/scripts/seed-chat.ts` | Engine property tests pass; `db:seed:chat canonical` and `bulk` run; index timings under 20ms |
+| 4 | Slack client + fake | `packages/slack` (`wire`, `tiers`, `budget`, `schemas`, `mapping`, `signature`), `packages/slack-fake`, `slack:capture` | Every captured fixture decodes; golden `toChanges` snapshots reviewed; 429/revoke tests pass |
+| 5 | OAuth connect | `packages/auth/src/chat-providers.ts`, `packages/slack/src/oauth.ts`, `packages/chat/src/services/connect-chat.ts`, `apps/server/src/account-hooks-live.ts`, `chat_workspaces`/`chat_accounts` wiring, `GET /v1/chat/workspaces`, `DELETE /v1/chat/accounts/:id`, manifest redirect URL. The one-line `auth.ts` commit (6c) | Connect against `slack-fake` in integration; real connect and disconnect on avazal.slack.com (scenarios 29, 30); token encrypted at rest |
+| 6 | Sync + ingest | `packages/chat-sync`, `packages/slack/src/socket-mode.ts`, `apps/server/src/chat-live.ts`, `routes/webhooks/slack.ts`, `worker-live.ts` (`ChatJob`), `local-schedules.ts`, SSE `GET /v1/chat/events` + `/list`, `ChatHints`, reimport | Backfill under budget against fake; socket events land in DB in local dev; `slack:parity` 0 diffs after backfill (32) |
+| 7 | UI read loop | `/dev/chat` first, then `routes/_authed/chat/*`, rail, sidebar, tab bar, stream, rich text, Block Kit, files proxy, thread pane, Activity, Threads, profile pane, connect/sync/disconnected; read routes | `/dev/chat?state=design` matches S1, S2, S3, V1–V4, V11, P7, P12 in light and dark; scenarios 1–20 on screen in Chrome |
+| 8 | UI write loop (core) | Composer, send/reply/broadcast, reactions, `/v1/realtime/read`, optimistic updates | Scenarios 21–28 pass on data and screen |
+| 9 | Write extras | Edit, delete, pin, copy link, forward, upload/snippet, schedule, our app's actions, message menus (D4, D5, D8, D10) | Each action round-trips in Chrome against Slack; link-out items open Slack |
+| 10 | Realtime | `/v1/realtime/heartbeat`, `typing`, presence merge, `ChatPollPresence`, `ChatRefreshReads`, status/DND/huddle badges | R1–R4 pass; poll stays inside the budget under a 2-instance test |
+| 11 | Channels and people | P1–P6, P8, D1–D3, D6, D7, D9, directories, usergroups, search (local FTS + fallback), status/DND/profile writes | S5, P11 search matches Slack for cached range; channel admin actions round-trip |
+| 12 | Secondary surfaces | V5–V10, P9, P10, drafts/later/preferences tables, canvas and list tabs, huddles | Boards match in `/dev/chat`; canvas renders read-only; Later and drafts persist |
+| 13 | Post-desktop merge | Rail on mail and calendar, Calendar out of mail sidebar, keymap merge, desktop link-ticket connect, settings entry, dock badge | Desktop e2e connects Slack via ticket; ⌘ keys unchanged |
+| 14 | Hardening | 24h soak with `slack:parity:watch`, `app_rate_limited` handling, retention, free-plan 90-day cut-off | 0 diffs over the soak; p95 event-to-render under 2s |
+
+## 10. Decisions needed
+
+1. **Teams detail.** Graph presence/read/thread capabilities above are from memory. Confirm before step 1 locks `ChatCapabilities`, or accept that the capability list may grow.
+2. **Scopes at connect.** Ask for the step-5 set now and upgrade later (re-consent prompts), or ask for every scope through step 12 at first connect.
+3. **Message ids in routes.** Slack `ts` is used as `:messageId` in URLs. Fine for Slack and Teams; say if you want minted message ids instead.
+4. **One SSE stream or two.** Separate `/v1/chat/events` now; merge with `/v1/mail/events` only if connection limits show up.
+5. **The `auth.ts` line.** Wait for the desktop merge before step 5, or land the one-line commit and rebase it last.
+6. **Redirect over http.** If Slack rejects `http://localhost:3015`, use a Cloudflare tunnel for the dev app.
+
+### Defaults taken (2026-10-25, overnight run)
+
+1. Accept that `ChatCapabilities` may grow when Teams is checked.
+2. Request every scope through step 12 at first connect.
+3. Slack `ts` is the route message id.
+4. Separate `/v1/chat/events`.
+5. Land the `auth.ts` line in `feat/chat`; rebase after the desktop merge.
+6. Try `http://localhost:3015` first; fall back to a tunnel.

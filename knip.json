@@ -26,6 +26,10 @@
         "src/components/blocks/**",
         "src/hooks/**"
       ]
+    },
+    ".": {
+      "entry": ["infra/slack/*.ts"],
+      "project": ["infra/**/*.ts"]
     }
   },
   "ignoreDependencies": [
