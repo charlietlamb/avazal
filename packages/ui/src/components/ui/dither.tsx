@@ -7,9 +7,12 @@ import {
 } from "@avazal/ui/lib/dither-presets";
 import { cn } from "@avazal/ui/lib/utils";
 import { useReducedMotion } from "@avazal/ui/hooks/use-reduced-motion";
+import { useShaderPainted } from "@avazal/ui/hooks/use-shader-painted";
 import { useWebGl } from "@avazal/ui/hooks/use-webgl";
 import { useTheme } from "next-themes";
-import type { CSSProperties } from "react";
+import { type CSSProperties, useRef } from "react";
+
+const HIDDEN_BUT_PAINTED = 0.001;
 
 const clumpsImage = ({
   cut = 7 / 12,
@@ -43,6 +46,9 @@ export function Dither({
   const still = useReducedMotion();
   const webGl = useWebGl();
   const tint = preset.tints?.[resolvedTheme === "dark" ? "dark" : "light"];
+  const shaded = webGl && !still;
+  const root = useRef<HTMLDivElement>(null);
+  const painted = useShaderPainted(root, shaded);
 
   return (
     <div
@@ -52,14 +58,15 @@ export function Dither({
         tint === undefined && "invert dark:invert-0",
         className
       )}
+      ref={root}
       style={{
-        animation: "dither-in 700ms ease-out both",
-        opacity: tint?.opacity ?? preset.opacity,
+        opacity: painted ? (tint?.opacity ?? preset.opacity) : HIDDEN_BUT_PAINTED,
+        transition: "opacity 700ms ease-out",
+        willChange: "opacity",
       }}
     >
-      {still || !webGl
-        ? null
-        : preset.layers.map((layer, index) => (
+      {shaded
+        ? preset.layers.map((layer, index) => (
         <DitherField
           className="inset-0"
           color={tint?.color}
@@ -72,7 +79,8 @@ export function Dither({
           style={maskOf(layer)}
           type={layer.type}
         />
-          ))}
+          ))
+        : null}
     </div>
   );
 }

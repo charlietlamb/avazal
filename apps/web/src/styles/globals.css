@@ -146,12 +146,6 @@
   }
 }
 
-@keyframes dither-in {
-  from {
-    opacity: 0;
-  }
-}
-
 @layer utilities {
   @media (prefers-reduced-motion: reduce) {
     .animate-in {
