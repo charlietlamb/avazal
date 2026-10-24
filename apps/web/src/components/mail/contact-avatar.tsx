@@ -41,7 +41,7 @@ export function ContactAvatar({
       ) : null}
       <AvatarFallback
         className={cn(
-          "rounded-[inherit] font-semibold text-[length:inherit] leading-[inherit]",
+          "avatar-edge rounded-[inherit] font-medium text-[length:inherit] leading-[inherit]",
           avatarTone(email, owner)
         )}
       >
