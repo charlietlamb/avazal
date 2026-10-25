@@ -28,7 +28,7 @@ export const makeDevSignIn = Effect.gen(function* () {
       }
       const session = await ctx.context.internalAdapter.createSession(userId);
       await setSessionCookie(ctx, { session, user });
-      return ctx.json({ redirectTo: "/inbox" });
+      return ctx.json({ redirectTo: "/" });
     }
   );
 

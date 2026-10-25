@@ -1,18 +1,39 @@
+import { Button } from "@avazal/ui/components/button";
 import { cn } from "@avazal/ui/lib/utils";
 import { useMutation } from "@tanstack/react-query";
+import { Option, Schema } from "effect";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 
 const DEV_SIGN_IN_PATH = "/api/dev/sign-in";
+const MAIL_HOME = "/";
 const UNAVAILABLE = "The test org is unavailable. Check the server logs.";
+const SANDBOX_OFF = "The test org needs DEV_SANDBOX=true on the server.";
+
+const decodeSignedIn = Schema.decodeUnknownOption(
+  Schema.Struct({ redirectTo: Schema.String.pipe(Schema.startsWith("/")) })
+);
+const decodeFailure = Schema.decodeUnknownOption(
+  Schema.Struct({ error: Schema.String })
+);
 
 const signInAsTestOrg = async () => {
   const response = await fetch(DEV_SIGN_IN_PATH, { method: "POST" });
-  if (!response.ok) {
-    const body = (await response.json().catch(() => null)) as {
-      readonly error?: string;
-    } | null;
-    throw new Error(body?.error ?? UNAVAILABLE);
+  const body: unknown = await response.json().catch(() => null);
+  if (response.status === 404) {
+    throw new Error(SANDBOX_OFF);
   }
+  if (!response.ok) {
+    throw new Error(
+      Option.match(decodeFailure(body), {
+        onNone: () => UNAVAILABLE,
+        onSome: ({ error }) => error,
+      })
+    );
+  }
+  return Option.match(decodeSignedIn(body), {
+    onNone: () => MAIL_HOME,
+    onSome: ({ redirectTo }) => redirectTo,
+  });
 };
 
 export function UseTestOrgButton({
@@ -23,19 +44,20 @@ export function UseTestOrgButton({
   const signIn = useMutation({
     mutationFn: signInAsTestOrg,
     meta: INLINE_ERRORS,
-    onSuccess: () => window.location.assign("/inbox"),
+    onSuccess: (redirectTo) => window.location.assign(redirectTo),
   });
 
   return (
     <div className={cn("flex flex-col items-start gap-1", className)}>
-      <button
-        className="text-label text-muted-foreground underline-offset-4 transition-colors duration-150 hover:text-foreground hover:underline disabled:opacity-60"
+      <Button
+        className="-ml-2.5"
         disabled={signIn.isPending}
         onClick={() => signIn.mutate()}
-        type="button"
+        size="mail"
+        variant="quiet"
       >
         {signIn.isPending ? "Opening test org…" : "Use test org"}
-      </button>
+      </Button>
       {signIn.error ? (
         <p className="text-destructive text-xs">{signIn.error.message}</p>
       ) : null}
