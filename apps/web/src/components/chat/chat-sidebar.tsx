@@ -147,7 +147,7 @@ export function ChatSidebar({
             className="flex min-w-0 flex-1 flex-col border-border-subtle border-l pt-2"
             data-design="chat-sidebar"
           >
-            <div className="flex h-9 shrink-0 items-center justify-between px-2">
+            <div className="titlebar flex h-9 shrink-0 items-center justify-between px-2 desktop:pl-6">
               <WorkspaceMenu
                 connection={connection}
                 connections={connections}

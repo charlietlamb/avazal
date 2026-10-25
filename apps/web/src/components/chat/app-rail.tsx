@@ -57,7 +57,7 @@ export function AppRail({
   return (
     <nav
       aria-label="Apps"
-      className="flex h-full w-12 shrink-0 flex-col items-center gap-1.5 pt-2"
+      className="titlebar flex h-full w-12 shrink-0 flex-col items-center gap-1.5 desktop:pt-9 pt-2"
     >
       <span className="flex size-9 items-center justify-center">
         <Logo className="size-4.5 text-ink" />
