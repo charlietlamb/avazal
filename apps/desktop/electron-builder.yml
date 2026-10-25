@@ -19,7 +19,9 @@ protocols:
   - name: Avazal
     schemes:
       - com.avazal.desktop
+afterPack: scripts/after-pack.mjs
 mac:
+  icon: icons/icon.icon
   category: public.app-category.productivity
   target:
     - target: dmg
