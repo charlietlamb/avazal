@@ -16,6 +16,7 @@ import type {
 } from "@avazal/schema/sending-health";
 import { HttpApiError } from "@effect/platform";
 import { Clock, Effect, Option, Schema } from "effect";
+import { requirePermission } from "../../http/permit";
 import {
   composePreviewFailure,
   postmasterFailure,
@@ -64,14 +65,11 @@ export const setWarmUp = ({
   readonly urlParams: { readonly timeZone?: string };
 }) =>
   Effect.gen(function* () {
-    return yield* (yield* SendingHealth).setWarmUp(
-      yield* CurrentMember,
-      path.domain,
-      payload.enabled,
-      urlParams.timeZone
-    );
+    const member = yield* requirePermission({ sendingDomain: ["manage"] });
+    return yield* (yield* SendingHealth)
+      .setWarmUp(member, path.domain, payload.enabled, urlParams.timeZone)
+      .pipe(Effect.catchAll(sendingHealthFailure));
   }).pipe(
-    Effect.catchAll(sendingHealthFailure),
     Effect.withSpan("SendingHealthApi.warmUp"),
     Effect.annotateLogs({ domain: path.domain })
   );
@@ -84,13 +82,11 @@ export const setUpPostmaster = ({
   readonly urlParams: { readonly timeZone?: string };
 }) =>
   Effect.gen(function* () {
-    return yield* (yield* Postmaster).setup(
-      yield* CurrentMember,
-      path.domain,
-      urlParams.timeZone
-    );
+    const member = yield* requirePermission({ sendingDomain: ["manage"] });
+    return yield* (yield* Postmaster)
+      .setup(member, path.domain, urlParams.timeZone)
+      .pipe(Effect.catchAll(postmasterFailure));
   }).pipe(
-    Effect.catchAll(postmasterFailure),
     Effect.withSpan("SendingHealthApi.postmaster"),
     Effect.annotateLogs({ domain: path.domain })
   );

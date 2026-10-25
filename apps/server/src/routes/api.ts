@@ -478,7 +478,8 @@ const ApiLive = Layer.mergeAll(
         WebhooksLive
       )
     ),
-    Layer.provide(AuthenticationLive.pipe(Layer.provide(MembershipLive)))
+    Layer.provide(AuthenticationLive),
+    Layer.provide(MembershipLive)
   ),
   HttpServer.layerContext,
   HttpApiBuilder.Router.Live,

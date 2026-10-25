@@ -48,7 +48,7 @@ export const streamChatEvents = () =>
     const session = yield* CurrentMember;
     const hints = yield* ChatHints;
     const realtime = yield* ChatRealtime;
-    const sessionValid = yield* sessionCheck(session.userId);
+    const sessionValid = yield* sessionCheck(session);
     const body = Stream.unwrapScoped(
       Effect.map(hints.subscribe(session.organizationId), (signals) =>
         chatEventStream(signals, realtime.audience(session), sessionValid)

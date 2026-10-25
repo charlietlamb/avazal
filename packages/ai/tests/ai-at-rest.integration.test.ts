@@ -207,7 +207,7 @@ it.live(LabelHarness, 60_000)("ai rows at rest", (it) => {
         const stored = yield* drafts.owned(owner.userId, draftId);
         const found = yield* compose.find(owner, composeId);
         expect({
-          settings: (yield* drafts.settings(owner.userId)).instructions,
+          settings: (yield* drafts.settings(owner)).instructions,
           labels: (yield* labels.list(owner))
             .filter((label) => label.id === labelId)
             .map(({ name, description }) => ({ name, description })),

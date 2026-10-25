@@ -8,7 +8,7 @@ import type {
   ChatPreferencesPatch,
 } from "@avazal/schema/chat-saved";
 import type { Session } from "@avazal/schema/principal";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Schema } from "effect";
 import { resolvePreferences } from "../domain/preference-merge";
 
@@ -42,7 +42,12 @@ export const ChatPreferencesStoreLive = Layer.effect(
           db
             .select()
             .from(chatPreferences)
-            .where(eq(chatPreferences.userId, session.userId))
+            .where(
+              and(
+                eq(chatPreferences.userId, session.userId),
+                eq(chatPreferences.organizationId, session.organizationId)
+              )
+            )
         );
         const [row] = yield* sealed.open(Preferences, rows);
         return row?.preferences;
@@ -75,7 +80,13 @@ export const ChatPreferencesStoreLive = Layer.effect(
             db
               .insert(chatPreferences)
               .values(row)
-              .onConflictDoUpdate({ target: chatPreferences.userId, set: row })
+              .onConflictDoUpdate({
+                target: [
+                  chatPreferences.userId,
+                  chatPreferences.organizationId,
+                ],
+                set: row,
+              })
           );
         }
         return preferences;

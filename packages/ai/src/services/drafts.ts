@@ -99,7 +99,7 @@ export const DraftsLive = Layer.effect(
         ),
       settings: (session) =>
         store
-          .settings(session.userId)
+          .settings(session)
           .pipe(
             Effect.withSpan("Drafts.settings"),
             Effect.annotateLogs({ userId: session.userId })

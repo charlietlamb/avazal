@@ -64,7 +64,12 @@ export const seedLabels = async (
   const [settings] = await db
     .select({ seededAt: aiSettings.labelsSeededAt })
     .from(aiSettings)
-    .where(eq(aiSettings.userId, owner.userId));
+    .where(
+      and(
+        eq(aiSettings.userId, owner.userId),
+        eq(aiSettings.organizationId, owner.organizationId)
+      )
+    );
   if (settings?.seededAt) {
     return;
   }
@@ -85,7 +90,7 @@ export const seedLabels = async (
         updatedAt: now,
       })
       .onConflictDoUpdate({
-        target: aiSettings.userId,
+        target: [aiSettings.userId, aiSettings.organizationId],
         set: { labelsSeededAt: now, updatedAt: now },
         setWhere: isNull(aiSettings.labelsSeededAt),
       })

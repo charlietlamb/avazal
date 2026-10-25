@@ -35,5 +35,6 @@ export class BillingApi extends HttpApiGroup.make("billing")
     HttpApiEndpoint.get("account", "/v1/billing")
       .addSuccess(BillingAccount)
       .addError(HttpApiError.ServiceUnavailable)
+      .addError(HttpApiError.Forbidden)
   )
   .middleware(Authentication) {}

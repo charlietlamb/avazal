@@ -2,7 +2,7 @@ import type { SealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
 import type { Database } from "@avazal/db/client";
 import { aiSettings } from "@avazal/db/schema";
 import type { AiSettings } from "@avazal/schema/mail-ai";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { AiSettingsTable } from "./sealed-tables";
 
 type Db = typeof Database.Service;
@@ -39,12 +39,17 @@ const toSettings = (
 export const readSettings = async (
   db: Db,
   sealed: SealedTablesAsync,
-  userId: string
+  owner: SettingsOwner
 ) => {
   const rows = await db
     .select(settingsColumns)
     .from(aiSettings)
-    .where(eq(aiSettings.userId, userId));
+    .where(
+      and(
+        eq(aiSettings.userId, owner.userId),
+        eq(aiSettings.organizationId, owner.organizationId)
+      )
+    );
   const [row] = await sealed.open(AiSettingsTable, rows);
   return toSettings(row);
 };
@@ -71,7 +76,7 @@ export const writeSettings = async (
     .insert(aiSettings)
     .values({ userId: owner.userId, ...values, createdAt: now, updatedAt: now })
     .onConflictDoUpdate({
-      target: aiSettings.userId,
+      target: [aiSettings.userId, aiSettings.organizationId],
       set: { ...values, updatedAt: now },
     });
   return settings;

@@ -112,7 +112,10 @@ const loadContext = async (
   const inbound = latestInbound(messages);
   const [draft, settings] = await Promise.all([
     draftForThread(db, sealed, scope.threadId),
-    readSettings(db, sealed, thread.userId),
+    readSettings(db, sealed, {
+      organizationId: thread.organizationId,
+      userId: thread.userId,
+    }),
   ]);
   return {
     accountId: toMailAccountId(thread.accountId),

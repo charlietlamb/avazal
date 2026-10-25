@@ -38,7 +38,7 @@ export const streamEvents = () =>
   Effect.gen(function* () {
     const session = yield* CurrentMember;
     const hints = yield* MailHints;
-    const sessionValid = yield* sessionCheck(session.userId);
+    const sessionValid = yield* sessionCheck(session);
     const body = Stream.unwrapScoped(
       Effect.map(hints.subscribe(session.organizationId), (signals) =>
         eventStream(

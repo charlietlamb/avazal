@@ -323,6 +323,13 @@
       "when": 1792967028145,
       "tag": "0045_member_departures",
       "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1792967756297,
+      "tag": "0046_per_org_settings",
+      "breakpoints": true
     }
   ]
 }
