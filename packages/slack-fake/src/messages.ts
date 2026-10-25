@@ -138,31 +138,45 @@ export const postMessage = (
 export const editMessage = (
   workspace: WorkspaceState,
   now: number,
-  input: {
-    readonly channel: string;
-    readonly text: string;
-    readonly ts: string;
-  }
-): FakeEvent => {
+  input: FakeEditInput
+): FakeEvent => editedMessage(workspace, now, input).emitted;
+
+export interface FakeEditInput {
+  readonly blocks?: readonly unknown[];
+  readonly channel: string;
+  readonly text: string;
+  readonly ts: string;
+}
+
+export const editedMessage = (
+  workspace: WorkspaceState,
+  now: number,
+  input: FakeEditInput
+): { readonly emitted: FakeEvent; readonly message: SlackMessageJson } => {
   const conversation = conversationOf(workspace, input.channel);
   const previous = findMessage(conversation, input.ts);
   const eventTs = nextTs(workspace, now);
   const message: SlackMessageJson = {
     ...previous,
     text: input.text,
-    blocks: richTextBlocks(input.text, nextSequence(workspace)),
-    edited: { user: previous.user ?? "", ts: eventTs },
+    blocks: input.blocks ?? richTextBlocks(input.text, nextSequence(workspace)),
+    ...(previous.bot_id === undefined
+      ? { edited: { user: previous.user ?? "", ts: eventTs } }
+      : {}),
   };
   replaceMessage(conversation, input.ts, () => message);
-  return changed(workspace, conversation, {
-    type: "message",
-    subtype: "message_changed",
-    hidden: true,
+  return {
     message,
-    previous_message: previous,
-    ts: eventTs,
-    event_ts: eventTs,
-  });
+    emitted: changed(workspace, conversation, {
+      type: "message",
+      subtype: "message_changed",
+      hidden: true,
+      message,
+      previous_message: previous,
+      ts: eventTs,
+      event_ts: eventTs,
+    }),
+  };
 };
 
 const tombstone = (message: SlackMessageJson): SlackMessageJson => ({

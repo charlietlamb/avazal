@@ -16,6 +16,7 @@ export interface FakeRequestLog {
 }
 
 interface Failure {
+  readonly error?: string;
   readonly method: string;
   readonly status: number;
 }
@@ -72,5 +73,5 @@ export const takeFailure = (harness: Harness, method: string) => {
     return;
   }
   const [failure] = harness.failures.splice(index, 1);
-  return failure?.status;
+  return failure;
 };

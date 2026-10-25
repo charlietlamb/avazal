@@ -8,6 +8,8 @@ import type { FakeUserInput } from "./render";
 import type { FakeConversationInput } from "./setup";
 import type { SocketRetry } from "./socket";
 import type {
+  FakeFile,
+  FakeScheduled,
   JsonObject,
   SlackMessageJson,
   SlackUserJson,
@@ -48,12 +50,21 @@ export interface SlackFakeOperations {
     readonly ts: string;
   }) => Effect.Effect<Envelope>;
   readonly failNext: (method: string, status: number) => Effect.Effect<void>;
+  readonly file: (id: string) => Effect.Effect<FakeFile | undefined>;
+  readonly grantBotToken: (
+    appId: string,
+    botUserId: string
+  ) => Effect.Effect<string>;
   readonly grantToken: (
     userId: string,
     scopes?: readonly string[]
   ) => Effect.Effect<string>;
   readonly join: (input: Membership) => Effect.Effect<Envelope>;
   readonly leave: (input: Membership) => Effect.Effect<Envelope>;
+  readonly message: (
+    channel: string,
+    ts: string
+  ) => Effect.Effect<SlackMessageJson | undefined>;
   readonly post: (input: FakePostInput) => Effect.Effect<FakePosted>;
   readonly pushEvent: (
     event: JsonObject,
@@ -69,12 +80,14 @@ export interface SlackFakeOperations {
   ) => Effect.Effect<void>;
   readonly react: (input: FakeReactionInput) => Effect.Effect<Envelope>;
   readonly refuseConsent: () => Effect.Effect<void>;
+  readonly refuseNext: (method: string, error: string) => Effect.Effect<void>;
   readonly remove: (channel: string, ts: string) => Effect.Effect<Envelope>;
   readonly reply: (
     input: FakePostInput & { readonly threadTs: string }
   ) => Effect.Effect<FakePosted>;
   readonly requests: () => Effect.Effect<readonly FakeRequestLog[]>;
   readonly revoke: (userId: string) => Effect.Effect<Envelope>;
+  readonly scheduled: () => Effect.Effect<readonly FakeScheduled[]>;
   readonly scopeRequests: () => Effect.Effect<readonly ScopeRequest[]>;
   readonly setAutoEvents: (on: boolean) => Effect.Effect<void>;
   readonly setLastRead: (

@@ -4,6 +4,7 @@ import type { Params } from "../params";
 import type { JsonObject } from "../workspace-state";
 
 export interface Caller {
+  readonly appId?: string;
   readonly token: string;
   readonly userId: string;
 }

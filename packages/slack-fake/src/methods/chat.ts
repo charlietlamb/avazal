@@ -1,7 +1,6 @@
 import { postMessage } from "../messages";
 import {
   flagParam,
-  jsonParam,
   type Params,
   requiredParam,
   SlackError,
@@ -15,10 +14,23 @@ import {
   type MethodFamily,
   userMethod,
 } from "./method";
+import { blocksParam } from "./writes";
 
-const blocksOf = (params: Params) => {
-  const blocks = jsonParam(params, "blocks");
-  return Array.isArray(blocks) && blocks.length > 0 ? blocks : undefined;
+const appAuthor = (appId: string, userId: string, params: Params) => {
+  const username = textParam(params, "username");
+  return {
+    bot_id: `B${appId.slice(1)}`,
+    app_id: appId,
+    bot_profile: {
+      id: `B${appId.slice(1)}`,
+      app_id: appId,
+      name: username ?? "Fake App",
+      icons: {},
+      deleted: false,
+    },
+    ...(username === undefined ? {} : { username }),
+    user: userId,
+  };
 };
 
 const reaction = (
@@ -55,7 +67,7 @@ export const chatMethods: MethodFamily = {
       caller.userId
     );
     const text = textParam(params, "text") ?? "";
-    const blocks = blocksOf(params);
+    const blocks = blocksParam(params);
     if (text === "" && blocks === undefined) {
       throw new SlackError("no_text");
     }
@@ -67,6 +79,9 @@ export const chatMethods: MethodFamily = {
       ...(blocks === undefined ? {} : { blocks }),
       ...(threadTs === undefined ? {} : { threadTs }),
       broadcast: flagParam(params, "reply_broadcast"),
+      ...(caller.appId === undefined
+        ? {}
+        : { extra: appAuthor(caller.appId, caller.userId, params) }),
     });
     emit(posted.emitted);
     return { channel: posted.channel, ts: posted.ts, message: posted.message };

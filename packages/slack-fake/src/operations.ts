@@ -94,6 +94,23 @@ export const makeOperations = (state: FakeState): SlackFakeOperations => {
       }),
     failNext: (method, status) =>
       configure(() => state.harness.failures.push({ method, status })),
+    refuseNext: (method, error) =>
+      configure(() =>
+        state.harness.failures.push({ method, status: 200, error })
+      ),
+    grantBotToken: (appId, botUserId) =>
+      Effect.sync(() => issueToken(workspace, botUserId, [], appId)),
+    message: (channel, ts) =>
+      Effect.sync(() => {
+        const conversation = workspace.conversations.get(channel);
+        return conversation === undefined
+          ? undefined
+          : [conversation.messages, ...conversation.replies.values()]
+              .flat()
+              .find((candidate) => candidate.ts === ts);
+      }),
+    scheduled: () => Effect.sync(() => [...workspace.scheduled.values()]),
+    file: (id) => Effect.sync(() => workspace.files.get(id)),
     setLatency: (latency) =>
       configure(() => {
         state.harness.latencyMs = Duration.toMillis(latency);

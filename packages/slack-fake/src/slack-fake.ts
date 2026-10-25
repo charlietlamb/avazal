@@ -20,6 +20,8 @@ export type { FakeUserInput } from "./render";
 export type { FakeConversationInput } from "./setup";
 export type {
   FakeConversationKind,
+  FakeFile,
+  FakeScheduled,
   FakeTeam,
   SlackMessageJson,
   SlackUserJson,

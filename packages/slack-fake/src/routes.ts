@@ -1,13 +1,17 @@
 import type { Server } from "bun";
 import { authorize } from "./consent";
 import type { FakeState } from "./fake-state";
+import { receiveUpload, serveFile } from "./files";
 import { rateLimitedFor, takeFailure } from "./harness";
 import type { FakeEvent } from "./messages";
 import { authMethods } from "./methods/auth";
 import { chatMethods } from "./methods/chat";
 import { conversationsMethods } from "./methods/conversations";
+import { filesMethods } from "./methods/files";
 import type { Caller, MethodContext, SlackMethod } from "./methods/method";
+import { scheduledMethods } from "./methods/scheduled";
 import { usersMethods } from "./methods/users";
+import { writeMethods } from "./methods/writes";
 import { bearerOf, loggable, readParams, SlackError } from "./params";
 import type { SocketData } from "./socket";
 
@@ -27,6 +31,9 @@ const METHODS: ReadonlyMap<string, SlackMethod> = new Map(
     ...usersMethods,
     ...conversationsMethods,
     ...chatMethods,
+    ...writeMethods,
+    ...scheduledMethods,
+    ...filesMethods,
   })
 );
 
@@ -41,7 +48,9 @@ const callerOf = (state: FakeState, token: string | undefined): Caller => {
   if (held.revoked) {
     throw new SlackError("token_revoked");
   }
-  return { token, userId: held.userId };
+  return held.appId === undefined
+    ? { token, userId: held.userId }
+    : { token, userId: held.userId, appId: held.appId };
 };
 
 const run = (method: SlackMethod, context: MethodContext, token?: string) => {
@@ -80,9 +89,12 @@ const callMethod = async (deps: RouteDeps, request: Request, url: URL) => {
   if (method === undefined) {
     return slackError("unknown_method");
   }
-  const status = takeFailure(state.harness, name);
-  if (status !== undefined) {
-    return Response.json({ ok: false, error: "fatal_error" }, { status });
+  const failure = takeFailure(state.harness, name);
+  if (failure !== undefined) {
+    return Response.json(
+      { ok: false, error: failure.error ?? "fatal_error" },
+      { status: failure.status }
+    );
   }
   const retryAfter = rateLimitedFor(state.harness, name, now);
   if (retryAfter !== undefined) {
@@ -132,6 +144,19 @@ export const handle = (
   }
   if (url.pathname.startsWith("/control/")) {
     return callControl(deps, request, url);
+  }
+  if (url.pathname.startsWith("/upload/")) {
+    return receiveUpload(
+      deps.state.workspace,
+      url.pathname.slice("/upload/".length),
+      request
+    );
+  }
+  if (url.pathname.startsWith("/files-pri/")) {
+    return serveFile(
+      deps.state.workspace,
+      url.pathname.slice("/files-pri/".length)
+    );
   }
   if (url.pathname === "/socket") {
     return upgradeSocket(deps, request, url);

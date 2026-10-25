@@ -60,17 +60,44 @@ export interface FakeConversation {
 }
 
 export interface FakeToken {
+  readonly appId?: string;
   readonly revoked: boolean;
   readonly scopes: readonly string[];
   readonly teamId: string;
   readonly userId: string;
 }
 
+export interface FakeScheduled {
+  readonly blocks: readonly unknown[] | undefined;
+  readonly broadcast: boolean;
+  readonly channel: string;
+  readonly createdAt: number;
+  readonly id: string;
+  readonly postAt: number;
+  readonly text: string;
+  readonly threadTs: string | undefined;
+  readonly user: string;
+}
+
+export interface FakeFile {
+  bytes: ArrayBuffer | undefined;
+  readonly created: number;
+  readonly id: string;
+  mimeType: string | undefined;
+  readonly name: string;
+  readonly shares: Map<string, { ts: string; thread_ts?: string }[]>;
+  readonly snippetType: string | undefined;
+  title: string;
+  readonly user: string;
+}
+
 export interface WorkspaceState {
   readonly conversations: Map<string, FakeConversation>;
   readonly emoji: Map<string, string>;
+  readonly files: Map<string, FakeFile>;
   installed: boolean;
   lastTsMicros: number;
+  readonly scheduled: Map<string, FakeScheduled>;
   sequence: number;
   readonly team: FakeTeam;
   readonly tokens: Map<string, FakeToken>;
@@ -80,8 +107,10 @@ export interface WorkspaceState {
 export const makeWorkspaceState = (team: FakeTeam): WorkspaceState => ({
   conversations: new Map(),
   emoji: new Map(),
+  files: new Map(),
   installed: true,
   lastTsMicros: 0,
+  scheduled: new Map(),
   sequence: 0,
   team,
   tokens: new Map(),
@@ -160,14 +189,17 @@ export const audienceOf = (
 export const issueToken = (
   workspace: WorkspaceState,
   userId: string,
-  scopes: readonly string[]
+  scopes: readonly string[],
+  appId?: string
 ) => {
-  const token = `xoxp-${workspace.team.id}-${userId}-${nextSequence(workspace)}`;
+  const kind = appId === undefined ? "xoxp" : "xoxb";
+  const token = `${kind}-${workspace.team.id}-${userId}-${nextSequence(workspace)}`;
   workspace.tokens.set(token, {
     revoked: false,
     scopes,
     teamId: workspace.team.id,
     userId,
+    ...(appId === undefined ? {} : { appId }),
   });
   return token;
 };
