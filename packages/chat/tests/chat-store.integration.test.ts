@@ -303,6 +303,76 @@ it.layer(Live)("chat store", (it) => {
     })
   );
 
+  it.effect("a new reply moves its root's thread summary forward at once", () =>
+    Effect.gen(function* () {
+      const { workspaceId, apply } = yield* setUp("live-reply");
+      const reply = (id: string, memberId: string) =>
+        upsert(
+          message(id, `reply ${id}`, {
+            author: { _tag: "Member", memberId: x(memberId) },
+            thread: {
+              rootId: x("500"),
+              replyCount: 0,
+              replyMemberIds: [],
+              latestReplyAt: null,
+              broadcast: false,
+              locked: false,
+            },
+          })
+        );
+      const root = Effect.map(snapshot(workspaceId), (rows) =>
+        rows.messages.find((row) => row.external_id === "500")
+      );
+      yield* apply([upsert(message("500", "root"))]);
+      yield* apply([reply("501", "U0DAN")]);
+      yield* apply([reply("501", "U0DAN")]);
+      expect(yield* root).toEqual(
+        expect.objectContaining({
+          reply_count: 1,
+          reply_member_ids: ["U0DAN"],
+          latest_reply_at: "1970-01-01 00:08:21+00",
+        })
+      );
+      yield* apply([reply("502", "U0MAYA"), reply("503", "U0DAN")]);
+      expect(yield* root).toEqual(
+        expect.objectContaining({
+          reply_count: 3,
+          reply_member_ids: ["U0DAN", "U0MAYA"],
+          latest_reply_at: "1970-01-01 00:08:23+00",
+        })
+      );
+    })
+  );
+
+  it.effect("a fetched thread page does not count its replies twice", () =>
+    Effect.gen(function* () {
+      const { workspaceId, apply } = yield* setUp("reply-page");
+      const inThread = (id: string, replyCount: number) =>
+        upsert(
+          message(id, `message ${id}`, {
+            thread: {
+              rootId: x("600"),
+              replyCount,
+              replyMemberIds: replyCount > 0 ? [x("U0MAYA")] : [],
+              latestReplyAt: replyCount > 0 ? new Date(602_000) : null,
+              broadcast: false,
+              locked: false,
+            },
+          })
+        );
+      yield* apply([upsert(message("600", "root"))]);
+      yield* apply([
+        inThread("600", 2),
+        inThread("601", 0),
+        inThread("602", 0),
+      ]);
+      const rows = yield* snapshot(workspaceId);
+      expect(rows.messages.find((row) => row.external_id === "600")).toEqual(
+        expect.objectContaining({ reply_count: 2 })
+      );
+    })
+  );
+
   it.effect("reactions on a deleted message are dropped", () =>
     Effect.gen(function* () {
       const { workspaceId, apply } = yield* setUp("tombstone");
