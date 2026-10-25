@@ -37,6 +37,23 @@ const TONE = {
   body: "text-ink-body",
 } as const;
 
+const plainCell = (value: RichText | undefined): string | null => {
+  const [first, ...rest] = value?.blocks ?? [];
+  if (first === undefined) {
+    return "";
+  }
+  if (first._tag !== "Section" || rest.length > 0) {
+    return null;
+  }
+  return first.inlines.every(
+    (inline) => inline._tag === "Text" && inline.style === undefined
+  )
+    ? first.inlines
+        .map((inline) => (inline._tag === "Text" ? inline.text : ""))
+        .join("")
+    : null;
+};
+
 function Cell({
   column,
   tone,
@@ -46,15 +63,18 @@ function Cell({
   readonly tone: keyof typeof TONE;
   readonly value: RichText | undefined;
 }) {
+  const className = cn(
+    "text-xs leading-4",
+    TONE[tone],
+    tone !== "header" && column?.numeric === true && "font-mono tabular-nums"
+  );
+  const text = plainCell(value);
+  if (text !== null) {
+    return <span className={className}>{text}</span>;
+  }
   return (
     <RichTextView
-      className={cn(
-        "gap-0 text-xs leading-4",
-        TONE[tone],
-        tone !== "header" &&
-          column?.numeric === true &&
-          "font-mono tabular-nums"
-      )}
+      className={cn("gap-0", className)}
       content={value ?? { blocks: [] }}
     />
   );
