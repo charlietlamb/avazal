@@ -12,7 +12,7 @@ import {
 } from "@avazal/db/schema";
 import { ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import type { SearchHas } from "@avazal/schema/chat-search-api";
-import type { Session } from "@avazal/schema/mail";
+import type { Session } from "@avazal/schema/principal";
 import { and, eq, sql } from "drizzle-orm";
 import { Effect, Option, Schema } from "effect";
 import { CANARY } from "./load-scenarios";
