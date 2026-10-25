@@ -101,6 +101,8 @@ export const ConversationFields = Schema.Struct({
   archived: Schema.Boolean,
   readOnly: Schema.Boolean,
   ...ConversationProperties.fields,
+  createdBy: Schema.optional(Schema.NullOr(ExternalId)),
+  createdAt: Schema.optional(Schema.NullOr(Schema.Date)),
 });
 export type ConversationFields = typeof ConversationFields.Type;
 
@@ -261,3 +263,12 @@ export const StoredChatEvent = Schema.Struct({
   createdAt: Schema.Date,
 });
 export type StoredChatEvent = typeof StoredChatEvent.Type;
+
+export const Usergroup = Schema.Struct({
+  externalId: ExternalId,
+  handle: Schema.String,
+  name: Schema.String,
+  description: Schema.NullOr(Schema.String),
+  memberIds: Schema.Array(ExternalId),
+});
+export type Usergroup = typeof Usergroup.Type;

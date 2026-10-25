@@ -34,6 +34,10 @@ export const upsertConversation = async (
       tabs: fields.tabs,
       huddle: fields.huddle,
     }),
+    ...(fields.createdBy === undefined ? {} : { createdBy: fields.createdBy }),
+    ...(fields.createdAt === undefined
+      ? {}
+      : { remoteCreatedAt: fields.createdAt }),
     syncedAt: context.now,
   };
   const [row] = await context.tx

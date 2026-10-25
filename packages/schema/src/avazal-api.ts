@@ -11,6 +11,8 @@ import {
   ChatWriteApi,
   RealtimeApi,
 } from "./chat-api";
+import { ChatChannelsApi } from "./chat-channels-api";
+import { ChatSearchApi } from "./chat-search-api";
 import { ContactsApi } from "./contacts-api";
 import { ImagesApi } from "./images-api";
 import {
@@ -46,6 +48,8 @@ export class AvazalApi extends HttpApi.make("avazal")
   .add(ChatWorkspacesApi)
   .add(ChatReadApi)
   .add(ChatPeopleApi)
+  .add(ChatChannelsApi)
+  .add(ChatSearchApi)
   .add(ChatEventsApi)
   .add(ChatWriteApi)
   .add(RealtimeApi)

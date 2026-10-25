@@ -4,6 +4,7 @@ import type {
   ConversationFields,
   MemberFields,
   PresenceState,
+  Usergroup,
 } from "@avazal/schema/chat";
 import { ExternalId } from "@avazal/schema/chat-ids";
 import type {
@@ -50,6 +51,7 @@ export interface ChatBoard {
     readonly memberId: ExternalId;
     readonly state: PresenceState;
   }[];
+  readonly usergroups: readonly Usergroup[];
   readonly workspace: {
     readonly externalId: ExternalId;
     readonly name: string;

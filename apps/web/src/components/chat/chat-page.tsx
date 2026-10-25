@@ -1,4 +1,5 @@
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
+import type { ChatPanes } from "@/chat/chat-panes";
 import type { ChatView } from "@/chat/chat-view";
 import { useMessageMutations } from "@/chat/message-mutations";
 import { useChatData } from "@/chat/use-chat-data";
@@ -10,9 +11,11 @@ import { useMailEvents } from "@/mail/use-mail-events";
 const NO_TABS = [] as const;
 
 export function ChatPage({
+  panes,
   view,
   workspace,
 }: {
+  readonly panes: ChatPanes;
   readonly view: ChatView;
   readonly workspace: ChatWorkspaceId | undefined;
 }) {
@@ -30,6 +33,7 @@ export function ChatPage({
       actions={actions}
       data={data}
       now={now}
+      panes={panes}
       tabs={{ fallback: NO_TABS, storageKey: "avazal:chat-tabs" }}
       user={user}
       view={view}

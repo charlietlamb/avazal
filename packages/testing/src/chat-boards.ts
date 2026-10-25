@@ -402,6 +402,29 @@ export const chatBoard = (now: Date): ChatBoard => {
       plan: "paid",
     },
     me: BOARD_ME,
+    usergroups: [
+      {
+        externalId: id("S0DESIGN"),
+        handle: "design-team",
+        name: "Design team",
+        description: "Product design and research",
+        memberIds: [id(MEMBERS.maya), id(MEMBERS.priya), id(MEMBERS.charlie)],
+      },
+      {
+        externalId: id("S0ENG"),
+        handle: "eng",
+        name: "Engineering",
+        description: "Everyone who ships code",
+        memberIds: [id(MEMBERS.daniel), id(MEMBERS.tom), id(MEMBERS.charlie)],
+      },
+      {
+        externalId: id("S0ONCALL"),
+        handle: "oncall",
+        name: "On-call",
+        description: null,
+        memberIds: [id(MEMBERS.tom)],
+      },
+    ],
     orgs: [
       {
         externalId: id("E0AUTUMN"),

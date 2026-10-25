@@ -5,6 +5,7 @@ import { SidebarProvider } from "@avazal/ui/components/ui/sidebar-provider";
 import type { CSSProperties } from "react";
 import type { ChatData } from "@/chat/chat-data";
 import { membersById } from "@/chat/chat-directory";
+import { type ChatPanes, NO_PANES } from "@/chat/chat-panes";
 import type { ChatView } from "@/chat/chat-view";
 import { emojiSet } from "@/chat/emoji";
 import type { MessageActions } from "@/chat/message-mutations";
@@ -20,8 +21,10 @@ import { ChatMain } from "@/components/chat/chat-main";
 import { ChatSidebar } from "@/components/chat/chat-sidebar";
 import { ChatTabBar } from "@/components/chat/chat-tab-bar";
 import { ConnectCard } from "@/components/chat/connect-card";
+import { ConversationDetails } from "@/components/chat/details/conversation-details";
 import { MessageActionsProvider } from "@/components/chat/message-actions-context";
 import { MessageDialogs } from "@/components/chat/message-dialogs";
+import { ProfilePane } from "@/components/chat/profile/profile-pane";
 import type { SidebarUserInfo } from "@/components/mail/sidebar-user";
 import { AppPanel } from "@/components/shell/app-panel";
 
@@ -33,6 +36,7 @@ export interface ChatScreenProps {
   readonly data: ChatData;
   readonly messageUi?: MessageUi;
   readonly now: Date;
+  readonly panes?: ChatPanes;
   readonly tabs: {
     readonly fallback: readonly ConversationId[];
     readonly storageKey: string;
@@ -75,6 +79,7 @@ export function ChatScreen({
   data,
   messageUi = EMPTY_MESSAGE_UI,
   now,
+  panes = NO_PANES,
   tabs,
   user,
   view,
@@ -128,11 +133,22 @@ export function ChatScreen({
                 <ConnectCard />
               </div>
             ) : (
-              <ChatMain conversation={conversation} data={data} view={view} />
+              <div className="flex min-h-0 min-w-0 flex-1">
+                <ChatMain conversation={conversation} data={data} view={view} />
+                {panes.profile === null ? null : (
+                  <ProfilePane memberId={panes.profile} />
+                )}
+              </div>
             )}
           </AppPanel>
         </SidebarProvider>
         <MessageDialogs />
+        {panes.details === null || conversation === null ? null : (
+          <ConversationDetails
+            conversation={conversation}
+            tab={panes.details}
+          />
+        )}
       </MessageActionsProvider>
     </ChatDirectoryContext>
   );

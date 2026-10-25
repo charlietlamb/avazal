@@ -48,12 +48,9 @@ import {
 } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { activityHits } from "./activity";
-import {
-  findMember,
-  memberCount,
-  searchMembers,
-  visibleFile,
-} from "./directory";
+import { conversationDetail, workspaceOrgs } from "./conversation-detail";
+import { findMember, searchMembers, visibleFile } from "./directory";
+import { titleGroup, titleGroups } from "./group-titles";
 import { hydrateMessages, loadMembers, membersOf } from "./hydrate";
 import { conversationFromRow, type MessageRow, workspaceFromRow } from "./rows";
 import type { Db } from "./tx";
@@ -424,8 +421,10 @@ export const ChatReadsLive = Layer.effect(
             )
           )
           .orderBy(sql`${chatConversation.latestMessageAt} desc nulls last`);
-        const conversations = rows.map((row) =>
-          conversationFromRow(row.conversation)
+        const conversations = await titleGroups(
+          db,
+          viewer.memberId,
+          rows.map((row) => conversationFromRow(row.conversation))
         );
         const members = await loadMembers(
           db,
@@ -450,6 +449,7 @@ export const ChatReadsLive = Layer.effect(
             };
           }),
           members,
+          orgs: await workspaceOrgs(db, workspaceId),
         });
       });
 
@@ -465,7 +465,11 @@ export const ChatReadsLive = Layer.effect(
         }
         const page = await streamPage(db, viewer, cursor);
         const hydrated = await hydrateMessages(db, viewer.accountId, page.rows);
-        const conversation = conversationFromRow(viewer.conversation);
+        const conversation = await titleGroup(
+          db,
+          viewer.memberId,
+          conversationFromRow(viewer.conversation)
+        );
         return Option.some<MessagePage>({
           conversation,
           messages: hydrated,
@@ -580,7 +584,11 @@ export const ChatReadsLive = Layer.effect(
                   },
                 ];
           }),
-          conversations: conversations.map(conversationFromRow),
+          conversations: await titleGroups(
+            db,
+            viewer.memberId,
+            conversations.map(conversationFromRow)
+          ),
           members: await membersOf(
             db,
             workspaceId,
@@ -645,7 +653,9 @@ export const ChatReadsLive = Layer.effect(
         );
         return Option.some<ThreadsPage>({
           threads: pages.flatMap((page) => (page === undefined ? [] : [page])),
-          conversations: [...conversations.values()],
+          conversations: await titleGroups(db, viewer.memberId, [
+            ...conversations.values(),
+          ]),
         });
       });
 
@@ -673,10 +683,9 @@ export const ChatReadsLive = Layer.effect(
         if (viewer === undefined) {
           return Option.none<ConversationDetail>();
         }
-        return Option.some<ConversationDetail>({
-          conversation: conversationFromRow(viewer.conversation),
-          memberCount: await memberCount(db, conversationId),
-        });
+        return Option.some<ConversationDetail>(
+          await conversationDetail(db, viewer)
+        );
       });
 
     const member = (

@@ -1,7 +1,10 @@
+import type { ChatPanes } from "@/chat/chat-panes";
 import type { ChatView } from "@/chat/chat-view";
 import { ChatWriteContext } from "@/chat/composer/chat-write";
+import { DirectoryBackendContext } from "@/chat/directory-backend";
 import { ChatScreen } from "@/components/chat/chat-screen";
 import type { ComposerScene } from "@/components/dev/chat-composer-scenes";
+import { FIXTURE_DIRECTORY_BACKEND } from "@/components/dev/chat-directory-backend";
 import {
   CHAT_FIXTURE_NOW,
   CHAT_FIXTURE_TABS,
@@ -25,11 +28,13 @@ const TABS = {
 
 export function ChatPreview({
   composer,
+  panes,
   scene,
   state,
   view,
 }: {
   readonly composer: ComposerScene | null;
+  readonly panes: ChatPanes;
   readonly scene: ChatMessageScene | null;
   readonly state: ChatFixtureState;
   readonly view: ChatView;
@@ -42,29 +47,32 @@ export function ChatPreview({
   );
   const data = preview.data;
   return (
-    <ChatWriteContext value={preview.write}>
-      <ChatScreen
-        actions={PREVIEW_ACTIONS}
-        data={data}
-        messageUi={sceneUi(data, scene)}
-        now={CHAT_FIXTURE_NOW}
-        tabs={TABS}
-        user={DESIGN_USER}
-        view={view}
-        withFiles={false}
-      />
-      {composer === "editing" ? <EditingPreview data={data} /> : null}
-      {state === "design" && composer === null ? null : (
-        <ChatPreviewToolbar
-          composer={composer}
-          state={state}
-          threadRoot={
-            data.messages.data?.messages.find(
-              (message) => (message.thread?.replyCount ?? 0) > 0
-            )?.id ?? null
-          }
+    <DirectoryBackendContext value={FIXTURE_DIRECTORY_BACKEND}>
+      <ChatWriteContext value={preview.write}>
+        <ChatScreen
+          actions={PREVIEW_ACTIONS}
+          data={data}
+          messageUi={sceneUi(data, scene)}
+          now={CHAT_FIXTURE_NOW}
+          panes={panes}
+          tabs={TABS}
+          user={DESIGN_USER}
+          view={view}
+          withFiles={false}
         />
-      )}
-    </ChatWriteContext>
+        {composer === "editing" ? <EditingPreview data={data} /> : null}
+        {state === "design" && composer === null ? null : (
+          <ChatPreviewToolbar
+            composer={composer}
+            state={state}
+            threadRoot={
+              data.messages.data?.messages.find(
+                (message) => (message.thread?.replyCount ?? 0) > 0
+              )?.id ?? null
+            }
+          />
+        )}
+      </ChatWriteContext>
+    </DirectoryBackendContext>
   );
 }

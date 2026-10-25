@@ -215,6 +215,7 @@ export const chatFixtureData = (
             workspace: connection.workspace,
             rows,
             members: fixtureMembers(board),
+            orgs: board.orgs,
           }
     ),
     messages: slot(

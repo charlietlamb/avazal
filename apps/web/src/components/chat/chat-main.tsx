@@ -12,7 +12,9 @@ import { workspaceState } from "@/chat/workspace-state";
 import { ActivityScreen } from "@/components/chat/activity-screen";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ConversationScreen } from "@/components/chat/conversation-screen";
+import { DirectoryScreen } from "@/components/chat/directory/directory-screen";
 import { DisconnectedCard } from "@/components/chat/disconnected-card";
+import { SearchScreen } from "@/components/chat/search/search-screen";
 import { SyncCard } from "@/components/chat/sync-card";
 import { ThreadsScreen } from "@/components/chat/threads-screen";
 import { PaneMessage } from "@/components/layout/pane-message";
@@ -91,6 +93,10 @@ export function ChatMain({
           threadId={view.threadId}
         />
       );
+    case "directory":
+      return <DirectoryScreen tab={view.tab} />;
+    case "search":
+      return <SearchScreen query={view.query} type={view.type} />;
     case "threads":
       return (
         <ThreadsScreen

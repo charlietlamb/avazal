@@ -9,11 +9,14 @@ import { Schema } from "effect";
 import {
   ChatAccountStatus,
   ChatEmoji,
+  ChatOrg,
   Conversation,
   Member,
+  MemberStatus,
   Presence,
   ReadCursor,
   StoredChatEvent,
+  Usergroup,
   Workspace,
 } from "./chat";
 import {
@@ -65,12 +68,15 @@ export const SidebarPage = Schema.Struct({
   workspace: Workspace,
   rows: Schema.Array(SidebarRow),
   members: Schema.Array(Member),
+  orgs: Schema.Array(ChatOrg),
 });
 export type SidebarPage = typeof SidebarPage.Type;
 
 export const ConversationDetail = Schema.Struct({
   conversation: Conversation,
   memberCount: Schema.NonNegativeInt,
+  createdBy: Schema.NullOr(Member),
+  createdAt: Schema.NullOr(Schema.Date),
 });
 export type ConversationDetail = typeof ConversationDetail.Type;
 
@@ -459,6 +465,34 @@ export class ChatWriteApi extends HttpApiGroup.make("chatWrite")
   )
   .middleware(Authentication) {}
 
+const MemberLimit = Schema.NumberFromString.pipe(
+  Schema.int(),
+  Schema.between(1, 1000)
+);
+
+export const UsergroupPage = Schema.Struct({
+  usergroups: Schema.Array(Usergroup),
+  members: Schema.Array(Member),
+});
+export type UsergroupPage = typeof UsergroupPage.Type;
+
+export const DndRequest = Schema.Struct({ until: Schema.NullOr(Schema.Date) });
+export type DndRequest = typeof DndRequest.Type;
+
+export const ManualPresence = Schema.Literal("auto", "away");
+export type ManualPresence = typeof ManualPresence.Type;
+
+export const PresenceRequest = Schema.Struct({ state: ManualPresence });
+export type PresenceRequest = typeof PresenceRequest.Type;
+
+export const ProfileRequest = Schema.Struct({
+  name: Schema.optional(Schema.String.pipe(Schema.minLength(1))),
+  displayName: Schema.optional(Schema.String),
+  title: Schema.optional(Schema.String),
+  pronouns: Schema.optional(Schema.String),
+});
+export type ProfileRequest = typeof ProfileRequest.Type;
+
 export class ChatPeopleApi extends HttpApiGroup.make("chatPeople")
   .add(
     HttpApiEndpoint.get(
@@ -472,9 +506,64 @@ export class ChatPeopleApi extends HttpApiGroup.make("chatPeople")
   .add(
     HttpApiEndpoint.get("members", "/v1/chat/workspaces/:workspaceId/members")
       .setPath(WorkspacePath)
-      .setUrlParams(Schema.Struct({ query: Schema.optional(Schema.String) }))
+      .setUrlParams(
+        Schema.Struct({
+          query: Schema.optional(Schema.String),
+          limit: Schema.optional(MemberLimit),
+        })
+      )
       .addSuccess(Schema.Array(Member))
       .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.get(
+      "usergroups",
+      "/v1/chat/workspaces/:workspaceId/usergroups"
+    )
+      .setPath(WorkspacePath)
+      .addSuccess(UsergroupPage)
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.put(
+      "setStatus",
+      "/v1/chat/workspaces/:workspaceId/me/status"
+    )
+      .setPath(WorkspacePath)
+      .setPayload(MemberStatus)
+      .addSuccess(MemberProfile)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .add(
+    HttpApiEndpoint.put("setDnd", "/v1/chat/workspaces/:workspaceId/me/dnd")
+      .setPath(WorkspacePath)
+      .setPayload(DndRequest)
+      .addSuccess(MemberProfile)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .add(
+    HttpApiEndpoint.put(
+      "setPresence",
+      "/v1/chat/workspaces/:workspaceId/me/presence"
+    )
+      .setPath(WorkspacePath)
+      .setPayload(PresenceRequest)
+      .addSuccess(MemberProfile)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .add(
+    HttpApiEndpoint.put(
+      "setProfile",
+      "/v1/chat/workspaces/:workspaceId/me/profile"
+    )
+      .setPath(WorkspacePath)
+      .setPayload(ProfileRequest)
+      .addSuccess(MemberProfile)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
   )
   .middleware(Authentication) {}
 

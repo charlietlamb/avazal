@@ -69,7 +69,61 @@ describe("chat search", () => {
       thread: undefined,
       view: undefined,
       tab: undefined,
+      profile: undefined,
     });
     expect(validateChatSearch({ workspace: "real" })).toEqual({});
+  });
+});
+
+describe("directory, search and panes", () => {
+  const maya = ExternalId.make("U0MAYA");
+
+  test("directory tabs default to people and drop unknown tabs", () => {
+    expect(chatView(validateChatSearch({ view: "directory" }))).toEqual({
+      kind: "directory",
+      tab: "people",
+    });
+    expect(
+      chatView(validateChatSearch({ view: "directory", dir: "groups" }))
+    ).toEqual({ kind: "directory", tab: "groups" });
+    expect(validateChatSearch({ view: "directory", dir: "bots" })).toEqual({
+      view: "directory",
+    });
+  });
+
+  test("search keeps the query and a non-default type", () => {
+    const search = validateChatSearch({
+      view: "search",
+      q: "refund northwind",
+      type: "files",
+    });
+    expect(search).toEqual({
+      view: "search",
+      q: "refund northwind",
+      type: "files",
+    });
+    expect(chatView(search)).toEqual({
+      kind: "search",
+      query: "refund northwind",
+      type: "files",
+    });
+    expect(
+      searchFor({ kind: "search", query: "", type: "messages" })
+    ).toMatchObject({
+      view: "search",
+      q: undefined,
+      type: undefined,
+    });
+  });
+
+  test("details only stick to a conversation; a profile sticks to any view", () => {
+    expect(
+      validateChatSearch({ conversation: "chcv_design", details: "members" })
+    ).toEqual({ conversation: design, details: "members" });
+    expect(
+      validateChatSearch({ details: "members", profile: "U0MAYA" })
+    ).toEqual({
+      profile: maya,
+    });
   });
 });

@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { panesOf } from "@/chat/chat-panes";
 import {
   type ChatSearch,
   type ChatSearchInput,
@@ -50,6 +51,7 @@ function DevChatRoute() {
     <ChatPreview
       composer={search.composer ?? null}
       key={`${search.scene ?? ""}:${search.composer ?? ""}`}
+      panes={panesOf(search)}
       scene={search.scene ?? null}
       state={search.state}
       view={chatView(search)}

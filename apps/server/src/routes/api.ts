@@ -2,6 +2,7 @@ import { MembershipLive } from "@avazal/auth/membership";
 import { AvazalApi } from "@avazal/schema/avazal-api";
 import {
   HttpApiBuilder,
+  HttpApiError,
   HttpApp,
   type HttpRouter,
   HttpServer,
@@ -287,7 +288,37 @@ const ChatPeopleLive = HttpApiBuilder.group(
   AvazalApi,
   "chatPeople",
   (handlers) =>
-    handlers.handle("member", chatMember).handle("members", chatMembers)
+    handlers
+      .handle("member", chatMember)
+      .handle("members", chatMembers)
+      .handle("usergroups", pending)
+      .handle("setStatus", pending)
+      .handle("setDnd", pending)
+      .handle("setPresence", pending)
+      .handle("setProfile", pending)
+);
+
+const pending = () => Effect.fail(new HttpApiError.NotFound());
+
+const ChatChannelsLive = HttpApiBuilder.group(
+  AvazalApi,
+  "chatChannels",
+  (handlers) =>
+    handlers
+      .handle("directory", pending)
+      .handle("create", pending)
+      .handle("update", pending)
+      .handle("act", pending)
+      .handle("members", pending)
+      .handle("invite", pending)
+      .handle("kick", pending)
+      .handle("openDm", pending)
+);
+
+const ChatSearchLive = HttpApiBuilder.group(
+  AvazalApi,
+  "chatSearch",
+  (handlers) => handlers.handle("search", pending)
 );
 
 const ChatEventsLive = HttpApiBuilder.group(
@@ -357,6 +388,8 @@ const ApiLive = Layer.mergeAll(
         ChatWorkspacesLive,
         ChatReadLive,
         ChatPeopleLive,
+        ChatChannelsLive,
+        ChatSearchLive,
         ChatEventsLive,
         ChatWriteLive,
         RealtimeLive,
