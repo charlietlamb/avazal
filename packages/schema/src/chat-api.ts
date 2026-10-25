@@ -162,6 +162,11 @@ const ReactionPath = Schema.Struct({
   emoji: Schema.String,
 });
 const Seq = Schema.NumberFromString.pipe(Schema.int(), Schema.nonNegative());
+const MESSAGE_PAGE_MAX = 200;
+const MessageLimit = Schema.NumberFromString.pipe(
+  Schema.int(),
+  Schema.between(1, MESSAGE_PAGE_MAX)
+);
 
 export class ChatWorkspacesApi extends HttpApiGroup.make("chatWorkspaces")
   .add(
@@ -213,6 +218,7 @@ export class ChatReadApi extends HttpApiGroup.make("chatRead")
           before: Schema.optional(ExternalId),
           after: Schema.optional(ExternalId),
           around: Schema.optional(ExternalId),
+          limit: Schema.optional(MessageLimit),
         })
       )
       .addSuccess(MessagePage)

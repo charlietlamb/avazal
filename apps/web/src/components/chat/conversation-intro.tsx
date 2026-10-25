@@ -41,6 +41,17 @@ export function ConversationIntro({
       </section>
     );
   }
+  if (conversation.kind === "channel" || conversation.kind === "private") {
+    const name = conversationTitle(conversation, members);
+    return (
+      <section className="flex flex-col gap-0.5 px-6 py-4">
+        <h2 className={TITLE}>#{name}</h2>
+        <p className={COPY}>
+          This is the very beginning of the #{name} channel.
+        </p>
+      </section>
+    );
+  }
   if (
     (conversation.kind !== "dm" && conversation.kind !== "self") ||
     personId === null

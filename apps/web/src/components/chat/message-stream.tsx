@@ -2,7 +2,9 @@ import type { Conversation } from "@avazal/schema/chat";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import type { PendingEntries } from "@/chat/composer/use-pending-messages";
 import type { StreamItem } from "@/chat/stream-items";
+import type { OlderMessages } from "@/chat/use-older-messages";
 import { DayDivider } from "@/components/chat/day-divider";
+import { HistoryEdge } from "@/components/chat/history-edge";
 import { JumpToUnread } from "@/components/chat/jump-to-unread";
 import { useMessageActions } from "@/components/chat/message-actions-context";
 import { MessageItem } from "@/components/chat/message-item";
@@ -81,14 +83,18 @@ const NO_PENDING: PendingEntries = new Map();
 
 export function MessageStream({
   conversation,
+  hasOlder,
   intro,
   items,
+  older,
   onBottomChange,
   pending = NO_PENDING,
 }: {
   readonly conversation: Conversation;
+  readonly hasOlder: boolean;
   readonly intro: ReactNode;
   readonly items: readonly StreamItem[];
+  readonly older: OlderMessages;
   readonly onBottomChange?: (atBottom: boolean) => void;
   readonly pending?: PendingEntries;
 }) {
@@ -98,6 +104,7 @@ export function MessageStream({
   const stick = useStickToBottom({
     content,
     onBottomChange,
+    onNearTop: hasOlder ? older.load : undefined,
     resetKey: conversation.id,
     scroller,
   });
@@ -136,7 +143,11 @@ export function MessageStream({
         ref={scroller}
       >
         <div className="mt-auto flex flex-col pb-1" ref={content}>
-          {intro}
+          <HistoryEdge
+            hasOlder={hasOlder}
+            intro={intro}
+            loading={older.loading}
+          />
           {items.map((item) => (
             <Row
               channel={channel}

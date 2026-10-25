@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import {
   CHAT_STATE,
   message,
@@ -20,6 +20,10 @@ const FRAME_BUDGET_MS = 50;
 const HEAP_BUDGET_MB = 150;
 const SCROLL_STEPS = 30;
 const SCROLL_STEP_PX = 240;
+const PAGED_ROWS = 500;
+const PAGE_WAIT_MS = 15_000;
+const DRIFT_TOLERANCE_PX = 1;
+const BULK_INDEX = /Bulk message (\d+)/;
 
 interface FrameWindow {
   __frames?: number[];
@@ -61,6 +65,56 @@ const recordFrames = (page: Page) =>
 
 const takeFrames = (page: Page) =>
   page.evaluate(() => (window as FrameWindow).__frames?.splice(0) ?? []);
+
+interface PageBack {
+  readonly added: number;
+  readonly drift: number;
+  readonly rows: number;
+}
+
+const pageBack = (stream: Locator) =>
+  stream.evaluate(
+    async (scroller: HTMLElement, waitMs: number): Promise<PageBack> => {
+      const articles = () => [...scroller.querySelectorAll("article")];
+      const frame = () =>
+        new Promise((resolve) => requestAnimationFrame(resolve));
+      const before = articles().length;
+      scroller.scrollTop = 0;
+      await frame();
+      const edge = scroller.getBoundingClientRect().top;
+      const anchor = articles().find(
+        (article) => article.getBoundingClientRect().bottom > edge
+      );
+      const content = scroller.firstElementChild;
+      if (anchor === undefined || content === null) {
+        return { added: 0, drift: Number.POSITIVE_INFINITY, rows: before };
+      }
+      const start = anchor.getBoundingClientRect().top;
+      let drift = 0;
+      const sample = () => {
+        drift = Math.max(
+          drift,
+          Math.abs(anchor.getBoundingClientRect().top - start)
+        );
+      };
+      const observer = new ResizeObserver(sample);
+      observer.observe(content);
+      const deadline = performance.now() + waitMs;
+      while (articles().length === before && performance.now() < deadline) {
+        await frame();
+      }
+      await frame();
+      await frame();
+      observer.disconnect();
+      sample();
+      return {
+        added: articles().length - before,
+        drift,
+        rows: articles().length,
+      };
+    },
+    PAGE_WAIT_MS
+  );
 
 const percentile = (values: readonly number[], rank: number) => {
   const sorted = [...values].sort((a, b) => a - b);
@@ -106,11 +160,13 @@ test("every conversation paints its visible rows on open without scrolling", asy
   page,
 }) => {
   await openChat(page);
-  const hrefs = await page
-    .locator('[data-design=chat-sidebar] a[href*="conversation="]')
-    .evaluateAll((links) => [
-      ...new Set(links.map((link) => link.getAttribute("href") ?? "")),
-    ]);
+  const links = page.locator(
+    '[data-design=chat-sidebar] a[href*="conversation="]'
+  );
+  await expect(links.first()).toBeVisible();
+  const hrefs = await links.evaluateAll((links) => [
+    ...new Set(links.map((link) => link.getAttribute("href") ?? "")),
+  ]);
   expect(hrefs.length, "sidebar conversations").toBeGreaterThan(3);
   for (const href of hrefs) {
     await page.goto(href);
@@ -128,4 +184,39 @@ test("every conversation paints its visible rows on open without scrolling", asy
       await expectRowsPainted(page);
     }
   }
+});
+
+test("scrolling back through the 10k channel pages in history and holds the reading position", async ({
+  page,
+}, info) => {
+  test.setTimeout(120_000);
+  await openChat(page);
+  await sidebarLink(page, "load-10k").click();
+  await expect(message(page, NEWEST)).toBeInViewport();
+  const stream = page.locator("section .overflow-y-auto").first();
+  const first = await stream.getByRole("article").count();
+  const drifts: number[] = [];
+  let rows = first;
+  while (rows < PAGED_ROWS) {
+    const step = await pageBack(stream);
+    expect(step.added, `page ${drifts.length + 1} added rows`).toBeGreaterThan(
+      0
+    );
+    drifts.push(step.drift);
+    rows = step.rows;
+  }
+  const oldest = await stream.getByRole("article").first().textContent();
+  const oldestIndex = Number(BULK_INDEX.exec(oldest ?? "")?.[1] ?? Number.NaN);
+  info.annotations.push({
+    type: "paging",
+    description: `first ${first} rows, ${drifts.length} pages to ${rows}, max drift ${Math.max(...drifts).toFixed(2)}px, oldest #${oldestIndex}`,
+  });
+  expect(first, "first page").toBeLessThanOrEqual(50);
+  expect(Math.max(...drifts), "anchor drift while a page lands").toBeLessThan(
+    DRIFT_TOLERANCE_PX
+  );
+  expect(oldestIndex, "oldest loaded message").toBeLessThanOrEqual(
+    10_000 - PAGED_ROWS
+  );
+  await expectRowsPainted(page);
 });

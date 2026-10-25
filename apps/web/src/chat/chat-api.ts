@@ -44,9 +44,23 @@ export const fetchSidebar = async (workspaceId: ChatWorkspaceId) =>
 export const fetchConversation = async (conversationId: ConversationId) =>
   decodeDetail(await getJson(`/v1/chat/conversations/${conversationId}`));
 
-export const fetchMessages = async (conversationId: ConversationId) =>
+export interface OlderCursor {
+  readonly before: ExternalId;
+  readonly limit: number;
+}
+
+export const fetchMessages = async (
+  conversationId: ConversationId,
+  older?: OlderCursor
+) =>
   decodeMessages(
-    await getJson(`/v1/chat/conversations/${conversationId}/messages`)
+    await getJson(
+      `/v1/chat/conversations/${conversationId}/messages${
+        older === undefined
+          ? ""
+          : `?${new URLSearchParams({ before: older.before, limit: String(older.limit) })}`
+      }`
+    )
   );
 
 export const fetchReplies = async (

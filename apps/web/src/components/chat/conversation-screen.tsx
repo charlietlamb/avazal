@@ -10,6 +10,7 @@ import { conversationTitle } from "@/chat/chat-directory";
 import { conversationPanel } from "@/chat/chat-view";
 import { usePendingMessages } from "@/chat/composer/use-pending-messages";
 import { streamItems } from "@/chat/stream-items";
+import type { OlderMessages } from "@/chat/use-older-messages";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ComposerSlot } from "@/components/chat/composer-slot";
 import { ConversationHeader } from "@/components/chat/conversation-header";
@@ -29,6 +30,7 @@ export interface ConversationContent {
   readonly loading: boolean;
   readonly memberCount: number | null;
   readonly messages: readonly ChatMessage[];
+  readonly older: OlderMessages;
   readonly readCursor: ReadCursor | null;
 }
 
@@ -114,18 +116,17 @@ export function ConversationScreen({
             <SkeletonScope loading={content.loading}>
               <MessageStream
                 conversation={conversation}
+                hasOlder={content.hasOlder || content.loading}
                 intro={
-                  content.hasOlder || content.loading ? null : (
-                    <>
-                      {plan === "free" && provider !== null ? (
-                        <HistoryLimitLine provider={provider} />
-                      ) : null}
-                      <ConversationIntro
-                        conversation={conversation}
-                        memberIds={authors}
-                      />
-                    </>
-                  )
+                  <>
+                    {plan === "free" && provider !== null ? (
+                      <HistoryLimitLine provider={provider} />
+                    ) : null}
+                    <ConversationIntro
+                      conversation={conversation}
+                      memberIds={authors}
+                    />
+                  </>
                 }
                 items={streamItems(
                   [...content.messages, ...pending.messages],
@@ -133,6 +134,7 @@ export function ConversationScreen({
                   me,
                   now
                 )}
+                older={content.older}
                 onBottomChange={setAtBottom}
                 pending={pending.entries}
               />

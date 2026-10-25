@@ -1,6 +1,8 @@
 import { type RefObject, useCallback, useLayoutEffect, useRef } from "react";
 
 const NEAR_BOTTOM_PX = 48;
+const NEAR_TOP_PX = 1200;
+const MARKERS = "[data-history-edge], [data-day-divider], [data-new-line]";
 
 interface Anchor {
   readonly element: Element;
@@ -9,6 +11,12 @@ interface Anchor {
 
 const distanceFromBottom = (scroller: HTMLElement) =>
   scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight;
+
+const reachTop = (scroller: HTMLElement, onNearTop?: () => void) => {
+  if (scroller.scrollTop < NEAR_TOP_PX) {
+    onNearTop?.();
+  }
+};
 
 const pin = (scroller: HTMLElement) => {
   scroller.scrollTop = scroller.scrollHeight - scroller.clientHeight;
@@ -36,8 +44,17 @@ const firstVisibleRow = (scroller: HTMLElement, content: HTMLElement) => {
   return found;
 };
 
+const stableRow = (row: Element) => {
+  let candidate: Element | null = row;
+  while (candidate?.matches(MARKERS)) {
+    candidate = candidate.nextElementSibling;
+  }
+  return candidate ?? row;
+};
+
 const anchorOf = (scroller: HTMLElement, content: HTMLElement) => {
-  const element = firstVisibleRow(scroller, content);
+  const row = firstVisibleRow(scroller, content);
+  const element = row === null ? null : stableRow(row);
   return element === null
     ? null
     : { element, top: element.getBoundingClientRect().top };
@@ -46,16 +63,22 @@ const anchorOf = (scroller: HTMLElement, content: HTMLElement) => {
 export function useStickToBottom({
   content,
   onBottomChange,
+  onNearTop,
   resetKey,
   scroller,
 }: {
   readonly content: RefObject<HTMLElement | null>;
   readonly onBottomChange?: (atBottom: boolean) => void;
+  readonly onNearTop?: () => void;
   readonly resetKey: string;
   readonly scroller: RefObject<HTMLElement | null>;
 }) {
   const stuck = useRef(true);
   const anchor = useRef<Anchor | null>(null);
+  const nearTop = useRef(onNearTop);
+  useLayoutEffect(() => {
+    nearTop.current = onNearTop;
+  });
 
   useLayoutEffect(() => {
     const element = scroller.current;
@@ -77,6 +100,7 @@ export function useStickToBottom({
     const observer = new ResizeObserver(() => {
       if (stuck.current) {
         pin(element);
+        reachTop(element, nearTop.current);
         return;
       }
       const held = anchor.current;
@@ -87,6 +111,7 @@ export function useStickToBottom({
         }
       }
       anchor.current = anchorOf(element, inner);
+      reachTop(element, nearTop.current);
     });
     observer.observe(element);
     observer.observe(inner);
@@ -105,6 +130,7 @@ export function useStickToBottom({
       stuck.current = atBottom;
       onBottomChange?.(atBottom);
     }
+    reachTop(element, nearTop.current);
   }, [content, onBottomChange, scroller]);
 
   return { onScroll };
