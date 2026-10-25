@@ -27,12 +27,25 @@ export const MailNotification = Schema.Struct({
 });
 export type MailNotification = typeof MailNotification.Type;
 
+export const UpdateState = Schema.Union(
+  Schema.Struct({ status: Schema.Literal("idle") }),
+  Schema.Struct({
+    status: Schema.Literal("downloading"),
+    version: Schema.String,
+    percent: Schema.Number,
+  }),
+  Schema.Struct({ status: Schema.Literal("ready"), version: Schema.String })
+);
+export type UpdateState = typeof UpdateState.Type;
+
 export const DesktopInvoke = {
   signIn: SignInFlow,
   link: LinkRequest,
   setMenu: Schema.Array(MenuCommand),
   setBadge: Schema.Number,
   notify: MailNotification,
+  requestUpdate: Schema.Null,
+  installUpdate: Schema.Null,
 } as const;
 export type DesktopInvoke = {
   readonly [K in keyof typeof DesktopInvoke]: (typeof DesktopInvoke)[K]["Type"];
@@ -41,6 +54,7 @@ export type DesktopInvoke = {
 export const DesktopEvent = {
   command: Schema.String,
   navigate: Schema.String,
+  update: UpdateState,
 } as const;
 export type DesktopEvent = {
   readonly [K in keyof typeof DesktopEvent]: (typeof DesktopEvent)[K]["Type"];

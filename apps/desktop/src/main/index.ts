@@ -20,7 +20,7 @@ import { mark } from "./marks";
 import { setAppMenu } from "./menu";
 import { registerAppScheme, serveApp } from "./protocol";
 import { harden } from "./security";
-import { startUpdates } from "./updater";
+import { currentUpdate, installUpdate, startUpdates } from "./updater";
 import { createMainWindow } from "./window";
 
 const RENDERER_POLL_MS = 250;
@@ -123,6 +123,8 @@ const start = async () => {
     link: async (link) => (await desktopAuth).requestLink(link),
     setMenu: (commands) => setAppMenu(commands, (id) => send("command", id)),
     setBadge: (count) => app.dock?.setBadge(count > 0 ? String(count) : ""),
+    requestUpdate: () => send("update", currentUpdate()),
+    installUpdate: () => installUpdate(),
     notify: ({ title, body, path }) => {
       const notification = new Notification({ title, body });
       notification.on("click", () => navigate(path));
@@ -141,7 +143,7 @@ const start = async () => {
     await openDeepLink(url);
   }
   window?.webContents.once("did-finish-load", () => {
-    startUpdates();
+    startUpdates((state) => send("update", state)).catch(() => undefined);
   });
 };
 

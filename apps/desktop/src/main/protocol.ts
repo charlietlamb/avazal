@@ -72,6 +72,12 @@ const markDesktop = (html: string) =>
 
 const encodeUnreachable = Schema.encodeSync(ServerUnreachable);
 
+const RETRY_DELAY_MS = 250;
+const RETRYABLE_METHODS = new Set(["GET", "HEAD"]);
+
+const describeFailure = (error: unknown) =>
+  error instanceof Error ? error.message : String(error);
+
 const unreachable = () =>
   Response.json(encodeUnreachable(new ServerUnreachable({})), { status: 502 });
 
@@ -91,15 +97,29 @@ const forwardToApi =
       request.method === "GET" || request.method === "HEAD"
         ? undefined
         : await request.arrayBuffer();
-    const response = await net
-      .fetch(new URL(url.pathname + url.search, apiUrl).href, {
+    const target = new URL(url.pathname + url.search, apiUrl).href;
+    const send = () =>
+      net.fetch(target, {
         method: request.method,
         headers,
         redirect: "manual",
         bypassCustomProtocolHandlers: true,
         ...(body && body.byteLength > 0 ? { body } : {}),
+      });
+    const response = await send()
+      .catch(async (error: unknown) => {
+        if (!RETRYABLE_METHODS.has(request.method)) {
+          throw error;
+        }
+        await new Promise((done) => setTimeout(done, RETRY_DELAY_MS));
+        return send();
       })
-      .catch(() => null);
+      .catch((error: unknown) => {
+        console.error(
+          `api ${request.method} ${url.pathname} failed: ${describeFailure(error)}`
+        );
+        return null;
+      });
     if (response === null) {
       return unreachable();
     }
