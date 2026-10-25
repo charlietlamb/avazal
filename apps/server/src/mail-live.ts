@@ -1,5 +1,6 @@
 import { AuthLive, GMAIL_PROVIDER_ID } from "@avazal/auth";
 import { ConnectionsLive } from "@avazal/auth/connections";
+import { MemberLifecycleLive } from "@avazal/auth/member-lifecycle";
 import { CalendarEventsLive } from "@avazal/calendar/calendar-events";
 import { CalendarJobsLive } from "@avazal/calendar/calendar-jobs";
 import { CalendarReadsLive } from "@avazal/calendar/calendar-reads";
@@ -39,6 +40,7 @@ import { Effect, Layer } from "effect";
 import { AccountHooksLive } from "./account-hooks-live";
 import { ChatProvidersLive } from "./chat-providers-live";
 import { DevSandbox } from "./dev/dev-sandbox";
+import { MemberAccountsLive } from "./member-accounts-live";
 
 const MailCoreLive = AccountHooksLive.pipe(
   Layer.provideMerge(
@@ -69,6 +71,8 @@ export const MailProviderLive = RoutedMailProvider(providers).pipe(
   Layer.provideMerge(MailTokensLive),
   Layer.provideMerge(ConnectionsLive),
   Layer.provideMerge(AuthLive),
+  Layer.provideMerge(MemberLifecycleLive),
+  Layer.provideMerge(MemberAccountsLive),
   Layer.provideMerge(MailCoreLive)
 );
 

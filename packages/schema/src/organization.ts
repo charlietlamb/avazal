@@ -8,9 +8,6 @@ import { Schema } from "effect";
 import { OrganizationRole } from "./access/org-permissions";
 import { Authentication } from "./principal";
 
-export const canManageOrganization = (role: OrganizationRole) =>
-  role !== "member";
-
 export const OrganizationSettings = Schema.Struct({
   role: OrganizationRole,
   autoJoinDomain: Schema.NullOr(Schema.String),

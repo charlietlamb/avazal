@@ -1,9 +1,11 @@
 import { Database } from "@avazal/db/client";
 import { member, organization, user } from "@avazal/db/schema";
-import { parseOrganizationRole } from "@avazal/schema/access/org-permissions";
+import {
+  parseOrganizationRole,
+  permits,
+} from "@avazal/schema/access/org-permissions";
 import {
   BrandNotFound,
-  canManageOrganization,
   DomainIneligible,
   DomainTaken,
   type RefreshedBrand,
@@ -99,7 +101,7 @@ export const OrganizationSettingsLive = Layer.effect(
     const setAutoJoin = (session: Session, enabled: boolean) =>
       Effect.gen(function* () {
         const current = yield* load(session);
-        if (!canManageOrganization(current.role)) {
+        if (!permits(current.role, { organization: ["update"] })) {
           return yield* new NotPermitted();
         }
         if (!enabled) {
@@ -123,7 +125,7 @@ export const OrganizationSettingsLive = Layer.effect(
     const refreshBrand = (session: Session) =>
       Effect.gen(function* () {
         const current = yield* load(session);
-        if (!canManageOrganization(current.role)) {
+        if (!permits(current.role, { organization: ["update"] })) {
           return yield* new NotPermitted();
         }
         const domain = current.autoJoinDomain ?? current.eligibleDomain;

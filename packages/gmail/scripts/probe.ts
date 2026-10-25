@@ -2,6 +2,10 @@ import { AuthLive } from "@avazal/auth";
 import { AccountHooks } from "@avazal/auth/account-hooks";
 import { AuthConfigLive } from "@avazal/auth/config";
 import { ConnectionsLive } from "@avazal/auth/connections";
+import {
+  MemberAccounts,
+  MemberLifecycleLive,
+} from "@avazal/auth/member-lifecycle";
 import { OrganizationBrand } from "@avazal/auth/organization-brand";
 import { OrganizationDeletion } from "@avazal/auth/organization-deletion";
 import { OrganizationSeeder } from "@avazal/auth/organization-seeder";
@@ -46,7 +50,14 @@ const ProbeLive = GmailProviderLive.pipe(
           Layer.succeed(OrganizationDeletion, {
             beforeDelete: async () => undefined,
           }),
-          Layer.succeed(OrganizationBrand, { lookup: () => Effect.succeedNone })
+          Layer.succeed(OrganizationBrand, {
+            lookup: () => Effect.succeedNone,
+          }),
+          MemberLifecycleLive.pipe(
+            Layer.provide(
+              Layer.succeed(MemberAccounts, { deactivate: () => Effect.void })
+            )
+          )
         )
       )
     )

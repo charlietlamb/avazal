@@ -13,7 +13,8 @@
     "./organization-settings": "./src/organization-settings.ts",
     "./membership": "./src/membership.ts",
     "./organization-brand": "./src/organization-brand.ts",
-    "./chat-providers": "./src/chat-providers.ts"
+    "./chat-providers": "./src/chat-providers.ts",
+    "./member-lifecycle": "./src/member-lifecycle.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",
@@ -25,6 +26,7 @@
     "@avazal/email": "workspace:*",
     "@avazal/schema": "workspace:*",
     "@avazal/slack": "workspace:*",
+    "@better-auth/core": "catalog:",
     "@better-auth/drizzle-adapter": "catalog:",
     "@better-auth/electron": "catalog:",
     "@effect/platform": "catalog:",

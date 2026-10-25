@@ -1,4 +1,5 @@
 import { expect } from "bun:test";
+import { OrganizationDeletion } from "@avazal/auth/organization-deletion";
 import { ChatAccounts } from "@avazal/chat/chat-accounts";
 import { Keyring } from "@avazal/crypto/keyring";
 import { chatScope, mailScope, orgScope } from "@avazal/crypto/scope";
@@ -156,7 +157,7 @@ it.live(ApiHarness, 180_000)("key lifecycle", (it) => {
   );
 
   it.effect(
-    "deleting an organization destroys its org, chat workspace and mailbox keys",
+    "organization deletion is refused over HTTP and the deletion hook destroys its org, chat workspace and mailbox keys",
     () =>
       Effect.gen(function* () {
         const session = yield* signUpWithSession("orgdelete");
@@ -182,17 +183,22 @@ it.live(ApiHarness, 180_000)("key lifecycle", (it) => {
         yield* Effect.forEach(scopes, keyring.forScope);
         const live = yield* Effect.forEach(scopes, destroyedFlags);
 
-        const deleted = yield* Effect.promise(() =>
+        const refused = yield* Effect.promise(() =>
           session.post("/api/auth/organization/delete", { organizationId })
         );
+        const kept = yield* Effect.forEach(scopes, destroyedFlags);
+        const deletion = yield* OrganizationDeletion;
+        yield* Effect.promise(() => deletion.beforeDelete(organizationId));
 
         expect({
           live,
-          deleted: deleted.status,
+          refused: refused.status,
+          kept,
           after: yield* Effect.forEach(scopes, destroyedFlags),
         }).toEqual({
           live: [[false], [false], [false]],
-          deleted: 200,
+          refused: 404,
+          kept: [[false], [false], [false]],
           after: [[true], [true], [true]],
         });
       })

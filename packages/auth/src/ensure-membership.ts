@@ -1,6 +1,12 @@
 import type { Database } from "@avazal/db/client";
-import { member, organization, session, user } from "@avazal/db/schema";
-import { and, asc, desc, eq, sql } from "drizzle-orm";
+import {
+  member,
+  memberDeparture,
+  organization,
+  session,
+  user,
+} from "@avazal/db/schema";
+import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import {
   autoJoinLookupDomain,
   type MembershipPlan,
@@ -69,12 +75,28 @@ const lastActiveMember = (db: Db, userId: string) =>
     .limit(1)
     .then(([row]): MemberRow | undefined => row);
 
-const autoJoinOrganizationId = (db: Db, domain: string | null) =>
+const autoJoinOrganizationId = (
+  db: Db,
+  userId: string,
+  domain: string | null
+) =>
   domain
     ? db
         .select({ id: organization.id })
         .from(organization)
-        .where(eq(organization.autoJoinDomain, domain))
+        .leftJoin(
+          memberDeparture,
+          and(
+            eq(memberDeparture.organizationId, organization.id),
+            eq(memberDeparture.userId, userId)
+          )
+        )
+        .where(
+          and(
+            eq(organization.autoJoinDomain, domain),
+            isNull(memberDeparture.userId)
+          )
+        )
         .then(([row]) => row?.id)
     : Promise.resolve(undefined);
 
@@ -129,6 +151,7 @@ const settleMembership = async (
     existingOrganizationId: undefined,
     domainOrganizationId: await autoJoinOrganizationId(
       db,
+      userId,
       autoJoinLookupDomain(found)
     ),
   });

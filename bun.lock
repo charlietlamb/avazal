@@ -176,6 +176,7 @@
         "@avazal/email": "workspace:*",
         "@avazal/schema": "workspace:*",
         "@avazal/slack": "workspace:*",
+        "@better-auth/core": "catalog:",
         "@better-auth/drizzle-adapter": "catalog:",
         "@better-auth/electron": "catalog:",
         "@effect/platform": "catalog:",
@@ -511,6 +512,7 @@
       "dependencies": {
         "@date-fns/tz": "catalog:",
         "@effect/platform": "catalog:",
+        "better-auth": "catalog:",
         "date-fns": "catalog:",
         "effect": "catalog:",
       },
@@ -605,6 +607,7 @@
     "@aws-sdk/client-sqs": "3.1152.0",
     "@aws-sdk/s3-request-presigner": "3.1152.0",
     "@base-ui/react": "1.5.0",
+    "@better-auth/core": "1.6.33",
     "@better-auth/drizzle-adapter": "1.6.33",
     "@better-auth/electron": "1.6.33",
     "@biomejs/biome": "2.4.16",

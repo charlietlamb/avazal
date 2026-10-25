@@ -8,6 +8,7 @@ import { smartLabelOverride } from "./schema/ai/smart-label-overrides";
 import { smartLabel } from "./schema/ai/smart-labels";
 import { account } from "./schema/auth/accounts";
 import { invitation } from "./schema/auth/invitations";
+import { memberDeparture } from "./schema/auth/member-departures";
 import { member } from "./schema/auth/members";
 import { organization } from "./schema/auth/organizations";
 import { session } from "./schema/auth/sessions";
@@ -69,6 +70,7 @@ export { smartLabelOverride } from "./schema/ai/smart-label-overrides";
 export { smartLabel } from "./schema/ai/smart-labels";
 export { account } from "./schema/auth/accounts";
 export { invitation } from "./schema/auth/invitations";
+export { memberDeparture } from "./schema/auth/member-departures";
 export { member } from "./schema/auth/members";
 export { organization } from "./schema/auth/organizations";
 export { session } from "./schema/auth/sessions";
@@ -132,6 +134,7 @@ export const schema = {
   account,
   invitation,
   member,
+  memberDeparture,
   organization,
   session,
   user,

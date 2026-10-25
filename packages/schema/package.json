@@ -57,6 +57,7 @@
   "dependencies": {
     "@date-fns/tz": "catalog:",
     "@effect/platform": "catalog:",
+    "better-auth": "catalog:",
     "date-fns": "catalog:",
     "effect": "catalog:"
   },

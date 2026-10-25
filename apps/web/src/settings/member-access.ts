@@ -1,5 +1,7 @@
-import type { OrganizationRole } from "@avazal/schema/access/org-permissions";
-import { canManageOrganization } from "@avazal/schema/organization";
+import {
+  type OrganizationRole,
+  permits,
+} from "@avazal/schema/access/org-permissions";
 
 export const ROLE_LABELS: Record<OrganizationRole, string> = {
   owner: "Owner",
@@ -27,7 +29,7 @@ export const memberAccess = ({
   readonly myRole: OrganizationRole;
   readonly target: { readonly role: OrganizationRole; readonly userId: string };
 }): MemberAccess => {
-  if (target.userId === me || !canManageOrganization(myRole)) {
+  if (target.userId === me || !permits(myRole, { member: ["update"] })) {
     return LOCKED;
   }
   if (target.role === "owner" && myRole !== "owner") {
