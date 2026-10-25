@@ -1,19 +1,20 @@
 import { describe, expect, test } from "bun:test";
-import { carriesText } from "@/chat/app-content/app-content";
+import { coversText } from "@/chat/app-content/app-content";
 
-describe("carriesText", () => {
-  test("is false when the blocks hold no text, so the message text shows", () => {
-    expect(
-      carriesText([
-        { kind: "divider" },
-        { kind: "unknown", label: "A chart block" },
-      ])
-    ).toBe(false);
+describe("coversText", () => {
+  test("is false when every block is unknown, so the message text shows", () => {
+    expect(coversText([{ kind: "unknown", label: "A chart block" }])).toBe(
+      false
+    );
+    expect(coversText([])).toBe(false);
   });
 
-  test("is true when a block renders text", () => {
+  test("is true once any block renders", () => {
     expect(
-      carriesText([{ kind: "divider" }, { kind: "rich", text: { blocks: [] } }])
+      coversText([
+        { kind: "unknown", label: "A chart block" },
+        { kind: "divider" },
+      ])
     ).toBe(true);
   });
 });

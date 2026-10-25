@@ -86,5 +86,12 @@ export const PREVIEW_ACTIONS: MessageActions = {
   pin: noop,
   react: noop,
   remove: noop,
-  runAction: () => Promise.resolve(),
+  runAction: (_, action) => {
+    if (action.actionId === "preview_pending") {
+      return new Promise(() => undefined);
+    }
+    return action.actionId === "preview_fail"
+      ? Promise.reject(new Error("preview"))
+      : Promise.resolve();
+  },
 };

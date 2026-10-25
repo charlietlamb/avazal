@@ -1,7 +1,7 @@
 import type { ChatFile, ChatMessage } from "@avazal/schema/chat-message";
 import type { RichText } from "@avazal/schema/chat-rich-text";
 import { cn } from "@avazal/ui/lib/utils";
-import { carriesText } from "@/chat/app-content/app-content";
+import { coversText } from "@/chat/app-content/app-content";
 import { appBlocksOf } from "@/chat/app-content/decoders";
 import { speakerOf } from "@/chat/chat-directory";
 import { isImageFile } from "@/chat/file-kinds";
@@ -36,7 +36,7 @@ function MessageFile({ file }: { readonly file: ChatFile }) {
 
 const showsContent = (message: ChatMessage) =>
   message.content.blocks.length > 0 &&
-  !(hasAppBlocks(message) && carriesText(appBlocksOf(message)));
+  !(hasAppBlocks(message) && coversText(appBlocksOf(message)));
 
 export const editedInHeader = (message: ChatMessage) =>
   message.editedAt !== null && !showsContent(message);

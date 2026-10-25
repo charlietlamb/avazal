@@ -3,16 +3,32 @@ import type { ChatFile } from "@avazal/schema/chat-message";
 import { fileLinkAttributes } from "@/chat/file-links";
 import { fileUrl } from "@/chat/file-urls";
 import { useChatDirectory } from "@/components/chat/chat-context";
-import { DownloadIcon } from "@/components/chat/chat-icons";
+import { ArrowOutIcon, DownloadIcon } from "@/components/chat/chat-icons";
 import { fileExtension } from "@/mail/compose-attachments";
 
-export function FileCard({ file }: { readonly file: ChatFile }) {
+export interface RemoteLink {
+  readonly detail: string | null;
+  readonly url: string | null;
+}
+
+export function FileCard({
+  file,
+  remote,
+}: {
+  readonly file: ChatFile;
+  readonly remote?: RemoteLink;
+}) {
   const { withFiles, workspaceId } = useChatDirectory();
   const kind = fileExtension(file.name) || (file.fileType ?? "").toUpperCase();
   const href =
-    withFiles && workspaceId !== null
+    withFiles && workspaceId !== null && remote === undefined
       ? fileUrl(workspaceId, file.id, "full")
       : undefined;
+  const detail =
+    remote?.detail ??
+    [kind, file.size === null ? null : formatSize(file.size)]
+      .filter(Boolean)
+      .join(" · ");
   return (
     <div className="mt-0.5 flex w-90 max-w-full items-center gap-2.5 rounded-md bg-raised px-3 py-2.5 ring-1 ring-border ring-inset">
       <span className="flex size-8 shrink-0 items-center justify-center rounded-sm bg-chip font-semibold text-4xs text-ink-muted tracking-wide">
@@ -22,12 +38,19 @@ export function FileCard({ file }: { readonly file: ChatFile }) {
         <span className="truncate font-medium text-ink text-label leading-4.5">
           {file.title ?? file.name}
         </span>
-        <span className="text-ink-subtle text-xs">
-          {[kind, file.size === null ? null : formatSize(file.size)]
-            .filter(Boolean)
-            .join(" · ")}
-        </span>
+        <span className="truncate text-ink-subtle text-xs">{detail}</span>
       </span>
+      {remote?.url ? (
+        <a
+          aria-label={`Open ${file.title ?? file.name}`}
+          className="flex size-6 shrink-0 items-center justify-center rounded-sm text-icon hover:bg-alpha-4"
+          href={remote.url}
+          rel="noreferrer"
+          target="_blank"
+        >
+          <ArrowOutIcon />
+        </a>
+      ) : null}
       {href === undefined ? null : (
         <a
           aria-label={`Download ${file.name}`}

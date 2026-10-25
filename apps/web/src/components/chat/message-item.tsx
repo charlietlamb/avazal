@@ -2,7 +2,7 @@ import type { ChatMessage } from "@avazal/schema/chat-message";
 import { cn } from "@avazal/ui/lib/utils";
 import { useSearch } from "@tanstack/react-router";
 import { memo, type ReactNode } from "react";
-import { firstActions } from "@/chat/app-content/app-content";
+import { firstButtons } from "@/chat/app-content/app-content";
 import { appBlocksOf } from "@/chat/app-content/decoders";
 import { conversationWithId, speakerOf } from "@/chat/chat-directory";
 import { useChatDisplay } from "@/chat/chat-display";
@@ -12,7 +12,7 @@ import {
   type MessagePlace,
   type MessageTarget,
 } from "@/chat/message-ui-store";
-import { isOwnApp } from "@/components/chat/block-button";
+import { isOwnApp } from "@/components/chat/block-actions";
 import { BroadcastLine } from "@/components/chat/broadcast-line";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
@@ -260,7 +260,7 @@ function MessageContent({
             linksOut={
               blocks &&
               !isOwnApp(message, ownAppId) &&
-              firstActions(appBlocksOf(message)) !== null
+              firstButtons(appBlocksOf(message)) !== null
             }
             message={message}
             speaker={speaker}

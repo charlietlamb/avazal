@@ -137,6 +137,8 @@
   --color-ring-line: var(--ring-line);
   --color-line-strong: var(--line-strong);
   --color-search-hit: var(--search-hit);
+  --color-media-scrim: rgb(0 0 0 / 55%);
+  --color-media-ink: #ffffff;
   --color-code-plain: var(--code-plain);
   --color-code-keyword: var(--code-keyword);
   --color-code-string: var(--code-string);

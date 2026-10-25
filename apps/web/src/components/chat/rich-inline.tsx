@@ -69,7 +69,11 @@ export function RichInline({
     case "Link":
       return (
         <a
-          className={cn(LINK, styleClass(inline.style))}
+          className={cn(
+            LINK,
+            styleClass(inline.style),
+            inline.style?.bold && "font-medium text-brand-text"
+          )}
           href={inline.url}
           rel="noreferrer"
           target="_blank"
