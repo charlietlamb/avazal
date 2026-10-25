@@ -102,7 +102,8 @@ test("every board record survives an encode and decode through the domain schema
       conversation.fields
     );
   }
-  for (const { files, reactions, ...fields } of messages) {
+  expect(messages.filter((message) => message.pinned).length).toBe(1);
+  for (const { files, pinned: _pinned, reactions, ...fields } of messages) {
     expect(roundTrip(MessageFields, fields)).toEqual(fields);
     for (const file of files) {
       expect(roundTrip(ChatFile, file)).toEqual(file);
