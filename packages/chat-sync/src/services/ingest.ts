@@ -6,8 +6,6 @@ import type {
   IngestRequest,
 } from "@avazal/chat/chat-provider";
 import type { InvalidSignature } from "@avazal/chat/errors";
-import { Keyring } from "@avazal/crypto/keyring";
-import { chatScope } from "@avazal/crypto/scope";
 import type { Transient } from "@avazal/google-sync/errors";
 import {
   type ChatProviderId,
@@ -15,8 +13,8 @@ import {
   ExternalId,
 } from "@avazal/schema/chat-ids";
 import { Context, Effect, Layer, Option } from "effect";
+import { ingestPayloads } from "../repositories/ingest-payload";
 import { ChatJobs } from "./chat-jobs";
-import { openIngestPayload, sealIngestPayload } from "./ingest-payload";
 import { ProviderAccess, type SyncError } from "./provider-access";
 import { type SyncAccount, SyncStore, type SyncWorkspace } from "./sync-store";
 
@@ -62,9 +60,7 @@ export const ChatIngestLive = Layer.effect(
     const access = yield* ProviderAccess;
     const jobs = yield* ChatJobs;
     const deletion = yield* ChatDeletion;
-    const keyring = yield* Keyring;
-    const workspaceKeys = (workspaceId: ChatWorkspaceId) =>
-      keyring.forScope(chatScope(workspaceId)).pipe(Effect.orDie);
+    const payloads = yield* ingestPayloads;
 
     const receive = (
       provider: ChatProviderId,
@@ -96,14 +92,7 @@ export const ChatIngestLive = Layer.effect(
         );
         const { deliveryId } = decoded;
         const enqueued = yield* Effect.forEach(workspaceIds, (workspaceId) =>
-          workspaceKeys(workspaceId).pipe(
-            Effect.flatMap((keys) =>
-              sealIngestPayload(
-                keys,
-                { workspaceId, deliveryId },
-                request.rawBody
-              )
-            ),
+          payloads.seal({ workspaceId, deliveryId }, request.rawBody).pipe(
             Effect.flatMap((sealedPayload) =>
               jobs.enqueue({
                 _tag: "ChatIngest",
@@ -306,12 +295,15 @@ export const ChatIngestLive = Layer.effect(
       deliveryId: string,
       sealedPayload: string
     ) =>
-      Effect.flatMap(workspaceKeys(workspaceId), (keys) =>
-        process(
-          workspaceId,
-          provider,
-          openIngestPayload(keys, { workspaceId, deliveryId }, sealedPayload)
-        )
+      payloads.open({ workspaceId, deliveryId }, sealedPayload).pipe(
+        Effect.flatMap(
+          Option.match({
+            onNone: () =>
+              Effect.logInfo("chat delivery for a destroyed scope dropped"),
+            onSome: (payload) => process(workspaceId, provider, payload),
+          })
+        ),
+        Effect.annotateLogs({ workspaceId, deliveryId })
       );
 
     return ChatIngest.of({ receive, process, processSealed, verify });

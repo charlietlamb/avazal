@@ -124,19 +124,23 @@ Explicitly not sealed: better-auth `users`, `sessions`, `verifications`, `invita
 
 ## Code shape
 
-New package `packages/crypto` (Effect), used by repositories only. Services and routes keep seeing plaintext domain types.
+New package `packages/crypto` (Effect). Encryption is a layer under the repositories, like middleware: services, domain code, routes, jobs and sync see plaintext domain types only.
 
-- `KeyProvider` service: `wrap` and `unwrap` a data key. Implementations: `KmsKeyProvider` (AWS SDK v3 `@aws-sdk/client-kms`, LocalStack in dev and e2e), and `MemoryKeyProvider` for unit tests.
-- `Keyring` service:
-  - `keysFor(scope)` returns the current content, search and lookup keys, from an in-memory cache (15-minute TTL, never logged, held in `Redacted`);
-  - `keyById(id)` opens values sealed with older versions;
-  - `create`, `rotate` and `destroy` manage scopes.
-- `Cipher`: `seal(scope, aad, bytes)` and `open(aad, sealed)`. Errors are tagged (`SealError`, `OpenError`, `KeyDestroyed`).
-- `SealedColumn` helpers: Schema-aware `sealJson` and `openJson`, `sealText` and `openText`.
-- `BlindIndex`: `normalise`, `terms(text)` (words plus prefixes, hashed), `lookup(value)`, and `queryTerms(query)`, which parses quoted phrases and the `from:` and `in:` filters.
-- Log redaction: pino redact paths for every sealed field. A test asserts that log output from a seeded run has none of the canary strings.
+- **Declaration.** One `sealedTable(drizzleTable, spec)` per sealed table, next to its repository (`packages/chat/src/repositories/sealed-tables.ts`, `packages/mail/src/repositories/sealed-tables.ts`, or inside the only repository that uses it). The spec holds every sealing fact of the table and nothing else does:
+  - `scope: [key, chatScope | mailScope | orgScope]`, the row key that names the key scope;
+  - `rowId: [columns]`, joined with `/` into the associated data `table:db_column:rowId` (a lookup column may be part of it; it is hex-encoded);
+  - `cells: { prop: Schema }`, the sealed columns. Cells that encode to a string are sealed as UTF-8, the rest as JSON of their Schema encoding. `null` stays SQL `NULL`;
+  - `search: { from, text, tags? }`, the cells that feed `search_terms`;
+  - `lookups: { column: { from, value } }`, the cells that feed `*_lookup` columns.
+- **`SealedTables`** service, the only way repositories touch sealed rows: `seal(table, rows)` (fills `search_terms` and lookups from the same keys in the same row, so the rotation invariant holds by construction), `open(table, rows)`, `match(table, scopeId, query, tags?)` for `search_terms`, and `lookup(table, column, scopeId, value)`. Keys are loaded once per scope per call. Rows of a destroyed scope or key are dropped on open, so callers see not-found; tampering and KMS outages are defects. `sealedTablesAsync` is the same API as promises, for repositories that work inside a Drizzle transaction. `Table.matches(cells, query, tags?)` verifies a search candidate after opening.
+- **`Cipher`**: `seal(scope, aad, bytes)` and `open(aad, sealed)` for blobs: attachment objects (`packages/mail/src/repositories/sealed-objects.ts`, decorating the plain object store), the attachment upload grant and the chat ingest job payload.
+- **`Keyring`**: key lifecycle only (`forScope`, `create`, `rotate`, `destroy`, `keyById`), over `KeyProvider` (`KmsKeyProvider` with AWS SDK v3 and LocalStack in dev and e2e, `MemoryKeyProvider` in unit tests) and `DataKeyStore`.
+- **Layers**: `CryptoLive`, `CryptoMemoryKmsLive` (integration tests) and `CryptoMemoryLive` (unit tests) provide `Keyring`, `Cipher` and `SealedTables`.
+- **Import boundary.** Only `packages/*/src/repositories/**`, `packages/crypto` and the server composition root `apps/server/src/app.ts` import `@avazal/crypto` (tests, scripts and benches may import layers). `packages/crypto/tests/import-boundary.test.ts` enforces it. The package exports only the declaration, the accessor, `Cipher`, `Keyring`, scopes, errors, layers and log redaction.
+- Search parsing (`parseSearchQuery`, `matchesQuery`) and normalisation live in `@avazal/schema/search-query` and `@avazal/schema/search-text`, free of crypto types.
+- Log redaction: a logger wrapper that prints annotations named after sealed fields as `[redacted]`. A test asserts that log output from a seeded run has none of the canary strings.
 
-`@avazal/auth/secret-box` is deleted. Its callers move to `Cipher`.
+`@avazal/auth/secret-box` is deleted. Its callers moved to the keyring.
 
 ## Phases and gates
 
@@ -310,3 +314,25 @@ Chat and mail:
 - **Destroyed scopes.** No chat, mail, AI or contacts test destroys a scope and then reuses it. Only the crypto tests do, and they call `keyring.create` first.
 
 Tests: `message-merge.test.ts` (equal version paths) and `chat-store.integration.test.ts` (an unchanged resync keeps the sealed body byte for byte, a changed body at the same version is written); `sync-mailbox.integration.test.ts` "MailStore resync" (a label-only change keeps every sealed cell and `search_terms`, a new snippet reseals the row); `sealed-mail-reads.integration.test.ts` (known addresses with 25 messages from one sender and one rare cc); `chat-search.integration.test.ts` (people search sees a rename, an addition and a deletion straight after the sync writes them, which fails without invalidation); `chat-sync.integration.test.ts` (a payload opens only for its own delivery, and an oversized event is not enqueued); `s3-attachment-store.integration.test.ts` and `attachments-api.integration.test.ts` (a colleague's grant, another upload's grant, a forged or missing grant and a second upload are refused).
+
+### Accessor refactor
+
+Sealing moved behind one declaration per table and one accessor, so encryption reads like middleware and business logic never sees it.
+
+- `sealedTable` declarations: `packages/chat/src/repositories/sealed-tables.ts` (messages, conversations, members, usergroups, files, orgs, workspaces), `packages/mail/src/repositories/sealed-tables.ts` (messages, threads, bodies, outbox, labels), and in-file declarations for chat drafts and preferences and mail failures and suppressions. `SealedTables` (and `sealedTablesAsync` for Drizzle transactions) is the only seal, open, search and lookup path. Blobs (attachment objects and upload grants in `packages/mail/src/repositories/sealed-objects.ts`, the chat ingest payload in `packages/chat-sync/src/repositories/ingest-payload.ts`) go through `Cipher`.
+- Deleted: `sealed-column.ts` (`sealedRow`, `sealedText`, `sealedJson`, `nullable`, `cellAad`), `scoped-keyring.ts`, the three `sealed-rows.ts` files with their row id builders and `sealMessage`/`messageIndex`, `blind-sql`'s unused `sealedWith`, every `keys: ScopeKeys` parameter and every `tryOpen`. `@avazal/crypto` no longer exports `blind-index`, `blind-sql`, `scope-keys`, `data-key-store*`, `key-provider`, `memory-key-provider` or `errors`.
+- Services that held crypto logic now call repositories: contacts (`contactDetails`, `threadMail`), scheduling (`ownedDrafts`), ai (`makeForwardSource`), mail's sandbox provider (`MailStore.sentByRfc822Id`), the attachment store (`sealedStorage`) and chat-sync ingest. The import boundary test passes.
+
+Accessor extensions, each with a test in `packages/crypto/tests/sealed-tables.test.ts`:
+
+- **Text cells stay UTF-8.** A cell whose Schema encodes to a string is sealed as raw UTF-8, every other cell as JSON, so rows written by phases 3 and 4 open unchanged and associated data is byte-identical.
+- **Row ids may name a lookup column**, which `seal` derives first and the associated data hex-encodes (failures and suppressions).
+- **The scope key need not be a column** (`mail_message_bodies` and `chat_drafts` have no account or workspace column; callers put it in the row).
+- **Lookup columns are typed** on sealed rows, so inserts into `NOT NULL` lookup columns typecheck, and `open` types a `NULL` cell (left joins) as `| null`.
+- **`sealedTablesAsync`**, the same four calls as promises bound to the layer runtime, for chat's apply path and promise-based readers.
+
+Behaviour changes, by design of the accessor: rows of a destroyed scope or key are dropped on read (callers see not-found) instead of failing the request; an ingest job whose workspace key was destroyed is dropped with a log line; contact detail leaves out threads of a destroyed mailbox scope; `ownedDraft` returns `NoDraft` in that case. Search verification opens all four message cells instead of content alone.
+
+Line counts. `packages/crypto/src`: 1857 before (the brief's measure; 1848 by `git show HEAD`), 1871 after, with the accessor (441 lines) replacing `sealed-column.ts` and `scoped-keyring.ts` (233). The 55 files that imported `@avazal/crypto` outside crypto: 12230 lines before; the same set plus the four new declaration and blob files (331 lines): 11999 after. Across `packages` and `apps`, tracked files went 3676 lines down and 2771 up.
+
+Tests: every unit suite (2288 pass), and the integration suites of chat (23), chat-sync (9), mail (17), ai (71), contacts (20), scheduling (14), deliverability (3), crypto (8) and apps/server (154 pass; the 4 failures are the known ones in inbox, send-gmail and outbox retries).

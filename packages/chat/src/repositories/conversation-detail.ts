@@ -1,4 +1,4 @@
-import type { ScopeKeys } from "@avazal/crypto/scope-keys";
+import type { SealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
 import { chatOrg } from "@avazal/db/schema";
 import type { ChatOrg } from "@avazal/schema/chat";
 import type { ConversationDetail } from "@avazal/schema/chat-api";
@@ -8,7 +8,7 @@ import { Schema } from "effect";
 import { findMember, memberCount } from "./directory";
 import { titleGroup } from "./group-titles";
 import { conversationFromRow } from "./rows";
-import { orgCells, workspaceRowId } from "./sealed-rows";
+import { ChatConversations, ChatOrgs } from "./sealed-tables";
 import type { Db } from "./tx";
 import type { ConversationViewer } from "./viewer";
 
@@ -17,25 +17,28 @@ const toWorkspaceId = Schema.decodeUnknownSync(ChatWorkspaceId);
 
 export const conversationDetail = async (
   db: Db,
-  keys: ScopeKeys,
+  sealed: SealedTablesAsync,
   viewer: ConversationViewer
-): Promise<ConversationDetail> => {
-  const row = viewer.conversation;
+): Promise<ConversationDetail | undefined> => {
+  const [row] = await sealed.open(ChatConversations, [viewer.conversation]);
+  if (row === undefined) {
+    return;
+  }
   const creator =
     row.createdBy === null
       ? undefined
       : await findMember(
           db,
-          keys,
+          sealed,
           toWorkspaceId(viewer.workspace.id),
           toExternalId(row.createdBy)
         );
   return {
     conversation: await titleGroup(
       db,
-      keys,
+      sealed,
       viewer.memberId,
-      conversationFromRow(keys, row)
+      conversationFromRow(row)
     ),
     memberCount: await memberCount(db, row.id),
     createdBy: creator ?? null,
@@ -45,18 +48,21 @@ export const conversationDetail = async (
 
 export const workspaceOrgs = async (
   db: Db,
-  keys: ScopeKeys,
+  sealed: SealedTablesAsync,
   workspaceId: ChatWorkspaceId
 ): Promise<readonly ChatOrg[]> => {
   const rows = await db
     .select()
     .from(chatOrg)
     .where(eq(chatOrg.workspaceId, workspaceId));
-  return rows
+  const opened = await sealed.open(ChatOrgs, rows);
+  return opened
     .map(
       (row): ChatOrg => ({
         externalId: toExternalId(row.externalId),
-        ...orgCells.open(keys, workspaceRowId(row), row),
+        name: row.name,
+        domain: row.domain,
+        iconUrl: row.iconUrl,
         isHome: row.isHome,
       })
     )

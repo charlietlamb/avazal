@@ -1,10 +1,6 @@
-import { Keyring } from "@avazal/crypto/keyring";
-import { chatScope } from "@avazal/crypto/scope";
-import { cellAad, sealedJson } from "@avazal/crypto/sealed-column";
-import { RichText } from "@avazal/schema/chat-rich-text";
+import { ChatMessages } from "@avazal/chat/sealed-tables";
+import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Effect } from "effect";
-
-const content = sealedJson(RichText);
 
 export const openedContent = (row: {
   readonly content: Uint8Array;
@@ -12,15 +8,12 @@ export const openedContent = (row: {
   readonly externalId: string;
   readonly workspaceId: string;
 }) =>
-  Effect.gen(function* () {
-    const keys = yield* (yield* Keyring).forScope(chatScope(row.workspaceId));
-    return content.open(
-      keys,
-      cellAad(
-        "chat_messages",
-        "content",
-        `${row.conversationId}/${row.externalId}`
-      ),
-      row.content
-    );
-  });
+  Effect.flatMap(SealedTables, (sealed) =>
+    sealed.open(ChatMessages, [row])
+  ).pipe(
+    Effect.flatMap(([opened]) =>
+      opened === undefined
+        ? Effect.dieMessage("chat message content did not open")
+        : Effect.succeed(opened.content)
+    )
+  );

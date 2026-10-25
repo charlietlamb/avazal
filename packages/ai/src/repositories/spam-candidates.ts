@@ -1,17 +1,14 @@
-import { lookupMatch, termsMatch } from "@avazal/crypto/blind-sql";
-import type { ScopeKeys } from "@avazal/crypto/scope-keys";
-import type { ScopedKeyring } from "@avazal/crypto/scoped-keyring";
-import { parseSearchQuery } from "@avazal/crypto/search-query";
+import type { SealedTablesShape } from "@avazal/crypto/sealed-tables";
 import type { Database } from "@avazal/db/client";
 import { mailMessage } from "@avazal/db/schema";
 import {
   addressTag,
-  messageCells,
-  messageRowId,
+  MailMessages,
   senderEmail,
-} from "@avazal/mail/sealed-rows";
+} from "@avazal/mail/sealed-tables";
 import type { Session } from "@avazal/schema/mail";
 import { parseAddressList } from "@avazal/schema/recipient";
+import { parseSearchQuery } from "@avazal/schema/search-query";
 import { and, eq, ne, sql } from "drizzle-orm";
 import { Effect } from "effect";
 
@@ -29,10 +26,10 @@ export interface SpamCandidateRow {
 }
 
 interface StoredSpamRow {
-  readonly account_id: string;
-  readonly from_address: Uint8Array;
+  readonly accountId: string;
+  readonly fromAddress: Uint8Array;
   readonly labels: readonly string[];
-  readonly provider_message_id: string;
+  readonly providerMessageId: string;
   readonly received_at: Date;
   readonly thread_id: string;
 }
@@ -41,9 +38,11 @@ const latestSpam = (db: Db, viewer: Session, since: Date) =>
   db
     .execute<StoredSpamRow & Record<string, unknown>>(
       sql`
-      SELECT DISTINCT ON (s.thread_id) s.thread_id, s.account_id,
-        s.provider_message_id, s.provider_labels AS labels,
-        s.internal_date AS received_at, s.from_address
+      SELECT DISTINCT ON (s.thread_id) s.thread_id,
+        s.account_id AS "accountId",
+        s.provider_message_id AS "providerMessageId",
+        s.provider_labels AS labels, s.internal_date AS received_at,
+        s.from_address AS "fromAddress"
       FROM mail_messages s
       JOIN mail_accounts a ON a.id = s.account_id AND a.status <> 'Disconnected'
       WHERE s.organization_id = ${viewer.organizationId}
@@ -67,90 +66,96 @@ const elsewhere = (candidate: Candidate) =>
     sql`NOT 'SPAM' = ANY(${mailMessage.providerLabels})`
   );
 
-const heardFrom = (db: Db, keys: ScopeKeys, candidate: Candidate) =>
-  db
-    .select({ id: mailMessage.id })
-    .from(mailMessage)
-    .where(
-      and(
-        elsewhere(candidate),
-        lookupMatch(keys, mailMessage.fromLookup, candidate.sender)
+const heardFrom = (db: Db, sealed: SealedTablesShape, candidate: Candidate) =>
+  Effect.flatMap(
+    sealed.lookup(
+      MailMessages,
+      "fromLookup",
+      candidate.accountId,
+      candidate.sender
+    ),
+    (fromSender) =>
+      Effect.promise(() =>
+        db
+          .select({ id: mailMessage.id })
+          .from(mailMessage)
+          .where(and(elsewhere(candidate), fromSender))
+          .limit(1)
       )
-    )
-    .limit(1)
-    .then((rows) => rows.length > 0);
+  ).pipe(Effect.map((rows) => rows.length > 0));
 
-const wroteTo = async (db: Db, keys: ScopeKeys, candidate: Candidate) => {
-  const rows = await db
-    .select({
-      accountId: mailMessage.accountId,
-      providerMessageId: mailMessage.providerMessageId,
-      toAddress: mailMessage.toAddress,
-      ccAddress: mailMessage.ccAddress,
-    })
-    .from(mailMessage)
-    .where(
-      and(
-        elsewhere(candidate),
-        sql`'SENT' = ANY(${mailMessage.providerLabels})`,
-        termsMatch(keys, mailMessage.searchTerms, ANY_QUERY, [
-          addressTag(candidate.sender),
-        ])
+const wroteTo = (db: Db, sealed: SealedTablesShape, candidate: Candidate) =>
+  sealed
+    .match(MailMessages, candidate.accountId, ANY_QUERY, [
+      addressTag(candidate.sender),
+    ])
+    .pipe(
+      Effect.flatMap((written) =>
+        Effect.promise(() =>
+          db
+            .select({
+              accountId: mailMessage.accountId,
+              providerMessageId: mailMessage.providerMessageId,
+              toAddress: mailMessage.toAddress,
+              ccAddress: mailMessage.ccAddress,
+            })
+            .from(mailMessage)
+            .where(
+              and(
+                elsewhere(candidate),
+                sql`'SENT' = ANY(${mailMessage.providerLabels})`,
+                written
+              )
+            )
+            .limit(SENT_CANDIDATES)
+        )
+      ),
+      Effect.flatMap((rows) => sealed.open(MailMessages, rows)),
+      Effect.map((rows) =>
+        rows.some((row) =>
+          [row.toAddress, row.ccAddress]
+            .flatMap((list) => parseAddressList(list))
+            .some((address) => address.email === candidate.sender)
+        )
       )
-    )
-    .limit(SENT_CANDIDATES);
-  return rows.some((row) => {
-    const opened = messageCells.openSome(keys, messageRowId(row), {
-      toAddress: row.toAddress,
-      ccAddress: row.ccAddress,
-    });
-    return [opened.toAddress, opened.ccAddress]
-      .flatMap((list) => parseAddressList(list))
-      .some((address) => address.email === candidate.sender);
-  });
-};
+    );
 
-const isKnown = async (db: Db, keys: ScopeKeys, candidate: Candidate) =>
-  candidate.sender !== "" &&
-  ((await heardFrom(db, keys, candidate)) ||
-    (await wroteTo(db, keys, candidate)));
+const isKnown = (db: Db, sealed: SealedTablesShape, candidate: Candidate) =>
+  candidate.sender === ""
+    ? Effect.succeed(false)
+    : Effect.flatMap(heardFrom(db, sealed, candidate), (heard) =>
+        heard ? Effect.succeed(true) : wroteTo(db, sealed, candidate)
+      );
 
 export const spamCandidates = (
   db: Db,
-  keyring: ScopedKeyring,
+  sealed: SealedTablesShape,
   viewer: Session,
   since: Date
 ): Effect.Effect<readonly SpamCandidateRow[]> =>
-  Effect.gen(function* () {
-    const rows = yield* Effect.promise(() => latestSpam(db, viewer, since));
-    const keys = yield* keyring.many(rows.map((row) => row.account_id));
-    return yield* Effect.promise(() =>
-      Promise.all(
-        rows.map(async (row) => {
-          const accountKeys = keys.of(row.account_id);
-          const sender = senderEmail(
-            messageCells.openSome(
-              accountKeys,
-              messageRowId({
-                accountId: row.account_id,
-                providerMessageId: row.provider_message_id,
-              }),
-              { fromAddress: row.from_address }
-            ).fromAddress
+  Effect.promise(() => latestSpam(db, viewer, since)).pipe(
+    Effect.flatMap((rows) => sealed.open(MailMessages, rows)),
+    Effect.flatMap((rows) =>
+      Effect.forEach(
+        rows,
+        (row) => {
+          const sender = senderEmail(row.fromAddress);
+          return Effect.map(
+            isKnown(db, sealed, {
+              accountId: row.accountId,
+              threadId: row.thread_id,
+              sender,
+            }),
+            (known) => ({
+              thread_id: row.thread_id,
+              labels: row.labels,
+              received_at: row.received_at,
+              sender,
+              known,
+            })
           );
-          const known = await isKnown(db, accountKeys, {
-            accountId: row.account_id,
-            threadId: row.thread_id,
-            sender,
-          });
-          return {
-            thread_id: row.thread_id,
-            labels: row.labels,
-            received_at: row.received_at,
-            sender,
-            known,
-          };
-        })
+        },
+        { concurrency: "unbounded" }
       )
-    );
-  });
+    )
+  );

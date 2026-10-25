@@ -1,4 +1,4 @@
-import type { ScopeKeys } from "@avazal/crypto/scope-keys";
+import type { SealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
 import {
   chatConversationMember,
   chatFile,
@@ -12,6 +12,7 @@ import { and, count, eq, isNull } from "drizzle-orm";
 import { loadMembers } from "./hydrate";
 import type { MemberName } from "./member-names";
 import { fileFromRow, memberFromRow } from "./rows";
+import { ChatFiles, ChatMembers } from "./sealed-tables";
 import type { Db } from "./tx";
 import type { Viewer } from "./viewer";
 
@@ -27,11 +28,11 @@ export const memberCount = async (db: Db, conversationId: string) => {
 
 export const findMember = async (
   db: Db,
-  keys: ScopeKeys,
+  sealed: SealedTablesAsync,
   workspaceId: ChatWorkspaceId,
   memberId: ExternalId
 ) => {
-  const [row] = await db
+  const rows = await db
     .select()
     .from(chatMember)
     .where(
@@ -40,7 +41,8 @@ export const findMember = async (
         eq(chatMember.externalId, memberId)
       )
     );
-  return row === undefined ? undefined : memberFromRow(keys, row);
+  const [row] = await sealed.open(ChatMembers, rows);
+  return row === undefined ? undefined : memberFromRow(row);
 };
 
 const matchesMember = (
@@ -58,7 +60,7 @@ const matchesMember = (
 
 export const searchMembers = async (
   db: Db,
-  keys: ScopeKeys,
+  sealed: SealedTablesAsync,
   workspaceId: ChatWorkspaceId,
   names: readonly MemberName[],
   query: string,
@@ -74,7 +76,7 @@ export const searchMembers = async (
     )
     .slice(0, limit)
     .map((row) => row.externalId);
-  const members = await loadMembers(db, keys, workspaceId, matched);
+  const members = await loadMembers(db, sealed, workspaceId, matched);
   const byId = new Map<string, Member>(
     members.map((member) => [member.externalId, member])
   );
@@ -86,11 +88,11 @@ export const searchMembers = async (
 
 export const visibleFile = async (
   db: Db,
-  keys: ScopeKeys,
+  sealed: SealedTablesAsync,
   viewer: Viewer,
   fileId: ExternalId
 ) => {
-  const [row] = await db
+  const rows = await db
     .select({ file: chatFile })
     .from(chatFile)
     .innerJoin(
@@ -116,5 +118,9 @@ export const visibleFile = async (
       )
     )
     .limit(1);
-  return row === undefined ? undefined : fileFromRow(keys, row.file);
+  const [file] = await sealed.open(
+    ChatFiles,
+    rows.map((row) => row.file)
+  );
+  return file === undefined ? undefined : fileFromRow(file);
 };

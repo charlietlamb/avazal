@@ -51,7 +51,7 @@
     "./send-as-domain": "./src/domain/send-as.ts",
     "./mailbox-reconnects": "./src/services/mailbox-reconnects.ts",
     "./thread-bodies": "./src/services/thread-bodies.ts",
-    "./sealed-rows": "./src/repositories/sealed-rows.ts"
+    "./sealed-tables": "./src/repositories/sealed-tables.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",

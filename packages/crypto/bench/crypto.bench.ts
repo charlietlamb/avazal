@@ -1,10 +1,13 @@
+import { parseSearchQuery } from "@avazal/schema/search-query";
 import { Effect } from "effect";
 import { indexTerms, queryHashes } from "../src/blind-index";
 import { Keyring } from "../src/keyring";
 import { CryptoMemoryLive } from "../src/layers";
 import { chatScope } from "../src/scope";
-import { sealedText } from "../src/sealed-column";
-import { parseSearchQuery } from "../src/search-query";
+import { openBytes, sealBytes } from "../src/scope-keys";
+
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
 
 const MESSAGE =
   "Hey team, the quarterly roadmap review moved to Friday at 3pm. Please read the release notes before then and flag anything blocking the deploy: https://acme.io/notes/q3 thanks!";
@@ -28,14 +31,18 @@ const time = (label: string, iterations: number, body: () => void) => {
 
 const program = Effect.gen(function* () {
   const keys = yield* (yield* Keyring).forScope(chatScope("chws_bench"));
-  const sealed = sealedText.seal(keys, AAD, MESSAGE);
+  const sealed = sealBytes(keys, AAD, encoder.encode(MESSAGE));
   const query = parseSearchQuery('roadmap "release notes" depl*');
   const terms = indexTerms(keys, [MESSAGE], ["has:link"]);
   console.log(`message ${MESSAGE.length} chars, ${terms.length} index terms`);
-  time("seal (180 chars)", 200_000, () => sealedText.seal(keys, AAD, MESSAGE));
-  time("open (180 chars)", 200_000, () => sealedText.open(keys, AAD, sealed));
+  time("seal (180 chars)", 200_000, () =>
+    sealBytes(keys, AAD, encoder.encode(MESSAGE))
+  );
+  time("open (180 chars)", 200_000, () =>
+    decoder.decode(openBytes(keys, AAD, sealed))
+  );
   time("seal (8 KiB)", 20_000, () =>
-    sealedText.seal(keys, AAD, MESSAGE.repeat(45))
+    sealBytes(keys, AAD, encoder.encode(MESSAGE.repeat(45)))
   );
   let round = 0;
   time("index terms, cold (every HMAC)", 20_000, () => {

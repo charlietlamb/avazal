@@ -1,12 +1,9 @@
-import type { ScopeKeys } from "@avazal/crypto/scope-keys";
+import type { SealedTablesShape } from "@avazal/crypto/sealed-tables";
 import type { Database } from "@avazal/db/client";
 import { mailMessage, mailMessageBody } from "@avazal/db/schema";
-import {
-  bodyCells,
-  messageCells,
-  messageRowId,
-} from "@avazal/mail/sealed-rows";
+import { MailBodies, MailMessages } from "@avazal/mail/sealed-tables";
 import { and, desc, eq, lt, ne, or, sql } from "drizzle-orm";
+import { Effect } from "effect";
 
 type Db = typeof Database.Service;
 
@@ -41,6 +38,7 @@ const sentPage = (
       threadId: mailMessage.threadId,
       toAddress: mailMessage.toAddress,
       headers: mailMessage.headers,
+      messageId: mailMessageBody.messageId,
       sealedText: mailMessageBody.sealedText,
     })
     .from(mailMessage)
@@ -64,47 +62,47 @@ const sentPage = (
     .orderBy(desc(mailMessage.internalDate), desc(mailMessage.id))
     .limit(PAGE);
 
-type SentRow = Awaited<ReturnType<typeof sentPage>>[number];
-
-const openReply = (keys: ScopeKeys, row: SentRow): OwnerReply[] => {
-  const cells = messageCells.openSome(keys, messageRowId(row), {
-    headers: row.headers,
-    toAddress: row.toAddress,
+const openReplies = (
+  sealed: SealedTablesShape,
+  rows: readonly Awaited<ReturnType<typeof sentPage>>[number][]
+) =>
+  Effect.gen(function* () {
+    const replies = (yield* sealed.open(MailMessages, rows)).filter(
+      (row) => (row.headers["in-reply-to"] ?? "") !== ""
+    );
+    return (yield* sealed.open(MailBodies, replies)).map(
+      (row): OwnerReply => ({
+        at: row.at,
+        threadId: row.threadId,
+        to: row.toAddress,
+        text: row.sealedText,
+      })
+    );
   });
-  if ((cells.headers["in-reply-to"] ?? "") === "") {
-    return [];
-  }
-  return [
-    {
-      at: row.at,
-      threadId: row.threadId,
-      to: cells.toAddress,
-      text: bodyCells.openSome(keys, row.id, { sealedText: row.sealedText })
-        .sealedText,
-    },
-  ];
-};
 
-export const ownerReplies = async (
+export const ownerReplies = (
   db: Db,
-  keys: ScopeKeys,
+  sealed: SealedTablesShape,
   accountId: string,
   excludeThreadId: string
-): Promise<readonly OwnerReply[]> => {
-  const replies: OwnerReply[] = [];
-  let before: Cursor | undefined;
-  for (let round = 0; round < ROUNDS; round += 1) {
-    const rows = await sentPage(db, accountId, excludeThreadId, before);
-    replies.push(...rows.flatMap((row) => openReply(keys, row)));
-    const last = rows.at(-1);
-    if (
-      replies.length >= OWNER_REPLY_CANDIDATES ||
-      last === undefined ||
-      rows.length < PAGE
-    ) {
-      break;
+): Effect.Effect<readonly OwnerReply[]> =>
+  Effect.gen(function* () {
+    const replies: OwnerReply[] = [];
+    let before: Cursor | undefined;
+    for (let round = 0; round < ROUNDS; round += 1) {
+      const rows = yield* Effect.promise(() =>
+        sentPage(db, accountId, excludeThreadId, before)
+      );
+      replies.push(...(yield* openReplies(sealed, rows)));
+      const last = rows.at(-1);
+      if (
+        replies.length >= OWNER_REPLY_CANDIDATES ||
+        last === undefined ||
+        rows.length < PAGE
+      ) {
+        break;
+      }
+      before = { at: last.at, id: last.id };
     }
-    before = { at: last.at, id: last.id };
-  }
-  return replies.slice(0, OWNER_REPLY_CANDIDATES);
-};
+    return replies.slice(0, OWNER_REPLY_CANDIDATES);
+  });

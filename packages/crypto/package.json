@@ -4,26 +4,15 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./blind-index": "./src/blind-index.ts",
-    "./blind-sql": "./src/blind-sql.ts",
     "./cipher": "./src/cipher.ts",
-    "./data-key-store": "./src/data-key-store.ts",
-    "./data-key-store-live": "./src/data-key-store-live.ts",
-    "./errors": "./src/errors.ts",
-    "./key-provider": "./src/key-provider.ts",
     "./keyring": "./src/keyring.ts",
     "./kms-key-provider": "./src/kms-key-provider.ts",
     "./layers": "./src/layers.ts",
     "./log-redaction": "./src/log-redaction.ts",
-    "./memory-key-provider": "./src/memory-key-provider.ts",
-    "./normalise": "./src/normalise.ts",
     "./scope": "./src/scope.ts",
-    "./scope-keys": "./src/scope-keys.ts",
-    "./scoped-keyring": "./src/scoped-keyring.ts",
-    "./sealed-column": "./src/sealed-column.ts",
     "./sealed-table": "./src/sealed-table.ts",
     "./sealed-tables": "./src/sealed-tables.ts",
-    "./search-query": "./src/search-query.ts"
+    "./sealed-tables-async": "./src/sealed-tables-async.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",
@@ -33,6 +22,7 @@
   },
   "dependencies": {
     "@avazal/db": "workspace:*",
+    "@avazal/schema": "workspace:*",
     "@aws-sdk/client-kms": "catalog:",
     "drizzle-orm": "catalog:",
     "effect": "catalog:"

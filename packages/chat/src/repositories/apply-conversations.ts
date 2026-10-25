@@ -9,7 +9,7 @@ import { and, eq, isNull, lt, or, sql } from "drizzle-orm";
 import { Schema } from "effect";
 import type { ChatChangeOf } from "../domain/changes";
 import { type ApplyContext, accountsOf } from "./apply-context";
-import { conversationCells, workspaceRowId } from "./sealed-rows";
+import { ChatConversations } from "./sealed-tables";
 
 const toConversationId = Schema.decodeUnknownSync(ConversationId);
 
@@ -18,43 +18,41 @@ export const upsertConversation = async (
   change: ChatChangeOf<"ConversationUpserted">
 ) => {
   const fields = change.conversation;
-  const columns = {
-    kind: fields.kind,
-    ...conversationCells.seal(
-      context.keys,
-      workspaceRowId({
-        workspaceId: context.workspaceId,
-        externalId: fields.externalId,
-      }),
-      {
-        name: fields.name,
-        topic: fields.topic,
-        purpose: fields.purpose,
-        properties: {
-          postingRestricted: fields.postingRestricted,
-          threadsRestricted: fields.threadsRestricted,
-          tabs: fields.tabs,
-          huddle: fields.huddle,
-        },
-      }
-    ),
-    dmMemberExternalId: fields.dmMemberId,
-    shared: fields.shared,
-    isArchived: fields.archived,
-    isReadOnly: fields.readOnly,
-    ...(fields.createdBy === undefined ? {} : { createdBy: fields.createdBy }),
-    ...(fields.createdAt === undefined
-      ? {}
-      : { remoteCreatedAt: fields.createdAt }),
-    syncedAt: context.now,
-  };
+  const [columns] = await context.sealed.seal(ChatConversations, [
+    {
+      workspaceId: context.workspaceId,
+      externalId: fields.externalId,
+      kind: fields.kind,
+      name: fields.name,
+      topic: fields.topic,
+      purpose: fields.purpose,
+      properties: {
+        postingRestricted: fields.postingRestricted,
+        threadsRestricted: fields.threadsRestricted,
+        tabs: fields.tabs,
+        huddle: fields.huddle,
+      },
+      dmMemberExternalId: fields.dmMemberId,
+      shared: fields.shared,
+      isArchived: fields.archived,
+      isReadOnly: fields.readOnly,
+      ...(fields.createdBy === undefined
+        ? {}
+        : { createdBy: fields.createdBy }),
+      ...(fields.createdAt === undefined
+        ? {}
+        : { remoteCreatedAt: fields.createdAt }),
+      syncedAt: context.now,
+    },
+  ]);
+  if (columns === undefined) {
+    return;
+  }
   const [row] = await context.tx
     .insert(chatConversation)
     .values({
       id: context.mintConversationId(),
       organizationId: context.organizationId,
-      workspaceId: context.workspaceId,
-      externalId: fields.externalId,
       ...columns,
     })
     .onConflictDoUpdate({

@@ -2,14 +2,8 @@ import {
   CalendarProvider,
   type EventChanges,
 } from "@avazal/calendar/calendar-provider";
-import { mailScope } from "@avazal/crypto/scope";
-import {
-  type ScopedKeyring,
-  scopedKeyring,
-} from "@avazal/crypto/scoped-keyring";
 import { Database } from "@avazal/db/client";
 import { makeId } from "@avazal/ids";
-import { threadCells, threadRowId } from "@avazal/mail/sealed-rows";
 import {
   type Hold,
   type HoldExpiry,
@@ -42,9 +36,10 @@ import {
 import {
   type HoldRow,
   type OwnedDraft,
+  type OwnedDrafts,
+  ownedDrafts,
   readDraftHolds,
   readDueHolds,
-  readOwnedDraft,
   readPrimaryCalendarId,
   readUnseenHolds,
   requestHold,
@@ -101,32 +96,17 @@ const unavailable = (reason: HoldsUnavailable["reason"]) =>
   new HoldsUnavailable({ reason });
 
 export const ownedDraft = (
-  db: typeof Database.Service,
-  keyring: ScopedKeyring,
+  drafts: OwnedDrafts,
   userId: string,
   draftId: string
 ) =>
-  Effect.promise(() => readOwnedDraft(db, userId, draftId)).pipe(
-    Effect.flatMap(Effect.fromNullable),
-    Effect.orElseFail(() => unavailable("NoDraft")),
-    Effect.flatMap((draft) =>
-      Effect.map(
-        keyring.one(draft.accountId),
-        (keys): OwnedDraft => ({
-          ...draft,
-          ...threadCells.openSome(keys, threadRowId(draft), {
-            subject: draft.subject,
-          }),
-        })
-      )
-    )
-  );
+  drafts(userId, draftId).pipe(Effect.orElseFail(() => unavailable("NoDraft")));
 
 export const HoldsLive = Layer.effect(
   Holds,
   Effect.gen(function* () {
     const db = yield* Database;
-    const keyring = yield* scopedKeyring(mailScope);
+    const drafts = yield* ownedDrafts;
     const calendar = yield* CalendarProvider;
     const preferences = yield* Preferences;
 
@@ -278,7 +258,7 @@ export const HoldsLive = Layer.effect(
 
     const confirm: HoldsShape["confirm"] = (userId, draftId, slot, meeting) =>
       Effect.gen(function* () {
-        const draft = yield* ownedDraft(db, keyring, userId, draftId);
+        const draft = yield* ownedDraft(drafts, userId, draftId);
         const existing = yield* slotRow(draftId, slot);
         if (existing?.state === "Confirmed") {
           return toHold(existing);
@@ -334,7 +314,7 @@ export const HoldsLive = Layer.effect(
       confirm,
       hold: (userId, draftId, expiry) =>
         Effect.gen(function* () {
-          const draft = yield* ownedDraft(db, keyring, userId, draftId);
+          const draft = yield* ownedDraft(drafts, userId, draftId);
           const slots = Option.match(decodeProposed(draft.proposedSlots), {
             onNone: () => [],
             onSome: ({ slots: offered }) => offered,

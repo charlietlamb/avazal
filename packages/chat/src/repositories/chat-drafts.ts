@@ -1,6 +1,6 @@
 import { chatScope } from "@avazal/crypto/scope";
-import type { ScopeKeys } from "@avazal/crypto/scope-keys";
-import { scopedKeyring } from "@avazal/crypto/scoped-keyring";
+import { sealedTable } from "@avazal/crypto/sealed-table";
+import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { chatDraft, chatMembership } from "@avazal/db/schema";
 import {
@@ -8,6 +8,7 @@ import {
   ConversationId,
   ExternalId,
 } from "@avazal/schema/chat-ids";
+import { RichText } from "@avazal/schema/chat-rich-text";
 import type {
   ChatDraft,
   DraftKey,
@@ -18,7 +19,6 @@ import type { Session } from "@avazal/schema/mail";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
 import { isBlankRichText } from "../domain/blank-rich-text";
-import { draftCells, draftRowId } from "./sealed-rows";
 import { viewerIn, viewerOf } from "./viewer";
 
 const TOP_LEVEL = "";
@@ -32,13 +32,10 @@ const storedRoot = (threadRootId: ExternalId | null) =>
 const rootOf = (stored: string) =>
   stored === TOP_LEVEL ? null : toExternalId(stored);
 
-type DraftRow = typeof chatDraft.$inferSelect;
-
-const draftFromRow = (keys: ScopeKeys, row: DraftRow): ChatDraft => ({
-  conversationId: toConversationId(row.conversationId),
-  threadRootId: rootOf(row.threadRootId),
-  ...draftCells.open(keys, draftRowId(row), row),
-  updatedAt: row.updatedAt,
+const Drafts = sealedTable(chatDraft, {
+  scope: ["workspaceId", chatScope],
+  rowId: ["accountId", "conversationId", "threadRootId"],
+  cells: { content: RichText },
 });
 
 export interface ChatDraftsShape {
@@ -65,7 +62,7 @@ export const ChatDraftsLive = Layer.effect(
   ChatDrafts,
   Effect.gen(function* () {
     const db = yield* Database;
-    const keyring = yield* scopedKeyring(chatScope);
+    const sealed = yield* SealedTables;
 
     const keyOf = (accountId: string, key: DraftKey) =>
       and(
@@ -82,7 +79,6 @@ export const ChatDraftsLive = Layer.effect(
         if (viewer === undefined) {
           return Option.none<DraftsPage>();
         }
-        const keys = yield* keyring.one(workspaceId);
         const rows = yield* Effect.promise(() =>
           db
             .select({ draft: chatDraft })
@@ -98,8 +94,19 @@ export const ChatDraftsLive = Layer.effect(
             .where(eq(chatDraft.accountId, viewer.accountId))
             .orderBy(desc(chatDraft.updatedAt))
         );
+        const drafts = yield* sealed.open(
+          Drafts,
+          rows.map((row) => ({ ...row.draft, workspaceId }))
+        );
         return Option.some<DraftsPage>({
-          drafts: rows.map((row) => draftFromRow(keys, row.draft)),
+          drafts: drafts.map(
+            (row): ChatDraft => ({
+              conversationId: toConversationId(row.conversationId),
+              threadRootId: rootOf(row.threadRootId),
+              content: row.content,
+              updatedAt: row.updatedAt,
+            })
+          ),
         });
       }).pipe(
         Effect.withSpan("ChatDrafts.list"),
@@ -122,24 +129,25 @@ export const ChatDraftsLive = Layer.effect(
           );
           return Option.some(draft);
         }
-        const keys = yield* keyring.one(viewer.workspace.id);
-        const key = {
-          accountId: viewer.accountId,
-          conversationId: request.conversationId,
-          threadRootId: storedRoot(request.threadRootId),
-        };
-        const { content } = draftCells.seal(keys, draftRowId(key), {
-          content: request.content,
-        });
+        const [row] = yield* sealed.seal(Drafts, [
+          {
+            workspaceId: viewer.workspace.id,
+            accountId: viewer.accountId,
+            conversationId: request.conversationId,
+            threadRootId: storedRoot(request.threadRootId),
+            organizationId: session.organizationId,
+            content: request.content,
+            updatedAt,
+          },
+        ]);
+        if (row === undefined) {
+          return Option.none<ChatDraft>();
+        }
+        const { content } = row;
         return yield* Effect.promise(async () => {
           await db
             .insert(chatDraft)
-            .values({
-              ...key,
-              organizationId: session.organizationId,
-              content,
-              updatedAt,
-            })
+            .values(row)
             .onConflictDoUpdate({
               target: [
                 chatDraft.accountId,

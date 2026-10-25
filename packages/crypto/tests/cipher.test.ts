@@ -1,16 +1,13 @@
 import { describe, expect, test } from "bun:test";
-import { Effect, Schema } from "effect";
+import { Effect } from "effect";
 import { Cipher } from "../src/cipher";
 import { Keyring } from "../src/keyring";
 import { CryptoMemoryLive } from "../src/layers";
 import { chatScope, mailScope } from "../src/scope";
 import { openBytes, sealBytes } from "../src/scope-keys";
-import {
-  cellAad,
-  nullable,
-  sealedJson,
-  sealedText,
-} from "../src/sealed-column";
+
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
 
 const run = <A, E>(effect: Effect.Effect<A, E, Keyring | Cipher>) =>
   Effect.runPromise(Effect.provide(effect, CryptoMemoryLive));
@@ -19,40 +16,9 @@ const fail = <A, E>(effect: Effect.Effect<A, E, Keyring | Cipher>) =>
   Effect.runPromise(Effect.provide(Effect.flip(effect), CryptoMemoryLive));
 
 const SCOPE = chatScope("chws_one");
-const AAD = cellAad("chat_messages", "content", "chcv_1/1700000000.0001");
-
-const Content = Schema.Struct({
-  text: Schema.String,
-  sentAt: Schema.DateFromString,
-});
+const AAD = "chat_messages:content:chcv_1/1700000000.0001";
 
 describe("cipher", () => {
-  test("text, json and empty values round trip", async () => {
-    const result = await run(
-      Effect.gen(function* () {
-        const keys = yield* (yield* Keyring).forScope(SCOPE);
-        const json = sealedJson(Content);
-        const value = { text: "héllo 👋", sentAt: new Date(1_700_000_000_000) };
-        return {
-          text: sealedText.open(
-            keys,
-            AAD,
-            sealedText.seal(keys, AAD, "secret plans")
-          ),
-          empty: sealedText.open(keys, AAD, sealedText.seal(keys, AAD, "")),
-          json: json.open(keys, AAD, json.seal(keys, AAD, value)),
-          none: nullable(sealedText).seal(keys, AAD, null),
-        };
-      })
-    );
-    expect(result).toEqual({
-      text: "secret plans",
-      empty: "",
-      json: { text: "héllo 👋", sentAt: new Date(1_700_000_000_000) },
-      none: null,
-    });
-  });
-
   test("sealed bytes carry version, key id, nonce and tag around the ciphertext", async () => {
     const { sealed, keyId } = await run(
       Effect.gen(function* () {
@@ -86,7 +52,7 @@ describe("cipher", () => {
         const cipher = yield* Cipher;
         const sealed = yield* cipher.seal(SCOPE, AAD, Buffer.from("hi"));
         return yield* cipher.open(
-          cellAad("chat_messages", "content", "chcv_1/1700000000.0002"),
+          "chat_messages:content:chcv_1/1700000000.0002",
           sealed
         );
       })
@@ -168,14 +134,14 @@ describe("cipher", () => {
       Effect.gen(function* () {
         const keyring = yield* Keyring;
         const old = yield* keyring.forScope(SCOPE);
-        const sealedOld = sealedText.seal(old, AAD, "before");
+        const sealedOld = sealBytes(old, AAD, encoder.encode("before"));
         const rotated = yield* keyring.rotate(SCOPE);
-        const sealedNew = sealedText.seal(rotated, AAD, "after");
+        const sealedNew = sealBytes(rotated, AAD, encoder.encode("after"));
         return {
           versions: rotated.live.length,
           changed: rotated.current.id !== old.current.id,
-          old: sealedText.open(rotated, AAD, sealedOld),
-          fresh: sealedText.open(rotated, AAD, sealedNew),
+          old: decoder.decode(openBytes(rotated, AAD, sealedOld)),
+          fresh: decoder.decode(openBytes(rotated, AAD, sealedNew)),
           newKeyId: Buffer.from(sealedNew.subarray(1, 17)).equals(
             rotated.current.idBytes
           ),

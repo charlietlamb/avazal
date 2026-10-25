@@ -1,24 +1,15 @@
-import { lookupMatch } from "@avazal/crypto/blind-sql";
-import { mailScope } from "@avazal/crypto/scope";
-import { scopedKeyring } from "@avazal/crypto/scoped-keyring";
 import { Database } from "@avazal/db/client";
-import {
-  mailAccount,
-  mailMessage,
-  mailThread,
-  organization,
-  user,
-} from "@avazal/db/schema";
+import { mailAccount, organization, user } from "@avazal/db/schema";
 import { Transient } from "@avazal/google-sync/errors";
 import { makeId } from "@avazal/ids";
 import { EmailAddress, formatAddress } from "@avazal/schema/recipient";
 import type { SendAsAliases } from "@avazal/schema/send-as";
-import { and, eq } from "drizzle-orm";
-import { Clock, Duration, Effect, Option, Schema } from "effect";
+import { eq } from "drizzle-orm";
+import { Clock, Duration, Effect, Schema } from "effect";
 import type { MailAccountId } from "../domain/account";
 import type { SyncCursor } from "../domain/cursor";
 import { encodeMime } from "../domain/mime";
-import type { MessageId, ResolvedEmail } from "../domain/outgoing";
+import type { ResolvedEmail } from "../domain/outgoing";
 import type {
   MailProviderShape,
   ProviderMailbox,
@@ -52,7 +43,6 @@ const addressHeader = (recipients: ResolvedEmail["cc"]) =>
 export const makeSandboxProvider = Effect.gen(function* () {
   const db = yield* Database;
   const store = yield* MailStore;
-  const keyring = yield* scopedKeyring(mailScope);
   const now = Effect.map(Clock.currentTimeMillis, (millis) => new Date(millis));
 
   const owner = (accountId: MailAccountId) =>
@@ -178,30 +168,6 @@ export const makeSandboxProvider = Effect.gen(function* () {
       Effect.annotateLogs({ accountId })
     );
 
-  const findSent = (accountId: MailAccountId, messageId: MessageId) =>
-    Effect.flatMap(keyring.one(accountId), (keys) =>
-      Effect.promise(() =>
-        db
-          .select({
-            providerMessageId: mailMessage.providerMessageId,
-            providerThreadId: mailThread.providerThreadId,
-          })
-          .from(mailMessage)
-          .innerJoin(mailThread, eq(mailThread.id, mailMessage.threadId))
-          .where(
-            and(
-              eq(mailMessage.accountId, accountId),
-              lookupMatch(keys, mailMessage.rfc822Lookup, messageId)
-            )
-          )
-          .limit(1)
-      )
-    ).pipe(
-      Effect.map(([row]) => Option.fromNullable(row)),
-      Effect.withSpan("SandboxProvider.findByMessageId"),
-      Effect.annotateLogs({ accountId })
-    );
-
   const mailbox = (accountId: MailAccountId): ProviderMailbox => ({
     profile: () =>
       Effect.map(owner(accountId), ({ email }) => ({
@@ -223,7 +189,10 @@ export const makeSandboxProvider = Effect.gen(function* () {
     fetchAttachments: () => Effect.succeed([]),
     fetchBodies: () => Effect.succeed([]),
     modify: () => Effect.void,
-    findByMessageId: (messageId) => findSent(accountId, messageId),
+    findByMessageId: (messageId) =>
+      store
+        .sentByRfc822Id(accountId, messageId)
+        .pipe(Effect.withSpan("SandboxProvider.findByMessageId")),
     send: (email) => record(accountId, email),
     sendAs: () => primaryAlias(accountId),
   });

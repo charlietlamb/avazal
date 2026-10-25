@@ -1,5 +1,4 @@
-import { mailScope } from "@avazal/crypto/scope";
-import { scopedKeyring } from "@avazal/crypto/scoped-keyring";
+import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import type { AiSettings, DraftId } from "@avazal/schema/mail-ai";
 import { Context, Effect, Layer } from "effect";
@@ -83,13 +82,13 @@ export const DraftStoreLive = Layer.effect(
   DraftStore,
   Effect.gen(function* () {
     const db = yield* Database;
-    const keyring = yield* scopedKeyring(mailScope);
+    const sealed = yield* SealedTables;
     const query = <A>(name: string, run: () => Promise<A>) =>
       Effect.promise(run).pipe(Effect.withSpan(`DraftStore.${name}`));
 
     return DraftStore.of({
       context: (scope) =>
-        draftContext(db, keyring, scope).pipe(
+        draftContext(db, sealed, scope).pipe(
           Effect.withSpan("DraftStore.context"),
           Effect.annotateLogs({ threadId: scope.threadId })
         ),
@@ -106,11 +105,10 @@ export const DraftStoreLive = Layer.effect(
           Effect.annotateLogs({ draftId: write.draft.id })
         ),
       ownerReplies: (accountId, excludeThreadId) =>
-        Effect.flatMap(keyring.one(accountId), (keys) =>
-          query("ownerReplies", () =>
-            ownerReplies(db, keys, accountId, excludeThreadId)
-          )
-        ).pipe(Effect.annotateLogs({ accountId })),
+        ownerReplies(db, sealed, accountId, excludeThreadId).pipe(
+          Effect.withSpan("DraftStore.ownerReplies"),
+          Effect.annotateLogs({ accountId })
+        ),
       writeAcceptance: (write) =>
         query("writeAcceptance", () => writeAcceptance(db, write)).pipe(
           Effect.annotateLogs({ draftId: write.draft.id })

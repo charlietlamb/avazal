@@ -1,4 +1,4 @@
-import type { ScopeKeys } from "@avazal/crypto/scope-keys";
+import type { SealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
 import {
   mailLabel,
   mailMessage,
@@ -12,14 +12,11 @@ import { type MailMessageId, toMailMessageId } from "../domain/events";
 import type { ProviderMessage } from "../ports/mail-provider";
 import type { Tx } from "./events";
 import {
-  labelCells,
-  labelRowId,
-  messageCells,
-  messageRowId,
-  sealMessage,
-  threadCells,
-  threadRowId,
-} from "./sealed-rows";
+  isAutoSubmitted,
+  MailLabels,
+  MailMessages,
+  MailThreads,
+} from "./sealed-tables";
 
 interface Account {
   readonly accountId: MailAccountId;
@@ -50,12 +47,13 @@ const sameLabels = (left: readonly string[], right: readonly string[]) => {
 
 const storedState = async (
   tx: Tx,
-  keys: ScopeKeys,
+  sealed: SealedTablesAsync,
   accountId: MailAccountId,
   providerMessageIds: readonly string[]
 ) => {
   const rows = await tx
     .select({
+      accountId: mailMessage.accountId,
       providerMessageId: mailMessage.providerMessageId,
       providerLabels: mailMessage.providerLabels,
       snippet: mailMessage.snippet,
@@ -67,19 +65,8 @@ const storedState = async (
         inArray(mailMessage.providerMessageId, [...providerMessageIds])
       )
     );
-  return new Map(
-    rows.map((row) => [
-      row.providerMessageId,
-      {
-        providerLabels: row.providerLabels,
-        ...messageCells.openSome(
-          keys,
-          messageRowId({ accountId, providerMessageId: row.providerMessageId }),
-          { snippet: row.snippet }
-        ),
-      },
-    ])
-  );
+  const opened = await sealed.open(MailMessages, rows);
+  return new Map(opened.map((row) => [row.providerMessageId, row]));
 };
 
 const latestPerKey = <A>(
@@ -117,7 +104,7 @@ const storedThreads = async (
 
 const upsertThreads = async (
   tx: Tx,
-  keys: ScopeKeys,
+  sealed: SealedTablesAsync,
   account: Account,
   rows: readonly { header: ProviderMessage; ids: NewIds }[]
 ) => {
@@ -138,25 +125,21 @@ const upsertThreads = async (
   if (missing.length === 0) {
     return known;
   }
+  const threads = await sealed.seal(
+    MailThreads,
+    missing.map(({ header, ids }) => ({
+      id: ids.threadId,
+      organizationId: account.organizationId,
+      accountId: account.accountId,
+      providerThreadId: header.providerThreadId,
+      subject: header.subject,
+      snippet: header.snippet,
+      lastMessageAt: header.internalDate,
+    }))
+  );
   const inserted = await tx
     .insert(mailThread)
-    .values(
-      missing.map(({ header, ids }) => ({
-        id: ids.threadId,
-        organizationId: account.organizationId,
-        accountId: account.accountId,
-        providerThreadId: header.providerThreadId,
-        ...threadCells.seal(
-          keys,
-          threadRowId({
-            accountId: account.accountId,
-            providerThreadId: header.providerThreadId,
-          }),
-          { subject: header.subject, snippet: header.snippet }
-        ),
-        lastMessageAt: header.internalDate,
-      }))
-    )
+    .values(threads)
     .onConflictDoUpdate({
       target: [mailThread.accountId, mailThread.providerThreadId],
       set: { providerThreadId: sql`excluded.provider_thread_id` },
@@ -170,27 +153,22 @@ const upsertThreads = async (
 
 const replaceLabels = async (
   tx: Tx,
-  keys: ScopeKeys,
+  sealed: SealedTablesAsync,
   account: Account,
   messages: readonly { id: string; header: ProviderMessage }[]
 ) => {
   const tags = [...new Set(messages.flatMap(({ header }) => tagsOf(header)))];
-  await tx
-    .insert(mailLabel)
-    .values(
-      tags.map((tag) => ({
-        id: labelId(account.accountId, tag),
-        organizationId: account.organizationId,
-        accountId: account.accountId,
-        providerLabelId: tag,
-        ...labelCells.seal(
-          keys,
-          labelRowId({ accountId: account.accountId, providerLabelId: tag }),
-          { name: tag }
-        ),
-      }))
-    )
-    .onConflictDoNothing();
+  const labels = await sealed.seal(
+    MailLabels,
+    tags.map((tag) => ({
+      id: labelId(account.accountId, tag),
+      organizationId: account.organizationId,
+      accountId: account.accountId,
+      providerLabelId: tag,
+      name: tag,
+    }))
+  );
+  await tx.insert(mailLabel).values(labels).onConflictDoNothing();
   await tx.delete(mailMessageLabel).where(
     inArray(
       mailMessageLabel.messageId,
@@ -210,9 +188,9 @@ const replaceLabels = async (
 
 interface Upsert {
   readonly account: Account;
-  readonly keys: ScopeKeys;
   readonly needsBody: boolean;
   readonly now: Date;
+  readonly sealed: SealedTablesAsync;
   readonly threadIds: ReadonlyMap<string, string>;
   readonly tx: Tx;
 }
@@ -229,40 +207,34 @@ const needsBodyNow = (needsBody: boolean) =>
     ? sql`${mailMessage.needsBody} OR NOT EXISTS (SELECT 1 FROM ${mailMessageBody} WHERE ${mailMessageBody.messageId} = ${mailMessage.id})`
     : sql`${mailMessage.needsBody}`;
 
-const writeMessages = (
+const writeMessages = async (
   upsert: Upsert,
   rows: readonly { header: ProviderMessage; ids: NewIds }[]
-) =>
-  upsert.tx
+) => {
+  const messages = await upsert.sealed.seal(
+    MailMessages,
+    rows.map(({ header, ids }) => ({
+      id: ids.messageId,
+      organizationId: upsert.account.organizationId,
+      accountId: upsert.account.accountId,
+      threadId: upsert.threadIds.get(header.providerThreadId) ?? ids.threadId,
+      providerMessageId: header.providerMessageId,
+      fromAddress: header.from,
+      toAddress: header.to,
+      ccAddress: header.cc,
+      headers: { ...header.headers },
+      subject: header.subject,
+      snippet: header.snippet,
+      autoSubmitted: isAutoSubmitted(header.headers),
+      providerLabels: [...header.labelIds],
+      internalDate: header.internalDate,
+      syncedAt: upsert.now,
+      needsBody: upsert.needsBody,
+    }))
+  );
+  return upsert.tx
     .insert(mailMessage)
-    .values(
-      rows.map(({ header, ids }) => ({
-        id: ids.messageId,
-        organizationId: upsert.account.organizationId,
-        accountId: upsert.account.accountId,
-        threadId: upsert.threadIds.get(header.providerThreadId) ?? ids.threadId,
-        providerMessageId: header.providerMessageId,
-        ...sealMessage(
-          upsert.keys,
-          messageRowId({
-            accountId: upsert.account.accountId,
-            providerMessageId: header.providerMessageId,
-          }),
-          {
-            fromAddress: header.from,
-            toAddress: header.to,
-            ccAddress: header.cc,
-            headers: { ...header.headers },
-            subject: header.subject,
-            snippet: header.snippet,
-          }
-        ),
-        providerLabels: [...header.labelIds],
-        internalDate: header.internalDate,
-        syncedAt: upsert.now,
-        needsBody: upsert.needsBody,
-      }))
-    )
+    .values(messages)
     .onConflictDoUpdate({
       target: [mailMessage.accountId, mailMessage.providerMessageId],
       set: {
@@ -282,6 +254,7 @@ const writeMessages = (
       },
     })
     .returning(written);
+};
 
 interface LabelGroup {
   readonly labels: readonly string[];
@@ -327,7 +300,7 @@ const touchMessages = async (
 
 export const upsertMessages = async (
   tx: Tx,
-  keys: ScopeKeys,
+  sealed: SealedTablesAsync,
   account: Account,
   headers: readonly ProviderMessage[],
   newIds: readonly NewIds[],
@@ -347,7 +320,7 @@ export const upsertMessages = async (
   }
   const stored = await storedState(
     tx,
-    keys,
+    sealed,
     account.accountId,
     rows.map(({ header }) => header.providerMessageId)
   );
@@ -361,10 +334,10 @@ export const upsertMessages = async (
       !sameLabels(before.providerLabels, header.labelIds)
     );
   };
-  const threads = await upsertThreads(tx, keys, account, rows);
+  const threads = await upsertThreads(tx, sealed, account, rows);
   const upsert: Upsert = {
     tx,
-    keys,
+    sealed,
     account,
     now,
     needsBody,
@@ -391,7 +364,7 @@ export const upsertMessages = async (
   });
   const changed = written.filter((message) => message.changed);
   if (changed.length > 0) {
-    await replaceLabels(tx, keys, account, changed);
+    await replaceLabels(tx, sealed, account, changed);
   }
   return written.map((message) => ({
     id: toMailMessageId(message.id),

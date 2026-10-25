@@ -1,5 +1,5 @@
 import { expect } from "bun:test";
-import { lookupMatch } from "@avazal/crypto/blind-sql";
+import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import {
   account,
@@ -18,6 +18,7 @@ import {
 } from "@avazal/mail/forward-attachments";
 import { MailJobs } from "@avazal/mail/mail-jobs";
 import { MailStore } from "@avazal/mail/mail-store";
+import { MailMessages } from "@avazal/mail/sealed-tables";
 import { it } from "@avazal/testing/effect-test";
 import { and, eq, sql } from "drizzle-orm";
 import { Effect, Option } from "effect";
@@ -25,7 +26,6 @@ import { makeFetch } from "../src/app";
 import { ApiHarness, apiClient } from "./api-client";
 import { bucketObjects, recordQueueSends } from "./at-rest-probes";
 import { outboxRow } from "./outbox-rows";
-import { mailKeys } from "./sealed-mail";
 import { sendCompose } from "./send-api-calls";
 import {
   accountState,
@@ -306,18 +306,18 @@ it.live(ApiHarness, 180_000)("mail at rest", (it) => {
           `/v1/mail/events/list?accountId=${accountId}&after=0`
         );
 
-        const keys = yield* mailKeys(accountId);
+        const fromSender = yield* (yield* SealedTables).lookup(
+          MailMessages,
+          "fromLookup",
+          accountId,
+          SENDER.toUpperCase()
+        );
         const byRfc822 = yield* store.messageByRfc822Id(accountId, RFC822_ID);
         const bySender = yield* Effect.promise(() =>
           db
             .select({ id: mailMessage.id })
             .from(mailMessage)
-            .where(
-              and(
-                eq(mailMessage.accountId, accountId),
-                lookupMatch(keys, mailMessage.fromLookup, SENDER.toUpperCase())
-              )
-            )
+            .where(and(eq(mailMessage.accountId, accountId), fromSender))
         );
         const [sentMessage] = yield* Effect.promise(() =>
           db

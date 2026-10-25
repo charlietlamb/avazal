@@ -2,7 +2,7 @@ import { Context, type Effect, type Redacted } from "effect";
 import type { KeyUnavailable } from "./errors";
 import type { KeyScope } from "./scope";
 
-export interface GeneratedKey {
+interface GeneratedKey {
   readonly masterKeyId: string;
   readonly plaintext: Redacted.Redacted<Buffer>;
   readonly wrapped: Uint8Array;

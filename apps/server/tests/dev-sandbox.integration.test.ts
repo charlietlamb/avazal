@@ -1,8 +1,7 @@
 import { expect } from "bun:test";
 import { Inbox } from "@avazal/ai/inbox";
 import { ReplySender } from "@avazal/ai/send-reply";
-import { Keyring } from "@avazal/crypto/keyring";
-import { mailScope } from "@avazal/crypto/scope";
+import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import {
   googleSyncState,
@@ -14,7 +13,7 @@ import { toMailMessageId } from "@avazal/mail/events";
 import { MailJobs } from "@avazal/mail/mail-jobs";
 import { MailSync } from "@avazal/mail/mail-sync";
 import { NotifyMailbox } from "@avazal/mail/notify-mailbox";
-import { bodyCells } from "@avazal/mail/sealed-rows";
+import { MailBodies } from "@avazal/mail/sealed-tables";
 import type { Session } from "@avazal/schema/mail";
 import { it } from "@avazal/testing/effect-test";
 import { eq, sql } from "drizzle-orm";
@@ -128,22 +127,23 @@ const openFirstThread = <E, R>(afterSignIn: Effect.Effect<void, E, R>) =>
 
 const resealBodies = Effect.gen(function* () {
   const db = yield* Database;
-  const foreign = yield* (yield* Keyring).forScope(
-    mailScope("macc_another_mailbox")
-  );
   const bodies = yield* Effect.promise(() =>
     db.select({ messageId: mailMessageBody.messageId }).from(mailMessageBody)
   );
+  const resealed = yield* (yield* SealedTables).seal(
+    MailBodies,
+    bodies.map(({ messageId }) => ({
+      messageId,
+      accountId: "macc_another_mailbox",
+      sealedText: "sealed under another mailbox key",
+    }))
+  );
   yield* Effect.promise(() =>
     Promise.all(
-      bodies.map(({ messageId }) =>
+      resealed.map(({ messageId, sealedText }) =>
         db
           .update(mailMessageBody)
-          .set(
-            bodyCells.sealSome(foreign, messageId, {
-              sealedText: "sealed under another mailbox key",
-            })
-          )
+          .set({ sealedText })
           .where(eq(mailMessageBody.messageId, messageId))
       )
     )

@@ -1,4 +1,3 @@
-import { indexTerms } from "@avazal/crypto/blind-index";
 import {
   chatConversation,
   chatMember,
@@ -8,15 +7,10 @@ import {
   chatReaction,
 } from "@avazal/db/schema";
 import type { ConversationId } from "@avazal/schema/chat-ids";
-import {
-  EMPTY_RICH_TEXT,
-  mentionTargets,
-  plainText,
-} from "@avazal/schema/chat-rich-text";
+import { EMPTY_RICH_TEXT, mentionTargets } from "@avazal/schema/chat-rich-text";
 import { and, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
-import { Either } from "effect";
+import { Schema } from "effect";
 import type { ChatChangeOf, IncomingMessage } from "../domain/changes";
-import { linkTags } from "../domain/link-tags";
 import {
   type MessageMerge,
   mergeMessage,
@@ -24,7 +18,7 @@ import {
 } from "../domain/message-merge";
 import { onBehalfOfPerson } from "../domain/on-behalf";
 import type { ApplyContext } from "./apply-context";
-import { messageCells, messageRowId, sameMessageContent } from "./sealed-rows";
+import { ChatMessages } from "./sealed-tables";
 
 const CHUNK = 1000;
 
@@ -70,11 +64,20 @@ const authorColumns = (message: IncomingMessage) => {
 const appProfileOf = (message: IncomingMessage) =>
   message.author._tag === "App" ? message.author : null;
 
-const rowIdOf = (row: Located) =>
-  messageRowId({
-    conversationId: row.conversationId,
-    externalId: row.message.id,
-  });
+const sameContent = Schema.equivalence(Schema.Struct(ChatMessages.cells));
+
+const contentOf = (message: IncomingMessage) => ({
+  content: message.content,
+  attachments: message.attachments,
+  appProfile: appProfileOf(message),
+  system: message.system,
+});
+
+const keyColumns = (context: ApplyContext, row: Located) => ({
+  workspaceId: context.workspaceId,
+  conversationId: row.conversationId,
+  externalId: row.message.id,
+});
 
 const metadataColumns = (context: ApplyContext, row: Located) => ({
   sentAt: row.message.sentAt,
@@ -93,29 +96,13 @@ const threadColumns = (row: Located) => ({
   latestReplyAt: row.message.thread?.latestReplyAt ?? null,
 });
 
-const contentColumns = (context: ApplyContext, row: Located) => ({
-  ...messageCells.seal(context.keys, rowIdOf(row), {
-    content: row.message.content,
-    attachments: row.message.attachments,
-    appProfile: appProfileOf(row.message),
-    system: row.message.system,
-  }),
-  systemKind: row.message.system?._tag ?? null,
-  searchTerms: indexTerms(
-    context.keys,
-    [plainText(row.message.content)],
-    linkTags(row.message.content)
-  ),
-});
-
 const fullRow = (context: ApplyContext, row: Located) => ({
-  conversationId: row.conversationId,
-  externalId: row.message.id,
+  ...keyColumns(context, row),
   organizationId: context.organizationId,
-  workspaceId: context.workspaceId,
   ...metadataColumns(context, row),
   ...threadColumns(row),
-  ...contentColumns(context, row),
+  ...contentOf(row.message),
+  systemKind: row.message.system?._tag ?? null,
   editedAt: row.message.editedAt,
   isPinned: row.message.pinned ?? false,
 });
@@ -129,6 +116,8 @@ const forwardThread = {
 
 type StoredMessage = Pick<
   typeof chatMessage.$inferSelect,
+  | "workspaceId"
+  | "conversationId"
   | "externalId"
   | "sentAt"
   | "editedAt"
@@ -145,6 +134,8 @@ const loadStored = async (context: ApplyContext, rows: readonly Located[]) => {
   for (const [conversationId, group] of groupByConversation(rows)) {
     const found = await context.tx
       .select({
+        workspaceId: chatMessage.workspaceId,
+        conversationId: chatMessage.conversationId,
         externalId: chatMessage.externalId,
         sentAt: chatMessage.sentAt,
         editedAt: chatMessage.editedAt,
@@ -170,6 +161,16 @@ const loadStored = async (context: ApplyContext, rows: readonly Located[]) => {
     }
   }
   return stored;
+};
+
+const openContent = async (
+  context: ApplyContext,
+  stored: ReadonlyMap<string, StoredMessage>
+) => {
+  const opened = await context.sealed.open(ChatMessages, [...stored.values()]);
+  return new Map(
+    opened.map((row) => [keyOf(row.conversationId, row.externalId), row])
+  );
 };
 
 const pinKnown = (row: Located) => row.message.pinned !== undefined;
@@ -200,35 +201,23 @@ const personIds = async (context: ApplyContext, rows: readonly Located[]) => {
   return new Set(found.map((row) => row.externalId));
 };
 
-const sameAsStored = (
-  context: ApplyContext,
-  stored: StoredMessage,
+const mergeOf = (
+  stored: StoredMessage | undefined,
+  opened: Awaited<ReturnType<typeof openContent>>,
   row: Located
 ) => {
-  const opened = messageCells.tryOpen(context.keys, rowIdOf(row), stored);
-  return (
-    Either.isRight(opened) &&
-    (row.message.pinned === undefined ||
-      row.message.pinned === stored.isPinned) &&
-    sameMessageContent(opened.right, {
-      content: row.message.content,
-      attachments: row.message.attachments,
-      appProfile: appProfileOf(row.message),
-      system: row.message.system,
-    })
-  );
-};
-
-const mergeOf = (
-  context: ApplyContext,
-  stored: StoredMessage | undefined,
-  row: Located
-) =>
-  mergeMessage(
+  const content = opened.get(keyOf(row.conversationId, row.message.id));
+  return mergeMessage(
     stored,
     row.message,
-    () => stored !== undefined && sameAsStored(context, stored, row)
+    () =>
+      stored !== undefined &&
+      content !== undefined &&
+      (row.message.pinned === undefined ||
+        row.message.pinned === stored.isPinned) &&
+      sameContent(content, contentOf(row.message))
   );
+};
 
 const writeMessages = async (
   context: ApplyContext,
@@ -249,9 +238,13 @@ const writeBatch = async (
   pin: { readonly isPinned?: SQL }
 ) => {
   for (const chunk of chunks(rows, CHUNK)) {
+    const sealed = await context.sealed.seal(
+      ChatMessages,
+      chunk.map((row) => fullRow(context, row))
+    );
     await context.tx
       .insert(chatMessage)
-      .values(chunk.map((row) => fullRow(context, row)))
+      .values(sealed)
       .onConflictDoUpdate({
         target: [chatMessage.conversationId, chatMessage.externalId],
         set: {
@@ -341,14 +334,18 @@ const forwardThreadUpdate = (row: Located) => {
   };
 };
 
-const updateMetadata = (context: ApplyContext, row: Located) =>
-  context.tx
+const updateMetadata = async (context: ApplyContext, row: Located) => {
+  const [sealed] = await context.sealed.seal(ChatMessages, [
+    { ...keyColumns(context, row), appProfile: appProfileOf(row.message) },
+  ]);
+  if (sealed === undefined) {
+    return;
+  }
+  await context.tx
     .update(chatMessage)
     .set({
       ...metadataColumns(context, row),
-      ...messageCells.sealSome(context.keys, rowIdOf(row), {
-        appProfile: appProfileOf(row.message),
-      }),
+      appProfile: sealed.appProfile,
       ...forwardThreadUpdate(row),
     })
     .where(
@@ -357,6 +354,7 @@ const updateMetadata = (context: ApplyContext, row: Located) =>
         eq(chatMessage.externalId, row.message.id)
       )
     );
+};
 
 const updateThread = (context: ApplyContext, row: Located) =>
   context.tx
@@ -423,6 +421,7 @@ export const upsertMessages = async (
     message: onBehalfOfPerson(row.message, people),
   }));
   const stored = await loadStored(context, located);
+  const opened = await openContent(context, stored);
   const byMerge: Record<MessageMerge, Located[]> = {
     write: [],
     metadata: [],
@@ -431,8 +430,8 @@ export const upsertMessages = async (
   for (const row of located) {
     byMerge[
       mergeOf(
-        context,
         stored.get(keyOf(row.conversationId, row.message.id)),
+        opened,
         row
       )
     ].push(row);
@@ -501,39 +500,35 @@ export const deleteMessage = async (
   if (conversationId === undefined) {
     return;
   }
-  const emptied = {
-    ...messageCells.seal(
-      context.keys,
-      messageRowId({ conversationId, externalId: change.messageId }),
-      {
-        content: EMPTY_RICH_TEXT,
-        attachments: [],
-        appProfile: null,
-        system: null,
-      }
-    ),
-    systemKind: null,
-    searchTerms: [],
-  };
-  await context.tx
-    .insert(chatMessage)
-    .values({
+  const [emptied] = await context.sealed.seal(ChatMessages, [
+    {
       conversationId,
       externalId: change.messageId,
       organizationId: context.organizationId,
       workspaceId: context.workspaceId,
       sentAt: change.deletedAt,
       kind: "message",
-      ...emptied,
+      content: EMPTY_RICH_TEXT,
+      attachments: [],
+      appProfile: null,
+      system: null,
+      systemKind: null,
       deletedAt: change.deletedAt,
       syncedAt: context.now,
-    })
+    },
+  ]);
+  if (emptied === undefined) {
+    return;
+  }
+  await context.tx
+    .insert(chatMessage)
+    .values({ ...emptied, searchTerms: [] })
     .onConflictDoUpdate({
       target: [chatMessage.conversationId, chatMessage.externalId],
       set: {
         content: emptied.content,
         attachments: emptied.attachments,
-        searchTerms: emptied.searchTerms,
+        searchTerms: [],
         system: null,
         systemKind: null,
         editedAt: null,

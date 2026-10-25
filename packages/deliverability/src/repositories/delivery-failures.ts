@@ -1,14 +1,12 @@
-import type { Keyring } from "@avazal/crypto/keyring";
 import { mailScope } from "@avazal/crypto/scope";
-import type { ScopeKeys } from "@avazal/crypto/scope-keys";
-import { scopedKeyring } from "@avazal/crypto/scoped-keyring";
+import { sealedTable } from "@avazal/crypto/sealed-table";
+import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { mailDeliveryFailure } from "@avazal/db/schema";
 import type { MailAccountId } from "@avazal/mail/account";
 import { and, asc, eq, gte, inArray } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { DeliveryFailure } from "../domain/records";
-import { addressLookup, failureCells, failureRowId } from "./sealed-rows";
 
 export interface DeliveryFailuresShape {
   readonly forSentMessages: (
@@ -31,34 +29,19 @@ export class DeliveryFailures extends Context.Tag(
   "@avazal/deliverability/DeliveryFailures"
 )<DeliveryFailures, DeliveryFailuresShape>() {}
 
-type FailureRow = typeof mailDeliveryFailure.$inferSelect;
+const Failures = sealedTable(mailDeliveryFailure, {
+  scope: ["accountId", mailScope],
+  rowId: ["reportMessageId", "recipientLookup"],
+  cells: {
+    recipient: Schema.String,
+    diagnostic: Schema.NullOr(Schema.String),
+  },
+  lookups: {
+    recipientLookup: { from: "recipient", value: (cells) => cells.recipient },
+  },
+});
 
 const decode = Schema.decodeUnknownSync(DeliveryFailure);
-
-const failureOf = (keys: ScopeKeys, row: FailureRow): DeliveryFailure =>
-  decode({
-    ...row,
-    ...failureCells.open(keys, failureRowId(row), {
-      recipient: row.recipient,
-      diagnostic: row.diagnostic,
-    }),
-  });
-
-const sealedFailure = (keys: ScopeKeys, failure: DeliveryFailure) => {
-  const recipientLookup = addressLookup(keys, failure.recipient);
-  return {
-    ...failure,
-    recipientLookup,
-    ...failureCells.seal(
-      keys,
-      failureRowId({
-        reportMessageId: failure.reportMessageId,
-        recipientLookup,
-      }),
-      { recipient: failure.recipient, diagnostic: failure.diagnostic }
-    ),
-  };
-};
 
 const byReportThenRecipient = (left: DeliveryFailure, right: DeliveryFailure) =>
   left.reportedAt.getTime() - right.reportedAt.getTime() ||
@@ -67,17 +50,19 @@ const byReportThenRecipient = (left: DeliveryFailure, right: DeliveryFailure) =>
 export const DeliveryFailuresLive: Layer.Layer<
   DeliveryFailures,
   never,
-  Database | Keyring
+  Database | SealedTables
 > = Layer.effect(
   DeliveryFailures,
   Effect.gen(function* () {
     const db = yield* Database;
-    const keyring = yield* scopedKeyring(mailScope);
+    const sealed = yield* SealedTables;
     const query = <A>(name: string, run: () => Promise<A>) =>
       Effect.promise(run).pipe(Effect.withSpan(`DeliveryFailures.${name}`));
-    const opened = (rows: readonly FailureRow[]) =>
-      Effect.map(keyring.many(rows.map((row) => row.accountId)), (keys) =>
-        rows.map((row) => failureOf(keys.of(row.accountId), row))
+    const opened = (
+      rows: readonly (typeof mailDeliveryFailure.$inferSelect)[]
+    ) =>
+      Effect.map(sealed.open(Failures, rows), (found) =>
+        found.map((row) => decode(row))
       );
 
     return DeliveryFailures.of({
@@ -117,24 +102,17 @@ export const DeliveryFailuresLive: Layer.Layer<
       record: (failures) =>
         failures.length === 0
           ? Effect.succeed([])
-          : Effect.flatMap(
-              keyring.many(failures.map((failure) => failure.accountId)),
-              (keys) =>
+          : sealed.seal(Failures, failures).pipe(
+              Effect.flatMap((rows) =>
                 query("record", () =>
                   db
                     .insert(mailDeliveryFailure)
-                    .values(
-                      failures.map((failure) =>
-                        sealedFailure(keys.of(failure.accountId), failure)
-                      )
-                    )
+                    .values(rows)
                     .onConflictDoNothing()
                     .returning()
-                ).pipe(
-                  Effect.map((rows) =>
-                    rows.map((row) => failureOf(keys.of(row.accountId), row))
-                  )
                 )
+              ),
+              Effect.flatMap(opened)
             ),
       since: (accountId, since) =>
         query("since", () =>

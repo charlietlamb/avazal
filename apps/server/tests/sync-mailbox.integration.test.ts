@@ -4,11 +4,10 @@ import { mailMessage, mailThread } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/gmail-fake";
 import { MailStore } from "@avazal/mail/mail-store";
 import { NotifyMailbox } from "@avazal/mail/notify-mailbox";
-import { threadCells, threadRowId } from "@avazal/mail/sealed-rows";
 import { it } from "@avazal/testing/effect-test";
 import { and, eq, sql } from "drizzle-orm";
 import { Clock, Effect } from "effect";
-import { mailKeys, messagesOf, messagesWithSubject } from "./sealed-mail";
+import { messagesOf, messagesWithSubject, threadsOf } from "./sealed-mail";
 import {
   accountState,
   connect,
@@ -399,12 +398,9 @@ it.live(WorkerHarness, 60_000)("WorkerLive with a Gmail draft reply", (it) => {
           emailAddress: "owner@example.com",
           historyId: draft.historyId,
         });
-        const keys = yield* mailKeys(accountId);
         const threadOf = Effect.promise(() =>
           db
             .select({
-              snippet: mailThread.snippet,
-              lastMessageAt: mailThread.lastMessageAt,
               messages: sql<number>`(SELECT count(*)::int FROM mail_messages m WHERE m.thread_id = mail_threads.id)`,
             })
             .from(mailThread)
@@ -415,19 +411,12 @@ it.live(WorkerHarness, 60_000)("WorkerLive with a Gmail draft reply", (it) => {
               )
             )
         );
-        const [thread] = yield* eventually(
-          threadOf,
-          (rows) => rows[0]?.messages === 2
+        yield* eventually(threadOf, (rows) => rows[0]?.messages === 2);
+        const thread = (yield* threadsOf(accountId)).find(
+          (row) => row.providerThreadId === inbound.threadId
         );
 
-        expect(
-          thread &&
-            threadCells.openSome(
-              keys,
-              threadRowId({ accountId, providerThreadId: inbound.threadId }),
-              { snippet: thread.snippet }
-            ).snippet
-        ).toBe("Can we meet Tuesday?");
+        expect(thread?.snippet).toBe("Can we meet Tuesday?");
         expect(thread?.lastMessageAt).toEqual(new Date(inboundAt));
       })
   );

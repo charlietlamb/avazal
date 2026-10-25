@@ -15,7 +15,7 @@ import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
 import { Duration, Effect } from "effect";
 import { ApiHarness, apiClient, apiHarness } from "./api-client";
-import { openedOutbox } from "./sealed-mail";
+import { openedOutboxes } from "./sealed-mail";
 import { type Call, signedIn } from "./send-api-calls";
 import {
   accountState,
@@ -81,14 +81,12 @@ const outboxRows = (subject: string) =>
   Effect.gen(function* () {
     const db = yield* Database;
     const rows = yield* Effect.promise(() => db.select().from(mailOutbox));
-    const opened = yield* Effect.forEach(rows, (row) =>
-      Effect.map(openedOutbox(row), ({ message }) => ({ row, message }))
-    );
+    const opened = yield* openedOutboxes(rows);
     return opened
       .filter(({ message }) => message.subject === subject)
-      .map(({ row, message }) => ({
+      .map((row) => ({
         status: row.status,
-        attachments: message.attachments,
+        attachments: row.message.attachments,
         providerMessageId: row.providerMessageId,
       }));
   });

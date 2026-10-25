@@ -1,14 +1,11 @@
-import type { ScopeKeys } from "@avazal/crypto/scope-keys";
-import type { ScopedKeyring } from "@avazal/crypto/scoped-keyring";
+import type { SealedTablesShape } from "@avazal/crypto/sealed-tables";
 import type { Database } from "@avazal/db/client";
 import { contact, contactEmail, senderOverride } from "@avazal/db/schema";
 import {
-  messageCells,
-  messageRowId,
+  MailMessages,
+  MailThreads,
   senderEmail,
-  threadCells,
-  threadRowId,
-} from "@avazal/mail/sealed-rows";
+} from "@avazal/mail/sealed-tables";
 import type { Session } from "@avazal/schema/mail";
 import { formatAddress, parseAddressList } from "@avazal/schema/recipient";
 import { and, eq, inArray, type SQL, sql } from "drizzle-orm";
@@ -42,7 +39,7 @@ export interface ThreadFactsRow {
 
 interface StoredThreadRow {
   readonly account_email: string | null;
-  readonly account_id: string;
+  readonly accountId: string;
   readonly classified_tab: string | null;
   readonly draft_edited_body: string | null;
   readonly draft_id: string | null;
@@ -58,7 +55,7 @@ interface StoredThreadRow {
   readonly latest_sent: boolean;
   readonly latest_to: Uint8Array | null;
   readonly message_count: number;
-  readonly provider_thread_id: string;
+  readonly providerThreadId: string;
   readonly snippet: Uint8Array;
   readonly sorting: boolean;
   readonly subject: Uint8Array;
@@ -80,7 +77,8 @@ const storedThreads = (db: Db, scope: SQL, sortSince: Date) =>
   db
     .execute<StoredThreadRow & Record<string, unknown>>(
       sql`
-      SELECT t.id, t.account_id, t.provider_thread_id, t.subject, t.snippet,
+      SELECT t.id, t.account_id AS "accountId",
+        t.provider_thread_id AS "providerThreadId", t.subject, t.snippet,
         t.last_message_at, a.email AS account_email,
         latest.provider_message_id AS latest_provider_message_id,
         latest.to_address AS latest_to, latest.cc_address AS latest_cc,
@@ -133,32 +131,6 @@ const storedThreads = (db: Db, scope: SQL, sortSince: Date) =>
     )
     .then((result) => result.rows);
 
-const openLatest = (keys: ScopeKeys, row: StoredThreadRow) =>
-  row.latest_provider_message_id === null ||
-  row.latest_to === null ||
-  row.latest_cc === null
-    ? undefined
-    : messageCells.openSome(
-        keys,
-        messageRowId({
-          accountId: row.account_id,
-          providerMessageId: row.latest_provider_message_id,
-        }),
-        { toAddress: row.latest_to, ccAddress: row.latest_cc }
-      );
-
-const openInboundFrom = (keys: ScopeKeys, row: StoredThreadRow) =>
-  row.inbound_provider_message_id === null || row.inbound_from === null
-    ? null
-    : messageCells.openSome(
-        keys,
-        messageRowId({
-          accountId: row.account_id,
-          providerMessageId: row.inbound_provider_message_id,
-        }),
-        { fromAddress: row.inbound_from }
-      ).fromAddress;
-
 const addressesSomeoneElse = (
   latest: { readonly ccAddress: string; readonly toAddress: string },
   accountEmail: string | null
@@ -169,46 +141,97 @@ const addressesSomeoneElse = (
     .some((address) => address.email !== own);
 };
 
-const openThread = (keys: ScopeKeys, row: StoredThreadRow): OpenedThread => {
-  const thread = threadCells.open(
-    keys,
-    threadRowId({
-      accountId: row.account_id,
-      providerThreadId: row.provider_thread_id,
-    }),
-    { subject: row.subject, snippet: row.snippet }
-  );
-  const latest = openLatest(keys, row);
-  const inboundFrom = openInboundFrom(keys, row);
-  const firstTo =
-    latest === undefined ? undefined : parseAddressList(latest.toAddress)[0];
-  const ownerSentLast =
-    row.latest_sent &&
-    latest !== undefined &&
-    addressesSomeoneElse(latest, row.account_email);
-  return {
-    facts: {
-      id: row.id,
-      account_id: row.account_id,
-      subject: thread.subject,
-      snippet: thread.snippet,
-      last_message_at: row.last_message_at,
-      owner_sent_last_at: ownerSentLast ? row.latest_internal_date : null,
-      counterpart_from:
-        inboundFrom ?? (firstTo === undefined ? "" : formatAddress(firstTo)),
-      classified_tab: row.classified_tab,
-      draft_id: row.draft_id,
-      draft_status: row.draft_status,
-      draft_edited_body: row.draft_edited_body,
-      label_ids: row.label_ids,
-      message_count: row.message_count,
-      unread: row.unread,
-      sorting: row.sorting,
-    },
-    inboundSender: inboundFrom === null ? null : senderEmail(inboundFrom),
-    waitedAddress: row.latest_sent && firstTo ? firstTo.email : null,
-  };
-};
+const messageOf = <C>(
+  row: StoredThreadRow,
+  providerMessageId: string | null,
+  cells: C | undefined
+) =>
+  providerMessageId === null || cells === undefined
+    ? []
+    : [
+        {
+          threadId: row.id,
+          accountId: row.accountId,
+          providerMessageId,
+          ...cells,
+        },
+      ];
+
+const byThread = <R extends { readonly threadId: string }>(rows: R[]) =>
+  new Map(rows.map((row) => [row.threadId, row]));
+
+type StoredThreadRows = Awaited<ReturnType<typeof storedThreads>>;
+
+const openThreads = (
+  sealed: SealedTablesShape,
+  rows: readonly StoredThreadRows[number][]
+) =>
+  Effect.gen(function* () {
+    const threads = yield* sealed.open(MailThreads, rows);
+    const latestOf = byThread(
+      yield* sealed.open(
+        MailMessages,
+        rows.flatMap((row) =>
+          messageOf(
+            row,
+            row.latest_provider_message_id,
+            row.latest_to === null || row.latest_cc === null
+              ? undefined
+              : { toAddress: row.latest_to, ccAddress: row.latest_cc }
+          )
+        )
+      )
+    );
+    const inboundOf = byThread(
+      yield* sealed.open(
+        MailMessages,
+        rows.flatMap((row) =>
+          messageOf(
+            row,
+            row.inbound_provider_message_id,
+            row.inbound_from === null
+              ? undefined
+              : { fromAddress: row.inbound_from }
+          )
+        )
+      )
+    );
+    return threads.map((row): OpenedThread => {
+      const latest = latestOf.get(row.id);
+      const inboundFrom = inboundOf.get(row.id)?.fromAddress ?? null;
+      const firstTo =
+        latest === undefined
+          ? undefined
+          : parseAddressList(latest.toAddress)[0];
+      const ownerSentLast =
+        row.latest_sent &&
+        latest !== undefined &&
+        addressesSomeoneElse(latest, row.account_email);
+      return {
+        facts: {
+          id: row.id,
+          account_id: row.accountId,
+          subject: row.subject,
+          snippet: row.snippet,
+          last_message_at: row.last_message_at,
+          owner_sent_last_at: ownerSentLast ? row.latest_internal_date : null,
+          counterpart_from:
+            inboundFrom ??
+            (firstTo === undefined ? "" : formatAddress(firstTo)),
+          classified_tab: row.classified_tab,
+          draft_id: row.draft_id,
+          draft_status: row.draft_status,
+          draft_edited_body: row.draft_edited_body,
+          label_ids: row.label_ids,
+          message_count: row.message_count,
+          unread: row.unread,
+          sorting: row.sorting,
+        },
+        inboundSender: inboundFrom === null ? null : senderEmail(inboundFrom),
+        waitedAddress: row.latest_sent && firstTo ? firstTo.email : null,
+      };
+    });
+  });
 
 const overrideKey = (accountId: string, email: string) =>
   `${accountId}/${email}`;
@@ -270,7 +293,7 @@ const replyHours = async (
 
 const threadFacts = (
   db: Db,
-  keyring: ScopedKeyring,
+  sealed: SealedTablesShape,
   viewer: Session,
   scope: SQL,
   sortSince: Date
@@ -279,8 +302,7 @@ const threadFacts = (
     const rows = yield* Effect.promise(() =>
       storedThreads(db, scope, sortSince)
     );
-    const keys = yield* keyring.many(rows.map((row) => row.account_id));
-    const threads = rows.map((row) => openThread(keys.of(row.account_id), row));
+    const threads = yield* openThreads(sealed, rows);
     const [actions, hours] = yield* Effect.promise(() =>
       Promise.all([senderActions(db, threads), replyHours(db, viewer, threads)])
     );
@@ -302,13 +324,13 @@ export interface ThreadWindows {
 
 export const inboxThreadFacts = (
   db: Db,
-  keyring: ScopedKeyring,
+  sealed: SealedTablesShape,
   viewer: Session,
   { sentSince, sortSince }: ThreadWindows
 ) =>
   threadFacts(
     db,
-    keyring,
+    sealed,
     viewer,
     sql`${viewerThreads(viewer)} AND (EXISTS (
       SELECT 1 FROM mail_messages i
@@ -320,14 +342,14 @@ export const inboxThreadFacts = (
 
 export const oneThreadFacts = (
   db: Db,
-  keyring: ScopedKeyring,
+  sealed: SealedTablesShape,
   viewer: Session,
   threadId: string,
   sortSince: Date
 ) =>
   threadFacts(
     db,
-    keyring,
+    sealed,
     viewer,
     sql`${viewerThreads(viewer)} AND t.id = ${threadId}`,
     sortSince
@@ -335,7 +357,7 @@ export const oneThreadFacts = (
 
 export const threadFactsIn = (
   db: Db,
-  keyring: ScopedKeyring,
+  sealed: SealedTablesShape,
   viewer: Session,
   threadIds: readonly string[],
   sortSince: Date
@@ -344,7 +366,7 @@ export const threadFactsIn = (
     ? Effect.succeed([])
     : threadFacts(
         db,
-        keyring,
+        sealed,
         viewer,
         sql`${viewerThreads(viewer)} AND t.id IN (${sql.join(
           threadIds.map((id) => sql`${id}`),

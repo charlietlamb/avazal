@@ -1,7 +1,6 @@
 import { expect } from "bun:test";
-import { Keyring } from "@avazal/crypto/keyring";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
-import { chatScope } from "@avazal/crypto/scope";
+import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { ExternalId } from "@avazal/schema/chat-ids";
 import { plainText, type RichText } from "@avazal/schema/chat-rich-text";
@@ -17,7 +16,7 @@ import {
 } from "../src/repositories/chat-accounts";
 import { ChatEvents, ChatEventsLive } from "../src/repositories/chat-events";
 import { ChatStore, ChatStoreLive } from "../src/repositories/chat-store";
-import { messageCells, messageRowId } from "../src/repositories/sealed-rows";
+import { ChatMessages } from "../src/repositories/sealed-tables";
 
 const Live = Layer.mergeAll(
   ChatStoreLive,
@@ -133,7 +132,7 @@ interface StoredMessage {
 const snapshot = (workspaceId: string) =>
   Effect.gen(function* () {
     const db = yield* Database;
-    const keys = yield* (yield* Keyring).forScope(chatScope(workspaceId));
+    const sealed = yield* SealedTables;
     const { messages, mentions, reactions } = yield* Effect.promise(
       async () => ({
         messages: await db.execute<StoredMessage>(
@@ -147,18 +146,22 @@ const snapshot = (workspaceId: string) =>
         ),
       })
     );
+    const opened = yield* sealed.open(
+      ChatMessages,
+      messages.rows.map(({ conversation_id, content, ...row }) => ({
+        workspaceId,
+        conversationId: conversation_id,
+        externalId: row.external_id,
+        content,
+        row,
+      }))
+    );
     return {
-      messages: messages.rows.map(({ conversation_id, content, ...row }) => {
-        const opened = messageCells.openSome(
-          keys,
-          messageRowId({
-            conversationId: conversation_id,
-            externalId: row.external_id,
-          }),
-          { content }
-        ).content;
-        return { ...row, content: opened, plain_text: plainText(opened) };
-      }),
+      messages: opened.map(({ content, row }) => ({
+        ...row,
+        content,
+        plain_text: plainText(content),
+      })),
       mentions: mentions.rows,
       reactions: reactions.rows,
     };

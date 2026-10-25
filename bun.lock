@@ -291,6 +291,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@avazal/db": "workspace:*",
+        "@avazal/schema": "workspace:*",
         "@aws-sdk/client-kms": "catalog:",
         "drizzle-orm": "catalog:",
         "effect": "catalog:",
@@ -454,6 +455,7 @@
       "dependencies": {
         "@avazal/calendar": "workspace:*",
         "@avazal/contacts": "workspace:*",
+        "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
         "@avazal/ids": "workspace:*",
         "@avazal/mail": "workspace:*",
@@ -462,7 +464,6 @@
         "effect": "catalog:",
       },
       "devDependencies": {
-        "@avazal/crypto": "workspace:*",
         "@avazal/gmail-fake": "workspace:*",
         "@avazal/testing": "workspace:*",
         "@types/bun": "catalog:",

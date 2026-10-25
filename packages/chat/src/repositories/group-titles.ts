@@ -1,9 +1,9 @@
-import type { ScopeKeys } from "@avazal/crypto/scope-keys";
+import type { SealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
 import { chatConversationMember, chatMember } from "@avazal/db/schema";
 import type { Conversation } from "@avazal/schema/chat";
 import { and, eq, inArray, ne } from "drizzle-orm";
 import { groupTitle } from "../domain/group-title";
-import { memberCells, workspaceRowId } from "./sealed-rows";
+import { ChatMembers } from "./sealed-tables";
 import type { Db } from "./tx";
 
 const needsTitle = (conversation: Conversation) =>
@@ -11,7 +11,7 @@ const needsTitle = (conversation: Conversation) =>
 
 export const titleGroups = async (
   db: Db,
-  keys: ScopeKeys,
+  sealed: SealedTablesAsync,
   viewerMemberId: string,
   conversations: readonly Conversation[]
 ): Promise<Conversation[]> => {
@@ -43,18 +43,16 @@ export const titleGroups = async (
         ne(chatConversationMember.memberExternalId, viewerMemberId)
       )
     );
-  const names = Map.groupBy(rows, (row) => row.conversationId);
+  const names = Map.groupBy(
+    await sealed.open(ChatMembers, rows),
+    (row) => row.conversationId
+  );
   return conversations.map((conversation) =>
     needsTitle(conversation)
       ? {
           ...conversation,
           name: groupTitle(
-            (names.get(conversation.id) ?? []).map(
-              (row) =>
-                memberCells.openSome(keys, workspaceRowId(row), {
-                  name: row.name,
-                }).name
-            )
+            (names.get(conversation.id) ?? []).map((row) => row.name)
           ),
         }
       : conversation
@@ -63,10 +61,12 @@ export const titleGroups = async (
 
 export const titleGroup = async (
   db: Db,
-  keys: ScopeKeys,
+  sealed: SealedTablesAsync,
   viewerMemberId: string,
   conversation: Conversation
 ): Promise<Conversation> => {
-  const [titled] = await titleGroups(db, keys, viewerMemberId, [conversation]);
+  const [titled] = await titleGroups(db, sealed, viewerMemberId, [
+    conversation,
+  ]);
   return titled ?? conversation;
 };

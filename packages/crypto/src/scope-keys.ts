@@ -35,10 +35,7 @@ export const sealBytes = (
   return sealEnvelope(contentKey, keys.current.idBytes, aad, plaintext);
 };
 
-export const sealingKeyOf = (
-  keys: ScopeKeys,
-  sealed: Uint8Array
-): KeyMaterial => {
+const sealingKeyOf = (keys: ScopeKeys, sealed: Uint8Array): KeyMaterial => {
   const idBytes = envelopeKeyId(sealed);
   const material = keys.live.find((key) => key.idBytes.equals(idBytes));
   if (material !== undefined) {

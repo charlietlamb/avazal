@@ -1,4 +1,4 @@
-import type { ScopeKeys } from "@avazal/crypto/scope-keys";
+import type { SealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
 import {
   chatConversation,
   chatFile,
@@ -16,10 +16,11 @@ import type { FileHit, SearchCounts } from "@avazal/schema/chat-search-api";
 import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
 import { Schema } from "effect";
 import { searchMembers } from "./directory";
-import { fileMatch, fileTextQuery, matchesFile } from "./file-text";
+import { fileTextQuery } from "./file-text";
 import { titleGroups } from "./group-titles";
 import type { MemberName } from "./member-names";
 import { conversationFromRow, fileFromRow } from "./rows";
+import { ChatConversations, ChatFiles } from "./sealed-tables";
 import type { Db } from "./tx";
 import type { Viewer } from "./viewer";
 
@@ -38,7 +39,7 @@ const visibleTo = (viewer: Viewer) =>
 
 export const searchFiles = async (
   db: Db,
-  keys: ScopeKeys,
+  sealed: SealedTablesAsync,
   viewer: Viewer,
   text: string
 ): Promise<readonly FileHit[]> => {
@@ -46,6 +47,7 @@ export const searchFiles = async (
   if (query === null) {
     return [];
   }
+  const match = await sealed.match(ChatFiles, viewer.workspace.id, query);
   const rows = await db
     .selectDistinctOn([chatFile.externalId], {
       file: chatFile,
@@ -77,19 +79,24 @@ export const searchFiles = async (
         eq(chatFile.workspaceId, viewer.workspace.id),
         isNull(chatFile.deletedAt),
         visibleTo(viewer),
-        fileMatch(keys, query)
+        match
       )
     )
     .orderBy(asc(chatFile.externalId), desc(chatMessage.sentAt))
     .limit(FILE_CANDIDATES);
-  return rows
-    .filter((row) => matchesFile(keys, row.file, query))
+  const opened = await sealed.open(
+    ChatFiles,
+    rows.map(({ file, ...shared }) => ({ ...file, shared }))
+  );
+  return opened
+    .filter((row) => ChatFiles.matches(row, query))
     .map(
-      (row): FileHit => ({
-        file: fileFromRow(keys, row.file),
-        conversationId: toConversationId(row.conversationId),
-        sharedBy: row.sharedBy === null ? null : toExternalId(row.sharedBy),
-        sharedAt: row.sharedAt,
+      ({ shared, ...file }): FileHit => ({
+        file: fileFromRow(file),
+        conversationId: toConversationId(shared.conversationId),
+        sharedBy:
+          shared.sharedBy === null ? null : toExternalId(shared.sharedBy),
+        sharedAt: shared.sharedAt,
       })
     )
     .toSorted(
@@ -104,7 +111,7 @@ const containsText = (needle: string, values: readonly (string | null)[]) =>
 
 export const searchChannels = async (
   db: Db,
-  keys: ScopeKeys,
+  sealed: SealedTablesAsync,
   viewer: Viewer,
   text: string
 ): Promise<readonly Conversation[]> => {
@@ -126,8 +133,12 @@ export const searchChannels = async (
         inArray(chatConversation.kind, CHANNEL_KINDS)
       )
     );
-  const matched = rows
-    .map((row) => conversationFromRow(keys, row.conversation))
+  const opened = await sealed.open(
+    ChatConversations,
+    rows.map((row) => row.conversation)
+  );
+  const matched = opened
+    .map(conversationFromRow)
     .filter((conversation) =>
       containsText(needle, [
         conversation.name,
@@ -139,12 +150,12 @@ export const searchChannels = async (
       (left.name ?? "").localeCompare(right.name ?? "")
     )
     .slice(0, SIDE_LIMIT);
-  return titleGroups(db, keys, viewer.memberId, matched);
+  return titleGroups(db, sealed, viewer.memberId, matched);
 };
 
 export const searchPeople = (
   db: Db,
-  keys: ScopeKeys,
+  sealed: SealedTablesAsync,
   viewer: Viewer,
   names: readonly MemberName[],
   text: string
@@ -153,7 +164,7 @@ export const searchPeople = (
     ? Promise.resolve([])
     : searchMembers(
         db,
-        keys,
+        sealed,
         toWorkspaceId(viewer.workspace.id),
         names,
         text,

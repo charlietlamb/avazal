@@ -1,8 +1,8 @@
-import { mailScope } from "@avazal/crypto/scope";
-import { openRows, scopedKeyring } from "@avazal/crypto/scoped-keyring";
+import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
 import { type MailMessageId, toMailMessageId } from "@avazal/mail/events";
+import { MailMessages } from "@avazal/mail/sealed-tables";
 import { RESCUE_WINDOW_DAYS, rescueCandidate } from "@avazal/mail/spam-rescue";
 import type { Session } from "@avazal/schema/mail";
 import {
@@ -26,11 +26,10 @@ import {
 import { inboxMailboxes } from "./inbox-mailboxes";
 import {
   knownContactThreads,
-  openStoredMessage,
   type StoredFacts,
   type StoredMessage,
   storedFacts,
-  threadMessageRows,
+  threadMessages,
 } from "./message-facts";
 import {
   recentInbound,
@@ -163,26 +162,29 @@ export const AiStoreLive = Layer.effect(
   AiStore,
   Effect.gen(function* () {
     const db = yield* Database;
-    const keyring = yield* scopedKeyring(mailScope);
+    const sealed = yield* SealedTables;
     const query = <A>(name: string, run: () => Promise<A>) =>
       Effect.promise(run).pipe(Effect.withSpan(`AiStore.${name}`));
 
     return AiStore.of({
       facts: (accountId, messageId) =>
-        Effect.flatMap(keyring.one(accountId), (keys) =>
-          query("facts", async () => {
-            const stored = await storedFacts(db, keys, accountId, messageId);
-            if (!stored) {
-              return;
-            }
-            const contactThreads = await knownContactThreads(
+        Effect.gen(function* () {
+          const stored = yield* storedFacts(db, sealed, accountId, messageId);
+          if (!stored) {
+            return;
+          }
+          const contactThreads = yield* Effect.promise(() =>
+            knownContactThreads(
               db,
               accountId,
               parseAddress(stored.message.fromAddress).email
-            );
-            return { ...stored, contactThreads };
-          })
-        ).pipe(Effect.annotateLogs({ accountId, messageId })),
+            )
+          );
+          return { ...stored, contactThreads };
+        }).pipe(
+          Effect.withSpan("AiStore.facts"),
+          Effect.annotateLogs({ accountId, messageId })
+        ),
       classification: (messageId) =>
         query("classification", () =>
           existingClassification(db, messageId)
@@ -212,16 +214,17 @@ export const AiStoreLive = Layer.effect(
           Effect.annotateLogs({ accountId: write.accountId })
         ),
       latestInboundFromSender: (accountId, senderEmail) =>
-        Effect.flatMap(keyring.one(accountId), (keys) =>
-          query("latestInboundFromSender", () =>
-            latestInboundFromSender(db, keys, accountId, senderEmail)
-          )
-        ).pipe(
+        sealed.lookup(MailMessages, "fromLookup", accountId, senderEmail).pipe(
+          Effect.flatMap((fromSender) =>
+            query("latestInboundFromSender", () =>
+              latestInboundFromSender(db, fromSender, accountId)
+            )
+          ),
           Effect.map((ids) => ids.map((id) => toMailMessageId(id))),
           Effect.annotateLogs({ accountId })
         ),
       inboxThreads: (viewer, windows) =>
-        inboxThreadFacts(db, keyring, viewer, windows).pipe(
+        inboxThreadFacts(db, sealed, viewer, windows).pipe(
           Effect.withSpan("AiStore.inboxThreads"),
           Effect.map((rows) => rows.map(toThreadFacts)),
           Effect.annotateLogs({ organizationId: viewer.organizationId })
@@ -233,7 +236,7 @@ export const AiStoreLive = Layer.effect(
           );
           const candidates = (yield* spamCandidates(
             db,
-            keyring,
+            sealed,
             viewer,
             since
           )).filter((row) =>
@@ -248,7 +251,7 @@ export const AiStoreLive = Layer.effect(
           );
           return yield* threadFactsIn(
             db,
-            keyring,
+            sealed,
             viewer,
             candidates.map((row) => row.thread_id),
             sortSince
@@ -259,16 +262,14 @@ export const AiStoreLive = Layer.effect(
           Effect.annotateLogs({ organizationId: viewer.organizationId })
         ),
       thread: (viewer, threadId, sortSince) =>
-        oneThreadFacts(db, keyring, viewer, threadId, sortSince).pipe(
+        oneThreadFacts(db, sealed, viewer, threadId, sortSince).pipe(
           Effect.map((row) => (row ? toThreadFacts(row) : undefined)),
           Effect.withSpan("AiStore.thread"),
           Effect.annotateLogs({ threadId })
         ),
       threadMessages: (threadId) =>
-        query("threadMessages", () => threadMessageRows(db, threadId)).pipe(
-          Effect.flatMap((rows) =>
-            openRows(keyring, rows, (row) => row.accountId, openStoredMessage)
-          ),
+        threadMessages(db, sealed, threadId).pipe(
+          Effect.withSpan("AiStore.threadMessages"),
           Effect.annotateLogs({ threadId })
         ),
       mailboxes: (viewer, sortSince) =>

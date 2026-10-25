@@ -9,8 +9,11 @@ import { KeyProvider } from "../src/key-provider";
 import { Keyring, KeyringLive } from "../src/keyring";
 import { KmsKeyProviderLive } from "../src/kms-key-provider";
 import { chatScope, mailScope } from "../src/scope";
-import { cellAad, sealedText } from "../src/sealed-column";
+import { openBytes, sealBytes } from "../src/scope-keys";
 import { TestKmsKey } from "./localstack-kms";
+
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
 
 const Live = CipherLive.pipe(
   Layer.provideMerge(KeyringLive),
@@ -21,7 +24,7 @@ const Live = CipherLive.pipe(
 );
 
 const SCOPE = chatScope("chws_kms");
-const AAD = cellAad("chat_messages", "content", "c/1");
+const AAD = "chat_messages:content:c/1";
 
 it.live(Live)("keyring on LocalStack KMS", (it) => {
   it.effect("wraps data keys with the scope as encryption context", () =>
@@ -52,7 +55,7 @@ it.live(Live)("keyring on LocalStack KMS", (it) => {
     Effect.gen(function* () {
       const keyring = yield* Keyring;
       const keys = yield* keyring.forScope(SCOPE);
-      const sealed = sealedText.seal(keys, AAD, "kms canary");
+      const sealed = sealBytes(keys, AAD, encoder.encode("kms canary"));
       const [row] = yield* (yield* DataKeyStore).scopeKeys(SCOPE);
       const fresh = yield* Effect.provide(
         Effect.flatMap(Keyring, (other) => other.forScope(SCOPE)),
@@ -64,7 +67,7 @@ it.live(Live)("keyring on LocalStack KMS", (it) => {
       expect(row?.kmsKeyId).toContain("arn:aws:kms");
       expect(row?.wrappedKey?.length).toBeGreaterThan(32);
       expect(fresh.current.id).toBe(keys.current.id);
-      expect(sealedText.open(fresh, AAD, sealed)).toBe("kms canary");
+      expect(decoder.decode(openBytes(fresh, AAD, sealed))).toBe("kms canary");
     })
   );
 

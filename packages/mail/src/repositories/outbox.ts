@@ -1,10 +1,4 @@
-import type { Keyring } from "@avazal/crypto/keyring";
-import { mailScope } from "@avazal/crypto/scope";
-import type { ScopeKeys } from "@avazal/crypto/scope-keys";
-import {
-  type ScopedKeyring,
-  scopedKeyring,
-} from "@avazal/crypto/scoped-keyring";
+import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { mailOutbox } from "@avazal/db/schema";
 import type { Session } from "@avazal/schema/mail";
@@ -35,7 +29,7 @@ import { OutboxEntry } from "../domain/outbox";
 import type { OutgoingEmail } from "../domain/outgoing";
 import type { SentMessage } from "../ports/mail-provider";
 import { appendEvents, type Tx } from "./events";
-import { outboxCells } from "./sealed-rows";
+import { MailOutbox } from "./sealed-tables";
 
 export interface NewOutboxEntry {
   readonly accountId: MailAccountId;
@@ -129,25 +123,6 @@ const decodeEntry = Schema.decodeUnknownSync(OutboxEntry);
 const decodeId = Schema.decodeUnknownSync(OutboxId);
 const decodeStatus = Schema.decodeUnknownSync(OutboxStatus);
 
-const entryOf = (keys: ScopeKeys, row: OutboxRow): OutboxEntry =>
-  decodeEntry({
-    ...row,
-    ...outboxCells.open(keys, row.id, {
-      message: row.message,
-      lastError: row.lastError,
-    }),
-  });
-
-const openEntries = (keyring: ScopedKeyring, rows: readonly OutboxRow[]) =>
-  Effect.map(keyring.many(rows.map((row) => row.accountId)), (keys) =>
-    rows.map((row) => entryOf(keys.of(row.accountId), row))
-  );
-
-const openFirst = (keyring: ScopedKeyring, rows: readonly OutboxRow[]) =>
-  Effect.map(openEntries(keyring, rows.slice(0, 1)), (entries) =>
-    Option.fromNullable(entries[0])
-  );
-
 const updatedEvent = (row: OutboxRow): MailEvent => ({
   _tag: "outbox.updated",
   accountId: toMailAccountId(row.accountId),
@@ -195,18 +170,21 @@ const ownedBy = (owner: Session) =>
 export const OutboxRepositoryLive: Layer.Layer<
   OutboxRepository,
   never,
-  Database | Keyring
+  Database | SealedTables
 > = Layer.effect(
   OutboxRepository,
   Effect.gen(function* () {
     const db = yield* Database;
-    const keyring = yield* scopedKeyring(mailScope);
+    const sealed = yield* SealedTables;
     const query = <A>(name: string, run: () => Promise<A>) =>
       Effect.promise(run).pipe(Effect.withSpan(`OutboxRepository.${name}`));
     const many = (name: string, run: () => Promise<readonly OutboxRow[]>) =>
-      Effect.flatMap(query(name, run), (rows) => openEntries(keyring, rows));
+      query(name, run).pipe(
+        Effect.flatMap((rows) => sealed.open(MailOutbox, rows)),
+        Effect.map((rows) => rows.map((row) => decodeEntry(row)))
+      );
     const first = (name: string, run: () => Promise<readonly OutboxRow[]>) =>
-      Effect.flatMap(query(name, run), (rows) => openFirst(keyring, rows));
+      Effect.map(many(name, run), (entries) => Option.fromNullable(entries[0]));
 
     const transition = (
       name: string,
@@ -227,43 +205,48 @@ export const OutboxRepositoryLive: Layer.Layer<
 
     return OutboxRepository.of({
       insert: (entry) =>
-        Effect.flatMap(keyring.one(entry.accountId), (keys) =>
-          first("insert", () =>
-            db.transaction(async (tx) => {
-              const rows = await tx
-                .insert(mailOutbox)
-                .values({
-                  id: entry.id,
-                  organizationId: entry.organizationId,
-                  userId: entry.userId,
-                  accountId: entry.accountId,
-                  source: entry.source,
-                  sourceId: entry.sourceId,
-                  ...outboxCells.seal(keys, entry.id, {
-                    message: entry.message,
-                    lastError: null,
-                  }),
-                  messageId: entry.message.messageId,
-                  status: "scheduled",
-                  sendAt: entry.sendAt,
-                  createdAt: entry.now,
-                  updatedAt: entry.now,
+        sealed
+          .seal(MailOutbox, [
+            {
+              id: entry.id,
+              organizationId: entry.organizationId,
+              userId: entry.userId,
+              accountId: entry.accountId,
+              source: entry.source,
+              sourceId: entry.sourceId,
+              message: entry.message,
+              lastError: null,
+              messageId: entry.message.messageId,
+              sendAt: entry.sendAt,
+              createdAt: entry.now,
+              updatedAt: entry.now,
+            },
+          ])
+          .pipe(
+            Effect.flatMap((values) =>
+              first("insert", () =>
+                db.transaction(async (tx) => {
+                  const rows = await tx
+                    .insert(mailOutbox)
+                    .values(
+                      values.map((row) => ({ ...row, status: "scheduled" }))
+                    )
+                    .returning();
+                  return Promise.all(
+                    rows.map((row) => recordUpdate(tx, row, entry.now))
+                  );
                 })
-                .returning();
-              return Promise.all(
-                rows.map((row) => recordUpdate(tx, row, entry.now))
-              );
-            })
-          )
-        ).pipe(
-          Effect.flatMap(
-            Option.match({
-              onNone: () => Effect.dieMessage("outbox insert returned no row"),
-              onSome: Effect.succeed,
-            })
+              )
+            ),
+            Effect.flatMap(
+              Option.match({
+                onNone: () =>
+                  Effect.dieMessage("outbox insert returned no row"),
+                onSome: Effect.succeed,
+              })
+            ),
+            Effect.annotateLogs({ outboxId: entry.id })
           ),
-          Effect.annotateLogs({ outboxId: entry.id })
-        ),
       claim: (id, now, leaseExpiredBefore) =>
         transition(
           "claim",
@@ -310,18 +293,25 @@ export const OutboxRepositoryLive: Layer.Layer<
           now
         ).pipe(Effect.annotateLogs({ outboxId: lease.id })),
       fail: (lease, failure, now) =>
-        Effect.flatMap(keyring.one(lease.accountId), (keys) =>
-          transition(
-            "fail",
-            held(lease),
-            {
-              status: "failed",
-              claimedAt: null,
-              ...outboxCells.sealSome(keys, lease.id, { lastError: failure }),
-            },
-            now
-          )
-        ).pipe(Effect.annotateLogs({ outboxId: lease.id })),
+        sealed
+          .seal(MailOutbox, [
+            { id: lease.id, accountId: lease.accountId, lastError: failure },
+          ])
+          .pipe(
+            Effect.flatMap(([row]) =>
+              transition(
+                "fail",
+                held(lease),
+                {
+                  status: "failed",
+                  claimedAt: null,
+                  lastError: row?.lastError,
+                },
+                now
+              )
+            ),
+            Effect.annotateLogs({ outboxId: lease.id })
+          ),
       release: (lease, sendAt, now) =>
         transition(
           "release",

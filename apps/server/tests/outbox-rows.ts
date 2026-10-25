@@ -1,10 +1,9 @@
 import { Database } from "@avazal/db/client";
 import { composeDraft, mailAccount, mailOutbox } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/gmail-fake";
-import { outboxCells } from "@avazal/mail/sealed-rows";
 import { count, eq } from "drizzle-orm";
 import { Chunk, Clock, Effect, Fiber, Option, TestClock } from "effect";
-import { mailKeys } from "./sealed-mail";
+import { openedOutboxes } from "./sealed-mail";
 import { wait } from "./worker-harness";
 
 export const outboxRow = (id: string) =>
@@ -13,6 +12,7 @@ export const outboxRow = (id: string) =>
     const [row] = yield* Effect.promise(() =>
       db
         .select({
+          id: mailOutbox.id,
           accountId: mailOutbox.accountId,
           status: mailOutbox.status,
           attempts: mailOutbox.attempts,
@@ -32,11 +32,8 @@ export const outboxRow = (id: string) =>
     if (row === undefined) {
       return;
     }
-    const keys = yield* mailKeys(row.accountId);
-    return {
-      ...row,
-      ...outboxCells.openSome(keys, id, { lastError: row.lastError }),
-    };
+    const [opened] = yield* openedOutboxes([row]);
+    return opened;
   });
 
 export const outboxRowCount = (accountId: string) =>

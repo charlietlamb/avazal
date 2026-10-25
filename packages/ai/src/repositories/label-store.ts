@@ -1,9 +1,9 @@
-import { mailScope } from "@avazal/crypto/scope";
-import { scopedKeyring } from "@avazal/crypto/scoped-keyring";
+import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { makeBrandedId } from "@avazal/ids";
 import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
 import { type MailMessageId, toMailMessageId } from "@avazal/mail/events";
+import { MailMessages } from "@avazal/mail/sealed-tables";
 import type { Session } from "@avazal/schema/mail";
 import {
   type SmartLabel,
@@ -82,7 +82,14 @@ export const LabelStoreLive = Layer.effect(
   LabelStore,
   Effect.gen(function* () {
     const db = yield* Database;
-    const keyring = yield* scopedKeyring(mailScope);
+    const sealed = yield* SealedTables;
+    const fromSender = (label: { accountId: string; senderEmail: string }) =>
+      sealed.lookup(
+        MailMessages,
+        "fromLookup",
+        label.accountId,
+        label.senderEmail
+      );
     const query = <A>(name: string, run: () => Promise<A>) =>
       Effect.promise(run).pipe(Effect.withSpan(`LabelStore.${name}`));
 
@@ -138,8 +145,8 @@ export const LabelStoreLive = Layer.effect(
           senderLabelOverrides(db, accountId, senderEmail)
         ).pipe(Effect.annotateLogs({ accountId })),
       writeSenderLabel: (write) =>
-        Effect.flatMap(keyring.one(write.accountId), (keys) =>
-          query("writeSenderLabel", () => writeSenderLabel(db, keys, write))
+        Effect.flatMap(fromSender(write), (sender) =>
+          query("writeSenderLabel", () => writeSenderLabel(db, sender, write))
         ).pipe(
           Effect.annotateLogs({
             accountId: write.accountId,
@@ -147,8 +154,8 @@ export const LabelStoreLive = Layer.effect(
           })
         ),
       clearSenderLabel: (clear) =>
-        Effect.flatMap(keyring.one(clear.accountId), (keys) =>
-          query("clearSenderLabel", () => clearSenderLabel(db, keys, clear))
+        Effect.flatMap(fromSender(clear), (sender) =>
+          query("clearSenderLabel", () => clearSenderLabel(db, sender, clear))
         ).pipe(
           Effect.map((ids) => ids.map((id) => toMailMessageId(id))),
           Effect.annotateLogs({

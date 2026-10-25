@@ -1,4 +1,4 @@
-import type { ScopeKeys } from "@avazal/crypto/scope-keys";
+import type { SealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
 import {
   chatFile,
   chatMember,
@@ -28,6 +28,7 @@ import {
   memberFromRow,
   messageFieldsFromRow,
 } from "./rows";
+import { ChatFiles, ChatMembers, ChatMessages } from "./sealed-tables";
 import type { Db } from "./tx";
 
 const toConversationId = Schema.decodeUnknownSync(ConversationId);
@@ -81,7 +82,7 @@ const loadReactions = async (db: Db, rows: readonly MessageRow[]) => {
 
 const loadFiles = async (
   db: Db,
-  keys: ScopeKeys,
+  sealed: SealedTablesAsync,
   rows: readonly MessageRow[]
 ) => {
   const files = new Map<string, ChatFile[]>();
@@ -103,9 +104,18 @@ const loadFiles = async (
       keyed(chatMessageFile.conversationId, chatMessageFile.messageId, rows)
     )
     .orderBy(asc(chatMessageFile.position));
-  for (const row of found) {
-    const key = keyOf(row.conversationId, row.messageId);
-    files.set(key, [...(files.get(key) ?? []), fileFromRow(keys, row.file)]);
+  const opened = await sealed.open(
+    ChatFiles,
+    found.map((row) => ({
+      ...row.file,
+      messageKey: keyOf(row.conversationId, row.messageId),
+    }))
+  );
+  for (const row of opened) {
+    files.set(row.messageKey, [
+      ...(files.get(row.messageKey) ?? []),
+      fileFromRow(row),
+    ]);
   }
   return files;
 };
@@ -147,20 +157,21 @@ const loadFollowing = async (
 
 export const hydrateMessages = async (
   db: Db,
-  keys: ScopeKeys,
+  sealed: SealedTablesAsync,
   accountId: ChatAccountId,
   rows: readonly MessageRow[]
 ): Promise<readonly ChatMessage[]> => {
   if (rows.length === 0) {
     return [];
   }
-  const [reactions, files, following] = await Promise.all([
+  const [opened, reactions, files, following] = await Promise.all([
+    sealed.open(ChatMessages, rows),
     loadReactions(db, rows),
-    loadFiles(db, keys, rows),
+    loadFiles(db, sealed, rows),
     loadFollowing(db, accountId, rows),
   ]);
-  return rows.map((row) => {
-    const fields = messageFieldsFromRow(keys, row);
+  return opened.map((row) => {
+    const fields = messageFieldsFromRow(row);
     const key = keyOf(row.conversationId, row.externalId);
     return {
       conversationId: toConversationId(row.conversationId),
@@ -197,7 +208,7 @@ const referencedMembers = (message: ChatMessage): readonly string[] => [
 
 export const loadMembers = async (
   db: Db,
-  keys: ScopeKeys,
+  sealed: SealedTablesAsync,
   workspaceId: ChatWorkspaceId,
   memberIds: Iterable<string>
 ): Promise<readonly Member[]> => {
@@ -214,17 +225,18 @@ export const loadMembers = async (
         inArray(chatMember.externalId, ids)
       )
     );
-  return rows.map((row) => memberFromRow(keys, row));
+  const opened = await sealed.open(ChatMembers, rows);
+  return opened.map(memberFromRow);
 };
 
 export const membersOf = (
   db: Db,
-  keys: ScopeKeys,
+  sealed: SealedTablesAsync,
   workspaceId: ChatWorkspaceId,
   messages: readonly ChatMessage[],
   extra: readonly string[] = []
 ) =>
-  loadMembers(db, keys, workspaceId, [
+  loadMembers(db, sealed, workspaceId, [
     ...messages.flatMap(referencedMembers),
     ...extra,
   ]);

@@ -1,8 +1,7 @@
 import { expect } from "bun:test";
 import { encodeChatJob } from "@avazal/chat/jobs";
-import { Keyring } from "@avazal/crypto/keyring";
-import { chatScope } from "@avazal/crypto/scope";
-import { cellAad, sealedText } from "@avazal/crypto/sealed-column";
+import { ChatWorkspaces } from "@avazal/chat/sealed-tables";
+import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import {
   chatAccount,
@@ -19,14 +18,13 @@ import { SlackFake } from "@avazal/slack-fake";
 import { DEFAULT_WORKSPACE } from "@avazal/slack-fake/default-workspace";
 import { it } from "@avazal/testing/effect-test";
 import { and, asc, eq, isNotNull } from "drizzle-orm";
-import { Clock, Duration, Effect, Either, Option, Schema } from "effect";
+import { Clock, Duration, Effect, Exit, Option, Schema } from "effect";
+import {
+  ingestPayloads,
+  MAX_SEALED_PAYLOAD_BYTES,
+} from "../src/repositories/ingest-payload";
 import { ChatSync } from "../src/services/chat-sync";
 import { ChatIngest } from "../src/services/ingest";
-import {
-  MAX_SEALED_PAYLOAD_BYTES,
-  openIngestPayload,
-  sealIngestPayload,
-} from "../src/services/ingest-payload";
 import { Reconcile } from "../src/services/reconcile";
 import { Sweep } from "../src/services/sweep";
 import {
@@ -45,7 +43,7 @@ const toWorkspaceId = Schema.decodeUnknownSync(ChatWorkspaceId);
 const workspaceOf = (organizationId: string) =>
   Effect.gen(function* () {
     const db = yield* Database;
-    const keyring = yield* Keyring;
+    const sealed = yield* SealedTables;
     const rows = yield* Effect.promise(() =>
       db
         .select({
@@ -56,16 +54,7 @@ const workspaceOf = (organizationId: string) =>
         .from(chatWorkspace)
         .where(eq(chatWorkspace.organizationId, organizationId))
     );
-    return yield* Effect.forEach(rows, (row) =>
-      Effect.map(keyring.forScope(chatScope(row.id)), (keys) => ({
-        ...row,
-        name: sealedText.open(
-          keys,
-          cellAad("chat_workspaces", "name", row.id),
-          row.name
-        ),
-      }))
-    );
+    return yield* sealed.open(ChatWorkspaces, rows);
   });
 
 const conversationsOf = (workspaceId: string) =>
@@ -253,17 +242,13 @@ it.live(harness(true), 60_000)("chat sync against slack-fake", (it) => {
         const { workspaceId } = yield* connected("chatsync_payload");
         const fake = yield* SlackFake;
         const ingest = yield* ChatIngest;
-        const keys = yield* (yield* Keyring).forScope(chatScope(workspaceId));
+        const payloads = yield* ingestPayloads;
         yield* fake.setAutoEvents(false);
         const ref = { workspaceId, deliveryId: "Ev0OWN" };
-        const sealed = yield* sealIngestPayload(keys, ref, "payload body");
-        const moved = Either.try(() =>
-          openIngestPayload(
-            keys,
-            { workspaceId, deliveryId: "Ev0OTHER" },
-            sealed
-          )
-        );
+        const sealed = yield* payloads.seal(ref, "payload body");
+        const moved = yield* payloads
+          .open({ workspaceId, deliveryId: "Ev0OTHER" }, sealed)
+          .pipe(Effect.exit);
 
         const before = (yield* queuedJobs).length;
         const huge = yield* fake.post({
@@ -277,8 +262,10 @@ it.live(harness(true), 60_000)("chat sync against slack-fake", (it) => {
           { trusted: false }
         );
 
-        expect(openIngestPayload(keys, ref, sealed)).toBe("payload body");
-        expect(Either.isLeft(moved)).toBe(true);
+        expect(yield* payloads.open(ref, sealed)).toEqual(
+          Option.some("payload body")
+        );
+        expect(Exit.isFailure(moved)).toBe(true);
         expect(received.enqueued).toBe(0);
         expect((yield* queuedJobs).length).toBe(before);
       })

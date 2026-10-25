@@ -1,4 +1,3 @@
-import { indexTerms, lookupHash } from "@avazal/crypto/blind-index";
 import {
   chatEmoji,
   chatFile,
@@ -15,12 +14,11 @@ import type { ChatChangeOf } from "../domain/changes";
 import type { ApplyContext } from "./apply-context";
 import { notifyPresence } from "./presence";
 import {
-  fileCells,
-  memberCells,
-  orgCells,
-  usergroupCells,
-  workspaceRowId,
-} from "./sealed-rows";
+  ChatFiles,
+  ChatMembers,
+  ChatOrgs,
+  ChatUsergroups,
+} from "./sealed-tables";
 
 const encodeStatus = Schema.encodeSync(MemberStatus);
 
@@ -29,42 +27,33 @@ export const upsertMember = async (
   change: ChatChangeOf<"MemberUpserted">
 ) => {
   const member = change.member;
-  const columns = {
-    orgExternalId: member.orgExternalId,
-    kind: member.kind,
-    ...memberCells.seal(
-      context.keys,
-      workspaceRowId({
-        workspaceId: context.workspaceId,
-        externalId: member.externalId,
-      }),
-      {
-        name: member.name,
-        displayName: member.displayName,
-        title: member.title,
-        email: member.email,
-        avatarUrl: member.avatarUrl,
-        pronouns: member.pronouns,
-        fields: member.fields,
-      }
-    ),
-    emailLookup:
-      member.email === null ? null : lookupHash(context.keys, member.email),
-    timeZone: member.timeZone,
-    status: member.status === null ? null : encodeStatus(member.status),
-    isDeleted: member.deleted,
-    isGuest: member.guest,
-    isAdmin: member.admin,
-    syncedAt: context.now,
-  };
-  await context.tx
-    .insert(chatMember)
-    .values({
+  const [columns] = await context.sealed.seal(ChatMembers, [
+    {
       workspaceId: context.workspaceId,
       externalId: member.externalId,
-      organizationId: context.organizationId,
-      ...columns,
-    })
+      orgExternalId: member.orgExternalId,
+      kind: member.kind,
+      name: member.name,
+      displayName: member.displayName,
+      title: member.title,
+      email: member.email,
+      avatarUrl: member.avatarUrl,
+      pronouns: member.pronouns,
+      fields: member.fields,
+      timeZone: member.timeZone,
+      status: member.status === null ? null : encodeStatus(member.status),
+      isDeleted: member.deleted,
+      isGuest: member.guest,
+      isAdmin: member.admin,
+      syncedAt: context.now,
+    },
+  ]);
+  if (columns === undefined) {
+    return;
+  }
+  await context.tx
+    .insert(chatMember)
+    .values({ organizationId: context.organizationId, ...columns })
     .onConflictDoUpdate({
       target: [chatMember.workspaceId, chatMember.externalId],
       set: columns,
@@ -76,30 +65,23 @@ export const upsertOrg = async (
   context: ApplyContext,
   change: ChatChangeOf<"OrgUpserted">
 ) => {
-  const columns = {
-    ...orgCells.seal(
-      context.keys,
-      workspaceRowId({
-        workspaceId: context.workspaceId,
-        externalId: change.org.externalId,
-      }),
-      {
-        name: change.org.name,
-        domain: change.org.domain,
-        iconUrl: change.org.iconUrl,
-      }
-    ),
-    isHome: change.org.isHome,
-    syncedAt: context.now,
-  };
-  await context.tx
-    .insert(chatOrg)
-    .values({
+  const [columns] = await context.sealed.seal(ChatOrgs, [
+    {
       workspaceId: context.workspaceId,
       externalId: change.org.externalId,
-      organizationId: context.organizationId,
-      ...columns,
-    })
+      name: change.org.name,
+      domain: change.org.domain,
+      iconUrl: change.org.iconUrl,
+      isHome: change.org.isHome,
+      syncedAt: context.now,
+    },
+  ]);
+  if (columns === undefined) {
+    return;
+  }
+  await context.tx
+    .insert(chatOrg)
+    .values({ organizationId: context.organizationId, ...columns })
     .onConflictDoUpdate({
       target: [chatOrg.workspaceId, chatOrg.externalId],
       set: columns,
@@ -144,31 +126,29 @@ export const upsertFile = async (
   change: ChatChangeOf<"FileUpserted">
 ) => {
   const file = change.file;
-  const columns = {
-    ...fileCells.seal(
-      context.keys,
-      workspaceRowId({ workspaceId: context.workspaceId, externalId: file.id }),
-      {
-        name: file.name,
-        title: file.title,
-        urlPrivate: change.source.url,
-        thumbUrl: change.source.thumbUrl,
-      }
-    ),
-    searchTerms: indexTerms(context.keys, [file.name, file.title ?? ""]),
-    mimeType: file.mimeType,
-    fileType: file.fileType,
-    mode: file.mode,
-    size: file.size,
-    width: file.imageSize?.width ?? null,
-    height: file.imageSize?.height ?? null,
-    access: file.access,
-  };
+  const [columns] = await context.sealed.seal(ChatFiles, [
+    {
+      workspaceId: context.workspaceId,
+      externalId: file.id,
+      name: file.name,
+      title: file.title,
+      urlPrivate: change.source.url,
+      thumbUrl: change.source.thumbUrl,
+      mimeType: file.mimeType,
+      fileType: file.fileType,
+      mode: file.mode,
+      size: file.size,
+      width: file.imageSize?.width ?? null,
+      height: file.imageSize?.height ?? null,
+      access: file.access,
+    },
+  ]);
+  if (columns === undefined) {
+    return;
+  }
   await context.tx
     .insert(chatFile)
     .values({
-      workspaceId: context.workspaceId,
-      externalId: file.id,
       organizationId: context.organizationId,
       deletedAt: file.deletedAt,
       ...columns,
@@ -254,29 +234,22 @@ export const setUsergroups = async (
   if (change.usergroups.length === 0) {
     return;
   }
+  const rows = await context.sealed.seal(
+    ChatUsergroups,
+    change.usergroups.map((group) => ({
+      workspaceId: context.workspaceId,
+      externalId: group.externalId,
+      organizationId: context.organizationId,
+      handle: group.handle,
+      name: group.name,
+      description: group.description,
+      memberExternalIds: [...group.memberIds],
+      syncedAt: context.now,
+    }))
+  );
   await context.tx
     .insert(chatUsergroup)
-    .values(
-      change.usergroups.map((group) => ({
-        workspaceId: context.workspaceId,
-        externalId: group.externalId,
-        organizationId: context.organizationId,
-        ...usergroupCells.seal(
-          context.keys,
-          workspaceRowId({
-            workspaceId: context.workspaceId,
-            externalId: group.externalId,
-          }),
-          {
-            handle: group.handle,
-            name: group.name,
-            description: group.description,
-          }
-        ),
-        memberExternalIds: [...group.memberIds],
-        syncedAt: context.now,
-      }))
-    )
+    .values(rows)
     .onConflictDoUpdate({
       target: [chatUsergroup.workspaceId, chatUsergroup.externalId],
       set: {

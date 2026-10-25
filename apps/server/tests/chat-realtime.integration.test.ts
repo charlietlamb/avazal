@@ -3,9 +3,7 @@ import { Auth } from "@avazal/auth";
 import { ChatAccounts } from "@avazal/chat/chat-accounts";
 import { ChatStore } from "@avazal/chat/chat-store";
 import { ChatSync } from "@avazal/chat-sync/chat-sync";
-import { sealIngestPayload } from "@avazal/chat-sync/ingest-payload";
-import { Keyring } from "@avazal/crypto/keyring";
-import { chatScope } from "@avazal/crypto/scope";
+import { ingestPayloads } from "@avazal/chat-sync/ingest-payload";
 import { Database } from "@avazal/db/client";
 import { user } from "@avazal/db/schema";
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
@@ -165,10 +163,8 @@ it.live(ChatApiHarness, 180_000)("chat realtime", (it) => {
           text: "latency probe",
         });
 
-        const keys = yield* (yield* Keyring).forScope(chatScope(workspaceId));
         const deliveryId = "Ev0LATENCY";
-        const sealedPayload = yield* sealIngestPayload(
-          keys,
+        const sealedPayload = yield* (yield* ingestPayloads).seal(
           { workspaceId, deliveryId },
           JSON.stringify(posted.envelope)
         );

@@ -1,7 +1,5 @@
 import { expect } from "bun:test";
-import { lookupMatch } from "@avazal/crypto/blind-sql";
-import { Keyring } from "@avazal/crypto/keyring";
-import { chatScope } from "@avazal/crypto/scope";
+import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { chatMember } from "@avazal/db/schema";
 import { it } from "@avazal/testing/effect-test";
@@ -12,6 +10,7 @@ import { ChatDrafts } from "../src/repositories/chat-drafts";
 import { ChatLookups } from "../src/repositories/chat-lookups";
 import { ChatPreferencesStore } from "../src/repositories/chat-preferences";
 import { ChatReads } from "../src/repositories/chat-reads";
+import { ChatMembers } from "../src/repositories/sealed-tables";
 import {
   ChatTestLive,
   conversation,
@@ -377,19 +376,19 @@ it.layer(ChatTestLive)("chat at rest", (it) => {
         person("U0BOB", "bob@acme.test"),
         person("U0BOT", null),
       ]);
-      const keys = yield* (yield* Keyring).forScope(chatScope(workspaceId));
+      const sealed = yield* SealedTables;
       const found = (email: string) =>
-        Effect.promise(() =>
-          db
-            .select({ id: chatMember.externalId })
-            .from(chatMember)
-            .where(
-              and(
-                eq(chatMember.workspaceId, workspaceId),
-                lookupMatch(keys, chatMember.emailLookup, email)
-              )
+        sealed.lookup(ChatMembers, "emailLookup", workspaceId, email).pipe(
+          Effect.flatMap((lookup) =>
+            Effect.promise(() =>
+              db
+                .select({ id: chatMember.externalId })
+                .from(chatMember)
+                .where(and(eq(chatMember.workspaceId, workspaceId), lookup))
             )
-        ).pipe(Effect.map((rows) => rows.map((row) => row.id)));
+          ),
+          Effect.map((rows) => rows.map((row) => row.id))
+        );
       expect([
         yield* found(" MAYA@Acme.test "),
         yield* found("bob@acme.test"),

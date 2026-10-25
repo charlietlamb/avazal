@@ -1,9 +1,3 @@
-import type { Keyring } from "@avazal/crypto/keyring";
-import { mailScope } from "@avazal/crypto/scope";
-import {
-  type ScopedKeyring,
-  scopedKeyring,
-} from "@avazal/crypto/scoped-keyring";
 import { Database } from "@avazal/db/client";
 import { makeBrandedId } from "@avazal/ids";
 import { ContactId } from "@avazal/schema/contacts";
@@ -32,6 +26,7 @@ import {
   type Owner,
   ownerOfAccount,
   ownerOfUser,
+  type ThreadMail,
   threadMail,
   threadPage,
   threadsOf,
@@ -65,17 +60,13 @@ const BACKFILL_THREADS = 500;
 
 const recordThreads = (
   db: Db,
-  keyring: ScopedKeyring,
+  mailOf: ThreadMail,
   accountId: string,
   owner: Owner,
   threadIds: readonly string[]
 ) =>
-  Effect.flatMap(keyring.one(accountId), (keys) =>
+  Effect.flatMap(mailOf(accountId, threadIds), (mail) =>
     Effect.promise(async () => {
-      const mail =
-        threadIds.length === 0
-          ? []
-          : await threadMail(db, keys, accountId, threadIds);
       const byId = new Map(mail.map((message) => [message.id, message]));
       const observed = [
         ...Map.groupBy(mail, (message) => message.threadId).values(),
@@ -98,15 +89,11 @@ const recordThreads = (
     })
   );
 
-export const ContactProjectionLive: Layer.Layer<
-  ContactProjection,
-  never,
-  Database | Keyring
-> = Layer.effect(
+export const ContactProjectionLive = Layer.effect(
   ContactProjection,
   Effect.gen(function* () {
     const db = yield* Database;
-    const keyring = yield* scopedKeyring(mailScope);
+    const mailOf = yield* threadMail;
 
     const recompute = (contactIds: readonly string[]) =>
       Effect.gen(function* () {
@@ -217,7 +204,7 @@ export const ContactProjectionLive: Layer.Layer<
         )
       ).pipe(
         Stream.mapEffect((threadIds) =>
-          recordThreads(db, keyring, accountId, owner, threadIds)
+          recordThreads(db, mailOf, accountId, owner, threadIds)
         ),
         Stream.runFold(
           { addresses: new Set<string>(), messages: 0 },
@@ -255,7 +242,7 @@ export const ContactProjectionLive: Layer.Layer<
             );
             const recorded = yield* recordThreads(
               db,
-              keyring,
+              mailOf,
               accountId,
               owner,
               threadIds

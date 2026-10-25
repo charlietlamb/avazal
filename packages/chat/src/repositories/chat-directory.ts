@@ -1,6 +1,5 @@
-import { chatScope } from "@avazal/crypto/scope";
-import type { ScopeKeys } from "@avazal/crypto/scope-keys";
-import { scopedKeyring } from "@avazal/crypto/scoped-keyring";
+import type { Opened } from "@avazal/crypto/sealed-tables";
+import { sealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
 import { Database } from "@avazal/db/client";
 import {
   chatAccount,
@@ -36,7 +35,7 @@ import {
 } from "./message-search";
 import { presenceFromRow } from "./presence";
 import { type ConversationRow, conversationFromRow } from "./rows";
-import { usergroupCells, workspaceRowId } from "./sealed-rows";
+import { ChatConversations, ChatUsergroups } from "./sealed-tables";
 import {
   emptyCounts,
   searchChannels,
@@ -121,11 +120,12 @@ const traced =
     Effect.promise(run).pipe(Effect.withSpan(`ChatDirectory.${name}`));
 
 const usergroupOf = (
-  keys: ScopeKeys,
-  row: typeof chatUsergroup.$inferSelect
+  row: Opened<typeof ChatUsergroups.cells, typeof chatUsergroup.$inferSelect>
 ): Usergroup => ({
   externalId: toExternalId(row.externalId),
-  ...usergroupCells.open(keys, workspaceRowId(row), row),
+  handle: row.handle,
+  name: row.name,
+  description: row.description,
   memberIds: row.memberExternalIds.map((id) => toExternalId(id)),
 });
 
@@ -139,16 +139,8 @@ export const ChatDirectoryLive = Layer.effect(
   ChatDirectory,
   Effect.gen(function* () {
     const db = yield* Database;
-    const keyring = yield* scopedKeyring(chatScope);
+    const sealed = yield* sealedTablesAsync;
     const memberNames = yield* MemberNames;
-
-    const withKeys =
-      (name: string) =>
-      <A>(workspaceId: string, run: (keys: ScopeKeys) => Promise<A>) =>
-        keyring.one(workspaceId).pipe(
-          Effect.flatMap((keys) => Effect.promise(() => run(keys))),
-          Effect.withSpan(`ChatDirectory.${name}`)
-        );
 
     const reachable = (session: AuthSession, conversationId: ConversationId) =>
       traced("reachable")(async () => {
@@ -204,7 +196,7 @@ export const ChatDirectoryLive = Layer.effect(
       });
 
     const conversations = (viewer: Viewer, externalIds: readonly string[]) =>
-      withKeys("conversations")(viewer.workspace.id, async (keys) => {
+      traced("conversations")(async () => {
         if (externalIds.length === 0) {
           return new Map<string, DirectoryEntry>();
         }
@@ -228,23 +220,32 @@ export const ChatDirectoryLive = Layer.effect(
               inArray(chatConversation.externalId, [...externalIds])
             )
           );
+        const opened = await sealed.open(
+          ChatConversations,
+          rows.map(({ conversation, ...membership }) => ({
+            ...conversation,
+            membership,
+          }))
+        );
         const titled = await titleGroups(
           db,
-          keys,
+          sealed,
           viewer.memberId,
-          rows.map((row) => conversationFromRow(keys, row.conversation))
+          opened.map(conversationFromRow)
         );
         return new Map(
-          rows.flatMap((row, index) => {
+          opened.flatMap(({ externalId, membership }, index) => {
             const conversation = titled[index];
             return conversation === undefined
               ? []
               : [
                   [
-                    row.conversation.externalId,
+                    externalId,
                     {
                       conversation,
-                      joined: row.accountId !== null && row.leftAt === null,
+                      joined:
+                        membership.accountId !== null &&
+                        membership.leftAt === null,
                     },
                   ] as const,
                 ];
@@ -253,7 +254,7 @@ export const ChatDirectoryLive = Layer.effect(
       });
 
     const channels = (viewer: Viewer) =>
-      withKeys("channels")(viewer.workspace.id, async (keys) => {
+      traced("channels")(async () => {
         const rows = await db
           .select({
             conversation: chatConversation,
@@ -275,15 +276,23 @@ export const ChatDirectoryLive = Layer.effect(
               inArray(chatConversation.kind, ["channel", "private"])
             )
           );
-        return rows
-          .flatMap((row): ChannelEntry[] => {
-            const joined = row.accountId !== null && row.leftAt === null;
-            return joined || row.conversation.kind === "channel"
+        const opened = await sealed.open(
+          ChatConversations,
+          rows.map(({ conversation, ...membership }) => ({
+            ...conversation,
+            membership,
+          }))
+        );
+        return opened
+          .flatMap(({ membership, ...conversation }): ChannelEntry[] => {
+            const joined =
+              membership.accountId !== null && membership.leftAt === null;
+            return joined || conversation.kind === "channel"
               ? [
                   {
-                    conversation: conversationFromRow(keys, row.conversation),
+                    conversation: conversationFromRow(conversation),
                     joined,
-                    memberCount: row.memberCount,
+                    memberCount: membership.memberCount,
                   },
                 ]
               : [];
@@ -295,14 +304,14 @@ export const ChatDirectoryLive = Layer.effect(
       viewer: Viewer,
       conversationId: ConversationId
     ) =>
-      withKeys("conversationMembers")(viewer.workspace.id, async (keys) => {
+      traced("conversationMembers")(async () => {
         const rows = await db
           .select({ externalId: chatConversationMember.memberExternalId })
           .from(chatConversationMember)
           .where(eq(chatConversationMember.conversationId, conversationId));
         const members = await loadMembers(
           db,
-          keys,
+          sealed,
           toWorkspaceId(viewer.workspace.id),
           rows.map((row) => row.externalId)
         );
@@ -313,9 +322,9 @@ export const ChatDirectoryLive = Layer.effect(
 
     const profile = (viewer: Viewer, memberId: ExternalId) =>
       Effect.flatMap(Clock.currentTimeMillis, (millis) =>
-        withKeys("profile")(viewer.workspace.id, async (keys) => {
+        traced("profile")(async () => {
           const workspaceId = toWorkspaceId(viewer.workspace.id);
-          const member = await findMember(db, keys, workspaceId, memberId);
+          const member = await findMember(db, sealed, workspaceId, memberId);
           if (member === undefined) {
             return Option.none<MemberProfile>();
           }
@@ -344,17 +353,18 @@ export const ChatDirectoryLive = Layer.effect(
         if (viewer === undefined) {
           return Option.none<UsergroupPage>();
         }
-        return yield* withKeys("usergroups")(workspaceId, async (keys) => {
+        return yield* traced("usergroups")(async () => {
           const rows = await db
             .select()
             .from(chatUsergroup)
             .where(eq(chatUsergroup.workspaceId, workspaceId));
-          const groups = rows
-            .map((row) => usergroupOf(keys, row))
+          const opened = await sealed.open(ChatUsergroups, rows);
+          const groups = opened
+            .map(usergroupOf)
             .toSorted((left, right) => left.name.localeCompare(right.name));
           const members = await loadMembers(
             db,
-            keys,
+            sealed,
             workspaceId,
             groups.flatMap((group) => group.memberIds)
           );
@@ -363,7 +373,6 @@ export const ChatDirectoryLive = Layer.effect(
       });
 
     const related = async (
-      keys: ScopeKeys,
       viewer: Viewer,
       conversationIds: readonly ConversationId[],
       messages: readonly ChatMessage[]
@@ -376,16 +385,17 @@ export const ChatDirectoryLive = Layer.effect(
               .select()
               .from(chatConversation)
               .where(inArray(chatConversation.id, ids));
+      const opened = await sealed.open(ChatConversations, rows);
       return {
         conversations: await titleGroups(
           db,
-          keys,
+          sealed,
           viewer.memberId,
-          rows.map((row) => conversationFromRow(keys, row))
+          opened.map(conversationFromRow)
         ),
         members: await membersOf(
           db,
-          keys,
+          sealed,
           toWorkspaceId(viewer.workspace.id),
           messages
         ),
@@ -396,10 +406,7 @@ export const ChatDirectoryLive = Layer.effect(
       viewer: Viewer,
       conversationIds: readonly ConversationId[],
       messages: readonly ChatMessage[]
-    ) =>
-      withKeys("hydrate")(viewer.workspace.id, (keys) =>
-        related(keys, viewer, conversationIds, messages)
-      );
+    ) => traced("hydrate")(() => related(viewer, conversationIds, messages));
 
     const namesFor = (viewer: Viewer, plan: SearchPlan) =>
       plan.text === ""
@@ -408,20 +415,19 @@ export const ChatDirectoryLive = Layer.effect(
 
     const search = (viewer: Viewer, plan: SearchPlan) =>
       Effect.flatMap(namesFor(viewer, plan), (names) =>
-        withKeys("search")(viewer.workspace.id, async (keys) => {
+        traced("search")(async () => {
           const query = messageSearch(plan);
           const [rows, counts, files, people, channels] = await Promise.all([
-            searchMessageRows(db, keys, viewer, query),
-            messageCounts(db, keys, viewer, query),
-            searchFiles(db, keys, viewer, plan.text),
-            searchPeople(db, keys, viewer, names, plan.text),
-            searchChannels(db, keys, viewer, plan.text),
+            searchMessageRows(db, sealed, viewer, query),
+            messageCounts(db, sealed, viewer, query),
+            searchFiles(db, sealed, viewer, plan.text),
+            searchPeople(db, sealed, viewer, names, plan.text),
+            searchChannels(db, sealed, viewer, plan.text),
           ]);
-          const messages = await hydrateMessages(db, keys, viewer.accountId, [
+          const messages = await hydrateMessages(db, sealed, viewer.accountId, [
             ...rows,
           ]);
           const around = await related(
-            keys,
             viewer,
             [
               ...messages.map((message) => message.conversationId),

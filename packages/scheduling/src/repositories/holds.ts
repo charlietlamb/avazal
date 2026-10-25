@@ -1,4 +1,5 @@
-import type { Database } from "@avazal/db/client";
+import { SealedTables } from "@avazal/crypto/sealed-tables";
+import { Database } from "@avazal/db/client";
 import {
   calendarCalendar,
   calendarEvent,
@@ -7,19 +8,17 @@ import {
   mailDraft,
   mailThread,
 } from "@avazal/db/schema";
+import { MailThreads } from "@avazal/mail/sealed-tables";
 import { LiveHoldState } from "@avazal/schema/holds";
 import { and, asc, eq, inArray, lte, notExists, type SQL } from "drizzle-orm";
+import { type Cause, Effect } from "effect";
 import { ENDED_STATES } from "../domain/hold";
 
 type Db = typeof Database.Service;
 
 export type HoldRow = typeof calendarHold.$inferSelect;
 
-export const readOwnedDraft = async (
-  db: Db,
-  userId: string,
-  draftId: string
-) => {
+const readOwnedDraft = async (db: Db, userId: string, draftId: string) => {
   const [draft] = await db
     .select({
       organizationId: mailDraft.organizationId,
@@ -42,6 +41,29 @@ type StoredDraft = NonNullable<Awaited<ReturnType<typeof readOwnedDraft>>>;
 export interface OwnedDraft extends Omit<StoredDraft, "subject"> {
   readonly subject: string;
 }
+
+export type OwnedDrafts = (
+  userId: string,
+  draftId: string
+) => Effect.Effect<OwnedDraft, Cause.NoSuchElementException>;
+
+export const ownedDrafts: Effect.Effect<
+  OwnedDrafts,
+  never,
+  Database | SealedTables
+> = Effect.gen(function* () {
+  const db = yield* Database;
+  const sealed = yield* SealedTables;
+  return (userId, draftId) =>
+    Effect.promise(() => readOwnedDraft(db, userId, draftId)).pipe(
+      Effect.flatMap((draft) =>
+        draft === undefined
+          ? Effect.succeed([])
+          : sealed.open(MailThreads, [draft])
+      ),
+      Effect.flatMap((opened) => Effect.fromNullable(opened[0]))
+    );
+});
 
 export const readPrimaryCalendarId = async (db: Db, accountId: string) => {
   const [primary] = await db

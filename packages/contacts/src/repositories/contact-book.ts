@@ -1,4 +1,5 @@
-import type { LoadedKeys } from "@avazal/crypto/scoped-keyring";
+import { SealedTables } from "@avazal/crypto/sealed-tables";
+import { Database } from "@avazal/db/client";
 import {
   calendarEvent,
   contact,
@@ -8,7 +9,7 @@ import {
   mailThread,
 } from "@avazal/db/schema";
 import { MAIL_EVENTS_CHANNEL } from "@avazal/mail/event-log";
-import { threadCells, threadRowId } from "@avazal/mail/sealed-rows";
+import { MailThreads } from "@avazal/mail/sealed-tables";
 import type {
   ContactDetail,
   ContactId,
@@ -17,6 +18,7 @@ import type {
 } from "@avazal/schema/contacts";
 import type { Session } from "@avazal/schema/mail";
 import { and, desc, eq, inArray, lte, sql } from "drizzle-orm";
+import { Effect, Option } from "effect";
 import { asStrength, lastInteractionAt, strengthRank } from "./contacts";
 import type { Db } from "./interactions";
 import { meetingSourceId } from "./meetings";
@@ -125,36 +127,12 @@ const recentMeetings = async (
     .map(({ at, title }) => ({ at, title }));
 };
 
-type StoredThread = Awaited<ReturnType<typeof recentThreads>>[number];
-
-export interface StoredContactDetail extends Omit<ContactDetail, "threads"> {
-  readonly threads: readonly StoredThread[];
-}
-
-export const openContactDetail = (
-  keys: LoadedKeys,
-  stored: StoredContactDetail
-): ContactDetail => ({
-  ...stored,
-  threads: stored.threads.map((thread) => ({
-    id: thread.id,
-    lastMessageAt: thread.lastMessageAt,
-    subject: threadCells.openSome(
-      keys.of(thread.accountId),
-      threadRowId(thread),
-      {
-        subject: thread.subject,
-      }
-    ).subject,
-  })),
-});
-
-export const contactDetail = async (
+const storedContactDetail = async (
   db: Db,
   owner: Session,
   contactId: string,
   now: Date
-): Promise<StoredContactDetail | undefined> => {
+) => {
   const [row] = await db
     .select({
       ...summaryColumns,
@@ -181,6 +159,38 @@ export const contactDetail = async (
   ]);
   return { ...toSummary(row), emails, threads, meetings };
 };
+
+export type ContactDetails = (
+  owner: Session,
+  contactId: string,
+  now: Date
+) => Effect.Effect<Option.Option<ContactDetail>>;
+
+export const contactDetails: Effect.Effect<
+  ContactDetails,
+  never,
+  Database | SealedTables
+> = Effect.gen(function* () {
+  const db = yield* Database;
+  const sealed = yield* SealedTables;
+  return (owner, contactId, now) =>
+    Effect.promise(() => storedContactDetail(db, owner, contactId, now)).pipe(
+      Effect.flatMap((stored) =>
+        stored === undefined
+          ? Effect.succeedNone
+          : Effect.map(sealed.open(MailThreads, stored.threads), (threads) =>
+              Option.some({
+                ...stored,
+                threads: threads.map(({ id, lastMessageAt, subject }) => ({
+                  id,
+                  lastMessageAt,
+                  subject,
+                })),
+              })
+            )
+      )
+    );
+});
 
 export const updateContact = async (
   db: Db,

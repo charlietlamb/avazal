@@ -1,0 +1,132 @@
+import { matchesQuery, type SearchQuery } from "@avazal/schema/search-query";
+import { normalise } from "@avazal/schema/search-text";
+import { getTableColumns, getTableName, type Table } from "drizzle-orm";
+import { Schema, SchemaAST } from "effect";
+import type { KeyScope } from "./scope";
+
+export type Columns<T extends Table> = keyof T["_"]["columns"] & string;
+
+type Row = Readonly<Record<string, unknown>>;
+
+export type CellSchemas = Readonly<Record<string, Schema.Schema.AnyNoContext>>;
+
+export type CellValues<C extends CellSchemas> = {
+  readonly [K in keyof C]: Schema.Schema.Type<C[K]>;
+};
+
+export interface SearchSpec<C extends CellSchemas> {
+  readonly from: readonly (keyof C & string)[];
+  readonly tags?: (cells: CellValues<C>) => readonly string[];
+  readonly text: (cells: CellValues<C>) => readonly string[];
+}
+
+export interface LookupSpec<C extends CellSchemas> {
+  readonly from: keyof C & string;
+  readonly value: (cells: CellValues<C>) => string | null;
+}
+
+export interface SealedTableSpec<
+  T extends Table,
+  C extends CellSchemas,
+  L extends Columns<T>,
+> {
+  readonly cells: C;
+  readonly lookups?: { readonly [K in L]: LookupSpec<C> };
+  readonly rowId: readonly Columns<T>[];
+  readonly scope: readonly [string, (id: string) => KeyScope];
+  readonly search?: SearchSpec<C>;
+}
+
+export interface CellCodec {
+  readonly fromBytes: (bytes: Uint8Array) => unknown;
+  readonly toBytes: (value: unknown) => Uint8Array;
+}
+
+export interface SealedTable<
+  T extends Table,
+  C extends CellSchemas,
+  L extends Columns<T> = Columns<T>,
+> extends SealedTableSpec<T, C, L> {
+  readonly aad: (cell: string, row: Row) => string;
+  readonly codecs: Readonly<Record<string, CellCodec>>;
+  readonly matches: (
+    cells: CellValues<C>,
+    query: SearchQuery,
+    tags?: readonly string[]
+  ) => boolean;
+  readonly scopeOf: (row: Row) => KeyScope;
+  readonly table: T;
+}
+
+const encoder = new TextEncoder();
+const decoder = new TextDecoder("utf-8", { fatal: true });
+
+const isNullLiteral = (ast: SchemaAST.AST) =>
+  SchemaAST.isLiteral(ast) && ast.literal === null;
+
+const encodesToText = (ast: SchemaAST.AST): boolean =>
+  SchemaAST.isUnion(ast)
+    ? ast.types.every(
+        (member) => isNullLiteral(member) || encodesToText(member)
+      )
+    : SchemaAST.isStringKeyword(ast) ||
+      (SchemaAST.isLiteral(ast) && typeof ast.literal === "string");
+
+const codecOf = (schema: Schema.Schema.AnyNoContext): CellCodec => {
+  const encode = Schema.encodeUnknownSync(schema);
+  const decode = Schema.decodeUnknownSync(schema);
+  return encodesToText(SchemaAST.encodedAST(schema.ast))
+    ? {
+        toBytes: (value) => encoder.encode(String(encode(value))),
+        fromBytes: (bytes) => decode(decoder.decode(bytes)),
+      }
+    : {
+        toBytes: (value) => encoder.encode(JSON.stringify(encode(value))),
+        fromBytes: (bytes) => decode(JSON.parse(decoder.decode(bytes))),
+      };
+};
+
+const idPart = (value: unknown) =>
+  value instanceof Uint8Array
+    ? Buffer.from(value).toString("hex")
+    : String(value);
+
+export const sealedTable = <
+  T extends Table,
+  C extends CellSchemas,
+  L extends Columns<T> = never,
+>(
+  table: T,
+  spec: SealedTableSpec<T, C, L>
+): SealedTable<T, C, L> => {
+  const name = getTableName(table);
+  const columns: Readonly<Record<string, { readonly name: string }>> =
+    getTableColumns(table);
+  const [scopeKey, toScope] = spec.scope;
+  const rowIdOf = (row: Row) =>
+    spec.rowId.map((column) => idPart(row[column])).join("/");
+  return {
+    ...spec,
+    table,
+    codecs: Object.fromEntries(
+      Object.entries(spec.cells).map(([cell, schema]) => [
+        cell,
+        codecOf(schema),
+      ])
+    ),
+    aad: (cell, row) =>
+      `${name}:${columns[cell]?.name ?? cell}:${rowIdOf(row)}`,
+    scopeOf: (row) => toScope(String(row[scopeKey])),
+    matches: (cells, query, tags = []) => {
+      const search = spec.search;
+      if (search === undefined) {
+        return false;
+      }
+      const present = search.tags?.(cells) ?? [];
+      return (
+        matchesQuery(search.text(cells).flatMap(normalise), query) &&
+        tags.every((tag) => present.includes(tag))
+      );
+    },
+  };
+};

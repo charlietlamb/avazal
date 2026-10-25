@@ -1,6 +1,5 @@
 import { connectAccount } from "@avazal/calendar/calendar-harness";
-import { Keyring } from "@avazal/crypto/keyring";
-import { mailScope } from "@avazal/crypto/scope";
+import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import {
   calendarCalendar,
@@ -10,12 +9,7 @@ import {
   mailThread,
 } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/gmail-fake";
-import {
-  messageRowId,
-  sealMessage,
-  threadCells,
-  threadRowId,
-} from "@avazal/mail/sealed-rows";
+import { MailMessages, MailThreads } from "@avazal/mail/sealed-tables";
 import { CalendarDate } from "@avazal/schema/calendar";
 import { scopesFor } from "@avazal/schema/deliverability";
 import type { ProposedSlot } from "@avazal/schema/mail-ai";
@@ -42,49 +36,49 @@ export const seedHoldDraft = ({
 }) =>
   Effect.gen(function* () {
     const db = yield* Database;
-    const keys = yield* (yield* Keyring).forScope(mailScope(accountId));
-    return yield* Effect.promise(async () => {
-      const [account] = await db
+    const sealed = yield* SealedTables;
+    const [account] = yield* Effect.promise(() =>
+      db
         .select({ organizationId: mailAccount.organizationId })
         .from(mailAccount)
-        .where(eq(mailAccount.id, accountId));
-      const organizationId = account?.organizationId ?? "";
-      const threadId = `mthr_${slug}`;
-      const messageId = `mmsg_${slug}`;
-      const draftId = `mdrf_${slug}`;
-      await db.insert(mailThread).values({
+        .where(eq(mailAccount.id, accountId))
+    );
+    const organizationId = account?.organizationId ?? "";
+    const threadId = `mthr_${slug}`;
+    const messageId = `mmsg_${slug}`;
+    const draftId = `mdrf_${slug}`;
+    const threads = yield* sealed.seal(MailThreads, [
+      {
         id: threadId,
         organizationId,
         accountId,
         providerThreadId: slug,
-        ...threadCells.seal(
-          keys,
-          threadRowId({ accountId, providerThreadId: slug }),
-          { subject: HOLD_SUBJECT, snippet: "" }
-        ),
+        subject: HOLD_SUBJECT,
+        snippet: "",
         lastMessageAt: at,
-      });
-      await db.insert(mailMessage).values({
+      },
+    ]);
+    const messages = yield* sealed.seal(MailMessages, [
+      {
         id: messageId,
         organizationId,
         accountId,
         threadId,
         providerMessageId: slug,
-        ...sealMessage(
-          keys,
-          messageRowId({ accountId, providerMessageId: slug }),
-          {
-            fromAddress: "maya@fund.example",
-            toAddress,
-            ccAddress: "",
-            headers: {},
-            subject: HOLD_SUBJECT,
-            snippet: "",
-          }
-        ),
+        fromAddress: "maya@fund.example",
+        toAddress,
+        ccAddress: "",
+        headers: {},
+        subject: HOLD_SUBJECT,
+        snippet: "",
+        autoSubmitted: false,
         internalDate: at,
         syncedAt: at,
-      });
+      },
+    ]);
+    return yield* Effect.promise(async () => {
+      await db.insert(mailThread).values(threads);
+      await db.insert(mailMessage).values(messages);
       const day = (date: Date) =>
         CalendarDate.make(date.toISOString().slice(0, 10));
       await db.insert(mailDraft).values({

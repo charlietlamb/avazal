@@ -1,21 +1,13 @@
-import { Keyring } from "@avazal/crypto/keyring";
-import { mailScope } from "@avazal/crypto/scope";
+import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
-import { mailMessage, type mailOutbox, mailThread } from "@avazal/db/schema";
+import { mailMessage, mailThread } from "@avazal/db/schema";
 import {
-  messageCells,
-  messageRowId,
-  outboxCells,
-  threadCells,
-  threadRowId,
-} from "@avazal/mail/sealed-rows";
+  MailMessages,
+  MailOutbox,
+  MailThreads,
+} from "@avazal/mail/sealed-tables";
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";
-
-export const mailKeys = (accountId: string) =>
-  Effect.flatMap(Keyring, (keyring) =>
-    keyring.forScope(mailScope(accountId)).pipe(Effect.orDie)
-  );
 
 export const sealedThreads = (
   accountId: string,
@@ -25,20 +17,11 @@ export const sealedThreads = (
     readonly subject: string;
   }[]
 ) =>
-  Effect.map(mailKeys(accountId), (keys) =>
-    threads.map((thread) => ({
-      providerThreadId: thread.providerThreadId,
-      ...threadCells.seal(
-        keys,
-        threadRowId({ accountId, providerThreadId: thread.providerThreadId }),
-        { subject: thread.subject, snippet: thread.snippet }
-      ),
-    }))
-  );
-
-const openedMessage = (row: typeof mailMessage.$inferSelect) =>
-  Effect.map(mailKeys(row.accountId), (keys) =>
-    messageCells.open(keys, messageRowId(row), row)
+  Effect.flatMap(SealedTables, (sealed) =>
+    sealed.seal(
+      MailThreads,
+      threads.map((thread) => ({ accountId, ...thread }))
+    )
   );
 
 export const withOpenedSubjects = <
@@ -49,61 +32,42 @@ export const withOpenedSubjects = <
   },
 >(
   rows: readonly Row[]
-) =>
-  Effect.forEach(
-    rows,
-    (
-      row
-    ): Effect.Effect<
-      Omit<Row, "subject"> & { readonly subject: string },
-      never,
-      Keyring
-    > =>
-      Effect.map(mailKeys(row.accountId), (keys) => ({
-        ...row,
-        ...messageCells.openSome(keys, messageRowId(row), {
-          subject: row.subject,
-        }),
-      }))
-  );
+) => Effect.flatMap(SealedTables, (sealed) => sealed.open(MailMessages, rows));
 
-const openRows = (rows: readonly (typeof mailMessage.$inferSelect)[]) =>
-  Effect.forEach(rows, (row) =>
-    Effect.map(openedMessage(row), (opened) => ({ ...row, ...opened }))
-  );
+const openedMessages = (rows: readonly (typeof mailMessage.$inferSelect)[]) =>
+  Effect.flatMap(SealedTables, (sealed) => sealed.open(MailMessages, rows));
 
 export const messagesOf = (accountId: string) =>
   Effect.flatMap(Database, (db) =>
     Effect.promise(() =>
       db.select().from(mailMessage).where(eq(mailMessage.accountId, accountId))
     )
-  ).pipe(Effect.flatMap(openRows));
+  ).pipe(Effect.flatMap(openedMessages));
 
 export const messagesWithSubject = (subject: string) =>
   Effect.flatMap(Database, (db) =>
     Effect.promise(() => db.select().from(mailMessage))
   ).pipe(
-    Effect.flatMap(openRows),
+    Effect.flatMap(openedMessages),
     Effect.map((rows) => rows.filter((row) => row.subject === subject))
   );
 
 export const threadsOf = (accountId: string) =>
-  Effect.gen(function* () {
-    const db = yield* Database;
-    const keys = yield* mailKeys(accountId);
-    const rows = yield* Effect.promise(() =>
+  Effect.flatMap(Database, (db) =>
+    Effect.promise(() =>
       db.select().from(mailThread).where(eq(mailThread.accountId, accountId))
-    );
-    return rows.map((row) => ({
-      ...row,
-      ...threadCells.open(keys, threadRowId(row), row),
-    }));
-  });
-
-export const openedOutbox = (row: typeof mailOutbox.$inferSelect) =>
-  Effect.map(mailKeys(row.accountId), (keys) =>
-    outboxCells.open(keys, row.id, row)
+    )
+  ).pipe(
+    Effect.flatMap((rows) =>
+      Effect.flatMap(SealedTables, (sealed) => sealed.open(MailThreads, rows))
+    )
   );
+
+export const openedOutboxes = <
+  Row extends { readonly accountId: string; readonly id: string },
+>(
+  rows: readonly Row[]
+) => Effect.flatMap(SealedTables, (sealed) => sealed.open(MailOutbox, rows));
 
 export const holdsText = (bytes: Uint8Array | null, text: string) =>
   bytes !== null && Buffer.from(bytes).includes(text);

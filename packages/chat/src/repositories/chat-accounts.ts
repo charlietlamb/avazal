@@ -1,5 +1,4 @@
-import { chatScope } from "@avazal/crypto/scope";
-import { scopedKeyring } from "@avazal/crypto/scoped-keyring";
+import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import {
   account,
@@ -18,7 +17,7 @@ import {
 } from "@avazal/schema/chat-ids";
 import { and, eq } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
-import { workspaceCells } from "./sealed-rows";
+import { ChatWorkspaces } from "./sealed-tables";
 
 const toWorkspaceId = Schema.decodeUnknownSync(ChatWorkspaceId);
 const toAccountId = Schema.decodeUnknownSync(ChatAccountId);
@@ -79,7 +78,7 @@ export const ChatAccountsLive = Layer.effect(
   ChatAccounts,
   Effect.gen(function* () {
     const db = yield* Database;
-    const keyring = yield* scopedKeyring(chatScope);
+    const sealed = yield* SealedTables;
 
     const existingWorkspace = (input: WorkspaceInput) =>
       Effect.promise(() =>
@@ -110,18 +109,21 @@ export const ChatAccountsLive = Layer.effect(
         const id = Option.isSome(existing)
           ? existing.value
           : yield* makeBrandedId(ChatWorkspaceId, "chws");
-        const keys = yield* keyring.one(id);
-        const columns = {
-          ...workspaceCells.seal(keys, id, {
+        const [columns] = yield* sealed.seal(ChatWorkspaces, [
+          {
+            id,
             name: input.name,
             domain: input.domain,
             iconUrl: input.iconUrl,
-          }),
-          plan: input.plan,
-          status: input.status,
-          ownAppId: input.ownAppId,
-          updatedAt: now,
-        };
+            plan: input.plan,
+            status: input.status,
+            ownAppId: input.ownAppId,
+            updatedAt: now,
+          },
+        ]);
+        if (columns === undefined) {
+          return Option.none<ChatWorkspaceId>();
+        }
         return yield* Effect.promise(() =>
           db.transaction(async (tx) => {
             const [row] = Option.isSome(existing)
@@ -133,7 +135,6 @@ export const ChatAccountsLive = Layer.effect(
               : await tx
                   .insert(chatWorkspace)
                   .values({
-                    id,
                     organizationId: input.organizationId,
                     provider: input.provider,
                     externalId: input.externalId,

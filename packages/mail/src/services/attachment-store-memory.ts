@@ -1,15 +1,16 @@
 import type { AttachmentKey } from "@avazal/schema/attachment";
 import { Effect, Layer, Option } from "effect";
 import { AttachmentMissing } from "../domain/attachment";
+import { sealedStorage } from "../repositories/sealed-objects";
 import {
   AttachmentStore,
   makeAttachmentStore,
   type ObjectBackend,
-  type SealedObject,
+  type ObjectBody,
 } from "./attachment-store";
 
 const memoryBackend = (
-  objects: Map<AttachmentKey, SealedObject>
+  objects: Map<AttachmentKey, ObjectBody>
 ): ObjectBackend => {
   const found = (key: AttachmentKey) =>
     Option.match(Option.fromNullable(objects.get(key)), {
@@ -24,7 +25,7 @@ const memoryBackend = (
           contentType: object.contentType,
         }))
       ),
-    get: (key) => Effect.map(found(key), (object) => object.sealed),
+    get: (key) => Effect.map(found(key), (object) => object.bytes),
     put: (key, object) =>
       Effect.sync(() => {
         objects.set(key, object);
@@ -38,5 +39,7 @@ const memoryBackend = (
 
 export const AttachmentStoreMemory = Layer.effect(
   AttachmentStore,
-  Effect.suspend(() => makeAttachmentStore(memoryBackend(new Map())))
+  Effect.suspend(() =>
+    Effect.map(sealedStorage(memoryBackend(new Map())), makeAttachmentStore)
+  )
 );

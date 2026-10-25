@@ -1,6 +1,3 @@
-import type { Keyring } from "@avazal/crypto/keyring";
-import { mailScope } from "@avazal/crypto/scope";
-import { scopedKeyring } from "@avazal/crypto/scoped-keyring";
 import { Database } from "@avazal/db/client";
 import type {
   ContactDetail,
@@ -8,12 +5,11 @@ import type {
   ContactSummary,
 } from "@avazal/schema/contacts";
 import type { Session } from "@avazal/schema/mail";
-import { Context, DateTime, Effect, Layer, Option } from "effect";
+import { Context, DateTime, Effect, Layer, type Option } from "effect";
 import {
-  contactDetail,
+  contactDetails,
   listContacts,
   notifyContactsChanged,
-  openContactDetail,
   updateContact,
 } from "../repositories/contact-book";
 
@@ -37,15 +33,11 @@ export class ContactBook extends Context.Tag("@avazal/contacts/ContactBook")<
   ContactBookShape
 >() {}
 
-export const ContactBookLive: Layer.Layer<
-  ContactBook,
-  never,
-  Database | Keyring
-> = Layer.effect(
+export const ContactBookLive = Layer.effect(
   ContactBook,
   Effect.gen(function* () {
     const db = yield* Database;
-    const keyring = yield* scopedKeyring(mailScope);
+    const detailOf = yield* contactDetails;
     const traced =
       (name: string, owner: Session) =>
       <A>(effect: Effect.Effect<A>) =>
@@ -59,19 +51,10 @@ export const ContactBookLive: Layer.Layer<
           traced("list", owner)
         ),
       detail: (owner, contactId) =>
-        Effect.gen(function* () {
-          const now = yield* DateTime.nowAsDate;
-          const stored = yield* Effect.promise(() =>
-            contactDetail(db, owner, contactId, now)
-          );
-          if (stored === undefined) {
-            return Option.none();
-          }
-          const keys = yield* keyring.many(
-            stored.threads.map((thread) => thread.accountId)
-          );
-          return Option.some(openContactDetail(keys, stored));
-        }).pipe(traced("detail", owner)),
+        DateTime.nowAsDate.pipe(
+          Effect.flatMap((now) => detailOf(owner, contactId, now)),
+          traced("detail", owner)
+        ),
       update: (owner, contactId, patch) =>
         Effect.gen(function* () {
           const now = yield* DateTime.nowAsDate;

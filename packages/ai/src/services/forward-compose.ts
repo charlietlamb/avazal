@@ -1,6 +1,3 @@
-import { mailScope } from "@avazal/crypto/scope";
-import { scopedKeyring } from "@avazal/crypto/scoped-keyring";
-import { Database } from "@avazal/db/client";
 import { toMailAccountId } from "@avazal/mail/account";
 import { ForwardAttachments } from "@avazal/mail/forward-attachments";
 import type { ProviderError } from "@avazal/mail/mail-provider";
@@ -8,7 +5,7 @@ import type { Session } from "@avazal/schema/mail";
 import type { ComposeCreate } from "@avazal/schema/mail-ai";
 import { Context, Data, Effect, Layer } from "effect";
 import { forwardBody, forwardSubject } from "../domain/forward-message";
-import { forwardSource } from "../repositories/forward-source";
+import { makeForwardSource } from "../repositories/forward-source";
 
 export class ForwardSourceMissing extends Data.TaggedError(
   "ForwardSourceMissing"
@@ -28,13 +25,12 @@ export class ForwardCompose extends Context.Tag("@avazal/ai/ForwardCompose")<
 >() {}
 
 const make = Effect.gen(function* () {
-  const db = yield* Database;
-  const keyring = yield* scopedKeyring(mailScope);
+  const forwardSource = yield* makeForwardSource;
   const attachments = yield* ForwardAttachments;
 
   const forward = Effect.fn("ForwardCompose.forward")(
     function* (actor: Session, messageId: string, timeZone: string) {
-      const source = yield* forwardSource(db, keyring, actor, messageId);
+      const source = yield* forwardSource(actor, messageId);
       if (source === undefined) {
         return yield* new ForwardSourceMissing();
       }

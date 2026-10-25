@@ -1,5 +1,6 @@
 import { orgScope } from "@avazal/crypto/scope";
-import { scopedKeyring } from "@avazal/crypto/scoped-keyring";
+import { sealedTable } from "@avazal/crypto/sealed-table";
+import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { chatPreferences } from "@avazal/db/schema";
 import type {
@@ -8,9 +9,14 @@ import type {
 } from "@avazal/schema/chat-saved";
 import type { Session } from "@avazal/schema/mail";
 import { eq } from "drizzle-orm";
-import { Clock, Context, Effect, Layer } from "effect";
+import { Clock, Context, Effect, Layer, Schema } from "effect";
 import { resolvePreferences } from "../domain/preference-merge";
-import { preferencesCells } from "./sealed-rows";
+
+const Preferences = sealedTable(chatPreferences, {
+  scope: ["organizationId", orgScope],
+  rowId: ["userId"],
+  cells: { preferences: Schema.Unknown },
+});
 
 export interface ChatPreferencesStoreShape {
   readonly get: (session: Session) => Effect.Effect<ChatPreferences>;
@@ -28,21 +34,18 @@ export const ChatPreferencesStoreLive = Layer.effect(
   ChatPreferencesStore,
   Effect.gen(function* () {
     const db = yield* Database;
-    const keyring = yield* scopedKeyring(orgScope);
+    const sealed = yield* SealedTables;
 
     const storedFor = (session: Session) =>
       Effect.gen(function* () {
-        const [row] = yield* Effect.promise(() =>
+        const rows = yield* Effect.promise(() =>
           db
             .select()
             .from(chatPreferences)
             .where(eq(chatPreferences.userId, session.userId))
         );
-        if (row === undefined) {
-          return;
-        }
-        const keys = yield* keyring.one(row.organizationId);
-        return preferencesCells.open(keys, row.userId, row).preferences;
+        const [row] = yield* sealed.open(Preferences, rows);
+        return row?.preferences;
       });
 
     const get = (session: Session) =>
@@ -59,28 +62,22 @@ export const ChatPreferencesStoreLive = Layer.effect(
           yield* storedFor(session),
           patch
         );
-        const keys = yield* keyring.one(session.organizationId);
-        const sealed = preferencesCells.seal(keys, session.userId, {
-          preferences,
-        });
-        yield* Effect.promise(() =>
-          db
-            .insert(chatPreferences)
-            .values({
-              userId: session.userId,
-              organizationId: session.organizationId,
-              ...sealed,
-              updatedAt,
-            })
-            .onConflictDoUpdate({
-              target: chatPreferences.userId,
-              set: {
-                organizationId: session.organizationId,
-                ...sealed,
-                updatedAt,
-              },
-            })
-        );
+        const [row] = yield* sealed.seal(Preferences, [
+          {
+            userId: session.userId,
+            organizationId: session.organizationId,
+            preferences,
+            updatedAt,
+          },
+        ]);
+        if (row !== undefined) {
+          yield* Effect.promise(() =>
+            db
+              .insert(chatPreferences)
+              .values(row)
+              .onConflictDoUpdate({ target: chatPreferences.userId, set: row })
+          );
+        }
         return preferences;
       }).pipe(
         Effect.withSpan("ChatPreferencesStore.set"),

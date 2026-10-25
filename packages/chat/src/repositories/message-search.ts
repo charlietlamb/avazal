@@ -1,12 +1,4 @@
-import { termsMatch } from "@avazal/crypto/blind-sql";
-import { normalise } from "@avazal/crypto/normalise";
-import type { ScopeKeys } from "@avazal/crypto/scope-keys";
-import {
-  isBlankQuery,
-  matchesQuery,
-  parseSearchQuery,
-  type SearchQuery,
-} from "@avazal/crypto/search-query";
+import type { SealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
 import {
   chatConversation,
   chatMembership,
@@ -16,6 +8,12 @@ import {
 } from "@avazal/db/schema";
 import { plainText } from "@avazal/schema/chat-rich-text";
 import { SearchHas } from "@avazal/schema/chat-search-api";
+import {
+  isBlankQuery,
+  parseSearchQuery,
+  type SearchQuery,
+} from "@avazal/schema/search-query";
+import { normalise } from "@avazal/schema/search-text";
 import {
   and,
   count,
@@ -31,11 +29,11 @@ import {
   sql,
 } from "drizzle-orm";
 import { Schema } from "effect";
-import { LINK_TAG, linkTags } from "../domain/link-tags";
+import { LINK_TAG } from "../domain/link-tags";
 import type { SearchPlan } from "../domain/search-plan";
 import { rankByRelevance } from "../domain/search-rank";
 import type { MessageRow } from "./rows";
-import { messageCells, messageRowId } from "./sealed-rows";
+import { ChatMessages } from "./sealed-tables";
 import type { Db } from "./tx";
 import type { Viewer } from "./viewer";
 
@@ -51,6 +49,7 @@ interface Candidate {
 }
 
 interface Hit {
+  readonly kind: string;
   readonly message: MessageRow;
   readonly own: boolean;
   readonly sentAt: Date;
@@ -109,9 +108,9 @@ const hasFilter = (has: SearchPlan["has"], db: Db): SQL | undefined => {
   }
 };
 
-const messageFilters = (
+const messageFilters = async (
   db: Db,
-  keys: ScopeKeys,
+  sealed: SealedTablesAsync,
   viewer: Viewer,
   search: MessageSearch
 ) => {
@@ -122,7 +121,12 @@ const messageFilters = (
     eq(chatMessage.workspaceId, viewer.workspace.id),
     isNull(chatMessage.deletedAt),
     needsVerifying(search)
-      ? termsMatch(keys, chatMessage.searchTerms, search.query, search.tags)
+      ? await sealed.match(
+          ChatMessages,
+          viewer.workspace.id,
+          search.query,
+          search.tags
+        )
       : undefined,
     plan.conversationId === null
       ? undefined
@@ -169,35 +173,32 @@ const candidatesFrom = (
     )
     .limit(limit);
 
-const verify = (
-  keys: ScopeKeys,
+const verify = async (
+  sealed: SealedTablesAsync,
   viewer: Viewer,
   search: MessageSearch,
-  candidate: Candidate
-): Hit | undefined => {
-  const { message } = candidate;
-  const { content } = messageCells.openSome(keys, messageRowId(message), {
-    content: message.content,
-  });
-  const tokens = normalise(plainText(content));
-  const verified =
-    matchesQuery(tokens, search.query) &&
-    search.tags.every((tag) => linkTags(content).includes(tag));
-  return verified
-    ? {
-        message,
-        tokens,
-        sentAt: message.sentAt,
-        own:
-          DIRECT_KINDS.includes(candidate.kind) ||
-          message.authorExternalId === viewer.memberId,
-      }
-    : undefined;
+  candidates: readonly Candidate[]
+): Promise<Hit[]> => {
+  const opened = await sealed.open(
+    ChatMessages,
+    candidates.map((candidate) => ({ ...candidate.message, candidate }))
+  );
+  return opened
+    .filter((row) => ChatMessages.matches(row, search.query, search.tags))
+    .map(({ candidate, content }) => ({
+      kind: candidate.kind,
+      message: candidate.message,
+      tokens: normalise(plainText(content)),
+      sentAt: candidate.message.sentAt,
+      own:
+        DIRECT_KINDS.includes(candidate.kind) ||
+        candidate.message.authorExternalId === viewer.memberId,
+    }));
 };
 
 const verifiedHits = async (
   db: Db,
-  keys: ScopeKeys,
+  sealed: SealedTablesAsync,
   viewer: Viewer,
   search: MessageSearch,
   where: SQL | undefined,
@@ -212,12 +213,7 @@ const verifiedHits = async (
       after,
       CANDIDATES_PER_ROUND
     );
-    for (const candidate of candidates) {
-      const hit = verify(keys, viewer, search, candidate);
-      if (hit !== undefined) {
-        hits.push(hit);
-      }
-    }
+    hits.push(...(await verify(sealed, viewer, search, candidates)));
     after = candidates.at(-1)?.message;
     if (candidates.length < CANDIDATES_PER_ROUND) {
       break;
@@ -228,13 +224,13 @@ const verifiedHits = async (
 
 export const searchMessageRows = async (
   db: Db,
-  keys: ScopeKeys,
+  sealed: SealedTablesAsync,
   viewer: Viewer,
   search: MessageSearch
 ): Promise<readonly MessageRow[]> => {
   const { plan } = search;
   const where = and(
-    messageFilters(db, keys, viewer, search),
+    await messageFilters(db, sealed, viewer, search),
     plan.scope === "direct" ? isDirect : undefined
   );
   if (!needsVerifying(search)) {
@@ -244,7 +240,7 @@ export const searchMessageRows = async (
   const relevant = plan.sort === "relevant";
   const hits = await verifiedHits(
     db,
-    keys,
+    sealed,
     viewer,
     search,
     where,
@@ -262,11 +258,11 @@ const countOf = (rows: readonly { direct: boolean; total: number }[]) => {
 
 export const messageCounts = async (
   db: Db,
-  keys: ScopeKeys,
+  sealed: SealedTablesAsync,
   viewer: Viewer,
   search: MessageSearch
 ) => {
-  const where = messageFilters(db, keys, viewer, search);
+  const where = await messageFilters(db, sealed, viewer, search);
   const rows = await db
     .select({ direct: sql<boolean>`${isDirect}`, total: count() })
     .from(chatMessage)
@@ -290,11 +286,7 @@ export const messageCounts = async (
     undefined,
     CANDIDATES_PER_ROUND
   );
-  const verified = candidates.filter(
-    (candidate) => verify(keys, viewer, search, candidate) !== undefined
-  );
-  const dms = verified.filter((candidate) =>
-    DIRECT_KINDS.includes(candidate.kind)
-  ).length;
+  const verified = await verify(sealed, viewer, search, candidates);
+  const dms = verified.filter((hit) => DIRECT_KINDS.includes(hit.kind)).length;
   return { messages: verified.length, dms };
 };

@@ -1,6 +1,4 @@
-import { chatScope } from "@avazal/crypto/scope";
-import type { ScopeKeys } from "@avazal/crypto/scope-keys";
-import { scopedKeyring } from "@avazal/crypto/scoped-keyring";
+import { sealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
 import { Database } from "@avazal/db/client";
 import {
   chatAccount,
@@ -56,7 +54,13 @@ import { findMember, searchMembers, visibleFile } from "./directory";
 import { titleGroup, titleGroups } from "./group-titles";
 import { hydrateMessages, loadMembers, membersOf } from "./hydrate";
 import { MemberNames, MemberNamesLive } from "./member-names";
-import { conversationFromRow, type MessageRow, workspaceFromRow } from "./rows";
+import {
+  type ConversationRow,
+  conversationFromRow,
+  type MessageRow,
+  workspaceFromRow,
+} from "./rows";
+import { ChatConversations, ChatWorkspaces } from "./sealed-tables";
 import type { Db } from "./tx";
 import {
   type ConversationViewer,
@@ -73,6 +77,9 @@ const toAccountId = Schema.decodeUnknownSync(ChatAccountId);
 const toExternalId = Schema.decodeSync(ExternalId);
 const toAccountStatus = Schema.decodeUnknownSync(ChatAccountStatus);
 const toWorkspaceId = Schema.decodeUnknownSync(ChatWorkspaceId);
+
+const keyOf = (conversationId: string, messageId: string) =>
+  `${conversationId}\u0000${messageId}`;
 
 export interface StreamCursor {
   readonly after?: ExternalId;
@@ -364,29 +371,22 @@ export const ChatReadsLive = Layer.effect(
   ChatReads,
   Effect.gen(function* () {
     const db = yield* Database;
-    const keyring = yield* scopedKeyring(chatScope);
+    const sealed = yield* sealedTablesAsync;
     const memberNames = yield* MemberNames;
 
     const forViewer =
       (name: string) =>
       <V extends Viewer, A>(
         find: () => Promise<V | undefined>,
-        run: (viewer: V, keys: ScopeKeys) => Promise<Option.Option<A>>
+        run: (viewer: V) => Promise<Option.Option<A>>
       ) =>
-        Effect.promise(find).pipe(
-          Effect.flatMap((viewer) =>
-            viewer === undefined
-              ? Effect.succeed(Option.none<A>())
-              : keyring
-                  .one(viewer.workspace.id)
-                  .pipe(
-                    Effect.flatMap((keys) =>
-                      Effect.promise(() => run(viewer, keys))
-                    )
-                  )
-          ),
-          Effect.withSpan(`ChatReads.${name}`)
-        );
+        traced(name)(async () => {
+          const viewer = await find();
+          return viewer === undefined ? Option.none<A>() : run(viewer);
+        });
+
+    const conversationsOf = async (rows: readonly ConversationRow[]) =>
+      (await sealed.open(ChatConversations, rows)).map(conversationFromRow);
 
     const workspaces = (session: Session) =>
       Effect.gen(function* () {
@@ -408,11 +408,11 @@ export const ChatReadsLive = Layer.effect(
         if (rows.length === 0) {
           return [];
         }
-        const opened = yield* Effect.forEach(rows, (row) =>
-          Effect.map(keyring.one(row.workspace.id), (keys) => ({
-            account: row.account,
-            workspace: workspaceFromRow(keys, row.workspace),
-          }))
+        const opened = yield* Effect.promise(() =>
+          sealed.open(
+            ChatWorkspaces,
+            rows.map((row) => ({ ...row.workspace, account: row.account }))
+          )
         );
         const progress = yield* Effect.promise(() =>
           syncProgress(
@@ -421,6 +421,10 @@ export const ChatReadsLive = Layer.effect(
           )
         );
         return opened
+          .map(({ account, ...workspace }) => ({
+            account,
+            workspace: workspaceFromRow(workspace),
+          }))
           .toSorted((left, right) =>
             left.workspace.name.localeCompare(right.workspace.name)
           )
@@ -441,7 +445,13 @@ export const ChatReadsLive = Layer.effect(
     const sidebar = (session: Session, workspaceId: ChatWorkspaceId) =>
       forViewer("sidebar")(
         () => viewerIn(db, session, workspaceId),
-        async (viewer, keys) => {
+        async (viewer) => {
+          const [workspace] = await sealed.open(ChatWorkspaces, [
+            viewer.workspace,
+          ]);
+          if (workspace === undefined) {
+            return Option.none<SidebarPage>();
+          }
           const targets = await mentionTargetsFor(db, viewer);
           const rows = await db
             .select({
@@ -463,23 +473,30 @@ export const ChatReadsLive = Layer.effect(
               )
             )
             .orderBy(sql`${chatConversation.latestMessageAt} desc nulls last`);
+          const opened = await sealed.open(
+            ChatConversations,
+            rows.map(({ conversation, ...membership }) => ({
+              ...conversation,
+              membership,
+            }))
+          );
           const conversations = await titleGroups(
             db,
-            keys,
+            sealed,
             viewer.memberId,
-            rows.map((row) => conversationFromRow(keys, row.conversation))
+            opened.map(conversationFromRow)
           );
           const members = await loadMembers(
             db,
-            keys,
+            sealed,
             workspaceId,
             conversations.flatMap((conversation) =>
               conversation.dmMemberId === null ? [] : [conversation.dmMemberId]
             )
           );
           return Option.some<SidebarPage>({
-            workspace: workspaceFromRow(keys, viewer.workspace),
-            rows: rows.flatMap((row, index) => {
+            workspace: workspaceFromRow(workspace),
+            rows: opened.flatMap(({ membership }, index) => {
               const conversation = conversations[index];
               if (conversation === undefined) {
                 return [];
@@ -489,15 +506,15 @@ export const ChatReadsLive = Layer.effect(
               return [
                 {
                   conversation,
-                  unread: row.unread,
-                  mentions: direct ? row.unread : row.mentioned,
-                  muted: row.muted,
-                  closed: row.closed,
+                  unread: membership.unread,
+                  mentions: direct ? membership.unread : membership.mentioned,
+                  muted: membership.muted,
+                  closed: membership.closed,
                 },
               ];
             }),
             members,
-            orgs: await workspaceOrgs(db, keys, workspaceId),
+            orgs: await workspaceOrgs(db, sealed, workspaceId),
           });
         }
       );
@@ -509,26 +526,30 @@ export const ChatReadsLive = Layer.effect(
     ) =>
       forViewer("messages")(
         () => viewerOf(db, session, conversationId),
-        async (viewer, keys) => {
+        async (viewer) => {
+          const [opened] = await conversationsOf([viewer.conversation]);
+          if (opened === undefined) {
+            return Option.none<MessagePage>();
+          }
           const page = await streamPage(db, viewer, cursor);
           const hydrated = await hydrateMessages(
             db,
-            keys,
+            sealed,
             viewer.accountId,
             page.rows
           );
           const conversation = await titleGroup(
             db,
-            keys,
+            sealed,
             viewer.memberId,
-            conversationFromRow(keys, viewer.conversation)
+            opened
           );
           return Option.some<MessagePage>({
             conversation,
             messages: hydrated,
             members: await membersOf(
               db,
-              keys,
+              sealed,
               conversation.workspaceId,
               hydrated,
               [
@@ -552,7 +573,6 @@ export const ChatReadsLive = Layer.effect(
       );
 
     const threadPage = async (
-      keys: ScopeKeys,
       accountId: ChatAccountId,
       workspaceId: ChatWorkspaceId,
       root: MessageRow,
@@ -560,17 +580,17 @@ export const ChatReadsLive = Layer.effect(
     ) => {
       const [hydratedRoot, ...hydratedReplies] = await hydrateMessages(
         db,
-        keys,
+        sealed,
         accountId,
         [root, ...replyRows]
       );
-      if (hydratedRoot === undefined) {
+      if (hydratedRoot?.id !== root.externalId) {
         return;
       }
       return {
         root: hydratedRoot,
         replies: hydratedReplies,
-        members: await membersOf(db, keys, workspaceId, [
+        members: await membersOf(db, sealed, workspaceId, [
           hydratedRoot,
           ...hydratedReplies,
         ]),
@@ -584,13 +604,12 @@ export const ChatReadsLive = Layer.effect(
     ) =>
       forViewer("replies")(
         () => viewerOf(db, session, conversationId),
-        async (viewer, keys) => {
+        async (viewer) => {
           const root = await anchorRow(db, conversationId, rootId);
           if (root === undefined) {
             return Option.none<ThreadPage>();
           }
           const page = await threadPage(
-            keys,
             viewer.accountId,
             toWorkspaceId(viewer.workspace.id),
             root,
@@ -607,7 +626,7 @@ export const ChatReadsLive = Layer.effect(
     ) =>
       forViewer("activity")(
         () => viewerIn(db, session, workspaceId),
-        async (viewer, keys) => {
+        async (viewer) => {
           const hits = await activityHits(
             db,
             viewer,
@@ -616,9 +635,12 @@ export const ChatReadsLive = Layer.effect(
           );
           const hydrated = await hydrateMessages(
             db,
-            keys,
+            sealed,
             viewer.accountId,
             hits.map((entry) => entry.row)
+          );
+          const byKey = new Map(
+            hydrated.map((item) => [keyOf(item.conversationId, item.id), item])
           );
           const conversationIds = [
             ...new Set(hits.map((entry) => entry.row.conversationId)),
@@ -631,8 +653,10 @@ export const ChatReadsLive = Layer.effect(
                   .from(chatConversation)
                   .where(inArray(chatConversation.id, conversationIds));
           return Option.some<ActivityPage>({
-            items: hits.flatMap((entry, index) => {
-              const message = hydrated[index];
+            items: hits.flatMap((entry) => {
+              const message = byKey.get(
+                keyOf(entry.row.conversationId, entry.row.externalId)
+              );
               return message === undefined
                 ? []
                 : [
@@ -647,13 +671,13 @@ export const ChatReadsLive = Layer.effect(
             }),
             conversations: await titleGroups(
               db,
-              keys,
+              sealed,
               viewer.memberId,
-              conversations.map((row) => conversationFromRow(keys, row))
+              await conversationsOf(conversations)
             ),
             members: await membersOf(
               db,
-              keys,
+              sealed,
               workspaceId,
               hydrated,
               hits.flatMap((entry) =>
@@ -667,7 +691,7 @@ export const ChatReadsLive = Layer.effect(
     const threads = (session: Session, workspaceId: ChatWorkspaceId) =>
       forViewer("threads")(
         () => viewerIn(db, session, workspaceId),
-        async (viewer, keys) => {
+        async (viewer) => {
           const roots = await db
             .select({ message: chatMessage, conversation: chatConversation })
             .from(chatThreadState)
@@ -700,7 +724,6 @@ export const ChatReadsLive = Layer.effect(
                 root.message.externalId
               );
               return threadPage(
-                keys,
                 viewer.accountId,
                 workspaceId,
                 root.message,
@@ -709,16 +732,15 @@ export const ChatReadsLive = Layer.effect(
             })
           );
           const conversations = new Map(
-            roots.map((root) => [
-              root.conversation.id,
-              conversationFromRow(keys, root.conversation),
-            ])
+            (await conversationsOf(roots.map((root) => root.conversation))).map(
+              (conversation) => [conversation.id, conversation]
+            )
           );
           return Option.some<ThreadsPage>({
             threads: pages.flatMap((page) =>
               page === undefined ? [] : [page]
             ),
-            conversations: await titleGroups(db, keys, viewer.memberId, [
+            conversations: await titleGroups(db, sealed, viewer.memberId, [
               ...conversations.values(),
             ]),
           });
@@ -746,10 +768,8 @@ export const ChatReadsLive = Layer.effect(
     const conversation = (session: Session, conversationId: ConversationId) =>
       forViewer("conversation")(
         () => viewerOf(db, session, conversationId),
-        async (viewer, keys) =>
-          Option.some<ConversationDetail>(
-            await conversationDetail(db, keys, viewer)
-          )
+        async (viewer) =>
+          Option.fromNullable(await conversationDetail(db, sealed, viewer))
       );
 
     const member = (
@@ -759,8 +779,8 @@ export const ChatReadsLive = Layer.effect(
     ) =>
       forViewer("member")(
         () => viewerIn(db, session, workspaceId),
-        async (_viewer, keys) => {
-          const found = await findMember(db, keys, workspaceId, memberId);
+        async () => {
+          const found = await findMember(db, sealed, workspaceId, memberId);
           return Option.map(
             Option.fromNullable(found),
             (profile): MemberProfile => ({ member: profile, presence: null })
@@ -781,11 +801,10 @@ export const ChatReadsLive = Layer.effect(
         if (viewer === undefined) {
           return Option.none<readonly Member[]>();
         }
-        const keys = yield* keyring.one(workspaceId);
         const names = yield* memberNames.of(workspaceId);
         return Option.some(
           yield* Effect.promise(() =>
-            searchMembers(db, keys, workspaceId, names, query, limit)
+            searchMembers(db, sealed, workspaceId, names, query, limit)
           )
         );
       }).pipe(Effect.withSpan("ChatReads.members"));
@@ -797,8 +816,8 @@ export const ChatReadsLive = Layer.effect(
     ) =>
       forViewer("file")(
         () => viewerIn(db, session, workspaceId),
-        async (viewer, keys) =>
-          Option.fromNullable(await visibleFile(db, keys, viewer, fileId))
+        async (viewer) =>
+          Option.fromNullable(await visibleFile(db, sealed, viewer, fileId))
       );
 
     return {

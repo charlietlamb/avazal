@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { parseSearchQuery } from "@avazal/crypto/search-query";
+import { parseSearchQuery } from "@avazal/schema/search-query";
 import { rankByRelevance } from "./search-rank";
 
 const DAY = 24 * 60 * 60 * 1000;

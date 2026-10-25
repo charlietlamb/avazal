@@ -25,7 +25,8 @@
     "./rate-budgets": "./src/repositories/rate-budgets.ts",
     "./realtime": "./src/services/realtime.ts",
     "./search-plan": "./src/domain/search-plan.ts",
-    "./chat-surface-reads": "./src/repositories/surfaces.ts"
+    "./chat-surface-reads": "./src/repositories/surfaces.ts",
+    "./sealed-tables": "./src/repositories/sealed-tables.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",

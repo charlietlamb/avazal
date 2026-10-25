@@ -1,5 +1,3 @@
-import { lookupMatch } from "@avazal/crypto/blind-sql";
-import type { ScopeKeys } from "@avazal/crypto/scope-keys";
 import type { Database } from "@avazal/db/client";
 import {
   mailMessage,
@@ -9,7 +7,7 @@ import {
 import type { MailAccountId } from "@avazal/mail/account";
 import { appendEvents, lockAccount } from "@avazal/mail/event-log";
 import { LabelOverrideMode, SmartLabelId } from "@avazal/schema/mail-ai";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, type SQL, sql } from "drizzle-orm";
 import { Schema } from "effect";
 import type { LabelOverrides } from "../domain/label-questions";
 import { classifiedEvent } from "./label-assignments";
@@ -59,15 +57,15 @@ export interface SenderLabelWrite extends SenderLabel {
 
 const RELABEL_LIMIT = 500;
 
-const senderMessages = (keys: ScopeKeys, write: SenderLabel) =>
+const senderMessages = (fromSender: SQL, write: SenderLabel) =>
   sql`SELECT ${mailMessage.id} FROM ${mailMessage}
     WHERE ${mailMessage.accountId} = ${write.accountId}
       AND ${isInbound(mailMessage.providerLabels)}
-      AND ${lookupMatch(keys, mailMessage.fromLookup, write.senderEmail)}`;
+      AND ${fromSender}`;
 
 export const writeSenderLabel = (
   db: Db,
-  keys: ScopeKeys,
+  fromSender: SQL,
   write: SenderLabelWrite
 ) =>
   db.transaction(async (tx) => {
@@ -97,7 +95,7 @@ export const writeSenderLabel = (
             .insert(smartLabelAssignment)
             .select(
               sql`SELECT m.id, ${write.labelId}, ${write.organizationId}, ${ALWAYS_PROBABILITY}, ${write.now.toISOString()}::timestamptz
-                FROM (${senderMessages(keys, write)}) m`
+                FROM (${senderMessages(fromSender, write)}) m`
             )
             .onConflictDoNothing()
             .returning({ messageId: smartLabelAssignment.messageId })
@@ -106,7 +104,7 @@ export const writeSenderLabel = (
             .where(
               and(
                 eq(smartLabelAssignment.labelId, write.labelId),
-                sql`${smartLabelAssignment.messageId} IN (${senderMessages(keys, write)})`
+                sql`${smartLabelAssignment.messageId} IN (${senderMessages(fromSender, write)})`
               )
             )
             .returning({ messageId: smartLabelAssignment.messageId });
@@ -121,7 +119,7 @@ export const writeSenderLabel = (
     return changed.length;
   });
 
-export const clearSenderLabel = (db: Db, keys: ScopeKeys, clear: SenderLabel) =>
+export const clearSenderLabel = (db: Db, fromSender: SQL, clear: SenderLabel) =>
   db.transaction(async (tx) => {
     await tx
       .delete(smartLabelOverride)
@@ -133,7 +131,7 @@ export const clearSenderLabel = (db: Db, keys: ScopeKeys, clear: SenderLabel) =>
         )
       );
     const rows = await tx.execute<{ id: string }>(
-      sql`${senderMessages(keys, clear)} ORDER BY ${mailMessage.internalDate} DESC LIMIT ${RELABEL_LIMIT}`
+      sql`${senderMessages(fromSender, clear)} ORDER BY ${mailMessage.internalDate} DESC LIMIT ${RELABEL_LIMIT}`
     );
     return rows.rows.map((row) => row.id);
   });

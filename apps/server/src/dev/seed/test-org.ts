@@ -2,8 +2,6 @@ import { AiStore } from "@avazal/ai/ai-store";
 import { ComposeStore } from "@avazal/ai/compose-store";
 import { DraftStore } from "@avazal/ai/draft-store";
 import { LabelStore } from "@avazal/ai/label-store";
-import { Keyring } from "@avazal/crypto/keyring";
-import { mailScope } from "@avazal/crypto/scope";
 import { Database } from "@avazal/db/client";
 import {
   aiSettings,
@@ -23,7 +21,6 @@ import {
   SANDBOX_CURSOR,
   SANDBOX_PROVIDER_ID,
 } from "@avazal/mail/sandbox-provider";
-import { bodyCells } from "@avazal/mail/sealed-rows";
 import type { Session } from "@avazal/schema/mail";
 import { ComposeDraftId } from "@avazal/schema/mail-ai";
 import { Recipient } from "@avazal/schema/recipient";
@@ -244,32 +241,20 @@ const seededOwner = Effect.gen(function* () {
 const opensUnderCurrentKeys = (owner: Session) =>
   Effect.gen(function* () {
     const db = yield* Database;
-    const keyring = yield* Keyring;
-    const [body] = yield* query(() =>
+    const [sealed] = yield* query(() =>
       db
-        .select({
-          messageId: mailMessageBody.messageId,
-          accountId: mailMessage.accountId,
-          sealedText: mailMessageBody.sealedText,
-        })
+        .select({ threadId: mailMessage.threadId })
         .from(mailMessageBody)
         .innerJoin(mailMessage, eq(mailMessage.id, mailMessageBody.messageId))
         .where(eq(mailMessageBody.organizationId, owner.organizationId))
         .limit(1)
     );
-    if (body === undefined) {
+    if (sealed === undefined) {
       return true;
     }
-    return yield* keyring.forScope(mailScope(body.accountId)).pipe(
-      Effect.flatMap((keys) =>
-        Effect.try(() =>
-          bodyCells.openSome(keys, body.messageId, {
-            sealedText: body.sealedText,
-          })
-        )
-      ),
+    return yield* (yield* AiStore).threadMessages(sealed.threadId).pipe(
       Effect.as(true),
-      Effect.catchAll(() =>
+      Effect.catchAllDefect(() =>
         Effect.logWarning(
           "test org was sealed under keys this KMS cannot open, reseeding"
         ).pipe(Effect.as(false))

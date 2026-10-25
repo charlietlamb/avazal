@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import { matchesQuery, parseSearchQuery } from "@avazal/schema/search-query";
+import { normalise } from "@avazal/schema/search-text";
 import { Effect } from "effect";
 import {
   indexTerms,
@@ -8,10 +10,8 @@ import {
 } from "../src/blind-index";
 import { Keyring } from "../src/keyring";
 import { CryptoMemoryLive } from "../src/layers";
-import { normalise } from "../src/normalise";
 import { chatScope } from "../src/scope";
 import type { ScopeKeys } from "../src/scope-keys";
-import { matchesQuery, parseSearchQuery } from "../src/search-query";
 
 const withKeys = <A>(body: (keys: ScopeKeys, other: ScopeKeys) => A) =>
   Effect.runPromise(

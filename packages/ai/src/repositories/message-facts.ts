@@ -1,4 +1,4 @@
-import type { ScopeKeys } from "@avazal/crypto/scope-keys";
+import type { SealedTablesShape } from "@avazal/crypto/sealed-tables";
 import type { Database } from "@avazal/db/client";
 import {
   contact,
@@ -9,13 +9,13 @@ import {
   user,
 } from "@avazal/db/schema";
 import {
-  bodyCells,
+  MailBodies,
+  MailMessages,
   type MessageHeaders,
-  messageCells,
-  messageRowId,
   type StoredFile,
-} from "@avazal/mail/sealed-rows";
+} from "@avazal/mail/sealed-tables";
 import { and, asc, eq } from "drizzle-orm";
+import { Effect } from "effect";
 import { notDraft } from "./provider-labels";
 
 type Db = typeof Database.Service;
@@ -45,27 +45,26 @@ export interface StoredFacts {
   readonly threadId: string;
 }
 
-const messageColumns = {
-  id: mailMessage.id,
-  accountId: mailMessage.accountId,
-  providerMessageId: mailMessage.providerMessageId,
-  fromAddress: mailMessage.fromAddress,
-  toAddress: mailMessage.toAddress,
-  ccAddress: mailMessage.ccAddress,
-  subject: mailMessage.subject,
-  snippet: mailMessage.snippet,
-  headers: mailMessage.headers,
-  providerLabels: mailMessage.providerLabels,
-  internalDate: mailMessage.internalDate,
-  deliveryReport: mailMessage.deliveryReport,
-  sealedText: mailMessageBody.sealedText,
-  sealedHtml: mailMessageBody.sealedHtml,
-  attachments: mailMessageBody.attachments,
-};
-
-export const threadMessageRows = (db: Db, threadId: string) =>
+const threadMessageRows = (db: Db, threadId: string) =>
   db
-    .select(messageColumns)
+    .select({
+      id: mailMessage.id,
+      accountId: mailMessage.accountId,
+      providerMessageId: mailMessage.providerMessageId,
+      fromAddress: mailMessage.fromAddress,
+      toAddress: mailMessage.toAddress,
+      ccAddress: mailMessage.ccAddress,
+      subject: mailMessage.subject,
+      snippet: mailMessage.snippet,
+      headers: mailMessage.headers,
+      providerLabels: mailMessage.providerLabels,
+      internalDate: mailMessage.internalDate,
+      deliveryReport: mailMessage.deliveryReport,
+      messageId: mailMessageBody.messageId,
+      sealedText: mailMessageBody.sealedText,
+      sealedHtml: mailMessageBody.sealedHtml,
+      attachments: mailMessageBody.attachments,
+    })
     .from(mailMessage)
     .leftJoin(mailMessageBody, eq(mailMessageBody.messageId, mailMessage.id))
     .where(
@@ -76,82 +75,76 @@ export const threadMessageRows = (db: Db, threadId: string) =>
     )
     .orderBy(asc(mailMessage.internalDate), asc(mailMessage.id));
 
-export type StoredMessageRow = Awaited<
-  ReturnType<typeof threadMessageRows>
->[number];
-
-const openBody = (
-  keys: ScopeKeys,
-  row: StoredMessageRow
-): Pick<StoredMessage, "attachments" | "html" | "text"> => {
-  if (row.sealedText === null || row.attachments === null) {
-    return { text: null, html: null, attachments: [] };
-  }
-  const body = bodyCells.open(keys, row.id, {
-    sealedText: row.sealedText,
-    sealedHtml: row.sealedHtml,
-    attachments: row.attachments,
-  });
-  return {
-    text: body.sealedText,
-    html: body.sealedHtml,
-    attachments: body.attachments,
-  };
-};
-
-export const openStoredMessage = (
-  keys: ScopeKeys,
-  row: StoredMessageRow
-): StoredMessage => ({
-  id: row.id,
-  ...messageCells.open(keys, messageRowId(row), row),
-  providerLabels: row.providerLabels,
-  internalDate: row.internalDate,
-  deliveryReport: row.deliveryReport,
-  ...openBody(keys, row),
-});
-
-export const threadMessages = (db: Db, keys: ScopeKeys, threadId: string) =>
-  threadMessageRows(db, threadId).then((rows) =>
-    rows.map((row) => openStoredMessage(keys, row))
+export const threadMessages = (
+  db: Db,
+  sealed: SealedTablesShape,
+  threadId: string
+): Effect.Effect<StoredMessage[]> =>
+  Effect.promise(() => threadMessageRows(db, threadId)).pipe(
+    Effect.flatMap((rows) => sealed.open(MailMessages, rows)),
+    Effect.flatMap((rows) => sealed.open(MailBodies, rows)),
+    Effect.map((rows) =>
+      rows.map(
+        ({
+          accountId,
+          providerMessageId,
+          messageId,
+          sealedText,
+          sealedHtml,
+          attachments,
+          ...message
+        }) => ({
+          ...message,
+          text: sealedText,
+          html: sealedHtml,
+          attachments: attachments ?? [],
+        })
+      )
+    )
   );
 
-export const storedFacts = async (
+export const storedFacts = (
   db: Db,
-  keys: ScopeKeys,
+  sealed: SealedTablesShape,
   accountId: string,
   messageId: string
-): Promise<StoredFacts | undefined> => {
-  const [row] = await db
-    .select({
-      organizationId: mailMessage.organizationId,
-      threadId: mailMessage.threadId,
-      ownerEmail: mailAccount.email,
-      ownerName: user.name,
-    })
-    .from(mailMessage)
-    .innerJoin(mailAccount, eq(mailAccount.id, mailMessage.accountId))
-    .innerJoin(user, eq(user.id, mailAccount.userId))
-    .where(
-      and(eq(mailMessage.id, messageId), eq(mailMessage.accountId, accountId))
+): Effect.Effect<StoredFacts | undefined> =>
+  Effect.gen(function* () {
+    const [row] = yield* Effect.promise(() =>
+      db
+        .select({
+          organizationId: mailMessage.organizationId,
+          threadId: mailMessage.threadId,
+          ownerEmail: mailAccount.email,
+          ownerName: user.name,
+        })
+        .from(mailMessage)
+        .innerJoin(mailAccount, eq(mailAccount.id, mailMessage.accountId))
+        .innerJoin(user, eq(user.id, mailAccount.userId))
+        .where(
+          and(
+            eq(mailMessage.id, messageId),
+            eq(mailMessage.accountId, accountId)
+          )
+        )
     );
-  if (!row) {
-    return;
-  }
-  const thread = await threadMessages(db, keys, row.threadId);
-  const message = thread.find((candidate) => candidate.id === messageId);
-  if (!message) {
-    return;
-  }
-  return {
-    accountId,
-    organizationId: row.organizationId,
-    threadId: row.threadId,
-    owner: { email: row.ownerEmail ?? "", name: row.ownerName },
-    message,
-    thread,
-  };
-};
+    if (!row) {
+      return;
+    }
+    const thread = yield* threadMessages(db, sealed, row.threadId);
+    const message = thread.find((candidate) => candidate.id === messageId);
+    if (!message) {
+      return;
+    }
+    return {
+      accountId,
+      organizationId: row.organizationId,
+      threadId: row.threadId,
+      owner: { email: row.ownerEmail ?? "", name: row.ownerName },
+      message,
+      thread,
+    };
+  });
 
 export const knownContactThreads = async (
   db: Db,

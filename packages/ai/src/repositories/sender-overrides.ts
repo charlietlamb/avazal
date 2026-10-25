@@ -1,10 +1,8 @@
-import { lookupMatch } from "@avazal/crypto/blind-sql";
-import type { ScopeKeys } from "@avazal/crypto/scope-keys";
 import type { Database } from "@avazal/db/client";
 import { mailAccount, mailMessage, senderOverride } from "@avazal/db/schema";
 import type { Session } from "@avazal/schema/mail";
 import type { SenderOverride } from "@avazal/schema/mail-ai";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, type SQL, sql } from "drizzle-orm";
 import { isInbound } from "./provider-labels";
 
 type Db = typeof Database.Service;
@@ -82,9 +80,8 @@ const OPEN_THREAD_LIMIT = 200;
 
 export const latestInboundFromSender = (
   db: Db,
-  keys: ScopeKeys,
-  accountId: string,
-  senderEmail: string
+  fromSender: SQL,
+  accountId: string
 ) =>
   db
     .execute<{ id: string }>(
@@ -92,7 +89,7 @@ export const latestInboundFromSender = (
       SELECT latest.id FROM mail_threads t
       JOIN LATERAL (
         SELECT ${mailMessage.id} AS id,
-          ${lookupMatch(keys, mailMessage.fromLookup, senderEmail)} AS from_sender
+          ${fromSender} AS from_sender
         FROM ${mailMessage}
         WHERE ${mailMessage.threadId} = t.id AND ${isInbound(mailMessage.providerLabels)}
         ORDER BY ${mailMessage.internalDate} DESC LIMIT 1

@@ -1,9 +1,13 @@
 import { createHmac } from "node:crypto";
+import type { SearchQuery } from "@avazal/schema/search-query";
+import {
+  indexedForm,
+  normalise,
+  normaliseLookup,
+} from "@avazal/schema/search-text";
 import { OpenError, SealError } from "./errors";
 import { type KeyMaterial, liveKey } from "./key-material";
-import { indexedForm, normalise, normaliseLookup } from "./normalise";
 import type { ScopeKeys } from "./scope-keys";
-import type { SearchQuery } from "./search-query";
 import { makeTermCache } from "./term-cache";
 
 const termHashes = makeTermCache<number>();
@@ -47,7 +51,7 @@ const wordTerms = (word: string) => {
   return terms;
 };
 
-export const searchMarker = (
+const searchMarker = (
   material: KeyMaterial,
   onEvicted: () => Error = evicted
 ) => hashTerm(material, KEY_MARKER, onEvicted);

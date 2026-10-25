@@ -1,14 +1,14 @@
-import type { ScopeKeys } from "@avazal/crypto/scope-keys";
-import type { Database } from "@avazal/db/client";
+import { SealedTables } from "@avazal/crypto/sealed-tables";
+import { Database } from "@avazal/db/client";
 import {
   contactInteraction,
   mailAccount,
   mailMessage,
 } from "@avazal/db/schema";
-import { messageCells, messageRowId } from "@avazal/mail/sealed-rows";
+import { MailMessages } from "@avazal/mail/sealed-tables";
 import { parseAddress, parseAddressList } from "@avazal/schema/recipient";
 import { and, asc, eq, gt, inArray, sql } from "drizzle-orm";
-import { Array as Arr } from "effect";
+import { Array as Arr, Effect } from "effect";
 import type { ObservedInteraction } from "../domain/derive-contact";
 import type { ThreadMessage } from "../domain/interaction";
 
@@ -20,7 +20,7 @@ export interface Owner {
   readonly userId: string;
 }
 
-export interface StoredMail extends ThreadMessage {
+interface StoredMail extends ThreadMessage {
   readonly bulk: boolean;
   readonly names: ReadonlyMap<string, string>;
 }
@@ -88,17 +88,17 @@ export const threadPage = async (
   return rows.map((row) => row.threadId);
 };
 
-export const threadMail = async (
+const selectThreadMail = (
   db: Db,
-  keys: ScopeKeys,
   accountId: string,
   threadIds: readonly string[]
-): Promise<readonly StoredMail[]> => {
-  const rows = await db
+) =>
+  db
     .select({
       id: mailMessage.id,
       threadId: mailMessage.threadId,
       at: mailMessage.internalDate,
+      accountId: mailMessage.accountId,
       providerMessageId: mailMessage.providerMessageId,
       fromAddress: mailMessage.fromAddress,
       toAddress: mailMessage.toAddress,
@@ -114,41 +114,53 @@ export const threadMail = async (
       )
     )
     .orderBy(asc(mailMessage.threadId), asc(mailMessage.internalDate));
-  return rows.map((stored) => {
-    const opened = messageCells.openSome(
-      keys,
-      messageRowId({ accountId, providerMessageId: stored.providerMessageId }),
-      {
-        fromAddress: stored.fromAddress,
-        toAddress: stored.toAddress,
-        ccAddress: stored.ccAddress,
-        headers: stored.headers,
-      }
-    );
-    const row = {
-      ...stored,
-      from: opened.fromAddress,
-      to: opened.toAddress,
-      cc: opened.ccAddress,
-      headers: opened.headers,
-    };
-    const parties = [
-      parseAddress(row.from),
-      ...parseAddressList(`${row.to},${row.cc}`),
-    ];
-    return {
-      id: row.id,
-      threadId: row.threadId,
-      at: row.at,
-      from: parseAddress(row.from).email,
-      recipients: parties.slice(1).map((party) => party.email),
-      bulk: row.headers["list-unsubscribe"] !== undefined,
-      names: new Map(
-        parties.flatMap((p) => (p.name ? [[p.email, p.name] as const] : []))
-      ),
-    };
-  });
+
+const toStoredMail = (row: {
+  readonly at: Date;
+  readonly ccAddress: string;
+  readonly fromAddress: string;
+  readonly headers: Readonly<Record<string, string>>;
+  readonly id: string;
+  readonly threadId: string;
+  readonly toAddress: string;
+}): StoredMail => {
+  const parties = [
+    parseAddress(row.fromAddress),
+    ...parseAddressList(`${row.toAddress},${row.ccAddress}`),
+  ];
+  return {
+    id: row.id,
+    threadId: row.threadId,
+    at: row.at,
+    from: parseAddress(row.fromAddress).email,
+    recipients: parties.slice(1).map((party) => party.email),
+    bulk: row.headers["list-unsubscribe"] !== undefined,
+    names: new Map(
+      parties.flatMap((p) => (p.name ? [[p.email, p.name] as const] : []))
+    ),
+  };
 };
+
+export type ThreadMail = (
+  accountId: string,
+  threadIds: readonly string[]
+) => Effect.Effect<readonly StoredMail[]>;
+
+export const threadMail: Effect.Effect<
+  ThreadMail,
+  never,
+  Database | SealedTables
+> = Effect.gen(function* () {
+  const db = yield* Database;
+  const sealed = yield* SealedTables;
+  return (accountId, threadIds) =>
+    threadIds.length === 0
+      ? Effect.succeed([])
+      : Effect.promise(() => selectThreadMail(db, accountId, threadIds)).pipe(
+          Effect.flatMap((rows) => sealed.open(MailMessages, rows)),
+          Effect.map((rows) => rows.map(toStoredMail))
+        );
+});
 
 export const insertInteractions = async (
   db: Db,

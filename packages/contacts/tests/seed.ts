@@ -1,5 +1,4 @@
-import { Keyring } from "@avazal/crypto/keyring";
-import { mailScope } from "@avazal/crypto/scope";
+import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import {
   calendarCalendar,
@@ -11,11 +10,10 @@ import {
   mailThread,
 } from "@avazal/db/schema";
 import {
-  messageRowId,
-  sealMessage,
-  threadCells,
-  threadRowId,
-} from "@avazal/mail/sealed-rows";
+  isAutoSubmitted,
+  MailMessages,
+  MailThreads,
+} from "@avazal/mail/sealed-tables";
 import type { Attendee } from "@avazal/schema/calendar";
 import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
 import { asc, eq } from "drizzle-orm";
@@ -72,61 +70,49 @@ export interface Mail {
 export const seedMail = (box: Mailbox, mails: readonly Mail[]) =>
   Effect.gen(function* () {
     const db = yield* Database;
-    const keys = yield* (yield* Keyring).forScope(mailScope(box.accountId));
-    return yield* Effect.promise(async () => {
-      const threads = [...new Set(mails.map((mail) => mail.thread))];
-      await db
-        .insert(mailThread)
-        .values(
-          threads.map((thread) => ({
-            id: `mthr_${box.accountId}_${thread}`,
-            organizationId: box.organizationId,
-            accountId: box.accountId,
-            providerThreadId: thread,
-            ...threadCells.seal(
-              keys,
-              threadRowId({
-                accountId: box.accountId,
-                providerThreadId: thread,
-              }),
-              { subject: thread, snippet: "" }
-            ),
-            lastMessageAt: NOW,
-          }))
-        )
-        .onConflictDoNothing();
-      await db.insert(mailMessage).values(
-        mails.map((mail) => ({
-          id: `mmsg_${box.accountId}_${mail.id}`,
-          organizationId: box.organizationId,
-          accountId: box.accountId,
-          threadId: `mthr_${box.accountId}_${mail.thread}`,
-          providerMessageId: mail.id,
-          ...sealMessage(
-            keys,
-            messageRowId({
-              accountId: box.accountId,
-              providerMessageId: mail.id,
-            }),
-            {
-              fromAddress: mail.from,
-              toAddress: mail.to,
-              ccAddress: mail.cc ?? "",
-              headers: mail.headers ?? {},
-              subject: mail.thread,
-              snippet: "",
-            }
-          ),
-          providerLabels: [
-            ...(mail.labels ??
-              (mail.from.includes(box.email) ? ["SENT"] : ["INBOX"])),
-          ],
-          internalDate: hoursAgo(mail.hoursAgo),
-          syncedAt: NOW,
-        }))
-      );
-      return mails.map((mail) => `mmsg_${box.accountId}_${mail.id}`);
+    const sealed = yield* SealedTables;
+    const owned = {
+      organizationId: box.organizationId,
+      accountId: box.accountId,
+    };
+    const threads = yield* sealed.seal(
+      MailThreads,
+      [...new Set(mails.map((mail) => mail.thread))].map((thread) => ({
+        ...owned,
+        id: `mthr_${box.accountId}_${thread}`,
+        providerThreadId: thread,
+        subject: thread,
+        snippet: "",
+        lastMessageAt: NOW,
+      }))
+    );
+    const messages = yield* sealed.seal(
+      MailMessages,
+      mails.map((mail) => ({
+        ...owned,
+        id: `mmsg_${box.accountId}_${mail.id}`,
+        threadId: `mthr_${box.accountId}_${mail.thread}`,
+        providerMessageId: mail.id,
+        fromAddress: mail.from,
+        toAddress: mail.to,
+        ccAddress: mail.cc ?? "",
+        headers: mail.headers ?? {},
+        subject: mail.thread,
+        snippet: "",
+        autoSubmitted: isAutoSubmitted(mail.headers ?? {}),
+        providerLabels: [
+          ...(mail.labels ??
+            (mail.from.includes(box.email) ? ["SENT"] : ["INBOX"])),
+        ],
+        internalDate: hoursAgo(mail.hoursAgo),
+        syncedAt: NOW,
+      }))
+    );
+    yield* Effect.promise(async () => {
+      await db.insert(mailThread).values(threads).onConflictDoNothing();
+      await db.insert(mailMessage).values(messages);
     });
+    return messages.map((message) => message.id);
   });
 
 export const contactsOf = (userId: string) =>

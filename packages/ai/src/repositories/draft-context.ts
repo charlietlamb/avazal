@@ -1,5 +1,4 @@
-import type { ScopeKeys } from "@avazal/crypto/scope-keys";
-import type { ScopedKeyring } from "@avazal/crypto/scoped-keyring";
+import type { SealedTablesShape } from "@avazal/crypto/sealed-tables";
 import type { Database } from "@avazal/db/client";
 import {
   aiSettings,
@@ -11,7 +10,7 @@ import {
 } from "@avazal/db/schema";
 import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
 import { latestInbound } from "@avazal/mail/reply";
-import { threadCells, threadRowId } from "@avazal/mail/sealed-rows";
+import { MailThreads } from "@avazal/mail/sealed-tables";
 import type { StoredTimeZones } from "@avazal/scheduling/preferences";
 import type { AiSettings, LiveSend, StoredTab } from "@avazal/schema/mail-ai";
 import { parseAddress } from "@avazal/schema/recipient";
@@ -97,23 +96,20 @@ const threadRow = (db: Db, scope: ThreadScope) =>
       schedulingPreferences,
       eq(schedulingPreferences.userId, mailAccount.userId)
     )
-    .where(scopeFilter(scope))
-    .then(([row]) => row);
+    .where(scopeFilter(scope));
 
-type ThreadRow = NonNullable<Awaited<ReturnType<typeof threadRow>>>;
+type ThreadRow = Awaited<ReturnType<typeof threadRow>>[number];
 
 const loadContext = async (
   db: Db,
-  keys: ScopeKeys,
   scope: ThreadScope,
-  thread: ThreadRow
+  thread: Omit<ThreadRow, "subject"> & { readonly subject: string },
+  stored: readonly StoredMessage[]
 ): Promise<DraftContext> => {
-  const messages = (await threadMessages(db, keys, scope.threadId)).map(
-    (message) => ({
-      ...message,
-      fromOwner: isFromOwner(message),
-    })
-  );
+  const messages = stored.map((message) => ({
+    ...message,
+    fromOwner: isFromOwner(message),
+  }));
   const inbound = latestInbound(messages);
   const draft = await draftForThread(db, scope.threadId);
   return {
@@ -122,9 +118,7 @@ const loadContext = async (
     userId: thread.userId,
     threadId: scope.threadId,
     providerThreadId: thread.providerThreadId,
-    subject: threadCells.openSome(keys, threadRowId(thread), {
-      subject: thread.subject,
-    }).subject,
+    subject: thread.subject,
     timeZones: {
       saved: thread.savedTimeZone,
       signedIn: thread.signedInTimeZone,
@@ -153,14 +147,18 @@ const loadContext = async (
 
 export const draftContext = (
   db: Db,
-  keyring: ScopedKeyring,
+  sealed: SealedTablesShape,
   scope: ThreadScope
 ): Effect.Effect<DraftContext | undefined> =>
   Effect.gen(function* () {
-    const thread = yield* Effect.promise(() => threadRow(db, scope));
+    const [thread] = yield* Effect.promise(() => threadRow(db, scope)).pipe(
+      Effect.flatMap((rows) => sealed.open(MailThreads, rows))
+    );
     if (thread === undefined) {
       return;
     }
-    const keys = yield* keyring.one(thread.accountId);
-    return yield* Effect.promise(() => loadContext(db, keys, scope, thread));
+    const messages = yield* threadMessages(db, sealed, scope.threadId);
+    return yield* Effect.promise(() =>
+      loadContext(db, scope, thread, messages)
+    );
   });

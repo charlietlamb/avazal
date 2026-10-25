@@ -1,4 +1,4 @@
-import type { ScopeKeys } from "@avazal/crypto/scope-keys";
+import type { Opened } from "@avazal/crypto/sealed-tables";
 import type {
   chatConversation,
   chatFile,
@@ -13,28 +13,31 @@ import {
   Workspace,
 } from "@avazal/schema/chat";
 import { ChatProviderId } from "@avazal/schema/chat-ids";
-import {
-  type AppAuthor,
-  ChatFile,
-  MessageFields,
-} from "@avazal/schema/chat-message";
+import { ChatFile, MessageFields } from "@avazal/schema/chat-message";
 import { Schema } from "effect";
 import { CAPABILITIES } from "../domain/capabilities";
-import {
-  conversationCells,
-  fileCells,
-  memberCells,
-  messageCells,
-  messageRowId,
-  workspaceCells,
-  workspaceRowId,
-} from "./sealed-rows";
+import type {
+  ChatConversations,
+  ChatFiles,
+  ChatMembers,
+  ChatMessages,
+  ChatWorkspaces,
+} from "./sealed-tables";
 
 export type ConversationRow = typeof chatConversation.$inferSelect;
-export type MemberRow = typeof chatMember.$inferSelect;
+type MemberRow = typeof chatMember.$inferSelect;
 export type MessageRow = typeof chatMessage.$inferSelect;
-export type FileRow = typeof chatFile.$inferSelect;
+type FileRow = typeof chatFile.$inferSelect;
 export type WorkspaceRow = typeof chatWorkspace.$inferSelect;
+
+type OpenedConversation = Opened<
+  typeof ChatConversations.cells,
+  ConversationRow
+>;
+type OpenedMember = Opened<typeof ChatMembers.cells, MemberRow>;
+export type OpenedMessage = Opened<typeof ChatMessages.cells, MessageRow>;
+type OpenedFile = Opened<typeof ChatFiles.cells, FileRow>;
+type OpenedWorkspace = Opened<typeof ChatWorkspaces.cells, WorkspaceRow>;
 
 const decodeProvider = Schema.decodeUnknownSync(ChatProviderId);
 const validateWorkspace = Schema.validateSync(Workspace);
@@ -44,18 +47,17 @@ const validateFields = Schema.validateSync(MessageFields);
 const validateFile = Schema.validateSync(ChatFile);
 const decodeStatus = Schema.decodeSync(MemberStatus);
 
-export const capabilitiesOf = (row: WorkspaceRow) =>
+export const capabilitiesOf = (row: { readonly provider: string }) =>
   CAPABILITIES[decodeProvider(row.provider)];
 
-export const workspaceFromRow = (
-  keys: ScopeKeys,
-  row: WorkspaceRow
-): Workspace =>
+export const workspaceFromRow = (row: OpenedWorkspace): Workspace =>
   validateWorkspace({
     id: row.id,
     provider: row.provider,
     externalId: row.externalId,
-    ...workspaceCells.open(keys, row.id, row),
+    name: row.name,
+    domain: row.domain,
+    iconUrl: row.iconUrl,
     plan: row.plan,
     status: row.status,
     statusReason: row.statusReason,
@@ -63,37 +65,36 @@ export const workspaceFromRow = (
     ownAppId: row.ownAppId,
   });
 
-export const conversationFromRow = (
-  keys: ScopeKeys,
-  row: ConversationRow
-): Conversation => {
-  const { properties, ...text } = conversationCells.open(
-    keys,
-    workspaceRowId(row),
-    row
-  );
-  return validateConversation({
+export const conversationFromRow = (row: OpenedConversation): Conversation =>
+  validateConversation({
     id: row.id,
     workspaceId: row.workspaceId,
     externalId: row.externalId,
     kind: row.kind,
-    ...text,
+    name: row.name,
+    topic: row.topic,
+    purpose: row.purpose,
     dmMemberId: row.dmMemberExternalId,
     shared: row.shared,
     archived: row.isArchived,
     readOnly: row.isReadOnly,
-    ...properties,
+    ...row.properties,
     latestMessageAt: row.latestMessageAt,
   });
-};
 
-export const memberFromRow = (keys: ScopeKeys, row: MemberRow): Member =>
+export const memberFromRow = (row: OpenedMember): Member =>
   validateMember({
     workspaceId: row.workspaceId,
     externalId: row.externalId,
     orgExternalId: row.orgExternalId,
     kind: row.kind,
-    ...memberCells.open(keys, workspaceRowId(row), row),
+    name: row.name,
+    displayName: row.displayName,
+    title: row.title,
+    email: row.email,
+    avatarUrl: row.avatarUrl,
+    pronouns: row.pronouns,
+    fields: row.fields,
     timeZone: row.timeZone,
     status: row.status === null ? null : decodeStatus(row.status),
     deleted: row.isDeleted,
@@ -101,12 +102,11 @@ export const memberFromRow = (keys: ScopeKeys, row: MemberRow): Member =>
     admin: row.isAdmin,
   });
 
-export const fileFromRow = (keys: ScopeKeys, row: FileRow): ChatFile => {
-  const cells = fileCells.open(keys, workspaceRowId(row), row);
-  return validateFile({
+export const fileFromRow = (row: OpenedFile): ChatFile =>
+  validateFile({
     id: row.externalId,
-    name: cells.name,
-    title: cells.title,
+    name: row.name,
+    title: row.title,
     mimeType: row.mimeType,
     fileType: row.fileType,
     mode: row.mode,
@@ -118,11 +118,10 @@ export const fileFromRow = (keys: ScopeKeys, row: FileRow): ChatFile => {
     access: row.access,
     deletedAt: row.deletedAt,
   });
-};
 
-const authorOf = (row: MessageRow, appProfile: AppAuthor | null) => {
-  if (appProfile !== null) {
-    return { _tag: "App" as const, ...appProfile };
+const authorOf = (row: OpenedMessage) => {
+  if (row.appProfile !== null) {
+    return { _tag: "App" as const, ...row.appProfile };
   }
   if (row.authorExternalId === null) {
     return { _tag: "Unknown" as const };
@@ -130,19 +129,15 @@ const authorOf = (row: MessageRow, appProfile: AppAuthor | null) => {
   return { _tag: "Member" as const, memberId: row.authorExternalId };
 };
 
-export const messageFieldsFromRow = (
-  keys: ScopeKeys,
-  row: MessageRow
-): MessageFields => {
-  const cells = messageCells.open(keys, messageRowId(row), row);
-  return validateFields({
+export const messageFieldsFromRow = (row: OpenedMessage): MessageFields =>
+  validateFields({
     id: row.externalId,
     sentAt: row.sentAt,
-    author: authorOf(row, cells.appProfile),
+    author: authorOf(row),
     kind: row.kind,
-    system: cells.system,
-    content: cells.content,
-    attachments: cells.attachments,
+    system: row.system,
+    content: row.content,
+    attachments: row.attachments,
     thread:
       row.threadRootId === null
         ? null
@@ -157,4 +152,3 @@ export const messageFieldsFromRow = (
     editedAt: row.editedAt,
     restricted: row.restricted,
   });
-};

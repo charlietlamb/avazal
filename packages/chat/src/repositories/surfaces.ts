@@ -1,6 +1,4 @@
-import { chatScope } from "@avazal/crypto/scope";
-import type { ScopeKeys } from "@avazal/crypto/scope-keys";
-import { scopedKeyring } from "@avazal/crypto/scoped-keyring";
+import { sealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
 import { Database } from "@avazal/db/client";
 import {
   chatConversation,
@@ -30,9 +28,10 @@ import type {
 import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Schema } from "effect";
 import { fileKind } from "../domain/file-kind";
-import { fileMatch, fileTextQuery, matchesFile } from "./file-text";
+import { fileTextQuery } from "./file-text";
 import { hydrateMessages, loadMembers, membersOf } from "./hydrate";
-import { fileFromRow, type MessageRow, messageFieldsFromRow } from "./rows";
+import { fileFromRow, type MessageRow, type OpenedMessage } from "./rows";
+import { ChatFiles, ChatMessages } from "./sealed-tables";
 import type { Db } from "./tx";
 import type { Viewer } from "./viewer";
 
@@ -106,18 +105,14 @@ type Huddle = Extract<SystemEvent, { readonly _tag: "huddle" }>;
 const notesOf = (fileId: string | undefined) =>
   fileId === undefined ? null : toExternalId(fileId);
 
-const huddleOf = (keys: ScopeKeys, row: MessageRow): Huddle | null => {
-  const system = messageFieldsFromRow(keys, row).system;
-  return system?._tag === "huddle" ? system : null;
-};
+const huddleOf = (row: OpenedMessage): Huddle | null =>
+  row.system?._tag === "huddle" ? row.system : null;
 
-interface HuddleRow {
-  readonly externalId: string;
-  readonly message: MessageRow;
+interface HuddleRow extends OpenedMessage {
+  readonly conversationExternalId: string;
 }
 
 const partitionHuddles = (
-  keys: ScopeKeys,
   rows: readonly HuddleRow[],
   notes: ReadonlyMap<string, string>,
   now: number,
@@ -125,8 +120,8 @@ const partitionHuddles = (
 ) => {
   const live: HuddleEntry[] = [];
   const recent: HuddleEntry[] = [];
-  for (const { message, externalId } of rows) {
-    const huddle = huddleOf(keys, message);
+  for (const message of rows) {
+    const huddle = huddleOf(message);
     if (huddle === null) {
       continue;
     }
@@ -143,7 +138,7 @@ const partitionHuddles = (
         notes.get(`${message.conversationId}:${message.externalId}`)
       ),
       replyCount: message.replyCount,
-      join: isLive ? join(externalId) : null,
+      join: isLive ? join(message.conversationExternalId) : null,
     };
     if (isLive) {
       live.push(entry);
@@ -154,7 +149,10 @@ const partitionHuddles = (
   return { live, recent };
 };
 
-const loadNotes = async (db: Db, rows: readonly MessageRow[]) => {
+const loadNotes = async (
+  db: Db,
+  rows: readonly { conversationId: string; externalId: string }[]
+) => {
   if (rows.length === 0) {
     return new Map<string, string>();
   }
@@ -191,31 +189,33 @@ export const ChatSurfaceReadsLive = Layer.effect(
   ChatSurfaceReads,
   Effect.gen(function* () {
     const db = yield* Database;
-    const keyring = yield* scopedKeyring(chatScope);
+    const sealed = yield* sealedTablesAsync;
 
     const traced =
       (name: string) =>
-      <A>(viewer: Viewer, run: (keys: ScopeKeys) => Promise<A>) =>
-        keyring.one(viewer.workspace.id).pipe(
-          Effect.flatMap((keys) => Effect.promise(() => run(keys))),
-          Effect.withSpan(`ChatSurfaceReads.${name}`)
-        );
+      <A>(run: () => Promise<A>) =>
+        Effect.promise(run).pipe(Effect.withSpan(`ChatSurfaceReads.${name}`));
 
-    const messageList = async (
-      keys: ScopeKeys,
-      viewer: Viewer,
-      rows: readonly MessageRow[]
-    ) => {
-      const messages = await hydrateMessages(db, keys, viewer.accountId, rows);
+    const messageList = async (viewer: Viewer, rows: readonly MessageRow[]) => {
+      const messages = await hydrateMessages(
+        db,
+        sealed,
+        viewer.accountId,
+        rows
+      );
       return {
         messages,
-        members: await membersOf(db, keys, workspaceOf(viewer), messages),
+        members: await membersOf(db, sealed, workspaceOf(viewer), messages),
       };
     };
 
     const files: ChatSurfaceReadsShape["files"] = (viewer, query) =>
-      traced("files")(viewer, async (keys) => {
+      traced("files")(async () => {
         const text = fileTextQuery(query.query ?? "");
+        const match =
+          text === null
+            ? undefined
+            : await sealed.match(ChatFiles, viewer.workspace.id, text);
         const rows = await db
           .selectDistinctOn([chatFile.externalId], {
             file: chatFile,
@@ -252,22 +252,26 @@ export const ChatSurfaceReadsLive = Layer.effect(
               query.conversationId === undefined
                 ? undefined
                 : eq(chatMessageFile.conversationId, query.conversationId),
-              text === null ? undefined : fileMatch(keys, text)
+              match
             )
           )
           .orderBy(asc(chatFile.externalId), desc(chatMessage.sentAt));
-        const entries = rows
-          .filter((row) => text === null || matchesFile(keys, row.file, text))
-          .map((row): FileEntry => {
-            const file = fileFromRow(keys, row.file);
+        const opened = await sealed.open(
+          ChatFiles,
+          rows.map(({ file, ...shared }) => ({ ...file, shared }))
+        );
+        const entries = opened
+          .filter((row) => text === null || ChatFiles.matches(row, text))
+          .map(({ shared, ...row }): FileEntry => {
+            const file = fileFromRow(row);
             return {
               file,
               kind: fileKind(file),
-              conversationId: toConversationId(row.conversationId),
-              messageId: toExternalId(row.messageId),
+              conversationId: toConversationId(shared.conversationId),
+              messageId: toExternalId(shared.messageId),
               sharedBy:
-                row.sharedBy === null ? null : toExternalId(row.sharedBy),
-              sharedAt: row.sharedAt,
+                shared.sharedBy === null ? null : toExternalId(shared.sharedBy),
+              sharedAt: shared.sharedAt,
             };
           })
           .filter((entry) => query.kind === "all" || entry.kind === query.kind)
@@ -277,7 +281,7 @@ export const ChatSurfaceReadsLive = Layer.effect(
           files: entries,
           members: await loadMembers(
             db,
-            keys,
+            sealed,
             workspaceOf(viewer),
             entries.flatMap((entry) => entry.sharedBy ?? [])
           ),
@@ -286,7 +290,7 @@ export const ChatSurfaceReadsLive = Layer.effect(
 
     const huddles: ChatSurfaceReadsShape["huddles"] = (viewer, join) =>
       Effect.flatMap(Clock.currentTimeMillis, (now) =>
-        traced("huddles")(viewer, async (keys) => {
+        traced("huddles")(async () => {
           const rows = await db
             .select({
               message: chatMessage,
@@ -311,23 +315,21 @@ export const ChatSurfaceReadsLive = Layer.effect(
             )
             .orderBy(desc(chatMessage.sentAt), desc(chatMessage.externalId))
             .limit(HUDDLES_CAP);
-          const notes = await loadNotes(
-            db,
-            rows.map((row) => row.message)
+          const opened = await sealed.open(
+            ChatMessages,
+            rows.map((row) => ({
+              ...row.message,
+              conversationExternalId: row.externalId,
+            }))
           );
-          const { live, recent } = partitionHuddles(
-            keys,
-            rows,
-            notes,
-            now,
-            join
-          );
+          const notes = await loadNotes(db, opened);
+          const { live, recent } = partitionHuddles(opened, notes, now, join);
           return {
             live,
             recent,
             members: await loadMembers(
               db,
-              keys,
+              sealed,
               workspaceOf(viewer),
               [...live, ...recent].flatMap((entry) => entry.memberIds)
             ),
@@ -336,7 +338,7 @@ export const ChatSurfaceReadsLive = Layer.effect(
       );
 
     const sent: ChatSurfaceReadsShape["sent"] = (viewer) =>
-      traced("sent")(viewer, async (keys) => {
+      traced("sent")(async () => {
         const rows = await db
           .select({ message: chatMessage })
           .from(chatMessage)
@@ -356,14 +358,13 @@ export const ChatSurfaceReadsLive = Layer.effect(
           .orderBy(desc(chatMessage.sentAt), desc(chatMessage.externalId))
           .limit(SENT_CAP);
         return messageList(
-          keys,
           viewer,
           rows.map((row) => row.message)
         );
       });
 
     const pinned: ChatSurfaceReadsShape["pinned"] = (viewer, conversationId) =>
-      traced("pinned")(viewer, async (keys) => {
+      traced("pinned")(async () => {
         const rows = await db
           .select()
           .from(chatMessage)
@@ -375,12 +376,12 @@ export const ChatSurfaceReadsLive = Layer.effect(
             )
           )
           .orderBy(desc(chatMessage.sentAt), desc(chatMessage.externalId));
-        return messageList(keys, viewer, rows);
+        return messageList(viewer, rows);
       });
 
     const members: ChatSurfaceReadsShape["members"] = (viewer, memberIds) =>
-      traced("members")(viewer, (keys) =>
-        loadMembers(db, keys, workspaceOf(viewer), memberIds)
+      traced("members")(() =>
+        loadMembers(db, sealed, workspaceOf(viewer), memberIds)
       );
 
     return ChatSurfaceReads.of({ files, huddles, members, pinned, sent });

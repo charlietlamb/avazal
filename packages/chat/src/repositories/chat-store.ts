@@ -1,5 +1,4 @@
-import { chatScope } from "@avazal/crypto/scope";
-import { scopedKeyring } from "@avazal/crypto/scoped-keyring";
+import { sealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
 import { Database } from "@avazal/db/client";
 import { chatWorkspace } from "@avazal/db/schema";
 import { makeBrandedId } from "@avazal/ids";
@@ -112,7 +111,7 @@ export const ChatStoreLive = Layer.effect(
   ChatStore,
   Effect.gen(function* () {
     const db = yield* Database;
-    const keyring = yield* scopedKeyring(chatScope);
+    const sealed = yield* sealedTablesAsync;
     const memberNames = yield* MemberNames;
 
     const apply = (
@@ -121,7 +120,6 @@ export const ChatStoreLive = Layer.effect(
     ) =>
       Effect.gen(function* () {
         const now = new Date(yield* Clock.currentTimeMillis);
-        const keys = yield* keyring.one(workspaceId);
         const minted = yield* Effect.forEach(
           changes.filter((change) => change._tag === "ConversationUpserted"),
           () => makeBrandedId(ConversationId, "chcv")
@@ -142,7 +140,7 @@ export const ChatStoreLive = Layer.effect(
               workspaceId,
               organizationId: workspace.organizationId,
               now,
-              keys,
+              sealed,
               conversations: await loadConversations(tx, workspaceId, changes),
               accountsByMember: await loadAccountsByMember(tx, workspaceId),
               mintConversationId: () => {

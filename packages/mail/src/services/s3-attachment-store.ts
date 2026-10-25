@@ -10,6 +10,7 @@ import {
 } from "@aws-sdk/client-s3";
 import { Config, Effect, Layer, Option } from "effect";
 import { AttachmentMissing } from "../domain/attachment";
+import { sealedStorage } from "../repositories/sealed-objects";
 import {
   AttachmentStore,
   makeAttachmentStore,
@@ -67,7 +68,7 @@ const s3Backend = (client: S3Client, bucket: string): ObjectBackend => ({
         new PutObjectCommand({
           Bucket: bucket,
           Key: key,
-          Body: object.sealed,
+          Body: object.bytes,
           ContentType: object.contentType,
           Metadata: { [PLAIN_SIZE]: String(object.size) },
         })
@@ -80,7 +81,7 @@ const s3Backend = (client: S3Client, bucket: string): ObjectBackend => ({
 });
 
 export const s3AttachmentStore = (client: S3Client, bucket: string) =>
-  makeAttachmentStore(s3Backend(client, bucket));
+  Effect.map(sealedStorage(s3Backend(client, bucket)), makeAttachmentStore);
 
 export const AttachmentStoreLive = Layer.scoped(
   AttachmentStore,

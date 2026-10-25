@@ -9,7 +9,10 @@ import { DataKeyStoreLive } from "../src/data-key-store-live";
 import { FLUSH_SEALS_AT, Keyring, KeyringLive } from "../src/keyring";
 import { MemoryKeyProviderLive } from "../src/memory-key-provider";
 import { orgScope } from "../src/scope";
-import { sealedText } from "../src/sealed-column";
+import { openBytes, sealBytes } from "../src/scope-keys";
+
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
 
 const processKeyring = KeyringLive.pipe(Layer.provide(DataKeyStoreLive));
 
@@ -54,9 +57,9 @@ it.live(Live)("data keys in Postgres", (it) => {
         const scope = orgScope("org_life");
         const keyring = yield* Keyring;
         const first = yield* keyring.forScope(scope);
-        const sealed = sealedText.seal(first, "t:c:1", "kept");
+        const sealed = sealBytes(first, "t:c:1", encoder.encode("kept"));
         const rotated = yield* keyring.rotate(scope);
-        const reopened = sealedText.open(rotated, "t:c:1", sealed);
+        const reopened = decoder.decode(openBytes(rotated, "t:c:1", sealed));
         const destroyed = yield* keyring.destroy(scope);
         const rows = yield* Effect.flatMap(Database, (db) =>
           Effect.promise(() =>

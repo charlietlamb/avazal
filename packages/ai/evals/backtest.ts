@@ -1,16 +1,10 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { CryptoLive } from "@avazal/crypto/layers";
-import { mailScope } from "@avazal/crypto/scope";
-import type { ScopeKeys } from "@avazal/crypto/scope-keys";
-import { openRows, scopedKeyring } from "@avazal/crypto/scoped-keyring";
+import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database, DatabaseLive } from "@avazal/db/client";
 import { DatabaseConfigLive } from "@avazal/db/config";
-import {
-  bodyCells,
-  messageCells,
-  messageRowId,
-} from "@avazal/mail/sealed-rows";
+import { MailBodies, MailMessages } from "@avazal/mail/sealed-tables";
 import { parseAddress } from "@avazal/schema/recipient";
 import { FetchHttpClient } from "@effect/platform";
 import { sql } from "drizzle-orm";
@@ -23,16 +17,17 @@ import { generateChecked } from "../src/services/draft-attempts";
 import { DraftModelLive } from "../src/services/draft-model";
 
 interface StoredRow {
-  readonly account_id: string;
+  readonly accountId: string;
   readonly at: string;
-  readonly from_address: Uint8Array;
+  readonly fromAddress: Uint8Array;
   readonly id: string;
-  readonly provider_message_id: string;
-  readonly sealed_text: Uint8Array | null;
+  readonly messageId: string | null;
+  readonly providerMessageId: string;
+  readonly sealedText: Uint8Array | null;
   readonly snippet: Uint8Array;
   readonly subject: Uint8Array;
   readonly thread_id: string;
-  readonly to_address: Uint8Array;
+  readonly toAddress: Uint8Array;
 }
 
 interface Row {
@@ -48,46 +43,34 @@ interface Row {
 }
 
 const MESSAGE_COLUMNS = sql.raw(
-  "m.id, m.account_id, m.provider_message_id, m.thread_id, m.subject, m.from_address, m.to_address, m.internal_date AS at, m.snippet, b.sealed_text"
+  'm.id, m.account_id AS "accountId", m.provider_message_id AS "providerMessageId", m.thread_id, m.subject, m.from_address AS "fromAddress", m.to_address AS "toAddress", m.internal_date AS at, m.snippet, b.message_id AS "messageId", b.sealed_text AS "sealedText"'
 );
 
-const openRow = (keys: ScopeKeys, row: StoredRow): Row => {
-  const cells = messageCells.openSome(
-    keys,
-    messageRowId({
-      accountId: row.account_id,
-      providerMessageId: row.provider_message_id,
-    }),
-    {
-      subject: row.subject,
-      fromAddress: row.from_address,
-      toAddress: row.to_address,
-      snippet: row.snippet,
-    }
-  );
-  return {
-    id: row.id,
-    account_id: row.account_id,
-    thread_id: row.thread_id,
-    at: row.at,
-    subject: cells.subject,
-    from_address: cells.fromAddress,
-    to_address: cells.toAddress,
-    snippet: cells.snippet,
-    text:
-      row.sealed_text === null
-        ? cells.snippet
-        : bodyCells.openSome(keys, row.id, { sealedText: row.sealed_text })
-            .sealedText,
-  };
-};
-
-const query = (run: (db: typeof Database.Service) => Promise<StoredRow[]>) =>
+const query = (
+  run: (
+    db: typeof Database.Service
+  ) => Promise<(StoredRow & Record<string, unknown>)[]>
+) =>
   Effect.gen(function* () {
     const db = yield* Database;
-    const keyring = yield* scopedKeyring(mailScope);
-    const rows = yield* Effect.promise(() => run(db));
-    return yield* openRows(keyring, rows, (row) => row.account_id, openRow);
+    const sealed = yield* SealedTables;
+    const rows = yield* sealed.open(
+      MailBodies,
+      yield* sealed.open(MailMessages, yield* Effect.promise(() => run(db)))
+    );
+    return rows.map(
+      (row): Row => ({
+        id: row.id,
+        account_id: row.accountId,
+        thread_id: row.thread_id,
+        at: row.at,
+        subject: row.subject,
+        from_address: row.fromAddress,
+        to_address: row.toAddress,
+        snippet: row.snippet,
+        text: row.sealedText ?? row.snippet,
+      })
+    );
   });
 
 const sentReplies = (owner: string, limit: number) =>

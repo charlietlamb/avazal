@@ -1,4 +1,4 @@
-import { normalise } from "./normalise";
+import { normalise } from "./search-text";
 
 export interface SearchFilters {
   readonly after: string | null;

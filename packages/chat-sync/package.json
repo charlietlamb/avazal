@@ -14,7 +14,7 @@
     "./chat-writes": "./src/services/chat-writes.ts",
     "./connect-chat": "./src/services/connect-chat.ts",
     "./ingest": "./src/services/ingest.ts",
-    "./ingest-payload": "./src/services/ingest-payload.ts",
+    "./ingest-payload": "./src/repositories/ingest-payload.ts",
     "./poll-presence": "./src/services/poll-presence.ts",
     "./read-refresh": "./src/services/read-refresh.ts",
     "./write-context": "./src/services/write-context.ts"
