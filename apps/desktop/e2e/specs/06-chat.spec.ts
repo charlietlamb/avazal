@@ -140,8 +140,19 @@ test("open tabs and the sidebar stay when switching between spaces", async () =>
 
 test("command 1 to 3 switch spaces and holding command shows the hints", async () => {
   const { window } = desktop;
+  const active = (label: string) =>
+    window.locator(`nav[aria-label=Apps] a[aria-label="${label}"]`);
+  await window.keyboard.press("Meta+3");
+  await expect(window.locator("[data-design=sidebar]")).toBeVisible();
+  await expect(active("Email")).toHaveAttribute("aria-current", "page");
+  await window.keyboard.press("Meta+1");
+  await expect(window).toHaveURL(CHAT_URL);
+  await expect(chatSidebar()).toBeVisible();
   await window.keyboard.press("Meta+2");
   await expect(window).toHaveURL(CALENDAR_URL);
+  await expect(window.locator("[data-design=calendar-sidebar]")).toBeVisible();
+  await window.keyboard.press("Meta+3");
+  await expect(active("Email")).toHaveAttribute("aria-current", "page");
   await window.keyboard.press("Meta+1");
   await expect(window).toHaveURL(CHAT_URL);
   const hint = window.locator("nav[aria-label=Apps] a[href='/calendar'] kbd");
