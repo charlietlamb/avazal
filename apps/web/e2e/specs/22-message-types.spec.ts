@@ -5,6 +5,8 @@ const HYDRATED_MS = 1000;
 const ROWS_SHOWN = 6;
 const ALL_ROWS = 10;
 const FALLBACK = "can't show yet";
+const MAYA_PROFILE = /profile=U0MAYA/;
+const ANY_HREF = /./;
 
 const openScene = async (page: Page) => {
   await page.goto(SCENE);
@@ -137,4 +139,21 @@ test("a running action dims its buttons and a failed one says so", async ({
   await expect(overage).toContainText(
     "Autumn Billing didn't respond. Try again."
   );
+});
+
+test("mentions, author names and avatars link to profiles", async ({
+  page,
+}) => {
+  await openScene(page);
+  const row = message(page, "can you sanity check the refund flow");
+  await expect(row.getByRole("link", { name: "@Maya Chen" })).toHaveAttribute(
+    "href",
+    MAYA_PROFILE
+  );
+  await expect(row.locator("[data-member-link=U0DANIEL]")).toHaveCount(2);
+  await expect(
+    row.getByRole("link", { name: "#billing-approvals" })
+  ).toBeVisible();
+  await expect(row.getByRole("button", { name: "@design-team" })).toBeVisible();
+  await expect(row.getByText("@here")).not.toHaveAttribute("href", ANY_HREF);
 });

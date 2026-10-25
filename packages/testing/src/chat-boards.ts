@@ -392,10 +392,32 @@ export const chatBoard = (now: Date): ChatBoard => {
     ),
   ];
   const general = [
+    {
+      ...say(clock.daysAgo(3, 260), by(MEMBERS.ana), plain(""), {
+        kind: "system",
+      }),
+      system: {
+        _tag: "joined" as const,
+        memberId: id(MEMBERS.ana),
+        inviterId: id(MEMBERS.charlie),
+      },
+    },
     say(
       clock.daysAgo(3, 200),
       by(MEMBERS.tom),
       plain("Offsite dates are locked: 12 to 14 March in Lisbon.")
+    ),
+    say(
+      clock.daysAgo(3, 190),
+      by(MEMBERS.tom),
+      paragraph(
+        mention(MEMBERS.maya),
+        t(" can you book the venue in "),
+        { _tag: "ConversationMention", conversationExternalId: id("C0DESIGN") },
+        t(" with "),
+        { _tag: "GroupMention", groupId: id("S0DESIGN") },
+        t("?")
+      )
     ),
   ];
   const leadership = [
