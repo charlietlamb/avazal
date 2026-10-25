@@ -14,7 +14,6 @@ export function useDesktopAttention(needsReply: number | undefined) {
     if (!desktop || needsReply === undefined) {
       return;
     }
-    desktop.invoke("setBadge", needsReply);
     const before = previous.current;
     previous.current = needsReply;
     if (before !== undefined && needsReply > before && !document.hasFocus()) {

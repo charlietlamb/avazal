@@ -1,8 +1,12 @@
+import type { DesktopBridge } from "@avazal/schema/desktop-bridge";
+import { desktop } from "@/lib/desktop";
+
 type NotifyPermission = "granted" | "denied" | "default" | "unsupported";
 
 interface ChatNotice {
   readonly body: string;
   readonly id: string;
+  readonly path: string;
   readonly title: string;
 }
 
@@ -35,7 +39,13 @@ const browserNotifier: Notifier = {
   },
 };
 
-const desktopBridgeNotifier = (): Notifier | null => null;
+const bridgeNotifier = (bridge: DesktopBridge): Notifier => ({
+  permission: () => "granted",
+  request: async () => "granted",
+  show: ({ title, body, path }) => {
+    bridge.invoke("notify", { title, body, path }).catch(() => undefined);
+  },
+});
 
 export const chatNotifier = (): Notifier =>
-  desktopBridgeNotifier() ?? browserNotifier;
+  desktop ? bridgeNotifier(desktop) : browserNotifier;

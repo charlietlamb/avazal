@@ -2,7 +2,7 @@ import type { ActivityPage, MessagePage } from "@avazal/schema/chat-api";
 import type { ConversationId } from "@avazal/schema/chat-ids";
 import { plainText } from "@avazal/schema/chat-rich-text";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
+import { useRouter } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import {
   conversationTitle,
@@ -12,7 +12,8 @@ import {
   speakerOf,
 } from "@/chat/chat-directory";
 import { workspaceKey } from "@/chat/chat-queries";
-import { type ChatView, patchChatSearch } from "@/chat/chat-view";
+import type { ChatView } from "@/chat/chat-view";
+import { chatViewLink } from "@/chat/chat-view-link";
 import { shortcodeText } from "@/chat/emoji";
 import { chatNotifier } from "@/chat/notify";
 import {
@@ -82,7 +83,7 @@ export function useChatNotifications({
   readonly view: ChatView;
 }) {
   const queryClient = useQueryClient();
-  const navigate = useNavigate();
+  const router = useRouter();
   const directory = useChatDirectory();
   const { preferences } = useChatPreferences();
   const since = useRef(new Date());
@@ -107,16 +108,15 @@ export function useChatNotifications({
         reason: decision.reason,
         showPreview: current.preferences.showPreview,
       });
-      chatNotifier().show({ id: message.id, ...notice }, () => {
-        navigate({
-          to: ".",
-          search: patchChatSearch({
-            kind: "conversation",
-            conversationId: message.conversationId,
-            threadId: decision.threadRootId,
-          }),
-        }).catch(() => undefined);
+      const link = chatViewLink(router, {
+        kind: "conversation",
+        conversationId: message.conversationId,
+        threadId: decision.threadRootId,
       });
+      chatNotifier().show(
+        { id: message.id, path: link.path, ...notice },
+        link.open
+      );
     };
     const evaluate = () => {
       const current = latest.current;
@@ -145,5 +145,5 @@ export function useChatNotifications({
         evaluate();
       }
     });
-  }, [navigate, queryClient, workspaceId]);
+  }, [router, queryClient, workspaceId]);
 }

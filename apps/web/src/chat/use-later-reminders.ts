@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
+import { useRouter } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { speakerOf } from "@/chat/chat-directory";
 import { showChatNotice } from "@/chat/chat-toasts";
-import { patchChatSearch } from "@/chat/chat-view";
+import { chatViewLink } from "@/chat/chat-view-link";
 import { dueReminders, reminderId } from "@/chat/later-reminders";
 import { laterPreview } from "@/chat/later-view";
 import { chatNotifier } from "@/chat/notify";
@@ -43,7 +43,7 @@ const writeFired = (fired: ReadonlySet<string>) => {
 
 export function useLaterReminders() {
   const backend = useSavedBackend();
-  const navigate = useNavigate();
+  const router = useRouter();
   const { members, workspaceId } = useChatDirectory();
   const { preferences } = useChatPreferences();
   const later = useQuery(laterQuery(workspaceId, "in_progress", backend));
@@ -71,21 +71,20 @@ export function useLaterReminders() {
             : speakerOf(item.message.author, current.members).name;
         const title = `Reminder: ${author}`;
         const body = laterPreview(item.message);
-        const open = () =>
-          navigate({
-            to: ".",
-            search: patchChatSearch({
-              kind: "conversation",
-              conversationId: item.conversationId,
-              threadId: null,
-            }),
-          }).catch(() => undefined);
+        const link = chatViewLink(router, {
+          kind: "conversation",
+          conversationId: item.conversationId,
+          threadId: null,
+        });
         const notifier = chatNotifier();
         if (
           current.preferences.desktopNotifications &&
           notifier.permission() === "granted"
         ) {
-          notifier.show({ id: reminderId(item), title, body }, open);
+          notifier.show(
+            { id: reminderId(item), path: link.path, title, body },
+            link.open
+          );
         } else {
           showChatNotice(reminderId(item), title, body);
         }
@@ -95,5 +94,5 @@ export function useLaterReminders() {
     check();
     const timer = setInterval(check, CHECK_MS);
     return () => clearInterval(timer);
-  }, [navigate]);
+  }, [router]);
 }

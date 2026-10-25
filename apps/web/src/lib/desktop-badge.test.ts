@@ -1,0 +1,89 @@
+import { expect, test } from "bun:test";
+import type { SidebarPage, SidebarRow } from "@avazal/schema/chat-api";
+import type { InboxPage } from "@avazal/schema/mail";
+import { QueryClient } from "@tanstack/react-query";
+import { isDirect } from "@/chat/chat-directory";
+import { sidebarQuery } from "@/chat/chat-queries";
+import { chatFixtureData } from "@/components/dev/chat-fixtures";
+import { NO_EDITS } from "@/components/dev/mail-fixture-edits";
+import { fixtureInbox } from "@/components/dev/mail-fixtures";
+import {
+  badgeTotal,
+  NO_BADGE_PARTS,
+  readBadgeParts,
+} from "@/lib/desktop-badge";
+import { inboxQuery } from "@/mail/mail-queries";
+
+const fixtureSidebar = (): SidebarPage => {
+  const page = chatFixtureData("design", { kind: "activity", tab: "all" })
+    .sidebar.data;
+  if (page === null) {
+    throw new Error("the design fixture has a sidebar");
+  }
+  return page;
+};
+
+const sidebar = fixtureSidebar();
+const channel = sidebar.rows.find((row) => !isDirect(row.conversation));
+const direct = sidebar.rows.find((row) => isDirect(row.conversation));
+
+const withCounts = (
+  row: SidebarRow | undefined,
+  counts: Pick<SidebarRow, "mentions" | "muted" | "unread">
+): SidebarRow => {
+  if (row === undefined) {
+    throw new Error("the design fixture has channels and DMs");
+  }
+  return { ...row, ...counts };
+};
+
+const inboxWithNeedsReply = (needsReply: number): InboxPage => {
+  const inbox = fixtureInbox("default", { tab: "needs_reply" }, NO_EDITS);
+  if (inbox.status !== "ready") {
+    throw new Error("the default fixture is ready");
+  }
+  return {
+    ...inbox.page,
+    counts: { ...inbox.page.counts, needs_reply: needsReply },
+  };
+};
+
+const workspaceId = sidebar.workspace.id;
+
+const seeded = () => {
+  const client = new QueryClient();
+  client.setQueryData(
+    inboxQuery({ tab: "needs_reply" }).queryKey,
+    inboxWithNeedsReply(4)
+  );
+  client.setQueryData(sidebarQuery(workspaceId).queryKey, {
+    ...sidebar,
+    rows: [
+      withCounts(channel, { mentions: 2, unread: 9, muted: false }),
+      withCounts(channel, { mentions: 5, unread: 5, muted: true }),
+      withCounts(direct, { mentions: 0, unread: 3, muted: false }),
+    ],
+  });
+  return client;
+};
+
+test("the badge sums mail needing a reply with chat mentions and unread DMs", () => {
+  const parts = readBadgeParts(seeded(), NO_BADGE_PARTS);
+  expect(parts).toEqual({ mail: 4, chat: 5 });
+  expect(badgeTotal(parts)).toBe(9);
+});
+
+test("a surface whose queries left the cache keeps its last count", () => {
+  const client = seeded();
+  const known = readBadgeParts(client, NO_BADGE_PARTS);
+  client.removeQueries({ queryKey: sidebarQuery(workspaceId).queryKey });
+  client.setQueryData(
+    inboxQuery({ tab: "needs_reply" }).queryKey,
+    inboxWithNeedsReply(1)
+  );
+  expect(readBadgeParts(client, known)).toEqual({ mail: 1, chat: 5 });
+});
+
+test("nothing loaded yet shows no badge", () => {
+  expect(badgeTotal(readBadgeParts(new QueryClient(), NO_BADGE_PARTS))).toBe(0);
+});

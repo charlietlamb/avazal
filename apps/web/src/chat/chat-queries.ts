@@ -8,6 +8,7 @@ import type {
 import {
   keepPreviousData,
   type QueryClient,
+  type QueryKey,
   queryOptions,
   skipToken,
 } from "@tanstack/react-query";
@@ -40,9 +41,14 @@ export const workspacesQuery = queryOptions({
 export const workspaceKey = (workspaceId: ChatWorkspaceId | null) =>
   [...CHAT_KEY, workspaceId] as const;
 
+const SIDEBAR = "sidebar";
+
+export const isSidebarKey = (queryKey: QueryKey) =>
+  queryKey[0] === CHAT_KEY[0] && queryKey[2] === SIDEBAR;
+
 export const sidebarQuery = (workspaceId: ChatWorkspaceId | null) =>
   queryOptions({
-    queryKey: [...workspaceKey(workspaceId), "sidebar"],
+    queryKey: [...workspaceKey(workspaceId), SIDEBAR],
     queryFn: workspaceId ? () => fetchSidebar(workspaceId) : skipToken,
     staleTime: CHAT_STALE_MS,
   });
