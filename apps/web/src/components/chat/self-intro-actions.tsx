@@ -11,9 +11,6 @@ type SelfDialog = "edit" | "status" | null;
 export function SelfIntroActions() {
   const member = useMyProfile().data?.member ?? null;
   const [dialog, setDialog] = useState<SelfDialog>(null);
-  if (member === null) {
-    return null;
-  }
   return (
     <div className="flex gap-2 pt-1">
       <button
@@ -30,14 +27,21 @@ export function SelfIntroActions() {
       >
         Set a status
       </button>
-      <StatusDialog
-        onClose={() => setDialog(null)}
-        open={dialog === "status"}
-        status={member.status}
-      />
-      {dialog === "edit" ? (
-        <EditProfileDialog member={member} onClose={() => setDialog(null)} />
-      ) : null}
+      {member === null ? null : (
+        <>
+          <StatusDialog
+            onClose={() => setDialog(null)}
+            open={dialog === "status"}
+            status={member.status}
+          />
+          {dialog === "edit" ? (
+            <EditProfileDialog
+              member={member}
+              onClose={() => setDialog(null)}
+            />
+          ) : null}
+        </>
+      )}
     </div>
   );
 }
