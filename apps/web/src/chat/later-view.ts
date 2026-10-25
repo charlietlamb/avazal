@@ -4,7 +4,7 @@ import { plainText } from "@avazal/schema/chat-rich-text";
 import { shortcodeText } from "@/chat/emoji";
 import { fileExtension } from "@/mail/compose-attachments";
 
-export const fileSummary = (file: ChatFile) =>
+const fileSummary = (file: ChatFile) =>
   [
     file.title ?? file.name,
     fileExtension(file.name) || (file.fileType ?? "").toUpperCase(),

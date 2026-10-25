@@ -50,7 +50,7 @@ export const findLater = (
 ) =>
   pages.flatMap((page) => page?.items ?? []).find((item) => sameKey(item, key));
 
-export const nextLater = (
+const nextLater = (
   previous: LaterItem | undefined,
   change: LaterChange
 ): LaterItem | null => {
@@ -111,7 +111,7 @@ const placed = (
     : [next, ...others];
 };
 
-export const patchLaterPage = (
+const patchLaterPage = (
   page: LaterPage,
   state: LaterState,
   move: Move
@@ -123,7 +123,7 @@ export const patchLaterPage = (
 
 export type LaterPages = Partial<Record<LaterState, LaterPage>>;
 
-export const laterMove = (pages: LaterPages, change: LaterChange): Move => {
+const laterMove = (pages: LaterPages, change: LaterChange): Move => {
   const key = changeKey(change);
   const previous = findLater(Object.values(pages), key);
   return { key, previous, next: nextLater(previous, change) };

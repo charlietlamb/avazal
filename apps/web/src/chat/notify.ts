@@ -1,6 +1,6 @@
-export type NotifyPermission = "granted" | "denied" | "default" | "unsupported";
+type NotifyPermission = "granted" | "denied" | "default" | "unsupported";
 
-export interface ChatNotice {
+interface ChatNotice {
   readonly body: string;
   readonly id: string;
   readonly title: string;
@@ -15,7 +15,7 @@ export interface Notifier {
 const supported = () =>
   typeof window !== "undefined" && "Notification" in window;
 
-export const browserNotifier: Notifier = {
+const browserNotifier: Notifier = {
   permission: () => (supported() ? Notification.permission : "unsupported"),
   request: async () =>
     supported() ? await Notification.requestPermission() : "unsupported",
@@ -35,7 +35,7 @@ export const browserNotifier: Notifier = {
   },
 };
 
-export const desktopBridgeNotifier = (): Notifier | null => null;
+const desktopBridgeNotifier = (): Notifier | null => null;
 
 export const chatNotifier = (): Notifier =>
   desktopBridgeNotifier() ?? browserNotifier;
