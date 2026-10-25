@@ -210,3 +210,31 @@ test("a link hopped to another origin returns to the app origin", async () => {
     `${origin}/desktop/return?next=%2Fchat`
   );
 });
+
+test("a web link hopped to another origin returns to the page that started it", async () => {
+  const issued = await fetch(`${origin}/api/auth/desktop/link-ticket`, {
+    method: "POST",
+    headers: { origin: tunnel, cookie, "content-type": "application/json" },
+    body: JSON.stringify({
+      providerId: "tunneled",
+      returnTo: "web",
+      callbackPath: "/chat",
+      errorPath: "/connect-result",
+    }),
+  });
+  const { ticket } = (await issued.json()) as { ticket: string };
+  const hop = await openLink(ticket);
+  const started = await fetch(locationOf(hop), { redirect: "manual" });
+  const state = locationOf(started).searchParams.get("state") ?? "";
+  const callback = new URL(`${tunnel}/api/auth/oauth2/callback/tunneled`);
+  callback.searchParams.set("code", "fake-code");
+  callback.searchParams.set("state", state);
+  const finished = await fetch(callback, {
+    headers: { cookie: cookiesOf(started) },
+    redirect: "manual",
+  });
+  expect([finished.status, finished.headers.get("location")]).toEqual([
+    302,
+    `${tunnel}/chat`,
+  ]);
+});
