@@ -17,7 +17,12 @@ import { AppBadge } from "@/components/chat/app-badge";
 import { ChannelHeader } from "@/components/chat/channel-header";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
-import { HeaderBar, HeaderNote } from "@/components/chat/header-bar";
+import { GroupConversationMenu } from "@/components/chat/group-conversation-menu";
+import {
+  HEADER_ICON_BUTTON,
+  HeaderBar,
+  HeaderNote,
+} from "@/components/chat/header-bar";
 import { OrgLabel } from "@/components/chat/org-label";
 import { PresenceAvatar } from "@/components/chat/presence-avatar";
 import { SharedNotice } from "@/components/chat/shared-notice";
@@ -126,7 +131,14 @@ export function ConversationHeader({
     case "group": {
       const faces = memberIds.filter((id) => id !== me).slice(0, 2);
       return (
-        <HeaderBar>
+        <HeaderBar
+          more={
+            <GroupConversationMenu
+              conversation={conversation}
+              triggerClassName={HEADER_ICON_BUTTON}
+            />
+          }
+        >
           <span className="flex shrink-0 items-center gap-1.5">
             <span className="flex -space-x-1">
               {faces.map((id) => (
