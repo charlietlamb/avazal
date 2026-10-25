@@ -14,11 +14,13 @@ import { SidebarToggle } from "@/components/shell/sidebar-toggle";
 export function ChatTabBar({
   conversations,
   onClose,
+  railOnly,
   tabs,
   view,
 }: {
   readonly conversations: ReadonlyMap<string, Conversation>;
   readonly onClose: (id: ConversationId) => void;
+  readonly railOnly: boolean;
   readonly tabs: readonly ConversationId[];
   readonly view: ChatView;
 }) {
@@ -30,7 +32,8 @@ export function ChatTabBar({
     <header
       className={cn(
         "titlebar flex h-10 shrink-0 items-center gap-1.5 pb-1",
-        !sidebarShown && "desktop:pl-18"
+        !sidebarShown && "desktop:pl-18",
+        sidebarShown && railOnly && "desktop:pl-6"
       )}
     >
       {sidebarShown ? null : <SidebarToggle />}

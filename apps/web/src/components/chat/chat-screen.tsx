@@ -142,6 +142,7 @@ export function ChatScreen({
                 <ChatTabBar
                   conversations={byId}
                   onClose={openTabs.close}
+                  railOnly={connecting}
                   tabs={openTabs.tabs}
                   view={view}
                 />
