@@ -1,45 +1,29 @@
 import {
-  addDays,
-  type LocalDate,
-  localDateTime,
-} from "@avazal/schema/zoned-time";
-
-const format = (
-  at: Date,
-  options: Intl.DateTimeFormatOptions,
-  timeZone: string
-) => new Intl.DateTimeFormat("en-US", { ...options, timeZone }).format(at);
-
-const clock = (at: Date, timeZone: string) =>
-  format(at, { hour: "numeric", minute: "2-digit", hour12: true }, timeZone);
+  clock12,
+  dayOffset,
+  formatIn,
+  sameDayIn,
+} from "@avazal/ui/lib/format-date";
+import { tzName } from "@date-fns/tz";
 
 const day = (at: Date, timeZone: string) =>
-  format(at, { weekday: "short", month: "short", day: "numeric" }, timeZone);
+  formatIn(at, "EEE, MMM d", timeZone);
 
-const zone = (at: Date, timeZone: string) =>
-  format(at, { timeZoneName: "short" }, timeZone).split(" ").at(-1) ?? "";
+const RELATIVE_DAYS = new Map([
+  [0, "today"],
+  [1, "tomorrow"],
+]);
 
-const sameDay = (left: LocalDate, right: LocalDate) =>
-  left.year === right.year &&
-  left.month === right.month &&
-  left.day === right.day;
-
-const relativeDay = (at: Date, now: Date, timeZone: string) => {
-  const target = localDateTime(at, timeZone);
-  const today = localDateTime(now, timeZone);
-  if (sameDay(target, today)) {
-    return "today";
-  }
-  return sameDay(target, addDays(today, 1)) ? "tomorrow" : day(at, timeZone);
-};
+const relativeDay = (at: Date, now: Date, timeZone: string) =>
+  RELATIVE_DAYS.get(dayOffset(at, now, timeZone)) ?? day(at, timeZone);
 
 export const scheduledFor = (at: Date, now: Date, timeZone: string) =>
-  `${relativeDay(at, now, timeZone)} at ${clock(at, timeZone)}`;
+  `${relativeDay(at, now, timeZone)} at ${clock12(at, timeZone)}`;
 
 export const presetTime = (at: Date, now: Date, timeZone: string) =>
-  sameDay(localDateTime(at, timeZone), localDateTime(now, timeZone))
-    ? clock(at, timeZone)
-    : `${format(at, { weekday: "short" }, timeZone)} ${clock(at, timeZone)}`;
+  sameDayIn(at, now, timeZone)
+    ? clock12(at, timeZone)
+    : formatIn(at, "EEE h:mm a", timeZone);
 
 export const sendsAt = (at: Date, timeZone: string) =>
-  `Sends ${day(at, timeZone)} at ${clock(at, timeZone)} ${zone(at, timeZone)}`;
+  `Sends ${day(at, timeZone)} at ${clock12(at, timeZone)} ${tzName(timeZone, at, "short")}`;
