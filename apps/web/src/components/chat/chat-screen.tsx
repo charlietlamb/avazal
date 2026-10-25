@@ -150,6 +150,7 @@ export function ChatScreen({
             <ChatSidebar
               connection={connection}
               connections={data.workspaces}
+              loading={data.connection.loading}
               rail={
                 <ChatRail
                   loading={data.connection.loading}

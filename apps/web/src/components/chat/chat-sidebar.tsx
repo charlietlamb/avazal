@@ -28,13 +28,12 @@ import {
 } from "@/components/chat/chat-icons";
 import { ChatLink } from "@/components/chat/chat-link";
 import { ChatSidebarRow } from "@/components/chat/chat-sidebar-row";
-import { ConnectWorkspaceTitle } from "@/components/chat/connect-workspace-title";
 import { NewMessageNavRow } from "@/components/chat/new-message/new-message-nav-row";
 import {
   FileOutlineIcon,
   HuddleIcon,
 } from "@/components/chat/surfaces/surface-icons";
-import { WorkspaceMenu } from "@/components/chat/workspace-menu";
+import { WorkspaceTitle } from "@/components/chat/workspace-title";
 import { SearchIcon } from "@/components/mail/nav-icons";
 import { SIDEBAR_ITEM } from "@/components/mail/sidebar-nav-item";
 import { SidebarToggle } from "@/components/shell/sidebar-toggle";
@@ -146,17 +145,20 @@ function ConversationSections({
 export function ChatSidebar({
   connection,
   connections,
+  loading,
   rail,
   rows,
   view,
 }: {
   readonly connection: WorkspaceConnection | null;
   readonly connections: readonly WorkspaceConnection[];
+  readonly loading: boolean;
   readonly rail: ReactNode;
   readonly rows: readonly SidebarRow[] | null;
   readonly view: ChatView;
 }) {
   const activeId = view.kind === "conversation" ? view.conversationId : null;
+  const waiting = loading && connection === null;
   const { capabilities, members } = useChatDirectory();
   const { preferences } = useChatPreferences();
   const savedBackend = useSavedBackend();
@@ -178,14 +180,11 @@ export function ChatSidebar({
             data-design="chat-sidebar"
           >
             <div className="titlebar flex h-9 shrink-0 items-center justify-between px-2">
-              {connection === null ? (
-                <ConnectWorkspaceTitle />
-              ) : (
-                <WorkspaceMenu
-                  connection={connection}
-                  connections={connections}
-                />
-              )}
+              <WorkspaceTitle
+                connection={connection}
+                connections={connections}
+                waiting={waiting}
+              />
               <span className="flex items-center gap-0.5 [&>button]:text-ink-faint">
                 <Button
                   aria-label="Search"
@@ -208,80 +207,82 @@ export function ChatSidebar({
                 <SidebarToggle />
               </span>
             </div>
-            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-              <SidebarMenu className="gap-px px-2 pt-1.5 pb-2.5">
-                <NewMessageNavRow />
-                <NavRow
-                  active={
-                    view.kind === "activity" &&
-                    !(preferences.dmsTab && view.tab === "dms")
-                  }
-                  count={unreadTotal(rows ?? [])}
-                  icon={<ActivityIcon />}
-                  label="Activity"
-                  to={{ kind: "activity", tab: "all" }}
-                />
-                <NavRow
-                  active={view.kind === "threads"}
-                  count={0}
-                  icon={<ThreadsIcon />}
-                  label="Threads"
-                  to={{ kind: "threads" }}
-                />
-                <NavRow
-                  active={view.kind === "drafts"}
-                  count={drafts.data?.drafts.length ?? 0}
-                  icon={<PaperPlaneIcon />}
-                  label="Drafts & sent"
-                  to={{ kind: "drafts", tab: "drafts" }}
-                />
-                <NavRow
-                  active={view.kind === "files"}
-                  count={0}
-                  icon={<FileOutlineIcon />}
-                  label="Files"
-                  to={{ kind: "files" }}
-                />
-                {capabilities?.huddles ? (
+            {waiting ? null : (
+              <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+                <SidebarMenu className="gap-px px-2 pt-1.5 pb-2.5">
+                  <NewMessageNavRow />
                   <NavRow
-                    active={view.kind === "huddles"}
-                    count={0}
-                    icon={<HuddleIcon />}
-                    label="Huddles"
-                    live={(rows ?? []).some(
-                      (row) => row.conversation.huddle !== null
-                    )}
-                    to={{ kind: "huddles" }}
+                    active={
+                      view.kind === "activity" &&
+                      !(preferences.dmsTab && view.tab === "dms")
+                    }
+                    count={unreadTotal(rows ?? [])}
+                    icon={<ActivityIcon />}
+                    label="Activity"
+                    to={{ kind: "activity", tab: "all" }}
                   />
-                ) : null}
-                <NavRow
-                  active={view.kind === "later"}
-                  count={0}
-                  icon={<BookmarkIcon />}
-                  label="Later"
-                  note="Only in Avazal"
-                  to={{ kind: "later", state: "in_progress" }}
-                />
-                {preferences.dmsTab ? (
                   <NavRow
-                    active={view.kind === "activity" && view.tab === "dms"}
+                    active={view.kind === "threads"}
                     count={0}
-                    icon={<CommentIcon />}
-                    label="Direct messages"
-                    to={{ kind: "activity", tab: "dms" }}
+                    icon={<ThreadsIcon />}
+                    label="Threads"
+                    to={{ kind: "threads" }}
                   />
-                ) : null}
-              </SidebarMenu>
-              <div className="mx-4 h-px shrink-0 bg-border-subtle" />
-              {rows === null ? null : (
-                <ConversationSections
-                  activeId={activeId}
-                  channels={sections.channels}
-                  direct={sections.direct}
-                  directShown={!preferences.dmsTab}
-                />
-              )}
-            </div>
+                  <NavRow
+                    active={view.kind === "drafts"}
+                    count={drafts.data?.drafts.length ?? 0}
+                    icon={<PaperPlaneIcon />}
+                    label="Drafts & sent"
+                    to={{ kind: "drafts", tab: "drafts" }}
+                  />
+                  <NavRow
+                    active={view.kind === "files"}
+                    count={0}
+                    icon={<FileOutlineIcon />}
+                    label="Files"
+                    to={{ kind: "files" }}
+                  />
+                  {capabilities?.huddles ? (
+                    <NavRow
+                      active={view.kind === "huddles"}
+                      count={0}
+                      icon={<HuddleIcon />}
+                      label="Huddles"
+                      live={(rows ?? []).some(
+                        (row) => row.conversation.huddle !== null
+                      )}
+                      to={{ kind: "huddles" }}
+                    />
+                  ) : null}
+                  <NavRow
+                    active={view.kind === "later"}
+                    count={0}
+                    icon={<BookmarkIcon />}
+                    label="Later"
+                    note="Only in Avazal"
+                    to={{ kind: "later", state: "in_progress" }}
+                  />
+                  {preferences.dmsTab ? (
+                    <NavRow
+                      active={view.kind === "activity" && view.tab === "dms"}
+                      count={0}
+                      icon={<CommentIcon />}
+                      label="Direct messages"
+                      to={{ kind: "activity", tab: "dms" }}
+                    />
+                  ) : null}
+                </SidebarMenu>
+                <div className="mx-4 h-px shrink-0 bg-border-subtle" />
+                {rows === null ? null : (
+                  <ConversationSections
+                    activeId={activeId}
+                    channels={sections.channels}
+                    direct={sections.direct}
+                    directShown={!preferences.dmsTab}
+                  />
+                )}
+              </div>
+            )}
           </div>
         }
       </div>

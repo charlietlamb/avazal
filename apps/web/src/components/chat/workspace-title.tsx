@@ -1,0 +1,18 @@
+import type { WorkspaceConnection } from "@avazal/schema/chat-api";
+import { ConnectWorkspaceTitle } from "@/components/chat/connect-workspace-title";
+import { WorkspaceMenu } from "@/components/chat/workspace-menu";
+
+export function WorkspaceTitle({
+  connection,
+  connections,
+  waiting,
+}: {
+  readonly connection: WorkspaceConnection | null;
+  readonly connections: readonly WorkspaceConnection[];
+  readonly waiting: boolean;
+}) {
+  if (connection !== null) {
+    return <WorkspaceMenu connection={connection} connections={connections} />;
+  }
+  return waiting ? <span className="h-7" /> : <ConnectWorkspaceTitle />;
+}
