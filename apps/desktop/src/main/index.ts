@@ -26,7 +26,7 @@ import { createMainWindow } from "./window";
 const RENDERER_POLL_MS = 250;
 const DEV_APP_NAME = "Avazal Dev";
 
-if (!app.isPackaged) {
+if (config.fromSource) {
   app.setName(DEV_APP_NAME);
   app.setPath("userData", join(app.getPath("appData"), DEV_APP_NAME));
 }
@@ -107,7 +107,7 @@ const openJar = () =>
 
 const start = async () => {
   mark("ready");
-  setAppMenu([], (id) => send("command", id));
+  setAppMenu([], (id) => send("command", id), config.fromSource);
   harden(session.defaultSession);
   const jar = openJar();
   serveApp({
@@ -127,7 +127,8 @@ const start = async () => {
   handleInvokes({
     signIn: async (flow) => (await desktopAuth).requestSignIn(flow),
     link: async (link) => (await desktopAuth).requestLink(link),
-    setMenu: (commands) => setAppMenu(commands, (id) => send("command", id)),
+    setMenu: (commands) =>
+      setAppMenu(commands, (id) => send("command", id), config.fromSource),
     setBadge: (count) => app.dock?.setBadge(count > 0 ? String(count) : ""),
     requestUpdate: () => send("update", currentUpdate()),
     installUpdate: () => installUpdate(),

@@ -1,5 +1,5 @@
 import type { UpdateState } from "@avazal/schema/desktop";
-import { app } from "electron";
+import { config } from "./config";
 
 const CHECK_EVERY_MS = 4 * 60 * 60 * 1000;
 const IDLE: UpdateState = { status: "idle" };
@@ -16,7 +16,7 @@ export const currentUpdate = () => current;
 
 export const startUpdates = async (onChange: (state: UpdateState) => void) => {
   publish = onChange;
-  if (!app.isPackaged) {
+  if (config.fromSource) {
     return;
   }
   const { autoUpdater } = await import("electron-updater");

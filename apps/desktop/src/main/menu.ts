@@ -82,8 +82,9 @@ export const menuTemplate = (
 
 export const setAppMenu = (
   commands: readonly MenuCommand[],
-  send: (id: string) => void
+  send: (id: string) => void,
+  dev: boolean
 ) =>
   Menu.setApplicationMenu(
-    Menu.buildFromTemplate(menuTemplate(commands, send, !app.isPackaged))
+    Menu.buildFromTemplate(menuTemplate(commands, send, dev))
   );
