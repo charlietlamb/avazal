@@ -37,5 +37,6 @@ export const config = {
     : join(process.resourcesPath, "renderer"),
   userData: env("AVAZAL_USER_DATA"),
   background: env("AVAZAL_BACKGROUND") === "1",
+  hidden: env("AVAZAL_HIDDEN") === "1",
   fromSource,
 };

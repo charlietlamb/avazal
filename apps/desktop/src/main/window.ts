@@ -46,7 +46,8 @@ export const createMainWindow = (path = "/") => {
     ...state.bounds,
     ...MIN_SIZE,
     title: "Avazal",
-    show: !config.background,
+    show: !(config.background || config.hidden),
+    paintWhenInitiallyHidden: true,
     titleBarStyle: "hiddenInset",
     trafficLightPosition: { x: 16, y: 13 },
     backgroundColor: nativeTheme.shouldUseDarkColors
@@ -58,6 +59,7 @@ export const createMainWindow = (path = "/") => {
       contextIsolation: true,
       nodeIntegration: false,
       webviewTag: false,
+      backgroundThrottling: !config.hidden,
       spellcheck: true,
       v8CacheOptions: "bypassHeatCheck",
     },
@@ -65,7 +67,7 @@ export const createMainWindow = (path = "/") => {
   if (state.maximized) {
     window.maximize();
   }
-  if (config.background) {
+  if (config.background && !config.hidden) {
     window.showInactive();
   }
   mark("shown");
