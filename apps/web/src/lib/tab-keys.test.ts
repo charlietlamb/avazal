@@ -1,0 +1,85 @@
+import { describe, expect, test } from "bun:test";
+import { resolveTabKey, stepIndex } from "@/lib/tab-keys";
+import type { KeyInput } from "@/mail/keymap";
+
+const press = (key: string, modifiers: Partial<KeyInput> = {}): KeyInput => ({
+  altKey: false,
+  ctrlKey: false,
+  metaKey: false,
+  shiftKey: false,
+  key,
+  ...modifiers,
+});
+
+describe("resolveTabKey", () => {
+  test("command T opens and command W closes a tab", () => {
+    expect(resolveTabKey(press("t", { metaKey: true }))).toEqual({
+      kind: "new",
+    });
+    expect(resolveTabKey(press("w", { metaKey: true }))).toEqual({
+      kind: "close",
+    });
+  });
+
+  test("command shift T reopens the last closed tab", () => {
+    expect(
+      resolveTabKey(press("T", { metaKey: true, shiftKey: true }))
+    ).toEqual({ kind: "reopen" });
+  });
+
+  test("command 1 to 8 select by position and 9 selects the last tab", () => {
+    expect(resolveTabKey(press("1", { metaKey: true }))).toEqual({
+      kind: "select",
+      index: 0,
+    });
+    expect(resolveTabKey(press("8", { metaKey: true }))).toEqual({
+      kind: "select",
+      index: 7,
+    });
+    expect(resolveTabKey(press("9", { metaKey: true }))).toEqual({
+      kind: "select",
+      index: "last",
+    });
+  });
+
+  test("control tab and command shift brackets step through tabs", () => {
+    expect(resolveTabKey(press("Tab", { ctrlKey: true }))).toEqual({
+      kind: "step",
+      by: 1,
+    });
+    expect(
+      resolveTabKey(press("Tab", { ctrlKey: true, shiftKey: true }))
+    ).toEqual({ kind: "step", by: -1 });
+    expect(
+      resolveTabKey(press("}", { metaKey: true, shiftKey: true }))
+    ).toEqual({ kind: "step", by: 1 });
+    expect(
+      resolveTabKey(press("{", { metaKey: true, shiftKey: true }))
+    ).toEqual({ kind: "step", by: -1 });
+  });
+
+  test("command brackets go back and forward", () => {
+    expect(resolveTabKey(press("[", { metaKey: true }))).toEqual({
+      kind: "history",
+      by: -1,
+    });
+    expect(resolveTabKey(press("]", { metaKey: true }))).toEqual({
+      kind: "history",
+      by: 1,
+    });
+  });
+
+  test("plain keys and other chords are ignored", () => {
+    expect(resolveTabKey(press("t"))).toBeNull();
+    expect(resolveTabKey(press("0", { metaKey: true }))).toBeNull();
+    expect(resolveTabKey(press("w", { ctrlKey: true }))).toBeNull();
+    expect(resolveTabKey(press("k", { metaKey: true }))).toBeNull();
+  });
+});
+
+describe("stepIndex", () => {
+  test("wraps around both ends", () => {
+    expect(stepIndex(2, 1, 3)).toBe(0);
+    expect(stepIndex(0, -1, 3)).toBe(2);
+  });
+});

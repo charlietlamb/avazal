@@ -7,6 +7,7 @@ export function NewMessageTabButton() {
     <Button
       aria-label="New message"
       className="shrink-0 text-ink-faint"
+      data-tab-new=""
       onClick={openNewMessage}
       size="mail-icon"
       variant="ghost"

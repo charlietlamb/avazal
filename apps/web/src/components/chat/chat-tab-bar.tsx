@@ -32,6 +32,7 @@ export function ChatTabBar({
       className={cn(
         "titlebar titlebar-strip flex h-10 shrink-0 items-center gap-1.5 desktop:pr-2 pb-1"
       )}
+      data-tab-strip=""
     >
       <TitlebarNav />
       {sidebarShown ? null : <SidebarToggle />}

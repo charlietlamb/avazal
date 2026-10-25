@@ -37,6 +37,7 @@ function ComposeTab() {
       <button
         aria-label="Close new email"
         className={TAB_CLOSE}
+        data-tab-close=""
         onClick={() => navigate({ compose: undefined })}
         type="button"
       >
@@ -69,6 +70,7 @@ function SendTab({ send }: { readonly send: OpenSend }) {
       <button
         aria-label="Close scheduled email"
         className={TAB_CLOSE}
+        data-tab-close=""
         onClick={() => navigate({ send: undefined })}
         type="button"
       >
@@ -232,6 +234,7 @@ export function ThreadTabs({
       <Button
         aria-label="New email"
         className="shrink-0 text-ink-faint"
+        data-tab-new=""
         onClick={() => run("compose.open")}
         size="mail-icon"
         variant="ghost"

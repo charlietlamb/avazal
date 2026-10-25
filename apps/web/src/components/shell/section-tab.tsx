@@ -86,6 +86,7 @@ export function SectionTab({
             ? "flex"
             : "hidden group-focus-within/tab:flex group-hover/tab:flex"
         )}
+        data-tab-close=""
         onClick={onClose}
         type="button"
       >
