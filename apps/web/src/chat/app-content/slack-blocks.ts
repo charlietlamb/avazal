@@ -1,4 +1,5 @@
 import type { RichText } from "@avazal/schema/chat-rich-text";
+import { fromRichTextBlocks } from "@avazal/slack/rich-text";
 import { Option, Schema } from "effect";
 import type {
   AppBlock,
@@ -44,6 +45,10 @@ const Block = Schema.Union(
     type: Schema.Literal("actions"),
     block_id: Schema.optional(Schema.String),
     elements: Schema.Array(Schema.Union(Button, Element)),
+  }),
+  Schema.Struct({
+    type: Schema.Literal("rich_text"),
+    elements: Schema.Array(Schema.Unknown),
   }),
   Schema.Struct({
     type: Schema.Literal("image"),
@@ -129,6 +134,11 @@ const fromBlock = (block: Block): readonly AppBlock[] => {
       return [{ kind: "image", url: block.image_url, alt: block.alt_text }];
     case "context":
       return [{ kind: "context", text: context(block.elements) }];
+    case "rich_text":
+      return Option.match(fromRichTextBlocks([block]), {
+        onNone: () => [],
+        onSome: (text) => [{ kind: "rich", text }],
+      });
     case "actions": {
       const toButton = button(block.block_id ?? null);
       const buttons = block.elements.flatMap((element) =>

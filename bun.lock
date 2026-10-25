@@ -83,6 +83,7 @@
       "dependencies": {
         "@avazal/scheduling": "workspace:*",
         "@avazal/schema": "workspace:*",
+        "@avazal/slack": "workspace:*",
         "@avazal/ui": "workspace:*",
         "@better-auth/electron": "catalog:",
         "@fontsource-variable/fraunces": "catalog:",

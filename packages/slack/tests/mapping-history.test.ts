@@ -393,8 +393,30 @@ describe("messageChanges on hand-made messages", () => {
     ]);
   });
 
-  test("an unknown block next to rich_text falls back to mrkdwn text plus raw blocks", () => {
+  test("a rich_text block next to other blocks keeps its own text as content and every block in order", () => {
     const message = upserted(mapOne(human.mixedBlocks), "1792900600.000700");
+    expect(message.content).toEqual({
+      blocks: [
+        { _tag: "Section", inlines: [{ _tag: "Text", text: "Weekly report" }] },
+      ],
+    });
+    expect(message.attachments).toEqual([
+      {
+        _tag: "ProviderBlocks",
+        provider: "slack",
+        payload: human.mixedBlocks.blocks,
+      },
+    ]);
+  });
+
+  test("blocks without rich_text fall back to the mrkdwn text as content", () => {
+    const message = upserted(
+      mapOne({
+        ...human.mixedBlocks,
+        blocks: [{ type: "future_block", payload: { x: 1 } }],
+      }),
+      "1792900600.000700"
+    );
     expect(message.content).toEqual({
       blocks: [
         {
@@ -406,13 +428,6 @@ describe("messageChanges on hand-made messages", () => {
         },
       ],
     });
-    expect(message.attachments).toEqual([
-      {
-        _tag: "ProviderBlocks",
-        provider: "slack",
-        payload: human.mixedBlocks.blocks,
-      },
-    ]);
   });
 
   test("legacy colors are normalised and a bare attachment shows its fallback", () => {

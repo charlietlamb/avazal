@@ -80,6 +80,60 @@ describe("slackBlocks", () => {
     ]);
   });
 
+  test("renders rich_text blocks in place, in block order", () => {
+    expect(
+      slackBlocks([
+        {
+          type: "rich_text",
+          elements: [
+            {
+              type: "rich_text_section",
+              elements: [
+                { type: "text", text: "Heads up:", style: { bold: true } },
+                { type: "text", text: " the close starts Monday." },
+              ],
+            },
+          ],
+        },
+        {
+          type: "section",
+          text: { type: "plain_text", text: "Approve refunds by Friday." },
+        },
+        {
+          type: "actions",
+          elements: [
+            {
+              type: "button",
+              text: { type: "plain_text", text: "Acknowledge" },
+            },
+          ],
+        },
+      ]).map((block) => block.kind)
+    ).toEqual(["rich", "text", "actions"]);
+    expect(
+      slackBlocks([
+        {
+          type: "rich_text",
+          elements: [
+            {
+              type: "rich_text_section",
+              elements: [{ type: "text", text: "Heads up" }],
+            },
+          ],
+        },
+      ])
+    ).toEqual([
+      {
+        kind: "rich",
+        text: {
+          blocks: [
+            { _tag: "Section", inlines: [{ _tag: "Text", text: "Heads up" }] },
+          ],
+        },
+      },
+    ]);
+  });
+
   test("returns nothing for a payload that is not a block list", () => {
     expect(slackBlocks({ blocks: "nope" })).toEqual([]);
   });

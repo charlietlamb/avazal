@@ -10,6 +10,7 @@ function Block({ block }: { readonly block: AppBlock }) {
     case "heading":
       return <p className="font-semibold text-ink text-label">{block.text}</p>;
     case "text":
+    case "rich":
       return <RichTextView content={block.text} />;
     case "fields":
       return (

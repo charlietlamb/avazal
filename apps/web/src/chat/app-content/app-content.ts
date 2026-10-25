@@ -23,6 +23,7 @@ export interface AppField {
 export type AppBlock =
   | { readonly kind: "heading"; readonly text: string }
   | { readonly kind: "text"; readonly text: RichText }
+  | { readonly kind: "rich"; readonly text: RichText }
   | { readonly kind: "fields"; readonly fields: readonly AppField[] }
   | { readonly kind: "context"; readonly text: RichText }
   | {
@@ -40,3 +41,14 @@ export const firstActions = (blocks: readonly AppBlock[]) =>
     (block): block is Extract<AppBlock, { kind: "actions" }> =>
       block.kind === "actions"
   ) ?? null;
+
+const TEXT_KINDS: ReadonlySet<AppBlock["kind"]> = new Set([
+  "heading",
+  "text",
+  "rich",
+  "fields",
+  "context",
+]);
+
+export const carriesText = (blocks: readonly AppBlock[]) =>
+  blocks.some((block) => TEXT_KINDS.has(block.kind));

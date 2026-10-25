@@ -1,4 +1,6 @@
 import type { ChatMessage } from "@avazal/schema/chat-message";
+import { carriesText } from "@/chat/app-content/app-content";
+import { appBlocksOf } from "@/chat/app-content/decoders";
 import { isImageFile } from "@/chat/file-kinds";
 import { ChatAttachment } from "@/components/chat/chat-attachment";
 import { FileCard } from "@/components/chat/file-card";
@@ -31,7 +33,8 @@ export function MessageBody({
     );
   }
   const showContent =
-    !hasAppBlocks(message) && message.content.blocks.length > 0;
+    message.content.blocks.length > 0 &&
+    !(hasAppBlocks(message) && carriesText(appBlocksOf(message)));
   return (
     <>
       {showContent ? (

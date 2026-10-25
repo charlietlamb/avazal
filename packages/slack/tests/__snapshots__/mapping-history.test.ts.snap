@@ -1138,7 +1138,80 @@ exports[`historyChanges over the captured #billing-approvals page golden 1`] = `
             "inlines": [
               {
                 "_tag": "Text",
-                "text": "Markdown block",
+                "style": {
+                  "bold": true,
+                },
+                "text": "Bold",
+              },
+              {
+                "_tag": "Text",
+                "text": ", ",
+              },
+              {
+                "_tag": "Text",
+                "style": {
+                  "italic": true,
+                },
+                "text": "italic",
+              },
+              {
+                "_tag": "Text",
+                "text": ", ",
+              },
+              {
+                "_tag": "Text",
+                "style": {
+                  "code": true,
+                },
+                "text": "code",
+              },
+              {
+                "_tag": "Text",
+                "text": ", ",
+              },
+              {
+                "_tag": "Link",
+                "text": "link",
+                "url": "https://useautumn.com",
+              },
+              {
+                "_tag": "Text",
+                "text": 
+"
+
+"
+,
+              },
+            ],
+          },
+          {
+            "_tag": "List",
+            "indent": 0,
+            "items": [
+              [
+                {
+                  "_tag": "Text",
+                  "text": "one",
+                },
+              ],
+              [
+                {
+                  "_tag": "Text",
+                  "text": "two",
+                },
+              ],
+            ],
+            "style": "bullet",
+          },
+          {
+            "_tag": "Section",
+            "inlines": [
+              {
+                "_tag": "Text",
+                "text": 
+"
+"
+,
               },
             ],
           },
