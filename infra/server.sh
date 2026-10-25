@@ -15,9 +15,8 @@ OUTBOX_QUEUE="${OUTBOX_QUEUE:-mail-outbox}"
 OUTBOX_DLQ="${OUTBOX_DLQ:-mail-outbox-dlq}"
 ATTACHMENTS_BUCKET="${ATTACHMENTS_BUCKET:-avazal-attachments}"
 DATA_KEY_ALIAS="${DATA_KEY_ALIAS:-alias/avazal-data}"
-STORAGE_KEY_ALIAS="${STORAGE_KEY_ALIAS:-alias/avazal-storage}"
 KEY_ADMIN_ROLE="${KEY_ADMIN_ROLE:-avazal-key-admin}"
-KEY_REPLICA_REGION="${KEY_REPLICA_REGION:-us-west-2}"
+ROTATE_KMS="${ROTATE_KMS:-0}"
 ATTACHMENT_DAYS=30
 SECRETS_PREFIX="${SECRETS_PREFIX:-avazal/server/core}"
 IMAGE_TAG="${IMAGE_TAG:-latest}"
@@ -98,7 +97,7 @@ ensure_kms_key() {
   local alias_name="$1" description="$2" policy="$3" arn key_id
   arn="$(kms_key_arn "$alias_name")"
   if [ -z "$arn" ] || [ "$arn" = "None" ]; then
-    key_id="$(change kms create-key --description "$description" --multi-region \
+    key_id="$(change kms create-key --description "$description" \
       --key-spec SYMMETRIC_DEFAULT --key-usage ENCRYPT_DECRYPT \
       --policy "$policy" --query KeyMetadata.KeyId --output text)"
     if planned "$key_id"; then
@@ -118,16 +117,11 @@ ensure_kms_key() {
     echo "$arn"
     return
   fi
-  if [ -n "$KEY_REPLICA_REGION" ] && [ "$KEY_REPLICA_REGION" != "$REGION" ] \
-    && ! aws_ kms describe-key --key-id "$arn" \
-      --query "KeyMetadata.MultiRegionConfiguration.ReplicaKeys[?Region=='$KEY_REPLICA_REGION'] | [0].Arn" \
-      --output text 2>/dev/null | grep -q arn; then
-    change kms replicate-key --key-id "$arn" --replica-region "$KEY_REPLICA_REGION" --policy "$policy" >/dev/null
-  fi
-  if [ "$(aws_ kms get-key-rotation-status --key-id "$arn" --query KeyRotationEnabled --output text)" != "True" ]; then
+  if [ "$ROTATE_KMS" = 1 ] \
+    && [ "$(aws_ kms get-key-rotation-status --key-id "$arn" --query KeyRotationEnabled --output text)" != "True" ]; then
     change kms enable-key-rotation --key-id "$arn" >/dev/null
   else
-    note "kms rotation $alias_name"
+    note "kms rotation $alias_name (ROTATE_KMS=$ROTATE_KMS)"
   fi
   echo "$arn"
 }
@@ -140,18 +134,6 @@ data_key_usage() {
     Condition: {
       "ForAllValues:StringEquals": {"kms:EncryptionContextKeys": ["scope"]},
       "StringLike": {"kms:EncryptionContext:scope": ["chat:*", "mail:*", "org:*"]}
-    }
-  }'
-}
-
-storage_key_usage() {
-  local task_role="$1" region="$2" account="$3"
-  jq -cn --arg role "$task_role" --arg region "$region" --arg account "$account" '{
-    Sid: "StorageEncryptionThroughS3", Effect: "Allow",
-    Principal: {AWS: $role},
-    Action: ["kms:GenerateDataKey", "kms:Decrypt"], Resource: "*",
-    Condition: {
-      "StringEquals": {"kms:CallerAccount": $account, "kms:ViaService": ("s3." + $region + ".amazonaws.com")}
     }
   }'
 }
@@ -183,7 +165,7 @@ ensure_bucket_setting() {
 }
 
 ensure_bucket() {
-  local bucket="$1" storage_key="$2" access encryption lifecycle
+  local bucket="$1" access encryption lifecycle
   if aws_ s3api head-bucket --bucket "$bucket" >/dev/null 2>&1; then
     note "bucket $bucket"
   else
@@ -197,11 +179,10 @@ ensure_bucket() {
       --query PublicAccessBlockConfiguration --output json 2>/dev/null || echo '{}')" \
     "$access" put-public-access-block --public-access-block-configuration "$access"
 
-  encryption="$(jq -cn --arg key "$storage_key" \
-    '{Rules: [{ApplyServerSideEncryptionByDefault: {SSEAlgorithm: "aws:kms", KMSMasterKeyID: $key}, BucketKeyEnabled: true}]}')"
+  encryption='{"Rules":[{"ApplyServerSideEncryptionByDefault":{"SSEAlgorithm":"AES256"}}]}'
   ensure_bucket_setting "$bucket" "default encryption" \
     "$(aws_ s3api get-bucket-encryption --bucket "$bucket" --output json 2>/dev/null \
-      | jq -c '{Rules: [.ServerSideEncryptionConfiguration.Rules[] | {ApplyServerSideEncryptionByDefault: {SSEAlgorithm: .ApplyServerSideEncryptionByDefault.SSEAlgorithm, KMSMasterKeyID: .ApplyServerSideEncryptionByDefault.KMSMasterKeyID}, BucketKeyEnabled}]}' 2>/dev/null \
+      | jq -c '{Rules: [.ServerSideEncryptionConfiguration.Rules[] | {ApplyServerSideEncryptionByDefault: {SSEAlgorithm: .ApplyServerSideEncryptionByDefault.SSEAlgorithm}}]}' 2>/dev/null \
       || echo '{}')" \
     "$encryption" put-bucket-encryption --server-side-encryption-configuration "$encryption"
 
@@ -426,15 +407,13 @@ main() {
   local ai_dlq_url ai_dlq_arn ai_queue_url ai_queue_arn
   local ai_backfill_dlq_url ai_backfill_dlq_arn ai_backfill_queue_url ai_backfill_queue_arn
   local outbox_dlq_url outbox_dlq_arn outbox_queue_url outbox_queue_arn
-  local task_role_arn data_key_arn storage_key_arn queue
+  local task_role_arn data_key_arn queue
   account="$(account_id)"
   task_role_arn="arn:aws:iam::${account}:role/${APP}-task"
 
   ensure_role "${APP}-task" ecs-tasks.amazonaws.com
   data_key_arn="$(ensure_kms_key "$DATA_KEY_ALIAS" "Avazal data master key: wraps per-scope data keys" \
     "$(key_policy "$account" "$(data_key_usage "$task_role_arn")")")"
-  storage_key_arn="$(ensure_kms_key "$STORAGE_KEY_ALIAS" "Avazal storage key: S3 SSE-KMS" \
-    "$(key_policy "$account" "$(storage_key_usage "$task_role_arn" "$REGION" "$account")")")"
 
   dlq_url="$(ensure_queue "$DLQ" '{"FifoQueue":"true","MessageRetentionPeriod":"1209600"}')"
   dlq_arn="$(queue_arn "$dlq_url" 2>/dev/null || echo "arn:aws:sqs:${REGION}:${account}:${DLQ}")"
@@ -475,12 +454,11 @@ main() {
     ensure_queue_sse "$queue"
   done
 
-  ensure_inline_policy "${APP}-task" data-keys "$(jq -cn --arg data "$data_key_arn" --arg storage "$storage_key_arn" '{
+  ensure_inline_policy "${APP}-task" data-keys "$(jq -cn --arg data "$data_key_arn" '{
     Version: "2012-10-17",
     Statement: [
       {Effect: "Allow", Resource: $data, Action: ["kms:GenerateDataKey", "kms:Decrypt"],
-        Condition: {"ForAllValues:StringEquals": {"kms:EncryptionContextKeys": ["scope"]}}},
-      {Effect: "Allow", Resource: $storage, Action: ["kms:GenerateDataKey", "kms:Decrypt"]}
+        Condition: {"ForAllValues:StringEquals": {"kms:EncryptionContextKeys": ["scope"]}}}
     ]
   }')"
   ensure_inline_policy "${APP}-task" mail-queue "$(jq -cn --arg queue "$queue_arn_value" --arg ai_queue "$ai_queue_arn" \
@@ -491,7 +469,7 @@ main() {
     ]}]
   }')"
 
-  ensure_bucket "$ATTACHMENTS_BUCKET" "$storage_key_arn"
+  ensure_bucket "$ATTACHMENTS_BUCKET"
   ensure_inline_policy "${APP}-task" attachments "$(jq -cn --arg objects "arn:aws:s3:::${ATTACHMENTS_BUCKET}/org/*" '{
     Version: "2012-10-17",
     Statement: [{Effect: "Allow", Resource: $objects, Action: [
@@ -536,7 +514,6 @@ main() {
   echo "outbox queue: $outbox_queue_url" >&2
   echo "attachments bucket: $ATTACHMENTS_BUCKET" >&2
   echo "data key (DATA_KMS_KEY_ID): $data_key_arn" >&2
-  echo "storage key: $storage_key_arn" >&2
   echo "changes: $(wc -l <"$CHANGE_LOG" | tr -d ' ')" >&2
 }
 

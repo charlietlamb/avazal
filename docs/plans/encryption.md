@@ -28,8 +28,8 @@ Out of scope: end-to-end encryption (the server must read content), better-auth'
 | Key material handling | Plaintext data keys live only in memory as `Redacted`, are cached briefly (15 min), are never logged, and buffers are zeroed on eviction |
 | Crypto-shredding | Destroy the data key on disconnect or deletion. Backups become unreadable without restores |
 | Search leakage documented | Blind index reveals which records share words within one scope only. 32-bit truncation adds deliberate collisions, removed after opening |
-| Defence in depth | Postgres and S3 disk encryption, S3 SSE-KMS, SQS SSE, TLS everywhere, log redaction, canary scan in CI |
-| Recoverability | KMS key deletion protection, multi-region key, a restore drill in the runbook |
+| Defence in depth | Postgres and S3 disk encryption, S3 SSE-S3 (objects are already sealed app-side; SSE-KMS dropped for cost), SQS SSE, TLS everywhere, log redaction, canary scan in CI |
+| Recoverability | KMS key deletion protection (key policy), a restore drill in the runbook. Single-region key for cost: a region outage stops new scope loads until it recovers |
 
 ## Key hierarchy
 
@@ -407,6 +407,8 @@ Tests: `packages/crypto/tests/rotation-plan.test.ts` (plan and registry). `packa
 ### Phase 7. Infrastructure
 
 Written, not provisioned: no cloud resources were created or changed.
+
+**Cost-minimal revision.** The user asked for a near-free setup, so the script now creates one single-region KMS key (`alias/avazal-data`, no replica), drops the separate storage key and sets the bucket to SSE-S3 (`AES256`). Objects are sealed by the server before upload, so SSE-KMS only added cost. KMS annual rotation is opt-in with `ROTATE_KMS=1`, because scope data keys already rotate at the application level. Expected cost is about $1 a month (see the runbook's Cost section). This narrows two checklist rows: S3 SSE-KMS becomes SSE-S3 and the multi-region key is gone, so a `us-east-2` KMS outage now stops new scope loads until it recovers. The bullets below describe the first version and are superseded where they mention the replica, the storage key or default rotation.
 
 - `infra/server.sh` (the existing idempotent AWS CLI script) now ensures two multi-region KMS keys with annual rotation and a `us-west-2` replica: `alias/avazal-data` (wraps scope data keys) and `alias/avazal-storage` (S3 SSE-KMS with a bucket key). Key policies let the account administer both keys but reserve `DisableKey`, `ScheduleKeyDeletion` and `CancelKeyDeletion` for a break-glass role `avazal-key-admin`. That is the deletion protection, since KMS has no deletion-protection flag.
 - The server task role may call `kms:GenerateDataKey` and `kms:Decrypt` on the data key only with exactly the `scope` encryption context key and a `chat:`, `mail:` or `org:` value. It may use the storage key only through S3. It is not granted `Encrypt`: the server never calls it.
