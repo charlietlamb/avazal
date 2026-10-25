@@ -584,3 +584,47 @@ Verified: `apps/server/tests/chat-people-api.integration.test.ts` (7 tests again
 | Archived channels in the sidebar | Hidden unless open | Matches Slack |
 
 Open: usergroups returned 0 rows live (free plan or scope); `edited_at` on bot messages already stored stays null until the next reconcile or reimport.
+
+## Desktop merge checklist
+
+Audited 2026-10-25 against the desktop commit `24a7007` (branch `desktop` in the `core` checkout). `git merge-tree --write-tree feat/chat 24a7007` merges with no text conflicts. Every step below is still needed after the merge.
+
+### Already compatible (no change)
+
+- **HTTP.** Every chat request is a relative `/v1/chat/*` or `/v1/realtime/*` path (`chat/*-api.ts`, `file-urls.ts`, `use-chat-events.ts`). Auth goes through `authClient`. The `app://` proxy (`apps/desktop/src/main/protocol.ts`, `API_PREFIXES`) forwards all of them to the API server. The renderer never calls slack.com.
+- **Realtime.** It runs on one `EventSource("/v1/chat/events")` plus POSTs, with no WebSocket. `hint-stream.ts` pings every 5s, and the proxy returns the `net.fetch` body as a stream, the same path the desktop e2e proved for mail SSE.
+- **External links.** Every link-out is `<a target="_blank" rel="noreferrer">`, canvas HTML included (`canvas-html.ts` `openLinksOutside`), or goes through `provider-links.ts` `openExternal` (`window.open`). Desktop's `setWindowOpenHandler` sends http(s) and mailto links to `shell.openExternal`. The empty `window.open("")` pre-open returns null on desktop, and the code then falls back to `window.open(url)`, which the handler also catches. Link-outs use `webUrl` (https), never `appUrl` (`slack://`, which desktop's allowlist drops).
+- **Images.** The desktop CSP is `img-src 'self' data: blob: https:`, so avatars, emoji, workspace icons, unfurl and Block Kit images load directly from Slack's CDNs. Files go through `/v1/chat/workspaces/:id/files/:fileId`. No image proxy is needed. If desktop ever narrows `img-src` to `'self'`, add a `/v1/chat/image` proxy like `/v1/mail/image`.
+- **Keys.** Chat's message keys (e, r, t, Esc) take no modifier. The composer's ⌘ keys are B, I, U, ⇧X, ⇧C, ⌥⇧C, ⇧7/8/9, Enter and ⇧Enter. None of them collides with ⌘W, ⌘N, ⌘T, ⌘1–9 or ⌘[ ⌘]. ⇧7/8/9 add Shift, so they never match a ⌘1–9 accelerator.
+
+### Steps after the merge
+
+1. **Slack connect via link ticket.** The ticket endpoint does not take a provider id. `desktopLink({ providerId })` fixes it to Gmail at construction (`packages/auth/src/desktop-link.ts`, and `auth.ts` passes `GMAIL_PROVIDER_ID`). The renderer seam is `chat/connect-chat.ts`, used by `connect-card.tsx`, `workspace-menu.tsx` and `disconnected-card.tsx`. On desktop its `authClient.oauth2.link` would set `location.href` to slack.com. `will-navigate` would then open that in the browser, without the state cookie or the session, and the link would fail.
+   - `packages/schema/src/desktop.ts`: add `providerId: Schema.optional(Schema.String)` to `LinkRequest`. Desktop main's `requestLink` forwards the body unchanged.
+   - `packages/auth/src/desktop-link.ts`: change the option to `providerIds: readonly string[]`, add `providerId: z.string().optional()` to `ticketBody`, reject ids outside the list, and store `ctx.body.providerId ?? providerIds[0]`.
+   - `packages/auth/src/auth.ts`: `desktopLink({ providerIds: [GMAIL_PROVIDER_ID, ...CHAT_PROVIDER_IDS] })`.
+   - `apps/web/src/lib/auth-client.ts`: generalise `linkGmail` to `linkProvider(providerId, link)`, then `connectChat = (providerId) => linkProvider(providerId, { callbackPath: "/chat", errorPath: CONNECT_RESULT_PATH })`. The callback lands on `/desktop/return?next=/chat`, and main's `navigate` reloads the window there, so chat refetches.
+   - Test it with a desktop e2e like `04-link-gmail.spec.ts` against slack-fake OAuth, plus a server test that an unlisted provider id is rejected.
+2. **Notifications.** `chat/notify.ts` already has the `desktopBridgeNotifier` seam. Implement it with `desktop.invoke("notify", { title, body, path })`, and report `permission` as `"granted"`. `Notifier.show` takes an `onOpen` callback, while the bridge needs a `path`. Pass the notice's chat href (`/chat?…` built from `patchChatSearch`) instead. Main's `navigate` does a full `loadURL`. Sending the `navigate` DesktopEvent to the renderer would avoid the reload, but that change is desktop's to make.
+3. **Keep the stream open while hidden on desktop.** `use-chat-events.ts` `followVisibility` (line 87) closes the SSE when the document is hidden. Mail's event source does not. On desktop, a minimised, hidden (⌘H) or occluded window would get no hints, so no chat notifications fire. Skip the hidden-close when `desktop !== null`.
+4. **Dock badge.** Only `useDesktopAttention` in `mail-sidebar.tsx` sets the badge, from mail needs-reply, and it is not mounted on `/chat`. Lift it to one shell-level badge owner that sums mail needs-reply with chat mentions and DM unreads (from the sidebar query). Otherwise mail and chat fight over one badge, or it freezes on the last mail count.
+5. **Files open in the app.** On desktop, a `target="_blank"` link to an `app://avazal/v1/...` file does nothing: the window-open handler only passes http(s) and mailto to the shell. Every chat file link now goes through `chat/file-links.ts` `fileLinkAttributes`. On desktop, make `"open"` return `{ download: name }`, or open the in-app preview, in that one function. Downloads (`download` attribute, same origin) already work: Electron shows a save dialog.
+6. **PDF preview.** `files/file-preview-pane.tsx` renders PDFs in `<object>`. The desktop CSP has `object-src 'none'`, and plugins are off, so it falls back to the file tile with Download (inferred, not run). Either accept that or show the PDF's thumb variant as an image. Don't loosen `object-src`.
+7. **Window chrome.** `globals.css` gains the `desktop:` variant and the `titlebar` utility. Add `titlebar` to the `chat-tab-bar.tsx` header (line 41), with `desktop:pl-18` while the sidebar is hidden, the same as `app-tab-bar.tsx`. The traffic lights sit at x 16, y 13 and span about 52px, which covers the rail logo (`app-rail.tsx`, 48px wide) and the start of the chat sidebar. Give the rail top `titlebar` and `desktop:pt-9`, check the sidebar header clears x ≈ 72, and verify it in the desktop app in both themes.
+8. **Keyboard and menu.** `useMailKeymap` pushes `setMenu(menuCommands())` once on mount and listens for menu `command`s. `/chat` mounts neither, so the native Go, Thread and Compose menus stay as mail's, and clicking them on chat does nothing. With the step 13 keymap merge, give chat's commands `KEYMAP` ids and `desktopKeys`: ⌘W closes the conversation tab, ⌘N opens a new message, and ⌘1–9 pick chat tabs. Then call `setMenu` per surface. ⌘T and ⌘[ ⌘] stay desktop-owned.
+9. **Draft flush on quit.** `use-draft-sync.ts` flushes with `fetch(..., { keepalive: true })` on `pagehide`. Through `protocol.handle`, a keepalive request can be cut short when the app quits (unverified). Test this: type a draft, press ⌘Q, relaunch, and check the draft is still there. Chat registers no `beforeunload`, so desktop's "Leave with an unsent draft?" guard never fires for chat.
+
+### Merge risk for shared files
+
+| File | Both branches | Expect |
+|---|---|---|
+| `packages/auth/src/auth.ts` | Chat: `chatProviders` import and the `genericOAuth.config` spread. Desktop: `electron`/`desktopLink` imports, `trustedOrigins`, two plugins | Clean (merge-tree). Step 1 then edits the `desktopLink` call |
+| `packages/auth/package.json` | Chat: `./chat-providers` export, `@avazal/slack`. Desktop: `@better-auth/electron`, `zod` | Clean |
+| `packages/schema/package.json` | Chat: 11 `./chat*` exports at the end. Desktop: `./desktop*` after `./deliverability` | Clean |
+| `package.json` | Chat: `db:seed:chat`. Desktop: electron deps, `trustedDependencies`, better-auth 1.6.13 → 1.6.33, scripts | Clean. Re-run the chat-providers and auth tests on 1.6.33. The `GenericOAuthConfig` fields chat uses (`getToken`, `getUserInfo`, `authorizationUrlParams`, `pkce`, `disableSignUp`, `mapProfileToUser`) still exist in 1.6.33 |
+| `bun.lock` | Both | Text-clean, but run `bun install` and commit the result. Don't hand-merge |
+| `knip.json` | Chat: `.` and `packages/slack`. Desktop: `apps/desktop` | Clean |
+| `DESIGN.md` | Chat: chat sections. Desktop: "Desktop window" | Clean |
+| `apps/server/package.json` | Chat: `db:seed:chat`. Desktop: `dev:desktop` | Clean |
+| `app-tab-bar.tsx`, `globals.css`, `vite.config.ts`, `mail/keymap.ts`, `use-mail-keymap.ts`, `mail-sidebar.tsx`, `settings-top-bar.tsx`, `auth-client.ts`, `get-session.ts`, `turbo.json` | Desktop only. Chat doesn't touch them | No conflict. Steps 1, 4, 7 and 8 edit them after the merge |
+| `packages/ui/src/styles/theme.css` | Chat only | None |
