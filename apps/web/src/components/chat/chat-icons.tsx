@@ -302,3 +302,11 @@ export const SmallCheckIcon = glyph(
   <path d="m3.5 8.5 3 3 6-7" strokeWidth="1.6" {...STROKE} />,
   11
 );
+
+export const LeaveIcon = glyph(
+  <path
+    d="M6 3H3.5A1 1 0 0 0 2.5 4v8a1 1 0 0 0 1 1H6M10 5l3 3-3 3M13 8H6"
+    strokeWidth="1.3"
+    {...STROKE}
+  />
+);

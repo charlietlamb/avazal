@@ -234,5 +234,6 @@ export const chatFixtureData = (
         },
     threads: slot(loading ? null : threadsPage(), loading),
     emoji: board.emoji,
+    workspaces: connection === null ? [] : [connection],
   };
 };

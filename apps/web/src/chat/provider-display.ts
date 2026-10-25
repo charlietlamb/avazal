@@ -6,4 +6,9 @@ export const PROVIDER_LABEL: Readonly<Record<ChatProviderId, string>> = {
   sandbox: "Sandbox",
 };
 
-export const CONNECTABLE: ChatProviderId = "slack";
+export const CONNECTABLE_PROVIDERS: readonly [
+  ChatProviderId,
+  ...ChatProviderId[],
+] = ["slack"];
+
+export const [CONNECTABLE] = CONNECTABLE_PROVIDERS;

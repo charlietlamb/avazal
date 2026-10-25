@@ -1,3 +1,4 @@
+import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import { useQuery } from "@tanstack/react-query";
 import type { ChatData } from "@/chat/chat-data";
 import { slot } from "@/chat/chat-data";
@@ -12,6 +13,7 @@ import {
   workspacesQuery,
 } from "@/chat/chat-queries";
 import type { ChatView, ShownActivityTab } from "@/chat/chat-view";
+import { selectConnection } from "@/chat/workspace-state";
 import { MailRequestError } from "@/mail/mail-api";
 
 const NOT_FOUND = 404;
@@ -22,9 +24,15 @@ const isMissing = (error: unknown) =>
 const countOf = (data: { readonly items: readonly unknown[] } | undefined) =>
   data === undefined ? null : data.items.length;
 
-export function useChatData(view: ChatView): ChatData {
+const NO_WORKSPACES = [] as const;
+
+export function useChatData(
+  view: ChatView,
+  selected: ChatWorkspaceId | undefined
+): ChatData {
   const workspaces = useQuery(workspacesQuery);
-  const connection = workspaces.data?.[0] ?? null;
+  const connections = workspaces.data ?? NO_WORKSPACES;
+  const connection = selectConnection(connections, selected);
   const workspaceId = connection?.workspace.id ?? null;
   const conversationId =
     view.kind === "conversation" ? view.conversationId : null;
@@ -60,5 +68,6 @@ export function useChatData(view: ChatView): ChatData {
     },
     threads: slot(threads.data, threads.isPending),
     emoji: emoji.data ?? [],
+    workspaces: connections,
   };
 }

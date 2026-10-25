@@ -1,5 +1,5 @@
 import type { Conversation } from "@avazal/schema/chat";
-import type { SidebarRow, WorkspaceConnection } from "@avazal/schema/chat-api";
+import type { SidebarRow } from "@avazal/schema/chat-api";
 import type { ReactNode } from "react";
 import type { ChatData } from "@/chat/chat-data";
 import type { ChatView, ShownActivityTab } from "@/chat/chat-view";
@@ -8,6 +8,7 @@ import {
   placeholderMessages,
   placeholderThread,
 } from "@/chat/placeholders";
+import { workspaceState } from "@/chat/workspace-state";
 import { ActivityScreen } from "@/components/chat/activity-screen";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ConversationScreen } from "@/components/chat/conversation-screen";
@@ -25,16 +26,6 @@ function Centered({ children }: { readonly children: ReactNode }) {
     </div>
   );
 }
-
-const notice = (connection: WorkspaceConnection) => {
-  if (
-    connection.workspace.status === "disconnected" ||
-    connection.account.status !== "active"
-  ) {
-    return "disconnected";
-  }
-  return connection.workspace.status === "connecting" ? "syncing" : null;
-};
 
 function ConversationView({
   conversation,
@@ -108,7 +99,7 @@ export function ChatMain({
         />
       );
     default: {
-      const state = connection === null ? null : notice(connection);
+      const state = connection === null ? null : workspaceState(connection);
       if (connection !== null && state === "disconnected") {
         return (
           <Centered>
@@ -116,7 +107,10 @@ export function ChatMain({
           </Centered>
         );
       }
-      if (connection !== null && state === "syncing") {
+      if (
+        connection !== null &&
+        (state === "connecting" || state === "syncing")
+      ) {
         return (
           <Centered>
             <SyncCard connection={connection} rows={rows} />

@@ -20,6 +20,7 @@ import {
   fetchThreads,
   fetchWorkspaces,
 } from "@/chat/chat-api";
+import { isSyncing } from "@/chat/workspace-state";
 import type { ErrorMeta } from "@/errors/error-policy";
 
 const CHAT_KEY = ["chat"] as const;
@@ -32,11 +33,7 @@ export const workspacesQuery = queryOptions({
   queryFn: fetchWorkspaces,
   staleTime: CHAT_STALE_MS,
   refetchInterval: (query) =>
-    query.state.data?.some(
-      (connection) => connection.workspace.status === "connecting"
-    )
-      ? SYNC_POLL_MS
-      : false,
+    query.state.data?.some(isSyncing) ? SYNC_POLL_MS : false,
 });
 
 const workspaceKey = (workspaceId: ChatWorkspaceId | null) =>

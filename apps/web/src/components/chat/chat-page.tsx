@@ -1,3 +1,4 @@
+import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import type { ChatView } from "@/chat/chat-view";
 import { useChatData } from "@/chat/use-chat-data";
 import { useChatEvents } from "@/chat/use-chat-events";
@@ -7,10 +8,16 @@ import { useMailEvents } from "@/mail/use-mail-events";
 
 const NO_TABS = [] as const;
 
-export function ChatPage({ view }: { readonly view: ChatView }) {
+export function ChatPage({
+  view,
+  workspace,
+}: {
+  readonly view: ChatView;
+  readonly workspace: ChatWorkspaceId | undefined;
+}) {
   const now = useMailEvents();
   const user = useSessionUser();
-  const data = useChatData(view);
+  const data = useChatData(view, workspace);
   useChatEvents(data.connection.data?.workspace.id ?? null);
   return (
     <ChatScreen

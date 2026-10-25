@@ -1,5 +1,9 @@
 import { ActivityTab } from "@avazal/schema/chat-api";
-import { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
+import {
+  ChatWorkspaceId,
+  ConversationId,
+  ExternalId,
+} from "@avazal/schema/chat-ids";
 import { Option, Schema } from "effect";
 
 export const ACTIVITY_TABS = ["all", "dms", "mentions", "threads"] as const;
@@ -19,6 +23,7 @@ export interface ChatSearch {
   readonly tab?: ShownActivityTab;
   readonly thread?: ExternalId;
   readonly view?: "threads";
+  readonly workspace?: ChatWorkspaceId;
 }
 
 export interface ChatSearchInput {
@@ -26,8 +31,10 @@ export interface ChatSearchInput {
   readonly tab?: unknown;
   readonly thread?: unknown;
   readonly view?: unknown;
+  readonly workspace?: unknown;
 }
 
+const decodeWorkspace = Schema.decodeUnknownOption(ChatWorkspaceId);
 const decodeConversation = Schema.decodeUnknownOption(ConversationId);
 const decodeThread = Schema.decodeUnknownOption(ExternalId);
 const decodeTab = Schema.decodeUnknownOption(
@@ -45,7 +52,9 @@ export const validateChatSearch = (search: ChatSearchInput): ChatSearch => {
   const tab = Option.getOrUndefined(
     decodeTab(search.tab).pipe(Option.filter(isShown))
   );
+  const workspace = Option.getOrUndefined(decodeWorkspace(search.workspace));
   return {
+    ...(workspace ? { workspace } : {}),
     ...(conversation ? { conversation } : {}),
     ...(conversation && thread ? { thread } : {}),
     ...(!conversation && search.view === "threads"
@@ -93,3 +102,11 @@ export const searchFor = (view: ChatView): ChatSearch => {
 export const patchChatSearch =
   (view: ChatView) =>
   <Search extends object>(prev: Search) => ({ ...prev, ...searchFor(view) });
+
+export const workspaceSearch =
+  (workspace: ChatWorkspaceId) =>
+  <Search extends object>(prev: Search) => ({
+    ...prev,
+    ...searchFor({ kind: "activity", tab: "all" }),
+    workspace,
+  });

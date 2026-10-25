@@ -89,6 +89,8 @@ export function ChatScreen({
         style={connection === null ? RAIL_ONLY : WITH_SIDEBAR}
       >
         <ChatSidebar
+          connection={connection}
+          connections={data.workspaces}
           rail={
             <AppRail
               now={now}
@@ -98,7 +100,6 @@ export function ChatScreen({
           }
           rows={data.sidebar.data?.rows ?? null}
           view={view}
-          workspace={connection?.workspace ?? null}
         />
         <AppPanel
           bar={

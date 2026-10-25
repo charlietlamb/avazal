@@ -1,5 +1,4 @@
-import type { Workspace } from "@avazal/schema/chat";
-import type { SidebarRow } from "@avazal/schema/chat-api";
+import type { SidebarRow, WorkspaceConnection } from "@avazal/schema/chat-api";
 import { Button } from "@avazal/ui/components/button";
 import { Sidebar } from "@avazal/ui/components/ui/sidebar";
 import {
@@ -13,7 +12,8 @@ import type { ChatView } from "@/chat/chat-view";
 import { ActivityIcon, ThreadsIcon } from "@/components/chat/chat-icons";
 import { ChatLink } from "@/components/chat/chat-link";
 import { ChatSidebarRow } from "@/components/chat/chat-sidebar-row";
-import { ChevronIcon, SearchIcon } from "@/components/mail/nav-icons";
+import { WorkspaceMenu } from "@/components/chat/workspace-menu";
+import { SearchIcon } from "@/components/mail/nav-icons";
 import { SIDEBAR_ITEM } from "@/components/mail/sidebar-nav-item";
 import { SidebarToggle } from "@/components/shell/sidebar-toggle";
 
@@ -75,15 +75,17 @@ function Section({
 }
 
 export function ChatSidebar({
+  connection,
+  connections,
   rail,
   rows,
   view,
-  workspace,
 }: {
+  readonly connection: WorkspaceConnection | null;
+  readonly connections: readonly WorkspaceConnection[];
   readonly rail: ReactNode;
   readonly rows: readonly SidebarRow[] | null;
   readonly view: ChatView;
-  readonly workspace: Workspace | null;
 }) {
   const sections = sidebarSections(rows ?? []);
   const activeId = view.kind === "conversation" ? view.conversationId : null;
@@ -91,18 +93,16 @@ export function ChatSidebar({
     <Sidebar className="p-0" collapsible="offcanvas" variant="inset">
       <div className="flex h-full">
         {rail}
-        {workspace === null ? null : (
+        {connection === null ? null : (
           <div
             className="flex min-w-0 flex-1 flex-col border-border-subtle border-l pt-2"
             data-design="chat-sidebar"
           >
             <div className="flex h-9 shrink-0 items-center justify-between px-2">
-              <span className="flex h-7 min-w-0 items-center gap-1.5 rounded-control px-2">
-                <span className="truncate font-semibold text-ink text-label leading-4">
-                  {workspace.name}
-                </span>
-                <ChevronIcon className="size-3 shrink-0 text-ink-faint" />
-              </span>
+              <WorkspaceMenu
+                connection={connection}
+                connections={connections}
+              />
               <span className="flex items-center gap-0.5">
                 <Button
                   aria-label="Search"

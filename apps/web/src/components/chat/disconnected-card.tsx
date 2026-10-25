@@ -3,6 +3,7 @@ import { Button } from "@avazal/ui/components/button";
 import { useMetaKeyLabel } from "@avazal/ui/hooks/use-meta-key-label";
 import { connectChat } from "@/chat/connect-chat";
 import { PROVIDER_LABEL } from "@/chat/provider-display";
+import { useWorkspaceActions } from "@/chat/use-workspace-actions";
 import { UnpluggedIcon } from "@/components/chat/chat-icons";
 import { StateCard } from "@/components/chat/state-card";
 
@@ -18,6 +19,7 @@ export function DisconnectedCard({
   readonly connection: WorkspaceConnection;
 }) {
   const mod = useMetaKeyLabel();
+  const { disconnect, disconnecting } = useWorkspaceActions();
   const { workspace } = connection;
   const label = PROVIDER_LABEL[workspace.provider];
   return (
@@ -50,7 +52,19 @@ export function DisconnectedCard({
             {mod}↵
           </span>
         </Button>
+        <Button
+          className="h-8"
+          disabled={disconnecting}
+          onClick={() => disconnect(connection.account.id)}
+          size="mail"
+          variant="line"
+        >
+          Remove workspace
+        </Button>
       </div>
+      <p className="text-ink-faint text-xs">
+        Removing deletes {workspace.name}'s messages and files from Avazal.
+      </p>
     </StateCard>
   );
 }

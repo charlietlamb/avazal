@@ -26,6 +26,7 @@ export interface ChatData {
   readonly sidebar: Slot<SidebarPage>;
   readonly thread: Slot<ThreadPage>;
   readonly threads: Slot<ThreadsPage>;
+  readonly workspaces: readonly WorkspaceConnection[];
 }
 
 export const slot = <T>(

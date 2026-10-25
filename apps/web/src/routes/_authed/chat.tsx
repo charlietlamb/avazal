@@ -9,5 +9,6 @@ export const Route = createFileRoute("/_authed/chat")({
 });
 
 function ChatRoute() {
-  return <ChatPage view={chatView(Route.useSearch())} />;
+  const search = Route.useSearch();
+  return <ChatPage view={chatView(search)} workspace={search.workspace} />;
 }
