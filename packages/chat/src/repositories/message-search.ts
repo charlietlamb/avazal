@@ -13,7 +13,11 @@ import {
   parseSearchQuery,
   type SearchQuery,
 } from "@avazal/schema/search-query";
-import { normalise } from "@avazal/schema/search-text";
+import {
+  indexedPrefix,
+  isIndexedWord,
+  normalise,
+} from "@avazal/schema/search-text";
 import {
   and,
   count,
@@ -206,6 +210,13 @@ const verify = async (
     }));
 };
 
+const indexIsInexact = ({ query, tags }: MessageSearch) =>
+  tags.length > 0 ||
+  query.phrases.length > 0 ||
+  query.excluded.length > 0 ||
+  query.prefixes.some((prefix) => indexedPrefix(prefix) !== prefix) ||
+  !query.words.every(isIndexedWord);
+
 const verifiedHits = async (
   db: Db,
   sealed: SealedTablesAsync,
@@ -214,20 +225,25 @@ const verifiedHits = async (
   where: SQL | undefined,
   wanted: number
 ) => {
+  const size = indexIsInexact(search)
+    ? MAX_CANDIDATES
+    : Math.min(CANDIDATES_PER_ROUND, wanted + FIRST_ROUND_SLACK);
+  const candidates = await candidatesFrom(db, where, undefined, size);
   const hits: Hit[] = [];
-  let after: MessageRow | undefined;
-  let size = wanted + FIRST_ROUND_SLACK;
-  for (let seen = 0; seen < MAX_CANDIDATES && hits.length < wanted; ) {
-    const candidates = await candidatesFrom(db, where, after, size);
-    hits.push(...(await verify(sealed, viewer, search, candidates)));
-    seen += candidates.length;
-    after = candidates.at(-1)?.message;
-    if (candidates.length < size) {
-      break;
-    }
-    size = Math.min(CANDIDATES_PER_ROUND, size * 4);
+  for (
+    let start = 0;
+    start < candidates.length && hits.length < wanted;
+    start += CANDIDATES_PER_ROUND
+  ) {
+    const round = candidates.slice(start, start + CANDIDATES_PER_ROUND);
+    hits.push(...(await verify(sealed, viewer, search, round)));
   }
-  return hits;
+  const last = candidates.at(-1)?.message;
+  if (hits.length >= wanted || candidates.length < size || last === undefined) {
+    return hits;
+  }
+  const rest = await candidatesFrom(db, where, last, MAX_CANDIDATES - size);
+  return [...hits, ...(await verify(sealed, viewer, search, rest))];
 };
 
 export const searchMessageRows = async (
@@ -258,18 +274,6 @@ export const searchMessageRows = async (
   return ordered.slice(0, plan.limit).map((hit) => hit.message);
 };
 
-const INDEXED_PREFIX = 12;
-const INDEXED_WORD = 32;
-
-const countNeedsOpening = ({ query, tags }: MessageSearch) =>
-  tags.length > 0 ||
-  query.phrases.length > 0 ||
-  query.excluded.length > 0 ||
-  query.prefixes.some(
-    (prefix) => prefix.length < 3 || prefix.length > INDEXED_PREFIX
-  ) ||
-  query.words.some((word) => word.length > INDEXED_WORD);
-
 const countOf = (rows: readonly { direct: boolean; total: number }[]) => {
   const direct = rows.find((row) => row.direct)?.total ?? 0;
   const other = rows.find((row) => !row.direct)?.total ?? 0;
@@ -297,10 +301,7 @@ export const messageCounts = async (
     .where(where)
     .groupBy(sql`1`);
   const approximate = countOf(rows);
-  if (
-    !countNeedsOpening(search) ||
-    approximate.messages > CANDIDATES_PER_ROUND
-  ) {
+  if (!indexIsInexact(search) || approximate.messages > CANDIDATES_PER_ROUND) {
     return approximate;
   }
   const candidates = await candidatesFrom(

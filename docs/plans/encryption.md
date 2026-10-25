@@ -61,7 +61,7 @@ Dev and e2e use LocalStack KMS, which compose already runs (`SERVICES: sqs,kms,s
 
 **Normalisation.** Unicode NFKC, lowercase, strip diacritics, split on anything that is not a letter or digit. This matches today's `to_tsvector('simple', …)`. Words longer than 32 characters are cut to 32.
 
-**Index.** For each distinct word in a record, store HMAC(search key, word). Also store each word-start of 3 to 12 characters, prefixed `p:` before hashing, for search-as-you-type. Values are de-duplicated per record and carry no positions. The column is an `int4[]` with a GIN index, about 40 to 80 values per message.
+**Index.** For each distinct word in a record, store HMAC(search key, word). Also store the word-starts of 3 and 5 characters, prefixed `p:` before hashing, for search-as-you-type (see the phase 8 build log). Values are de-duplicated per record and carry no positions. The column is an `int4[]` with a GIN index, about 50 values per message.
 
 **Query.**
 1. Normalise and hash the query words.
@@ -416,3 +416,36 @@ Written, not provisioned: no cloud resources were created or changed.
 - The KMS provider maps a stored multi-region key ARN to the server's region, so a region failover decrypts existing wrapped keys through the replica. Unit-tested.
 - Runbook: `docs/runbooks/encryption-keys.md`. It covers provisioning, monitoring alarms, rotation, crypto-shredding limits (other processes' caches, pre-destroy backups), key-loss scenarios and a quarterly restore drill.
 - The script can now be sourced (`main` runs only when executed) and takes `AWS_ACCOUNT_ID`, so its KMS, SQS and S3 functions were exercised against LocalStack. Key creation, alias, replica, rotation, policy, queue SSE, bucket SSE-KMS and CORS removal all held, and a second run made no changes. A full `DRY_RUN=1 SKIP_COMPUTE=1` run against LocalStack completes. It plans 31 changes, and IAM, Scheduler and Logs reads fail there because LocalStack does not run those services.
+
+### Phase 8. Verification
+
+#### Performance
+
+Bench: `apps/server/scripts/perf/bench-chat-search.ts` (200k messages, 300 queries), old = the pre-encryption tree, run back to back on the same machine. Changes:
+
+- **Prefix terms are word-starts of 3 and 5 characters only.** Deviation from "every word-start of 3 to 12". A query prefix uses the longest indexed start no longer than itself (`roadm*` uses `p:roadm`, `road*` and `roadmap*` use `p:roa` and `p:roadm`) and is verified on open, so results are unchanged; candidates are wider for prefixes of 4 or more than 5 characters, and their counts are verified when 200 or fewer, approximate above. Terms per bench message fell from 94.5 to 49.8. 200k writes without prefix terms took 47.2 s against 45.6 s old and 60.9 s with 3 to 12, so prefix terms were almost the whole write gap. The buckets live in `@avazal/schema/search-text` (`indexedPrefixes`, `indexedPrefix`), shared by the index, the count path and the parity oracle.
+- **Queries no longer include the key marker** when they have any other term. Every row carries the marker, so each query intersected a posting tree of the whole table. A rare-term count at 200k went from 2.4 to 1.1 ms (median of 5); common terms unchanged. Rows of another live key that collide on every 32-bit term are dropped by verification as before; exact SQL counts can include such a collision, the same leakage class as same-key collisions. Blank queries still match on the marker, and the index still stores it for rotation.
+- **One candidate scan for inexact queries.** Phrases, exclusions, tags and non-indexed prefixes fetch up to 1,000 candidates in one query and open them in rounds of 200 until enough verify. Word and indexed-prefix queries fetch `limit + 10`, then the rest of the 1,000 cap only if collisions leave them short. Each keyset round re-ran the whole bitmap heap scan (about 20 ms at 200k for a two-common-word phrase), and phrases took up to five rounds.
+- Tried and rejected: `gin_pending_list_limit = 64MB` (writes 60.9 to 55.1 s, but every search scans the unmerged pending list: rare-word p50 6 to 20 ms at 50k), `fastupdate = off` (writes 105.9 s), prefixes 3 to 5 (53.7 s), a per-key word-hash cache (about 1 s of CPU at 200k, needs a memory bound across thousands of scopes).
+
+The machine carried a constant background load (other sessions, load average 7 to 16) during the final runs, so pairs vary by up to 20% between runs. Two final pairs, in both orders:
+
+| 200k | writes msg/s | p50 | p95 | p99 |
+|---|---|---|---|---|
+| old, run first | 3372 | 11.31 | 60.71 | 86.33 |
+| new, run second | 2631 | 12.07 | 64.68 | 89.90 |
+| new, run first | 2976 | 14.11 | 73.84 | 95.87 |
+| old, run second | 3338 | 10.53 | 52.74 | 62.99 |
+
+Per class, p50 / p95 ms (pair 1 old vs new; pair 2 old vs new):
+
+| class | pair 1 old | pair 1 new | pair 2 old | pair 2 new |
+|---|---|---|---|---|
+| common word | 51.2 / 86.3 | 60.1 / 84.3 | 49.6 / 63.0 | 63.9 / 88.0 |
+| rare word | 10.0 / 25.4 | 8.4 / 18.1 | 9.3 / 21.0 | 11.5 / 20.4 |
+| two words | 10.3 / 53.9 | 9.1 / 60.7 | 9.9 / 46.8 | 11.8 / 75.2 |
+| phrase | 10.1 / 46.0 | 14.1 / 62.8 | 9.1 / 43.4 | 17.5 / 76.6 |
+| in channel | 10.8 / 27.7 | 11.9 / 21.3 | 10.2 / 22.1 | 12.1 / 23.7 |
+| from + relevant | 7.9 / 17.9 | 7.1 / 15.6 | 7.0 / 14.6 | 7.6 / 17.8 |
+
+Write ratios new/old over every 200k pair with the final write path: 0.99, 1.12, 0.81, 1.28, 1.12, 0.83 (median 1.06). The common-word SQL is at parity when run alone on kept databases (rows 31.6 vs 29.1 ms, count 28.9 vs 34.0 ms); its wall time is the count scan, which old pays too. Phrases remain the slowest class: up to 1,000 candidates are transferred and opened where old rechecked positions in Postgres. The budget lines (p95 within 5 ms, writes within 10%) need a quiet-machine rerun to call.

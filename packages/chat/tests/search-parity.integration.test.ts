@@ -2,6 +2,7 @@ import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
 import type { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat-ids";
 import type { Session } from "@avazal/schema/mail";
+import { indexedPrefix } from "@avazal/schema/search-text";
 import { it } from "@avazal/testing/effect-test";
 import { and, type SQL, sql } from "drizzle-orm";
 import { Effect, Option } from "effect";
@@ -39,8 +40,6 @@ const BATCH = 400;
 const EVERY_HIT = 100_000;
 const DOCUMENTED_CANDIDATE_CAP = 1000;
 const NEWEST = 50;
-const INDEXED_PREFIX = 12;
-const MIN_INDEXED_PREFIX = 3;
 
 const member = (externalId: string): ChatChange => ({
   _tag: "MemberUpserted",
@@ -112,13 +111,11 @@ const seedReference = (corpus: readonly CorpusMessage[]) =>
 
 const lexeme = (word: string) => `'${word}'`;
 
-const indexedPrefixes = (reference: ReferenceQuery) =>
-  reference.prefixes
-    .filter((prefix) => Array.from(prefix).length >= MIN_INDEXED_PREFIX)
-    .map(
-      (prefix) =>
-        `${lexeme(Array.from(prefix).slice(0, INDEXED_PREFIX).join(""))}:*`
-    );
+const candidatePrefixes = (reference: ReferenceQuery) =>
+  reference.prefixes.flatMap((prefix) => {
+    const indexed = indexedPrefix(prefix);
+    return indexed === null ? [] : [`${lexeme(indexed)}:*`];
+  });
 
 const tsquery = (terms: readonly string[]): SQL | undefined =>
   terms.length === 0
@@ -187,7 +184,7 @@ const referenceMatches = (query: ParityQuery) =>
         and(
           tsquery([
             ...reference.words.map(lexeme),
-            ...indexedPrefixes(reference),
+            ...candidatePrefixes(reference),
           ]),
           filterSql(query)
         ) ?? sql`true`;

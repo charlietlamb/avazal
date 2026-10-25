@@ -215,7 +215,7 @@ describe("sealed tables", () => {
       })
     );
     expect(result).toEqual({
-      match: '"notes"."search_terms" @> ARRAY[$1, $2]::int4[]',
+      match: '"notes"."search_terms" @> ARRAY[$1]::int4[]',
       lookup: '"notes"."email_lookup" in ($1)',
       matches: true,
     });

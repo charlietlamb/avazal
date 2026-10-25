@@ -56,21 +56,25 @@ describe("normalise", () => {
 });
 
 describe("index terms", () => {
-  test("whole words and word starts of 3 to 12 letters are indexed", () =>
+  test("whole words and word starts of 3 and 5 letters are indexed; other prefixes use the longest indexed start", () =>
     withKeys((keys) => {
       const text = "Quarterly roadmap for internationalization";
       expect({
         word: indexed(keys, text, "roadmap"),
         shortPrefix: indexed(keys, text, "roa*"),
-        longPrefix: indexed(keys, text, "internationa*"),
-        beyondTwelve: indexed(keys, text, "internationaliz*"),
+        fiveLetters: indexed(keys, text, "roadm*"),
+        longPrefix: indexed(keys, text, "internationaliz*"),
+        sharedStart: indexed(keys, "roast", "road*"),
+        differentFive: indexed(keys, "roadside", "roadm*"),
         middle: indexed(keys, text, "map"),
         missing: indexed(keys, text, "budget"),
       }).toEqual({
         word: true,
         shortPrefix: true,
+        fiveLetters: true,
         longPrefix: true,
-        beyondTwelve: true,
+        sharedStart: true,
+        differentFive: false,
         middle: false,
         missing: false,
       });
@@ -81,7 +85,7 @@ describe("index terms", () => {
       const once = indexTerms(keys, ["deploy deploy DEPLOY"]);
       const theirs = indexTerms(other, ["deploy deploy DEPLOY"]);
       expect(once.length).toBe(new Set(once).size);
-      expect(once.length).toBe(1 + 1 + 4);
+      expect(once.length).toBe(1 + 1 + 2);
       expect(once.some((hash) => theirs.includes(hash))).toBe(false);
       expect(indexTerms(keys, [""], ["has:link"]).length).toBe(2);
     }));

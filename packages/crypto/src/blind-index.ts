@@ -2,6 +2,8 @@ import { createHmac } from "node:crypto";
 import type { SearchQuery } from "@avazal/schema/search-query";
 import {
   indexedForm,
+  indexedPrefix,
+  indexedPrefixes,
   normalise,
   normaliseLookup,
 } from "@avazal/schema/search-text";
@@ -13,8 +15,6 @@ import { makeTermCache } from "./term-cache";
 const termHashes = makeTermCache<number>();
 const wordHashes = makeTermCache<readonly number[]>();
 
-const MIN_PREFIX = 3;
-const MAX_PREFIX = 12;
 const LOOKUP_HASH_BYTES = 16;
 const KEY_MARKER = "\u0000key";
 
@@ -41,15 +41,10 @@ const hashTerm = (
 const prefixTerm = (prefix: string) => `p:${prefix}`;
 const tagTerm = (tag: string) => `t:${tag}`;
 
-const wordTerms = (word: string) => {
-  const letters = Array.from(word);
-  const terms = [indexedForm(word)];
-  const longest = Math.min(letters.length, MAX_PREFIX);
-  for (let length = MIN_PREFIX; length <= longest; length += 1) {
-    terms.push(prefixTerm(letters.slice(0, length).join("")));
-  }
-  return terms;
-};
+const wordTerms = (word: string) => [
+  indexedForm(word),
+  ...indexedPrefixes(word).map(prefixTerm),
+];
 
 const searchMarker = (
   material: KeyMaterial,
@@ -84,11 +79,10 @@ export const indexTerms = (
 
 const queryTermsOf = (query: SearchQuery, tags: readonly string[]) => [
   ...query.words.map(indexedForm),
-  ...query.prefixes
-    .filter((prefix) => Array.from(prefix).length >= MIN_PREFIX)
-    .map((prefix) =>
-      prefixTerm(Array.from(prefix).slice(0, MAX_PREFIX).join(""))
-    ),
+  ...query.prefixes.flatMap((prefix) => {
+    const indexed = indexedPrefix(prefix);
+    return indexed === null ? [] : [prefixTerm(indexed)];
+  }),
   ...tags.map(tagTerm),
 ];
 
@@ -98,14 +92,14 @@ export const queryHashes = (
   tags: readonly string[] = []
 ): number[] => {
   liveKey(material, material.search, evictedForQuery);
-  return [
-    ...new Set([
-      searchMarker(material, evictedForQuery),
-      ...queryTermsOf(query, tags).map((term) =>
-        hashTerm(material, term, evictedForQuery)
-      ),
-    ]),
-  ];
+  const terms = queryTermsOf(query, tags);
+  return terms.length === 0
+    ? [searchMarker(material, evictedForQuery)]
+    : [
+        ...new Set(
+          terms.map((term) => hashTerm(material, term, evictedForQuery))
+        ),
+      ];
 };
 
 const lookupWith = (
