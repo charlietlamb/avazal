@@ -1,5 +1,9 @@
 import type { Member } from "@avazal/schema/chat";
-import type { ScheduledMessage, UploadedFile } from "@avazal/schema/chat-api";
+import type {
+  ScheduledMessage,
+  TypingRequest,
+  UploadedFile,
+} from "@avazal/schema/chat-api";
 import type {
   ChatWorkspaceId,
   ConversationId,
@@ -21,6 +25,7 @@ import {
 } from "@/chat/chat-write-api";
 import type { ComposerState } from "@/chat/composer/composer-state";
 import { createOutbox, type Outbox } from "@/chat/composer/outbox";
+import { sendTyping } from "@/chat/realtime-api";
 
 export interface ComposerBackend {
   readonly members: (
@@ -38,6 +43,7 @@ export interface ComposerBackend {
     conversationId: ConversationId,
     body: SendBody
   ) => Promise<ChatMessage>;
+  readonly typing: (body: TypingRequest) => Promise<void>;
   readonly unschedule: (
     conversationId: ConversationId,
     scheduledId: ExternalId
@@ -68,6 +74,7 @@ const API_BACKEND: ComposerBackend = {
   schedule: scheduleMessage,
   scheduled: fetchScheduled,
   send: sendMessage,
+  typing: sendTyping,
   unschedule: cancelScheduled,
   upload: uploadFile,
 };

@@ -175,7 +175,7 @@ export const setReadCursor = async (
           isNull(chatMembership.lastReadAt),
           lt(chatMembership.lastReadAt, change.at)
         );
-    await context.tx
+    const moved = await context.tx
       .update(chatMembership)
       .set({ lastReadMessageId: change.messageId, lastReadAt: change.at })
       .where(
@@ -184,8 +184,11 @@ export const setReadCursor = async (
           eq(chatMembership.conversationId, conversationId),
           forward
         )
-      );
-    context.emit({ _tag: "read.changed", conversationId, accountId });
+      )
+      .returning({ accountId: chatMembership.accountId });
+    if (moved.length > 0) {
+      context.emit({ _tag: "read.changed", conversationId, accountId });
+    }
   }
 };
 

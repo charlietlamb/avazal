@@ -1,0 +1,134 @@
+import type { Presence } from "@avazal/schema/chat";
+import {
+  ChatWorkspaceId,
+  type ConversationId,
+  ExternalId,
+} from "@avazal/schema/chat-ids";
+import type { RichText } from "@avazal/schema/chat-rich-text";
+import { Schema } from "effect";
+import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useChatWrite } from "@/chat/composer/chat-write";
+import { sendHeartbeat } from "@/chat/realtime-api";
+import {
+  HEARTBEAT_EVERY_MS,
+  presenceKey,
+  TYPING_SEND_EVERY_MS,
+  typingIn,
+} from "@/chat/realtime-model";
+import { realtimeStore } from "@/chat/realtime-store";
+import { useChatDirectory } from "@/components/chat/chat-context";
+
+const WATCH_SETTLE_MS = 300;
+
+const idsOf =
+  <A>(decode: (input: readonly string[]) => readonly A[]) =>
+  (key: string): readonly A[] =>
+    key === "" ? [] : decode(key.split(","));
+const workspaceIdsOf = idsOf(
+  Schema.decodeUnknownSync(Schema.Array(ChatWorkspaceId))
+);
+const memberIdsOf = idsOf(Schema.decodeUnknownSync(Schema.Array(ExternalId)));
+const IGNORE = () => undefined;
+
+const useSnapshot = () =>
+  useSyncExternalStore(
+    realtimeStore.subscribe,
+    realtimeStore.snapshot,
+    realtimeStore.snapshot
+  );
+
+const present = () => document.visibilityState === "visible";
+
+export function useRealtimeHeartbeat(workspaceIds: readonly ChatWorkspaceId[]) {
+  const key = workspaceIds.join(",");
+  useEffect(() => {
+    const ids = workspaceIdsOf(key);
+    if (ids.length === 0) {
+      return;
+    }
+    let settle: ReturnType<typeof setTimeout> | undefined;
+    const beat = () => {
+      if (!present()) {
+        return;
+      }
+      sendHeartbeat({ workspaceIds: ids, watching: realtimeStore.watched() })
+        .then(({ workspaces }) => {
+          for (const workspace of workspaces) {
+            realtimeStore.presences(workspace.workspaceId, workspace.presences);
+          }
+        })
+        .catch(IGNORE);
+    };
+    const soon = () => {
+      if (settle !== undefined) {
+        clearTimeout(settle);
+      }
+      settle = setTimeout(beat, WATCH_SETTLE_MS);
+    };
+    beat();
+    const interval = setInterval(beat, HEARTBEAT_EVERY_MS);
+    const unwatch = realtimeStore.onWatchChange(soon);
+    document.addEventListener("visibilitychange", beat);
+    return () => {
+      clearInterval(interval);
+      if (settle !== undefined) {
+        clearTimeout(settle);
+      }
+      unwatch();
+      document.removeEventListener("visibilitychange", beat);
+    };
+  }, [key]);
+}
+
+function useWatchPresence(memberIds: readonly ExternalId[]) {
+  const key = memberIds.join(",");
+  useEffect(() => realtimeStore.watch(memberIdsOf(key)), [key]);
+}
+
+export function useLivePresence(
+  memberId: ExternalId | null,
+  fallback: Presence | null = null
+): Presence | null {
+  const { workspaceId } = useChatDirectory();
+  const { state } = useSnapshot();
+  useWatchPresence(memberId === null ? [] : [memberId]);
+  if (workspaceId === null || memberId === null) {
+    return fallback;
+  }
+  return state.presences.get(presenceKey(workspaceId, memberId)) ?? fallback;
+}
+
+export function useTypingMembers(
+  conversationId: ConversationId,
+  threadRootId: ExternalId | null
+): readonly ExternalId[] {
+  const { at, state } = useSnapshot();
+  return typingIn(state, conversationId, threadRootId, at);
+}
+
+export function useTypingSignal(
+  conversationId: ConversationId,
+  threadRootId: ExternalId | null
+) {
+  const { capabilities } = useChatDirectory();
+  const { backend } = useChatWrite();
+  const last = useRef(0);
+  return (content: RichText) => {
+    const now = Date.now();
+    if (
+      capabilities === null ||
+      content.blocks.length === 0 ||
+      !document.activeElement?.closest("[data-composer]") ||
+      now - last.current < TYPING_SEND_EVERY_MS
+    ) {
+      return;
+    }
+    last.current = now;
+    backend
+      .typing({
+        conversationId,
+        ...(threadRootId === null ? {} : { threadRootId }),
+      })
+      .catch(IGNORE);
+  };
+}

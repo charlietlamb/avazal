@@ -1,4 +1,5 @@
 import type { Conversation } from "@avazal/schema/chat";
+import type { ConversationId } from "@avazal/schema/chat-ids";
 import { cn } from "@avazal/ui/lib/utils";
 import { useMutation } from "@tanstack/react-query";
 import type { ReactNode } from "react";
@@ -18,10 +19,12 @@ const ACTION_ROW =
 
 function LinkOutRow({
   children,
+  conversationId,
   danger = false,
   icon,
 }: {
   readonly children: ReactNode;
+  readonly conversationId: ConversationId;
   readonly danger?: boolean;
   readonly icon: ReactNode;
 }) {
@@ -41,6 +44,7 @@ function LinkOutRow({
       <LinkOutLabel
         className="font-medium text-ink-muted text-xs [&_svg]:size-2.5 [&_svg]:text-ink-faint"
         prefix="Open in"
+        to={conversationId}
       />
     </div>
   );
@@ -62,6 +66,7 @@ export function SettingsTab({
     <LinkOutLabel
       className="shrink-0 font-medium text-ink-muted text-xs [&_svg]:size-2.5 [&_svg]:text-ink-faint"
       prefix="Change in"
+      to={conversation.id}
     />
   );
   return (
@@ -75,7 +80,7 @@ export function SettingsTab({
       {channel ? (
         <div className="flex flex-col pt-3 pb-4">
           {conversation.kind === "channel" ? (
-            <LinkOutRow icon={<LockIcon />}>
+            <LinkOutRow conversationId={conversation.id} icon={<LockIcon />}>
               Change to a private channel
             </LinkOutRow>
           ) : null}
@@ -109,7 +114,11 @@ export function SettingsTab({
               <span className="flex-1">Archive channel for everyone</span>
             </button>
           )}
-          <LinkOutRow danger icon={<TrashIcon />}>
+          <LinkOutRow
+            conversationId={conversation.id}
+            danger
+            icon={<TrashIcon />}
+          >
             Delete this channel
           </LinkOutRow>
         </div>

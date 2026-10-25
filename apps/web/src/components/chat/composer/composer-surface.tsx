@@ -13,6 +13,7 @@ import { FormattingBar } from "@/components/chat/composer/formatting-bar";
 import { DropOverlay } from "@/components/mail/drop-overlay";
 
 export function ComposerSurface({
+  above = null,
   className,
   composer,
   extras = null,
@@ -21,6 +22,7 @@ export function ComposerSurface({
   placeholder,
   trailing,
 }: {
+  readonly above?: ReactNode;
   readonly className?: string;
   readonly composer: Composer;
   readonly extras?: ReactNode;
@@ -41,6 +43,7 @@ export function ComposerSurface({
         data-composer=""
         {...drop.dropzone}
       >
+        {above}
         {state.formatting ? (
           <FormattingBar
             formats={editor.formats}

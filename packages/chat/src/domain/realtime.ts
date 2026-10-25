@@ -8,19 +8,17 @@ import { Schema } from "effect";
 
 export const CHAT_REALTIME_CHANNEL = "chat_realtime";
 
-export const PresenceSignal = Schema.TaggedStruct("Presence", {
+const PresenceSignal = Schema.TaggedStruct("Presence", {
   workspaceId: ChatWorkspaceId,
   presences: Schema.Array(Presence),
 });
-export type PresenceSignal = typeof PresenceSignal.Type;
 
-export const TypingSignal = Schema.TaggedStruct("Typing", {
+const TypingSignal = Schema.TaggedStruct("Typing", {
   workspaceId: ChatWorkspaceId,
   conversationId: ConversationId,
   threadRootId: Schema.optional(ExternalId),
   memberId: ExternalId,
 });
-export type TypingSignal = typeof TypingSignal.Type;
 
 export const RealtimeSignal = Schema.Union(PresenceSignal, TypingSignal);
 export type RealtimeSignal = typeof RealtimeSignal.Type;

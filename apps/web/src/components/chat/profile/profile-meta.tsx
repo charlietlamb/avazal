@@ -1,9 +1,11 @@
 import type { MemberProfile } from "@avazal/schema/chat-api";
-import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
-import { agoLabel, chatClock } from "@/chat/chat-time";
+import { chatClock } from "@/chat/chat-time";
 import { shortcodeText } from "@/chat/emoji";
+import { presenceLook } from "@/chat/realtime-model";
+import { useLivePresence } from "@/chat/use-realtime";
 import { useChatDirectory } from "@/components/chat/chat-context";
+import { PresenceDot } from "@/components/chat/presence-dot";
 import {
   ClockIcon,
   PaletteIcon,
@@ -46,10 +48,14 @@ export function ProfileMeta({
   readonly self: boolean;
 }) {
   const { now } = useChatDirectory();
-  const { member, presence } = profile;
+  const { member } = profile;
+  const presence = useLivePresence(
+    self ? null : member.externalId,
+    profile.presence
+  );
   const myZone = localTimeZone();
   const status = member.status;
-  const away = presence?.state === "away";
+  const look = presenceLook(presence, now);
   const paused = isPaused(presence?.dndUntil, now);
   const presenceNote =
     paused && presence?.dndUntil
@@ -76,21 +82,11 @@ export function ProfileMeta({
           }
         />
       )}
-      {presence === null || presence.state === "unknown" ? null : (
+      {look === null ? null : (
         <MetaLine
-          icon={
-            <span
-              className={cn(
-                "size-2 rounded-sm",
-                away ? "bg-ink-ghost" : "bg-success"
-              )}
-            />
-          }
-          label={away ? "Away" : "Active"}
-          note={
-            presenceNote ??
-            (self ? null : `checked ${agoLabel(presence.checkedAt, now)}`)
-          }
+          icon={<PresenceDot className="size-2" dot={look.dot} />}
+          label={look.label}
+          note={presenceNote}
         />
       )}
       {member.timeZone === null ? null : (

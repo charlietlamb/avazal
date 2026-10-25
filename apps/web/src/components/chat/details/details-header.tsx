@@ -25,7 +25,9 @@ export function DetailsHeader({
       {capabilities?.huddles && capabilities.linkOut ? (
         <span className="flex h-6.5 items-center gap-1.5 rounded-sm px-2.5 shadow-line">
           <HeadphonesIcon className="size-3.25 text-icon" />
-          <LinkOutNote className="text-ink">Huddle</LinkOutNote>
+          <LinkOutNote className="text-ink" to={conversation.id}>
+            Huddle
+          </LinkOutNote>
         </span>
       ) : null}
       <button

@@ -169,6 +169,7 @@ function ProfileForm({
               <LinkOutLabel
                 className="font-medium text-ink-muted text-xs leading-5"
                 prefix="Change in"
+                to="workspace"
               />
             </div>
           )}

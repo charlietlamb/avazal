@@ -11,12 +11,14 @@ import { useComposer } from "@/chat/composer/use-composer";
 import { useDraftSync } from "@/chat/composer/use-draft-sync";
 import { useScheduled } from "@/chat/composer/use-scheduled";
 import { useShareSnippet } from "@/chat/composer/use-share-snippet";
+import { useTypingSignal } from "@/chat/use-realtime";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { AlsoSendRow } from "@/components/chat/composer/also-send-row";
 import { ComposerSurface } from "@/components/chat/composer/composer-surface";
 import { ScheduledBanner } from "@/components/chat/composer/scheduled-banner";
 import { SendSplitButton } from "@/components/chat/composer/send-split-button";
 import { SnippetDialog } from "@/components/chat/composer/snippet-dialog";
+import { TypingIndicator } from "@/components/chat/typing-indicator";
 
 const IGNORE = () => undefined;
 
@@ -41,11 +43,15 @@ export function ChatComposer({
   const target = threadRootId === null ? "stream" : "thread";
   const restore = useRef<(content: RichText) => void>(IGNORE);
   const draft = useDraftSync(conversation, threadRootId, restore);
+  const typing = useTypingSignal(conversation.id, threadRootId);
   const composer = useComposer({
     conversation,
     initial: draft.initial,
     onBlur: draft.flush,
-    onChange: draft.changed,
+    onChange: (content) => {
+      draft.changed(content);
+      typing(content);
+    },
     mode:
       threadRootId === null
         ? { kind: "new" }
@@ -102,6 +108,12 @@ export function ChatComposer({
   return (
     <>
       <ComposerSurface
+        above={
+          <TypingIndicator
+            conversationId={conversation.id}
+            threadRootId={threadRootId}
+          />
+        }
         className={className}
         composer={composer}
         extras={

@@ -86,7 +86,9 @@ export function AddPeopleForm({
           <span className="flex-1">
             People from other companies are invited in {provider}.
           </span>
-          <LinkOutNote className="font-normal">Invite external</LinkOutNote>
+          <LinkOutNote className="font-normal" to={conversation.id}>
+            Invite external
+          </LinkOutNote>
         </p>
       ) : null}
       <div className="flex justify-end gap-2 pt-1">

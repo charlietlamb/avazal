@@ -66,6 +66,7 @@ export const fixtureBackend = ({
     new Date(now.getTime() + (sent.messages().length + 1) * MINUTE_MS);
   let queue = scheduled;
   const backend: ComposerBackend = {
+    typing: async () => undefined,
     members: async (_workspaceId, query) => {
       await wait(DELAY_MS / 4);
       return members.filter((member) => matches(member, query.toLowerCase()));

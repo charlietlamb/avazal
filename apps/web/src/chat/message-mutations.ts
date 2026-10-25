@@ -51,6 +51,7 @@ import {
   withReadCursor,
   withSidebarUnread,
 } from "@/chat/message-cache";
+import { openExternal } from "@/chat/provider-links";
 
 interface ReadTarget {
   readonly conversationId: ConversationId;
@@ -290,25 +291,6 @@ export function useMessageMutations(
         plainText(message.content)
       ),
   });
-  const open = useMutation({
-    mutationFn: async ({
-      message,
-      tab,
-    }: {
-      readonly message: ChatMessage;
-      readonly tab: Window | null;
-    }) => {
-      const url = await fetchPermalink(message.conversationId, message.id);
-      if (tab === null) {
-        window.open(url, "_blank", "noopener");
-        return;
-      }
-      tab.opener = null;
-      tab.location.href = url;
-    },
-    onError: (_error, { tab }) => tab?.close(),
-  });
-
   const threadList = (message: ChatMessage): readonly ChatMessage[] => {
     const rootId = message.thread?.rootId ?? null;
     const page =
@@ -396,7 +378,7 @@ export function useMessageMutations(
     markRead: markReadTo,
     markUnread,
     openInProvider: (message) =>
-      open.mutate({ message, tab: window.open("", "_blank") }),
+      openExternal(() => fetchPermalink(message.conversationId, message.id)),
     pin: (message, pinned) => pin.mutate({ message, pinned }),
     react: (message, emoji, on) => reaction.mutate({ message, emoji, on }),
     remove: (message) => remove.mutate({ message }),

@@ -1,28 +1,46 @@
 import { cn } from "@avazal/ui/lib/utils";
+import { type LinkTarget, useOpenLink } from "@/chat/provider-links";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ArrowOutIcon } from "@/components/chat/chat-icons";
 
 export function LinkOutLabel({
   className,
   prefix = "Open in",
+  to,
 }: {
   readonly className?: string;
   readonly prefix?: string;
+  readonly to?: LinkTarget;
 }) {
   const { capabilities } = useChatDirectory();
+  const open = useOpenLink();
   const linkOut = capabilities?.linkOut ?? null;
   if (linkOut === null) {
     return null;
   }
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1 text-ink-subtle",
-        className
-      )}
-    >
+  const classes = cn(
+    "inline-flex items-center gap-1 text-ink-subtle",
+    className
+  );
+  const content = (
+    <>
       {prefix} {linkOut.label}
       <ArrowOutIcon />
-    </span>
+    </>
+  );
+  if (to === undefined) {
+    return <span className={classes}>{content}</span>;
+  }
+  return (
+    <button
+      className={cn(
+        classes,
+        "rounded-xs outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-ring/30"
+      )}
+      onClick={() => open(to)}
+      type="button"
+    >
+      {content}
+    </button>
   );
 }

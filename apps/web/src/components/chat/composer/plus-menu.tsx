@@ -7,6 +7,7 @@ import {
 import { useMetaKeyLabel } from "@avazal/ui/hooks/use-meta-key-label";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ComponentType, ReactElement, SVGProps } from "react";
+import { useOpenLink } from "@/chat/provider-links";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ArrowOutIcon } from "@/components/chat/chat-icons";
 import {
@@ -49,6 +50,7 @@ export function PlusMenu({
   const mod = useMetaKeyLabel();
   const { capabilities } = useChatDirectory();
   const linkOut = capabilities?.linkOut ?? null;
+  const openLink = useOpenLink();
   return (
     <DropdownMenu onOpenChange={onOpenChange} open={open}>
       <DropdownMenuTrigger render={trigger} />
@@ -77,7 +79,11 @@ export function PlusMenu({
               <span />
             </div>
             {LINK_OUT.map(({ icon: ItemIcon, label }) => (
-              <DropdownMenuItem className={COMPOSER_ROW} key={label}>
+              <DropdownMenuItem
+                className={COMPOSER_ROW}
+                key={label}
+                onClick={() => openLink("workspace")}
+              >
                 <ItemIcon />
                 <span className="flex-1">{label}</span>
                 <span

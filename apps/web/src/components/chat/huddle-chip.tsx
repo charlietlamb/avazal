@@ -1,5 +1,6 @@
 import type { Conversation, Huddle } from "@avazal/schema/chat";
 import { memberSpeaker } from "@/chat/chat-directory";
+import { useOpenLink } from "@/chat/provider-links";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { HeadphonesIcon } from "@/components/chat/chat-icons";
@@ -14,6 +15,7 @@ export function HuddleChip({
   readonly huddle: Huddle;
 }) {
   const { capabilities, members } = useChatDirectory();
+  const open = useOpenLink();
   return (
     <span className="mr-1.5 flex h-6 shrink-0 items-center gap-2 rounded-sm border border-border bg-background pr-0.5 pl-2">
       <HeadphonesIcon className="size-3 text-icon" />
@@ -31,9 +33,13 @@ export function HuddleChip({
         ))}
       </span>
       {capabilities?.linkOut ? (
-        <span className="flex h-5 items-center rounded-item px-1.5 font-medium text-ink text-xs shadow-line">
+        <button
+          className="flex h-5 items-center rounded-item px-1.5 font-medium text-ink text-xs shadow-line outline-none hover:bg-alpha-4 focus-visible:ring-2 focus-visible:ring-ring/30"
+          onClick={() => open(conversation.id)}
+          type="button"
+        >
           Join ↗
-        </span>
+        </button>
       ) : null}
     </span>
   );

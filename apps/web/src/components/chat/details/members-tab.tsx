@@ -65,7 +65,9 @@ export function MembersTab({
                 Add people
               </span>
             </button>
-            <LinkOutNote>Invite external people</LinkOutNote>
+            <LinkOutNote to={conversation.id}>
+              Invite external people
+            </LinkOutNote>
           </div>
         ) : null}
         {memberGroups(shown, orgMap).map((group) => (

@@ -1,13 +1,16 @@
-import type { Conversation } from "@avazal/schema/chat";
+import type { Conversation, Presence } from "@avazal/schema/chat";
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import { externalOrg, orgsById } from "@/chat/channel-admin";
 import {
   conversationTitle,
   firstName,
   memberSpeaker,
+  type Speaker,
 } from "@/chat/chat-directory";
 import { chatClock } from "@/chat/chat-time";
 import { shortcodeText } from "@/chat/emoji";
+import { presenceLook, presenceNotes } from "@/chat/realtime-model";
+import { useLivePresence } from "@/chat/use-realtime";
 import { ChannelHeader } from "@/components/chat/channel-header";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
@@ -18,10 +21,17 @@ import { SharedNotice } from "@/components/chat/shared-notice";
 
 const TITLE = "truncate font-medium text-ink text-xs";
 
-function PersonNote({ memberId }: { readonly memberId: ExternalId }) {
+function PersonNote({
+  memberId,
+  presence,
+}: {
+  readonly memberId: ExternalId;
+  readonly presence: Presence | null;
+}) {
   const { members, now } = useChatDirectory();
   const member = members.get(memberId);
   const parts = [
+    presenceLook(presence, now)?.label ?? null,
     member?.timeZone ? `${chatClock(now, member.timeZone)} local time` : null,
     member?.status
       ? [
@@ -31,8 +41,27 @@ function PersonNote({ memberId }: { readonly memberId: ExternalId }) {
           .filter(Boolean)
           .join(" ")
       : null,
+    ...presenceNotes(presence, now),
   ].filter(Boolean);
   return <HeaderNote>{parts.join(" · ")}</HeaderNote>;
+}
+
+function LivePersonNote({ memberId }: { readonly memberId: ExternalId }) {
+  return (
+    <PersonNote memberId={memberId} presence={useLivePresence(memberId)} />
+  );
+}
+
+function LivePresenceAvatar({
+  memberId,
+  speaker,
+}: {
+  readonly memberId: ExternalId | null;
+  readonly speaker: Speaker;
+}) {
+  return (
+    <PresenceAvatar presence={useLivePresence(memberId)} speaker={speaker} />
+  );
 }
 
 export function ConversationHeader({
@@ -55,11 +84,12 @@ export function ConversationHeader({
       }
       const speaker = memberSpeaker(members, memberId);
       const org = externalOrg(members.get(memberId), orgsById(orgs));
+      const watched = conversation.kind === "dm" ? memberId : null;
       return (
         <>
           <HeaderBar>
             <span className="flex shrink-0 items-center gap-1.5">
-              <PresenceAvatar active={false} speaker={speaker} />
+              <LivePresenceAvatar memberId={watched} speaker={speaker} />
               <span className={TITLE}>{title}</span>
               {conversation.kind === "self" ? (
                 <span className="text-ink-faint text-xs">you</span>
@@ -69,7 +99,7 @@ export function ConversationHeader({
             {conversation.kind === "self" ? (
               <HeaderNote>Notes, drafts and links for yourself</HeaderNote>
             ) : (
-              <PersonNote memberId={memberId} />
+              <LivePersonNote memberId={memberId} />
             )}
           </HeaderBar>
           <SharedNotice conversation={conversation} />
