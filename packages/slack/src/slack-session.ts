@@ -166,12 +166,16 @@ export const makeSession = (
       );
 
   const fileUrl = (fileId: ExternalId, variant: "thumb" | "full") =>
-    Effect.map(read("files.info", { file: fileId }, FileInfo), ({ result }) =>
-      Option.fromNullable(
-        variant === "thumb"
-          ? (result.file.thumb_480 ?? result.file.thumb_360)
-          : result.file.url_private
-      )
+    Effect.map(
+      writeCall("files.info", { file: fileId }, FileInfo),
+      ({ result }) =>
+        Option.fromNullable(
+          variant === "thumb"
+            ? (result.file.thumb_480 ??
+                result.file.thumb_360 ??
+                result.file.url_private)
+            : result.file.url_private
+        )
     );
 
   return {
@@ -278,30 +282,39 @@ export const makeSession = (
         return page(changes, Option.none());
       }),
     fileStream: (fileId, variant) =>
-      Stream.unwrap(
-        Effect.gen(function* () {
-          const url = yield* fileUrl(fileId, variant);
-          if (Option.isNone(url)) {
-            return yield* new Transient({ reason: "slack file has no url" });
-          }
-          const response = yield* deps.http
-            .execute(
-              HttpClientRequest.get(url.value).pipe(
-                HttpClientRequest.bearerToken(Redacted.value(token))
-              )
+      Effect.gen(function* () {
+        const url = yield* fileUrl(fileId, variant);
+        if (Option.isNone(url)) {
+          return yield* new Rejected({ reason: "This file has no download" });
+        }
+        const response = yield* deps.http
+          .execute(
+            HttpClientRequest.get(url.value).pipe(
+              HttpClientRequest.bearerToken(Redacted.value(token))
             )
-            .pipe(
-              Effect.mapError(
-                () => new Transient({ reason: "slack file unreachable" })
-              )
-            );
-          return response.stream.pipe(
+          )
+          .pipe(
+            Effect.mapError(
+              () => new Transient({ reason: "slack file unreachable" })
+            )
+          );
+        if (response.status < 200 || response.status >= 300) {
+          return yield* new Rejected({
+            reason: "Slack didn't return this file",
+          });
+        }
+        const length = Number(response.headers["content-length"]);
+        return {
+          bytes: response.stream.pipe(
             Stream.mapError(
               () => new Transient({ reason: "slack file stream failed" })
             )
-          );
-        })
-      ),
+          ),
+          contentLength:
+            Number.isInteger(length) && length >= 0 ? length : null,
+          contentType: response.headers["content-type"] ?? null,
+        };
+      }),
     markRead: (conversationId, messageId) =>
       write("conversations.mark", { channel: conversationId, ts: messageId }),
     react: (conversationId, messageId, emoji) =>

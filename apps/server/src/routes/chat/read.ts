@@ -1,14 +1,17 @@
 import { ChatLinks } from "@avazal/chat/chat-links";
+import type { FileVariant } from "@avazal/chat/chat-provider";
 import { ChatReads } from "@avazal/chat/chat-reads";
+import { ChatSurfaces } from "@avazal/chat-sync/chat-surfaces";
 import { ReadRefresh } from "@avazal/chat-sync/read-refresh";
 import type { ActivityTab } from "@avazal/schema/chat-api";
+import { ChatRejected } from "@avazal/schema/chat-api";
 import type {
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
 } from "@avazal/schema/chat-ids";
 import { CurrentSession } from "@avazal/schema/mail";
-import { HttpApiError } from "@effect/platform";
+import { HttpApiError, HttpServerResponse } from "@effect/platform";
 import { Effect } from "effect";
 import { found } from "./found";
 
@@ -141,17 +144,57 @@ interface FileRequest {
     readonly fileId: ExternalId;
     readonly workspaceId: ChatWorkspaceId;
   };
+  readonly urlParams: {
+    readonly download?: "1" | undefined;
+    readonly variant: FileVariant;
+  };
 }
 
-export const chatFile = ({ path }: FileRequest) =>
+const UNSAFE_FILENAME = /["\\\r\n]/g;
+const NON_ASCII = /[^\x20-\x7e]/g;
+const FILE_CACHE = "private, max-age=300";
+
+const contentDisposition = (disposition: string, filename: string) =>
+  `${disposition}; filename="${filename.replace(UNSAFE_FILENAME, "_").replace(NON_ASCII, "_")}"; filename*=UTF-8''${encodeURIComponent(filename).replaceAll("'", "%27")}`;
+
+export const chatFile = ({ path, urlParams }: FileRequest) =>
   Effect.gen(function* () {
     const reads = yield* ChatReads;
-    yield* found(
-      reads.file(yield* CurrentSession, path.workspaceId, path.fileId)
+    const session = yield* CurrentSession;
+    const file = yield* found(
+      reads.file(session, path.workspaceId, path.fileId)
     );
-    yield* Effect.logDebug("chat file has no byte source yet");
-    return yield* new HttpApiError.NotFound();
+    const body = yield* (yield* ChatSurfaces).fileBody(
+      session,
+      path.workspaceId,
+      path.fileId,
+      urlParams.variant
+    );
+    const thumb = urlParams.variant === "thumb";
+    return HttpServerResponse.stream(body.bytes, {
+      contentType:
+        (thumb ? body.contentType : file.mimeType) ??
+        body.contentType ??
+        "application/octet-stream",
+      headers: {
+        "cache-control": FILE_CACHE,
+        "content-disposition": contentDisposition(
+          urlParams.download === "1" ? "attachment" : "inline",
+          file.name
+        ),
+        "content-security-policy": "sandbox",
+        "x-content-type-options": "nosniff",
+        ...(body.contentLength === null
+          ? {}
+          : { "content-length": String(body.contentLength) }),
+      },
+    });
   }).pipe(
+    Effect.catchTags({
+      WriteNotFound: () => Effect.fail(new HttpApiError.NotFound()),
+      Rejected: (error) =>
+        Effect.fail(new ChatRejected({ reason: error.reason })),
+    }),
     Effect.withSpan("ChatReadApi.file"),
     Effect.annotateLogs({ workspaceId: path.workspaceId, fileId: path.fileId })
   );

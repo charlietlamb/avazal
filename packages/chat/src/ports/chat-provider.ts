@@ -152,6 +152,12 @@ export interface MemberStatusRequest {
 
 export type FileVariant = "thumb" | "full";
 
+export interface FileBody {
+  readonly bytes: Stream.Stream<Uint8Array, ChatProviderError>;
+  readonly contentLength: number | null;
+  readonly contentType: string | null;
+}
+
 export interface IngestRequest {
   readonly headers: Readonly<Record<string, string>>;
   readonly rawBody: string;
@@ -236,7 +242,7 @@ export interface ChatSession {
   readonly fileStream: (
     fileId: ExternalId,
     variant: FileVariant
-  ) => Stream.Stream<Uint8Array, ChatProviderError>;
+  ) => Write<FileBody>;
   readonly history: (
     conversationId: ExternalId,
     request: HistoryRequest

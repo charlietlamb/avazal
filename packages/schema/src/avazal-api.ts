@@ -13,7 +13,7 @@ import {
 } from "./chat-api";
 import { ChatChannelsApi } from "./chat-channels-api";
 import { ChatSearchApi } from "./chat-search-api";
-import { ChatSavedApi } from "./chat-surfaces-api";
+import { ChatSavedApi, ChatSurfacesApi } from "./chat-surfaces-api";
 import { ContactsApi } from "./contacts-api";
 import { ImagesApi } from "./images-api";
 import {
@@ -52,6 +52,7 @@ export class AvazalApi extends HttpApi.make("avazal")
   .add(ChatChannelsApi)
   .add(ChatSearchApi)
   .add(ChatSavedApi)
+  .add(ChatSurfacesApi)
   .add(ChatEventsApi)
   .add(ChatWriteApi)
   .add(RealtimeApi)

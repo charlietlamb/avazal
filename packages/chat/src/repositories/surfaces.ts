@@ -6,6 +6,7 @@ import {
   chatMessage,
   chatMessageFile,
 } from "@avazal/db/schema";
+import type { Member } from "@avazal/schema/chat";
 import {
   ChatWorkspaceId,
   type ConversationId,
@@ -71,6 +72,10 @@ export interface ChatSurfaceReadsShape {
     viewer: Viewer,
     join: HuddleLink
   ) => Effect.Effect<HuddlesPage>;
+  readonly members: (
+    viewer: Viewer,
+    memberIds: readonly string[]
+  ) => Effect.Effect<readonly Member[]>;
   readonly pinned: (
     viewer: Viewer,
     conversationId: ConversationId
@@ -368,6 +373,9 @@ export const ChatSurfaceReadsLive = Layer.effect(
         return messageList(viewer, rows);
       });
 
-    return ChatSurfaceReads.of({ files, huddles, pinned, sent });
+    const members: ChatSurfaceReadsShape["members"] = (viewer, memberIds) =>
+      traced("members")(() => loadMembers(db, workspaceOf(viewer), memberIds));
+
+    return ChatSurfaceReads.of({ files, huddles, members, pinned, sent });
   })
 );

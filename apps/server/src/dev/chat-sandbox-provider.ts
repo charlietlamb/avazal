@@ -13,7 +13,7 @@ import type { ChatFile } from "@avazal/schema/chat-message";
 import type { RichText } from "@avazal/schema/chat-rich-text";
 import { resolveAppAction } from "@avazal/slack/app-actions";
 import { SLACK_PROVIDER_ID } from "@avazal/slack/wire";
-import { Clock, Effect, Option, Ref, Stream } from "effect";
+import { Clock, Effect, Option, Ref } from "effect";
 import { makeSandboxSurfaces } from "./chat-sandbox-surfaces";
 
 const SANDBOX_SELF = ExternalId.make("U0SANDBOX");
@@ -127,8 +127,7 @@ export const makeChatSandboxProvider = Effect.gen(function* () {
       listEmoji: () => Effect.succeed(empty),
       listUsergroups: () => Effect.succeed(empty),
       presence: () => Effect.succeed(empty),
-      fileStream: () =>
-        Stream.fail(new Transient({ reason: "sandbox files have no bytes" })),
+      fileStream: () => unavailable,
       markRead: () => Effect.void,
       react: () => Effect.void,
       unreact: () => Effect.void,

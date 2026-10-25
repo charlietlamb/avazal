@@ -261,9 +261,11 @@ export class ChatReadApi extends HttpApiGroup.make("chatRead")
           variant: Schema.optionalWith(Schema.Literal("thumb", "full"), {
             default: () => "full",
           }),
+          download: Schema.optional(Schema.Literal("1")),
         })
       )
       .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
   )
   .add(
     HttpApiEndpoint.get(
