@@ -20,6 +20,14 @@ import {
   tsOf,
   withReplies,
 } from "./chat-board-builders";
+import {
+  customersHuddle,
+  designHuddle,
+  engHuddle,
+  LAUNCH_TRACKER_FILE,
+  northwindHuddle,
+  PILOT_PLAN_FILE,
+} from "./chat-board-surfaces";
 
 export const BOARD_ME = id("U0CHARLIE");
 
@@ -489,6 +497,14 @@ export const chatBoard = (now: Date): ChatBoard => {
           kind: "channel",
           name: "design",
           purpose: "Product, design reviews and the Northwind pilot",
+          tabs: [
+            { kind: "canvas", label: "Pilot plan", fileId: PILOT_PLAN_FILE.id },
+            {
+              kind: "list",
+              label: "Q4 launch tracker",
+              fileId: LAUNCH_TRACKER_FILE.id,
+            },
+          ],
           huddle: {
             startedAt: clock.minutesAgo(8),
             memberIds: [
@@ -502,7 +518,7 @@ export const chatBoard = (now: Date): ChatBoard => {
           memberIds: TEAM,
           lastReadId: readThrough(design.messages, design.read),
           following: design.following,
-          messages: design.messages,
+          messages: [...design.messages, ...designHuddle(clock)],
         }
       ),
       conversation(
@@ -515,7 +531,7 @@ export const chatBoard = (now: Date): ChatBoard => {
         {
           memberIds: TEAM,
           lastReadId: readThrough(eng.messages),
-          messages: eng.messages,
+          messages: [...eng.messages, ...engHuddle(clock)],
         }
       ),
       conversation(
@@ -548,7 +564,7 @@ export const chatBoard = (now: Date): ChatBoard => {
         {
           memberIds: TEAM,
           lastReadId: readThrough(customers, clock.daysAgo(1)),
-          messages: customers,
+          messages: [...customers, ...customersHuddle(clock)],
         }
       ),
       conversation(
@@ -575,7 +591,7 @@ export const chatBoard = (now: Date): ChatBoard => {
         {
           memberIds: [MEMBERS.charlie, MEMBERS.maya, MEMBERS.ana].map(id),
           lastReadId: readThrough(northwind, clock.daysAgo(1)),
-          messages: northwind,
+          messages: [...northwind, ...northwindHuddle(clock)],
         }
       ),
       dm(MEMBERS.maya, [

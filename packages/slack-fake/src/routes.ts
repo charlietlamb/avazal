@@ -12,6 +12,7 @@ import { filesMethods } from "./methods/files";
 import type { Caller, MethodContext, SlackMethod } from "./methods/method";
 import { peopleMethods } from "./methods/people";
 import { scheduledMethods } from "./methods/scheduled";
+import { surfacesMethods } from "./methods/surfaces";
 import { usersMethods } from "./methods/users";
 import { writeMethods } from "./methods/writes";
 import { bearerOf, loggable, readParams, SlackError } from "./params";
@@ -38,6 +39,7 @@ const METHODS: ReadonlyMap<string, SlackMethod> = new Map(
     ...writeMethods,
     ...scheduledMethods,
     ...filesMethods,
+    ...surfacesMethods,
   })
 );
 

@@ -1,9 +1,10 @@
 import type { ChatChange } from "@avazal/chat/changes";
 import type { ChangePage, ChatSession } from "@avazal/chat/chat-provider";
-import type { ChatProviderError } from "@avazal/chat/errors";
+import { type ChatProviderError, Rejected } from "@avazal/chat/errors";
 import { Transient } from "@avazal/google-sync/errors";
 import { ExternalId } from "@avazal/schema/chat-ids";
 import { type HttpClient, HttpClientRequest } from "@effect/platform";
+import type { ResponseError } from "@effect/platform/HttpClientError";
 import {
   Clock,
   Effect,
@@ -32,6 +33,7 @@ import {
   UsersList,
 } from "./schemas/responses";
 import { makeAdmin } from "./slack-admin";
+import { makeSurfaces } from "./slack-surfaces";
 import { makeWrites, mapWriteError } from "./slack-writes";
 import { pageLimit, type SlackMethod } from "./tiers";
 import {
@@ -136,6 +138,32 @@ export const makeSession = (
         Option.none()
       );
     });
+
+  const download = (
+    url: string
+  ): Effect.Effect<string, ChatProviderError | Rejected> =>
+    deps.http
+      .execute(
+        HttpClientRequest.get(url).pipe(
+          HttpClientRequest.bearerToken(Redacted.value(token))
+        )
+      )
+      .pipe(
+        Effect.flatMap(
+          (response): Effect.Effect<string, Rejected | ResponseError> =>
+            response.status >= 200 && response.status < 300
+              ? response.text
+              : Effect.fail(
+                  new Rejected({ reason: "Slack didn't return this file" })
+                )
+        ),
+        Effect.catchTags({
+          RequestError: () =>
+            Effect.fail(new Transient({ reason: "slack file unreachable" })),
+          ResponseError: () =>
+            Effect.fail(new Transient({ reason: "slack file unreachable" })),
+        })
+      );
 
   const fileUrl = (fileId: ExternalId, variant: "thumb" | "full") =>
     Effect.map(read("files.info", { file: fileId }, FileInfo), ({ result }) =>
@@ -352,6 +380,7 @@ export const makeSession = (
         }),
       }),
     ...writes,
+    ...makeSurfaces({ call: writeCall, download }),
     ...makeAdmin({
       conversationInfo,
       now,

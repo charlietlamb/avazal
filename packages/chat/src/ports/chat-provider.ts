@@ -1,5 +1,15 @@
 import type { ChatProviderId, ExternalId } from "@avazal/schema/chat-ids";
+import type {
+  ListCellUpdate,
+  ListColumn,
+  ListItem,
+} from "@avazal/schema/chat-lists";
 import type { RichText } from "@avazal/schema/chat-rich-text";
+import type {
+  Bookmark,
+  BookmarkPatch,
+  BookmarkRequest,
+} from "@avazal/schema/chat-surfaces";
 import {
   Context,
   Effect,
@@ -171,6 +181,7 @@ export type ChatFollowUp =
 
 export interface ChatLinkTarget {
   readonly conversationId?: ExternalId;
+  readonly huddle?: true;
   readonly messageId?: ExternalId;
   readonly workspaceExternalId: ExternalId;
 }
@@ -180,10 +191,31 @@ export interface ChatLink {
   readonly webUrl: string;
 }
 
+export interface CanvasContent {
+  readonly editedAt: Date | null;
+  readonly editedBy: ExternalId | null;
+  readonly html: string;
+  readonly title: string;
+}
+
+export interface ListContent {
+  readonly columns: readonly ListColumn[];
+  readonly items: readonly ListItem[];
+  readonly title: string;
+}
+
 type Read<A> = Effect.Effect<A, ChatProviderError>;
 type Write<A> = Effect.Effect<A, ChatProviderError | Rejected>;
 
 export interface ChatSession {
+  readonly addBookmark: (
+    conversationId: ExternalId,
+    request: BookmarkRequest
+  ) => Write<Bookmark>;
+  readonly bookmarks: (
+    conversationId: ExternalId
+  ) => Write<readonly Bookmark[]>;
+  readonly canvas: (fileId: ExternalId) => Write<CanvasContent>;
   readonly conversationInfo: (conversationId: ExternalId) => Read<ChangePage>;
   readonly conversationMembers: (
     conversationId: ExternalId
@@ -196,6 +228,11 @@ export interface ChatSession {
     messageId: ExternalId,
     content: RichText
   ) => Write<readonly ChatChange[]>;
+  readonly editBookmark: (
+    conversationId: ExternalId,
+    bookmarkId: ExternalId,
+    patch: BookmarkPatch
+  ) => Write<Bookmark>;
   readonly fileStream: (
     fileId: ExternalId,
     variant: FileVariant
@@ -216,6 +253,7 @@ export interface ChatSession {
     conversationId: ExternalId,
     action: ConversationLifecycle
   ) => Write<readonly ChatChange[]>;
+  readonly list: (fileId: ExternalId) => Write<ListContent>;
   readonly listChannels: (cursor: Option.Option<string>) => Read<ChannelPage>;
   readonly listConversations: (
     cursor: Option.Option<string>
@@ -237,6 +275,7 @@ export interface ChatSession {
     conversationId: ExternalId,
     messageId: ExternalId
   ) => Write<void>;
+  readonly pins: (conversationId: ExternalId) => Write<ChangePage>;
   readonly presence: (memberIds: readonly ExternalId[]) => Read<ChangePage>;
   readonly react: (
     conversationId: ExternalId,
@@ -246,6 +285,10 @@ export interface ChatSession {
   readonly remove: (
     conversationId: ExternalId,
     messageId: ExternalId
+  ) => Write<void>;
+  readonly removeBookmark: (
+    conversationId: ExternalId,
+    bookmarkId: ExternalId
   ) => Write<void>;
   readonly replies: (
     conversationId: ExternalId,
@@ -283,6 +326,11 @@ export interface ChatSession {
     conversationId: ExternalId,
     patch: ConversationPatch
   ) => Write<ChangePage>;
+  readonly updateListItem: (
+    fileId: ExternalId,
+    itemId: ExternalId,
+    update: ListCellUpdate
+  ) => Write<ListItem>;
   readonly upload: (request: UploadRequest) => Write<ExternalId>;
 }
 

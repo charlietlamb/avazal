@@ -1,0 +1,89 @@
+import { Schema } from "effect";
+import { SlackFile } from "./file";
+import { SlackMessage } from "./message";
+
+export const SlackBookmark = Schema.Struct({
+  id: Schema.String,
+  title: Schema.optional(Schema.String),
+  link: Schema.optional(Schema.NullOr(Schema.String)),
+  emoji: Schema.optional(Schema.NullOr(Schema.String)),
+  icon_url: Schema.optional(Schema.NullOr(Schema.String)),
+  type: Schema.optional(Schema.String),
+  parent_id: Schema.optional(Schema.NullOr(Schema.String)),
+});
+export type SlackBookmark = typeof SlackBookmark.Type;
+
+export const BookmarksList = Schema.Struct({
+  bookmarks: Schema.Array(SlackBookmark),
+});
+
+export const BookmarkResult = Schema.Struct({ bookmark: SlackBookmark });
+
+export const PinsList = Schema.Struct({
+  items: Schema.Array(
+    Schema.Struct({
+      type: Schema.optional(Schema.String),
+      message: Schema.optional(SlackMessage),
+    })
+  ),
+});
+
+const SlackListChoice = Schema.Struct({
+  value: Schema.String,
+  label: Schema.optional(Schema.String),
+  color: Schema.optional(Schema.String),
+});
+
+export const SlackListColumn = Schema.Struct({
+  id: Schema.String,
+  key: Schema.optional(Schema.String),
+  name: Schema.optional(Schema.String),
+  type: Schema.String,
+  is_primary_column: Schema.optional(Schema.Boolean),
+  options: Schema.optional(
+    Schema.Struct({
+      choices: Schema.optional(Schema.Array(SlackListChoice)),
+    })
+  ),
+});
+export type SlackListColumn = typeof SlackListColumn.Type;
+
+export const SurfaceFile = Schema.Struct({
+  ...SlackFile.fields,
+  updated: Schema.optional(Schema.Number),
+  last_editor: Schema.optional(Schema.String),
+  list_metadata: Schema.optional(
+    Schema.Struct({
+      schema: Schema.optional(Schema.Array(SlackListColumn)),
+    })
+  ),
+});
+export type SurfaceFile = typeof SurfaceFile.Type;
+
+export const SurfaceFileInfo = Schema.Struct({ file: SurfaceFile });
+
+export const SlackListField = Schema.Struct({
+  column_id: Schema.String,
+  key: Schema.optional(Schema.String),
+  value: Schema.optional(Schema.Unknown),
+  text: Schema.optional(Schema.String),
+  select: Schema.optional(Schema.Array(Schema.String)),
+  user: Schema.optional(Schema.Array(Schema.String)),
+  date: Schema.optional(Schema.Array(Schema.String)),
+  number: Schema.optional(Schema.Array(Schema.Number)),
+  checkbox: Schema.optional(Schema.Boolean),
+});
+export type SlackListField = typeof SlackListField.Type;
+
+export const SlackListItem = Schema.Struct({
+  id: Schema.String,
+  fields: Schema.Array(SlackListField),
+});
+export type SlackListItem = typeof SlackListItem.Type;
+
+export const ListItems = Schema.Struct({
+  items: Schema.Array(SlackListItem),
+  response_metadata: Schema.optional(
+    Schema.Struct({ next_cursor: Schema.optional(Schema.String) })
+  ),
+});

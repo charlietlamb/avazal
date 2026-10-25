@@ -19,6 +19,12 @@ export type { FakeReactionInput } from "./reactions";
 export type { FakeUserInput } from "./render";
 export type { FakeConversationInput } from "./setup";
 export type {
+  FakeBookmark,
+  FakeCanvasInput,
+  FakeListInput,
+  FakeSurfaceOperations,
+} from "./surfaces";
+export type {
   FakeConversationKind,
   FakeFile,
   FakeScheduled,

@@ -7,6 +7,7 @@ import type { FakeReactionInput } from "./reactions";
 import type { FakeUserInput } from "./render";
 import type { FakeConversationInput } from "./setup";
 import type { SocketRetry } from "./socket";
+import type { FakeSurfaceOperations } from "./surfaces";
 import type {
   FakeConversation,
   FakeFile,
@@ -104,6 +105,7 @@ export interface SlackFakeOperations {
     ts: string
   ) => Effect.Effect<void>;
   readonly setLatency: (latency: Duration.DurationInput) => Effect.Effect<void>;
+  readonly surfaces: FakeSurfaceOperations;
   readonly uninstall: () => Effect.Effect<Envelope>;
   readonly unreact: (input: FakeReactionInput) => Effect.Effect<Envelope>;
   readonly user: (id: string) => Effect.Effect<SlackUserJson | undefined>;

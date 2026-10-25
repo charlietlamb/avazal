@@ -13,6 +13,7 @@ import type { FakePosted, SlackFakeOperations } from "./operations-shape";
 import { changeReaction } from "./reactions";
 import { addConversation, addUser } from "./setup";
 import { disconnectSockets } from "./socket";
+import { makeSurfaceOperations } from "./surfaces";
 import {
   conversationOf,
   issueToken,
@@ -144,5 +145,6 @@ export const makeOperations = (state: FakeState): SlackFakeOperations => {
       }),
     disconnectSocket: () => configure(() => disconnectSockets(state.hub)),
     acks: () => Effect.sync(() => [...state.hub.acks]),
+    surfaces: makeSurfaceOperations(workspace),
   };
 };

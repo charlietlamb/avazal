@@ -93,6 +93,10 @@ export const controlRoutes = (
       ),
       revoke: control(RevokeInput, (input) => operations.revoke(input.userId)),
       uninstall: control(Schema.Struct({}), () => operations.uninstall()),
+      "lists-plan": control(
+        Schema.Struct({ plan: Schema.Literal("free", "paid") }),
+        (input) => operations.surfaces.setListsAllowed(input.plan === "paid")
+      ),
       post: control(PostInput, (input) =>
         Effect.map(operations.post(input), ({ channel, ts, message }) => ({
           channel,

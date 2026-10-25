@@ -14,6 +14,7 @@ import type { RichText } from "@avazal/schema/chat-rich-text";
 import { resolveAppAction } from "@avazal/slack/app-actions";
 import { SLACK_PROVIDER_ID } from "@avazal/slack/wire";
 import { Clock, Effect, Option, Ref, Stream } from "effect";
+import { makeSandboxSurfaces } from "./chat-sandbox-surfaces";
 
 const SANDBOX_SELF = ExternalId.make("U0SANDBOX");
 const MICROS = 1_000_000;
@@ -45,6 +46,7 @@ export const makeChatSandboxProvider = Effect.gen(function* () {
     lastMicros: 0,
     scheduled: [],
   });
+  const surfaces = yield* makeSandboxSurfaces;
   const now = Effect.map(Clock.currentTimeMillis, (millis) => new Date(millis));
   const nextMicros = Effect.flatMap(Clock.currentTimeMillis, (millis) =>
     Ref.modify(state, (current) => {
@@ -115,6 +117,7 @@ export const makeChatSandboxProvider = Effect.gen(function* () {
       });
 
     return {
+      ...surfaces,
       listConversations: () => Effect.succeed(empty),
       conversationInfo: () => Effect.succeed(empty),
       history: () => Effect.succeed(empty),

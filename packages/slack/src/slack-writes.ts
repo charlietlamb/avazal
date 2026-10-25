@@ -86,6 +86,19 @@ const REASONS: Readonly<Record<string, string>> = {
   method_not_supported_for_channel_type:
     "This conversation doesn't support that",
   channel_is_archived: "This channel is archived",
+  not_allowed: "Your Slack plan doesn't include this",
+  not_allowed_token_type: "Your Slack plan doesn't include this",
+  feature_not_enabled: "This Slack feature is off for your workspace",
+  team_not_allowed: "Your Slack plan doesn't include this",
+  paid_teams_only: "Your Slack plan doesn't include this",
+  unknown_method: "Slack doesn't offer this to Avazal yet",
+  not_found: "This is no longer available in Slack",
+  list_not_found: "This list is no longer available",
+  canvas_not_found: "This canvas is no longer available",
+  invalid_link: "Use a full link starting with https://",
+  bookmark_not_found: "This bookmark no longer exists",
+  too_many_bookmarks: "This conversation has too many bookmarks",
+  access_denied: "You don't have access to this in Slack",
 };
 
 export const mapWriteError = (

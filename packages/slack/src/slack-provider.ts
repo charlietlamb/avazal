@@ -235,6 +235,16 @@ export const makeSlackProvider = Effect.gen(function* () {
         Effect.withSpan("SlackProvider.act")
       ),
     linkOut: (target) => {
+      if (target.huddle === true && target.conversationId !== undefined) {
+        const huddle = new URLSearchParams({
+          team: target.workspaceExternalId,
+          id: target.conversationId,
+        });
+        return {
+          appUrl: `slack://huddle?${huddle.toString()}`,
+          webUrl: `https://app.slack.com/huddle/${target.workspaceExternalId}/${target.conversationId}`,
+        };
+      }
       const query = new URLSearchParams({
         team: target.workspaceExternalId,
         ...(target.conversationId ? { id: target.conversationId } : {}),
