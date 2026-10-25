@@ -4,6 +4,7 @@ import { Button } from "@avazal/ui/components/button";
 import type { ReactNode } from "react";
 import { chatClock, chatDay } from "@/chat/chat-time";
 import { fileTitle, isImageFile, isPdfFile } from "@/chat/file-kinds";
+import { fileLinkAttributes } from "@/chat/file-links";
 import { setSurfacesUi } from "@/chat/surfaces-ui";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ChatLink } from "@/components/chat/chat-link";
@@ -67,9 +68,9 @@ export function FilePreviewPane({
     href === null ? null : (
       <a
         className={LINE_BUTTON}
-        download={entry.file.name}
         href={href}
         key="download"
+        {...fileLinkAttributes("download", entry.file.name)}
       >
         Download
       </a>

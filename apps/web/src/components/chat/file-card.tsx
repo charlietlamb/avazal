@@ -1,5 +1,6 @@
 import { formatSize } from "@avazal/schema/attachment";
 import type { ChatFile } from "@avazal/schema/chat-message";
+import { fileLinkAttributes } from "@/chat/file-links";
 import { fileUrl } from "@/chat/file-urls";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { DownloadIcon } from "@/components/chat/chat-icons";
@@ -31,10 +32,8 @@ export function FileCard({ file }: { readonly file: ChatFile }) {
         <a
           aria-label={`Download ${file.name}`}
           className="flex size-6 shrink-0 items-center justify-center rounded-sm text-icon hover:bg-alpha-4"
-          download={file.name}
           href={href}
-          rel="noreferrer"
-          target="_blank"
+          {...fileLinkAttributes("download", file.name)}
         >
           <DownloadIcon />
         </a>

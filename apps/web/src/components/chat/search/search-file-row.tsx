@@ -7,6 +7,7 @@ import {
   memberName,
 } from "@/chat/chat-directory";
 import { sidebarTime } from "@/chat/chat-time";
+import { fileLinkAttributes } from "@/chat/file-links";
 import { fileUrl } from "@/chat/file-urls";
 import type { SearchLookups } from "@/chat/search-lookups";
 import { useChatDirectory } from "@/components/chat/chat-context";
@@ -55,8 +56,7 @@ export function SearchFileRow({
           ? fileUrl(workspaceId, file.id, "full")
           : undefined
       }
-      rel="noreferrer"
-      target="_blank"
+      {...fileLinkAttributes("open", file.name)}
     >
       <span className="flex size-8 shrink-0 items-center justify-center rounded-control bg-chip font-semibold text-4xs text-ink-secondary">
         {kind}
