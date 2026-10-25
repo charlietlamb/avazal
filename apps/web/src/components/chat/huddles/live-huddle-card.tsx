@@ -15,7 +15,7 @@ export function LiveHuddleCard({ entry }: { readonly entry: HuddleEntry }) {
   const { capabilities, members, now } = useChatDirectory();
   const label = capabilities?.linkOut?.label ?? null;
   return (
-    <div className="flex h-13 shrink-0 items-center gap-2.5 rounded-lg px-3 ring-1 ring-border ring-inset">
+    <div className="inset-ring inset-ring-border flex h-13 shrink-0 items-center gap-2.5 rounded-md px-3">
       <span className="flex size-7 shrink-0 items-center justify-center rounded-control bg-chip">
         <HuddleIcon className="text-success" />
       </span>
@@ -33,7 +33,7 @@ export function LiveHuddleCard({ entry }: { readonly entry: HuddleEntry }) {
           {liveLine(entry, now)}
         </span>
       </span>
-      <span className="flex shrink-0 -space-x-1">
+      <span className="flex shrink-0 -space-x-2">
         {entry.memberIds.slice(0, MAX_FACES).map((memberId) => (
           <ChatAvatar
             className="ring-2 ring-panel"

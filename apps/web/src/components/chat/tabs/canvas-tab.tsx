@@ -18,19 +18,19 @@ const PROSE = [
   "flex flex-col gap-3.5 text-ink-body text-sm leading-5.5",
   "[&_a]:text-brand-text [&_a]:underline [&_a]:underline-offset-2",
   "[&_h1]:pt-2 [&_h1]:font-semibold [&_h1]:text-ink [&_h1]:text-xl",
-  "[&_h2]:pt-2 [&_h2]:font-semibold [&_h2]:text-ink [&_h2]:text-title [&_h2]:leading-6",
+  "[&_h2]:pt-2 [&_h2]:font-semibold [&_h2]:text-base [&_h2]:text-ink [&_h2+*]:-mt-1.5",
   "[&_h3]:pt-1 [&_h3]:font-semibold [&_h3]:text-ink [&_h3]:text-label",
   "[&_ul]:flex [&_ul]:list-disc [&_ul]:flex-col [&_ul]:gap-1.5 [&_ul]:pl-5",
   "[&_ol]:flex [&_ol]:list-decimal [&_ol]:flex-col [&_ol]:gap-1.5 [&_ol]:pl-5",
   "[&_li[data-check]]:-ml-5 [&_li[data-check]]:flex [&_li[data-check]]:list-none [&_li[data-check]]:items-center [&_li[data-check]]:gap-2.5",
   "[&_li[data-check=done]]:text-ink-faint [&_li[data-check=done]]:line-through",
-  "[&_[data-checkbox]]:flex [&_[data-checkbox]]:size-3.5 [&_[data-checkbox]]:shrink-0 [&_[data-checkbox]]:items-center [&_[data-checkbox]]:justify-center [&_[data-checkbox]]:rounded-sm [&_[data-checkbox]]:ring-1 [&_[data-checkbox]]:ring-ink-ghost [&_[data-checkbox]]:ring-inset",
-  "[&_li[data-check=done]_[data-checkbox]]:bg-ink [&_li[data-check=done]_[data-checkbox]]:ring-0",
+  "[&_[data-checkbox]]:flex [&_[data-checkbox]]:size-3.5 [&_[data-checkbox]]:shrink-0 [&_[data-checkbox]]:items-center [&_[data-checkbox]]:justify-center [&_[data-checkbox]]:rounded-tile [&_[data-checkbox]]:inset-ring [&_[data-checkbox]]:inset-ring-edge",
+  "[&_li[data-check=done]_[data-checkbox]]:bg-ink [&_li[data-check=done]_[data-checkbox]]:inset-ring-0",
   "[&_[data-checkbox]_svg]:size-2.5 [&_[data-checkbox]_svg]:fill-none [&_[data-checkbox]_svg]:stroke-panel [&_[data-checkbox]_svg]:stroke-2",
   "[&_blockquote]:border-border [&_blockquote]:border-l-2 [&_blockquote]:pl-3 [&_blockquote]:text-ink-muted",
   "[&_code]:rounded-tile [&_code]:bg-chip [&_code]:px-1 [&_code]:font-mono [&_code]:text-xs",
   "[&_pre]:rounded-control [&_pre]:bg-raised [&_pre]:p-3 [&_pre]:font-mono [&_pre]:text-xs",
-  "[&_table]:w-full [&_table]:border-separate [&_table]:border-spacing-0 [&_table]:overflow-hidden [&_table]:rounded-lg [&_table]:ring-1 [&_table]:ring-border [&_table]:ring-inset",
+  "[&_table]:w-full [&_table]:border-separate [&_table]:border-spacing-0 [&_table]:overflow-hidden [&_table]:rounded-md [&_table]:inset-ring [&_table]:inset-ring-border",
   "[&_th]:h-8.5 [&_th]:border-border [&_th]:border-b [&_th]:bg-alpha-4 [&_th]:px-3 [&_th]:text-left [&_th]:font-medium [&_th]:text-ink-muted [&_th]:text-xs",
   "[&_td]:h-9 [&_td]:border-border-subtle [&_td]:border-b [&_td]:px-3 [&_td]:text-label [&_td]:leading-4.5",
   "[&_tr:last-child_td]:border-b-0",
@@ -67,7 +67,7 @@ function CanvasBody({ canvas }: { readonly canvas: CanvasDocument }) {
         <p className="min-w-0 flex-1 truncate text-ink-faint text-xs">{meta}</p>
         <ProviderLinkOut link={canvas.link} />
       </div>
-      <h1 className="pt-1.5 font-semibold text-heading text-ink tracking-heading">
+      <h1 className="pt-1.5 font-semibold text-2xl text-ink tracking-heading">
         {canvas.title}
       </h1>
       <div

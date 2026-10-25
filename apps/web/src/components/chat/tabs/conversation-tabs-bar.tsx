@@ -83,17 +83,19 @@ export function ConversationTabsBar({
         </>
       )}
       <span className="flex-1" />
-      {withBookmarks ? (
-        <button
-          aria-label="Add a bookmark"
-          className="flex size-5 shrink-0 items-center justify-center rounded-tile text-ink-faint outline-none hover:bg-alpha-4 focus-visible:ring-2 focus-visible:ring-ring/30"
-          onClick={() => setSurfacesUi({ bookmarkDialog: { kind: "add" } })}
-          type="button"
-        >
-          <PlusSmallIcon />
-        </button>
-      ) : null}
-      <LinkOutLabel className="shrink-0 text-2xs" to={conversation.id} />
+      <span className="flex shrink-0 items-center gap-0.5">
+        {withBookmarks ? (
+          <button
+            aria-label="Add a bookmark"
+            className="flex size-5 shrink-0 items-center justify-center rounded-tile text-ink-faint outline-none hover:bg-alpha-4 focus-visible:ring-2 focus-visible:ring-ring/30"
+            onClick={() => setSurfacesUi({ bookmarkDialog: { kind: "add" } })}
+            type="button"
+          >
+            <PlusSmallIcon />
+          </button>
+        ) : null}
+        <LinkOutLabel className="shrink-0 text-2xs" to={conversation.id} />
+      </span>
       {ui.bookmarkDialog === null ? null : (
         <BookmarkDialog
           dialog={ui.bookmarkDialog}

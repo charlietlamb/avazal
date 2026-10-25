@@ -34,7 +34,7 @@ export function SentList({ page }: { readonly page: MessageList }) {
           overlay={
             <ChatLink
               aria-label="Open message"
-              className="absolute inset-0 rounded-lg outline-none"
+              className="absolute inset-0 rounded-md outline-none"
               to={{
                 kind: "conversation",
                 conversationId: message.conversationId,

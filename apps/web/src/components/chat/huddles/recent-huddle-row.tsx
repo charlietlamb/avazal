@@ -13,7 +13,7 @@ export function RecentHuddleRow({ entry }: { readonly entry: HuddleEntry }) {
   const { me, members, now } = useChatDirectory();
   const notesFileId = entry.notesFileId;
   return (
-    <div className="flex h-11 shrink-0 items-center gap-2.5 rounded-lg px-3">
+    <div className="flex h-11 shrink-0 items-center gap-2.5 rounded-md px-3">
       <span className="flex size-7 shrink-0 items-center justify-center rounded-control bg-chip">
         <HuddleIcon className="text-ink-faint" />
       </span>

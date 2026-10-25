@@ -63,17 +63,19 @@ export function LaterScreen({ state }: { readonly state: LaterState }) {
     <section className="flex min-h-0 min-w-0 flex-1 flex-col">
       <UnderlineTabs
         label="Later"
-        tabs={TABS.map((tab) => ({
-          active: tab.state === state,
-          count: tab.counted && !loading ? page.counts[tab.state] : null,
-          label: tab.label,
-          to: { kind: "later", state: tab.state },
-        }))}
-        trailing={
+        note={
           <span className="self-center text-2xs text-ink-subtle">
             Only in Avazal
           </span>
         }
+        tabs={TABS.map((tab) => ({
+          active: tab.state === state,
+          ...(tab.counted
+            ? { count: loading ? null : page.counts[tab.state] }
+            : {}),
+          label: tab.label,
+          to: { kind: "later", state: tab.state },
+        }))}
       />
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-1.5 py-2 [scrollbar-gutter:stable]">
         <SkeletonScope loading={loading}>
@@ -93,12 +95,10 @@ export function LaterScreen({ state }: { readonly state: LaterState }) {
             ))
           )}
         </SkeletonScope>
-        <div className="pt-2">
-          <ListNote>
-            Saved items and reminders live in Avazal. Things you saved or set
-            reminders on elsewhere won't show up here.
-          </ListNote>
-        </div>
+        <ListNote className="pt-2">
+          Saved items and reminders live in Avazal. Things you saved or set
+          reminders on elsewhere won't show up here.
+        </ListNote>
       </div>
     </section>
   );

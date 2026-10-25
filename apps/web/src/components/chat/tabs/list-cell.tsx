@@ -38,7 +38,7 @@ function OptionPill({ option }: { readonly option: ListOption }) {
         className={cn(
           "size-1.5 shrink-0 rounded-xs",
           option.color === null
-            ? "ring-1 ring-ink-muted ring-inset"
+            ? "inset-ring inset-ring-ink-faint"
             : "bg-ink-muted"
         )}
       />
@@ -97,7 +97,7 @@ function CellView({
             "flex size-3.5 items-center justify-center rounded-sm",
             cell.checked
               ? "bg-ink text-panel"
-              : "ring-1 ring-ink-ghost ring-inset"
+              : "inset-ring inset-ring-ink-ghost"
           )}
         >
           {cell.checked ? <TickIcon /> : null}
@@ -156,8 +156,8 @@ function TextEditor({
         aria-invalid={invalid}
         autoFocus
         className={cn(
-          "w-full min-w-0 rounded-item bg-raised px-2 text-ink text-label leading-4.5 shadow-popup outline-none ring-1 ring-edge ring-inset",
-          invalid && "ring-destructive/60"
+          "inset-ring inset-ring-ink-faint w-full min-w-0 rounded-item bg-raised px-2 text-ink text-label leading-4.5 shadow-popup outline-none",
+          invalid && "inset-ring-destructive/60"
         )}
         defaultValue={cellInput(cell)}
         inputMode={editor === "number" ? "decimal" : undefined}

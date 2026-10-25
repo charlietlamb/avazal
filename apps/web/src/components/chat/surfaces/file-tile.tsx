@@ -12,7 +12,7 @@ export function FileTile({
   return (
     <span
       className={cn(
-        "flex size-7 shrink-0 items-center justify-center rounded-md bg-chip font-semibold text-4xs text-ink-muted leading-2.5 tracking-wide",
+        "flex size-7 shrink-0 items-center justify-center rounded-sm bg-chip font-semibold text-4xs text-ink-muted leading-2.5 tracking-wide",
         className
       )}
     >

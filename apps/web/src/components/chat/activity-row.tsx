@@ -19,8 +19,9 @@ import { ConversationIcon } from "@/components/chat/conversation-icon";
 
 const MAX_ROW_BUTTONS = 2;
 
-function RowActions({ row }: { readonly row: ActivityRowModel }) {
-  const actions = firstActions(appBlocksOf(row.item.message));
+type RowActionSet = NonNullable<ReturnType<typeof firstActions>>;
+
+function RowActions({ actions }: { readonly actions: RowActionSet | null }) {
   if (actions === null) {
     return null;
   }
@@ -65,6 +66,13 @@ function Where({ row }: { readonly row: ActivityRowModel }) {
   );
 }
 
+const previewTone = (unread: boolean, actionable: boolean): string => {
+  if (!unread) {
+    return "text-ink-muted";
+  }
+  return actionable ? "text-ink" : "text-ink-secondary";
+};
+
 export const ActivityRow = memo(function ActivityRow({
   row,
 }: {
@@ -75,6 +83,7 @@ export const ActivityRow = memo(function ActivityRow({
     row.item.kind === "reaction" && row.item.actorId !== null
       ? memberSpeaker(members, row.item.actorId)
       : speakerOf(row.item.message.author, members);
+  const actions = firstActions(appBlocksOf(row.item.message));
   return (
     <ChatLink
       className="flex h-8.5 shrink-0 items-center gap-2.5 rounded-md px-3 outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4 focus-visible:ring-1 focus-visible:ring-tab-edge"
@@ -101,13 +110,13 @@ export const ActivityRow = memo(function ActivityRow({
       <span
         className={cn(
           "min-w-0 flex-1 truncate text-label leading-4.5",
-          row.unread ? "text-ink-secondary" : "text-ink-muted"
+          previewTone(row.unread, actions !== null)
         )}
       >
         {row.preview}
       </span>
       <span className="flex w-72.5 shrink-0 items-center justify-end gap-1.5 max-xl:hidden">
-        <RowActions row={row} />
+        <RowActions actions={actions} />
       </span>
       <time
         className="w-11 shrink-0 text-right text-ink-subtle text-xs"

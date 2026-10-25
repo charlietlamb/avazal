@@ -47,9 +47,11 @@ export function ActivityScreen({
                 <h3 className="flex h-7.5 shrink-0 items-end px-4.5 pb-1.5 font-medium text-ink-subtle text-xs">
                   {day.label}
                 </h3>
-                {day.rows.map((row) => (
-                  <ActivityRow key={row.key} row={row} />
-                ))}
+                <div className="flex flex-col gap-0.5">
+                  {day.rows.map((row) => (
+                    <ActivityRow key={row.key} row={row} />
+                  ))}
+                </div>
               </section>
             ))}
           </div>

@@ -17,8 +17,8 @@ import {
 import { FLOATING_MENU, MENU_ITEM } from "@/components/mail/floating-menu";
 
 const CHIP =
-  "flex h-6 shrink-0 items-center gap-1 rounded-md px-2 font-medium text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring/30 [&_svg]:text-icon";
-const CHIP_ACTIVE = "bg-tab-active text-ink ring-1 ring-tab-edge ring-inset";
+  "flex h-6 shrink-0 items-center gap-1 rounded-sm px-2 font-medium text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring/30 [&_svg]:text-icon";
+const CHIP_ACTIVE = "bg-tab-active text-ink inset-ring inset-ring-tab-edge";
 const CHIP_IDLE = "text-ink-muted hover:text-ink-secondary";
 
 const SORT_LABEL: Readonly<Record<FileSort, string>> = {
@@ -52,7 +52,7 @@ function LayoutToggle({ layout }: { readonly layout: FilesLayout }) {
       aria-label={label}
       aria-pressed={layout === value}
       className={cn(
-        "flex h-5 w-5.5 shrink-0 items-center justify-center rounded-sm text-icon outline-none focus-visible:ring-2 focus-visible:ring-ring/30",
+        "flex h-5 w-5.5 shrink-0 items-center justify-center rounded-tile text-icon outline-none focus-visible:ring-2 focus-visible:ring-ring/30",
         layout === value && "bg-tab-active text-ink-secondary"
       )}
       onClick={() => setSurfacesUi({ layout: value })}
@@ -62,7 +62,7 @@ function LayoutToggle({ layout }: { readonly layout: FilesLayout }) {
     </button>
   );
   return (
-    <div className="flex h-6 shrink-0 items-center rounded-md p-0.5 ring-1 ring-border ring-inset">
+    <div className="inset-ring inset-ring-border flex h-6 shrink-0 items-center rounded-sm p-0.5">
       {segment("list", "List view", <ListViewIcon />)}
       {segment("grid", "Grid view", <GridViewIcon />)}
     </div>

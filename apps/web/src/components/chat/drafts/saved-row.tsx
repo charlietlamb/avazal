@@ -27,7 +27,7 @@ export function SavedRow({
   readonly timeWide?: boolean;
 }) {
   return (
-    <div className="relative flex h-10 shrink-0 items-center gap-2.5 rounded-lg px-3 has-[>a:focus-visible]:bg-alpha-4 has-[>a:hover]:bg-alpha-4">
+    <div className="relative flex h-10 shrink-0 items-center gap-2.5 rounded-md px-3 has-[>a:focus-visible]:bg-alpha-4 has-[>a:hover]:bg-alpha-4">
       {overlay}
       <ConversationLane conversationId={conversationId} />
       <span className="min-w-0 flex-1 truncate text-ink-body text-label leading-4.5">

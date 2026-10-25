@@ -103,7 +103,7 @@ export function FilePreviewPane({
         </h2>
         <button
           aria-label="Close preview"
-          className="flex size-5 shrink-0 items-center justify-center rounded-tile text-ink-faint text-sm outline-none hover:bg-alpha-4 focus-visible:ring-2 focus-visible:ring-ring/30"
+          className="-mr-1.5 flex size-5 shrink-0 items-center justify-center rounded-tile text-ink-faint text-sm outline-none hover:bg-alpha-4 focus-visible:ring-2 focus-visible:ring-ring/30"
           onClick={() => setSurfacesUi({ selectedFile: null })}
           type="button"
         >
@@ -111,7 +111,7 @@ export function FilePreviewPane({
         </button>
       </div>
       <div className="px-5">
-        <div className="flex h-75 w-full items-center justify-center overflow-hidden rounded-lg bg-raised ring-1 ring-border ring-inset">
+        <div className="inset-ring inset-ring-border flex h-75 w-full items-center justify-center overflow-hidden rounded-md bg-raised">
           <Preview entry={entry} />
         </div>
       </div>

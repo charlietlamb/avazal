@@ -4,7 +4,7 @@ import { chipLabel } from "@/chat/search-filters";
 import { ChevronIcon, CloseIcon } from "@/components/mail/nav-icons";
 
 export const CHIP =
-  "flex h-7 shrink-0 items-center gap-1.5 rounded-control font-medium text-ink text-xs leading-4 ring-1 ring-edge ring-inset outline-none focus-visible:ring-2 focus-visible:ring-ring/30";
+  "flex h-7 shrink-0 items-center gap-1.5 rounded-control font-medium text-ink text-xs leading-4 inset-ring inset-ring-edge outline-none focus-visible:ring-2 focus-visible:ring-ring/30";
 
 const CHIP_HOVER = "hover:bg-alpha-4 data-popup-open:bg-alpha-4";
 

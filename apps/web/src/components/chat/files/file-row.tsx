@@ -21,7 +21,7 @@ export function FileRow({
     <button
       aria-pressed={selected}
       className={cn(
-        "flex h-12 w-full shrink-0 items-center gap-2.5 rounded-lg px-3 text-left outline-none hover:bg-alpha-4 focus-visible:ring-1 focus-visible:ring-tab-edge focus-visible:ring-inset",
+        "flex h-12 w-full shrink-0 items-center gap-2.5 rounded-md px-3 text-left outline-none hover:bg-alpha-4 focus-visible:inset-ring focus-visible:inset-ring-tab-edge",
         selected && "bg-chip hover:bg-chip"
       )}
       onClick={onSelect}

@@ -34,7 +34,6 @@ export function DraftsSentScreen({ tab }: { readonly tab: DraftsTab }) {
       : []),
     {
       active: tab === "sent",
-      count: null,
       label: "Sent",
       to: { kind: "drafts", tab: "sent" },
     },

@@ -68,10 +68,10 @@ export function LaterRow({
   const completed = item.state === "completed";
   const move = (state: LaterState) => onChange({ state });
   return (
-    <div className="relative flex shrink-0 gap-2.5 rounded-lg px-3 py-2.5 has-[>a:focus-visible]:bg-alpha-4 has-[>a:hover]:bg-alpha-4">
+    <div className="relative flex shrink-0 gap-2.5 rounded-md px-3 py-2.5 has-[>a:focus-visible]:bg-alpha-4 has-[>a:hover]:bg-alpha-4">
       <ChatLink
         aria-label={`Open message from ${speaker.name}`}
-        className="absolute inset-0 rounded-lg outline-none"
+        className="absolute inset-0 rounded-md outline-none"
         to={target}
       />
       <ChatAvatar speaker={speaker} />

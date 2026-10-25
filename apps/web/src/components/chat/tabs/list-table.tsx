@@ -31,7 +31,7 @@ export function ListTable({
 }) {
   const { editingCell } = useSurfacesUi();
   return (
-    <div className="flex flex-col overflow-hidden rounded-md ring-1 ring-border ring-inset">
+    <div className="inset-ring inset-ring-border flex flex-col overflow-hidden rounded-md">
       <div className="flex h-8.5 shrink-0 items-center border-border border-b bg-alpha-4">
         {list.columns.map((column) => (
           <span
