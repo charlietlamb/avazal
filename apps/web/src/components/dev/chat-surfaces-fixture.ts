@@ -1,5 +1,5 @@
 import type { Member } from "@avazal/schema/chat";
-import type { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
+import type { ConversationId } from "@avazal/schema/chat-ids";
 import { ExternalId as Id } from "@avazal/schema/chat-ids";
 import type { ChatList, ListItem } from "@avazal/schema/chat-lists";
 import type { ChatFile } from "@avazal/schema/chat-message";

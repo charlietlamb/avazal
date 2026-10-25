@@ -8,8 +8,8 @@ import {
   FIXTURE_CANVAS,
   FIXTURE_FILES,
   FIXTURE_HUDDLES,
-  FIXTURE_LIST,
   FIXTURE_IMAGE_HREF,
+  FIXTURE_LIST,
   fixturePins,
   SURFACE_MEMBERS,
 } from "@/components/dev/chat-surfaces-fixture";
