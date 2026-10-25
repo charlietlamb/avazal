@@ -3,7 +3,7 @@ import { MailAccountId } from "@avazal/mail/account";
 import { MailProvider } from "@avazal/mail/mail-provider";
 import { MailTokens } from "@avazal/mail/mail-tokens";
 import { FetchHttpClient } from "@effect/platform";
-import { Console, Effect, Layer, Redacted } from "effect";
+import { Console, Duration, Effect, Layer, Redacted } from "effect";
 import { GmailConfig } from "../../src/config";
 import { GmailProviderLive } from "../../src/gmail-provider";
 import { GmailQuota, GmailQuotaLive } from "../../src/quota";
@@ -25,6 +25,7 @@ const FakeBackedLive = Layer.unwrapEffect(
       Layer.succeed(GmailConfig, {
         gmailApiUrl: fake.baseUrl,
         pubsubTopic: "projects/perf/topics/gmail",
+        requestTimeout: Duration.seconds(30),
       }),
       Layer.succeed(MailTokens, {
         accessToken: () => Effect.succeed(Redacted.make(token)),

@@ -112,6 +112,7 @@ const GmailConfigFromFake = Layer.effect(
   Effect.map(GmailFake, (fake) => ({
     gmailApiUrl: fake.baseUrl,
     pubsubTopic: "projects/test/topics/gmail-push",
+    requestTimeout: Duration.seconds(30),
   }))
 );
 

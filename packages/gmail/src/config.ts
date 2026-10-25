@@ -1,8 +1,9 @@
-import { Config, Context, Layer } from "effect";
+import { Config, Context, Duration, Layer } from "effect";
 
 export interface GmailConfigShape {
   readonly gmailApiUrl: string;
   readonly pubsubTopic: string;
+  readonly requestTimeout: Duration.Duration;
 }
 
 export class GmailConfig extends Context.Tag("@avazal/gmail/GmailConfig")<
@@ -17,5 +18,8 @@ export const GmailConfigLive = Layer.effect(
       Config.withDefault("https://gmail.googleapis.com")
     ),
     pubsubTopic: Config.string("GMAIL_PUBSUB_TOPIC"),
+    requestTimeout: Config.duration("GMAIL_REQUEST_TIMEOUT").pipe(
+      Config.withDefault(Duration.seconds(30))
+    ),
   })
 );

@@ -154,6 +154,7 @@ it.live(Live)("chat seed", (it) => {
           "Release checklist for v2.14 Friday billing-api runbook :autumn: @here",
         ],
         ["mention", "U0PRIYA", " new inbox layout — thoughts?"],
+        ["mention", "U0TOM", " can you book the venue in  with ?"],
       ]);
       const reactions = Option.getOrThrow(
         yield* reads.activity(owner, workspaceId, "reactions")

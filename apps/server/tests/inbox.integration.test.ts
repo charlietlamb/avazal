@@ -89,7 +89,7 @@ it.live(Harness, 60_000)("inbox threads", (it) => {
           };
         });
       const inbox = yield* call("/v1/mail/threads?tab=other&limit=10");
-      const needsReply = yield* call("/v1/mail/threads");
+      const needsReply = yield* call("/v1/mail/threads?tab=needs_reply");
       const anonymous = yield* Effect.promise(
         async () => (await fetch(new Request(`${API}/v1/mail/threads`))).status
       );

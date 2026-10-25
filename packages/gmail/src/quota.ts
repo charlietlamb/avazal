@@ -60,6 +60,7 @@ export const GmailQuotaLive = Layer.scoped(
       "GMAIL_USER_UNITS_PER_MINUTE"
     ).pipe(Config.withDefault(6000));
     const scope = yield* Effect.scope;
+    const clock = yield* Effect.clock;
     const users = yield* SynchronizedRef.make(
       new Map<string, RateLimiter.RateLimiter>()
     );
@@ -74,6 +75,7 @@ export const GmailQuotaLive = Layer.scoped(
               algorithm: "token-bucket",
             }).pipe(
               Scope.extend(scope),
+              Effect.withClock(clock),
               Effect.map(
                 (limiter) =>
                   [limiter, new Map(limiters).set(user, limiter)] as const

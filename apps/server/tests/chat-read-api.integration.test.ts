@@ -320,6 +320,7 @@ it.live(ChatApiHarness, 90_000)("chat read api", (it) => {
         ["mention", "U0PRIYA", null],
         ["reply", "U0DANIEL", null],
         ["reply", "U0SARAH", null],
+        ["mention", "U0TOM", null],
         ["dm", "U0DANIEL", null],
         ["dm", "U0MAYA", null],
         ["dm", "U0MAYA", null],
@@ -331,6 +332,7 @@ it.live(ChatApiHarness, 90_000)("chat read api", (it) => {
       expect(yield* tab("mentions")).toEqual([
         ["mention", "U0DANIEL", null],
         ["mention", "U0PRIYA", null],
+        ["mention", "U0TOM", null],
       ]);
       expect(yield* tab("threads")).toEqual([
         ["reply", "U0PRIYA", null],
