@@ -76,6 +76,7 @@ import {
 } from "./chat/surfaces";
 import {
   disconnectChatAccount,
+  listChatProviders,
   listChatWorkspaces,
   reimportChatWorkspace,
 } from "./chat/workspaces";
@@ -315,6 +316,7 @@ const ChatWorkspacesLive = HttpApiBuilder.group(
   (handlers) =>
     handlers
       .handle("list", listChatWorkspaces)
+      .handle("providers", listChatProviders)
       .handle("reimport", reimportChatWorkspace)
       .handle("disconnect", disconnectChatAccount)
 );
