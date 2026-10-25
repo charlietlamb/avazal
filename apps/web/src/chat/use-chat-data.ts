@@ -4,6 +4,7 @@ import type { ChatData } from "@/chat/chat-data";
 import { slot } from "@/chat/chat-data";
 import {
   activityQuery,
+  chatProvidersQuery,
   conversationQuery,
   emojiQuery,
   messagesQuery,
@@ -32,6 +33,7 @@ export function useChatData(
   selected: ChatWorkspaceId | undefined
 ): ChatData {
   const workspaces = useQuery(workspacesQuery);
+  const providers = useQuery(chatProvidersQuery);
   const connections = workspaces.data ?? NO_WORKSPACES;
   const connection = selectConnection(connections, selected);
   const workspaceId = connection?.workspace.id ?? null;
@@ -53,6 +55,9 @@ export function useChatData(
   const emoji = useQuery(emojiQuery(workspaceId));
   return {
     connection: slot(connection, workspaces.isPending),
+    connectable: providers.isPending
+      ? null
+      : (providers.data?.connectable ?? []),
     sidebar: slot(sidebar.data, sidebar.isPending),
     messages: slot(
       messages.isPlaceholderData ? null : messages.data,

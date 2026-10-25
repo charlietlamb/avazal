@@ -5,6 +5,7 @@ import { cn } from "@avazal/ui/lib/utils";
 import type { ComponentType, SVGProps } from "react";
 import { connectChat } from "@/chat/connect-chat";
 import { CONNECTABLE, PROVIDER_LABEL } from "@/chat/provider-display";
+import { useChatDirectory } from "@/components/chat/chat-context";
 import { ActIcon, EyeIcon, FileIcon } from "@/components/chat/chat-icons";
 import { StateCard } from "@/components/chat/state-card";
 import { SearchIcon } from "@/components/mail/nav-icons";
@@ -45,7 +46,16 @@ const GRANTS: readonly Grant[] = [
 
 export function ConnectCard() {
   const mod = useMetaKeyLabel();
+  const { connectable } = useChatDirectory();
   const label = PROVIDER_LABEL[CONNECTABLE];
+  if (!connectable.includes(CONNECTABLE)) {
+    return (
+      <StateCard
+        description={`Connecting a ${label} workspace isn't switched on yet. Email and Calendar work as usual.`}
+        title={`${label} isn't available yet`}
+      />
+    );
+  }
   return (
     <StateCard
       description={`Everything you send goes to ${label} first, so ${label} stays the source of truth.`}

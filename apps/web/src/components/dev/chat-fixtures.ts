@@ -38,6 +38,7 @@ export const CHAT_FIXTURE_STATES = [
   "image-error",
   "loading",
   "empty",
+  "unavailable",
   "syncing",
   "disconnected",
 ] as const;
@@ -251,6 +252,7 @@ const STATUS: Record<ChatFixtureState, "live" | "connecting" | "disconnected"> =
     "image-error": "live",
     loading: "live",
     empty: "live",
+    unavailable: "live",
     syncing: "connecting",
     disconnected: "disconnected",
   };
@@ -276,7 +278,9 @@ export const chatFixtureData = (
 ): ChatData => {
   const loading = state === "loading";
   const connection =
-    state === "empty" ? null : fixtureConnection(board, STATUS[state]);
+    state === "empty" || state === "unavailable"
+      ? null
+      : fixtureConnection(board, STATUS[state]);
   const rows = (
     state === "types" || state === "image-error" ? board : designBoard
   ).conversations.map((entry) => fixtureRow(entry, board.me));
@@ -290,6 +294,7 @@ export const chatFixtureData = (
   const tab = view.kind === "activity" ? view.tab : "all";
   return {
     connection: slot(connection),
+    connectable: state === "unavailable" ? [] : ["slack"],
     sidebar: slot(
       connection === null
         ? null
