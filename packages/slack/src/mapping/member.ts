@@ -99,3 +99,20 @@ const SLACK_SYSTEM: MemberFields = {
 export const systemMemberChanges: readonly ChatChange[] = [
   { _tag: "MemberUpserted", member: SLACK_SYSTEM },
 ];
+
+const FORMER_MEMBER_NAME = "Former member";
+
+export const formerMemberChanges = (
+  externalId: ExternalId
+): readonly ChatChange[] => [
+  {
+    _tag: "MemberUpserted",
+    member: {
+      ...SLACK_SYSTEM,
+      externalId,
+      kind: "person",
+      name: FORMER_MEMBER_NAME,
+      deleted: true,
+    },
+  },
+];

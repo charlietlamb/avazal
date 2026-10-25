@@ -32,6 +32,10 @@ export const ChatJob = Schema.Union(
     conversationIds: Schema.Array(ConversationId),
   }),
   Schema.TaggedStruct("ChatPollPresence", { workspaceId: ChatWorkspaceId }),
+  Schema.TaggedStruct("ChatResolveMembers", {
+    workspaceId: ChatWorkspaceId,
+    memberIds: Schema.Array(ExternalId),
+  }),
   Schema.TaggedStruct("ChatDelete", {
     target: Schema.Union(
       Schema.TaggedStruct("Workspace", { workspaceId: ChatWorkspaceId }),
@@ -60,6 +64,8 @@ export const chatGroupOf = (job: ChatJob) => {
       return `chat:${job.workspaceId}:history`;
     case "ChatPollPresence":
       return `chat:${job.workspaceId}:presence`;
+    case "ChatResolveMembers":
+      return `chat:${job.workspaceId}:members`;
     default:
       return `chat:${job.workspaceId}`;
   }

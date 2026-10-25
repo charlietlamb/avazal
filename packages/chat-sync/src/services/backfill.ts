@@ -11,6 +11,7 @@ import {
 } from "effect";
 import { BackfillStore } from "./backfill-store";
 import { ChatJobs } from "./chat-jobs";
+import { MemberResolve } from "./member-resolve";
 import { ProviderAccess, type SyncError } from "./provider-access";
 import { SyncStore } from "./sync-store";
 
@@ -44,6 +45,7 @@ export const BackfillLive = Layer.effect(
     const backfills = yield* BackfillStore;
     const access = yield* ProviderAccess;
     const jobs = yield* ChatJobs;
+    const members = yield* MemberResolve;
     const defaultDays = yield* Config.integer("CHAT_BACKFILL_DAYS").pipe(
       Config.withDefault(90)
     );
@@ -90,6 +92,7 @@ export const BackfillLive = Layer.effect(
           next: Option.none<string>(),
         }));
         yield* access.apply(workspaceId, fetched.changes);
+        yield* members.afterApply(workspaceId, fetched.changes);
         yield* backfills.record({
           conversation,
           organizationId: workspace.value.organizationId,

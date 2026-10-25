@@ -124,6 +124,7 @@ export const MailWorkerLive = Layer.scopedDiscard(
           ChatReconcile: chatSync.handle,
           ChatRefreshReads: chatSync.handle,
           ChatPollPresence: chatSync.handle,
+          ChatResolveMembers: chatSync.handle,
           ChatDelete: chatSync.handle,
           ChatSweep: chatSync.handle,
         }).pipe(

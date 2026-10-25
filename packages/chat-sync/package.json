@@ -14,6 +14,7 @@
     "./chat-writes": "./src/services/chat-writes.ts",
     "./connect-chat": "./src/services/connect-chat.ts",
     "./ingest": "./src/services/ingest.ts",
+    "./member-resolve": "./src/services/member-resolve.ts",
     "./poll-presence": "./src/services/poll-presence.ts",
     "./read-refresh": "./src/services/read-refresh.ts",
     "./write-context": "./src/services/write-context.ts"

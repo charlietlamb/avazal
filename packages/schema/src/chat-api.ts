@@ -516,6 +516,15 @@ export const ProfileRequest = Schema.Struct({
 });
 export type ProfileRequest = typeof ProfileRequest.Type;
 
+export const ResolveMembersRequest = Schema.Struct({
+  memberIds: Schema.Array(ExternalId).pipe(Schema.maxItems(100)),
+});
+export type ResolveMembersRequest = typeof ResolveMembersRequest.Type;
+
+export const ResolveMembersResult = Schema.Struct({
+  queued: Schema.NonNegativeInt,
+});
+
 export class ChatPeopleApi extends HttpApiGroup.make("chatPeople")
   .add(
     HttpApiEndpoint.get(
@@ -536,6 +545,16 @@ export class ChatPeopleApi extends HttpApiGroup.make("chatPeople")
         })
       )
       .addSuccess(Schema.Array(Member))
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.post(
+      "resolveMembers",
+      "/v1/chat/workspaces/:workspaceId/members/resolve"
+    )
+      .setPath(WorkspacePath)
+      .setPayload(ResolveMembersRequest)
+      .addSuccess(ResolveMembersResult)
       .addError(HttpApiError.NotFound)
   )
   .add(

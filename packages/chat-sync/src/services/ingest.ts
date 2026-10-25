@@ -14,6 +14,7 @@ import {
 } from "@avazal/schema/chat-ids";
 import { Context, Effect, Layer, Option } from "effect";
 import { ChatJobs } from "./chat-jobs";
+import { MemberResolve } from "./member-resolve";
 import { ProviderAccess, type SyncError } from "./provider-access";
 import { type SyncAccount, SyncStore, type SyncWorkspace } from "./sync-store";
 
@@ -57,6 +58,7 @@ export const ChatIngestLive = Layer.effect(
     const store = yield* SyncStore;
     const access = yield* ProviderAccess;
     const jobs = yield* ChatJobs;
+    const members = yield* MemberResolve;
     const deletion = yield* ChatDeletion;
 
     const receive = (
@@ -171,7 +173,11 @@ export const ChatIngestLive = Layer.effect(
             Option.match({
               onNone: () =>
                 fetchReplies(workspace, rest, conversationId, rootId),
-              onSome: (page) => access.apply(workspace.id, page.changes),
+              onSome: (page) =>
+                Effect.zipRight(
+                  access.apply(workspace.id, page.changes),
+                  members.afterApply(workspace.id, page.changes)
+                ),
             })
           ),
           Effect.catchTag("Transient", () =>
@@ -252,6 +258,7 @@ export const ChatIngestLive = Layer.effect(
         const accounts = yield* store.activeAccounts(workspaceId);
         yield* fetchUnknown(workspace.value, decoded.changes, accounts);
         yield* access.apply(workspaceId, decoded.changes);
+        yield* members.afterApply(workspaceId, decoded.changes);
         yield* Effect.forEach(
           decoded.followUps,
           (next) => followUp(workspace.value, accounts, next),
