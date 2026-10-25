@@ -189,6 +189,15 @@ const v1 = upsert(
   })
 );
 const v2 = upsert(message("100", "edited", { editedAt: new Date(150_000) }));
+const glimpse = (
+  incoming: IncomingMessage,
+  conversationId = CHANNEL
+): ChatChange => ({
+  _tag: "MessageGlimpsed",
+  conversationId,
+  message: incoming,
+});
+const searched = glimpse(message("100", "first draft"));
 const removed: ChatChange = {
   _tag: "MessageDeleted",
   conversationId: CHANNEL,
@@ -520,6 +529,99 @@ it.layer(Live)("chat store", (it) => {
         )
       );
       expect(left.rows[0]?.n).toBe(0);
+    })
+  );
+
+  it.effect(
+    "a search glimpse never overwrites an edit or a delete, in any order",
+    () =>
+      Effect.gen(function* () {
+        const results = yield* Effect.forEach(
+          permutations([searched, v2, removed]),
+          (order, index) =>
+            Effect.gen(function* () {
+              const { workspaceId, apply } = yield* setUp(`glimpse${index}`);
+              for (const change of order) {
+                yield* apply([change]);
+              }
+              return (yield* snapshot(workspaceId)).messages;
+            })
+        );
+        expect(results).toHaveLength(6);
+        for (const rows of results) {
+          expect(rows).toEqual([
+            expect.objectContaining({
+              external_id: "100",
+              plain_text: "",
+              deleted_at: "1970-01-01 00:03:20+00",
+            }),
+          ]);
+        }
+      })
+  );
+
+  it.effect(
+    "a glimpse fills a gap, then history overwrites it with the exact message",
+    () =>
+      Effect.gen(function* () {
+        const { workspaceId, apply } = yield* setUp("glimpse-fill");
+        const rows = () =>
+          Effect.map(snapshot(workspaceId), (stored) => stored.messages);
+        yield* apply([glimpse(message("100", "edited"))]);
+        const glimpsed = yield* rows();
+        yield* apply([v2]);
+        yield* apply([glimpse(message("100", "stale text from search"))]);
+        expect([glimpsed, yield* rows()]).toEqual([
+          [
+            expect.objectContaining({
+              external_id: "100",
+              plain_text: "edited",
+              edited_at: null,
+            }),
+          ],
+          [
+            expect.objectContaining({
+              external_id: "100",
+              plain_text: "edited",
+              edited_at: "1970-01-01 00:02:30+00",
+            }),
+          ],
+        ]);
+      })
+  );
+
+  it.effect("glimpsed replies count toward their root once", () =>
+    Effect.gen(function* () {
+      const { workspaceId, apply } = yield* setUp("glimpse-replies");
+      const reply = (id: string) =>
+        glimpse(
+          message(id, `reply ${id}`, {
+            thread: {
+              rootId: x("900"),
+              replyCount: 0,
+              replyMemberIds: [],
+              latestReplyAt: null,
+              broadcast: false,
+              locked: false,
+            },
+          })
+        );
+      yield* apply([
+        glimpse(message("900", "root")),
+        reply("901"),
+        reply("902"),
+      ]);
+      yield* apply([reply("901"), reply("902")]);
+      const root = (yield* snapshot(workspaceId)).messages.find(
+        (row) => row.external_id === "900"
+      );
+      expect(root).toEqual(
+        expect.objectContaining({
+          thread_root_id: "900",
+          reply_count: 2,
+          latest_reply_at: "1970-01-01 00:15:02+00",
+        })
+      );
     })
   );
 });

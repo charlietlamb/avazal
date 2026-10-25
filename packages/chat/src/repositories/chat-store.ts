@@ -20,7 +20,12 @@ import {
   setThreadState,
   upsertConversation,
 } from "./apply-conversations";
-import { deleteMessage, pinMessage, upsertMessages } from "./apply-messages";
+import {
+  deleteMessage,
+  glimpseMessages,
+  pinMessage,
+  upsertMessages,
+} from "./apply-messages";
 import {
   addReaction,
   removeReaction,
@@ -46,6 +51,7 @@ type Handler<Tag extends ChatChange["_tag"]> = (
 
 const handlers: { readonly [Tag in ChatChange["_tag"]]: Handler<Tag> } = {
   MessageUpserted: (context, change) => upsertMessages(context, [change]),
+  MessageGlimpsed: (context, change) => glimpseMessages(context, [change]),
   MessageDeleted: deleteMessage,
   MessagePinned: pinMessage,
   ReactionAdded: addReaction,
@@ -78,21 +84,44 @@ type Step =
       readonly _tag: "Messages";
       readonly changes: ChatChangeOf<"MessageUpserted">[];
     }
+  | {
+      readonly _tag: "Glimpses";
+      readonly changes: ChatChangeOf<"MessageGlimpsed">[];
+    }
   | { readonly _tag: "One"; readonly change: ChatChange };
 
 export const planSteps = (changes: readonly ChatChange[]): readonly Step[] => {
   const steps: Step[] = [];
   for (const change of changes) {
     const last = steps.at(-1);
-    if (change._tag !== "MessageUpserted") {
-      steps.push({ _tag: "One", change });
-    } else if (last?._tag === "Messages") {
-      last.changes.push(change);
+    if (change._tag === "MessageUpserted") {
+      if (last?._tag === "Messages") {
+        last.changes.push(change);
+      } else {
+        steps.push({ _tag: "Messages", changes: [change] });
+      }
+    } else if (change._tag === "MessageGlimpsed") {
+      if (last?._tag === "Glimpses") {
+        last.changes.push(change);
+      } else {
+        steps.push({ _tag: "Glimpses", changes: [change] });
+      }
     } else {
-      steps.push({ _tag: "Messages", changes: [change] });
+      steps.push({ _tag: "One", change });
     }
   }
   return steps;
+};
+
+const runStep = (context: ApplyContext, step: Step) => {
+  switch (step._tag) {
+    case "Messages":
+      return upsertMessages(context, step.changes);
+    case "Glimpses":
+      return glimpseMessages(context, step.changes);
+    default:
+      return runOne(context, step.change);
+  }
 };
 
 export interface ChatStoreShape {
@@ -153,9 +182,7 @@ export const ChatStoreLive = Layer.effect(
               emit: (event) => events.push(event),
             };
             for (const step of planSteps(changes)) {
-              await (step._tag === "Messages"
-                ? upsertMessages(context, step.changes)
-                : runOne(context, step.change));
+              await runStep(context, step);
             }
             await appendChatEvents(tx, context, events, now);
             return Option.some(changes.length);

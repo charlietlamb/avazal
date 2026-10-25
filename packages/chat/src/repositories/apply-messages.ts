@@ -404,9 +404,11 @@ const newestPerKey = (rows: readonly Located[]) => {
   return [...newest.values()];
 };
 
-export const upsertMessages = async (
+type IncomingChange = ChatChangeOf<"MessageUpserted" | "MessageGlimpsed">;
+
+const locateNewest = async (
   context: ApplyContext,
-  changes: readonly ChatChangeOf<"MessageUpserted">[]
+  changes: readonly IncomingChange[]
 ) => {
   const newest = newestPerKey(
     changes.flatMap((change) => {
@@ -417,10 +419,88 @@ export const upsertMessages = async (
     })
   );
   const people = await personIds(context, newest);
-  const located = newest.map((row) => ({
+  return newest.map((row) => ({
     ...row,
     message: onBehalfOfPerson(row.message, people),
   }));
+};
+
+const emitWritten = (context: ApplyContext, rows: readonly Located[]) => {
+  for (const row of rows) {
+    context.emit({
+      _tag: "message.upserted",
+      conversationId: row.conversationId,
+      messageId: row.message.id,
+    });
+    const rootId = rootOf(row.message);
+    if (rootId !== null) {
+      context.emit({
+        _tag: "thread.changed",
+        conversationId: row.conversationId,
+        rootId,
+      });
+    }
+  }
+};
+
+const insertMissing = async (
+  context: ApplyContext,
+  rows: readonly Located[]
+) => {
+  const inserted: Located[] = [];
+  for (const chunk of chunks(rows, CHUNK)) {
+    const sealed = await context.sealed.seal(
+      ChatMessages,
+      chunk.map((row) => fullRow(context, row))
+    );
+    const written = await context.tx
+      .insert(chatMessage)
+      .values(sealed)
+      .onConflictDoNothing({
+        target: [chatMessage.conversationId, chatMessage.externalId],
+      })
+      .returning({
+        conversationId: chatMessage.conversationId,
+        externalId: chatMessage.externalId,
+      });
+    const keys = new Set(
+      written.map((row) => keyOf(row.conversationId, row.externalId))
+    );
+    inserted.push(
+      ...chunk.filter((row) =>
+        keys.has(keyOf(row.conversationId, row.message.id))
+      )
+    );
+  }
+  return inserted;
+};
+
+export const glimpseMessages = async (
+  context: ApplyContext,
+  changes: readonly ChatChangeOf<"MessageGlimpsed">[]
+) => {
+  const located = await locateNewest(context, changes);
+  const stored = await loadStored(context, located);
+  const inserted = await insertMissing(
+    context,
+    located.filter(
+      (row) => !stored.has(keyOf(row.conversationId, row.message.id))
+    )
+  );
+  await replaceDerived(context, inserted);
+  await countReplies(
+    context,
+    inserted.filter((row) => rootOf(row.message) !== null)
+  );
+  await bumpLatest(context, inserted);
+  emitWritten(context, inserted);
+};
+
+export const upsertMessages = async (
+  context: ApplyContext,
+  changes: readonly ChatChangeOf<"MessageUpserted">[]
+) => {
+  const located = await locateNewest(context, changes);
   const stored = await loadStored(context, located);
   const opened = await openContent(context, stored);
   const byMerge: Record<MessageMerge, Located[]> = {
@@ -454,21 +534,7 @@ export const upsertMessages = async (
     await updateThread(context, row);
   }
   await bumpLatest(context, [...byMerge.write, ...byMerge.metadata]);
-  for (const row of located) {
-    context.emit({
-      _tag: "message.upserted",
-      conversationId: row.conversationId,
-      messageId: row.message.id,
-    });
-    const rootId = rootOf(row.message);
-    if (rootId !== null) {
-      context.emit({
-        _tag: "thread.changed",
-        conversationId: row.conversationId,
-        rootId,
-      });
-    }
-  }
+  emitWritten(context, located);
 };
 
 export const pinMessage = async (

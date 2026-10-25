@@ -34,6 +34,11 @@ export const MessageUpserted = Schema.TaggedStruct("MessageUpserted", {
   message: IncomingMessage,
 });
 
+export const MessageGlimpsed = Schema.TaggedStruct("MessageGlimpsed", {
+  conversationId: ExternalId,
+  message: IncomingMessage,
+});
+
 export const MessageDeleted = Schema.TaggedStruct("MessageDeleted", {
   ...MessageRef,
   deletedAt: Schema.Date,
@@ -147,6 +152,7 @@ export const WorkspaceRevoked = Schema.TaggedStruct("WorkspaceRevoked", {
 
 export const ChatChange = Schema.Union(
   MessageUpserted,
+  MessageGlimpsed,
   MessageDeleted,
   MessagePinned,
   ReactionAdded,
