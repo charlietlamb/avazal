@@ -9,7 +9,7 @@ import { MailTokensLive } from "@avazal/mail/mail-tokens";
 import { seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { FetchHttpClient } from "@effect/platform";
-import { Effect, Layer } from "effect";
+import { Duration, Effect, Layer } from "effect";
 import { GmailConfig } from "../src/config";
 import { GmailProviderLive } from "../src/gmail-provider";
 import { GmailQuotaLive } from "../src/quota";
@@ -21,6 +21,7 @@ const GmailConfigFromFake = Layer.effect(
   Effect.map(GmailFake, (fake) => ({
     gmailApiUrl: fake.baseUrl,
     pubsubTopic: "projects/test/topics/gmail",
+    requestTimeout: Duration.seconds(30),
   }))
 );
 

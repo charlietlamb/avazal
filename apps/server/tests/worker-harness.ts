@@ -143,6 +143,7 @@ const FakeConfigs = Layer.effectContext(
       Layer.succeed(GmailConfig, {
         gmailApiUrl: fake.baseUrl,
         pubsubTopic: "projects/test/topics/gmail",
+        requestTimeout: Duration.infinity,
       }),
       Layer.succeed(AuthConfig, {
         github: undefined,

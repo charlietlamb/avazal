@@ -22,15 +22,7 @@ import {
   HttpClientRequest,
   type HttpClientResponse,
 } from "@effect/platform";
-import {
-  Array as Arr,
-  Clock,
-  Duration,
-  Effect,
-  Layer,
-  Option,
-  Schema,
-} from "effect";
+import { Array as Arr, Clock, Effect, Layer, Option, Schema } from "effect";
 import {
   type AttachmentPart,
   listedAttachments,
@@ -95,8 +87,6 @@ const rawMessage = (email: ResolvedEmail) =>
 const uploadBoundary = (messageId: MessageId) =>
   `avz_upload_${messageId.slice(1, -1).replace(NOT_BOUNDARY, "_")}`;
 
-const REQUEST_TIMEOUT = Duration.seconds(30);
-
 export const makeGmailProvider = Effect.gen(function* () {
   const config = yield* GmailConfig;
   const http = yield* HttpClient.HttpClient;
@@ -113,7 +103,7 @@ export const makeGmailProvider = Effect.gen(function* () {
     const authorized = (request: HttpClientRequest.HttpClientRequest) =>
       client(accountId, request).pipe(
         Effect.timeoutFail({
-          duration: REQUEST_TIMEOUT,
+          duration: config.requestTimeout,
           onTimeout: () => new Transient({ reason: "gmail request timed out" }),
         })
       );
@@ -122,7 +112,7 @@ export const makeGmailProvider = Effect.gen(function* () {
       response.text.pipe(
         Effect.mapError(() => new Transient({ reason: "gmail body unread" })),
         Effect.timeoutFail({
-          duration: REQUEST_TIMEOUT,
+          duration: config.requestTimeout,
           onTimeout: () => new Transient({ reason: "gmail body timed out" }),
         })
       );
