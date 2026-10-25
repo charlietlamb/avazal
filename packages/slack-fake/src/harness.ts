@@ -1,3 +1,4 @@
+import type { Envelope } from "./events";
 import type { Params } from "./params";
 
 export type RateLimit =
@@ -28,6 +29,7 @@ interface HistoryThrottle {
 }
 
 export interface Harness {
+  readonly emitted: Envelope[];
   readonly failures: Failure[];
   latencyMs: number;
   readonly limits: Map<string, RateLimit>;
@@ -49,6 +51,7 @@ export const unlistedThrottle = (): HistoryThrottle => ({
 const ANY_METHOD = "*";
 
 export const makeHarness = (): Harness => ({
+  emitted: [],
   failures: [],
   latencyMs: 0,
   limits: new Map(),

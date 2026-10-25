@@ -149,6 +149,7 @@ export const makeOperations = (state: FakeState): SlackFakeOperations => {
         );
       }),
     disconnectSocket: () => configure(() => disconnectSockets(state.hub)),
+    emitted: () => Effect.sync(() => [...state.harness.emitted]),
     acks: () => Effect.sync(() => [...state.hub.acks]),
     surfaces: makeSurfaceOperations(workspace),
   };
