@@ -34,8 +34,14 @@ const accountNote = (member: Member) => {
 function ProfileBadges({ member }: { readonly member: Member }) {
   const { orgs } = useChatDirectory();
   const org = externalOrg(member, orgsById(orgs));
+  const home = orgs.find((entry) => entry.isHome) ?? null;
+  const external =
+    org !== null ||
+    (home !== null &&
+      member.orgExternalId !== null &&
+      member.orgExternalId !== home.externalId);
   const note = accountNote(member);
-  if (org === null && note === null) {
+  if (!external && note === null) {
     return null;
   }
   return (
@@ -44,9 +50,9 @@ function ProfileBadges({ member }: { readonly member: Member }) {
       data-profile-badges=""
     >
       {org === null ? null : <OrgLabel org={org} />}
-      {org === null ? null : (
+      {external ? (
         <span className="text-ink-faint text-xs">External</span>
-      )}
+      ) : null}
       {note === null ? null : (
         <span className="text-ink-faint text-xs">{note}</span>
       )}
