@@ -22,10 +22,10 @@ export type DirectoryTab = (typeof DIRECTORY_TABS)[number];
 const DETAILS_TABS = ["about", "members", "settings"] as const;
 export type DetailsTab = (typeof DETAILS_TABS)[number];
 
-export const DRAFTS_TABS = ["drafts", "scheduled", "sent"] as const;
+const DRAFTS_TABS = ["drafts", "scheduled", "sent"] as const;
 export type DraftsTab = (typeof DRAFTS_TABS)[number];
 
-export const PREFERENCES_PAGES = ["notifications", "appearance"] as const;
+const PREFERENCES_PAGES = ["notifications", "appearance"] as const;
 export type PreferencesPage = (typeof PREFERENCES_PAGES)[number];
 
 export type ConversationPanel =
