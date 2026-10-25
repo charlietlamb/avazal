@@ -36,7 +36,10 @@ export function ConversationTab({
     >
       <ChatLink
         aria-current={active ? "page" : undefined}
-        className="flex h-full min-w-0 flex-1 items-center gap-2 outline-none focus-visible:ring-2 focus-visible:ring-ring/30 [&_svg]:shrink-0 [&_svg]:text-icon"
+        className={cn(
+          "flex h-full min-w-0 flex-1 items-center gap-2 outline-none focus-visible:ring-2 focus-visible:ring-ring/30 [&_svg]:shrink-0",
+          active ? "[&_svg]:text-ink" : "[&_svg]:text-ink-faint"
+        )}
         to={{
           kind: "conversation",
           conversationId: conversation.id,

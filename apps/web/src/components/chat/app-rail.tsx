@@ -3,6 +3,11 @@ import { Logo } from "@avazal/ui/components/logo";
 import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { connectChat } from "@/chat/connect-chat";
+import { PROVIDER_LABEL } from "@/chat/provider-display";
+import { presenceLook } from "@/chat/realtime-model";
+import { useChatDirectory } from "@/components/chat/chat-context";
+import { PresenceDot } from "@/components/chat/presence-dot";
 import { ProviderMark } from "@/components/chat/provider-mark";
 import {
   RailCalendarIcon,
@@ -10,7 +15,9 @@ import {
   RailMoonIcon,
 } from "@/components/chat/rail-icons";
 import { AccountMenu } from "@/components/chat/status/account-menu";
+import { useMyProfile } from "@/components/chat/status/use-my-profile";
 import { ContactAvatar } from "@/components/mail/contact-avatar";
+import { PlusIcon } from "@/components/mail/nav-icons";
 import type { SidebarUserInfo } from "@/components/mail/sidebar-user";
 import { useToggleTheme } from "@/lib/use-toggle-theme";
 
@@ -54,6 +61,8 @@ export function AppRail({
   readonly user: SidebarUserInfo | null;
 }) {
   const { toggle } = useToggleTheme();
+  const look = presenceLook(useMyProfile().data?.presence ?? null, now);
+  const { workspaceId } = useChatDirectory();
   return (
     <nav
       aria-label="Apps"
@@ -74,6 +83,16 @@ export function AppRail({
         </RailLink>
       </div>
       <div className="mt-auto flex flex-col items-center gap-2 pb-3">
+        {workspaceId === null ? null : (
+          <button
+            aria-label={`Connect another ${PROVIDER_LABEL[provider]} workspace`}
+            className="flex size-7 items-center justify-center rounded-full bg-chip text-icon outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-ring/30"
+            onClick={() => connectChat(provider).catch(() => undefined)}
+            type="button"
+          >
+            <PlusIcon className="size-3.5" />
+          </button>
+        )}
         <button
           aria-label="Toggle theme"
           className="flex size-7 items-center justify-center rounded-full text-ink-faint outline-none hover:text-ink-secondary focus-visible:ring-2 focus-visible:ring-ring/30"
@@ -87,14 +106,22 @@ export function AppRail({
             user === null ? (
               <span className="flex size-7.5 rounded-item bg-avatar-gray" />
             ) : (
-              <ContactAvatar
-                className="size-7.5 rounded-item"
-                email={user.email}
-                image={user.image}
-                name={user.name}
-                owner
-                size="user"
-              />
+              <span className="relative flex">
+                <ContactAvatar
+                  className="size-7.5 rounded-item"
+                  email={user.email}
+                  image={user.image}
+                  name={user.name}
+                  owner
+                  size="user"
+                />
+                {look === null ? null : (
+                  <PresenceDot
+                    className="absolute -right-0.5 -bottom-0.5 size-2 rounded-full outline-2 outline-background"
+                    dot={look.dot}
+                  />
+                )}
+              </span>
             )
           }
         />

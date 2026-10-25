@@ -144,7 +144,7 @@ export function ChatSidebar({
         {rail}
         {connection === null ? null : (
           <div
-            className="flex min-w-0 flex-1 flex-col border-border-subtle border-l pt-2"
+            className="relative flex min-w-0 flex-1 flex-col pt-2 before:absolute before:inset-y-0 before:left-0 before:w-px before:bg-border-subtle"
             data-design="chat-sidebar"
           >
             <div className="titlebar flex h-9 shrink-0 items-center justify-between px-2 desktop:pl-6">
@@ -152,10 +152,10 @@ export function ChatSidebar({
                 connection={connection}
                 connections={connections}
               />
-              <span className="flex items-center gap-0.5">
+              <span className="flex items-center gap-0.5 [&>button]:text-ink-faint">
                 <Button
                   aria-label="Search"
-                  className="text-icon"
+                  className="text-ink-faint"
                   nativeButton={false}
                   render={
                     <ChatLink

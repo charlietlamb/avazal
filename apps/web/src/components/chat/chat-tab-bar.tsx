@@ -5,6 +5,8 @@ import { cn } from "@avazal/ui/lib/utils";
 import type { ChatView } from "@/chat/chat-view";
 import { useCloseChatTab } from "@/chat/use-close-chat-tab";
 import { ChatHomeTab } from "@/components/chat/chat-home-tab";
+import { ChatPaneToggle } from "@/components/chat/chat-pane-toggle";
+import { ChatTabMenu } from "@/components/chat/chat-tab-menu";
 import { ConversationTab } from "@/components/chat/conversation-tab";
 import { NewMessageTabButton } from "@/components/chat/new-message/new-message-tab-button";
 import { SidebarToggle } from "@/components/shell/sidebar-toggle";
@@ -49,6 +51,10 @@ export function ChatTabBar({
         })}
       </ul>
       <NewMessageTabButton />
+      <div className="flex flex-1 items-center justify-end gap-0.5 *:shrink-0">
+        <ChatTabMenu activeId={activeId} onClose={onClose} tabs={tabs} />
+        <ChatPaneToggle />
+      </div>
     </header>
   );
 }
