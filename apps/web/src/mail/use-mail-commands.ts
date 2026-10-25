@@ -2,6 +2,10 @@ import type { ThreadDetail } from "@avazal/schema/mail-ai";
 import { useSidebar } from "@avazal/ui/components/ui/sidebar-provider";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
+import {
+  closeCommandMenu,
+  toggleCommandMenu,
+} from "@/command-menu/command-menu-state";
 import { useToggleTheme } from "@/lib/use-toggle-theme";
 import { canAskForReply, draftView } from "@/mail/draft-view";
 import type { CommandId } from "@/mail/keymap";
@@ -153,9 +157,9 @@ export function useMailCommands({
 
   const commands: Record<CommandId, () => void> = {
     ...readerCommands,
-    "menu.close": () => dispatch({ type: "overlay", overlay: "none" }),
+    "menu.close": closeCommandMenu,
     "help.close": () => dispatch({ type: "overlay", overlay: "none" }),
-    "menu.toggle": () => dispatch({ type: "toggleOverlay", overlay: "menu" }),
+    "menu.toggle": toggleCommandMenu,
     "help.toggle": () => dispatch({ type: "toggleOverlay", overlay: "help" }),
     "thread.close": () => {
       if (threadId !== null) {

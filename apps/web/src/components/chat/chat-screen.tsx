@@ -20,8 +20,10 @@ import { CONNECTABLE } from "@/chat/provider-display";
 import { useChatDesktopCommands } from "@/chat/use-chat-desktop-commands";
 import { useChatPreferences } from "@/chat/use-chat-preferences";
 import { useChatTabs } from "@/chat/use-chat-tabs";
+import { useRunChatCommand } from "@/chat/use-run-chat-command";
 import { ChannelDialogsHost } from "@/components/chat/channels/channel-dialogs-host";
 import { ChatAlerts } from "@/components/chat/chat-alerts";
+import { ChatCommandSource } from "@/components/chat/chat-command-source";
 import {
   type ChatDirectory,
   ChatDirectoryContext,
@@ -131,11 +133,12 @@ export function ChatScreen({
     preview,
     workspaceId: connection?.workspace.id ?? null,
   });
-  useChatDesktopCommands({
+  const chatCommands = useRunChatCommand({
     activeId: current,
     onClose: openTabs.close,
     tabs: openTabs.tabs,
   });
+  useChatDesktopCommands(chatCommands.run);
   const conversation = shownConversation;
   const connecting = connection === null && !data.connection.loading;
   const { preferences } = useChatPreferences();
@@ -190,6 +193,11 @@ export function ChatScreen({
               )}
             </AppPanel>
           </SidebarProvider>
+          <ChatCommandSource
+            rows={rows}
+            run={chatCommands.run}
+            show={chatCommands.show}
+          />
           <MessageDialogs />
           <ChannelDialogsHost />
           {panes.details === null || conversation === null ? null : (

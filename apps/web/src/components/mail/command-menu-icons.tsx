@@ -1,9 +1,7 @@
 import {
   ArrowBendUpRightIcon,
   CheckIcon,
-  CircleHalfIcon,
   EnvelopeSimpleIcon,
-  GearSixIcon,
   type Icon,
   KeyboardIcon,
   PencilSimpleIcon,
@@ -20,8 +18,6 @@ export const ACTION_ICONS: Record<ActionIcon, Icon> = {
   label: TagIcon,
   move: ArrowBendUpRightIcon,
   read: EnvelopeSimpleIcon,
-  settings: GearSixIcon,
   shortcuts: KeyboardIcon,
-  theme: CircleHalfIcon,
   view: SquaresFourIcon,
 };

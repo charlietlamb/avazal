@@ -1,0 +1,83 @@
+import {
+  CalendarBlankIcon,
+  ChatsCircleIcon,
+  CircleHalfIcon,
+  EnvelopeSimpleIcon,
+  GearSixIcon,
+  type Icon,
+} from "@phosphor-icons/react";
+import { commandItem } from "@/command-menu/command-item";
+import type { CommandMenuGroup } from "@/command-menu/command-menu-types";
+import { CommandMenuIcon } from "@/components/shell/command-menu-icon";
+import {
+  RAIL_SPACES,
+  type RailPath,
+  type RailSpace,
+} from "@/components/shell/rail-spaces";
+import { keyGlyphs, keysFor, labelFor, type ModKey } from "@/mail/keymap";
+import {
+  SETTINGS_ENTRIES,
+  type SettingsPath,
+} from "@/settings/settings-sections";
+
+export type GlobalPath = RailPath | SettingsPath | "/settings";
+
+const SPACE_COMMANDS: Readonly<
+  Record<RailSpace, { readonly icon: Icon; readonly label: string }>
+> = {
+  chat: { icon: ChatsCircleIcon, label: "Go to Slack" },
+  calendar: { icon: CalendarBlankIcon, label: "Go to Calendar" },
+  mail: { icon: EnvelopeSimpleIcon, label: "Go to Email" },
+};
+
+const glyphs = (keys: string, mod: ModKey) => keyGlyphs(keys, mod).join(" ");
+
+export const globalCommandGroups = ({
+  desktop,
+  go,
+  mod,
+  toggleTheme,
+}: {
+  readonly desktop: boolean;
+  readonly go: (to: GlobalPath) => void;
+  readonly mod: ModKey;
+  readonly toggleTheme: () => void;
+}): readonly CommandMenuGroup[] => [
+  {
+    heading: "Actions",
+    items: [
+      ...RAIL_SPACES.map((space, index) =>
+        commandItem({
+          key: `space:${space.id}`,
+          label: SPACE_COMMANDS[space.id].label,
+          icon: <CommandMenuIcon icon={SPACE_COMMANDS[space.id].icon} />,
+          hint: desktop ? glyphs(`mod+${index + 1}`, mod) : null,
+          onSelect: () => go(space.to),
+        })
+      ),
+      commandItem({
+        key: "settings.open",
+        label: labelFor("settings.open"),
+        icon: <CommandMenuIcon icon={GearSixIcon} />,
+        hint: glyphs(keysFor("settings.open"), mod),
+        onSelect: () => go("/settings"),
+      }),
+      commandItem({
+        key: "theme.toggle",
+        label: labelFor("theme.toggle"),
+        icon: <CommandMenuIcon icon={CircleHalfIcon} />,
+        hint: glyphs(keysFor("theme.toggle"), mod),
+        onSelect: toggleTheme,
+      }),
+      ...SETTINGS_ENTRIES.map((entry) =>
+        commandItem({
+          key: `settings:${entry.id}`,
+          label: entry.command,
+          icon: <CommandMenuIcon icon={GearSixIcon} />,
+          hint: null,
+          onSelect: () => go(entry.to),
+        })
+      ),
+    ],
+  },
+];

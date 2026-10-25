@@ -1,5 +1,9 @@
 import { useSidebar } from "@avazal/ui/components/ui/sidebar-provider";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
+import {
+  closeCommandMenu,
+  toggleCommandMenu,
+} from "@/command-menu/command-menu-state";
 import { useToggleTheme } from "@/lib/use-toggle-theme";
 import type { CommandId } from "@/mail/keymap";
 import { type MailTarget, patchSearch } from "@/mail/mail-navigation";
@@ -40,9 +44,9 @@ export function useSettingsCommands(): (id: CommandId) => void {
   };
   const local: Partial<Record<CommandId, () => void>> = {
     "help.toggle": () => dispatch({ type: "toggleOverlay", overlay: "help" }),
-    "menu.toggle": () => dispatch({ type: "toggleOverlay", overlay: "menu" }),
+    "menu.toggle": toggleCommandMenu,
     "help.close": close,
-    "menu.close": close,
+    "menu.close": closeCommandMenu,
     "sidebar.toggle": toggleSidebar,
     "theme.toggle": toggleTheme,
     "tab.next": () => switchTab(1),

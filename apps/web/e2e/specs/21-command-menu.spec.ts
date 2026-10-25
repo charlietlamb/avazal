@@ -1,0 +1,161 @@
+import { expect, type Locator, type Page, test } from "@playwright/test";
+import { openTab, threadRow } from "../support";
+
+const THREAD_URL = /thread=/;
+const CALENDAR_URL = /\/calendar/;
+const MONTH_URL = /view=month/;
+const CONVERSATION_URL = /conversation=chcv_/;
+const SEARCH_URL = /view=search/;
+const QUERY_URL = /q=pricing/;
+const SEARCH_ROW = "Search messages for “pricing”";
+
+const HYDRATED_MS = 1000;
+
+const commandMenu = (page: Page) =>
+  page.getByRole("dialog", { name: "Command menu" });
+
+const ESCAPED = /[.*+?^${}()|[\]\\]/g;
+
+const option = (menu: Locator, label: string) =>
+  menu.getByRole("option", {
+    name: new RegExp(`^${label.replace(ESCAPED, "\\$&")}( |$)`),
+  });
+
+const openMenu = async (page: Page) => {
+  await expect(async () => {
+    await page.keyboard.press("ControlOrMeta+k");
+    await expect(commandMenu(page)).toBeVisible({ timeout: HYDRATED_MS });
+  }).toPass();
+  return commandMenu(page);
+};
+
+const openDevChat = async (page: Page) => {
+  await page.goto("/dev/chat?state=design");
+  await expect(page.locator("[data-design=chat-sidebar]")).toBeVisible();
+};
+
+test("mail: ⌘K toggles the menu with mail actions, threads and the spaces", async ({
+  page,
+}) => {
+  await openTab(page, "updates");
+  const menu = await openMenu(page);
+  await expect(menu.getByRole("combobox")).toHaveAttribute(
+    "placeholder",
+    "Type a command or search threads"
+  );
+  for (const label of [
+    "Compose",
+    "Keyboard shortcuts",
+    "Go to inbox",
+    "Go to Slack",
+    "Go to Calendar",
+    "Go to Email",
+    "Settings",
+    "Toggle theme",
+    "Manage labels",
+  ]) {
+    await expect(option(menu, label)).toHaveCount(1);
+  }
+  await page.keyboard.press("ControlOrMeta+k");
+  await expect(menu).toHaveCount(0);
+});
+
+test("mail: the menu acts on the focused thread and opens a searched one", async ({
+  page,
+}) => {
+  await openTab(page, "updates");
+  await page.keyboard.press("j");
+  const menu = await openMenu(page);
+  await expect(option(menu, "Mark done")).toBeVisible();
+  await menu.getByRole("combobox").fill("Packaging");
+  await page.keyboard.press("Enter");
+  await expect(menu).toHaveCount(0);
+  await expect(page).toHaveURL(THREAD_URL);
+  await expect(page.locator("article h1")).toContainText(
+    "Q&A: Pricing <> Packaging"
+  );
+});
+
+test("mail: Escape closes the menu and keys work again", async ({ page }) => {
+  await openTab(page, "other");
+  const menu = await openMenu(page);
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+  await page.keyboard.press("j");
+  await expect(page.locator("[data-thread]").first()).toHaveAttribute(
+    "data-focused",
+    "true"
+  );
+});
+
+test("mail: Go to Calendar switches space from the menu", async ({ page }) => {
+  await openTab(page, "updates");
+  await expect(threadRow(page, "Linear weekly digest")).toBeVisible();
+  const menu = await openMenu(page);
+  await menu.getByRole("combobox").fill("go to calendar");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(CALENDAR_URL);
+  await expect(menu).toHaveCount(0);
+});
+
+test("chat: ⌘K opens the menu and jumps to a conversation", async ({
+  page,
+}) => {
+  await openDevChat(page);
+  const menu = await openMenu(page);
+  await expect(menu.getByRole("combobox")).toHaveAttribute(
+    "placeholder",
+    "Type a command or jump to a conversation"
+  );
+  await expect(option(menu, "New message")).toBeVisible();
+  await menu.getByRole("combobox").fill("eng");
+  await expect(menu.getByRole("option").first()).toHaveText("eng");
+  await page.keyboard.press("Enter");
+  await expect(menu).toHaveCount(0);
+  await expect(page).toHaveURL(CONVERSATION_URL);
+});
+
+test("chat: the menu searches messages for the typed query", async ({
+  page,
+}) => {
+  await openDevChat(page);
+  const menu = await openMenu(page);
+  await menu.getByRole("combobox").fill("pricing");
+  await option(menu, SEARCH_ROW).click();
+  await expect(menu).toHaveCount(0);
+  await expect(page).toHaveURL(SEARCH_URL);
+  await expect(page).toHaveURL(QUERY_URL);
+});
+
+test("chat: ⌘K works while typing in the composer", async ({ page }) => {
+  await openDevChat(page);
+  await page
+    .locator("[data-design=chat-sidebar]")
+    .getByRole("link", { name: "design" })
+    .click();
+  await page.locator("[contenteditable=true]").last().click();
+  const menu = await openMenu(page);
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+});
+
+test("calendar: ⌘K opens the menu with calendar commands", async ({ page }) => {
+  await page.goto("/dev/calendar");
+  await expect(page.getByRole("button", { name: "Today" })).toBeVisible();
+  const menu = await openMenu(page);
+  for (const label of [
+    "New event",
+    "Go to today",
+    "Day view",
+    "Week view",
+    "Month view",
+    "Keyboard shortcuts",
+    "Go to Slack",
+  ]) {
+    await expect(option(menu, label)).toHaveCount(1);
+  }
+  await menu.getByRole("combobox").fill("month");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(MONTH_URL);
+  await expect(menu).toHaveCount(0);
+});

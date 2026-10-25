@@ -75,6 +75,8 @@ export const isChatCommandId = (id: string): id is ChatCommandId =>
 export const chatCommandView = (id: ChatCommandId): ChatView | null =>
   COMMANDS[id].view ?? null;
 
+export const chatCommandLabel = (id: ChatCommandId) => COMMANDS[id].label;
+
 export const chatDesktopCommand = (input: KeyInput): ChatCommandId | null => {
   const token = keyToken(input);
   return (

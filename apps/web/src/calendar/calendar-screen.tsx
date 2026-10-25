@@ -7,6 +7,7 @@ import { useLayoutEffect } from "react";
 import { CalendarBody } from "@/calendar/calendar-body";
 import { CalendarHeader, type CalendarPlace } from "@/calendar/calendar-header";
 import { localToday } from "@/calendar/calendar-layout";
+import { calendarMenuItems } from "@/calendar/calendar-menu-items";
 import {
   calendarEventsQuery,
   calendarsQuery,
@@ -66,7 +67,15 @@ export function CalendarScreen({
           className="h-svh min-h-0 bg-background text-xs"
           style={APP_SIDEBAR_STYLE}
         >
-          <SettingsCommands>
+          <SettingsCommands
+            commands={calendarMenuItems({
+              date,
+              onNewEvent: openNewEvent,
+              onPlace,
+              today,
+              view,
+            })}
+          >
             <Sidebar className="p-0" collapsible="offcanvas" variant="inset">
               <div className="flex h-full">
                 <AppRail

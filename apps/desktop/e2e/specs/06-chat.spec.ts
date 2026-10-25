@@ -13,6 +13,7 @@ const CALENDAR_URL = /\/calendar/;
 const CHAT_URL = /\/chat/;
 const TRAFFIC_LIGHTS_BOTTOM = 28;
 const TRAFFIC_LIGHTS_RIGHT = 68;
+const GO_TO_EMAIL = /^Go to Email ⌘3$/;
 const SLACK_AUTHORIZE = "http://127.0.0.1:9/slack/authorize";
 
 let desktop: Desktop;
@@ -139,6 +140,18 @@ test("command 1 to 3 switch spaces and holding command shows the hints", async (
   await expect(hint).toHaveCSS("opacity", "1");
   await window.keyboard.up("Meta");
   await expect(hint).toHaveCSS("opacity", "0");
+});
+
+test("⌘K opens the command menu in chat and jumps to a conversation", async () => {
+  const { window } = desktop;
+  await window.keyboard.press("Meta+k");
+  const menu = window.getByRole("dialog", { name: "Command menu" });
+  await expect(menu).toBeVisible();
+  await expect(menu.getByRole("option", { name: GO_TO_EMAIL })).toBeVisible();
+  await menu.getByRole("combobox").fill("design");
+  await window.keyboard.press("Enter");
+  await expect(menu).toHaveCount(0);
+  await expect(window).toHaveURL(CONVERSATION_URL);
 });
 
 test("⌘N starts a new message", async () => {

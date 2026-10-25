@@ -1,7 +1,13 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMetaKeyLabel } from "@avazal/ui/hooks/use-meta-key-label";
+import { KeyboardIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
-import { MailOverlays } from "@/components/mail/mail-overlays";
-import { labelsQuery } from "@/mail/mail-queries";
+import { commandItem } from "@/command-menu/command-item";
+import { useCommandMenuOpen } from "@/command-menu/command-menu-state";
+import type { CommandMenuItem } from "@/command-menu/command-menu-types";
+import { useCommandSource } from "@/command-menu/command-sources";
+import { ShortcutsSheet } from "@/components/mail/shortcuts-sheet";
+import { CommandMenuIcon } from "@/components/shell/command-menu-icon";
+import { keyGlyphs, keysFor, labelFor } from "@/mail/keymap";
 import { isMenuOverlay } from "@/mail/mail-ui-state";
 import { useMailKeymap } from "@/mail/use-mail-keymap";
 import { useMailUiSelect } from "@/mail/use-mail-ui";
@@ -9,21 +15,24 @@ import { RunCommandContext } from "@/mail/use-run-command";
 import { useSettingsCommands } from "@/settings/use-settings-commands";
 
 const NEVER = () => false;
-const NONE = [] as const;
+const NO_COMMANDS: readonly CommandMenuItem[] = [];
 
 export function SettingsCommands({
   children,
+  commands = NO_COMMANDS,
 }: {
   readonly children: ReactNode;
+  readonly commands?: readonly CommandMenuItem[];
 }) {
   const overlay = useMailUiSelect((state) => state.overlay);
+  const commandMenuOpen = useCommandMenuOpen();
+  const mod = useMetaKeyLabel();
   const run = useSettingsCommands();
-  const labels = useQuery(labelsQuery()).data ?? NONE;
   useMailKeymap({
     context: {
       composing: false,
       threadOpen: false,
-      menuOpen: isMenuOverlay(overlay),
+      menuOpen: commandMenuOpen || isMenuOverlay(overlay),
       helpOpen: overlay === "help",
       scheduledOpen: false,
     },
@@ -33,15 +42,28 @@ export function SettingsCommands({
     canUndo: NEVER,
     run,
   });
+  useCommandSource({
+    scope: "space",
+    build: () => [
+      {
+        heading: "Actions",
+        items: [
+          ...commands,
+          commandItem({
+            key: "help.toggle",
+            label: labelFor("help.toggle"),
+            hint: keyGlyphs(keysFor("help.toggle"), mod).join(" "),
+            icon: <CommandMenuIcon icon={KeyboardIcon} />,
+            onSelect: () => run("help.toggle"),
+          }),
+        ],
+      },
+    ],
+  });
   return (
     <RunCommandContext value={run}>
       {children}
-      <MailOverlays
-        detail={null}
-        entries={NONE}
-        labels={labels}
-        threads={NONE}
-      />
+      <ShortcutsSheet />
     </RunCommandContext>
   );
 }

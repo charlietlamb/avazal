@@ -1,30 +1,25 @@
 import { CommandItem, CommandShortcut } from "@avazal/ui/components/ui/command";
-import type { Icon } from "@phosphor-icons/react";
+import type { CommandMenuItem } from "@/command-menu/command-menu-types";
 
 export function CommandMenuRow({
-  icon: RowIcon,
-  label,
-  trailing,
-  value,
+  item,
   onSelect,
 }: {
-  readonly icon: Icon;
-  readonly label: string;
-  readonly trailing: string | null;
-  readonly value: string;
+  readonly item: CommandMenuItem;
   readonly onSelect: () => void;
 }) {
   return (
     <CommandItem
       className="h-9 gap-2.5 rounded-control px-2.5 py-0 text-ink-secondary text-label leading-4 data-selected:bg-menu-selected data-selected:text-ink data-selected:*:[svg]:text-ink-secondary"
-      keywords={[label, trailing ?? ""]}
+      forceMount={item.alwaysShown}
+      keywords={[...item.keywords]}
       onSelect={onSelect}
-      value={value}
+      value={item.key}
     >
-      <RowIcon className="size-3.5 text-ink-muted" />
-      <span className="min-w-0 flex-1 truncate">{label}</span>
+      {item.icon}
+      <span className="min-w-0 flex-1 truncate">{item.label}</span>
       <CommandShortcut className="text-ink-faint text-xs leading-4 tracking-normal group-data-selected/command-item:text-ink-faint">
-        {trailing}
+        {item.hint}
       </CommandShortcut>
     </CommandItem>
   );

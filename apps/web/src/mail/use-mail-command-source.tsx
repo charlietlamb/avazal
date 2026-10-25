@@ -5,8 +5,13 @@ import type {
   ThreadRow,
 } from "@avazal/schema/mail-ai";
 import { useMetaKeyLabel } from "@avazal/ui/hooks/use-meta-key-label";
+import { EnvelopeSimpleIcon } from "@phosphor-icons/react";
 import { type UseQueryResult, useQueries } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
+import { commandItem } from "@/command-menu/command-item";
+import { useCommandMenuOpen } from "@/command-menu/command-menu-state";
+import { useCommandSource } from "@/command-menu/command-sources";
+import { ACTION_ICONS } from "@/components/mail/command-menu-icons";
+import { CommandMenuIcon } from "@/components/shell/command-menu-icon";
 import {
   type ActionItem,
   menuActions,
@@ -43,7 +48,7 @@ const targetRow = (
     ? detail.thread
     : (threads.find((thread) => thread.id === id) ?? null);
 
-export function useCommandMenu({
+export function useMailCommandSource({
   detail,
   entries,
   labels,
@@ -54,18 +59,15 @@ export function useCommandMenu({
   readonly labels: readonly SmartLabel[];
   readonly threads: readonly ThreadRow[];
 }) {
-  const open = useMailUiSelect((state) => state.overlay === "menu");
-  const cursor = useMailUiSelect((state) =>
-    state.overlay === "menu" ? state.cursor : null
-  );
+  const open = useCommandMenuOpen();
+  const cursor = useMailUiSelect((state) => (open ? state.cursor : null));
   const dispatch = useMailUiDispatch();
   const run = useRunCommand();
   const navigate = useMailNavigate();
-  const navigateTo = useNavigate();
   const mod = useMetaKeyLabel();
   const mailActions = useOptionalMailActions();
   const { threadId } = useMailRoute();
-  const groups = useQueries({
+  const views = useQueries({
     queries: SEARCHED_VIEWS.map((view) => ({
       ...inboxQuery(view),
       enabled: open,
@@ -78,10 +80,7 @@ export function useCommandMenu({
     threads
   );
 
-  const close = () => dispatch({ type: "overlay", overlay: "none" });
-
   const runAction = ({ effect }: ActionItem) => {
-    close();
     switch (effect.kind) {
       case "command":
         run(effect.id);
@@ -91,26 +90,44 @@ export function useCommandMenu({
           mailActions?.setOverride(target, { _tag: "Move", tab: effect.tab });
         }
         return;
-      case "settings":
-        navigateTo({ to: effect.to });
-        return;
       default:
         navigate({ label: effect.id });
     }
   };
 
   const openThread = (item: ThreadItem) => {
-    close();
     dispatch({ type: "cursor", id: item.threadId });
     navigate(item.view, { thread: item.threadId });
   };
 
-  return {
-    open,
-    close,
-    actions: open ? menuActions({ thread: target, labels, mod }) : [],
-    threads: open ? menuThreads(groups) : [],
-    runAction,
-    openThread,
-  };
+  useCommandSource({
+    scope: "space",
+    placeholder: "Type a command or search threads",
+    build: () => [
+      {
+        heading: "Actions",
+        items: menuActions({ thread: target, labels, mod }).map((action) =>
+          commandItem({
+            key: `action:${action.key}`,
+            label: action.label,
+            hint: action.hint,
+            icon: <CommandMenuIcon icon={ACTION_ICONS[action.icon]} />,
+            onSelect: () => runAction(action),
+          })
+        ),
+      },
+      {
+        heading: "Threads",
+        items: menuThreads(views).map((thread) =>
+          commandItem({
+            key: `thread:${thread.key}`,
+            label: thread.subject,
+            hint: thread.meta,
+            icon: <CommandMenuIcon icon={EnvelopeSimpleIcon} />,
+            onSelect: () => openThread(thread),
+          })
+        ),
+      },
+    ],
+  });
 }

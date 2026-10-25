@@ -1,6 +1,7 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { DesktopSignIn } from "@/components/auth/desktop-sign-in";
 import { Landing } from "@/components/landing/landing";
+import { AppCommandMenu } from "@/components/shell/app-command-menu";
 import { authClient } from "@/lib/auth-client";
 import { desktop } from "@/lib/desktop";
 import { currentSession } from "@/lib/get-session";
@@ -23,5 +24,10 @@ function AuthedLayout() {
   if (session === "signedOut" || endedHere) {
     return desktop === null ? <Landing /> : <DesktopSignIn />;
   }
-  return <Outlet />;
+  return (
+    <>
+      <Outlet />
+      <AppCommandMenu />
+    </>
+  );
 }

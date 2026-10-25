@@ -5,7 +5,6 @@ import { fixtureInbox } from "@/components/dev/mail-fixtures";
 import {
   type ActionItem,
   menuActions,
-  menuScore,
   menuThreads,
 } from "@/mail/command-menu-items";
 import type { MailView } from "@/mail/mail-view";
@@ -19,14 +18,12 @@ const viewThreads = (view: MailView) => {
 };
 
 describe("menuActions", () => {
-  test("lists app actions, views and labels with key hints when there is no thread to act on", () => {
+  test("lists mail actions, views and labels with key hints when there is no thread to act on", () => {
     expect(
       rows(menuActions({ thread: null, labels: FIXTURE_LABELS, mod: "⌘" }))
     ).toEqual([
       ["Compose", "C"],
       ["Keyboard shortcuts", "?"],
-      ["Toggle theme", "T"],
-      ["Settings", "⌘,"],
       ["Go to inbox", "G I"],
       ["View waiting", "G W"],
       ["Skim updates", "G U"],
@@ -36,16 +33,6 @@ describe("menuActions", () => {
       ["Go to Investors", null],
       ["Go to Customers", null],
       ["Go to Intros", null],
-      ["Edit your profile", null],
-      ["Set scheduling preferences", null],
-      ["Workspace settings", null],
-      ["Invite and manage members", null],
-      ["View plan and usage", null],
-      ["Manage connected accounts", null],
-      ["Check sending health", null],
-      ["Manage sender rules", null],
-      ["Draft settings", null],
-      ["Manage labels", null],
     ]);
   });
 
@@ -97,14 +84,5 @@ describe("menuThreads", () => {
       ["Intro: Avazal and Lumen Health", "Priya Raman · Drafts"],
       ["Harbor PM call notes", "Sarah Kim · Drafts"],
     ]);
-  });
-});
-
-describe("menuScore", () => {
-  test("matches when every search word appears in any order", () => {
-    expect([
-      menuScore("Data room access James Wu", "james data"),
-      menuScore("Data room access James Wu", "remind"),
-    ]).toEqual([1, 0]);
   });
 });
