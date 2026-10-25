@@ -13,6 +13,7 @@
     "./chat-events": "./src/repositories/chat-events.ts",
     "./chat-hints": "./src/services/chat-hints.ts",
     "./chat-later": "./src/repositories/chat-later.ts",
+    "./chat-links": "./src/services/chat-links.ts",
     "./chat-lookups": "./src/repositories/chat-lookups.ts",
     "./chat-preferences": "./src/repositories/chat-preferences.ts",
     "./chat-provider": "./src/ports/chat-provider.ts",
@@ -20,7 +21,9 @@
     "./chat-store": "./src/repositories/chat-store.ts",
     "./errors": "./src/domain/errors.ts",
     "./jobs": "./src/domain/jobs.ts",
+    "./presence": "./src/repositories/presence.ts",
     "./rate-budgets": "./src/repositories/rate-budgets.ts",
+    "./realtime": "./src/services/realtime.ts",
     "./search-plan": "./src/domain/search-plan.ts",
     "./chat-surface-reads": "./src/repositories/surfaces.ts"
   },

@@ -8,12 +8,7 @@ import {
   chatUsergroup,
   chatWorkspace,
 } from "@avazal/db/schema";
-import {
-  type Conversation,
-  type Member,
-  PresenceState,
-  type Usergroup,
-} from "@avazal/schema/chat";
+import type { Conversation, Member, Usergroup } from "@avazal/schema/chat";
 import type { MemberProfile, UsergroupPage } from "@avazal/schema/chat-api";
 import {
   ChatAccountId,
@@ -26,11 +21,11 @@ import type { FileHit, SearchCounts } from "@avazal/schema/chat-search-api";
 import type { Session as AuthSession } from "@avazal/schema/mail";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
-import { mergePresence } from "../domain/presence-merge";
 import type { SearchPlan } from "../domain/search-plan";
 import { findMember } from "./directory";
 import { titleGroups } from "./group-titles";
 import { hydrateMessages, loadMembers, membersOf } from "./hydrate";
+import { presenceFromRow } from "./presence";
 import { type ConversationRow, conversationFromRow } from "./rows";
 import {
   emptyCounts,
@@ -45,7 +40,6 @@ import { type Viewer, viewerIn } from "./viewer";
 const toAccountId = Schema.decodeUnknownSync(ChatAccountId);
 const toExternalId = Schema.decodeUnknownSync(ExternalId);
 const toWorkspaceId = Schema.decodeUnknownSync(ChatWorkspaceId);
-const toPresenceState = Schema.decodeUnknownOption(PresenceState);
 
 export interface ReachableConversation {
   readonly conversation: ConversationRow;
@@ -309,21 +303,7 @@ export const ChatDirectoryLive = Layer.effect(
           return Option.some<MemberProfile>({
             member,
             presence:
-              row === undefined
-                ? null
-                : mergePresence(
-                    memberId,
-                    {
-                      avazalSeenAt: row.avazalSeenAt,
-                      providerState: Option.getOrNull(
-                        toPresenceState(row.providerState)
-                      ),
-                      providerCheckedAt: row.providerCheckedAt,
-                      inCall: row.inCall,
-                      dndUntil: row.dndUntil,
-                    },
-                    new Date(millis)
-                  ),
+              row === undefined ? null : presenceFromRow(row, new Date(millis)),
           });
         })
       );

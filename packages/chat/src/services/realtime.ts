@@ -1,0 +1,155 @@
+import { Database } from "@avazal/db/client";
+import type {
+  HeartbeatRequest,
+  TypingRequest,
+  WorkspacePresences,
+} from "@avazal/schema/chat-api";
+import { ChatWorkspaceId } from "@avazal/schema/chat-ids";
+import type { Session } from "@avazal/schema/mail";
+import { Clock, Context, Effect, Layer, Match, Option, Schema } from "effect";
+import {
+  anyDue,
+  knownPeople,
+  markSeen,
+  notifyPresence,
+  notifyRealtime,
+  readPresences,
+  watchMembers,
+} from "../repositories/presence";
+import { workspaceFromRow } from "../repositories/rows";
+import { viewerIn, viewerOf } from "../repositories/viewer";
+import type { ChatHintSignal } from "./chat-hints";
+
+const toWorkspaceId = Schema.decodeUnknownSync(ChatWorkspaceId);
+
+export interface Heartbeat {
+  readonly due: readonly ChatWorkspaceId[];
+  readonly workspaces: readonly WorkspacePresences[];
+}
+
+export interface ChatRealtimeShape {
+  readonly audience: (
+    session: Session
+  ) => (signal: ChatHintSignal) => Effect.Effect<boolean>;
+  readonly heartbeat: (
+    session: Session,
+    request: HeartbeatRequest
+  ) => Effect.Effect<Heartbeat>;
+  readonly typing: (
+    session: Session,
+    request: TypingRequest
+  ) => Effect.Effect<Option.Option<void>>;
+}
+
+export class ChatRealtime extends Context.Tag("@avazal/chat/ChatRealtime")<
+  ChatRealtime,
+  ChatRealtimeShape
+>() {}
+
+const traced =
+  (name: string) =>
+  <A>(run: () => Promise<A>) =>
+    Effect.promise(run).pipe(Effect.withSpan(`ChatRealtime.${name}`));
+
+export const ChatRealtimeLive = Layer.effect(
+  ChatRealtime,
+  Effect.gen(function* () {
+    const db = yield* Database;
+
+    const beatIn = async (
+      session: Session,
+      workspaceId: ChatWorkspaceId,
+      watching: readonly string[],
+      now: Date
+    ) => {
+      const viewer = await viewerIn(db, session, workspaceId);
+      if (viewer === undefined) {
+        return Option.none();
+      }
+      const scope = {
+        organizationId: session.organizationId,
+        workspaceId,
+      };
+      const people = (await knownPeople(db, workspaceId, watching)).filter(
+        (memberId) => memberId !== viewer.memberId
+      );
+      const arrived = await markSeen(db, scope, viewer.memberId, now);
+      await watchMembers(db, scope, people, now);
+      if (arrived) {
+        await notifyPresence(db, scope, [viewer.memberId], now);
+      }
+      const polls =
+        workspaceFromRow(viewer.workspace).capabilities.presence !==
+        "avazal-only";
+      return Option.some({
+        workspaceId,
+        presences: await readPresences(
+          db,
+          workspaceId,
+          [viewer.memberId, ...people],
+          now
+        ),
+        due: polls && (await anyDue(db, workspaceId, people, now)),
+      });
+    };
+
+    const heartbeat = (session: Session, request: HeartbeatRequest) =>
+      Effect.flatMap(Clock.currentTimeMillis, (millis) =>
+        traced("heartbeat")(async () => {
+          const now = new Date(millis);
+          const beats = await Promise.all(
+            [...new Set(request.workspaceIds)].map((workspaceId) =>
+              beatIn(session, workspaceId, request.watching, now)
+            )
+          );
+          const found = beats.flatMap(Option.toArray);
+          return {
+            workspaces: found.map(({ workspaceId, presences }) => ({
+              workspaceId,
+              presences,
+            })),
+            due: found.flatMap((beat) => (beat.due ? [beat.workspaceId] : [])),
+          };
+        })
+      );
+
+    const typing = (session: Session, request: TypingRequest) =>
+      traced("typing")(async () => {
+        const viewer = await viewerOf(db, session, request.conversationId);
+        if (viewer === undefined) {
+          return Option.none();
+        }
+        await notifyRealtime(db, session.organizationId, {
+          _tag: "Typing",
+          workspaceId: toWorkspaceId(viewer.workspace.id),
+          conversationId: request.conversationId,
+          ...(request.threadRootId === undefined
+            ? {}
+            : { threadRootId: request.threadRootId }),
+          memberId: viewer.memberId,
+        });
+        return Option.some(undefined);
+      });
+
+    const audience =
+      (session: Session) =>
+      (signal: ChatHintSignal): Effect.Effect<boolean> =>
+        Match.value(signal).pipe(
+          Match.tag("Resync", () => Effect.succeed(true)),
+          Match.tag("Typing", ({ conversationId, memberId }) =>
+            traced("audience")(async () => {
+              const viewer = await viewerOf(db, session, conversationId);
+              return viewer !== undefined && viewer.memberId !== memberId;
+            })
+          ),
+          Match.orElse(({ workspaceId }) =>
+            traced("audience")(
+              async () =>
+                (await viewerIn(db, session, workspaceId)) !== undefined
+            )
+          )
+        );
+
+    return ChatRealtime.of({ audience, heartbeat, typing });
+  })
+);

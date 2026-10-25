@@ -1,6 +1,10 @@
 import { expect } from "bun:test";
 import type { ChatHintSignal } from "@avazal/chat/chat-hints";
-import { ChatWorkspaceId } from "@avazal/schema/chat-ids";
+import {
+  ChatWorkspaceId,
+  ConversationId,
+  ExternalId,
+} from "@avazal/schema/chat-ids";
 import { it } from "@avazal/testing/effect-test";
 import { Chunk, Effect, Fiber, Stream, TestClock } from "effect";
 import { chatEventStream } from "../src/routes/chat/events";
@@ -22,7 +26,10 @@ it.effect(
         Stream.runCollect(
           chatEventStream(
             Stream.fromIterable(signals).pipe(Stream.concat(Stream.never)),
-            (workspaceId) => Effect.succeed(workspaceId === mine),
+            (signal) =>
+              Effect.succeed(
+                signal._tag !== "Changed" || signal.workspaceId === mine
+              ),
             Effect.succeed(true)
           ).pipe(Stream.take(4))
         )
@@ -36,5 +43,58 @@ it.effect(
         'data: {"workspaceId":"chws_mine","seq":4}\n\n',
         "event: resync\ndata: {}\n\n",
       ]);
+    })
+);
+
+it.effect(
+  "typing and presence are named events that keep each member apart",
+  () =>
+    Effect.gen(function* () {
+      const conversationId = ConversationId.make("chcv_design");
+      const checkedAt = new Date("2026-10-25T12:00:00Z");
+      const maya = ExternalId.make("U0MAYA");
+      const signals: readonly ChatHintSignal[] = [
+        { _tag: "Typing", workspaceId: mine, conversationId, memberId: maya },
+        {
+          _tag: "Typing",
+          workspaceId: mine,
+          conversationId,
+          memberId: ExternalId.make("U0JIM"),
+        },
+        { _tag: "Typing", workspaceId: mine, conversationId, memberId: maya },
+        {
+          _tag: "Presence",
+          workspaceId: mine,
+          presences: [
+            {
+              memberId: maya,
+              state: "active",
+              source: "avazal",
+              inCall: false,
+              dndUntil: null,
+              checkedAt,
+            },
+          ],
+        },
+      ];
+      const output = yield* Effect.fork(
+        Stream.runCollect(
+          chatEventStream(
+            Stream.fromIterable(signals).pipe(Stream.concat(Stream.never)),
+            () => Effect.succeed(true),
+            Effect.succeed(true)
+          ).pipe(Stream.take(5))
+        )
+      );
+
+      yield* TestClock.adjust("1 second");
+
+      expect(Chunk.toReadonlyArray(yield* Fiber.join(output)).slice(2)).toEqual(
+        [
+          'event: typing\ndata: {"workspaceId":"chws_mine","conversationId":"chcv_design","threadRootId":null,"memberId":"U0MAYA"}\n\n',
+          'event: typing\ndata: {"workspaceId":"chws_mine","conversationId":"chcv_design","threadRootId":null,"memberId":"U0JIM"}\n\n',
+          'event: presence\ndata: {"workspaceId":"chws_mine","presences":[{"memberId":"U0MAYA","state":"active","source":"avazal","inCall":false,"dndUntil":null,"checkedAt":"2026-10-25T12:00:00.000Z"}]}\n\n',
+        ]
+      );
     })
 );

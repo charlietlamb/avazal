@@ -1,17 +1,39 @@
+import { ChatRealtime } from "@avazal/chat/realtime";
 import { ChatWrites } from "@avazal/chat-sync/chat-writes";
-import type { ReadRequest } from "@avazal/schema/chat-api";
+import { PresencePoll } from "@avazal/chat-sync/poll-presence";
+import type {
+  HeartbeatRequest,
+  ReadRequest,
+  TypingRequest,
+} from "@avazal/schema/chat-api";
 import { CurrentSession } from "@avazal/schema/mail";
 import { HttpApiError } from "@effect/platform";
 import { Effect } from "effect";
+import { found } from "./found";
 
-export const realtimeHeartbeat = () =>
-  Effect.logDebug("chat heartbeat arrives with realtime presence").pipe(
-    Effect.withSpan("RealtimeApi.heartbeat")
-  );
+export const realtimeHeartbeat = ({
+  payload,
+}: {
+  readonly payload: HeartbeatRequest;
+}) =>
+  Effect.gen(function* () {
+    const realtime = yield* ChatRealtime;
+    const beat = yield* realtime.heartbeat(yield* CurrentSession, payload);
+    yield* (yield* PresencePoll).request(beat.due);
+    return { workspaces: beat.workspaces };
+  }).pipe(Effect.withSpan("RealtimeApi.heartbeat"));
 
-export const realtimeTyping = () =>
-  Effect.logDebug("chat typing arrives with realtime presence").pipe(
-    Effect.withSpan("RealtimeApi.typing")
+export const realtimeTyping = ({
+  payload,
+}: {
+  readonly payload: TypingRequest;
+}) =>
+  Effect.gen(function* () {
+    const realtime = yield* ChatRealtime;
+    yield* found(realtime.typing(yield* CurrentSession, payload));
+  }).pipe(
+    Effect.withSpan("RealtimeApi.typing"),
+    Effect.annotateLogs({ conversationId: payload.conversationId })
   );
 
 export const realtimeRead = ({ payload }: { readonly payload: ReadRequest }) =>

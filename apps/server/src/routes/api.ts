@@ -33,12 +33,14 @@ import {
 import {
   chatActivity,
   chatConversation,
+  chatConversationLink,
   chatEmoji,
   chatFile,
   chatMessages,
   chatReplies,
   chatSidebar,
   chatThreads,
+  chatWorkspaceLink,
 } from "./chat/read";
 import {
   realtimeHeartbeat,
@@ -56,6 +58,20 @@ import {
   chatSetPreferences,
 } from "./chat/saved";
 import { chatSearch } from "./chat/search";
+import {
+  chatAddBookmark,
+  chatBookmarks,
+  chatCanvas,
+  chatConversationFiles,
+  chatEditBookmark,
+  chatHuddles,
+  chatList,
+  chatPins,
+  chatRemoveBookmark,
+  chatSent,
+  chatUpdateListItem,
+  chatWorkspaceFiles,
+} from "./chat/surfaces";
 import {
   disconnectChatAccount,
   listChatWorkspaces,
@@ -310,6 +326,8 @@ const ChatReadLive = HttpApiBuilder.group(AvazalApi, "chatRead", (handlers) =>
     .handle("threads", chatThreads)
     .handle("emoji", chatEmoji)
     .handle("file", chatFile)
+    .handle("conversationLink", chatConversationLink)
+    .handle("workspaceLink", chatWorkspaceLink)
 );
 
 const ChatPeopleLive = HttpApiBuilder.group(
@@ -357,6 +375,25 @@ const ChatSavedLive = HttpApiBuilder.group(AvazalApi, "chatSaved", (handlers) =>
     .handle("deleteLater", chatDeleteLater)
     .handle("preferences", chatPreferences)
     .handle("setPreferences", chatSetPreferences)
+);
+
+const ChatSurfacesLive = HttpApiBuilder.group(
+  AvazalApi,
+  "chatSurfaces",
+  (handlers) =>
+    handlers
+      .handle("files", chatWorkspaceFiles)
+      .handle("huddles", chatHuddles)
+      .handle("sent", chatSent)
+      .handle("conversationFiles", chatConversationFiles)
+      .handle("pins", chatPins)
+      .handle("bookmarks", chatBookmarks)
+      .handle("addBookmark", chatAddBookmark)
+      .handle("editBookmark", chatEditBookmark)
+      .handle("removeBookmark", chatRemoveBookmark)
+      .handle("canvas", chatCanvas)
+      .handle("list", chatList)
+      .handle("updateListItem", chatUpdateListItem)
 );
 
 const ChatEventsLive = HttpApiBuilder.group(
@@ -429,6 +466,7 @@ const ApiLive = Layer.mergeAll(
         ChatChannelsLive,
         ChatSearchLive,
         ChatSavedLive,
+        ChatSurfacesLive,
         ChatEventsLive,
         ChatWriteLive,
         RealtimeLive,

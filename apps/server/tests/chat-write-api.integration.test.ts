@@ -689,7 +689,11 @@ it.live(ChatApiHarness, 180_000)("chat write api", (it) => {
           "/v1/realtime/typing",
           json("POST", { conversationId: general })
         );
-        expect([heartbeat.status, typing.status]).toEqual([204, 204]);
+        expect([heartbeat.status, heartbeat.body, typing.status]).toEqual([
+          200,
+          { workspaces: [] },
+          204,
+        ]);
       }).pipe(Effect.scoped)
   );
 });

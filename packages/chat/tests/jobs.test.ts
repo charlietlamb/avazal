@@ -39,6 +39,9 @@ test("jobs group per workspace so one workspace never applies concurrently", () 
       conversationId: ConversationId.make("chcv_parity"),
     })
   ).toBe("chat:chws_autumn:history");
+  expect(chatGroupOf({ _tag: "ChatPollPresence", workspaceId })).toBe(
+    "chat:chws_autumn:presence"
+  );
   expect(
     chatGroupOf({ _tag: "ChatRefreshReads", accountId, conversationIds: [] })
   ).toBe("chat:chac_charlie");

@@ -39,7 +39,6 @@ const huddleChanged = decoded(HuddleEvent, (event) =>
     {
       _tag: "PresenceSeen",
       memberId: event.user.id,
-      state: "unknown",
       inCall: event.user.profile?.huddle_state === IN_A_HUDDLE,
       at: tsToDate(event.event_ts),
     },
@@ -77,7 +76,6 @@ const dndChanged = decoded(DndEvent, (event) => {
     {
       _tag: "PresenceSeen",
       memberId: event.user,
-      state: "unknown",
       dndUntil: dndUntil(event.dnd_status, at),
       at,
     },

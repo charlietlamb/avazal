@@ -551,12 +551,11 @@ describe("workspace events", () => {
     });
   });
 
-  test("user_huddle_changed reports the call", () => {
+  test("user_huddle_changed reports the call and keeps presence as it was", () => {
     expect(mapped("userHuddleChanged").changes).toEqual([
       {
         _tag: "PresenceSeen",
         memberId: id("U0CBQ8M13UN"),
-        state: "unknown",
         inCall: true,
         at: at(1_792_910_045.0001),
       },
@@ -572,7 +571,6 @@ describe("workspace events", () => {
       {
         _tag: "PresenceSeen",
         memberId: id(memberId),
-        state: "unknown",
         dndUntil,
         at: at(seconds),
       },

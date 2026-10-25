@@ -131,7 +131,7 @@ export const FileDeleted = Schema.TaggedStruct("FileDeleted", {
 
 export const PresenceSeen = Schema.TaggedStruct("PresenceSeen", {
   memberId: ExternalId,
-  state: PresenceState,
+  state: Schema.optional(PresenceState),
   inCall: Schema.optional(Schema.Boolean),
   dndUntil: Schema.optional(Schema.NullOr(Schema.Date)),
   at: Schema.Date,

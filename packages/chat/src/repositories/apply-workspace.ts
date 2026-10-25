@@ -12,6 +12,7 @@ import { and, eq, inArray, isNull, notInArray, sql } from "drizzle-orm";
 import { Schema } from "effect";
 import type { ChatChangeOf } from "../domain/changes";
 import type { ApplyContext } from "./apply-context";
+import { notifyPresence } from "./presence";
 
 const encodeStatus = Schema.encodeSync(MemberStatus);
 
@@ -166,24 +167,25 @@ export const seePresence = async (
   change: ChatChangeOf<"PresenceSeen">
 ) => {
   const columns = {
-    providerState: change.state,
-    providerCheckedAt: change.at,
+    ...(change.state === undefined
+      ? {}
+      : { providerState: change.state, providerCheckedAt: change.at }),
     ...(change.inCall === undefined ? {} : { inCall: change.inCall }),
     ...(change.dndUntil === undefined ? {} : { dndUntil: change.dndUntil }),
   };
-  await context.tx
-    .insert(chatPresence)
-    .values({
-      workspaceId: context.workspaceId,
-      memberExternalId: change.memberId,
-      organizationId: context.organizationId,
-      ...columns,
-    })
-    .onConflictDoUpdate({
-      target: [chatPresence.workspaceId, chatPresence.memberExternalId],
-      set: columns,
-    });
-  context.emit({ _tag: "presence.changed", memberId: change.memberId });
+  const insert = context.tx.insert(chatPresence).values({
+    workspaceId: context.workspaceId,
+    memberExternalId: change.memberId,
+    organizationId: context.organizationId,
+    ...columns,
+  });
+  await (Object.keys(columns).length === 0
+    ? insert.onConflictDoNothing()
+    : insert.onConflictDoUpdate({
+        target: [chatPresence.workspaceId, chatPresence.memberExternalId],
+        set: columns,
+      }));
+  await notifyPresence(context.tx, context, [change.memberId], context.now);
 };
 
 export const revokeWorkspace = async (

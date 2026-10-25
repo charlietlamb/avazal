@@ -1,7 +1,7 @@
 import type { Presence, PresenceState } from "@avazal/schema/chat";
 import type { ExternalId } from "@avazal/schema/chat-ids";
 
-const AVAZAL_FRESH_MS = 60_000;
+export const AVAZAL_FRESH_MS = 60_000;
 const PROVIDER_FRESH_MS = 5 * 60_000;
 
 export interface PresenceRecord {

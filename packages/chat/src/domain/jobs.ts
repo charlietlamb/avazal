@@ -51,6 +51,8 @@ export const chatGroupOf = (job: ChatJob) => {
     case "ChatBackfill":
     case "ChatReconcile":
       return `chat:${job.workspaceId}:history`;
+    case "ChatPollPresence":
+      return `chat:${job.workspaceId}:presence`;
     default:
       return `chat:${job.workspaceId}`;
   }

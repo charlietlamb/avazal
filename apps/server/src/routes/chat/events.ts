@@ -1,61 +1,57 @@
 import { ChatEvents } from "@avazal/chat/chat-events";
 import { type ChatHintSignal, ChatHints } from "@avazal/chat/chat-hints";
-import { ChatReads } from "@avazal/chat/chat-reads";
+import { ChatRealtime } from "@avazal/chat/realtime";
+import { Presence } from "@avazal/schema/chat";
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import { CurrentSession } from "@avazal/schema/mail";
-import { Effect, Match, Stream } from "effect";
-import {
-  type HintFormat,
-  hintStream,
-  sessionCheck,
-  sseResponse,
-} from "../../http/hint-stream";
+import { Effect, Match, Schema, Stream } from "effect";
+import { hintStream, sessionCheck, sseResponse } from "../../http/hint-stream";
 import { found } from "./found";
+
+const encodePresences = Schema.encodeSync(Schema.Array(Presence));
 
 const key = Match.typeTags<ChatHintSignal>()({
   Changed: ({ workspaceId }) => `Changed:${workspaceId}`,
   Resync: () => "Resync",
+  Presence: ({ workspaceId, presences }) =>
+    `Presence:${workspaceId}:${presences.map((presence) => presence.memberId).join(",")}`,
+  Typing: ({ conversationId, threadRootId, memberId }) =>
+    `Typing:${conversationId}:${threadRootId ?? ""}:${memberId}`,
 });
+
+const named = (event: string, data: unknown) =>
+  `event: ${event}\ndata: ${JSON.stringify(data)}`;
 
 const line = Match.typeTags<ChatHintSignal>()({
   Changed: ({ workspaceId, seq }) =>
     `data: ${JSON.stringify({ workspaceId, seq })}`,
   Resync: () => "event: resync\ndata: {}",
+  Presence: ({ workspaceId, presences }) =>
+    named("presence", { workspaceId, presences: encodePresences(presences) }),
+  Typing: ({ workspaceId, conversationId, threadRootId, memberId }) =>
+    named("typing", {
+      workspaceId,
+      conversationId,
+      threadRootId: threadRootId ?? null,
+      memberId,
+    }),
 });
 
 export const chatEventStream = (
   signals: Stream.Stream<ChatHintSignal>,
-  visible: (workspaceId: ChatWorkspaceId) => Effect.Effect<boolean>,
+  visible: (signal: ChatHintSignal) => Effect.Effect<boolean>,
   sessionValid: Effect.Effect<boolean>
-) => {
-  const format: HintFormat<ChatHintSignal> = {
-    key,
-    line,
-    visible: (signal) =>
-      signal._tag === "Changed"
-        ? visible(signal.workspaceId)
-        : Effect.succeed(true),
-  };
-  return hintStream(signals, format, sessionValid);
-};
+) => hintStream(signals, { key, line, visible }, sessionValid);
 
 export const streamChatEvents = () =>
   Effect.gen(function* () {
     const session = yield* CurrentSession;
     const hints = yield* ChatHints;
-    const reads = yield* ChatReads;
+    const realtime = yield* ChatRealtime;
     const sessionValid = yield* sessionCheck(session.userId);
-    const visible = (workspaceId: ChatWorkspaceId) =>
-      Effect.map(reads.workspaces(session), (connections) =>
-        connections.some(
-          (connection) =>
-            connection.workspace.id === workspaceId &&
-            connection.account.status === "active"
-        )
-      );
     const body = Stream.unwrapScoped(
       Effect.map(hints.subscribe(session.organizationId), (signals) =>
-        chatEventStream(signals, visible, sessionValid)
+        chatEventStream(signals, realtime.audience(session), sessionValid)
       )
     );
     return sseResponse(body);

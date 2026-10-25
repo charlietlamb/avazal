@@ -1,13 +1,19 @@
+import { CAPABILITIES } from "@avazal/chat/capabilities";
 import type { ChatChange } from "@avazal/chat/changes";
 import { Database } from "@avazal/db/client";
-import { chatMessage } from "@avazal/db/schema";
 import {
-  type ChatAccountId,
+  chatAccount,
+  chatConversation,
+  chatMembership,
+  chatMessage,
+} from "@avazal/db/schema";
+import {
+  ChatAccountId,
   type ConversationId,
   ExternalId,
 } from "@avazal/schema/chat-ids";
-import { and, between, eq, isNull, or, sql } from "drizzle-orm";
-import { Clock, Context, Effect, Layer, Option } from "effect";
+import { and, between, eq, isNull, lt, or, sql } from "drizzle-orm";
+import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
 import { NEWEST_PAGE } from "./backfill";
 import { ProviderAccess, type SyncError } from "./provider-access";
 import { SyncStore, type SyncWorkspace } from "./sync-store";
@@ -26,6 +32,8 @@ export class Reconcile extends Context.Tag("@avazal/chat-sync/Reconcile")<
   Reconcile,
   ReconcileShape
 >() {}
+
+const toAccountId = Schema.decodeUnknownSync(ChatAccountId);
 
 const pageWindow = (changes: readonly ChatChange[]) => {
   const sent = changes.flatMap((change) =>
@@ -87,6 +95,31 @@ export const ReconcileLive = Layer.effect(
           )
       ).pipe(Effect.map((rows) => rows.map((row) => row.id)));
 
+    const unreadAccounts = (conversationId: ConversationId) =>
+      Effect.promise(() =>
+        db
+          .select({ accountId: chatMembership.accountId })
+          .from(chatMembership)
+          .innerJoin(chatAccount, eq(chatAccount.id, chatMembership.accountId))
+          .innerJoin(
+            chatConversation,
+            eq(chatConversation.id, chatMembership.conversationId)
+          )
+          .where(
+            and(
+              eq(chatMembership.conversationId, conversationId),
+              isNull(chatMembership.leftAt),
+              eq(chatAccount.status, "active"),
+              or(
+                isNull(chatMembership.lastReadAt),
+                lt(chatMembership.lastReadAt, chatConversation.latestMessageAt)
+              )
+            )
+          )
+      ).pipe(
+        Effect.map((rows) => rows.map((row) => toAccountId(row.accountId)))
+      );
+
     const withWorkspace = (
       workspaceId: SyncWorkspace["id"],
       use: (workspace: SyncWorkspace) => Effect.Effect<void, SyncError>
@@ -130,6 +163,13 @@ export const ReconcileLive = Layer.effect(
             if (deletes.length > 0) {
               yield* Effect.logInfo("reconcile found missed deletes").pipe(
                 Effect.annotateLogs({ deletes: deletes.length })
+              );
+            }
+            if (CAPABILITIES[workspace.provider].readState === "write+poll") {
+              yield* Effect.forEach(
+                yield* unreadAccounts(target.id),
+                (accountId) => refreshReads(accountId, [target.id]),
+                { discard: true }
               );
             }
           })

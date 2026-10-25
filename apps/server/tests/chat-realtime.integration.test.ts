@@ -1,16 +1,143 @@
 import { expect } from "bun:test";
+import { Auth } from "@avazal/auth";
+import { ChatAccounts } from "@avazal/chat/chat-accounts";
+import { ChatStore } from "@avazal/chat/chat-store";
 import { ChatSync } from "@avazal/chat-sync/chat-sync";
+import { Database } from "@avazal/db/client";
+import { user } from "@avazal/db/schema";
+import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import { SlackFake } from "@avazal/slack-fake";
+import { id } from "@avazal/testing/chat-board-builders";
 import { it } from "@avazal/testing/effect-test";
-import { Clock, Effect } from "effect";
-import { ChatApiHarness } from "./chat-read-harness";
+import { eq } from "drizzle-orm";
+import { Clock, Effect, Option } from "effect";
+import { apiClient } from "./api-client";
+import {
+  ChatApiHarness,
+  conversationNamed,
+  signedIn,
+  signedInWithBoard,
+} from "./chat-read-harness";
 import { openStream } from "./chat-stream";
 import { connectSlack, SLACK } from "./chat-write-harness";
+import { signUpWithSession } from "./worker-harness";
 
 const SUB_SECOND = 1000;
 
+interface PresenceJson {
+  readonly memberId: string;
+  readonly source: string;
+  readonly state: string;
+}
+
+type Stream = Effect.Effect.Success<ReturnType<typeof openStream>>;
+type Call = Effect.Effect.Success<ReturnType<typeof apiClient>>;
+
 const since = (start: number) =>
   Effect.map(Clock.currentTimeMillis, (now) => now - start);
+
+const silent = (stream: Stream) =>
+  Effect.map(
+    stream.next.pipe(Effect.timeout("1 second"), Effect.option),
+    Option.isNone
+  );
+
+const named = (frame: string, event: string) =>
+  frame.startsWith(`event: ${event}\n`)
+    ? Option.some(JSON.parse(frame.slice(frame.indexOf("data: ") + 6)))
+    : Option.none();
+
+const presenceFrom = (stream: Stream, memberId: string) =>
+  Effect.gen(function* () {
+    for (;;) {
+      const presence = Option.flatMap(
+        named(yield* stream.next, "presence"),
+        (data: { readonly presences: readonly PresenceJson[] }) =>
+          Option.fromNullable(
+            data.presences.find((entry) => entry.memberId === memberId)
+          )
+      );
+      if (Option.isSome(presence)) {
+        return presence.value;
+      }
+    }
+  }).pipe(Effect.timeout("5 seconds"));
+
+const heartbeat = (
+  call: Call,
+  workspaceId: ChatWorkspaceId,
+  watching: readonly string[]
+) =>
+  Effect.map(
+    call("/v1/realtime/heartbeat", {
+      method: "POST",
+      body: JSON.stringify({ workspaceIds: [workspaceId], watching }),
+    }),
+    (response): readonly PresenceJson[] =>
+      response.body.workspaces.flatMap(
+        (entry: { readonly presences: readonly PresenceJson[] }) =>
+          entry.presences
+      )
+  );
+
+const states = (presences: readonly PresenceJson[]) =>
+  Object.fromEntries(
+    presences.map((presence) => [
+      presence.memberId,
+      `${presence.state}:${presence.source}`,
+    ])
+  );
+
+const teammate = (
+  slug: string,
+  owner: { readonly organizationId: string },
+  workspaceId: ChatWorkspaceId,
+  memberId: string,
+  conversations: readonly string[]
+) =>
+  Effect.gen(function* () {
+    const session = yield* signUpWithSession(slug);
+    const db = yield* Database;
+    const [row] = yield* Effect.promise(() =>
+      db
+        .select({ id: user.id })
+        .from(user)
+        .where(eq(user.email, `${slug}@acme.test`))
+    );
+    const userId = row?.id ?? "";
+    const auth = yield* Auth;
+    yield* Effect.promise(() =>
+      auth.api.addMember({
+        body: { userId, organizationId: owner.organizationId, role: "member" },
+      })
+    );
+    yield* Effect.promise(() =>
+      session.post("/api/auth/organization/set-active", {
+        organizationId: owner.organizationId,
+      })
+    );
+    yield* (yield* ChatAccounts).upsertAccount({
+      workspaceId,
+      organizationId: owner.organizationId,
+      userId,
+      authAccountId: null,
+      memberExternalId: id(memberId),
+      scope: null,
+      status: "active",
+    });
+    const at = new Date(yield* Clock.currentTimeMillis);
+    yield* (yield* ChatStore).apply(
+      workspaceId,
+      conversations.map((conversationId) => ({
+        _tag: "MembershipSet" as const,
+        conversationId: id(conversationId),
+        memberId: id(memberId),
+        state: "joined" as const,
+        at,
+      }))
+    );
+    return { session, call: yield* apiClient(session) };
+  });
 
 it.live(ChatApiHarness, 180_000)("chat realtime", (it) => {
   it.effect(
@@ -72,5 +199,163 @@ it.live(ChatApiHarness, 180_000)("chat realtime", (it) => {
           Effect.annotateLogs({ stored, hinted, onPage })
         );
       }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "typing reaches other members of that conversation only, never the typist or another org",
+    () =>
+      Effect.gen(function* () {
+        const { call, owner, session, workspaceId } =
+          yield* signedInWithBoard("rt-typing");
+        const mate = yield* teammate(
+          "rt-typing-mate",
+          owner,
+          workspaceId,
+          "U0MAYA",
+          ["C0DESIGN"]
+        );
+        const stranger = yield* signedIn("rt-typing-stranger");
+        const design = yield* conversationNamed(call, workspaceId, "design");
+        const eng = yield* conversationNamed(call, workspaceId, "eng");
+        const mine = yield* openStream(session.jar.header());
+        const theirs = yield* openStream(mate.session.jar.header());
+        const outside = yield* openStream(stranger.session.jar.header());
+        for (const stream of [mine, theirs, outside]) {
+          expect(yield* stream.next).toBe(": connected\nretry: 3000");
+        }
+
+        const typing = (who: Call, conversationId: string) =>
+          Effect.map(
+            who("/v1/realtime/typing", {
+              method: "POST",
+              body: JSON.stringify({ conversationId }),
+            }),
+            (response) => response.status
+          );
+
+        expect(yield* typing(call, design)).toBe(204);
+        expect(named(yield* theirs.next, "typing")).toEqual(
+          Option.some({
+            workspaceId,
+            conversationId: design,
+            threadRootId: null,
+            memberId: "U0CHARLIE",
+          })
+        );
+        expect(yield* typing(call, eng)).toBe(204);
+        expect(yield* typing(mate.call, eng)).toBe(404);
+        expect(yield* silent(theirs)).toBe(true);
+        expect(yield* silent(mine)).toBe(true);
+        expect(yield* silent(outside)).toBe(true);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "a heartbeat makes you active for your teammates and returns who you watch",
+    () =>
+      Effect.gen(function* () {
+        const { call, owner, session, workspaceId } =
+          yield* signedInWithBoard("rt-presence");
+        const mate = yield* teammate(
+          "rt-presence-mate",
+          owner,
+          workspaceId,
+          "U0MAYA",
+          ["C0DESIGN"]
+        );
+        const mine = yield* openStream(session.jar.header());
+        expect(yield* mine.next).toBe(": connected\nretry: 3000");
+
+        expect(
+          states(
+            yield* heartbeat(call, workspaceId, [
+              "U0MAYA",
+              "U0PRIYA",
+              "U0NOBODY",
+            ])
+          )
+        ).toEqual({
+          U0CHARLIE: "active:avazal",
+          U0MAYA: "active:provider",
+          U0PRIYA: "away:provider",
+        });
+
+        yield* heartbeat(mate.call, workspaceId, []);
+        expect(yield* presenceFrom(mine, "U0MAYA")).toMatchObject({
+          state: "active",
+          source: "avazal",
+        });
+        expect(states(yield* heartbeat(call, workspaceId, ["U0MAYA"]))).toEqual(
+          {
+            U0CHARLIE: "active:avazal",
+            U0MAYA: "active:avazal",
+          }
+        );
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "provider presence is polled for watched people at most once a minute",
+    () =>
+      Effect.gen(function* () {
+        const fake = yield* SlackFake;
+        const sync = yield* ChatSync;
+        const { call, session, workspaceId } = yield* connectSlack("rt-poll");
+        const stream = yield* openStream(session.jar.header());
+        expect(yield* stream.next).toBe(": connected\nretry: 3000");
+        const polls = Effect.map(
+          fake.requests(),
+          (requests) =>
+            requests.filter((request) => request.method === "users.getPresence")
+              .length
+        );
+        const before = yield* polls;
+
+        expect(
+          states(yield* heartbeat(call, workspaceId, [SLACK.bob]))
+        ).toEqual({
+          U0RTPOLL: "active:avazal",
+          [SLACK.bob]: "unknown:provider",
+        });
+        yield* sync.handle({ _tag: "ChatPollPresence", workspaceId });
+        expect(yield* presenceFrom(stream, SLACK.bob)).toMatchObject({
+          state: "away",
+          source: "provider",
+        });
+        yield* sync.handle({ _tag: "ChatPollPresence", workspaceId });
+
+        expect((yield* polls) - before).toBe(1);
+        expect(
+          states(yield* heartbeat(call, workspaceId, [SLACK.bob]))[SLACK.bob]
+        ).toBe("away:provider");
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect("a read made in the provider clears unread on reconcile", () =>
+    Effect.gen(function* () {
+      const fake = yield* SlackFake;
+      const { call, memberId, refresh, workspaceId } =
+        yield* connectSlack("rt-reads");
+      yield* fake.setAutoEvents(false);
+      const posted = yield* fake.post({
+        channel: SLACK.general,
+        user: SLACK.bob,
+        text: "read me in slack",
+      });
+      const unread = Effect.map(
+        call(`/v1/chat/sidebar?workspaceId=${workspaceId}`),
+        (sidebar) =>
+          sidebar.body.rows.find(
+            (row: { readonly conversation: { readonly externalId: string } }) =>
+              row.conversation.externalId === SLACK.general
+          )?.unread
+      );
+
+      yield* refresh(SLACK.general);
+      expect(yield* unread).toBeGreaterThan(0);
+      yield* fake.setLastRead(SLACK.general, memberId, posted.ts);
+      yield* refresh(SLACK.general);
+      expect(yield* unread).toBe(0);
+    }).pipe(Effect.scoped)
   );
 });

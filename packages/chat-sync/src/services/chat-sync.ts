@@ -9,6 +9,7 @@ import { BackfillStoreLive } from "./backfill-store";
 import { ChatTokensLive } from "./chat-tokens";
 import { DirectorySyncLive } from "./directory-sync";
 import { ChatIngest, ChatIngestLive } from "./ingest";
+import { PresencePoll, PresencePollLive } from "./poll-presence";
 import { ProviderAccessLive, type SyncError } from "./provider-access";
 import { Reconcile, ReconcileLive } from "./reconcile";
 import { Sweep, SweepLive } from "./sweep";
@@ -33,6 +34,7 @@ const ChatSyncHandlerLive = Layer.effect(
     const reconcile = yield* Reconcile;
     const deletion = yield* ChatDeletion;
     const sweep = yield* Sweep;
+    const presence = yield* PresencePoll;
 
     const handle = (job: ChatJob): Effect.Effect<void, SyncError> =>
       Match.valueTags(job, {
@@ -47,8 +49,7 @@ const ChatSyncHandlerLive = Layer.effect(
           reconcile.reconcile(conversationId),
         ChatRefreshReads: ({ accountId, conversationIds }) =>
           reconcile.refreshReads(accountId, conversationIds),
-        ChatPollPresence: () =>
-          Effect.logInfo("chat presence polling arrives with realtime"),
+        ChatPollPresence: ({ workspaceId }) => presence.poll(workspaceId),
         ChatDelete: ({ target }) =>
           Effect.asVoid(
             target._tag === "Workspace"
@@ -78,7 +79,8 @@ const ServicesLive = Layer.mergeAll(
   BackfillLive,
   ReconcileLive,
   SweepLive,
-  ChatAccountControlLive
+  ChatAccountControlLive,
+  PresencePollLive
 ).pipe(
   Layer.provideMerge(ProviderAccessLive),
   Layer.provideMerge(ChatTokensLive),

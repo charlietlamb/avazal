@@ -16,6 +16,11 @@ import {
   Stream,
 } from "effect";
 import { Client } from "pg";
+import {
+  CHAT_REALTIME_CHANNEL,
+  RealtimeNotice,
+  type RealtimeSignal,
+} from "../domain/realtime";
 import { CHAT_EVENTS_CHANNEL } from "../repositories/chat-events";
 
 const Notification = Schema.parseJson(
@@ -27,13 +32,30 @@ const Notification = Schema.parseJson(
 );
 type Notification = typeof Notification.Type;
 
-export type ChatHintSignal = Extract<ChatHint, { _tag: "Changed" | "Resync" }>;
+export type ChatHintSignal =
+  | Extract<ChatHint, { _tag: "Changed" | "Resync" }>
+  | RealtimeSignal;
 
-type Published = Notification | { readonly _tag: "Resync" };
+type Published =
+  | ({ readonly _tag: "Notification" } & Notification)
+  | RealtimeNotice
+  | { readonly _tag: "Resync" };
 
 const RESYNC: Published = { _tag: "Resync" };
 
 const decodeNotification = Schema.decodeUnknownOption(Notification);
+const decodeRealtime = Schema.decodeUnknownOption(RealtimeNotice);
+
+const decodeFrom = (
+  channel: string,
+  payload: string | undefined
+): Option.Option<Published> =>
+  channel === CHAT_REALTIME_CHANNEL
+    ? decodeRealtime(payload)
+    : Option.map(decodeNotification(payload), (notification) => ({
+        _tag: "Notification" as const,
+        ...notification,
+      }));
 const HINT_BUFFER = 1024;
 
 export interface ChatHintsShape {
@@ -50,11 +72,14 @@ export class ChatHints extends Context.Tag("@avazal/chat/ChatHints")<
 const signalFor =
   (organizationId: string) =>
   (hint: Published): Option.Option<ChatHintSignal> => {
-    if ("_tag" in hint) {
+    if (!("organizationId" in hint)) {
       return Option.some(hint);
     }
     if (hint.organizationId !== organizationId) {
       return Option.none();
+    }
+    if ("signal" in hint) {
+      return Option.some(hint.signal);
     }
     return Option.some({
       _tag: "Changed",
@@ -70,8 +95,8 @@ export const ChatHintsLive = Layer.scoped(
     const hub = yield* PubSub.sliding<Published>(HINT_BUFFER);
     const runtime = yield* Effect.runtime<never>();
     const listening = yield* Deferred.make<void>();
-    const publish = (payload: string | undefined) =>
-      Option.match(decodeNotification(payload), {
+    const publish = (channel: string, payload: string | undefined) =>
+      Option.match(decodeFrom(channel, payload), {
         onNone: () => undefined,
         onSome: (hint) => Runtime.runFork(runtime)(PubSub.publish(hub, hint)),
       });
@@ -82,8 +107,11 @@ export const ChatHintsLive = Layer.scoped(
           connectionString: Redacted.value(config.url),
         });
         await client.connect();
-        client.on("notification", (message) => publish(message.payload));
+        client.on("notification", (message) =>
+          publish(message.channel, message.payload)
+        );
         await client.query(`LISTEN ${CHAT_EVENTS_CHANNEL}`);
+        await client.query(`LISTEN ${CHAT_REALTIME_CHANNEL}`);
         return client;
       }),
       (client) => Effect.promise(() => client.end()).pipe(Effect.ignore)

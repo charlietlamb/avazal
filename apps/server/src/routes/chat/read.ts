@@ -1,4 +1,6 @@
+import { ChatLinks } from "@avazal/chat/chat-links";
 import { ChatReads } from "@avazal/chat/chat-reads";
+import { ReadRefresh } from "@avazal/chat-sync/read-refresh";
 import type { ActivityTab } from "@avazal/schema/chat-api";
 import type {
   ChatWorkspaceId,
@@ -21,9 +23,10 @@ interface ConversationRequest {
 export const chatSidebar = ({ urlParams }: WorkspaceQuery) =>
   Effect.gen(function* () {
     const reads = yield* ChatReads;
-    return yield* found(
-      reads.sidebar(yield* CurrentSession, urlParams.workspaceId)
-    );
+    const session = yield* CurrentSession;
+    const page = yield* found(reads.sidebar(session, urlParams.workspaceId));
+    yield* Effect.forkDaemon((yield* ReadRefresh).lookUnread(session, page));
+    return page;
   }).pipe(
     Effect.withSpan("ChatReadApi.sidebar"),
     Effect.annotateLogs({ workspaceId: urlParams.workspaceId })
@@ -151,4 +154,26 @@ export const chatFile = ({ path }: FileRequest) =>
   }).pipe(
     Effect.withSpan("ChatReadApi.file"),
     Effect.annotateLogs({ workspaceId: path.workspaceId, fileId: path.fileId })
+  );
+
+export const chatConversationLink = ({ path }: ConversationRequest) =>
+  Effect.gen(function* () {
+    const links = yield* ChatLinks;
+    return yield* found(
+      links.conversation(yield* CurrentSession, path.conversationId)
+    );
+  }).pipe(
+    Effect.withSpan("ChatReadApi.conversationLink"),
+    Effect.annotateLogs({ conversationId: path.conversationId })
+  );
+
+export const chatWorkspaceLink = ({ path }: WorkspaceRequest) =>
+  Effect.gen(function* () {
+    const links = yield* ChatLinks;
+    return yield* found(
+      links.workspace(yield* CurrentSession, path.workspaceId)
+    );
+  }).pipe(
+    Effect.withSpan("ChatReadApi.workspaceLink"),
+    Effect.annotateLogs({ workspaceId: path.workspaceId })
   );

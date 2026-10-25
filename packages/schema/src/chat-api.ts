@@ -149,6 +149,9 @@ export type ChatEventPage = typeof ChatEventPage.Type;
 
 const WorkspaceQuery = Schema.Struct({ workspaceId: ChatWorkspaceId });
 const WorkspacePath = Schema.Struct({ workspaceId: ChatWorkspaceId });
+
+export const ChatLink = Schema.Struct({ url: Schema.String });
+export type ChatLink = typeof ChatLink.Type;
 const ConversationPath = Schema.Struct({ conversationId: ConversationId });
 const MessagePath = Schema.Struct({
   conversationId: ConversationId,
@@ -260,6 +263,24 @@ export class ChatReadApi extends HttpApiGroup.make("chatRead")
           }),
         })
       )
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.get(
+      "conversationLink",
+      "/v1/chat/conversations/:conversationId/link"
+    )
+      .setPath(ConversationPath)
+      .addSuccess(ChatLink)
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.get(
+      "workspaceLink",
+      "/v1/chat/workspaces/:workspaceId/link"
+    )
+      .setPath(WorkspacePath)
+      .addSuccess(ChatLink)
       .addError(HttpApiError.NotFound)
   )
   .middleware(Authentication) {}
@@ -396,7 +417,7 @@ export class ChatWriteApi extends HttpApiGroup.make("chatWrite")
       "/v1/chat/conversations/:conversationId/messages/:messageId/link"
     )
       .setPath(MessagePath)
-      .addSuccess(Schema.Struct({ url: Schema.String }))
+      .addSuccess(ChatLink)
       .addError(HttpApiError.NotFound)
       .addError(ChatRejected)
   )
@@ -581,11 +602,24 @@ export const HeartbeatRequest = Schema.Struct({
   workspaceIds: Schema.Array(ChatWorkspaceId),
   watching: Schema.Array(ExternalId).pipe(Schema.maxItems(50)),
 });
+export type HeartbeatRequest = typeof HeartbeatRequest.Type;
+
+export const WorkspacePresences = Schema.Struct({
+  workspaceId: ChatWorkspaceId,
+  presences: Schema.Array(Presence),
+});
+export type WorkspacePresences = typeof WorkspacePresences.Type;
+
+export const HeartbeatResponse = Schema.Struct({
+  workspaces: Schema.Array(WorkspacePresences),
+});
+export type HeartbeatResponse = typeof HeartbeatResponse.Type;
 
 export const TypingRequest = Schema.Struct({
   conversationId: ConversationId,
   threadRootId: Schema.optional(ExternalId),
 });
+export type TypingRequest = typeof TypingRequest.Type;
 
 export const ReadRequest = Schema.Struct({
   conversationId: ConversationId,
@@ -599,7 +633,7 @@ export class RealtimeApi extends HttpApiGroup.make("realtime")
   .add(
     HttpApiEndpoint.post("heartbeat", "/v1/realtime/heartbeat")
       .setPayload(HeartbeatRequest)
-      .addSuccess(HttpApiSchema.NoContent)
+      .addSuccess(HeartbeatResponse)
   )
   .add(
     HttpApiEndpoint.post("typing", "/v1/realtime/typing")
