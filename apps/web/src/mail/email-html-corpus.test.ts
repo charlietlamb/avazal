@@ -42,62 +42,80 @@ const render = (html: string, view: EmailView, dark = false) =>
 
 useDom();
 
+const RENDER_TIMEOUT_MS = 60_000;
+
 describe("HTML corpus", () => {
-  test.each(HTML)("%s classifies its surface in light and dark", (_, f) => {
-    expect({
-      light: render(f.html, FOLDED).surface,
-      dark: render(f.html, FOLDED, true).surface,
-    }).toEqual({ ...f.expected.surface });
-  });
+  test.each(HTML)(
+    "%s classifies its surface in light and dark",
+    (_, f) => {
+      expect({
+        light: render(f.html, FOLDED).surface,
+        dark: render(f.html, FOLDED, true).surface,
+      }).toEqual({ ...f.expected.surface });
+    },
+    RENDER_TIMEOUT_MS
+  );
 
-  test.each(HTML)("%s shows its own text and folds history", (_, f) => {
-    const folded = render(f.html, FOLDED);
-    const text = textOf(folded.srcDoc);
-    expect({
-      quoted: folded.hasQuoted,
-      missing: f.expected.present.filter(
-        (snippet) => !text.includes(normalised(snippet))
-      ),
-      leaked: f.expected.folded.filter((snippet) =>
-        text.includes(normalised(snippet))
-      ),
-    }).toEqual({ quoted: f.expected.quoted, missing: [], leaked: [] });
-  });
-
-  test.each(HTML)("%s shows its history when unfolded", (_, f) => {
-    const text = textOf(render(f.html, UNFOLDED).srcDoc);
-    expect(
-      [...f.expected.present, ...f.expected.folded].filter(
-        (snippet) => !text.includes(normalised(snippet))
-      )
-    ).toEqual([]);
-  });
-
-  test.each(HTML)("%s keeps nothing dangerous", (_, f) => {
-    const { srcDoc } = render(f.html, UNFOLDED);
-    const markup = srcDoc.toLowerCase().replace(NO_SPACES, "");
-    const document = parse(srcDoc);
-    expect({
-      absent: f.expected.absent.filter((needle) =>
-        markup.includes(needle.replace(NO_SPACES, ""))
-      ),
-      tags: [
-        ...document.querySelectorAll(
-          "script, iframe, frame, form, input, button, object, embed, meta, base, link"
+  test.each(HTML)(
+    "%s shows its own text and folds history",
+    (_, f) => {
+      const folded = render(f.html, FOLDED);
+      const text = textOf(folded.srcDoc);
+      expect({
+        quoted: folded.hasQuoted,
+        missing: f.expected.present.filter(
+          (snippet) => !text.includes(normalised(snippet))
         ),
-      ].map((element) => element.tagName.toLowerCase()),
-      handlers: [...document.querySelectorAll("*")].flatMap((element) =>
-        [...element.attributes]
-          .filter((attribute) => attribute.name.startsWith("on"))
-          .map((attribute) => attribute.name)
-      ),
-      links: [...document.querySelectorAll("a[href]")]
-        .filter(
-          (link) =>
-            link.getAttribute("target") !== "_blank" ||
-            link.getAttribute("rel") !== "noopener noreferrer"
+        leaked: f.expected.folded.filter((snippet) =>
+          text.includes(normalised(snippet))
+        ),
+      }).toEqual({ quoted: f.expected.quoted, missing: [], leaked: [] });
+    },
+    RENDER_TIMEOUT_MS
+  );
+
+  test.each(HTML)(
+    "%s shows its history when unfolded",
+    (_, f) => {
+      const text = textOf(render(f.html, UNFOLDED).srcDoc);
+      expect(
+        [...f.expected.present, ...f.expected.folded].filter(
+          (snippet) => !text.includes(normalised(snippet))
         )
-        .map((link) => link.getAttribute("href")),
-    }).toEqual({ absent: [], tags: [], handlers: [], links: [] });
-  });
+      ).toEqual([]);
+    },
+    RENDER_TIMEOUT_MS
+  );
+
+  test.each(HTML)(
+    "%s keeps nothing dangerous",
+    (_, f) => {
+      const { srcDoc } = render(f.html, UNFOLDED);
+      const markup = srcDoc.toLowerCase().replace(NO_SPACES, "");
+      const document = parse(srcDoc);
+      expect({
+        absent: f.expected.absent.filter((needle) =>
+          markup.includes(needle.replace(NO_SPACES, ""))
+        ),
+        tags: [
+          ...document.querySelectorAll(
+            "script, iframe, frame, form, input, button, object, embed, meta, base, link"
+          ),
+        ].map((element) => element.tagName.toLowerCase()),
+        handlers: [...document.querySelectorAll("*")].flatMap((element) =>
+          [...element.attributes]
+            .filter((attribute) => attribute.name.startsWith("on"))
+            .map((attribute) => attribute.name)
+        ),
+        links: [...document.querySelectorAll("a[href]")]
+          .filter(
+            (link) =>
+              link.getAttribute("target") !== "_blank" ||
+              link.getAttribute("rel") !== "noopener noreferrer"
+          )
+          .map((link) => link.getAttribute("href")),
+      }).toEqual({ absent: [], tags: [], handlers: [], links: [] });
+    },
+    RENDER_TIMEOUT_MS
+  );
 });

@@ -7,6 +7,11 @@ import {
 } from "effect";
 import type { Redacted } from "effect/Redacted";
 
+const DEV_ORIGINS: readonly string[] = [
+  "http://localhost:3005",
+  "http://localhost:3007",
+];
+
 const oauthProvider = (prefix: string) =>
   Config.all({
     clientId: Config.string(`${prefix}_CLIENT_ID`),
@@ -101,7 +106,7 @@ export const AuthConfigLive = Layer.effect(
           .map((origin) => origin.trim())
           .filter((origin) => origin.length > 0)
       ),
-      Config.withDefault<readonly string[]>(["http://localhost:3005"])
+      Config.withDefault(DEV_ORIGINS)
     ),
     github: oauthProvider("GITHUB").pipe(Config.map(Option.getOrUndefined)),
     google: oauthProvider("GOOGLE").pipe(Config.map(Option.getOrUndefined)),
