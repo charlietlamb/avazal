@@ -29,7 +29,12 @@
     "./calendar": "./src/calendar.ts",
     "./scheduling": "./src/scheduling.ts",
     "./meeting": "./src/meeting.ts",
-    "./holds": "./src/holds.ts"
+    "./holds": "./src/holds.ts",
+    "./chat": "./src/chat.ts",
+    "./chat-api": "./src/chat-api.ts",
+    "./chat-ids": "./src/chat-ids.ts",
+    "./chat-message": "./src/chat-message.ts",
+    "./chat-rich-text": "./src/chat-rich-text.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",

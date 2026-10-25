@@ -1,0 +1,192 @@
+import type { ChatProviderId, ExternalId } from "@avazal/schema/chat-ids";
+import type { RichText } from "@avazal/schema/chat-rich-text";
+import {
+  Context,
+  type Effect,
+  type Option,
+  type Redacted,
+  type Stream,
+} from "effect";
+import type { ChatChange } from "../domain/changes";
+import type {
+  ChatProviderError,
+  InvalidSignature,
+  ProviderUnavailable,
+  Rejected,
+} from "../domain/errors";
+
+export interface ChangePage {
+  readonly changes: readonly ChatChange[];
+  readonly next: Option.Option<string>;
+}
+
+export interface WorkspaceDescription {
+  readonly domain: string | null;
+  readonly enterpriseExternalId: string | null;
+  readonly externalId: ExternalId;
+  readonly iconUrl: string | null;
+  readonly memberId: ExternalId;
+  readonly name: string;
+  readonly scope: string;
+}
+
+export interface HistoryRequest {
+  readonly before?: ExternalId;
+  readonly limit: number;
+}
+
+export interface SendRequest {
+  readonly broadcast: boolean;
+  readonly content: RichText;
+  readonly fileIds: readonly ExternalId[];
+  readonly sendAt?: Date;
+  readonly threadRootId?: ExternalId;
+}
+
+export interface SentMessage {
+  readonly changes: readonly ChatChange[];
+  readonly messageId: ExternalId;
+}
+
+export interface UploadRequest {
+  readonly bytes: Uint8Array;
+  readonly mimeType: string;
+  readonly name: string;
+}
+
+export interface MemberStatusRequest {
+  readonly emoji: string | null;
+  readonly expiresAt: Date | null;
+  readonly text: string;
+}
+
+export type FileVariant = "thumb" | "full";
+
+export interface IngestRequest {
+  readonly headers: Readonly<Record<string, string>>;
+  readonly rawBody: string;
+}
+
+export interface DecodedDelivery {
+  readonly changes: readonly ChatChange[];
+  readonly deliveryId: string;
+  readonly followUps: readonly ChatFollowUp[];
+  readonly workspaceExternalId: ExternalId;
+}
+
+export type ChatFollowUp =
+  | {
+      readonly _tag: "FetchReplies";
+      readonly conversationId: ExternalId;
+      readonly rootId: ExternalId;
+    }
+  | { readonly _tag: "FetchConversation"; readonly conversationId: ExternalId };
+
+export interface ChatLinkTarget {
+  readonly conversationId?: ExternalId;
+  readonly messageId?: ExternalId;
+  readonly workspaceExternalId: ExternalId;
+}
+
+export interface ChatLink {
+  readonly appUrl: string;
+  readonly webUrl: string;
+}
+
+type Read<A> = Effect.Effect<A, ChatProviderError>;
+type Write<A> = Effect.Effect<A, ChatProviderError | Rejected>;
+
+export interface ChatSession {
+  readonly conversationInfo: (conversationId: ExternalId) => Read<ChangePage>;
+  readonly edit: (
+    conversationId: ExternalId,
+    messageId: ExternalId,
+    content: RichText
+  ) => Write<readonly ChatChange[]>;
+  readonly fileStream: (
+    fileId: ExternalId,
+    variant: FileVariant
+  ) => Stream.Stream<Uint8Array, ChatProviderError>;
+  readonly history: (
+    conversationId: ExternalId,
+    request: HistoryRequest
+  ) => Read<ChangePage>;
+  readonly listConversations: (
+    cursor: Option.Option<string>
+  ) => Read<ChangePage>;
+  readonly listEmoji: () => Read<ChangePage>;
+  readonly listMembers: (cursor: Option.Option<string>) => Read<ChangePage>;
+  readonly listUsergroups: () => Read<ChangePage>;
+  readonly markRead: (
+    conversationId: ExternalId,
+    messageId: ExternalId
+  ) => Write<void>;
+  readonly memberInfo: (memberId: ExternalId) => Read<ChangePage>;
+  readonly openDm: (memberIds: readonly ExternalId[]) => Write<ChangePage>;
+  readonly permalink: (
+    conversationId: ExternalId,
+    messageId: ExternalId
+  ) => Read<string>;
+  readonly pin: (
+    conversationId: ExternalId,
+    messageId: ExternalId
+  ) => Write<void>;
+  readonly presence: (memberIds: readonly ExternalId[]) => Read<ChangePage>;
+  readonly react: (
+    conversationId: ExternalId,
+    messageId: ExternalId,
+    emoji: string
+  ) => Write<void>;
+  readonly remove: (
+    conversationId: ExternalId,
+    messageId: ExternalId
+  ) => Write<void>;
+  readonly replies: (
+    conversationId: ExternalId,
+    rootId: ExternalId
+  ) => Read<ChangePage>;
+  readonly send: (
+    conversationId: ExternalId,
+    request: SendRequest
+  ) => Write<SentMessage>;
+  readonly setDnd: (until: Date | null) => Write<void>;
+  readonly setPresence: (state: "auto" | "away") => Write<void>;
+  readonly setStatus: (status: MemberStatusRequest) => Write<void>;
+  readonly unpin: (
+    conversationId: ExternalId,
+    messageId: ExternalId
+  ) => Write<void>;
+  readonly unreact: (
+    conversationId: ExternalId,
+    messageId: ExternalId,
+    emoji: string
+  ) => Write<void>;
+  readonly upload: (request: UploadRequest) => Write<readonly ChatChange[]>;
+}
+
+export interface ChatProviderShape {
+  readonly decode: (
+    request: IngestRequest
+  ) => Effect.Effect<DecodedDelivery, InvalidSignature>;
+  readonly describeWorkspace: (
+    token: Redacted.Redacted
+  ) => Read<WorkspaceDescription>;
+  readonly linkOut: (target: ChatLinkTarget) => ChatLink;
+  readonly provider: ChatProviderId;
+  readonly revoke: (token: Redacted.Redacted) => Read<void>;
+  readonly session: (token: Redacted.Redacted) => ChatSession;
+  readonly verify: (
+    request: IngestRequest
+  ) => Effect.Effect<void, InvalidSignature>;
+}
+
+export interface ChatProvidersShape {
+  readonly forProvider: (
+    provider: ChatProviderId
+  ) => Effect.Effect<ChatProviderShape, ProviderUnavailable>;
+}
+
+export class ChatProviders extends Context.Tag("@avazal/chat/ChatProviders")<
+  ChatProviders,
+  ChatProvidersShape
+>() {}

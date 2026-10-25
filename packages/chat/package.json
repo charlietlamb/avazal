@@ -1,0 +1,28 @@
+{
+  "name": "@avazal/chat",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./capabilities": "./src/domain/capabilities.ts",
+    "./changes": "./src/domain/changes.ts",
+    "./chat-provider": "./src/ports/chat-provider.ts",
+    "./errors": "./src/domain/errors.ts",
+    "./jobs": "./src/domain/jobs.ts"
+  },
+  "scripts": {
+    "build": "tsc --project tsconfig.json --noEmit",
+    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'"
+  },
+  "dependencies": {
+    "@avazal/google-sync": "workspace:*",
+    "@avazal/schema": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

@@ -1,0 +1,59 @@
+import {
+  ChatAccountId,
+  ChatProviderId,
+  ChatWorkspaceId,
+  ConversationId,
+} from "@avazal/schema/chat-ids";
+import { Schema } from "effect";
+
+export const ChatJob = Schema.Union(
+  Schema.TaggedStruct("ChatIngest", {
+    workspaceId: ChatWorkspaceId,
+    provider: ChatProviderId,
+    payload: Schema.Unknown,
+  }),
+  Schema.TaggedStruct("ChatWorkspaceSync", { workspaceId: ChatWorkspaceId }),
+  Schema.TaggedStruct("ChatBackfill", {
+    workspaceId: ChatWorkspaceId,
+    conversationId: Schema.optional(ConversationId),
+  }),
+  Schema.TaggedStruct("ChatReconcile", {
+    workspaceId: ChatWorkspaceId,
+    conversationId: ConversationId,
+  }),
+  Schema.TaggedStruct("ChatRefreshReads", {
+    accountId: ChatAccountId,
+    conversationIds: Schema.Array(ConversationId),
+  }),
+  Schema.TaggedStruct("ChatPollPresence", { workspaceId: ChatWorkspaceId }),
+  Schema.TaggedStruct("ChatDelete", {
+    target: Schema.Union(
+      Schema.TaggedStruct("Workspace", { workspaceId: ChatWorkspaceId }),
+      Schema.TaggedStruct("Account", { accountId: ChatAccountId })
+    ),
+  }),
+  Schema.TaggedStruct("ChatSweep", {})
+);
+export type ChatJob = typeof ChatJob.Type;
+
+export const CHAT_SCHEDULE_GROUP = "chat:schedules";
+
+export const chatGroupOf = (job: ChatJob) => {
+  switch (job._tag) {
+    case "ChatRefreshReads":
+      return `chat:${job.accountId}`;
+    case "ChatDelete":
+      return job.target._tag === "Workspace"
+        ? `chat:${job.target.workspaceId}`
+        : `chat:${job.target.accountId}`;
+    case "ChatSweep":
+      return CHAT_SCHEDULE_GROUP;
+    case "ChatBackfill":
+      return `chat:${job.workspaceId}:backfill`;
+    default:
+      return `chat:${job.workspaceId}`;
+  }
+};
+
+export const encodeChatJob = Schema.encodeSync(Schema.parseJson(ChatJob));
+export const decodeChatJob = Schema.decodeUnknown(Schema.parseJson(ChatJob));

@@ -1,0 +1,178 @@
+import { Schema } from "effect";
+import { ChatProviderId, ConversationId, ExternalId } from "./chat-ids";
+import { RichText } from "./chat-rich-text";
+
+export const ImageSize = Schema.Struct({
+  width: Schema.Int,
+  height: Schema.Int,
+});
+
+export const Unfurl = Schema.TaggedStruct("Unfurl", {
+  url: Schema.String,
+  title: Schema.NullOr(Schema.String),
+  text: Schema.NullOr(Schema.String),
+  imageUrl: Schema.NullOr(Schema.String),
+  imageSize: Schema.NullOr(ImageSize),
+  service: Schema.NullOr(Schema.String),
+  serviceIconUrl: Schema.NullOr(Schema.String),
+});
+
+export const MessageShare = Schema.TaggedStruct("MessageShare", {
+  conversationExternalId: ExternalId,
+  messageId: ExternalId,
+  preview: Schema.NullOr(
+    Schema.Struct({
+      authorName: Schema.NullOr(Schema.String),
+      text: Schema.String,
+    })
+  ),
+});
+
+export const CardField = Schema.Struct({
+  title: Schema.String,
+  value: Schema.String,
+  short: Schema.Boolean,
+});
+
+export const Card = Schema.TaggedStruct("Card", {
+  title: Schema.NullOr(Schema.String),
+  titleUrl: Schema.NullOr(Schema.String),
+  pretext: Schema.NullOr(RichText),
+  text: Schema.NullOr(RichText),
+  authorName: Schema.NullOr(Schema.String),
+  authorIconUrl: Schema.NullOr(Schema.String),
+  fields: Schema.Array(CardField),
+  imageUrl: Schema.NullOr(Schema.String),
+  footer: Schema.NullOr(Schema.String),
+  color: Schema.NullOr(Schema.String),
+});
+
+export const ProviderBlocks = Schema.TaggedStruct("ProviderBlocks", {
+  provider: ChatProviderId,
+  payload: Schema.Unknown,
+});
+
+export const Attachment = Schema.Union(
+  Unfurl,
+  MessageShare,
+  Card,
+  ProviderBlocks
+);
+export type Attachment = typeof Attachment.Type;
+
+export const FileMode = Schema.Literal(
+  "hosted",
+  "snippet",
+  "canvas",
+  "list",
+  "remote",
+  "huddle_notes"
+);
+export type FileMode = typeof FileMode.Type;
+
+export const FileAccess = Schema.Literal("ok", "check");
+
+export const ChatFile = Schema.Struct({
+  id: ExternalId,
+  name: Schema.String,
+  title: Schema.NullOr(Schema.String),
+  mimeType: Schema.NullOr(Schema.String),
+  fileType: Schema.NullOr(Schema.String),
+  mode: FileMode,
+  size: Schema.NullOr(Schema.NonNegativeInt),
+  imageSize: Schema.NullOr(ImageSize),
+  access: FileAccess,
+  deletedAt: Schema.NullOr(Schema.Date),
+});
+export type ChatFile = typeof ChatFile.Type;
+
+export const Reaction = Schema.Struct({
+  emoji: Schema.String,
+  count: Schema.NonNegativeInt,
+  memberIds: Schema.Array(ExternalId),
+});
+export type Reaction = typeof Reaction.Type;
+
+export const MessageThread = Schema.Struct({
+  rootId: ExternalId,
+  replyCount: Schema.NonNegativeInt,
+  replyMemberIds: Schema.Array(ExternalId),
+  latestReplyAt: Schema.NullOr(Schema.Date),
+  broadcast: Schema.Boolean,
+  locked: Schema.Boolean,
+});
+export type MessageThread = typeof MessageThread.Type;
+
+export const AppAuthor = Schema.Struct({
+  appId: ExternalId,
+  name: Schema.String,
+  iconUrl: Schema.NullOr(Schema.String),
+  iconEmoji: Schema.NullOr(Schema.String),
+  memberId: Schema.NullOr(ExternalId),
+});
+export type AppAuthor = typeof AppAuthor.Type;
+
+export const MessageAuthor = Schema.Union(
+  Schema.TaggedStruct("Member", { memberId: ExternalId }),
+  Schema.TaggedStruct("App", AppAuthor.fields)
+);
+export type MessageAuthor = typeof MessageAuthor.Type;
+
+export const MessageKind = Schema.Literal("message", "me", "system", "app");
+export type MessageKind = typeof MessageKind.Type;
+
+export const SystemEvent = Schema.Union(
+  Schema.TaggedStruct("joined", {
+    memberId: ExternalId,
+    inviterId: Schema.NullOr(ExternalId),
+  }),
+  Schema.TaggedStruct("left", { memberId: ExternalId }),
+  Schema.TaggedStruct("renamed", {
+    oldName: Schema.String,
+    name: Schema.String,
+  }),
+  Schema.TaggedStruct("topic", { topic: Schema.String }),
+  Schema.TaggedStruct("purpose", { purpose: Schema.String }),
+  Schema.TaggedStruct("pinned", { messageId: Schema.NullOr(ExternalId) }),
+  Schema.TaggedStruct("huddle", {
+    startedAt: Schema.Date,
+    endedAt: Schema.NullOr(Schema.Date),
+    memberIds: Schema.Array(ExternalId),
+  }),
+  Schema.TaggedStruct("archived", {}),
+  Schema.TaggedStruct("converted", {
+    to: Schema.Literal("private", "public"),
+  }),
+  Schema.TaggedStruct("posting", {}),
+  Schema.TaggedStruct("unknown", { subtype: Schema.String })
+);
+export type SystemEvent = typeof SystemEvent.Type;
+
+export const Restriction = Schema.Literal("plan", "ekm");
+export type Restriction = typeof Restriction.Type;
+
+export const MessageFields = Schema.Struct({
+  id: ExternalId,
+  sentAt: Schema.Date,
+  author: MessageAuthor,
+  kind: MessageKind,
+  system: Schema.NullOr(SystemEvent),
+  content: RichText,
+  attachments: Schema.Array(Attachment),
+  thread: Schema.NullOr(MessageThread),
+  editedAt: Schema.NullOr(Schema.Date),
+  restricted: Schema.NullOr(Restriction),
+});
+export type MessageFields = typeof MessageFields.Type;
+
+export const ChatMessage = Schema.Struct({
+  conversationId: ConversationId,
+  ...MessageFields.fields,
+  thread: Schema.NullOr(
+    Schema.Struct({ ...MessageThread.fields, following: Schema.Boolean })
+  ),
+  files: Schema.Array(ChatFile),
+  reactions: Schema.Array(Reaction),
+  deletedAt: Schema.NullOr(Schema.Date),
+});
+export type ChatMessage = typeof ChatMessage.Type;

@@ -190,6 +190,20 @@
         "typescript": "catalog:",
       },
     },
+    "packages/chat": {
+      "name": "@avazal/chat",
+      "version": "0.0.0",
+      "dependencies": {
+        "@avazal/google-sync": "workspace:*",
+        "@avazal/schema": "workspace:*",
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "packages/contacts": {
       "name": "@avazal/contacts",
       "version": "0.0.0",
@@ -548,6 +562,8 @@
     "@avazal/billing": ["@avazal/billing@workspace:packages/billing"],
 
     "@avazal/calendar": ["@avazal/calendar@workspace:packages/calendar"],
+
+    "@avazal/chat": ["@avazal/chat@workspace:packages/chat"],
 
     "@avazal/contacts": ["@avazal/contacts@workspace:packages/contacts"],
 

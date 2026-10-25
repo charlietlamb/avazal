@@ -1,0 +1,160 @@
+import {
+  ChatEmoji,
+  ChatOrg,
+  ConversationFields,
+  MemberFields,
+  PresenceState,
+} from "@avazal/schema/chat";
+import { ExternalId } from "@avazal/schema/chat-ids";
+import { ChatFile, MessageFields } from "@avazal/schema/chat-message";
+import { Schema } from "effect";
+
+const MessageRef = {
+  conversationId: ExternalId,
+  messageId: ExternalId,
+};
+
+const ReactionRef = {
+  ...MessageRef,
+  emoji: Schema.String,
+  memberId: ExternalId,
+};
+
+export const IncomingMessage = Schema.Struct({
+  ...MessageFields.fields,
+  fileIds: Schema.Array(ExternalId),
+});
+export type IncomingMessage = typeof IncomingMessage.Type;
+
+export const MessageUpserted = Schema.TaggedStruct("MessageUpserted", {
+  conversationId: ExternalId,
+  message: IncomingMessage,
+});
+
+export const MessageDeleted = Schema.TaggedStruct("MessageDeleted", {
+  ...MessageRef,
+  deletedAt: Schema.Date,
+});
+
+export const ReactionAdded = Schema.TaggedStruct("ReactionAdded", ReactionRef);
+
+export const ReactionRemoved = Schema.TaggedStruct(
+  "ReactionRemoved",
+  ReactionRef
+);
+
+export const ReactionsReplaced = Schema.TaggedStruct("ReactionsReplaced", {
+  ...MessageRef,
+  reactions: Schema.Array(
+    Schema.Struct({
+      emoji: Schema.String,
+      memberIds: Schema.Array(ExternalId),
+    })
+  ),
+});
+
+export const ConversationUpserted = Schema.TaggedStruct(
+  "ConversationUpserted",
+  { conversation: ConversationFields }
+);
+
+export const ConversationRemoved = Schema.TaggedStruct("ConversationRemoved", {
+  conversationId: ExternalId,
+});
+
+export const ConversationMembersSet = Schema.TaggedStruct(
+  "ConversationMembersSet",
+  { conversationId: ExternalId, memberIds: Schema.Array(ExternalId) }
+);
+
+export const MembershipSet = Schema.TaggedStruct("MembershipSet", {
+  conversationId: ExternalId,
+  memberId: ExternalId,
+  state: Schema.Literal("joined", "left"),
+  muted: Schema.optional(Schema.Boolean),
+  closed: Schema.optional(Schema.Boolean),
+  at: Schema.Date,
+});
+
+export const ReadCursorSet = Schema.TaggedStruct("ReadCursorSet", {
+  conversationId: ExternalId,
+  memberId: ExternalId,
+  messageId: ExternalId,
+  at: Schema.Date,
+  rewind: Schema.Boolean,
+});
+
+export const ThreadStateSet = Schema.TaggedStruct("ThreadStateSet", {
+  conversationId: ExternalId,
+  rootId: ExternalId,
+  memberId: ExternalId,
+  following: Schema.Boolean,
+  lastReadMessageId: Schema.NullOr(ExternalId),
+  source: Schema.Literal("provider", "avazal"),
+});
+
+export const MemberUpserted = Schema.TaggedStruct("MemberUpserted", {
+  member: MemberFields,
+});
+
+export const OrgUpserted = Schema.TaggedStruct("OrgUpserted", {
+  org: ChatOrg,
+});
+
+export const EmojiChanged = Schema.TaggedStruct("EmojiChanged", {
+  added: Schema.Array(ChatEmoji),
+  removed: Schema.Array(Schema.String),
+});
+
+export const FileSource = Schema.Struct({
+  url: Schema.NullOr(Schema.String),
+  thumbUrl: Schema.NullOr(Schema.String),
+});
+
+export const FileUpserted = Schema.TaggedStruct("FileUpserted", {
+  file: ChatFile,
+  source: FileSource,
+});
+
+export const FileDeleted = Schema.TaggedStruct("FileDeleted", {
+  fileId: ExternalId,
+  deletedAt: Schema.Date,
+});
+
+export const PresenceSeen = Schema.TaggedStruct("PresenceSeen", {
+  memberId: ExternalId,
+  state: PresenceState,
+  inCall: Schema.optional(Schema.Boolean),
+  dndUntil: Schema.optional(Schema.NullOr(Schema.Date)),
+  at: Schema.Date,
+});
+
+export const WorkspaceRevoked = Schema.TaggedStruct("WorkspaceRevoked", {
+  reason: Schema.String,
+});
+
+export const ChatChange = Schema.Union(
+  MessageUpserted,
+  MessageDeleted,
+  ReactionAdded,
+  ReactionRemoved,
+  ReactionsReplaced,
+  ConversationUpserted,
+  ConversationRemoved,
+  ConversationMembersSet,
+  MembershipSet,
+  ReadCursorSet,
+  ThreadStateSet,
+  MemberUpserted,
+  OrgUpserted,
+  EmojiChanged,
+  FileUpserted,
+  FileDeleted,
+  PresenceSeen,
+  WorkspaceRevoked
+);
+export type ChatChange = typeof ChatChange.Type;
+export type ChatChangeOf<Tag extends ChatChange["_tag"]> = Extract<
+  ChatChange,
+  { readonly _tag: Tag }
+>;

@@ -1,0 +1,41 @@
+import { expect, test } from "bun:test";
+import { ChatAccountId, ChatWorkspaceId } from "@avazal/schema/chat-ids";
+import { Effect } from "effect";
+import {
+  type ChatJob,
+  chatGroupOf,
+  decodeChatJob,
+  encodeChatJob,
+} from "../src/domain/jobs";
+
+const workspaceId = ChatWorkspaceId.make("chws_autumn");
+const accountId = ChatAccountId.make("chac_charlie");
+
+test("a job survives its JSON encoding", () => {
+  const job: ChatJob = {
+    _tag: "ChatIngest",
+    workspaceId,
+    provider: "slack",
+    payload: { event_id: "Ev1" },
+  };
+  expect(Effect.runSync(decodeChatJob(encodeChatJob(job)))).toEqual(job);
+});
+
+test("jobs group per workspace so one workspace never applies concurrently", () => {
+  expect(chatGroupOf({ _tag: "ChatWorkspaceSync", workspaceId })).toBe(
+    "chat:chws_autumn"
+  );
+  expect(chatGroupOf({ _tag: "ChatBackfill", workspaceId })).toBe(
+    "chat:chws_autumn:backfill"
+  );
+  expect(
+    chatGroupOf({ _tag: "ChatRefreshReads", accountId, conversationIds: [] })
+  ).toBe("chat:chac_charlie");
+  expect(
+    chatGroupOf({
+      _tag: "ChatDelete",
+      target: { _tag: "Account", accountId },
+    })
+  ).toBe("chat:chac_charlie");
+  expect(chatGroupOf({ _tag: "ChatSweep" })).toBe("chat:schedules");
+});

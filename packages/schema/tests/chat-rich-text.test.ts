@@ -1,0 +1,92 @@
+import { expect, test } from "bun:test";
+import { Either, Schema } from "effect";
+import { mentionTargets, plainText, RichText } from "../src/chat-rich-text";
+
+const throughJson = (value: RichText) =>
+  Schema.decodeUnknownSync(RichText)(
+    JSON.parse(JSON.stringify(Schema.encodeSync(RichText)(value)))
+  );
+
+const every = Schema.decodeUnknownSync(RichText)({
+  blocks: [
+    {
+      _tag: "Section",
+      inlines: [
+        { _tag: "Text", text: "Bold ", style: { bold: true } },
+        { _tag: "Text", text: "code ", style: { code: true } },
+        { _tag: "Link", url: "https://useautumn.com", text: "link" },
+        { _tag: "Text", text: " " },
+        { _tag: "Emoji", name: "wave", skinTone: 3 },
+        { _tag: "Text", text: " " },
+        { _tag: "MemberMention", memberId: "U0MAYA" },
+        { _tag: "ConversationMention", conversationExternalId: "C0DESIGN" },
+        { _tag: "GroupMention", groupId: "S0ENG" },
+        { _tag: "Broadcast", range: "here" },
+        {
+          _tag: "Date",
+          at: "2026-10-24T09:00:00.000Z",
+          format: "{date_short}",
+          fallback: "Oct 24",
+        },
+      ],
+    },
+    {
+      _tag: "List",
+      style: "bullet",
+      indent: 0,
+      items: [
+        [{ _tag: "Text", text: "List item one" }],
+        [{ _tag: "Text", text: "List item two" }],
+      ],
+    },
+    { _tag: "Quote", inlines: [{ _tag: "Text", text: "A quoted line" }] },
+    {
+      _tag: "Code",
+      inlines: [{ _tag: "Text", text: "bun run export --tenant harbor" }],
+      language: "sh",
+    },
+  ],
+});
+
+test("rich text survives an encode, JSON and decode round trip", () => {
+  expect(throughJson(every)).toEqual(every);
+});
+
+test("plain text flattens blocks line by line for search", () => {
+  expect(plainText(every)).toBe(
+    [
+      "Bold code link :wave: @hereOct 24",
+      "List item one\nList item two",
+      "A quoted line",
+      "bun run export --tenant harbor",
+    ].join("\n")
+  );
+});
+
+test("mention targets name members, groups and broadcasts once each", () => {
+  const twice = {
+    blocks: [...every.blocks, ...every.blocks],
+  } satisfies RichText;
+  expect(mentionTargets(twice)).toEqual(["U0MAYA", "group:S0ENG", "here"]);
+});
+
+test("an unknown inline and an out-of-range skin tone are rejected", () => {
+  const decode = Schema.decodeUnknownEither(RichText);
+  expect(
+    Either.isLeft(
+      decode({ blocks: [{ _tag: "Section", inlines: [{ _tag: "Canvas" }] }] })
+    )
+  ).toBe(true);
+  expect(
+    Either.isLeft(
+      decode({
+        blocks: [
+          {
+            _tag: "Section",
+            inlines: [{ _tag: "Emoji", name: "wave", skinTone: 9 }],
+          },
+        ],
+      })
+    )
+  ).toBe(true);
+});

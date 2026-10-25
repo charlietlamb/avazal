@@ -1,0 +1,447 @@
+import {
+  HttpApiEndpoint,
+  HttpApiError,
+  HttpApiGroup,
+  HttpApiSchema,
+} from "@effect/platform";
+import { Schema } from "effect";
+import {
+  ChatEmoji,
+  Conversation,
+  Member,
+  Presence,
+  ReadCursor,
+  StoredChatEvent,
+  Workspace,
+} from "./chat";
+import {
+  ChatAccountId,
+  ChatWorkspaceId,
+  ConversationId,
+  ExternalId,
+} from "./chat-ids";
+import { ChatMessage } from "./chat-message";
+import { RichText } from "./chat-rich-text";
+import { Authentication } from "./mail";
+
+export class ChatRejected extends Schema.TaggedError<ChatRejected>()(
+  "ChatRejected",
+  { reason: Schema.String },
+  HttpApiSchema.annotations({ status: 422 })
+) {}
+
+export const ChatAccountStatus = Schema.Literal("active", "reauth", "revoked");
+export type ChatAccountStatus = typeof ChatAccountStatus.Type;
+
+export const ChatAccount = Schema.Struct({
+  id: ChatAccountId,
+  workspaceId: ChatWorkspaceId,
+  memberId: ExternalId,
+  status: ChatAccountStatus,
+});
+export type ChatAccount = typeof ChatAccount.Type;
+
+export const SyncProgress = Schema.Struct({
+  conversations: Schema.NonNegativeInt,
+  backfilled: Schema.NonNegativeInt,
+});
+
+export const WorkspaceConnection = Schema.Struct({
+  workspace: Workspace,
+  account: ChatAccount,
+  sync: Schema.NullOr(SyncProgress),
+});
+export type WorkspaceConnection = typeof WorkspaceConnection.Type;
+
+export const SidebarRow = Schema.Struct({
+  conversation: Conversation,
+  unread: Schema.NonNegativeInt,
+  mentions: Schema.NonNegativeInt,
+  muted: Schema.Boolean,
+  closed: Schema.Boolean,
+});
+export type SidebarRow = typeof SidebarRow.Type;
+
+export const SidebarPage = Schema.Struct({
+  workspace: Workspace,
+  rows: Schema.Array(SidebarRow),
+  members: Schema.Array(Member),
+});
+export type SidebarPage = typeof SidebarPage.Type;
+
+export const ConversationDetail = Schema.Struct({
+  conversation: Conversation,
+  memberCount: Schema.NonNegativeInt,
+});
+
+export const MessagePage = Schema.Struct({
+  conversation: Conversation,
+  messages: Schema.Array(ChatMessage),
+  members: Schema.Array(Member),
+  readCursor: Schema.NullOr(ReadCursor),
+  hasOlder: Schema.Boolean,
+  hasNewer: Schema.Boolean,
+});
+export type MessagePage = typeof MessagePage.Type;
+
+export const ThreadPage = Schema.Struct({
+  root: ChatMessage,
+  replies: Schema.Array(ChatMessage),
+  members: Schema.Array(Member),
+});
+export type ThreadPage = typeof ThreadPage.Type;
+
+export const ActivityTab = Schema.Literal(
+  "all",
+  "mentions",
+  "threads",
+  "reactions",
+  "dms"
+);
+export type ActivityTab = typeof ActivityTab.Type;
+
+export const ActivityKind = Schema.Literal(
+  "mention",
+  "reply",
+  "reaction",
+  "dm"
+);
+export type ActivityKind = typeof ActivityKind.Type;
+
+export const ActivityItem = Schema.Struct({
+  kind: ActivityKind,
+  at: Schema.Date,
+  message: ChatMessage,
+  actorId: Schema.NullOr(ExternalId),
+  emoji: Schema.NullOr(Schema.String),
+});
+export type ActivityItem = typeof ActivityItem.Type;
+
+export const ActivityPage = Schema.Struct({
+  items: Schema.Array(ActivityItem),
+  conversations: Schema.Array(Conversation),
+  members: Schema.Array(Member),
+});
+export type ActivityPage = typeof ActivityPage.Type;
+
+export const ThreadsPage = Schema.Struct({
+  threads: Schema.Array(ThreadPage),
+  conversations: Schema.Array(Conversation),
+});
+
+export const MemberProfile = Schema.Struct({
+  member: Member,
+  presence: Schema.NullOr(Presence),
+});
+
+export const ChatEventPage = Schema.Struct({
+  events: Schema.Array(StoredChatEvent),
+});
+export type ChatEventPage = typeof ChatEventPage.Type;
+
+const WorkspaceQuery = Schema.Struct({ workspaceId: ChatWorkspaceId });
+const WorkspacePath = Schema.Struct({ workspaceId: ChatWorkspaceId });
+const ConversationPath = Schema.Struct({ conversationId: ConversationId });
+const MessagePath = Schema.Struct({
+  conversationId: ConversationId,
+  messageId: ExternalId,
+});
+const ReactionPath = Schema.Struct({
+  ...MessagePath.fields,
+  emoji: Schema.String,
+});
+const Seq = Schema.NumberFromString.pipe(Schema.int(), Schema.nonNegative());
+
+export class ChatWorkspacesApi extends HttpApiGroup.make("chatWorkspaces")
+  .add(
+    HttpApiEndpoint.get("list", "/v1/chat/workspaces").addSuccess(
+      Schema.Array(WorkspaceConnection)
+    )
+  )
+  .add(
+    HttpApiEndpoint.post(
+      "reimport",
+      "/v1/chat/workspaces/:workspaceId/reimport"
+    )
+      .setPath(WorkspacePath)
+      .addSuccess(HttpApiSchema.NoContent)
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.del("disconnect", "/v1/chat/accounts/:accountId")
+      .setPath(Schema.Struct({ accountId: ChatAccountId }))
+      .addSuccess(HttpApiSchema.NoContent)
+      .addError(HttpApiError.NotFound)
+  )
+  .middleware(Authentication) {}
+
+export class ChatReadApi extends HttpApiGroup.make("chatRead")
+  .add(
+    HttpApiEndpoint.get("sidebar", "/v1/chat/sidebar")
+      .setUrlParams(WorkspaceQuery)
+      .addSuccess(SidebarPage)
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.get(
+      "conversation",
+      "/v1/chat/conversations/:conversationId"
+    )
+      .setPath(ConversationPath)
+      .addSuccess(ConversationDetail)
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.get(
+      "messages",
+      "/v1/chat/conversations/:conversationId/messages"
+    )
+      .setPath(ConversationPath)
+      .setUrlParams(
+        Schema.Struct({
+          before: Schema.optional(ExternalId),
+          after: Schema.optional(ExternalId),
+          around: Schema.optional(ExternalId),
+        })
+      )
+      .addSuccess(MessagePage)
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.get(
+      "replies",
+      "/v1/chat/conversations/:conversationId/messages/:messageId/replies"
+    )
+      .setPath(MessagePath)
+      .addSuccess(ThreadPage)
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.get("activity", "/v1/chat/activity")
+      .setUrlParams(
+        Schema.Struct({
+          ...WorkspaceQuery.fields,
+          tab: Schema.optionalWith(ActivityTab, { default: () => "all" }),
+        })
+      )
+      .addSuccess(ActivityPage)
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.get("threads", "/v1/chat/threads")
+      .setUrlParams(WorkspaceQuery)
+      .addSuccess(ThreadsPage)
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.get("emoji", "/v1/chat/workspaces/:workspaceId/emoji")
+      .setPath(WorkspacePath)
+      .addSuccess(Schema.Array(ChatEmoji))
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.get(
+      "file",
+      "/v1/chat/workspaces/:workspaceId/files/:fileId"
+    )
+      .setPath(Schema.Struct({ ...WorkspacePath.fields, fileId: ExternalId }))
+      .setUrlParams(
+        Schema.Struct({
+          variant: Schema.optionalWith(Schema.Literal("thumb", "full"), {
+            default: () => "full",
+          }),
+        })
+      )
+      .addError(HttpApiError.NotFound)
+  )
+  .middleware(Authentication) {}
+
+export const SendMessageRequest = Schema.Struct({
+  content: RichText,
+  threadRootId: Schema.optional(ExternalId),
+  broadcast: Schema.optionalWith(Schema.Boolean, { default: () => false }),
+  sendAt: Schema.optional(Schema.Date),
+  fileIds: Schema.optionalWith(Schema.Array(ExternalId), {
+    default: () => [],
+  }),
+});
+export type SendMessageRequest = typeof SendMessageRequest.Type;
+
+export const ForwardRequest = Schema.Struct({
+  conversationId: ConversationId,
+  note: Schema.NullOr(RichText),
+});
+
+export class ChatWriteApi extends HttpApiGroup.make("chatWrite")
+  .add(
+    HttpApiEndpoint.post(
+      "send",
+      "/v1/chat/conversations/:conversationId/messages"
+    )
+      .setPath(ConversationPath)
+      .setPayload(SendMessageRequest)
+      .addSuccess(ChatMessage, { status: 201 })
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .add(
+    HttpApiEndpoint.patch(
+      "edit",
+      "/v1/chat/conversations/:conversationId/messages/:messageId"
+    )
+      .setPath(MessagePath)
+      .setPayload(Schema.Struct({ content: RichText }))
+      .addSuccess(ChatMessage)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .add(
+    HttpApiEndpoint.del(
+      "remove",
+      "/v1/chat/conversations/:conversationId/messages/:messageId"
+    )
+      .setPath(MessagePath)
+      .addSuccess(HttpApiSchema.NoContent)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .add(
+    HttpApiEndpoint.put(
+      "react",
+      "/v1/chat/conversations/:conversationId/messages/:messageId/reactions/:emoji"
+    )
+      .setPath(ReactionPath)
+      .addSuccess(HttpApiSchema.NoContent)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .add(
+    HttpApiEndpoint.del(
+      "unreact",
+      "/v1/chat/conversations/:conversationId/messages/:messageId/reactions/:emoji"
+    )
+      .setPath(ReactionPath)
+      .addSuccess(HttpApiSchema.NoContent)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .add(
+    HttpApiEndpoint.put(
+      "pin",
+      "/v1/chat/conversations/:conversationId/messages/:messageId/pin"
+    )
+      .setPath(MessagePath)
+      .addSuccess(HttpApiSchema.NoContent)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .add(
+    HttpApiEndpoint.del(
+      "unpin",
+      "/v1/chat/conversations/:conversationId/messages/:messageId/pin"
+    )
+      .setPath(MessagePath)
+      .addSuccess(HttpApiSchema.NoContent)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .add(
+    HttpApiEndpoint.get(
+      "link",
+      "/v1/chat/conversations/:conversationId/messages/:messageId/link"
+    )
+      .setPath(MessagePath)
+      .addSuccess(Schema.Struct({ url: Schema.String }))
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.post(
+      "forward",
+      "/v1/chat/conversations/:conversationId/messages/:messageId/forward"
+    )
+      .setPath(MessagePath)
+      .setPayload(ForwardRequest)
+      .addSuccess(ChatMessage, { status: 201 })
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .middleware(Authentication) {}
+
+export class ChatPeopleApi extends HttpApiGroup.make("chatPeople")
+  .add(
+    HttpApiEndpoint.get(
+      "member",
+      "/v1/chat/workspaces/:workspaceId/members/:memberId"
+    )
+      .setPath(Schema.Struct({ ...WorkspacePath.fields, memberId: ExternalId }))
+      .addSuccess(MemberProfile)
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.get("members", "/v1/chat/workspaces/:workspaceId/members")
+      .setPath(WorkspacePath)
+      .setUrlParams(Schema.Struct({ query: Schema.optional(Schema.String) }))
+      .addSuccess(Schema.Array(Member))
+      .addError(HttpApiError.NotFound)
+  )
+  .middleware(Authentication) {}
+
+export class ChatEventsApi extends HttpApiGroup.make("chatEvents")
+  .add(HttpApiEndpoint.get("stream", "/v1/chat/events"))
+  .add(
+    HttpApiEndpoint.get("list", "/v1/chat/events/list")
+      .setUrlParams(Schema.Struct({ ...WorkspaceQuery.fields, after: Seq }))
+      .addSuccess(ChatEventPage)
+      .addError(HttpApiError.NotFound)
+  )
+  .middleware(Authentication) {}
+
+export const HeartbeatRequest = Schema.Struct({
+  workspaceIds: Schema.Array(ChatWorkspaceId),
+  watching: Schema.Array(ExternalId).pipe(Schema.maxItems(50)),
+});
+
+export const TypingRequest = Schema.Struct({
+  conversationId: ConversationId,
+  threadRootId: Schema.optional(ExternalId),
+});
+
+export const ReadRequest = Schema.Struct({
+  conversationId: ConversationId,
+  messageId: ExternalId,
+  threadRootId: Schema.optional(ExternalId),
+  unread: Schema.optionalWith(Schema.Boolean, { default: () => false }),
+});
+export type ReadRequest = typeof ReadRequest.Type;
+
+export class RealtimeApi extends HttpApiGroup.make("realtime")
+  .add(
+    HttpApiEndpoint.post("heartbeat", "/v1/realtime/heartbeat")
+      .setPayload(HeartbeatRequest)
+      .addSuccess(HttpApiSchema.NoContent)
+  )
+  .add(
+    HttpApiEndpoint.post("typing", "/v1/realtime/typing")
+      .setPayload(TypingRequest)
+      .addSuccess(HttpApiSchema.NoContent)
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.post("read", "/v1/realtime/read")
+      .setPayload(ReadRequest)
+      .addSuccess(HttpApiSchema.NoContent)
+      .addError(HttpApiError.NotFound)
+  )
+  .middleware(Authentication) {}
+
+export class ChatWebhooksApi extends HttpApiGroup.make("chatWebhooks")
+  .add(
+    HttpApiEndpoint.post("slackEvents", "/webhooks/slack/events")
+      .addSuccess(Schema.Unknown)
+      .addError(HttpApiError.Unauthorized)
+  )
+  .add(
+    HttpApiEndpoint.post("slackInteractivity", "/webhooks/slack/interactivity")
+      .addSuccess(HttpApiSchema.Empty(200))
+      .addError(HttpApiError.Unauthorized)
+  ) {}
