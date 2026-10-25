@@ -53,6 +53,20 @@ export function OutboxMessage({
         {message.files.map((file) => (
           <FileCard file={file} key={file.id} />
         ))}
+        {entry.status._tag === "Waiting" ? (
+          <p className="flex items-center gap-2 pt-0.5 text-xs" role="status">
+            <span className="text-ink-subtle">
+              Waiting for a connection to send
+            </span>
+            <button
+              className={cn(ACTION, "text-ink-muted")}
+              onClick={() => chat.discard(entry)}
+              type="button"
+            >
+              Delete
+            </button>
+          </p>
+        ) : null}
         {failed === null ? null : (
           <p className="flex items-center gap-2 pt-0.5 text-xs" role="alert">
             <AlertIcon
