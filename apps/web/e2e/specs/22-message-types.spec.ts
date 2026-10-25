@@ -157,3 +157,50 @@ test("mentions, author names and avatars link to profiles", async ({
   await expect(row.getByRole("button", { name: "@design-team" })).toBeVisible();
   await expect(row.getByText("@here")).not.toHaveAttribute("href", ANY_HREF);
 });
+
+const MEDIA_MIN_PX = 64;
+
+const mediaBoxes = async (page: Page, state: "types" | "image-error") => {
+  await page.goto(`/dev/chat?state=${state}&conversation=chcv_c0types`);
+  await expect(
+    page.locator("[data-message]", { hasText: "Refund request · Northwind" })
+  ).toBeVisible();
+  for (const row of await page.locator("[data-message]").all()) {
+    await row.scrollIntoViewIfNeeded();
+  }
+  await page.waitForTimeout(HYDRATED_MS);
+  return page
+    .locator("[data-message] img, [data-message] [data-image-unavailable]")
+    .evaluateAll(
+      (elements, min) =>
+        elements
+          .map((element) => {
+            const box = element.getBoundingClientRect();
+            return {
+              unavailable: element.hasAttribute("data-image-unavailable"),
+              size: `${Math.round(box.width)}x${Math.round(box.height)}`,
+              width: box.width,
+            };
+          })
+          .filter((entry) => entry.width >= min)
+          .map(({ size, unavailable }) => ({ size, unavailable })),
+      MEDIA_MIN_PX
+    );
+};
+
+test("a failed image keeps its reserved box and says it is unavailable", async ({
+  page,
+}) => {
+  const loaded = await mediaBoxes(page, "types");
+  const failed = await mediaBoxes(page, "image-error");
+  expect(loaded.length, "media in the fixture").toBeGreaterThan(3);
+  expect(loaded.every((entry) => !entry.unavailable)).toBe(true);
+  expect(failed.map((entry) => entry.size)).toEqual(
+    loaded.map((entry) => entry.size)
+  );
+  expect(failed.every((entry) => entry.unavailable)).toBe(true);
+  await expect(page.getByText("Image unavailable").first()).toBeVisible();
+  const retry = page.getByRole("button", { name: "Try again" }).first();
+  await retry.click();
+  await expect(page.getByText("Image unavailable").first()).toBeVisible();
+});

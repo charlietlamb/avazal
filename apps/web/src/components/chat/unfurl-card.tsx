@@ -5,6 +5,7 @@ import {
   AttachmentSource,
 } from "@/components/chat/attachment-source";
 import { MediaPreview } from "@/components/chat/block-media";
+import { ThumbImage } from "@/components/chat/thumb-image";
 
 export function UnfurlCard({
   unfurl,
@@ -49,16 +50,7 @@ export function UnfurlCard({
           />
         )}
       </span>
-      {thumb === null ? null : (
-        <img
-          alt=""
-          className="size-16 shrink-0 rounded-sm object-cover ring-1 ring-border"
-          height={64}
-          loading="lazy"
-          src={thumb}
-          width={64}
-        />
-      )}
+      {thumb === null ? null : <ThumbImage src={thumb} />}
     </a>
   );
 }

@@ -8,15 +8,20 @@ import {
 import { fixtureSurfacesBackend } from "@/components/dev/chat-surfaces-backend";
 
 export function SurfacesPreview({
+  brokenImages = false,
   children,
   scene,
 }: {
+  readonly brokenImages?: boolean;
   readonly children: ReactNode;
   readonly scene: SurfaceScene | null;
 }) {
   const [backend] = useState(() => {
     resetSurfacesUi(surfaceSceneUi(scene));
-    return fixtureSurfacesBackend({ listsOff: scene === "lists-off" });
+    return fixtureSurfacesBackend({
+      brokenImages,
+      listsOff: scene === "lists-off",
+    });
   });
   return (
     <SurfacesBackendContext value={backend}>{children}</SurfacesBackendContext>

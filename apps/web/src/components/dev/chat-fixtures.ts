@@ -6,6 +6,7 @@ import type {
   ThreadsPage,
 } from "@avazal/schema/chat-api";
 import type { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
+import type { Attachment, ChatMessage } from "@avazal/schema/chat-message";
 import { mentionTargets } from "@avazal/schema/chat-rich-text";
 import type {
   BoardConversation,
@@ -15,6 +16,7 @@ import type {
 import { chatBoard } from "@avazal/testing/chat-boards";
 import { type ChatData, slot } from "@/chat/chat-data";
 import type { ChatView, ShownActivityTab } from "@/chat/chat-view";
+import { BROKEN_IMAGE_HREF } from "@/components/dev/broken-image";
 import {
   conversationIdOf,
   fixtureConnection,
@@ -32,6 +34,7 @@ export const CHAT_FIXTURE_STATES = [
   "design",
   "types",
   "paging",
+  "image-error",
   "loading",
   "empty",
   "syncing",
@@ -80,6 +83,40 @@ const detailOf = (
   };
 };
 
+const DEV_LOGOS = "/dev/logos/";
+
+const brokenUrl = (url: string | null | undefined) =>
+  url === null || url === undefined ? null : BROKEN_IMAGE_HREF;
+
+const withBrokenImage = (attachment: Attachment): Attachment => {
+  switch (attachment._tag) {
+    case "Unfurl":
+    case "Card":
+      return {
+        ...attachment,
+        imageUrl: brokenUrl(attachment.imageUrl),
+        thumbUrl: brokenUrl(attachment.thumbUrl),
+      };
+    case "ProviderBlocks":
+      return {
+        ...attachment,
+        payload: JSON.parse(
+          JSON.stringify(attachment.payload).replaceAll(
+            DEV_LOGOS,
+            `${DEV_LOGOS}missing-`
+          )
+        ),
+      };
+    default:
+      return attachment;
+  }
+};
+
+const withBrokenImages = (message: ChatMessage): ChatMessage => ({
+  ...message,
+  attachments: message.attachments.map(withBrokenImage),
+});
+
 const messagePage = (
   conversationId: ConversationId,
   state: ChatFixtureState
@@ -95,7 +132,10 @@ const messagePage = (
     conversation: fixtureConversation(entry),
     messages: entry.messages
       .filter(isTopLevel)
-      .map((message) => fixtureMessage(entry, message)),
+      .map((message) => fixtureMessage(entry, message))
+      .map((message) =>
+        state === "image-error" ? withBrokenImages(message) : message
+      ),
     members: fixtureMembers(board),
     readCursor:
       read === undefined
@@ -205,6 +245,7 @@ const STATUS: Record<ChatFixtureState, "live" | "connecting" | "disconnected"> =
     design: "live",
     types: "live",
     paging: "live",
+    "image-error": "live",
     loading: "live",
     empty: "live",
     syncing: "connecting",
@@ -233,9 +274,9 @@ export const chatFixtureData = (
   const loading = state === "loading";
   const connection =
     state === "empty" ? null : fixtureConnection(board, STATUS[state]);
-  const rows = (state === "types" ? board : designBoard).conversations.map(
-    (entry) => fixtureRow(entry, board.me)
-  );
+  const rows = (
+    state === "types" || state === "image-error" ? board : designBoard
+  ).conversations.map((entry) => fixtureRow(entry, board.me));
   const conversationId =
     view.kind === "conversation" ? view.conversationId : null;
   const threadId = view.kind === "conversation" ? view.threadId : null;

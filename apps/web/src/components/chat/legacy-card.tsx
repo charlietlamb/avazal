@@ -15,6 +15,7 @@ import {
 import { MediaPreview } from "@/components/chat/block-media";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { RichTextView } from "@/components/chat/rich-text";
+import { ThumbImage } from "@/components/chat/thumb-image";
 
 const FIELD_LABEL = "font-semibold text-ink-muted text-xs leading-5";
 
@@ -132,16 +133,7 @@ export function LegacyCard({ card }: { readonly card: typeof Card.Type }) {
           )}
           <Footer card={card} />
         </span>
-        {thumb === null ? null : (
-          <img
-            alt=""
-            className="size-16 shrink-0 rounded-sm object-cover ring-1 ring-border"
-            height={64}
-            loading="lazy"
-            src={thumb}
-            width={64}
-          />
-        )}
+        {thumb === null ? null : <ThumbImage src={thumb} />}
         <ColorBar color={card.color} />
       </div>
     </>

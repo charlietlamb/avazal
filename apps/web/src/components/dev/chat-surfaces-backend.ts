@@ -3,6 +3,7 @@ import type { ChatList } from "@avazal/schema/chat-lists";
 import type { Bookmark, BookmarkList } from "@avazal/schema/chat-surfaces";
 import { draftBookmark } from "@/chat/bookmark-cache";
 import type { SurfacesBackend } from "@/chat/surfaces-backend";
+import { BROKEN_IMAGE_HREF } from "@/components/dev/broken-image";
 import {
   FIXTURE_BOOKMARKS,
   FIXTURE_CANVAS,
@@ -40,7 +41,9 @@ const later = <T>(value: () => T) =>
 const byName = (left: string, right: string) => left.localeCompare(right);
 
 export const fixtureSurfacesBackend = (
-  options: { readonly listsOff: boolean } = { listsOff: false }
+  options: { readonly brokenImages?: boolean; readonly listsOff: boolean } = {
+    listsOff: false,
+  }
 ): SurfacesBackend => {
   let bookmarks: BookmarkList = FIXTURE_BOOKMARKS;
   let list: ChatList = FIXTURE_LIST;
@@ -152,7 +155,13 @@ export const fixtureSurfacesBackend = (
         }
         return saved;
       }),
-    fileHref: (_workspaceId, fileId) =>
-      fileId === SNIPPET_FILE.id ? SNIPPET_HREF : FIXTURE_IMAGE_HREF,
+    fileHref: (_workspaceId, fileId) => {
+      if (fileId === SNIPPET_FILE.id) {
+        return SNIPPET_HREF;
+      }
+      return options.brokenImages === true
+        ? BROKEN_IMAGE_HREF
+        : FIXTURE_IMAGE_HREF;
+    },
   };
 };
