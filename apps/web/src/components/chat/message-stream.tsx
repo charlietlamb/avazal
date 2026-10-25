@@ -1,5 +1,12 @@
 import type { Conversation } from "@avazal/schema/chat";
-import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import type { PendingEntries } from "@/chat/composer/use-pending-messages";
 import type { StreamItem } from "@/chat/stream-items";
 import type { OlderMessages } from "@/chat/use-older-messages";
@@ -67,18 +74,24 @@ const unreadOf = (items: readonly StreamItem[]) => {
   const last = messages.at(-1);
   return first === undefined || last === undefined
     ? null
-    : { count: messages.length, last, since: first.sentAt };
+    : { count: messages.length, first, last, since: first.sentAt };
 };
 
-const lineAbove = (scroller: HTMLElement | null) => {
+type LinePlace = "above" | "visible" | "below" | "none";
+
+const linePlace = (scroller: HTMLElement | null): LinePlace => {
   const line = scroller?.querySelector("[data-new-line]");
   if (scroller === null || line === null || line === undefined) {
-    return false;
+    return "none";
   }
-  return (
-    line.getBoundingClientRect().bottom < scroller.getBoundingClientRect().top
-  );
+  const box = line.getBoundingClientRect();
+  const view = scroller.getBoundingClientRect();
+  if (box.bottom < view.top) {
+    return "above";
+  }
+  return box.top > view.bottom ? "below" : "visible";
 };
+
 const NO_PENDING: PendingEntries = new Map();
 
 export function MessageStream({
@@ -87,7 +100,7 @@ export function MessageStream({
   intro,
   items,
   older,
-  onBottomChange,
+  onCaughtUpChange,
   pending = NO_PENDING,
 }: {
   readonly conversation: Conversation;
@@ -95,28 +108,44 @@ export function MessageStream({
   readonly intro: ReactNode;
   readonly items: readonly StreamItem[];
   readonly older: OlderMessages;
-  readonly onBottomChange?: (atBottom: boolean) => void;
+  readonly onCaughtUpChange?: (caughtUp: boolean) => void;
   readonly pending?: PendingEntries;
 }) {
   const channel = channelName(conversation);
   const scroller = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
+  const [atBottom, setAtBottom] = useState(true);
   const stick = useStickToBottom({
     content,
-    onBottomChange,
+    onBottomChange: setAtBottom,
     onNearTop: hasOlder ? older.load : undefined,
     resetKey: conversation.id,
     scroller,
   });
-  const [above, setAbove] = useState(false);
+  const [place, setPlace] = useState<LinePlace>("none");
+  const [seenUnread, setSeenUnread] = useState<string | null>(null);
   const value = useMessageActions();
   const unread = unreadOf(items);
+  const firstUnreadId = unread?.first.id ?? null;
+  const unreadSeen = firstUnreadId === null || seenUnread === firstUnreadId;
+  const caughtUp = atBottom && unreadSeen;
+  const track = (element: HTMLElement | null) => {
+    const next = linePlace(element);
+    setPlace(next);
+    if (next === "visible" && firstUnreadId !== null) {
+      setSeenUnread(firstUnreadId);
+    }
+  };
+  const trackLine = useEffectEvent(() => track(scroller.current));
   useLayoutEffect(() => {
-    setAbove(unread !== null && lineAbove(scroller.current));
-  }, [unread]);
+    trackLine();
+  }, [firstUnreadId]);
+  useEffect(() => {
+    onCaughtUpChange?.(caughtUp);
+  }, [caughtUp, onCaughtUpChange]);
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
-      {unread === null || !above ? null : (
+      {unread === null || place !== "above" || unreadSeen ? null : (
         <JumpToUnread
           count={unread.count}
           onJump={() =>
@@ -138,7 +167,7 @@ export function MessageStream({
         className="flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-gutter:stable]"
         onScroll={(event) => {
           stick.onScroll();
-          setAbove(unread !== null && lineAbove(event.currentTarget));
+          track(event.currentTarget);
         }}
         ref={scroller}
       >
