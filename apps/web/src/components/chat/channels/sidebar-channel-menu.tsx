@@ -11,7 +11,11 @@ import { cn } from "@avazal/ui/lib/utils";
 import { useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { openChannelDialog } from "@/chat/channel-dialogs";
-import { ChannelMenuItem } from "@/components/chat/channels/channel-menu-item";
+import { BellOffIcon } from "@/components/chat/channels/channel-icons";
+import {
+  ChannelLinkItem,
+  ChannelMenuItem,
+} from "@/components/chat/channels/channel-menu-item";
 import {
   copyConversationLink,
   detailsOf,
@@ -45,6 +49,11 @@ export function SidebarChannelMenu({
           icon={<LinkIcon />}
           label="Copy link"
           onClick={() => copyConversationLink(conversation)}
+        />
+        <ChannelLinkItem
+          icon={<BellOffIcon />}
+          label="Mute"
+          to={conversation.id}
         />
         <DropdownMenuSeparator className={cn(MENU_SEPARATOR, "my-1")} />
         <ChannelMenuItem

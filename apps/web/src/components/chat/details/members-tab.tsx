@@ -58,7 +58,7 @@ export function MembersTab({
               }
               type="button"
             >
-              <span className="flex size-7 shrink-0 items-center justify-center rounded-sm bg-chip text-ink-secondary">
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-chip text-ink-secondary">
                 <PlusIcon />
               </span>
               <span className="font-medium text-ink text-label leading-5">

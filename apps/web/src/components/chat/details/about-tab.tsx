@@ -81,8 +81,8 @@ export function AboutTab({
         )
       )}
       {created === null ? null : (
-        <DetailRow title="Created by">
-          <DetailValue>{created}</DetailValue>
+        <DetailRow dense title="Created by">
+          <DetailValue dense>{created}</DetailValue>
         </DetailRow>
       )}
       <DetailRow
@@ -95,6 +95,7 @@ export function AboutTab({
             <CaretDownIcon className="text-ink-faint" />
           </span>
         }
+        dense
         title="Notifications"
       >
         <span className="text-2xs text-ink-subtle leading-4">

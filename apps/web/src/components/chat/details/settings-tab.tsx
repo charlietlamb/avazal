@@ -77,6 +77,13 @@ export function SettingsTab({
           <DetailValue key={line}>{line}</DetailValue>
         ))}
       </DetailRow>
+      {channel && capabilities?.huddles ? (
+        <DetailRow action={change} title="Huddles">
+          <DetailValue>
+            Members can start and join huddles in this channel
+          </DetailValue>
+        </DetailRow>
+      ) : null}
       {channel ? (
         <div className="flex flex-col pt-3 pb-4">
           {conversation.kind === "channel" ? (

@@ -17,7 +17,7 @@ export function MemberRow({
   return (
     <div className="group flex h-11 shrink-0 items-center gap-2.5 rounded-lg px-2 focus-within:bg-alpha-4 hover:bg-alpha-4">
       <ContactAvatar
-        className="rounded-sm"
+        className="rounded-md"
         email={member.externalId}
         image={member.avatarUrl}
         name={member.name}

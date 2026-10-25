@@ -13,7 +13,15 @@ import { useNavigate } from "@tanstack/react-router";
 import { openChannelDialog } from "@/chat/channel-dialogs";
 import { detailsSearch } from "@/chat/chat-view";
 import {
+  AppsIcon,
+  MoveIcon,
+  PlusIcon,
+  TemplateIcon,
+  WorkflowIcon,
+} from "@/components/chat/channels/channel-icons";
+import {
   CHANNEL_MENU_ITEM,
+  ChannelLinkItem,
   ChannelMenuItem,
 } from "@/components/chat/channels/channel-menu-item";
 import {
@@ -25,6 +33,7 @@ import {
   CopyIcon,
   DotsIcon,
   HashIcon,
+  HeadphonesIcon,
   InfoIcon,
   LeaveIcon,
   LinkIcon,
@@ -86,6 +95,37 @@ export function ConversationMenu({
           icon={<PencilIcon />}
           label="Edit settings"
           onClick={() => openDetails("settings")}
+        />
+        <DropdownMenuSeparator className={cn(MENU_SEPARATOR, "my-1")} />
+        <ChannelLinkItem
+          icon={<PlusIcon />}
+          label="Add a tab"
+          to={conversation.id}
+        />
+        <ChannelLinkItem
+          icon={<HeadphonesIcon />}
+          label="Start huddle"
+          to={conversation.id}
+        />
+        <ChannelLinkItem
+          icon={<TemplateIcon />}
+          label="Add a template"
+          to={conversation.id}
+        />
+        <ChannelLinkItem
+          icon={<WorkflowIcon />}
+          label="Add a workflow"
+          to={conversation.id}
+        />
+        <ChannelLinkItem
+          icon={<AppsIcon />}
+          label="Apps in channel"
+          to={conversation.id}
+        />
+        <ChannelLinkItem
+          icon={<MoveIcon />}
+          label="Move channel"
+          to={conversation.id}
         />
         <DropdownMenuSeparator className={cn(MENU_SEPARATOR, "my-1")} />
         {conversation.archived ? null : (

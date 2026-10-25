@@ -60,3 +60,50 @@ export function PlusIcon(props: IconProps) {
     </Glyph>
   );
 }
+
+export function TemplateIcon(props: IconProps) {
+  return (
+    <Glyph {...props}>
+      <rect height="11" rx="1.5" width="10" x="3" y="2.5" {...STROKE} />
+      <path d="M5.5 6h5M5.5 9h3" {...STROKE} />
+    </Glyph>
+  );
+}
+
+export function WorkflowIcon(props: IconProps) {
+  return (
+    <Glyph {...props}>
+      <path d="M4 3v10l9-5z" {...STROKE} />
+    </Glyph>
+  );
+}
+
+export function AppsIcon(props: IconProps) {
+  return (
+    <Glyph {...props}>
+      <rect height="4.5" rx="1" width="4.5" x="2.5" y="2.5" {...STROKE} />
+      <rect height="4.5" rx="1" width="4.5" x="9" y="2.5" {...STROKE} />
+      <rect height="4.5" rx="1" width="4.5" x="2.5" y="9" {...STROKE} />
+      <rect height="4.5" rx="1" width="4.5" x="9" y="9" {...STROKE} />
+    </Glyph>
+  );
+}
+
+export function MoveIcon(props: IconProps) {
+  return (
+    <Glyph {...props}>
+      <path d="M3 8h10M9 4l4 4-4 4" {...STROKE} />
+    </Glyph>
+  );
+}
+
+export function BellOffIcon(props: IconProps) {
+  return (
+    <Glyph {...props}>
+      <path
+        d="M4 11V7a4 4 0 0 1 8 0v4l1 1.5H3zM6.5 13.5a1.5 1.5 0 0 0 3 0M2.5 2.5l11 11"
+        {...STROKE}
+      />
+    </Glyph>
+  );
+}
