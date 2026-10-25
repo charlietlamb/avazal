@@ -1,0 +1,180 @@
+# Encryption at rest
+
+Status: plan, 2026-10-25. Nothing is in production, so every change below may break schemas and local data. Local databases are reset and resynced once at the end of phase 2.
+
+## Goal
+
+Someone who gets a copy of the database, a backup, a queue message or a bucket object must not be able to read any user content: chat messages, email, calendar entries, contacts, AI output or names. The running server can still read everything, because Slack sync, mail sync and AI need plaintext. Search stays as fast as it is today.
+
+Out of scope: end-to-end encryption (the server must read content), better-auth's own tables beyond what it already encrypts (it needs plaintext email to sign people in; OAuth tokens are already sealed with `encryptOAuthTokens`), and hiding metadata such as ids, timestamps, counts and sizes.
+
+## Standard practice this follows
+
+- **Envelope encryption.** A cloud master key (AWS KMS) wraps one data key per tenant scope. The master key never leaves KMS. Same model as AWS KMS, Google Tink and Slack Enterprise Key Management.
+- **Authenticated encryption.** AES-256-GCM with a random 96-bit nonce, and associated data (table, column, row id) so a ciphertext cannot be moved to another row.
+- **Blind indexes for search.** Keyed HMACs of normalised words stored beside the ciphertext and queried with the existing GIN index. Same pattern as AWS Database Encryption SDK beacons, CipherSweet and CipherStash. Accepted leakage: within one scope, someone with the database can tell which records share a word. They cannot recover the words.
+- **Crypto-shredding.** Destroying a scope's key makes its rows, backups and search index unreadable at once.
+
+## Key hierarchy
+
+```
+AWS KMS master key (one per environment; LocalStack KMS in dev and e2e)
+  └─ data key per scope (AES-256, stored wrapped in data_keys)
+       ├─ content key  = HKDF(data key, "content")   AES-256-GCM
+       ├─ search key   = HKDF(data key, "search")    HMAC-SHA256, truncated to 32 bits
+       └─ lookup key   = HKDF(data key, "lookup")    HMAC-SHA256, 128 bits, for exact lookups
+```
+
+Scopes match what a user can disconnect or delete, so crypto-shredding lines up with the product's promises:
+
+| Scope | Covers |
+|---|---|
+| `chat:<workspaceId>` | everything synced from one chat workspace |
+| `mail:<mailAccountId>` | one connected mailbox: messages, bodies, threads, labels, outbox, events, attachments |
+| `org:<organizationId>` | org-level data: AI settings and instructions, smart labels, contacts, calendar, scheduling |
+
+New table `data_keys (id, scope, version, wrapped_key bytea, kms_key_id, created_at, retired_at, destroyed_at)`. Each sealed value records the `data_keys.id` it was sealed with, so rotation can run row by row.
+
+Dev and e2e use LocalStack KMS, which compose already runs (`SERVICES: sqs,kms,s3`). Every environment therefore runs the real KMS code path. Unit tests use an in-memory key provider.
+
+## Ciphertext format
+
+`bytea` columns holding `version(1) | key id(16) | nonce(12) | ciphertext | tag(16)`. The associated data is `table:column:rowId`. JSON values (rich text, attachments, payloads) are serialised with their Effect Schema encoder, then sealed. Readers decode through the same Schema after opening.
+
+## Search design
+
+**Normalisation.** Unicode NFKC, lowercase, strip diacritics, split on anything that is not a letter or digit. This matches today's `to_tsvector('simple', …)`. Words longer than 32 characters are cut to 32.
+
+**Index.** For each distinct word in a record, store HMAC(search key, word). Also store each word-start of 3 to 12 characters, prefixed `p:` before hashing, for search-as-you-type. Values are de-duplicated per record and carry no positions. The column is an `int4[]` with a GIN index, about 40 to 80 values per message.
+
+**Query.**
+1. Normalise and hash the query words.
+2. Postgres returns up to 200 candidates with `search_terms @> $hashes`, narrowed by scope, conversation, author and date, newest first.
+3. The server opens the candidates and:
+   - verifies quoted phrases;
+   - drops 32-bit collisions;
+   - ranks by term frequency, recency and the viewer's own conversations;
+   - builds highlighted snippets.
+
+Pagination uses the `(sent_at, id)` keyset of the last candidate.
+
+**Exact lookups** (email addresses, sender overrides, suppressions, Slack external ids if ever sealed): a `bytea` HMAC(lookup key, normalised value) column with a btree index.
+
+**Short lists** (sidebar channels, people directory, labels): they are small per scope. The server opens and filters them in memory and keeps the opened list in the request cache. No index needed.
+
+**Cost.** One seal plus about 60 HMACs per write, roughly 0.1 ms. Opening 200 candidates adds 1 to 3 ms per search. The GIN lookup is the same work as today.
+
+**Kept from today:**
+- whole-word, prefix and phrase search;
+- `from:`, `in:`, `has:link`, `before:` and `after:` filters;
+- link search: a `has:link` marker plus a hashed domain per link;
+- Slack `search.messages` as a fallback for history not yet synced.
+
+**Not supported:** typo and substring matching. Today's search doesn't do them either.
+
+## What gets sealed
+
+Ids, foreign keys, timestamps, enums, counts, sync cursors, rate buckets and emoji names stay readable. Everything below becomes sealed `bytea`, plus a search or lookup column where noted.
+
+| Area | Columns sealed | Search / lookup |
+|---|---|---|
+| chat_messages | content, attachments, app_profile, system | `search_terms` (replaces `plain_text` and the generated `search` tsvector) |
+| chat_drafts | content | none |
+| chat_events | payload becomes ids only (message id, change kind). Readers fetch and open the row | none |
+| chat_conversations | name, topic, purpose, properties | listed in memory |
+| chat_members | name, display_name, title, email, avatar_url, pronouns, fields | email lookup; directory filtered in memory |
+| chat_usergroups | handle, name, description | in memory |
+| chat_files | name, title, url_private, thumb_url | `search_terms` on name and title |
+| chat_orgs, chat_workspaces | name, domain, icon_url | none |
+| chat_preferences | preferences | none |
+| mail_messages | from_address, to_address, cc_address, headers, subject, snippet | `search_terms` on subject, snippet and addresses; lookup on from_address |
+| mail_threads | subject, snippet | none |
+| mail_message_bodies | sealed_text, sealed_html, attachments. Moved from `SecretBox` to the keyring and the new format | none |
+| mail_outbox | message, last_error | none |
+| mail_events | payload, ids only like chat | none |
+| mail_labels | name | in memory |
+| mail_delivery_failures, mail_recipient_suppressions | recipient or address, diagnostic, reason | lookup on address |
+| ai_drafts, ai_compose_drafts | edited_body, subject, body, from_address, attachments, proposed_slots | none |
+| ai_settings | instructions | none |
+| ai_smart_labels | name, description | in memory |
+| ai_sender_overrides, ai_smart_label_overrides | sender_email | lookup |
+| contacts, contact_emails, contact_interactions, people_profiles | name, company, title, photo_url, address, display_name, emails, name_override | lookup on address; autocomplete in memory, per org |
+| calendar_events, calendars | title, attendees, organizer, meeting_link, summary | none |
+| scheduling_holds | label | none |
+| S3 attachments bucket | object bodies sealed with the mailbox content key before upload (SSE-KMS as well) | none |
+| SQS job payloads | ids only. Any payload that carries content today is changed to ids | none |
+
+Explicitly not sealed: better-auth `users`, `sessions`, `verifications`, `invitations` and `organizations`. better-auth queries these by value. A follow-up can hash session tokens.
+
+## Code shape
+
+New package `packages/crypto` (Effect), used by repositories only. Services and routes keep seeing plaintext domain types.
+
+- `KeyProvider` service: `wrap` and `unwrap` a data key. Implementations: `KmsKeyProvider` (AWS SDK v3 `@aws-sdk/client-kms`, LocalStack in dev and e2e), and `MemoryKeyProvider` for unit tests.
+- `Keyring` service:
+  - `keysFor(scope)` returns the current content, search and lookup keys, from an in-memory cache (15-minute TTL, never logged, held in `Redacted`);
+  - `keyById(id)` opens values sealed with older versions;
+  - `create`, `rotate` and `destroy` manage scopes.
+- `Cipher`: `seal(scope, aad, bytes)` and `open(aad, sealed)`. Errors are tagged (`SealError`, `OpenError`, `KeyDestroyed`).
+- `SealedColumn` helpers: Schema-aware `sealJson` and `openJson`, `sealText` and `openText`.
+- `BlindIndex`: `normalise`, `terms(text)` (words plus prefixes, hashed), `lookup(value)`, and `queryTerms(query)`, which parses quoted phrases and the `from:` and `in:` filters.
+- Log redaction: pino redact paths for every sealed field. A test asserts that log output from a seeded run has none of the canary strings.
+
+`@avazal/auth/secret-box` is deleted. Its callers move to `Cipher`.
+
+## Phases and gates
+
+Each phase ends green: `bunx ultracite check`, `bun run typecheck`, `bun run knip`, unit tests, and that phase's integration tests. Commit at the end of each phase.
+
+1. **Crypto core.**
+   - Build: `packages/crypto`, the `data_keys` migration, the KMS provider against LocalStack, the keyring cache, the cipher and the blind index.
+   - Tests:
+     - round trips;
+     - associated-data mismatch, wrong key and destroyed key all fail;
+     - nonces are unique across 1M seals;
+     - normalisation matches Postgres `simple` on a fixture corpus;
+     - prefix terms;
+     - query parsing.
+   - Benchmark: seal and open throughput, HMAC throughput.
+2. **Schema.**
+   - One breaking migration turns every column in the table above into sealed `bytea` and adds the `search_terms int4[]` (GIN) and `*_lookup bytea` (btree) columns.
+   - Drop `chat_messages.plain_text`, the generated `search` column and `chat_messages_search_idx`.
+   - Reset local databases with `bun run db:reset` and resync.
+3. **Chat.**
+   - Every chat repository seals on write and opens on read:
+     - messages, drafts, conversations, members, usergroups, files, orgs, workspaces, preferences;
+     - `apply-messages`, `directory`, `surfaces`, `search`.
+   - `chat_events` becomes ids only, and the SSE feed opens rows per batch.
+   - Search is rewritten on candidates plus app-side ranking.
+   - Sidebar and directory filtering move to memory.
+4. **Mail.**
+   - Messages, threads, bodies (off `SecretBox`), outbox, events, labels, failures and suppressions.
+   - The attachments bucket stores sealed objects.
+   - Job payloads move to ids.
+5. **AI, contacts, calendar, scheduling.**
+   - AI drafts, compose drafts, settings, smart labels and overrides.
+   - Contacts autocomplete in memory with address lookup.
+   - Calendar events and calendars; scheduling holds.
+6. **Key lifecycle.**
+   - Disconnecting a chat workspace or removing a mailbox destroys its scope key at once. The existing 14-day deletion becomes clean-up.
+   - Org deletion destroys every scope under it.
+   - A rotation job re-seals rows and re-hashes search terms in batches under the jobs queue, resumable by `data_keys.id`.
+   - Settings explains it in plain words: "Your messages are encrypted with a key only Avazal's servers can use. Disconnecting deletes the key."
+7. **Infrastructure.**
+   - A KMS key per environment, with an IAM policy limited to Encrypt, Decrypt and GenerateDataKey for the server role.
+   - Key ARN in Infisical as `DATA_KMS_KEY_ID`.
+   - S3 buckets with SSE-KMS and SQS queues with SSE.
+   - Runbook for key loss and restore. A wrapped key is useless without KMS, so KMS key deletion protection is required.
+8. **Verification.**
+   - **Canary scan.** An integration test (and an e2e step) seeds chat, mail, AI, contacts and calendar data containing unique canary words. It runs a sync and a send, then dumps the database with `pg_dump --data-only`, every bucket object and every queue message. It fails if any canary appears outside an allow-list. The allow-list should end up empty apart from better-auth's own tables.
+   - **Search parity.** Over a 5k-message fixture corpus, blind-index search returns the same result set as plain `to_tsvector('simple')` search for 200 generated queries: words, prefixes, phrases and filters.
+   - **Performance.** On 200k messages, search p95 is no more than today's p95 plus 5 ms. Sync write throughput is within 10% of today.
+   - **Full suites.** Desktop e2e, chat web e2e and the full web e2e, compared against the same baseline used on 2026-10-25.
+   - **Live sandbox Slack** (avazal.slack.com): connect, backfill, send, receive, search, then disconnect and confirm the scope key is destroyed and its rows are unreadable.
+
+## Risks
+
+- **Losing the KMS key loses all data.** Mitigation: deletion protection, a multi-region key, and a restore drill in the runbook.
+- **Common-word queries match many rows.** Candidates are capped at 200, newest first. Same behaviour as Slack.
+- **Opening rows on every read costs CPU.** About 1 to 5 µs per value with AES-GCM; benchmarked in phase 1, with batching in repositories.
+- **Breaking reset of local data.** Accepted; nothing is in production.
