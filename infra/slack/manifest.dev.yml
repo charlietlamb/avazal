@@ -79,6 +79,8 @@ settings:
       - channel_archive
       - channel_unarchive
       - channel_deleted
+      - channel_history_changed
+      - channel_id_changed
       - channel_left
       - channel_shared
       - channel_unshared
@@ -88,14 +90,20 @@ settings:
       - group_left
       - group_open
       - group_close
+      - group_deleted
+      - group_history_changed
       - im_created
       - im_open
       - im_close
+      - im_history_changed
       - member_joined_channel
       - member_left_channel
       - file_shared
       - file_change
       - file_deleted
+      - file_public
+      - file_created
+      - file_unshared
       - user_change
       - team_join
       - team_rename
@@ -107,7 +115,9 @@ settings:
       - subteam_self_added
       - subteam_self_removed
       - user_status_changed
+      - user_profile_changed
       - user_huddle_changed
+      - dnd_updated
       - dnd_updated_user
     bot_events:
       - app_uninstalled
