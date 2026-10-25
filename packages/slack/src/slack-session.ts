@@ -23,6 +23,11 @@ import {
   systemMemberChanges,
 } from "./mapping/member";
 import {
+  olderThan,
+  recentQuery,
+  searchGlimpse,
+} from "./mapping/search-glimpse";
+import {
   type AuthTest,
   ConversationInfo,
   ConversationOpen,
@@ -33,6 +38,7 @@ import {
   MessagePage,
   Permalink,
   PresenceInfo,
+  SearchPage,
   UserInfo,
   UsersList,
 } from "./schemas/responses";
@@ -226,6 +232,30 @@ export const makeSession = (
               ? Option.fromNullable(result.messages.at(-1)?.ts)
               : Option.none()
           )
+      ),
+    recentMessages: (request) =>
+      Effect.map(
+        read(
+          "search.messages",
+          {
+            query: recentQuery(request),
+            sort: "timestamp",
+            sort_dir: "desc",
+            count: request.count,
+            page: request.page,
+          },
+          SearchPage
+        ),
+        ({ result }) => {
+          const glimpses = result.messages.matches
+            .flatMap((raw) => searchGlimpse(raw) ?? [])
+            .filter(olderThan(request.before));
+          return {
+            changes: glimpses.flatMap((glimpse) => glimpse.changes),
+            matches: glimpses.map((glimpse) => glimpse.match),
+            pages: result.messages.paging?.pages ?? 1,
+          };
+        }
       ),
     replies: (conversationId, rootId) =>
       Effect.map(

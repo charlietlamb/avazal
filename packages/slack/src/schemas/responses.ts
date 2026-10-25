@@ -152,6 +152,20 @@ export const Usergroups = Schema.Struct({
   ),
 });
 
+export const SearchPage = Schema.Struct({
+  messages: Schema.Struct({
+    matches: Schema.optionalWith(Schema.Array(Schema.Unknown), {
+      default: () => [],
+    }),
+    paging: Schema.optional(
+      Schema.Struct({
+        page: Schema.optional(Schema.Number),
+        pages: Schema.optional(Schema.Number),
+      })
+    ),
+  }),
+});
+
 export const SearchMessages = Schema.Struct({
   messages: Schema.Struct({
     total: Schema.optionalWith(Schema.Number, { default: () => 0 }),

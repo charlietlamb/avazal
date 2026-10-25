@@ -144,6 +144,26 @@ export interface SearchMatches {
   readonly total: number;
 }
 
+export interface RecentRequest {
+  readonly before: Date | null;
+  readonly count: number;
+  readonly excluding: readonly ExternalId[];
+  readonly page: number;
+  readonly within: readonly ExternalId[];
+}
+
+export interface RecentMatch {
+  readonly conversationId: ExternalId;
+  readonly messageId: ExternalId;
+  readonly sentAt: Date;
+}
+
+export interface RecentPage {
+  readonly changes: readonly ChatChange[];
+  readonly matches: readonly RecentMatch[];
+  readonly pages: number;
+}
+
 export interface MemberStatusRequest {
   readonly emoji: string | null;
   readonly expiresAt: Date | null;
@@ -288,6 +308,7 @@ export interface ChatSession {
     messageId: ExternalId,
     emoji: string
   ) => Write<void>;
+  readonly recentMessages: (request: RecentRequest) => Read<RecentPage>;
   readonly remove: (
     conversationId: ExternalId,
     messageId: ExternalId

@@ -1,0 +1,4868 @@
+{
+  "ok": true,
+  "query": "*",
+  "messages": {
+    "total": 81,
+    "pagination": {
+      "total_count": 81,
+      "page": 1,
+      "per_page": 100,
+      "page_count": 1,
+      "first": 1,
+      "last": 84
+    },
+    "paging": {
+      "count": 100,
+      "total": 81,
+      "page": 1,
+      "pages": 1
+    },
+    "matches": [
+      {
+        "db_message": {},
+        "iid": "dfea33a1-305b-4b4f-83b0-ecac23f331fc",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBU6UPZS8",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "new-channel",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBNGCUAKY",
+        "username": "charlie",
+        "ts": "1792947870.660119",
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "a8bcU",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "hi"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "hi",
+        "permalink": "https://avazal.slack.com/archives/C0CBU6UPZS8/p1792947870660119",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "3cf51703-a75e-47a6-a010-08fbdbdf3656",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBU6N0XKK",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "parity",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBNGCUAKY",
+        "username": "charlie",
+        "ts": "1792928274.243529",
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "oL+he",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "flicker probe 3"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "flicker probe 3",
+        "permalink": "https://avazal.slack.com/archives/C0CBU6N0XKK/p1792928274243529",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "3fdc5a52-31a5-454c-aa7a-41252eb925de",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBU6N0XKK",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "parity",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBNGCUAKY",
+        "username": "charlie",
+        "ts": "1792928269.280529",
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "gKWwF",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "flicker probe 2"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "flicker probe 2",
+        "permalink": "https://avazal.slack.com/archives/C0CBU6N0XKK/p1792928269280529",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "12481b9d-3672-4d19-9c1b-61953cca8f8b",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBU6N0XKK",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "parity",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBNGCUAKY",
+        "username": "charlie",
+        "ts": "1792928081.320099",
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "qEO8I",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "flicker probe 1"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "flicker probe 1",
+        "permalink": "https://avazal.slack.com/archives/C0CBU6N0XKK/p1792928081320099",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "46106bfe-aa08-47cc-b9a2-1c905a88b8f1",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBQDNEGDU",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": true,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": true,
+          "is_archived": false,
+          "name": "mpdm-charlie--charlielambdev--charlielambdev_tester-1",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBNGCUAKY",
+        "username": "charlie",
+        "ts": "1792928020.119869",
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "w1IxR",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "yui]]"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "yui]]",
+        "permalink": "https://avazal.slack.com/archives/C0CBQDNEGDU/p1792928020119869",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "dd987cbe-0388-4cf1-8a79-e1675e6165bf",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBQDNEGDU",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": true,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": true,
+          "is_archived": false,
+          "name": "mpdm-charlie--charlielambdev--charlielambdev_tester-1",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBNGCUAKY",
+        "username": "charlie",
+        "ts": "1792928016.106649",
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "G+ntM",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "yo"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "yo",
+        "permalink": "https://avazal.slack.com/archives/C0CBQDNEGDU/p1792928016106649",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "b6772e5c-0cf0-490b-b39c-0c874f450d89",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBQDNEGDU",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": true,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": true,
+          "is_archived": false,
+          "name": "mpdm-charlie--charlielambdev--charlielambdev_tester-1",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBNGCUAKY",
+        "username": "charlie",
+        "ts": "1792928012.099669",
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "G+ntM",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "yo"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "yo",
+        "permalink": "https://avazal.slack.com/archives/C0CBQDNEGDU/p1792928012099669",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "59758b5a-bb5b-4cd5-a828-8c8e3d694413",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBU6N0XKK",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "parity",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBQCDCYVC",
+        "username": "avazal dev",
+        "ts": "1792927628.877959",
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "thV",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "live parity 1132"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "live parity 1132",
+        "permalink": "https://avazal.slack.com/archives/C0CBU6N0XKK/p1792927628877959",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "777bb4bd-d04f-4c65-9b3f-e31be33a1dbd",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBU6N0XKK",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "parity",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBQCDCYVC",
+        "username": "avazal dev",
+        "ts": "1792927538.339229",
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "/w9zj",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "inbound parity 1130 from sandbox bot"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "inbound parity 1130 from sandbox bot",
+        "permalink": "https://avazal.slack.com/archives/C0CBU6N0XKK/p1792927538339229",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "dba3f08c-494a-49a6-9bd1-a1257af14cd5",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBU6N0XKK",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "parity",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBNGCUAKY",
+        "username": "charlie",
+        "ts": "1792927529.729499",
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "fTDqa",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "parity 1130 local main db send"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "parity 1130 local main db send",
+        "permalink": "https://avazal.slack.com/archives/C0CBU6N0XKK/p1792927529729499"
+      },
+      {
+        "db_message": {},
+        "iid": "2e2582b2-6ea2-4bc8-be4c-1dad18b8c0a2",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBU6N0XKK",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "parity",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBQCDCYVC",
+        "username": "avazal dev",
+        "ts": "1792920567.864179",
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "7QQUH",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "inbound smoke 0930 from sandbox bot"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "inbound smoke 0930 from sandbox bot",
+        "permalink": "https://avazal.slack.com/archives/C0CBU6N0XKK/p1792920567864179",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "fb007614-80da-42e1-a402-ecbe962b3d36",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBU6N0XKK",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "parity",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBNGCUAKY",
+        "username": "charlie",
+        "ts": "1792920559.065179",
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "qIuiR",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "smoke 0930 after rail + title strip"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "smoke 0930 after rail + title strip",
+        "permalink": "https://avazal.slack.com/archives/C0CBU6N0XKK/p1792920559065179",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "4813dc35-7d01-42c7-9b99-f87ff1c00f55",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBQDNEGDU",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": true,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": true,
+          "is_archived": false,
+          "name": "mpdm-charlie--charlielambdev--charlielambdev_tester-1",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBNGCUAKY",
+        "username": "charlie",
+        "ts": "1792908229.891699",
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "4b4gp",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "hv1 group dm"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "hv1 group dm",
+        "permalink": "https://avazal.slack.com/archives/C0CBQDNEGDU/p1792908229891699",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "c7ffbb30-f9c0-4f1e-ac4b-719c1e729982",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "D0CCLNWHM5W",
+          "is_channel": false,
+          "is_group": false,
+          "is_im": true,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": true,
+          "is_archived": false,
+          "name": "U0CBM391DGD",
+          "user": "U0CBM391DGD"
+        },
+        "type": "im",
+        "user": "U0CBNGCUAKY",
+        "username": "charlie",
+        "ts": "1792908196.542519",
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "2DqFW",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "hv1 new dm"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "hv1 new dm",
+        "permalink": "https://avazal.slack.com/archives/D0CCLNWHM5W/p1792908196542519",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "a2633b62-b668-4842-8166-a320cf681d6b",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBY0T3YBU",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": true,
+          "name": "hv1-renamed",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBNGCUAKY",
+        "username": "charlie",
+        "ts": "1792907984.704329",
+        "text": "archived the channel",
+        "permalink": "https://avazal.slack.com/archives/C0CBY0T3YBU/p1792907984704329",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "2096276d-305b-4e64-a8b9-67ae4dc5b947",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBY0T3YBU",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": true,
+          "name": "hv1-renamed",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBNGCUAKY",
+        "username": "charlie",
+        "ts": "1792907803.892529",
+        "text": "set the channel topic: hv1 topic",
+        "permalink": "https://avazal.slack.com/archives/C0CBY0T3YBU/p1792907803892529",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "626212bd-a33a-4758-90ba-2ac74c645331",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBY0T3YBU",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": true,
+          "name": "hv1-renamed",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBNGCUAKY",
+        "username": "charlie",
+        "ts": "1792907779.634209",
+        "text": "set the channel topic: hv1 topic two",
+        "permalink": "https://avazal.slack.com/archives/C0CBY0T3YBU/p1792907779634209",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "5b257250-6c41-4bb1-b95f-de9b779a8559",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBY0T3YBU",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": true,
+          "name": "hv1-renamed",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBNGCUAKY",
+        "username": "charlie",
+        "ts": "1792907660.895599",
+        "text": "has renamed the channel from ‘hv1-throwaway’ to ‘hv1-renamed’",
+        "permalink": "https://avazal.slack.com/archives/C0CBY0T3YBU/p1792907660895599",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "b2a41c9f-c341-462a-a272-66617a0a7f27",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBY0T3YBU",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": true,
+          "name": "hv1-renamed",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBNGCUAKY",
+        "username": "charlie",
+        "ts": "1792907647.519819",
+        "text": "set the channel description: hv1 description",
+        "permalink": "https://avazal.slack.com/archives/C0CBY0T3YBU/p1792907647519819",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "45370edf-4f4f-41ac-9e55-a962c5ca494d",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBY0T3YBU",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": true,
+          "name": "hv1-renamed",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBNGCUAKY",
+        "username": "charlie",
+        "ts": "1792907633.774869",
+        "text": "set the channel topic: hv1 topic",
+        "permalink": "https://avazal.slack.com/archives/C0CBY0T3YBU/p1792907633774869",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "3aa4a721-c34a-41e8-88ec-06c8dcc56997",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBU6N0XKK",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "parity",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBNGCUAKY",
+        "username": "charlie",
+        "ts": "1792907347.643119",
+        "files": [
+          {
+            "id": "F0CBRUMHULB",
+            "created": 1792907346,
+            "timestamp": 1792907346,
+            "mimetype": "text/plain",
+            "filetype": "text",
+            "pretty_type": "Plain text",
+            "user": "U0CBNGCUAKY",
+            "user_team": "T0CB9435L4X",
+            "editable": true,
+            "size": 16,
+            "mode": "snippet",
+            "is_external": false,
+            "external_type": "",
+            "is_public": true,
+            "public_url_shared": false,
+            "display_as_bot": false,
+            "username": "",
+            "name": "hv1-snippet.txt",
+            "title": "hv1-snippet.txt",
+            "is_modified_by_ai": false,
+            "url_private": "https://files.slack.com/files-pri/T0CB9435L4X-F0CBRUMHULB/hv1-snippet.txt",
+            "url_private_download": "https://files.slack.com/files-pri/T0CB9435L4X-F0CBRUMHULB/download/hv1-snippet.txt",
+            "permalink": "https://avazal.slack.com/files/U0CBNGCUAKY/F0CBRUMHULB/hv1-snippet.txt",
+            "permalink_public": "https://slack-files.com/T0CB9435L4X-F0CBRUMHULB-94553ff4ce",
+            "edit_link": "https://avazal.slack.com/files/U0CBNGCUAKY/F0CBRUMHULB/hv1-snippet.txt/edit",
+            "preview": "hv1 snippet body",
+            "preview_highlight": "<div class=\"CodeMirror cm-s-default CodeMirrorServer\">\n<div class=\"CodeMirror-code\">\n<div><pre>hv1 snippet body</pre></div>\n</div>\n</div>\n",
+            "lines": 1,
+            "lines_more": 0,
+            "preview_is_truncated": false,
+            "is_starred": false,
+            "skipped_shares": true,
+            "has_rich_preview": false,
+            "file_access": "visible"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "sctE5",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "hv1 snippet check"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "hv1 snippet check",
+        "permalink": "https://avazal.slack.com/archives/C0CBU6N0XKK/p1792907347643119",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "f152af25-edcf-4172-88ec-5a1a578361f8",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBU6N0XKK",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "parity",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBNGCUAKY",
+        "username": "charlie",
+        "ts": "1792907300.207929",
+        "files": [
+          {
+            "id": "F0CBY0GRUM8",
+            "created": 1792907285,
+            "timestamp": 1792907285,
+            "mimetype": "text/plain",
+            "filetype": "text",
+            "pretty_type": "Plain text",
+            "user": "U0CBNGCUAKY",
+            "user_team": "T0CB9435L4X",
+            "editable": true,
+            "size": 17,
+            "mode": "snippet",
+            "is_external": false,
+            "external_type": "",
+            "is_public": true,
+            "public_url_shared": false,
+            "display_as_bot": false,
+            "username": "",
+            "name": "hv1-upload.txt",
+            "title": "hv1-upload.txt",
+            "is_modified_by_ai": false,
+            "url_private": "https://files.slack.com/files-pri/T0CB9435L4X-F0CBY0GRUM8/hv1-upload.txt",
+            "url_private_download": "https://files.slack.com/files-pri/T0CB9435L4X-F0CBY0GRUM8/download/hv1-upload.txt",
+            "permalink": "https://avazal.slack.com/files/U0CBNGCUAKY/F0CBY0GRUM8/hv1-upload.txt",
+            "permalink_public": "https://slack-files.com/T0CB9435L4X-F0CBY0GRUM8-e4afea628f",
+            "edit_link": "https://avazal.slack.com/files/U0CBNGCUAKY/F0CBY0GRUM8/hv1-upload.txt/edit",
+            "preview": "hv1 upload check\n",
+            "preview_highlight": "<div class=\"CodeMirror cm-s-default CodeMirrorServer\">\n<div class=\"CodeMirror-code\">\n<div><pre>hv1 upload check</pre></div>\n<div><pre></pre></div>\n</div>\n</div>\n",
+            "lines": 2,
+            "lines_more": 0,
+            "preview_is_truncated": false,
+            "is_starred": false,
+            "skipped_shares": true,
+            "has_rich_preview": false,
+            "file_access": "visible"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "qk5RW",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "hv1 file upload"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "hv1 file upload",
+        "permalink": "https://avazal.slack.com/archives/C0CBU6N0XKK/p1792907300207929",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "4f775d9a-ae83-494c-a333-9428be3a6bd9",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBZASTGE8",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "billing-approvals",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBNGCUAKY",
+        "username": "charlie",
+        "ts": "1792907256.351979",
+        "attachments": [
+          {
+            "fallback": "[October 24th, 2026 10:28 PM] charlie: hv1 mention <@U0CBM391DGD>  edited",
+            "from_url": "https://avazal.slack.com/archives/C0CBU6N0XKK/p1792906113957869",
+            "blocks": [
+              {
+                "type": "rich_text",
+                "block_id": "GGnzn",
+                "elements": [
+                  {
+                    "type": "rich_text_section",
+                    "elements": [
+                      {
+                        "type": "text",
+                        "text": "hv1 mention "
+                      },
+                      {
+                        "type": "user",
+                        "user_id": "U0CBM391DGD"
+                      },
+                      {
+                        "type": "text",
+                        "text": "  edited"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "author_id": "U0CBNGCUAKY",
+            "author_subname": "charlie",
+            "is_msg_unfurl": true,
+            "ts": "1792906113.957869",
+            "channel_id": "C0CBU6N0XKK",
+            "channel_team": "T0CB9435L4X",
+            "text": "hv1 mention <@U0CBM391DGD>  edited",
+            "author_name": "Avazal Dev",
+            "author_icon": "https://a.slack-edge.com/80588/img/plugins/app/bot_48.png",
+            "author_link": "https://avazal.slack.com/services/B0CBU883WQZ",
+            "mrkdwn_in": ["text"],
+            "id": 1,
+            "original_url": "https://avazal.slack.com/archives/C0CBU6N0XKK/p1792906113957869",
+            "footer": "Slack conversation"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "vgkV8",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "hv1 forward check"
+                  }
+                ]
+              },
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "link",
+                    "url": "https://avazal.slack.com/archives/C0CBU6N0XKK/p1792906113957869"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "hv1 forward check\n<https://avazal.slack.com/archives/C0CBU6N0XKK/p1792906113957869>",
+        "permalink": "https://avazal.slack.com/archives/C0CBZASTGE8/p1792907256351979",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "5cffcca3-7388-42b2-a760-351c7bd4bcf7",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBU6N0XKK",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "parity",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBNGCUAKY",
+        "username": "charlie",
+        "ts": "1792906113.957869",
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "GGnzn",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "hv1 mention "
+                  },
+                  {
+                    "type": "user",
+                    "user_id": "U0CBM391DGD"
+                  },
+                  {
+                    "type": "text",
+                    "text": "  edited"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "hv1 mention <@U0CBM391DGD>  edited",
+        "permalink": "https://avazal.slack.com/archives/C0CBU6N0XKK/p1792906113957869",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "5977eaf3-b44f-4d7d-9375-dddfd1fcb27c",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBU6N0XKK",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "parity",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBNGCUAKY",
+        "username": "charlie",
+        "ts": "1792905897.010429",
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "YLEjQ",
+            "elements": [
+              {
+                "type": "rich_text_preformatted",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "const hv1 = true"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "```const hv1 = true```",
+        "permalink": "https://avazal.slack.com/archives/C0CBU6N0XKK/p1792905897010429",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "f8d8c88d-10b1-44f2-a876-826cf9669255",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBU6N0XKK",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "parity",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBNGCUAKY",
+        "username": "charlie",
+        "ts": "1792905873.747449",
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "oJkEw",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "hv1 bold",
+                    "style": {
+                      "bold": true
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "text": " "
+                  },
+                  {
+                    "type": "text",
+                    "text": "italic\n",
+                    "style": {
+                      "italic": true
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "rich_text_list",
+                "style": "bullet",
+                "indent": 0,
+                "elements": [
+                  {
+                    "type": "rich_text_section",
+                    "elements": [
+                      {
+                        "type": "text",
+                        "text": "item one"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "hv1 bold italic\n• item one",
+        "permalink": "https://avazal.slack.com/archives/C0CBU6N0XKK/p1792905873747449",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "fe48ae72-b99c-4fba-9683-863513bce2ca",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBU6N0XKK",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "parity",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBNGCUAKY",
+        "username": "charlie",
+        "ts": "1792905682.776819",
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "JLNuf",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "hv1 reply after queue fix"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "hv1 reply after queue fix",
+        "permalink": "https://avazal.slack.com/archives/C0CBU6N0XKK/p1792905682776819?thread_ts=1792905445.196839",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "4180065e-0dfb-412a-a0f3-6323b443d3ec",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBU6N0XKK",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "parity",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBNGCUAKY",
+        "username": "charlie",
+        "ts": "1792905499.676999",
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "cUNLy",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "hv1 also to channel"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "hv1 also to channel",
+        "permalink": "https://avazal.slack.com/archives/C0CBU6N0XKK/p1792905499676999?thread_ts=1792905445.196839",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "9d69e018-2890-4024-9efb-abd840858a36",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBU6N0XKK",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "parity",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBNGCUAKY",
+        "username": "charlie",
+        "ts": "1792905488.423259",
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "9fXzu",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "hv1 thread reply"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "hv1 thread reply",
+        "permalink": "https://avazal.slack.com/archives/C0CBU6N0XKK/p1792905488423259?thread_ts=1792905445.196839",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "2abe45db-8fb9-472b-99e9-0012d9901f37",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBU6N0XKK",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "parity",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBNGCUAKY",
+        "username": "charlie",
+        "ts": "1792905445.196839",
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "YgK85",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "hv1 send check"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "hv1 send check",
+        "permalink": "https://avazal.slack.com/archives/C0CBU6N0XKK/p1792905445196839?thread_ts=1792905445.196839",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "737a2dc7-f98d-4a16-9a1f-4899bb19159c",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBU6N0XKK",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "parity",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBQCDCYVC",
+        "username": "avazal dev",
+        "ts": "1792903010.099109",
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "wE2",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "user",
+                    "user_id": "U0CBNGCUAKY"
+                  },
+                  {
+                    "type": "text",
+                    "text": " click me mvnc5g4l"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "<@U0CBNGCUAKY> click me mvnc5g4l",
+        "permalink": "https://avazal.slack.com/archives/C0CBU6N0XKK/p1792903010099109",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "e68812ae-e303-4310-811b-80ef7cd76f9f",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBU6N0XKK",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "parity",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBQCDCYVC",
+        "username": "avazal dev",
+        "ts": "1792902923.363449",
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "EaiW",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "user",
+                    "user_id": "U0CBNGCUAKY"
+                  },
+                  {
+                    "type": "text",
+                    "text": " desktop notify mvnc3mdn"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "<@U0CBNGCUAKY> desktop notify mvnc3mdn",
+        "permalink": "https://avazal.slack.com/archives/C0CBU6N0XKK/p1792902923363449",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "d14110a5-1aa3-4b82-ac75-6b9f5ce0f5ee",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBU6N0XKK",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "parity",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBQCDCYVC",
+        "username": "avazal dev",
+        "ts": "1792902920.218219",
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "FnC",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "bot live mvnc3mdn"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "bot live mvnc3mdn",
+        "permalink": "https://avazal.slack.com/archives/C0CBU6N0XKK/p1792902920218219",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "15b76047-4bc1-49d7-81c4-8cf7f8d7dc8b",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBU6N0XKK",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "parity",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBNGCUAKY",
+        "username": "charlie",
+        "ts": "1792902916.362589",
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "x18Ta",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "desktop send mvnc3mdn"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "desktop send mvnc3mdn",
+        "permalink": "https://avazal.slack.com/archives/C0CBU6N0XKK/p1792902916362589",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "e36b0c4e-47e8-4d5e-8f1e-fe6d7d08de5e",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBU6N0XKK",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "parity",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBQCDCYVC",
+        "username": "avazal dev",
+        "ts": "1792902875.509819",
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "4f+W",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "user",
+                    "user_id": "U0CBNGCUAKY"
+                  },
+                  {
+                    "type": "text",
+                    "text": " desktop notify mvnc2k7v"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "<@U0CBNGCUAKY> desktop notify mvnc2k7v",
+        "permalink": "https://avazal.slack.com/archives/C0CBU6N0XKK/p1792902875509819",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "6f078583-5853-477b-b646-f6c6681e8f0e",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBU6N0XKK",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "parity",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBQCDCYVC",
+        "username": "avazal dev",
+        "ts": "1792902870.643909",
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "2mh",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "bot live mvnc2k7v"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "bot live mvnc2k7v",
+        "permalink": "https://avazal.slack.com/archives/C0CBU6N0XKK/p1792902870643909",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "1ae37bac-21ea-42b0-a432-09c8a50b95bf",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBU6N0XKK",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "parity",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBNGCUAKY",
+        "username": "charlie",
+        "ts": "1792902867.353319",
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "XxmEG",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "desktop send mvnc2k7v"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "desktop send mvnc2k7v",
+        "permalink": "https://avazal.slack.com/archives/C0CBU6N0XKK/p1792902867353319",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "d0b2a115-042a-4242-ab7e-6b98459e9d89",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBU6N0XKK",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "parity",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBNGCUAKY",
+        "username": "charlie",
+        "ts": "1792901160.843769",
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "RxtVO",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "step 12 scheduled send check"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "step 12 scheduled send check",
+        "permalink": "https://avazal.slack.com/archives/C0CBU6N0XKK/p1792901160843769",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "0fc0318d-b2d2-41bd-aba1-c8918b720633",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBU6N0XKK",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "parity",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBNGCUAKY",
+        "username": "charlie",
+        "ts": "1792900601.101979",
+        "files": [
+          {
+            "id": "F0CBZPWPTL1",
+            "created": 1792900587,
+            "timestamp": 1792900587,
+            "mimetype": "image/png",
+            "filetype": "png",
+            "pretty_type": "PNG",
+            "user": "U0CBNGCUAKY",
+            "user_team": "T0CB9435L4X",
+            "editable": false,
+            "size": 71107,
+            "mode": "hosted",
+            "is_external": false,
+            "external_type": "",
+            "is_public": true,
+            "public_url_shared": false,
+            "display_as_bot": false,
+            "username": "",
+            "name": "step12-proxy-check.png",
+            "title": "step12-proxy-check.png",
+            "is_modified_by_ai": false,
+            "url_private": "https://files.slack.com/files-pri/T0CB9435L4X-F0CBZPWPTL1/step12-proxy-check.png",
+            "url_private_download": "https://files.slack.com/files-pri/T0CB9435L4X-F0CBZPWPTL1/download/step12-proxy-check.png",
+            "media_display_type": "unknown",
+            "thumb_64": "https://files.slack.com/files-tmb/T0CB9435L4X-F0CBZPWPTL1-8132a6d031/step12-proxy-check_64.png",
+            "thumb_80": "https://files.slack.com/files-tmb/T0CB9435L4X-F0CBZPWPTL1-8132a6d031/step12-proxy-check_80.png",
+            "thumb_360": "https://files.slack.com/files-tmb/T0CB9435L4X-F0CBZPWPTL1-8132a6d031/step12-proxy-check_360.png",
+            "thumb_360_w": 240,
+            "thumb_360_h": 140,
+            "thumb_160": "https://files.slack.com/files-tmb/T0CB9435L4X-F0CBZPWPTL1-8132a6d031/step12-proxy-check_160.png",
+            "original_w": 240,
+            "original_h": 140,
+            "thumb_tiny": "AwAcADCmFpwWpQtOC11ORnGREFpwWpAtOC1LkbRkRhacFqQLTgtS5G0ZDAtOC1IAKUCobPLjIYFpwWngCnACpbNoyGBacFp4FOAFS2bRkf/Z",
+            "permalink": "https://avazal.slack.com/files/U0CBNGCUAKY/F0CBZPWPTL1/step12-proxy-check.png",
+            "permalink_public": "https://slack-files.com/T0CB9435L4X-F0CBZPWPTL1-7034e50599",
+            "is_starred": false,
+            "skipped_shares": true,
+            "has_rich_preview": false,
+            "file_access": "visible"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "AmMK1",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "step 12 proxy image check"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "step 12 proxy image check",
+        "permalink": "https://avazal.slack.com/archives/C0CBU6N0XKK/p1792900601101979",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "25d68483-6e08-4d05-8de9-ba3a60c2dc58",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBU6N0XKK",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "parity",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBQCDCYVC",
+        "username": "avazal dev",
+        "ts": "1792900229.574919",
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "PwGDX",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "live check (edited)"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "live check (edited)",
+        "permalink": "https://avazal.slack.com/archives/C0CBU6N0XKK/p1792900229574919",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "41e95d55-b976-471f-99b1-9be93d09d7b0",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBU6N0XKK",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "parity",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBQCDCYVC",
+        "username": "avazal dev",
+        "ts": "1792900220.499529",
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "sQE",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "latency probe 1792900220306"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "latency probe 1792900220306",
+        "permalink": "https://avazal.slack.com/archives/C0CBU6N0XKK/p1792900220499529",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "1c065da4-832d-44e5-bde2-1e129ee111d4",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBU6N0XKK",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "parity",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBQCDCYVC",
+        "username": "avazal dev",
+        "ts": "1792900091.774949",
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "XyjEk",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "latency probe 1792900091485"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "latency probe 1792900091485",
+        "permalink": "https://avazal.slack.com/archives/C0CBU6N0XKK/p1792900091774949",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "ee826bd1-f008-4b15-a89a-8e2d482d7f9f",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBU6N0XKK",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "parity",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBQCDCYVC",
+        "username": "avazal dev",
+        "ts": "1792900087.048699",
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "HPJND",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "latency probe 1792900086708"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "latency probe 1792900086708",
+        "permalink": "https://avazal.slack.com/archives/C0CBU6N0XKK/p1792900087048699",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "6a61a6ed-7868-4647-be58-7fb9fd48c21e",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBU6N0XKK",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "parity",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBQCDCYVC",
+        "username": "avazal dev",
+        "ts": "1792900081.849169",
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "y6l",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "latency probe 1792900081567"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "latency probe 1792900081567",
+        "permalink": "https://avazal.slack.com/archives/C0CBU6N0XKK/p1792900081849169",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "445d24d7-043d-493a-b879-e265ede78737",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBU6N0XKK",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "parity",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBQCDCYVC",
+        "username": "avazal dev",
+        "ts": "1792900060.775119",
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "KhHg",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "latency probe 1792900060479"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "latency probe 1792900060479",
+        "permalink": "https://avazal.slack.com/archives/C0CBU6N0XKK/p1792900060775119",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "9d186bbe-ce6f-44bd-9e7b-704a79fb3564",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBU6N0XKK",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "parity",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBQCDCYVC",
+        "username": "avazal dev",
+        "ts": "1792900052.065989",
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "gy/",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "latency probe 1792900051775"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "latency probe 1792900051775",
+        "permalink": "https://avazal.slack.com/archives/C0CBU6N0XKK/p1792900052065989",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "9b5335b3-7d25-416c-a662-8d32a31dbc89",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBU6N0XKK",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "parity",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBQCDCYVC",
+        "username": "avazal dev",
+        "ts": "1792899983.270949",
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "fPa",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "latency probe 1792899982995"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "latency probe 1792899982995",
+        "permalink": "https://avazal.slack.com/archives/C0CBU6N0XKK/p1792899983270949",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "6fffaca0-51b0-40bb-a9a1-b8d62b2f1210",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBU6N0XKK",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "parity",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBQCDCYVC",
+        "username": "avazal dev",
+        "ts": "1792899929.655179",
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "9a87P",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "latency probe 1792899929370"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "latency probe 1792899929370",
+        "permalink": "https://avazal.slack.com/archives/C0CBU6N0XKK/p1792899929655179",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "9a17e855-e6d6-49bf-bb9e-4152e18b9009",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBU6N0XKK",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "parity",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBQCDCYVC",
+        "username": "avazal dev",
+        "ts": "1792899806.984239",
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "OAjUW",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "latency probe 1792899806676"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "latency probe 1792899806676",
+        "permalink": "https://avazal.slack.com/archives/C0CBU6N0XKK/p1792899806984239",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "43fe1e5f-c4ae-4622-a7d6-e6aff22a4c70",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBU6N0XKK",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "parity",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBQCDCYVC",
+        "username": "avazal dev",
+        "ts": "1792899794.245809",
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "3IUBJ",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "latency probe 1792899793947"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "latency probe 1792899793947",
+        "permalink": "https://avazal.slack.com/archives/C0CBU6N0XKK/p1792899794245809",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "d2728295-98f4-4b08-a2dc-9e31d9c9ac59",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBU6N0XKK",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "parity",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBQCDCYVC",
+        "username": "avazal dev",
+        "ts": "1792899781.650549",
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "LxwFV",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "latency probe 1792899781316"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "latency probe 1792899781316",
+        "permalink": "https://avazal.slack.com/archives/C0CBU6N0XKK/p1792899781650549",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "5f4280dd-63c9-4959-998b-569528377706",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBU6N0XKK",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "parity",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBNGCUAKY",
+        "username": "charlie",
+        "ts": "1792898860.059969",
+        "files": [
+          {
+            "id": "F0CCS6DK6Q0",
+            "created": 1792898858,
+            "timestamp": 1792898858,
+            "mimetype": "image/png",
+            "filetype": "png",
+            "pretty_type": "PNG",
+            "user": "U0CBNGCUAKY",
+            "user_team": "T0CB9435L4X",
+            "editable": false,
+            "size": 567,
+            "mode": "hosted",
+            "is_external": false,
+            "external_type": "",
+            "is_public": true,
+            "public_url_shared": false,
+            "display_as_bot": false,
+            "username": "",
+            "name": "s2-proxy-check.png",
+            "title": "S2 file proxy check",
+            "is_modified_by_ai": false,
+            "url_private": "https://files.slack.com/files-pri/T0CB9435L4X-F0CCS6DK6Q0/s2-proxy-check.png",
+            "url_private_download": "https://files.slack.com/files-pri/T0CB9435L4X-F0CCS6DK6Q0/download/s2-proxy-check.png",
+            "media_display_type": "unknown",
+            "thumb_64": "https://files.slack.com/files-tmb/T0CB9435L4X-F0CCS6DK6Q0-e20ac5576a/s2-proxy-check_64.png",
+            "thumb_80": "https://files.slack.com/files-tmb/T0CB9435L4X-F0CCS6DK6Q0-e20ac5576a/s2-proxy-check_80.png",
+            "thumb_360": "https://files.slack.com/files-tmb/T0CB9435L4X-F0CCS6DK6Q0-e20ac5576a/s2-proxy-check_360.png",
+            "thumb_360_w": 64,
+            "thumb_360_h": 40,
+            "thumb_160": "https://files.slack.com/files-tmb/T0CB9435L4X-F0CCS6DK6Q0-e20ac5576a/s2-proxy-check_160.png",
+            "original_w": 64,
+            "original_h": 40,
+            "thumb_tiny": "AwAeADCjRRRXokhRUqQloi+4cHn2pskZjIBIORmldAMooopgFFFFAD1mdBhSOPYUju0jbmxn2GKbRRZAFFFFAH//2Q==",
+            "permalink": "https://avazal.slack.com/files/U0CBNGCUAKY/F0CCS6DK6Q0/s2-proxy-check.png",
+            "permalink_public": "https://slack-files.com/T0CB9435L4X-F0CCS6DK6Q0-9c8ab65f62",
+            "is_starred": false,
+            "skipped_shares": true,
+            "has_rich_preview": false,
+            "file_access": "visible"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "6fS5E",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "S2 file proxy check"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "S2 file proxy check",
+        "permalink": "https://avazal.slack.com/archives/C0CBU6N0XKK/p1792898860059969",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "2ab6c6ee-b096-4ca5-b2a5-f30252dbb626",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBU6N0XKK",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "parity",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBQCDCYVC",
+        "username": "avazal dev",
+        "ts": "1792896878.616909",
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "y/4ah",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "latency probe 1792896878167"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "latency probe 1792896878167",
+        "permalink": "https://avazal.slack.com/archives/C0CBU6N0XKK/p1792896878616909",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "2250c6e1-e1a4-42bf-b5ca-f551a217bc49",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBZJWBR2M",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": true,
+          "name": "avazal-test-0247",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBNGCUAKY",
+        "username": "charlie",
+        "ts": "1792896479.769459",
+        "text": "archived the channel",
+        "permalink": "https://avazal.slack.com/archives/C0CBZJWBR2M/p1792896479769459",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "6ba7fd36-9b01-4d2e-b5b9-d4e097e0d8cd",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBU6N0XKK",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "parity",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBNGCUAKY",
+        "username": "charlie",
+        "ts": "1792896402.927019",
+        "text": "set the channel topic: Parity checks from Avazal step 11",
+        "permalink": "https://avazal.slack.com/archives/C0CBU6N0XKK/p1792896402927019",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "a2cc049c-2a7a-4962-94cf-37806ad921d5",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBU6N0XKK",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "parity",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBQCDCYVC",
+        "username": "avazal dev",
+        "ts": "1792892772.524699",
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "9Un7k",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "Socket Mode live check three 01:46:11"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "Socket Mode live check three 01:46:11",
+        "permalink": "https://avazal.slack.com/archives/C0CBU6N0XKK/p1792892772524699",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "7e609543-6928-431e-ac8c-b3874cae24ac",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBU6N0XKK",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "parity",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBQCDCYVC",
+        "username": "avazal dev",
+        "ts": "1792892426.085399",
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "32Xzc",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "Socket Mode live check two 01:40:25"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "Socket Mode live check two 01:40:25",
+        "permalink": "https://avazal.slack.com/archives/C0CBU6N0XKK/p1792892426085399",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "50c344ee-c4e7-43e2-bca7-dfe10e6a60db",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBU6N0XKK",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "parity",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBQCDCYVC",
+        "username": "avazal dev",
+        "ts": "1792892301.217349",
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "H78",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "Socket Mode live check 01:38:20"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "Socket Mode live check 01:38:20",
+        "permalink": "https://avazal.slack.com/archives/C0CBU6N0XKK/p1792892301217349",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "7a15a62a-f357-443f-a30d-1273fd90c57b",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBZASTGE8",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "billing-approvals",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBQCDCYVC",
+        "username": "avazal dev",
+        "ts": "1792885341.720229",
+        "blocks": [
+          {
+            "type": "section",
+            "block_id": "SBzS2",
+            "text": {
+              "type": "mrkdwn",
+              "text": "I opened a fix PR for this: <https://github.com/example/pr/1|#1>",
+              "verbatim": false
+            },
+            "accessory": {
+              "type": "button",
+              "text": {
+                "type": "plain_text",
+                "text": "Review",
+                "emoji": true
+              },
+              "action_id": "review",
+              "value": "review",
+              "url": "https://github.com/example/pr/1"
+            }
+          }
+        ],
+        "text": "",
+        "permalink": "https://avazal.slack.com/archives/C0CBZASTGE8/p1792885341720229?thread_ts=1792885338.650299",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "a38730c5-8d40-4afe-8ca4-61499b83ff60",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBZASTGE8",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "billing-approvals",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBQCDCYVC",
+        "username": "avazal dev",
+        "ts": "1792885341.564079",
+        "attachments": [
+          {
+            "id": 1,
+            "blocks": [
+              {
+                "type": "section",
+                "block_id": "xhMvT",
+                "text": {
+                  "type": "mrkdwn",
+                  "text": "*Deploy finished* · billing-api v2.14",
+                  "verbatim": false
+                }
+              },
+              {
+                "type": "context",
+                "block_id": "gcWvp",
+                "elements": [
+                  {
+                    "type": "mrkdwn",
+                    "text": "3m 12s · 12 commits",
+                    "verbatim": false
+                  }
+                ]
+              }
+            ],
+            "color": "#2EB67D",
+            "fallback": "[no preview available]"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "=JRkJ",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "Attachment wrapping blocks"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "Attachment wrapping blocks",
+        "permalink": "https://avazal.slack.com/archives/C0CBZASTGE8/p1792885341564079",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "c0a666aa-ded1-45c8-9fee-99ff02ae0be1",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBZASTGE8",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "billing-approvals",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBQCDCYVC",
+        "username": "sentry",
+        "ts": "1792885341.416739",
+        "attachments": [
+          {
+            "id": 1,
+            "footer_icon": "https://api.slack.com/img/blocks/bkb_template_images/profile_1.png",
+            "ts": 1792857600,
+            "color": "E03E2F",
+            "fallback": "TypeError: Cannot read properties of undefined (reading 'plan')",
+            "text": "at resolvePlan (src/plans.ts:41)",
+            "pretext": "New issue in billing-api",
+            "title": "TypeError: Cannot read properties of undefined (reading 'plan')",
+            "title_link": "https://example.com/sentry/123",
+            "author_name": "billing-api · production",
+            "author_icon": "https://api.slack.com/img/blocks/bkb_template_images/profile_1.png",
+            "footer": "Sentry",
+            "fields": [
+              {
+                "value": "214",
+                "title": "Events",
+                "short": true
+              },
+              {
+                "value": "38",
+                "title": "Users",
+                "short": true
+              }
+            ],
+            "mrkdwn_in": ["pretext", "text"]
+          }
+        ],
+        "text": "",
+        "permalink": "https://avazal.slack.com/archives/C0CBZASTGE8/p1792885341416739",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "a4da7f36-ecfd-42f5-b075-01d4a1399fe6",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBZASTGE8",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "billing-approvals",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBQCDCYVC",
+        "username": "avazal dev",
+        "ts": "1792885341.016329",
+        "blocks": [
+          {
+            "type": "header",
+            "block_id": "RQqjv",
+            "text": {
+              "type": "plain_text",
+              "text": "H2 header",
+              "emoji": true
+            },
+            "level": 2
+          },
+          {
+            "type": "actions",
+            "block_id": "RT/fD",
+            "elements": [
+              {
+                "type": "button",
+                "action_id": "jim_only",
+                "text": {
+                  "type": "plain_text",
+                  "text": "Only visible to Jim Bob",
+                  "emoji": true
+                },
+                "value": "jim_only",
+                "visible_to_user_ids": ["U0CBXXXXXXX"]
+              },
+              {
+                "type": "button",
+                "action_id": "everyone",
+                "text": {
+                  "type": "plain_text",
+                  "text": "Everyone",
+                  "emoji": true
+                },
+                "value": "everyone"
+              }
+            ]
+          }
+        ],
+        "text": "",
+        "permalink": "https://avazal.slack.com/archives/C0CBZASTGE8/p1792885341016329",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "2fa2384f-20a4-41a4-ab27-3f5cc8bbaccd",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBZASTGE8",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "billing-approvals",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBQCDCYVC",
+        "username": "avazal dev",
+        "ts": "1792885340.551459",
+        "blocks": [
+          {
+            "type": "data_visualization",
+            "block_id": "reSO8",
+            "title": "MRR by plan",
+            "chart": {
+              "type": "bar",
+              "series": [
+                {
+                  "name": "MRR",
+                  "data": [
+                    {
+                      "label": "Free",
+                      "value": 0
+                    },
+                    {
+                      "label": "Pro",
+                      "value": 4900
+                    },
+                    {
+                      "label": "Scale",
+                      "value": 15920
+                    }
+                  ]
+                }
+              ],
+              "axis_config": {
+                "categories": ["Free", "Pro", "Scale"],
+                "x_label": "Plan",
+                "y_label": "USD"
+              }
+            },
+            "preview_images": {
+              "preview_image_light_mode": "https://files.slack.com/files-pri/T0CB9435L4X-F0CBRURC6ER/preview.png",
+              "slack_file_id_light_mode": "F0CBRURC6ER",
+              "preview_image_dark_mode": "https://files.slack.com/files-pri/T0CB9435L4X-F0CBX2J3ERY/preview.png",
+              "slack_file_id_dark_mode": "F0CBX2J3ERY"
+            }
+          }
+        ],
+        "text": "",
+        "permalink": "https://avazal.slack.com/archives/C0CBZASTGE8/p1792885340551459",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "4aa5fc8c-1a03-4987-9966-786bc656a043",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBZASTGE8",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "billing-approvals",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBQCDCYVC",
+        "username": "avazal dev",
+        "ts": "1792885340.360639",
+        "blocks": [
+          {
+            "type": "data_table",
+            "block_id": "2VRcM",
+            "rows": [
+              [
+                {
+                  "type": "raw_text",
+                  "text": "Customer"
+                },
+                {
+                  "type": "raw_text",
+                  "text": "Usage"
+                },
+                {
+                  "type": "raw_text",
+                  "text": "Action"
+                }
+              ],
+              [
+                {
+                  "type": "raw_text",
+                  "text": "Acme"
+                },
+                {
+                  "type": "raw_number",
+                  "text": "95%",
+                  "value": 95
+                },
+                {
+                  "type": "action_cell",
+                  "element": {
+                    "type": "button",
+                    "text": {
+                      "type": "plain_text",
+                      "text": "Raise",
+                      "emoji": true
+                    },
+                    "action_id": "raise_acme",
+                    "value": "raise_acme"
+                  },
+                  "fallback": null
+                }
+              ],
+              [
+                {
+                  "type": "raw_text",
+                  "text": "Northwind"
+                },
+                {
+                  "type": "raw_number",
+                  "text": "92%",
+                  "value": 92
+                },
+                {
+                  "type": "action_cell",
+                  "element": {
+                    "type": "button",
+                    "text": {
+                      "type": "plain_text",
+                      "text": "Raise",
+                      "emoji": true
+                    },
+                    "action_id": "raise_northwind",
+                    "value": "raise_northwind"
+                  },
+                  "fallback": null
+                }
+              ],
+              [
+                {
+                  "type": "raw_text",
+                  "text": "Harbor"
+                },
+                {
+                  "type": "raw_number",
+                  "text": "91%",
+                  "value": 91
+                },
+                {
+                  "type": "action_cell",
+                  "element": {
+                    "type": "button",
+                    "text": {
+                      "type": "plain_text",
+                      "text": "Raise",
+                      "emoji": true
+                    },
+                    "action_id": "raise_harbor",
+                    "value": "raise_harbor"
+                  },
+                  "fallback": null
+                }
+              ],
+              [
+                {
+                  "type": "raw_text",
+                  "text": "Globex"
+                },
+                {
+                  "type": "raw_number",
+                  "text": "90%",
+                  "value": 90
+                },
+                {
+                  "type": "action_cell",
+                  "element": {
+                    "type": "button",
+                    "text": {
+                      "type": "plain_text",
+                      "text": "Raise",
+                      "emoji": true
+                    },
+                    "action_id": "raise_globex",
+                    "value": "raise_globex"
+                  },
+                  "fallback": null
+                }
+              ]
+            ],
+            "caption": "Accounts over 90% of credits",
+            "page_size": 3
+          }
+        ],
+        "text": "",
+        "permalink": "https://avazal.slack.com/archives/C0CBZASTGE8/p1792885340360639",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "eee6b3b2-07fb-44aa-91e6-2b195283bb5f",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBZASTGE8",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "billing-approvals",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBQCDCYVC",
+        "username": "avazal dev",
+        "ts": "1792885340.096059",
+        "blocks": [
+          {
+            "type": "section",
+            "block_id": "7fcWO",
+            "text": {
+              "type": "mrkdwn",
+              "text": "An agent answer that wants feedback.",
+              "verbatim": false
+            }
+          },
+          {
+            "type": "context_actions",
+            "block_id": "YrNZy",
+            "elements": [
+              {
+                "type": "feedback_buttons",
+                "action_id": "feedback",
+                "positive_button": {
+                  "text": {
+                    "type": "plain_text",
+                    "text": "Good",
+                    "emoji": true
+                  },
+                  "value": "good"
+                },
+                "negative_button": {
+                  "text": {
+                    "type": "plain_text",
+                    "text": "Bad",
+                    "emoji": true
+                  },
+                  "value": "bad"
+                }
+              },
+              {
+                "type": "icon_button",
+                "icon": "trash",
+                "text": {
+                  "type": "plain_text",
+                  "text": "Delete",
+                  "emoji": true
+                },
+                "action_id": "trash",
+                "value": "delete"
+              }
+            ]
+          }
+        ],
+        "text": "",
+        "permalink": "https://avazal.slack.com/archives/C0CBZASTGE8/p1792885340096059",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "d3fc3a8d-de4e-4d25-ad76-bb615dff8173",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBZASTGE8",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "billing-approvals",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBQCDCYVC",
+        "username": "avazal dev",
+        "ts": "1792885339.337719",
+        "blocks": [
+          {
+            "type": "table",
+            "block_id": "KR9SG",
+            "rows": [
+              [
+                {
+                  "type": "raw_text",
+                  "text": "Customer"
+                },
+                {
+                  "type": "raw_text",
+                  "text": "MRR"
+                }
+              ],
+              [
+                {
+                  "type": "raw_text",
+                  "text": "Northwind"
+                },
+                {
+                  "type": "raw_text",
+                  "text": "$1,592"
+                }
+              ],
+              [
+                {
+                  "type": "raw_text",
+                  "text": "Harbor"
+                },
+                {
+                  "type": "raw_text",
+                  "text": "$490"
+                }
+              ]
+            ],
+            "column_settings": [
+              {
+                "is_wrapped": true
+              },
+              {
+                "align": "right"
+              }
+            ]
+          }
+        ],
+        "text": "",
+        "permalink": "https://avazal.slack.com/archives/C0CBZASTGE8/p1792885339337719",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "d4d4155f-2095-40f1-8f56-94e662547f88",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBZASTGE8",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "billing-approvals",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBQCDCYVC",
+        "username": "avazal dev",
+        "ts": "1792885339.168999",
+        "attachments": [
+          {
+            "from_url": "https://useautumn.com/",
+            "image_url": "https://useautumn.com/images/og-image.png",
+            "image_width": 1200,
+            "image_height": 630,
+            "image_bytes": 651326,
+            "service_icon": "https://useautumn.com/apple-touch-icon.png",
+            "id": 1,
+            "original_url": "https://useautumn.com",
+            "fallback": "Autumn: Autumn — Billing Infrastructure for AI Startups",
+            "text": "The drop-in billing layer for AI startups. Stop rebuilding usage limits, credit systems, and subscription logic.",
+            "title": "Autumn — Billing Infrastructure for AI Startups",
+            "title_link": "https://useautumn.com/",
+            "service_name": "Autumn",
+            "media_type": "external_link"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "header",
+            "block_id": "eTUjkt",
+            "text": {
+              "type": "plain_text",
+              "text": "Markdown block",
+              "emoji": true
+            },
+            "level": 2
+          },
+          {
+            "type": "rich_text",
+            "block_id": "RFxRkl",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "Bold",
+                    "style": {
+                      "bold": true
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "italic",
+                    "style": {
+                      "italic": true
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "code",
+                    "style": {
+                      "code": true
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "link",
+                    "url": "https://useautumn.com",
+                    "text": "link"
+                  },
+                  {
+                    "type": "text",
+                    "text": "\n\n"
+                  }
+                ]
+              },
+              {
+                "type": "rich_text_list",
+                "style": "bullet",
+                "indent": 0,
+                "elements": [
+                  {
+                    "type": "rich_text_section",
+                    "elements": [
+                      {
+                        "type": "text",
+                        "text": "one"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "rich_text_section",
+                    "elements": [
+                      {
+                        "type": "text",
+                        "text": "two"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "\n"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "table",
+            "block_id": "crZP5L",
+            "rows": [
+              [
+                {
+                  "type": "rich_text",
+                  "block_id": "EofJiM",
+                  "elements": [
+                    {
+                      "type": "rich_text_section",
+                      "elements": [
+                        {
+                          "type": "text",
+                          "text": "Plan"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "rich_text",
+                  "block_id": "rRZrz+",
+                  "elements": [
+                    {
+                      "type": "rich_text_section",
+                      "elements": [
+                        {
+                          "type": "text",
+                          "text": "MRR"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              [
+                {
+                  "type": "rich_text",
+                  "block_id": "YDIkzH",
+                  "elements": [
+                    {
+                      "type": "rich_text_section",
+                      "elements": [
+                        {
+                          "type": "text",
+                          "text": "Pro"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "rich_text",
+                  "block_id": "FTe5mi",
+                  "elements": [
+                    {
+                      "type": "rich_text_section",
+                      "elements": [
+                        {
+                          "type": "text",
+                          "text": "$490"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            ]
+          }
+        ],
+        "text": "Markdown block  Bold, italic, code, <https://useautumn.com|link>\n\n• one\n• two\n\n",
+        "permalink": "https://avazal.slack.com/archives/C0CBZASTGE8/p1792885339168999",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "da17434c-d4a0-43b1-a533-007451c6bdea",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBZASTGE8",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "billing-approvals",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBQCDCYVC",
+        "username": "avazal dev",
+        "ts": "1792885339.019179",
+        "attachments": [
+          {
+            "from_url": "https://useautumn.com/",
+            "image_url": "https://useautumn.com/images/og-image.png",
+            "image_width": 1200,
+            "image_height": 630,
+            "image_bytes": 651326,
+            "service_icon": "https://useautumn.com/apple-touch-icon.png",
+            "id": 1,
+            "original_url": "https://useautumn.com",
+            "fallback": "Autumn: Autumn — Billing Infrastructure for AI Startups",
+            "text": "The drop-in billing layer for AI startups. Stop rebuilding usage limits, credit systems, and subscription logic.",
+            "title": "Autumn — Billing Infrastructure for AI Startups",
+            "title_link": "https://useautumn.com/",
+            "service_name": "Autumn",
+            "media_type": "external_link"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "aA96C",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "Bold ",
+                    "style": {
+                      "bold": true
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "text": "italic ",
+                    "style": {
+                      "italic": true
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "text": "strike ",
+                    "style": {
+                      "strike": true
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "text": "code ",
+                    "style": {
+                      "code": true
+                    }
+                  },
+                  {
+                    "type": "link",
+                    "url": "https://useautumn.com",
+                    "text": "link"
+                  },
+                  {
+                    "type": "text",
+                    "text": " "
+                  },
+                  {
+                    "type": "emoji",
+                    "name": "autumn"
+                  },
+                  {
+                    "type": "text",
+                    "text": " "
+                  },
+                  {
+                    "type": "broadcast",
+                    "range": "here"
+                  }
+                ]
+              },
+              {
+                "type": "rich_text_list",
+                "style": "bullet",
+                "indent": 0,
+                "elements": [
+                  {
+                    "type": "rich_text_section",
+                    "elements": [
+                      {
+                        "type": "text",
+                        "text": "List item one"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "rich_text_section",
+                    "elements": [
+                      {
+                        "type": "text",
+                        "text": "List item two"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "rich_text_quote",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "A quoted line"
+                  }
+                ]
+              },
+              {
+                "type": "rich_text_preformatted",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "bun run export --tenant harbor"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "Bold italic strike code <https://useautumn.com|link> :autumn: <!here>\n• List item one\n• List item two\n> A quoted line\n```bun run export --tenant harbor```",
+        "permalink": "https://avazal.slack.com/archives/C0CBZASTGE8/p1792885339019179",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "2c219c72-f5a9-455b-8602-99035b47e4bc",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBZASTGE8",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "billing-approvals",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBQCDCYVC",
+        "username": "avazal dev",
+        "ts": "1792885338.859819",
+        "attachments": [
+          {
+            "from_url": "https://useautumn.com/",
+            "image_url": "https://useautumn.com/images/og-image.png",
+            "image_width": 1200,
+            "image_height": 630,
+            "image_bytes": 651326,
+            "service_icon": "https://useautumn.com/apple-touch-icon.png",
+            "id": 1,
+            "original_url": "https://useautumn.com",
+            "fallback": "Autumn: Autumn — Billing Infrastructure for AI Startups",
+            "text": "The drop-in billing layer for AI startups. Stop rebuilding usage limits, credit systems, and subscription logic.",
+            "title": "Autumn — Billing Infrastructure for AI Startups",
+            "title_link": "https://useautumn.com/",
+            "service_name": "Autumn",
+            "media_type": "external_link"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "header",
+            "block_id": "yMHUm",
+            "text": {
+              "type": "plain_text",
+              "text": "Header block",
+              "emoji": true
+            }
+          },
+          {
+            "type": "section",
+            "block_id": "q6RSp",
+            "text": {
+              "type": "mrkdwn",
+              "text": "Section with *bold*, _italic_, ~strike~, `code`, <https://useautumn.com|a link>, <!here>, <#C0CBZASTGE8>, <!date^1792857600^{date_short} at {time}|fallback date> and :autumn:",
+              "verbatim": false
+            },
+            "accessory": {
+              "type": "button",
+              "text": {
+                "type": "plain_text",
+                "text": "Accessory",
+                "emoji": true
+              },
+              "action_id": "accessory",
+              "value": "accessory"
+            }
+          },
+          {
+            "type": "divider",
+            "block_id": "8prV2"
+          },
+          {
+            "type": "section",
+            "block_id": "LADo7",
+            "accessory": {
+              "type": "image",
+              "image_url": "https://api.slack.com/img/blocks/bkb_template_images/profile_1.png",
+              "alt_text": "avatar"
+            },
+            "fields": [
+              {
+                "type": "mrkdwn",
+                "text": "*One*\n1",
+                "verbatim": false
+              },
+              {
+                "type": "mrkdwn",
+                "text": "*Two*\n2",
+                "verbatim": false
+              },
+              {
+                "type": "mrkdwn",
+                "text": "*Three*\n3",
+                "verbatim": false
+              }
+            ]
+          },
+          {
+            "type": "section",
+            "block_id": "oDsQU",
+            "text": {
+              "type": "mrkdwn",
+              "text": "Section with an overflow accessory",
+              "verbatim": false
+            },
+            "accessory": {
+              "type": "overflow",
+              "action_id": "overflow",
+              "options": [
+                {
+                  "text": {
+                    "type": "plain_text",
+                    "text": "First",
+                    "emoji": true
+                  },
+                  "value": "1"
+                },
+                {
+                  "text": {
+                    "type": "plain_text",
+                    "text": "Second",
+                    "emoji": true
+                  },
+                  "value": "2"
+                }
+              ]
+            }
+          },
+          {
+            "type": "image",
+            "block_id": "Njwqy",
+            "image_url": "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=1200",
+            "alt_text": "chart",
+            "title": {
+              "type": "plain_text",
+              "text": "Image block title",
+              "emoji": true
+            },
+            "image_width": 1200,
+            "image_height": 800,
+            "image_bytes": 136340,
+            "fallback": "1200x800px image",
+            "is_animated": true
+          },
+          {
+            "type": "context",
+            "block_id": "+xYW/",
+            "elements": [
+              {
+                "type": "image",
+                "image_url": "https://api.slack.com/img/blocks/bkb_template_images/profile_1.png",
+                "alt_text": "avatar"
+              },
+              {
+                "type": "mrkdwn",
+                "text": "Context with an image and *mrkdwn*",
+                "verbatim": false
+              },
+              {
+                "type": "plain_text",
+                "text": "and plain text",
+                "emoji": true
+              }
+            ]
+          }
+        ],
+        "text": "",
+        "permalink": "https://avazal.slack.com/archives/C0CBZASTGE8/p1792885338859819",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "42acc39f-d439-4825-833d-0f216895441b",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBZASTGE8",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "billing-approvals",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBQCDCYVC",
+        "username": "sazabi",
+        "ts": "1792885338.650299",
+        "blocks": [
+          {
+            "type": "section",
+            "block_id": "QW/RP",
+            "text": {
+              "type": "mrkdwn",
+              "text": "*Resolved: server RevenueCat sync: one-off plans can't be created in RevenueCat*",
+              "verbatim": false
+            }
+          },
+          {
+            "type": "context",
+            "block_id": "zwefy",
+            "elements": [
+              {
+                "type": "mrkdwn",
+                "text": "Resolved by Sazabi · fix deployed",
+                "verbatim": false
+              }
+            ]
+          }
+        ],
+        "text": "",
+        "permalink": "https://avazal.slack.com/archives/C0CBZASTGE8/p1792885338650299?thread_ts=1792885338.650299",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "bcf899cf-2fff-4e20-b3f0-8b080f8aa1f4",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBZASTGE8",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "billing-approvals",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBQCDCYVC",
+        "username": "autumn billing",
+        "ts": "1792885328.867939",
+        "blocks": [
+          {
+            "type": "section",
+            "block_id": "V2dUI",
+            "text": {
+              "type": "mrkdwn",
+              "text": "*Deploy approval* · `billing-api` *v2.14* → production",
+              "verbatim": false
+            }
+          },
+          {
+            "type": "section",
+            "block_id": "xGO4W",
+            "fields": [
+              {
+                "type": "mrkdwn",
+                "text": "*Changes*\n12 commits · 3 migrations",
+                "verbatim": false
+              },
+              {
+                "type": "mrkdwn",
+                "text": "*Requested by*\nSarah Kim",
+                "verbatim": false
+              }
+            ]
+          },
+          {
+            "type": "actions",
+            "block_id": "deploy",
+            "elements": [
+              {
+                "type": "button",
+                "action_id": "approve",
+                "text": {
+                  "type": "plain_text",
+                  "text": "Approve deploy",
+                  "emoji": true
+                },
+                "style": "primary",
+                "value": "deploy"
+              },
+              {
+                "type": "button",
+                "action_id": "deny",
+                "text": {
+                  "type": "plain_text",
+                  "text": "Reject",
+                  "emoji": true
+                },
+                "style": "danger",
+                "value": "deploy"
+              },
+              {
+                "type": "button",
+                "action_id": "link",
+                "text": {
+                  "type": "plain_text",
+                  "text": "View diff",
+                  "emoji": true
+                },
+                "url": "https://example.com/compare/v2.13...v2.14"
+              }
+            ]
+          }
+        ],
+        "text": "",
+        "permalink": "https://avazal.slack.com/archives/C0CBZASTGE8/p1792885328867939",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "e9d2772f-5b6c-4be6-9976-b6317421e58e",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBZASTGE8",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "billing-approvals",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBQCDCYVC",
+        "username": "autumn billing",
+        "ts": "1792885328.574339",
+        "blocks": [
+          {
+            "type": "section",
+            "block_id": "yC3/o",
+            "text": {
+              "type": "mrkdwn",
+              "text": "*Support agent* drafted a reply to *sarah@harbor.io* about _Invoice question for October_",
+              "verbatim": false
+            }
+          },
+          {
+            "type": "section",
+            "block_id": "m64lY",
+            "text": {
+              "type": "mrkdwn",
+              "text": "&gt; Hi Sarah, thanks for flagging this. The October invoice included a prorated charge for the Scale upgrade on the 14th. I've attached a breakdown, and the next invoice will be back to the normal amount.",
+              "verbatim": false
+            }
+          },
+          {
+            "type": "actions",
+            "block_id": "draft",
+            "elements": [
+              {
+                "type": "button",
+                "action_id": "approve",
+                "text": {
+                  "type": "plain_text",
+                  "text": "Send reply",
+                  "emoji": true
+                },
+                "style": "primary",
+                "value": "draft"
+              },
+              {
+                "type": "button",
+                "action_id": "edit_draft",
+                "text": {
+                  "type": "plain_text",
+                  "text": "Edit",
+                  "emoji": true
+                },
+                "value": "draft"
+              },
+              {
+                "type": "button",
+                "action_id": "deny",
+                "text": {
+                  "type": "plain_text",
+                  "text": "Discard",
+                  "emoji": true
+                },
+                "style": "danger",
+                "value": "draft"
+              }
+            ]
+          },
+          {
+            "type": "context",
+            "block_id": "DbXyQ",
+            "elements": [
+              {
+                "type": "mrkdwn",
+                "text": "Drafted from 4 messages in the thread · confidence high",
+                "verbatim": false
+              }
+            ]
+          }
+        ],
+        "text": "",
+        "permalink": "https://avazal.slack.com/archives/C0CBZASTGE8/p1792885328574339",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "4f189cb2-4a9f-4f60-9be6-ead24e08ba45",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBZASTGE8",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "billing-approvals",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBQCDCYVC",
+        "username": "autumn billing",
+        "ts": "1792885328.336549",
+        "blocks": [
+          {
+            "type": "section",
+            "block_id": "hIHB+",
+            "text": {
+              "type": "mrkdwn",
+              "text": ":warning: *Acme Corp* has used *95%* of its monthly API credits (1.9M of 2M).",
+              "verbatim": false
+            }
+          },
+          {
+            "type": "actions",
+            "block_id": "limit",
+            "elements": [
+              {
+                "type": "static_select",
+                "action_id": "limit_select",
+                "placeholder": {
+                  "type": "plain_text",
+                  "text": "Raise limit to…",
+                  "emoji": true
+                },
+                "options": [
+                  {
+                    "text": {
+                      "type": "plain_text",
+                      "text": "2.5M credits",
+                      "emoji": true
+                    },
+                    "value": "2.5M"
+                  },
+                  {
+                    "text": {
+                      "type": "plain_text",
+                      "text": "3M credits",
+                      "emoji": true
+                    },
+                    "value": "3M"
+                  },
+                  {
+                    "text": {
+                      "type": "plain_text",
+                      "text": "5M credits",
+                      "emoji": true
+                    },
+                    "value": "5M"
+                  }
+                ]
+              },
+              {
+                "type": "button",
+                "action_id": "approve",
+                "text": {
+                  "type": "plain_text",
+                  "text": "Keep limit",
+                  "emoji": true
+                },
+                "value": "limit"
+              }
+            ]
+          },
+          {
+            "type": "context",
+            "block_id": "r25IO",
+            "elements": [
+              {
+                "type": "mrkdwn",
+                "text": "Overage billed at $0.40 per 1k credits if raised",
+                "verbatim": false
+              }
+            ]
+          }
+        ],
+        "text": "",
+        "permalink": "https://avazal.slack.com/archives/C0CBZASTGE8/p1792885328336549",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "6993e3e5-6994-4d8f-9941-2c92977251f0",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBZASTGE8",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "billing-approvals",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBQCDCYVC",
+        "username": "autumn billing",
+        "ts": "1792885328.181549",
+        "blocks": [
+          {
+            "type": "section",
+            "block_id": "lRsuJ",
+            "text": {
+              "type": "mrkdwn",
+              "text": "*Harbor* wants to move from *Pro* to *Scale* with a *20% discount* for 12 months.",
+              "verbatim": false
+            }
+          },
+          {
+            "type": "section",
+            "block_id": "6LLPQ",
+            "fields": [
+              {
+                "type": "mrkdwn",
+                "text": "*Current MRR*\n$490",
+                "verbatim": false
+              },
+              {
+                "type": "mrkdwn",
+                "text": "*New MRR*\n$1,592",
+                "verbatim": false
+              },
+              {
+                "type": "mrkdwn",
+                "text": "*Seats*\n34",
+                "verbatim": false
+              },
+              {
+                "type": "mrkdwn",
+                "text": "*Owner*\nDaniel Ortiz",
+                "verbatim": false
+              }
+            ]
+          },
+          {
+            "type": "actions",
+            "block_id": "plan",
+            "elements": [
+              {
+                "type": "button",
+                "action_id": "approve",
+                "text": {
+                  "type": "plain_text",
+                  "text": "Approve",
+                  "emoji": true
+                },
+                "style": "primary",
+                "value": "plan"
+              },
+              {
+                "type": "button",
+                "action_id": "edit_discount",
+                "text": {
+                  "type": "plain_text",
+                  "text": "Edit discount",
+                  "emoji": true
+                },
+                "value": "plan"
+              },
+              {
+                "type": "button",
+                "action_id": "deny",
+                "text": {
+                  "type": "plain_text",
+                  "text": "Deny",
+                  "emoji": true
+                },
+                "style": "danger",
+                "value": "plan"
+              }
+            ]
+          }
+        ],
+        "text": "",
+        "permalink": "https://avazal.slack.com/archives/C0CBZASTGE8/p1792885328181549",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "9ddc4cba-275d-49f7-9b83-e06f86d7912d",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBZASTGE8",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "billing-approvals",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBQCDCYVC",
+        "username": "autumn billing",
+        "ts": "1792885327.955019",
+        "blocks": [
+          {
+            "type": "header",
+            "block_id": "yF3js",
+            "text": {
+              "type": "plain_text",
+              "text": "Refund request",
+              "emoji": true
+            }
+          },
+          {
+            "type": "section",
+            "block_id": "/+SGl",
+            "fields": [
+              {
+                "type": "mrkdwn",
+                "text": "*Customer*\nNorthwind Ltd",
+                "verbatim": false
+              },
+              {
+                "type": "mrkdwn",
+                "text": "*Amount*\n$1,200.00",
+                "verbatim": false
+              },
+              {
+                "type": "mrkdwn",
+                "text": "*Invoice*\n<https://example.com/inv/2041|INV-2041>",
+                "verbatim": false
+              },
+              {
+                "type": "mrkdwn",
+                "text": "*Requested by*\nPriya Raman",
+                "verbatim": false
+              }
+            ]
+          },
+          {
+            "type": "section",
+            "block_id": "uVfeU",
+            "text": {
+              "type": "mrkdwn",
+              "text": "&gt; Double charged on the October invoice after the plan change on the 3rd.",
+              "verbatim": false
+            }
+          },
+          {
+            "type": "actions",
+            "block_id": "refund",
+            "elements": [
+              {
+                "type": "button",
+                "action_id": "approve",
+                "text": {
+                  "type": "plain_text",
+                  "text": "Approve refund",
+                  "emoji": true
+                },
+                "style": "primary",
+                "value": "refund"
+              },
+              {
+                "type": "button",
+                "action_id": "deny",
+                "text": {
+                  "type": "plain_text",
+                  "text": "Deny",
+                  "emoji": true
+                },
+                "style": "danger",
+                "value": "refund"
+              },
+              {
+                "type": "overflow",
+                "action_id": "overflow",
+                "options": [
+                  {
+                    "text": {
+                      "type": "plain_text",
+                      "text": "View in Autumn",
+                      "emoji": true
+                    },
+                    "value": "view"
+                  },
+                  {
+                    "text": {
+                      "type": "plain_text",
+                      "text": "Snooze 1 day",
+                      "emoji": true
+                    },
+                    "value": "snooze"
+                  },
+                  {
+                    "text": {
+                      "type": "plain_text",
+                      "text": "Assign to me",
+                      "emoji": true
+                    },
+                    "value": "assign"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "context",
+            "block_id": "M+cRJ",
+            "elements": [
+              {
+                "type": "mrkdwn",
+                "text": "Autumn · billing approvals · expires in 48h",
+                "verbatim": false
+              }
+            ]
+          }
+        ],
+        "text": "",
+        "permalink": "https://avazal.slack.com/archives/C0CBZASTGE8/p1792885327955019",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "f3330598-7d84-4d79-8c66-607bc0688472",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBU6N0XKK",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": false,
+          "is_archived": false,
+          "name": "parity",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBNGCUAKY",
+        "username": "charlie",
+        "ts": "1792850601.258689",
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "iogt0",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "Fuzz test message for design inventory"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "Fuzz test message for design inventory",
+        "permalink": "https://avazal.slack.com/archives/C0CBU6N0XKK/p1792850601258689",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "51cad888-70c8-4ae2-bced-d950d71cc125",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "D0CBSCTBUBB",
+          "is_channel": false,
+          "is_group": false,
+          "is_im": true,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": true,
+          "is_archived": false,
+          "name": "USLACK",
+          "user": "USLACK"
+        },
+        "type": "im",
+        "user": "USLACK",
+        "username": "",
+        "ts": "1792793580.357209",
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "oqw",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "Make it easier for your team to manage shared channel requests by sending them to a channel instead or by allowing anyone to approve them. This can be changed from your "
+                  },
+                  {
+                    "type": "link",
+                    "url": "https://avazal.slack.com/admin/settings#shared_channels_permissions",
+                    "text": "workspace settings"
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "Make it easier for your team to manage shared channel requests by sending them to a channel instead or by allowing anyone to approve them. This can be changed from your <https://avazal.slack.com/admin/settings#shared_channels_permissions|workspace settings>.",
+        "permalink": "https://avazal.slack.com/archives/D0CBSCTBUBB/p1792793580357209",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "223b084c-2cf9-48d8-9a90-b14b8d025470",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "D0CBSCTBUBB",
+          "is_channel": false,
+          "is_group": false,
+          "is_im": true,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": true,
+          "is_archived": false,
+          "name": "USLACK",
+          "user": "USLACK"
+        },
+        "type": "im",
+        "user": "USLACK",
+        "username": "",
+        "ts": "1792793580.305219",
+        "attachments": [
+          {
+            "id": 1,
+            "fallback": "An invitation to a shared channel",
+            "text": "*Channel*\n#parity-connect\n\n*Permissions*\nCan post and invite. They’ll be able to add their colleagues, use apps and workflows, and their organisation gets a copy of the channel’s contents.\n\n*Invited by*\nPat Partner _(<mailto:charlielambdev@gmail.com|charlielambdev@gmail.com>)_ at Avazal Partner\n\n\n*Channel owner*\nAvazal Partner – <https://slack.com/help/articles/115004151203-A-guide-to-sharing-channels-with-Slack-Connect|Owner>\n<http://avazalpartner.slack.com|avazalpartner.slack.com>\n\n*Other organisations in this channel*\n\nAvazal\n<http://avazal.slack.com|avazal.slack.com>\n\n:wave: *Avazal Partner* has this channel set to public for their workspace. All members of this organisation can find and join this channel.",
+            "media_type": "compact"
+          },
+          {
+            "id": 2,
+            "fallback": "An invitation to a shared channel",
+            "text": ":white_check_mark: Approved\n\nThis request was automatically approved as per your organisation’s <https://avazal.slack.com/admin/settings#shared_channels_permissions|Slack Connect settings>.",
+            "media_type": "compact"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "j=EY",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "Request to join a Slack Connect channel",
+                    "style": {
+                      "bold": true
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "text": "\nYou’ve accepted "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Pat Partner",
+                    "style": {
+                      "bold": true
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "text": "’s invitation to join a channel. You can review the details below."
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "*Request to join a Slack Connect channel*\nYou’ve accepted *Pat Partner*’s invitation to join a channel. You can review the details below.",
+        "permalink": "https://avazal.slack.com/archives/D0CBSCTBUBB/p1792793580305219",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "5fe0a09a-1ade-4ab0-bb22-c53bb247ac35",
+        "team": "T0CBKMB47BM",
+        "score": 0,
+        "channel": {
+          "id": "C0CCLSDUCC8",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": false,
+          "is_shared": true,
+          "is_org_shared": false,
+          "is_ext_shared": true,
+          "is_private": false,
+          "is_archived": false,
+          "name": "parity-connect",
+          "name_normalized": "parity-connect",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "USLACKBOT",
+        "username": "slackbot",
+        "ts": "1792793579.404809",
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "/zgyc",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "user",
+                    "user_id": "U0CBNGCUAKY",
+                    "style": {
+                      "bold": true
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "text": " from "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Avazal",
+                    "style": {
+                      "bold": true
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "text": " was added to this channel by "
+                  },
+                  {
+                    "type": "user",
+                    "user_id": "U0CCL9NAHL0",
+                    "style": {
+                      "bold": true
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "text": ". You can review their permissions in Channel details. Happy collaborating!"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "*<@U0CBNGCUAKY>* from *Avazal* was added to this channel by *<@U0CCL9NAHL0>*. You can review their permissions in Channel details. Happy collaborating!",
+        "permalink": "https://avazal.slack.com/archives/C0CCLSDUCC8/p1792793579404809",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "4d472bc9-6f69-48ea-8580-55cd0b8bfe9e",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "C0CBQDNEGDU",
+          "is_channel": true,
+          "is_group": false,
+          "is_im": false,
+          "is_mpim": true,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": true,
+          "is_archived": false,
+          "name": "mpdm-charlie--charlielambdev--charlielambdev_tester-1",
+          "pending_shared": [],
+          "is_pending_ext_shared": false
+        },
+        "type": "message",
+        "user": "U0CBNGCUAKY",
+        "username": "charlie",
+        "ts": "1792791022.714559",
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "BsKWc",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "Group DM for parity testing."
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "Group DM for parity testing.",
+        "permalink": "https://avazal.slack.com/archives/C0CBQDNEGDU/p1792791022714559",
+        "no_reactions": true
+      },
+      {
+        "db_message": {},
+        "iid": "7f65b636-dc85-404c-876c-c7a2d358e5f4",
+        "team": "T0CB9435L4X",
+        "score": 0,
+        "channel": {
+          "id": "D0CBSCTBUBB",
+          "is_channel": false,
+          "is_group": false,
+          "is_im": true,
+          "is_mpim": false,
+          "is_shared": false,
+          "is_org_shared": false,
+          "is_ext_shared": false,
+          "is_private": true,
+          "is_archived": false,
+          "name": "USLACK",
+          "user": "USLACK"
+        },
+        "type": "im",
+        "user": "USLACK",
+        "username": "",
+        "ts": "1792776620.247709",
+        "attachments": [
+          {
+            "id": 1,
+            "fallback": "[no preview available]",
+            "callback_id": "inviteusers_",
+            "actions": [
+              {
+                "id": "1",
+                "name": "invite_members",
+                "text": "Invite new members",
+                "type": "button",
+                "value": "",
+                "style": "primary"
+              }
+            ]
+          }
+        ],
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "RW7O",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "Your workspace is on a free trial until 21st November "
+                  },
+                  {
+                    "type": "emoji",
+                    "name": "tada",
+                    "unicode": "1f389"
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Now's a good time to make sure that your whole team is here."
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "text": "Your workspace is on a free trial until 21st November :tada:. Now's a good time to make sure that your whole team is here.",
+        "permalink": "https://avazal.slack.com/archives/D0CBSCTBUBB/p1792776620247709",
+        "no_reactions": true
+      }
+    ]
+  }
+}

@@ -85,7 +85,7 @@ export interface Budget {
 
 export const budgetOf = (method: SlackMethod, listed: boolean): Budget => {
   if (!listed && UNLISTED_METHODS.has(method)) {
-    return { bucket: "unlisted-history", interval: Duration.seconds(60) };
+    return { bucket: `unlisted:${method}`, interval: Duration.seconds(60) };
   }
   const tier = METHOD_TIERS[method];
   return { bucket: `${tier}:${method}`, interval: TIER_INTERVALS[tier] };

@@ -196,6 +196,8 @@ export const makeChatSandboxProvider = Effect.gen(function* () {
       invite: () => unavailable,
       kick: () => unavailable,
       searchMessages: () => Effect.succeed({ matches: [], total: 0 }),
+      recentMessages: () =>
+        Effect.succeed({ changes: [], matches: [], pages: 0 }),
       setProfile: () => Effect.void,
       teamInfo: () => Effect.succeed(empty),
       setDnd: () => Effect.void,
