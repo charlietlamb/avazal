@@ -137,6 +137,15 @@ const channel = (index: number): ChatChange => ({
   },
 });
 
+const QUERY_CLASSES = [
+  "common word",
+  "rare word",
+  "two words",
+  "phrase",
+  "in channel",
+  "from relevant",
+];
+
 const percentile = (samples: readonly number[], p: number) => {
   const sorted = [...samples].sort((a, b) => a - b);
   return (
@@ -285,13 +294,22 @@ const program = Effect.gen(function* () {
     yield* directory.search(viewer, plan);
   }
   const samples: number[] = [];
+  const byClass = new Map<string, number[]>();
   let hits = 0;
-  for (const plan of queries) {
+  for (const [index, plan] of queries.entries()) {
     const [elapsed, result] = yield* Effect.timed(
       directory.search(viewer, plan)
     );
-    samples.push(Duration.toMillis(elapsed));
+    const millis = Duration.toMillis(elapsed);
+    samples.push(millis);
+    const kind = QUERY_CLASSES[index % QUERY_CLASSES.length] ?? "other";
+    byClass.set(kind, [...(byClass.get(kind) ?? []), millis]);
     hits += result.messages.length;
+  }
+  for (const [kind, times] of byClass) {
+    yield* Console.log(
+      `[${LABEL}]   ${kind.padEnd(14)} p50 ${percentile(times, 50).toFixed(2)}ms p95 ${percentile(times, 95).toFixed(2)}ms`
+    );
   }
   yield* Console.log(
     `[${LABEL}] search over ${MESSAGES} messages, ${QUERIES} queries: p50 ${percentile(samples, 50).toFixed(2)}ms p95 ${percentile(samples, 95).toFixed(2)}ms p99 ${percentile(samples, 99).toFixed(2)}ms, ${hits} hits`

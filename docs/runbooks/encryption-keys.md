@@ -45,12 +45,12 @@ Server logs carry `scope` and key ids only, never key material or content.
 - The job re-seals every sealed table of the scope: up to 200 rows per transaction, 50 batches per run, then it defers itself for a second. Rows are locked with `SKIP LOCKED`, so syncs and sends never wait for it. Each row is opened and sealed again with the new key, and its search terms and lookups are re-hashed in the same statement. Search works throughout because queries match every live key of the scope.
 - When no row is left on the old key, the job waits until 30 minutes (two cache lifetimes) after the rotation, re-seals anything other servers wrote with their cached copy of the old key, and then destroys it. It is resumable and idempotent: a rerun only finds rows still sealed with the old key, and a job for a key that is current or already destroyed finishes at once.
 - Organization keys are rotated but the old one is kept. Attachment objects in S3 are sealed with the organization key and the job does not re-seal objects.
-- The `SweepKeys` job enqueues a rotation job for every key retired more than an hour ago and not destroyed, so automatic rotations and lost jobs finish on their own. Local schedules run it hourly. Production needs an hourly EventBridge schedule that sends `{"_tag":"SweepKeys"}` to the mail queue.
+- The `SweepKeys` job enqueues a rotation job for every key retired more than an hour ago and not destroyed, so automatic rotations and lost jobs finish on their own. Local schedules run it hourly. In production `infra/server.sh` creates the hourly EventBridge schedule `avazal-server-sweep-keys`, which sends `{"_tag":"SweepKeys"}` to the mail queue.
 - A chat ingest payload still queued when the old chat key is destroyed is dropped with a log line, like an oversized one; the event is expected to come back through reconcile or backfill.
 
 ## Destroying a scope (crypto-shredding)
 
-Disconnecting a chat workspace, removing a mailbox or deleting an organization destroys the matching scope keys at once (`wrapped_key` set to `NULL`, `destroyed_at` set). Rows, search terms and attachments for that scope become unreadable. The existing 14-day deletion then removes the rows.
+Disconnecting a chat workspace, removing a mailbox or deleting an organization destroys the matching scope keys at once (`wrapped_key` set to `NULL`, `destroyed_at` set). Rows, search terms and attachments for that scope become unreadable at once. Chat rows are deleted with the workspace. Mail rows of a removed mailbox stay sealed and unreadable; nothing deletes them yet, so add a clean-up job before relying on row deletion for storage.
 
 Limits to know:
 
