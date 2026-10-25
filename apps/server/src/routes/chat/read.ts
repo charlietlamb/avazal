@@ -51,6 +51,7 @@ interface MessagesRequest extends ConversationRequest {
     readonly after?: ExternalId | undefined;
     readonly around?: ExternalId | undefined;
     readonly before?: ExternalId | undefined;
+    readonly limit?: number | undefined;
   };
 }
 
@@ -62,6 +63,7 @@ export const chatMessages = ({ path, urlParams }: MessagesRequest) =>
         ...(urlParams.before === undefined ? {} : { before: urlParams.before }),
         ...(urlParams.after === undefined ? {} : { after: urlParams.after }),
         ...(urlParams.around === undefined ? {} : { around: urlParams.around }),
+        ...(urlParams.limit === undefined ? {} : { limit: urlParams.limit }),
       })
     );
   }).pipe(

@@ -212,6 +212,21 @@ it.live(ChatApiHarness, 90_000)("chat read api", (it) => {
       const newer = yield* call(`${path}?after=${newestOlder.id}`);
       expect(texts(newer.body.messages)).toEqual(latestTexts);
       expect([newer.body.hasOlder, newer.body.hasNewer]).toEqual([true, false]);
+      const wide = yield* call(`${path}?before=${oldestShown.id}&limit=120`);
+      const wideTexts = texts(wide.body.messages);
+      expect([
+        wideTexts.length,
+        wideTexts.slice(-olderTexts.length),
+        wide.body.hasOlder,
+      ]).toEqual([120, olderTexts, true]);
+      const unknown = yield* call(`${path}?before=1.000000`);
+      expect([
+        unknown.body.messages.length,
+        unknown.body.hasOlder,
+        unknown.body.hasNewer,
+      ]).toEqual([0, false, false]);
+      const tooMany = yield* call(`${path}?limit=201`);
+      expect(tooMany.status).toBe(400);
       const around = yield* call(`${path}?around=${newestOlder.id}`);
       const aroundTexts = texts(around.body.messages);
       expect([

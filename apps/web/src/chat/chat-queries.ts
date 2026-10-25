@@ -1,5 +1,9 @@
 import type { Member } from "@avazal/schema/chat";
-import type { ActivityTab, ScheduledMessage } from "@avazal/schema/chat-api";
+import type {
+  ActivityTab,
+  MessagePage,
+  ScheduledMessage,
+} from "@avazal/schema/chat-api";
 import type {
   ChatWorkspaceId,
   ConversationId,
@@ -22,6 +26,7 @@ import {
   fetchThreads,
   fetchWorkspaces,
 } from "@/chat/chat-api";
+import { withLatest } from "@/chat/message-window";
 import { isSyncing } from "@/chat/workspace-state";
 import type { ErrorMeta } from "@/errors/error-policy";
 
@@ -59,7 +64,13 @@ export const messagesQuery = (
 ) =>
   queryOptions({
     queryKey: [...workspaceKey(workspaceId), "messages", conversationId],
-    queryFn: conversationId ? () => fetchMessages(conversationId) : skipToken,
+    queryFn: conversationId
+      ? async ({ client, queryKey }) =>
+          withLatest(
+            client.getQueryData<MessagePage>(queryKey),
+            await fetchMessages(conversationId)
+          )
+      : skipToken,
     staleTime: CHAT_STALE_MS,
     meta: MISSING_INLINE,
   });

@@ -172,6 +172,8 @@ const pageFrom = async (
   };
 };
 
+const NO_PAGE = { rows: [], hasOlder: false, hasNewer: false } as const;
+
 const streamPage = async (
   db: Db,
   viewer: ConversationViewer,
@@ -179,8 +181,23 @@ const streamPage = async (
 ) => {
   const limit = cursor.limit ?? PAGE;
   const conversationId = viewer.conversation.id;
+  const messageId = cursor.after ?? cursor.around ?? cursor.before;
+  if (messageId === undefined) {
+    const latest = await pageFrom(
+      db,
+      conversationId,
+      "older",
+      undefined,
+      false,
+      limit
+    );
+    return { rows: latest.rows, hasOlder: latest.more, hasNewer: false };
+  }
+  const anchor = await anchorOf(db, conversationId, messageId);
+  if (anchor === undefined) {
+    return NO_PAGE;
+  }
   if (cursor.after !== undefined) {
-    const anchor = await anchorOf(db, conversationId, cursor.after);
     const newer = await pageFrom(
       db,
       conversationId,
@@ -192,7 +209,6 @@ const streamPage = async (
     return { rows: newer.rows, hasOlder: true, hasNewer: newer.more };
   }
   if (cursor.around !== undefined) {
-    const anchor = await anchorOf(db, conversationId, cursor.around);
     const half = Math.floor(limit / 2);
     const older = await pageFrom(
       db,
@@ -216,10 +232,6 @@ const streamPage = async (
       hasNewer: newer.more,
     };
   }
-  const anchor =
-    cursor.before === undefined
-      ? undefined
-      : await anchorOf(db, conversationId, cursor.before);
   const older = await pageFrom(
     db,
     conversationId,
@@ -228,11 +240,7 @@ const streamPage = async (
     false,
     limit
   );
-  return {
-    rows: older.rows,
-    hasOlder: older.more,
-    hasNewer: cursor.before !== undefined,
-  };
+  return { rows: older.rows, hasOlder: older.more, hasNewer: true };
 };
 
 const threadRows = async (db: Db, conversationId: string, rootId: string) =>

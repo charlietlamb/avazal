@@ -31,6 +31,7 @@ import { FIXTURE_NOW } from "@/components/dev/mail-fixture-builders";
 export const CHAT_FIXTURE_STATES = [
   "design",
   "types",
+  "paging",
   "loading",
   "empty",
   "syncing",
@@ -79,7 +80,10 @@ const detailOf = (
   };
 };
 
-const messagePage = (conversationId: ConversationId): MessagePage | null => {
+const messagePage = (
+  conversationId: ConversationId,
+  state: ChatFixtureState
+): MessagePage | null => {
   const entry = entryOf(conversationId);
   if (entry === undefined) {
     return null;
@@ -97,7 +101,7 @@ const messagePage = (conversationId: ConversationId): MessagePage | null => {
       read === undefined
         ? null
         : { conversationId, messageId: read.id, at: read.sentAt },
-    hasOlder: false,
+    hasOlder: state === "paging",
     hasNewer: false,
   };
 };
@@ -200,6 +204,7 @@ const STATUS: Record<ChatFixtureState, "live" | "connecting" | "disconnected"> =
   {
     design: "live",
     types: "live",
+    paging: "live",
     loading: "live",
     empty: "live",
     syncing: "connecting",
@@ -252,9 +257,12 @@ export const chatFixtureData = (
           }
     ),
     messages: slot(
-      loading || conversationId === null ? null : messagePage(conversationId),
+      loading || conversationId === null
+        ? null
+        : messagePage(conversationId, state),
       loading
     ),
+    older: { load: () => undefined, loading: state === "paging" },
     detail:
       loading || conversationId === null ? null : detailOf(conversationId),
     thread: slot(loading ? null : thread, loading),

@@ -53,6 +53,7 @@ function ConversationView({
         loading,
         memberCount: data.detail?.memberCount ?? null,
         messages: page?.messages ?? placeholderMessages(conversation, now),
+        older: data.older,
         readCursor: page?.readCursor ?? null,
       }}
       conversation={page?.conversation ?? conversation}
