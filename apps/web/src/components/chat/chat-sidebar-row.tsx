@@ -56,6 +56,10 @@ export const ChatSidebarRow = memo(function ChatSidebarRow({
   const { conversation } = row;
   const unread = row.unread > 0 && !row.muted;
   const direct = isDirect(conversation);
+  const latestLabel =
+    conversation.latestMessageAt === null
+      ? ""
+      : sidebarTime(conversation.latestMessageAt, now);
   const speaker = conversationSpeaker(conversation, members, me);
   const org =
     conversation.dmMemberId === null
@@ -96,10 +100,8 @@ export const ChatSidebarRow = memo(function ChatSidebarRow({
         {org === null ? null : <OrgLabel className="self-center" org={org} />}
       </span>
       {direct ? (
-        <span className={cn(COUNT, "w-7 shrink-0 truncate text-right")}>
-          {conversation.latestMessageAt === null
-            ? ""
-            : sidebarTime(conversation.latestMessageAt, now)}
+        <span className={cn(COUNT, "w-10 shrink-0 text-right")}>
+          <span key={latestLabel}>{latestLabel}</span>
         </span>
       ) : (
         <ChannelRowCount className={COUNT} row={row} unread={unread} />
