@@ -1,9 +1,9 @@
 import { Outbox } from "@avazal/mail/outbox";
 import type { AlreadySent, OutboxNotFound } from "@avazal/mail/outbox-domain";
-import type { Session } from "@avazal/schema/mail";
 import { ComposeDraftId, DraftId } from "@avazal/schema/mail-ai";
 import type { OutboxId } from "@avazal/schema/outbox";
 import type { RestoredDraft } from "@avazal/schema/outbox-api";
+import type { Session } from "@avazal/schema/principal";
 import { Context, Effect, Layer, Schema } from "effect";
 import { ComposeNotFound } from "../domain/compose-errors";
 import { DraftNotFound } from "../domain/draft-errors";

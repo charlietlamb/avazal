@@ -12,7 +12,7 @@ import type {
   ExternalId,
 } from "@avazal/schema/chat-ids";
 import type { RichText } from "@avazal/schema/chat-rich-text";
-import { CurrentSession } from "@avazal/schema/mail";
+import { CurrentSession } from "@avazal/schema/principal";
 import type { Multipart } from "@effect/platform";
 import { Effect, Stream } from "effect";
 import { answeredIn } from "./answered";

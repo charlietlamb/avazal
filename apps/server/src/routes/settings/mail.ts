@@ -1,7 +1,7 @@
 import { MailSettings } from "@avazal/ai/mail-settings";
 import { MailAccountId } from "@avazal/mail/account";
 import { MailJobs } from "@avazal/mail/mail-jobs";
-import { CurrentSession } from "@avazal/schema/mail";
+import { CurrentSession } from "@avazal/schema/principal";
 import { HttpApiError } from "@effect/platform";
 import { Effect, Option, Schema } from "effect";
 

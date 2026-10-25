@@ -1,7 +1,7 @@
 import { Auth } from "@avazal/auth";
 import { Membership } from "@avazal/auth/membership";
 import { NoOrganization } from "@avazal/schema/errors";
-import { Authentication } from "@avazal/schema/mail";
+import { Authentication } from "@avazal/schema/principal";
 import { HttpApiError, HttpServerRequest } from "@effect/platform";
 import { Effect, Layer } from "effect";
 

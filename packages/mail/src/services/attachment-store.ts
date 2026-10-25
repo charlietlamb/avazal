@@ -8,7 +8,7 @@ import {
   attachmentKey,
   belongsTo,
 } from "@avazal/schema/attachment";
-import type { Session } from "@avazal/schema/mail";
+import type { Session } from "@avazal/schema/principal";
 import { Context, Effect, Option } from "effect";
 import {
   type AttachmentMissing,

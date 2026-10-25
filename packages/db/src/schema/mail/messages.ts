@@ -7,9 +7,9 @@ import {
   unique,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
+import { instant, organizationId, sameTenant } from "../columns";
 import { lookup, sealed, searchTerms } from "../crypto/columns";
 import { mailAccount } from "./accounts";
-import { instant, organizationId, sameTenant } from "./columns";
 import { mailThread } from "./threads";
 
 export const mailMessage = pgTable(

@@ -2,8 +2,7 @@ import { ChatAccountStatus } from "@avazal/schema/chat";
 import { index, pgTable, text, unique, uniqueIndex } from "drizzle-orm/pg-core";
 import { account } from "../auth/accounts";
 import { user } from "../auth/users";
-import { instant, organizationId, sameTenant } from "../mail/columns";
-import { oneOf } from "./columns";
+import { instant, oneOf, organizationId, sameTenant } from "../columns";
 import { chatWorkspace } from "./workspaces";
 
 export const chatAccount = pgTable(

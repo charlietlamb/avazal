@@ -7,7 +7,7 @@ import {
   googleSyncState,
   mailAccount,
 } from "@avazal/db/schema";
-import type { Session } from "@avazal/schema/mail";
+import type { Session } from "@avazal/schema/principal";
 import { and, asc, desc, eq, gte, isNotNull, ne, sql } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import {

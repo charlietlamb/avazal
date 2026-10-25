@@ -5,7 +5,7 @@ import {
   primaryKey,
   text,
 } from "drizzle-orm/pg-core";
-import { organizationId } from "../mail/columns";
+import { organizationId } from "../columns";
 import { chatMessage } from "./messages";
 
 export const chatMessageFile = pgTable(

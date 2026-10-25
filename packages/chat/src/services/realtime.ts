@@ -5,7 +5,7 @@ import type {
   WorkspacePresences,
 } from "@avazal/schema/chat-api";
 import { ChatWorkspaceId } from "@avazal/schema/chat-ids";
-import type { Session } from "@avazal/schema/mail";
+import type { Session } from "@avazal/schema/principal";
 import { Clock, Context, Effect, Layer, Match, Option, Schema } from "effect";
 import {
   anyDue,

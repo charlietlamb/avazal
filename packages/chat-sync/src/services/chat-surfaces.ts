@@ -28,7 +28,7 @@ import type {
   MessageList,
   ProviderLink,
 } from "@avazal/schema/chat-surfaces";
-import type { Session } from "@avazal/schema/mail";
+import type { Session } from "@avazal/schema/principal";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import {
   type ConversationWriter,

@@ -1,11 +1,11 @@
 import { sealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
 import { Database } from "@avazal/db/client";
-import type { Session } from "@avazal/schema/mail";
 import type {
   ComposeDraft,
   ComposeDraftId,
   ComposeFields,
 } from "@avazal/schema/mail-ai";
+import type { Session } from "@avazal/schema/principal";
 import { Context, Effect, Layer } from "effect";
 import {
   attachComposeOutbox,

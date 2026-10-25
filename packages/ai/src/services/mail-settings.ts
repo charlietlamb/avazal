@@ -1,11 +1,11 @@
 import { Database } from "@avazal/db/client";
 import { grantsOf } from "@avazal/schema/deliverability";
-import type { Session } from "@avazal/schema/mail";
 import { SenderOverride } from "@avazal/schema/mail-ai";
 import type {
   ConnectedMailbox,
   SenderRule,
 } from "@avazal/schema/mail-settings";
+import type { Session } from "@avazal/schema/principal";
 import { Context, Effect, Layer, Schema } from "effect";
 import {
   ownedMailboxes,

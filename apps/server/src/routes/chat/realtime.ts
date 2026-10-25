@@ -6,7 +6,7 @@ import type {
   ReadRequest,
   TypingRequest,
 } from "@avazal/schema/chat-api";
-import { CurrentSession } from "@avazal/schema/mail";
+import { CurrentSession } from "@avazal/schema/principal";
 import { HttpApiError } from "@effect/platform";
 import { Effect } from "effect";
 import { found } from "./found";

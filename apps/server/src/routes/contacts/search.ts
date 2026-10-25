@@ -1,5 +1,5 @@
 import { ContactSearch } from "@avazal/contacts/contact-search";
-import { CurrentSession } from "@avazal/schema/mail";
+import { CurrentSession } from "@avazal/schema/principal";
 import { Effect } from "effect";
 
 interface SearchCall {

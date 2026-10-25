@@ -1,10 +1,10 @@
 import { Holds } from "@avazal/scheduling/holds";
-import type { Session } from "@avazal/schema/mail";
 import type {
   AiSettings,
   DraftEditRequest,
   DraftId,
 } from "@avazal/schema/mail-ai";
+import type { Session } from "@avazal/schema/principal";
 import { Clock, Context, Effect, Layer } from "effect";
 import { DraftNotFound } from "../domain/draft-errors";
 import { DraftStore } from "../repositories/draft-store";

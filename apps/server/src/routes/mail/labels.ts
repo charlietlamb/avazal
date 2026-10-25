@@ -1,10 +1,10 @@
 import { SmartLabels } from "@avazal/ai/smart-labels";
-import { CurrentSession } from "@avazal/schema/mail";
 import type {
   SmartLabelId,
   SmartLabelInput,
   ThreadLabelRequest,
 } from "@avazal/schema/mail-ai";
+import { CurrentSession } from "@avazal/schema/principal";
 import { HttpApiError } from "@effect/platform";
 import { Effect } from "effect";
 import { dependencyUnreachable } from "./send-errors";

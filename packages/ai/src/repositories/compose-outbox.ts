@@ -1,8 +1,8 @@
 import type { Database } from "@avazal/db/client";
 import { composeDraft } from "@avazal/db/schema";
-import type { Session } from "@avazal/schema/mail";
 import type { ComposeDraftId } from "@avazal/schema/mail-ai";
 import type { OutboxId } from "@avazal/schema/outbox";
+import type { Session } from "@avazal/schema/principal";
 import { and, eq } from "drizzle-orm";
 import { ownedDraft } from "./compose-rows";
 import { freeToSend } from "./outbox-link";

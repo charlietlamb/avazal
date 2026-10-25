@@ -3,7 +3,7 @@ import { Database } from "@avazal/db/client";
 import { mailMessage, mailMessageBody } from "@avazal/db/schema";
 import { MailBodies, MailMessages } from "@avazal/mail/sealed-tables";
 import { viewerAccountIds } from "@avazal/mail/viewer";
-import type { Session } from "@avazal/schema/mail";
+import type { Session } from "@avazal/schema/principal";
 import { and, eq, inArray } from "drizzle-orm";
 import { Effect } from "effect";
 

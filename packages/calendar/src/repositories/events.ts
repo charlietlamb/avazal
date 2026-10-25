@@ -16,7 +16,7 @@ import {
   type EventStatus,
 } from "@avazal/schema/calendar";
 import type { CalendarEventView } from "@avazal/schema/calendar-api";
-import type { Session } from "@avazal/schema/mail";
+import type { Session } from "@avazal/schema/principal";
 import { and, count, eq, gt, inArray, lt, or, sql } from "drizzle-orm";
 import { Context, Effect, Layer, Option } from "effect";
 import type {

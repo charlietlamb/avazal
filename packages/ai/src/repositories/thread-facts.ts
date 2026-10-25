@@ -8,8 +8,8 @@ import {
   MailThreads,
   senderEmail,
 } from "@avazal/mail/sealed-tables";
-import type { Session } from "@avazal/schema/mail";
 import type { DraftStatus } from "@avazal/schema/mail-ai";
+import type { Session } from "@avazal/schema/principal";
 import { formatAddress, parseAddressList } from "@avazal/schema/recipient";
 import { and, eq, or, type SQL, sql } from "drizzle-orm";
 import { Effect } from "effect";

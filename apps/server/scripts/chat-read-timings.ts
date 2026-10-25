@@ -8,7 +8,7 @@ import {
   ConversationId,
   ExternalId,
 } from "@avazal/schema/chat-ids";
-import type { Session } from "@avazal/schema/mail";
+import type { Session } from "@avazal/schema/principal";
 import { BunRuntime } from "@effect/platform-bun";
 import { and, desc, eq } from "drizzle-orm";
 import { Console, Duration, Effect, Layer, Schema } from "effect";

@@ -1,5 +1,5 @@
 import { Preferences } from "@avazal/scheduling/preferences";
-import { CurrentSession } from "@avazal/schema/mail";
+import { CurrentSession } from "@avazal/schema/principal";
 import type {
   SchedulingPreferences,
   TimeZone,

@@ -4,7 +4,7 @@ import { ChatStore } from "@avazal/chat/chat-store";
 import { Database } from "@avazal/db/client";
 import { chatWorkspace } from "@avazal/db/schema";
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
-import type { Session } from "@avazal/schema/mail";
+import type { Session } from "@avazal/schema/principal";
 import { BOARD_ME, chatBoard } from "@avazal/testing/chat-boards";
 import { and, eq } from "drizzle-orm";
 import { Clock, Effect } from "effect";

@@ -7,8 +7,9 @@ import {
   ReconnectRequired,
   ServerUnreachable,
 } from "./errors";
-import { Authentication, InvalidRecipients, NoMailbox } from "./mail";
+import { InvalidRecipients, NoMailbox } from "./mail";
 import { ComposeDraftId, ReplyRequest } from "./mail-ai";
+import { Authentication } from "./principal";
 import { InvalidSender } from "./send-as";
 
 export const VerdictRequest = Schema.Union(

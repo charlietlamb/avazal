@@ -1,6 +1,6 @@
 import { type MailHintSignal, MailHints } from "@avazal/mail/mail-hints";
 import { MailStore } from "@avazal/mail/mail-store";
-import { CurrentSession } from "@avazal/schema/mail";
+import { CurrentSession } from "@avazal/schema/principal";
 import { HttpApiError } from "@effect/platform";
 import { Effect, Match, Stream } from "effect";
 import {

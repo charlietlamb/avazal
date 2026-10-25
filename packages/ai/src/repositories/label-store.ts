@@ -5,12 +5,12 @@ import { makeBrandedId } from "@avazal/ids";
 import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
 import { type MailMessageId, toMailMessageId } from "@avazal/mail/events";
 import { MailMessages } from "@avazal/mail/sealed-tables";
-import type { Session } from "@avazal/schema/mail";
 import {
   type SmartLabel,
   SmartLabelId,
   type SmartLabelInput,
 } from "@avazal/schema/mail-ai";
+import type { Session } from "@avazal/schema/principal";
 import { Clock, Context, Effect, Layer } from "effect";
 import type { LabelOverrides } from "../domain/label-questions";
 import { SEED_LABELS } from "../domain/seed-labels";

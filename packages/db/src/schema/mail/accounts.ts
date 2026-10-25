@@ -2,7 +2,7 @@ import { index, pgTable, text, unique, uniqueIndex } from "drizzle-orm/pg-core";
 import { account } from "../auth/accounts";
 import { organization } from "../auth/organizations";
 import { user } from "../auth/users";
-import { instant } from "./columns";
+import { instant } from "../columns";
 
 export const mailAccount = pgTable(
   "mail_accounts",

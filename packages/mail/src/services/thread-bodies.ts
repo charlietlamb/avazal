@@ -1,4 +1,4 @@
-import type { Session } from "@avazal/schema/mail";
+import type { Session } from "@avazal/schema/principal";
 import { Array as Arr, Context, Effect, Layer } from "effect";
 import type { MailAccountId } from "../domain/account";
 import { DeliveryReports } from "../ports/delivery-reports";

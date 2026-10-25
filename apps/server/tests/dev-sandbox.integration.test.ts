@@ -14,7 +14,7 @@ import { MailJobs } from "@avazal/mail/mail-jobs";
 import { MailSync } from "@avazal/mail/mail-sync";
 import { NotifyMailbox } from "@avazal/mail/notify-mailbox";
 import { MailBodies } from "@avazal/mail/sealed-tables";
-import type { Session } from "@avazal/schema/mail";
+import type { Session } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
 import { eq, sql } from "drizzle-orm";
 import {

@@ -20,7 +20,7 @@ import {
 } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
 import type { FileHit, SearchCounts } from "@avazal/schema/chat-search-api";
-import type { Session as AuthSession } from "@avazal/schema/mail";
+import type { Session as AuthSession } from "@avazal/schema/principal";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
 import type { SearchPlan } from "../domain/search-plan";

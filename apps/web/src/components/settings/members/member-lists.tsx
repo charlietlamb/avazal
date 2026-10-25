@@ -1,7 +1,5 @@
-import {
-  type OrganizationSettings,
-  parseOrganizationRole,
-} from "@avazal/schema/organization";
+import { parseOrganizationRole } from "@avazal/schema/access/org-permissions";
+import type { OrganizationSettings } from "@avazal/schema/organization";
 import { ContactAvatar } from "@/components/mail/contact-avatar";
 import { InvitationRow } from "@/components/settings/members/invitation-row";
 import { MemberRoleSelect } from "@/components/settings/members/member-role-select";

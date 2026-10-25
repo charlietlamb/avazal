@@ -1,8 +1,8 @@
 import { SendUndo } from "@avazal/ai/send-undo";
 import { Outbox } from "@avazal/mail/outbox";
 import { scheduledSend } from "@avazal/mail/outbox-domain";
-import { CurrentSession } from "@avazal/schema/mail";
 import type { OutboxId, RescheduleRequest } from "@avazal/schema/outbox";
+import { CurrentSession } from "@avazal/schema/principal";
 import { Effect } from "effect";
 import {
   rescheduleFailure,

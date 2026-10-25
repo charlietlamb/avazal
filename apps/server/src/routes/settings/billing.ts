@@ -1,5 +1,5 @@
 import { Billing } from "@avazal/billing/billing";
-import { CurrentSession } from "@avazal/schema/mail";
+import { CurrentSession } from "@avazal/schema/principal";
 import { HttpApiError } from "@effect/platform";
 import { Effect } from "effect";
 

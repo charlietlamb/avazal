@@ -1,13 +1,13 @@
 import { DraftTrigger } from "@avazal/ai/draft-trigger";
 import { Drafts } from "@avazal/ai/drafts";
 import { ReplySender } from "@avazal/ai/send-reply";
-import { CurrentSession } from "@avazal/schema/mail";
 import type {
   AiSettings,
   DraftEditRequest,
   DraftId,
   ReplyRequest,
 } from "@avazal/schema/mail-ai";
+import { CurrentSession } from "@avazal/schema/principal";
 import { Effect } from "effect";
 import { draftMissing, replyFailure } from "./draft-errors";
 import { dependencyUnreachable } from "./send-errors";

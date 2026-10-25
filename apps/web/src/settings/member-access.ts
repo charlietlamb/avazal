@@ -1,7 +1,5 @@
-import {
-  canManageOrganization,
-  type OrganizationRole,
-} from "@avazal/schema/organization";
+import type { OrganizationRole } from "@avazal/schema/access/org-permissions";
+import { canManageOrganization } from "@avazal/schema/organization";
 
 export const ROLE_LABELS: Record<OrganizationRole, string> = {
   owner: "Owner",

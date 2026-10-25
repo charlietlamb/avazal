@@ -1,6 +1,6 @@
 import { index, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
+import { organizationId } from "../columns";
 import { lookup, sealed } from "../crypto/columns";
-import { organizationId } from "../mail/columns";
 import { contact } from "./contacts";
 
 export const contactEmail = pgTable(

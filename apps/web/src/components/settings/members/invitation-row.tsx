@@ -1,4 +1,4 @@
-import { parseOrganizationRole } from "@avazal/schema/organization";
+import { parseOrganizationRole } from "@avazal/schema/access/org-permissions";
 import { Button } from "@avazal/ui/components/button";
 import { useState } from "react";
 import { SettingsRow } from "@/components/settings/settings-row";

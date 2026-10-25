@@ -1,15 +1,15 @@
 import { Database } from "@avazal/db/client";
 import { member, organization, user } from "@avazal/db/schema";
-import type { Session } from "@avazal/schema/mail";
+import { parseOrganizationRole } from "@avazal/schema/access/org-permissions";
 import {
   BrandNotFound,
   canManageOrganization,
   DomainIneligible,
   DomainTaken,
-  parseOrganizationRole,
   type RefreshedBrand,
   type OrganizationSettings as Settings,
 } from "@avazal/schema/organization";
+import type { Session } from "@avazal/schema/principal";
 import { and, eq, ne } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { brandColumns } from "./brand-profile";

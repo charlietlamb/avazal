@@ -4,7 +4,6 @@ import { withDeliveryFailures } from "@avazal/deliverability/failure-view";
 import { ImageLinks } from "@avazal/mail/image-links";
 import { ThreadActions } from "@avazal/mail/thread-actions";
 import { ThreadBodies } from "@avazal/mail/thread-bodies";
-import { CurrentSession } from "@avazal/schema/mail";
 import type {
   Folder,
   InboxTab,
@@ -12,6 +11,7 @@ import type {
   SmartLabelId,
   ThreadActionRequest,
 } from "@avazal/schema/mail-ai";
+import { CurrentSession } from "@avazal/schema/principal";
 import { HttpApiError } from "@effect/platform";
 import { Effect } from "effect";
 

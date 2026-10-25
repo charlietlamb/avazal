@@ -1,8 +1,7 @@
 import { MemberKind } from "@avazal/schema/chat";
 import { boolean, index, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
+import { instant, oneOf, organizationId, sameTenant } from "../columns";
 import { lookup, sealed } from "../crypto/columns";
-import { instant, organizationId, sameTenant } from "../mail/columns";
-import { oneOf } from "./columns";
 import { chatWorkspace } from "./workspaces";
 
 export const chatMember = pgTable(

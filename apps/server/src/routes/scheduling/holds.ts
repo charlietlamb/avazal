@@ -1,7 +1,7 @@
 import { ConfirmMeeting } from "@avazal/scheduling/confirm-meeting";
 import { Holds } from "@avazal/scheduling/holds";
 import type { ConfirmRequest, HoldRequest } from "@avazal/schema/holds";
-import { CurrentSession } from "@avazal/schema/mail";
+import { CurrentSession } from "@avazal/schema/principal";
 import { Effect } from "effect";
 
 export const placeHolds = ({ payload }: { readonly payload: HoldRequest }) =>

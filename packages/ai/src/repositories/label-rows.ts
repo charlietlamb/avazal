@@ -2,13 +2,13 @@ import type { SealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
 import type { Database } from "@avazal/db/client";
 import { aiSettings, smartLabel } from "@avazal/db/schema";
 import type { Tx } from "@avazal/mail/event-log";
-import type { Session } from "@avazal/schema/mail";
 import {
   MAX_SMART_LABELS,
   SmartLabel,
   type SmartLabelId,
   type SmartLabelInput,
 } from "@avazal/schema/mail-ai";
+import type { Session } from "@avazal/schema/principal";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { Schema } from "effect";
 import { SmartLabels } from "./sealed-tables";

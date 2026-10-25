@@ -1,7 +1,7 @@
 import { index, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
+import { instant, organizationId, sameTenant } from "../columns";
 import { sealed, searchTerms } from "../crypto/columns";
 import { mailAccount } from "../mail/accounts";
-import { instant, organizationId, sameTenant } from "../mail/columns";
 
 export const peopleProfile = pgTable(
   "people_profiles",

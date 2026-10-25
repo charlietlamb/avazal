@@ -15,7 +15,7 @@ import type {
   DraftsPage,
   SaveDraftRequest,
 } from "@avazal/schema/chat-saved";
-import type { Session } from "@avazal/schema/mail";
+import type { Session } from "@avazal/schema/principal";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
 import { isBlankRichText } from "../domain/blank-rich-text";

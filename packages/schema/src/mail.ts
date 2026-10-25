@@ -2,18 +2,12 @@ import {
   HttpApiEndpoint,
   HttpApiError,
   HttpApiGroup,
-  HttpApiMiddleware,
   HttpApiSchema,
 } from "@effect/platform";
-import { Context, Schema } from "effect";
+import { Schema } from "effect";
 import { AttachmentsTooLarge, InvalidAttachment } from "./attachment";
 import { CalendarPushHeaders } from "./calendar";
-import {
-  NoOrganization,
-  RateLimited,
-  ReconnectRequired,
-  ServerUnreachable,
-} from "./errors";
+import { RateLimited, ReconnectRequired, ServerUnreachable } from "./errors";
 import {
   AiSettings,
   ComposeCreate,
@@ -37,6 +31,7 @@ import {
   ThreadRow,
 } from "./mail-ai";
 import { InvalidSendTime, SendAccepted, SendOptions } from "./outbox";
+import { Authentication } from "./principal";
 import { ComposeSenders, InvalidSender } from "./send-as";
 import {
   AttachmentBlocked,
@@ -45,23 +40,6 @@ import {
   SendLimitReached,
   SendNeedsConfirmation,
 } from "./send-errors";
-
-export interface Session {
-  readonly organizationId: string;
-  readonly userId: string;
-}
-
-export class CurrentSession extends Context.Tag(
-  "@avazal/schema/CurrentSession"
-)<CurrentSession, Session>() {}
-
-export class Authentication extends HttpApiMiddleware.Tag<Authentication>()(
-  "Authentication",
-  {
-    failure: Schema.Union(HttpApiError.Unauthorized, NoOrganization),
-    provides: CurrentSession,
-  }
-) {}
 
 export const MailHint = Schema.Struct({
   accountId: Schema.String,

@@ -5,13 +5,13 @@ import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
 import { type MailMessageId, toMailMessageId } from "@avazal/mail/events";
 import { MailMessages } from "@avazal/mail/sealed-tables";
 import { RESCUE_WINDOW_DAYS, rescueCandidate } from "@avazal/mail/spam-rescue";
-import type { Session } from "@avazal/schema/mail";
 import {
   DraftId,
   SenderOverride,
   type SmartLabelId,
   StoredTab,
 } from "@avazal/schema/mail-ai";
+import type { Session } from "@avazal/schema/principal";
 import { parseAddress } from "@avazal/schema/recipient";
 import { Context, Effect, Layer, Schema } from "effect";
 import { draftSummary } from "../domain/draft-text";

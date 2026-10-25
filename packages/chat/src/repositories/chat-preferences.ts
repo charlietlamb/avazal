@@ -7,7 +7,7 @@ import type {
   ChatPreferences,
   ChatPreferencesPatch,
 } from "@avazal/schema/chat-saved";
-import type { Session } from "@avazal/schema/mail";
+import type { Session } from "@avazal/schema/principal";
 import { eq } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Schema } from "effect";
 import { resolvePreferences } from "../domain/preference-merge";

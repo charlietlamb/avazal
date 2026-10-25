@@ -19,7 +19,7 @@ import {
   LaterState,
   type SaveLaterRequest,
 } from "@avazal/schema/chat-saved";
-import type { Session } from "@avazal/schema/mail";
+import type { Session } from "@avazal/schema/principal";
 import { and, desc, eq, isNull, or, sql } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
 import { hydrateMessages, membersOf } from "./hydrate";

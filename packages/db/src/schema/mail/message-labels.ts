@@ -1,5 +1,5 @@
 import { index, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
-import { organizationId, sameTenant } from "./columns";
+import { organizationId, sameTenant } from "../columns";
 import { mailLabel } from "./labels";
 import { mailMessage } from "./messages";
 

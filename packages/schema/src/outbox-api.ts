@@ -6,7 +6,6 @@ import {
 } from "@effect/platform";
 import { Schema } from "effect";
 import { ReceivedAttachment } from "./attachment";
-import { Authentication } from "./mail";
 import { ComposeDraft, ThreadDraft } from "./mail-ai";
 import {
   InvalidSendTime,
@@ -16,6 +15,7 @@ import {
   RescheduleRequest,
   SendFailure,
 } from "./outbox";
+import { Authentication } from "./principal";
 import { Recipient } from "./recipient";
 
 export const ScheduledSend = Schema.Struct({

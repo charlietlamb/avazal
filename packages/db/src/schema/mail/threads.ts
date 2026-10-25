@@ -1,7 +1,7 @@
 import { index, pgTable, text, unique, uniqueIndex } from "drizzle-orm/pg-core";
+import { instant, organizationId, sameTenant } from "../columns";
 import { sealed } from "../crypto/columns";
 import { mailAccount } from "./accounts";
-import { instant, organizationId, sameTenant } from "./columns";
 
 export const mailThread = pgTable(
   "mail_threads",

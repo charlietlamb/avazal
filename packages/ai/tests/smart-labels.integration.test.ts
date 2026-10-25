@@ -3,12 +3,12 @@ import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { sealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
 import { Database } from "@avazal/db/client";
 import { smartLabelOverride } from "@avazal/db/schema";
-import type { Session } from "@avazal/schema/mail";
 import {
   Probability,
   SmartLabelId,
   type SmartLabelInput,
 } from "@avazal/schema/mail-ai";
+import type { Session } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";

@@ -11,7 +11,7 @@ import type {
   FileFilter,
   FileSort,
 } from "@avazal/schema/chat-surfaces";
-import { CurrentSession } from "@avazal/schema/mail";
+import { CurrentSession } from "@avazal/schema/principal";
 import { HttpApiError } from "@effect/platform";
 import { Effect } from "effect";
 import { answeredIn } from "./answered";

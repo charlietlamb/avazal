@@ -6,8 +6,8 @@ import {
 } from "@effect/platform";
 import { Schema } from "effect";
 import { Capability, GrantState } from "./deliverability";
-import { Authentication } from "./mail";
 import { SenderOverride } from "./mail-ai";
+import { Authentication } from "./principal";
 
 export const MailboxConnection = Schema.Struct({
   providerId: Schema.String,

@@ -1,4 +1,4 @@
-import type { OrganizationRole } from "@avazal/schema/organization";
+import type { OrganizationRole } from "@avazal/schema/access/org-permissions";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { authClient, unwrap } from "@/lib/auth-client";

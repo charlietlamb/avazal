@@ -14,9 +14,9 @@ import {
   mailOutbox,
   mailThread,
 } from "@avazal/db/schema";
-import type { Session } from "@avazal/schema/mail";
 import type { ThreadAction } from "@avazal/schema/mail-ai";
 import { OutboxId, SendFailure } from "@avazal/schema/outbox";
+import type { Session } from "@avazal/schema/principal";
 import { parseAddressList } from "@avazal/schema/recipient";
 import { parseSearchQuery } from "@avazal/schema/search-query";
 import {

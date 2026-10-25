@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { pgTable, primaryKey, text } from "drizzle-orm/pg-core";
+import { instant, organizationId, sameTenant } from "../columns";
 import { sealed } from "../crypto/columns";
-import { instant, organizationId, sameTenant } from "../mail/columns";
 import { chatWorkspace } from "./workspaces";
 
 export const chatUsergroup = pgTable(

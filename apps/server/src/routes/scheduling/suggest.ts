@@ -1,5 +1,5 @@
 import { Availability } from "@avazal/scheduling/availability";
-import { CurrentSession } from "@avazal/schema/mail";
+import { CurrentSession } from "@avazal/schema/principal";
 import type { SlotRequest } from "@avazal/schema/scheduling";
 import { Effect } from "effect";
 

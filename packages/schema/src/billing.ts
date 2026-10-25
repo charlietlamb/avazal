@@ -1,6 +1,6 @@
 import { HttpApiEndpoint, HttpApiError, HttpApiGroup } from "@effect/platform";
 import { Schema } from "effect";
-import { Authentication } from "./mail";
+import { Authentication } from "./principal";
 
 export const UsageFeature = Schema.Literal(
   "emails",

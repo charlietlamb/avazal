@@ -1,6 +1,6 @@
 import { OrganizationSettings } from "@avazal/auth/organization-settings";
-import { CurrentSession } from "@avazal/schema/mail";
 import type { AutoJoinRequest } from "@avazal/schema/organization";
+import { CurrentSession } from "@avazal/schema/principal";
 import { HttpApiError } from "@effect/platform";
 import { Effect } from "effect";
 

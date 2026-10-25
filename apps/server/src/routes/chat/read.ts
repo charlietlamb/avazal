@@ -10,7 +10,7 @@ import type {
   ConversationId,
   ExternalId,
 } from "@avazal/schema/chat-ids";
-import { CurrentSession } from "@avazal/schema/mail";
+import { CurrentSession } from "@avazal/schema/principal";
 import { HttpApiError, HttpServerResponse } from "@effect/platform";
 import { Effect } from "effect";
 import { found } from "./found";

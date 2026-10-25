@@ -5,7 +5,7 @@ import {
   type DomainHealth,
   hasCapability,
 } from "@avazal/schema/deliverability";
-import type { Session } from "@avazal/schema/mail";
+import type { Session } from "@avazal/schema/principal";
 import { Clock, Context, Effect, Layer, Option } from "effect";
 import { domainOf } from "../domain/domain-checks";
 import {

@@ -8,7 +8,7 @@ import {
 import { SendingHealth } from "@avazal/deliverability/sending-health";
 import { MailAccountId } from "@avazal/mail/account";
 import { MailAccounts } from "@avazal/mail/mail-accounts";
-import { CurrentSession, type Session } from "@avazal/schema/mail";
+import { CurrentSession, type Session } from "@avazal/schema/principal";
 import type {
   PermissionRequest,
   VerdictRequest,

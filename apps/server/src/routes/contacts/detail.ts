@@ -1,6 +1,6 @@
 import { ContactBook } from "@avazal/contacts/contact-book";
 import type { ContactId } from "@avazal/schema/contacts";
-import { CurrentSession } from "@avazal/schema/mail";
+import { CurrentSession } from "@avazal/schema/principal";
 import { HttpApiError } from "@effect/platform";
 import { Effect } from "effect";
 

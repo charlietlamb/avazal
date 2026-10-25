@@ -18,7 +18,7 @@ import type {
 } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
 import type { RichText } from "@avazal/schema/chat-rich-text";
-import type { Session } from "@avazal/schema/mail";
+import type { Session } from "@avazal/schema/principal";
 import { Clock, Context, Effect, Layer, Option } from "effect";
 import { contentUpdate } from "./content-update";
 import {

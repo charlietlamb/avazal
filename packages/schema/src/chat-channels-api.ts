@@ -8,7 +8,7 @@ import { Schema } from "effect";
 import { Conversation, Member } from "./chat";
 import { ChatRejected, ConversationDetail } from "./chat-api";
 import { ChatWorkspaceId, ConversationId, ExternalId } from "./chat-ids";
-import { Authentication } from "./mail";
+import { Authentication } from "./principal";
 
 export const DirectoryChannel = Schema.Struct({
   conversation: Conversation,

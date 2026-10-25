@@ -3,7 +3,7 @@ import type { MailAccountId } from "@avazal/mail/account";
 import { toMailMessageId } from "@avazal/mail/events";
 import { latestInbound } from "@avazal/mail/reply";
 import { SendAs } from "@avazal/mail/send-as";
-import type { Session } from "@avazal/schema/mail";
+import type { Session } from "@avazal/schema/principal";
 import { Clock, Context, Effect, Layer } from "effect";
 import { CostWindowsConfig, windowStart } from "../domain/cost-windows";
 import { isOpen } from "../domain/draft-write";

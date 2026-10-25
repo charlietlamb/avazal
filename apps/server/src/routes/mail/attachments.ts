@@ -5,7 +5,7 @@ import {
   type AttachmentUploadRequest,
   attachmentKey,
 } from "@avazal/schema/attachment";
-import { CurrentSession } from "@avazal/schema/mail";
+import { CurrentSession } from "@avazal/schema/principal";
 import {
   HttpApiError,
   HttpServerRequest,

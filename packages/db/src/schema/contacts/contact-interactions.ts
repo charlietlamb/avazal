@@ -7,8 +7,8 @@ import {
   text,
 } from "drizzle-orm/pg-core";
 import { user } from "../auth/users";
+import { instant, organizationId } from "../columns";
 import { lookup, sealed } from "../crypto/columns";
-import { instant, organizationId } from "../mail/columns";
 
 export const contactInteraction = pgTable(
   "contact_interactions",

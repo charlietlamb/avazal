@@ -2,7 +2,7 @@ import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
 import type { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat-ids";
 import type { SearchParams } from "@avazal/schema/chat-search-api";
-import type { Session } from "@avazal/schema/mail";
+import type { Session } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
 import { Effect, Option } from "effect";

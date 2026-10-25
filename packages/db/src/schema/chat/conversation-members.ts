@@ -1,5 +1,5 @@
 import { pgTable, primaryKey, text } from "drizzle-orm/pg-core";
-import { organizationId, sameTenant } from "../mail/columns";
+import { organizationId, sameTenant } from "../columns";
 import { chatConversation } from "./conversations";
 
 export const chatConversationMember = pgTable(

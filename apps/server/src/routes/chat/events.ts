@@ -3,7 +3,7 @@ import { type ChatHintSignal, ChatHints } from "@avazal/chat/chat-hints";
 import { ChatRealtime } from "@avazal/chat/realtime";
 import { Presence } from "@avazal/schema/chat";
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
-import { CurrentSession } from "@avazal/schema/mail";
+import { CurrentSession } from "@avazal/schema/principal";
 import { Effect, Match, Schema, Stream } from "effect";
 import { hintStream, sessionCheck, sseResponse } from "../../http/hint-stream";
 import { found } from "./found";

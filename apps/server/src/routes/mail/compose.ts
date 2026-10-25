@@ -1,12 +1,13 @@
 import { Compose } from "@avazal/ai/compose";
 import { ForwardCompose } from "@avazal/ai/forward-compose";
-import { CurrentSession, type ForwardRequest } from "@avazal/schema/mail";
+import type { ForwardRequest } from "@avazal/schema/mail";
 import type {
   ComposeCreate,
   ComposeDraftId,
   ComposeFields,
 } from "@avazal/schema/mail-ai";
 import type { SendOptions } from "@avazal/schema/outbox";
+import { CurrentSession } from "@avazal/schema/principal";
 import { Effect } from "effect";
 import {
   composeMissing,

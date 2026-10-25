@@ -1,6 +1,6 @@
 import { CalendarReads } from "@avazal/calendar/calendar-reads";
 import type { CalendarRange } from "@avazal/schema/calendar-api";
-import { CurrentSession } from "@avazal/schema/mail";
+import { CurrentSession } from "@avazal/schema/principal";
 import { Effect } from "effect";
 
 interface ListCall {

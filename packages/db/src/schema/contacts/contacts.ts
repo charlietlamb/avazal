@@ -8,8 +8,8 @@ import {
 } from "drizzle-orm/pg-core";
 import { organization } from "../auth/organizations";
 import { user } from "../auth/users";
+import { instant, organizationId } from "../columns";
 import { sealed } from "../crypto/columns";
-import { instant, organizationId } from "../mail/columns";
 
 export const contact = pgTable(
   "contacts",

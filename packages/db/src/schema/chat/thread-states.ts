@@ -1,8 +1,7 @@
 import { ThreadStateSource } from "@avazal/schema/chat";
 import { boolean, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
-import { organizationId, sameTenant } from "../mail/columns";
+import { oneOf, organizationId, sameTenant } from "../columns";
 import { chatAccount } from "./accounts";
-import { oneOf } from "./columns";
 import { chatConversation } from "./conversations";
 
 export const chatThreadState = pgTable(

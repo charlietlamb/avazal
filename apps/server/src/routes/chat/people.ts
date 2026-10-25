@@ -11,7 +11,7 @@ import type {
   ResolveMembersRequest,
 } from "@avazal/schema/chat-api";
 import type { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat-ids";
-import { CurrentSession } from "@avazal/schema/mail";
+import { CurrentSession } from "@avazal/schema/principal";
 import { Effect } from "effect";
 import { answeredIn } from "./answered";
 import { found } from "./found";

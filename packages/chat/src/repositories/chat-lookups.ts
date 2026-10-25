@@ -13,7 +13,7 @@ import {
   type ExternalId,
 } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
-import type { Session } from "@avazal/schema/mail";
+import type { Session } from "@avazal/schema/principal";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { hydrateMessages } from "./hydrate";

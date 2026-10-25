@@ -6,7 +6,7 @@ import {
   type ConversationId,
   ExternalId,
 } from "@avazal/schema/chat-ids";
-import type { Session } from "@avazal/schema/mail";
+import type { Session } from "@avazal/schema/principal";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { type ChatLinkTarget, ChatProviders } from "../ports/chat-provider";
 import { capabilitiesOf, type WorkspaceRow } from "../repositories/rows";

@@ -32,7 +32,7 @@ import {
   HuddlesPage,
   MessageList,
 } from "./chat-surfaces";
-import { Authentication } from "./mail";
+import { Authentication } from "./principal";
 
 const WorkspaceQuery = Schema.Struct({ workspaceId: ChatWorkspaceId });
 const WorkspacePath = Schema.Struct({ workspaceId: ChatWorkspaceId });

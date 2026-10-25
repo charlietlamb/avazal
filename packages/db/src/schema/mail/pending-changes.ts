@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { index, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
-import { instant, organizationId, sameTenant } from "./columns";
+import { instant, organizationId, sameTenant } from "../columns";
 import { mailMessage } from "./messages";
 
 export const mailPendingChange = pgTable(

@@ -45,7 +45,9 @@
     "./chat-message": "./src/chat-message.ts",
     "./chat-rich-text": "./src/chat-rich-text.ts",
     "./search-query": "./src/search-query.ts",
-    "./search-text": "./src/search-text.ts"
+    "./search-text": "./src/search-text.ts",
+    "./principal": "./src/principal.ts",
+    "./access/org-permissions": "./src/access/org-permissions.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",

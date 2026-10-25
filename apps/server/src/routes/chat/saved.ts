@@ -10,7 +10,7 @@ import type {
   SaveDraftRequest,
   SaveLaterRequest,
 } from "@avazal/schema/chat-saved";
-import { CurrentSession } from "@avazal/schema/mail";
+import { CurrentSession } from "@avazal/schema/principal";
 import { Effect } from "effect";
 import { found } from "./found";
 
