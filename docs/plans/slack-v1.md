@@ -168,7 +168,7 @@ type SlackChange =
   - Answer `url_verification`.
   - Insert `event_id` into `slack_deliveries`, and drop it on conflict.
   - Enqueue `ingest`, then return 200, all within 3 seconds.
-- **Unlisted history budget** (before Marketplace approval): each conversation gets its newest 15 messages in priority order (about 60 conversations an hour per workspace), then older pages one at a time. Thread replies load when a thread is opened or a reply arrives.
+- **Unlisted history budget** (before Marketplace approval): a search seed (`search.messages`, Tier 2) fills each conversation's newest screen within seconds of connecting. History and replies then reconcile at 1 call a minute each, newest page per conversation, unread first. Older pages load only when a conversation is opened. See "First sync under the unlisted throttle" in `slack-parity.md`.
 - **After approval:** Tier 3 (about 50 calls a minute, 1,000 messages per call). Backfill runs back to the retention setting.
 - **Re-import** resets the conversation cursors and runs backfill again; idempotent apply makes it safe.
 

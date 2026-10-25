@@ -444,7 +444,7 @@ What it takes for Avazal's Slack to match the Slack desktop client, screen by sc
 |---|---|---|---|
 | Install | OAuth v2 with `user_scope`; optional scopes (`user_optional`); PKCE for a desktop build (custom scheme gets rotating tokens, user scopes only) | Full | Connect screen; explain each optional scope |
 | Token rotation | `oauth.v2.access` refresh; refresh tokens expire after 30 days for PKCE apps | Full | Silent refresh |
-| First sync | Backfill within budget (15 per minute unlisted) | Partial | Progress per conversation; newest first |
+| First sync | Search seed (`search.messages`, T2) for every conversation's newest screen, then history at 15 per minute unlisted for exact structure. See "First sync under the unlisted throttle" | Full | Progress per conversation; newest first |
 | Disconnect | `auth.revoke`; delete all data. Developer policy: delete within 14 business days of uninstall | Full | Disconnect in settings |
 | Revoked or uninstalled | `tokens_revoked`, `app_uninstalled`, `invalid_auth` | Full | Disconnected state |
 | Missed events | Delayed Events retry (24h) + reconcile | Full | Turn on in app settings |
@@ -465,6 +465,63 @@ All of these need `admin.*` scopes, which in practice means an Enterprise Grid a
 | Invite users | `admin.users.invite` (T2) |
 | Sessions | `admin.users.session.*` |
 | Info barriers, roles, analytics | `admin.barriers.*`, `admin.roles.*`, `admin.analytics.*` |
+
+## First sync under the unlisted throttle
+
+Measured 2026-10-25.
+
+**The facts it rests on**
+- `search.messages` is Tier 2 (20+ per minute, bursts of about 30, then 429 with `Retry-After: 30`). The 2025-05-29 throttle names only `conversations.history` and `conversations.replies`.
+- Limits are "per API method per workspace/team per app", so history and replies are two separate 1-per-minute budgets. Avazal now budgets them apart (`unlisted:conversations.history`, `unlisted:conversations.replies`).
+- A query needs no keyword. `*`, `in:<#C…>`, `-in:<#C…>` and date modifiers work alone. Several `in:` are OR'd. `sort=timestamp` lists newest first, 100 per page, up to 100 pages. Pages can come back short while more remain, so only `paging.pages` ends a query.
+- Results cover public and private channels, IMs, MPIMs and Slack Connect channels. Thread replies are included; `channel_join` and `channel_leave` are not.
+- A match carries `ts`, `text` (current, after edits), `user`, `username`, `blocks`, `attachments`, `files` and a `permalink` whose `thread_ts` names the thread. It has no `edited`, `subtype`, `bot_id`, reactions, pins, reply counts or broadcast flag.
+- The sandbox dev app is internal (installed only in its own workspace), so Slack does not throttle it. The throttle is reproduced by our own budget (`SLACK_APP_LISTED=false`) and by `slack-fake`'s unlisted mode.
+
+**The design**
+- Search results become `MessageGlimpsed`, which only inserts missing rows. It never overwrites a stored row or a delete tombstone, and never touches reactions or pins. Edits and deletes from events or history win in any order.
+- **Seed (`ChatBackfill`, `chat:<ws>:search` group).** For each newly connected account: query `*` newest first. Once a conversation has 50 messages, or turns out not to be the account's, it is excluded with `-in:` and the query restarts. Conversations another account already seeded start excluded, so shared public channels are fetched once per workspace. The seed stops when results run out or after 30 calls.
+- **Opened conversation (`ChatBackfill{conversationId}`, sent by the history nudge).** One search window older than the oldest stored message, up to 3 pages, then one exact history page.
+- **History (`ChatHistoryStep`, `chat:<ws>:history` group).** Reconciliation order: unread, then DMs, then most recent. When throttled it takes only the newest page per conversation; deeper pages come only from opened conversations. A listed app keeps walking back to retention.
+- Live events stay in `chat:<ws>`, so neither search nor history ever queues ahead of them.
+
+**Time until every active conversation shows its newest messages** (fake e2e, `first-sync-timing.integration.test.ts`; 12 conversations of 30 messages plus 3 seeded, unlisted throttle on):
+
+| Code | Time |
+|---|---|
+| History-only backfill (before) | 861 s |
+| Search seed (after) | 17 s, 4 search calls |
+
+## Events a user-token install receives
+
+Verified live on 2026-10-25 against the user's running stack, by counting deliveries. Message, edit, reaction add and remove, thread reply, broadcast (two deliveries), `me_message`, pin add and remove, file share (two) and file delete (two) all arrived in 0.4–2.3 s. The table lists how each event maps.
+
+| Event | Handling |
+|---|---|
+| `message` and subtypes (`bot_message`, `thread_broadcast`, `me_message`, `file_share`, joins, leaves, topic, purpose, name, archive, unarchive, convert, posting) | Upsert. Subtypes that change the conversation also refetch it with `conversations.info` |
+| `message_changed`, `message_replied`, `message_deleted` | Upsert or tombstone |
+| `reaction_added/removed`, `pin_added/removed` | Applied directly |
+| `member_joined_channel`, `member_left_channel` | Membership plus a live roster row for every conversation. Connect also fetches every channel's roster in the `members` group |
+| `channel_*`, `group_*` (created, rename, archive, unarchive, shared, unshared, deleted, left, open, close) | Upsert, refetch or remove |
+| `channel_history_changed`, `group_history_changed`, `im_history_changed` | Reconcile that conversation, or everything when no channel is named |
+| `channel_id_changed` | Remove the old id, fetch and reconcile the new one |
+| `im_created`, `im_open`, `im_close`, `mpim_open`, `mpim_close` | Upsert or closed flag |
+| `file_shared`, `file_change`, `file_public`, `file_created`, `file_unshared` | `files.info` refetch |
+| `file_deleted` | Tombstone the file |
+| `user_change`, `team_join`, `user_status_changed`, `user_profile_changed` | Upsert the member |
+| `subteam_created`, `subteam_updated`, `subteam_members_changed`, `subteam_self_added`, `subteam_self_removed` | `usergroups.list` refetch |
+| `emoji_changed` | Add, remove or rename |
+| `dnd_updated`, `dnd_updated_user`, `user_huddle_changed` | Presence |
+| `team_rename`, `team_domain_change` | Describe the workspace again |
+| `tokens_revoked`, `app_uninstalled` | Revoke or delete |
+
+**Not delivered to a user-token install**
+- `channel_marked`, `im_marked`, `group_marked` are RTM-only, so `conversations.mark` has no echo. Read state stays polled.
+- `star_added` and `star_removed` need `stars:read`, which we don't request, and Later has no API.
+- `mpim_open` and `mpim_close` are not in the Events API index. They are handled in case they arrive.
+- `channel_archive` and `channel_unarchive` are sent for public channels only. Private channels rely on `group_archive` and `group_unarchive`.
+- Custom emoji can't be added through the API without `admin.emoji.add` (Enterprise), so `emoji_changed` can't be driven live from the sandbox.
+- No presence or typing events exist.
 
 ---
 
@@ -503,7 +560,7 @@ In order. Screens 1–8 are the daily loop; the rest close gaps people notice in
 
 1. **Terms and Marketplace (blocking).** The Marketplace guidelines exclude "third-party Slack clients", apps that "replicate Slack client functionality" and apps that "embed Slack into another site". The API Terms ban accessing the APIs "to replicate or compete with the Services" and require the Marketplace or a Slack/Salesforce partner agreement for any commercial distribution, including free apps tied to a paid product. The Developer Policy repeats "replicate or compete with core products". Without a partner agreement Avazal's Slack can't be sold legally, and the Marketplace route probably can't be approved. Ask Slack partnerships before building past v1, and frame Avazal as an agent workspace over Slack, not a Slack client.
 2. **Storage.** Terms: retention of other organisations' API Data must be "the minimum necessary"; no bulk export; no LLM training; no using one org's data for another. For RTS: no "persistent copies, archives, indexes or long-term data stores". Marketplace AI guidance: "DON'T store any Slack data … zero-copy". A full Postgres mirror plus local search index conflicts with all of these. Free workspaces must not see past 90 days.
-3. **Rate limits without the Marketplace.** History and replies at 1 request per minute with 15 messages per call, per workspace. A 50-channel workspace takes about 50 minutes for one page per channel. Events keep us live, but any gap (deploy, outage beyond the 24h delayed-events window) is slow to repair. `search.messages` at T2 (20 per minute per workspace) must sit behind our local index. RTS is not available to unlisted apps.
+3. **Rate limits without the Marketplace.** History and replies at 1 request per minute each with 15 messages per call, per workspace. Exact history for a 50-channel workspace still takes about 50 minutes, one page per channel. The search seed covers the gap for reading: every conversation's newest screen lands in seconds. Reactions, edit marks, reply counts and broadcast flags still wait for history. Any gap longer than the 24h delayed-events window (deploy, outage) is slow to repair exactly. RTS is not available to unlisted apps.
 4. **Enhanced review scopes.** `*:history`, `files:read`, `canvases:read`, `search:read.*`, user `groups:write`, `groups:write.invites`, `mpim:write` all trigger enhanced review. `search:read` and `admin.*` are listed as restricted.
 5. **Read state drift.** Reads in Slack (phone) send no event. We poll `conversations.info` `last_read` (T3) for conversations that look unread. Thread read state can't be written at all, so Slack mobile keeps showing threads unread that Avazal shows read.
 6. **Presence.** No presence events; `users.getPresence` is one user per call at T3. People who only use Avazal look away in Slack.
