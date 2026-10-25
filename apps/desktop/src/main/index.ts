@@ -42,7 +42,9 @@ const focusWindow = () => {
   if (window?.isMinimized()) {
     window.restore();
   }
-  window?.focus();
+  if (!config.background) {
+    window?.focus();
+  }
 };
 
 const navigate = (path: string) => {

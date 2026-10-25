@@ -79,7 +79,11 @@ const slackEndpoints = Config.all({
   ),
   redirectUrl: Config.string("SLACK_REDIRECT_URL").pipe(
     Config.option,
-    Config.map(Option.getOrUndefined)
+    Config.map((value) =>
+      Option.getOrUndefined(
+        Option.filter(value, (url) => url.trim().length > 0)
+      )
+    )
   ),
 });
 
