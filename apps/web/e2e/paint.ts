@@ -44,31 +44,38 @@ const visibleRowInk = async (page: Page): Promise<readonly RowInk[]> => {
         }
         return inked / (pixels.length / 4);
       };
-      return [...scroller.querySelectorAll("article")].flatMap((row) => {
+      const measure = (row: Element) => {
         const box = row.getBoundingClientRect();
         const width = box.width - gutter;
         const top = Math.max(box.top, view.top);
         const height = Math.min(box.bottom, view.bottom) - top;
-        if (
-          height < minHeight ||
-          width <= 0 ||
-          row.closest("[data-skeleton]") !== null
-        ) {
-          return [];
-        }
         const pixels = context.getImageData(
           Math.round((box.left + gutter) * scale),
           Math.round(top * scale),
           Math.round(width * scale),
           Math.round(height * scale)
         ).data;
-        return [
-          {
-            ink: inkOf(pixels),
-            text: (row.textContent ?? "").slice(0, 60),
-          },
-        ];
-      });
+        return {
+          ink: inkOf(pixels),
+          text: (row.textContent ?? "").slice(0, 60),
+        };
+      };
+      const visible = [...scroller.querySelectorAll("article")].filter(
+        (row) => {
+          const box = row.getBoundingClientRect();
+          const height =
+            Math.min(box.bottom, view.bottom) - Math.max(box.top, view.top);
+          return (
+            height >= minHeight &&
+            box.width > gutter &&
+            row.closest("[data-skeleton]") === null
+          );
+        }
+      );
+      const headed = visible.filter(
+        (row) => row.getBoundingClientRect().top >= view.top
+      );
+      return (headed.length > 0 ? headed : visible).map(measure);
     },
     {
       distance: INK_DISTANCE,
