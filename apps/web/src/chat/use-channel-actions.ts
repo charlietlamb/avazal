@@ -8,13 +8,27 @@ import type {
   ExternalId,
 } from "@avazal/schema/chat-ids";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { refreshWorkspace } from "@/chat/chat-queries";
+import { workspaceKey } from "@/chat/chat-queries";
 import { useDirectoryBackend } from "@/chat/directory-backend";
+
+const CHANNEL_VIEWS: ReadonlySet<unknown> = new Set([
+  "conversation",
+  "conversation-members",
+  "directory",
+  "members",
+  "messages",
+  "sidebar",
+]);
 
 export function useChannelActions(workspaceId: ChatWorkspaceId) {
   const backend = useDirectoryBackend();
   const queryClient = useQueryClient();
-  const refresh = () => refreshWorkspace(queryClient, workspaceId);
+  const scope = workspaceKey(workspaceId);
+  const refresh = () =>
+    queryClient.invalidateQueries({
+      queryKey: scope,
+      predicate: (query) => CHANNEL_VIEWS.has(query.queryKey[scope.length]),
+    });
   const create = useMutation({
     mutationFn: (body: { readonly name: string; readonly private: boolean }) =>
       backend.createChannel(workspaceId, body),
