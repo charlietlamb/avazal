@@ -328,6 +328,7 @@ it.layer(Live)("chat store", (it) => {
       yield* apply([reply("501", "U0DAN")]);
       expect(yield* root).toEqual(
         expect.objectContaining({
+          thread_root_id: "500",
           reply_count: 1,
           reply_member_ids: ["U0DAN"],
           latest_reply_at: "1970-01-01 00:08:21+00",

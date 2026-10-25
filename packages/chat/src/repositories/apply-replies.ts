@@ -52,6 +52,7 @@ export const countReplies = async (
       .update(chatMessage)
       .set({
         replyCount: sql`greatest(${chatMessage.replyCount}, (${context.tx.select({ count: sql`count(*)::int` }).from(reply).where(storedReplies(written.conversationId, rootId))}))`,
+        threadRootId: sql`coalesce(${chatMessage.threadRootId}, ${chatMessage.externalId})`,
         replyMemberIds: withReplier(replierOf(written.message)),
         latestReplyAt: sql`greatest(${chatMessage.latestReplyAt}, ${written.message.sentAt}::timestamptz)`,
         syncedAt: context.now,
