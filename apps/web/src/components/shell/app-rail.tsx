@@ -68,6 +68,7 @@ function RailLink({
         active &&
           "bg-tab-active text-ink shadow-panel ring-1 ring-tab-edge ring-inset hover:text-ink"
       )}
+      preload="viewport"
       to={to}
     >
       <span
