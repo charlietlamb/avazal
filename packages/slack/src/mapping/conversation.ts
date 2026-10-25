@@ -9,7 +9,7 @@ import type { SlackConversation } from "../schemas/conversation";
 import { conversationProperties } from "./conversation-properties";
 import { nonEmpty, toId } from "./ids";
 import { decodeEntities } from "./mrkdwn-angle";
-import { isTs, tsToDate } from "./ts";
+import { epochSecondsToDate, isTs, tsToDate } from "./ts";
 
 const UNREAD = "0000000000.000000";
 
@@ -40,6 +40,15 @@ const decodedText = (value: string | undefined): string | null => {
   return text === null ? null : decodeEntities(text);
 };
 
+const creatorOf = (conversation: SlackConversation) => ({
+  ...(conversation.creator === undefined
+    ? {}
+    : { createdBy: toId(conversation.creator) }),
+  ...(conversation.created === undefined || conversation.created === 0
+    ? {}
+    : { createdAt: epochSecondsToDate(conversation.created) }),
+});
+
 const isDirect = (conversation: SlackConversation) =>
   conversation.is_im === true || conversation.is_mpim === true;
 
@@ -58,6 +67,7 @@ export const conversationFields = (
   archived: conversation.is_archived ?? false,
   readOnly: conversation.is_read_only ?? false,
   ...conversationProperties(conversation.properties),
+  ...creatorOf(conversation),
 });
 
 const membership = (

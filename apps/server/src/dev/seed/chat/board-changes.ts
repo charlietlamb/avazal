@@ -121,6 +121,7 @@ export const boardChanges = (
     (member): ChatChange => ({ _tag: "MemberUpserted", member })
   ),
   { _tag: "EmojiChanged", added: board.emoji, removed: [] },
+  { _tag: "UsergroupsSet", usergroups: board.usergroups },
   ...board.conversations.flatMap((conversation) =>
     conversationChanges(board, conversation)
   ),

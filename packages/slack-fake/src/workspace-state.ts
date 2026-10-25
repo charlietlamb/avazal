@@ -53,10 +53,23 @@ export interface FakeConversation {
   readonly lastRead: Map<string, string>;
   readonly members: Set<string>;
   messages: SlackMessageJson[];
-  readonly name: string | undefined;
-  readonly purpose: string;
+  name: string | undefined;
+  purpose: string;
   readonly replies: Map<string, SlackMessageJson[]>;
-  readonly topic: string;
+  topic: string;
+}
+
+export interface FakeUsergroup {
+  readonly description: string;
+  readonly handle: string;
+  readonly id: string;
+  readonly name: string;
+  readonly users: readonly string[];
+}
+
+export interface FakePresence {
+  away: boolean;
+  snoozeUntil: number | undefined;
 }
 
 export interface FakeToken {
@@ -97,10 +110,12 @@ export interface WorkspaceState {
   readonly files: Map<string, FakeFile>;
   installed: boolean;
   lastTsMicros: number;
+  readonly presence: Map<string, FakePresence>;
   readonly scheduled: Map<string, FakeScheduled>;
   sequence: number;
   readonly team: FakeTeam;
   readonly tokens: Map<string, FakeToken>;
+  readonly usergroups: Map<string, FakeUsergroup>;
   readonly users: Map<string, SlackUserJson>;
 }
 
@@ -112,10 +127,22 @@ export const makeWorkspaceState = (team: FakeTeam): WorkspaceState => ({
   lastTsMicros: 0,
   scheduled: new Map(),
   sequence: 0,
+  presence: new Map(),
   team,
   tokens: new Map(),
+  usergroups: new Map(),
   users: new Map(),
 });
+
+export const presenceOf = (workspace: WorkspaceState, userId: string) => {
+  const existing = workspace.presence.get(userId);
+  if (existing !== undefined) {
+    return existing;
+  }
+  const created: FakePresence = { away: false, snoozeUntil: undefined };
+  workspace.presence.set(userId, created);
+  return created;
+};
 
 const MICROS = 1_000_000;
 

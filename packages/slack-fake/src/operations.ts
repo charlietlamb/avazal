@@ -17,6 +17,7 @@ import {
   conversationOf,
   issueToken,
   liveTokenHolders,
+  presenceOf,
 } from "./workspace-state";
 
 export const makeOperations = (state: FakeState): SlackFakeOperations => {
@@ -45,6 +46,11 @@ export const makeOperations = (state: FakeState): SlackFakeOperations => {
 
   return {
     addUser: (input) => Effect.sync(() => addUser(workspace, input)),
+    addUsergroup: (input) =>
+      configure(() => workspace.usergroups.set(input.id, input)),
+    conversation: (id) => Effect.sync(() => workspace.conversations.get(id)),
+    presence: (userId) => Effect.sync(() => presenceOf(workspace, userId)),
+    user: (id) => Effect.sync(() => workspace.users.get(id)),
     addConversation: (input) =>
       at((now) => addConversation(workspace, now, input)),
     post,

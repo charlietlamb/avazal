@@ -143,7 +143,11 @@ it.live(harness(true), 60_000)("chat sync against slack-fake", (it) => {
           .where(eq(chatMember.workspaceId, workspaceId))
           .orderBy(asc(chatMember.externalId))
       );
-      expect(members.map((member) => member.id)).toEqual([alice, bob]);
+      expect(members.map((member) => member.id)).toEqual([
+        alice,
+        bob,
+        "USLACK",
+      ]);
 
       const stored = yield* messageIdsOf(workspaceId, general);
       const topLevel = yield* historyOf(general);
@@ -368,7 +372,7 @@ it.live(harness(true), 60_000)("chat sync against slack-fake", (it) => {
             )
           )
       );
-      expect(members.length).toBe(2);
+      expect(members.length).toBe(3);
     })
   );
 });

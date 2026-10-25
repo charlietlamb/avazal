@@ -8,8 +8,11 @@ import type { FakeUserInput } from "./render";
 import type { FakeConversationInput } from "./setup";
 import type { SocketRetry } from "./socket";
 import type {
+  FakeConversation,
   FakeFile,
+  FakePresence,
   FakeScheduled,
+  FakeUsergroup,
   JsonObject,
   SlackMessageJson,
   SlackUserJson,
@@ -34,7 +37,11 @@ export interface SlackFakeOperations {
   ) => Effect.Effect<string>;
   readonly addEmoji: (name: string, url: string) => Effect.Effect<void>;
   readonly addUser: (input: FakeUserInput) => Effect.Effect<SlackUserJson>;
+  readonly addUsergroup: (input: FakeUsergroup) => Effect.Effect<void>;
   readonly consentAs: (userId: string) => Effect.Effect<void>;
+  readonly conversation: (
+    id: string
+  ) => Effect.Effect<FakeConversation | undefined>;
   readonly deliver: (
     envelope: Envelope,
     retry?: SocketRetry
@@ -66,6 +73,7 @@ export interface SlackFakeOperations {
     ts: string
   ) => Effect.Effect<SlackMessageJson | undefined>;
   readonly post: (input: FakePostInput) => Effect.Effect<FakePosted>;
+  readonly presence: (userId: string) => Effect.Effect<FakePresence>;
   readonly pushEvent: (
     event: JsonObject,
     userIds?: readonly string[]
@@ -98,4 +106,5 @@ export interface SlackFakeOperations {
   readonly setLatency: (latency: Duration.DurationInput) => Effect.Effect<void>;
   readonly uninstall: () => Effect.Effect<Envelope>;
   readonly unreact: (input: FakeReactionInput) => Effect.Effect<Envelope>;
+  readonly user: (id: string) => Effect.Effect<SlackUserJson | undefined>;
 }

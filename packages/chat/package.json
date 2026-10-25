@@ -8,6 +8,7 @@
     "./changes": "./src/domain/changes.ts",
     "./chat-accounts": "./src/repositories/chat-accounts.ts",
     "./chat-deletion": "./src/services/chat-deletion.ts",
+    "./chat-directory": "./src/repositories/chat-directory.ts",
     "./chat-events": "./src/repositories/chat-events.ts",
     "./chat-hints": "./src/services/chat-hints.ts",
     "./chat-lookups": "./src/repositories/chat-lookups.ts",
@@ -16,7 +17,8 @@
     "./chat-store": "./src/repositories/chat-store.ts",
     "./errors": "./src/domain/errors.ts",
     "./jobs": "./src/domain/jobs.ts",
-    "./rate-budgets": "./src/repositories/rate-budgets.ts"
+    "./rate-budgets": "./src/repositories/rate-budgets.ts",
+    "./search-plan": "./src/domain/search-plan.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",

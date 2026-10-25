@@ -4,6 +4,7 @@ import type { ChatProviderError } from "@avazal/chat/errors";
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import { Array as Arr, Context, Effect, Layer, Option } from "effect";
 import { ChatJobs } from "./chat-jobs";
+import { DirectorySync } from "./directory-sync";
 import { ProviderAccess, type SyncError } from "./provider-access";
 import { type SyncAccount, SyncStore, type SyncWorkspace } from "./sync-store";
 
@@ -47,6 +48,7 @@ export const WorkspaceSyncLive = Layer.effect(
     const access = yield* ProviderAccess;
     const accounts = yield* ChatAccounts;
     const jobs = yield* ChatJobs;
+    const directory = yield* DirectorySync;
 
     const describe = (workspace: SyncWorkspace, account: SyncAccount) =>
       access
@@ -58,7 +60,7 @@ export const WorkspaceSyncLive = Layer.effect(
             Option.match({
               onNone: () => Effect.void,
               onSome: (description) =>
-                Effect.asVoid(
+                Effect.zipRight(
                   accounts.upsertWorkspace({
                     organizationId: workspace.organizationId,
                     provider: workspace.provider,
@@ -69,7 +71,19 @@ export const WorkspaceSyncLive = Layer.effect(
                     ownAppId: description.ownAppId,
                     plan: null,
                     status: "live",
-                  })
+                  }),
+                  access.apply(workspace.id, [
+                    {
+                      _tag: "OrgUpserted",
+                      org: {
+                        externalId: description.externalId,
+                        name: description.name,
+                        domain: description.domain,
+                        iconUrl: description.iconUrl,
+                        isHome: true,
+                      },
+                    },
+                  ])
                 ),
             })
           )
@@ -80,17 +94,23 @@ export const WorkspaceSyncLive = Layer.effect(
       account: SyncAccount,
       first: boolean
     ) =>
-      access.asAccount(workspace, account.id, (session) =>
-        Effect.gen(function* () {
-          const apply = (page: ChangePage) =>
-            access.apply(workspace.id, page.changes);
-          if (first) {
-            yield* drain(session.listMembers, apply);
-            yield* Effect.flatMap(session.listEmoji(), apply);
-          }
-          yield* drain(session.listConversations, apply);
-        })
-      );
+      access
+        .asAccount(workspace, account.id, (session) =>
+          Effect.gen(function* () {
+            const apply = (page: ChangePage) =>
+              access.apply(workspace.id, page.changes);
+            if (first) {
+              yield* drain(session.listMembers, apply);
+              yield* Effect.flatMap(session.listEmoji(), apply);
+            }
+            yield* drain(session.listConversations, apply);
+          })
+        )
+        .pipe(
+          Effect.zipRight(
+            first ? directory.sync(workspace, account) : Effect.void
+          )
+        );
 
     const refreshReads = (account: SyncAccount) =>
       Effect.gen(function* () {

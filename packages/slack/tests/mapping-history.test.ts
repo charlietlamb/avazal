@@ -201,7 +201,7 @@ describe("historyChanges over the captured #billing-approvals page", () => {
     });
   });
 
-  test("a thread root carries reply metadata and hides the bot edit", () => {
+  test("a thread root carries reply metadata and the bot edit", () => {
     const message = upserted(changes, "1792885338.650299");
     expect(message.thread).toEqual({
       rootId: id("1792885338.650299"),
@@ -211,7 +211,7 @@ describe("historyChanges over the captured #billing-approvals page", () => {
       broadcast: false,
       locked: false,
     });
-    expect(message.editedAt).toBeNull();
+    expect(message.editedAt).toEqual(new Date("2026-10-24T23:42:21.000Z"));
     expect(message.kind).toBe("app");
   });
 });

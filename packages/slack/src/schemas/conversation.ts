@@ -25,6 +25,7 @@ export const SlackConversation = Schema.Struct({
   created: Schema.optional(Schema.Number),
   creator: Schema.optional(Schema.String),
   last_read: Schema.optional(Schema.String),
+  num_members: Schema.optional(Schema.Number),
   properties: Schema.optional(Schema.Unknown),
 });
 export type SlackConversation = typeof SlackConversation.Type;

@@ -16,7 +16,7 @@ import {
 import { conversationChanges } from "./mapping/conversation";
 import { emojiChanges } from "./mapping/emoji";
 import { historyChanges } from "./mapping/from-history";
-import { memberChanges } from "./mapping/member";
+import { memberChanges, systemMemberChanges } from "./mapping/member";
 import {
   type AuthTest,
   ConversationInfo,
@@ -31,6 +31,7 @@ import {
   UserInfo,
   UsersList,
 } from "./schemas/responses";
+import { makeAdmin } from "./slack-admin";
 import { makeWrites, mapWriteError } from "./slack-writes";
 import { pageLimit, type SlackMethod } from "./tiers";
 import {
@@ -111,11 +112,15 @@ export const makeSession = (
       ),
       Effect.mapError(mapWriteError)
     );
+  const writeCall = <A, I>(
+    method: SlackMethod,
+    params: Params,
+    schema: Schema.Schema<A, I>
+  ) => raw(method, params, schema).pipe(Effect.mapError(mapWriteError));
   const writes = makeWrites({
     http: deps.http,
     titles: deps.titles,
-    call: (method, params, schema) =>
-      raw(method, params, schema).pipe(Effect.mapError(mapWriteError)),
+    call: writeCall,
   });
   const now = Effect.map(Clock.currentTimeMillis, (millis) => new Date(millis));
 
@@ -211,7 +216,13 @@ export const makeSession = (
           UsersList
         ),
         ({ result }) =>
-          page(result.members.flatMap(memberChanges), nextCursor(result))
+          page(
+            [
+              ...(Option.isNone(cursor) ? systemMemberChanges : []),
+              ...result.members.flatMap(memberChanges),
+            ],
+            nextCursor(result)
+          )
       ),
     memberInfo: (memberId) =>
       Effect.map(
@@ -222,7 +233,6 @@ export const makeSession = (
       Effect.map(read("emoji.list", {}, EmojiList), ({ result }) =>
         page(emojiChanges(result.emoji), Option.none())
       ),
-    listUsergroups: () => Effect.succeed(page([], Option.none())),
     presence: (memberIds) =>
       Effect.gen(function* () {
         const at = yield* now;
@@ -342,5 +352,15 @@ export const makeSession = (
         }),
       }),
     ...writes,
+    ...makeAdmin({
+      conversationInfo,
+      now,
+      read,
+      write: writeCall,
+      writeVoid: write,
+      self: Effect.map(caller, (who) => who.self).pipe(
+        Effect.mapError(readError)
+      ),
+    }),
   };
 };

@@ -2,7 +2,6 @@ import { MembershipLive } from "@avazal/auth/membership";
 import { AvazalApi } from "@avazal/schema/avazal-api";
 import {
   HttpApiBuilder,
-  HttpApiError,
   HttpApp,
   type HttpRouter,
   HttpServer,
@@ -11,8 +10,26 @@ import { Effect, Layer } from "effect";
 import { errorEnvelope } from "../http/error-envelope";
 import { listCalendars, selectCalendars } from "./calendar/calendars";
 import { listCalendarEvents } from "./calendar/events";
+import {
+  chatChannelDirectory,
+  chatConversationAction,
+  chatConversationMembers,
+  chatCreateChannel,
+  chatInviteMembers,
+  chatKickMember,
+  chatOpenDm,
+  chatUpdateConversation,
+} from "./chat/channels";
 import { listChatEvents, streamChatEvents } from "./chat/events";
-import { chatMember, chatMembers } from "./chat/people";
+import {
+  chatMember,
+  chatMembers,
+  chatSetDnd,
+  chatSetPresence,
+  chatSetProfile,
+  chatSetStatus,
+  chatUsergroups,
+} from "./chat/people";
 import {
   chatActivity,
   chatConversation,
@@ -28,6 +45,7 @@ import {
   realtimeRead,
   realtimeTyping,
 } from "./chat/realtime";
+import { chatSearch } from "./chat/search";
 import {
   disconnectChatAccount,
   listChatWorkspaces,
@@ -291,34 +309,32 @@ const ChatPeopleLive = HttpApiBuilder.group(
     handlers
       .handle("member", chatMember)
       .handle("members", chatMembers)
-      .handle("usergroups", pending)
-      .handle("setStatus", pending)
-      .handle("setDnd", pending)
-      .handle("setPresence", pending)
-      .handle("setProfile", pending)
+      .handle("usergroups", chatUsergroups)
+      .handle("setStatus", chatSetStatus)
+      .handle("setDnd", chatSetDnd)
+      .handle("setPresence", chatSetPresence)
+      .handle("setProfile", chatSetProfile)
 );
-
-const pending = () => Effect.fail(new HttpApiError.NotFound());
 
 const ChatChannelsLive = HttpApiBuilder.group(
   AvazalApi,
   "chatChannels",
   (handlers) =>
     handlers
-      .handle("directory", pending)
-      .handle("create", pending)
-      .handle("update", pending)
-      .handle("act", pending)
-      .handle("members", pending)
-      .handle("invite", pending)
-      .handle("kick", pending)
-      .handle("openDm", pending)
+      .handle("directory", chatChannelDirectory)
+      .handle("create", chatCreateChannel)
+      .handle("update", chatUpdateConversation)
+      .handle("act", chatConversationAction)
+      .handle("members", chatConversationMembers)
+      .handle("invite", chatInviteMembers)
+      .handle("kick", chatKickMember)
+      .handle("openDm", chatOpenDm)
 );
 
 const ChatSearchLive = HttpApiBuilder.group(
   AvazalApi,
   "chatSearch",
-  (handlers) => handlers.handle("search", pending)
+  (handlers) => handlers.handle("search", chatSearch)
 );
 
 const ChatEventsLive = HttpApiBuilder.group(

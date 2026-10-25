@@ -275,7 +275,8 @@ export interface ChatReadsShape {
   readonly members: (
     session: Session,
     workspaceId: ChatWorkspaceId,
-    query: string
+    query: string,
+    limit?: number
   ) => Effect.Effect<Option.Option<readonly Member[]>>;
   readonly messages: (
     session: Session,
@@ -708,14 +709,15 @@ export const ChatReadsLive = Layer.effect(
     const members = (
       session: Session,
       workspaceId: ChatWorkspaceId,
-      query: string
+      query: string,
+      limit?: number
     ) =>
       traced("members")(async () => {
         const viewer = await viewerIn(db, session, workspaceId);
         if (viewer === undefined) {
           return Option.none<readonly Member[]>();
         }
-        return Option.some(await searchMembers(db, workspaceId, query));
+        return Option.some(await searchMembers(db, workspaceId, query, limit));
       });
 
     const file = (

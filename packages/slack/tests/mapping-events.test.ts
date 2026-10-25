@@ -196,6 +196,54 @@ describe("message events", () => {
     });
   });
 
+  test("a bot's message_changed without an edited stamp takes the event time", () => {
+    const raw = {
+      type: "message",
+      subtype: "message_changed",
+      channel: PARITY,
+      event_ts: "1792910020.000300",
+      ts: "1792910020.000300",
+      message: {
+        type: "message",
+        ts: "1792910000.000100",
+        bot_id: "B0CBS5SQP50",
+        text: "Approved",
+      },
+      previous_message: {
+        type: "message",
+        ts: "1792910000.000100",
+        bot_id: "B0CBS5SQP50",
+        text: "Waiting for approval",
+      },
+    };
+    const [change] = eventChanges(raw, context).changes;
+    expect(
+      change?._tag === "MessageUpserted" ? change.message.editedAt : undefined
+    ).toEqual(at(1_792_910_020));
+  });
+
+  test("an unfurl-only message_changed is not an edit", () => {
+    const message = {
+      type: "message",
+      ts: "1792910000.000100",
+      bot_id: "B0CBS5SQP50",
+      text: "See https://example.com",
+    };
+    const raw = {
+      type: "message",
+      subtype: "message_changed",
+      channel: PARITY,
+      event_ts: "1792910020.000300",
+      ts: "1792910020.000300",
+      message,
+      previous_message: message,
+    };
+    const [change] = eventChanges(raw, context).changes;
+    expect(
+      change?._tag === "MessageUpserted" ? change.message.editedAt : undefined
+    ).toBeNull();
+  });
+
   test("message_changed replaces reactions when the new message carries them", () => {
     expect(mapped("messageChangedWithReactions").changes).toEqual([
       plainUpsert(PARITY, "1792910000.000100"),
@@ -323,6 +371,8 @@ describe("conversation events", () => {
             threadsRestricted: false,
             tabs: [],
             huddle: null,
+            createdBy: id("U0CBNGCUAKY"),
+            createdAt: new Date("2026-10-25T06:33:39.000Z"),
           },
         },
       ],
@@ -395,6 +445,7 @@ describe("conversation events", () => {
           threadsRestricted: false,
           tabs: [],
           huddle: null,
+          createdAt: new Date("2026-10-25T06:33:53.000Z"),
         },
       },
       membership("D0CBNEWDM", SELF, "joined", 1_792_910_033.0001),

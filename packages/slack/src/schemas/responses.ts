@@ -131,3 +131,41 @@ export type OAuthAccess = typeof OAuthAccess.Type;
 export const ConnectionsOpen = Schema.Struct({ url: Schema.String });
 
 export const Empty = Schema.Struct({});
+
+export const ConversationMembers = Schema.Struct({
+  members: Schema.Array(Schema.String),
+  ...paged,
+});
+
+export const Usergroups = Schema.Struct({
+  usergroups: Schema.Array(
+    Schema.Struct({
+      id: Schema.String,
+      handle: Schema.optionalWith(Schema.String, { default: () => "" }),
+      name: Schema.optionalWith(Schema.String, { default: () => "" }),
+      description: Schema.optional(Schema.String),
+      users: Schema.optionalWith(Schema.Array(Schema.String), {
+        default: () => [],
+      }),
+      date_delete: Schema.optional(Schema.Number),
+    })
+  ),
+});
+
+export const SearchMessages = Schema.Struct({
+  messages: Schema.Struct({
+    total: Schema.optionalWith(Schema.Number, { default: () => 0 }),
+    matches: Schema.optionalWith(
+      Schema.Array(
+        Schema.Struct({
+          ts: Schema.String,
+          text: Schema.optionalWith(Schema.String, { default: () => "" }),
+          user: Schema.optional(Schema.String),
+          channel: Schema.Struct({ id: Schema.String }),
+          permalink: Schema.optional(Schema.String),
+        })
+      ),
+      { default: () => [] }
+    ),
+  }),
+});

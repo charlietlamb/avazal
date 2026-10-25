@@ -53,9 +53,7 @@ const incomingMessage = (
     ...messageContent(message),
     thread: messageThread(message),
     editedAt:
-      edited === undefined || message.bot_id !== undefined || !isTs(edited.ts)
-        ? null
-        : tsToDate(edited.ts),
+      edited === undefined || !isTs(edited.ts) ? null : tsToDate(edited.ts),
     restricted: meaning.restricted,
     fileIds,
     ...pinnedOf(message, pins),

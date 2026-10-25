@@ -1551,7 +1551,7 @@ exports[`historyChanges over the captured #billing-approvals page golden 1`] = `
           },
         ],
       },
-      "editedAt": null,
+      "editedAt": 2026-10-24T23:42:21.000Z,
       "fileIds": [],
       "id": "1792885338.650299",
       "kind": "app",

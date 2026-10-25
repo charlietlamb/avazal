@@ -44,7 +44,8 @@ export const findMember = async (
 export const searchMembers = async (
   db: Db,
   workspaceId: ChatWorkspaceId,
-  query: string
+  query: string,
+  limit = MEMBER_SEARCH_LIMIT
 ) => {
   const prefix = likePrefix(query.trim());
   const rows = await db
@@ -62,7 +63,7 @@ export const searchMembers = async (
       )
     )
     .orderBy(asc(chatMember.name), asc(chatMember.externalId))
-    .limit(MEMBER_SEARCH_LIMIT);
+    .limit(limit);
   return rows.map(memberFromRow);
 };
 

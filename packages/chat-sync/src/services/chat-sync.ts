@@ -7,6 +7,7 @@ import { ChatAccountControlLive } from "./account-control";
 import { Backfill, BackfillLive } from "./backfill";
 import { BackfillStoreLive } from "./backfill-store";
 import { ChatTokensLive } from "./chat-tokens";
+import { DirectorySyncLive } from "./directory-sync";
 import { ChatIngest, ChatIngestLive } from "./ingest";
 import { ProviderAccessLive, type SyncError } from "./provider-access";
 import { Reconcile, ReconcileLive } from "./reconcile";
@@ -73,7 +74,7 @@ const RepositoriesLive = Layer.mergeAll(
 
 const ServicesLive = Layer.mergeAll(
   ChatIngestLive,
-  WorkspaceSyncLive,
+  WorkspaceSyncLive.pipe(Layer.provide(DirectorySyncLive)),
   BackfillLive,
   ReconcileLive,
   SweepLive,

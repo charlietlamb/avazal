@@ -78,6 +78,62 @@ export interface AppActionRequest {
   readonly value: string | null;
 }
 
+export interface ChannelPage extends ChangePage {
+  readonly memberCounts: ReadonlyMap<string, number>;
+}
+
+export interface CreateConversationRequest {
+  readonly name: string;
+  readonly private: boolean;
+  readonly purpose?: string;
+}
+
+export interface ConversationPatch {
+  readonly name?: string;
+  readonly purpose?: string;
+  readonly topic?: string;
+}
+
+export type ConversationLifecycle =
+  | "join"
+  | "leave"
+  | "archive"
+  | "unarchive"
+  | "close";
+
+export interface ProfilePatch {
+  readonly displayName?: string;
+  readonly name?: string;
+  readonly pronouns?: string;
+  readonly title?: string;
+}
+
+export type SearchHasFilter = "link" | "file" | "reaction" | "pin";
+
+export interface ProviderSearchQuery {
+  readonly after: Date | null;
+  readonly before: Date | null;
+  readonly conversationId: ExternalId | null;
+  readonly count: number;
+  readonly fromMemberId: ExternalId | null;
+  readonly has: SearchHasFilter | null;
+  readonly text: string;
+}
+
+export interface SearchMatch {
+  readonly authorId: ExternalId | null;
+  readonly content: RichText;
+  readonly conversationId: ExternalId;
+  readonly messageId: ExternalId;
+  readonly sentAt: Date;
+  readonly threadRootId: ExternalId | null;
+}
+
+export interface SearchMatches {
+  readonly matches: readonly SearchMatch[];
+  readonly total: number;
+}
+
 export interface MemberStatusRequest {
   readonly emoji: string | null;
   readonly expiresAt: Date | null;
@@ -129,6 +185,12 @@ type Write<A> = Effect.Effect<A, ChatProviderError | Rejected>;
 
 export interface ChatSession {
   readonly conversationInfo: (conversationId: ExternalId) => Read<ChangePage>;
+  readonly conversationMembers: (
+    conversationId: ExternalId
+  ) => Read<ChangePage>;
+  readonly createConversation: (
+    request: CreateConversationRequest
+  ) => Write<ChangePage>;
   readonly edit: (
     conversationId: ExternalId,
     messageId: ExternalId,
@@ -142,6 +204,19 @@ export interface ChatSession {
     conversationId: ExternalId,
     request: HistoryRequest
   ) => Read<ChangePage>;
+  readonly invite: (
+    conversationId: ExternalId,
+    memberIds: readonly ExternalId[]
+  ) => Write<void>;
+  readonly kick: (
+    conversationId: ExternalId,
+    memberId: ExternalId
+  ) => Write<void>;
+  readonly lifecycle: (
+    conversationId: ExternalId,
+    action: ConversationLifecycle
+  ) => Write<readonly ChatChange[]>;
+  readonly listChannels: (cursor: Option.Option<string>) => Read<ChannelPage>;
   readonly listConversations: (
     cursor: Option.Option<string>
   ) => Read<ChangePage>;
@@ -181,13 +256,16 @@ export interface ChatSession {
     request: ScheduleRequest
   ) => Write<ScheduledSend>;
   readonly scheduled: () => Write<readonly ScheduledSend[]>;
+  readonly searchMessages: (query: ProviderSearchQuery) => Read<SearchMatches>;
   readonly send: (
     conversationId: ExternalId,
     request: SendRequest
   ) => Write<SentMessage>;
   readonly setDnd: (until: Date | null) => Write<void>;
   readonly setPresence: (state: "auto" | "away") => Write<void>;
+  readonly setProfile: (patch: ProfilePatch) => Write<void>;
   readonly setStatus: (status: MemberStatusRequest) => Write<void>;
+  readonly teamInfo: (teamId: ExternalId) => Read<ChangePage>;
   readonly unpin: (
     conversationId: ExternalId,
     messageId: ExternalId
@@ -201,6 +279,10 @@ export interface ChatSession {
     conversationId: ExternalId,
     scheduledId: ExternalId
   ) => Write<void>;
+  readonly updateConversation: (
+    conversationId: ExternalId,
+    patch: ConversationPatch
+  ) => Write<ChangePage>;
   readonly upload: (request: UploadRequest) => Write<ExternalId>;
 }
 

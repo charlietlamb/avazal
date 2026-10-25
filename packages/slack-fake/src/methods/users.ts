@@ -7,7 +7,7 @@ import {
   textParam,
 } from "../params";
 import { conversationJson } from "../render";
-import { liveTokenHolders } from "../workspace-state";
+import { liveTokenHolders, presenceOf } from "../workspace-state";
 import { type MethodFamily, userMethod } from "./method";
 
 export const usersMethods: MethodFamily = {
@@ -58,11 +58,12 @@ export const usersMethods: MethodFamily = {
   "users.getPresence": userMethod(({ state, params }, caller) => {
     const userId = textParam(params, "user") ?? caller.userId;
     const online = liveTokenHolders(state.workspace).has(userId);
+    const manualAway = presenceOf(state.workspace, userId).away;
     return {
-      presence: online ? "active" : "away",
+      presence: online && !manualAway ? "active" : "away",
       online,
       auto_away: false,
-      manual_away: false,
+      manual_away: manualAway,
       connection_count: online ? 1 : 0,
     };
   }),

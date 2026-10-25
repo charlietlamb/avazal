@@ -70,6 +70,22 @@ const REASONS: Readonly<Record<string, string>> = {
     "This scheduled message was already sent or deleted",
   missing_scope: "Avazal needs more Slack permissions. Reconnect Slack",
   file_not_found: "This file is no longer available",
+  name_taken: "That name is already taken",
+  invalid_name: "Use lowercase letters, numbers, hyphens and underscores",
+  invalid_name_specials:
+    "Use lowercase letters, numbers, hyphens and underscores",
+  invalid_name_required: "Give it a name",
+  invalid_name_maxlength: "Names can be up to 80 characters",
+  cant_archive_general: "The general channel can't be archived",
+  cant_leave_general: "Everyone stays in the general channel",
+  cant_kick_from_general: "Everyone stays in the general channel",
+  cant_kick_self: "Leave the channel instead",
+  cant_invite_self: "You're already here",
+  not_authorized: "Your Slack role doesn't allow this",
+  user_is_restricted: "Guests can't do this",
+  method_not_supported_for_channel_type:
+    "This conversation doesn't support that",
+  channel_is_archived: "This channel is archived",
 };
 
 export const mapWriteError = (

@@ -71,9 +71,10 @@ export const conversationsMethods: MethodFamily = {
       100
     );
     return {
-      channels: page.items.map((conversation) =>
-        conversationJson(conversation, team.id, caller.userId)
-      ),
+      channels: page.items.map((conversation) => ({
+        ...conversationJson(conversation, team.id, caller.userId),
+        num_members: conversation.members.size,
+      })),
       response_metadata: page.response_metadata,
     };
   }),

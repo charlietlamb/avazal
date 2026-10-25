@@ -5,6 +5,7 @@ import {
   MemberFields,
   PresenceState,
   ThreadStateSource,
+  Usergroup,
 } from "@avazal/schema/chat";
 import { ExternalId } from "@avazal/schema/chat-ids";
 import { ChatFile, MessageFields } from "@avazal/schema/chat-message";
@@ -136,6 +137,10 @@ export const PresenceSeen = Schema.TaggedStruct("PresenceSeen", {
   at: Schema.Date,
 });
 
+export const UsergroupsSet = Schema.TaggedStruct("UsergroupsSet", {
+  usergroups: Schema.Array(Usergroup),
+});
+
 export const WorkspaceRevoked = Schema.TaggedStruct("WorkspaceRevoked", {
   reason: Schema.String,
 });
@@ -159,6 +164,7 @@ export const ChatChange = Schema.Union(
   FileUpserted,
   FileDeleted,
   PresenceSeen,
+  UsergroupsSet,
   WorkspaceRevoked
 );
 export type ChatChange = typeof ChatChange.Type;
@@ -177,6 +183,7 @@ export const conversationRefs = (change: ChatChange): readonly string[] => {
     case "FileUpserted":
     case "FileDeleted":
     case "PresenceSeen":
+    case "UsergroupsSet":
     case "WorkspaceRevoked":
       return [];
     default:

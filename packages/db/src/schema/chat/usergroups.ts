@@ -11,6 +11,7 @@ export const chatUsergroup = pgTable(
     organizationId: organizationId(),
     handle: text("handle").notNull(),
     name: text("name").notNull(),
+    description: text("description"),
     memberExternalIds: text("member_external_ids")
       .array()
       .notNull()

@@ -325,12 +325,12 @@ it.live(ChatApiHarness, 90_000)("chat read api", (it) => {
         profile.body.member.name,
         profile.body.member.title,
         profile.body.member.status,
-        profile.body.presence,
+        profile.body.presence?.state,
       ]).toEqual([
         "Maya Chen",
         "Design lead",
         { emoji: ":palm_tree:", text: "Back Monday", expiresAt: null },
-        null,
+        "active",
       ]);
       const unknown = yield* call(
         `/v1/chat/workspaces/${workspaceId}/members/U0NOBODY`

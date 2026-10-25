@@ -35,11 +35,36 @@ const posted = decoded(MessageEvent, (event) => ({
   followUps: repliesFollowUp(event.channel, event),
 }));
 
+const contentChanged = (
+  message: SlackMessage,
+  previous: SlackMessage | undefined
+) =>
+  previous !== undefined &&
+  (message.text !== previous.text ||
+    JSON.stringify(message.blocks) !== JSON.stringify(previous.blocks));
+
+const botEditedAt = (event: typeof MessageWrapperEvent.Type): Date | null =>
+  event.message.bot_id !== undefined &&
+  event.message.edited === undefined &&
+  event.event_ts !== undefined &&
+  contentChanged(event.message, event.previous_message)
+    ? tsToDate(event.event_ts)
+    : null;
+
+const withEditedAt =
+  (editedAt: Date | null) =>
+  (change: ChatChange): ChatChange =>
+    editedAt !== null &&
+    change._tag === "MessageUpserted" &&
+    change.message.editedAt === null
+      ? { ...change, message: { ...change.message, editedAt } }
+      : change;
+
 const wrapped = decoded(MessageWrapperEvent, (event) =>
   changesOnly(
-    messageChanges(event.channel, event.message).filter(
-      (change) => !isEmptyReactions(change)
-    )
+    messageChanges(event.channel, event.message)
+      .filter((change) => !isEmptyReactions(change))
+      .map(withEditedAt(botEditedAt(event)))
   )
 );
 

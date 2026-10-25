@@ -13,8 +13,9 @@ import type {
 } from "@avazal/schema/chat-ids";
 import type { RichText } from "@avazal/schema/chat-rich-text";
 import { CurrentSession } from "@avazal/schema/mail";
-import { HttpApiError, type Multipart } from "@effect/platform";
+import type { Multipart } from "@effect/platform";
 import { Effect, Stream } from "effect";
+import { answeredIn } from "./answered";
 
 interface MessagePath {
   readonly path: {
@@ -31,23 +32,7 @@ interface WorkspacePath {
   readonly path: { readonly workspaceId: ChatWorkspaceId };
 }
 
-const answered = <A, R>(
-  name: string,
-  effect: Effect.Effect<
-    A,
-    | { readonly _tag: "WriteNotFound" }
-    | { readonly _tag: "Rejected"; readonly reason: string },
-    R
-  >
-) =>
-  effect.pipe(
-    Effect.catchTags({
-      WriteNotFound: () => Effect.fail(new HttpApiError.NotFound()),
-      Rejected: (error) =>
-        Effect.fail(new ChatRejected({ reason: error.reason })),
-    }),
-    Effect.withSpan(`ChatWriteApi.${name}`)
-  );
+const answered = answeredIn("ChatWriteApi");
 
 const writes = Effect.zip(ChatWrites, CurrentSession);
 

@@ -1,0 +1,264 @@
+import { changeMembership } from "../lifecycle";
+import {
+  flagParam,
+  listParam,
+  type Params,
+  pageOf,
+  requiredParam,
+  SlackError,
+} from "../params";
+import { conversationJson } from "../render";
+import { addConversation } from "../setup";
+import {
+  conversationOf,
+  type FakeConversation,
+  isPublic,
+  joinedConversation,
+  nextSequence,
+  visibleConversation,
+  type WorkspaceState,
+} from "../workspace-state";
+import {
+  type Caller,
+  type MethodContext,
+  type MethodFamily,
+  userMethod,
+} from "./method";
+
+const CHANNEL_NAME = /^[a-z0-9][a-z0-9_-]{0,79}$/;
+
+const validName = (workspace: WorkspaceState, name: string) => {
+  if (!CHANNEL_NAME.test(name)) {
+    throw new SlackError("invalid_name_specials");
+  }
+  const taken = [...workspace.conversations.values()].some(
+    (conversation) => conversation.name === name
+  );
+  if (taken) {
+    throw new SlackError("name_taken");
+  }
+  return name;
+};
+
+const rendered = (
+  { state }: MethodContext,
+  conversation: FakeConversation,
+  caller: Caller
+) => ({
+  channel: conversationJson(
+    conversation,
+    state.workspace.team.id,
+    caller.userId
+  ),
+});
+
+const editable = (
+  { state, params }: MethodContext,
+  caller: Caller
+): FakeConversation => {
+  const conversation = joinedConversation(
+    state.workspace,
+    requiredParam(params, "channel"),
+    caller.userId
+  );
+  if (conversation.archived) {
+    throw new SlackError("is_archived");
+  }
+  if (conversation.kind === "im" || conversation.kind === "mpim") {
+    throw new SlackError("method_not_supported_for_channel_type");
+  }
+  return conversation;
+};
+
+const membershipChange = (
+  context: MethodContext,
+  user: string,
+  join: boolean
+) => {
+  const conversation = conversationOf(
+    context.state.workspace,
+    requiredParam(context.params, "channel")
+  );
+  context.emit(
+    changeMembership(
+      context.state.workspace,
+      context.now,
+      { channel: conversation.id, user },
+      join
+    )
+  );
+  return conversation;
+};
+
+const usersParam = (params: Params) => listParam(params, "users", "");
+
+const directMatch = (
+  conversation: FakeConversation,
+  members: ReadonlySet<string>
+) =>
+  (conversation.kind === "im" || conversation.kind === "mpim") &&
+  conversation.members.size === members.size &&
+  [...members].every((member) => conversation.members.has(member));
+
+export const channelsMethods: MethodFamily = {
+  "conversations.create": userMethod((context, caller) => {
+    const { workspace } = context.state;
+    const name = validName(workspace, requiredParam(context.params, "name"));
+    const id = `C${String(nextSequence(workspace)).padStart(8, "0")}`;
+    addConversation(workspace, context.now, {
+      id,
+      kind: flagParam(context.params, "is_private")
+        ? "private_channel"
+        : "public_channel",
+      members: [caller.userId],
+      name,
+      creator: caller.userId,
+    });
+    return rendered(context, conversationOf(workspace, id), caller);
+  }),
+  "conversations.rename": userMethod((context, caller) => {
+    const conversation = editable(context, caller);
+    conversation.name = validName(
+      context.state.workspace,
+      requiredParam(context.params, "name")
+    );
+    return rendered(context, conversation, caller);
+  }),
+  "conversations.setTopic": userMethod((context, caller) => {
+    const conversation = editable(context, caller);
+    conversation.topic = requiredParam(context.params, "topic");
+    return rendered(context, conversation, caller);
+  }),
+  "conversations.setPurpose": userMethod((context, caller) => {
+    const conversation = editable(context, caller);
+    conversation.purpose = requiredParam(context.params, "purpose");
+    return rendered(context, conversation, caller);
+  }),
+  "conversations.join": userMethod((context, caller) => {
+    const conversation = visibleConversation(
+      context.state.workspace,
+      requiredParam(context.params, "channel"),
+      caller.userId
+    );
+    if (!isPublic(conversation)) {
+      throw new SlackError("method_not_supported_for_channel_type");
+    }
+    if (conversation.archived) {
+      throw new SlackError("is_archived");
+    }
+    if (!conversation.members.has(caller.userId)) {
+      membershipChange(context, caller.userId, true);
+    }
+    return rendered(context, conversation, caller);
+  }),
+  "conversations.leave": userMethod((context, caller) => {
+    const conversation = joinedConversation(
+      context.state.workspace,
+      requiredParam(context.params, "channel"),
+      caller.userId
+    );
+    if (conversation.isGeneral) {
+      throw new SlackError("cant_leave_general");
+    }
+    membershipChange(context, caller.userId, false);
+    return {};
+  }),
+  "conversations.archive": userMethod((context, caller) => {
+    const conversation = joinedConversation(
+      context.state.workspace,
+      requiredParam(context.params, "channel"),
+      caller.userId
+    );
+    if (conversation.isGeneral) {
+      throw new SlackError("cant_archive_general");
+    }
+    if (conversation.archived) {
+      throw new SlackError("already_archived");
+    }
+    conversation.archived = true;
+    return {};
+  }),
+  "conversations.unarchive": userMethod((context, caller) => {
+    const conversation = visibleConversation(
+      context.state.workspace,
+      requiredParam(context.params, "channel"),
+      caller.userId
+    );
+    if (!conversation.archived) {
+      throw new SlackError("not_archived");
+    }
+    conversation.archived = false;
+    return {};
+  }),
+  "conversations.close": userMethod((context, caller) => {
+    joinedConversation(
+      context.state.workspace,
+      requiredParam(context.params, "channel"),
+      caller.userId
+    );
+    return {};
+  }),
+  "conversations.members": userMethod(({ state, params }, caller) => {
+    const conversation = visibleConversation(
+      state.workspace,
+      requiredParam(params, "channel"),
+      caller.userId
+    );
+    const page = pageOf([...conversation.members], (id) => id, params, 100);
+    return {
+      members: page.items,
+      response_metadata: page.response_metadata,
+    };
+  }),
+  "conversations.invite": userMethod((context, caller) => {
+    const conversation = editable(context, caller);
+    const users = usersParam(context.params);
+    if (users.includes(caller.userId)) {
+      throw new SlackError("cant_invite_self");
+    }
+    for (const user of users) {
+      if (!context.state.workspace.users.has(user)) {
+        throw new SlackError("user_not_found");
+      }
+      if (!conversation.members.has(user)) {
+        membershipChange(context, user, true);
+      }
+    }
+    return rendered(context, conversation, caller);
+  }),
+  "conversations.kick": userMethod((context, caller) => {
+    const conversation = editable(context, caller);
+    const user = requiredParam(context.params, "user");
+    if (user === caller.userId) {
+      throw new SlackError("cant_kick_self");
+    }
+    if (!conversation.members.has(user)) {
+      throw new SlackError("not_in_channel");
+    }
+    membershipChange(context, user, false);
+    return {};
+  }),
+  "conversations.open": userMethod((context, caller) => {
+    const { workspace } = context.state;
+    const others = usersParam(context.params);
+    if (others.length === 0) {
+      throw new SlackError("users_list_not_supplied");
+    }
+    const members = new Set([caller.userId, ...others]);
+    const existing = [...workspace.conversations.values()].find(
+      (conversation) => directMatch(conversation, members)
+    );
+    if (existing !== undefined) {
+      return { channel: { id: existing.id } };
+    }
+    const kind = members.size <= 2 ? "im" : "mpim";
+    const id = `${kind === "im" ? "D" : "G"}${String(nextSequence(workspace)).padStart(8, "0")}`;
+    addConversation(workspace, context.now, {
+      id,
+      kind,
+      members: [...members],
+      ...(kind === "mpim" ? { name: `mpdm-${[...members].join("--")}-1` } : {}),
+    });
+    return { channel: { id } };
+  }),
+};

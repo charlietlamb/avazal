@@ -21,6 +21,8 @@ export const MessageEnvelope = Schema.Struct({
 export const MessageWrapperEvent = Schema.Struct({
   channel: ExternalId,
   message: SlackMessage,
+  previous_message: Schema.optional(SlackMessage),
+  event_ts: Schema.optional(SlackTs),
 });
 
 export const MessageDeletedEvent = Schema.Struct({

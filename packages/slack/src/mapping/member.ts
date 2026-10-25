@@ -4,7 +4,7 @@ import type {
   MemberKind,
   MemberStatus,
 } from "@avazal/schema/chat";
-import type { ExternalId } from "@avazal/schema/chat-ids";
+import { ExternalId } from "@avazal/schema/chat-ids";
 import type { SlackUser } from "../schemas/user";
 import { nonEmpty, toId } from "./ids";
 import { epochSecondsToDate } from "./ts";
@@ -77,3 +77,25 @@ export const memberChanges = (user: SlackUser): readonly ChatChange[] => {
     ? []
     : [{ _tag: "MemberUpserted", member: memberFields(externalId, user) }];
 };
+
+const SLACK_SYSTEM: MemberFields = {
+  externalId: ExternalId.make("USLACK"),
+  orgExternalId: null,
+  kind: "system",
+  name: "Slack",
+  displayName: null,
+  title: null,
+  email: null,
+  avatarUrl: null,
+  timeZone: null,
+  pronouns: null,
+  fields: [],
+  status: null,
+  deleted: false,
+  guest: false,
+  admin: false,
+};
+
+export const systemMemberChanges: readonly ChatChange[] = [
+  { _tag: "MemberUpserted", member: SLACK_SYSTEM },
+];

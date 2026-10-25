@@ -5,10 +5,12 @@ import { receiveUpload, serveFile } from "./files";
 import { rateLimitedFor, takeFailure } from "./harness";
 import type { FakeEvent } from "./messages";
 import { authMethods } from "./methods/auth";
+import { channelsMethods } from "./methods/channels";
 import { chatMethods } from "./methods/chat";
 import { conversationsMethods } from "./methods/conversations";
 import { filesMethods } from "./methods/files";
 import type { Caller, MethodContext, SlackMethod } from "./methods/method";
+import { peopleMethods } from "./methods/people";
 import { scheduledMethods } from "./methods/scheduled";
 import { usersMethods } from "./methods/users";
 import { writeMethods } from "./methods/writes";
@@ -30,6 +32,8 @@ const METHODS: ReadonlyMap<string, SlackMethod> = new Map(
     ...authMethods,
     ...usersMethods,
     ...conversationsMethods,
+    ...channelsMethods,
+    ...peopleMethods,
     ...chatMethods,
     ...writeMethods,
     ...scheduledMethods,

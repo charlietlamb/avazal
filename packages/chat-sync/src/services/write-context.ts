@@ -63,6 +63,7 @@ export interface ConversationWriter extends Writer {
 }
 
 export interface WriteContextShape {
+  readonly forViewer: (viewer: Viewer) => Effect.Effect<Writer, WriteNotFound>;
   readonly inConversation: (
     session: Session,
     conversationId: ConversationId
@@ -173,6 +174,10 @@ export const WriteContextLive = Layer.effect(
         } satisfies ConversationWriter;
       });
 
-    return WriteContext.of({ inConversation, inWorkspace });
+    return WriteContext.of({
+      forViewer: writerFor,
+      inConversation,
+      inWorkspace,
+    });
   })
 );

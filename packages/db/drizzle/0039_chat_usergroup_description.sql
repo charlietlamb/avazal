@@ -1,0 +1,1 @@
+ALTER TABLE "chat_usergroups" ADD COLUMN "description" text;

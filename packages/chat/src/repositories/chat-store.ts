@@ -30,6 +30,7 @@ import {
   deleteFile,
   revokeWorkspace,
   seePresence,
+  setUsergroups,
   upsertFile,
   upsertMember,
   upsertOrg,
@@ -60,6 +61,7 @@ const handlers: { readonly [Tag in ChatChange["_tag"]]: Handler<Tag> } = {
   FileUpserted: upsertFile,
   FileDeleted: deleteFile,
   PresenceSeen: seePresence,
+  UsergroupsSet: setUsergroups,
   WorkspaceRevoked: revokeWorkspace,
 };
 

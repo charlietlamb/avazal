@@ -4,10 +4,11 @@ import {
   chatMember,
   chatOrg,
   chatPresence,
+  chatUsergroup,
   chatWorkspace,
 } from "@avazal/db/schema";
 import { MemberStatus } from "@avazal/schema/chat";
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull, notInArray, sql } from "drizzle-orm";
 import { Schema } from "effect";
 import type { ChatChangeOf } from "../domain/changes";
 import type { ApplyContext } from "./apply-context";
@@ -198,4 +199,46 @@ export const revokeWorkspace = async (
     })
     .where(eq(chatWorkspace.id, context.workspaceId));
   context.emit({ _tag: "workspace.changed", status: "disconnected" });
+};
+
+export const setUsergroups = async (
+  context: ApplyContext,
+  change: ChatChangeOf<"UsergroupsSet">
+) => {
+  const ids = change.usergroups.map((group) => group.externalId);
+  await context.tx
+    .delete(chatUsergroup)
+    .where(
+      and(
+        eq(chatUsergroup.workspaceId, context.workspaceId),
+        ids.length === 0 ? undefined : notInArray(chatUsergroup.externalId, ids)
+      )
+    );
+  if (change.usergroups.length === 0) {
+    return;
+  }
+  await context.tx
+    .insert(chatUsergroup)
+    .values(
+      change.usergroups.map((group) => ({
+        workspaceId: context.workspaceId,
+        externalId: group.externalId,
+        organizationId: context.organizationId,
+        handle: group.handle,
+        name: group.name,
+        description: group.description,
+        memberExternalIds: [...group.memberIds],
+        syncedAt: context.now,
+      }))
+    )
+    .onConflictDoUpdate({
+      target: [chatUsergroup.workspaceId, chatUsergroup.externalId],
+      set: {
+        handle: sql`excluded.handle`,
+        name: sql`excluded.name`,
+        description: sql`excluded.description`,
+        memberExternalIds: sql`excluded.member_external_ids`,
+        syncedAt: context.now,
+      },
+    });
 };
