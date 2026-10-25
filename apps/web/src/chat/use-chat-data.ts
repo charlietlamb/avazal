@@ -77,5 +77,9 @@ export function useChatData(
     threads: slot(threads.data, threads.isPending),
     emoji: emoji.data ?? [],
     workspaces: connections,
+    workspacesFailure:
+      workspaces.error === null
+        ? null
+        : { error: workspaces.error, retry: () => workspaces.refetch() },
   };
 }

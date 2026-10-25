@@ -18,6 +18,11 @@ export interface Slot<T> {
   readonly missing: boolean;
 }
 
+interface LoadFailure {
+  readonly error: unknown;
+  readonly retry: () => void;
+}
+
 export interface ChatData {
   readonly activity: Slot<ActivityPage>;
   readonly activityCounts: Readonly<Record<ShownActivityTab, number | null>>;
@@ -31,6 +36,7 @@ export interface ChatData {
   readonly thread: Slot<ThreadPage>;
   readonly threads: Slot<ThreadsPage>;
   readonly workspaces: readonly WorkspaceConnection[];
+  readonly workspacesFailure: LoadFailure | null;
 }
 
 export const slot = <T>(

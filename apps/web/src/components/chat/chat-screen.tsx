@@ -27,16 +27,14 @@ import {
   type ChatDirectory,
   ChatDirectoryContext,
 } from "@/components/chat/chat-context";
-import { ChatMain } from "@/components/chat/chat-main";
+import { ChatPanelBody } from "@/components/chat/chat-panel-body";
 import { ChatRail } from "@/components/chat/chat-rail";
 import { ChatSidebar } from "@/components/chat/chat-sidebar";
 import { ChatTabBar } from "@/components/chat/chat-tab-bar";
-import { ConnectCard } from "@/components/chat/connect-card";
 import { ConversationDetails } from "@/components/chat/details/conversation-details";
 import { MessageActionsProvider } from "@/components/chat/message-actions-context";
 import { MessageDialogs } from "@/components/chat/message-dialogs";
 import { PreferencesDialog } from "@/components/chat/prefs/preferences-dialog";
-import { ProfilePane } from "@/components/chat/profile/profile-pane";
 import type { SidebarUserInfo } from "@/components/shell/account-menu-items";
 import { AppPanel } from "@/components/shell/app-panel";
 import { AppSidebarProvider } from "@/components/shell/app-sidebar-provider";
@@ -141,10 +139,6 @@ export function ChatScreen({
   });
   useChatDesktopCommands(chatCommands.run);
   const conversation = shownConversation;
-  const connecting =
-    connection === null &&
-    !data.connection.loading &&
-    data.connectable !== null;
   const { preferences } = useChatPreferences();
   return (
     <ChatDirectoryContext value={directory}>
@@ -179,22 +173,12 @@ export function ChatScreen({
               }
               overlay={<PanelToaster />}
             >
-              {connecting ? (
-                <div className="flex min-h-0 flex-1 items-start justify-center overflow-y-auto p-6 pt-12">
-                  <ConnectCard />
-                </div>
-              ) : (
-                <div className="flex min-h-0 min-w-0 flex-1">
-                  <ChatMain
-                    conversation={conversation}
-                    data={data}
-                    view={view}
-                  />
-                  {panes.profile === null ? null : (
-                    <ProfilePane memberId={panes.profile} />
-                  )}
-                </div>
-              )}
+              <ChatPanelBody
+                conversation={conversation}
+                data={data}
+                profile={panes.profile}
+                view={view}
+              />
             </AppPanel>
           </AppSidebarProvider>
           <ChatCommandSource

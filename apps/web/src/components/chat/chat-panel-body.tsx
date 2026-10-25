@@ -1,0 +1,47 @@
+import type { Conversation } from "@avazal/schema/chat";
+import type { ExternalId } from "@avazal/schema/chat-ids";
+import type { ChatData } from "@/chat/chat-data";
+import type { ChatView } from "@/chat/chat-view";
+import { ChatMain } from "@/components/chat/chat-main";
+import { ConnectCard } from "@/components/chat/connect-card";
+import { ProfilePane } from "@/components/chat/profile/profile-pane";
+import { InlineError } from "@/components/errors/inline-error";
+
+export function ChatPanelBody({
+  conversation,
+  data,
+  profile,
+  view,
+}: {
+  readonly conversation: Conversation | null;
+  readonly data: ChatData;
+  readonly profile: ExternalId | null;
+  readonly view: ChatView;
+}) {
+  const unconnected = data.connection.data === null && !data.connection.loading;
+  const failure = unconnected ? data.workspacesFailure : null;
+  if (failure) {
+    return (
+      <div className="flex min-h-0 flex-1 items-start justify-center p-6 pt-12">
+        <InlineError
+          error={failure.error}
+          onRetry={failure.retry}
+          subject="your workspaces"
+        />
+      </div>
+    );
+  }
+  if (unconnected && data.connectable !== null) {
+    return (
+      <div className="flex min-h-0 flex-1 items-start justify-center overflow-y-auto p-6 pt-12">
+        <ConnectCard />
+      </div>
+    );
+  }
+  return (
+    <div className="flex min-h-0 min-w-0 flex-1">
+      <ChatMain conversation={conversation} data={data} view={view} />
+      {profile === null ? null : <ProfilePane memberId={profile} />}
+    </div>
+  );
+}
