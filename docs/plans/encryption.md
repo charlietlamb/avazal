@@ -451,3 +451,21 @@ Per class, p50 / p95 ms (pair 1 old vs new; pair 2 old vs new):
 | from + relevant | 7.9 / 17.9 | 7.1 / 15.6 | 7.0 / 14.6 | 7.6 / 17.8 |
 
 Write ratios new/old over every 200k pair with the final write path: 0.99, 1.12, 0.81, 1.28, 1.12, 0.83 (median 1.06). The common-word SQL is at parity when run alone on kept databases (rows 31.6 vs 29.1 ms, count 28.9 vs 34.0 ms); its wall time is the count scan, which old pays too. Phrases remain the slowest class: up to 1,000 candidates are transferred and opened where old rechecked positions in Postgres. The budget lines (p95 within 5 ms, writes within 10%) need a quiet-machine rerun to call.
+
+Verification status on the desktop merge (`9759c15`) and after it:
+
+- **Gates.** Every commit passed the pre-commit hook: `ultracite fix` and `check`, typecheck (27 packages), knip and unit tests. The import-boundary test and the readable-columns schema guard are part of the unit run.
+- **Canary scan** (`apps/server/tests/canary-scan.integration.test.ts`). 0 hits across a `pg_dump --data-only` of 60 tables, the test bucket, 8 queues and the captured logs. The allow-list holds only better-auth tables. Two planted leaks were caught.
+- **Search parity** (`packages/chat/tests/search-parity.integration.test.ts`). 5,200 messages and 252 queries, with 0 mismatches over 34,764 compared hits. 59 common-word queries were compared on their newest 50.
+- **Key lifecycle.** Covered by the chat, mail and org key-lifecycle and rotation integration tests (phase 6). The restore drill opened 357 values with 0 failures.
+- **Load** (`packages/chat-sync/tests/chat-load.integration.test.ts`, `bun run test:load`).
+  - At 50/1000: 0 drops, 0 duplicates and 0 plaintext.
+  - The 500-message paced burst took 138.8 s on a machine at load 27 to 62. Slack's thread-replies budget sets that time.
+  - The 10k backfill did not finish in 900 s. Postgres WAL fsync stalls from the concurrent integration suite caused it, not the sealed path: CPU was 13.3 s of 203 s wall time, and sealing about 1.5 s of that.
+- **Web e2e.** On the pre-merge tree: 233 passed, 60 failed, 13 skipped. 58 of the failures are on the f9816cc baseline list. The other two, `10-send-undo` and `15-settings-auth` "Draft instructions save from the keyboard", fail the same way on the pre-encryption tree (`38f786c`), so they are not caused by encryption. Chat web e2e passed (15 passed, 13 skipped by design). The full rerun on the merge was cut short by a shared LocalStack restart and then by wrap-up.
+- **Still open.**
+  - The quiet 200k perf A/B.
+  - Two full `test:load` runs on a quiet machine.
+  - A clean full web e2e rerun and the full integration suite on the merge.
+  - Desktop e2e, now safe with `AVAZAL_HIDDEN=1`.
+  - The live sandbox Slack check, including disconnect and key destroy.
