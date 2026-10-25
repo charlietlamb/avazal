@@ -50,7 +50,7 @@ wait_for() {
 }
 
 cd "$ROOT"
-docker compose up -d --wait postgres localstack >/dev/null
+docker compose up -d --no-recreate --wait postgres localstack >/dev/null
 psql "$ADMIN_URL" -qc "CREATE DATABASE $RUN"
 DATABASE_URL="$DB_URL" bun run db:migrate >/dev/null 2>&1
 

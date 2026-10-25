@@ -112,7 +112,7 @@
     "test:integration": "bun run db:up && bun test --timeout 30000 integration.test && bun --cwd packages/testing leaks",
     "bench:sync": "bash apps/server/scripts/perf/bench-sync.sh",
     "bench:chat-search": "bun run db:up && bun --cwd apps/server bench:chat-search",
-    "db:up": "docker compose up -d --wait postgres localstack",
+    "db:up": "docker compose up -d --no-recreate --wait postgres localstack",
     "db:down": "docker compose down",
     "db:reset": "docker compose down -v && bun run db:setup",
     "db:setup": "bun run db:up && bun run db:migrate",

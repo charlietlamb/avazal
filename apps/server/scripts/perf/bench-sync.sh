@@ -11,7 +11,7 @@ trap 'rm -f "$RESULTS"' EXIT
 LOCALSTACK="http://127.0.0.1:4566"
 PREFIX="bench$$"
 cd "$HEAD_ROOT"
-docker compose up -d --wait postgres localstack >/dev/null 2>&1
+docker compose up -d --no-recreate --wait postgres localstack >/dev/null 2>&1
 AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test QUEUE_PREFIX="$PREFIX" \
   SQS_CLI="aws --endpoint-url $LOCALSTACK --region us-east-2 sqs" \
   bash docker/localstack/create-queues.sh >/dev/null

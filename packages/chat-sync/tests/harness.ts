@@ -1,7 +1,7 @@
 import { makeConnectionsMemory } from "@avazal/auth/connections";
 import { ChatProviders, makeChatProviders } from "@avazal/chat/chat-provider";
 import type { ChatJob } from "@avazal/chat/jobs";
-import { RateBudgetsLive } from "@avazal/chat/rate-budgets";
+import { type RateBudgets, RateBudgetsLive } from "@avazal/chat/rate-budgets";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
 import { account } from "@avazal/db/schema";
@@ -54,12 +54,15 @@ const ProvidersLive = Layer.effect(
   Effect.map(makeSlackProvider, (slack) => makeChatProviders([slack]))
 );
 
-export const harness = (listed: boolean) =>
+export const harness = (
+  listed: boolean,
+  budgets: Layer.Layer<RateBudgets, never, Database> = RateBudgetsLive
+) =>
   Layer.mergeAll(ChatSyncLive, ChatConnectLive).pipe(
     Layer.provideMerge(ProvidersLive),
     Layer.provideMerge(SlackWireLive),
     Layer.provideMerge(
-      Layer.mergeAll(slackConfig(listed), RateBudgetsLive, RecordedJobs)
+      Layer.mergeAll(slackConfig(listed), budgets, RecordedJobs)
     ),
     Layer.provideMerge(
       Layer.mergeAll(

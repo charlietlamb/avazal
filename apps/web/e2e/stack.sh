@@ -65,7 +65,7 @@ done
 cd "$ROOT"
 if ! { psql "$ADMIN_URL" -qAtc "SELECT 1" >/dev/null 2>&1 \
   && curl -sf "$LOCALSTACK/_localstack/health" >/dev/null; }; then
-  docker compose up -d --wait postgres localstack >/dev/null
+  docker compose up -d --no-recreate --wait postgres localstack >/dev/null
 fi
 if [ -z "${E2E_KEEP_DB:-}" ]; then
   psql "$ADMIN_URL" -qc "DROP DATABASE IF EXISTS $DATABASE WITH (FORCE)" >/dev/null
