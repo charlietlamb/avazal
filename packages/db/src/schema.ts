@@ -19,15 +19,18 @@ import { chatAccount } from "./schema/chat/accounts";
 import { chatConversationMember } from "./schema/chat/conversation-members";
 import { chatConversation } from "./schema/chat/conversations";
 import { chatDelivery } from "./schema/chat/deliveries";
+import { chatDraft } from "./schema/chat/drafts";
 import { chatEmoji } from "./schema/chat/emoji";
 import { chatEvent } from "./schema/chat/events";
 import { chatFile } from "./schema/chat/files";
+import { chatLater } from "./schema/chat/later";
 import { chatMember } from "./schema/chat/members";
 import { chatMembership } from "./schema/chat/memberships";
 import { chatMention } from "./schema/chat/mentions";
 import { chatMessageFile } from "./schema/chat/message-files";
 import { chatMessage } from "./schema/chat/messages";
 import { chatOrg } from "./schema/chat/orgs";
+import { chatPreferences } from "./schema/chat/preferences";
 import { chatPresence } from "./schema/chat/presence";
 import { chatRateBudget } from "./schema/chat/rate-budgets";
 import { chatReaction } from "./schema/chat/reactions";
@@ -76,15 +79,18 @@ export { chatAccount } from "./schema/chat/accounts";
 export { chatConversationMember } from "./schema/chat/conversation-members";
 export { chatConversation } from "./schema/chat/conversations";
 export { chatDelivery } from "./schema/chat/deliveries";
+export { chatDraft } from "./schema/chat/drafts";
 export { chatEmoji } from "./schema/chat/emoji";
 export { chatEvent } from "./schema/chat/events";
 export { chatFile } from "./schema/chat/files";
+export { chatLater } from "./schema/chat/later";
 export { chatMember } from "./schema/chat/members";
 export { chatMembership } from "./schema/chat/memberships";
 export { chatMention } from "./schema/chat/mentions";
 export { chatMessageFile } from "./schema/chat/message-files";
 export { chatMessage } from "./schema/chat/messages";
 export { chatOrg } from "./schema/chat/orgs";
+export { chatPreferences } from "./schema/chat/preferences";
 export { chatPresence } from "./schema/chat/presence";
 export { chatRateBudget } from "./schema/chat/rate-budgets";
 export { chatReaction } from "./schema/chat/reactions";
@@ -161,15 +167,18 @@ export const schema = {
   chatConversationMember,
   chatConversation,
   chatDelivery,
+  chatDraft,
   chatEmoji,
   chatEvent,
   chatFile,
+  chatLater,
   chatMember,
   chatMembership,
   chatMention,
   chatMessageFile,
   chatMessage,
   chatOrg,
+  chatPreferences,
   chatPresence,
   chatRateBudget,
   chatReaction,

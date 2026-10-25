@@ -281,6 +281,13 @@
       "when": 1792894986506,
       "tag": "0039_chat_usergroup_description",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1792897369228,
+      "tag": "0040_chat_saved",
+      "breakpoints": true
     }
   ]
 }

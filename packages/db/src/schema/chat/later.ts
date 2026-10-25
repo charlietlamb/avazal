@@ -1,0 +1,41 @@
+import { LaterState } from "@avazal/schema/chat-saved";
+import { index, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
+import { instant, organizationId, sameTenant } from "../mail/columns";
+import { chatAccount } from "./accounts";
+import { oneOf } from "./columns";
+import { chatConversation } from "./conversations";
+
+export const chatLater = pgTable(
+  "chat_later",
+  {
+    accountId: text("account_id").notNull(),
+    conversationId: text("conversation_id").notNull(),
+    messageId: text("message_id").notNull(),
+    organizationId: organizationId(),
+    state: text("state").notNull(),
+    remindAt: instant("remind_at"),
+    savedAt: instant("saved_at").notNull(),
+    updatedAt: instant("updated_at").notNull(),
+  },
+  (table) => [
+    primaryKey({
+      columns: [table.accountId, table.conversationId, table.messageId],
+    }),
+    sameTenant(
+      "chat_later_account_fk",
+      [table.accountId, table.organizationId],
+      [chatAccount.id, chatAccount.organizationId]
+    ),
+    sameTenant(
+      "chat_later_conversation_fk",
+      [table.conversationId, table.organizationId],
+      [chatConversation.id, chatConversation.organizationId]
+    ),
+    oneOf("chat_later_state_check", table.state, LaterState.literals),
+    index("chat_later_account_state_idx").on(
+      table.accountId,
+      table.state,
+      table.savedAt.desc()
+    ),
+  ]
+);
