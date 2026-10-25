@@ -4,6 +4,7 @@ import {
   ConversationFields,
   MemberFields,
   PresenceState,
+  ThreadStateSource,
 } from "@avazal/schema/chat";
 import { ExternalId } from "@avazal/schema/chat-ids";
 import { ChatFile, MessageFields } from "@avazal/schema/chat-message";
@@ -90,7 +91,7 @@ export const ThreadStateSet = Schema.TaggedStruct("ThreadStateSet", {
   memberId: ExternalId,
   following: Schema.Boolean,
   lastReadMessageId: Schema.NullOr(ExternalId),
-  source: Schema.Literal("provider", "avazal"),
+  source: ThreadStateSource,
 });
 
 export const MemberUpserted = Schema.TaggedStruct("MemberUpserted", {

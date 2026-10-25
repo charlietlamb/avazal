@@ -53,6 +53,9 @@ export const Workspace = Schema.Struct({
 });
 export type Workspace = typeof Workspace.Type;
 
+export const ChatAccountStatus = Schema.Literal("active", "reauth", "revoked");
+export type ChatAccountStatus = typeof ChatAccountStatus.Type;
+
 export const ConversationKind = Schema.Literal(
   "channel",
   "private",
@@ -163,6 +166,9 @@ export const ChatEmoji = Schema.Struct({
   aliasFor: Schema.NullOr(Schema.String),
 });
 export type ChatEmoji = typeof ChatEmoji.Type;
+
+export const ThreadStateSource = Schema.Literal("provider", "avazal");
+export type ThreadStateSource = typeof ThreadStateSource.Type;
 
 export const ReadCursor = Schema.Struct({
   conversationId: ConversationId,

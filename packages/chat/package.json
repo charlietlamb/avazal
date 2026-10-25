@@ -21,8 +21,11 @@
     "effect": "catalog:"
   },
   "devDependencies": {
+    "@avazal/db": "workspace:*",
+    "@avazal/testing": "workspace:*",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
+    "drizzle-orm": "catalog:",
     "typescript": "catalog:"
   }
 }

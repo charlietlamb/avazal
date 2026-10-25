@@ -1,0 +1,201 @@
+import { expect } from "bun:test";
+import { Database } from "@avazal/db/client";
+import { it } from "@avazal/testing/effect-test";
+import { seedOrganization } from "@avazal/testing/fixtures";
+import { TestDatabase } from "@avazal/testing/test-database";
+import { sql } from "drizzle-orm";
+import { Effect } from "effect";
+
+const CHAT_TABLES = [
+  "chat_accounts",
+  "chat_conversation_members",
+  "chat_conversations",
+  "chat_deliveries",
+  "chat_emoji",
+  "chat_events",
+  "chat_files",
+  "chat_members",
+  "chat_memberships",
+  "chat_mentions",
+  "chat_message_files",
+  "chat_messages",
+  "chat_orgs",
+  "chat_presence",
+  "chat_rate_budgets",
+  "chat_reactions",
+  "chat_sync_states",
+  "chat_thread_states",
+  "chat_usergroups",
+  "chat_workspaces",
+];
+
+const PROPERTIES = `'{"postingRestricted":false,"threadsRestricted":false,"tabs":[],"huddle":null}'`;
+
+const tenantRows: Record<string, (org: string, user: string) => string> = {
+  chat_accounts: (org, user) =>
+    `INSERT INTO chat_accounts (id, organization_id, workspace_id, user_id, member_external_id, status, created_at, updated_at) VALUES ('chac_x', '${org}', 'chws_a', '${user}', 'U2', 'active', now(), now())`,
+  chat_orgs: (org) =>
+    `INSERT INTO chat_orgs (workspace_id, external_id, organization_id, name, synced_at) VALUES ('chws_a', 'E2', '${org}', 'Northwind', now())`,
+  chat_members: (org) =>
+    `INSERT INTO chat_members (workspace_id, external_id, organization_id, kind, name, synced_at) VALUES ('chws_a', 'U9', '${org}', 'person', 'Maya', now())`,
+  chat_usergroups: (org) =>
+    `INSERT INTO chat_usergroups (workspace_id, external_id, organization_id, handle, name, synced_at) VALUES ('chws_a', 'S1', '${org}', 'eng', 'Eng', now())`,
+  chat_presence: (org) =>
+    `INSERT INTO chat_presence (workspace_id, member_external_id, organization_id) VALUES ('chws_a', 'U9', '${org}')`,
+  chat_conversations: (org) =>
+    `INSERT INTO chat_conversations (id, organization_id, workspace_id, external_id, kind, properties, synced_at) VALUES ('chcv_x', '${org}', 'chws_a', 'C9', 'channel', ${PROPERTIES}, now())`,
+  chat_conversation_members: (org) =>
+    `INSERT INTO chat_conversation_members (conversation_id, member_external_id, organization_id, workspace_id) VALUES ('chcv_a', 'U9', '${org}', 'chws_a')`,
+  chat_memberships: (org) =>
+    `INSERT INTO chat_memberships (account_id, conversation_id, organization_id, workspace_id, joined_at) VALUES ('chac_a', 'chcv_a', '${org}', 'chws_a', now())`,
+  chat_thread_states: (org) =>
+    `INSERT INTO chat_thread_states (account_id, conversation_id, root_message_id, organization_id, source) VALUES ('chac_a', 'chcv_a', '1.1', '${org}', 'avazal')`,
+  chat_messages: (org) =>
+    `INSERT INTO chat_messages (conversation_id, external_id, organization_id, workspace_id, sent_at, kind, content, synced_at) VALUES ('chcv_a', '9.9', '${org}', 'chws_a', now(), 'message', '{"blocks":[]}', now())`,
+  chat_reactions: (org) =>
+    `INSERT INTO chat_reactions (conversation_id, message_id, emoji, member_external_id, organization_id, workspace_id, created_at) VALUES ('chcv_a', '1.1', 'tada', 'U1', '${org}', 'chws_a', now())`,
+  chat_mentions: (org) =>
+    `INSERT INTO chat_mentions (conversation_id, message_id, target, organization_id, workspace_id, sent_at) VALUES ('chcv_a', '1.1', 'here', '${org}', 'chws_a', now())`,
+  chat_message_files: (org) =>
+    `INSERT INTO chat_message_files (conversation_id, message_id, file_external_id, organization_id, workspace_id, position) VALUES ('chcv_a', '1.1', 'F2', '${org}', 'chws_a', 1)`,
+  chat_files: (org) =>
+    `INSERT INTO chat_files (workspace_id, external_id, organization_id, name, mode) VALUES ('chws_a', 'F9', '${org}', 'a.pdf', 'hosted')`,
+  chat_emoji: (org) =>
+    `INSERT INTO chat_emoji (workspace_id, name, organization_id) VALUES ('chws_a', 'party', '${org}')`,
+  chat_sync_states: (org) =>
+    `INSERT INTO chat_sync_states (workspace_id, resource, organization_id, updated_at) VALUES ('chws_a', 'conversation:x', '${org}', now())`,
+  chat_events: (org) =>
+    `INSERT INTO chat_events (workspace_id, seq, organization_id, type, payload, created_at) VALUES ('chws_a', 99, '${org}', 'emoji.changed', '{"_tag":"emoji.changed"}', now())`,
+};
+
+const BASE_ROWS = (org: string, user: string) => [
+  `INSERT INTO chat_workspaces (id, organization_id, provider, external_id, name, status, created_at, updated_at) VALUES ('chws_a', '${org}', 'slack', 'T1', 'Autumn', 'live', now(), now())`,
+  `INSERT INTO chat_accounts (id, organization_id, workspace_id, user_id, member_external_id, status, created_at, updated_at) VALUES ('chac_a', '${org}', 'chws_a', '${user}', 'U1', 'active', now(), now())`,
+  `INSERT INTO chat_conversations (id, organization_id, workspace_id, external_id, kind, properties, synced_at) VALUES ('chcv_a', '${org}', 'chws_a', 'C1', 'channel', ${PROPERTIES}, now())`,
+  `INSERT INTO chat_messages (conversation_id, external_id, organization_id, workspace_id, sent_at, kind, content, plain_text, synced_at) VALUES ('chcv_a', '1.1', '${org}', 'chws_a', now(), 'message', '{"blocks":[]}', 'export script for harbor', now())`,
+  `INSERT INTO chat_reactions (conversation_id, message_id, emoji, member_external_id, organization_id, workspace_id, created_at) VALUES ('chcv_a', '1.1', 'eyes', 'U1', '${org}', 'chws_a', now())`,
+  `INSERT INTO chat_mentions (conversation_id, message_id, target, organization_id, workspace_id, sent_at) VALUES ('chcv_a', '1.1', 'U1', '${org}', 'chws_a', now())`,
+  `INSERT INTO chat_message_files (conversation_id, message_id, file_external_id, organization_id, workspace_id, position) VALUES ('chcv_a', '1.1', 'F1', '${org}', 'chws_a', 0)`,
+  `INSERT INTO chat_sync_states (workspace_id, resource, organization_id, updated_at) VALUES ('chws_a', 'workspace', '${org}', now())`,
+];
+
+const outcome = (statement: string) =>
+  Effect.flatMap(Database, (db) =>
+    Effect.tryPromise(() => db.execute(sql.raw(statement))).pipe(
+      Effect.match({
+        onFailure: (error) =>
+          String((error.cause as { cause?: { code?: string } }).cause?.code),
+        onSuccess: () => "inserted",
+      })
+    )
+  );
+
+const count = (table: string) =>
+  Effect.flatMap(Database, (db) =>
+    Effect.promise(() =>
+      db.execute<{ n: number }>(
+        sql.raw(`SELECT count(*)::int AS n FROM ${table}`)
+      )
+    )
+  ).pipe(Effect.map((result) => result.rows[0]?.n ?? -1));
+
+it.layer(TestDatabase)("chat tables", (it) => {
+  it.effect("the migration creates every chat table", () =>
+    Effect.gen(function* () {
+      const db = yield* Database;
+      const result = yield* Effect.promise(() =>
+        db.execute<{ table_name: string }>(
+          sql`SELECT table_name FROM information_schema.tables WHERE table_name LIKE 'chat\\_%' ORDER BY table_name`
+        )
+      );
+      expect(result.rows.map((row) => row.table_name)).toEqual(CHAT_TABLES);
+    })
+  );
+
+  it.effect(
+    "every tenant table refuses a row owned by another organization",
+    () =>
+      Effect.gen(function* () {
+        const owner = yield* seedOrganization("chatowner");
+        const other = yield* seedOrganization("chatother");
+        for (const statement of BASE_ROWS(owner.organizationId, owner.userId)) {
+          expect(yield* outcome(statement)).toBe("inserted");
+        }
+        const refused = yield* Effect.forEach(
+          Object.entries(tenantRows),
+          ([table, row]) =>
+            Effect.map(
+              outcome(row(other.organizationId, other.userId)),
+              (code) => [table, code] as const
+            )
+        );
+        expect(refused).toEqual(
+          Object.keys(tenantRows).map((table) => [table, "23503"] as const)
+        );
+        const accepted = yield* Effect.forEach(
+          Object.entries(tenantRows),
+          ([table, row]) =>
+            Effect.map(
+              outcome(row(owner.organizationId, other.userId)),
+              (code) => [table, code] as const
+            )
+        );
+        expect(accepted).toEqual(
+          Object.keys(tenantRows).map((table) => [table, "inserted"] as const)
+        );
+      })
+  );
+
+  it.effect("closed sets reject values outside their schema literals", () =>
+    Effect.gen(function* () {
+      const owner = yield* seedOrganization("chatkinds");
+      const org = owner.organizationId;
+      expect(
+        yield* outcome(
+          `INSERT INTO chat_workspaces (id, organization_id, provider, external_id, name, status, created_at, updated_at) VALUES ('chws_k', '${org}', 'discord', 'T1', 'X', 'live', now(), now())`
+        )
+      ).toBe("23514");
+      expect(
+        yield* outcome(
+          `INSERT INTO chat_workspaces (id, organization_id, provider, external_id, name, status, created_at, updated_at) VALUES ('chws_k', '${org}', 'slack', 'T1', 'X', 'live', now(), now())`
+        )
+      ).toBe("inserted");
+      expect(
+        yield* outcome(
+          `INSERT INTO chat_conversations (id, organization_id, workspace_id, external_id, kind, properties, synced_at) VALUES ('chcv_k', '${org}', 'chws_k', 'C1', 'forum', ${PROPERTIES}, now())`
+        )
+      ).toBe("23514");
+      expect(
+        yield* outcome(
+          `INSERT INTO chat_members (workspace_id, external_id, organization_id, kind, name, synced_at) VALUES ('chws_k', 'U1', '${org}', 'robot', 'X', now())`
+        )
+      ).toBe("23514");
+    })
+  );
+
+  it.effect("search indexes plain text through the generated column", () =>
+    Effect.gen(function* () {
+      const db = yield* Database;
+      const result = yield* Effect.promise(() =>
+        db.execute<{ external_id: string }>(
+          sql`SELECT external_id FROM chat_messages WHERE search @@ plainto_tsquery('simple', 'harbor export')`
+        )
+      );
+      expect(result.rows.map((row) => row.external_id)).toEqual(["1.1"]);
+    })
+  );
+
+  it.effect("deleting a workspace leaves no chat rows behind", () =>
+    Effect.gen(function* () {
+      expect(yield* outcome("DELETE FROM chat_workspaces")).toBe("inserted");
+      const counts = yield* Effect.forEach(
+        CHAT_TABLES.filter(
+          (table) =>
+            table !== "chat_deliveries" && table !== "chat_rate_budgets"
+        ),
+        (table) => Effect.map(count(table), (n) => [table, n] as const)
+      );
+      expect(counts.filter(([, n]) => n > 0)).toEqual([]);
+    })
+  );
+});

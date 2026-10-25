@@ -1,0 +1,58 @@
+import { WorkspacePlan, WorkspaceStatus } from "@avazal/schema/chat";
+import { ChatProviderId } from "@avazal/schema/chat-ids";
+import {
+  index,
+  integer,
+  pgTable,
+  text,
+  unique,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
+import { organization } from "../auth/organizations";
+import { instant } from "../mail/columns";
+import { oneOf } from "./columns";
+
+export const chatWorkspace = pgTable(
+  "chat_workspaces",
+  {
+    id: text("id").primaryKey(),
+    organizationId: text("organization_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    provider: text("provider").notNull(),
+    externalId: text("external_id").notNull(),
+    enterpriseExternalId: text("enterprise_external_id"),
+    name: text("name").notNull(),
+    domain: text("domain"),
+    iconUrl: text("icon_url"),
+    plan: text("plan"),
+    status: text("status").notNull(),
+    statusReason: text("status_reason"),
+    retentionDays: integer("retention_days"),
+    createdAt: instant("created_at").notNull(),
+    updatedAt: instant("updated_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("chat_workspaces_org_provider_external_idx").on(
+      table.organizationId,
+      table.provider,
+      table.externalId
+    ),
+    unique("chat_workspaces_id_org_key").on(table.id, table.organizationId),
+    index("chat_workspaces_provider_external_idx").on(
+      table.provider,
+      table.externalId
+    ),
+    oneOf(
+      "chat_workspaces_provider_check",
+      table.provider,
+      ChatProviderId.literals
+    ),
+    oneOf("chat_workspaces_plan_check", table.plan, WorkspacePlan.literals),
+    oneOf(
+      "chat_workspaces_status_check",
+      table.status,
+      WorkspaceStatus.literals
+    ),
+  ]
+);

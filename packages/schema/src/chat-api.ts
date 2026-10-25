@@ -6,6 +6,7 @@ import {
 } from "@effect/platform";
 import { Schema } from "effect";
 import {
+  ChatAccountStatus,
   ChatEmoji,
   Conversation,
   Member,
@@ -29,9 +30,6 @@ export class ChatRejected extends Schema.TaggedError<ChatRejected>()(
   { reason: Schema.String },
   HttpApiSchema.annotations({ status: 422 })
 ) {}
-
-export const ChatAccountStatus = Schema.Literal("active", "reauth", "revoked");
-export type ChatAccountStatus = typeof ChatAccountStatus.Type;
 
 export const ChatAccount = Schema.Struct({
   id: ChatAccountId,

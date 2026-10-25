@@ -15,6 +15,26 @@ import { user } from "./schema/auth/users";
 import { verification } from "./schema/auth/verifications";
 import { calendarCalendar } from "./schema/calendar/calendars";
 import { calendarEvent } from "./schema/calendar/events";
+import { chatAccount } from "./schema/chat/accounts";
+import { chatConversationMember } from "./schema/chat/conversation-members";
+import { chatConversation } from "./schema/chat/conversations";
+import { chatDelivery } from "./schema/chat/deliveries";
+import { chatEmoji } from "./schema/chat/emoji";
+import { chatEvent } from "./schema/chat/events";
+import { chatFile } from "./schema/chat/files";
+import { chatMember } from "./schema/chat/members";
+import { chatMembership } from "./schema/chat/memberships";
+import { chatMention } from "./schema/chat/mentions";
+import { chatMessageFile } from "./schema/chat/message-files";
+import { chatMessage } from "./schema/chat/messages";
+import { chatOrg } from "./schema/chat/orgs";
+import { chatPresence } from "./schema/chat/presence";
+import { chatRateBudget } from "./schema/chat/rate-budgets";
+import { chatReaction } from "./schema/chat/reactions";
+import { chatSyncState } from "./schema/chat/sync-states";
+import { chatThreadState } from "./schema/chat/thread-states";
+import { chatUsergroup } from "./schema/chat/usergroups";
+import { chatWorkspace } from "./schema/chat/workspaces";
 import { contactEmail } from "./schema/contacts/contact-emails";
 import { contactInteraction } from "./schema/contacts/contact-interactions";
 import { contact } from "./schema/contacts/contacts";
@@ -52,6 +72,30 @@ export { user } from "./schema/auth/users";
 export { verification } from "./schema/auth/verifications";
 export { calendarCalendar } from "./schema/calendar/calendars";
 export { calendarEvent } from "./schema/calendar/events";
+export { chatAccount } from "./schema/chat/accounts";
+export { chatConversationMember } from "./schema/chat/conversation-members";
+export { chatConversation } from "./schema/chat/conversations";
+export { chatDelivery } from "./schema/chat/deliveries";
+export { chatEmoji } from "./schema/chat/emoji";
+export { chatEvent } from "./schema/chat/events";
+export { chatFile } from "./schema/chat/files";
+export { chatMember } from "./schema/chat/members";
+export { chatMembership } from "./schema/chat/memberships";
+export { chatMention } from "./schema/chat/mentions";
+export { chatMessageFile } from "./schema/chat/message-files";
+export { chatMessage } from "./schema/chat/messages";
+export { chatOrg } from "./schema/chat/orgs";
+export { chatPresence } from "./schema/chat/presence";
+export { chatRateBudget } from "./schema/chat/rate-budgets";
+export { chatReaction } from "./schema/chat/reactions";
+export {
+  CHAT_WORKSPACE_RESOURCE,
+  chatSyncState,
+  chatWorkspaceSyncRow,
+} from "./schema/chat/sync-states";
+export { chatThreadState } from "./schema/chat/thread-states";
+export { chatUsergroup } from "./schema/chat/usergroups";
+export { chatWorkspace } from "./schema/chat/workspaces";
 export { contactEmail } from "./schema/contacts/contact-emails";
 export { contactInteraction } from "./schema/contacts/contact-interactions";
 export { contact, contactDisplayName } from "./schema/contacts/contacts";
@@ -113,4 +157,24 @@ export const schema = {
   calendarEvent,
   schedulingPreferences,
   calendarHold,
+  chatAccount,
+  chatConversationMember,
+  chatConversation,
+  chatDelivery,
+  chatEmoji,
+  chatEvent,
+  chatFile,
+  chatMember,
+  chatMembership,
+  chatMention,
+  chatMessageFile,
+  chatMessage,
+  chatOrg,
+  chatPresence,
+  chatRateBudget,
+  chatReaction,
+  chatSyncState,
+  chatThreadState,
+  chatUsergroup,
+  chatWorkspace,
 };

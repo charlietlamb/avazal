@@ -199,8 +199,11 @@
         "effect": "catalog:",
       },
       "devDependencies": {
+        "@avazal/db": "workspace:*",
+        "@avazal/testing": "workspace:*",
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
+        "drizzle-orm": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -231,6 +234,7 @@
       "name": "@avazal/db",
       "version": "0.0.0",
       "dependencies": {
+        "@avazal/schema": "workspace:*",
         "drizzle-orm": "catalog:",
         "effect": "catalog:",
         "pg": "catalog:",
