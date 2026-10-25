@@ -4,6 +4,7 @@ import type {
   RichTextBlock,
 } from "@avazal/schema/chat-rich-text";
 import { cn } from "@avazal/ui/lib/utils";
+import { CodeBlock } from "@/components/chat/code-block";
 import { RichInline } from "@/components/chat/rich-inline";
 
 const INDENT = ["", "ml-4", "ml-8", "ml-12"] as const;
@@ -31,12 +32,19 @@ function Block({ block }: { readonly block: RichTextBlock }) {
           </span>
         </blockquote>
       );
-    case "Code":
+    case "Code": {
+      const code = block.inlines
+        .map((inline) =>
+          inline._tag === "Text" ? inline.text : (inline.text ?? inline.url)
+        )
+        .join("");
+      const linked = block.inlines.some((inline) => inline._tag === "Link");
       return (
-        <pre className="w-full max-w-140 overflow-x-auto whitespace-pre-wrap rounded-control bg-raised px-3 py-2 font-mono text-ink-secondary text-xs leading-4.5 ring-1 ring-border ring-inset">
-          <Inlines inlines={block.inlines} />
-        </pre>
+        <CodeBlock code={code} language={block.language ?? null}>
+          {linked ? <Inlines inlines={block.inlines} /> : null}
+        </CodeBlock>
       );
+    }
     default: {
       const List = block.style === "ordered" ? "ol" : "ul";
       return (

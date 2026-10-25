@@ -1,4 +1,4 @@
-import type { ChatMessage } from "@avazal/schema/chat-message";
+import type { ChatFile, ChatMessage } from "@avazal/schema/chat-message";
 import { carriesText } from "@/chat/app-content/app-content";
 import { appBlocksOf } from "@/chat/app-content/decoders";
 import { isImageFile } from "@/chat/file-kinds";
@@ -7,6 +7,7 @@ import { FileCard } from "@/components/chat/file-card";
 import { ImageAttachment } from "@/components/chat/image-attachment";
 import { ReactionPills } from "@/components/chat/reaction-pills";
 import { RichTextView } from "@/components/chat/rich-text";
+import { SnippetFile } from "@/components/chat/snippet-file";
 
 const RESTRICTED: Record<"plan" | "ekm", string> = {
   plan: "Hidden by the workspace's plan.",
@@ -17,6 +18,17 @@ export const hasAppBlocks = (message: ChatMessage) =>
   message.attachments.some(
     (attachment) => attachment._tag === "ProviderBlocks"
   );
+
+function MessageFile({ file }: { readonly file: ChatFile }) {
+  if (isImageFile(file)) {
+    return <ImageAttachment file={file} />;
+  }
+  return file.mode === "snippet" ? (
+    <SnippetFile file={file} />
+  ) : (
+    <FileCard file={file} />
+  );
+}
 
 export function MessageBody({
   message,
@@ -48,13 +60,9 @@ export function MessageBody({
           )}
         </div>
       ) : null}
-      {message.files.map((file) =>
-        isImageFile(file) ? (
-          <ImageAttachment file={file} key={file.id} />
-        ) : (
-          <FileCard file={file} key={file.id} />
-        )
-      )}
+      {message.files.map((file) => (
+        <MessageFile file={file} key={file.id} />
+      ))}
       {message.attachments.map((attachment, index) => (
         <ChatAttachment
           attachment={attachment}
