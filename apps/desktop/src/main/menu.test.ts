@@ -1,0 +1,71 @@
+import { describe, expect, test } from "bun:test";
+import type { MenuItemConstructorOptions } from "electron";
+import { menuTemplate } from "./menu";
+
+const COMMANDS = [
+  { id: "go.inbox", label: "Go to inbox", group: "Navigate", hint: "G I" },
+  {
+    id: "thread.close",
+    label: "Close tab",
+    group: "Navigate",
+    accelerator: "CmdOrCtrl+W",
+  },
+  { id: "thread.done", label: "Mark done", group: "Thread", accelerator: "E" },
+  {
+    id: "compose.open",
+    label: "Compose",
+    group: "Compose",
+    accelerator: "CmdOrCtrl+N",
+  },
+  {
+    id: "menu.toggle",
+    label: "Command menu",
+    group: "App",
+    accelerator: "CmdOrCtrl+K",
+  },
+  {
+    id: "settings.open",
+    label: "Settings",
+    group: "App",
+    accelerator: "CmdOrCtrl+,",
+  },
+];
+
+const submenu = (template: MenuItemConstructorOptions[], label: string) =>
+  (template.find((item) => item.label === label)?.submenu ??
+    []) as MenuItemConstructorOptions[];
+
+describe("native menu", () => {
+  test("puts commands in their menus and sends their id on click", () => {
+    const sent: string[] = [];
+    const template = menuTemplate(COMMANDS, (id) => sent.push(id), false);
+    expect(submenu(template, "Go").map((item) => item.label)).toEqual([
+      "Go to inbox    G I",
+      "Close tab",
+    ]);
+    const done = submenu(template, "Thread")[0];
+    done?.click?.({} as never, undefined, {} as never);
+    expect(sent).toEqual(["thread.done"]);
+  });
+
+  test("shows accelerators without registering them, so the page keeps every key", () => {
+    const template = menuTemplate(COMMANDS, () => undefined, false);
+    const compose = submenu(template, "Compose")[0];
+    expect(compose?.accelerator).toBe("CmdOrCtrl+N");
+    expect(compose?.registerAccelerator).toBe(false);
+  });
+
+  test("settings sits in the app menu and dev tools only in development", () => {
+    const release = menuTemplate(COMMANDS, () => undefined, false);
+    expect(
+      submenu(release, "Avazal").some((item) => item.label === "Settings")
+    ).toBe(true);
+    expect(
+      submenu(release, "View").some((item) => item.role === "toggleDevTools")
+    ).toBe(false);
+    const dev = menuTemplate(COMMANDS, () => undefined, true);
+    expect(
+      submenu(dev, "View").some((item) => item.role === "toggleDevTools")
+    ).toBe(true);
+  });
+});

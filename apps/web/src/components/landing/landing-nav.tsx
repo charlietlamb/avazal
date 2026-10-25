@@ -5,7 +5,7 @@ import { FADE_LINK } from "@/lib/link-classes";
 
 export function LandingNav() {
   return (
-    <header className="absolute inset-x-0 top-0 px-6">
+    <header className="titlebar absolute inset-x-0 top-0 px-6">
       <div className="mx-auto flex h-17 max-w-280 items-center justify-between">
         <Link aria-label="Avazal home" className={FADE_LINK} to="/">
           <Wordmark />

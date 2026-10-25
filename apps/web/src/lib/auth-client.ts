@@ -10,10 +10,27 @@ import {
   organizationClient,
 } from "better-auth/client/plugins";
 import { createAuthClient } from "better-auth/react";
+import { desktop } from "@/lib/desktop";
 import { hasOtherAccount } from "@/lib/device-accounts";
+
+const DESKTOP_AUTH_BASE = "http://avazal.invalid";
+
+const throughAppProtocol = (
+  input: string | URL | Request,
+  init?: RequestInit
+) => {
+  const url = new URL(input instanceof Request ? input.url : input);
+  return fetch(`${url.pathname}${url.search}`, init);
+};
 
 export const authClient = createAuthClient({
   plugins: [organizationClient(), genericOAuthClient(), multiSessionClient()],
+  ...(desktop
+    ? {
+        baseURL: DESKTOP_AUTH_BASE,
+        fetchOptions: { customFetchImpl: throughAppProtocol },
+      }
+    : {}),
 });
 
 const { signIn } = authClient;
@@ -22,33 +39,45 @@ const currentPath = () =>
   `${window.location.pathname}${window.location.search}`;
 
 export const signInWithGoogle = (callbackURL = currentPath()) =>
-  unwrap(
-    signIn.social({
-      provider: "google",
-      callbackURL,
-      errorCallbackURL: SIGN_IN_RESULT_PATH,
-    })
-  );
+  desktop
+    ? desktop.invoke("signIn", "signIn")
+    : unwrap(
+        signIn.social({
+          provider: "google",
+          callbackURL,
+          errorCallbackURL: SIGN_IN_RESULT_PATH,
+        })
+      );
+
+export const addAccount = () =>
+  desktop ? desktop.invoke("signIn", "addAccount") : signInWithGoogle("/");
+
+const linkGmail = (link: {
+  readonly scopes?: readonly string[];
+  readonly callbackPath: string;
+  readonly errorPath: string;
+}) =>
+  desktop
+    ? desktop.invoke("link", link)
+    : unwrap(
+        authClient.oauth2.link({
+          providerId: "gmail",
+          ...(link.scopes ? { scopes: [...link.scopes] } : {}),
+          callbackURL: link.callbackPath,
+          errorCallbackURL: link.errorPath,
+        })
+      );
 
 export const connectGmail = () =>
-  unwrap(
-    authClient.oauth2.link({
-      providerId: "gmail",
-      callbackURL: currentPath(),
-      errorCallbackURL: CONNECT_RESULT_PATH,
-    })
-  );
+  linkGmail({ callbackPath: currentPath(), errorPath: CONNECT_RESULT_PATH });
 
 export const linkCapability = (capability: Capability) => {
   const resultPath = permissionResultPath(capability);
-  return unwrap(
-    authClient.oauth2.link({
-      providerId: "gmail",
-      scopes: [...scopesFor(["mail", capability])],
-      callbackURL: resultPath,
-      errorCallbackURL: `${resultPath}?capability=${capability}`,
-    })
-  );
+  return linkGmail({
+    scopes: scopesFor(["mail", capability]),
+    callbackPath: resultPath,
+    errorPath: `${resultPath}?capability=${capability}`,
+  });
 };
 
 export const listDeviceSessions = () =>

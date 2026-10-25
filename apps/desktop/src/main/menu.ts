@@ -1,0 +1,89 @@
+import type { MenuCommand } from "@avazal/schema/desktop";
+import { app, Menu, type MenuItemConstructorOptions, shell } from "electron";
+
+const GROUP_MENUS = [
+  ["Navigate", "Go"],
+  ["Thread", "Thread"],
+  ["Compose", "Compose"],
+] as const;
+
+const commandItem =
+  (send: (id: string) => void) =>
+  (command: MenuCommand): MenuItemConstructorOptions => ({
+    id: command.id,
+    label: command.hint ? `${command.label}    ${command.hint}` : command.label,
+    ...(command.accelerator
+      ? { accelerator: command.accelerator, registerAccelerator: false }
+      : {}),
+    click: () => send(command.id),
+  });
+
+export const menuTemplate = (
+  commands: readonly MenuCommand[],
+  send: (id: string) => void,
+  dev: boolean
+): MenuItemConstructorOptions[] => {
+  const item = commandItem(send);
+  const inGroup = (group: string) =>
+    commands.filter((command) => command.group === group).map(item);
+  const settings = commands.find((command) => command.id === "settings.open");
+  const view = commands.filter(
+    (command) => command.group === "App" && command.id !== "settings.open"
+  );
+  return [
+    {
+      label: app.name,
+      submenu: [
+        { role: "about" },
+        { type: "separator" },
+        ...(settings ? [item(settings)] : []),
+        { type: "separator" },
+        { role: "services" },
+        { type: "separator" },
+        { role: "hide" },
+        { role: "hideOthers" },
+        { role: "unhide" },
+        { type: "separator" },
+        { role: "quit" },
+      ],
+    },
+    { role: "editMenu" },
+    {
+      label: "View",
+      submenu: [
+        ...view.map(item),
+        ...(dev
+          ? ([
+              { type: "separator" },
+              { role: "reload" },
+              { role: "toggleDevTools" },
+            ] satisfies MenuItemConstructorOptions[])
+          : []),
+        { type: "separator" },
+        { role: "togglefullscreen" },
+      ],
+    },
+    ...GROUP_MENUS.map(([group, label]) => ({
+      label,
+      submenu: inGroup(group),
+    })),
+    { role: "windowMenu" },
+    {
+      role: "help",
+      submenu: [
+        {
+          label: "Avazal Help",
+          click: () => shell.openExternal("https://avazal.com"),
+        },
+      ],
+    },
+  ];
+};
+
+export const setAppMenu = (
+  commands: readonly MenuCommand[],
+  send: (id: string) => void
+) =>
+  Menu.setApplicationMenu(
+    Menu.buildFromTemplate(menuTemplate(commands, send, !app.isPackaged))
+  );

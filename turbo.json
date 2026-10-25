@@ -11,6 +11,11 @@
       "persistent": true,
       "passThroughEnv": ["*"]
     },
+    "dev:desktop": {
+      "cache": false,
+      "persistent": true,
+      "passThroughEnv": ["*"]
+    },
     "db:generate": {
       "cache": false
     },

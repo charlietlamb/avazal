@@ -8,7 +8,9 @@ import {
   type KeyInput,
   keyGlyphs,
   keySpeech,
+  menuCommands,
   resolveKey,
+  runsIn,
 } from "@/mail/keymap";
 
 const LIST: KeyContext = {
@@ -373,5 +375,40 @@ describe("bindingsByGroup", () => {
       ["Cancel send", "mod+backspace"],
       ["Undo send", "z"],
     ]);
+  });
+});
+
+describe("desktop", () => {
+  test("claims browser-reserved chords only on desktop", () => {
+    expect(resolveKey(press("Meta+w"), THREAD)).toEqual({ kind: "none" });
+    expect(resolveKey(press("Meta+w"), THREAD, undefined, true)).toEqual({
+      kind: "command",
+      id: "thread.close",
+    });
+    expect(resolveKey(press("Meta+n"), LIST, undefined, true)).toEqual({
+      kind: "command",
+      id: "compose.open",
+    });
+  });
+
+  test("keeps the original keys working on desktop", () => {
+    expect(resolveKey(press("Escape"), THREAD, undefined, true)).toEqual({
+      kind: "command",
+      id: "thread.close",
+    });
+  });
+
+  test("menu commands carry accelerators for chords and hints for sequences", () => {
+    const byId = new Map(menuCommands().map((entry) => [entry.id, entry]));
+    expect(byId.get("thread.close")?.accelerator).toBe("CmdOrCtrl+W");
+    expect(byId.get("menu.toggle")?.accelerator).toBe("CmdOrCtrl+K");
+    expect(byId.get("go.inbox")?.hint).toBe("G I");
+    expect(byId.has("menu.close")).toBe(false);
+  });
+
+  test("menu clicks respect the same conditions as keys", () => {
+    expect(runsIn("thread.done", LIST)).toBe(true);
+    expect(runsIn("thread.done", MENU)).toBe(false);
+    expect(runsIn("draft.send", LIST)).toBe(false);
   });
 });
