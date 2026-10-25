@@ -5,6 +5,7 @@ import type { ChatMessage } from "@avazal/schema/chat-message";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { useSearch } from "@tanstack/react-router";
 import { useState } from "react";
+import { externalOrg, orgsById } from "@/chat/channel-admin";
 import { conversationTitle } from "@/chat/chat-directory";
 import { conversationPanel } from "@/chat/chat-view";
 import { usePendingMessages } from "@/chat/composer/use-pending-messages";
@@ -44,13 +45,18 @@ const authorsOf = (messages: readonly ChatMessage[]): readonly ExternalId[] => [
   ),
 ];
 
-const placeholderFor = (conversation: Conversation, title: string) => {
+const placeholderFor = (
+  conversation: Conversation,
+  title: string,
+  org: string | null
+) => {
   if (conversation.kind === "self") {
     return "Jot something down";
   }
-  return conversation.dmMemberId === null && conversation.kind !== "group"
-    ? `Message #${title}`
-    : `Message ${title}`;
+  if (conversation.dmMemberId === null && conversation.kind !== "group") {
+    return `Message #${title}`;
+  }
+  return org === null ? `Message ${title}` : `Message ${title} (${org})`;
 };
 
 export function ConversationScreen({
@@ -62,7 +68,11 @@ export function ConversationScreen({
   readonly conversation: Conversation;
   readonly thread: ThreadContent | null;
 }) {
-  const { capabilities, me, members, now, plan } = useChatDirectory();
+  const { capabilities, me, members, now, orgs, plan } = useChatDirectory();
+  const dmOrg =
+    conversation.dmMemberId === null
+      ? null
+      : externalOrg(members.get(conversation.dmMemberId), orgsById(orgs));
   const provider = capabilities?.linkOut?.label ?? null;
   const title = conversationTitle(conversation, members);
   const authors = authorsOf(content.messages);
@@ -131,7 +141,11 @@ export function ConversationScreen({
               className="px-6 pt-2 pb-5"
               conversation={conversation}
               onEditLast={editLast}
-              placeholder={placeholderFor(conversation, title)}
+              placeholder={placeholderFor(
+                conversation,
+                title,
+                dmOrg?.name ?? null
+              )}
             />
           </>
         ) : (

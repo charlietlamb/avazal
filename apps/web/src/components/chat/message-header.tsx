@@ -1,4 +1,5 @@
 import type { ChatMessage } from "@avazal/schema/chat-message";
+import { externalOrg, orgsById } from "@/chat/channel-admin";
 import type { Speaker } from "@/chat/chat-directory";
 import { useChatDisplay } from "@/chat/chat-display";
 import { chatClock, stampTime } from "@/chat/chat-time";
@@ -18,18 +19,28 @@ export function MessageHeader({
   readonly message: ChatMessage;
   readonly speaker: Speaker;
 }) {
-  const { capabilities, members, now } = useChatDirectory();
+  const { capabilities, members, now, orgs } = useChatDirectory();
   const { names } = useChatDisplay();
+  const member =
+    message.author._tag === "Member"
+      ? members.get(message.author.memberId)
+      : undefined;
   const name =
     message.author._tag === "Member"
-      ? shownName(members.get(message.author.memberId), speaker.name, names)
+      ? shownName(member, speaker.name, names)
       : speaker.name;
+  const org = externalOrg(member, orgsById(orgs));
   return (
     <div className="flex h-5 shrink-0 items-center gap-1.5">
       <span className="min-w-0 shrink-0 truncate font-medium text-ink text-label">
         {name}
       </span>
       {speaker.isApp ? <AppBadge /> : null}
+      {org === null ? null : (
+        <span className="shrink-0 text-2xs text-ink-muted leading-3.5">
+          {org.name}
+        </span>
+      )}
       <time
         className="shrink-0 text-ink-subtle text-xs"
         dateTime={message.sentAt.toISOString()}
