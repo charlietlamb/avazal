@@ -64,7 +64,12 @@ test("chat opens the seeded workspace clear of the traffic lights", async () => 
     .locator("button")
     .first()
     .boundingBox();
-  expect(workspaceButton?.x ?? 0).toBeGreaterThanOrEqual(TRAFFIC_LIGHTS_RIGHT);
+  expect(workspaceButton?.y ?? 0).toBeGreaterThanOrEqual(TRAFFIC_LIGHTS_BOTTOM);
+  const firstTab = await window
+    .locator("[data-tab-strip] a[href]")
+    .first()
+    .boundingBox();
+  expect(firstTab?.x ?? 0).toBeGreaterThanOrEqual(TRAFFIC_LIGHTS_RIGHT);
   expect(
     await window.evaluate(() =>
       [...document.querySelectorAll("header.titlebar")].map((header) =>
@@ -94,6 +99,19 @@ test("⌘W closes the chat tab, not the window", async () => {
       ({ BrowserWindow }) => BrowserWindow.getAllWindows().length
     )
   ).toBe(1);
+});
+
+test("tab shortcuts reopen, pick and step back through tabs", async () => {
+  const { window } = desktop;
+  await openChannel("design");
+  await window.keyboard.press("Meta+w");
+  await expect(window).not.toHaveURL(CONVERSATION_URL);
+  await window.keyboard.press("Meta+Shift+t");
+  await expect(window).toHaveURL(CONVERSATION_URL);
+  await window.keyboard.press("Meta+1");
+  await expect(window).not.toHaveURL(CONVERSATION_URL);
+  await window.keyboard.press("Meta+BracketLeft");
+  await expect(window).toHaveURL(CONVERSATION_URL);
 });
 
 test("⌘N starts a new message", async () => {

@@ -8,6 +8,9 @@ const closed: string[] = [];
 
 const stripOf = () => document.querySelector<HTMLElement>("[data-tab-strip]");
 
+const currentIn = (strip: HTMLElement) =>
+  [...strip.querySelectorAll("[aria-current=page]")].at(-1) ?? null;
+
 const tabsOf = (strip: HTMLElement) => [
   ...strip.querySelectorAll<HTMLAnchorElement>("a[href]"),
 ];
@@ -38,16 +41,21 @@ const stepTab = (strip: HTMLElement, by: 1 | -1) => {
   if (tabs.length < 2) {
     return false;
   }
-  const current = tabs.findIndex(
-    (tab) => tab.getAttribute("aria-current") === "page"
-  );
+  const active = currentIn(strip);
+  const current =
+    active instanceof HTMLAnchorElement ? tabs.indexOf(active) : -1;
   tabs[stepIndex(Math.max(current, 0), by, tabs.length)]?.click();
   return true;
 };
 
+const activeHref = () => {
+  const strip = stripOf();
+  const active = strip === null ? null : currentIn(strip);
+  return active?.closest("li") ? hrefOfClosing(active) : null;
+};
+
 const closeActive = (strip: HTMLElement) => {
-  const button = strip
-    .querySelector("[aria-current=page]")
+  const button = currentIn(strip)
     ?.closest("li")
     ?.querySelector<HTMLButtonElement>("[data-tab-close]");
   button?.click();
@@ -104,11 +112,16 @@ export function useDesktopTabKeys() {
     }
     const onClick = (event: MouseEvent) => {
       const button =
-        event.target instanceof Element
+        event.detail > 0 && event.target instanceof Element
           ? event.target.closest("[data-tab-close]")
           : null;
       if (button !== null) {
         remember(hrefOfClosing(button));
+      }
+    };
+    const onKeyCapture = (event: KeyboardEvent) => {
+      if (resolveTabKey(event)?.kind === "close") {
+        remember(activeHref());
       }
     };
     const onKeyDown = (event: KeyboardEvent) => {
@@ -118,9 +131,11 @@ export function useDesktopTabKeys() {
       }
     };
     document.addEventListener("click", onClick, true);
+    window.addEventListener("keydown", onKeyCapture, true);
     window.addEventListener("keydown", onKeyDown);
     return () => {
       document.removeEventListener("click", onClick, true);
+      window.removeEventListener("keydown", onKeyCapture, true);
       window.removeEventListener("keydown", onKeyDown);
     };
   }, []);
