@@ -230,3 +230,26 @@ Benchmark (`bun --cwd packages/crypto bench`, Apple silicon, in-memory key):
 The first run (73.7 µs per message, every term hashed) would have cost about 15 s of CPU on the 200k-message sync benchmark, against a 40.6 s baseline and a 10% budget. Each key now caches term and word hashes in memory (up to 100k entries each, cleared when full and wiped with the key). Word frequency is Zipfian, so most writes only hash new words.
 
 Tests: round trips, moved and tampered values, another scope's key, destroyed keys, rotation, 1M unique nonces, cache expiry and wiping with `TestClock`, budget top-up and rotation at the threshold, concurrent creation in Postgres, LocalStack KMS wrap and unwrap with the wrong encryption context rejected, normalisation against Postgres, prefix terms and query parsing.
+
+### Phase 3. Chat
+
+Every chat table in the table above is sealed (migration `0042_chat_sealed`, which also carries this area's part of phase 2). Repositories seal on write and open on read; services, routes and the web API keep their plaintext shapes.
+
+- One `sealedRow` per table in `packages/chat/src/repositories/sealed-rows.ts`. Associated-data row ids are the conflict keys: `conversation_id/external_id` for messages, `workspace_id/external_id` for conversations, members, usergroups, files and orgs, `account_id/conversation_id/thread_root_id` for drafts, the workspace id for workspaces and the user id for preferences.
+- Scopes: `chat:<workspaceId>` for every table except `chat_preferences`, which uses `org:<organizationId>` of the row.
+- Keys are loaded once per request or `ChatStore.apply` batch, before any promise or transaction code, and passed to row mappers.
+- Search: `parseSearchQuery`, then `termsMatch` on `chat_messages.search_terms` beside the existing filters, newest first in rounds of 200 on the `(sent_at, external_id, conversation_id)` keyset, at most 5 rounds. Candidates are opened and kept only if `matchesQuery` holds on the normalised plain text. `relevant` ranks the verified hits (up to 100) by term frequency, recency and a boost for direct conversations and the viewer's own messages. Counts come from SQL and are verified exactly when 200 or fewer.
+- Links: messages index `has:link` and `domain:<host>` per link, from URLs in the text and from link inlines. `has:link` in the query text works as well as the `has=link` parameter.
+- Files match word starts of name and title through `chat_files.search_terms`. Channels, people, orgs and usergroups are opened and filtered or sorted in memory.
+
+Deviations and additions, with reasons:
+
+- **Phase 2 is folded into this phase for chat.** Same reason as the phase 1 note: the schema change has to land with the code that reads it. The migration truncates every chat table (cascade from `chat_workspaces`, plus `chat_preferences`), because existing plaintext cannot be resealed in SQL. Recorded in `data-loss.json`.
+- **`chat_messages.system_kind`.** The huddles surface filtered on `system->>'_tag'`. The tag is an enum, so it stays readable in its own column with a partial index, and the sealed `system` keeps the payload.
+- **`chat_members.email_lookup` has no reader yet.** Nothing looks members up by email today. The column is written with every member and tested, ready for the first caller.
+- **Search semantics that changed.** `or` is no longer an operator: `websearch_to_tsquery` read it as OR, the blind index reads it as an ordinary word. Prefix search with `word*` is new. File search moved from substring to word-start matching. Results and counts beyond 5 rounds of 200 candidates are approximate, and a common-word query returns the newest matches rather than ranking the whole history.
+- **`KeyUnavailable` is a defect in chat repositories.** Service signatures stay `Effect<A>`; a KMS outage surfaces as a 500 rather than a typed error on every chat endpoint.
+- **`NullableCodec` carries a `nullable: true` marker.** Without it `SealedCells` typed non-null codecs as nullable (method bivariance), so inserts into `NOT NULL` columns did not typecheck. `sealedRow` also gained `openSome` for opening a subset of columns, used by in-memory filtering and search verification.
+- **Not sealed in this phase.** `chat_members.status` (status text and emoji) is not in the plan's table and stays jsonb. Emoji names stay readable, as planned.
+
+Tests: `chat-at-rest.integration.test.ts` seeds canaries into every sealed chat column through `ChatStore.apply`, `ChatAccounts`, `ChatDrafts` and `ChatPreferencesStore`, scans every `chat_*` table as text and hex, and reads every value back through the repositories; it also covers the email lookup. `chat-search.integration.test.ts` covers words, prefixes, phrases, exclusions, `has:link`, `from`, `in`, dates, filter-only search, a forced 32-bit collision, relevance order, 453 candidates where only the 3 oldest verify, and file, channel and people search.

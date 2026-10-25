@@ -32,7 +32,7 @@ const CHAT_TABLES = [
   "chat_workspaces",
 ];
 
-const PROPERTIES = `'{"postingRestricted":false,"threadsRestricted":false,"tabs":[],"huddle":null}'`;
+const SEALED = `'\\x01'`;
 
 const tenantRows: Record<string, (org: string, user: string) => string> = {
   chat_accounts: (org, user) =>
@@ -40,13 +40,13 @@ const tenantRows: Record<string, (org: string, user: string) => string> = {
   chat_orgs: (org) =>
     `INSERT INTO chat_orgs (workspace_id, external_id, organization_id, name, synced_at) VALUES ('chws_a', 'E2', '${org}', 'Northwind', now())`,
   chat_members: (org) =>
-    `INSERT INTO chat_members (workspace_id, external_id, organization_id, kind, name, synced_at) VALUES ('chws_a', 'U9', '${org}', 'person', 'Maya', now())`,
+    `INSERT INTO chat_members (workspace_id, external_id, organization_id, kind, name, fields, synced_at) VALUES ('chws_a', 'U9', '${org}', 'person', ${SEALED}, ${SEALED}, now())`,
   chat_usergroups: (org) =>
     `INSERT INTO chat_usergroups (workspace_id, external_id, organization_id, handle, name, synced_at) VALUES ('chws_a', 'S1', '${org}', 'eng', 'Eng', now())`,
   chat_presence: (org) =>
     `INSERT INTO chat_presence (workspace_id, member_external_id, organization_id) VALUES ('chws_a', 'U9', '${org}')`,
   chat_conversations: (org) =>
-    `INSERT INTO chat_conversations (id, organization_id, workspace_id, external_id, kind, properties, synced_at) VALUES ('chcv_x', '${org}', 'chws_a', 'C9', 'channel', ${PROPERTIES}, now())`,
+    `INSERT INTO chat_conversations (id, organization_id, workspace_id, external_id, kind, properties, synced_at) VALUES ('chcv_x', '${org}', 'chws_a', 'C9', 'channel', ${SEALED}, now())`,
   chat_conversation_members: (org) =>
     `INSERT INTO chat_conversation_members (conversation_id, member_external_id, organization_id, workspace_id) VALUES ('chcv_a', 'U9', '${org}', 'chws_a')`,
   chat_memberships: (org) =>
@@ -58,7 +58,7 @@ const tenantRows: Record<string, (org: string, user: string) => string> = {
   chat_later: (org) =>
     `INSERT INTO chat_later (account_id, conversation_id, message_id, organization_id, state, saved_at, updated_at) VALUES ('chac_a', 'chcv_a', '1.1', '${org}', 'in_progress', now(), now())`,
   chat_messages: (org) =>
-    `INSERT INTO chat_messages (conversation_id, external_id, organization_id, workspace_id, sent_at, kind, content, synced_at) VALUES ('chcv_a', '9.9', '${org}', 'chws_a', now(), 'message', '{"blocks":[]}', now())`,
+    `INSERT INTO chat_messages (conversation_id, external_id, organization_id, workspace_id, sent_at, kind, content, attachments, synced_at) VALUES ('chcv_a', '9.9', '${org}', 'chws_a', now(), 'message', ${SEALED}, ${SEALED}, now())`,
   chat_reactions: (org) =>
     `INSERT INTO chat_reactions (conversation_id, message_id, emoji, member_external_id, organization_id, workspace_id, created_at) VALUES ('chcv_a', '1.1', 'tada', 'U1', '${org}', 'chws_a', now())`,
   chat_mentions: (org) =>
@@ -78,8 +78,8 @@ const tenantRows: Record<string, (org: string, user: string) => string> = {
 const BASE_ROWS = (org: string, user: string) => [
   `INSERT INTO chat_workspaces (id, organization_id, provider, external_id, name, status, created_at, updated_at) VALUES ('chws_a', '${org}', 'slack', 'T1', 'Autumn', 'live', now(), now())`,
   `INSERT INTO chat_accounts (id, organization_id, workspace_id, user_id, member_external_id, status, created_at, updated_at) VALUES ('chac_a', '${org}', 'chws_a', '${user}', 'U1', 'active', now(), now())`,
-  `INSERT INTO chat_conversations (id, organization_id, workspace_id, external_id, kind, properties, synced_at) VALUES ('chcv_a', '${org}', 'chws_a', 'C1', 'channel', ${PROPERTIES}, now())`,
-  `INSERT INTO chat_messages (conversation_id, external_id, organization_id, workspace_id, sent_at, kind, content, plain_text, synced_at) VALUES ('chcv_a', '1.1', '${org}', 'chws_a', now(), 'message', '{"blocks":[]}', 'export script for harbor', now())`,
+  `INSERT INTO chat_conversations (id, organization_id, workspace_id, external_id, kind, properties, synced_at) VALUES ('chcv_a', '${org}', 'chws_a', 'C1', 'channel', ${SEALED}, now())`,
+  `INSERT INTO chat_messages (conversation_id, external_id, organization_id, workspace_id, sent_at, kind, content, attachments, synced_at) VALUES ('chcv_a', '1.1', '${org}', 'chws_a', now(), 'message', ${SEALED}, ${SEALED}, now())`,
   `INSERT INTO chat_reactions (conversation_id, message_id, emoji, member_external_id, organization_id, workspace_id, created_at) VALUES ('chcv_a', '1.1', 'eyes', 'U1', '${org}', 'chws_a', now())`,
   `INSERT INTO chat_mentions (conversation_id, message_id, target, organization_id, workspace_id, sent_at) VALUES ('chcv_a', '1.1', 'U1', '${org}', 'chws_a', now())`,
   `INSERT INTO chat_message_files (conversation_id, message_id, file_external_id, organization_id, workspace_id, position) VALUES ('chcv_a', '1.1', 'F1', '${org}', 'chws_a', 0)`,
@@ -169,12 +169,12 @@ it.layer(TestDatabase)("chat tables", (it) => {
       ).toBe("inserted");
       expect(
         yield* outcome(
-          `INSERT INTO chat_conversations (id, organization_id, workspace_id, external_id, kind, properties, synced_at) VALUES ('chcv_k', '${org}', 'chws_k', 'C1', 'forum', ${PROPERTIES}, now())`
+          `INSERT INTO chat_conversations (id, organization_id, workspace_id, external_id, kind, properties, synced_at) VALUES ('chcv_k', '${org}', 'chws_k', 'C1', 'forum', ${SEALED}, now())`
         )
       ).toBe("23514");
       expect(
         yield* outcome(
-          `INSERT INTO chat_members (workspace_id, external_id, organization_id, kind, name, synced_at) VALUES ('chws_k', 'U1', '${org}', 'robot', 'X', now())`
+          `INSERT INTO chat_members (workspace_id, external_id, organization_id, kind, name, fields, synced_at) VALUES ('chws_k', 'U1', '${org}', 'robot', ${SEALED}, ${SEALED}, now())`
         )
       ).toBe("23514");
       expect(
@@ -185,16 +185,41 @@ it.layer(TestDatabase)("chat tables", (it) => {
     })
   );
 
-  it.effect("search indexes plain text through the generated column", () =>
-    Effect.gen(function* () {
-      const db = yield* Database;
-      const result = yield* Effect.promise(() =>
-        db.execute<{ external_id: string }>(
-          sql`SELECT external_id FROM chat_messages WHERE search @@ plainto_tsquery('simple', 'harbor export')`
-        )
-      );
-      expect(result.rows.map((row) => row.external_id)).toEqual(["1.1"]);
-    })
+  it.effect(
+    "content columns are bytea with blind-index columns beside them",
+    () =>
+      Effect.gen(function* () {
+        const db = yield* Database;
+        const columns = yield* Effect.promise(() =>
+          db.execute<{ column: string; type: string }>(
+            sql`SELECT table_name || '.' || column_name AS column, data_type AS type FROM information_schema.columns WHERE table_name IN ('chat_messages', 'chat_files', 'chat_members') AND column_name IN ('content', 'plain_text', 'search', 'search_terms', 'email', 'email_lookup', 'name') ORDER BY 1`
+          )
+        );
+        const indexes = yield* Effect.promise(() =>
+          db.execute<{ indexname: string }>(
+            sql`SELECT indexname FROM pg_indexes WHERE indexname IN ('chat_messages_search_terms_idx', 'chat_files_search_terms_idx', 'chat_members_email_lookup_idx', 'chat_messages_search_idx') ORDER BY 1`
+          )
+        );
+        expect({
+          columns: columns.rows,
+          indexes: indexes.rows.map((row) => row.indexname),
+        }).toEqual({
+          columns: [
+            { column: "chat_files.name", type: "bytea" },
+            { column: "chat_files.search_terms", type: "ARRAY" },
+            { column: "chat_members.email", type: "bytea" },
+            { column: "chat_members.email_lookup", type: "bytea" },
+            { column: "chat_members.name", type: "bytea" },
+            { column: "chat_messages.content", type: "bytea" },
+            { column: "chat_messages.search_terms", type: "ARRAY" },
+          ],
+          indexes: [
+            "chat_files_search_terms_idx",
+            "chat_members_email_lookup_idx",
+            "chat_messages_search_terms_idx",
+          ],
+        });
+      })
   );
 
   it.effect("deleting a workspace leaves no chat rows behind", () =>

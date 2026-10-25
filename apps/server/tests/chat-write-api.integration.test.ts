@@ -8,7 +8,7 @@ import {
   chatThreadState,
 } from "@avazal/db/schema";
 import { ExternalId } from "@avazal/schema/chat-ids";
-import type { RichText } from "@avazal/schema/chat-rich-text";
+import { plainText, type RichText } from "@avazal/schema/chat-rich-text";
 import { SlackFake } from "@avazal/slack-fake";
 import { it } from "@avazal/testing/effect-test";
 import { and, eq } from "drizzle-orm";
@@ -25,6 +25,7 @@ import {
   SLACK,
   uploadForm,
 } from "./chat-write-harness";
+import { openedContent } from "./sealed-chat";
 import { TEST_BOT_USER } from "./worker-harness";
 
 const shipIt: RichText = {
@@ -42,11 +43,15 @@ const shipIt: RichText = {
 };
 
 const storedRow = (conversationId: string, messageId: string) =>
-  Effect.flatMap(Database, (db) =>
-    Effect.promise(async () => {
-      const [row] = await db
+  Effect.gen(function* () {
+    const db = yield* Database;
+    const [row] = yield* Effect.promise(() =>
+      db
         .select({
-          plainText: chatMessage.plainText,
+          conversationId: chatMessage.conversationId,
+          externalId: chatMessage.externalId,
+          workspaceId: chatMessage.workspaceId,
+          content: chatMessage.content,
           threadRootId: chatMessage.threadRootId,
           isBroadcast: chatMessage.isBroadcast,
           isPinned: chatMessage.isPinned,
@@ -59,33 +64,48 @@ const storedRow = (conversationId: string, messageId: string) =>
             eq(chatMessage.conversationId, conversationId),
             eq(chatMessage.externalId, messageId)
           )
-        );
-      return row;
-    })
-  );
+        )
+    );
+    if (row === undefined) {
+      return;
+    }
+    const text = plainText(yield* openedContent(row));
+    expect(text === "" || !Buffer.from(row.content).includes(text)).toBe(true);
+    return {
+      plainText: text,
+      threadRootId: row.threadRootId,
+      isBroadcast: row.isBroadcast,
+      isPinned: row.isPinned,
+      edited: row.edited,
+      deleted: row.deleted,
+    };
+  });
 
 const section = (text: string): RichText => ({
   blocks: [{ _tag: "Section", inlines: [{ _tag: "Text", text }] }],
 });
 
 const messageIdOf = (conversationId: string, text: string) =>
-  Effect.flatMap(Database, (db) =>
-    Effect.promise(async () => {
-      const [row] = await db
-        .select({ id: chatMessage.externalId })
+  Effect.gen(function* () {
+    const db = yield* Database;
+    const rows = yield* Effect.promise(() =>
+      db
+        .select({
+          conversationId: chatMessage.conversationId,
+          externalId: chatMessage.externalId,
+          workspaceId: chatMessage.workspaceId,
+          content: chatMessage.content,
+        })
         .from(chatMessage)
-        .where(
-          and(
-            eq(chatMessage.conversationId, conversationId),
-            eq(chatMessage.plainText, text)
-          )
-        );
-      if (row === undefined) {
-        throw new Error(`no message "${text}"`);
+        .where(eq(chatMessage.conversationId, conversationId))
+    );
+    for (const row of rows) {
+      if (plainText(yield* openedContent(row)) === text) {
+        return row.externalId;
       }
-      return row.id;
-    })
-  );
+    }
+    return yield* Effect.dieMessage(`no message "${text}"`);
+  });
 
 const json = (method: string, body?: unknown) => ({
   method,

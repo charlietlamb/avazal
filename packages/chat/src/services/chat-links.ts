@@ -1,6 +1,7 @@
 import { Database } from "@avazal/db/client";
 import type { ChatLink } from "@avazal/schema/chat-api";
 import {
+  ChatProviderId,
   type ChatWorkspaceId,
   type ConversationId,
   ExternalId,
@@ -8,10 +9,11 @@ import {
 import type { Session } from "@avazal/schema/mail";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { type ChatLinkTarget, ChatProviders } from "../ports/chat-provider";
-import { type WorkspaceRow, workspaceFromRow } from "../repositories/rows";
+import { capabilitiesOf, type WorkspaceRow } from "../repositories/rows";
 import { viewerIn, viewerOf } from "../repositories/viewer";
 
 const toExternalId = Schema.decodeSync(ExternalId);
+const toProviderId = Schema.decodeUnknownSync(ChatProviderId);
 
 export interface ChatLinksShape {
   readonly conversation: (
@@ -40,22 +42,20 @@ export const ChatLinksLive = Layer.effect(
     const linkFor = (
       row: WorkspaceRow,
       target: Omit<ChatLinkTarget, "workspaceExternalId">
-    ) => {
-      const workspace = workspaceFromRow(row);
-      return workspace.capabilities.linkOut === null
+    ) =>
+      capabilitiesOf(row).linkOut === null
         ? none
-        : providers.forProvider(workspace.provider).pipe(
+        : providers.forProvider(toProviderId(row.provider)).pipe(
             Effect.map((provider) =>
               Option.some({
                 url: provider.linkOut({
                   ...target,
-                  workspaceExternalId: workspace.externalId,
+                  workspaceExternalId: toExternalId(row.externalId),
                 }).webUrl,
               })
             ),
             Effect.orElse(() => none)
           );
-    };
 
     const conversation = (session: Session, conversationId: ConversationId) =>
       Effect.promise(() => viewerOf(db, session, conversationId)).pipe(

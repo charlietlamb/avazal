@@ -74,7 +74,10 @@ export GMAIL_AUTHORIZATION_URL="$FAKE_URL/o/oauth2/v2/auth" GMAIL_API_URL="$FAKE
 export BETTER_AUTH_URL="http://127.0.0.1:$SERVER_PORT" WEB_URL=http://localhost:3005
 export AUTH_TRUSTED_ORIGINS=http://localhost:3005
 export AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_REGION=us-east-2
+KMS_CLI="aws --endpoint-url $LOCALSTACK --region us-east-2 kms" \
+  bash docker/localstack/create-keys.sh
 export AWS_ENDPOINT_URL_SQS="$LOCALSTACK" MAIL_QUEUE_URL="$QUEUE_URL"
+export DATA_KMS_KEY_ID=alias/avazal-data AWS_ENDPOINT_URL_KMS="$LOCALSTACK"
 export MAIL_QUEUE_WAIT_SECONDS=1 MAIL_QUEUE_VISIBILITY_SECONDS=5
 export WORKER_ENABLED=true PORT="$SERVER_PORT"
 

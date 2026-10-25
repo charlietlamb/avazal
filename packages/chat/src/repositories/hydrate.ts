@@ -1,3 +1,4 @@
+import type { ScopeKeys } from "@avazal/crypto/scope-keys";
 import {
   chatFile,
   chatMember,
@@ -78,7 +79,11 @@ const loadReactions = async (db: Db, rows: readonly MessageRow[]) => {
   return reactions;
 };
 
-const loadFiles = async (db: Db, rows: readonly MessageRow[]) => {
+const loadFiles = async (
+  db: Db,
+  keys: ScopeKeys,
+  rows: readonly MessageRow[]
+) => {
   const files = new Map<string, ChatFile[]>();
   const found = await db
     .select({
@@ -100,7 +105,7 @@ const loadFiles = async (db: Db, rows: readonly MessageRow[]) => {
     .orderBy(asc(chatMessageFile.position));
   for (const row of found) {
     const key = keyOf(row.conversationId, row.messageId);
-    files.set(key, [...(files.get(key) ?? []), fileFromRow(row.file)]);
+    files.set(key, [...(files.get(key) ?? []), fileFromRow(keys, row.file)]);
   }
   return files;
 };
@@ -142,6 +147,7 @@ const loadFollowing = async (
 
 export const hydrateMessages = async (
   db: Db,
+  keys: ScopeKeys,
   accountId: ChatAccountId,
   rows: readonly MessageRow[]
 ): Promise<readonly ChatMessage[]> => {
@@ -150,11 +156,11 @@ export const hydrateMessages = async (
   }
   const [reactions, files, following] = await Promise.all([
     loadReactions(db, rows),
-    loadFiles(db, rows),
+    loadFiles(db, keys, rows),
     loadFollowing(db, accountId, rows),
   ]);
   return rows.map((row) => {
-    const fields = messageFieldsFromRow(row);
+    const fields = messageFieldsFromRow(keys, row);
     const key = keyOf(row.conversationId, row.externalId);
     return {
       conversationId: toConversationId(row.conversationId),
@@ -191,6 +197,7 @@ const referencedMembers = (message: ChatMessage): readonly string[] => [
 
 export const loadMembers = async (
   db: Db,
+  keys: ScopeKeys,
   workspaceId: ChatWorkspaceId,
   memberIds: Iterable<string>
 ): Promise<readonly Member[]> => {
@@ -207,16 +214,17 @@ export const loadMembers = async (
         inArray(chatMember.externalId, ids)
       )
     );
-  return rows.map(memberFromRow);
+  return rows.map((row) => memberFromRow(keys, row));
 };
 
 export const membersOf = (
   db: Db,
+  keys: ScopeKeys,
   workspaceId: ChatWorkspaceId,
   messages: readonly ChatMessage[],
   extra: readonly string[] = []
 ) =>
-  loadMembers(db, workspaceId, [
+  loadMembers(db, keys, workspaceId, [
     ...messages.flatMap(referencedMembers),
     ...extra,
   ]);

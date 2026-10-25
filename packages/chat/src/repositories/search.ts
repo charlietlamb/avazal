@@ -1,10 +1,10 @@
+import type { ScopeKeys } from "@avazal/crypto/scope-keys";
 import {
   chatConversation,
   chatFile,
   chatMembership,
   chatMessage,
   chatMessageFile,
-  chatReaction,
 } from "@avazal/db/schema";
 import type { Conversation, Member } from "@avazal/schema/chat";
 import {
@@ -13,43 +13,21 @@ import {
   ExternalId,
 } from "@avazal/schema/chat-ids";
 import type { FileHit, SearchCounts } from "@avazal/schema/chat-search-api";
-import {
-  and,
-  asc,
-  count,
-  desc,
-  eq,
-  exists,
-  gte,
-  ilike,
-  inArray,
-  isNotNull,
-  isNull,
-  lt,
-  or,
-  type SQL,
-  sql,
-} from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
 import { Schema } from "effect";
-import type { SearchPlan } from "../domain/search-plan";
 import { searchMembers } from "./directory";
+import { fileMatch, fileTextQuery, matchesFile } from "./file-text";
 import { titleGroups } from "./group-titles";
-import { conversationFromRow, fileFromRow, type MessageRow } from "./rows";
+import { conversationFromRow, fileFromRow } from "./rows";
 import type { Db } from "./tx";
 import type { Viewer } from "./viewer";
 
 const SIDE_LIMIT = 20;
+const FILE_CANDIDATES = 200;
 const toConversationId = Schema.decodeUnknownSync(ConversationId);
 const toExternalId = Schema.decodeUnknownSync(ExternalId);
 const toWorkspaceId = Schema.decodeUnknownSync(ChatWorkspaceId);
-const DIRECT_KINDS = ["dm", "group", "self"];
 const CHANNEL_KINDS = ["channel", "private"];
-const LINK = /https?:\/\//;
-
-const likeAny = (text: string) =>
-  `%${text.replace(/[\\%_]/g, (character) => `\\${character}`)}%`;
-
-const tsQuery = (text: string) => sql`websearch_to_tsquery('simple', ${text})`;
 
 const visibleTo = (viewer: Viewer) =>
   and(
@@ -57,129 +35,16 @@ const visibleTo = (viewer: Viewer) =>
     isNull(chatMembership.leftAt)
   );
 
-const hasFilter = (plan: SearchPlan, db: Db): SQL | undefined => {
-  switch (plan.has) {
-    case "link":
-      return sql`${chatMessage.plainText} ~ ${LINK.source}`;
-    case "pin":
-      return eq(chatMessage.isPinned, true);
-    case "file":
-      return exists(
-        db
-          .select({ one: sql`1` })
-          .from(chatMessageFile)
-          .where(
-            and(
-              eq(chatMessageFile.conversationId, chatMessage.conversationId),
-              eq(chatMessageFile.messageId, chatMessage.externalId)
-            )
-          )
-      );
-    case "reaction":
-      return exists(
-        db
-          .select({ one: sql`1` })
-          .from(chatReaction)
-          .where(
-            and(
-              eq(chatReaction.conversationId, chatMessage.conversationId),
-              eq(chatReaction.messageId, chatMessage.externalId)
-            )
-          )
-      );
-    default:
-      return;
-  }
-};
-
-const messageFilters = (db: Db, viewer: Viewer, plan: SearchPlan) =>
-  and(
-    visibleTo(viewer),
-    isNull(chatMessage.deletedAt),
-    plan.text === ""
-      ? undefined
-      : sql`${chatMessage.search} @@ ${tsQuery(plan.text)}`,
-    plan.conversationId === null
-      ? undefined
-      : eq(chatMessage.conversationId, plan.conversationId),
-    plan.fromMemberId === null
-      ? undefined
-      : eq(chatMessage.authorExternalId, plan.fromMemberId),
-    plan.after === null ? undefined : gte(chatMessage.sentAt, plan.after),
-    plan.before === null ? undefined : lt(chatMessage.sentAt, plan.before),
-    plan.threadsOnly ? isNotNull(chatMessage.threadRootId) : undefined,
-    hasFilter(plan, db)
-  );
-
-const isDirect = inArray(chatConversation.kind, DIRECT_KINDS);
-
-export const searchMessageRows = async (
-  db: Db,
-  viewer: Viewer,
-  plan: SearchPlan
-): Promise<readonly MessageRow[]> => {
-  const rank =
-    plan.text === ""
-      ? sql`0`
-      : sql`ts_rank(${chatMessage.search}, ${tsQuery(plan.text)})`;
-  const order =
-    plan.sort === "newest"
-      ? [desc(chatMessage.sentAt), desc(chatMessage.externalId)]
-      : [desc(rank), desc(chatMessage.sentAt)];
-  const rows = await db
-    .select({ message: chatMessage })
-    .from(chatMessage)
-    .innerJoin(
-      chatMembership,
-      eq(chatMembership.conversationId, chatMessage.conversationId)
-    )
-    .innerJoin(
-      chatConversation,
-      eq(chatConversation.id, chatMessage.conversationId)
-    )
-    .where(
-      and(
-        messageFilters(db, viewer, plan),
-        plan.scope === "direct" ? isDirect : undefined
-      )
-    )
-    .orderBy(...order)
-    .limit(plan.limit);
-  return rows.map((row) => row.message);
-};
-
-export const messageCounts = async (
-  db: Db,
-  viewer: Viewer,
-  plan: SearchPlan
-) => {
-  const rows = await db
-    .select({ direct: sql<boolean>`${isDirect}`, total: count() })
-    .from(chatMessage)
-    .innerJoin(
-      chatMembership,
-      eq(chatMembership.conversationId, chatMessage.conversationId)
-    )
-    .innerJoin(
-      chatConversation,
-      eq(chatConversation.id, chatMessage.conversationId)
-    )
-    .where(messageFilters(db, viewer, plan))
-    .groupBy(sql`1`);
-  const direct = rows.find((row) => row.direct)?.total ?? 0;
-  const other = rows.find((row) => !row.direct)?.total ?? 0;
-  return { messages: direct + other, dms: direct };
-};
-
 export const searchFiles = async (
   db: Db,
+  keys: ScopeKeys,
   viewer: Viewer,
   text: string
 ): Promise<readonly FileHit[]> => {
-  if (text === "") {
+  const query = fileTextQuery(text);
+  if (query === null) {
     return [];
   }
-  const pattern = likeAny(text);
   const rows = await db
     .selectDistinctOn([chatFile.externalId], {
       file: chatFile,
@@ -211,15 +76,16 @@ export const searchFiles = async (
         eq(chatFile.workspaceId, viewer.workspace.id),
         isNull(chatFile.deletedAt),
         visibleTo(viewer),
-        or(ilike(chatFile.name, pattern), ilike(chatFile.title, pattern))
+        fileMatch(keys, query)
       )
     )
     .orderBy(asc(chatFile.externalId), desc(chatMessage.sentAt))
-    .limit(SIDE_LIMIT);
+    .limit(FILE_CANDIDATES);
   return rows
+    .filter((row) => matchesFile(keys, row.file, query))
     .map(
       (row): FileHit => ({
-        file: fileFromRow(row.file),
+        file: fileFromRow(keys, row.file),
         conversationId: toConversationId(row.conversationId),
         sharedBy: row.sharedBy === null ? null : toExternalId(row.sharedBy),
         sharedAt: row.sharedAt,
@@ -228,18 +94,23 @@ export const searchFiles = async (
     .toSorted(
       (left, right) =>
         (right.sharedAt?.getTime() ?? 0) - (left.sharedAt?.getTime() ?? 0)
-    );
+    )
+    .slice(0, SIDE_LIMIT);
 };
+
+const containsText = (needle: string, values: readonly (string | null)[]) =>
+  values.some((value) => value?.toLowerCase().includes(needle) ?? false);
 
 export const searchChannels = async (
   db: Db,
+  keys: ScopeKeys,
   viewer: Viewer,
   text: string
 ): Promise<readonly Conversation[]> => {
-  if (text === "") {
+  const needle = text.trim().toLowerCase();
+  if (needle === "") {
     return [];
   }
-  const pattern = likeAny(text);
   const rows = await db
     .select({ conversation: chatConversation })
     .from(chatMembership)
@@ -250,31 +121,41 @@ export const searchChannels = async (
     .where(
       and(
         visibleTo(viewer),
-        inArray(chatConversation.kind, CHANNEL_KINDS),
-        or(
-          ilike(chatConversation.name, pattern),
-          ilike(chatConversation.topic, pattern),
-          ilike(chatConversation.purpose, pattern)
-        )
+        eq(chatConversation.workspaceId, viewer.workspace.id),
+        inArray(chatConversation.kind, CHANNEL_KINDS)
       )
+    );
+  const matched = rows
+    .map((row) => conversationFromRow(keys, row.conversation))
+    .filter((conversation) =>
+      containsText(needle, [
+        conversation.name,
+        conversation.topic,
+        conversation.purpose,
+      ])
     )
-    .orderBy(asc(chatConversation.name))
-    .limit(SIDE_LIMIT);
-  return titleGroups(
-    db,
-    viewer.memberId,
-    rows.map((row) => conversationFromRow(row.conversation))
-  );
+    .toSorted((left, right) =>
+      (left.name ?? "").localeCompare(right.name ?? "")
+    )
+    .slice(0, SIDE_LIMIT);
+  return titleGroups(db, keys, viewer.memberId, matched);
 };
 
 export const searchPeople = (
   db: Db,
+  keys: ScopeKeys,
   viewer: Viewer,
   text: string
 ): Promise<readonly Member[]> =>
   text === ""
     ? Promise.resolve([])
-    : searchMembers(db, toWorkspaceId(viewer.workspace.id), text, SIDE_LIMIT);
+    : searchMembers(
+        db,
+        keys,
+        toWorkspaceId(viewer.workspace.id),
+        text,
+        SIDE_LIMIT
+      );
 
 export const emptyCounts: SearchCounts = {
   messages: 0,

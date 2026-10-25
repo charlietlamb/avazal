@@ -1,23 +1,17 @@
-import type {
-  AppAuthor,
-  Attachment,
-  SystemEvent,
-} from "@avazal/schema/chat-message";
 import { MessageKind, Restriction } from "@avazal/schema/chat-message";
-import type { RichText } from "@avazal/schema/chat-rich-text";
 import { sql } from "drizzle-orm";
 import {
   boolean,
   index,
   integer,
-  jsonb,
   pgTable,
   primaryKey,
   text,
   unique,
 } from "drizzle-orm/pg-core";
+import { sealed, searchTerms } from "../crypto/columns";
 import { instant, organizationId, sameTenant } from "../mail/columns";
-import { oneOf, tsvector } from "./columns";
+import { oneOf } from "./columns";
 import { chatConversation } from "./conversations";
 
 export const chatMessage = pgTable(
@@ -30,18 +24,13 @@ export const chatMessage = pgTable(
     sentAt: instant("sent_at").notNull(),
     authorExternalId: text("author_external_id"),
     appExternalId: text("app_external_id"),
-    appProfile: jsonb("app_profile").$type<typeof AppAuthor.Encoded>(),
+    appProfile: sealed("app_profile"),
     kind: text("kind").notNull(),
-    system: jsonb("system").$type<typeof SystemEvent.Encoded>(),
-    content: jsonb("content").$type<typeof RichText.Encoded>().notNull(),
-    attachments: jsonb("attachments")
-      .$type<readonly (typeof Attachment.Encoded)[]>()
-      .notNull()
-      .default([]),
-    plainText: text("plain_text").notNull().default(""),
-    search: tsvector("search").generatedAlwaysAs(
-      sql`to_tsvector('simple', coalesce(plain_text, ''))`
-    ),
+    system: sealed("system"),
+    systemKind: text("system_kind"),
+    content: sealed("content").notNull(),
+    attachments: sealed("attachments").notNull(),
+    searchTerms: searchTerms(),
     threadRootId: text("thread_root_id"),
     isBroadcast: boolean("is_broadcast").notNull().default(false),
     isLocked: boolean("is_locked").notNull().default(false),
@@ -81,7 +70,10 @@ export const chatMessage = pgTable(
       table.authorExternalId,
       table.sentAt.desc()
     ),
-    index("chat_messages_search_idx").using("gin", table.search),
+    index("chat_messages_search_terms_idx").using("gin", table.searchTerms),
+    index("chat_messages_huddle_idx")
+      .on(table.workspaceId, table.sentAt.desc())
+      .where(sql`${table.systemKind} = 'huddle'`),
     oneOf("chat_messages_kind_check", table.kind, MessageKind.literals),
     oneOf(
       "chat_messages_restricted_check",

@@ -1,4 +1,7 @@
 import { expect } from "bun:test";
+import { Keyring } from "@avazal/crypto/keyring";
+import { chatScope } from "@avazal/crypto/scope";
+import { cellAad, sealedText } from "@avazal/crypto/sealed-column";
 import { Database } from "@avazal/db/client";
 import {
   chatAccount,
@@ -29,6 +32,7 @@ const toWorkspaceId = Schema.decodeUnknownSync(ChatWorkspaceId);
 const workspaceOf = (organizationId: string) =>
   Effect.gen(function* () {
     const db = yield* Database;
+    const keyring = yield* Keyring;
     const rows = yield* Effect.promise(() =>
       db
         .select({
@@ -39,7 +43,16 @@ const workspaceOf = (organizationId: string) =>
         .from(chatWorkspace)
         .where(eq(chatWorkspace.organizationId, organizationId))
     );
-    return rows;
+    return yield* Effect.forEach(rows, (row) =>
+      Effect.map(keyring.forScope(chatScope(row.id)), (keys) => ({
+        ...row,
+        name: sealedText.open(
+          keys,
+          cellAad("chat_workspaces", "name", row.id),
+          row.name
+        ),
+      }))
+    );
   });
 
 const conversationsOf = (workspaceId: string) =>

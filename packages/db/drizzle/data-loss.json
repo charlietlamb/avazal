@@ -1,5 +1,11 @@
 {
   "0036_drop_hold_thread": {
     "calendar_holds.thread_id": "Never read; a hold's thread is its draft's thread."
+  },
+  "0042_chat_sealed": {
+    "chat_workspaces": "Truncated with every chat table (cascade): content columns become sealed bytea and rows must be resynced through the keyring.",
+    "chat_preferences": "Truncated: preferences become sealed bytea.",
+    "chat_messages.plain_text": "Replaced by the sealed content and the blind-index search_terms.",
+    "chat_messages.search": "Generated tsvector over plaintext, replaced by search_terms."
   }
 }

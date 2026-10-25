@@ -1,5 +1,5 @@
-import type { RichText } from "@avazal/schema/chat-rich-text";
-import { jsonb, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
+import { pgTable, primaryKey, text } from "drizzle-orm/pg-core";
+import { sealed } from "../crypto/columns";
 import { instant, organizationId, sameTenant } from "../mail/columns";
 import { chatAccount } from "./accounts";
 import { chatConversation } from "./conversations";
@@ -11,7 +11,7 @@ export const chatDraft = pgTable(
     conversationId: text("conversation_id").notNull(),
     threadRootId: text("thread_root_id").notNull().default(""),
     organizationId: organizationId(),
-    content: jsonb("content").$type<typeof RichText.Encoded>().notNull(),
+    content: sealed("content").notNull(),
     updatedAt: instant("updated_at").notNull(),
   },
   (table) => [

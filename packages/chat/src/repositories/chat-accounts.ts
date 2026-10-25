@@ -16,6 +16,8 @@ import {
 } from "@avazal/schema/chat-ids";
 import { and, eq } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
+import { chatKeyring } from "./chat-keys";
+import { workspaceCells } from "./sealed-rows";
 
 const toWorkspaceId = Schema.decodeUnknownSync(ChatWorkspaceId);
 const toAccountId = Schema.decodeUnknownSync(ChatAccountId);
@@ -76,15 +78,44 @@ export const ChatAccountsLive = Layer.effect(
   ChatAccounts,
   Effect.gen(function* () {
     const db = yield* Database;
+    const keyring = yield* chatKeyring;
 
-    const upsertWorkspace = (input: WorkspaceInput) =>
+    const existingWorkspace = (input: WorkspaceInput) =>
+      Effect.promise(() =>
+        db
+          .select({ id: chatWorkspace.id })
+          .from(chatWorkspace)
+          .where(
+            and(
+              eq(chatWorkspace.organizationId, input.organizationId),
+              eq(chatWorkspace.provider, input.provider),
+              eq(chatWorkspace.externalId, input.externalId)
+            )
+          )
+      ).pipe(
+        Effect.map(([row]) =>
+          Option.map(Option.fromNullable(row), (found) =>
+            toWorkspaceId(found.id)
+          )
+        )
+      );
+
+    const writeWorkspace = (
+      input: WorkspaceInput,
+      existing: Option.Option<ChatWorkspaceId>
+    ) =>
       Effect.gen(function* () {
         const now = new Date(yield* Clock.currentTimeMillis);
-        const id = yield* makeBrandedId(ChatWorkspaceId, "chws");
+        const id = Option.isSome(existing)
+          ? existing.value
+          : yield* makeBrandedId(ChatWorkspaceId, "chws");
+        const keys = yield* keyring.workspace(id);
         const columns = {
-          name: input.name,
-          domain: input.domain,
-          iconUrl: input.iconUrl,
+          ...workspaceCells.seal(keys, id, {
+            name: input.name,
+            domain: input.domain,
+            iconUrl: input.iconUrl,
+          }),
           plan: input.plan,
           status: input.status,
           ownAppId: input.ownAppId,
@@ -92,39 +123,60 @@ export const ChatAccountsLive = Layer.effect(
         };
         return yield* Effect.promise(() =>
           db.transaction(async (tx) => {
-            const [row] = await tx
-              .insert(chatWorkspace)
-              .values({
-                id,
-                organizationId: input.organizationId,
-                provider: input.provider,
-                externalId: input.externalId,
-                createdAt: now,
-                ...columns,
-              })
-              .onConflictDoUpdate({
-                target: [
-                  chatWorkspace.organizationId,
-                  chatWorkspace.provider,
-                  chatWorkspace.externalId,
-                ],
-                set: columns,
-              })
-              .returning({ id: chatWorkspace.id });
-            const workspaceId = toWorkspaceId(row?.id);
+            const [row] = Option.isSome(existing)
+              ? await tx
+                  .update(chatWorkspace)
+                  .set(columns)
+                  .where(eq(chatWorkspace.id, id))
+                  .returning({ id: chatWorkspace.id })
+              : await tx
+                  .insert(chatWorkspace)
+                  .values({
+                    id,
+                    organizationId: input.organizationId,
+                    provider: input.provider,
+                    externalId: input.externalId,
+                    createdAt: now,
+                    ...columns,
+                  })
+                  .onConflictDoNothing()
+                  .returning({ id: chatWorkspace.id });
+            if (row === undefined) {
+              return Option.none<ChatWorkspaceId>();
+            }
             await tx
               .insert(chatSyncState)
               .values({
-                workspaceId,
+                workspaceId: id,
                 resource: CHAT_WORKSPACE_RESOURCE,
                 organizationId: input.organizationId,
                 updatedAt: now,
               })
               .onConflictDoNothing();
-            return workspaceId;
+            return Option.some(id);
           })
         );
-      }).pipe(
+      });
+
+    const attemptWorkspace = (input: WorkspaceInput) =>
+      existingWorkspace(input).pipe(
+        Effect.flatMap((existing) => writeWorkspace(input, existing))
+      );
+
+    const upsertWorkspace = (input: WorkspaceInput) =>
+      attemptWorkspace(input).pipe(
+        Effect.flatMap(
+          Option.match({
+            onSome: (id) => Effect.succeed(Option.some(id)),
+            onNone: () => attemptWorkspace(input),
+          })
+        ),
+        Effect.flatMap(
+          Option.match({
+            onSome: Effect.succeed,
+            onNone: () => Effect.dieMessage("workspace upsert raced twice"),
+          })
+        ),
         Effect.withSpan("ChatAccounts.upsertWorkspace"),
         Effect.annotateLogs({ provider: input.provider })
       );
@@ -164,23 +216,15 @@ export const ChatAccountsLive = Layer.effect(
       );
 
     const ensureWorkspace = (input: WorkspaceInput) =>
-      Effect.gen(function* () {
-        const [existing] = yield* Effect.promise(() =>
-          db
-            .select({ id: chatWorkspace.id })
-            .from(chatWorkspace)
-            .where(
-              and(
-                eq(chatWorkspace.organizationId, input.organizationId),
-                eq(chatWorkspace.provider, input.provider),
-                eq(chatWorkspace.externalId, input.externalId)
-              )
-            )
-        );
-        return existing === undefined
-          ? yield* upsertWorkspace(input)
-          : toWorkspaceId(existing.id);
-      }).pipe(Effect.withSpan("ChatAccounts.ensureWorkspace"));
+      existingWorkspace(input).pipe(
+        Effect.flatMap(
+          Option.match({
+            onNone: () => upsertWorkspace(input),
+            onSome: Effect.succeed,
+          })
+        ),
+        Effect.withSpan("ChatAccounts.ensureWorkspace")
+      );
 
     const byAuthAccount = (authAccountId: string) =>
       Effect.promise(() =>

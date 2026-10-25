@@ -16,7 +16,7 @@ import {
   readPresences,
   watchMembers,
 } from "../repositories/presence";
-import { workspaceFromRow } from "../repositories/rows";
+import { capabilitiesOf } from "../repositories/rows";
 import { viewerIn, viewerOf } from "../repositories/viewer";
 import type { ChatHintSignal } from "./chat-hints";
 
@@ -78,9 +78,7 @@ export const ChatRealtimeLive = Layer.effect(
       if (arrived) {
         await notifyPresence(db, scope, [viewer.memberId], now);
       }
-      const polls =
-        workspaceFromRow(viewer.workspace).capabilities.presence !==
-        "avazal-only";
+      const polls = capabilitiesOf(viewer.workspace).presence !== "avazal-only";
       return Option.some({
         workspaceId,
         presences: await readPresences(

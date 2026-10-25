@@ -1,3 +1,4 @@
+import { indexTerms } from "@avazal/crypto/blind-index";
 import {
   chatConversation,
   chatMember,
@@ -8,18 +9,13 @@ import {
 } from "@avazal/db/schema";
 import type { ConversationId } from "@avazal/schema/chat-ids";
 import {
-  AppAuthor,
-  Attachment,
-  SystemEvent,
-} from "@avazal/schema/chat-message";
-import {
+  EMPTY_RICH_TEXT,
   mentionTargets,
   plainText,
-  RichText,
 } from "@avazal/schema/chat-rich-text";
 import { and, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
-import { Schema } from "effect";
 import type { ChatChangeOf, IncomingMessage } from "../domain/changes";
+import { linkTags } from "../domain/link-tags";
 import {
   type MessageMerge,
   mergeMessage,
@@ -27,14 +23,9 @@ import {
 } from "../domain/message-merge";
 import { onBehalfOfPerson } from "../domain/on-behalf";
 import type { ApplyContext } from "./apply-context";
-
-const encodeContent = Schema.encodeSync(RichText);
-const encodeAttachments = Schema.encodeSync(Schema.Array(Attachment));
-const encodeSystem = Schema.encodeSync(SystemEvent);
-const encodeApp = Schema.encodeSync(AppAuthor);
+import { messageCells, messageRowId } from "./sealed-rows";
 
 const CHUNK = 1000;
-const EMPTY_CONTENT = encodeContent({ blocks: [] });
 
 interface Located {
   readonly conversationId: ConversationId;
@@ -64,21 +55,25 @@ const groupByConversation = <A extends { readonly conversationId: string }>(
 const authorColumns = (message: IncomingMessage) => {
   switch (message.author._tag) {
     case "Member":
-      return {
-        authorExternalId: message.author.memberId,
-        appExternalId: null,
-        appProfile: null,
-      };
+      return { authorExternalId: message.author.memberId, appExternalId: null };
     case "App":
       return {
         authorExternalId: message.author.memberId,
         appExternalId: message.author.appId,
-        appProfile: encodeApp(message.author),
       };
     default:
-      return { authorExternalId: null, appExternalId: null, appProfile: null };
+      return { authorExternalId: null, appExternalId: null };
   }
 };
+
+const appProfileOf = (message: IncomingMessage) =>
+  message.author._tag === "App" ? message.author : null;
+
+const rowIdOf = (row: Located) =>
+  messageRowId({
+    conversationId: row.conversationId,
+    externalId: row.message.id,
+  });
 
 const metadataColumns = (context: ApplyContext, row: Located) => ({
   sentAt: row.message.sentAt,
@@ -97,6 +92,21 @@ const threadColumns = (row: Located) => ({
   latestReplyAt: row.message.thread?.latestReplyAt ?? null,
 });
 
+const contentColumns = (context: ApplyContext, row: Located) => ({
+  ...messageCells.seal(context.keys, rowIdOf(row), {
+    content: row.message.content,
+    attachments: row.message.attachments,
+    appProfile: appProfileOf(row.message),
+    system: row.message.system,
+  }),
+  systemKind: row.message.system?._tag ?? null,
+  searchTerms: indexTerms(
+    context.keys,
+    [plainText(row.message.content)],
+    linkTags(row.message.content)
+  ),
+});
+
 const fullRow = (context: ApplyContext, row: Located) => ({
   conversationId: row.conversationId,
   externalId: row.message.id,
@@ -104,10 +114,7 @@ const fullRow = (context: ApplyContext, row: Located) => ({
   workspaceId: context.workspaceId,
   ...metadataColumns(context, row),
   ...threadColumns(row),
-  system: row.message.system === null ? null : encodeSystem(row.message.system),
-  content: encodeContent(row.message.content),
-  attachments: encodeAttachments(row.message.attachments),
-  plainText: plainText(row.message.content),
+  ...contentColumns(context, row),
   editedAt: row.message.editedAt,
   isPinned: row.message.pinned ?? false,
 });
@@ -214,9 +221,10 @@ const writeBatch = async (
           appProfile: sql`excluded.app_profile`,
           kind: sql`excluded.kind`,
           system: sql`excluded.system`,
+          systemKind: sql`excluded.system_kind`,
           content: sql`excluded.content`,
           attachments: sql`excluded.attachments`,
-          plainText: sql`excluded.plain_text`,
+          searchTerms: sql`excluded.search_terms`,
           threadRootId: sql`excluded.thread_root_id`,
           isBroadcast: sql`excluded.is_broadcast`,
           restricted: sql`excluded.restricted`,
@@ -295,7 +303,13 @@ const forwardThreadUpdate = (row: Located) => {
 const updateMetadata = (context: ApplyContext, row: Located) =>
   context.tx
     .update(chatMessage)
-    .set({ ...metadataColumns(context, row), ...forwardThreadUpdate(row) })
+    .set({
+      ...metadataColumns(context, row),
+      ...messageCells.sealSome(context.keys, rowIdOf(row), {
+        appProfile: appProfileOf(row.message),
+      }),
+      ...forwardThreadUpdate(row),
+    })
     .where(
       and(
         eq(chatMessage.conversationId, row.conversationId),
@@ -440,6 +454,20 @@ export const deleteMessage = async (
   if (conversationId === undefined) {
     return;
   }
+  const emptied = {
+    ...messageCells.seal(
+      context.keys,
+      messageRowId({ conversationId, externalId: change.messageId }),
+      {
+        content: EMPTY_RICH_TEXT,
+        attachments: [],
+        appProfile: null,
+        system: null,
+      }
+    ),
+    systemKind: null,
+    searchTerms: [],
+  };
   await context.tx
     .insert(chatMessage)
     .values({
@@ -449,17 +477,18 @@ export const deleteMessage = async (
       workspaceId: context.workspaceId,
       sentAt: change.deletedAt,
       kind: "message",
-      content: EMPTY_CONTENT,
+      ...emptied,
       deletedAt: change.deletedAt,
       syncedAt: context.now,
     })
     .onConflictDoUpdate({
       target: [chatMessage.conversationId, chatMessage.externalId],
       set: {
-        content: EMPTY_CONTENT,
-        attachments: [],
-        plainText: "",
+        content: emptied.content,
+        attachments: emptied.attachments,
+        searchTerms: emptied.searchTerms,
         system: null,
+        systemKind: null,
         editedAt: null,
         isPinned: false,
         deletedAt: sql`least(coalesce(${chatMessage.deletedAt}, excluded.deleted_at), excluded.deleted_at)`,

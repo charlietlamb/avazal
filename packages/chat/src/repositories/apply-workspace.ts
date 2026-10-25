@@ -1,3 +1,4 @@
+import { indexTerms, lookupHash } from "@avazal/crypto/blind-index";
 import {
   chatEmoji,
   chatFile,
@@ -13,6 +14,13 @@ import { Schema } from "effect";
 import type { ChatChangeOf } from "../domain/changes";
 import type { ApplyContext } from "./apply-context";
 import { notifyPresence } from "./presence";
+import {
+  fileCells,
+  memberCells,
+  orgCells,
+  usergroupCells,
+  workspaceRowId,
+} from "./sealed-rows";
 
 const encodeStatus = Schema.encodeSync(MemberStatus);
 
@@ -24,14 +32,25 @@ export const upsertMember = async (
   const columns = {
     orgExternalId: member.orgExternalId,
     kind: member.kind,
-    name: member.name,
-    displayName: member.displayName,
-    title: member.title,
-    email: member.email,
-    avatarUrl: member.avatarUrl,
+    ...memberCells.seal(
+      context.keys,
+      workspaceRowId({
+        workspaceId: context.workspaceId,
+        externalId: member.externalId,
+      }),
+      {
+        name: member.name,
+        displayName: member.displayName,
+        title: member.title,
+        email: member.email,
+        avatarUrl: member.avatarUrl,
+        pronouns: member.pronouns,
+        fields: member.fields,
+      }
+    ),
+    emailLookup:
+      member.email === null ? null : lookupHash(context.keys, member.email),
     timeZone: member.timeZone,
-    pronouns: member.pronouns,
-    fields: member.fields,
     status: member.status === null ? null : encodeStatus(member.status),
     isDeleted: member.deleted,
     isGuest: member.guest,
@@ -58,9 +77,18 @@ export const upsertOrg = async (
   change: ChatChangeOf<"OrgUpserted">
 ) => {
   const columns = {
-    name: change.org.name,
-    domain: change.org.domain,
-    iconUrl: change.org.iconUrl,
+    ...orgCells.seal(
+      context.keys,
+      workspaceRowId({
+        workspaceId: context.workspaceId,
+        externalId: change.org.externalId,
+      }),
+      {
+        name: change.org.name,
+        domain: change.org.domain,
+        iconUrl: change.org.iconUrl,
+      }
+    ),
     isHome: change.org.isHome,
     syncedAt: context.now,
   };
@@ -117,14 +145,21 @@ export const upsertFile = async (
 ) => {
   const file = change.file;
   const columns = {
-    name: file.name,
-    title: file.title,
+    ...fileCells.seal(
+      context.keys,
+      workspaceRowId({ workspaceId: context.workspaceId, externalId: file.id }),
+      {
+        name: file.name,
+        title: file.title,
+        urlPrivate: change.source.url,
+        thumbUrl: change.source.thumbUrl,
+      }
+    ),
+    searchTerms: indexTerms(context.keys, [file.name, file.title ?? ""]),
     mimeType: file.mimeType,
     fileType: file.fileType,
     mode: file.mode,
     size: file.size,
-    urlPrivate: change.source.url,
-    thumbUrl: change.source.thumbUrl,
     width: file.imageSize?.width ?? null,
     height: file.imageSize?.height ?? null,
     access: file.access,
@@ -226,9 +261,18 @@ export const setUsergroups = async (
         workspaceId: context.workspaceId,
         externalId: group.externalId,
         organizationId: context.organizationId,
-        handle: group.handle,
-        name: group.name,
-        description: group.description,
+        ...usergroupCells.seal(
+          context.keys,
+          workspaceRowId({
+            workspaceId: context.workspaceId,
+            externalId: group.externalId,
+          }),
+          {
+            handle: group.handle,
+            name: group.name,
+            description: group.description,
+          }
+        ),
         memberExternalIds: [...group.memberIds],
         syncedAt: context.now,
       }))

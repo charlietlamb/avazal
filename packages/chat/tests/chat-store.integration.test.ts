@@ -1,7 +1,10 @@
 import { expect } from "bun:test";
+import { Keyring } from "@avazal/crypto/keyring";
+import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
+import { chatScope } from "@avazal/crypto/scope";
 import { Database } from "@avazal/db/client";
 import { ExternalId } from "@avazal/schema/chat-ids";
-import type { RichText } from "@avazal/schema/chat-rich-text";
+import { plainText, type RichText } from "@avazal/schema/chat-rich-text";
 import { it } from "@avazal/testing/effect-test";
 import { seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
@@ -14,12 +17,16 @@ import {
 } from "../src/repositories/chat-accounts";
 import { ChatEvents, ChatEventsLive } from "../src/repositories/chat-events";
 import { ChatStore, ChatStoreLive } from "../src/repositories/chat-store";
+import { messageCells, messageRowId } from "../src/repositories/sealed-rows";
 
 const Live = Layer.mergeAll(
   ChatStoreLive,
   ChatAccountsLive,
   ChatEventsLive
-).pipe(Layer.provideMerge(TestDatabase));
+).pipe(
+  Layer.provideMerge(CryptoMemoryKmsLive),
+  Layer.provideMerge(TestDatabase)
+);
 
 const x = (value: string) => ExternalId.make(value);
 const ME = x("U0ME");
@@ -116,25 +123,46 @@ const setUp = (slug: string) =>
     return { owner, workspaceId, apply };
   });
 
+interface StoredMessage {
+  readonly content: Uint8Array;
+  readonly conversation_id: string;
+  readonly external_id: string;
+  readonly [column: string]: unknown;
+}
+
 const snapshot = (workspaceId: string) =>
-  Effect.flatMap(Database, (db) =>
-    Effect.promise(async () => {
-      const messages = await db.execute(
-        sql`SELECT external_id, sent_at, author_external_id, kind, content, plain_text, thread_root_id, reply_count, reply_member_ids, latest_reply_at, edited_at, deleted_at FROM chat_messages WHERE workspace_id = ${workspaceId} ORDER BY conversation_id, external_id`
-      );
-      const mentions = await db.execute(
-        sql`SELECT message_id, target FROM chat_mentions WHERE workspace_id = ${workspaceId} ORDER BY message_id, target`
-      );
-      const reactions = await db.execute(
-        sql`SELECT message_id, emoji, member_external_id FROM chat_reactions WHERE workspace_id = ${workspaceId} ORDER BY message_id, emoji, member_external_id`
-      );
-      return {
-        messages: messages.rows,
-        mentions: mentions.rows,
-        reactions: reactions.rows,
-      };
-    })
-  );
+  Effect.gen(function* () {
+    const db = yield* Database;
+    const keys = yield* (yield* Keyring).forScope(chatScope(workspaceId));
+    const { messages, mentions, reactions } = yield* Effect.promise(
+      async () => ({
+        messages: await db.execute<StoredMessage>(
+          sql`SELECT conversation_id, external_id, sent_at, author_external_id, kind, content, thread_root_id, reply_count, reply_member_ids, latest_reply_at, edited_at, deleted_at FROM chat_messages WHERE workspace_id = ${workspaceId} ORDER BY conversation_id, external_id`
+        ),
+        mentions: await db.execute(
+          sql`SELECT message_id, target FROM chat_mentions WHERE workspace_id = ${workspaceId} ORDER BY message_id, target`
+        ),
+        reactions: await db.execute(
+          sql`SELECT message_id, emoji, member_external_id FROM chat_reactions WHERE workspace_id = ${workspaceId} ORDER BY message_id, emoji, member_external_id`
+        ),
+      })
+    );
+    return {
+      messages: messages.rows.map(({ conversation_id, content, ...row }) => {
+        const opened = messageCells.openSome(
+          keys,
+          messageRowId({
+            conversationId: conversation_id,
+            externalId: row.external_id,
+          }),
+          { content }
+        ).content;
+        return { ...row, content: opened, plain_text: plainText(opened) };
+      }),
+      mentions: mentions.rows,
+      reactions: reactions.rows,
+    };
+  });
 
 const permutations = <A>(items: readonly A[]): readonly (readonly A[])[] =>
   items.length <= 1

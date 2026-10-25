@@ -1,7 +1,9 @@
+import type { ScopeKeys } from "@avazal/crypto/scope-keys";
 import { chatConversationMember, chatMember } from "@avazal/db/schema";
 import type { Conversation } from "@avazal/schema/chat";
 import { and, eq, inArray, ne } from "drizzle-orm";
 import { groupTitle } from "../domain/group-title";
+import { memberCells, workspaceRowId } from "./sealed-rows";
 import type { Db } from "./tx";
 
 const needsTitle = (conversation: Conversation) =>
@@ -9,6 +11,7 @@ const needsTitle = (conversation: Conversation) =>
 
 export const titleGroups = async (
   db: Db,
+  keys: ScopeKeys,
   viewerMemberId: string,
   conversations: readonly Conversation[]
 ): Promise<Conversation[]> => {
@@ -19,6 +22,8 @@ export const titleGroups = async (
   const rows = await db
     .select({
       conversationId: chatConversationMember.conversationId,
+      workspaceId: chatMember.workspaceId,
+      externalId: chatMember.externalId,
       name: chatMember.name,
     })
     .from(chatConversationMember)
@@ -44,7 +49,12 @@ export const titleGroups = async (
       ? {
           ...conversation,
           name: groupTitle(
-            (names.get(conversation.id) ?? []).map((row) => row.name)
+            (names.get(conversation.id) ?? []).map(
+              (row) =>
+                memberCells.openSome(keys, workspaceRowId(row), {
+                  name: row.name,
+                }).name
+            )
           ),
         }
       : conversation
@@ -53,9 +63,10 @@ export const titleGroups = async (
 
 export const titleGroup = async (
   db: Db,
+  keys: ScopeKeys,
   viewerMemberId: string,
   conversation: Conversation
 ): Promise<Conversation> => {
-  const [titled] = await titleGroups(db, viewerMemberId, [conversation]);
+  const [titled] = await titleGroups(db, keys, viewerMemberId, [conversation]);
   return titled ?? conversation;
 };

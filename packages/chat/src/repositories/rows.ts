@@ -1,3 +1,4 @@
+import type { ScopeKeys } from "@avazal/crypto/scope-keys";
 import type {
   chatConversation,
   chatFile,
@@ -7,22 +8,27 @@ import type {
 } from "@avazal/db/schema";
 import {
   Conversation,
-  ConversationProperties,
   Member,
   MemberStatus,
   Workspace,
 } from "@avazal/schema/chat";
 import { ChatProviderId } from "@avazal/schema/chat-ids";
 import {
-  AppAuthor,
-  Attachment,
+  type AppAuthor,
   ChatFile,
   MessageFields,
-  SystemEvent,
 } from "@avazal/schema/chat-message";
-import { RichText } from "@avazal/schema/chat-rich-text";
 import { Schema } from "effect";
 import { CAPABILITIES } from "../domain/capabilities";
+import {
+  conversationCells,
+  fileCells,
+  memberCells,
+  messageCells,
+  messageRowId,
+  workspaceCells,
+  workspaceRowId,
+} from "./sealed-rows";
 
 export type ConversationRow = typeof chatConversation.$inferSelect;
 export type MemberRow = typeof chatMember.$inferSelect;
@@ -36,70 +42,71 @@ const validateConversation = Schema.validateSync(Conversation);
 const validateMember = Schema.validateSync(Member);
 const validateFields = Schema.validateSync(MessageFields);
 const validateFile = Schema.validateSync(ChatFile);
-const decodeProperties = Schema.decodeSync(ConversationProperties);
 const decodeStatus = Schema.decodeSync(MemberStatus);
-const decodeContent = Schema.decodeSync(RichText);
-const decodeAttachments = Schema.decodeSync(Schema.Array(Attachment));
-const decodeSystem = Schema.decodeSync(SystemEvent);
-const decodeApp = Schema.decodeSync(AppAuthor);
 
-export const workspaceFromRow = (row: WorkspaceRow): Workspace =>
+export const capabilitiesOf = (row: WorkspaceRow) =>
+  CAPABILITIES[decodeProvider(row.provider)];
+
+export const workspaceFromRow = (
+  keys: ScopeKeys,
+  row: WorkspaceRow
+): Workspace =>
   validateWorkspace({
     id: row.id,
     provider: row.provider,
     externalId: row.externalId,
-    name: row.name,
-    domain: row.domain,
-    iconUrl: row.iconUrl,
+    ...workspaceCells.open(keys, row.id, row),
     plan: row.plan,
     status: row.status,
     statusReason: row.statusReason,
-    capabilities: CAPABILITIES[decodeProvider(row.provider)],
+    capabilities: capabilitiesOf(row),
     ownAppId: row.ownAppId,
   });
 
-export const conversationFromRow = (row: ConversationRow): Conversation =>
-  validateConversation({
+export const conversationFromRow = (
+  keys: ScopeKeys,
+  row: ConversationRow
+): Conversation => {
+  const { properties, ...text } = conversationCells.open(
+    keys,
+    workspaceRowId(row),
+    row
+  );
+  return validateConversation({
     id: row.id,
     workspaceId: row.workspaceId,
     externalId: row.externalId,
     kind: row.kind,
-    name: row.name,
-    topic: row.topic,
-    purpose: row.purpose,
+    ...text,
     dmMemberId: row.dmMemberExternalId,
     shared: row.shared,
     archived: row.isArchived,
     readOnly: row.isReadOnly,
-    ...decodeProperties(row.properties),
+    ...properties,
     latestMessageAt: row.latestMessageAt,
   });
+};
 
-export const memberFromRow = (row: MemberRow): Member =>
+export const memberFromRow = (keys: ScopeKeys, row: MemberRow): Member =>
   validateMember({
     workspaceId: row.workspaceId,
     externalId: row.externalId,
     orgExternalId: row.orgExternalId,
     kind: row.kind,
-    name: row.name,
-    displayName: row.displayName,
-    title: row.title,
-    email: row.email,
-    avatarUrl: row.avatarUrl,
+    ...memberCells.open(keys, workspaceRowId(row), row),
     timeZone: row.timeZone,
-    pronouns: row.pronouns,
-    fields: row.fields,
     status: row.status === null ? null : decodeStatus(row.status),
     deleted: row.isDeleted,
     guest: row.isGuest,
     admin: row.isAdmin,
   });
 
-export const fileFromRow = (row: FileRow): ChatFile =>
-  validateFile({
+export const fileFromRow = (keys: ScopeKeys, row: FileRow): ChatFile => {
+  const cells = fileCells.open(keys, workspaceRowId(row), row);
+  return validateFile({
     id: row.externalId,
-    name: row.name,
-    title: row.title,
+    name: cells.name,
+    title: cells.title,
     mimeType: row.mimeType,
     fileType: row.fileType,
     mode: row.mode,
@@ -111,10 +118,11 @@ export const fileFromRow = (row: FileRow): ChatFile =>
     access: row.access,
     deletedAt: row.deletedAt,
   });
+};
 
-const authorOf = (row: MessageRow) => {
-  if (row.appProfile !== null) {
-    return { _tag: "App" as const, ...decodeApp(row.appProfile) };
+const authorOf = (row: MessageRow, appProfile: AppAuthor | null) => {
+  if (appProfile !== null) {
+    return { _tag: "App" as const, ...appProfile };
   }
   if (row.authorExternalId === null) {
     return { _tag: "Unknown" as const };
@@ -122,15 +130,19 @@ const authorOf = (row: MessageRow) => {
   return { _tag: "Member" as const, memberId: row.authorExternalId };
 };
 
-export const messageFieldsFromRow = (row: MessageRow): MessageFields =>
-  validateFields({
+export const messageFieldsFromRow = (
+  keys: ScopeKeys,
+  row: MessageRow
+): MessageFields => {
+  const cells = messageCells.open(keys, messageRowId(row), row);
+  return validateFields({
     id: row.externalId,
     sentAt: row.sentAt,
-    author: authorOf(row),
+    author: authorOf(row, cells.appProfile),
     kind: row.kind,
-    system: row.system === null ? null : decodeSystem(row.system),
-    content: decodeContent(row.content),
-    attachments: decodeAttachments(row.attachments),
+    system: cells.system,
+    content: cells.content,
+    attachments: cells.attachments,
     thread:
       row.threadRootId === null
         ? null
@@ -145,3 +157,4 @@ export const messageFieldsFromRow = (row: MessageRow): MessageFields =>
     editedAt: row.editedAt,
     restricted: row.restricted,
   });
+};

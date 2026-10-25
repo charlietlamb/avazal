@@ -15,6 +15,7 @@
     "./kms-key-provider": "./src/kms-key-provider.ts",
     "./layers": "./src/layers.ts",
     "./memory-key-provider": "./src/memory-key-provider.ts",
+    "./normalise": "./src/normalise.ts",
     "./scope": "./src/scope.ts",
     "./scope-keys": "./src/scope-keys.ts",
     "./sealed-column": "./src/sealed-column.ts",

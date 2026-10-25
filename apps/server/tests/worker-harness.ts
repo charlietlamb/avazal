@@ -36,6 +36,7 @@ import { ContactReadyMessages } from "@avazal/contacts/contact-ready-messages";
 import { ContactSearchLive } from "@avazal/contacts/contact-search";
 import { GooglePeopleLive, PeopleConfig } from "@avazal/contacts/google-people";
 import { PeopleSyncLive } from "@avazal/contacts/people-sync";
+import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
 import {
   gmailSyncRow,
@@ -187,7 +188,8 @@ const Infrastructure = Layer.mergeAll(
   TestDnsResolver({ mx: { [ANY_HOST]: ["mx.fake.test"] } }),
   TestAttachmentStore,
   ContactJobsLive.pipe(Layer.provide(TestJobQueue)),
-  ContactProjectionLive
+  ContactProjectionLive,
+  CryptoMemoryKmsLive
 ).pipe(
   Layer.provideMerge(
     Layer.mergeAll(TestDatabase, GmailFakeLive, SlackFakeLive, BillingOff)

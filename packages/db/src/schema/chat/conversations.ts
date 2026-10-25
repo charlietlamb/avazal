@@ -1,14 +1,13 @@
-import type { ConversationProperties } from "@avazal/schema/chat";
 import { ConversationKind, SharedState } from "@avazal/schema/chat";
 import {
   boolean,
   index,
-  jsonb,
   pgTable,
   text,
   unique,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
+import { sealed } from "../crypto/columns";
 import { instant, organizationId, sameTenant } from "../mail/columns";
 import { oneOf } from "./columns";
 import { chatWorkspace } from "./workspaces";
@@ -21,16 +20,14 @@ export const chatConversation = pgTable(
     workspaceId: text("workspace_id").notNull(),
     externalId: text("external_id").notNull(),
     kind: text("kind").notNull(),
-    name: text("name"),
-    topic: text("topic"),
-    purpose: text("purpose"),
+    name: sealed("name"),
+    topic: sealed("topic"),
+    purpose: sealed("purpose"),
     dmMemberExternalId: text("dm_member_external_id"),
     shared: text("shared").notNull().default("none"),
     isArchived: boolean("is_archived").notNull().default(false),
     isReadOnly: boolean("is_read_only").notNull().default(false),
-    properties: jsonb("properties")
-      .$type<typeof ConversationProperties.Encoded>()
-      .notNull(),
+    properties: sealed("properties").notNull(),
     createdBy: text("created_by"),
     remoteCreatedAt: instant("remote_created_at"),
     latestMessageAt: instant("latest_message_at"),

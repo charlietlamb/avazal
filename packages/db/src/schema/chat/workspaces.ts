@@ -9,6 +9,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { organization } from "../auth/organizations";
+import { sealed } from "../crypto/columns";
 import { instant } from "../mail/columns";
 import { oneOf } from "./columns";
 
@@ -22,9 +23,9 @@ export const chatWorkspace = pgTable(
     provider: text("provider").notNull(),
     externalId: text("external_id").notNull(),
     enterpriseExternalId: text("enterprise_external_id"),
-    name: text("name").notNull(),
-    domain: text("domain"),
-    iconUrl: text("icon_url"),
+    name: sealed("name").notNull(),
+    domain: sealed("domain"),
+    iconUrl: sealed("icon_url"),
     plan: text("plan"),
     status: text("status").notNull(),
     statusReason: text("status_reason"),

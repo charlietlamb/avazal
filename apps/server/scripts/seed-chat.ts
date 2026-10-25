@@ -1,5 +1,6 @@
 import { ChatAccountsLive } from "@avazal/chat/chat-accounts";
 import { ChatStoreLive } from "@avazal/chat/chat-store";
+import { CryptoLive } from "@avazal/crypto/layers";
 import { DatabaseLive } from "@avazal/db/client";
 import { DatabaseConfigLive } from "@avazal/db/config";
 import { BunRuntime } from "@effect/platform-bun";
@@ -8,6 +9,7 @@ import { CHAT_SEED_MODES, seedChat } from "../src/dev/seed/chat/seed-chat";
 import { TEST_OWNER } from "../src/dev/seed/people";
 
 const SeedLive = Layer.mergeAll(ChatAccountsLive, ChatStoreLive).pipe(
+  Layer.provideMerge(CryptoLive),
   Layer.provideMerge(DatabaseLive.pipe(Layer.provide(DatabaseConfigLive)))
 );
 

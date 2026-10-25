@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { pgTable, primaryKey, text } from "drizzle-orm/pg-core";
+import { sealed } from "../crypto/columns";
 import { instant, organizationId, sameTenant } from "../mail/columns";
 import { chatWorkspace } from "./workspaces";
 
@@ -9,9 +10,9 @@ export const chatUsergroup = pgTable(
     workspaceId: text("workspace_id").notNull(),
     externalId: text("external_id").notNull(),
     organizationId: organizationId(),
-    handle: text("handle").notNull(),
-    name: text("name").notNull(),
-    description: text("description"),
+    handle: sealed("handle").notNull(),
+    name: sealed("name").notNull(),
+    description: sealed("description"),
     memberExternalIds: text("member_external_ids")
       .array()
       .notNull()

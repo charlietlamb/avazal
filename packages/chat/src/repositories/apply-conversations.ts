@@ -4,14 +4,13 @@ import {
   chatMembership,
   chatThreadState,
 } from "@avazal/db/schema";
-import { ConversationProperties } from "@avazal/schema/chat";
 import { ConversationId } from "@avazal/schema/chat-ids";
 import { and, eq, isNull, lt, or, sql } from "drizzle-orm";
 import { Schema } from "effect";
 import type { ChatChangeOf } from "../domain/changes";
 import { type ApplyContext, accountsOf } from "./apply-context";
+import { conversationCells, workspaceRowId } from "./sealed-rows";
 
-const encodeProperties = Schema.encodeSync(ConversationProperties);
 const toConversationId = Schema.decodeUnknownSync(ConversationId);
 
 export const upsertConversation = async (
@@ -21,19 +20,28 @@ export const upsertConversation = async (
   const fields = change.conversation;
   const columns = {
     kind: fields.kind,
-    name: fields.name,
-    topic: fields.topic,
-    purpose: fields.purpose,
+    ...conversationCells.seal(
+      context.keys,
+      workspaceRowId({
+        workspaceId: context.workspaceId,
+        externalId: fields.externalId,
+      }),
+      {
+        name: fields.name,
+        topic: fields.topic,
+        purpose: fields.purpose,
+        properties: {
+          postingRestricted: fields.postingRestricted,
+          threadsRestricted: fields.threadsRestricted,
+          tabs: fields.tabs,
+          huddle: fields.huddle,
+        },
+      }
+    ),
     dmMemberExternalId: fields.dmMemberId,
     shared: fields.shared,
     isArchived: fields.archived,
     isReadOnly: fields.readOnly,
-    properties: encodeProperties({
-      postingRestricted: fields.postingRestricted,
-      threadsRestricted: fields.threadsRestricted,
-      tabs: fields.tabs,
-      huddle: fields.huddle,
-    }),
     ...(fields.createdBy === undefined ? {} : { createdBy: fields.createdBy }),
     ...(fields.createdAt === undefined
       ? {}

@@ -1,6 +1,5 @@
 import type { MemberStatus } from "@avazal/schema/chat";
 import { MemberKind } from "@avazal/schema/chat";
-import { sql } from "drizzle-orm";
 import {
   boolean,
   index,
@@ -9,6 +8,7 @@ import {
   primaryKey,
   text,
 } from "drizzle-orm/pg-core";
+import { lookup, sealed } from "../crypto/columns";
 import { instant, organizationId, sameTenant } from "../mail/columns";
 import { oneOf } from "./columns";
 import { chatWorkspace } from "./workspaces";
@@ -21,17 +21,15 @@ export const chatMember = pgTable(
     organizationId: organizationId(),
     orgExternalId: text("org_external_id"),
     kind: text("kind").notNull(),
-    name: text("name").notNull(),
-    displayName: text("display_name"),
-    title: text("title"),
-    email: text("email"),
-    avatarUrl: text("avatar_url"),
+    name: sealed("name").notNull(),
+    displayName: sealed("display_name"),
+    title: sealed("title"),
+    email: sealed("email"),
+    emailLookup: lookup("email_lookup"),
+    avatarUrl: sealed("avatar_url"),
     timeZone: text("time_zone"),
-    pronouns: text("pronouns"),
-    fields: jsonb("fields")
-      .$type<readonly { readonly label: string; readonly value: string }[]>()
-      .notNull()
-      .default([]),
+    pronouns: sealed("pronouns"),
+    fields: sealed("fields").notNull(),
     status: jsonb("status").$type<typeof MemberStatus.Encoded>(),
     isDeleted: boolean("is_deleted").notNull().default(false),
     isGuest: boolean("is_guest").notNull().default(false),
@@ -45,13 +43,9 @@ export const chatMember = pgTable(
       [table.workspaceId, table.organizationId],
       [chatWorkspace.id, chatWorkspace.organizationId]
     ),
-    index("chat_members_email_idx").on(
+    index("chat_members_email_lookup_idx").on(
       table.workspaceId,
-      sql`lower(${table.email})`
-    ),
-    index("chat_members_display_name_idx").on(
-      table.workspaceId,
-      sql`lower(${table.displayName})`
+      table.emailLookup
     ),
     oneOf("chat_members_kind_check", table.kind, MemberKind.literals),
   ]

@@ -15,6 +15,7 @@ import type { ChatMessage } from "@avazal/schema/chat-message";
 import type { Session } from "@avazal/schema/mail";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
+import { chatKeyring } from "./chat-keys";
 import { hydrateMessages } from "./hydrate";
 import {
   type ConversationViewer,
@@ -61,6 +62,7 @@ export const ChatLookupsLive = Layer.effect(
   ChatLookups,
   Effect.gen(function* () {
     const db = yield* Database;
+    const keyring = yield* chatKeyring;
 
     const conversationViewer = (
       session: Session,
@@ -82,17 +84,26 @@ export const ChatLookupsLive = Layer.effect(
       conversationId: ConversationId,
       messageId: ExternalId
     ) =>
-      Effect.promise(async () => {
-        const rows = await db
-          .select()
-          .from(chatMessage)
-          .where(
-            and(
-              eq(chatMessage.conversationId, conversationId),
-              eq(chatMessage.externalId, messageId)
+      Effect.gen(function* () {
+        const rows = yield* Effect.promise(() =>
+          db
+            .select()
+            .from(chatMessage)
+            .where(
+              and(
+                eq(chatMessage.conversationId, conversationId),
+                eq(chatMessage.externalId, messageId)
+              )
             )
-          );
-        const [hydrated] = await hydrateMessages(db, accountId, rows);
+        );
+        const [row] = rows;
+        if (row === undefined) {
+          return Option.none<ChatMessage>();
+        }
+        const keys = yield* keyring.workspace(row.workspaceId);
+        const [hydrated] = yield* Effect.promise(() =>
+          hydrateMessages(db, keys, accountId, rows)
+        );
         return Option.fromNullable(hydrated);
       }).pipe(Effect.withSpan("ChatLookups.message"));
 

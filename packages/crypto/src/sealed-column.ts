@@ -37,11 +37,13 @@ export const sealedBytes: SealedCodec<Uint8Array> = {
 };
 
 export interface NullableCodec<A> {
+  readonly nullable: true;
   open(keys: ScopeKeys, aad: string, sealed: Uint8Array | null): A | null;
   seal(keys: ScopeKeys, aad: string, value: A | null): Uint8Array | null;
 }
 
 export const nullable = <A>(codec: SealedCodec<A>): NullableCodec<A> => ({
+  nullable: true,
   seal: (keys, aad, value) =>
     value === null ? null : codec.seal(keys, aad, value),
   open: (keys, aad, sealed) =>
@@ -50,15 +52,17 @@ export const nullable = <A>(codec: SealedCodec<A>): NullableCodec<A> => ({
 
 type AnyCodec = SealedCodec<unknown> | NullableCodec<unknown>;
 
-type PlainOf<C> =
-  C extends NullableCodec<infer A>
+type PlainOf<C> = C extends { readonly nullable: true }
+  ? C extends NullableCodec<infer A>
     ? A | null
-    : C extends SealedCodec<infer A>
-      ? A
-      : never;
+    : never
+  : C extends SealedCodec<infer A>
+    ? A
+    : never;
 
-type StoredOf<C> =
-  C extends NullableCodec<unknown> ? Uint8Array | null : Uint8Array;
+type StoredOf<C> = C extends { readonly nullable: true }
+  ? Uint8Array | null
+  : Uint8Array;
 
 export type PlainCells<C extends Record<string, AnyCodec>> = {
   readonly [K in keyof C]: PlainOf<C[K]>;
@@ -75,6 +79,11 @@ export interface SealedRow<C extends Record<string, AnyCodec>> {
     rowId: string,
     stored: SealedCells<C>
   ) => PlainCells<C>;
+  readonly openSome: <K extends keyof C>(
+    keys: ScopeKeys,
+    rowId: string,
+    stored: Pick<SealedCells<C>, K>
+  ) => Pick<PlainCells<C>, K>;
   readonly seal: (
     keys: ScopeKeys,
     rowId: string,
@@ -125,6 +134,14 @@ export const sealedRow = <
     (keys: ScopeKeys, rowId: string) =>
     (codec: AnyCodec, column: string, value: unknown) =>
       (codec as SealedCodec<unknown>).seal(keys, aad(column, rowId), value);
+  const openCell =
+    (keys: ScopeKeys, rowId: string) =>
+    (codec: AnyCodec, column: string, value: unknown) =>
+      (codec as SealedCodec<unknown>).open(
+        keys,
+        aad(column, rowId),
+        value as Uint8Array
+      );
   return {
     aad,
     seal: (keys, rowId, plain) =>
@@ -132,12 +149,11 @@ export const sealedRow = <
     sealSome: (keys, rowId, plain) =>
       transform(plain, sealCell(keys, rowId)) as Partial<SealedCells<C>>,
     open: (keys, rowId, stored) =>
-      transform(stored, (codec, column, value) =>
-        (codec as SealedCodec<unknown>).open(
-          keys,
-          aad(column, rowId),
-          value as Uint8Array
-        )
-      ) as PlainCells<C>,
+      transform(stored, openCell(keys, rowId)) as PlainCells<C>,
+    openSome: <K extends keyof C>(
+      keys: ScopeKeys,
+      rowId: string,
+      stored: Pick<SealedCells<C>, K>
+    ) => transform(stored, openCell(keys, rowId)) as Pick<PlainCells<C>, K>,
   };
 };

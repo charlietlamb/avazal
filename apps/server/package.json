@@ -32,6 +32,7 @@
     "@avazal/chat": "workspace:*",
     "@avazal/chat-sync": "workspace:*",
     "@avazal/contacts": "workspace:*",
+    "@avazal/crypto": "workspace:*",
     "@avazal/db": "workspace:*",
     "@avazal/deliverability": "workspace:*",
     "@avazal/email": "workspace:*",

@@ -2,6 +2,7 @@ import { makeConnectionsMemory } from "@avazal/auth/connections";
 import { ChatProviders, makeChatProviders } from "@avazal/chat/chat-provider";
 import type { ChatJob } from "@avazal/chat/jobs";
 import { RateBudgetsLive } from "@avazal/chat/rate-budgets";
+import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
 import { account } from "@avazal/db/schema";
 import { Transient } from "@avazal/google-sync/errors";
@@ -62,7 +63,7 @@ export const harness = (listed: boolean) =>
     ),
     Layer.provideMerge(
       Layer.mergeAll(
-        TestDatabase,
+        CryptoMemoryKmsLive.pipe(Layer.provideMerge(TestDatabase)),
         FakeLive,
         FetchHttpClient.layer,
         memory.layer

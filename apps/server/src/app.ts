@@ -7,6 +7,7 @@ import { AutumnBillingLive } from "@avazal/billing/autumn-billing";
 import { AutumnConfigLive } from "@avazal/billing/autumn-config";
 import { CalendarConfigLive } from "@avazal/calendar/google-calendar";
 import { PeopleConfigLive } from "@avazal/contacts/google-people";
+import { CryptoLive } from "@avazal/crypto/layers";
 import { DatabaseLive } from "@avazal/db/client";
 import { DatabaseConfigLive } from "@avazal/db/config";
 import { GooglePostmasterLive } from "@avazal/deliverability/google-postmaster";
@@ -89,7 +90,11 @@ const HttpServerLive = Layer.scoped(
 
 const InfrastructureLive = Layer.mergeAll(
   SystemDnsResolverLive,
-  DatabaseLive.pipe(Layer.provideMerge(DatabaseConfigLive)),
+  CryptoLive.pipe(
+    Layer.provideMerge(
+      DatabaseLive.pipe(Layer.provideMerge(DatabaseConfigLive))
+    )
+  ),
   EmailLive.pipe(Layer.provide(EmailConfigLive)),
   AuthConfigLive,
   GmailConfigLive,

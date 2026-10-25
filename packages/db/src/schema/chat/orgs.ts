@@ -1,4 +1,5 @@
 import { boolean, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
+import { sealed } from "../crypto/columns";
 import { instant, organizationId, sameTenant } from "../mail/columns";
 import { chatWorkspace } from "./workspaces";
 
@@ -8,9 +9,9 @@ export const chatOrg = pgTable(
     workspaceId: text("workspace_id").notNull(),
     externalId: text("external_id").notNull(),
     organizationId: organizationId(),
-    name: text("name").notNull(),
-    domain: text("domain"),
-    iconUrl: text("icon_url"),
+    name: sealed("name").notNull(),
+    domain: sealed("domain"),
+    iconUrl: sealed("icon_url"),
     isHome: boolean("is_home").notNull().default(false),
     syncedAt: instant("synced_at").notNull(),
   },

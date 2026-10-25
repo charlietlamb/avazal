@@ -1,3 +1,4 @@
+import type { ScopeKeys } from "@avazal/crypto/scope-keys";
 import { Database } from "@avazal/db/client";
 import {
   chatConversation,
@@ -24,19 +25,11 @@ import type {
   MessageList,
   ProviderLink,
 } from "@avazal/schema/chat-surfaces";
-import {
-  and,
-  asc,
-  desc,
-  eq,
-  ilike,
-  inArray,
-  isNull,
-  or,
-  sql,
-} from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Schema } from "effect";
 import { fileKind } from "../domain/file-kind";
+import { chatKeyring } from "./chat-keys";
+import { fileMatch, fileTextQuery, matchesFile } from "./file-text";
 import { hydrateMessages, loadMembers, membersOf } from "./hydrate";
 import { fileFromRow, type MessageRow, messageFieldsFromRow } from "./rows";
 import type { Db } from "./tx";
@@ -87,19 +80,11 @@ export class ChatSurfaceReads extends Context.Tag(
   "@avazal/chat/ChatSurfaceReads"
 )<ChatSurfaceReads, ChatSurfaceReadsShape>() {}
 
-const traced =
-  (name: string) =>
-  <A>(run: () => Promise<A>) =>
-    Effect.promise(run).pipe(Effect.withSpan(`ChatSurfaceReads.${name}`));
-
 const memberOf = (viewer: Viewer) =>
   and(
     eq(chatMembership.accountId, viewer.accountId),
     isNull(chatMembership.leftAt)
   );
-
-const likeAny = (text: string) =>
-  `%${text.replaceAll("\\", "\\\\").replaceAll("%", "\\%").replaceAll("_", "\\_")}%`;
 
 const byName = (left: FileEntry, right: FileEntry) =>
   left.file.name.localeCompare(right.file.name, undefined, {
@@ -120,8 +105,8 @@ type Huddle = Extract<SystemEvent, { readonly _tag: "huddle" }>;
 const notesOf = (fileId: string | undefined) =>
   fileId === undefined ? null : toExternalId(fileId);
 
-const huddleOf = (row: MessageRow): Huddle | null => {
-  const system = messageFieldsFromRow(row).system;
+const huddleOf = (keys: ScopeKeys, row: MessageRow): Huddle | null => {
+  const system = messageFieldsFromRow(keys, row).system;
   return system?._tag === "huddle" ? system : null;
 };
 
@@ -131,6 +116,7 @@ interface HuddleRow {
 }
 
 const partitionHuddles = (
+  keys: ScopeKeys,
   rows: readonly HuddleRow[],
   notes: ReadonlyMap<string, string>,
   now: number,
@@ -139,7 +125,7 @@ const partitionHuddles = (
   const live: HuddleEntry[] = [];
   const recent: HuddleEntry[] = [];
   for (const { message, externalId } of rows) {
-    const huddle = huddleOf(message);
+    const huddle = huddleOf(keys, message);
     if (huddle === null) {
       continue;
     }
@@ -204,18 +190,31 @@ export const ChatSurfaceReadsLive = Layer.effect(
   ChatSurfaceReads,
   Effect.gen(function* () {
     const db = yield* Database;
+    const keyring = yield* chatKeyring;
 
-    const messageList = async (viewer: Viewer, rows: readonly MessageRow[]) => {
-      const messages = await hydrateMessages(db, viewer.accountId, rows);
+    const traced =
+      (name: string) =>
+      <A>(viewer: Viewer, run: (keys: ScopeKeys) => Promise<A>) =>
+        keyring.workspace(viewer.workspace.id).pipe(
+          Effect.flatMap((keys) => Effect.promise(() => run(keys))),
+          Effect.withSpan(`ChatSurfaceReads.${name}`)
+        );
+
+    const messageList = async (
+      keys: ScopeKeys,
+      viewer: Viewer,
+      rows: readonly MessageRow[]
+    ) => {
+      const messages = await hydrateMessages(db, keys, viewer.accountId, rows);
       return {
         messages,
-        members: await membersOf(db, workspaceOf(viewer), messages),
+        members: await membersOf(db, keys, workspaceOf(viewer), messages),
       };
     };
 
     const files: ChatSurfaceReadsShape["files"] = (viewer, query) =>
-      traced("files")(async () => {
-        const text = query.query?.trim() ?? "";
+      traced("files")(viewer, async (keys) => {
+        const text = fileTextQuery(query.query ?? "");
         const rows = await db
           .selectDistinctOn([chatFile.externalId], {
             file: chatFile,
@@ -252,18 +251,14 @@ export const ChatSurfaceReadsLive = Layer.effect(
               query.conversationId === undefined
                 ? undefined
                 : eq(chatMessageFile.conversationId, query.conversationId),
-              text === ""
-                ? undefined
-                : or(
-                    ilike(chatFile.name, likeAny(text)),
-                    ilike(chatFile.title, likeAny(text))
-                  )
+              text === null ? undefined : fileMatch(keys, text)
             )
           )
           .orderBy(asc(chatFile.externalId), desc(chatMessage.sentAt));
         const entries = rows
+          .filter((row) => text === null || matchesFile(keys, row.file, text))
           .map((row): FileEntry => {
-            const file = fileFromRow(row.file);
+            const file = fileFromRow(keys, row.file);
             return {
               file,
               kind: fileKind(file),
@@ -281,6 +276,7 @@ export const ChatSurfaceReadsLive = Layer.effect(
           files: entries,
           members: await loadMembers(
             db,
+            keys,
             workspaceOf(viewer),
             entries.flatMap((entry) => entry.sharedBy ?? [])
           ),
@@ -289,7 +285,7 @@ export const ChatSurfaceReadsLive = Layer.effect(
 
     const huddles: ChatSurfaceReadsShape["huddles"] = (viewer, join) =>
       Effect.flatMap(Clock.currentTimeMillis, (now) =>
-        traced("huddles")(async () => {
+        traced("huddles")(viewer, async (keys) => {
           const rows = await db
             .select({
               message: chatMessage,
@@ -309,7 +305,7 @@ export const ChatSurfaceReadsLive = Layer.effect(
                 eq(chatMessage.workspaceId, workspaceOf(viewer)),
                 memberOf(viewer),
                 isNull(chatMessage.deletedAt),
-                sql`${chatMessage.system}->>'_tag' = 'huddle'`
+                eq(chatMessage.systemKind, "huddle")
               )
             )
             .orderBy(desc(chatMessage.sentAt), desc(chatMessage.externalId))
@@ -318,12 +314,19 @@ export const ChatSurfaceReadsLive = Layer.effect(
             db,
             rows.map((row) => row.message)
           );
-          const { live, recent } = partitionHuddles(rows, notes, now, join);
+          const { live, recent } = partitionHuddles(
+            keys,
+            rows,
+            notes,
+            now,
+            join
+          );
           return {
             live,
             recent,
             members: await loadMembers(
               db,
+              keys,
               workspaceOf(viewer),
               [...live, ...recent].flatMap((entry) => entry.memberIds)
             ),
@@ -332,7 +335,7 @@ export const ChatSurfaceReadsLive = Layer.effect(
       );
 
     const sent: ChatSurfaceReadsShape["sent"] = (viewer) =>
-      traced("sent")(async () => {
+      traced("sent")(viewer, async (keys) => {
         const rows = await db
           .select({ message: chatMessage })
           .from(chatMessage)
@@ -352,13 +355,14 @@ export const ChatSurfaceReadsLive = Layer.effect(
           .orderBy(desc(chatMessage.sentAt), desc(chatMessage.externalId))
           .limit(SENT_CAP);
         return messageList(
+          keys,
           viewer,
           rows.map((row) => row.message)
         );
       });
 
     const pinned: ChatSurfaceReadsShape["pinned"] = (viewer, conversationId) =>
-      traced("pinned")(async () => {
+      traced("pinned")(viewer, async (keys) => {
         const rows = await db
           .select()
           .from(chatMessage)
@@ -370,11 +374,13 @@ export const ChatSurfaceReadsLive = Layer.effect(
             )
           )
           .orderBy(desc(chatMessage.sentAt), desc(chatMessage.externalId));
-        return messageList(viewer, rows);
+        return messageList(keys, viewer, rows);
       });
 
     const members: ChatSurfaceReadsShape["members"] = (viewer, memberIds) =>
-      traced("members")(() => loadMembers(db, workspaceOf(viewer), memberIds));
+      traced("members")(viewer, (keys) =>
+        loadMembers(db, keys, workspaceOf(viewer), memberIds)
+      );
 
     return ChatSurfaceReads.of({ files, huddles, members, pinned, sent });
   })

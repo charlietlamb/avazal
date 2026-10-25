@@ -36,6 +36,7 @@ import {
   upsertOrg,
 } from "./apply-workspace";
 import { appendChatEvents } from "./chat-events";
+import { chatKeyring } from "./chat-keys";
 
 type Handler<Tag extends ChatChange["_tag"]> = (
   context: ApplyContext,
@@ -109,6 +110,7 @@ export const ChatStoreLive = Layer.effect(
   ChatStore,
   Effect.gen(function* () {
     const db = yield* Database;
+    const keyring = yield* chatKeyring;
 
     const apply = (
       workspaceId: ChatWorkspaceId,
@@ -116,6 +118,7 @@ export const ChatStoreLive = Layer.effect(
     ) =>
       Effect.gen(function* () {
         const now = new Date(yield* Clock.currentTimeMillis);
+        const keys = yield* keyring.workspace(workspaceId);
         const minted = yield* Effect.forEach(
           changes.filter((change) => change._tag === "ConversationUpserted"),
           () => makeBrandedId(ConversationId, "chcv")
@@ -136,6 +139,7 @@ export const ChatStoreLive = Layer.effect(
               workspaceId,
               organizationId: workspace.organizationId,
               now,
+              keys,
               conversations: await loadConversations(tx, workspaceId, changes),
               accountsByMember: await loadAccountsByMember(tx, workspaceId),
               mintConversationId: () => {

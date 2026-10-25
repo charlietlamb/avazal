@@ -1,3 +1,4 @@
+import type { ScopeKeys } from "@avazal/crypto/scope-keys";
 import { Database } from "@avazal/db/client";
 import { chatLater, chatMembership, chatMessage } from "@avazal/db/schema";
 import {
@@ -18,6 +19,7 @@ import {
 import type { Session } from "@avazal/schema/mail";
 import { and, desc, eq, isNull, or, sql } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
+import { chatKeyring } from "./chat-keys";
 import { hydrateMessages, membersOf } from "./hydrate";
 import type { Db } from "./tx";
 import { viewerIn, viewerOf } from "./viewer";
@@ -50,6 +52,7 @@ const EMPTY_COUNTS: LaterCounts = {
 
 const liveMessages = async (
   db: Db,
+  keys: ScopeKeys,
   accountId: ChatAccountId,
   rows: readonly LaterRow[]
 ): Promise<ReadonlyMap<string, ChatMessage>> => {
@@ -72,7 +75,7 @@ const liveMessages = async (
         )
       )
     );
-  const hydrated = await hydrateMessages(db, accountId, messages);
+  const hydrated = await hydrateMessages(db, keys, accountId, messages);
   return new Map(
     hydrated.map((message) => [
       keyOf(message.conversationId, message.id),
@@ -118,6 +121,7 @@ export const ChatLaterLive = Layer.effect(
   ChatLater,
   Effect.gen(function* () {
     const db = yield* Database;
+    const keyring = yield* chatKeyring;
 
     const countsFor = async (
       accountId: ChatAccountId
@@ -139,31 +143,43 @@ export const ChatLaterLive = Layer.effect(
       workspaceId: ChatWorkspaceId,
       state: LaterState
     ) =>
-      Effect.promise(async () => {
-        const viewer = await viewerIn(db, session, workspaceId);
+      Effect.gen(function* () {
+        const viewer = yield* Effect.promise(() =>
+          viewerIn(db, session, workspaceId)
+        );
         if (viewer === undefined) {
           return Option.none<LaterPage>();
         }
-        const [rows, counts] = await Promise.all([
-          db
-            .select({ later: chatLater })
-            .from(chatLater)
-            .innerJoin(chatMembership, heldInMembership)
-            .where(
-              and(
-                eq(chatLater.accountId, viewer.accountId),
-                eq(chatLater.state, state)
+        const keys = yield* keyring.workspace(workspaceId);
+        return yield* Effect.promise(async () => {
+          const [rows, counts] = await Promise.all([
+            db
+              .select({ later: chatLater })
+              .from(chatLater)
+              .innerJoin(chatMembership, heldInMembership)
+              .where(
+                and(
+                  eq(chatLater.accountId, viewer.accountId),
+                  eq(chatLater.state, state)
+                )
               )
-            )
-            .orderBy(desc(chatLater.savedAt), desc(chatLater.messageId)),
-          countsFor(viewer.accountId),
-        ]);
-        const later = rows.map((row) => row.later);
-        const messages = await liveMessages(db, viewer.accountId, later);
-        return Option.some<LaterPage>({
-          items: later.map((row) => itemFromRow(row, messages)),
-          counts,
-          members: await membersOf(db, workspaceId, [...messages.values()]),
+              .orderBy(desc(chatLater.savedAt), desc(chatLater.messageId)),
+            countsFor(viewer.accountId),
+          ]);
+          const later = rows.map((row) => row.later);
+          const messages = await liveMessages(
+            db,
+            keys,
+            viewer.accountId,
+            later
+          );
+          return Option.some<LaterPage>({
+            items: later.map((row) => itemFromRow(row, messages)),
+            counts,
+            members: await membersOf(db, keys, workspaceId, [
+              ...messages.values(),
+            ]),
+          });
         });
       }).pipe(
         Effect.withSpan("ChatLater.list"),
@@ -173,11 +189,14 @@ export const ChatLaterLive = Layer.effect(
     const save = (session: Session, request: SaveLaterRequest) =>
       Effect.gen(function* () {
         const now = new Date(yield* Clock.currentTimeMillis);
+        const viewer = yield* Effect.promise(() =>
+          viewerOf(db, session, request.conversationId)
+        );
+        if (viewer === undefined) {
+          return Option.none<LaterItem>();
+        }
+        const keys = yield* keyring.workspace(viewer.workspace.id);
         return yield* Effect.promise(async () => {
-          const viewer = await viewerOf(db, session, request.conversationId);
-          if (viewer === undefined) {
-            return Option.none<LaterItem>();
-          }
           const [row] = await db
             .insert(chatLater)
             .values({
@@ -210,7 +229,9 @@ export const ChatLaterLive = Layer.effect(
           if (row === undefined) {
             return Option.none<LaterItem>();
           }
-          const messages = await liveMessages(db, viewer.accountId, [row]);
+          const messages = await liveMessages(db, keys, viewer.accountId, [
+            row,
+          ]);
           return Option.some(itemFromRow(row, messages));
         });
       }).pipe(

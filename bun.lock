@@ -49,6 +49,7 @@
         "@avazal/chat": "workspace:*",
         "@avazal/chat-sync": "workspace:*",
         "@avazal/contacts": "workspace:*",
+        "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
         "@avazal/deliverability": "workspace:*",
         "@avazal/email": "workspace:*",
@@ -219,6 +220,7 @@
       "name": "@avazal/chat",
       "version": "0.0.0",
       "dependencies": {
+        "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
         "@avazal/google-sync": "workspace:*",
         "@avazal/ids": "workspace:*",
@@ -249,6 +251,7 @@
         "effect": "catalog:",
       },
       "devDependencies": {
+        "@avazal/crypto": "workspace:*",
         "@avazal/slack": "workspace:*",
         "@avazal/slack-fake": "workspace:*",
         "@avazal/testing": "workspace:*",

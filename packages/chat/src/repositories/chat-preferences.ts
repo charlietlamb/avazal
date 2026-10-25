@@ -8,15 +8,8 @@ import type { Session } from "@avazal/schema/mail";
 import { eq } from "drizzle-orm";
 import { Clock, Context, Effect, Layer } from "effect";
 import { resolvePreferences } from "../domain/preference-merge";
-import type { Db } from "./tx";
-
-const storedFor = async (db: Db, session: Session) => {
-  const [row] = await db
-    .select({ preferences: chatPreferences.preferences })
-    .from(chatPreferences)
-    .where(eq(chatPreferences.userId, session.userId));
-  return row?.preferences;
-};
+import { chatKeyring } from "./chat-keys";
+import { preferencesCells } from "./sealed-rows";
 
 export interface ChatPreferencesStoreShape {
   readonly get: (session: Session) => Effect.Effect<ChatPreferences>;
@@ -34,11 +27,26 @@ export const ChatPreferencesStoreLive = Layer.effect(
   ChatPreferencesStore,
   Effect.gen(function* () {
     const db = yield* Database;
+    const keyring = yield* chatKeyring;
+
+    const storedFor = (session: Session) =>
+      Effect.gen(function* () {
+        const [row] = yield* Effect.promise(() =>
+          db
+            .select()
+            .from(chatPreferences)
+            .where(eq(chatPreferences.userId, session.userId))
+        );
+        if (row === undefined) {
+          return;
+        }
+        const keys = yield* keyring.organization(row.organizationId);
+        return preferencesCells.open(keys, row.userId, row).preferences;
+      });
 
     const get = (session: Session) =>
-      Effect.promise(async () =>
-        resolvePreferences(await storedFor(db, session))
-      ).pipe(
+      storedFor(session).pipe(
+        Effect.map((stored) => resolvePreferences(stored)),
         Effect.withSpan("ChatPreferencesStore.get"),
         Effect.annotateLogs({ userId: session.userId })
       );
@@ -46,25 +54,33 @@ export const ChatPreferencesStoreLive = Layer.effect(
     const set = (session: Session, patch: ChatPreferencesPatch) =>
       Effect.gen(function* () {
         const updatedAt = new Date(yield* Clock.currentTimeMillis);
-        return yield* Effect.promise(async () => {
-          const preferences = resolvePreferences(
-            await storedFor(db, session),
-            patch
-          );
-          await db
+        const preferences = resolvePreferences(
+          yield* storedFor(session),
+          patch
+        );
+        const keys = yield* keyring.organization(session.organizationId);
+        const sealed = preferencesCells.seal(keys, session.userId, {
+          preferences,
+        });
+        yield* Effect.promise(() =>
+          db
             .insert(chatPreferences)
             .values({
               userId: session.userId,
               organizationId: session.organizationId,
-              preferences,
+              ...sealed,
               updatedAt,
             })
             .onConflictDoUpdate({
               target: chatPreferences.userId,
-              set: { preferences, updatedAt },
-            });
-          return preferences;
-        });
+              set: {
+                organizationId: session.organizationId,
+                ...sealed,
+                updatedAt,
+              },
+            })
+        );
+        return preferences;
       }).pipe(
         Effect.withSpan("ChatPreferencesStore.set"),
         Effect.annotateLogs({ userId: session.userId })

@@ -1,12 +1,14 @@
+import type { ScopeKeys } from "@avazal/crypto/scope-keys";
 import { chatOrg } from "@avazal/db/schema";
 import type { ChatOrg } from "@avazal/schema/chat";
 import type { ConversationDetail } from "@avazal/schema/chat-api";
 import { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat-ids";
-import { asc, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { Schema } from "effect";
 import { findMember, memberCount } from "./directory";
 import { titleGroup } from "./group-titles";
 import { conversationFromRow } from "./rows";
+import { orgCells, workspaceRowId } from "./sealed-rows";
 import type { Db } from "./tx";
 import type { ConversationViewer } from "./viewer";
 
@@ -15,6 +17,7 @@ const toWorkspaceId = Schema.decodeUnknownSync(ChatWorkspaceId);
 
 export const conversationDetail = async (
   db: Db,
+  keys: ScopeKeys,
   viewer: ConversationViewer
 ): Promise<ConversationDetail> => {
   const row = viewer.conversation;
@@ -23,14 +26,16 @@ export const conversationDetail = async (
       ? undefined
       : await findMember(
           db,
+          keys,
           toWorkspaceId(viewer.workspace.id),
           toExternalId(row.createdBy)
         );
   return {
     conversation: await titleGroup(
       db,
+      keys,
       viewer.memberId,
-      conversationFromRow(row)
+      conversationFromRow(keys, row)
     ),
     memberCount: await memberCount(db, row.id),
     createdBy: creator ?? null,
@@ -40,19 +45,20 @@ export const conversationDetail = async (
 
 export const workspaceOrgs = async (
   db: Db,
+  keys: ScopeKeys,
   workspaceId: ChatWorkspaceId
-): Promise<readonly ChatOrg[]> =>
-  db
-    .select({
-      externalId: chatOrg.externalId,
-      name: chatOrg.name,
-      domain: chatOrg.domain,
-      iconUrl: chatOrg.iconUrl,
-      isHome: chatOrg.isHome,
-    })
+): Promise<readonly ChatOrg[]> => {
+  const rows = await db
+    .select()
     .from(chatOrg)
-    .where(eq(chatOrg.workspaceId, workspaceId))
-    .orderBy(asc(chatOrg.name))
-    .then((rows) =>
-      rows.map((org) => ({ ...org, externalId: toExternalId(org.externalId) }))
-    );
+    .where(eq(chatOrg.workspaceId, workspaceId));
+  return rows
+    .map(
+      (row): ChatOrg => ({
+        externalId: toExternalId(row.externalId),
+        ...orgCells.open(keys, workspaceRowId(row), row),
+        isHome: row.isHome,
+      })
+    )
+    .toSorted((left, right) => left.name.localeCompare(right.name));
+};

@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { check, customType, type PgColumn } from "drizzle-orm/pg-core";
+import { check, type PgColumn } from "drizzle-orm/pg-core";
 
 export const oneOf = (
   name: string,
@@ -10,7 +10,3 @@ export const oneOf = (
     name,
     sql`${column} in (${sql.raw(values.map((value) => `'${value}'`).join(", "))})`
   );
-
-export const tsvector = customType<{ data: string }>({
-  dataType: () => "tsvector",
-});

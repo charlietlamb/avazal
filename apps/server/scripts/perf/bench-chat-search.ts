@@ -7,6 +7,7 @@ import {
 } from "@avazal/chat/chat-directory";
 import { ChatStore, ChatStoreLive } from "@avazal/chat/chat-store";
 import { SEARCH_PAGE, type SearchPlan } from "@avazal/chat/search-plan";
+import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database, DatabaseLive } from "@avazal/db/client";
 import { DatabaseConfig } from "@avazal/db/config";
 import { migrationsFolder } from "@avazal/db/migrations";
@@ -326,6 +327,10 @@ const Live = Layer.mergeAll(
   ChatStoreLive,
   ChatAccountsLive,
   ChatDirectoryLive
-).pipe(Layer.provideMerge(DatabaseLive), Layer.provide(BenchDatabase));
+).pipe(
+  Layer.provideMerge(CryptoMemoryKmsLive),
+  Layer.provideMerge(DatabaseLive),
+  Layer.provide(BenchDatabase)
+);
 
 BunRuntime.runMain(program.pipe(Effect.provide(Live)));

@@ -1,3 +1,4 @@
+import type { ScopeKeys } from "@avazal/crypto/scope-keys";
 import {
   chatConversationMember,
   chatFile,
@@ -5,16 +6,16 @@ import {
   chatMembership,
   chatMessageFile,
 } from "@avazal/db/schema";
+import type { Member } from "@avazal/schema/chat";
 import type { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat-ids";
-import { and, asc, count, eq, ilike, isNull, or } from "drizzle-orm";
+import { and, count, eq, isNull } from "drizzle-orm";
+import { loadMembers } from "./hydrate";
 import { fileFromRow, memberFromRow } from "./rows";
+import { memberCells, workspaceRowId } from "./sealed-rows";
 import type { Db } from "./tx";
 import type { Viewer } from "./viewer";
 
 const MEMBER_SEARCH_LIMIT = 20;
-
-const likePrefix = (query: string) =>
-  `${query.replace(/[\\%_]/g, (character) => `\\${character}`)}%`;
 
 export const memberCount = async (db: Db, conversationId: string) => {
   const [row] = await db
@@ -26,6 +27,7 @@ export const memberCount = async (db: Db, conversationId: string) => {
 
 export const findMember = async (
   db: Db,
+  keys: ScopeKeys,
   workspaceId: ChatWorkspaceId,
   memberId: ExternalId
 ) => {
@@ -38,37 +40,73 @@ export const findMember = async (
         eq(chatMember.externalId, memberId)
       )
     );
-  return row === undefined ? undefined : memberFromRow(row);
+  return row === undefined ? undefined : memberFromRow(keys, row);
+};
+
+const matchesMember = (
+  query: string,
+  name: string,
+  displayName: string | null
+) => {
+  const lowered = name.toLowerCase();
+  return (
+    lowered.startsWith(query) ||
+    lowered.includes(` ${query}`) ||
+    (displayName?.toLowerCase().startsWith(query) ?? false)
+  );
 };
 
 export const searchMembers = async (
   db: Db,
+  keys: ScopeKeys,
   workspaceId: ChatWorkspaceId,
   query: string,
   limit = MEMBER_SEARCH_LIMIT
 ) => {
-  const prefix = likePrefix(query.trim());
-  const rows = await db
-    .select()
+  const wanted = query.trim().toLowerCase();
+  const names = await db
+    .select({
+      workspaceId: chatMember.workspaceId,
+      externalId: chatMember.externalId,
+      name: chatMember.name,
+      displayName: chatMember.displayName,
+    })
     .from(chatMember)
     .where(
       and(
         eq(chatMember.workspaceId, workspaceId),
-        eq(chatMember.isDeleted, false),
-        or(
-          ilike(chatMember.name, prefix),
-          ilike(chatMember.name, `% ${prefix}`),
-          ilike(chatMember.displayName, prefix)
-        )
+        eq(chatMember.isDeleted, false)
       )
+    );
+  const matched = names
+    .map((row) => ({
+      externalId: row.externalId,
+      ...memberCells.openSome(keys, workspaceRowId(row), {
+        name: row.name,
+        displayName: row.displayName,
+      }),
+    }))
+    .filter((row) => matchesMember(wanted, row.name, row.displayName))
+    .toSorted(
+      (left, right) =>
+        left.name.localeCompare(right.name) ||
+        left.externalId.localeCompare(right.externalId)
     )
-    .orderBy(asc(chatMember.name), asc(chatMember.externalId))
-    .limit(limit);
-  return rows.map(memberFromRow);
+    .slice(0, limit)
+    .map((row) => row.externalId);
+  const members = await loadMembers(db, keys, workspaceId, matched);
+  const byId = new Map<string, Member>(
+    members.map((member) => [member.externalId, member])
+  );
+  return matched.flatMap((id) => {
+    const member = byId.get(id);
+    return member === undefined ? [] : [member];
+  });
 };
 
 export const visibleFile = async (
   db: Db,
+  keys: ScopeKeys,
   viewer: Viewer,
   fileId: ExternalId
 ) => {
@@ -98,5 +136,5 @@ export const visibleFile = async (
       )
     )
     .limit(1);
-  return row === undefined ? undefined : fileFromRow(row.file);
+  return row === undefined ? undefined : fileFromRow(keys, row.file);
 };
