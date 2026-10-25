@@ -1,0 +1,101 @@
+import {
+  DecryptCommand,
+  GenerateDataKeyCommand,
+  KMSClient,
+} from "@aws-sdk/client-kms";
+import { Config, Effect, Layer, Option, Redacted, Schedule } from "effect";
+import { KeyUnavailable } from "./errors";
+import { KeyProvider } from "./key-provider";
+import type { KeyScope } from "./scope";
+
+const KmsConfig = Config.all({
+  keyId: Config.string("DATA_KMS_KEY_ID"),
+  region: Config.string("AWS_REGION").pipe(Config.withDefault("us-east-2")),
+  endpoint: Config.option(Config.string("AWS_ENDPOINT_URL_KMS")),
+});
+
+const RETRY = Schedule.exponential("100 millis").pipe(
+  Schedule.jittered,
+  Schedule.intersect(Schedule.recurs(3))
+);
+
+const context = (scope: KeyScope) => ({ scope });
+
+const takePlaintext = (plaintext: Uint8Array | undefined) => {
+  if (plaintext === undefined) {
+    return Effect.fail(
+      new KeyUnavailable({ reason: "kms returned no plaintext", cause: null })
+    );
+  }
+  const copy = Buffer.from(plaintext);
+  plaintext.fill(0);
+  return Effect.succeed(Redacted.make(copy));
+};
+
+export const KmsKeyProviderLive = Layer.scoped(
+  KeyProvider,
+  Effect.gen(function* () {
+    const config = yield* KmsConfig;
+    const client = yield* Effect.acquireRelease(
+      Effect.sync(
+        () =>
+          new KMSClient({
+            region: config.region,
+            ...Option.match(config.endpoint, {
+              onNone: () => ({}),
+              onSome: (endpoint) => ({ endpoint }),
+            }),
+          })
+      ),
+      (created) => Effect.sync(() => created.destroy())
+    );
+    const send = <A>(reason: string, run: () => Promise<A>) =>
+      Effect.tryPromise({
+        try: run,
+        catch: (cause) => new KeyUnavailable({ reason, cause }),
+      }).pipe(Effect.retry(RETRY));
+
+    return KeyProvider.of({
+      generate: (scope) =>
+        Effect.gen(function* () {
+          const result = yield* send("kms generate data key failed", () =>
+            client.send(
+              new GenerateDataKeyCommand({
+                KeyId: config.keyId,
+                KeySpec: "AES_256",
+                EncryptionContext: context(scope),
+              })
+            )
+          );
+          if (result.CiphertextBlob === undefined) {
+            return yield* new KeyUnavailable({
+              reason: "kms returned no wrapped key",
+              cause: null,
+            });
+          }
+          return {
+            masterKeyId: result.KeyId ?? config.keyId,
+            plaintext: yield* takePlaintext(result.Plaintext),
+            wrapped: result.CiphertextBlob,
+          };
+        }).pipe(
+          Effect.withSpan("KmsKeyProvider.generate"),
+          Effect.annotateLogs({ scope })
+        ),
+      unwrap: (scope, masterKeyId, wrapped) =>
+        send("kms decrypt failed", () =>
+          client.send(
+            new DecryptCommand({
+              CiphertextBlob: wrapped,
+              KeyId: masterKeyId,
+              EncryptionContext: context(scope),
+            })
+          )
+        ).pipe(
+          Effect.flatMap((result) => takePlaintext(result.Plaintext)),
+          Effect.withSpan("KmsKeyProvider.unwrap"),
+          Effect.annotateLogs({ scope })
+        ),
+    });
+  })
+);

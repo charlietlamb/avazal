@@ -1,0 +1,41 @@
+{
+  "name": "@avazal/crypto",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./blind-index": "./src/blind-index.ts",
+    "./blind-sql": "./src/blind-sql.ts",
+    "./cipher": "./src/cipher.ts",
+    "./data-key-store": "./src/data-key-store.ts",
+    "./data-key-store-live": "./src/data-key-store-live.ts",
+    "./errors": "./src/errors.ts",
+    "./key-provider": "./src/key-provider.ts",
+    "./keyring": "./src/keyring.ts",
+    "./kms-key-provider": "./src/kms-key-provider.ts",
+    "./layers": "./src/layers.ts",
+    "./memory-key-provider": "./src/memory-key-provider.ts",
+    "./scope": "./src/scope.ts",
+    "./scope-keys": "./src/scope-keys.ts",
+    "./sealed-column": "./src/sealed-column.ts",
+    "./search-query": "./src/search-query.ts"
+  },
+  "scripts": {
+    "build": "tsc --project tsconfig.json --noEmit",
+    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'",
+    "bench": "bun bench/crypto.bench.ts"
+  },
+  "dependencies": {
+    "@avazal/db": "workspace:*",
+    "@aws-sdk/client-kms": "catalog:",
+    "drizzle-orm": "catalog:",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@avazal/testing": "workspace:*",
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

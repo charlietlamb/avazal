@@ -1,0 +1,144 @@
+import { describe, expect, test } from "bun:test";
+import { Duration, Effect, Layer, TestClock, TestContext } from "effect";
+import { DataKeyStore } from "../src/data-key-store";
+import { Keyring, KeyringLive, ROTATE_AFTER_SEALS } from "../src/keyring";
+import { MemoryDataKeyStoreLive } from "../src/memory-data-key-store";
+import { MemoryKeyProviderLive } from "../src/memory-key-provider";
+import { orgScope } from "../src/scope";
+import { sealBytes } from "../src/scope-keys";
+import { SEAL_BLOCK } from "../src/scope-loader";
+
+const Live = KeyringLive.pipe(
+  Layer.provideMerge(Layer.merge(MemoryDataKeyStoreLive, MemoryKeyProviderLive))
+);
+
+const run = <A, E>(effect: Effect.Effect<A, E, Keyring | DataKeyStore>) =>
+  Effect.runPromise(
+    effect.pipe(
+      Effect.provide(Live),
+      Effect.scoped,
+      Effect.provide(TestContext.TestContext)
+    )
+  );
+
+const SCOPE = orgScope("org_one");
+
+describe("keyring", () => {
+  test("concurrent callers share one load and one key", async () => {
+    const result = await run(
+      Effect.gen(function* () {
+        const keyring = yield* Keyring;
+        const all = yield* Effect.all(
+          Array.from({ length: 20 }, () => keyring.forScope(SCOPE)),
+          { concurrency: "unbounded" }
+        );
+        const rows = yield* (yield* DataKeyStore).scopeKeys(SCOPE);
+        return {
+          ids: new Set(all.map((keys) => keys.current.id)).size,
+          rows: rows.length,
+        };
+      })
+    );
+    expect(result).toEqual({ ids: 1, rows: 1 });
+  });
+
+  test("cached keys expire after 15 minutes and are wiped after a grace period", async () => {
+    const result = await run(
+      Effect.gen(function* () {
+        const keyring = yield* Keyring;
+        const first = yield* keyring.forScope(SCOPE);
+        const again = yield* keyring.forScope(SCOPE);
+        yield* TestClock.adjust(Duration.minutes(16));
+        const fresh = yield* keyring.forScope(SCOPE);
+        const liveDuringGrace = first.current.state.live;
+        yield* TestClock.adjust(Duration.minutes(3));
+        return {
+          cached: again === first,
+          reloaded: fresh !== first,
+          sameKey: fresh.current.id === first.current.id,
+          liveDuringGrace,
+          wipedAfterGrace: first.current.state.live,
+          freshLive: fresh.current.state.live,
+        };
+      })
+    );
+    expect(result).toEqual({
+      cached: true,
+      reloaded: true,
+      sameKey: true,
+      liveDuringGrace: true,
+      wipedAfterGrace: false,
+      freshLive: true,
+    });
+  });
+
+  test("a wiped key refuses to seal instead of sealing with zeros", async () => {
+    const error = await run(
+      Effect.gen(function* () {
+        const keyring = yield* Keyring;
+        const keys = yield* keyring.forScope(SCOPE);
+        yield* keyring.destroy(SCOPE);
+        return Effect.runSync(
+          Effect.flip(
+            Effect.try({
+              try: () => sealBytes(keys, "a", Buffer.from("x")),
+              catch: (cause) => cause,
+            })
+          )
+        );
+      })
+    );
+    expect(error).toMatchObject({ _tag: "SealError" });
+  });
+
+  test("seals are reserved in blocks and the key rotates past the nonce budget", async () => {
+    const result = await run(
+      Effect.gen(function* () {
+        const keyring = yield* Keyring;
+        const store = yield* DataKeyStore;
+        const keys = yield* keyring.forScope(SCOPE);
+        const startBudget = keys.budget.remaining;
+        keys.budget.remaining = 10;
+        const toppedUp = yield* keyring.forScope(SCOPE);
+        const toppedUpBudget = toppedUp.budget.remaining;
+        const [row] = yield* store.scopeKeys(SCOPE);
+        yield* store.reserveSeals(keys.current.id, ROTATE_AFTER_SEALS);
+        toppedUp.budget.remaining = 0;
+        const rotated = yield* keyring.forScope(SCOPE);
+        const rows = yield* store.scopeKeys(SCOPE);
+        return {
+          startBudget,
+          toppedUp: toppedUpBudget,
+          reserved: row?.sealsReserved,
+          rotated: rotated.current.id !== keys.current.id,
+          versions: rows.map((each) => [each.version, each.retiredAt !== null]),
+        };
+      })
+    );
+    expect(result).toEqual({
+      startBudget: SEAL_BLOCK,
+      toppedUp: SEAL_BLOCK,
+      reserved: 2 * SEAL_BLOCK - 10,
+      rotated: true,
+      versions: [
+        [1, true],
+        [2, false],
+      ],
+    });
+  });
+
+  test("keyById opens retired keys and reports destroyed ones", async () => {
+    const result = await run(
+      Effect.gen(function* () {
+        const keyring = yield* Keyring;
+        const first = yield* keyring.forScope(SCOPE);
+        yield* keyring.rotate(SCOPE);
+        const retired = yield* keyring.keyById(first.current.id);
+        yield* keyring.destroyKey(first.current.id);
+        const error = yield* Effect.flip(keyring.keyById(first.current.id));
+        return { retired: retired.id === first.current.id, error: error._tag };
+      })
+    );
+    expect(result).toEqual({ retired: true, error: "KeyDestroyed" });
+  });
+});

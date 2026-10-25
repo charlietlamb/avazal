@@ -31,6 +31,7 @@ services:
     volumes:
       - ./docker/localstack/create-queues.sh:/etc/localstack/init/ready.d/create-queues.sh:ro
       - ./docker/localstack/create-buckets.sh:/etc/localstack/init/ready.d/create-buckets.sh:ro
+      - ./docker/localstack/create-keys.sh:/etc/localstack/init/ready.d/create-keys.sh:ro
     healthcheck:
       test: ["CMD-SHELL", "curl -sf localhost:4566/_localstack/init/ready | grep -q '\"completed\": true'"]
       interval: 5s

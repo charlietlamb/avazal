@@ -194,3 +194,36 @@ Each phase ends green: `bunx ultracite check`, `bun run typecheck`, `bun run kni
 - **Common-word queries match many rows.** Candidates are capped at 200, newest first. Same behaviour as Slack.
 - **Opening rows on every read costs CPU.** About 1 to 5 µs per value with AES-GCM; benchmarked in phase 1, with batching in repositories.
 - **Breaking reset of local data.** Accepted; nothing is in production.
+
+## Build log
+
+### Phase 1. Crypto core
+
+Built `packages/crypto` and the `data_keys` table (migration `0041_data_keys`).
+
+- `KeyProvider` with `KmsKeyProviderLive` (`GenerateDataKey` and `Decrypt` with encryption context `{scope}`, config `DATA_KMS_KEY_ID`, `AWS_ENDPOINT_URL_KMS`) and `MemoryKeyProviderLive`.
+- `DataKeyStore` over Postgres and in memory. `Keyring` caches one `ScopeKeys` per scope for 15 minutes. It holds the current key plus every retired key that is not destroyed, so repositories open and query synchronously once the scope is loaded. Concurrent loads share one fetch, and two processes racing to create a scope end with one key (partial unique index on the current key).
+- `Cipher` (`seal(scope, aad, bytes)`, `open(aad, sealed)`), `sealedText`, `sealedJson(schema)`, `nullable`, and `sealedRow(table, codecs)`, which seals a group of columns with associated data `table:db_column:rowId` taken from the Drizzle table.
+- `BlindIndex`: `normalise`, `indexTerms`, `queryHashes`, `lookupHash`, `lookupCandidates`, `parseSearchQuery`, `matchesQuery`, plus Drizzle helpers `termsMatch`, `lookupMatch` and `sealedWith`.
+- LocalStack KMS key `alias/avazal-data`, created by `docker/localstack/create-keys.sh` (mounted as a LocalStack init hook).
+
+Deviations and additions, with reasons:
+
+- **One migration per phase, not one breaking migration.** Every phase must pass typecheck, and a schema change to sealed `bytea` breaks every repository that reads it. Each area's migration therefore lands with the code that reads it. Local databases are still reset once, after phase 5.
+- **Search terms and lookups carry their key id.** Every `search_terms` array includes a per-key marker hash, so a query for key K only matches rows hashed with K, and the rotation job finds old rows through the GIN index. Lookup values are `key id (16) | HMAC (16)`, so they are 32 bytes, and queries match any live key with `IN`.
+- **Cross-process nonce budget.** `data_keys.seals_reserved` is incremented in blocks of 2^16 with one `UPDATE … RETURNING`. A process seals only inside its reservation and the key rotates once the shared total passes 2^30. An in-memory counter alone would let several processes overshoot together.
+- **Key wiping fails closed.** Evicted keys stay usable for a 2-minute grace period and are then zeroed. A zeroed key throws `SealError` or `OpenError` rather than encrypting with a zero key. Destroying a scope wipes its cached keys at once.
+- **Normalisation differs from Postgres on compound tokens.** Postgres `simple` keeps emails, URLs, hosts, decimals and hyphenated words as extra compound lexemes and keeps diacritics and full-width forms. The blind index splits all of them into parts and folds diacritics and width, so "acme" finds `maya@acme.com`. `tests/normalise.integration.test.ts` asserts word-for-word equality with `to_tsvector('simple')` on a 400-text prose corpus and pins each documented difference.
+- **Least privilege is narrower than phase 7 says.** The server never calls `Encrypt`, so its IAM policy grants only `GenerateDataKey` and `Decrypt`.
+
+Benchmark (`bun --cwd packages/crypto bench`, Apple silicon, in-memory key):
+
+| Operation | µs per op |
+|---|---|
+| seal, 180-character message | 1.36 |
+| open, 180-character message | 1.23 |
+| seal, 8 KiB | 5.62 |
+| index terms for one message (104 HMACs) | 73.7 |
+| query hashes | 3.5 |
+
+Tests: round trips, moved and tampered values, another scope's key, destroyed keys, rotation, 1M unique nonces, cache expiry and wiping with `TestClock`, budget top-up and rotation at the threshold, concurrent creation in Postgres, LocalStack KMS wrap and unwrap with the wrong encryption context rejected, normalisation against Postgres, prefix terms and query parsing.
