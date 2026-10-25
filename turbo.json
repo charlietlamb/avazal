@@ -16,6 +16,12 @@
       "persistent": true,
       "passThroughEnv": ["*"]
     },
+    "@avazal/web#dev:desktop": {
+      "cache": false,
+      "persistent": true,
+      "passThroughEnv": ["*"],
+      "with": ["@avazal/web#dev"]
+    },
     "db:generate": {
       "cache": false
     },
