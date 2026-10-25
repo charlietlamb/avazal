@@ -6,6 +6,7 @@ import {
   chatDelivery,
   chatEvent,
   chatMessage,
+  chatSyncState,
   chatWorkspace,
 } from "@avazal/db/schema";
 import { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat-ids";
@@ -17,7 +18,9 @@ import {
   gt,
   inArray,
   isNotNull,
+  isNull,
   lt,
+  notExists,
   sql,
 } from "drizzle-orm";
 import { Clock, Context, Duration, Effect, Layer, Schema } from "effect";
@@ -28,6 +31,7 @@ const DELIVERIES_KEPT = Duration.hours(25);
 const ACTIVE_WITHIN = Duration.days(1);
 const RECONCILE_LIMIT = 100;
 const CONNECTING_STALE_AFTER = Duration.minutes(2);
+const BACKFILL_STALE_AFTER = Duration.minutes(5);
 
 const toWorkspaceId = Schema.decodeUnknownSync(ChatWorkspaceId);
 const toConversationId = Schema.decodeUnknownSync(ConversationId);
@@ -122,6 +126,57 @@ export const SweepLive = Layer.effect(
           )
       );
 
+    const stalledBackfills = (now: number) =>
+      Effect.promise(() =>
+        db
+          .select({ id: chatWorkspace.id })
+          .from(chatWorkspace)
+          .where(
+            and(
+              eq(chatWorkspace.status, "live"),
+              inArray(chatWorkspace.provider, [...registered]),
+              exists(
+                db
+                  .select({ one: sql`1` })
+                  .from(chatConversation)
+                  .leftJoin(
+                    chatSyncState,
+                    and(
+                      eq(
+                        chatSyncState.workspaceId,
+                        chatConversation.workspaceId
+                      ),
+                      eq(
+                        chatSyncState.resource,
+                        sql`'conversation:' || ${chatConversation.id}`
+                      )
+                    )
+                  )
+                  .where(
+                    and(
+                      eq(chatConversation.workspaceId, chatWorkspace.id),
+                      isNull(chatSyncState.backfillCompletedAt)
+                    )
+                  )
+              ),
+              notExists(
+                db
+                  .select({ one: sql`1` })
+                  .from(chatSyncState)
+                  .where(
+                    and(
+                      eq(chatSyncState.workspaceId, chatWorkspace.id),
+                      gt(
+                        chatSyncState.backfillProgressAt,
+                        before(now, BACKFILL_STALE_AFTER)
+                      )
+                    )
+                  )
+              )
+            )
+          )
+      );
+
     const enqueueAll = (batch: readonly ChatJob[]) =>
       Effect.forEach(
         batch,
@@ -135,7 +190,14 @@ export const SweepLive = Layer.effect(
         const pruned = yield* prune(now);
         const conversations = yield* active(now);
         const connecting = yield* stuckConnecting(now);
+        const stalled = yield* stalledBackfills(now);
         yield* enqueueAll([
+          ...stalled.map(
+            (row): ChatJob => ({
+              _tag: "ChatBackfill",
+              workspaceId: toWorkspaceId(row.id),
+            })
+          ),
           ...connecting.map(
             (row): ChatJob => ({
               _tag: "ChatWorkspaceSync",
@@ -155,6 +217,7 @@ export const SweepLive = Layer.effect(
             ...pruned,
             reconciles: conversations.length,
             resumed: connecting.length,
+            backfills: stalled.length,
           })
         );
       }).pipe(Effect.withSpan("Sweep.sweep"));

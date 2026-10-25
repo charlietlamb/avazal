@@ -6,6 +6,7 @@ import {
   chatMember,
   chatMembership,
   chatMessage,
+  chatSyncState,
   chatWorkspace,
 } from "@avazal/db/schema";
 import { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat-ids";
@@ -282,7 +283,7 @@ it.live(harness(true), 60_000)("chat sync against slack-fake", (it) => {
   );
 
   it.effect(
-    "sweep resumes a stuck connect and skips providers it has no adapter for",
+    "sweep resumes stuck connects and stalled backfills, skipping providers without an adapter",
     () =>
       Effect.gen(function* () {
         const db = yield* Database;
@@ -315,6 +316,23 @@ it.live(harness(true), 60_000)("chat sync against slack-fake", (it) => {
 
         expect(yield* sweptFor(stuckId)).toEqual(["ChatWorkspaceSync"]);
         expect(yield* sweptFor(workspaceId)).toEqual([
+          "ChatReconcile",
+          "ChatReconcile",
+          "ChatReconcile",
+        ]);
+        yield* Effect.promise(() =>
+          db
+            .update(chatSyncState)
+            .set({
+              backfillCompletedAt: null,
+              backfillProgressAt: new Date(
+                now - Duration.toMillis("10 minutes")
+              ),
+            })
+            .where(eq(chatSyncState.workspaceId, workspaceId))
+        );
+        expect(yield* sweptFor(workspaceId)).toEqual([
+          "ChatBackfill",
           "ChatReconcile",
           "ChatReconcile",
           "ChatReconcile",
