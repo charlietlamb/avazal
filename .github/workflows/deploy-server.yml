@@ -9,6 +9,7 @@ on:
       - "package.json"
       - "bun.lock"
       - ".dockerignore"
+      - "infra/deploy-server.sh"
       - ".github/workflows/deploy-server.yml"
   workflow_dispatch:
 
@@ -16,76 +17,29 @@ concurrency:
   group: deploy-server
   cancel-in-progress: false
 
-env:
-  AWS_REGION: us-east-2
-  ECR_REPO: avazal-server
-  ECS_CLUSTER: avazal
-  ECS_SERVICE: avazal-server
-
 jobs:
   deploy:
-    if: github.event_name == 'workflow_dispatch' || vars.ECS_ENABLED == 'true'
-    runs-on: ubuntu-24.04-arm
+    if: github.event_name == 'workflow_dispatch' || vars.SERVER_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@v4
 
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.14
+
+      - run: bun install --frozen-lockfile
+
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws-region: ${{ env.AWS_REGION }}
+          aws-region: us-east-2
 
-      - id: ecr
-        uses: aws-actions/amazon-ecr-login@v2
-
-      - name: Build and push
-        env:
-          IMAGE: ${{ steps.ecr.outputs.registry }}/avazal-server:${{ github.sha }}
-        run: |
-          docker build --platform linux/arm64 \
-            --build-arg BUILD_REVISION="${{ github.sha }}" \
-            -f apps/server/Dockerfile \
-            -t "$IMAGE" .
-          docker push "$IMAGE"
-
-      - name: Register a task definition for this commit
-        id: task
-        env:
-          IMAGE: ${{ steps.ecr.outputs.registry }}/avazal-server:${{ github.sha }}
-        run: |
-          aws ecs describe-task-definition --task-definition "$ECS_SERVICE" \
-            --query taskDefinition --output json \
-            | jq --arg image "$IMAGE" '
-                .containerDefinitions[0].image = $image
-                | del(.taskDefinitionArn, .revision, .status, .requiresAttributes,
-                      .compatibilities, .registeredAt, .registeredBy)' > task-definition.json
-          ARN="$(aws ecs register-task-definition --cli-input-json file://task-definition.json \
-            --query taskDefinition.taskDefinitionArn --output text)"
-          echo "arn=$ARN" >> "$GITHUB_OUTPUT"
-
-      - name: Deploy
-        run: |
-          aws ecs update-service --cluster "$ECS_CLUSTER" --service "$ECS_SERVICE" \
-            --task-definition "${{ steps.task.outputs.arn }}" >/dev/null
-          aws ecs wait services-stable --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE"
-          read -r RUNNING ROLLOUT < <(aws ecs describe-services --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE" \
-            --query "services[0].deployments[?status=='PRIMARY'] | [0].[taskDefinition, rolloutState]" --output text)
-          if [ "$RUNNING" != "${{ steps.task.outputs.arn }}" ] || [ "$ROLLOUT" != "COMPLETED" ]; then
-            echo "primary deployment is $RUNNING ($ROLLOUT), expected ${{ steps.task.outputs.arn }}; ECS rolled back" >&2
-            exit 1
-          fi
-
-      - name: Check health behind the load balancer
+      - name: Build, migrate, roll App Runner and check health
         env:
           API_URL: ${{ vars.AVAZAL_API_URL || 'https://api.avazal.com' }}
-        run: |
-          for _ in $(seq 1 20); do
-            if curl --fail --silent --show-error --max-time 10 "$API_URL/healthz" \
-              | jq --exit-status '.ok == true' >/dev/null; then
-              exit 0
-            fi
-            sleep 15
-          done
-          exit 1
+        run: bash infra/deploy-server.sh

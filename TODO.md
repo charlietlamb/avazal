@@ -57,4 +57,4 @@ Deferred from `docs/plans/ai-drafting.md`, roughly in priority order. Product sp
 
 ## Infra
 
-- [ ] Stand up the ECS service, ALB, and SQS queues with `infra/server.sh`, add `TYPESAFE_API_KEY` and `ANTHROPIC_API_KEY` to Secrets Manager and `AI_QUEUE_URL` to the task definition, set the repo variable `ECS_ENABLED`, then move api.avazal.com off App Runner.
+- [ ] Turn on automatic server deploys: fix GitHub Actions billing, then set the repository variable `SERVER_DEPLOY_ENABLED=true` (see `docs/runbooks/deploy-server.md`).
