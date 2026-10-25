@@ -21,7 +21,8 @@
     "./errors": "./src/domain/errors.ts",
     "./jobs": "./src/domain/jobs.ts",
     "./rate-budgets": "./src/repositories/rate-budgets.ts",
-    "./search-plan": "./src/domain/search-plan.ts"
+    "./search-plan": "./src/domain/search-plan.ts",
+    "./chat-surface-reads": "./src/repositories/surfaces.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",
