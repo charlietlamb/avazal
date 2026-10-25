@@ -1,11 +1,14 @@
 import { type ChatChange, conversationRefs } from "@avazal/chat/changes";
+import { ChatAccounts } from "@avazal/chat/chat-accounts";
 import { ChatDeletion } from "@avazal/chat/chat-deletion";
 import type {
+  ChangePage,
   ChatFollowUp,
   ChatProviderShape,
+  ChatSession,
   IngestRequest,
 } from "@avazal/chat/chat-provider";
-import type { InvalidSignature } from "@avazal/chat/errors";
+import type { ChatProviderError, InvalidSignature } from "@avazal/chat/errors";
 import type { Transient } from "@avazal/google-sync/errors";
 import {
   type ChatProviderId,
@@ -18,6 +21,7 @@ import { ChatJobs } from "./chat-jobs";
 import { MemberResolve } from "./member-resolve";
 import { ProviderAccess, type SyncError } from "./provider-access";
 import { type SyncAccount, SyncStore, type SyncWorkspace } from "./sync-store";
+import { describeWorkspace } from "./workspace-describe";
 
 export interface Received {
   readonly challenge: Option.Option<string>;
@@ -67,6 +71,7 @@ export const ChatIngestLive = Layer.effect(
     const jobs = yield* ChatJobs;
     const members = yield* MemberResolve;
     const deletion = yield* ChatDeletion;
+    const chatAccounts = yield* ChatAccounts;
     const payloads = yield* ingestPayloads;
 
     const receive = (
@@ -213,6 +218,32 @@ export const ChatIngestLive = Layer.effect(
         );
     };
 
+    const firstSeeing = (
+      workspace: SyncWorkspace,
+      accounts: readonly SyncAccount[],
+      fetch: (
+        session: ChatSession
+      ) => Effect.Effect<ChangePage, ChatProviderError>
+    ): Effect.Effect<void, SyncError> => {
+      const [account, ...rest] = accounts;
+      if (account === undefined) {
+        return Effect.void;
+      }
+      return access.asAccount(workspace, account.id, fetch).pipe(
+        Effect.flatMap(
+          Option.match({
+            onNone: () => firstSeeing(workspace, rest, fetch),
+            onSome: (page) =>
+              Effect.zipRight(
+                access.apply(workspace.id, page.changes),
+                members.afterApply(workspace.id, page.changes)
+              ),
+          })
+        ),
+        Effect.catchTag("Transient", () => firstSeeing(workspace, rest, fetch))
+      );
+    };
+
     const followUp = (
       workspace: SyncWorkspace,
       accounts: readonly SyncAccount[],
@@ -240,8 +271,36 @@ export const ChatIngestLive = Layer.effect(
           );
         case "Uninstalled":
           return Effect.asVoid(deletion.deleteWorkspace(workspace.id));
+        case "FetchFile":
+          return firstSeeing(workspace, accounts, (session) =>
+            session.fileInfo(next.fileId)
+          );
+        case "FetchUsergroups":
+          return firstSeeing(workspace, accounts, (session) =>
+            session.listUsergroups()
+          );
+        case "RefreshTeam":
+          return Effect.forEach(
+            accounts.slice(0, 1),
+            (account) =>
+              describeWorkspace(access, chatAccounts, workspace, account.id),
+            { discard: true }
+          );
+        case "ReconcileConversation":
+          return Effect.flatMap(
+            store.conversationIdOf(workspace.id, next.conversationId),
+            Option.match({
+              onNone: () => Effect.void,
+              onSome: (conversationId) =>
+                jobs.enqueue({
+                  _tag: "ChatReconcile",
+                  workspaceId: workspace.id,
+                  conversationId,
+                }),
+            })
+          );
         default:
-          return Effect.void;
+          return next satisfies never;
       }
     };
 

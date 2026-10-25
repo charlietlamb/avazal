@@ -128,6 +128,7 @@ export const makeChatSandboxProvider = Effect.gen(function* () {
       listEmoji: () => Effect.succeed(empty),
       listUsergroups: () => Effect.succeed(empty),
       presence: () => Effect.succeed(empty),
+      fileInfo: () => Effect.succeed(empty),
       fileStream: () => unavailable,
       markRead: () => Effect.void,
       react: () => Effect.void,

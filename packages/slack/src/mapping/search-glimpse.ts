@@ -1,10 +1,14 @@
 import type { ChatChange } from "@avazal/chat/changes";
-import type { RecentMatch, RecentRequest } from "@avazal/chat/chat-provider";
+import type {
+  MessageCursor,
+  RecentMatch,
+  RecentRequest,
+} from "@avazal/chat/chat-provider";
 import { Option, Schema } from "effect";
 import { SlackMessage } from "../schemas/message";
 import { messageChanges } from "./from-history";
 import { toId } from "./ids";
-import { isTs, tsToDate } from "./ts";
+import { compareTs, isTs, tsToDate } from "./ts";
 
 const DAY = 86_400_000;
 
@@ -17,7 +21,7 @@ export const recentQuery = (request: RecentRequest): string =>
     ...request.excluding.map((id) => `-in:<#${id}>`),
     ...(request.before === null
       ? []
-      : [`before:${isoDay(new Date(request.before.getTime() + DAY))}`]),
+      : [`before:${isoDay(new Date(request.before.at.getTime() + DAY))}`]),
   ].join(" ");
 
 const SearchHit = Schema.Struct({
@@ -93,6 +97,6 @@ export const searchGlimpse = (raw: unknown): Glimpse | null => {
 };
 
 export const olderThan =
-  (before: Date | null) =>
+  (before: MessageCursor | null) =>
   (glimpse: Glimpse): boolean =>
-    before === null || glimpse.match.sentAt <= before;
+    before === null || compareTs(glimpse.match.messageId, before.messageId) < 0;

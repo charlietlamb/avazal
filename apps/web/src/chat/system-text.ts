@@ -40,7 +40,9 @@ export const systemSubject = (
     case "topic":
     case "purpose":
     case "pinned":
+    case "unpinned":
     case "archived":
+    case "unarchived":
     case "converted":
     case "posting":
       return author._tag === "Member" ? author.memberId : null;
@@ -75,8 +77,12 @@ export const systemText = (
       return `${author} pinned a message`;
     case "huddle":
       return huddleText(event, members);
+    case "unpinned":
+      return `${author} unpinned a message`;
     case "archived":
       return `${author} archived the channel`;
+    case "unarchived":
+      return `${author} unarchived the channel`;
     case "converted":
       return `${author} made the channel ${event.to}`;
     case "posting":

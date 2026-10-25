@@ -67,6 +67,7 @@ const ChatSyncHandlerLive = Layer.effect(
         ChatRefreshReads: ({ accountId, conversationIds }) =>
           reconcile.refreshReads(accountId, conversationIds),
         ChatPollPresence: ({ workspaceId }) => presence.poll(workspaceId),
+        ChatSyncRosters: ({ workspaceId }) => workspaces.rosters(workspaceId),
         ChatResolveMembers: ({ workspaceId, memberIds }) =>
           members.resolve(workspaceId, memberIds),
         ChatDelete: ({ target }) =>

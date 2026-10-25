@@ -35,7 +35,10 @@ describe("recentQuery", () => {
       recentQuery({
         within: [x("C0A"), x("D0B")],
         excluding: [x("C0C")],
-        before: new Date("2026-10-20T15:00:00Z"),
+        before: {
+          at: new Date("2026-10-20T15:00:00Z"),
+          messageId: x("1792508400.000100"),
+        },
         count: 100,
         page: 1,
       }),
@@ -80,13 +83,15 @@ describe("searchGlimpse on a captured wildcard search", () => {
     ]).toEqual([[x("F0CBRUMHULB")], null]);
   });
 
-  test("a before bound keeps only matches at or before it", () => {
-    const before = new Date(1_792_905_500_000);
-    const kept = glimpses.filter(olderThan(before));
-    expect(
-      kept.every((glimpse) => glimpse.match.sentAt <= before) &&
-        kept.length > 0 &&
-        kept.length < glimpses.length
-    ).toBe(true);
+  test("a before cursor keeps only strictly older messages, by microsecond", () => {
+    const at = new Date(1_792_905_488_423);
+    const kept = glimpses.filter(
+      olderThan({ at, messageId: x("1792905488.423259") })
+    );
+    expect([
+      kept.some((glimpse) => glimpse.match.messageId === "1792905488.423259"),
+      kept.every((glimpse) => glimpse.match.sentAt <= at),
+      kept.length > 0 && kept.length < glimpses.length,
+    ]).toEqual([false, true, true]);
   });
 });

@@ -14,6 +14,7 @@ import {
 } from "./apply-context";
 import {
   removeConversation,
+  setConversationMember,
   setConversationMembers,
   setMembership,
   setReadCursor,
@@ -60,6 +61,7 @@ const handlers: { readonly [Tag in ChatChange["_tag"]]: Handler<Tag> } = {
   ConversationUpserted: upsertConversation,
   ConversationRemoved: removeConversation,
   ConversationMembersSet: setConversationMembers,
+  ConversationMemberSet: setConversationMember,
   MembershipSet: setMembership,
   ReadCursorSet: setReadCursor,
   ThreadStateSet: setThreadState,

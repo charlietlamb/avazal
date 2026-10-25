@@ -154,6 +154,8 @@ export const SystemEvent = Schema.Union(
     memberIds: Schema.Array(ExternalId),
   }),
   Schema.TaggedStruct("archived", {}),
+  Schema.TaggedStruct("unarchived", {}),
+  Schema.TaggedStruct("unpinned", {}),
   Schema.TaggedStruct("converted", {
     to: Schema.Literal("private", "public"),
   }),

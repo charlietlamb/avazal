@@ -80,6 +80,15 @@ export const ConversationMembersSet = Schema.TaggedStruct(
   { conversationId: ExternalId, memberIds: Schema.Array(ExternalId) }
 );
 
+export const ConversationMemberSet = Schema.TaggedStruct(
+  "ConversationMemberSet",
+  {
+    conversationId: ExternalId,
+    memberId: ExternalId,
+    present: Schema.Boolean,
+  }
+);
+
 export const MembershipSet = Schema.TaggedStruct("MembershipSet", {
   conversationId: ExternalId,
   memberId: ExternalId,
@@ -161,6 +170,7 @@ export const ChatChange = Schema.Union(
   ConversationUpserted,
   ConversationRemoved,
   ConversationMembersSet,
+  ConversationMemberSet,
   MembershipSet,
   ReadCursorSet,
   ThreadStateSet,

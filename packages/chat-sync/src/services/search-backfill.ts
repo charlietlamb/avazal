@@ -1,4 +1,8 @@
-import type { ChatSession, RecentPage } from "@avazal/chat/chat-provider";
+import type {
+  ChatSession,
+  MessageCursor,
+  RecentPage,
+} from "@avazal/chat/chat-provider";
 import type { ChatProviderError } from "@avazal/chat/errors";
 import type {
   ChatWorkspaceId,
@@ -160,7 +164,7 @@ export const SearchBackfillLive = Layer.effect(
       workspace: SyncWorkspace,
       session: ChatSession,
       conversationId: ExternalId,
-      before: Date | null
+      before: MessageCursor | null
     ) =>
       Effect.iterate(FIRST_WINDOW, {
         while: (state: WindowState) => !state.done,

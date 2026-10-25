@@ -4,6 +4,7 @@ import {
   type DndStatus,
   EmojiChangedEvent,
   FileDeletedEvent,
+  FileRefEvent,
   HuddleEvent,
   TokensRevokedEvent,
   UserEvent,
@@ -28,6 +29,10 @@ const fileDeleted = decoded(FileDeletedEvent, (event) =>
       deletedAt: tsToDate(event.event_ts),
     },
   ])
+);
+
+const fileRefetch = decoded(FileRefEvent, (event) =>
+  followUpsOnly([{ _tag: "FetchFile", fileId: event.file_id }])
 );
 
 const memberChanged = decoded(UserEvent, (event) =>
@@ -111,11 +116,30 @@ const tokensRevoked = decoded(TokensRevokedEvent, (event) =>
   followUpsOnly([{ _tag: "RevokeMembers", memberIds: event.tokens.oauth }])
 );
 
+const usergroupsChanged: EventHandler = () =>
+  followUpsOnly([{ _tag: "FetchUsergroups" }]);
+
+const teamChanged: EventHandler = () =>
+  followUpsOnly([{ _tag: "RefreshTeam" }]);
+
 export const WORKSPACE_EVENTS: Readonly<Record<string, EventHandler>> = {
+  file_shared: fileRefetch,
+  file_change: fileRefetch,
+  file_public: fileRefetch,
+  file_created: fileRefetch,
+  file_unshared: fileRefetch,
   file_deleted: fileDeleted,
   user_change: memberChanged,
   team_join: memberChanged,
   user_status_changed: memberChanged,
+  user_profile_changed: memberChanged,
+  subteam_created: usergroupsChanged,
+  subteam_updated: usergroupsChanged,
+  subteam_members_changed: usergroupsChanged,
+  subteam_self_added: usergroupsChanged,
+  subteam_self_removed: usergroupsChanged,
+  team_rename: teamChanged,
+  team_domain_change: teamChanged,
   user_huddle_changed: huddleChanged,
   dnd_updated: dndChanged,
   dnd_updated_user: dndChanged,

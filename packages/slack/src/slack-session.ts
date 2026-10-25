@@ -16,6 +16,7 @@ import {
 } from "effect";
 import { conversationChanges } from "./mapping/conversation";
 import { emojiChanges } from "./mapping/emoji";
+import { fileUpserted } from "./mapping/files";
 import { historyChanges } from "./mapping/from-history";
 import {
   formerMemberChanges,
@@ -322,6 +323,18 @@ export const makeSession = (
           )
         );
         return page(changes, Option.none());
+      }),
+    fileInfo: (fileId) =>
+      Effect.gen(function* () {
+        const { result } = yield* read(
+          "files.info",
+          { file: fileId },
+          FileInfo
+        );
+        return page(
+          [fileUpserted(fileId, result.file, yield* now)],
+          Option.none()
+        );
       }),
     fileStream: (fileId, variant) =>
       Effect.gen(function* () {

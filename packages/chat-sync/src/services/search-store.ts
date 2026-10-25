@@ -1,3 +1,4 @@
+import type { MessageCursor } from "@avazal/chat/chat-provider";
 import { Database } from "@avazal/db/client";
 import {
   chatConversation,
@@ -10,7 +11,7 @@ import {
   type ConversationId,
   ExternalId,
 } from "@avazal/schema/chat-ids";
-import { and, eq, isNotNull, isNull, like, min, sql } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull, like, sql } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Option } from "effect";
 import type { SyncWorkspace } from "./sync-store";
 
@@ -34,7 +35,7 @@ export interface SearchStoreShape {
   ) => Effect.Effect<void>;
   readonly oldestStored: (
     conversationId: ConversationId
-  ) => Effect.Effect<Option.Option<Date>>;
+  ) => Effect.Effect<Option.Option<MessageCursor>>;
   readonly progress: (
     workspaceId: ChatWorkspaceId,
     conversationId: ConversationId
@@ -179,7 +180,7 @@ export const SearchStoreLive = Layer.effect(
     const oldestStored = (conversationId: ConversationId) =>
       Effect.promise(() =>
         db
-          .select({ oldest: min(chatMessage.sentAt) })
+          .select({ at: chatMessage.sentAt, messageId: chatMessage.externalId })
           .from(chatMessage)
           .where(
             and(
@@ -187,7 +188,19 @@ export const SearchStoreLive = Layer.effect(
               isNull(chatMessage.deletedAt)
             )
           )
-      ).pipe(Effect.map(([row]) => Option.fromNullable(row?.oldest)));
+          .orderBy(asc(chatMessage.sentAt), asc(chatMessage.externalId))
+          .limit(1)
+      ).pipe(
+        Effect.map(([row]) =>
+          Option.map(
+            Option.fromNullable(row),
+            (found): MessageCursor => ({
+              at: found.at,
+              messageId: ExternalId.make(found.messageId),
+            })
+          )
+        )
+      );
 
     return SearchStore.of({
       isAccountSeeded,

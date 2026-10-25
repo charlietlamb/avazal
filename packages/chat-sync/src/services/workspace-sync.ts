@@ -7,10 +7,14 @@ import { ChatJobs } from "./chat-jobs";
 import { DirectorySync } from "./directory-sync";
 import { ProviderAccess, type SyncError } from "./provider-access";
 import { type SyncAccount, SyncStore, type SyncWorkspace } from "./sync-store";
+import { describeWorkspace } from "./workspace-describe";
 
 const READ_REFRESH_CHUNK = 50;
 
 export interface WorkspaceSyncShape {
+  readonly rosters: (
+    workspaceId: ChatWorkspaceId
+  ) => Effect.Effect<void, SyncError>;
   readonly sync: (
     workspaceId: ChatWorkspaceId
   ) => Effect.Effect<void, SyncError>;
@@ -51,43 +55,7 @@ export const WorkspaceSyncLive = Layer.effect(
     const directory = yield* DirectorySync;
 
     const describe = (workspace: SyncWorkspace, account: SyncAccount) =>
-      access
-        .asAccount(workspace, account.id, (_session, provider, token) =>
-          provider.describeWorkspace(token)
-        )
-        .pipe(
-          Effect.flatMap(
-            Option.match({
-              onNone: () => Effect.void,
-              onSome: (description) =>
-                Effect.zipRight(
-                  accounts.upsertWorkspace({
-                    organizationId: workspace.organizationId,
-                    provider: workspace.provider,
-                    externalId: description.externalId,
-                    name: description.name,
-                    domain: description.domain,
-                    iconUrl: description.iconUrl,
-                    ownAppId: description.ownAppId,
-                    plan: null,
-                    status: "live",
-                  }),
-                  access.apply(workspace.id, [
-                    {
-                      _tag: "OrgUpserted",
-                      org: {
-                        externalId: description.externalId,
-                        name: description.name,
-                        domain: description.domain,
-                        iconUrl: description.iconUrl,
-                        isHome: true,
-                      },
-                    },
-                  ])
-                ),
-            })
-          )
-        );
+      describeWorkspace(access, accounts, workspace, account.id);
 
     const syncAccount = (
       workspace: SyncWorkspace,
@@ -147,14 +115,34 @@ export const WorkspaceSyncLive = Layer.effect(
             ),
           { discard: true }
         );
-        yield* jobs
-          .enqueue({ _tag: "ChatBackfill", workspaceId })
-          .pipe(Effect.ignoreLogged);
+        yield* Effect.forEach(
+          [
+            { _tag: "ChatBackfill", workspaceId },
+            { _tag: "ChatSyncRosters", workspaceId },
+          ] as const,
+          (job) => jobs.enqueue(job).pipe(Effect.ignoreLogged),
+          { discard: true }
+        );
       }).pipe(
         Effect.withSpan("WorkspaceSync.sync"),
         Effect.annotateLogs({ workspaceId })
       );
 
-    return WorkspaceSync.of({ sync });
+    const rosters = (workspaceId: ChatWorkspaceId) =>
+      Effect.gen(function* () {
+        const workspace = yield* store.workspace(workspaceId);
+        if (Option.isNone(workspace)) {
+          return;
+        }
+        yield* directory.rosters(
+          workspace.value,
+          yield* store.activeAccounts(workspaceId)
+        );
+      }).pipe(
+        Effect.withSpan("WorkspaceSync.rosters"),
+        Effect.annotateLogs({ workspaceId })
+      );
+
+    return WorkspaceSync.of({ rosters, sync });
   })
 );

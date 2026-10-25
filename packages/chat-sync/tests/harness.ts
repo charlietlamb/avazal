@@ -130,6 +130,11 @@ export const runQueue = <R = never>(
           group.readyAt = now + Duration.toMillis(outcome.left.retryAfter);
           return;
         }
+        if (outcome._tag === "Left") {
+          yield* Effect.logWarning("queued job failed").pipe(
+            Effect.annotateLogs({ job: job._tag, error: outcome.left._tag })
+          );
+        }
         group.jobs.shift();
       });
     while (true) {

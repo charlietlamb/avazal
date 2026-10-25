@@ -11,6 +11,21 @@ export const tsToDate = (ts: string): Date => {
   return new Date(Number(match[1]) * 1000 + Number(millis));
 };
 
+const tsParts = (ts: string): readonly [number, number] => {
+  const match = TS.exec(ts);
+  return match === null
+    ? [Number.NaN, Number.NaN]
+    : [Number(match[1]), Number((match[2] ?? "").padEnd(6, "0").slice(0, 6))];
+};
+
+export const compareTs = (left: string, right: string): number => {
+  const [leftSeconds, leftMicros] = tsParts(left);
+  const [rightSeconds, rightMicros] = tsParts(right);
+  return leftSeconds === rightSeconds
+    ? leftMicros - rightMicros
+    : leftSeconds - rightSeconds;
+};
+
 export const optionalTsDate = (ts: string | undefined): Date | null =>
   ts !== undefined && isTs(ts) ? tsToDate(ts) : null;
 

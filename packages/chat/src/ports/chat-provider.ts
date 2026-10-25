@@ -144,8 +144,13 @@ export interface SearchMatches {
   readonly total: number;
 }
 
+export interface MessageCursor {
+  readonly at: Date;
+  readonly messageId: ExternalId;
+}
+
 export interface RecentRequest {
-  readonly before: Date | null;
+  readonly before: MessageCursor | null;
   readonly count: number;
   readonly excluding: readonly ExternalId[];
   readonly page: number;
@@ -198,6 +203,13 @@ export type ChatFollowUp =
       readonly rootId: ExternalId;
     }
   | { readonly _tag: "FetchConversation"; readonly conversationId: ExternalId }
+  | { readonly _tag: "FetchFile"; readonly fileId: ExternalId }
+  | { readonly _tag: "FetchUsergroups" }
+  | { readonly _tag: "RefreshTeam" }
+  | {
+      readonly _tag: "ReconcileConversation";
+      readonly conversationId: ExternalId;
+    }
   | { readonly _tag: "ReconcileAll" }
   | {
       readonly _tag: "RevokeMembers";
@@ -259,6 +271,7 @@ export interface ChatSession {
     bookmarkId: ExternalId,
     patch: BookmarkPatch
   ) => Write<Bookmark>;
+  readonly fileInfo: (fileId: ExternalId) => Read<ChangePage>;
   readonly fileStream: (
     fileId: ExternalId,
     variant: FileVariant

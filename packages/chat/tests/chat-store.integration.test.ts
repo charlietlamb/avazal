@@ -624,4 +624,39 @@ it.layer(Live)("chat store", (it) => {
       );
     })
   );
+
+  it.effect("joins and leaves keep the conversation roster live", () =>
+    Effect.gen(function* () {
+      const { workspaceId, apply } = yield* setUp("roster");
+      const roster = () =>
+        Effect.flatMap(Database, (db) =>
+          Effect.promise(async () => {
+            const result = await db.execute<{ member: string }>(
+              sql`SELECT member_external_id AS member FROM chat_conversation_members WHERE workspace_id = ${workspaceId} ORDER BY member_external_id`
+            );
+            return result.rows.map((row) => row.member);
+          })
+        );
+      const member = (memberId: string, present: boolean): ChatChange => ({
+        _tag: "ConversationMemberSet",
+        conversationId: CHANNEL,
+        memberId: x(memberId),
+        present,
+      });
+      yield* apply([
+        {
+          _tag: "ConversationMembersSet",
+          conversationId: CHANNEL,
+          memberIds: [ME, x("U0MAYA")],
+        },
+      ]);
+      yield* apply([member("U0DAN", true), member("U0DAN", true)]);
+      const joined = yield* roster();
+      yield* apply([member("U0MAYA", false), member("U0NOBODY", false)]);
+      expect([joined, yield* roster()]).toEqual([
+        ["U0DAN", "U0MAYA", "U0ME"],
+        ["U0DAN", "U0ME"],
+      ]);
+    })
+  );
 });
