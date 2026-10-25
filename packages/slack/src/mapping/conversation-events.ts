@@ -1,9 +1,11 @@
 import type { ChatChangeOf } from "@avazal/chat/changes";
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import {
+  ChannelIdChangedEvent,
   ConversationLeftEvent,
   ConversationObjectEvent,
   ConversationRefEvent,
+  HistoryChangedEvent,
   ImCreatedEvent,
   MemberConversationEvent,
 } from "../schemas/inner-events";
@@ -85,15 +87,50 @@ const imCreated = decoded(ImCreatedEvent, (event) =>
   )
 );
 
+const rosterMember = (
+  conversationId: ExternalId,
+  memberId: ExternalId,
+  present: boolean
+): ChatChangeOf<"ConversationMemberSet"> => ({
+  _tag: "ConversationMemberSet",
+  conversationId,
+  memberId,
+  present,
+});
+
+const historyChanged = decoded(HistoryChangedEvent, (event) =>
+  followUpsOnly(
+    event.channel === undefined
+      ? [{ _tag: "ReconcileAll" }]
+      : [{ _tag: "ReconcileConversation", conversationId: event.channel }]
+  )
+);
+
+const idChanged = decoded(ChannelIdChangedEvent, (event) => ({
+  changes: [
+    { _tag: "ConversationRemoved", conversationId: event.old_channel_id },
+  ],
+  followUps: [
+    { _tag: "FetchConversation", conversationId: event.new_channel_id },
+    { _tag: "ReconcileConversation", conversationId: event.new_channel_id },
+  ],
+}));
+
 const memberJoined = decoded(MemberConversationEvent, (event, context) => ({
-  changes: [membership(event.channel, event.user, "joined", event.event_ts)],
+  changes: [
+    membership(event.channel, event.user, "joined", event.event_ts),
+    rosterMember(event.channel, event.user, true),
+  ],
   followUps: context.authorizedMemberIds.includes(event.user)
     ? [{ _tag: "FetchConversation", conversationId: event.channel }]
     : [],
 }));
 
 const memberLeft = decoded(MemberConversationEvent, (event) =>
-  changesOnly([membership(event.channel, event.user, "left", event.event_ts)])
+  changesOnly([
+    membership(event.channel, event.user, "left", event.event_ts),
+    rosterMember(event.channel, event.user, false),
+  ])
 );
 
 export const CONVERSATION_EVENTS: Readonly<Record<string, EventHandler>> = {
@@ -115,6 +152,12 @@ export const CONVERSATION_EVENTS: Readonly<Record<string, EventHandler>> = {
   im_open: visibility(false),
   im_close: visibility(true),
   im_created: imCreated,
+  mpim_open: visibility(false),
+  mpim_close: visibility(true),
+  channel_history_changed: historyChanged,
+  group_history_changed: historyChanged,
+  im_history_changed: historyChanged,
+  channel_id_changed: idChanged,
   member_joined_channel: memberJoined,
   member_left_channel: memberLeft,
 };

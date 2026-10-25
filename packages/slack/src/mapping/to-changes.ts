@@ -21,10 +21,6 @@ export interface MappedEvent {
 
 const HANDLERS: Readonly<Record<string, EventHandler>> = {
   message: messageEvent,
-  file_shared: ignored,
-  file_change: ignored,
-  team_rename: ignored,
-  team_domain_change: ignored,
   ...REACTION_EVENTS,
   ...PIN_EVENTS,
   ...CONVERSATION_EVENTS,

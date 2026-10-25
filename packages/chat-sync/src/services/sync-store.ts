@@ -80,6 +80,10 @@ export interface SyncStoreShape {
   readonly conversation: (
     conversationId: ConversationId
   ) => Effect.Effect<Option.Option<SyncConversation>>;
+  readonly conversationIdOf: (
+    workspaceId: ChatWorkspaceId,
+    externalId: ExternalId
+  ) => Effect.Effect<Option.Option<ConversationId>>;
   readonly knownConversations: (
     workspaceId: ChatWorkspaceId,
     externalIds: readonly string[]
@@ -198,6 +202,25 @@ export const SyncStoreLive = Layer.effect(
             ).pipe(
               Effect.map((rows) => rows.map((row) => toAccountId(row.id)))
             ),
+      conversationIdOf: (workspaceId, externalId) =>
+        query(() =>
+          db
+            .select({ id: chatConversation.id })
+            .from(chatConversation)
+            .where(
+              and(
+                eq(chatConversation.workspaceId, workspaceId),
+                eq(chatConversation.externalId, externalId)
+              )
+            )
+            .limit(1)
+        ).pipe(
+          Effect.map(([row]) =>
+            Option.map(Option.fromNullable(row), (found) =>
+              toConversationId(found.id)
+            )
+          )
+        ),
       knownConversations: (workspaceId, externalIds) =>
         externalIds.length === 0
           ? Effect.succeed(new Set<string>())

@@ -57,6 +57,7 @@ export interface SlackFakeOperations {
     readonly text: string;
     readonly ts: string;
   }) => Effect.Effect<Envelope>;
+  readonly emitted: () => Effect.Effect<readonly Envelope[]>;
   readonly failNext: (method: string, status: number) => Effect.Effect<void>;
   readonly file: (id: string) => Effect.Effect<FakeFile | undefined>;
   readonly grantBotToken: (
@@ -106,6 +107,7 @@ export interface SlackFakeOperations {
   ) => Effect.Effect<void>;
   readonly setLatency: (latency: Duration.DurationInput) => Effect.Effect<void>;
   readonly surfaces: FakeSurfaceOperations;
+  readonly throttleHistory: (on: boolean) => Effect.Effect<void>;
   readonly uninstall: () => Effect.Effect<Envelope>;
   readonly unreact: (input: FakeReactionInput) => Effect.Effect<Envelope>;
   readonly user: (id: string) => Effect.Effect<SlackUserJson | undefined>;

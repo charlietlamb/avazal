@@ -177,6 +177,13 @@ describe("message events", () => {
     });
   });
 
+  test("a subtype that changes the conversation refetches it; a join does not", () => {
+    expect([
+      mapped("channelTopic").followUps,
+      mapped("channelJoin").followUps,
+    ]).toEqual([[{ _tag: "FetchConversation", conversationId: PARITY }], []]);
+  });
+
   test("an unknown subtype becomes an unknown system message", () => {
     expect(mapped("unknownSubtype").changes[0]).toEqual({
       ...plainUpsert(id("D0CBAPPHOME"), "1792910008.000900", "system"),
@@ -333,6 +340,12 @@ describe("reaction and pin events", () => {
 });
 
 describe("conversation events", () => {
+  const roster = (memberId: ExternalId, present: boolean) => ({
+    _tag: "ConversationMemberSet",
+    conversationId: PARITY,
+    memberId,
+    present,
+  });
   const fetch = (conversationId: ExternalId) => ({
     changes: [],
     followUps: [{ _tag: "FetchConversation", conversationId }],
@@ -391,6 +404,64 @@ describe("conversation events", () => {
     ["groupUnarchive", "C0CBU6V93RP"],
   ] as const)("%s refetches the conversation", (name, conversationId) => {
     expect(mapped(name)).toEqual(fetch(id(conversationId)));
+  });
+
+  test.each([
+    "channel_history_changed",
+    "group_history_changed",
+    "im_history_changed",
+  ])("%s reconciles the conversation it names, or everything", (type) => {
+    expect([
+      eventChanges({ type, channel: "C0CBU6N0XKK", event_ts: "1.0" }, context),
+      eventChanges({ type, latest: "1.0", event_ts: "1.0" }, context),
+    ]).toEqual([
+      {
+        changes: [],
+        followUps: [{ _tag: "ReconcileConversation", conversationId: PARITY }],
+      },
+      { changes: [], followUps: [{ _tag: "ReconcileAll" }] },
+    ]);
+  });
+
+  test("channel_id_changed moves to the new id", () => {
+    expect(
+      eventChanges(
+        {
+          type: "channel_id_changed",
+          old_channel_id: "C0CBOLDID",
+          new_channel_id: "C0CBNEWID",
+          event_ts: "1.0",
+        },
+        context
+      )
+    ).toEqual({
+      changes: [
+        { _tag: "ConversationRemoved", conversationId: id("C0CBOLDID") },
+      ],
+      followUps: [
+        { _tag: "FetchConversation", conversationId: id("C0CBNEWID") },
+        { _tag: "ReconcileConversation", conversationId: id("C0CBNEWID") },
+      ],
+    });
+  });
+
+  test.each([
+    ["mpim_open", false],
+    ["mpim_close", true],
+  ] as const)("%s sets the closed flag like group_open", (type, closed) => {
+    expect(
+      eventChanges(
+        {
+          type,
+          user: "U0CBNGCUAKY",
+          channel: "C0CBQDNEGDU",
+          event_ts: "1792910031.000100",
+        },
+        context
+      ).changes
+    ).toEqual([
+      membership("C0CBQDNEGDU", SELF, "joined", 1_792_910_031.0001, closed),
+    ]);
   });
 
   test("channel_deleted removes it", () => {
@@ -461,11 +532,15 @@ describe("conversation events", () => {
           "joined",
           1_792_910_036.0001
         ),
+        roster(id("U0CBM391DGD"), true),
       ],
       followUps: [],
     });
     expect(mapped("memberJoinedSelf")).toEqual({
-      changes: [membership("C0CBU6N0XKK", SELF, "joined", 1_792_910_037.0001)],
+      changes: [
+        membership("C0CBU6N0XKK", SELF, "joined", 1_792_910_037.0001),
+        roster(SELF, true),
+      ],
       followUps: [{ _tag: "FetchConversation", conversationId: PARITY }],
     });
   });
@@ -479,6 +554,7 @@ describe("conversation events", () => {
           "left",
           1_792_910_038.0001
         ),
+        roster(id("U0CBM391DGD"), false),
       ],
       followUps: [],
     });
@@ -486,9 +562,47 @@ describe("conversation events", () => {
 });
 
 describe("workspace events", () => {
-  test("file_shared and file_change carry only a file id, so map to nothing", () => {
-    expect(mapped("fileShared")).toEqual(NONE);
-    expect(mapped("fileChange")).toEqual(NONE);
+  test("file_shared and file_change fetch the file they name", () => {
+    const fetchFile = {
+      changes: [],
+      followUps: [{ _tag: "FetchFile", fileId: id("F0CBFILE001") }],
+    };
+    expect([mapped("fileShared"), mapped("fileChange")]).toEqual([
+      fetchFile,
+      fetchFile,
+    ]);
+  });
+
+  test.each([
+    "file_public",
+    "file_created",
+    "file_unshared",
+  ])("%s fetches the file", (type) => {
+    expect(eventChanges({ type, file_id: "F0CBFILE002" }, context)).toEqual({
+      changes: [],
+      followUps: [{ _tag: "FetchFile", fileId: id("F0CBFILE002") }],
+    });
+  });
+
+  test.each([
+    "subteam_created",
+    "subteam_updated",
+    "subteam_members_changed",
+    "subteam_self_added",
+    "subteam_self_removed",
+  ])("%s refetches the usergroups", (type) => {
+    expect(
+      eventChanges({ type, subteam: { id: "S0CBTEAM" } }, context)
+    ).toEqual({ changes: [], followUps: [{ _tag: "FetchUsergroups" }] });
+  });
+
+  test("user_profile_changed upserts the member like user_change", () => {
+    expect(
+      eventChanges(
+        { ...events.userChange, type: "user_profile_changed" },
+        context
+      )
+    ).toEqual(map("userChange"));
   });
 
   test("file_deleted", () => {
@@ -620,9 +734,12 @@ describe("workspace events", () => {
     });
   });
 
-  test("team_rename and team_domain_change are left to workspace sync", () => {
-    expect(mapped("teamRename")).toEqual(NONE);
-    expect(mapped("teamDomainChange")).toEqual(NONE);
+  test("team_rename and team_domain_change refresh the workspace", () => {
+    const refresh = { changes: [], followUps: [{ _tag: "RefreshTeam" }] };
+    expect([mapped("teamRename"), mapped("teamDomainChange")]).toEqual([
+      refresh,
+      refresh,
+    ]);
   });
 });
 

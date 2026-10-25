@@ -108,6 +108,7 @@ export const emitEvent = async (
   emitted: FakeEvent
 ) => {
   const envelope = buildEnvelope(state, now, emitted);
+  state.harness.emitted.push(envelope);
   if (state.config.autoEvents) {
     await sendEnvelope(state, envelope, now);
   }

@@ -35,7 +35,8 @@ export interface BackfillPage {
 export interface BackfillStoreShape {
   readonly next: (
     workspaceId: ChatWorkspaceId,
-    only: Option.Option<ConversationId>
+    only: Option.Option<ConversationId>,
+    deep: boolean
   ) => Effect.Effect<Option.Option<BackfillItem>>;
   readonly record: (page: BackfillPage) => Effect.Effect<void>;
   readonly reset: (workspaceId: ChatWorkspaceId) => Effect.Effect<void>;
@@ -46,6 +47,7 @@ export class BackfillStore extends Context.Tag(
 )<BackfillStore, BackfillStoreShape>() {}
 
 const DIRECT_FIRST = sql`case when ${chatConversation.kind} in ('dm', 'group', 'self') then 0 else 1 end`;
+const UNREAD_FIRST = sql`case when ${chatMembership.lastReadAt} is null or ${chatMembership.lastReadAt} < ${chatConversation.latestMessageAt} then 0 else 1 end`;
 
 export const BackfillStoreLive = Layer.effect(
   BackfillStore,
@@ -63,6 +65,7 @@ export const BackfillStoreLive = Layer.effect(
           workspaceId: chatConversation.workspaceId,
           accountId: chatMembership.accountId,
           kindRank: DIRECT_FIRST.as("kind_rank"),
+          unreadRank: UNREAD_FIRST.as("unread_rank"),
           latestMessageAt: chatConversation.latestMessageAt,
           pageToken: chatSyncState.backfillPageToken,
           progressAt: chatSyncState.backfillProgressAt,
@@ -98,7 +101,8 @@ export const BackfillStoreLive = Layer.effect(
 
     const next = (
       workspaceId: ChatWorkspaceId,
-      only: Option.Option<ConversationId>
+      only: Option.Option<ConversationId>,
+      deep: boolean
     ) =>
       Effect.promise(async () => {
         const pool = candidates(workspaceId, only);
@@ -107,6 +111,7 @@ export const BackfillStoreLive = Layer.effect(
           .from(pool)
           .where(isNull(pool.progressAt))
           .orderBy(
+            asc(pool.unreadRank),
             asc(pool.kindRank),
             sql`${pool.latestMessageAt} desc nulls last`
           )
@@ -117,11 +122,18 @@ export const BackfillStoreLive = Layer.effect(
             before: Option.none(),
           });
         }
+        if (!deep) {
+          return Option.none<BackfillItem>();
+        }
         const [older] = await db
           .select()
           .from(pool)
           .where(and(isNull(pool.completedAt), isNotNull(pool.pageToken)))
-          .orderBy(asc(pool.kindRank), desc(pool.latestMessageAt))
+          .orderBy(
+            asc(pool.unreadRank),
+            asc(pool.kindRank),
+            desc(pool.latestMessageAt)
+          )
           .limit(1);
         return Option.map(
           Option.fromNullable(older),
@@ -167,7 +179,7 @@ export const BackfillStoreLive = Layer.effect(
           .where(
             and(
               eq(chatSyncState.workspaceId, workspaceId),
-              sql`${chatSyncState.resource} like 'conversation:%'`
+              sql`(${chatSyncState.resource} like 'conversation:%' or ${chatSyncState.resource} like 'search:%')`
             )
           )
       ).pipe(Effect.asVoid);

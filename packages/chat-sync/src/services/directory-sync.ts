@@ -8,7 +8,16 @@ import {
   chatOrg,
 } from "@avazal/db/schema";
 import { ExternalId } from "@avazal/schema/chat-ids";
-import { and, eq, isNotNull, isNull, ne, notExists, sql } from "drizzle-orm";
+import {
+  and,
+  eq,
+  isNotNull,
+  isNull,
+  ne,
+  notExists,
+  notInArray,
+  sql,
+} from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { ProviderAccess, type SyncError } from "./provider-access";
 import type { SyncAccount, SyncWorkspace } from "./sync-store";
@@ -16,6 +25,10 @@ import type { SyncAccount, SyncWorkspace } from "./sync-store";
 const toExternalId = Schema.decodeSync(ExternalId);
 
 export interface DirectorySyncShape {
+  readonly rosters: (
+    workspace: SyncWorkspace,
+    accounts: readonly SyncAccount[]
+  ) => Effect.Effect<void, SyncError>;
   readonly sync: (
     workspace: SyncWorkspace,
     account: SyncAccount
@@ -32,7 +45,10 @@ export const DirectorySyncLive = Layer.effect(
     const db = yield* Database;
     const access = yield* ProviderAccess;
 
-    const groupConversations = (account: SyncAccount) =>
+    const conversationsOf = (
+      account: SyncAccount,
+      kinds: "groups" | "channels"
+    ) =>
       Effect.promise(() =>
         db
           .select({ externalId: chatConversation.externalId })
@@ -45,7 +61,9 @@ export const DirectorySyncLive = Layer.effect(
             and(
               eq(chatMembership.accountId, account.id),
               isNull(chatMembership.leftAt),
-              eq(chatConversation.kind, "group")
+              kinds === "groups"
+                ? eq(chatConversation.kind, "group")
+                : notInArray(chatConversation.kind, ["group", "dm", "self"])
             )
           )
       ).pipe(
@@ -98,7 +116,7 @@ export const DirectorySyncLive = Layer.effect(
       Effect.gen(function* () {
         const apply = (page: ChangePage) =>
           access.apply(workspace.id, page.changes);
-        const groups = yield* groupConversations(account);
+        const groups = yield* conversationsOf(account, "groups");
         const orgs = yield* unknownOrgs(workspace);
         yield* access.asAccount(workspace, account.id, (session) =>
           Effect.gen(function* () {
@@ -131,6 +149,39 @@ export const DirectorySyncLive = Layer.effect(
         Effect.annotateLogs({ workspaceId: workspace.id })
       );
 
-    return DirectorySync.of({ sync });
+    const rosters = (
+      workspace: SyncWorkspace,
+      accounts: readonly SyncAccount[]
+    ) =>
+      Effect.gen(function* () {
+        const covered = new Set<string>();
+        for (const account of accounts) {
+          const pending = (yield* conversationsOf(account, "channels")).filter(
+            (conversationId) => !covered.has(conversationId)
+          );
+          for (const conversationId of pending) {
+            covered.add(conversationId);
+          }
+          yield* access.asAccount(workspace, account.id, (session) =>
+            Effect.forEach(
+              pending,
+              (conversationId) =>
+                optional(
+                  "channel members",
+                  Effect.flatMap(
+                    session.conversationMembers(conversationId),
+                    (page) => access.apply(workspace.id, page.changes)
+                  )
+                ),
+              { discard: true }
+            )
+          );
+        }
+      }).pipe(
+        Effect.withSpan("DirectorySync.rosters"),
+        Effect.annotateLogs({ workspaceId: workspace.id })
+      );
+
+    return DirectorySync.of({ rosters, sync });
   })
 );

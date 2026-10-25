@@ -32,6 +32,8 @@ const ICONS: Record<
   pinned: PinIcon,
   huddle: HeadphonesIcon,
   archived: ArchiveIcon,
+  unarchived: ArchiveIcon,
+  unpinned: PinIcon,
   converted: LockIcon,
   posting: LockIcon,
   tombstone: TrashIcon,

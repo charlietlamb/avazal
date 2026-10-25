@@ -1,6 +1,6 @@
 import { makeConnectionsMemory } from "@avazal/auth/connections";
 import { ChatProviders, makeChatProviders } from "@avazal/chat/chat-provider";
-import type { ChatJob } from "@avazal/chat/jobs";
+import { type ChatJob, chatGroupOf } from "@avazal/chat/jobs";
 import { type RateBudgets, RateBudgetsLive } from "@avazal/chat/rate-budgets";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
@@ -10,11 +10,15 @@ import { SlackConfig } from "@avazal/slack/config";
 import { signBody } from "@avazal/slack/signature";
 import { makeSlackProvider } from "@avazal/slack/slack-provider";
 import { SLACK_PROVIDER_ID, SlackWireLive } from "@avazal/slack/wire";
-import { makeSlackFake, SlackFake } from "@avazal/slack-fake";
+import {
+  makeSlackFake,
+  SlackFake,
+  type SlackFakeOptions,
+} from "@avazal/slack-fake";
 import { seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { FetchHttpClient } from "@effect/platform";
-import { Clock, Effect, Layer, Option, Redacted, Ref } from "effect";
+import { Clock, Duration, Effect, Layer, Option, Redacted, Ref } from "effect";
 import { ChatJobs } from "../src/services/chat-jobs";
 import { ChatSync, ChatSyncLive } from "../src/services/chat-sync";
 import { ChatConnectLive, ConnectChat } from "../src/services/connect-chat";
@@ -33,7 +37,8 @@ const RecordedJobs = Layer.succeed(
 const memory = makeConnectionsMemory();
 const connections = memory.control;
 
-const FakeLive = Layer.scoped(SlackFake, makeSlackFake());
+const fakeLayer = (options: SlackFakeOptions) =>
+  Layer.scoped(SlackFake, makeSlackFake(options));
 
 const slackConfig = (listed: boolean) =>
   Layer.effect(
@@ -56,6 +61,7 @@ const ProvidersLive = Layer.effect(
 
 export const harness = (
   listed: boolean,
+  fake: SlackFakeOptions = {},
   budgets: Layer.Layer<RateBudgets, never, Database> = RateBudgetsLive
 ) =>
   Layer.mergeAll(ChatSyncLive, ChatConnectLive).pipe(
@@ -67,7 +73,7 @@ export const harness = (
     Layer.provideMerge(
       Layer.mergeAll(
         CryptoMemoryKmsLive.pipe(Layer.provideMerge(TestDatabase)),
-        FakeLive,
+        fakeLayer(fake),
         FetchHttpClient.layer,
         memory.layer
       )
@@ -95,11 +101,82 @@ export const drainJobs = (limit = 200) =>
     return yield* new Transient({ reason: "job limit reached" });
   });
 
-export const connect = (slug: string, memberId: string) =>
+interface QueuedGroup {
+  readonly jobs: ChatJob[];
+  readyAt: number;
+}
+
+export const runQueue = <R = never>(
+  done: Effect.Effect<boolean, unknown, R>,
+  deadline: Duration.Duration,
+  ignored: (groupId: string) => boolean = () => false
+) =>
+  Effect.gen(function* () {
+    const sync = yield* ChatSync;
+    const groups = new Map<string, QueuedGroup>();
+    const started = yield* Clock.currentTimeMillis;
+    const enqueueTaken = Effect.map(takeJobs, (jobs) => {
+      for (const job of jobs) {
+        const group = groups.get(chatGroupOf(job)) ?? { jobs: [], readyAt: 0 };
+        group.jobs.push(job);
+        groups.set(chatGroupOf(job), group);
+      }
+    });
+    const runHead = (group: QueuedGroup) =>
+      Effect.gen(function* () {
+        const [job] = group.jobs;
+        if (job === undefined) {
+          return;
+        }
+        const outcome = yield* Effect.either(sync.handle(job));
+        const now = yield* Clock.currentTimeMillis;
+        if (outcome._tag === "Left" && outcome.left._tag === "RateLimited") {
+          group.readyAt = now + Duration.toMillis(outcome.left.retryAfter);
+          return;
+        }
+        if (outcome._tag === "Left") {
+          yield* Effect.logWarning("queued job failed").pipe(
+            Effect.annotateLogs({ job: job._tag, error: outcome.left._tag })
+          );
+        }
+        group.jobs.shift();
+      });
+    while (true) {
+      yield* enqueueTaken;
+      const now = yield* Clock.currentTimeMillis;
+      const drained = [...groups].every(
+        ([groupId, group]) => ignored(groupId) || group.jobs.length === 0
+      );
+      if (drained || (yield* done)) {
+        return Duration.millis(now - started);
+      }
+      if (now - started > Duration.toMillis(deadline)) {
+        return yield* new Transient({ reason: "queue deadline passed" });
+      }
+      const ready = [...groups.values()].filter(
+        (group) => group.jobs.length > 0 && group.readyAt <= now
+      );
+      if (ready.length === 0) {
+        yield* Effect.sleep(Duration.millis(250));
+      }
+      yield* Effect.forEach(ready, runHead, {
+        concurrency: "unbounded",
+        discard: true,
+      });
+    }
+  });
+
+export const connect = (
+  slug: string,
+  memberId: string,
+  into?: { readonly organizationId: string }
+) =>
   Effect.gen(function* () {
     const fake = yield* SlackFake;
     const db = yield* Database;
-    const { organizationId, userId } = yield* seedOrganization(slug);
+    const seeded = yield* seedOrganization(slug);
+    const organizationId = into?.organizationId ?? seeded.organizationId;
+    const { userId } = seeded;
     const providerAccountId = `${fake.team.id}:${memberId}`;
     const authAccountId = `acct_${slug}`;
     const now = new Date(yield* Clock.currentTimeMillis);

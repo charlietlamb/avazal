@@ -1,4 +1,5 @@
 import { changeMembership } from "../lifecycle";
+import { postMessage } from "../messages";
 import {
   flagParam,
   listParam,
@@ -92,6 +93,40 @@ const membershipChange = (
 
 const usersParam = (params: Params) => listParam(params, "users", "");
 
+const announce = (
+  context: MethodContext,
+  conversation: FakeConversation,
+  user: string,
+  subtype: string,
+  fields: Readonly<Record<string, string>>,
+  text: string
+) => {
+  const prefix = conversation.kind === "public_channel" ? "channel" : "group";
+  const posted = postMessage(context.state.workspace, context.now, {
+    channel: conversation.id,
+    user,
+    text,
+    blocks: [],
+    extra: { subtype: `${prefix}_${subtype}`, ...fields },
+  });
+  context.emit(posted.emitted);
+};
+
+const conversationEvent = (
+  context: MethodContext,
+  conversation: FakeConversation,
+  type: string,
+  event: Readonly<Record<string, unknown>>
+) =>
+  context.emit({
+    event: {
+      type: `${conversation.kind === "public_channel" ? "channel" : "group"}_${type}`,
+      ...event,
+      event_ts: String(context.now / 1000),
+    },
+    userIds: [...conversation.members],
+  });
+
 const directMatch = (
   conversation: FakeConversation,
   members: ReadonlySet<string>
@@ -118,20 +153,48 @@ export const channelsMethods: MethodFamily = {
   }),
   "conversations.rename": userMethod((context, caller) => {
     const conversation = editable(context, caller);
+    const oldName = conversation.name ?? "";
     conversation.name = validName(
       context.state.workspace,
       requiredParam(context.params, "name")
     );
+    announce(
+      context,
+      conversation,
+      caller.userId,
+      "name",
+      { old_name: oldName, name: conversation.name },
+      `renamed the channel from "${oldName}" to "${conversation.name}"`
+    );
+    conversationEvent(context, conversation, "rename", {
+      channel: { id: conversation.id, name: conversation.name },
+    });
     return rendered(context, conversation, caller);
   }),
   "conversations.setTopic": userMethod((context, caller) => {
     const conversation = editable(context, caller);
     conversation.topic = requiredParam(context.params, "topic");
+    announce(
+      context,
+      conversation,
+      caller.userId,
+      "topic",
+      { topic: conversation.topic },
+      `set the channel topic: ${conversation.topic}`
+    );
     return rendered(context, conversation, caller);
   }),
   "conversations.setPurpose": userMethod((context, caller) => {
     const conversation = editable(context, caller);
     conversation.purpose = requiredParam(context.params, "purpose");
+    announce(
+      context,
+      conversation,
+      caller.userId,
+      "purpose",
+      { purpose: conversation.purpose },
+      `set the channel description: ${conversation.purpose}`
+    );
     return rendered(context, conversation, caller);
   }),
   "conversations.join": userMethod((context, caller) => {
@@ -175,7 +238,12 @@ export const channelsMethods: MethodFamily = {
     if (conversation.archived) {
       throw new SlackError("already_archived");
     }
+    announce(context, conversation, caller.userId, "archive", {}, "archived");
     conversation.archived = true;
+    conversationEvent(context, conversation, "archive", {
+      channel: conversation.id,
+      user: caller.userId,
+    });
     return {};
   }),
   "conversations.unarchive": userMethod((context, caller) => {
@@ -188,6 +256,18 @@ export const channelsMethods: MethodFamily = {
       throw new SlackError("not_archived");
     }
     conversation.archived = false;
+    announce(
+      context,
+      conversation,
+      caller.userId,
+      "unarchive",
+      {},
+      "unarchived"
+    );
+    conversationEvent(context, conversation, "unarchive", {
+      channel: conversation.id,
+      user: caller.userId,
+    });
     return {};
   }),
   "conversations.close": userMethod((context, caller) => {

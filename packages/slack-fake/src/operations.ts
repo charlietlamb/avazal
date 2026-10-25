@@ -1,6 +1,7 @@
 import { Clock, Duration, Effect } from "effect";
 import { buildEnvelope, emitEvent, sendEnvelope } from "./events";
 import type { FakeState } from "./fake-state";
+import { unlistedThrottle } from "./harness";
 import { changeMembership, revokeUser, uninstallApp } from "./lifecycle";
 import {
   editMessage,
@@ -122,6 +123,10 @@ export const makeOperations = (state: FakeState): SlackFakeOperations => {
       configure(() => {
         state.harness.latencyMs = Duration.toMillis(latency);
       }),
+    throttleHistory: (on) =>
+      configure(() => {
+        state.harness.throttle = on ? unlistedThrottle() : undefined;
+      }),
     setAutoEvents: (on) =>
       configure(() => {
         state.config.autoEvents = on;
@@ -144,6 +149,7 @@ export const makeOperations = (state: FakeState): SlackFakeOperations => {
         );
       }),
     disconnectSocket: () => configure(() => disconnectSockets(state.hub)),
+    emitted: () => Effect.sync(() => [...state.harness.emitted]),
     acks: () => Effect.sync(() => [...state.hub.acks]),
     surfaces: makeSurfaceOperations(workspace),
   };

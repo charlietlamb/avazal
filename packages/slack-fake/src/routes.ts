@@ -2,7 +2,7 @@ import type { Server } from "bun";
 import { authorize } from "./consent";
 import type { FakeState } from "./fake-state";
 import { receiveUpload, serveFile } from "./files";
-import { rateLimitedFor, takeFailure } from "./harness";
+import { rateLimitedFor, takeFailure, throttleFor } from "./harness";
 import type { FakeEvent } from "./messages";
 import { authMethods } from "./methods/auth";
 import { channelsMethods } from "./methods/channels";
@@ -15,7 +15,14 @@ import { scheduledMethods } from "./methods/scheduled";
 import { surfacesMethods } from "./methods/surfaces";
 import { usersMethods } from "./methods/users";
 import { writeMethods } from "./methods/writes";
-import { bearerOf, loggable, readParams, SlackError } from "./params";
+import {
+  bearerOf,
+  loggable,
+  type Params,
+  readParams,
+  SlackError,
+  textParam,
+} from "./params";
 import type { SocketData } from "./socket";
 
 type ControlRoutes = ReadonlyMap<string, (body: unknown) => Promise<unknown>>;
@@ -44,6 +51,18 @@ const METHODS: ReadonlyMap<string, SlackMethod> = new Map(
 );
 
 const slackError = (error: string) => Response.json({ ok: false, error });
+
+const clampLimit = (params: Params, maxObjects: number): Params => {
+  const asked = Number(textParam(params, "limit") ?? maxObjects);
+  return {
+    ...params,
+    limit: String(
+      Number.isFinite(asked) && asked > 0
+        ? Math.min(asked, maxObjects)
+        : maxObjects
+    ),
+  };
+};
 
 const callerOf = (state: FakeState, token: string | undefined): Caller => {
   const held =
@@ -109,9 +128,22 @@ const callMethod = async (deps: RouteDeps, request: Request, url: URL) => {
       { status: 429, headers: { "Retry-After": String(retryAfter) } }
     );
   }
+  const verdict = throttleFor(state.harness, name, now);
+  if (verdict._tag === "Wait") {
+    return Response.json(
+      { ok: false, error: "ratelimited" },
+      {
+        status: 429,
+        headers: { "Retry-After": String(verdict.retryAfterSeconds) },
+      }
+    );
+  }
   const context: MethodContext = {
     state,
-    params,
+    params:
+      verdict._tag === "Clamped"
+        ? clampLimit(params, verdict.maxObjects)
+        : params,
     now,
     request,
     url,

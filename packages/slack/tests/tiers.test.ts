@@ -2,14 +2,17 @@ import { expect, test } from "bun:test";
 import { Duration } from "effect";
 import { budgetOf, pageLimit } from "../src/tiers";
 
-test("unlisted apps share one history bucket at one call a minute", () => {
+test("unlisted history and replies each get one call a minute", () => {
   const history = budgetOf("conversations.history", false);
   const replies = budgetOf("conversations.replies", false);
   expect([history.bucket, replies.bucket]).toEqual([
-    "unlisted-history",
-    "unlisted-history",
+    "unlisted:conversations.history",
+    "unlisted:conversations.replies",
   ]);
-  expect(Duration.toSeconds(history.interval)).toBe(60);
+  expect([
+    Duration.toSeconds(history.interval),
+    Duration.toSeconds(replies.interval),
+  ]).toEqual([60, 60]);
 });
 
 test("listed apps use the published tier per method", () => {

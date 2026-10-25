@@ -621,11 +621,7 @@ describe("subtypes", () => {
       { _tag: "renamed", oldName: "parity-old", name: "parity" },
     ],
     [system.archive, "1792901000.000600", { _tag: "archived" }],
-    [
-      system.unarchive,
-      "1792901000.000650",
-      { _tag: "unknown", subtype: "channel_unarchive" },
-    ],
+    [system.unarchive, "1792901000.000650", { _tag: "unarchived" }],
     [
       system.toPrivate,
       "1792901000.000700",

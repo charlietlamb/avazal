@@ -250,7 +250,7 @@ const backfill = (pacing: string) =>
 
 const loadLayer = (budgets: (typeof MODES)[number]["budgets"]) =>
   Layer.mergeAll(ChatDirectoryLive, ChatLookupsLive).pipe(
-    Layer.provideMerge(harness(true, budgets))
+    Layer.provideMerge(harness(true, {}, budgets))
   );
 
 for (const { pacing, budgets } of MODES) {

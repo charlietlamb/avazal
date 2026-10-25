@@ -128,6 +128,7 @@ export const makeChatSandboxProvider = Effect.gen(function* () {
       listEmoji: () => Effect.succeed(empty),
       listUsergroups: () => Effect.succeed(empty),
       presence: () => Effect.succeed(empty),
+      fileInfo: () => Effect.succeed(empty),
       fileStream: () => unavailable,
       markRead: () => Effect.void,
       react: () => Effect.void,
@@ -196,6 +197,8 @@ export const makeChatSandboxProvider = Effect.gen(function* () {
       invite: () => unavailable,
       kick: () => unavailable,
       searchMessages: () => Effect.succeed({ matches: [], total: 0 }),
+      recentMessages: () =>
+        Effect.succeed({ changes: [], matches: [], pages: 0 }),
       setProfile: () => Effect.void,
       teamInfo: () => Effect.succeed(empty),
       setDnd: () => Effect.void,
@@ -263,6 +266,7 @@ export const makeChatSandboxProvider = Effect.gen(function* () {
 
   const provider: ChatProviderShape = {
     provider: "sandbox",
+    historyThrottled: false,
     tokenless: true,
     connectionOf: () => Option.none(),
     verify: () => Effect.fail(new InvalidSignature()),

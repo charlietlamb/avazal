@@ -83,6 +83,17 @@ export const MemberConversationEvent = Schema.Struct({
   ...eventTs,
 });
 
+export const FileRefEvent = Schema.Struct({ file_id: ExternalId });
+
+export const HistoryChangedEvent = Schema.Struct({
+  channel: Schema.optional(ExternalId),
+});
+
+export const ChannelIdChangedEvent = Schema.Struct({
+  old_channel_id: ExternalId,
+  new_channel_id: ExternalId,
+});
+
 export const FileDeletedEvent = Schema.Struct({
   file_id: ExternalId,
   ...eventTs,

@@ -34,6 +34,11 @@ export const MessageUpserted = Schema.TaggedStruct("MessageUpserted", {
   message: IncomingMessage,
 });
 
+export const MessageGlimpsed = Schema.TaggedStruct("MessageGlimpsed", {
+  conversationId: ExternalId,
+  message: IncomingMessage,
+});
+
 export const MessageDeleted = Schema.TaggedStruct("MessageDeleted", {
   ...MessageRef,
   deletedAt: Schema.Date,
@@ -73,6 +78,15 @@ export const ConversationRemoved = Schema.TaggedStruct("ConversationRemoved", {
 export const ConversationMembersSet = Schema.TaggedStruct(
   "ConversationMembersSet",
   { conversationId: ExternalId, memberIds: Schema.Array(ExternalId) }
+);
+
+export const ConversationMemberSet = Schema.TaggedStruct(
+  "ConversationMemberSet",
+  {
+    conversationId: ExternalId,
+    memberId: ExternalId,
+    present: Schema.Boolean,
+  }
 );
 
 export const MembershipSet = Schema.TaggedStruct("MembershipSet", {
@@ -147,6 +161,7 @@ export const WorkspaceRevoked = Schema.TaggedStruct("WorkspaceRevoked", {
 
 export const ChatChange = Schema.Union(
   MessageUpserted,
+  MessageGlimpsed,
   MessageDeleted,
   MessagePinned,
   ReactionAdded,
@@ -155,6 +170,7 @@ export const ChatChange = Schema.Union(
   ConversationUpserted,
   ConversationRemoved,
   ConversationMembersSet,
+  ConversationMemberSet,
   MembershipSet,
   ReadCursorSet,
   ThreadStateSet,

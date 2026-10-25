@@ -3,6 +3,7 @@ import { controlRoutes } from "./control-routes";
 import { DEFAULT_WORKSPACE, seedDefaultWorkspace } from "./default-workspace";
 import { emitEvent } from "./events";
 import { makeFakeState } from "./fake-state";
+import { unlistedThrottle } from "./harness";
 import { makeOperations } from "./operations";
 import type { SlackFakeOperations } from "./operations-shape";
 import { defaultTeamIcon } from "./render";
@@ -55,6 +56,7 @@ export interface SlackFakeOptions {
   readonly consentingUser?: string;
   readonly port?: number;
   readonly team?: FakeTeam;
+  readonly unlisted?: boolean;
   readonly workspace?: "default" | "empty";
 }
 
@@ -82,6 +84,9 @@ export const makeSlackFake = (options: SlackFakeOptions = {}) =>
     );
     if ((options.workspace ?? "default") === "default") {
       seedDefaultWorkspace(state.workspace, now());
+    }
+    if (options.unlisted === true) {
+      state.harness.throttle = unlistedThrottle();
     }
     const operations = makeOperations(state);
     const controls = new Map(

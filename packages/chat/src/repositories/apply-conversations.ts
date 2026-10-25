@@ -107,6 +107,39 @@ export const setConversationMembers = async (
   context.emit({ _tag: "conversation.changed", conversationId });
 };
 
+export const setConversationMember = async (
+  context: ApplyContext,
+  change: ChatChangeOf<"ConversationMemberSet">
+) => {
+  const conversationId = context.conversations.get(change.conversationId);
+  if (conversationId === undefined) {
+    return;
+  }
+  const changed = change.present
+    ? await context.tx
+        .insert(chatConversationMember)
+        .values({
+          conversationId,
+          memberExternalId: change.memberId,
+          organizationId: context.organizationId,
+          workspaceId: context.workspaceId,
+        })
+        .onConflictDoNothing()
+        .returning({ memberId: chatConversationMember.memberExternalId })
+    : await context.tx
+        .delete(chatConversationMember)
+        .where(
+          and(
+            eq(chatConversationMember.conversationId, conversationId),
+            eq(chatConversationMember.memberExternalId, change.memberId)
+          )
+        )
+        .returning({ memberId: chatConversationMember.memberExternalId });
+  if (changed.length > 0) {
+    context.emit({ _tag: "conversation.changed", conversationId });
+  }
+};
+
 const dropIfOrphaned = async (
   context: ApplyContext,
   conversationId: ConversationId

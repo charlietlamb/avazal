@@ -144,6 +144,31 @@ export interface SearchMatches {
   readonly total: number;
 }
 
+export interface MessageCursor {
+  readonly at: Date;
+  readonly messageId: ExternalId;
+}
+
+export interface RecentRequest {
+  readonly before: MessageCursor | null;
+  readonly count: number;
+  readonly excluding: readonly ExternalId[];
+  readonly page: number;
+  readonly within: readonly ExternalId[];
+}
+
+export interface RecentMatch {
+  readonly conversationId: ExternalId;
+  readonly messageId: ExternalId;
+  readonly sentAt: Date;
+}
+
+export interface RecentPage {
+  readonly changes: readonly ChatChange[];
+  readonly matches: readonly RecentMatch[];
+  readonly pages: number;
+}
+
 export interface MemberStatusRequest {
   readonly emoji: string | null;
   readonly expiresAt: Date | null;
@@ -178,6 +203,13 @@ export type ChatFollowUp =
       readonly rootId: ExternalId;
     }
   | { readonly _tag: "FetchConversation"; readonly conversationId: ExternalId }
+  | { readonly _tag: "FetchFile"; readonly fileId: ExternalId }
+  | { readonly _tag: "FetchUsergroups" }
+  | { readonly _tag: "RefreshTeam" }
+  | {
+      readonly _tag: "ReconcileConversation";
+      readonly conversationId: ExternalId;
+    }
   | { readonly _tag: "ReconcileAll" }
   | {
       readonly _tag: "RevokeMembers";
@@ -239,6 +271,7 @@ export interface ChatSession {
     bookmarkId: ExternalId,
     patch: BookmarkPatch
   ) => Write<Bookmark>;
+  readonly fileInfo: (fileId: ExternalId) => Read<ChangePage>;
   readonly fileStream: (
     fileId: ExternalId,
     variant: FileVariant
@@ -288,6 +321,7 @@ export interface ChatSession {
     messageId: ExternalId,
     emoji: string
   ) => Write<void>;
+  readonly recentMessages: (request: RecentRequest) => Read<RecentPage>;
   readonly remove: (
     conversationId: ExternalId,
     messageId: ExternalId
@@ -356,6 +390,7 @@ export interface ChatProviderShape {
   readonly describeWorkspace: (
     token: Redacted.Redacted
   ) => Read<WorkspaceDescription>;
+  readonly historyThrottled: boolean;
   readonly linkOut: (target: ChatLinkTarget) => ChatLink;
   readonly provider: ChatProviderId;
   readonly revoke: (token: Redacted.Redacted) => Read<void>;

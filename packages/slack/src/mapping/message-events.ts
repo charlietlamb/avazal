@@ -30,9 +30,36 @@ const repliesFollowUp = (
 const isEmptyReactions = (change: ChatChange) =>
   change._tag === "ReactionsReplaced" && change.reactions.length === 0;
 
+const CONVERSATION_STATE_SUBTYPES: ReadonlySet<string> = new Set([
+  "channel_topic",
+  "group_topic",
+  "channel_purpose",
+  "group_purpose",
+  "channel_name",
+  "group_name",
+  "channel_archive",
+  "group_archive",
+  "channel_unarchive",
+  "group_unarchive",
+  "channel_convert_to_private",
+  "channel_convert_to_public",
+  "channel_posting_permissions",
+]);
+
+const conversationFollowUp = (
+  conversationId: ExternalId,
+  message: SlackMessage
+): readonly ChatFollowUp[] =>
+  CONVERSATION_STATE_SUBTYPES.has(message.subtype ?? "")
+    ? [{ _tag: "FetchConversation", conversationId }]
+    : [];
+
 const posted = decoded(MessageEvent, (event) => ({
   changes: messageChanges(event.channel, event),
-  followUps: repliesFollowUp(event.channel, event),
+  followUps: [
+    ...repliesFollowUp(event.channel, event),
+    ...conversationFollowUp(event.channel, event),
+  ],
 }));
 
 const contentChanged = (

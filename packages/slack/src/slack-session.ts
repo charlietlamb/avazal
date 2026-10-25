@@ -16,12 +16,18 @@ import {
 } from "effect";
 import { conversationChanges } from "./mapping/conversation";
 import { emojiChanges } from "./mapping/emoji";
+import { fileUpserted } from "./mapping/files";
 import { historyChanges } from "./mapping/from-history";
 import {
   formerMemberChanges,
   memberChanges,
   systemMemberChanges,
 } from "./mapping/member";
+import {
+  olderThan,
+  recentQuery,
+  searchGlimpse,
+} from "./mapping/search-glimpse";
 import {
   type AuthTest,
   ConversationInfo,
@@ -33,6 +39,7 @@ import {
   MessagePage,
   Permalink,
   PresenceInfo,
+  SearchPage,
   UserInfo,
   UsersList,
 } from "./schemas/responses";
@@ -227,6 +234,30 @@ export const makeSession = (
               : Option.none()
           )
       ),
+    recentMessages: (request) =>
+      Effect.map(
+        read(
+          "search.messages",
+          {
+            query: recentQuery(request),
+            sort: "timestamp",
+            sort_dir: "desc",
+            count: request.count,
+            page: request.page,
+          },
+          SearchPage
+        ),
+        ({ result }) => {
+          const glimpses = result.messages.matches
+            .flatMap((raw) => searchGlimpse(raw) ?? [])
+            .filter(olderThan(request.before));
+          return {
+            changes: glimpses.flatMap((glimpse) => glimpse.changes),
+            matches: glimpses.map((glimpse) => glimpse.match),
+            pages: result.messages.paging?.pages ?? 1,
+          };
+        }
+      ),
     replies: (conversationId, rootId) =>
       Effect.map(
         read(
@@ -292,6 +323,18 @@ export const makeSession = (
           )
         );
         return page(changes, Option.none());
+      }),
+    fileInfo: (fileId) =>
+      Effect.gen(function* () {
+        const { result } = yield* read(
+          "files.info",
+          { file: fileId },
+          FileInfo
+        );
+        return page(
+          [fileUpserted(fileId, result.file, yield* now)],
+          Option.none()
+        );
       }),
     fileStream: (fileId, variant) =>
       Effect.gen(function* () {

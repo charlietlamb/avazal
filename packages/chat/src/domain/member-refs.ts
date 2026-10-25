@@ -38,8 +38,10 @@ const messageMembers = (message: IncomingMessage): readonly string[] => [
 const changeMembers = (change: ChatChange): readonly string[] => {
   switch (change._tag) {
     case "MessageUpserted":
+    case "MessageGlimpsed":
       return messageMembers(change.message);
     case "ReactionAdded":
+    case "ConversationMemberSet":
       return [change.memberId];
     case "ReactionsReplaced":
       return change.reactions.flatMap((reaction) => reaction.memberIds);

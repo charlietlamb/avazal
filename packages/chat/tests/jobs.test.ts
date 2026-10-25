@@ -31,6 +31,9 @@ test("jobs group per workspace so one workspace never applies concurrently", () 
     "chat:chws_autumn"
   );
   expect(chatGroupOf({ _tag: "ChatBackfill", workspaceId })).toBe(
+    "chat:chws_autumn:search"
+  );
+  expect(chatGroupOf({ _tag: "ChatHistoryStep", workspaceId })).toBe(
     "chat:chws_autumn:history"
   );
   expect(
