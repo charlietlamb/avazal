@@ -1,0 +1,66 @@
+import { describe, expect, test } from "bun:test";
+import { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat-ids";
+import { membersById } from "@/chat/chat-directory";
+import { systemText } from "@/chat/system-text";
+
+const person = (id: string, name: string) => ({
+  workspaceId: ChatWorkspaceId.make("chws_a"),
+  externalId: ExternalId.make(id),
+  orgExternalId: null,
+  kind: "person" as const,
+  name,
+  displayName: null,
+  title: null,
+  email: null,
+  avatarUrl: null,
+  timeZone: null,
+  pronouns: null,
+  fields: [],
+  status: null,
+  deleted: false,
+  guest: false,
+  admin: false,
+});
+
+const members = membersById([
+  person("U0SARAH", "Sarah Kim"),
+  person("U0MAYA", "Maya Chen"),
+  person("U0DANIEL", "Daniel Ortiz"),
+]);
+
+describe("systemText", () => {
+  test("joins name the channel", () => {
+    expect(
+      systemText(
+        {
+          _tag: "joined",
+          memberId: ExternalId.make("U0SARAH"),
+          inviterId: null,
+        },
+        "Sarah Kim",
+        "design",
+        members,
+        ""
+      )
+    ).toBe("Sarah Kim joined #design");
+  });
+
+  test("a finished huddle lists people and minutes", () => {
+    expect(
+      systemText(
+        {
+          _tag: "huddle",
+          startedAt: new Date("2026-10-25T09:51:00Z"),
+          endedAt: new Date("2026-10-25T10:05:00Z"),
+          memberIds: ["U0MAYA", "U0DANIEL", "U0SARAH"].map((id) =>
+            ExternalId.make(id)
+          ),
+        },
+        "Maya Chen",
+        "design",
+        members,
+        ""
+      )
+    ).toBe("A huddle happened · 14 min · Maya, Daniel and Sarah");
+  });
+});

@@ -1,0 +1,64 @@
+import { useQuery } from "@tanstack/react-query";
+import type { ChatData } from "@/chat/chat-data";
+import { slot } from "@/chat/chat-data";
+import {
+  activityQuery,
+  conversationQuery,
+  emojiQuery,
+  messagesQuery,
+  repliesQuery,
+  sidebarQuery,
+  threadsQuery,
+  workspacesQuery,
+} from "@/chat/chat-queries";
+import type { ChatView, ShownActivityTab } from "@/chat/chat-view";
+import { MailRequestError } from "@/mail/mail-api";
+
+const NOT_FOUND = 404;
+
+const isMissing = (error: unknown) =>
+  error instanceof MailRequestError && error.status === NOT_FOUND;
+
+const countOf = (data: { readonly items: readonly unknown[] } | undefined) =>
+  data === undefined ? null : data.items.length;
+
+export function useChatData(view: ChatView): ChatData {
+  const workspaces = useQuery(workspacesQuery);
+  const connection = workspaces.data?.[0] ?? null;
+  const workspaceId = connection?.workspace.id ?? null;
+  const conversationId =
+    view.kind === "conversation" ? view.conversationId : null;
+  const threadId = view.kind === "conversation" ? view.threadId : null;
+  const tab: ShownActivityTab = view.kind === "activity" ? view.tab : "all";
+  const sidebar = useQuery(sidebarQuery(workspaceId));
+  const messages = useQuery(messagesQuery(workspaceId, conversationId));
+  const detail = useQuery(conversationQuery(workspaceId, conversationId));
+  const thread = useQuery(repliesQuery(workspaceId, conversationId, threadId));
+  const activity = useQuery(activityQuery(workspaceId, tab));
+  const all = useQuery(activityQuery(workspaceId, "all"));
+  const dms = useQuery(activityQuery(workspaceId, "dms"));
+  const mentions = useQuery(activityQuery(workspaceId, "mentions"));
+  const threadReplies = useQuery(activityQuery(workspaceId, "threads"));
+  const threads = useQuery(threadsQuery(workspaceId));
+  const emoji = useQuery(emojiQuery(workspaceId));
+  return {
+    connection: slot(connection, workspaces.isPending),
+    sidebar: slot(sidebar.data, sidebar.isPending),
+    messages: slot(
+      messages.isPlaceholderData ? null : messages.data,
+      messages.isPending,
+      isMissing(messages.error)
+    ),
+    detail: detail.data ?? null,
+    thread: slot(thread.data, thread.isPending, isMissing(thread.error)),
+    activity: slot(activity.data, activity.isPending),
+    activityCounts: {
+      all: countOf(all.data),
+      dms: countOf(dms.data),
+      mentions: countOf(mentions.data),
+      threads: countOf(threadReplies.data),
+    },
+    threads: slot(threads.data, threads.isPending),
+    emoji: emoji.data ?? [],
+  };
+}

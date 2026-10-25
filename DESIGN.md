@@ -71,6 +71,7 @@ Reference designs live in Paper: file "Charlie", page "Avazal · Screens". Scree
 | `chip-waiting`, `chip-waiting-ink` | The Waiting chip in the All view. |
 | `attention`, `attention-surface` | Overdue in Waiting, gaps in the Drafts view. |
 | `success` | Good dot. |
+| `action-primary`, `action-danger` | Filled primary and danger buttons inside third-party app messages in chat (`block-button.tsx`). Same in both themes. |
 | `warning` | Watch dot. |
 | `destructive` | Needs action dot, errors, destructive buttons. |
 | `warning-surface`, `warning-border`, `warning-ink` | Send-time warnings only (`apps/web/src/components/mail/send-warnings.tsx`). |
@@ -91,6 +92,8 @@ Reference designs live in Paper: file "Charlie", page "Avazal · Screens". Scree
 | `shadow-line` | A 1px inset `ring-line` outline: `line` buttons, sidebar person hover. |
 | `shadow-hairline` | A 1px inset `hairline` outline on tags (`tag-variants.ts`). |
 | `shadow-thumb` | The switch thumb. |
+| `shadow-action` | The top highlight on filled app buttons in chat. |
+| `shadow-underline` | The 1.5px `ink` underline on the active chat Activity tab. |
 | `shadow-showcase` | The landing page product shot, with a light and a dark value. |
 
 In-flow content such as rows, lists and empty states never has a shadow. Controls keep `--shadow-control`.
@@ -315,6 +318,18 @@ The Move menu (`tab-chip-menu.tsx`) is 232px on the floating surface: a "Move to
 ### Calendar page
 
 `apps/web/src/calendar/calendar-screen.tsx`, routed as `/calendar?view=day|week|month&date=YYYY-MM-DD` (the old `week` param still works). The 48px header (`calendar-header.tsx`) holds the title ("October 2026 – Week 43" for weeks), Today, arrows, then Find free times, the calendar filter and a Day/Week/Month switch (`calendar-view-switch.tsx`: a 28px `alpha-4` track with a raised `panel` segment). Today's date sits in an 18px brand pill and gets a 1px brand now line (`now-line.tsx`). Day view is the week grid with one column. Month view (`month-view.tsx`) is a 6×7 grid of cells showing up to three events plus "+N more". Clicking a cell opens that day.
+
+### Chat
+
+`apps/web/src/components/chat/`, routed as `/chat?conversation=&thread=&view=threads&tab=`, previewed at `/dev/chat?state=design|loading|empty|syncing|disconnected` (fixtures from `packages/testing/src/chat-boards.ts`). Reference boards: Paper file "Charlie 2", page "Avazal wrap" (S1 to S3, V1 to V4, V11, P12, D8, D10).
+
+- **Shell.** A 300px sidebar holds the 48px app rail (`app-rail.tsx`: logo, Chat, Calendar and Email, theme and user at the foot) and the 252px chat sidebar (`chat-sidebar.tsx`) with a `border-subtle` left line. Without a workspace only the rail shows. Sidebar rows reuse `SIDEBAR_ITEM`; unread channels are `font-semibold` `ink` with a plain 11px count, DMs show a 16px avatar and a 28px time lane. The tab bar (`chat-tab-bar.tsx`) reuses `tab-styles.ts` with 180px tabs and an Activity or Threads home tab.
+- **Headers.** 32px with a bottom `border` line, 24px left padding: a 12px medium title, an 11px `ink-subtle` note, then 20px bell and more buttons (`header-bar.tsx`).
+- **Messages.** `message-item.tsx`: 24px side padding, 6px vertical, a 20px `rounded-item` avatar, 13/20 medium name, 12px `ink-subtle` clock and an `APP` badge for apps. Day dividers are 40px with a `border-subtle` rule; the New line is a hairline `edge` rule with an 11px semibold label. Code is a `raised` block, 7px radius, mono 12/18. Reactions are 22px pills (`chip` with a `border` ring; yours `alpha-8` with an `edge` ring). Files are 360px `raised` cards with a 32px type tile; unfurls are 480px outline cards.
+- **App content.** `slack-blocks.ts` decodes Block Kit into `AppBlock`s rendered by `app-blocks.tsx`: 13px semibold headings, 12px semibold `ink-muted` field labels beside 13px `ink` values, 26px buttons (primary `action-primary`, danger `action-danger`, default `shadow-line`, url buttons end in ↗) and "Actions open in <provider> ↗" in the header when the message has actions. Unknown blocks fall back to a 36px outline row.
+- **Thread pane.** 380px with a left `border`, a 32px "Thread in #channel" header, the root, an "N replies" rule and replies in `ink-secondary`.
+- **Activity.** Underline tabs (All, DMs, Mentions, Threads) with `shadow-underline`, then 34px rows: a 6px `unread` dot, 16px avatar, 120px name, 130px place, the preview, a 290px action lane and a 44px time.
+- **States.** Connect, first sync and disconnected are 428px `raised` cards (`state-card.tsx`). Archived and posting-restricted conversations swap the composer for a 56px notice (`composer-notice.tsx`).
 
 ### Skeletons
 

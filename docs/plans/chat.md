@@ -437,3 +437,23 @@ Built: `apps/server/src/routes/chat/{workspaces,read,people,events,found}.ts` se
 | SSE filter | `organizationId` in `ChatHints`, then active account in the hinted workspace, checked once per coalesced hint | Per-conversation filtering is the feed's job (`/events/list` already filters by membership) |
 | Mail SSE in `routes/mail/events.ts` | Coalescing, ping and session check moved to `apps/server/src/http/hint-stream.ts`, shared by mail and chat | One SSE shape |
 | `seedChat(mode)` | Adds `seedChatFor(owner, mode)` | API tests seed the board for a signed-up user |
+
+### Step 7 UI read loop (2026-10-25)
+
+Built: `apps/web/src/chat/` (API client, queries, SSE hook with feed-driven invalidation, view/search model, tabs, Block Kit decoder, mrkdwn parser, emoji, time, activity and stream models, placeholders) and `apps/web/src/components/chat/` (rail, sidebar, tab bar, headers, stream, message item and body, rich text, attachments, app blocks, file card, reactions, thread summary, system rows, thread pane, Activity, Threads, connect / first sync / disconnected cards, composer shell and notices). Routes `/chat` and `/dev/chat` (`components/dev/chat-fixtures.ts` builds API-shaped pages from `chatBoard`). Theme tokens `action-primary`, `action-danger`, `shadow-action`, `shadow-underline` (DESIGN.md "Chat"). `lib/use-stored-value.ts` exports `readStoredValue` and `storeValue`. Unit tests in `apps/web/src/chat/*.test.ts`. Verified in Chrome on `/dev/chat` (all five states, light and dark) and on `/chat` against the seeded `avazal_chat` board.
+
+| Spec | Built | Why |
+|---|---|---|
+| `/_authed/chat/$conversationId?thread=` and secondary routes | One `/_authed/chat` route; search params `conversation`, `thread`, `view=threads`, `tab` | Same pattern as mail (`to="."` + search patch), so `/dev/chat` renders the real screen with the same links |
+| Activity tabs All / Mentions / Threads / Reactions / DMs | All, DMs, Mentions, Threads (V11) | Build task; the API keeps `reactions` |
+| Activity unread dot | Derived: the newest `unread` items per conversation from the sidebar counts | `ActivityItem` carries no read state |
+| `message-stream.tsx` virtualised with `virtual-rows.ts` | Plain list in a `flex-col-reverse` scroller (bottom anchored, no effects) | Pages are 50 messages; virtualise with paging in step 8 |
+| Image files inline via the file proxy | File card for every file | The proxy returns 404 until step 5/6 can fetch bytes |
+| Rail "+", tab bar "+", More, pane toggle, sidebar New message, Later, Drafts & sent, Files; DM "View profile"; self-DM Edit profile / Set a status; Following toggle, "N new"; Remove workspace | Not rendered. Header bell and more, sidebar search, Activity options and the thread-card more button render as in Paper but do nothing yet | Their actions land in steps 8–13 |
+| Huddle row (D10) | Compact 24px chip in the channel header | The 32px row does not fit a 32px header |
+| Group DM header faces, intro names | From message authors | No conversation-members read yet (step 11, P2) |
+| Composer | Disabled shell with the Paper toolbar and Send split button | Sending is step 8 |
+| Presence dots | Hidden | `presence` is `null` until step 10 |
+| Third-party app buttons | Rendered exactly; URL buttons link out; others are inert until permalinks (step 9) | Link-out via `capabilities.linkOut` |
+
+Running locally: `bun dev` with Infisical injects `DATABASE_URL`/`PORT`/`BETTER_AUTH_URL` that win over `.env.local`, which points the worktree at the main DB and ports. Running each app with `.env.local` merged over the Infisical env (server `:3013`, web `PORT=3015 vite dev --port 3015`) works; the root script needs the same fix.

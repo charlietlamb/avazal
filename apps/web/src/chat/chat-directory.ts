@@ -1,0 +1,113 @@
+import type { Conversation, Member } from "@avazal/schema/chat";
+import type { SidebarRow } from "@avazal/schema/chat-api";
+import type { ExternalId } from "@avazal/schema/chat-ids";
+import type { MessageAuthor } from "@avazal/schema/chat-message";
+
+export type Members = ReadonlyMap<string, Member>;
+
+export const membersById = (
+  ...lists: readonly (readonly Member[])[]
+): Members =>
+  new Map(lists.flat().map((member) => [member.externalId, member] as const));
+
+export const memberName = (members: Members, memberId: ExternalId | string) =>
+  members.get(memberId)?.name ?? "Unknown";
+
+export const firstName = (members: Members, memberId: ExternalId | string) =>
+  memberName(members, memberId).split(" ")[0] ?? "";
+
+export interface Speaker {
+  readonly emoji: string | null;
+  readonly id: string;
+  readonly imageUrl: string | null;
+  readonly isApp: boolean;
+  readonly name: string;
+}
+
+export const speakerOf = (author: MessageAuthor, members: Members): Speaker => {
+  switch (author._tag) {
+    case "Member": {
+      const member = members.get(author.memberId);
+      return {
+        id: author.memberId,
+        name: memberName(members, author.memberId),
+        imageUrl: member?.avatarUrl ?? null,
+        emoji: null,
+        isApp: member !== undefined && member.kind !== "person",
+      };
+    }
+    case "App":
+      return {
+        id: author.appId,
+        name: author.name,
+        imageUrl: author.iconUrl,
+        emoji: author.iconEmoji,
+        isApp: true,
+      };
+    default:
+      return {
+        id: "unknown",
+        name: "Unknown",
+        imageUrl: null,
+        emoji: null,
+        isApp: false,
+      };
+  }
+};
+
+export const memberSpeaker = (members: Members, memberId: ExternalId) =>
+  speakerOf({ _tag: "Member", memberId }, members);
+
+export const conversationTitle = (
+  conversation: Conversation,
+  members: Members
+) => {
+  if (conversation.dmMemberId !== null) {
+    return memberName(members, conversation.dmMemberId);
+  }
+  return conversation.name ?? "Conversation";
+};
+
+export const isDirect = (conversation: Conversation) =>
+  conversation.kind === "dm" ||
+  conversation.kind === "group" ||
+  conversation.kind === "self";
+
+export interface SidebarSections {
+  readonly channels: readonly SidebarRow[];
+  readonly direct: readonly SidebarRow[];
+}
+
+const byName = (left: SidebarRow, right: SidebarRow) =>
+  (left.conversation.name ?? "").localeCompare(right.conversation.name ?? "");
+
+export const sidebarSections = (
+  rows: readonly SidebarRow[]
+): SidebarSections => ({
+  channels: rows.filter((row) => !isDirect(row.conversation)).toSorted(byName),
+  direct: rows.filter((row) => isDirect(row.conversation) && !row.closed),
+});
+
+export const unreadTotal = (rows: readonly SidebarRow[]) =>
+  rows.reduce((total, row) => total + (row.muted ? 0 : row.mentions), 0);
+
+export const conversationSpeaker = (
+  conversation: Conversation,
+  members: Members,
+  me: ExternalId | null
+): Speaker | null => {
+  const personId =
+    conversation.dmMemberId ?? (conversation.kind === "self" ? me : null);
+  if (personId !== null) {
+    return memberSpeaker(members, personId);
+  }
+  return conversation.kind === "group"
+    ? {
+        id: conversation.externalId,
+        name: conversation.name ?? "Group",
+        imageUrl: null,
+        emoji: null,
+        isApp: false,
+      }
+    : null;
+};

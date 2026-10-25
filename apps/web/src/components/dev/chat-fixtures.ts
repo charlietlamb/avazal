@@ -1,0 +1,238 @@
+import type {
+  ActivityItem,
+  ActivityPage,
+  MessagePage,
+  ThreadsPage,
+} from "@avazal/schema/chat-api";
+import type { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
+import { mentionTargets } from "@avazal/schema/chat-rich-text";
+import type {
+  BoardConversation,
+  BoardMessage,
+  ChatBoard,
+} from "@avazal/testing/chat-board-builders";
+import { chatBoard } from "@avazal/testing/chat-boards";
+import { type ChatData, slot } from "@/chat/chat-data";
+import type { ChatView, ShownActivityTab } from "@/chat/chat-view";
+import {
+  conversationIdOf,
+  fixtureConnection,
+  fixtureConversation,
+  fixtureMembers,
+  fixtureMessage,
+  fixtureRow,
+  fixtureThread,
+  isTopLevel,
+} from "@/components/dev/chat-fixture-board";
+import { FIXTURE_NOW } from "@/components/dev/mail-fixture-builders";
+
+export const CHAT_FIXTURE_STATES = [
+  "design",
+  "loading",
+  "empty",
+  "syncing",
+  "disconnected",
+] as const;
+export type ChatFixtureState = (typeof CHAT_FIXTURE_STATES)[number];
+
+export const CHAT_FIXTURE_NOW = FIXTURE_NOW;
+
+const board = chatBoard(CHAT_FIXTURE_NOW);
+
+export const CHAT_FIXTURE_TABS: readonly ConversationId[] = [
+  conversationIdOf("C0DESIGN"),
+  conversationIdOf("D0MAYA"),
+];
+
+const entryOf = (conversationId: ConversationId) =>
+  board.conversations.find(
+    (entry) => conversationIdOf(entry.fields.externalId) === conversationId
+  );
+
+const messagePage = (conversationId: ConversationId): MessagePage | null => {
+  const entry = entryOf(conversationId);
+  if (entry === undefined) {
+    return null;
+  }
+  const read = entry.messages.find(
+    (message) => message.id === entry.lastReadId
+  );
+  return {
+    conversation: fixtureConversation(entry),
+    messages: entry.messages
+      .filter(isTopLevel)
+      .map((message) => fixtureMessage(entry, message)),
+    members: fixtureMembers(board),
+    readCursor:
+      read === undefined
+        ? null
+        : { conversationId, messageId: read.id, at: read.sentAt },
+    hasOlder: false,
+    hasNewer: false,
+  };
+};
+
+const itemKind = (
+  entry: BoardConversation,
+  message: BoardMessage,
+  me: ExternalId,
+  direct: boolean
+): ActivityItem["kind"] | null => {
+  if (mentionTargets(message.content).includes(me)) {
+    return "mention";
+  }
+  const thread = message.thread;
+  if (
+    thread !== null &&
+    thread.rootId !== message.id &&
+    entry.following.includes(thread.rootId)
+  ) {
+    return "reply";
+  }
+  return direct ? "dm" : null;
+};
+
+const activityItems = (source: ChatBoard): readonly ActivityItem[] =>
+  source.conversations
+    .flatMap((entry) =>
+      entry.messages.flatMap((message): readonly ActivityItem[] => {
+        const fixture = fixtureMessage(entry, message);
+        const mine =
+          message.author._tag === "Member" &&
+          message.author.memberId === source.me;
+        const direct =
+          entry.fields.kind === "dm" || entry.fields.kind === "group";
+        if (mine) {
+          return message.reactions.flatMap((reaction) =>
+            reaction.memberIds
+              .filter((memberId) => memberId !== source.me)
+              .map((memberId) => ({
+                kind: "reaction" as const,
+                at: message.sentAt,
+                message: fixture,
+                actorId: memberId,
+                emoji: reaction.emoji,
+              }))
+          );
+        }
+        const kind = itemKind(entry, message, source.me, direct);
+        return kind === null
+          ? []
+          : [
+              {
+                kind,
+                at: message.sentAt,
+                message: fixture,
+                actorId: null,
+                emoji: null,
+              },
+            ];
+      })
+    )
+    .toSorted((left, right) => right.at.getTime() - left.at.getTime());
+
+const TAB_KINDS: Record<ShownActivityTab, readonly ActivityItem["kind"][]> = {
+  all: ["mention", "reply", "reaction", "dm"],
+  dms: ["dm"],
+  mentions: ["mention"],
+  threads: ["reply"],
+};
+
+const activityPage = (tab: ShownActivityTab): ActivityPage => {
+  const items = activityItems(board).filter((item) =>
+    TAB_KINDS[tab].includes(item.kind)
+  );
+  const ids = new Set(items.map((item) => item.message.conversationId));
+  return {
+    items,
+    conversations: board.conversations
+      .map(fixtureConversation)
+      .filter((conversation) => ids.has(conversation.id)),
+    members: fixtureMembers(board),
+  };
+};
+
+const threadsPage = (): ThreadsPage => {
+  const threads = board.conversations.flatMap((entry) =>
+    entry.messages
+      .filter((message) => entry.following.includes(message.id))
+      .map((root) => fixtureThread(entry, root, fixtureMembers(board)))
+  );
+  return {
+    threads,
+    conversations: board.conversations
+      .filter((entry) => entry.following.length > 0)
+      .map(fixtureConversation),
+  };
+};
+
+const STATUS: Record<ChatFixtureState, "live" | "connecting" | "disconnected"> =
+  {
+    design: "live",
+    loading: "live",
+    empty: "live",
+    syncing: "connecting",
+    disconnected: "disconnected",
+  };
+
+const threadOf = (conversationId: ConversationId, threadId: ExternalId) => {
+  const entry = entryOf(conversationId);
+  const root = entry?.messages.find((message) => message.id === threadId);
+  return entry === undefined || root === undefined
+    ? null
+    : fixtureThread(entry, root, fixtureMembers(board));
+};
+
+const EMPTY_COUNTS = {
+  all: null,
+  dms: null,
+  mentions: null,
+  threads: null,
+} as const;
+
+export const chatFixtureData = (
+  state: ChatFixtureState,
+  view: ChatView
+): ChatData => {
+  const loading = state === "loading";
+  const connection =
+    state === "empty" ? null : fixtureConnection(board, STATUS[state]);
+  const rows = board.conversations.map((entry) => fixtureRow(entry, board.me));
+  const conversationId =
+    view.kind === "conversation" ? view.conversationId : null;
+  const threadId = view.kind === "conversation" ? view.threadId : null;
+  const thread =
+    conversationId === null || threadId === null
+      ? null
+      : threadOf(conversationId, threadId);
+  const tab = view.kind === "activity" ? view.tab : "all";
+  return {
+    connection: slot(connection),
+    sidebar: slot(
+      connection === null
+        ? null
+        : {
+            workspace: connection.workspace,
+            rows,
+            members: fixtureMembers(board),
+          }
+    ),
+    messages: slot(
+      loading || conversationId === null ? null : messagePage(conversationId),
+      loading
+    ),
+    detail: null,
+    thread: slot(loading ? null : thread, loading),
+    activity: slot(loading ? null : activityPage(tab), loading),
+    activityCounts: loading
+      ? EMPTY_COUNTS
+      : {
+          all: activityPage("all").items.length,
+          dms: activityPage("dms").items.length,
+          mentions: activityPage("mentions").items.length,
+          threads: activityPage("threads").items.length,
+        },
+    threads: slot(loading ? null : threadsPage(), loading),
+    emoji: board.emoji,
+  };
+};

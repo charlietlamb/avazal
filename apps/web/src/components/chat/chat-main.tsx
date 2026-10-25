@@ -1,0 +1,150 @@
+import type { Conversation } from "@avazal/schema/chat";
+import type { SidebarRow, WorkspaceConnection } from "@avazal/schema/chat-api";
+import type { ReactNode } from "react";
+import type { ChatData } from "@/chat/chat-data";
+import type { ChatView, ShownActivityTab } from "@/chat/chat-view";
+import {
+  placeholderActivity,
+  placeholderMessages,
+  placeholderThread,
+} from "@/chat/placeholders";
+import { ActivityScreen } from "@/components/chat/activity-screen";
+import { useChatDirectory } from "@/components/chat/chat-context";
+import { ConversationScreen } from "@/components/chat/conversation-screen";
+import { DisconnectedCard } from "@/components/chat/disconnected-card";
+import { SyncCard } from "@/components/chat/sync-card";
+import { ThreadsScreen } from "@/components/chat/threads-screen";
+import { PaneMessage } from "@/components/layout/pane-message";
+
+const EMPTY_THREADS = { threads: [], conversations: [] } as const;
+
+function Centered({ children }: { readonly children: ReactNode }) {
+  return (
+    <div className="flex min-h-0 flex-1 items-start justify-center overflow-y-auto p-6 pt-12">
+      {children}
+    </div>
+  );
+}
+
+const notice = (connection: WorkspaceConnection) => {
+  if (
+    connection.workspace.status === "disconnected" ||
+    connection.account.status !== "active"
+  ) {
+    return "disconnected";
+  }
+  return connection.workspace.status === "connecting" ? "syncing" : null;
+};
+
+function ConversationView({
+  conversation,
+  data,
+  threadId,
+}: {
+  readonly conversation: Conversation;
+  readonly data: ChatData;
+  readonly threadId: string | null;
+}) {
+  const { now } = useChatDirectory();
+  const page = data.messages.data;
+  const loading = page === null;
+  return (
+    <ConversationScreen
+      content={{
+        hasOlder: page?.hasOlder ?? false,
+        loading,
+        memberCount: data.detail?.memberCount ?? null,
+        messages: page?.messages ?? placeholderMessages(conversation, now),
+        readCursor: page?.readCursor ?? null,
+      }}
+      conversation={page?.conversation ?? conversation}
+      thread={
+        threadId === null
+          ? null
+          : {
+              loading: data.thread.data === null,
+              page: data.thread.data ?? placeholderThread(conversation, now),
+            }
+      }
+    />
+  );
+}
+
+export function ChatMain({
+  conversation,
+  data,
+  view,
+}: {
+  readonly conversation: Conversation | null;
+  readonly data: ChatData;
+  readonly view: ChatView;
+}) {
+  const connection = data.connection.data;
+  const rows = data.sidebar.data?.rows ?? [];
+  switch (view.kind) {
+    case "conversation":
+      if (conversation === null) {
+        return data.messages.missing || !data.sidebar.loading ? (
+          <Centered>
+            <PaneMessage
+              description="It may have been archived, or you're no longer a member."
+              title="Conversation not found"
+            />
+          </Centered>
+        ) : null;
+      }
+      return (
+        <ConversationView
+          conversation={conversation}
+          data={data}
+          threadId={view.threadId}
+        />
+      );
+    case "threads":
+      return (
+        <ThreadsScreen
+          loading={data.threads.data === null}
+          page={data.threads.data ?? EMPTY_THREADS}
+        />
+      );
+    default: {
+      const state = connection === null ? null : notice(connection);
+      if (connection !== null && state === "disconnected") {
+        return (
+          <Centered>
+            <DisconnectedCard connection={connection} />
+          </Centered>
+        );
+      }
+      if (connection !== null && state === "syncing") {
+        return (
+          <Centered>
+            <SyncCard connection={connection} rows={rows} />
+          </Centered>
+        );
+      }
+      return <ActivityScreenFor data={data} rows={rows} tab={view.tab} />;
+    }
+  }
+}
+
+function ActivityScreenFor({
+  data,
+  rows,
+  tab,
+}: {
+  readonly data: ChatData;
+  readonly rows: readonly SidebarRow[];
+  readonly tab: ShownActivityTab;
+}) {
+  const { now } = useChatDirectory();
+  return (
+    <ActivityScreen
+      counts={data.activityCounts}
+      loading={data.activity.data === null}
+      page={data.activity.data ?? placeholderActivity(now)}
+      rows={rows}
+      tab={tab}
+    />
+  );
+}

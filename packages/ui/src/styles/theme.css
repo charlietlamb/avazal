@@ -30,6 +30,8 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-success: var(--success);
+  --color-action-primary: var(--action-primary);
+  --color-action-danger: var(--action-danger);
   --color-warning: var(--warning);
   --color-alpha-4: var(--alpha-4);
   --color-alpha-8: var(--alpha-8);
@@ -141,6 +143,8 @@
   --shadow-line: inset 0 0 0 1px var(--ring-line);
   --shadow-hairline: inset 0 0 0 1px var(--hairline);
   --shadow-thumb: 0 1px 2px rgb(15 23 42 / 20%);
+  --shadow-action: inset 0 1px 0 rgb(255 255 255 / 12%);
+  --shadow-underline: inset 0 -1.5px 0 var(--ink);
   --shadow-popup: inset 0 1px 0 0 rgb(255 255 255 / 6%), var(--shadow-popover);
   --shadow-showcase: var(--showcase-shadow);
   --shadow-sidebar-border: 0 0 0 1px var(--sidebar-border);
@@ -358,6 +362,8 @@
   --sidebar-border: var(--border-line);
   --sidebar-ring: color-mix(in oklch, var(--brand-text) 45%, transparent);
   --success: var(--category-customers);
+  --action-primary: #047857;
+  --action-danger: #dc2626;
   --warning: var(--category-needs-reply);
   --alpha-4: rgb(15 23 42 / 4%);
   --alpha-8: rgb(15 23 42 / 8%);

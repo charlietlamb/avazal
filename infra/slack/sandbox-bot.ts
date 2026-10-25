@@ -75,15 +75,24 @@ function requireEnv(name: string): string {
 async function slack(
   method: string,
   body: Record<string, Json>,
-  token = requireEnv("SLACK_BOT_TOKEN")
+  token = requireEnv("SLACK_BOT_TOKEN"),
+  encoding: "json" | "form" = "json"
 ): Promise<SlackResponse> {
   const response = await fetch(`https://slack.com/api/${method}`, {
     method: "POST",
     headers: {
       authorization: `Bearer ${token}`,
-      "content-type": "application/json; charset=utf-8",
+      "content-type":
+        encoding === "json"
+          ? "application/json; charset=utf-8"
+          : "application/x-www-form-urlencoded",
     },
-    body: JSON.stringify(body),
+    body:
+      encoding === "json"
+        ? JSON.stringify(body)
+        : new URLSearchParams(
+            Object.entries(body).map(([key, value]) => [key, String(value)])
+          ).toString(),
   });
   const result: SlackResponse = await response.json();
   if (!result.ok) {
@@ -259,9 +268,9 @@ function seedMessages(): { fallback: string; blocks: Block[] }[] {
           type: "actions",
           block_id: "poll",
           elements: [
-            button("A · Usage-first (0)", "vote", "A"),
-            button("B · Seats-first (0)", "vote", "B"),
-            button("C · Calculator (0)", "vote", "C"),
+            button("A · Usage-first (0)", "vote_A", "A"),
+            button("B · Seats-first (0)", "vote_B", "B"),
+            button("C · Calculator (0)", "vote_C", "C"),
           ],
         },
         context("Anonymous · closes Friday 17:00"),
@@ -299,7 +308,7 @@ function pollBlocks(blocks: Block[], ts: string): Block[] {
       ? {
           ...block,
           elements: Object.entries(labels).map(([key, label]) =>
-            button(`${label} (${tally[key]?.size ?? 0})`, "vote", key)
+            button(`${label} (${tally[key]?.size ?? 0})`, `vote_${key}`, key)
           ),
         }
       : block
@@ -420,7 +429,7 @@ async function handleBlockActions(payload: BlockActionsPayload): Promise<void> {
     return;
   }
 
-  if (action.action_id === "vote") {
+  if (action.action_id.startsWith("vote_")) {
     const pollVotes = votes[ts] ?? {};
     votes[ts] = pollVotes;
     for (const voters of Object.values(pollVotes)) {
@@ -457,12 +466,12 @@ async function handleViewSubmission(
   const meta: ModalContext = JSON.parse(payload.view.private_metadata);
   const reason = payload.view.state.values.reason?.value?.value ?? "";
   const who = `<@${payload.user.id}>`;
-  const history = await slack("conversations.history", {
-    channel: meta.channel,
-    latest: meta.ts,
-    inclusive: true,
-    limit: 1,
-  });
+  const history = await slack(
+    "conversations.history",
+    { channel: meta.channel, latest: meta.ts, inclusive: true, limit: 1 },
+    undefined,
+    "form"
+  );
   const original = history.messages?.[0]?.blocks ?? [];
 
   if (payload.view.callback_id === "deny_modal") {
@@ -601,20 +610,22 @@ async function postCatalogue(channel: string): Promise<void> {
 }
 
 async function dump(channel: string): Promise<void> {
-  const history = await slack("conversations.history", {
-    channel,
-    limit: 50,
-    include_all_metadata: true,
-  });
+  const history = await slack(
+    "conversations.history",
+    { channel, limit: 50, include_all_metadata: true },
+    undefined,
+    "form"
+  );
   const threads = await Promise.all(
     (history.messages ?? [])
       .filter((message) => (message.reply_count ?? 0) > 0 && message.ts)
       .map((message) =>
-        slack("conversations.replies", {
-          channel,
-          ts: message.ts ?? "",
-          include_all_metadata: true,
-        })
+        slack(
+          "conversations.replies",
+          { channel, ts: message.ts ?? "", include_all_metadata: true },
+          undefined,
+          "form"
+        )
       )
   );
   const directory = new URL("./fixtures/", import.meta.url);

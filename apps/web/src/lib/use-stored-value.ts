@@ -10,7 +10,7 @@ const subscribe = (listener: () => void) => {
   };
 };
 
-const read = (key: string) => {
+export const readStoredValue = (key: string) => {
   const remembered = memory.get(key);
   if (remembered !== undefined) {
     return remembered;
@@ -31,17 +31,19 @@ const write = (key: string, value: string) => {
   }
 };
 
+export const storeValue = (key: string, next: string) => {
+  write(key, next);
+  for (const listener of listeners) {
+    listener();
+  }
+};
+
 export function useStoredValue(key: string, serverValue: string | null) {
   const value = useSyncExternalStore(
     subscribe,
-    () => read(key),
+    () => readStoredValue(key),
     () => serverValue
   );
-  const store = (next: string) => {
-    write(key, next);
-    for (const listener of listeners) {
-      listener();
-    }
-  };
+  const store = (next: string) => storeValue(key, next);
   return { value, store };
 }

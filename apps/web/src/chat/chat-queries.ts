@@ -1,0 +1,122 @@
+import type { ActivityTab } from "@avazal/schema/chat-api";
+import type {
+  ChatWorkspaceId,
+  ConversationId,
+  ExternalId,
+} from "@avazal/schema/chat-ids";
+import {
+  keepPreviousData,
+  type QueryClient,
+  queryOptions,
+  skipToken,
+} from "@tanstack/react-query";
+import {
+  fetchActivity,
+  fetchConversation,
+  fetchEmoji,
+  fetchMessages,
+  fetchReplies,
+  fetchSidebar,
+  fetchThreads,
+  fetchWorkspaces,
+} from "@/chat/chat-api";
+import type { ErrorMeta } from "@/errors/error-policy";
+
+const CHAT_KEY = ["chat"] as const;
+const CHAT_STALE_MS = 30_000;
+const SYNC_POLL_MS = 2000;
+const MISSING_INLINE: ErrorMeta = { inlineErrors: ["NotFound"] };
+
+export const workspacesQuery = queryOptions({
+  queryKey: [...CHAT_KEY, "workspaces"],
+  queryFn: fetchWorkspaces,
+  staleTime: CHAT_STALE_MS,
+  refetchInterval: (query) =>
+    query.state.data?.some(
+      (connection) => connection.workspace.status === "connecting"
+    )
+      ? SYNC_POLL_MS
+      : false,
+});
+
+const workspaceKey = (workspaceId: ChatWorkspaceId | null) =>
+  [...CHAT_KEY, workspaceId] as const;
+
+export const sidebarQuery = (workspaceId: ChatWorkspaceId | null) =>
+  queryOptions({
+    queryKey: [...workspaceKey(workspaceId), "sidebar"],
+    queryFn: workspaceId ? () => fetchSidebar(workspaceId) : skipToken,
+    staleTime: CHAT_STALE_MS,
+  });
+
+export const messagesQuery = (
+  workspaceId: ChatWorkspaceId | null,
+  conversationId: ConversationId | null
+) =>
+  queryOptions({
+    queryKey: [...workspaceKey(workspaceId), "messages", conversationId],
+    queryFn: conversationId ? () => fetchMessages(conversationId) : skipToken,
+    staleTime: CHAT_STALE_MS,
+    meta: MISSING_INLINE,
+  });
+
+export const conversationQuery = (
+  workspaceId: ChatWorkspaceId | null,
+  conversationId: ConversationId | null
+) =>
+  queryOptions({
+    queryKey: [...workspaceKey(workspaceId), "conversation", conversationId],
+    queryFn: conversationId
+      ? () => fetchConversation(conversationId)
+      : skipToken,
+    staleTime: CHAT_STALE_MS,
+    meta: MISSING_INLINE,
+  });
+
+export const repliesQuery = (
+  workspaceId: ChatWorkspaceId | null,
+  conversationId: ConversationId | null,
+  rootId: ExternalId | null
+) =>
+  queryOptions({
+    queryKey: [...workspaceKey(workspaceId), "replies", conversationId, rootId],
+    queryFn:
+      conversationId && rootId
+        ? () => fetchReplies(conversationId, rootId)
+        : skipToken,
+    staleTime: CHAT_STALE_MS,
+    meta: MISSING_INLINE,
+  });
+
+export const activityQuery = (
+  workspaceId: ChatWorkspaceId | null,
+  tab: ActivityTab
+) =>
+  queryOptions({
+    queryKey: [...workspaceKey(workspaceId), "activity", tab],
+    queryFn: workspaceId ? () => fetchActivity(workspaceId, tab) : skipToken,
+    staleTime: CHAT_STALE_MS,
+    placeholderData: keepPreviousData,
+  });
+
+export const threadsQuery = (workspaceId: ChatWorkspaceId | null) =>
+  queryOptions({
+    queryKey: [...workspaceKey(workspaceId), "threads"],
+    queryFn: workspaceId ? () => fetchThreads(workspaceId) : skipToken,
+    staleTime: CHAT_STALE_MS,
+  });
+
+export const emojiQuery = (workspaceId: ChatWorkspaceId | null) =>
+  queryOptions({
+    queryKey: [...workspaceKey(workspaceId), "emoji"],
+    queryFn: workspaceId ? () => fetchEmoji(workspaceId) : skipToken,
+    staleTime: 10 * CHAT_STALE_MS,
+  });
+
+export const refreshWorkspace = (
+  queryClient: QueryClient,
+  workspaceId: ChatWorkspaceId
+) => queryClient.invalidateQueries({ queryKey: workspaceKey(workspaceId) });
+
+export const refreshChat = (queryClient: QueryClient) =>
+  queryClient.invalidateQueries({ queryKey: CHAT_KEY });

@@ -1,0 +1,29 @@
+import type { ChatCapabilities, Conversation } from "@avazal/schema/chat";
+import type { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat-ids";
+import { createContext, use } from "react";
+import type { Members } from "@/chat/chat-directory";
+import type { EmojiSet } from "@/chat/emoji";
+
+export interface ChatDirectory {
+  readonly capabilities: ChatCapabilities | null;
+  readonly conversations: ReadonlyMap<string, Conversation>;
+  readonly emoji: EmojiSet;
+  readonly me: ExternalId | null;
+  readonly members: Members;
+  readonly now: Date;
+  readonly workspaceId: ChatWorkspaceId | null;
+}
+
+const EMPTY: ChatDirectory = {
+  capabilities: null,
+  conversations: new Map(),
+  emoji: new Map(),
+  me: null,
+  members: new Map(),
+  now: new Date(0),
+  workspaceId: null,
+};
+
+export const ChatDirectoryContext = createContext<ChatDirectory>(EMPTY);
+
+export const useChatDirectory = () => use(ChatDirectoryContext);

@@ -1,0 +1,124 @@
+import type { Conversation } from "@avazal/schema/chat";
+import type { ConversationId } from "@avazal/schema/chat-ids";
+import { SidebarProvider } from "@avazal/ui/components/ui/sidebar-provider";
+import type { CSSProperties } from "react";
+import type { ChatData } from "@/chat/chat-data";
+import { membersById } from "@/chat/chat-directory";
+import type { ChatView } from "@/chat/chat-view";
+import { emojiSet } from "@/chat/emoji";
+import { CONNECTABLE } from "@/chat/provider-display";
+import { useChatTabs } from "@/chat/use-chat-tabs";
+import { AppRail } from "@/components/chat/app-rail";
+import {
+  type ChatDirectory,
+  ChatDirectoryContext,
+} from "@/components/chat/chat-context";
+import { ChatMain } from "@/components/chat/chat-main";
+import { ChatSidebar } from "@/components/chat/chat-sidebar";
+import { ChatTabBar } from "@/components/chat/chat-tab-bar";
+import { ConnectCard } from "@/components/chat/connect-card";
+import type { SidebarUserInfo } from "@/components/mail/sidebar-user";
+import { AppPanel } from "@/components/shell/app-panel";
+
+const RAIL_ONLY = { "--sidebar-width": "48px" } as CSSProperties;
+const WITH_SIDEBAR = { "--sidebar-width": "300px" } as CSSProperties;
+
+export interface ChatScreenProps {
+  readonly data: ChatData;
+  readonly now: Date;
+  readonly tabs: {
+    readonly fallback: readonly ConversationId[];
+    readonly storageKey: string;
+  };
+  readonly user: SidebarUserInfo | null;
+  readonly view: ChatView;
+  readonly withFiles: boolean;
+}
+
+const directoryOf = (
+  data: ChatData,
+  now: Date,
+  withFiles: boolean
+): ChatDirectory => {
+  const connection = data.connection.data;
+  const rows = data.sidebar.data?.rows ?? [];
+  return {
+    capabilities: connection?.workspace.capabilities ?? null,
+    conversations: new Map(
+      rows.map(
+        (row) => [row.conversation.externalId, row.conversation] as const
+      )
+    ),
+    emoji: emojiSet(data.emoji),
+    me: connection?.account.memberId ?? null,
+    members: membersById(
+      data.sidebar.data?.members ?? [],
+      data.messages.data?.members ?? [],
+      data.thread.data?.members ?? [],
+      data.activity.data?.members ?? []
+    ),
+    now,
+    workspaceId: withFiles ? (connection?.workspace.id ?? null) : null,
+  };
+};
+
+export function ChatScreen({
+  data,
+  now,
+  tabs,
+  user,
+  view,
+  withFiles,
+}: ChatScreenProps) {
+  const connection = data.connection.data;
+  const rows = data.sidebar.data?.rows ?? [];
+  const byId = new Map<string, Conversation>(
+    rows.map((row) => [row.conversation.id, row.conversation] as const)
+  );
+  const current = view.kind === "conversation" ? view.conversationId : null;
+  const openTabs = useChatTabs(tabs.storageKey, current, tabs.fallback);
+  const conversation =
+    current === null
+      ? null
+      : (byId.get(current) ?? data.messages.data?.conversation ?? null);
+  const connecting = connection === null && !data.connection.loading;
+  return (
+    <ChatDirectoryContext value={directoryOf(data, now, withFiles)}>
+      <SidebarProvider
+        className="h-svh min-h-0 bg-background text-xs"
+        style={connection === null ? RAIL_ONLY : WITH_SIDEBAR}
+      >
+        <ChatSidebar
+          rail={
+            <AppRail
+              now={now}
+              provider={connection?.workspace.provider ?? CONNECTABLE}
+              user={user}
+            />
+          }
+          rows={data.sidebar.data?.rows ?? null}
+          view={view}
+          workspace={connection?.workspace ?? null}
+        />
+        <AppPanel
+          bar={
+            <ChatTabBar
+              conversations={byId}
+              onClose={openTabs.close}
+              tabs={openTabs.tabs}
+              view={view}
+            />
+          }
+        >
+          {connecting ? (
+            <div className="flex min-h-0 flex-1 items-start justify-center overflow-y-auto p-6 pt-12">
+              <ConnectCard />
+            </div>
+          ) : (
+            <ChatMain conversation={conversation} data={data} view={view} />
+          )}
+        </AppPanel>
+      </SidebarProvider>
+    </ChatDirectoryContext>
+  );
+}

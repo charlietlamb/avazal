@@ -1,0 +1,35 @@
+import type { ChatEmoji } from "@avazal/schema/chat";
+import type {
+  ActivityPage,
+  ConversationDetail,
+  MessagePage,
+  SidebarPage,
+  ThreadPage,
+  ThreadsPage,
+  WorkspaceConnection,
+} from "@avazal/schema/chat-api";
+import type { ShownActivityTab } from "@/chat/chat-view";
+
+export interface Slot<T> {
+  readonly data: T | null;
+  readonly loading: boolean;
+  readonly missing: boolean;
+}
+
+export interface ChatData {
+  readonly activity: Slot<ActivityPage>;
+  readonly activityCounts: Readonly<Record<ShownActivityTab, number | null>>;
+  readonly connection: Slot<WorkspaceConnection>;
+  readonly detail: ConversationDetail | null;
+  readonly emoji: readonly ChatEmoji[];
+  readonly messages: Slot<MessagePage>;
+  readonly sidebar: Slot<SidebarPage>;
+  readonly thread: Slot<ThreadPage>;
+  readonly threads: Slot<ThreadsPage>;
+}
+
+export const slot = <T>(
+  data: T | null | undefined,
+  loading = false,
+  missing = false
+): Slot<T> => ({ data: data ?? null, loading, missing });

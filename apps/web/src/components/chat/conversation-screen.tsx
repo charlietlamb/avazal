@@ -1,0 +1,94 @@
+import type { Conversation, ReadCursor } from "@avazal/schema/chat";
+import type { ThreadPage } from "@avazal/schema/chat-api";
+import type { ExternalId } from "@avazal/schema/chat-ids";
+import type { ChatMessage } from "@avazal/schema/chat-message";
+import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
+import { conversationTitle } from "@/chat/chat-directory";
+import { streamItems } from "@/chat/stream-items";
+import { useChatDirectory } from "@/components/chat/chat-context";
+import { ComposerSlot } from "@/components/chat/composer-slot";
+import { ConversationHeader } from "@/components/chat/conversation-header";
+import { ConversationIntro } from "@/components/chat/conversation-intro";
+import { MessageStream } from "@/components/chat/message-stream";
+import { ThreadPane } from "@/components/chat/thread-pane";
+
+export interface ConversationContent {
+  readonly hasOlder: boolean;
+  readonly loading: boolean;
+  readonly memberCount: number | null;
+  readonly messages: readonly ChatMessage[];
+  readonly readCursor: ReadCursor | null;
+}
+
+export interface ThreadContent {
+  readonly loading: boolean;
+  readonly page: ThreadPage;
+}
+
+const authorsOf = (messages: readonly ChatMessage[]): readonly ExternalId[] => [
+  ...new Set(
+    messages.flatMap((message) =>
+      message.author._tag === "Member" ? [message.author.memberId] : []
+    )
+  ),
+];
+
+const placeholderFor = (conversation: Conversation, title: string) => {
+  if (conversation.kind === "self") {
+    return "Jot something down";
+  }
+  return conversation.dmMemberId === null && conversation.kind !== "group"
+    ? `Message #${title}`
+    : `Message ${title}`;
+};
+
+export function ConversationScreen({
+  content,
+  conversation,
+  thread,
+}: {
+  readonly content: ConversationContent;
+  readonly conversation: Conversation;
+  readonly thread: ThreadContent | null;
+}) {
+  const { me, members, now } = useChatDirectory();
+  const title = conversationTitle(conversation, members);
+  const authors = authorsOf(content.messages);
+  return (
+    <div className="flex min-h-0 min-w-0 flex-1">
+      <section className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <ConversationHeader
+          conversation={conversation}
+          memberCount={content.memberCount}
+          memberIds={authors}
+        />
+        <SkeletonScope loading={content.loading}>
+          <MessageStream
+            conversation={conversation}
+            intro={
+              content.hasOlder || content.loading ? null : (
+                <ConversationIntro
+                  conversation={conversation}
+                  memberIds={authors}
+                />
+              )
+            }
+            items={streamItems(content.messages, content.readCursor, me, now)}
+          />
+        </SkeletonScope>
+        <ComposerSlot
+          className="px-6 pt-2 pb-5"
+          conversation={conversation}
+          placeholder={placeholderFor(conversation, title)}
+        />
+      </section>
+      {thread === null ? null : (
+        <ThreadPane
+          conversation={conversation}
+          loading={thread.loading}
+          thread={thread.page}
+        />
+      )}
+    </div>
+  );
+}

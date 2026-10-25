@@ -1,0 +1,163 @@
+import type {
+  ChatCapabilities,
+  Conversation,
+  Member,
+} from "@avazal/schema/chat";
+import type {
+  SidebarRow,
+  ThreadPage,
+  WorkspaceConnection,
+} from "@avazal/schema/chat-api";
+import {
+  ChatAccountId,
+  ChatWorkspaceId,
+  ConversationId,
+  type ExternalId,
+} from "@avazal/schema/chat-ids";
+import type { ChatMessage } from "@avazal/schema/chat-message";
+import { mentionTargets } from "@avazal/schema/chat-rich-text";
+import type {
+  BoardConversation,
+  BoardMessage,
+  ChatBoard,
+} from "@avazal/testing/chat-board-builders";
+
+const FIXTURE_WORKSPACE_ID = ChatWorkspaceId.make("chws_board");
+
+const SLACK_LIKE: ChatCapabilities = {
+  presence: "poll-one",
+  typing: "avazal-only",
+  readState: "write+poll",
+  threadReadState: "avazal-only",
+  threads: "all-conversations",
+  customEmoji: true,
+  scheduleSend: true,
+  pins: true,
+  bookmarks: true,
+  canvases: true,
+  lists: true,
+  huddles: true,
+  linkOut: { label: "Slack" },
+};
+
+export const conversationIdOf = (externalId: string) =>
+  ConversationId.make(`chcv_${externalId.toLowerCase()}`);
+
+export const fixtureConnection = (
+  board: ChatBoard,
+  status: WorkspaceConnection["workspace"]["status"]
+): WorkspaceConnection => ({
+  workspace: {
+    id: FIXTURE_WORKSPACE_ID,
+    provider: "slack",
+    externalId: board.workspace.externalId,
+    name: board.workspace.name,
+    domain: board.workspace.domain,
+    iconUrl: board.workspace.iconUrl,
+    plan: board.workspace.plan,
+    status,
+    statusReason: null,
+    capabilities: SLACK_LIKE,
+  },
+  account: {
+    id: ChatAccountId.make("chac_board"),
+    workspaceId: FIXTURE_WORKSPACE_ID,
+    memberId: board.me,
+    status: status === "disconnected" ? "revoked" : "active",
+  },
+  sync: status === "connecting" ? { conversations: 13, backfilled: 5 } : null,
+});
+
+export const fixtureMembers = (board: ChatBoard): readonly Member[] =>
+  board.members.map((member) => ({
+    ...member,
+    workspaceId: FIXTURE_WORKSPACE_ID,
+  }));
+
+export const fixtureConversation = (
+  entry: BoardConversation
+): Conversation => ({
+  id: conversationIdOf(entry.fields.externalId),
+  workspaceId: FIXTURE_WORKSPACE_ID,
+  ...entry.fields,
+  latestMessageAt: entry.messages.at(-1)?.sentAt ?? null,
+});
+
+export const fixtureMessage = (
+  entry: BoardConversation,
+  message: BoardMessage
+): ChatMessage => ({
+  ...message,
+  conversationId: conversationIdOf(entry.fields.externalId),
+  thread:
+    message.thread === null
+      ? null
+      : {
+          ...message.thread,
+          following: entry.following.includes(message.thread.rootId),
+        },
+  reactions: message.reactions.map((reaction) => ({
+    emoji: reaction.emoji,
+    count: reaction.memberIds.length,
+    memberIds: reaction.memberIds,
+  })),
+  deletedAt: null,
+});
+
+export const isTopLevel = (message: BoardMessage) =>
+  message.thread === null ||
+  message.thread.rootId === message.id ||
+  message.thread.broadcast;
+
+const authorOf = (message: BoardMessage) =>
+  message.author._tag === "Member" ? message.author.memberId : null;
+
+const readAt = (entry: BoardConversation) =>
+  entry.messages.find((message) => message.id === entry.lastReadId)?.sentAt ??
+  null;
+
+const unreadOf = (entry: BoardConversation, me: ExternalId) => {
+  const read = readAt(entry);
+  return entry.messages.filter(
+    (message) =>
+      isTopLevel(message) &&
+      authorOf(message) !== me &&
+      (read === null || message.sentAt > read)
+  );
+};
+
+export const fixtureRow = (
+  entry: BoardConversation,
+  me: ExternalId
+): SidebarRow => {
+  const unread = unreadOf(entry, me);
+  const direct = entry.fields.kind === "dm" || entry.fields.kind === "group";
+  return {
+    conversation: fixtureConversation(entry),
+    unread: unread.length,
+    mentions: direct
+      ? unread.length
+      : unread.filter((message) =>
+          mentionTargets(message.content).some(
+            (target) =>
+              target === me || target === "here" || target === "channel"
+          )
+        ).length,
+    muted: entry.muted,
+    closed: false,
+  };
+};
+
+export const fixtureThread = (
+  entry: BoardConversation,
+  root: BoardMessage,
+  members: readonly Member[]
+): ThreadPage => ({
+  root: fixtureMessage(entry, root),
+  replies: entry.messages
+    .filter(
+      (message) => message.thread?.rootId === root.id && message.id !== root.id
+    )
+    .map((message) => fixtureMessage(entry, message)),
+  members,
+});
