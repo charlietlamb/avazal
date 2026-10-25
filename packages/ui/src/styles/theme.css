@@ -47,7 +47,6 @@
   --color-icon: var(--icon);
   --color-border-subtle: var(--border-subtle);
   --color-hairline: var(--hairline);
-  --color-inset: var(--inset);
   --color-panel: var(--panel);
   --color-raised: var(--raised);
   --color-selected: var(--selected);
@@ -261,7 +260,6 @@
   --border-line: rgb(15 23 42 / 8%);
   --border-subtle: rgb(15 23 42 / 6%);
   --hairline: rgb(15 23 42 / 10%);
-  --inset: #f8fafc;
   --panel: #ffffff;
   --raised: #ffffff;
   --selected: #f1f5f9;
@@ -403,7 +401,6 @@
   --border-line: rgb(255 255 255 / 8%);
   --border-subtle: rgb(255 255 255 / 6%);
   --hairline: rgb(255 255 255 / 9%);
-  --inset: #1b1b1f;
   --panel: #131314;
   --raised: #18181b;
   --selected: rgb(255 255 255 / 8%);

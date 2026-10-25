@@ -46,7 +46,6 @@ Reference designs live in Paper: file "Charlie", page "Avazal · Screens". Scree
 | `fill-footer` | The reader's shortcut footer. |
 | `fill-fold` | The fold row in long threads. |
 | `rail` | The line between collapsed messages. |
-| `inset` | Header row of record tables. |
 | `menu-selected` | Highlighted menu item. |
 | `control` | Inputs and outlined controls. |
 
