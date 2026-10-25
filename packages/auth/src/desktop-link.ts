@@ -12,8 +12,8 @@ import { z } from "zod";
 const TICKET_SECONDS = 60;
 const TICKET_PREFIX = "desktop-link:";
 
-const returnTo = (path: string) =>
-  `${DESKTOP_RETURN_PATH}?next=${encodeURIComponent(path)}`;
+const returnTo = (appOrigin: string, path: string) =>
+  `${appOrigin}${DESKTOP_RETURN_PATH}?next=${encodeURIComponent(path)}`;
 
 const ticketBody = z.object({
   providerId: z.string().optional(),
@@ -121,6 +121,7 @@ export const desktopLink = ({
             });
           }
           const { cookie, scopes, callbackPath, errorPath } = ticket;
+          const appOrigin = new URL(ctx.context.baseURL).origin;
           const self =
             ctx.request === undefined
               ? ctx.context.baseURL
@@ -129,14 +130,14 @@ export const desktopLink = ({
             method: "POST",
             headers: {
               cookie,
-              origin: new URL(ctx.context.baseURL).origin,
+              origin: appOrigin,
               "content-type": "application/json",
             },
             body: JSON.stringify({
               providerId: ticket.providerId,
               ...(scopes ? { scopes } : {}),
-              callbackURL: returnTo(callbackPath),
-              errorCallbackURL: returnTo(errorPath),
+              callbackURL: returnTo(appOrigin, callbackPath),
+              errorCallbackURL: returnTo(appOrigin, errorPath),
             }),
           });
           const started = (await response.json().catch(() => null)) as {
