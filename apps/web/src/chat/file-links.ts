@@ -1,3 +1,5 @@
+import { desktop } from "@/lib/desktop";
+
 export type FileLinkIntent = "open" | "download";
 
 export type FileLinkAttributes =
@@ -6,8 +8,9 @@ export type FileLinkAttributes =
 
 export const fileLinkAttributes = (
   intent: FileLinkIntent,
-  name: string
+  name: string,
+  inDesktopApp = desktop !== null
 ): FileLinkAttributes =>
-  intent === "download"
+  intent === "download" || inDesktopApp
     ? { download: name }
     : { rel: "noreferrer", target: "_blank" };

@@ -14,4 +14,10 @@ describe("fileLinkAttributes", () => {
       download: "report.pdf",
     });
   });
+
+  test("the desktop app downloads a file it would open in a tab", () => {
+    expect(fileLinkAttributes("open", "a.png", true)).toEqual({
+      download: "a.png",
+    });
+  });
 });
