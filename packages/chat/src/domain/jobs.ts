@@ -49,7 +49,8 @@ export const chatGroupOf = (job: ChatJob) => {
     case "ChatSweep":
       return CHAT_SCHEDULE_GROUP;
     case "ChatBackfill":
-      return `chat:${job.workspaceId}:backfill`;
+    case "ChatReconcile":
+      return `chat:${job.workspaceId}:history`;
     default:
       return `chat:${job.workspaceId}`;
   }

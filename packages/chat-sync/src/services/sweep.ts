@@ -1,3 +1,5 @@
+import { ChatProviders } from "@avazal/chat/chat-provider";
+import type { ChatJob } from "@avazal/chat/jobs";
 import { Database } from "@avazal/db/client";
 import {
   chatConversation,
@@ -7,7 +9,17 @@ import {
   chatWorkspace,
 } from "@avazal/db/schema";
 import { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat-ids";
-import { and, desc, eq, exists, gt, isNotNull, lt, sql } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  exists,
+  gt,
+  inArray,
+  isNotNull,
+  lt,
+  sql,
+} from "drizzle-orm";
 import { Clock, Context, Duration, Effect, Layer, Schema } from "effect";
 import { ChatJobs } from "./chat-jobs";
 
@@ -15,6 +27,7 @@ const EVENTS_KEPT = Duration.days(7);
 const DELIVERIES_KEPT = Duration.hours(25);
 const ACTIVE_WITHIN = Duration.days(1);
 const RECONCILE_LIMIT = 100;
+const CONNECTING_STALE_AFTER = Duration.minutes(2);
 
 const toWorkspaceId = Schema.decodeUnknownSync(ChatWorkspaceId);
 const toConversationId = Schema.decodeUnknownSync(ConversationId);
@@ -36,6 +49,7 @@ export const SweepLive = Layer.effect(
   Effect.gen(function* () {
     const db = yield* Database;
     const jobs = yield* ChatJobs;
+    const { registered } = yield* ChatProviders;
 
     const prune = (now: number) =>
       Effect.promise(async () => {
@@ -86,6 +100,7 @@ export const SweepLive = Layer.effect(
           .where(
             and(
               eq(chatWorkspace.status, "live"),
+              inArray(chatWorkspace.provider, [...registered]),
               gt(chatConversation.latestMessageAt, before(now, ACTIVE_WITHIN))
             )
           )
@@ -93,25 +108,54 @@ export const SweepLive = Layer.effect(
           .limit(RECONCILE_LIMIT)
       );
 
+    const stuckConnecting = (now: number) =>
+      Effect.promise(() =>
+        db
+          .select({ id: chatWorkspace.id })
+          .from(chatWorkspace)
+          .where(
+            and(
+              eq(chatWorkspace.status, "connecting"),
+              inArray(chatWorkspace.provider, [...registered]),
+              lt(chatWorkspace.updatedAt, before(now, CONNECTING_STALE_AFTER))
+            )
+          )
+      );
+
+    const enqueueAll = (batch: readonly ChatJob[]) =>
+      Effect.forEach(
+        batch,
+        (job) => jobs.enqueue(job).pipe(Effect.ignoreLogged),
+        { discard: true }
+      );
+
     const sweep = () =>
       Effect.gen(function* () {
         const now = yield* Clock.currentTimeMillis;
         const pruned = yield* prune(now);
         const conversations = yield* active(now);
-        yield* Effect.forEach(
-          conversations,
-          (row) =>
-            jobs
-              .enqueue({
-                _tag: "ChatReconcile",
-                workspaceId: toWorkspaceId(row.workspaceId),
-                conversationId: toConversationId(row.conversationId),
-              })
-              .pipe(Effect.ignoreLogged),
-          { discard: true }
-        );
+        const connecting = yield* stuckConnecting(now);
+        yield* enqueueAll([
+          ...connecting.map(
+            (row): ChatJob => ({
+              _tag: "ChatWorkspaceSync",
+              workspaceId: toWorkspaceId(row.id),
+            })
+          ),
+          ...conversations.map(
+            (row): ChatJob => ({
+              _tag: "ChatReconcile",
+              workspaceId: toWorkspaceId(row.workspaceId),
+              conversationId: toConversationId(row.conversationId),
+            })
+          ),
+        ]);
         yield* Effect.logInfo("chat sweep done").pipe(
-          Effect.annotateLogs({ ...pruned, reconciles: conversations.length })
+          Effect.annotateLogs({
+            ...pruned,
+            reconciles: conversations.length,
+            resumed: connecting.length,
+          })
         );
       }).pipe(Effect.withSpan("Sweep.sweep"));
 

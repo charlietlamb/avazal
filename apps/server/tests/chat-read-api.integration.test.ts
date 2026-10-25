@@ -57,7 +57,14 @@ it.live(ChatApiHarness, 90_000)("chat read api", (it) => {
           ]
         )
       ).toEqual([
-        [workspaceId, "Autumn", "sandbox", "U0CHARLIE", "active", null],
+        [
+          workspaceId,
+          "Autumn",
+          "sandbox",
+          "U0CHARLIE",
+          "active",
+          { backfilled: 14, conversations: 14 },
+        ],
       ]);
     }).pipe(Effect.scoped)
   );

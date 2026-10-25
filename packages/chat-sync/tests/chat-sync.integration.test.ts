@@ -18,6 +18,7 @@ import { Clock, Duration, Effect, Option, Schema } from "effect";
 import { ChatSync } from "../src/services/chat-sync";
 import { ChatIngest } from "../src/services/ingest";
 import { Reconcile } from "../src/services/reconcile";
+import { Sweep } from "../src/services/sweep";
 import { connect, drainJobs, harness, signed, takeJobs } from "./harness";
 
 const { alice, bob, general, secret, dm } = DEFAULT_WORKSPACE;
@@ -278,6 +279,54 @@ it.live(harness(true), 60_000)("chat sync against slack-fake", (it) => {
         0, 0, 0,
       ]);
     })
+  );
+
+  it.effect(
+    "sweep resumes a stuck connect and skips providers it has no adapter for",
+    () =>
+      Effect.gen(function* () {
+        const db = yield* Database;
+        const sweep = yield* Sweep;
+        const now = yield* Clock.currentTimeMillis;
+        const stuck = yield* connect("chatsync_sweep_stuck", alice);
+        yield* takeJobs;
+        const [placeholder] = yield* workspaceOf(stuck.organizationId);
+        const stuckId = placeholder?.id ?? "";
+        yield* Effect.promise(() =>
+          db
+            .update(chatWorkspace)
+            .set({ updatedAt: new Date(now - Duration.toMillis("10 minutes")) })
+            .where(eq(chatWorkspace.id, stuckId))
+        );
+        const { workspaceId } = yield* connected("chatsync_sweep_active");
+        yield* Effect.promise(() =>
+          db
+            .update(chatConversation)
+            .set({ latestMessageAt: new Date(now) })
+            .where(eq(chatConversation.workspaceId, workspaceId))
+        );
+        const sweptFor = (id: string) =>
+          Effect.gen(function* () {
+            yield* sweep.sweep();
+            return (yield* takeJobs)
+              .filter((job) => "workspaceId" in job && job.workspaceId === id)
+              .map((job) => job._tag);
+          });
+
+        expect(yield* sweptFor(stuckId)).toEqual(["ChatWorkspaceSync"]);
+        expect(yield* sweptFor(workspaceId)).toEqual([
+          "ChatReconcile",
+          "ChatReconcile",
+          "ChatReconcile",
+        ]);
+        yield* Effect.promise(() =>
+          db
+            .update(chatWorkspace)
+            .set({ provider: "teams" })
+            .where(eq(chatWorkspace.id, workspaceId))
+        );
+        expect(yield* sweptFor(workspaceId)).toEqual([]);
+      })
   );
 
   it.effect("rate limits with Retry-After are waited out", () =>

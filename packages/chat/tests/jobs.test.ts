@@ -1,5 +1,9 @@
 import { expect, test } from "bun:test";
-import { ChatAccountId, ChatWorkspaceId } from "@avazal/schema/chat-ids";
+import {
+  ChatAccountId,
+  ChatWorkspaceId,
+  ConversationId,
+} from "@avazal/schema/chat-ids";
 import { Effect } from "effect";
 import {
   type ChatJob,
@@ -26,8 +30,15 @@ test("jobs group per workspace so one workspace never applies concurrently", () 
     "chat:chws_autumn"
   );
   expect(chatGroupOf({ _tag: "ChatBackfill", workspaceId })).toBe(
-    "chat:chws_autumn:backfill"
+    "chat:chws_autumn:history"
   );
+  expect(
+    chatGroupOf({
+      _tag: "ChatReconcile",
+      workspaceId,
+      conversationId: ConversationId.make("chcv_parity"),
+    })
+  ).toBe("chat:chws_autumn:history");
   expect(
     chatGroupOf({ _tag: "ChatRefreshReads", accountId, conversationIds: [] })
   ).toBe("chat:chac_charlie");

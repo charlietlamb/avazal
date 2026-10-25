@@ -5,6 +5,7 @@ import {
   chatEmoji,
   chatMembership,
   chatMessage,
+  chatSyncState,
   chatThreadState,
   chatWorkspace,
 } from "@avazal/db/schema";
@@ -333,6 +334,55 @@ export const ChatReadsLive = Layer.effect(
             )
           )
           .orderBy(asc(chatWorkspace.name));
+        if (rows.length === 0) {
+          return [];
+        }
+        const progress = await db
+          .select({
+            accountId: chatMembership.accountId,
+            conversations: sql<number>`count(*)::int`,
+            backfilled: sql<number>`count(*) filter (where ${or(
+              isNotNull(chatSyncState.backfillProgressAt),
+              isNotNull(chatConversation.latestMessageAt)
+            )})::int`,
+          })
+          .from(chatMembership)
+          .innerJoin(
+            chatConversation,
+            eq(chatConversation.id, chatMembership.conversationId)
+          )
+          .leftJoin(
+            chatSyncState,
+            and(
+              eq(chatSyncState.workspaceId, chatConversation.workspaceId),
+              eq(
+                chatSyncState.resource,
+                sql`'conversation:' || ${chatConversation.id}`
+              )
+            )
+          )
+          .where(
+            and(
+              inArray(
+                chatMembership.accountId,
+                rows.map((row) => row.account.id)
+              ),
+              isNull(chatMembership.leftAt)
+            )
+          )
+          .groupBy(chatMembership.accountId);
+        const syncOf = new Map(
+          progress.map(
+            (row) =>
+              [
+                row.accountId,
+                {
+                  conversations: row.conversations,
+                  backfilled: row.backfilled,
+                },
+              ] as const
+          )
+        );
         return rows.map(
           (row): WorkspaceConnection => ({
             workspace: workspaceFromRow(row.workspace),
@@ -342,7 +392,7 @@ export const ChatReadsLive = Layer.effect(
               memberId: toExternalId(row.account.memberExternalId),
               status: toAccountStatus(row.account.status),
             },
-            sync: null,
+            sync: syncOf.get(row.account.id) ?? null,
           })
         );
       });
