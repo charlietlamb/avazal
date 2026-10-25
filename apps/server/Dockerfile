@@ -1,29 +1,18 @@
-FROM oven/bun:1.3.14-alpine AS install
+FROM oven/bun:1.3.14-alpine AS manifests
 
 WORKDIR /app
 
 COPY package.json bun.lock ./
-COPY apps/docs/package.json ./apps/docs/
-COPY apps/server/package.json ./apps/server/
-COPY apps/web/package.json ./apps/web/
-COPY packages/ai/package.json ./packages/ai/
-COPY packages/auth/package.json ./packages/auth/
-COPY packages/billing/package.json ./packages/billing/
-COPY packages/calendar/package.json ./packages/calendar/
-COPY packages/contacts/package.json ./packages/contacts/
-COPY packages/db/package.json ./packages/db/
-COPY packages/deliverability/package.json ./packages/deliverability/
-COPY packages/email/package.json ./packages/email/
-COPY packages/gmail/package.json ./packages/gmail/
-COPY packages/gmail-fake/package.json ./packages/gmail-fake/
-COPY packages/google-sync/package.json ./packages/google-sync/
-COPY packages/ids/package.json ./packages/ids/
-COPY packages/jobs/package.json ./packages/jobs/
-COPY packages/mail/package.json ./packages/mail/
-COPY packages/scheduling/package.json ./packages/scheduling/
-COPY packages/schema/package.json ./packages/schema/
-COPY packages/testing/package.json ./packages/testing/
-COPY packages/ui/package.json ./packages/ui/
+COPY apps ./apps
+COPY packages ./packages
+RUN find apps packages -type f ! -name package.json -delete \
+    && find apps packages -depth -type d -empty -delete
+
+FROM oven/bun:1.3.14-alpine AS install
+
+WORKDIR /app
+
+COPY --from=manifests /app ./
 RUN bun install --frozen-lockfile --ignore-scripts
 
 FROM oven/bun:1.3.14-alpine AS release
