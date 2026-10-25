@@ -19,7 +19,7 @@ import {
   setThreadState,
   upsertConversation,
 } from "./apply-conversations";
-import { deleteMessage, upsertMessages } from "./apply-messages";
+import { deleteMessage, pinMessage, upsertMessages } from "./apply-messages";
 import {
   addReaction,
   removeReaction,
@@ -44,6 +44,7 @@ type Handler<Tag extends ChatChange["_tag"]> = (
 const handlers: { readonly [Tag in ChatChange["_tag"]]: Handler<Tag> } = {
   MessageUpserted: (context, change) => upsertMessages(context, [change]),
   MessageDeleted: deleteMessage,
+  MessagePinned: pinMessage,
   ReactionAdded: addReaction,
   ReactionRemoved: removeReaction,
   ReactionsReplaced: replaceReactions,

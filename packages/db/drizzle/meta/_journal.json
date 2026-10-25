@@ -267,6 +267,13 @@
       "when": 1792886746926,
       "tag": "0037_chat",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1792891522690,
+      "tag": "0038_chat_pins_own_app",
+      "breakpoints": true
     }
   ]
 }

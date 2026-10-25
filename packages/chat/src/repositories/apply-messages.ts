@@ -16,7 +16,7 @@ import {
   plainText,
   RichText,
 } from "@avazal/schema/chat-rich-text";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
 import { Schema } from "effect";
 import type { ChatChangeOf, IncomingMessage } from "../domain/changes";
 import {
@@ -107,6 +107,7 @@ const fullRow = (context: ApplyContext, row: Located) => ({
   attachments: encodeAttachments(row.message.attachments),
   plainText: plainText(row.message.content),
   editedAt: row.message.editedAt,
+  isPinned: row.message.pinned ?? false,
 });
 
 const forwardThread = {
@@ -146,9 +147,25 @@ const loadStored = async (context: ApplyContext, rows: readonly Located[]) => {
   return stored;
 };
 
+const pinKnown = (row: Located) => row.message.pinned !== undefined;
+
 const writeMessages = async (
   context: ApplyContext,
   rows: readonly Located[]
+) => {
+  const batches = [
+    { rows: rows.filter(pinKnown), pin: { isPinned: sql`excluded.is_pinned` } },
+    { rows: rows.filter((row) => !pinKnown(row)), pin: {} },
+  ];
+  for (const batch of batches) {
+    await writeBatch(context, batch.rows, batch.pin);
+  }
+};
+
+const writeBatch = async (
+  context: ApplyContext,
+  rows: readonly Located[],
+  pin: { readonly isPinned?: SQL }
 ) => {
   for (const chunk of chunks(rows, CHUNK)) {
     await context.tx
@@ -157,6 +174,7 @@ const writeMessages = async (
       .onConflictDoUpdate({
         target: [chatMessage.conversationId, chatMessage.externalId],
         set: {
+          ...pin,
           sentAt: sql`excluded.sent_at`,
           authorExternalId: sql`excluded.author_external_id`,
           appExternalId: sql`excluded.app_external_id`,
@@ -353,6 +371,34 @@ export const upsertMessages = async (
   }
 };
 
+export const pinMessage = async (
+  context: ApplyContext,
+  change: ChatChangeOf<"MessagePinned">
+) => {
+  const conversationId = context.conversations.get(change.conversationId);
+  if (conversationId === undefined) {
+    return;
+  }
+  const updated = await context.tx
+    .update(chatMessage)
+    .set({ isPinned: change.pinned, syncedAt: context.now })
+    .where(
+      and(
+        eq(chatMessage.conversationId, conversationId),
+        eq(chatMessage.externalId, change.messageId),
+        isNull(chatMessage.deletedAt)
+      )
+    )
+    .returning({ externalId: chatMessage.externalId });
+  if (updated.length > 0) {
+    context.emit({
+      _tag: "message.upserted",
+      conversationId,
+      messageId: change.messageId,
+    });
+  }
+};
+
 export const deleteMessage = async (
   context: ApplyContext,
   change: ChatChangeOf<"MessageDeleted">
@@ -382,6 +428,7 @@ export const deleteMessage = async (
         plainText: "",
         system: null,
         editedAt: null,
+        isPinned: false,
         deletedAt: sql`least(coalesce(${chatMessage.deletedAt}, excluded.deleted_at), excluded.deleted_at)`,
         syncedAt: context.now,
       },

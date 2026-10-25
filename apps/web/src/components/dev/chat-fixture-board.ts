@@ -58,6 +58,7 @@ export const fixtureConnection = (
     status,
     statusReason: null,
     capabilities: SLACK_LIKE,
+    ownAppId: board.workspace.ownAppId,
   },
   account: {
     id: ChatAccountId.make("chac_board"),

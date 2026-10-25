@@ -25,6 +25,7 @@ const Config = Layer.effect(
   SlackConfig,
   Effect.map(SlackFake, (fake) => ({
     apiUrl: fake.apiUrl,
+    appId: Option.some("A0FAKEAPP"),
     appListed: true,
     appToken: Option.some(Redacted.make(APP_TOKEN)),
     signingSecret: Option.none(),

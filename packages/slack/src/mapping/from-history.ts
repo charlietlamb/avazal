@@ -23,10 +23,20 @@ const uniqueFiles = (
   return [...byId];
 };
 
+export type PinKnowledge = "complete" | "partial";
+
+const pinnedOf = (message: SlackMessage, pins: PinKnowledge) => {
+  if ((message.pinned_to ?? []).length > 0) {
+    return { pinned: true };
+  }
+  return pins === "complete" ? { pinned: false } : {};
+};
+
 const incomingMessage = (
   id: ExternalId,
   message: SlackMessage,
-  fileIds: readonly ExternalId[]
+  fileIds: readonly ExternalId[],
+  pins: PinKnowledge
 ): IncomingMessage => {
   const author = messageAuthor(message);
   const meaning = readSubtype(message);
@@ -48,12 +58,14 @@ const incomingMessage = (
         : tsToDate(edited.ts),
     restricted: meaning.restricted,
     fileIds,
+    ...pinnedOf(message, pins),
   };
 };
 
 export const messageChanges = (
   conversationId: ExternalId,
-  message: SlackMessage
+  message: SlackMessage,
+  pins: PinKnowledge = "partial"
 ): readonly ChatChange[] => {
   const id = toId(message.ts);
   if (id === null || !isTs(id)) {
@@ -69,7 +81,8 @@ export const messageChanges = (
       message: incomingMessage(
         id,
         message,
-        files.map(([fileId]) => fileId)
+        files.map(([fileId]) => fileId),
+        pins
       ),
     },
     {
@@ -88,4 +101,6 @@ export const historyChanges = (
   conversationId: ExternalId,
   messages: readonly SlackMessage[]
 ): readonly ChatChange[] =>
-  messages.flatMap((message) => messageChanges(conversationId, message));
+  messages.flatMap((message) =>
+    messageChanges(conversationId, message, "complete")
+  );

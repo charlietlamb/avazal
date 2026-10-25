@@ -24,6 +24,7 @@ const ReactionRef = {
 export const IncomingMessage = Schema.Struct({
   ...MessageFields.fields,
   fileIds: Schema.Array(ExternalId),
+  pinned: Schema.optional(Schema.Boolean),
 });
 export type IncomingMessage = typeof IncomingMessage.Type;
 
@@ -35,6 +36,11 @@ export const MessageUpserted = Schema.TaggedStruct("MessageUpserted", {
 export const MessageDeleted = Schema.TaggedStruct("MessageDeleted", {
   ...MessageRef,
   deletedAt: Schema.Date,
+});
+
+export const MessagePinned = Schema.TaggedStruct("MessagePinned", {
+  ...MessageRef,
+  pinned: Schema.Boolean,
 });
 
 export const ReactionAdded = Schema.TaggedStruct("ReactionAdded", ReactionRef);
@@ -137,6 +143,7 @@ export const WorkspaceRevoked = Schema.TaggedStruct("WorkspaceRevoked", {
 export const ChatChange = Schema.Union(
   MessageUpserted,
   MessageDeleted,
+  MessagePinned,
   ReactionAdded,
   ReactionRemoved,
   ReactionsReplaced,

@@ -27,6 +27,7 @@ export interface WorkspaceDescription {
   readonly iconUrl: string | null;
   readonly memberId: ExternalId;
   readonly name: string;
+  readonly ownAppId: ExternalId | null;
   readonly scope: string;
 }
 
@@ -199,6 +200,7 @@ export interface ChatProvidersShape {
   readonly forProvider: (
     provider: ChatProviderId
   ) => Effect.Effect<ChatProviderShape, ProviderUnavailable>;
+  readonly registered: readonly ChatProviderId[];
 }
 
 export class ChatProviders extends Context.Tag("@avazal/chat/ChatProviders")<
@@ -219,5 +221,6 @@ export const makeChatProviders = (
         ? Effect.fail(new ProviderUnavailable({ provider }))
         : Effect.succeed(found);
     },
+    registered: [...registry.keys()],
   };
 };

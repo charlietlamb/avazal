@@ -261,11 +261,26 @@ describe("reaction and pin events", () => {
     });
   });
 
-  test("reactions on files and pins map to nothing; a message reaction maps", () => {
+  test("reactions on files map to nothing; a message reaction maps", () => {
     expect(mapped("reactionOnFile")).toEqual(NONE);
-    expect(mapped("pinAdded")).toEqual(NONE);
-    expect(mapped("pinRemoved")).toEqual(NONE);
     expect(mapped("reactionAdded").changes).toHaveLength(1);
+  });
+
+  test.each([
+    ["pinAdded", true],
+    ["pinRemoved", false],
+  ] as const)("%s sets the message's pin", (name, pinned) => {
+    expect(mapped(name)).toEqual({
+      changes: [
+        {
+          _tag: "MessagePinned",
+          conversationId: PARITY,
+          messageId: id("1792910000.000100"),
+          pinned,
+        },
+      ],
+      followUps: [],
+    });
   });
 });
 

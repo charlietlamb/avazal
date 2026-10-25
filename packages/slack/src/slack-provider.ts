@@ -153,6 +153,7 @@ export const makeSlackProvider = Effect.gen(function* () {
           domain: team.domain ?? null,
           iconUrl: iconOf(team.icon),
           enterpriseExternalId: team.enterprise_id ?? null,
+          ownAppId: Option.getOrNull(Option.map(config.appId, ExternalId.make)),
           scope: "",
         };
       }).pipe(

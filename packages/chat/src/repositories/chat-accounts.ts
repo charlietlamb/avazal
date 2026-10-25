@@ -1,5 +1,6 @@
 import { Database } from "@avazal/db/client";
 import {
+  account,
   CHAT_WORKSPACE_RESOURCE,
   chatAccount,
   chatSyncState,
@@ -26,6 +27,7 @@ export interface WorkspaceInput {
   readonly iconUrl: string | null;
   readonly name: string;
   readonly organizationId: string;
+  readonly ownAppId: ExternalId | null;
   readonly plan: "free" | "paid" | null;
   readonly provider: ChatProviderId;
   readonly status: WorkspaceStatus;
@@ -41,7 +43,15 @@ export interface AccountInput {
   readonly workspaceId: ChatWorkspaceId;
 }
 
+export interface AuthLink {
+  readonly accountId: string;
+  readonly providerId: string;
+}
+
 export interface ChatAccountsShape {
+  readonly authLinkOf: (
+    accountId: ChatAccountId
+  ) => Effect.Effect<Option.Option<AuthLink>>;
   readonly byAuthAccount: (
     authAccountId: string
   ) => Effect.Effect<Option.Option<ChatAccountId>>;
@@ -77,6 +87,7 @@ export const ChatAccountsLive = Layer.effect(
           iconUrl: input.iconUrl,
           plan: input.plan,
           status: input.status,
+          ownAppId: input.ownAppId,
           updatedAt: now,
         };
         return yield* Effect.promise(() =>
@@ -203,7 +214,23 @@ export const ChatAccountsLive = Layer.effect(
         Effect.withSpan("ChatAccounts.providerOf")
       );
 
+    const authLinkOf = (accountId: ChatAccountId) =>
+      Effect.promise(() =>
+        db
+          .select({
+            accountId: account.accountId,
+            providerId: account.providerId,
+          })
+          .from(chatAccount)
+          .innerJoin(account, eq(account.id, chatAccount.authAccountId))
+          .where(eq(chatAccount.id, accountId))
+      ).pipe(
+        Effect.map(([row]) => Option.fromNullable(row)),
+        Effect.withSpan("ChatAccounts.authLinkOf")
+      );
+
     return {
+      authLinkOf,
       upsertWorkspace,
       upsertAccount,
       ensureWorkspace,

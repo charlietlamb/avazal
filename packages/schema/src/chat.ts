@@ -50,6 +50,7 @@ export const Workspace = Schema.Struct({
   status: WorkspaceStatus,
   statusReason: Schema.NullOr(Schema.String),
   capabilities: ChatCapabilities,
+  ownAppId: Schema.NullOr(ExternalId),
 });
 export type Workspace = typeof Workspace.Type;
 

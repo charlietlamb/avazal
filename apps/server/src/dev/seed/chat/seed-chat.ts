@@ -54,6 +54,7 @@ export const seedChatFor = (owner: Session, mode: ChatSeedMode) =>
       name: board.workspace.name,
       domain: board.workspace.domain,
       iconUrl: board.workspace.iconUrl,
+      ownAppId: board.workspace.ownAppId,
       plan: board.workspace.plan,
       status: "live",
     });

@@ -28,6 +28,7 @@ export const chatWorkspace = pgTable(
     plan: text("plan"),
     status: text("status").notNull(),
     statusReason: text("status_reason"),
+    ownAppId: text("own_app_id"),
     retentionDays: integer("retention_days"),
     createdAt: instant("created_at").notNull(),
     updatedAt: instant("updated_at").notNull(),

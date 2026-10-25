@@ -257,6 +257,7 @@ const engMessages = (clock: ReturnType<typeof clockOf>) => {
         ]
       ),
       say(clock.minutesAgo(40), by(MEMBERS.daniel), releaseChecklist, {
+        pinned: true,
         attachments: [
           {
             _tag: "Unfurl",
@@ -397,6 +398,7 @@ export const chatBoard = (now: Date): ChatBoard => {
       name: "Autumn",
       domain: "autumn",
       iconUrl: null,
+      ownAppId: id("A0AUTUMNBILL"),
       plan: "paid",
     },
     me: BOARD_ME,

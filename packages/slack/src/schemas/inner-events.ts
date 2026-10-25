@@ -39,6 +39,14 @@ export const ReactionEvent = Schema.Struct({
   }),
 });
 
+export const PinEvent = Schema.Struct({
+  channel_id: ExternalId,
+  item: Schema.Struct({
+    type: Schema.Literal("message"),
+    message: Schema.Struct({ ts: ExternalId }),
+  }),
+});
+
 export const ConversationObjectEvent = Schema.Struct({
   channel: SlackConversation,
 });

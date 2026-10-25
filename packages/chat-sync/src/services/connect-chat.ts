@@ -71,6 +71,7 @@ export const ConnectChatLive = Layer.effect(
           name: identity.value.workspaceExternalId,
           domain: null,
           iconUrl: null,
+          ownAppId: null,
           plan: null,
           status: "connecting",
         });

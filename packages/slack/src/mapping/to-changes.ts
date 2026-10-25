@@ -5,6 +5,7 @@ import type { EventCallback } from "../schemas/events";
 import { CONVERSATION_EVENTS } from "./conversation-events";
 import { type EventHandler, ignored } from "./event-handler";
 import { messageEvent } from "./message-events";
+import { PIN_EVENTS } from "./pin-events";
 import { REACTION_EVENTS } from "./reaction-events";
 import { WORKSPACE_EVENTS } from "./workspace-events";
 
@@ -20,13 +21,12 @@ export interface MappedEvent {
 
 const HANDLERS: Readonly<Record<string, EventHandler>> = {
   message: messageEvent,
-  pin_added: ignored,
-  pin_removed: ignored,
   file_shared: ignored,
   file_change: ignored,
   team_rename: ignored,
   team_domain_change: ignored,
   ...REACTION_EVENTS,
+  ...PIN_EVENTS,
   ...CONVERSATION_EVENTS,
   ...WORKSPACE_EVENTS,
 };

@@ -48,6 +48,7 @@ const placeholder = (
   restricted: null,
   files: [],
   reactions: [],
+  pinned: false,
   deletedAt: null,
 });
 

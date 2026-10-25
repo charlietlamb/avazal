@@ -225,7 +225,11 @@
     "type": "pin_removed",
     "user": "U0CBNGCUAKY",
     "channel_id": "C0CBU6N0XKK",
-    "item": { "type": "message", "channel": "C0CBU6N0XKK" },
+    "item": {
+      "type": "message",
+      "channel": "C0CBU6N0XKK",
+      "message": { "ts": "1792910000.000100" }
+    },
     "has_pins": false,
     "event_ts": "1792910018.000100"
   },

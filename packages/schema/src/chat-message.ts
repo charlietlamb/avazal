@@ -174,6 +174,7 @@ export const ChatMessage = Schema.Struct({
   ),
   files: Schema.Array(ChatFile),
   reactions: Schema.Array(Reaction),
+  pinned: Schema.Boolean,
   deletedAt: Schema.NullOr(Schema.Date),
 });
 export type ChatMessage = typeof ChatMessage.Type;

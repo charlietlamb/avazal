@@ -66,6 +66,7 @@ export const WorkspaceSyncLive = Layer.effect(
                     name: description.name,
                     domain: description.domain,
                     iconUrl: description.iconUrl,
+                    ownAppId: description.ownAppId,
                     plan: null,
                     status: "live",
                   })

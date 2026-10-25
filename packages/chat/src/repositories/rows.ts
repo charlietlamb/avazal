@@ -55,6 +55,7 @@ export const workspaceFromRow = (row: WorkspaceRow): Workspace =>
     status: row.status,
     statusReason: row.statusReason,
     capabilities: CAPABILITIES[decodeProvider(row.provider)],
+    ownAppId: row.ownAppId,
   });
 
 export const conversationFromRow = (row: ConversationRow): Conversation =>

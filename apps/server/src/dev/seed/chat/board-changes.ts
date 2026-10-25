@@ -30,6 +30,7 @@ const messageChange = (
     editedAt: message.editedAt,
     restricted: message.restricted,
     fileIds: message.files.map((file) => file.id),
+    pinned: message.pinned,
   },
 });
 

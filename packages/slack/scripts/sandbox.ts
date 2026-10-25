@@ -17,6 +17,7 @@ const LocalBudget = Layer.succeed(
 
 const SandboxConfig = Layer.succeed(SlackConfig, {
   apiUrl: "https://slack.com/api",
+  appId: Option.none(),
   appListed: false,
   appToken: Option.none(),
   signingSecret: Option.none(),

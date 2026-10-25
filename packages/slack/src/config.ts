@@ -2,6 +2,7 @@ import { Config, Context, Layer, Option, Redacted } from "effect";
 
 export interface SlackConfigShape {
   readonly apiUrl: string;
+  readonly appId: Option.Option<string>;
   readonly appListed: boolean;
   readonly appToken: Option.Option<Redacted.Redacted>;
   readonly signingSecret: Option.Option<Redacted.Redacted>;
@@ -23,6 +24,9 @@ export const SlackConfigLive = Layer.effect(
   Config.all({
     apiUrl: Config.string("SLACK_API_URL").pipe(
       Config.withDefault("https://slack.com/api")
+    ),
+    appId: Config.option(Config.string("SLACK_APP_ID")).pipe(
+      Config.map(Option.filter((value) => value.length > 0))
     ),
     appListed: Config.boolean("SLACK_APP_LISTED").pipe(
       Config.withDefault(false)

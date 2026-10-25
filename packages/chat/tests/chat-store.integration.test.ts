@@ -96,6 +96,7 @@ const setUp = (slug: string) =>
       name: slug,
       domain: null,
       iconUrl: null,
+      ownAppId: null,
       plan: null,
       status: "live",
     });
@@ -165,6 +166,48 @@ const removed: ChatChange = {
 };
 
 it.layer(Live)("chat store", (it) => {
+  it.effect(
+    "a pin survives upserts that do not know about pins; delete unpins",
+    () =>
+      Effect.gen(function* () {
+        const { workspaceId, apply } = yield* setUp("pins");
+        const pinned = (pinnedNow: boolean): ChatChange => ({
+          _tag: "MessagePinned",
+          conversationId: CHANNEL,
+          messageId: x("100"),
+          pinned: pinnedNow,
+        });
+        const pins = () =>
+          Effect.flatMap(Database, (db) =>
+            Effect.promise(async () => {
+              const result = await db.execute(
+                sql`SELECT external_id, is_pinned FROM chat_messages WHERE workspace_id = ${workspaceId} ORDER BY external_id`
+              );
+              return result.rows;
+            })
+          );
+        yield* apply([upsert(message("100", "pin me"))]);
+        yield* apply([pinned(true)]);
+        yield* apply([v2]);
+        const afterEdit = yield* pins();
+        yield* apply([
+          upsert(
+            message("100", "edited", {
+              editedAt: new Date(150_000),
+              pinned: false,
+            })
+          ),
+        ]);
+        const afterHistory = yield* pins();
+        yield* apply([pinned(true), removed]);
+        expect([afterEdit, afterHistory, yield* pins()]).toEqual([
+          [{ external_id: "100", is_pinned: true }],
+          [{ external_id: "100", is_pinned: false }],
+          [{ external_id: "100", is_pinned: false }],
+        ]);
+      })
+  );
+
   it.effect("replaying the same changes leaves the same rows", () =>
     Effect.gen(function* () {
       const { workspaceId, apply } = yield* setUp("replay");

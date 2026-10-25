@@ -80,6 +80,7 @@ describe("historyChanges over the captured #billing-approvals page", () => {
       editedAt: null,
       restricted: null,
       fileIds: [],
+      pinned: false,
     });
     const [blocks] = message.attachments;
     expect(blocks?._tag === "ProviderBlocks" ? blocks.payload : null).toBe(

@@ -20,6 +20,7 @@ const message = (id: string, sentAt: string, author: string): ChatMessage => ({
   restricted: null,
   files: [],
   reactions: [],
+  pinned: false,
   deletedAt: null,
 });
 

@@ -45,6 +45,7 @@ export const chatMessage = pgTable(
     threadRootId: text("thread_root_id"),
     isBroadcast: boolean("is_broadcast").notNull().default(false),
     isLocked: boolean("is_locked").notNull().default(false),
+    isPinned: boolean("is_pinned").notNull().default(false),
     replyCount: integer("reply_count").notNull().default(0),
     replyMemberIds: text("reply_member_ids")
       .array()

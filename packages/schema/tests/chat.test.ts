@@ -31,6 +31,7 @@ const workspace = {
   status: "live",
   statusReason: null,
   capabilities,
+  ownAppId: "A0CBL4DE4FM",
 };
 
 test("a workspace decodes and a foreign id prefix is refused", () => {
@@ -122,6 +123,7 @@ test("an app message with Block Kit, a file and a thread round-trips", () => {
       },
     ],
     reactions: [{ emoji: "eyes", count: 2, memberIds: ["U0MAYA", "U0TOM"] }],
+    pinned: true,
     deletedAt: null,
   });
   const json = JSON.parse(

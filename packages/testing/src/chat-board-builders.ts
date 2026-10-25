@@ -27,6 +27,7 @@ export interface BoardReaction {
 
 export interface BoardMessage extends MessageFields {
   readonly files: readonly ChatFile[];
+  readonly pinned: boolean;
   readonly reactions: readonly BoardReaction[];
 }
 
@@ -54,6 +55,7 @@ export interface ChatBoard {
     readonly name: string;
     readonly domain: string;
     readonly iconUrl: string | null;
+    readonly ownAppId: ExternalId;
     readonly plan: "free" | "paid";
   };
 }
@@ -141,6 +143,7 @@ export interface SayOptions {
   readonly editedAt?: Date;
   readonly files?: readonly ChatFile[];
   readonly kind?: MessageFields["kind"];
+  readonly pinned?: boolean;
   readonly reactions?: readonly BoardReaction[];
   readonly rootAt?: Date;
 }
@@ -172,6 +175,7 @@ export const say = (
   editedAt: options.editedAt ?? null,
   restricted: null,
   files: options.files ?? [],
+  pinned: options.pinned ?? false,
   reactions: options.reactions ?? [],
 });
 

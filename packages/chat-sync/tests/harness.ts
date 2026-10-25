@@ -39,6 +39,7 @@ const slackConfig = (listed: boolean) =>
     SlackConfig,
     Effect.map(SlackFake, (fake) => ({
       apiUrl: fake.apiUrl,
+      appId: Option.some("A0FAKEAPP"),
       appListed: listed,
       appToken: Option.none(),
       signingSecret: Option.some(Redacted.make(SIGNING_SECRET)),

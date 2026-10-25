@@ -170,6 +170,7 @@ export const hydrateMessages = async (
             },
       files: files.get(key) ?? [],
       reactions: reactions.get(key) ?? [],
+      pinned: row.isPinned,
       deletedAt: row.deletedAt,
     };
   });
