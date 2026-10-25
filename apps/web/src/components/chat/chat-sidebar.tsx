@@ -92,8 +92,8 @@ export function ChatSidebar({
   readonly rows: readonly SidebarRow[] | null;
   readonly view: ChatView;
 }) {
-  const sections = sidebarSections(rows ?? []);
   const activeId = view.kind === "conversation" ? view.conversationId : null;
+  const sections = sidebarSections(rows ?? [], activeId);
   return (
     <Sidebar className="p-0" collapsible="offcanvas" variant="inset">
       <div className="flex h-full">

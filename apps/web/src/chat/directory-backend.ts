@@ -18,7 +18,7 @@ import {
   updateConversation,
 } from "@/chat/directory-api";
 
-export const API_DIRECTORY_BACKEND = {
+const API_DIRECTORY_BACKEND = {
   actOnConversation,
   createChannel,
   fetchChannelDirectory,

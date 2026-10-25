@@ -81,10 +81,17 @@ export interface SidebarSections {
 const byName = (left: SidebarRow, right: SidebarRow) =>
   (left.conversation.name ?? "").localeCompare(right.conversation.name ?? "");
 
+const shownChannel = (row: SidebarRow, activeId: string | null) =>
+  !(
+    isDirect(row.conversation) ||
+    (row.conversation.archived && row.conversation.id !== activeId)
+  );
+
 export const sidebarSections = (
-  rows: readonly SidebarRow[]
+  rows: readonly SidebarRow[],
+  activeId: string | null = null
 ): SidebarSections => ({
-  channels: rows.filter((row) => !isDirect(row.conversation)).toSorted(byName),
+  channels: rows.filter((row) => shownChannel(row, activeId)).toSorted(byName),
   direct: rows.filter((row) => isDirect(row.conversation) && !row.closed),
 });
 

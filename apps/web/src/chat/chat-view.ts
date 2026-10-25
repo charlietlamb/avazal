@@ -18,7 +18,7 @@ export const DIRECTORY_TABS = [
 ] as const;
 export type DirectoryTab = (typeof DIRECTORY_TABS)[number];
 
-export const DETAILS_TABS = ["about", "members", "settings"] as const;
+const DETAILS_TABS = ["about", "members", "settings"] as const;
 export type DetailsTab = (typeof DETAILS_TABS)[number];
 
 export type ChatView =
