@@ -1,5 +1,6 @@
 import type { Conversation } from "@avazal/schema/chat";
 import type { ExternalId } from "@avazal/schema/chat-ids";
+import { cn } from "@avazal/ui/lib/utils";
 import {
   conversationTitle,
   firstName,
@@ -8,9 +9,11 @@ import {
 } from "@/chat/chat-directory";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
+import { SelfIntroActions } from "@/components/chat/self-intro-actions";
 
 const TITLE = "font-semibold text-ink text-title";
 const COPY = "max-w-180 text-ink-muted text-label";
+const SELF_COPY = "max-w-130 text-ink-muted text-label";
 
 const namesOf = (names: readonly string[]) =>
   names.length <= 1
@@ -46,7 +49,12 @@ export function ConversationIntro({
   }
   const member = members.get(personId);
   return (
-    <section className="flex flex-col gap-2 px-6 pb-4">
+    <section
+      className={cn(
+        "flex flex-col gap-2 px-6",
+        conversation.kind === "self" ? "pb-5" : "pb-4"
+      )}
+    >
       <ChatAvatar size="lg" speaker={memberSpeaker(members, personId)} />
       <div className="flex flex-col gap-0.5">
         <h2 className={TITLE}>
@@ -54,7 +62,7 @@ export function ConversationIntro({
             ? "This is your space"
             : memberName(members, personId)}
         </h2>
-        <p className={COPY}>
+        <p className={conversation.kind === "self" ? SELF_COPY : COPY}>
           {conversation.kind === "self"
             ? "Draft messages, keep links or list your to-dos here. Only you can see what you post, and it never sends a notification."
             : [
@@ -65,6 +73,7 @@ export function ConversationIntro({
                 .join(" · ")}
         </p>
       </div>
+      {conversation.kind === "self" ? <SelfIntroActions /> : null}
     </section>
   );
 }
