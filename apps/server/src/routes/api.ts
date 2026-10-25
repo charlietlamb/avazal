@@ -45,6 +45,16 @@ import {
   realtimeRead,
   realtimeTyping,
 } from "./chat/realtime";
+import {
+  chatDeleteDraft,
+  chatDeleteLater,
+  chatDrafts,
+  chatLater,
+  chatPreferences,
+  chatSaveDraft,
+  chatSaveLater,
+  chatSetPreferences,
+} from "./chat/saved";
 import { chatSearch } from "./chat/search";
 import {
   disconnectChatAccount,
@@ -337,6 +347,18 @@ const ChatSearchLive = HttpApiBuilder.group(
   (handlers) => handlers.handle("search", chatSearch)
 );
 
+const ChatSavedLive = HttpApiBuilder.group(AvazalApi, "chatSaved", (handlers) =>
+  handlers
+    .handle("drafts", chatDrafts)
+    .handle("saveDraft", chatSaveDraft)
+    .handle("deleteDraft", chatDeleteDraft)
+    .handle("later", chatLater)
+    .handle("saveLater", chatSaveLater)
+    .handle("deleteLater", chatDeleteLater)
+    .handle("preferences", chatPreferences)
+    .handle("setPreferences", chatSetPreferences)
+);
+
 const ChatEventsLive = HttpApiBuilder.group(
   AvazalApi,
   "chatEvents",
@@ -406,6 +428,7 @@ const ApiLive = Layer.mergeAll(
         ChatPeopleLive,
         ChatChannelsLive,
         ChatSearchLive,
+        ChatSavedLive,
         ChatEventsLive,
         ChatWriteLive,
         RealtimeLive,

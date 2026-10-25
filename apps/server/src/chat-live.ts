@@ -1,7 +1,10 @@
 import { ChatDirectoryLive } from "@avazal/chat/chat-directory";
+import { ChatDraftsLive } from "@avazal/chat/chat-drafts";
 import { ChatEventsLive } from "@avazal/chat/chat-events";
 import { ChatHintsLive } from "@avazal/chat/chat-hints";
+import { ChatLaterLive } from "@avazal/chat/chat-later";
 import { ChatLookupsLive } from "@avazal/chat/chat-lookups";
+import { ChatPreferencesStoreLive } from "@avazal/chat/chat-preferences";
 import { ChatReadsLive } from "@avazal/chat/chat-reads";
 import { ChatChannelsLive } from "@avazal/chat-sync/chat-channels";
 import { ChatMeLive } from "@avazal/chat-sync/chat-me";
@@ -27,5 +30,8 @@ export const ChatLive = Layer.mergeAll(
   ChatReadsLive,
   ChatEventsLive,
   ChatHintsLive,
+  ChatDraftsLive,
+  ChatLaterLive,
+  ChatPreferencesStoreLive,
   ChatWritesWithContextLive
 ).pipe(Layer.provideMerge(ChatEngineLive));

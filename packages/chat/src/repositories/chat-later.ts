@@ -155,7 +155,7 @@ export const ChatLaterLive = Layer.effect(
                 eq(chatLater.state, state)
               )
             )
-            .orderBy(desc(chatLater.savedAt)),
+            .orderBy(desc(chatLater.savedAt), desc(chatLater.messageId)),
           countsFor(viewer.accountId),
         ]);
         const later = rows.map((row) => row.later);
