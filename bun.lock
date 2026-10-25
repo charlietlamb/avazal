@@ -201,11 +201,13 @@
         "@avazal/schema": "workspace:*",
         "drizzle-orm": "catalog:",
         "effect": "catalog:",
+        "pg": "catalog:",
       },
       "devDependencies": {
         "@avazal/testing": "workspace:*",
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
+        "@types/pg": "catalog:",
         "typescript": "catalog:",
       },
     },

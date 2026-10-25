@@ -23,6 +23,7 @@ import { JobQueueConfigLive, JobQueueSqs, SqsClientLive } from "@avazal/jobs";
 import { FetchHttpClient } from "@effect/platform";
 import { Context, Effect, Layer, Runtime } from "effect";
 import { AiLive } from "./ai-live";
+import { ChatLive } from "./chat-live";
 import { ServerConfig, ServerConfigLive } from "./config";
 import { DevSandbox, DevSandboxLive } from "./dev/dev-sandbox";
 import { GrantFollowUpsLive } from "./grant-follow-ups";
@@ -108,6 +109,7 @@ const BrandedInfrastructureLive = OrganizationBrandLive.pipe(
 const AppLive = Layer.mergeAll(
   ServerConfigLive,
   OrganizationSettingsLive,
+  ChatLive,
   MailLive.pipe(
     Layer.provideMerge(AiLive),
     Layer.provideMerge(

@@ -10,6 +10,23 @@ import { Effect, Layer } from "effect";
 import { errorEnvelope } from "../http/error-envelope";
 import { listCalendars, selectCalendars } from "./calendar/calendars";
 import { listCalendarEvents } from "./calendar/events";
+import { listChatEvents, streamChatEvents } from "./chat/events";
+import { chatMember, chatMembers } from "./chat/people";
+import {
+  chatActivity,
+  chatConversation,
+  chatEmoji,
+  chatFile,
+  chatMessages,
+  chatReplies,
+  chatSidebar,
+  chatThreads,
+} from "./chat/read";
+import {
+  disconnectChatAccount,
+  listChatWorkspaces,
+  reimportChatWorkspace,
+} from "./chat/workspaces";
 import { contactDetail } from "./contacts/detail";
 import { listContacts } from "./contacts/list";
 import { searchContacts } from "./contacts/search";
@@ -222,6 +239,42 @@ const CalendarLive = HttpApiBuilder.group(AvazalApi, "calendar", (handlers) =>
     .handle("selectCalendars", selectCalendars)
 );
 
+const ChatWorkspacesLive = HttpApiBuilder.group(
+  AvazalApi,
+  "chatWorkspaces",
+  (handlers) =>
+    handlers
+      .handle("list", listChatWorkspaces)
+      .handle("reimport", reimportChatWorkspace)
+      .handle("disconnect", disconnectChatAccount)
+);
+
+const ChatReadLive = HttpApiBuilder.group(AvazalApi, "chatRead", (handlers) =>
+  handlers
+    .handle("sidebar", chatSidebar)
+    .handle("conversation", chatConversation)
+    .handle("messages", chatMessages)
+    .handle("replies", chatReplies)
+    .handle("activity", chatActivity)
+    .handle("threads", chatThreads)
+    .handle("emoji", chatEmoji)
+    .handle("file", chatFile)
+);
+
+const ChatPeopleLive = HttpApiBuilder.group(
+  AvazalApi,
+  "chatPeople",
+  (handlers) =>
+    handlers.handle("member", chatMember).handle("members", chatMembers)
+);
+
+const ChatEventsLive = HttpApiBuilder.group(
+  AvazalApi,
+  "chatEvents",
+  (handlers) =>
+    handlers.handle("stream", streamChatEvents).handle("list", listChatEvents)
+);
+
 const WebhooksLive = HttpApiBuilder.group(AvazalApi, "webhooks", (handlers) =>
   handlers.handle("gmail", gmailPush).handle("calendar", calendarPush)
 );
@@ -245,6 +298,10 @@ const ApiLive = Layer.mergeAll(
         SchedulingLive,
         ContactsLive,
         CalendarLive,
+        ChatWorkspacesLive,
+        ChatReadLive,
+        ChatPeopleLive,
+        ChatEventsLive,
         WebhooksLive
       )
     ),

@@ -421,3 +421,19 @@ Deviations from the spec above:
 | Seed entry | Root alias `bun run db:seed:chat` added; `upsertIdentity` exported from `dev/seed/test-org.ts` | Reuses the test org without reseeding mail |
 
 Deferred: presence in profile reads and `ChatReads.member` (step 10), sync progress in `GET /v1/chat/workspaces` (step 6), the rest of `chat-accounts` (step 5). `bun --cwd packages/testing leaks` reports leftovers that predate this work (`test_bqcbj`, localstack queues from other sessions).
+
+### Step 7 read routes (2026-10-25)
+
+Built: `apps/server/src/routes/chat/{workspaces,read,people,events,found}.ts` serving `ChatWorkspacesApi`, `ChatReadApi`, `ChatPeopleApi` and `ChatEventsApi`, all added to `AvazalApi`; `ChatReads.{conversation,member,members,file}` (queries in `repositories/directory.ts`); `ChatHints` (`services/chat-hints.ts`, LISTEN `chat_events`, `Resync` after a reconnect); `apps/server/src/chat-live.ts` wired into `app.ts` and the test harness. Tests: `apps/server/tests/chat-read-api.integration.test.ts`, `chat-events.integration.test.ts`, `chat-events-stream.test.ts`.
+
+| Spec | Built | Why |
+|---|---|---|
+| `reimport`, `disconnect` (steps 5–6) | Registered with handlers that return 404 in `routes/chat/workspaces.ts` | `HttpApiBuilder.group` needs every endpoint handled; the step 5/6 owner replaces them |
+| File proxy streams `url_private` | Checks that the file is linked to a conversation the viewer belongs to, then returns 404 | No byte source until a provider session with a token exists (step 5/6) |
+| Profile marks a presence watch, `users.info` if stale | Store only, `presence: null` | Step 10 |
+| `conversations.info` / `history` / `replies` refreshes on read | Store only | No provider calls before step 6 |
+| `GET /members?query=` | Prefix match on `name`, any word of `name`, or `display_name`, case-insensitive, deleted members excluded, 20 max, ordered by name | Mention picker and directory both want prefix matches |
+| SSE resync line | `event: resync` with `data: {}` | `EventSource` drops events with no data line |
+| SSE filter | `organizationId` in `ChatHints`, then active account in the hinted workspace, checked once per coalesced hint | Per-conversation filtering is the feed's job (`/events/list` already filters by membership) |
+| Mail SSE in `routes/mail/events.ts` | Coalescing, ping and session check moved to `apps/server/src/http/hint-stream.ts`, shared by mail and chat | One SSE shape |
+| `seedChat(mode)` | Adds `seedChatFor(owner, mode)` | API tests seed the board for a signed-up user |

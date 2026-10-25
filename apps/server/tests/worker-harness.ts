@@ -74,6 +74,7 @@ import { TestDatabase } from "@avazal/testing/test-database";
 import { FetchHttpClient } from "@effect/platform";
 import { asc, eq } from "drizzle-orm";
 import { Duration, Effect, Layer, Option, Redacted } from "effect";
+import { ChatLive } from "../src/chat-live";
 import { DevSandbox, type DevSandboxShape } from "../src/dev/dev-sandbox";
 import { MailLive, MailProviderLive, SendChecksLive } from "../src/mail-live";
 import { SchedulingLive } from "../src/scheduling-live";
@@ -250,7 +251,7 @@ export const servicesHarness = (
   sandbox: DevSandboxShape,
   outbox: typeof OutboxConfig.Service
 ) =>
-  MailLive.pipe(
+  Layer.merge(MailLive, ChatLive).pipe(
     Layer.provideMerge(aiHarness(outbox)),
     Layer.provideMerge(SendChecks),
     Layer.provideMerge(MailProviderLive),
@@ -260,7 +261,7 @@ export const servicesHarness = (
 
 export const classifyingWorkerHarness = (jevLayer: Layer.Layer<Jev>) =>
   Layer.mergeAll(MailWorkerLive, AiWorkerLive).pipe(
-    Layer.provideMerge(MailLive),
+    Layer.provideMerge(Layer.merge(MailLive, ChatLive)),
     Layer.provideMerge(
       ContactReadyMessages.pipe(
         Layer.provide(ReadyMessagesLive),

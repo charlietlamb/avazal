@@ -4,6 +4,7 @@ import { ChatStore } from "@avazal/chat/chat-store";
 import { Database } from "@avazal/db/client";
 import { chatWorkspace } from "@avazal/db/schema";
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
+import type { Session } from "@avazal/schema/mail";
 import { BOARD_ME, chatBoard } from "@avazal/testing/chat-boards";
 import { and, eq } from "drizzle-orm";
 import { Clock, Effect } from "effect";
@@ -30,10 +31,9 @@ const applyAll = (
     }
   });
 
-export const seedChat = (mode: ChatSeedMode) =>
+export const seedChatFor = (owner: Session, mode: ChatSeedMode) =>
   Effect.gen(function* () {
     const now = new Date(yield* Clock.currentTimeMillis);
-    const owner = yield* upsertIdentity(now);
     const db = yield* Database;
     const board = chatBoard(now);
     yield* Effect.promise(() =>
@@ -91,3 +91,10 @@ export const seedChat = (mode: ChatSeedMode) =>
     );
     return { owner, workspaceId, changes: changes.length };
   }).pipe(Effect.withSpan("DevSeed.seedChat"));
+
+export const seedChat = (mode: ChatSeedMode) =>
+  Effect.flatMap(Clock.currentTimeMillis, (now) =>
+    Effect.flatMap(upsertIdentity(new Date(now)), (owner) =>
+      seedChatFor(owner, mode)
+    )
+  );

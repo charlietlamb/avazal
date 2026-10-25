@@ -8,10 +8,16 @@ import {
   chatThreadState,
   chatWorkspace,
 } from "@avazal/db/schema";
-import { ChatAccountStatus, type ChatEmoji } from "@avazal/schema/chat";
+import {
+  ChatAccountStatus,
+  type ChatEmoji,
+  type Member,
+} from "@avazal/schema/chat";
 import type {
   ActivityPage,
   ActivityTab,
+  ConversationDetail,
+  MemberProfile,
   MessagePage,
   SidebarPage,
   ThreadPage,
@@ -24,6 +30,7 @@ import {
   type ConversationId,
   ExternalId,
 } from "@avazal/schema/chat-ids";
+import type { ChatFile } from "@avazal/schema/chat-message";
 import type { Session } from "@avazal/schema/mail";
 import {
   and,
@@ -40,6 +47,12 @@ import {
 } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { activityHits } from "./activity";
+import {
+  findMember,
+  memberCount,
+  searchMembers,
+  visibleFile,
+} from "./directory";
 import { hydrateMessages, loadMembers, membersOf } from "./hydrate";
 import { conversationFromRow, type MessageRow, workspaceFromRow } from "./rows";
 import type { Db } from "./tx";
@@ -243,10 +256,29 @@ export interface ChatReadsShape {
     workspaceId: ChatWorkspaceId,
     tab: ActivityTab
   ) => Effect.Effect<Option.Option<ActivityPage>>;
+  readonly conversation: (
+    session: Session,
+    conversationId: ConversationId
+  ) => Effect.Effect<Option.Option<ConversationDetail>>;
   readonly emoji: (
     session: Session,
     workspaceId: ChatWorkspaceId
   ) => Effect.Effect<Option.Option<readonly ChatEmoji[]>>;
+  readonly file: (
+    session: Session,
+    workspaceId: ChatWorkspaceId,
+    fileId: ExternalId
+  ) => Effect.Effect<Option.Option<ChatFile>>;
+  readonly member: (
+    session: Session,
+    workspaceId: ChatWorkspaceId,
+    memberId: ExternalId
+  ) => Effect.Effect<Option.Option<MemberProfile>>;
+  readonly members: (
+    session: Session,
+    workspaceId: ChatWorkspaceId,
+    query: string
+  ) => Effect.Effect<Option.Option<readonly Member[]>>;
   readonly messages: (
     session: Session,
     conversationId: ConversationId,
@@ -585,6 +617,74 @@ export const ChatReadsLive = Layer.effect(
         return Option.some<readonly ChatEmoji[]>(rows);
       });
 
-    return { workspaces, sidebar, messages, replies, activity, threads, emoji };
+    const conversation = (session: Session, conversationId: ConversationId) =>
+      traced("conversation")(async () => {
+        const viewer = await viewerOf(db, session, conversationId);
+        if (viewer === undefined) {
+          return Option.none<ConversationDetail>();
+        }
+        return Option.some<ConversationDetail>({
+          conversation: conversationFromRow(viewer.conversation),
+          memberCount: await memberCount(db, conversationId),
+        });
+      });
+
+    const member = (
+      session: Session,
+      workspaceId: ChatWorkspaceId,
+      memberId: ExternalId
+    ) =>
+      traced("member")(async () => {
+        const viewer = await viewerIn(db, session, workspaceId);
+        const found =
+          viewer === undefined
+            ? undefined
+            : await findMember(db, workspaceId, memberId);
+        return Option.map(
+          Option.fromNullable(found),
+          (profile): MemberProfile => ({ member: profile, presence: null })
+        );
+      });
+
+    const members = (
+      session: Session,
+      workspaceId: ChatWorkspaceId,
+      query: string
+    ) =>
+      traced("members")(async () => {
+        const viewer = await viewerIn(db, session, workspaceId);
+        if (viewer === undefined) {
+          return Option.none<readonly Member[]>();
+        }
+        return Option.some(await searchMembers(db, workspaceId, query));
+      });
+
+    const file = (
+      session: Session,
+      workspaceId: ChatWorkspaceId,
+      fileId: ExternalId
+    ) =>
+      traced("file")(async () => {
+        const viewer = await viewerIn(db, session, workspaceId);
+        return Option.fromNullable(
+          viewer === undefined
+            ? undefined
+            : await visibleFile(db, viewer, fileId)
+        );
+      });
+
+    return {
+      workspaces,
+      sidebar,
+      conversation,
+      messages,
+      replies,
+      activity,
+      threads,
+      emoji,
+      member,
+      members,
+      file,
+    };
   })
 );

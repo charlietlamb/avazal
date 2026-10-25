@@ -8,6 +8,7 @@
     "./changes": "./src/domain/changes.ts",
     "./chat-accounts": "./src/repositories/chat-accounts.ts",
     "./chat-events": "./src/repositories/chat-events.ts",
+    "./chat-hints": "./src/services/chat-hints.ts",
     "./chat-provider": "./src/ports/chat-provider.ts",
     "./chat-reads": "./src/repositories/chat-reads.ts",
     "./chat-store": "./src/repositories/chat-store.ts",
@@ -25,12 +26,14 @@
     "@avazal/ids": "workspace:*",
     "@avazal/schema": "workspace:*",
     "drizzle-orm": "catalog:",
-    "effect": "catalog:"
+    "effect": "catalog:",
+    "pg": "catalog:"
   },
   "devDependencies": {
     "@avazal/testing": "workspace:*",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
+    "@types/pg": "catalog:",
     "typescript": "catalog:"
   }
 }

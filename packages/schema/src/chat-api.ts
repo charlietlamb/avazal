@@ -71,6 +71,7 @@ export const ConversationDetail = Schema.Struct({
   conversation: Conversation,
   memberCount: Schema.NonNegativeInt,
 });
+export type ConversationDetail = typeof ConversationDetail.Type;
 
 export const MessagePage = Schema.Struct({
   conversation: Conversation,
@@ -132,6 +133,7 @@ export const MemberProfile = Schema.Struct({
   member: Member,
   presence: Schema.NullOr(Presence),
 });
+export type MemberProfile = typeof MemberProfile.Type;
 
 export const ChatEventPage = Schema.Struct({
   events: Schema.Array(StoredChatEvent),

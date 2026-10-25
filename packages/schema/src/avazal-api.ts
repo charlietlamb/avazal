@@ -2,6 +2,12 @@ import { HttpApi } from "@effect/platform";
 import { AttachmentsApi } from "./attachments-api";
 import { BillingApi } from "./billing";
 import { CalendarApi } from "./calendar-api";
+import {
+  ChatEventsApi,
+  ChatPeopleApi,
+  ChatReadApi,
+  ChatWorkspacesApi,
+} from "./chat-api";
 import { ContactsApi } from "./contacts-api";
 import { ImagesApi } from "./images-api";
 import {
@@ -34,4 +40,8 @@ export class AvazalApi extends HttpApi.make("avazal")
   .add(SchedulingApi)
   .add(ContactsApi)
   .add(CalendarApi)
+  .add(ChatWorkspacesApi)
+  .add(ChatReadApi)
+  .add(ChatPeopleApi)
+  .add(ChatEventsApi)
   .add(WebhooksApi) {}
