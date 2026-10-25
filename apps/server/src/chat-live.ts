@@ -14,6 +14,7 @@ import { ChatMeLive } from "@avazal/chat-sync/chat-me";
 import { ChatSearchLive } from "@avazal/chat-sync/chat-search";
 import { ChatSurfacesLive } from "@avazal/chat-sync/chat-surfaces";
 import { ChatWritesLive } from "@avazal/chat-sync/chat-writes";
+import { HistoryNudgeLive } from "@avazal/chat-sync/history-nudge";
 import { ReadRefreshLive } from "@avazal/chat-sync/read-refresh";
 import { WriteContextLive } from "@avazal/chat-sync/write-context";
 import { Layer } from "effect";
@@ -40,6 +41,7 @@ export const ChatLive = Layer.mergeAll(
   ChatRealtimeLive,
   ChatLinksLive,
   ReadRefreshLive.pipe(Layer.provide(ChatReadsLive)),
+  HistoryNudgeLive,
   ChatDraftsLive,
   ChatLaterLive,
   ChatPreferencesStoreLive,

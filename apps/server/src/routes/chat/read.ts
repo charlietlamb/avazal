@@ -2,6 +2,7 @@ import { ChatLinks } from "@avazal/chat/chat-links";
 import type { FileVariant } from "@avazal/chat/chat-provider";
 import { ChatReads } from "@avazal/chat/chat-reads";
 import { ChatSurfaces } from "@avazal/chat-sync/chat-surfaces";
+import { HistoryNudge } from "@avazal/chat-sync/history-nudge";
 import { ReadRefresh } from "@avazal/chat-sync/read-refresh";
 import type { ActivityTab } from "@avazal/schema/chat-api";
 import { ChatRejected } from "@avazal/schema/chat-api";
@@ -58,7 +59,8 @@ interface MessagesRequest extends ConversationRequest {
 export const chatMessages = ({ path, urlParams }: MessagesRequest) =>
   Effect.gen(function* () {
     const reads = yield* ChatReads;
-    return yield* found(
+    const nudge = yield* HistoryNudge;
+    const page = yield* found(
       reads.messages(yield* CurrentMember, path.conversationId, {
         ...(urlParams.before === undefined ? {} : { before: urlParams.before }),
         ...(urlParams.after === undefined ? {} : { after: urlParams.after }),
@@ -66,6 +68,10 @@ export const chatMessages = ({ path, urlParams }: MessagesRequest) =>
         ...(urlParams.limit === undefined ? {} : { limit: urlParams.limit }),
       })
     );
+    if (urlParams.after === undefined && urlParams.around === undefined) {
+      yield* nudge.afterRead(page);
+    }
+    return page;
   }).pipe(
     Effect.withSpan("ChatReadApi.messages"),
     Effect.annotateLogs({ conversationId: path.conversationId })

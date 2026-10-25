@@ -26,6 +26,7 @@ import { useAutoRead } from "@/components/chat/use-auto-read";
 import { useChatKeymap } from "@/components/chat/use-chat-keymap";
 
 export interface ConversationContent {
+  readonly backfilling: boolean;
   readonly hasOlder: boolean;
   readonly loading: boolean;
   readonly memberCount: number | null;
@@ -115,6 +116,7 @@ export function ConversationScreen({
           <>
             <SkeletonScope loading={content.loading}>
               <MessageStream
+                backfilling={content.backfilling}
                 conversation={conversation}
                 hasOlder={content.hasOlder || content.loading}
                 intro={
@@ -137,6 +139,7 @@ export function ConversationScreen({
                 older={content.older}
                 onCaughtUpChange={setCaughtUp}
                 pending={pending.entries}
+                provider={provider}
               />
             </SkeletonScope>
             <ComposerSlot

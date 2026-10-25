@@ -114,6 +114,7 @@ describe("outbox", () => {
       readCursor: null,
       hasOlder: false,
       hasNewer: false,
+      backfilling: false,
     };
     expect(withStreamMessage(page, sent)).toEqual(page);
     expect(

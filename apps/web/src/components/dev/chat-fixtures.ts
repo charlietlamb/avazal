@@ -34,6 +34,7 @@ export const CHAT_FIXTURE_STATES = [
   "design",
   "types",
   "paging",
+  "backfilling",
   "image-error",
   "loading",
   "empty",
@@ -141,8 +142,9 @@ const messagePage = (
       read === undefined
         ? null
         : { conversationId, messageId: read.id, at: read.sentAt },
-    hasOlder: state === "paging",
+    hasOlder: state === "paging" || state === "backfilling",
     hasNewer: false,
+    backfilling: state === "backfilling",
   };
 };
 
@@ -245,6 +247,7 @@ const STATUS: Record<ChatFixtureState, "live" | "connecting" | "disconnected"> =
     design: "live",
     types: "live",
     paging: "live",
+    backfilling: "live",
     "image-error": "live",
     loading: "live",
     empty: "live",
