@@ -9,6 +9,7 @@ import {
   RailMailIcon,
   RailMoonIcon,
 } from "@/components/chat/rail-icons";
+import { AccountMenu } from "@/components/chat/status/account-menu";
 import { ContactAvatar } from "@/components/mail/contact-avatar";
 import type { SidebarUserInfo } from "@/components/mail/sidebar-user";
 import { useToggleTheme } from "@/lib/use-toggle-theme";
@@ -81,18 +82,22 @@ export function AppRail({
         >
           <RailMoonIcon />
         </button>
-        {user === null ? (
-          <span className="size-7.5 rounded-item bg-avatar-gray" />
-        ) : (
-          <ContactAvatar
-            className="size-7.5 rounded-item"
-            email={user.email}
-            image={user.image}
-            name={user.name}
-            owner
-            size="user"
-          />
-        )}
+        <AccountMenu
+          trigger={
+            user === null ? (
+              <span className="flex size-7.5 rounded-item bg-avatar-gray" />
+            ) : (
+              <ContactAvatar
+                className="size-7.5 rounded-item"
+                email={user.email}
+                image={user.image}
+                name={user.name}
+                owner
+                size="user"
+              />
+            )
+          }
+        />
       </div>
     </nav>
   );

@@ -50,6 +50,8 @@ const STANDARD: Readonly<Record<string, string>> = {
   party_popper: "🎉",
   coffee: "☕",
   palm_tree: "🌴",
+  bus: "🚌",
+  face_with_thermometer: "🤒",
   art: "🎨",
   squirrel: "🐿️",
   speech_balloon: "💬",

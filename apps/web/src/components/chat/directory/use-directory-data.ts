@@ -1,0 +1,54 @@
+import { useQuery } from "@tanstack/react-query";
+import { useDeferredValue } from "react";
+import type { DirectoryTab } from "@/chat/chat-view";
+import { useDirectoryBackend } from "@/chat/directory-backend";
+import {
+  channelDirectoryQuery,
+  peopleDirectoryQuery,
+  usergroupsQuery,
+} from "@/chat/directory-queries";
+import { useChatDirectory } from "@/components/chat/chat-context";
+import {
+  isExternal,
+  isPerson,
+} from "@/components/chat/directory/people-filters";
+
+export const usePeople = (query: string) => {
+  const backend = useDirectoryBackend();
+  const { workspaceId } = useChatDirectory();
+  return useQuery(
+    peopleDirectoryQuery(backend, workspaceId, useDeferredValue(query.trim()))
+  );
+};
+
+export const useChannelDirectory = (query: string) => {
+  const backend = useDirectoryBackend();
+  const { workspaceId } = useChatDirectory();
+  return useQuery(
+    channelDirectoryQuery(backend, workspaceId, useDeferredValue(query.trim()))
+  );
+};
+
+export const useUsergroups = () => {
+  const backend = useDirectoryBackend();
+  const { workspaceId } = useChatDirectory();
+  return useQuery(usergroupsQuery(backend, workspaceId));
+};
+
+export const useDirectoryCounts = (): Readonly<
+  Record<DirectoryTab, number | null>
+> => {
+  const { orgs } = useChatDirectory();
+  const people = usePeople("").data?.filter(isPerson) ?? null;
+  const channels = useChannelDirectory("").data?.channels ?? null;
+  const groups = useUsergroups().data?.usergroups ?? null;
+  return {
+    people: people?.length ?? null,
+    channels:
+      channels?.filter((channel) => !channel.conversation.archived).length ??
+      null,
+    groups: groups?.length ?? null,
+    external:
+      people?.filter((member) => isExternal(member, orgs)).length ?? null,
+  };
+};

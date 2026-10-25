@@ -6,6 +6,7 @@ import { neighbourOf } from "@/chat/chat-tabs";
 import { type ChatView, patchChatSearch } from "@/chat/chat-view";
 import { ChatHomeTab } from "@/components/chat/chat-home-tab";
 import { ConversationTab } from "@/components/chat/conversation-tab";
+import { NewMessageTabButton } from "@/components/chat/new-message/new-message-tab-button";
 import { SidebarToggle } from "@/components/shell/sidebar-toggle";
 
 export function ChatTabBar({
@@ -55,6 +56,7 @@ export function ChatTabBar({
               ];
         })}
       </ul>
+      <NewMessageTabButton />
     </header>
   );
 }

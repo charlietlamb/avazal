@@ -1,0 +1,51 @@
+import type { ChatOrg, Member } from "@avazal/schema/chat";
+import { cn } from "@avazal/ui/lib/utils";
+import { Link } from "@tanstack/react-router";
+import { profileSearch } from "@/chat/chat-view";
+import { MemberPhoto } from "@/components/chat/profile/member-photo";
+
+const TAG = "flex h-4 items-center rounded-sm px-1.25 text-2xs text-ink-muted";
+
+export function PersonCard({
+  member,
+  org,
+  self,
+}: {
+  readonly member: Member;
+  readonly org: ChatOrg | null;
+  readonly self: boolean;
+}) {
+  return (
+    <Link
+      className="group flex w-50.75 shrink-0 flex-col gap-2 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
+      search={profileSearch(member.externalId)}
+      to="."
+    >
+      <MemberPhoto
+        className="h-37.5 w-50.75 transition-opacity group-hover:opacity-90"
+        member={member}
+      />
+      <span className="flex flex-col">
+        <span className="flex min-w-0 items-center gap-1.5">
+          <span className="truncate font-medium text-ink text-label">
+            {member.name}
+          </span>
+          {self ? (
+            <span className="shrink-0 text-ink-subtle text-label">
+              That's you
+            </span>
+          ) : null}
+          {member.guest ? (
+            <span className={cn(TAG, "bg-chip")}>Guest</span>
+          ) : null}
+          {org === null ? null : (
+            <span className={cn(TAG, "shadow-hairline")}>{org.name}</span>
+          )}
+        </span>
+        <span className="h-4 truncate text-ink-muted text-xs">
+          {member.title ?? ""}
+        </span>
+      </span>
+    </Link>
+  );
+}
