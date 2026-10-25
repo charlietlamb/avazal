@@ -21,6 +21,15 @@ const RETRY = Schedule.exponential("100 millis").pipe(
 
 const context = (scope: KeyScope) => ({ scope });
 
+const MULTI_REGION_ARN = /^arn:aws:kms:[^:]+:(\d+):key\/(mrk-[0-9a-f]+)$/;
+
+export const regionalKeyId = (stored: string, region: string) => {
+  const match = MULTI_REGION_ARN.exec(stored);
+  return match === null
+    ? stored
+    : `arn:aws:kms:${region}:${match[1]}:key/${match[2]}`;
+};
+
 const takePlaintext = (plaintext: Uint8Array | undefined) => {
   if (plaintext === undefined) {
     return Effect.fail(
@@ -87,7 +96,7 @@ export const KmsKeyProviderLive = Layer.scoped(
           client.send(
             new DecryptCommand({
               CiphertextBlob: wrapped,
-              KeyId: masterKeyId,
+              KeyId: regionalKeyId(masterKeyId, config.region),
               EncryptionContext: context(scope),
             })
           )

@@ -1,0 +1,25 @@
+import { describe, expect, test } from "bun:test";
+import { regionalKeyId } from "../src/kms-key-provider";
+
+describe("kms key ids", () => {
+  test("a multi-region key is read through the replica in the server's region", () => {
+    expect(
+      regionalKeyId(
+        "arn:aws:kms:us-east-2:123456789012:key/mrk-1234abcd",
+        "us-west-2"
+      )
+    ).toBe("arn:aws:kms:us-west-2:123456789012:key/mrk-1234abcd");
+  });
+
+  test("single-region keys and aliases are used as stored", () => {
+    expect(
+      regionalKeyId(
+        "arn:aws:kms:us-east-2:123456789012:key/1234-abcd",
+        "us-west-2"
+      )
+    ).toBe("arn:aws:kms:us-east-2:123456789012:key/1234-abcd");
+    expect(regionalKeyId("alias/avazal-data", "us-west-2")).toBe(
+      "alias/avazal-data"
+    );
+  });
+});

@@ -14,7 +14,10 @@ AI_BACKFILL_DLQ="${AI_BACKFILL_DLQ:-mail-ai-backfill-dlq}"
 OUTBOX_QUEUE="${OUTBOX_QUEUE:-mail-outbox}"
 OUTBOX_DLQ="${OUTBOX_DLQ:-mail-outbox-dlq}"
 ATTACHMENTS_BUCKET="${ATTACHMENTS_BUCKET:-avazal-attachments}"
-WEB_ORIGIN="${WEB_ORIGIN:-https://www.avazal.com}"
+DATA_KEY_ALIAS="${DATA_KEY_ALIAS:-alias/avazal-data}"
+STORAGE_KEY_ALIAS="${STORAGE_KEY_ALIAS:-alias/avazal-storage}"
+KEY_ADMIN_ROLE="${KEY_ADMIN_ROLE:-avazal-key-admin}"
+KEY_REPLICA_REGION="${KEY_REPLICA_REGION:-us-west-2}"
 ATTACHMENT_DAYS=30
 SECRETS_PREFIX="${SECRETS_PREFIX:-avazal/server/core}"
 IMAGE_TAG="${IMAGE_TAG:-latest}"
@@ -50,6 +53,10 @@ note() {
 }
 
 account_id() {
+  if [ -n "${AWS_ACCOUNT_ID:-}" ]; then
+    echo "$AWS_ACCOUNT_ID"
+    return
+  fi
   aws_ sts get-caller-identity --query Account --output text
 }
 
@@ -61,6 +68,104 @@ ensure_queue() {
     url="$(change sqs create-queue --queue-name "$name" --attributes "$attributes" --query QueueUrl --output text)"
   fi
   echo "$url"
+}
+
+kms_key_arn() {
+  aws_ kms describe-key --key-id "$1" --query KeyMetadata.Arn --output text 2>/dev/null || true
+}
+
+key_policy() {
+  local account="$1" usage_statement="$2"
+  jq -cn --arg account "$account" --arg admin "arn:aws:iam::${account}:role/${KEY_ADMIN_ROLE}" \
+    --argjson usage "$usage_statement" '{
+    Version: "2012-10-17",
+    Statement: [
+      {Sid: "AccountAdministersKeyExceptDeletion", Effect: "Allow",
+        Principal: {AWS: ("arn:aws:iam::" + $account + ":root")},
+        Action: ["kms:Describe*", "kms:Get*", "kms:List*", "kms:Create*", "kms:Put*", "kms:Update*",
+          "kms:Enable*", "kms:TagResource", "kms:UntagResource", "kms:ReplicateKey"],
+        Resource: "*"},
+      {Sid: "OnlyKeyAdminMayDisableOrDelete", Effect: "Allow",
+        Principal: {AWS: $admin},
+        Action: ["kms:DisableKey", "kms:ScheduleKeyDeletion", "kms:CancelKeyDeletion"],
+        Resource: "*"},
+      $usage
+    ]
+  }'
+}
+
+ensure_kms_key() {
+  local alias_name="$1" description="$2" policy="$3" arn key_id
+  arn="$(kms_key_arn "$alias_name")"
+  if [ -z "$arn" ] || [ "$arn" = "None" ]; then
+    key_id="$(change kms create-key --description "$description" --multi-region \
+      --key-spec SYMMETRIC_DEFAULT --key-usage ENCRYPT_DECRYPT \
+      --policy "$policy" --query KeyMetadata.KeyId --output text)"
+    if planned "$key_id"; then
+      arn="$key_id"
+    else
+      change kms create-alias --alias-name "$alias_name" --target-key-id "$key_id" >/dev/null
+      arn="$(kms_key_arn "$key_id")"
+    fi
+  else
+    note "kms key $alias_name"
+    if [ "$(aws_ kms get-key-policy --key-id "$arn" --policy-name default --query Policy --output text | jq -cS .)" \
+      != "$(echo "$policy" | jq -cS .)" ]; then
+      change kms put-key-policy --key-id "$arn" --policy-name default --policy "$policy" >/dev/null
+    fi
+  fi
+  if planned "$arn"; then
+    echo "$arn"
+    return
+  fi
+  if [ -n "$KEY_REPLICA_REGION" ] && [ "$KEY_REPLICA_REGION" != "$REGION" ] \
+    && ! aws_ kms describe-key --key-id "$arn" \
+      --query "KeyMetadata.MultiRegionConfiguration.ReplicaKeys[?Region=='$KEY_REPLICA_REGION'] | [0].Arn" \
+      --output text 2>/dev/null | grep -q arn; then
+    change kms replicate-key --key-id "$arn" --replica-region "$KEY_REPLICA_REGION" --policy "$policy" >/dev/null
+  fi
+  if [ "$(aws_ kms get-key-rotation-status --key-id "$arn" --query KeyRotationEnabled --output text)" != "True" ]; then
+    change kms enable-key-rotation --key-id "$arn" >/dev/null
+  else
+    note "kms rotation $alias_name"
+  fi
+  echo "$arn"
+}
+
+data_key_usage() {
+  local task_role="$1"
+  jq -cn --arg role "$task_role" '{
+    Sid: "ServerSealsScopedDataKeys", Effect: "Allow", Principal: {AWS: $role},
+    Action: ["kms:GenerateDataKey", "kms:Decrypt"], Resource: "*",
+    Condition: {
+      "ForAllValues:StringEquals": {"kms:EncryptionContextKeys": ["scope"]},
+      "StringLike": {"kms:EncryptionContext:scope": ["chat:*", "mail:*", "org:*"]}
+    }
+  }'
+}
+
+storage_key_usage() {
+  local task_role="$1" region="$2" account="$3"
+  jq -cn --arg role "$task_role" --arg region "$region" --arg account "$account" '{
+    Sid: "StorageEncryptionThroughS3", Effect: "Allow",
+    Principal: {AWS: $role},
+    Action: ["kms:GenerateDataKey", "kms:Decrypt"], Resource: "*",
+    Condition: {
+      "StringEquals": {"kms:CallerAccount": $account, "kms:ViaService": ("s3." + $region + ".amazonaws.com")}
+    }
+  }'
+}
+
+ensure_queue_sse() {
+  local url="$1" enabled
+  planned "$url" && return
+  enabled="$(aws_ sqs get-queue-attributes --queue-url "$url" --attribute-names SqsManagedSseEnabled \
+    --query Attributes.SqsManagedSseEnabled --output text 2>/dev/null || echo None)"
+  if [ "$enabled" = "true" ]; then
+    note "queue sse $url"
+    return
+  fi
+  change sqs set-queue-attributes --queue-url "$url" --attributes SqsManagedSseEnabled=true >/dev/null
 }
 
 queue_arn() {
@@ -78,7 +183,7 @@ ensure_bucket_setting() {
 }
 
 ensure_bucket() {
-  local bucket="$1" origin="$2" access encryption lifecycle cors
+  local bucket="$1" storage_key="$2" access encryption lifecycle
   if aws_ s3api head-bucket --bucket "$bucket" >/dev/null 2>&1; then
     note "bucket $bucket"
   else
@@ -92,10 +197,11 @@ ensure_bucket() {
       --query PublicAccessBlockConfiguration --output json 2>/dev/null || echo '{}')" \
     "$access" put-public-access-block --public-access-block-configuration "$access"
 
-  encryption='{"Rules":[{"ApplyServerSideEncryptionByDefault":{"SSEAlgorithm":"AES256"}}]}'
+  encryption="$(jq -cn --arg key "$storage_key" \
+    '{Rules: [{ApplyServerSideEncryptionByDefault: {SSEAlgorithm: "aws:kms", KMSMasterKeyID: $key}, BucketKeyEnabled: true}]}')"
   ensure_bucket_setting "$bucket" "default encryption" \
     "$(aws_ s3api get-bucket-encryption --bucket "$bucket" --output json 2>/dev/null \
-      | jq -c '{Rules: [.ServerSideEncryptionConfiguration.Rules[] | {ApplyServerSideEncryptionByDefault: {SSEAlgorithm: .ApplyServerSideEncryptionByDefault.SSEAlgorithm}}]}' 2>/dev/null \
+      | jq -c '{Rules: [.ServerSideEncryptionConfiguration.Rules[] | {ApplyServerSideEncryptionByDefault: {SSEAlgorithm: .ApplyServerSideEncryptionByDefault.SSEAlgorithm, KMSMasterKeyID: .ApplyServerSideEncryptionByDefault.KMSMasterKeyID}, BucketKeyEnabled}]}' 2>/dev/null \
       || echo '{}')" \
     "$encryption" put-bucket-encryption --server-side-encryption-configuration "$encryption"
 
@@ -107,13 +213,11 @@ ensure_bucket() {
       || echo '{}')" \
     "$lifecycle" put-bucket-lifecycle-configuration --lifecycle-configuration "$lifecycle"
 
-  cors="$(jq -cn --arg origin "$origin" \
-    '{CORSRules: [{AllowedOrigins: [$origin], AllowedMethods: ["PUT"], AllowedHeaders: ["content-type"], MaxAgeSeconds: 3000}]}')"
-  ensure_bucket_setting "$bucket" "cors" \
-    "$(aws_ s3api get-bucket-cors --bucket "$bucket" --output json 2>/dev/null \
-      | jq -c '{CORSRules: [.CORSRules[] | {AllowedOrigins, AllowedMethods, AllowedHeaders, MaxAgeSeconds}]}' 2>/dev/null \
-      || echo '{}')" \
-    "$cors" put-bucket-cors --cors-configuration "$cors"
+  if aws_ s3api get-bucket-cors --bucket "$bucket" >/dev/null 2>&1; then
+    change s3api delete-bucket-cors --bucket "$bucket"
+  else
+    note "bucket $bucket no cors"
+  fi
 }
 
 ensure_role() {
@@ -210,7 +314,7 @@ ensure_certificate() {
 }
 
 ensure_compute() {
-  local account="$1" queue_url="$2" ai_queue_url="$3" outbox_queue_url="$4" execution_role="$5" task_role="$6" bucket="$7"
+  local account="$1" queue_url="$2" ai_queue_url="$3" outbox_queue_url="$4" execution_role="$5" task_role="$6" bucket="$7" data_key="$8"
   local vpc subnets alb_sg task_sg cert_arn alb_arn tg_arn
   vpc="$(aws_ ec2 describe-vpcs --filters Name=isDefault,Values=true --query 'Vpcs[0].VpcId' --output text)"
   subnets="$(aws_ ec2 describe-subnets --filters "Name=vpc-id,Values=$vpc" Name=default-for-az,Values=true --query 'Subnets[].SubnetId' --output text | tr '\t' ',')"
@@ -272,7 +376,7 @@ ensure_compute() {
   image="${account}.dkr.ecr.${REGION}.amazonaws.com/${APP}:${IMAGE_TAG}"
   task_definition="$(jq -n \
     --arg family "$APP" --arg image "$image" --arg queue "$queue_url" --arg ai_queue "$ai_queue_url" \
-    --arg outbox_queue "$outbox_queue_url" --arg region "$REGION" --arg bucket "$bucket" \
+    --arg outbox_queue "$outbox_queue_url" --arg region "$REGION" --arg bucket "$bucket" --arg data_key "$data_key" \
     --arg logs "$LOG_GROUP" --arg execution "$execution_role" --arg task "$task_role" \
     --arg cpu "$TASK_CPU" --arg memory "$TASK_MEMORY" --argjson port "$CONTAINER_PORT" \
     --argjson secrets "$secrets" '{
@@ -288,6 +392,7 @@ ensure_compute() {
           {name: "AI_QUEUE_URL", value: $ai_queue},
           {name: "OUTBOX_QUEUE_URL", value: $outbox_queue},
           {name: "ATTACHMENTS_BUCKET", value: $bucket},
+          {name: "DATA_KMS_KEY_ID", value: $data_key},
           {name: "AWS_REGION", value: $region}
         ],
         secrets: $secrets,
@@ -321,7 +426,15 @@ main() {
   local ai_dlq_url ai_dlq_arn ai_queue_url ai_queue_arn
   local ai_backfill_dlq_url ai_backfill_dlq_arn ai_backfill_queue_url ai_backfill_queue_arn
   local outbox_dlq_url outbox_dlq_arn outbox_queue_url outbox_queue_arn
+  local task_role_arn data_key_arn storage_key_arn queue
   account="$(account_id)"
+  task_role_arn="arn:aws:iam::${account}:role/${APP}-task"
+
+  ensure_role "${APP}-task" ecs-tasks.amazonaws.com
+  data_key_arn="$(ensure_kms_key "$DATA_KEY_ALIAS" "Avazal data master key: wraps per-scope data keys" \
+    "$(key_policy "$account" "$(data_key_usage "$task_role_arn")")")"
+  storage_key_arn="$(ensure_kms_key "$STORAGE_KEY_ALIAS" "Avazal storage key: S3 SSE-KMS" \
+    "$(key_policy "$account" "$(storage_key_usage "$task_role_arn" "$REGION" "$account")")")"
 
   dlq_url="$(ensure_queue "$DLQ" '{"FifoQueue":"true","MessageRetentionPeriod":"1209600"}')"
   dlq_arn="$(queue_arn "$dlq_url" 2>/dev/null || echo "arn:aws:sqs:${REGION}:${account}:${DLQ}")"
@@ -357,7 +470,19 @@ main() {
   outbox_queue_arn="$(queue_arn "$outbox_queue_url" 2>/dev/null || echo "arn:aws:sqs:${REGION}:${account}:${OUTBOX_QUEUE}")"
 
 
-  ensure_role "${APP}-task" ecs-tasks.amazonaws.com
+  for queue in "$dlq_url" "$queue_url" "$ai_dlq_url" "$ai_queue_url" "$ai_backfill_dlq_url" \
+    "$ai_backfill_queue_url" "$outbox_dlq_url" "$outbox_queue_url"; do
+    ensure_queue_sse "$queue"
+  done
+
+  ensure_inline_policy "${APP}-task" data-keys "$(jq -cn --arg data "$data_key_arn" --arg storage "$storage_key_arn" '{
+    Version: "2012-10-17",
+    Statement: [
+      {Effect: "Allow", Resource: $data, Action: ["kms:GenerateDataKey", "kms:Decrypt"],
+        Condition: {"ForAllValues:StringEquals": {"kms:EncryptionContextKeys": ["scope"]}}},
+      {Effect: "Allow", Resource: $storage, Action: ["kms:GenerateDataKey", "kms:Decrypt"]}
+    ]
+  }')"
   ensure_inline_policy "${APP}-task" mail-queue "$(jq -cn --arg queue "$queue_arn_value" --arg ai_queue "$ai_queue_arn" \
     --arg ai_backfill_queue "$ai_backfill_queue_arn" --arg outbox_queue "$outbox_queue_arn" '{
     Version: "2012-10-17",
@@ -366,7 +491,7 @@ main() {
     ]}]
   }')"
 
-  ensure_bucket "$ATTACHMENTS_BUCKET" "$WEB_ORIGIN"
+  ensure_bucket "$ATTACHMENTS_BUCKET" "$storage_key_arn"
   ensure_inline_policy "${APP}-task" attachments "$(jq -cn --arg objects "arn:aws:s3:::${ATTACHMENTS_BUCKET}/org/*" '{
     Version: "2012-10-17",
     Statement: [{Effect: "Allow", Resource: $objects, Action: [
@@ -401,7 +526,7 @@ main() {
   else
     ensure_compute "$account" "$queue_url" "$ai_queue_url" "$outbox_queue_url" \
       "arn:aws:iam::${account}:role/${APP}-execution" "arn:aws:iam::${account}:role/${APP}-task" \
-      "$ATTACHMENTS_BUCKET"
+      "$ATTACHMENTS_BUCKET" "$data_key_arn"
   fi
 
   echo "queue: $queue_url" >&2
@@ -409,7 +534,11 @@ main() {
   echo "ai backfill queue: $ai_backfill_queue_url" >&2
   echo "outbox queue: $outbox_queue_url" >&2
   echo "attachments bucket: $ATTACHMENTS_BUCKET" >&2
+  echo "data key (DATA_KMS_KEY_ID): $data_key_arn" >&2
+  echo "storage key: $storage_key_arn" >&2
   echo "changes: $(wc -l <"$CHANGE_LOG" | tr -d ' ')" >&2
 }
 
-main "$@"
+if [ "${BASH_SOURCE[0]}" = "$0" ]; then
+  main "$@"
+fi

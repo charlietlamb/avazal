@@ -336,3 +336,16 @@ Behaviour changes, by design of the accessor: rows of a destroyed scope or key a
 Line counts. `packages/crypto/src`: 1857 before (the brief's measure; 1848 by `git show HEAD`), 1871 after, with the accessor (441 lines) replacing `sealed-column.ts` and `scoped-keyring.ts` (233). The 55 files that imported `@avazal/crypto` outside crypto: 12230 lines before; the same set plus the four new declaration and blob files (331 lines): 11999 after. Across `packages` and `apps`, tracked files went 3676 lines down and 2771 up.
 
 Tests: every unit suite (2288 pass), and the integration suites of chat (23), chat-sync (9), mail (17), ai (71), contacts (20), scheduling (14), deliverability (3), crypto (8) and apps/server (154 pass; the 4 failures are the known ones in inbox, send-gmail and outbox retries).
+
+### Phase 7. Infrastructure
+
+Written, not provisioned: no cloud resources were created or changed.
+
+- `infra/server.sh` (the existing idempotent AWS CLI script) now ensures two multi-region KMS keys with annual rotation and a `us-west-2` replica: `alias/avazal-data` (wraps scope data keys) and `alias/avazal-storage` (S3 SSE-KMS with a bucket key). Key policies let the account administer both keys but reserve `DisableKey`, `ScheduleKeyDeletion` and `CancelKeyDeletion` for a break-glass role `avazal-key-admin`. That is the deletion protection, since KMS has no deletion-protection flag.
+- The server task role may call `kms:GenerateDataKey` and `kms:Decrypt` on the data key only with exactly the `scope` encryption context key and a `chat:`, `mail:` or `org:` value. It may use the storage key only through S3. It is not granted `Encrypt`: the server never calls it.
+- Every queue and DLQ gets SSE-SQS (`SqsManagedSseEnabled`), so EventBridge Scheduler needs no KMS grant.
+- The attachments bucket CORS rule is removed: uploads now go through the server (phase 4), so the browser never writes to S3.
+- `DATA_KMS_KEY_ID` is set in the ECS task definition. It must also be added to Infisical for each environment by hand (step 3 of the runbook).
+- The KMS provider maps a stored multi-region key ARN to the server's region, so a region failover decrypts existing wrapped keys through the replica. Unit-tested.
+- Runbook: `docs/runbooks/encryption-keys.md`. It covers provisioning, monitoring alarms, rotation, crypto-shredding limits (other processes' caches, pre-destroy backups), key-loss scenarios and a quarterly restore drill.
+- The script can now be sourced (`main` runs only when executed) and takes `AWS_ACCOUNT_ID`, so its KMS, SQS and S3 functions were exercised against LocalStack. Key creation, alias, replica, rotation, policy, queue SSE, bucket SSE-KMS and CORS removal all held, and a second run made no changes. A full `DRY_RUN=1 SKIP_COMPUTE=1` run against LocalStack completes. It plans 31 changes, and IAM, Scheduler and Logs reads fail there because LocalStack does not run those services.
