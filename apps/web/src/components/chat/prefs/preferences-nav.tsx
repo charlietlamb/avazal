@@ -20,7 +20,7 @@ const LINK_OUTS = [
 ] as const;
 
 const ITEM =
-  "flex h-7.5 shrink-0 items-center gap-1.5 rounded-md px-2.5 font-medium text-label leading-4";
+  "flex h-7.5 shrink-0 items-center gap-1.5 rounded-sm px-2.5 font-medium text-label leading-4";
 
 export function PreferencesNav({ page }: { readonly page: PreferencesPage }) {
   const { capabilities } = useChatDirectory();

@@ -31,6 +31,8 @@ import {
   MENU_SEPARATOR,
 } from "@/components/mail/floating-menu";
 
+const ROW = cn(MENU_ITEM, "h-7");
+
 type AccountDialog = "status" | "edit" | null;
 
 export function AccountMenu({ trigger }: { readonly trigger: ReactNode }) {
@@ -116,7 +118,7 @@ export function AccountMenu({ trigger }: { readonly trigger: ReactNode }) {
             paused={paused ? (presence?.dndUntil ?? null) : null}
           />
           <DropdownMenuItem
-            className={MENU_ITEM}
+            className={ROW}
             onClick={() => actions.presence.mutate(!away)}
           >
             <MoonIcon className={MENU_ICON} />
@@ -129,15 +131,12 @@ export function AccountMenu({ trigger }: { readonly trigger: ReactNode }) {
             </p>
           )}
           <DropdownMenuSeparator className={cn(MENU_SEPARATOR, "my-1")} />
-          <DropdownMenuItem
-            className={MENU_ITEM}
-            onClick={() => setDialog("edit")}
-          >
+          <DropdownMenuItem className={ROW} onClick={() => setDialog("edit")}>
             <PersonIcon className={MENU_ICON} />
             Edit profile
           </DropdownMenuItem>
           <DropdownMenuItem
-            className={MENU_ITEM}
+            className={ROW}
             onClick={() => {
               navigate({
                 to: ".",

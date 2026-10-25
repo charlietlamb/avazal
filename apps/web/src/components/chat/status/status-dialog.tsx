@@ -223,7 +223,7 @@ export function StatusDialog({
       open={open}
     >
       <DialogContent
-        className={cn(DIALOG_FRAME, "sm:max-w-100")}
+        className={cn(DIALOG_FRAME, "rounded-panel sm:max-w-100")}
         showCloseButton={false}
       >
         <DialogTitle className={DIALOG_TITLE}>Set a status</DialogTitle>

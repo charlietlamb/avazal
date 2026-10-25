@@ -25,6 +25,8 @@ import {
   MENU_SHORTCUT,
 } from "@/components/mail/floating-menu";
 
+const ROW = cn(MENU_ITEM, "h-7");
+
 export function PauseMenu({
   onPause,
   paused,
@@ -38,7 +40,7 @@ export function PauseMenu({
   if (paused !== null) {
     return (
       <>
-        <DropdownMenuItem className={MENU_ITEM} onClick={() => onPause(null)}>
+        <DropdownMenuItem className={ROW} onClick={() => onPause(null)}>
           <BellIcon className={MENU_ICON} />
           <span className="flex-1">Resume notifications</span>
           <span className={MENU_SHORTCUT}>
@@ -51,7 +53,7 @@ export function PauseMenu({
   }
   return (
     <DropdownMenuSub>
-      <DropdownMenuSubTrigger className={MENU_ITEM}>
+      <DropdownMenuSubTrigger className={ROW}>
         <BellIcon className={MENU_ICON} />
         <span className="flex-1">Pause notifications</span>
       </DropdownMenuSubTrigger>
@@ -63,7 +65,7 @@ export function PauseMenu({
         )}
         {DND_DURATIONS.map((duration) => (
           <DropdownMenuItem
-            className={MENU_ITEM}
+            className={ROW}
             key={duration}
             onClick={() => onPause(dndUntil(duration, now, zone))}
           >

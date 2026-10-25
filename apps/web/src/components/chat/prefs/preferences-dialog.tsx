@@ -32,7 +32,7 @@ export function PreferencesDialog({
       open
     >
       <DialogContent
-        className="flex h-205 max-h-svh flex-col gap-0 p-0 sm:max-w-235"
+        className="flex h-205 max-h-svh flex-col gap-0 rounded-panel p-0 sm:max-w-235"
         showCloseButton={false}
       >
         <div className="flex h-13 shrink-0 items-center border-border border-b px-5">

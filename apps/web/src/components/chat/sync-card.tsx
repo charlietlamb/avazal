@@ -102,9 +102,7 @@ export function SyncCard({
           90 days of messages and files, the same as {label}.
         </p>
       ) : null}
-      <p className="text-ink-faint text-xs">
-        You can start using Avazal now. New messages arrive live.
-      </p>
+      <p className="text-ink-faint text-xs">You can start using Avazal now.</p>
     </StateCard>
   );
 }

@@ -1,6 +1,7 @@
 import { Button } from "@avazal/ui/components/button";
 import { Switch } from "@avazal/ui/components/switch";
 import { useMetaKeyLabel } from "@avazal/ui/hooks/use-meta-key-label";
+import { cn } from "@avazal/ui/lib/utils";
 import type { ComponentType, SVGProps } from "react";
 import { connectChat } from "@/chat/connect-chat";
 import { CONNECTABLE, PROVIDER_LABEL } from "@/chat/provider-display";
@@ -47,7 +48,7 @@ export function ConnectCard() {
   const label = PROVIDER_LABEL[CONNECTABLE];
   return (
     <StateCard
-      description={`Avazal signs in as you. Everything you send goes to ${label} first, so ${label} stays the source of truth.`}
+      description={`Everything you send goes to ${label} first, so ${label} stays the source of truth.`}
       title={`Connect your ${label} workspace`}
     >
       <ul className="flex flex-col rounded-md ring-1 ring-border ring-inset">
@@ -56,7 +57,12 @@ export function ConnectCard() {
             className="flex items-center gap-2.5 border-border border-b px-3 py-2.5 last:border-b-0"
             key={title}
           >
-            <Icon className="mt-0.75 size-3.5 shrink-0 self-start text-icon" />
+            <Icon
+              className={cn(
+                "size-3.5 shrink-0 text-icon",
+                !optional && "mt-0.75 self-start"
+              )}
+            />
             <span className="flex flex-1 flex-col">
               <span className="text-ink text-label">{title}</span>
               <span className="text-ink-faint text-xs">{detail}</span>

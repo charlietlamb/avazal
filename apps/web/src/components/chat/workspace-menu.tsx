@@ -22,6 +22,7 @@ import { type WorkspaceState, workspaceState } from "@/chat/workspace-state";
 import { PeopleIcon } from "@/components/chat/channels/channel-icons";
 import { HashIcon, LeaveIcon } from "@/components/chat/chat-icons";
 import {
+  FLOATING_MENU,
   MENU_ICON,
   MENU_ITEM,
   MENU_NOTE,
@@ -104,7 +105,10 @@ export function WorkspaceMenu({
           </span>
           <ChevronIcon className="size-3 shrink-0 text-ink-faint" />
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="w-70">
+        <DropdownMenuContent
+          align="start"
+          className={cn("w-70", FLOATING_MENU)}
+        >
           <div className="flex items-center gap-2.5 p-2">
             <WorkspaceLogo
               className="size-7 text-label"
