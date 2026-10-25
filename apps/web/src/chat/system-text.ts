@@ -1,4 +1,5 @@
-import type { SystemEvent } from "@avazal/schema/chat-message";
+import type { ExternalId } from "@avazal/schema/chat-ids";
+import type { MessageAuthor, SystemEvent } from "@avazal/schema/chat-message";
 import { firstName, type Members, memberName } from "@/chat/chat-directory";
 
 const MINUTE_MS = 60_000;
@@ -25,6 +26,27 @@ const huddleText = (
     )
   );
   return `A huddle happened · ${minutes} min · ${people}`;
+};
+
+export const systemSubject = (
+  event: SystemEvent,
+  author: MessageAuthor
+): ExternalId | null => {
+  switch (event._tag) {
+    case "joined":
+    case "left":
+      return event.memberId;
+    case "renamed":
+    case "topic":
+    case "purpose":
+    case "pinned":
+    case "archived":
+    case "converted":
+    case "posting":
+      return author._tag === "Member" ? author.memberId : null;
+    default:
+      return null;
+  }
 };
 
 export const systemText = (

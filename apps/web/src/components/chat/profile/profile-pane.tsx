@@ -1,13 +1,16 @@
+import type { Member } from "@avazal/schema/chat";
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { externalOrg, orgsById } from "@/chat/channel-admin";
 import { profileSearch } from "@/chat/chat-view";
 import { useDirectoryBackend } from "@/chat/directory-backend";
 import { profileQuery } from "@/chat/directory-queries";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { placeholderProfile } from "@/components/chat/directory/directory-placeholders";
+import { OrgLabel } from "@/components/chat/org-label";
 import { EditProfileDialog } from "@/components/chat/profile/edit-profile-dialog";
 import { MemberPhoto } from "@/components/chat/profile/member-photo";
 import { ProfileActions } from "@/components/chat/profile/profile-actions";
@@ -17,6 +20,39 @@ import { StatusDialog } from "@/components/chat/status/status-dialog";
 import { CloseIcon } from "@/components/mail/nav-icons";
 
 type ProfileDialog = "status" | "edit" | null;
+
+const accountNote = (member: Member) => {
+  if (member.deleted) {
+    return "Deactivated account";
+  }
+  if (member.guest) {
+    return "Guest";
+  }
+  return member.admin ? "Workspace admin" : null;
+};
+
+function ProfileBadges({ member }: { readonly member: Member }) {
+  const { orgs } = useChatDirectory();
+  const org = externalOrg(member, orgsById(orgs));
+  const note = accountNote(member);
+  if (org === null && note === null) {
+    return null;
+  }
+  return (
+    <p
+      className="flex min-w-0 items-center gap-1.5 pt-1"
+      data-profile-badges=""
+    >
+      {org === null ? null : <OrgLabel org={org} />}
+      {org === null ? null : (
+        <span className="text-ink-faint text-xs">External</span>
+      )}
+      {note === null ? null : (
+        <span className="text-ink-faint text-xs">{note}</span>
+      )}
+    </p>
+  );
+}
 
 export function ProfilePane({ memberId }: { readonly memberId: ExternalId }) {
   const backend = useDirectoryBackend();
@@ -59,6 +95,7 @@ export function ProfilePane({ memberId }: { readonly memberId: ExternalId }) {
             {member.title === null ? null : (
               <p className="text-ink-body text-label">{member.title}</p>
             )}
+            <ProfileBadges member={member} />
           </div>
           <ProfileMeta profile={profile} self={self} />
           <ProfileActions

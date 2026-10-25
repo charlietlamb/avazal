@@ -4,6 +4,7 @@ import { agoLabel } from "@/chat/chat-time";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ChatLink } from "@/components/chat/chat-link";
+import { MemberLink } from "@/components/chat/member-link";
 
 const MAX_FACES = 3;
 
@@ -14,31 +15,36 @@ export function ThreadSummary({ message }: { readonly message: ChatMessage }) {
     return null;
   }
   return (
-    <ChatLink
-      className="flex h-5 w-fit items-center gap-1.5 rounded-sm text-xs outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/30"
-      to={{
-        kind: "conversation",
-        conversationId: message.conversationId,
-        threadId: thread.rootId,
-      }}
-    >
+    <span className="flex h-5 w-fit items-center gap-1.5 text-xs">
       <span className="flex items-center gap-0.5">
         {thread.replyMemberIds.slice(0, MAX_FACES).map((memberId) => (
-          <ChatAvatar
+          <MemberLink
+            className="rounded-tile"
             key={memberId}
-            size="xs"
-            speaker={memberSpeaker(members, memberId)}
-          />
+            label={`Open ${memberSpeaker(members, memberId).name}'s profile`}
+            memberId={memberId}
+          >
+            <ChatAvatar size="xs" speaker={memberSpeaker(members, memberId)} />
+          </MemberLink>
         ))}
       </span>
-      <span className="font-medium text-ink">
-        {thread.replyCount === 1 ? "1 reply" : `${thread.replyCount} replies`}
-      </span>
-      {thread.latestReplyAt === null ? null : (
-        <span className="text-ink-subtle">
-          Last reply {agoLabel(thread.latestReplyAt, now)}
+      <ChatLink
+        className="flex items-center gap-1.5 rounded-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/30"
+        to={{
+          kind: "conversation",
+          conversationId: message.conversationId,
+          threadId: thread.rootId,
+        }}
+      >
+        <span className="font-medium text-ink">
+          {thread.replyCount === 1 ? "1 reply" : `${thread.replyCount} replies`}
         </span>
-      )}
-    </ChatLink>
+        {thread.latestReplyAt === null ? null : (
+          <span className="text-ink-subtle">
+            Last reply {agoLabel(thread.latestReplyAt, now)}
+          </span>
+        )}
+      </ChatLink>
+    </span>
   );
 }

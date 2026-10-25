@@ -9,6 +9,7 @@ import { ChatAttachment } from "@/components/chat/chat-attachment";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { FileCard } from "@/components/chat/file-card";
 import { ImageAttachment } from "@/components/chat/image-attachment";
+import { EditedMark } from "@/components/chat/message-header";
 import { ReactionPills } from "@/components/chat/reaction-pills";
 import { RichTextView } from "@/components/chat/rich-text";
 import { SnippetFile } from "@/components/chat/snippet-file";
@@ -88,7 +89,7 @@ export function MessageBody({
             content={me ? withActor(message.content, actor) : message.content}
           />
           {message.editedAt === null ? null : (
-            <span className="shrink-0 text-ink-subtle text-xs">(edited)</span>
+            <EditedMark at={message.editedAt} />
           )}
         </div>
       ) : null}

@@ -1,11 +1,20 @@
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import type { Inline, TextStyle } from "@avazal/schema/chat-rich-text";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@avazal/ui/components/popover";
+import { MENU_ITEM, MENU_NOTE } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
-import { memberName } from "@/chat/chat-directory";
+import { memberSpeaker } from "@/chat/chat-directory";
 import { slackDate } from "@/chat/slack-date";
+import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
+import { ChatLink } from "@/components/chat/chat-link";
 import { useUsergroups } from "@/components/chat/directory/use-directory-data";
 import { EmojiGlyph } from "@/components/chat/emoji-glyph";
+import { MemberLink, MemberName } from "@/components/chat/member-link";
 
 const styleClass = (style: TextStyle | undefined) =>
   cn(
@@ -18,6 +27,8 @@ const styleClass = (style: TextStyle | undefined) =>
   );
 
 const MENTION = "font-medium text-brand-text";
+const TRIGGER =
+  "cursor-pointer rounded-xs underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/30";
 const LINK = "text-brand-text underline-offset-2 hover:underline";
 const CHIP = "rounded-tile bg-chip px-1 text-ink";
 
@@ -25,7 +36,61 @@ function GroupMention({ groupId }: { readonly groupId: ExternalId }) {
   const group = useUsergroups().data?.usergroups.find(
     (entry) => entry.externalId === groupId
   );
-  return <span className={MENTION}>@{group?.handle ?? "group"}</span>;
+  if (group === undefined) {
+    return <span className={MENTION}>@group</span>;
+  }
+  return (
+    <Popover>
+      <PopoverTrigger className={cn(MENTION, TRIGGER)}>
+        @{group.handle}
+      </PopoverTrigger>
+      <PopoverContent align="start" className="flex w-64 flex-col p-1">
+        <p className={MENU_NOTE}>
+          {group.name} · {group.memberIds.length}{" "}
+          {group.memberIds.length === 1 ? "member" : "members"}
+        </p>
+        {group.memberIds.map((memberId) => (
+          <MemberLink
+            className={cn(MENU_ITEM, "hover:no-underline")}
+            key={memberId}
+            memberId={memberId}
+          >
+            <MemberAvatar memberId={memberId} />
+            <MemberName className="truncate" memberId={memberId} />
+          </MemberLink>
+        ))}
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function MemberAvatar({ memberId }: { readonly memberId: ExternalId }) {
+  const { members } = useChatDirectory();
+  return <ChatAvatar size="xs" speaker={memberSpeaker(members, memberId)} />;
+}
+
+function ChannelMention({
+  conversationExternalId,
+}: {
+  readonly conversationExternalId: ExternalId;
+}) {
+  const { conversations } = useChatDirectory();
+  const conversation = conversations.get(conversationExternalId);
+  if (conversation === undefined) {
+    return <span className={MENTION}>#channel</span>;
+  }
+  return (
+    <ChatLink
+      className={cn(MENTION, TRIGGER)}
+      to={{
+        kind: "conversation",
+        conversationId: conversation.id,
+        threadId: null,
+      }}
+    >
+      #{conversation.name ?? "channel"}
+    </ChatLink>
+  );
 }
 
 function SlackDate({
@@ -62,7 +127,6 @@ export function RichInline({
   readonly inline: Inline;
   readonly jumbo?: boolean;
 }) {
-  const { conversations, members } = useChatDirectory();
   switch (inline._tag) {
     case "Text":
       return <span className={styleClass(inline.style)}>{inline.text}</span>;
@@ -83,13 +147,15 @@ export function RichInline({
       );
     case "MemberMention":
       return (
-        <span className={MENTION}>@{memberName(members, inline.memberId)}</span>
+        <MemberLink className={MENTION} memberId={inline.memberId}>
+          @<MemberName memberId={inline.memberId} />
+        </MemberLink>
       );
     case "ConversationMention":
       return (
-        <span className={MENTION}>
-          #{conversations.get(inline.conversationExternalId)?.name ?? "channel"}
-        </span>
+        <ChannelMention
+          conversationExternalId={inline.conversationExternalId}
+        />
       );
     case "GroupMention":
       return <GroupMention groupId={inline.groupId} />;

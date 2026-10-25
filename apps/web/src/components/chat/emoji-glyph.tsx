@@ -23,9 +23,10 @@ export function EmojiGlyph({
         )}
         height={jumbo ? 32 : 16}
         src={glyph.url}
+        title={`:${name}:`}
         width={jumbo ? 32 : 16}
       />
     );
   }
-  return <span>{glyph.text}</span>;
+  return <span title={`:${name}:`}>{glyph.text}</span>;
 }

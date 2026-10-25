@@ -54,6 +54,7 @@ const created = (name: string): Conversation => ({
 
 export const FIXTURE_DIRECTORY_BACKEND: DirectoryBackend = {
   actOnConversation: noop,
+  resolveMembers: noop,
   createChannel: (_workspaceId, body) => Promise.resolve(created(body.name)),
   fetchChannelDirectory: (_workspaceId, query) =>
     Promise.resolve({

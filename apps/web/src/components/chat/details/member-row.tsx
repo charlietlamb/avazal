@@ -1,5 +1,6 @@
 import type { ChatOrg, Member } from "@avazal/schema/chat";
 import { Button } from "@avazal/ui/components/button";
+import { MemberLink } from "@/components/chat/member-link";
 import { OrgLabel } from "@/components/chat/org-label";
 import { ContactAvatar } from "@/components/mail/contact-avatar";
 
@@ -25,9 +26,12 @@ export function MemberRow({
       />
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="flex min-w-0 items-center gap-1.5">
-          <span className="truncate font-medium text-ink text-label leading-5">
+          <MemberLink
+            className="truncate font-medium text-ink text-label leading-5"
+            memberId={member.externalId}
+          >
             {member.name}
-          </span>
+          </MemberLink>
           {isMe ? (
             <span className="text-ink-subtle text-label leading-5">(you)</span>
           ) : null}

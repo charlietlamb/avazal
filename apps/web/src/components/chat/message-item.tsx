@@ -4,7 +4,11 @@ import { useSearch } from "@tanstack/react-router";
 import { memo, type ReactNode } from "react";
 import { firstButtons } from "@/chat/app-content/app-content";
 import { appBlocksOf } from "@/chat/app-content/decoders";
-import { conversationWithId, speakerOf } from "@/chat/chat-directory";
+import {
+  conversationWithId,
+  type Speaker,
+  speakerOf,
+} from "@/chat/chat-directory";
 import { useChatDisplay } from "@/chat/chat-display";
 import { chatClock } from "@/chat/chat-time";
 import {
@@ -18,6 +22,7 @@ import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { TrashIcon } from "@/components/chat/chat-icons";
 import { EditingComposer } from "@/components/chat/composer/editing-composer";
+import { MemberLink } from "@/components/chat/member-link";
 import {
   CurrentMessage,
   useCurrentMessage,
@@ -204,6 +209,27 @@ function ActionableMessage({
   );
 }
 
+function AuthorAvatar({
+  message,
+  speaker,
+}: {
+  readonly message: ChatMessage;
+  readonly speaker: Speaker;
+}) {
+  if (message.author._tag !== "Member") {
+    return <ChatAvatar speaker={speaker} />;
+  }
+  return (
+    <MemberLink
+      className="h-fit shrink-0 rounded-item"
+      label={`Open ${speaker.name}'s profile`}
+      memberId={message.author.memberId}
+    >
+      <ChatAvatar speaker={speaker} />
+    </MemberLink>
+  );
+}
+
 function GutterTime({ message }: { readonly message: ChatMessage }) {
   return (
     <span className="flex w-5 shrink-0 justify-end">
@@ -246,7 +272,7 @@ function MessageContent({
       {grouped ? (
         <GutterTime message={message} />
       ) : (
-        <ChatAvatar speaker={speaker} />
+        <AuthorAvatar message={message} speaker={speaker} />
       )}
       <div
         className={cn(
