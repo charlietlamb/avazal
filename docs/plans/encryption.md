@@ -15,6 +15,22 @@ Out of scope: end-to-end encryption (the server must read content), better-auth'
 - **Blind indexes for search.** Keyed HMACs of normalised words stored beside the ciphertext and queried with the existing GIN index. Same pattern as AWS Database Encryption SDK beacons, CipherSweet and CipherStash. Accepted leakage: within one scope, someone with the database can tell which records share a word. They cannot recover the words.
 - **Crypto-shredding.** Destroying a scope's key makes its rows, backups and search index unreadable at once.
 
+## Best-practice checklist
+
+| Practice | How this plan meets it |
+|---|---|
+| Use vetted primitives only | Node `crypto` (AES-256-GCM, HKDF-SHA256, HMAC-SHA256) and AWS SDK v3 `GenerateDataKey` and `Decrypt`. No custom crypto |
+| Key separation | Separate HKDF subkeys for content, search and lookup. The auth secret is never used for data |
+| Nonce safety (NIST SP 800-38D) | Random 96-bit nonces. The keyring counts seals per data key and rotates automatically at 2^30, well under the 2^32 limit |
+| Ciphertext integrity and binding | GCM tag plus associated data `table:column:rowId`. Moved or tampered values fail to open |
+| Key ids in data | Each sealed value, `search_terms` row and lookup column carries the data key id, so rotation never mixes keys |
+| Least privilege | Server role may only call `GenerateDataKey` and `Decrypt` on one key. KMS encryption context `{scope}` is required and logged in CloudTrail |
+| Key material handling | Plaintext data keys live only in memory as `Redacted`, are cached briefly (15 min), are never logged, and buffers are zeroed on eviction |
+| Crypto-shredding | Destroy the data key on disconnect or deletion. Backups become unreadable without restores |
+| Search leakage documented | Blind index reveals which records share words within one scope only. 32-bit truncation adds deliberate collisions, removed after opening |
+| Defence in depth | Postgres and S3 disk encryption, S3 SSE-KMS, SQS SSE, TLS everywhere, log redaction, canary scan in CI |
+| Recoverability | KMS key deletion protection, multi-region key, a restore drill in the runbook |
+
 ## Key hierarchy
 
 ```
