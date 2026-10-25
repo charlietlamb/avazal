@@ -18,16 +18,18 @@ export function SendLaterMenu({
   control = null,
   disabled = false,
   heading,
+  initialPicking = false,
   onPick,
   trigger,
 }: {
   readonly control?: MenuControl | null;
   readonly disabled?: boolean;
   readonly heading: string;
+  readonly initialPicking?: boolean;
   readonly onPick: (at: Date) => void;
   readonly trigger: ReactElement;
 }) {
-  const later = useSendLater(onPick, control);
+  const later = useSendLater(onPick, control, initialPicking);
   const now = new Date();
   return (
     <>

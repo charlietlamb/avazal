@@ -58,6 +58,10 @@ const STANDARD: Readonly<Record<string, string>> = {
   100: "💯",
 };
 
+const STANDARD_NAMES = Object.keys(STANDARD);
+
+export const standardEmojiNames = (): readonly string[] => STANDARD_NAMES;
+
 export interface EmojiGlyph {
   readonly text: string | null;
   readonly url: string | null;

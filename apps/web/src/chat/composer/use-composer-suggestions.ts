@@ -1,0 +1,55 @@
+import type { Conversation } from "@avazal/schema/chat";
+import { useQuery } from "@tanstack/react-query";
+import { memberName } from "@/chat/chat-directory";
+import { memberSearchQuery } from "@/chat/chat-queries";
+import {
+  broadcastSuggestions,
+  channelSuggestions,
+  emojiSuggestions,
+  memberSuggestions,
+  type Suggestion,
+} from "@/chat/composer/autocomplete";
+import { useChatWrite } from "@/chat/composer/chat-write";
+import type { Autocomplete } from "@/chat/composer/composer-state";
+import type { TokenLabels } from "@/chat/composer/composer-tokens";
+import { emojiGlyph } from "@/chat/emoji";
+import { useChatDirectory } from "@/components/chat/chat-context";
+
+export function useTokenLabels(): TokenLabels {
+  const { conversations, emoji, members } = useChatDirectory();
+  return {
+    member: (memberId) => memberName(members, memberId),
+    channel: (externalId) => conversations.get(externalId)?.name ?? "channel",
+    emoji: (name) => emojiGlyph(name, emoji),
+  };
+}
+
+export function useComposerSuggestions(
+  autocomplete: Autocomplete | null,
+  conversation: Conversation
+): readonly Suggestion[] {
+  const { backend } = useChatWrite();
+  const { conversations, emoji, members } = useChatDirectory();
+  const mentioning = autocomplete?.trigger === "@";
+  const query = autocomplete?.query ?? "";
+  const search = useQuery(
+    memberSearchQuery(
+      mentioning ? conversation.workspaceId : null,
+      query,
+      backend.members
+    )
+  );
+  switch (autocomplete?.trigger) {
+    case "@":
+      return [
+        ...memberSuggestions(search.data ?? [...members.values()], query),
+        ...broadcastSuggestions(query, conversation),
+      ];
+    case "#":
+      return channelSuggestions(conversations.values(), query);
+    case ":":
+      return emojiSuggestions(query, emoji);
+    default:
+      return [];
+  }
+}

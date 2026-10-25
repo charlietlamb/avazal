@@ -1,4 +1,5 @@
 import type { Conversation } from "@avazal/schema/chat";
+import type { ExternalId } from "@avazal/schema/chat-ids";
 import { cn } from "@avazal/ui/lib/utils";
 import { ChatComposer } from "@/components/chat/chat-composer";
 import { ArchiveIcon, LockIcon } from "@/components/chat/chat-icons";
@@ -7,11 +8,15 @@ import { ComposerNotice } from "@/components/chat/composer-notice";
 export function ComposerSlot({
   className,
   conversation,
+  onEditLast,
   placeholder,
+  threadRootId = null,
 }: {
   readonly className?: string;
   readonly conversation: Conversation;
+  readonly onEditLast?: () => void;
   readonly placeholder: string;
+  readonly threadRootId?: ExternalId | null;
 }) {
   if (conversation.archived) {
     return (
@@ -35,5 +40,14 @@ export function ComposerSlot({
       </div>
     );
   }
-  return <ChatComposer className={className} placeholder={placeholder} />;
+  return (
+    <ChatComposer
+      className={className}
+      conversation={conversation}
+      key={`${conversation.id}:${threadRootId ?? ""}`}
+      onEditLast={onEditLast}
+      placeholder={placeholder}
+      threadRootId={threadRootId}
+    />
+  );
 }

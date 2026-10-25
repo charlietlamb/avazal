@@ -1,0 +1,312 @@
+import type { RichText } from "@avazal/schema/chat-rich-text";
+import {
+  type ClipboardEvent,
+  type Dispatch,
+  type FormEvent,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import {
+  findTrigger,
+  type Suggestion,
+  suggestionToken,
+  type Trigger,
+} from "@/chat/composer/autocomplete";
+import type {
+  Autocomplete,
+  ComposerAction,
+} from "@/chat/composer/composer-state";
+import {
+  TOKEN_ATTRIBUTE,
+  type TokenLabels,
+} from "@/chat/composer/composer-tokens";
+import {
+  convertLine,
+  type FormatCommand,
+  insertPlainText,
+  isUrl,
+  runFormat,
+  setCodeLanguage,
+} from "@/chat/composer/editor-commands";
+import {
+  applyInlineShortcut,
+  caretIn,
+  type Formats,
+  formatsAt,
+  insertToken,
+  NO_FORMATS,
+  removeLeading,
+  startsLine,
+  textBefore,
+} from "@/chat/composer/editor-dom";
+import { readRichText } from "@/chat/composer/rich-text-read";
+import { writeRichText } from "@/chat/composer/rich-text-write";
+import { blockShortcut, inlineShortcut } from "@/chat/composer/shortcuts";
+
+const INLINE_MARKERS = new Set(["*", "_", "~", "`"]);
+const BLOCK_KEYS = new Set([" ", "`"]);
+const ANY_EMOJI_QUERY = 0;
+
+const isEmpty = (root: HTMLElement) => readRichText(root).blocks.length === 0;
+
+const detect = (
+  root: HTMLElement,
+  current: Autocomplete | null,
+  dispatch: Dispatch<ComposerAction>
+) => {
+  const caret = caretIn(root, root.ownerDocument.getSelection());
+  const match =
+    caret === null
+      ? null
+      : findTrigger(
+          textBefore(caret),
+          current?.trigger === ":" ? ANY_EMOJI_QUERY : undefined
+        );
+  dispatch({
+    type: "autocomplete",
+    match:
+      caret === null || match === null
+        ? null
+        : {
+            trigger: match.trigger,
+            query: match.query,
+            range: { node: caret.node, start: match.start, end: caret.offset },
+          },
+  });
+};
+
+const deepestLast = (node: Node): Node =>
+  node.lastChild === null ? node : deepestLast(node.lastChild);
+
+const placeCaretAtEnd = (root: HTMLElement) => {
+  const selection = root.ownerDocument.getSelection();
+  const range = root.ownerDocument.createRange();
+  const last = deepestLast(root);
+  const chip = last.parentElement?.closest(`[${TOKEN_ATTRIBUTE}]`);
+  if (chip) {
+    range.setStartAfter(chip);
+  } else if (last.nodeType === Node.TEXT_NODE) {
+    range.setStart(last, last.textContent?.length ?? 0);
+  } else {
+    range.selectNodeContents(last);
+    range.collapse(false);
+  }
+  selection?.removeAllRanges();
+  selection?.addRange(range);
+};
+
+const applyShortcuts = (root: HTMLElement, data: string) => {
+  const selection = root.ownerDocument.getSelection();
+  const caret = caretIn(root, selection);
+  if (caret === null || selection === null) {
+    return;
+  }
+  const block =
+    BLOCK_KEYS.has(data) && startsLine(root, caret.node)
+      ? blockShortcut(textBefore(caret))
+      : null;
+  if (block !== null) {
+    removeLeading(caret.node, block.prefix);
+    selection.collapse(caret.node, 0);
+    convertLine(root, block.kind);
+    return;
+  }
+  const inline = INLINE_MARKERS.has(data)
+    ? inlineShortcut(textBefore(caret))
+    : null;
+  if (inline !== null) {
+    applyInlineShortcut(selection, caret, inline);
+  }
+};
+
+export interface EditorOptions {
+  readonly autocomplete: Autocomplete | null;
+  readonly autoFocus: boolean;
+  readonly dispatch: Dispatch<ComposerAction>;
+  readonly initial: RichText | null;
+  readonly labels: TokenLabels;
+  readonly onFiles: (files: readonly File[]) => void;
+}
+
+export function useComposerEditor({
+  autocomplete,
+  autoFocus,
+  dispatch,
+  initial,
+  labels,
+  onFiles,
+}: EditorOptions) {
+  const ref = useRef<HTMLDivElement>(null);
+  const seeded = useRef(false);
+  const latest = useRef(autocomplete);
+  const lastCaret = useRef<Node | null>(null);
+  latest.current = autocomplete;
+  const [formats, setFormats] = useState<Formats>(NO_FORMATS);
+
+  useLayoutEffect(() => {
+    const root = ref.current;
+    if (seeded.current || root === null) {
+      return;
+    }
+    seeded.current = true;
+    if (initial !== null) {
+      root.replaceChildren(writeRichText(document, initial, labels));
+      dispatch({ type: "edited", empty: isEmpty(root) });
+    }
+    if (autoFocus) {
+      root.focus();
+      placeCaretAtEnd(root);
+      detect(root, null, dispatch);
+    }
+  });
+
+  useEffect(() => {
+    const onSelection = () => {
+      const root = ref.current;
+      const selection = document.getSelection();
+      if (root === null || !root.contains(selection?.anchorNode ?? null)) {
+        return;
+      }
+      lastCaret.current = selection?.anchorNode ?? null;
+      setFormats(formatsAt(root, lastCaret.current));
+      detect(root, latest.current, dispatch);
+    };
+    document.addEventListener("selectionchange", onSelection);
+    return () => document.removeEventListener("selectionchange", onSelection);
+  }, [dispatch]);
+
+  const changed = (root: HTMLElement) => {
+    dispatch({ type: "edited", empty: isEmpty(root) });
+    detect(root, latest.current, dispatch);
+    setFormats(formatsAt(root, document.getSelection()?.anchorNode ?? null));
+  };
+
+  const withRoot = (run: (root: HTMLDivElement) => void) => {
+    const root = ref.current;
+    if (root !== null) {
+      run(root);
+    }
+  };
+
+  return {
+    ref,
+    formats,
+    read: () =>
+      ref.current === null ? { blocks: [] } : readRichText(ref.current),
+    clear: () =>
+      withRoot((root) => {
+        root.replaceChildren();
+        setFormats(NO_FORMATS);
+      }),
+    load: (content: RichText) =>
+      withRoot((root) => {
+        root.replaceChildren(writeRichText(document, content, labels));
+        root.focus();
+        placeCaretAtEnd(root);
+        changed(root);
+      }),
+    focus: () => withRoot((root) => root.focus()),
+    choose: (suggestion: Suggestion) =>
+      withRoot((root) => {
+        const selection = document.getSelection();
+        if (latest.current === null || selection === null) {
+          return;
+        }
+        const token = suggestionToken(suggestion);
+        insertToken(selection, latest.current.range, token, {
+          ...labels,
+          member: (memberId) =>
+            suggestion.kind === "member" &&
+            suggestion.member.externalId === memberId
+              ? suggestion.member.name
+              : labels.member(memberId),
+        });
+        dispatch({ type: "autocomplete", match: null });
+        changed(root);
+      }),
+    insertTrigger: (trigger: Trigger) =>
+      withRoot((root) => {
+        root.focus();
+        if (caretIn(root, document.getSelection()) === null) {
+          placeCaretAtEnd(root);
+        }
+        const before = caretIn(root, document.getSelection());
+        const previous =
+          before === null ? undefined : textBefore(before).at(-1);
+        const spaced = previous !== undefined && previous.trim() !== "";
+        insertPlainText(document, spaced ? ` ${trigger}` : trigger);
+        changed(root);
+        const caret = caretIn(root, document.getSelection());
+        if (caret !== null) {
+          dispatch({
+            type: "autocomplete",
+            match: {
+              trigger,
+              query: "",
+              range: {
+                node: caret.node,
+                start: caret.offset - 1,
+                end: caret.offset,
+              },
+            },
+          });
+        }
+      }),
+    insertText: (text: string) =>
+      withRoot((root) => {
+        root.focus();
+        if (caretIn(root, document.getSelection()) === null) {
+          placeCaretAtEnd(root);
+        }
+        insertPlainText(document, text);
+        changed(root);
+      }),
+    format: (command: FormatCommand, url?: string) =>
+      withRoot((root) => {
+        root.focus();
+        runFormat(root, command, formats, url);
+        changed(root);
+      }),
+    setLanguage: (language: string | null) =>
+      withRoot((root) => {
+        setCodeLanguage(root, lastCaret.current, language);
+        setFormats(formatsAt(root, lastCaret.current));
+        root.focus();
+      }),
+    handlers: {
+      onInput: (event: FormEvent<HTMLDivElement>) => {
+        const native = event.nativeEvent;
+        if (
+          native instanceof InputEvent &&
+          native.inputType === "insertText" &&
+          native.data !== null
+        ) {
+          applyShortcuts(event.currentTarget, native.data);
+        }
+        changed(event.currentTarget);
+      },
+      onPaste: (event: ClipboardEvent<HTMLDivElement>) => {
+        event.preventDefault();
+        const files = [...event.clipboardData.files];
+        if (files.length > 0) {
+          onFiles(files);
+          return;
+        }
+        const text = event.clipboardData.getData("text/plain");
+        const selection = document.getSelection();
+        if (isUrl(text) && selection !== null && !selection.isCollapsed) {
+          runFormat(event.currentTarget, "link", NO_FORMATS, text.trim());
+        } else {
+          insertPlainText(document, text);
+        }
+        changed(event.currentTarget);
+      },
+      onFocus: () => dispatch({ type: "focused", focused: true }),
+      onBlur: () => dispatch({ type: "focused", focused: false }),
+    },
+  };
+}
+
+export type ComposerEditor = ReturnType<typeof useComposerEditor>;

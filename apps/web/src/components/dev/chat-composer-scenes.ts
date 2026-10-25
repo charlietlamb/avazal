@@ -1,0 +1,188 @@
+import type { ScheduledMessage } from "@avazal/schema/chat-api";
+import { type ConversationId, ExternalId } from "@avazal/schema/chat-ids";
+import type { RichText } from "@avazal/schema/chat-rich-text";
+import type { ComposerSeed } from "@/chat/composer/chat-write";
+import type { ComposerAttachment } from "@/chat/composer/composer-state";
+import { type OutboxEntry, pendingId } from "@/chat/composer/outbox";
+
+export const COMPOSER_SCENES = [
+  "idle",
+  "focused",
+  "formatting",
+  "language",
+  "mention",
+  "channel",
+  "emoji",
+  "plus",
+  "attachments",
+  "schedule",
+  "time",
+  "banner",
+  "snippet",
+  "thread",
+  "failed",
+  "editing",
+] as const;
+export type ComposerScene = (typeof COMPOSER_SCENES)[number];
+
+export const isComposerScene = (value: unknown): value is ComposerScene =>
+  COMPOSER_SCENES.some((scene) => scene === value);
+
+const section = (...text: readonly string[]): RichText => ({
+  blocks: [
+    {
+      _tag: "Section",
+      inlines: text.map((value) => ({ _tag: "Text", text: value })),
+    },
+  ],
+});
+
+const TYPED = section("Approving Harbor at 15% for 12 months");
+
+const FORMATTED: RichText = {
+  blocks: [
+    {
+      _tag: "Section",
+      inlines: [
+        { _tag: "Text", text: "Approving Harbor at " },
+        { _tag: "Text", text: "15%", style: { bold: true } },
+        { _tag: "Text", text: " for 12 months" },
+      ],
+    },
+  ],
+};
+
+const CODE: RichText = {
+  blocks: [
+    { _tag: "Section", inlines: [{ _tag: "Text", text: "The diff:" }] },
+    {
+      _tag: "Code",
+      language: "typescript",
+      inlines: [{ _tag: "Text", text: "const diff = await invoices.diff()" }],
+    },
+  ],
+};
+
+const uploaded = (name: string, size: number): ComposerAttachment => ({
+  id: name,
+  file: new Blob(["x"]),
+  name,
+  size,
+  state: {
+    _tag: "Uploaded",
+    file: { fileId: ExternalId.make(`F_${name}`), name, mimeType: "", size },
+  },
+});
+
+const ATTACHMENTS: readonly ComposerAttachment[] = [
+  uploaded("launch-plan.pdf", 482_000),
+  {
+    id: "board.png",
+    file: new Blob(["x"]),
+    name: "board.png",
+    size: 1_240_000,
+    state: { _tag: "Uploading", progress: 0.62 },
+  },
+  {
+    id: "pricing.xlsx",
+    file: new Blob(["x"]),
+    name: "pricing.xlsx",
+    size: 96_000,
+    state: { _tag: "Failed", reason: "Upload failed" },
+  },
+];
+
+const seed = (
+  content: RichText | null,
+  state: ComposerSeed["state"] = {},
+  extra: Partial<ComposerSeed> = {}
+): ComposerSeed => ({
+  content,
+  picking: false,
+  state: { focused: true, ...state },
+  target: "stream",
+  ...extra,
+});
+
+const SEEDS: Readonly<Record<ComposerScene, ComposerSeed | null>> = {
+  idle: null,
+  focused: seed(TYPED),
+  formatting: seed(FORMATTED, { formatting: true }),
+  language: seed(CODE, { formatting: true, menu: "language" }),
+  mention: seed(section("Can @ma")),
+  channel: seed(section("Moving this to #des")),
+  emoji: seed(section("Nice :ey")),
+  plus: seed(null, { menu: "plus" }),
+  attachments: seed(section("Q4 launch files attached"), {
+    attachments: ATTACHMENTS,
+  }),
+  schedule: seed(TYPED, { menu: "schedule" }),
+  time: seed(TYPED, {}, { picking: true }),
+  banner: null,
+  snippet: seed(null, { dialog: "snippet" }),
+  thread: seed(
+    section("Refund is through, closing this out."),
+    {},
+    {
+      target: "thread",
+    }
+  ),
+  failed: null,
+  editing: null,
+};
+
+export const composerSeed = (scene: ComposerScene | null) =>
+  scene === null ? null : SEEDS[scene];
+
+const HOUR_MS = 3_600_000;
+
+export const sceneScheduled = (
+  scene: ComposerScene | null,
+  conversationId: ConversationId | null,
+  now: Date
+): readonly ScheduledMessage[] =>
+  scene === "banner" && conversationId !== null
+    ? [
+        {
+          id: ExternalId.make("Q_banner"),
+          conversationId,
+          threadRootId: null,
+          sendAt: new Date(now.getTime() + 22 * HOUR_MS),
+          content: section("Reminder: pricing review at 10."),
+        },
+      ]
+    : [];
+
+export const sceneOutbox = (
+  scene: ComposerScene | null,
+  conversationId: ConversationId | null,
+  now: Date
+): readonly OutboxEntry[] =>
+  scene === "failed" && conversationId !== null
+    ? [
+        {
+          id: pendingId("failed"),
+          conversationId,
+          threadRootId: null,
+          broadcast: false,
+          content: section("Thanks all, I'll update Northwind."),
+          files: [],
+          createdAt: now,
+          status: { _tag: "Failed", reason: "Slack didn't respond" },
+        },
+        {
+          id: pendingId("sending"),
+          conversationId,
+          threadRootId: null,
+          broadcast: false,
+          content: section("Sending this one now."),
+          files: [],
+          createdAt: now,
+          status: { _tag: "Sending" },
+        },
+      ]
+    : [];
+
+export const EDITING_CONTENT = section(
+  "Approved the refund, Priya. Northwind should see it by Friday."
+);

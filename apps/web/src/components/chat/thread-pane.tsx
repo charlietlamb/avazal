@@ -2,11 +2,13 @@ import type { Conversation } from "@avazal/schema/chat";
 import type { ThreadPage } from "@avazal/schema/chat-api";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { conversationTitle } from "@/chat/chat-directory";
+import { usePendingMessages } from "@/chat/composer/use-pending-messages";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ChatLink } from "@/components/chat/chat-link";
 import { ComposerSlot } from "@/components/chat/composer-slot";
 import { ConversationIcon } from "@/components/chat/conversation-icon";
 import { MessageItem } from "@/components/chat/message-item";
+import { OutboxMessage } from "@/components/chat/outbox-message";
 import { CloseIcon } from "@/components/mail/nav-icons";
 
 function RepliesRule({ count }: { readonly count: number }) {
@@ -30,6 +32,7 @@ export function ThreadPane({
   readonly thread: ThreadPage;
 }) {
   const { members } = useChatDirectory();
+  const pending = usePendingMessages(conversation.id, thread.root.id);
   return (
     <aside className="flex w-95 shrink-0 flex-col border-border border-l max-lg:hidden">
       <header className="flex h-8 shrink-0 items-center justify-between border-border border-b pr-4 pl-5">
@@ -71,12 +74,25 @@ export function ThreadPane({
               showThread={false}
             />
           ))}
+          {pending.messages.map((message) => {
+            const entry = pending.entries.get(message.id);
+            return entry === undefined ? null : (
+              <OutboxMessage
+                conversation={conversation}
+                entry={entry}
+                inset="reply"
+                key={message.id}
+                message={message}
+              />
+            );
+          })}
         </div>
       </SkeletonScope>
       <ComposerSlot
         className="px-5 pt-2 pb-5"
         conversation={conversation}
         placeholder="Reply…"
+        threadRootId={thread.root.id}
       />
     </aside>
   );

@@ -24,9 +24,12 @@ export interface MenuControl {
 
 export function useSendLater(
   onPick: (at: Date) => void,
-  control: MenuControl | null = null
+  control: MenuControl | null = null,
+  initialPicking = false
 ) {
-  const [surface, setSurface] = useState<Surface>("closed");
+  const [surface, setSurface] = useState<Surface>(
+    initialPicking ? "picker" : "closed"
+  );
   const timeZone = browserTimeZone();
   const menuOpen = control ? control.open : surface === "menu";
   const pickItem = useRef<HTMLDivElement>(null);

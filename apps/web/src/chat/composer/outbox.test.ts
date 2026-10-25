@@ -1,0 +1,123 @@
+import { describe, expect, test } from "bun:test";
+import type { MessagePage } from "@avazal/schema/chat-api";
+import { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
+import { chatBoard } from "@avazal/testing/chat-boards";
+import {
+  createOutbox,
+  type OutboxEntry,
+  pendingId,
+  pendingMessage,
+  streamEntries,
+  threadEntries,
+  withStreamMessage,
+} from "@/chat/composer/outbox";
+import { fixtureConversation } from "@/components/dev/chat-fixture-board";
+
+const board = chatBoard(new Date("2026-10-25T11:00:00Z"));
+const first = board.conversations[0];
+if (first === undefined) {
+  throw new Error("the board has conversations");
+}
+const conversation = fixtureConversation(first);
+const design = conversation.id;
+const eng = ConversationId.make("chcv_eng");
+const rootId = ExternalId.make("1729500000.000100");
+const me = ExternalId.make("U0CHARLIE");
+const at = new Date("2026-10-25T11:05:00Z");
+
+const entry = (id: string, fields: Partial<OutboxEntry> = {}): OutboxEntry => ({
+  id: pendingId(id),
+  conversationId: design,
+  threadRootId: null,
+  broadcast: false,
+  content: {
+    blocks: [{ _tag: "Section", inlines: [{ _tag: "Text", text: id }] }],
+  },
+  files: [],
+  createdAt: at,
+  status: { _tag: "Sending" },
+  ...fields,
+});
+
+describe("outbox", () => {
+  test("adds, fails and removes entries and tells subscribers", () => {
+    const outbox = createOutbox();
+    const seen: number[] = [];
+    const stop = outbox.subscribe(() => seen.push(outbox.entries().length));
+    outbox.add(entry("a"));
+    outbox.add(entry("b"));
+    outbox.setStatus(pendingId("a"), {
+      _tag: "Failed",
+      reason: "Slack didn't respond",
+    });
+    outbox.remove(pendingId("b"));
+    stop();
+    outbox.remove(pendingId("a"));
+    expect(seen).toEqual([1, 2, 2, 1]);
+    expect(outbox.entries()).toEqual([]);
+  });
+
+  test("the stream shows top-level and broadcast replies; the thread its own", () => {
+    const entries = [
+      entry("top"),
+      entry("reply", { threadRootId: rootId }),
+      entry("broadcast", { threadRootId: rootId, broadcast: true }),
+      entry("elsewhere", { conversationId: eng }),
+    ];
+    expect(streamEntries(entries, design).map((item) => item.id)).toEqual([
+      pendingId("top"),
+      pendingId("broadcast"),
+    ]);
+    expect(
+      threadEntries(entries, design, rootId).map((item) => item.id)
+    ).toEqual([pendingId("reply"), pendingId("broadcast")]);
+  });
+
+  test("a pending message is the viewer's, now, with the uploaded files", () => {
+    const message = pendingMessage(
+      entry("a", {
+        files: [
+          {
+            fileId: ExternalId.make("F1"),
+            name: "plan.pdf",
+            mimeType: "application/pdf",
+            size: 2048,
+          },
+        ],
+      }),
+      me
+    );
+    expect([message.id, message.author, message.sentAt]).toEqual([
+      pendingId("a"),
+      { _tag: "Member", memberId: me },
+      at,
+    ]);
+    expect(
+      message.files.map((file) => [file.id, file.name, file.size])
+    ).toEqual([["F1", "plan.pdf", 2048]]);
+  });
+
+  test("a sent message lands once, in time order", () => {
+    const sent = {
+      ...pendingMessage(entry("x"), me),
+      id: ExternalId.make("2"),
+    };
+    const earlier = {
+      ...sent,
+      id: ExternalId.make("1"),
+      sentAt: new Date("2026-10-25T11:00:00Z"),
+    };
+    const page: MessagePage = {
+      conversation,
+      messages: [sent],
+      members: [],
+      readCursor: null,
+      hasOlder: false,
+      hasNewer: false,
+    };
+    expect(withStreamMessage(page, sent)).toEqual(page);
+    expect(
+      withStreamMessage(page, earlier).messages.map((message) => message.id)
+    ).toEqual([ExternalId.make("1"), ExternalId.make("2")]);
+  });
+});

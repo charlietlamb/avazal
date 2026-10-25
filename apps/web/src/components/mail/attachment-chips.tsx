@@ -6,10 +6,12 @@ export function AttachmentChips({
   chips,
   className,
   onRemove,
+  onRetry,
 }: {
   readonly chips: readonly Chip[];
   readonly className?: string;
   readonly onRemove: (chip: Chip) => void;
+  readonly onRetry?: (chip: Chip) => void;
 }) {
   if (chips.length === 0) {
     return null;
@@ -24,6 +26,7 @@ export function AttachmentChips({
           chip={chip}
           key={chip.id}
           onRemove={() => onRemove(chip)}
+          onRetry={onRetry ? () => onRetry(chip) : undefined}
         />
       ))}
     </ul>

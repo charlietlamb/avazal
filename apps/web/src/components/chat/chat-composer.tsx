@@ -1,59 +1,160 @@
-import { useMetaKeyLabel } from "@avazal/ui/hooks/use-meta-key-label";
-import { cn } from "@avazal/ui/lib/utils";
-import { DotsIcon, EmojiIcon, MentionIcon } from "@/components/chat/chat-icons";
-import { ChevronIcon, PlusIcon } from "@/components/mail/nav-icons";
+import type { Conversation } from "@avazal/schema/chat";
+import type { ScheduledMessage } from "@avazal/schema/chat-api";
+import type { ExternalId } from "@avazal/schema/chat-ids";
+import { conversationTitle, isDirect } from "@/chat/chat-directory";
+import { useChatWrite } from "@/chat/composer/chat-write";
+import { uploadedFiles } from "@/chat/composer/composer-state";
+import { useChatSend } from "@/chat/composer/use-chat-send";
+import { useComposer } from "@/chat/composer/use-composer";
+import { useScheduled } from "@/chat/composer/use-scheduled";
+import { useShareSnippet } from "@/chat/composer/use-share-snippet";
+import { useChatDirectory } from "@/components/chat/chat-context";
+import { AlsoSendRow } from "@/components/chat/composer/also-send-row";
+import { ComposerSurface } from "@/components/chat/composer/composer-surface";
+import { ScheduledBanner } from "@/components/chat/composer/scheduled-banner";
+import { SendSplitButton } from "@/components/chat/composer/send-split-button";
+import { SnippetDialog } from "@/components/chat/composer/snippet-dialog";
 
-const TOOL = "flex size-6 shrink-0 items-center justify-center text-ink-faint";
+const IGNORE = () => undefined;
 
 export function ChatComposer({
   className,
+  conversation,
+  onEditLast,
   placeholder,
+  threadRootId = null,
 }: {
   readonly className?: string;
+  readonly conversation: Conversation;
+  readonly onEditLast?: () => void;
   readonly placeholder: string;
+  readonly threadRootId?: ExternalId | null;
 }) {
-  const mod = useMetaKeyLabel();
+  const { seed } = useChatWrite();
+  const { members } = useChatDirectory();
+  const chat = useChatSend(conversation);
+  const scheduled = useScheduled(conversation, threadRootId);
+  const share = useShareSnippet(conversation, threadRootId, chat);
+  const target = threadRootId === null ? "stream" : "thread";
+  const composer = useComposer({
+    conversation,
+    mode:
+      threadRootId === null
+        ? { kind: "new" }
+        : { kind: "thread", rootId: threadRootId, alsoSend: false },
+    seed: seed?.target === target ? seed : null,
+    onEditLast,
+    onSubmit: (submission) =>
+      chat.send({
+        conversationId: conversation.id,
+        threadRootId,
+        broadcast: submission.alsoSend,
+        content: submission.content,
+        files: submission.files,
+      }),
+  });
+  const { dispatch, editor, state } = composer;
+
+  const scheduleAt = (sendAt: Date) => {
+    if (!composer.ready) {
+      return;
+    }
+    scheduled
+      .schedule({
+        content: editor.read(),
+        sendAt,
+        fileIds: uploadedFiles(state).map((file) => file.fileId),
+        ...(threadRootId === null ? {} : { threadRootId }),
+      })
+      .then(() => {
+        editor.clear();
+        dispatch({ type: "sent" });
+      }, IGNORE);
+  };
+
+  const sendNow = (item: ScheduledMessage) =>
+    scheduled.cancel(item).then(
+      () =>
+        chat.send({
+          conversationId: conversation.id,
+          threadRootId: item.threadRootId,
+          broadcast: false,
+          content: item.content,
+          files: [],
+        }),
+      IGNORE
+    );
+
+  const title = conversationTitle(conversation, members);
+  const alsoSendLabel = isDirect(conversation)
+    ? `Also send to ${title}`
+    : `Also send to #${title}`;
+
   return (
-    <div className={cn("shrink-0", className)}>
-      <div className="flex flex-col gap-1 rounded-lg bg-raised px-1.5 pt-2.5 pb-1.5 ring-1 ring-border ring-inset">
-        <textarea
-          aria-label={placeholder}
-          className="field-sizing-content min-h-5 resize-none bg-transparent px-2 text-ink-body text-label outline-none placeholder:text-ink-subtle"
-          disabled
-          placeholder={placeholder}
-          rows={1}
+    <>
+      <ComposerSurface
+        className={className}
+        composer={composer}
+        extras={
+          state.mode.kind === "thread" ? (
+            <AlsoSendRow
+              checked={state.mode.alsoSend}
+              label={alsoSendLabel}
+              onToggle={() => dispatch({ type: "alsoSendToggled" })}
+            />
+          ) : null
+        }
+        header={
+          scheduled.scheduled.length === 0 ? null : (
+            <ScheduledBanner
+              busy={scheduled.pending}
+              onCancel={(item) => scheduled.cancel(item).catch(IGNORE)}
+              onEdit={(item) =>
+                scheduled
+                  .cancel(item)
+                  .then(() => editor.load(item.content), IGNORE)
+              }
+              onSendNow={sendNow}
+              scheduled={scheduled.scheduled}
+            />
+          )
+        }
+        label={placeholder}
+        placeholder={placeholder}
+        trailing={
+          <SendSplitButton
+            menu={
+              scheduled.enabled
+                ? {
+                    open: state.menu === "schedule",
+                    onOpenChange: (open) =>
+                      dispatch({
+                        type: "menu",
+                        menu: open ? "schedule" : "none",
+                      }),
+                  }
+                : null
+            }
+            onSchedule={scheduleAt}
+            onSend={composer.submit}
+            picking={seed?.target === target && seed.picking}
+            ready={composer.ready}
+          />
+        }
+      />
+      {state.dialog === "snippet" ? (
+        <SnippetDialog
+          error={share.error === null ? null : "Couldn't share the snippet."}
+          onClose={() => dispatch({ type: "dialog", dialog: "none" })}
+          onShare={(snippet) =>
+            share.mutate(snippet, {
+              onSuccess: () => dispatch({ type: "dialog", dialog: "none" }),
+            })
+          }
+          open
+          sharing={share.isPending}
         />
-        <div className="flex h-7 shrink-0 items-center gap-0.5 pl-2">
-          <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-chip text-ink-muted [&_svg]:size-3">
-            <PlusIcon />
-          </span>
-          <span className={cn(TOOL, "font-medium text-xs underline")}>Aa</span>
-          <span className={TOOL}>
-            <EmojiIcon />
-          </span>
-          <span className={TOOL}>
-            <MentionIcon />
-          </span>
-          <span className={cn(TOOL, "[&_svg]:size-3.25")}>
-            <DotsIcon />
-          </span>
-          <span className="flex-1" />
-          <span className="flex h-6 items-center rounded-sm bg-disabled">
-            <span className="flex items-center gap-1.5 px-2">
-              <span className="font-medium text-disabled-foreground text-xs">
-                Send
-              </span>
-              <span className="font-medium text-2xs text-disabled-key">
-                {mod}↵
-              </span>
-            </span>
-            <span className="h-3 w-px bg-border" />
-            <span className="flex h-6 w-5.5 items-center justify-center text-disabled-foreground [&_svg]:size-2.5">
-              <ChevronIcon />
-            </span>
-          </span>
-        </div>
-      </div>
-    </div>
+      ) : null}
+    </>
   );
 }

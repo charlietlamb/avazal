@@ -1,0 +1,86 @@
+import type { Member } from "@avazal/schema/chat";
+import type { ScheduledMessage, UploadedFile } from "@avazal/schema/chat-api";
+import type {
+  ChatWorkspaceId,
+  ConversationId,
+  ExternalId,
+} from "@avazal/schema/chat-ids";
+import type { ChatMessage } from "@avazal/schema/chat-message";
+import type { RichText } from "@avazal/schema/chat-rich-text";
+import { createContext, use, useSyncExternalStore } from "react";
+import { fetchMembers } from "@/chat/chat-api";
+import {
+  cancelScheduled,
+  fetchScheduled,
+  type ScheduleBody,
+  type SendBody,
+  scheduleMessage,
+  sendMessage,
+  type UploadOptions,
+  uploadFile,
+} from "@/chat/chat-write-api";
+import type { ComposerState } from "@/chat/composer/composer-state";
+import { createOutbox, type Outbox } from "@/chat/composer/outbox";
+
+export interface ComposerBackend {
+  readonly members: (
+    workspaceId: ChatWorkspaceId,
+    query: string
+  ) => Promise<readonly Member[]>;
+  readonly schedule: (
+    conversationId: ConversationId,
+    body: ScheduleBody
+  ) => Promise<ScheduledMessage>;
+  readonly scheduled: (
+    workspaceId: ChatWorkspaceId
+  ) => Promise<readonly ScheduledMessage[]>;
+  readonly send: (
+    conversationId: ConversationId,
+    body: SendBody
+  ) => Promise<ChatMessage>;
+  readonly unschedule: (
+    conversationId: ConversationId,
+    scheduledId: ExternalId
+  ) => Promise<void>;
+  readonly upload: (
+    workspaceId: ChatWorkspaceId,
+    file: Blob,
+    name: string,
+    options: UploadOptions
+  ) => Promise<UploadedFile>;
+}
+
+export interface ComposerSeed {
+  readonly content: RichText | null;
+  readonly picking: boolean;
+  readonly state: Partial<Omit<ComposerState, "mode">>;
+  readonly target: "stream" | "thread";
+}
+
+export interface ChatWrite {
+  readonly backend: ComposerBackend;
+  readonly outbox: Outbox;
+  readonly seed: ComposerSeed | null;
+}
+
+const API_BACKEND: ComposerBackend = {
+  members: fetchMembers,
+  schedule: scheduleMessage,
+  scheduled: fetchScheduled,
+  send: sendMessage,
+  unschedule: cancelScheduled,
+  upload: uploadFile,
+};
+
+export const ChatWriteContext = createContext<ChatWrite>({
+  backend: API_BACKEND,
+  outbox: createOutbox(),
+  seed: null,
+});
+
+export const useChatWrite = () => use(ChatWriteContext);
+
+export const useOutboxEntries = () => {
+  const { outbox } = useChatWrite();
+  return useSyncExternalStore(outbox.subscribe, outbox.entries, outbox.entries);
+};

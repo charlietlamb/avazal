@@ -1,0 +1,121 @@
+import { describe, expect, test } from "bun:test";
+import { chatBoard } from "@avazal/testing/chat-boards";
+import {
+  broadcastSuggestions,
+  channelSuggestions,
+  emojiSuggestions,
+  findTrigger,
+  memberSuggestions,
+  type Suggestion,
+  suggestionToken,
+  type TriggerMatch,
+} from "@/chat/composer/autocomplete";
+import { emojiSet } from "@/chat/emoji";
+import {
+  fixtureConversation,
+  fixtureMembers,
+} from "@/components/dev/chat-fixture-board";
+
+const board = chatBoard(new Date("2026-10-21T10:15:00Z"));
+const conversations = board.conversations.map(fixtureConversation);
+const members = fixtureMembers(board);
+const named = (name: string) => {
+  const found = conversations.find((entry) => entry.name === name);
+  if (found === undefined) {
+    throw new Error(`no ${name}`);
+  }
+  return found;
+};
+
+const labels = (suggestions: readonly Suggestion[]) =>
+  suggestions.map((suggestion) => {
+    switch (suggestion.kind) {
+      case "member":
+        return suggestion.member.name;
+      case "broadcast":
+        return `@${suggestion.range}`;
+      case "channel":
+        return `#${suggestion.conversation.name}`;
+      default:
+        return `:${suggestion.name}:${suggestion.custom ? "custom" : ""}`;
+    }
+  });
+
+describe("findTrigger", () => {
+  test.each<[string, TriggerMatch]>([
+    ["@", { trigger: "@", query: "", start: 0 }],
+    ["hey @ma", { trigger: "@", query: "ma", start: 4 }],
+    ["see #des", { trigger: "#", query: "des", start: 4 }],
+    ["nice :ey", { trigger: ":", query: "ey", start: 5 }],
+    ["(@priya.r", { trigger: "@", query: "priya.r", start: 1 }],
+  ])("%p opens", (text, expected) => {
+    expect(findTrigger(text)).toEqual(expected);
+  });
+
+  test("the emoji button opens on a bare colon", () => {
+    expect(findTrigger("nice :", 0)).toEqual({
+      trigger: ":",
+      query: "",
+      start: 5,
+    });
+  });
+
+  test.each([
+    "mail@ex",
+    "at 10:3",
+    "nice :e",
+    "@maya chen",
+    "#a b",
+  ])("%p does not", (text) => {
+    expect(findTrigger(text)).toBeNull();
+  });
+});
+
+describe("suggestions", () => {
+  test("members rank prefix matches first and skip deleted people", () => {
+    expect(labels(memberSuggestions(members, "da"))).toEqual(["Daniel Ortiz"]);
+    expect(labels(memberSuggestions(members, "an")).at(0)).toBe("Ana Ruiz");
+  });
+
+  test("broadcasts only show in channels", () => {
+    expect(labels(broadcastSuggestions("", named("design")))).toEqual([
+      "@here",
+      "@channel",
+      "@everyone",
+    ]);
+    expect(labels(broadcastSuggestions("ev", named("design")))).toEqual([
+      "@everyone",
+    ]);
+    const dm = conversations.find((entry) => entry.kind === "dm");
+    expect(dm && broadcastSuggestions("", dm)).toEqual([]);
+  });
+
+  test("channels skip direct messages", () => {
+    expect(labels(channelSuggestions(conversations, "des"))).toEqual([
+      "#design",
+    ]);
+  });
+
+  test("emoji mix the standard table and custom emoji", () => {
+    const custom = emojiSet([
+      { name: "eyes-on-it", url: "https://e.example/e.png", aliasFor: null },
+    ]);
+    expect(labels(emojiSuggestions("eye", custom))).toEqual([
+      ":eyes:",
+      ":eyes-on-it:custom",
+    ]);
+  });
+
+  test("a choice becomes the token the editor inserts", () => {
+    expect(
+      suggestionToken({ kind: "channel", conversation: named("design") })
+    ).toEqual({
+      _tag: "ConversationMention",
+      conversationExternalId: named("design").externalId,
+    });
+    expect(suggestionToken({ kind: "broadcast", range: "here" })).toEqual({
+      _tag: "Broadcast",
+      range: "here",
+    });
+  });
+});

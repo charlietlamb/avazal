@@ -4,6 +4,7 @@ import type { ExternalId } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { conversationTitle } from "@/chat/chat-directory";
+import { usePendingMessages } from "@/chat/composer/use-pending-messages";
 import { streamItems } from "@/chat/stream-items";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ComposerSlot } from "@/components/chat/composer-slot";
@@ -54,6 +55,7 @@ export function ConversationScreen({
   const { me, members, now } = useChatDirectory();
   const title = conversationTitle(conversation, members);
   const authors = authorsOf(content.messages);
+  const pending = usePendingMessages(conversation.id, null);
   return (
     <div className="flex min-h-0 min-w-0 flex-1">
       <section className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -73,7 +75,13 @@ export function ConversationScreen({
                 />
               )
             }
-            items={streamItems(content.messages, content.readCursor, me, now)}
+            items={streamItems(
+              [...content.messages, ...pending.messages],
+              content.readCursor,
+              me,
+              now
+            )}
+            pending={pending.entries}
           />
         </SkeletonScope>
         <ComposerSlot

@@ -1,0 +1,61 @@
+import { describe, expect, test } from "bun:test";
+import {
+  type ComposerKey,
+  composerKey,
+  type KeyContext,
+  type KeyIntent,
+} from "@/chat/composer/composer-keys";
+
+const press = (key: string, extra: Partial<ComposerKey> = {}): ComposerKey => ({
+  key,
+  code: key.length === 1 ? `Key${key.toUpperCase()}` : key,
+  altKey: false,
+  ctrlKey: false,
+  metaKey: false,
+  shiftKey: false,
+  ...extra,
+});
+
+const CONTEXT: KeyContext = {
+  blank: false,
+  cancellable: false,
+  editing: false,
+  mac: true,
+  open: false,
+  suggesting: false,
+  withEditLast: true,
+};
+
+describe("composerKey", () => {
+  test.each<[ComposerKey, Partial<KeyContext>, KeyIntent | null]>([
+    [press("Enter"), {}, { kind: "send" }],
+    [press("Enter", { metaKey: true }), {}, { kind: "send" }],
+    [press("Enter", { shiftKey: true }), {}, null],
+    [
+      press("Enter", { metaKey: true, shiftKey: true }),
+      {},
+      { kind: "snippet" },
+    ],
+    [press("Enter"), { suggesting: true }, { kind: "choose" }],
+    [press("Tab"), { suggesting: true }, { kind: "choose" }],
+    [press("ArrowDown"), { suggesting: true }, { kind: "move", by: 1 }],
+    [press("ArrowUp"), { suggesting: true }, { kind: "move", by: -1 }],
+    [press("ArrowUp"), { blank: true }, { kind: "editLast" }],
+    [press("ArrowUp"), { blank: false }, null],
+    [press("ArrowUp"), { blank: true, withEditLast: false }, null],
+    [press("Escape"), {}, { kind: "escape" }],
+    [press("Escape"), { cancellable: true }, { kind: "cancel" }],
+    [press("Escape"), { cancellable: true, open: true }, { kind: "escape" }],
+    [press("b", { metaKey: true }), {}, { kind: "format", command: "bold" }],
+    [
+      press("b", { ctrlKey: true }),
+      { mac: false },
+      { kind: "format", command: "bold" },
+    ],
+    [press("u", { metaKey: true }), {}, { kind: "upload" }],
+    [press("u", { metaKey: true }), { editing: true }, null],
+    [press("x"), {}, null],
+  ])("%o in %o is %o", (event, context, expected) => {
+    expect(composerKey(event, { ...CONTEXT, ...context })).toEqual(expected);
+  });
+});

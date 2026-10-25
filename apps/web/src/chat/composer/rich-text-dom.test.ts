@@ -1,0 +1,182 @@
+import { describe, expect, test } from "bun:test";
+import { ExternalId } from "@avazal/schema/chat-ids";
+import type { RichText } from "@avazal/schema/chat-rich-text";
+import { Window } from "happy-dom";
+import type { TokenLabels } from "@/chat/composer/composer-tokens";
+import { readRichText } from "@/chat/composer/rich-text-read";
+import { writeRichText } from "@/chat/composer/rich-text-write";
+
+const LABELS: TokenLabels = {
+  member: (id) => (id === "U1" ? "Maya Chen" : "Unknown"),
+  channel: (id) => (id === "C1" ? "design" : "channel"),
+  emoji: (name) =>
+    name === "partyparrot"
+      ? { text: null, url: "https://emoji.example/parrot.gif" }
+      : { text: name === "eyes" ? "👀" : null, url: null },
+};
+
+const editor = (html: string) => {
+  const document = new Window().document;
+  const root = document.createElement("div");
+  root.innerHTML = html;
+  return root as unknown as Element;
+};
+
+const roundTrip = (content: RichText) => {
+  const document = new Window().document;
+  const root = document.createElement("div");
+  root.append(
+    writeRichText(document as unknown as Document, content, LABELS) as never
+  );
+  return { html: root.innerHTML, read: readRichText(root as never) };
+};
+
+const text = (value: string) => ({ _tag: "Text" as const, text: value });
+
+describe("readRichText", () => {
+  test("reads Chrome's first line plus div lines as one section", () => {
+    expect(
+      readRichText(
+        editor("Approving Harbor<div>at 15%</div><div><br></div><div>ok</div>")
+      )
+    ).toEqual({
+      blocks: [
+        { _tag: "Section", inlines: [text("Approving Harbor\nat 15%\n\nok")] },
+      ],
+    });
+  });
+
+  test("an empty editor or blank lines read as no blocks", () => {
+    expect(readRichText(editor(""))).toEqual({ blocks: [] });
+    expect(readRichText(editor("<div><br></div><div>&nbsp;</div>"))).toEqual({
+      blocks: [],
+    });
+  });
+
+  test("nested inline tags become one style, nbsp becomes a space", () => {
+    expect(
+      readRichText(
+        editor(
+          "<b>Bold <i>both</i></b>&nbsp;<strike>gone</strike> <code>x()</code><u>u</u>"
+        )
+      )
+    ).toEqual({
+      blocks: [
+        {
+          _tag: "Section",
+          inlines: [
+            { _tag: "Text", text: "Bold ", style: { bold: true } },
+            { _tag: "Text", text: "both", style: { bold: true, italic: true } },
+            text(" "),
+            { _tag: "Text", text: "gone", style: { strike: true } },
+            text(" "),
+            { _tag: "Text", text: "x()", style: { code: true } },
+            { _tag: "Text", text: "u", style: { underline: true } },
+          ],
+        },
+      ],
+    });
+  });
+
+  test("tokens are atomic inlines and links keep their label", () => {
+    expect(
+      readRichText(
+        editor(
+          'Hi <span data-token="MemberMention" data-value="U1" contenteditable="false">@Maya Chen</span> see <a href="https://a.co">the doc</a> in <span data-token="ConversationMention" data-value="C1">#design</span> <span data-token="Broadcast" data-value="here">@here</span><span data-token="Emoji" data-value="eyes" data-skin="3">👀</span>'
+        )
+      )
+    ).toEqual({
+      blocks: [
+        {
+          _tag: "Section",
+          inlines: [
+            text("Hi "),
+            { _tag: "MemberMention", memberId: ExternalId.make("U1") },
+            text(" see "),
+            { _tag: "Link", url: "https://a.co", text: "the doc" },
+            text(" in "),
+            {
+              _tag: "ConversationMention",
+              conversationExternalId: ExternalId.make("C1"),
+            },
+            text(" "),
+            { _tag: "Broadcast", range: "here" },
+            { _tag: "Emoji", name: "eyes", skinTone: 3 },
+          ],
+        },
+      ],
+    });
+  });
+
+  test("lists, quotes and code blocks split sections", () => {
+    expect(
+      readRichText(
+        editor(
+          'Steps<ul><li>one</li><li>two<ul><li>deeper</li></ul></li></ul><ol><li>first</li></ol><blockquote>quoted<br>twice</blockquote><pre data-language="typescript">const a = 1\n</pre>after'
+        )
+      )
+    ).toEqual({
+      blocks: [
+        { _tag: "Section", inlines: [text("Steps")] },
+        {
+          _tag: "List",
+          style: "bullet",
+          indent: 0,
+          items: [[text("one")], [text("two")]],
+        },
+        { _tag: "List", style: "bullet", indent: 1, items: [[text("deeper")]] },
+        { _tag: "List", style: "ordered", indent: 0, items: [[text("first")]] },
+        { _tag: "Quote", inlines: [text("quoted\ntwice")] },
+        {
+          _tag: "Code",
+          inlines: [text("const a = 1")],
+          language: "typescript",
+        },
+        { _tag: "Section", inlines: [text("after")] },
+      ],
+    });
+  });
+
+  test("a trailing br in a line is Chrome's placeholder, not a newline", () => {
+    expect(readRichText(editor("<div>end<br></div>"))).toEqual({
+      blocks: [{ _tag: "Section", inlines: [text("end")] }],
+    });
+  });
+});
+
+describe("writeRichText", () => {
+  const content: RichText = {
+    blocks: [
+      {
+        _tag: "Section",
+        inlines: [
+          text("Ship it "),
+          { _tag: "MemberMention", memberId: ExternalId.make("U1") },
+          { _tag: "Text", text: " today", style: { bold: true } },
+          text("\n"),
+          { _tag: "Link", url: "https://a.co", style: { italic: true } },
+          text(" "),
+          { _tag: "Emoji", name: "partyparrot" },
+        ],
+      },
+      {
+        _tag: "List",
+        style: "ordered",
+        indent: 1,
+        items: [[text("a")], [text("b")]],
+      },
+      { _tag: "Quote", inlines: [text("q1\nq2")] },
+      { _tag: "Code", inlines: [text("x()")], language: "go" },
+    ],
+  };
+
+  test("renders lines, chips and blocks the editor can show", () => {
+    expect(roundTrip(content).html).toBe(
+      '<div>Ship it <span data-token="MemberMention" data-value="U1" contenteditable="false">@Maya Chen</span><b> today</b></div><div><i><a href="https://a.co">https://a.co</a></i> <span data-token="Emoji" data-value="partyparrot" contenteditable="false"><img src="https://emoji.example/parrot.gif" alt=":partyparrot:" width="16" height="16"></span></div><ol data-indent="1"><li>a</li><li>b</li></ol><blockquote>q1<br>q2</blockquote><pre data-language="go">x()</pre>'
+    );
+  });
+
+  test("reading what it wrote gives the same content back", () => {
+    expect(roundTrip(content).read).toEqual(content);
+  });
+});

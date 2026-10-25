@@ -1,4 +1,5 @@
-import type { ActivityTab } from "@avazal/schema/chat-api";
+import type { Member } from "@avazal/schema/chat";
+import type { ActivityTab, ScheduledMessage } from "@avazal/schema/chat-api";
 import type {
   ChatWorkspaceId,
   ConversationId,
@@ -108,6 +109,31 @@ export const emojiQuery = (workspaceId: ChatWorkspaceId | null) =>
     queryKey: [...workspaceKey(workspaceId), "emoji"],
     queryFn: workspaceId ? () => fetchEmoji(workspaceId) : skipToken,
     staleTime: 10 * CHAT_STALE_MS,
+  });
+
+export const memberSearchQuery = (
+  workspaceId: ChatWorkspaceId | null,
+  query: string,
+  search: (
+    workspaceId: ChatWorkspaceId,
+    query: string
+  ) => Promise<readonly Member[]>
+) =>
+  queryOptions({
+    queryKey: [...workspaceKey(workspaceId), "members", query],
+    queryFn: workspaceId ? () => search(workspaceId, query) : skipToken,
+    staleTime: CHAT_STALE_MS,
+    placeholderData: keepPreviousData,
+  });
+
+export const scheduledQuery = (
+  workspaceId: ChatWorkspaceId | null,
+  list: (workspaceId: ChatWorkspaceId) => Promise<readonly ScheduledMessage[]>
+) =>
+  queryOptions({
+    queryKey: [...workspaceKey(workspaceId), "scheduled"],
+    queryFn: workspaceId ? () => list(workspaceId) : skipToken,
+    staleTime: CHAT_STALE_MS,
   });
 
 export const refreshWorkspace = (

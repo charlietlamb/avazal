@@ -6,7 +6,13 @@ import type { AttachmentChip as Chip } from "@/mail/compose-attachments";
 
 const percent = (progress: number) => `${Math.round(progress * 100)}%`;
 
-function ChipDetail({ chip }: { readonly chip: Chip }) {
+function ChipDetail({
+  chip,
+  onRetry,
+}: {
+  readonly chip: Chip;
+  readonly onRetry?: () => void;
+}) {
   switch (chip.state._tag) {
     case "Uploading":
       return (
@@ -21,6 +27,18 @@ function ChipDetail({ chip }: { readonly chip: Chip }) {
       return (
         <span className="block truncate text-destructive text-xs leading-4">
           {chip.state.message}
+          {onRetry ? (
+            <>
+              {" · "}
+              <button
+                className="font-medium underline-offset-2 outline-none hover:underline focus-visible:underline"
+                onClick={onRetry}
+                type="button"
+              >
+                Retry
+              </button>
+            </>
+          ) : null}
         </span>
       );
     default:
@@ -35,9 +53,11 @@ function ChipDetail({ chip }: { readonly chip: Chip }) {
 export function AttachmentChip({
   chip,
   onRemove,
+  onRetry,
 }: {
   readonly chip: Chip;
   readonly onRemove: () => void;
+  readonly onRetry?: () => void;
 }) {
   const failed = chip.state._tag === "Failed";
   return (
@@ -67,7 +87,7 @@ export function AttachmentChip({
             </span>
           ) : null}
         </span>
-        <ChipDetail chip={chip} />
+        <ChipDetail chip={chip} onRetry={onRetry} />
       </span>
       <button
         aria-label={`Remove ${chip.filename}`}
