@@ -82,7 +82,10 @@ export function ScheduledList({
       )}
       <ListNote
         trailing={
-          <LinkOutLabel className="font-medium text-ink-muted text-xs" />
+          <LinkOutLabel
+            className="font-medium text-ink-muted text-xs"
+            to="workspace"
+          />
         }
       >
         Messages scheduled outside Avazal keep their schedule but don't show up

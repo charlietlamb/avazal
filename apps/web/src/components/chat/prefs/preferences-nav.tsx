@@ -1,6 +1,7 @@
 import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { type PreferencesPage, preferencesSearch } from "@/chat/chat-view";
+import { useOpenLink } from "@/chat/provider-links";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ArrowOutIcon } from "@/components/chat/chat-icons";
 
@@ -23,6 +24,7 @@ const ITEM =
 
 export function PreferencesNav({ page }: { readonly page: PreferencesPage }) {
   const { capabilities } = useChatDirectory();
+  const open = useOpenLink();
   const linkOut = capabilities?.linkOut ?? null;
   return (
     <nav
@@ -49,17 +51,19 @@ export function PreferencesNav({ page }: { readonly page: PreferencesPage }) {
       {linkOut === null
         ? null
         : LINK_OUTS.map((label) => (
-            <span
+            <button
               className={cn(
                 ITEM,
-                "text-ink-muted [&_svg]:size-2.25 [&_svg]:text-ink-subtle"
+                "text-ink-muted outline-none hover:bg-alpha-4 hover:text-ink focus-visible:ring-2 focus-visible:ring-ring/30 [&_svg]:size-2.25 [&_svg]:text-ink-subtle"
               )}
               key={label}
+              onClick={() => open("workspace")}
               title={`Change in ${linkOut.label}`}
+              type="button"
             >
               {label}
               <ArrowOutIcon />
-            </span>
+            </button>
           ))}
     </nav>
   );
