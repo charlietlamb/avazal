@@ -42,6 +42,7 @@ const slackConfig = (listed: boolean) =>
       appId: Option.some("A0FAKEAPP"),
       appListed: listed,
       appToken: Option.none(),
+      botToken: Option.none(),
       signingSecret: Option.some(Redacted.make(SIGNING_SECRET)),
       socketMode: false,
     }))

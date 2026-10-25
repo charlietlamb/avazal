@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 import { SlackConversation } from "./conversation";
+import { SlackFile } from "./file";
 import { SlackMessage } from "./message";
 import { SlackTeam } from "./team";
 import { SlackUser } from "./user";
@@ -63,6 +64,47 @@ export type MessagePage = typeof MessagePage.Type;
 export const EmojiList = Schema.Struct({
   emoji: Schema.Record({ key: Schema.String, value: Schema.String }),
 });
+
+export const PostedMessage = Schema.Struct({
+  channel: Schema.String,
+  ts: Schema.String,
+  message: SlackMessage,
+});
+
+export const UpdatedMessage = Schema.Struct({
+  channel: Schema.String,
+  ts: Schema.String,
+  message: Schema.optional(SlackMessage),
+});
+
+export const ScheduledPost = Schema.Struct({
+  channel: Schema.String,
+  scheduled_message_id: Schema.String,
+  post_at: Schema.Number,
+});
+
+export const ScheduledList = Schema.Struct({
+  scheduled_messages: Schema.Array(
+    Schema.Struct({
+      id: Schema.String,
+      channel_id: Schema.String,
+      post_at: Schema.Number,
+      text: Schema.optionalWith(Schema.String, { default: () => "" }),
+    })
+  ),
+  ...paged,
+});
+
+export const UploadTarget = Schema.Struct({
+  upload_url: Schema.String,
+  file_id: Schema.String,
+});
+
+export const CompletedUpload = Schema.Struct({
+  files: Schema.Array(Schema.Struct({ id: Schema.String })),
+});
+
+export const FileInfo = Schema.Struct({ file: SlackFile });
 
 export const Permalink = Schema.Struct({ permalink: Schema.String });
 

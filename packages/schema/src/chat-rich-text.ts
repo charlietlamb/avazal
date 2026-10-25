@@ -5,6 +5,7 @@ export const TextStyle = Schema.Struct({
   bold: Schema.optional(Schema.Boolean),
   italic: Schema.optional(Schema.Boolean),
   strike: Schema.optional(Schema.Boolean),
+  underline: Schema.optional(Schema.Boolean),
   code: Schema.optional(Schema.Boolean),
 });
 export type TextStyle = typeof TextStyle.Type;

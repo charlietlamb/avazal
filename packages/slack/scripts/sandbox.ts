@@ -20,6 +20,7 @@ const SandboxConfig = Layer.succeed(SlackConfig, {
   appId: Option.none(),
   appListed: false,
   appToken: Option.none(),
+  botToken: Option.none(),
   signingSecret: Option.none(),
   socketMode: false,
 });

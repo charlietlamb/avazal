@@ -4,18 +4,24 @@ import type {
   DecodedDelivery,
   IngestRequest,
 } from "@avazal/chat/chat-provider";
-import { InvalidSignature } from "@avazal/chat/errors";
+import { InvalidSignature, Rejected } from "@avazal/chat/errors";
 import { Transient } from "@avazal/google-sync/errors";
 import { ExternalId } from "@avazal/schema/chat-ids";
 import { HttpClient } from "@effect/platform";
 import { Clock, Effect, Either, Option, Redacted, Ref, Schema } from "effect";
 import { SlackConfig } from "./config";
+import { resolveAppAction } from "./mapping/app-actions";
+import { messageChanges } from "./mapping/from-history";
 import { eventChanges } from "./mapping/to-changes";
 import { type EventCallback, SlackDelivery } from "./schemas/events";
-import { AuthTest, Empty, TeamInfo } from "./schemas/responses";
+import { SlackMessage } from "./schemas/message";
+import { AuthTest, Empty, TeamInfo, UpdatedMessage } from "./schemas/responses";
 import { isValidSignature } from "./signature";
 import { makeSession } from "./slack-session";
+import { mapWriteError } from "./slack-writes";
 import { SLACK_PROVIDER_ID, SlackWire } from "./wire";
+
+const decodeMessage = Schema.decodeUnknownSync(SlackMessage);
 
 const decodeDelivery = Schema.decodeUnknownEither(
   Schema.parseJson(SlackDelivery)
@@ -89,6 +95,7 @@ export const makeSlackProvider = Effect.gen(function* () {
   const wire = yield* SlackWire;
   const http = yield* HttpClient.HttpClient;
   const identities = yield* Ref.make(new Map<string, typeof AuthTest.Type>());
+  const titles = yield* Ref.make<ReadonlyMap<string, string>>(new Map());
 
   const identify = (token: Redacted.Redacted) =>
     Effect.gen(function* () {
@@ -174,7 +181,59 @@ export const makeSlackProvider = Effect.gen(function* () {
         Effect.withSpan("SlackProvider.revoke")
       ),
     session: (token) =>
-      makeSession({ wire, http, identify, appListed: config.appListed }, token),
+      makeSession(
+        { wire, http, identify, titles, appListed: config.appListed },
+        token
+      ),
+    tokenless: false,
+    act: (request) =>
+      Effect.gen(function* () {
+        if (Option.isNone(config.botToken)) {
+          return yield* new Rejected({ reason: "our app is not installed" });
+        }
+        const token = config.botToken.value;
+        const stamp = new Date(
+          yield* Clock.currentTimeMillis
+        ).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+        const resolved = resolveAppAction(request.payload, {
+          actionId: request.actionId,
+          actorMemberId: request.actorMemberId,
+          blockId: request.blockId,
+          stamp,
+          value: request.value,
+        });
+        if (resolved._tag === "Unsupported") {
+          return yield* new Rejected({ reason: resolved.reason });
+        }
+        const blocks = JSON.stringify(resolved.blocks);
+        const who = yield* identify(token);
+        const result = yield* wire.call(
+          "chat.update",
+          {
+            channel: request.conversationId,
+            ts: request.messageId,
+            text: resolved.text,
+            blocks,
+          },
+          UpdatedMessage,
+          { token, teamId: who.team_id }
+        );
+        return messageChanges(
+          request.conversationId,
+          result.message ??
+            decodeMessage({
+              type: "message",
+              ts: request.messageId,
+              text: resolved.text,
+              blocks: resolved.blocks,
+            })
+        );
+      }).pipe(
+        Effect.mapError((error) =>
+          error._tag === "Rejected" ? error : mapWriteError(error)
+        ),
+        Effect.withSpan("SlackProvider.act")
+      ),
     linkOut: (target) => {
       const query = new URLSearchParams({
         team: target.workspaceExternalId,

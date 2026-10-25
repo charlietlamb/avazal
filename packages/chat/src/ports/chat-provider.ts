@@ -40,7 +40,6 @@ export interface SendRequest {
   readonly broadcast: boolean;
   readonly content: RichText;
   readonly fileIds: readonly ExternalId[];
-  readonly sendAt?: Date;
   readonly threadRootId?: ExternalId;
 }
 
@@ -49,10 +48,34 @@ export interface SentMessage {
   readonly messageId: ExternalId;
 }
 
+export interface ScheduleRequest extends SendRequest {
+  readonly sendAt: Date;
+}
+
+export interface ScheduledSend {
+  readonly content: RichText;
+  readonly conversationId: ExternalId;
+  readonly id: ExternalId;
+  readonly sendAt: Date;
+  readonly threadRootId: ExternalId | null;
+}
+
 export interface UploadRequest {
   readonly bytes: Uint8Array;
   readonly mimeType: string;
   readonly name: string;
+  readonly snippetType?: string;
+  readonly title?: string;
+}
+
+export interface AppActionRequest {
+  readonly actionId: string;
+  readonly actorMemberId: ExternalId;
+  readonly blockId: string | null;
+  readonly conversationId: ExternalId;
+  readonly messageId: ExternalId;
+  readonly payload: unknown;
+  readonly value: string | null;
 }
 
 export interface MemberStatusRequest {
@@ -153,6 +176,11 @@ export interface ChatSession {
     conversationId: ExternalId,
     rootId: ExternalId
   ) => Read<ChangePage>;
+  readonly schedule: (
+    conversationId: ExternalId,
+    request: ScheduleRequest
+  ) => Write<ScheduledSend>;
+  readonly scheduled: () => Write<readonly ScheduledSend[]>;
   readonly send: (
     conversationId: ExternalId,
     request: SendRequest
@@ -169,7 +197,11 @@ export interface ChatSession {
     messageId: ExternalId,
     emoji: string
   ) => Write<void>;
-  readonly upload: (request: UploadRequest) => Write<readonly ChatChange[]>;
+  readonly unschedule: (
+    conversationId: ExternalId,
+    scheduledId: ExternalId
+  ) => Write<void>;
+  readonly upload: (request: UploadRequest) => Write<ExternalId>;
 }
 
 export interface ConnectionIdentity {
@@ -178,6 +210,7 @@ export interface ConnectionIdentity {
 }
 
 export interface ChatProviderShape {
+  readonly act: (request: AppActionRequest) => Write<readonly ChatChange[]>;
   readonly connectionOf: (
     authAccountId: string
   ) => Option.Option<ConnectionIdentity>;
@@ -190,7 +223,11 @@ export interface ChatProviderShape {
   readonly linkOut: (target: ChatLinkTarget) => ChatLink;
   readonly provider: ChatProviderId;
   readonly revoke: (token: Redacted.Redacted) => Read<void>;
-  readonly session: (token: Redacted.Redacted) => ChatSession;
+  readonly session: (
+    token: Redacted.Redacted,
+    self?: ExternalId
+  ) => ChatSession;
+  readonly tokenless: boolean;
   readonly verify: (
     request: IngestRequest
   ) => Effect.Effect<void, InvalidSignature>;

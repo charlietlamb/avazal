@@ -9,6 +9,7 @@ const styleClass = (style: TextStyle | undefined) =>
   cn(
     style?.bold && "font-semibold text-ink",
     style?.italic && "italic",
+    style?.underline && "underline underline-offset-2",
     style?.strike && "line-through",
     style?.code &&
       "rounded-xs bg-chip px-1 py-px font-mono text-ink-secondary text-xs"

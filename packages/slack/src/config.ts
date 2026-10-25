@@ -5,6 +5,7 @@ export interface SlackConfigShape {
   readonly appId: Option.Option<string>;
   readonly appListed: boolean;
   readonly appToken: Option.Option<Redacted.Redacted>;
+  readonly botToken: Option.Option<Redacted.Redacted>;
   readonly signingSecret: Option.Option<Redacted.Redacted>;
   readonly socketMode: boolean;
 }
@@ -32,6 +33,7 @@ export const SlackConfigLive = Layer.effect(
       Config.withDefault(false)
     ),
     appToken: nonEmpty("SLACK_APP_TOKEN"),
+    botToken: nonEmpty("SLACK_BOT_TOKEN"),
     signingSecret: nonEmpty("SLACK_SIGNING_SECRET"),
     socketMode: Config.boolean("SLACK_SOCKET_MODE").pipe(
       Config.withDefault(false)

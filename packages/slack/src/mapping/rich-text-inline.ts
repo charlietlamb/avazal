@@ -16,7 +16,7 @@ export type CodeInline = Extract<Inline, { readonly _tag: "Text" | "Link" }>;
 const decodeInline = Schema.decodeUnknownOption(SlackRichTextInline);
 const decodeUnknownInline = Schema.decodeUnknownOption(SlackUnknownInline);
 
-const STYLE_KEYS = ["bold", "italic", "strike", "code"] as const;
+const STYLE_KEYS = ["bold", "italic", "strike", "underline", "code"] as const;
 const SKIN_TONE = /^(.+)::skin-tone-([2-6])$/;
 
 export const domainStyle = (

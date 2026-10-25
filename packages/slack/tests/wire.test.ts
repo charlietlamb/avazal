@@ -28,6 +28,7 @@ const Config = Layer.effect(
     appId: Option.some("A0FAKEAPP"),
     appListed: true,
     appToken: Option.some(Redacted.make(APP_TOKEN)),
+    botToken: Option.none(),
     signingSecret: Option.none(),
     socketMode: true,
   }))

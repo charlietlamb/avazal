@@ -1,15 +1,22 @@
 import type { ChatChange } from "@avazal/chat/changes";
 import type { ChangePage, ChatSession } from "@avazal/chat/chat-provider";
-import { type ChatProviderError, Rejected } from "@avazal/chat/errors";
+import type { ChatProviderError } from "@avazal/chat/errors";
 import { Transient } from "@avazal/google-sync/errors";
 import { ExternalId } from "@avazal/schema/chat-ids";
 import { type HttpClient, HttpClientRequest } from "@effect/platform";
-import { Clock, Effect, Option, Redacted, Schema, Stream } from "effect";
+import {
+  Clock,
+  Effect,
+  Option,
+  Redacted,
+  type Ref,
+  type Schema,
+  Stream,
+} from "effect";
 import { conversationChanges } from "./mapping/conversation";
 import { emojiChanges } from "./mapping/emoji";
 import { historyChanges } from "./mapping/from-history";
 import { memberChanges } from "./mapping/member";
-import { SlackFile } from "./schemas/file";
 import {
   type AuthTest,
   ConversationInfo,
@@ -17,12 +24,14 @@ import {
   ConversationsList,
   EmojiList,
   Empty,
+  FileInfo,
   MessagePage,
   Permalink,
   PresenceInfo,
   UserInfo,
   UsersList,
 } from "./schemas/responses";
+import { makeWrites, mapWriteError } from "./slack-writes";
 import { pageLimit, type SlackMethod } from "./tiers";
 import {
   type Caller,
@@ -32,18 +41,18 @@ import {
   type WireError,
 } from "./wire";
 
+const ALREADY_REACTED: ReadonlySet<string> = new Set(["already_reacted"]);
+const NOT_REACTED: ReadonlySet<string> = new Set(["no_reaction"]);
+const ALREADY_PINNED: ReadonlySet<string> = new Set(["already_pinned"]);
+const NOT_PINNED: ReadonlySet<string> = new Set(["no_pin"]);
+const MESSAGE_GONE: ReadonlySet<string> = new Set(["message_not_found"]);
+
 const CONVERSATION_TYPES = "public_channel,private_channel,mpim,im";
 const PAGE_SIZE = 200;
-const FileInfo = Schema.Struct({ file: SlackFile });
 
 const readError = (error: WireError): ChatProviderError =>
   error._tag === "SlackApiError"
     ? new Transient({ reason: `slack ${error.method} ${error.error}` })
-    : error;
-
-const writeError = (error: WireError): ChatProviderError | Rejected =>
-  error._tag === "SlackApiError"
-    ? new Rejected({ reason: error.error })
     : error;
 
 const page = (
@@ -51,15 +60,13 @@ const page = (
   next: Option.Option<string>
 ): ChangePage => ({ changes, next });
 
-const notYet = (feature: string) =>
-  Effect.fail(new Rejected({ reason: `${feature} is not supported yet` }));
-
 export interface SessionDeps {
   readonly appListed: boolean;
   readonly http: HttpClient.HttpClient;
   readonly identify: (
     token: Redacted.Redacted
   ) => Effect.Effect<AuthTest, WireError>;
+  readonly titles: Ref.Ref<ReadonlyMap<string, string>>;
   readonly wire: SlackWireShape;
 }
 
@@ -91,8 +98,25 @@ export const makeSession = (
     params: Params,
     schema: Schema.Schema<A, I>
   ) => raw(method, params, schema).pipe(Effect.mapError(readError));
-  const write = (method: SlackMethod, params: Params) =>
-    raw(method, params, Empty).pipe(Effect.mapError(writeError), Effect.asVoid);
+  const write = (
+    method: SlackMethod,
+    params: Params,
+    settled: ReadonlySet<string> = new Set()
+  ) =>
+    raw(method, params, Empty).pipe(
+      Effect.asVoid,
+      Effect.catchIf(
+        (error) => error._tag === "SlackApiError" && settled.has(error.error),
+        () => Effect.void
+      ),
+      Effect.mapError(mapWriteError)
+    );
+  const writes = makeWrites({
+    http: deps.http,
+    titles: deps.titles,
+    call: (method, params, schema) =>
+      raw(method, params, schema).pipe(Effect.mapError(mapWriteError)),
+  });
   const now = Effect.map(Clock.currentTimeMillis, (millis) => new Date(millis));
 
   const conversationInfo = (conversationId: ExternalId) =>
@@ -243,23 +267,35 @@ export const makeSession = (
     markRead: (conversationId, messageId) =>
       write("conversations.mark", { channel: conversationId, ts: messageId }),
     react: (conversationId, messageId, emoji) =>
-      write("reactions.add", {
-        channel: conversationId,
-        timestamp: messageId,
-        name: emoji,
-      }),
+      write(
+        "reactions.add",
+        { channel: conversationId, timestamp: messageId, name: emoji },
+        ALREADY_REACTED
+      ),
     unreact: (conversationId, messageId, emoji) =>
-      write("reactions.remove", {
-        channel: conversationId,
-        timestamp: messageId,
-        name: emoji,
-      }),
+      write(
+        "reactions.remove",
+        { channel: conversationId, timestamp: messageId, name: emoji },
+        NOT_REACTED
+      ),
     pin: (conversationId, messageId) =>
-      write("pins.add", { channel: conversationId, timestamp: messageId }),
+      write(
+        "pins.add",
+        { channel: conversationId, timestamp: messageId },
+        ALREADY_PINNED
+      ),
     unpin: (conversationId, messageId) =>
-      write("pins.remove", { channel: conversationId, timestamp: messageId }),
+      write(
+        "pins.remove",
+        { channel: conversationId, timestamp: messageId },
+        NOT_PINNED
+      ),
     remove: (conversationId, messageId) =>
-      write("chat.delete", { channel: conversationId, ts: messageId }),
+      write(
+        "chat.delete",
+        { channel: conversationId, ts: messageId },
+        MESSAGE_GONE
+      ),
     permalink: (conversationId, messageId) =>
       Effect.map(
         read(
@@ -275,7 +311,7 @@ export const makeSession = (
         { users: memberIds.join(","), return_im: true },
         ConversationOpen
       ).pipe(
-        Effect.mapError(writeError),
+        Effect.mapError(mapWriteError),
         Effect.flatMap(({ result }) =>
           conversationInfo(ExternalId.make(result.channel.id))
         )
@@ -305,8 +341,6 @@ export const makeSession = (
               : Math.floor(status.expiresAt.getTime() / 1000),
         }),
       }),
-    send: () => notYet("sending"),
-    edit: () => notYet("editing"),
-    upload: () => notYet("uploading"),
+    ...writes,
   };
 };

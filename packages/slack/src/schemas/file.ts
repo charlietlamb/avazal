@@ -1,5 +1,15 @@
 import { Schema } from "effect";
 
+const FileShare = Schema.Struct({
+  ts: Schema.String,
+  thread_ts: Schema.optional(Schema.String),
+});
+
+const SharesByChannel = Schema.Record({
+  key: Schema.String,
+  value: Schema.Array(FileShare),
+});
+
 export const SlackFile = Schema.Struct({
   id: Schema.String,
   name: Schema.optional(Schema.String),
@@ -20,5 +30,11 @@ export const SlackFile = Schema.Struct({
   permalink: Schema.optional(Schema.String),
   created: Schema.optional(Schema.Number),
   user: Schema.optional(Schema.String),
+  shares: Schema.optional(
+    Schema.Struct({
+      public: Schema.optional(SharesByChannel),
+      private: Schema.optional(SharesByChannel),
+    })
+  ),
 });
 export type SlackFile = typeof SlackFile.Type;
