@@ -15,7 +15,6 @@ export const Route = createFileRoute("/desktop/sign-in")({
     state: text(search.state),
     flow: search.flow === "addAccount" ? "addAccount" : "signIn",
   }),
-  ssr: false,
   component: SignInRoute,
 });
 
