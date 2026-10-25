@@ -73,6 +73,7 @@ const directoryOf = (
     ownAppId: connection?.workspace.ownAppId ?? null,
     withFiles,
     workspaceId: connection?.workspace.id ?? null,
+    workspaceName: connection?.workspace.name ?? null,
   };
 };
 

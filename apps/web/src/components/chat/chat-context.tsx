@@ -19,6 +19,7 @@ export interface ChatDirectory {
   readonly ownAppId: ExternalId | null;
   readonly withFiles: boolean;
   readonly workspaceId: ChatWorkspaceId | null;
+  readonly workspaceName: string | null;
 }
 
 const EMPTY: ChatDirectory = {
@@ -32,6 +33,7 @@ const EMPTY: ChatDirectory = {
   ownAppId: null,
   withFiles: false,
   workspaceId: null,
+  workspaceName: null,
 };
 
 export const ChatDirectoryContext = createContext<ChatDirectory>(EMPTY);
