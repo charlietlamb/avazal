@@ -687,3 +687,34 @@ Live on avazal.slack.com through the tunnel (#parity only): an image uploaded fr
 Desktop seam: `chat/notify.ts` has a browser `Notifier`; the desktop bridge replaces it through `@avazal/schema/desktop` after the desktop PR merges.
 
 Not verified live: scheduled Edit / Send now, a desktop notification or reminder firing end to end, list cell edits and canvas render against real Slack, the live huddle card on real data.
+
+### Desktop merge (2026-10-25)
+
+Done on `feat/chat` after merging `desktop`. Checklist steps 1–8 are built; step 9 (draft flush on ⌘Q) was not tested.
+
+Built:
+
+- **Link tickets take a provider.** `LinkRequest.providerId` (optional). `desktopLink({ providerIds })` rejects ids outside the list with 400 and defaults to the first. `auth.ts` passes Gmail plus `CHAT_PROVIDER_IDS`. `auth-client.ts` exposes `linkProvider(providerId, link)`, and `chat/connect-chat.ts` uses it, so desktop opens the system browser with a ticket and the web keeps `oauth2.link`.
+- **Notifications.** `chat/notify.ts` sends through `desktop.invoke("notify")` with permission `granted`. Each notice carries a `/chat?…` path from `chat/chat-view-link.ts`, built with `router.buildLocation` from the same search patch the in-app navigate uses. The SSE already stays open while hidden.
+- **One badge.** `lib/use-desktop-badge.ts`, mounted in `_authed.tsx`, sums mail needs-reply (newest inbox page) with chat attention: unmuted mentions, plus unread for DMs and group DMs, over every cached sidebar. A surface whose queries leave the cache keeps its last count. `useDesktopAttention` no longer sets the badge.
+- **Files.** On desktop, `fileLinkAttributes("open")` returns `{ download }`. The PDF `<object>` stays as it is: in the window the CSP blocks it (`object-src 'none'`) and the fallback tile renders, so the preview shows the tile and the Download button.
+- **Window chrome.** The rail is `titlebar desktop:pt-9`, the chat sidebar header is `titlebar desktop:pl-6`, and the chat tab bar is `titlebar` with `desktop:pl-18` while the sidebar is hidden.
+- **Menu and keys.** `chat/chat-commands.ts` is chat's command table. ⌘W closes the conversation tab, ⌘N starts a new message, ⌘, opens settings, and Go has Activity, Threads, Drafts & sent, Files, Later and Search. `use-chat-desktop-commands.ts` publishes it with `setMenu` on the chat page and handles menu clicks and keys on desktop only. ⌘W with no open conversation is left alone. Menu groups with no commands are dropped, so chat has no empty Thread menu. ⌘T, ⌘1–9 and ⌘[ ⌘] are untouched. Tab closing moved into `use-close-chat-tab.ts`, which the tab bar and ⌘W share.
+
+Tests: `packages/auth/tests/desktop-link.test.ts` (allowed provider, default provider, rejected provider, single use, expiry, needs a session), `lib/desktop-badge.test.ts`, `chat/chat-commands.test.ts`, `file-links.test.ts`, desktop `menu.test.ts`, and the desktop e2e `06-chat.spec.ts` (chat seed, traffic-light clearance, drag region, chat menu, ⌘W, ⌘N, send, connect-another-workspace ticket with replay 404). The desktop e2e run sets fake Slack OAuth env pointing at an unreachable local port.
+
+Verified live in the Electron dev window (renderer Vite on 3019, server 3013, web 3015, DB `avazal_chat`):
+
+- Sign-in through the dev handoff. `/chat` shows Autumn, and the workspace menu lists Autumn and Avazal.
+- A message typed in #parity showed in Slack's `conversations.history` as Charlie's. A bot `chat.postMessage` showed in the window about 1.2–1.5s after the post command started (this includes infisical and bun start-up).
+- Heartbeat returned 200 and typing returned 204 from the window. A second typist on Slack could not be driven.
+- A bot mention of Charlie fired a native notification ("Avazal Dev in #parity"). Clicking it loaded the #parity conversation URL. The dock badge moved from 0 to 2.
+- "Open in Slack" went to `shell.openExternal` (`app.slack.com/client/T0CB9435L4X`) and the app URL did not change.
+- Download in the Files preview and clicking an inline image in #parity both saved the file through `will-download`. Neither navigated the window.
+- Logo top at y 36, sidebar header's first control at x 72, and the hidden-sidebar tab bar starts at x 80 with a drag region, in light and dark. The traffic lights sit at x 16, y 13.
+
+| Checklist | Built | Why |
+|---|---|---|
+| Badge sums chat across workspaces | Sums every cached sidebar. Switching workspace drops the other workspace's sidebar from the cache, so in practice the badge counts the open workspace | A cross-workspace count needs a server endpoint |
+| Notification click without a reload | Main still does `loadURL` | Leaves desktop's `navigate` as it is |
+| PDF preview | Fallback tile, not a thumb image | No PDF thumb variant was checked; the CSP stays strict |

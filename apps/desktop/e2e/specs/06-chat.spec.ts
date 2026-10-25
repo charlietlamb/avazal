@@ -1,0 +1,138 @@
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { expect, test } from "@playwright/test";
+import { type Desktop, launchDesktop, signInDesktop } from "../desktop";
+
+const SEED_SCRIPT = fileURLToPath(
+  new URL("../../../server/scripts/seed-chat.ts", import.meta.url)
+);
+const DESKTOP_DIR = fileURLToPath(new URL("../..", import.meta.url));
+const CONVERSATION_URL = /conversation=/;
+const THREADS_URL = /view=threads/;
+const TRAFFIC_LIGHTS_BOTTOM = 28;
+const TRAFFIC_LIGHTS_RIGHT = 68;
+const SLACK_AUTHORIZE = "http://127.0.0.1:9/slack/authorize";
+
+let desktop: Desktop;
+
+test.beforeAll(() => {
+  execFileSync("bun", ["run", SEED_SCRIPT, "canonical"], {
+    cwd: DESKTOP_DIR,
+    env: process.env,
+    stdio: "pipe",
+  });
+});
+
+test.beforeEach(async ({ browser }) => {
+  desktop = await launchDesktop();
+  await signInDesktop(desktop, browser);
+  await desktop.window.goto("app://avazal/chat");
+  await expect(
+    desktop.window.locator("[data-design=chat-sidebar]")
+  ).toBeVisible();
+});
+
+test.afterEach(async () => {
+  await desktop.app.close();
+});
+
+const chatSidebar = () => desktop.window.locator("[data-design=chat-sidebar]");
+
+const openChannel = async (name: string) => {
+  await chatSidebar().getByText(name, { exact: true }).click();
+  await expect(desktop.window).toHaveURL(CONVERSATION_URL);
+};
+
+const clickMenuItem = (id: string) =>
+  desktop.app.evaluate(({ Menu }, itemId) => {
+    const item = Menu.getApplicationMenu()?.getMenuItemById(itemId);
+    if (!item) {
+      throw new Error(`menu item ${itemId} missing`);
+    }
+    item.click();
+  }, id);
+
+test("chat opens the seeded workspace clear of the traffic lights", async () => {
+  const { window } = desktop;
+  await expect(chatSidebar().getByText("Autumn").first()).toBeVisible();
+  const logo = await window
+    .locator("nav[aria-label=Apps] > span")
+    .first()
+    .boundingBox();
+  expect(logo?.y ?? 0).toBeGreaterThanOrEqual(TRAFFIC_LIGHTS_BOTTOM);
+  const workspaceButton = await chatSidebar()
+    .locator("button")
+    .first()
+    .boundingBox();
+  expect(workspaceButton?.x ?? 0).toBeGreaterThanOrEqual(TRAFFIC_LIGHTS_RIGHT);
+  expect(
+    await window.evaluate(() =>
+      [...document.querySelectorAll("header.titlebar")].map((header) =>
+        getComputedStyle(header).getPropertyValue("-webkit-app-region")
+      )
+    )
+  ).toContain("drag");
+});
+
+test("the native menu carries chat's commands on the chat page", async () => {
+  const menus = await desktop.app.evaluate(({ Menu }) =>
+    Menu.getApplicationMenu()?.items.map((item) => item.label)
+  );
+  expect(menus).toEqual(expect.arrayContaining(["Go", "Compose"]));
+  expect(menus).not.toContain("Thread");
+  await clickMenuItem("chat.threads");
+  await expect(desktop.window).toHaveURL(THREADS_URL);
+});
+
+test("⌘W closes the chat tab, not the window", async () => {
+  const { window, app } = desktop;
+  await openChannel("design");
+  await window.keyboard.press("Meta+w");
+  await expect(window).not.toHaveURL(CONVERSATION_URL);
+  expect(
+    await app.evaluate(
+      ({ BrowserWindow }) => BrowserWindow.getAllWindows().length
+    )
+  ).toBe(1);
+});
+
+test("⌘N starts a new message", async () => {
+  await desktop.window.keyboard.press("Meta+n");
+  await expect(
+    desktop.window.getByRole("dialog").or(desktop.window.getByText("To:"))
+  ).toBeVisible();
+});
+
+test("a sent message shows in the conversation", async () => {
+  const { window } = desktop;
+  await openChannel("general");
+  const text = `desktop e2e ${Date.now()}`;
+  const composer = window.locator("[contenteditable=true]").last();
+  await composer.click();
+  await composer.pressSequentially(text);
+  await composer.press("Enter");
+  await expect(window.getByText(text)).toBeVisible();
+});
+
+test("connecting another workspace runs in the browser with a ticket", async ({
+  browser,
+}) => {
+  const { window, nextExternalUrl } = desktop;
+  await chatSidebar().locator("button").first().click();
+  await window
+    .getByRole("menuitem", { name: "Connect another workspace" })
+    .click();
+  const linkUrl = await nextExternalUrl();
+  expect(linkUrl).toContain("/api/auth/desktop/link?ticket=");
+
+  const context = await browser.newContext();
+  const started = await context.request.get(linkUrl, { maxRedirects: 0 });
+  expect(started.status()).toBe(302);
+  const authorize = new URL(started.headers().location ?? "");
+  expect(`${authorize.origin}${authorize.pathname}`).toBe(SLACK_AUTHORIZE);
+  expect(authorize.searchParams.get("client_id")).toBe("e2e");
+
+  const replay = await context.request.get(linkUrl, { maxRedirects: 0 });
+  expect(replay.status()).toBe(404);
+  await context.close();
+});
