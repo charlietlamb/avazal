@@ -26,7 +26,7 @@ import {
 } from "effect";
 import { AccountHooks, LinkRejected } from "./account-hooks";
 import { brandableDomain, brandColumns } from "./brand-profile";
-import { chatProviders } from "./chat-providers";
+import { CHAT_PROVIDER_IDS, chatProviders } from "./chat-providers";
 import { AuthConfig, type GmailOAuthConfig } from "./config";
 import { desktopLink } from "./desktop-link";
 import { rememberDeviceSession } from "./device-session";
@@ -256,7 +256,7 @@ const makeAuth = Effect.gen(function* () {
       multiSession(),
       rememberDeviceSession(),
       electron({ cookiePrefix: "avazal" }),
-      desktopLink({ providerId: GMAIL_PROVIDER_ID }),
+      desktopLink({ providerIds: [GMAIL_PROVIDER_ID, ...CHAT_PROVIDER_IDS] }),
     ],
     secret: Redacted.value(config.secret),
   });

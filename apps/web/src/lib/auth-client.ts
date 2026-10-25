@@ -52,16 +52,20 @@ export const signInWithGoogle = (callbackURL = currentPath()) =>
 export const addAccount = () =>
   desktop ? desktop.invoke("signIn", "addAccount") : signInWithGoogle("/");
 
-const linkGmail = (link: {
-  readonly scopes?: readonly string[];
+const GMAIL_PROVIDER_ID = "gmail";
+
+interface ProviderLink {
   readonly callbackPath: string;
   readonly errorPath: string;
-}) =>
+  readonly scopes?: readonly string[];
+}
+
+export const linkProvider = (providerId: string, link: ProviderLink) =>
   desktop
-    ? desktop.invoke("link", link)
+    ? desktop.invoke("link", { providerId, ...link })
     : unwrap(
         authClient.oauth2.link({
-          providerId: "gmail",
+          providerId,
           ...(link.scopes ? { scopes: [...link.scopes] } : {}),
           callbackURL: link.callbackPath,
           errorCallbackURL: link.errorPath,
@@ -69,11 +73,14 @@ const linkGmail = (link: {
       );
 
 export const connectGmail = () =>
-  linkGmail({ callbackPath: currentPath(), errorPath: CONNECT_RESULT_PATH });
+  linkProvider(GMAIL_PROVIDER_ID, {
+    callbackPath: currentPath(),
+    errorPath: CONNECT_RESULT_PATH,
+  });
 
 export const linkCapability = (capability: Capability) => {
   const resultPath = permissionResultPath(capability);
-  return linkGmail({
+  return linkProvider(GMAIL_PROVIDER_ID, {
     scopes: scopesFor(["mail", capability]),
     callbackPath: resultPath,
     errorPath: `${resultPath}?capability=${capability}`,

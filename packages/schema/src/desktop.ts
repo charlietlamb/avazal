@@ -4,6 +4,7 @@ export const SignInFlow = Schema.Literal("signIn", "addAccount");
 export type SignInFlow = typeof SignInFlow.Type;
 
 export const LinkRequest = Schema.Struct({
+  providerId: Schema.optional(Schema.String),
   scopes: Schema.optional(Schema.Array(Schema.String)),
   callbackPath: Schema.String,
   errorPath: Schema.String,

@@ -16,6 +16,7 @@ const returnTo = (path: string) =>
   `${DESKTOP_RETURN_PATH}?next=${encodeURIComponent(path)}`;
 
 const ticketBody = z.object({
+  providerId: z.string().optional(),
   scopes: z.array(z.string()).optional(),
   callbackPath: z.string().startsWith("/"),
   errorPath: z.string().startsWith("/"),
@@ -37,7 +38,11 @@ const hashTicket = async (ticket: string) => {
   return Buffer.from(digest).toString("base64url");
 };
 
-export const desktopLink = ({ providerId }: { readonly providerId: string }) =>
+export const desktopLink = ({
+  providerIds,
+}: {
+  readonly providerIds: readonly [string, ...string[]];
+}) =>
   ({
     id: "desktop-link",
     endpoints: {
@@ -45,6 +50,12 @@ export const desktopLink = ({ providerId }: { readonly providerId: string }) =>
         "/desktop/link-ticket",
         { method: "POST", body: ticketBody, use: [sessionMiddleware] },
         async (ctx) => {
+          const providerId = ctx.body.providerId ?? providerIds[0];
+          if (!providerIds.includes(providerId)) {
+            throw new APIError("BAD_REQUEST", {
+              message: "This account type can't be linked from Avazal.",
+            });
+          }
           const ticket = generateRandomString(32, "a-z", "A-Z", "0-9");
           await ctx.context.internalAdapter.createVerificationValue({
             identifier: `${TICKET_PREFIX}${await hashTicket(ticket)}`,
