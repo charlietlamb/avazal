@@ -223,7 +223,10 @@ Benchmark (`bun --cwd packages/crypto bench`, Apple silicon, in-memory key):
 | seal, 180-character message | 1.36 |
 | open, 180-character message | 1.23 |
 | seal, 8 KiB | 5.62 |
-| index terms for one message (104 HMACs) | 73.7 |
-| query hashes | 3.5 |
+| index terms for one message, cold (104 HMACs) | 99.8 |
+| index terms for one message, warm term cache | 4.9 |
+| query hashes | 0.8 |
+
+The first run (73.7 µs per message, every term hashed) would have cost about 15 s of CPU on the 200k-message sync benchmark, against a 40.6 s baseline and a 10% budget. Each key now caches term and word hashes in memory (up to 100k entries each, cleared when full and wiped with the key). Word frequency is Zipfian, so most writes only hash new words.
 
 Tests: round trips, moved and tampered values, another scope's key, destroyed keys, rotation, 1M unique nonces, cache expiry and wiping with `TestClock`, budget top-up and rotation at the threshold, concurrent creation in Postgres, LocalStack KMS wrap and unwrap with the wrong encryption context rejected, normalisation against Postgres, prefix terms and query parsing.

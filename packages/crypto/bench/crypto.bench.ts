@@ -37,7 +37,16 @@ const program = Effect.gen(function* () {
   time("seal (8 KiB)", 20_000, () =>
     sealedText.seal(keys, AAD, MESSAGE.repeat(45))
   );
-  time("index terms (all HMACs, 1 message)", 50_000, () =>
+  let round = 0;
+  time("index terms, cold (every HMAC)", 20_000, () => {
+    round += 1;
+    indexTerms(
+      keys,
+      [`${MESSAGE} ${round}`.replace(/[a-z]+/g, (word) => `${word}${round}`)],
+      ["has:link"]
+    );
+  });
+  time("index terms, warm term cache", 50_000, () =>
     indexTerms(keys, [MESSAGE], ["has:link"])
   );
   time("query hashes", 200_000, () => queryHashes(keys.current, query));

@@ -9,13 +9,34 @@ const MIN_PREFIX = 3;
 const MAX_PREFIX = 12;
 const LOOKUP_HASH_BYTES = 16;
 const KEY_MARKER = "\u0000key";
+const CACHED_TERMS = 100_000;
 
 const evicted = () => new SealError({ reason: "key material was evicted" });
 const evictedForQuery = () =>
   new OpenError({ reason: "key material was evicted" });
 
-const hashTerm = (searchKey: Buffer, term: string) =>
+const hmac32 = (searchKey: Buffer, term: string) =>
   createHmac("sha256", searchKey).update(term, "utf8").digest().readInt32BE(0);
+
+const remember = <V>(cache: Map<string, V>, key: string, value: V) => {
+  if (cache.size >= CACHED_TERMS) {
+    cache.clear();
+  }
+  cache.set(key, value);
+  return value;
+};
+
+const hashTerm = (
+  material: KeyMaterial,
+  term: string,
+  onEvicted: () => Error
+) =>
+  material.hashes.get(term) ??
+  remember(
+    material.hashes,
+    term,
+    hmac32(liveKey(material, material.search, onEvicted), term)
+  );
 
 const prefixTerm = (prefix: string) => `p:${prefix}`;
 const tagTerm = (tag: string) => `t:${tag}`;
@@ -33,23 +54,30 @@ const wordTerms = (word: string) => {
 export const searchMarker = (
   material: KeyMaterial,
   onEvicted: () => Error = evicted
-) => hashTerm(liveKey(material, material.search, onEvicted), KEY_MARKER);
+) => hashTerm(material, KEY_MARKER, onEvicted);
 
 export const indexTerms = (
   keys: ScopeKeys,
   texts: readonly string[],
   tags: readonly string[] = []
 ): number[] => {
-  const searchKey = liveKey(keys.current, keys.current.search, evicted);
-  const terms = new Set<string>(tags.map(tagTerm));
-  for (const word of new Set(texts.flatMap(normalise))) {
-    for (const term of wordTerms(word)) {
-      terms.add(term);
-    }
+  const material = keys.current;
+  liveKey(material, material.search, evicted);
+  const hashes = new Set([searchMarker(material)]);
+  for (const tag of tags) {
+    hashes.add(hashTerm(material, tagTerm(tag), evicted));
   }
-  const hashes = new Set([searchMarker(keys.current)]);
-  for (const term of terms) {
-    hashes.add(hashTerm(searchKey, term));
+  for (const word of new Set(texts.flatMap(normalise))) {
+    const known =
+      material.words.get(word) ??
+      remember(
+        material.words,
+        word,
+        wordTerms(word).map((term) => hashTerm(material, term, evicted))
+      );
+    for (const hash of known) {
+      hashes.add(hash);
+    }
   }
   return [...hashes];
 };
@@ -69,11 +97,13 @@ export const queryHashes = (
   query: SearchQuery,
   tags: readonly string[] = []
 ): number[] => {
-  const searchKey = liveKey(material, material.search, evictedForQuery);
+  liveKey(material, material.search, evictedForQuery);
   return [
     ...new Set([
       searchMarker(material, evictedForQuery),
-      ...queryTermsOf(query, tags).map((term) => hashTerm(searchKey, term)),
+      ...queryTermsOf(query, tags).map((term) =>
+        hashTerm(material, term, evictedForQuery)
+      ),
     ]),
   ];
 };

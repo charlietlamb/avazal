@@ -7,11 +7,13 @@ const NO_SALT = Buffer.alloc(0);
 
 export interface KeyMaterial {
   readonly content: Redacted.Redacted<Buffer>;
+  readonly hashes: Map<string, number>;
   readonly id: DataKeyId;
   readonly idBytes: Buffer;
   readonly lookup: Redacted.Redacted<Buffer>;
   readonly search: Redacted.Redacted<Buffer>;
   readonly state: { live: boolean };
+  readonly words: Map<string, readonly number[]>;
 }
 
 const subkey = (dataKey: Buffer, purpose: string) =>
@@ -32,6 +34,8 @@ export const deriveKeyMaterial = (
     content: subkey(raw, "content"),
     search: subkey(raw, "search"),
     lookup: subkey(raw, "lookup"),
+    hashes: new Map(),
+    words: new Map(),
     state: { live: true },
   };
   raw.fill(0);
@@ -41,6 +45,8 @@ export const deriveKeyMaterial = (
 
 export const wipeKeyMaterial = (material: KeyMaterial) => {
   material.state.live = false;
+  material.hashes.clear();
+  material.words.clear();
   for (const key of [material.content, material.search, material.lookup]) {
     Redacted.value(key).fill(0);
     Redacted.unsafeWipe(key);
