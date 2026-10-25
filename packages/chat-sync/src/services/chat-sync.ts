@@ -45,6 +45,8 @@ const ChatSyncHandlerLive = Layer.effect(
           Effect.asVoid(
             backfill.step(workspaceId, Option.fromNullable(conversationId))
           ),
+        ChatFetchReplies: ({ workspaceId, conversationId, rootId }) =>
+          ingest.fetchReplies(workspaceId, conversationId, rootId),
         ChatReconcile: ({ conversationId }) =>
           reconcile.reconcile(conversationId),
         ChatRefreshReads: ({ accountId, conversationIds }) =>

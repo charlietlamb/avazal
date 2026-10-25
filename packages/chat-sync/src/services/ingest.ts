@@ -23,6 +23,11 @@ export interface Received {
 }
 
 export interface ChatIngestShape {
+  readonly fetchReplies: (
+    workspaceId: ChatWorkspaceId,
+    conversationId: ExternalId,
+    rootId: ExternalId
+  ) => Effect.Effect<void, SyncError>;
   readonly process: (
     workspaceId: ChatWorkspaceId,
     provider: ChatProviderId,
@@ -184,12 +189,12 @@ export const ChatIngestLive = Layer.effect(
         case "FetchConversation":
           return fetchConversation(workspace, accounts, next.conversationId);
         case "FetchReplies":
-          return fetchReplies(
-            workspace,
-            accounts,
-            next.conversationId,
-            next.rootId
-          );
+          return jobs.enqueue({
+            _tag: "ChatFetchReplies",
+            workspaceId: workspace.id,
+            conversationId: next.conversationId,
+            rootId: next.rootId,
+          });
         case "ReconcileAll":
           return reconcileAll(workspace);
         case "RevokeMembers":
@@ -262,6 +267,28 @@ export const ChatIngestLive = Layer.effect(
         chatProvider.verify(request)
       );
 
-    return ChatIngest.of({ receive, process, verify });
+    const fetchRepliesJob = (
+      workspaceId: ChatWorkspaceId,
+      conversationId: ExternalId,
+      rootId: ExternalId
+    ) =>
+      Effect.gen(function* () {
+        const workspace = yield* store.workspace(workspaceId);
+        if (Option.isNone(workspace)) {
+          return;
+        }
+        const accounts = yield* store.activeAccounts(workspaceId);
+        yield* fetchReplies(workspace.value, accounts, conversationId, rootId);
+      }).pipe(
+        Effect.withSpan("ChatIngest.fetchReplies"),
+        Effect.annotateLogs({ workspaceId })
+      );
+
+    return ChatIngest.of({
+      fetchReplies: fetchRepliesJob,
+      receive,
+      process,
+      verify,
+    });
   })
 );
