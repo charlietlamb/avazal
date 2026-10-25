@@ -628,3 +628,32 @@ Audited 2026-10-25 against the desktop commit `24a7007` (branch `desktop` in the
 | `apps/server/package.json` | Chat: `db:seed:chat`. Desktop: `dev:desktop` | Clean |
 | `app-tab-bar.tsx`, `globals.css`, `vite.config.ts`, `mail/keymap.ts`, `use-mail-keymap.ts`, `mail-sidebar.tsx`, `settings-top-bar.tsx`, `auth-client.ts`, `get-session.ts`, `turbo.json` | Desktop only. Chat doesn't touch them | No conflict. Steps 1, 4, 7 and 8 edit them after the merge |
 | `packages/ui/src/styles/theme.css` | Chat only | None |
+
+### Step 10 realtime (2026-10-25)
+
+Latency root causes (live: Socket Mode message in the DB in about 2s, on screen 10–30s):
+
+1. The web proxy runs on Bun, which drops idle connections after 10s. The SSE ping was every 25s, so every chat and mail stream reconnected every ~13s and lost hints sent during the 3s retry gap. Fixed: `hint-stream.ts` pings every 5s and rechecks the session every 25s.
+2. The live checks ran through the `trycloudflare.com` quick tunnel, which buffers `text/event-stream` completely (a bare Bun SSE origin behind a fresh quick tunnel delivered 0 bytes in 8s; Cloudflare documents quick tunnels as not supporting SSE). Through the tunnel the UI only refreshed on window focus or stale refetches. Not fixable in the app: test realtime on `http://localhost:3015` (or a named tunnel); prod and the desktop proxy are unaffected.
+3. On `localhost` Chrome uses HTTP/1.1, six connections per origin, and every chat tab holds two EventSources (mail and chat). Three open tabs starve all fetches (measured 34s for one POST). Not changed: the stream stays open while hidden so desktop keeps notifications; merging `/v1/mail/events` and `/v1/chat/events` into one stream (decision 4) is the fix if this bites outside dev.
+4. Refresh churn: read cursor applies emitted `read.changed` even when nothing moved. Now only when the cursor moves.
+
+Measured after the fix (sandbox bot `chat.postMessage` to #parity, Chrome on localhost, tab visible): on screen in 459, 447 and 396 ms; `chat.update` edit on screen in 433 ms; `chat.delete` gone in 374 ms (each includes `bun` start-up of the post script). DB arrival 0.4–0.85 s by 100 ms polling. In-process test against slack-fake: hint 216 ms after the store commit (the 250 ms coalescing window), feed and page read 260 ms after ingest.
+
+Built: `packages/chat` `domain/realtime.ts` (`RealtimeNotice` on Postgres channel `chat_realtime`), `repositories/presence.ts` (merge from rows, notify, seen, watch, due-for-poll), `services/realtime.ts` (`ChatRealtime`: heartbeat, typing, per-subscriber audience), `services/chat-links.ts`; `ChatHints` listens on both channels; `PresenceSeen.state` optional so DND and huddle events keep the polled state, and every presence write fans out the merged presence. `packages/chat-sync` `poll-presence.ts` (`PresencePoll`), `read-refresh.ts` (`ReadRefresh`), reconcile refreshes read cursors for members that look unread. Routes: heartbeat returns `{workspaces: [{workspaceId, presences}]}`, typing 404s outside the conversation, `GET /v1/chat/conversations/:id/link`, `GET /v1/chat/workspaces/:id/link`, sidebar loads trigger read refresh. Web: `chat/realtime-model.ts` (pure, tested), `realtime-store.ts`, `realtime-api.ts`, `use-realtime.ts`, `provider-links.ts`, `typing-indicator.tsx`, `presence-dot.tsx`; SSE `presence` and `typing` events; DM header, profile pane presence; link-out labels and notes open the provider.
+
+Tests: `apps/server/tests/chat-realtime.integration.test.ts` (latency against slack-fake, typing fan-out scoping incl. another org and non-members, heartbeat presence merge across two Avazal users of one org, provider poll at most once a minute against slack-fake, read made in the provider cleared on reconcile), `chat-events-stream.test.ts` (typing and presence lines), `mail-event-stream.test.ts` (5s keepalive), `apps/web/src/chat/realtime-model.test.ts` (typing expiry, labels, presence looks, notes).
+
+Live: "Maya is typing…" showed above the #design composer in Chrome from a second Avazal user's session (driven by API calls; a second browser session was not available) and cleared after the signals stopped; Charlie typing in Chrome reached Maya's stream as one `typing` event. Maya's heartbeat put a filled green dot and "Active" on Charlie's DM header. Jim Bob's DM polled real `users.getPresence` within a second of opening and shows the hollow grey dot and "Away". Setting "In a meeting" from the account menu updated the menu without reload, then cleared. "Change in Slack ↗" opened `app.slack.com/client/T0CB9435L4X/C0CBU6N0XKK`.
+
+| Spec | Built | Why |
+|---|---|---|
+| Heartbeat from focused clients | Every 30s while the tab is visible, at once on mount and 300ms after the watched set changes | `hasFocus` was false whenever another window or tab had focus, so active users read as away |
+| Heartbeat for every workspace | The open workspace only | One connection at a time in the UI |
+| `Read` SSE line for other tabs | Not added | `read.changed` feed events already sync tabs and devices |
+| Poll every 60s per workspace, half the T3 budget | Heartbeats enqueue `ChatPollPresence` when a watched person is due; a shared 20s slot per workspace (`chat_rate_budgets`, bucket `presence-poll`) and 8 people per slot (24/min); `users.getPresence` keeps its own per-method bucket; own job group `chat:<ws>:presence` | A rate-limited poll must not block ingest's FIFO group |
+| `presence.changed` feed rows | No longer written | Presence travels on `chat_realtime`; one feed row per poll per person was churn |
+| Presence dots in sidebar rows | DM header and profile pane only | Sidebar rows were being edited by the step 12 build |
+| Typing clears when the typist sends | Expires 6s after the last signal | No stop signal in the contract |
+
+Dev data left in `avazal_chat`: user `maya@avazal.test` in the test org with a sandbox account (U0MAYA) in #design, #general and the Maya DM, for repeating the two-user check.

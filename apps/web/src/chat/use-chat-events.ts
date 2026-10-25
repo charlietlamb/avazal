@@ -84,26 +84,14 @@ export function useChatEvents(workspaceId: ChatWorkspaceId | null) {
       source = null;
     };
 
-    const followVisibility = () => {
-      if (document.visibilityState === "hidden") {
-        close();
-        return;
-      }
-      if (source === null && timer === undefined) {
-        open();
-      }
-    };
-
     const refreshReads = () =>
       queryClient
         .invalidateQueries({ queryKey: sidebarQuery(workspaceId).queryKey })
         .catch(() => undefined);
 
-    followVisibility();
-    document.addEventListener("visibilitychange", followVisibility);
+    open();
     window.addEventListener("focus", refreshReads);
     return () => {
-      document.removeEventListener("visibilitychange", followVisibility);
       window.removeEventListener("focus", refreshReads);
       close();
     };
