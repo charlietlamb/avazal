@@ -1,4 +1,9 @@
-import { atWallTime, wallClock } from "@/components/chat/status/zoned-time";
+import {
+  addDays,
+  localDateTime,
+  weekday,
+  zonedInstant,
+} from "@avazal/schema/zoned-time";
 
 const MINUTE_MS = 60_000;
 const END_OF_DAY = { hour: 23, minute: 59 } as const;
@@ -56,13 +61,16 @@ export const statusExpiresAt = (
   if (minutes !== undefined) {
     return new Date(now.getTime() + minutes * MINUTE_MS);
   }
+  const today = localDateTime(now, timeZone);
   switch (clearAfter) {
     case "today":
-      return atWallTime(now, timeZone, END_OF_DAY);
+      return zonedInstant({ ...today, ...END_OF_DAY }, timeZone);
     case "week": {
-      const { weekday } = wallClock(now, timeZone);
-      const toSunday = (WEEK_DAYS + SUNDAY - weekday) % WEEK_DAYS;
-      return atWallTime(now, timeZone, { ...END_OF_DAY, addDays: toSunday });
+      const toSunday = (WEEK_DAYS + SUNDAY - weekday(today)) % WEEK_DAYS;
+      return zonedInstant(
+        { ...addDays(today, toSunday), ...END_OF_DAY },
+        timeZone
+      );
     }
     default:
       return null;

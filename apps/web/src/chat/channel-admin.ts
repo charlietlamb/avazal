@@ -1,6 +1,7 @@
 import type { ChatOrg, Conversation, Member } from "@avazal/schema/chat";
 import type { ConversationDetail } from "@avazal/schema/chat-api";
 import { ChannelName } from "@avazal/schema/chat-channels-api";
+import { formatIn } from "@avazal/ui/lib/format-date";
 import { Schema } from "effect";
 
 export const CHANNEL_NAME_MAX = 80;
@@ -44,17 +45,13 @@ export const postingLines = (
   return ["Everyone can post and reply in threads"];
 };
 
-const CREATED_DATE = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-});
-
 export const createdLine = (
   detail: Pick<ConversationDetail, "createdAt" | "createdBy"> | null
 ) => {
   const by = detail?.createdBy?.name ?? null;
-  const at = detail?.createdAt ? CREATED_DATE.format(detail.createdAt) : null;
+  const at = detail?.createdAt
+    ? formatIn(detail.createdAt, "d MMMM yyyy")
+    : null;
   if (by !== null && at !== null) {
     return `${by} on ${at}`;
   }

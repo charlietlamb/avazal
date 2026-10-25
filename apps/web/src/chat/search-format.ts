@@ -1,14 +1,13 @@
 import type { ProviderSearchState } from "@avazal/schema/chat-search-api";
-import { chatClock, chatDay, chatDayKey, sidebarTime } from "@/chat/chat-time";
+import { dayOffset } from "@avazal/ui/lib/format-date";
+import { chatClock, chatDay, sidebarTime } from "@/chat/chat-time";
 
 const DAY_MS = 86_400_000;
 const WEEK_DAYS = 6;
 
 export const searchTime = (at: Date, now: Date, timeZone?: string) => {
-  const today = chatDayKey(now, timeZone);
-  const yesterday = chatDayKey(new Date(now.getTime() - DAY_MS), timeZone);
-  const day = chatDayKey(at, timeZone);
-  if (day === today || day === yesterday) {
+  const offset = dayOffset(at, now, timeZone);
+  if (offset === 0 || offset === -1) {
     return `${chatDay(at, now, timeZone)} ${chatClock(at, timeZone)}`;
   }
   return now.getTime() - at.getTime() < WEEK_DAYS * DAY_MS

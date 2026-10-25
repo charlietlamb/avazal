@@ -1,3 +1,4 @@
+import { browserTimeZone } from "@avazal/schema/zoned-time";
 import {
   DropdownMenuItem,
   DropdownMenuSeparator,
@@ -15,7 +16,6 @@ import {
   dndUntil,
 } from "@/components/chat/status/dnd-durations";
 import { untilLabel } from "@/components/chat/status/status-time";
-import { localTimeZone } from "@/components/chat/status/zoned-time";
 import {
   FLOATING_MENU,
   MENU_CARET,
@@ -36,7 +36,7 @@ export function PauseMenu({
   readonly paused: Date | null;
 }) {
   const { capabilities, now } = useChatDirectory();
-  const zone = localTimeZone();
+  const zone = browserTimeZone();
   const provider = capabilities?.linkOut?.label ?? null;
   if (paused !== null) {
     return (

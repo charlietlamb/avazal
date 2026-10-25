@@ -1,3 +1,4 @@
+import { browserTimeZone } from "@avazal/schema/zoned-time";
 import { chatClock } from "@/chat/chat-time";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import {
@@ -6,7 +7,6 @@ import {
   statusExpiresAt,
 } from "@/components/chat/status/status-presets";
 import { untilLabel } from "@/components/chat/status/status-time";
-import { localTimeZone } from "@/components/chat/status/zoned-time";
 
 const capitalised = (text: string) =>
   `${text.slice(0, 1).toUpperCase()}${text.slice(1)}`;
@@ -19,7 +19,7 @@ export function ClearAfterLabel({
   readonly current: Date | null;
 }) {
   const { now } = useChatDirectory();
-  const zone = localTimeZone();
+  const zone = browserTimeZone();
   if (clearAfter === null) {
     return (
       <span>

@@ -22,6 +22,22 @@ describe("searchTime", () => {
       "30 Sep"
     );
   });
+
+  test("yesterday is the calendar day before, after the clocks go forward", () => {
+    const afterChange = new Date("2026-03-29T23:30:00Z");
+    expect([
+      searchTime(
+        new Date("2026-03-29T12:00:00Z"),
+        afterChange,
+        "Europe/London"
+      ),
+      searchTime(
+        new Date("2026-03-28T12:00:00Z"),
+        afterChange,
+        "Europe/London"
+      ),
+    ]).toEqual(["Yesterday 13:00", "Sat 12:00"]);
+  });
 });
 
 describe("resultsLabel", () => {
