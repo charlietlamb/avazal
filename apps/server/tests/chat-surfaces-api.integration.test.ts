@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
-import { chatMessage } from "@avazal/db/schema";
+import { chatEvent, chatMessage } from "@avazal/db/schema";
 import type { RichText } from "@avazal/schema/chat-rich-text";
 import { SlackFake } from "@avazal/slack-fake";
 import { it } from "@avazal/testing/effect-test";
@@ -175,6 +175,15 @@ it.live(ChatApiHarness, 180_000)("chat surfaces api", (it) => {
           { id: first.ts, pinned: false },
           { id: second.ts, pinned: true },
         ]);
+        const eventCount = Effect.promise(() =>
+          db.$count(chatEvent, eq(chatEvent.conversationId, conversationId))
+        );
+        const before = yield* eventCount;
+        const again = yield* call(
+          `/v1/chat/conversations/${conversationId}/pins`,
+          json("GET")
+        );
+        expect([again.status, (yield* eventCount) - before]).toEqual([200, 0]);
       }).pipe(Effect.scoped)
   );
 

@@ -145,6 +145,28 @@ const providerLink = (
         ...(huddle === undefined ? {} : { huddle }),
       });
 
+const newlyPinned = (
+  stored: MessageList,
+  changes: readonly ChatChange[]
+): readonly ChatChange[] => {
+  const knownMessages = new Set(stored.messages.map((message) => message.id));
+  const knownFiles = new Set(
+    stored.messages.flatMap((message) => message.files.map((file) => file.id))
+  );
+  return changes.filter((change) => {
+    switch (change._tag) {
+      case "MessageUpserted":
+        return !knownMessages.has(change.message.id);
+      case "ReactionsReplaced":
+        return !knownMessages.has(change.messageId);
+      case "FileUpserted":
+        return !knownFiles.has(change.file.id);
+      default:
+        return true;
+    }
+  });
+};
+
 const listMemberIds = (items: readonly ListItem[]) =>
   items.flatMap((item) =>
     Object.values(item.cells).flatMap((cell) =>
@@ -201,7 +223,7 @@ export const ChatSurfacesLive = Layer.effect(
         );
         const before = yield* reads.pinned(writer.viewer, conversationId);
         yield* apply(writer, [
-          ...page.changes,
+          ...newlyPinned(before, page.changes),
           ...unpinned(writer, before, page.changes),
         ]);
         return yield* reads.pinned(writer.viewer, conversationId);
