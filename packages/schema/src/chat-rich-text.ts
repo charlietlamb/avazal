@@ -76,6 +76,7 @@ export const ListStyle = Schema.Literal("bullet", "ordered");
 export const ListBlock = Schema.TaggedStruct("List", {
   style: ListStyle,
   indent: Schema.NonNegativeInt,
+  offset: Schema.optional(Schema.NonNegativeInt),
   items: Schema.Array(Schema.Array(Inline)),
 });
 

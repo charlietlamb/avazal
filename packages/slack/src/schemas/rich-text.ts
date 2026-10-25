@@ -68,6 +68,7 @@ export const SlackRichTextElement = Schema.Union(
     type: Schema.Literal("rich_text_list"),
     style: Schema.Literal("bullet", "ordered"),
     indent: Schema.optional(Schema.Number),
+    offset: Schema.optional(Schema.Number),
     elements: Schema.Array(SlackRichTextSection),
   }),
   Schema.Struct({ type: Schema.Literal("rich_text_quote"), elements }),

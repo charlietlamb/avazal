@@ -15,15 +15,18 @@ const knownElement = (
   switch (value.type) {
     case "rich_text_section":
       return [{ _tag: "Section", inlines: inlines(value.elements) }];
-    case "rich_text_list":
+    case "rich_text_list": {
+      const offset = Math.max(0, Math.trunc(value.offset ?? 0));
       return [
         {
           _tag: "List",
           style: value.style,
           indent: Math.max(0, Math.trunc(value.indent ?? 0)),
+          ...(offset === 0 ? {} : { offset }),
           items: value.elements.map((item) => inlines(item.elements)),
         },
       ];
+    }
     case "rich_text_quote":
       return [{ _tag: "Quote", inlines: inlines(value.elements) }];
     case "rich_text_preformatted":

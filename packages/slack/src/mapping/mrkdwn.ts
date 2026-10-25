@@ -8,6 +8,85 @@ const QUOTE = /^(?:>|&gt;) ?/;
 const EDGE_NEWLINES = /^\n+|\n+$/g;
 const FENCE_EDGE = /^\n|\n$/g;
 const ANGLE = /(<[^<>]+>)/;
+const LIST_ITEM = /^([ \t]*)(?:([•◦▪-])|(\d{1,3})[.)]) +(\S.*)$/;
+const NESTED_BULLETS: Readonly<Record<string, number>> = { "◦": 1, "▪": 2 };
+const INDENT_SPACES = 4;
+
+interface ListLine {
+  readonly indent: number;
+  readonly number: number | null;
+  readonly text: string;
+}
+
+const indentOf = (lead: string, bullet: string | undefined) => {
+  const tabs = lead.split("\t").length - 1;
+  const spaces = lead.replaceAll("\t", "").length;
+  const level = tabs + Math.floor(spaces / INDENT_SPACES);
+  return Math.max(level, NESTED_BULLETS[bullet ?? ""] ?? 0);
+};
+
+const listLine = (line: string): ListLine | null => {
+  const match = LIST_ITEM.exec(line);
+  if (match === null) {
+    return null;
+  }
+  const [, lead = "", bullet, digits, text = ""] = match;
+  return {
+    indent: indentOf(lead, bullet),
+    number: digits === undefined ? null : Number(digits),
+    text,
+  };
+};
+
+const sameList = (block: RichTextBlock | undefined, item: ListLine) =>
+  block?._tag === "List" &&
+  block.indent === item.indent &&
+  (block.style === "ordered") === (item.number !== null);
+
+const listBlocks = (items: readonly ListLine[]): readonly RichTextBlock[] =>
+  items.reduce<RichTextBlock[]>((blocks, item) => {
+    const last = blocks.at(-1);
+    const inlines = mrkdwnInlines(item.text);
+    if (last?._tag === "List" && sameList(last, item)) {
+      blocks[blocks.length - 1] = { ...last, items: [...last.items, inlines] };
+      return blocks;
+    }
+    const offset = item.number === null ? 0 : Math.max(0, item.number - 1);
+    blocks.push({
+      _tag: "List",
+      style: item.number === null ? "bullet" : "ordered",
+      indent: item.indent,
+      items: [inlines],
+      ...(offset === 0 ? {} : { offset }),
+    });
+    return blocks;
+  }, []);
+
+const textBlocks = (lines: readonly string[]): readonly RichTextBlock[] => {
+  const joined = lines.join("\n").replace(EDGE_NEWLINES, "");
+  return joined === ""
+    ? []
+    : [{ _tag: "Section", inlines: mrkdwnInlines(joined) }];
+};
+
+const plainBlocks = (lines: readonly string[]): readonly RichTextBlock[] => {
+  const blocks: RichTextBlock[] = [];
+  let text: string[] = [];
+  let list: ListLine[] = [];
+  for (const line of lines) {
+    const item = listLine(line);
+    if (item === null) {
+      blocks.push(...listBlocks(list));
+      list = [];
+      text.push(line);
+    } else {
+      blocks.push(...textBlocks(text));
+      text = [];
+      list.push(item);
+    }
+  }
+  return [...blocks, ...listBlocks(list), ...textBlocks(text)];
+};
 
 interface LineGroup {
   readonly lines: readonly string[];
@@ -29,14 +108,13 @@ const groupLines = (source: string): readonly LineGroup[] =>
 
 const lineBlocks = (source: string): readonly RichTextBlock[] =>
   groupLines(source).flatMap((group): readonly RichTextBlock[] => {
-    const joined = group.lines.join("\n").replace(EDGE_NEWLINES, "");
-    if (joined === "") {
-      return [];
+    if (!group.quote) {
+      return plainBlocks(group.lines);
     }
-    const inlines = mrkdwnInlines(joined);
-    return group.quote
-      ? [{ _tag: "Quote", inlines }]
-      : [{ _tag: "Section", inlines }];
+    const joined = group.lines.join("\n").replace(EDGE_NEWLINES, "");
+    return joined === ""
+      ? []
+      : [{ _tag: "Quote", inlines: mrkdwnInlines(joined) }];
   });
 
 const fencePart = (part: string): CodeInline | null => {

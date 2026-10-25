@@ -46,6 +46,9 @@ function Block({ block }: { readonly block: RichTextBlock }) {
             INDENT[Math.min(block.indent, INDENT.length - 1)],
             block.style === "ordered" ? "list-decimal" : "list-disc"
           )}
+          start={
+            block.style === "ordered" ? (block.offset ?? 0) + 1 : undefined
+          }
         >
           {block.items.map((item, index) => (
             <li key={`item:${index}`}>

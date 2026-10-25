@@ -1,4 +1,5 @@
-import type { RichText } from "@avazal/schema/chat-rich-text";
+import type { Inline, RichText } from "@avazal/schema/chat-rich-text";
+import { mrkdwnToRichText } from "@avazal/slack/mrkdwn";
 import { fromRichTextBlocks } from "@avazal/slack/rich-text";
 import { Option, Schema } from "effect";
 import type {
@@ -7,7 +8,6 @@ import type {
   AppField,
 } from "@/chat/app-content/app-content";
 import { shortcodeText } from "@/chat/emoji";
-import { mrkdwnInlines, mrkdwnToRichText } from "@/chat/mrkdwn";
 
 const MAX_BUTTONS = 5;
 const FIELD_LABEL = /^\*([^*\n]+)\*\n([\s\S]*)$/;
@@ -64,6 +64,11 @@ const decodeType = Schema.decodeUnknownOption(Element);
 const decodeButton = Schema.decodeUnknownOption(Button);
 const decodeText = Schema.decodeUnknownOption(TextObject);
 
+const mrkdwnInlines = (source: string): readonly Inline[] =>
+  mrkdwnToRichText(source).blocks.flatMap((block) =>
+    block._tag === "List" ? block.items.flat() : block.inlines
+  );
+
 const richText = (object: TextObject): RichText =>
   object.type === "mrkdwn"
     ? mrkdwnToRichText(object.text)
@@ -84,7 +89,7 @@ const field = (object: TextObject): AppField => {
   const [, label = "", value = ""] = match;
   return {
     label,
-    value: { blocks: [{ _tag: "Section", inlines: mrkdwnInlines(value) }] },
+    value: mrkdwnToRichText(value),
   };
 };
 

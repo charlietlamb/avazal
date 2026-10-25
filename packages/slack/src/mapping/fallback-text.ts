@@ -46,7 +46,7 @@ const blockText = (block: RichTextBlock): string => {
       return block.items
         .map(
           (item, index) =>
-            `${"    ".repeat(block.indent)}${block.style === "ordered" ? `${index + 1}.` : "•"} ${inlinesText(item)}`
+            `${"    ".repeat(block.indent)}${block.style === "ordered" ? `${index + 1 + (block.offset ?? 0)}.` : "•"} ${inlinesText(item)}`
         )
         .join("\n");
     case "Quote":

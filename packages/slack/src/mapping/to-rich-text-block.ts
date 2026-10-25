@@ -70,6 +70,7 @@ const toElement = (block: RichTextBlock): SlackRichTextElement => {
         type: "rich_text_list",
         style: block.style,
         indent: block.indent,
+        ...(block.offset === undefined ? {} : { offset: block.offset }),
         elements: block.items.map(section),
       };
     case "Quote":

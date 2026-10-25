@@ -1,6 +1,7 @@
 import type { Conversation } from "@avazal/schema/chat";
 import type { ConversationId } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
+import { mrkdwnToRichText } from "@avazal/slack/mrkdwn";
 import { Button } from "@avazal/ui/components/button";
 import {
   Dialog,
@@ -18,7 +19,6 @@ import {
   isChannel,
   type Members,
 } from "@/chat/chat-directory";
-import { mrkdwnToRichText } from "@/chat/mrkdwn";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import {

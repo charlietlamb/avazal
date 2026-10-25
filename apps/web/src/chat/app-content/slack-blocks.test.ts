@@ -134,6 +134,47 @@ describe("slackBlocks", () => {
     ]);
   });
 
+  test("parses mrkdwn lists, fences and dates in section text", () => {
+    expect(
+      slackBlocks([
+        {
+          type: "section",
+          text: {
+            type: "mrkdwn",
+            text: "Due <!date^1792922400^{date_short}|26 Oct>\n• one\n```bun test```",
+          },
+        },
+      ])
+    ).toEqual([
+      {
+        kind: "text",
+        text: {
+          blocks: [
+            {
+              _tag: "Section",
+              inlines: [
+                { _tag: "Text", text: "Due " },
+                {
+                  _tag: "Date",
+                  at: new Date(1_792_922_400_000),
+                  format: "{date_short}",
+                  fallback: "26 Oct",
+                },
+              ],
+            },
+            {
+              _tag: "List",
+              style: "bullet",
+              indent: 0,
+              items: [[{ _tag: "Text", text: "one" }]],
+            },
+            { _tag: "Code", inlines: [{ _tag: "Text", text: "bun test" }] },
+          ],
+        },
+      },
+    ]);
+  });
+
   test("returns nothing for a payload that is not a block list", () => {
     expect(slackBlocks({ blocks: "nope" })).toEqual([]);
   });
