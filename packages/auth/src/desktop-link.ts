@@ -50,9 +50,11 @@ const readTicket = (value: string | undefined) => {
 
 export const desktopLink = ({
   linkOrigins = {},
+  now,
   providerIds,
 }: {
   readonly linkOrigins?: Readonly<Record<string, string>>;
+  readonly now: () => number;
   readonly providerIds: readonly [string, ...string[]];
 }) =>
   ({
@@ -76,7 +78,7 @@ export const desktopLink = ({
               providerId,
               cookie: ctx.request?.headers.get("cookie") ?? "",
             } satisfies z.infer<typeof LinkTicket>),
-            expiresAt: new Date(Date.now() + TICKET_SECONDS * 1000),
+            expiresAt: new Date(now() + TICKET_SECONDS * 1000),
           });
           return ctx.json({ ticket });
         }

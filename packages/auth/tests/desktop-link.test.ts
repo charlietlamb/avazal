@@ -41,7 +41,7 @@ beforeAll(async () => {
     emailAndPassword: { enabled: true },
     plugins: [
       genericOAuth({ config: providers.map(oauthProvider) }),
-      desktopLink({ providerIds: [...providers] }),
+      desktopLink({ now: () => Date.now(), providerIds: [...providers] }),
     ],
   });
   handler = auth.handler;
