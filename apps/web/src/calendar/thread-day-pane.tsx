@@ -20,8 +20,7 @@ import { DayStrip } from "@/calendar/day-strip";
 import { offerBlocks } from "@/calendar/offer-blocks";
 import { DraftTimesFooter } from "@/components/mail/draft-times-footer";
 
-const dayTitle = (day: LocalDate) =>
-  formatDay(day, { weekday: "long", day: "numeric" });
+const dayTitle = (day: LocalDate) => formatDay(day, "EEEE d");
 
 export function ThreadDayPane({
   initialDay,

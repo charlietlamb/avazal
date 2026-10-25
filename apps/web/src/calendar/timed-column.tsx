@@ -1,5 +1,6 @@
 import type { CalendarEventView } from "@avazal/schema/calendar-api";
 import type { LocalDate } from "@avazal/schema/zoned-time";
+import { clock24 } from "@avazal/ui/lib/format-date";
 import { cn } from "@avazal/ui/lib/utils";
 import { DAY_HEIGHT, timedBlocks } from "@/calendar/calendar-layout";
 import { HourGrid } from "@/calendar/hour-grid";
@@ -7,13 +8,6 @@ import { NowLine } from "@/calendar/now-line";
 import type { OfferBlock } from "@/calendar/offer-blocks";
 
 const percent = (fraction: number) => `${fraction * 100}%`;
-
-const clockTime = (at: Date, timeZone: string) =>
-  new Intl.DateTimeFormat("en-GB", {
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone,
-  }).format(at);
 
 export function TimedColumn({
   day,
@@ -55,7 +49,7 @@ export function TimedColumn({
             <p className="truncate font-medium">{event.title}</p>
             {event.time._tag === "Timed" ? (
               <p className="truncate text-3xs text-ink-muted tabular-nums">
-                {clockTime(event.time.start, timeZone)}
+                {clock24(event.time.start, timeZone)}
               </p>
             ) : null}
           </div>

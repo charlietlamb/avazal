@@ -1,16 +1,10 @@
 import type { CalendarEventView } from "@avazal/schema/calendar-api";
 import type { LocalDate } from "@avazal/schema/zoned-time";
+import { clock24 } from "@avazal/ui/lib/format-date";
 import { cn } from "@avazal/ui/lib/utils";
 import { formatDay } from "@/calendar/calendar-layout";
 
 const SHOWN = 3;
-
-const clockTime = (at: Date, timeZone: string) =>
-  new Intl.DateTimeFormat("en-GB", {
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone,
-  }).format(at);
 
 export function MonthCell({
   day,
@@ -43,9 +37,7 @@ export function MonthCell({
         )}
       >
         <span aria-hidden>{day.day}</span>
-        <span className="sr-only">
-          {formatDay(day, { weekday: "long", day: "numeric", month: "long" })}
-        </span>
+        <span className="sr-only">{formatDay(day, "EEEE d MMMM")}</span>
       </span>
       {events.slice(0, SHOWN).map((event) => (
         <span
@@ -60,7 +52,7 @@ export function MonthCell({
         >
           {event.time._tag === "Timed" ? (
             <span className="shrink-0 text-ink-faint tabular-nums">
-              {clockTime(event.time.start, timeZone)}
+              {clock24(event.time.start, timeZone)}
             </span>
           ) : null}
           <span className="truncate">{event.title}</span>
