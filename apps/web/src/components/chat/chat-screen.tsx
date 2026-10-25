@@ -69,6 +69,7 @@ const directoryOf = (
       data.activity.data?.members ?? []
     ),
     now,
+    orgs: data.sidebar.data?.orgs ?? [],
     ownAppId: connection?.workspace.ownAppId ?? null,
     withFiles,
     workspaceId: connection?.workspace.id ?? null,
