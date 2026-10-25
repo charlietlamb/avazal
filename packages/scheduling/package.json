@@ -32,14 +32,17 @@
     "@avazal/contacts": "workspace:*",
     "@avazal/db": "workspace:*",
     "@avazal/ids": "workspace:*",
+    "@avazal/mail": "workspace:*",
     "@avazal/schema": "workspace:*",
     "drizzle-orm": "catalog:",
     "effect": "catalog:"
   },
   "devDependencies": {
+    "@avazal/crypto": "workspace:*",
     "@avazal/gmail-fake": "workspace:*",
     "@avazal/testing": "workspace:*",
     "@types/bun": "catalog:",
+    "@types/node": "catalog:",
     "typescript": "catalog:"
   }
 }

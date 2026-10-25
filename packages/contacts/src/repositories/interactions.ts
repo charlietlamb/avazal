@@ -1,9 +1,11 @@
+import type { ScopeKeys } from "@avazal/crypto/scope-keys";
 import type { Database } from "@avazal/db/client";
 import {
   contactInteraction,
   mailAccount,
   mailMessage,
 } from "@avazal/db/schema";
+import { messageCells, messageRowId } from "@avazal/mail/sealed-rows";
 import { parseAddress, parseAddressList } from "@avazal/schema/recipient";
 import { and, asc, eq, gt, inArray, sql } from "drizzle-orm";
 import { Array as Arr } from "effect";
@@ -88,6 +90,7 @@ export const threadPage = async (
 
 export const threadMail = async (
   db: Db,
+  keys: ScopeKeys,
   accountId: string,
   threadIds: readonly string[]
 ): Promise<readonly StoredMail[]> => {
@@ -96,9 +99,10 @@ export const threadMail = async (
       id: mailMessage.id,
       threadId: mailMessage.threadId,
       at: mailMessage.internalDate,
-      from: mailMessage.fromAddress,
-      to: mailMessage.toAddress,
-      cc: mailMessage.ccAddress,
+      providerMessageId: mailMessage.providerMessageId,
+      fromAddress: mailMessage.fromAddress,
+      toAddress: mailMessage.toAddress,
+      ccAddress: mailMessage.ccAddress,
       headers: mailMessage.headers,
     })
     .from(mailMessage)
@@ -110,7 +114,24 @@ export const threadMail = async (
       )
     )
     .orderBy(asc(mailMessage.threadId), asc(mailMessage.internalDate));
-  return rows.map((row) => {
+  return rows.map((stored) => {
+    const opened = messageCells.openSome(
+      keys,
+      messageRowId({ accountId, providerMessageId: stored.providerMessageId }),
+      {
+        fromAddress: stored.fromAddress,
+        toAddress: stored.toAddress,
+        ccAddress: stored.ccAddress,
+        headers: stored.headers,
+      }
+    );
+    const row = {
+      ...stored,
+      from: opened.fromAddress,
+      to: opened.toAddress,
+      cc: opened.ccAddress,
+      headers: opened.headers,
+    };
     const parties = [
       parseAddress(row.from),
       ...parseAddressList(`${row.to},${row.cc}`),

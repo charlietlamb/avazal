@@ -1,15 +1,19 @@
 import { Database } from "@avazal/db/client";
 import { composeDraft, mailAccount, mailOutbox } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/gmail-fake";
+import { outboxCells } from "@avazal/mail/sealed-rows";
 import { count, eq } from "drizzle-orm";
 import { Chunk, Clock, Effect, Fiber, Option, TestClock } from "effect";
+import { mailKeys } from "./sealed-mail";
 import { wait } from "./worker-harness";
 
 export const outboxRow = (id: string) =>
-  Effect.flatMap(Database, (db) =>
-    Effect.promise(async () => {
-      const [row] = await db
+  Effect.gen(function* () {
+    const db = yield* Database;
+    const [row] = yield* Effect.promise(() =>
+      db
         .select({
+          accountId: mailOutbox.accountId,
           status: mailOutbox.status,
           attempts: mailOutbox.attempts,
           lastError: mailOutbox.lastError,
@@ -23,10 +27,17 @@ export const outboxRow = (id: string) =>
           updatedAt: mailOutbox.updatedAt,
         })
         .from(mailOutbox)
-        .where(eq(mailOutbox.id, id));
-      return row;
-    })
-  );
+        .where(eq(mailOutbox.id, id))
+    );
+    if (row === undefined) {
+      return;
+    }
+    const keys = yield* mailKeys(row.accountId);
+    return {
+      ...row,
+      ...outboxCells.openSome(keys, id, { lastError: row.lastError }),
+    };
+  });
 
 export const outboxRowCount = (accountId: string) =>
   Effect.flatMap(Database, (db) =>

@@ -1,7 +1,8 @@
 import { expect } from "bun:test";
 import { Inbox } from "@avazal/ai/inbox";
 import { ReplySender } from "@avazal/ai/send-reply";
-import { makeSecretBox, SecretBox } from "@avazal/auth/secret-box";
+import { Keyring } from "@avazal/crypto/keyring";
+import { mailScope } from "@avazal/crypto/scope";
 import { Database } from "@avazal/db/client";
 import {
   googleSyncState,
@@ -13,16 +14,16 @@ import { toMailMessageId } from "@avazal/mail/events";
 import { MailJobs } from "@avazal/mail/mail-jobs";
 import { MailSync } from "@avazal/mail/mail-sync";
 import { NotifyMailbox } from "@avazal/mail/notify-mailbox";
+import { bodyCells } from "@avazal/mail/sealed-rows";
 import type { Session } from "@avazal/schema/mail";
 import { it } from "@avazal/testing/effect-test";
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import {
   Cause,
   Duration,
   Effect,
   Layer,
   Logger,
-  Redacted,
   TestClock,
   TestContext,
 } from "effect";
@@ -79,10 +80,6 @@ const devSignIn = Effect.gen(function* () {
   });
 }).pipe(Effect.scoped);
 
-const ROTATED_SECRET = Redacted.make("a-secret-from-before-the-key-rotated");
-
-const rotatedBox = makeSecretBox(ROTATED_SECRET);
-
 interface LoggedFailure {
   readonly cause: string;
   readonly message: string;
@@ -131,9 +128,25 @@ const openFirstThread = <E, R>(afterSignIn: Effect.Effect<void, E, R>) =>
 
 const resealBodies = Effect.gen(function* () {
   const db = yield* Database;
-  const sealed = yield* rotatedBox.seal("sealed before the key rotated");
+  const foreign = yield* (yield* Keyring).forScope(
+    mailScope("macc_another_mailbox")
+  );
+  const bodies = yield* Effect.promise(() =>
+    db.select({ messageId: mailMessageBody.messageId }).from(mailMessageBody)
+  );
   yield* Effect.promise(() =>
-    db.update(mailMessageBody).set({ sealedText: sealed })
+    Promise.all(
+      bodies.map(({ messageId }) =>
+        db
+          .update(mailMessageBody)
+          .set(
+            bodyCells.sealSome(foreign, messageId, {
+              sealedText: "sealed under another mailbox key",
+            })
+          )
+          .where(eq(mailMessageBody.messageId, messageId))
+      )
+    )
   );
 });
 
@@ -243,10 +256,11 @@ it.live(harness(true), 60_000)("sandbox jobs", (it) => {
   );
 
   it.effect(
-    "a test org sealed under a rotated secret is reseeded on sign-in",
+    "a test org sealed under keys the keyring cannot open is reseeded on sign-in",
     () =>
       Effect.gen(function* () {
-        yield* seedTestOrg.pipe(Effect.provideService(SecretBox, rotatedBox));
+        yield* seedTestOrg;
+        yield* resealBodies;
 
         const opened = yield* openFirstThread(Effect.void);
 
@@ -260,7 +274,7 @@ it.live(harness(true), 60_000)("sandbox jobs", (it) => {
         expect(opened.logged).toEqual([
           {
             message:
-              "test org was sealed under another BETTER_AUTH_SECRET, reseeding",
+              "test org was sealed under keys this KMS cannot open, reseeding",
             cause: "",
           },
           { message: "delivery failures recorded", cause: "" },
@@ -283,7 +297,7 @@ it.live(harness(true), 60_000)("sandbox jobs", (it) => {
       expect(
         opened.logged.find(({ message }) => message === "http request failed")
           ?.cause
-      ).toContain("SecretBoxError");
+      ).toContain("OpenError");
     })
   );
 

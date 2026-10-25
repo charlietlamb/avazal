@@ -19,7 +19,6 @@ import { ReadyMessagesLive } from "@avazal/ai/ready-messages";
 import { ReplySenderLive } from "@avazal/ai/send-reply";
 import { SendUndoLive } from "@avazal/ai/send-undo";
 import { SmartLabelsLive } from "@avazal/ai/smart-labels";
-import { SecretBoxLive } from "@avazal/auth/secret-box";
 import { ContactBookLive } from "@avazal/contacts/contact-book";
 import { ContactJobsLive } from "@avazal/contacts/contact-jobs";
 import { ContactProjectionLive } from "@avazal/contacts/contact-projection";
@@ -84,7 +83,6 @@ export const AiLive = Layer.mergeAll(
       JevLive,
       AiQueueLive,
       ContactJobsLive,
-      SecretBoxLive,
       SchedulingLive
     )
   )

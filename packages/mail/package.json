@@ -50,7 +50,9 @@
     "./send-as": "./src/services/send-as.ts",
     "./send-as-domain": "./src/domain/send-as.ts",
     "./mailbox-reconnects": "./src/services/mailbox-reconnects.ts",
-    "./thread-bodies": "./src/services/thread-bodies.ts"
+    "./thread-bodies": "./src/services/thread-bodies.ts",
+    "./mail-keys": "./src/repositories/mail-keys.ts",
+    "./sealed-rows": "./src/repositories/sealed-rows.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",
@@ -59,8 +61,8 @@
   },
   "dependencies": {
     "@aws-sdk/client-s3": "catalog:",
-    "@aws-sdk/s3-request-presigner": "catalog:",
     "@avazal/auth": "workspace:*",
+    "@avazal/crypto": "workspace:*",
     "@avazal/db": "workspace:*",
     "@avazal/google-sync": "workspace:*",
     "@avazal/ids": "workspace:*",

@@ -3,7 +3,7 @@ import { Client } from "pg";
 import { openTab, sendButton } from "../support";
 
 const MB = 1024 * 1024;
-const BUCKET_PUT = /\/org\/[^/]+\/att_[0-9a-z]+\?/;
+const UPLOAD_PUT = /\/v1\/mail\/attachments\/att_[0-9a-z]+\/content$/;
 const PERCENT = /^\d+%$/;
 const DECK_SIZE = 3 * MB;
 
@@ -50,7 +50,7 @@ test("attaches with progress, removes, blocks an oversized file, and sends the a
   page,
 }) => {
   const subject = `Board pack ${Date.now()}`;
-  await page.route(BUCKET_PUT, async (route) => {
+  await page.route(UPLOAD_PUT, async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 1500));
     await route.continue();
   });

@@ -6,6 +6,8 @@ import type {
   IngestRequest,
 } from "@avazal/chat/chat-provider";
 import type { InvalidSignature } from "@avazal/chat/errors";
+import { Keyring } from "@avazal/crypto/keyring";
+import { chatScope } from "@avazal/crypto/scope";
 import type { Transient } from "@avazal/google-sync/errors";
 import {
   type ChatProviderId,
@@ -14,6 +16,7 @@ import {
 } from "@avazal/schema/chat-ids";
 import { Context, Effect, Layer, Option } from "effect";
 import { ChatJobs } from "./chat-jobs";
+import { openIngestPayload, sealIngestPayload } from "./ingest-payload";
 import { ProviderAccess, type SyncError } from "./provider-access";
 import { type SyncAccount, SyncStore, type SyncWorkspace } from "./sync-store";
 
@@ -27,6 +30,11 @@ export interface ChatIngestShape {
     workspaceId: ChatWorkspaceId,
     provider: ChatProviderId,
     payload: unknown
+  ) => Effect.Effect<void, SyncError>;
+  readonly processSealed: (
+    workspaceId: ChatWorkspaceId,
+    provider: ChatProviderId,
+    sealedPayload: string
   ) => Effect.Effect<void, SyncError>;
   readonly receive: (
     provider: ChatProviderId,
@@ -53,6 +61,9 @@ export const ChatIngestLive = Layer.effect(
     const access = yield* ProviderAccess;
     const jobs = yield* ChatJobs;
     const deletion = yield* ChatDeletion;
+    const keyring = yield* Keyring;
+    const workspaceKeys = (workspaceId: ChatWorkspaceId) =>
+      keyring.forScope(chatScope(workspaceId)).pipe(Effect.orDie);
 
     const receive = (
       provider: ChatProviderId,
@@ -85,12 +96,18 @@ export const ChatIngestLive = Layer.effect(
         yield* Effect.forEach(
           workspaceIds,
           (workspaceId) =>
-            jobs.enqueue({
-              _tag: "ChatIngest",
-              workspaceId,
-              provider,
-              payload: request.rawBody,
-            }),
+            Effect.flatMap(workspaceKeys(workspaceId), (keys) =>
+              jobs.enqueue({
+                _tag: "ChatIngest",
+                workspaceId,
+                provider,
+                sealedPayload: sealIngestPayload(
+                  keys,
+                  workspaceId,
+                  request.rawBody
+                ),
+              })
+            ),
           { discard: true }
         );
         return { challenge: Option.none(), enqueued: workspaceIds.length };
@@ -262,6 +279,19 @@ export const ChatIngestLive = Layer.effect(
         chatProvider.verify(request)
       );
 
-    return ChatIngest.of({ receive, process, verify });
+    const processSealed = (
+      workspaceId: ChatWorkspaceId,
+      provider: ChatProviderId,
+      sealedPayload: string
+    ) =>
+      Effect.flatMap(workspaceKeys(workspaceId), (keys) =>
+        process(
+          workspaceId,
+          provider,
+          openIngestPayload(keys, workspaceId, sealedPayload)
+        )
+      );
+
+    return ChatIngest.of({ receive, process, processSealed, verify });
   })
 );

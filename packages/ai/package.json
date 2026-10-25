@@ -45,6 +45,7 @@
   "dependencies": {
     "@avazal/auth": "workspace:*",
     "@avazal/billing": "workspace:*",
+    "@avazal/crypto": "workspace:*",
     "@avazal/db": "workspace:*",
     "@avazal/google-sync": "workspace:*",
     "@avazal/ids": "workspace:*",

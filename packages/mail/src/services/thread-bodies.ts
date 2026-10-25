@@ -1,4 +1,3 @@
-import { SecretBox } from "@avazal/auth/secret-box";
 import type { Session } from "@avazal/schema/mail";
 import { Array as Arr, Context, Effect, Layer } from "effect";
 import type { MailAccountId } from "../domain/account";
@@ -23,7 +22,6 @@ export const ThreadBodiesLive = Layer.effect(
   Effect.gen(function* () {
     const store = yield* MailStore;
     const context = Context.make(MailStore, store).pipe(
-      Context.add(SecretBox, yield* SecretBox),
       Context.add(MailProvider, yield* MailProvider),
       Context.add(DeliveryReports, yield* DeliveryReports)
     );

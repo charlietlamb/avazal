@@ -1,3 +1,4 @@
+import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
 import { calendarEvent } from "@avazal/db/schema";
 import { TestDatabase } from "@avazal/testing/test-database";
@@ -70,7 +71,10 @@ const program = Effect.gen(function* () {
 await Effect.runPromise(
   program.pipe(
     Effect.provide(
-      ContactProjectionLive.pipe(Layer.provideMerge(TestDatabase))
+      ContactProjectionLive.pipe(
+        Layer.provideMerge(CryptoMemoryKmsLive),
+        Layer.provideMerge(TestDatabase)
+      )
     ),
     Effect.scoped
   )

@@ -76,9 +76,11 @@ const sentWithoutSettling = (outboxId: OutboxId) =>
   Effect.gen(function* () {
     const repository = yield* OutboxRepository;
     const now = new Date(yield* Clock.currentTimeMillis);
-    yield* repository.claim(outboxId, now, now);
+    const claimed = Option.getOrThrow(
+      yield* repository.claim(outboxId, now, now)
+    );
     return yield* repository.finish(
-      { id: outboxId, claimedAt: now },
+      { id: outboxId, accountId: claimed.accountId, claimedAt: now },
       { providerMessageId: "gm-crashed", providerThreadId: "gm-thread" },
       now
     );

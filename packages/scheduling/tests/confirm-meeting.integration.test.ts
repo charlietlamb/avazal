@@ -16,6 +16,7 @@ import {
 } from "../src/services/confirm-meeting";
 import { Holds, HoldsLive } from "../src/services/holds";
 import { ProposalsLive } from "../src/services/proposals";
+import { CryptoOnLiveClock } from "./crypto-layer";
 import { HOLD_SUBJECT, seedCalendarDraft } from "./hold-seed";
 
 const NOW = Date.parse("2026-04-15T12:00:00Z");
@@ -39,6 +40,7 @@ const Harness = ConfirmMeetingLive.pipe(
   Layer.provideMerge(Layer.mergeAll(HoldsLive, ProposalsLive)),
   Layer.provideMerge(AvailabilityLive),
   Layer.provideMerge(PreferencesLive.pipe(Layer.provide(NoCalendarTimeZone))),
+  Layer.provideMerge(CryptoOnLiveClock),
   Layer.provideMerge(CalendarHarness)
 );
 

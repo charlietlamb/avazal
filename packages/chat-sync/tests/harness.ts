@@ -73,6 +73,8 @@ export const harness = (listed: boolean) =>
 
 export const takeJobs = Ref.getAndSet(jobLog, []);
 
+export const queuedJobs = Ref.get(jobLog);
+
 export const drainJobs = (limit = 200) =>
   Effect.gen(function* () {
     const sync = yield* ChatSync;

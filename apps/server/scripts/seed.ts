@@ -2,8 +2,7 @@ import { AiStoreLive } from "@avazal/ai/ai-store";
 import { ComposeStoreLive } from "@avazal/ai/compose-store";
 import { DraftStoreLive } from "@avazal/ai/draft-store";
 import { LabelStoreLive } from "@avazal/ai/label-store";
-import { AuthConfigLive } from "@avazal/auth/config";
-import { SecretBoxLive } from "@avazal/auth/secret-box";
+import { CryptoLive } from "@avazal/crypto/layers";
 import { DatabaseLive } from "@avazal/db/client";
 import { DatabaseConfigLive } from "@avazal/db/config";
 import { DeliveryFailuresLive } from "@avazal/deliverability/delivery-failures";
@@ -34,10 +33,10 @@ const SeedLive = Layer.mergeAll(
   AiStoreLive,
   ComposeStoreLive,
   LabelStoreLive,
-  DraftStoreLive,
-  SecretBoxLive.pipe(Layer.provide(AuthConfigLive))
+  DraftStoreLive
 ).pipe(
   Layer.provideMerge(MailStoreLive),
+  Layer.provideMerge(CryptoLive),
   Layer.provideMerge(DatabaseLive.pipe(Layer.provide(DatabaseConfigLive)))
 );
 

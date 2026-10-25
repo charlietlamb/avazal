@@ -1,12 +1,8 @@
 import { expect } from "bun:test";
 import { generateKeyPairSync } from "node:crypto";
+import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
-import {
-  googleSyncState,
-  mailAccount,
-  mailEvent,
-  mailRecipientSuppression,
-} from "@avazal/db/schema";
+import { googleSyncState, mailAccount, mailEvent } from "@avazal/db/schema";
 import { toMailAccountId } from "@avazal/mail/account";
 import { MailAccountsLive } from "@avazal/mail/mail-accounts";
 import { MailStoreLive } from "@avazal/mail/mail-store";
@@ -18,7 +14,10 @@ import { eq } from "drizzle-orm";
 import { Effect, Either, Layer } from "effect";
 import { TestDnsResolver } from "../src/ports/dns-resolver";
 import { DeliveryFailuresLive } from "../src/repositories/delivery-failures";
-import { RecipientSuppressionsLive } from "../src/repositories/recipient-suppressions";
+import {
+  RecipientSuppressions,
+  RecipientSuppressionsLive,
+} from "../src/repositories/recipient-suppressions";
 import { SendingDomainsLive } from "../src/repositories/sending-domains";
 import { RampConfig } from "../src/services/ramp-config";
 import { RampHistoriesLive } from "../src/services/ramp-histories";
@@ -64,6 +63,7 @@ const Live = SendingHealthLive.pipe(
       )
     )
   ),
+  Layer.provideMerge(CryptoMemoryKmsLive),
   Layer.provideMerge(TestDatabase)
 );
 
@@ -100,19 +100,18 @@ const seedSuppression = (
   createdAt: Date
 ) =>
   Effect.gen(function* () {
-    const db = yield* Database;
-    yield* Effect.promise(() =>
-      db.insert(mailRecipientSuppression).values({
-        accountId,
+    yield* (yield* RecipientSuppressions).suppress([
+      {
+        accountId: toMailAccountId(accountId),
         organizationId,
         address,
         reason: "hard_bounce",
         sourceReportMessageId: null,
         expiresAt: null,
         createdAt,
-      })
-    );
-  });
+      },
+    ]);
+  }).pipe(Effect.provide(RecipientSuppressionsLive));
 
 const healthEvents = (accountId: string) =>
   Effect.gen(function* () {

@@ -25,6 +25,8 @@ export const readOwnedDraft = async (
       organizationId: mailDraft.organizationId,
       proposedSlots: mailDraft.proposedSlots,
       acceptance: mailDraft.acceptance,
+      accountId: mailThread.accountId,
+      providerThreadId: mailThread.providerThreadId,
       subject: mailThread.subject,
     })
     .from(mailDraft)
@@ -35,9 +37,11 @@ export const readOwnedDraft = async (
   return draft;
 };
 
-export type OwnedDraft = NonNullable<
-  Awaited<ReturnType<typeof readOwnedDraft>>
->;
+type StoredDraft = NonNullable<Awaited<ReturnType<typeof readOwnedDraft>>>;
+
+export interface OwnedDraft extends Omit<StoredDraft, "subject"> {
+  readonly subject: string;
+}
 
 export const readPrimaryCalendarId = async (db: Db, accountId: string) => {
   const [primary] = await db

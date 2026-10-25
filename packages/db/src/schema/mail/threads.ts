@@ -1,4 +1,5 @@
 import { index, pgTable, text, unique, uniqueIndex } from "drizzle-orm/pg-core";
+import { sealed } from "../crypto/columns";
 import { mailAccount } from "./accounts";
 import { instant, organizationId, sameTenant } from "./columns";
 
@@ -9,8 +10,8 @@ export const mailThread = pgTable(
     organizationId: organizationId(),
     accountId: text("account_id").notNull(),
     providerThreadId: text("provider_thread_id").notNull(),
-    subject: text("subject").notNull(),
-    snippet: text("snippet").notNull(),
+    subject: sealed("subject").notNull(),
+    snippet: sealed("snippet").notNull(),
     lastMessageAt: instant("last_message_at").notNull(),
     archivedAt: instant("archived_at"),
   },

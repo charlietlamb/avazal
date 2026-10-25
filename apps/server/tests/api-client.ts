@@ -42,7 +42,12 @@ export const apiClient = (session: {
   Effect.map(
     makeFetch,
     (fetch) =>
-      (path: string, init: RequestInit = {}) =>
+      (
+        path: string,
+        init: Omit<RequestInit, "headers"> & {
+          readonly headers?: Readonly<Record<string, string>>;
+        } = {}
+      ) =>
         Effect.promise(async () => {
           const response = await fetch(
             new Request(`${API}${path}`, {
@@ -50,6 +55,7 @@ export const apiClient = (session: {
               headers: {
                 cookie: session.jar.header(),
                 "content-type": "application/json",
+                ...init.headers,
               },
             })
           );

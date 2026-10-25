@@ -25,7 +25,6 @@ import { AuthConfig } from "@avazal/auth/config";
 import { OrganizationBrand } from "@avazal/auth/organization-brand";
 import { OrganizationSeeder } from "@avazal/auth/organization-seeder";
 import { OrganizationSettingsLive } from "@avazal/auth/organization-settings";
-import { SecretBoxLive } from "@avazal/auth/secret-box";
 import { BillingOff } from "@avazal/billing/billing";
 import { CalendarSync } from "@avazal/calendar/calendar-sync";
 import { CalendarConfig } from "@avazal/calendar/google-calendar";
@@ -188,9 +187,9 @@ const Infrastructure = Layer.mergeAll(
   TestDnsResolver({ mx: { [ANY_HOST]: ["mx.fake.test"] } }),
   TestAttachmentStore,
   ContactJobsLive.pipe(Layer.provide(TestJobQueue)),
-  ContactProjectionLive,
-  CryptoMemoryKmsLive
+  ContactProjectionLive
 ).pipe(
+  Layer.provideMerge(CryptoMemoryKmsLive),
   Layer.provideMerge(
     Layer.mergeAll(TestDatabase, GmailFakeLive, SlackFakeLive, BillingOff)
   )
@@ -267,7 +266,6 @@ const aiServices = (
         SendAsLive,
         draftModel.layer,
         TestAiQueue,
-        SecretBoxLive,
         SchedulingLive,
         PeopleSyncLive.pipe(Layer.provide(GooglePeopleLive)),
         jevLayer

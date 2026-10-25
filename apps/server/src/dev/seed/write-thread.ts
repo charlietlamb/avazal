@@ -1,6 +1,5 @@
 import { AiStore } from "@avazal/ai/ai-store";
 import { DraftStore } from "@avazal/ai/draft-store";
-import { SecretBox } from "@avazal/auth/secret-box";
 import { makeBrandedId, makeId } from "@avazal/ids";
 import { DeliveryReports } from "@avazal/mail/delivery-reports";
 import { MailMessageId } from "@avazal/mail/events";
@@ -233,7 +232,6 @@ const classify = (
 export const writeThread = (mailbox: SeedMailbox, thread: SeedThread) =>
   Effect.gen(function* () {
     const store = yield* MailStore;
-    const box = yield* SecretBox;
     const threadId = yield* makeId("mthr");
     const providerThreadId = yield* makeId("sandbox_thr");
     const written = yield* Effect.forEach(thread.messages, (message) =>
@@ -267,16 +265,13 @@ export const writeThread = (mailbox: SeedMailbox, thread: SeedThread) =>
       written.map(({ messageId }) => ({ threadId, messageId })),
       mailbox.now
     );
-    const bodies = yield* Effect.forEach(written, ({ messageId, body }) =>
-      Effect.all({
-        messageId: Effect.succeed(messageId),
-        deliveryReport: Effect.succeed(body.deliveryReport !== undefined),
-        attachments: Effect.succeed(body.attachments),
-        sealedText: box.seal(body.text),
-        sealedHtml:
-          body.html === null ? Effect.succeed(null) : box.seal(body.html),
-      })
-    );
+    const bodies = written.map(({ messageId, body }) => ({
+      messageId,
+      deliveryReport: body.deliveryReport !== undefined,
+      attachments: body.attachments,
+      text: body.text,
+      html: body.html,
+    }));
     yield* store.storeBodies(mailbox.account, bodies, mailbox.now);
     yield* (yield* DeliveryReports).record(
       mailbox.account,
@@ -303,4 +298,4 @@ export const writeThread = (mailbox: SeedMailbox, thread: SeedThread) =>
       yield* writeDraft(mailbox, threadId, inbound, thread.draft);
     }
     return threadId;
-  }).pipe(Effect.annotateLogs({ subject: thread.subject }));
+  }).pipe(Effect.withSpan("DevSeed.writeThread"));

@@ -2,6 +2,7 @@ import { Database } from "@avazal/db/client";
 import { makeBrandedId } from "@avazal/ids";
 import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
 import { type MailMessageId, toMailMessageId } from "@avazal/mail/events";
+import { mailKeyring } from "@avazal/mail/mail-keys";
 import type { Session } from "@avazal/schema/mail";
 import {
   type SmartLabel,
@@ -80,6 +81,7 @@ export const LabelStoreLive = Layer.effect(
   LabelStore,
   Effect.gen(function* () {
     const db = yield* Database;
+    const keyring = yield* mailKeyring;
     const query = <A>(name: string, run: () => Promise<A>) =>
       Effect.promise(run).pipe(Effect.withSpan(`LabelStore.${name}`));
 
@@ -135,14 +137,18 @@ export const LabelStoreLive = Layer.effect(
           senderLabelOverrides(db, accountId, senderEmail)
         ).pipe(Effect.annotateLogs({ accountId })),
       writeSenderLabel: (write) =>
-        query("writeSenderLabel", () => writeSenderLabel(db, write)).pipe(
+        Effect.flatMap(keyring.account(write.accountId), (keys) =>
+          query("writeSenderLabel", () => writeSenderLabel(db, keys, write))
+        ).pipe(
           Effect.annotateLogs({
             accountId: write.accountId,
             labelId: write.labelId,
           })
         ),
       clearSenderLabel: (clear) =>
-        query("clearSenderLabel", () => clearSenderLabel(db, clear)).pipe(
+        Effect.flatMap(keyring.account(clear.accountId), (keys) =>
+          query("clearSenderLabel", () => clearSenderLabel(db, keys, clear))
+        ).pipe(
           Effect.map((ids) => ids.map((id) => toMailMessageId(id))),
           Effect.annotateLogs({
             accountId: clear.accountId,

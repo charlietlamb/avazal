@@ -631,7 +631,7 @@ it.live(ServicesHarness, 90_000)("Compose through the outbox", (it) => {
         const now = new Date(yield* Clock.currentTimeMillis);
         yield* repository.claim(outboxId, now, now);
         yield* repository.finish(
-          { id: outboxId, claimedAt: now },
+          { id: outboxId, accountId: sender.accountId, claimedAt: now },
           { providerMessageId: "gm-crashed", providerThreadId: "gm-thread" },
           now
         );

@@ -1,5 +1,7 @@
+import type { Keyring } from "@avazal/crypto/keyring";
 import { Database } from "@avazal/db/client";
 import { makeBrandedId } from "@avazal/ids";
+import { type MailKeyring, mailKeyring } from "@avazal/mail/mail-keys";
 import { ContactId } from "@avazal/schema/contacts";
 import { Context, DateTime, Effect, Layer, Option, Stream } from "effect";
 import {
@@ -59,37 +61,48 @@ const BACKFILL_THREADS = 500;
 
 const recordThreads = (
   db: Db,
+  keyring: MailKeyring,
   accountId: string,
   owner: Owner,
   threadIds: readonly string[]
 ) =>
-  Effect.promise(async () => {
-    const mail =
-      threadIds.length === 0 ? [] : await threadMail(db, accountId, threadIds);
-    const byId = new Map(mail.map((message) => [message.id, message]));
-    const observed = [
-      ...Map.groupBy(mail, (message) => message.threadId).values(),
-    ].flatMap((thread) =>
-      threadInteractions(thread, owner.addresses).map((interaction) => {
-        const source = byId.get(interaction.sourceId);
-        return {
-          interaction,
-          bulk: interaction._tag === "EmailReceived" && (source?.bulk ?? false),
-          displayName: source?.names.get(interaction.address) ?? null,
-        };
-      })
-    );
-    await insertInteractions(db, owner, observed);
-    return {
-      addresses: new Set(observed.map((entry) => entry.interaction.address)),
-      messages: mail.length,
-    };
-  });
+  Effect.flatMap(keyring.account(accountId), (keys) =>
+    Effect.promise(async () => {
+      const mail =
+        threadIds.length === 0
+          ? []
+          : await threadMail(db, keys, accountId, threadIds);
+      const byId = new Map(mail.map((message) => [message.id, message]));
+      const observed = [
+        ...Map.groupBy(mail, (message) => message.threadId).values(),
+      ].flatMap((thread) =>
+        threadInteractions(thread, owner.addresses).map((interaction) => {
+          const source = byId.get(interaction.sourceId);
+          return {
+            interaction,
+            bulk:
+              interaction._tag === "EmailReceived" && (source?.bulk ?? false),
+            displayName: source?.names.get(interaction.address) ?? null,
+          };
+        })
+      );
+      await insertInteractions(db, owner, observed);
+      return {
+        addresses: new Set(observed.map((entry) => entry.interaction.address)),
+        messages: mail.length,
+      };
+    })
+  );
 
-export const ContactProjectionLive = Layer.effect(
+export const ContactProjectionLive: Layer.Layer<
+  ContactProjection,
+  never,
+  Database | Keyring
+> = Layer.effect(
   ContactProjection,
   Effect.gen(function* () {
     const db = yield* Database;
+    const keyring = yield* mailKeyring;
 
     const recompute = (contactIds: readonly string[]) =>
       Effect.gen(function* () {
@@ -200,7 +213,7 @@ export const ContactProjectionLive = Layer.effect(
         )
       ).pipe(
         Stream.mapEffect((threadIds) =>
-          recordThreads(db, accountId, owner, threadIds)
+          recordThreads(db, keyring, accountId, owner, threadIds)
         ),
         Stream.runFold(
           { addresses: new Set<string>(), messages: 0 },
@@ -238,6 +251,7 @@ export const ContactProjectionLive = Layer.effect(
             );
             const recorded = yield* recordThreads(
               db,
+              keyring,
               accountId,
               owner,
               threadIds

@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
-import { index, integer, jsonb, pgTable, text } from "drizzle-orm/pg-core";
+import { index, integer, pgTable, text } from "drizzle-orm/pg-core";
 import { user } from "../auth/users";
+import { sealed } from "../crypto/columns";
 import { mailAccount } from "./accounts";
 import { instant, organizationId, sameTenant } from "./columns";
 
@@ -15,13 +16,13 @@ export const mailOutbox = pgTable(
     accountId: text("account_id").notNull(),
     source: text("source").notNull(),
     sourceId: text("source_id").notNull(),
-    message: jsonb("message").notNull(),
+    message: sealed("message").notNull(),
     messageId: text("message_id").notNull().unique(),
     status: text("status").notNull(),
     sendAt: instant("send_at").notNull(),
     attempts: integer("attempts").notNull().default(0),
     claimedAt: instant("claimed_at"),
-    lastError: jsonb("last_error"),
+    lastError: sealed("last_error"),
     providerMessageId: text("provider_message_id"),
     providerThreadId: text("provider_thread_id"),
     settledAt: instant("settled_at"),

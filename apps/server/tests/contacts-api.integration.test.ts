@@ -13,6 +13,7 @@ import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";
 import { ApiHarness, apiClient } from "./api-client";
+import { sealedThreads } from "./sealed-mail";
 import { signUpWithSession } from "./worker-harness";
 
 const NOW = new Date("2026-10-21T12:00:00.000Z");
@@ -75,9 +76,18 @@ const seedContacts = (owner: Owner, seeds: readonly Seed[]) =>
   );
 
 const seedHistory = (owner: Owner, slug: string, address: string) =>
-  Effect.flatMap(Database, (db) =>
-    Effect.promise(async () => {
-      const accountId = `macc_${slug}`;
+  Effect.gen(function* () {
+    const db = yield* Database;
+    const accountId = `macc_${slug}`;
+    const threads = yield* sealedThreads(
+      accountId,
+      ["Contract", "Kickoff"].map((subject, index) => ({
+        providerThreadId: `t${index}`,
+        subject,
+        snippet: "",
+      }))
+    );
+    yield* Effect.promise(async () => {
       await db.insert(mailAccount).values({
         id: accountId,
         organizationId: owner.organizationId,
@@ -89,13 +99,13 @@ const seedHistory = (owner: Owner, slug: string, address: string) =>
         updatedAt: NOW,
       });
       await db.insert(mailThread).values(
-        ["Contract", "Kickoff"].map((subject, index) => ({
+        threads.map((thread, index) => ({
           id: `mthr_${slug}_${index}`,
           organizationId: owner.organizationId,
           accountId,
-          providerThreadId: `t${index}`,
-          subject,
-          snippet: "",
+          providerThreadId: thread.providerThreadId,
+          subject: thread.subject,
+          snippet: thread.snippet,
           lastMessageAt: hoursAgo(index + 1),
         }))
       );
@@ -122,8 +132,8 @@ const seedHistory = (owner: Owner, slug: string, address: string) =>
           at: hoursAgo(48),
         },
       ]);
-    }).pipe(Effect.scoped)
-  );
+    });
+  });
 
 const seedUpcoming = (
   owner: Owner,

@@ -1,5 +1,3 @@
-import { SecretBox } from "@avazal/auth/secret-box";
-import { Effect } from "effect";
 import { EARLIER_MESSAGES } from "../domain/state";
 import { toMessageFacts } from "../domain/stored-facts";
 import type { LoadedFacts } from "../repositories/ai-store";
@@ -18,23 +16,15 @@ export const readFacts = (
   loaded: LoadedFacts,
   ownerAliases: readonly string[]
 ) =>
-  Effect.gen(function* () {
-    const box = yield* SecretBox;
-    const pairs = yield* Effect.forEach(
+  toMessageFacts({
+    message: loaded.message,
+    owner: loaded.owner,
+    ownerAliases,
+    contactThreads: loaded.contactThreads,
+    thread: loaded.thread,
+    texts: new Map(
       relevantMessages(loaded).flatMap((message) =>
-        message.sealedText === null
-          ? []
-          : [{ id: message.id, sealed: message.sealedText }]
-      ),
-      ({ id, sealed }) =>
-        Effect.map(box.open(sealed), (text) => [id, text] as const)
-    );
-    return toMessageFacts({
-      message: loaded.message,
-      owner: loaded.owner,
-      ownerAliases,
-      contactThreads: loaded.contactThreads,
-      thread: loaded.thread,
-      texts: new Map(pairs),
-    });
+        message.text === null ? [] : [[message.id, message.text] as const]
+      )
+    ),
   });

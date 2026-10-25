@@ -7,8 +7,9 @@ import { MailStore } from "@avazal/mail/mail-store";
 import { MailSync } from "@avazal/mail/mail-sync";
 import { NotifyMailbox } from "@avazal/mail/notify-mailbox";
 import { it } from "@avazal/testing/effect-test";
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { Effect, Either } from "effect";
+import { withOpenedSubjects } from "./sealed-mail";
 import {
   accountState,
   connect,
@@ -72,6 +73,8 @@ const storedMessages = (accountId: MailAccountId) =>
     Effect.promise(() =>
       db
         .select({
+          accountId: mailMessage.accountId,
+          providerMessageId: mailMessage.providerMessageId,
           subject: mailMessage.subject,
           threadId: mailMessage.threadId,
           labels: mailMessage.providerLabels,
@@ -79,22 +82,12 @@ const storedMessages = (accountId: MailAccountId) =>
         .from(mailMessage)
         .where(eq(mailMessage.accountId, accountId))
     )
-  );
+  ).pipe(Effect.flatMap(withOpenedSubjects));
 
 const localLabels = (accountId: MailAccountId, subject: string) =>
-  Effect.flatMap(Database, (db) =>
-    Effect.promise(async () => {
-      const [row] = await db
-        .select({ labels: mailMessage.providerLabels })
-        .from(mailMessage)
-        .where(
-          and(
-            eq(mailMessage.accountId, accountId),
-            eq(mailMessage.subject, subject)
-          )
-        );
-      return row?.labels;
-    })
+  Effect.map(
+    storedMessages(accountId),
+    (rows) => rows.find((row) => row.subject === subject)?.labels
   );
 
 it.live(WorkerHarness, 60_000)("MailSync.pushChanges", (it) => {

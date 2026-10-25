@@ -10,6 +10,7 @@ import {
 } from "../src/preferences";
 import { Availability, AvailabilityLive } from "../src/services/availability";
 import { Holds, HoldsLive } from "../src/services/holds";
+import { CryptoOnLiveClock } from "./crypto-layer";
 import { seedCalendarDraft } from "./hold-seed";
 
 const NOW = Date.parse("2026-04-15T12:00:00Z");
@@ -43,6 +44,7 @@ const CrashAfterInsert = Layer.effect(
 const HoldsHarness = Layer.merge(HoldsLive, AvailabilityLive).pipe(
   Layer.provide(CrashAfterInsert),
   Layer.provideMerge(PreferencesLive.pipe(Layer.provide(NoCalendarTimeZone))),
+  Layer.provideMerge(CryptoOnLiveClock),
   Layer.provideMerge(CalendarHarness)
 );
 

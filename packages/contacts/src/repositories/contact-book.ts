@@ -7,6 +7,8 @@ import {
   mailThread,
 } from "@avazal/db/schema";
 import { MAIL_EVENTS_CHANNEL } from "@avazal/mail/event-log";
+import type { AccountKeys } from "@avazal/mail/mail-keys";
+import { threadCells, threadRowId } from "@avazal/mail/sealed-rows";
 import type {
   ContactDetail,
   ContactId,
@@ -76,6 +78,8 @@ const recentThreads = (db: Db, owner: Session, emails: readonly string[]) =>
   db
     .selectDistinct({
       id: mailThread.id,
+      accountId: mailThread.accountId,
+      providerThreadId: mailThread.providerThreadId,
       subject: mailThread.subject,
       lastMessageAt: mailThread.lastMessageAt,
     })
@@ -121,12 +125,36 @@ const recentMeetings = async (
     .map(({ at, title }) => ({ at, title }));
 };
 
+type StoredThread = Awaited<ReturnType<typeof recentThreads>>[number];
+
+export interface StoredContactDetail extends Omit<ContactDetail, "threads"> {
+  readonly threads: readonly StoredThread[];
+}
+
+export const openContactDetail = (
+  keys: AccountKeys,
+  stored: StoredContactDetail
+): ContactDetail => ({
+  ...stored,
+  threads: stored.threads.map((thread) => ({
+    id: thread.id,
+    lastMessageAt: thread.lastMessageAt,
+    subject: threadCells.openSome(
+      keys.of(thread.accountId),
+      threadRowId(thread),
+      {
+        subject: thread.subject,
+      }
+    ).subject,
+  })),
+});
+
 export const contactDetail = async (
   db: Db,
   owner: Session,
   contactId: string,
   now: Date
-): Promise<ContactDetail | undefined> => {
+): Promise<StoredContactDetail | undefined> => {
   const [row] = await db
     .select({
       ...summaryColumns,

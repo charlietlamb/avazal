@@ -1,4 +1,5 @@
 import { expect } from "bun:test";
+import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
 import {
   calendarCalendar,
@@ -26,8 +27,9 @@ import {
 } from "./seed";
 
 const Harness = ContactProjectionLive.pipe(
-  Layer.provideMerge(TestDatabase),
-  Layer.provideMerge(TestContext.TestContext)
+  Layer.provideMerge(TestContext.TestContext),
+  Layer.provideMerge(CryptoMemoryKmsLive),
+  Layer.provideMerge(TestDatabase)
 );
 
 const meetingFacts = (userId: string) =>

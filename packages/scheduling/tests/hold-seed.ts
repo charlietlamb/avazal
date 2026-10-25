@@ -1,4 +1,6 @@
 import { connectAccount } from "@avazal/calendar/calendar-harness";
+import { Keyring } from "@avazal/crypto/keyring";
+import { mailScope } from "@avazal/crypto/scope";
 import { Database } from "@avazal/db/client";
 import {
   calendarCalendar,
@@ -8,6 +10,12 @@ import {
   mailThread,
 } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/gmail-fake";
+import {
+  messageRowId,
+  sealMessage,
+  threadCells,
+  threadRowId,
+} from "@avazal/mail/sealed-rows";
 import { CalendarDate } from "@avazal/schema/calendar";
 import { scopesFor } from "@avazal/schema/deliverability";
 import type { ProposedSlot } from "@avazal/schema/mail-ai";
@@ -32,8 +40,10 @@ export const seedHoldDraft = ({
   readonly slug: string;
   readonly toAddress: string;
 }) =>
-  Effect.flatMap(Database, (db) =>
-    Effect.promise(async () => {
+  Effect.gen(function* () {
+    const db = yield* Database;
+    const keys = yield* (yield* Keyring).forScope(mailScope(accountId));
+    return yield* Effect.promise(async () => {
       const [account] = await db
         .select({ organizationId: mailAccount.organizationId })
         .from(mailAccount)
@@ -47,8 +57,11 @@ export const seedHoldDraft = ({
         organizationId,
         accountId,
         providerThreadId: slug,
-        subject: HOLD_SUBJECT,
-        snippet: "",
+        ...threadCells.seal(
+          keys,
+          threadRowId({ accountId, providerThreadId: slug }),
+          { subject: HOLD_SUBJECT, snippet: "" }
+        ),
         lastMessageAt: at,
       });
       await db.insert(mailMessage).values({
@@ -57,10 +70,18 @@ export const seedHoldDraft = ({
         accountId,
         threadId,
         providerMessageId: slug,
-        fromAddress: "maya@fund.example",
-        toAddress,
-        subject: HOLD_SUBJECT,
-        snippet: "",
+        ...sealMessage(
+          keys,
+          messageRowId({ accountId, providerMessageId: slug }),
+          {
+            fromAddress: "maya@fund.example",
+            toAddress,
+            ccAddress: "",
+            headers: {},
+            subject: HOLD_SUBJECT,
+            snippet: "",
+          }
+        ),
         internalDate: at,
         syncedAt: at,
       });
@@ -95,8 +116,8 @@ export const seedHoldDraft = ({
         updatedAt: at,
       });
       return draftId;
-    })
-  );
+    });
+  });
 
 export const seedCalendarDraft = (
   slug: string,

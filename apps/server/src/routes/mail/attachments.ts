@@ -6,7 +6,11 @@ import {
   attachmentKey,
 } from "@avazal/schema/attachment";
 import { CurrentSession } from "@avazal/schema/mail";
-import { HttpApiError, HttpServerResponse } from "@effect/platform";
+import {
+  HttpApiError,
+  HttpServerRequest,
+  HttpServerResponse,
+} from "@effect/platform";
 import { Effect, Option } from "effect";
 import { attachmentsTooLarge, foreignAttachment } from "./attachment-errors";
 import {
@@ -32,6 +36,30 @@ export const uploadAttachment = ({
   }).pipe(
     Effect.catchTag("AttachmentsOverLimit", attachmentsTooLarge),
     Effect.withSpan("AttachmentsApi.upload")
+  );
+
+const OCTET_STREAM = "application/octet-stream";
+
+export const uploadAttachmentContent = ({
+  path,
+}: {
+  readonly path: { readonly attachmentId: AttachmentId };
+}) =>
+  Effect.gen(function* () {
+    const request = yield* HttpServerRequest.HttpServerRequest;
+    const body = yield* request.arrayBuffer.pipe(Effect.orDie);
+    yield* (yield* AttachmentStore).upload(
+      yield* CurrentSession,
+      path.attachmentId,
+      {
+        bytes: new Uint8Array(body),
+        contentType: request.headers["content-type"] ?? OCTET_STREAM,
+      }
+    );
+  }).pipe(
+    Effect.catchTag("AttachmentsOverLimit", attachmentsTooLarge),
+    Effect.withSpan("AttachmentsApi.content"),
+    Effect.annotateLogs({ attachmentId: path.attachmentId })
   );
 
 export const removeAttachment = ({

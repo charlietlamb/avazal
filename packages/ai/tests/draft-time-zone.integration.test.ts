@@ -1,5 +1,6 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
+import { mailKeyring } from "@avazal/mail/mail-keys";
 import { ReadyMessagesNoop } from "@avazal/mail/ready-messages";
 import { Preferences } from "@avazal/scheduling/preferences";
 import { TimeZone } from "@avazal/schema/scheduling";
@@ -17,9 +18,11 @@ it.live(pipelineHarness(ReadyMessagesNoop), 60_000)("draft time zone", (it) => {
         const { session, threadId } = yield* seedKnownThread("time-zone");
         const db = yield* Database;
         const preferences = yield* Preferences;
-        const zone = Effect.promise(() =>
-          draftContext(db, { userId: session.userId, threadId })
-        ).pipe(
+        const keyring = yield* mailKeyring;
+        const zone = draftContext(db, keyring, {
+          userId: session.userId,
+          threadId,
+        }).pipe(
           Effect.flatMap((context) =>
             preferences.timeZone(
               session.userId,

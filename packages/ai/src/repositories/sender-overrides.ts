@@ -1,10 +1,11 @@
+import { lookupMatch } from "@avazal/crypto/blind-sql";
+import type { ScopeKeys } from "@avazal/crypto/scope-keys";
 import type { Database } from "@avazal/db/client";
-import { mailAccount, senderOverride } from "@avazal/db/schema";
+import { mailAccount, mailMessage, senderOverride } from "@avazal/db/schema";
 import type { Session } from "@avazal/schema/mail";
 import type { SenderOverride } from "@avazal/schema/mail-ai";
 import { and, eq, sql } from "drizzle-orm";
 import { isInbound } from "./provider-labels";
-import { senderEmailSql } from "./thread-facts";
 
 type Db = typeof Database.Service;
 
@@ -81,6 +82,7 @@ const OPEN_THREAD_LIMIT = 200;
 
 export const latestInboundFromSender = (
   db: Db,
+  keys: ScopeKeys,
   accountId: string,
   senderEmail: string
 ) =>
@@ -89,12 +91,14 @@ export const latestInboundFromSender = (
       sql`
       SELECT latest.id FROM mail_threads t
       JOIN LATERAL (
-        SELECT m.id, m.from_address FROM mail_messages m
-        WHERE m.thread_id = t.id AND ${isInbound(sql.raw("m.provider_labels"))}
-        ORDER BY m.internal_date DESC LIMIT 1
+        SELECT ${mailMessage.id} AS id,
+          ${lookupMatch(keys, mailMessage.fromLookup, senderEmail)} AS from_sender
+        FROM ${mailMessage}
+        WHERE ${mailMessage.threadId} = t.id AND ${isInbound(mailMessage.providerLabels)}
+        ORDER BY ${mailMessage.internalDate} DESC LIMIT 1
       ) latest ON true
       WHERE t.account_id = ${accountId}
-        AND ${senderEmailSql(sql`latest.from_address`)} = ${senderEmail}
+        AND latest.from_sender
         AND EXISTS (
           SELECT 1 FROM mail_messages i
           WHERE i.thread_id = t.id AND 'INBOX' = ANY(i.provider_labels)

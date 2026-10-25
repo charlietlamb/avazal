@@ -54,7 +54,10 @@ export const MailEvent = Schema.Union(
   }),
   Schema.TaggedStruct("outbox.updated", {
     accountId: MailAccountId,
-    ...OutboxUpdate.fields,
+    outboxId: OutboxUpdate.fields.outboxId,
+    status: OutboxUpdate.fields.status,
+    sendAt: OutboxUpdate.fields.sendAt,
+    attempts: OutboxUpdate.fields.attempts,
   })
 );
 export type MailEvent = typeof MailEvent.Type;

@@ -1,4 +1,3 @@
-import { SecretBox, type SecretBoxError } from "@avazal/auth/secret-box";
 import { Billing } from "@avazal/billing/billing";
 import { makeBrandedId } from "@avazal/ids";
 import { latestInbound, replyRecipients } from "@avazal/mail/reply";
@@ -34,9 +33,7 @@ import { classifySlotReply } from "./slot-acceptances";
 export type DraftResult = "ready" | "failed" | "skipped" | "unchanged";
 
 export interface DraftReplyShape {
-  readonly run: (
-    job: DraftJob
-  ) => Effect.Effect<DraftResult, DraftModelFailed | SecretBoxError>;
+  readonly run: (job: DraftJob) => Effect.Effect<DraftResult, DraftModelFailed>;
 }
 
 export class DraftReply extends Context.Tag("@avazal/ai/DraftReply")<
@@ -55,36 +52,26 @@ export const DraftReplyLive = Layer.effect(
   DraftReply,
   Effect.gen(function* () {
     const store = yield* DraftStore;
-    const box = yield* SecretBox;
     const sendAs = yield* SendAs;
     const billing = yield* Billing;
     const preferences = yield* Preferences;
     const proposals = yield* Proposals;
     const model = Layer.succeed(DraftModel, yield* DraftModel);
 
-    const openText = (sealed: string | null, fallback: string) =>
-      sealed === null ? Effect.succeed(fallback) : box.open(sealed);
-
-    const openThread = (context: DraftContext) =>
-      Effect.forEach(context.messages, (message) =>
-        Effect.map(openText(message.sealedText, message.snippet), (text) => ({
-          at: message.internalDate,
-          from: displayName(parseAddress(message.fromAddress)),
-          fromOwner: message.fromOwner,
-          text,
-        }))
-      );
+    const promptThread = (context: DraftContext) =>
+      context.messages.map((message) => ({
+        at: message.internalDate,
+        from: displayName(parseAddress(message.fromAddress)),
+        fromOwner: message.fromOwner,
+        text: message.text ?? message.snippet,
+      }));
 
     const promptParts = (context: DraftContext, signature: string | null) =>
       Effect.gen(function* () {
-        const thread = yield* openThread(context);
-        const replies = yield* Effect.forEach(
-          yield* store.ownerReplies(context.accountId, context.threadId),
-          (reply) =>
-            Effect.map(box.open(reply.sealedText), (text) => ({
-              ...reply,
-              text,
-            }))
+        const thread = promptThread(context);
+        const replies = yield* store.ownerReplies(
+          context.accountId,
+          context.threadId
         );
         const sender = latestInbound(context.messages);
         const examples = pickExamples(
@@ -123,7 +110,7 @@ export const DraftReplyLive = Layer.effect(
         const now = yield* DateTime.nowAsDate;
         const acceptance = yield* classifySlotReply({
           offered,
-          thread: yield* openThread(context),
+          thread: promptThread(context),
           timeZone,
           today: now,
         }).pipe(Effect.provide(model));

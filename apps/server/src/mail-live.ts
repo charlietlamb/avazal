@@ -1,6 +1,5 @@
 import { AuthLive, GMAIL_PROVIDER_ID } from "@avazal/auth";
 import { ConnectionsLive } from "@avazal/auth/connections";
-import { SecretBoxLive } from "@avazal/auth/secret-box";
 import { CalendarEventsLive } from "@avazal/calendar/calendar-events";
 import { CalendarJobsLive } from "@avazal/calendar/calendar-jobs";
 import { CalendarReadsLive } from "@avazal/calendar/calendar-reads";
@@ -68,7 +67,7 @@ const providers = Effect.gen(function* () {
 
 export const MailProviderLive = RoutedMailProvider(providers).pipe(
   Layer.provideMerge(MailTokensLive),
-  Layer.provideMerge(Layer.mergeAll(ConnectionsLive, SecretBoxLive)),
+  Layer.provideMerge(ConnectionsLive),
   Layer.provideMerge(AuthLive),
   Layer.provideMerge(MailCoreLive)
 );

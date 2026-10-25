@@ -1,4 +1,3 @@
-import { SecretBox, type SecretBoxError } from "@avazal/auth/secret-box";
 import type { Transient } from "@avazal/google-sync/errors";
 import {
   LabelLimitReached,
@@ -39,7 +38,7 @@ export interface SmartLabelsShape {
   readonly preview: (
     owner: Session,
     input: SmartLabelInput
-  ) => Effect.Effect<LabelPreview, JevError | SecretBoxError>;
+  ) => Effect.Effect<LabelPreview, JevError>;
   readonly remove: (
     owner: Session,
     labelId: SmartLabelId
@@ -93,7 +92,6 @@ export const SmartLabelsLive = Layer.effect(
     const store = yield* AiStore;
     const services = Context.make(LabelStore, labels).pipe(
       Context.add(AiStore, store),
-      Context.add(SecretBox, yield* SecretBox),
       Context.add(Jev, yield* Jev),
       Context.add(AiQueue, yield* AiQueue)
     );

@@ -7,5 +7,13 @@
     "chat_preferences": "Truncated: preferences become sealed bytea.",
     "chat_messages.plain_text": "Replaced by the sealed content and the blind-index search_terms.",
     "chat_messages.search": "Generated tsvector over plaintext, replaced by search_terms."
+  },
+  "0043_mail_sealed": {
+    "mail_threads": "Truncated with every mail content table (cascade to mail_messages, mail_message_bodies and their dependants): content columns become sealed bytea and mail must be resynced through the keyring.",
+    "mail_labels": "Truncated: name becomes sealed bytea.",
+    "mail_outbox": "Truncated: message and last_error become sealed bytea.",
+    "mail_events": "Truncated: payloads are rewritten as ids only.",
+    "mail_delivery_failures": "Truncated: recipient and diagnostic become sealed bytea, keyed by recipient_lookup.",
+    "mail_recipient_suppressions": "Truncated: address and reason become sealed bytea, keyed by address_lookup."
   }
 }

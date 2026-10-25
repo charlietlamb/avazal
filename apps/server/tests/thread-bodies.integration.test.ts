@@ -15,6 +15,7 @@ import {
   makePushVerifier,
   PushVerifier,
 } from "../src/routes/webhooks/push-verifier";
+import { threadsOf } from "./sealed-mail";
 import {
   accountState,
   connectWithSession,
@@ -85,12 +86,7 @@ it.live(Harness, 60_000)("thread bodies on open", (it) => {
         accountState(accountId),
         (state) => state?.status === "Live"
       );
-      const [thread] = yield* Effect.promise(() =>
-        db
-          .select({ id: mailThread.id, snippet: mailThread.snippet })
-          .from(mailThread)
-          .where(eq(mailThread.accountId, accountId))
-      );
+      const [thread] = yield* threadsOf(accountId);
       const bodyRows = () =>
         Effect.promise(() =>
           db

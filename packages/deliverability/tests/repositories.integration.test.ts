@@ -1,6 +1,11 @@
 import { expect } from "bun:test";
+import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
-import { mailAccount } from "@avazal/db/schema";
+import {
+  mailAccount,
+  mailDeliveryFailure,
+  mailRecipientSuppression,
+} from "@avazal/db/schema";
 import { toMailAccountId } from "@avazal/mail/account";
 import { it } from "@avazal/testing/effect-test";
 import { seedOrganization } from "@avazal/testing/fixtures";
@@ -45,7 +50,29 @@ const Repositories = Layer.mergeAll(
   DeliveryFailuresLive,
   RecipientSuppressionsLive,
   SendingDomainsLive
-).pipe(Layer.provideMerge(TestDatabase));
+).pipe(
+  Layer.provideMerge(CryptoMemoryKmsLive),
+  Layer.provideMerge(TestDatabase)
+);
+
+const rowsAsText = Effect.gen(function* () {
+  const db = yield* Database;
+  const rows = yield* Effect.promise(() =>
+    Promise.all([
+      db.select().from(mailDeliveryFailure),
+      db.select().from(mailRecipientSuppression),
+    ])
+  );
+  return rows
+    .flat()
+    .flatMap((row) => Object.values(row))
+    .map((value) =>
+      value instanceof Uint8Array
+        ? Buffer.from(value).toString("latin1")
+        : String(value)
+    )
+    .join("\n");
+});
 
 it.layer(Repositories)("deliverability repositories", (it) => {
   it.effect("store failures, suppressions and domain checks", () =>
@@ -77,6 +104,9 @@ it.layer(Repositories)("deliverability repositories", (it) => {
       expect(yield* failures.get("mmsg_report", "other@x.example")).toEqual(
         Option.none()
       );
+      expect(
+        yield* failures.get("mmsg_report", "GONE@outlook.example")
+      ).toEqual(Option.some(failure));
       expect(
         yield* failures.since(accountId, new Date("2026-10-19T00:00:00Z"))
       ).toEqual([]);
@@ -136,6 +166,22 @@ it.layer(Repositories)("deliverability repositories", (it) => {
           yield* suppressions.get(accountId, "lapsed@outlook.example")
         )
       ).toBe(true);
+      expect(
+        Option.map(
+          yield* suppressions.get(accountId, " Moved@Outlook.example"),
+          (entry) => entry.address
+        )
+      ).toEqual(Option.some("moved@outlook.example"));
+      const atRest = yield* rowsAsText;
+      for (const plaintext of [
+        "gone@",
+        "lapsed@",
+        "moved@",
+        "User unknown",
+        "hard_bounce",
+      ]) {
+        expect(atRest.includes(plaintext)).toBe(false);
+      }
 
       expect(yield* domains.get(owner.organizationId, "fund.example")).toEqual(
         Option.none()

@@ -1,4 +1,3 @@
-import { SecretBox, type SecretBoxError } from "@avazal/auth/secret-box";
 import type { Transient } from "@avazal/google-sync/errors";
 import { toMailAccountId } from "@avazal/mail/account";
 import { ReceivedAttachment } from "@avazal/schema/attachment";
@@ -37,7 +36,7 @@ export interface InboxShape {
   readonly thread: (
     viewer: Session,
     threadId: string
-  ) => Effect.Effect<ThreadDetail | undefined, SecretBoxError>;
+  ) => Effect.Effect<ThreadDetail | undefined>;
 }
 
 export class Inbox extends Context.Tag("@avazal/ai/Inbox")<
@@ -57,7 +56,6 @@ export const InboxLive = Layer.effect(
     const store = yield* AiStore;
     const labelStore = yield* LabelStore;
     const composeStore = yield* ComposeStore;
-    const box = yield* SecretBox;
     const draftStore = yield* DraftStore;
     const threadDraft = yield* makeThreadDraft;
     const queue = Layer.succeed(AiQueue, yield* AiQueue);
@@ -65,29 +63,22 @@ export const InboxLive = Layer.effect(
     const windows = yield* CostWindowsConfig;
     const sortSince = (at: Date) => windowStart(at.getTime(), windows.model);
 
-    const toMessage = (message: StoredMessage) =>
-      Effect.gen(function* () {
-        const sender = parseAddress(message.fromAddress);
-        return {
-          id: message.id,
-          from: displayName(sender),
-          fromEmail: sender.email,
-          to: message.toAddress,
-          cc: message.ccAddress,
-          sentAt: message.internalDate,
-          text:
-            message.sealedText === null
-              ? message.snippet
-              : yield* box.open(message.sealedText),
-          html:
-            message.sealedHtml === null
-              ? null
-              : yield* box.open(message.sealedHtml),
-          fromOwner: isFromOwner(message),
-          deliveryFailures: [],
-          attachments: decodeReceived(message.attachments ?? []),
-        };
-      });
+    const toMessage = (message: StoredMessage) => {
+      const sender = parseAddress(message.fromAddress);
+      return {
+        id: message.id,
+        from: displayName(sender),
+        fromEmail: sender.email,
+        to: message.toAddress,
+        cc: message.ccAddress,
+        sentAt: message.internalDate,
+        text: message.text ?? message.snippet,
+        html: message.html,
+        fromOwner: isFromOwner(message),
+        deliveryFailures: [],
+        attachments: decodeReceived(message.attachments),
+      };
+    };
 
     return Inbox.of({
       page: (session, view) =>
@@ -151,8 +142,7 @@ export const InboxLive = Layer.effect(
           }
           const row = (toThreadRow(facts, at) ??
             toThreadRow({ ...facts, override: SKIPPED_AS }, at)) as ThreadRow;
-          const messages = yield* Effect.forEach(
-            yield* store.threadMessages(threadId),
+          const messages = (yield* store.threadMessages(threadId)).map(
             toMessage
           );
           const labelOverrides = yield* labelStore.senderOverrides(

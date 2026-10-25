@@ -1,9 +1,18 @@
+import { lookupCandidates } from "@avazal/crypto/blind-index";
+import type { Keyring } from "@avazal/crypto/keyring";
+import type { ScopeKeys } from "@avazal/crypto/scope-keys";
 import { Database } from "@avazal/db/client";
 import { mailRecipientSuppression } from "@avazal/db/schema";
 import type { MailAccountId } from "@avazal/mail/account";
-import { and, desc, eq, gt, inArray, isNull, or } from "drizzle-orm";
+import { mailKeyring } from "@avazal/mail/mail-keys";
+import { and, eq, gt, inArray, isNull, or } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { RecipientSuppression } from "../domain/records";
+import {
+  addressLookup,
+  suppressionCells,
+  suppressionRowId,
+} from "./sealed-rows";
 
 export interface RecipientSuppressionsShape {
   readonly active: (
@@ -28,12 +37,54 @@ export class RecipientSuppressions extends Context.Tag(
   "@avazal/deliverability/RecipientSuppressions"
 )<RecipientSuppressions, RecipientSuppressionsShape>() {}
 
+type SuppressionRow = typeof mailRecipientSuppression.$inferSelect;
+
 const decode = Schema.decodeUnknownSync(RecipientSuppression);
 
-export const RecipientSuppressionsLive = Layer.effect(
+const suppressionOf = (
+  keys: ScopeKeys,
+  row: SuppressionRow
+): RecipientSuppression =>
+  decode({
+    ...row,
+    ...suppressionCells.open(keys, suppressionRowId(row), {
+      address: row.address,
+      reason: row.reason,
+    }),
+  });
+
+const sealedSuppression = (
+  keys: ScopeKeys,
+  suppression: RecipientSuppression
+) => {
+  const lookup = addressLookup(keys, suppression.address);
+  return {
+    ...suppression,
+    addressLookup: lookup,
+    ...suppressionCells.seal(
+      keys,
+      suppressionRowId({
+        accountId: suppression.accountId,
+        addressLookup: lookup,
+      }),
+      { address: suppression.address, reason: suppression.reason }
+    ),
+  };
+};
+
+const newestFirst = (left: RecipientSuppression, right: RecipientSuppression) =>
+  right.createdAt.getTime() - left.createdAt.getTime() ||
+  left.address.localeCompare(right.address);
+
+export const RecipientSuppressionsLive: Layer.Layer<
+  RecipientSuppressions,
+  never,
+  Database | Keyring
+> = Layer.effect(
   RecipientSuppressions,
   Effect.gen(function* () {
     const db = yield* Database;
+    const keyring = yield* mailKeyring;
     const query = <A>(name: string, run: () => Promise<A>) =>
       Effect.promise(run).pipe(
         Effect.withSpan(`RecipientSuppressions.${name}`)
@@ -45,24 +96,39 @@ export const RecipientSuppressionsLive = Layer.effect(
         gt(mailRecipientSuppression.expiresAt, now)
       );
 
+    const forAccount = (
+      accountId: MailAccountId,
+      lookups: (keys: ScopeKeys) => Uint8Array[],
+      now: Date | undefined,
+      name: string
+    ) =>
+      Effect.flatMap(keyring.account(accountId), (keys) =>
+        query(name, () =>
+          db
+            .select()
+            .from(mailRecipientSuppression)
+            .where(
+              and(
+                eq(mailRecipientSuppression.accountId, accountId),
+                inArray(mailRecipientSuppression.addressLookup, lookups(keys)),
+                now === undefined ? undefined : unexpired(now)
+              )
+            )
+        ).pipe(
+          Effect.map((rows) => rows.map((row) => suppressionOf(keys, row)))
+        )
+      ).pipe(Effect.annotateLogs({ accountId }));
+
     return RecipientSuppressions.of({
       active: (accountId, addresses, now) =>
         addresses.length === 0
           ? Effect.succeed([])
-          : query("active", () =>
-              db
-                .select()
-                .from(mailRecipientSuppression)
-                .where(
-                  and(
-                    eq(mailRecipientSuppression.accountId, accountId),
-                    inArray(mailRecipientSuppression.address, [...addresses]),
-                    unexpired(now)
-                  )
-                )
-            ).pipe(
-              Effect.map((rows) => rows.map((row) => decode(row))),
-              Effect.annotateLogs({ accountId })
+          : forAccount(
+              accountId,
+              (keys) =>
+                addresses.flatMap((address) => lookupCandidates(keys, address)),
+              now,
+              "active"
             ),
       activeFor: (accountIds, now) =>
         accountIds.length === 0
@@ -79,33 +145,45 @@ export const RecipientSuppressionsLive = Layer.effect(
                     unexpired(now)
                   )
                 )
-                .orderBy(
-                  desc(mailRecipientSuppression.createdAt),
-                  mailRecipientSuppression.address
+            ).pipe(
+              Effect.flatMap((rows) =>
+                Effect.map(
+                  keyring.accounts(rows.map((row) => row.accountId)),
+                  (keys) =>
+                    rows
+                      .map((row) => suppressionOf(keys.of(row.accountId), row))
+                      .sort(newestFirst)
                 )
-            ).pipe(Effect.map((rows) => rows.map((row) => decode(row)))),
-      get: (accountId, address) =>
-        query("get", () =>
-          db
-            .select()
-            .from(mailRecipientSuppression)
-            .where(
-              and(
-                eq(mailRecipientSuppression.accountId, accountId),
-                eq(mailRecipientSuppression.address, address)
               )
-            )
-        ).pipe(
-          Effect.map((rows) => Option.map(Option.fromNullable(rows[0]), decode))
-        ),
+            ),
+      get: (accountId, address) =>
+        forAccount(
+          accountId,
+          (keys) => lookupCandidates(keys, address),
+          undefined,
+          "get"
+        ).pipe(Effect.map((found) => Option.fromNullable(found[0]))),
       suppress: (suppressions) =>
         suppressions.length === 0
           ? Effect.void
-          : query("suppress", () =>
-              db
-                .insert(mailRecipientSuppression)
-                .values([...suppressions])
-                .onConflictDoNothing()
+          : Effect.flatMap(
+              keyring.accounts(
+                suppressions.map((suppression) => suppression.accountId)
+              ),
+              (keys) =>
+                query("suppress", () =>
+                  db
+                    .insert(mailRecipientSuppression)
+                    .values(
+                      suppressions.map((suppression) =>
+                        sealedSuppression(
+                          keys.of(suppression.accountId),
+                          suppression
+                        )
+                      )
+                    )
+                    .onConflictDoNothing()
+                )
             ).pipe(Effect.asVoid),
     });
   })

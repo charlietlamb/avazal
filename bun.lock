@@ -132,6 +132,7 @@
       "dependencies": {
         "@avazal/auth": "workspace:*",
         "@avazal/billing": "workspace:*",
+        "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
         "@avazal/google-sync": "workspace:*",
         "@avazal/ids": "workspace:*",
@@ -265,6 +266,7 @@
       "name": "@avazal/contacts",
       "version": "0.0.0",
       "dependencies": {
+        "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
         "@avazal/google-sync": "workspace:*",
         "@avazal/ids": "workspace:*",
@@ -320,6 +322,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@avazal/auth": "workspace:*",
+        "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
         "@avazal/google-sync": "workspace:*",
         "@avazal/mail": "workspace:*",
@@ -424,13 +427,13 @@
       "version": "0.0.0",
       "dependencies": {
         "@avazal/auth": "workspace:*",
+        "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
         "@avazal/google-sync": "workspace:*",
         "@avazal/ids": "workspace:*",
         "@avazal/jobs": "workspace:*",
         "@avazal/schema": "workspace:*",
         "@aws-sdk/client-s3": "catalog:",
-        "@aws-sdk/s3-request-presigner": "catalog:",
         "drizzle-orm": "catalog:",
         "effect": "catalog:",
         "pg": "catalog:",
@@ -453,14 +456,17 @@
         "@avazal/contacts": "workspace:*",
         "@avazal/db": "workspace:*",
         "@avazal/ids": "workspace:*",
+        "@avazal/mail": "workspace:*",
         "@avazal/schema": "workspace:*",
         "drizzle-orm": "catalog:",
         "effect": "catalog:",
       },
       "devDependencies": {
+        "@avazal/crypto": "workspace:*",
         "@avazal/gmail-fake": "workspace:*",
         "@avazal/testing": "workspace:*",
         "@types/bun": "catalog:",
+        "@types/node": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -753,8 +759,6 @@
     "@aws-sdk/middleware-sdk-sqs": ["@aws-sdk/middleware-sdk-sqs@3.972.44", "", { "dependencies": { "@aws-sdk/types": "^3.974.6", "@smithy/core": "^3.35.2", "@smithy/types": "^4.19.0", "tslib": "^2.6.2" } }, "sha512-T+wrtyEE1z9BKlo0PH+2NXpikhOJfvq8Zg1QJuAE/GXV5YPTHruYWjsrpG4VGZNfYon9sXHCsIQBwNkd7J3Few=="],
 
     "@aws-sdk/nested-clients": ["@aws-sdk/nested-clients@3.997.48", "", { "dependencies": { "@aws-sdk/core": "^3.978.3", "@aws-sdk/signature-v4-multi-region": "^3.996.48", "@aws-sdk/types": "^3.974.6", "@smithy/core": "^3.35.2", "@smithy/fetch-http-handler": "^5.8.0", "@smithy/node-http-handler": "^4.12.1", "@smithy/types": "^4.19.0", "tslib": "^2.6.2" } }, "sha512-B01jdXJtAW/XOiUzGdI2mz67WyEHbGEc9X6Euzw3bjLAa+txTqdZDER4X2FsIEcXzV2ABqudVZ5thali8tCCzQ=="],
-
-    "@aws-sdk/s3-request-presigner": ["@aws-sdk/s3-request-presigner@3.1152.0", "", { "dependencies": { "@aws-sdk/core": "^3.978.3", "@aws-sdk/signature-v4-multi-region": "^3.996.48", "@aws-sdk/types": "^3.974.6", "@smithy/core": "^3.35.2", "@smithy/types": "^4.19.0", "tslib": "^2.6.2" } }, "sha512-hddG6iscvmJaToltXuAjyszhIfOe6Fw+Xcy/0V5DslTmX91AH5DKG5VMZdKso+9LK4+8dJbyPxEl2/tT06ySkg=="],
 
     "@aws-sdk/signature-v4-multi-region": ["@aws-sdk/signature-v4-multi-region@3.996.48", "", { "dependencies": { "@aws-sdk/types": "^3.974.6", "@smithy/signature-v4": "^5.7.4", "@smithy/types": "^4.19.0", "tslib": "^2.6.2" } }, "sha512-cFDXfEbXaGwbnpvR/DyqfxfjxpjXVRVthQLgkwvcfDS5u3+8G9WSj1X1Ag/pTRg/QOeOno1Tq3ycEdrKsCUcOA=="],
 

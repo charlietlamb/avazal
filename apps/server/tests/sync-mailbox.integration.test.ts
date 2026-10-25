@@ -4,9 +4,11 @@ import { mailMessage, mailThread } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/gmail-fake";
 import { MailStore } from "@avazal/mail/mail-store";
 import { NotifyMailbox } from "@avazal/mail/notify-mailbox";
+import { threadCells, threadRowId } from "@avazal/mail/sealed-rows";
 import { it } from "@avazal/testing/effect-test";
 import { and, eq, sql } from "drizzle-orm";
 import { Clock, Effect } from "effect";
+import { mailKeys, messagesOf, messagesWithSubject } from "./sealed-mail";
 import {
   accountState,
   connect,
@@ -33,7 +35,6 @@ it.live(WorkerHarness, 60_000)("WorkerLive syncs a mailbox", (it) => {
       Effect.gen(function* () {
         const fake = yield* GmailFake;
         const notify = yield* NotifyMailbox;
-        const db = yield* Database;
         const now = yield* Clock.currentTimeMillis;
         yield* fake.deliver({
           from: "old@example.com",
@@ -55,12 +56,7 @@ it.live(WorkerHarness, 60_000)("WorkerLive syncs a mailbox", (it) => {
           accountState(accountId),
           (state) => state?.status === "Live"
         );
-        const backfilled = yield* Effect.promise(() =>
-          db
-            .select({ subject: mailMessage.subject })
-            .from(mailMessage)
-            .where(eq(mailMessage.accountId, accountId))
-        );
+        const backfilled = yield* messagesOf(accountId);
         const afterBackfill = yield* events(accountId);
 
         const arrived = yield* fake.deliver({
@@ -186,15 +182,7 @@ it.live(WorkerHarness, 60_000)("WorkerLive after history expires", (it) => {
             rows.filter((row) => row.type === "message.ready").length === 3
         );
         const idOf = (subject: string) =>
-          Effect.flatMap(Database, (db) =>
-            Effect.promise(async () => {
-              const [row] = await db
-                .select({ id: mailMessage.id })
-                .from(mailMessage)
-                .where(eq(mailMessage.subject, subject));
-              return row?.id;
-            })
-          );
+          Effect.map(messagesWithSubject(subject), (rows) => rows[0]?.id);
         const doomedId = yield* idOf(doomed.subject);
 
         yield* fake.remove(doomed.id);
@@ -411,6 +399,7 @@ it.live(WorkerHarness, 60_000)("WorkerLive with a Gmail draft reply", (it) => {
           emailAddress: "owner@example.com",
           historyId: draft.historyId,
         });
+        const keys = yield* mailKeys(accountId);
         const threadOf = Effect.promise(() =>
           db
             .select({
@@ -431,7 +420,14 @@ it.live(WorkerHarness, 60_000)("WorkerLive with a Gmail draft reply", (it) => {
           (rows) => rows[0]?.messages === 2
         );
 
-        expect(thread?.snippet).toBe("Can we meet Tuesday?");
+        expect(
+          thread &&
+            threadCells.openSome(
+              keys,
+              threadRowId({ accountId, providerThreadId: inbound.threadId }),
+              { snippet: thread.snippet }
+            ).snippet
+        ).toBe("Can we meet Tuesday?");
         expect(thread?.lastMessageAt).toEqual(new Date(inboundAt));
       })
   );

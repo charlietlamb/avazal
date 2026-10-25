@@ -1,3 +1,5 @@
+import { Keyring } from "@avazal/crypto/keyring";
+import { mailScope } from "@avazal/crypto/scope";
 import { Database } from "@avazal/db/client";
 import {
   calendarCalendar,
@@ -8,6 +10,12 @@ import {
   mailMessage,
   mailThread,
 } from "@avazal/db/schema";
+import {
+  messageRowId,
+  sealMessage,
+  threadCells,
+  threadRowId,
+} from "@avazal/mail/sealed-rows";
 import type { Attendee } from "@avazal/schema/calendar";
 import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
 import { asc, eq } from "drizzle-orm";
@@ -62,8 +70,10 @@ export interface Mail {
 }
 
 export const seedMail = (box: Mailbox, mails: readonly Mail[]) =>
-  Effect.flatMap(Database, (db) =>
-    Effect.promise(async () => {
+  Effect.gen(function* () {
+    const db = yield* Database;
+    const keys = yield* (yield* Keyring).forScope(mailScope(box.accountId));
+    return yield* Effect.promise(async () => {
       const threads = [...new Set(mails.map((mail) => mail.thread))];
       await db
         .insert(mailThread)
@@ -73,8 +83,14 @@ export const seedMail = (box: Mailbox, mails: readonly Mail[]) =>
             organizationId: box.organizationId,
             accountId: box.accountId,
             providerThreadId: thread,
-            subject: thread,
-            snippet: "",
+            ...threadCells.seal(
+              keys,
+              threadRowId({
+                accountId: box.accountId,
+                providerThreadId: thread,
+              }),
+              { subject: thread, snippet: "" }
+            ),
             lastMessageAt: NOW,
           }))
         )
@@ -86,23 +102,32 @@ export const seedMail = (box: Mailbox, mails: readonly Mail[]) =>
           accountId: box.accountId,
           threadId: `mthr_${box.accountId}_${mail.thread}`,
           providerMessageId: mail.id,
-          fromAddress: mail.from,
-          toAddress: mail.to,
-          ccAddress: mail.cc ?? "",
-          headers: mail.headers ?? {},
+          ...sealMessage(
+            keys,
+            messageRowId({
+              accountId: box.accountId,
+              providerMessageId: mail.id,
+            }),
+            {
+              fromAddress: mail.from,
+              toAddress: mail.to,
+              ccAddress: mail.cc ?? "",
+              headers: mail.headers ?? {},
+              subject: mail.thread,
+              snippet: "",
+            }
+          ),
           providerLabels: [
             ...(mail.labels ??
               (mail.from.includes(box.email) ? ["SENT"] : ["INBOX"])),
           ],
-          subject: mail.thread,
-          snippet: "",
           internalDate: hoursAgo(mail.hoursAgo),
           syncedAt: NOW,
         }))
       );
       return mails.map((mail) => `mmsg_${box.accountId}_${mail.id}`);
-    })
-  );
+    });
+  });
 
 export const contactsOf = (userId: string) =>
   Effect.flatMap(Database, (db) =>

@@ -1,11 +1,11 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
-import { mailAccount, mailMessage } from "@avazal/db/schema";
+import { mailAccount } from "@avazal/db/schema";
 import { it } from "@avazal/testing/effect-test";
-import { eq } from "drizzle-orm";
 import { Duration, Effect } from "effect";
 import { apiHarness } from "./api-client";
 import { outboxRow } from "./outbox-rows";
+import { messagesWithSubject } from "./sealed-mail";
 import { cancel, composeDraft, sendCompose, signedIn } from "./send-api-calls";
 import { eventually, TEST_OUTBOX_CONFIG } from "./worker-harness";
 
@@ -20,13 +20,6 @@ const setAccountStatus = (status: string) =>
   Effect.flatMap(Database, (db) =>
     Effect.promise(() =>
       db.update(mailAccount).set({ status, statusReason: null })
-    )
-  );
-
-const sentMessages = (subject: string) =>
-  Effect.flatMap(Database, (db) =>
-    Effect.promise(() =>
-      db.select().from(mailMessage).where(eq(mailMessage.subject, subject))
     )
   );
 
@@ -194,7 +187,7 @@ it.live(Harness, 60_000)("send API", (it) => {
         call(`/v1/mail/compose/${created.body.id}`),
         ({ status }) => status === 404
       );
-      const [stored] = yield* sentMessages("Quiet copy");
+      const [stored] = yield* messagesWithSubject("Quiet copy");
       const row = yield* outboxRow(accepted.body.outboxId);
 
       expect({
@@ -209,7 +202,7 @@ it.live(Harness, 60_000)("send API", (it) => {
         cc: "grace@example.com",
         headers: {
           "content-type": "text/plain; charset=UTF-8",
-          "message-id": row?.messageId,
+          "message-id": row?.messageId ?? "",
         },
         labels: ["SENT"],
       });

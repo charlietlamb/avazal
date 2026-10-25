@@ -14,7 +14,7 @@ const Resources = Layer.scoped(TestAttachmentBucket, makeTestBucket);
 
 export const TestAttachmentStore = Layer.effect(
   AttachmentStore,
-  Effect.map(TestAttachmentBucket, ({ client, bucket }) =>
+  Effect.flatMap(TestAttachmentBucket, ({ client, bucket }) =>
     s3AttachmentStore(client, bucket)
   )
 ).pipe(Layer.provideMerge(Resources));

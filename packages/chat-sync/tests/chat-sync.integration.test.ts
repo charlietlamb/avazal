@@ -1,4 +1,5 @@
 import { expect } from "bun:test";
+import { encodeChatJob } from "@avazal/chat/jobs";
 import { Keyring } from "@avazal/crypto/keyring";
 import { chatScope } from "@avazal/crypto/scope";
 import { cellAad, sealedText } from "@avazal/crypto/sealed-column";
@@ -23,7 +24,14 @@ import { ChatSync } from "../src/services/chat-sync";
 import { ChatIngest } from "../src/services/ingest";
 import { Reconcile } from "../src/services/reconcile";
 import { Sweep } from "../src/services/sweep";
-import { connect, drainJobs, harness, signed, takeJobs } from "./harness";
+import {
+  connect,
+  drainJobs,
+  harness,
+  queuedJobs,
+  signed,
+  takeJobs,
+} from "./harness";
 
 const { alice, bob, general, secret, dm } = DEFAULT_WORKSPACE;
 const toConversationId = Schema.decodeUnknownSync(ConversationId);
@@ -217,6 +225,15 @@ it.live(harness(true), 60_000)("chat sync against slack-fake", (it) => {
         "InvalidSignature",
         "InvalidSignature",
       ]);
+      const queued = (yield* queuedJobs).filter(
+        (job) => job._tag === "ChatIngest"
+      );
+      expect(queued.length).toBeGreaterThanOrEqual(1);
+      for (const job of queued) {
+        expect(encodeChatJob(job).includes("fresh from the webhook")).toBe(
+          false
+        );
+      }
 
       yield* drainJobs();
       const stored = yield* messageIdsOf(workspaceId, general);

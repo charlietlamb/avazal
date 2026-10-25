@@ -3,6 +3,9 @@ import { Auth } from "@avazal/auth";
 import { ChatAccounts } from "@avazal/chat/chat-accounts";
 import { ChatStore } from "@avazal/chat/chat-store";
 import { ChatSync } from "@avazal/chat-sync/chat-sync";
+import { sealIngestPayload } from "@avazal/chat-sync/ingest-payload";
+import { Keyring } from "@avazal/crypto/keyring";
+import { chatScope } from "@avazal/crypto/scope";
 import { Database } from "@avazal/db/client";
 import { user } from "@avazal/db/schema";
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
@@ -162,12 +165,19 @@ it.live(ChatApiHarness, 180_000)("chat realtime", (it) => {
           text: "latency probe",
         });
 
+        const keys = yield* (yield* Keyring).forScope(chatScope(workspaceId));
+        const sealedPayload = sealIngestPayload(
+          keys,
+          workspaceId,
+          JSON.stringify(posted.envelope)
+        );
+
         const start = yield* Clock.currentTimeMillis;
         yield* sync.handle({
           _tag: "ChatIngest",
           workspaceId,
           provider: "slack",
-          payload: JSON.stringify(posted.envelope),
+          sealedPayload,
         });
         const stored = yield* since(start);
         const hint = yield* stream.next;

@@ -1,3 +1,4 @@
+import type { ScopeKeys } from "@avazal/crypto/scope-keys";
 import type { Database } from "@avazal/db/client";
 import {
   aiSettings,
@@ -8,11 +9,14 @@ import {
   user,
 } from "@avazal/db/schema";
 import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
+import type { MailKeyring } from "@avazal/mail/mail-keys";
 import { latestInbound } from "@avazal/mail/reply";
+import { threadCells, threadRowId } from "@avazal/mail/sealed-rows";
 import type { StoredTimeZones } from "@avazal/scheduling/preferences";
 import type { AiSettings, LiveSend, StoredTab } from "@avazal/schema/mail-ai";
 import { parseAddress } from "@avazal/schema/recipient";
 import { and, eq } from "drizzle-orm";
+import { Effect } from "effect";
 import { isFromOwner } from "../domain/stored-facts";
 import { draftForThread, type StoredDraft } from "./draft-rows";
 import { liveSend } from "./live-send";
@@ -70,11 +74,8 @@ const latestTab = (db: Db, messageId: string) =>
     .where(eq(mailClassification.messageId, messageId))
     .then(([row]) => (row?.tab ?? null) as StoredTab | null);
 
-export const draftContext = async (
-  db: Db,
-  scope: ThreadScope
-): Promise<DraftContext | undefined> => {
-  const [thread] = await db
+const threadRow = (db: Db, scope: ThreadScope) =>
+  db
     .select({
       accountId: mailThread.accountId,
       organizationId: mailThread.organizationId,
@@ -96,11 +97,18 @@ export const draftContext = async (
       schedulingPreferences,
       eq(schedulingPreferences.userId, mailAccount.userId)
     )
-    .where(scopeFilter(scope));
-  if (!thread) {
-    return;
-  }
-  const messages = (await threadMessages(db, scope.threadId)).map(
+    .where(scopeFilter(scope))
+    .then(([row]) => row);
+
+type ThreadRow = NonNullable<Awaited<ReturnType<typeof threadRow>>>;
+
+const loadContext = async (
+  db: Db,
+  keys: ScopeKeys,
+  scope: ThreadScope,
+  thread: ThreadRow
+): Promise<DraftContext> => {
+  const messages = (await threadMessages(db, keys, scope.threadId)).map(
     (message) => ({
       ...message,
       fromOwner: isFromOwner(message),
@@ -114,7 +122,9 @@ export const draftContext = async (
     userId: thread.userId,
     threadId: scope.threadId,
     providerThreadId: thread.providerThreadId,
-    subject: thread.subject,
+    subject: threadCells.openSome(keys, threadRowId(thread), {
+      subject: thread.subject,
+    }).subject,
     timeZones: {
       saved: thread.savedTimeZone,
       signedIn: thread.signedInTimeZone,
@@ -140,3 +150,17 @@ export const draftContext = async (
     sending: draft ? await liveSend(db, "draft", draft.id) : undefined,
   };
 };
+
+export const draftContext = (
+  db: Db,
+  keyring: MailKeyring,
+  scope: ThreadScope
+): Effect.Effect<DraftContext | undefined> =>
+  Effect.gen(function* () {
+    const thread = yield* Effect.promise(() => threadRow(db, scope));
+    if (thread === undefined) {
+      return;
+    }
+    const keys = yield* keyring.account(thread.accountId);
+    return yield* Effect.promise(() => loadContext(db, keys, scope, thread));
+  });

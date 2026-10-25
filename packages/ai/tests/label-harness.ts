@@ -1,6 +1,6 @@
-import { makeSecretBox, SecretBox } from "@avazal/auth/secret-box";
 import { BillingOff } from "@avazal/billing/billing";
 import { ContactProjectionLive } from "@avazal/contacts/contact-projection";
+import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
 import { smartLabelAssignment } from "@avazal/db/schema";
 import type { MailAccountId } from "@avazal/mail/account";
@@ -9,7 +9,7 @@ import { MailStoreLive } from "@avazal/mail/mail-store";
 import { SendAs } from "@avazal/mail/send-as";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { asc, eq } from "drizzle-orm";
-import { Effect, Layer, Redacted } from "effect";
+import { Effect, Layer } from "effect";
 import { AiStoreLive } from "../src/repositories/ai-store";
 import { ComposeStoreLive } from "../src/repositories/compose-store";
 import { DraftStoreLive } from "../src/repositories/draft-store";
@@ -86,12 +86,7 @@ export const LabelHarness = Layer.mergeAll(
       jev.layer
     )
   ),
-  Layer.provideMerge(
-    Layer.succeed(
-      SecretBox,
-      makeSecretBox(Redacted.make("test-secret-at-least-32-characters-long"))
-    )
-  ),
+  Layer.provideMerge(CryptoMemoryKmsLive),
   Layer.provideMerge(TestDatabase)
 );
 

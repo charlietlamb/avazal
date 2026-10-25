@@ -5,15 +5,11 @@ import {
   AttachmentStore,
   makeAttachmentStore,
   type ObjectBackend,
+  type SealedObject,
 } from "./attachment-store";
 
-interface MemoryObject {
-  readonly bytes: Uint8Array;
-  readonly contentType: string;
-}
-
 const memoryBackend = (
-  objects: Map<AttachmentKey, MemoryObject>
+  objects: Map<AttachmentKey, SealedObject>
 ): ObjectBackend => {
   const found = (key: AttachmentKey) =>
     Option.match(Option.fromNullable(objects.get(key)), {
@@ -21,29 +17,18 @@ const memoryBackend = (
       onSome: Effect.succeed,
     });
   return {
-    presignPut: (key, request) =>
-      Effect.succeed({
-        url: `memory:${key}`,
-        headers: { "Content-Type": request.contentType },
-      }),
     head: (key) =>
       Effect.sync(() =>
         Option.map(Option.fromNullable(objects.get(key)), (object) => ({
-          size: object.bytes.byteLength,
+          size: object.size,
           contentType: object.contentType,
         }))
       ),
-    get: (key) => Effect.map(found(key), (object) => object.bytes),
-    put: (key, file) =>
+    get: (key) => Effect.map(found(key), (object) => object.sealed),
+    put: (key, object) =>
       Effect.sync(() => {
-        objects.set(key, { bytes: file.bytes, contentType: file.contentType });
+        objects.set(key, object);
       }),
-    copy: (from, to) =>
-      Effect.flatMap(found(from), (object) =>
-        Effect.sync(() => {
-          objects.set(to, object);
-        })
-      ),
     delete: (key) =>
       Effect.sync(() => {
         objects.delete(key);
@@ -51,6 +36,7 @@ const memoryBackend = (
   };
 };
 
-export const AttachmentStoreMemory = Layer.sync(AttachmentStore, () =>
-  makeAttachmentStore(memoryBackend(new Map()))
+export const AttachmentStoreMemory = Layer.effect(
+  AttachmentStore,
+  Effect.suspend(() => makeAttachmentStore(memoryBackend(new Map())))
 );

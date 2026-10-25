@@ -101,6 +101,7 @@ import {
   downloadAttachment,
   removeAttachment,
   uploadAttachment,
+  uploadAttachmentContent,
 } from "./mail/attachments";
 import { AuthenticationLive } from "./mail/authentication";
 import {
@@ -225,6 +226,7 @@ const AttachmentsLive = HttpApiBuilder.group(
   (handlers) =>
     handlers
       .handle("upload", uploadAttachment)
+      .handle("content", uploadAttachmentContent)
       .handle("remove", removeAttachment)
       .handle("download", downloadAttachment)
 );

@@ -1,4 +1,3 @@
-import type { SecretBox } from "@avazal/auth/secret-box";
 import { GMAIL_RESOURCE } from "@avazal/db/schema";
 import type {
   AuthRevoked,
@@ -43,8 +42,7 @@ export type GmailDependencies =
   | MailStore
   | MailAccounts
   | MailProvider
-  | MailJobs
-  | SecretBox;
+  | MailJobs;
 
 const listRecent = (accountId: MailAccountId, after: Date) =>
   Effect.gen(function* () {

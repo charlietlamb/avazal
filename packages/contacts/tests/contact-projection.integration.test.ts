@@ -1,4 +1,5 @@
 import { expect } from "bun:test";
+import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
 import { contact, contactEmail, mailMessage } from "@avazal/db/schema";
 import { it } from "@avazal/testing/effect-test";
@@ -19,8 +20,9 @@ import {
 } from "./seed";
 
 const Harness = ContactProjectionLive.pipe(
-  Layer.provideMerge(TestDatabase),
-  Layer.provideMerge(TestContext.TestContext)
+  Layer.provideMerge(TestContext.TestContext),
+  Layer.provideMerge(CryptoMemoryKmsLive),
+  Layer.provideMerge(TestDatabase)
 );
 
 const OLIVE = "Olive Owner <olive@acme.test>";

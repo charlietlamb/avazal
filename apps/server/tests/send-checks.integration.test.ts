@@ -1,10 +1,7 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
-import {
-  mailAccount,
-  mailOutbox,
-  mailRecipientSuppression,
-} from "@avazal/db/schema";
+import { mailAccount, mailOutbox } from "@avazal/db/schema";
+import { RecipientSuppressions } from "@avazal/deliverability/recipient-suppressions";
 import { GmailFake } from "@avazal/gmail-fake";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
@@ -57,8 +54,8 @@ it.live(ApiHarness, 90_000)("send-time checks", (it) => {
             .where(eq(mailAccount.id, accountId))
         );
         const organizationId = mailbox?.organizationId ?? "";
-        yield* Effect.promise(() =>
-          db.insert(mailRecipientSuppression).values({
+        yield* (yield* RecipientSuppressions).suppress([
+          {
             accountId,
             address: "gone@northwind.example",
             organizationId,
@@ -66,8 +63,8 @@ it.live(ApiHarness, 90_000)("send-time checks", (it) => {
             sourceReportMessageId: null,
             expiresAt: null,
             createdAt: new Date(),
-          })
-        );
+          },
+        ]);
 
         const suppressed = yield* compose({
           to: ["gone@northwind.example"],

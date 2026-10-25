@@ -1,4 +1,6 @@
+import type { Keyring } from "@avazal/crypto/keyring";
 import { Database } from "@avazal/db/client";
+import { mailKeyring } from "@avazal/mail/mail-keys";
 import type {
   ContactDetail,
   ContactPatch,
@@ -10,6 +12,7 @@ import {
   contactDetail,
   listContacts,
   notifyContactsChanged,
+  openContactDetail,
   updateContact,
 } from "../repositories/contact-book";
 
@@ -33,10 +36,15 @@ export class ContactBook extends Context.Tag("@avazal/contacts/ContactBook")<
   ContactBookShape
 >() {}
 
-export const ContactBookLive = Layer.effect(
+export const ContactBookLive: Layer.Layer<
+  ContactBook,
+  never,
+  Database | Keyring
+> = Layer.effect(
   ContactBook,
   Effect.gen(function* () {
     const db = yield* Database;
+    const keyring = yield* mailKeyring;
     const traced =
       (name: string, owner: Session) =>
       <A>(effect: Effect.Effect<A>) =>
@@ -52,10 +60,16 @@ export const ContactBookLive = Layer.effect(
       detail: (owner, contactId) =>
         Effect.gen(function* () {
           const now = yield* DateTime.nowAsDate;
-          const detail = yield* Effect.promise(() =>
+          const stored = yield* Effect.promise(() =>
             contactDetail(db, owner, contactId, now)
           );
-          return Option.fromNullable(detail);
+          if (stored === undefined) {
+            return Option.none();
+          }
+          const keys = yield* keyring.accounts(
+            stored.threads.map((thread) => thread.accountId)
+          );
+          return Option.some(openContactDetail(keys, stored));
         }).pipe(traced("detail", owner)),
       update: (owner, contactId, patch) =>
         Effect.gen(function* () {

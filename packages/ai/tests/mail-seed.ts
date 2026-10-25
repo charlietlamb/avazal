@@ -1,4 +1,3 @@
-import { SecretBox } from "@avazal/auth/secret-box";
 import { Database } from "@avazal/db/client";
 import {
   googleSyncState,
@@ -55,7 +54,6 @@ export interface Delivery {
 export const deliver = (accountId: MailAccountId, delivery: Delivery) =>
   Effect.gen(function* () {
     const store = yield* MailStore;
-    const box = yield* SecretBox;
     const account = yield* store.load(accountId);
     if (!account) {
       return yield* Effect.die("account missing");
@@ -97,8 +95,8 @@ export const deliver = (accountId: MailAccountId, delivery: Delivery) =>
       [
         {
           messageId,
-          sealedText: yield* Effect.orDie(box.seal(delivery.text)),
-          sealedHtml: null,
+          text: delivery.text,
+          html: null,
           deliveryReport: false,
           attachments: [],
         },

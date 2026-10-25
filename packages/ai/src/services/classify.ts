@@ -1,4 +1,3 @@
-import { SecretBox, type SecretBoxError } from "@avazal/auth/secret-box";
 import { Billing } from "@avazal/billing/billing";
 import type { Transient } from "@avazal/google-sync/errors";
 import { SendAs } from "@avazal/mail/send-as";
@@ -39,11 +38,11 @@ export interface ClassifierShape {
   readonly classify: (
     job: ClassifyJob,
     mode?: ClassifyMode
-  ) => Effect.Effect<ClassifyResult, JevError | SecretBoxError | Transient>;
+  ) => Effect.Effect<ClassifyResult, JevError | Transient>;
   readonly classifyAttempt: (
     job: ClassifyJob,
     attempt: number
-  ) => Effect.Effect<ClassifyResult, JevError | SecretBoxError | Transient>;
+  ) => Effect.Effect<ClassifyResult, JevError | Transient>;
 }
 
 export class Classifier extends Context.Tag("@avazal/ai/Classifier")<
@@ -61,9 +60,7 @@ export const ClassifierLive = Layer.effect(
     const drafts = yield* DraftTrigger;
     const sendAs = yield* SendAs;
     const billing = yield* Billing;
-    const services = Context.make(SecretBox, yield* SecretBox).pipe(
-      Context.add(Jev, yield* Jev)
-    );
+    const services = Context.make(Jev, yield* Jev);
     const windows = yield* CostWindowsConfig;
 
     const modelGate = (
@@ -106,7 +103,7 @@ export const ClassifierLive = Layer.effect(
       );
 
     const factsOf = (job: ClassifyJob, loaded: LoadedFacts) =>
-      Effect.flatMap(ownerAliases(sendAs, job.accountId), (aliases) =>
+      Effect.map(ownerAliases(sendAs, job.accountId), (aliases) =>
         readFacts(loaded, aliases)
       );
 

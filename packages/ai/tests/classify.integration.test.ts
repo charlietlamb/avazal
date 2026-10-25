@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
-import { makeSecretBox, SecretBox } from "@avazal/auth/secret-box";
 import { BillingOff } from "@avazal/billing/billing";
+import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
 import { gmailSyncRow, googleSyncState, mailEvent } from "@avazal/db/schema";
 import type { MailAccountId } from "@avazal/mail/account";
@@ -8,7 +8,7 @@ import { MailStoreLive } from "@avazal/mail/mail-store";
 import { SendAs } from "@avazal/mail/send-as";
 import { it } from "@avazal/testing/effect-test";
 import { TestDatabase } from "@avazal/testing/test-database";
-import { Effect, Layer, Redacted } from "effect";
+import { Effect, Layer } from "effect";
 import { AiStore, AiStoreLive } from "../src/repositories/ai-store";
 import { DraftStoreLive } from "../src/repositories/draft-store";
 import { LabelStore, LabelStoreLive } from "../src/repositories/label-store";
@@ -65,12 +65,7 @@ const Harness = ClassifierLive.pipe(
       jev.layer
     )
   ),
-  Layer.provideMerge(
-    Layer.succeed(
-      SecretBox,
-      makeSecretBox(Redacted.make("test-secret-at-least-32-characters-long"))
-    )
-  ),
+  Layer.provideMerge(CryptoMemoryKmsLive),
   Layer.provideMerge(TestDatabase)
 );
 

@@ -1,7 +1,7 @@
-import { SecretBox } from "@avazal/auth/secret-box";
 import { Database } from "@avazal/db/client";
 import { toMailAccountId } from "@avazal/mail/account";
 import { ForwardAttachments } from "@avazal/mail/forward-attachments";
+import { mailKeyring } from "@avazal/mail/mail-keys";
 import type { ProviderError } from "@avazal/mail/mail-provider";
 import type { Session } from "@avazal/schema/mail";
 import type { ComposeCreate } from "@avazal/schema/mail-ai";
@@ -28,22 +28,16 @@ export class ForwardCompose extends Context.Tag("@avazal/ai/ForwardCompose")<
 
 const make = Effect.gen(function* () {
   const db = yield* Database;
-  const box = yield* SecretBox;
+  const keyring = yield* mailKeyring;
   const attachments = yield* ForwardAttachments;
 
   const forward = Effect.fn("ForwardCompose.forward")(
     function* (actor: Session, messageId: string, timeZone: string) {
-      const source = yield* Effect.promise(() =>
-        forwardSource(db, actor, messageId)
-      );
+      const source = yield* forwardSource(db, keyring, actor, messageId);
       if (source === undefined) {
         return yield* new ForwardSourceMissing();
       }
       const accountId = toMailAccountId(source.accountId);
-      const text =
-        source.sealedText === null
-          ? source.snippet
-          : yield* box.open(source.sealedText).pipe(Effect.orDie);
       const files = yield* attachments.collect(actor, {
         accountId,
         providerMessageId: source.providerMessageId,
@@ -62,7 +56,7 @@ const make = Effect.gen(function* () {
             cc: source.ccAddress,
             sentAt: source.internalDate,
             subject: source.subject,
-            text,
+            text: source.text ?? source.snippet,
           },
           timeZone
         ),

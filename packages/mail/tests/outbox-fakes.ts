@@ -1,3 +1,4 @@
+import { CryptoMemoryLive } from "@avazal/crypto/layers";
 import type { OutboxId, SendFailure } from "@avazal/schema/outbox";
 import { Duration, Effect, Layer, Option, Ref } from "effect";
 import type {
@@ -353,7 +354,7 @@ export const outboxFakes = (
         tokenSubject: dieUnused,
       })
     ),
-    AttachmentStoreMemory,
+    AttachmentStoreMemory.pipe(Layer.provide(CryptoMemoryLive)),
     config
   );
   return { layer, recorded, control };

@@ -1,4 +1,5 @@
 import { makeConnectionsMemory } from "@avazal/auth/connections";
+import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
 import { account } from "@avazal/db/schema";
 import { GmailFake, GmailFakeLive } from "@avazal/gmail-fake";
@@ -41,6 +42,7 @@ export const PeopleHarness = PeopleSyncLive.pipe(
   Layer.provideMerge(
     Layer.mergeAll(connections.layer, MailAccountsLive, FetchHttpClient.layer)
   ),
+  Layer.provideMerge(CryptoMemoryKmsLive),
   Layer.provideMerge(Layer.mergeAll(TestDatabase, GmailFakeLive))
 );
 

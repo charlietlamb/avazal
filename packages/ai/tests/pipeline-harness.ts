@@ -1,11 +1,11 @@
 import { makeConnectionsMemory } from "@avazal/auth/connections";
-import { makeSecretBox, SecretBox } from "@avazal/auth/secret-box";
 import { BillingOff } from "@avazal/billing/billing";
 import {
   CalendarConfig,
   GoogleCalendarLive,
 } from "@avazal/calendar/google-calendar";
 import { ContactProjectionLive } from "@avazal/contacts/contact-projection";
+import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
 import { account } from "@avazal/db/schema";
 import { GmailConfig } from "@avazal/gmail/config";
@@ -50,7 +50,6 @@ import {
   Layer,
   Match,
   Option,
-  Redacted,
 } from "effect";
 import { decodeAiJob } from "../src/domain/jobs";
 import type { DraftPrompt } from "../src/domain/prompt";
@@ -134,16 +133,14 @@ const OutboxNow = Layer.succeed(OutboxConfig, {
 });
 
 const Foundation = Layer.mergeAll(
-  TestDatabase,
   GmailFakeLive,
   TestJobQueue,
   TestAiQueue,
   TestOutboxQueue,
-  AttachmentStoreMemory,
-  Layer.succeed(
-    SecretBox,
-    makeSecretBox(Redacted.make("test-secret-at-least-32-characters-long"))
-  )
+  AttachmentStoreMemory
+).pipe(
+  Layer.provideMerge(CryptoMemoryKmsLive),
+  Layer.provideMerge(TestDatabase)
 );
 
 export const pipelineHarness = <E>(

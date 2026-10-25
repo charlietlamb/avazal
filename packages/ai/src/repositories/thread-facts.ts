@@ -1,6 +1,18 @@
+import type { ScopeKeys } from "@avazal/crypto/scope-keys";
 import type { Database } from "@avazal/db/client";
+import { contact, contactEmail, senderOverride } from "@avazal/db/schema";
+import type { MailKeyring } from "@avazal/mail/mail-keys";
+import {
+  messageCells,
+  messageRowId,
+  senderEmail,
+  threadCells,
+  threadRowId,
+} from "@avazal/mail/sealed-rows";
 import type { Session } from "@avazal/schema/mail";
-import { type SQL, sql } from "drizzle-orm";
+import { formatAddress, parseAddressList } from "@avazal/schema/recipient";
+import { and, eq, inArray, type SQL, sql } from "drizzle-orm";
+import { Effect } from "effect";
 import { isInbound, isSent, notDraft } from "./provider-labels";
 
 const viewerThreads = (viewer: Session) =>
@@ -28,34 +40,55 @@ export interface ThreadFactsRow {
   readonly unread: boolean;
 }
 
-export const senderEmailSql = (fromAddress: SQL) =>
-  sql`lower(trim(coalesce(substring(${fromAddress} from '<([^>]+)>'), ${fromAddress})))`;
+interface StoredThreadRow {
+  readonly account_email: string | null;
+  readonly account_id: string;
+  readonly classified_tab: string | null;
+  readonly draft_edited_body: string | null;
+  readonly draft_id: string | null;
+  readonly draft_status: unknown;
+  readonly id: string;
+  readonly inbound_from: Uint8Array | null;
+  readonly inbound_provider_message_id: string | null;
+  readonly label_ids: readonly string[];
+  readonly last_message_at: Date;
+  readonly latest_cc: Uint8Array | null;
+  readonly latest_internal_date: Date | null;
+  readonly latest_provider_message_id: string | null;
+  readonly latest_sent: boolean;
+  readonly latest_to: Uint8Array | null;
+  readonly message_count: number;
+  readonly provider_thread_id: string;
+  readonly snippet: Uint8Array;
+  readonly sorting: boolean;
+  readonly subject: Uint8Array;
+  readonly unread: boolean;
+}
+
+interface OpenedThread {
+  readonly facts: Omit<
+    ThreadFactsRow,
+    "override_action" | "typical_reply_hours"
+  >;
+  readonly inboundSender: string | null;
+  readonly waitedAddress: string | null;
+}
 
 const labelsOf = (alias: string) => sql.raw(`${alias}.provider_labels`);
 
-const isAutoReply = (alias: string) =>
-  sql.raw(
-    `coalesce(nullif(lower(trim(${alias}.headers->>'auto-submitted')), ''), 'no') <> 'no'`
-  );
-
-const addressesSomeoneElse = (alias: string) =>
-  sql`EXISTS (
-    SELECT 1 FROM regexp_split_to_table(${sql.raw(`${alias}.to_address || ',' || ${alias}.cc_address`)}, ',') AS part
-    WHERE trim(part) <> ''
-      AND ${senderEmailSql(sql`part`)} IS DISTINCT FROM lower(a.email)
-  )`;
-
-const threadFacts = (db: Db, scope: SQL, sortSince: Date) =>
+const storedThreads = (db: Db, scope: SQL, sortSince: Date) =>
   db
-    .execute<ThreadFactsRow & Record<string, unknown>>(
+    .execute<StoredThreadRow & Record<string, unknown>>(
       sql`
-      SELECT t.id, t.account_id, t.subject, t.snippet, t.last_message_at,
-        CASE WHEN ${isSent(labelsOf("latest"))} AND latest.to_someone_else
-          THEN latest.internal_date END AS owner_sent_last_at,
-        COALESCE(inbound.from_address, split_part(latest.to_address, ',', 1), '') AS counterpart_from,
+      SELECT t.id, t.account_id, t.provider_thread_id, t.subject, t.snippet,
+        t.last_message_at, a.email AS account_email,
+        latest.provider_message_id AS latest_provider_message_id,
+        latest.to_address AS latest_to, latest.cc_address AS latest_cc,
+        latest.internal_date AS latest_internal_date,
+        COALESCE(${isSent(labelsOf("latest"))}, false) AS latest_sent,
+        inbound.provider_message_id AS inbound_provider_message_id,
+        inbound.from_address AS inbound_from,
         classified.tab AS classified_tab,
-        waited.typical_reply_hours,
-        so.action AS override_action,
         d.id AS draft_id, d.status AS draft_status, d.edited_body AS draft_edited_body,
         ARRAY(
           SELECT DISTINCT a.label_id FROM smart_label_assignments a
@@ -76,14 +109,15 @@ const threadFacts = (db: Db, scope: SQL, sortSince: Date) =>
       FROM mail_threads t
       JOIN mail_accounts a ON a.id = t.account_id AND a.status <> 'Disconnected'
       LEFT JOIN LATERAL (
-        SELECT m.from_address, m.to_address, m.provider_labels, m.internal_date,
-          ${addressesSomeoneElse("m")} AS to_someone_else
+        SELECT m.provider_message_id, m.to_address, m.cc_address,
+          m.provider_labels, m.internal_date
         FROM mail_messages m
         WHERE m.thread_id = t.id AND ${notDraft(labelsOf("m"))}
-        ORDER BY m.delivery_report, ${isAutoReply("m")}, m.internal_date DESC LIMIT 1
+        ORDER BY m.delivery_report, m.auto_submitted, m.internal_date DESC LIMIT 1
       ) latest ON true
       LEFT JOIN LATERAL (
-        SELECT m.id, m.from_address, m.internal_date FROM mail_messages m
+        SELECT m.id, m.provider_message_id, m.from_address, m.internal_date
+        FROM mail_messages m
         WHERE m.thread_id = t.id AND ${isInbound(labelsOf("m"))} AND NOT m.delivery_report
         ORDER BY m.internal_date DESC LIMIT 1
       ) inbound ON true
@@ -93,20 +127,173 @@ const threadFacts = (db: Db, scope: SQL, sortSince: Date) =>
         WHERE m.thread_id = t.id AND ${isInbound(labelsOf("m"))} AND NOT m.delivery_report
         ORDER BY m.internal_date DESC LIMIT 1
       ) classified ON true
-      LEFT JOIN LATERAL (
-        SELECT ct.typical_reply_hours FROM contact_emails ce
-        JOIN contacts ct ON ct.id = ce.contact_id
-        WHERE ce.organization_id = t.organization_id AND ce.user_id = a.user_id
-          AND ce.address = ${senderEmailSql(sql`split_part(latest.to_address, ',', 1)`)}
-      ) waited ON ${isSent(labelsOf("latest"))}
       LEFT JOIN mail_drafts d ON d.thread_id = t.id
-      LEFT JOIN sender_overrides so
-        ON so.account_id = t.account_id
-        AND so.sender_email = ${senderEmailSql(sql`inbound.from_address`)}
       WHERE ${scope}
       ORDER BY t.last_message_at DESC, t.id`
     )
     .then((result) => result.rows);
+
+const openLatest = (keys: ScopeKeys, row: StoredThreadRow) =>
+  row.latest_provider_message_id === null ||
+  row.latest_to === null ||
+  row.latest_cc === null
+    ? undefined
+    : messageCells.openSome(
+        keys,
+        messageRowId({
+          accountId: row.account_id,
+          providerMessageId: row.latest_provider_message_id,
+        }),
+        { toAddress: row.latest_to, ccAddress: row.latest_cc }
+      );
+
+const openInboundFrom = (keys: ScopeKeys, row: StoredThreadRow) =>
+  row.inbound_provider_message_id === null || row.inbound_from === null
+    ? null
+    : messageCells.openSome(
+        keys,
+        messageRowId({
+          accountId: row.account_id,
+          providerMessageId: row.inbound_provider_message_id,
+        }),
+        { fromAddress: row.inbound_from }
+      ).fromAddress;
+
+const addressesSomeoneElse = (
+  latest: { readonly ccAddress: string; readonly toAddress: string },
+  accountEmail: string | null
+) => {
+  const own = accountEmail?.toLowerCase();
+  return [latest.toAddress, latest.ccAddress]
+    .flatMap((list) => parseAddressList(list))
+    .some((address) => address.email !== own);
+};
+
+const openThread = (keys: ScopeKeys, row: StoredThreadRow): OpenedThread => {
+  const thread = threadCells.open(
+    keys,
+    threadRowId({
+      accountId: row.account_id,
+      providerThreadId: row.provider_thread_id,
+    }),
+    { subject: row.subject, snippet: row.snippet }
+  );
+  const latest = openLatest(keys, row);
+  const inboundFrom = openInboundFrom(keys, row);
+  const firstTo =
+    latest === undefined ? undefined : parseAddressList(latest.toAddress)[0];
+  const ownerSentLast =
+    row.latest_sent &&
+    latest !== undefined &&
+    addressesSomeoneElse(latest, row.account_email);
+  return {
+    facts: {
+      id: row.id,
+      account_id: row.account_id,
+      subject: thread.subject,
+      snippet: thread.snippet,
+      last_message_at: row.last_message_at,
+      owner_sent_last_at: ownerSentLast ? row.latest_internal_date : null,
+      counterpart_from:
+        inboundFrom ?? (firstTo === undefined ? "" : formatAddress(firstTo)),
+      classified_tab: row.classified_tab,
+      draft_id: row.draft_id,
+      draft_status: row.draft_status,
+      draft_edited_body: row.draft_edited_body,
+      label_ids: row.label_ids,
+      message_count: row.message_count,
+      unread: row.unread,
+      sorting: row.sorting,
+    },
+    inboundSender: inboundFrom === null ? null : senderEmail(inboundFrom),
+    waitedAddress: row.latest_sent && firstTo ? firstTo.email : null,
+  };
+};
+
+const overrideKey = (accountId: string, email: string) =>
+  `${accountId}/${email}`;
+
+const senderActions = async (db: Db, threads: readonly OpenedThread[]) => {
+  const senders = threads.flatMap((thread) =>
+    thread.inboundSender === null ? [] : [thread.inboundSender]
+  );
+  if (senders.length === 0) {
+    return new Map<string, unknown>();
+  }
+  const rows = await db
+    .select({
+      accountId: senderOverride.accountId,
+      senderEmail: senderOverride.senderEmail,
+      action: senderOverride.action,
+    })
+    .from(senderOverride)
+    .where(
+      and(
+        inArray(senderOverride.accountId, [
+          ...new Set(threads.map((thread) => thread.facts.account_id)),
+        ]),
+        inArray(senderOverride.senderEmail, [...new Set(senders)])
+      )
+    );
+  return new Map(
+    rows.map((row) => [overrideKey(row.accountId, row.senderEmail), row.action])
+  );
+};
+
+const replyHours = async (
+  db: Db,
+  viewer: Session,
+  threads: readonly OpenedThread[]
+) => {
+  const addresses = threads.flatMap((thread) =>
+    thread.waitedAddress === null ? [] : [thread.waitedAddress]
+  );
+  if (addresses.length === 0) {
+    return new Map<string, number | null>();
+  }
+  const rows = await db
+    .select({
+      address: contactEmail.address,
+      hours: contact.typicalReplyHours,
+    })
+    .from(contactEmail)
+    .innerJoin(contact, eq(contact.id, contactEmail.contactId))
+    .where(
+      and(
+        eq(contactEmail.organizationId, viewer.organizationId),
+        eq(contactEmail.userId, viewer.userId),
+        inArray(contactEmail.address, [...new Set(addresses)])
+      )
+    );
+  return new Map(rows.map((row) => [row.address, row.hours]));
+};
+
+const threadFacts = (
+  db: Db,
+  keyring: MailKeyring,
+  viewer: Session,
+  scope: SQL,
+  sortSince: Date
+): Effect.Effect<readonly ThreadFactsRow[]> =>
+  Effect.gen(function* () {
+    const rows = yield* Effect.promise(() =>
+      storedThreads(db, scope, sortSince)
+    );
+    const keys = yield* keyring.accounts(rows.map((row) => row.account_id));
+    const threads = rows.map((row) => openThread(keys.of(row.account_id), row));
+    const [actions, hours] = yield* Effect.promise(() =>
+      Promise.all([senderActions(db, threads), replyHours(db, viewer, threads)])
+    );
+    return threads.map(({ facts, inboundSender, waitedAddress }) => ({
+      ...facts,
+      override_action:
+        inboundSender === null
+          ? null
+          : (actions.get(overrideKey(facts.account_id, inboundSender)) ?? null),
+      typical_reply_hours:
+        waitedAddress === null ? null : (hours.get(waitedAddress) ?? null),
+    }));
+  });
 
 export interface ThreadWindows {
   readonly sentSince: Date;
@@ -115,11 +302,14 @@ export interface ThreadWindows {
 
 export const inboxThreadFacts = (
   db: Db,
+  keyring: MailKeyring,
   viewer: Session,
   { sentSince, sortSince }: ThreadWindows
 ) =>
   threadFacts(
     db,
+    keyring,
+    viewer,
     sql`${viewerThreads(viewer)} AND (EXISTS (
       SELECT 1 FROM mail_messages i
       WHERE i.thread_id = t.id AND 'INBOX' = ANY(i.provider_labels)
@@ -130,62 +320,32 @@ export const inboxThreadFacts = (
 
 export const oneThreadFacts = (
   db: Db,
+  keyring: MailKeyring,
   viewer: Session,
   threadId: string,
   sortSince: Date
 ) =>
   threadFacts(
     db,
+    keyring,
+    viewer,
     sql`${viewerThreads(viewer)} AND t.id = ${threadId}`,
     sortSince
-  ).then((rows) => rows[0]);
-
-export interface SpamCandidateRow {
-  readonly known: boolean;
-  readonly labels: readonly string[];
-  readonly received_at: Date;
-  readonly sender: string;
-  readonly thread_id: string;
-}
-
-export const spamCandidates = (db: Db, viewer: Session, since: Date) =>
-  db
-    .execute<SpamCandidateRow & Record<string, unknown>>(
-      sql`
-      SELECT DISTINCT ON (s.thread_id) s.thread_id, s.provider_labels AS labels,
-        s.internal_date AS received_at,
-        ${senderEmailSql(sql`s.from_address`)} AS sender,
-        EXISTS (
-          SELECT 1 FROM mail_messages o
-          WHERE o.account_id = s.account_id AND o.thread_id <> s.thread_id
-            AND NOT 'SPAM' = ANY(o.provider_labels)
-            AND (
-              ${senderEmailSql(sql`o.from_address`)} = ${senderEmailSql(sql`s.from_address`)}
-              OR ('SENT' = ANY(o.provider_labels) AND position(
-                ${senderEmailSql(sql`s.from_address`)} IN lower(o.to_address || ' ' || o.cc_address)
-              ) > 0)
-            )
-        ) AS known
-      FROM mail_messages s
-      JOIN mail_accounts a ON a.id = s.account_id AND a.status <> 'Disconnected'
-      WHERE s.organization_id = ${viewer.organizationId}
-        AND a.user_id = ${viewer.userId}
-        AND 'SPAM' = ANY(s.provider_labels)
-        AND s.internal_date > ${since}
-      ORDER BY s.thread_id, s.internal_date DESC`
-    )
-    .then((result) => result.rows);
+  ).pipe(Effect.map((rows) => rows[0]));
 
 export const threadFactsIn = (
   db: Db,
+  keyring: MailKeyring,
   viewer: Session,
   threadIds: readonly string[],
   sortSince: Date
 ) =>
   threadIds.length === 0
-    ? Promise.resolve([])
+    ? Effect.succeed([])
     : threadFacts(
         db,
+        keyring,
+        viewer,
         sql`${viewerThreads(viewer)} AND t.id IN (${sql.join(
           threadIds.map((id) => sql`${id}`),
           sql`, `

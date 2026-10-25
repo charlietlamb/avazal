@@ -191,7 +191,11 @@ export const makeDelivery = Effect.gen(function* () {
         return yield* remaining(id, now);
       }
       const entry = claimed.value;
-      return yield* sendClaimed(entry, { id, claimedAt: now });
+      return yield* sendClaimed(entry, {
+        id,
+        accountId: entry.accountId,
+        claimedAt: now,
+      });
     });
 
   return { attempt };

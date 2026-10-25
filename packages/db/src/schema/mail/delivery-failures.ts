@@ -1,4 +1,5 @@
 import { index, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
+import { lookup, sealed } from "../crypto/columns";
 import { mailAccount } from "./accounts";
 import { instant, organizationId, sameTenant } from "./columns";
 import { mailMessage } from "./messages";
@@ -8,7 +9,8 @@ export const mailDeliveryFailure = pgTable(
   "mail_delivery_failures",
   {
     reportMessageId: text("report_message_id").notNull(),
-    recipient: text("recipient").notNull(),
+    recipient: sealed("recipient").notNull(),
+    recipientLookup: lookup("recipient_lookup").notNull(),
     accountId: text("account_id").notNull(),
     organizationId: organizationId(),
     outboxId: text("outbox_id").references(() => mailOutbox.id, {
@@ -20,11 +22,11 @@ export const mailDeliveryFailure = pgTable(
     statusCode: text("status_code").notNull(),
     class: text("class").notNull(),
     receiver: text("receiver").notNull(),
-    diagnostic: text("diagnostic"),
+    diagnostic: sealed("diagnostic"),
     reportedAt: instant("reported_at").notNull(),
   },
   (table) => [
-    primaryKey({ columns: [table.reportMessageId, table.recipient] }),
+    primaryKey({ columns: [table.reportMessageId, table.recipientLookup] }),
     sameTenant(
       "mail_delivery_failures_account_fk",
       [table.accountId, table.organizationId],

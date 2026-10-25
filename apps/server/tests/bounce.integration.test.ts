@@ -6,12 +6,16 @@ import {
   mailOutbox,
   mailRecipientSuppression,
 } from "@avazal/db/schema";
+import { DeliveryFailures } from "@avazal/deliverability/delivery-failures";
+import { RecipientSuppressions } from "@avazal/deliverability/recipient-suppressions";
 import { GmailFake } from "@avazal/gmail-fake";
 import { MailJobs } from "@avazal/mail/mail-jobs";
+import { OutboxId } from "@avazal/schema/outbox";
 import { it } from "@avazal/testing/effect-test";
 import { eq, sql } from "drizzle-orm";
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
 import { ApiHarness, apiClient } from "./api-client";
+import { holdsText } from "./sealed-mail";
 import { accountState, connectWithSession, eventually } from "./worker-harness";
 
 const GONE = "gone@northwind.example";
@@ -61,13 +65,14 @@ it.live(ApiHarness, 90_000)("bounce intelligence", (it) => {
         yield* jobs.enqueue({ _tag: "Sync", accountId });
 
         const failures = yield* eventually(
-          Effect.promise(() =>
-            db
-              .select()
-              .from(mailDeliveryFailure)
-              .where(eq(mailDeliveryFailure.accountId, accountId))
-          ),
+          (yield* DeliveryFailures).since(accountId, new Date(0)),
           (rows) => rows.length > 0
+        );
+        const storedFailures = yield* Effect.promise(() =>
+          db
+            .select()
+            .from(mailDeliveryFailure)
+            .where(eq(mailDeliveryFailure.accountId, accountId))
         );
         const [sent] = yield* Effect.promise(() =>
           db
@@ -85,7 +90,11 @@ it.live(ApiHarness, 90_000)("bounce intelligence", (it) => {
               sql`${mailMessage.accountId} = ${accountId} AND ${mailMessage.deliveryReport}`
             )
         );
-        const suppressions = yield* Effect.promise(() =>
+        const suppressions = yield* (yield* RecipientSuppressions).activeFor(
+          [accountId],
+          new Date()
+        );
+        const storedSuppressions = yield* Effect.promise(() =>
           db
             .select()
             .from(mailRecipientSuppression)
@@ -98,7 +107,9 @@ it.live(ApiHarness, 90_000)("bounce intelligence", (it) => {
             recipient: GONE,
             accountId,
             organizationId: outbox?.organizationId,
-            outboxId: outbox?.id ?? null,
+            outboxId: outbox
+              ? Schema.decodeUnknownSync(OutboxId)(outbox.id)
+              : null,
             sentMessageId: sent?.id ?? null,
             statusCode: "5.1.1",
             class: "hard",
@@ -107,6 +118,12 @@ it.live(ApiHarness, 90_000)("bounce intelligence", (it) => {
             reportedAt: report?.internalDate ?? new Date(0),
           },
         ]);
+        expect(
+          storedFailures.map((row) => [
+            holdsText(row.recipient, GONE),
+            holdsText(row.diagnostic, "does not exist"),
+          ])
+        ).toEqual([[false, false]]);
         expect(report?.threadId).toBe(sent?.threadId ?? "");
         expect(suppressions).toEqual([
           {
@@ -119,6 +136,13 @@ it.live(ApiHarness, 90_000)("bounce intelligence", (it) => {
             createdAt: report?.internalDate ?? new Date(0),
           },
         ]);
+
+        expect(
+          storedSuppressions.map((row) => [
+            holdsText(row.address, GONE),
+            holdsText(row.reason, "hard_bounce"),
+          ])
+        ).toEqual([[false, false]]);
 
         yield* Effect.promise(() =>
           db.execute(

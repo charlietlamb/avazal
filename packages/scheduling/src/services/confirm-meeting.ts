@@ -1,4 +1,5 @@
 import { Database } from "@avazal/db/client";
+import { mailKeyring } from "@avazal/mail/mail-keys";
 import { type Hold, HoldsUnavailable } from "@avazal/schema/holds";
 import { StoredAcceptance } from "@avazal/schema/meeting";
 import { Context, Effect, Layer, Schema } from "effect";
@@ -23,6 +24,7 @@ export const ConfirmMeetingLive = Layer.effect(
   ConfirmMeeting,
   Effect.gen(function* () {
     const db = yield* Database;
+    const keyring = yield* mailKeyring;
     const holds = yield* Holds;
     const proposals = yield* Proposals;
 
@@ -31,6 +33,7 @@ export const ConfirmMeetingLive = Layer.effect(
         Effect.gen(function* () {
           const { acceptance: stored, subject } = yield* ownedDraft(
             db,
+            keyring,
             userId,
             draftId
           );

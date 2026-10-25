@@ -20,6 +20,7 @@ import {
   makePushVerifier,
   PushVerifier,
 } from "../src/routes/webhooks/push-verifier";
+import { withOpenedSubjects } from "./sealed-mail";
 import {
   classifyingWorkerHarness,
   connectWithSession,
@@ -157,6 +158,8 @@ const sortedSubjects = (accountId: MailAccountId) =>
     Effect.promise(() =>
       db
         .select({
+          accountId: mailMessage.accountId,
+          providerMessageId: mailMessage.providerMessageId,
           subject: mailMessage.subject,
           tab: mailClassification.tab,
           source: mailClassification.source,
@@ -169,18 +172,22 @@ const sortedSubjects = (accountId: MailAccountId) =>
         )
         .where(eq(mailClassification.accountId, accountId))
     )
-  );
+  ).pipe(Effect.flatMap(withOpenedSubjects));
 
 const draftedSubjects = (accountId: MailAccountId) =>
   Effect.flatMap(Database, (db) =>
     Effect.promise(() =>
       db
-        .select({ subject: mailMessage.subject })
+        .select({
+          accountId: mailMessage.accountId,
+          providerMessageId: mailMessage.providerMessageId,
+          subject: mailMessage.subject,
+        })
         .from(mailDraft)
         .innerJoin(mailMessage, eq(mailMessage.id, mailDraft.messageId))
         .where(eq(mailMessage.accountId, accountId))
     )
-  );
+  ).pipe(Effect.flatMap(withOpenedSubjects));
 
 const jevSubjects = (jev: ReturnType<typeof makeJevMemory>) =>
   jev

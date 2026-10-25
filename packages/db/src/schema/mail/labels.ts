@@ -1,4 +1,5 @@
 import { pgTable, text, unique, uniqueIndex } from "drizzle-orm/pg-core";
+import { sealed } from "../crypto/columns";
 import { mailAccount } from "./accounts";
 import { organizationId, sameTenant } from "./columns";
 
@@ -9,7 +10,7 @@ export const mailLabel = pgTable(
     organizationId: organizationId(),
     accountId: text("account_id").notNull(),
     providerLabelId: text("provider_label_id").notNull(),
-    name: text("name").notNull(),
+    name: sealed("name").notNull(),
   },
   (table) => [
     sameTenant(

@@ -1,5 +1,3 @@
-import { SecretBox } from "@avazal/auth/secret-box";
-import { Transient } from "@avazal/google-sync/errors";
 import { Array as Arr, Clock, Effect } from "effect";
 import type { MailAccountId } from "../domain/account";
 import type { MailMessageId } from "../domain/events";
@@ -38,7 +36,6 @@ const hydrateChunk = (
       return [];
     }
     const store = yield* MailStore;
-    const box = yield* SecretBox;
     const mailbox = (yield* MailProvider).mailbox(account.accountId, priority);
     const refs = yield* store.providerIds(account.accountId, messageIds);
     const idByProvider = new Map(
@@ -51,23 +48,16 @@ const hydrateChunk = (
       const messageId = idByProvider.get(message.providerMessageId);
       return messageId === undefined ? [] : [{ message, messageId }];
     });
-    const sealed = yield* Effect.forEach(known, ({ message, messageId }) =>
-      Effect.all({
-        messageId: Effect.succeed(messageId),
-        deliveryReport: Effect.succeed(
-          message.body.deliveryReport !== undefined
-        ),
-        attachments: Effect.succeed(message.body.files ?? []),
-        sealedText: box.seal(message.body.text),
-        sealedHtml:
-          message.body.html === undefined
-            ? Effect.succeed(null)
-            : box.seal(message.body.html),
-      })
-    ).pipe(Effect.mapError((error) => new Transient({ reason: error.reason })));
+    const bodies = known.map(({ message, messageId }) => ({
+      messageId,
+      deliveryReport: message.body.deliveryReport !== undefined,
+      attachments: message.body.files ?? [],
+      text: message.body.text,
+      html: message.body.html ?? null,
+    }));
     const ready = yield* store.storeBodies(
       account,
-      sealed,
+      bodies,
       new Date(yield* Clock.currentTimeMillis)
     );
     yield* recordReports(
@@ -85,7 +75,7 @@ const hydrateChunk = (
             ]
       )
     );
-    const fetchedIds = new Set(sealed.map((body) => body.messageId));
+    const fetchedIds = new Set(bodies.map((body) => body.messageId));
     const vanished = messageIds.filter((id) => !fetchedIds.has(id));
     if (vanished.length > 0) {
       yield* store.clearPendingBodies(account.accountId, vanished);

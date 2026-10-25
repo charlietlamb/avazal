@@ -1,4 +1,5 @@
 import { Database } from "@avazal/db/client";
+import { mailKeyring } from "@avazal/mail/mail-keys";
 import type { AiSettings, DraftId } from "@avazal/schema/mail-ai";
 import { Context, Effect, Layer } from "effect";
 import {
@@ -33,7 +34,7 @@ import {
   saveDraftEdit,
   writeStatus,
 } from "./draft-status-writes";
-import { ownerReplies, type SealedReply } from "./owner-replies";
+import { type OwnerReply, ownerReplies } from "./owner-replies";
 
 export interface DraftStoreShape {
   readonly attachOutbox: (attach: DraftOutboxAttach) => Effect.Effect<boolean>;
@@ -52,7 +53,7 @@ export interface DraftStoreShape {
   readonly ownerReplies: (
     accountId: string,
     excludeThreadId: string
-  ) => Effect.Effect<readonly SealedReply[]>;
+  ) => Effect.Effect<readonly OwnerReply[]>;
   readonly releaseOutbox: (ref: DraftOutboxRef) => Effect.Effect<void>;
   readonly saveEdit: (
     id: DraftId,
@@ -81,12 +82,14 @@ export const DraftStoreLive = Layer.effect(
   DraftStore,
   Effect.gen(function* () {
     const db = yield* Database;
+    const keyring = yield* mailKeyring;
     const query = <A>(name: string, run: () => Promise<A>) =>
       Effect.promise(run).pipe(Effect.withSpan(`DraftStore.${name}`));
 
     return DraftStore.of({
       context: (scope) =>
-        query("context", () => draftContext(db, scope)).pipe(
+        draftContext(db, keyring, scope).pipe(
+          Effect.withSpan("DraftStore.context"),
           Effect.annotateLogs({ threadId: scope.threadId })
         ),
       owned: (userId, id) =>
@@ -102,8 +105,10 @@ export const DraftStoreLive = Layer.effect(
           Effect.annotateLogs({ draftId: write.draft.id })
         ),
       ownerReplies: (accountId, excludeThreadId) =>
-        query("ownerReplies", () =>
-          ownerReplies(db, accountId, excludeThreadId)
+        Effect.flatMap(keyring.account(accountId), (keys) =>
+          query("ownerReplies", () =>
+            ownerReplies(db, keys, accountId, excludeThreadId)
+          )
         ).pipe(Effect.annotateLogs({ accountId })),
       writeAcceptance: (write) =>
         query("writeAcceptance", () => writeAcceptance(db, write)).pipe(

@@ -1,21 +1,16 @@
 import { expect } from "bun:test";
-import { makeSecretBox, SecretBox } from "@avazal/auth/secret-box";
+import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
 import { contact, contactEmail } from "@avazal/db/schema";
 import { MailStoreLive } from "@avazal/mail/mail-store";
 import { it } from "@avazal/testing/effect-test";
 import { TestDatabase } from "@avazal/testing/test-database";
-import { Effect, Layer, Redacted } from "effect";
+import { Effect, Layer } from "effect";
 import { knownContactThreads } from "../src/repositories/message-facts";
 import { seedAccount } from "./mail-seed";
 
 const Harness = MailStoreLive.pipe(
-  Layer.provideMerge(
-    Layer.succeed(
-      SecretBox,
-      makeSecretBox(Redacted.make("test-secret-at-least-32-characters-long"))
-    )
-  ),
+  Layer.provideMerge(CryptoMemoryKmsLive),
   Layer.provideMerge(TestDatabase)
 );
 

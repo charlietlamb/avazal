@@ -12,11 +12,17 @@ import {
 import type { Attachment } from "@avazal/schema/attachment";
 import type { Session } from "@avazal/schema/mail";
 import { it } from "@avazal/testing/effect-test";
-import { eq, sql } from "drizzle-orm";
-import { Effect } from "effect";
+import { eq } from "drizzle-orm";
+import { Duration, Effect } from "effect";
 import { ApiHarness, apiClient, apiHarness } from "./api-client";
-import { signedIn } from "./send-api-calls";
-import { accountState, connectWithSession, eventually } from "./worker-harness";
+import { openedOutbox } from "./sealed-mail";
+import { type Call, signedIn } from "./send-api-calls";
+import {
+  accountState,
+  connectWithSession,
+  eventually,
+  TEST_OUTBOX_CONFIG,
+} from "./worker-harness";
 
 const MB = 1024 * 1024;
 const ATTACHMENT_KEY = /^org\/[^/]+\/att_[0-9a-z]{20}$/;
@@ -24,17 +30,18 @@ const UPLOAD_SEND =
   "/upload/gmail/v1/users/me/messages/send?uploadType=multipart";
 
 const putBytes = (
+  call: Call,
   upload: { url: string; headers: Record<string, string> },
   bytes: Uint8Array
 ) =>
-  Effect.promise(async () => {
-    const response = await fetch(upload.url, {
+  Effect.map(
+    call(upload.url, {
       method: "PUT",
       headers: upload.headers,
       body: new Blob([Buffer.from(bytes)]),
-    });
-    return response.status;
-  });
+    }),
+    ({ status }) => status
+  );
 
 const ownerOf = (accountId: MailAccountId) =>
   Effect.flatMap(Database, (db) =>
@@ -71,18 +78,20 @@ const draftAttachments = (id: string) =>
   );
 
 const outboxRows = (subject: string) =>
-  Effect.flatMap(Database, (db) =>
-    Effect.promise(() =>
-      db
-        .select({
-          status: mailOutbox.status,
-          attachments: sql<unknown>`${mailOutbox.message}->'attachments'`,
-          providerMessageId: mailOutbox.providerMessageId,
-        })
-        .from(mailOutbox)
-        .where(sql`${mailOutbox.message}->>'subject' = ${subject}`)
-    )
-  );
+  Effect.gen(function* () {
+    const db = yield* Database;
+    const rows = yield* Effect.promise(() => db.select().from(mailOutbox));
+    const opened = yield* Effect.forEach(rows, (row) =>
+      Effect.map(openedOutbox(row), ({ message }) => ({ row, message }))
+    );
+    return opened
+      .filter(({ message }) => message.subject === subject)
+      .map(({ row, message }) => ({
+        status: row.status,
+        attachments: message.attachments,
+        providerMessageId: row.providerMessageId,
+      }));
+  });
 
 const stored = (attachments: readonly Attachment[]) =>
   Effect.flatMap(AttachmentStore, (store) =>
@@ -146,8 +155,8 @@ it.live(ApiHarness, 120_000)("attachments through Gmail", (it) => {
           notes.byteLength
         );
         const putStatuses = [
-          yield* putBytes(deckUpload.body, deck),
-          yield* putBytes(notesUpload.body, notes),
+          yield* putBytes(call, deckUpload.body, deck),
+          yield* putBytes(call, notesUpload.body, notes),
         ];
         const refs = [deckUpload.body.attachment, notesUpload.body.attachment];
         const created = yield* call("/v1/mail/compose", {
@@ -192,7 +201,7 @@ it.live(ApiHarness, 120_000)("attachments through Gmail", (it) => {
         expect(deckUpload.body.headers).toEqual({
           "Content-Type": "application/pdf",
         });
-        expect(putStatuses).toEqual([200, 200]);
+        expect(putStatuses).toEqual([204, 204]);
         expect(created.body.attachments).toEqual(refs);
         expect(draftRows).toEqual([{ attachments: refs }]);
         expect(sent.status).toBe(202);
@@ -387,7 +396,7 @@ it.live(apiHarness({ enabled: true }), 90_000)(
           ]);
           const pending = yield* presign("draft.pdf", 4);
           const neverUploaded = yield* sendWith([pending.body.attachment]);
-          yield* putBytes(pending.body, new TextEncoder().encode("done"));
+          yield* putBytes(call, pending.body, new TextEncoder().encode("done"));
           const attachmentId = pending.body.attachment.key.split("/").at(-1);
           const removed = yield* call(`/v1/mail/attachments/${attachmentId}`, {
             method: "DELETE",
@@ -430,7 +439,12 @@ it.live(apiHarness({ enabled: true }), 90_000)(
   }
 );
 
-it.live(apiHarness({ enabled: true }), 90_000)("reply attachments", (it) => {
+const WithUndo = apiHarness(
+  { enabled: true },
+  { ...TEST_OUTBOX_CONFIG, undo: Duration.seconds(5) }
+);
+
+it.live(WithUndo, 90_000)("reply attachments", (it) => {
   it.effect("a reply keeps its attachments through edit, send and undo", () =>
     Effect.gen(function* () {
       const call = yield* signedIn;
@@ -449,7 +463,7 @@ it.live(apiHarness({ enabled: true }), 90_000)("reply attachments", (it) => {
           size: 4,
         }),
       });
-      yield* putBytes(upload.body, new TextEncoder().encode("%PDF"));
+      yield* putBytes(call, upload.body, new TextEncoder().encode("%PDF"));
       const ref = upload.body.attachment;
       const body = "Signed copy attached.";
       const edited = yield* call(`/v1/mail/drafts/${draftId}`, {

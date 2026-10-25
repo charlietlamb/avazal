@@ -2,11 +2,13 @@ import { AiStore } from "@avazal/ai/ai-store";
 import { ComposeStore } from "@avazal/ai/compose-store";
 import { DraftStore } from "@avazal/ai/draft-store";
 import { LabelStore } from "@avazal/ai/label-store";
-import { SecretBox } from "@avazal/auth/secret-box";
+import { Keyring } from "@avazal/crypto/keyring";
+import { mailScope } from "@avazal/crypto/scope";
 import { Database } from "@avazal/db/client";
 import {
   aiSettings,
   mailAccount,
+  mailMessage,
   mailMessageBody,
   member,
   organization,
@@ -21,6 +23,7 @@ import {
   SANDBOX_CURSOR,
   SANDBOX_PROVIDER_ID,
 } from "@avazal/mail/sandbox-provider";
+import { bodyCells } from "@avazal/mail/sealed-rows";
 import type { Session } from "@avazal/schema/mail";
 import { ComposeDraftId } from "@avazal/schema/mail-ai";
 import { Recipient } from "@avazal/schema/recipient";
@@ -238,24 +241,37 @@ const seededOwner = Effect.gen(function* () {
   return row as Session | undefined;
 });
 
-const opensUnderCurrentSecret = (owner: Session) =>
+const opensUnderCurrentKeys = (owner: Session) =>
   Effect.gen(function* () {
     const db = yield* Database;
+    const keyring = yield* Keyring;
     const [body] = yield* query(() =>
       db
-        .select({ sealedText: mailMessageBody.sealedText })
+        .select({
+          messageId: mailMessageBody.messageId,
+          accountId: mailMessage.accountId,
+          sealedText: mailMessageBody.sealedText,
+        })
         .from(mailMessageBody)
+        .innerJoin(mailMessage, eq(mailMessage.id, mailMessageBody.messageId))
         .where(eq(mailMessageBody.organizationId, owner.organizationId))
         .limit(1)
     );
     if (body === undefined) {
       return true;
     }
-    return yield* (yield* SecretBox).open(body.sealedText).pipe(
+    return yield* keyring.forScope(mailScope(body.accountId)).pipe(
+      Effect.flatMap((keys) =>
+        Effect.try(() =>
+          bodyCells.openSome(keys, body.messageId, {
+            sealedText: body.sealedText,
+          })
+        )
+      ),
       Effect.as(true),
-      Effect.catchTag("SecretBoxError", () =>
+      Effect.catchAll(() =>
         Effect.logWarning(
-          "test org was sealed under another BETTER_AUTH_SECRET, reseeding"
+          "test org was sealed under keys this KMS cannot open, reseeding"
         ).pipe(Effect.as(false))
       )
     );
@@ -263,7 +279,7 @@ const opensUnderCurrentSecret = (owner: Session) =>
 
 export const ensureTestOrg = Effect.gen(function* () {
   const existing = yield* seededOwner;
-  if (existing && (yield* opensUnderCurrentSecret(existing))) {
+  if (existing && (yield* opensUnderCurrentKeys(existing))) {
     return existing;
   }
   return yield* seedTestOrg;
