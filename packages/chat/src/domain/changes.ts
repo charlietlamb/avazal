@@ -159,3 +159,20 @@ export type ChatChangeOf<Tag extends ChatChange["_tag"]> = Extract<
   ChatChange,
   { readonly _tag: Tag }
 >;
+
+export const conversationRefs = (change: ChatChange): readonly string[] => {
+  switch (change._tag) {
+    case "ConversationUpserted":
+      return [change.conversation.externalId];
+    case "MemberUpserted":
+    case "OrgUpserted":
+    case "EmojiChanged":
+    case "FileUpserted":
+    case "FileDeleted":
+    case "PresenceSeen":
+    case "WorkspaceRevoked":
+      return [];
+    default:
+      return [change.conversationId];
+  }
+};

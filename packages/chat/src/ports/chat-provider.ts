@@ -2,17 +2,17 @@ import type { ChatProviderId, ExternalId } from "@avazal/schema/chat-ids";
 import type { RichText } from "@avazal/schema/chat-rich-text";
 import {
   Context,
-  type Effect,
+  Effect,
   type Option,
   type Redacted,
   type Stream,
 } from "effect";
 import type { ChatChange } from "../domain/changes";
-import type {
-  ChatProviderError,
-  InvalidSignature,
+import {
+  type ChatProviderError,
+  type InvalidSignature,
   ProviderUnavailable,
-  Rejected,
+  type Rejected,
 } from "../domain/errors";
 
 export interface ChangePage {
@@ -68,6 +68,7 @@ export interface IngestRequest {
 }
 
 export interface DecodedDelivery {
+  readonly challenge?: string;
   readonly changes: readonly ChatChange[];
   readonly deliveryId: string;
   readonly followUps: readonly ChatFollowUp[];
@@ -80,7 +81,13 @@ export type ChatFollowUp =
       readonly conversationId: ExternalId;
       readonly rootId: ExternalId;
     }
-  | { readonly _tag: "FetchConversation"; readonly conversationId: ExternalId };
+  | { readonly _tag: "FetchConversation"; readonly conversationId: ExternalId }
+  | { readonly _tag: "ReconcileAll" }
+  | {
+      readonly _tag: "RevokeMembers";
+      readonly memberIds: readonly ExternalId[];
+    }
+  | { readonly _tag: "Uninstalled" };
 
 export interface ChatLinkTarget {
   readonly conversationId?: ExternalId;
@@ -164,7 +171,15 @@ export interface ChatSession {
   readonly upload: (request: UploadRequest) => Write<readonly ChatChange[]>;
 }
 
+export interface ConnectionIdentity {
+  readonly memberId: ExternalId;
+  readonly workspaceExternalId: ExternalId;
+}
+
 export interface ChatProviderShape {
+  readonly connectionOf: (
+    authAccountId: string
+  ) => Option.Option<ConnectionIdentity>;
   readonly decode: (
     request: IngestRequest
   ) => Effect.Effect<DecodedDelivery, InvalidSignature>;
@@ -190,3 +205,19 @@ export class ChatProviders extends Context.Tag("@avazal/chat/ChatProviders")<
   ChatProviders,
   ChatProvidersShape
 >() {}
+
+export const makeChatProviders = (
+  providers: readonly ChatProviderShape[]
+): ChatProvidersShape => {
+  const registry = new Map(
+    providers.map((provider) => [provider.provider, provider] as const)
+  );
+  return {
+    forProvider: (provider) => {
+      const found = registry.get(provider);
+      return found === undefined
+        ? Effect.fail(new ProviderUnavailable({ provider }))
+        : Effect.succeed(found);
+    },
+  };
+};

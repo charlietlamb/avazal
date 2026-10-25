@@ -1,0 +1,172 @@
+import { expect } from "bun:test";
+import { RateBudgets } from "@avazal/chat/rate-budgets";
+import { makeSlackFake, SlackFake } from "@avazal/slack-fake";
+import { DEFAULT_WORKSPACE } from "@avazal/slack-fake/default-workspace";
+import { it } from "@avazal/testing/effect-test";
+import { FetchHttpClient } from "@effect/platform";
+import { Duration, Effect, Fiber, Layer, Option, Redacted, Ref } from "effect";
+import { SlackConfig } from "../src/config";
+import { AuthTest, MessagePage } from "../src/schemas/responses";
+import { runSocketMode } from "../src/socket-mode";
+import { SlackWire, SlackWireLive } from "../src/wire";
+
+const APP_TOKEN = "xapp-1-A0FAKEAPP-fake";
+const penalties = Effect.runSync(Ref.make<readonly string[]>([]));
+
+const NoBudget = Layer.succeed(
+  RateBudgets,
+  RateBudgets.of({
+    reserve: () => Effect.succeed(Duration.zero),
+    penalize: (key) => Ref.update(penalties, (list) => [...list, key.bucket]),
+  })
+);
+
+const Config = Layer.effect(
+  SlackConfig,
+  Effect.map(SlackFake, (fake) => ({
+    apiUrl: fake.apiUrl,
+    appListed: true,
+    appToken: Option.some(Redacted.make(APP_TOKEN)),
+    signingSecret: Option.none(),
+    socketMode: true,
+  }))
+);
+
+const Live = SlackWireLive.pipe(
+  Layer.provideMerge(Layer.mergeAll(Config, NoBudget)),
+  Layer.provideMerge(
+    Layer.mergeAll(
+      Layer.scoped(SlackFake, makeSlackFake()),
+      FetchHttpClient.layer
+    )
+  )
+);
+
+const caller = (token: string) => ({
+  token: Redacted.make(token),
+  teamId: DEFAULT_WORKSPACE.team,
+});
+
+it.live(Live)("SlackWire against slack-fake", (it) => {
+  it.effect("decodes a successful call", () =>
+    Effect.gen(function* () {
+      const fake = yield* SlackFake;
+      const token = yield* fake.grantToken(DEFAULT_WORKSPACE.alice);
+      const who = yield* (yield* SlackWire).call(
+        "auth.test",
+        {},
+        AuthTest,
+        caller(token)
+      );
+      expect([who.team_id, who.user_id]).toEqual([
+        DEFAULT_WORKSPACE.team,
+        DEFAULT_WORKSPACE.alice,
+      ]);
+    })
+  );
+
+  it.effect(
+    "a revoked token is AuthRevoked and an unknown channel is an API error",
+    () =>
+      Effect.gen(function* () {
+        const fake = yield* SlackFake;
+        const wire = yield* SlackWire;
+        const token = yield* fake.grantToken(DEFAULT_WORKSPACE.bob);
+        const missing = yield* wire
+          .call(
+            "conversations.history",
+            { channel: DEFAULT_WORKSPACE.secret },
+            MessagePage,
+            caller(token)
+          )
+          .pipe(Effect.flip);
+        yield* fake.revoke(DEFAULT_WORKSPACE.bob);
+        const revoked = yield* wire
+          .call("auth.test", {}, AuthTest, caller(token))
+          .pipe(Effect.flip);
+        expect([missing._tag, revoked._tag]).toEqual([
+          "SlackApiError",
+          "AuthRevoked",
+        ]);
+      })
+  );
+
+  it.effect("a 429 penalizes the bucket and is retried after Retry-After", () =>
+    Effect.gen(function* () {
+      const fake = yield* SlackFake;
+      const token = yield* fake.grantToken(DEFAULT_WORKSPACE.alice);
+      yield* fake.rateLimit("conversations.history", "1 second", { calls: 1 });
+      const page = yield* (yield* SlackWire).call(
+        "conversations.history",
+        { channel: DEFAULT_WORKSPACE.general },
+        MessagePage,
+        caller(token)
+      );
+      expect(page.messages.length).toBeGreaterThan(0);
+      expect(yield* Ref.get(penalties)).toContain(
+        "tier3:conversations.history"
+      );
+    })
+  );
+
+  it.effect("a long Retry-After fails fast with RateLimited", () =>
+    Effect.gen(function* () {
+      const fake = yield* SlackFake;
+      const token = yield* fake.grantToken(DEFAULT_WORKSPACE.alice);
+      yield* fake.rateLimit("users.list", "120 seconds", { calls: 5 });
+      const failure = yield* (yield* SlackWire)
+        .call("users.list", {}, AuthTest, caller(token))
+        .pipe(Effect.flip);
+      expect(failure._tag).toBe("RateLimited");
+      expect(
+        failure._tag === "RateLimited" && Duration.toSeconds(failure.retryAfter)
+      ).toBe(120);
+    })
+  );
+
+  it.effect("a 5xx is retried as transient", () =>
+    Effect.gen(function* () {
+      const fake = yield* SlackFake;
+      const token = yield* fake.grantToken(DEFAULT_WORKSPACE.alice);
+      yield* fake.failNext("auth.test", 503);
+      const who = yield* (yield* SlackWire).call(
+        "auth.test",
+        {},
+        AuthTest,
+        caller(token)
+      );
+      expect(who.user_id).toBe(DEFAULT_WORKSPACE.alice);
+    })
+  );
+
+  it.effect("socket mode acks envelopes and hands over the event payload", () =>
+    Effect.gen(function* () {
+      const fake = yield* SlackFake;
+      yield* fake.grantToken(DEFAULT_WORKSPACE.alice);
+      const received = yield* Ref.make<readonly unknown[]>([]);
+      const fiber = yield* Effect.fork(
+        runSocketMode((payload) =>
+          Ref.update(received, (list) => [...list, payload])
+        )
+      );
+      yield* Effect.sleep("300 millis");
+      const { envelope } = yield* fake.pushEvent({
+        type: "reaction_added",
+        user: DEFAULT_WORKSPACE.alice,
+        reaction: "eyes",
+        item: {
+          type: "message",
+          channel: DEFAULT_WORKSPACE.general,
+          ts: "1.000001",
+        },
+        event_ts: "2.000002",
+      });
+      yield* Effect.sleep("300 millis");
+      const payloads = yield* Ref.get(received);
+      const acks = yield* fake.acks();
+      yield* Fiber.interrupt(fiber);
+      expect(payloads).toEqual([envelope]);
+      expect(acks.length).toBe(1);
+    })
+  );
+});

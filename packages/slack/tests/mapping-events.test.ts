@@ -1,0 +1,590 @@
+import { describe, expect, test } from "bun:test";
+import type { ChatChange, ChatChangeOf } from "@avazal/chat/changes";
+import { ExternalId } from "@avazal/schema/chat-ids";
+import { type EventContext, eventChanges } from "../src/mapping/to-changes";
+import events from "./fixtures/events.json";
+
+const id = (value: string) => ExternalId.make(value);
+const SELF = id("U0CBNGCUAKY");
+const PARITY = id("C0CBU6N0XKK");
+const context: EventContext = {
+  authorizedMemberIds: [SELF],
+  teamId: id("T0CB9435L4X"),
+};
+
+type EventName = keyof typeof events;
+
+const map = (name: EventName) => eventChanges(events[name], context);
+
+const summary = (change: ChatChange) =>
+  change._tag === "MessageUpserted"
+    ? {
+        _tag: change._tag,
+        conversationId: change.conversationId,
+        id: change.message.id,
+        kind: change.message.kind,
+        system: change.message.system,
+        thread: change.message.thread,
+        editedAt: change.message.editedAt,
+      }
+    : change;
+
+const mapped = (
+  name: EventName
+): {
+  readonly changes: readonly unknown[];
+  readonly followUps: readonly unknown[];
+} => {
+  const result = map(name);
+  return { changes: result.changes.map(summary), followUps: result.followUps };
+};
+
+const at = (seconds: number) => new Date(seconds * 1000);
+const NONE = { changes: [], followUps: [] };
+
+const plainUpsert = (
+  conversationId: ExternalId,
+  ts: string,
+  kind = "message"
+) => ({
+  _tag: "MessageUpserted",
+  conversationId,
+  id: id(ts),
+  kind,
+  system: null,
+  thread: null,
+  editedAt: null,
+});
+
+const noReactions = (conversationId: ExternalId, ts: string) => ({
+  _tag: "ReactionsReplaced",
+  conversationId,
+  messageId: id(ts),
+  reactions: [],
+});
+
+const reply = (rootTs: string, broadcast: boolean) => ({
+  rootId: id(rootTs),
+  replyCount: 0,
+  replyMemberIds: [],
+  latestReplyAt: null,
+  broadcast,
+  locked: false,
+});
+
+describe("message events", () => {
+  test("a plain message", () => {
+    expect(mapped("message")).toEqual({
+      changes: [
+        plainUpsert(PARITY, "1792910000.000100"),
+        noReactions(PARITY, "1792910000.000100"),
+      ],
+      followUps: [],
+    });
+    const [upsert] = map("message").changes;
+    expect(
+      upsert?._tag === "MessageUpserted" ? upsert.message.content : null
+    ).toEqual({
+      blocks: [
+        {
+          _tag: "Section",
+          inlines: [
+            { _tag: "Text", text: "Morning " },
+            { _tag: "Text", text: "all", style: { bold: true } },
+          ],
+        },
+      ],
+    });
+  });
+
+  test("a reply asks for the thread", () => {
+    expect(mapped("reply")).toEqual({
+      changes: [
+        {
+          ...plainUpsert(PARITY, "1792910001.000200"),
+          thread: reply("1792910000.000100", false),
+        },
+        noReactions(PARITY, "1792910001.000200"),
+      ],
+      followUps: [
+        {
+          _tag: "FetchReplies",
+          conversationId: PARITY,
+          rootId: id("1792910000.000100"),
+        },
+      ],
+    });
+  });
+
+  test("bot_message, me_message", () => {
+    const billing = id("C0CBZASTGE8");
+    expect(mapped("botMessage").changes).toEqual([
+      plainUpsert(billing, "1792910002.000300", "app"),
+      noReactions(billing, "1792910002.000300"),
+    ]);
+    expect(mapped("meMessage").changes).toEqual([
+      plainUpsert(PARITY, "1792910003.000400", "me"),
+      noReactions(PARITY, "1792910003.000400"),
+    ]);
+  });
+
+  test("thread_broadcast is a broadcast reply that asks for the thread", () => {
+    expect(mapped("threadBroadcast")).toEqual({
+      changes: [
+        {
+          ...plainUpsert(PARITY, "1792910004.000500"),
+          thread: reply("1792910000.000100", true),
+        },
+        noReactions(PARITY, "1792910004.000500"),
+      ],
+      followUps: [
+        {
+          _tag: "FetchReplies",
+          conversationId: PARITY,
+          rootId: id("1792910000.000100"),
+        },
+      ],
+    });
+  });
+
+  test("file_share upserts a Slack Connect file that needs files.info", () => {
+    expect(mapped("fileShare").changes[0]).toEqual({
+      _tag: "FileUpserted",
+      file: {
+        id: id("F0CBCONNECT"),
+        name: "F0CBCONNECT",
+        title: null,
+        mimeType: null,
+        fileType: null,
+        mode: "hosted",
+        size: null,
+        imageSize: null,
+        access: "check",
+        deletedAt: null,
+      },
+      source: { url: null, thumbUrl: null },
+    });
+  });
+
+  test("join and topic subtypes", () => {
+    expect(mapped("channelJoin").changes[0]).toEqual({
+      ...plainUpsert(PARITY, "1792910006.000700", "system"),
+      system: { _tag: "joined", memberId: id("U0CBM391DGD"), inviterId: SELF },
+    });
+    expect(mapped("channelTopic").changes[0]).toEqual({
+      ...plainUpsert(PARITY, "1792910007.000800", "system"),
+      system: { _tag: "topic", topic: "Ship it" },
+    });
+  });
+
+  test("an unknown subtype becomes an unknown system message", () => {
+    expect(mapped("unknownSubtype").changes[0]).toEqual({
+      ...plainUpsert(id("D0CBAPPHOME"), "1792910008.000900", "system"),
+      system: { _tag: "unknown", subtype: "assistant_app_thread" },
+    });
+  });
+
+  test("message_changed upserts the new message without touching reactions", () => {
+    expect(mapped("messageChanged")).toEqual({
+      changes: [
+        {
+          ...plainUpsert(PARITY, "1792910000.000100"),
+          editedAt: at(1_792_910_010),
+        },
+      ],
+      followUps: [],
+    });
+  });
+
+  test("message_changed replaces reactions when the new message carries them", () => {
+    expect(mapped("messageChangedWithReactions").changes).toEqual([
+      plainUpsert(PARITY, "1792910000.000100"),
+      {
+        _tag: "ReactionsReplaced",
+        conversationId: PARITY,
+        messageId: id("1792910000.000100"),
+        reactions: [{ emoji: "wave", memberIds: [SELF] }],
+      },
+    ]);
+  });
+
+  test("message_deleted", () => {
+    expect(mapped("messageDeleted")).toEqual({
+      changes: [
+        {
+          _tag: "MessageDeleted",
+          conversationId: PARITY,
+          messageId: id("1792910000.000100"),
+          deletedAt: at(1_792_910_012),
+        },
+      ],
+      followUps: [],
+    });
+  });
+
+  test("message_replied without a subtype upserts the parent", () => {
+    expect(mapped("messageReplied")).toEqual({
+      changes: [
+        {
+          ...plainUpsert(PARITY, "1792910000.000100"),
+          thread: {
+            rootId: id("1792910000.000100"),
+            replyCount: 1,
+            replyMemberIds: [id("U0CBQ8M13UN")],
+            latestReplyAt: at(1_792_910_001.0002),
+            broadcast: false,
+            locked: false,
+          },
+        },
+      ],
+      followUps: [],
+    });
+  });
+});
+
+describe("reaction and pin events", () => {
+  test.each([
+    ["reactionAdded", "ReactionAdded"],
+    ["reactionRemoved", "ReactionRemoved"],
+  ] as const)("%s", (name, tag) => {
+    expect(mapped(name)).toEqual({
+      changes: [
+        {
+          _tag: tag,
+          conversationId: PARITY,
+          messageId: id("1792910000.000100"),
+          emoji: "eyes",
+          memberId: SELF,
+        },
+      ],
+      followUps: [],
+    });
+  });
+
+  test("reactions on files and pins map to nothing; a message reaction maps", () => {
+    expect(mapped("reactionOnFile")).toEqual(NONE);
+    expect(mapped("pinAdded")).toEqual(NONE);
+    expect(mapped("pinRemoved")).toEqual(NONE);
+    expect(mapped("reactionAdded").changes).toHaveLength(1);
+  });
+});
+
+describe("conversation events", () => {
+  const fetch = (conversationId: ExternalId) => ({
+    changes: [],
+    followUps: [{ _tag: "FetchConversation", conversationId }],
+  });
+  const membership = (
+    conversationId: string,
+    memberId: ExternalId,
+    state: "joined" | "left",
+    seconds: number,
+    closed?: boolean
+  ): ChatChangeOf<"MembershipSet"> => ({
+    _tag: "MembershipSet",
+    conversationId: id(conversationId),
+    memberId,
+    state,
+    ...(closed === undefined ? {} : { closed }),
+    at: at(seconds),
+  });
+
+  test("channel_created upserts the new channel", () => {
+    expect(mapped("channelCreated")).toEqual({
+      changes: [
+        {
+          _tag: "ConversationUpserted",
+          conversation: {
+            externalId: id("C0CBNEWCHAN"),
+            kind: "channel",
+            name: "launch",
+            topic: null,
+            purpose: null,
+            dmMemberId: null,
+            shared: "none",
+            archived: false,
+            readOnly: false,
+            postingRestricted: false,
+            threadsRestricted: false,
+            tabs: [],
+            huddle: null,
+          },
+        },
+      ],
+      followUps: [],
+    });
+  });
+
+  test.each([
+    ["channelRename", "C0CBU6N0XKK"],
+    ["channelArchive", "C0CBU6N0XKK"],
+    ["channelUnarchive", "C0CBU6N0XKK"],
+    ["channelShared", "C0CBU6N0XKK"],
+    ["channelUnshared", "C0CBU6N0XKK"],
+    ["groupRename", "C0CBU6V93RP"],
+    ["groupArchive", "C0CBU6V93RP"],
+    ["groupUnarchive", "C0CBU6V93RP"],
+  ] as const)("%s refetches the conversation", (name, conversationId) => {
+    expect(mapped(name)).toEqual(fetch(id(conversationId)));
+  });
+
+  test("channel_deleted removes it", () => {
+    expect(mapped("channelDeleted")).toEqual({
+      changes: [{ _tag: "ConversationRemoved", conversationId: PARITY }],
+      followUps: [],
+    });
+  });
+
+  test("channel_left and group_left leave for every authorized member", () => {
+    expect(
+      eventChanges(events.channelLeft, {
+        ...context,
+        authorizedMemberIds: [SELF, id("U0CBOTHER")],
+      }).changes
+    ).toEqual([
+      membership("C0CBU6N0XKK", SELF, "left", 1_792_910_024.0001),
+      membership("C0CBU6N0XKK", id("U0CBOTHER"), "left", 1_792_910_024.0001),
+    ]);
+    expect(mapped("groupLeft").changes).toEqual([
+      membership("C0CBU6V93RP", SELF, "left", 1_792_910_025.0001),
+    ]);
+  });
+
+  test.each([
+    ["groupOpen", "C0CBQDNEGDU", 1_792_910_031.0001, false],
+    ["groupClose", "C0CBQDNEGDU", 1_792_910_032.0001, true],
+    ["imOpen", "D0CBNEWDM", 1_792_910_034.0001, false],
+    ["imClose", "D0CBNEWDM", 1_792_910_035.0001, true],
+  ] as const)("%s sets the closed flag", (name, conversationId, seconds, closed) => {
+    expect(mapped(name)).toEqual({
+      changes: [membership(conversationId, SELF, "joined", seconds, closed)],
+      followUps: [],
+    });
+  });
+
+  test("im_created upserts the DM and joins the creator", () => {
+    expect(mapped("imCreated").changes).toEqual([
+      {
+        _tag: "ConversationUpserted",
+        conversation: {
+          externalId: id("D0CBNEWDM"),
+          kind: "dm",
+          name: null,
+          topic: null,
+          purpose: null,
+          dmMemberId: id("U0CBQ8M13UN"),
+          shared: "none",
+          archived: false,
+          readOnly: false,
+          postingRestricted: false,
+          threadsRestricted: false,
+          tabs: [],
+          huddle: null,
+        },
+      },
+      membership("D0CBNEWDM", SELF, "joined", 1_792_910_033.0001),
+    ]);
+  });
+
+  test("member_joined_channel fetches the conversation only for an authorized member", () => {
+    expect(mapped("memberJoinedOther")).toEqual({
+      changes: [
+        membership(
+          "C0CBU6N0XKK",
+          id("U0CBM391DGD"),
+          "joined",
+          1_792_910_036.0001
+        ),
+      ],
+      followUps: [],
+    });
+    expect(mapped("memberJoinedSelf")).toEqual({
+      changes: [membership("C0CBU6N0XKK", SELF, "joined", 1_792_910_037.0001)],
+      followUps: [{ _tag: "FetchConversation", conversationId: PARITY }],
+    });
+  });
+
+  test("member_left_channel", () => {
+    expect(mapped("memberLeft")).toEqual({
+      changes: [
+        membership(
+          "C0CBU6N0XKK",
+          id("U0CBM391DGD"),
+          "left",
+          1_792_910_038.0001
+        ),
+      ],
+      followUps: [],
+    });
+  });
+});
+
+describe("workspace events", () => {
+  test("file_shared and file_change carry only a file id, so map to nothing", () => {
+    expect(mapped("fileShared")).toEqual(NONE);
+    expect(mapped("fileChange")).toEqual(NONE);
+  });
+
+  test("file_deleted", () => {
+    expect(mapped("fileDeleted")).toEqual({
+      changes: [
+        {
+          _tag: "FileDeleted",
+          fileId: id("F0CBFILE001"),
+          deletedAt: at(1_792_910_041.0001),
+        },
+      ],
+      followUps: [],
+    });
+  });
+
+  test("user_change upserts the member", () => {
+    expect(mapped("userChange").changes).toEqual([
+      {
+        _tag: "MemberUpserted",
+        member: {
+          externalId: id("U0CBQ8M13UN"),
+          orgExternalId: id("T0CB9435L4X"),
+          kind: "person",
+          name: "Maya Chen",
+          displayName: "Maya",
+          title: "Design lead",
+          email: "maya@example.com",
+          avatarUrl: "https://avatars.slack-edge.com/maya_192.png",
+          timeZone: "Europe/London",
+          pronouns: null,
+          fields: [],
+          status: {
+            emoji: ":palm_tree:",
+            text: "Back Monday",
+            expiresAt: null,
+          },
+          deleted: false,
+          guest: false,
+          admin: false,
+        },
+      },
+    ]);
+  });
+
+  test("team_join and user_status_changed upsert the member", () => {
+    const member = (name: EventName) => {
+      const [change] = map(name).changes;
+      return change?._tag === "MemberUpserted" ? change.member : null;
+    };
+    expect(member("teamJoin")).toMatchObject({
+      externalId: id("U0CBNEWBIE"),
+      name: "New Person",
+      displayName: null,
+      guest: true,
+    });
+    expect(member("userStatusChanged")?.status).toEqual({
+      emoji: ":calendar:",
+      text: "In a meeting",
+      expiresAt: at(1_792_913_600),
+    });
+  });
+
+  test("user_huddle_changed reports the call", () => {
+    expect(mapped("userHuddleChanged").changes).toEqual([
+      {
+        _tag: "PresenceSeen",
+        memberId: id("U0CBQ8M13UN"),
+        state: "unknown",
+        inCall: true,
+        at: at(1_792_910_045.0001),
+      },
+    ]);
+  });
+
+  test.each([
+    ["dndUpdatedUser", "U0CBQ8M13UN", 1_792_910_046.0001, at(1_792_920_000)],
+    ["dndUpdatedSnoozed", "U0CBNGCUAKY", 1_792_910_047.0001, at(1_792_911_000)],
+    ["dndOff", "U0CBQ8M13UN", 1_792_910_048.0001, null],
+  ] as const)("%s sets dndUntil", (name, memberId, seconds, dndUntil) => {
+    expect(mapped(name).changes).toEqual([
+      {
+        _tag: "PresenceSeen",
+        memberId: id(memberId),
+        state: "unknown",
+        dndUntil,
+        at: at(seconds),
+      },
+    ]);
+  });
+
+  test.each([
+    [
+      "emojiAdd",
+      [
+        {
+          name: "partyparrot",
+          url: "https://emoji.slack-edge.com/T0CB9435L4X/partyparrot/abc.gif",
+          aliasFor: null,
+        },
+      ],
+      [],
+    ],
+    ["emojiAlias", [{ name: "shipit", url: null, aliasFor: "squirrel" }], []],
+    ["emojiRemove", [], ["partyparrot", "shipit"]],
+    [
+      "emojiRename",
+      [
+        {
+          name: "autumn-leaf",
+          url: "https://emoji.slack-edge.com/T0CB9435L4X/autumn-leaf/def.png",
+          aliasFor: null,
+        },
+      ],
+      ["autumn"],
+    ],
+  ] as const)("%s", (name, added, removed) => {
+    expect(mapped(name)).toEqual({
+      changes: [{ _tag: "EmojiChanged", added, removed }],
+      followUps: [],
+    });
+  });
+
+  test("tokens_revoked and app_uninstalled become follow-ups", () => {
+    expect(mapped("tokensRevoked")).toEqual({
+      changes: [],
+      followUps: [{ _tag: "RevokeMembers", memberIds: [SELF] }],
+    });
+    expect(mapped("appUninstalled")).toEqual({
+      changes: [],
+      followUps: [{ _tag: "Uninstalled" }],
+    });
+  });
+
+  test("team_rename and team_domain_change are left to workspace sync", () => {
+    expect(mapped("teamRename")).toEqual(NONE);
+    expect(mapped("teamDomainChange")).toEqual(NONE);
+  });
+});
+
+describe("fallbacks", () => {
+  test.each([
+    "unknownType",
+    "malformedMessage",
+    "malformedReaction",
+    "malformedDeleted",
+  ] as const)("%s maps to nothing", (name) => {
+    expect(mapped(name)).toEqual(NONE);
+  });
+
+  test("payloads of the wrong shape never throw", () => {
+    expect(
+      eventChanges({ type: "message", channel: "", ts: "1.0" }, context)
+    ).toEqual(NONE);
+    expect(
+      eventChanges({ type: "emoji_changed", subtype: "add" }, context)
+    ).toEqual(NONE);
+    expect(eventChanges({ type: "user_change", user: "U1" }, context)).toEqual(
+      NONE
+    );
+    expect(
+      eventChanges({ type: "message", channel: "C1", ts: "1.0" }, context)
+        .changes
+    ).toHaveLength(2);
+  });
+});

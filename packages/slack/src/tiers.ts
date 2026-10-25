@@ -1,0 +1,75 @@
+import { Duration } from "effect";
+
+export type Tier = "tier1" | "tier2" | "tier3" | "tier4" | "special" | "none";
+
+export const METHOD_TIERS = {
+  "apps.connections.open": "tier1",
+  "auth.revoke": "tier3",
+  "auth.test": "special",
+  "chat.delete": "tier3",
+  "chat.getPermalink": "special",
+  "chat.postMessage": "special",
+  "chat.update": "tier3",
+  "conversations.history": "tier3",
+  "conversations.info": "tier3",
+  "conversations.list": "tier2",
+  "conversations.mark": "tier3",
+  "conversations.open": "tier3",
+  "conversations.replies": "tier3",
+  "dnd.endSnooze": "tier2",
+  "dnd.setSnooze": "tier2",
+  "emoji.list": "tier2",
+  "files.info": "tier4",
+  "oauth.v2.access": "none",
+  "pins.add": "tier2",
+  "pins.remove": "tier2",
+  "reactions.add": "tier3",
+  "reactions.remove": "tier2",
+  "team.info": "tier3",
+  "users.conversations": "tier3",
+  "users.getPresence": "tier3",
+  "users.info": "tier4",
+  "users.list": "tier2",
+  "users.profile.set": "tier3",
+  "users.setPresence": "tier2",
+} as const satisfies Record<string, Tier>;
+
+export type SlackMethod = keyof typeof METHOD_TIERS;
+
+const TIER_INTERVALS: Readonly<Record<Tier, Duration.Duration>> = {
+  tier1: Duration.seconds(60),
+  tier2: Duration.seconds(3),
+  tier3: Duration.millis(1200),
+  tier4: Duration.millis(600),
+  special: Duration.millis(200),
+  none: Duration.zero,
+};
+
+const UNLISTED_METHODS: ReadonlySet<SlackMethod> = new Set([
+  "conversations.history",
+  "conversations.replies",
+]);
+
+export const UNLISTED_PAGE_LIMIT = 15;
+
+export interface Budget {
+  readonly bucket: string;
+  readonly interval: Duration.Duration;
+}
+
+export const budgetOf = (method: SlackMethod, listed: boolean): Budget => {
+  if (!listed && UNLISTED_METHODS.has(method)) {
+    return { bucket: "unlisted-history", interval: Duration.seconds(60) };
+  }
+  const tier = METHOD_TIERS[method];
+  return { bucket: `${tier}:${method}`, interval: TIER_INTERVALS[tier] };
+};
+
+export const pageLimit = (
+  method: SlackMethod,
+  listed: boolean,
+  asked: number
+) =>
+  !listed && UNLISTED_METHODS.has(method)
+    ? Math.min(asked, UNLISTED_PAGE_LIMIT)
+    : asked;

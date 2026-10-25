@@ -1,0 +1,38 @@
+{
+  "name": "@avazal/slack",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./budget": "./src/budget.ts",
+    "./config": "./src/config.ts",
+    "./oauth": "./src/oauth.ts",
+    "./scopes": "./src/scopes.ts",
+    "./signature": "./src/signature.ts",
+    "./slack-provider": "./src/slack-provider.ts",
+    "./socket-mode": "./src/socket-mode.ts",
+    "./tiers": "./src/tiers.ts",
+    "./wire": "./src/wire.ts"
+  },
+  "scripts": {
+    "build": "tsc --project tsconfig.json --noEmit",
+    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'",
+    "slack:capture": "infisical run --env=dev --path=/slack --silent -- bun scripts/capture.ts",
+    "slack:smoke": "infisical run --env=dev --path=/slack --silent -- bun scripts/smoke.ts"
+  },
+  "dependencies": {
+    "@avazal/chat": "workspace:*",
+    "@avazal/google-sync": "workspace:*",
+    "@avazal/schema": "workspace:*",
+    "@effect/platform": "catalog:",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@avazal/slack-fake": "workspace:*",
+    "@avazal/testing": "workspace:*",
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

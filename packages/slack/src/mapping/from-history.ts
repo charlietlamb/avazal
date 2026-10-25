@@ -1,0 +1,91 @@
+import type { ChatChange, IncomingMessage } from "@avazal/chat/changes";
+import type { ExternalId } from "@avazal/schema/chat-ids";
+import type { SlackFile } from "../schemas/file";
+import type { SlackMessage } from "../schemas/message";
+import { messageAuthor } from "./author";
+import { fileUpserted } from "./files";
+import { toId, toIds } from "./ids";
+import { messageContent } from "./message-content";
+import { readSubtype } from "./subtypes";
+import { messageThread } from "./thread";
+import { isTs, tsToDate } from "./ts";
+
+const uniqueFiles = (
+  files: readonly SlackFile[]
+): readonly [ExternalId, SlackFile][] => {
+  const byId = new Map<ExternalId, SlackFile>();
+  for (const file of files) {
+    const id = toId(file.id);
+    if (id !== null && !byId.has(id)) {
+      byId.set(id, file);
+    }
+  }
+  return [...byId];
+};
+
+const incomingMessage = (
+  id: ExternalId,
+  message: SlackMessage,
+  fileIds: readonly ExternalId[]
+): IncomingMessage => {
+  const author = messageAuthor(message);
+  const meaning = readSubtype(message);
+  const edited = message.edited;
+  return {
+    id,
+    sentAt: tsToDate(id),
+    author,
+    kind:
+      author._tag === "App" && meaning.kind === "message"
+        ? "app"
+        : meaning.kind,
+    system: meaning.system,
+    ...messageContent(message),
+    thread: messageThread(message),
+    editedAt:
+      edited === undefined || message.bot_id !== undefined || !isTs(edited.ts)
+        ? null
+        : tsToDate(edited.ts),
+    restricted: meaning.restricted,
+    fileIds,
+  };
+};
+
+export const messageChanges = (
+  conversationId: ExternalId,
+  message: SlackMessage
+): readonly ChatChange[] => {
+  const id = toId(message.ts);
+  if (id === null || !isTs(id)) {
+    return [];
+  }
+  const sentAt = tsToDate(id);
+  const files = uniqueFiles(message.files);
+  return [
+    ...files.map(([fileId, file]) => fileUpserted(fileId, file, sentAt)),
+    {
+      _tag: "MessageUpserted",
+      conversationId,
+      message: incomingMessage(
+        id,
+        message,
+        files.map(([fileId]) => fileId)
+      ),
+    },
+    {
+      _tag: "ReactionsReplaced",
+      conversationId,
+      messageId: id,
+      reactions: message.reactions.map((reaction) => ({
+        emoji: reaction.name,
+        memberIds: toIds(reaction.users),
+      })),
+    },
+  ];
+};
+
+export const historyChanges = (
+  conversationId: ExternalId,
+  messages: readonly SlackMessage[]
+): readonly ChatChange[] =>
+  messages.flatMap((message) => messageChanges(conversationId, message));

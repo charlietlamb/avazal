@@ -1,0 +1,553 @@
+{
+  "message": {
+    "type": "message",
+    "channel": "C0CBU6N0XKK",
+    "channel_type": "channel",
+    "user": "U0CBQ8M13UN",
+    "ts": "1792910000.000100",
+    "event_ts": "1792910000.000100",
+    "text": "Morning *all*",
+    "team": "T0CB9435L4X",
+    "blocks": [
+      {
+        "type": "rich_text",
+        "block_id": "m0rn",
+        "elements": [
+          {
+            "type": "rich_text_section",
+            "elements": [
+              { "type": "text", "text": "Morning " },
+              { "type": "text", "text": "all", "style": { "bold": true } }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "reply": {
+    "type": "message",
+    "channel": "C0CBU6N0XKK",
+    "user": "U0CBQ8M13UN",
+    "ts": "1792910001.000200",
+    "thread_ts": "1792910000.000100",
+    "parent_user_id": "U0CBQ8M13UN",
+    "event_ts": "1792910001.000200",
+    "text": "in thread"
+  },
+  "botMessage": {
+    "type": "message",
+    "subtype": "bot_message",
+    "channel": "C0CBZASTGE8",
+    "bot_id": "B0CBS5SQP50",
+    "app_id": "A0CBL4DE4FM",
+    "username": "Autumn Billing",
+    "icons": { "emoji": ":autumn:" },
+    "ts": "1792910002.000300",
+    "event_ts": "1792910002.000300",
+    "text": "Refund approved"
+  },
+  "meMessage": {
+    "type": "message",
+    "subtype": "me_message",
+    "channel": "C0CBU6N0XKK",
+    "user": "U0CBNGCUAKY",
+    "ts": "1792910003.000400",
+    "event_ts": "1792910003.000400",
+    "text": "waves"
+  },
+  "threadBroadcast": {
+    "type": "message",
+    "subtype": "thread_broadcast",
+    "channel": "C0CBU6N0XKK",
+    "user": "U0CBNGCUAKY",
+    "ts": "1792910004.000500",
+    "thread_ts": "1792910000.000100",
+    "event_ts": "1792910004.000500",
+    "text": "shipping now",
+    "root": { "ts": "1792910000.000100", "text": "Morning" }
+  },
+  "fileShare": {
+    "type": "message",
+    "subtype": "file_share",
+    "channel": "C0CBU6N0XKK",
+    "user": "U0CBNGCUAKY",
+    "ts": "1792910005.000600",
+    "event_ts": "1792910005.000600",
+    "text": "",
+    "upload": true,
+    "files": [
+      {
+        "id": "F0CBCONNECT",
+        "mode": "file_access",
+        "file_access": "check_file_info"
+      }
+    ]
+  },
+  "channelJoin": {
+    "type": "message",
+    "subtype": "channel_join",
+    "channel": "C0CBU6N0XKK",
+    "user": "U0CBM391DGD",
+    "inviter": "U0CBNGCUAKY",
+    "ts": "1792910006.000700",
+    "event_ts": "1792910006.000700",
+    "text": "<@U0CBM391DGD> has joined the channel"
+  },
+  "channelTopic": {
+    "type": "message",
+    "subtype": "channel_topic",
+    "channel": "C0CBU6N0XKK",
+    "user": "U0CBNGCUAKY",
+    "topic": "Ship it",
+    "ts": "1792910007.000800",
+    "event_ts": "1792910007.000800",
+    "text": "set the channel topic: Ship it"
+  },
+  "unknownSubtype": {
+    "type": "message",
+    "subtype": "assistant_app_thread",
+    "channel": "D0CBAPPHOME",
+    "user": "U0CBNGCUAKY",
+    "ts": "1792910008.000900",
+    "event_ts": "1792910008.000900",
+    "text": "New assistant thread"
+  },
+  "messageChanged": {
+    "type": "message",
+    "subtype": "message_changed",
+    "hidden": true,
+    "channel": "C0CBU6N0XKK",
+    "ts": "1792910010.000000",
+    "event_ts": "1792910010.000000",
+    "message": {
+      "type": "message",
+      "user": "U0CBQ8M13UN",
+      "ts": "1792910000.000100",
+      "text": "Morning everyone",
+      "edited": { "user": "U0CBQ8M13UN", "ts": "1792910010.000000" }
+    },
+    "previous_message": {
+      "type": "message",
+      "user": "U0CBQ8M13UN",
+      "ts": "1792910000.000100",
+      "text": "Morning *all*"
+    }
+  },
+  "messageChangedWithReactions": {
+    "type": "message",
+    "subtype": "message_changed",
+    "hidden": true,
+    "channel": "C0CBU6N0XKK",
+    "ts": "1792910011.000000",
+    "event_ts": "1792910011.000000",
+    "message": {
+      "type": "message",
+      "user": "U0CBQ8M13UN",
+      "ts": "1792910000.000100",
+      "text": "Morning",
+      "reactions": [{ "name": "wave", "users": ["U0CBNGCUAKY"], "count": 1 }]
+    }
+  },
+  "messageDeleted": {
+    "type": "message",
+    "subtype": "message_deleted",
+    "hidden": true,
+    "channel": "C0CBU6N0XKK",
+    "deleted_ts": "1792910000.000100",
+    "ts": "1792910012.000000",
+    "event_ts": "1792910012.000000",
+    "previous_message": {
+      "type": "message",
+      "ts": "1792910000.000100",
+      "text": "Morning"
+    }
+  },
+  "messageReplied": {
+    "type": "message",
+    "hidden": true,
+    "channel": "C0CBU6N0XKK",
+    "ts": "1792910013.000000",
+    "event_ts": "1792910013.000000",
+    "message": {
+      "type": "message",
+      "user": "U0CBQ8M13UN",
+      "ts": "1792910000.000100",
+      "text": "Morning",
+      "thread_ts": "1792910000.000100",
+      "reply_count": 1,
+      "reply_users": ["U0CBQ8M13UN"],
+      "reply_users_count": 1,
+      "latest_reply": "1792910001.000200"
+    }
+  },
+  "reactionAdded": {
+    "type": "reaction_added",
+    "user": "U0CBNGCUAKY",
+    "reaction": "eyes",
+    "item_user": "U0CBQ8M13UN",
+    "item": {
+      "type": "message",
+      "channel": "C0CBU6N0XKK",
+      "ts": "1792910000.000100"
+    },
+    "event_ts": "1792910014.000100"
+  },
+  "reactionRemoved": {
+    "type": "reaction_removed",
+    "user": "U0CBNGCUAKY",
+    "reaction": "eyes",
+    "item": {
+      "type": "message",
+      "channel": "C0CBU6N0XKK",
+      "ts": "1792910000.000100"
+    },
+    "event_ts": "1792910015.000100"
+  },
+  "reactionOnFile": {
+    "type": "reaction_added",
+    "user": "U0CBNGCUAKY",
+    "reaction": "eyes",
+    "item": { "type": "file", "file": "F0CBFILE001" },
+    "event_ts": "1792910016.000100"
+  },
+  "pinAdded": {
+    "type": "pin_added",
+    "user": "U0CBNGCUAKY",
+    "channel_id": "C0CBU6N0XKK",
+    "item": {
+      "type": "message",
+      "channel": "C0CBU6N0XKK",
+      "message": { "ts": "1792910000.000100" }
+    },
+    "event_ts": "1792910017.000100"
+  },
+  "pinRemoved": {
+    "type": "pin_removed",
+    "user": "U0CBNGCUAKY",
+    "channel_id": "C0CBU6N0XKK",
+    "item": { "type": "message", "channel": "C0CBU6N0XKK" },
+    "has_pins": false,
+    "event_ts": "1792910018.000100"
+  },
+  "channelCreated": {
+    "type": "channel_created",
+    "channel": {
+      "id": "C0CBNEWCHAN",
+      "name": "launch",
+      "created": 1792910019,
+      "creator": "U0CBNGCUAKY",
+      "is_channel": true
+    },
+    "event_ts": "1792910019.000100"
+  },
+  "channelRename": {
+    "type": "channel_rename",
+    "channel": {
+      "id": "C0CBU6N0XKK",
+      "name": "parity-2",
+      "created": 1792800000
+    },
+    "event_ts": "1792910020.000100"
+  },
+  "channelArchive": {
+    "type": "channel_archive",
+    "channel": "C0CBU6N0XKK",
+    "user": "U0CBNGCUAKY",
+    "event_ts": "1792910021.000100"
+  },
+  "channelUnarchive": {
+    "type": "channel_unarchive",
+    "channel": "C0CBU6N0XKK",
+    "user": "U0CBNGCUAKY",
+    "event_ts": "1792910022.000100"
+  },
+  "channelDeleted": {
+    "type": "channel_deleted",
+    "channel": "C0CBU6N0XKK",
+    "event_ts": "1792910023.000100"
+  },
+  "channelLeft": {
+    "type": "channel_left",
+    "channel": "C0CBU6N0XKK",
+    "actor_id": "U0CBNGCUAKY",
+    "event_ts": "1792910024.000100"
+  },
+  "groupLeft": {
+    "type": "group_left",
+    "channel": "C0CBU6V93RP",
+    "actor_id": "U0CBNGCUAKY",
+    "event_ts": "1792910025.000100"
+  },
+  "channelShared": {
+    "type": "channel_shared",
+    "connected_team_id": "T0CBPARTNER",
+    "channel": "C0CBU6N0XKK",
+    "event_ts": "1792910026.000100"
+  },
+  "channelUnshared": {
+    "type": "channel_unshared",
+    "previously_connected_team_id": "T0CBPARTNER",
+    "channel": "C0CBU6N0XKK",
+    "is_ext_shared": false,
+    "event_ts": "1792910027.000100"
+  },
+  "groupRename": {
+    "type": "group_rename",
+    "channel": {
+      "id": "C0CBU6V93RP",
+      "name": "parity-private-2",
+      "is_group": true,
+      "created": 1792800000
+    },
+    "event_ts": "1792910028.000100"
+  },
+  "groupArchive": {
+    "type": "group_archive",
+    "channel": "C0CBU6V93RP",
+    "event_ts": "1792910029.000100"
+  },
+  "groupUnarchive": {
+    "type": "group_unarchive",
+    "channel": "C0CBU6V93RP",
+    "event_ts": "1792910030.000100"
+  },
+  "groupOpen": {
+    "type": "group_open",
+    "user": "U0CBNGCUAKY",
+    "channel": "C0CBQDNEGDU",
+    "event_ts": "1792910031.000100"
+  },
+  "groupClose": {
+    "type": "group_close",
+    "user": "U0CBNGCUAKY",
+    "channel": "C0CBQDNEGDU",
+    "event_ts": "1792910032.000100"
+  },
+  "imCreated": {
+    "type": "im_created",
+    "user": "U0CBNGCUAKY",
+    "channel": {
+      "id": "D0CBNEWDM",
+      "created": 1792910033,
+      "is_im": true,
+      "user": "U0CBQ8M13UN"
+    },
+    "event_ts": "1792910033.000100"
+  },
+  "imOpen": {
+    "type": "im_open",
+    "user": "U0CBNGCUAKY",
+    "channel": "D0CBNEWDM",
+    "event_ts": "1792910034.000100"
+  },
+  "imClose": {
+    "type": "im_close",
+    "user": "U0CBNGCUAKY",
+    "channel": "D0CBNEWDM",
+    "event_ts": "1792910035.000100"
+  },
+  "memberJoinedOther": {
+    "type": "member_joined_channel",
+    "user": "U0CBM391DGD",
+    "channel": "C0CBU6N0XKK",
+    "channel_type": "C",
+    "team": "T0CB9435L4X",
+    "inviter": "U0CBNGCUAKY",
+    "event_ts": "1792910036.000100"
+  },
+  "memberJoinedSelf": {
+    "type": "member_joined_channel",
+    "user": "U0CBNGCUAKY",
+    "channel": "C0CBU6N0XKK",
+    "channel_type": "C",
+    "team": "T0CB9435L4X",
+    "event_ts": "1792910037.000100"
+  },
+  "memberLeft": {
+    "type": "member_left_channel",
+    "user": "U0CBM391DGD",
+    "channel": "C0CBU6N0XKK",
+    "channel_type": "C",
+    "team": "T0CB9435L4X",
+    "event_ts": "1792910038.000100"
+  },
+  "fileShared": {
+    "type": "file_shared",
+    "file_id": "F0CBFILE001",
+    "user_id": "U0CBNGCUAKY",
+    "file": { "id": "F0CBFILE001" },
+    "channel_id": "C0CBU6N0XKK",
+    "event_ts": "1792910039.000100"
+  },
+  "fileChange": {
+    "type": "file_change",
+    "file_id": "F0CBFILE001",
+    "file": { "id": "F0CBFILE001" },
+    "event_ts": "1792910040.000100"
+  },
+  "fileDeleted": {
+    "type": "file_deleted",
+    "file_id": "F0CBFILE001",
+    "channel_ids": ["C0CBU6N0XKK"],
+    "event_ts": "1792910041.000100"
+  },
+  "userChange": {
+    "type": "user_change",
+    "user": {
+      "id": "U0CBQ8M13UN",
+      "team_id": "T0CB9435L4X",
+      "name": "maya",
+      "real_name": "Maya Chen",
+      "tz": "Europe/London",
+      "profile": {
+        "real_name": "Maya Chen",
+        "display_name": "Maya",
+        "title": "Design lead",
+        "email": "maya@example.com",
+        "image_192": "https://avatars.slack-edge.com/maya_192.png",
+        "status_text": "Back Monday",
+        "status_emoji": ":palm_tree:",
+        "status_expiration": 0
+      }
+    },
+    "event_ts": "1792910042.000100"
+  },
+  "teamJoin": {
+    "type": "team_join",
+    "user": {
+      "id": "U0CBNEWBIE",
+      "team_id": "T0CB9435L4X",
+      "name": "newbie",
+      "real_name": "New Person",
+      "is_restricted": true,
+      "profile": { "real_name": "New Person", "display_name": "" }
+    },
+    "event_ts": "1792910043.000100"
+  },
+  "userStatusChanged": {
+    "type": "user_status_changed",
+    "user": {
+      "id": "U0CBQ8M13UN",
+      "team_id": "T0CB9435L4X",
+      "real_name": "Maya Chen",
+      "profile": {
+        "status_text": "In a meeting",
+        "status_emoji": ":calendar:",
+        "status_expiration": 1792913600
+      }
+    },
+    "event_ts": "1792910044.000100"
+  },
+  "userHuddleChanged": {
+    "type": "user_huddle_changed",
+    "user": {
+      "id": "U0CBQ8M13UN",
+      "profile": {
+        "huddle_state": "in_a_huddle",
+        "huddle_state_expiration_ts": 0
+      }
+    },
+    "event_ts": "1792910045.000100"
+  },
+  "dndUpdatedUser": {
+    "type": "dnd_updated_user",
+    "user": "U0CBQ8M13UN",
+    "dnd_status": {
+      "dnd_enabled": true,
+      "next_dnd_start_ts": 1792900000,
+      "next_dnd_end_ts": 1792920000
+    },
+    "event_ts": "1792910046.000100"
+  },
+  "dndUpdatedSnoozed": {
+    "type": "dnd_updated",
+    "user": "U0CBNGCUAKY",
+    "dnd_status": {
+      "dnd_enabled": true,
+      "next_dnd_start_ts": 1792950000,
+      "next_dnd_end_ts": 1792980000,
+      "snooze_enabled": true,
+      "snooze_endtime": 1792911000
+    },
+    "event_ts": "1792910047.000100"
+  },
+  "dndOff": {
+    "type": "dnd_updated_user",
+    "user": "U0CBQ8M13UN",
+    "dnd_status": {
+      "dnd_enabled": false,
+      "next_dnd_start_ts": 1,
+      "next_dnd_end_ts": 1
+    },
+    "event_ts": "1792910048.000100"
+  },
+  "emojiAdd": {
+    "type": "emoji_changed",
+    "subtype": "add",
+    "name": "partyparrot",
+    "value": "https://emoji.slack-edge.com/T0CB9435L4X/partyparrot/abc.gif",
+    "event_ts": "1792910049.000100"
+  },
+  "emojiAlias": {
+    "type": "emoji_changed",
+    "subtype": "add",
+    "name": "shipit",
+    "value": "alias:squirrel",
+    "event_ts": "1792910050.000100"
+  },
+  "emojiRemove": {
+    "type": "emoji_changed",
+    "subtype": "remove",
+    "names": ["partyparrot", "shipit"],
+    "event_ts": "1792910051.000100"
+  },
+  "emojiRename": {
+    "type": "emoji_changed",
+    "subtype": "rename",
+    "old_name": "autumn",
+    "new_name": "autumn-leaf",
+    "value": "https://emoji.slack-edge.com/T0CB9435L4X/autumn-leaf/def.png",
+    "event_ts": "1792910052.000100"
+  },
+  "tokensRevoked": {
+    "type": "tokens_revoked",
+    "tokens": { "oauth": ["U0CBNGCUAKY"], "bot": [] },
+    "event_ts": "1792910053.000100"
+  },
+  "appUninstalled": {
+    "type": "app_uninstalled",
+    "event_ts": "1792910054.000100"
+  },
+  "teamRename": {
+    "type": "team_rename",
+    "name": "Avazal HQ",
+    "event_ts": "1792910055.000100"
+  },
+  "teamDomainChange": {
+    "type": "team_domain_change",
+    "url": "https://avazalhq.slack.com",
+    "domain": "avazalhq",
+    "event_ts": "1792910056.000100"
+  },
+  "unknownType": {
+    "type": "workflow_step_execute",
+    "callback_id": "x",
+    "event_ts": "1792910057.000100"
+  },
+  "malformedMessage": {
+    "type": "message",
+    "channel": "C0CBU6N0XKK",
+    "text": "no ts here"
+  },
+  "malformedReaction": {
+    "type": "reaction_added",
+    "user": "U0CBNGCUAKY",
+    "item": { "type": "message" }
+  },
+  "malformedDeleted": {
+    "type": "message",
+    "subtype": "message_deleted",
+    "channel": "C0CBU6N0XKK",
+    "event_ts": "not-a-ts"
+  }
+}

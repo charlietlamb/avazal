@@ -8,7 +8,7 @@ import {
 } from "@avazal/schema/chat-ids";
 import { and, eq, inArray } from "drizzle-orm";
 import { Schema } from "effect";
-import type { ChatChange } from "../domain/changes";
+import { type ChatChange, conversationRefs } from "../domain/changes";
 import type { Tx } from "./tx";
 
 const toConversationId = Schema.decodeUnknownSync(ConversationId);
@@ -24,23 +24,6 @@ export interface ApplyContext {
   readonly tx: Tx;
   readonly workspaceId: ChatWorkspaceId;
 }
-
-const conversationRefs = (change: ChatChange): readonly string[] => {
-  switch (change._tag) {
-    case "ConversationUpserted":
-      return [change.conversation.externalId];
-    case "MemberUpserted":
-    case "OrgUpserted":
-    case "EmojiChanged":
-    case "FileUpserted":
-    case "FileDeleted":
-    case "PresenceSeen":
-    case "WorkspaceRevoked":
-      return [];
-    default:
-      return [change.conversationId];
-  }
-};
 
 export const loadConversations = async (
   tx: Tx,

@@ -1,0 +1,121 @@
+import type { ChatChange } from "@avazal/chat/changes";
+import type {
+  ConversationFields,
+  ConversationKind,
+  SharedState,
+} from "@avazal/schema/chat";
+import type { ExternalId } from "@avazal/schema/chat-ids";
+import type { SlackConversation } from "../schemas/conversation";
+import { conversationProperties } from "./conversation-properties";
+import { nonEmpty, toId } from "./ids";
+import { decodeEntities } from "./mrkdwn-angle";
+import { isTs, tsToDate } from "./ts";
+
+const UNREAD = "0000000000.000000";
+
+const kind = (
+  conversation: SlackConversation,
+  self: ExternalId | null
+): ConversationKind => {
+  if (conversation.is_im === true) {
+    return conversation.user === self ? "self" : "dm";
+  }
+  if (conversation.is_mpim === true) {
+    return "group";
+  }
+  return conversation.is_private === true || conversation.is_group === true
+    ? "private"
+    : "channel";
+};
+
+const shared = (conversation: SlackConversation): SharedState => {
+  if (conversation.is_pending_ext_shared === true) {
+    return "pending";
+  }
+  return conversation.is_ext_shared === true ? "external" : "none";
+};
+
+const decodedText = (value: string | undefined): string | null => {
+  const text = nonEmpty(value);
+  return text === null ? null : decodeEntities(text);
+};
+
+const isDirect = (conversation: SlackConversation) =>
+  conversation.is_im === true || conversation.is_mpim === true;
+
+export const conversationFields = (
+  externalId: ExternalId,
+  conversation: SlackConversation,
+  self: ExternalId | null
+): ConversationFields => ({
+  externalId,
+  kind: kind(conversation, self),
+  name: isDirect(conversation) ? null : nonEmpty(conversation.name),
+  topic: decodedText(conversation.topic?.value),
+  purpose: decodedText(conversation.purpose?.value),
+  dmMemberId: conversation.is_im === true ? toId(conversation.user) : null,
+  shared: shared(conversation),
+  archived: conversation.is_archived ?? false,
+  readOnly: conversation.is_read_only ?? false,
+  ...conversationProperties(conversation.properties),
+});
+
+const membership = (
+  conversationId: ExternalId,
+  conversation: SlackConversation,
+  self: ExternalId,
+  at: Date
+): readonly ChatChange[] =>
+  conversation.is_member === true || isDirect(conversation)
+    ? [
+        {
+          _tag: "MembershipSet",
+          conversationId,
+          memberId: self,
+          state: "joined",
+          ...(conversation.is_open === undefined
+            ? {}
+            : { closed: !conversation.is_open }),
+          at,
+        },
+      ]
+    : [];
+
+const readCursor = (
+  conversationId: ExternalId,
+  lastRead: string | undefined,
+  self: ExternalId
+): readonly ChatChange[] => {
+  const messageId = lastRead === UNREAD ? null : toId(lastRead);
+  return messageId === null || !isTs(messageId)
+    ? []
+    : [
+        {
+          _tag: "ReadCursorSet",
+          conversationId,
+          memberId: self,
+          messageId,
+          at: tsToDate(messageId),
+          rewind: false,
+        },
+      ];
+};
+
+export const conversationChanges = (
+  conversation: SlackConversation,
+  self: ExternalId,
+  at: Date
+): readonly ChatChange[] => {
+  const externalId = toId(conversation.id);
+  if (externalId === null) {
+    return [];
+  }
+  return [
+    {
+      _tag: "ConversationUpserted",
+      conversation: conversationFields(externalId, conversation, self),
+    },
+    ...membership(externalId, conversation, self, at),
+    ...readCursor(externalId, conversation.last_read, self),
+  ];
+};

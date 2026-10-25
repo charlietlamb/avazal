@@ -1,0 +1,2418 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`historyChanges over the captured #billing-approvals page golden 1`] = `
+[
+  {
+    "_tag": "MessageUpserted",
+    "conversationId": "C0CBZASTGE8",
+    "message": {
+      "attachments": [
+        {
+          "_tag": "ProviderBlocks",
+          "payload": [
+            {
+              "block_id": "xhMvT",
+              "text": {
+                "text": "*Deploy finished* · billing-api v2.14",
+                "type": "mrkdwn",
+                "verbatim": false,
+              },
+              "type": "section",
+            },
+            {
+              "block_id": "gcWvp",
+              "elements": [
+                {
+                  "text": "3m 12s · 12 commits",
+                  "type": "mrkdwn",
+                  "verbatim": false,
+                },
+              ],
+              "type": "context",
+            },
+          ],
+          "provider": "slack",
+        },
+      ],
+      "author": {
+        "_tag": "App",
+        "appId": "A0CBL4DE4FM",
+        "iconEmoji": null,
+        "iconUrl": "https://a.slack-edge.com/80588/img/plugins/app/bot_48.png",
+        "memberId": "U0CBQCDCYVC",
+        "name": "Avazal Dev",
+      },
+      "content": {
+        "blocks": [
+          {
+            "_tag": "Section",
+            "inlines": [
+              {
+                "_tag": "Text",
+                "text": "Attachment wrapping blocks",
+              },
+            ],
+          },
+        ],
+      },
+      "editedAt": null,
+      "fileIds": [],
+      "id": "1792885341.564079",
+      "kind": "app",
+      "restricted": null,
+      "sentAt": 2026-10-24T23:42:21.564Z,
+      "system": null,
+      "thread": null,
+    },
+  },
+  {
+    "_tag": "ReactionsReplaced",
+    "conversationId": "C0CBZASTGE8",
+    "messageId": "1792885341.564079",
+    "reactions": [],
+  },
+  {
+    "_tag": "MessageUpserted",
+    "conversationId": "C0CBZASTGE8",
+    "message": {
+      "attachments": [
+        {
+          "_tag": "Card",
+          "authorIconUrl": "https://api.slack.com/img/blocks/bkb_template_images/profile_1.png",
+          "authorName": "billing-api · production",
+          "color": "#E03E2F",
+          "fields": [
+            {
+              "short": true,
+              "title": "Events",
+              "value": "214",
+            },
+            {
+              "short": true,
+              "title": "Users",
+              "value": "38",
+            },
+          ],
+          "footer": "Sentry",
+          "imageUrl": null,
+          "pretext": {
+            "blocks": [
+              {
+                "_tag": "Section",
+                "inlines": [
+                  {
+                    "_tag": "Text",
+                    "text": "New issue in billing-api",
+                  },
+                ],
+              },
+            ],
+          },
+          "text": {
+            "blocks": [
+              {
+                "_tag": "Section",
+                "inlines": [
+                  {
+                    "_tag": "Text",
+                    "text": "at resolvePlan (src/plans.ts:41)",
+                  },
+                ],
+              },
+            ],
+          },
+          "title": "TypeError: Cannot read properties of undefined (reading 'plan')",
+          "titleUrl": "https://example.com/sentry/123",
+        },
+      ],
+      "author": {
+        "_tag": "App",
+        "appId": "A0CBL4DE4FM",
+        "iconEmoji": ":warning:",
+        "iconUrl": null,
+        "memberId": null,
+        "name": "Sentry",
+      },
+      "content": {
+        "blocks": [],
+      },
+      "editedAt": null,
+      "fileIds": [],
+      "id": "1792885341.416739",
+      "kind": "app",
+      "restricted": null,
+      "sentAt": 2026-10-24T23:42:21.416Z,
+      "system": null,
+      "thread": null,
+    },
+  },
+  {
+    "_tag": "ReactionsReplaced",
+    "conversationId": "C0CBZASTGE8",
+    "messageId": "1792885341.416739",
+    "reactions": [],
+  },
+  {
+    "_tag": "MessageUpserted",
+    "conversationId": "C0CBZASTGE8",
+    "message": {
+      "attachments": [
+        {
+          "_tag": "ProviderBlocks",
+          "payload": [
+            {
+              "block_id": "RQqjv",
+              "level": 2,
+              "text": {
+                "emoji": true,
+                "text": "H2 header",
+                "type": "plain_text",
+              },
+              "type": "header",
+            },
+            {
+              "block_id": "RT/fD",
+              "elements": [
+                {
+                  "action_id": "jim_only",
+                  "text": {
+                    "emoji": true,
+                    "text": "Only visible to Jim Bob",
+                    "type": "plain_text",
+                  },
+                  "type": "button",
+                  "value": "jim_only",
+                  "visible_to_user_ids": [
+                    "U0CBXXXXXXX",
+                  ],
+                },
+                {
+                  "action_id": "everyone",
+                  "text": {
+                    "emoji": true,
+                    "text": "Everyone",
+                    "type": "plain_text",
+                  },
+                  "type": "button",
+                  "value": "everyone",
+                },
+              ],
+              "type": "actions",
+            },
+          ],
+          "provider": "slack",
+        },
+      ],
+      "author": {
+        "_tag": "App",
+        "appId": "A0CBL4DE4FM",
+        "iconEmoji": null,
+        "iconUrl": "https://a.slack-edge.com/80588/img/plugins/app/bot_48.png",
+        "memberId": "U0CBQCDCYVC",
+        "name": "Avazal Dev",
+      },
+      "content": {
+        "blocks": [
+          {
+            "_tag": "Section",
+            "inlines": [
+              {
+                "_tag": "Text",
+                "text": "Header levels and per-user buttons",
+              },
+            ],
+          },
+        ],
+      },
+      "editedAt": null,
+      "fileIds": [],
+      "id": "1792885341.016329",
+      "kind": "app",
+      "restricted": null,
+      "sentAt": 2026-10-24T23:42:21.016Z,
+      "system": null,
+      "thread": null,
+    },
+  },
+  {
+    "_tag": "ReactionsReplaced",
+    "conversationId": "C0CBZASTGE8",
+    "messageId": "1792885341.016329",
+    "reactions": [],
+  },
+  {
+    "_tag": "MessageUpserted",
+    "conversationId": "C0CBZASTGE8",
+    "message": {
+      "attachments": [
+        {
+          "_tag": "ProviderBlocks",
+          "payload": [
+            {
+              "block_id": "ZFYzt",
+              "sources": [
+                {
+                  "text": "Runbook",
+                  "type": "url",
+                  "url": "https://example.com/runbook",
+                },
+              ],
+              "status": "in_progress",
+              "task_id": "backfill",
+              "title": "Backfill 16 one-off packs",
+              "type": "task_card",
+            },
+          ],
+          "provider": "slack",
+        },
+      ],
+      "author": {
+        "_tag": "App",
+        "appId": "A0CBL4DE4FM",
+        "iconEmoji": null,
+        "iconUrl": "https://a.slack-edge.com/80588/img/plugins/app/bot_48.png",
+        "memberId": "U0CBQCDCYVC",
+        "name": "Avazal Dev",
+      },
+      "content": {
+        "blocks": [
+          {
+            "_tag": "Section",
+            "inlines": [
+              {
+                "_tag": "Text",
+                "text": "Task card block",
+              },
+            ],
+          },
+        ],
+      },
+      "editedAt": null,
+      "fileIds": [],
+      "id": "1792885340.867099",
+      "kind": "app",
+      "restricted": null,
+      "sentAt": 2026-10-24T23:42:20.867Z,
+      "system": null,
+      "thread": null,
+    },
+  },
+  {
+    "_tag": "ReactionsReplaced",
+    "conversationId": "C0CBZASTGE8",
+    "messageId": "1792885340.867099",
+    "reactions": [],
+  },
+  {
+    "_tag": "MessageUpserted",
+    "conversationId": "C0CBZASTGE8",
+    "message": {
+      "attachments": [
+        {
+          "_tag": "ProviderBlocks",
+          "payload": [
+            {
+              "block_id": "VYqOI",
+              "tasks": [
+                {
+                  "status": "complete",
+                  "task_id": "1",
+                  "title": "Reproduce the 400",
+                },
+                {
+                  "status": "in_progress",
+                  "task_id": "2",
+                  "title": "Drop onetime from create body",
+                },
+                {
+                  "status": "error",
+                  "task_id": "3",
+                  "title": "Backfill 16 packs",
+                },
+              ],
+              "title": "Fix RevenueCat one-off sync",
+              "type": "plan",
+            },
+          ],
+          "provider": "slack",
+        },
+      ],
+      "author": {
+        "_tag": "App",
+        "appId": "A0CBL4DE4FM",
+        "iconEmoji": null,
+        "iconUrl": "https://a.slack-edge.com/80588/img/plugins/app/bot_48.png",
+        "memberId": "U0CBQCDCYVC",
+        "name": "Avazal Dev",
+      },
+      "content": {
+        "blocks": [
+          {
+            "_tag": "Section",
+            "inlines": [
+              {
+                "_tag": "Text",
+                "text": "Plan block",
+              },
+            ],
+          },
+        ],
+      },
+      "editedAt": null,
+      "fileIds": [],
+      "id": "1792885340.723069",
+      "kind": "app",
+      "restricted": null,
+      "sentAt": 2026-10-24T23:42:20.723Z,
+      "system": null,
+      "thread": null,
+    },
+  },
+  {
+    "_tag": "ReactionsReplaced",
+    "conversationId": "C0CBZASTGE8",
+    "messageId": "1792885340.723069",
+    "reactions": [],
+  },
+  {
+    "_tag": "MessageUpserted",
+    "conversationId": "C0CBZASTGE8",
+    "message": {
+      "attachments": [
+        {
+          "_tag": "ProviderBlocks",
+          "payload": [
+            {
+              "block_id": "reSO8",
+              "chart": {
+                "axis_config": {
+                  "categories": [
+                    "Free",
+                    "Pro",
+                    "Scale",
+                  ],
+                  "x_label": "Plan",
+                  "y_label": "USD",
+                },
+                "series": [
+                  {
+                    "data": [
+                      {
+                        "label": "Free",
+                        "value": 0,
+                      },
+                      {
+                        "label": "Pro",
+                        "value": 4900,
+                      },
+                      {
+                        "label": "Scale",
+                        "value": 15920,
+                      },
+                    ],
+                    "name": "MRR",
+                  },
+                ],
+                "type": "bar",
+              },
+              "preview_images": {
+                "preview_image_dark_mode": "https://files.slack.com/files-pri/T0CB9435L4X-F0CBX2J3ERY/preview.png",
+                "preview_image_light_mode": "https://files.slack.com/files-pri/T0CB9435L4X-F0CBRURC6ER/preview.png",
+                "slack_file_id_dark_mode": "F0CBX2J3ERY",
+                "slack_file_id_light_mode": "F0CBRURC6ER",
+              },
+              "title": "MRR by plan",
+              "type": "data_visualization",
+            },
+          ],
+          "provider": "slack",
+        },
+      ],
+      "author": {
+        "_tag": "App",
+        "appId": "A0CBL4DE4FM",
+        "iconEmoji": null,
+        "iconUrl": "https://a.slack-edge.com/80588/img/plugins/app/bot_48.png",
+        "memberId": "U0CBQCDCYVC",
+        "name": "Avazal Dev",
+      },
+      "content": {
+        "blocks": [
+          {
+            "_tag": "Section",
+            "inlines": [
+              {
+                "_tag": "Text",
+                "text": "Data visualization block",
+              },
+            ],
+          },
+        ],
+      },
+      "editedAt": null,
+      "fileIds": [],
+      "id": "1792885340.551459",
+      "kind": "app",
+      "restricted": null,
+      "sentAt": 2026-10-24T23:42:20.551Z,
+      "system": null,
+      "thread": null,
+    },
+  },
+  {
+    "_tag": "ReactionsReplaced",
+    "conversationId": "C0CBZASTGE8",
+    "messageId": "1792885340.551459",
+    "reactions": [],
+  },
+  {
+    "_tag": "MessageUpserted",
+    "conversationId": "C0CBZASTGE8",
+    "message": {
+      "attachments": [
+        {
+          "_tag": "ProviderBlocks",
+          "payload": [
+            {
+              "block_id": "2VRcM",
+              "caption": "Accounts over 90% of credits",
+              "page_size": 3,
+              "rows": [
+                [
+                  {
+                    "text": "Customer",
+                    "type": "raw_text",
+                  },
+                  {
+                    "text": "Usage",
+                    "type": "raw_text",
+                  },
+                  {
+                    "text": "Action",
+                    "type": "raw_text",
+                  },
+                ],
+                [
+                  {
+                    "text": "Acme",
+                    "type": "raw_text",
+                  },
+                  {
+                    "text": "95%",
+                    "type": "raw_number",
+                    "value": 95,
+                  },
+                  {
+                    "element": {
+                      "action_id": "raise_acme",
+                      "text": {
+                        "emoji": true,
+                        "text": "Raise",
+                        "type": "plain_text",
+                      },
+                      "type": "button",
+                      "value": "raise_acme",
+                    },
+                    "fallback": null,
+                    "type": "action_cell",
+                  },
+                ],
+                [
+                  {
+                    "text": "Northwind",
+                    "type": "raw_text",
+                  },
+                  {
+                    "text": "92%",
+                    "type": "raw_number",
+                    "value": 92,
+                  },
+                  {
+                    "element": {
+                      "action_id": "raise_northwind",
+                      "text": {
+                        "emoji": true,
+                        "text": "Raise",
+                        "type": "plain_text",
+                      },
+                      "type": "button",
+                      "value": "raise_northwind",
+                    },
+                    "fallback": null,
+                    "type": "action_cell",
+                  },
+                ],
+                [
+                  {
+                    "text": "Harbor",
+                    "type": "raw_text",
+                  },
+                  {
+                    "text": "91%",
+                    "type": "raw_number",
+                    "value": 91,
+                  },
+                  {
+                    "element": {
+                      "action_id": "raise_harbor",
+                      "text": {
+                        "emoji": true,
+                        "text": "Raise",
+                        "type": "plain_text",
+                      },
+                      "type": "button",
+                      "value": "raise_harbor",
+                    },
+                    "fallback": null,
+                    "type": "action_cell",
+                  },
+                ],
+                [
+                  {
+                    "text": "Globex",
+                    "type": "raw_text",
+                  },
+                  {
+                    "text": "90%",
+                    "type": "raw_number",
+                    "value": 90,
+                  },
+                  {
+                    "element": {
+                      "action_id": "raise_globex",
+                      "text": {
+                        "emoji": true,
+                        "text": "Raise",
+                        "type": "plain_text",
+                      },
+                      "type": "button",
+                      "value": "raise_globex",
+                    },
+                    "fallback": null,
+                    "type": "action_cell",
+                  },
+                ],
+              ],
+              "type": "data_table",
+            },
+          ],
+          "provider": "slack",
+        },
+      ],
+      "author": {
+        "_tag": "App",
+        "appId": "A0CBL4DE4FM",
+        "iconEmoji": null,
+        "iconUrl": "https://a.slack-edge.com/80588/img/plugins/app/bot_48.png",
+        "memberId": "U0CBQCDCYVC",
+        "name": "Avazal Dev",
+      },
+      "content": {
+        "blocks": [
+          {
+            "_tag": "Section",
+            "inlines": [
+              {
+                "_tag": "Text",
+                "text": "Data table block",
+              },
+            ],
+          },
+        ],
+      },
+      "editedAt": null,
+      "fileIds": [],
+      "id": "1792885340.360639",
+      "kind": "app",
+      "restricted": null,
+      "sentAt": 2026-10-24T23:42:20.360Z,
+      "system": null,
+      "thread": null,
+    },
+  },
+  {
+    "_tag": "ReactionsReplaced",
+    "conversationId": "C0CBZASTGE8",
+    "messageId": "1792885340.360639",
+    "reactions": [],
+  },
+  {
+    "_tag": "MessageUpserted",
+    "conversationId": "C0CBZASTGE8",
+    "message": {
+      "attachments": [
+        {
+          "_tag": "ProviderBlocks",
+          "payload": [
+            {
+              "block_id": "7fcWO",
+              "text": {
+                "text": "An agent answer that wants feedback.",
+                "type": "mrkdwn",
+                "verbatim": false,
+              },
+              "type": "section",
+            },
+            {
+              "block_id": "YrNZy",
+              "elements": [
+                {
+                  "action_id": "feedback",
+                  "negative_button": {
+                    "text": {
+                      "emoji": true,
+                      "text": "Bad",
+                      "type": "plain_text",
+                    },
+                    "value": "bad",
+                  },
+                  "positive_button": {
+                    "text": {
+                      "emoji": true,
+                      "text": "Good",
+                      "type": "plain_text",
+                    },
+                    "value": "good",
+                  },
+                  "type": "feedback_buttons",
+                },
+                {
+                  "action_id": "trash",
+                  "icon": "trash",
+                  "text": {
+                    "emoji": true,
+                    "text": "Delete",
+                    "type": "plain_text",
+                  },
+                  "type": "icon_button",
+                  "value": "delete",
+                },
+              ],
+              "type": "context_actions",
+            },
+          ],
+          "provider": "slack",
+        },
+      ],
+      "author": {
+        "_tag": "App",
+        "appId": "A0CBL4DE4FM",
+        "iconEmoji": null,
+        "iconUrl": "https://a.slack-edge.com/80588/img/plugins/app/bot_48.png",
+        "memberId": "U0CBQCDCYVC",
+        "name": "Avazal Dev",
+      },
+      "content": {
+        "blocks": [
+          {
+            "_tag": "Section",
+            "inlines": [
+              {
+                "_tag": "Text",
+                "text": "Context actions block",
+              },
+            ],
+          },
+        ],
+      },
+      "editedAt": null,
+      "fileIds": [],
+      "id": "1792885340.096059",
+      "kind": "app",
+      "restricted": null,
+      "sentAt": 2026-10-24T23:42:20.096Z,
+      "system": null,
+      "thread": null,
+    },
+  },
+  {
+    "_tag": "ReactionsReplaced",
+    "conversationId": "C0CBZASTGE8",
+    "messageId": "1792885340.096059",
+    "reactions": [],
+  },
+  {
+    "_tag": "MessageUpserted",
+    "conversationId": "C0CBZASTGE8",
+    "message": {
+      "attachments": [
+        {
+          "_tag": "ProviderBlocks",
+          "payload": [
+            {
+              "block_id": "HbmCv",
+              "child_blocks": [
+                {
+                  "block_id": "Sp0t7",
+                  "text": {
+                    "text": "Child section inside a container",
+                    "type": "mrkdwn",
+                    "verbatim": false,
+                  },
+                  "type": "section",
+                },
+                {
+                  "block_id": "4zXLB",
+                  "type": "divider",
+                },
+                {
+                  "block_id": "9oHph",
+                  "elements": [
+                    {
+                      "text": "Child context line",
+                      "type": "mrkdwn",
+                      "verbatim": false,
+                    },
+                  ],
+                  "type": "context",
+                },
+              ],
+              "is_collapsible": true,
+              "subtitle": {
+                "text": "Collapsible group of child blocks",
+                "type": "mrkdwn",
+                "verbatim": false,
+              },
+              "title": {
+                "emoji": true,
+                "text": "Container block",
+                "type": "plain_text",
+              },
+              "type": "container",
+            },
+          ],
+          "provider": "slack",
+        },
+      ],
+      "author": {
+        "_tag": "App",
+        "appId": "A0CBL4DE4FM",
+        "iconEmoji": null,
+        "iconUrl": "https://a.slack-edge.com/80588/img/plugins/app/bot_48.png",
+        "memberId": "U0CBQCDCYVC",
+        "name": "Avazal Dev",
+      },
+      "content": {
+        "blocks": [
+          {
+            "_tag": "Section",
+            "inlines": [
+              {
+                "_tag": "Text",
+                "text": "Container block",
+              },
+            ],
+          },
+        ],
+      },
+      "editedAt": null,
+      "fileIds": [],
+      "id": "1792885339.945159",
+      "kind": "app",
+      "restricted": null,
+      "sentAt": 2026-10-24T23:42:19.945Z,
+      "system": null,
+      "thread": null,
+    },
+  },
+  {
+    "_tag": "ReactionsReplaced",
+    "conversationId": "C0CBZASTGE8",
+    "messageId": "1792885339.945159",
+    "reactions": [],
+  },
+  {
+    "_tag": "MessageUpserted",
+    "conversationId": "C0CBZASTGE8",
+    "message": {
+      "attachments": [
+        {
+          "_tag": "ProviderBlocks",
+          "payload": [
+            {
+              "block_id": "KR9SG",
+              "column_settings": [
+                {
+                  "is_wrapped": true,
+                },
+                {
+                  "align": "right",
+                },
+              ],
+              "rows": [
+                [
+                  {
+                    "text": "Customer",
+                    "type": "raw_text",
+                  },
+                  {
+                    "text": "MRR",
+                    "type": "raw_text",
+                  },
+                ],
+                [
+                  {
+                    "text": "Northwind",
+                    "type": "raw_text",
+                  },
+                  {
+                    "text": "$1,592",
+                    "type": "raw_text",
+                  },
+                ],
+                [
+                  {
+                    "text": "Harbor",
+                    "type": "raw_text",
+                  },
+                  {
+                    "text": "$490",
+                    "type": "raw_text",
+                  },
+                ],
+              ],
+              "type": "table",
+            },
+          ],
+          "provider": "slack",
+        },
+      ],
+      "author": {
+        "_tag": "App",
+        "appId": "A0CBL4DE4FM",
+        "iconEmoji": null,
+        "iconUrl": "https://a.slack-edge.com/80588/img/plugins/app/bot_48.png",
+        "memberId": "U0CBQCDCYVC",
+        "name": "Avazal Dev",
+      },
+      "content": {
+        "blocks": [
+          {
+            "_tag": "Section",
+            "inlines": [
+              {
+                "_tag": "Text",
+                "text": "Table block",
+              },
+            ],
+          },
+        ],
+      },
+      "editedAt": null,
+      "fileIds": [],
+      "id": "1792885339.337719",
+      "kind": "app",
+      "restricted": null,
+      "sentAt": 2026-10-24T23:42:19.337Z,
+      "system": null,
+      "thread": null,
+    },
+  },
+  {
+    "_tag": "ReactionsReplaced",
+    "conversationId": "C0CBZASTGE8",
+    "messageId": "1792885339.337719",
+    "reactions": [],
+  },
+  {
+    "_tag": "MessageUpserted",
+    "conversationId": "C0CBZASTGE8",
+    "message": {
+      "attachments": [
+        {
+          "_tag": "ProviderBlocks",
+          "payload": [
+            {
+              "block_id": "eTUjkt",
+              "level": 2,
+              "text": {
+                "emoji": true,
+                "text": "Markdown block",
+                "type": "plain_text",
+              },
+              "type": "header",
+            },
+            {
+              "block_id": "RFxRkl",
+              "elements": [
+                {
+                  "elements": [
+                    {
+                      "style": {
+                        "bold": true,
+                      },
+                      "text": "Bold",
+                      "type": "text",
+                    },
+                    {
+                      "text": ", ",
+                      "type": "text",
+                    },
+                    {
+                      "style": {
+                        "italic": true,
+                      },
+                      "text": "italic",
+                      "type": "text",
+                    },
+                    {
+                      "text": ", ",
+                      "type": "text",
+                    },
+                    {
+                      "style": {
+                        "code": true,
+                      },
+                      "text": "code",
+                      "type": "text",
+                    },
+                    {
+                      "text": ", ",
+                      "type": "text",
+                    },
+                    {
+                      "text": "link",
+                      "type": "link",
+                      "url": "https://useautumn.com",
+                    },
+                    {
+                      "text": 
+"
+
+"
+,
+                      "type": "text",
+                    },
+                  ],
+                  "type": "rich_text_section",
+                },
+                {
+                  "elements": [
+                    {
+                      "elements": [
+                        {
+                          "text": "one",
+                          "type": "text",
+                        },
+                      ],
+                      "type": "rich_text_section",
+                    },
+                    {
+                      "elements": [
+                        {
+                          "text": "two",
+                          "type": "text",
+                        },
+                      ],
+                      "type": "rich_text_section",
+                    },
+                  ],
+                  "indent": 0,
+                  "style": "bullet",
+                  "type": "rich_text_list",
+                },
+                {
+                  "elements": [
+                    {
+                      "text": 
+"
+"
+,
+                      "type": "text",
+                    },
+                  ],
+                  "type": "rich_text_section",
+                },
+              ],
+              "type": "rich_text",
+            },
+            {
+              "block_id": "crZP5L",
+              "rows": [
+                [
+                  {
+                    "block_id": "EofJiM",
+                    "elements": [
+                      {
+                        "elements": [
+                          {
+                            "text": "Plan",
+                            "type": "text",
+                          },
+                        ],
+                        "type": "rich_text_section",
+                      },
+                    ],
+                    "type": "rich_text",
+                  },
+                  {
+                    "block_id": "rRZrz+",
+                    "elements": [
+                      {
+                        "elements": [
+                          {
+                            "text": "MRR",
+                            "type": "text",
+                          },
+                        ],
+                        "type": "rich_text_section",
+                      },
+                    ],
+                    "type": "rich_text",
+                  },
+                ],
+                [
+                  {
+                    "block_id": "YDIkzH",
+                    "elements": [
+                      {
+                        "elements": [
+                          {
+                            "text": "Pro",
+                            "type": "text",
+                          },
+                        ],
+                        "type": "rich_text_section",
+                      },
+                    ],
+                    "type": "rich_text",
+                  },
+                  {
+                    "block_id": "FTe5mi",
+                    "elements": [
+                      {
+                        "elements": [
+                          {
+                            "text": "$490",
+                            "type": "text",
+                          },
+                        ],
+                        "type": "rich_text_section",
+                      },
+                    ],
+                    "type": "rich_text",
+                  },
+                ],
+              ],
+              "type": "table",
+            },
+          ],
+          "provider": "slack",
+        },
+        {
+          "_tag": "Unfurl",
+          "imageSize": {
+            "height": 630,
+            "width": 1200,
+          },
+          "imageUrl": "https://useautumn.com/images/og-image.png",
+          "service": "Autumn",
+          "serviceIconUrl": "https://useautumn.com/apple-touch-icon.png",
+          "text": "The drop-in billing layer for AI startups. Stop rebuilding usage limits, credit systems, and subscription logic.",
+          "title": "Autumn — Billing Infrastructure for AI Startups",
+          "url": "https://useautumn.com",
+        },
+      ],
+      "author": {
+        "_tag": "App",
+        "appId": "A0CBL4DE4FM",
+        "iconEmoji": null,
+        "iconUrl": "https://a.slack-edge.com/80588/img/plugins/app/bot_48.png",
+        "memberId": "U0CBQCDCYVC",
+        "name": "Avazal Dev",
+      },
+      "content": {
+        "blocks": [
+          {
+            "_tag": "Section",
+            "inlines": [
+              {
+                "_tag": "Text",
+                "text": "Markdown block",
+              },
+            ],
+          },
+        ],
+      },
+      "editedAt": null,
+      "fileIds": [],
+      "id": "1792885339.168999",
+      "kind": "app",
+      "restricted": null,
+      "sentAt": 2026-10-24T23:42:19.168Z,
+      "system": null,
+      "thread": null,
+    },
+  },
+  {
+    "_tag": "ReactionsReplaced",
+    "conversationId": "C0CBZASTGE8",
+    "messageId": "1792885339.168999",
+    "reactions": [],
+  },
+  {
+    "_tag": "MessageUpserted",
+    "conversationId": "C0CBZASTGE8",
+    "message": {
+      "attachments": [
+        {
+          "_tag": "Unfurl",
+          "imageSize": {
+            "height": 630,
+            "width": 1200,
+          },
+          "imageUrl": "https://useautumn.com/images/og-image.png",
+          "service": "Autumn",
+          "serviceIconUrl": "https://useautumn.com/apple-touch-icon.png",
+          "text": "The drop-in billing layer for AI startups. Stop rebuilding usage limits, credit systems, and subscription logic.",
+          "title": "Autumn — Billing Infrastructure for AI Startups",
+          "url": "https://useautumn.com",
+        },
+      ],
+      "author": {
+        "_tag": "App",
+        "appId": "A0CBL4DE4FM",
+        "iconEmoji": null,
+        "iconUrl": "https://a.slack-edge.com/80588/img/plugins/app/bot_48.png",
+        "memberId": "U0CBQCDCYVC",
+        "name": "Avazal Dev",
+      },
+      "content": {
+        "blocks": [
+          {
+            "_tag": "Section",
+            "inlines": [
+              {
+                "_tag": "Text",
+                "style": {
+                  "bold": true,
+                },
+                "text": "Bold ",
+              },
+              {
+                "_tag": "Text",
+                "style": {
+                  "italic": true,
+                },
+                "text": "italic ",
+              },
+              {
+                "_tag": "Text",
+                "style": {
+                  "strike": true,
+                },
+                "text": "strike ",
+              },
+              {
+                "_tag": "Text",
+                "style": {
+                  "code": true,
+                },
+                "text": "code ",
+              },
+              {
+                "_tag": "Link",
+                "text": "link",
+                "url": "https://useautumn.com",
+              },
+              {
+                "_tag": "Text",
+                "text": " ",
+              },
+              {
+                "_tag": "Emoji",
+                "name": "autumn",
+              },
+              {
+                "_tag": "Text",
+                "text": " ",
+              },
+              {
+                "_tag": "Broadcast",
+                "range": "here",
+              },
+            ],
+          },
+          {
+            "_tag": "List",
+            "indent": 0,
+            "items": [
+              [
+                {
+                  "_tag": "Text",
+                  "text": "List item one",
+                },
+              ],
+              [
+                {
+                  "_tag": "Text",
+                  "text": "List item two",
+                },
+              ],
+            ],
+            "style": "bullet",
+          },
+          {
+            "_tag": "Quote",
+            "inlines": [
+              {
+                "_tag": "Text",
+                "text": "A quoted line",
+              },
+            ],
+          },
+          {
+            "_tag": "Code",
+            "inlines": [
+              {
+                "_tag": "Text",
+                "text": "bun run export --tenant harbor",
+              },
+            ],
+          },
+        ],
+      },
+      "editedAt": null,
+      "fileIds": [],
+      "id": "1792885339.019179",
+      "kind": "app",
+      "restricted": null,
+      "sentAt": 2026-10-24T23:42:19.019Z,
+      "system": null,
+      "thread": null,
+    },
+  },
+  {
+    "_tag": "ReactionsReplaced",
+    "conversationId": "C0CBZASTGE8",
+    "messageId": "1792885339.019179",
+    "reactions": [],
+  },
+  {
+    "_tag": "MessageUpserted",
+    "conversationId": "C0CBZASTGE8",
+    "message": {
+      "attachments": [
+        {
+          "_tag": "ProviderBlocks",
+          "payload": [
+            {
+              "block_id": "yMHUm",
+              "text": {
+                "emoji": true,
+                "text": "Header block",
+                "type": "plain_text",
+              },
+              "type": "header",
+            },
+            {
+              "accessory": {
+                "action_id": "accessory",
+                "text": {
+                  "emoji": true,
+                  "text": "Accessory",
+                  "type": "plain_text",
+                },
+                "type": "button",
+                "value": "accessory",
+              },
+              "block_id": "q6RSp",
+              "text": {
+                "text": "Section with *bold*, _italic_, ~strike~, \`code\`, <https://useautumn.com|a link>, <!here>, <#C0CBZASTGE8>, <!date^1792857600^{date_short} at {time}|fallback date> and :autumn:",
+                "type": "mrkdwn",
+                "verbatim": false,
+              },
+              "type": "section",
+            },
+            {
+              "block_id": "8prV2",
+              "type": "divider",
+            },
+            {
+              "accessory": {
+                "alt_text": "avatar",
+                "image_url": "https://api.slack.com/img/blocks/bkb_template_images/profile_1.png",
+                "type": "image",
+              },
+              "block_id": "LADo7",
+              "fields": [
+                {
+                  "text": 
+"*One*
+1"
+,
+                  "type": "mrkdwn",
+                  "verbatim": false,
+                },
+                {
+                  "text": 
+"*Two*
+2"
+,
+                  "type": "mrkdwn",
+                  "verbatim": false,
+                },
+                {
+                  "text": 
+"*Three*
+3"
+,
+                  "type": "mrkdwn",
+                  "verbatim": false,
+                },
+              ],
+              "type": "section",
+            },
+            {
+              "accessory": {
+                "action_id": "overflow",
+                "options": [
+                  {
+                    "text": {
+                      "emoji": true,
+                      "text": "First",
+                      "type": "plain_text",
+                    },
+                    "value": "1",
+                  },
+                  {
+                    "text": {
+                      "emoji": true,
+                      "text": "Second",
+                      "type": "plain_text",
+                    },
+                    "value": "2",
+                  },
+                ],
+                "type": "overflow",
+              },
+              "block_id": "oDsQU",
+              "text": {
+                "text": "Section with an overflow accessory",
+                "type": "mrkdwn",
+                "verbatim": false,
+              },
+              "type": "section",
+            },
+            {
+              "alt_text": "chart",
+              "block_id": "Njwqy",
+              "fallback": "1200x800px image",
+              "image_bytes": 136340,
+              "image_height": 800,
+              "image_url": "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=1200",
+              "image_width": 1200,
+              "is_animated": true,
+              "title": {
+                "emoji": true,
+                "text": "Image block title",
+                "type": "plain_text",
+              },
+              "type": "image",
+            },
+            {
+              "block_id": "+xYW/",
+              "elements": [
+                {
+                  "alt_text": "avatar",
+                  "image_url": "https://api.slack.com/img/blocks/bkb_template_images/profile_1.png",
+                  "type": "image",
+                },
+                {
+                  "text": "Context with an image and *mrkdwn*",
+                  "type": "mrkdwn",
+                  "verbatim": false,
+                },
+                {
+                  "emoji": true,
+                  "text": "and plain text",
+                  "type": "plain_text",
+                },
+              ],
+              "type": "context",
+            },
+          ],
+          "provider": "slack",
+        },
+        {
+          "_tag": "Unfurl",
+          "imageSize": {
+            "height": 630,
+            "width": 1200,
+          },
+          "imageUrl": "https://useautumn.com/images/og-image.png",
+          "service": "Autumn",
+          "serviceIconUrl": "https://useautumn.com/apple-touch-icon.png",
+          "text": "The drop-in billing layer for AI startups. Stop rebuilding usage limits, credit systems, and subscription logic.",
+          "title": "Autumn — Billing Infrastructure for AI Startups",
+          "url": "https://useautumn.com",
+        },
+      ],
+      "author": {
+        "_tag": "App",
+        "appId": "A0CBL4DE4FM",
+        "iconEmoji": null,
+        "iconUrl": "https://a.slack-edge.com/80588/img/plugins/app/bot_48.png",
+        "memberId": "U0CBQCDCYVC",
+        "name": "Avazal Dev",
+      },
+      "content": {
+        "blocks": [
+          {
+            "_tag": "Section",
+            "inlines": [
+              {
+                "_tag": "Text",
+                "text": "Layout blocks",
+              },
+            ],
+          },
+        ],
+      },
+      "editedAt": null,
+      "fileIds": [],
+      "id": "1792885338.859819",
+      "kind": "app",
+      "restricted": null,
+      "sentAt": 2026-10-24T23:42:18.859Z,
+      "system": null,
+      "thread": null,
+    },
+  },
+  {
+    "_tag": "ReactionsReplaced",
+    "conversationId": "C0CBZASTGE8",
+    "messageId": "1792885338.859819",
+    "reactions": [],
+  },
+  {
+    "_tag": "MessageUpserted",
+    "conversationId": "C0CBZASTGE8",
+    "message": {
+      "attachments": [
+        {
+          "_tag": "ProviderBlocks",
+          "payload": [
+            {
+              "block_id": "QW/RP",
+              "text": {
+                "text": "*Resolved: server RevenueCat sync: one-off plans can't be created in RevenueCat*",
+                "type": "mrkdwn",
+                "verbatim": false,
+              },
+              "type": "section",
+            },
+            {
+              "block_id": "zwefy",
+              "elements": [
+                {
+                  "text": "Resolved by Sazabi · fix deployed",
+                  "type": "mrkdwn",
+                  "verbatim": false,
+                },
+              ],
+              "type": "context",
+            },
+          ],
+          "provider": "slack",
+        },
+      ],
+      "author": {
+        "_tag": "App",
+        "appId": "A0CBL4DE4FM",
+        "iconEmoji": ":rotating_light:",
+        "iconUrl": null,
+        "memberId": null,
+        "name": "Sazabi",
+      },
+      "content": {
+        "blocks": [
+          {
+            "_tag": "Section",
+            "inlines": [
+              {
+                "_tag": "Text",
+                "text": "Resolved: server RevenueCat sync",
+              },
+            ],
+          },
+        ],
+      },
+      "editedAt": null,
+      "fileIds": [],
+      "id": "1792885338.650299",
+      "kind": "app",
+      "restricted": null,
+      "sentAt": 2026-10-24T23:42:18.650Z,
+      "system": null,
+      "thread": {
+        "broadcast": false,
+        "latestReplyAt": 2026-10-24T23:42:21.720Z,
+        "locked": false,
+        "replyCount": 1,
+        "replyMemberIds": [
+          "U0CBQCDCYVC",
+        ],
+        "rootId": "1792885338.650299",
+      },
+    },
+  },
+  {
+    "_tag": "ReactionsReplaced",
+    "conversationId": "C0CBZASTGE8",
+    "messageId": "1792885338.650299",
+    "reactions": [],
+  },
+  {
+    "_tag": "MessageUpserted",
+    "conversationId": "C0CBZASTGE8",
+    "message": {
+      "attachments": [
+        {
+          "_tag": "ProviderBlocks",
+          "payload": [
+            {
+              "block_id": "V2dUI",
+              "text": {
+                "text": "*Deploy approval* · \`billing-api\` *v2.14* → production",
+                "type": "mrkdwn",
+                "verbatim": false,
+              },
+              "type": "section",
+            },
+            {
+              "block_id": "xGO4W",
+              "fields": [
+                {
+                  "text": 
+"*Changes*
+12 commits · 3 migrations"
+,
+                  "type": "mrkdwn",
+                  "verbatim": false,
+                },
+                {
+                  "text": 
+"*Requested by*
+Sarah Kim"
+,
+                  "type": "mrkdwn",
+                  "verbatim": false,
+                },
+              ],
+              "type": "section",
+            },
+            {
+              "block_id": "deploy",
+              "elements": [
+                {
+                  "action_id": "approve",
+                  "style": "primary",
+                  "text": {
+                    "emoji": true,
+                    "text": "Approve deploy",
+                    "type": "plain_text",
+                  },
+                  "type": "button",
+                  "value": "deploy",
+                },
+                {
+                  "action_id": "deny",
+                  "style": "danger",
+                  "text": {
+                    "emoji": true,
+                    "text": "Reject",
+                    "type": "plain_text",
+                  },
+                  "type": "button",
+                  "value": "deploy",
+                },
+                {
+                  "action_id": "link",
+                  "text": {
+                    "emoji": true,
+                    "text": "View diff",
+                    "type": "plain_text",
+                  },
+                  "type": "button",
+                  "url": "https://example.com/compare/v2.13...v2.14",
+                },
+              ],
+              "type": "actions",
+            },
+          ],
+          "provider": "slack",
+        },
+      ],
+      "author": {
+        "_tag": "App",
+        "appId": "A0CBL4DE4FM",
+        "iconEmoji": ":autumn:",
+        "iconUrl": null,
+        "memberId": null,
+        "name": "Autumn Billing",
+      },
+      "content": {
+        "blocks": [
+          {
+            "_tag": "Section",
+            "inlines": [
+              {
+                "_tag": "Text",
+                "text": "Deploy approval: billing-api v2.14 to production",
+              },
+            ],
+          },
+        ],
+      },
+      "editedAt": null,
+      "fileIds": [],
+      "id": "1792885328.867939",
+      "kind": "app",
+      "restricted": null,
+      "sentAt": 2026-10-24T23:42:08.867Z,
+      "system": null,
+      "thread": null,
+    },
+  },
+  {
+    "_tag": "ReactionsReplaced",
+    "conversationId": "C0CBZASTGE8",
+    "messageId": "1792885328.867939",
+    "reactions": [],
+  },
+  {
+    "_tag": "MessageUpserted",
+    "conversationId": "C0CBZASTGE8",
+    "message": {
+      "attachments": [
+        {
+          "_tag": "ProviderBlocks",
+          "payload": [
+            {
+              "block_id": "yC3/o",
+              "text": {
+                "text": "*Support agent* drafted a reply to *sarah@harbor.io* about _Invoice question for October_",
+                "type": "mrkdwn",
+                "verbatim": false,
+              },
+              "type": "section",
+            },
+            {
+              "block_id": "m64lY",
+              "text": {
+                "text": "&gt; Hi Sarah, thanks for flagging this. The October invoice included a prorated charge for the Scale upgrade on the 14th. I've attached a breakdown, and the next invoice will be back to the normal amount.",
+                "type": "mrkdwn",
+                "verbatim": false,
+              },
+              "type": "section",
+            },
+            {
+              "block_id": "draft",
+              "elements": [
+                {
+                  "action_id": "approve",
+                  "style": "primary",
+                  "text": {
+                    "emoji": true,
+                    "text": "Send reply",
+                    "type": "plain_text",
+                  },
+                  "type": "button",
+                  "value": "draft",
+                },
+                {
+                  "action_id": "edit_draft",
+                  "text": {
+                    "emoji": true,
+                    "text": "Edit",
+                    "type": "plain_text",
+                  },
+                  "type": "button",
+                  "value": "draft",
+                },
+                {
+                  "action_id": "deny",
+                  "style": "danger",
+                  "text": {
+                    "emoji": true,
+                    "text": "Discard",
+                    "type": "plain_text",
+                  },
+                  "type": "button",
+                  "value": "draft",
+                },
+              ],
+              "type": "actions",
+            },
+            {
+              "block_id": "DbXyQ",
+              "elements": [
+                {
+                  "text": "Drafted from 4 messages in the thread · confidence high",
+                  "type": "mrkdwn",
+                  "verbatim": false,
+                },
+              ],
+              "type": "context",
+            },
+          ],
+          "provider": "slack",
+        },
+      ],
+      "author": {
+        "_tag": "App",
+        "appId": "A0CBL4DE4FM",
+        "iconEmoji": ":autumn:",
+        "iconUrl": null,
+        "memberId": null,
+        "name": "Autumn Billing",
+      },
+      "content": {
+        "blocks": [
+          {
+            "_tag": "Section",
+            "inlines": [
+              {
+                "_tag": "Text",
+                "text": "Support agent drafted a reply to ",
+              },
+              {
+                "_tag": "Link",
+                "text": "sarah@harbor.io",
+                "url": "mailto:sarah@harbor.io",
+              },
+            ],
+          },
+        ],
+      },
+      "editedAt": null,
+      "fileIds": [],
+      "id": "1792885328.574339",
+      "kind": "app",
+      "restricted": null,
+      "sentAt": 2026-10-24T23:42:08.574Z,
+      "system": null,
+      "thread": null,
+    },
+  },
+  {
+    "_tag": "ReactionsReplaced",
+    "conversationId": "C0CBZASTGE8",
+    "messageId": "1792885328.574339",
+    "reactions": [],
+  },
+  {
+    "_tag": "MessageUpserted",
+    "conversationId": "C0CBZASTGE8",
+    "message": {
+      "attachments": [
+        {
+          "_tag": "ProviderBlocks",
+          "payload": [
+            {
+              "block_id": "hIHB+",
+              "text": {
+                "text": ":warning: *Acme Corp* has used *95%* of its monthly API credits (1.9M of 2M).",
+                "type": "mrkdwn",
+                "verbatim": false,
+              },
+              "type": "section",
+            },
+            {
+              "block_id": "limit",
+              "elements": [
+                {
+                  "action_id": "limit_select",
+                  "options": [
+                    {
+                      "text": {
+                        "emoji": true,
+                        "text": "2.5M credits",
+                        "type": "plain_text",
+                      },
+                      "value": "2.5M",
+                    },
+                    {
+                      "text": {
+                        "emoji": true,
+                        "text": "3M credits",
+                        "type": "plain_text",
+                      },
+                      "value": "3M",
+                    },
+                    {
+                      "text": {
+                        "emoji": true,
+                        "text": "5M credits",
+                        "type": "plain_text",
+                      },
+                      "value": "5M",
+                    },
+                  ],
+                  "placeholder": {
+                    "emoji": true,
+                    "text": "Raise limit to…",
+                    "type": "plain_text",
+                  },
+                  "type": "static_select",
+                },
+                {
+                  "action_id": "approve",
+                  "text": {
+                    "emoji": true,
+                    "text": "Keep limit",
+                    "type": "plain_text",
+                  },
+                  "type": "button",
+                  "value": "limit",
+                },
+              ],
+              "type": "actions",
+            },
+            {
+              "block_id": "r25IO",
+              "elements": [
+                {
+                  "text": "Overage billed at $0.40 per 1k credits if raised",
+                  "type": "mrkdwn",
+                  "verbatim": false,
+                },
+              ],
+              "type": "context",
+            },
+          ],
+          "provider": "slack",
+        },
+      ],
+      "author": {
+        "_tag": "App",
+        "appId": "A0CBL4DE4FM",
+        "iconEmoji": ":autumn:",
+        "iconUrl": null,
+        "memberId": null,
+        "name": "Autumn Billing",
+      },
+      "content": {
+        "blocks": [
+          {
+            "_tag": "Section",
+            "inlines": [
+              {
+                "_tag": "Text",
+                "text": "Usage limit: Acme at 95% of API credits",
+              },
+            ],
+          },
+        ],
+      },
+      "editedAt": null,
+      "fileIds": [],
+      "id": "1792885328.336549",
+      "kind": "app",
+      "restricted": null,
+      "sentAt": 2026-10-24T23:42:08.336Z,
+      "system": null,
+      "thread": null,
+    },
+  },
+  {
+    "_tag": "ReactionsReplaced",
+    "conversationId": "C0CBZASTGE8",
+    "messageId": "1792885328.336549",
+    "reactions": [],
+  },
+  {
+    "_tag": "MessageUpserted",
+    "conversationId": "C0CBZASTGE8",
+    "message": {
+      "attachments": [
+        {
+          "_tag": "ProviderBlocks",
+          "payload": [
+            {
+              "block_id": "lRsuJ",
+              "text": {
+                "text": "*Harbor* wants to move from *Pro* to *Scale* with a *20% discount* for 12 months.",
+                "type": "mrkdwn",
+                "verbatim": false,
+              },
+              "type": "section",
+            },
+            {
+              "block_id": "6LLPQ",
+              "fields": [
+                {
+                  "text": 
+"*Current MRR*
+$490"
+,
+                  "type": "mrkdwn",
+                  "verbatim": false,
+                },
+                {
+                  "text": 
+"*New MRR*
+$1,592"
+,
+                  "type": "mrkdwn",
+                  "verbatim": false,
+                },
+                {
+                  "text": 
+"*Seats*
+34"
+,
+                  "type": "mrkdwn",
+                  "verbatim": false,
+                },
+                {
+                  "text": 
+"*Owner*
+Daniel Ortiz"
+,
+                  "type": "mrkdwn",
+                  "verbatim": false,
+                },
+              ],
+              "type": "section",
+            },
+            {
+              "block_id": "plan",
+              "elements": [
+                {
+                  "action_id": "approve",
+                  "style": "primary",
+                  "text": {
+                    "emoji": true,
+                    "text": "Approve",
+                    "type": "plain_text",
+                  },
+                  "type": "button",
+                  "value": "plan",
+                },
+                {
+                  "action_id": "edit_discount",
+                  "text": {
+                    "emoji": true,
+                    "text": "Edit discount",
+                    "type": "plain_text",
+                  },
+                  "type": "button",
+                  "value": "plan",
+                },
+                {
+                  "action_id": "deny",
+                  "style": "danger",
+                  "text": {
+                    "emoji": true,
+                    "text": "Deny",
+                    "type": "plain_text",
+                  },
+                  "type": "button",
+                  "value": "plan",
+                },
+              ],
+              "type": "actions",
+            },
+          ],
+          "provider": "slack",
+        },
+      ],
+      "author": {
+        "_tag": "App",
+        "appId": "A0CBL4DE4FM",
+        "iconEmoji": ":autumn:",
+        "iconUrl": null,
+        "memberId": null,
+        "name": "Autumn Billing",
+      },
+      "content": {
+        "blocks": [
+          {
+            "_tag": "Section",
+            "inlines": [
+              {
+                "_tag": "Text",
+                "text": "Plan change approval: Harbor, Pro to Scale with 20% off",
+              },
+            ],
+          },
+        ],
+      },
+      "editedAt": null,
+      "fileIds": [],
+      "id": "1792885328.181549",
+      "kind": "app",
+      "restricted": null,
+      "sentAt": 2026-10-24T23:42:08.181Z,
+      "system": null,
+      "thread": null,
+    },
+  },
+  {
+    "_tag": "ReactionsReplaced",
+    "conversationId": "C0CBZASTGE8",
+    "messageId": "1792885328.181549",
+    "reactions": [],
+  },
+  {
+    "_tag": "MessageUpserted",
+    "conversationId": "C0CBZASTGE8",
+    "message": {
+      "attachments": [
+        {
+          "_tag": "ProviderBlocks",
+          "payload": [
+            {
+              "block_id": "yF3js",
+              "text": {
+                "emoji": true,
+                "text": "Refund request",
+                "type": "plain_text",
+              },
+              "type": "header",
+            },
+            {
+              "block_id": "/+SGl",
+              "fields": [
+                {
+                  "text": 
+"*Customer*
+Northwind Ltd"
+,
+                  "type": "mrkdwn",
+                  "verbatim": false,
+                },
+                {
+                  "text": 
+"*Amount*
+$1,200.00"
+,
+                  "type": "mrkdwn",
+                  "verbatim": false,
+                },
+                {
+                  "text": 
+"*Invoice*
+<https://example.com/inv/2041|INV-2041>"
+,
+                  "type": "mrkdwn",
+                  "verbatim": false,
+                },
+                {
+                  "text": 
+"*Requested by*
+Priya Raman"
+,
+                  "type": "mrkdwn",
+                  "verbatim": false,
+                },
+              ],
+              "type": "section",
+            },
+            {
+              "block_id": "uVfeU",
+              "text": {
+                "text": "&gt; Double charged on the October invoice after the plan change on the 3rd.",
+                "type": "mrkdwn",
+                "verbatim": false,
+              },
+              "type": "section",
+            },
+            {
+              "block_id": "refund",
+              "elements": [
+                {
+                  "action_id": "approve",
+                  "style": "primary",
+                  "text": {
+                    "emoji": true,
+                    "text": "Approve refund",
+                    "type": "plain_text",
+                  },
+                  "type": "button",
+                  "value": "refund",
+                },
+                {
+                  "action_id": "deny",
+                  "style": "danger",
+                  "text": {
+                    "emoji": true,
+                    "text": "Deny",
+                    "type": "plain_text",
+                  },
+                  "type": "button",
+                  "value": "refund",
+                },
+                {
+                  "action_id": "overflow",
+                  "options": [
+                    {
+                      "text": {
+                        "emoji": true,
+                        "text": "View in Autumn",
+                        "type": "plain_text",
+                      },
+                      "value": "view",
+                    },
+                    {
+                      "text": {
+                        "emoji": true,
+                        "text": "Snooze 1 day",
+                        "type": "plain_text",
+                      },
+                      "value": "snooze",
+                    },
+                    {
+                      "text": {
+                        "emoji": true,
+                        "text": "Assign to me",
+                        "type": "plain_text",
+                      },
+                      "value": "assign",
+                    },
+                  ],
+                  "type": "overflow",
+                },
+              ],
+              "type": "actions",
+            },
+            {
+              "block_id": "M+cRJ",
+              "elements": [
+                {
+                  "text": "Autumn · billing approvals · expires in 48h",
+                  "type": "mrkdwn",
+                  "verbatim": false,
+                },
+              ],
+              "type": "context",
+            },
+          ],
+          "provider": "slack",
+        },
+      ],
+      "author": {
+        "_tag": "App",
+        "appId": "A0CBL4DE4FM",
+        "iconEmoji": ":autumn:",
+        "iconUrl": null,
+        "memberId": null,
+        "name": "Autumn Billing",
+      },
+      "content": {
+        "blocks": [
+          {
+            "_tag": "Section",
+            "inlines": [
+              {
+                "_tag": "Text",
+                "text": "Refund request: Northwind Ltd, $1,200.00",
+              },
+            ],
+          },
+        ],
+      },
+      "editedAt": null,
+      "fileIds": [],
+      "id": "1792885327.955019",
+      "kind": "app",
+      "restricted": null,
+      "sentAt": 2026-10-24T23:42:07.955Z,
+      "system": null,
+      "thread": null,
+    },
+  },
+  {
+    "_tag": "ReactionsReplaced",
+    "conversationId": "C0CBZASTGE8",
+    "messageId": "1792885327.955019",
+    "reactions": [],
+  },
+  {
+    "_tag": "MessageUpserted",
+    "conversationId": "C0CBZASTGE8",
+    "message": {
+      "attachments": [],
+      "author": {
+        "_tag": "Member",
+        "memberId": "U0CBQCDCYVC",
+      },
+      "content": {
+        "blocks": [
+          {
+            "_tag": "Section",
+            "inlines": [
+              {
+                "_tag": "MemberMention",
+                "memberId": "U0CBQCDCYVC",
+              },
+              {
+                "_tag": "Text",
+                "text": " has joined the channel",
+              },
+            ],
+          },
+        ],
+      },
+      "editedAt": null,
+      "fileIds": [],
+      "id": "1792885327.796679",
+      "kind": "system",
+      "restricted": null,
+      "sentAt": 2026-10-24T23:42:07.796Z,
+      "system": {
+        "_tag": "joined",
+        "inviterId": null,
+        "memberId": "U0CBQCDCYVC",
+      },
+      "thread": null,
+    },
+  },
+  {
+    "_tag": "ReactionsReplaced",
+    "conversationId": "C0CBZASTGE8",
+    "messageId": "1792885327.796679",
+    "reactions": [],
+  },
+  {
+    "_tag": "MessageUpserted",
+    "conversationId": "C0CBZASTGE8",
+    "message": {
+      "attachments": [],
+      "author": {
+        "_tag": "Member",
+        "memberId": "U0CBQ8M13UN",
+      },
+      "content": {
+        "blocks": [
+          {
+            "_tag": "Section",
+            "inlines": [
+              {
+                "_tag": "MemberMention",
+                "memberId": "U0CBQ8M13UN",
+              },
+              {
+                "_tag": "Text",
+                "text": " has joined the channel",
+              },
+            ],
+          },
+        ],
+      },
+      "editedAt": null,
+      "fileIds": [],
+      "id": "1792851041.093159",
+      "kind": "system",
+      "restricted": null,
+      "sentAt": 2026-10-24T14:10:41.093Z,
+      "system": {
+        "_tag": "joined",
+        "inviterId": "U0CBNGCUAKY",
+        "memberId": "U0CBQ8M13UN",
+      },
+      "thread": null,
+    },
+  },
+  {
+    "_tag": "ReactionsReplaced",
+    "conversationId": "C0CBZASTGE8",
+    "messageId": "1792851041.093159",
+    "reactions": [],
+  },
+  {
+    "_tag": "MessageUpserted",
+    "conversationId": "C0CBZASTGE8",
+    "message": {
+      "attachments": [],
+      "author": {
+        "_tag": "Member",
+        "memberId": "U0CBM391DGD",
+      },
+      "content": {
+        "blocks": [
+          {
+            "_tag": "Section",
+            "inlines": [
+              {
+                "_tag": "MemberMention",
+                "memberId": "U0CBM391DGD",
+              },
+              {
+                "_tag": "Text",
+                "text": " has joined the channel",
+              },
+            ],
+          },
+        ],
+      },
+      "editedAt": null,
+      "fileIds": [],
+      "id": "1792851041.017049",
+      "kind": "system",
+      "restricted": null,
+      "sentAt": 2026-10-24T14:10:41.017Z,
+      "system": {
+        "_tag": "joined",
+        "inviterId": "U0CBNGCUAKY",
+        "memberId": "U0CBM391DGD",
+      },
+      "thread": null,
+    },
+  },
+  {
+    "_tag": "ReactionsReplaced",
+    "conversationId": "C0CBZASTGE8",
+    "messageId": "1792851041.017049",
+    "reactions": [],
+  },
+  {
+    "_tag": "MessageUpserted",
+    "conversationId": "C0CBZASTGE8",
+    "message": {
+      "attachments": [],
+      "author": {
+        "_tag": "Member",
+        "memberId": "U0CBNGCUAKY",
+      },
+      "content": {
+        "blocks": [
+          {
+            "_tag": "Section",
+            "inlines": [
+              {
+                "_tag": "MemberMention",
+                "memberId": "U0CBNGCUAKY",
+              },
+              {
+                "_tag": "Text",
+                "text": " has joined the channel",
+              },
+            ],
+          },
+        ],
+      },
+      "editedAt": null,
+      "fileIds": [],
+      "id": "1792851032.295999",
+      "kind": "system",
+      "restricted": null,
+      "sentAt": 2026-10-24T14:10:32.295Z,
+      "system": {
+        "_tag": "joined",
+        "inviterId": null,
+        "memberId": "U0CBNGCUAKY",
+      },
+      "thread": null,
+    },
+  },
+  {
+    "_tag": "ReactionsReplaced",
+    "conversationId": "C0CBZASTGE8",
+    "messageId": "1792851032.295999",
+    "reactions": [],
+  },
+]
+`;

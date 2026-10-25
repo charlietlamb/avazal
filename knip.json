@@ -30,6 +30,9 @@
     ".": {
       "entry": ["infra/slack/*.ts"],
       "project": ["infra/**/*.ts"]
+    },
+    "packages/slack": {
+      "entry": ["scripts/*.ts"]
     }
   },
   "ignoreDependencies": [

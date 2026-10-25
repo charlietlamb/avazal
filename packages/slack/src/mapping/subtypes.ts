@@ -1,0 +1,128 @@
+import type {
+  MessageKind,
+  Restriction,
+  SystemEvent,
+} from "@avazal/schema/chat-message";
+import { Option, Schema } from "effect";
+import type { SlackMessage } from "../schemas/message";
+import { toId, toIds } from "./ids";
+import { decodeEntities } from "./mrkdwn-angle";
+import { epochSecondsToDate } from "./ts";
+
+export interface SubtypeMeaning {
+  readonly kind: MessageKind;
+  readonly restricted: Restriction | null;
+  readonly system: SystemEvent | null;
+}
+
+type Reading = (message: SlackMessage) => SubtypeMeaning;
+
+const Room = Schema.Struct({
+  date_start: Schema.Number,
+  date_end: Schema.optional(Schema.Number),
+  participant_history: Schema.optional(Schema.Array(Schema.String)),
+  participants: Schema.optional(Schema.Array(Schema.String)),
+});
+const decodeRoom = Schema.decodeUnknownOption(Room);
+
+const CONTENT: SubtypeMeaning = {
+  kind: "message",
+  restricted: null,
+  system: null,
+};
+
+const unknown = (subtype: string): SubtypeMeaning => ({
+  ...CONTENT,
+  kind: "system",
+  system: { _tag: "unknown", subtype },
+});
+
+const system =
+  (read: (message: SlackMessage) => SystemEvent | null): Reading =>
+  (message) => {
+    const event = read(message);
+    return event === null
+      ? unknown(message.subtype ?? "")
+      : { ...CONTENT, kind: "system", system: event };
+  };
+
+const content: Reading = () => CONTENT;
+
+const joined = system((message) => {
+  const memberId = toId(message.user);
+  return memberId === null
+    ? null
+    : { _tag: "joined", memberId, inviterId: toId(message.inviter) };
+});
+
+const left = system((message) => {
+  const memberId = toId(message.user);
+  return memberId === null ? null : { _tag: "left", memberId };
+});
+
+const topic = system((message) => ({
+  _tag: "topic",
+  topic: decodeEntities(message.topic ?? ""),
+}));
+
+const purpose = system((message) => ({
+  _tag: "purpose",
+  purpose: decodeEntities(message.purpose ?? ""),
+}));
+
+const renamed = system((message) => ({
+  _tag: "renamed",
+  oldName: decodeEntities(message.old_name ?? ""),
+  name: decodeEntities(message.name ?? ""),
+}));
+
+const fixed = (event: SystemEvent): Reading => system(() => event);
+
+const huddle = system((message) =>
+  decodeRoom(message.room).pipe(
+    Option.map(
+      (room): SystemEvent => ({
+        _tag: "huddle",
+        startedAt: epochSecondsToDate(room.date_start),
+        endedAt:
+          room.date_end === undefined || room.date_end === 0
+            ? null
+            : epochSecondsToDate(room.date_end),
+        memberIds: toIds(room.participant_history ?? room.participants ?? []),
+      })
+    ),
+    Option.getOrNull
+  )
+);
+
+const READINGS: Readonly<Record<string, Reading>> = {
+  "": content,
+  bot_message: content,
+  thread_broadcast: content,
+  file_share: content,
+  me_message: () => ({ ...CONTENT, kind: "me" }),
+  ekm_access_denied: () => ({ ...CONTENT, restricted: "ekm" }),
+  channel_join: joined,
+  group_join: joined,
+  channel_leave: left,
+  group_leave: left,
+  channel_topic: topic,
+  group_topic: topic,
+  channel_purpose: purpose,
+  group_purpose: purpose,
+  channel_name: renamed,
+  group_name: renamed,
+  channel_archive: fixed({ _tag: "archived" }),
+  group_archive: fixed({ _tag: "archived" }),
+  channel_convert_to_private: fixed({ _tag: "converted", to: "private" }),
+  channel_convert_to_public: fixed({ _tag: "converted", to: "public" }),
+  channel_posting_permissions: fixed({ _tag: "posting" }),
+  pinned_item: fixed({ _tag: "pinned", messageId: null }),
+  huddle_thread: huddle,
+};
+
+export const readSubtype = (message: SlackMessage): SubtypeMeaning => {
+  const subtype = message.subtype ?? "";
+  const reading = READINGS[subtype];
+  return reading === undefined ? unknown(subtype) : reading(message);
+};

@@ -1,0 +1,28 @@
+import { expect, test } from "bun:test";
+import { readdir } from "node:fs/promises";
+import { ExternalId } from "@avazal/schema/chat-ids";
+import { Schema } from "effect";
+import { historyChanges } from "../src/mapping/from-history";
+import { MessagePage } from "../src/schemas/responses";
+
+const directory = new URL("../../slack-fake/fixtures/", import.meta.url);
+const decodePage = Schema.decodeUnknownSync(MessagePage);
+
+const captured = (await readdir(directory)).filter((name) =>
+  name.endsWith(".history.json")
+);
+
+test("there is at least one captured history fixture", () => {
+  expect(captured.length).toBeGreaterThan(0);
+});
+
+for (const name of captured) {
+  test(`${name} decodes and every message maps`, async () => {
+    const page = decodePage(await Bun.file(new URL(name, directory)).json());
+    const channel = ExternalId.make(name.split(".")[0] ?? "C0UNKNOWN");
+    const upserted = historyChanges(channel, page.messages).filter(
+      (change) => change._tag === "MessageUpserted"
+    );
+    expect(upserted.length).toBe(page.messages.length);
+  });
+}
