@@ -11,23 +11,23 @@ import {
 import { cn } from "@avazal/ui/lib/utils";
 import { Fragment, type KeyboardEvent, type ReactNode } from "react";
 import { conversationWithId, isChannel } from "@/chat/chat-directory";
-import { laterKeyOf } from "@/chat/later-cache";
 import type { MessageActions } from "@/chat/message-mutations";
 import type { MessageTarget, MessageUiStore } from "@/chat/message-ui-store";
-import { useLater } from "@/chat/use-later";
+import { AppsIcon } from "@/components/chat/channels/channel-icons";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import {
-  BookmarkIcon,
   CopyIcon,
   LinkIcon,
   MoreIcon,
   OpenOutIcon,
   PencilIcon,
   PinIcon,
+  ReminderIcon,
   TrashIcon,
   UnreadIcon,
 } from "@/components/chat/chat-icons";
 import { setOverlay } from "@/components/chat/message-actions-context";
+import { MessageRemindSubmenu } from "@/components/chat/message-remind-submenu";
 import {
   FLOATING_MENU,
   MENU_ICON,
@@ -38,10 +38,11 @@ import {
 
 type MenuAction =
   | "unread"
-  | "later"
+  | "remind"
   | "link"
   | "text"
   | "pin"
+  | "shortcuts"
   | "open"
   | "edit"
   | "delete";
@@ -89,24 +90,17 @@ const menuGroups = (
     capabilities,
     channel,
     own,
-    saved,
   }: {
     readonly capabilities: ChatCapabilities | null;
     readonly channel: boolean;
     readonly own: boolean;
-    readonly saved: boolean;
   }
 ): readonly (readonly MenuEntry[])[] => {
   const linkOut = capabilities?.linkOut ?? null;
   const groups: readonly (readonly MenuEntry[])[] = [
     [
       entry("unread", "Mark unread", <UnreadIcon />, "u"),
-      entry(
-        "later",
-        saved ? "Remove from Later" : "Save for later",
-        <BookmarkIcon />,
-        "a"
-      ),
+      entry("remind", "Remind me", <ReminderIcon />, null),
     ],
     [
       entry("link", "Copy link", <LinkIcon />, "l"),
@@ -119,7 +113,16 @@ const menuGroups = (
     ],
     linkOut === null
       ? []
-      : [entry("open", `Open in ${linkOut.label}`, <OpenOutIcon />, null, "↗")],
+      : [
+          entry(
+            "shortcuts",
+            "More message shortcuts",
+            <AppsIcon />,
+            null,
+            `Open in ${linkOut.label} ↗`
+          ),
+          entry("open", `Open in ${linkOut.label}`, <OpenOutIcon />, null, "↗"),
+        ],
     own
       ? [
           entry("edit", "Edit message", <PencilIcon />, "e"),
@@ -143,12 +146,9 @@ export function MessageMenu({
   readonly target: MessageTarget;
   readonly triggerClassName: string;
 }) {
-  const { capabilities, conversations, me, workspaceId } = useChatDirectory();
-  const later = useLater(workspaceId);
+  const { capabilities, conversations, me } = useChatDirectory();
   const { message } = target;
-  const saved = later.isSaved(message);
   const groups = menuGroups(message, {
-    saved,
     capabilities,
     channel: isChannel(
       conversationWithId(conversations, message.conversationId)
@@ -161,12 +161,7 @@ export function MessageMenu({
       case "unread":
         actions.markUnread(message);
         return;
-      case "later":
-        if (saved) {
-          later.remove(laterKeyOf(message));
-        } else {
-          later.save(message);
-        }
+      case "remind":
         return;
       case "link":
         actions.copyLink(message);
@@ -177,6 +172,7 @@ export function MessageMenu({
       case "pin":
         actions.pin(message, !message.pinned);
         return;
+      case "shortcuts":
       case "open":
         actions.openInProvider(message);
         return;
@@ -219,30 +215,38 @@ export function MessageMenu({
             {index === 0 ? null : (
               <DropdownMenuSeparator className={cn(MENU_SEPARATOR, "my-1")} />
             )}
-            {group.map((item) => (
-              <DropdownMenuItem
-                className={cn(
-                  MENU_ITEM,
-                  "h-7",
-                  item.danger &&
-                    "text-destructive data-highlighted:text-destructive"
-                )}
-                key={item.action}
-                onClick={() => run(item.action)}
-              >
-                <span
+            {group.map((item) =>
+              item.action === "remind" ? (
+                <MessageRemindSubmenu
+                  key={item.action}
+                  message={message}
+                  onDone={() => setOverlay(store, target, "menu", false)}
+                />
+              ) : (
+                <DropdownMenuItem
                   className={cn(
-                    MENU_ICON,
-                    "flex items-center justify-center",
-                    item.danger && "text-destructive"
+                    MENU_ITEM,
+                    "h-7",
+                    item.danger &&
+                      "text-destructive data-highlighted:text-destructive"
                   )}
+                  key={item.action}
+                  onClick={() => run(item.action)}
                 >
-                  {item.icon}
-                </span>
-                <span className="flex-1">{item.label}</span>
-                <span className={MENU_SHORTCUT}>{item.shortcut}</span>
-              </DropdownMenuItem>
-            ))}
+                  <span
+                    className={cn(
+                      MENU_ICON,
+                      "flex items-center justify-center",
+                      item.danger && "text-destructive"
+                    )}
+                  >
+                    {item.icon}
+                  </span>
+                  <span className="flex-1">{item.label}</span>
+                  <span className={MENU_SHORTCUT}>{item.shortcut}</span>
+                </DropdownMenuItem>
+              )
+            )}
           </Fragment>
         ))}
       </DropdownMenuContent>

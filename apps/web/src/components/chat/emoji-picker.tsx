@@ -2,6 +2,7 @@ import { cn } from "@avazal/ui/lib/utils";
 import { type KeyboardEvent, useState } from "react";
 import { STANDARD_EMOJI } from "@/chat/emoji";
 import { useFrequentEmoji } from "@/chat/frequent-emoji";
+import { useOpenLink } from "@/chat/provider-links";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { SearchIcon } from "@/components/chat/chat-icons";
 import { EmojiGlyph } from "@/components/chat/emoji-glyph";
@@ -17,7 +18,8 @@ interface EmojiSection {
 const sectionsFor = (
   query: string,
   frequent: readonly string[],
-  custom: readonly string[]
+  custom: readonly string[],
+  customLabel: string
 ): readonly EmojiSection[] => {
   const needle = query.trim().toLowerCase().replaceAll(":", "");
   if (needle !== "") {
@@ -32,7 +34,7 @@ const sectionsFor = (
   }
   return [
     { label: "Frequently used", names: frequent },
-    { label: "Custom", names: custom },
+    { label: customLabel, names: custom },
     { label: "Emoji", names: STANDARD_EMOJI },
   ].filter((section) => section.names.length > 0);
 };
@@ -42,12 +44,19 @@ export function EmojiPicker({
 }: {
   readonly onPick: (name: string) => void;
 }) {
-  const { capabilities, emoji } = useChatDirectory();
+  const { capabilities, emoji, workspaceName } = useChatDirectory();
+  const open = useOpenLink();
+  const provider = capabilities?.linkOut?.label ?? null;
   const frequent = useFrequentEmoji();
   const [query, setQuery] = useState("");
   const [highlighted, setHighlighted] = useState<string | null>(null);
   const custom = capabilities?.customEmoji ? [...emoji.keys()] : [];
-  const sections = sectionsFor(query, frequent, custom);
+  const sections = sectionsFor(
+    query,
+    frequent,
+    custom,
+    workspaceName === null ? "Custom" : `${workspaceName} custom`
+  );
   const first = sections[0]?.names[0] ?? null;
   const shown = highlighted ?? first;
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -111,6 +120,15 @@ export function EmojiPicker({
         <span className="min-w-0 flex-1 truncate text-ink-secondary text-xs">
           {shown === null ? "" : `:${shown}:`}
         </span>
+        {provider === null ? null : (
+          <button
+            className="shrink-0 text-2xs text-ink-subtle leading-3.5 outline-none hover:text-ink-muted focus-visible:ring-2 focus-visible:ring-ring/30"
+            onClick={() => open("workspace")}
+            type="button"
+          >
+            Add emoji · Open in {provider} ↗
+          </button>
+        )}
       </div>
     </div>
   );
