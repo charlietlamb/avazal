@@ -24,6 +24,7 @@ import {
 } from "effect";
 import { AccountHooks, LinkRejected } from "./account-hooks";
 import { brandableDomain, brandColumns } from "./brand-profile";
+import { chatProviders } from "./chat-providers";
 import { AuthConfig, type GmailOAuthConfig } from "./config";
 import { rememberDeviceSession } from "./device-session";
 import {
@@ -216,7 +217,10 @@ const makeAuth = Effect.gen(function* () {
     socialProviders,
     plugins: [
       genericOAuth({
-        config: config.gmail ? [gmailProvider(config.gmail)] : [],
+        config: [
+          ...(config.gmail ? [gmailProvider(config.gmail)] : []),
+          ...chatProviders(config),
+        ],
       }),
       organization({
         schema: {
