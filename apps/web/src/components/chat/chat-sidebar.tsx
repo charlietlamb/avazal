@@ -107,6 +107,16 @@ export function ChatSidebar({
                 <Button
                   aria-label="Search"
                   className="text-icon"
+                  nativeButton={false}
+                  render={
+                    <ChatLink
+                      to={
+                        view.kind === "search"
+                          ? view
+                          : { kind: "search", query: "", type: "messages" }
+                      }
+                    />
+                  }
                   size="mail-icon"
                   variant="ghost"
                 >

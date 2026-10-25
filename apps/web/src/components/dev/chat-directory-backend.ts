@@ -1,17 +1,15 @@
 import type { Conversation, Member } from "@avazal/schema/chat";
 import type { MemberProfile } from "@avazal/schema/chat-api";
 import type { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
-import type { MessageHit, SearchPage } from "@avazal/schema/chat-search-api";
 import { chatBoard } from "@avazal/testing/chat-boards";
 import type { DirectoryBackend } from "@/chat/directory-backend";
 import {
   conversationIdOf,
   fixtureConversation,
   fixtureMembers,
-  fixtureMessage,
-  isTopLevel,
 } from "@/components/dev/chat-fixture-board";
 import { CHAT_FIXTURE_NOW } from "@/components/dev/chat-fixtures";
+import { searchFixture } from "@/components/dev/chat-search-fixture";
 
 const board = chatBoard(CHAT_FIXTURE_NOW);
 const members = fixtureMembers(board);
@@ -56,54 +54,6 @@ const membersOf = (conversationId: ConversationId) => ({
 
 const matches = (needle: string, ...haystack: (string | null)[]) =>
   haystack.some((value) => value?.toLowerCase().includes(needle) ?? false);
-
-const plainText = (hit: MessageHit) =>
-  JSON.stringify(hit.message.content).toLowerCase();
-
-const searchBoard = (query: string): SearchPage => {
-  const needle = query.trim().toLowerCase();
-  const messages = board.conversations.flatMap((entry) =>
-    entry.messages
-      .filter(isTopLevel)
-      .map(
-        (message): MessageHit => ({
-          message: fixtureMessage(entry, message),
-          source: "local",
-        })
-      )
-      .filter((hit) => plainText(hit).includes(needle))
-  );
-  const people = members.filter((member) =>
-    matches(needle, member.name, member.displayName, member.title)
-  );
-  const channels = conversations.filter((conversation) =>
-    matches(needle, conversation.name, conversation.purpose)
-  );
-  const direct = messages.filter((hit) =>
-    conversations.some(
-      (conversation) =>
-        conversation.id === hit.message.conversationId &&
-        (conversation.kind === "dm" || conversation.kind === "group")
-    )
-  );
-  return {
-    counts: {
-      messages: messages.length,
-      dms: direct.length,
-      files: 0,
-      people: people.length,
-      channels: channels.length,
-      canvases: 0,
-    },
-    messages,
-    files: [],
-    people,
-    channels,
-    conversations,
-    members,
-    provider: "unused",
-  };
-};
 
 const noop = () => Promise.resolve();
 
@@ -156,7 +106,7 @@ export const FIXTURE_DIRECTORY_BACKEND: DirectoryBackend = {
   inviteMembers: (conversationId) => Promise.resolve(membersOf(conversationId)),
   openDirectMessage: () => Promise.resolve(firstConversation()),
   removeMember: (conversationId) => Promise.resolve(membersOf(conversationId)),
-  searchChat: (input) => Promise.resolve(searchBoard(input.q)),
+  searchChat: (input) => Promise.resolve(searchFixture(input)),
   setMyDnd: () => Promise.resolve(profileOf(board.me)),
   setMyPresence: () => Promise.resolve(profileOf(board.me)),
   setMyProfile: () => Promise.resolve(profileOf(board.me)),

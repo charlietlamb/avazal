@@ -1,0 +1,174 @@
+import type { SearchPage, SearchType } from "@avazal/schema/chat-search-api";
+import { providerNote } from "@/chat/search-format";
+import type { SearchLookups } from "@/chat/search-lookups";
+import { useChatDirectory } from "@/components/chat/chat-context";
+import { SearchCard } from "@/components/chat/search/search-card";
+import { SearchChannelRow } from "@/components/chat/search/search-channel-row";
+import { SearchFileRow } from "@/components/chat/search/search-file-row";
+import { SearchMessageRow } from "@/components/chat/search/search-message-row";
+import { SearchPersonRow } from "@/components/chat/search/search-person-row";
+import { SearchSideSection } from "@/components/chat/search/search-side-section";
+
+const SIDE_ROWS = 3;
+
+export const resultCount = (page: SearchPage, type: SearchType) => {
+  switch (type) {
+    case "messages":
+    case "dms":
+      return page.messages.length;
+    case "people":
+      return page.people.length;
+    case "channels":
+      return page.channels.length;
+    default:
+      return page.files.length;
+  }
+};
+
+function MainList({
+  lookups,
+  page,
+  terms,
+  type,
+}: {
+  readonly lookups: SearchLookups;
+  readonly page: SearchPage;
+  readonly terms: readonly string[];
+  readonly type: SearchType;
+}) {
+  const { capabilities } = useChatDirectory();
+  switch (type) {
+    case "messages":
+    case "dms":
+      return (
+        <>
+          {page.messages.map((hit) => (
+            <SearchMessageRow
+              conversation={lookups.conversations.get(
+                hit.message.conversationId
+              )}
+              key={`${hit.message.conversationId}:${hit.message.id}`}
+              members={lookups.members}
+              message={hit.message}
+              terms={terms}
+            />
+          ))}
+          <p className="pt-3.5 text-2xs text-ink-subtle">
+            {providerNote(page.provider, capabilities?.linkOut?.label ?? null)}
+          </p>
+        </>
+      );
+    case "people":
+      return (
+        <SearchCard>
+          {page.people.map((member) => (
+            <SearchPersonRow
+              key={member.externalId}
+              member={member}
+              members={lookups.members}
+            />
+          ))}
+        </SearchCard>
+      );
+    case "channels":
+      return (
+        <SearchCard>
+          {page.channels.map((conversation) => (
+            <SearchChannelRow
+              conversation={conversation}
+              key={conversation.id}
+              members={lookups.members}
+              terms={terms}
+            />
+          ))}
+        </SearchCard>
+      );
+    default:
+      return (
+        <SearchCard>
+          {page.files.map((hit) => (
+            <SearchFileRow
+              hit={hit}
+              key={hit.file.id}
+              lookups={lookups}
+              terms={terms}
+            />
+          ))}
+        </SearchCard>
+      );
+  }
+}
+
+function Side({
+  lookups,
+  onType,
+  page,
+  terms,
+}: {
+  readonly lookups: SearchLookups;
+  readonly onType: (type: SearchType) => void;
+  readonly page: SearchPage;
+  readonly terms: readonly string[];
+}) {
+  return (
+    <aside className="hidden w-100 shrink-0 flex-col gap-5 pt-3.5 xl:flex">
+      {page.people.length === 0 ? null : (
+        <SearchSideSection
+          count={page.counts.people}
+          label="People"
+          onSeeAll={() => onType("people")}
+        >
+          {page.people.slice(0, SIDE_ROWS).map((member) => (
+            <SearchPersonRow
+              key={member.externalId}
+              member={member}
+              members={lookups.members}
+            />
+          ))}
+        </SearchSideSection>
+      )}
+      {page.files.length === 0 ? null : (
+        <SearchSideSection
+          count={page.counts.files}
+          label="Files"
+          onSeeAll={() => onType("files")}
+        >
+          {page.files.slice(0, SIDE_ROWS).map((hit) => (
+            <SearchFileRow
+              hit={hit}
+              key={hit.file.id}
+              lookups={lookups}
+              terms={terms}
+            />
+          ))}
+        </SearchSideSection>
+      )}
+    </aside>
+  );
+}
+
+export function SearchResults({
+  lookups,
+  onType,
+  page,
+  terms,
+  type,
+}: {
+  readonly lookups: SearchLookups;
+  readonly onType: (type: SearchType) => void;
+  readonly page: SearchPage;
+  readonly terms: readonly string[];
+  readonly type: SearchType;
+}) {
+  const withSide = type === "messages" || type === "dms";
+  return (
+    <div className="flex min-h-0 flex-1 gap-6 overflow-y-auto px-6 pb-6 [scrollbar-gutter:stable]">
+      <div className="flex min-w-0 max-w-227.5 flex-1 flex-col">
+        <MainList lookups={lookups} page={page} terms={terms} type={type} />
+      </div>
+      {withSide ? (
+        <Side lookups={lookups} onType={onType} page={page} terms={terms} />
+      ) : null}
+    </div>
+  );
+}
