@@ -38,6 +38,9 @@ const INSET = {
 
 const COMPACT_STREAM = "px-6 py-0.5";
 
+export const messageInsetClass = (inset: MessageInset, compact: boolean) =>
+  compact && inset === "stream" ? COMPACT_STREAM : INSET[inset];
+
 export type MessageInset = keyof typeof INSET;
 
 const PLACE: Record<MessageInset, MessagePlace | null> = {
@@ -119,7 +122,7 @@ const articleClass = (
 ) =>
   cn(
     "relative flex gap-2.5",
-    compact && inset === "stream" ? COMPACT_STREAM : INSET[inset],
+    messageInsetClass(inset, compact),
     hasAppBlocks(message) && inset === "stream" && "py-2"
   );
 

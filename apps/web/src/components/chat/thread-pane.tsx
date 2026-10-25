@@ -2,6 +2,7 @@ import type { Conversation } from "@avazal/schema/chat";
 import type { ThreadPage } from "@avazal/schema/chat-api";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { conversationTitle } from "@/chat/chat-directory";
+import { rowKey } from "@/chat/composer/outbox";
 import { usePendingMessages } from "@/chat/composer/use-pending-messages";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ChatLink } from "@/components/chat/chat-link";
@@ -76,7 +77,7 @@ export function ThreadPane({
           {thread.replies.map((reply) => (
             <MessageItem
               inset="reply"
-              key={reply.id}
+              key={rowKey(reply.id)}
               message={reply}
               quiet
               showThread={false}
@@ -89,7 +90,7 @@ export function ThreadPane({
                 conversation={conversation}
                 entry={entry}
                 inset="reply"
-                key={message.id}
+                key={rowKey(message.id)}
                 message={message}
               />
             );

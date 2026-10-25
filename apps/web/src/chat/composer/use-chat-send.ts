@@ -1,12 +1,17 @@
 import type { Conversation } from "@avazal/schema/chat";
 import type { ChatMessage } from "@avazal/schema/chat-message";
-import { type QueryClient, useQueryClient } from "@tanstack/react-query";
+import {
+  notifyManager,
+  type QueryClient,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { messagesQuery, repliesQuery } from "@/chat/chat-queries";
 import { useChatWrite } from "@/chat/composer/chat-write";
 import {
   type OutboxEntry,
   type OutgoingMessage,
   pendingId,
+  settle,
   withReply,
   withStreamMessage,
 } from "@/chat/composer/outbox";
@@ -54,8 +59,9 @@ export function useChatSend(conversation: Conversation) {
       })
       .then(
         (message) => {
+          settle(entry.id, message.id);
           land(queryClient, entry, conversation.workspaceId, message);
-          outbox.remove(entry.id);
+          notifyManager.schedule(() => outbox.remove(entry.id));
         },
         (error: unknown) =>
           outbox.setStatus(entry.id, {

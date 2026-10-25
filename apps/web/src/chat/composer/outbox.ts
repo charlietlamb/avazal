@@ -38,6 +38,19 @@ const PENDING_PREFIX = "pending:";
 export const pendingId = (uuid: string) =>
   ExternalId.make(`${PENDING_PREFIX}${uuid}`);
 
+const settledRows = new Map<ExternalId, ExternalId>();
+const settledEntries = new Set<ExternalId>();
+
+export const settle = (entryId: ExternalId, messageId: ExternalId) => {
+  settledRows.set(messageId, entryId);
+  settledEntries.add(entryId);
+};
+
+const isSettled = (entryId: ExternalId) => settledEntries.has(entryId);
+
+export const rowKey = (messageId: ExternalId): string =>
+  settledRows.get(messageId) ?? messageId;
+
 export const createOutbox = (seed: readonly OutboxEntry[] = []): Outbox => {
   let current = seed;
   const listeners = new Set<() => void>();
@@ -68,6 +81,7 @@ export const streamEntries = (
 ) =>
   entries.filter(
     (entry) =>
+      !isSettled(entry.id) &&
       entry.conversationId === conversationId &&
       (entry.threadRootId === null || entry.broadcast)
   );
@@ -79,7 +93,9 @@ export const threadEntries = (
 ) =>
   entries.filter(
     (entry) =>
-      entry.conversationId === conversationId && entry.threadRootId === rootId
+      !isSettled(entry.id) &&
+      entry.conversationId === conversationId &&
+      entry.threadRootId === rootId
   );
 
 const pendingFile = (file: UploadedFile): ChatFile => ({

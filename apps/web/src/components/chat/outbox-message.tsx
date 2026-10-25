@@ -2,6 +2,7 @@ import type { Conversation } from "@avazal/schema/chat";
 import type { ChatMessage } from "@avazal/schema/chat-message";
 import { cn } from "@avazal/ui/lib/utils";
 import { speakerOf } from "@/chat/chat-directory";
+import { useChatDisplay } from "@/chat/chat-display";
 import type { OutboxEntry } from "@/chat/composer/outbox";
 import { notSentLine } from "@/chat/composer/send-failure";
 import { useChatSend } from "@/chat/composer/use-chat-send";
@@ -10,6 +11,7 @@ import { useChatDirectory } from "@/components/chat/chat-context";
 import { AlertIcon } from "@/components/chat/composer/composer-icons";
 import { FileCard } from "@/components/chat/file-card";
 import { MessageHeader } from "@/components/chat/message-header";
+import { messageInsetClass } from "@/components/chat/message-item";
 import { RichTextView } from "@/components/chat/rich-text";
 
 const ACTION =
@@ -27,16 +29,14 @@ export function OutboxMessage({
   readonly message: ChatMessage;
 }) {
   const { members } = useChatDirectory();
+  const compact = useChatDisplay().density === "compact";
   const chat = useChatSend(conversation);
   const speaker = speakerOf(message.author, members);
   const failed = entry.status._tag === "Failed" ? entry.status : null;
   return (
     <article
       aria-busy={failed === null}
-      className={cn(
-        "flex gap-2.5",
-        inset === "stream" ? "px-6 py-1.5" : "px-5 pt-2 pb-0.5"
-      )}
+      className={cn("relative flex gap-2.5", messageInsetClass(inset, compact))}
       data-outbox={entry.status._tag}
     >
       <ChatAvatar speaker={speaker} />
@@ -48,7 +48,7 @@ export function OutboxMessage({
           withDay={false}
         />
         {message.content.blocks.length === 0 ? null : (
-          <RichTextView className="text-ink-muted" content={message.content} />
+          <RichTextView content={message.content} />
         )}
         {message.files.map((file) => (
           <FileCard file={file} key={file.id} />

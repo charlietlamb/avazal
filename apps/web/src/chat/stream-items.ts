@@ -2,6 +2,7 @@ import type { ReadCursor } from "@avazal/schema/chat";
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
 import { chatDay, chatDayKey } from "@/chat/chat-time";
+import { rowKey } from "@/chat/composer/outbox";
 
 export type StreamItem =
   | { readonly kind: "day"; readonly key: string; readonly label: string }
@@ -52,6 +53,10 @@ export const streamItems = (
     day = key;
     const line: readonly StreamItem[] =
       message.id === unreadId ? [{ kind: "new", key: "new" }] : [];
-    return [...divider, ...line, { kind: "message", key: message.id, message }];
+    return [
+      ...divider,
+      ...line,
+      { kind: "message", key: rowKey(message.id), message },
+    ];
   });
 };
