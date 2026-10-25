@@ -1,5 +1,6 @@
 import {
   chatConversation,
+  chatMember,
   chatMention,
   chatMessage,
   chatMessageFile,
@@ -24,6 +25,7 @@ import {
   mergeMessage,
   showsInChannel,
 } from "../domain/message-merge";
+import { onBehalfOfPerson } from "../domain/on-behalf";
 import type { ApplyContext } from "./apply-context";
 
 const encodeContent = Schema.encodeSync(RichText);
@@ -149,10 +151,41 @@ const loadStored = async (context: ApplyContext, rows: readonly Located[]) => {
 
 const pinKnown = (row: Located) => row.message.pinned !== undefined;
 
+const personIds = async (context: ApplyContext, rows: readonly Located[]) => {
+  const ids = [
+    ...new Set(
+      rows.flatMap((row) =>
+        row.message.author._tag === "App" && row.message.author.memberId
+          ? [row.message.author.memberId]
+          : []
+      )
+    ),
+  ];
+  if (ids.length === 0) {
+    return new Set<string>();
+  }
+  const found = await context.tx
+    .select({ externalId: chatMember.externalId })
+    .from(chatMember)
+    .where(
+      and(
+        eq(chatMember.workspaceId, context.workspaceId),
+        eq(chatMember.kind, "person"),
+        inArray(chatMember.externalId, ids)
+      )
+    );
+  return new Set(found.map((row) => row.externalId));
+};
+
 const writeMessages = async (
   context: ApplyContext,
-  rows: readonly Located[]
+  incoming: readonly Located[]
 ) => {
+  const people = await personIds(context, incoming);
+  const rows = incoming.map((row) => ({
+    ...row,
+    message: onBehalfOfPerson(row.message, people),
+  }));
   const batches = [
     { rows: rows.filter(pinKnown), pin: { isPinned: sql`excluded.is_pinned` } },
     { rows: rows.filter((row) => !pinKnown(row)), pin: {} },
