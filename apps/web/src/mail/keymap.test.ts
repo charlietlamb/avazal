@@ -11,6 +11,7 @@ import {
   menuCommands,
   resolveKey,
   runsIn,
+  shellCommandFor,
 } from "@/mail/keymap";
 
 const LIST: KeyContext = {
@@ -55,7 +56,6 @@ describe("resolveKey", () => {
     ["Meta+k", LIST, "menu.toggle"],
     ["Shift+?", LIST, "help.toggle"],
     ["Meta+,", LIST, "settings.open"],
-    ["Meta+b", LIST, "sidebar.toggle"],
     ["Meta+\\", THREAD, "pane.toggle"],
     ["j", THREAD, "thread.next"],
     ["h", THREAD, "tab.prev"],
@@ -378,6 +378,26 @@ describe("bindingsByGroup", () => {
   });
 });
 
+describe("shell commands", () => {
+  test("⌘B and Ctrl+B toggle the sidebar on every space", () => {
+    expect(shellCommandFor(press("Meta+b"))).toBe("sidebar.toggle");
+    expect(shellCommandFor(press("Control+b"))).toBe("sidebar.toggle");
+    expect(shellCommandFor(press("Meta+B"))).toBe("sidebar.toggle");
+    expect(shellCommandFor(press("b"))).toBeNull();
+    expect(shellCommandFor(press("Meta+Shift+b"))).toBeNull();
+    expect(shellCommandFor(press("Meta+k"))).toBeNull();
+  });
+
+  test("space keymaps leave ⌘B to the shell, even while typing", () => {
+    expect(resolveKey(press("Meta+b"), LIST)).toEqual({ kind: "none" });
+    expect(resolveKey(press("Meta+b"), COMPOSE)).toEqual({ kind: "none" });
+    expect(resolveKey(press("Meta+k"), LIST)).toEqual({
+      kind: "command",
+      id: "menu.toggle",
+    });
+  });
+});
+
 describe("desktop", () => {
   test("claims browser-reserved chords only on desktop", () => {
     expect(resolveKey(press("Meta+w"), THREAD)).toEqual({ kind: "none" });
@@ -404,6 +424,16 @@ describe("desktop", () => {
     expect(byId.get("menu.toggle")?.accelerator).toBe("CmdOrCtrl+K");
     expect(byId.get("go.inbox")?.hint).toBe("G I");
     expect(byId.has("menu.close")).toBe(false);
+  });
+
+  test("the View menu offers Toggle sidebar on ⌘B", () => {
+    const byId = new Map(menuCommands().map((entry) => [entry.id, entry]));
+    expect(byId.get("sidebar.toggle")).toEqual({
+      id: "sidebar.toggle",
+      label: "Toggle sidebar",
+      group: "App",
+      accelerator: "CmdOrCtrl+B",
+    });
   });
 
   test("menu clicks respect the same conditions as keys", () => {

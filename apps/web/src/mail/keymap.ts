@@ -1,3 +1,5 @@
+import type { MenuCommand } from "@avazal/schema/desktop";
+
 export interface KeyContext {
   readonly composing: boolean;
   readonly draftOpen: boolean;
@@ -28,6 +30,7 @@ interface Binding {
   readonly group: KeyGroup;
   readonly keys: string;
   readonly label: string;
+  readonly shell?: true;
   readonly when: (context: KeyContext) => boolean;
 }
 
@@ -252,6 +255,7 @@ const KEYMAP = {
     keys: "mod+b",
     label: "Toggle sidebar",
     group: "App",
+    shell: true,
     when: (context) => !context.menuOpen,
   },
   "pane.toggle": {
@@ -276,6 +280,17 @@ const KEYMAP = {
 } as const satisfies Record<string, Binding>;
 
 export type CommandId = keyof typeof KEYMAP;
+
+type ShellCommandId = {
+  [Id in CommandId]: (typeof KEYMAP)[Id] extends { readonly shell: true }
+    ? Id
+    : never;
+}[CommandId];
+
+export type SpaceCommandId = Exclude<CommandId, ShellCommandId>;
+
+export const isSpaceCommandId = (id: CommandId): id is SpaceCommandId =>
+  !("shell" in KEYMAP[id]);
 
 export const keysFor = (id: CommandId) => KEYMAP[id].keys;
 
@@ -362,7 +377,7 @@ export const resolveKey = (
   }
   const sequence = pending ? `${pending} ${token}` : token;
   const active = ENTRIES.filter(
-    ([, binding]) => !binding.global && binding.when(context)
+    ([, binding]) => !(binding.global || binding.shell) && binding.when(context)
   );
   const match = active.find(([, binding]) =>
     matches(binding, sequence, desktopKeys)
@@ -377,6 +392,16 @@ export const resolveKey = (
 };
 
 export const isCommandId = (id: string): id is CommandId => id in KEYMAP;
+
+export const shellCommandFor = (input: KeyInput): ShellCommandId | null => {
+  const token = keyToken(input);
+  for (const [id, binding] of ENTRIES) {
+    if (!isSpaceCommandId(id) && binding.keys === token) {
+      return id;
+    }
+  }
+  return null;
+};
 
 export const runsIn = (id: CommandId, context: KeyContext) =>
   KEYMAP[id].when(context);
@@ -409,23 +434,28 @@ export const acceleratorOf = (chord: string) =>
     .map((part) => ELECTRON_KEYS[part] ?? part.toUpperCase())
     .join("+");
 
-export const menuCommands = () =>
-  ENTRIES.filter(([id]) => !MENU_HIDDEN.has(id)).map(([id, binding]) => {
-    const keys = binding.desktopKeys ?? binding.keys;
-    return keys.includes(" ")
-      ? {
-          id,
-          label: binding.label,
-          group: binding.group,
-          hint: keys.toUpperCase(),
-        }
-      : {
-          id,
-          label: binding.label,
-          group: binding.group,
-          accelerator: acceleratorOf(keys),
-        };
-  });
+export const menuCommandOf = (id: CommandId): MenuCommand => {
+  const binding: Binding = KEYMAP[id];
+  const keys = binding.desktopKeys ?? binding.keys;
+  return keys.includes(" ")
+    ? {
+        id,
+        label: binding.label,
+        group: binding.group,
+        hint: keys.toUpperCase(),
+      }
+    : {
+        id,
+        label: binding.label,
+        group: binding.group,
+        accelerator: acceleratorOf(keys),
+      };
+};
+
+export const menuCommands = (): readonly MenuCommand[] =>
+  ENTRIES.filter(([id]) => !MENU_HIDDEN.has(id)).map(([id]) =>
+    menuCommandOf(id)
+  );
 
 export type ModKey = "⌘" | "Ctrl";
 

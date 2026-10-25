@@ -6,6 +6,7 @@ import {
   type KeyInput,
   keysFor,
   keyToken,
+  menuCommandOf,
 } from "@/mail/keymap";
 
 interface ChatCommand {
@@ -84,12 +85,14 @@ export const chatDesktopCommand = (input: KeyInput): ChatCommandId | null => {
   );
 };
 
-export const chatMenuCommands = (): readonly MenuCommand[] =>
-  ENTRIES.map(([id, command]) => ({
+export const chatMenuCommands = (): readonly MenuCommand[] => [
+  ...ENTRIES.map(([id, command]) => ({
     id,
     label: command.label,
     group: command.group,
     ...(command.desktopKeys
       ? { accelerator: acceleratorOf(command.desktopKeys) }
       : {}),
-  }));
+  })),
+  menuCommandOf("sidebar.toggle"),
+];

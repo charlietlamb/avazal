@@ -92,6 +92,15 @@ test("the native menu carries chat's commands on the chat page", async () => {
   await expect(desktop.window).toHaveURL(THREADS_URL);
 });
 
+test("⌘B and View > Toggle sidebar collapse and expand the chat sidebar", async () => {
+  const sidebar = desktop.window.locator('[data-slot="sidebar"][data-state]');
+  await expect(sidebar).toHaveAttribute("data-state", "expanded");
+  await desktop.window.keyboard.press("Meta+b");
+  await expect(sidebar).toHaveAttribute("data-state", "collapsed");
+  await clickMenuItem("sidebar.toggle");
+  await expect(sidebar).toHaveAttribute("data-state", "expanded");
+});
+
 test("⌘W closes the chat tab, not the window", async () => {
   const { window, app } = desktop;
   await openChannel("design");

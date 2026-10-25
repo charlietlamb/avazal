@@ -1,4 +1,3 @@
-import { useSidebar } from "@avazal/ui/components/ui/sidebar-provider";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   closeCommandMenu,
@@ -26,7 +25,6 @@ const INBOX_TARGETS: Partial<Record<CommandId, MailTarget>> = {
 export function useSettingsCommands(): (id: CommandId) => void {
   const navigate = useNavigate();
   const dispatch = useMailUiDispatch();
-  const { toggleSidebar } = useSidebar();
   const { toggle: toggleTheme } = useToggleTheme();
   const openTab = useOpenTab();
   const onCalendar = useRouterState({
@@ -47,7 +45,6 @@ export function useSettingsCommands(): (id: CommandId) => void {
     "menu.toggle": toggleCommandMenu,
     "help.close": close,
     "menu.close": closeCommandMenu,
-    "sidebar.toggle": toggleSidebar,
     "theme.toggle": toggleTheme,
     "tab.next": () => switchTab(1),
     "tab.prev": () => switchTab(-1),
