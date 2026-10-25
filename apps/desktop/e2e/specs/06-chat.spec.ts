@@ -9,6 +9,8 @@ const SEED_SCRIPT = fileURLToPath(
 const DESKTOP_DIR = fileURLToPath(new URL("../..", import.meta.url));
 const CONVERSATION_URL = /conversation=/;
 const THREADS_URL = /view=threads/;
+const CALENDAR_URL = /\/calendar/;
+const CHAT_URL = /\/chat/;
 const TRAFFIC_LIGHTS_BOTTOM = 28;
 const TRAFFIC_LIGHTS_RIGHT = 68;
 const SLACK_AUTHORIZE = "http://127.0.0.1:9/slack/authorize";
@@ -108,7 +110,7 @@ test("tab shortcuts reopen, pick and step back through tabs", async () => {
   await expect(window).not.toHaveURL(CONVERSATION_URL);
   await window.keyboard.press("Meta+Shift+t");
   await expect(window).toHaveURL(CONVERSATION_URL);
-  await window.keyboard.press("Meta+1");
+  await window.keyboard.press("Control+1");
   await expect(window).not.toHaveURL(CONVERSATION_URL);
   await window.keyboard.press("Meta+BracketLeft");
   await expect(window).toHaveURL(CONVERSATION_URL);
@@ -124,6 +126,19 @@ test("open tabs and the sidebar stay when switching between spaces", async () =>
   await chatTab.getByText("design").click();
   await expect(window).toHaveURL(CONVERSATION_URL);
   await expect(chatSidebar()).toBeVisible();
+});
+
+test("command 1 to 3 switch spaces and holding command shows the hints", async () => {
+  const { window } = desktop;
+  await window.keyboard.press("Meta+2");
+  await expect(window).toHaveURL(CALENDAR_URL);
+  await window.keyboard.press("Meta+1");
+  await expect(window).toHaveURL(CHAT_URL);
+  const hint = window.locator("nav[aria-label=Apps] a[href='/calendar'] kbd");
+  await window.keyboard.down("Meta");
+  await expect(hint).toHaveCSS("opacity", "1");
+  await window.keyboard.up("Meta");
+  await expect(hint).toHaveCSS("opacity", "0");
 });
 
 test("⌘N starts a new message", async () => {
