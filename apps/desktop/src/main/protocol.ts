@@ -153,7 +153,7 @@ const devResponse = async (devUrl: string, request: Request, csp: string) => {
     ? htmlResponse(await response.text(), csp)
     : new Response(response.body, {
         status: response.status,
-        headers: { "content-type": type },
+        headers: { "content-type": type, "cache-control": "no-store" },
       });
 };
 

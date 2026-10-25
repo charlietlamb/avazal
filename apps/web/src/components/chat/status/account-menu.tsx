@@ -30,12 +30,22 @@ import {
   MENU_ITEM,
   MENU_SEPARATOR,
 } from "@/components/mail/floating-menu";
+import {
+  AccountMenuItems,
+  type SidebarUserInfo,
+} from "@/components/shell/account-menu-items";
 
 const ROW = cn(MENU_ITEM, "h-7");
 
 type AccountDialog = "status" | "edit" | null;
 
-export function AccountMenu({ trigger }: { readonly trigger: ReactNode }) {
+export function AccountMenu({
+  trigger,
+  user,
+}: {
+  readonly trigger: ReactNode;
+  readonly user: SidebarUserInfo | null;
+}) {
   const { capabilities, now, workspaceName } = useChatDirectory();
   const profile = useMyProfile().data ?? null;
   const actions = useStatusActions();
@@ -147,6 +157,8 @@ export function AccountMenu({ trigger }: { readonly trigger: ReactNode }) {
             <FieldIcon className={MENU_ICON} />
             Preferences
           </DropdownMenuItem>
+          <DropdownMenuSeparator className={cn(MENU_SEPARATOR, "my-1")} />
+          <AccountMenuItems user={user} />
         </DropdownMenuContent>
       </DropdownMenu>
       <StatusDialog

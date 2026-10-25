@@ -2,7 +2,6 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@avazal/ui/components/ui/sidebar-menu";
-import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { MailLink } from "@/components/mail/mail-link";
 import type { MailTarget } from "@/mail/mail-navigation";
@@ -59,33 +58,6 @@ export function SidebarNavItem({
         render={<MailLink go={go} />}
       >
         <ItemContent count={count} label={label} marker={marker} />
-      </SidebarMenuButton>
-    </SidebarMenuItem>
-  );
-}
-
-export function SidebarLinkItem({
-  active,
-  design,
-  label,
-  marker,
-  to,
-}: {
-  readonly active: boolean;
-  readonly design: string;
-  readonly label: string;
-  readonly marker: ReactNode;
-  readonly to: "/calendar";
-}) {
-  return (
-    <SidebarMenuItem>
-      <SidebarMenuButton
-        className={SIDEBAR_ITEM}
-        data-design={design}
-        isActive={active}
-        render={<Link to={to} />}
-      >
-        <ItemContent count={undefined} label={label} marker={marker} />
       </SidebarMenuButton>
     </SidebarMenuItem>
   );

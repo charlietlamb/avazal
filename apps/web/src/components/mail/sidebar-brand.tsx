@@ -1,18 +1,20 @@
 import { Button } from "@avazal/ui/components/button";
-import { Logo } from "@avazal/ui/components/logo";
 import { SearchIcon } from "@/components/mail/nav-icons";
+import type { SidebarUserInfo } from "@/components/shell/account-menu-items";
+import { AccountTitleMenu } from "@/components/shell/account-title-menu";
 import { SidebarToggle } from "@/components/shell/sidebar-toggle";
 import { useRunCommand } from "@/mail/use-run-command";
 
-export function SidebarBrand() {
+export function SidebarBrandControls({
+  user,
+}: {
+  readonly user: SidebarUserInfo | null;
+}) {
   const run = useRunCommand();
   return (
-    <div
-      className="titlebar flex h-9 shrink-0 items-center justify-between pr-2 desktop:pl-20 pl-3"
-      data-design="sidebar-top"
-    >
-      <Logo className="size-4.5 text-ink" />
-      <span className="flex items-center gap-0.5">
+    <>
+      <AccountTitleMenu user={user} />
+      <span className="flex shrink-0 items-center gap-0.5">
         <Button
           aria-label="Search and commands"
           className="text-icon"
@@ -24,6 +26,21 @@ export function SidebarBrand() {
         </Button>
         <SidebarToggle />
       </span>
+    </>
+  );
+}
+
+export function SidebarBrand({
+  user,
+}: {
+  readonly user: SidebarUserInfo | null;
+}) {
+  return (
+    <div
+      className="titlebar flex h-9 shrink-0 items-center justify-between gap-2 px-2"
+      data-design="sidebar-top"
+    >
+      <SidebarBrandControls user={user} />
     </div>
   );
 }

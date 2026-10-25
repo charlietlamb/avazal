@@ -10,17 +10,16 @@ import { ChatTabMenu } from "@/components/chat/chat-tab-menu";
 import { ConversationTab } from "@/components/chat/conversation-tab";
 import { NewMessageTabButton } from "@/components/chat/new-message/new-message-tab-button";
 import { SidebarToggle } from "@/components/shell/sidebar-toggle";
+import { TitlebarNav } from "@/components/shell/titlebar-nav";
 
 export function ChatTabBar({
   conversations,
   onClose,
-  railOnly,
   tabs,
   view,
 }: {
   readonly conversations: ReadonlyMap<string, Conversation>;
   readonly onClose: (id: ConversationId) => void;
-  readonly railOnly: boolean;
   readonly tabs: readonly ConversationId[];
   readonly view: ChatView;
 }) {
@@ -31,11 +30,10 @@ export function ChatTabBar({
   return (
     <header
       className={cn(
-        "titlebar flex h-10 shrink-0 items-center gap-1.5 pb-1",
-        !sidebarShown && "desktop:pl-18",
-        sidebarShown && railOnly && "desktop:pl-6"
+        "titlebar titlebar-strip flex h-10 shrink-0 items-center gap-1.5 desktop:pr-2 pb-1"
       )}
     >
+      <TitlebarNav />
       {sidebarShown ? null : <SidebarToggle />}
       <ChatHomeTab view={view} />
       <ul className="flex min-w-0 items-center gap-1.5">

@@ -15,7 +15,6 @@ import { CONNECTABLE } from "@/chat/provider-display";
 import { useChatDesktopCommands } from "@/chat/use-chat-desktop-commands";
 import { useChatPreferences } from "@/chat/use-chat-preferences";
 import { useChatTabs } from "@/chat/use-chat-tabs";
-import { AppRail } from "@/components/chat/app-rail";
 import { ChannelDialogsHost } from "@/components/chat/channels/channel-dialogs-host";
 import { ChatAlerts } from "@/components/chat/chat-alerts";
 import {
@@ -23,6 +22,7 @@ import {
   ChatDirectoryContext,
 } from "@/components/chat/chat-context";
 import { ChatMain } from "@/components/chat/chat-main";
+import { ChatRail } from "@/components/chat/chat-rail";
 import { ChatSidebar } from "@/components/chat/chat-sidebar";
 import { ChatTabBar } from "@/components/chat/chat-tab-bar";
 import { ConnectCard } from "@/components/chat/connect-card";
@@ -31,7 +31,7 @@ import { MessageActionsProvider } from "@/components/chat/message-actions-contex
 import { MessageDialogs } from "@/components/chat/message-dialogs";
 import { PreferencesDialog } from "@/components/chat/prefs/preferences-dialog";
 import { ProfilePane } from "@/components/chat/profile/profile-pane";
-import type { SidebarUserInfo } from "@/components/mail/sidebar-user";
+import type { SidebarUserInfo } from "@/components/shell/account-menu-items";
 import { AppPanel } from "@/components/shell/app-panel";
 
 const RAIL_ONLY = { "--sidebar-width": "48px" } as CSSProperties;
@@ -127,7 +127,7 @@ export function ChatScreen({
               connection={connection}
               connections={data.workspaces}
               rail={
-                <AppRail
+                <ChatRail
                   loading={data.connection.loading}
                   now={now}
                   provider={connection?.workspace.provider ?? CONNECTABLE}
@@ -142,7 +142,6 @@ export function ChatScreen({
                 <ChatTabBar
                   conversations={byId}
                   onClose={openTabs.close}
-                  railOnly={connecting}
                   tabs={openTabs.tabs}
                   view={view}
                 />

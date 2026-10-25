@@ -1,5 +1,6 @@
 import type { InboxPage } from "@avazal/schema/mail";
 import { browserTimeZone } from "@avazal/schema/zoned-time";
+import { Sidebar } from "@avazal/ui/components/ui/sidebar";
 import { SidebarProvider } from "@avazal/ui/components/ui/sidebar-provider";
 import { useQuery } from "@tanstack/react-query";
 import { useLayoutEffect } from "react";
@@ -11,17 +12,29 @@ import {
   calendarsQuery,
 } from "@/calendar/calendar-queries";
 import { daysWindow, rangeDays } from "@/calendar/calendar-range";
+import { CalendarSidebarPanel } from "@/calendar/calendar-sidebar";
 import { ConnectCalendar } from "@/calendar/connect-calendar";
+import { CONNECTABLE } from "@/chat/provider-display";
+import { MailAccountMenu } from "@/components/mail/mail-account-menu";
 import { MailHomeContext } from "@/components/mail/mail-link";
-import { MailSidebar } from "@/components/mail/mail-sidebar";
 import { MailUiProvider } from "@/components/mail/mail-ui-provider";
-import type { SidebarUserInfo } from "@/components/mail/sidebar-user";
+import { SidebarBrandControls } from "@/components/mail/sidebar-brand";
 import { SettingsCommands } from "@/components/settings/settings-commands";
+import type { SidebarUserInfo } from "@/components/shell/account-menu-items";
 import { AppPanel } from "@/components/shell/app-panel";
+import { AppRail, RailPlusButton } from "@/components/shell/app-rail";
 import { APP_SIDEBAR_STYLE } from "@/components/shell/app-sidebar-style";
 import { AppTabBar } from "@/components/shell/app-tab-bar";
 import { HomeTab } from "@/components/shell/home-tab";
+import { startAddAccount } from "@/errors/show-error-toast";
+import { useDesktopAttention } from "@/lib/use-desktop-attention";
 import { rememberSection } from "@/mail/use-thread-tabs";
+
+const NEW_EVENT_URL = "https://calendar.google.com/calendar/r/eventedit";
+
+const openNewEvent = () => {
+  window.open(NEW_EVENT_URL, "_blank", "noopener,noreferrer");
+};
 
 export interface CalendarScreenProps extends CalendarPlace {
   readonly now: Date;
@@ -45,6 +58,7 @@ export function CalendarScreen({
   const calendars = useQuery(calendarsQuery());
   const events = useQuery(calendarEventsQuery(window));
   useLayoutEffect(() => rememberSection("calendar"), []);
+  useDesktopAttention(page?.counts.needs_reply);
   return (
     <MailHomeContext value="/">
       <MailUiProvider>
@@ -53,13 +67,30 @@ export function CalendarScreen({
           style={APP_SIDEBAR_STYLE}
         >
           <SettingsCommands>
-            <MailSidebar
-              calendar
-              now={now}
-              page={page}
-              user={user}
-              view={null}
-            />
+            <Sidebar className="p-0" collapsible="offcanvas" variant="inset">
+              <div className="flex h-full">
+                <AppRail
+                  account={<MailAccountMenu user={user} />}
+                  active="calendar"
+                  now={now}
+                  plus={
+                    <RailPlusButton
+                      label="Add account"
+                      onClick={startAddAccount}
+                    />
+                  }
+                  provider={CONNECTABLE}
+                />
+                <CalendarSidebarPanel
+                  date={date}
+                  header={<SidebarBrandControls user={user} />}
+                  onNewEvent={openNewEvent}
+                  onPlace={onPlace}
+                  today={today}
+                  view={view}
+                />
+              </div>
+            </Sidebar>
             <AppPanel
               bar={
                 <AppTabBar

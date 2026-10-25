@@ -6,6 +6,7 @@ import { MoreIcon } from "@/components/mail/nav-icons";
 import { PaneToggle } from "@/components/shell/pane-toggle";
 import { SidebarToggle } from "@/components/shell/sidebar-toggle";
 import { type OpenSend, ThreadTabs } from "@/components/shell/thread-tabs";
+import { TitlebarNav } from "@/components/shell/titlebar-nav";
 import { useRunCommand } from "@/mail/use-run-command";
 
 export function AppTabBar({
@@ -29,11 +30,11 @@ export function AppTabBar({
   return (
     <header
       className={cn(
-        "titlebar flex h-10 shrink-0 items-center gap-1.5 pb-1",
-        !sidebarShown && "desktop:pl-18"
+        "titlebar titlebar-strip flex h-10 shrink-0 items-center gap-1.5 desktop:pr-2 pb-1"
       )}
       data-design="tab-bar"
     >
+      <TitlebarNav />
       {sidebarShown ? null : <SidebarToggle />}
       {home}
       <ThreadTabs activeId={activeId} composing={composing} send={send} />
