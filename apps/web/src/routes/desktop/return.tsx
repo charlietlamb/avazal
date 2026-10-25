@@ -1,18 +1,35 @@
+import { desktopOpenUrl } from "@avazal/schema/desktop-bridge";
 import { createFileRoute } from "@tanstack/react-router";
 import { DesktopReturn } from "@/components/desktop/desktop-handoff";
+
+interface ReturnSearch {
+  readonly error?: string;
+  readonly next?: string;
+}
 
 const optional = (value: unknown) =>
   typeof value === "string" && value !== "" ? value : undefined;
 
+const openAppNow = ({ error, next }: ReturnSearch) =>
+  error === undefined && next !== undefined
+    ? [
+        {
+          children: `window.location.replace(${JSON.stringify(desktopOpenUrl(next))})`,
+        },
+      ]
+    : [];
+
 export const Route = createFileRoute("/desktop/return")({
-  head: () => ({ meta: [{ title: "Opening Avazal" }] }),
-  validateSearch: (search): { next?: string; error?: string } => ({
+  validateSearch: (search): ReturnSearch => ({
     next: optional(search.next)?.startsWith("/")
       ? optional(search.next)
       : undefined,
     error: optional(search.error),
   }),
-  ssr: false,
+  head: ({ match }) => ({
+    meta: [{ title: "Opening Avazal" }],
+    scripts: openAppNow(match.search),
+  }),
   component: ReturnRoute,
 });
 

@@ -115,15 +115,10 @@ export function DesktopReturn({
 }) {
   const target = desktopOpenUrl(next ?? "/");
   useEffect(() => {
-    if (error) {
-      return;
-    }
-    if (next) {
-      window.location.replace(target);
-    } else {
+    if (!(error || next)) {
       openApp();
     }
-  }, [error, next, target]);
+  }, [error, next]);
   return (
     <AuthFrame
       body={
