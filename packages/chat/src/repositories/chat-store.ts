@@ -1,0 +1,163 @@
+import { Database } from "@avazal/db/client";
+import { chatWorkspace } from "@avazal/db/schema";
+import { makeBrandedId } from "@avazal/ids";
+import type { ChatFeedEvent } from "@avazal/schema/chat";
+import { type ChatWorkspaceId, ConversationId } from "@avazal/schema/chat-ids";
+import { eq } from "drizzle-orm";
+import { Clock, Context, Effect, Layer, Option } from "effect";
+import type { ChatChange, ChatChangeOf } from "../domain/changes";
+import {
+  type ApplyContext,
+  loadAccountsByMember,
+  loadConversations,
+} from "./apply-context";
+import {
+  removeConversation,
+  setConversationMembers,
+  setMembership,
+  setReadCursor,
+  setThreadState,
+  upsertConversation,
+} from "./apply-conversations";
+import { deleteMessage, upsertMessages } from "./apply-messages";
+import {
+  addReaction,
+  removeReaction,
+  replaceReactions,
+} from "./apply-reactions";
+import {
+  changeEmoji,
+  deleteFile,
+  revokeWorkspace,
+  seePresence,
+  upsertFile,
+  upsertMember,
+  upsertOrg,
+} from "./apply-workspace";
+import { appendChatEvents } from "./chat-events";
+
+type Handler<Tag extends ChatChange["_tag"]> = (
+  context: ApplyContext,
+  change: ChatChangeOf<Tag>
+) => Promise<void>;
+
+const handlers: { readonly [Tag in ChatChange["_tag"]]: Handler<Tag> } = {
+  MessageUpserted: (context, change) => upsertMessages(context, [change]),
+  MessageDeleted: deleteMessage,
+  ReactionAdded: addReaction,
+  ReactionRemoved: removeReaction,
+  ReactionsReplaced: replaceReactions,
+  ConversationUpserted: upsertConversation,
+  ConversationRemoved: removeConversation,
+  ConversationMembersSet: setConversationMembers,
+  MembershipSet: setMembership,
+  ReadCursorSet: setReadCursor,
+  ThreadStateSet: setThreadState,
+  MemberUpserted: upsertMember,
+  OrgUpserted: upsertOrg,
+  EmojiChanged: changeEmoji,
+  FileUpserted: upsertFile,
+  FileDeleted: deleteFile,
+  PresenceSeen: seePresence,
+  WorkspaceRevoked: revokeWorkspace,
+};
+
+const runOne = (context: ApplyContext, change: ChatChange) =>
+  (handlers[change._tag] as Handler<ChatChange["_tag"]>)(
+    context,
+    change as never
+  );
+
+type Step =
+  | {
+      readonly _tag: "Messages";
+      readonly changes: ChatChangeOf<"MessageUpserted">[];
+    }
+  | { readonly _tag: "One"; readonly change: ChatChange };
+
+export const planSteps = (changes: readonly ChatChange[]): readonly Step[] => {
+  const steps: Step[] = [];
+  for (const change of changes) {
+    const last = steps.at(-1);
+    if (change._tag !== "MessageUpserted") {
+      steps.push({ _tag: "One", change });
+    } else if (last?._tag === "Messages") {
+      last.changes.push(change);
+    } else {
+      steps.push({ _tag: "Messages", changes: [change] });
+    }
+  }
+  return steps;
+};
+
+export interface ChatStoreShape {
+  readonly apply: (
+    workspaceId: ChatWorkspaceId,
+    changes: readonly ChatChange[]
+  ) => Effect.Effect<Option.Option<number>>;
+}
+
+export class ChatStore extends Context.Tag("@avazal/chat/ChatStore")<
+  ChatStore,
+  ChatStoreShape
+>() {}
+
+export const ChatStoreLive = Layer.effect(
+  ChatStore,
+  Effect.gen(function* () {
+    const db = yield* Database;
+
+    const apply = (
+      workspaceId: ChatWorkspaceId,
+      changes: readonly ChatChange[]
+    ) =>
+      Effect.gen(function* () {
+        const now = new Date(yield* Clock.currentTimeMillis);
+        const minted = yield* Effect.forEach(
+          changes.filter((change) => change._tag === "ConversationUpserted"),
+          () => makeBrandedId(ConversationId, "chcv")
+        );
+        return yield* Effect.promise(() =>
+          db.transaction(async (tx) => {
+            const [workspace] = await tx
+              .select({ organizationId: chatWorkspace.organizationId })
+              .from(chatWorkspace)
+              .where(eq(chatWorkspace.id, workspaceId))
+              .for("update");
+            if (workspace === undefined) {
+              return Option.none<number>();
+            }
+            const events: ChatFeedEvent[] = [];
+            const context: ApplyContext = {
+              tx,
+              workspaceId,
+              organizationId: workspace.organizationId,
+              now,
+              conversations: await loadConversations(tx, workspaceId, changes),
+              accountsByMember: await loadAccountsByMember(tx, workspaceId),
+              mintConversationId: () => {
+                const id = minted.shift();
+                if (id === undefined) {
+                  throw new Error("ran out of minted conversation ids");
+                }
+                return id;
+              },
+              emit: (event) => events.push(event),
+            };
+            for (const step of planSteps(changes)) {
+              await (step._tag === "Messages"
+                ? upsertMessages(context, step.changes)
+                : runOne(context, step.change));
+            }
+            await appendChatEvents(tx, context, events, now);
+            return Option.some(changes.length);
+          })
+        );
+      }).pipe(
+        Effect.withSpan("ChatStore.apply"),
+        Effect.annotateLogs({ workspaceId, changes: changes.length })
+      );
+
+    return { apply };
+  })
+);

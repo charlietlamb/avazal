@@ -126,6 +126,7 @@ export const ThreadsPage = Schema.Struct({
   threads: Schema.Array(ThreadPage),
   conversations: Schema.Array(Conversation),
 });
+export type ThreadsPage = typeof ThreadsPage.Type;
 
 export const MemberProfile = Schema.Struct({
   member: Member,

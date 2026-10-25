@@ -114,7 +114,8 @@ export type AppAuthor = typeof AppAuthor.Type;
 
 export const MessageAuthor = Schema.Union(
   Schema.TaggedStruct("Member", { memberId: ExternalId }),
-  Schema.TaggedStruct("App", AppAuthor.fields)
+  Schema.TaggedStruct("App", AppAuthor.fields),
+  Schema.TaggedStruct("Unknown", {})
 );
 export type MessageAuthor = typeof MessageAuthor.Type;
 

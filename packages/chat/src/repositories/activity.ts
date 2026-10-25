@@ -1,0 +1,221 @@
+import {
+  chatConversation,
+  chatMembership,
+  chatMention,
+  chatMessage,
+  chatReaction,
+  chatThreadState,
+} from "@avazal/db/schema";
+import type { ActivityKind, ActivityTab } from "@avazal/schema/chat-api";
+import { ExternalId } from "@avazal/schema/chat-ids";
+import { and, desc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
+import { Schema } from "effect";
+import type { MessageRow } from "./rows";
+import type { Db } from "./tx";
+import type { Viewer } from "./viewer";
+
+const LIMIT = 50;
+const toExternalId = Schema.decodeSync(ExternalId);
+
+interface ActivityHit {
+  readonly actorId: ExternalId | null;
+  readonly at: Date;
+  readonly emoji: string | null;
+  readonly kind: ActivityKind;
+  readonly row: MessageRow;
+}
+
+const visibleTo = (viewer: Viewer) =>
+  and(
+    eq(chatMembership.conversationId, chatMessage.conversationId),
+    eq(chatMembership.accountId, viewer.accountId),
+    isNull(chatMembership.leftAt)
+  );
+
+const live = (viewer: Viewer) =>
+  and(
+    isNull(chatMessage.deletedAt),
+    sql`${chatMessage.authorExternalId} is distinct from ${viewer.memberId}`
+  );
+
+const topLevel = or(
+  isNull(chatMessage.threadRootId),
+  eq(chatMessage.threadRootId, chatMessage.externalId),
+  eq(chatMessage.isBroadcast, true)
+);
+
+const hit =
+  (kind: ActivityKind) =>
+  (row: MessageRow): ActivityHit => ({
+    kind,
+    at: row.sentAt,
+    row,
+    actorId:
+      row.authorExternalId === null ? null : toExternalId(row.authorExternalId),
+    emoji: null,
+  });
+
+const MENTION_WINDOW = LIMIT * 4;
+
+const mentions = async (db: Db, viewer: Viewer, targets: readonly string[]) => {
+  const recent = db
+    .select({
+      conversationId: chatMention.conversationId,
+      messageId: chatMention.messageId,
+      sentAt: chatMention.sentAt,
+    })
+    .from(chatMention)
+    .where(
+      and(
+        eq(chatMention.workspaceId, viewer.workspace.id),
+        inArray(chatMention.target, [...targets])
+      )
+    )
+    .orderBy(desc(chatMention.sentAt))
+    .limit(MENTION_WINDOW)
+    .as("recent_mentions");
+  const rows = await db
+    .select({ message: chatMessage })
+    .from(recent)
+    .innerJoin(
+      chatMessage,
+      and(
+        eq(chatMessage.conversationId, recent.conversationId),
+        eq(chatMessage.externalId, recent.messageId)
+      )
+    )
+    .innerJoin(chatMembership, visibleTo(viewer))
+    .where(live(viewer))
+    .orderBy(desc(recent.sentAt));
+  const seen = new Set<string>();
+  return rows
+    .filter((row) => {
+      const key = `${row.message.conversationId}\u0000${row.message.externalId}`;
+      const fresh = !seen.has(key);
+      seen.add(key);
+      return fresh;
+    })
+    .slice(0, LIMIT)
+    .map((row) => hit("mention")(row.message));
+};
+
+const replies = async (db: Db, viewer: Viewer) => {
+  const rows = await db
+    .select({ message: chatMessage })
+    .from(chatThreadState)
+    .innerJoin(
+      chatMessage,
+      and(
+        eq(chatMessage.conversationId, chatThreadState.conversationId),
+        eq(chatMessage.threadRootId, chatThreadState.rootMessageId),
+        ne(chatMessage.externalId, chatThreadState.rootMessageId)
+      )
+    )
+    .innerJoin(chatMembership, visibleTo(viewer))
+    .where(
+      and(
+        eq(chatThreadState.accountId, viewer.accountId),
+        eq(chatThreadState.following, true),
+        live(viewer)
+      )
+    )
+    .orderBy(desc(chatMessage.sentAt))
+    .limit(LIMIT);
+  return rows.map((row) => hit("reply")(row.message));
+};
+
+const reactions = async (db: Db, viewer: Viewer) => {
+  const rows = await db
+    .select({
+      message: chatMessage,
+      memberId: chatReaction.memberExternalId,
+      emoji: chatReaction.emoji,
+      at: chatReaction.createdAt,
+    })
+    .from(chatReaction)
+    .innerJoin(
+      chatMessage,
+      and(
+        eq(chatMessage.conversationId, chatReaction.conversationId),
+        eq(chatMessage.externalId, chatReaction.messageId)
+      )
+    )
+    .innerJoin(chatMembership, visibleTo(viewer))
+    .where(
+      and(
+        eq(chatReaction.workspaceId, viewer.workspace.id),
+        eq(chatReaction.messageAuthorExternalId, viewer.memberId),
+        ne(chatReaction.memberExternalId, viewer.memberId),
+        isNull(chatMessage.deletedAt)
+      )
+    )
+    .orderBy(desc(chatReaction.createdAt))
+    .limit(LIMIT);
+  return rows.map(
+    (row): ActivityHit => ({
+      kind: "reaction",
+      at: row.at,
+      row: row.message,
+      actorId: toExternalId(row.memberId),
+      emoji: row.emoji,
+    })
+  );
+};
+
+const directMessages = async (db: Db, viewer: Viewer) => {
+  const rows = await db
+    .select({ message: chatMessage })
+    .from(chatMembership)
+    .innerJoin(
+      chatConversation,
+      and(
+        eq(chatConversation.id, chatMembership.conversationId),
+        inArray(chatConversation.kind, ["dm", "group"])
+      )
+    )
+    .innerJoin(chatMessage, eq(chatMessage.conversationId, chatConversation.id))
+    .where(
+      and(
+        eq(chatMembership.accountId, viewer.accountId),
+        isNull(chatMembership.leftAt),
+        live(viewer),
+        topLevel
+      )
+    )
+    .orderBy(desc(chatMessage.sentAt))
+    .limit(LIMIT);
+  return rows.map((row) => hit("dm")(row.message));
+};
+
+const sources: Record<
+  ActivityKind,
+  (db: Db, viewer: Viewer, targets: readonly string[]) => Promise<ActivityHit[]>
+> = {
+  mention: mentions,
+  reply: replies,
+  reaction: reactions,
+  dm: directMessages,
+};
+
+const kindsFor: Record<ActivityTab, readonly ActivityKind[]> = {
+  all: ["mention", "reply", "reaction", "dm"],
+  mentions: ["mention"],
+  threads: ["reply"],
+  reactions: ["reaction"],
+  dms: ["dm"],
+};
+
+export const activityHits = async (
+  db: Db,
+  viewer: Viewer,
+  targets: readonly string[],
+  tab: ActivityTab
+) => {
+  const found = await Promise.all(
+    kindsFor[tab].map((kind) => sources[kind](db, viewer, targets))
+  );
+  return found
+    .flat()
+    .sort((left, right) => right.at.getTime() - left.at.getTime())
+    .slice(0, LIMIT);
+};

@@ -14,6 +14,8 @@ export const RichTextText = Schema.TaggedStruct("Text", {
   style: Schema.optional(TextStyle),
 });
 
+export type RichTextText = typeof RichTextText.Type;
+
 export const RichTextLink = Schema.TaggedStruct("Link", {
   url: Schema.String,
   text: Schema.optional(Schema.String),

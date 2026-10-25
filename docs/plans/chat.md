@@ -389,3 +389,35 @@ Each step is one PR-sized unit with its own checks; every step passes `bun run c
 4. Separate `/v1/chat/events`.
 5. Land the `auth.ts` line in `feat/chat`; rebase after the desktop merge.
 6. Try `http://localhost:3015` first; fall back to a tunnel.
+
+## Build log
+
+### Steps 1–3 (2026-10-25)
+
+Built: `@avazal/schema` `chat-ids.ts`, `chat-rich-text.ts`, `chat-message.ts`, `chat.ts`, `chat-api.ts` (groups declared, not added to `AvazalApi`); `chws`/`chac`/`chcv` prefixes; `packages/chat` (`domain/{changes,capabilities,errors,jobs,message-merge}.ts`, `ports/chat-provider.ts`, `repositories/{chat-store,apply-*,chat-reads,activity,hydrate,viewer,rows,chat-events,chat-accounts}.ts`); 20 `chat_*` tables in `packages/db/src/schema/chat/` with migration `0037_chat`; `packages/testing/src/chat-boards.ts` (+ builders, + `chat-board-blocks.ts` generated from `infra/slack/fixtures`); `apps/server/src/dev/seed/chat/` with `bun run db:seed:chat [canonical|empty|bulk]` and `bun --cwd apps/server bench:chat-reads`.
+
+Read timings on the bulk seed (50 × 2,000 messages plus the board), median of 5 service calls including hydration: sidebar 10ms, stream page 4ms, replies 3ms, Activity all 10ms, Activity mentions 7ms, Threads 5ms.
+
+Deviations from the spec above:
+
+| Spec | Built | Why |
+|---|---|---|
+| `chat.ts` holds every schema | Split into `chat-ids.ts`, `chat-rich-text.ts`, `chat-message.ts`, `chat.ts` | File size; one export path per concern |
+| `capabilities` and `linkOut(target)` as provider data | `CAPABILITIES` table in `domain/capabilities.ts` is the only source; `linkOut` capability is `{ label } \| null`; URLs come from the port's pure `linkOut(target)` | One source for capability data; the deep-link format belongs to the adapter |
+| `ChatProvider` routed like `RoutedMailProvider` | `ChatProviders.forProvider(provider)` registry tag; `session(token)` returns the read/write methods | Methods are per token, routing is per provider |
+| `ChatMessage.author` member or app | Adds `Unknown` (tombstone with no author); `AppAuthor` adds `iconEmoji`, `memberId` | Deleted-before-seen messages; Sazabi posts with an emoji icon |
+| `chat_messages.app_external_id` | Plus `app_profile` jsonb | One bot posts as several apps (the fixture's B0CBS5SQP50 is both Autumn Billing and Sazabi), so name and icon are per message |
+| `chat_members.real_name` | Dropped; `Member.name` is the full name; `Member.admin` added for `is_admin` | One field per fact |
+| Reactions table | Adds `created_at` | Activity · Reactions orders by it |
+| Message child FKs | Mentions, reactions and message files reference `(conversation_id, external_id, organization_id)`; `chat_message_files` gains `workspace_id` | Same-tenant rule on every table |
+| `chat_events.conversation_id` | No FK; `conversation.removed` rows are workspace-wide | A removal event must outlive its conversation and reach former members |
+| `sent_at` exact to µs | JS `Date` holds ms; reads order by `(sent_at, external_id)` | `external_id` keeps the exact ts |
+| Delete wins | A delete that arrives first writes a tombstone with `sent_at = deletedAt` until the message's metadata arrives | Keeps delete order-free (property test) |
+| Thread cursor moves forward | `chat_thread_states.last_read_message_id` takes the newest non-null value | Provider ids are not comparable outside the adapter |
+| Reaction counts | Count = stored member rows | Slack truncates `users`; reconcile will refine |
+| Unread count | Capped at 100 per conversation | Uncapped estimates pushed the sidebar query over Postgres's JIT threshold (14ms of JIT on a 25ms query) |
+| `packages/db/tests/chat.integration.test.ts` | `packages/chat/tests/chat-tables.integration.test.ts` | `@avazal/testing` depends on `@avazal/db`; a devDependency back would be a workspace cycle |
+| Board per section 7 (#launch, canvas/list tabs, agent DM, `#northwind-shared`) | Channels general, design, eng, billing-approvals, customers, leadership (private), ext-northwind (shared); DMs, group DM, self-DM; apps Autumn Billing, GitHub, Sazabi; a live huddle in #design | Matches the Paper boards named in the build task. Canvas/list tabs and the agent DM are deferred to their steps |
+| Seed entry | Root alias `bun run db:seed:chat` added; `upsertIdentity` exported from `dev/seed/test-org.ts` | Reuses the test org without reseeding mail |
+
+Deferred: presence in profile reads and `ChatReads.member` (step 10), sync progress in `GET /v1/chat/workspaces` (step 6), the rest of `chat-accounts` (step 5). `bun --cwd packages/testing leaks` reports leftovers that predate this work (`test_bqcbj`, localstack queues from other sessions).

@@ -10,7 +10,10 @@
     "./test-database": "./src/test-database.ts",
     "./test-bucket": "./src/test-bucket.ts",
     "./test-queue": "./src/test-queue.ts",
-    "./pubsub-signer": "./src/pubsub-signer.ts"
+    "./pubsub-signer": "./src/pubsub-signer.ts",
+    "./chat-boards": "./src/chat-boards.ts",
+    "./chat-board-builders": "./src/chat-board-builders.ts",
+    "./chat-board-blocks": "./src/chat-board-blocks.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",
@@ -20,6 +23,7 @@
   },
   "dependencies": {
     "@avazal/db": "workspace:*",
+    "@avazal/schema": "workspace:*",
     "@aws-sdk/client-s3": "catalog:",
     "@aws-sdk/client-sqs": "catalog:",
     "drizzle-orm": "catalog:",

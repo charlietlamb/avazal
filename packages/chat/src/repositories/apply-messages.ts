@@ -1,0 +1,404 @@
+import {
+  chatConversation,
+  chatMention,
+  chatMessage,
+  chatMessageFile,
+  chatReaction,
+} from "@avazal/db/schema";
+import type { ConversationId } from "@avazal/schema/chat-ids";
+import {
+  AppAuthor,
+  Attachment,
+  SystemEvent,
+} from "@avazal/schema/chat-message";
+import {
+  mentionTargets,
+  plainText,
+  RichText,
+} from "@avazal/schema/chat-rich-text";
+import { and, eq, inArray, sql } from "drizzle-orm";
+import { Schema } from "effect";
+import type { ChatChangeOf, IncomingMessage } from "../domain/changes";
+import {
+  type MessageMerge,
+  mergeMessage,
+  showsInChannel,
+} from "../domain/message-merge";
+import type { ApplyContext } from "./apply-context";
+
+const encodeContent = Schema.encodeSync(RichText);
+const encodeAttachments = Schema.encodeSync(Schema.Array(Attachment));
+const encodeSystem = Schema.encodeSync(SystemEvent);
+const encodeApp = Schema.encodeSync(AppAuthor);
+
+const CHUNK = 1000;
+const EMPTY_CONTENT = encodeContent({ blocks: [] });
+
+interface Located {
+  readonly conversationId: ConversationId;
+  readonly message: IncomingMessage;
+}
+
+const keyOf = (conversationId: string, messageId: string) =>
+  `${conversationId}\u0000${messageId}`;
+
+const chunks = <A>(items: readonly A[], size: number) =>
+  Array.from({ length: Math.ceil(items.length / size) }, (_, index) =>
+    items.slice(index * size, (index + 1) * size)
+  );
+
+const groupByConversation = <A extends { readonly conversationId: string }>(
+  items: readonly A[]
+) => {
+  const groups = new Map<string, A[]>();
+  for (const item of items) {
+    const group = groups.get(item.conversationId) ?? [];
+    group.push(item);
+    groups.set(item.conversationId, group);
+  }
+  return groups;
+};
+
+const authorColumns = (message: IncomingMessage) => {
+  switch (message.author._tag) {
+    case "Member":
+      return {
+        authorExternalId: message.author.memberId,
+        appExternalId: null,
+        appProfile: null,
+      };
+    case "App":
+      return {
+        authorExternalId: message.author.memberId,
+        appExternalId: message.author.appId,
+        appProfile: encodeApp(message.author),
+      };
+    default:
+      return { authorExternalId: null, appExternalId: null, appProfile: null };
+  }
+};
+
+const metadataColumns = (context: ApplyContext, row: Located) => ({
+  sentAt: row.message.sentAt,
+  ...authorColumns(row.message),
+  kind: row.message.kind,
+  threadRootId: row.message.thread?.rootId ?? null,
+  isBroadcast: row.message.thread?.broadcast ?? false,
+  restricted: row.message.restricted,
+  syncedAt: context.now,
+});
+
+const threadColumns = (row: Located) => ({
+  isLocked: row.message.thread?.locked ?? false,
+  replyCount: row.message.thread?.replyCount ?? 0,
+  replyMemberIds: [...(row.message.thread?.replyMemberIds ?? [])],
+  latestReplyAt: row.message.thread?.latestReplyAt ?? null,
+});
+
+const fullRow = (context: ApplyContext, row: Located) => ({
+  conversationId: row.conversationId,
+  externalId: row.message.id,
+  organizationId: context.organizationId,
+  workspaceId: context.workspaceId,
+  ...metadataColumns(context, row),
+  ...threadColumns(row),
+  system: row.message.system === null ? null : encodeSystem(row.message.system),
+  content: encodeContent(row.message.content),
+  attachments: encodeAttachments(row.message.attachments),
+  plainText: plainText(row.message.content),
+  editedAt: row.message.editedAt,
+});
+
+const forwardThread = {
+  isLocked: sql`excluded.is_locked`,
+  replyCount: sql`greatest(${chatMessage.replyCount}, excluded.reply_count)`,
+  replyMemberIds: sql`case when excluded.reply_count >= ${chatMessage.replyCount} then excluded.reply_member_ids else ${chatMessage.replyMemberIds} end`,
+  latestReplyAt: sql`greatest(${chatMessage.latestReplyAt}, excluded.latest_reply_at)`,
+};
+
+const loadStored = async (context: ApplyContext, rows: readonly Located[]) => {
+  const stored = new Map<
+    string,
+    { sentAt: Date; editedAt: Date | null; deletedAt: Date | null }
+  >();
+  for (const [conversationId, group] of groupByConversation(rows)) {
+    const found = await context.tx
+      .select({
+        externalId: chatMessage.externalId,
+        sentAt: chatMessage.sentAt,
+        editedAt: chatMessage.editedAt,
+        deletedAt: chatMessage.deletedAt,
+      })
+      .from(chatMessage)
+      .where(
+        and(
+          eq(chatMessage.conversationId, conversationId),
+          inArray(
+            chatMessage.externalId,
+            group.map((row) => row.message.id)
+          )
+        )
+      );
+    for (const row of found) {
+      stored.set(keyOf(conversationId, row.externalId), row);
+    }
+  }
+  return stored;
+};
+
+const writeMessages = async (
+  context: ApplyContext,
+  rows: readonly Located[]
+) => {
+  for (const chunk of chunks(rows, CHUNK)) {
+    await context.tx
+      .insert(chatMessage)
+      .values(chunk.map((row) => fullRow(context, row)))
+      .onConflictDoUpdate({
+        target: [chatMessage.conversationId, chatMessage.externalId],
+        set: {
+          sentAt: sql`excluded.sent_at`,
+          authorExternalId: sql`excluded.author_external_id`,
+          appExternalId: sql`excluded.app_external_id`,
+          appProfile: sql`excluded.app_profile`,
+          kind: sql`excluded.kind`,
+          system: sql`excluded.system`,
+          content: sql`excluded.content`,
+          attachments: sql`excluded.attachments`,
+          plainText: sql`excluded.plain_text`,
+          threadRootId: sql`excluded.thread_root_id`,
+          isBroadcast: sql`excluded.is_broadcast`,
+          restricted: sql`excluded.restricted`,
+          editedAt: sql`excluded.edited_at`,
+          syncedAt: sql`excluded.synced_at`,
+          ...forwardThread,
+        },
+      });
+  }
+};
+
+const replaceDerived = async (
+  context: ApplyContext,
+  rows: readonly Located[]
+) => {
+  for (const [conversationId, group] of groupByConversation(rows)) {
+    const ids = group.map((row) => row.message.id);
+    await context.tx
+      .delete(chatMention)
+      .where(
+        and(
+          eq(chatMention.conversationId, conversationId),
+          inArray(chatMention.messageId, ids)
+        )
+      );
+    await context.tx
+      .delete(chatMessageFile)
+      .where(
+        and(
+          eq(chatMessageFile.conversationId, conversationId),
+          inArray(chatMessageFile.messageId, ids)
+        )
+      );
+  }
+  const mentions = rows.flatMap((row) =>
+    mentionTargets(row.message.content).map((target) => ({
+      conversationId: row.conversationId,
+      messageId: row.message.id,
+      target,
+      organizationId: context.organizationId,
+      workspaceId: context.workspaceId,
+      sentAt: row.message.sentAt,
+    }))
+  );
+  for (const chunk of chunks(mentions, CHUNK)) {
+    await context.tx.insert(chatMention).values(chunk);
+  }
+  const files = rows.flatMap((row) =>
+    row.message.fileIds.map((fileExternalId, position) => ({
+      conversationId: row.conversationId,
+      messageId: row.message.id,
+      fileExternalId,
+      organizationId: context.organizationId,
+      workspaceId: context.workspaceId,
+      position,
+    }))
+  );
+  for (const chunk of chunks(files, CHUNK)) {
+    await context.tx
+      .insert(chatMessageFile)
+      .values(chunk)
+      .onConflictDoNothing();
+  }
+};
+
+const forwardThreadUpdate = (row: Located) => {
+  const thread = threadColumns(row);
+  return {
+    isLocked: thread.isLocked,
+    replyCount: sql`greatest(${chatMessage.replyCount}, ${thread.replyCount})`,
+    replyMemberIds: sql`case when ${thread.replyCount} >= ${chatMessage.replyCount} then ${sql.param(thread.replyMemberIds)}::text[] else ${chatMessage.replyMemberIds} end`,
+    latestReplyAt: sql`greatest(${chatMessage.latestReplyAt}, ${thread.latestReplyAt}::timestamptz)`,
+  };
+};
+
+const updateMetadata = (context: ApplyContext, row: Located) =>
+  context.tx
+    .update(chatMessage)
+    .set({ ...metadataColumns(context, row), ...forwardThreadUpdate(row) })
+    .where(
+      and(
+        eq(chatMessage.conversationId, row.conversationId),
+        eq(chatMessage.externalId, row.message.id)
+      )
+    );
+
+const updateThread = (context: ApplyContext, row: Located) =>
+  context.tx
+    .update(chatMessage)
+    .set({ ...forwardThreadUpdate(row), syncedAt: context.now })
+    .where(
+      and(
+        eq(chatMessage.conversationId, row.conversationId),
+        eq(chatMessage.externalId, row.message.id)
+      )
+    );
+
+const bumpLatest = async (context: ApplyContext, rows: readonly Located[]) => {
+  const latest = new Map<string, Date>();
+  for (const row of rows.filter((candidate) =>
+    showsInChannel(candidate.message)
+  )) {
+    const current = latest.get(row.conversationId);
+    if (current === undefined || row.message.sentAt > current) {
+      latest.set(row.conversationId, row.message.sentAt);
+    }
+  }
+  for (const [conversationId, sentAt] of latest) {
+    await context.tx
+      .update(chatConversation)
+      .set({
+        latestMessageAt: sql`greatest(${chatConversation.latestMessageAt}, ${sentAt}::timestamptz)`,
+      })
+      .where(eq(chatConversation.id, conversationId));
+  }
+};
+
+const newestPerKey = (rows: readonly Located[]) => {
+  const newest = new Map<string, Located>();
+  for (const row of rows) {
+    const key = keyOf(row.conversationId, row.message.id);
+    const current = newest.get(key);
+    if (
+      current === undefined ||
+      mergeMessage({ ...current.message, deletedAt: null }, row.message) ===
+        "write"
+    ) {
+      newest.set(key, row);
+    }
+  }
+  return [...newest.values()];
+};
+
+export const upsertMessages = async (
+  context: ApplyContext,
+  changes: readonly ChatChangeOf<"MessageUpserted">[]
+) => {
+  const located = newestPerKey(
+    changes.flatMap((change) => {
+      const conversationId = context.conversations.get(change.conversationId);
+      return conversationId === undefined
+        ? []
+        : [{ conversationId, message: change.message }];
+    })
+  );
+  const stored = await loadStored(context, located);
+  const byMerge: Record<MessageMerge, Located[]> = {
+    write: [],
+    metadata: [],
+    thread: [],
+  };
+  for (const row of located) {
+    byMerge[
+      mergeMessage(
+        stored.get(keyOf(row.conversationId, row.message.id)),
+        row.message
+      )
+    ].push(row);
+  }
+  await writeMessages(context, byMerge.write);
+  await replaceDerived(context, byMerge.write);
+  for (const row of byMerge.metadata) {
+    await updateMetadata(context, row);
+  }
+  for (const row of byMerge.thread) {
+    await updateThread(context, row);
+  }
+  await bumpLatest(context, [...byMerge.write, ...byMerge.metadata]);
+  for (const row of located) {
+    context.emit({
+      _tag: "message.upserted",
+      conversationId: row.conversationId,
+      messageId: row.message.id,
+    });
+    if (
+      row.message.thread !== null &&
+      row.message.thread.rootId !== row.message.id
+    ) {
+      context.emit({
+        _tag: "thread.changed",
+        conversationId: row.conversationId,
+        rootId: row.message.thread.rootId,
+      });
+    }
+  }
+};
+
+export const deleteMessage = async (
+  context: ApplyContext,
+  change: ChatChangeOf<"MessageDeleted">
+) => {
+  const conversationId = context.conversations.get(change.conversationId);
+  if (conversationId === undefined) {
+    return;
+  }
+  await context.tx
+    .insert(chatMessage)
+    .values({
+      conversationId,
+      externalId: change.messageId,
+      organizationId: context.organizationId,
+      workspaceId: context.workspaceId,
+      sentAt: change.deletedAt,
+      kind: "message",
+      content: EMPTY_CONTENT,
+      deletedAt: change.deletedAt,
+      syncedAt: context.now,
+    })
+    .onConflictDoUpdate({
+      target: [chatMessage.conversationId, chatMessage.externalId],
+      set: {
+        content: EMPTY_CONTENT,
+        attachments: [],
+        plainText: "",
+        system: null,
+        editedAt: null,
+        deletedAt: sql`least(coalesce(${chatMessage.deletedAt}, excluded.deleted_at), excluded.deleted_at)`,
+        syncedAt: context.now,
+      },
+    });
+  for (const table of [chatMention, chatReaction, chatMessageFile]) {
+    await context.tx
+      .delete(table)
+      .where(
+        and(
+          eq(table.conversationId, conversationId),
+          eq(table.messageId, change.messageId)
+        )
+      );
+  }
+  context.emit({
+    _tag: "message.deleted",
+    conversationId,
+    messageId: change.messageId,
+  });
+};

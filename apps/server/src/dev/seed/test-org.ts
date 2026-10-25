@@ -38,7 +38,7 @@ const WATCH_LIFETIME = Duration.days(7);
 
 const query = <A>(run: () => Promise<A>) => Effect.promise(run);
 
-const upsertIdentity = (now: Date) =>
+export const upsertIdentity = (now: Date) =>
   Effect.gen(function* () {
     const db = yield* Database;
     const ids = yield* Effect.all({

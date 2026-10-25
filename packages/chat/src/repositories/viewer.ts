@@ -1,0 +1,121 @@
+import {
+  chatAccount,
+  chatConversation,
+  chatMembership,
+  chatUsergroup,
+  chatWorkspace,
+} from "@avazal/db/schema";
+import {
+  ChatAccountId,
+  type ChatWorkspaceId,
+  type ConversationId,
+  ExternalId,
+} from "@avazal/schema/chat-ids";
+import type { Session } from "@avazal/schema/mail";
+import { and, eq, isNull, sql } from "drizzle-orm";
+import { Schema } from "effect";
+import type { ConversationRow, WorkspaceRow } from "./rows";
+import type { Db } from "./tx";
+
+const toAccountId = Schema.decodeUnknownSync(ChatAccountId);
+const toExternalId = Schema.decodeSync(ExternalId);
+
+export interface Viewer {
+  readonly accountId: ChatAccountId;
+  readonly memberId: ExternalId;
+  readonly workspace: WorkspaceRow;
+}
+
+export interface ConversationViewer extends Viewer {
+  readonly conversation: ConversationRow;
+  readonly lastReadAt: Date | null;
+  readonly lastReadMessageId: string | null;
+}
+
+const ownedBy = (session: Session) =>
+  and(
+    eq(chatAccount.userId, session.userId),
+    eq(chatAccount.organizationId, session.organizationId),
+    eq(chatAccount.status, "active")
+  );
+
+export const viewerIn = async (
+  db: Db,
+  session: Session,
+  workspaceId: ChatWorkspaceId
+): Promise<Viewer | undefined> => {
+  const [row] = await db
+    .select({
+      accountId: chatAccount.id,
+      memberId: chatAccount.memberExternalId,
+      workspace: chatWorkspace,
+    })
+    .from(chatAccount)
+    .innerJoin(chatWorkspace, eq(chatWorkspace.id, chatAccount.workspaceId))
+    .where(and(eq(chatAccount.workspaceId, workspaceId), ownedBy(session)))
+    .limit(1);
+  return (
+    row && {
+      accountId: toAccountId(row.accountId),
+      memberId: toExternalId(row.memberId),
+      workspace: row.workspace,
+    }
+  );
+};
+
+export const viewerOf = async (
+  db: Db,
+  session: Session,
+  conversationId: ConversationId
+): Promise<ConversationViewer | undefined> => {
+  const [row] = await db
+    .select({
+      accountId: chatAccount.id,
+      memberId: chatAccount.memberExternalId,
+      workspace: chatWorkspace,
+      conversation: chatConversation,
+      lastReadMessageId: chatMembership.lastReadMessageId,
+      lastReadAt: chatMembership.lastReadAt,
+    })
+    .from(chatMembership)
+    .innerJoin(chatAccount, eq(chatAccount.id, chatMembership.accountId))
+    .innerJoin(
+      chatConversation,
+      eq(chatConversation.id, chatMembership.conversationId)
+    )
+    .innerJoin(chatWorkspace, eq(chatWorkspace.id, chatAccount.workspaceId))
+    .where(
+      and(
+        eq(chatMembership.conversationId, conversationId),
+        isNull(chatMembership.leftAt),
+        ownedBy(session)
+      )
+    )
+    .limit(1);
+  return (
+    row && {
+      ...row,
+      accountId: toAccountId(row.accountId),
+      memberId: toExternalId(row.memberId),
+    }
+  );
+};
+
+export const mentionTargetsFor = async (db: Db, viewer: Viewer) => {
+  const groups = await db
+    .select({ externalId: chatUsergroup.externalId })
+    .from(chatUsergroup)
+    .where(
+      and(
+        eq(chatUsergroup.workspaceId, viewer.workspace.id),
+        sql`${viewer.memberId} = any(${chatUsergroup.memberExternalIds})`
+      )
+    );
+  return [
+    viewer.memberId,
+    ...groups.map((group) => `group:${group.externalId}`),
+    "here",
+    "channel",
+    "everyone",
+  ];
+};

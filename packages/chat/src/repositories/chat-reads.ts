@@ -1,0 +1,590 @@
+import { Database } from "@avazal/db/client";
+import {
+  chatAccount,
+  chatConversation,
+  chatEmoji,
+  chatMembership,
+  chatMessage,
+  chatThreadState,
+  chatWorkspace,
+} from "@avazal/db/schema";
+import { ChatAccountStatus, type ChatEmoji } from "@avazal/schema/chat";
+import type {
+  ActivityPage,
+  ActivityTab,
+  MessagePage,
+  SidebarPage,
+  ThreadPage,
+  ThreadsPage,
+  WorkspaceConnection,
+} from "@avazal/schema/chat-api";
+import {
+  ChatAccountId,
+  type ChatWorkspaceId,
+  type ConversationId,
+  ExternalId,
+} from "@avazal/schema/chat-ids";
+import type { Session } from "@avazal/schema/mail";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  isNull,
+  ne,
+  or,
+  sql,
+} from "drizzle-orm";
+import { Context, Effect, Layer, Option, Schema } from "effect";
+import { activityHits } from "./activity";
+import { hydrateMessages, loadMembers, membersOf } from "./hydrate";
+import { conversationFromRow, type MessageRow, workspaceFromRow } from "./rows";
+import type { Db } from "./tx";
+import {
+  type ConversationViewer,
+  mentionTargetsFor,
+  viewerIn,
+  viewerOf,
+} from "./viewer";
+
+const PAGE = 50;
+const THREADS = 20;
+const THREAD_PREVIEW = 3;
+const toAccountId = Schema.decodeUnknownSync(ChatAccountId);
+const toExternalId = Schema.decodeSync(ExternalId);
+const toAccountStatus = Schema.decodeUnknownSync(ChatAccountStatus);
+
+export interface StreamCursor {
+  readonly after?: ExternalId;
+  readonly around?: ExternalId;
+  readonly before?: ExternalId;
+  readonly limit?: number;
+}
+
+const inStream = and(
+  or(
+    isNull(chatMessage.threadRootId),
+    eq(chatMessage.threadRootId, chatMessage.externalId),
+    eq(chatMessage.isBroadcast, true)
+  ),
+  or(isNull(chatMessage.deletedAt), gt(chatMessage.replyCount, 0))
+);
+
+export const UNREAD_CAP = 100;
+
+const unreadOf = (
+  viewer: { readonly memberId: string },
+  extra = sql`true`
+) => sql<number>`(
+  select count(*)::int from (
+    select 1 from ${chatMessage}
+    where ${chatMessage.conversationId} = ${chatConversation.id}
+      and ${chatMessage.sentAt} > coalesce(${chatMembership.lastReadAt}, '-infinity'::timestamptz)
+      and ${chatMessage.authorExternalId} is distinct from ${viewer.memberId}
+      and ${chatMessage.deletedAt} is null
+      and (${chatMessage.threadRootId} is null or ${chatMessage.threadRootId} = ${chatMessage.externalId} or ${chatMessage.isBroadcast})
+      and ${extra}
+    limit ${UNREAD_CAP}
+  ) capped
+)`;
+
+const mentionedIn = (targets: readonly string[]) =>
+  sql`exists (
+    select 1 from chat_mentions mn
+    where mn.conversation_id = ${chatMessage.conversationId}
+      and mn.message_id = ${chatMessage.externalId}
+      and mn.target in (${sql.join(
+        targets.map((target) => sql`${target}`),
+        sql`, `
+      )})
+  )`;
+
+const anchorOf = async (db: Db, conversationId: string, messageId: string) => {
+  const [anchor] = await db
+    .select({ sentAt: chatMessage.sentAt, externalId: chatMessage.externalId })
+    .from(chatMessage)
+    .where(
+      and(
+        eq(chatMessage.conversationId, conversationId),
+        eq(chatMessage.externalId, messageId)
+      )
+    );
+  return anchor;
+};
+
+type Anchor = NonNullable<Awaited<ReturnType<typeof anchorOf>>>;
+
+const pageFrom = async (
+  db: Db,
+  conversationId: string,
+  direction: "older" | "newer",
+  anchor: Anchor | undefined,
+  inclusive: boolean,
+  limit: number
+) => {
+  const comparison = direction === "older" ? sql`<` : sql`>`;
+  const bound =
+    anchor === undefined
+      ? undefined
+      : sql`(${chatMessage.sentAt}, ${chatMessage.externalId}) ${comparison}${inclusive ? sql`=` : sql``} (${anchor.sentAt}::timestamptz, ${anchor.externalId})`;
+  const order =
+    direction === "older"
+      ? [desc(chatMessage.sentAt), desc(chatMessage.externalId)]
+      : [asc(chatMessage.sentAt), asc(chatMessage.externalId)];
+  const rows = await db
+    .select()
+    .from(chatMessage)
+    .where(and(eq(chatMessage.conversationId, conversationId), inStream, bound))
+    .orderBy(...order)
+    .limit(limit + 1);
+  const more = rows.length > limit;
+  const page = rows.slice(0, limit);
+  return {
+    rows: direction === "older" ? page.reverse() : page,
+    more,
+  };
+};
+
+const streamPage = async (
+  db: Db,
+  viewer: ConversationViewer,
+  cursor: StreamCursor
+) => {
+  const limit = cursor.limit ?? PAGE;
+  const conversationId = viewer.conversation.id;
+  if (cursor.after !== undefined) {
+    const anchor = await anchorOf(db, conversationId, cursor.after);
+    const newer = await pageFrom(
+      db,
+      conversationId,
+      "newer",
+      anchor,
+      false,
+      limit
+    );
+    return { rows: newer.rows, hasOlder: true, hasNewer: newer.more };
+  }
+  if (cursor.around !== undefined) {
+    const anchor = await anchorOf(db, conversationId, cursor.around);
+    const half = Math.floor(limit / 2);
+    const older = await pageFrom(
+      db,
+      conversationId,
+      "older",
+      anchor,
+      true,
+      half
+    );
+    const newer = await pageFrom(
+      db,
+      conversationId,
+      "newer",
+      anchor,
+      false,
+      half
+    );
+    return {
+      rows: [...older.rows, ...newer.rows],
+      hasOlder: older.more,
+      hasNewer: newer.more,
+    };
+  }
+  const anchor =
+    cursor.before === undefined
+      ? undefined
+      : await anchorOf(db, conversationId, cursor.before);
+  const older = await pageFrom(
+    db,
+    conversationId,
+    "older",
+    anchor,
+    false,
+    limit
+  );
+  return {
+    rows: older.rows,
+    hasOlder: older.more,
+    hasNewer: cursor.before !== undefined,
+  };
+};
+
+const threadRows = async (db: Db, conversationId: string, rootId: string) =>
+  db
+    .select()
+    .from(chatMessage)
+    .where(
+      and(
+        eq(chatMessage.conversationId, conversationId),
+        eq(chatMessage.threadRootId, rootId),
+        ne(chatMessage.externalId, rootId)
+      )
+    )
+    .orderBy(asc(chatMessage.sentAt), asc(chatMessage.externalId));
+
+const anchorRow = async (db: Db, conversationId: string, messageId: string) => {
+  const [row] = await db
+    .select()
+    .from(chatMessage)
+    .where(
+      and(
+        eq(chatMessage.conversationId, conversationId),
+        eq(chatMessage.externalId, messageId)
+      )
+    );
+  return row;
+};
+
+export interface ChatReadsShape {
+  readonly activity: (
+    session: Session,
+    workspaceId: ChatWorkspaceId,
+    tab: ActivityTab
+  ) => Effect.Effect<Option.Option<ActivityPage>>;
+  readonly emoji: (
+    session: Session,
+    workspaceId: ChatWorkspaceId
+  ) => Effect.Effect<Option.Option<readonly ChatEmoji[]>>;
+  readonly messages: (
+    session: Session,
+    conversationId: ConversationId,
+    cursor: StreamCursor
+  ) => Effect.Effect<Option.Option<MessagePage>>;
+  readonly replies: (
+    session: Session,
+    conversationId: ConversationId,
+    rootId: ExternalId
+  ) => Effect.Effect<Option.Option<ThreadPage>>;
+  readonly sidebar: (
+    session: Session,
+    workspaceId: ChatWorkspaceId
+  ) => Effect.Effect<Option.Option<SidebarPage>>;
+  readonly threads: (
+    session: Session,
+    workspaceId: ChatWorkspaceId
+  ) => Effect.Effect<Option.Option<ThreadsPage>>;
+  readonly workspaces: (
+    session: Session
+  ) => Effect.Effect<readonly WorkspaceConnection[]>;
+}
+
+export class ChatReads extends Context.Tag("@avazal/chat/ChatReads")<
+  ChatReads,
+  ChatReadsShape
+>() {}
+
+const traced =
+  (name: string) =>
+  <A>(run: () => Promise<A>) =>
+    Effect.promise(run).pipe(Effect.withSpan(`ChatReads.${name}`));
+
+export const ChatReadsLive = Layer.effect(
+  ChatReads,
+  Effect.gen(function* () {
+    const db = yield* Database;
+
+    const workspaces = (session: Session) =>
+      traced("workspaces")(async () => {
+        const rows = await db
+          .select({ account: chatAccount, workspace: chatWorkspace })
+          .from(chatAccount)
+          .innerJoin(
+            chatWorkspace,
+            eq(chatWorkspace.id, chatAccount.workspaceId)
+          )
+          .where(
+            and(
+              eq(chatAccount.userId, session.userId),
+              eq(chatAccount.organizationId, session.organizationId)
+            )
+          )
+          .orderBy(asc(chatWorkspace.name));
+        return rows.map(
+          (row): WorkspaceConnection => ({
+            workspace: workspaceFromRow(row.workspace),
+            account: {
+              id: toAccountId(row.account.id),
+              workspaceId: workspaceFromRow(row.workspace).id,
+              memberId: toExternalId(row.account.memberExternalId),
+              status: toAccountStatus(row.account.status),
+            },
+            sync: null,
+          })
+        );
+      });
+
+    const sidebar = (session: Session, workspaceId: ChatWorkspaceId) =>
+      traced("sidebar")(async () => {
+        const viewer = await viewerIn(db, session, workspaceId);
+        if (viewer === undefined) {
+          return Option.none<SidebarPage>();
+        }
+        const targets = await mentionTargetsFor(db, viewer);
+        const rows = await db
+          .select({
+            conversation: chatConversation,
+            muted: chatMembership.muted,
+            closed: chatMembership.closed,
+            unread: unreadOf(viewer),
+            mentioned: unreadOf(viewer, mentionedIn(targets)),
+          })
+          .from(chatMembership)
+          .innerJoin(
+            chatConversation,
+            eq(chatConversation.id, chatMembership.conversationId)
+          )
+          .where(
+            and(
+              eq(chatMembership.accountId, viewer.accountId),
+              isNull(chatMembership.leftAt)
+            )
+          )
+          .orderBy(sql`${chatConversation.latestMessageAt} desc nulls last`);
+        const conversations = rows.map((row) =>
+          conversationFromRow(row.conversation)
+        );
+        const members = await loadMembers(
+          db,
+          workspaceId,
+          conversations.flatMap((conversation) =>
+            conversation.dmMemberId === null ? [] : [conversation.dmMemberId]
+          )
+        );
+        return Option.some<SidebarPage>({
+          workspace: workspaceFromRow(viewer.workspace),
+          rows: rows.map((row, index) => {
+            const conversation =
+              conversations[index] ?? conversationFromRow(row.conversation);
+            const direct =
+              conversation.kind === "dm" || conversation.kind === "group";
+            return {
+              conversation,
+              unread: row.unread,
+              mentions: direct ? row.unread : row.mentioned,
+              muted: row.muted,
+              closed: row.closed,
+            };
+          }),
+          members,
+        });
+      });
+
+    const messages = (
+      session: Session,
+      conversationId: ConversationId,
+      cursor: StreamCursor
+    ) =>
+      traced("messages")(async () => {
+        const viewer = await viewerOf(db, session, conversationId);
+        if (viewer === undefined) {
+          return Option.none<MessagePage>();
+        }
+        const page = await streamPage(db, viewer, cursor);
+        const hydrated = await hydrateMessages(db, viewer.accountId, page.rows);
+        const conversation = conversationFromRow(viewer.conversation);
+        return Option.some<MessagePage>({
+          conversation,
+          messages: hydrated,
+          members: await membersOf(db, conversation.workspaceId, hydrated, [
+            ...(conversation.dmMemberId === null
+              ? []
+              : [conversation.dmMemberId]),
+          ]),
+          readCursor:
+            viewer.lastReadMessageId === null || viewer.lastReadAt === null
+              ? null
+              : {
+                  conversationId: conversation.id,
+                  messageId: toExternalId(viewer.lastReadMessageId),
+                  at: viewer.lastReadAt,
+                },
+          hasOlder: page.hasOlder,
+          hasNewer: page.hasNewer,
+        });
+      });
+
+    const threadPage = async (
+      accountId: ChatAccountId,
+      workspaceId: ChatWorkspaceId,
+      root: MessageRow,
+      replyRows: readonly MessageRow[]
+    ) => {
+      const [hydratedRoot, ...hydratedReplies] = await hydrateMessages(
+        db,
+        accountId,
+        [root, ...replyRows]
+      );
+      if (hydratedRoot === undefined) {
+        return;
+      }
+      return {
+        root: hydratedRoot,
+        replies: hydratedReplies,
+        members: await membersOf(db, workspaceId, [
+          hydratedRoot,
+          ...hydratedReplies,
+        ]),
+      } satisfies ThreadPage;
+    };
+
+    const replies = (
+      session: Session,
+      conversationId: ConversationId,
+      rootId: ExternalId
+    ) =>
+      traced("replies")(async () => {
+        const viewer = await viewerOf(db, session, conversationId);
+        const root =
+          viewer === undefined
+            ? undefined
+            : await anchorRow(db, conversationId, rootId);
+        if (viewer === undefined || root === undefined) {
+          return Option.none<ThreadPage>();
+        }
+        const page = await threadPage(
+          viewer.accountId,
+          workspaceFromRow(viewer.workspace).id,
+          root,
+          await threadRows(db, conversationId, rootId)
+        );
+        return Option.fromNullable(page);
+      });
+
+    const activity = (
+      session: Session,
+      workspaceId: ChatWorkspaceId,
+      tab: ActivityTab
+    ) =>
+      traced("activity")(async () => {
+        const viewer = await viewerIn(db, session, workspaceId);
+        if (viewer === undefined) {
+          return Option.none<ActivityPage>();
+        }
+        const hits = await activityHits(
+          db,
+          viewer,
+          await mentionTargetsFor(db, viewer),
+          tab
+        );
+        const hydrated = await hydrateMessages(
+          db,
+          viewer.accountId,
+          hits.map((entry) => entry.row)
+        );
+        const conversationIds = [
+          ...new Set(hits.map((entry) => entry.row.conversationId)),
+        ];
+        const conversations =
+          conversationIds.length === 0
+            ? []
+            : await db
+                .select()
+                .from(chatConversation)
+                .where(inArray(chatConversation.id, conversationIds));
+        return Option.some<ActivityPage>({
+          items: hits.flatMap((entry, index) => {
+            const message = hydrated[index];
+            return message === undefined
+              ? []
+              : [
+                  {
+                    kind: entry.kind,
+                    at: entry.at,
+                    message,
+                    actorId: entry.actorId,
+                    emoji: entry.emoji,
+                  },
+                ];
+          }),
+          conversations: conversations.map(conversationFromRow),
+          members: await membersOf(
+            db,
+            workspaceId,
+            hydrated,
+            hits.flatMap((entry) =>
+              entry.actorId === null ? [] : [entry.actorId]
+            )
+          ),
+        });
+      });
+
+    const threads = (session: Session, workspaceId: ChatWorkspaceId) =>
+      traced("threads")(async () => {
+        const viewer = await viewerIn(db, session, workspaceId);
+        if (viewer === undefined) {
+          return Option.none<ThreadsPage>();
+        }
+        const roots = await db
+          .select({ message: chatMessage, conversation: chatConversation })
+          .from(chatThreadState)
+          .innerJoin(
+            chatMessage,
+            and(
+              eq(chatMessage.conversationId, chatThreadState.conversationId),
+              eq(chatMessage.externalId, chatThreadState.rootMessageId)
+            )
+          )
+          .innerJoin(
+            chatConversation,
+            eq(chatConversation.id, chatThreadState.conversationId)
+          )
+          .where(
+            and(
+              eq(chatThreadState.accountId, viewer.accountId),
+              eq(chatThreadState.following, true),
+              gt(chatMessage.replyCount, 0),
+              isNotNull(chatMessage.latestReplyAt)
+            )
+          )
+          .orderBy(desc(chatMessage.latestReplyAt))
+          .limit(THREADS);
+        const pages = await Promise.all(
+          roots.map(async (root) => {
+            const all = await threadRows(
+              db,
+              root.message.conversationId,
+              root.message.externalId
+            );
+            return threadPage(
+              viewer.accountId,
+              workspaceId,
+              root.message,
+              all.slice(-THREAD_PREVIEW)
+            );
+          })
+        );
+        const conversations = new Map(
+          roots.map((root) => [
+            root.conversation.id,
+            conversationFromRow(root.conversation),
+          ])
+        );
+        return Option.some<ThreadsPage>({
+          threads: pages.flatMap((page) => (page === undefined ? [] : [page])),
+          conversations: [...conversations.values()],
+        });
+      });
+
+    const emoji = (session: Session, workspaceId: ChatWorkspaceId) =>
+      traced("emoji")(async () => {
+        const viewer = await viewerIn(db, session, workspaceId);
+        if (viewer === undefined) {
+          return Option.none<readonly ChatEmoji[]>();
+        }
+        const rows = await db
+          .select({
+            name: chatEmoji.name,
+            url: chatEmoji.url,
+            aliasFor: chatEmoji.aliasFor,
+          })
+          .from(chatEmoji)
+          .where(eq(chatEmoji.workspaceId, workspaceId))
+          .orderBy(asc(chatEmoji.name));
+        return Option.some<readonly ChatEmoji[]>(rows);
+      });
+
+    return { workspaces, sidebar, messages, replies, activity, threads, emoji };
+  })
+);
