@@ -455,6 +455,7 @@
       "dependencies": {
         "@date-fns/tz": "catalog:",
         "@effect/platform": "catalog:",
+        "date-fns": "catalog:",
         "effect": "catalog:",
       },
       "devDependencies": {

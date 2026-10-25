@@ -26,6 +26,7 @@
     "./send-errors": "./src/send-errors.ts",
     "./sending-health": "./src/sending-health.ts",
     "./zoned-time": "./src/zoned-time.ts",
+    "./format-date": "./src/format-date.ts",
     "./billing": "./src/billing.ts",
     "./contacts": "./src/contacts.ts",
     "./calendar": "./src/calendar.ts",
@@ -52,6 +53,7 @@
   "dependencies": {
     "@date-fns/tz": "catalog:",
     "@effect/platform": "catalog:",
+    "date-fns": "catalog:",
     "effect": "catalog:"
   },
   "devDependencies": {

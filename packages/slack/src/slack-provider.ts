@@ -7,6 +7,7 @@ import type {
 import { InvalidSignature, Rejected } from "@avazal/chat/errors";
 import { Transient } from "@avazal/google-sync/errors";
 import { ExternalId } from "@avazal/schema/chat-ids";
+import { serverClock } from "@avazal/schema/format-date";
 import { HttpClient } from "@effect/platform";
 import { Clock, Effect, Either, Option, Redacted, Ref, Schema } from "effect";
 import { SlackConfig } from "./config";
@@ -192,9 +193,7 @@ export const makeSlackProvider = Effect.gen(function* () {
           return yield* new Rejected({ reason: "our app is not installed" });
         }
         const token = config.botToken.value;
-        const stamp = new Date(
-          yield* Clock.currentTimeMillis
-        ).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+        const stamp = serverClock(yield* Clock.currentTimeMillis);
         const resolved = resolveAppAction(request.payload, {
           actionId: request.actionId,
           actorMemberId: request.actorMemberId,
