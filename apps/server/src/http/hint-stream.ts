@@ -2,7 +2,8 @@ import { Auth } from "@avazal/auth";
 import { HttpServerRequest, HttpServerResponse } from "@effect/platform";
 import { Chunk, Effect, Stream } from "effect";
 
-const HEARTBEAT = "25 seconds";
+const KEEPALIVE = "5 seconds";
+const SESSION_CHECK_EVERY = 5;
 const COALESCE_WINDOW = "250 millis";
 const COALESCE_LIMIT = 1024;
 const RECONNECT_MS = 3000;
@@ -37,8 +38,13 @@ export const hintStream = <Signal>(
           Stream.filterEffect(format.visible ?? (() => Effect.succeed(true))),
           Stream.map((signal) => sse(format.line(signal)))
         ),
-        Stream.tick(HEARTBEAT).pipe(
-          Stream.mapEffect(() => sessionValid),
+        Stream.tick(KEEPALIVE).pipe(
+          Stream.zipWithIndex,
+          Stream.mapEffect(([, beat]) =>
+            beat % SESSION_CHECK_EVERY === 0
+              ? sessionValid
+              : Effect.succeed(true)
+          ),
           Stream.takeWhile(Boolean),
           Stream.map(() => sse(": ping"))
         ),

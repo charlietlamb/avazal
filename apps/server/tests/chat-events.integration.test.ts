@@ -4,15 +4,13 @@ import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import { id } from "@avazal/testing/chat-board-builders";
 import { it } from "@avazal/testing/effect-test";
 import { Effect } from "effect";
-import { makeFetch } from "../src/app";
 import {
   ChatApiHarness,
   conversationNamed,
   signedIn,
   signedInWithBoard,
 } from "./chat-read-harness";
-
-const API = "http://127.0.0.1:3003";
+import { openStream } from "./chat-stream";
 
 interface StoredEvent {
   readonly event: { readonly _tag: string };
@@ -31,39 +29,6 @@ const react = (workspaceId: ChatWorkspaceId, emoji: string) =>
       },
     ])
   );
-
-const openStream = (cookie: string) =>
-  Effect.gen(function* () {
-    const fetch = yield* makeFetch;
-    const response = yield* Effect.promise(async () =>
-      fetch(new Request(`${API}/v1/chat/events`, { headers: { cookie } }))
-    );
-    const reader = response.body?.getReader();
-    if (reader === undefined) {
-      return yield* Effect.dieMessage("no stream body");
-    }
-    yield* Effect.addFinalizer(() =>
-      Effect.promise(() => reader.cancel()).pipe(Effect.ignore)
-    );
-    const decoder = new TextDecoder();
-    let buffer = "";
-    const frame = async (): Promise<string> => {
-      const end = buffer.indexOf("\n\n");
-      if (end >= 0) {
-        const found = buffer.slice(0, end);
-        buffer = buffer.slice(end + 2);
-        return found === ": ping" ? frame() : found;
-      }
-      const chunk = await reader.read();
-      if (chunk.value === undefined) {
-        return "";
-      }
-      buffer += decoder.decode(chunk.value);
-      return frame();
-    };
-    const next = Effect.promise(frame);
-    return { status: response.status, next };
-  });
 
 it.live(ChatApiHarness, 60_000)("chat events", (it) => {
   it.effect("the feed pages after a seq and picks up a new apply", () =>

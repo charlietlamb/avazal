@@ -4,7 +4,7 @@ import { Chunk, Effect, Fiber, Ref, Stream, TestClock } from "effect";
 import { eventStream } from "../src/routes/mail/events";
 
 it.effect(
-  "the mail event stream pings while the session holds, then closes",
+  "the event stream pings every 5 seconds, under a 10 second proxy idle timeout, and closes when the session ends",
   () =>
     Effect.gen(function* () {
       const valid = yield* Ref.make(true);
@@ -18,8 +18,7 @@ it.effect(
 
       expect(Chunk.toReadonlyArray(yield* Fiber.join(output))).toEqual([
         ": connected\nretry: 3000\n\n",
-        ": ping\n\n",
-        ": ping\n\n",
+        ...Array.from({ length: 10 }, () => ": ping\n\n"),
       ]);
     })
 );
