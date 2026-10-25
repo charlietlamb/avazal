@@ -1,7 +1,7 @@
-import { connectChat } from "@/chat/connect-chat";
 import { CONNECTABLE, PROVIDER_LABEL } from "@/chat/provider-display";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { PlusIcon } from "@/components/mail/nav-icons";
+import { startChatConnect } from "@/errors/show-error-toast";
 
 export function ConnectWorkspaceTitle() {
   const { connectable } = useChatDirectory();
@@ -11,7 +11,7 @@ export function ConnectWorkspaceTitle() {
   return (
     <button
       className="flex h-7 min-w-0 items-center gap-1.5 rounded-control px-2 text-ink-muted outline-none hover:bg-chip hover:text-ink focus-visible:ring-2 focus-visible:ring-ring/30"
-      onClick={() => connectChat(CONNECTABLE).catch(() => undefined)}
+      onClick={() => startChatConnect(CONNECTABLE)}
       type="button"
     >
       <PlusIcon className="size-3 shrink-0" />

@@ -1,5 +1,6 @@
 import { HttpApiSchema } from "@effect/platform";
 import { Schema } from "effect";
+import { ChatProviderId } from "./chat-ids";
 import { Capability } from "./deliverability";
 
 const messageOr = (fallback: string) =>
@@ -47,6 +48,8 @@ export const SIGN_IN_RESULT_PATH = "/";
 
 export const CONNECT_RESULT_PATH = "/settings/mailboxes";
 
+export const CHAT_CONNECT_RESULT_PATH = "/chat";
+
 export const PERMISSIONS_RESULT_PATH = "/settings/sending-health";
 
 export const ConnectFailure = Schema.Literal(
@@ -59,8 +62,16 @@ export type ConnectFailure = typeof ConnectFailure.Type;
 export const permissionResultPath = (capability: Capability) =>
   capability === "postmaster" ? PERMISSIONS_RESULT_PATH : CONNECT_RESULT_PATH;
 
-export const connectResultPath = (code: string) =>
-  code === "wrong_account" ? PERMISSIONS_RESULT_PATH : CONNECT_RESULT_PATH;
+const isChatProvider = Schema.is(ChatProviderId);
+
+export const connectResultPath = (code: string, providerId: string) => {
+  if (isChatProvider(providerId)) {
+    return CHAT_CONNECT_RESULT_PATH;
+  }
+  return code === "wrong_account"
+    ? PERMISSIONS_RESULT_PATH
+    : CONNECT_RESULT_PATH;
+};
 
 export class PermissionRequired extends Schema.TaggedError<PermissionRequired>()(
   "PermissionRequired",

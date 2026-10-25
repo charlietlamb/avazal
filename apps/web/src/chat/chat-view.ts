@@ -70,6 +70,7 @@ export interface ChatSearch {
   readonly conversation?: ConversationId;
   readonly details?: DetailsTab;
   readonly dir?: DirectoryTab;
+  readonly error?: string;
   readonly later?: LaterState;
   readonly panel?: string;
   readonly prefs?: PreferencesPage;
@@ -87,6 +88,7 @@ export interface ChatSearchInput {
   readonly conversation?: unknown;
   readonly details?: unknown;
   readonly dir?: unknown;
+  readonly error?: unknown;
   readonly later?: unknown;
   readonly panel?: unknown;
   readonly prefs?: unknown;
@@ -184,6 +186,9 @@ export const validateChatSearch = (search: ChatSearchInput): ChatSearch => {
   const workspace = Option.getOrUndefined(decodeWorkspace(search.workspace));
   const profile = Option.getOrUndefined(decodeExternal(search.profile));
   const prefs = Option.getOrUndefined(decodePreferences(search.prefs));
+  const error = Option.getOrUndefined(
+    decodeQuery(search.error).pipe(Option.filter((code) => code !== ""))
+  );
   return {
     ...(workspace ? { workspace } : {}),
     ...(conversation
@@ -191,6 +196,7 @@ export const validateChatSearch = (search: ChatSearchInput): ChatSearch => {
       : viewParams(search)),
     ...(profile ? { profile } : {}),
     ...(prefs ? { prefs } : {}),
+    ...(error ? { error } : {}),
   };
 };
 

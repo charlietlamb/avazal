@@ -18,6 +18,13 @@ const real = ChatWorkspaceId.make("chws_real");
 const other = ChatWorkspaceId.make("chws_other");
 
 describe("chat search", () => {
+  test("keeps a connect error code next to the view and drops a blank one", () => {
+    expect(
+      validateChatSearch({ error: "access_denied", tab: "mentions" })
+    ).toEqual({ tab: "mentions", error: "access_denied" });
+    expect(validateChatSearch({ error: "" })).toEqual({});
+  });
+
   test("a conversation wins over the activity tab and keeps its thread", () => {
     const search = validateChatSearch({
       conversation: "chcv_design",

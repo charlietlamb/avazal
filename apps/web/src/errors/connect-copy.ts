@@ -124,3 +124,38 @@ export const signInToast = (code: string): ErrorToast => {
     action: copy.action ?? null,
   };
 };
+
+const chatConnectCopy = (code: string, label: string): ErrorCopy => {
+  switch (code) {
+    case "no_organization":
+      return CONNECT_COPY.no_organization;
+    case "access_denied":
+      return {
+        title: `${label} access wasn't granted`,
+        description: `Allow access when ${label} asks to connect your workspace.`,
+        action: "retry",
+      };
+    case "account_already_linked_to_different_user":
+      return {
+        title: `This ${label} account belongs to another Avazal account`,
+        description: `Sign in with that account, or connect a different ${label} account.`,
+      };
+    default:
+      return {
+        title: `${label} couldn't be connected`,
+        description: "Try connecting again.",
+        action: "retry",
+      };
+  }
+};
+
+export const chatConnectToast = (code: string, label: string): ErrorToast => {
+  const copy = chatConnectCopy(code, label);
+  return {
+    id: `chat-connect:${code}`,
+    title: copy.title,
+    description: copy.description ?? null,
+    details: null,
+    action: copy.action ?? null,
+  };
+};

@@ -17,24 +17,26 @@ const decodeThrownCode = Schema.decodeUnknownOption(
   Schema.Struct({ body: Schema.Struct({ code: Schema.String }) })
 );
 
-const failedAt = (code: string) =>
+const failedAt = (providerId: string, code: string) =>
   new Response(null, {
     status: 302,
     headers: {
-      location: `${connectResultPath(code)}?${new URLSearchParams({ error: code })}`,
+      location: `${connectResultPath(code, providerId)}?${new URLSearchParams({ error: code })}`,
     },
   });
 
-const connectFailed = async (response: Response) =>
+const connectFailed = async (providerId: string, response: Response) =>
   failedAt(
+    providerId,
     Option.match(decodeFailureCode(await response.text()), {
       onNone: () => UNKNOWN_FAILURE,
       onSome: (body) => body.code.toLowerCase(),
     })
   );
 
-const thrownFailure = (error: unknown) =>
+const thrownFailure = (providerId: string, error: unknown) =>
   failedAt(
+    providerId,
     Option.match(decodeThrownCode(error), {
       onNone: () => UNKNOWN_FAILURE,
       onSome: ({ body }) => body.code.toLowerCase(),
@@ -82,6 +84,7 @@ export const handleAuth = async (
   if (!url.pathname.startsWith(OAUTH_CALLBACK_PREFIX)) {
     return auth.handler(request);
   }
+  const providerId = url.pathname.slice(OAUTH_CALLBACK_PREFIX.length);
   const refused = await consentRefused(url, errorUrlOf);
   if (refused) {
     return refused;
@@ -91,11 +94,13 @@ export const handleAuth = async (
     (error: unknown) => ({ error })
   );
   if ("error" in outcome) {
-    return thrownFailure(outcome.error);
+    return thrownFailure(providerId, outcome.error);
   }
   if (outcome.response.status >= 400) {
-    return connectFailed(outcome.response);
+    return connectFailed(providerId, outcome.response);
   }
   const misrouted = signInFailureCode(outcome.response);
-  return misrouted === undefined ? outcome.response : failedAt(misrouted);
+  return misrouted === undefined
+    ? outcome.response
+    : failedAt(providerId, misrouted);
 };

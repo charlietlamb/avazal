@@ -5,7 +5,6 @@ import {
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
 import { cn } from "@avazal/ui/lib/utils";
-import { connectChat } from "@/chat/connect-chat";
 import { PROVIDER_LABEL } from "@/chat/provider-display";
 import { presenceLook } from "@/chat/realtime-model";
 import { useChatDirectory } from "@/components/chat/chat-context";
@@ -21,6 +20,7 @@ import {
 } from "@/components/shell/account-menu-items";
 import { AppRail, RailPlusButton } from "@/components/shell/app-rail";
 import { RailAvatar } from "@/components/shell/rail-avatar";
+import { startChatConnect } from "@/errors/show-error-toast";
 
 function SignedInMenu({ user }: { readonly user: SidebarUserInfo | null }) {
   return (
@@ -94,7 +94,7 @@ export function ChatRail({
         ) : (
           <RailPlusButton
             label={`Connect another ${PROVIDER_LABEL[provider]} workspace`}
-            onClick={() => connectChat(provider).catch(() => undefined)}
+            onClick={() => startChatConnect(provider)}
           />
         )
       }

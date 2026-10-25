@@ -1,11 +1,13 @@
 import type { WorkspaceConnection } from "@avazal/schema/chat-api";
 import { Button } from "@avazal/ui/components/button";
 import { useMetaKeyLabel } from "@avazal/ui/hooks/use-meta-key-label";
-import { connectChat } from "@/chat/connect-chat";
+import { useShortcut } from "@avazal/ui/hooks/use-shortcut";
+import { useCallback } from "react";
 import { PROVIDER_LABEL } from "@/chat/provider-display";
 import { useWorkspaceActions } from "@/chat/use-workspace-actions";
 import { UnpluggedIcon } from "@/components/chat/chat-icons";
 import { StateCard } from "@/components/chat/state-card";
+import { startChatConnect } from "@/errors/show-error-toast";
 
 const NOTES = [
   "You can still read what's already here.",
@@ -22,6 +24,11 @@ export function DisconnectedCard({
   const { disconnect, disconnecting } = useWorkspaceActions();
   const { workspace } = connection;
   const label = PROVIDER_LABEL[workspace.provider];
+  const reconnect = useCallback(
+    () => startChatConnect(workspace.provider),
+    [workspace.provider]
+  );
+  useShortcut("enter", { meta: true, onTrigger: reconnect });
   return (
     <StateCard
       description={`Access to ${workspace.name} was revoked. Channels and DMs stop updating until you reconnect.`}
@@ -43,7 +50,7 @@ export function DisconnectedCard({
       <div className="flex gap-2">
         <Button
           className="h-8 flex-1 gap-2"
-          onClick={() => connectChat(workspace.provider).catch(() => undefined)}
+          onClick={reconnect}
           size="mail"
           variant="brand"
         >

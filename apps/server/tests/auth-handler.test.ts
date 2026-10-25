@@ -105,3 +105,28 @@ test("a gmail callback with a stale state lands on mailboxes instead of the sign
     "/settings/mailboxes?error=state_mismatch"
   );
 });
+
+test("a failed slack callback returns to chat with its error code", async () => {
+  const slack = new Request(
+    `${API}/api/auth/oauth2/callback/slack?code=granted&state=abc`
+  );
+  const failed = await handleAuth(
+    slack,
+    answering(
+      Response.json(
+        { code: "account_already_linked_to_different_user" },
+        { status: 400 }
+      )
+    )
+  );
+  const stale = await handleAuth(
+    slack,
+    answering(
+      Response.redirect("http://localhost:3005/?error=state_mismatch", 302)
+    )
+  );
+  expect(failed.headers.get("location")).toBe(
+    "/chat?error=account_already_linked_to_different_user"
+  );
+  expect(stale.headers.get("location")).toBe("/chat?error=state_mismatch");
+});

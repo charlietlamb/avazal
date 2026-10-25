@@ -15,7 +15,6 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { openChannelDialog } from "@/chat/channel-dialogs";
 import { patchChatSearch, workspaceSearch } from "@/chat/chat-view";
-import { connectChat } from "@/chat/connect-chat";
 import { PROVIDER_LABEL } from "@/chat/provider-display";
 import { useWorkspaceActions } from "@/chat/use-workspace-actions";
 import { type WorkspaceState, workspaceState } from "@/chat/workspace-state";
@@ -30,6 +29,7 @@ import {
   MENU_SEPARATOR,
 } from "@/components/mail/floating-menu";
 import { CheckIcon, ChevronIcon, PlusIcon } from "@/components/mail/nav-icons";
+import { startChatConnect } from "@/errors/show-error-toast";
 
 const STATE_NOTE: Readonly<Record<WorkspaceState, string | null>> = {
   connecting: "Connecting",
@@ -197,7 +197,7 @@ export function WorkspaceMenu({
             <DropdownMenuItem
               className={MENU_ITEM}
               key={provider}
-              onClick={() => connectChat(provider).catch(() => undefined)}
+              onClick={() => startChatConnect(provider)}
             >
               <PlusIcon className={MENU_ICON} />
               {connectLabel(provider, connectable)}

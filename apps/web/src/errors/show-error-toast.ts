@@ -1,5 +1,7 @@
+import type { ChatProviderId } from "@avazal/schema/chat-ids";
 import type { Capability } from "@avazal/schema/deliverability";
 import { notifyError } from "@avazal/ui/lib/notify";
+import { connectChat } from "@/chat/connect-chat";
 import { type AppError, toAppError } from "@/errors/app-error";
 import {
   ACTION_LABELS,
@@ -25,6 +27,9 @@ const attempt = (task: () => Promise<unknown>) => {
 };
 
 export const startGmailConnect = attempt(connectGmail);
+
+export const startChatConnect = (providerId: ChatProviderId) =>
+  attempt(() => connectChat(providerId))();
 
 export const startGoogleSignIn = attempt(() => signInWithGoogle());
 
