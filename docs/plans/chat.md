@@ -392,7 +392,7 @@ Each step is one PR-sized unit with its own checks; every step passes `bun run c
 
 ## Status
 
-State of `feat/chat` on 2026-10-25. Steps 1 to 12 of section 9 are built. The `desktop` branch is merged (`42ceeb7`), which covers the ticket connect, dock badge and desktop menu parts of step 13. A hardening run then checked every chat write against real Slack on avazal.slack.com. Not started: the rest of step 13 (rail on mail and calendar, Calendar out of the mail sidebar, settings entry, the j/k message cursor and the full keymap merge) and the step 14 soak (`slack:parity:watch`).
+State of `feat/chat` on 2026-10-25. Steps 1 to 12 of section 9 are built. The `desktop` branch is merged (`42ceeb7`), which covers the ticket connect, dock badge and desktop menu parts of step 13. A hardening run then checked every chat write against real Slack on avazal.slack.com. Since then (2026-10-25, branch `desktop`): the rail is on mail, calendar and settings, Calendar has its own sidebar and left the mail sidebar, the desktop app has a Capy-style title strip, and Capy tab shortcuts work in every space (`3a5e47f`, `6256bdb`, `2abb283`). Not started: the settings entry, the j/k message cursor and the full keymap merge and the step 14 soak (`slack:parity:watch`).
 
 The "Paper fidelity audit" section below tracks the UI styling pass made after these steps. Where it changed a UI item listed here, that section wins.
 
