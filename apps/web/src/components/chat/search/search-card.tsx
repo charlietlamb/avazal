@@ -5,7 +5,7 @@ export const SEARCH_CARD_ROW =
 
 export function SearchCard({ children }: { readonly children: ReactNode }) {
   return (
-    <div className="flex flex-col overflow-hidden rounded-lg border border-border">
+    <div className="flex flex-col overflow-hidden rounded-md border border-border">
       {children}
     </div>
   );
