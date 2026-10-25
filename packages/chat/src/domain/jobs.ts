@@ -19,6 +19,10 @@ export const ChatJob = Schema.Union(
     workspaceId: ChatWorkspaceId,
     conversationId: Schema.optional(ConversationId),
   }),
+  Schema.TaggedStruct("ChatHistoryStep", {
+    workspaceId: ChatWorkspaceId,
+    conversationId: Schema.optional(ConversationId),
+  }),
   Schema.TaggedStruct("ChatReconcile", {
     workspaceId: ChatWorkspaceId,
     conversationId: ConversationId,
@@ -60,6 +64,8 @@ export const chatGroupOf = (job: ChatJob) => {
     case "ChatSweep":
       return CHAT_SCHEDULE_GROUP;
     case "ChatBackfill":
+      return `chat:${job.workspaceId}:search`;
+    case "ChatHistoryStep":
     case "ChatFetchReplies":
     case "ChatReconcile":
       return `chat:${job.workspaceId}:history`;

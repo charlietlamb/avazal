@@ -80,11 +80,11 @@ describe("searchGlimpse on a captured wildcard search", () => {
     ]).toEqual([[x("F0CBRUMHULB")], null]);
   });
 
-  test("a before bound drops newer matches", () => {
+  test("a before bound keeps only matches at or before it", () => {
     const before = new Date(1_792_905_500_000);
     const kept = glimpses.filter(olderThan(before));
     expect(
-      kept.every((glimpse) => glimpse.match.sentAt < before) &&
+      kept.every((glimpse) => glimpse.match.sentAt <= before) &&
         kept.length > 0 &&
         kept.length < glimpses.length
     ).toBe(true);

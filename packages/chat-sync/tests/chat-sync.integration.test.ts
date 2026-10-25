@@ -137,7 +137,10 @@ it.live(harness(true), 60_000)("chat sync against slack-fake", (it) => {
       yield* Effect.forEach(firstJobs, sync.handle, { discard: true });
       const ran = yield* drainJobs();
       expect(ran).toContain("ChatRefreshReads");
-      expect(ran.filter((tag) => tag === "ChatBackfill").length).toBe(4);
+      expect([
+        ran.filter((tag) => tag === "ChatBackfill").length,
+        ran.filter((tag) => tag === "ChatHistoryStep").length,
+      ]).toEqual([1, 4]);
 
       const [workspace] = yield* workspaceOf(linked.organizationId);
       expect(workspace?.name).toBe("Fake Workspace");

@@ -377,6 +377,7 @@ export interface ChatProviderShape {
   readonly describeWorkspace: (
     token: Redacted.Redacted
   ) => Read<WorkspaceDescription>;
+  readonly historyThrottled: boolean;
   readonly linkOut: (target: ChatLinkTarget) => ChatLink;
   readonly provider: ChatProviderId;
   readonly revoke: (token: Redacted.Redacted) => Read<void>;

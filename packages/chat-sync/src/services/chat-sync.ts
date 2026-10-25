@@ -13,6 +13,8 @@ import { MemberResolve, MemberResolveLive } from "./member-resolve";
 import { PresencePoll, PresencePollLive } from "./poll-presence";
 import { ProviderAccessLive, type SyncError } from "./provider-access";
 import { Reconcile, ReconcileLive } from "./reconcile";
+import { SearchBackfill, SearchBackfillLive } from "./search-backfill";
+import { SearchStoreLive } from "./search-store";
 import { Sweep, SweepLive } from "./sweep";
 import { SyncStoreLive } from "./sync-store";
 import { WorkspaceSync, WorkspaceSyncLive } from "./workspace-sync";
@@ -32,6 +34,7 @@ const ChatSyncHandlerLive = Layer.effect(
     const ingest = yield* ChatIngest;
     const workspaces = yield* WorkspaceSync;
     const backfill = yield* Backfill;
+    const searchBackfill = yield* SearchBackfill;
     const reconcile = yield* Reconcile;
     const deletion = yield* ChatDeletion;
     const sweep = yield* Sweep;
@@ -49,6 +52,11 @@ const ChatSyncHandlerLive = Layer.effect(
           ),
         ChatWorkspaceSync: ({ workspaceId }) => workspaces.sync(workspaceId),
         ChatBackfill: ({ workspaceId, conversationId }) =>
+          searchBackfill.backfill(
+            workspaceId,
+            Option.fromNullable(conversationId)
+          ),
+        ChatHistoryStep: ({ workspaceId, conversationId }) =>
           Effect.asVoid(
             backfill.step(workspaceId, Option.fromNullable(conversationId))
           ),
@@ -81,13 +89,15 @@ const RepositoriesLive = Layer.mergeAll(
   ChatAccountsLive,
   ChatDeletionLive,
   SyncStoreLive,
-  BackfillStoreLive
+  BackfillStoreLive,
+  SearchStoreLive
 );
 
 const ServicesLive = Layer.mergeAll(
   ChatIngestLive,
   WorkspaceSyncLive.pipe(Layer.provide(DirectorySyncLive)),
   BackfillLive,
+  SearchBackfillLive,
   ReconcileLive,
   SweepLive,
   ChatAccountControlLive,

@@ -95,4 +95,4 @@ export const searchGlimpse = (raw: unknown): Glimpse | null => {
 export const olderThan =
   (before: Date | null) =>
   (glimpse: Glimpse): boolean =>
-    before === null || glimpse.match.sentAt < before;
+    before === null || glimpse.match.sentAt <= before;

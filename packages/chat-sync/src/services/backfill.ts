@@ -56,9 +56,17 @@ export const BackfillLive = Layer.effect(
     ) =>
       Effect.gen(function* () {
         const workspace = yield* store.workspace(workspaceId);
-        const item = yield* backfills.next(workspaceId, only);
-        if (Option.isNone(workspace) || Option.isNone(item)) {
-          yield* Effect.logInfo("chat backfill finished");
+        if (Option.isNone(workspace)) {
+          return false;
+        }
+        const provider = yield* access.provider(workspace.value.provider);
+        const item = yield* backfills.next(
+          workspaceId,
+          only,
+          Option.isSome(only) || !provider.historyThrottled
+        );
+        if (Option.isNone(item)) {
+          yield* Effect.logInfo("chat history backfill finished");
           return false;
         }
         const { conversation, before } = item.value;
@@ -99,19 +107,14 @@ export const BackfillLive = Layer.effect(
           next:
             oldestSent(fetched.changes) < cutoff ? Option.none() : fetched.next,
         });
-        yield* jobs
-          .enqueue({
-            _tag: "ChatBackfill",
-            workspaceId,
-            ...Option.match(only, {
-              onNone: () => ({}),
-              onSome: (conversationId) => ({ conversationId }),
-            }),
-          })
-          .pipe(Effect.ignoreLogged);
+        if (Option.isNone(only)) {
+          yield* jobs
+            .enqueue({ _tag: "ChatHistoryStep", workspaceId })
+            .pipe(Effect.ignoreLogged);
+        }
         return true;
       }).pipe(
-        Effect.withSpan("Backfill.step"),
+        Effect.withSpan("Backfill.historyStep"),
         Effect.annotateLogs({ workspaceId })
       );
 

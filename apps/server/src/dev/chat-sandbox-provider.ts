@@ -265,6 +265,7 @@ export const makeChatSandboxProvider = Effect.gen(function* () {
 
   const provider: ChatProviderShape = {
     provider: "sandbox",
+    historyThrottled: false,
     tokenless: true,
     connectionOf: () => Option.none(),
     verify: () => Effect.fail(new InvalidSignature()),

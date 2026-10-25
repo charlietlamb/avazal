@@ -186,6 +186,7 @@ export const makeSlackProvider = Effect.gen(function* () {
         { wire, http, identify, titles, appListed: config.appListed },
         token
       ),
+    historyThrottled: !config.appListed,
     tokenless: false,
     act: (request) =>
       Effect.gen(function* () {
