@@ -1,6 +1,7 @@
 import { index, pgTable, text, uniqueIndex } from "drizzle-orm/pg-core";
 import { mailDraft } from "../ai/drafts";
 import { user } from "../auth/users";
+import { sealed } from "../crypto/columns";
 import { mailAccount } from "../mail/accounts";
 import { instant, organizationId, sameTenant } from "../mail/columns";
 
@@ -19,7 +20,7 @@ export const calendarHold = pgTable(
     calendarId: text("calendar_id").notNull(),
     slotStart: instant("slot_start").notNull(),
     slotEnd: instant("slot_end").notNull(),
-    label: text("label").notNull(),
+    label: sealed("label").notNull(),
     googleEventId: text("google_event_id").notNull(),
     etag: text("etag"),
     state: text("state").notNull(),

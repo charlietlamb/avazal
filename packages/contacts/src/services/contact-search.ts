@@ -1,8 +1,10 @@
-import { Database } from "@avazal/db/client";
 import { ContactSuggestion } from "@avazal/schema/contacts";
 import type { Session } from "@avazal/schema/mail";
 import { Context, Effect, Layer, Schema } from "effect";
-import { searchContacts } from "../repositories/contacts";
+import {
+  ContactDirectory,
+  ContactDirectoryLive,
+} from "../repositories/contact-directory";
 
 export interface ContactSearchShape {
   readonly search: (
@@ -22,14 +24,14 @@ const decodeSuggestions = Schema.decodeUnknownSync(
 export const ContactSearchLive = Layer.effect(
   ContactSearch,
   Effect.gen(function* () {
-    const db = yield* Database;
+    const directory = yield* ContactDirectory;
     return ContactSearch.of({
       search: (owner, raw) => {
         const query = raw.trim().toLowerCase();
         return (
           query === ""
             ? Effect.succeed([])
-            : Effect.promise(() => searchContacts(db, owner, query)).pipe(
+            : directory.search(owner, query).pipe(
                 Effect.map((matches) =>
                   decodeSuggestions(
                     matches.map((match) => ({
@@ -47,4 +49,4 @@ export const ContactSearchLive = Layer.effect(
       },
     });
   })
-);
+).pipe(Layer.provide(ContactDirectoryLive));

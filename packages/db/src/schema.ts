@@ -105,7 +105,7 @@ export { chatUsergroup } from "./schema/chat/usergroups";
 export { chatWorkspace } from "./schema/chat/workspaces";
 export { contactEmail } from "./schema/contacts/contact-emails";
 export { contactInteraction } from "./schema/contacts/contact-interactions";
-export { contact, contactDisplayName } from "./schema/contacts/contacts";
+export { contact } from "./schema/contacts/contacts";
 export { peopleProfile } from "./schema/contacts/people-profiles";
 export { dataKey } from "./schema/crypto/data-keys";
 export { mailAccount } from "./schema/mail/accounts";

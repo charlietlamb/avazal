@@ -1,43 +1,11 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
-import { Client } from "pg";
+import { composeSubjects, replyDraftAttachments } from "../sealed-rows";
 import { openThread, sendButton, toasts } from "../support";
 
 const AGENDA = "Agenda: pilot numbers, pipeline, next steps.";
 const DOWNLOAD_AGENDA = /Download agenda\.txt/;
 const DOWNLOAD_REPORT = /Download pilot-report-week-6\.pdf/;
-
-const draftAttachments = async (subject: string) => {
-  const client = new Client({ connectionString: process.env.DATABASE_URL });
-  await client.connect();
-  try {
-    const { rows } = await client.query<{
-      attachments: { filename: string }[];
-    }>(
-      "SELECT d.attachments FROM mail_drafts d JOIN mail_threads t ON t.id = d.thread_id WHERE t.subject = 'Re: ' || $1",
-      [subject]
-    );
-    return rows.flatMap(({ attachments }) =>
-      attachments.map(({ filename }) => filename)
-    );
-  } finally {
-    await client.end();
-  }
-};
-
-const composeSubjects = async (subject: string) => {
-  const client = new Client({ connectionString: process.env.DATABASE_URL });
-  await client.connect();
-  try {
-    const { rows } = await client.query<{ subject: string }>(
-      "SELECT subject FROM mail_compose_drafts WHERE subject = $1",
-      [subject]
-    );
-    return rows.map((row) => row.subject);
-  } finally {
-    await client.end();
-  }
-};
 
 test("a reply keeps its attachment across reload, sends it, and the sent copy downloads", async ({
   page,
@@ -60,7 +28,7 @@ test("a reply keeps its attachment across reload, sends it, and the sent copy do
     timeout: 20_000,
   });
   await expect
-    .poll(() => draftAttachments("Partner meeting next week?"), {
+    .poll(() => replyDraftAttachments("Partner meeting next week?"), {
       timeout: 10_000,
     })
     .toEqual(["agenda.txt"]);

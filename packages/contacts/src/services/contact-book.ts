@@ -8,10 +8,14 @@ import type { Session } from "@avazal/schema/mail";
 import { Context, DateTime, Effect, Layer, type Option } from "effect";
 import {
   contactDetails,
-  listContacts,
+  contactList,
+  contactUpdates,
   notifyContactsChanged,
-  updateContact,
 } from "../repositories/contact-book";
+import {
+  ContactDirectory,
+  ContactDirectoryLive,
+} from "../repositories/contact-directory";
 
 const LIST_LIMIT = 50;
 
@@ -38,6 +42,9 @@ export const ContactBookLive = Layer.effect(
   Effect.gen(function* () {
     const db = yield* Database;
     const detailOf = yield* contactDetails;
+    const listOf = yield* contactList;
+    const updateOf = yield* contactUpdates;
+    const directory = yield* ContactDirectory;
     const traced =
       (name: string, owner: Session) =>
       <A>(effect: Effect.Effect<A>) =>
@@ -46,10 +53,7 @@ export const ContactBookLive = Layer.effect(
           Effect.annotateLogs({ userId: owner.userId })
         );
     return ContactBook.of({
-      list: (owner) =>
-        Effect.promise(() => listContacts(db, owner, LIST_LIMIT)).pipe(
-          traced("list", owner)
-        ),
+      list: (owner) => listOf(owner, LIST_LIMIT).pipe(traced("list", owner)),
       detail: (owner, contactId) =>
         DateTime.nowAsDate.pipe(
           Effect.flatMap((now) => detailOf(owner, contactId, now)),
@@ -58,14 +62,13 @@ export const ContactBookLive = Layer.effect(
       update: (owner, contactId, patch) =>
         Effect.gen(function* () {
           const now = yield* DateTime.nowAsDate;
-          const updated = yield* Effect.promise(() =>
-            updateContact(db, owner, contactId, patch, now)
-          );
+          const updated = yield* updateOf(owner, contactId, patch, now);
           if (updated) {
+            yield* directory.invalidate(owner);
             yield* Effect.promise(() => notifyContactsChanged(db, owner));
           }
           return updated;
         }).pipe(traced("update", owner)),
     });
   })
-);
+).pipe(Layer.provide(ContactDirectoryLive));

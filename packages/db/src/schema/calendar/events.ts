@@ -3,11 +3,11 @@ import {
   date,
   foreignKey,
   index,
-  jsonb,
   pgTable,
   text,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
+import { sealed } from "../crypto/columns";
 import { instant, organizationId } from "../mail/columns";
 import { calendarCalendar } from "./calendars";
 
@@ -29,13 +29,13 @@ export const calendarEvent = pgTable(
     kind: text("kind").notNull(),
     availability: text("availability", { enum: ["busy", "free"] }).notNull(),
     status: text("status").notNull(),
-    title: text("title").notNull(),
-    attendees: jsonb("attendees").notNull(),
-    organizer: text("organizer"),
+    title: sealed("title").notNull(),
+    attendees: sealed("attendees").notNull(),
+    organizer: sealed("organizer"),
     private: boolean("private").notNull().default(false),
     holdId: text("hold_id"),
     recurringEventId: text("recurring_event_id"),
-    meetingLink: text("meeting_link"),
+    meetingLink: sealed("meeting_link"),
     updated: instant("updated"),
   },
   (table) => [

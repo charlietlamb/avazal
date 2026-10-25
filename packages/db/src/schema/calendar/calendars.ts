@@ -5,6 +5,7 @@ import {
   unique,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
+import { sealed } from "../crypto/columns";
 import { mailAccount } from "../mail/accounts";
 import { instant, organizationId, sameTenant } from "../mail/columns";
 
@@ -15,7 +16,7 @@ export const calendarCalendar = pgTable(
     organizationId: organizationId(),
     accountId: text("account_id").notNull(),
     googleId: text("google_id").notNull(),
-    summary: text("summary").notNull(),
+    summary: sealed("summary").notNull(),
     primary: boolean("primary").notNull().default(false),
     selected: boolean("selected").notNull().default(true),
     color: text("color"),

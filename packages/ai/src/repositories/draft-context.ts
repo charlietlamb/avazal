@@ -1,7 +1,7 @@
 import type { SealedTablesShape } from "@avazal/crypto/sealed-tables";
+import type { SealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
 import type { Database } from "@avazal/db/client";
 import {
-  aiSettings,
   mailAccount,
   mailClassification,
   mailThread,
@@ -18,6 +18,7 @@ import { and, eq } from "drizzle-orm";
 import { Effect } from "effect";
 import { isFromOwner } from "../domain/stored-facts";
 import { draftForThread, type StoredDraft } from "./draft-rows";
+import { readSettings } from "./draft-settings";
 import { liveSend } from "./live-send";
 import {
   knownContactThreads,
@@ -83,15 +84,12 @@ const threadRow = (db: Db, scope: ThreadScope) =>
       userId: mailAccount.userId,
       ownerEmail: mailAccount.email,
       ownerName: user.name,
-      draftsEnabled: aiSettings.draftsEnabled,
-      instructions: aiSettings.instructions,
       savedTimeZone: schedulingPreferences.timeZone,
       signedInTimeZone: user.timeZone,
     })
     .from(mailThread)
     .innerJoin(mailAccount, eq(mailAccount.id, mailThread.accountId))
     .innerJoin(user, eq(user.id, mailAccount.userId))
-    .leftJoin(aiSettings, eq(aiSettings.userId, mailAccount.userId))
     .leftJoin(
       schedulingPreferences,
       eq(schedulingPreferences.userId, mailAccount.userId)
@@ -102,6 +100,7 @@ type ThreadRow = Awaited<ReturnType<typeof threadRow>>[number];
 
 const loadContext = async (
   db: Db,
+  sealed: SealedTablesAsync,
   scope: ThreadScope,
   thread: Omit<ThreadRow, "subject"> & { readonly subject: string },
   stored: readonly StoredMessage[]
@@ -111,7 +110,10 @@ const loadContext = async (
     fromOwner: isFromOwner(message),
   }));
   const inbound = latestInbound(messages);
-  const draft = await draftForThread(db, scope.threadId);
+  const [draft, settings] = await Promise.all([
+    draftForThread(db, sealed, scope.threadId),
+    readSettings(db, sealed, thread.userId),
+  ]);
   return {
     accountId: toMailAccountId(thread.accountId),
     organizationId: thread.organizationId,
@@ -127,16 +129,17 @@ const loadContext = async (
       email: (thread.ownerEmail ?? "").toLowerCase(),
       name: thread.ownerName,
     },
-    settings: {
-      draftsEnabled: thread.draftsEnabled ?? false,
-      instructions: thread.instructions ?? "",
-    },
+    settings,
     messages,
     latestInboundTab: inbound ? await latestTab(db, inbound.id) : null,
     contactThreads: inbound
       ? await knownContactThreads(
           db,
-          thread.accountId,
+          sealed,
+          {
+            accountId: thread.accountId,
+            organizationId: thread.organizationId,
+          },
           parseAddress(inbound.fromAddress).email
         )
       : 0,
@@ -148,6 +151,7 @@ const loadContext = async (
 export const draftContext = (
   db: Db,
   sealed: SealedTablesShape,
+  sealedAsync: SealedTablesAsync,
   scope: ThreadScope
 ): Effect.Effect<DraftContext | undefined> =>
   Effect.gen(function* () {
@@ -159,6 +163,6 @@ export const draftContext = (
     }
     const messages = yield* threadMessages(db, sealed, scope.threadId);
     return yield* Effect.promise(() =>
-      loadContext(db, scope, thread, messages)
+      loadContext(db, sealedAsync, scope, thread, messages)
     );
   });

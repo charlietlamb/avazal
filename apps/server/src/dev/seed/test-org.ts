@@ -152,7 +152,7 @@ export const seedOrgWith = (cases: SeedCases) =>
     const account = yield* connectSandbox(owner, now);
     const labels = yield* (yield* LabelStore).list(owner);
     yield* (yield* DraftStore).writeSettings(
-      owner.userId,
+      owner,
       { draftsEnabled: true, instructions: "" },
       now
     );

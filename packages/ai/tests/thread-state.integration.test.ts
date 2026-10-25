@@ -152,9 +152,10 @@ it.live(Harness, 60_000)("thread state", (it) => {
           "Term sheet": { needs_reply: 0.9 },
           Contract: { needs_reply: 0.9 },
         });
-        const { accountId, userId } = yield* seedAccount("draftage");
+        const { accountId, organizationId, userId } =
+          yield* seedAccount("draftage");
         yield* (yield* DraftStore).writeSettings(
-          userId,
+          { userId, organizationId },
           { draftsEnabled: true, instructions: "" },
           new Date(0)
         );

@@ -1,7 +1,11 @@
 import { expect } from "bun:test";
+import {
+  insertContactEmails,
+  insertContacts,
+} from "@avazal/contacts/sealed-seed";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
+import { sealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
 import { Database } from "@avazal/db/client";
-import { contact, contactEmail } from "@avazal/db/schema";
 import { MailStoreLive } from "@avazal/mail/mail-store";
 import { it } from "@avazal/testing/effect-test";
 import { TestDatabase } from "@avazal/testing/test-database";
@@ -22,6 +26,7 @@ it.live(Harness, 60_000)("knownContactThreads", (it) => {
     () =>
       Effect.gen(function* () {
         const db = yield* Database;
+        const sealed = yield* sealedTablesAsync;
         const { accountId, organizationId, userId } =
           yield* seedAccount("known-sender");
         const other = yield* seedAccount("other-user");
@@ -31,30 +36,41 @@ it.live(Harness, 60_000)("knownContactThreads", (it) => {
           address: string,
           hidden = false
         ) =>
-          Effect.promise(async () => {
-            await db.insert(contact).values({
-              id,
-              organizationId:
-                owner === userId ? organizationId : other.organizationId,
-              userId: owner,
-              threadCount: 3,
-              hidden,
-              createdAt: EPOCH,
-              updatedAt: EPOCH,
-            });
-            await db.insert(contactEmail).values({
-              organizationId:
-                owner === userId ? organizationId : other.organizationId,
-              userId: owner,
-              address,
-              contactId: id,
-            });
-          });
+          Effect.zipRight(
+            insertContacts([
+              {
+                id,
+                organizationId:
+                  owner === userId ? organizationId : other.organizationId,
+                userId: owner,
+                threadCount: 3,
+                hidden,
+                createdAt: EPOCH,
+                updatedAt: EPOCH,
+              },
+            ]),
+            insertContactEmails([
+              {
+                organizationId:
+                  owner === userId ? organizationId : other.organizationId,
+                userId: owner,
+                address,
+                contactId: id,
+              },
+            ])
+          );
         yield* seed("cnt_maya", userId, "maya@fund.example");
         yield* seed("cnt_gone", userId, "gone@fund.example", true);
         yield* seed("cnt_theirs", other.userId, "ben@fund.example");
         const count = (email: string) =>
-          Effect.promise(() => knownContactThreads(db, accountId, email));
+          Effect.promise(() =>
+            knownContactThreads(
+              db,
+              sealed,
+              { accountId, organizationId },
+              email
+            )
+          );
 
         expect({
           maya: yield* count("MAYA@fund.example"),

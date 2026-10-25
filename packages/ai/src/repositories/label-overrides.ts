@@ -1,3 +1,4 @@
+import type { SealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
 import type { Database } from "@avazal/db/client";
 import {
   mailMessage,
@@ -12,6 +13,7 @@ import { Schema } from "effect";
 import type { LabelOverrides } from "../domain/label-questions";
 import { classifiedEvent } from "./label-assignments";
 import { isInbound } from "./provider-labels";
+import { SmartLabelOverrides } from "./sealed-tables";
 
 type Db = typeof Database.Service;
 
@@ -19,29 +21,33 @@ const decodeMode = Schema.decodeUnknownSync(LabelOverrideMode);
 const decodeLabelId = Schema.decodeUnknownSync(SmartLabelId);
 const ALWAYS_PROBABILITY = 1;
 
-export const senderLabelOverrides = (
-  db: Db,
+const isSender = (
+  sealed: SealedTablesAsync,
   accountId: string,
   senderEmail: string
-): Promise<LabelOverrides> =>
-  db
+) => sealed.lookup(SmartLabelOverrides, "senderLookup", accountId, senderEmail);
+
+export const senderLabelOverrides = async (
+  db: Db,
+  sealed: SealedTablesAsync,
+  accountId: string,
+  senderEmail: string
+): Promise<LabelOverrides> => {
+  const sender = await isSender(sealed, accountId, senderEmail);
+  return db
     .select({
       labelId: smartLabelOverride.labelId,
       mode: smartLabelOverride.mode,
     })
     .from(smartLabelOverride)
-    .where(
-      and(
-        eq(smartLabelOverride.accountId, accountId),
-        eq(smartLabelOverride.senderEmail, senderEmail)
-      )
-    )
+    .where(and(eq(smartLabelOverride.accountId, accountId), sender))
     .then(
       (rows) =>
         new Map(
           rows.map((row) => [decodeLabelId(row.labelId), decodeMode(row.mode)])
         )
     );
+};
 
 interface SenderLabel {
   readonly accountId: MailAccountId;
@@ -63,20 +69,29 @@ const senderMessages = (fromSender: SQL, write: SenderLabel) =>
       AND ${isInbound(mailMessage.providerLabels)}
       AND ${fromSender}`;
 
-export const writeSenderLabel = (
+export const writeSenderLabel = async (
   db: Db,
+  sealed: SealedTablesAsync,
   fromSender: SQL,
   write: SenderLabelWrite
-) =>
-  db.transaction(async (tx) => {
+) => {
+  const [cells] = await sealed.seal(SmartLabelOverrides, [
+    {
+      labelId: write.labelId,
+      accountId: write.accountId,
+      organizationId: write.organizationId,
+      senderEmail: write.senderEmail,
+    },
+  ]);
+  if (cells === undefined) {
+    return 0;
+  }
+  return db.transaction(async (tx) => {
     await lockAccount(tx, write.accountId);
     await tx
       .insert(smartLabelOverride)
       .values({
-        labelId: write.labelId,
-        accountId: write.accountId,
-        organizationId: write.organizationId,
-        senderEmail: write.senderEmail,
+        ...cells,
         mode: write.mode,
         createdAt: write.now,
         updatedAt: write.now,
@@ -85,7 +100,7 @@ export const writeSenderLabel = (
         target: [
           smartLabelOverride.labelId,
           smartLabelOverride.accountId,
-          smartLabelOverride.senderEmail,
+          smartLabelOverride.senderLookup,
         ],
         set: { mode: write.mode, updatedAt: write.now },
       });
@@ -118,16 +133,23 @@ export const writeSenderLabel = (
     );
     return changed.length;
   });
+};
 
-export const clearSenderLabel = (db: Db, fromSender: SQL, clear: SenderLabel) =>
-  db.transaction(async (tx) => {
+export const clearSenderLabel = async (
+  db: Db,
+  sealed: SealedTablesAsync,
+  fromSender: SQL,
+  clear: SenderLabel
+) => {
+  const sender = await isSender(sealed, clear.accountId, clear.senderEmail);
+  return db.transaction(async (tx) => {
     await tx
       .delete(smartLabelOverride)
       .where(
         and(
           eq(smartLabelOverride.labelId, clear.labelId),
           eq(smartLabelOverride.accountId, clear.accountId),
-          eq(smartLabelOverride.senderEmail, clear.senderEmail)
+          sender
         )
       );
     const rows = await tx.execute<{ id: string }>(
@@ -135,3 +157,4 @@ export const clearSenderLabel = (db: Db, fromSender: SQL, clear: SenderLabel) =>
     );
     return rows.rows.map((row) => row.id);
   });
+};

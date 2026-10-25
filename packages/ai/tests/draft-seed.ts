@@ -47,7 +47,7 @@ export const seedKnownThread = (
     const { accountId, organizationId } = yield* connectAccount(slug);
     const userId = yield* userOf(accountId);
     yield* (yield* DraftStore).writeSettings(
-      userId,
+      { userId, organizationId },
       {
         draftsEnabled: options.draftsEnabled ?? true,
         instructions: "Sign off as Olive.",

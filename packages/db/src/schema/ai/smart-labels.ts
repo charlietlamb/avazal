@@ -1,7 +1,7 @@
-import { sql } from "drizzle-orm";
-import { pgTable, text, uniqueIndex } from "drizzle-orm/pg-core";
+import { index, pgTable, text } from "drizzle-orm/pg-core";
 import { organization } from "../auth/organizations";
 import { user } from "../auth/users";
+import { sealed } from "../crypto/columns";
 import { instant } from "../mail/columns";
 
 export const smartLabel = pgTable(
@@ -14,16 +14,11 @@ export const smartLabel = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    name: text("name").notNull(),
-    description: text("description").notNull(),
+    name: sealed("name").notNull(),
+    description: sealed("description").notNull(),
     color: text("color").notNull(),
     createdAt: instant("created_at").notNull(),
     updatedAt: instant("updated_at").notNull(),
   },
-  (table) => [
-    uniqueIndex("smart_labels_user_name_idx").on(
-      table.userId,
-      sql`lower(${table.name})`
-    ),
-  ]
+  (table) => [index("smart_labels_user_idx").on(table.userId)]
 );

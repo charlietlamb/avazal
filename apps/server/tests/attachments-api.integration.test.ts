@@ -1,4 +1,5 @@
 import { expect } from "bun:test";
+import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { composeDraft, mailAccount, mailOutbox } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/gmail-fake";
@@ -9,6 +10,7 @@ import {
   ForwardAttachmentsLive,
   type ForwardedMessage,
 } from "@avazal/mail/forward-attachments";
+import { ComposeDrafts } from "@avazal/mail/sealed-drafts";
 import type { Attachment } from "@avazal/schema/attachment";
 import type { Session } from "@avazal/schema/mail";
 import { it } from "@avazal/testing/effect-test";
@@ -71,10 +73,19 @@ const draftAttachments = (id: string) =>
   Effect.flatMap(Database, (db) =>
     Effect.promise(() =>
       db
-        .select({ attachments: composeDraft.attachments })
+        .select({
+          id: composeDraft.id,
+          accountId: composeDraft.accountId,
+          attachments: composeDraft.attachments,
+        })
         .from(composeDraft)
         .where(eq(composeDraft.id, id))
     )
+  ).pipe(
+    Effect.flatMap((rows) =>
+      Effect.flatMap(SealedTables, (sealed) => sealed.open(ComposeDrafts, rows))
+    ),
+    Effect.map((rows) => rows.map(({ attachments }) => ({ attachments })))
   );
 
 const outboxRows = (subject: string) =>

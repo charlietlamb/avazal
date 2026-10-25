@@ -1,7 +1,10 @@
-import type { Database } from "@avazal/db/client";
+import { SealedTables } from "@avazal/crypto/sealed-tables";
+import { Database } from "@avazal/db/client";
 import { account, mailAccount, senderOverride } from "@avazal/db/schema";
 import type { Session } from "@avazal/schema/mail";
-import { and, asc, desc, eq, ne } from "drizzle-orm";
+import { and, asc, eq, ne } from "drizzle-orm";
+import { Effect } from "effect";
+import { SenderOverrides } from "./sealed-tables";
 
 type Db = typeof Database.Service;
 
@@ -28,16 +31,34 @@ export const ownedMailboxes = (db: Db, owner: Session) =>
     .where(and(ownedBy(owner), ne(mailAccount.status, "Disconnected")))
     .orderBy(asc(mailAccount.createdAt));
 
-export const ownedSenderOverrides = (db: Db, owner: Session) =>
+const storedSenderOverrides = (db: Db, owner: Session) =>
   db
     .select({
       accountId: senderOverride.accountId,
       mailboxEmail: mailAccount.email,
       senderEmail: senderOverride.senderEmail,
+      senderLookup: senderOverride.senderLookup,
       action: senderOverride.action,
       updatedAt: senderOverride.updatedAt,
     })
     .from(senderOverride)
     .innerJoin(mailAccount, eq(mailAccount.id, senderOverride.accountId))
-    .where(ownedBy(owner))
-    .orderBy(desc(senderOverride.updatedAt), asc(senderOverride.senderEmail));
+    .where(ownedBy(owner));
+
+export const ownedSenderOverrides = Effect.gen(function* () {
+  const db = yield* Database;
+  const sealed = yield* SealedTables;
+  return (owner: Session) =>
+    Effect.promise(() => storedSenderOverrides(db, owner)).pipe(
+      Effect.flatMap((rows) => sealed.open(SenderOverrides, rows)),
+      Effect.map((rows) =>
+        rows
+          .toSorted(
+            (a, b) =>
+              b.updatedAt.getTime() - a.updatedAt.getTime() ||
+              a.senderEmail.localeCompare(b.senderEmail)
+          )
+          .map(({ senderLookup, ...rule }) => rule)
+      )
+    );
+});

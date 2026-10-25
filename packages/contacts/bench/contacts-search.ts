@@ -1,11 +1,11 @@
-import { Database } from "@avazal/db/client";
-import { contact, contactEmail } from "@avazal/db/schema";
+import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { Effect, Layer } from "effect";
 import {
   ContactSearch,
   ContactSearchLive,
 } from "../src/services/contact-search";
+import { insertContactEmails, insertContacts } from "../tests/sealed-seed";
 import { NOW, seedMailbox } from "../tests/seed";
 
 const CONTACTS = 10_000;
@@ -51,35 +51,31 @@ const QUERY_TEXT = [
 
 export const seedBenchContacts = (slug: string) =>
   Effect.gen(function* () {
-    const db = yield* Database;
     const box = yield* seedMailbox(slug, "olive@acme.test");
     const owner = { organizationId: box.organizationId, userId: box.userId };
     for (let start = 0; start < CONTACTS; start += CHUNK) {
       const chunk = people.slice(start, start + CHUNK);
-      yield* Effect.promise(async () => {
-        await db.insert(contact).values(
-          chunk.map((person) => ({
-            id: person.id,
+      yield* insertContacts(
+        chunk.map((person) => ({
+          id: person.id,
+          ...owner,
+          name: person.name,
+          strength: person.strength,
+          lastEmailedAt: person.lastEmailedAt,
+          createdAt: NOW,
+          updatedAt: NOW,
+        }))
+      );
+      yield* insertContactEmails(
+        chunk.flatMap((person) =>
+          person.addresses.map((address) => ({
             ...owner,
-            name: person.name,
-            strength: person.strength,
-            lastEmailedAt: person.lastEmailedAt,
-            createdAt: NOW,
-            updatedAt: NOW,
+            address,
+            contactId: person.id,
           }))
-        );
-        await db.insert(contactEmail).values(
-          chunk.flatMap((person) =>
-            person.addresses.map((address) => ({
-              ...owner,
-              address,
-              contactId: person.id,
-            }))
-          )
-        );
-      });
+        )
+      );
     }
-    yield* Effect.promise(() => db.execute("analyze contacts, contact_emails"));
     return owner;
   });
 
@@ -97,6 +93,11 @@ export const contactsSearch = Effect.gen(function* () {
   }
   return { budgetMs: BUDGET_MS, timings };
 }).pipe(
-  Effect.provide(ContactSearchLive.pipe(Layer.provideMerge(TestDatabase))),
+  Effect.provide(
+    ContactSearchLive.pipe(
+      Layer.provideMerge(CryptoMemoryKmsLive),
+      Layer.provideMerge(TestDatabase)
+    )
+  ),
   Effect.scoped
 );

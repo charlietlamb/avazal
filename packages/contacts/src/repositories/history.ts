@@ -1,9 +1,11 @@
 import { contactInteraction, mailThread } from "@avazal/db/schema";
 import { Interaction } from "@avazal/schema/contacts";
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { Schema } from "effect";
 import type { ObservedInteraction } from "../domain/derive-contact";
-import type { Db, Owner } from "./interactions";
+import { byAddressChunks, interactionIsWithOneOf } from "./addresses";
+import type { Db, Owner, Sealed } from "./interactions";
+import { ContactInteractions } from "./sealed-tables";
 
 const decodeInteraction = Schema.decodeUnknownSync(
   Schema.typeSchema(Interaction)
@@ -11,34 +13,41 @@ const decodeInteraction = Schema.decodeUnknownSync(
 
 export const historyOf = async (
   db: Db,
+  sealed: Sealed,
   owner: Owner,
   addresses: readonly string[]
 ): Promise<ReadonlyMap<string, readonly ObservedInteraction[]>> => {
-  const rows = await db
-    .select()
-    .from(contactInteraction)
-    .where(
-      and(
-        eq(contactInteraction.organizationId, owner.organizationId),
-        eq(contactInteraction.userId, owner.userId),
-        inArray(contactInteraction.address, [...addresses])
-      )
+  const rows = await byAddressChunks(addresses, async (chunk) =>
+    sealed.open(
+      ContactInteractions,
+      await db
+        .select()
+        .from(contactInteraction)
+        .where(
+          and(
+            eq(contactInteraction.organizationId, owner.organizationId),
+            eq(contactInteraction.userId, owner.userId),
+            await interactionIsWithOneOf(sealed, owner.organizationId, chunk)
+          )
+        )
     )
-    .orderBy(asc(contactInteraction.at));
-  const entries = rows.map((row) => ({
-    interaction: decodeInteraction({
-      _tag: row.kind,
-      at: row.at,
-      address: row.address,
-      sourceId: row.sourceId,
-      ...(row.threadId === null ? {} : { threadId: row.threadId }),
-      ...(row.latencyMinutes === null
-        ? {}
-        : { latencyMinutes: row.latencyMinutes }),
-    }),
-    bulk: row.bulk,
-    displayName: row.displayName,
-  }));
+  );
+  const entries = rows
+    .toSorted((a, b) => a.at.getTime() - b.at.getTime())
+    .map((row) => ({
+      interaction: decodeInteraction({
+        _tag: row.kind,
+        at: row.at,
+        address: row.address,
+        sourceId: row.sourceId,
+        ...(row.threadId === null ? {} : { threadId: row.threadId }),
+        ...(row.latencyMinutes === null
+          ? {}
+          : { latencyMinutes: row.latencyMinutes }),
+      }),
+      bulk: row.bulk,
+      displayName: row.displayName,
+    }));
   return Map.groupBy(entries, (entry) => entry.interaction.address);
 };
 

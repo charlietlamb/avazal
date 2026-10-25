@@ -1,7 +1,9 @@
 import { describe, expect } from "bun:test";
 import { CalendarHarness } from "@avazal/calendar/calendar-harness";
 import { CalendarProvider } from "@avazal/calendar/calendar-provider";
+import { Database } from "@avazal/db/client";
 import { it } from "@avazal/testing/effect-test";
+import { sql } from "drizzle-orm";
 import { Effect, Layer, Option, TestClock } from "effect";
 import {
   NoCalendarTimeZone,
@@ -10,7 +12,6 @@ import {
 } from "../src/preferences";
 import { Availability, AvailabilityLive } from "../src/services/availability";
 import { Holds, HoldsLive } from "../src/services/holds";
-import { CryptoOnLiveClock } from "./crypto-layer";
 import { seedCalendarDraft } from "./hold-seed";
 
 const NOW = Date.parse("2026-04-15T12:00:00Z");
@@ -44,7 +45,6 @@ const CrashAfterInsert = Layer.effect(
 const HoldsHarness = Layer.merge(HoldsLive, AvailabilityLive).pipe(
   Layer.provide(CrashAfterInsert),
   Layer.provideMerge(PreferencesLive.pipe(Layer.provide(NoCalendarTimeZone))),
-  Layer.provideMerge(CryptoOnLiveClock),
   Layer.provideMerge(CalendarHarness)
 );
 
@@ -79,6 +79,34 @@ const states = (userId: string, draftId: string) =>
   );
 
 describe("Holds over the Google fake", () => {
+  test(
+    "a hold's label is sealed at rest and reads back",
+    Effect.gen(function* () {
+      const label = "Thu 16 Apr walruscanary";
+      const { draftId, userId } = yield* seedCalendarDraft("hold-rest", NOW, [
+        {
+          start: new Date("2026-04-16T14:00:00Z"),
+          end: new Date("2026-04-16T14:30:00Z"),
+          label,
+        },
+      ]);
+      const placed = yield* (yield* Holds).hold(userId, draftId, "1d");
+      const db = yield* Database;
+      const stored = yield* Effect.promise(() =>
+        db.execute<{ row: string }>(
+          sql`SELECT t::text AS row FROM calendar_holds t`
+        )
+      );
+      const hex = Buffer.from("walruscanary").toString("hex");
+      expect({
+        labels: placed.map((hold) => hold.label),
+        leaks: stored.rows.filter(
+          ({ row }) => row.includes("walruscanary") || row.includes(hex)
+        ),
+      }).toEqual({ labels: [label], leaks: [] });
+    })
+  );
+
   test(
     "holding a draft's times places one free event per slot titled after the thread",
     Effect.gen(function* () {

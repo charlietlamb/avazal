@@ -1,6 +1,4 @@
-import { sql } from "drizzle-orm";
 import {
-  type AnyPgColumn,
   boolean,
   index,
   integer,
@@ -10,12 +8,8 @@ import {
 } from "drizzle-orm/pg-core";
 import { organization } from "../auth/organizations";
 import { user } from "../auth/users";
+import { sealed } from "../crypto/columns";
 import { instant, organizationId } from "../mail/columns";
-
-export const contactDisplayName = (table: {
-  readonly name: AnyPgColumn;
-  readonly nameOverride: AnyPgColumn;
-}) => sql`coalesce(${table.nameOverride}, ${table.name})`;
 
 export const contact = pgTable(
   "contacts",
@@ -27,10 +21,10 @@ export const contact = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    name: text("name"),
-    company: text("company"),
-    title: text("title"),
-    photoUrl: text("photo_url"),
+    name: sealed("name"),
+    company: sealed("company"),
+    title: sealed("title"),
+    photoUrl: sealed("photo_url"),
     internal: boolean("internal").notNull().default(false),
     firstSeenAt: instant("first_seen_at"),
     lastEmailedAt: instant("last_emailed_at"),
@@ -41,15 +35,11 @@ export const contact = pgTable(
     strength: text("strength").notNull().default("none"),
     pinned: boolean("pinned").notNull().default(false),
     hidden: boolean("hidden").notNull().default(false),
-    nameOverride: text("name_override"),
+    nameOverride: sealed("name_override"),
     createdAt: instant("created_at").notNull(),
     updatedAt: instant("updated_at").notNull(),
   },
   (table) => [
     index("contacts_owner_idx").on(table.organizationId, table.userId),
-    index("contacts_name_trgm_idx").using(
-      "gin",
-      sql`${contactDisplayName(table)} gin_trgm_ops`
-    ),
   ]
 );

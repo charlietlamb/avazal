@@ -1,15 +1,23 @@
-import {
-  contactEmail,
-  googleSyncState,
-  mailAccount,
-  peopleProfile,
-} from "@avazal/db/schema";
+import { googleSyncState, mailAccount, peopleProfile } from "@avazal/db/schema";
 import { SYNCING_STATUSES } from "@avazal/mail/account";
-import { and, eq, inArray, like, notExists, sql } from "drizzle-orm";
+import { parseSearchQuery } from "@avazal/schema/search-query";
+import { and, eq, inArray, like, notExists, or } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { Array as Arr, Schema } from "effect";
 import type { PeopleProfile, PersonChange } from "../domain/people-merge";
-import type { Db, Owner } from "./interactions";
+import { byAddressChunks } from "./addresses";
+import { insertContactEmails } from "./contacts";
+import type { Db, Owner, Sealed } from "./interactions";
+import { emailTag, PeopleProfiles } from "./sealed-tables";
+
+const ANY_TEXT = parseSearchQuery("");
+
+const profileColumns = {
+  accountId: peopleProfile.accountId,
+  resourceName: peopleProfile.resourceName,
+  organizationId: peopleProfile.organizationId,
+  emails: peopleProfile.emails,
+};
 
 export const PEOPLE_SOURCES = ["otherContacts", "connections"] as const;
 export type PeopleSource = (typeof PEOPLE_SOURCES)[number];
@@ -32,6 +40,13 @@ export type PeopleCursor = typeof PeopleCursor.Type;
 const decodeCursor = Schema.decodeUnknownOption(PeopleCursor);
 
 const CHUNK = 1000;
+
+const compareText = (a: string, b: string) => {
+  if (a === b) {
+    return 0;
+  }
+  return a < b ? -1 : 1;
+};
 
 export interface PeopleAccount {
   readonly accountId: string;
@@ -106,17 +121,36 @@ export interface PeopleBatch {
 
 /* Stores one page of People changes; returns every address whose profile
    changed and the address groups each upserted profile links together. */
-export const applyPeople = (
+export const applyPeople = async (
   db: Db,
+  sealed: Sealed,
   account: PeopleAccount,
   source: PeopleSource,
   batch: PeopleBatch,
   now: Date
-) =>
-  db.transaction(async (tx) => {
+) => {
+  const upserted = [
+    ...new Map(
+      batch.changes.flatMap((change) =>
+        change._tag === "Upserted" ? [[change.resourceName, change]] : []
+      )
+    ).values(),
+  ];
+  const rows = await sealed.seal(
+    PeopleProfiles,
+    upserted.map(({ resourceName, profile }) => ({
+      accountId: account.accountId,
+      organizationId: account.organizationId,
+      userId: account.userId,
+      resourceName,
+      ...profile,
+      updatedAt: now,
+    }))
+  );
+  const previous = await db.transaction(async (tx) => {
     const ofAccount = eq(peopleProfile.accountId, account.accountId);
     const names = batch.changes.map((change) => change.resourceName);
-    const previous = await tx
+    const removed = await tx
       .delete(peopleProfile)
       .where(
         and(
@@ -126,38 +160,25 @@ export const applyPeople = (
             : inArray(peopleProfile.resourceName, names)
         )
       )
-      .returning({ emails: peopleProfile.emails });
-    const upserted = [
-      ...new Map(
-        batch.changes.flatMap((change) =>
-          change._tag === "Upserted" ? [[change.resourceName, change]] : []
-        )
-      ).values(),
-    ];
-    for (const chunk of Arr.chunksOf(upserted, CHUNK)) {
-      await tx.insert(peopleProfile).values(
-        chunk.map(({ resourceName, profile }) => ({
-          accountId: account.accountId,
-          organizationId: account.organizationId,
-          userId: account.userId,
-          resourceName,
-          ...profile,
-          emails: [...profile.emails],
-          updatedAt: now,
-        }))
-      );
+      .returning(profileColumns);
+    for (const chunk of Arr.chunksOf(rows, CHUNK)) {
+      await tx.insert(peopleProfile).values(chunk);
     }
-    const linked = upserted.map(({ profile }) => profile.emails);
-    return {
-      addresses: [
-        ...new Set([
-          ...previous.flatMap((row) => row.emails),
-          ...linked.flat(),
-        ]),
-      ],
-      linked,
-    };
+    return removed;
   });
+  const linked = upserted.map(({ profile }) => profile.emails);
+  return {
+    addresses: [
+      ...new Set([
+        ...(await sealed.open(PeopleProfiles, previous)).flatMap(
+          (row) => row.emails
+        ),
+        ...linked.flat(),
+      ]),
+    ],
+    linked,
+  };
+};
 
 /* Saved only after the page's contacts are re-enriched, so a failed
    enrichment replays the page on the next sync. */
@@ -184,44 +205,77 @@ export const saveCursor = async (
 };
 
 /* Forgets every People profile and cursor of the account. */
-export const dropPeople = (db: Db, accountId: string) =>
-  db.transaction(async (tx) => {
-    const removed = await tx
+export const dropPeople = async (db: Db, sealed: Sealed, accountId: string) => {
+  const removed = await db.transaction(async (tx) => {
+    const rows = await tx
       .delete(peopleProfile)
       .where(eq(peopleProfile.accountId, accountId))
-      .returning({ emails: peopleProfile.emails });
+      .returning(profileColumns);
     await tx.delete(googleSyncState).where(peopleSyncRows(accountId));
-    return [...new Set(removed.flatMap((row) => row.emails))];
+    return rows;
   });
+  return [
+    ...new Set(
+      (await sealed.open(PeopleProfiles, removed)).flatMap((row) => row.emails)
+    ),
+  ];
+};
+
+const profilesWith = async (
+  db: Db,
+  sealed: Sealed,
+  owner: Pick<Owner, "organizationId" | "userId">,
+  addresses: readonly string[]
+) => {
+  const matches = await Promise.all(
+    addresses.map((address) =>
+      sealed.match(PeopleProfiles, owner.organizationId, ANY_TEXT, [
+        emailTag(address),
+      ])
+    )
+  );
+  return sealed.open(
+    PeopleProfiles,
+    await db
+      .select({
+        ...profileColumns,
+        name: peopleProfile.name,
+        photoUrl: peopleProfile.photoUrl,
+        company: peopleProfile.company,
+        title: peopleProfile.title,
+      })
+      .from(peopleProfile)
+      .where(
+        and(
+          eq(peopleProfile.organizationId, owner.organizationId),
+          eq(peopleProfile.userId, owner.userId),
+          or(...matches)
+        )
+      )
+  );
+};
 
 export const profilesFor = async (
   db: Db,
+  sealed: Sealed,
   owner: Pick<Owner, "organizationId" | "userId">,
   addresses: readonly string[]
 ): Promise<ReadonlyMap<string, readonly PeopleProfile[]>> => {
   if (addresses.length === 0) {
     return new Map();
   }
-  const rows = await db
-    .select({
-      emails: peopleProfile.emails,
-      name: peopleProfile.name,
-      photoUrl: peopleProfile.photoUrl,
-      company: peopleProfile.company,
-      title: peopleProfile.title,
-    })
-    .from(peopleProfile)
-    .where(
-      and(
-        eq(peopleProfile.organizationId, owner.organizationId),
-        eq(peopleProfile.userId, owner.userId),
-        sql`${peopleProfile.emails} && ${sql.param([...addresses])}::text[]`
-      )
-    )
-    .orderBy(peopleProfile.resourceName);
+  const rows = [
+    ...new Map(
+      (
+        await byAddressChunks(addresses, (chunk) =>
+          profilesWith(db, sealed, owner, chunk)
+        )
+      ).map((row) => [`${row.accountId}/${row.resourceName}`, row])
+    ).values(),
+  ].toSorted((a, b) => compareText(a.resourceName, b.resourceName));
   const wanted = new Set(addresses);
   const byAddress = new Map<string, PeopleProfile[]>();
-  for (const row of rows) {
+  for (const { accountId, resourceName, organizationId, ...row } of rows) {
     for (const email of row.emails) {
       if (wanted.has(email)) {
         byAddress.set(email, [...(byAddress.get(email) ?? []), row]);
@@ -235,6 +289,7 @@ export const profilesFor = async (
    address in it. Never creates a contact. */
 export const attachAddresses = async (
   db: Db,
+  sealed: Sealed,
   owner: Pick<Owner, "organizationId" | "userId">,
   known: ReadonlyMap<string, string>,
   groups: readonly (readonly string[])[]
@@ -250,17 +305,6 @@ export const attachAddresses = async (
   const unique = [
     ...new Map(attached.map((row) => [row.address, row])).values(),
   ];
-  if (unique.length > 0) {
-    await db
-      .insert(contactEmail)
-      .values(
-        unique.map((row) => ({
-          ...row,
-          organizationId: owner.organizationId,
-          userId: owner.userId,
-        }))
-      )
-      .onConflictDoNothing();
-  }
+  await insertContactEmails(db, sealed, owner, unique);
   return unique.map((row) => row.contactId);
 };

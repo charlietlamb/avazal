@@ -1,4 +1,5 @@
 import { index, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
+import { sealed, searchTerms } from "../crypto/columns";
 import { mailAccount } from "../mail/accounts";
 import { instant, organizationId, sameTenant } from "../mail/columns";
 
@@ -9,11 +10,12 @@ export const peopleProfile = pgTable(
     resourceName: text("resource_name").notNull(),
     organizationId: organizationId(),
     userId: text("user_id").notNull(),
-    emails: text("emails").array().notNull(),
-    name: text("name"),
-    photoUrl: text("photo_url"),
-    company: text("company"),
-    title: text("title"),
+    emails: sealed("emails").notNull(),
+    name: sealed("name"),
+    photoUrl: sealed("photo_url"),
+    company: sealed("company"),
+    title: sealed("title"),
+    searchTerms: searchTerms(),
     updatedAt: instant("updated_at").notNull(),
   },
   (table) => [
@@ -23,6 +25,6 @@ export const peopleProfile = pgTable(
       [table.accountId, table.organizationId],
       [mailAccount.id, mailAccount.organizationId]
     ),
-    index("people_profiles_emails_idx").using("gin", table.emails),
+    index("people_profiles_search_terms_idx").using("gin", table.searchTerms),
   ]
 );

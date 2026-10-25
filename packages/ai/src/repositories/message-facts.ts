@@ -1,4 +1,6 @@
+import { ContactEmails } from "@avazal/contacts/sealed-tables";
 import type { SealedTablesShape } from "@avazal/crypto/sealed-tables";
+import type { SealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
 import type { Database } from "@avazal/db/client";
 import {
   contact,
@@ -148,13 +150,20 @@ export const storedFacts = (
 
 export const knownContactThreads = async (
   db: Db,
-  accountId: string,
+  sealed: SealedTablesAsync,
+  account: { readonly accountId: string; readonly organizationId: string },
   email: string
 ) => {
   const wanted = email.trim().toLowerCase();
   if (wanted === "") {
     return 0;
   }
+  const isAddress = await sealed.lookup(
+    ContactEmails,
+    "addressLookup",
+    account.organizationId,
+    wanted
+  );
   const [row] = await db
     .select({ threads: contact.threadCount })
     .from(contactEmail)
@@ -168,8 +177,8 @@ export const knownContactThreads = async (
     )
     .where(
       and(
-        eq(mailAccount.id, accountId),
-        eq(contactEmail.address, wanted),
+        eq(mailAccount.id, account.accountId),
+        isAddress,
         eq(contact.hidden, false)
       )
     );

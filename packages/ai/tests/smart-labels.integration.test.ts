@@ -1,4 +1,6 @@
 import { expect } from "bun:test";
+import { SealedTables } from "@avazal/crypto/sealed-tables";
+import { sealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
 import { Database } from "@avazal/db/client";
 import { smartLabelOverride } from "@avazal/db/schema";
 import type { Session } from "@avazal/schema/mail";
@@ -12,6 +14,7 @@ import { eq } from "drizzle-orm";
 import { Effect } from "effect";
 import { DraftStore } from "../src/repositories/draft-store";
 import { createLabel } from "../src/repositories/label-rows";
+import { SmartLabelOverrides } from "../src/repositories/sealed-tables";
 import { Inbox } from "../src/services/inbox";
 import { SmartLabels } from "../src/services/smart-labels";
 import { drainAiJobs } from "./ai-jobs";
@@ -363,13 +366,20 @@ it.live(LabelHarness, 60_000)("SmartLabels", (it) => {
           .pipe(Effect.flip);
         const overrides = yield* Effect.promise(() =>
           db
-            .select({
-              senderEmail: smartLabelOverride.senderEmail,
-              mode: smartLabelOverride.mode,
-            })
+            .select()
             .from(smartLabelOverride)
             .where(eq(smartLabelOverride.labelId, investors))
-            .orderBy(smartLabelOverride.senderEmail)
+        ).pipe(
+          Effect.flatMap((rows) =>
+            Effect.flatMap(SealedTables, (sealed) =>
+              sealed.open(SmartLabelOverrides, rows)
+            )
+          ),
+          Effect.map((rows) =>
+            rows
+              .map(({ senderEmail, mode }) => ({ senderEmail, mode }))
+              .toSorted((a, b) => a.senderEmail.localeCompare(b.senderEmail))
+          )
         );
 
         expect(fundBefore).toEqual([{ labelId: investors, probability: 0.95 }]);
@@ -652,11 +662,13 @@ it.live(LabelHarness, 60_000)("SmartLabels", (it) => {
     () =>
       Effect.gen(function* () {
         const db = yield* Database;
+        const sealed = yield* sealedTablesAsync;
         const session = owner(yield* seedAccount("racing"));
         const create = (name: string, index: number) =>
           Effect.promise(() =>
             createLabel(
               db,
+              sealed,
               session,
               {
                 ...hiring,
@@ -711,7 +723,7 @@ it.live(LabelHarness, 60_000)("SmartLabels", (it) => {
       yield* classify(seeded.accountId, message);
       const afterFull = yield* drainAiJobs;
       yield* (yield* DraftStore).writeSettings(
-        seeded.userId,
+        owner(seeded),
         { draftsEnabled: true, instructions: "" },
         new Date(0)
       );

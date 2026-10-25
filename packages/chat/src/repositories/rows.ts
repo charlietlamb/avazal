@@ -6,12 +6,7 @@ import type {
   chatMessage,
   chatWorkspace,
 } from "@avazal/db/schema";
-import {
-  Conversation,
-  Member,
-  MemberStatus,
-  Workspace,
-} from "@avazal/schema/chat";
+import { Conversation, Member, Workspace } from "@avazal/schema/chat";
 import { ChatProviderId } from "@avazal/schema/chat-ids";
 import { ChatFile, MessageFields } from "@avazal/schema/chat-message";
 import { Schema } from "effect";
@@ -26,7 +21,7 @@ import type {
 
 export type ConversationRow = typeof chatConversation.$inferSelect;
 type MemberRow = typeof chatMember.$inferSelect;
-export type MessageRow = typeof chatMessage.$inferSelect;
+export type MessageRow = Omit<typeof chatMessage.$inferSelect, "searchTerms">;
 type FileRow = typeof chatFile.$inferSelect;
 export type WorkspaceRow = typeof chatWorkspace.$inferSelect;
 
@@ -45,7 +40,6 @@ const validateConversation = Schema.validateSync(Conversation);
 const validateMember = Schema.validateSync(Member);
 const validateFields = Schema.validateSync(MessageFields);
 const validateFile = Schema.validateSync(ChatFile);
-const decodeStatus = Schema.decodeSync(MemberStatus);
 
 export const capabilitiesOf = (row: { readonly provider: string }) =>
   CAPABILITIES[decodeProvider(row.provider)];
@@ -96,7 +90,7 @@ export const memberFromRow = (row: OpenedMember): Member =>
     pronouns: row.pronouns,
     fields: row.fields,
     timeZone: row.timeZone,
-    status: row.status === null ? null : decodeStatus(row.status),
+    status: row.status,
     deleted: row.isDeleted,
     guest: row.isGuest,
     admin: row.isAdmin,

@@ -15,5 +15,17 @@
     "mail_events": "Truncated: payloads are rewritten as ids only.",
     "mail_delivery_failures": "Truncated: recipient and diagnostic become sealed bytea, keyed by recipient_lookup.",
     "mail_recipient_suppressions": "Truncated: address and reason become sealed bytea, keyed by address_lookup."
+  },
+  "0044_phase5_sealed": {
+    "ai_settings": "Truncated: instructions become sealed bytea under the organization key, and the row gains organization_id. Draft settings and the labels-seeded mark are reset.",
+    "smart_labels": "Truncated (cascade to smart_label_assignments): name and description become sealed bytea; labels are reseeded.",
+    "sender_overrides": "Truncated: sender_email becomes sealed bytea, keyed by sender_lookup.",
+    "smart_label_overrides": "Truncated: sender_email becomes sealed bytea, keyed by sender_lookup.",
+    "mail_drafts": "Truncated (cascade to calendar_holds): status, edited_body, attachments, proposed_slots and acceptance become sealed bytea.",
+    "mail_compose_drafts": "Truncated: addresses, subject, body, from_address and attachments become sealed bytea.",
+    "contacts": "Truncated with contact_emails, contact_interactions and people_profiles: every personal field becomes sealed bytea and contacts are rebuilt by the projection; pins, hides and renames are lost.",
+    "calendar_calendars": "Truncated (cascade to calendar_events): summary, title, attendees, organizer and meeting_link become sealed bytea.",
+    "google_sync_states": "People and calendar sync rows are deleted so both resync into the sealed tables.",
+    "chat_members.status": "Status text and emoji become sealed bytea; existing statuses are cleared and return with the next member sync."
   }
 }

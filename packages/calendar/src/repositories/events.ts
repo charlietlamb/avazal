@@ -1,3 +1,5 @@
+import { CalendarEventsTable } from "@avazal/contacts/sealed-calendar";
+import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import {
   calendarCalendar,
@@ -76,7 +78,14 @@ const timeColumns = ({ time }: CalendarEvent) =>
         endDate: time.endDate,
       };
 
-type EventRow = typeof calendarEvent.$inferSelect;
+interface EventRow
+  extends Omit<
+    typeof calendarEvent.$inferSelect,
+    "attendees" | "meetingLink" | "organizer" | "title"
+  > {
+  readonly meetingLink: string | null;
+  readonly title: string;
+}
 
 const toView = (row: EventRow): CalendarEventView => ({
   id: row.id,
@@ -126,6 +135,7 @@ export const CalendarEventsLive = Layer.effect(
   CalendarEvents,
   Effect.gen(function* () {
     const db = yield* Database;
+    const sealed = yield* SealedTables;
 
     return CalendarEvents.of({
       apply: (calendar, batch, now) =>
@@ -137,6 +147,29 @@ export const CalendarEventsLive = Layer.effect(
             change._tag === "Removed" ? [change.googleId] : []
           );
           const ids = yield* Effect.forEach(upserts, () => makeId("cevt"));
+          const rows = yield* sealed.seal(
+            CalendarEventsTable,
+            upserts.map((event, index) => ({
+              id: ids[index] as string,
+              organizationId: calendar.organizationId,
+              accountId: calendar.accountId,
+              calendarId: calendar.id,
+              googleId: event.googleId,
+              etag: event.etag,
+              ...timeColumns(event),
+              kind: event.kind,
+              availability: event.availability,
+              status: event.status,
+              title: event.title,
+              attendees: event.attendees,
+              organizer: event.organizer,
+              private: event.private,
+              holdId: event.holdId,
+              recurringEventId: event.recurringEventId,
+              meetingLink: event.meetingLink,
+              updated: event.updated,
+            }))
+          );
           yield* Effect.promise(() =>
             db.transaction(async (tx) => {
               const scoped = eq(calendarEvent.calendarId, calendar.id);
@@ -148,31 +181,10 @@ export const CalendarEventsLive = Layer.effect(
                   .delete(calendarEvent)
                   .where(and(scoped, inArray(calendarEvent.googleId, removed)));
               }
-              if (upserts.length > 0) {
+              if (rows.length > 0) {
                 await tx
                   .insert(calendarEvent)
-                  .values(
-                    upserts.map((event, index) => ({
-                      id: ids[index] as string,
-                      organizationId: calendar.organizationId,
-                      accountId: calendar.accountId,
-                      calendarId: calendar.id,
-                      googleId: event.googleId,
-                      etag: event.etag,
-                      ...timeColumns(event),
-                      kind: event.kind,
-                      availability: event.availability,
-                      status: event.status,
-                      title: event.title,
-                      attendees: event.attendees,
-                      organizer: event.organizer,
-                      private: event.private,
-                      holdId: event.holdId,
-                      recurringEventId: event.recurringEventId,
-                      meetingLink: event.meetingLink,
-                      updated: event.updated,
-                    }))
-                  )
+                  .values(rows)
                   .onConflictDoUpdate({
                     target: [calendarEvent.calendarId, calendarEvent.googleId],
                     set: Object.fromEntries(
@@ -241,7 +253,13 @@ export const CalendarEventsLive = Layer.effect(
               )
             )
         ).pipe(
-          Effect.map((rows) => rows.map(({ event }) => toView(event))),
+          Effect.flatMap((rows) =>
+            sealed.open(
+              CalendarEventsTable,
+              rows.map(({ event }) => event)
+            )
+          ),
+          Effect.map((rows) => rows.map(toView)),
           Effect.withSpan("CalendarEvents.between")
         ),
       count: (calendarId) =>

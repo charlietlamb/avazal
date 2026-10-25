@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import {
   contact,
@@ -10,8 +11,10 @@ import { GmailFake } from "@avazal/gmail-fake";
 import { hasCapability } from "@avazal/schema/deliverability";
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";
+import { ContactEmails, Contacts } from "../src/repositories/sealed-tables";
 import { PeopleSync } from "../src/services/people-sync";
 import { connectPeople, runPeople as run } from "./people-harness";
+import { updateContact } from "./sealed-seed";
 import type { Mailbox } from "./seed";
 
 const history = (box: Mailbox) => [
@@ -46,8 +49,11 @@ const contactsOf = (box: Mailbox) =>
     Effect.promise(() =>
       db
         .select({
+          organizationId: contactEmail.organizationId,
+          userId: contactEmail.userId,
+          addressLookup: contactEmail.addressLookup,
           address: contactEmail.address,
-          contactId: contact.id,
+          id: contact.id,
           name: contact.name,
           nameOverride: contact.nameOverride,
           company: contact.company,
@@ -57,7 +63,27 @@ const contactsOf = (box: Mailbox) =>
         .from(contactEmail)
         .innerJoin(contact, eq(contact.id, contactEmail.contactId))
         .where(eq(contact.userId, box.userId))
-        .orderBy(contactEmail.address)
+    )
+  ).pipe(
+    Effect.flatMap((rows) =>
+      Effect.flatMap(SealedTables, (sealed) =>
+        Effect.flatMap(sealed.open(ContactEmails, rows), (emails) =>
+          sealed.open(Contacts, emails)
+        )
+      )
+    ),
+    Effect.map((rows) =>
+      rows
+        .map((row) => ({
+          address: row.address,
+          contactId: row.id,
+          name: row.name,
+          nameOverride: row.nameOverride,
+          company: row.company,
+          title: row.title,
+          photoUrl: row.photoUrl,
+        }))
+        .toSorted((a, b) => a.address.localeCompare(b.address))
     )
   );
 
@@ -115,12 +141,9 @@ describe("People enrichment", () => {
         const [grace] = (yield* contactsOf(box)).filter(
           (row) => row.address === "grace@navy.example"
         );
-        yield* Effect.promise(() =>
-          db
-            .update(contact)
-            .set({ nameOverride: "Amazing Grace" })
-            .where(eq(contact.id, grace?.contactId ?? ""))
-        );
+        yield* updateContact(grace?.contactId ?? "", box.organizationId, {
+          nameOverride: "Amazing Grace",
+        });
 
         yield* people.sync(box.accountId);
         const synced = yield* contactsOf(box);

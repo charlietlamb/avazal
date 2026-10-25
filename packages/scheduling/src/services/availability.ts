@@ -17,7 +17,7 @@ import { rankSlots } from "../domain/rank-slots";
 import { Preferences } from "../preferences";
 import {
   calendarAccount,
-  readCalendarBusy,
+  calendarBusy,
   readGmailAccounts,
 } from "../repositories/calendar-busy";
 
@@ -51,6 +51,7 @@ export const AvailabilityLive = Layer.effect(
     const db = yield* Database;
     const preferences = yield* Preferences;
     const calendar = yield* CalendarProvider;
+    const busyFor = yield* calendarBusy;
 
     const coworkerBusy = (
       accountId: Option.Option<string>,
@@ -80,9 +81,7 @@ export const AvailabilityLive = Layer.effect(
             [
               preferences.get(userId, Option.none()),
               Effect.promise(() => readGmailAccounts(db, userId)),
-              Effect.promise(() =>
-                readCalendarBusy(db, userId, request.window)
-              ),
+              busyFor(userId, request.window),
               Clock.currentTimeMillis,
             ],
             { concurrency: "unbounded" }

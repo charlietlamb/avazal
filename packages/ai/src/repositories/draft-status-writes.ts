@@ -1,15 +1,12 @@
+import type { SealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
 import type { Database } from "@avazal/db/client";
 import { mailDraft } from "@avazal/db/schema";
 import { lockAccount } from "@avazal/mail/event-log";
+import { MailDrafts } from "@avazal/mail/sealed-drafts";
 import type { Attachment } from "@avazal/schema/attachment";
-import type {
-  DraftId,
-  DraftStatus,
-  DraftStatusTag,
-} from "@avazal/schema/mail-ai";
+import type { DraftStatus, DraftStatusTag } from "@avazal/schema/mail-ai";
 import { and, eq, inArray } from "drizzle-orm";
 import { appendDraftEvent, type DraftRef } from "./draft-events";
-import { encodeAttachments, encodeStatus } from "./draft-rows";
 
 type Db = typeof Database.Service;
 
@@ -22,18 +19,33 @@ export interface StatusWrite {
   readonly status: DraftStatus;
 }
 
-export const writeStatus = (db: Db, write: StatusWrite) =>
+export const writeStatus = (
+  db: Db,
+  sealed: SealedTablesAsync,
+  write: StatusWrite
+) =>
   db.transaction(async (tx) => {
     await lockAccount(tx, write.draft.accountId);
-    const updated = await tx
-      .update(mailDraft)
-      .set({
-        status: encodeStatus(write.status),
-        statusTag: write.status._tag,
-        updatedAt: write.now,
+    const [cells] = await sealed.seal(MailDrafts, [
+      {
+        id: write.draft.id,
+        accountId: write.draft.accountId,
+        status: write.status,
         ...(write.editedBody === undefined
           ? {}
           : { editedBody: write.editedBody }),
+      },
+    ]);
+    if (cells === undefined) {
+      return false;
+    }
+    const updated = await tx
+      .update(mailDraft)
+      .set({
+        status: cells.status,
+        statusTag: write.status._tag,
+        updatedAt: write.now,
+        ...("editedBody" in cells ? { editedBody: cells.editedBody } : {}),
         ...(write.messageId === undefined
           ? {}
           : { messageId: write.messageId }),
@@ -57,27 +69,40 @@ export interface DraftEdit {
   readonly body: string;
 }
 
-export const saveDraftEdit = (
+export const saveDraftEdit = async (
   db: Db,
-  id: DraftId,
+  sealed: SealedTablesAsync,
+  draft: Pick<DraftRef, "accountId" | "id">,
   edit: DraftEdit,
   now: Date
-) =>
-  db
-    .update(mailDraft)
-    .set({
+) => {
+  const [cells] = await sealed.seal(MailDrafts, [
+    {
+      id: draft.id,
+      accountId: draft.accountId,
       editedBody: edit.body,
       ...(edit.attachments === undefined
         ? {}
-        : { attachments: encodeAttachments(edit.attachments) }),
+        : { attachments: edit.attachments }),
+    },
+  ]);
+  if (cells === undefined) {
+    return false;
+  }
+  const rows = await db
+    .update(mailDraft)
+    .set({
+      editedBody: cells.editedBody,
+      ...("attachments" in cells ? { attachments: cells.attachments } : {}),
       regenerationFailedAt: null,
       updatedAt: now,
     })
     .where(
       and(
-        eq(mailDraft.id, id),
+        eq(mailDraft.id, draft.id),
         inArray(mailDraft.statusTag, ["Ready", "Stale"])
       )
     )
-    .returning({ id: mailDraft.id })
-    .then((rows) => rows.length > 0);
+    .returning({ id: mailDraft.id });
+  return rows.length > 0;
+};

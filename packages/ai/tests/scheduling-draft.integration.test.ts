@@ -1,12 +1,10 @@
 import { expect } from "bun:test";
+import { insertCalendars, insertEvents } from "@avazal/contacts/sealed-seed";
+import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
-import {
-  calendarCalendar,
-  calendarEvent,
-  mailAccount,
-  mailDraft,
-} from "@avazal/db/schema";
+import { mailAccount, mailDraft } from "@avazal/db/schema";
 import { ReadyMessagesNoop } from "@avazal/mail/ready-messages";
+import { MailDrafts } from "@avazal/mail/sealed-drafts";
 import { Holds } from "@avazal/scheduling/holds";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
@@ -25,28 +23,30 @@ import { model, pipelineHarness } from "./pipeline-harness";
 import { grantCalendar, meetingRequest } from "./scheduling-seed";
 
 const book = (seeded: SeededThread, start: Date, end: Date) =>
-  Effect.flatMap(Database, (db) =>
-    Effect.promise(async () => {
-      const calendarId = `cal_${seeded.accountId}`;
-      const [account] = await db
+  Effect.gen(function* () {
+    const db = yield* Database;
+    const calendarId = `cal_${seeded.accountId}`;
+    const [account] = yield* Effect.promise(() =>
+      db
         .select({ organizationId: mailAccount.organizationId })
         .from(mailAccount)
-        .where(eq(mailAccount.id, seeded.accountId));
-      const organizationId = account?.organizationId ?? "";
-      await db
-        .insert(calendarCalendar)
-        .values({
-          id: calendarId,
-          organizationId,
-          accountId: seeded.accountId,
-          googleId: "primary",
-          summary: "Primary",
-          primary: true,
-          timeZone: "UTC",
-          updatedAt: new Date(),
-        })
-        .onConflictDoNothing();
-      await db.insert(calendarEvent).values({
+        .where(eq(mailAccount.id, seeded.accountId))
+    );
+    const organizationId = account?.organizationId ?? "";
+    yield* insertCalendars([
+      {
+        id: calendarId,
+        organizationId,
+        accountId: seeded.accountId,
+        googleId: "primary",
+        summary: "Primary",
+        primary: true,
+        timeZone: "UTC",
+        updatedAt: new Date(),
+      },
+    ]);
+    yield* insertEvents([
+      {
         id: `evt_${seeded.accountId}`,
         organizationId,
         accountId: seeded.accountId,
@@ -60,9 +60,9 @@ const book = (seeded: SeededThread, start: Date, end: Date) =>
         status: "confirmed",
         title: "Booked",
         attendees: [],
-      });
-    })
-  );
+      },
+    ]);
+  });
 
 const askToMeet = (seeded: SeededThread, id: string) =>
   Effect.gen(function* () {
@@ -76,14 +76,27 @@ const askToMeet = (seeded: SeededThread, id: string) =>
   });
 
 const markSent = (seeded: SeededThread) =>
-  Effect.flatMap(Database, (db) =>
-    Effect.promise(() =>
+  Effect.gen(function* () {
+    const db = yield* Database;
+    const [draft] = yield* Effect.promise(() =>
+      db
+        .select({ id: mailDraft.id, accountId: mailDraft.accountId })
+        .from(mailDraft)
+        .where(eq(mailDraft.threadId, seeded.threadId))
+    );
+    if (draft === undefined) {
+      return;
+    }
+    const [cells] = yield* (yield* SealedTables).seal(MailDrafts, [
+      { ...draft, status: { _tag: "Sent" as const, edited: false } },
+    ]);
+    yield* Effect.promise(() =>
       db
         .update(mailDraft)
-        .set({ status: { _tag: "Sent", edited: false }, statusTag: "Sent" })
-        .where(eq(mailDraft.threadId, seeded.threadId))
-    )
-  );
+        .set({ status: cells?.status, statusTag: "Sent" })
+        .where(eq(mailDraft.id, draft.id))
+    );
+  });
 
 const answerTimes = (
   seeded: SeededThread,

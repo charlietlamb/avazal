@@ -1,4 +1,5 @@
 import { SealedTables } from "@avazal/crypto/sealed-tables";
+import { sealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
 import { Database } from "@avazal/db/client";
 import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
 import { type MailMessageId, toMailMessageId } from "@avazal/mail/events";
@@ -7,7 +8,6 @@ import { RESCUE_WINDOW_DAYS, rescueCandidate } from "@avazal/mail/spam-rescue";
 import type { Session } from "@avazal/schema/mail";
 import {
   DraftId,
-  DraftStatus,
   SenderOverride,
   type SmartLabelId,
   StoredTab,
@@ -125,15 +125,14 @@ export class AiStore extends Context.Tag("@avazal/ai/AiStore")<
 
 const decodeOverride = Schema.decodeUnknownSync(SenderOverride);
 const decodeTab = Schema.decodeUnknownSync(StoredTab);
-const decodeDraftStatus = Schema.decodeUnknownSync(DraftStatus);
 const decodeDraftId = Schema.decodeUnknownSync(DraftId);
 
 const draftOf = (row: ThreadFactsRow) =>
-  row.draft_id === null
+  row.draft_id === null || row.draft_status === null
     ? undefined
     : draftSummary(
         decodeDraftId(row.draft_id),
-        decodeDraftStatus(row.draft_status),
+        row.draft_status,
         row.draft_edited_body
       );
 
@@ -163,6 +162,7 @@ export const AiStoreLive = Layer.effect(
   Effect.gen(function* () {
     const db = yield* Database;
     const sealed = yield* SealedTables;
+    const sealedAsync = yield* sealedTablesAsync;
     const query = <A>(name: string, run: () => Promise<A>) =>
       Effect.promise(run).pipe(Effect.withSpan(`AiStore.${name}`));
 
@@ -176,7 +176,8 @@ export const AiStoreLive = Layer.effect(
           const contactThreads = yield* Effect.promise(() =>
             knownContactThreads(
               db,
-              accountId,
+              sealedAsync,
+              { accountId, organizationId: stored.organizationId },
               parseAddress(stored.message.fromAddress).email
             )
           );
@@ -198,7 +199,7 @@ export const AiStoreLive = Layer.effect(
         ),
       override: (accountId, senderEmail) =>
         query("override", () =>
-          overrideAction(db, accountId, senderEmail)
+          overrideAction(db, sealedAsync, accountId, senderEmail)
         ).pipe(
           Effect.map((action) =>
             action === undefined ? null : decodeOverride(action)
@@ -210,9 +211,9 @@ export const AiStoreLive = Layer.effect(
           accountOrganization(db, owner, accountId)
         ).pipe(Effect.annotateLogs({ accountId })),
       writeOverride: (write) =>
-        query("writeOverride", () => writeOverride(db, write)).pipe(
-          Effect.annotateLogs({ accountId: write.accountId })
-        ),
+        query("writeOverride", () =>
+          writeOverride(db, sealedAsync, write)
+        ).pipe(Effect.annotateLogs({ accountId: write.accountId })),
       latestInboundFromSender: (accountId, senderEmail) =>
         sealed.lookup(MailMessages, "fromLookup", accountId, senderEmail).pipe(
           Effect.flatMap((fromSender) =>

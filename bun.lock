@@ -57,6 +57,7 @@
         "@avazal/google-sync": "workspace:*",
         "@avazal/ids": "workspace:*",
         "@avazal/jobs": "workspace:*",
+        "@avazal/keys": "workspace:*",
         "@avazal/mail": "workspace:*",
         "@avazal/scheduling": "workspace:*",
         "@avazal/schema": "workspace:*",
@@ -104,6 +105,9 @@
         "react-dom": "catalog:",
       },
       "devDependencies": {
+        "@avazal/crypto": "workspace:*",
+        "@avazal/db": "workspace:*",
+        "@avazal/mail": "workspace:*",
         "@avazal/testing": "workspace:*",
         "@playwright/test": "catalog:",
         "@tailwindcss/vite": "catalog:",
@@ -115,6 +119,7 @@
         "@types/react": "catalog:",
         "@types/react-dom": "catalog:",
         "@vitejs/plugin-react": "catalog:",
+        "drizzle-orm": "catalog:",
         "happy-dom": "catalog:",
         "jsdom": "catalog:",
         "pg": "catalog:",
@@ -132,6 +137,7 @@
       "dependencies": {
         "@avazal/auth": "workspace:*",
         "@avazal/billing": "workspace:*",
+        "@avazal/contacts": "workspace:*",
         "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
         "@avazal/google-sync": "workspace:*",
@@ -149,7 +155,6 @@
       },
       "devDependencies": {
         "@avazal/calendar": "workspace:*",
-        "@avazal/contacts": "workspace:*",
         "@avazal/gmail": "workspace:*",
         "@avazal/gmail-fake": "workspace:*",
         "@avazal/testing": "workspace:*",
@@ -198,6 +203,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@avazal/contacts": "workspace:*",
+        "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
         "@avazal/google-sync": "workspace:*",
         "@avazal/ids": "workspace:*",
@@ -361,6 +367,7 @@
       },
       "devDependencies": {
         "@avazal/auth": "workspace:*",
+        "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
         "@avazal/email": "workspace:*",
         "@avazal/gmail-fake": "workspace:*",
@@ -418,6 +425,26 @@
       },
       "devDependencies": {
         "@avazal/testing": "workspace:*",
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "packages/keys": {
+      "name": "@avazal/keys",
+      "version": "0.0.0",
+      "dependencies": {
+        "@avazal/auth": "workspace:*",
+        "@avazal/chat": "workspace:*",
+        "@avazal/crypto": "workspace:*",
+        "@avazal/db": "workspace:*",
+        "@avazal/deliverability": "workspace:*",
+        "@avazal/jobs": "workspace:*",
+        "@avazal/mail": "workspace:*",
+        "drizzle-orm": "catalog:",
+        "effect": "catalog:",
+      },
+      "devDependencies": {
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
         "typescript": "catalog:",
@@ -710,6 +737,8 @@
     "@avazal/ids": ["@avazal/ids@workspace:packages/ids"],
 
     "@avazal/jobs": ["@avazal/jobs@workspace:packages/jobs"],
+
+    "@avazal/keys": ["@avazal/keys@workspace:packages/keys"],
 
     "@avazal/mail": ["@avazal/mail@workspace:packages/mail"],
 

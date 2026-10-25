@@ -1,0 +1,103 @@
+import { CryptoLive } from "@avazal/crypto/layers";
+import { SealedTables } from "@avazal/crypto/sealed-tables";
+import { Database, DatabaseLive } from "@avazal/db/client";
+import { DatabaseConfigLive } from "@avazal/db/config";
+import {
+  composeDraft,
+  mailDraft,
+  mailMessage,
+  mailOutbox,
+  mailThread,
+} from "@avazal/db/schema";
+import { ComposeDrafts, MailDrafts } from "@avazal/mail/sealed-drafts";
+import {
+  MailMessages,
+  MailOutbox,
+  MailThreads,
+} from "@avazal/mail/sealed-tables";
+import { asc, eq } from "drizzle-orm";
+import { Effect, Layer } from "effect";
+
+const SealedDatabase = CryptoLive.pipe(
+  Layer.provideMerge(DatabaseLive),
+  Layer.provide(DatabaseConfigLive)
+);
+
+const run = <A>(
+  read: (
+    db: typeof Database.Service,
+    sealed: typeof SealedTables.Service
+  ) => Effect.Effect<A>
+) =>
+  Effect.runPromise(
+    Effect.gen(function* () {
+      return yield* read(yield* Database, yield* SealedTables);
+    }).pipe(Effect.provide(SealedDatabase), Effect.scoped)
+  );
+
+export const sentMessages = (subject: string) =>
+  run((db, sealed) =>
+    Effect.promise(() => db.select().from(mailMessage)).pipe(
+      Effect.flatMap((rows) => sealed.open(MailMessages, rows)),
+      Effect.map((rows) =>
+        rows.filter(
+          (row) =>
+            row.subject === subject && row.providerLabels.includes("SENT")
+        )
+      )
+    )
+  );
+
+export const outboxMessages = (subject: string) =>
+  run((db, sealed) =>
+    Effect.promise(() =>
+      db.select().from(mailOutbox).orderBy(asc(mailOutbox.createdAt))
+    ).pipe(
+      Effect.flatMap((rows) => sealed.open(MailOutbox, rows)),
+      Effect.map((rows) =>
+        rows.filter((row) => row.message.subject === subject)
+      )
+    )
+  );
+
+export const replyDraftAttachments = (subject: string) =>
+  run((db, sealed) =>
+    Effect.promise(() =>
+      db
+        .select({
+          id: mailDraft.id,
+          accountId: mailDraft.accountId,
+          attachments: mailDraft.attachments,
+          providerThreadId: mailThread.providerThreadId,
+          subject: mailThread.subject,
+        })
+        .from(mailDraft)
+        .innerJoin(mailThread, eq(mailThread.id, mailDraft.threadId))
+    ).pipe(
+      Effect.flatMap((rows) => sealed.open(MailDrafts, rows)),
+      Effect.flatMap((rows) => sealed.open(MailThreads, rows)),
+      Effect.map((rows) =>
+        rows
+          .filter((row) => row.subject === `Re: ${subject}`)
+          .flatMap((row) => row.attachments.map(({ filename }) => filename))
+      )
+    )
+  );
+
+export const composeSubjects = (subject: string) =>
+  run((db, sealed) =>
+    Effect.promise(() =>
+      db
+        .select({
+          id: composeDraft.id,
+          accountId: composeDraft.accountId,
+          subject: composeDraft.subject,
+        })
+        .from(composeDraft)
+    ).pipe(
+      Effect.flatMap((rows) => sealed.open(ComposeDrafts, rows)),
+      Effect.map((rows) =>
+        rows.map((row) => row.subject).filter((found) => found === subject)
+      )
+    )
+  );

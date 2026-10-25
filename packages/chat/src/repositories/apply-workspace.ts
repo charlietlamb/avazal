@@ -7,9 +7,7 @@ import {
   chatUsergroup,
   chatWorkspace,
 } from "@avazal/db/schema";
-import { MemberStatus } from "@avazal/schema/chat";
 import { and, eq, inArray, isNull, notInArray, sql } from "drizzle-orm";
-import { Schema } from "effect";
 import type { ChatChangeOf } from "../domain/changes";
 import type { ApplyContext } from "./apply-context";
 import { notifyPresence } from "./presence";
@@ -19,8 +17,6 @@ import {
   ChatOrgs,
   ChatUsergroups,
 } from "./sealed-tables";
-
-const encodeStatus = Schema.encodeSync(MemberStatus);
 
 export const upsertMember = async (
   context: ApplyContext,
@@ -41,7 +37,7 @@ export const upsertMember = async (
       pronouns: member.pronouns,
       fields: member.fields,
       timeZone: member.timeZone,
-      status: member.status === null ? null : encodeStatus(member.status),
+      status: member.status,
       isDeleted: member.deleted,
       isGuest: member.guest,
       isAdmin: member.admin,

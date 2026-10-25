@@ -164,6 +164,7 @@ const make = Effect.gen(function* () {
           ...(request.sendAt === undefined ? {} : { sendAt: request.sendAt }),
           attach: (outboxId) =>
             store.attachOutbox({
+              accountId: draft.accountId,
               id: draft.id,
               messageId: draft.messageId,
               outboxId,

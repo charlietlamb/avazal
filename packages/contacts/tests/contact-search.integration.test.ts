@@ -1,6 +1,5 @@
 import { expect } from "bun:test";
-import { Database } from "@avazal/db/client";
-import { contact, contactEmail } from "@avazal/db/schema";
+import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { it } from "@avazal/testing/effect-test";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { Effect, Layer } from "effect";
@@ -8,9 +7,13 @@ import {
   ContactSearch,
   ContactSearchLive,
 } from "../src/services/contact-search";
+import { insertContactEmails, insertContacts } from "./sealed-seed";
 import { seedMailbox } from "./seed";
 
-const Harness = ContactSearchLive.pipe(Layer.provideMerge(TestDatabase));
+const Harness = ContactSearchLive.pipe(
+  Layer.provideMerge(CryptoMemoryKmsLive),
+  Layer.provideMerge(TestDatabase)
+);
 
 const at = (day: number) => new Date(Date.UTC(2026, 9, day));
 
@@ -25,32 +28,29 @@ interface Seed {
 
 const searchWith = (slug: string, seeds: readonly Seed[]) =>
   Effect.gen(function* () {
-    const db = yield* Database;
     const box = yield* seedMailbox(slug, `${slug}@acme.test`);
     const owner = { organizationId: box.organizationId, userId: box.userId };
-    yield* Effect.promise(async () => {
-      await db.insert(contact).values(
-        seeds.map((seed) => ({
-          id: `cnt_${slug}_${seed.id}`,
+    yield* insertContacts(
+      seeds.map((seed) => ({
+        id: `cnt_${slug}_${seed.id}`,
+        ...owner,
+        name: seed.name,
+        hidden: seed.hidden ?? false,
+        strength: seed.strength ?? "weak",
+        lastEmailedAt: seed.lastEmailedAt ?? at(1),
+        createdAt: at(1),
+        updatedAt: at(1),
+      }))
+    );
+    yield* insertContactEmails(
+      seeds.flatMap((seed) =>
+        seed.addresses.map((address) => ({
           ...owner,
-          name: seed.name,
-          hidden: seed.hidden ?? false,
-          strength: seed.strength ?? "weak",
-          lastEmailedAt: seed.lastEmailedAt ?? at(1),
-          createdAt: at(1),
-          updatedAt: at(1),
+          address,
+          contactId: `cnt_${slug}_${seed.id}`,
         }))
-      );
-      await db.insert(contactEmail).values(
-        seeds.flatMap((seed) =>
-          seed.addresses.map((address) => ({
-            ...owner,
-            address,
-            contactId: `cnt_${slug}_${seed.id}`,
-          }))
-        )
-      );
-    });
+      )
+    );
     const search = yield* ContactSearch;
     return (query: string) =>
       Effect.map(search.search(owner, query), (matches) =>

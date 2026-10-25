@@ -23,6 +23,7 @@
   },
   "dependencies": {
     "@avazal/contacts": "workspace:*",
+    "@avazal/crypto": "workspace:*",
     "@avazal/db": "workspace:*",
     "@avazal/google-sync": "workspace:*",
     "@avazal/ids": "workspace:*",

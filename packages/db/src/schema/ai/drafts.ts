@@ -1,12 +1,11 @@
-import { sql } from "drizzle-orm";
 import {
   boolean,
   integer,
-  jsonb,
   pgTable,
   text,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
+import { sealed } from "../crypto/columns";
 import { mailAccount } from "../mail/accounts";
 import { instant, organizationId, sameTenant } from "../mail/columns";
 import { mailMessage } from "../mail/messages";
@@ -21,12 +20,12 @@ export const mailDraft = pgTable(
     accountId: text("account_id").notNull(),
     threadId: text("thread_id").notNull(),
     messageId: text("message_id").notNull(),
-    status: jsonb("status").notNull(),
+    status: sealed("status").notNull(),
     statusTag: text("status_tag").notNull(),
-    editedBody: text("edited_body"),
-    attachments: jsonb("attachments").notNull().default(sql`'[]'::jsonb`),
-    proposedSlots: jsonb("proposed_slots"),
-    acceptance: jsonb("acceptance"),
+    editedBody: sealed("edited_body"),
+    attachments: sealed("attachments").notNull(),
+    proposedSlots: sealed("proposed_slots"),
+    acceptance: sealed("acceptance"),
     model: text("model").notNull(),
     inputTokens: integer("input_tokens").notNull().default(0),
     outputTokens: integer("output_tokens").notNull().default(0),

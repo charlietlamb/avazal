@@ -1,6 +1,10 @@
 import { expect } from "bun:test";
+import {
+  insertContactEmails,
+  insertContacts,
+} from "@avazal/contacts/sealed-seed";
 import { Database } from "@avazal/db/client";
-import { contact, contactEmail, member, user } from "@avazal/db/schema";
+import { member, user } from "@avazal/db/schema";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";
@@ -36,30 +40,28 @@ const seedContacts = (
   owner: { readonly organizationId: string; readonly userId: string },
   seeds: readonly Seed[]
 ) =>
-  Effect.flatMap(Database, (db) =>
-    Effect.promise(async () => {
-      await db.insert(contact).values(
-        seeds.map((seed) => ({
-          id: seed.id,
+  Effect.zipRight(
+    insertContacts(
+      seeds.map((seed) => ({
+        id: seed.id,
+        ...owner,
+        name: seed.name,
+        hidden: seed.hidden ?? false,
+        strength: seed.strength ?? "weak",
+        lastEmailedAt: NOW,
+        createdAt: NOW,
+        updatedAt: NOW,
+      }))
+    ),
+    insertContactEmails(
+      seeds.flatMap((seed) =>
+        seed.addresses.map((address) => ({
           ...owner,
-          name: seed.name,
-          hidden: seed.hidden ?? false,
-          strength: seed.strength ?? "weak",
-          lastEmailedAt: NOW,
-          createdAt: NOW,
-          updatedAt: NOW,
+          address,
+          contactId: seed.id,
         }))
-      );
-      await db.insert(contactEmail).values(
-        seeds.flatMap((seed) =>
-          seed.addresses.map((address) => ({
-            ...owner,
-            address,
-            contactId: seed.id,
-          }))
-        )
-      );
-    })
+      )
+    )
   );
 
 it.live(ApiHarness, 60_000)("contacts search api", (it) => {

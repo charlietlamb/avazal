@@ -1,8 +1,6 @@
 import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import {
-  calendarCalendar,
-  calendarEvent,
   contact,
   contactInteraction,
   mailAccount,
@@ -16,8 +14,10 @@ import {
 } from "@avazal/mail/sealed-tables";
 import type { Attendee } from "@avazal/schema/calendar";
 import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
-import { asc, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { Effect } from "effect";
+import { Contacts } from "../src/repositories/sealed-tables";
+import { insertCalendars, insertEvents } from "./sealed-seed";
 
 export const NOW = new Date("2026-10-21T12:00:00.000Z");
 export const hoursAgo = (hours: number) =>
@@ -118,11 +118,18 @@ export const seedMail = (box: Mailbox, mails: readonly Mail[]) =>
 export const contactsOf = (userId: string) =>
   Effect.flatMap(Database, (db) =>
     Effect.promise(() =>
-      db
-        .select()
-        .from(contact)
-        .where(eq(contact.userId, userId))
-        .orderBy(asc(contact.name))
+      db.select().from(contact).where(eq(contact.userId, userId))
+    )
+  ).pipe(
+    Effect.flatMap((rows) =>
+      Effect.flatMap(SealedTables, (sealed) => sealed.open(Contacts, rows))
+    ),
+    Effect.map((rows) =>
+      rows.toSorted(
+        (a, b) =>
+          Number(a.name === null) - Number(b.name === null) ||
+          (a.name ?? "").localeCompare(b.name ?? "")
+      )
     )
   );
 
@@ -147,46 +154,43 @@ export const withOwner = (...attendees: Attendee[]) => [
 ];
 
 export const seedCalendar = (box: Mailbox) =>
-  Effect.flatMap(Database, (db) =>
-    Effect.promise(() =>
-      db.insert(calendarCalendar).values({
-        id: `ccal_${box.accountId}`,
-        organizationId: box.organizationId,
-        accountId: box.accountId,
-        googleId: box.email,
-        summary: box.email,
-        timeZone: "UTC",
-        updatedAt: NOW,
-      })
-    )
-  );
+  insertCalendars([
+    {
+      id: `ccal_${box.accountId}`,
+      organizationId: box.organizationId,
+      accountId: box.accountId,
+      googleId: box.email,
+      summary: box.email,
+      timeZone: "UTC",
+      updatedAt: NOW,
+    },
+  ]);
 
 export const seedEvent = (
   box: Mailbox,
   googleId: string,
   hours: number,
   attendees: readonly Attendee[],
-  isPrivate = false
+  isPrivate = false,
+  calendar = ""
 ) =>
-  Effect.flatMap(Database, (db) =>
-    Effect.promise(() =>
-      db.insert(calendarEvent).values({
-        id: `cevt_${googleId}`,
-        organizationId: box.organizationId,
-        accountId: box.accountId,
-        calendarId: `ccal_${box.accountId}`,
-        googleId,
-        timeKind: "Timed",
-        startsAt: hoursAgo(hours),
-        endsAt: hoursAgo(hours - 1),
-        timeZone: "UTC",
-        kind: "default",
-        availability: "busy",
-        status: "confirmed",
-        title: googleId,
-        attendees,
-        organizer: OWNER,
-        private: isPrivate,
-      })
-    )
-  );
+  insertEvents([
+    {
+      id: `cevt_${googleId}${calendar}`,
+      organizationId: box.organizationId,
+      accountId: box.accountId,
+      calendarId: `ccal_${box.accountId}${calendar}`,
+      googleId,
+      timeKind: "Timed",
+      startsAt: hoursAgo(hours),
+      endsAt: hoursAgo(hours - 1),
+      timeZone: "UTC",
+      kind: "default",
+      availability: "busy",
+      status: "confirmed",
+      title: googleId,
+      attendees,
+      organizer: OWNER,
+      private: isPrivate,
+    },
+  ]);

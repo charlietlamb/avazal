@@ -1,11 +1,13 @@
 import { describe, expect } from "bun:test";
+import { CalendarEventsTable } from "@avazal/contacts/sealed-calendar";
+import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { calendarEvent } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/gmail-fake";
 import { MailAccounts } from "@avazal/mail/mail-accounts";
 import { scopesFor } from "@avazal/schema/deliverability";
 import { it } from "@avazal/testing/effect-test";
-import { asc, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { Effect, type Layer, TestClock } from "effect";
 import { Calendars } from "../src/repositories/calendars";
 import { CalendarSync } from "../src/services/calendar-sync";
@@ -25,7 +27,15 @@ const rows = (accountId: string) =>
         .select()
         .from(calendarEvent)
         .where(eq(calendarEvent.accountId, accountId))
-        .orderBy(asc(calendarEvent.title))
+    )
+  ).pipe(
+    Effect.flatMap((stored) =>
+      Effect.flatMap(SealedTables, (sealed) =>
+        sealed.open(CalendarEventsTable, stored)
+      )
+    ),
+    Effect.map((opened) =>
+      opened.toSorted((a, b) => (a.title < b.title ? -1 : 1))
     )
   );
 

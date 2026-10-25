@@ -1,10 +1,13 @@
 import { describe, expect } from "bun:test";
 import { CalendarHarness } from "@avazal/calendar/calendar-harness";
 import { CalendarProvider } from "@avazal/calendar/calendar-provider";
+import { insertEvents } from "@avazal/contacts/sealed-seed";
+import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
-import { calendarEvent, mailAccount, mailDraft } from "@avazal/db/schema";
+import { mailAccount, mailDraft } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/gmail-fake";
-import { MeetingRequest, StoredAcceptance } from "@avazal/schema/meeting";
+import { MailDrafts } from "@avazal/mail/sealed-drafts";
+import { MeetingRequest } from "@avazal/schema/meeting";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
 import { Effect, Layer, Option, Schema } from "effect";
@@ -16,7 +19,6 @@ import {
 } from "../src/services/confirm-meeting";
 import { Holds, HoldsLive } from "../src/services/holds";
 import { ProposalsLive } from "../src/services/proposals";
-import { CryptoOnLiveClock } from "./crypto-layer";
 import { HOLD_SUBJECT, seedCalendarDraft } from "./hold-seed";
 
 const NOW = Date.parse("2026-04-15T12:00:00Z");
@@ -40,7 +42,6 @@ const Harness = ConfirmMeetingLive.pipe(
   Layer.provideMerge(Layer.mergeAll(HoldsLive, ProposalsLive)),
   Layer.provideMerge(AvailabilityLive),
   Layer.provideMerge(PreferencesLive.pipe(Layer.provide(NoCalendarTimeZone))),
-  Layer.provideMerge(CryptoOnLiveClock),
   Layer.provideMerge(CalendarHarness)
 );
 
@@ -49,25 +50,28 @@ const test = (
   body: Effect.Effect<void, unknown, Layer.Layer.Success<typeof Harness>>
 ) => it.effect(name, () => body.pipe(Effect.provide(Harness)));
 
-const encodeAcceptance = Schema.encodeSync(StoredAcceptance);
-
 const accepted = (slug: string, attendees: readonly string[] = [MAYA]) =>
   Effect.gen(function* () {
     const seeded = yield* seedCalendarDraft(slug, NOW, SLOTS);
     const db = yield* Database;
+    const [cells] = yield* (yield* SealedTables).seal(MailDrafts, [
+      {
+        id: seeded.draftId,
+        accountId: seeded.accountId,
+        acceptance: {
+          messageId: `mmsg_${slug}_reply`,
+          by: "Maya Patel",
+          request: REQUEST,
+          slot: PICKED as (typeof SLOTS)[number],
+          attendees,
+          conflict: false,
+        },
+      },
+    ]);
     yield* Effect.promise(() =>
       db
         .update(mailDraft)
-        .set({
-          acceptance: encodeAcceptance({
-            messageId: `mmsg_${slug}_reply`,
-            by: "Maya Patel",
-            request: REQUEST,
-            slot: PICKED as (typeof SLOTS)[number],
-            attendees,
-            conflict: false,
-          }),
-        })
+        .set({ acceptance: cells?.acceptance })
         .where(eq(mailDraft.id, seeded.draftId))
     );
     return seeded;
@@ -92,13 +96,16 @@ const liveEvents = (accountId: string, calendarId: string) =>
   );
 
 const book = (accountId: string, calendarId: string) =>
-  Effect.flatMap(Database, (db) =>
-    Effect.promise(async () => {
-      const [account] = await db
+  Effect.gen(function* () {
+    const db = yield* Database;
+    const [account] = yield* Effect.promise(() =>
+      db
         .select({ organizationId: mailAccount.organizationId })
         .from(mailAccount)
-        .where(eq(mailAccount.id, accountId));
-      await db.insert(calendarEvent).values({
+        .where(eq(mailAccount.id, accountId))
+    );
+    yield* insertEvents([
+      {
         id: `evt_booked_${accountId}`,
         organizationId: account?.organizationId ?? "",
         accountId,
@@ -112,9 +119,9 @@ const book = (accountId: string, calendarId: string) =>
         status: "confirmed",
         title: "Booked",
         attendees: [],
-      });
-    })
-  );
+      },
+    ]);
+  });
 
 describe("ConfirmMeeting", () => {
   test(

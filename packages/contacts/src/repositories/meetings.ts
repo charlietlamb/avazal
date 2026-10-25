@@ -3,14 +3,17 @@ import {
   calendarEvent,
   contactInteraction,
 } from "@avazal/db/schema";
-import { Attendee } from "@avazal/schema/calendar";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
-import { Schema } from "effect";
 import type { ObservedInteraction } from "../domain/derive-contact";
 import type { Meeting } from "../domain/interaction";
-import { type Db, insertInteractions, type Owner } from "./interactions";
-
-const decodeAttendees = Schema.decodeUnknownSync(Schema.Array(Attendee));
+import {
+  type Db,
+  insertInteractions,
+  type Owner,
+  type Sealed,
+} from "./interactions";
+import { CalendarEventsTable } from "./sealed-calendar";
+import { ContactInteractions } from "./sealed-tables";
 
 const sourcePrefix = (accountId: string) => `cal:${accountId}:`;
 
@@ -18,6 +21,7 @@ export const meetingSourceId = sql<string>`'cal:' || ${calendarEvent.accountId} 
 
 export const meetingsOf = async (
   db: Db,
+  sealed: Sealed,
   accountId: string
 ): Promise<readonly Meeting[]> => {
   /* An event on several calendars counts once, read from the primary
@@ -25,6 +29,9 @@ export const meetingsOf = async (
   const rows = await db
     .selectDistinctOn([calendarEvent.googleId], {
       id: meetingSourceId,
+      organizationId: calendarEvent.organizationId,
+      calendarId: calendarEvent.calendarId,
+      googleId: calendarEvent.googleId,
       startsAt: calendarEvent.startsAt,
       startDate: calendarEvent.startDate,
       attendees: calendarEvent.attendees,
@@ -43,10 +50,10 @@ export const meetingsOf = async (
       )
     )
     .orderBy(calendarEvent.googleId, desc(calendarCalendar.primary));
-  return rows.map((row) => ({
+  return (await sealed.open(CalendarEventsTable, rows)).map((row) => ({
     id: row.id,
     at: row.startsAt ?? new Date(`${row.startDate}T00:00:00Z`),
-    attendees: decodeAttendees(row.attendees),
+    attendees: row.attendees,
     organizer: row.organizer,
     private: row.private,
   }));
@@ -63,6 +70,7 @@ const meetingKey = (row: {
    meetings changed. */
 export const replaceMeetings = async (
   db: Db,
+  sealed: Sealed,
   owner: Owner,
   accountId: string,
   observed: readonly ObservedInteraction[]
@@ -73,15 +81,22 @@ export const replaceMeetings = async (
     eq(contactInteraction.kind, "Met"),
     sql`starts_with(${contactInteraction.sourceId}, ${sourcePrefix(accountId)})`
   );
-  const existing = await db
-    .select({
-      address: contactInteraction.address,
-      at: contactInteraction.at,
-      displayName: contactInteraction.displayName,
-      sourceId: contactInteraction.sourceId,
-    })
-    .from(contactInteraction)
-    .where(scope);
+  const existing = await sealed.open(
+    ContactInteractions,
+    await db
+      .select({
+        organizationId: contactInteraction.organizationId,
+        userId: contactInteraction.userId,
+        kind: contactInteraction.kind,
+        address: contactInteraction.address,
+        addressLookup: contactInteraction.addressLookup,
+        at: contactInteraction.at,
+        displayName: contactInteraction.displayName,
+        sourceId: contactInteraction.sourceId,
+      })
+      .from(contactInteraction)
+      .where(scope)
+  );
   const wanted = new Map(
     observed.map((entry) => [
       meetingKey({ ...entry.interaction, displayName: entry.displayName }),
@@ -98,13 +113,16 @@ export const replaceMeetings = async (
       and(
         scope,
         inArray(
-          sql<string>`${contactInteraction.sourceId} || '|' || ${contactInteraction.address}`,
-          stale.map((row) => `${row.sourceId}|${row.address}`)
+          sql<string>`${contactInteraction.sourceId} || '|' || encode(${contactInteraction.addressLookup}, 'hex')`,
+          stale.map(
+            (row) =>
+              `${row.sourceId}|${Buffer.from(row.addressLookup).toString("hex")}`
+          )
         )
       )
     );
   }
-  await insertInteractions(db, owner, fresh);
+  await insertInteractions(db, sealed, owner, fresh);
   return new Set(
     [...stale, ...fresh.map((entry) => entry.interaction)].map(
       (row) => row.address

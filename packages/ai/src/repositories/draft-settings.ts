@@ -1,40 +1,78 @@
+import type { SealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
 import type { Database } from "@avazal/db/client";
 import { aiSettings } from "@avazal/db/schema";
 import type { AiSettings } from "@avazal/schema/mail-ai";
 import { eq } from "drizzle-orm";
+import { AiSettingsTable } from "./sealed-tables";
 
 type Db = typeof Database.Service;
+
+export interface SettingsOwner {
+  readonly organizationId: string;
+  readonly userId: string;
+}
 
 const DEFAULT_AI_SETTINGS: AiSettings = {
   draftsEnabled: false,
   instructions: "",
 };
 
-export const readSettings = (db: Db, userId: string) =>
-  db
-    .select({
-      draftsEnabled: aiSettings.draftsEnabled,
-      instructions: aiSettings.instructions,
-    })
-    .from(aiSettings)
-    .where(eq(aiSettings.userId, userId))
-    .then(([row]): AiSettings => row ?? DEFAULT_AI_SETTINGS);
+const settingsColumns = {
+  userId: aiSettings.userId,
+  organizationId: aiSettings.organizationId,
+  draftsEnabled: aiSettings.draftsEnabled,
+  instructions: aiSettings.instructions,
+};
 
-export const writeSettings = (
+const toSettings = (
+  row:
+    | { readonly draftsEnabled: boolean; readonly instructions: string | null }
+    | undefined
+): AiSettings =>
+  row === undefined
+    ? DEFAULT_AI_SETTINGS
+    : {
+        draftsEnabled: row.draftsEnabled,
+        instructions: row.instructions ?? "",
+      };
+
+export const readSettings = async (
   db: Db,
-  userId: string,
+  sealed: SealedTablesAsync,
+  userId: string
+) => {
+  const rows = await db
+    .select(settingsColumns)
+    .from(aiSettings)
+    .where(eq(aiSettings.userId, userId));
+  const [row] = await sealed.open(AiSettingsTable, rows);
+  return toSettings(row);
+};
+
+export const writeSettings = async (
+  db: Db,
+  sealed: SealedTablesAsync,
+  owner: SettingsOwner,
   settings: AiSettings,
   now: Date
-) =>
-  db
+) => {
+  const [cells] = await sealed.seal(AiSettingsTable, [
+    { ...owner, instructions: settings.instructions },
+  ]);
+  if (cells === undefined) {
+    return settings;
+  }
+  const values = {
+    organizationId: owner.organizationId,
+    draftsEnabled: settings.draftsEnabled,
+    instructions: cells.instructions,
+  };
+  await db
     .insert(aiSettings)
-    .values({ userId, ...settings, createdAt: now, updatedAt: now })
+    .values({ userId: owner.userId, ...values, createdAt: now, updatedAt: now })
     .onConflictDoUpdate({
       target: aiSettings.userId,
-      set: { ...settings, updatedAt: now },
-    })
-    .returning({
-      draftsEnabled: aiSettings.draftsEnabled,
-      instructions: aiSettings.instructions,
-    })
-    .then(([row]): AiSettings => row ?? settings);
+      set: { ...values, updatedAt: now },
+    });
+  return settings;
+};

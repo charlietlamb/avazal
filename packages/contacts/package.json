@@ -14,7 +14,10 @@
     "./eligibility": "./src/domain/eligibility.ts",
     "./jobs": "./src/domain/jobs.ts",
     "./google-people": "./src/services/google-people.ts",
-    "./people-sync": "./src/services/people-sync.ts"
+    "./people-sync": "./src/services/people-sync.ts",
+    "./sealed-tables": "./src/repositories/sealed-tables.ts",
+    "./sealed-calendar": "./src/repositories/sealed-calendar.ts",
+    "./sealed-seed": "./tests/sealed-seed.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",

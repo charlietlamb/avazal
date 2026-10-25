@@ -1,27 +1,37 @@
+import type { SealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
 import type { Database } from "@avazal/db/client";
 import { mailAccount, mailMessage, senderOverride } from "@avazal/db/schema";
 import type { Session } from "@avazal/schema/mail";
 import type { SenderOverride } from "@avazal/schema/mail-ai";
 import { and, eq, type SQL, sql } from "drizzle-orm";
 import { isInbound } from "./provider-labels";
+import { SenderOverrides } from "./sealed-tables";
 
 type Db = typeof Database.Service;
 
-export const overrideAction = (
-  db: Db,
+const isSender = (
+  sealed: SealedTablesAsync,
   accountId: string,
   senderEmail: string
-) =>
-  db
+) => sealed.lookup(SenderOverrides, "senderLookup", accountId, senderEmail);
+
+export const overrideAction = async (
+  db: Db,
+  sealed: SealedTablesAsync,
+  accountId: string,
+  senderEmail: string
+) => {
+  const [row] = await db
     .select({ action: senderOverride.action })
     .from(senderOverride)
     .where(
       and(
         eq(senderOverride.accountId, accountId),
-        eq(senderOverride.senderEmail, senderEmail)
+        await isSender(sealed, accountId, senderEmail)
       )
-    )
-    .then(([row]) => row?.action);
+    );
+  return row?.action;
+};
 
 export const accountOrganization = (
   db: Db,
@@ -48,30 +58,42 @@ export interface OverrideWrite {
   readonly senderEmail: string;
 }
 
-export const writeOverride = async (db: Db, write: OverrideWrite) => {
+export const writeOverride = async (
+  db: Db,
+  sealed: SealedTablesAsync,
+  write: OverrideWrite
+) => {
   if (write.action === null) {
     await db
       .delete(senderOverride)
       .where(
         and(
           eq(senderOverride.accountId, write.accountId),
-          eq(senderOverride.senderEmail, write.senderEmail)
+          await isSender(sealed, write.accountId, write.senderEmail)
         )
       );
+    return;
+  }
+  const [cells] = await sealed.seal(SenderOverrides, [
+    {
+      organizationId: write.organizationId,
+      accountId: write.accountId,
+      senderEmail: write.senderEmail,
+    },
+  ]);
+  if (cells === undefined) {
     return;
   }
   await db
     .insert(senderOverride)
     .values({
-      organizationId: write.organizationId,
-      accountId: write.accountId,
-      senderEmail: write.senderEmail,
+      ...cells,
       action: write.action,
       createdAt: write.now,
       updatedAt: write.now,
     })
     .onConflictDoUpdate({
-      target: [senderOverride.accountId, senderOverride.senderEmail],
+      target: [senderOverride.accountId, senderOverride.senderLookup],
       set: { action: write.action, updatedAt: write.now },
     });
 };

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { Client } from "pg";
+import { outboxMessages, sentMessages } from "../sealed-rows";
 import { openTab, sendButton } from "../support";
 
 const MB = 1024 * 1024;
@@ -7,44 +7,18 @@ const UPLOAD_PUT = /\/v1\/mail\/attachments\/att_[0-9a-z]+\/content\?grant=/;
 const PERCENT = /^\d+%$/;
 const DECK_SIZE = 3 * MB;
 
-const sentRows = async (subject: string) => {
-  const client = new Client({ connectionString: process.env.DATABASE_URL });
-  await client.connect();
-  try {
-    const outbox = await client.query<{
-      status: string;
-      attachments: unknown;
-    }>(
-      "SELECT status, message->'attachments' AS attachments FROM mail_outbox WHERE message->>'subject' = $1",
-      [subject]
-    );
-    const messages = await client.query<{ content_type: string }>(
-      "SELECT headers->>'content-type' AS content_type FROM mail_messages WHERE subject = $1 AND 'SENT' = ANY(provider_labels)",
-      [subject]
-    );
-    return {
-      outbox: outbox.rows.map(({ status, attachments }) => ({
-        status,
-        attachments: (
-          attachments as {
-            filename: string;
-            contentType: string;
-            size: number;
-            key: string;
-          }[]
-        ).map(({ key, ...rest }) => ({
-          ...rest,
-          organizationKey: key.startsWith("org/"),
-        })),
-      })),
-      contentTypes: messages.rows.map(
-        ({ content_type }) => content_type.split(";")[0]
-      ),
-    };
-  } finally {
-    await client.end();
-  }
-};
+const sentRows = async (subject: string) => ({
+  outbox: (await outboxMessages(subject)).map(({ status, message }) => ({
+    status,
+    attachments: message.attachments.map(({ key, ...rest }) => ({
+      ...rest,
+      organizationKey: key.startsWith("org/"),
+    })),
+  })),
+  contentTypes: (await sentMessages(subject)).map(
+    ({ headers }) => (headers["content-type"] ?? "").split(";")[0]
+  ),
+});
 
 test("attaches with progress, removes, blocks an oversized file, and sends the attachment", async ({
   page,

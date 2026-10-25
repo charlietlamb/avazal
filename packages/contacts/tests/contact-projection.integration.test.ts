@@ -10,6 +10,7 @@ import {
   ContactProjection,
   ContactProjectionLive,
 } from "../src/services/contact-projection";
+import { contactEmailsWhere, updateContact } from "./sealed-seed";
 import {
   contactsOf,
   interactionCount,
@@ -104,7 +105,7 @@ const conversation = (box: Mailbox, prefix: string) =>
     },
   ]);
 
-const summary = (rows: readonly (typeof contact.$inferSelect)[]) =>
+const summary = (rows: Effect.Effect.Success<ReturnType<typeof contactsOf>>) =>
   rows.map((row) => ({
     name: row.name,
     company: row.company,
@@ -147,19 +148,17 @@ it.live(Harness, 60_000)("ContactProjection", (it) => {
   it.effect("is idempotent and never overwrites user-owned fields", () =>
     Effect.gen(function* () {
       yield* TestClock.setTime(NOW.getTime());
-      const db = yield* Database;
       const box = yield* seedMailbox("idem", "olive@acme.test");
       const ids = yield* conversation(box, "i");
       const projection = yield* ContactProjection;
       yield* projection.recordFromMessages(box.accountId, ids);
       const interactions = yield* interactionCount(box.userId);
       const [maya] = yield* contactsOf(box.userId);
-      yield* Effect.promise(() =>
-        db
-          .update(contact)
-          .set({ pinned: true, hidden: true, nameOverride: "Maya (Fund)" })
-          .where(eq(contact.id, maya?.id ?? ""))
-      );
+      yield* updateContact(maya?.id ?? "", box.organizationId, {
+        pinned: true,
+        hidden: true,
+        nameOverride: "Maya (Fund)",
+      });
       yield* projection.recordFromMessages(box.accountId, ids);
       yield* projection.recompute([maya?.id ?? ""]);
       const [again] = yield* contactsOf(box.userId);
@@ -237,23 +236,17 @@ it.live(Harness, 60_000)("ContactProjection", (it) => {
       const projection = yield* ContactProjection;
       yield* projection.recordFromMessages(box.accountId, ids);
       const byAddress = new Map(
-        (yield* Effect.promise(() =>
-          db
-            .select()
-            .from(contactEmail)
-            .where(eq(contactEmail.userId, box.userId))
-        )).map((row) => [row.address, row.contactId])
+        (yield* contactEmailsWhere(eq(contactEmail.userId, box.userId))).map(
+          (row) => [row.address, row.contactId]
+        )
       );
       const work = byAddress.get("maya@fund.example") ?? "";
       yield* Effect.promise(() =>
         db.update(contact).set({ pinned: true }).where(eq(contact.id, work))
       );
       yield* projection.merge(work, byAddress.get("maya.chen@gmail.com") ?? "");
-      const emails = yield* Effect.promise(() =>
-        db
-          .select({ address: contactEmail.address })
-          .from(contactEmail)
-          .where(eq(contactEmail.contactId, work))
+      const emails = yield* contactEmailsWhere(
+        eq(contactEmail.contactId, work)
       );
       const maya = (yield* contactsOf(box.userId)).find(
         (row) => row.id === work

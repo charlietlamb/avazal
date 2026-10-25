@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, type Locator, type Page } from "@playwright/test";
 import { Client } from "pg";
+import { outboxMessages, sentMessages } from "./sealed-rows";
 import { visualLines } from "./visual-lines";
 
 export type Tab = "needs_reply" | "waiting" | "updates" | "other";
@@ -81,19 +82,8 @@ export const visibleText = async (page: Page) => {
 export const unreadDots = (row: Locator) =>
   row.and(row.page().locator("[data-unread]"));
 
-export const sentThreadId = async (subject: string) => {
-  const client = new Client({ connectionString: process.env.DATABASE_URL });
-  await client.connect();
-  try {
-    const result = await client.query<{ thread_id: string }>(
-      "SELECT thread_id FROM mail_messages WHERE subject = $1 AND 'SENT' = ANY(provider_labels) LIMIT 1",
-      [subject]
-    );
-    return result.rows[0]?.thread_id;
-  } finally {
-    await client.end();
-  }
-};
+export const sentThreadId = async (subject: string) =>
+  (await sentMessages(subject))[0]?.threadId;
 
 const query = async <Row extends Record<string, unknown>>(
   sql: string,
@@ -119,27 +109,15 @@ export interface OutboxRow {
 
 export const outboxRows = async (
   subject: string
-): Promise<readonly OutboxRow[]> => {
-  const rows = await query<{
-    id: string;
-    attempts: number;
-    from_email: string;
-    last_error: unknown;
-    send_at: Date;
-    status: string;
-  }>(
-    "SELECT id, status, attempts, last_error, send_at, message->'from'->>'email' AS from_email FROM mail_outbox WHERE message->>'subject' = $1 ORDER BY created_at",
-    [subject]
-  );
-  return rows.map((row) => ({
+): Promise<readonly OutboxRow[]> =>
+  (await outboxMessages(subject)).map((row) => ({
     id: row.id,
     status: row.status,
     attempts: row.attempts,
-    lastError: row.last_error,
-    sendAt: row.send_at,
-    from: row.from_email,
+    lastError: row.lastError,
+    sendAt: row.sendAt,
+    from: row.message.from.email,
   }));
-};
 
 export const toasts = (page: Page) => page.locator("[data-sonner-toast]");
 

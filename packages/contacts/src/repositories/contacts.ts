@@ -1,24 +1,14 @@
-import { contact, contactDisplayName, contactEmail } from "@avazal/db/schema";
+import { contact, contactEmail } from "@avazal/db/schema";
 import type { ContactId } from "@avazal/schema/contacts";
 import { Strength } from "@avazal/schema/contacts";
-import type { Session } from "@avazal/schema/mail";
-import {
-  and,
-  eq,
-  ilike,
-  inArray,
-  isNull,
-  like,
-  lte,
-  or,
-  type SQL,
-  sql,
-} from "drizzle-orm";
+import { and, eq, inArray, isNull, lte, type SQL, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { Schema } from "effect";
 import type { EnrichedFields } from "../domain/people-merge";
 import type { ContactFacts } from "../domain/project-contact";
-import type { Db, Owner } from "./interactions";
+import { byAddressChunks, emailIsOneOf } from "./addresses";
+import type { Db, Owner, Sealed } from "./interactions";
+import { ContactEmails, Contacts } from "./sealed-tables";
 
 export interface DerivedContact extends ContactFacts {
   readonly company: string | null;
@@ -26,30 +16,64 @@ export interface DerivedContact extends ContactFacts {
   readonly name: string | null;
 }
 
+type ContactOwner = Pick<Owner, "organizationId" | "userId">;
+
+export const emailColumns = {
+  organizationId: contactEmail.organizationId,
+  userId: contactEmail.userId,
+  address: contactEmail.address,
+  addressLookup: contactEmail.addressLookup,
+  contactId: contactEmail.contactId,
+};
+
 export const contactsByAddress = async (
   db: Db,
-  owner: Owner,
+  sealed: Sealed,
+  owner: ContactOwner,
   addresses: readonly string[]
 ) => {
-  const rows = await db
-    .select({
-      address: contactEmail.address,
-      contactId: contactEmail.contactId,
-    })
-    .from(contactEmail)
-    .where(
-      and(
-        eq(contactEmail.organizationId, owner.organizationId),
-        eq(contactEmail.userId, owner.userId),
-        inArray(contactEmail.address, [...addresses])
-      )
-    );
+  const rows = await byAddressChunks(addresses, async (chunk) =>
+    sealed.open(
+      ContactEmails,
+      await db
+        .select(emailColumns)
+        .from(contactEmail)
+        .where(
+          and(
+            eq(contactEmail.organizationId, owner.organizationId),
+            eq(contactEmail.userId, owner.userId),
+            await emailIsOneOf(sealed, owner.organizationId, chunk)
+          )
+        )
+    )
+  );
   return new Map(rows.map((row) => [row.address, row.contactId]));
+};
+
+export const insertContactEmails = async (
+  db: Db,
+  sealed: Sealed,
+  owner: ContactOwner,
+  rows: readonly { readonly address: string; readonly contactId: string }[]
+) => {
+  if (rows.length === 0) {
+    return;
+  }
+  const values = await sealed.seal(
+    ContactEmails,
+    rows.map((row) => ({
+      ...row,
+      organizationId: owner.organizationId,
+      userId: owner.userId,
+    }))
+  );
+  await db.insert(contactEmail).values(values).onConflictDoNothing();
 };
 
 export const insertContacts = async (
   db: Db,
-  owner: Owner,
+  sealed: Sealed,
+  owner: ContactOwner,
   created: readonly { readonly id: ContactId; readonly address: string }[],
   now: Date
 ) => {
@@ -57,6 +81,10 @@ export const insertContacts = async (
     return;
   }
   const scope = { organizationId: owner.organizationId, userId: owner.userId };
+  const emails = await sealed.seal(
+    ContactEmails,
+    created.map(({ id, address }) => ({ ...scope, address, contactId: id }))
+  );
   await db.transaction(async (tx) => {
     await tx.insert(contact).values(
       created.map(({ id }) => ({
@@ -66,24 +94,22 @@ export const insertContacts = async (
         updatedAt: now,
       }))
     );
-    await tx
-      .insert(contactEmail)
-      .values(
-        created.map(({ id, address }) => ({ ...scope, address, contactId: id }))
-      );
+    await tx.insert(contactEmail).values(emails);
   });
 };
 
-export const contactAddresses = async (db: Db, contactIds: readonly string[]) =>
-  db
-    .select({
-      contactId: contactEmail.contactId,
-      address: contactEmail.address,
-      organizationId: contactEmail.organizationId,
-      userId: contactEmail.userId,
-    })
-    .from(contactEmail)
-    .where(inArray(contactEmail.contactId, [...contactIds]));
+export const contactAddresses = async (
+  db: Db,
+  sealed: Sealed,
+  contactIds: readonly string[]
+) =>
+  sealed.open(
+    ContactEmails,
+    await db
+      .select(emailColumns)
+      .from(contactEmail)
+      .where(inArray(contactEmail.contactId, [...contactIds]))
+  );
 
 export const pastNextMeetings = async (db: Db, owner: Owner, now: Date) => {
   const rows = await db
@@ -99,16 +125,22 @@ export const pastNextMeetings = async (db: Db, owner: Owner, now: Date) => {
   return rows.map((row) => row.id);
 };
 
-export const updateDerived = (
+export const updateDerived = async (
   db: Db,
-  id: string,
+  sealed: Sealed,
+  stored: { readonly id: string; readonly organizationId: string },
   derived: DerivedContact & EnrichedFields,
   now: Date
-) =>
-  db
+) => {
+  const [values] = await sealed.seal(Contacts, [{ ...stored, ...derived }]);
+  if (values === undefined) {
+    return;
+  }
+  await db
     .update(contact)
-    .set({ ...derived, updatedAt: now })
-    .where(eq(contact.id, id));
+    .set({ ...values, updatedAt: now })
+    .where(eq(contact.id, stored.id));
+};
 
 /* Keeps contacts the user pinned, hid or renamed. */
 export const deleteContactsWithoutEvidence = async (
@@ -162,8 +194,6 @@ export const mergeContacts = (db: Db, intoId: string, fromId: string) =>
     return true;
   });
 
-const LIKE_SPECIAL = /[\\%_]/g;
-const SEARCH_LIMIT = 8;
 const isStrength = Schema.is(Strength);
 
 export const asStrength = (value: string): Strength =>
@@ -177,45 +207,7 @@ export const lastInteractionAt = () =>
     contact.lastEmailedAt
   ) as SQL<Date | null>;
 
-const escapeLike = (text: string) => text.replace(LIKE_SPECIAL, "\\$&");
-
-export const searchContacts = (db: Db, owner: Session, query: string) => {
-  const prefix = `${escapeLike(query)}%`;
-  const display = contactDisplayName(contact);
-  const best = db
-    .selectDistinctOn([contact.id], {
-      id: contact.id,
-      name: sql<string | null>`${display}`.as("display_name"),
-      address: contactEmail.address,
-      tier: sql<number>`case when ${contactEmail.address} = ${query} then 0 when ${contactEmail.address} like ${prefix} then 1 when ${display} ilike ${prefix} then 2 else 3 end`.as(
-        "tier"
-      ),
-      strengthOrder: strengthRank(contact.strength).as("strength_order"),
-      lastInteractionAt: lastInteractionAt().as("last_interaction_at"),
-    })
-    .from(contactEmail)
-    .innerJoin(contact, eq(contact.id, contactEmail.contactId))
-    .where(
-      and(
-        eq(contactEmail.organizationId, owner.organizationId),
-        eq(contactEmail.userId, owner.userId),
-        eq(contact.hidden, false),
-        or(
-          like(contactEmail.address, prefix),
-          ilike(display, prefix),
-          ilike(display, `% ${prefix}`)
-        )
-      )
-    )
-    .orderBy(contact.id, sql`tier`, contactEmail.address)
-    .as("best");
-  return db
-    .select({ id: best.id, name: best.name, address: best.address })
-    .from(best)
-    .orderBy(
-      best.tier,
-      best.strengthOrder,
-      sql`${best.lastInteractionAt} desc nulls last`
-    )
-    .limit(SEARCH_LIMIT);
-};
+export const displayName = (row: {
+  readonly name: string | null;
+  readonly nameOverride: string | null;
+}) => row.nameOverride ?? row.name;

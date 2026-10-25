@@ -1,3 +1,4 @@
+import type { SealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
 import type { Database } from "@avazal/db/client";
 import { aiSettings, smartLabel } from "@avazal/db/schema";
 import type { Tx } from "@avazal/mail/event-log";
@@ -10,6 +11,7 @@ import {
 } from "@avazal/schema/mail-ai";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { Schema } from "effect";
+import { SmartLabels } from "./sealed-tables";
 
 type Db = typeof Database.Service;
 
@@ -27,6 +29,7 @@ export type LabelWrite =
 
 const labelColumns = {
   id: smartLabel.id,
+  organizationId: smartLabel.organizationId,
   name: smartLabel.name,
   description: smartLabel.description,
   color: smartLabel.color,
@@ -34,16 +37,26 @@ const labelColumns = {
 
 const toSmartLabel = Schema.decodeUnknownSync(SmartLabel);
 
-const insertValues = (owner: Session, label: NewLabel, now: Date) => ({
-  ...label,
-  organizationId: owner.organizationId,
-  userId: owner.userId,
-  createdAt: now,
-  updatedAt: now,
-});
+const insertValues = (
+  sealed: SealedTablesAsync,
+  owner: Session,
+  labels: readonly NewLabel[],
+  now: (order: number) => Date
+) =>
+  sealed.seal(
+    SmartLabels,
+    labels.map((label, order) => ({
+      ...label,
+      organizationId: owner.organizationId,
+      userId: owner.userId,
+      createdAt: now(order),
+      updatedAt: now(order),
+    }))
+  );
 
 export const seedLabels = async (
   db: Db,
+  sealed: SealedTablesAsync,
   owner: Session,
   seeds: readonly NewLabel[],
   now: Date
@@ -55,11 +68,18 @@ export const seedLabels = async (
   if (settings?.seededAt) {
     return;
   }
+  const rows = await insertValues(
+    sealed,
+    owner,
+    seeds,
+    (order) => new Date(now.getTime() + order)
+  );
   await db.transaction(async (tx) => {
     const [marked] = await tx
       .insert(aiSettings)
       .values({
         userId: owner.userId,
+        organizationId: owner.organizationId,
         labelsSeededAt: now,
         createdAt: now,
         updatedAt: now,
@@ -73,112 +93,102 @@ export const seedLabels = async (
     if (!marked) {
       return;
     }
-    await tx
-      .insert(smartLabel)
-      .values(
-        seeds.map((seed, order) =>
-          insertValues(owner, seed, new Date(now.getTime() + order))
-        )
-      )
-      .onConflictDoNothing();
+    await tx.insert(smartLabel).values(rows).onConflictDoNothing();
   });
 };
 
-const ownedLabels = (db: Db | Tx, userId: string) =>
-  db
+const ownedLabels = async (
+  db: Db | Tx,
+  sealed: SealedTablesAsync,
+  userId: string
+) => {
+  const rows = await db
     .select(labelColumns)
     .from(smartLabel)
     .where(eq(smartLabel.userId, userId))
-    .orderBy(asc(smartLabel.createdAt), asc(smartLabel.id))
-    .then((rows) => rows.map((row) => toSmartLabel(row)));
+    .orderBy(asc(smartLabel.createdAt), asc(smartLabel.id));
+  const opened = await sealed.open(SmartLabels, rows);
+  return opened.map(({ organizationId, ...label }) => toSmartLabel(label));
+};
 
-export const listLabels = (db: Db, userId: string) => ownedLabels(db, userId);
+export const listLabels = (db: Db, sealed: SealedTablesAsync, userId: string) =>
+  ownedLabels(db, sealed, userId);
 
-const lockedLabels = async (tx: Tx, userId: string) => {
+const lockedLabels = async (
+  tx: Tx,
+  sealed: SealedTablesAsync,
+  userId: string
+) => {
   await tx.execute(
     sql`SELECT pg_advisory_xact_lock(hashtext(${`smart_labels:${userId}`}))`
   );
-  return ownedLabels(tx, userId);
+  return ownedLabels(tx, sealed, userId);
 };
-
-const NAME_INDEX = "smart_labels_user_name_idx";
-
-const violatesNameIndex = (error: unknown): boolean => {
-  if (typeof error !== "object" || error === null) {
-    return false;
-  }
-  const { code, constraint, cause } = error as {
-    readonly cause?: unknown;
-    readonly code?: unknown;
-    readonly constraint?: unknown;
-  };
-  return (
-    (code === "23505" && constraint === NAME_INDEX) || violatesNameIndex(cause)
-  );
-};
-
-const nameTakenOnConflict = (write: Promise<LabelWrite>) =>
-  write.catch((error: unknown): LabelWrite => {
-    if (violatesNameIndex(error)) {
-      return { _tag: "NameTaken" };
-    }
-    throw error;
-  });
 
 const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
-export const createLabel = (
+export const createLabel = async (
   db: Db,
+  sealed: SealedTablesAsync,
   owner: Session,
   label: NewLabel,
   now: Date
-) =>
-  nameTakenOnConflict(
-    db.transaction(async (tx): Promise<LabelWrite> => {
-      const existing = await lockedLabels(tx, owner.userId);
-      if (existing.length >= MAX_SMART_LABELS) {
-        return { _tag: "LimitReached" };
-      }
-      if (existing.some((other) => sameName(other.name, label.name))) {
-        return { _tag: "NameTaken" };
-      }
-      await tx.insert(smartLabel).values(insertValues(owner, label, now));
-      return { _tag: "Saved", label: toSmartLabel(label), previous: null };
-    })
-  );
+) => {
+  const rows = await insertValues(sealed, owner, [label], () => now);
+  return db.transaction(async (tx): Promise<LabelWrite> => {
+    const existing = await lockedLabels(tx, sealed, owner.userId);
+    if (existing.length >= MAX_SMART_LABELS) {
+      return { _tag: "LimitReached" };
+    }
+    if (existing.some((other) => sameName(other.name, label.name))) {
+      return { _tag: "NameTaken" };
+    }
+    await tx.insert(smartLabel).values(rows);
+    return { _tag: "Saved", label: toSmartLabel(label), previous: null };
+  });
+};
 
-export const updateLabel = (
+export const updateLabel = async (
   db: Db,
+  sealed: SealedTablesAsync,
   owner: Session,
   label: NewLabel,
   now: Date
-) =>
-  nameTakenOnConflict(
-    db.transaction(async (tx): Promise<LabelWrite> => {
-      const existing = await lockedLabels(tx, owner.userId);
-      const previous = existing.find((other) => other.id === label.id);
-      if (!previous) {
-        return { _tag: "NotFound" };
-      }
-      if (
-        existing.some(
-          (other) => other.id !== label.id && sameName(other.name, label.name)
-        )
-      ) {
-        return { _tag: "NameTaken" };
-      }
-      await tx
-        .update(smartLabel)
-        .set({
-          name: label.name,
-          description: label.description,
-          color: label.color,
-          updatedAt: now,
-        })
-        .where(eq(smartLabel.id, label.id));
-      return { _tag: "Saved", label: toSmartLabel(label), previous };
-    })
-  );
+) => {
+  const [cells] = await sealed.seal(SmartLabels, [
+    {
+      id: label.id,
+      organizationId: owner.organizationId,
+      name: label.name,
+      description: label.description,
+    },
+  ]);
+  return db.transaction(async (tx): Promise<LabelWrite> => {
+    const existing = await lockedLabels(tx, sealed, owner.userId);
+    const previous = existing.find((other) => other.id === label.id);
+    if (!(previous && cells)) {
+      return { _tag: "NotFound" };
+    }
+    if (
+      existing.some(
+        (other) => other.id !== label.id && sameName(other.name, label.name)
+      )
+    ) {
+      return { _tag: "NameTaken" };
+    }
+    await tx
+      .update(smartLabel)
+      .set({
+        organizationId: owner.organizationId,
+        name: cells.name,
+        description: cells.description,
+        color: label.color,
+        updatedAt: now,
+      })
+      .where(eq(smartLabel.id, label.id));
+    return { _tag: "Saved", label: toSmartLabel(label), previous };
+  });
+};
 
 export const removeLabel = (db: Db, userId: string, labelId: SmartLabelId) =>
   db

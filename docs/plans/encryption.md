@@ -337,6 +337,49 @@ Line counts. `packages/crypto/src`: 1857 before (the brief's measure; 1848 by `g
 
 Tests: every unit suite (2288 pass), and the integration suites of chat (23), chat-sync (9), mail (17), ai (71), contacts (20), scheduling (14), deliverability (3), crypto (8) and apps/server (154 pass; the 4 failures are the known ones in inbox, send-gmail and outbox retries).
 
+### Phase 5. AI, contacts, calendar, scheduling
+
+Every table in the AI, contacts, calendar and scheduling rows of the table above is sealed, plus `chat_members.status` (migration `0044_phase5_sealed`). Repositories seal on write and open on read through `SealedTables`; services, routes and the web API keep their plaintext shapes.
+
+Declarations, scopes and associated-data row ids:
+
+| Declaration | Where | Scope | Row id | Sealed cells | Search / lookup |
+|---|---|---|---|---|---|
+| `MailDrafts` (`mail_drafts`) | `@avazal/mail/sealed-drafts` | `mail:<accountId>` | `id` | status (it holds the generated body), edited_body, attachments, proposed_slots, acceptance | none |
+| `ComposeDrafts` (`mail_compose_drafts`) | `@avazal/mail/sealed-drafts` | `mail:<accountId>` | `id` | to, cc, bcc, subject, body, from_address, attachments | none |
+| `AiSettingsTable` (`ai_settings`) | `@avazal/ai/sealed-tables` | `org:<organizationId>` | `user_id` | instructions | none |
+| `SmartLabels` | `@avazal/ai/sealed-tables` | `org:` | `id` | name, description | in memory |
+| `SenderOverrides`, `SmartLabelOverrides` | `@avazal/ai/sealed-tables` | `mail:<accountId>` | `account_id/hex(sender_lookup)`, `label_id/account_id/hex(sender_lookup)` | sender_email | `sender_lookup` (primary key) |
+| `Contacts` | `@avazal/contacts/sealed-tables` | `org:` | `id` | name, company, title, photo_url, name_override | in memory |
+| `ContactEmails` | `@avazal/contacts/sealed-tables` | `org:` | `organization_id/user_id/hex(address_lookup)` | address | `address_lookup` (primary key) |
+| `ContactInteractions` | `@avazal/contacts/sealed-tables` | `org:` | `organization_id/user_id/source_id/kind/hex(address_lookup)` | address, display_name | `address_lookup` (primary key, btree) |
+| `PeopleProfiles` | `@avazal/contacts/sealed-tables` | `org:` | `account_id/resource_name` | emails, name, photo_url, company, title | `search_terms` with a tag `email:<address>` per email |
+| `CalendarCalendars`, `CalendarEventsTable` | `@avazal/contacts/sealed-calendar` | `org:` | `account_id/google_id`, `calendar_id/google_id` | summary; title, attendees, organizer, meeting_link | none |
+| `CalendarHolds` | in `packages/scheduling/src/repositories/holds.ts` | `org:` | `id` | label | none |
+| `ChatMembers` | chat | `chat:` | unchanged | adds status | unchanged |
+
+- Contacts: autocomplete moved to memory. `ContactDirectory` (`packages/contacts/src/repositories/contact-directory.ts`) is an Effect `Cache` of each owner's opened, visible contacts and addresses (30 s TTL, no key material), shared by `ContactSearchLive` and `ContactBookLive`; `ContactBook.update` invalidates it. Ranking is today's SQL in code: exact address, address prefix, display-name prefix, word prefix, then strength and latest interaction, eight results. Display names (`name_override` over `name`) and each contact's first address are computed after opening, replacing `contactDisplayName` and the `min(address)` subquery.
+- Exact address work (`contactsByAddress`, history, recent threads and meetings, "known contact" thread counts, reply hours in thread facts) matches the lookup columns, in chunks of 500 addresses per query. People profiles are found by their `email:` tags and verified after opening.
+- Calendar sync seals each batch with one `SealedTables.seal` call (keys once per batch). Busy times open attendees to find events the user declined. The calendar list sorts by name after opening.
+- AI: thread facts open the draft, the sender override and the contact address after the SQL that still joins on ids. Draft writes that only had an id now carry the account (`saveEdit` takes the owned draft, `attachOutbox` gets `accountId`). `writeGenerated` updates the locked row under its existing id instead of an upsert that could keep an old id. Settings are read with their own query instead of a join, because the cell must be opened.
+- Scheduling services take typed `proposedSlots` and `acceptance` from the opened draft instead of decoding JSON.
+- A schema guard (`packages/db/tests/readable-columns.test.ts`, a unit test) walks every Drizzle table and fails when a `text`, `varchar` or `json` column is neither sealed nor on an allow-list with a one-line reason. better-auth tables are allowed whole. It also fails on stale entries.
+- Web e2e helpers (`apps/web/e2e/sealed-rows.ts`) read sent messages, outbox rows, reply-draft attachments and compose drafts through `CryptoLive` with the stack's `DATA_KMS_KEY_ID`, instead of SQL over sealed columns.
+
+Deviations and additions, with reasons:
+
+- **Sender and label overrides use the mailbox key.** Both tables are keyed by account, so removing the mailbox shreds them with its mail, and lookups need no organization query. The plan's scope table lists org-level data only.
+- **Calendar declarations live in `@avazal/contacts`.** `contacts` reads calendar events and `calendar` depends on `contacts`, so the declaration sits in the lower package. Calendar rows use the organization key, as planned, so removing a mailbox does not shred its calendar until the rows are deleted.
+- **`ai_settings` gains `organization_id`.** Settings are per user, but keys are per organization. The row records the organization whose key sealed it; a write from another organization reseals and moves it.
+- **`ai_settings.instructions` is nullable.** A sealed column has no default. `null` reads as no instructions.
+- **Smart label names are unique in code only.** The `lower(name)` unique index cannot exist over ciphertext. Creates and updates already check names under the per-user advisory lock, so the index and its error mapping are removed.
+- **Rotation leaves duplicates possible.** As for suppressions in phase 4, a contact address, interaction or override written under a new key does not conflict with the same value under the old key until the rotation job re-hashes it.
+- **Comparisons moved to JavaScript.** Sorting by contact or calendar name and the minimum address use JavaScript string order, not the Postgres collation.
+- **Not sealed.** Ids, enums, Google ids and etags, colours, time zones, `mail_classifications.labels` (label ids and probabilities), `scheduling_preferences` (minute ranges and an enum) and `sender_overrides.action` (an enum). The guard's allow-list names each one.
+- **Data loss.** The migration truncates every phase 5 table and deletes the people and calendar sync rows so they resync. Pins, hides, renames, AI settings and smart labels are reset. Chat member statuses are cleared and return with the next member sync. Recorded in `data-loss.json`.
+
+Tests: `packages/contacts/tests/contacts-at-rest.integration.test.ts` (contacts, emails, interactions, people profiles, calendars and events at rest, read back through the contact book, autocomplete by name and address prefix, address lookup with case and spaces, profile tags), `packages/ai/tests/ai-at-rest.integration.test.ts` (settings, labels, sender and label overrides with lookups in any case, generated, edited and accepted drafts, compose drafts), the hold label case in `packages/scheduling/tests/holds.integration.test.ts`, and the member status canary in `chat-at-rest.integration.test.ts`. Existing suites seed through the declarations (`packages/contacts/tests/sealed-seed.ts`).
+
 ### Phase 7. Infrastructure
 
 Written, not provisioned: no cloud resources were created or changed.

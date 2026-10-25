@@ -1,6 +1,8 @@
 import { expect } from "bun:test";
-import { Database } from "@avazal/db/client";
-import { contact, contactEmail } from "@avazal/db/schema";
+import {
+  insertContactEmails,
+  insertContacts,
+} from "@avazal/contacts/sealed-seed";
 import { MailMessageId } from "@avazal/mail/events";
 import { MailStore } from "@avazal/mail/mail-store";
 import { it } from "@avazal/testing/effect-test";
@@ -18,9 +20,9 @@ const seedContact = (
   address: string,
   typicalReplyHours: number
 ) =>
-  Effect.flatMap(Database, (db) =>
-    Effect.promise(async () => {
-      await db.insert(contact).values({
+  Effect.zipRight(
+    insertContacts([
+      {
         id: `cnt_${address}`,
         organizationId: owner.organizationId,
         userId: owner.userId,
@@ -28,14 +30,16 @@ const seedContact = (
         typicalReplyHours,
         createdAt: EPOCH,
         updatedAt: EPOCH,
-      });
-      await db.insert(contactEmail).values({
+      },
+    ]),
+    insertContactEmails([
+      {
         organizationId: owner.organizationId,
         userId: owner.userId,
         address,
         contactId: `cnt_${address}`,
-      });
-    })
+      },
+    ])
   );
 
 it.live(LabelHarness, 60_000)("mail reads over sealed rows", (it) => {

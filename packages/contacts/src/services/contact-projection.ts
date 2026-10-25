@@ -26,6 +26,8 @@ import {
   type Owner,
   ownerOfAccount,
   ownerOfUser,
+  type Sealed,
+  sealedRows,
   type ThreadMail,
   threadMail,
   threadPage,
@@ -60,6 +62,7 @@ const BACKFILL_THREADS = 500;
 
 const recordThreads = (
   db: Db,
+  sealed: Sealed,
   mailOf: ThreadMail,
   accountId: string,
   owner: Owner,
@@ -81,7 +84,7 @@ const recordThreads = (
           };
         })
       );
-      await insertInteractions(db, owner, observed);
+      await insertInteractions(db, sealed, owner, observed);
       return {
         addresses: new Set(observed.map((entry) => entry.interaction.address)),
         messages: mail.length,
@@ -94,13 +97,16 @@ export const ContactProjectionLive = Layer.effect(
   Effect.gen(function* () {
     const db = yield* Database;
     const mailOf = yield* threadMail;
+    const sealed = yield* sealedRows;
 
     const recompute = (contactIds: readonly string[]) =>
       Effect.gen(function* () {
         const rows =
           contactIds.length === 0
             ? []
-            : yield* Effect.promise(() => contactAddresses(db, contactIds));
+            : yield* Effect.promise(() =>
+                contactAddresses(db, sealed, contactIds)
+              );
         const at = yield* DateTime.nowAsDate;
         const withoutEvidence: string[] = [];
         for (const owned of Map.groupBy(
@@ -115,8 +121,8 @@ export const ContactProjectionLive = Layer.effect(
           const ownedAddresses = owned.map((row) => row.address);
           const [history, profiles] = yield* Effect.promise(() =>
             Promise.all([
-              historyOf(db, owner, ownedAddresses),
-              profilesFor(db, first, ownedAddresses),
+              historyOf(db, sealed, owner, ownedAddresses),
+              profilesFor(db, sealed, first, ownedAddresses),
             ])
           );
           for (const [contactId, emails] of Map.groupBy(
@@ -142,7 +148,13 @@ export const ContactProjectionLive = Layer.effect(
               ),
             ]);
             yield* Effect.promise(() =>
-              updateDerived(db, contactId, { ...derived, ...enriched }, at)
+              updateDerived(
+                db,
+                sealed,
+                { id: contactId, organizationId: first.organizationId },
+                { ...derived, ...enriched },
+                at
+              )
             );
             if (!hasEvidence(merged)) {
               withoutEvidence.push(contactId);
@@ -162,10 +174,10 @@ export const ContactProjectionLive = Layer.effect(
           return;
         }
         const history = yield* Effect.promise(() =>
-          historyOf(db, owner, wanted)
+          historyOf(db, sealed, owner, wanted)
         );
         const known = yield* Effect.promise(() =>
-          contactsByAddress(db, owner, wanted)
+          contactsByAddress(db, sealed, owner, wanted)
         );
         const fresh = wanted.filter(
           (address) =>
@@ -176,7 +188,9 @@ export const ContactProjectionLive = Layer.effect(
           Effect.map(makeBrandedId(ContactId, "cnt"), (id) => ({ id, address }))
         );
         const at = yield* DateTime.nowAsDate;
-        yield* Effect.promise(() => insertContacts(db, owner, created, at));
+        yield* Effect.promise(() =>
+          insertContacts(db, sealed, owner, created, at)
+        );
         yield* recompute([
           ...new Set([...known.values(), ...created.map((row) => row.id)]),
         ]);
@@ -204,7 +218,7 @@ export const ContactProjectionLive = Layer.effect(
         )
       ).pipe(
         Stream.mapEffect((threadIds) =>
-          recordThreads(db, mailOf, accountId, owner, threadIds)
+          recordThreads(db, sealed, mailOf, accountId, owner, threadIds)
         ),
         Stream.runFold(
           { addresses: new Set<string>(), messages: 0 },
@@ -242,6 +256,7 @@ export const ContactProjectionLive = Layer.effect(
             );
             const recorded = yield* recordThreads(
               db,
+              sealed,
               mailOf,
               accountId,
               owner,
@@ -257,11 +272,11 @@ export const ContactProjectionLive = Layer.effect(
         withOwner(accountId, undefined, (owner) =>
           Effect.gen(function* () {
             const meetings = yield* Effect.promise(() =>
-              meetingsOf(db, accountId)
+              meetingsOf(db, sealed, accountId)
             );
             const observed = meetingInteractions(meetings, owner.addresses);
             const changed = yield* Effect.promise(() =>
-              replaceMeetings(db, owner, accountId, observed)
+              replaceMeetings(db, sealed, owner, accountId, observed)
             );
             yield* syncAddresses(owner, changed);
             const at = yield* DateTime.nowAsDate;
@@ -282,10 +297,10 @@ export const ContactProjectionLive = Layer.effect(
               return;
             }
             const known = yield* Effect.promise(() =>
-              contactsByAddress(db, owner, wanted)
+              contactsByAddress(db, sealed, owner, wanted)
             );
             const attached = yield* Effect.promise(() =>
-              attachAddresses(db, owner, known, linked)
+              attachAddresses(db, sealed, owner, known, linked)
             );
             yield* recompute([...new Set([...known.values(), ...attached])]);
           })

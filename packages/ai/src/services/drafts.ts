@@ -56,8 +56,8 @@ export const DraftsLive = Layer.effect(
     return Drafts.of({
       edit: (session, id, edit) =>
         Effect.gen(function* () {
-          yield* owned(session, id);
-          yield* ensure(yield* store.saveEdit(id, edit, yield* now));
+          const draft = yield* owned(session, id);
+          yield* ensure(yield* store.saveEdit(draft, edit, yield* now));
         }).pipe(
           Effect.withSpan("Drafts.edit"),
           Effect.annotateLogs({ draftId: id })
@@ -107,7 +107,7 @@ export const DraftsLive = Layer.effect(
       updateSettings: (session, settings) =>
         Effect.gen(function* () {
           return yield* store.writeSettings(
-            session.userId,
+            { organizationId: session.organizationId, userId: session.userId },
             settings,
             yield* now
           );

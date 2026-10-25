@@ -1,13 +1,5 @@
-import type { MemberStatus } from "@avazal/schema/chat";
 import { MemberKind } from "@avazal/schema/chat";
-import {
-  boolean,
-  index,
-  jsonb,
-  pgTable,
-  primaryKey,
-  text,
-} from "drizzle-orm/pg-core";
+import { boolean, index, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 import { lookup, sealed } from "../crypto/columns";
 import { instant, organizationId, sameTenant } from "../mail/columns";
 import { oneOf } from "./columns";
@@ -30,7 +22,7 @@ export const chatMember = pgTable(
     timeZone: text("time_zone"),
     pronouns: sealed("pronouns"),
     fields: sealed("fields").notNull(),
-    status: jsonb("status").$type<typeof MemberStatus.Encoded>(),
+    status: sealed("status"),
     isDeleted: boolean("is_deleted").notNull().default(false),
     isGuest: boolean("is_guest").notNull().default(false),
     isAdmin: boolean("is_admin").notNull().default(false),

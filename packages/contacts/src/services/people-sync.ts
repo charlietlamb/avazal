@@ -11,6 +11,7 @@ import { MailAccounts } from "@avazal/mail/mail-accounts";
 import { hasCapability, scopesFor } from "@avazal/schema/deliverability";
 import { Context, DateTime, Effect, Layer, Option } from "effect";
 import { type PersonChange, personChange } from "../domain/people-merge";
+import { sealedRows } from "../repositories/interactions";
 import {
   applyPeople,
   dropPeople,
@@ -71,6 +72,7 @@ export const PeopleSyncLive = Layer.effect(
   PeopleSync,
   Effect.gen(function* () {
     const db = yield* Database;
+    const sealed = yield* sealedRows;
     const provider = yield* PeopleProvider;
     const runner = yield* SyncRunner;
     const projection = yield* ContactProjection;
@@ -129,7 +131,7 @@ export const PeopleSyncLive = Layer.effect(
           Effect.gen(function* () {
             const at = yield* DateTime.nowAsDate;
             const stored = yield* Effect.promise(() =>
-              applyPeople(db, account, source, { changes, reset }, at)
+              applyPeople(db, sealed, account, source, { changes, reset }, at)
             );
             yield* projection.enrichFromPeople(
               account.accountId,
@@ -160,7 +162,7 @@ export const PeopleSyncLive = Layer.effect(
           .join(" ");
         yield* mailboxes.recordGrant(account.accountId as MailAccountId, kept);
         const addresses = yield* Effect.promise(() =>
-          dropPeople(db, account.accountId)
+          dropPeople(db, sealed, account.accountId)
         );
         yield* projection.enrichFromPeople(account.accountId, addresses, []);
         yield* Effect.logInfo("contacts grant revoked");

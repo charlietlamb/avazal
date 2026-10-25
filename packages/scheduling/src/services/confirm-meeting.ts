@@ -1,6 +1,5 @@
 import { type Hold, HoldsUnavailable } from "@avazal/schema/holds";
-import { StoredAcceptance } from "@avazal/schema/meeting";
-import { Context, Effect, Layer, Schema } from "effect";
+import { Context, Effect, Layer } from "effect";
 import { ownedDrafts } from "../repositories/holds";
 import { Holds, ownedDraft } from "./holds";
 import { Proposals } from "./proposals";
@@ -17,8 +16,6 @@ export class ConfirmMeeting extends Context.Tag(
   "@avazal/scheduling/ConfirmMeeting"
 )<ConfirmMeeting, ConfirmMeetingShape>() {}
 
-const decodeAcceptance = Schema.decodeUnknownOption(StoredAcceptance);
-
 export const ConfirmMeetingLive = Layer.effect(
   ConfirmMeeting,
   Effect.gen(function* () {
@@ -29,14 +26,14 @@ export const ConfirmMeetingLive = Layer.effect(
     return ConfirmMeeting.of({
       confirm: (userId, draftId, force) =>
         Effect.gen(function* () {
-          const { acceptance: stored, subject } = yield* ownedDraft(
+          const { acceptance, subject } = yield* ownedDraft(
             drafts,
             userId,
             draftId
           );
-          const acceptance = yield* decodeAcceptance(stored).pipe(
-            Effect.orElseFail(() => new HoldsUnavailable({ reason: "NoDraft" }))
-          );
+          if (acceptance === null) {
+            return yield* new HoldsUnavailable({ reason: "NoDraft" });
+          }
           const taken = force
             ? []
             : yield* proposals.recheck(userId, {

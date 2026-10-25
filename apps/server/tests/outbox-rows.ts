@@ -1,6 +1,8 @@
+import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { composeDraft, mailAccount, mailOutbox } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/gmail-fake";
+import { ComposeDrafts } from "@avazal/mail/sealed-drafts";
 import { count, eq } from "drizzle-orm";
 import { Chunk, Clock, Effect, Fiber, Option, TestClock } from "effect";
 import { openedOutboxes } from "./sealed-mail";
@@ -49,9 +51,11 @@ export const outboxRowCount = (accountId: string) =>
 
 export const composeRow = (id: string) =>
   Effect.flatMap(Database, (db) =>
-    Effect.promise(async () => {
-      const [row] = await db
+    Effect.promise(() =>
+      db
         .select({
+          id: composeDraft.id,
+          accountId: composeDraft.accountId,
           to: composeDraft.to,
           cc: composeDraft.cc,
           bcc: composeDraft.bcc,
@@ -61,9 +65,15 @@ export const composeRow = (id: string) =>
           outboxId: composeDraft.outboxId,
         })
         .from(composeDraft)
-        .where(eq(composeDraft.id, id));
-      return row;
-    })
+        .where(eq(composeDraft.id, id))
+    )
+  ).pipe(
+    Effect.flatMap((rows) =>
+      Effect.flatMap(SealedTables, (sealed) => sealed.open(ComposeDrafts, rows))
+    ),
+    Effect.map((rows) =>
+      rows.map(({ id: _id, accountId: _accountId, ...fields }) => fields).at(0)
+    )
   );
 
 export const accountStatus = (accountId: string) =>

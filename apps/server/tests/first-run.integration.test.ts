@@ -6,6 +6,7 @@ import {
   mailClassification,
   mailDraft,
   mailMessage,
+  member,
   user,
 } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/gmail-fake";
@@ -129,12 +130,16 @@ const enableDrafts = (slug: string) =>
     const db = yield* Database;
     const [row] = yield* Effect.promise(() =>
       db
-        .select({ id: user.id })
-        .from(user)
+        .select({
+          userId: member.userId,
+          organizationId: member.organizationId,
+        })
+        .from(member)
+        .innerJoin(user, eq(user.id, member.userId))
         .where(eq(user.email, `${slug}@acme.test`))
     );
     yield* (yield* DraftStore).writeSettings(
-      row?.id ?? "",
+      { userId: row?.userId ?? "", organizationId: row?.organizationId ?? "" },
       { draftsEnabled: true, instructions: "" },
       new Date(yield* Clock.currentTimeMillis)
     );

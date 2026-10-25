@@ -1,6 +1,7 @@
 import { makeConnectionsMemory } from "@avazal/auth/connections";
 import { ContactJobs } from "@avazal/contacts/contact-jobs";
 import type { ContactJob } from "@avazal/contacts/jobs";
+import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
 import { account } from "@avazal/db/schema";
 import { GmailFake, GmailFakeLive } from "@avazal/gmail-fake";
@@ -10,7 +11,7 @@ import { MailTokensLive } from "@avazal/mail/mail-tokens";
 import { seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { FetchHttpClient } from "@effect/platform";
-import { Effect, Layer, Option } from "effect";
+import { Clock, Effect, Layer, Option } from "effect";
 import type { CalendarJob } from "../src/domain/jobs";
 import { CalendarsLive } from "../src/repositories/calendars";
 import { CalendarEventsLive } from "../src/repositories/events";
@@ -22,6 +23,10 @@ import {
 } from "../src/services/google-calendar";
 
 const connections = makeConnectionsMemory();
+
+const CryptoOnLiveClock = Layer.scopedContext(
+  Effect.withClock(Layer.build(CryptoMemoryKmsLive), Clock.make())
+);
 
 const CalendarConfigFromFake = Layer.effect(
   CalendarConfig,
@@ -69,6 +74,7 @@ export const CalendarHarness = CalendarSyncLive.pipe(
   Layer.provideMerge(
     Layer.mergeAll(connections.layer, MailAccountsLive, FetchHttpClient.layer)
   ),
+  Layer.provideMerge(CryptoOnLiveClock),
   Layer.provideMerge(Layer.mergeAll(TestDatabase, GmailFakeLive))
 );
 

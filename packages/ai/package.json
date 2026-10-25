@@ -31,7 +31,8 @@
     "./mail-settings": "./src/services/mail-settings.ts",
     "./outbox-sources": "./src/services/outbox-sources-live.ts",
     "./send-reply": "./src/services/send-reply.ts",
-    "./send-undo": "./src/services/send-undo.ts"
+    "./send-undo": "./src/services/send-undo.ts",
+    "./sealed-tables": "./src/repositories/sealed-tables.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",
@@ -45,6 +46,7 @@
   "dependencies": {
     "@avazal/auth": "workspace:*",
     "@avazal/billing": "workspace:*",
+    "@avazal/contacts": "workspace:*",
     "@avazal/crypto": "workspace:*",
     "@avazal/db": "workspace:*",
     "@avazal/google-sync": "workspace:*",
@@ -62,7 +64,6 @@
   },
   "devDependencies": {
     "@avazal/calendar": "workspace:*",
-    "@avazal/contacts": "workspace:*",
     "@avazal/gmail": "workspace:*",
     "@avazal/gmail-fake": "workspace:*",
     "@avazal/testing": "workspace:*",

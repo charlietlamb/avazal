@@ -1,8 +1,10 @@
+import type { SealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
 import type { Database } from "@avazal/db/client";
 import { mailAccount, mailDraft } from "@avazal/db/schema";
 import { toMailAccountId } from "@avazal/mail/account";
+import { MailDrafts } from "@avazal/mail/sealed-drafts";
 import { DraftId, type ProposedSlot } from "@avazal/schema/mail-ai";
-import { ProposedSlots } from "@avazal/schema/meeting";
+import type { ProposedSlots } from "@avazal/schema/meeting";
 import { and, eq, isNotNull } from "drizzle-orm";
 import { Schema } from "effect";
 import { appendDraftEvent, type DraftRef } from "./draft-events";
@@ -20,14 +22,16 @@ export interface TakenWrite {
   readonly taken: readonly ProposedSlot[];
 }
 
-const decode = Schema.decodeUnknownSync(ProposedSlots);
 const decodeDraftId = Schema.decodeUnknownSync(DraftId);
-const encode = Schema.encodeSync(ProposedSlots);
 
 const isReady = eq(mailDraft.statusTag, "Ready");
 
-export const openProposals = (db: Db, accountId: string) =>
-  db
+export const openProposals = async (
+  db: Db,
+  sealed: SealedTablesAsync,
+  accountId: string
+) => {
+  const rows = await db
     .select({
       id: mailDraft.id,
       accountId: mailDraft.accountId,
@@ -44,29 +48,41 @@ export const openProposals = (db: Db, accountId: string) =>
         isReady,
         isNotNull(mailDraft.proposedSlots)
       )
-    )
-    .then((rows) =>
-      rows.map(
-        (row): OpenProposal => ({
-          ...row,
-          id: decodeDraftId(row.id),
-          accountId: toMailAccountId(row.accountId),
-          proposedSlots: decode(row.proposedSlots),
-        })
-      )
     );
+  const opened = await sealed.open(MailDrafts, rows);
+  return opened.flatMap((row): OpenProposal[] =>
+    row.proposedSlots === null
+      ? []
+      : [
+          {
+            ...row,
+            id: decodeDraftId(row.id),
+            accountId: toMailAccountId(row.accountId),
+            proposedSlots: row.proposedSlots,
+          },
+        ]
+  );
+};
 
-export const markTaken = (db: Db, write: TakenWrite) =>
+export const markTaken = (
+  db: Db,
+  sealed: SealedTablesAsync,
+  write: TakenWrite
+) =>
   db.transaction(async (tx) => {
+    const [cells] = await sealed.seal(MailDrafts, [
+      {
+        id: write.draft.id,
+        accountId: write.draft.accountId,
+        proposedSlots: { ...write.draft.proposedSlots, taken: write.taken },
+      },
+    ]);
+    if (cells === undefined) {
+      return false;
+    }
     const updated = await tx
       .update(mailDraft)
-      .set({
-        proposedSlots: encode({
-          ...write.draft.proposedSlots,
-          taken: write.taken,
-        }),
-        updatedAt: write.now,
-      })
+      .set({ proposedSlots: cells.proposedSlots, updatedAt: write.now })
       .where(and(eq(mailDraft.id, write.draft.id), isReady))
       .returning({ id: mailDraft.id });
     if (updated.length === 0) {

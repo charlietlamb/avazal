@@ -1,3 +1,5 @@
+import { CalendarCalendars } from "@avazal/contacts/sealed-calendar";
+import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import {
   calendarCalendar,
@@ -12,8 +14,6 @@ import { hasCapability } from "@avazal/schema/deliverability";
 import type { Session } from "@avazal/schema/mail";
 import {
   and,
-  asc,
-  desc,
   eq,
   inArray,
   isNotNull,
@@ -29,6 +29,8 @@ import { Context, Effect, Layer, Option, Schema } from "effect";
 import type { CalendarListEntry } from "../ports/calendar-provider";
 
 const CALENDAR_RESOURCE_PREFIX = "calendar:";
+
+const compareText = (a: string, b: string) => a.localeCompare(b);
 
 export const calendarResource = (googleId: string) =>
   `${CALENDAR_RESOURCE_PREFIX}${googleId}`;
@@ -169,6 +171,7 @@ export const CalendarsLive = Layer.effect(
   Calendars,
   Effect.gen(function* () {
     const db = yield* Database;
+    const sealed = yield* SealedTables;
     const storedWhere = (span: string, where: SQL | undefined) =>
       Effect.promise(() =>
         db
@@ -244,6 +247,7 @@ export const CalendarsLive = Layer.effect(
           db
             .select({
               id: calendarCalendar.id,
+              organizationId: calendarCalendar.organizationId,
               accountId: calendarCalendar.accountId,
               googleId: calendarCalendar.googleId,
               summary: calendarCalendar.summary,
@@ -256,12 +260,20 @@ export const CalendarsLive = Layer.effect(
             .where(
               inArray(calendarCalendar.accountId, viewerAccountIds(db, viewer))
             )
-            .orderBy(
-              desc(calendarCalendar.primary),
-              asc(calendarCalendar.summary),
-              asc(calendarCalendar.id)
-            )
-        ).pipe(Effect.withSpan("Calendars.forViewer")),
+        ).pipe(
+          Effect.flatMap((rows) => sealed.open(CalendarCalendars, rows)),
+          Effect.map((rows) =>
+            rows
+              .toSorted(
+                (a, b) =>
+                  Number(b.primary) - Number(a.primary) ||
+                  compareText(a.summary, b.summary) ||
+                  compareText(a.id, b.id)
+              )
+              .map(({ organizationId, ...calendar }) => calendar)
+          ),
+          Effect.withSpan("Calendars.forViewer")
+        ),
       setSelected: (viewer, calendarIds) =>
         Effect.promise(() =>
           db.transaction(async (tx) => {
@@ -313,6 +325,21 @@ export const CalendarsLive = Layer.effect(
       replaceList: (account, entries, now) =>
         Effect.gen(function* () {
           const ids = yield* Effect.forEach(entries, () => makeId("ccal"));
+          const rows = yield* sealed.seal(
+            CalendarCalendars,
+            entries.map((entry, index) => ({
+              id: ids[index] as string,
+              organizationId: account.organizationId,
+              accountId: account.accountId,
+              googleId: entry.googleId,
+              summary: entry.summary,
+              primary: entry.primary,
+              selected: entry.selected,
+              color: entry.color,
+              timeZone: entry.timeZone,
+              updatedAt: now,
+            }))
+          );
           yield* Effect.promise(() =>
             db.transaction(async (tx) => {
               const googleIds = entries.map((entry) => entry.googleId);
@@ -345,20 +372,7 @@ export const CalendarsLive = Layer.effect(
               }
               await tx
                 .insert(calendarCalendar)
-                .values(
-                  entries.map((entry, index) => ({
-                    id: ids[index] as string,
-                    organizationId: account.organizationId,
-                    accountId: account.accountId,
-                    googleId: entry.googleId,
-                    summary: entry.summary,
-                    primary: entry.primary,
-                    selected: entry.selected,
-                    color: entry.color,
-                    timeZone: entry.timeZone,
-                    updatedAt: now,
-                  }))
-                )
+                .values(rows)
                 .onConflictDoUpdate({
                   target: [
                     calendarCalendar.accountId,

@@ -1,7 +1,8 @@
+import type { SealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
 import type { Database } from "@avazal/db/client";
 import { composeDraft, mailAccount, user } from "@avazal/db/schema";
 import { MailAccountId } from "@avazal/mail/account";
-import { Attachment } from "@avazal/schema/attachment";
+import { ComposeDrafts } from "@avazal/mail/sealed-drafts";
 import type { Session } from "@avazal/schema/mail";
 import {
   ComposeDraft,
@@ -32,12 +33,11 @@ const decodeDraft = Schema.decodeUnknownSync(
   Schema.Struct({ ...ComposeDraft.fields, updatedAt: Schema.DateFromSelf })
 );
 const decodeSender = Schema.decodeUnknownSync(SenderMailbox);
-const encodeAttachments = Schema.encodeSync(Schema.Array(Attachment));
 
 const draftColumns = {
   id: composeDraft.id,
   accountId: composeDraft.accountId,
-  from: composeDraft.fromAddress,
+  fromAddress: composeDraft.fromAddress,
   to: composeDraft.to,
   cc: composeDraft.cc,
   bcc: composeDraft.bcc,
@@ -47,22 +47,47 @@ const draftColumns = {
   updatedAt: composeDraft.updatedAt,
 };
 
-const toComposeDraft = (row: unknown) => new ComposeDraft(decodeDraft(row));
+type StoredCompose = Pick<
+  typeof composeDraft.$inferSelect,
+  keyof typeof draftColumns | "accountId"
+>;
 
-const firstDraft = (rows: readonly unknown[]) => {
-  const [row] = rows;
-  return row === undefined ? undefined : toComposeDraft(row);
+const openDrafts = async (
+  sealed: SealedTablesAsync,
+  rows: readonly StoredCompose[]
+) =>
+  (await sealed.open(ComposeDrafts, rows)).map(
+    ({ fromAddress, ...row }) =>
+      new ComposeDraft(decodeDraft({ ...row, from: fromAddress }))
+  );
+
+const firstDraft = async (
+  sealed: SealedTablesAsync,
+  rows: readonly StoredCompose[]
+) => (await openDrafts(sealed, rows))[0];
+
+const sealFields = async (
+  sealed: SealedTablesAsync,
+  draft: { readonly accountId: string; readonly id: ComposeDraftId },
+  fields: ComposeFields
+) => {
+  const [cells] = await sealed.seal(ComposeDrafts, [
+    {
+      ...draft,
+      fromAddress: fields.from,
+      to: fields.to.map(formatAddress),
+      cc: fields.cc.map(formatAddress),
+      bcc: fields.bcc.map(formatAddress),
+      subject: fields.subject,
+      body: fields.body,
+      attachments: fields.attachments,
+    },
+  ]);
+  if (cells === undefined) {
+    throw new Error("compose draft was not sealed");
+  }
+  return cells;
 };
-
-const fieldValues = (fields: ComposeFields) => ({
-  fromAddress: fields.from,
-  to: fields.to.map(formatAddress),
-  cc: fields.cc.map(formatAddress),
-  bcc: fields.bcc.map(formatAddress),
-  subject: fields.subject,
-  body: fields.body,
-  attachments: encodeAttachments(fields.attachments),
-});
 
 const ownedBy = (owner: Session) =>
   and(
@@ -76,13 +101,19 @@ export const ownedDraft = (owner: Session, id: ComposeDraftId) =>
 const listed = (owner: Session) =>
   and(ownedBy(owner), freeToSend(composeDraft.outboxId));
 
-export const listComposeDrafts = (db: Db, owner: Session) =>
-  db
-    .select(draftColumns)
-    .from(composeDraft)
-    .where(listed(owner))
-    .orderBy(desc(composeDraft.updatedAt), asc(composeDraft.id))
-    .then((rows) => rows.map(toComposeDraft));
+export const listComposeDrafts = async (
+  db: Db,
+  sealed: SealedTablesAsync,
+  owner: Session
+) =>
+  openDrafts(
+    sealed,
+    await db
+      .select(draftColumns)
+      .from(composeDraft)
+      .where(listed(owner))
+      .orderBy(desc(composeDraft.updatedAt), asc(composeDraft.id))
+  );
 
 export const countComposeDrafts = (db: Db, owner: Session) =>
   db
@@ -91,12 +122,19 @@ export const countComposeDrafts = (db: Db, owner: Session) =>
     .where(listed(owner))
     .then(([row]) => row?.total ?? 0);
 
-export const findComposeDraft = (db: Db, owner: Session, id: ComposeDraftId) =>
-  db
-    .select(draftColumns)
-    .from(composeDraft)
-    .where(ownedDraft(owner, id))
-    .then(firstDraft);
+export const findComposeDraft = async (
+  db: Db,
+  sealed: SealedTablesAsync,
+  owner: Session,
+  id: ComposeDraftId
+) =>
+  firstDraft(
+    sealed,
+    await db
+      .select(draftColumns)
+      .from(composeDraft)
+      .where(ownedDraft(owner, id))
+  );
 
 export const senderMailbox = (
   db: Db,
@@ -127,38 +165,59 @@ export const senderMailbox = (
           })
     );
 
-export const insertComposeDraft = (
+export const insertComposeDraft = async (
   db: Db,
+  sealed: SealedTablesAsync,
   owner: Session,
   draft: NewComposeDraft
-) =>
-  db
+) => {
+  const cells = await sealFields(sealed, draft, draft.fields);
+  const rows = await db
     .insert(composeDraft)
     .values({
-      id: draft.id,
+      ...cells,
       organizationId: owner.organizationId,
       userId: owner.userId,
-      accountId: draft.accountId,
-      ...fieldValues(draft.fields),
       createdAt: draft.now,
       updatedAt: draft.now,
     })
-    .returning(draftColumns)
-    .then((rows) => toComposeDraft(rows[0]));
+    .returning(draftColumns);
+  const [inserted] = await openDrafts(sealed, rows);
+  if (inserted === undefined) {
+    throw new Error("compose draft was not inserted");
+  }
+  return inserted;
+};
 
-export const saveComposeDraft = (
+export const saveComposeDraft = async (
   db: Db,
+  sealed: SealedTablesAsync,
   owner: Session,
   id: ComposeDraftId,
   fields: ComposeFields,
   now: Date
-) =>
-  db
-    .update(composeDraft)
-    .set({ ...fieldValues(fields), updatedAt: now })
-    .where(ownedDraft(owner, id))
-    .returning(draftColumns)
-    .then(firstDraft);
+) => {
+  const [stored] = await db
+    .select({ accountId: composeDraft.accountId })
+    .from(composeDraft)
+    .where(ownedDraft(owner, id));
+  if (stored === undefined) {
+    return;
+  }
+  const { accountId, ...cells } = await sealFields(
+    sealed,
+    { id, accountId: stored.accountId },
+    fields
+  );
+  return firstDraft(
+    sealed,
+    await db
+      .update(composeDraft)
+      .set({ ...cells, updatedAt: now })
+      .where(and(ownedDraft(owner, id), eq(composeDraft.accountId, accountId)))
+      .returning(draftColumns)
+  );
+};
 
 export const removeComposeDraft = (
   db: Db,

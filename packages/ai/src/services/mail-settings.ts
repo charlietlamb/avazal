@@ -30,6 +30,7 @@ export const MailSettingsLive = Layer.effect(
   MailSettings,
   Effect.gen(function* () {
     const db = yield* Database;
+    const senderOverrides = yield* ownedSenderOverrides;
     return MailSettings.of({
       mailboxes: (owner) =>
         Effect.promise(() => ownedMailboxes(db, owner)).pipe(
@@ -49,7 +50,7 @@ export const MailSettingsLive = Layer.effect(
           Effect.annotateLogs({ userId: owner.userId })
         ),
       senders: (owner) =>
-        Effect.promise(() => ownedSenderOverrides(db, owner)).pipe(
+        senderOverrides(owner).pipe(
           Effect.map((rows) =>
             rows.map(({ action, ...rule }) => ({
               ...rule,

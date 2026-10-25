@@ -1,9 +1,14 @@
 import { expect } from "bun:test";
+import {
+  insertContactEmails,
+  insertContacts,
+  insertInteractionRows,
+} from "@avazal/contacts/sealed-seed";
+import { Contacts } from "@avazal/contacts/sealed-tables";
+import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import {
   contact,
-  contactEmail,
-  contactInteraction,
   mailAccount,
   mailThread,
   member,
@@ -50,29 +55,27 @@ interface Seed {
 }
 
 const seedContacts = (owner: Owner, seeds: readonly Seed[]) =>
-  Effect.flatMap(Database, (db) =>
-    Effect.promise(async () => {
-      await db.insert(contact).values(
-        seeds.map((seed) => ({
-          id: seed.id,
-          ...owner,
-          name: seed.name,
-          hidden: seed.hidden ?? false,
-          pinned: seed.pinned ?? false,
-          strength: seed.strength,
-          lastEmailedAt: hoursAgo(seed.lastEmailedHoursAgo),
-          createdAt: NOW,
-          updatedAt: NOW,
-        }))
-      );
-      await db.insert(contactEmail).values(
-        seeds.map((seed) => ({
-          ...owner,
-          address: seed.address,
-          contactId: seed.id,
-        }))
-      );
-    }).pipe(Effect.scoped)
+  Effect.zipRight(
+    insertContacts(
+      seeds.map((seed) => ({
+        id: seed.id,
+        ...owner,
+        name: seed.name,
+        hidden: seed.hidden ?? false,
+        pinned: seed.pinned ?? false,
+        strength: seed.strength,
+        lastEmailedAt: hoursAgo(seed.lastEmailedHoursAgo),
+        createdAt: NOW,
+        updatedAt: NOW,
+      }))
+    ),
+    insertContactEmails(
+      seeds.map((seed) => ({
+        ...owner,
+        address: seed.address,
+        contactId: seed.id,
+      }))
+    )
   );
 
 const seedHistory = (owner: Owner, slug: string, address: string) =>
@@ -109,30 +112,30 @@ const seedHistory = (owner: Owner, slug: string, address: string) =>
           lastMessageAt: hoursAgo(index + 1),
         }))
       );
-      const base = { ...owner, address };
-      await db.insert(contactInteraction).values([
-        {
-          ...base,
-          kind: "EmailReceived",
-          sourceId: "m0",
-          threadId: `mthr_${slug}_0`,
-          at: hoursAgo(1),
-        },
-        {
-          ...base,
-          kind: "EmailSent",
-          sourceId: "m1",
-          threadId: `mthr_${slug}_1`,
-          at: hoursAgo(2),
-        },
-        {
-          ...base,
-          kind: "Met",
-          sourceId: `cal:${accountId}:evt1`,
-          at: hoursAgo(48),
-        },
-      ]);
     });
+    const base = { ...owner, address };
+    yield* insertInteractionRows([
+      {
+        ...base,
+        kind: "EmailReceived",
+        sourceId: "m0",
+        threadId: `mthr_${slug}_0`,
+        at: hoursAgo(1),
+      },
+      {
+        ...base,
+        kind: "EmailSent",
+        sourceId: "m1",
+        threadId: `mthr_${slug}_1`,
+        at: hoursAgo(2),
+      },
+      {
+        ...base,
+        kind: "Met",
+        sourceId: `cal:${accountId}:evt1`,
+        at: hoursAgo(48),
+      },
+    ]);
   });
 
 const seedUpcoming = (
@@ -141,18 +144,14 @@ const seedUpcoming = (
   address: string,
   count: number
 ) =>
-  Effect.flatMap(Database, (db) =>
-    Effect.promise(() =>
-      db.insert(contactInteraction).values(
-        Array.from({ length: count }, (_, index) => ({
-          ...owner,
-          address,
-          kind: "Met",
-          sourceId: `cal:macc_${slug}:upcoming${index}`,
-          at: new Date(Date.now() + (index + 1) * 86_400_000),
-        }))
-      )
-    ).pipe(Effect.scoped)
+  insertInteractionRows(
+    Array.from({ length: count }, (_, index) => ({
+      ...owner,
+      address,
+      kind: "Met",
+      sourceId: `cal:macc_${slug}:upcoming${index}`,
+      at: new Date(Date.now() + (index + 1) * 86_400_000),
+    }))
   );
 
 it.live(ApiHarness, 60_000)("contacts api", (it) => {
@@ -280,6 +279,10 @@ it.live(ApiHarness, 60_000)("contacts api", (it) => {
       const [row] = yield* Effect.flatMap(Database, (db) =>
         Effect.promise(() =>
           db.select().from(contact).where(eq(contact.id, "cnt_bo"))
+        )
+      ).pipe(
+        Effect.flatMap((rows) =>
+          Effect.flatMap(SealedTables, (sealed) => sealed.open(Contacts, rows))
         )
       );
       expect(row).toMatchObject({

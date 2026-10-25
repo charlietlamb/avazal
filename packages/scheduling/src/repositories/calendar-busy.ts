@@ -1,4 +1,6 @@
-import type { Database } from "@avazal/db/client";
+import { CalendarEventsTable } from "@avazal/contacts/sealed-calendar";
+import { SealedTables } from "@avazal/crypto/sealed-tables";
+import { Database } from "@avazal/db/client";
 import {
   calendarCalendar,
   calendarEvent,
@@ -26,7 +28,7 @@ import {
   notExists,
   or,
 } from "drizzle-orm";
-import { Schema } from "effect";
+import { Effect, Schema } from "effect";
 import type { CalendarBusySource } from "../domain/busy";
 import { DAY } from "../domain/interval";
 
@@ -83,18 +85,17 @@ const eventTimeOf = (row: {
   return;
 };
 
-const declinedBySelf = (attendees: unknown) =>
-  (attendees as Attendee[]).some(
+const declinedBySelf = (attendees: readonly Attendee[]) =>
+  attendees.some(
     (attendee) => attendee.self && attendee.responseStatus === "declined"
   );
 
-const readSyncedBusy = (
-  db: Db,
-  userId: string,
-  window: Interval
-): Promise<CalendarBusySource[]> =>
+const readSyncedEvents = (db: Db, userId: string, window: Interval) =>
   db
     .select({
+      organizationId: calendarEvent.organizationId,
+      calendarId: calendarEvent.calendarId,
+      googleId: calendarEvent.googleId,
       startsAt: calendarEvent.startsAt,
       endsAt: calendarEvent.endsAt,
       timeZone: calendarEvent.timeZone,
@@ -127,23 +128,29 @@ const readSyncedBusy = (
           )
         )
       )
-    )
-    .then((rows) =>
-      rows.flatMap((row) => {
-        const time = eventTimeOf(row);
-        return time
-          ? [
-              {
-                availability: row.availability,
-                declined: declinedBySelf(row.attendees),
-                kind: isEventKind(row.kind) ? row.kind : "default",
-                time,
-                timeZone: row.calendarTimeZone,
-              },
-            ]
-          : [];
-      })
     );
+
+const busyOfEvent = (
+  row: Parameters<typeof eventTimeOf>[0] & {
+    readonly attendees: readonly Attendee[];
+    readonly availability: CalendarBusySource["availability"];
+    readonly calendarTimeZone: string;
+    readonly kind: string;
+  }
+): CalendarBusySource[] => {
+  const time = eventTimeOf(row);
+  return time
+    ? [
+        {
+          availability: row.availability,
+          declined: declinedBySelf(row.attendees),
+          kind: isEventKind(row.kind) ? row.kind : "default",
+          time,
+          timeZone: row.calendarTimeZone,
+        },
+      ]
+    : [];
+};
 
 const readUnsyncedHolds = (db: Db, userId: string, window: Interval) =>
   db
@@ -164,25 +171,40 @@ const readUnsyncedHolds = (db: Db, userId: string, window: Interval) =>
       )
     );
 
-export const readCalendarBusy = async (
-  db: Db,
+const holdBusy = (
+  holds: Awaited<ReturnType<typeof readUnsyncedHolds>>
+): CalendarBusySource[] =>
+  holds.map(
+    ({ start, end }): CalendarBusySource => ({
+      availability: "busy",
+      declined: false,
+      kind: "avazalHold",
+      time: { _tag: "Timed", start, end, timeZone: "UTC" },
+      timeZone: "UTC",
+    })
+  );
+
+export type CalendarBusy = (
   userId: string,
   window: Interval
-): Promise<CalendarBusySource[]> => {
-  const [synced, holds] = await Promise.all([
-    readSyncedBusy(db, userId, window),
-    readUnsyncedHolds(db, userId, window),
-  ]);
-  return [
-    ...synced,
-    ...holds.map(
-      ({ start, end }): CalendarBusySource => ({
-        availability: "busy",
-        declined: false,
-        kind: "avazalHold",
-        time: { _tag: "Timed", start, end, timeZone: "UTC" },
-        timeZone: "UTC",
-      })
-    ),
-  ];
-};
+) => Effect.Effect<CalendarBusySource[]>;
+
+export const calendarBusy: Effect.Effect<
+  CalendarBusy,
+  never,
+  Database | SealedTables
+> = Effect.gen(function* () {
+  const db = yield* Database;
+  const sealed = yield* SealedTables;
+  return (userId, window) =>
+    Effect.gen(function* () {
+      const [events, holds] = yield* Effect.promise(() =>
+        Promise.all([
+          readSyncedEvents(db, userId, window),
+          readUnsyncedHolds(db, userId, window),
+        ])
+      );
+      const opened = yield* sealed.open(CalendarEventsTable, events);
+      return [...opened.flatMap(busyOfEvent), ...holdBusy(holds)];
+    });
+});

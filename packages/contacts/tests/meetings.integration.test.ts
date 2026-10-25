@@ -1,5 +1,6 @@
 import { expect } from "bun:test";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
+import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import {
   calendarCalendar,
@@ -11,10 +12,12 @@ import { it } from "@avazal/testing/effect-test";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { eq } from "drizzle-orm";
 import { Effect, Layer, TestClock, TestContext } from "effect";
+import { ContactEmails } from "../src/repositories/sealed-tables";
 import {
   ContactProjection,
   ContactProjectionLive,
 } from "../src/services/contact-projection";
+import { insertCalendars } from "./sealed-seed";
 import {
   hoursAgo,
   NOW,
@@ -37,7 +40,10 @@ const meetingFacts = (userId: string) =>
     Effect.promise(() =>
       db
         .select({
-          email: contactEmail.address,
+          organizationId: contactEmail.organizationId,
+          userId: contactEmail.userId,
+          addressLookup: contactEmail.addressLookup,
+          address: contactEmail.address,
           internal: contact.internal,
           lastMetAt: contact.lastMetAt,
           nextMeetingAt: contact.nextMeetingAt,
@@ -45,7 +51,20 @@ const meetingFacts = (userId: string) =>
         .from(contact)
         .innerJoin(contactEmail, eq(contactEmail.contactId, contact.id))
         .where(eq(contact.userId, userId))
-        .orderBy(contactEmail.address)
+    )
+  ).pipe(
+    Effect.flatMap((rows) =>
+      Effect.flatMap(SealedTables, (sealed) => sealed.open(ContactEmails, rows))
+    ),
+    Effect.map((rows) =>
+      rows
+        .map(({ address, internal, lastMetAt, nextMeetingAt }) => ({
+          email: address,
+          internal,
+          lastMetAt,
+          nextMeetingAt,
+        }))
+        .toSorted((a, b) => a.email.localeCompare(b.email))
     )
   );
 
@@ -187,12 +206,14 @@ it.live(Harness, 60_000)("meetings into contacts", (it) => {
         yield* seedCalendar(box);
         yield* seedEvent(box, "s1", 48, withOwner(person("sol@fund.example")));
         const db = yield* Database;
-        yield* Effect.promise(async () => {
-          await db
+        yield* Effect.promise(() =>
+          db
             .update(calendarCalendar)
             .set({ primary: true })
-            .where(eq(calendarCalendar.accountId, box.accountId));
-          await db.insert(calendarCalendar).values({
+            .where(eq(calendarCalendar.accountId, box.accountId))
+        );
+        yield* insertCalendars([
+          {
             id: `ccal_${box.accountId}_sol`,
             organizationId: box.organizationId,
             accountId: box.accountId,
@@ -200,23 +221,19 @@ it.live(Harness, 60_000)("meetings into contacts", (it) => {
             summary: "Sol",
             timeZone: "UTC",
             updatedAt: NOW,
-          });
-          const [event] = await db
-            .select()
-            .from(calendarEvent)
-            .where(eq(calendarEvent.googleId, "s1"));
-          if (event) {
-            await db.insert(calendarEvent).values({
-              ...event,
-              id: "cevt_s1_sol",
-              calendarId: `ccal_${box.accountId}_sol`,
-              attendees: [
-                person(OWNER, "accepted"),
-                person("sol@fund.example", "accepted", true),
-              ],
-            });
-          }
-        });
+          },
+        ]);
+        yield* seedEvent(
+          box,
+          "s1",
+          48,
+          [
+            person(OWNER, "accepted"),
+            person("sol@fund.example", "accepted", true),
+          ],
+          false,
+          "_sol"
+        );
         yield* (yield* ContactProjection).recordMeetings(box.accountId);
         expect(yield* meetingFacts(box.userId)).toEqual([
           {

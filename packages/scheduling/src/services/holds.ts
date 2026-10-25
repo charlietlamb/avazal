@@ -12,7 +12,6 @@ import {
   isLiveHold,
 } from "@avazal/schema/holds";
 import type { ProposedSlot } from "@avazal/schema/mail-ai";
-import { ProposedSlots } from "@avazal/schema/meeting";
 import {
   Context,
   DateTime,
@@ -35,14 +34,11 @@ import {
 } from "../repositories/calendar-busy";
 import {
   type HoldRow,
+  holdRows,
   type OwnedDraft,
   type OwnedDrafts,
   ownedDrafts,
-  readDraftHolds,
-  readDueHolds,
   readPrimaryCalendarId,
-  readUnseenHolds,
-  requestHold,
   writeHoldState,
 } from "../repositories/holds";
 
@@ -79,7 +75,6 @@ const EXPIRY: Readonly<Record<HoldExpiry, Duration.DurationInput>> = {
 };
 
 const decodeState = Schema.decodeUnknownSync(HoldStateTag);
-const decodeProposed = Schema.decodeUnknownOption(ProposedSlots);
 
 const toHold = (row: HoldRow): Hold => ({
   id: row.id,
@@ -107,6 +102,7 @@ export const HoldsLive = Layer.effect(
   Effect.gen(function* () {
     const db = yield* Database;
     const drafts = yield* ownedDrafts;
+    const holds = yield* holdRows;
     const calendar = yield* CalendarProvider;
     const preferences = yield* Preferences;
 
@@ -140,8 +136,7 @@ export const HoldsLive = Layer.effect(
           : { accountId: account.id, calendarId };
       });
 
-    const draftRows = (draftId: string) =>
-      Effect.promise(() => readDraftHolds(db, draftId));
+    const draftRows = (draftId: string) => holds.draft(draftId);
 
     const release = (rows: readonly HoldRow[], to: "Released" | "Expired") =>
       Effect.forEach(
@@ -171,7 +166,7 @@ export const HoldsLive = Layer.effect(
       ).pipe(Effect.map((released) => released.filter(Boolean).length));
 
     const forDraft: HoldsShape["forDraft"] = (userId, draftId) =>
-      Effect.promise(() => readDraftHolds(db, draftId, userId)).pipe(
+      holds.draft(draftId, userId).pipe(
         Effect.map((rows) => rows.map(toHold)),
         Effect.withSpan("Holds.forDraft")
       );
@@ -197,24 +192,22 @@ export const HoldsLive = Layer.effect(
         const place = (slot: ProposedSlot) =>
           Effect.gen(function* () {
             const id = yield* makeId("hold");
-            const row = yield* Effect.promise(() =>
-              requestHold(db, {
-                id,
-                organizationId: draft.organizationId,
-                userId,
-                accountId,
-                draftId,
-                calendarId,
-                slotStart: slot.start,
-                slotEnd: slot.end,
-                label: slot.label,
-                googleEventId: holdEventId(id),
-                state: "Requested",
-                expiresAt,
-                createdAt: at,
-                updatedAt: at,
-              })
-            );
+            const row = yield* holds.request({
+              id,
+              organizationId: draft.organizationId,
+              userId,
+              accountId,
+              draftId,
+              calendarId,
+              slotStart: slot.start,
+              slotEnd: slot.end,
+              label: slot.label,
+              googleEventId: holdEventId(id),
+              state: "Requested",
+              expiresAt,
+              createdAt: at,
+              updatedAt: at,
+            });
             if (row === undefined || row.state !== "Requested") {
               return;
             }
@@ -315,10 +308,7 @@ export const HoldsLive = Layer.effect(
       hold: (userId, draftId, expiry) =>
         Effect.gen(function* () {
           const draft = yield* ownedDraft(drafts, userId, draftId);
-          const slots = Option.match(decodeProposed(draft.proposedSlots), {
-            onNone: () => [],
-            onSome: ({ slots: offered }) => offered,
-          });
+          const slots = draft.proposedSlots?.slots ?? [];
           if (slots.length === 0) {
             return yield* unavailable("NoTimes");
           }
@@ -338,15 +328,13 @@ export const HoldsLive = Layer.effect(
         ),
       expire: () =>
         DateTime.nowAsDate.pipe(
-          Effect.flatMap((at) => Effect.promise(() => readDueHolds(db, at))),
+          Effect.flatMap((at) => holds.due(at)),
           Effect.flatMap((due) => release(due, "Expired")),
           Effect.withSpan("Holds.expire")
         ),
       reconcile: (accountId) =>
         Effect.gen(function* () {
-          const unseen = yield* Effect.promise(() =>
-            readUnseenHolds(db, accountId)
-          );
+          const unseen = yield* holds.unseen(accountId);
           yield* Effect.forEach(
             unseen,
             (row) =>

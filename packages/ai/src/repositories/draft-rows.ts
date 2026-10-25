@@ -1,10 +1,12 @@
+import type { SealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
 import type { Database } from "@avazal/db/client";
 import { mailAccount, mailDraft } from "@avazal/db/schema";
 import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
 import { lockAccount, type Tx } from "@avazal/mail/event-log";
-import { Attachment } from "@avazal/schema/attachment";
-import { DraftId, DraftStatus } from "@avazal/schema/mail-ai";
-import { ProposedSlots, StoredAcceptance } from "@avazal/schema/meeting";
+import { MailDrafts } from "@avazal/mail/sealed-drafts";
+import type { Attachment } from "@avazal/schema/attachment";
+import { DraftId, type DraftStatus } from "@avazal/schema/mail-ai";
+import type { ProposedSlots, StoredAcceptance } from "@avazal/schema/meeting";
 import { and, eq } from "drizzle-orm";
 import { Schema } from "effect";
 import { acceptsGenerated, isOpen } from "../domain/draft-write";
@@ -38,19 +40,6 @@ export interface GeneratedWrite {
   readonly threadId: string;
 }
 
-const decodeStatus = Schema.decodeUnknownSync(DraftStatus);
-export const encodeStatus = Schema.encodeSync(DraftStatus);
-const decodeAttachments = Schema.decodeUnknownSync(Schema.Array(Attachment));
-export const encodeAttachments = Schema.encodeSync(Schema.Array(Attachment));
-const decodeProposedSlots = Schema.decodeUnknownSync(
-  Schema.NullOr(ProposedSlots)
-);
-const encodeProposedSlots = Schema.encodeSync(Schema.NullOr(ProposedSlots));
-const decodeAcceptance = Schema.decodeUnknownSync(
-  Schema.NullOr(StoredAcceptance)
-);
-const encodeAcceptance = Schema.encodeSync(StoredAcceptance);
-
 const draftColumns = {
   id: mailDraft.id,
   accountId: mailDraft.accountId,
@@ -68,48 +57,63 @@ const draftColumns = {
 
 const decodeDraftId = Schema.decodeUnknownSync(DraftId);
 
-type DraftRow = {
-  readonly acceptance: unknown;
-  readonly attachments: unknown;
-  readonly proposedSlots: unknown;
-  readonly status: unknown;
-} & Omit<
-  StoredDraft,
-  "acceptance" | "attachments" | "proposedSlots" | "status"
->;
+type DraftRow = Pick<typeof mailDraft.$inferSelect, keyof typeof draftColumns>;
 
-const toStoredDraft = (row: DraftRow): StoredDraft => ({
-  ...row,
-  id: decodeDraftId(row.id),
-  accountId: toMailAccountId(row.accountId),
-  attachments: decodeAttachments(row.attachments),
-  proposedSlots: decodeProposedSlots(row.proposedSlots),
-  acceptance: decodeAcceptance(row.acceptance),
-  status: decodeStatus(row.status),
-});
+const openDraft = async (
+  sealed: SealedTablesAsync,
+  rows: readonly DraftRow[]
+): Promise<StoredDraft | undefined> => {
+  const [row] = await sealed.open(MailDrafts, rows);
+  return row === undefined
+    ? undefined
+    : {
+        ...row,
+        id: decodeDraftId(row.id),
+        accountId: toMailAccountId(row.accountId),
+      };
+};
 
-export const draftForThread = (db: Db | Tx, threadId: string) =>
-  db
-    .select(draftColumns)
-    .from(mailDraft)
-    .where(eq(mailDraft.threadId, threadId))
-    .then(([row]) => (row ? toStoredDraft(row as DraftRow) : undefined));
+export const draftForThread = async (
+  db: Db | Tx,
+  sealed: SealedTablesAsync,
+  threadId: string
+) =>
+  openDraft(
+    sealed,
+    await db
+      .select(draftColumns)
+      .from(mailDraft)
+      .where(eq(mailDraft.threadId, threadId))
+  );
 
-export const ownedDraft = (db: Db, userId: string, id: DraftId) =>
-  db
-    .select(draftColumns)
-    .from(mailDraft)
-    .innerJoin(mailAccount, eq(mailAccount.id, mailDraft.accountId))
-    .where(and(eq(mailDraft.id, id), eq(mailAccount.userId, userId)))
-    .then(([row]) => (row ? toStoredDraft(row as DraftRow) : undefined));
+export const ownedDraft = async (
+  db: Db,
+  sealed: SealedTablesAsync,
+  userId: string,
+  id: DraftId
+) =>
+  openDraft(
+    sealed,
+    await db
+      .select(draftColumns)
+      .from(mailDraft)
+      .innerJoin(mailAccount, eq(mailAccount.id, mailDraft.accountId))
+      .where(and(eq(mailDraft.id, id), eq(mailAccount.userId, userId)))
+  );
 
-const lockedDraft = (tx: Tx, threadId: string) =>
-  tx
-    .select(draftColumns)
-    .from(mailDraft)
-    .where(eq(mailDraft.threadId, threadId))
-    .for("update")
-    .then(([row]) => (row ? toStoredDraft(row as DraftRow) : undefined));
+const lockedDraft = async (
+  tx: Tx,
+  sealed: SealedTablesAsync,
+  threadId: string
+) =>
+  openDraft(
+    sealed,
+    await tx
+      .select(draftColumns)
+      .from(mailDraft)
+      .where(eq(mailDraft.threadId, threadId))
+      .for("update")
+  );
 
 const keepOpenDraft = async (tx: Tx, existing: StoredDraft, now: Date) => {
   await tx
@@ -119,10 +123,14 @@ const keepOpenDraft = async (tx: Tx, existing: StoredDraft, now: Date) => {
   await appendDraftEvent(tx, existing, "draft.changed", now);
 };
 
-export const writeGenerated = (db: Db, write: GeneratedWrite) =>
+export const writeGenerated = (
+  db: Db,
+  sealed: SealedTablesAsync,
+  write: GeneratedWrite
+) =>
   db.transaction(async (tx) => {
     await lockAccount(tx, write.accountId);
-    const existing = await lockedDraft(tx, write.threadId);
+    const existing = await lockedDraft(tx, sealed, write.threadId);
     const accepted = acceptsGenerated(
       existing && { ...existing, statusTag: existing.status._tag },
       { messageId: write.messageId, requestedAt: write.requestedAt }
@@ -134,14 +142,26 @@ export const writeGenerated = (db: Db, write: GeneratedWrite) =>
       await keepOpenDraft(tx, existing, write.now);
       return true;
     }
+    const [cells] = await sealed.seal(MailDrafts, [
+      {
+        id: existing?.id ?? write.id,
+        accountId: write.accountId,
+        status: write.status,
+        editedBody: null,
+        attachments: [],
+        proposedSlots: write.proposedSlots ?? null,
+        acceptance: null,
+      },
+    ]);
+    if (cells === undefined) {
+      return false;
+    }
     const values = {
       messageId: write.messageId,
-      status: encodeStatus(write.status),
+      status: cells.status,
       statusTag: write.status._tag,
-      editedBody: null,
-      ...(existing && isOpen(existing.status) ? {} : { attachments: [] }),
-      proposedSlots: encodeProposedSlots(write.proposedSlots ?? null),
-      ...(write.proposedSlots ? { acceptance: null } : {}),
+      editedBody: cells.editedBody,
+      proposedSlots: cells.proposedSlots,
       model: write.model,
       inputTokens: write.inputTokens,
       outputTokens: write.outputTokens,
@@ -149,17 +169,29 @@ export const writeGenerated = (db: Db, write: GeneratedWrite) =>
       regenerationFailedAt: null,
       updatedAt: write.now,
     };
-    await tx
-      .insert(mailDraft)
-      .values({
-        id: write.id,
+    if (existing) {
+      await tx
+        .update(mailDraft)
+        .set({
+          ...values,
+          ...(isOpen(existing.status)
+            ? {}
+            : { attachments: cells.attachments }),
+          ...(write.proposedSlots ? { acceptance: cells.acceptance } : {}),
+        })
+        .where(eq(mailDraft.id, existing.id));
+    } else {
+      await tx.insert(mailDraft).values({
+        id: cells.id,
         organizationId: write.organizationId,
         accountId: write.accountId,
         threadId: write.threadId,
         createdAt: write.now,
+        attachments: cells.attachments,
+        acceptance: cells.acceptance,
         ...values,
-      })
-      .onConflictDoUpdate({ target: mailDraft.threadId, set: values });
+      });
+    }
     if (write.status._tag === "Ready") {
       await appendDraftEvent(tx, write, "draft.ready", write.now);
     }
@@ -168,6 +200,7 @@ export const writeGenerated = (db: Db, write: GeneratedWrite) =>
 
 export const writeAcceptance = (
   db: Db,
+  sealed: SealedTablesAsync,
   write: {
     readonly acceptance: StoredAcceptance;
     readonly draft: DraftRef;
@@ -175,12 +208,19 @@ export const writeAcceptance = (
   }
 ) =>
   db.transaction(async (tx) => {
+    const [cells] = await sealed.seal(MailDrafts, [
+      {
+        id: write.draft.id,
+        accountId: write.draft.accountId,
+        acceptance: write.acceptance,
+      },
+    ]);
+    if (cells === undefined) {
+      return;
+    }
     await tx
       .update(mailDraft)
-      .set({
-        acceptance: encodeAcceptance(write.acceptance),
-        updatedAt: write.now,
-      })
+      .set({ acceptance: cells.acceptance, updatedAt: write.now })
       .where(eq(mailDraft.id, write.draft.id));
     await appendDraftEvent(tx, write.draft, "draft.changed", write.now);
   });

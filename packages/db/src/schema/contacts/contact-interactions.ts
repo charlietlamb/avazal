@@ -7,6 +7,7 @@ import {
   text,
 } from "drizzle-orm/pg-core";
 import { user } from "../auth/users";
+import { lookup, sealed } from "../crypto/columns";
 import { instant, organizationId } from "../mail/columns";
 
 export const contactInteraction = pgTable(
@@ -16,13 +17,14 @@ export const contactInteraction = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    address: text("address").notNull(),
+    address: sealed("address").notNull(),
+    addressLookup: lookup("address_lookup").notNull(),
     kind: text("kind").notNull(),
     sourceId: text("source_id").notNull(),
     threadId: text("thread_id"),
     at: instant("at").notNull(),
     latencyMinutes: integer("latency_minutes"),
-    displayName: text("display_name"),
+    displayName: sealed("display_name"),
     bulk: boolean("bulk").notNull().default(false),
   },
   (table) => [
@@ -32,13 +34,13 @@ export const contactInteraction = pgTable(
         table.userId,
         table.sourceId,
         table.kind,
-        table.address,
+        table.addressLookup,
       ],
     }),
     index("contact_interactions_address_idx").on(
       table.organizationId,
       table.userId,
-      table.address
+      table.addressLookup
     ),
   ]
 );

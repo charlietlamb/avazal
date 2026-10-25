@@ -88,7 +88,11 @@ const seedCanaries = Effect.gen(function* () {
         timeZone: "Europe/London",
         pronouns: canary("memberpronouns"),
         fields: [{ label: "Team", value: canary("memberfield") }],
-        status: null,
+        status: {
+          emoji: "palm_tree",
+          text: canary("memberstatus"),
+          expiresAt: null,
+        },
         deleted: false,
         guest: false,
         admin: false,
@@ -247,6 +251,7 @@ it.layer(ChatTestLive)("chat at rest", (it) => {
             member.avatarUrl,
             member.pronouns,
             member.fields,
+            member.status?.text,
           ]),
           drafts: drafts.drafts.map((draft) => draft.content),
           keywords: preferences.keywords,
@@ -330,6 +335,7 @@ it.layer(ChatTestLive)("chat at rest", (it) => {
               canary("memberavatar"),
               canary("memberpronouns"),
               [{ label: "Team", value: canary("memberfield") }],
+              canary("memberstatus"),
             ],
           ],
           drafts: [

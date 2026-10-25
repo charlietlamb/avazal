@@ -1,18 +1,20 @@
+import type { SealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
 import type { Database } from "@avazal/db/client";
 import { mailDraft } from "@avazal/db/schema";
-import { toMailAccountId } from "@avazal/mail/account";
+import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
 import { lockAccount } from "@avazal/mail/event-log";
+import { MailDrafts } from "@avazal/mail/sealed-drafts";
 import type { Attachment } from "@avazal/schema/attachment";
 import type { DraftId } from "@avazal/schema/mail-ai";
 import type { OutboxId } from "@avazal/schema/outbox";
 import { and, eq, ne } from "drizzle-orm";
 import { appendDraftEvent } from "./draft-events";
-import { encodeAttachments, encodeStatus } from "./draft-rows";
 import { freeToSend } from "./outbox-link";
 
 type Db = typeof Database.Service;
 
 export interface DraftOutboxAttach {
+  readonly accountId: MailAccountId;
   readonly attachments: readonly Attachment[];
   readonly body: string;
   readonly edited: boolean;
@@ -39,14 +41,29 @@ const linked = (ref: DraftOutboxRef) =>
 const unsent = (ref: DraftOutboxRef) =>
   and(linked(ref), ne(mailDraft.statusTag, "Sent"));
 
-export const attachDraftOutbox = (db: Db, attach: DraftOutboxAttach) =>
-  db
+export const attachDraftOutbox = async (
+  db: Db,
+  sealed: SealedTablesAsync,
+  attach: DraftOutboxAttach
+) => {
+  const [cells] = await sealed.seal(MailDrafts, [
+    {
+      id: attach.id,
+      accountId: attach.accountId,
+      editedBody: attach.body,
+      attachments: attach.attachments,
+    },
+  ]);
+  if (cells === undefined) {
+    return false;
+  }
+  const rows = await db
     .update(mailDraft)
     .set({
       outboxId: attach.outboxId,
       sendEdited: attach.edited,
-      editedBody: attach.body,
-      attachments: encodeAttachments(attach.attachments),
+      editedBody: cells.editedBody,
+      attachments: cells.attachments,
     })
     .where(
       and(
@@ -56,10 +73,15 @@ export const attachDraftOutbox = (db: Db, attach: DraftOutboxAttach) =>
         freeToSend(mailDraft.outboxId)
       )
     )
-    .returning({ id: mailDraft.id })
-    .then((rows) => rows.length > 0);
+    .returning({ id: mailDraft.id });
+  return rows.length > 0;
+};
 
-export const completeDraftSend = (db: Db, ref: DraftOutboxRef) =>
+export const completeDraftSend = (
+  db: Db,
+  sealed: SealedTablesAsync,
+  ref: DraftOutboxRef
+) =>
   db.transaction(async (tx) => {
     const [draft] = await tx
       .select({ ...eventColumns, edited: mailDraft.sendEdited })
@@ -71,10 +93,16 @@ export const completeDraftSend = (db: Db, ref: DraftOutboxRef) =>
     const accountId = toMailAccountId(draft.accountId);
     await lockAccount(tx, accountId);
     const status = { _tag: "Sent" as const, edited: draft.edited };
+    const [cells] = await sealed.seal(MailDrafts, [
+      { id: ref.id, accountId, status },
+    ]);
+    if (cells === undefined) {
+      return;
+    }
     const updated = await tx
       .update(mailDraft)
       .set({
-        status: encodeStatus(status),
+        status: cells.status,
         statusTag: status._tag,
         updatedAt: ref.now,
       })

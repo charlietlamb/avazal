@@ -126,7 +126,7 @@ it.live(pipelineHarness(ReadyMessagesLive), 60_000)(
               .where(eq(mailAccount.id, accountId))
           );
           yield* (yield* DraftStore).writeSettings(
-            owner?.userId ?? "",
+            { userId: owner?.userId ?? "", organizationId },
             { draftsEnabled: true, instructions: "" },
             new Date(0)
           );

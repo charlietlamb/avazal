@@ -1,16 +1,20 @@
+import { ContactEmails } from "@avazal/contacts/sealed-tables";
 import type { SealedTablesShape } from "@avazal/crypto/sealed-tables";
 import type { Database } from "@avazal/db/client";
 import { contact, contactEmail, senderOverride } from "@avazal/db/schema";
+import { MailDrafts } from "@avazal/mail/sealed-drafts";
 import {
   MailMessages,
   MailThreads,
   senderEmail,
 } from "@avazal/mail/sealed-tables";
 import type { Session } from "@avazal/schema/mail";
+import type { DraftStatus } from "@avazal/schema/mail-ai";
 import { formatAddress, parseAddressList } from "@avazal/schema/recipient";
-import { and, eq, inArray, type SQL, sql } from "drizzle-orm";
+import { and, eq, or, type SQL, sql } from "drizzle-orm";
 import { Effect } from "effect";
 import { isInbound, isSent, notDraft } from "./provider-labels";
+import { SenderOverrides } from "./sealed-tables";
 
 const viewerThreads = (viewer: Session) =>
   sql`t.organization_id = ${viewer.organizationId} AND a.user_id = ${viewer.userId}`;
@@ -23,7 +27,7 @@ export interface ThreadFactsRow {
   readonly counterpart_from: string;
   readonly draft_edited_body: string | null;
   readonly draft_id: string | null;
-  readonly draft_status: unknown;
+  readonly draft_status: DraftStatus | null;
   readonly id: string;
   readonly label_ids: readonly string[];
   readonly last_message_at: Date;
@@ -41,9 +45,9 @@ interface StoredThreadRow {
   readonly account_email: string | null;
   readonly accountId: string;
   readonly classified_tab: string | null;
-  readonly draft_edited_body: string | null;
+  readonly draft_edited_body: Uint8Array | null;
   readonly draft_id: string | null;
-  readonly draft_status: unknown;
+  readonly draft_status: Uint8Array | null;
   readonly id: string;
   readonly inbound_from: Uint8Array | null;
   readonly inbound_provider_message_id: string | null;
@@ -157,6 +161,27 @@ const messageOf = <C>(
         },
       ];
 
+const draftFacts = (
+  draftId: string | null,
+  opened: ReadonlyMap<
+    string,
+    {
+      readonly editedBody: string | null;
+      readonly id: string;
+      readonly status: DraftStatus;
+    }
+  >
+) => {
+  const draft = draftId === null ? undefined : opened.get(draftId);
+  return draft === undefined
+    ? { draft_id: null, draft_status: null, draft_edited_body: null }
+    : {
+        draft_id: draft.id,
+        draft_status: draft.status,
+        draft_edited_body: draft.editedBody,
+      };
+};
+
 const byThread = <R extends { readonly threadId: string }>(rows: R[]) =>
   new Map(rows.map((row) => [row.threadId, row]));
 
@@ -168,6 +193,23 @@ const openThreads = (
 ) =>
   Effect.gen(function* () {
     const threads = yield* sealed.open(MailThreads, rows);
+    const draftOf = new Map(
+      (yield* sealed.open(
+        MailDrafts,
+        rows.flatMap((row) =>
+          row.draft_id === null || row.draft_status === null
+            ? []
+            : [
+                {
+                  id: row.draft_id,
+                  accountId: row.accountId,
+                  status: row.draft_status,
+                  editedBody: row.draft_edited_body,
+                },
+              ]
+        )
+      )).map((draft) => [draft.id, draft])
+    );
     const latestOf = byThread(
       yield* sealed.open(
         MailMessages,
@@ -219,9 +261,7 @@ const openThreads = (
             inboundFrom ??
             (firstTo === undefined ? "" : formatAddress(firstTo)),
           classified_tab: row.classified_tab,
-          draft_id: row.draft_id,
-          draft_status: row.draft_status,
-          draft_edited_body: row.draft_edited_body,
+          ...draftFacts(row.draft_id, draftOf),
           label_ids: row.label_ids,
           message_count: row.message_count,
           unread: row.unread,
@@ -234,62 +274,104 @@ const openThreads = (
   });
 
 const overrideKey = (accountId: string, email: string) =>
-  `${accountId}/${email}`;
+  `${accountId}/${email.toLowerCase()}`;
 
-const senderActions = async (db: Db, threads: readonly OpenedThread[]) => {
-  const senders = threads.flatMap((thread) =>
-    thread.inboundSender === null ? [] : [thread.inboundSender]
-  );
-  if (senders.length === 0) {
-    return new Map<string, unknown>();
-  }
-  const rows = await db
-    .select({
-      accountId: senderOverride.accountId,
-      senderEmail: senderOverride.senderEmail,
-      action: senderOverride.action,
-    })
-    .from(senderOverride)
-    .where(
-      and(
-        inArray(senderOverride.accountId, [
-          ...new Set(threads.map((thread) => thread.facts.account_id)),
-        ]),
-        inArray(senderOverride.senderEmail, [...new Set(senders)])
+const senderActions = (
+  db: Db,
+  sealed: SealedTablesShape,
+  threads: readonly OpenedThread[]
+) =>
+  Effect.gen(function* () {
+    const pairs = [
+      ...new Map(
+        threads.flatMap(({ facts, inboundSender }) =>
+          inboundSender === null
+            ? []
+            : [
+                [
+                  overrideKey(facts.account_id, inboundSender),
+                  { accountId: facts.account_id, sender: inboundSender },
+                ] as const,
+              ]
+        )
+      ).values(),
+    ];
+    if (pairs.length === 0) {
+      return new Map<string, unknown>();
+    }
+    const matches = yield* Effect.forEach(pairs, ({ accountId, sender }) =>
+      Effect.map(
+        sealed.lookup(SenderOverrides, "senderLookup", accountId, sender),
+        (isSender) => and(eq(senderOverride.accountId, accountId), isSender)
       )
     );
-  return new Map(
-    rows.map((row) => [overrideKey(row.accountId, row.senderEmail), row.action])
-  );
-};
+    const rows = yield* Effect.promise(() =>
+      db
+        .select({
+          accountId: senderOverride.accountId,
+          senderEmail: senderOverride.senderEmail,
+          senderLookup: senderOverride.senderLookup,
+          action: senderOverride.action,
+        })
+        .from(senderOverride)
+        .where(or(...matches))
+    );
+    const opened = yield* sealed.open(SenderOverrides, rows);
+    return new Map(
+      opened.map((row) => [
+        overrideKey(row.accountId, row.senderEmail),
+        row.action,
+      ])
+    );
+  });
 
-const replyHours = async (
+const replyHours = (
   db: Db,
+  sealed: SealedTablesShape,
   viewer: Session,
   threads: readonly OpenedThread[]
-) => {
-  const addresses = threads.flatMap((thread) =>
-    thread.waitedAddress === null ? [] : [thread.waitedAddress]
-  );
-  if (addresses.length === 0) {
-    return new Map<string, number | null>();
-  }
-  const rows = await db
-    .select({
-      address: contactEmail.address,
-      hours: contact.typicalReplyHours,
-    })
-    .from(contactEmail)
-    .innerJoin(contact, eq(contact.id, contactEmail.contactId))
-    .where(
-      and(
-        eq(contactEmail.organizationId, viewer.organizationId),
-        eq(contactEmail.userId, viewer.userId),
-        inArray(contactEmail.address, [...new Set(addresses)])
+) =>
+  Effect.gen(function* () {
+    const addresses = [
+      ...new Set(
+        threads.flatMap((thread) =>
+          thread.waitedAddress === null ? [] : [thread.waitedAddress]
+        )
+      ),
+    ];
+    if (addresses.length === 0) {
+      return new Map<string, number | null>();
+    }
+    const matches = yield* Effect.forEach(addresses, (address) =>
+      sealed.lookup(
+        ContactEmails,
+        "addressLookup",
+        viewer.organizationId,
+        address
       )
     );
-  return new Map(rows.map((row) => [row.address, row.hours]));
-};
+    const rows = yield* Effect.promise(() =>
+      db
+        .select({
+          organizationId: contactEmail.organizationId,
+          userId: contactEmail.userId,
+          address: contactEmail.address,
+          addressLookup: contactEmail.addressLookup,
+          hours: contact.typicalReplyHours,
+        })
+        .from(contactEmail)
+        .innerJoin(contact, eq(contact.id, contactEmail.contactId))
+        .where(
+          and(
+            eq(contactEmail.organizationId, viewer.organizationId),
+            eq(contactEmail.userId, viewer.userId),
+            or(...matches)
+          )
+        )
+    );
+    const opened = yield* sealed.open(ContactEmails, rows);
+    return new Map(opened.map((row) => [row.address, row.hours]));
+  });
 
 const threadFacts = (
   db: Db,
@@ -303,8 +385,12 @@ const threadFacts = (
       storedThreads(db, scope, sortSince)
     );
     const threads = yield* openThreads(sealed, rows);
-    const [actions, hours] = yield* Effect.promise(() =>
-      Promise.all([senderActions(db, threads), replyHours(db, viewer, threads)])
+    const [actions, hours] = yield* Effect.all(
+      [
+        senderActions(db, sealed, threads),
+        replyHours(db, sealed, viewer, threads),
+      ],
+      { concurrency: "unbounded" }
     );
     return threads.map(({ facts, inboundSender, waitedAddress }) => ({
       ...facts,

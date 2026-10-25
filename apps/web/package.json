@@ -41,6 +41,9 @@
     "react-dom": "catalog:"
   },
   "devDependencies": {
+    "@avazal/crypto": "workspace:*",
+    "@avazal/db": "workspace:*",
+    "@avazal/mail": "workspace:*",
     "@avazal/testing": "workspace:*",
     "@playwright/test": "catalog:",
     "@tailwindcss/vite": "catalog:",
@@ -52,6 +55,7 @@
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "catalog:",
+    "drizzle-orm": "catalog:",
     "happy-dom": "catalog:",
     "jsdom": "catalog:",
     "pg": "catalog:",

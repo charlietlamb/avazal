@@ -9,7 +9,11 @@ import {
   chatUsergroup,
   chatWorkspace,
 } from "@avazal/db/schema";
-import { ConversationProperties, ProfileField } from "@avazal/schema/chat";
+import {
+  ConversationProperties,
+  MemberStatus,
+  ProfileField,
+} from "@avazal/schema/chat";
 import {
   AppAuthor,
   Attachment,
@@ -59,6 +63,7 @@ export const ChatMembers = sealedTable(chatMember, {
     avatarUrl: OptionalText,
     pronouns: OptionalText,
     fields: Schema.Array(ProfileField),
+    status: Schema.NullOr(MemberStatus),
   },
   lookups: { emailLookup: { from: "email", value: (cells) => cells.email } },
 });
