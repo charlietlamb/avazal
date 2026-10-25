@@ -1,12 +1,16 @@
 import { describe, expect, test } from "bun:test";
 import { Duration, Effect, Layer, TestClock, TestContext } from "effect";
 import { DataKeyStore } from "../src/data-key-store";
-import { Keyring, KeyringLive, ROTATE_AFTER_SEALS } from "../src/keyring";
+import {
+  FLUSH_SEALS_AT,
+  Keyring,
+  KeyringLive,
+  ROTATE_AFTER_SEALS,
+} from "../src/keyring";
 import { MemoryDataKeyStoreLive } from "../src/memory-data-key-store";
 import { MemoryKeyProviderLive } from "../src/memory-key-provider";
 import { orgScope } from "../src/scope";
 import { sealBytes } from "../src/scope-keys";
-import { SEAL_BLOCK } from "../src/scope-loader";
 
 const Live = KeyringLive.pipe(
   Layer.provideMerge(Layer.merge(MemoryDataKeyStoreLive, MemoryKeyProviderLive))
@@ -91,39 +95,73 @@ describe("keyring", () => {
     expect(error).toMatchObject({ _tag: "SealError" });
   });
 
-  test("seals are reserved in blocks and the key rotates past the nonce budget", async () => {
+  test("reads reserve nothing; seals are counted, flushed and rotate the key past the nonce budget", async () => {
     const result = await run(
       Effect.gen(function* () {
         const keyring = yield* Keyring;
         const store = yield* DataKeyStore;
-        const keys = yield* keyring.forScope(SCOPE);
-        const startBudget = keys.budget.remaining;
-        keys.budget.remaining = 10;
-        const toppedUp = yield* keyring.forScope(SCOPE);
-        const toppedUpBudget = toppedUp.budget.remaining;
-        const [row] = yield* store.scopeKeys(SCOPE);
+        let keys = yield* keyring.forScope(SCOPE);
+        for (let read = 0; read < 5; read += 1) {
+          yield* TestClock.adjust(Duration.minutes(16));
+          keys = yield* keyring.forScope(SCOPE);
+        }
+        const [afterReads] = yield* store.scopeKeys(SCOPE);
+        for (let index = 0; index < FLUSH_SEALS_AT; index += 1) {
+          sealBytes(keys, "a", Buffer.from("x"));
+        }
+        const flushed = yield* keyring.forScope(SCOPE);
+        const [afterSeals] = yield* store.scopeKeys(SCOPE);
         yield* store.reserveSeals(keys.current.id, ROTATE_AFTER_SEALS);
-        toppedUp.budget.remaining = 0;
+        sealBytes(flushed, "a", Buffer.from("x"));
+        flushed.seals.pending = FLUSH_SEALS_AT;
         const rotated = yield* keyring.forScope(SCOPE);
         const rows = yield* store.scopeKeys(SCOPE);
         return {
-          startBudget,
-          toppedUp: toppedUpBudget,
-          reserved: row?.sealsReserved,
+          reservedAfterReads: afterReads?.sealsReserved,
+          reservedAfterSeals: afterSeals?.sealsReserved,
+          pendingAfterFlush:
+            flushed.seals.pending === FLUSH_SEALS_AT
+              ? 0
+              : flushed.seals.pending,
           rotated: rotated.current.id !== keys.current.id,
           versions: rows.map((each) => [each.version, each.retiredAt !== null]),
         };
       })
     );
     expect(result).toEqual({
-      startBudget: SEAL_BLOCK,
-      toppedUp: SEAL_BLOCK,
-      reserved: 2 * SEAL_BLOCK - 10,
+      reservedAfterReads: 0,
+      reservedAfterSeals: FLUSH_SEALS_AT,
+      pendingAfterFlush: 0,
       rotated: true,
       versions: [
         [1, true],
         [2, false],
       ],
+    });
+  });
+
+  test("a destroyed scope refuses a new key until it is created again", async () => {
+    const result = await run(
+      Effect.gen(function* () {
+        const keyring = yield* Keyring;
+        const first = yield* keyring.forScope(SCOPE);
+        yield* keyring.destroy(SCOPE);
+        const refused = yield* Effect.flip(keyring.forScope(SCOPE));
+        const created = yield* keyring.create(SCOPE);
+        const again = yield* keyring.forScope(SCOPE);
+        return {
+          refused: refused._tag,
+          fresh: created.current.id !== first.current.id,
+          stable: again.current.id === created.current.id,
+          remembersDestroyed: again.destroyed.has(first.current.id),
+        };
+      })
+    );
+    expect(result).toEqual({
+      refused: "KeyDestroyed",
+      fresh: true,
+      stable: true,
+      remembersDestroyed: true,
     });
   });
 

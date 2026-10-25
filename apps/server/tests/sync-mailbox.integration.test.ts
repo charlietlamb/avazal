@@ -432,3 +432,95 @@ it.live(WorkerHarness, 60_000)("WorkerLive with a Gmail draft reply", (it) => {
       })
   );
 });
+
+it.live(WorkerHarness, 60_000)("MailStore resync", (it) => {
+  it.effect(
+    "an unchanged message keeps its sealed cells; a new snippet reseals the row",
+    () =>
+      Effect.gen(function* () {
+        const store = yield* MailStore;
+        const db = yield* Database;
+        const accountId = yield* connect("resync");
+        yield* eventually(
+          accountState(accountId),
+          (state) => state?.status === "Live"
+        );
+        const account = yield* store.load(accountId);
+        const apply = (snippet: string, labelIds: readonly string[]) =>
+          store.applyChanges(
+            account as NonNullable<typeof account>,
+            {
+              headers: [
+                {
+                  providerMessageId: "resync-1",
+                  providerThreadId: "resync-thread",
+                  from: "maya@example.com",
+                  to: "owner@example.com",
+                  cc: "",
+                  headers: {},
+                  labelIds,
+                  subject: "Resync",
+                  snippet,
+                  internalDate: new Date(1_700_000_000_000),
+                  folder: "inbox",
+                  unread: true,
+                  starred: false,
+                },
+              ],
+              deleted: [],
+              cursor: { _tag: "Gmail", historyId: 1n },
+              synced: "all",
+            },
+            [{ threadId: "mthr_resync", messageId: "mmsg_resync" as never }],
+            new Date()
+          );
+        const hex = (bytes: Uint8Array | undefined) =>
+          Buffer.from(bytes ?? new Uint8Array()).toString("hex");
+        const sealed = Effect.promise(async () => {
+          const [message] = await db
+            .select()
+            .from(mailMessage)
+            .where(
+              and(
+                eq(mailMessage.accountId, accountId),
+                eq(mailMessage.providerMessageId, "resync-1")
+              )
+            );
+          const [thread] = await db
+            .select()
+            .from(mailThread)
+            .where(
+              and(
+                eq(mailThread.accountId, accountId),
+                eq(mailThread.providerThreadId, "resync-thread")
+              )
+            );
+          return {
+            subject: hex(message?.subject),
+            snippet: hex(message?.snippet),
+            searchTerms: message?.searchTerms,
+            labels: message?.providerLabels,
+            threadSubject: hex(thread?.subject),
+          };
+        });
+
+        yield* apply("first", ["INBOX"]);
+        const first = yield* sealed;
+        yield* apply("first", ["INBOX", "STARRED"]);
+        const relabelled = yield* sealed;
+        yield* apply("second", ["INBOX"]);
+        const resnipped = yield* sealed;
+        const opened = (yield* messagesOf(accountId)).filter(
+          (row) => row.providerMessageId === "resync-1"
+        );
+
+        expect(relabelled).toEqual({ ...first, labels: ["INBOX", "STARRED"] });
+        expect(resnipped.snippet).not.toBe(first.snippet);
+        expect(resnipped.subject).not.toBe(first.subject);
+        expect(resnipped.searchTerms).not.toEqual(first.searchTerms);
+        expect(
+          opened.map((row) => [row.subject, row.snippet, row.providerLabels])
+        ).toEqual([["Resync", "second", ["INBOX"]]]);
+      })
+  );
+});

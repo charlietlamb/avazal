@@ -14,11 +14,15 @@
     "./keyring": "./src/keyring.ts",
     "./kms-key-provider": "./src/kms-key-provider.ts",
     "./layers": "./src/layers.ts",
+    "./log-redaction": "./src/log-redaction.ts",
     "./memory-key-provider": "./src/memory-key-provider.ts",
     "./normalise": "./src/normalise.ts",
     "./scope": "./src/scope.ts",
     "./scope-keys": "./src/scope-keys.ts",
+    "./scoped-keyring": "./src/scoped-keyring.ts",
     "./sealed-column": "./src/sealed-column.ts",
+    "./sealed-table": "./src/sealed-table.ts",
+    "./sealed-tables": "./src/sealed-tables.ts",
     "./search-query": "./src/search-query.ts"
   },
   "scripts": {

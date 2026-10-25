@@ -1,5 +1,5 @@
 import { Clock, Deferred, Duration, Effect, Exit } from "effect";
-import type { KeyUnavailable } from "./errors";
+import type { KeyDestroyed, KeyUnavailable } from "./errors";
 import { wipeKeyMaterial } from "./key-material";
 import type { KeyScope } from "./scope";
 import type { ScopeKeys } from "./scope-keys";
@@ -8,8 +8,10 @@ const WIPE_GRACE = Duration.minutes(2);
 
 export type Invalidation = "graceful" | "immediate";
 
+type LoadError = KeyDestroyed | KeyUnavailable;
+
 interface Entry {
-  readonly deferred: Deferred.Deferred<ScopeKeys, KeyUnavailable>;
+  readonly deferred: Deferred.Deferred<ScopeKeys, LoadError>;
   readonly expiresAt: number;
   value: ScopeKeys | undefined;
 }
@@ -26,7 +28,7 @@ const wipe = (keys: ScopeKeys) => {
 };
 
 export const makeScopeCache = (
-  load: (scope: KeyScope) => Effect.Effect<ScopeKeys, KeyUnavailable>,
+  load: (scope: KeyScope) => Effect.Effect<ScopeKeys, LoadError>,
   ttl: Duration.Duration
 ) =>
   Effect.sync(() => {
@@ -53,43 +55,49 @@ export const makeScopeCache = (
       }
     };
 
-    const fill = (scope: KeyScope, now: number) =>
-      Effect.gen(function* () {
-        const entry: Entry = {
-          deferred: yield* Deferred.make<ScopeKeys, KeyUnavailable>(),
-          expiresAt: now + Duration.toMillis(ttl),
-          value: undefined,
-        };
-        entries.set(scope, entry);
-        yield* load(scope).pipe(
-          Effect.onExit((exit) =>
-            Effect.gen(function* () {
-              if (Exit.isSuccess(exit)) {
-                entry.value = exit.value;
-              } else if (entries.get(scope) === entry) {
-                entries.delete(scope);
-              }
-              yield* Deferred.done(entry.deferred, exit);
-            })
-          ),
-          Effect.ignore,
-          Effect.forkDaemon
-        );
-        return entry;
-      });
+    const fill = (scope: KeyScope, entry: Entry) =>
+      load(scope).pipe(
+        Effect.onExit((exit) =>
+          Effect.gen(function* () {
+            if (Exit.isSuccess(exit)) {
+              entry.value = exit.value;
+            } else if (entries.get(scope) === entry) {
+              entries.delete(scope);
+            }
+            yield* Deferred.done(entry.deferred, exit);
+          })
+        ),
+        Effect.ignore,
+        Effect.forkDaemon
+      );
 
-    const get = (scope: KeyScope) =>
-      Effect.gen(function* () {
-        const now = yield* Clock.currentTimeMillis;
+    const claim = (
+      scope: KeyScope,
+      fresh: Deferred.Deferred<ScopeKeys, LoadError>,
+      now: number
+    ) =>
+      Effect.suspend(() => {
         const cached = entries.get(scope);
         if (cached !== undefined && cached.expiresAt > now) {
-          return yield* Deferred.await(cached.deferred);
+          return Deferred.await(cached.deferred);
         }
         if (cached !== undefined) {
           retire(scope, cached, now + grace);
         }
-        const entry = yield* fill(scope, now);
-        return yield* Deferred.await(entry.deferred);
+        const entry: Entry = {
+          deferred: fresh,
+          expiresAt: now + Duration.toMillis(ttl),
+          value: undefined,
+        };
+        entries.set(scope, entry);
+        return fill(scope, entry).pipe(Effect.zipRight(Deferred.await(fresh)));
+      });
+
+    const get = (scope: KeyScope) =>
+      Effect.gen(function* () {
+        const fresh = yield* Deferred.make<ScopeKeys, LoadError>();
+        const now = yield* Clock.currentTimeMillis;
+        return yield* claim(scope, fresh, now);
       });
 
     const invalidate = (scope: KeyScope, mode: Invalidation) =>

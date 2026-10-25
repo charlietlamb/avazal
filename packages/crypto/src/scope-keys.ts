@@ -4,16 +4,16 @@ import { KeyDestroyed, OpenError, SealError } from "./errors";
 import { type KeyMaterial, liveKey } from "./key-material";
 import type { KeyScope } from "./scope";
 
-export interface SealBudget {
-  remaining: number;
+export interface SealCounter {
+  pending: number;
 }
 
 export interface ScopeKeys {
-  readonly budget: SealBudget;
   readonly current: KeyMaterial;
   readonly destroyed: ReadonlySet<string>;
   readonly live: readonly KeyMaterial[];
   readonly scope: KeyScope;
+  readonly seals: SealCounter;
 }
 
 const evictedForSeal = () =>
@@ -31,7 +31,7 @@ export const sealBytes = (
     keys.current.content,
     evictedForSeal
   );
-  keys.budget.remaining -= 1;
+  keys.seals.pending += 1;
   return sealEnvelope(contentKey, keys.current.idBytes, aad, plaintext);
 };
 

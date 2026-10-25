@@ -1,7 +1,11 @@
 import type { Keyring } from "@avazal/crypto/keyring";
+import { mailScope } from "@avazal/crypto/scope";
+import {
+  type ScopedKeyring,
+  scopedKeyring,
+} from "@avazal/crypto/scoped-keyring";
 import { Database } from "@avazal/db/client";
 import { makeBrandedId } from "@avazal/ids";
-import { type MailKeyring, mailKeyring } from "@avazal/mail/mail-keys";
 import { ContactId } from "@avazal/schema/contacts";
 import { Context, DateTime, Effect, Layer, Option, Stream } from "effect";
 import {
@@ -61,12 +65,12 @@ const BACKFILL_THREADS = 500;
 
 const recordThreads = (
   db: Db,
-  keyring: MailKeyring,
+  keyring: ScopedKeyring,
   accountId: string,
   owner: Owner,
   threadIds: readonly string[]
 ) =>
-  Effect.flatMap(keyring.account(accountId), (keys) =>
+  Effect.flatMap(keyring.one(accountId), (keys) =>
     Effect.promise(async () => {
       const mail =
         threadIds.length === 0
@@ -102,7 +106,7 @@ export const ContactProjectionLive: Layer.Layer<
   ContactProjection,
   Effect.gen(function* () {
     const db = yield* Database;
-    const keyring = yield* mailKeyring;
+    const keyring = yield* scopedKeyring(mailScope);
 
     const recompute = (contactIds: readonly string[]) =>
       Effect.gen(function* () {

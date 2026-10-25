@@ -1,10 +1,11 @@
 import { lookupCandidates } from "@avazal/crypto/blind-index";
 import type { Keyring } from "@avazal/crypto/keyring";
+import { mailScope } from "@avazal/crypto/scope";
 import type { ScopeKeys } from "@avazal/crypto/scope-keys";
+import { scopedKeyring } from "@avazal/crypto/scoped-keyring";
 import { Database } from "@avazal/db/client";
 import { mailRecipientSuppression } from "@avazal/db/schema";
 import type { MailAccountId } from "@avazal/mail/account";
-import { mailKeyring } from "@avazal/mail/mail-keys";
 import { and, eq, gt, inArray, isNull, or } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { RecipientSuppression } from "../domain/records";
@@ -84,7 +85,7 @@ export const RecipientSuppressionsLive: Layer.Layer<
   RecipientSuppressions,
   Effect.gen(function* () {
     const db = yield* Database;
-    const keyring = yield* mailKeyring;
+    const keyring = yield* scopedKeyring(mailScope);
     const query = <A>(name: string, run: () => Promise<A>) =>
       Effect.promise(run).pipe(
         Effect.withSpan(`RecipientSuppressions.${name}`)
@@ -102,7 +103,7 @@ export const RecipientSuppressionsLive: Layer.Layer<
       now: Date | undefined,
       name: string
     ) =>
-      Effect.flatMap(keyring.account(accountId), (keys) =>
+      Effect.flatMap(keyring.one(accountId), (keys) =>
         query(name, () =>
           db
             .select()
@@ -148,7 +149,7 @@ export const RecipientSuppressionsLive: Layer.Layer<
             ).pipe(
               Effect.flatMap((rows) =>
                 Effect.map(
-                  keyring.accounts(rows.map((row) => row.accountId)),
+                  keyring.many(rows.map((row) => row.accountId)),
                   (keys) =>
                     rows
                       .map((row) => suppressionOf(keys.of(row.accountId), row))
@@ -167,7 +168,7 @@ export const RecipientSuppressionsLive: Layer.Layer<
         suppressions.length === 0
           ? Effect.void
           : Effect.flatMap(
-              keyring.accounts(
+              keyring.many(
                 suppressions.map((suppression) => suppression.accountId)
               ),
               (keys) =>

@@ -1,6 +1,6 @@
+import { openRows, type ScopedKeyring } from "@avazal/crypto/scoped-keyring";
 import type { Database } from "@avazal/db/client";
 import { mailMessage, mailMessageBody } from "@avazal/db/schema";
-import { type MailKeyring, openRows } from "@avazal/mail/mail-keys";
 import {
   bodyCells,
   messageCells,
@@ -27,7 +27,7 @@ export interface StoredForwardSource {
 
 export const forwardSource = (
   db: Db,
-  keyring: MailKeyring,
+  keyring: ScopedKeyring,
   viewer: Session,
   messageId: string
 ): Effect.Effect<StoredForwardSource | undefined> =>
@@ -55,24 +55,29 @@ export const forwardSource = (
       .limit(1)
   ).pipe(
     Effect.flatMap((rows) =>
-      openRows(keyring, rows, (keys, row) => ({
-        accountId: row.accountId,
-        providerMessageId: row.providerMessageId,
-        internalDate: row.internalDate,
-        ...messageCells.openSome(keys, messageRowId(row), {
-          fromAddress: row.fromAddress,
-          toAddress: row.toAddress,
-          ccAddress: row.ccAddress,
-          subject: row.subject,
-          snippet: row.snippet,
-        }),
-        text:
-          row.sealedText === null
-            ? null
-            : bodyCells.openSome(keys, messageId, {
-                sealedText: row.sealedText,
-              }).sealedText,
-      }))
+      openRows(
+        keyring,
+        rows,
+        (row) => row.accountId,
+        (keys, row) => ({
+          accountId: row.accountId,
+          providerMessageId: row.providerMessageId,
+          internalDate: row.internalDate,
+          ...messageCells.openSome(keys, messageRowId(row), {
+            fromAddress: row.fromAddress,
+            toAddress: row.toAddress,
+            ccAddress: row.ccAddress,
+            subject: row.subject,
+            snippet: row.snippet,
+          }),
+          text:
+            row.sealedText === null
+              ? null
+              : bodyCells.openSome(keys, messageId, {
+                  sealedText: row.sealedText,
+                }).sealedText,
+        })
+      )
     ),
     Effect.map(([source]) => source)
   );

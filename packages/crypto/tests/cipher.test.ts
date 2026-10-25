@@ -136,7 +136,7 @@ describe("cipher", () => {
         const sealed = yield* cipher.seal(SCOPE, AAD, Buffer.from("gone"));
         const destroyed = yield* keyring.destroy(SCOPE);
         const error = yield* Effect.flip(cipher.open(AAD, sealed));
-        const after = yield* keyring.forScope(SCOPE);
+        const after = yield* keyring.create(SCOPE);
         const syncError = Effect.runSync(
           Effect.flip(
             Effect.try({

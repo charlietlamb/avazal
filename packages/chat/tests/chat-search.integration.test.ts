@@ -31,7 +31,8 @@ const BOB = x("U0BOB");
 const person = (
   externalId: typeof MAYA,
   name: string,
-  displayName: string | null
+  displayName: string | null,
+  deleted = false
 ): ChatChange => ({
   _tag: "MemberUpserted",
   member: {
@@ -47,7 +48,7 @@ const person = (
     pronouns: null,
     fields: [],
     status: null,
-    deleted: false,
+    deleted,
     guest: false,
     admin: false,
   },
@@ -286,6 +287,41 @@ it.layer(ChatTestLive, 60_000)("chat search", (it) => {
           sto: ["Bob Stone"],
           none: [],
         });
+      })
+  );
+
+  it.effect(
+    "people search sees members renamed, added and deleted right after the sync writes them",
+    () =>
+      Effect.gen(function* () {
+        const { owner, workspaceId, apply } = yield* setUpWorkspace("names");
+        yield* apply(corpus);
+        const search = yield* searching(owner, workspaceId);
+        const reads = yield* ChatReads;
+        const names = (q: string) =>
+          Effect.all({
+            members: Effect.map(reads.members(owner, workspaceId, q), (found) =>
+              Option.getOrThrow(found).map((member) => member.name)
+            ),
+            people: Effect.map(search(q), (page) =>
+              page.people.map((member) => member.name)
+            ),
+          });
+        const before = yield* names("st");
+        yield* apply([
+          person(BOB, "Bob Steel", "bobby"),
+          person(x("U0ZED"), "Zed Stern", null),
+        ]);
+        const renamed = yield* names("st");
+        yield* apply([person(x("U0ZED"), "Zed Stern", null, true)]);
+        expect([before, renamed, yield* names("st")]).toEqual([
+          { members: ["Bob Stone"], people: ["Bob Stone"] },
+          {
+            members: ["Bob Steel", "Zed Stern"],
+            people: ["Bob Steel", "Zed Stern"],
+          },
+          { members: ["Bob Steel"], people: ["Bob Steel"] },
+        ]);
       })
   );
 });

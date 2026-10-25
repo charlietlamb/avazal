@@ -2,9 +2,13 @@ import {
   CalendarProvider,
   type EventChanges,
 } from "@avazal/calendar/calendar-provider";
+import { mailScope } from "@avazal/crypto/scope";
+import {
+  type ScopedKeyring,
+  scopedKeyring,
+} from "@avazal/crypto/scoped-keyring";
 import { Database } from "@avazal/db/client";
 import { makeId } from "@avazal/ids";
-import { type MailKeyring, mailKeyring } from "@avazal/mail/mail-keys";
 import { threadCells, threadRowId } from "@avazal/mail/sealed-rows";
 import {
   type Hold,
@@ -98,7 +102,7 @@ const unavailable = (reason: HoldsUnavailable["reason"]) =>
 
 export const ownedDraft = (
   db: typeof Database.Service,
-  keyring: MailKeyring,
+  keyring: ScopedKeyring,
   userId: string,
   draftId: string
 ) =>
@@ -107,7 +111,7 @@ export const ownedDraft = (
     Effect.orElseFail(() => unavailable("NoDraft")),
     Effect.flatMap((draft) =>
       Effect.map(
-        keyring.account(draft.accountId),
+        keyring.one(draft.accountId),
         (keys): OwnedDraft => ({
           ...draft,
           ...threadCells.openSome(keys, threadRowId(draft), {
@@ -122,7 +126,7 @@ export const HoldsLive = Layer.effect(
   Holds,
   Effect.gen(function* () {
     const db = yield* Database;
-    const keyring = yield* mailKeyring;
+    const keyring = yield* scopedKeyring(mailScope);
     const calendar = yield* CalendarProvider;
     const preferences = yield* Preferences;
 

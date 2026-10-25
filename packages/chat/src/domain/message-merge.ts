@@ -16,7 +16,8 @@ const versionOf = (message: IncomingVersion) =>
 
 export const mergeMessage = (
   stored: StoredVersion | undefined,
-  incoming: IncomingVersion
+  incoming: IncomingVersion,
+  sameContent: () => boolean = () => false
 ): MessageMerge => {
   if (stored === undefined) {
     return "write";
@@ -24,7 +25,15 @@ export const mergeMessage = (
   if (stored.deletedAt !== null) {
     return "metadata";
   }
-  return versionOf(incoming) >= versionOf(stored) ? "write" : "thread";
+  const incomingVersion = versionOf(incoming);
+  const storedVersion = versionOf(stored);
+  if (incomingVersion > storedVersion) {
+    return "write";
+  }
+  if (incomingVersion < storedVersion) {
+    return "thread";
+  }
+  return sameContent() ? "metadata" : "write";
 };
 
 export const showsInChannel = (message: {

@@ -81,7 +81,11 @@ const addTerms = (draft: Draft, raw: string) => {
   draft.words.push(...whole);
 };
 
-const unique = (values: readonly string[]) => [...new Set(values)];
+const MAX_TERMS = 32;
+const MAX_PHRASES = 8;
+
+const unique = (values: readonly string[]) =>
+  [...new Set(values)].slice(0, MAX_TERMS);
 
 export const parseSearchQuery = (raw: string): SearchQuery => {
   const draft: Draft = {
@@ -119,7 +123,7 @@ export const parseSearchQuery = (raw: string): SearchQuery => {
   return {
     words: unique(draft.words),
     prefixes: unique(draft.prefixes),
-    phrases: draft.phrases,
+    phrases: draft.phrases.slice(0, MAX_PHRASES),
     excluded: unique(draft.excluded),
     filters: {
       from: draft.from,

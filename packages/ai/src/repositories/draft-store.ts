@@ -1,5 +1,6 @@
+import { mailScope } from "@avazal/crypto/scope";
+import { scopedKeyring } from "@avazal/crypto/scoped-keyring";
 import { Database } from "@avazal/db/client";
-import { mailKeyring } from "@avazal/mail/mail-keys";
 import type { AiSettings, DraftId } from "@avazal/schema/mail-ai";
 import { Context, Effect, Layer } from "effect";
 import {
@@ -82,7 +83,7 @@ export const DraftStoreLive = Layer.effect(
   DraftStore,
   Effect.gen(function* () {
     const db = yield* Database;
-    const keyring = yield* mailKeyring;
+    const keyring = yield* scopedKeyring(mailScope);
     const query = <A>(name: string, run: () => Promise<A>) =>
       Effect.promise(run).pipe(Effect.withSpan(`DraftStore.${name}`));
 
@@ -105,7 +106,7 @@ export const DraftStoreLive = Layer.effect(
           Effect.annotateLogs({ draftId: write.draft.id })
         ),
       ownerReplies: (accountId, excludeThreadId) =>
-        Effect.flatMap(keyring.account(accountId), (keys) =>
+        Effect.flatMap(keyring.one(accountId), (keys) =>
           query("ownerReplies", () =>
             ownerReplies(db, keys, accountId, excludeThreadId)
           )

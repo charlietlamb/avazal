@@ -1,4 +1,6 @@
+import { chatScope } from "@avazal/crypto/scope";
 import type { ScopeKeys } from "@avazal/crypto/scope-keys";
+import { scopedKeyring } from "@avazal/crypto/scoped-keyring";
 import { Database } from "@avazal/db/client";
 import {
   chatAccount,
@@ -23,10 +25,10 @@ import type { Session as AuthSession } from "@avazal/schema/mail";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
 import type { SearchPlan } from "../domain/search-plan";
-import { chatKeyring } from "./chat-keys";
 import { findMember } from "./directory";
 import { titleGroups } from "./group-titles";
 import { hydrateMessages, loadMembers, membersOf } from "./hydrate";
+import { MemberNames, MemberNamesLive } from "./member-names";
 import {
   messageCounts,
   messageSearch,
@@ -137,12 +139,13 @@ export const ChatDirectoryLive = Layer.effect(
   ChatDirectory,
   Effect.gen(function* () {
     const db = yield* Database;
-    const keyring = yield* chatKeyring;
+    const keyring = yield* scopedKeyring(chatScope);
+    const memberNames = yield* MemberNames;
 
     const withKeys =
       (name: string) =>
       <A>(workspaceId: string, run: (keys: ScopeKeys) => Promise<A>) =>
-        keyring.workspace(workspaceId).pipe(
+        keyring.one(workspaceId).pipe(
           Effect.flatMap((keys) => Effect.promise(() => run(keys))),
           Effect.withSpan(`ChatDirectory.${name}`)
         );
@@ -398,48 +401,55 @@ export const ChatDirectoryLive = Layer.effect(
         related(keys, viewer, conversationIds, messages)
       );
 
+    const namesFor = (viewer: Viewer, plan: SearchPlan) =>
+      plan.text === ""
+        ? Effect.succeed([])
+        : memberNames.of(toWorkspaceId(viewer.workspace.id));
+
     const search = (viewer: Viewer, plan: SearchPlan) =>
-      withKeys("search")(viewer.workspace.id, async (keys) => {
-        const query = messageSearch(plan);
-        const [rows, counts, files, people, channels] = await Promise.all([
-          searchMessageRows(db, keys, viewer, query),
-          messageCounts(db, keys, viewer, query),
-          searchFiles(db, keys, viewer, plan.text),
-          searchPeople(db, keys, viewer, plan.text),
-          searchChannels(db, keys, viewer, plan.text),
-        ]);
-        const messages = await hydrateMessages(db, keys, viewer.accountId, [
-          ...rows,
-        ]);
-        const around = await related(
-          keys,
-          viewer,
-          [
-            ...messages.map((message) => message.conversationId),
-            ...files.flatMap((hit) =>
-              hit.conversationId === null ? [] : [hit.conversationId]
-            ),
-          ],
-          messages
-        );
-        const canvases = files.filter((hit) => hit.file.mode === "canvas");
-        return {
-          messages,
-          files: files.filter((hit) => hit.file.mode !== "canvas"),
-          people,
-          channels,
-          conversations: around.conversations,
-          members: around.members,
-          counts: {
-            ...emptyCounts,
-            ...counts,
-            files: files.length - canvases.length,
-            canvases: canvases.length,
-            people: people.length,
-            channels: channels.length,
-          },
-        } satisfies LocalSearch;
-      });
+      Effect.flatMap(namesFor(viewer, plan), (names) =>
+        withKeys("search")(viewer.workspace.id, async (keys) => {
+          const query = messageSearch(plan);
+          const [rows, counts, files, people, channels] = await Promise.all([
+            searchMessageRows(db, keys, viewer, query),
+            messageCounts(db, keys, viewer, query),
+            searchFiles(db, keys, viewer, plan.text),
+            searchPeople(db, keys, viewer, names, plan.text),
+            searchChannels(db, keys, viewer, plan.text),
+          ]);
+          const messages = await hydrateMessages(db, keys, viewer.accountId, [
+            ...rows,
+          ]);
+          const around = await related(
+            keys,
+            viewer,
+            [
+              ...messages.map((message) => message.conversationId),
+              ...files.flatMap((hit) =>
+                hit.conversationId === null ? [] : [hit.conversationId]
+              ),
+            ],
+            messages
+          );
+          const canvases = files.filter((hit) => hit.file.mode === "canvas");
+          return {
+            messages,
+            files: files.filter((hit) => hit.file.mode !== "canvas"),
+            people,
+            channels,
+            conversations: around.conversations,
+            members: around.members,
+            counts: {
+              ...emptyCounts,
+              ...counts,
+              files: files.length - canvases.length,
+              canvases: canvases.length,
+              people: people.length,
+              channels: channels.length,
+            },
+          } satisfies LocalSearch;
+        })
+      );
 
     return ChatDirectory.of({
       channels,
@@ -452,4 +462,4 @@ export const ChatDirectoryLive = Layer.effect(
       usergroups,
     });
   })
-);
+).pipe(Layer.provide(MemberNamesLive));

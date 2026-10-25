@@ -28,6 +28,19 @@ test("only an equal or newer version rewrites the body", () => {
   );
 });
 
+test("an equal version with the stored content only refreshes metadata", () => {
+  const stored = { sentAt: at(1), editedAt: at(5), deletedAt: null };
+  const equal = { sentAt: at(1), editedAt: at(5) };
+  expect(mergeMessage(stored, equal, () => true)).toBe("metadata");
+  expect(mergeMessage(stored, equal, () => false)).toBe("write");
+  expect(
+    mergeMessage(stored, { sentAt: at(1), editedAt: at(7) }, () => true)
+  ).toBe("write");
+  expect(
+    mergeMessage(stored, { sentAt: at(1), editedAt: null }, () => true)
+  ).toBe("thread");
+});
+
 test("replies show in the channel only when broadcast", () => {
   expect(showsInChannel({ id: "2", thread: null })).toBe(true);
   expect(

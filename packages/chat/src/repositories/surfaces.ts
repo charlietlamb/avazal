@@ -1,4 +1,6 @@
+import { chatScope } from "@avazal/crypto/scope";
 import type { ScopeKeys } from "@avazal/crypto/scope-keys";
+import { scopedKeyring } from "@avazal/crypto/scoped-keyring";
 import { Database } from "@avazal/db/client";
 import {
   chatConversation,
@@ -28,7 +30,6 @@ import type {
 import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Schema } from "effect";
 import { fileKind } from "../domain/file-kind";
-import { chatKeyring } from "./chat-keys";
 import { fileMatch, fileTextQuery, matchesFile } from "./file-text";
 import { hydrateMessages, loadMembers, membersOf } from "./hydrate";
 import { fileFromRow, type MessageRow, messageFieldsFromRow } from "./rows";
@@ -190,12 +191,12 @@ export const ChatSurfaceReadsLive = Layer.effect(
   ChatSurfaceReads,
   Effect.gen(function* () {
     const db = yield* Database;
-    const keyring = yield* chatKeyring;
+    const keyring = yield* scopedKeyring(chatScope);
 
     const traced =
       (name: string) =>
       <A>(viewer: Viewer, run: (keys: ScopeKeys) => Promise<A>) =>
-        keyring.workspace(viewer.workspace.id).pipe(
+        keyring.one(viewer.workspace.id).pipe(
           Effect.flatMap((keys) => Effect.promise(() => run(keys))),
           Effect.withSpan(`ChatSurfaceReads.${name}`)
         );

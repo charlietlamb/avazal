@@ -1,4 +1,6 @@
+import { chatScope } from "@avazal/crypto/scope";
 import type { ScopeKeys } from "@avazal/crypto/scope-keys";
+import { scopedKeyring } from "@avazal/crypto/scoped-keyring";
 import { Database } from "@avazal/db/client";
 import { chatLater, chatMembership, chatMessage } from "@avazal/db/schema";
 import {
@@ -19,7 +21,6 @@ import {
 import type { Session } from "@avazal/schema/mail";
 import { and, desc, eq, isNull, or, sql } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
-import { chatKeyring } from "./chat-keys";
 import { hydrateMessages, membersOf } from "./hydrate";
 import type { Db } from "./tx";
 import { viewerIn, viewerOf } from "./viewer";
@@ -121,7 +122,7 @@ export const ChatLaterLive = Layer.effect(
   ChatLater,
   Effect.gen(function* () {
     const db = yield* Database;
-    const keyring = yield* chatKeyring;
+    const keyring = yield* scopedKeyring(chatScope);
 
     const countsFor = async (
       accountId: ChatAccountId
@@ -150,7 +151,7 @@ export const ChatLaterLive = Layer.effect(
         if (viewer === undefined) {
           return Option.none<LaterPage>();
         }
-        const keys = yield* keyring.workspace(workspaceId);
+        const keys = yield* keyring.one(workspaceId);
         return yield* Effect.promise(async () => {
           const [rows, counts] = await Promise.all([
             db
@@ -195,7 +196,7 @@ export const ChatLaterLive = Layer.effect(
         if (viewer === undefined) {
           return Option.none<LaterItem>();
         }
-        const keys = yield* keyring.workspace(viewer.workspace.id);
+        const keys = yield* keyring.one(viewer.workspace.id);
         return yield* Effect.promise(async () => {
           const [row] = await db
             .insert(chatLater)

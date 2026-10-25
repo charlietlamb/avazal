@@ -4,12 +4,15 @@ import { type KeyMaterial, liveKey } from "./key-material";
 import { indexedForm, normalise, normaliseLookup } from "./normalise";
 import type { ScopeKeys } from "./scope-keys";
 import type { SearchQuery } from "./search-query";
+import { makeTermCache } from "./term-cache";
+
+const termHashes = makeTermCache<number>();
+const wordHashes = makeTermCache<readonly number[]>();
 
 const MIN_PREFIX = 3;
 const MAX_PREFIX = 12;
 const LOOKUP_HASH_BYTES = 16;
 const KEY_MARKER = "\u0000key";
-const CACHED_TERMS = 100_000;
 
 const evicted = () => new SealError({ reason: "key material was evicted" });
 const evictedForQuery = () =>
@@ -18,25 +21,18 @@ const evictedForQuery = () =>
 const hmac32 = (searchKey: Buffer, term: string) =>
   createHmac("sha256", searchKey).update(term, "utf8").digest().readInt32BE(0);
 
-const remember = <V>(cache: Map<string, V>, key: string, value: V) => {
-  if (cache.size >= CACHED_TERMS) {
-    cache.clear();
-  }
-  cache.set(key, value);
-  return value;
-};
+const cacheKey = (material: KeyMaterial, term: string) =>
+  `${material.id}\u0000${term}`;
 
 const hashTerm = (
   material: KeyMaterial,
   term: string,
   onEvicted: () => Error
-) =>
-  material.hashes.get(term) ??
-  remember(
-    material.hashes,
-    term,
-    hmac32(liveKey(material, material.search, onEvicted), term)
-  );
+) => {
+  const searchKey = liveKey(material, material.search, onEvicted);
+  const key = cacheKey(material, term);
+  return termHashes.get(key) ?? termHashes.set(key, hmac32(searchKey, term));
+};
 
 const prefixTerm = (prefix: string) => `p:${prefix}`;
 const tagTerm = (tag: string) => `t:${tag}`;
@@ -68,11 +64,11 @@ export const indexTerms = (
     hashes.add(hashTerm(material, tagTerm(tag), evicted));
   }
   for (const word of new Set(texts.flatMap(normalise))) {
+    const key = cacheKey(material, word);
     const known =
-      material.words.get(word) ??
-      remember(
-        material.words,
-        word,
+      wordHashes.get(key) ??
+      wordHashes.set(
+        key,
         wordTerms(word).map((term) => hashTerm(material, term, evicted))
       );
     for (const hash of known) {

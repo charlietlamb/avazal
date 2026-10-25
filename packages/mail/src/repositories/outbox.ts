@@ -1,5 +1,10 @@
 import type { Keyring } from "@avazal/crypto/keyring";
+import { mailScope } from "@avazal/crypto/scope";
 import type { ScopeKeys } from "@avazal/crypto/scope-keys";
+import {
+  type ScopedKeyring,
+  scopedKeyring,
+} from "@avazal/crypto/scoped-keyring";
 import { Database } from "@avazal/db/client";
 import { mailOutbox } from "@avazal/db/schema";
 import type { Session } from "@avazal/schema/mail";
@@ -30,7 +35,6 @@ import { OutboxEntry } from "../domain/outbox";
 import type { OutgoingEmail } from "../domain/outgoing";
 import type { SentMessage } from "../ports/mail-provider";
 import { appendEvents, type Tx } from "./events";
-import { type MailKeyring, mailKeyring } from "./mail-keys";
 import { outboxCells } from "./sealed-rows";
 
 export interface NewOutboxEntry {
@@ -134,12 +138,12 @@ const entryOf = (keys: ScopeKeys, row: OutboxRow): OutboxEntry =>
     }),
   });
 
-const openEntries = (keyring: MailKeyring, rows: readonly OutboxRow[]) =>
-  Effect.map(keyring.accounts(rows.map((row) => row.accountId)), (keys) =>
+const openEntries = (keyring: ScopedKeyring, rows: readonly OutboxRow[]) =>
+  Effect.map(keyring.many(rows.map((row) => row.accountId)), (keys) =>
     rows.map((row) => entryOf(keys.of(row.accountId), row))
   );
 
-const openFirst = (keyring: MailKeyring, rows: readonly OutboxRow[]) =>
+const openFirst = (keyring: ScopedKeyring, rows: readonly OutboxRow[]) =>
   Effect.map(openEntries(keyring, rows.slice(0, 1)), (entries) =>
     Option.fromNullable(entries[0])
   );
@@ -196,7 +200,7 @@ export const OutboxRepositoryLive: Layer.Layer<
   OutboxRepository,
   Effect.gen(function* () {
     const db = yield* Database;
-    const keyring = yield* mailKeyring;
+    const keyring = yield* scopedKeyring(mailScope);
     const query = <A>(name: string, run: () => Promise<A>) =>
       Effect.promise(run).pipe(Effect.withSpan(`OutboxRepository.${name}`));
     const many = (name: string, run: () => Promise<readonly OutboxRow[]>) =>
@@ -223,7 +227,7 @@ export const OutboxRepositoryLive: Layer.Layer<
 
     return OutboxRepository.of({
       insert: (entry) =>
-        Effect.flatMap(keyring.account(entry.accountId), (keys) =>
+        Effect.flatMap(keyring.one(entry.accountId), (keys) =>
           first("insert", () =>
             db.transaction(async (tx) => {
               const rows = await tx
@@ -306,7 +310,7 @@ export const OutboxRepositoryLive: Layer.Layer<
           now
         ).pipe(Effect.annotateLogs({ outboxId: lease.id })),
       fail: (lease, failure, now) =>
-        Effect.flatMap(keyring.account(lease.accountId), (keys) =>
+        Effect.flatMap(keyring.one(lease.accountId), (keys) =>
           transition(
             "fail",
             held(lease),

@@ -1,26 +1,45 @@
 import type { ScopeKeys } from "@avazal/crypto/scope-keys";
 import { sealedText } from "@avazal/crypto/sealed-column";
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
+import { Effect, Schema } from "effect";
 
-const payloadAad = (workspaceId: ChatWorkspaceId) =>
-  `chat_jobs:payload:${workspaceId}`;
+const SQS_MAX_BODY_BYTES = 262_144;
+const JOB_ENVELOPE_BYTES = 2048;
+export const MAX_SEALED_PAYLOAD_BYTES = SQS_MAX_BODY_BYTES - JOB_ENVELOPE_BYTES;
+
+export class IngestPayloadTooLarge extends Schema.TaggedError<IngestPayloadTooLarge>()(
+  "IngestPayloadTooLarge",
+  { bytes: Schema.Number }
+) {}
+
+export interface IngestPayloadRef {
+  readonly deliveryId: string;
+  readonly workspaceId: ChatWorkspaceId;
+}
+
+const payloadAad = (ref: IngestPayloadRef) =>
+  `chat_jobs:payload:${ref.workspaceId}/${ref.deliveryId}`;
 
 export const sealIngestPayload = (
   keys: ScopeKeys,
-  workspaceId: ChatWorkspaceId,
+  ref: IngestPayloadRef,
   rawBody: string
-) =>
-  Buffer.from(sealedText.seal(keys, payloadAad(workspaceId), rawBody)).toString(
-    "base64"
-  );
+): Effect.Effect<string, IngestPayloadTooLarge> => {
+  const sealed = Buffer.from(
+    sealedText.seal(keys, payloadAad(ref), rawBody)
+  ).toString("base64");
+  return sealed.length > MAX_SEALED_PAYLOAD_BYTES
+    ? Effect.fail(new IngestPayloadTooLarge({ bytes: sealed.length }))
+    : Effect.succeed(sealed);
+};
 
 export const openIngestPayload = (
   keys: ScopeKeys,
-  workspaceId: ChatWorkspaceId,
+  ref: IngestPayloadRef,
   sealedPayload: string
 ) =>
   sealedText.open(
     keys,
-    payloadAad(workspaceId),
+    payloadAad(ref),
     new Uint8Array(Buffer.from(sealedPayload, "base64"))
   );

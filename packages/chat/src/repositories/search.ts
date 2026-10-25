@@ -18,6 +18,7 @@ import { Schema } from "effect";
 import { searchMembers } from "./directory";
 import { fileMatch, fileTextQuery, matchesFile } from "./file-text";
 import { titleGroups } from "./group-titles";
+import type { MemberName } from "./member-names";
 import { conversationFromRow, fileFromRow } from "./rows";
 import type { Db } from "./tx";
 import type { Viewer } from "./viewer";
@@ -145,6 +146,7 @@ export const searchPeople = (
   db: Db,
   keys: ScopeKeys,
   viewer: Viewer,
+  names: readonly MemberName[],
   text: string
 ): Promise<readonly Member[]> =>
   text === ""
@@ -153,6 +155,7 @@ export const searchPeople = (
         db,
         keys,
         toWorkspaceId(viewer.workspace.id),
+        names,
         text,
         SIDE_LIMIT
       );

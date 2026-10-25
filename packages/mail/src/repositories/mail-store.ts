@@ -1,6 +1,8 @@
 import { lookupMatch, termsMatch } from "@avazal/crypto/blind-sql";
 import type { Keyring } from "@avazal/crypto/keyring";
+import { mailScope } from "@avazal/crypto/scope";
 import type { ScopeKeys } from "@avazal/crypto/scope-keys";
+import { scopedKeyring } from "@avazal/crypto/scoped-keyring";
 import { parseSearchQuery } from "@avazal/crypto/search-query";
 import { Database } from "@avazal/db/client";
 import {
@@ -31,6 +33,7 @@ import {
   or,
   sql,
 } from "drizzle-orm";
+import { unionAll } from "drizzle-orm/pg-core";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import {
   type MailAccountId,
@@ -46,7 +49,6 @@ import {
 } from "../domain/events";
 import type { ProviderMessage, ReceivedFile } from "../ports/mail-provider";
 import { appendEvents, lockAccount, type Tx } from "./events";
-import { mailKeyring } from "./mail-keys";
 import {
   accountsWithUnpushed,
   dropChanges,
@@ -379,11 +381,14 @@ const laterCursor = (stored: unknown, next: SyncCursor) => {
 const ANY_QUERY = parseSearchQuery("");
 const KNOWN_CANDIDATES = 20;
 
-const FailedOutboxEvent = Schema.Struct({
-  _tag: Schema.Literal("outbox.updated"),
-  outboxId: OutboxId,
-  status: Schema.Literal("failed"),
-});
+const FailedOutboxEvent = Schema.Struct(
+  {
+    _tag: Schema.Literal("outbox.updated"),
+    outboxId: OutboxId,
+    status: Schema.Literal("failed"),
+  },
+  Schema.Record({ key: Schema.String, value: Schema.Unknown })
+);
 const failedOutboxEvent = Schema.decodeUnknownOption(FailedOutboxEvent);
 const encodeFailure = Schema.encodeSync(SendFailure);
 
@@ -399,7 +404,7 @@ export const MailStoreLive: Layer.Layer<MailStore, never, Database | Keyring> =
     MailStore,
     Effect.gen(function* () {
       const db = yield* Database;
-      const keyring = yield* mailKeyring;
+      const keyring = yield* scopedKeyring(mailScope);
 
       const withOutboxErrors = (
         accountId: string,
@@ -411,7 +416,7 @@ export const MailStoreLive: Layer.Layer<MailStore, never, Database | Keyring> =
         if (failed.length === 0) {
           return Effect.succeed(events);
         }
-        return Effect.flatMap(keyring.account(accountId), (keys) =>
+        return Effect.flatMap(keyring.one(accountId), (keys) =>
           query(() =>
             db
               .select({ id: mailOutbox.id, lastError: mailOutbox.lastError })
@@ -438,16 +443,13 @@ export const MailStoreLive: Layer.Layer<MailStore, never, Database | Keyring> =
               return events.map((event) =>
                 Option.match(failedOutboxEvent(event.payload), {
                   onNone: () => event,
-                  onSome: ({ outboxId }) => {
-                    const error = errors.get(outboxId);
+                  onSome: (payload) => {
+                    const error = errors.get(payload.outboxId);
                     return error === undefined || error === null
                       ? event
                       : {
                           ...event,
-                          payload: {
-                            ...(event.payload as object),
-                            error: encodeFailure(error),
-                          },
+                          payload: { ...payload, error: encodeFailure(error) },
                         };
                   },
                 })
@@ -497,7 +499,7 @@ export const MailStoreLive: Layer.Layer<MailStore, never, Database | Keyring> =
         newIds: readonly { threadId: string; messageId: MailMessageId }[],
         now: Date
       ) =>
-        Effect.flatMap(keyring.account(account.accountId), (keys) =>
+        Effect.flatMap(keyring.one(account.accountId), (keys) =>
           query(() =>
             db.transaction(async (tx) => {
               await lockAccount(tx, account.accountId);
@@ -593,7 +595,7 @@ export const MailStoreLive: Layer.Layer<MailStore, never, Database | Keyring> =
         bodies: readonly FetchedBody[],
         now: Date
       ) =>
-        Effect.flatMap(keyring.account(account.accountId), (keys) =>
+        Effect.flatMap(keyring.one(account.accountId), (keys) =>
           query(() =>
             db.transaction(async (tx) => {
               if (bodies.length === 0) {
@@ -676,64 +678,62 @@ export const MailStoreLive: Layer.Layer<MailStore, never, Database | Keyring> =
         applyChanges,
         storeBodies,
         knownAddresses: (accountId, addresses, before) =>
-          addresses.length === 0
-            ? Effect.succeed(new Set<string>())
-            : Effect.flatMap(keyring.account(accountId), (keys) =>
-                query(() =>
-                  Promise.all(
-                    addresses.map(async (address) => {
-                      const rows = await db
-                        .select({
-                          accountId: mailMessage.accountId,
-                          providerMessageId: mailMessage.providerMessageId,
-                          fromAddress: mailMessage.fromAddress,
-                          toAddress: mailMessage.toAddress,
-                          ccAddress: mailMessage.ccAddress,
-                        })
-                        .from(mailMessage)
-                        .where(
-                          and(
-                            eq(mailMessage.accountId, accountId),
-                            lt(mailMessage.internalDate, before),
-                            termsMatch(
-                              keys,
-                              mailMessage.searchTerms,
-                              ANY_QUERY,
-                              [addressTag(address)]
-                            )
-                          )
-                        )
-                        .limit(KNOWN_CANDIDATES);
-                      const known = rows.some((row) => {
-                        const opened = messageCells.openSome(
-                          keys,
-                          messageRowId(row),
-                          {
-                            fromAddress: row.fromAddress,
-                            toAddress: row.toAddress,
-                            ccAddress: row.ccAddress,
-                          }
-                        );
-                        return listsAddress(
-                          [
-                            opened.fromAddress,
-                            opened.toAddress,
-                            opened.ccAddress,
-                          ],
-                          address
-                        );
-                      });
-                      return known ? [address] : [];
-                    })
+          Effect.flatMap(keyring.one(accountId), (keys) => {
+            const candidates = addresses.map((address) =>
+              db
+                .select({
+                  accountId: mailMessage.accountId,
+                  providerMessageId: mailMessage.providerMessageId,
+                  fromAddress: mailMessage.fromAddress,
+                  toAddress: mailMessage.toAddress,
+                  ccAddress: mailMessage.ccAddress,
+                })
+                .from(mailMessage)
+                .where(
+                  and(
+                    eq(mailMessage.accountId, accountId),
+                    lt(mailMessage.internalDate, before),
+                    termsMatch(keys, mailMessage.searchTerms, ANY_QUERY, [
+                      addressTag(address),
+                    ])
                   )
                 )
-              ).pipe(
-                Effect.map((found) => new Set(found.flat())),
-                Effect.withSpan("MailStore.knownAddresses"),
-                Effect.annotateLogs({ accountId })
-              ),
+                .limit(KNOWN_CANDIDATES)
+            );
+            const [first, second, ...rest] = candidates;
+            if (first === undefined) {
+              return Effect.succeed(new Set<string>());
+            }
+            return query(() =>
+              second === undefined ? first : unionAll(first, second, ...rest)
+            ).pipe(
+              Effect.map((rows) => {
+                const lists = rows.flatMap((row) => {
+                  const opened = messageCells.openSome(
+                    keys,
+                    messageRowId(row),
+                    {
+                      fromAddress: row.fromAddress,
+                      toAddress: row.toAddress,
+                      ccAddress: row.ccAddress,
+                    }
+                  );
+                  return [
+                    opened.fromAddress,
+                    opened.toAddress,
+                    opened.ccAddress,
+                  ];
+                });
+                return new Set(
+                  addresses.filter((address) => listsAddress(lists, address))
+                );
+              }),
+              Effect.withSpan("MailStore.knownAddresses"),
+              Effect.annotateLogs({ accountId })
+            );
+          }),
         sentAddressesSince: (accountId, since) =>
-          Effect.flatMap(keyring.account(accountId), (keys) =>
+          Effect.flatMap(keyring.one(accountId), (keys) =>
             query(() =>
               db
                 .select({
@@ -770,7 +770,7 @@ export const MailStoreLive: Layer.Layer<MailStore, never, Database | Keyring> =
             Effect.annotateLogs({ accountId })
           ),
         messageByRfc822Id: (accountId, rfc822MessageId) =>
-          Effect.flatMap(keyring.account(accountId), (keys) =>
+          Effect.flatMap(keyring.one(accountId), (keys) =>
             query(() =>
               db
                 .select({ id: mailMessage.id })
@@ -812,7 +812,7 @@ export const MailStoreLive: Layer.Layer<MailStore, never, Database | Keyring> =
             Effect.map(([row]) =>
               Option.fromNullable(row).pipe(
                 Option.map((found) => ({
-                  accountId: found.accountId as MailAccountId,
+                  accountId: toMailAccountId(found.accountId),
                   providerMessageId: found.providerMessageId,
                 }))
               )
@@ -916,8 +916,8 @@ export const MailStoreLive: Layer.Layer<MailStore, never, Database | Keyring> =
           ).pipe(
             Effect.map((rows) =>
               rows.map((row) => ({
-                accountId: row.accountId as MailAccountId,
-                messageId: row.messageId as MailMessageId,
+                accountId: toMailAccountId(row.accountId),
+                messageId: toMailMessageId(row.messageId),
               }))
             ),
             Effect.withSpan("MailStore.staleBodies"),

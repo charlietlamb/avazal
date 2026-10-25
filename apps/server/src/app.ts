@@ -8,6 +8,7 @@ import { AutumnConfigLive } from "@avazal/billing/autumn-config";
 import { CalendarConfigLive } from "@avazal/calendar/google-calendar";
 import { PeopleConfigLive } from "@avazal/contacts/google-people";
 import { CryptoLive } from "@avazal/crypto/layers";
+import { RedactedLoggerLive } from "@avazal/crypto/log-redaction";
 import { DatabaseLive } from "@avazal/db/client";
 import { DatabaseConfigLive } from "@avazal/db/config";
 import { GooglePostmasterLive } from "@avazal/deliverability/google-postmaster";
@@ -138,4 +139,8 @@ const AppLive = Layer.mergeAll(
 
 export const main = Layer.launch(
   Layer.mergeAll(HttpServerLive, WorkerLive, GrantFollowUpsLive)
-).pipe(Effect.provide(AppLive), Effect.scoped);
+).pipe(
+  Effect.provide(AppLive),
+  Effect.scoped,
+  Effect.provide(RedactedLoggerLive)
+);

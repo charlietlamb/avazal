@@ -16,12 +16,31 @@ import {
 
 const toAttachmentId = Schema.decodeUnknownSync(AttachmentId);
 const OWNER = { organizationId: "org_s3", userId: "usr_1" };
+const COLLEAGUE = { organizationId: "org_s3", userId: "usr_3" };
 const STRANGER = { organizationId: "org_other", userId: "usr_2" };
 const CANARY = "quarterly numbers canary7741, attached";
 const BYTES = new TextEncoder().encode(CANARY);
 
 const flipped = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
   Effect.flip(effect).pipe(Effect.map((error): unknown => ({ ...error })));
+
+const presigned = (size: number) =>
+  Effect.gen(function* () {
+    const store = yield* AttachmentStore;
+    const upload = yield* store.presignUpload(OWNER, {
+      filename: "numbers.txt",
+      contentType: "text/plain",
+      size,
+    });
+    const { key } = upload.attachment;
+    const url = new URL(upload.url, "http://avazal.test");
+    return {
+      upload,
+      id: toAttachmentId(key.slice(key.lastIndexOf("/") + 1)),
+      path: url.pathname,
+      grant: url.searchParams.get("grant") ?? "",
+    };
+  });
 
 const storedObject = (key: Key) =>
   Effect.gen(function* () {
@@ -52,28 +71,26 @@ it.live(TestAttachmentStore.pipe(Layer.provide(CryptoMemoryLive)))(
       () =>
         Effect.gen(function* () {
           const store = yield* AttachmentStore;
-          const presigned = yield* store.presignUpload(OWNER, {
-            filename: "numbers.txt",
-            contentType: "text/plain",
-            size: BYTES.byteLength,
-          });
-          const { key } = presigned.attachment;
-          const id = toAttachmentId(key.slice(key.lastIndexOf("/") + 1));
-          yield* store.upload(OWNER, id, {
+          const { upload, id, path, grant } = yield* presigned(
+            BYTES.byteLength
+          );
+          const { key } = upload.attachment;
+          yield* store.upload(OWNER, id, grant, {
             bytes: BYTES,
             contentType: "text/plain",
           });
           const head = yield* store.head(OWNER, key);
           const bytes = yield* store.get(key);
-          const copied = yield* store.copy(OWNER, presigned.attachment);
+          const copied = yield* store.copy(OWNER, upload.attachment);
           const copiedBytes = yield* store.get(copied.key);
           const atRest = yield* everyObject;
           yield* store.delete(OWNER, key);
           const afterDelete = yield* store.head(OWNER, key);
 
-          expect(presigned.url).toBe(`/v1/mail/attachments/${id}/content`);
+          expect(path).toBe(`/v1/mail/attachments/${id}/content`);
+          expect(grant.length).toBeGreaterThan(0);
           expect(key.startsWith("org/org_s3/att_")).toBe(true);
-          expect(presigned.headers).toEqual({ "Content-Type": "text/plain" });
+          expect(upload.headers).toEqual({ "Content-Type": "text/plain" });
           expect(head).toEqual(
             Option.some({ size: BYTES.byteLength, contentType: "text/plain" })
           );
@@ -89,13 +106,52 @@ it.live(TestAttachmentStore.pipe(Layer.provide(CryptoMemoryLive)))(
         })
     );
 
+    it.effect(
+      "accepts an upload only from the user it was issued to and only once",
+      () =>
+        Effect.gen(function* () {
+          const store = yield* AttachmentStore;
+          const mine = yield* presigned(BYTES.byteLength);
+          const other = yield* presigned(BYTES.byteLength);
+          const file = { bytes: BYTES, contentType: "text/plain" };
+          const replacement = {
+            bytes: new TextEncoder().encode("overwritten"),
+            contentType: "text/plain",
+          };
+          const key = mine.upload.attachment.key;
+
+          const colleague = yield* flipped(
+            store.upload(COLLEAGUE, mine.id, mine.grant, replacement)
+          );
+          const borrowed = yield* flipped(
+            store.upload(OWNER, mine.id, other.grant, replacement)
+          );
+          const forged = yield* flipped(
+            store.upload(OWNER, mine.id, "bm90LWEtZ3JhbnQ", replacement)
+          );
+          yield* store.upload(OWNER, mine.id, mine.grant, file);
+          const again = yield* flipped(
+            store.upload(OWNER, mine.id, mine.grant, replacement)
+          );
+
+          expect([colleague, borrowed, forged, again]).toEqual([
+            { _tag: "UploadRefused", key, reason: "grant" },
+            { _tag: "UploadRefused", key, reason: "grant" },
+            { _tag: "UploadRefused", key, reason: "grant" },
+            { _tag: "UploadRefused", key, reason: "uploaded" },
+          ]);
+          expect(new TextDecoder().decode(yield* store.get(key))).toBe(CANARY);
+        })
+    );
+
     it.effect("refuses an upload over the 25 MB limit", () =>
       Effect.gen(function* () {
         const store = yield* AttachmentStore;
+        const large = yield* presigned(1024);
 
         expect(
           yield* flipped(
-            store.upload(OWNER, AttachmentId.make("att_large"), {
+            store.upload(OWNER, large.id, large.grant, {
               bytes: new Uint8Array(31 * 1024 * 1024),
               contentType: "video/quicktime",
             })

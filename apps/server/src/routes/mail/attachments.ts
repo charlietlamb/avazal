@@ -42,8 +42,10 @@ const OCTET_STREAM = "application/octet-stream";
 
 export const uploadAttachmentContent = ({
   path,
+  urlParams,
 }: {
   readonly path: { readonly attachmentId: AttachmentId };
+  readonly urlParams: { readonly grant: string };
 }) =>
   Effect.gen(function* () {
     const request = yield* HttpServerRequest.HttpServerRequest;
@@ -51,6 +53,7 @@ export const uploadAttachmentContent = ({
     yield* (yield* AttachmentStore).upload(
       yield* CurrentSession,
       path.attachmentId,
+      urlParams.grant,
       {
         bytes: new Uint8Array(body),
         contentType: request.headers["content-type"] ?? OCTET_STREAM,
@@ -58,6 +61,12 @@ export const uploadAttachmentContent = ({
     );
   }).pipe(
     Effect.catchTag("AttachmentsOverLimit", attachmentsTooLarge),
+    Effect.catchTag("UploadRefused", (refused) =>
+      Effect.logWarning("attachment upload refused").pipe(
+        Effect.annotateLogs({ reason: refused.reason }),
+        Effect.zipRight(Effect.fail(new HttpApiError.Forbidden()))
+      )
+    ),
     Effect.withSpan("AttachmentsApi.content"),
     Effect.annotateLogs({ attachmentId: path.attachmentId })
   );

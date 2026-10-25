@@ -1,3 +1,5 @@
+import { chatScope } from "@avazal/crypto/scope";
+import { scopedKeyring } from "@avazal/crypto/scoped-keyring";
 import { Database } from "@avazal/db/client";
 import { chatWorkspace } from "@avazal/db/schema";
 import { makeBrandedId } from "@avazal/ids";
@@ -36,7 +38,7 @@ import {
   upsertOrg,
 } from "./apply-workspace";
 import { appendChatEvents } from "./chat-events";
-import { chatKeyring } from "./chat-keys";
+import { MemberNames, MemberNamesLive } from "./member-names";
 
 type Handler<Tag extends ChatChange["_tag"]> = (
   context: ApplyContext,
@@ -110,7 +112,8 @@ export const ChatStoreLive = Layer.effect(
   ChatStore,
   Effect.gen(function* () {
     const db = yield* Database;
-    const keyring = yield* chatKeyring;
+    const keyring = yield* scopedKeyring(chatScope);
+    const memberNames = yield* MemberNames;
 
     const apply = (
       workspaceId: ChatWorkspaceId,
@@ -118,12 +121,12 @@ export const ChatStoreLive = Layer.effect(
     ) =>
       Effect.gen(function* () {
         const now = new Date(yield* Clock.currentTimeMillis);
-        const keys = yield* keyring.workspace(workspaceId);
+        const keys = yield* keyring.one(workspaceId);
         const minted = yield* Effect.forEach(
           changes.filter((change) => change._tag === "ConversationUpserted"),
           () => makeBrandedId(ConversationId, "chcv")
         );
-        return yield* Effect.promise(() =>
+        const applied = yield* Effect.promise(() =>
           db.transaction(async (tx) => {
             const [workspace] = await tx
               .select({ organizationId: chatWorkspace.organizationId })
@@ -160,6 +163,10 @@ export const ChatStoreLive = Layer.effect(
             return Option.some(changes.length);
           })
         );
+        if (changes.some((change) => change._tag === "MemberUpserted")) {
+          yield* memberNames.invalidate(workspaceId);
+        }
+        return applied;
       }).pipe(
         Effect.withSpan("ChatStore.apply"),
         Effect.annotateLogs({ workspaceId, changes: changes.length })
@@ -167,4 +174,4 @@ export const ChatStoreLive = Layer.effect(
 
     return { apply };
   })
-);
+).pipe(Layer.provide(MemberNamesLive));

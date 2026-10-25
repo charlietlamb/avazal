@@ -1,4 +1,6 @@
+import { chatScope } from "@avazal/crypto/scope";
 import type { ScopeKeys } from "@avazal/crypto/scope-keys";
+import { scopedKeyring } from "@avazal/crypto/scoped-keyring";
 import { Database } from "@avazal/db/client";
 import {
   chatAccount,
@@ -49,11 +51,11 @@ import {
 } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { activityHits } from "./activity";
-import { chatKeyring } from "./chat-keys";
 import { conversationDetail, workspaceOrgs } from "./conversation-detail";
 import { findMember, searchMembers, visibleFile } from "./directory";
 import { titleGroup, titleGroups } from "./group-titles";
 import { hydrateMessages, loadMembers, membersOf } from "./hydrate";
+import { MemberNames, MemberNamesLive } from "./member-names";
 import { conversationFromRow, type MessageRow, workspaceFromRow } from "./rows";
 import type { Db } from "./tx";
 import {
@@ -362,7 +364,8 @@ export const ChatReadsLive = Layer.effect(
   ChatReads,
   Effect.gen(function* () {
     const db = yield* Database;
-    const keyring = yield* chatKeyring;
+    const keyring = yield* scopedKeyring(chatScope);
+    const memberNames = yield* MemberNames;
 
     const forViewer =
       (name: string) =>
@@ -375,7 +378,7 @@ export const ChatReadsLive = Layer.effect(
             viewer === undefined
               ? Effect.succeed(Option.none<A>())
               : keyring
-                  .workspace(viewer.workspace.id)
+                  .one(viewer.workspace.id)
                   .pipe(
                     Effect.flatMap((keys) =>
                       Effect.promise(() => run(viewer, keys))
@@ -406,7 +409,7 @@ export const ChatReadsLive = Layer.effect(
           return [];
         }
         const opened = yield* Effect.forEach(rows, (row) =>
-          Effect.map(keyring.workspace(row.workspace.id), (keys) => ({
+          Effect.map(keyring.one(row.workspace.id), (keys) => ({
             account: row.account,
             workspace: workspaceFromRow(keys, row.workspace),
           }))
@@ -771,11 +774,21 @@ export const ChatReadsLive = Layer.effect(
       query: string,
       limit?: number
     ) =>
-      forViewer("members")(
-        () => viewerIn(db, session, workspaceId),
-        async (_viewer, keys) =>
-          Option.some(await searchMembers(db, keys, workspaceId, query, limit))
-      );
+      Effect.gen(function* () {
+        const viewer = yield* Effect.promise(() =>
+          viewerIn(db, session, workspaceId)
+        );
+        if (viewer === undefined) {
+          return Option.none<readonly Member[]>();
+        }
+        const keys = yield* keyring.one(workspaceId);
+        const names = yield* memberNames.of(workspaceId);
+        return Option.some(
+          yield* Effect.promise(() =>
+            searchMembers(db, keys, workspaceId, names, query, limit)
+          )
+        );
+      }).pipe(Effect.withSpan("ChatReads.members"));
 
     const file = (
       session: Session,
@@ -802,4 +815,4 @@ export const ChatReadsLive = Layer.effect(
       file,
     };
   })
-);
+).pipe(Layer.provide(MemberNamesLive));

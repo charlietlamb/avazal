@@ -1,4 +1,5 @@
 import type { ScopeKeys } from "@avazal/crypto/scope-keys";
+import type { ScopedKeyring } from "@avazal/crypto/scoped-keyring";
 import type { Database } from "@avazal/db/client";
 import {
   aiSettings,
@@ -9,7 +10,6 @@ import {
   user,
 } from "@avazal/db/schema";
 import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
-import type { MailKeyring } from "@avazal/mail/mail-keys";
 import { latestInbound } from "@avazal/mail/reply";
 import { threadCells, threadRowId } from "@avazal/mail/sealed-rows";
 import type { StoredTimeZones } from "@avazal/scheduling/preferences";
@@ -153,7 +153,7 @@ const loadContext = async (
 
 export const draftContext = (
   db: Db,
-  keyring: MailKeyring,
+  keyring: ScopedKeyring,
   scope: ThreadScope
 ): Effect.Effect<DraftContext | undefined> =>
   Effect.gen(function* () {
@@ -161,6 +161,6 @@ export const draftContext = (
     if (thread === undefined) {
       return;
     }
-    const keys = yield* keyring.account(thread.accountId);
+    const keys = yield* keyring.one(thread.accountId);
     return yield* Effect.promise(() => loadContext(db, keys, scope, thread));
   });

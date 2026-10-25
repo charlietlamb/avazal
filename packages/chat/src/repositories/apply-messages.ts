@@ -14,6 +14,7 @@ import {
   plainText,
 } from "@avazal/schema/chat-rich-text";
 import { and, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
+import { Either } from "effect";
 import type { ChatChangeOf, IncomingMessage } from "../domain/changes";
 import { linkTags } from "../domain/link-tags";
 import {
@@ -23,7 +24,7 @@ import {
 } from "../domain/message-merge";
 import { onBehalfOfPerson } from "../domain/on-behalf";
 import type { ApplyContext } from "./apply-context";
-import { messageCells, messageRowId } from "./sealed-rows";
+import { messageCells, messageRowId, sameMessageContent } from "./sealed-rows";
 
 const CHUNK = 1000;
 
@@ -126,11 +127,21 @@ const forwardThread = {
   latestReplyAt: sql`greatest(${chatMessage.latestReplyAt}, excluded.latest_reply_at)`,
 };
 
+type StoredMessage = Pick<
+  typeof chatMessage.$inferSelect,
+  | "externalId"
+  | "sentAt"
+  | "editedAt"
+  | "deletedAt"
+  | "isPinned"
+  | "content"
+  | "attachments"
+  | "appProfile"
+  | "system"
+>;
+
 const loadStored = async (context: ApplyContext, rows: readonly Located[]) => {
-  const stored = new Map<
-    string,
-    { sentAt: Date; editedAt: Date | null; deletedAt: Date | null }
-  >();
+  const stored = new Map<string, StoredMessage>();
   for (const [conversationId, group] of groupByConversation(rows)) {
     const found = await context.tx
       .select({
@@ -138,6 +149,11 @@ const loadStored = async (context: ApplyContext, rows: readonly Located[]) => {
         sentAt: chatMessage.sentAt,
         editedAt: chatMessage.editedAt,
         deletedAt: chatMessage.deletedAt,
+        isPinned: chatMessage.isPinned,
+        content: chatMessage.content,
+        attachments: chatMessage.attachments,
+        appProfile: chatMessage.appProfile,
+        system: chatMessage.system,
       })
       .from(chatMessage)
       .where(
@@ -184,15 +200,40 @@ const personIds = async (context: ApplyContext, rows: readonly Located[]) => {
   return new Set(found.map((row) => row.externalId));
 };
 
+const sameAsStored = (
+  context: ApplyContext,
+  stored: StoredMessage,
+  row: Located
+) => {
+  const opened = messageCells.tryOpen(context.keys, rowIdOf(row), stored);
+  return (
+    Either.isRight(opened) &&
+    (row.message.pinned === undefined ||
+      row.message.pinned === stored.isPinned) &&
+    sameMessageContent(opened.right, {
+      content: row.message.content,
+      attachments: row.message.attachments,
+      appProfile: appProfileOf(row.message),
+      system: row.message.system,
+    })
+  );
+};
+
+const mergeOf = (
+  context: ApplyContext,
+  stored: StoredMessage | undefined,
+  row: Located
+) =>
+  mergeMessage(
+    stored,
+    row.message,
+    () => stored !== undefined && sameAsStored(context, stored, row)
+  );
+
 const writeMessages = async (
   context: ApplyContext,
-  incoming: readonly Located[]
+  rows: readonly Located[]
 ) => {
-  const people = await personIds(context, incoming);
-  const rows = incoming.map((row) => ({
-    ...row,
-    message: onBehalfOfPerson(row.message, people),
-  }));
   const batches = [
     { rows: rows.filter(pinKnown), pin: { isPinned: sql`excluded.is_pinned` } },
     { rows: rows.filter((row) => !pinKnown(row)), pin: {} },
@@ -368,7 +409,7 @@ export const upsertMessages = async (
   context: ApplyContext,
   changes: readonly ChatChangeOf<"MessageUpserted">[]
 ) => {
-  const located = newestPerKey(
+  const newest = newestPerKey(
     changes.flatMap((change) => {
       const conversationId = context.conversations.get(change.conversationId);
       return conversationId === undefined
@@ -376,6 +417,11 @@ export const upsertMessages = async (
         : [{ conversationId, message: change.message }];
     })
   );
+  const people = await personIds(context, newest);
+  const located = newest.map((row) => ({
+    ...row,
+    message: onBehalfOfPerson(row.message, people),
+  }));
   const stored = await loadStored(context, located);
   const byMerge: Record<MessageMerge, Located[]> = {
     write: [],
@@ -384,9 +430,10 @@ export const upsertMessages = async (
   };
   for (const row of located) {
     byMerge[
-      mergeMessage(
+      mergeOf(
+        context,
         stored.get(keyOf(row.conversationId, row.message.id)),
-        row.message
+        row
       )
     ].push(row);
   }

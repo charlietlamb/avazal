@@ -348,7 +348,7 @@ it.live(apiHarness({ enabled: true }), 90_000)(
   "attachment rejections",
   (it) => {
     it.effect(
-      "rejects a file over 25 MB, a total over 25 MB, an unfinished upload, a removed upload, and another organization's key",
+      "rejects a file over 25 MB, a total over 25 MB, an unfinished upload, an ungranted or repeated upload, a removed upload, and another organization's key",
       () =>
         Effect.gen(function* () {
           const call = yield* signedIn;
@@ -396,7 +396,18 @@ it.live(apiHarness({ enabled: true }), 90_000)(
           ]);
           const pending = yield* presign("draft.pdf", 4);
           const neverUploaded = yield* sendWith([pending.body.attachment]);
-          yield* putBytes(call, pending.body, new TextEncoder().encode("done"));
+          const done = new TextEncoder().encode("done");
+          const [path] = pending.body.url.split("?");
+          const putStatuses = [
+            yield* putBytes(
+              call,
+              { ...pending.body, url: `${path}?grant=bm90LWEtZ3JhbnQ` },
+              done
+            ),
+            yield* putBytes(call, { ...pending.body, url: path }, done),
+            yield* putBytes(call, pending.body, done),
+            yield* putBytes(call, pending.body, done),
+          ];
           const attachmentId = pending.body.attachment.key.split("/").at(-1);
           const removed = yield* call(`/v1/mail/attachments/${attachmentId}`, {
             method: "DELETE",
@@ -430,6 +441,7 @@ it.live(apiHarness({ enabled: true }), 90_000)(
             },
           });
           expect(neverUploaded).toEqual(unavailable("draft.pdf"));
+          expect(putStatuses).toEqual([403, 400, 204, 403]);
           expect(removed.status).toBe(204);
           expect(afterRemove).toEqual(unavailable("draft.pdf"));
           expect(foreign).toEqual(unavailable("theirs.pdf"));

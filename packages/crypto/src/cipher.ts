@@ -21,7 +21,7 @@ export interface CipherShape {
     scope: KeyScope,
     aad: string,
     plaintext: Uint8Array
-  ) => Effect.Effect<Uint8Array, SealError | KeyUnavailable>;
+  ) => Effect.Effect<Uint8Array, SealError | KeyDestroyed | KeyUnavailable>;
 }
 
 export class Cipher extends Context.Tag("@avazal/crypto/Cipher")<

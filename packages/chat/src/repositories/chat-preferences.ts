@@ -1,3 +1,5 @@
+import { orgScope } from "@avazal/crypto/scope";
+import { scopedKeyring } from "@avazal/crypto/scoped-keyring";
 import { Database } from "@avazal/db/client";
 import { chatPreferences } from "@avazal/db/schema";
 import type {
@@ -8,7 +10,6 @@ import type { Session } from "@avazal/schema/mail";
 import { eq } from "drizzle-orm";
 import { Clock, Context, Effect, Layer } from "effect";
 import { resolvePreferences } from "../domain/preference-merge";
-import { chatKeyring } from "./chat-keys";
 import { preferencesCells } from "./sealed-rows";
 
 export interface ChatPreferencesStoreShape {
@@ -27,7 +28,7 @@ export const ChatPreferencesStoreLive = Layer.effect(
   ChatPreferencesStore,
   Effect.gen(function* () {
     const db = yield* Database;
-    const keyring = yield* chatKeyring;
+    const keyring = yield* scopedKeyring(orgScope);
 
     const storedFor = (session: Session) =>
       Effect.gen(function* () {
@@ -40,7 +41,7 @@ export const ChatPreferencesStoreLive = Layer.effect(
         if (row === undefined) {
           return;
         }
-        const keys = yield* keyring.organization(row.organizationId);
+        const keys = yield* keyring.one(row.organizationId);
         return preferencesCells.open(keys, row.userId, row).preferences;
       });
 
@@ -58,7 +59,7 @@ export const ChatPreferencesStoreLive = Layer.effect(
           yield* storedFor(session),
           patch
         );
-        const keys = yield* keyring.organization(session.organizationId);
+        const keys = yield* keyring.one(session.organizationId);
         const sealed = preferencesCells.seal(keys, session.userId, {
           preferences,
         });

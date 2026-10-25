@@ -34,6 +34,7 @@ export interface ChatIngestShape {
   readonly processSealed: (
     workspaceId: ChatWorkspaceId,
     provider: ChatProviderId,
+    deliveryId: string,
     sealedPayload: string
   ) => Effect.Effect<void, SyncError>;
   readonly receive: (
@@ -93,24 +94,44 @@ export const ChatIngestLive = Layer.effect(
           provider,
           decoded.workspaceExternalId
         );
-        yield* Effect.forEach(
-          workspaceIds,
-          (workspaceId) =>
-            Effect.flatMap(workspaceKeys(workspaceId), (keys) =>
+        const { deliveryId } = decoded;
+        const enqueued = yield* Effect.forEach(workspaceIds, (workspaceId) =>
+          workspaceKeys(workspaceId).pipe(
+            Effect.flatMap((keys) =>
+              sealIngestPayload(
+                keys,
+                { workspaceId, deliveryId },
+                request.rawBody
+              )
+            ),
+            Effect.flatMap((sealedPayload) =>
               jobs.enqueue({
                 _tag: "ChatIngest",
                 workspaceId,
                 provider,
-                sealedPayload: sealIngestPayload(
-                  keys,
-                  workspaceId,
-                  request.rawBody
-                ),
+                deliveryId,
+                sealedPayload,
               })
             ),
-          { discard: true }
+            Effect.as(1),
+            Effect.catchTag("IngestPayloadTooLarge", (error) =>
+              Effect.logWarning(
+                "chat delivery too large for the job queue, dropped"
+              ).pipe(
+                Effect.annotateLogs({
+                  workspaceId,
+                  deliveryId,
+                  bytes: error.bytes,
+                }),
+                Effect.as(0)
+              )
+            )
+          )
         );
-        return { challenge: Option.none(), enqueued: workspaceIds.length };
+        return {
+          challenge: Option.none(),
+          enqueued: enqueued.reduce((total, count) => total + count, 0),
+        };
       }).pipe(Effect.withSpan("ChatIngest.receive"));
 
     const fetchUnknown = (
@@ -282,13 +303,14 @@ export const ChatIngestLive = Layer.effect(
     const processSealed = (
       workspaceId: ChatWorkspaceId,
       provider: ChatProviderId,
+      deliveryId: string,
       sealedPayload: string
     ) =>
       Effect.flatMap(workspaceKeys(workspaceId), (keys) =>
         process(
           workspaceId,
           provider,
-          openIngestPayload(keys, workspaceId, sealedPayload)
+          openIngestPayload(keys, { workspaceId, deliveryId }, sealedPayload)
         )
       );
 

@@ -1,3 +1,5 @@
+import { chatScope } from "@avazal/crypto/scope";
+import { scopedKeyring } from "@avazal/crypto/scoped-keyring";
 import { Database } from "@avazal/db/client";
 import {
   account,
@@ -16,7 +18,6 @@ import {
 } from "@avazal/schema/chat-ids";
 import { and, eq } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
-import { chatKeyring } from "./chat-keys";
 import { workspaceCells } from "./sealed-rows";
 
 const toWorkspaceId = Schema.decodeUnknownSync(ChatWorkspaceId);
@@ -78,7 +79,7 @@ export const ChatAccountsLive = Layer.effect(
   ChatAccounts,
   Effect.gen(function* () {
     const db = yield* Database;
-    const keyring = yield* chatKeyring;
+    const keyring = yield* scopedKeyring(chatScope);
 
     const existingWorkspace = (input: WorkspaceInput) =>
       Effect.promise(() =>
@@ -109,7 +110,7 @@ export const ChatAccountsLive = Layer.effect(
         const id = Option.isSome(existing)
           ? existing.value
           : yield* makeBrandedId(ChatWorkspaceId, "chws");
-        const keys = yield* keyring.workspace(id);
+        const keys = yield* keyring.one(id);
         const columns = {
           ...workspaceCells.seal(keys, id, {
             name: input.name,

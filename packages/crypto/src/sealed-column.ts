@@ -1,5 +1,6 @@
 import { getTableColumns, getTableName, type Table } from "drizzle-orm";
-import { Schema } from "effect";
+import { Either, Schema } from "effect";
+import { KeyDestroyed, OpenError } from "./errors";
 import { openBytes, type ScopeKeys, sealBytes } from "./scope-keys";
 
 export interface SealedCodec<A> {
@@ -9,6 +10,16 @@ export interface SealedCodec<A> {
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true });
+
+export type SealedReadError = OpenError | KeyDestroyed;
+
+export const isSealedReadError = (error: unknown): error is SealedReadError =>
+  error instanceof OpenError || error instanceof KeyDestroyed;
+
+const asSealedReadError = (error: unknown): SealedReadError =>
+  isSealedReadError(error)
+    ? error
+    : new OpenError({ reason: "sealed value could not be opened" });
 
 export const cellAad = (table: string, column: string, rowId: string) =>
   `${table}:${column}:${rowId}`;
@@ -94,6 +105,11 @@ export interface SealedRow<C extends Record<string, AnyCodec>> {
     rowId: string,
     plain: Partial<PlainCells<C>>
   ) => Partial<SealedCells<C>>;
+  readonly tryOpen: (
+    keys: ScopeKeys,
+    rowId: string,
+    stored: SealedCells<C>
+  ) => Either.Either<PlainCells<C>, SealedReadError>;
 }
 
 export const sealedRow = <
@@ -150,6 +166,11 @@ export const sealedRow = <
       transform(plain, sealCell(keys, rowId)) as Partial<SealedCells<C>>,
     open: (keys, rowId, stored) =>
       transform(stored, openCell(keys, rowId)) as PlainCells<C>,
+    tryOpen: (keys, rowId, stored) =>
+      Either.try({
+        try: () => transform(stored, openCell(keys, rowId)) as PlainCells<C>,
+        catch: asSealedReadError,
+      }),
     openSome: <K extends keyof C>(
       keys: ScopeKeys,
       rowId: string,

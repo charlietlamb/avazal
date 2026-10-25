@@ -166,9 +166,10 @@ it.live(ChatApiHarness, 180_000)("chat realtime", (it) => {
         });
 
         const keys = yield* (yield* Keyring).forScope(chatScope(workspaceId));
-        const sealedPayload = sealIngestPayload(
+        const deliveryId = "Ev0LATENCY";
+        const sealedPayload = yield* sealIngestPayload(
           keys,
-          workspaceId,
+          { workspaceId, deliveryId },
           JSON.stringify(posted.envelope)
         );
 
@@ -177,6 +178,7 @@ it.live(ChatApiHarness, 180_000)("chat realtime", (it) => {
           _tag: "ChatIngest",
           workspaceId,
           provider: "slack",
+          deliveryId,
           sealedPayload,
         });
         const stored = yield* since(start);

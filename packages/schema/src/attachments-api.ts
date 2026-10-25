@@ -29,8 +29,10 @@ export class AttachmentsApi extends HttpApiGroup.make("attachments")
   .add(
     HttpApiEndpoint.put("content", "/v1/mail/attachments/:attachmentId/content")
       .setPath(Schema.Struct({ attachmentId: AttachmentId }))
+      .setUrlParams(Schema.Struct({ grant: Schema.String }))
       .addSuccess(HttpApiSchema.NoContent)
       .addError(AttachmentsTooLarge)
+      .addError(HttpApiError.Forbidden)
   )
   .add(
     HttpApiEndpoint.del("remove", "/v1/mail/attachments/:attachmentId")

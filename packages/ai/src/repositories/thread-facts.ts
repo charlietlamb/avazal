@@ -1,7 +1,7 @@
 import type { ScopeKeys } from "@avazal/crypto/scope-keys";
+import type { ScopedKeyring } from "@avazal/crypto/scoped-keyring";
 import type { Database } from "@avazal/db/client";
 import { contact, contactEmail, senderOverride } from "@avazal/db/schema";
-import type { MailKeyring } from "@avazal/mail/mail-keys";
 import {
   messageCells,
   messageRowId,
@@ -270,7 +270,7 @@ const replyHours = async (
 
 const threadFacts = (
   db: Db,
-  keyring: MailKeyring,
+  keyring: ScopedKeyring,
   viewer: Session,
   scope: SQL,
   sortSince: Date
@@ -279,7 +279,7 @@ const threadFacts = (
     const rows = yield* Effect.promise(() =>
       storedThreads(db, scope, sortSince)
     );
-    const keys = yield* keyring.accounts(rows.map((row) => row.account_id));
+    const keys = yield* keyring.many(rows.map((row) => row.account_id));
     const threads = rows.map((row) => openThread(keys.of(row.account_id), row));
     const [actions, hours] = yield* Effect.promise(() =>
       Promise.all([senderActions(db, threads), replyHours(db, viewer, threads)])
@@ -302,7 +302,7 @@ export interface ThreadWindows {
 
 export const inboxThreadFacts = (
   db: Db,
-  keyring: MailKeyring,
+  keyring: ScopedKeyring,
   viewer: Session,
   { sentSince, sortSince }: ThreadWindows
 ) =>
@@ -320,7 +320,7 @@ export const inboxThreadFacts = (
 
 export const oneThreadFacts = (
   db: Db,
-  keyring: MailKeyring,
+  keyring: ScopedKeyring,
   viewer: Session,
   threadId: string,
   sortSince: Date
@@ -335,7 +335,7 @@ export const oneThreadFacts = (
 
 export const threadFactsIn = (
   db: Db,
-  keyring: MailKeyring,
+  keyring: ScopedKeyring,
   viewer: Session,
   threadIds: readonly string[],
   sortSince: Date

@@ -3,7 +3,7 @@ import { Client } from "pg";
 import { openTab, sendButton } from "../support";
 
 const MB = 1024 * 1024;
-const UPLOAD_PUT = /\/v1\/mail\/attachments\/att_[0-9a-z]+\/content$/;
+const UPLOAD_PUT = /\/v1\/mail\/attachments\/att_[0-9a-z]+\/content\?grant=/;
 const PERCENT = /^\d+%$/;
 const DECK_SIZE = 3 * MB;
 

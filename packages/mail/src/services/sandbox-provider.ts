@@ -1,4 +1,6 @@
 import { lookupMatch } from "@avazal/crypto/blind-sql";
+import { mailScope } from "@avazal/crypto/scope";
+import { scopedKeyring } from "@avazal/crypto/scoped-keyring";
 import { Database } from "@avazal/db/client";
 import {
   mailAccount,
@@ -22,7 +24,6 @@ import type {
   ProviderMailbox,
   ProviderMessage,
 } from "../ports/mail-provider";
-import { mailKeyring } from "../repositories/mail-keys";
 import { MailStore } from "../repositories/mail-store";
 import { newIdsFor } from "./sync-deps";
 
@@ -51,7 +52,7 @@ const addressHeader = (recipients: ResolvedEmail["cc"]) =>
 export const makeSandboxProvider = Effect.gen(function* () {
   const db = yield* Database;
   const store = yield* MailStore;
-  const keyring = yield* mailKeyring;
+  const keyring = yield* scopedKeyring(mailScope);
   const now = Effect.map(Clock.currentTimeMillis, (millis) => new Date(millis));
 
   const owner = (accountId: MailAccountId) =>
@@ -178,7 +179,7 @@ export const makeSandboxProvider = Effect.gen(function* () {
     );
 
   const findSent = (accountId: MailAccountId, messageId: MessageId) =>
-    Effect.flatMap(keyring.account(accountId), (keys) =>
+    Effect.flatMap(keyring.one(accountId), (keys) =>
       Effect.promise(() =>
         db
           .select({

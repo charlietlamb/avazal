@@ -1,7 +1,8 @@
+import { mailScope } from "@avazal/crypto/scope";
+import { openRows, scopedKeyring } from "@avazal/crypto/scoped-keyring";
 import { Database } from "@avazal/db/client";
 import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
 import { type MailMessageId, toMailMessageId } from "@avazal/mail/events";
-import { mailKeyring, openRows } from "@avazal/mail/mail-keys";
 import { RESCUE_WINDOW_DAYS, rescueCandidate } from "@avazal/mail/spam-rescue";
 import type { Session } from "@avazal/schema/mail";
 import {
@@ -162,13 +163,13 @@ export const AiStoreLive = Layer.effect(
   AiStore,
   Effect.gen(function* () {
     const db = yield* Database;
-    const keyring = yield* mailKeyring;
+    const keyring = yield* scopedKeyring(mailScope);
     const query = <A>(name: string, run: () => Promise<A>) =>
       Effect.promise(run).pipe(Effect.withSpan(`AiStore.${name}`));
 
     return AiStore.of({
       facts: (accountId, messageId) =>
-        Effect.flatMap(keyring.account(accountId), (keys) =>
+        Effect.flatMap(keyring.one(accountId), (keys) =>
           query("facts", async () => {
             const stored = await storedFacts(db, keys, accountId, messageId);
             if (!stored) {
@@ -211,7 +212,7 @@ export const AiStoreLive = Layer.effect(
           Effect.annotateLogs({ accountId: write.accountId })
         ),
       latestInboundFromSender: (accountId, senderEmail) =>
-        Effect.flatMap(keyring.account(accountId), (keys) =>
+        Effect.flatMap(keyring.one(accountId), (keys) =>
           query("latestInboundFromSender", () =>
             latestInboundFromSender(db, keys, accountId, senderEmail)
           )
@@ -265,7 +266,9 @@ export const AiStoreLive = Layer.effect(
         ),
       threadMessages: (threadId) =>
         query("threadMessages", () => threadMessageRows(db, threadId)).pipe(
-          Effect.flatMap((rows) => openRows(keyring, rows, openStoredMessage)),
+          Effect.flatMap((rows) =>
+            openRows(keyring, rows, (row) => row.accountId, openStoredMessage)
+          ),
           Effect.annotateLogs({ threadId })
         ),
       mailboxes: (viewer, sortSince) =>

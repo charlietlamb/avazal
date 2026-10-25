@@ -1,6 +1,7 @@
 import { expect } from "bun:test";
+import { mailScope } from "@avazal/crypto/scope";
+import { scopedKeyring } from "@avazal/crypto/scoped-keyring";
 import { Database } from "@avazal/db/client";
-import { mailKeyring } from "@avazal/mail/mail-keys";
 import { ReadyMessagesNoop } from "@avazal/mail/ready-messages";
 import { Preferences } from "@avazal/scheduling/preferences";
 import { TimeZone } from "@avazal/schema/scheduling";
@@ -18,7 +19,7 @@ it.live(pipelineHarness(ReadyMessagesNoop), 60_000)("draft time zone", (it) => {
         const { session, threadId } = yield* seedKnownThread("time-zone");
         const db = yield* Database;
         const preferences = yield* Preferences;
-        const keyring = yield* mailKeyring;
+        const keyring = yield* scopedKeyring(mailScope);
         const zone = draftContext(db, keyring, {
           userId: session.userId,
           threadId,

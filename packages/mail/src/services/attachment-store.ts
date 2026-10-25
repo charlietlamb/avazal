@@ -5,6 +5,7 @@ import {
   type ScopeKeys,
   sealBytes,
 } from "@avazal/crypto/scope-keys";
+import { sealedText } from "@avazal/crypto/sealed-column";
 import { makeBrandedId } from "@avazal/ids";
 import {
   type Attachment,
@@ -16,12 +17,13 @@ import {
   belongsTo,
 } from "@avazal/schema/attachment";
 import type { Session } from "@avazal/schema/mail";
-import { Context, Effect, Option } from "effect";
+import { Context, Effect, Either, Option } from "effect";
 import {
   type AttachmentMissing,
   type AttachmentsOverLimit,
   ForeignAttachment,
   overLimit,
+  UploadRefused,
 } from "../domain/attachment";
 import type { ProviderAttachment } from "../ports/mail-provider";
 
@@ -80,8 +82,9 @@ export interface AttachmentStoreShape {
   readonly upload: (
     actor: Session,
     id: AttachmentId,
+    grant: string,
     file: UploadedFile
-  ) => Effect.Effect<void, AttachmentsOverLimit>;
+  ) => Effect.Effect<void, AttachmentsOverLimit | UploadRefused>;
 }
 
 export class AttachmentStore extends Context.Tag(
@@ -90,11 +93,27 @@ export class AttachmentStore extends Context.Tag(
 
 const newAttachmentId = makeBrandedId(AttachmentId, "att");
 
-export const uploadPath = (id: AttachmentId) =>
-  `/v1/mail/attachments/${id}/content`;
+export const uploadPath = (id: AttachmentId, grant: string) =>
+  `/v1/mail/attachments/${id}/content?grant=${grant}`;
 
 export const objectAad = (key: AttachmentKey) =>
   `mail_attachments:object:${key}`;
+
+const grantAad = (key: AttachmentKey) => `mail_attachments:upload:${key}`;
+
+const grantFor = (keys: ScopeKeys, key: AttachmentKey, actor: Session) =>
+  Buffer.from(sealedText.seal(keys, grantAad(key), actor.userId)).toString(
+    "base64url"
+  );
+
+const grantedTo = (keys: ScopeKeys, key: AttachmentKey, grant: string) =>
+  Either.try(() =>
+    sealedText.open(
+      keys,
+      grantAad(key),
+      new Uint8Array(Buffer.from(grant, "base64url"))
+    )
+  );
 
 const organizationOf = (key: AttachmentKey) => key.split("/")[1] ?? "";
 
@@ -148,12 +167,11 @@ export const makeAttachmentStore = (backend: ObjectBackend) =>
         return yield* tooLarge.value;
       }
       const id = yield* newAttachmentId;
+      const key = attachmentKey(actor.organizationId, id);
+      const keys = yield* keysFor(key);
       return {
-        attachment: {
-          key: attachmentKey(actor.organizationId, id),
-          ...request,
-        },
-        url: uploadPath(id),
+        attachment: { key, ...request },
+        url: uploadPath(id, grantFor(keys, key, actor)),
         headers: { "Content-Type": request.contentType },
       };
     }, byOrganization);
@@ -161,17 +179,22 @@ export const makeAttachmentStore = (backend: ObjectBackend) =>
     const upload = Effect.fn("AttachmentStore.upload")(function* (
       actor: Session,
       id: AttachmentId,
+      grant: string,
       file: UploadedFile
     ) {
+      const key = attachmentKey(actor.organizationId, id);
+      const granted = grantedTo(yield* keysFor(key), key, grant);
+      if (Either.isLeft(granted) || granted.right !== actor.userId) {
+        return yield* new UploadRefused({ key, reason: "grant" });
+      }
+      if (Option.isSome(yield* backend.head(key))) {
+        return yield* new UploadRefused({ key, reason: "uploaded" });
+      }
       const tooLarge = overLimit([{ size: file.bytes.byteLength }]);
       if (Option.isSome(tooLarge)) {
         return yield* tooLarge.value;
       }
-      yield* store(
-        attachmentKey(actor.organizationId, id),
-        file.bytes,
-        file.contentType
-      );
+      yield* store(key, file.bytes, file.contentType);
     }, byOrganization);
 
     const head = Effect.fn("AttachmentStore.head")(function* (

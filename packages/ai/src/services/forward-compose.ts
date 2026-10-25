@@ -1,7 +1,8 @@
+import { mailScope } from "@avazal/crypto/scope";
+import { scopedKeyring } from "@avazal/crypto/scoped-keyring";
 import { Database } from "@avazal/db/client";
 import { toMailAccountId } from "@avazal/mail/account";
 import { ForwardAttachments } from "@avazal/mail/forward-attachments";
-import { mailKeyring } from "@avazal/mail/mail-keys";
 import type { ProviderError } from "@avazal/mail/mail-provider";
 import type { Session } from "@avazal/schema/mail";
 import type { ComposeCreate } from "@avazal/schema/mail-ai";
@@ -28,7 +29,7 @@ export class ForwardCompose extends Context.Tag("@avazal/ai/ForwardCompose")<
 
 const make = Effect.gen(function* () {
   const db = yield* Database;
-  const keyring = yield* mailKeyring;
+  const keyring = yield* scopedKeyring(mailScope);
   const attachments = yield* ForwardAttachments;
 
   const forward = Effect.fn("ForwardCompose.forward")(

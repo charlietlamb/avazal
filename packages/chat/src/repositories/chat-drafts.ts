@@ -1,4 +1,6 @@
+import { chatScope } from "@avazal/crypto/scope";
 import type { ScopeKeys } from "@avazal/crypto/scope-keys";
+import { scopedKeyring } from "@avazal/crypto/scoped-keyring";
 import { Database } from "@avazal/db/client";
 import { chatDraft, chatMembership } from "@avazal/db/schema";
 import {
@@ -16,7 +18,6 @@ import type { Session } from "@avazal/schema/mail";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
 import { isBlankRichText } from "../domain/blank-rich-text";
-import { chatKeyring } from "./chat-keys";
 import { draftCells, draftRowId } from "./sealed-rows";
 import { viewerIn, viewerOf } from "./viewer";
 
@@ -64,7 +65,7 @@ export const ChatDraftsLive = Layer.effect(
   ChatDrafts,
   Effect.gen(function* () {
     const db = yield* Database;
-    const keyring = yield* chatKeyring;
+    const keyring = yield* scopedKeyring(chatScope);
 
     const keyOf = (accountId: string, key: DraftKey) =>
       and(
@@ -81,7 +82,7 @@ export const ChatDraftsLive = Layer.effect(
         if (viewer === undefined) {
           return Option.none<DraftsPage>();
         }
-        const keys = yield* keyring.workspace(workspaceId);
+        const keys = yield* keyring.one(workspaceId);
         const rows = yield* Effect.promise(() =>
           db
             .select({ draft: chatDraft })
@@ -121,7 +122,7 @@ export const ChatDraftsLive = Layer.effect(
           );
           return Option.some(draft);
         }
-        const keys = yield* keyring.workspace(viewer.workspace.id);
+        const keys = yield* keyring.one(viewer.workspace.id);
         const key = {
           accountId: viewer.accountId,
           conversationId: request.conversationId,

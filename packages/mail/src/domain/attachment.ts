@@ -26,6 +26,11 @@ export class ForeignAttachment extends Schema.TaggedError<ForeignAttachment>()(
   { key: AttachmentKey }
 ) {}
 
+export class UploadRefused extends Schema.TaggedError<UploadRefused>()(
+  "UploadRefused",
+  { key: AttachmentKey, reason: Schema.Literal("grant", "uploaded") }
+) {}
+
 export type AttachmentRejection = AttachmentsOverLimit | AttachmentUnavailable;
 
 export const overLimit = (

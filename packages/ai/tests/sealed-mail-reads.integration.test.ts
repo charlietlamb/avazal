@@ -2,6 +2,7 @@ import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
 import { contact, contactEmail } from "@avazal/db/schema";
 import { MailMessageId } from "@avazal/mail/events";
+import { MailStore } from "@avazal/mail/mail-store";
 import { it } from "@avazal/testing/effect-test";
 import { Effect } from "effect";
 import { AiStore } from "../src/repositories/ai-store";
@@ -231,6 +232,53 @@ it.live(LabelHarness, 60_000)("mail reads over sealed rows", (it) => {
             to: "Maya <maya@fund.example>",
           },
         ]);
+      })
+  );
+
+  it.effect(
+    "known addresses are checked in one query and a busy sender does not crowd out a rare one",
+    () =>
+      Effect.gen(function* () {
+        const mail = yield* MailStore;
+        const owner = yield* seedAccount("known");
+        yield* Effect.forEach(
+          Array.from({ length: 25 }, (_, index) => index),
+          (index) =>
+            deliver(owner.accountId, {
+              id: `k-busy-${index}`,
+              threadId: `t-busy-${index}`,
+              from: "Busy <busy@news.example>",
+              subject: `Digest ${index}`,
+              text: "Weekly digest",
+            })
+        );
+        yield* deliver(owner.accountId, {
+          id: "k-rare",
+          threadId: "t-rare",
+          from: "Maya <maya@fund.example>",
+          cc: "Rare <Rare@Partner.example>",
+          subject: "Intro",
+          text: "Meet Rare",
+        });
+        const known = yield* mail.knownAddresses(
+          owner.accountId,
+          [
+            "busy@news.example",
+            "rare@partner.example",
+            "never@nowhere.example",
+          ],
+          new Date()
+        );
+        const none = yield* mail.knownAddresses(
+          owner.accountId,
+          [],
+          new Date()
+        );
+        expect([...known].sort()).toEqual([
+          "busy@news.example",
+          "rare@partner.example",
+        ]);
+        expect([...none]).toEqual([]);
       })
   );
 });

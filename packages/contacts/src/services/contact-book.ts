@@ -1,6 +1,7 @@
 import type { Keyring } from "@avazal/crypto/keyring";
+import { mailScope } from "@avazal/crypto/scope";
+import { scopedKeyring } from "@avazal/crypto/scoped-keyring";
 import { Database } from "@avazal/db/client";
-import { mailKeyring } from "@avazal/mail/mail-keys";
 import type {
   ContactDetail,
   ContactPatch,
@@ -44,7 +45,7 @@ export const ContactBookLive: Layer.Layer<
   ContactBook,
   Effect.gen(function* () {
     const db = yield* Database;
-    const keyring = yield* mailKeyring;
+    const keyring = yield* scopedKeyring(mailScope);
     const traced =
       (name: string, owner: Session) =>
       <A>(effect: Effect.Effect<A>) =>
@@ -66,7 +67,7 @@ export const ContactBookLive: Layer.Layer<
           if (stored === undefined) {
             return Option.none();
           }
-          const keys = yield* keyring.accounts(
+          const keys = yield* keyring.many(
             stored.threads.map((thread) => thread.accountId)
           );
           return Option.some(openContactDetail(keys, stored));

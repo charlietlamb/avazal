@@ -1,3 +1,4 @@
+import type { LoadedKeys } from "@avazal/crypto/scoped-keyring";
 import {
   calendarEvent,
   contact,
@@ -7,7 +8,6 @@ import {
   mailThread,
 } from "@avazal/db/schema";
 import { MAIL_EVENTS_CHANNEL } from "@avazal/mail/event-log";
-import type { AccountKeys } from "@avazal/mail/mail-keys";
 import { threadCells, threadRowId } from "@avazal/mail/sealed-rows";
 import type {
   ContactDetail,
@@ -132,7 +132,7 @@ export interface StoredContactDetail extends Omit<ContactDetail, "threads"> {
 }
 
 export const openContactDetail = (
-  keys: AccountKeys,
+  keys: LoadedKeys,
   stored: StoredContactDetail
 ): ContactDetail => ({
   ...stored,

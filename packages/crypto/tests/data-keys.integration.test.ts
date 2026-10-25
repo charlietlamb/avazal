@@ -6,7 +6,7 @@ import { TestDatabase } from "@avazal/testing/test-database";
 import { eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 import { DataKeyStoreLive } from "../src/data-key-store-live";
-import { Keyring, KeyringLive } from "../src/keyring";
+import { FLUSH_SEALS_AT, Keyring, KeyringLive } from "../src/keyring";
 import { MemoryKeyProviderLive } from "../src/memory-key-provider";
 import { orgScope } from "../src/scope";
 import { sealedText } from "../src/sealed-column";
@@ -78,24 +78,26 @@ it.live(Live)("data keys in Postgres", (it) => {
       })
   );
 
-  it.effect("seal reservations are shared across processes", () =>
+  it.effect("seal counts from two processes add up in Postgres", () =>
     Effect.gen(function* () {
       const scope = orgScope("org_budget");
       const keys = yield* Effect.flatMap(Keyring, (keyring) =>
         keyring.forScope(scope)
       );
-      keys.budget.remaining = 0;
+      keys.seals.pending = FLUSH_SEALS_AT;
       yield* Effect.flatMap(Keyring, (keyring) => keyring.forScope(scope));
-      const other = yield* otherProcess(
-        Effect.flatMap(Keyring, (keyring) => keyring.forScope(scope))
+      yield* otherProcess(
+        Effect.gen(function* () {
+          const other = yield* (yield* Keyring).forScope(scope);
+          other.seals.pending = 7;
+        })
       );
       const [row] = yield* Effect.flatMap(Database, (db) =>
         Effect.promise(() =>
           db.select().from(dataKey).where(eq(dataKey.scope, scope))
         )
       );
-      expect(other.budget.remaining).toBe(2 ** 16);
-      expect(row?.sealsReserved).toBe(3 * 2 ** 16);
+      expect(row?.sealsReserved).toBe(FLUSH_SEALS_AT + 7);
     })
   );
 });

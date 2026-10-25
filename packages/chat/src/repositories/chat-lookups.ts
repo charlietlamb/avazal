@@ -1,3 +1,5 @@
+import { chatScope } from "@avazal/crypto/scope";
+import { scopedKeyring } from "@avazal/crypto/scoped-keyring";
 import { Database } from "@avazal/db/client";
 import {
   chatConversation,
@@ -15,7 +17,6 @@ import type { ChatMessage } from "@avazal/schema/chat-message";
 import type { Session } from "@avazal/schema/mail";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
-import { chatKeyring } from "./chat-keys";
 import { hydrateMessages } from "./hydrate";
 import {
   type ConversationViewer,
@@ -62,7 +63,7 @@ export const ChatLookupsLive = Layer.effect(
   ChatLookups,
   Effect.gen(function* () {
     const db = yield* Database;
-    const keyring = yield* chatKeyring;
+    const keyring = yield* scopedKeyring(chatScope);
 
     const conversationViewer = (
       session: Session,
@@ -100,7 +101,7 @@ export const ChatLookupsLive = Layer.effect(
         if (row === undefined) {
           return Option.none<ChatMessage>();
         }
-        const keys = yield* keyring.workspace(row.workspaceId);
+        const keys = yield* keyring.one(row.workspaceId);
         const [hydrated] = yield* Effect.promise(() =>
           hydrateMessages(db, keys, accountId, rows)
         );

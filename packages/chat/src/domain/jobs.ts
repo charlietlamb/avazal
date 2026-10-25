@@ -10,6 +10,7 @@ export const ChatJob = Schema.Union(
   Schema.TaggedStruct("ChatIngest", {
     workspaceId: ChatWorkspaceId,
     provider: ChatProviderId,
+    deliveryId: Schema.String,
     sealedPayload: Schema.String,
   }),
   Schema.TaggedStruct("ChatWorkspaceSync", { workspaceId: ChatWorkspaceId }),

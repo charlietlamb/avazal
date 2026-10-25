@@ -26,9 +26,18 @@ import { Schema } from "effect";
 
 const optionalText = nullable(sealedText);
 
+const MessageContent = Schema.Struct({
+  content: RichText,
+  attachments: Schema.Array(Attachment),
+  appProfile: Schema.NullOr(AppAuthor),
+  system: Schema.NullOr(SystemEvent),
+});
+
+export const sameMessageContent = Schema.equivalence(MessageContent);
+
 export const messageCells = sealedRow(chatMessage, {
-  content: sealedJson(RichText),
-  attachments: sealedJson(Schema.Array(Attachment)),
+  content: sealedJson(MessageContent.fields.content),
+  attachments: sealedJson(MessageContent.fields.attachments),
   appProfile: nullable(sealedJson(AppAuthor)),
   system: nullable(sealedJson(SystemEvent)),
 });

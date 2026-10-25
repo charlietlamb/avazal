@@ -1,10 +1,11 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { CryptoLive } from "@avazal/crypto/layers";
+import { mailScope } from "@avazal/crypto/scope";
 import type { ScopeKeys } from "@avazal/crypto/scope-keys";
+import { openRows, scopedKeyring } from "@avazal/crypto/scoped-keyring";
 import { Database, DatabaseLive } from "@avazal/db/client";
 import { DatabaseConfigLive } from "@avazal/db/config";
-import { mailKeyring, openRows } from "@avazal/mail/mail-keys";
 import {
   bodyCells,
   messageCells,
@@ -84,13 +85,9 @@ const openRow = (keys: ScopeKeys, row: StoredRow): Row => {
 const query = (run: (db: typeof Database.Service) => Promise<StoredRow[]>) =>
   Effect.gen(function* () {
     const db = yield* Database;
-    const keyring = yield* mailKeyring;
+    const keyring = yield* scopedKeyring(mailScope);
     const rows = yield* Effect.promise(() => run(db));
-    return yield* openRows(
-      keyring,
-      rows.map((row) => ({ ...row, accountId: row.account_id })),
-      openRow
-    );
+    return yield* openRows(keyring, rows, (row) => row.account_id, openRow);
   });
 
 const sentReplies = (owner: string, limit: number) =>

@@ -1,9 +1,10 @@
 import type { Keyring } from "@avazal/crypto/keyring";
+import { mailScope } from "@avazal/crypto/scope";
 import type { ScopeKeys } from "@avazal/crypto/scope-keys";
+import { scopedKeyring } from "@avazal/crypto/scoped-keyring";
 import { Database } from "@avazal/db/client";
 import { mailDeliveryFailure } from "@avazal/db/schema";
 import type { MailAccountId } from "@avazal/mail/account";
-import { mailKeyring } from "@avazal/mail/mail-keys";
 import { and, asc, eq, gte, inArray } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { DeliveryFailure } from "../domain/records";
@@ -71,11 +72,11 @@ export const DeliveryFailuresLive: Layer.Layer<
   DeliveryFailures,
   Effect.gen(function* () {
     const db = yield* Database;
-    const keyring = yield* mailKeyring;
+    const keyring = yield* scopedKeyring(mailScope);
     const query = <A>(name: string, run: () => Promise<A>) =>
       Effect.promise(run).pipe(Effect.withSpan(`DeliveryFailures.${name}`));
     const opened = (rows: readonly FailureRow[]) =>
-      Effect.map(keyring.accounts(rows.map((row) => row.accountId)), (keys) =>
+      Effect.map(keyring.many(rows.map((row) => row.accountId)), (keys) =>
         rows.map((row) => failureOf(keys.of(row.accountId), row))
       );
 
@@ -117,7 +118,7 @@ export const DeliveryFailuresLive: Layer.Layer<
         failures.length === 0
           ? Effect.succeed([])
           : Effect.flatMap(
-              keyring.accounts(failures.map((failure) => failure.accountId)),
+              keyring.many(failures.map((failure) => failure.accountId)),
               (keys) =>
                 query("record", () =>
                   db

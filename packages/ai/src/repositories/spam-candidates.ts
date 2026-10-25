@@ -1,9 +1,9 @@
 import { lookupMatch, termsMatch } from "@avazal/crypto/blind-sql";
 import type { ScopeKeys } from "@avazal/crypto/scope-keys";
+import type { ScopedKeyring } from "@avazal/crypto/scoped-keyring";
 import { parseSearchQuery } from "@avazal/crypto/search-query";
 import type { Database } from "@avazal/db/client";
 import { mailMessage } from "@avazal/db/schema";
-import type { MailKeyring } from "@avazal/mail/mail-keys";
 import {
   addressTag,
   messageCells,
@@ -117,13 +117,13 @@ const isKnown = async (db: Db, keys: ScopeKeys, candidate: Candidate) =>
 
 export const spamCandidates = (
   db: Db,
-  keyring: MailKeyring,
+  keyring: ScopedKeyring,
   viewer: Session,
   since: Date
 ): Effect.Effect<readonly SpamCandidateRow[]> =>
   Effect.gen(function* () {
     const rows = yield* Effect.promise(() => latestSpam(db, viewer, since));
-    const keys = yield* keyring.accounts(rows.map((row) => row.account_id));
+    const keys = yield* keyring.many(rows.map((row) => row.account_id));
     return yield* Effect.promise(() =>
       Promise.all(
         rows.map(async (row) => {

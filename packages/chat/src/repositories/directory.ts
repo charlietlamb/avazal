@@ -10,8 +10,8 @@ import type { Member } from "@avazal/schema/chat";
 import type { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat-ids";
 import { and, count, eq, isNull } from "drizzle-orm";
 import { loadMembers } from "./hydrate";
+import type { MemberName } from "./member-names";
 import { fileFromRow, memberFromRow } from "./rows";
-import { memberCells, workspaceRowId } from "./sealed-rows";
 import type { Db } from "./tx";
 import type { Viewer } from "./viewer";
 
@@ -60,32 +60,12 @@ export const searchMembers = async (
   db: Db,
   keys: ScopeKeys,
   workspaceId: ChatWorkspaceId,
+  names: readonly MemberName[],
   query: string,
   limit = MEMBER_SEARCH_LIMIT
 ) => {
   const wanted = query.trim().toLowerCase();
-  const names = await db
-    .select({
-      workspaceId: chatMember.workspaceId,
-      externalId: chatMember.externalId,
-      name: chatMember.name,
-      displayName: chatMember.displayName,
-    })
-    .from(chatMember)
-    .where(
-      and(
-        eq(chatMember.workspaceId, workspaceId),
-        eq(chatMember.isDeleted, false)
-      )
-    );
   const matched = names
-    .map((row) => ({
-      externalId: row.externalId,
-      ...memberCells.openSome(keys, workspaceRowId(row), {
-        name: row.name,
-        displayName: row.displayName,
-      }),
-    }))
     .filter((row) => matchesMember(wanted, row.name, row.displayName))
     .toSorted(
       (left, right) =>

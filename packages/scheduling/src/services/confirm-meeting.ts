@@ -1,5 +1,6 @@
+import { mailScope } from "@avazal/crypto/scope";
+import { scopedKeyring } from "@avazal/crypto/scoped-keyring";
 import { Database } from "@avazal/db/client";
-import { mailKeyring } from "@avazal/mail/mail-keys";
 import { type Hold, HoldsUnavailable } from "@avazal/schema/holds";
 import { StoredAcceptance } from "@avazal/schema/meeting";
 import { Context, Effect, Layer, Schema } from "effect";
@@ -24,7 +25,7 @@ export const ConfirmMeetingLive = Layer.effect(
   ConfirmMeeting,
   Effect.gen(function* () {
     const db = yield* Database;
-    const keyring = yield* mailKeyring;
+    const keyring = yield* scopedKeyring(mailScope);
     const holds = yield* Holds;
     const proposals = yield* Proposals;
 

@@ -20,6 +20,7 @@ test("a job survives its JSON encoding", () => {
     _tag: "ChatIngest",
     workspaceId,
     provider: "slack",
+    deliveryId: "Ev0PARITY",
     sealedPayload: "c2VhbGVk",
   };
   expect(Effect.runSync(decodeChatJob(encodeChatJob(job)))).toEqual(job);

@@ -261,6 +261,37 @@ it.layer(Live)("chat store", (it) => {
     })
   );
 
+  it.effect(
+    "an unchanged resync keeps the sealed body; a changed body at the same version is written",
+    () =>
+      Effect.gen(function* () {
+        const { workspaceId, apply } = yield* setUp("resync");
+        const sealedBody = () =>
+          Effect.flatMap(Database, (db) =>
+            Effect.promise(async () => {
+              const result = await db.execute<{ content: Uint8Array }>(
+                sql`SELECT content FROM chat_messages WHERE workspace_id = ${workspaceId}`
+              );
+              return result.rows.map((row) =>
+                Buffer.from(row.content).toString("hex")
+              );
+            })
+          );
+        yield* apply([upsert(message("100", "hello"))]);
+        const first = yield* sealedBody();
+        yield* apply([upsert(message("100", "hello"))]);
+        const resynced = yield* sealedBody();
+        yield* apply([upsert(message("100", "unfurled"))]);
+        const changed = yield* sealedBody();
+        const opened = yield* snapshot(workspaceId);
+        expect(resynced).toEqual(first);
+        expect(changed).not.toEqual(first);
+        expect(opened.messages.map((row) => row.plain_text)).toEqual([
+          "unfurled",
+        ]);
+      })
+  );
+
   it.effect("upsert, edit and delete converge in every order", () =>
     Effect.gen(function* () {
       const results = yield* Effect.forEach(
