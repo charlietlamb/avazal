@@ -2,6 +2,8 @@ import { Database } from "@avazal/db/client";
 import {
   chatAccount,
   chatConversation,
+  chatDraft,
+  chatLater,
   chatMembership,
   chatThreadState,
   chatWorkspace,
@@ -13,6 +15,8 @@ import { Clock, Context, Effect, Layer } from "effect";
 export interface DeletionReport {
   readonly accounts: number;
   readonly conversations: number;
+  readonly drafts: number;
+  readonly later: number;
   readonly memberships: number;
   readonly threadStates: number;
   readonly workspaces: number;
@@ -21,6 +25,8 @@ export interface DeletionReport {
 const EMPTY: DeletionReport = {
   accounts: 0,
   conversations: 0,
+  drafts: 0,
+  later: 0,
   memberships: 0,
   threadStates: 0,
   workspaces: 0,
@@ -84,6 +90,14 @@ export const ChatDeletionLive = Layer.effect(
               .delete(chatThreadState)
               .where(eq(chatThreadState.accountId, accountId))
               .returning({ accountId: chatThreadState.accountId });
+            const drafts = await tx
+              .delete(chatDraft)
+              .where(eq(chatDraft.accountId, accountId))
+              .returning({ accountId: chatDraft.accountId });
+            const later = await tx
+              .delete(chatLater)
+              .where(eq(chatLater.accountId, accountId))
+              .returning({ accountId: chatLater.accountId });
             const memberships = await tx
               .delete(chatMembership)
               .where(eq(chatMembership.accountId, accountId))
@@ -135,6 +149,8 @@ export const ChatDeletionLive = Layer.effect(
             return {
               accounts: 1,
               conversations: conversations.length,
+              drafts: drafts.length,
+              later: later.length,
               memberships: memberships.length,
               threadStates: threadStates.length,
               workspaces: workspaces.length,

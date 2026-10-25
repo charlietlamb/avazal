@@ -11,15 +11,18 @@ const CHAT_TABLES = [
   "chat_conversation_members",
   "chat_conversations",
   "chat_deliveries",
+  "chat_drafts",
   "chat_emoji",
   "chat_events",
   "chat_files",
+  "chat_later",
   "chat_members",
   "chat_memberships",
   "chat_mentions",
   "chat_message_files",
   "chat_messages",
   "chat_orgs",
+  "chat_preferences",
   "chat_presence",
   "chat_rate_budgets",
   "chat_reactions",
@@ -50,6 +53,10 @@ const tenantRows: Record<string, (org: string, user: string) => string> = {
     `INSERT INTO chat_memberships (account_id, conversation_id, organization_id, workspace_id, joined_at) VALUES ('chac_a', 'chcv_a', '${org}', 'chws_a', now())`,
   chat_thread_states: (org) =>
     `INSERT INTO chat_thread_states (account_id, conversation_id, root_message_id, organization_id, source) VALUES ('chac_a', 'chcv_a', '1.1', '${org}', 'avazal')`,
+  chat_drafts: (org) =>
+    `INSERT INTO chat_drafts (account_id, conversation_id, organization_id, content, updated_at) VALUES ('chac_a', 'chcv_a', '${org}', '{"blocks":[]}', now())`,
+  chat_later: (org) =>
+    `INSERT INTO chat_later (account_id, conversation_id, message_id, organization_id, state, saved_at, updated_at) VALUES ('chac_a', 'chcv_a', '1.1', '${org}', 'in_progress', now(), now())`,
   chat_messages: (org) =>
     `INSERT INTO chat_messages (conversation_id, external_id, organization_id, workspace_id, sent_at, kind, content, synced_at) VALUES ('chcv_a', '9.9', '${org}', 'chws_a', now(), 'message', '{"blocks":[]}', now())`,
   chat_reactions: (org) =>
@@ -170,6 +177,11 @@ it.layer(TestDatabase)("chat tables", (it) => {
           `INSERT INTO chat_members (workspace_id, external_id, organization_id, kind, name, synced_at) VALUES ('chws_k', 'U1', '${org}', 'robot', 'X', now())`
         )
       ).toBe("23514");
+      expect(
+        yield* outcome(
+          `INSERT INTO chat_later (account_id, conversation_id, message_id, organization_id, state, saved_at, updated_at) VALUES ('chac_a', 'chcv_a', '2.2', '${org}', 'snoozed', now(), now())`
+        )
+      ).toBe("23514");
     })
   );
 
@@ -191,7 +203,9 @@ it.layer(TestDatabase)("chat tables", (it) => {
       const counts = yield* Effect.forEach(
         CHAT_TABLES.filter(
           (table) =>
-            table !== "chat_deliveries" && table !== "chat_rate_budgets"
+            table !== "chat_deliveries" &&
+            table !== "chat_rate_budgets" &&
+            table !== "chat_preferences"
         ),
         (table) => Effect.map(count(table), (n) => [table, n] as const)
       );
