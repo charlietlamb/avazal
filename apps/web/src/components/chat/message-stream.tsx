@@ -42,7 +42,7 @@ function Row({
       return item.message.kind === "system" ? (
         <SystemRow channel={channel} message={item.message} />
       ) : (
-        <MessageItem message={item.message} />
+        <MessageItem grouped={item.grouped} message={item.message} />
       );
     }
   }
