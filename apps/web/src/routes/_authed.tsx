@@ -7,6 +7,7 @@ import { desktop } from "@/lib/desktop";
 import { currentSession } from "@/lib/get-session";
 import { useDesktopBadge } from "@/lib/use-desktop-badge";
 import { useDesktopTabKeys } from "@/lib/use-desktop-tab-keys";
+import { useRefreshAfterLink } from "@/lib/use-refresh-after-link";
 import { useRememberTimeZone } from "@/settings/use-remember-time-zone";
 
 export const Route = createFileRoute("/_authed")({
@@ -20,6 +21,7 @@ function AuthedLayout() {
   useRememberTimeZone(live.data?.user.id);
   useDesktopBadge();
   useDesktopTabKeys();
+  useRefreshAfterLink();
   const endedHere = !(live.isPending || live.error || live.data);
   if (session === "signedOut" || endedHere) {
     return desktop === null ? <Landing /> : <DesktopSignIn />;

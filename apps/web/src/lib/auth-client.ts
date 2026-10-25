@@ -12,6 +12,7 @@ import {
 import { createAuthClient } from "better-auth/react";
 import { desktop } from "@/lib/desktop";
 import { hasOtherAccount } from "@/lib/device-accounts";
+import { announceLinkStarted } from "@/lib/refresh-on-return";
 
 const DESKTOP_AUTH_BASE = "http://avazal.invalid";
 
@@ -62,7 +63,7 @@ interface ProviderLink {
 
 export const linkProvider = (providerId: string, link: ProviderLink) =>
   desktop
-    ? desktop.invoke("link", { providerId, ...link })
+    ? desktop.invoke("link", { providerId, ...link }).then(announceLinkStarted)
     : unwrap(
         authClient.oauth2.link({
           providerId,
