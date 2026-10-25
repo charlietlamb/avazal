@@ -26,12 +26,14 @@ const DANGER_BUTTON = cn(
 export function ChannelConfirmDialog({
   confirmLabel,
   description,
+  note,
   onClose,
   onConfirm,
   title,
 }: {
   readonly confirmLabel: string;
   readonly description: string;
+  readonly note?: string;
   readonly onClose: () => void;
   readonly onConfirm: () => Promise<unknown>;
   readonly title: string;
@@ -70,6 +72,12 @@ export function ChannelConfirmDialog({
             {failureReason(confirm.error, service)}
           </p>
         ) : null}
+        {note === undefined || confirm.isError ? null : (
+          <p className="flex items-center gap-2 text-ink-subtle text-xs">
+            <InfoIcon className="shrink-0" />
+            {note}
+          </p>
+        )}
         <div className="flex justify-end gap-2 pt-1">
           <Button
             className={DIALOG_BUTTON}

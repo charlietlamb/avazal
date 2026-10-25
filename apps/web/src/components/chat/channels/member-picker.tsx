@@ -25,9 +25,11 @@ const ROW =
   "flex h-9 w-full shrink-0 items-center gap-2.5 rounded-md px-2 text-left outline-none enabled:hover:bg-chip focus-visible:bg-chip";
 
 function OptionRow({
+  active,
   onPick,
   option,
 }: {
+  readonly active: boolean;
   readonly onPick: (members: readonly Member[]) => void;
   readonly option: PickerOption;
 }) {
@@ -36,7 +38,7 @@ function OptionRow({
   if (option.kind === "group") {
     return (
       <button
-        className={ROW}
+        className={cn(ROW, active && "bg-chip")}
         disabled={!pickable}
         onClick={() => onPick(option.members)}
         type="button"
@@ -57,7 +59,7 @@ function OptionRow({
   const org = externalOrg(member, orgsById(orgs));
   return (
     <button
-      className={ROW}
+      className={cn(ROW, active && "bg-chip")}
       disabled={!pickable}
       onClick={() => onPick([member])}
       type="button"
@@ -143,6 +145,7 @@ export function MemberPicker({
     picked,
     query,
   });
+  const firstPickable = options.find(isPickable);
   const add = (members: readonly Member[]) => {
     const ids = new Set(picked.map((member) => member.externalId));
     onChange([
@@ -154,9 +157,8 @@ export function MemberPicker({
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Enter" && !event.metaKey && !event.ctrlKey) {
       event.preventDefault();
-      const first = options.find(isPickable);
-      if (first !== undefined) {
-        add(membersOf(first));
+      if (firstPickable !== undefined) {
+        add(membersOf(firstPickable));
       }
     }
     if (event.key === "Backspace" && query === "" && picked.length > 0) {
@@ -194,6 +196,7 @@ export function MemberPicker({
       <div className="flex h-54 flex-col overflow-y-auto">
         {options.map((option) => (
           <OptionRow
+            active={option === firstPickable}
             key={
               option.kind === "group"
                 ? option.group.externalId

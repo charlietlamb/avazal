@@ -80,6 +80,11 @@ function Dialogs({ workspaceId }: { readonly workspaceId: ChatWorkspaceId }) {
       return (
         <ChannelConfirmDialog
           {...archiveCopy(dialog.conversation)}
+          note={
+            provider === null
+              ? undefined
+              : `If your workspace only lets admins archive, ${provider}'s error shows here.`
+          }
           onClose={closeChannelDialog}
           onConfirm={() =>
             act({

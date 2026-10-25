@@ -46,7 +46,7 @@ const partsOf = (
       return {
         icon: <span className={cn(TILE, "text-ink-muted text-label")}>#</span>,
         name: item.conversation.name ?? "",
-        note: "Opens the channel",
+        note: "Posts in channel",
       };
     default:
       return {

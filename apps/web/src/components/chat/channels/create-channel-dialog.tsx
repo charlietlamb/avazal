@@ -24,6 +24,7 @@ import {
   DIALOG_DESCRIPTION,
   FIELD_LABEL,
 } from "@/components/chat/channels/field-styles";
+import { TemplateLinkRow } from "@/components/chat/channels/template-link-row";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import {
   DIALOG_BUTTON,
@@ -125,6 +126,7 @@ function NameStep({
             </label>
           )}
         </form.Field>
+        <TemplateLinkRow />
         <div className="flex justify-end gap-2 pt-1">
           <Button
             className={DIALOG_BUTTON}
