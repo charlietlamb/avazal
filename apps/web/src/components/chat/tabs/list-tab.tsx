@@ -134,7 +134,7 @@ export function ListTab({
     fileId,
     capabilities?.linkOut?.label ?? "The chat service"
   );
-  if (!enabled || list.isError) {
+  if (!enabled || (list.isError && list.data === undefined)) {
     return (
       <SurfaceOff
         link={null}

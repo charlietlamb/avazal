@@ -22,7 +22,7 @@ export function FilesScreen() {
         <span className="shrink-0 font-medium text-ink text-xs">Files</span>
         <HeaderNote>Everything shared in your channels and DMs</HeaderNote>
       </HeaderBar>
-      {files.isError ? (
+      {files.isError && files.data === undefined ? (
         <SurfaceOff
           link={null}
           reason={rejectionReason(files.error) ?? "Try again in a moment."}

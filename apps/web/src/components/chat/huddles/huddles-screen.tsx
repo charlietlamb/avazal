@@ -73,7 +73,7 @@ function HuddlesBody() {
     ...huddlesQuery(backend, workspaceId),
     enabled,
   });
-  if (!enabled || huddles.isError) {
+  if (!enabled || (huddles.isError && huddles.data === undefined)) {
     return (
       <SurfaceOff
         link={null}

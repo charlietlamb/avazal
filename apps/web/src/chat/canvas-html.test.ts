@@ -6,7 +6,7 @@ useDom();
 
 const render = (html: string, title = "Pilot plan") => {
   const host = document.createElement("div");
-  host.append(canvasFragment(html, title));
+  host.append(canvasFragment(html, title) ?? "");
   return host.innerHTML;
 };
 

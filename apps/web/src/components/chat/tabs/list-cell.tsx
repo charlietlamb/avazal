@@ -95,7 +95,9 @@ function CellView({
         <span
           className={cn(
             "flex size-3.5 items-center justify-center rounded-sm",
-            cell.checked ? "bg-ink text-panel" : "ring-1 ring-ink-ghost ring-inset"
+            cell.checked
+              ? "bg-ink text-panel"
+              : "ring-1 ring-ink-ghost ring-inset"
           )}
         >
           {cell.checked ? <TickIcon /> : null}

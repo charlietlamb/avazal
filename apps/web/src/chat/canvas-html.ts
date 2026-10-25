@@ -91,7 +91,13 @@ const openLinksOutside = (root: DocumentFragment) => {
   }
 };
 
-export const canvasFragment = (html: string, title: string) => {
+export const canvasFragment = (
+  html: string,
+  title: string
+): DocumentFragment | null => {
+  if (typeof window === "undefined") {
+    return null;
+  }
   const fragment = purify().sanitize(html, {
     FORBID_TAGS,
     FORBID_ATTR: ["style", "id"],

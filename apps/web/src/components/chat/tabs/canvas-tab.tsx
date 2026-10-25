@@ -73,7 +73,7 @@ function CanvasBody({ canvas }: { readonly canvas: CanvasDocument }) {
       <div
         className={PROSE}
         ref={(node) => {
-          node?.replaceChildren(fragment.cloneNode(true));
+          node?.replaceChildren(fragment?.cloneNode(true) ?? "");
         }}
       />
     </div>
@@ -94,7 +94,7 @@ export function CanvasTab({
     ...canvasQuery(backend, workspaceId, conversation.id, fileId),
     enabled,
   });
-  if (!enabled || canvas.isError) {
+  if (!enabled || (canvas.isError && canvas.data === undefined)) {
     return (
       <SurfaceOff
         link={null}

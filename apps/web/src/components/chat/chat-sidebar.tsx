@@ -29,6 +29,10 @@ import {
 import { ChatLink } from "@/components/chat/chat-link";
 import { ChatSidebarRow } from "@/components/chat/chat-sidebar-row";
 import { NewMessageNavRow } from "@/components/chat/new-message/new-message-nav-row";
+import {
+  FileOutlineIcon,
+  HuddleIcon,
+} from "@/components/chat/surfaces/surface-icons";
 import { WorkspaceMenu } from "@/components/chat/workspace-menu";
 import { SearchIcon } from "@/components/mail/nav-icons";
 import { SIDEBAR_ITEM } from "@/components/mail/sidebar-nav-item";
@@ -39,6 +43,7 @@ function NavRow({
   count,
   icon,
   label,
+  live = false,
   note,
   to,
 }: {
@@ -46,6 +51,7 @@ function NavRow({
   readonly count: number;
   readonly icon: ReactNode;
   readonly label: string;
+  readonly live?: boolean;
   readonly note?: string;
   readonly to: ChatView;
 }) {
@@ -58,6 +64,11 @@ function NavRow({
       >
         <span className="flex w-3.5 shrink-0 justify-center">{icon}</span>
         <span className="flex-1 truncate">{label}</span>
+        {live ? (
+          <span className="mr-1 size-1.5 shrink-0 rounded-full bg-success">
+            <span className="sr-only">Live now</span>
+          </span>
+        ) : null}
         {note === undefined ? (
           <span className="font-normal text-2xs text-ink-faint tabular-nums leading-3.5">
             {count > 0 ? count : ""}
@@ -116,7 +127,7 @@ export function ChatSidebar({
   readonly view: ChatView;
 }) {
   const activeId = view.kind === "conversation" ? view.conversationId : null;
-  const { members } = useChatDirectory();
+  const { capabilities, members } = useChatDirectory();
   const { preferences } = useChatPreferences();
   const savedBackend = useSavedBackend();
   const drafts = useQuery(
@@ -190,6 +201,25 @@ export function ChatSidebar({
                   label="Drafts & sent"
                   to={{ kind: "drafts", tab: "drafts" }}
                 />
+                <NavRow
+                  active={view.kind === "files"}
+                  count={0}
+                  icon={<FileOutlineIcon />}
+                  label="Files"
+                  to={{ kind: "files" }}
+                />
+                {capabilities?.huddles ? (
+                  <NavRow
+                    active={view.kind === "huddles"}
+                    count={0}
+                    icon={<HuddleIcon />}
+                    label="Huddles"
+                    live={(rows ?? []).some(
+                      (row) => row.conversation.huddle !== null
+                    )}
+                    to={{ kind: "huddles" }}
+                  />
+                ) : null}
                 <NavRow
                   active={view.kind === "later"}
                   count={0}

@@ -17,7 +17,7 @@ export function FilesPanel({
   const files = useQuery(
     conversationFilesQuery(backend, workspaceId, conversation.id)
   );
-  if (files.isError) {
+  if (files.isError && files.data === undefined) {
     return (
       <SurfaceOff
         link={null}

@@ -25,9 +25,9 @@ export function FileImage({
   readonly fit?: "cover" | "contain";
   readonly variant: FileVariant;
 }) {
-  const src = useFileHref()(file, variant);
-  const [failed, setFailed] = useState(false);
-  if (src === null || failed) {
+  const [shown, setShown] = useState<FileVariant | "failed">(variant);
+  const src = useFileHref()(file, shown === "failed" ? variant : shown);
+  if (src === null || shown === "failed") {
     return null;
   }
   return (
@@ -41,7 +41,11 @@ export function FileImage({
       decoding="async"
       height={file.imageSize?.height}
       loading="lazy"
-      onError={() => setFailed(true)}
+      ref={(node) => {
+        const fail = () => setShown(shown === "thumb" ? "full" : "failed");
+        node?.addEventListener("error", fail);
+        return () => node?.removeEventListener("error", fail);
+      }}
       src={src}
       width={file.imageSize?.width}
     />

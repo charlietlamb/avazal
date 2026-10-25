@@ -8,6 +8,10 @@ import {
   ThreadsIcon,
 } from "@/components/chat/chat-icons";
 import { ChatLink } from "@/components/chat/chat-link";
+import {
+  FileOutlineIcon,
+  HuddleIcon,
+} from "@/components/chat/surfaces/surface-icons";
 
 type HomeKind = Exclude<ChatView["kind"], "conversation">;
 
@@ -38,8 +42,8 @@ const HOME_TABS: Readonly<Record<HomeKind, HomeTab>> = {
     label: "Later",
     to: { kind: "later", state: "in_progress" },
   },
-  files: { icon: <ThreadsIcon />, label: "Files", to: { kind: "files" } },
-  huddles: { icon: <ThreadsIcon />, label: "Huddles", to: { kind: "huddles" } },
+  files: { icon: <FileOutlineIcon />, label: "Files", to: { kind: "files" } },
+  huddles: { icon: <HuddleIcon />, label: "Huddles", to: { kind: "huddles" } },
 };
 
 export function ChatHomeTab({ view }: { readonly view: ChatView }) {

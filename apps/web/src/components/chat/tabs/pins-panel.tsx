@@ -20,7 +20,7 @@ export function PinsPanel({
   const pins = useQuery(
     pinsQuery(backend, workspaceId, conversation.id, enabled)
   );
-  if (!enabled || pins.isError) {
+  if (!enabled || (pins.isError && pins.data === undefined)) {
     return (
       <SurfaceOff
         link={null}
