@@ -9,9 +9,11 @@ import {
   type Members,
   speakerOf,
 } from "@/chat/chat-directory";
+import { useChatDisplay } from "@/chat/chat-display";
 import { type ChatView, patchChatSearch } from "@/chat/chat-view";
 import type { LaterPatch } from "@/chat/later-cache";
 import { laterPreview } from "@/chat/later-view";
+import { shownName } from "@/chat/preference-view";
 import { dayClock } from "@/chat/saved-time";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
@@ -45,7 +47,13 @@ export function LaterRow({
   const navigate = useNavigate();
   const { message } = item;
   const conversation = conversationWithId(conversations, item.conversationId);
-  const speaker = speakerOf(message?.author ?? UNKNOWN_AUTHOR, members);
+  const { names } = useChatDisplay();
+  const author = message?.author ?? UNKNOWN_AUTHOR;
+  const speaker = speakerOf(author, members);
+  const name =
+    author._tag === "Member"
+      ? shownName(members.get(author.memberId), speaker.name, names)
+      : speaker.name;
   const direct = conversation !== undefined && isDirect(conversation);
   const target: ChatView = {
     kind: "conversation",
@@ -70,7 +78,7 @@ export function LaterRow({
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="flex h-5 min-w-0 items-center gap-1.5">
           <span className="shrink-0 truncate font-medium text-ink text-label">
-            {speaker.name}
+            {name}
           </span>
           {conversation === undefined || direct ? null : (
             <ConversationIcon
