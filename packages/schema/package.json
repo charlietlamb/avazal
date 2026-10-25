@@ -32,6 +32,8 @@
     "./holds": "./src/holds.ts",
     "./chat": "./src/chat.ts",
     "./chat-api": "./src/chat-api.ts",
+    "./chat-channels-api": "./src/chat-channels-api.ts",
+    "./chat-search-api": "./src/chat-search-api.ts",
     "./chat-ids": "./src/chat-ids.ts",
     "./chat-message": "./src/chat-message.ts",
     "./chat-rich-text": "./src/chat-rich-text.ts"
