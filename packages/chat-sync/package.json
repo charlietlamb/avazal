@@ -23,7 +23,8 @@
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",
     "typecheck": "tsc --project tsconfig.json --noEmit",
-    "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'"
+    "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'",
+    "test:load": "CHAT_LOAD_BURST=500 CHAT_LOAD_BACKFILL=10000 bun test --timeout 900000 tests/chat-load.integration.test.ts"
   },
   "dependencies": {
     "@avazal/auth": "workspace:*",
