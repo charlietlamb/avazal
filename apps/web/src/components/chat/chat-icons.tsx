@@ -434,3 +434,8 @@ export const ReminderIcon = glyph(
   </>,
   12
 );
+
+export const JumpUpIcon = glyph(
+  <path d="M8 13V3M4 7l4-4 4 4" strokeWidth="1.5" {...STROKE} />,
+  12
+);

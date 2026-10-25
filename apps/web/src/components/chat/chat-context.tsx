@@ -2,6 +2,7 @@ import type {
   ChatCapabilities,
   ChatOrg,
   Conversation,
+  Workspace,
 } from "@avazal/schema/chat";
 import type { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat-ids";
 import { createContext, use } from "react";
@@ -17,6 +18,7 @@ export interface ChatDirectory {
   readonly now: Date;
   readonly orgs: readonly ChatOrg[];
   readonly ownAppId: ExternalId | null;
+  readonly plan: Workspace["plan"];
   readonly withFiles: boolean;
   readonly workspaceId: ChatWorkspaceId | null;
   readonly workspaceName: string | null;
@@ -31,6 +33,7 @@ const EMPTY: ChatDirectory = {
   now: new Date(0),
   orgs: [],
   ownAppId: null,
+  plan: null,
   withFiles: false,
   workspaceId: null,
   workspaceName: null,

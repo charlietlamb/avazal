@@ -1,8 +1,10 @@
 import type { Conversation } from "@avazal/schema/chat";
-import type { ReactNode } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import type { PendingEntries } from "@/chat/composer/use-pending-messages";
 import type { StreamItem } from "@/chat/stream-items";
 import { DayDivider } from "@/components/chat/day-divider";
+import { JumpToUnread } from "@/components/chat/jump-to-unread";
+import { useMessageActions } from "@/components/chat/message-actions-context";
 import { MessageItem } from "@/components/chat/message-item";
 import { NewLine } from "@/components/chat/new-line";
 import { OutboxMessage } from "@/components/chat/outbox-message";
@@ -51,6 +53,31 @@ const channelName = (conversation: Conversation) =>
     : null;
 
 const NEAR_BOTTOM_PX = 48;
+
+const unreadOf = (items: readonly StreamItem[]) => {
+  const start = items.findIndex((item) => item.kind === "new");
+  if (start === -1) {
+    return null;
+  }
+  const messages = items
+    .slice(start)
+    .flatMap((item) => (item.kind === "message" ? [item.message] : []));
+  const first = messages[0];
+  const last = messages.at(-1);
+  return first === undefined || last === undefined
+    ? null
+    : { count: messages.length, last, since: first.sentAt };
+};
+
+const lineAbove = (scroller: HTMLElement | null) => {
+  const line = scroller?.querySelector("[data-new-line]");
+  if (scroller === null || line === null || line === undefined) {
+    return false;
+  }
+  return (
+    line.getBoundingClientRect().bottom < scroller.getBoundingClientRect().top
+  );
+};
 const NO_PENDING: PendingEntries = new Map();
 
 export function MessageStream({
@@ -67,24 +94,53 @@ export function MessageStream({
   readonly pending?: PendingEntries;
 }) {
   const channel = channelName(conversation);
+  const scroller = useRef<HTMLDivElement>(null);
+  const [above, setAbove] = useState(false);
+  const value = useMessageActions();
+  const unread = unreadOf(items);
+  useLayoutEffect(() => {
+    setAbove(unread !== null && lineAbove(scroller.current));
+  }, [unread]);
   return (
-    <div
-      className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto [scrollbar-gutter:stable]"
-      onScroll={(event) =>
-        onBottomChange?.(event.currentTarget.scrollTop > -NEAR_BOTTOM_PX)
-      }
-    >
-      <div className="flex flex-col pb-1">
-        {intro}
-        {items.map((item) => (
-          <Row
-            channel={channel}
-            conversation={conversation}
-            item={item}
-            key={item.key}
-            pending={pending}
-          />
-        ))}
+    <div className="relative flex min-h-0 flex-1 flex-col">
+      {unread === null || !above ? null : (
+        <JumpToUnread
+          count={unread.count}
+          onJump={() =>
+            scroller.current
+              ?.querySelector("[data-new-line]")
+              ?.scrollIntoView({ block: "center" })
+          }
+          onMarkRead={() =>
+            value?.actions.markRead({
+              conversationId: conversation.id,
+              messageId: unread.last.id,
+              threadRootId: null,
+            })
+          }
+          since={unread.since}
+        />
+      )}
+      <div
+        className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto [scrollbar-gutter:stable]"
+        onScroll={(event) => {
+          onBottomChange?.(event.currentTarget.scrollTop > -NEAR_BOTTOM_PX);
+          setAbove(unread !== null && lineAbove(event.currentTarget));
+        }}
+        ref={scroller}
+      >
+        <div className="flex flex-col pb-1">
+          {intro}
+          {items.map((item) => (
+            <Row
+              channel={channel}
+              conversation={conversation}
+              item={item}
+              key={item.key}
+              pending={pending}
+            />
+          ))}
+        </div>
       </div>
     </div>
   );

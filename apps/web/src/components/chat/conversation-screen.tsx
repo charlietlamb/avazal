@@ -13,6 +13,7 @@ import { useChatDirectory } from "@/components/chat/chat-context";
 import { ComposerSlot } from "@/components/chat/composer-slot";
 import { ConversationHeader } from "@/components/chat/conversation-header";
 import { ConversationIntro } from "@/components/chat/conversation-intro";
+import { HistoryLimitLine } from "@/components/chat/history-limit-line";
 import { useMessageActions } from "@/components/chat/message-actions-context";
 import { isOwnMessage } from "@/components/chat/message-menu";
 import { MessageStream } from "@/components/chat/message-stream";
@@ -61,7 +62,8 @@ export function ConversationScreen({
   readonly conversation: Conversation;
   readonly thread: ThreadContent | null;
 }) {
-  const { me, members, now } = useChatDirectory();
+  const { capabilities, me, members, now, plan } = useChatDirectory();
+  const provider = capabilities?.linkOut?.label ?? null;
   const title = conversationTitle(conversation, members);
   const authors = authorsOf(content.messages);
   const pending = usePendingMessages(conversation.id, null);
@@ -104,10 +106,15 @@ export function ConversationScreen({
                 conversation={conversation}
                 intro={
                   content.hasOlder || content.loading ? null : (
-                    <ConversationIntro
-                      conversation={conversation}
-                      memberIds={authors}
-                    />
+                    <>
+                      {plan === "free" && provider !== null ? (
+                        <HistoryLimitLine provider={provider} />
+                      ) : null}
+                      <ConversationIntro
+                        conversation={conversation}
+                        memberIds={authors}
+                      />
+                    </>
                   )
                 }
                 items={streamItems(
