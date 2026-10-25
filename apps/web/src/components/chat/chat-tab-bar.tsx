@@ -10,6 +10,7 @@ import { MailUiProvider } from "@/components/mail/mail-ui-provider";
 import { SidebarToggle } from "@/components/shell/sidebar-toggle";
 import { ThreadTabs } from "@/components/shell/thread-tabs";
 import { TitlebarNav } from "@/components/shell/titlebar-nav";
+import { UpdateButton } from "@/components/shell/update-button";
 
 export function ChatTabBar({
   onClose,
@@ -42,6 +43,7 @@ export function ChatTabBar({
         </MailUiProvider>
       </MailHomeContext>
       <div className="flex flex-1 items-center justify-end gap-0.5 *:shrink-0">
+        <UpdateButton />
         <ChatTabMenu activeId={activeId} onClose={onClose} tabs={tabs} />
         <ChatPaneToggle />
       </div>

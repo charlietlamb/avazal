@@ -11,6 +11,7 @@ import {
   ThreadTabs,
 } from "@/components/shell/thread-tabs";
 import { TitlebarNav } from "@/components/shell/titlebar-nav";
+import { UpdateButton } from "@/components/shell/update-button";
 import { useRunCommand } from "@/mail/use-run-command";
 
 export function AppTabBar({
@@ -49,6 +50,7 @@ export function AppTabBar({
         send={send}
       />
       <div className="flex flex-1 items-center justify-end gap-0.5 whitespace-nowrap *:shrink-0">
+        <UpdateButton />
         {end}
         {more ?? (
           <Button

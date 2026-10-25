@@ -1,6 +1,8 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { DesktopSignIn } from "@/components/auth/desktop-sign-in";
 import { Landing } from "@/components/landing/landing";
 import { authClient } from "@/lib/auth-client";
+import { desktop } from "@/lib/desktop";
 import { currentSession } from "@/lib/get-session";
 import { useDesktopBadge } from "@/lib/use-desktop-badge";
 import { useDesktopTabKeys } from "@/lib/use-desktop-tab-keys";
@@ -18,5 +20,8 @@ function AuthedLayout() {
   useDesktopBadge();
   useDesktopTabKeys();
   const endedHere = !(live.isPending || live.error || live.data);
-  return session === "signedOut" || endedHere ? <Landing /> : <Outlet />;
+  if (session === "signedOut" || endedHere) {
+    return desktop === null ? <Landing /> : <DesktopSignIn />;
+  }
+  return <Outlet />;
 }

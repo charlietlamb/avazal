@@ -4,6 +4,7 @@ import { cn } from "@avazal/ui/lib/utils";
 import { SidebarSimpleIcon } from "@phosphor-icons/react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { TitlebarNav } from "@/components/shell/titlebar-nav";
+import { UpdateButton } from "@/components/shell/update-button";
 import { sectionAtPath } from "@/settings/settings-sections";
 
 const SEPARATOR = <span className="text-ink-ghost">/</span>;
@@ -44,6 +45,9 @@ export function SettingsTopBar() {
           </>
         ) : null}
       </nav>
+      <div className="ml-auto flex items-center">
+        <UpdateButton />
+      </div>
     </header>
   );
 }
