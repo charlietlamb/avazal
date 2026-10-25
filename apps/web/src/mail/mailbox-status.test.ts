@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { syncStatus } from "@/mail/mailbox-status";
+import { firstSync, syncStatus } from "@/mail/mailbox-status";
 
 const mailbox = (
   status: string,
@@ -97,5 +97,25 @@ describe("rejection notice", () => {
     ).toBeNull();
     expect(syncStatus([mailbox("Live")], notice(hoursAgo(24 * 8)))).toBeNull();
     expect(syncStatus([mailbox("Live")], notice(null))).toBeNull();
+  });
+});
+
+describe("firstSync", () => {
+  test("a mailbox still importing outranks one that is sorting", () => {
+    expect(
+      firstSync([
+        { status: "Live", sorting: { sorted: 3, total: 10 } },
+        { status: "Backfilling", sorting: null },
+      ])
+    ).toBe("importing");
+  });
+
+  test("sorting lasts until every thread is sorted", () => {
+    expect(
+      firstSync([{ status: "Live", sorting: { sorted: 3, total: 10 } }])
+    ).toBe("sorting");
+    expect(
+      firstSync([{ status: "Live", sorting: { sorted: 10, total: 10 } }])
+    ).toBe(null);
   });
 });

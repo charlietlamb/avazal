@@ -115,3 +115,20 @@ export const syncStatus = (
   }
   return null;
 };
+
+export type FirstSync = "importing" | "sorting";
+
+const STILL_IMPORTING = new Set(["Connecting", "Backfilling"]);
+
+export const firstSync = (
+  mailboxes: readonly MailboxSync[]
+): FirstSync | null => {
+  if (mailboxes.some(({ status }) => STILL_IMPORTING.has(status))) {
+    return "importing";
+  }
+  return mailboxes.some(
+    ({ sorting }) => sorting && sorting.sorted < sorting.total
+  )
+    ? "sorting"
+    : null;
+};
