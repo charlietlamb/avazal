@@ -1,11 +1,14 @@
 import type { Conversation } from "@avazal/schema/chat";
 import type { ScheduledMessage } from "@avazal/schema/chat-api";
 import type { ExternalId } from "@avazal/schema/chat-ids";
+import type { RichText } from "@avazal/schema/chat-rich-text";
+import { useRef } from "react";
 import { conversationTitle, isDirect } from "@/chat/chat-directory";
 import { useChatWrite } from "@/chat/composer/chat-write";
 import { uploadedFiles } from "@/chat/composer/composer-state";
 import { useChatSend } from "@/chat/composer/use-chat-send";
 import { useComposer } from "@/chat/composer/use-composer";
+import { useDraftSync } from "@/chat/composer/use-draft-sync";
 import { useScheduled } from "@/chat/composer/use-scheduled";
 import { useShareSnippet } from "@/chat/composer/use-share-snippet";
 import { useChatDirectory } from "@/components/chat/chat-context";
@@ -36,8 +39,13 @@ export function ChatComposer({
   const scheduled = useScheduled(conversation, threadRootId);
   const share = useShareSnippet(conversation, threadRootId, chat);
   const target = threadRootId === null ? "stream" : "thread";
+  const restore = useRef<(content: RichText) => void>(IGNORE);
+  const draft = useDraftSync(conversation, threadRootId, restore);
   const composer = useComposer({
     conversation,
+    initial: draft.initial,
+    onBlur: draft.flush,
+    onChange: draft.changed,
     mode:
       threadRootId === null
         ? { kind: "new" }
@@ -54,6 +62,7 @@ export function ChatComposer({
       }),
   });
   const { dispatch, editor, state } = composer;
+  restore.current = (content) => editor.load(content, false);
 
   const scheduleAt = (sendAt: Date) => {
     if (!composer.ready) {

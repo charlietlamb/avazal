@@ -27,8 +27,11 @@ interface ComposerSubmission {
 
 export interface ComposerOptions {
   readonly conversation: Conversation;
+  readonly initial?: RichText | null;
   readonly mode: ComposerMode;
+  readonly onBlur?: () => void;
   readonly onCancel?: () => void;
+  readonly onChange?: (content: RichText) => void;
   readonly onEditLast?: () => void;
   readonly onSubmit: (submission: ComposerSubmission) => void;
   readonly seed: ComposerSeed | null;
@@ -36,8 +39,11 @@ export interface ComposerOptions {
 
 export function useComposer({
   conversation,
+  initial = null,
   mode,
+  onBlur,
   onCancel,
+  onChange,
   onEditLast,
   onSubmit,
   seed,
@@ -54,8 +60,10 @@ export function useComposer({
     autocomplete: state.autocomplete,
     autoFocus: seed?.state.focused ?? false,
     dispatch,
-    initial: mode.kind === "edit" ? mode.initial : (seed?.content ?? null),
+    initial: mode.kind === "edit" ? mode.initial : (seed?.content ?? initial),
     labels,
+    onBlur,
+    onChange,
     onFiles: uploads.attach,
   });
 

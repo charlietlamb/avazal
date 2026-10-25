@@ -1,4 +1,4 @@
-import type { RichText } from "@avazal/schema/chat-rich-text";
+import { EMPTY_RICH_TEXT, type RichText } from "@avazal/schema/chat-rich-text";
 import {
   type ClipboardEvent,
   type Dispatch,
@@ -127,6 +127,8 @@ export interface EditorOptions {
   readonly dispatch: Dispatch<ComposerAction>;
   readonly initial: RichText | null;
   readonly labels: TokenLabels;
+  readonly onBlur?: () => void;
+  readonly onChange?: (content: RichText) => void;
   readonly onFiles: (files: readonly File[]) => void;
 }
 
@@ -136,6 +138,8 @@ export function useComposerEditor({
   dispatch,
   initial,
   labels,
+  onBlur,
+  onChange,
   onFiles,
 }: EditorOptions) {
   const ref = useRef<HTMLDivElement>(null);
@@ -178,7 +182,9 @@ export function useComposerEditor({
   }, [dispatch]);
 
   const changed = (root: HTMLElement) => {
-    dispatch({ type: "edited", empty: isEmpty(root) });
+    const content = readRichText(root);
+    dispatch({ type: "edited", empty: content.blocks.length === 0 });
+    onChange?.(content);
     detect(root, latest.current, dispatch);
     setFormats(formatsAt(root, document.getSelection()?.anchorNode ?? null));
   };
@@ -199,12 +205,15 @@ export function useComposerEditor({
       withRoot((root) => {
         root.replaceChildren();
         setFormats(NO_FORMATS);
+        onChange?.(EMPTY_RICH_TEXT);
       }),
-    load: (content: RichText) =>
+    load: (content: RichText, focus = true) =>
       withRoot((root) => {
         root.replaceChildren(writeRichText(document, content, labels));
-        root.focus();
-        placeCaretAtEnd(root);
+        if (focus) {
+          root.focus();
+          placeCaretAtEnd(root);
+        }
         changed(root);
       }),
     focus: () => withRoot((root) => root.focus()),
@@ -304,7 +313,10 @@ export function useComposerEditor({
         changed(event.currentTarget);
       },
       onFocus: () => dispatch({ type: "focused", focused: true }),
-      onBlur: () => dispatch({ type: "focused", focused: false }),
+      onBlur: () => {
+        dispatch({ type: "focused", focused: false });
+        onBlur?.();
+      },
     },
   };
 }
