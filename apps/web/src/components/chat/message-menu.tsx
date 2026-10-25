@@ -11,10 +11,13 @@ import {
 import { cn } from "@avazal/ui/lib/utils";
 import { Fragment, type KeyboardEvent, type ReactNode } from "react";
 import { conversationWithId, isChannel } from "@/chat/chat-directory";
+import { laterKeyOf } from "@/chat/later-cache";
 import type { MessageActions } from "@/chat/message-mutations";
 import type { MessageTarget, MessageUiStore } from "@/chat/message-ui-store";
+import { useLater } from "@/chat/use-later";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import {
+  BookmarkIcon,
   CopyIcon,
   LinkIcon,
   MoreIcon,
@@ -35,6 +38,7 @@ import {
 
 type MenuAction =
   | "unread"
+  | "later"
   | "link"
   | "text"
   | "pin"
@@ -85,15 +89,25 @@ const menuGroups = (
     capabilities,
     channel,
     own,
+    saved,
   }: {
     readonly capabilities: ChatCapabilities | null;
     readonly channel: boolean;
     readonly own: boolean;
+    readonly saved: boolean;
   }
 ): readonly (readonly MenuEntry[])[] => {
   const linkOut = capabilities?.linkOut ?? null;
   const groups: readonly (readonly MenuEntry[])[] = [
-    [entry("unread", "Mark unread", <UnreadIcon />, "u")],
+    [
+      entry("unread", "Mark unread", <UnreadIcon />, "u"),
+      entry(
+        "later",
+        saved ? "Remove from Later" : "Save for later",
+        <BookmarkIcon />,
+        "a"
+      ),
+    ],
     [
       entry("link", "Copy link", <LinkIcon />, "l"),
       ...(message.content.blocks.length > 0
@@ -129,9 +143,12 @@ export function MessageMenu({
   readonly target: MessageTarget;
   readonly triggerClassName: string;
 }) {
-  const { capabilities, conversations, me } = useChatDirectory();
+  const { capabilities, conversations, me, workspaceId } = useChatDirectory();
+  const later = useLater(workspaceId);
   const { message } = target;
+  const saved = later.isSaved(message);
   const groups = menuGroups(message, {
+    saved,
     capabilities,
     channel: isChannel(
       conversationWithId(conversations, message.conversationId)
@@ -143,6 +160,13 @@ export function MessageMenu({
     switch (action) {
       case "unread":
         actions.markUnread(message);
+        return;
+      case "later":
+        if (saved) {
+          later.remove(laterKeyOf(message));
+        } else {
+          later.save(message);
+        }
         return;
       case "link":
         actions.copyLink(message);

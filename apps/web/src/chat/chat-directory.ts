@@ -78,22 +78,52 @@ export interface SidebarSections {
   readonly direct: readonly SidebarRow[];
 }
 
-const byName = (left: SidebarRow, right: SidebarRow) =>
-  (left.conversation.name ?? "").localeCompare(right.conversation.name ?? "");
+export interface SidebarOptions {
+  readonly hideMuted: boolean;
+  readonly sort: "alphabetical" | "recent";
+  readonly title: (conversation: Conversation) => string;
+}
 
-const shownChannel = (row: SidebarRow, activeId: string | null) =>
-  !(
-    isDirect(row.conversation) ||
-    (row.conversation.archived && row.conversation.id !== activeId)
-  );
+const DEFAULT_SIDEBAR: SidebarOptions = {
+  hideMuted: false,
+  sort: "alphabetical",
+  title: (conversation) => conversation.name ?? "",
+};
+
+const latestOf = (row: SidebarRow) =>
+  row.conversation.latestMessageAt?.getTime() ?? 0;
+
+const sorter =
+  ({ sort, title }: SidebarOptions) =>
+  (left: SidebarRow, right: SidebarRow) =>
+    sort === "recent"
+      ? latestOf(right) - latestOf(left)
+      : title(left.conversation).localeCompare(title(right.conversation));
+
+const shownChannel = (
+  row: SidebarRow,
+  activeId: string | null,
+  hideMuted: boolean
+) =>
+  !isDirect(row.conversation) &&
+  (row.conversation.id === activeId ||
+    !(row.conversation.archived || (hideMuted && row.muted)));
 
 export const sidebarSections = (
   rows: readonly SidebarRow[],
-  activeId: string | null = null
-): SidebarSections => ({
-  channels: rows.filter((row) => shownChannel(row, activeId)).toSorted(byName),
-  direct: rows.filter((row) => isDirect(row.conversation) && !row.closed),
-});
+  activeId: string | null = null,
+  options: SidebarOptions = DEFAULT_SIDEBAR
+): SidebarSections => {
+  const order = sorter(options);
+  return {
+    channels: rows
+      .filter((row) => shownChannel(row, activeId, options.hideMuted))
+      .toSorted(order),
+    direct: rows
+      .filter((row) => isDirect(row.conversation) && !row.closed)
+      .toSorted(order),
+  };
+};
 
 export const unreadTotal = (rows: readonly SidebarRow[]) =>
   rows.reduce((total, row) => total + (row.muted ? 0 : row.mentions), 0);

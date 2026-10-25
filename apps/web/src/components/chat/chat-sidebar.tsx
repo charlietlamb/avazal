@@ -6,11 +6,26 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@avazal/ui/components/ui/sidebar-menu";
+import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { sidebarSections, unreadTotal } from "@/chat/chat-directory";
+import {
+  conversationTitle,
+  sidebarSections,
+  unreadTotal,
+} from "@/chat/chat-directory";
 import type { ChatView } from "@/chat/chat-view";
+import { useSavedBackend } from "@/chat/saved-backend";
+import { draftsQuery } from "@/chat/saved-queries";
+import { useChatPreferences } from "@/chat/use-chat-preferences";
 import { ChannelsAddMenu } from "@/components/chat/channels/channels-add-menu";
-import { ActivityIcon, ThreadsIcon } from "@/components/chat/chat-icons";
+import { useChatDirectory } from "@/components/chat/chat-context";
+import {
+  ActivityIcon,
+  BookmarkIcon,
+  CommentIcon,
+  PaperPlaneIcon,
+  ThreadsIcon,
+} from "@/components/chat/chat-icons";
 import { ChatLink } from "@/components/chat/chat-link";
 import { ChatSidebarRow } from "@/components/chat/chat-sidebar-row";
 import { NewMessageNavRow } from "@/components/chat/new-message/new-message-nav-row";
@@ -24,12 +39,14 @@ function NavRow({
   count,
   icon,
   label,
+  note,
   to,
 }: {
   readonly active: boolean;
   readonly count: number;
   readonly icon: ReactNode;
   readonly label: string;
+  readonly note?: string;
   readonly to: ChatView;
 }) {
   return (
@@ -41,9 +58,15 @@ function NavRow({
       >
         <span className="flex w-3.5 shrink-0 justify-center">{icon}</span>
         <span className="flex-1 truncate">{label}</span>
-        <span className="font-normal text-2xs text-ink-faint tabular-nums leading-3.5">
-          {count > 0 ? count : ""}
-        </span>
+        {note === undefined ? (
+          <span className="font-normal text-2xs text-ink-faint tabular-nums leading-3.5">
+            {count > 0 ? count : ""}
+          </span>
+        ) : (
+          <span className="font-normal text-2xs text-ink-subtle leading-3.5">
+            {note}
+          </span>
+        )}
       </SidebarMenuButton>
     </SidebarMenuItem>
   );
@@ -93,7 +116,17 @@ export function ChatSidebar({
   readonly view: ChatView;
 }) {
   const activeId = view.kind === "conversation" ? view.conversationId : null;
-  const sections = sidebarSections(rows ?? [], activeId);
+  const { members } = useChatDirectory();
+  const { preferences } = useChatPreferences();
+  const savedBackend = useSavedBackend();
+  const drafts = useQuery(
+    draftsQuery(connection?.workspace.id ?? null, savedBackend)
+  );
+  const sections = sidebarSections(rows ?? [], activeId, {
+    hideMuted: preferences.hideMuted,
+    sort: preferences.sort,
+    title: (conversation) => conversationTitle(conversation, members),
+  });
   return (
     <Sidebar className="p-0" collapsible="offcanvas" variant="inset">
       <div className="flex h-full">
@@ -134,7 +167,10 @@ export function ChatSidebar({
               <SidebarMenu className="gap-px px-2 pt-1.5 pb-2.5">
                 <NewMessageNavRow />
                 <NavRow
-                  active={view.kind === "activity"}
+                  active={
+                    view.kind === "activity" &&
+                    !(preferences.dmsTab && view.tab === "dms")
+                  }
                   count={unreadTotal(rows ?? [])}
                   icon={<ActivityIcon />}
                   label="Activity"
@@ -147,6 +183,30 @@ export function ChatSidebar({
                   label="Threads"
                   to={{ kind: "threads" }}
                 />
+                <NavRow
+                  active={view.kind === "drafts"}
+                  count={drafts.data?.drafts.length ?? 0}
+                  icon={<PaperPlaneIcon />}
+                  label="Drafts & sent"
+                  to={{ kind: "drafts", tab: "drafts" }}
+                />
+                <NavRow
+                  active={view.kind === "later"}
+                  count={0}
+                  icon={<BookmarkIcon />}
+                  label="Later"
+                  note="Only in Avazal"
+                  to={{ kind: "later", state: "in_progress" }}
+                />
+                {preferences.dmsTab ? (
+                  <NavRow
+                    active={view.kind === "activity" && view.tab === "dms"}
+                    count={0}
+                    icon={<CommentIcon />}
+                    label="Direct messages"
+                    to={{ kind: "activity", tab: "dms" }}
+                  />
+                ) : null}
               </SidebarMenu>
               <div className="mx-4 h-px shrink-0 bg-border-subtle" />
               <div className="flex flex-col px-2 pt-2.5 pb-4">
@@ -156,12 +216,16 @@ export function ChatSidebar({
                   label="Channels"
                   rows={sections.channels}
                 />
-                <div className="h-3 shrink-0" />
-                <Section
-                  activeId={activeId}
-                  label="Direct messages"
-                  rows={sections.direct}
-                />
+                {preferences.dmsTab ? null : (
+                  <>
+                    <div className="h-3 shrink-0" />
+                    <Section
+                      activeId={activeId}
+                      label="Direct messages"
+                      rows={sections.direct}
+                    />
+                  </>
+                )}
               </div>
             </div>
           </div>

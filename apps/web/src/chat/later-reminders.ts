@@ -5,6 +5,7 @@ import {
   weekday,
   zonedInstant,
 } from "@avazal/schema/zoned-time";
+import { dayClock } from "@/chat/saved-time";
 
 const MINUTE_MS = 60_000;
 const WEEK_DAYS = 7;
@@ -54,47 +55,6 @@ export const reminderAt = (
   );
 };
 
-const formatters = new Map<string, Intl.DateTimeFormat>();
-
-const format = (
-  at: Date,
-  options: Intl.DateTimeFormatOptions,
-  timeZone: string
-) => {
-  const key = `${timeZone}|${JSON.stringify(options)}`;
-  const cached =
-    formatters.get(key) ??
-    new Intl.DateTimeFormat("en-GB", { ...options, timeZone });
-  formatters.set(key, cached);
-  return cached.format(at);
-};
-
-const clock = (at: Date, timeZone: string) =>
-  format(at, { hour: "2-digit", minute: "2-digit", hour12: false }, timeZone);
-
-const dayDistance = (at: Date, now: Date, timeZone: string) => {
-  const target = localDateTime(at, timeZone);
-  const today = localDateTime(now, timeZone);
-  return Math.round(
-    (Date.UTC(target.year, target.month - 1, target.day) -
-      Date.UTC(today.year, today.month - 1, today.day)) /
-      (MINUTE_MS * 60 * 24)
-  );
-};
-
-const dayPart = (at: Date, now: Date, timeZone: string) => {
-  const distance = dayDistance(at, now, timeZone);
-  if (distance === 0) {
-    return "Today";
-  }
-  if (distance === 1) {
-    return "Tomorrow";
-  }
-  return Math.abs(distance) < WEEK_DAYS
-    ? format(at, { weekday: "short" }, timeZone)
-    : format(at, { day: "numeric", month: "short" }, timeZone);
-};
-
 export const reminderLabel = (
   remindAt: Date | null,
   now: Date,
@@ -103,12 +63,9 @@ export const reminderLabel = (
   if (remindAt === null) {
     return "Remind me";
   }
-  const when = `${dayPart(remindAt, now, timeZone)} ${clock(remindAt, timeZone)}`;
+  const when = dayClock(remindAt, now, timeZone);
   return remindAt <= now ? `Overdue · ${when}` : when;
 };
-
-export const presetHint = (at: Date, now: Date, timeZone: string) =>
-  `${dayPart(at, now, timeZone)} ${clock(at, timeZone)}`;
 
 export const reminderId = (item: LaterItem) =>
   `${item.conversationId}:${item.messageId}:${item.remindAt?.toISOString() ?? ""}`;

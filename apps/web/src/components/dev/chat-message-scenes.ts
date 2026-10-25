@@ -16,6 +16,7 @@ const CHAT_MESSAGE_SCENES = [
   "edit",
   "delete",
   "forward",
+  "reminder",
 ] as const;
 export type ChatMessageScene = (typeof CHAT_MESSAGE_SCENES)[number];
 
@@ -54,7 +55,9 @@ export const sceneUi = (
   scene: ChatMessageScene | null
 ): MessageUi => {
   const message =
-    scene === null ? undefined : sceneMessage(data, OWN_SCENES.has(scene));
+    scene === null || scene === "reminder"
+      ? undefined
+      : sceneMessage(data, OWN_SCENES.has(scene));
   if (scene === null || message === undefined) {
     return EMPTY_MESSAGE_UI;
   }

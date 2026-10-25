@@ -1,4 +1,6 @@
+import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { preferencesSearch } from "@/chat/chat-view";
 import { BellIcon, DotsIcon } from "@/components/chat/chat-icons";
 
 export const HEADER_ICON_BUTTON =
@@ -17,13 +19,14 @@ export function HeaderBar({
     <header className="flex h-8 shrink-0 items-center gap-0.5 border-border border-b pr-3 pl-6">
       {children}
       {end}
-      <button
+      <Link
         aria-label="Notifications"
         className={HEADER_ICON_BUTTON}
-        type="button"
+        search={preferencesSearch("notifications")}
+        to="."
       >
         <BellIcon />
-      </button>
+      </Link>
       {more ?? (
         <button aria-label="More" className={HEADER_ICON_BUTTON} type="button">
           <DotsIcon />

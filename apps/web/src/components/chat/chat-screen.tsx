@@ -5,15 +5,18 @@ import { SidebarProvider } from "@avazal/ui/components/ui/sidebar-provider";
 import type { CSSProperties } from "react";
 import type { ChatData } from "@/chat/chat-data";
 import { membersById } from "@/chat/chat-directory";
+import { ChatDisplayContext } from "@/chat/chat-display";
 import { type ChatPanes, NO_PANES } from "@/chat/chat-panes";
 import type { ChatView } from "@/chat/chat-view";
 import { emojiSet } from "@/chat/emoji";
 import type { MessageActions } from "@/chat/message-mutations";
 import { EMPTY_MESSAGE_UI, type MessageUi } from "@/chat/message-ui-store";
 import { CONNECTABLE } from "@/chat/provider-display";
+import { useChatPreferences } from "@/chat/use-chat-preferences";
 import { useChatTabs } from "@/chat/use-chat-tabs";
 import { AppRail } from "@/components/chat/app-rail";
 import { ChannelDialogsHost } from "@/components/chat/channels/channel-dialogs-host";
+import { ChatAlerts } from "@/components/chat/chat-alerts";
 import {
   type ChatDirectory,
   ChatDirectoryContext,
@@ -25,6 +28,7 @@ import { ConnectCard } from "@/components/chat/connect-card";
 import { ConversationDetails } from "@/components/chat/details/conversation-details";
 import { MessageActionsProvider } from "@/components/chat/message-actions-context";
 import { MessageDialogs } from "@/components/chat/message-dialogs";
+import { PreferencesDialog } from "@/components/chat/prefs/preferences-dialog";
 import { ProfilePane } from "@/components/chat/profile/profile-pane";
 import type { SidebarUserInfo } from "@/components/mail/sidebar-user";
 import { AppPanel } from "@/components/shell/app-panel";
@@ -34,6 +38,7 @@ const WITH_SIDEBAR = { "--sidebar-width": "300px" } as CSSProperties;
 
 export interface ChatScreenProps {
   readonly actions: MessageActions;
+  readonly alerts?: boolean;
   readonly data: ChatData;
   readonly messageUi?: MessageUi;
   readonly now: Date;
@@ -80,6 +85,7 @@ const directoryOf = (
 
 export function ChatScreen({
   actions,
+  alerts = false,
   data,
   messageUi = EMPTY_MESSAGE_UI,
   now,
@@ -101,61 +107,72 @@ export function ChatScreen({
       ? null
       : (byId.get(current) ?? data.messages.data?.conversation ?? null);
   const connecting = connection === null && !data.connection.loading;
+  const { preferences } = useChatPreferences();
   return (
     <ChatDirectoryContext value={directoryOf(data, now, withFiles)}>
-      <MessageActionsProvider actions={actions} initial={messageUi}>
-        <SidebarProvider
-          className="h-svh min-h-0 bg-background text-xs"
-          style={connection === null ? RAIL_ONLY : WITH_SIDEBAR}
-        >
-          <ChatSidebar
-            connection={connection}
-            connections={data.workspaces}
-            rail={
-              <AppRail
-                now={now}
-                provider={connection?.workspace.provider ?? CONNECTABLE}
-                user={user}
-              />
-            }
-            rows={data.sidebar.data?.rows ?? null}
-            view={view}
-          />
-          <AppPanel
-            bar={
-              <ChatTabBar
-                conversations={byId}
-                onClose={openTabs.close}
-                tabs={openTabs.tabs}
-                view={view}
-              />
-            }
-            overlay={<PanelToaster />}
+      <ChatDisplayContext value={preferences}>
+        <MessageActionsProvider actions={actions} initial={messageUi}>
+          <SidebarProvider
+            className="h-svh min-h-0 bg-background text-xs"
+            style={connection === null ? RAIL_ONLY : WITH_SIDEBAR}
           >
-            {connecting ? (
-              <div className="flex min-h-0 flex-1 items-start justify-center overflow-y-auto p-6 pt-12">
-                <ConnectCard />
-              </div>
-            ) : (
-              <div className="flex min-h-0 min-w-0 flex-1">
-                <ChatMain conversation={conversation} data={data} view={view} />
-                {panes.profile === null ? null : (
-                  <ProfilePane memberId={panes.profile} />
-                )}
-              </div>
-            )}
-          </AppPanel>
-        </SidebarProvider>
-        <MessageDialogs />
-        <ChannelDialogsHost />
-        {panes.details === null || conversation === null ? null : (
-          <ConversationDetails
-            conversation={conversation}
-            detail={data.detail}
-            tab={panes.details}
-          />
-        )}
-      </MessageActionsProvider>
+            <ChatSidebar
+              connection={connection}
+              connections={data.workspaces}
+              rail={
+                <AppRail
+                  now={now}
+                  provider={connection?.workspace.provider ?? CONNECTABLE}
+                  user={user}
+                />
+              }
+              rows={data.sidebar.data?.rows ?? null}
+              view={view}
+            />
+            <AppPanel
+              bar={
+                <ChatTabBar
+                  conversations={byId}
+                  onClose={openTabs.close}
+                  tabs={openTabs.tabs}
+                  view={view}
+                />
+              }
+              overlay={<PanelToaster />}
+            >
+              {connecting ? (
+                <div className="flex min-h-0 flex-1 items-start justify-center overflow-y-auto p-6 pt-12">
+                  <ConnectCard />
+                </div>
+              ) : (
+                <div className="flex min-h-0 min-w-0 flex-1">
+                  <ChatMain
+                    conversation={conversation}
+                    data={data}
+                    view={view}
+                  />
+                  {panes.profile === null ? null : (
+                    <ProfilePane memberId={panes.profile} />
+                  )}
+                </div>
+              )}
+            </AppPanel>
+          </SidebarProvider>
+          <MessageDialogs />
+          <ChannelDialogsHost />
+          {panes.details === null || conversation === null ? null : (
+            <ConversationDetails
+              conversation={conversation}
+              detail={data.detail}
+              tab={panes.details}
+            />
+          )}
+          {panes.prefs === null ? null : (
+            <PreferencesDialog page={panes.prefs} />
+          )}
+          {alerts ? <ChatAlerts rows={rows} view={view} /> : null}
+        </MessageActionsProvider>
+      </ChatDisplayContext>
     </ChatDirectoryContext>
   );
 }

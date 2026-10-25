@@ -1,7 +1,12 @@
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 import type { ChatView } from "@/chat/chat-view";
-import { ActivityIcon, ThreadsIcon } from "@/components/chat/chat-icons";
+import {
+  ActivityIcon,
+  BookmarkIcon,
+  PaperPlaneIcon,
+  ThreadsIcon,
+} from "@/components/chat/chat-icons";
 import { ChatLink } from "@/components/chat/chat-link";
 
 type HomeKind = Exclude<ChatView["kind"], "conversation">;
@@ -24,12 +29,12 @@ const HOME_TABS: Readonly<Record<HomeKind, HomeTab>> = {
   search: ACTIVITY,
   threads: { icon: <ThreadsIcon />, label: "Threads", to: { kind: "threads" } },
   drafts: {
-    icon: <ThreadsIcon />,
+    icon: <PaperPlaneIcon />,
     label: "Drafts & sent",
     to: { kind: "drafts", tab: "drafts" },
   },
   later: {
-    icon: <ThreadsIcon />,
+    icon: <BookmarkIcon />,
     label: "Later",
     to: { kind: "later", state: "in_progress" },
   },

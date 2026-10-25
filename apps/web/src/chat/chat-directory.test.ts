@@ -61,4 +61,55 @@ describe("sidebarSections", () => {
       names(sidebarSections(rows, ConversationId.make("chcv_old")).channels)
     ).toEqual(["billing", "old", "parity"]);
   });
+
+  const at = (iso: string) => new Date(iso);
+  const preferenceRows: readonly SidebarRow[] = [
+    row("parity", { latestMessageAt: at("2026-10-21T09:00:00Z") }),
+    {
+      ...row("random", { latestMessageAt: at("2026-10-21T11:00:00Z") }),
+      muted: true,
+    },
+    row("billing", { latestMessageAt: at("2026-10-20T09:00:00Z") }),
+    row("zed", { kind: "dm", latestMessageAt: at("2026-10-21T08:00:00Z") }),
+    row("amy", { kind: "dm", latestMessageAt: at("2026-10-19T08:00:00Z") }),
+  ];
+  const title = (conversation: Conversation) => conversation.name ?? "";
+
+  test("sorts channels and DMs by most recent message", () => {
+    const sections = sidebarSections(preferenceRows, null, {
+      hideMuted: false,
+      sort: "recent",
+      title,
+    });
+    expect(names(sections.channels)).toEqual(["random", "parity", "billing"]);
+    expect(names(sections.direct)).toEqual(["zed", "amy"]);
+  });
+
+  test("sorts DMs by their title from A to Z", () => {
+    expect(
+      names(
+        sidebarSections(preferenceRows, null, {
+          hideMuted: false,
+          sort: "alphabetical",
+          title,
+        }).direct
+      )
+    ).toEqual(["amy", "zed"]);
+  });
+
+  test("hides muted channels unless one is open", () => {
+    const options = { hideMuted: true, sort: "alphabetical", title } as const;
+    expect(
+      names(sidebarSections(preferenceRows, null, options).channels)
+    ).toEqual(["billing", "parity"]);
+    expect(
+      names(
+        sidebarSections(
+          preferenceRows,
+          ConversationId.make("chcv_random"),
+          options
+        ).channels
+      )
+    ).toEqual(["billing", "parity", "random"]);
+  });
 });

@@ -31,6 +31,7 @@ export function ChatPage({
   return (
     <ChatScreen
       actions={actions}
+      alerts
       data={data}
       now={now}
       panes={panes}

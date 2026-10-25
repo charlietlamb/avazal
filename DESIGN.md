@@ -76,6 +76,7 @@ Reference designs live in Paper: file "Charlie", page "Avazal · Screens". Scree
 | `destructive` | Needs action dot, errors, destructive buttons. |
 | `warning-surface`, `warning-border`, `warning-ink` | Send-time warnings only (`apps/web/src/components/mail/send-warnings.tsx`). |
 | `label-*`, `category-*` | User label colors and inbox tab colors. |
+| `swatch-light-*`, `swatch-dark-*` | The theme cards in chat Preferences · Appearance (`theme-cards.tsx`). Fixed in both themes, so each card always shows its own theme. |
 | `avatar-*` | Avatars. Contacts get one of six saturated tiles (`avatar-rose`, `-cobalt`, `-leaf`, `-gold`, `-pink`, `-teal`) with `avatar-ink` initials, picked per address by `apps/web/src/mail/avatar-tone.ts`, with medium-weight initials and the `avatar-edge` inset ring. Dark mode uses muted tiles and slightly dimmed initials. The owner always uses `avatar-amber` (D-19). |
 
 ### Shadows

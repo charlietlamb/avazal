@@ -25,6 +25,7 @@ import {
   useOverlay,
 } from "@/components/chat/message-actions-context";
 import { MessageMenu } from "@/components/chat/message-menu";
+import { SaveLaterButton } from "@/components/chat/save-later-button";
 
 const QUICK = 3;
 
@@ -108,6 +109,9 @@ export function MessageHoverBar({
       >
         <ForwardIcon />
       </button>
+      {message.deletedAt === null ? (
+        <SaveLaterButton className={BUTTON} message={message} />
+      ) : null}
       <MessageMenu
         actions={actions}
         open={overlay === "menu"}

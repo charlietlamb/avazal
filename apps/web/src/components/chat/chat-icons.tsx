@@ -405,3 +405,32 @@ export const LeaveIcon = glyph(
     {...STROKE}
   />
 );
+
+export const PaperPlaneIcon = glyph(
+  <path
+    d="M13.5 2.5 7 9M13.5 2.5 9.5 13.5 7 9 2.5 6.5Z"
+    strokeWidth="1.3"
+    {...STROKE}
+  />
+);
+
+export const BookmarkIcon = glyph(
+  <path d="M4.5 2.5h7v11L8 11l-3.5 2.5Z" strokeWidth="1.3" {...STROKE} />
+);
+
+export const SaveForLaterIcon = glyph(
+  <path d="M4.5 2.5h7v11L8 11l-3.5 2.5Z" strokeWidth="1.3" {...STROKE} />,
+  16
+);
+
+export const CompleteIcon = glyph(
+  <path d="m3.5 8.5 3 3 6-7" strokeWidth="1.5" {...STROKE} />
+);
+
+export const ReminderIcon = glyph(
+  <>
+    <circle cx="8" cy="8" r="5.75" strokeWidth="1.3" {...STROKE} />
+    <path d="M8 5v3.2l2 1.3" strokeWidth="1.3" {...STROKE} />
+  </>,
+  12
+);

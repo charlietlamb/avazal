@@ -6,12 +6,15 @@ import {
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
 import { cn } from "@avazal/ui/lib/utils";
+import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
+import { preferencesSearch } from "@/chat/chat-view";
 import { shortcodeText } from "@/chat/emoji";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { EditProfileDialog } from "@/components/chat/profile/edit-profile-dialog";
 import { MemberPhoto } from "@/components/chat/profile/member-photo";
 import {
+  FieldIcon,
   MoonIcon,
   PersonIcon,
   SmileIcon,
@@ -35,6 +38,7 @@ export function AccountMenu({ trigger }: { readonly trigger: ReactNode }) {
   const profile = useMyProfile().data ?? null;
   const actions = useStatusActions();
   const [dialog, setDialog] = useState<AccountDialog>(null);
+  const navigate = useNavigate();
   if (profile === null) {
     return trigger;
   }
@@ -131,6 +135,18 @@ export function AccountMenu({ trigger }: { readonly trigger: ReactNode }) {
           >
             <PersonIcon className={MENU_ICON} />
             Edit profile
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            className={MENU_ITEM}
+            onClick={() => {
+              navigate({
+                to: ".",
+                search: preferencesSearch("notifications"),
+              }).catch(() => undefined);
+            }}
+          >
+            <FieldIcon className={MENU_ICON} />
+            Preferences
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

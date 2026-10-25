@@ -125,6 +125,12 @@
   --color-avatar-pink: var(--avatar-pink);
   --color-avatar-teal: var(--avatar-teal);
   --color-avatar-ink: var(--avatar-ink);
+  --color-swatch-light-ground: #f4f4f5;
+  --color-swatch-light-rail: #e4e4e7;
+  --color-swatch-light-panel: #ffffff;
+  --color-swatch-dark-ground: #0a0a0b;
+  --color-swatch-dark-rail: #18181b;
+  --color-swatch-dark-panel: #131314;
   --color-file-pdf: var(--file-pdf);
   --color-file-pdf-foreground: var(--file-pdf-foreground);
   --color-file-csv: var(--avatar-green);

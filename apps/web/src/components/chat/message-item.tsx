@@ -4,6 +4,7 @@ import { memo, type ReactNode } from "react";
 import { firstActions } from "@/chat/app-content/app-content";
 import { appBlocksOf } from "@/chat/app-content/decoders";
 import { conversationWithId, speakerOf } from "@/chat/chat-directory";
+import { useChatDisplay } from "@/chat/chat-display";
 import {
   isTarget,
   type MessagePlace,
@@ -33,6 +34,8 @@ const INSET = {
   card: "px-4 py-1.5",
   cardRoot: "px-4 pt-3 pb-1.5",
 } as const;
+
+const COMPACT_STREAM = "px-6 py-0.5";
 
 export type MessageInset = keyof typeof INSET;
 
@@ -81,6 +84,7 @@ export const MessageItem = memo(function MessageItem({
   readonly quiet?: boolean;
   readonly showThread?: boolean;
 }) {
+  const compact = useChatDisplay().density === "compact";
   if (message.deletedAt !== null) {
     return <DeletedMessage inset={inset} message={message} />;
   }
@@ -94,7 +98,10 @@ export const MessageItem = memo(function MessageItem({
     />
   );
   return place === null ? (
-    <article className={articleClass(inset, message)} data-message={message.id}>
+    <article
+      className={articleClass(inset, message, compact)}
+      data-message={message.id}
+    >
       {content}
     </article>
   ) : (
@@ -104,10 +111,14 @@ export const MessageItem = memo(function MessageItem({
   );
 });
 
-const articleClass = (inset: MessageInset, message: ChatMessage) =>
+const articleClass = (
+  inset: MessageInset,
+  message: ChatMessage,
+  compact: boolean
+) =>
   cn(
     "relative flex gap-2.5",
-    INSET[inset],
+    compact && inset === "stream" ? COMPACT_STREAM : INSET[inset],
     hasAppBlocks(message) && inset === "stream" && "py-2"
   );
 
@@ -121,6 +132,7 @@ function ActionableMessage({
   readonly target: MessageTarget;
 }) {
   const value = useMessageActions();
+  const compact = useChatDisplay().density === "compact";
   const { bar, editing, key } = useMessageBar(target);
   const trackHover = (node: HTMLElement | null) => {
     const store = value?.store;
@@ -146,7 +158,7 @@ function ActionableMessage({
     <CurrentMessage value={target}>
       <article
         className={cn(
-          articleClass(inset, target.message),
+          articleClass(inset, target.message, compact),
           (bar !== "hidden" || editing) && "bg-alpha-4"
         )}
         data-message={target.message.id}

@@ -4,14 +4,16 @@ import {
   SidebarMenuItem,
 } from "@avazal/ui/components/ui/sidebar-menu";
 import { cn } from "@avazal/ui/lib/utils";
-import { memo } from "react";
+import { memo, type ReactNode } from "react";
 import { externalOrg, orgsById } from "@/chat/channel-admin";
 import {
   conversationSpeaker,
   conversationTitle,
   isChannel,
   isDirect,
+  type Speaker,
 } from "@/chat/chat-directory";
+import { useChatDisplay } from "@/chat/chat-display";
 import { sidebarTime } from "@/chat/chat-time";
 import { ChannelRowCount } from "@/components/chat/channels/channel-row-count";
 import { ChannelRowIcon } from "@/components/chat/channels/channel-row-icon";
@@ -24,6 +26,24 @@ import { SIDEBAR_ITEM } from "@/components/mail/sidebar-nav-item";
 
 const COUNT = "font-normal text-2xs text-ink-faint tabular-nums leading-3.5";
 
+const leadingOf = (
+  row: SidebarRow,
+  speaker: Speaker | null,
+  avatars: boolean
+): ReactNode => {
+  if (speaker === null) {
+    return <ChannelRowIcon conversation={row.conversation} />;
+  }
+  if (avatars) {
+    return <ChatAvatar className="rounded-xs" size="xs" speaker={speaker} />;
+  }
+  return (
+    <span className="flex w-4 shrink-0 justify-center">
+      <span className="size-2 rounded-full ring-1 ring-ink-faint ring-inset" />
+    </span>
+  );
+};
+
 export const ChatSidebarRow = memo(function ChatSidebarRow({
   active,
   row,
@@ -32,6 +52,7 @@ export const ChatSidebarRow = memo(function ChatSidebarRow({
   readonly row: SidebarRow;
 }) {
   const { me, members, now, orgs } = useChatDirectory();
+  const { dmAvatars } = useChatDisplay();
   const { conversation } = row;
   const unread = row.unread > 0 && !row.muted;
   const direct = isDirect(conversation);
@@ -59,11 +80,7 @@ export const ChatSidebarRow = memo(function ChatSidebarRow({
         />
       }
     >
-      {speaker === null ? (
-        <ChannelRowIcon conversation={conversation} />
-      ) : (
-        <ChatAvatar className="rounded-xs" size="xs" speaker={speaker} />
-      )}
+      {leadingOf(row, speaker, dmAvatars)}
       <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
         <span
           className={cn(

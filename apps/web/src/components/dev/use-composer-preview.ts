@@ -11,6 +11,7 @@ import {
   sceneOutbox,
   sceneScheduled,
 } from "@/components/dev/chat-composer-scenes";
+import { FIXTURE_SCHEDULED } from "@/components/dev/chat-saved-backend";
 
 const inStream = (message: ChatMessage) =>
   message.thread === null || message.thread.broadcast;
@@ -68,7 +69,10 @@ export function useComposerPreview(
       me: data.connection.data?.account.memberId ?? null,
       members: data.sidebar.data?.members ?? [],
       now,
-      scheduled: sceneScheduled(scene, conversationId, now),
+      scheduled:
+        view.kind === "drafts" && data.sidebar.data !== null
+          ? FIXTURE_SCHEDULED
+          : sceneScheduled(scene, conversationId, now),
     });
     const write: ChatWrite = {
       backend,
