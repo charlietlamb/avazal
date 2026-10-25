@@ -34,7 +34,7 @@ export function MiniMonth({
     >
       <div className="flex h-7 shrink-0 items-center pl-1.5">
         <h2 className="flex-1 font-medium text-ink-body text-xs">
-          {formatDay(month, { month: "long", year: "numeric" })}
+          {formatDay(month, "MMMM yyyy")}
         </h2>
         <button
           aria-label="Previous month"
@@ -59,7 +59,7 @@ export function MiniMonth({
             className="w-7.5 shrink-0 text-center text-2xs text-ink-subtle leading-3.5"
             key={localDateKey(day)}
           >
-            {formatDay(day, { weekday: "narrow" })}
+            {formatDay(day, "EEEEE")}
           </span>
         ))}
       </div>

@@ -24,6 +24,7 @@ import { listChatEvents, streamChatEvents } from "./chat/events";
 import {
   chatMember,
   chatMembers,
+  chatResolveMembers,
   chatSetDnd,
   chatSetPresence,
   chatSetProfile,
@@ -339,6 +340,7 @@ const ChatPeopleLive = HttpApiBuilder.group(
     handlers
       .handle("member", chatMember)
       .handle("members", chatMembers)
+      .handle("resolveMembers", chatResolveMembers)
       .handle("usergroups", chatUsergroups)
       .handle("setStatus", chatSetStatus)
       .handle("setDnd", chatSetDnd)

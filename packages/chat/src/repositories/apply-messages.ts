@@ -18,6 +18,7 @@ import {
 } from "../domain/message-merge";
 import { onBehalfOfPerson } from "../domain/on-behalf";
 import type { ApplyContext } from "./apply-context";
+import { countReplies, rootOf } from "./apply-replies";
 import { ChatMessages } from "./sealed-tables";
 
 const CHUNK = 1000;
@@ -438,6 +439,14 @@ export const upsertMessages = async (
   }
   await writeMessages(context, byMerge.write);
   await replaceDerived(context, byMerge.write);
+  await countReplies(
+    context,
+    byMerge.write.filter(
+      (row) =>
+        rootOf(row.message) !== null &&
+        !stored.has(keyOf(row.conversationId, row.message.id))
+    )
+  );
   for (const row of byMerge.metadata) {
     await updateMetadata(context, row);
   }
@@ -451,14 +460,12 @@ export const upsertMessages = async (
       conversationId: row.conversationId,
       messageId: row.message.id,
     });
-    if (
-      row.message.thread !== null &&
-      row.message.thread.rootId !== row.message.id
-    ) {
+    const rootId = rootOf(row.message);
+    if (rootId !== null) {
       context.emit({
         _tag: "thread.changed",
         conversationId: row.conversationId,
-        rootId: row.message.thread.rootId,
+        rootId,
       });
     }
   }

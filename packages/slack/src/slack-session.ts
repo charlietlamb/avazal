@@ -17,7 +17,11 @@ import {
 import { conversationChanges } from "./mapping/conversation";
 import { emojiChanges } from "./mapping/emoji";
 import { historyChanges } from "./mapping/from-history";
-import { memberChanges, systemMemberChanges } from "./mapping/member";
+import {
+  formerMemberChanges,
+  memberChanges,
+  systemMemberChanges,
+} from "./mapping/member";
 import {
   type AuthTest,
   ConversationInfo,
@@ -257,9 +261,17 @@ export const makeSession = (
           )
       ),
     memberInfo: (memberId) =>
-      Effect.map(
-        read("users.info", { user: memberId }, UserInfo),
-        ({ result }) => page(memberChanges(result.user), Option.none())
+      raw("users.info", { user: memberId }, UserInfo).pipe(
+        Effect.map(({ result }) =>
+          page(memberChanges(result.user), Option.none())
+        ),
+        Effect.catchIf(
+          (error) =>
+            error._tag === "SlackApiError" && error.error === "user_not_found",
+          () =>
+            Effect.succeed(page(formerMemberChanges(memberId), Option.none()))
+        ),
+        Effect.mapError(readError)
       ),
     listEmoji: () =>
       Effect.map(read("emoji.list", {}, EmojiList), ({ result }) =>

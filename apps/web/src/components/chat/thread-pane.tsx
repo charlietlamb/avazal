@@ -1,6 +1,7 @@
 import type { Conversation } from "@avazal/schema/chat";
 import type { ThreadPage } from "@avazal/schema/chat-api";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
+import { useRef } from "react";
 import { conversationTitle } from "@/chat/chat-directory";
 import { rowKey } from "@/chat/composer/outbox";
 import { usePendingMessages } from "@/chat/composer/use-pending-messages";
@@ -11,6 +12,7 @@ import { ConversationIcon } from "@/components/chat/conversation-icon";
 import { MessageItem } from "@/components/chat/message-item";
 import { OutboxMessage } from "@/components/chat/outbox-message";
 import { useAutoRead } from "@/components/chat/use-auto-read";
+import { useStickToBottom } from "@/components/chat/use-stick-to-bottom";
 import { CloseIcon } from "@/components/mail/nav-icons";
 
 function RepliesRule({ count }: { readonly count: number }) {
@@ -35,6 +37,13 @@ export function ThreadPane({
 }) {
   const { members } = useChatDirectory();
   const pending = usePendingMessages(conversation.id, thread.root.id);
+  const scroller = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLDivElement>(null);
+  const stick = useStickToBottom({
+    content,
+    resetKey: thread.root.id,
+    scroller,
+  });
   useAutoRead({
     conversationId: conversation.id,
     cursor: null,
@@ -69,32 +78,42 @@ export function ThreadPane({
         </ChatLink>
       </header>
       <SkeletonScope loading={loading}>
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pt-1.5 [scrollbar-gutter:stable]">
-          <MessageItem inset="root" message={thread.root} showThread={false} />
-          {thread.replies.length === 0 ? null : (
-            <RepliesRule count={thread.replies.length} />
-          )}
-          {thread.replies.map((reply) => (
+        <div
+          className="flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-gutter:stable]"
+          onScroll={stick.onScroll}
+          ref={scroller}
+        >
+          <div className="flex flex-col pt-1.5" ref={content}>
             <MessageItem
-              inset="reply"
-              key={rowKey(reply.id)}
-              message={reply}
-              quiet
+              inset="root"
+              message={thread.root}
               showThread={false}
             />
-          ))}
-          {pending.messages.map((message) => {
-            const entry = pending.entries.get(message.id);
-            return entry === undefined ? null : (
-              <OutboxMessage
-                conversation={conversation}
-                entry={entry}
+            {thread.replies.length === 0 ? null : (
+              <RepliesRule count={thread.replies.length} />
+            )}
+            {thread.replies.map((reply) => (
+              <MessageItem
                 inset="reply"
-                key={rowKey(message.id)}
-                message={message}
+                key={rowKey(reply.id)}
+                message={reply}
+                quiet
+                showThread={false}
               />
-            );
-          })}
+            ))}
+            {pending.messages.map((message) => {
+              const entry = pending.entries.get(message.id);
+              return entry === undefined ? null : (
+                <OutboxMessage
+                  conversation={conversation}
+                  entry={entry}
+                  inset="reply"
+                  key={rowKey(message.id)}
+                  message={message}
+                />
+              );
+            })}
+          </div>
         </div>
       </SkeletonScope>
       <ComposerSlot

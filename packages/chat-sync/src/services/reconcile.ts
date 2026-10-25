@@ -15,6 +15,7 @@ import {
 import { and, between, eq, isNull, lt, or, sql } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
 import { NEWEST_PAGE } from "./backfill";
+import { MemberResolve } from "./member-resolve";
 import { ProviderAccess, type SyncError } from "./provider-access";
 import { SyncStore, type SyncWorkspace } from "./sync-store";
 
@@ -71,6 +72,7 @@ export const ReconcileLive = Layer.effect(
     const db = yield* Database;
     const store = yield* SyncStore;
     const access = yield* ProviderAccess;
+    const members = yield* MemberResolve;
 
     const storedTopLevel = (
       conversationId: ConversationId,
@@ -160,6 +162,7 @@ export const ReconcileLive = Layer.effect(
               ...page.value.changes,
               ...deletes,
             ]);
+            yield* members.afterApply(workspace.id, page.value.changes);
             if (deletes.length > 0) {
               yield* Effect.logInfo("reconcile found missed deletes").pipe(
                 Effect.annotateLogs({ deletes: deletes.length })

@@ -1,3 +1,5 @@
+import { formatInZone } from "@avazal/schema/format-date";
+
 const FORWARD_PREFIX = /^(fwd?|fw):/i;
 
 export interface ForwardSource {
@@ -14,30 +16,14 @@ export const forwardSubject = (subject: string) => {
   return FORWARD_PREFIX.test(trimmed) ? trimmed : `Fwd: ${trimmed}`;
 };
 
-const formatterIn = (timeZone: string) =>
-  new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-    timeZone,
-  });
-
-const partsIn = (sentAt: Date, timeZone: string) => {
-  try {
-    return formatterIn(timeZone).formatToParts(sentAt);
-  } catch {
-    return formatterIn("UTC").formatToParts(sentAt);
-  }
-};
+const SENT_LINE = "MMM d, yyyy 'at' h:mm a";
 
 const sentLine = (sentAt: Date, timeZone: string) => {
-  const parts = partsIn(sentAt, timeZone);
-  const part = (type: Intl.DateTimeFormatPartTypes) =>
-    parts.find((entry) => entry.type === type)?.value ?? "";
-  return `${part("month")} ${part("day")}, ${part("year")} at ${part("hour")}:${part("minute")} ${part("dayPeriod")}`;
+  try {
+    return formatInZone(sentAt, SENT_LINE, timeZone);
+  } catch {
+    return formatInZone(sentAt, SENT_LINE, "UTC");
+  }
 };
 
 export const forwardBody = (source: ForwardSource, timeZone: string) =>

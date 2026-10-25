@@ -99,3 +99,21 @@ describe("foldRange", () => {
     ]);
   });
 });
+
+describe("day labels across a short night", () => {
+  test("count calendar days, not 24 hours, after the clocks go forward", () => {
+    const beforeChange = at("2026-03-28T23:30:00.000Z");
+    const afterChange = at("2026-03-29T23:30:00.000Z");
+    expect([
+      dayLabel(at("2026-03-29T12:00:00.000Z"), beforeChange, ZONE),
+      dayLabel(at("2026-03-29T12:00:00.000Z"), afterChange, ZONE),
+      dayLabel(at("2026-03-28T12:00:00.000Z"), afterChange, ZONE),
+      expandedTime(at("2026-03-28T12:00:00.000Z"), afterChange, ZONE),
+    ]).toEqual([
+      "Tomorrow",
+      "Yesterday",
+      "Saturday 28th March",
+      "Saturday 28th March, 12:00 PM",
+    ]);
+  });
+});

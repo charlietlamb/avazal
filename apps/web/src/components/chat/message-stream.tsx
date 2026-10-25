@@ -9,6 +9,7 @@ import { MessageItem } from "@/components/chat/message-item";
 import { NewLine } from "@/components/chat/new-line";
 import { OutboxMessage } from "@/components/chat/outbox-message";
 import { SystemRow } from "@/components/chat/system-row";
+import { useStickToBottom } from "@/components/chat/use-stick-to-bottom";
 
 function Row({
   channel,
@@ -41,7 +42,7 @@ function Row({
       return item.message.kind === "system" ? (
         <SystemRow channel={channel} message={item.message} />
       ) : (
-        <MessageItem message={item.message} />
+        <MessageItem grouped={item.grouped} message={item.message} />
       );
     }
   }
@@ -51,8 +52,6 @@ const channelName = (conversation: Conversation) =>
   conversation.kind === "channel" || conversation.kind === "private"
     ? conversation.name
     : null;
-
-const NEAR_BOTTOM_PX = 48;
 
 const unreadOf = (items: readonly StreamItem[]) => {
   const start = items.findIndex((item) => item.kind === "new");
@@ -95,6 +94,13 @@ export function MessageStream({
 }) {
   const channel = channelName(conversation);
   const scroller = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLDivElement>(null);
+  const stick = useStickToBottom({
+    content,
+    onBottomChange,
+    resetKey: conversation.id,
+    scroller,
+  });
   const [above, setAbove] = useState(false);
   const value = useMessageActions();
   const unread = unreadOf(items);
@@ -122,14 +128,14 @@ export function MessageStream({
         />
       )}
       <div
-        className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto [scrollbar-gutter:stable]"
+        className="flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-gutter:stable]"
         onScroll={(event) => {
-          onBottomChange?.(event.currentTarget.scrollTop > -NEAR_BOTTOM_PX);
+          stick.onScroll();
           setAbove(unread !== null && lineAbove(event.currentTarget));
         }}
         ref={scroller}
       >
-        <div className="flex flex-col pb-1">
+        <div className="mt-auto flex flex-col pb-1" ref={content}>
           {intro}
           {items.map((item) => (
             <Row

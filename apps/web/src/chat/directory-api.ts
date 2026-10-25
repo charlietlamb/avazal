@@ -137,6 +137,16 @@ export const fetchDirectoryMembers = async (
 export const fetchUsergroups = async (workspaceId: ChatWorkspaceId) =>
   decodeUsergroups(await json(`${workspacePath(workspaceId)}/usergroups`));
 
+export const resolveMembers = async (
+  workspaceId: ChatWorkspaceId,
+  memberIds: readonly string[]
+) => {
+  await request(
+    `${workspacePath(workspaceId)}/members/resolve`,
+    jsonBody("POST", { memberIds })
+  );
+};
+
 export const fetchProfile = async (
   workspaceId: ChatWorkspaceId,
   memberId: ExternalId

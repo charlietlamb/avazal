@@ -25,10 +25,12 @@ import {
   fixtureThread,
   isTopLevel,
 } from "@/components/dev/chat-fixture-board";
+import { messageTypesConversation } from "@/components/dev/chat-type-fixtures";
 import { FIXTURE_NOW } from "@/components/dev/mail-fixture-builders";
 
 export const CHAT_FIXTURE_STATES = [
   "design",
+  "types",
   "loading",
   "empty",
   "syncing",
@@ -38,7 +40,15 @@ export type ChatFixtureState = (typeof CHAT_FIXTURE_STATES)[number];
 
 export const CHAT_FIXTURE_NOW = FIXTURE_NOW;
 
-const board = chatBoard(CHAT_FIXTURE_NOW);
+const designBoard = chatBoard(CHAT_FIXTURE_NOW);
+
+const board: ChatBoard = {
+  ...designBoard,
+  conversations: [
+    ...designBoard.conversations,
+    messageTypesConversation(CHAT_FIXTURE_NOW),
+  ],
+};
 
 export const CHAT_FIXTURE_TABS: readonly ConversationId[] = [
   conversationIdOf("C0DESIGN"),
@@ -159,13 +169,13 @@ const TAB_KINDS: Record<ShownActivityTab, readonly ActivityItem["kind"][]> = {
 };
 
 const activityPage = (tab: ShownActivityTab): ActivityPage => {
-  const items = activityItems(board).filter((item) =>
+  const items = activityItems(designBoard).filter((item) =>
     TAB_KINDS[tab].includes(item.kind)
   );
   const ids = new Set(items.map((item) => item.message.conversationId));
   return {
     items,
-    conversations: board.conversations
+    conversations: designBoard.conversations
       .map(fixtureConversation)
       .filter((conversation) => ids.has(conversation.id)),
     members: fixtureMembers(board),
@@ -173,14 +183,14 @@ const activityPage = (tab: ShownActivityTab): ActivityPage => {
 };
 
 const threadsPage = (): ThreadsPage => {
-  const threads = board.conversations.flatMap((entry) =>
+  const threads = designBoard.conversations.flatMap((entry) =>
     entry.messages
       .filter((message) => entry.following.includes(message.id))
       .map((root) => fixtureThread(entry, root, fixtureMembers(board)))
   );
   return {
     threads,
-    conversations: board.conversations
+    conversations: designBoard.conversations
       .filter((entry) => entry.following.length > 0)
       .map(fixtureConversation),
   };
@@ -189,6 +199,7 @@ const threadsPage = (): ThreadsPage => {
 const STATUS: Record<ChatFixtureState, "live" | "connecting" | "disconnected"> =
   {
     design: "live",
+    types: "live",
     loading: "live",
     empty: "live",
     syncing: "connecting",
@@ -217,7 +228,9 @@ export const chatFixtureData = (
   const loading = state === "loading";
   const connection =
     state === "empty" ? null : fixtureConnection(board, STATUS[state]);
-  const rows = board.conversations.map((entry) => fixtureRow(entry, board.me));
+  const rows = (state === "types" ? board : designBoard).conversations.map(
+    (entry) => fixtureRow(entry, board.me)
+  );
   const conversationId =
     view.kind === "conversation" ? view.conversationId : null;
   const threadId = view.kind === "conversation" ? view.threadId : null;

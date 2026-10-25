@@ -11,6 +11,7 @@ import {
 
 export const BULK_CONVERSATIONS = 50;
 const BULK_MESSAGES = 2000;
+const LOAD_MESSAGES = 10_000;
 const SPACING_MS = 45_000;
 const AUTHORS = ["U0MAYA", "U0DANIEL", "U0PRIYA", "U0SARAH", "U0TOM"].map(id);
 
@@ -54,15 +55,26 @@ const bulkMessage = (
   },
 });
 
-export const bulkConversation = (
-  me: ExternalId,
-  members: readonly ExternalId[],
-  number: number,
-  now: Date
-): readonly ChatChange[] => {
+interface FixtureConversation {
+  readonly count: number;
+  readonly me: ExternalId;
+  readonly members: readonly ExternalId[];
+  readonly name: string;
+  readonly now: Date;
+  readonly number: number;
+}
+
+const fixtureConversation = ({
+  count,
+  me,
+  members,
+  name,
+  now,
+  number,
+}: FixtureConversation): readonly ChatChange[] => {
   const conversationId = id(`C0BULK${String(number).padStart(3, "0")}`);
-  const start = now.getTime() - BULK_MESSAGES * SPACING_MS - number * 1000;
-  const messages = Array.from({ length: BULK_MESSAGES }, (_, index) => {
+  const start = now.getTime() - count * SPACING_MS - number * 1000;
+  const messages = Array.from({ length: count }, (_, index) => {
     const sentAt = new Date(start + index * SPACING_MS);
     const rootIndex = index - (index % 100);
     const inThread = index % 100 > 0 && index % 100 <= 3;
@@ -74,14 +86,14 @@ export const bulkConversation = (
       inThread ? new Date(start + rootIndex * SPACING_MS) : null
     );
   });
-  const lastRead = messages[BULK_MESSAGES - 20];
+  const lastRead = messages[count - 20];
   return [
     {
       _tag: "ConversationUpserted",
       conversation: {
         externalId: conversationId,
         kind: "channel",
-        name: `bulk-${number}`,
+        name,
         topic: null,
         purpose: "Query timing fixture",
         dmMemberId: null,
@@ -117,3 +129,32 @@ export const bulkConversation = (
       : []),
   ];
 };
+
+export const bulkConversation = (
+  me: ExternalId,
+  members: readonly ExternalId[],
+  number: number,
+  now: Date
+) =>
+  fixtureConversation({
+    count: BULK_MESSAGES,
+    me,
+    members,
+    name: `bulk-${number}`,
+    now,
+    number,
+  });
+
+export const loadConversation = (
+  me: ExternalId,
+  members: readonly ExternalId[],
+  now: Date
+) =>
+  fixtureConversation({
+    count: LOAD_MESSAGES,
+    me,
+    members,
+    name: "load-10k",
+    now,
+    number: 0,
+  });

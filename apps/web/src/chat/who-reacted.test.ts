@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { ExternalId } from "@avazal/schema/chat-ids";
-import { whoReacted } from "@/chat/who-reacted";
+import type { Reaction } from "@avazal/schema/chat-message";
+import { reactorParts } from "@/chat/who-reacted";
 
 const me = ExternalId.make("U0ME");
 const maya = ExternalId.make("U0MAYA");
@@ -11,7 +12,16 @@ const names: Record<string, string> = {
 };
 const nameOf = (id: ExternalId) => names[id] ?? id;
 
-describe("whoReacted", () => {
+const whoReacted = (
+  reaction: Reaction,
+  viewer: ExternalId,
+  name: (id: ExternalId) => string
+) =>
+  reactorParts(reaction, viewer)
+    .map((part) => (part.kind === "text" ? part.text : name(part.memberId)))
+    .join("");
+
+describe("reactorParts", () => {
   test("lists others first and you last", () => {
     expect(
       whoReacted(

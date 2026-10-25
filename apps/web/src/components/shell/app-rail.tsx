@@ -10,9 +10,15 @@ import {
   RailMoonIcon,
 } from "@/components/chat/rail-icons";
 import { PlusIcon } from "@/components/mail/nav-icons";
+import {
+  RAIL_SPACES,
+  type RailPath,
+  type RailSpace,
+} from "@/components/shell/rail-spaces";
+import { useCommandHeld } from "@/lib/use-command-held";
 import { useToggleTheme } from "@/lib/use-toggle-theme";
 
-export type RailSpace = "chat" | "calendar" | "mail";
+export type { RailSpace } from "@/components/shell/rail-spaces";
 
 const RAIL_ITEM =
   "flex size-8.5 items-center justify-center rounded-md text-ink-faint outline-none transition-colors hover:text-ink-secondary focus-visible:ring-2 focus-visible:ring-ring/30";
@@ -39,26 +45,48 @@ export function RailPlusButton({
 function RailLink({
   active,
   children,
+  hint,
   label,
+  showHint,
   to,
 }: {
   readonly active: boolean;
   readonly children: ReactNode;
+  readonly hint: number;
   readonly label: string;
-  readonly to: "/" | "/calendar" | "/chat";
+  readonly showHint: boolean;
+  readonly to: RailPath;
 }) {
   return (
     <Link
       aria-current={active ? "page" : undefined}
+      aria-keyshortcuts={`Meta+${hint}`}
       aria-label={label}
       className={cn(
         RAIL_ITEM,
+        "relative",
         active &&
           "bg-tab-active text-ink shadow-panel ring-1 ring-tab-edge ring-inset hover:text-ink"
       )}
       to={to}
     >
-      {children}
+      <span
+        className={cn(
+          "flex items-center justify-center transition-opacity duration-150",
+          showHint && "opacity-0"
+        )}
+      >
+        {children}
+      </span>
+      <kbd
+        aria-hidden
+        className={cn(
+          "absolute inset-0 flex items-center justify-center font-medium font-sans text-label tabular-nums opacity-0 transition-opacity duration-150",
+          showHint && "opacity-100"
+        )}
+      >
+        ⌘{hint}
+      </kbd>
     </Link>
   );
 }
@@ -77,6 +105,12 @@ export function AppRail({
   readonly provider: ChatProviderId;
 }) {
   const { toggle } = useToggleTheme();
+  const commandHeld = useCommandHeld();
+  const icons: Readonly<Record<RailSpace, ReactNode>> = {
+    chat: <ProviderMark provider={provider} />,
+    calendar: <RailCalendarIcon day={now.getDate()} />,
+    mail: <RailMailIcon />,
+  };
   return (
     <nav
       aria-label="Apps"
@@ -86,19 +120,18 @@ export function AppRail({
         <Logo className="size-4.5 text-ink" />
       </span>
       <div className="flex flex-col gap-1 pt-1.5">
-        <RailLink active={active === "chat"} label="Chat" to="/chat">
-          <ProviderMark provider={provider} />
-        </RailLink>
-        <RailLink
-          active={active === "calendar"}
-          label="Calendar"
-          to="/calendar"
-        >
-          <RailCalendarIcon day={now.getDate()} />
-        </RailLink>
-        <RailLink active={active === "mail"} label="Email" to="/">
-          <RailMailIcon />
-        </RailLink>
+        {RAIL_SPACES.map((space, index) => (
+          <RailLink
+            active={active === space.id}
+            hint={index + 1}
+            key={space.id}
+            label={space.label}
+            showHint={commandHeld}
+            to={space.to}
+          >
+            {icons[space.id]}
+          </RailLink>
+        ))}
       </div>
       <div className="mt-auto flex flex-col items-center gap-2 pb-3">
         {plus}

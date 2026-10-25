@@ -74,6 +74,10 @@ export function useDesktopTabKeys() {
       }
       return true;
     }
+    if (action.kind === "space") {
+      router.navigate({ to: action.to }).catch(() => undefined);
+      return true;
+    }
     if (action.kind === "reopen") {
       const href = closed.pop();
       if (href === undefined) {

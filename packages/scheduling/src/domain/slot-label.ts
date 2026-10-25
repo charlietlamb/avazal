@@ -1,3 +1,5 @@
+import { formatInZone, zoneAbbreviation } from "@avazal/schema/format-date";
+
 interface Slot {
   readonly end: Date;
   readonly start: Date;
@@ -5,35 +7,27 @@ interface Slot {
 
 const OFFSET_NAME = /^(GMT|UTC)[+-]/;
 
+const britishZoneName = (at: Date, timeZone: string) =>
+  new Intl.DateTimeFormat("en-GB", { timeZone, timeZoneName: "short" })
+    .formatToParts(at)
+    .find((part) => part.type === "timeZoneName")?.value ?? timeZone;
+
 const zoneName = (at: Date, timeZone: string) => {
-  const named = (locale: string) =>
-    new Intl.DateTimeFormat(locale, { timeZone, timeZoneName: "short" })
-      .formatToParts(at)
-      .find((part) => part.type === "timeZoneName")?.value ?? timeZone;
-  const american = named("en-US");
-  return OFFSET_NAME.test(american) ? named("en-GB") : american;
+  const american = zoneAbbreviation(at, timeZone);
+  return OFFSET_NAME.test(american) ? britishZoneName(at, timeZone) : american;
 };
 
-const parts = (at: Date, timeZone: string) => {
-  const found = Object.fromEntries(
-    new Intl.DateTimeFormat("en-US", {
-      timeZone,
-      weekday: "short",
-      day: "numeric",
-      month: "short",
-      hour: "numeric",
-      minute: "2-digit",
-      hour12: true,
-    })
-      .formatToParts(at)
-      .map((part) => [part.type, part.value])
+const clock = (at: Date, timeZone: string) =>
+  formatInZone(
+    at,
+    formatInZone(at, "mm", timeZone) === "00" ? "haaa" : "h:mmaaa",
+    timeZone
   );
-  const minutes = found.minute === "00" ? "" : `:${found.minute}`;
-  return {
-    day: `${found.weekday} ${found.day} ${found.month}`,
-    time: `${found.hour}${minutes}${String(found.dayPeriod).toLowerCase()} ${zoneName(at, timeZone)}`,
-  };
-};
+
+const parts = (at: Date, timeZone: string) => ({
+  day: formatInZone(at, "EEE d MMM", timeZone),
+  time: `${clock(at, timeZone)} ${zoneName(at, timeZone)}`,
+});
 
 export const slotLabel = (
   slot: Slot,

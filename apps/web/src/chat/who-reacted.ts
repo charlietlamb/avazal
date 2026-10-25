@@ -1,26 +1,35 @@
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import type { Reaction } from "@avazal/schema/chat-message";
 
-const joinNames = (names: readonly string[]) => {
-  if (names.length <= 1) {
-    return names.join("");
-  }
-  return `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
-};
+export type ReactorPart =
+  | { readonly kind: "member"; readonly memberId: ExternalId }
+  | { readonly kind: "text"; readonly text: string };
 
-export const whoReacted = (
+const text = (value: string): ReactorPart => ({ kind: "text", text: value });
+
+export const reactorParts = (
   reaction: Reaction,
-  me: ExternalId | null,
-  nameOf: (memberId: ExternalId) => string
-): string => {
+  me: ExternalId | null
+): readonly ReactorPart[] => {
   const mine = me !== null && reaction.memberIds.includes(me);
-  const others = reaction.memberIds.filter((id) => id !== me).map(nameOf);
   const hidden = reaction.count - reaction.memberIds.length;
-  const names = [
-    ...others,
-    ...(hidden > 0 ? [hidden === 1 ? "1 other" : `${hidden} others`] : []),
-    ...(mine ? ["you"] : []),
+  const names: readonly ReactorPart[] = [
+    ...reaction.memberIds
+      .filter((id) => id !== me)
+      .map((memberId): ReactorPart => ({ kind: "member", memberId })),
+    ...(hidden > 0
+      ? [text(hidden === 1 ? "1 other" : `${hidden} others`)]
+      : []),
+    ...(mine ? [text("you")] : []),
   ];
-  const subject = names.length === 1 && mine ? "You" : joinNames(names);
-  return `${subject} reacted with :${reaction.emoji}:`;
+  const subject =
+    names.length === 1 && mine
+      ? [text("You")]
+      : names.flatMap((part, index) => {
+          if (index === 0) {
+            return [part];
+          }
+          return [text(index === names.length - 1 ? " and " : ", "), part];
+        });
+  return [...subject, text(` reacted with :${reaction.emoji}:`)];
 };

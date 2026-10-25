@@ -271,6 +271,58 @@ it.live(harness(true), 60_000)("chat sync against slack-fake", (it) => {
       })
   );
 
+  it.effect(
+    "a thread reply counts at once and fetches replies off the event path",
+    () =>
+      Effect.gen(function* () {
+        const { workspaceId } = yield* connected("chatsync_live_reply");
+        const fake = yield* SlackFake;
+        const ingest = yield* ChatIngest;
+        const sync = yield* ChatSync;
+        const db = yield* Database;
+        yield* fake.setAutoEvents(false);
+        const now = yield* Clock.currentTimeMillis;
+        const root = yield* fake.post({
+          channel: general,
+          user: bob,
+          text: "root for a live reply",
+        });
+        yield* ingest.receive(SLACK_PROVIDER_ID, signed(root.envelope, now), {
+          trusted: false,
+        });
+        yield* drainJobs();
+        const reply = yield* fake.post({
+          channel: general,
+          user: alice,
+          text: "live reply",
+          threadTs: root.ts,
+        });
+        yield* ingest.receive(SLACK_PROVIDER_ID, signed(reply.envelope, now), {
+          trusted: false,
+        });
+        const ingested = yield* takeJobs;
+        expect(new Set(ingested.map((job) => job._tag))).toEqual(
+          new Set(["ChatIngest"])
+        );
+        yield* Effect.forEach(ingested, sync.handle, { discard: true });
+        expect(new Set((yield* takeJobs).map((job) => job._tag))).toEqual(
+          new Set(["ChatFetchReplies"])
+        );
+        const [stored] = yield* Effect.promise(() =>
+          db
+            .select({ replyCount: chatMessage.replyCount })
+            .from(chatMessage)
+            .where(
+              and(
+                eq(chatMessage.workspaceId, workspaceId),
+                eq(chatMessage.externalId, root.ts)
+              )
+            )
+        );
+        expect(stored?.replyCount).toBe(1);
+      })
+  );
+
   it.effect("url verification answers the challenge", () =>
     Effect.gen(function* () {
       const now = yield* Clock.currentTimeMillis;

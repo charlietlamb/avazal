@@ -17,7 +17,7 @@ export const APP_CONTENT: Readonly<
 
 export const appBlocksOf = (message: ChatMessage) =>
   message.attachments.flatMap((attachment) =>
-    attachment._tag === "ProviderBlocks"
+    attachment._tag === "ProviderBlocks" && (attachment.frame ?? null) === null
       ? APP_CONTENT[attachment.provider](attachment.payload)
       : []
   );

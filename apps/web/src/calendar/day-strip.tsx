@@ -33,7 +33,7 @@ export function DayStrip({
                 selected ? "text-ink-secondary" : "text-ink-faint"
               )}
             >
-              {formatDay(candidate, { weekday: "short" })}
+              {formatDay(candidate, "EEE")}
             </span>
             <span
               className={cn(

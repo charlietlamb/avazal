@@ -1,75 +1,132 @@
-import type { RichText } from "@avazal/schema/chat-rich-text";
+import type { Inline } from "@avazal/schema/chat-rich-text";
+import { fromRichTextBlocks } from "@avazal/slack/rich-text";
 import { Option, Schema } from "effect";
 import type {
   AppBlock,
-  AppButton,
+  AppCall,
+  AppControl,
   AppField,
+  AppFile,
+  ContextElement,
 } from "@/chat/app-content/app-content";
+import { markdownBlocks } from "@/chat/app-content/markdown";
+import { control } from "@/chat/app-content/slack-elements";
+import { TableBlock, table } from "@/chat/app-content/slack-table";
+import {
+  inlinesOf,
+  plainOf,
+  richText,
+  TextObject,
+} from "@/chat/app-content/slack-text";
 import { shortcodeText } from "@/chat/emoji";
-import { mrkdwnInlines, mrkdwnToRichText } from "@/chat/mrkdwn";
 
-const MAX_BUTTONS = 5;
 const FIELD_LABEL = /^\*([^*\n]+)\*\n([\s\S]*)$/;
 
-const TextObject = Schema.Struct({
-  type: Schema.Literal("plain_text", "mrkdwn"),
-  text: Schema.String,
-});
-type TextObject = typeof TextObject.Type;
+const Elements = Schema.Array(Schema.Unknown);
+const blockId = Schema.optional(Schema.String);
 
-const Button = Schema.Struct({
-  type: Schema.Literal("button"),
-  text: TextObject,
-  style: Schema.optional(Schema.Literal("primary", "danger")),
+const SlackFileRef = Schema.Struct({
   url: Schema.optional(Schema.String),
-  action_id: Schema.optional(Schema.String),
-  value: Schema.optional(Schema.String),
+  id: Schema.optional(Schema.String),
 });
 
-const Element = Schema.Struct({ type: Schema.String });
+const CallParticipant = Schema.Struct({
+  slack_id: Schema.optional(Schema.String),
+  external_id: Schema.optional(Schema.String),
+});
+
+const RemoteFile = Schema.Struct({
+  id: Schema.optional(Schema.String),
+  name: Schema.optional(Schema.String),
+  title: Schema.optional(Schema.String),
+  filetype: Schema.optional(Schema.String),
+  pretty_type: Schema.optional(Schema.String),
+  external_url: Schema.optional(Schema.String),
+  permalink: Schema.optional(Schema.String),
+});
 
 const Block = Schema.Union(
   Schema.Struct({ type: Schema.Literal("header"), text: TextObject }),
   Schema.Struct({ type: Schema.Literal("divider") }),
   Schema.Struct({
     type: Schema.Literal("section"),
+    block_id: blockId,
     text: Schema.optional(TextObject),
     fields: Schema.optional(Schema.Array(TextObject)),
+    accessory: Schema.optional(Schema.Unknown),
   }),
-  Schema.Struct({
-    type: Schema.Literal("context"),
-    elements: Schema.Array(Schema.Union(TextObject, Element)),
-  }),
+  Schema.Struct({ type: Schema.Literal("context"), elements: Elements }),
   Schema.Struct({
     type: Schema.Literal("actions"),
-    block_id: Schema.optional(Schema.String),
-    elements: Schema.Array(Schema.Union(Button, Element)),
+    block_id: blockId,
+    elements: Elements,
   }),
+  Schema.Struct({ type: Schema.Literal("rich_text"), elements: Elements }),
+  Schema.Struct({ type: Schema.Literal("markdown"), text: Schema.String }),
   Schema.Struct({
     type: Schema.Literal("image"),
-    image_url: Schema.String,
-    alt_text: Schema.String,
+    image_url: Schema.optional(Schema.String),
+    slack_file: Schema.optional(SlackFileRef),
+    alt_text: Schema.optional(Schema.String),
+    title: Schema.optional(TextObject),
+  }),
+  TableBlock,
+  Schema.Struct({
+    type: Schema.Literal("video"),
+    title: TextObject,
+    title_url: Schema.optional(Schema.String),
+    video_url: Schema.String,
+    thumbnail_url: Schema.String,
+    alt_text: Schema.optional(Schema.String),
+    description: Schema.optional(TextObject),
+    author_name: Schema.optional(Schema.String),
+    provider_name: Schema.optional(Schema.String),
+    provider_icon_url: Schema.optional(Schema.String),
+  }),
+  Schema.Struct({
+    type: Schema.Literal("file"),
+    external_id: Schema.String,
+    source: Schema.optional(Schema.String),
+    file: Schema.optional(RemoteFile),
+  }),
+  Schema.Struct({
+    type: Schema.Literal("call"),
+    call: Schema.Struct({
+      v1: Schema.Struct({
+        name: Schema.optional(Schema.String),
+        join_url: Schema.optional(Schema.String),
+        date_start: Schema.optional(Schema.Number),
+        date_end: Schema.optional(Schema.Number),
+        active_participants: Schema.optional(Schema.Array(CallParticipant)),
+        all_participants: Schema.optional(Schema.Array(CallParticipant)),
+      }),
+    }),
+  }),
+  Schema.Struct({
+    type: Schema.Literal("input"),
+    block_id: blockId,
+    label: TextObject,
+    element: Schema.Unknown,
+    hint: Schema.optional(TextObject),
+    optional: Schema.optional(Schema.Boolean),
   })
 );
 type Block = typeof Block.Type;
 
 const decodeBlocks = Schema.decodeUnknownOption(Schema.Array(Schema.Unknown));
 const decodeBlock = Schema.decodeUnknownOption(Block);
-const decodeType = Schema.decodeUnknownOption(Element);
-const decodeButton = Schema.decodeUnknownOption(Button);
+const decodeType = Schema.decodeUnknownOption(
+  Schema.Struct({ type: Schema.String })
+);
 const decodeText = Schema.decodeUnknownOption(TextObject);
-
-const richText = (object: TextObject): RichText =>
-  object.type === "mrkdwn"
-    ? mrkdwnToRichText(object.text)
-    : {
-        blocks: [
-          {
-            _tag: "Section",
-            inlines: [{ _tag: "Text", text: shortcodeText(object.text) }],
-          },
-        ],
-      };
+const decodeImage = Schema.decodeUnknownOption(
+  Schema.Struct({
+    type: Schema.Literal("image"),
+    image_url: Schema.optional(Schema.String),
+    slack_file: Schema.optional(SlackFileRef),
+    alt_text: Schema.optional(Schema.String),
+  })
+);
 
 const field = (object: TextObject): AppField => {
   const match = object.type === "mrkdwn" ? FIELD_LABEL.exec(object.text) : null;
@@ -77,47 +134,132 @@ const field = (object: TextObject): AppField => {
     return { label: null, value: richText(object) };
   }
   const [, label = "", value = ""] = match;
+  return { label, value: richText({ type: "mrkdwn", text: value }) };
+};
+
+const contextImage = (raw: unknown): ContextElement | null =>
+  Option.match(decodeImage(raw), {
+    onNone: () => null,
+    onSome: (image) => {
+      const url = image.image_url ?? image.slack_file?.url;
+      return url === undefined
+        ? null
+        : { kind: "image", url, alt: image.alt_text ?? "" };
+    },
+  });
+
+const joinText = (
+  last: ContextElement | undefined,
+  inlines: readonly Inline[]
+): readonly Inline[] => {
+  const [section] = last?.kind === "text" ? last.text.blocks : [];
+  return section?._tag === "Section"
+    ? [...section.inlines, { _tag: "Text", text: " " }, ...inlines]
+    : inlines;
+};
+
+const contextElements = (
+  elements: readonly unknown[]
+): readonly ContextElement[] => {
+  const out: ContextElement[] = [];
+  for (const raw of elements) {
+    const text = decodeText(raw);
+    if (Option.isNone(text)) {
+      const image = contextImage(raw);
+      if (image !== null) {
+        out.push(image);
+      }
+      continue;
+    }
+    const last = out.at(-1);
+    const inlines = joinText(last, inlinesOf(text.value));
+    const element: ContextElement = {
+      kind: "text",
+      text: { blocks: [{ _tag: "Section", inlines }] },
+    };
+    if (last?.kind === "text") {
+      out[out.length - 1] = element;
+    } else {
+      out.push(element);
+    }
+  }
+  return out;
+};
+
+const controls = (
+  elements: readonly unknown[],
+  id: string | null
+): readonly AppControl[] =>
+  elements.flatMap((element) => control(element, id) ?? []);
+
+const epoch = (seconds: number | undefined) =>
+  seconds === undefined || seconds === 0 ? null : new Date(seconds * 1000);
+
+const callOf = (block: Extract<Block, { type: "call" }>): AppCall => {
+  const call = block.call.v1;
+  const active = call.active_participants ?? [];
   return {
-    label,
-    value: { blocks: [{ _tag: "Section", inlines: mrkdwnInlines(value) }] },
+    title: call.name ?? "Call",
+    joinUrl: call.join_url ?? null,
+    startedAt: epoch(call.date_start),
+    endedAt: epoch(call.date_end),
+    participants: (call.date_end ? call.all_participants : active)?.length ?? 0,
+    memberIds: active.flatMap((entry) =>
+      entry.slack_id === undefined ? [] : [entry.slack_id]
+    ),
   };
 };
 
-const button =
-  (blockId: string | null) =>
-  (element: unknown): Option.Option<AppButton> =>
-    decodeButton(element).pipe(
-      Option.map((decoded) => ({
-        action:
-          decoded.action_id === undefined
-            ? null
-            : {
-                actionId: decoded.action_id,
-                blockId,
-                value: decoded.value ?? null,
-              },
-        label: shortcodeText(decoded.text.text),
-        tone: decoded.style ?? "default",
-        url: decoded.url ?? null,
-      }))
-    );
+const fileOf = (block: Extract<Block, { type: "file" }>): AppFile => {
+  const file = block.file;
+  return {
+    id: file?.id ?? block.external_id,
+    name: file?.title ?? file?.name ?? "Remote file",
+    fileType: file?.filetype ?? null,
+    detail: file?.pretty_type ?? null,
+    url: file?.external_url ?? file?.permalink ?? null,
+  };
+};
 
-const context = (elements: readonly unknown[]): RichText => ({
-  blocks: [
-    {
-      _tag: "Section",
-      inlines: elements.flatMap((element) =>
-        Option.match(decodeText(element), {
-          onNone: () => [],
-          onSome: (object) =>
-            object.type === "mrkdwn"
-              ? mrkdwnInlines(object.text)
-              : [{ _tag: "Text" as const, text: shortcodeText(object.text) }],
-        })
-      ),
-    },
-  ],
-});
+const imageOf = (
+  block: Extract<Block, { type: "image" }>
+): readonly AppBlock[] => {
+  const url = block.image_url ?? block.slack_file?.url;
+  const fileId = block.slack_file?.id;
+  const title = plainOf(block.title);
+  const alt = block.alt_text ?? "";
+  if (url !== undefined) {
+    return [{ kind: "image", alt, title, source: { kind: "url", url } }];
+  }
+  return fileId === undefined
+    ? []
+    : [{ kind: "image", alt, title, source: { kind: "file", fileId } }];
+};
+
+const sectionOf = (
+  block: Extract<Block, { type: "section" }>
+): readonly AppBlock[] => {
+  const accessory =
+    block.accessory === undefined
+      ? null
+      : control(block.accessory, block.block_id ?? null);
+  const text: readonly AppBlock[] =
+    block.text === undefined && accessory === null
+      ? []
+      : [
+          {
+            kind: "text",
+            text:
+              block.text === undefined ? { blocks: [] } : richText(block.text),
+            accessory,
+          },
+        ];
+  const fields: readonly AppBlock[] =
+    block.fields === undefined || block.fields.length === 0
+      ? []
+      : [{ kind: "fields", fields: block.fields.map(field) }];
+  return [...text, ...fields];
+};
 
 const fromBlock = (block: Block): readonly AppBlock[] => {
   switch (block.type) {
@@ -126,37 +268,63 @@ const fromBlock = (block: Block): readonly AppBlock[] => {
     case "divider":
       return [{ kind: "divider" }];
     case "image":
-      return [{ kind: "image", url: block.image_url, alt: block.alt_text }];
+      return imageOf(block);
     case "context":
-      return [{ kind: "context", text: context(block.elements) }];
-    case "actions": {
-      const toButton = button(block.block_id ?? null);
-      const buttons = block.elements.flatMap((element) =>
-        Option.toArray(toButton(element))
-      );
-      const overflow = block.elements.some(
-        (element) => element.type === "overflow"
-      );
-      const others =
-        block.elements.length - buttons.length - (overflow ? 1 : 0);
+      return [{ kind: "context", elements: contextElements(block.elements) }];
+    case "rich_text":
+      return Option.match(fromRichTextBlocks([block]), {
+        onNone: () => [],
+        onSome: (text) => [{ kind: "rich", text }],
+      });
+    case "markdown":
+      return markdownBlocks(block.text);
+    case "actions":
       return [
         {
           kind: "actions",
-          buttons: buttons.slice(0, MAX_BUTTONS),
-          hidden: Math.max(0, buttons.length - MAX_BUTTONS) + others,
-          overflow,
+          controls: controls(block.elements, block.block_id ?? null),
         },
       ];
+    case "table":
+      return [{ kind: "table", table: table(block) }];
+    case "video":
+      return [
+        {
+          kind: "video",
+          video: {
+            title: shortcodeText(block.title.text),
+            url: block.title_url ?? block.video_url,
+            thumbnailUrl: block.thumbnail_url,
+            alt: block.alt_text ?? block.title.text,
+            caption:
+              [block.author_name, plainOf(block.description)]
+                .filter((part) => part !== undefined && part !== null)
+                .join(" · ") || null,
+            provider: block.provider_name ?? null,
+            providerIconUrl: block.provider_icon_url ?? null,
+          },
+        },
+      ];
+    case "file":
+      return [{ kind: "file", file: fileOf(block) }];
+    case "call":
+      return [{ kind: "call", call: callOf(block) }];
+    case "input": {
+      const element = control(block.element, block.block_id ?? null);
+      return element === null
+        ? []
+        : [
+            {
+              kind: "input",
+              label: shortcodeText(block.label.text),
+              hint: plainOf(block.hint),
+              optional: block.optional === true,
+              control: element,
+            },
+          ];
     }
     default:
-      return [
-        ...(block.text
-          ? [{ kind: "text" as const, text: richText(block.text) }]
-          : []),
-        ...(block.fields
-          ? [{ kind: "fields" as const, fields: block.fields.map(field) }]
-          : []),
-      ];
+      return sectionOf(block);
   }
 };
 

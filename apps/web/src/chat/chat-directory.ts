@@ -11,7 +11,7 @@ export const membersById = (
   new Map(lists.flat().map((member) => [member.externalId, member] as const));
 
 export const memberName = (members: Members, memberId: ExternalId | string) =>
-  members.get(memberId)?.name ?? "Unknown";
+  members.get(memberId)?.name ?? "Someone";
 
 export const firstName = (members: Members, memberId: ExternalId | string) =>
   memberName(members, memberId).split(" ")[0] ?? "";
@@ -47,7 +47,7 @@ export const speakerOf = (author: MessageAuthor, members: Members): Speaker => {
     default:
       return {
         id: "unknown",
-        name: "Unknown",
+        name: "Someone",
         imageUrl: null,
         emoji: null,
         isApp: false,

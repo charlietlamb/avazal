@@ -77,4 +77,11 @@ describe("slotLabel", () => {
       SLOT_LABEL
     );
   });
+
+  test("names the day once when a slot ends after midnight", () => {
+    const start = new Date("2026-03-19T23:45:00Z").getTime();
+    expect(
+      slotLabel({ start, end: start + HOUR_MS / 2 }, "Europe/London")
+    ).toBe("Thu 19 Mar, 23:45 – 00:15");
+  });
 });

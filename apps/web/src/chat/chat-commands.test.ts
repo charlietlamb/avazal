@@ -14,7 +14,7 @@ const press = (key: string, metaKey = true) => ({
 });
 
 describe("chat desktop commands", () => {
-  test("the menu offers chat's Go and Compose commands with their accelerators", () => {
+  test("the menu offers chat's commands and the shared sidebar toggle with their accelerators", () => {
     const menu = chatMenuCommands();
     expect(
       menu.map((command) => [command.group, command.label, command.accelerator])
@@ -28,6 +28,7 @@ describe("chat desktop commands", () => {
       ["Navigate", "Search", undefined],
       ["Compose", "New message", "CmdOrCtrl+N"],
       ["App", "Settings", "CmdOrCtrl+,"],
+      ["App", "Toggle sidebar", "CmdOrCtrl+B"],
     ]);
   });
 

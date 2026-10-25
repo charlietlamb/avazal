@@ -184,6 +184,15 @@ it.live(ChatApiHarness, 180_000)("chat surfaces api", (it) => {
           json("GET")
         );
         expect([again.status, (yield* eventCount) - before]).toEqual([200, 0]);
+        yield* fake.rateLimit("pins.list", "60 seconds");
+        const busy = yield* call(
+          `/v1/chat/conversations/${conversationId}/pins`,
+          json("GET")
+        );
+        expect([
+          busy.status,
+          busy.body.messages.map((message: { id: string }) => message.id),
+        ]).toEqual([200, [second.ts]]);
       }).pipe(Effect.scoped)
   );
 

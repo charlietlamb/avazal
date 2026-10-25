@@ -17,6 +17,12 @@ describe("failureReason", () => {
     [new MailRequestError(PATH, 0), "Couldn't reach Avazal"],
     [new MailRequestError(PATH, 404, null), "Something went wrong"],
     [new TypeError("boom"), "Something went wrong"],
+    [new TypeError("Failed to fetch"), "Couldn't reach Avazal"],
+    [new TypeError("Load failed"), "Couldn't reach Avazal"],
+    [
+      new TypeError("NetworkError when attempting to fetch resource."),
+      "Couldn't reach Avazal",
+    ],
   ])("%o reads as %p", (error, expected) => {
     expect(failureReason(error, "Slack")).toBe(expected);
   });

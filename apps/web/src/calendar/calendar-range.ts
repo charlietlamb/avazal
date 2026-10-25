@@ -80,9 +80,9 @@ export const isoWeek = (date: LocalDate) => {
 
 export const calendarTitle = (view: CalendarView, date: LocalDate) => {
   if (view === "day") {
-    return formatDay(date, { weekday: "long", day: "numeric", month: "long" });
+    return formatDay(date, "EEEE d MMMM");
   }
-  const month = formatDay(date, { month: "long", year: "numeric" });
+  const month = formatDay(date, "MMMM yyyy");
   return view === "week" ? `${month} – Week ${isoWeek(date)}` : month;
 };
 

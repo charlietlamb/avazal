@@ -4,14 +4,16 @@ import {
   TooltipTrigger,
 } from "@avazal/ui/components/tooltip";
 import { useShortAge } from "@avazal/ui/hooks/use-relative-time";
+import {
+  formatIn,
+  localeUsesTwelveHourClock,
+} from "@avazal/ui/lib/format-date";
 
 const stampOf = (millis: number) =>
-  new Date(millis).toLocaleString(undefined, {
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    month: "short",
-  });
+  formatIn(
+    millis,
+    localeUsesTwelveHourClock() ? "MMM d 'at' hh:mm a" : "d MMM 'at' HH:mm"
+  );
 
 export function AgeCell({ at }: { readonly at: number | null }) {
   const age = useShortAge(new Date(at ?? 0));

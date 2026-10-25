@@ -19,7 +19,7 @@ export function DayHeading({
         isToday ? "text-ink" : "text-ink-secondary"
       )}
     >
-      {formatDay(day, { weekday: "short" })}
+      {formatDay(day, "EEE")}
       <span
         className={cn(
           "flex h-4.5 min-w-4.5 items-center justify-center rounded-full px-1",

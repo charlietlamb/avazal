@@ -22,12 +22,7 @@ export function MiniMonthDay({
   return (
     <button
       aria-current={tone === "today" ? "date" : undefined}
-      aria-label={formatDay(day, {
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      })}
+      aria-label={formatDay(day, "EEEE, d MMMM yyyy")}
       className="group/day flex h-6.5 w-7.5 shrink-0 items-center justify-center text-2xs tabular-nums leading-3.5 outline-hidden"
       data-day={localDateKey(day)}
       onClick={() => onPick(day)}

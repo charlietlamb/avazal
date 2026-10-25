@@ -31,8 +31,13 @@ export const launchDesktop = async (
 ): Promise<Desktop> => {
   const app = await electron.launch({
     executablePath: electronBinary as unknown as string,
-    args: [APP_DIR],
-    env: { ...process.env, AVAZAL_BACKGROUND: "1", AVAZAL_USER_DATA: userData },
+    args: ["--use-mock-keychain", APP_DIR],
+    env: {
+      ...process.env,
+      AVAZAL_BACKGROUND: "1",
+      AVAZAL_HIDDEN: "1",
+      AVAZAL_USER_DATA: userData,
+    },
   });
   await app.evaluate(({ shell }) => {
     const store = globalThis as OpenedWindow;

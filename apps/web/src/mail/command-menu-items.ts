@@ -14,10 +14,6 @@ import {
 } from "@/mail/keymap";
 import { type MailView, viewTitle } from "@/mail/mail-view";
 import { MOVE_TARGETS, TABS } from "@/mail/tabs";
-import {
-  SETTINGS_ENTRIES,
-  type SettingsPath,
-} from "@/settings/settings-sections";
 
 export type ActionIcon =
   | "compose"
@@ -26,16 +22,13 @@ export type ActionIcon =
   | "label"
   | "move"
   | "read"
-  | "settings"
   | "shortcuts"
-  | "theme"
   | "view";
 
 type MenuEffect =
   | { readonly kind: "command"; readonly id: CommandId }
   | { readonly kind: "move"; readonly tab: StoredTab }
-  | { readonly kind: "label"; readonly id: SmartLabelId }
-  | { readonly kind: "settings"; readonly to: SettingsPath };
+  | { readonly kind: "label"; readonly id: SmartLabelId };
 
 export interface ActionItem {
   readonly effect: MenuEffect;
@@ -58,11 +51,9 @@ export interface ViewThreads {
   readonly view: MailView;
 }
 
-const GLOBAL_COMMANDS: readonly (readonly [CommandId, ActionIcon])[] = [
+const MAIL_COMMANDS: readonly (readonly [CommandId, ActionIcon])[] = [
   ["compose.open", "compose"],
   ["help.toggle", "shortcuts"],
-  ["theme.toggle", "theme"],
-  ["settings.open", "settings"],
   ["go.inbox", "view"],
   ["go.waiting", "view"],
   ["go.updates", "view"],
@@ -97,14 +88,6 @@ const labelItem = (label: SmartLabel): ActionItem => ({
   effect: { kind: "label", id: label.id },
 });
 
-const settingsItems: readonly ActionItem[] = SETTINGS_ENTRIES.map((entry) => ({
-  key: `settings:${entry.id}`,
-  label: entry.command,
-  hint: null,
-  icon: "settings",
-  effect: { kind: "settings", to: entry.to },
-}));
-
 export interface MenuThread {
   readonly unread: boolean;
 }
@@ -126,9 +109,8 @@ export const menuActions = ({
   readonly mod: ModKey;
 }): readonly ActionItem[] => [
   ...(thread ? threadActions(thread, mod) : []),
-  ...GLOBAL_COMMANDS.map(commandItem(mod)),
+  ...MAIL_COMMANDS.map(commandItem(mod)),
   ...labels.map(labelItem),
-  ...settingsItems,
 ];
 
 export const menuThreads = (
@@ -152,15 +134,4 @@ export const menuThreads = (
       ];
     })
   );
-};
-
-const WHITESPACE = /\s+/;
-
-export const menuScore = (text: string, search: string) => {
-  const haystack = text.toLowerCase();
-  const matches = search
-    .toLowerCase()
-    .split(WHITESPACE)
-    .every((word) => haystack.includes(word));
-  return matches ? 1 : 0;
 };

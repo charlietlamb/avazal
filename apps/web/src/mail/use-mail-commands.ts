@@ -1,10 +1,17 @@
 import type { ThreadDetail } from "@avazal/schema/mail-ai";
-import { useSidebar } from "@avazal/ui/components/ui/sidebar-provider";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
+import {
+  closeCommandMenu,
+  toggleCommandMenu,
+} from "@/command-menu/command-menu-state";
 import { useToggleTheme } from "@/lib/use-toggle-theme";
 import { canAskForReply, draftView } from "@/mail/draft-view";
-import type { CommandId } from "@/mail/keymap";
+import {
+  type CommandId,
+  isSpaceCommandId,
+  type SpaceCommandId,
+} from "@/mail/keymap";
 import { type ListEntry, threadTarget } from "@/mail/list-entries";
 import { useMailActions } from "@/mail/mail-actions";
 import { type MailTarget, useMailNavigate } from "@/mail/mail-navigation";
@@ -38,7 +45,6 @@ export function useMailCommands({
   const { dispatch } = store;
   const editor = useDraftEditor();
   const cursor = () => store.getState().cursor;
-  const { toggleSidebar } = useSidebar();
   const { toggle: toggleTheme } = useToggleTheme();
   const { act, drafts, undoSend } = useMailActions();
   const forward = useForwardMessage();
@@ -151,11 +157,11 @@ export function useMailCommands({
     }
   };
 
-  const commands: Record<CommandId, () => void> = {
+  const commands: Record<SpaceCommandId, () => void> = {
     ...readerCommands,
-    "menu.close": () => dispatch({ type: "overlay", overlay: "none" }),
+    "menu.close": closeCommandMenu,
     "help.close": () => dispatch({ type: "overlay", overlay: "none" }),
-    "menu.toggle": () => dispatch({ type: "toggleOverlay", overlay: "menu" }),
+    "menu.toggle": toggleCommandMenu,
     "help.toggle": () => dispatch({ type: "toggleOverlay", overlay: "help" }),
     "thread.close": () => {
       if (threadId !== null) {
@@ -196,11 +202,14 @@ export function useMailCommands({
     "thread.forward": () => forward(detail),
     "draft.send": () => editor.current?.send(),
     "send.undo": undoSend.run,
-    "sidebar.toggle": toggleSidebar,
     "pane.toggle": () => dispatch({ type: "togglePane" }),
     "settings.open": () => navigateTo({ to: "/settings" }),
     "theme.toggle": toggleTheme,
   };
 
-  return (id) => commands[id]();
+  return (id) => {
+    if (isSpaceCommandId(id)) {
+      commands[id]();
+    }
+  };
 }

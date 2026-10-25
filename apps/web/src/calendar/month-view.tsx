@@ -27,7 +27,7 @@ export function MonthView({
             className="px-2 py-1.5 font-medium text-ink-faint text-xs leading-4"
             key={localDateKey(day)}
           >
-            {formatDay(day, { weekday: "short" })}
+            {formatDay(day, "EEE")}
           </p>
         ))}
       </div>

@@ -1,12 +1,12 @@
 import type { InboxPage } from "@avazal/schema/mail";
 import { browserTimeZone } from "@avazal/schema/zoned-time";
 import { Sidebar } from "@avazal/ui/components/ui/sidebar";
-import { SidebarProvider } from "@avazal/ui/components/ui/sidebar-provider";
 import { useQuery } from "@tanstack/react-query";
 import { useLayoutEffect } from "react";
 import { CalendarBody } from "@/calendar/calendar-body";
 import { CalendarHeader, type CalendarPlace } from "@/calendar/calendar-header";
 import { localToday } from "@/calendar/calendar-layout";
+import { calendarMenuItems } from "@/calendar/calendar-menu-items";
 import {
   calendarEventsQuery,
   calendarsQuery,
@@ -23,6 +23,7 @@ import { SettingsCommands } from "@/components/settings/settings-commands";
 import type { SidebarUserInfo } from "@/components/shell/account-menu-items";
 import { AppPanel } from "@/components/shell/app-panel";
 import { AppRail, RailPlusButton } from "@/components/shell/app-rail";
+import { AppSidebarProvider } from "@/components/shell/app-sidebar-provider";
 import { APP_SIDEBAR_STYLE } from "@/components/shell/app-sidebar-style";
 import { AppTabBar } from "@/components/shell/app-tab-bar";
 import { HomeTab } from "@/components/shell/home-tab";
@@ -62,11 +63,19 @@ export function CalendarScreen({
   return (
     <MailHomeContext value="/">
       <MailUiProvider>
-        <SidebarProvider
+        <AppSidebarProvider
           className="h-svh min-h-0 bg-background text-xs"
           style={APP_SIDEBAR_STYLE}
         >
-          <SettingsCommands>
+          <SettingsCommands
+            commands={calendarMenuItems({
+              date,
+              onNewEvent: openNewEvent,
+              onPlace,
+              today,
+              view,
+            })}
+          >
             <Sidebar className="p-0" collapsible="offcanvas" variant="inset">
               <div className="flex h-full">
                 <AppRail
@@ -124,7 +133,7 @@ export function CalendarScreen({
               </main>
             </AppPanel>
           </SettingsCommands>
-        </SidebarProvider>
+        </AppSidebarProvider>
       </MailUiProvider>
     </MailHomeContext>
   );

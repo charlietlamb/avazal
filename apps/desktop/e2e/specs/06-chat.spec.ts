@@ -9,8 +9,11 @@ const SEED_SCRIPT = fileURLToPath(
 const DESKTOP_DIR = fileURLToPath(new URL("../..", import.meta.url));
 const CONVERSATION_URL = /conversation=/;
 const THREADS_URL = /view=threads/;
+const CALENDAR_URL = /\/calendar/;
+const CHAT_URL = /\/chat/;
 const TRAFFIC_LIGHTS_BOTTOM = 28;
 const TRAFFIC_LIGHTS_RIGHT = 68;
+const GO_TO_EMAIL = /^Go to Email ⌘3$/;
 const SLACK_AUTHORIZE = "http://127.0.0.1:9/slack/authorize";
 
 let desktop: Desktop;
@@ -89,6 +92,15 @@ test("the native menu carries chat's commands on the chat page", async () => {
   await expect(desktop.window).toHaveURL(THREADS_URL);
 });
 
+test("⌘B and View > Toggle sidebar collapse and expand the chat sidebar", async () => {
+  const sidebar = desktop.window.locator('[data-slot="sidebar"][data-state]');
+  await expect(sidebar).toHaveAttribute("data-state", "expanded");
+  await desktop.window.keyboard.press("Meta+b");
+  await expect(sidebar).toHaveAttribute("data-state", "collapsed");
+  await clickMenuItem("sidebar.toggle");
+  await expect(sidebar).toHaveAttribute("data-state", "expanded");
+});
+
 test("⌘W closes the chat tab, not the window", async () => {
   const { window, app } = desktop;
   await openChannel("design");
@@ -108,7 +120,7 @@ test("tab shortcuts reopen, pick and step back through tabs", async () => {
   await expect(window).not.toHaveURL(CONVERSATION_URL);
   await window.keyboard.press("Meta+Shift+t");
   await expect(window).toHaveURL(CONVERSATION_URL);
-  await window.keyboard.press("Meta+1");
+  await window.keyboard.press("Control+1");
   await expect(window).not.toHaveURL(CONVERSATION_URL);
   await window.keyboard.press("Meta+BracketLeft");
   await expect(window).toHaveURL(CONVERSATION_URL);
@@ -124,6 +136,31 @@ test("open tabs and the sidebar stay when switching between spaces", async () =>
   await chatTab.getByText("design").click();
   await expect(window).toHaveURL(CONVERSATION_URL);
   await expect(chatSidebar()).toBeVisible();
+});
+
+test("command 1 to 3 switch spaces and holding command shows the hints", async () => {
+  const { window } = desktop;
+  await window.keyboard.press("Meta+2");
+  await expect(window).toHaveURL(CALENDAR_URL);
+  await window.keyboard.press("Meta+1");
+  await expect(window).toHaveURL(CHAT_URL);
+  const hint = window.locator("nav[aria-label=Apps] a[href='/calendar'] kbd");
+  await window.keyboard.down("Meta");
+  await expect(hint).toHaveCSS("opacity", "1");
+  await window.keyboard.up("Meta");
+  await expect(hint).toHaveCSS("opacity", "0");
+});
+
+test("⌘K opens the command menu in chat and jumps to a conversation", async () => {
+  const { window } = desktop;
+  await window.keyboard.press("Meta+k");
+  const menu = window.getByRole("dialog", { name: "Command menu" });
+  await expect(menu).toBeVisible();
+  await expect(menu.getByRole("option", { name: GO_TO_EMAIL })).toBeVisible();
+  await menu.getByRole("combobox").fill("design");
+  await window.keyboard.press("Enter");
+  await expect(menu).toHaveCount(0);
+  await expect(window).toHaveURL(CONVERSATION_URL);
 });
 
 test("⌘N starts a new message", async () => {

@@ -63,9 +63,10 @@ export const placeholderMessages = (
 
 export const placeholderThread = (
   conversation: Conversation,
-  now: Date
+  now: Date,
+  rootId: ExternalId
 ): ThreadPage => ({
-  root: placeholder(conversation, now, 0, 3),
+  root: { ...placeholder(conversation, now, 0, 3), id: rootId },
   replies: [1, 2].map((index) => placeholder(conversation, now, index, 3)),
   members: [],
 });

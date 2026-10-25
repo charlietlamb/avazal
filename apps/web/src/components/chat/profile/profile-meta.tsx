@@ -1,4 +1,5 @@
 import type { MemberProfile } from "@avazal/schema/chat-api";
+import { browserTimeZone } from "@avazal/schema/zoned-time";
 import type { ReactNode } from "react";
 import { chatClock } from "@/chat/chat-time";
 import { shortcodeText } from "@/chat/emoji";
@@ -16,7 +17,6 @@ import {
   untilLabel,
   zoneCity,
 } from "@/components/chat/status/status-time";
-import { localTimeZone } from "@/components/chat/status/zoned-time";
 
 function MetaLine({
   icon,
@@ -53,7 +53,7 @@ export function ProfileMeta({
     self ? null : member.externalId,
     profile.presence
   );
-  const myZone = localTimeZone();
+  const myZone = browserTimeZone();
   const status = member.status;
   const look = presenceLook(presence, now);
   const paused = isPaused(presence?.dndUntil, now);

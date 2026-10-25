@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useRef } from "react";
 import { desktop } from "@/lib/desktop";
+import { ownsItsKeys } from "@/lib/owns-its-keys";
 import {
   type CommandId,
   isCommandId,
@@ -15,11 +16,6 @@ const SEQUENCE_TIMEOUT_MS = 1000;
 
 const asElement = (target: EventTarget | null) =>
   target instanceof HTMLElement ? target : null;
-
-const OWNS_ITS_KEYS = '[role="alertdialog"], [role="menu"], [role="listbox"]';
-
-const ownsItsKeys = (target: EventTarget | null) =>
-  target instanceof Element && target.closest(OWNS_ITS_KEYS) !== null;
 
 export function useMailKeymap({
   context,

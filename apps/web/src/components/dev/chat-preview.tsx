@@ -63,7 +63,8 @@ export function ChatPreview({
               withFiles={false}
             />
             {composer === "editing" ? <EditingPreview data={data} /> : null}
-            {state === "design" && composer === null ? null : (
+            {(state === "design" || state === "types") &&
+            composer === null ? null : (
               <ChatPreviewToolbar
                 composer={composer}
                 state={state}

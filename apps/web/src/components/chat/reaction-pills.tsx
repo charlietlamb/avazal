@@ -11,14 +11,15 @@ import {
   TooltipTrigger,
 } from "@avazal/ui/components/tooltip";
 import { cn } from "@avazal/ui/lib/utils";
-import { memberName } from "@/chat/chat-directory";
+import { Fragment } from "react";
 import { recordEmoji } from "@/chat/frequent-emoji";
 import { targetKey } from "@/chat/message-ui-store";
-import { whoReacted } from "@/chat/who-reacted";
+import { reactorParts } from "@/chat/who-reacted";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { AddReactionIcon } from "@/components/chat/chat-icons";
 import { EmojiGlyph } from "@/components/chat/emoji-glyph";
 import { EmojiPicker, PICKER_SURFACE } from "@/components/chat/emoji-picker";
+import { MemberLink, MemberName } from "@/components/chat/member-link";
 import {
   setOverlay,
   useCurrentMessage,
@@ -32,12 +33,34 @@ const PILL =
 const isMine = (reaction: Reaction, me: ExternalId | null) =>
   me !== null && reaction.memberIds.includes(me);
 
+function Reactors({
+  me,
+  reaction,
+}: {
+  readonly me: ExternalId | null;
+  readonly reaction: Reaction;
+}) {
+  return reactorParts(reaction, me).map((part, index) =>
+    part.kind === "text" ? (
+      <Fragment key={`part:${index}`}>{part.text}</Fragment>
+    ) : (
+      <MemberLink
+        className="font-medium"
+        key={`part:${index}`}
+        memberId={part.memberId}
+      >
+        <MemberName memberId={part.memberId} />
+      </MemberLink>
+    )
+  );
+}
+
 export function ReactionPills({
   reactions,
 }: {
   readonly reactions: readonly Reaction[];
 }) {
-  const { me, members } = useChatDirectory();
+  const { me } = useChatDirectory();
   const target = useCurrentMessage();
   const value = useMessageActions();
   const overlay = useOverlay(
@@ -92,7 +115,7 @@ export function ReactionPills({
               <EmojiGlyph name={reaction.emoji} />
             </span>
             <span>
-              {whoReacted(reaction, me, (id) => memberName(members, id))}
+              <Reactors me={me} reaction={reaction} />
             </span>
           </TooltipContent>
         </Tooltip>

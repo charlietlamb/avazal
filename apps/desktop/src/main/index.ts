@@ -20,10 +20,16 @@ import { mark } from "./marks";
 import { setAppMenu } from "./menu";
 import { registerAppScheme, serveApp } from "./protocol";
 import { harden } from "./security";
-import { startUpdates } from "./updater";
+import { currentUpdate, installUpdate, startUpdates } from "./updater";
 import { createMainWindow } from "./window";
 
 const RENDERER_POLL_MS = 250;
+const DEV_APP_NAME = "Avazal Dev";
+
+if (config.fromSource) {
+  app.setName(DEV_APP_NAME);
+  app.setPath("userData", join(app.getPath("appData"), DEV_APP_NAME));
+}
 
 if (config.userData) {
   app.setPath("userData", resolve(config.userData));
@@ -101,7 +107,7 @@ const openJar = () =>
 
 const start = async () => {
   mark("ready");
-  setAppMenu([], (id) => send("command", id));
+  setAppMenu([], (id) => send("command", id), config.fromSource);
   harden(session.defaultSession);
   const jar = openJar();
   serveApp({
@@ -121,8 +127,11 @@ const start = async () => {
   handleInvokes({
     signIn: async (flow) => (await desktopAuth).requestSignIn(flow),
     link: async (link) => (await desktopAuth).requestLink(link),
-    setMenu: (commands) => setAppMenu(commands, (id) => send("command", id)),
+    setMenu: (commands) =>
+      setAppMenu(commands, (id) => send("command", id), config.fromSource),
     setBadge: (count) => app.dock?.setBadge(count > 0 ? String(count) : ""),
+    requestUpdate: () => send("update", currentUpdate()),
+    installUpdate: () => installUpdate(),
     notify: ({ title, body, path }) => {
       const notification = new Notification({ title, body });
       notification.on("click", () => navigate(path));
@@ -133,19 +142,16 @@ const start = async () => {
     await waitForRenderer(config.rendererDevUrl);
   }
   openWindow();
-  if (config.background) {
-    app.setActivationPolicy("regular");
-  }
   mark("window");
   for (const url of queuedLinks.splice(0)) {
     await openDeepLink(url);
   }
   window?.webContents.once("did-finish-load", () => {
-    startUpdates();
+    startUpdates((state) => send("update", state)).catch(() => undefined);
   });
 };
 
-if (config.background) {
+if (config.hidden) {
   app.setActivationPolicy("accessory");
 }
 

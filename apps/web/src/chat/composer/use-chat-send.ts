@@ -19,6 +19,7 @@ import { failureReason } from "@/chat/composer/send-failure";
 import { useChatDirectory } from "@/components/chat/chat-context";
 
 const SENDING = { _tag: "Sending" } as const;
+const WAITING = { _tag: "Waiting" } as const;
 
 const land = (
   queryClient: QueryClient,
@@ -63,12 +64,25 @@ export function useChatSend(conversation: Conversation) {
           land(queryClient, entry, conversation.workspaceId, message);
           notifyManager.schedule(() => outbox.remove(entry.id));
         },
-        (error: unknown) =>
-          outbox.setStatus(entry.id, {
-            _tag: "Failed",
-            reason: failureReason(error, service),
-          })
+        (error: unknown) => {
+          if (navigator.onLine) {
+            outbox.setStatus(entry.id, {
+              _tag: "Failed",
+              reason: failureReason(error, service),
+            });
+            return;
+          }
+          outbox.setStatus(entry.id, WAITING);
+          window.addEventListener("online", () => resend(entry), {
+            once: true,
+          });
+        }
       );
+  };
+
+  const resend = (entry: OutboxEntry) => {
+    outbox.setStatus(entry.id, SENDING);
+    deliver({ ...entry, status: SENDING });
   };
 
   return {
@@ -82,10 +96,7 @@ export function useChatSend(conversation: Conversation) {
       outbox.add(entry);
       deliver(entry);
     },
-    retry: (entry: OutboxEntry) => {
-      outbox.setStatus(entry.id, SENDING);
-      deliver({ ...entry, status: SENDING });
-    },
+    retry: resend,
     discard: (entry: OutboxEntry) => outbox.remove(entry.id),
   };
 }

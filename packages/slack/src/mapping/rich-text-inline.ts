@@ -80,6 +80,8 @@ const knownInline = (inline: SlackRichTextInline): Inline => {
         fallback: inline.fallback ?? at.toISOString(),
       };
     }
+    case "color":
+      return { _tag: "Color", value: inline.value };
     default:
       return inline satisfies never;
   }
@@ -113,6 +115,8 @@ export const codeInline = (value: Inline): CodeInline | null => {
       return text(value.fallback);
     case "Broadcast":
       return text(`@${value.range}`);
+    case "Color":
+      return text(value.value);
     default:
       return null;
   }

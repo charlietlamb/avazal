@@ -1,0 +1,466 @@
+const plain = (text: string) => ({ type: "plain_text", text, emoji: true });
+const mrkdwn = (text: string) => ({ type: "mrkdwn", text });
+const option = (text: string, value: string, url?: string) => ({
+  text: plain(text),
+  value,
+  ...(url === undefined ? {} : { url }),
+});
+const raw = (text: string) => ({ type: "raw_text", text });
+
+const ACCOUNTS: readonly (readonly [string, string, string, string])[] = [
+  ["Acme Corp", "Scale", "1,904,220", "$4,200"],
+  ["Northwind Ltd", "Pro", "812,005", "$1,200"],
+  ["Harbor PM", "Scale", "640,118", "$1,592"],
+  ["Meridian Freight", "Pro, annual with an overage cap", "402,771", "$890"],
+  ["Lumen Labs", "Pro", "388,940", "$640"],
+  ["Orbit Health", "Scale", "301,552", "$1,120"],
+  ["Tidewater", "Pro", "254,310", "$480"],
+  ["Copperline", "Starter", "198,004", "$190"],
+  ["Fable Studio", "Pro", "176,215", "$410"],
+  ["Granite AI", "Scale", "150,880", "$980"],
+];
+
+export const TYPE_BLOCKS = {
+  layout: [
+    { type: "header", text: plain("Weekly revenue · 19–25 Oct") },
+    {
+      type: "section",
+      text: mrkdwn(
+        "Net revenue grew 8.4% week on week, led by Scale upgrades. Two refunds over $1k are waiting for approval."
+      ),
+      accessory: {
+        type: "image",
+        image_url: "/dev/logos/autumn.svg",
+        alt_text: "Revenue chart",
+      },
+    },
+    { type: "divider" },
+    {
+      type: "section",
+      fields: [
+        mrkdwn("*Net revenue*\n$84,210"),
+        mrkdwn("*New MRR*\n+$6,940"),
+        mrkdwn("*Churned*\n2 · $410"),
+        mrkdwn("*Refunds pending*\n2 · $2,450"),
+      ],
+    },
+    {
+      type: "context",
+      elements: [
+        {
+          type: "image",
+          image_url: "/dev/logos/autumn.svg",
+          alt_text: "Autumn",
+        },
+        {
+          type: "image",
+          image_url: "/dev/logos/github-app.svg",
+          alt_text: "Stripe",
+        },
+        mrkdwn("Autumn · from Stripe · updated 08:00"),
+      ],
+    },
+    {
+      type: "actions",
+      block_id: "weekly",
+      elements: [
+        {
+          type: "button",
+          text: plain("Review refunds"),
+          style: "primary",
+          action_id: "review",
+          value: "refunds",
+        },
+        {
+          type: "button",
+          text: plain("Open dashboard"),
+          url: "https://app.useautumn.com",
+        },
+      ],
+    },
+  ],
+  accessories: [
+    {
+      type: "section",
+      block_id: "bil212",
+      text: mrkdwn(
+        "*<https://linear.app/autumn/issue/BIL-212|BIL-212 Hide proration for annual plans>*\nAssigned to you · High priority · Due Fri"
+      ),
+      accessory: {
+        type: "button",
+        text: plain("Start work"),
+        action_id: "start",
+        value: "BIL-212",
+      },
+    },
+    {
+      type: "section",
+      block_id: "bil198",
+      text: mrkdwn(
+        "*<https://linear.app/autumn/issue/BIL-198|BIL-198 Usage alerts at 80% and 95%>*\nIn review · Daniel Ortiz"
+      ),
+      accessory: {
+        type: "overflow",
+        action_id: "issue_more",
+        options: [
+          option("Assign to me", "assign"),
+          option("Open in Linear", "open", "https://linear.app"),
+        ],
+      },
+    },
+  ],
+  mixed: [
+    {
+      type: "rich_text",
+      elements: [
+        {
+          type: "rich_text_section",
+          elements: [
+            { type: "text", text: "Heads up:", style: { bold: true } },
+            { type: "text", text: " the October close starts Monday." },
+          ],
+        },
+      ],
+    },
+    {
+      type: "section",
+      text: mrkdwn(
+        "Finance needs every open refund approved by Friday so the books balance."
+      ),
+    },
+    {
+      type: "actions",
+      elements: [
+        {
+          type: "button",
+          text: plain("Acknowledge"),
+          action_id: "ack",
+        },
+      ],
+    },
+  ],
+  image: [
+    {
+      type: "image",
+      title: plain("MRR, last 12 weeks"),
+      image_url: "/dev/logos/autumn.svg",
+      alt_text: "MRR, last 12 weeks",
+    },
+  ],
+  table: [
+    { type: "section", text: mrkdwn("Top accounts by usage this week:") },
+    {
+      type: "table",
+      column_settings: [{}, { is_wrapped: true }],
+      rows: [
+        [raw("Account"), raw("Plan"), raw("Credits used"), raw("MRR")],
+        ...ACCOUNTS.map((row) => row.map(raw)),
+      ],
+    },
+  ],
+  markdown: [
+    {
+      type: "markdown",
+      text: "# Cycle 42 summary\n**12 issues** completed, 3 in review. Highlights:\n- Proration hidden for annual plans [BIL-212](https://linear.app/autumn/issue/BIL-212)\n- Usage alerts at 80% and 95% [BIL-198](https://linear.app/autumn/issue/BIL-198)",
+    },
+  ],
+  video: [
+    {
+      type: "video",
+      title: plain("Walkthrough: new refund approvals"),
+      title_url: "https://www.loom.com/share/refunds",
+      video_url: "https://www.loom.com/embed/refunds",
+      thumbnail_url: "/dev/logos/autumn.svg",
+      alt_text: "Walkthrough: new refund approvals",
+      author_name: "Priya Raman",
+      description: plain("4 min"),
+      provider_name: "Loom",
+    },
+  ],
+  file: [
+    {
+      type: "file",
+      external_id: "october-close",
+      source: "remote",
+      file: {
+        id: "F0REMOTECLOSE",
+        title: "October close checklist",
+        filetype: "xlsx",
+        pretty_type: "Google Sheets · Shared drive",
+        external_url: "https://docs.google.com/spreadsheets/d/close",
+      },
+    },
+  ],
+  call: [
+    {
+      type: "call",
+      call_id: "R0CALL",
+      call: {
+        v1: {
+          name: "Refund policy sync",
+          join_url: "https://zoom.us/j/1234567890",
+          date_start: 1_792_317_000,
+          active_participants: [
+            { slack_id: "U0MAYA" },
+            { slack_id: "U0DANIEL" },
+            { slack_id: "U0PRIYA" },
+          ],
+        },
+      },
+    },
+  ],
+  unknown: [{ type: "task_card", title: "Close the books" }],
+  buttons: [
+    {
+      type: "header",
+      text: plain("Refund request · Northwind Ltd · $1,200.00"),
+    },
+    {
+      type: "actions",
+      block_id: "refund",
+      elements: [
+        {
+          type: "button",
+          text: plain("Approve refund"),
+          style: "primary",
+          action_id: "approve",
+          value: "refund",
+        },
+        {
+          type: "button",
+          text: plain("Deny"),
+          style: "danger",
+          action_id: "deny",
+          value: "refund",
+          confirm: {
+            title: plain("Deny this refund?"),
+            text: plain(
+              "Northwind Ltd gets an email that the refund was declined."
+            ),
+            confirm: plain("Deny"),
+            deny: plain("Cancel"),
+            style: "danger",
+          },
+        },
+        {
+          type: "button",
+          text: plain("Ask for details"),
+          action_id: "details",
+        },
+        {
+          type: "button",
+          text: plain("View invoice"),
+          url: "https://dashboard.stripe.com/invoices",
+        },
+        {
+          type: "overflow",
+          action_id: "refund_more",
+          options: [
+            option("Partial refund…", "partial"),
+            option("Escalate to finance", "escalate"),
+            option("Open in Stripe", "stripe", "https://dashboard.stripe.com"),
+          ],
+        },
+      ],
+    },
+  ],
+  selects: [
+    {
+      type: "section",
+      text: mrkdwn(
+        "New issue from <#C0CUSTOMERS>: Invoice PDF shows the wrong tax rate"
+      ),
+    },
+    {
+      type: "actions",
+      block_id: "triage",
+      elements: [
+        {
+          type: "static_select",
+          action_id: "priority",
+          placeholder: plain("Priority"),
+          options: [option("Urgent", "urgent"), option("High", "high")],
+        },
+        { type: "users_select", action_id: "assignee", initial_user: "U0MAYA" },
+        {
+          type: "conversations_select",
+          action_id: "channel",
+          initial_conversation: "C0ENG",
+        },
+        { type: "datepicker", action_id: "due", initial_date: "2026-10-30" },
+        { type: "timepicker", action_id: "at", initial_time: "17:00" },
+      ],
+    },
+    {
+      type: "section",
+      block_id: "labels",
+      text: mrkdwn("Labels"),
+      accessory: {
+        type: "multi_static_select",
+        action_id: "labels",
+        placeholder: plain("Add labels"),
+        options: [option("Billing", "billing"), option("Tax", "tax")],
+        initial_options: [option("Billing", "billing"), option("Tax", "tax")],
+      },
+    },
+  ],
+  choices: [
+    { type: "header", text: plain("Month-end checklist") },
+    {
+      type: "actions",
+      block_id: "checklist",
+      elements: [
+        {
+          type: "checkboxes",
+          action_id: "checklist",
+          options: [
+            option("Reconcile Stripe payouts", "payouts"),
+            option("Approve open refunds", "refunds"),
+            option("Export the revenue report", "export"),
+          ],
+          initial_options: [
+            option("Reconcile Stripe payouts", "payouts"),
+            option("Approve open refunds", "refunds"),
+          ],
+        },
+      ],
+    },
+    {
+      type: "input",
+      block_id: "close",
+      label: plain("Close as"),
+      element: {
+        type: "radio_buttons",
+        action_id: "close_as",
+        options: [option("Final", "final"), option("Draft", "draft")],
+        initial_option: option("Final", "final"),
+      },
+    },
+  ],
+  inputs: [
+    { type: "header", text: plain("Expense request") },
+    {
+      type: "input",
+      label: plain("What was it for?"),
+      element: {
+        type: "plain_text_input",
+        action_id: "what",
+        initial_value: "Customer dinner, Northwind renewal",
+      },
+    },
+    {
+      type: "input",
+      label: plain("Amount"),
+      element: {
+        type: "number_input",
+        is_decimal_allowed: true,
+        action_id: "amount",
+        initial_value: "184.2",
+      },
+    },
+    {
+      type: "input",
+      label: plain("Date"),
+      element: {
+        type: "datepicker",
+        action_id: "date",
+        initial_date: "2026-10-23",
+      },
+    },
+    {
+      type: "input",
+      label: plain("Notes"),
+      optional: true,
+      element: {
+        type: "plain_text_input",
+        action_id: "notes",
+        multiline: true,
+        placeholder: plain("Anything finance should know"),
+      },
+    },
+    {
+      type: "actions",
+      elements: [
+        {
+          type: "button",
+          text: plain("Submit"),
+          style: "primary",
+          action_id: "submit",
+        },
+      ],
+    },
+  ],
+  pending: [
+    { type: "header", text: plain("Deploy approval · billing-api v2.14") },
+    {
+      type: "actions",
+      block_id: "deploy",
+      elements: [
+        {
+          type: "button",
+          text: plain("Approve deploy"),
+          style: "primary",
+          action_id: "preview_pending",
+          value: "deploy",
+        },
+        {
+          type: "button",
+          text: plain("Reject"),
+          style: "danger",
+          action_id: "deny",
+          value: "deploy",
+          confirm: {
+            title: plain("Reject this deploy?"),
+            text: plain(
+              "billing-api v2.14 will stay on staging. Sarah Kim gets a notification."
+            ),
+            confirm: plain("Reject"),
+            deny: plain("Cancel"),
+            style: "danger",
+          },
+        },
+      ],
+    },
+  ],
+  failing: [
+    {
+      type: "header",
+      text: plain("Overage on Acme Corp · 95% of credits used"),
+    },
+    {
+      type: "actions",
+      block_id: "limit",
+      elements: [
+        {
+          type: "button",
+          text: plain("Raise limit"),
+          style: "primary",
+          action_id: "preview_fail",
+          value: "limit",
+        },
+        { type: "button", text: plain("Keep limit"), action_id: "keep" },
+      ],
+    },
+  ],
+  appUnfurl: [
+    {
+      type: "header",
+      text: plain("BIL-221 Invoice PDF shows the wrong tax rate"),
+    },
+    {
+      type: "section",
+      fields: [
+        mrkdwn("*Status*\nTodo"),
+        mrkdwn("*Priority*\nUrgent"),
+        mrkdwn("*Assignee*\nUnassigned"),
+      ],
+    },
+    {
+      type: "actions",
+      elements: [
+        { type: "button", text: plain("Assign to me"), action_id: "assign" },
+        { type: "button", text: plain("Change status"), action_id: "status" },
+      ],
+    },
+  ],
+} as const;

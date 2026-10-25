@@ -46,4 +46,31 @@ describe("streamItems", () => {
       items.map((item) => (item.kind === "day" ? item.label : item.key))
     ).toEqual(["Yesterday", "1", "Today", "2", "new", "3"]);
   });
+
+  test("groups a follow-up from the same person within five minutes", () => {
+    const items = streamItems(
+      [
+        message("1", "2026-10-25T09:00:00Z", "U0MAYA"),
+        message("2", "2026-10-25T09:04:00Z", "U0MAYA"),
+        message("3", "2026-10-25T09:05:00Z", "U0DAN"),
+        message("4", "2026-10-25T09:20:00Z", "U0DAN"),
+        { ...message("5", "2026-10-25T09:21:00Z", "U0DAN"), kind: "system" },
+      ],
+      null,
+      me,
+      new Date("2026-10-25T12:00:00Z"),
+      "UTC"
+    );
+    expect(
+      items.flatMap((item) =>
+        item.kind === "message" ? [[item.key, item.grouped]] : []
+      )
+    ).toEqual([
+      ["1", false],
+      ["2", true],
+      ["3", false],
+      ["4", false],
+      ["5", false],
+    ]);
+  });
 });

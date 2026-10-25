@@ -1,7 +1,6 @@
 import type { Conversation } from "@avazal/schema/chat";
 import type { ConversationId } from "@avazal/schema/chat-ids";
 import { PanelToaster } from "@avazal/ui/components/sonner";
-import { SidebarProvider } from "@avazal/ui/components/ui/sidebar-provider";
 import { type CSSProperties, useState } from "react";
 import type { ChatData } from "@/chat/chat-data";
 import {
@@ -20,8 +19,10 @@ import { CONNECTABLE } from "@/chat/provider-display";
 import { useChatDesktopCommands } from "@/chat/use-chat-desktop-commands";
 import { useChatPreferences } from "@/chat/use-chat-preferences";
 import { useChatTabs } from "@/chat/use-chat-tabs";
+import { useRunChatCommand } from "@/chat/use-run-chat-command";
 import { ChannelDialogsHost } from "@/components/chat/channels/channel-dialogs-host";
 import { ChatAlerts } from "@/components/chat/chat-alerts";
+import { ChatCommandSource } from "@/components/chat/chat-command-source";
 import {
   type ChatDirectory,
   ChatDirectoryContext,
@@ -38,6 +39,7 @@ import { PreferencesDialog } from "@/components/chat/prefs/preferences-dialog";
 import { ProfilePane } from "@/components/chat/profile/profile-pane";
 import type { SidebarUserInfo } from "@/components/shell/account-menu-items";
 import { AppPanel } from "@/components/shell/app-panel";
+import { AppSidebarProvider } from "@/components/shell/app-sidebar-provider";
 
 const NO_PREVIEW_TABS: readonly ConversationId[] = [];
 const WITH_SIDEBAR = { "--sidebar-width": "300px" } as CSSProperties;
@@ -131,11 +133,12 @@ export function ChatScreen({
     preview,
     workspaceId: connection?.workspace.id ?? null,
   });
-  useChatDesktopCommands({
+  const chatCommands = useRunChatCommand({
     activeId: current,
     onClose: openTabs.close,
     tabs: openTabs.tabs,
   });
+  useChatDesktopCommands(chatCommands.run);
   const conversation = shownConversation;
   const connecting = connection === null && !data.connection.loading;
   const { preferences } = useChatPreferences();
@@ -143,7 +146,7 @@ export function ChatScreen({
     <ChatDirectoryContext value={directory}>
       <ChatDisplayContext value={preferences}>
         <MessageActionsProvider actions={actions} initial={messageUi}>
-          <SidebarProvider
+          <AppSidebarProvider
             className="h-svh min-h-0 bg-background text-xs"
             style={WITH_SIDEBAR}
           >
@@ -189,7 +192,12 @@ export function ChatScreen({
                 </div>
               )}
             </AppPanel>
-          </SidebarProvider>
+          </AppSidebarProvider>
+          <ChatCommandSource
+            rows={rows}
+            run={chatCommands.run}
+            show={chatCommands.show}
+          />
           <MessageDialogs />
           <ChannelDialogsHost />
           {panes.details === null || conversation === null ? null : (

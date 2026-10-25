@@ -6,6 +6,7 @@
   "exports": {
     "./capabilities": "./src/domain/capabilities.ts",
     "./changes": "./src/domain/changes.ts",
+    "./member-refs": "./src/domain/member-refs.ts",
     "./chat-accounts": "./src/repositories/chat-accounts.ts",
     "./chat-deletion": "./src/repositories/chat-deletion.ts",
     "./chat-directory": "./src/repositories/chat-directory.ts",

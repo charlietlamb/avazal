@@ -1,5 +1,6 @@
 import type { ThreadDetail } from "@avazal/schema/mail-ai";
 import type { ReactNode } from "react";
+import { useCommandMenuOpen } from "@/command-menu/command-menu-state";
 import type { ListEntry } from "@/mail/list-entries";
 import { useMailActions } from "@/mail/mail-actions";
 import { useMailRoute } from "@/mail/mail-route";
@@ -22,6 +23,7 @@ export function MailCommandsProvider({
   readonly openUnread: boolean;
 }) {
   const overlay = useMailUiSelect((state) => state.overlay);
+  const commandMenuOpen = useCommandMenuOpen();
   const editor = useDraftEditor();
   const { undoSend } = useMailActions();
   const { compose, sendId, threadId } = useMailRoute();
@@ -31,7 +33,7 @@ export function MailCommandsProvider({
     context: {
       composing: compose !== null,
       threadOpen: threadId !== null,
-      menuOpen: isMenuOverlay(overlay),
+      menuOpen: commandMenuOpen || isMenuOverlay(overlay),
       helpOpen: overlay === "help",
       scheduledOpen: sendId !== null && compose === null,
     },

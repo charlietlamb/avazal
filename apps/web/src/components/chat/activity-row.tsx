@@ -1,7 +1,7 @@
 import { cn } from "@avazal/ui/lib/utils";
 import { memo } from "react";
 import { type ActivityRowModel, isThreadReply } from "@/chat/activity-rows";
-import { firstActions } from "@/chat/app-content/app-content";
+import { type AppButton, firstButtons } from "@/chat/app-content/app-content";
 import { appBlocksOf } from "@/chat/app-content/decoders";
 import {
   conversationTitle,
@@ -19,16 +19,23 @@ import { ConversationIcon } from "@/components/chat/conversation-icon";
 
 const MAX_ROW_BUTTONS = 2;
 
-type RowActionSet = NonNullable<ReturnType<typeof firstActions>>;
-
-function RowActions({ actions }: { readonly actions: RowActionSet | null }) {
+function RowActions({
+  actions,
+}: {
+  readonly actions: readonly AppButton[] | null;
+}) {
   if (actions === null) {
     return null;
   }
   return (
     <>
-      {actions.buttons.slice(0, MAX_ROW_BUTTONS).map((button, index) => (
-        <BlockButton button={button} key={`action:${index}`} size="sm" />
+      {actions.slice(0, MAX_ROW_BUTTONS).map((button, index) => (
+        <BlockButton
+          button={button}
+          id={`row:${index}`}
+          key={`action:${index}`}
+          size="sm"
+        />
       ))}
       <span className="flex size-5.5 items-center justify-center text-icon">
         <DotsIcon />
@@ -83,7 +90,7 @@ export const ActivityRow = memo(function ActivityRow({
     row.item.kind === "reaction" && row.item.actorId !== null
       ? memberSpeaker(members, row.item.actorId)
       : speakerOf(row.item.message.author, members);
-  const actions = firstActions(appBlocksOf(row.item.message));
+  const actions = firstButtons(appBlocksOf(row.item.message));
   return (
     <ChatLink
       className="flex h-8.5 shrink-0 items-center gap-2.5 rounded-md px-3 outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4 focus-visible:ring-1 focus-visible:ring-tab-edge"

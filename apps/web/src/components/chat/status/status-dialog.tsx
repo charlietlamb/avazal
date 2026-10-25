@@ -1,4 +1,5 @@
 import type { MemberStatus } from "@avazal/schema/chat";
+import { browserTimeZone } from "@avazal/schema/zoned-time";
 import { Button } from "@avazal/ui/components/button";
 import {
   Dialog,
@@ -28,7 +29,6 @@ import {
   statusExpiresAt,
 } from "@/components/chat/status/status-presets";
 import { useStatusActions } from "@/components/chat/status/use-status-actions";
-import { localTimeZone } from "@/components/chat/status/zoned-time";
 
 export const FIELD =
   "rounded-control bg-alpha-4 ring-1 ring-ring-line ring-inset focus-within:ring-edge";
@@ -54,7 +54,7 @@ function StatusForm({
 }) {
   const { now, workspaceName } = useChatDirectory();
   const actions = useStatusActions();
-  const zone = localTimeZone();
+  const zone = browserTimeZone();
   const form = useAppForm({
     defaultValues: draftOf(status),
     onSubmit: async ({ value }) => {

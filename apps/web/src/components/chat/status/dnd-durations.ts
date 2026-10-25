@@ -1,7 +1,12 @@
-import { atWallTime, wallClock } from "@/components/chat/status/zoned-time";
+import {
+  addDays,
+  localDateTime,
+  weekday,
+  zonedInstant,
+} from "@avazal/schema/zoned-time";
 
 const MINUTE_MS = 60_000;
-const MORNING = { hour: 9 } as const;
+const MORNING = { hour: 9, minute: 0 } as const;
 const MONDAY = 1;
 const WEEK_DAYS = 7;
 
@@ -37,12 +42,12 @@ export const dndUntil = (
   if (minutes !== undefined) {
     return new Date(now.getTime() + minutes * MINUTE_MS);
   }
-  if (duration === "tomorrow") {
-    return atWallTime(now, timeZone, { ...MORNING, addDays: 1 });
-  }
-  const weekday = wallClock(now, timeZone).weekday;
-  const toMonday = (WEEK_DAYS + MONDAY - weekday) % WEEK_DAYS || WEEK_DAYS;
-  return atWallTime(now, timeZone, { ...MORNING, addDays: toMonday });
+  const today = localDateTime(now, timeZone);
+  const days =
+    duration === "tomorrow"
+      ? 1
+      : (WEEK_DAYS + MONDAY - weekday(today)) % WEEK_DAYS || WEEK_DAYS;
+  return zonedInstant({ ...addDays(today, days), ...MORNING }, timeZone);
 };
 
 export const isPaused = (until: Date | null | undefined, now: Date) =>

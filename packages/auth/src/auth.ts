@@ -92,6 +92,7 @@ const makeAuth = Effect.gen(function* () {
   const accountHooks = yield* AccountHooks;
   const organizationBrand = yield* OrganizationBrand;
   const runtime = yield* Effect.runtime<never>();
+  const clock = yield* Effect.clock;
 
   const socialProviders: NonNullable<BetterAuthOptions["socialProviders"]> = {};
   if (config.github) {
@@ -270,6 +271,7 @@ const makeAuth = Effect.gen(function* () {
       electron({ cookiePrefix: "avazal" }),
       desktopLink({
         linkOrigins: chatLinkOrigins(config),
+        now: () => clock.unsafeCurrentTimeMillis(),
         providerIds: [GMAIL_PROVIDER_ID, ...CHAT_PROVIDER_IDS],
       }),
     ],

@@ -1,10 +1,18 @@
-import type { ChatMessage } from "@avazal/schema/chat-message";
+import type { ChatFile, ChatMessage } from "@avazal/schema/chat-message";
+import type { RichText } from "@avazal/schema/chat-rich-text";
+import { cn } from "@avazal/ui/lib/utils";
+import { coversText } from "@/chat/app-content/app-content";
+import { appBlocksOf } from "@/chat/app-content/decoders";
+import { speakerOf } from "@/chat/chat-directory";
 import { isImageFile } from "@/chat/file-kinds";
 import { ChatAttachment } from "@/components/chat/chat-attachment";
+import { useChatDirectory } from "@/components/chat/chat-context";
 import { FileCard } from "@/components/chat/file-card";
 import { ImageAttachment } from "@/components/chat/image-attachment";
+import { EditedMark } from "@/components/chat/message-header";
 import { ReactionPills } from "@/components/chat/reaction-pills";
 import { RichTextView } from "@/components/chat/rich-text";
+import { SnippetFile } from "@/components/chat/snippet-file";
 
 const RESTRICTED: Record<"plan" | "ekm", string> = {
   plan: "Hidden by the workspace's plan.",
@@ -13,8 +21,43 @@ const RESTRICTED: Record<"plan" | "ekm", string> = {
 
 export const hasAppBlocks = (message: ChatMessage) =>
   message.attachments.some(
-    (attachment) => attachment._tag === "ProviderBlocks"
+    (attachment) =>
+      attachment._tag === "ProviderBlocks" &&
+      (attachment.frame ?? null) === null
   );
+
+function MessageFile({ file }: { readonly file: ChatFile }) {
+  if (isImageFile(file)) {
+    return <ImageAttachment file={file} />;
+  }
+  return file.mode === "snippet" ? (
+    <SnippetFile file={file} />
+  ) : (
+    <FileCard file={file} />
+  );
+}
+
+const showsContent = (message: ChatMessage) =>
+  message.content.blocks.length > 0 &&
+  !(hasAppBlocks(message) && coversText(appBlocksOf(message)));
+
+export const editedInHeader = (message: ChatMessage) =>
+  message.editedAt !== null && !showsContent(message);
+
+const withActor = (content: RichText, name: string): RichText => {
+  const [first, ...rest] = content.blocks;
+  return first?._tag === "Section"
+    ? {
+        blocks: [
+          {
+            ...first,
+            inlines: [{ _tag: "Text", text: `${name} ` }, ...first.inlines],
+          },
+          ...rest,
+        ],
+      }
+    : content;
+};
 
 export function MessageBody({
   message,
@@ -23,6 +66,7 @@ export function MessageBody({
   readonly message: ChatMessage;
   readonly quiet?: boolean;
 }) {
+  const { members } = useChatDirectory();
   if (message.restricted !== null) {
     return (
       <p className="text-ink-subtle text-label italic">
@@ -30,28 +74,28 @@ export function MessageBody({
       </p>
     );
   }
-  const showContent =
-    !hasAppBlocks(message) && message.content.blocks.length > 0;
+  const showContent = showsContent(message);
+  const me = message.kind === "me";
+  const actor = speakerOf(message.author, members).name;
   return (
     <>
       {showContent ? (
         <div className="flex items-baseline gap-1.5">
           <RichTextView
-            className={quiet ? "text-ink-secondary" : undefined}
-            content={message.content}
+            className={cn(
+              quiet && "text-ink-secondary",
+              me && "text-ink-secondary italic"
+            )}
+            content={me ? withActor(message.content, actor) : message.content}
           />
           {message.editedAt === null ? null : (
-            <span className="shrink-0 text-ink-subtle text-xs">(edited)</span>
+            <EditedMark at={message.editedAt} />
           )}
         </div>
       ) : null}
-      {message.files.map((file) =>
-        isImageFile(file) ? (
-          <ImageAttachment file={file} key={file.id} />
-        ) : (
-          <FileCard file={file} key={file.id} />
-        )
-      )}
+      {message.files.map((file) => (
+        <MessageFile file={file} key={file.id} />
+      ))}
       {message.attachments.map((attachment, index) => (
         <ChatAttachment
           attachment={attachment}

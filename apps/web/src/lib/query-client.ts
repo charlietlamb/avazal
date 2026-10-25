@@ -7,8 +7,27 @@ import {
   shouldRetryQuery,
 } from "@/errors/error-policy";
 import { toastAppError } from "@/errors/show-error-toast";
+import { isOffline, makeReconnectWatch } from "@/lib/reconnect-watch";
+
+const HEALTH_PATH = "/v1/health";
 
 const ledger = makeQueryToastLedger();
+
+const reconnect = makeReconnectWatch({
+  probe: () =>
+    fetch(HEALTH_PATH, { cache: "no-store" }).then((response) => response.ok),
+  onReconnect: () => {
+    queryClient
+      .refetchQueries({
+        type: "active",
+        predicate: (query) => query.state.status === "error",
+      })
+      .catch(() => undefined);
+  },
+  schedule: (run, ms) => {
+    setTimeout(run, ms);
+  },
+});
 
 export const queryClient: QueryClient = new QueryClient({
   defaultOptions: {
@@ -20,6 +39,9 @@ export const queryClient: QueryClient = new QueryClient({
   queryCache: new QueryCache({
     onError: (error, query) => {
       const appError = toAppError(error);
+      if (isOffline(appError._tag)) {
+        reconnect.start();
+      }
       if (
         handledInline(query.meta, appError) ||
         !ledger.failed(query.queryHash, appError)

@@ -1,19 +1,32 @@
-import { emojiGlyph } from "@/chat/emoji";
+import { cn } from "@avazal/ui/lib/utils";
+import { emojiGlyph, withSkinTone } from "@/chat/emoji";
 import { useChatDirectory } from "@/components/chat/chat-context";
 
-export function EmojiGlyph({ name }: { readonly name: string }) {
+export function EmojiGlyph({
+  jumbo = false,
+  name,
+  skinTone,
+}: {
+  readonly jumbo?: boolean;
+  readonly name: string;
+  readonly skinTone?: number;
+}) {
   const { emoji } = useChatDirectory();
-  const glyph = emojiGlyph(name, emoji);
+  const glyph = withSkinTone(emojiGlyph(name, emoji), skinTone);
   if (glyph.url !== null) {
     return (
       <img
         alt={`:${name}:`}
-        className="inline-block size-4 align-text-bottom"
-        height={16}
+        className={cn(
+          "inline-block align-text-bottom",
+          jumbo ? "size-8" : "size-4"
+        )}
+        height={jumbo ? 32 : 16}
         src={glyph.url}
-        width={16}
+        title={`:${name}:`}
+        width={jumbo ? 32 : 16}
       />
     );
   }
-  return <span>{glyph.text}</span>;
+  return <span title={`:${name}:`}>{glyph.text}</span>;
 }

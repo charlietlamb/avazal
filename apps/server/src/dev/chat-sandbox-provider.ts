@@ -11,6 +11,7 @@ import { Transient } from "@avazal/google-sync/errors";
 import { ExternalId } from "@avazal/schema/chat-ids";
 import type { ChatFile } from "@avazal/schema/chat-message";
 import type { RichText } from "@avazal/schema/chat-rich-text";
+import { serverClock } from "@avazal/schema/format-date";
 import { resolveAppAction } from "@avazal/slack/app-actions";
 import { SLACK_PROVIDER_ID } from "@avazal/slack/wire";
 import { Clock, Effect, Option, Ref } from "effect";
@@ -276,10 +277,7 @@ export const makeChatSandboxProvider = Effect.gen(function* () {
     }),
     act: (request) =>
       Effect.gen(function* () {
-        const stamp = (yield* now).toLocaleTimeString("en-GB", {
-          hour: "2-digit",
-          minute: "2-digit",
-        });
+        const stamp = serverClock(yield* now);
         const resolved = resolveAppAction(request.payload, {
           actionId: request.actionId,
           actorMemberId: request.actorMemberId,

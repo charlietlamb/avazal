@@ -3,11 +3,12 @@ import {
   DESKTOP_SCHEME,
   desktopOpenUrl,
 } from "@avazal/schema/desktop-bridge";
-import { Wordmark } from "@avazal/ui/components/wordmark";
 import { buttonVariants } from "@avazal/ui/lib/button-variants";
+import { cn } from "@avazal/ui/lib/utils";
 import { electronProxyClient } from "@better-auth/electron/proxy";
 import { createAuthClient } from "better-auth/react";
-import { type ReactNode, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import { AuthFrame } from "@/components/auth/auth-frame";
 import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
 import { toAppError } from "@/errors/app-error";
 import { toastAppError } from "@/errors/show-error-toast";
@@ -19,29 +20,6 @@ export interface DesktopHandoff {
   readonly code_challenge_method: string;
   readonly flow?: "signIn" | "addAccount";
   readonly state: string;
-}
-
-function HandoffFrame({
-  title,
-  body,
-  children,
-}: {
-  readonly title: string;
-  readonly body: string;
-  readonly children?: ReactNode;
-}) {
-  return (
-    <main className="flex min-h-svh flex-col items-center justify-center gap-6 bg-background px-6 text-center text-foreground">
-      <Wordmark />
-      <div className="flex max-w-100 flex-col gap-2">
-        <h1 className="font-display font-medium text-display-sm tracking-display-sm">
-          {title}
-        </h1>
-        <p className="text-base text-muted-foreground">{body}</p>
-      </div>
-      {children}
-    </main>
-  );
 }
 
 const authClient = createAuthClient({
@@ -92,21 +70,24 @@ export function DesktopSignIn({
 
   if (opening) {
     return (
-      <HandoffFrame
+      <AuthFrame
         body="You can close this tab once Avazal opens."
         title="Opening Avazal"
       />
     );
   }
   return (
-    <HandoffFrame
+    <AuthFrame
       body="Sign in to continue in the Avazal app for Mac."
       title="Sign in to Avazal"
     >
       <div className="flex flex-col items-center gap-2.5">
         {user ? (
           <button
-            className={buttonVariants({ variant: "brand", size: "lg" })}
+            className={cn(
+              buttonVariants({ variant: "brand", size: "lg" }),
+              "justify-center"
+            )}
             onClick={reportErrors(continueAs)}
             type="button"
           >
@@ -114,14 +95,14 @@ export function DesktopSignIn({
           </button>
         ) : null}
         <GoogleSignInButton
-          className={buttonVariants({
-            variant: user ? "outline" : "brand",
-            size: "lg",
-          })}
+          className={cn(
+            buttonVariants({ variant: user ? "outline" : "brand", size: "lg" }),
+            "justify-center"
+          )}
           onClick={reportErrors(signInWithGoogle)}
         />
       </div>
-    </HandoffFrame>
+    </AuthFrame>
   );
 }
 
@@ -144,7 +125,7 @@ export function DesktopReturn({
     }
   }, [error, next, target]);
   return (
-    <HandoffFrame
+    <AuthFrame
       body={
         error
           ? "Something went wrong. Return to Avazal and try again."
@@ -158,6 +139,6 @@ export function DesktopReturn({
       >
         Open Avazal
       </a>
-    </HandoffFrame>
+    </AuthFrame>
   );
 }

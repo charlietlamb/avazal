@@ -14,6 +14,9 @@ const CONVERSATION_URL = /conversation=chcv_/;
 const THREAD_URL = /thread=/;
 const STAMP = Date.now();
 const LATER_ROW = /^Later/;
+const REPLIES_URL = /\/replies(\?|$)/;
+const REPLIES_DELAY_MS = 3000;
+const REPLY_COUNT = /\d+ replies/;
 
 test.use({ storageState: CHAT_STATE });
 
@@ -68,6 +71,58 @@ test("a thread opens beside the channel and takes a reply", async ({
   await expect(message(page, "Northwind signed page is live")).toBeVisible();
 });
 
+test("a reply sent while the thread is still loading lands in that thread", async ({
+  page,
+}) => {
+  await openChat(page);
+  await sidebarLink(page, "design").click();
+  await page.route(REPLIES_URL, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, REPLIES_DELAY_MS));
+    await route.continue();
+  });
+  await message(page, "Northwind signed page is live")
+    .getByRole("link", { name: REPLY_COUNT })
+    .click();
+  const reply = `Early reply ${STAMP}`;
+  const box = composer(page, "Reply…");
+  await box.click();
+  await page.keyboard.insertText(reply);
+  const posted = page.waitForRequest(
+    (request) =>
+      request.method() === "POST" && request.url().endsWith("/messages")
+  );
+  await box.press("Enter");
+  const body: { threadRootId?: string } = (await posted).postDataJSON();
+  expect(body.threadRootId ?? "").not.toContain("placeholder");
+  const pane = threadPane(page);
+  await expect(message(pane, reply)).toBeVisible();
+  await page.unroute(REPLIES_URL);
+  await page.reload();
+  await expect(message(threadPane(page), reply)).toBeVisible();
+});
+
+test("a message sent offline waits and sends once the connection is back", async ({
+  page,
+}) => {
+  await openChat(page);
+  await sidebarLink(page, "general").click();
+  const text = `Offline note ${STAMP}`;
+  const box = composer(page, "Message #general");
+  await page.context().setOffline(true);
+  await box.click();
+  await page.keyboard.insertText(text);
+  await box.press("Enter");
+  const row = message(page, text);
+  await expect(row).toContainText("Waiting for a connection to send");
+  await page.context().setOffline(false);
+  await expect(row).not.toContainText("Waiting for a connection to send");
+  await expect(row.getByRole("alert")).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("article").filter({ hasText: text })).toHaveCount(
+    1
+  );
+});
+
 test("a sent message can be edited and deleted", async ({ page }) => {
   await openChat(page);
   await sidebarLink(page, "general").click();
@@ -86,7 +141,7 @@ test("a sent message can be edited and deleted", async ({ page }) => {
   await expect(editor).toBeFocused();
   await editor.press("ControlOrMeta+a");
   await editor.pressSequentially(`Web e2e edited ${STAMP}`);
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   const edited = message(page, `Web e2e edited ${STAMP}`);
   await expect(edited).toContainText("(edited)");
   await expect(message(page, text)).toBeHidden();

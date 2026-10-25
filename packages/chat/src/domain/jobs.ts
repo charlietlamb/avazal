@@ -3,6 +3,7 @@ import {
   ChatProviderId,
   ChatWorkspaceId,
   ConversationId,
+  ExternalId,
 } from "@avazal/schema/chat-ids";
 import { Schema } from "effect";
 
@@ -22,11 +23,20 @@ export const ChatJob = Schema.Union(
     workspaceId: ChatWorkspaceId,
     conversationId: ConversationId,
   }),
+  Schema.TaggedStruct("ChatFetchReplies", {
+    workspaceId: ChatWorkspaceId,
+    conversationId: ExternalId,
+    rootId: ExternalId,
+  }),
   Schema.TaggedStruct("ChatRefreshReads", {
     accountId: ChatAccountId,
     conversationIds: Schema.Array(ConversationId),
   }),
   Schema.TaggedStruct("ChatPollPresence", { workspaceId: ChatWorkspaceId }),
+  Schema.TaggedStruct("ChatResolveMembers", {
+    workspaceId: ChatWorkspaceId,
+    memberIds: Schema.Array(ExternalId),
+  }),
   Schema.TaggedStruct("ChatDelete", {
     target: Schema.Union(
       Schema.TaggedStruct("Workspace", { workspaceId: ChatWorkspaceId }),
@@ -50,10 +60,13 @@ export const chatGroupOf = (job: ChatJob) => {
     case "ChatSweep":
       return CHAT_SCHEDULE_GROUP;
     case "ChatBackfill":
+    case "ChatFetchReplies":
     case "ChatReconcile":
       return `chat:${job.workspaceId}:history`;
     case "ChatPollPresence":
       return `chat:${job.workspaceId}:presence`;
+    case "ChatResolveMembers":
+      return `chat:${job.workspaceId}:members`;
     default:
       return `chat:${job.workspaceId}`;
   }

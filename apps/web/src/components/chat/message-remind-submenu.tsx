@@ -6,6 +6,7 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
 } from "@avazal/ui/components/dropdown-menu";
+import { formatIn } from "@avazal/ui/lib/format-date";
 import { cn } from "@avazal/ui/lib/utils";
 import { chatClock } from "@/chat/chat-time";
 import { laterKeyOf } from "@/chat/later-cache";
@@ -33,7 +34,7 @@ const presetNote = (preset: ReminderPreset, at: Date, timeZone: string) => {
     case "tomorrow":
       return chatClock(at, timeZone);
     case "nextWeek":
-      return `${new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone }).format(at)} ${chatClock(at, timeZone)}`;
+      return formatIn(at, "EEE HH:mm", timeZone);
     default:
       return "";
   }

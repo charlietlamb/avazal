@@ -126,7 +126,82 @@ describe("mrkdwnToRichText", () => {
     ],
     ["> raw quote", { blocks: [{ _tag: "Quote", inlines: [t("raw quote")] }] }],
     ["line one\nline two", line(t("line one\nline two"))],
-    ["- item\n- item", line(t("- item\n- item"))],
+    [
+      "- item\n- item",
+      {
+        blocks: [
+          {
+            _tag: "List",
+            style: "bullet",
+            indent: 0,
+            items: [[t("item")], [t("item")]],
+          },
+        ],
+      },
+    ],
+    [
+      "Plan for Monday:\n1. Hide *proration*\n2. Backfill\n    ◦ Northwind first\n◦ then Scale\n3. Email admins\nThanks",
+      {
+        blocks: [
+          { _tag: "Section", inlines: [t("Plan for Monday:")] },
+          {
+            _tag: "List",
+            style: "ordered",
+            indent: 0,
+            items: [
+              [
+                t("Hide "),
+                { _tag: "Text", text: "proration", style: { bold: true } },
+              ],
+              [t("Backfill")],
+            ],
+          },
+          {
+            _tag: "List",
+            style: "bullet",
+            indent: 1,
+            items: [[t("Northwind first")], [t("then Scale")]],
+          },
+          {
+            _tag: "List",
+            style: "ordered",
+            indent: 0,
+            offset: 2,
+            items: [[t("Email admins")]],
+          },
+          { _tag: "Section", inlines: [t("Thanks")] },
+        ],
+      },
+    ],
+    [
+      "• one\n• two",
+      {
+        blocks: [
+          {
+            _tag: "List",
+            style: "bullet",
+            indent: 0,
+            items: [[t("one")], [t("two")]],
+          },
+        ],
+      },
+    ],
+    ["-not a list\n1.5 times", line(t("-not a list\n1.5 times"))],
+    [
+      "Starts <!date^1792922400^{date_short_pretty} at {time}|Mon 26 Oct at 10:00>",
+      line(t("Starts "), {
+        _tag: "Date",
+        at: new Date(1_792_922_400_000),
+        format: "{date_short_pretty} at {time}",
+        fallback: "Mon 26 Oct at 10:00",
+      }),
+    ],
+    [
+      "```ts\nconst a = 1\n```",
+      {
+        blocks: [{ _tag: "Code", inlines: [t("ts\nconst a = 1")] }],
+      },
+    ],
     [":wave:", line({ _tag: "Emoji", name: "wave" })],
     [
       ":wave::skin-tone-2: hi",

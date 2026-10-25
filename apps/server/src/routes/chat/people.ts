@@ -2,11 +2,13 @@ import { ChatDirectory } from "@avazal/chat/chat-directory";
 import { ChatLookups } from "@avazal/chat/chat-lookups";
 import { ChatReads } from "@avazal/chat/chat-reads";
 import { ChatMe } from "@avazal/chat-sync/chat-me";
+import { MemberResolve } from "@avazal/chat-sync/member-resolve";
 import type { MemberStatus } from "@avazal/schema/chat";
 import type {
   DndRequest,
   PresenceRequest,
   ProfileRequest,
+  ResolveMembersRequest,
 } from "@avazal/schema/chat-api";
 import type { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat-ids";
 import { CurrentSession } from "@avazal/schema/mail";
@@ -58,6 +60,25 @@ export const chatMembers = ({ path, urlParams }: MembersRequest) =>
     );
   }).pipe(
     Effect.withSpan("ChatPeopleApi.members"),
+    Effect.annotateLogs({ workspaceId: path.workspaceId })
+  );
+
+export const chatResolveMembers = ({
+  path,
+  payload,
+}: WorkspacePath & { readonly payload: ResolveMembersRequest }) =>
+  Effect.gen(function* () {
+    const lookups = yield* ChatLookups;
+    yield* found(
+      lookups.workspaceViewer(yield* CurrentSession, path.workspaceId)
+    );
+    const queued = yield* (yield* MemberResolve).request(
+      path.workspaceId,
+      payload.memberIds
+    );
+    return { queued };
+  }).pipe(
+    Effect.withSpan("ChatPeopleApi.resolveMembers"),
     Effect.annotateLogs({ workspaceId: path.workspaceId })
   );
 

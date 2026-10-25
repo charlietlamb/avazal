@@ -2,6 +2,7 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 import {
   CHAT_STATE,
   chatSidebar,
+  composer,
   conversationHref,
   message,
   openChat,
@@ -18,6 +19,8 @@ import {
 } from "../layout-shift";
 
 const OPENS_TAB = { opensTab: true } as const;
+const PRIYA_DM = /^P Priya Raman/;
+const CLOCK_TIME = /\d{2}:\d{2}$/;
 const VIEWS: readonly string[] = [
   "/chat",
   "/chat?tab=dms",
@@ -89,6 +92,38 @@ for (const path of VIEWS) {
     await expectFirstLoadStill(page, path);
   });
 }
+
+test("sending in a DM moves nothing and shows its time unclipped", async ({
+  page,
+}) => {
+  await openChat(page);
+  await chatSidebar(page).getByRole("link", { name: PRIYA_DM }).click();
+  const box = composer(page, "Message Priya Raman");
+  const text = `Sidebar time ${Date.now()}`;
+  await box.click();
+  await page.keyboard.insertText(text);
+  await settle(page);
+  await takeShifts(page);
+  await box.press("Enter");
+  await expect(message(page, text)).toBeVisible();
+  await expect(
+    chatSidebar(page).getByRole("link", { name: PRIYA_DM })
+  ).toHaveAccessibleName(CLOCK_TIME);
+  await settle(page);
+  const shifts = await takeShifts(page);
+  expect(
+    layoutScore(shifts),
+    `sending a DM shifted layout:\n${shiftReport(shifts)}`
+  ).toBe(0);
+  const clipped = await chatSidebar(page)
+    .locator("a .tabular-nums")
+    .evaluateAll((labels) =>
+      labels
+        .filter((label) => label.scrollWidth > label.clientWidth)
+        .map((label) => label.textContent)
+    );
+  expect(clipped, "sidebar labels cut off").toEqual([]);
+});
 
 test("first load of a channel does not shift", async ({ page }) => {
   test.fixme(true, CONVERSATION_TAB);

@@ -13,9 +13,9 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { ContactAvatar } from "@/components/mail/contact-avatar";
 import { MailLink } from "@/components/mail/mail-link";
+import { SCRIM_BACKDROP } from "@/components/shell/scrim-backdrop";
 import { contactFacts, contactRole } from "@/contacts/contact-facts";
 import { contactDetailQuery, useUpdateContact } from "@/contacts/contacts-api";
-import { SCRIM_BACKDROP } from "@/mail/command-menu-styles";
 import { listTime } from "@/mail/mail-time";
 
 const PLACEHOLDER: ContactDetail = {

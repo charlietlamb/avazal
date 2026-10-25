@@ -117,6 +117,7 @@ const READINGS: Readonly<Record<string, Reading>> = {
   channel_convert_to_private: fixed({ _tag: "converted", to: "private" }),
   channel_convert_to_public: fixed({ _tag: "converted", to: "public" }),
   channel_posting_permissions: fixed({ _tag: "posting" }),
+  tombstone: fixed({ _tag: "tombstone" }),
   pinned_item: fixed({ _tag: "pinned", messageId: null }),
   huddle_thread: huddle,
 };

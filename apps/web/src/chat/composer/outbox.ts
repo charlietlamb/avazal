@@ -9,6 +9,7 @@ import type { RichText } from "@avazal/schema/chat-rich-text";
 
 type OutboxStatus =
   | { readonly _tag: "Sending" }
+  | { readonly _tag: "Waiting" }
   | { readonly _tag: "Failed"; readonly reason: string };
 
 export interface OutgoingMessage {

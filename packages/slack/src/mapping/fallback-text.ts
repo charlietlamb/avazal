@@ -30,6 +30,8 @@ const inlineText = (inline: Inline): string => {
       return `:${inline.name}:`;
     case "Date":
       return escapeMrkdwn(inline.fallback);
+    case "Color":
+      return escapeMrkdwn(inline.value);
     default:
       return inline satisfies never;
   }
@@ -46,7 +48,7 @@ const blockText = (block: RichTextBlock): string => {
       return block.items
         .map(
           (item, index) =>
-            `${"    ".repeat(block.indent)}${block.style === "ordered" ? `${index + 1}.` : "•"} ${inlinesText(item)}`
+            `${"    ".repeat(block.indent)}${block.style === "ordered" ? `${index + 1 + (block.offset ?? 0)}.` : "•"} ${inlinesText(item)}`
         )
         .join("\n");
     case "Quote":

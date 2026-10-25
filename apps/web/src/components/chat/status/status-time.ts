@@ -1,35 +1,18 @@
+import { dayOffset, formatIn } from "@avazal/ui/lib/format-date";
+import { tzOffset } from "@date-fns/tz";
 import { chatClock } from "@/chat/chat-time";
-import {
-  daysBetween,
-  zoneOffsetMinutes,
-} from "@/components/chat/status/zoned-time";
 
 const HOUR_MINUTES = 60;
 
-const dateLabel = new Map<string, Intl.DateTimeFormat>();
-
-const shortDate = (at: Date, timeZone: string) => {
-  const cached =
-    dateLabel.get(timeZone) ??
-    new Intl.DateTimeFormat("en-GB", {
-      timeZone,
-      weekday: "short",
-      day: "numeric",
-      month: "short",
-    });
-  dateLabel.set(timeZone, cached);
-  return cached.format(at);
-};
-
 export const untilLabel = (until: Date, now: Date, timeZone: string) => {
-  const days = daysBetween(now, until, timeZone);
+  const days = dayOffset(until, now, timeZone);
   if (days <= 0) {
     return `until ${chatClock(until, timeZone)}`;
   }
   if (days === 1) {
     return "until tomorrow";
   }
-  return `until ${shortDate(until, timeZone)}`;
+  return `until ${formatIn(until, "EEE d MMM", timeZone)}`;
 };
 
 const hoursText = (minutes: number) => {
@@ -39,8 +22,7 @@ const hoursText = (minutes: number) => {
 };
 
 export const offsetLabel = (now: Date, theirZone: string, myZone: string) => {
-  const difference =
-    zoneOffsetMinutes(now, theirZone) - zoneOffsetMinutes(now, myZone);
+  const difference = tzOffset(theirZone, now) - tzOffset(myZone, now);
   if (difference === 0) {
     return "Same time as you";
   }

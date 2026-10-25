@@ -9,9 +9,42 @@ export type StreamItem =
   | { readonly kind: "new"; readonly key: string }
   | {
       readonly kind: "message";
+      readonly grouped: boolean;
       readonly key: string;
       readonly message: ChatMessage;
     };
+
+const GROUP_WINDOW_MS = 5 * 60_000;
+const GROUPABLE: ReadonlySet<ChatMessage["kind"]> = new Set([
+  "message",
+  "me",
+  "app",
+]);
+
+const speakerKey = (message: ChatMessage) => {
+  switch (message.author._tag) {
+    case "Member":
+      return `member:${message.author.memberId}`;
+    case "App":
+      return `app:${message.author.appId}:${message.author.name}`;
+    default:
+      return null;
+  }
+};
+
+const followsUp = (previous: ChatMessage | null, message: ChatMessage) =>
+  previous !== null &&
+  previous.deletedAt === null &&
+  message.deletedAt === null &&
+  GROUPABLE.has(previous.kind) &&
+  GROUPABLE.has(message.kind) &&
+  message.thread?.broadcast !== true &&
+  !message.attachments.some(
+    (attachment) => attachment._tag === "ProviderBlocks"
+  ) &&
+  speakerKey(message) !== null &&
+  speakerKey(message) === speakerKey(previous) &&
+  message.sentAt.getTime() - previous.sentAt.getTime() <= GROUP_WINDOW_MS;
 
 const authorId = (message: ChatMessage) =>
   message.author._tag === "Member" ? message.author.memberId : null;
@@ -38,6 +71,7 @@ export const streamItems = (
 ): readonly StreamItem[] => {
   const unreadId = firstUnread(messages, cursor, me);
   let day: string | null = null;
+  let previous: ChatMessage | null = null;
   return messages.flatMap((message): readonly StreamItem[] => {
     const key = chatDayKey(message.sentAt, timeZone);
     const divider: readonly StreamItem[] =
@@ -53,10 +87,13 @@ export const streamItems = (
     day = key;
     const line: readonly StreamItem[] =
       message.id === unreadId ? [{ kind: "new", key: "new" }] : [];
+    const grouped =
+      divider.length === 0 && line.length === 0 && followsUp(previous, message);
+    previous = message;
     return [
       ...divider,
       ...line,
-      { kind: "message", key: rowKey(message.id), message },
+      { kind: "message", grouped, key: rowKey(message.id), message },
     ];
   });
 };

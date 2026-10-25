@@ -1,8 +1,5 @@
 import type { InboxPage } from "@avazal/schema/mail";
-import {
-  SidebarProvider,
-  useSidebar,
-} from "@avazal/ui/components/ui/sidebar-provider";
+import { useSidebar } from "@avazal/ui/components/ui/sidebar-provider";
 import { cn } from "@avazal/ui/lib/utils";
 import { type ReactNode, useState } from "react";
 import { MailHomeContext } from "@/components/mail/mail-link";
@@ -13,6 +10,7 @@ import { SettingsContent } from "@/components/settings/settings-content";
 import { SettingsNav } from "@/components/settings/settings-nav";
 import { SettingsTopBar } from "@/components/settings/settings-top-bar";
 import type { SidebarUserInfo } from "@/components/shell/account-menu-items";
+import { AppSidebarProvider } from "@/components/shell/app-sidebar-provider";
 import {
   APP_SIDEBAR_STYLE,
   PANEL_ALONE,
@@ -47,7 +45,7 @@ export function SettingsFrame({
   return (
     <MailHomeContext value="/">
       <MailUiProvider>
-        <SidebarProvider
+        <AppSidebarProvider
           className="h-svh min-h-0 bg-background text-xs"
           style={APP_SIDEBAR_STYLE}
         >
@@ -61,7 +59,7 @@ export function SettingsFrame({
               </SettingsPanel>
             </div>
           </SettingsCommands>
-        </SidebarProvider>
+        </AppSidebarProvider>
       </MailUiProvider>
     </MailHomeContext>
   );

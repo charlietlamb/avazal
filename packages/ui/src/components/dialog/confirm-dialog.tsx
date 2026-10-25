@@ -1,3 +1,4 @@
+import { Button } from "@avazal/ui/components/button";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -13,6 +14,7 @@ import { closeOnDismiss } from "@avazal/ui/lib/dismiss";
 import { useState } from "react";
 
 export interface ConfirmDialogProps {
+  cancelLabel?: string;
   confirmLabel?: string;
   description: string;
   destructive?: boolean;
@@ -27,6 +29,7 @@ export function ConfirmDialog({
   onClose,
   title,
   description,
+  cancelLabel,
   confirmLabel = "Confirm",
   destructive,
   onConfirm,
@@ -55,8 +58,21 @@ export function ConfirmDialog({
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter className="sm:justify-stretch">
+          {cancelLabel === undefined ? null : (
+            <Button
+              className="flex-1"
+              disabled={pending}
+              onClick={onClose}
+              type="button"
+              variant="outline"
+            >
+              {cancelLabel}
+            </Button>
+          )}
           <AlertDialogAction
-            className="w-full gap-1.5"
+            className={
+              cancelLabel === undefined ? "w-full gap-1.5" : "flex-1 gap-1.5"
+            }
             disabled={pending}
             onClick={(event) => {
               event.preventDefault();

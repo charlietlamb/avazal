@@ -29,7 +29,7 @@ import type {
   ProviderLink,
 } from "@avazal/schema/chat-surfaces";
 import type { Session } from "@avazal/schema/mail";
-import { Context, Effect, Layer, Schema } from "effect";
+import { Context, Effect, Layer, Option, Schema } from "effect";
 import {
   type ConversationWriter,
   WriteContext,
@@ -218,9 +218,19 @@ export const ChatSurfacesLive = Layer.effect(
     const pins: ChatSurfacesShape["pins"] = (session, conversationId) =>
       Effect.gen(function* () {
         const writer = yield* gated(session, conversationId, "pins");
-        const page = yield* writer.run((chat) =>
-          chat.pins(writer.conversationExternalId)
+        const fetched = yield* writer.run((chat) =>
+          chat.pins(writer.conversationExternalId).pipe(
+            Effect.map(Option.some),
+            Effect.catchTags({
+              RateLimited: () => Effect.succeedNone,
+              Transient: () => Effect.succeedNone,
+            })
+          )
         );
+        if (Option.isNone(fetched)) {
+          return yield* reads.pinned(writer.viewer, conversationId);
+        }
+        const page = fetched.value;
         const before = yield* reads.pinned(writer.viewer, conversationId);
         yield* apply(writer, [
           ...newlyPinned(before, page.changes),

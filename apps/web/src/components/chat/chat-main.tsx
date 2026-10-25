@@ -1,5 +1,6 @@
 import type { Conversation } from "@avazal/schema/chat";
 import type { SidebarRow } from "@avazal/schema/chat-api";
+import { ExternalId } from "@avazal/schema/chat-ids";
 import type { ReactNode } from "react";
 import type { ChatData } from "@/chat/chat-data";
 import type { ChatView, ShownActivityTab } from "@/chat/chat-view";
@@ -60,7 +61,9 @@ function ConversationView({
           ? null
           : {
               loading: data.thread.data === null,
-              page: data.thread.data ?? placeholderThread(conversation, now),
+              page:
+                data.thread.data ??
+                placeholderThread(conversation, now, ExternalId.make(threadId)),
             }
       }
     />

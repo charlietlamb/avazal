@@ -27,19 +27,35 @@ describe("resolveTabKey", () => {
     ).toEqual({ kind: "reopen" });
   });
 
-  test("command 1 to 8 select by position and 9 selects the last tab", () => {
-    expect(resolveTabKey(press("1", { metaKey: true }))).toEqual({
+  test("control 1 to 8 select by position and 9 selects the last tab", () => {
+    expect(resolveTabKey(press("1", { ctrlKey: true }))).toEqual({
       kind: "select",
       index: 0,
     });
-    expect(resolveTabKey(press("8", { metaKey: true }))).toEqual({
+    expect(resolveTabKey(press("8", { ctrlKey: true }))).toEqual({
       kind: "select",
       index: 7,
     });
-    expect(resolveTabKey(press("9", { metaKey: true }))).toEqual({
+    expect(resolveTabKey(press("9", { ctrlKey: true }))).toEqual({
       kind: "select",
       index: "last",
     });
+  });
+
+  test("command 1 to 3 switch between the rail spaces in order", () => {
+    expect(resolveTabKey(press("1", { metaKey: true }))).toEqual({
+      kind: "space",
+      to: "/chat",
+    });
+    expect(resolveTabKey(press("2", { metaKey: true }))).toEqual({
+      kind: "space",
+      to: "/calendar",
+    });
+    expect(resolveTabKey(press("3", { metaKey: true }))).toEqual({
+      kind: "space",
+      to: "/",
+    });
+    expect(resolveTabKey(press("4", { metaKey: true }))).toBeNull();
   });
 
   test("control tab and command shift brackets step through tabs", () => {
@@ -73,6 +89,9 @@ describe("resolveTabKey", () => {
     expect(resolveTabKey(press("t"))).toBeNull();
     expect(resolveTabKey(press("0", { metaKey: true }))).toBeNull();
     expect(resolveTabKey(press("w", { ctrlKey: true }))).toBeNull();
+    expect(
+      resolveTabKey(press("1", { ctrlKey: true, shiftKey: true }))
+    ).toBeNull();
     expect(resolveTabKey(press("k", { metaKey: true }))).toBeNull();
   });
 });

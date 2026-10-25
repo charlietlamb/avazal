@@ -8,12 +8,13 @@ import {
 import { CommandDialog } from "@avazal/ui/components/ui/command-dialog";
 import { Kbd } from "@avazal/ui/components/ui/kbd";
 import { cn } from "@avazal/ui/lib/utils";
-import { EnvelopeSimpleIcon } from "@phosphor-icons/react";
-import { ACTION_ICONS } from "@/components/mail/command-menu-icons";
-import { CommandMenuRow } from "@/components/mail/command-menu-row";
-import { menuScore } from "@/mail/command-menu-items";
-import { SCRIM_BACKDROP } from "@/mail/command-menu-styles";
-import { useCommandMenu } from "@/mail/use-command-menu";
+import type {
+  CommandMenuGroup,
+  CommandMenuItem,
+} from "@/command-menu/command-menu-types";
+import { menuScore } from "@/command-menu/menu-score";
+import { CommandMenuRow } from "@/components/shell/command-menu-row";
+import { SCRIM_BACKDROP } from "@/components/shell/scrim-backdrop";
 
 const GROUP =
   "p-0 **:[[cmdk-group-heading]]:h-auto **:[[cmdk-group-heading]]:px-2.5 **:[[cmdk-group-heading]]:pb-1.5 **:[[cmdk-group-heading]]:text-ink-faint **:[[cmdk-group-heading]]:text-xs **:[[cmdk-group-heading]]:leading-4";
@@ -24,19 +25,33 @@ const INPUT_ROW =
 const filter = (_value: string, search: string, keywords?: string[]) =>
   menuScore(keywords?.join(" ") ?? "", search);
 
-export function CommandMenu(props: Parameters<typeof useCommandMenu>[0]) {
-  const { open, close, actions, threads, runAction, openThread } =
-    useCommandMenu(props);
+export function CommandMenu({
+  groups,
+  onClose,
+  onQueryChange,
+  open,
+  placeholder,
+}: {
+  readonly groups: readonly CommandMenuGroup[];
+  readonly onClose: () => void;
+  readonly onQueryChange: (query: string) => void;
+  readonly open: boolean;
+  readonly placeholder: string;
+}) {
+  const run = (item: CommandMenuItem) => {
+    onClose();
+    item.onSelect();
+  };
   return (
     <CommandDialog
       className={cn(
         "top-35 w-150 animate-none! gap-0 rounded-panel border-0 bg-raised shadow-menu sm:max-w-150 [[data-slot=dialog-overlay]:has(~&)]:animate-none!",
         SCRIM_BACKDROP
       )}
-      description="Run an action or jump to a thread"
+      description="Run a command or jump to a place"
       onOpenChange={(next) => {
         if (!next) {
-          close();
+          onClose();
         }
       }}
       open={open}
@@ -49,9 +64,10 @@ export function CommandMenu(props: Parameters<typeof useCommandMenu>[0]) {
       >
         <div className="relative">
           <CommandInput
-            aria-label="Search commands and threads"
+            aria-label="Search commands"
             className="pr-10 text-ink text-title leading-5 placeholder:text-ink-faint"
-            placeholder="Type a command or search threads"
+            onValueChange={onQueryChange}
+            placeholder={placeholder}
           />
           <Kbd className="absolute top-4.25 right-4" variant="muted">
             esc
@@ -61,36 +77,27 @@ export function CommandMenu(props: Parameters<typeof useCommandMenu>[0]) {
           <CommandEmpty className="px-2.5 py-6 text-ink-faint text-label">
             Nothing matches
           </CommandEmpty>
-          <CommandGroup
-            className={cn(GROUP, "**:[[cmdk-group-heading]]:pt-2")}
-            heading="Actions"
-          >
-            {actions.map((item) => (
-              <CommandMenuRow
-                icon={ACTION_ICONS[item.icon]}
-                key={item.key}
-                label={item.label}
-                onSelect={() => runAction(item)}
-                trailing={item.hint}
-                value={`action:${item.key}`}
-              />
-            ))}
-          </CommandGroup>
-          <CommandGroup
-            className={cn(GROUP, "**:[[cmdk-group-heading]]:pt-3")}
-            heading="Threads"
-          >
-            {threads.map((item) => (
-              <CommandMenuRow
-                icon={EnvelopeSimpleIcon}
-                key={item.key}
-                label={item.subject}
-                onSelect={() => openThread(item)}
-                trailing={item.meta}
-                value={`thread:${item.key}`}
-              />
-            ))}
-          </CommandGroup>
+          {groups.map((group, index) => (
+            <CommandGroup
+              className={cn(
+                GROUP,
+                index === 0
+                  ? "**:[[cmdk-group-heading]]:pt-2"
+                  : "**:[[cmdk-group-heading]]:pt-3"
+              )}
+              forceMount={group.items.some((item) => item.alwaysShown)}
+              heading={group.heading}
+              key={group.heading}
+            >
+              {group.items.map((item) => (
+                <CommandMenuRow
+                  item={item}
+                  key={item.key}
+                  onSelect={() => run(item)}
+                />
+              ))}
+            </CommandGroup>
+          ))}
         </CommandList>
         <footer className="flex h-9 shrink-0 items-center gap-4 border-border border-t px-4 text-ink-faint text-xs leading-4">
           <span>↑↓ to move</span>

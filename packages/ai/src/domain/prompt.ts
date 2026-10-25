@@ -1,3 +1,4 @@
+import { formatInZone } from "@avazal/schema/format-date";
 import type { Example } from "./examples";
 import { detectLanguage } from "./language";
 import { TIMES_TOKEN } from "./offered-times";
@@ -102,15 +103,7 @@ const renderExamples = (examples: readonly Example[], ownerName: string) =>
       ].join("\n");
 
 export const localDay = (at: Date, timeZone: string) =>
-  new Intl.DateTimeFormat("en-GB", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone,
-  })
-    .format(at)
-    .replace(",", "");
+  formatInZone(at, "EEEE d MMMM yyyy", timeZone);
 
 const offeredTimes = (times: readonly string[]) =>
   times.length === 0
