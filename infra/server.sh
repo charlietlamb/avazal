@@ -16,6 +16,8 @@ OUTBOX_DLQ="${OUTBOX_DLQ:-mail-outbox-dlq}"
 ATTACHMENTS_BUCKET="${ATTACHMENTS_BUCKET:-avazal-attachments}"
 DATA_KEY_ALIAS="${DATA_KEY_ALIAS:-alias/avazal-data}"
 KEY_ADMIN_ROLE="${KEY_ADMIN_ROLE:-avazal-key-admin}"
+TASK_ROLE="${TASK_ROLE:-${APP}-task}"
+TASK_ROLE_SERVICE="${TASK_ROLE_SERVICE:-ecs-tasks.amazonaws.com}"
 ROTATE_KMS="${ROTATE_KMS:-0}"
 ATTACHMENT_DAYS=30
 SECRETS_PREFIX="${SECRETS_PREFIX:-avazal/server/core}"
@@ -211,6 +213,22 @@ ensure_role() {
     \"Version\": \"2012-10-17\",
     \"Statement\": [{\"Effect\": \"Allow\", \"Principal\": {\"Service\": \"$service\"}, \"Action\": \"sts:AssumeRole\"}]
   }" >/dev/null
+}
+
+ensure_key_admin_role() {
+  local account="$1"
+  if aws_ iam get-role --role-name "$KEY_ADMIN_ROLE" >/dev/null 2>&1; then
+    note "role $KEY_ADMIN_ROLE"
+    return
+  fi
+  change iam create-role --role-name "$KEY_ADMIN_ROLE" \
+    --description "Break-glass: the only principal that may disable or delete the data key" \
+    --assume-role-policy-document "$(jq -cn --arg root "arn:aws:iam::${account}:root" '{
+      Version: "2012-10-17",
+      Statement: [{Effect: "Allow", Principal: {AWS: $root}, Action: "sts:AssumeRole",
+        Condition: {Bool: {"aws:MultiFactorAuthPresent": "true"}}}]
+    }')" >/dev/null
+  [ "$DRY_RUN" = 1 ] || sleep 15
 }
 
 ensure_inline_policy() {
@@ -409,9 +427,10 @@ main() {
   local outbox_dlq_url outbox_dlq_arn outbox_queue_url outbox_queue_arn
   local task_role_arn data_key_arn queue
   account="$(account_id)"
-  task_role_arn="arn:aws:iam::${account}:role/${APP}-task"
+  task_role_arn="arn:aws:iam::${account}:role/${TASK_ROLE}"
 
-  ensure_role "${APP}-task" ecs-tasks.amazonaws.com
+  ensure_role "$TASK_ROLE" "$TASK_ROLE_SERVICE"
+  ensure_key_admin_role "$account"
   data_key_arn="$(ensure_kms_key "$DATA_KEY_ALIAS" "Avazal data master key: wraps per-scope data keys" \
     "$(key_policy "$account" "$(data_key_usage "$task_role_arn")")")"
 
@@ -454,14 +473,14 @@ main() {
     ensure_queue_sse "$queue"
   done
 
-  ensure_inline_policy "${APP}-task" data-keys "$(jq -cn --arg data "$data_key_arn" '{
+  ensure_inline_policy "$TASK_ROLE" data-keys "$(jq -cn --arg data "$data_key_arn" '{
     Version: "2012-10-17",
     Statement: [
       {Effect: "Allow", Resource: $data, Action: ["kms:GenerateDataKey", "kms:Decrypt"],
         Condition: {"ForAllValues:StringEquals": {"kms:EncryptionContextKeys": ["scope"]}}}
     ]
   }')"
-  ensure_inline_policy "${APP}-task" mail-queue "$(jq -cn --arg queue "$queue_arn_value" --arg ai_queue "$ai_queue_arn" \
+  ensure_inline_policy "$TASK_ROLE" mail-queue "$(jq -cn --arg queue "$queue_arn_value" --arg ai_queue "$ai_queue_arn" \
     --arg ai_backfill_queue "$ai_backfill_queue_arn" --arg outbox_queue "$outbox_queue_arn" '{
     Version: "2012-10-17",
     Statement: [{Effect: "Allow", Resource: [$queue, $ai_queue, $ai_backfill_queue, $outbox_queue], Action: [
@@ -470,7 +489,7 @@ main() {
   }')"
 
   ensure_bucket "$ATTACHMENTS_BUCKET"
-  ensure_inline_policy "${APP}-task" attachments "$(jq -cn --arg objects "arn:aws:s3:::${ATTACHMENTS_BUCKET}/org/*" '{
+  ensure_inline_policy "$TASK_ROLE" attachments "$(jq -cn --arg objects "arn:aws:s3:::${ATTACHMENTS_BUCKET}/org/*" '{
     Version: "2012-10-17",
     Statement: [{Effect: "Allow", Resource: $objects, Action: [
       "s3:PutObject", "s3:GetObject", "s3:DeleteObject"
@@ -497,6 +516,7 @@ main() {
   ensure_schedule "${APP}-extend-calendar-window" "rate(1 day)" ExtendCalendarWindow "$queue_arn_value" "$scheduler_role_arn"
   ensure_schedule "${APP}-release-expired-holds" "rate(5 minutes)" ReleaseExpiredHolds "$queue_arn_value" "$scheduler_role_arn"
   ensure_schedule "${APP}-sweep-keys" "rate(1 hour)" SweepKeys "$queue_arn_value" "$scheduler_role_arn"
+  ensure_schedule "${APP}-chat-sweep" "rate(5 minutes)" ChatSweep "$queue_arn_value" "$scheduler_role_arn"
 
   ensure_log_group
 
@@ -504,7 +524,7 @@ main() {
     note "compute skipped"
   else
     ensure_compute "$account" "$queue_url" "$ai_queue_url" "$outbox_queue_url" \
-      "arn:aws:iam::${account}:role/${APP}-execution" "arn:aws:iam::${account}:role/${APP}-task" \
+      "arn:aws:iam::${account}:role/${APP}-execution" "$task_role_arn" \
       "$ATTACHMENTS_BUCKET" "$data_key_arn"
   fi
 
