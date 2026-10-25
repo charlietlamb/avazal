@@ -79,12 +79,12 @@ export function ConversationScreen({
   const title = conversationTitle(conversation, members);
   const authors = authorsOf(content.messages);
   const pending = usePendingMessages(conversation.id, null);
-  const [atBottom, setAtBottom] = useState(true);
+  const [caughtUp, setCaughtUp] = useState(true);
   const panel = conversationPanel(useSearch({ strict: false }));
   useAutoRead({
     conversationId: conversation.id,
     cursor: content.readCursor,
-    enabled: atBottom && !content.loading && panel.kind === "messages",
+    enabled: caughtUp && !content.loading && panel.kind === "messages",
     messages: content.messages,
     threadRootId: null,
   });
@@ -135,7 +135,7 @@ export function ConversationScreen({
                   now
                 )}
                 older={content.older}
-                onBottomChange={setAtBottom}
+                onCaughtUpChange={setCaughtUp}
                 pending={pending.entries}
               />
             </SkeletonScope>
