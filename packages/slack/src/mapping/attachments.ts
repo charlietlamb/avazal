@@ -4,6 +4,7 @@ import type { SlackAttachment } from "../schemas/attachments";
 import { toId } from "./ids";
 import { mrkdwnToRichText, plainToRichText } from "./mrkdwn";
 import { decodeEntities } from "./mrkdwn-angle";
+import { epochSecondsToDate, optionalTsDate } from "./ts";
 
 const NAMED_COLORS: Readonly<Record<string, string>> = {
   good: "#2EB67D",
@@ -24,7 +25,7 @@ const plain = (value: string | undefined): string | null =>
 
 const formatted = (
   attachment: SlackAttachment,
-  field: "pretext" | "text",
+  field: "pretext" | "text" | "fields",
   value: string | undefined
 ): RichText | null => {
   if (value === undefined || value === "") {
@@ -33,6 +34,15 @@ const formatted = (
   return attachment.mrkdwn_in?.includes(field) === true
     ? mrkdwnToRichText(value)
     : plainToRichText(value);
+};
+
+const stamp = (ts: SlackAttachment["ts"]): Date | null => {
+  if (ts === undefined) {
+    return null;
+  }
+  const date =
+    typeof ts === "number" ? epochSecondsToDate(ts) : optionalTsDate(ts);
+  return date === null || Number.isNaN(date.getTime()) ? null : date;
 };
 
 const isBare = (attachment: SlackAttachment) =>
@@ -56,20 +66,33 @@ const card = (attachment: SlackAttachment): Attachment => ({
   authorIconUrl: attachment.author_icon ?? null,
   fields: (attachment.fields ?? []).map((field) => ({
     title: decodeEntities(field.title ?? ""),
-    value: decodeEntities(field.value ?? ""),
+    value: formatted(attachment, "fields", field.value) ?? { blocks: [] },
     short: field.short ?? false,
   })),
   imageUrl: attachment.image_url ?? null,
+  thumbUrl: attachment.thumb_url ?? null,
   footer: plain(attachment.footer),
+  footerIconUrl: attachment.footer_icon ?? null,
+  at: stamp(attachment.ts),
   color: color(attachment.color),
 });
+
+const isVideo = (attachment: SlackAttachment) =>
+  attachment.video_html !== undefined || attachment.video_url !== undefined;
 
 const unfurl = (attachment: SlackAttachment, url: string): Attachment => ({
   _tag: "Unfurl",
   url,
   title: plain(attachment.title),
   text: plain(attachment.text),
-  imageUrl: attachment.image_url ?? attachment.thumb_url ?? null,
+  imageUrl:
+    attachment.image_url ??
+    (isVideo(attachment) ? (attachment.thumb_url ?? null) : null),
+  thumbUrl:
+    attachment.image_url === undefined && !isVideo(attachment)
+      ? (attachment.thumb_url ?? null)
+      : null,
+  video: isVideo(attachment),
   imageSize:
     attachment.image_url !== undefined &&
     attachment.image_width !== undefined &&
@@ -97,6 +120,7 @@ const share = (attachment: SlackAttachment): Attachment | null => {
         ? null
         : {
             authorName: plain(attachment.author_name),
+            authorIconUrl: attachment.author_icon ?? null,
             text: decodeEntities(preview),
           },
   };
@@ -114,6 +138,11 @@ const fromAttachment = (attachment: SlackAttachment): Attachment => {
       _tag: "ProviderBlocks",
       provider: "slack",
       payload: attachment.blocks,
+      frame: {
+        source: plain(attachment.service_name ?? attachment.author_name),
+        iconUrl: attachment.service_icon ?? attachment.author_icon ?? null,
+        color: color(attachment.color),
+      },
     };
   }
   const url = attachment.original_url ?? attachment.from_url;

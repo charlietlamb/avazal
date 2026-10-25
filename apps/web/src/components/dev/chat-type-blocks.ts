@@ -443,4 +443,25 @@ export const TYPE_BLOCKS = {
       ],
     },
   ],
+  appUnfurl: [
+    {
+      type: "header",
+      text: plain("BIL-221 Invoice PDF shows the wrong tax rate"),
+    },
+    {
+      type: "section",
+      fields: [
+        mrkdwn("*Status*\nTodo"),
+        mrkdwn("*Priority*\nUrgent"),
+        mrkdwn("*Assignee*\nUnassigned"),
+      ],
+    },
+    {
+      type: "actions",
+      elements: [
+        { type: "button", text: plain("Assign to me"), action_id: "assign" },
+        { type: "button", text: plain("Change status"), action_id: "status" },
+      ],
+    },
+  ],
 } as const;

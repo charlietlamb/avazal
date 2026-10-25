@@ -15,6 +15,7 @@ import {
   PersonLeftIcon,
   PinIcon,
   TopicIcon,
+  TrashIcon,
 } from "@/components/chat/chat-icons";
 
 const ICONS: Record<
@@ -31,6 +32,7 @@ const ICONS: Record<
   archived: ArchiveIcon,
   converted: LockIcon,
   posting: LockIcon,
+  tombstone: TrashIcon,
   unknown: InfoIcon,
 };
 

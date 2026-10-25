@@ -29,6 +29,12 @@ const members = membersById([
 ]);
 
 describe("systemText", () => {
+  test("a tombstone reads as a deleted message", () => {
+    expect(
+      systemText({ _tag: "tombstone" }, "Slackbot", "design", members, "x")
+    ).toBe("This message was deleted.");
+  });
+
   test("joins name the channel", () => {
     expect(
       systemText(

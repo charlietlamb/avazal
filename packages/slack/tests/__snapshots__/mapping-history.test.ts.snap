@@ -9,6 +9,11 @@ exports[`historyChanges over the captured #billing-approvals page golden 1`] = `
       "attachments": [
         {
           "_tag": "ProviderBlocks",
+          "frame": {
+            "color": "#2EB67D",
+            "iconUrl": null,
+            "source": null,
+          },
           "payload": [
             {
               "block_id": "xhMvT",
@@ -79,6 +84,7 @@ exports[`historyChanges over the captured #billing-approvals page golden 1`] = `
       "attachments": [
         {
           "_tag": "Card",
+          "at": 2026-10-24T16:00:00.000Z,
           "authorIconUrl": "https://api.slack.com/img/blocks/bkb_template_images/profile_1.png",
           "authorName": "billing-api · production",
           "color": "#E03E2F",
@@ -86,15 +92,40 @@ exports[`historyChanges over the captured #billing-approvals page golden 1`] = `
             {
               "short": true,
               "title": "Events",
-              "value": "214",
+              "value": {
+                "blocks": [
+                  {
+                    "_tag": "Section",
+                    "inlines": [
+                      {
+                        "_tag": "Text",
+                        "text": "214",
+                      },
+                    ],
+                  },
+                ],
+              },
             },
             {
               "short": true,
               "title": "Users",
-              "value": "38",
+              "value": {
+                "blocks": [
+                  {
+                    "_tag": "Section",
+                    "inlines": [
+                      {
+                        "_tag": "Text",
+                        "text": "38",
+                      },
+                    ],
+                  },
+                ],
+              },
             },
           ],
           "footer": "Sentry",
+          "footerIconUrl": "https://api.slack.com/img/blocks/bkb_template_images/profile_1.png",
           "imageUrl": null,
           "pretext": {
             "blocks": [
@@ -122,6 +153,7 @@ exports[`historyChanges over the captured #billing-approvals page golden 1`] = `
               },
             ],
           },
+          "thumbUrl": null,
           "title": "TypeError: Cannot read properties of undefined (reading 'plan')",
           "titleUrl": "https://example.com/sentry/123",
         },
@@ -1119,8 +1151,10 @@ exports[`historyChanges over the captured #billing-approvals page golden 1`] = `
           "service": "Autumn",
           "serviceIconUrl": "https://useautumn.com/apple-touch-icon.png",
           "text": "The drop-in billing layer for AI startups. Stop rebuilding usage limits, credit systems, and subscription logic.",
+          "thumbUrl": null,
           "title": "Autumn — Billing Infrastructure for AI Startups",
           "url": "https://useautumn.com",
+          "video": false,
         },
       ],
       "author": {
@@ -1249,8 +1283,10 @@ exports[`historyChanges over the captured #billing-approvals page golden 1`] = `
           "service": "Autumn",
           "serviceIconUrl": "https://useautumn.com/apple-touch-icon.png",
           "text": "The drop-in billing layer for AI startups. Stop rebuilding usage limits, credit systems, and subscription logic.",
+          "thumbUrl": null,
           "title": "Autumn — Billing Infrastructure for AI Startups",
           "url": "https://useautumn.com",
+          "video": false,
         },
       ],
       "author": {
@@ -1529,8 +1565,10 @@ exports[`historyChanges over the captured #billing-approvals page golden 1`] = `
           "service": "Autumn",
           "serviceIconUrl": "https://useautumn.com/apple-touch-icon.png",
           "text": "The drop-in billing layer for AI startups. Stop rebuilding usage limits, credit systems, and subscription logic.",
+          "thumbUrl": null,
           "title": "Autumn — Billing Infrastructure for AI Startups",
           "url": "https://useautumn.com",
+          "video": false,
         },
       ],
       "author": {

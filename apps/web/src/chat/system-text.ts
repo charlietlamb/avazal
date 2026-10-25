@@ -59,6 +59,8 @@ export const systemText = (
       return `${author} made the channel ${event.to}`;
     case "posting":
       return `${author} changed who can post`;
+    case "tombstone":
+      return "This message was deleted.";
     default:
       return fallback;
   }

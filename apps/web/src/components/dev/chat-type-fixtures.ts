@@ -1,4 +1,4 @@
-import type { Attachment } from "@avazal/schema/chat-message";
+import type { Attachment, ChatFile } from "@avazal/schema/chat-message";
 import type { RichText } from "@avazal/schema/chat-rich-text";
 import {
   app,
@@ -145,6 +145,136 @@ const dateAndColour = (at: Date): RichText =>
     t(" on the hero only.")
   );
 
+const SNIPPET = [
+  "export const prorate = (plan: Plan, days: number) =>",
+  '  plan.interval === "year" ? 0 : (plan.price / 30) * days;',
+].join("\n");
+
+export const SNIPPET_FILE: ChatFile = {
+  id: id("F0SNIPPET"),
+  name: "prorate.ts",
+  title: "prorate.ts",
+  mimeType: "text/plain",
+  fileType: "typescript",
+  mode: "snippet",
+  size: SNIPPET.length,
+  imageSize: null,
+  access: "ok",
+  deletedAt: null,
+};
+
+export const SNIPPET_HREF = `data:text/plain;charset=utf-8,${encodeURIComponent(SNIPPET)}`;
+
+const GITHUB = app("A0GITHUB", "GitHub", {
+  iconUrl: "/dev/logos/github-app.svg",
+});
+const DATADOG = app("A0DATADOG", "Datadog");
+
+const ATTACHMENTS = {
+  pullRequest: [
+    {
+      _tag: "Card",
+      title: "#418 Hide proration for annual plans",
+      titleUrl: "https://github.com/avazal/core/pull/418",
+      pretext: plain("Pull request opened in avazal/core"),
+      text: plain(
+        "Removes the proration line for annual subscriptions and backfills October invoices."
+      ),
+      authorName: "danielortiz",
+      authorIconUrl: null,
+      fields: [
+        { title: "Reviewers", value: plain("mayachen"), short: true },
+        { title: "Changes", value: plain("+214 −38"), short: true },
+      ],
+      imageUrl: null,
+      thumbUrl: "/dev/logos/github-app.svg",
+      footer: "avazal/core",
+      footerIconUrl: "/dev/logos/github-app.svg",
+      at: null,
+      color: "#1A7F37",
+    },
+  ],
+  alert: [
+    {
+      _tag: "Card",
+      title: "Triggered: billing-api p95 latency above 800 ms",
+      titleUrl: null,
+      pretext: null,
+      text: null,
+      authorName: null,
+      authorIconUrl: null,
+      fields: [
+        {
+          title: "Monitor",
+          value: plain("billing-api · production"),
+          short: false,
+        },
+        { title: "Value", value: plain("1,240 ms"), short: false },
+      ],
+      imageUrl: "/dev/logos/autumn.svg",
+      thumbUrl: null,
+      footer: "Datadog",
+      footerIconUrl: null,
+      at: null,
+      color: "#DC2626",
+    },
+  ],
+  links: [
+    {
+      _tag: "Unfurl",
+      url: "https://useautumn.com",
+      title: "Autumn: Billing infrastructure for AI startups",
+      text: "The drop-in billing layer for AI startups. Stop rebuilding usage limits, credit systems and subscription logic.",
+      imageUrl: "/dev/logos/autumn.svg",
+      imageSize: { width: 1200, height: 630 },
+      service: "Autumn",
+      serviceIconUrl: "/dev/logos/autumn.svg",
+    },
+    {
+      _tag: "Unfurl",
+      url: "https://docs.useautumn.com/pricing",
+      title: "Pricing models",
+      text: "Usage, credits, seats and hybrid plans with one API.",
+      imageUrl: null,
+      thumbUrl: "/dev/logos/autumn.svg",
+      imageSize: null,
+      service: "Autumn Docs",
+      serviceIconUrl: "/dev/logos/autumn.svg",
+    },
+  ],
+  video: [
+    {
+      _tag: "Unfurl",
+      url: "https://www.youtube.com/watch?v=usage",
+      title: "How the best teams run usage-based pricing",
+      text: "Lenny's Podcast · 1:02:14",
+      imageUrl: "/dev/logos/autumn.svg",
+      imageSize: null,
+      video: true,
+      service: "YouTube",
+      serviceIconUrl: null,
+    },
+    {
+      _tag: "MessageShare",
+      conversationExternalId: id("C0DESIGN"),
+      messageId: id("1792310400.000100"),
+      preview: {
+        authorName: "Maya Chen",
+        authorIconUrl: null,
+        text: "Pricing page needs one plan per row on mobile, the comparison table is unreadable at 375.",
+      },
+    },
+  ],
+  appUnfurl: [
+    {
+      _tag: "ProviderBlocks",
+      provider: "slack",
+      payload: TYPE_BLOCKS.appUnfurl,
+      frame: { source: "Linear", iconUrl: null, color: null },
+    },
+  ],
+} satisfies Record<string, readonly Attachment[]>;
+
 const appSay = (
   at: Date,
   author: BoardMessage["author"],
@@ -198,6 +328,52 @@ export const messageTypesConversation = (now: Date): BoardConversation => {
     appSay(at(57), WORKFLOWS, "Expense request", TYPE_BLOCKS.inputs),
     appSay(at(56), AUTUMN_BILLING, "Deploy approval", TYPE_BLOCKS.pending),
     appSay(at(55), AUTUMN_BILLING, "Overage on Acme Corp", TYPE_BLOCKS.failing),
+    say(
+      at(50),
+      GITHUB,
+      { blocks: [] },
+      { attachments: ATTACHMENTS.pullRequest }
+    ),
+    say(at(49), DATADOG, { blocks: [] }, { attachments: ATTACHMENTS.alert }),
+    say(
+      at(45),
+      by("U0CHARLIE"),
+      paragraph(
+        t("New site is live "),
+        { _tag: "Link", url: "https://useautumn.com", text: "useautumn.com" },
+        t(" and the docs "),
+        {
+          _tag: "Link",
+          url: "https://docs.useautumn.com/pricing",
+          text: "docs.useautumn.com/pricing",
+        }
+      ),
+      { attachments: ATTACHMENTS.links }
+    ),
+    say(
+      at(40),
+      by("U0PRIYA"),
+      plain("Good talk on usage pricing, and see Maya's note below"),
+      { attachments: ATTACHMENTS.video }
+    ),
+    say(
+      at(35),
+      by("U0DANIEL"),
+      paragraph(t("Can someone pick this up? "), {
+        _tag: "Link",
+        url: "https://linear.app/autumn/issue/BIL-221",
+      }),
+      { attachments: ATTACHMENTS.appUnfurl }
+    ),
+    say(at(30), by("U0DANIEL"), plain("The proration helper:"), {
+      files: [SNIPPET_FILE],
+    }),
+    {
+      ...say(at(25), by("U0MAYA"), plain("This message was deleted."), {
+        kind: "system",
+      }),
+      system: { _tag: "tombstone" },
+    },
   ];
   return conversation(
     {

@@ -13,6 +13,10 @@ import {
   fixturePins,
   SURFACE_MEMBERS,
 } from "@/components/dev/chat-surfaces-fixture";
+import {
+  SNIPPET_FILE,
+  SNIPPET_HREF,
+} from "@/components/dev/chat-type-fixtures";
 import { MailRequestError } from "@/mail/mail-api";
 
 const REJECTED = 422;
@@ -148,6 +152,7 @@ export const fixtureSurfacesBackend = (
         }
         return saved;
       }),
-    fileHref: () => FIXTURE_IMAGE_HREF,
+    fileHref: (_workspaceId, fileId) =>
+      fileId === SNIPPET_FILE.id ? SNIPPET_HREF : FIXTURE_IMAGE_HREF,
   };
 };

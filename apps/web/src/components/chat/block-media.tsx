@@ -34,7 +34,7 @@ function PlayBadge() {
   );
 }
 
-function MediaPreview({
+export function MediaPreview({
   alt,
   className,
   play,

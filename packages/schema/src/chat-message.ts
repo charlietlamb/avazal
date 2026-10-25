@@ -15,6 +15,8 @@ export const Unfurl = Schema.TaggedStruct("Unfurl", {
   imageSize: Schema.NullOr(ImageSize),
   service: Schema.NullOr(Schema.String),
   serviceIconUrl: Schema.NullOr(Schema.String),
+  thumbUrl: Schema.optional(Schema.NullOr(Schema.String)),
+  video: Schema.optional(Schema.Boolean),
 });
 
 export const MessageShare = Schema.TaggedStruct("MessageShare", {
@@ -23,6 +25,7 @@ export const MessageShare = Schema.TaggedStruct("MessageShare", {
   preview: Schema.NullOr(
     Schema.Struct({
       authorName: Schema.NullOr(Schema.String),
+      authorIconUrl: Schema.optional(Schema.NullOr(Schema.String)),
       text: Schema.String,
     })
   ),
@@ -30,7 +33,7 @@ export const MessageShare = Schema.TaggedStruct("MessageShare", {
 
 export const CardField = Schema.Struct({
   title: Schema.String,
-  value: Schema.String,
+  value: Schema.Union(Schema.String, RichText),
   short: Schema.Boolean,
 });
 
@@ -43,13 +46,23 @@ export const Card = Schema.TaggedStruct("Card", {
   authorIconUrl: Schema.NullOr(Schema.String),
   fields: Schema.Array(CardField),
   imageUrl: Schema.NullOr(Schema.String),
+  thumbUrl: Schema.optional(Schema.NullOr(Schema.String)),
   footer: Schema.NullOr(Schema.String),
+  footerIconUrl: Schema.optional(Schema.NullOr(Schema.String)),
+  at: Schema.optional(Schema.NullOr(Schema.Date)),
+  color: Schema.NullOr(Schema.String),
+});
+
+export const BlockFrame = Schema.Struct({
+  source: Schema.NullOr(Schema.String),
+  iconUrl: Schema.NullOr(Schema.String),
   color: Schema.NullOr(Schema.String),
 });
 
 export const ProviderBlocks = Schema.TaggedStruct("ProviderBlocks", {
   provider: ChatProviderId,
   payload: Schema.Unknown,
+  frame: Schema.optional(Schema.NullOr(BlockFrame)),
 });
 
 export const Attachment = Schema.Union(
@@ -145,6 +158,7 @@ export const SystemEvent = Schema.Union(
     to: Schema.Literal("private", "public"),
   }),
   Schema.TaggedStruct("posting", {}),
+  Schema.TaggedStruct("tombstone", {}),
   Schema.TaggedStruct("unknown", { subtype: Schema.String })
 );
 export type SystemEvent = typeof SystemEvent.Type;

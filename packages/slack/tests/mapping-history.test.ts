@@ -124,6 +124,7 @@ describe("historyChanges over the captured #billing-approvals page", () => {
             ],
           },
         ],
+        frame: { source: null, iconUrl: null, color: "#2EB67D" },
       },
     ]);
   });
@@ -151,11 +152,15 @@ describe("historyChanges over the captured #billing-approvals page", () => {
         authorIconUrl:
           "https://api.slack.com/img/blocks/bkb_template_images/profile_1.png",
         fields: [
-          { title: "Events", value: "214", short: true },
-          { title: "Users", value: "38", short: true },
+          { title: "Events", value: section("214"), short: true },
+          { title: "Users", value: section("38"), short: true },
         ],
         imageUrl: null,
+        thumbUrl: null,
         footer: "Sentry",
+        footerIconUrl:
+          "https://api.slack.com/img/blocks/bkb_template_images/profile_1.png",
+        at: new Date("2026-10-24T16:00:00.000Z"),
         color: "#E03E2F",
       },
     ]);
@@ -169,6 +174,8 @@ describe("historyChanges over the captured #billing-approvals page", () => {
         title: "Autumn — Billing Infrastructure for AI Startups",
         text: "The drop-in billing layer for AI startups. Stop rebuilding usage limits, credit systems, and subscription logic.",
         imageUrl: "https://useautumn.com/images/og-image.png",
+        thumbUrl: null,
+        video: false,
         imageSize: { width: 1200, height: 630 },
         service: "Autumn",
         serviceIconUrl: "https://useautumn.com/apple-touch-icon.png",
@@ -388,7 +395,11 @@ describe("messageChanges on hand-made messages", () => {
         _tag: "MessageShare",
         conversationExternalId: id("C0CBU6N0XKK"),
         messageId: id("1792800000.000100"),
-        preview: { authorName: "Maya", text: "Deck is <final> & ready" },
+        preview: {
+          authorName: "Maya",
+          authorIconUrl: null,
+          text: "Deck is <final> & ready",
+        },
       },
     ]);
   });
@@ -428,6 +439,115 @@ describe("messageChanges on hand-made messages", () => {
         },
       ],
     });
+  });
+
+  test("unfurls keep a compact thumb, a video flag and attachment block frames", () => {
+    const message = upserted(
+      mapOne({
+        type: "message",
+        user: "U0CBNGCUAKY",
+        ts: "1792900900.000100",
+        text: "links",
+        attachments: [
+          {
+            original_url: "https://docs.useautumn.com/pricing",
+            title: "Pricing models",
+            text: "Usage, credits, seats",
+            thumb_url: "https://img/thumb.png",
+            service_name: "Autumn Docs",
+          },
+          {
+            original_url: "https://youtube.com/watch?v=1",
+            title: "Usage pricing",
+            thumb_url: "https://img/video.jpg",
+            video_html: "<iframe></iframe>",
+            service_name: "YouTube",
+          },
+          {
+            color: "5E6AD2",
+            service_name: "Linear",
+            service_icon: "https://img/linear.png",
+            blocks: [{ type: "divider" }],
+          },
+          {
+            color: "danger",
+            title: "Triggered",
+            fields: [{ title: "Value", value: "*1,240* ms", short: false }],
+            mrkdwn_in: ["fields"],
+            thumb_url: "https://img/thumb.png",
+            footer: "Datadog",
+            footer_icon: "https://img/dd.png",
+            ts: 1_792_900_900,
+          },
+        ],
+      }),
+      "1792900900.000100"
+    );
+    const [compact, video, frame, card] = message.attachments;
+    expect(
+      compact?._tag === "Unfurl" && [
+        compact.imageUrl,
+        compact.thumbUrl,
+        compact.video,
+      ]
+    ).toEqual([null, "https://img/thumb.png", false]);
+    expect(
+      video?._tag === "Unfurl" && [video.imageUrl, video.thumbUrl, video.video]
+    ).toEqual(["https://img/video.jpg", null, true]);
+    expect(frame?._tag === "ProviderBlocks" && frame.frame).toEqual({
+      source: "Linear",
+      iconUrl: "https://img/linear.png",
+      color: "#5E6AD2",
+    });
+    expect(
+      card?._tag === "Card" && [
+        card.fields,
+        card.thumbUrl,
+        card.footerIconUrl,
+        card.at,
+        card.color,
+      ]
+    ).toEqual([
+      [
+        {
+          title: "Value",
+          value: {
+            blocks: [
+              {
+                _tag: "Section",
+                inlines: [
+                  { _tag: "Text", text: "1,240", style: { bold: true } },
+                  { _tag: "Text", text: " ms" },
+                ],
+              },
+            ],
+          },
+          short: false,
+        },
+      ],
+      "https://img/thumb.png",
+      "https://img/dd.png",
+      new Date(1_792_900_900_000),
+      "#E01E5A",
+    ]);
+  });
+
+  test("a tombstone becomes a deleted system row", () => {
+    const message = upserted(
+      mapOne({
+        type: "message",
+        subtype: "tombstone",
+        user: "USLACKBOT",
+        ts: "1792900950.000100",
+        text: "This message was deleted.",
+        hidden: true,
+      }),
+      "1792900950.000100"
+    );
+    expect([message.kind, message.system]).toEqual([
+      "system",
+      { _tag: "tombstone" },
+    ]);
   });
 
   test("legacy colors are normalised and a bare attachment shows its fallback", () => {

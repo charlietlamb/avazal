@@ -20,7 +20,9 @@ const RESTRICTED: Record<"plan" | "ekm", string> = {
 
 export const hasAppBlocks = (message: ChatMessage) =>
   message.attachments.some(
-    (attachment) => attachment._tag === "ProviderBlocks"
+    (attachment) =>
+      attachment._tag === "ProviderBlocks" &&
+      (attachment.frame ?? null) === null
   );
 
 function MessageFile({ file }: { readonly file: ChatFile }) {

@@ -26,6 +26,8 @@ export const SlackAttachment = Schema.Struct({
   image_width: Schema.optional(Schema.Number),
   image_height: Schema.optional(Schema.Number),
   thumb_url: Schema.optional(Schema.String),
+  video_html: Schema.optional(Schema.String),
+  video_url: Schema.optional(Schema.String),
   footer: Schema.optional(Schema.String),
   footer_icon: Schema.optional(Schema.String),
   ts: Schema.optional(NumberOrString),
