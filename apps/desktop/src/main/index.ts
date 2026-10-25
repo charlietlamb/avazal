@@ -24,6 +24,12 @@ import { currentUpdate, installUpdate, startUpdates } from "./updater";
 import { createMainWindow } from "./window";
 
 const RENDERER_POLL_MS = 250;
+const DEV_APP_NAME = "Avazal Dev";
+
+if (!app.isPackaged) {
+  app.setName(DEV_APP_NAME);
+  app.setPath("userData", join(app.getPath("appData"), DEV_APP_NAME));
+}
 
 if (config.userData) {
   app.setPath("userData", resolve(config.userData));
