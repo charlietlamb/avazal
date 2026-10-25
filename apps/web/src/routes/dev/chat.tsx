@@ -57,7 +57,7 @@ function DevChatRoute() {
   return (
     <ChatPreview
       composer={search.composer ?? null}
-      key={`${search.scene ?? ""}:${search.composer ?? ""}:${search.surface ?? ""}`}
+      key={`${search.state}:${search.scene ?? ""}:${search.composer ?? ""}:${search.surface ?? ""}`}
       panes={panesOf(search)}
       scene={search.scene ?? null}
       state={search.state}

@@ -19,6 +19,8 @@ import { BlockButton } from "@/components/chat/block-button";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { FileCard } from "@/components/chat/file-card";
+import { ImageUnavailable } from "@/components/chat/image-unavailable";
+import { useImageLoad } from "@/components/chat/use-image-load";
 
 const PREVIEW_WIDTH = 456;
 const PREVIEW_HEIGHT = 240;
@@ -45,6 +47,7 @@ export function MediaPreview({
   readonly play: boolean;
   readonly url: string;
 }) {
+  const load = useImageLoad([url]);
   return (
     <span
       className={cn(
@@ -52,15 +55,20 @@ export function MediaPreview({
         className
       )}
     >
-      <img
-        alt={alt}
-        className="size-full object-cover"
-        height={PREVIEW_HEIGHT}
-        loading="lazy"
-        src={url}
-        width={PREVIEW_WIDTH}
-      />
-      {play ? <PlayBadge /> : null}
+      {load.phase === "failed" ? (
+        <ImageUnavailable />
+      ) : (
+        <img
+          alt={alt}
+          className="size-full object-cover"
+          height={PREVIEW_HEIGHT}
+          key={load.imageKey}
+          loading="lazy"
+          width={PREVIEW_WIDTH}
+          {...load.image}
+        />
+      )}
+      {play && load.phase !== "failed" ? <PlayBadge /> : null}
     </span>
   );
 }
@@ -181,6 +189,33 @@ const imageSrc = (
     : fileUrl(workspaceId, ExternalId.make(source.fileId), "full");
 };
 
+const BLOCK_IMAGE =
+  "h-50 w-90 max-w-full rounded-md bg-raised ring-1 ring-border";
+
+function BlockImage({
+  alt,
+  src,
+}: {
+  readonly alt: string;
+  readonly src: string;
+}) {
+  const load = useImageLoad([src]);
+  if (load.phase === "failed") {
+    return <ImageUnavailable className={BLOCK_IMAGE} onRetry={load.retry} />;
+  }
+  return (
+    <img
+      alt={alt}
+      className={cn(BLOCK_IMAGE, "object-contain")}
+      height={200}
+      key={load.imageKey}
+      loading="lazy"
+      width={360}
+      {...load.image}
+    />
+  );
+}
+
 export function ImageBlock({
   alt,
   source,
@@ -197,16 +232,7 @@ export function ImageBlock({
       {title === null ? null : (
         <span className="text-ink-muted text-xs">{title}</span>
       )}
-      {src === null ? null : (
-        <img
-          alt={alt}
-          className="h-50 w-90 max-w-full rounded-md bg-raised object-contain ring-1 ring-border"
-          height={200}
-          loading="lazy"
-          src={src}
-          width={360}
-        />
-      )}
+      {src === null ? null : <BlockImage alt={alt} src={src} />}
     </div>
   );
 }

@@ -48,7 +48,7 @@ export function ChatPreview({
   const data = preview.data;
   return (
     <SavedPreview scene={scene} state={state}>
-      <SurfacesPreview scene={surface}>
+      <SurfacesPreview brokenImages={state === "image-error"} scene={surface}>
         <DirectoryBackendContext value={FIXTURE_DIRECTORY_BACKEND}>
           <ChatWriteContext value={preview.write}>
             <ChatScreen
@@ -63,7 +63,9 @@ export function ChatPreview({
               withFiles={false}
             />
             {composer === "editing" ? <EditingPreview data={data} /> : null}
-            {(state === "design" || state === "types") &&
+            {(state === "design" ||
+              state === "types" ||
+              state === "image-error") &&
             composer === null ? null : (
               <ChatPreviewToolbar
                 composer={composer}

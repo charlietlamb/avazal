@@ -23,6 +23,7 @@ import { useActionScope } from "@/components/chat/block-actions";
 import { BlockButton } from "@/components/chat/block-button";
 import { BlockSelect, CONTROL_FACE } from "@/components/chat/block-select";
 import { DotsIcon } from "@/components/chat/chat-icons";
+import { ThumbImage } from "@/components/chat/thumb-image";
 
 type Control<K extends AppControl["kind"]> = Extract<AppControl, { kind: K }>;
 
@@ -289,13 +290,11 @@ export function ControlView({
       return <TextInput control={control} label={label} />;
     case "image":
       return (
-        <img
+        <ThumbImage
           alt={control.alt}
-          className="size-18 shrink-0 rounded-md object-cover ring-1 ring-border"
-          height={72}
-          loading="lazy"
+          className="size-18 shrink-0 rounded-md ring-1 ring-border"
+          size={72}
           src={control.url}
-          width={72}
         />
       );
     default:

@@ -10,18 +10,24 @@ export function ImageAttachment({ file }: { readonly file: ChatFile }) {
   const box =
     file.imageSize === null ? MAX_BOX : fitBox(file.imageSize, MAX_BOX);
   return (
-    <a
-      aria-label={`Open ${file.title ?? file.name}`}
-      className="mt-0.5 block max-w-full overflow-hidden rounded-md bg-raised outline-none ring-1 ring-border focus-visible:ring-2 focus-visible:ring-ring/30"
-      href={href ?? undefined}
+    <div
+      className="relative mt-0.5 max-w-full overflow-hidden rounded-md bg-raised ring-1 ring-border has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-ring/30"
       style={{ width: box.width, height: box.height }}
-      {...fileLinkAttributes("open", file.name)}
     >
       <FileImage
         file={file}
         fit={file.imageSize === null ? "contain" : "cover"}
+        overlay={
+          <a
+            aria-label={`Open ${file.title ?? file.name}`}
+            className="absolute inset-0 outline-none"
+            href={href ?? undefined}
+            {...fileLinkAttributes("open", file.name)}
+          />
+        }
+        retry
         variant="thumb"
       />
-    </a>
+    </div>
   );
 }

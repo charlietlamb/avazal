@@ -1,9 +1,11 @@
 import type { ChatFile } from "@avazal/schema/chat-message";
 import { cn } from "@avazal/ui/lib/utils";
-import { useState } from "react";
+import type { ReactNode } from "react";
 import type { FileVariant } from "@/chat/surfaces-api";
 import { useSurfacesBackend } from "@/chat/surfaces-backend";
 import { useChatDirectory } from "@/components/chat/chat-context";
+import { ImageUnavailable } from "@/components/chat/image-unavailable";
+import { useImageLoad } from "@/components/chat/use-image-load";
 
 export function useFileHref() {
   const backend = useSurfacesBackend();
@@ -18,36 +20,43 @@ export function FileImage({
   className,
   file,
   fit = "cover",
+  overlay = null,
+  retry = false,
   variant,
 }: {
   readonly className?: string;
   readonly file: ChatFile;
   readonly fit?: "cover" | "contain";
+  readonly overlay?: ReactNode;
+  readonly retry?: boolean;
   readonly variant: FileVariant;
 }) {
-  const [shown, setShown] = useState<FileVariant | "failed">(variant);
-  const src = useFileHref()(file, shown === "failed" ? variant : shown);
-  if (src === null || shown === "failed") {
-    return null;
+  const href = useFileHref();
+  const sources = [
+    href(file, variant),
+    variant === "thumb" ? href(file, "full") : null,
+  ].filter((source) => source !== null);
+  const load = useImageLoad(sources);
+  if (load.phase === "failed") {
+    return <ImageUnavailable onRetry={retry ? load.retry : undefined} />;
   }
   return (
-    <img
-      alt={file.title ?? file.name}
-      className={cn(
-        "size-full",
-        fit === "cover" ? "object-cover" : "object-contain",
-        className
-      )}
-      decoding="async"
-      height={file.imageSize?.height}
-      loading="lazy"
-      ref={(node) => {
-        const fail = () => setShown(shown === "thumb" ? "full" : "failed");
-        node?.addEventListener("error", fail);
-        return () => node?.removeEventListener("error", fail);
-      }}
-      src={src}
-      width={file.imageSize?.width}
-    />
+    <>
+      <img
+        alt={file.title ?? file.name}
+        className={cn(
+          "size-full",
+          fit === "cover" ? "object-cover" : "object-contain",
+          className
+        )}
+        decoding="async"
+        height={file.imageSize?.height}
+        key={load.imageKey}
+        loading="lazy"
+        width={file.imageSize?.width}
+        {...load.image}
+      />
+      {overlay}
+    </>
   );
 }
