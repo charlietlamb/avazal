@@ -4,7 +4,8 @@ import { Link } from "@tanstack/react-router";
 import { profileSearch } from "@/chat/chat-view";
 import { MemberPhoto } from "@/components/chat/profile/member-photo";
 
-const TAG = "flex h-4 items-center rounded-sm px-1.25 text-2xs text-ink-muted";
+const TAG =
+  "flex h-4 items-center rounded-tile px-1.25 text-2xs text-ink-muted";
 
 export function PersonCard({
   member,
@@ -17,12 +18,12 @@ export function PersonCard({
 }) {
   return (
     <Link
-      className="group flex w-50.75 shrink-0 flex-col gap-2 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
+      className="group flex w-50.75 shrink-0 flex-col gap-2 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
       search={profileSearch(member.externalId)}
       to="."
     >
       <MemberPhoto
-        className="h-37.5 w-50.75 transition-opacity group-hover:opacity-90"
+        className="h-37.5 w-50.75 rounded-md transition-opacity group-hover:opacity-90"
         member={member}
       />
       <span className="flex flex-col">

@@ -59,6 +59,7 @@ export function PeopleTab({ external }: { readonly external: boolean }) {
             value={filter.sort}
           />
         }
+        tight
       >
         <FilterPill
           label="Title"

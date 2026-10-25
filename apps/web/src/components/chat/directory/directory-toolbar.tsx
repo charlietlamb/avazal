@@ -13,6 +13,7 @@ export function DirectoryToolbar({
   placeholder,
   query,
   sort,
+  tight = false,
 }: {
   readonly action?: ReactNode;
   readonly children?: ReactNode;
@@ -21,9 +22,15 @@ export function DirectoryToolbar({
   readonly placeholder: string;
   readonly query: string;
   readonly sort: ReactNode;
+  readonly tight?: boolean;
 }) {
   return (
-    <div className="flex shrink-0 flex-wrap items-center gap-1.5 px-6 pt-3.5 pb-2.5">
+    <div
+      className={cn(
+        "flex shrink-0 flex-wrap items-center gap-1.5 px-6 pt-3.5",
+        tight ? "pb-1.5" : "pb-2.5"
+      )}
+    >
       <label
         className={cn(
           "flex h-7.5 w-70 shrink-0 items-center gap-2 rounded-control bg-alpha-4 px-2.5 ring-1 ring-ring-line ring-inset focus-within:ring-edge",

@@ -5,7 +5,7 @@ import { ChatLink } from "@/components/chat/chat-link";
 import { ConversationIcon } from "@/components/chat/conversation-icon";
 
 const ACTION =
-  "relative z-10 flex h-6.5 items-center rounded-md font-medium text-xs leading-5";
+  "relative z-10 flex h-6.5 items-center rounded-sm font-medium text-xs leading-5";
 
 const describe = ({ conversation, joined, memberCount }: DirectoryChannel) =>
   [
@@ -63,7 +63,7 @@ export function ChannelRow({
 }) {
   const { conversation } = channel;
   return (
-    <li className="group relative flex h-14 shrink-0 items-center gap-3 rounded-lg border-border-subtle border-b px-3 last:border-b-0 hover:bg-alpha-4">
+    <li className="group relative flex h-14 shrink-0 items-center gap-3 rounded-md border-border-subtle border-b px-3 last:border-b-0 hover:bg-alpha-4">
       <span className="flex w-4 shrink-0 justify-center text-icon">
         {conversation.archived ? (
           <ArchiveIcon className="size-3.5 text-ink-faint" />
@@ -75,7 +75,7 @@ export function ChannelRow({
         <span className="flex min-w-0 items-center gap-2">
           <ChatLink
             className={cn(
-              "truncate font-medium text-label outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-ring/30",
+              "truncate font-medium text-label outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-ring/30",
               conversation.archived ? "text-ink-muted" : "text-ink"
             )}
             to={{
@@ -87,7 +87,7 @@ export function ChannelRow({
             {conversation.name}
           </ChatLink>
           {conversation.archived ? (
-            <span className="flex h-4 shrink-0 items-center rounded-sm bg-chip px-1.25 text-2xs text-ink-muted">
+            <span className="flex h-4 shrink-0 items-center rounded-tile bg-chip px-1.25 text-2xs text-ink-muted">
               Archived
             </span>
           ) : (

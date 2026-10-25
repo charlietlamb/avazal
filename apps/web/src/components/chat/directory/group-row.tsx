@@ -3,7 +3,7 @@ import type { Usergroup } from "@avazal/schema/chat";
 export function GroupRow({ group }: { readonly group: Usergroup }) {
   const count = group.memberIds.length;
   return (
-    <li className="flex h-14 shrink-0 items-center gap-3 rounded-lg border-border-subtle border-b px-3 last:border-b-0 hover:bg-alpha-4">
+    <li className="flex h-14 shrink-0 items-center gap-3 rounded-md border-border-subtle border-b px-3 last:border-b-0 hover:bg-alpha-4">
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="flex min-w-0 gap-2 text-label">
           <span className="truncate font-medium text-ink">{group.name}</span>
