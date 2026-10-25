@@ -12,6 +12,7 @@ export interface ChatDirectory {
   readonly members: Members;
   readonly now: Date;
   readonly ownAppId: ExternalId | null;
+  readonly withFiles: boolean;
   readonly workspaceId: ChatWorkspaceId | null;
 }
 
@@ -23,6 +24,7 @@ const EMPTY: ChatDirectory = {
   members: new Map(),
   now: new Date(0),
   ownAppId: null,
+  withFiles: false,
   workspaceId: null,
 };
 
