@@ -10,7 +10,7 @@ export function HighlightedText({
   return highlightSegments(text, terms).map((segment, index) =>
     segment.hit ? (
       <mark
-        className="rounded-xs bg-alpha-8 px-0.5 text-ink"
+        className="rounded-xs bg-search-hit px-0.5 text-ink"
         key={`hit:${index}`}
       >
         {segment.text}

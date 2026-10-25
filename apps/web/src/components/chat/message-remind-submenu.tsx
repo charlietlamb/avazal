@@ -20,6 +20,7 @@ import { useChatDirectory } from "@/components/chat/chat-context";
 import { ReminderIcon } from "@/components/chat/chat-icons";
 import {
   FLOATING_MENU,
+  MENU_CARET,
   MENU_ICON,
   MENU_ITEM,
   MENU_SHORTCUT,
@@ -51,14 +52,17 @@ export function MessageRemindSubmenu({
   const timeZone = browserTimeZone();
   return (
     <DropdownMenuSub>
-      <DropdownMenuSubTrigger className={cn(MENU_ITEM, "h-7")}>
+      <DropdownMenuSubTrigger
+        caretClassName={MENU_CARET}
+        className={cn(MENU_ITEM, "h-7")}
+      >
         <span className={cn(MENU_ICON, "flex items-center justify-center")}>
           <ReminderIcon />
         </span>
         <span className="flex-1">Remind me</span>
         <span className={MENU_SHORTCUT}>Only in Avazal</span>
       </DropdownMenuSubTrigger>
-      <DropdownMenuSubContent className={cn(FLOATING_MENU, "w-50 rounded-lg")}>
+      <DropdownMenuSubContent className={cn(FLOATING_MENU, "w-50")}>
         {PRESETS.map(({ label, preset }) => {
           const at = reminderAt(
             preset,

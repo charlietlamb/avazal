@@ -57,10 +57,11 @@ export const DropdownMenuSub = MenuPrimitive.SubmenuRoot;
 export const DropdownMenuGroup = MenuPrimitive.Group;
 
 export function DropdownMenuSubTrigger({
+  caretClassName,
   children,
   className,
   ...props
-}: MenuPrimitive.SubmenuTrigger.Props) {
+}: MenuPrimitive.SubmenuTrigger.Props & { readonly caretClassName?: string }) {
   return (
     <MenuPrimitive.SubmenuTrigger
       className={cn(
@@ -71,7 +72,10 @@ export function DropdownMenuSubTrigger({
       {...props}
     >
       {children}
-      <CaretRightIcon aria-hidden="true" className="ml-auto size-3.5" />
+      <CaretRightIcon
+        aria-hidden="true"
+        className={cn("ml-auto size-3.5", caretClassName)}
+      />
     </MenuPrimitive.SubmenuTrigger>
   );
 }

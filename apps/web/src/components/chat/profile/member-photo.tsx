@@ -11,10 +11,7 @@ export function MemberPhoto({
 }) {
   return (
     <ContactAvatar
-      className={cn(
-        "shrink-0 rounded-lg font-medium text-display-sm leading-none",
-        className
-      )}
+      className={cn("shrink-0 rounded-lg font-medium text-monogram", className)}
       email={member.externalId}
       image={member.avatarUrl}
       name={member.name}

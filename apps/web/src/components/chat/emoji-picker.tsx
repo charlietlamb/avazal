@@ -8,7 +8,7 @@ import { SearchIcon } from "@/components/chat/chat-icons";
 import { EmojiGlyph } from "@/components/chat/emoji-glyph";
 
 export const PICKER_SURFACE =
-  "rounded-lg border-edge border-thin bg-raised p-0 shadow-floating";
+  "rounded-md border-edge border-thin bg-raised p-0 shadow-floating";
 
 interface EmojiSection {
   readonly label: string;

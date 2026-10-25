@@ -1,4 +1,16 @@
+import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
+
+const ROW_VARIANTS = {
+  default: {
+    row: "gap-3 py-2",
+    header: "min-h-8 gap-x-3",
+    title: "text-ink-secondary",
+  },
+  preferences: { row: "gap-2 py-3", header: "gap-x-4", title: "text-ink" },
+} as const;
+
+export type SettingsRowVariant = keyof typeof ROW_VARIANTS;
 
 export function SettingsRow({
   action,
@@ -9,6 +21,7 @@ export function SettingsRow({
   leading,
   status,
   title,
+  variant = "default",
 }: {
   readonly action?: ReactNode;
   readonly children?: ReactNode;
@@ -18,15 +31,17 @@ export function SettingsRow({
   readonly leading?: ReactNode;
   readonly status?: ReactNode;
   readonly title: ReactNode;
+  readonly variant?: SettingsRowVariant;
 }) {
   const Title = htmlFor ? "label" : "span";
+  const styles = ROW_VARIANTS[variant];
   return (
-    <div className="flex flex-col gap-3 px-4 py-2">
-      <div className="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-2">
+    <div className={cn("flex flex-col px-4", styles.row)}>
+      <div className={cn("flex flex-wrap items-center gap-y-2", styles.header)}>
         {leading}
         <div className="flex min-w-[min(100%,12rem)] flex-1 flex-col">
           <Title
-            className="truncate text-ink-secondary text-label leading-5"
+            className={cn("truncate text-label leading-5", styles.title)}
             htmlFor={htmlFor}
           >
             {title}

@@ -135,6 +135,8 @@
   --color-file-csv: var(--avatar-green);
   --color-file-csv-foreground: var(--avatar-green-foreground);
   --color-ring-line: var(--ring-line);
+  --color-line-strong: var(--line-strong);
+  --color-search-hit: var(--search-hit);
   --color-scrim: var(--scrim);
   --color-brand-key: var(--brand-key);
   --color-brand-key-foreground: var(--brand-key-foreground);
@@ -145,11 +147,11 @@
   --shadow-menu: var(--menu-shadow);
   --shadow-floating: var(--floating-shadow);
   --shadow-avatar-ring: 0 0 0 2px var(--panel);
-  --shadow-line: inset 0 0 0 1px var(--ring-line);
+  --shadow-line: inset 0 0 0 1px var(--line-strong);
   --shadow-hairline: inset 0 0 0 1px var(--hairline);
-  --shadow-thumb: 0 1px 2px rgb(15 23 42 / 20%);
   --shadow-action: inset 0 1px 0 rgb(255 255 255 / 12%);
   --shadow-underline: inset 0 -1.5px 0 var(--ink);
+  --shadow-selected: inset 0 0 0 1.5px var(--ink);
   --shadow-popup: inset 0 1px 0 0 rgb(255 255 255 / 6%), var(--shadow-popover);
   --shadow-showcase: var(--showcase-shadow);
   --shadow-sidebar-border: 0 0 0 1px var(--sidebar-border);
@@ -193,6 +195,8 @@
   --text-page--line-height: 1.75rem;
   --text-heading: 1.4375rem;
   --text-heading--line-height: 1.75rem;
+  --text-monogram: 2.75rem;
+  --text-monogram--line-height: 3rem;
   --text-display-sm: 2.5rem;
   --text-display-sm--line-height: 2.75rem;
   --text-display: 3rem;
@@ -338,6 +342,8 @@
   --file-pdf: #fdecec;
   --file-pdf-foreground: #b42318;
   --ring-line: rgb(15 23 42 / 12%);
+  --line-strong: rgb(15 23 42 / 12%);
+  --search-hit: rgb(15 23 42 / 10%);
   --scrim: rgb(15 23 42 / 18%);
   --brand-key: rgb(255 255 255 / 18%);
   --brand-key-foreground: rgb(255 255 255 / 60%);
@@ -462,8 +468,7 @@
   --avatar-pink: #8a5366;
   --avatar-teal: #31635a;
   --avatar-ink: rgb(255 255 255 / 92%);
-  --avatar-edge:
-    inset 0 0 0 1px rgb(255 255 255 / 8%), inset 0 1px 0 rgb(255 255 255 / 10%);
+  --avatar-edge: inset 0 0 0 1px rgb(255 255 255 / 10%);
   --chip: rgb(255 255 255 / 6%);
   --edge: rgb(255 255 255 / 18%);
   --chip-ai: rgb(110 123 255 / 12%);
@@ -479,6 +484,8 @@
   --file-pdf: #3a2526;
   --file-pdf-foreground: #e9a6a6;
   --ring-line: rgb(255 255 255 / 10%);
+  --line-strong: rgb(255 255 255 / 14%);
+  --search-hit: rgb(255 255 255 / 12%);
   --scrim: rgb(0 0 0 / 50%);
   --brand-key: rgb(255 255 255 / 18%);
   --brand-key-foreground: rgb(255 255 255 / 65%);

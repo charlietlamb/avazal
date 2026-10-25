@@ -62,7 +62,7 @@ export function MessageHoverBar({
   const canReplyHere = place === "stream" && message.deletedAt === null;
   return (
     <div
-      className="absolute -top-4 right-5 z-10 flex items-center gap-0.5 rounded-lg border-edge border-thin bg-raised p-0.5 shadow-floating"
+      className="absolute -top-4 right-5 z-10 flex items-center gap-0.5 rounded-md border-edge border-thin bg-raised p-0.5 shadow-floating"
       data-hover-bar
     >
       {frequent.slice(0, QUICK).map((name) => (

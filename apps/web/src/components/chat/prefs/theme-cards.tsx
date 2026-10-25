@@ -52,8 +52,8 @@ export function ThemeCards() {
           />
           <span
             className={cn(
-              "flex h-21 overflow-hidden rounded-lg outline-1 outline-border -outline-offset-1 peer-focus-visible:outline-2 peer-focus-visible:outline-ring",
-              current === choice && "outline-2 outline-ink -outline-offset-2"
+              "relative flex h-21 overflow-hidden rounded-md outline-1 outline-border -outline-offset-1 after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] peer-focus-visible:outline-2 peer-focus-visible:outline-ring",
+              current === choice && "outline-0 after:shadow-selected"
             )}
           >
             {PREVIEW[choice]}

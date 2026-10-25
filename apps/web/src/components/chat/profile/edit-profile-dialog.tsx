@@ -11,6 +11,7 @@ import { cn } from "@avazal/ui/lib/utils";
 import { type ReactNode, useId } from "react";
 import {
   DIALOG_BUTTON,
+  DIALOG_SURFACE,
   DIALOG_TITLE,
 } from "@/components/chat/delete-message-dialog";
 import { LinkOutLabel } from "@/components/chat/link-out-label";
@@ -229,7 +230,7 @@ export function EditProfileDialog({
       open
     >
       <DialogContent
-        className="gap-4.5 p-5 sm:max-w-160"
+        className={cn(DIALOG_SURFACE, "gap-4.5 p-5 sm:max-w-160")}
         showCloseButton={false}
       >
         <div className="flex items-center">

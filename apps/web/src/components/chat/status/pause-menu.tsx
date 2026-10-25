@@ -18,6 +18,7 @@ import { untilLabel } from "@/components/chat/status/status-time";
 import { localTimeZone } from "@/components/chat/status/zoned-time";
 import {
   FLOATING_MENU,
+  MENU_CARET,
   MENU_ICON,
   MENU_ITEM,
   MENU_NOTE,
@@ -53,7 +54,7 @@ export function PauseMenu({
   }
   return (
     <DropdownMenuSub>
-      <DropdownMenuSubTrigger className={ROW}>
+      <DropdownMenuSubTrigger caretClassName={MENU_CARET} className={ROW}>
         <BellIcon className={MENU_ICON} />
         <span className="flex-1">Pause notifications</span>
       </DropdownMenuSubTrigger>

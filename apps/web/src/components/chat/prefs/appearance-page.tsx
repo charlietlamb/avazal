@@ -53,6 +53,7 @@ export function AppearancePage({
             />
           }
           title="Message density"
+          variant="preferences"
         />
         <SettingsRow
           control={
@@ -66,6 +67,7 @@ export function AppearancePage({
             />
           }
           title="Names in messages"
+          variant="preferences"
         />
       </SettingsCard>
       <div className="pt-1.5">
@@ -84,6 +86,7 @@ export function AppearancePage({
             />
           }
           title="Sort conversations"
+          variant="preferences"
         />
         {SIDEBAR_SWITCHES.map((row) => (
           <SettingsRow
@@ -92,11 +95,13 @@ export function AppearancePage({
                 aria-label={row.title}
                 checked={preferences[row.key]}
                 onCheckedChange={(checked) => onChange({ [row.key]: checked })}
+                size="compact"
               />
             }
             description={row.description}
             key={row.key}
             title={row.title}
+            variant="preferences"
           />
         ))}
       </SettingsCard>

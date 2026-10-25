@@ -32,10 +32,16 @@ const toggle = (
 ) => (
   <SettingsRow
     control={
-      <Switch aria-label={title} checked={checked} onCheckedChange={onChange} />
+      <Switch
+        aria-label={title}
+        checked={checked}
+        onCheckedChange={onChange}
+        size="compact"
+      />
     }
     description={description}
     title={title}
+    variant="preferences"
   />
 );
 
@@ -93,6 +99,7 @@ export function NotificationsPage({
           }
           description="Channels can override this from their details."
           title="Notify me about"
+          variant="preferences"
         />
         {toggle(
           "Replies in threads I follow",
@@ -115,6 +122,7 @@ export function NotificationsPage({
         <SettingsRow
           description="Treated like a mention. Separate with commas."
           title="Keywords"
+          variant="preferences"
         >
           <KeywordsField
             keywords={preferences.keywords}
@@ -133,6 +141,7 @@ export function NotificationsPage({
             />
           }
           title="Default reminder time"
+          variant="preferences"
         />
         {toggle(
           "Show message preview in notifications",

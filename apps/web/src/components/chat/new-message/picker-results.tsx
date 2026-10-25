@@ -77,7 +77,7 @@ export function PickerResults({
   return (
     <div className="p-1.5">
       <div
-        className="flex flex-col rounded-lg border-edge border-thin bg-raised p-1 shadow-floating"
+        className="flex flex-col rounded-md border-edge border-thin bg-raised p-1 shadow-floating"
         role="listbox"
       >
         {items.map((item, index) => {

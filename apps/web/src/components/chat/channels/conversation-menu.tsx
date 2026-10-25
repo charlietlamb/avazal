@@ -41,6 +41,7 @@ import {
 } from "@/components/chat/chat-icons";
 import {
   FLOATING_MENU,
+  MENU_CARET,
   MENU_ICON,
   MENU_SEPARATOR,
 } from "@/components/mail/floating-menu";
@@ -60,25 +61,23 @@ export function ConversationMenu({
       <DropdownMenuTrigger aria-label="More" className={triggerClassName}>
         <DotsIcon />
       </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align="end"
-        className={cn(FLOATING_MENU, "w-70 rounded-lg")}
-      >
+      <DropdownMenuContent align="end" className={cn(FLOATING_MENU, "w-70")}>
         <ChannelMenuItem
           icon={<InfoIcon />}
           label="Channel details"
           onClick={() => openDetails("about")}
         />
         <DropdownMenuSub>
-          <DropdownMenuSubTrigger className={CHANNEL_MENU_ITEM}>
+          <DropdownMenuSubTrigger
+            caretClassName={MENU_CARET}
+            className={CHANNEL_MENU_ITEM}
+          >
             <span className={cn(MENU_ICON, "flex items-center justify-center")}>
               <CopyIcon />
             </span>
             <span className="flex-1">Copy</span>
           </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent
-            className={cn(FLOATING_MENU, "w-50 rounded-lg")}
-          >
+          <DropdownMenuSubContent className={cn(FLOATING_MENU, "w-50")}>
             <ChannelMenuItem
               icon={<LinkIcon />}
               label="Copy link"

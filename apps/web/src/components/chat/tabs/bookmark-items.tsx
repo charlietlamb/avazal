@@ -56,7 +56,7 @@ function BookmarkLink({
   return (
     <ContextMenu>
       <ContextMenuTrigger className="contents">{link}</ContextMenuTrigger>
-      <DropdownMenuContent className={cn(FLOATING_MENU, "w-48 rounded-lg")}>
+      <DropdownMenuContent className={cn(FLOATING_MENU, "w-48")}>
         <ChannelMenuItem
           icon={<PencilIcon />}
           label="Edit bookmark"
@@ -84,7 +84,7 @@ function BookmarkFolder({ node }: { readonly node: BookmarkNode }) {
         <span className="truncate">{node.bookmark.title}</span>
         <CaretDownIcon className="size-2.25" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent className={cn(FLOATING_MENU, "w-56 rounded-lg")}>
+      <DropdownMenuContent className={cn(FLOATING_MENU, "w-56")}>
         {node.children.length === 0 ? (
           <p className="flex h-7.5 items-center px-2 text-ink-subtle text-xs">
             This folder is empty

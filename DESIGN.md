@@ -47,6 +47,7 @@ Reference designs live in Paper: file "Charlie", page "Avazal · Screens". Scree
 | `fill-fold` | The fold row in long threads. |
 | `rail` | The line between collapsed messages. |
 | `menu-selected` | Highlighted menu item. |
+| `search-hit` | Matched terms in chat search results (`highlighted-text.tsx`, Paper P11). |
 | `control` | Inputs and outlined controls. |
 
 ### Lines
@@ -57,6 +58,7 @@ Reference designs live in Paper: file "Charlie", page "Avazal · Screens". Scree
 | `border-subtle` | Fainter dividers inside dense lists. |
 | `hairline` | Outline chips and tags, which have no fill and need a touch more line. |
 | `ring-line` | `line` buttons and input outlines. |
+| `line-strong` | `line` button outlines (`shadow-line`) and the off switch track. 14% white in dark (Paper Charlie 2 E12, S1, P4). |
 | `ring` | Focus rings. |
 
 ### Accent and status
@@ -76,7 +78,7 @@ Reference designs live in Paper: file "Charlie", page "Avazal · Screens". Scree
 | `warning-surface`, `warning-border`, `warning-ink` | Send-time warnings only (`apps/web/src/components/mail/send-warnings.tsx`). |
 | `label-*`, `category-*` | User label colors and inbox tab colors. |
 | `swatch-light-*`, `swatch-dark-*` | The theme cards in chat Preferences · Appearance (`theme-cards.tsx`). Fixed in both themes, so each card always shows its own theme. |
-| `avatar-*` | Avatars. Contacts get one of six saturated tiles (`avatar-rose`, `-cobalt`, `-leaf`, `-gold`, `-pink`, `-teal`) with `avatar-ink` initials, picked per address by `apps/web/src/mail/avatar-tone.ts`, with medium-weight initials and the `avatar-edge` inset ring. Dark mode uses muted tiles and slightly dimmed initials. The owner always uses `avatar-amber` (D-19). |
+| `avatar-*` | Avatars. Contacts get one of six saturated tiles (`avatar-rose`, `-cobalt`, `-leaf`, `-gold`, `-pink`, `-teal`) with `avatar-ink` initials, picked per address by `apps/web/src/mail/avatar-tone.ts`, with medium-weight initials and the `avatar-edge` ring (dark: a 1px 10% white line, Paper Charlie 2 E9 and P4), drawn over photos and initials alike. Dark mode uses muted tiles and slightly dimmed initials. The owner always uses `avatar-amber` (D-19). |
 
 ### Shadows
 
@@ -85,15 +87,15 @@ Reference designs live in Paper: file "Charlie", page "Avazal · Screens". Scree
 | `shadow-panel` | The main panel. |
 | `shadow-card` | Thread bars. |
 | `shadow-menu` | Command menu, shortcuts sheet, preview toolbars. |
-| `shadow-floating` | The panel toast and the Move menu, with a 0.5px `edge` border on `raised`. |
+| `shadow-floating` | The panel toast and the Move menu, with a 0.5px `edge` border on `raised`. Chat dialogs, with a 1px `border` line. |
 | `--shadow-popover` | Popovers, menus, toasts (`packages/ui/src/lib/popup.ts`). |
 | `--shadow-control` | Outlined controls and inputs. |
 | `shadow-popup` | The popover shadow with a top highlight (`popup.ts`). |
-| `shadow-line` | A 1px inset `ring-line` outline: `line` buttons, sidebar person hover. |
+| `shadow-line` | A 1px inset `line-strong` outline: `line` buttons, sidebar person hover, chat filter pills, Join and profile buttons. |
 | `shadow-hairline` | A 1px inset `hairline` outline on tags (`tag-variants.ts`). |
-| `shadow-thumb` | The switch thumb. |
 | `shadow-action` | The top highlight on filled app buttons in chat. |
 | `shadow-underline` | The 1.5px `ink` underline on the active chat Activity tab. |
+| `shadow-selected` | The 1.5px inset `ink` ring on the selected chat theme card (`theme-cards.tsx`). |
 | `shadow-showcase` | The landing page product shot, with a light and a dark value. |
 
 In-flow content such as rows, lists and empty states never has a shadow. Controls keep `--shadow-control`.
@@ -118,6 +120,7 @@ Every size is a `--text-*` token in `theme.css`, paired with its default line he
 | `text-xl` | 20 / 28 |
 | `text-subject` | 22 / 28 |
 | `text-heading` | 23 / 28 |
+| `text-monogram` | 44 / 48, the letter on large chat member tiles (`member-photo.tsx`) |
 | `text-display-sm`, `text-display`, `text-display-lg`, `text-display-xl` | 40 / 44, 48 / 52, 60 / 64, 72 / 74 |
 
 Weights `font-book` (450) and `font-strong` (560). Tracking `tracking-control` (-0.01em), `tracking-heading` (-0.02em), `tracking-display-sm` (-0.04em), `tracking-display` (-0.045em) and `tracking-display-xl` (-0.06em). New tokens are also listed in `cn`'s merge config (`packages/ui/src/lib/utils.ts`), or `cn` drops or keeps the wrong class.
@@ -194,6 +197,7 @@ The top-right action always looks like the compose Send button: `Button size="ma
 - `status`: the 128px status lane, right-aligned, always last. It usually holds a status pill. A row whose status is "you need to act" may put the fixing button here instead, as the Postmaster setup and Reconnect rows do.
 - `children`: the row body under the header, full width, such as a fix, a record table or a disclosure panel.
 - Below `sm` the lanes drop their fixed widths and wrap under the text.
+- `variant="preferences"` is the chat Preferences row (Paper P9, P10): 12px vertical padding, a 16px gap, an 8px gap to the row body, no 32px minimum and an `ink` title. Mail settings keep the default.
 
 ### Status pill
 
@@ -213,6 +217,10 @@ The top-right action always looks like the compose Send button: `Button size="ma
 | `default`, `outline`, `bare` | Primitive internals: alert dialog actions, select triggers, copy buttons. |
 
 App sizes are `mail` (28px, `text-label`, `rounded-control`), `mail-sm` (26px, 12px) and `mail-icon` (28px square). Icons in buttons are 14 to 16px in `text-icon`.
+
+### Switch
+
+`packages/ui/src/components/switch.tsx`, from Paper E11 and P9. On is an `ink` track with a `panel` thumb, off is a `line-strong` track with an `icon` thumb, and the thumb is 14px with no shadow. Sizes: `default` 32×18 (mail and settings), `compact` 30×18 (chat Preferences) and `sm` 28×16 with a 12px thumb (chat Create channel).
 
 ### Inputs
 
@@ -285,9 +293,9 @@ Mail toasts live in the panel, not the corner. They run on Sonner: `PanelToaster
 
 ### Menus and dialogs
 
-`packages/ui/src/lib/popup.ts` holds `POPUP`, `MODAL` and `MENU_ITEM`, plus `MENU_NOTE` for the faint 12px line at the top of a menu. Submenus use `DropdownMenuSub` in `packages/ui/src/components/dropdown-menu.tsx`: the trigger is a normal item with a trailing caret that stays highlighted while its submenu is open (the account switcher in `apps/web/src/components/mail/account-switcher.tsx`).
+`packages/ui/src/lib/popup.ts` holds `POPUP`, `MODAL` and `MENU_ITEM`, plus `MENU_NOTE` for the faint 12px line at the top of a menu. Submenus use `DropdownMenuSub` in `packages/ui/src/components/dropdown-menu.tsx`: the trigger is a normal item with a trailing caret that stays highlighted while its submenu is open (the account switcher in `apps/web/src/components/mail/account-switcher.tsx`). `caretClassName` restyles the caret: chat menus pass `MENU_CARET` (12px `ink-subtle`, Paper D4 and D6). A highlighted item lights its label only; icons, shortcuts and notes inside it keep their own colours.
 
-Mail menus share one floating surface (`apps/web/src/components/mail/floating-menu.ts`): `FLOATING_MENU` (`raised`, 0.5px `edge`, `shadow-floating`, `rounded-md`, 4px padding), 30px `MENU_ITEM` rows, `MENU_SHORTCUT`, `MENU_NOTE`, `MENU_ICON` and a hairline `MENU_SEPARATOR`. The Move menu, the tab overflow menu and the account menu all use it. Their open state lives in the mail UI `overlay` (`move`, `tabs`, `account`, `accounts`), so they block shortcuts and dev scenes can open them.
+Mail menus share one floating surface (`apps/web/src/components/mail/floating-menu.ts`): `FLOATING_MENU` (`raised`, 0.5px `edge`, `shadow-floating`, `rounded-md`, 4px padding), which chat menus, the emoji picker and the message hover bar reuse at the same 8px radius, 30px `MENU_ITEM` rows, `MENU_SHORTCUT`, `MENU_NOTE`, `MENU_ICON` and a hairline `MENU_SEPARATOR`. The Move menu, the tab overflow menu and the account menu all use it. Their open state lives in the mail UI `overlay` (`move`, `tabs`, `account`, `accounts`), so they block shortcuts and dev scenes can open them.
 
 The account menu (`apps/web/src/components/mail/sidebar-user.tsx`) follows Paper "Account menu B". It opens above the user row, inset 8px and 284px wide so it lines up with the row's pressed background (the row keeps its box and draws the pressed state in `::before`). Settings (⌘,), Keyboard shortcuts (?) and Switch account, then Sign out. There is no address header: the user row already shows it. Switch account opens a 256px submenu: one row per account (16px avatar, the address, a check on the current one), then Add account and, with two or more accounts, Sign out of all accounts. Number keys still switch accounts. Confirmations use `packages/ui/src/components/dialog/confirm-dialog.tsx`.
 
@@ -333,6 +341,7 @@ The Move menu (`tab-chip-menu.tsx`) is 232px on the floating surface: a "Move to
 - **App content.** `slack-blocks.ts` decodes Block Kit into `AppBlock`s rendered by `app-blocks.tsx`: 13px semibold headings, 12px semibold `ink-muted` field labels beside 13px `ink` values, 26px buttons (primary `action-primary`, danger `action-danger`, default `shadow-line`, url buttons end in ↗) and "Actions open in <provider> ↗" in the header when the message has actions. Unknown blocks fall back to a 36px outline row.
 - **Thread pane.** 380px with a left `border`, a 32px "Thread in #channel" header, the root, an "N replies" rule and replies in `ink-secondary`.
 - **Activity.** Underline tabs (All, DMs, Mentions, Threads) with `shadow-underline`, then 34px rows: a 6px `unread` dot, 16px avatar, 120px name, 130px place, the preview, a 290px action lane and a 44px time.
+- **Dialogs.** Every chat dialog adds `DIALOG_SURFACE` (`delete-message-dialog.tsx`: `rounded-panel` and `shadow-floating`) to the shared `MODAL`, and `DIALOG_FRAME` adds 20px padding and a 16px gap. Mail and calendar dialogs keep `MODAL` as is, because their Paper boards use a different shadow.
 - **States.** Connect, first sync and disconnected are 428px `raised` cards (`state-card.tsx`). Archived and posting-restricted conversations swap the composer for a 56px notice (`composer-notice.tsx`).
 
 ### Skeletons

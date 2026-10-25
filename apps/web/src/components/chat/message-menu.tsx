@@ -207,7 +207,7 @@ export function MessageMenu({
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
-        className={cn(FLOATING_MENU, "w-72.5 rounded-lg")}
+        className={cn(FLOATING_MENU, "w-72.5")}
         onKeyDown={onKeyDown}
       >
         {groups.map((group, index) => (

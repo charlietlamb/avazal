@@ -37,10 +37,7 @@ export function GroupConversationMenu({
       <DropdownMenuTrigger aria-label="More" className={triggerClassName}>
         <DotsIcon />
       </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align="end"
-        className={cn(FLOATING_MENU, "w-62 rounded-lg")}
-      >
+      <DropdownMenuContent align="end" className={cn(FLOATING_MENU, "w-62")}>
         <DropdownMenuItem
           className={MENU_ITEM}
           onClick={() =>

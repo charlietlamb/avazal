@@ -19,7 +19,7 @@ export function ChannelsAddMenu() {
       >
         <PlusIcon />
       </DropdownMenuTrigger>
-      <DropdownMenuContent className={cn(FLOATING_MENU, "w-60 rounded-lg")}>
+      <DropdownMenuContent className={cn(FLOATING_MENU, "w-60")}>
         <ChannelMenuItem
           icon={<PlusIcon />}
           label="Create a channel"

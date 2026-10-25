@@ -3,9 +3,11 @@ import {
   DialogContent,
   DialogTitle,
 } from "@avazal/ui/components/ui/dialog";
+import { cn } from "@avazal/ui/lib/utils";
 import { useNavigate } from "@tanstack/react-router";
 import { type PreferencesPage, preferencesSearch } from "@/chat/chat-view";
 import { useChatPreferences } from "@/chat/use-chat-preferences";
+import { DIALOG_SURFACE } from "@/components/chat/delete-message-dialog";
 import { AppearancePage } from "@/components/chat/prefs/appearance-page";
 import { NotificationsPage } from "@/components/chat/prefs/notifications-page";
 import { PreferencesNav } from "@/components/chat/prefs/preferences-nav";
@@ -32,7 +34,10 @@ export function PreferencesDialog({
       open
     >
       <DialogContent
-        className="flex h-205 max-h-svh flex-col gap-0 rounded-panel p-0 sm:max-w-235"
+        className={cn(
+          DIALOG_SURFACE,
+          "flex h-205 max-h-svh flex-col gap-0 p-0 sm:max-w-235"
+        )}
         showCloseButton={false}
       >
         <div className="flex h-13 shrink-0 items-center border-border border-b px-5">

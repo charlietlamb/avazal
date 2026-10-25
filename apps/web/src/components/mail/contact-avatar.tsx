@@ -35,13 +35,19 @@ export function ContactAvatar({
 }) {
   const { className: sizeClass, letters } = SIZES[size];
   return (
-    <Avatar className={cn("after:hidden", sizeClass, className)}>
+    <Avatar
+      className={cn(
+        "after:avatar-edge after:rounded-[inherit] after:border-0 after:mix-blend-normal",
+        sizeClass,
+        className
+      )}
+    >
       {image ? (
         <AvatarImage alt="" className="rounded-[inherit]" src={image} />
       ) : null}
       <AvatarFallback
         className={cn(
-          "avatar-edge rounded-[inherit] font-medium text-[length:inherit] leading-[inherit]",
+          "rounded-[inherit] font-medium text-[length:inherit] leading-[inherit]",
           avatarTone(email, owner)
         )}
       >

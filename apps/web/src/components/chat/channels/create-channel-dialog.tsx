@@ -122,6 +122,7 @@ function NameStep({
                 checked={field.state.value}
                 id="create-channel-private"
                 onCheckedChange={field.handleChange}
+                size="sm"
               />
             </label>
           )}

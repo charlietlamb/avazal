@@ -12,7 +12,8 @@ import { useChatDirectory } from "@/components/chat/chat-context";
 import { MessageQuote } from "@/components/chat/message-quote";
 import { MetaEnterKey } from "@/components/chat/meta-enter-key";
 
-export const DIALOG_FRAME = "gap-4 p-5";
+export const DIALOG_SURFACE = "rounded-panel shadow-floating";
+export const DIALOG_FRAME = `${DIALOG_SURFACE} gap-4 p-5`;
 export const DIALOG_TITLE = "font-semibold text-ink text-title";
 export const DIALOG_BUTTON = "h-7.5 px-3";
 

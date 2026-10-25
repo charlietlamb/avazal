@@ -1,12 +1,14 @@
 import type { Conversation } from "@avazal/schema/chat";
 import type { ConversationDetail } from "@avazal/schema/chat-api";
 import { Dialog, DialogContent } from "@avazal/ui/components/ui/dialog";
+import { cn } from "@avazal/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { type DetailsTab, detailsSearch } from "@/chat/chat-view";
 import { useDirectoryBackend } from "@/chat/directory-backend";
 import { conversationMembersQuery } from "@/chat/directory-queries";
 import { copyConversationId } from "@/components/chat/channels/conversation-commands";
+import { DIALOG_SURFACE } from "@/components/chat/delete-message-dialog";
 import { AboutTab } from "@/components/chat/details/about-tab";
 import { DetailsHeader } from "@/components/chat/details/details-header";
 import { DetailsTabs } from "@/components/chat/details/details-tabs";
@@ -59,7 +61,10 @@ export function ConversationDetails({
       }}
       open
     >
-      <DialogContent className="gap-0 p-0 sm:max-w-150" showCloseButton={false}>
+      <DialogContent
+        className={cn(DIALOG_SURFACE, "gap-0 p-0 sm:max-w-150")}
+        showCloseButton={false}
+      >
         <DetailsHeader conversation={conversation} onClose={close} />
         <DetailsTabs
           memberCount={

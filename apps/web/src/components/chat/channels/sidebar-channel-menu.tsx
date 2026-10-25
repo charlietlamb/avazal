@@ -34,7 +34,7 @@ export function SidebarChannelMenu({
   return (
     <ContextMenu>
       <ContextMenuTrigger className="contents">{children}</ContextMenuTrigger>
-      <DropdownMenuContent className={cn(FLOATING_MENU, "w-65 rounded-lg")}>
+      <DropdownMenuContent className={cn(FLOATING_MENU, "w-65")}>
         <ChannelMenuItem
           icon={<InfoIcon />}
           label="Channel details"

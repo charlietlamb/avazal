@@ -7,3 +7,4 @@ export const MENU_NOTE =
   "flex items-center px-2 text-2xs text-ink-subtle leading-3.5";
 export const MENU_SEPARATOR = "mx-0 h-hairline bg-border";
 export const MENU_ICON = "size-3.5 text-icon";
+export const MENU_CARET = "size-3 text-ink-subtle";

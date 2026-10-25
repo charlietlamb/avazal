@@ -29,6 +29,7 @@ export function ProviderOnlyCard() {
           description={row.description}
           key={row.title}
           title={row.title}
+          variant="preferences"
         />
       ))}
     </SettingsCard>

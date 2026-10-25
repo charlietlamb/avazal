@@ -5,6 +5,7 @@ import {
   DialogTitle,
 } from "@avazal/ui/components/ui/dialog";
 import { cn } from "@avazal/ui/lib/utils";
+import { DIALOG_SURFACE } from "@/components/chat/delete-message-dialog";
 import {
   firstNames,
   MAX_RECIPIENTS,
@@ -111,7 +112,10 @@ export function NewMessageDialog() {
       open={open}
     >
       <DialogContent
-        className="gap-0 overflow-hidden bg-panel p-0 sm:max-w-130"
+        className={cn(
+          DIALOG_SURFACE,
+          "gap-0 overflow-hidden bg-panel p-0 sm:max-w-130"
+        )}
         showCloseButton={false}
       >
         <div className={cn(RULE, "flex h-11 shrink-0 items-center px-4")}>
