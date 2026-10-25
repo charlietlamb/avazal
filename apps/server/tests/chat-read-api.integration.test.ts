@@ -133,7 +133,9 @@ it.live(ChatApiHarness, 90_000)("chat read api", (it) => {
         "Call notes attached",
         "Northwind signed page is live",
         " new inbox layout — thoughts?",
+        "",
       ]);
+      expect(page.body.messages.at(-1)?.system?._tag).toBe("huddle");
       expect([page.body.hasOlder, page.body.hasNewer]).toEqual([false, false]);
       const signed: Message = page.body.messages[2];
       const thread = yield* call(

@@ -15,7 +15,7 @@ export interface FakeBookmark {
   readonly type: "link" | "folder";
 }
 
-export interface FakeCanvas {
+interface FakeCanvas {
   readonly id: string;
   lastEditor: string;
   updated: number;
