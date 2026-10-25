@@ -8,10 +8,17 @@ import { defineConfig } from "vite";
 const desktop = process.env.AVAZAL_TARGET === "desktop";
 const port = Number(process.env.PORT ?? 3005);
 
+const HANDOFF_MODULES = [
+  "./src/routes/__root.tsx",
+  "./src/routes/desktop/*.tsx",
+  "./src/components/desktop/desktop-handoff.tsx",
+];
+
 export default defineConfig({
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   server: {
     port,
+    warmup: { clientFiles: HANDOFF_MODULES, ssrFiles: HANDOFF_MODULES },
     ...(desktop ? { hmr: { host: "localhost", port, clientPort: port } } : {}),
   },
   ssr: { noExternal: [/^@avazal\//] },
