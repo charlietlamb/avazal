@@ -1,7 +1,7 @@
 import { foreignKey, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
+import { instant, organizationId, sameTenant } from "../columns";
 import { lookup, sealed } from "../crypto/columns";
 import { mailAccount } from "../mail/accounts";
-import { instant, organizationId, sameTenant } from "../mail/columns";
 import { smartLabel } from "./smart-labels";
 
 export const smartLabelOverride = pgTable(

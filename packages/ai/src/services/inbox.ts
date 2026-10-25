@@ -1,12 +1,13 @@
 import type { Transient } from "@avazal/google-sync/errors";
 import { toMailAccountId } from "@avazal/mail/account";
 import { ReceivedAttachment } from "@avazal/schema/attachment";
-import type { InboxPage, Session } from "@avazal/schema/mail";
+import type { InboxPage } from "@avazal/schema/mail";
 import type {
   SenderOverrideRequest,
   ThreadDetail,
   ThreadRow,
 } from "@avazal/schema/mail-ai";
+import type { Session } from "@avazal/schema/principal";
 import { parseAddress } from "@avazal/schema/recipient";
 import { Clock, Context, Effect, Layer, Schema } from "effect";
 import { displayName } from "../domain/address";

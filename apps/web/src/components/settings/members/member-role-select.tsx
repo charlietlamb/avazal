@@ -1,4 +1,4 @@
-import type { OrganizationRole } from "@avazal/schema/organization";
+import type { OrganizationRole } from "@avazal/schema/access/org-permissions";
 import {
   Select,
   SelectItem,

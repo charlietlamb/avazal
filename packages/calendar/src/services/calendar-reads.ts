@@ -4,7 +4,7 @@ import type {
   CalendarRange,
   CalendarView,
 } from "@avazal/schema/calendar-api";
-import type { Session } from "@avazal/schema/mail";
+import type { Session } from "@avazal/schema/principal";
 import {
   addDays,
   localDateKey,

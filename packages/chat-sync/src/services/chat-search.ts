@@ -14,7 +14,7 @@ import type {
   SearchPage,
   SearchParams,
 } from "@avazal/schema/chat-search-api";
-import type { Session } from "@avazal/schema/mail";
+import type { Session } from "@avazal/schema/principal";
 import { Context, Effect, Either, Layer, Option, Schema } from "effect";
 import { WriteContext, type WriteNotFound, type Writer } from "./write-context";
 

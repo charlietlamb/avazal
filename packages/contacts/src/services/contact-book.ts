@@ -4,7 +4,7 @@ import type {
   ContactPatch,
   ContactSummary,
 } from "@avazal/schema/contacts";
-import type { Session } from "@avazal/schema/mail";
+import type { Session } from "@avazal/schema/principal";
 import { Context, DateTime, Effect, Layer, type Option } from "effect";
 import {
   contactDetails,

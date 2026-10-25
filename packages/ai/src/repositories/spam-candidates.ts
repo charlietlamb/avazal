@@ -6,7 +6,7 @@ import {
   MailMessages,
   senderEmail,
 } from "@avazal/mail/sealed-tables";
-import type { Session } from "@avazal/schema/mail";
+import type { Session } from "@avazal/schema/principal";
 import { parseAddressList } from "@avazal/schema/recipient";
 import { parseSearchQuery } from "@avazal/schema/search-query";
 import { and, eq, ne, sql } from "drizzle-orm";

@@ -2,7 +2,7 @@ import { HttpApiEndpoint, HttpApiGroup } from "@effect/platform";
 import { Schema } from "effect";
 import { Availability, EventKind, EventStatus, EventTime } from "./calendar";
 import { ServerUnreachable } from "./errors";
-import { Authentication } from "./mail";
+import { Authentication } from "./principal";
 
 const MAX_RANGE_MS = 62 * 86_400_000;
 

@@ -1,7 +1,7 @@
 import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { account, mailAccount, senderOverride } from "@avazal/db/schema";
-import type { Session } from "@avazal/schema/mail";
+import type { Session } from "@avazal/schema/principal";
 import { and, asc, eq, ne } from "drizzle-orm";
 import { Effect } from "effect";
 import { SenderOverrides } from "./sealed-tables";

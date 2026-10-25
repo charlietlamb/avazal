@@ -1,12 +1,12 @@
 import { OrganizationSettings } from "@avazal/auth/organization-settings";
-import { CurrentSession } from "@avazal/schema/mail";
 import type { AutoJoinRequest } from "@avazal/schema/organization";
+import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiError } from "@effect/platform";
 import { Effect } from "effect";
 
 export const organizationSettings = () =>
   Effect.gen(function* () {
-    return yield* (yield* OrganizationSettings).get(yield* CurrentSession);
+    return yield* (yield* OrganizationSettings).get(yield* CurrentMember);
   }).pipe(Effect.withSpan("OrganizationApi.settings"));
 
 export const setAutoJoin = ({
@@ -16,7 +16,7 @@ export const setAutoJoin = ({
 }) =>
   Effect.gen(function* () {
     return yield* (yield* OrganizationSettings).setAutoJoin(
-      yield* CurrentSession,
+      yield* CurrentMember,
       payload.enabled
     );
   }).pipe(
@@ -28,7 +28,7 @@ export const setAutoJoin = ({
 export const refreshBrand = () =>
   Effect.gen(function* () {
     return yield* (yield* OrganizationSettings).refreshBrand(
-      yield* CurrentSession
+      yield* CurrentMember
     );
   }).pipe(
     Effect.catchTag("NotPermitted", () => new HttpApiError.Forbidden()),

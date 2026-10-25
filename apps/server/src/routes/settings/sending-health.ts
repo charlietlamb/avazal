@@ -8,7 +8,7 @@ import {
 import { SendingHealth } from "@avazal/deliverability/sending-health";
 import { MailAccountId } from "@avazal/mail/account";
 import { MailAccounts } from "@avazal/mail/mail-accounts";
-import { CurrentSession, type Session } from "@avazal/schema/mail";
+import { CurrentMember, type Session } from "@avazal/schema/principal";
 import type {
   PermissionRequest,
   VerdictRequest,
@@ -16,6 +16,7 @@ import type {
 } from "@avazal/schema/sending-health";
 import { HttpApiError } from "@effect/platform";
 import { Clock, Effect, Option, Schema } from "effect";
+import { requirePermission } from "../../http/permit";
 import {
   composePreviewFailure,
   postmasterFailure,
@@ -30,7 +31,7 @@ export const sendingHealthOverview = ({
 }) =>
   Effect.gen(function* () {
     return yield* (yield* SendingHealth).overview(
-      yield* CurrentSession,
+      yield* CurrentMember,
       urlParams.timeZone
     );
   }).pipe(Effect.withSpan("SendingHealthApi.overview"));
@@ -44,7 +45,7 @@ export const checkSendingDomain = ({
 }) =>
   Effect.gen(function* () {
     return yield* (yield* SendingHealth).domain(
-      yield* CurrentSession,
+      yield* CurrentMember,
       path.domain,
       urlParams.timeZone
     );
@@ -64,14 +65,11 @@ export const setWarmUp = ({
   readonly urlParams: { readonly timeZone?: string };
 }) =>
   Effect.gen(function* () {
-    return yield* (yield* SendingHealth).setWarmUp(
-      yield* CurrentSession,
-      path.domain,
-      payload.enabled,
-      urlParams.timeZone
-    );
+    const member = yield* requirePermission({ sendingDomain: ["manage"] });
+    return yield* (yield* SendingHealth)
+      .setWarmUp(member, path.domain, payload.enabled, urlParams.timeZone)
+      .pipe(Effect.catchAll(sendingHealthFailure));
   }).pipe(
-    Effect.catchAll(sendingHealthFailure),
     Effect.withSpan("SendingHealthApi.warmUp"),
     Effect.annotateLogs({ domain: path.domain })
   );
@@ -84,13 +82,11 @@ export const setUpPostmaster = ({
   readonly urlParams: { readonly timeZone?: string };
 }) =>
   Effect.gen(function* () {
-    return yield* (yield* Postmaster).setup(
-      yield* CurrentSession,
-      path.domain,
-      urlParams.timeZone
-    );
+    const member = yield* requirePermission({ sendingDomain: ["manage"] });
+    return yield* (yield* Postmaster)
+      .setup(member, path.domain, urlParams.timeZone)
+      .pipe(Effect.catchAll(postmasterFailure));
   }).pipe(
-    Effect.catchAll(postmasterFailure),
     Effect.withSpan("SendingHealthApi.postmaster"),
     Effect.annotateLogs({ domain: path.domain })
   );
@@ -111,7 +107,7 @@ export const requestPermission = ({
       return yield* new HttpApiError.NotFound();
     }
     const requested = yield* (yield* MailAccounts).requestPermission(
-      yield* CurrentSession,
+      yield* CurrentMember,
       accountId,
       new Date(yield* Clock.currentTimeMillis)
     );
@@ -145,7 +141,7 @@ export const sendVerdict = ({
   readonly payload: VerdictRequest;
 }) =>
   Effect.gen(function* () {
-    const session = yield* CurrentSession;
+    const session = yield* CurrentMember;
     const preview = yield* draftFor(session, payload);
     return yield* (yield* SendVerdicts).review(
       session,

@@ -1,7 +1,7 @@
 import {
   type OrganizationRole,
   parseOrganizationRole,
-} from "@avazal/schema/organization";
+} from "@avazal/schema/access/org-permissions";
 import { ContactAvatar } from "@/components/mail/contact-avatar";
 import { MemberRoleSelect } from "@/components/settings/members/member-role-select";
 import { RemoveMemberButton } from "@/components/settings/members/remove-member-button";

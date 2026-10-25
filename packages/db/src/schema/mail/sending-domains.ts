@@ -1,6 +1,6 @@
 import { boolean, jsonb, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 import { organization } from "../auth/organizations";
-import { instant } from "./columns";
+import { instant } from "../columns";
 
 export const mailSendingDomain = pgTable(
   "mail_sending_domains",

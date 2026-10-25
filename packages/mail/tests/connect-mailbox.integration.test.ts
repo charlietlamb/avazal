@@ -1,5 +1,6 @@
 import { expect } from "bun:test";
 import { AccountHooks, LinkRejected } from "@avazal/auth/account-hooks";
+import { Membership, MembershipLive } from "@avazal/auth/membership";
 import { Database } from "@avazal/db/client";
 import {
   account,
@@ -10,15 +11,29 @@ import {
 } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/gmail-fake";
 import { grantState, scopesFor } from "@avazal/schema/deliverability";
+import { UserId } from "@avazal/schema/principal";
 import { signUp } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
-import { Chunk, Effect, PubSub, Queue } from "effect";
+import { Chunk, Effect, Option, PubSub, Queue } from "effect";
 import { toMailAccountId } from "../src/domain/account";
 import { MailAccounts } from "../src/repositories/mail-accounts";
 import { MailTokens } from "../src/services/mail-tokens";
 import { MailboxReconnects } from "../src/services/mailbox-reconnects";
 import { AuthHarness, browser, linkGmail, WEB_URL } from "./auth-harness";
+
+const openWorkspace = (email: string) =>
+  Effect.gen(function* () {
+    const db = yield* Database;
+    const [found] = yield* Effect.promise(() =>
+      db.select({ id: user.id }).from(user).where(eq(user.email, email))
+    );
+    const membership = yield* Membership;
+    return yield* membership.resolve(
+      UserId.make(found?.id ?? "missing"),
+      Option.none()
+    );
+  }).pipe(Effect.provide(MembershipLive));
 
 const setActive = (
   session: Effect.Effect.Success<typeof browser>,
@@ -190,6 +205,7 @@ it.live(AuthHarness)("gmail connection with several workspaces", (it) => {
       const db = yield* Database;
       const linking = yield* browser;
       yield* signUp(linking, "multi@acme.test");
+      yield* openWorkspace("multi@acme.test");
       const [owner] = yield* Effect.promise(() =>
         db
           .select({ id: user.id, organizationId: member.organizationId })

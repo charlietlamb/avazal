@@ -4,7 +4,7 @@ import { mailAccount, mailDraft } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/gmail-fake";
 import type { MailAccountId } from "@avazal/mail/account";
 import { toMailMessageId } from "@avazal/mail/events";
-import type { Session } from "@avazal/schema/mail";
+import type { Session } from "@avazal/schema/principal";
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";
 import type { AiJob } from "../src/domain/jobs";

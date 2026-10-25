@@ -7,8 +7,9 @@ import {
   ReconnectRequired,
   ServerUnreachable,
 } from "./errors";
-import { Authentication, InvalidRecipients, NoMailbox } from "./mail";
+import { InvalidRecipients, NoMailbox } from "./mail";
 import { ComposeDraftId, ReplyRequest } from "./mail-ai";
+import { Authentication } from "./principal";
 import { InvalidSender } from "./send-as";
 
 export const VerdictRequest = Schema.Union(
@@ -54,6 +55,7 @@ export class SendingHealthApi extends HttpApiGroup.make("sendingHealth")
       .setPayload(WarmUpRequest)
       .addSuccess(DomainHealth)
       .addError(HttpApiError.NotFound)
+      .addError(HttpApiError.Forbidden)
   )
   .add(
     HttpApiEndpoint.post(
@@ -64,6 +66,7 @@ export class SendingHealthApi extends HttpApiGroup.make("sendingHealth")
       .setUrlParams(TimeZoneParams)
       .addSuccess(DomainHealth)
       .addError(HttpApiError.NotFound)
+      .addError(HttpApiError.Forbidden)
       .addError(PermissionRequired)
       .addError(ReconnectRequired)
       .addError(ServerUnreachable)

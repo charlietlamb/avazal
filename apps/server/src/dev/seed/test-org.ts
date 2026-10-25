@@ -21,8 +21,8 @@ import {
   SANDBOX_CURSOR,
   SANDBOX_PROVIDER_ID,
 } from "@avazal/mail/sandbox-provider";
-import type { Session } from "@avazal/schema/mail";
 import { ComposeDraftId } from "@avazal/schema/mail-ai";
+import type { Session } from "@avazal/schema/principal";
 import { Recipient } from "@avazal/schema/recipient";
 import { and, eq } from "drizzle-orm";
 import { Clock, Duration, Effect, Schema } from "effect";

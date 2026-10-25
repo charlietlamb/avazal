@@ -1,8 +1,7 @@
 import { LaterState } from "@avazal/schema/chat-saved";
 import { index, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
-import { instant, organizationId, sameTenant } from "../mail/columns";
+import { instant, oneOf, organizationId, sameTenant } from "../columns";
 import { chatAccount } from "./accounts";
-import { oneOf } from "./columns";
 import { chatConversation } from "./conversations";
 
 export const chatLater = pgTable(

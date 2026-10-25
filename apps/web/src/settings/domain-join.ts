@@ -1,7 +1,5 @@
-import {
-  canManageOrganization,
-  type OrganizationSettings,
-} from "@avazal/schema/organization";
+import { permits } from "@avazal/schema/access/org-permissions";
+import type { OrganizationSettings } from "@avazal/schema/organization";
 import { errorTag } from "@/settings/error-tag";
 
 export interface DomainJoinView {
@@ -19,7 +17,7 @@ const memberNote = "Only owners and admins can change this.";
 export const domainJoinView = (
   settings: OrganizationSettings
 ): DomainJoinView => {
-  const manager = canManageOrganization(settings.role);
+  const manager = permits(settings.role, { organization: ["update"] });
   const domain = settings.autoJoinDomain ?? settings.eligibleDomain;
   if (domain === null) {
     return {

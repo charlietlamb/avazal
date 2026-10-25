@@ -1,5 +1,5 @@
 import { index, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
-import { instant } from "../mail/columns";
+import { instant } from "../columns";
 
 export const chatDelivery = pgTable(
   "chat_deliveries",

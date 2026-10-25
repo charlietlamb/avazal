@@ -16,9 +16,9 @@ import { replyMessage, replyRecipients } from "@avazal/mail/reply";
 import { SendAs } from "@avazal/mail/send-as";
 import { aliasSender, replyAlias } from "@avazal/mail/send-as-domain";
 import { SendGuard } from "@avazal/mail/send-guard";
-import type { Session } from "@avazal/schema/mail";
 import { gapTokenIds, type ReplyRequest } from "@avazal/schema/mail-ai";
 import type { SendAccepted } from "@avazal/schema/outbox";
+import type { Session } from "@avazal/schema/principal";
 import { Array as Arr, Context, Effect, Layer } from "effect";
 import {
   DraftConflict,

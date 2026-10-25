@@ -1,7 +1,7 @@
 import { HttpApiEndpoint, HttpApiGroup } from "@effect/platform";
 import { Schema } from "effect";
 import { ConfirmRequest, Hold, HoldRequest, HoldsUnavailable } from "./holds";
-import { Authentication } from "./mail";
+import { Authentication } from "./principal";
 
 const isTimeZone = (zone: string) => {
   if (zone !== "UTC" && !zone.includes("/")) {

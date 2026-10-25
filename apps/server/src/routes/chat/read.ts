@@ -10,7 +10,7 @@ import type {
   ConversationId,
   ExternalId,
 } from "@avazal/schema/chat-ids";
-import { CurrentSession } from "@avazal/schema/mail";
+import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiError, HttpServerResponse } from "@effect/platform";
 import { Effect } from "effect";
 import { found } from "./found";
@@ -26,7 +26,7 @@ interface ConversationRequest {
 export const chatSidebar = ({ urlParams }: WorkspaceQuery) =>
   Effect.gen(function* () {
     const reads = yield* ChatReads;
-    const session = yield* CurrentSession;
+    const session = yield* CurrentMember;
     const page = yield* found(reads.sidebar(session, urlParams.workspaceId));
     yield* Effect.forkDaemon((yield* ReadRefresh).lookUnread(session, page));
     return page;
@@ -39,7 +39,7 @@ export const chatConversation = ({ path }: ConversationRequest) =>
   Effect.gen(function* () {
     const reads = yield* ChatReads;
     return yield* found(
-      reads.conversation(yield* CurrentSession, path.conversationId)
+      reads.conversation(yield* CurrentMember, path.conversationId)
     );
   }).pipe(
     Effect.withSpan("ChatReadApi.conversation"),
@@ -59,7 +59,7 @@ export const chatMessages = ({ path, urlParams }: MessagesRequest) =>
   Effect.gen(function* () {
     const reads = yield* ChatReads;
     return yield* found(
-      reads.messages(yield* CurrentSession, path.conversationId, {
+      reads.messages(yield* CurrentMember, path.conversationId, {
         ...(urlParams.before === undefined ? {} : { before: urlParams.before }),
         ...(urlParams.after === undefined ? {} : { after: urlParams.after }),
         ...(urlParams.around === undefined ? {} : { around: urlParams.around }),
@@ -82,7 +82,7 @@ export const chatReplies = ({ path }: RepliesRequest) =>
   Effect.gen(function* () {
     const reads = yield* ChatReads;
     return yield* found(
-      reads.replies(yield* CurrentSession, path.conversationId, path.messageId)
+      reads.replies(yield* CurrentMember, path.conversationId, path.messageId)
     );
   }).pipe(
     Effect.withSpan("ChatReadApi.replies"),
@@ -103,11 +103,7 @@ export const chatActivity = ({ urlParams }: ActivityRequest) =>
   Effect.gen(function* () {
     const reads = yield* ChatReads;
     return yield* found(
-      reads.activity(
-        yield* CurrentSession,
-        urlParams.workspaceId,
-        urlParams.tab
-      )
+      reads.activity(yield* CurrentMember, urlParams.workspaceId, urlParams.tab)
     );
   }).pipe(
     Effect.withSpan("ChatReadApi.activity"),
@@ -121,7 +117,7 @@ export const chatThreads = ({ urlParams }: WorkspaceQuery) =>
   Effect.gen(function* () {
     const reads = yield* ChatReads;
     return yield* found(
-      reads.threads(yield* CurrentSession, urlParams.workspaceId)
+      reads.threads(yield* CurrentMember, urlParams.workspaceId)
     );
   }).pipe(
     Effect.withSpan("ChatReadApi.threads"),
@@ -135,7 +131,7 @@ interface WorkspaceRequest {
 export const chatEmoji = ({ path }: WorkspaceRequest) =>
   Effect.gen(function* () {
     const reads = yield* ChatReads;
-    return yield* found(reads.emoji(yield* CurrentSession, path.workspaceId));
+    return yield* found(reads.emoji(yield* CurrentMember, path.workspaceId));
   }).pipe(
     Effect.withSpan("ChatReadApi.emoji"),
     Effect.annotateLogs({ workspaceId: path.workspaceId })
@@ -162,7 +158,7 @@ const contentDisposition = (disposition: string, filename: string) =>
 export const chatFile = ({ path, urlParams }: FileRequest) =>
   Effect.gen(function* () {
     const reads = yield* ChatReads;
-    const session = yield* CurrentSession;
+    const session = yield* CurrentMember;
     const file = yield* found(
       reads.file(session, path.workspaceId, path.fileId)
     );
@@ -205,7 +201,7 @@ export const chatConversationLink = ({ path }: ConversationRequest) =>
   Effect.gen(function* () {
     const links = yield* ChatLinks;
     return yield* found(
-      links.conversation(yield* CurrentSession, path.conversationId)
+      links.conversation(yield* CurrentMember, path.conversationId)
     );
   }).pipe(
     Effect.withSpan("ChatReadApi.conversationLink"),
@@ -216,7 +212,7 @@ export const chatWorkspaceLink = ({ path }: WorkspaceRequest) =>
   Effect.gen(function* () {
     const links = yield* ChatLinks;
     return yield* found(
-      links.workspace(yield* CurrentSession, path.workspaceId)
+      links.workspace(yield* CurrentMember, path.workspaceId)
     );
   }).pipe(
     Effect.withSpan("ChatReadApi.workspaceLink"),

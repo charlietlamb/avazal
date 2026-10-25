@@ -1,6 +1,12 @@
 import type { Database } from "@avazal/db/client";
-import { member, organization, session, user } from "@avazal/db/schema";
-import { and, asc, desc, eq, sql } from "drizzle-orm";
+import {
+  member,
+  memberDeparture,
+  organization,
+  session,
+  user,
+} from "@avazal/db/schema";
+import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import {
   autoJoinLookupDomain,
   type MembershipPlan,
@@ -11,6 +17,12 @@ import {
 
 type Db = typeof Database.Service;
 
+export interface MemberRow {
+  readonly id: string;
+  readonly organizationId: string;
+  readonly role: string;
+}
+
 export interface MembershipApi {
   readonly addMember: (input: {
     readonly body: {
@@ -18,30 +30,38 @@ export interface MembershipApi {
       readonly role: "member";
       readonly userId: string;
     };
-  }) => Promise<unknown>;
+  }) => Promise<MemberRow | null>;
   readonly createOrganization: (input: {
     readonly body: {
       readonly name: string;
       readonly slug: string;
       readonly userId: string;
     };
-  }) => Promise<{ readonly id: string } | null>;
+  }) => Promise<{
+    readonly members: readonly (MemberRow | undefined)[];
+  } | null>;
 }
 
 const SLUG_SUFFIX_LENGTH = 6;
 
-const firstOrganizationId = (db: Db, userId: string) =>
+const memberColumns = {
+  id: member.id,
+  organizationId: member.organizationId,
+  role: member.role,
+};
+
+const firstMember = (db: Db, userId: string) =>
   db
-    .select({ organizationId: member.organizationId })
+    .select(memberColumns)
     .from(member)
     .where(eq(member.userId, userId))
     .orderBy(asc(member.createdAt))
     .limit(1)
-    .then(([row]) => row?.organizationId);
+    .then(([row]): MemberRow | undefined => row);
 
-const lastActiveOrganizationId = (db: Db, userId: string) =>
+const lastActiveMember = (db: Db, userId: string) =>
   db
-    .select({ organizationId: member.organizationId })
+    .select(memberColumns)
     .from(session)
     .innerJoin(
       member,
@@ -53,14 +73,30 @@ const lastActiveOrganizationId = (db: Db, userId: string) =>
     .where(eq(session.userId, userId))
     .orderBy(desc(session.updatedAt))
     .limit(1)
-    .then(([row]) => row?.organizationId);
+    .then(([row]): MemberRow | undefined => row);
 
-const autoJoinOrganizationId = (db: Db, domain: string | null) =>
+const autoJoinOrganizationId = (
+  db: Db,
+  userId: string,
+  domain: string | null
+) =>
   domain
     ? db
         .select({ id: organization.id })
         .from(organization)
-        .where(eq(organization.autoJoinDomain, domain))
+        .leftJoin(
+          memberDeparture,
+          and(
+            eq(memberDeparture.organizationId, organization.id),
+            eq(memberDeparture.userId, userId)
+          )
+        )
+        .where(
+          and(
+            eq(organization.autoJoinDomain, domain),
+            isNull(memberDeparture.userId)
+          )
+        )
         .then(([row]) => row?.id)
     : Promise.resolve(undefined);
 
@@ -75,36 +111,35 @@ const findUser = (db: Db, userId: string) =>
     .where(eq(user.id, userId))
     .then(([row]) => row);
 
-const isMember = (db: Db, userId: string, organizationId: string) =>
+export const findMember = (db: Db, userId: string, organizationId: string) =>
   db
-    .select({ id: member.id })
+    .select(memberColumns)
     .from(member)
     .where(
       and(eq(member.userId, userId), eq(member.organizationId, organizationId))
     )
     .limit(1)
-    .then(([row]) => row !== undefined);
+    .then(([row]): MemberRow | undefined => row);
 
-export const makeResolveOrganization =
-  (db: Db, ensure: (userId: string) => Promise<string | undefined>) =>
+export const makeResolveMember =
+  (db: Db, ensure: (userId: string) => Promise<MemberRow | undefined>) =>
   async (
     userId: string,
     activeOrganizationId: string | null | undefined
-  ): Promise<string | undefined> =>
-    activeOrganizationId && (await isMember(db, userId, activeOrganizationId))
-      ? activeOrganizationId
-      : ensure(userId);
+  ): Promise<MemberRow | undefined> =>
+    (activeOrganizationId
+      ? await findMember(db, userId, activeOrganizationId)
+      : undefined) ?? ensure(userId);
 
-const existingOrganizationId = async (db: Db, userId: string) =>
-  (await lastActiveOrganizationId(db, userId)) ??
-  (await firstOrganizationId(db, userId));
+export const existingMember = async (db: Db, userId: string) =>
+  (await lastActiveMember(db, userId)) ?? (await firstMember(db, userId));
 
 const settleMembership = async (
   db: Db,
   api: () => MembershipApi,
   userId: string
-): Promise<string | undefined> => {
-  const existing = await existingOrganizationId(db, userId);
+): Promise<MemberRow | undefined> => {
+  const existing = await existingMember(db, userId);
   if (existing) {
     return existing;
   }
@@ -113,20 +148,22 @@ const settleMembership = async (
     return;
   }
   const plan: MembershipPlan = planMembership({
-    existingOrganizationId: existing,
+    existingOrganizationId: undefined,
     domainOrganizationId: await autoJoinOrganizationId(
       db,
+      userId,
       autoJoinLookupDomain(found)
     ),
   });
   switch (plan._tag) {
     case "Keep":
-      return plan.organizationId;
+      return findMember(db, userId, plan.organizationId);
     case "Join":
-      await api().addMember({
-        body: { userId, organizationId: plan.organizationId, role: "member" },
-      });
-      return plan.organizationId;
+      return (
+        (await api().addMember({
+          body: { userId, organizationId: plan.organizationId, role: "member" },
+        })) ?? undefined
+      );
     case "Create": {
       const name = workspaceName(found);
       const created = await api().createOrganization({
@@ -139,7 +176,7 @@ const settleMembership = async (
           userId,
         },
       });
-      return created?.id;
+      return created?.members[0];
     }
     default:
       return plan satisfies never;
@@ -148,8 +185,8 @@ const settleMembership = async (
 
 export const makeEnsureMembership =
   (db: Db, api: () => MembershipApi) =>
-  async (userId: string): Promise<string | undefined> =>
-    (await existingOrganizationId(db, userId)) ??
+  async (userId: string): Promise<MemberRow | undefined> =>
+    (await existingMember(db, userId)) ??
     db.transaction(async (tx) => {
       await tx.execute(
         sql`SELECT pg_advisory_xact_lock(hashtext(${`membership:${userId}`}))`

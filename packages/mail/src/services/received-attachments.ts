@@ -1,4 +1,4 @@
-import type { Session } from "@avazal/schema/mail";
+import type { Session } from "@avazal/schema/principal";
 import { Context, Effect, Layer, Option } from "effect";
 import {
   MailProvider,

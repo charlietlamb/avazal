@@ -9,7 +9,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import { instant } from "../mail/columns";
+import { instant } from "../columns";
 import { bytea } from "./columns";
 
 export const dataKey = pgTable(

@@ -20,6 +20,8 @@ const CURSOR = "provider sync cursor";
 const READABLE: Readonly<Record<string, string>> = {
   "ai_settings.user_id": ID,
   "ai_settings.organization_id": ID,
+  "member_departures.organization_id": ID,
+  "member_departures.user_id": ID,
   "calendar_calendars.id": ID,
   "calendar_calendars.organization_id": ID,
   "calendar_calendars.account_id": ID,

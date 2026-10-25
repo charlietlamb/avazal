@@ -27,7 +27,7 @@ import {
 } from "./chat-ids";
 import { ChatMessage } from "./chat-message";
 import { RichText } from "./chat-rich-text";
-import { Authentication } from "./mail";
+import { Authentication } from "./principal";
 
 export class ChatRejected extends Schema.TaggedError<ChatRejected>()(
   "ChatRejected",

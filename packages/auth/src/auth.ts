@@ -1,6 +1,7 @@
 import { Database } from "@avazal/db/client";
 import { schema } from "@avazal/db/schema";
 import { Email } from "@avazal/email";
+import { ac, roles } from "@avazal/schema/access/org-permissions";
 import { scopesFor } from "@avazal/schema/deliverability";
 import { DESKTOP_SCHEME } from "@avazal/schema/desktop-bridge";
 import { SIGN_IN_RESULT_PATH } from "@avazal/schema/errors";
@@ -35,15 +36,20 @@ import { AuthConfig, type GmailOAuthConfig } from "./config";
 import { desktopLink } from "./desktop-link";
 import { rememberDeviceSession } from "./device-session";
 import {
+  existingMember,
   makeEnsureMembership,
-  makeResolveOrganization,
+  makeResolveMember,
 } from "./ensure-membership";
+import { MemberLifecycle } from "./member-lifecycle";
+import { membershipHooks } from "./membership-hooks";
+import { membershipPlugin } from "./membership-plugin";
 import { OrganizationBrand } from "./organization-brand";
 import { OrganizationDeletion } from "./organization-deletion";
 import { OrganizationSeeder } from "./organization-seeder";
 
 export const GMAIL_PROVIDER_ID = "gmail";
 const GMAIL_SCOPES = [...scopesFor(["mail"])];
+const MEMBERSHIP_LIMIT = 1000;
 
 const gmailProvider = (gmail: GmailOAuthConfig) => ({
   providerId: GMAIL_PROVIDER_ID,
@@ -91,6 +97,7 @@ const makeAuth = Effect.gen(function* () {
   const organizationDeletion = yield* OrganizationDeletion;
   const accountHooks = yield* AccountHooks;
   const organizationBrand = yield* OrganizationBrand;
+  const memberLifecycle = yield* MemberLifecycle;
   const runtime = yield* Effect.runtime<never>();
   const clock = yield* Effect.clock;
 
@@ -109,8 +116,10 @@ const makeAuth = Effect.gen(function* () {
     };
   }
 
-  const ensureMembership = makeEnsureMembership(db, () => auth.api);
-  const resolveOrganization = makeResolveOrganization(db, ensureMembership);
+  const resolveMember = makeResolveMember(
+    db,
+    makeEnsureMembership(db, () => auth.api)
+  );
   const linkOrganization = async (userId: string, context: HookContext) => {
     const token = await context?.getSignedCookie(
       context.context.authCookies.sessionToken.name,
@@ -127,7 +136,8 @@ const makeAuth = Effect.gen(function* () {
             )
           )
       : [];
-    return resolveOrganization(userId, current?.organizationId);
+    const resolved = await resolveMember(userId, current?.organizationId);
+    return resolved?.organizationId;
   };
 
   const brandWorkspace = (
@@ -215,7 +225,9 @@ const makeAuth = Effect.gen(function* () {
           before: async (session) => ({
             data: {
               ...session,
-              activeOrganizationId: await ensureMembership(session.userId),
+              activeOrganizationId:
+                (await existingMember(db, session.userId))?.organizationId ??
+                null,
             },
           }),
         },
@@ -237,6 +249,13 @@ const makeAuth = Effect.gen(function* () {
         ],
       }),
       organization({
+        ac,
+        roles,
+        allowUserToCreateOrganization: false,
+        disableOrganizationDeletion: true,
+        membershipLimit: MEMBERSHIP_LIMIT,
+        requireEmailVerificationOnInvitation: true,
+        cancelPendingInvitationsOnReInvite: true,
         schema: {
           organization: {
             additionalFields: {
@@ -254,6 +273,7 @@ const makeAuth = Effect.gen(function* () {
             })
           ),
         organizationHooks: {
+          ...membershipHooks(memberLifecycle),
           afterCreateOrganization: async ({ organization: org, user }) => {
             await organizationSeeder.seed(org.id);
             Runtime.runFork(runtime)(brandWorkspace(org, user.email));
@@ -266,6 +286,7 @@ const makeAuth = Effect.gen(function* () {
         sendMagicLink: ({ email: to, url }) =>
           Effect.runPromise(email.sendMagicLink({ email: to, url })),
       }),
+      membershipPlugin(memberLifecycle),
       multiSession(),
       rememberDeviceSession(),
       electron({ cookiePrefix: "avazal" }),

@@ -12,7 +12,7 @@ import {
 } from "@avazal/mail/forward-attachments";
 import { ComposeDrafts } from "@avazal/mail/sealed-drafts";
 import type { Attachment } from "@avazal/schema/attachment";
-import type { Session } from "@avazal/schema/mail";
+import type { Session } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
 import { Duration, Effect } from "effect";

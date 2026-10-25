@@ -1,7 +1,7 @@
 import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { contact, contactEmail } from "@avazal/db/schema";
-import type { Session } from "@avazal/schema/mail";
+import type { Session } from "@avazal/schema/principal";
 import { and, eq } from "drizzle-orm";
 import { Cache, Context, Duration, Effect, Layer } from "effect";
 import { asStrength, displayName, emailColumns } from "./contacts";

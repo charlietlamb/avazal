@@ -1,7 +1,5 @@
-import {
-  canManageOrganization,
-  type OrganizationSettings,
-} from "@avazal/schema/organization";
+import { permits } from "@avazal/schema/access/org-permissions";
+import type { OrganizationSettings } from "@avazal/schema/organization";
 import {
   type UseQueryResult,
   useQuery,
@@ -57,7 +55,8 @@ function GeneralForm({
 }) {
   const queryClient = useQueryClient();
   const manager =
-    settings.data !== undefined && canManageOrganization(settings.data.role);
+    settings.data !== undefined &&
+    permits(settings.data.role, { organization: ["update"] });
   const workspace =
     organization.data === undefined
       ? PLACEHOLDER_WORKSPACE

@@ -1,4 +1,4 @@
-import { parseOrganizationRole } from "@avazal/schema/organization";
+import { parseOrganizationRole } from "@avazal/schema/access/org-permissions";
 import { Button } from "@avazal/ui/components/button";
 import type { InvitationProblem } from "@/settings/invitation-problem";
 import { ROLE_LABELS } from "@/settings/member-access";

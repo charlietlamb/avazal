@@ -1,7 +1,7 @@
 import { pgTable, primaryKey, text } from "drizzle-orm/pg-core";
+import { instant, organizationId, sameTenant } from "../columns";
 import { lookup, sealed } from "../crypto/columns";
 import { mailAccount } from "./accounts";
-import { instant, organizationId, sameTenant } from "./columns";
 
 export const mailRecipientSuppression = pgTable(
   "mail_recipient_suppressions",

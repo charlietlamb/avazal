@@ -1,6 +1,6 @@
 import { bigint, jsonb, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
+import { instant, organizationId, sameTenant } from "../columns";
 import { mailAccount } from "./accounts";
-import { instant, organizationId, sameTenant } from "./columns";
 
 export const mailEvent = pgTable(
   "mail_events",

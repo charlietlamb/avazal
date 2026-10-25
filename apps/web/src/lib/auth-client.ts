@@ -1,3 +1,4 @@
+import { ac, roles } from "@avazal/schema/access/org-permissions";
 import { type Capability, scopesFor } from "@avazal/schema/deliverability";
 import {
   CONNECT_RESULT_PATH,
@@ -25,7 +26,11 @@ const throughAppProtocol = (
 };
 
 export const authClient = createAuthClient({
-  plugins: [organizationClient(), genericOAuthClient(), multiSessionClient()],
+  plugins: [
+    organizationClient({ ac, roles }),
+    genericOAuthClient(),
+    multiSessionClient(),
+  ],
   ...(desktop
     ? {
         baseURL: DESKTOP_AUTH_BASE,

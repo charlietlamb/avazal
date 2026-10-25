@@ -1,7 +1,7 @@
 import type { Database } from "@avazal/db/client";
 import { mailMessage, mailPendingChange, mailThread } from "@avazal/db/schema";
-import type { Session } from "@avazal/schema/mail";
 import type { ThreadAction } from "@avazal/schema/mail-ai";
+import type { Session } from "@avazal/schema/principal";
 import { and, eq, inArray, isNotNull, type SQL, sql } from "drizzle-orm";
 import type { MailAccountId } from "../domain/account";
 import { type MailMessageId, toMailMessageId } from "../domain/events";

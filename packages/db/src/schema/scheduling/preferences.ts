@@ -1,6 +1,6 @@
 import { integer, jsonb, pgTable, text } from "drizzle-orm/pg-core";
 import { user } from "../auth/users";
-import { instant } from "../mail/columns";
+import { instant } from "../columns";
 
 interface StoredRange {
   readonly day: string;

@@ -1,0 +1,58 @@
+import { Auth } from "@avazal/auth";
+import { Membership } from "@avazal/auth/membership";
+import { NoOrganization } from "@avazal/schema/errors";
+import {
+  Authentication,
+  OrganizationId,
+  UserId,
+} from "@avazal/schema/principal";
+import { HttpApiError, HttpServerRequest } from "@effect/platform";
+import { Effect, Layer, Option, Schema } from "effect";
+
+const decodeUserId = Schema.decodeUnknownOption(UserId);
+const decodeOrganizationId = Schema.decodeUnknownOption(OrganizationId);
+
+export const AuthenticationLive = Layer.effect(
+  Authentication,
+  Effect.gen(function* () {
+    const auth = yield* Auth;
+    const membership = yield* Membership;
+    return Effect.gen(function* () {
+      const request = yield* HttpServerRequest.HttpServerRequest;
+      const headers = new Headers(request.headers);
+      const session = yield* Effect.promise(() =>
+        auth.api.getSession({ headers })
+      );
+      const userId = Option.flatMap(Option.fromNullable(session), (found) =>
+        decodeUserId(found.user.id)
+      );
+      if (Option.isNone(userId)) {
+        return yield* new HttpApiError.Unauthorized();
+      }
+      const active = decodeOrganizationId(
+        session?.session.activeOrganizationId
+      );
+      const resolved = yield* membership.resolve(userId.value, active);
+      if (Option.isNone(resolved)) {
+        return yield* new NoOrganization();
+      }
+      const member = resolved.value;
+      if (Option.getOrUndefined(active) !== member.organizationId) {
+        yield* Effect.promise(() =>
+          auth.api.setActiveOrganization({
+            headers,
+            body: { organizationId: member.organizationId },
+          })
+        );
+        yield* Effect.logInfo("session organization healed").pipe(
+          Effect.annotateLogs({
+            userId: member.userId,
+            organizationId: member.organizationId,
+            previous: Option.getOrNull(active),
+          })
+        );
+      }
+      return member;
+    });
+  })
+);

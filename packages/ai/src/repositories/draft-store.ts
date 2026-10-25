@@ -65,7 +65,7 @@ export interface DraftStoreShape {
     edit: DraftEdit,
     now: Date
   ) => Effect.Effect<boolean>;
-  readonly settings: (userId: string) => Effect.Effect<AiSettings>;
+  readonly settings: (owner: SettingsOwner) => Effect.Effect<AiSettings>;
   readonly writeAcceptance: (
     write: Parameters<typeof writeAcceptance>[2]
   ) => Effect.Effect<void>;
@@ -152,9 +152,12 @@ export const DraftStoreLive = Layer.effect(
         query("releaseOutbox", () => releaseDraftOutbox(db, ref)).pipe(
           Effect.annotateLogs({ draftId: ref.id, outboxId: ref.outboxId })
         ),
-      settings: (userId) =>
-        query("settings", () => readSettings(db, sealedAsync, userId)).pipe(
-          Effect.annotateLogs({ userId })
+      settings: (owner) =>
+        query("settings", () => readSettings(db, sealedAsync, owner)).pipe(
+          Effect.annotateLogs({
+            organizationId: owner.organizationId,
+            userId: owner.userId,
+          })
         ),
       writeSettings: (owner, settings, now) =>
         query("writeSettings", () =>

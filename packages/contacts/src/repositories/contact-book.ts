@@ -16,7 +16,7 @@ import type {
   ContactPatch,
   ContactSummary,
 } from "@avazal/schema/contacts";
-import type { Session } from "@avazal/schema/mail";
+import type { Session } from "@avazal/schema/principal";
 import { and, desc, eq, inArray, lte, sql } from "drizzle-orm";
 import { Effect, Option } from "effect";
 import { interactionIsWithOneOf } from "./addresses";

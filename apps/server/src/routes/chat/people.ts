@@ -11,7 +11,7 @@ import type {
   ResolveMembersRequest,
 } from "@avazal/schema/chat-api";
 import type { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat-ids";
-import { CurrentSession } from "@avazal/schema/mail";
+import { CurrentMember } from "@avazal/schema/principal";
 import { Effect } from "effect";
 import { answeredIn } from "./answered";
 import { found } from "./found";
@@ -29,7 +29,7 @@ export const chatMember = ({ path }: MemberRequest) =>
     const lookups = yield* ChatLookups;
     const directory = yield* ChatDirectory;
     const viewer = yield* found(
-      lookups.workspaceViewer(yield* CurrentSession, path.workspaceId)
+      lookups.workspaceViewer(yield* CurrentMember, path.workspaceId)
     );
     return yield* found(directory.profile(viewer, path.memberId));
   }).pipe(
@@ -52,7 +52,7 @@ export const chatMembers = ({ path, urlParams }: MembersRequest) =>
     const reads = yield* ChatReads;
     return yield* found(
       reads.members(
-        yield* CurrentSession,
+        yield* CurrentMember,
         path.workspaceId,
         urlParams.query ?? "",
         urlParams.limit
@@ -70,7 +70,7 @@ export const chatResolveMembers = ({
   Effect.gen(function* () {
     const lookups = yield* ChatLookups;
     yield* found(
-      lookups.workspaceViewer(yield* CurrentSession, path.workspaceId)
+      lookups.workspaceViewer(yield* CurrentMember, path.workspaceId)
     );
     const queued = yield* (yield* MemberResolve).request(
       path.workspaceId,
@@ -86,7 +86,7 @@ export const chatUsergroups = ({ path }: WorkspacePath) =>
   Effect.gen(function* () {
     const directory = yield* ChatDirectory;
     return yield* found(
-      directory.usergroups(yield* CurrentSession, path.workspaceId)
+      directory.usergroups(yield* CurrentMember, path.workspaceId)
     );
   }).pipe(
     Effect.withSpan("ChatPeopleApi.usergroups"),
@@ -95,7 +95,7 @@ export const chatUsergroups = ({ path }: WorkspacePath) =>
 
 const answered = answeredIn("ChatPeopleApi");
 
-const me = Effect.zip(ChatMe, CurrentSession);
+const me = Effect.zip(ChatMe, CurrentMember);
 
 export const chatSetStatus = ({
   path,

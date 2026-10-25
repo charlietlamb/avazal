@@ -6,7 +6,7 @@ import { chatScope } from "@avazal/crypto/scope";
 import { sealedRegistry } from "@avazal/crypto/sealed-registry";
 import { Database } from "@avazal/db/client";
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
-import type { Session } from "@avazal/schema/mail";
+import type { Session } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
 import { seedMember } from "@avazal/testing/fixtures";
 import { sql } from "drizzle-orm";

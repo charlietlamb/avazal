@@ -10,7 +10,7 @@ import {
   type RampProgress,
   type SuppressedRecipient,
 } from "@avazal/schema/deliverability";
-import type { Session } from "@avazal/schema/mail";
+import type { Session } from "@avazal/schema/principal";
 import { parseAddressList } from "@avazal/schema/recipient";
 import { Clock, Context, Duration, Effect, Layer, Option } from "effect";
 import {

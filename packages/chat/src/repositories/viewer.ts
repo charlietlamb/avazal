@@ -11,7 +11,7 @@ import {
   type ConversationId,
   ExternalId,
 } from "@avazal/schema/chat-ids";
-import type { Session } from "@avazal/schema/mail";
+import type { Session } from "@avazal/schema/principal";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { Schema } from "effect";
 import type { ConversationRow, WorkspaceRow } from "./rows";

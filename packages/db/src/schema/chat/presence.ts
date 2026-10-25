@@ -1,7 +1,6 @@
 import { PresenceState } from "@avazal/schema/chat";
 import { boolean, index, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
-import { instant, organizationId, sameTenant } from "../mail/columns";
-import { oneOf } from "./columns";
+import { instant, oneOf, organizationId, sameTenant } from "../columns";
 import { chatWorkspace } from "./workspaces";
 
 export const chatPresence = pgTable(

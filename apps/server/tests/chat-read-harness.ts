@@ -3,7 +3,7 @@ import { ChatStoreLive } from "@avazal/chat/chat-store";
 import { Database } from "@avazal/db/client";
 import { member, user } from "@avazal/db/schema";
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
-import type { Session } from "@avazal/schema/mail";
+import type { Session } from "@avazal/schema/principal";
 import { eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 import { seedChatFor } from "../src/dev/seed/chat/seed-chat";

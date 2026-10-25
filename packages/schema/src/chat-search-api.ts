@@ -3,7 +3,7 @@ import { Schema } from "effect";
 import { Conversation, Member } from "./chat";
 import { ChatWorkspaceId, ConversationId, ExternalId } from "./chat-ids";
 import { ChatFile, ChatMessage } from "./chat-message";
-import { Authentication } from "./mail";
+import { Authentication } from "./principal";
 
 export const SearchType = Schema.Literal(
   "messages",

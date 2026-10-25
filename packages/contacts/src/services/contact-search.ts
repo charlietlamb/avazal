@@ -1,5 +1,5 @@
 import { ContactSuggestion } from "@avazal/schema/contacts";
-import type { Session } from "@avazal/schema/mail";
+import type { Session } from "@avazal/schema/principal";
 import { Context, Effect, Layer, Schema } from "effect";
 import {
   ContactDirectory,

@@ -1,8 +1,8 @@
 import { toMailAccountId } from "@avazal/mail/account";
 import { ForwardAttachments } from "@avazal/mail/forward-attachments";
 import type { ProviderError } from "@avazal/mail/mail-provider";
-import type { Session } from "@avazal/schema/mail";
 import type { ComposeCreate } from "@avazal/schema/mail-ai";
+import type { Session } from "@avazal/schema/principal";
 import { Context, Data, Effect, Layer } from "effect";
 import { forwardBody, forwardSubject } from "../domain/forward-message";
 import { makeForwardSource } from "../repositories/forward-source";

@@ -1,6 +1,6 @@
 import type { Database } from "@avazal/db/client";
 import { mailAccount } from "@avazal/db/schema";
-import type { Session } from "@avazal/schema/mail";
+import type { Session } from "@avazal/schema/principal";
 import { and, eq } from "drizzle-orm";
 
 type Db = typeof Database.Service;

@@ -1,9 +1,9 @@
 import { index, pgTable, text, uniqueIndex } from "drizzle-orm/pg-core";
 import { mailDraft } from "../ai/drafts";
 import { user } from "../auth/users";
+import { instant, organizationId, sameTenant } from "../columns";
 import { sealed } from "../crypto/columns";
 import { mailAccount } from "../mail/accounts";
-import { instant, organizationId, sameTenant } from "../mail/columns";
 
 export const calendarHold = pgTable(
   "calendar_holds",

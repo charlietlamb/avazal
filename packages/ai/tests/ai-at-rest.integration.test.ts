@@ -4,8 +4,8 @@ import { mailMessage, mailThread } from "@avazal/db/schema";
 import { toMailAccountId } from "@avazal/mail/account";
 import { AttachmentKey } from "@avazal/schema/attachment";
 import { CalendarDate } from "@avazal/schema/calendar";
-import type { Session } from "@avazal/schema/mail";
 import { ComposeDraftId, Draft, DraftId } from "@avazal/schema/mail-ai";
+import type { Session } from "@avazal/schema/principal";
 import { EmailAddress } from "@avazal/schema/recipient";
 import { it } from "@avazal/testing/effect-test";
 import { eq, sql } from "drizzle-orm";
@@ -207,7 +207,7 @@ it.live(LabelHarness, 60_000)("ai rows at rest", (it) => {
         const stored = yield* drafts.owned(owner.userId, draftId);
         const found = yield* compose.find(owner, composeId);
         expect({
-          settings: (yield* drafts.settings(owner.userId)).instructions,
+          settings: (yield* drafts.settings(owner)).instructions,
           labels: (yield* labels.list(owner))
             .filter((label) => label.id === labelId)
             .map(({ name, description }) => ({ name, description })),

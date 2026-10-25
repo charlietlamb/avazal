@@ -1,9 +1,9 @@
 import { sql } from "drizzle-orm";
 import { index, integer, pgTable, text } from "drizzle-orm/pg-core";
 import { user } from "../auth/users";
+import { instant, organizationId, sameTenant } from "../columns";
 import { sealed } from "../crypto/columns";
 import { mailAccount } from "./accounts";
-import { instant, organizationId, sameTenant } from "./columns";
 
 export const mailOutbox = pgTable(
   "mail_outbox",

@@ -5,20 +5,8 @@ import {
   HttpApiSchema,
 } from "@effect/platform";
 import { Schema } from "effect";
-import { Authentication } from "./mail";
-
-export const OrganizationRole = Schema.Literal("owner", "admin", "member");
-export type OrganizationRole = typeof OrganizationRole.Type;
-
-export const canManageOrganization = (role: OrganizationRole) =>
-  role !== "member";
-
-const ROLE_STRENGTH: readonly OrganizationRole[] = ["owner", "admin", "member"];
-
-export const parseOrganizationRole = (stored: string): OrganizationRole => {
-  const roles = stored.split(",").map((role) => role.trim());
-  return ROLE_STRENGTH.find((role) => roles.includes(role)) ?? "member";
-};
+import { OrganizationRole } from "./access/org-permissions";
+import { Authentication } from "./principal";
 
 export const OrganizationSettings = Schema.Struct({
   role: OrganizationRole,

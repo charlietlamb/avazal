@@ -1,4 +1,4 @@
-import { canManageOrganization } from "@avazal/schema/organization";
+import { permits } from "@avazal/schema/access/org-permissions";
 import { Button } from "@avazal/ui/components/button";
 import { PlusIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
@@ -22,7 +22,8 @@ export function MembersSection() {
   const [inviting, setInviting] = useState(false);
   const actions = useMemberActions();
   const manager =
-    settings.data !== undefined && canManageOrganization(settings.data.role);
+    settings.data !== undefined &&
+    permits(settings.data.role, { invitation: ["create"] });
   return (
     <SettingsSection
       actions={

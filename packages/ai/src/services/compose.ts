@@ -16,7 +16,6 @@ import {
 import { SendAs } from "@avazal/mail/send-as";
 import { aliasSender, chooseAlias } from "@avazal/mail/send-as-domain";
 import { SendGuard } from "@avazal/mail/send-guard";
-import type { Session } from "@avazal/schema/mail";
 import {
   type ComposeCreate,
   type ComposeDraft,
@@ -24,6 +23,7 @@ import {
   type ComposeFields,
 } from "@avazal/schema/mail-ai";
 import type { SendAccepted, SendOptions } from "@avazal/schema/outbox";
+import type { Session } from "@avazal/schema/principal";
 import type { ComposeSenders } from "@avazal/schema/send-as";
 import { Array as Arr, Clock, Context, Effect, Layer, Option } from "effect";
 import {

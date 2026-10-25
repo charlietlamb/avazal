@@ -1,9 +1,15 @@
 import { expect } from "bun:test";
 import { Auth } from "@avazal/auth";
 import { Database } from "@avazal/db/client";
-import { member, session as sessionTable, user } from "@avazal/db/schema";
+import {
+  member,
+  organization,
+  session as sessionTable,
+  user,
+} from "@avazal/db/schema";
 import { browserSession, signUp } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
+import { seedOrganization } from "@avazal/testing/fixtures";
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";
 import { ApiHarness, apiClient } from "./api-client";
@@ -65,18 +71,94 @@ const forgetOrganization = (id: string) =>
     )
   );
 
-it.live(ApiHarness, 60_000)("session healing", (it) => {
+it.live(ApiHarness, 60_000)("authentication", (it) => {
+  it.effect("a member's first call resolves their workspace and role", () =>
+    Effect.gen(function* () {
+      const browser = yield* signedUp("member@auth.test");
+      const id = yield* userId("member@auth.test");
+      expect(yield* organizationsOf(id)).toEqual([]);
+
+      const call = yield* apiClient(browser);
+      const first = yield* call("/v1/org/settings");
+      const [home] = yield* organizationsOf(id);
+
+      expect(first.status).toBe(200);
+      expect(first.body.role).toBe("owner");
+      expect(home?.role).toBe("owner");
+      expect(yield* activeOrganizations(id)).toEqual([
+        home?.organizationId ?? "missing",
+      ]);
+      expect((yield* call("/v1/org/settings")).body.role).toBe("owner");
+      expect(yield* organizationsOf(id)).toHaveLength(1);
+    }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "a session pointing at an organization the user left heals to one they belong to",
+    () =>
+      Effect.gen(function* () {
+        const db = yield* Database;
+        const browser = yield* signedUp("mover@auth.test");
+        const id = yield* userId("mover@auth.test");
+        const call = yield* apiClient(browser);
+        yield* call("/v1/org/settings");
+        const [home] = yield* organizationsOf(id);
+        yield* seedOrganization("left-behind");
+        yield* Effect.promise(() =>
+          db
+            .update(sessionTable)
+            .set({ activeOrganizationId: "org_left-behind" })
+            .where(eq(sessionTable.userId, id))
+        );
+
+        const healed = yield* call("/v1/org/settings");
+
+        expect(healed.status).toBe(200);
+        expect(healed.body.role).toBe("owner");
+        expect(yield* activeOrganizations(id)).toEqual([
+          home?.organizationId ?? "missing",
+        ]);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "signing in without opening an org route creates no workspace",
+    () =>
+      Effect.gen(function* () {
+        const browser = yield* signedUp("guest@partner.test");
+        const id = yield* userId("guest@partner.test");
+        const current = yield* Effect.promise(() =>
+          browser.get("/api/auth/get-session")
+        );
+
+        expect(current.status).toBe(200);
+        expect(yield* organizationsOf(id)).toEqual([]);
+        expect(yield* activeOrganizations(id)).toEqual([null]);
+        const workspaces = yield* Effect.flatMap(Database, (db) =>
+          Effect.promise(() =>
+            db
+              .select({ id: organization.id })
+              .from(organization)
+              .innerJoin(member, eq(member.organizationId, organization.id))
+              .where(eq(member.userId, id))
+          )
+        );
+        expect(workspaces).toEqual([]);
+      }).pipe(Effect.scoped)
+  );
+
   it.effect(
     "a session that predates its workspace is healed on the first API call",
     () =>
       Effect.gen(function* () {
         const browser = yield* signedUp("stale@heal.test");
         const id = yield* userId("stale@heal.test");
+        const call = yield* apiClient(browser);
+        yield* call("/v1/org/settings");
         const [home] = yield* organizationsOf(id);
         yield* forgetOrganization(id);
         expect(yield* activeOrganizations(id)).toEqual([null]);
 
-        const call = yield* apiClient(browser);
         const first = yield* call("/v1/org/settings");
 
         expect(first.status).toBe(200);

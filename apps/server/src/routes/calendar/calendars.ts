@@ -1,12 +1,12 @@
 import { CalendarReads } from "@avazal/calendar/calendar-reads";
 import type { CalendarSelection } from "@avazal/schema/calendar-api";
-import { CurrentSession } from "@avazal/schema/mail";
+import { CurrentMember } from "@avazal/schema/principal";
 import { Effect } from "effect";
 import { dependencyUnreachable } from "../mail/send-errors";
 
 export const listCalendars = () =>
   Effect.gen(function* () {
-    return yield* (yield* CalendarReads).calendars(yield* CurrentSession);
+    return yield* (yield* CalendarReads).calendars(yield* CurrentMember);
   }).pipe(Effect.withSpan("CalendarApi.listCalendars"));
 
 interface SelectCall {
@@ -16,7 +16,7 @@ interface SelectCall {
 export const selectCalendars = ({ payload }: SelectCall) =>
   Effect.gen(function* () {
     return yield* (yield* CalendarReads).select(
-      yield* CurrentSession,
+      yield* CurrentMember,
       payload.calendarIds
     );
   }).pipe(

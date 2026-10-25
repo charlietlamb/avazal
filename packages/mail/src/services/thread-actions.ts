@@ -1,5 +1,5 @@
-import type { Session } from "@avazal/schema/mail";
 import type { ThreadAction } from "@avazal/schema/mail-ai";
+import type { Session } from "@avazal/schema/principal";
 import { Clock, Context, Effect, Layer } from "effect";
 import { ReadyMessages } from "../ports/ready-messages";
 import { MailStore } from "../repositories/mail-store";

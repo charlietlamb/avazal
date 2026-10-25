@@ -7,7 +7,7 @@ import { GmailFake } from "@avazal/gmail-fake";
 import type { MailAccountId } from "@avazal/mail/account";
 import { NotifyMailbox } from "@avazal/mail/notify-mailbox";
 import { Draft, DraftId } from "@avazal/schema/mail-ai";
-import { browserSession, signUp } from "@avazal/testing/auth-session";
+import { browserSession } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";
@@ -17,6 +17,7 @@ import {
   connectWithSession,
   events,
   eventually,
+  signUpAndOpen,
   wait,
 } from "./worker-harness";
 
@@ -73,7 +74,7 @@ const signUpWithoutMailbox = (slug: string) =>
       "http://127.0.0.1:3003",
       "http://localhost:3005"
     );
-    yield* signUp(session, `${slug}@acme.test`);
+    yield* signUpAndOpen(session, `${slug}@acme.test`);
     return session;
   });
 

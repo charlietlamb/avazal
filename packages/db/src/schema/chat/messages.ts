@@ -9,9 +9,8 @@ import {
   text,
   unique,
 } from "drizzle-orm/pg-core";
+import { instant, oneOf, organizationId, sameTenant } from "../columns";
 import { sealed, searchTerms } from "../crypto/columns";
-import { instant, organizationId, sameTenant } from "../mail/columns";
-import { oneOf } from "./columns";
 import { chatConversation } from "./conversations";
 
 export const chatMessage = pgTable(

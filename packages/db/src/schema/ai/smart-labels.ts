@@ -1,8 +1,8 @@
 import { index, pgTable, text } from "drizzle-orm/pg-core";
 import { organization } from "../auth/organizations";
 import { user } from "../auth/users";
+import { instant } from "../columns";
 import { sealed } from "../crypto/columns";
-import { instant } from "../mail/columns";
 
 export const smartLabel = pgTable(
   "smart_labels",

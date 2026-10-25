@@ -8,7 +8,7 @@ import type { MailAccountId } from "@avazal/mail/account";
 import { MailStore } from "@avazal/mail/mail-store";
 import { MailSync } from "@avazal/mail/mail-sync";
 import { ReadyMessages } from "@avazal/mail/ready-messages";
-import type { Session } from "@avazal/schema/mail";
+import type { Session } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
 import { eq, sql } from "drizzle-orm";
 import { Effect, Layer } from "effect";

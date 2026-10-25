@@ -1,6 +1,6 @@
 import { HttpApiEndpoint, HttpApiError, HttpApiGroup } from "@effect/platform";
 import { Schema } from "effect";
-import { Authentication } from "./mail";
+import { Authentication } from "./principal";
 
 export const UsageFeature = Schema.Literal(
   "emails",
@@ -35,5 +35,6 @@ export class BillingApi extends HttpApiGroup.make("billing")
     HttpApiEndpoint.get("account", "/v1/billing")
       .addSuccess(BillingAccount)
       .addError(HttpApiError.ServiceUnavailable)
+      .addError(HttpApiError.Forbidden)
   )
   .middleware(Authentication) {}

@@ -22,6 +22,7 @@ import { SmartLabelsLive } from "@avazal/ai/smart-labels";
 import { TestAiQueue } from "@avazal/ai/test-ai-queue";
 import { Auth } from "@avazal/auth";
 import { AuthConfig } from "@avazal/auth/config";
+import { Membership, MembershipLive } from "@avazal/auth/membership";
 import { OrganizationBrand } from "@avazal/auth/organization-brand";
 import { OrganizationSeeder } from "@avazal/auth/organization-seeder";
 import { OrganizationSettingsLive } from "@avazal/auth/organization-settings";
@@ -71,9 +72,14 @@ import { SendAsLive } from "@avazal/mail/send-as";
 import { TestAttachmentStore } from "@avazal/mail/test-attachment-store";
 import { TestOutboxQueue } from "@avazal/mail/test-outbox-queue";
 import { scopesFor } from "@avazal/schema/deliverability";
+import { UserId } from "@avazal/schema/principal";
 import { SlackConfig } from "@avazal/slack/config";
 import { SlackFake, SlackFakeLive } from "@avazal/slack-fake";
-import { browserSession, signUp } from "@avazal/testing/auth-session";
+import {
+  browserSession,
+  type Session,
+  signUp,
+} from "@avazal/testing/auth-session";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { FetchHttpClient } from "@effect/platform";
 import { asc, eq } from "drizzle-orm";
@@ -350,6 +356,22 @@ export const eventually = <A, R>(
     }
   });
 
+export const openWorkspace = (email: string) =>
+  Effect.gen(function* () {
+    const db = yield* Database;
+    const [found] = yield* Effect.promise(() =>
+      db.select({ id: user.id }).from(user).where(eq(user.email, email))
+    );
+    const membership = yield* Membership;
+    return yield* membership.resolve(
+      UserId.make(found?.id ?? "missing"),
+      Option.none()
+    );
+  }).pipe(Effect.provide(MembershipLive));
+
+export const signUpAndOpen = (session: Session, email: string) =>
+  Effect.zipRight(signUp(session, email), openWorkspace(email));
+
 export const signUpWithSession = (slug: string) =>
   Effect.gen(function* () {
     const auth = yield* Auth;
@@ -358,7 +380,7 @@ export const signUpWithSession = (slug: string) =>
       API_ORIGIN,
       WEB_URL
     );
-    yield* signUp(session, `${slug}@acme.test`);
+    yield* signUpAndOpen(session, `${slug}@acme.test`);
     return session;
   });
 

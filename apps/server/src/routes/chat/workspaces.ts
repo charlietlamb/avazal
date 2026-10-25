@@ -4,12 +4,12 @@ import { ChatReads } from "@avazal/chat/chat-reads";
 import { ChatAccountControl } from "@avazal/chat-sync/account-control";
 import type { WorkspaceConnection } from "@avazal/schema/chat-api";
 import type { ChatAccountId, ChatWorkspaceId } from "@avazal/schema/chat-ids";
-import { CurrentSession } from "@avazal/schema/mail";
+import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiError, HttpServerRequest } from "@effect/platform";
 import { Effect, Option } from "effect";
 
 const connections = Effect.gen(function* () {
-  return yield* (yield* ChatReads).workspaces(yield* CurrentSession);
+  return yield* (yield* ChatReads).workspaces(yield* CurrentMember);
 });
 
 const ownConnection = (matches: (connection: WorkspaceConnection) => boolean) =>

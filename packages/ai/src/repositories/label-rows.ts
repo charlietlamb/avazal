@@ -2,13 +2,13 @@ import type { SealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
 import type { Database } from "@avazal/db/client";
 import { aiSettings, smartLabel } from "@avazal/db/schema";
 import type { Tx } from "@avazal/mail/event-log";
-import type { Session } from "@avazal/schema/mail";
 import {
   MAX_SMART_LABELS,
   SmartLabel,
   type SmartLabelId,
   type SmartLabelInput,
 } from "@avazal/schema/mail-ai";
+import type { Session } from "@avazal/schema/principal";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { Schema } from "effect";
 import { SmartLabels } from "./sealed-tables";
@@ -64,7 +64,12 @@ export const seedLabels = async (
   const [settings] = await db
     .select({ seededAt: aiSettings.labelsSeededAt })
     .from(aiSettings)
-    .where(eq(aiSettings.userId, owner.userId));
+    .where(
+      and(
+        eq(aiSettings.userId, owner.userId),
+        eq(aiSettings.organizationId, owner.organizationId)
+      )
+    );
   if (settings?.seededAt) {
     return;
   }
@@ -85,7 +90,7 @@ export const seedLabels = async (
         updatedAt: now,
       })
       .onConflictDoUpdate({
-        target: aiSettings.userId,
+        target: [aiSettings.userId, aiSettings.organizationId],
         set: { labelsSeededAt: now, updatedAt: now },
         setWhere: isNull(aiSettings.labelsSeededAt),
       })

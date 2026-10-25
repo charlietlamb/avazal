@@ -1,13 +1,13 @@
 import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { mailOutbox } from "@avazal/db/schema";
-import type { Session } from "@avazal/schema/mail";
 import {
   OutboxId,
   type OutboxSource,
   OutboxStatus,
   type SendFailure,
 } from "@avazal/schema/outbox";
+import type { Session } from "@avazal/schema/principal";
 import {
   and,
   asc,

@@ -1,8 +1,8 @@
 import { SendUndo } from "@avazal/ai/send-undo";
 import { Outbox } from "@avazal/mail/outbox";
 import { scheduledSend } from "@avazal/mail/outbox-domain";
-import { CurrentSession } from "@avazal/schema/mail";
 import type { OutboxId, RescheduleRequest } from "@avazal/schema/outbox";
+import { CurrentMember } from "@avazal/schema/principal";
 import { Effect } from "effect";
 import {
   rescheduleFailure,
@@ -16,10 +16,7 @@ interface OutboxCall {
 
 export const cancelSend = ({ path }: OutboxCall) =>
   Effect.gen(function* () {
-    return yield* (yield* SendUndo).cancel(
-      yield* CurrentSession,
-      path.outboxId
-    );
+    return yield* (yield* SendUndo).cancel(yield* CurrentMember, path.outboxId);
   }).pipe(
     Effect.catchAll(undoFailure),
     Effect.withSpan("OutboxApi.cancel"),
@@ -28,7 +25,7 @@ export const cancelSend = ({ path }: OutboxCall) =>
 
 export const listScheduledSends = () =>
   Effect.gen(function* () {
-    const entries = yield* (yield* Outbox).listScheduled(yield* CurrentSession);
+    const entries = yield* (yield* Outbox).listScheduled(yield* CurrentMember);
     return entries.map(scheduledSend);
   }).pipe(Effect.withSpan("OutboxApi.scheduled"));
 
@@ -38,7 +35,7 @@ export const rescheduleSend = ({
 }: OutboxCall & { readonly payload: RescheduleRequest }) =>
   Effect.gen(function* () {
     const entry = yield* (yield* Outbox).reschedule(
-      yield* CurrentSession,
+      yield* CurrentMember,
       path.outboxId,
       payload.sendAt
     );
@@ -52,7 +49,7 @@ export const rescheduleSend = ({
 export const sendNowSend = ({ path }: OutboxCall) =>
   Effect.gen(function* () {
     const entry = yield* (yield* Outbox).sendNow(
-      yield* CurrentSession,
+      yield* CurrentMember,
       path.outboxId
     );
     return scheduledSend(entry);

@@ -1,12 +1,12 @@
 import { Billing } from "@avazal/billing/billing";
-import { CurrentSession } from "@avazal/schema/mail";
 import { HttpApiError } from "@effect/platform";
 import { Effect } from "effect";
+import { requirePermission } from "../../http/permit";
 
 export const billingAccount = () =>
   Effect.gen(function* () {
-    const session = yield* CurrentSession;
-    return yield* (yield* Billing).account({ id: session.organizationId });
+    const member = yield* requirePermission({ billing: ["read"] });
+    return yield* (yield* Billing).account({ id: member.organizationId });
   }).pipe(
     Effect.catchTag(
       "BillingUnavailable",

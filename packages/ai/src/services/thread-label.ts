@@ -1,7 +1,7 @@
 import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
 import type { MailMessageId } from "@avazal/mail/events";
-import type { Session } from "@avazal/schema/mail";
 import type { SmartLabelId } from "@avazal/schema/mail-ai";
+import type { Session } from "@avazal/schema/principal";
 import { parseAddress } from "@avazal/schema/recipient";
 import { Clock, Effect } from "effect";
 import { LabelNotFound, ThreadNotFound } from "../domain/label-errors";

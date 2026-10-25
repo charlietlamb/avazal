@@ -1,6 +1,6 @@
 import { ChatReads } from "@avazal/chat/chat-reads";
 import type { SidebarPage } from "@avazal/schema/chat-api";
-import type { Session } from "@avazal/schema/mail";
+import type { Session } from "@avazal/schema/principal";
 import { Clock, Context, Effect, Layer, Ref } from "effect";
 import { ChatJobs } from "./chat-jobs";
 

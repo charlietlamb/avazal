@@ -12,7 +12,7 @@ import {
   AttachmentUploadRequest,
 } from "./attachment";
 import { RateLimited, ReconnectRequired, ServerUnreachable } from "./errors";
-import { Authentication } from "./mail";
+import { Authentication } from "./principal";
 
 const DownloadPath = Schema.Struct({
   messageId: Schema.String,

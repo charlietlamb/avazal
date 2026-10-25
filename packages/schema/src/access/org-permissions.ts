@@ -1,0 +1,52 @@
+import {
+  createAccessControl,
+  type RoleAuthorizeRequest,
+} from "better-auth/plugins/access";
+import {
+  adminAc,
+  defaultStatements,
+  memberAc,
+} from "better-auth/plugins/organization/access";
+import { Schema } from "effect";
+
+export const OrganizationRole = Schema.Literal("owner", "admin", "member");
+export type OrganizationRole = typeof OrganizationRole.Type;
+
+export const statements = {
+  ...defaultStatements,
+  billing: ["read", "manage"],
+  sendingDomain: ["manage"],
+  connection: ["connect", "disconnect"],
+  share: ["shareOrgWide", "revokeAny"],
+  agent: ["manage"],
+  audit: ["read"],
+} as const;
+
+export const ac = createAccessControl(statements);
+export type OrgPermission = RoleAuthorizeRequest<typeof statements>;
+
+export const roles = {
+  member: ac.newRole({ ...memberAc.statements, share: ["shareOrgWide"] }),
+  admin: ac.newRole({
+    ...adminAc.statements,
+    billing: ["read"],
+    sendingDomain: ["manage"],
+    connection: ["connect", "disconnect"],
+    share: ["shareOrgWide", "revokeAny"],
+    agent: ["manage"],
+    audit: ["read"],
+  }),
+  owner: ac.newRole(statements),
+} as const satisfies Record<OrganizationRole, unknown>;
+
+export const permits = (
+  role: OrganizationRole,
+  wanted: OrgPermission
+): boolean => roles[role].authorize(wanted).success;
+
+const ROLE_STRENGTH: readonly OrganizationRole[] = ["owner", "admin", "member"];
+
+export const parseOrganizationRole = (stored: string): OrganizationRole => {
+  const parsed = stored.split(",").map((role) => role.trim());
+  return ROLE_STRENGTH.find((role) => parsed.includes(role)) ?? "member";
+};

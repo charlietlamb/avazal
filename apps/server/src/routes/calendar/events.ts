@@ -1,6 +1,6 @@
 import { CalendarReads } from "@avazal/calendar/calendar-reads";
 import type { CalendarRange } from "@avazal/schema/calendar-api";
-import { CurrentSession } from "@avazal/schema/mail";
+import { CurrentMember } from "@avazal/schema/principal";
 import { Effect } from "effect";
 
 interface ListCall {
@@ -10,7 +10,7 @@ interface ListCall {
 export const listCalendarEvents = ({ urlParams }: ListCall) =>
   Effect.gen(function* () {
     return yield* (yield* CalendarReads).events(
-      yield* CurrentSession,
+      yield* CurrentMember,
       urlParams
     );
   }).pipe(Effect.withSpan("CalendarApi.listEvents"));

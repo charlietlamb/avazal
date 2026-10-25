@@ -1,6 +1,8 @@
 import { Auth } from "@avazal/auth";
+import { Membership } from "@avazal/auth/membership";
+import type { Member } from "@avazal/schema/principal";
 import { HttpServerRequest, HttpServerResponse } from "@effect/platform";
-import { Chunk, Effect, Stream } from "effect";
+import { Chunk, Effect, Option, Stream } from "effect";
 
 const KEEPALIVE = "5 seconds";
 const SESSION_CHECK_EVERY = 5;
@@ -59,14 +61,30 @@ export const sseResponse = <E>(body: Stream.Stream<string, E>) =>
     headers: { "cache-control": "no-cache", "x-accel-buffering": "no" },
   });
 
-export const sessionCheck = (userId: string) =>
+export const sessionCheck = (member: Member) =>
   Effect.gen(function* () {
     const auth = yield* Auth;
+    const membership = yield* Membership;
     const headers = new Headers(
       (yield* HttpServerRequest.HttpServerRequest).headers
     );
-    return Effect.tryPromise(() => auth.api.getSession({ headers })).pipe(
-      Effect.map((current) => current?.user.id === userId),
+    const sameSession = Effect.tryPromise(() =>
+      auth.api.getSession({ headers })
+    ).pipe(
+      Effect.map(
+        (current) =>
+          current?.user.id === member.userId &&
+          current.session.activeOrganizationId === member.organizationId
+      ),
       Effect.orElseSucceed(() => false)
+    );
+    const stillMember = Effect.map(
+      membership.lookup(member.userId, member.organizationId),
+      Option.isSome
+    );
+    return Effect.zipWith(
+      sameSession,
+      stillMember,
+      (session, live) => session && live
     );
   });

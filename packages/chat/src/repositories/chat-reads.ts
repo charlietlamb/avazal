@@ -33,7 +33,7 @@ import {
   ExternalId,
 } from "@avazal/schema/chat-ids";
 import type { ChatFile } from "@avazal/schema/chat-message";
-import type { Session } from "@avazal/schema/mail";
+import type { Session } from "@avazal/schema/principal";
 import {
   and,
   asc,

@@ -1,6 +1,6 @@
 import { type MailHintSignal, MailHints } from "@avazal/mail/mail-hints";
 import { MailStore } from "@avazal/mail/mail-store";
-import { CurrentSession } from "@avazal/schema/mail";
+import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiError } from "@effect/platform";
 import { Effect, Match, Stream } from "effect";
 import {
@@ -36,9 +36,9 @@ export const eventStream = (
 
 export const streamEvents = () =>
   Effect.gen(function* () {
-    const session = yield* CurrentSession;
+    const session = yield* CurrentMember;
     const hints = yield* MailHints;
-    const sessionValid = yield* sessionCheck(session.userId);
+    const sessionValid = yield* sessionCheck(session);
     const body = Stream.unwrapScoped(
       Effect.map(hints.subscribe(session.organizationId), (signals) =>
         eventStream(
@@ -62,7 +62,7 @@ interface ListRequest {
 
 export const listEvents = ({ urlParams }: ListRequest) =>
   Effect.gen(function* () {
-    const session = yield* CurrentSession;
+    const session = yield* CurrentMember;
     const events = yield* (yield* MailStore).eventsAfter(
       session,
       urlParams.accountId,

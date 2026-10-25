@@ -3,12 +3,12 @@ import type { Database } from "@avazal/db/client";
 import { composeDraft, mailAccount, user } from "@avazal/db/schema";
 import { MailAccountId } from "@avazal/mail/account";
 import { ComposeDrafts } from "@avazal/mail/sealed-drafts";
-import type { Session } from "@avazal/schema/mail";
 import {
   ComposeDraft,
   type ComposeDraftId,
   type ComposeFields,
 } from "@avazal/schema/mail-ai";
+import type { Session } from "@avazal/schema/principal";
 import { formatAddress, Recipient } from "@avazal/schema/recipient";
 import { and, asc, count, desc, eq, isNotNull, ne } from "drizzle-orm";
 import { Schema } from "effect";

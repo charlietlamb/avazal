@@ -39,7 +39,7 @@ import {
   PreferencesLive,
 } from "@avazal/scheduling/preferences";
 import { ProposalsLive } from "@avazal/scheduling/proposals";
-import type { Session } from "@avazal/schema/mail";
+import type { Session } from "@avazal/schema/principal";
 import { seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { FetchHttpClient } from "@effect/platform";

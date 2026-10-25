@@ -1,10 +1,10 @@
 import { makeBrandedId } from "@avazal/ids";
-import type { Session } from "@avazal/schema/mail";
 import {
   OutboxId,
   type OutboxSource,
   type SendAccepted,
 } from "@avazal/schema/outbox";
+import type { Session } from "@avazal/schema/principal";
 import { Clock, Context, Duration, Effect, Layer, Option, Order } from "effect";
 import type { MailAccountId } from "../domain/account";
 import {

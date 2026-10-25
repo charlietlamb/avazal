@@ -7,8 +7,8 @@ import {
   text,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
+import { instant, organizationId } from "../columns";
 import { sealed } from "../crypto/columns";
-import { instant, organizationId } from "../mail/columns";
 import { calendarCalendar } from "./calendars";
 
 export const calendarEvent = pgTable(

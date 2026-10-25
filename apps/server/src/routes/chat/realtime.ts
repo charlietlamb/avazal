@@ -6,7 +6,7 @@ import type {
   ReadRequest,
   TypingRequest,
 } from "@avazal/schema/chat-api";
-import { CurrentSession } from "@avazal/schema/mail";
+import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiError } from "@effect/platform";
 import { Effect } from "effect";
 import { found } from "./found";
@@ -18,7 +18,7 @@ export const realtimeHeartbeat = ({
 }) =>
   Effect.gen(function* () {
     const realtime = yield* ChatRealtime;
-    const beat = yield* realtime.heartbeat(yield* CurrentSession, payload);
+    const beat = yield* realtime.heartbeat(yield* CurrentMember, payload);
     yield* (yield* PresencePoll).request(beat.due);
     return { workspaces: beat.workspaces };
   }).pipe(Effect.withSpan("RealtimeApi.heartbeat"));
@@ -30,7 +30,7 @@ export const realtimeTyping = ({
 }) =>
   Effect.gen(function* () {
     const realtime = yield* ChatRealtime;
-    yield* found(realtime.typing(yield* CurrentSession, payload));
+    yield* found(realtime.typing(yield* CurrentMember, payload));
   }).pipe(
     Effect.withSpan("RealtimeApi.typing"),
     Effect.annotateLogs({ conversationId: payload.conversationId })
@@ -39,7 +39,7 @@ export const realtimeTyping = ({
 export const realtimeRead = ({ payload }: { readonly payload: ReadRequest }) =>
   Effect.gen(function* () {
     const chat = yield* ChatWrites;
-    yield* chat.read(yield* CurrentSession, payload).pipe(
+    yield* chat.read(yield* CurrentMember, payload).pipe(
       Effect.catchTags({
         WriteNotFound: () => Effect.fail(new HttpApiError.NotFound()),
         Rejected: (error) =>

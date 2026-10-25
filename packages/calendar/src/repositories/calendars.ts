@@ -11,7 +11,7 @@ import { SYNCING_STATUSES } from "@avazal/mail/account";
 import { viewerAccountIds } from "@avazal/mail/viewer";
 import type { CalendarView } from "@avazal/schema/calendar-api";
 import { hasCapability } from "@avazal/schema/deliverability";
-import type { Session } from "@avazal/schema/mail";
+import type { Session } from "@avazal/schema/principal";
 import {
   and,
   eq,

@@ -5,9 +5,9 @@ import {
   text,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
+import { instant, organizationId, sameTenant } from "../columns";
 import { sealed } from "../crypto/columns";
 import { mailAccount } from "../mail/accounts";
-import { instant, organizationId, sameTenant } from "../mail/columns";
 import { mailMessage } from "../mail/messages";
 import { mailOutbox } from "../mail/outbox";
 import { mailThread } from "../mail/threads";
