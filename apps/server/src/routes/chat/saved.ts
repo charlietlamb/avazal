@@ -10,7 +10,7 @@ import type {
   SaveDraftRequest,
   SaveLaterRequest,
 } from "@avazal/schema/chat-saved";
-import { CurrentSession } from "@avazal/schema/principal";
+import { CurrentMember } from "@avazal/schema/principal";
 import { Effect } from "effect";
 import { found } from "./found";
 
@@ -36,7 +36,7 @@ export const chatDrafts = ({ urlParams }: WorkspaceQuery) =>
   Effect.gen(function* () {
     const drafts = yield* ChatDrafts;
     return yield* found(
-      drafts.list(yield* CurrentSession, urlParams.workspaceId)
+      drafts.list(yield* CurrentMember, urlParams.workspaceId)
     );
   }).pipe(
     Effect.withSpan("ChatSavedApi.drafts"),
@@ -46,7 +46,7 @@ export const chatDrafts = ({ urlParams }: WorkspaceQuery) =>
 export const chatSaveDraft = ({ payload }: { payload: SaveDraftRequest }) =>
   Effect.gen(function* () {
     const drafts = yield* ChatDrafts;
-    return yield* found(drafts.save(yield* CurrentSession, payload));
+    return yield* found(drafts.save(yield* CurrentMember, payload));
   }).pipe(
     Effect.withSpan("ChatSavedApi.saveDraft"),
     Effect.annotateLogs({ conversationId: payload.conversationId })
@@ -56,7 +56,7 @@ export const chatDeleteDraft = ({ urlParams }: DraftParams) =>
   Effect.gen(function* () {
     const drafts = yield* ChatDrafts;
     yield* found(
-      drafts.remove(yield* CurrentSession, {
+      drafts.remove(yield* CurrentMember, {
         conversationId: urlParams.conversationId,
         threadRootId: urlParams.threadRootId ?? null,
       })
@@ -70,7 +70,7 @@ export const chatLater = ({ urlParams }: LaterQuery) =>
   Effect.gen(function* () {
     const later = yield* ChatLater;
     return yield* found(
-      later.list(yield* CurrentSession, urlParams.workspaceId, urlParams.state)
+      later.list(yield* CurrentMember, urlParams.workspaceId, urlParams.state)
     );
   }).pipe(
     Effect.withSpan("ChatSavedApi.later"),
@@ -83,7 +83,7 @@ export const chatLater = ({ urlParams }: LaterQuery) =>
 export const chatSaveLater = ({ payload }: { payload: SaveLaterRequest }) =>
   Effect.gen(function* () {
     const later = yield* ChatLater;
-    return yield* found(later.save(yield* CurrentSession, payload));
+    return yield* found(later.save(yield* CurrentMember, payload));
   }).pipe(
     Effect.withSpan("ChatSavedApi.saveLater"),
     Effect.annotateLogs({
@@ -95,7 +95,7 @@ export const chatSaveLater = ({ payload }: { payload: SaveLaterRequest }) =>
 export const chatDeleteLater = ({ urlParams }: { urlParams: LaterKey }) =>
   Effect.gen(function* () {
     const later = yield* ChatLater;
-    yield* found(later.remove(yield* CurrentSession, urlParams));
+    yield* found(later.remove(yield* CurrentMember, urlParams));
   }).pipe(
     Effect.withSpan("ChatSavedApi.deleteLater"),
     Effect.annotateLogs({
@@ -107,7 +107,7 @@ export const chatDeleteLater = ({ urlParams }: { urlParams: LaterKey }) =>
 export const chatPreferences = () =>
   Effect.gen(function* () {
     const preferences = yield* ChatPreferencesStore;
-    return yield* preferences.get(yield* CurrentSession);
+    return yield* preferences.get(yield* CurrentMember);
   }).pipe(Effect.withSpan("ChatSavedApi.preferences"));
 
 export const chatSetPreferences = ({
@@ -117,5 +117,5 @@ export const chatSetPreferences = ({
 }) =>
   Effect.gen(function* () {
     const preferences = yield* ChatPreferencesStore;
-    return yield* preferences.set(yield* CurrentSession, payload);
+    return yield* preferences.set(yield* CurrentMember, payload);
   }).pipe(Effect.withSpan("ChatSavedApi.setPreferences"));

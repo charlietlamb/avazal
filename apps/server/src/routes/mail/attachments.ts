@@ -5,7 +5,7 @@ import {
   type AttachmentUploadRequest,
   attachmentKey,
 } from "@avazal/schema/attachment";
-import { CurrentSession } from "@avazal/schema/principal";
+import { CurrentMember } from "@avazal/schema/principal";
 import {
   HttpApiError,
   HttpServerRequest,
@@ -32,7 +32,7 @@ export const uploadAttachment = ({
 }) =>
   Effect.gen(function* () {
     const store = yield* AttachmentStore;
-    return yield* store.presignUpload(yield* CurrentSession, payload);
+    return yield* store.presignUpload(yield* CurrentMember, payload);
   }).pipe(
     Effect.catchTag("AttachmentsOverLimit", attachmentsTooLarge),
     Effect.withSpan("AttachmentsApi.upload")
@@ -51,7 +51,7 @@ export const uploadAttachmentContent = ({
     const request = yield* HttpServerRequest.HttpServerRequest;
     const body = yield* request.arrayBuffer.pipe(Effect.orDie);
     yield* (yield* AttachmentStore).upload(
-      yield* CurrentSession,
+      yield* CurrentMember,
       path.attachmentId,
       urlParams.grant,
       {
@@ -78,7 +78,7 @@ export const removeAttachment = ({
 }) =>
   Effect.gen(function* () {
     const store = yield* AttachmentStore;
-    const actor = yield* CurrentSession;
+    const actor = yield* CurrentMember;
     yield* store.delete(
       actor,
       attachmentKey(actor.organizationId, path.attachmentId)
@@ -96,7 +96,7 @@ export const downloadAttachment = ({
 }) =>
   Effect.gen(function* () {
     const found = yield* (yield* ReceivedAttachments).download(
-      yield* CurrentSession,
+      yield* CurrentMember,
       path.messageId,
       path.index
     );

@@ -11,17 +11,13 @@ import { statsDates } from "@avazal/deliverability/postmaster-records";
 import { GmailFake } from "@avazal/gmail-fake";
 import { toMailAccountId } from "@avazal/mail/account";
 import { scopesFor } from "@avazal/schema/deliverability";
-import {
-  browserSession,
-  type Session,
-  signUp,
-} from "@avazal/testing/auth-session";
+import { browserSession, type Session } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
 import { and, eq } from "drizzle-orm";
 import { Clock, Effect } from "effect";
 import { makeFetch } from "../src/app";
 import { ApiHarness, apiClient } from "./api-client";
-import { accountState, eventually } from "./worker-harness";
+import { accountState, eventually, signUpAndOpen } from "./worker-harness";
 
 const API_ORIGIN = "http://127.0.0.1:3003";
 const WEB_URL = "http://localhost:3005";
@@ -84,7 +80,7 @@ it.live(ApiHarness, 120_000)("postmaster and permissions", (it) => {
         const appFetch = yield* makeFetch;
         const session = browserSession(appFetch, API_ORIGIN, WEB_URL);
         const email = "postmaster@acme.test";
-        yield* signUp(session, email);
+        yield* signUpAndOpen(session, email);
 
         const connect = yield* consentFlow(session);
         const connected = yield* rowsOf(email);
@@ -358,7 +354,7 @@ it.live(ApiHarness, 120_000)("postmaster and permissions", (it) => {
         const fake = yield* GmailFake;
         const appFetch = yield* makeFetch;
         const session = browserSession(appFetch, API_ORIGIN, WEB_URL);
-        yield* signUp(session, "lee@acme.test");
+        yield* signUpAndOpen(session, "lee@acme.test");
         yield* fake.signInAs("lee@forbidden.example");
         yield* fake.postmaster.forbid("forbidden.example");
         yield* consentFlow(session, scopesFor(["mail", "postmaster"]));

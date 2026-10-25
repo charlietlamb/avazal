@@ -4,7 +4,7 @@ import type {
   SmartLabelInput,
   ThreadLabelRequest,
 } from "@avazal/schema/mail-ai";
-import { CurrentSession } from "@avazal/schema/principal";
+import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiError } from "@effect/platform";
 import { Effect } from "effect";
 import { dependencyUnreachable } from "./send-errors";
@@ -13,7 +13,7 @@ const notFound = () => new HttpApiError.NotFound();
 
 export const listLabels = () =>
   Effect.gen(function* () {
-    return yield* (yield* SmartLabels).list(yield* CurrentSession);
+    return yield* (yield* SmartLabels).list(yield* CurrentMember);
   }).pipe(Effect.withSpan("LabelsApi.list"));
 
 interface CreateCall {
@@ -22,7 +22,7 @@ interface CreateCall {
 
 export const createLabel = ({ payload }: CreateCall) =>
   Effect.gen(function* () {
-    return yield* (yield* SmartLabels).create(yield* CurrentSession, payload);
+    return yield* (yield* SmartLabels).create(yield* CurrentMember, payload);
   }).pipe(
     Effect.catchTag("Transient", dependencyUnreachable),
     Effect.withSpan("LabelsApi.create")
@@ -35,7 +35,7 @@ interface LabelCall {
 export const updateLabel = ({ path, payload }: LabelCall & CreateCall) =>
   Effect.gen(function* () {
     return yield* (yield* SmartLabels).update(
-      yield* CurrentSession,
+      yield* CurrentMember,
       path.labelId,
       payload
     );
@@ -50,7 +50,7 @@ export const updateLabel = ({ path, payload }: LabelCall & CreateCall) =>
 
 export const removeLabel = ({ path }: LabelCall) =>
   Effect.gen(function* () {
-    yield* (yield* SmartLabels).remove(yield* CurrentSession, path.labelId);
+    yield* (yield* SmartLabels).remove(yield* CurrentMember, path.labelId);
   }).pipe(
     Effect.catchTag("LabelNotFound", notFound),
     Effect.withSpan("LabelsApi.remove"),
@@ -60,7 +60,7 @@ export const removeLabel = ({ path }: LabelCall) =>
 export const previewLabel = ({ payload }: CreateCall) =>
   Effect.gen(function* () {
     return yield* (yield* SmartLabels)
-      .preview(yield* CurrentSession, payload)
+      .preview(yield* CurrentMember, payload)
       .pipe(Effect.orDie);
   }).pipe(Effect.withSpan("LabelsApi.preview"));
 
@@ -72,7 +72,7 @@ interface ThreadLabelCall {
 export const applyThreadLabel = ({ path, payload }: ThreadLabelCall) =>
   Effect.gen(function* () {
     yield* (yield* SmartLabels).applyToThread(
-      yield* CurrentSession,
+      yield* CurrentMember,
       path.threadId,
       path.labelId,
       payload.apply

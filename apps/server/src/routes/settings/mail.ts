@@ -1,7 +1,7 @@
 import { MailSettings } from "@avazal/ai/mail-settings";
 import { MailAccountId } from "@avazal/mail/account";
 import { MailJobs } from "@avazal/mail/mail-jobs";
-import { CurrentSession } from "@avazal/schema/principal";
+import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiError } from "@effect/platform";
 import { Effect, Option, Schema } from "effect";
 
@@ -10,12 +10,12 @@ const mailboxIdOf = Schema.decodeUnknownOption(MailAccountId);
 
 export const listMailboxes = () =>
   Effect.gen(function* () {
-    return yield* (yield* MailSettings).mailboxes(yield* CurrentSession);
+    return yield* (yield* MailSettings).mailboxes(yield* CurrentMember);
   }).pipe(Effect.withSpan("MailSettingsApi.mailboxes"));
 
 export const listSenders = () =>
   Effect.gen(function* () {
-    return yield* (yield* MailSettings).senders(yield* CurrentSession);
+    return yield* (yield* MailSettings).senders(yield* CurrentMember);
   }).pipe(Effect.withSpan("MailSettingsApi.senders"));
 
 export const reimportMailbox = ({
@@ -25,7 +25,7 @@ export const reimportMailbox = ({
 }) =>
   Effect.gen(function* () {
     const mailboxes = yield* (yield* MailSettings).mailboxes(
-      yield* CurrentSession
+      yield* CurrentMember
     );
     const mailbox = mailboxes.find(
       (candidate) =>

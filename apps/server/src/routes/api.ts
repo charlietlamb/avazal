@@ -8,6 +8,7 @@ import {
 } from "@effect/platform";
 import { Effect, Layer } from "effect";
 import { errorEnvelope } from "../http/error-envelope";
+import { AuthenticationLive } from "./authentication";
 import { listCalendars, selectCalendars } from "./calendar/calendars";
 import { listCalendarEvents } from "./calendar/events";
 import {
@@ -104,7 +105,6 @@ import {
   uploadAttachment,
   uploadAttachmentContent,
 } from "./mail/attachments";
-import { AuthenticationLive } from "./mail/authentication";
 import {
   createCompose,
   forwardMessage,

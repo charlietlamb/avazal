@@ -8,12 +8,17 @@ import {
   session as sessionTable,
   user,
 } from "@avazal/db/schema";
-import { browserSession, signUp } from "@avazal/testing/auth-session";
+import { browserSession } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
 import { asc, eq } from "drizzle-orm";
-import { Effect } from "effect";
+import { Effect, Option } from "effect";
 import { ApiHarness, apiClient } from "./api-client";
-import { BRANDED_DOMAIN, TEST_BRAND } from "./worker-harness";
+import {
+  BRANDED_DOMAIN,
+  openWorkspace,
+  signUpAndOpen,
+  TEST_BRAND,
+} from "./worker-harness";
 
 const API_ORIGIN = "http://127.0.0.1:3003";
 const WEB_URL = "http://localhost:3005";
@@ -26,31 +31,31 @@ const signedUp = (email: string) =>
       API_ORIGIN,
       WEB_URL
     );
-    yield* signUp(session, email);
+    yield* signUpAndOpen(session, email);
     return session;
   });
 
 const verifiedSignIn = (email: string, emailVerified: boolean) =>
   Effect.gen(function* () {
     const auth = yield* Auth;
-    const db = yield* Database;
     const context = yield* Effect.promise(() => auth.$context);
-    return yield* Effect.promise(async () => {
-      const created = await context.internalAdapter.createUser({
+    const created = yield* Effect.promise(async () => {
+      const signedIn = await context.internalAdapter.createUser({
         email,
         name: email.split("@")[0] ?? email,
         emailVerified,
       });
-      const { id } = await context.internalAdapter.createSession(created.id);
-      const [row] = await db
-        .select({ activeOrganizationId: sessionTable.activeOrganizationId })
-        .from(sessionTable)
-        .where(eq(sessionTable.id, id));
-      return {
-        userId: created.id,
-        activeOrganizationId: row?.activeOrganizationId,
-      };
+      await context.internalAdapter.createSession(signedIn.id);
+      return signedIn;
     });
+    const opened = yield* openWorkspace(email);
+    return {
+      userId: created.id,
+      activeOrganizationId: Option.match(opened, {
+        onNone: (): string | undefined => undefined,
+        onSome: (found): string | undefined => found.organizationId,
+      }),
+    };
   });
 
 const memberships = (email: string) =>

@@ -1,6 +1,6 @@
 import { ContactBook } from "@avazal/contacts/contact-book";
 import type { ContactId, ContactPatch } from "@avazal/schema/contacts";
-import { CurrentSession } from "@avazal/schema/principal";
+import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiError } from "@effect/platform";
 import { Effect } from "effect";
 
@@ -12,7 +12,7 @@ interface UpdateCall {
 export const updateContact = ({ path, payload }: UpdateCall) =>
   Effect.gen(function* () {
     const updated = yield* (yield* ContactBook).update(
-      yield* CurrentSession,
+      yield* CurrentMember,
       path.contactId,
       payload
     );

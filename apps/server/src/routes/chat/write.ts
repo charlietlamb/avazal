@@ -12,7 +12,7 @@ import type {
   ExternalId,
 } from "@avazal/schema/chat-ids";
 import type { RichText } from "@avazal/schema/chat-rich-text";
-import { CurrentSession } from "@avazal/schema/principal";
+import { CurrentMember } from "@avazal/schema/principal";
 import type { Multipart } from "@effect/platform";
 import { Effect, Stream } from "effect";
 import { answeredIn } from "./answered";
@@ -34,7 +34,7 @@ interface WorkspacePath {
 
 const answered = answeredIn("ChatWriteApi");
 
-const writes = Effect.zip(ChatWrites, CurrentSession);
+const writes = Effect.zip(ChatWrites, CurrentMember);
 
 export const chatSend = ({
   path,

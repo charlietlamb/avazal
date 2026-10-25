@@ -1,5 +1,5 @@
 import { Preferences } from "@avazal/scheduling/preferences";
-import { CurrentSession } from "@avazal/schema/principal";
+import { CurrentMember } from "@avazal/schema/principal";
 import type {
   SchedulingPreferences,
   TimeZone,
@@ -12,7 +12,7 @@ export const getSchedulingPreferences = ({
   readonly urlParams: { readonly timeZone?: TimeZone };
 }) =>
   Effect.gen(function* () {
-    const { userId } = yield* CurrentSession;
+    const { userId } = yield* CurrentMember;
     return yield* (yield* Preferences).get(
       userId,
       Option.fromNullable(urlParams.timeZone)
@@ -25,7 +25,7 @@ export const updateSchedulingPreferences = ({
   readonly payload: SchedulingPreferences;
 }) =>
   Effect.gen(function* () {
-    const { userId } = yield* CurrentSession;
+    const { userId } = yield* CurrentMember;
     return yield* (yield* Preferences).update(userId, payload);
   }).pipe(Effect.withSpan("SchedulingApi.updatePreferences"));
 
@@ -35,6 +35,6 @@ export const rememberTimeZone = ({
   readonly payload: { readonly timeZone: TimeZone };
 }) =>
   Effect.gen(function* () {
-    const { userId } = yield* CurrentSession;
+    const { userId } = yield* CurrentMember;
     yield* (yield* Preferences).rememberTimeZone(userId, payload.timeZone);
   }).pipe(Effect.withSpan("SchedulingApi.rememberTimeZone"));

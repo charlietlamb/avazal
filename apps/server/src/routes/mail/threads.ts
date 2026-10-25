@@ -11,7 +11,7 @@ import type {
   SmartLabelId,
   ThreadActionRequest,
 } from "@avazal/schema/mail-ai";
-import { CurrentSession } from "@avazal/schema/principal";
+import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiError } from "@effect/platform";
 import { Effect } from "effect";
 
@@ -28,7 +28,7 @@ interface ThreadsRequest {
 
 export const listThreads = ({ urlParams }: ThreadsRequest) =>
   Effect.gen(function* () {
-    return yield* (yield* Inbox).page(yield* CurrentSession, {
+    return yield* (yield* Inbox).page(yield* CurrentMember, {
       tab: urlParams.tab,
       label: urlParams.label,
       folder: urlParams.folder,
@@ -42,7 +42,7 @@ interface ThreadRequest {
 
 export const getThread = ({ path }: ThreadRequest) =>
   Effect.gen(function* () {
-    const session = yield* CurrentSession;
+    const session = yield* CurrentMember;
     yield* (yield* ThreadBodies).ensure(session, path.threadId);
     const detail = yield* (yield* Inbox)
       .thread(session, path.threadId)
@@ -75,7 +75,7 @@ interface ThreadActionCall extends ThreadRequest {
 
 export const actOnThread = ({ path, payload }: ThreadActionCall) =>
   Effect.gen(function* () {
-    const session = yield* CurrentSession;
+    const session = yield* CurrentMember;
     const found = yield* (yield* ThreadActions).apply(
       session,
       path.threadId,
@@ -96,7 +96,7 @@ interface SenderOverrideCall {
 
 export const setSenderOverride = ({ path, payload }: SenderOverrideCall) =>
   Effect.gen(function* () {
-    const session = yield* CurrentSession;
+    const session = yield* CurrentMember;
     const saved = yield* (yield* Inbox)
       .setSenderOverride(session, path.email, payload)
       .pipe(Effect.orDie);

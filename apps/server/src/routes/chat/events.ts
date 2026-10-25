@@ -3,7 +3,7 @@ import { type ChatHintSignal, ChatHints } from "@avazal/chat/chat-hints";
 import { ChatRealtime } from "@avazal/chat/realtime";
 import { Presence } from "@avazal/schema/chat";
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
-import { CurrentSession } from "@avazal/schema/principal";
+import { CurrentMember } from "@avazal/schema/principal";
 import { Effect, Match, Schema, Stream } from "effect";
 import { hintStream, sessionCheck, sseResponse } from "../../http/hint-stream";
 import { found } from "./found";
@@ -45,7 +45,7 @@ export const chatEventStream = (
 
 export const streamChatEvents = () =>
   Effect.gen(function* () {
-    const session = yield* CurrentSession;
+    const session = yield* CurrentMember;
     const hints = yield* ChatHints;
     const realtime = yield* ChatRealtime;
     const sessionValid = yield* sessionCheck(session.userId);
@@ -68,7 +68,7 @@ export const listChatEvents = ({ urlParams }: ListRequest) =>
   Effect.gen(function* () {
     const events = yield* found(
       (yield* ChatEvents).list(
-        yield* CurrentSession,
+        yield* CurrentMember,
         urlParams.workspaceId,
         urlParams.after
       )

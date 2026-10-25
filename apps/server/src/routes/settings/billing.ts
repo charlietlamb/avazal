@@ -1,11 +1,11 @@
 import { Billing } from "@avazal/billing/billing";
-import { CurrentSession } from "@avazal/schema/principal";
+import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiError } from "@effect/platform";
 import { Effect } from "effect";
 
 export const billingAccount = () =>
   Effect.gen(function* () {
-    const session = yield* CurrentSession;
+    const session = yield* CurrentMember;
     return yield* (yield* Billing).account({ id: session.organizationId });
   }).pipe(
     Effect.catchTag(

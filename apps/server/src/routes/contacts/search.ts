@@ -1,5 +1,5 @@
 import { ContactSearch } from "@avazal/contacts/contact-search";
-import { CurrentSession } from "@avazal/schema/principal";
+import { CurrentMember } from "@avazal/schema/principal";
 import { Effect } from "effect";
 
 interface SearchCall {
@@ -9,7 +9,7 @@ interface SearchCall {
 export const searchContacts = ({ urlParams }: SearchCall) =>
   Effect.gen(function* () {
     return yield* (yield* ContactSearch).search(
-      yield* CurrentSession,
+      yield* CurrentMember,
       urlParams.q
     );
   }).pipe(Effect.withSpan("ContactsApi.search"));

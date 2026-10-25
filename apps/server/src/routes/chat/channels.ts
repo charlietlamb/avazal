@@ -10,7 +10,7 @@ import type {
   ConversationId,
   ExternalId,
 } from "@avazal/schema/chat-ids";
-import { CurrentSession } from "@avazal/schema/principal";
+import { CurrentMember } from "@avazal/schema/principal";
 import { Effect } from "effect";
 import { answeredIn } from "./answered";
 
@@ -24,7 +24,7 @@ interface ConversationPath {
 
 const answered = answeredIn("ChatChannelsApi");
 
-const channels = Effect.zip(ChatChannels, CurrentSession);
+const channels = Effect.zip(ChatChannels, CurrentMember);
 
 export const chatChannelDirectory = ({
   path,

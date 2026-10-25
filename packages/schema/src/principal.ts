@@ -30,14 +30,15 @@ export const Member = Schema.TaggedStruct("Member", {
 });
 export type Member = typeof Member.Type;
 
-export class CurrentSession extends Context.Tag(
-  "@avazal/schema/CurrentSession"
-)<CurrentSession, Session>() {}
+export class CurrentMember extends Context.Tag("@avazal/schema/CurrentMember")<
+  CurrentMember,
+  Member
+>() {}
 
 export class Authentication extends HttpApiMiddleware.Tag<Authentication>()(
   "Authentication",
   {
     failure: Schema.Union(HttpApiError.Unauthorized, NoOrganization),
-    provides: CurrentSession,
+    provides: CurrentMember,
   }
 ) {}

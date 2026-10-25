@@ -11,7 +11,7 @@ import type {
   FileFilter,
   FileSort,
 } from "@avazal/schema/chat-surfaces";
-import { CurrentSession } from "@avazal/schema/principal";
+import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiError } from "@effect/platform";
 import { Effect } from "effect";
 import { answeredIn } from "./answered";
@@ -59,7 +59,7 @@ const stored = <A, R>(
     Effect.withSpan(`ChatSurfacesApi.${name}`)
   );
 
-const surfaces = Effect.zip(ChatSurfaces, CurrentSession);
+const surfaces = Effect.zip(ChatSurfaces, CurrentMember);
 
 const fileQuery = ({ urlParams }: FileQueryParams) => ({
   kind: urlParams.kind,

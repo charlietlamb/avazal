@@ -1,11 +1,26 @@
 import { Database } from "@avazal/db/client";
 import { member, organization, user } from "@avazal/db/schema";
+import type { OrganizationRole } from "@avazal/schema/access/org-permissions";
+import {
+  Member,
+  MemberId,
+  OrganizationId,
+  UserId,
+} from "@avazal/schema/principal";
 import { Effect } from "effect";
 
-export interface SeededOrganization {
-  readonly organizationId: string;
-  readonly userId: string;
-}
+const seeded = (
+  organizationId: string,
+  userId: string,
+  memberId: string,
+  role: OrganizationRole
+) =>
+  Member.make({
+    userId: UserId.make(userId),
+    organizationId: OrganizationId.make(organizationId),
+    memberId: MemberId.make(memberId),
+    role,
+  });
 
 export const seedOrganization = (slug: string) =>
   Effect.gen(function* () {
@@ -13,6 +28,7 @@ export const seedOrganization = (slug: string) =>
     const createdAt = new Date(0);
     const userId = `user_${slug}`;
     const organizationId = `org_${slug}`;
+    const memberId = `member_${slug}`;
     yield* Effect.promise(async () => {
       await db.insert(user).values({
         id: userId,
@@ -26,14 +42,14 @@ export const seedOrganization = (slug: string) =>
         .insert(organization)
         .values({ id: organizationId, name: slug, slug, createdAt });
       await db.insert(member).values({
-        id: `member_${slug}`,
+        id: memberId,
         organizationId,
         userId,
         role: "owner",
         createdAt,
       });
     });
-    return { organizationId, userId } satisfies SeededOrganization;
+    return seeded(organizationId, userId, memberId, "owner");
   });
 
 export const seedMember = (organizationId: string, slug: string) =>
@@ -41,6 +57,7 @@ export const seedMember = (organizationId: string, slug: string) =>
     const db = yield* Database;
     const createdAt = new Date(0);
     const userId = `user_${slug}`;
+    const memberId = `member_${slug}`;
     yield* Effect.promise(async () => {
       await db.insert(user).values({
         id: userId,
@@ -51,12 +68,12 @@ export const seedMember = (organizationId: string, slug: string) =>
         updatedAt: createdAt,
       });
       await db.insert(member).values({
-        id: `member_${slug}`,
+        id: memberId,
         organizationId,
         userId,
         role: "member",
         createdAt,
       });
     });
-    return { organizationId, userId } satisfies SeededOrganization;
+    return seeded(organizationId, userId, memberId, "member");
   });

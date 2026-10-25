@@ -7,7 +7,7 @@ import type {
   ComposeFields,
 } from "@avazal/schema/mail-ai";
 import type { SendOptions } from "@avazal/schema/outbox";
-import { CurrentSession } from "@avazal/schema/principal";
+import { CurrentMember } from "@avazal/schema/principal";
 import { Effect } from "effect";
 import {
   composeMissing,
@@ -23,7 +23,7 @@ interface ComposeCall {
 
 export const listCompose = () =>
   Effect.gen(function* () {
-    return yield* (yield* Compose).list(yield* CurrentSession);
+    return yield* (yield* Compose).list(yield* CurrentMember);
   }).pipe(Effect.withSpan("ComposeApi.list"));
 
 export const createCompose = ({
@@ -32,7 +32,7 @@ export const createCompose = ({
   readonly payload: ComposeCreate;
 }) =>
   Effect.gen(function* () {
-    return yield* (yield* Compose).create(yield* CurrentSession, payload);
+    return yield* (yield* Compose).create(yield* CurrentMember, payload);
   }).pipe(
     Effect.catchTag("SenderMailboxMissing", senderMissing),
     Effect.withSpan("ComposeApi.create")
@@ -47,7 +47,7 @@ export const forwardMessage = ({
 }) =>
   Effect.gen(function* () {
     return yield* (yield* ForwardCompose).forward(
-      yield* CurrentSession,
+      yield* CurrentMember,
       path.messageId,
       payload.timeZone ?? "UTC"
     );
@@ -59,7 +59,7 @@ export const forwardMessage = ({
 
 export const getCompose = ({ path }: ComposeCall) =>
   Effect.gen(function* () {
-    return yield* (yield* Compose).get(yield* CurrentSession, path.composeId);
+    return yield* (yield* Compose).get(yield* CurrentMember, path.composeId);
   }).pipe(
     Effect.catchTag("ComposeNotFound", composeMissing),
     Effect.withSpan("ComposeApi.get"),
@@ -72,7 +72,7 @@ export const saveCompose = ({
 }: ComposeCall & { readonly payload: ComposeFields }) =>
   Effect.gen(function* () {
     return yield* (yield* Compose).save(
-      yield* CurrentSession,
+      yield* CurrentMember,
       path.composeId,
       payload
     );
@@ -84,7 +84,7 @@ export const saveCompose = ({
 
 export const removeCompose = ({ path }: ComposeCall) =>
   Effect.gen(function* () {
-    yield* (yield* Compose).remove(yield* CurrentSession, path.composeId);
+    yield* (yield* Compose).remove(yield* CurrentMember, path.composeId);
   }).pipe(
     Effect.catchTag("ComposeNotFound", composeMissing),
     Effect.withSpan("ComposeApi.remove"),
@@ -97,7 +97,7 @@ export const sendCompose = ({
 }: ComposeCall & { readonly payload: SendOptions }) =>
   Effect.gen(function* () {
     return yield* (yield* Compose).send(
-      yield* CurrentSession,
+      yield* CurrentMember,
       path.composeId,
       payload
     );
@@ -114,7 +114,7 @@ export const sendersCompose = ({
 }) =>
   Effect.gen(function* () {
     return yield* (yield* Compose).senders(
-      yield* CurrentSession,
+      yield* CurrentMember,
       urlParams.accountId
     );
   }).pipe(

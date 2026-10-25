@@ -1,6 +1,6 @@
 import { ChatSearch } from "@avazal/chat-sync/chat-search";
 import type { SearchParams } from "@avazal/schema/chat-search-api";
-import { CurrentSession } from "@avazal/schema/principal";
+import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiError } from "@effect/platform";
 import { Effect } from "effect";
 
@@ -11,7 +11,7 @@ export const chatSearch = ({
 }) =>
   Effect.gen(function* () {
     const search = yield* ChatSearch;
-    return yield* search.search(yield* CurrentSession, urlParams);
+    return yield* search.search(yield* CurrentMember, urlParams);
   }).pipe(
     Effect.catchTag("WriteNotFound", () =>
       Effect.fail(new HttpApiError.NotFound())

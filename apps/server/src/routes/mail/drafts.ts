@@ -7,7 +7,7 @@ import type {
   DraftId,
   ReplyRequest,
 } from "@avazal/schema/mail-ai";
-import { CurrentSession } from "@avazal/schema/principal";
+import { CurrentMember } from "@avazal/schema/principal";
 import { Effect } from "effect";
 import { draftMissing, replyFailure } from "./draft-errors";
 import { dependencyUnreachable } from "./send-errors";
@@ -22,7 +22,7 @@ interface DraftCall {
 
 export const requestDraft = ({ path }: ThreadCall) =>
   Effect.gen(function* () {
-    const session = yield* CurrentSession;
+    const session = yield* CurrentMember;
     const found = yield* (yield* DraftTrigger)
       .request(session, path.threadId)
       .pipe(Effect.catchTag("Transient", dependencyUnreachable));
@@ -39,7 +39,7 @@ export const editDraft = ({
   payload,
 }: DraftCall & { readonly payload: DraftEditRequest }) =>
   Effect.gen(function* () {
-    yield* (yield* Drafts).edit(yield* CurrentSession, path.draftId, payload);
+    yield* (yield* Drafts).edit(yield* CurrentMember, path.draftId, payload);
   }).pipe(
     Effect.catchTag("DraftNotFound", draftMissing),
     Effect.withSpan("DraftsApi.edit"),
@@ -48,7 +48,7 @@ export const editDraft = ({
 
 export const discardDraft = ({ path }: DraftCall) =>
   Effect.gen(function* () {
-    yield* (yield* Drafts).discard(yield* CurrentSession, path.draftId);
+    yield* (yield* Drafts).discard(yield* CurrentMember, path.draftId);
   }).pipe(
     Effect.catchTag("DraftNotFound", draftMissing),
     Effect.withSpan("DraftsApi.discard"),
@@ -57,7 +57,7 @@ export const discardDraft = ({ path }: DraftCall) =>
 
 export const keepDraft = ({ path }: DraftCall) =>
   Effect.gen(function* () {
-    yield* (yield* Drafts).keep(yield* CurrentSession, path.draftId);
+    yield* (yield* Drafts).keep(yield* CurrentMember, path.draftId);
   }).pipe(
     Effect.catchTag("DraftNotFound", draftMissing),
     Effect.withSpan("DraftsApi.keep"),
@@ -70,7 +70,7 @@ export const sendReply = ({
 }: ThreadCall & { readonly payload: ReplyRequest }) =>
   Effect.gen(function* () {
     return yield* (yield* ReplySender).reply(
-      yield* CurrentSession,
+      yield* CurrentMember,
       path.threadId,
       payload
     );
@@ -82,7 +82,7 @@ export const sendReply = ({
 
 export const aiSettings = () =>
   Effect.gen(function* () {
-    return yield* (yield* Drafts).settings(yield* CurrentSession);
+    return yield* (yield* Drafts).settings(yield* CurrentMember);
   }).pipe(Effect.withSpan("DraftsApi.settings"));
 
 export const updateAiSettings = ({
@@ -91,8 +91,5 @@ export const updateAiSettings = ({
   readonly payload: AiSettings;
 }) =>
   Effect.gen(function* () {
-    return yield* (yield* Drafts).updateSettings(
-      yield* CurrentSession,
-      payload
-    );
+    return yield* (yield* Drafts).updateSettings(yield* CurrentMember, payload);
   }).pipe(Effect.withSpan("DraftsApi.updateSettings"));

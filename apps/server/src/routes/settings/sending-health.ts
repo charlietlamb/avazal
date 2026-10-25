@@ -8,7 +8,7 @@ import {
 import { SendingHealth } from "@avazal/deliverability/sending-health";
 import { MailAccountId } from "@avazal/mail/account";
 import { MailAccounts } from "@avazal/mail/mail-accounts";
-import { CurrentSession, type Session } from "@avazal/schema/principal";
+import { CurrentMember, type Session } from "@avazal/schema/principal";
 import type {
   PermissionRequest,
   VerdictRequest,
@@ -30,7 +30,7 @@ export const sendingHealthOverview = ({
 }) =>
   Effect.gen(function* () {
     return yield* (yield* SendingHealth).overview(
-      yield* CurrentSession,
+      yield* CurrentMember,
       urlParams.timeZone
     );
   }).pipe(Effect.withSpan("SendingHealthApi.overview"));
@@ -44,7 +44,7 @@ export const checkSendingDomain = ({
 }) =>
   Effect.gen(function* () {
     return yield* (yield* SendingHealth).domain(
-      yield* CurrentSession,
+      yield* CurrentMember,
       path.domain,
       urlParams.timeZone
     );
@@ -65,7 +65,7 @@ export const setWarmUp = ({
 }) =>
   Effect.gen(function* () {
     return yield* (yield* SendingHealth).setWarmUp(
-      yield* CurrentSession,
+      yield* CurrentMember,
       path.domain,
       payload.enabled,
       urlParams.timeZone
@@ -85,7 +85,7 @@ export const setUpPostmaster = ({
 }) =>
   Effect.gen(function* () {
     return yield* (yield* Postmaster).setup(
-      yield* CurrentSession,
+      yield* CurrentMember,
       path.domain,
       urlParams.timeZone
     );
@@ -111,7 +111,7 @@ export const requestPermission = ({
       return yield* new HttpApiError.NotFound();
     }
     const requested = yield* (yield* MailAccounts).requestPermission(
-      yield* CurrentSession,
+      yield* CurrentMember,
       accountId,
       new Date(yield* Clock.currentTimeMillis)
     );
@@ -145,7 +145,7 @@ export const sendVerdict = ({
   readonly payload: VerdictRequest;
 }) =>
   Effect.gen(function* () {
-    const session = yield* CurrentSession;
+    const session = yield* CurrentMember;
     const preview = yield* draftFor(session, payload);
     return yield* (yield* SendVerdicts).review(
       session,

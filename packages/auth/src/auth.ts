@@ -35,8 +35,9 @@ import { AuthConfig, type GmailOAuthConfig } from "./config";
 import { desktopLink } from "./desktop-link";
 import { rememberDeviceSession } from "./device-session";
 import {
+  existingMember,
   makeEnsureMembership,
-  makeResolveOrganization,
+  makeResolveMember,
 } from "./ensure-membership";
 import { OrganizationBrand } from "./organization-brand";
 import { OrganizationDeletion } from "./organization-deletion";
@@ -109,8 +110,10 @@ const makeAuth = Effect.gen(function* () {
     };
   }
 
-  const ensureMembership = makeEnsureMembership(db, () => auth.api);
-  const resolveOrganization = makeResolveOrganization(db, ensureMembership);
+  const resolveMember = makeResolveMember(
+    db,
+    makeEnsureMembership(db, () => auth.api)
+  );
   const linkOrganization = async (userId: string, context: HookContext) => {
     const token = await context?.getSignedCookie(
       context.context.authCookies.sessionToken.name,
@@ -127,7 +130,8 @@ const makeAuth = Effect.gen(function* () {
             )
           )
       : [];
-    return resolveOrganization(userId, current?.organizationId);
+    const resolved = await resolveMember(userId, current?.organizationId);
+    return resolved?.organizationId;
   };
 
   const brandWorkspace = (
@@ -215,7 +219,9 @@ const makeAuth = Effect.gen(function* () {
           before: async (session) => ({
             data: {
               ...session,
-              activeOrganizationId: await ensureMembership(session.userId),
+              activeOrganizationId:
+                (await existingMember(db, session.userId))?.organizationId ??
+                null,
             },
           }),
         },

@@ -5,7 +5,7 @@ import { account } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/gmail-fake";
 import type { MailAccountId } from "@avazal/mail/account";
 import { NotifyMailbox } from "@avazal/mail/notify-mailbox";
-import { browserSession, signUp } from "@avazal/testing/auth-session";
+import { browserSession } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";
@@ -15,6 +15,7 @@ import {
   connectWithSession,
   events,
   eventually,
+  signUpAndOpen,
 } from "./worker-harness";
 
 const TABS = ["needs_reply", "waiting", "updates", "other"] as const;
@@ -128,7 +129,7 @@ it.live(ApiHarness, 60_000)("archive", (it) => {
           "http://127.0.0.1:3003",
           "http://localhost:3005"
         );
-        yield* signUp(stranger, "archive-stranger@acme.test");
+        yield* signUpAndOpen(stranger, "archive-stranger@acme.test");
         const foreign = yield* archive(yield* apiClient(stranger), plans);
         expect(foreign.status).toBe(404);
 
