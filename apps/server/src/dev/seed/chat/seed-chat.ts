@@ -10,9 +10,9 @@ import { and, eq } from "drizzle-orm";
 import { Clock, Effect } from "effect";
 import { upsertIdentity } from "../test-org";
 import { boardChanges } from "./board-changes";
-import { BULK_CONVERSATIONS, bulkConversation } from "./bulk";
+import { BULK_CONVERSATIONS, bulkConversation, loadConversation } from "./bulk";
 
-export const CHAT_SEED_MODES = ["canonical", "empty", "bulk"] as const;
+export const CHAT_SEED_MODES = ["canonical", "empty", "bulk", "load"] as const;
 export type ChatSeedMode = (typeof CHAT_SEED_MODES)[number];
 
 const APPLY_CHUNK = 4000;
@@ -72,10 +72,13 @@ export const seedChatFor = (owner: Session, mode: ChatSeedMode) =>
     }
     const changes = boardChanges(board, now);
     yield* applyAll(workspaceId, changes);
+    const members = board.members
+      .filter((member) => member.kind === "person")
+      .map((member) => member.externalId);
+    if (mode === "load") {
+      yield* applyAll(workspaceId, loadConversation(BOARD_ME, members, now));
+    }
     if (mode === "bulk") {
-      const members = board.members
-        .filter((member) => member.kind === "person")
-        .map((member) => member.externalId);
       for (let number = 1; number <= BULK_CONVERSATIONS; number += 1) {
         yield* applyAll(
           workspaceId,
