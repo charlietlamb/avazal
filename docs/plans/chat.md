@@ -718,3 +718,74 @@ Verified live in the Electron dev window (renderer Vite on 3019, server 3013, we
 | Badge sums chat across workspaces | Sums every cached sidebar. Switching workspace drops the other workspace's sidebar from the cache, so in practice the badge counts the open workspace | A cross-workspace count needs a server endpoint |
 | Notification click without a reload | Main still does `loadURL` | Leaves desktop's `navigate` as it is |
 | PDF preview | Fallback tile, not a thumb image | No PDF thumb variant was checked; the CSP stays strict |
+
+## Paper fidelity audit
+
+Audited 2026-10-25 against Paper "Charlie 2" (pages "Avazal wrap" and "Slack sync") at 1440×900, dark, with exact values from `get_jsx`/`get_computed_styles` and side-by-side screenshots of `/chat` (test org) and `/dev/chat`. Light was spot-checked on the same token roles. Status: match (no change needed), fixed, partial (styling matched, listed pieces need features or data), n-a.
+
+### Shared primitives
+
+| Primitive | Status | Fixes |
+|---|---|---|
+| `ring-inset` colour | fixed | `--color-inset` generated `.ring-inset { --tw-ring-color }`, which overrode `ring-border`, `ring-edge`, `ring-ink-*` and `ring-avatar-edge`, so inset hairlines rendered near-invisible. Token removed (unused). Mail inbox pixel-identical. |
+| Rail, sidebar, tab bar, 32px header | fixed | Sidebar rows 1px off (left border took space). Search and pane icons `ink-faint`. Active tab icon `ink`. Rail "+" and own presence dot. Tab bar "⋯" and pane toggle. No sidebar-header sync dot. |
+| Dialog shell | fixed | Chat dialogs `DIALOG_SURFACE` = `rounded-panel shadow-floating` (12px, Paper shadow). Chat only: mail E12 and calendar K9 boards use different shadows. |
+| Switch | fixed | `ink` on track and `panel` thumb, `line-strong` off track and `icon` thumb (global, mail E11 agrees). `compact` 30×18 in chat preferences, `sm` 28×16 in Create channel. |
+| Settings row | fixed | `variant="preferences"`: 12px/16px padding, 16px gap, `ink` title. Rows are 61/45 against 60/44: the shared list draws 1px divider borders where Paper uses inset shadows. |
+| Menus | fixed | 8px radius restored on chat menus, emoji picker, hover bar, picker. Submenu caret 12px `ink-subtle` (`MENU_CARET`), highlighted rows keep dim icons and notes. |
+| Avatars | fixed | 1px 10% `avatar-edge` ring drawn as an overlay (covers photos too). Member tile letter `text-monogram` 44/48. |
+| Outlines | fixed | `shadow-line` uses `line-strong` (14% dark, 12% light). `search-hit` 12%. `shadow-selected` 1.5px on theme cards. |
+| App buttons | match | Primary success `#047857`, danger, line and ↗ match exactly (26px, 6px radius, 12/16 medium, inset top highlight). |
+| Seed logos | fixed | Autumn, GitHub and Sazabi logos in the board fixture and the test org seed. |
+
+### Boards
+
+| Board | Status | Fixes / remaining |
+|---|---|---|
+| 00 index | n-a | No rules beyond the per-board values. |
+| S1 Channel | fixed | Shell fixes above; real app logos. Remaining: unread dot on the rail Gmail icon (needs mail data on `/chat`). |
+| S2 Thread · app approval | partial | Open thread root highlighted. "Also send to #channel" below the reply box with square checkbox. Remaining: Block Kit select ("Raise limit to…") renders as "+1 more" (needs select actions). |
+| S3 Activity · triage | partial | 2px row gap, unread actionable preview `ink`, tabs `···`. Remaining: Approvals tab, approval rows, resolved state, Done toast (no API). |
+| S4 Agent DM | partial | App DMs show APP badge, no bell. Remaining: agent DM content (deferred in spec). |
+| S5 Search | n-a | Superseded by P11. |
+| V1 DM | fixed | "View profile" after the header note. |
+| V2 Group DM | partial | "⋯" menu: details, add people, edit topic, copy link, convert to channel ↗. Remaining: Close conversation (no backend). |
+| V3 self-DM | fixed | Edit profile and Set a status buttons, 520px copy width. |
+| V4 Threads | partial | Layout matches. Remaining: Following toggle and "N new" (no API). |
+| V5 Scheduled | fixed | Row radius 8px, tabs `···`. |
+| V5b Drafts | fixed | Same. Note copy differs on purpose (Avazal account). |
+| V5c Sent | fixed | Countless tabs no longer reserve a count slot. |
+| V6 Files | fixed | Chip, tile, toggle, row and preview radii; close button alignment. "Copy public link" and page count need data. |
+| V6b Files empty | match | |
+| V7 Huddles | fixed | 8px avatar overlap, note row 40px, radii, visible borders. |
+| V8 Canvas tab | fixed | Title 24/32, headings 16/24, 4px checkboxes, table radius, "+" grouping. Remaining: fixed column widths (Slack tables have arbitrary columns). |
+| V9 List tab | fixed | "Not started" hollow dot, editing ring, table border. |
+| V10 Later | fixed | `···`, Archived count slot, note spacing, row radius. |
+| V11 Activity · Mentions | partial | Rows match. Remaining: select, unread toggle, filters, row hover actions, done state (new behaviour plus storage). |
+| P1 Channel details · About | partial | Row heights. Remaining: star button and "Managed by" (no data); rows 1px taller (border vs inset shadow). |
+| P2 Members | partial | Tile radius 6px. Remaining: "All N" filter, Channel manager badge (no data). |
+| P3 Settings | partial | Huddles row with "Change in Slack ↗". |
+| P4 Directory · People | partial | Toolbar gap, photo and tag radii, monogram size. Remaining: Invitations tab. |
+| P5 Directory · Channels | fixed | Row, Join and Archived radii. |
+| P6 Directory · User groups | partial | Row radius. Remaining: exclude-deactivated toggle, create and edit group (read-only API). |
+| P7 Profile · someone else | partial | Pane matches. Remaining: Huddle ↗, email threads card, more-menu link-outs. |
+| P8 Profile · you + edit | partial | Fields and buttons match. Remaining: pronunciation, photo upload, admin-locked Title, "(UTC) London" label. |
+| P9 Preferences · Notifications | fixed | Nav radius, dialog shell, switch, settings row (1px divider delta above). |
+| P10 Preferences · Appearance + Sidebar | partial | Same plus 1.5px selected theme card. Remaining: custom sidebar sections. |
+| P11 Search · results | partial | Card radius, chip borders, home tab shows the query, 12% highlight. Remaining: "More" filter chip (no spec). |
+| P12 Connect + first sync + disconnected | fixed | Optional-row icons centred; live and sign-in wording removed. Progress bar and "revoked at" need data. |
+| D1 Channel menus | partial | Header "Open in Slack ↗" rows, sidebar Mute. Remaining: search in channel, summarise, split view, mark as read, notifications submenu, move to section. |
+| D2 Create + browse channels | fixed | Template row ↗, admins-only archive note, `sm` switch. |
+| D3 Channel edit dialogs | fixed | First pickable row highlight in add-people picker. |
+| D4 Message menus | partial | Remind me submenu, shortcuts ↗, inline edit footer, custom emoji heading and add-emoji ↗. Remaining: translate, reply notifications, custom reminder time, skin tone, Unpin in pins. |
+| D5 Composer menus | match | |
+| D6 Account + status | partial | 28px menu rows, dialog shell, workspace menu frame. Remaining: Preferences ⌘,, shortcuts, sign out, schedule, custom pause. |
+| D7 New message + DMs | partial | "Posts in channel" note. Remaining: typed-email row ↗ (new picker item). |
+| D8 Channel + message states | partial | Jump-to-unread pill, free-plan 90-day line, Unarchive. Remaining: broadcast root preview, "archived by", loading older history. |
+| D9 Slack Connect + external | partial | External org after names and in the DM placeholder. Remaining: separate External connections section (newer boards list it under Channels). |
+| D10 Link-out + Avazal-only | match | |
+| Y1 Connect | match | Same card as P12. |
+| Y3 Live sync states | match | Presence dots and typing line only. No live/limited wording and no sidebar status dot. |
+| Y4 Settings · Slack connection | n-a | No such screen; live-sync rows are out of scope. |
+
+Not matched by choice: Paper's "Last 30 days ready" and "within 14 days" (no backing behaviour), the dialog backdrop (70% vs 50%, shared with mail), mail menus and dialogs (left on their own E12 values).
