@@ -29,6 +29,7 @@ export function PinsPanel({
           "Pinned messages can't be read from this workspace."
         }
         title="Pins aren't available here"
+        to={conversation.id}
       />
     );
   }

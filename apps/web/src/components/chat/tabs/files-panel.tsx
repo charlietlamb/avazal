@@ -23,6 +23,7 @@ export function FilesPanel({
         link={null}
         reason={rejectionReason(files.error) ?? "Try again in a moment."}
         title="Files aren't available here"
+        to={conversation.id}
       />
     );
   }

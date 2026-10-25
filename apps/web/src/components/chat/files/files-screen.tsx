@@ -27,6 +27,7 @@ export function FilesScreen() {
           link={null}
           reason={rejectionReason(files.error) ?? "Try again in a moment."}
           title="Files aren't available here"
+          to={"workspace"}
         />
       ) : (
         <FilesBrowser

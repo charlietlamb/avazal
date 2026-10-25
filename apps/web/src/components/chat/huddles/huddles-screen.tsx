@@ -9,6 +9,7 @@ import { useChatDirectory } from "@/components/chat/chat-context";
 import { HeaderBar, HeaderNote } from "@/components/chat/header-bar";
 import { LiveHuddleCard } from "@/components/chat/huddles/live-huddle-card";
 import { RecentHuddleRow } from "@/components/chat/huddles/recent-huddle-row";
+import { LinkOutLabel } from "@/components/chat/link-out-label";
 import { SurfaceNote } from "@/components/chat/surfaces/surface-note";
 import { SurfaceOff } from "@/components/chat/surfaces/surface-off";
 import { WithMembers } from "@/components/chat/surfaces/with-members";
@@ -56,7 +57,14 @@ function HuddleList({ page }: { readonly page: HuddlesPage }) {
         )}
       </Group>
       <div className="px-3">
-        <SurfaceNote>
+        <SurfaceNote
+          action={
+            <LinkOutLabel
+              className="font-medium text-ink-muted text-xs"
+              to="workspace"
+            />
+          }
+        >
           Huddle notes open read-only. Starting a huddle happens in the desktop
           app.
         </SurfaceNote>
@@ -82,6 +90,7 @@ function HuddlesBody() {
           "This workspace doesn't share huddles with Avazal."
         }
         title="Huddles aren't available here"
+        to={"workspace"}
       />
     );
   }

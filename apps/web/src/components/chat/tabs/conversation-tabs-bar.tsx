@@ -11,6 +11,7 @@ import { bookmarksQuery, pinsQuery } from "@/chat/surfaces-queries";
 import { setSurfacesUi, useSurfacesUi } from "@/chat/surfaces-ui";
 import { usePinsSync } from "@/chat/use-pins-sync";
 import { useChatDirectory } from "@/components/chat/chat-context";
+import { LinkOutLabel } from "@/components/chat/link-out-label";
 import { PlusSmallIcon } from "@/components/chat/surfaces/surface-icons";
 import { BookmarkDialog } from "@/components/chat/tabs/bookmark-dialog";
 import { BookmarkItems } from "@/components/chat/tabs/bookmark-items";
@@ -92,6 +93,7 @@ export function ConversationTabsBar({
           <PlusSmallIcon />
         </button>
       ) : null}
+      <LinkOutLabel className="shrink-0 text-2xs" to={conversation.id} />
       {ui.bookmarkDialog === null ? null : (
         <BookmarkDialog
           dialog={ui.bookmarkDialog}

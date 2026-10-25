@@ -143,6 +143,7 @@ export function ListTab({
           "This list can't be read from Avazal yet."
         }
         title="Lists aren't available here"
+        to={conversation.id}
       />
     );
   }

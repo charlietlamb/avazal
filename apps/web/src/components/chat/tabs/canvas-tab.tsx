@@ -103,6 +103,7 @@ export function CanvasTab({
           "This canvas can't be read from Avazal yet."
         }
         title="Canvases aren't available here"
+        to={conversation.id}
       />
     );
   }
