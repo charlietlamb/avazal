@@ -1,0 +1,88 @@
+import type { Duration, Effect } from "effect";
+import type { ScopeRequest } from "./consent";
+import type { Envelope, FakeDelivery } from "./events";
+import type { FakeRequestLog } from "./harness";
+import type { FakePostInput } from "./messages";
+import type { FakeReactionInput } from "./reactions";
+import type { FakeUserInput } from "./render";
+import type { FakeConversationInput } from "./setup";
+import type { SocketRetry } from "./socket";
+import type {
+  JsonObject,
+  SlackMessageJson,
+  SlackUserJson,
+} from "./workspace-state";
+
+export interface FakePosted {
+  readonly channel: string;
+  readonly envelope: Envelope;
+  readonly message: SlackMessageJson;
+  readonly ts: string;
+}
+
+interface Membership {
+  readonly channel: string;
+  readonly user: string;
+}
+
+export interface SlackFakeOperations {
+  readonly acks: () => Effect.Effect<readonly string[]>;
+  readonly addConversation: (
+    input: FakeConversationInput
+  ) => Effect.Effect<string>;
+  readonly addEmoji: (name: string, url: string) => Effect.Effect<void>;
+  readonly addUser: (input: FakeUserInput) => Effect.Effect<SlackUserJson>;
+  readonly consentAs: (userId: string) => Effect.Effect<void>;
+  readonly deliver: (
+    envelope: Envelope,
+    retry?: SocketRetry
+  ) => Effect.Effect<FakeDelivery>;
+  readonly deliverTo: (
+    webhookUrl: string,
+    signingSecret: string
+  ) => Effect.Effect<void>;
+  readonly disconnectSocket: () => Effect.Effect<void>;
+  readonly edit: (input: {
+    readonly channel: string;
+    readonly text: string;
+    readonly ts: string;
+  }) => Effect.Effect<Envelope>;
+  readonly failNext: (method: string, status: number) => Effect.Effect<void>;
+  readonly grantToken: (
+    userId: string,
+    scopes?: readonly string[]
+  ) => Effect.Effect<string>;
+  readonly join: (input: Membership) => Effect.Effect<Envelope>;
+  readonly leave: (input: Membership) => Effect.Effect<Envelope>;
+  readonly post: (input: FakePostInput) => Effect.Effect<FakePosted>;
+  readonly pushEvent: (
+    event: JsonObject,
+    userIds?: readonly string[]
+  ) => Effect.Effect<{
+    readonly delivery: FakeDelivery;
+    readonly envelope: Envelope;
+  }>;
+  readonly rateLimit: (
+    method: string,
+    retryAfter: Duration.DurationInput,
+    options?: { readonly calls?: number }
+  ) => Effect.Effect<void>;
+  readonly react: (input: FakeReactionInput) => Effect.Effect<Envelope>;
+  readonly refuseConsent: () => Effect.Effect<void>;
+  readonly remove: (channel: string, ts: string) => Effect.Effect<Envelope>;
+  readonly reply: (
+    input: FakePostInput & { readonly threadTs: string }
+  ) => Effect.Effect<FakePosted>;
+  readonly requests: () => Effect.Effect<readonly FakeRequestLog[]>;
+  readonly revoke: (userId: string) => Effect.Effect<Envelope>;
+  readonly scopeRequests: () => Effect.Effect<readonly ScopeRequest[]>;
+  readonly setAutoEvents: (on: boolean) => Effect.Effect<void>;
+  readonly setLastRead: (
+    channel: string,
+    userId: string,
+    ts: string
+  ) => Effect.Effect<void>;
+  readonly setLatency: (latency: Duration.DurationInput) => Effect.Effect<void>;
+  readonly uninstall: () => Effect.Effect<Envelope>;
+  readonly unreact: (input: FakeReactionInput) => Effect.Effect<Envelope>;
+}

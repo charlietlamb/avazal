@@ -1,0 +1,203 @@
+import { SlackError } from "./params";
+import { channelTypeOf, richTextBlocks } from "./render";
+import {
+  audienceOf,
+  conversationOf,
+  type FakeConversation,
+  type JsonObject,
+  nextSequence,
+  nextTs,
+  type SlackMessageJson,
+  type WorkspaceState,
+} from "./workspace-state";
+
+export interface FakeEvent {
+  readonly event: JsonObject;
+  readonly userIds: readonly string[];
+}
+
+export interface FakePostInput {
+  readonly blocks?: readonly unknown[];
+  readonly broadcast?: boolean;
+  readonly channel: string;
+  readonly extra?: JsonObject;
+  readonly text: string;
+  readonly threadTs?: string;
+  readonly user: string;
+}
+
+export interface Posted {
+  readonly channel: string;
+  readonly emitted: FakeEvent;
+  readonly message: SlackMessageJson;
+  readonly ts: string;
+}
+
+export const replaceMessage = (
+  conversation: FakeConversation,
+  ts: string,
+  update: (message: SlackMessageJson) => SlackMessageJson | undefined
+) => {
+  const apply = (list: readonly SlackMessageJson[]) =>
+    list.flatMap((message) =>
+      message.ts === ts ? (update(message) ?? []) : [message]
+    );
+  conversation.messages = apply(conversation.messages);
+  for (const [root, list] of conversation.replies) {
+    conversation.replies.set(root, apply(list));
+  }
+};
+
+export const findMessage = (conversation: FakeConversation, ts: string) => {
+  const message = [conversation.messages, ...conversation.replies.values()]
+    .flat()
+    .find((candidate) => candidate.ts === ts);
+  if (message === undefined) {
+    throw new SlackError("message_not_found");
+  }
+  return message;
+};
+
+export const threadRootOf = (conversation: FakeConversation, ts: string) => {
+  const root = conversation.messages.find((message) => message.ts === ts);
+  if (root === undefined) {
+    throw new SlackError("thread_not_found");
+  }
+  return root;
+};
+
+const refreshRoot = (conversation: FakeConversation, rootTs: string) => {
+  const replies = conversation.replies.get(rootTs) ?? [];
+  const users = [...new Set(replies.flatMap((reply) => reply.user ?? []))];
+  replaceMessage(conversation, rootTs, (root) => ({
+    ...root,
+    thread_ts: rootTs,
+    reply_count: replies.length,
+    reply_users_count: users.length,
+    latest_reply: replies.at(-1)?.ts ?? rootTs,
+    reply_users: users.slice(0, 5),
+    is_locked: false,
+    subscribed: false,
+  }));
+};
+
+const changed = (
+  workspace: WorkspaceState,
+  conversation: FakeConversation,
+  event: JsonObject
+): FakeEvent => ({
+  event: {
+    ...event,
+    channel: conversation.id,
+    channel_type: channelTypeOf(conversation),
+  },
+  userIds: audienceOf(workspace, conversation),
+});
+
+export const postMessage = (
+  workspace: WorkspaceState,
+  now: number,
+  input: FakePostInput
+): Posted => {
+  const conversation = conversationOf(workspace, input.channel);
+  const root =
+    input.threadTs === undefined
+      ? undefined
+      : threadRootOf(conversation, input.threadTs);
+  const ts = nextTs(workspace, now);
+  const broadcast = root !== undefined && input.broadcast === true;
+  const message: SlackMessageJson = {
+    ...input.extra,
+    user: input.user,
+    type: "message",
+    ts,
+    text: input.text,
+    team: workspace.team.id,
+    blocks: input.blocks ?? richTextBlocks(input.text, nextSequence(workspace)),
+    ...(root === undefined
+      ? {}
+      : { thread_ts: root.ts, parent_user_id: root.user }),
+    ...(broadcast ? { subtype: "thread_broadcast", root } : {}),
+  };
+  if (root === undefined || broadcast) {
+    conversation.messages.push(message);
+  }
+  if (root !== undefined) {
+    const replies = conversation.replies.get(root.ts) ?? [];
+    conversation.replies.set(root.ts, [...replies, message]);
+    refreshRoot(conversation, root.ts);
+  }
+  return {
+    channel: conversation.id,
+    ts,
+    message,
+    emitted: changed(workspace, conversation, { ...message, event_ts: ts }),
+  };
+};
+
+export const editMessage = (
+  workspace: WorkspaceState,
+  now: number,
+  input: {
+    readonly channel: string;
+    readonly text: string;
+    readonly ts: string;
+  }
+): FakeEvent => {
+  const conversation = conversationOf(workspace, input.channel);
+  const previous = findMessage(conversation, input.ts);
+  const eventTs = nextTs(workspace, now);
+  const message: SlackMessageJson = {
+    ...previous,
+    text: input.text,
+    blocks: richTextBlocks(input.text, nextSequence(workspace)),
+    edited: { user: previous.user ?? "", ts: eventTs },
+  };
+  replaceMessage(conversation, input.ts, () => message);
+  return changed(workspace, conversation, {
+    type: "message",
+    subtype: "message_changed",
+    hidden: true,
+    message,
+    previous_message: previous,
+    ts: eventTs,
+    event_ts: eventTs,
+  });
+};
+
+const tombstone = (message: SlackMessageJson): SlackMessageJson => ({
+  ...message,
+  subtype: "tombstone",
+  user: "USLACKBOT",
+  text: "This message was deleted.",
+  hidden: true,
+  blocks: [],
+  reactions: undefined,
+});
+
+export const removeMessage = (
+  workspace: WorkspaceState,
+  now: number,
+  channel: string,
+  ts: string
+): FakeEvent => {
+  const conversation = conversationOf(workspace, channel);
+  const previous = findMessage(conversation, ts);
+  const eventTs = nextTs(workspace, now);
+  const hasReplies = (conversation.replies.get(ts) ?? []).length > 0;
+  replaceMessage(conversation, ts, (message) =>
+    hasReplies ? tombstone(message) : undefined
+  );
+  if (previous.thread_ts !== undefined && previous.thread_ts !== ts) {
+    refreshRoot(conversation, previous.thread_ts);
+  }
+  return changed(workspace, conversation, {
+    type: "message",
+    subtype: "message_deleted",
+    hidden: true,
+    deleted_ts: ts,
+    previous_message: previous,
+    ts: eventTs,
+    event_ts: eventTs,
+  });
+};

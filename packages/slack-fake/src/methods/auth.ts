@@ -1,0 +1,74 @@
+import { exchangeCode } from "../consent";
+import { tokensRevoked } from "../lifecycle";
+import { bearerOf, flagParam, SlackError } from "../params";
+import { teamJson } from "../render";
+import { issueToken, nextSequence } from "../workspace-state";
+import { type MethodFamily, userMethod } from "./method";
+
+export const authMethods: MethodFamily = {
+  "auth.test": userMethod(({ state }, caller) => {
+    const { team, users } = state.workspace;
+    return {
+      url: `https://${team.domain}.slack.com/`,
+      team: team.name,
+      user: users.get(caller.userId)?.name ?? caller.userId,
+      team_id: team.id,
+      user_id: caller.userId,
+      is_enterprise_install: false,
+    };
+  }),
+  "auth.revoke": userMethod(({ state, params, now, emit }, caller) => {
+    if (flagParam(params, "test")) {
+      return { revoked: false };
+    }
+    const token = state.workspace.tokens.get(caller.token);
+    if (token !== undefined) {
+      state.workspace.tokens.set(caller.token, { ...token, revoked: true });
+    }
+    emit(tokensRevoked(state.workspace, now, caller.userId));
+    return { revoked: true };
+  }),
+  "team.info": userMethod(({ state }) => ({
+    team: teamJson(state.workspace.team),
+  })),
+  "emoji.list": userMethod(({ state, now }) => ({
+    emoji: Object.fromEntries(state.workspace.emoji),
+    cache_ts: `${Math.floor(now / 1000)}.000000`,
+  })),
+  "oauth.v2.access": {
+    auth: "self",
+    run: ({ state, request, params }) => {
+      const grant = exchangeCode(state.consent, state.config, request, params);
+      const { team } = state.workspace;
+      return {
+        app_id: state.config.apiAppId,
+        authed_user: {
+          id: grant.userId,
+          scope: grant.scopes.join(","),
+          access_token: issueToken(state.workspace, grant.userId, grant.scopes),
+          token_type: "user",
+        },
+        team: { id: team.id, name: team.name },
+        enterprise: null,
+        is_enterprise_install: false,
+      };
+    },
+  },
+  "apps.connections.open": {
+    auth: "self",
+    run: ({ state, request, params, url }) => {
+      const token = bearerOf(request, params);
+      if (state.config.appToken === undefined || token === undefined) {
+        throw new SlackError("not_authed");
+      }
+      if (token !== state.config.appToken) {
+        throw new SlackError("invalid_auth");
+      }
+      const ticket = `ticket-${nextSequence(state.workspace)}`;
+      state.hub.tickets.add(ticket);
+      return {
+        url: `ws://${url.host}/socket?ticket=${ticket}&app_id=${state.config.apiAppId}`,
+      };
+    },
+  },
+};
