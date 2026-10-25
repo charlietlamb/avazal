@@ -20,6 +20,7 @@ import {
 import { SidebarPeople } from "@/components/mail/sidebar-people";
 import type { SidebarUserInfo } from "@/components/shell/account-menu-items";
 import { AppRail, RailPlusButton } from "@/components/shell/app-rail";
+import { SIDEBAR_PANEL } from "@/components/shell/app-sidebar-style";
 import { startAddAccount } from "@/errors/show-error-toast";
 import { useDesktopAttention } from "@/lib/use-desktop-attention";
 import { keysFor } from "@/mail/keymap";
@@ -69,10 +70,7 @@ export const MailSidebar = memo(
             }
             provider={CONNECTABLE}
           />
-          <div
-            className="relative flex min-w-0 flex-1 flex-col pt-2 before:absolute before:inset-y-0 before:left-0 before:w-px before:bg-border-subtle"
-            data-design="sidebar"
-          >
+          <div className={SIDEBAR_PANEL} data-design="sidebar">
             <SidebarBrand user={user} />
             <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
               <SidebarMenu className="gap-px px-2 pt-1.5 pb-2.5">

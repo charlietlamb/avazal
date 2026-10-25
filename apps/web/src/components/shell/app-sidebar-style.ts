@@ -3,3 +3,13 @@ import type { CSSProperties } from "react";
 export const APP_SIDEBAR_STYLE = {
   "--sidebar-width": "300px",
 } as CSSProperties;
+
+export const SIDEBAR_PANEL =
+  "relative mt-12 mb-2 flex min-w-0 flex-1 flex-col overflow-hidden rounded-l-panel border-thin border-border bg-fill-card pt-1 desktop:mt-0";
+
+export const PANEL_SURFACE =
+  "relative flex min-h-0 flex-1 overflow-clip rounded-panel border-thin border-border bg-panel";
+
+export const PANEL_JOINED = "rounded-l-none border-l-0";
+
+export const PANEL_ALONE = "shadow-panel";

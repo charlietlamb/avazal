@@ -36,6 +36,7 @@ import {
 import { WorkspaceTitle } from "@/components/chat/workspace-title";
 import { SearchIcon } from "@/components/mail/nav-icons";
 import { SIDEBAR_ITEM } from "@/components/mail/sidebar-nav-item";
+import { SIDEBAR_PANEL } from "@/components/shell/app-sidebar-style";
 import { SidebarToggle } from "@/components/shell/sidebar-toggle";
 
 function NavRow({
@@ -175,10 +176,7 @@ export function ChatSidebar({
       <div className="flex h-full">
         {rail}
         {
-          <div
-            className="relative flex min-w-0 flex-1 flex-col pt-2 before:absolute before:inset-y-0 before:left-0 before:w-px before:bg-border-subtle"
-            data-design="chat-sidebar"
-          >
+          <div className={SIDEBAR_PANEL} data-design="chat-sidebar">
             <div className="titlebar flex h-9 shrink-0 items-center justify-between px-2">
               <WorkspaceTitle
                 connection={connection}

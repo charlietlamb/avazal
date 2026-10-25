@@ -1,4 +1,11 @@
+import { useSidebar } from "@avazal/ui/components/ui/sidebar-provider";
+import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
+import {
+  PANEL_ALONE,
+  PANEL_JOINED,
+  PANEL_SURFACE,
+} from "@/components/shell/app-sidebar-style";
 
 export function AppPanel({
   bar,
@@ -9,10 +16,18 @@ export function AppPanel({
   readonly children: ReactNode;
   readonly overlay?: ReactNode;
 }) {
+  const { open, isMobile } = useSidebar();
+  const joined = open && !isMobile;
   return (
     <div className="flex min-w-0 flex-1 flex-col desktop:pt-10 pt-2 pr-2 pb-2 max-md:pl-2 md:peer-data-[state=collapsed]:pl-2">
       {bar}
-      <main className="relative flex min-h-0 flex-1 flex-col overflow-clip rounded-panel border-border border-thin bg-panel shadow-panel">
+      <main
+        className={cn(
+          PANEL_SURFACE,
+          "flex-col",
+          joined ? PANEL_JOINED : PANEL_ALONE
+        )}
+      >
         <div className="flex min-h-0 flex-1">{children}</div>
         {overlay}
       </main>

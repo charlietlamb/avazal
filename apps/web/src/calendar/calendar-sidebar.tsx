@@ -6,6 +6,7 @@ import { MiniMonth } from "@/calendar/mini-month";
 import { SidebarCalendars } from "@/calendar/sidebar-calendars";
 import { PlusIcon } from "@/components/mail/nav-icons";
 import { SidebarActionItem } from "@/components/mail/sidebar-nav-item";
+import { SIDEBAR_PANEL } from "@/components/shell/app-sidebar-style";
 
 export interface CalendarSidebarPanelProps extends CalendarPlace {
   readonly header: ReactNode;
@@ -23,10 +24,7 @@ export function CalendarSidebarPanel({
   view,
 }: CalendarSidebarPanelProps) {
   return (
-    <div
-      className="relative flex min-w-0 flex-1 flex-col pt-2 before:absolute before:inset-y-0 before:left-0 before:w-px before:bg-border-subtle"
-      data-design="calendar-sidebar"
-    >
+    <div className={SIDEBAR_PANEL} data-design="calendar-sidebar">
       <div className="titlebar flex h-9 shrink-0 items-center justify-between px-2">
         {header}
       </div>

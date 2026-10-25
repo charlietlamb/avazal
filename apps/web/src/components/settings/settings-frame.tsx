@@ -1,5 +1,9 @@
 import type { InboxPage } from "@avazal/schema/mail";
-import { SidebarProvider } from "@avazal/ui/components/ui/sidebar-provider";
+import {
+  SidebarProvider,
+  useSidebar,
+} from "@avazal/ui/components/ui/sidebar-provider";
+import { cn } from "@avazal/ui/lib/utils";
 import { type ReactNode, useState } from "react";
 import { MailHomeContext } from "@/components/mail/mail-link";
 import { MailSidebar } from "@/components/mail/mail-sidebar";
@@ -9,7 +13,26 @@ import { SettingsContent } from "@/components/settings/settings-content";
 import { SettingsNav } from "@/components/settings/settings-nav";
 import { SettingsTopBar } from "@/components/settings/settings-top-bar";
 import type { SidebarUserInfo } from "@/components/shell/account-menu-items";
-import { APP_SIDEBAR_STYLE } from "@/components/shell/app-sidebar-style";
+import {
+  APP_SIDEBAR_STYLE,
+  PANEL_ALONE,
+  PANEL_JOINED,
+  PANEL_SURFACE,
+} from "@/components/shell/app-sidebar-style";
+
+function SettingsPanel({ children }: { readonly children: ReactNode }) {
+  const { open, isMobile } = useSidebar();
+  return (
+    <main
+      className={cn(
+        PANEL_SURFACE,
+        open && !isMobile ? PANEL_JOINED : PANEL_ALONE
+      )}
+    >
+      {children}
+    </main>
+  );
+}
 
 export function SettingsFrame({
   children,
@@ -30,12 +53,12 @@ export function SettingsFrame({
         >
           <SettingsCommands>
             <MailSidebar now={now} page={page} user={user} view={null} />
-            <div className="flex min-w-0 flex-1 flex-col desktop:pt-10 pr-2 pb-2 md:peer-data-[state=collapsed]:pl-2">
+            <div className="flex min-w-0 flex-1 flex-col desktop:pt-10 pt-1 pr-2 pb-2 max-md:pl-2 md:peer-data-[state=collapsed]:pl-2">
               <SettingsTopBar />
-              <main className="flex min-h-0 flex-1 overflow-clip rounded-panel border-border border-thin bg-panel shadow-panel">
+              <SettingsPanel>
                 <SettingsNav />
                 <SettingsContent>{children}</SettingsContent>
-              </main>
+              </SettingsPanel>
             </div>
           </SettingsCommands>
         </SidebarProvider>
