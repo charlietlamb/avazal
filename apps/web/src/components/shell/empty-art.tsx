@@ -128,7 +128,7 @@ export function InboxArt() {
       aria-hidden="true"
       fill="none"
       height="96"
-      viewBox="0 0 132 96"
+      viewBox="0 14 132 96"
       width="132"
     >
       <path
