@@ -66,6 +66,7 @@ const directoryOf = (
   const rows = data.sidebar.data?.rows ?? [];
   return {
     capabilities: connection?.workspace.capabilities ?? null,
+    connectable: data.connectable ?? [],
     conversations: new Map(
       rows.map(
         (row) => [row.conversation.externalId, row.conversation] as const
@@ -140,7 +141,10 @@ export function ChatScreen({
   });
   useChatDesktopCommands(chatCommands.run);
   const conversation = shownConversation;
-  const connecting = connection === null && !data.connection.loading;
+  const connecting =
+    connection === null &&
+    !data.connection.loading &&
+    data.connectable !== null;
   const { preferences } = useChatPreferences();
   return (
     <ChatDirectoryContext value={directory}>

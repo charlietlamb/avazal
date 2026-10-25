@@ -1,4 +1,6 @@
 import { Auth } from "@avazal/auth";
+import { connectableChatProviders } from "@avazal/auth/chat-providers";
+import { AuthConfig } from "@avazal/auth/config";
 import { type AuthLink, ChatAccounts } from "@avazal/chat/chat-accounts";
 import { ChatReads } from "@avazal/chat/chat-reads";
 import { ChatAccountControl } from "@avazal/chat-sync/account-control";
@@ -43,6 +45,11 @@ const unlink = (link: Option.Option<AuthLink>) =>
 
 export const listChatWorkspaces = () =>
   connections.pipe(Effect.withSpan("ChatWorkspacesApi.list"));
+
+export const listChatProviders = () =>
+  Effect.map(AuthConfig, (config) => ({
+    connectable: connectableChatProviders(config),
+  })).pipe(Effect.withSpan("ChatWorkspacesApi.providers"));
 
 export const reimportChatWorkspace = ({
   path,

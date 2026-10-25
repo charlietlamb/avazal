@@ -3,6 +3,7 @@ import {
   ActivityPage,
   type ActivityTab,
   ChatEventPage,
+  ChatProviders,
   ConversationDetail,
   MessagePage,
   SidebarPage,
@@ -21,6 +22,7 @@ import { request } from "@/mail/mail-api";
 const decodeWorkspaces = Schema.decodeUnknownSync(
   Schema.Array(WorkspaceConnection)
 );
+const decodeProviders = Schema.decodeUnknownSync(ChatProviders);
 const decodeDetail = Schema.decodeUnknownSync(ConversationDetail);
 const decodeSidebar = Schema.decodeUnknownSync(SidebarPage);
 const decodeMessages = Schema.decodeUnknownSync(MessagePage);
@@ -35,6 +37,9 @@ const getJson = async (path: string) => (await request(path)).json();
 
 export const fetchWorkspaces = async () =>
   decodeWorkspaces(await getJson("/v1/chat/workspaces"));
+
+export const fetchChatProviders = async () =>
+  decodeProviders(await getJson("/v1/chat/providers"));
 
 export const fetchSidebar = async (workspaceId: ChatWorkspaceId) =>
   decodeSidebar(

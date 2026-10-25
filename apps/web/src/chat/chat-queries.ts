@@ -18,6 +18,7 @@ import {
 } from "@tanstack/react-query";
 import {
   fetchActivity,
+  fetchChatProviders,
   fetchConversation,
   fetchEmoji,
   fetchMessages,
@@ -41,6 +42,12 @@ export const workspacesQuery = queryOptions({
   staleTime: CHAT_STALE_MS,
   refetchInterval: (query) =>
     query.state.data?.some(isSyncing) ? SYNC_POLL_MS : false,
+});
+
+export const chatProvidersQuery = queryOptions({
+  queryKey: [...CHAT_KEY, "providers"],
+  queryFn: fetchChatProviders,
+  staleTime: Number.POSITIVE_INFINITY,
 });
 
 export const workspaceKey = (workspaceId: ChatWorkspaceId | null) =>

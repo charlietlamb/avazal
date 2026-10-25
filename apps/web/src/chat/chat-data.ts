@@ -8,6 +8,7 @@ import type {
   ThreadsPage,
   WorkspaceConnection,
 } from "@avazal/schema/chat-api";
+import type { ChatProviderId } from "@avazal/schema/chat-ids";
 import type { ShownActivityTab } from "@/chat/chat-view";
 import type { OlderMessages } from "@/chat/use-older-messages";
 
@@ -20,6 +21,7 @@ export interface Slot<T> {
 export interface ChatData {
   readonly activity: Slot<ActivityPage>;
   readonly activityCounts: Readonly<Record<ShownActivityTab, number | null>>;
+  readonly connectable: readonly ChatProviderId[] | null;
   readonly connection: Slot<WorkspaceConnection>;
   readonly detail: ConversationDetail | null;
   readonly emoji: readonly ChatEmoji[];

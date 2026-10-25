@@ -21,6 +21,7 @@ import {
 } from "./chat";
 import {
   ChatAccountId,
+  ChatProviderId,
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
@@ -54,6 +55,11 @@ export const WorkspaceConnection = Schema.Struct({
   sync: Schema.NullOr(SyncProgress),
 });
 export type WorkspaceConnection = typeof WorkspaceConnection.Type;
+
+export const ChatProviders = Schema.Struct({
+  connectable: Schema.Array(ChatProviderId),
+});
+export type ChatProviders = typeof ChatProviders.Type;
 
 export const SidebarRow = Schema.Struct({
   conversation: Conversation,
@@ -173,6 +179,11 @@ export class ChatWorkspacesApi extends HttpApiGroup.make("chatWorkspaces")
   .add(
     HttpApiEndpoint.get("list", "/v1/chat/workspaces").addSuccess(
       Schema.Array(WorkspaceConnection)
+    )
+  )
+  .add(
+    HttpApiEndpoint.get("providers", "/v1/chat/providers").addSuccess(
+      ChatProviders
     )
   )
   .add(

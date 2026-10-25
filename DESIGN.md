@@ -341,7 +341,7 @@ The Move menu (`tab-chip-menu.tsx`) is 232px on the floating surface: a "Move to
 
 ### Chat
 
-`apps/web/src/components/chat/`, routed as `/chat?conversation=&thread=&view=threads&tab=`, previewed at `/dev/chat?state=design|types|paging|backfilling|image-error|loading|empty|syncing|disconnected` (fixtures from `packages/testing/src/chat-boards.ts`). Reference boards: Paper file "Charlie 2", page "Avazal wrap" (S1 to S3, V1 to V4, V11, P12, D8, D10).
+`apps/web/src/components/chat/`, routed as `/chat?conversation=&thread=&view=threads&tab=`, previewed at `/dev/chat?state=design|types|paging|backfilling|image-error|loading|empty|unavailable|syncing|disconnected` (fixtures from `packages/testing/src/chat-boards.ts`). Reference boards: Paper file "Charlie 2", page "Avazal wrap" (S1 to S3, V1 to V4, V11, P12, D8, D10).
 
 - **Shell.** A 300px sidebar holds the shared app rail (`chat-rail.tsx` wraps `shell/app-rail.tsx` with presence and the status menu) and the 252px chat sidebar (`chat-sidebar.tsx`) with a `border-subtle` left line. Without a workspace only the rail shows. Sidebar rows reuse `SIDEBAR_ITEM`; unread channels are `font-semibold` `ink` with a plain 11px count, DMs show a 16px avatar and a 28px time lane. The tab bar (`chat-tab-bar.tsx`) reuses `tab-styles.ts` with 180px tabs and an Activity or Threads home tab.
 - **Headers.** 32px with a bottom `border` line, 24px left padding: a 12px medium title, an 11px `ink-subtle` note, then 20px bell and more buttons (`header-bar.tsx`).
@@ -354,7 +354,7 @@ The Move menu (`tab-chip-menu.tsx`) is 232px on the floating surface: a "Move to
 - **Thread pane.** 380px with a left `border`, a 32px "Thread in #channel" header, the root, an "N replies" rule and replies in `ink-secondary`.
 - **Activity.** Underline tabs (All, DMs, Mentions, Threads) with `shadow-underline`, then 34px rows: a 6px `unread` dot, 16px avatar, 120px name, 130px place, the preview, a 290px action lane and a 44px time.
 - **Dialogs.** Every chat dialog adds `DIALOG_SURFACE` (`delete-message-dialog.tsx`: `rounded-panel` and `shadow-floating`) to the shared `MODAL`, and `DIALOG_FRAME` adds 20px padding and a 16px gap. Mail and calendar dialogs keep `MODAL` as is, because their Paper boards use a different shadow.
-- **States.** Connect, first sync and disconnected are 428px `raised` cards (`state-card.tsx`). Archived and posting-restricted conversations swap the composer for a 56px notice (`composer-notice.tsx`).
+- **States.** Connect, first sync and disconnected are 428px `raised` cards (`state-card.tsx`). When the server lists no connectable provider (`GET /v1/chat/providers`), the connect card says Slack isn't available yet and every connect entry point is hidden. Archived and posting-restricted conversations swap the composer for a 56px notice (`composer-notice.tsx`).
 
 ### Skeletons
 

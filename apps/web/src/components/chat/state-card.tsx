@@ -7,7 +7,7 @@ export function StateCard({
   title,
   trailing,
 }: {
-  readonly children: ReactNode;
+  readonly children?: ReactNode;
   readonly description: ReactNode;
   readonly leading?: ReactNode;
   readonly title: string;
