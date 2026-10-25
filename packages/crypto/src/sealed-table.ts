@@ -1,6 +1,7 @@
 import { matchesQuery, type SearchQuery } from "@avazal/schema/search-query";
 import { normalise } from "@avazal/schema/search-text";
 import { getTableColumns, getTableName, type Table } from "drizzle-orm";
+import type { PgTable } from "drizzle-orm/pg-core";
 import { Schema, SchemaAST } from "effect";
 import type { KeyScope } from "./scope";
 
@@ -16,13 +17,13 @@ export type CellValues<C extends CellSchemas> = {
 
 export interface SearchSpec<C extends CellSchemas> {
   readonly from: readonly (keyof C & string)[];
-  readonly tags?: (cells: CellValues<C>) => readonly string[];
-  readonly text: (cells: CellValues<C>) => readonly string[];
+  tags?(cells: CellValues<C>): readonly string[];
+  text(cells: CellValues<C>): readonly string[];
 }
 
 export interface LookupSpec<C extends CellSchemas> {
   readonly from: keyof C & string;
-  readonly value: (cells: CellValues<C>) => string | null;
+  value(cells: CellValues<C>): string | null;
 }
 
 export interface SealedTableSpec<
@@ -49,14 +50,17 @@ export interface SealedTable<
 > extends SealedTableSpec<T, C, L> {
   readonly aad: (cell: string, row: Row) => string;
   readonly codecs: Readonly<Record<string, CellCodec>>;
-  readonly matches: (
-    cells: CellValues<C>,
+  matches(
+    cells: Partial<CellValues<C>>,
     query: SearchQuery,
     tags?: readonly string[]
-  ) => boolean;
+  ): boolean;
+  readonly name: string;
   readonly scopeOf: (row: Row) => KeyScope;
   readonly table: T;
 }
+
+export type AnySealedTable = SealedTable<PgTable, CellSchemas, string>;
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true });
@@ -108,6 +112,7 @@ export const sealedTable = <
   return {
     ...spec,
     table,
+    name,
     codecs: Object.fromEntries(
       Object.entries(spec.cells).map(([cell, schema]) => [
         cell,
@@ -122,9 +127,10 @@ export const sealedTable = <
       if (search === undefined) {
         return false;
       }
-      const present = search.tags?.(cells) ?? [];
+      const sources = cells as CellValues<C>;
+      const present = search.tags?.(sources) ?? [];
       return (
-        matchesQuery(search.text(cells).flatMap(normalise), query) &&
+        matchesQuery(search.text(sources).flatMap(normalise), query) &&
         tags.every((tag) => present.includes(tag))
       );
     },

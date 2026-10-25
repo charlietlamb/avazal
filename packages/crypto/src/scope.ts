@@ -6,7 +6,22 @@ export const KeyScope = Schema.String.pipe(
 );
 export type KeyScope = typeof KeyScope.Type;
 
-const toScope = Schema.decodeSync(KeyScope);
+const decodeScope = Schema.decodeSync(KeyScope);
+const MAX_REMEMBERED = 10_000;
+const known = new Map<string, KeyScope>();
+
+const toScope = (raw: string): KeyScope => {
+  const remembered = known.get(raw);
+  if (remembered !== undefined) {
+    return remembered;
+  }
+  if (known.size >= MAX_REMEMBERED) {
+    known.clear();
+  }
+  const scope = decodeScope(raw);
+  known.set(raw, scope);
+  return scope;
+};
 
 export const chatScope = (workspaceId: string): KeyScope =>
   toScope(`chat:${workspaceId}`);

@@ -177,7 +177,7 @@ it.layer(ChatTestLive, 60_000)("chat search", (it) => {
   );
 
   it.effect(
-    "a row whose search terms collide but whose text differs is dropped",
+    "a row whose search terms collide but whose text differs is dropped from results; word-only counts come from the index",
     () =>
       Effect.gen(function* () {
         const { owner, workspaceId, apply } = yield* setUpWorkspace("collide");
@@ -194,7 +194,7 @@ it.layer(ChatTestLive, 60_000)("chat search", (it) => {
         expect({
           ids: page.messages.map((hit) => hit.id),
           count: page.counts.messages,
-        }).toEqual({ ids: [x("100")], count: 1 });
+        }).toEqual({ ids: [x("100")], count: 2 });
       })
   );
 

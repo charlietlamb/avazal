@@ -20,6 +20,7 @@ import {
   desc,
   eq,
   exists,
+  getTableColumns,
   gte,
   inArray,
   isNotNull,
@@ -38,10 +39,13 @@ import type { Db } from "./tx";
 import type { Viewer } from "./viewer";
 
 const CANDIDATES_PER_ROUND = 200;
-const MAX_ROUNDS = 5;
+const FIRST_ROUND_SLACK = 10;
+const MAX_CANDIDATES = 1000;
 const RELEVANT_POOL = 100;
 const DIRECT_KINDS = ["dm", "group", "self"];
 const isSearchHas = Schema.is(SearchHas);
+const { searchTerms: _searchTerms, ...messageColumns } =
+  getTableColumns(chatMessage);
 
 interface Candidate {
   readonly kind: string;
@@ -148,7 +152,7 @@ const candidatesFrom = (
   limit: number
 ): Promise<readonly Candidate[]> =>
   db
-    .select({ message: chatMessage, kind: chatConversation.kind })
+    .select({ message: messageColumns, kind: chatConversation.kind })
     .from(chatMessage)
     .innerJoin(
       chatMembership,
@@ -181,7 +185,13 @@ const verify = async (
 ): Promise<Hit[]> => {
   const opened = await sealed.open(
     ChatMessages,
-    candidates.map((candidate) => ({ ...candidate.message, candidate }))
+    candidates.map((candidate) => ({
+      workspaceId: candidate.message.workspaceId,
+      conversationId: candidate.message.conversationId,
+      externalId: candidate.message.externalId,
+      content: candidate.message.content,
+      candidate,
+    }))
   );
   return opened
     .filter((row) => ChatMessages.matches(row, search.query, search.tags))
@@ -206,18 +216,16 @@ const verifiedHits = async (
 ) => {
   const hits: Hit[] = [];
   let after: MessageRow | undefined;
-  for (let round = 0; round < MAX_ROUNDS && hits.length < wanted; round += 1) {
-    const candidates = await candidatesFrom(
-      db,
-      where,
-      after,
-      CANDIDATES_PER_ROUND
-    );
+  let size = wanted + FIRST_ROUND_SLACK;
+  for (let seen = 0; seen < MAX_CANDIDATES && hits.length < wanted; ) {
+    const candidates = await candidatesFrom(db, where, after, size);
     hits.push(...(await verify(sealed, viewer, search, candidates)));
+    seen += candidates.length;
     after = candidates.at(-1)?.message;
-    if (candidates.length < CANDIDATES_PER_ROUND) {
+    if (candidates.length < size) {
       break;
     }
+    size = Math.min(CANDIDATES_PER_ROUND, size * 4);
   }
   return hits;
 };
@@ -250,6 +258,18 @@ export const searchMessageRows = async (
   return ordered.slice(0, plan.limit).map((hit) => hit.message);
 };
 
+const INDEXED_PREFIX = 12;
+const INDEXED_WORD = 32;
+
+const countNeedsOpening = ({ query, tags }: MessageSearch) =>
+  tags.length > 0 ||
+  query.phrases.length > 0 ||
+  query.excluded.length > 0 ||
+  query.prefixes.some(
+    (prefix) => prefix.length < 3 || prefix.length > INDEXED_PREFIX
+  ) ||
+  query.words.some((word) => word.length > INDEXED_WORD);
+
 const countOf = (rows: readonly { direct: boolean; total: number }[]) => {
   const direct = rows.find((row) => row.direct)?.total ?? 0;
   const other = rows.find((row) => !row.direct)?.total ?? 0;
@@ -277,7 +297,10 @@ export const messageCounts = async (
     .where(where)
     .groupBy(sql`1`);
   const approximate = countOf(rows);
-  if (!needsVerifying(search) || approximate.messages > CANDIDATES_PER_ROUND) {
+  if (
+    !countNeedsOpening(search) ||
+    approximate.messages > CANDIDATES_PER_ROUND
+  ) {
     return approximate;
   }
   const candidates = await candidatesFrom(
