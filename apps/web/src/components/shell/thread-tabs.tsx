@@ -1,7 +1,9 @@
 import { Button } from "@avazal/ui/components/button";
 import { cn } from "@avazal/ui/lib/utils";
+import { useNavigate } from "@tanstack/react-router";
 import {
   type MouseEvent,
+  type ReactNode,
   type RefObject,
   useLayoutEffect,
   useRef,
@@ -9,6 +11,7 @@ import {
 } from "react";
 import { ContactAvatar } from "@/components/mail/contact-avatar";
 import { CloseIcon, ComposeIcon, PlusIcon } from "@/components/mail/nav-icons";
+import { ChatStripTab } from "@/components/shell/chat-strip-tab";
 import { SectionTab } from "@/components/shell/section-tab";
 import { TabOverflowMenu } from "@/components/shell/tab-overflow-menu";
 import {
@@ -19,7 +22,7 @@ import {
 } from "@/components/shell/tab-styles";
 import { ThreadTab } from "@/components/shell/thread-tab";
 import { useMailNavigate } from "@/mail/mail-navigation";
-import { isSectionTab } from "@/mail/thread-tabs";
+import { isChatTab, isSectionTab } from "@/mail/thread-tabs";
 import { useContactPhotos } from "@/mail/use-contact-photos";
 import { useOpenTab } from "@/mail/use-open-tab";
 import { useRunCommand } from "@/mail/use-run-command";
@@ -140,13 +143,31 @@ function useRevealActive(
   }, [strip, activeId, count]);
 }
 
+export function NewEmailTabButton() {
+  const run = useRunCommand();
+  return (
+    <Button
+      aria-label="New email"
+      className="shrink-0 text-ink-faint"
+      data-tab-new=""
+      onClick={() => run("compose.open")}
+      size="mail-icon"
+      variant="ghost"
+    >
+      <PlusIcon />
+    </Button>
+  );
+}
+
 export function ThreadTabs({
   activeId,
   composing,
+  newTab,
   send,
 }: {
   readonly activeId: string | null;
   readonly composing: boolean;
+  readonly newTab: ReactNode;
   readonly send: OpenSend | null;
 }) {
   const tabs = useThreadTabs();
@@ -159,7 +180,7 @@ export function ThreadTabs({
   const photos = useContactPhotos();
   const navigate = useMailNavigate();
   const openTab = useOpenTab();
-  const run = useRunCommand();
+  const navigateTo = useNavigate();
   const close = (id: string) => {
     const closing = tabs.find((tab) => tab.id === id);
     const next = forgetTab(id);
@@ -168,6 +189,13 @@ export function ThreadTabs({
     }
     if (next !== null) {
       openTab(next);
+      return;
+    }
+    if (isChatTab(closing)) {
+      navigateTo({
+        to: "/chat",
+        search: { workspace: closing.workspaceId },
+      }).catch(() => undefined);
       return;
     }
     if (isSectionTab(closing)) {
@@ -201,15 +229,33 @@ export function ThreadTabs({
           }}
           ref={strip}
         >
-          {tabs.map((tab) =>
-            isSectionTab(tab) ? (
-              <SectionTab
-                active={tab.id === activeId}
-                key={tab.id}
-                onClose={(event) => closeFromTab(tab.id, event)}
-                section={tab.id}
-              />
-            ) : (
+          {tabs.map((tab) => {
+            if (isSectionTab(tab)) {
+              return (
+                <SectionTab
+                  active={tab.id === activeId}
+                  key={tab.id}
+                  onClose={(event) => closeFromTab(tab.id, event)}
+                  section={tab.id}
+                />
+              );
+            }
+            if (isChatTab(tab)) {
+              return (
+                <ChatStripTab
+                  active={tab.id === activeId}
+                  key={tab.id}
+                  onClose={(event) => closeFromTab(tab.id, event)}
+                  style={
+                    frozen === null
+                      ? undefined
+                      : { width: frozen, minWidth: frozen, flexShrink: 0 }
+                  }
+                  tab={tab}
+                />
+              );
+            }
+            return (
               <ThreadTab
                 active={tab.id === activeId}
                 key={tab.id}
@@ -222,8 +268,8 @@ export function ThreadTabs({
                 }
                 tab={tab}
               />
-            )
-          )}
+            );
+          })}
           {send === null ? null : <SendTab send={send} />}
           {composing ? <ComposeTab /> : null}
         </ul>
@@ -231,16 +277,7 @@ export function ThreadTabs({
       {overflowing ? (
         <TabOverflowMenu activeId={activeId} onClose={close} tabs={tabs} />
       ) : null}
-      <Button
-        aria-label="New email"
-        className="shrink-0 text-ink-faint"
-        data-tab-new=""
-        onClick={() => run("compose.open")}
-        size="mail-icon"
-        variant="ghost"
-      >
-        <PlusIcon />
-      </Button>
+      {newTab}
     </nav>
   );
 }

@@ -9,7 +9,6 @@ import { ChatScreen } from "@/components/chat/chat-screen";
 import { useSessionUser } from "@/lib/auth-client";
 import { useMailEvents } from "@/mail/use-mail-events";
 
-const NO_TABS = [] as const;
 const NO_WORKSPACES = [] as const;
 
 export function ChatPage({
@@ -38,7 +37,6 @@ export function ChatPage({
       data={data}
       now={now}
       panes={panes}
-      tabs={{ fallback: NO_TABS, storageKey: "avazal:chat-tabs" }}
       user={user}
       view={view}
       withFiles

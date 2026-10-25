@@ -2,11 +2,16 @@ import type { Conversation } from "@avazal/schema/chat";
 import type { ConversationId } from "@avazal/schema/chat-ids";
 import { PanelToaster } from "@avazal/ui/components/sonner";
 import { SidebarProvider } from "@avazal/ui/components/ui/sidebar-provider";
-import type { CSSProperties } from "react";
+import { type CSSProperties, useState } from "react";
 import type { ChatData } from "@/chat/chat-data";
-import { membersById } from "@/chat/chat-directory";
+import {
+  conversationSpeaker,
+  conversationTitle,
+  membersById,
+} from "@/chat/chat-directory";
 import { ChatDisplayContext } from "@/chat/chat-display";
 import { type ChatPanes, NO_PANES } from "@/chat/chat-panes";
+import { chatStripTab } from "@/chat/chat-strip-tab";
 import type { ChatView } from "@/chat/chat-view";
 import { emojiSet } from "@/chat/emoji";
 import type { MessageActions } from "@/chat/message-mutations";
@@ -34,7 +39,7 @@ import { ProfilePane } from "@/components/chat/profile/profile-pane";
 import type { SidebarUserInfo } from "@/components/shell/account-menu-items";
 import { AppPanel } from "@/components/shell/app-panel";
 
-const RAIL_ONLY = { "--sidebar-width": "48px" } as CSSProperties;
+const NO_PREVIEW_TABS: readonly ConversationId[] = [];
 const WITH_SIDEBAR = { "--sidebar-width": "300px" } as CSSProperties;
 
 export interface ChatScreenProps {
@@ -44,10 +49,7 @@ export interface ChatScreenProps {
   readonly messageUi?: MessageUi;
   readonly now: Date;
   readonly panes?: ChatPanes;
-  readonly tabs: {
-    readonly fallback: readonly ConversationId[];
-    readonly storageKey: string;
-  };
+  readonly previewTabs?: readonly ConversationId[];
   readonly user: SidebarUserInfo | null;
   readonly view: ChatView;
   readonly withFiles: boolean;
@@ -92,7 +94,7 @@ export function ChatScreen({
   messageUi = EMPTY_MESSAGE_UI,
   now,
   panes = NO_PANES,
-  tabs,
+  previewTabs = NO_PREVIEW_TABS,
   user,
   view,
   withFiles,
@@ -103,25 +105,47 @@ export function ChatScreen({
     rows.map((row) => [row.conversation.id, row.conversation] as const)
   );
   const current = view.kind === "conversation" ? view.conversationId : null;
-  const openTabs = useChatTabs(tabs.storageKey, current, tabs.fallback);
+  const directory = directoryOf(data, now, withFiles);
+  const stripTab = (target: Conversation) =>
+    chatStripTab(
+      target,
+      target.workspaceId,
+      conversationTitle(target, directory.members),
+      conversationSpeaker(target, directory.members, directory.me)?.imageUrl ??
+        null
+    );
+  const [preview] = useState(() =>
+    previewTabs.length === 0
+      ? null
+      : previewTabs.flatMap((id) => {
+          const target = byId.get(id);
+          return target === undefined ? [] : [stripTab(target)];
+        })
+  );
+  const shownConversation =
+    current === null
+      ? null
+      : (byId.get(current) ?? data.messages.data?.conversation ?? null);
+  const openTabs = useChatTabs({
+    current: shownConversation === null ? null : stripTab(shownConversation),
+    preview,
+    workspaceId: connection?.workspace.id ?? null,
+  });
   useChatDesktopCommands({
     activeId: current,
     onClose: openTabs.close,
     tabs: openTabs.tabs,
   });
-  const conversation =
-    current === null
-      ? null
-      : (byId.get(current) ?? data.messages.data?.conversation ?? null);
+  const conversation = shownConversation;
   const connecting = connection === null && !data.connection.loading;
   const { preferences } = useChatPreferences();
   return (
-    <ChatDirectoryContext value={directoryOf(data, now, withFiles)}>
+    <ChatDirectoryContext value={directory}>
       <ChatDisplayContext value={preferences}>
         <MessageActionsProvider actions={actions} initial={messageUi}>
           <SidebarProvider
             className="h-svh min-h-0 bg-background text-xs"
-            style={connecting ? RAIL_ONLY : WITH_SIDEBAR}
+            style={WITH_SIDEBAR}
           >
             <ChatSidebar
               connection={connection}
@@ -140,7 +164,6 @@ export function ChatScreen({
             <AppPanel
               bar={
                 <ChatTabBar
-                  conversations={byId}
                   onClose={openTabs.close}
                   tabs={openTabs.tabs}
                   view={view}

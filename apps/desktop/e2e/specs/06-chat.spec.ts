@@ -114,6 +114,18 @@ test("tab shortcuts reopen, pick and step back through tabs", async () => {
   await expect(window).toHaveURL(CONVERSATION_URL);
 });
 
+test("open tabs and the sidebar stay when switching between spaces", async () => {
+  const { window } = desktop;
+  await openChannel("design");
+  await window.locator("nav[aria-label=Apps] a[href='/']").click();
+  await expect(window.locator("[data-design=sidebar]")).toBeVisible();
+  const chatTab = window.locator("[data-tab-strip] [data-design=chat-tab]");
+  await expect(chatTab.getByText("design")).toBeVisible();
+  await chatTab.getByText("design").click();
+  await expect(window).toHaveURL(CONVERSATION_URL);
+  await expect(chatSidebar()).toBeVisible();
+});
+
 test("⌘N starts a new message", async () => {
   await desktop.window.keyboard.press("Meta+n");
   await expect(

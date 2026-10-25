@@ -15,16 +15,49 @@ import {
   MENU_SEPARATOR,
 } from "@/components/mail/floating-menu";
 import { ChevronIcon, CloseIcon } from "@/components/mail/nav-icons";
+import { ChatTabMark } from "@/components/shell/chat-strip-tab";
 import { SECTIONS } from "@/components/shell/section-tab";
 import { senderName } from "@/mail/addresses";
-import { isSectionTab, type OpenTab } from "@/mail/thread-tabs";
+import { isChatTab, isSectionTab, type OpenTab } from "@/mail/thread-tabs";
 import { useContactPhotos } from "@/mail/use-contact-photos";
 import { useMailUiDispatch, useMailUiSelect } from "@/mail/use-mail-ui";
 import { useOpenTab } from "@/mail/use-open-tab";
 import { keepOnlyTab } from "@/mail/use-thread-tabs";
 
-const tabTitle = (tab: OpenTab) =>
-  isSectionTab(tab) ? SECTIONS[tab.id].label : tab.subject || "(no subject)";
+const tabTitle = (tab: OpenTab) => {
+  if (isSectionTab(tab)) {
+    return SECTIONS[tab.id].label;
+  }
+  return isChatTab(tab) ? tab.title : tab.subject || "(no subject)";
+};
+
+function TabMark({
+  photos,
+  tab,
+}: {
+  readonly photos: ReadonlyMap<string, string>;
+  readonly tab: OpenTab;
+}) {
+  if (isSectionTab(tab)) {
+    return (
+      <span className="flex size-4 shrink-0 items-center justify-center text-icon">
+        {SECTIONS[tab.id].icon}
+      </span>
+    );
+  }
+  if (isChatTab(tab)) {
+    return <ChatTabMark tab={tab} />;
+  }
+  return (
+    <ContactAvatar
+      className="rounded-xs"
+      email={tab.fromEmail}
+      image={photos.get(tab.fromEmail.toLowerCase()) ?? null}
+      name={senderName(tab.from, tab.fromEmail)}
+      size="xs"
+    />
+  );
+}
 
 export function TabOverflowMenu({
   activeId,
@@ -72,19 +105,7 @@ export function TabOverflowMenu({
               key={tab.id}
               onClick={() => openTab(tab)}
             >
-              {isSectionTab(tab) ? (
-                <span className="flex size-4 shrink-0 items-center justify-center text-icon">
-                  {SECTIONS[tab.id].icon}
-                </span>
-              ) : (
-                <ContactAvatar
-                  className="rounded-xs"
-                  email={tab.fromEmail}
-                  image={photos.get(tab.fromEmail.toLowerCase()) ?? null}
-                  name={senderName(tab.from, tab.fromEmail)}
-                  size="xs"
-                />
-              )}
+              <TabMark photos={photos} tab={tab} />
               <span className="flex-1 truncate" dir="auto">
                 {tabTitle(tab)}
               </span>

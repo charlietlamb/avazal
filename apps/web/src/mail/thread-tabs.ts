@@ -1,3 +1,4 @@
+import { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat-ids";
 import { Schema } from "effect";
 
 export const MAX_TABS = 24;
@@ -24,7 +25,25 @@ export const SectionTab = Schema.Struct({
 });
 export type SectionTab = typeof SectionTab.Type;
 
-export const OpenTab = Schema.Union(SectionTab, ThreadTab);
+export const ChatTabGlyph = Schema.Literal(
+  "channel",
+  "private",
+  "person",
+  "group"
+);
+export type ChatTabGlyph = typeof ChatTabGlyph.Type;
+
+export const ChatTab = Schema.Struct({
+  id: ConversationId,
+  kind: Schema.Literal("chat"),
+  workspaceId: ChatWorkspaceId,
+  title: Schema.String,
+  glyph: ChatTabGlyph,
+  image: Schema.NullOr(Schema.String),
+});
+export type ChatTab = typeof ChatTab.Type;
+
+export const OpenTab = Schema.Union(SectionTab, ChatTab, ThreadTab);
 export type OpenTab = typeof OpenTab.Type;
 
 export const ThreadTabs = Schema.Array(OpenTab);
@@ -34,12 +53,23 @@ export const sectionTab = (id: Section): SectionTab => ({
   kind: "section",
 });
 
-export const isSectionTab = (tab: OpenTab): tab is SectionTab => "kind" in tab;
+export const isSectionTab = (tab: OpenTab): tab is SectionTab =>
+  "kind" in tab && tab.kind === "section";
 
-const sameTab = (current: OpenTab, next: OpenTab) =>
-  isSectionTab(current) || isSectionTab(next)
-    ? current.id === next.id
-    : current.subject === next.subject && current.from === next.from;
+export const isChatTab = (tab: OpenTab): tab is ChatTab =>
+  "kind" in tab && tab.kind === "chat";
+
+const isThreadTab = (tab: OpenTab): tab is ThreadTab => !("kind" in tab);
+
+const sameTab = (current: OpenTab, next: OpenTab) => {
+  if (isThreadTab(current) && isThreadTab(next)) {
+    return current.subject === next.subject && current.from === next.from;
+  }
+  if (isChatTab(current) && isChatTab(next)) {
+    return current.title === next.title && current.glyph === next.glyph;
+  }
+  return current.id === next.id;
+};
 
 export const openTab = (
   tabs: readonly OpenTab[],

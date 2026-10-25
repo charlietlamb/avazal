@@ -28,6 +28,7 @@ import {
 } from "@/components/chat/chat-icons";
 import { ChatLink } from "@/components/chat/chat-link";
 import { ChatSidebarRow } from "@/components/chat/chat-sidebar-row";
+import { ConnectWorkspaceTitle } from "@/components/chat/connect-workspace-title";
 import { NewMessageNavRow } from "@/components/chat/new-message/new-message-nav-row";
 import {
   FileOutlineIcon,
@@ -171,16 +172,20 @@ export function ChatSidebar({
     <Sidebar className="p-0" collapsible="offcanvas" variant="inset">
       <div className="flex h-full">
         {rail}
-        {connection === null ? null : (
+        {
           <div
             className="relative flex min-w-0 flex-1 flex-col pt-2 before:absolute before:inset-y-0 before:left-0 before:w-px before:bg-border-subtle"
             data-design="chat-sidebar"
           >
             <div className="titlebar flex h-9 shrink-0 items-center justify-between px-2">
-              <WorkspaceMenu
-                connection={connection}
-                connections={connections}
-              />
+              {connection === null ? (
+                <ConnectWorkspaceTitle />
+              ) : (
+                <WorkspaceMenu
+                  connection={connection}
+                  connections={connections}
+                />
+              )}
               <span className="flex items-center gap-0.5 [&>button]:text-ink-faint">
                 <Button
                   aria-label="Search"
@@ -278,7 +283,7 @@ export function ChatSidebar({
               )}
             </div>
           </div>
-        )}
+        }
       </div>
     </Sidebar>
   );

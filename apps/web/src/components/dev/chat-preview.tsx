@@ -24,11 +24,6 @@ import { SavedPreview } from "@/components/dev/saved-preview";
 import { SurfacesPreview } from "@/components/dev/surfaces-preview";
 import { useComposerPreview } from "@/components/dev/use-composer-preview";
 
-const TABS = {
-  fallback: CHAT_FIXTURE_TABS,
-  storageKey: "avazal:dev-chat-tabs",
-} as const;
-
 export function ChatPreview({
   composer,
   panes,
@@ -62,7 +57,7 @@ export function ChatPreview({
               messageUi={sceneUi(data, scene)}
               now={CHAT_FIXTURE_NOW}
               panes={panes}
-              tabs={TABS}
+              previewTabs={CHAT_FIXTURE_TABS}
               user={DESIGN_USER}
               view={view}
               withFiles={false}

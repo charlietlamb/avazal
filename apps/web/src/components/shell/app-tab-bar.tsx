@@ -5,7 +5,11 @@ import type { ReactNode } from "react";
 import { MoreIcon } from "@/components/mail/nav-icons";
 import { PaneToggle } from "@/components/shell/pane-toggle";
 import { SidebarToggle } from "@/components/shell/sidebar-toggle";
-import { type OpenSend, ThreadTabs } from "@/components/shell/thread-tabs";
+import {
+  NewEmailTabButton,
+  type OpenSend,
+  ThreadTabs,
+} from "@/components/shell/thread-tabs";
 import { TitlebarNav } from "@/components/shell/titlebar-nav";
 import { useRunCommand } from "@/mail/use-run-command";
 
@@ -38,7 +42,12 @@ export function AppTabBar({
       <TitlebarNav />
       {sidebarShown ? null : <SidebarToggle />}
       {home}
-      <ThreadTabs activeId={activeId} composing={composing} send={send} />
+      <ThreadTabs
+        activeId={activeId}
+        composing={composing}
+        newTab={<NewEmailTabButton />}
+        send={send}
+      />
       <div className="flex flex-1 items-center justify-end gap-0.5 whitespace-nowrap *:shrink-0">
         {end}
         {more ?? (

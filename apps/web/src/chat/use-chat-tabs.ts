@@ -1,29 +1,41 @@
-import type { ConversationId } from "@avazal/schema/chat-ids";
+import type { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat-ids";
 import { useLayoutEffect } from "react";
-import { parseTabs, withoutTab, withTab } from "@/chat/chat-tabs";
+import { type ChatTab, isChatTab } from "@/mail/thread-tabs";
 import {
-  readStoredValue,
-  storeValue,
-  useStoredValue,
-} from "@/lib/use-stored-value";
+  forgetTab,
+  previewTabs,
+  rememberChatTab,
+  useThreadTabs,
+} from "@/mail/use-thread-tabs";
 
-export function useChatTabs(
-  storageKey: string,
-  current: ConversationId | null,
-  fallback: readonly ConversationId[]
-) {
-  const { value } = useStoredValue(storageKey, null);
-  const saved = parseTabs(value, fallback);
-  const tabs = current === null ? saved : withTab(saved, current);
+export function useChatTabs({
+  current,
+  preview,
+  workspaceId,
+}: {
+  readonly current: ChatTab | null;
+  readonly preview: readonly ChatTab[] | null;
+  readonly workspaceId: ChatWorkspaceId | null;
+}) {
+  const shared = useThreadTabs();
+  useLayoutEffect(() => {
+    if (preview !== null) {
+      previewTabs(preview);
+    }
+  }, [preview]);
   useLayoutEffect(() => {
     if (current !== null) {
-      const stored = parseTabs(readStoredValue(storageKey), fallback);
-      storeValue(storageKey, JSON.stringify(withTab(stored, current)));
+      rememberChatTab(current);
     }
-  }, [current, fallback, storageKey]);
+  }, [current]);
+  const tabs: readonly ConversationId[] = shared
+    .filter(isChatTab)
+    .filter((tab) => tab.workspaceId === workspaceId)
+    .map((tab) => tab.id);
   return {
     tabs,
-    close: (id: ConversationId) =>
-      storeValue(storageKey, JSON.stringify(withoutTab(tabs, id))),
+    close: (id: ConversationId) => {
+      forgetTab(id);
+    },
   };
 }

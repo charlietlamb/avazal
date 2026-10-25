@@ -1,6 +1,7 @@
 import { Option, Schema } from "effect";
 import { useSyncExternalStore } from "react";
 import {
+  type ChatTab,
   closeTab,
   type OpenTab,
   openTab,
@@ -77,6 +78,9 @@ export const rememberTab = (tab: ThreadTab) => {
 export const replaceTabOnOpen = (from: string, to: string | null) => {
   pending = to === null || to === from ? null : { from, to };
 };
+
+export const rememberChatTab = (tab: ChatTab) =>
+  write(openTab(snapshot(), tab));
 
 export const rememberSection = (id: Section) =>
   write(openTab(snapshot(), sectionTab(id)));

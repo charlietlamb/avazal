@@ -3,7 +3,12 @@ import { use, useCallback } from "react";
 import { MailHomeContext } from "@/components/mail/mail-link";
 import { type MailTarget, patchSearch } from "@/mail/mail-navigation";
 import { sectionTarget } from "@/mail/section-tabs";
-import { isSectionTab, type OpenTab } from "@/mail/thread-tabs";
+import {
+  type ChatTab,
+  isChatTab,
+  isSectionTab,
+  type OpenTab,
+} from "@/mail/thread-tabs";
 
 const INBOX: MailTarget = { tab: "all" };
 
@@ -17,11 +22,20 @@ const targetOf = (tab: OpenTab | null): MailTarget => {
   return tab.id === "calendar" ? INBOX : sectionTarget(tab.id);
 };
 
+export const chatTabSearch = (tab: ChatTab) => ({
+  conversation: tab.id,
+  workspace: tab.workspaceId,
+});
+
 export function useOpenTab() {
   const navigate = useNavigate();
   const home = use(MailHomeContext);
   return useCallback(
     (tab: OpenTab | null) => {
+      if (tab !== null && isChatTab(tab)) {
+        navigate({ to: "/chat", search: chatTabSearch(tab) });
+        return;
+      }
       if (tab !== null && isSectionTab(tab) && tab.id === "calendar") {
         navigate({ to: "/calendar" });
         return;
