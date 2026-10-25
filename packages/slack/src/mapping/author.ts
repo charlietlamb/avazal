@@ -26,8 +26,12 @@ const appAuthor = (message: SlackMessage): MessageAuthor | null => {
   };
 };
 
+const shownAsPerson = (message: SlackMessage) =>
+  message.user !== undefined && message.display_as_bot === false;
+
 const isApp = (message: SlackMessage) =>
-  message.bot_id !== undefined || message.subtype === "bot_message";
+  message.subtype === "bot_message" ||
+  (message.bot_id !== undefined && !shownAsPerson(message));
 
 export const messageAuthor = (message: SlackMessage): MessageAuthor => {
   const app = isApp(message) ? appAuthor(message) : null;

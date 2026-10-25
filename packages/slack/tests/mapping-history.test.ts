@@ -549,3 +549,40 @@ describe("subtypes", () => {
     });
   });
 });
+
+describe("message authors", () => {
+  test("a file a person shared through our app stays the person's message", () => {
+    const message = upserted(
+      mapOne({
+        type: "message",
+        ts: "1792900601.101979",
+        user: "U0CBNGCUAKY",
+        bot_id: "B0CBU883WQZ",
+        app_id: "A0CBL4DE4FM",
+        display_as_bot: false,
+        upload: true,
+        text: "step 12 proxy image check",
+      }),
+      "1792900601.101979"
+    );
+    expect(message.author).toEqual({
+      _tag: "Member",
+      memberId: id("U0CBNGCUAKY"),
+    });
+  });
+
+  test("a bot post without display_as_bot is still the app", () => {
+    const message = upserted(
+      mapOne({
+        type: "message",
+        ts: "1792900229.574919",
+        user: "U0CBQCDCYVC",
+        bot_id: "B0CBU883WQZ",
+        app_id: "A0CBL4DE4FM",
+        text: "latency probe",
+      }),
+      "1792900229.574919"
+    );
+    expect(message.author._tag).toBe("App");
+  });
+});

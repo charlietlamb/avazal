@@ -27,6 +27,7 @@ export const SlackMessage = Schema.Struct({
   ts: Schema.String,
   user: Schema.optional(Schema.String),
   bot_id: Schema.optional(Schema.String),
+  display_as_bot: Schema.optional(Schema.Boolean),
   app_id: Schema.optional(Schema.String),
   bot_profile: Schema.optional(SlackBotProfile),
   username: Schema.optional(Schema.String),
