@@ -479,3 +479,18 @@ Verified: 158 `packages/slack` tests (golden history snapshot, mrkdwn, rich text
 | Redirect over http | Slack requires https redirect URLs | Dev path: `cloudflared tunnel --url http://localhost:3015`, put `https://<host>/api/auth/oauth2/callback/slack` in the manifest and set `BETTER_AUTH_URL=https://<host>` while connecting |
 
 Deferred: real OAuth connect/disconnect on avazal.slack.com (needs the manifest applied and a tunnel), Socket Mode against the real app (one socket per dev app; set `SLACK_SOCKET_MODE=true` only in this worktree), `slack:parity` diff, two-instance budget test (the budget is one SQL upsert per call; covered by the unlisted test only).
+
+### Live connect, workspace menu, recovery (2026-10-25)
+
+Built: `DELETE /v1/chat/accounts/:id` (provider revoke, deletion path, Better Auth `unlinkAccount`) and `POST /v1/chat/workspaces/:id/reimport`, both 404 outside the viewer's connections; `ChatAccounts.authLinkOf`; `ChatProviders.registered`; the sweep reconciles only registered providers, re-enqueues `ChatWorkspaceSync` for workspaces stuck in `connecting` over 2 minutes and `ChatBackfill` for live workspaces with unfinished conversations and no progress in 5 minutes; `GET /v1/chat/workspaces` fills `sync`; `ChatReconcile` moved to the `chat:<ws>:history` group with backfill. Web: `components/chat/workspace-menu.tsx`, `chat/workspace-state.ts`, `workspace` search param, Remove workspace on the disconnected card.
+
+Verified live on avazal.slack.com through the tunnel: the stuck `connecting` workspace synced on the next sweep (15 conversations, 6 members, `live`, name Avazal); backfill reached #billing-approvals (Block Kit and Sentry attachments render) and #parity; switching between Autumn and Avazal from the menu; sandbox-bot posts to #parity landed in the DB in 2s and on screen within about 10s; `chat.update` and `chat.delete` reached the screen.
+
+| Spec | Built | Why |
+|---|---|---|
+| D1 workspace menu: Browse channels, People and user groups, Invite people, Admin tools | Header, switch list, Connect another workspace, Disconnect | The other rows have no action yet; D1 has no switch list, so it sits under the header |
+| Sync progress | `backfilled` counts conversations with a first history page or any stored message | The seeded sandbox board has no sync states and must read as synced |
+| Plan label | `Free plan` / `Paid plan` | `WorkspacePlan` is `free \| paid` |
+| Reconcile group `chat:<ws>` | `chat:<ws>:history` | A rate-limited reconcile is deferred by changing SQS visibility, which blocks its FIFO group; sharing the ingest group held Socket Mode events back for minutes |
+
+Open: `edited_at` stays null for `message_changed` from `chat.update` by the bot (content updates); DMs with `USLACK` and the unnamed group DM read "Unknown" / "Conversation" in the sidebar.
