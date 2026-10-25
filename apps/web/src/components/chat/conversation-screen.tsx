@@ -3,6 +3,7 @@ import type { ThreadPage } from "@avazal/schema/chat-api";
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
+import { useState } from "react";
 import { conversationTitle } from "@/chat/chat-directory";
 import { usePendingMessages } from "@/chat/composer/use-pending-messages";
 import { streamItems } from "@/chat/stream-items";
@@ -10,8 +11,12 @@ import { useChatDirectory } from "@/components/chat/chat-context";
 import { ComposerSlot } from "@/components/chat/composer-slot";
 import { ConversationHeader } from "@/components/chat/conversation-header";
 import { ConversationIntro } from "@/components/chat/conversation-intro";
+import { useMessageActions } from "@/components/chat/message-actions-context";
+import { isOwnMessage } from "@/components/chat/message-menu";
 import { MessageStream } from "@/components/chat/message-stream";
 import { ThreadPane } from "@/components/chat/thread-pane";
+import { useAutoRead } from "@/components/chat/use-auto-read";
+import { useChatKeymap } from "@/components/chat/use-chat-keymap";
 
 export interface ConversationContent {
   readonly hasOlder: boolean;
@@ -56,6 +61,28 @@ export function ConversationScreen({
   const title = conversationTitle(conversation, members);
   const authors = authorsOf(content.messages);
   const pending = usePendingMessages(conversation.id, null);
+  const [atBottom, setAtBottom] = useState(true);
+  useAutoRead({
+    conversationId: conversation.id,
+    cursor: content.readCursor,
+    enabled: atBottom && !content.loading,
+    messages: content.messages,
+    threadRootId: null,
+  });
+  const messageActions = useMessageActions();
+  const editLast = () => {
+    const own = content.messages.findLast(
+      (message) => message.deletedAt === null && isOwnMessage(message, me)
+    );
+    if (own !== undefined) {
+      messageActions?.store.set({ editing: { message: own, place: "stream" } });
+    }
+  };
+  useChatKeymap({
+    conversation,
+    messages: content.messages,
+    threadOpen: thread !== null,
+  });
   return (
     <div className="flex min-h-0 min-w-0 flex-1">
       <section className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -81,12 +108,14 @@ export function ConversationScreen({
               me,
               now
             )}
+            onBottomChange={setAtBottom}
             pending={pending.entries}
           />
         </SkeletonScope>
         <ComposerSlot
           className="px-6 pt-2 pb-5"
           conversation={conversation}
+          onEditLast={editLast}
           placeholder={placeholderFor(conversation, title)}
         />
       </section>

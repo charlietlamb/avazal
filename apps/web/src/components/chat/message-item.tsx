@@ -1,15 +1,29 @@
 import type { ChatMessage } from "@avazal/schema/chat-message";
 import { cn } from "@avazal/ui/lib/utils";
-import { memo } from "react";
+import { memo, type ReactNode } from "react";
 import { firstActions } from "@/chat/app-content/app-content";
 import { appBlocksOf } from "@/chat/app-content/decoders";
-import { speakerOf } from "@/chat/chat-directory";
+import { conversationWithId, speakerOf } from "@/chat/chat-directory";
+import {
+  isTarget,
+  type MessagePlace,
+  type MessageTarget,
+} from "@/chat/message-ui-store";
+import { isOwnApp } from "@/components/chat/block-button";
 import { BroadcastLine } from "@/components/chat/broadcast-line";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { TrashIcon } from "@/components/chat/chat-icons";
+import { EditingComposer } from "@/components/chat/composer/editing-composer";
+import {
+  CurrentMessage,
+  useCurrentMessage,
+  useMessageActions,
+  useMessageBar,
+} from "@/components/chat/message-actions-context";
 import { hasAppBlocks, MessageBody } from "@/components/chat/message-body";
 import { MessageHeader } from "@/components/chat/message-header";
+import { MessageHoverBar } from "@/components/chat/message-hover-bar";
 import { ThreadSummary } from "@/components/chat/thread-summary";
 
 const INSET = {
@@ -21,6 +35,14 @@ const INSET = {
 } as const;
 
 export type MessageInset = keyof typeof INSET;
+
+const PLACE: Record<MessageInset, MessagePlace | null> = {
+  stream: "stream",
+  root: "thread",
+  reply: "thread",
+  card: null,
+  cardRoot: null,
+};
 
 function DeletedMessage({
   inset,
@@ -59,38 +81,142 @@ export const MessageItem = memo(function MessageItem({
   readonly quiet?: boolean;
   readonly showThread?: boolean;
 }) {
-  const { members } = useChatDirectory();
   if (message.deletedAt !== null) {
     return <DeletedMessage inset={inset} message={message} />;
   }
+  const place = PLACE[inset];
+  const content = (
+    <MessageContent
+      inset={inset}
+      message={message}
+      quiet={quiet}
+      showThread={showThread}
+    />
+  );
+  return place === null ? (
+    <article className={articleClass(inset, message)} data-message={message.id}>
+      {content}
+    </article>
+  ) : (
+    <ActionableMessage inset={inset} target={{ message, place }}>
+      {content}
+    </ActionableMessage>
+  );
+});
+
+const articleClass = (inset: MessageInset, message: ChatMessage) =>
+  cn(
+    "relative flex gap-2.5",
+    INSET[inset],
+    hasAppBlocks(message) && inset === "stream" && "py-2"
+  );
+
+function ActionableMessage({
+  children,
+  inset,
+  target,
+}: {
+  readonly children: ReactNode;
+  readonly inset: MessageInset;
+  readonly target: MessageTarget;
+}) {
+  const value = useMessageActions();
+  const { bar, editing, key } = useMessageBar(target);
+  const trackHover = (node: HTMLElement | null) => {
+    const store = value?.store;
+    if (node === null || store === undefined) {
+      return;
+    }
+    const enter = () => store.set({ hovered: target });
+    const leave = () => {
+      if (isTarget(store.get().hovered, key)) {
+        store.set({ hovered: null });
+      }
+    };
+    node.addEventListener("mouseenter", enter);
+    node.addEventListener("focusin", enter);
+    node.addEventListener("mouseleave", leave);
+    return () => {
+      node.removeEventListener("mouseenter", enter);
+      node.removeEventListener("focusin", enter);
+      node.removeEventListener("mouseleave", leave);
+    };
+  };
+  return (
+    <CurrentMessage value={target}>
+      <article
+        className={cn(
+          articleClass(inset, target.message),
+          (bar !== "hidden" || editing) && "bg-alpha-4"
+        )}
+        data-message={target.message.id}
+        ref={trackHover}
+      >
+        {children}
+        {bar === "hidden" ? null : <MessageHoverBar target={target} />}
+      </article>
+    </CurrentMessage>
+  );
+}
+
+function MessageContent({
+  inset,
+  message,
+  quiet,
+  showThread,
+}: {
+  readonly inset: MessageInset;
+  readonly message: ChatMessage;
+  readonly quiet: boolean;
+  readonly showThread: boolean;
+}) {
+  const { conversations, members, ownAppId } = useChatDirectory();
+  const conversation = conversationWithId(
+    conversations,
+    message.conversationId
+  );
+  const target = useCurrentMessage();
+  const value = useMessageActions();
+  const { editing } = useMessageBar(target);
   const speaker = speakerOf(message.author, members);
   const blocks = hasAppBlocks(message);
+  const stopEditing = () => value?.store.set({ editing: null });
   return (
-    <article
-      className={cn(
-        "flex gap-2.5",
-        INSET[inset],
-        blocks && inset === "stream" && "py-2"
-      )}
-      data-message={message.id}
-    >
+    <>
       <ChatAvatar speaker={speaker} />
       <div
         className={cn(
           "flex min-w-0 flex-1 flex-col",
-          hasExtras(message) ? "gap-1" : "gap-0.5"
+          hasExtras(message) || editing ? "gap-1" : "gap-0.5"
         )}
       >
         <MessageHeader
-          linksOut={blocks && firstActions(appBlocksOf(message)) !== null}
+          linksOut={
+            blocks &&
+            !isOwnApp(message, ownAppId) &&
+            firstActions(appBlocksOf(message)) !== null
+          }
           message={message}
           speaker={speaker}
           withDay={inset === "card" || inset === "cardRoot"}
         />
         {message.thread?.broadcast ? <BroadcastLine message={message} /> : null}
-        <MessageBody message={message} quiet={quiet} />
+        {editing && value !== null && conversation !== undefined ? (
+          <EditingComposer
+            conversation={conversation}
+            initial={message.content}
+            messageId={message.id}
+            onCancel={stopEditing}
+            onSave={(content) => {
+              value.actions.edit(message, content);
+              stopEditing();
+            }}
+          />
+        ) : (
+          <MessageBody message={message} quiet={quiet} />
+        )}
         {showThread ? <ThreadSummary message={message} /> : null}
       </div>
-    </article>
+    </>
   );
-});
+}

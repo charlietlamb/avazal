@@ -13,10 +13,15 @@ import {
   CHAT_FIXTURE_STATES,
   type ChatFixtureState,
 } from "@/components/dev/chat-fixtures";
+import {
+  type ChatMessageScene,
+  isChatMessageScene,
+} from "@/components/dev/chat-message-scenes";
 import { ChatPreview } from "@/components/dev/chat-preview";
 
 interface DevChatSearch extends ChatSearch {
   readonly composer?: ComposerScene;
+  readonly scene?: ChatMessageScene;
   readonly state: ChatFixtureState;
 }
 
@@ -27,10 +32,12 @@ export const Route = createFileRoute("/dev/chat")({
   validateSearch: (
     search: ChatSearchInput & {
       readonly composer?: unknown;
+      readonly scene?: unknown;
       readonly state?: unknown;
     }
   ): DevChatSearch => ({
     ...validateChatSearch(search),
+    ...(isChatMessageScene(search.scene) ? { scene: search.scene } : {}),
     ...(isComposerScene(search.composer) ? { composer: search.composer } : {}),
     state: isState(search.state) ? search.state : "design",
   }),
@@ -42,7 +49,8 @@ function DevChatRoute() {
   return (
     <ChatPreview
       composer={search.composer ?? null}
-      key={search.composer ?? ""}
+      key={`${search.scene ?? ""}:${search.composer ?? ""}`}
+      scene={search.scene ?? null}
       state={search.state}
       view={chatView(search)}
     />

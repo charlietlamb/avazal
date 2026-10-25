@@ -62,6 +62,14 @@ const STANDARD_NAMES = Object.keys(STANDARD);
 
 export const standardEmojiNames = (): readonly string[] => STANDARD_NAMES;
 
+export const STANDARD_EMOJI: readonly string[] = [
+  ...new Map(
+    Object.entries(STANDARD)
+      .toReversed()
+      .map(([name, glyph]) => [glyph, name] as const)
+  ).values(),
+].toReversed();
+
 export interface EmojiGlyph {
   readonly text: string | null;
   readonly url: string | null;

@@ -22,6 +22,8 @@ const Button = Schema.Struct({
   text: TextObject,
   style: Schema.optional(Schema.Literal("primary", "danger")),
   url: Schema.optional(Schema.String),
+  action_id: Schema.optional(Schema.String),
+  value: Schema.optional(Schema.String),
 });
 
 const Element = Schema.Struct({ type: Schema.String });
@@ -40,6 +42,7 @@ const Block = Schema.Union(
   }),
   Schema.Struct({
     type: Schema.Literal("actions"),
+    block_id: Schema.optional(Schema.String),
     elements: Schema.Array(Schema.Union(Button, Element)),
   }),
   Schema.Struct({
@@ -80,14 +83,24 @@ const field = (object: TextObject): AppField => {
   };
 };
 
-const button = (element: unknown): Option.Option<AppButton> =>
-  decodeButton(element).pipe(
-    Option.map((decoded) => ({
-      label: shortcodeText(decoded.text.text),
-      tone: decoded.style ?? "default",
-      url: decoded.url ?? null,
-    }))
-  );
+const button =
+  (blockId: string | null) =>
+  (element: unknown): Option.Option<AppButton> =>
+    decodeButton(element).pipe(
+      Option.map((decoded) => ({
+        action:
+          decoded.action_id === undefined
+            ? null
+            : {
+                actionId: decoded.action_id,
+                blockId,
+                value: decoded.value ?? null,
+              },
+        label: shortcodeText(decoded.text.text),
+        tone: decoded.style ?? "default",
+        url: decoded.url ?? null,
+      }))
+    );
 
 const context = (elements: readonly unknown[]): RichText => ({
   blocks: [
@@ -117,8 +130,9 @@ const fromBlock = (block: Block): readonly AppBlock[] => {
     case "context":
       return [{ kind: "context", text: context(block.elements) }];
     case "actions": {
+      const toButton = button(block.block_id ?? null);
       const buttons = block.elements.flatMap((element) =>
-        Option.toArray(button(element))
+        Option.toArray(toButton(element))
       );
       const overflow = block.elements.some(
         (element) => element.type === "overflow"

@@ -1,33 +1,123 @@
+import type { ExternalId } from "@avazal/schema/chat-ids";
 import type { Reaction } from "@avazal/schema/chat-message";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@avazal/ui/components/popover";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@avazal/ui/components/tooltip";
 import { cn } from "@avazal/ui/lib/utils";
+import { memberName } from "@/chat/chat-directory";
+import { recordEmoji } from "@/chat/frequent-emoji";
+import { targetKey } from "@/chat/message-ui-store";
+import { whoReacted } from "@/chat/who-reacted";
 import { useChatDirectory } from "@/components/chat/chat-context";
+import { AddReactionIcon } from "@/components/chat/chat-icons";
 import { EmojiGlyph } from "@/components/chat/emoji-glyph";
+import { EmojiPicker, PICKER_SURFACE } from "@/components/chat/emoji-picker";
+import {
+  setOverlay,
+  useCurrentMessage,
+  useMessageActions,
+  useOverlay,
+} from "@/components/chat/message-actions-context";
+
+const PILL =
+  "flex h-5.5 items-center gap-1 rounded-sm px-1.5 text-xs ring-1 ring-inset outline-none focus-visible:ring-ring";
+
+const isMine = (reaction: Reaction, me: ExternalId | null) =>
+  me !== null && reaction.memberIds.includes(me);
 
 export function ReactionPills({
   reactions,
 }: {
   readonly reactions: readonly Reaction[];
 }) {
-  const { me } = useChatDirectory();
+  const { me, members } = useChatDirectory();
+  const target = useCurrentMessage();
+  const value = useMessageActions();
+  const overlay = useOverlay(
+    value?.store,
+    target === null ? "" : targetKey(target)
+  );
+  const live = target !== null && value !== null;
+  const toggle = (reaction: Reaction) => {
+    if (live) {
+      value.actions.react(
+        target.message,
+        reaction.emoji,
+        !isMine(reaction, me)
+      );
+    }
+  };
+  const pick = (name: string) => {
+    if (!live) {
+      return;
+    }
+    recordEmoji(name);
+    const existing = reactions.find((reaction) => reaction.emoji === name);
+    value.actions.react(
+      target.message,
+      name,
+      existing === undefined || !isMine(existing, me)
+    );
+    setOverlay(value.store, target, "pills-picker", false);
+  };
   return (
     <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-      {reactions.map((reaction) => {
-        const mine = me !== null && reaction.memberIds.includes(me);
-        return (
-          <span
+      {reactions.map((reaction) => (
+        <Tooltip key={reaction.emoji}>
+          <TooltipTrigger
+            aria-pressed={isMine(reaction, me)}
             className={cn(
-              "flex h-5.5 items-center gap-1 rounded-sm px-1.5 text-xs ring-1 ring-inset",
-              mine
+              PILL,
+              isMine(reaction, me)
                 ? "bg-alpha-8 text-ink ring-edge"
-                : "bg-chip text-ink-secondary ring-border"
+                : "bg-chip text-ink-secondary ring-border",
+              live && "hover:ring-edge"
             )}
-            key={reaction.emoji}
+            disabled={!live}
+            onClick={() => toggle(reaction)}
+            render={<button type="button" />}
           >
             <EmojiGlyph name={reaction.emoji} />
             <span className="tabular-nums">{reaction.count}</span>
-          </span>
-        );
-      })}
+          </TooltipTrigger>
+          <TooltipContent className="flex w-60 flex-col gap-1 px-2 py-1.5">
+            <span className="text-subject leading-7 [&_img]:size-6">
+              <EmojiGlyph name={reaction.emoji} />
+            </span>
+            <span>
+              {whoReacted(reaction, me, (id) => memberName(members, id))}
+            </span>
+          </TooltipContent>
+        </Tooltip>
+      ))}
+      {live ? (
+        <Popover
+          onOpenChange={(open) =>
+            setOverlay(value.store, target, "pills-picker", open)
+          }
+          open={overlay === "pills-picker"}
+        >
+          <PopoverTrigger
+            aria-label="Add reaction"
+            className={cn(
+              PILL,
+              "w-7.5 justify-center bg-chip text-icon ring-border hover:ring-edge"
+            )}
+          >
+            <AddReactionIcon />
+          </PopoverTrigger>
+          <PopoverContent align="start" className={PICKER_SURFACE}>
+            <EmojiPicker onPick={pick} />
+          </PopoverContent>
+        </Popover>
+      ) : null}
     </div>
   );
 }

@@ -1,0 +1,70 @@
+import type { ReadCursor } from "@avazal/schema/chat";
+import type { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
+import type { ChatMessage } from "@avazal/schema/chat-message";
+import { useEffect, useEffectEvent, useRef } from "react";
+import { readsThrough } from "@/chat/message-cache";
+import {
+  useMessageActions,
+  useMessageUi,
+} from "@/components/chat/message-actions-context";
+
+const READ_DELAY_MS = 600;
+const PENDING = "pending:";
+
+const sentThreadReads = new Set<string>();
+
+export const newestReadable = (messages: readonly ChatMessage[]) =>
+  messages.findLast((message) => !message.id.startsWith(PENDING)) ?? null;
+
+export function useAutoRead({
+  conversationId,
+  cursor,
+  enabled,
+  messages,
+  threadRootId,
+}: {
+  readonly conversationId: ConversationId;
+  readonly cursor: ReadCursor | null;
+  readonly enabled: boolean;
+  readonly messages: readonly ChatMessage[];
+  readonly threadRootId: ExternalId | null;
+}) {
+  const value = useMessageActions();
+  const store = value?.store;
+  const held = useMessageUi(store, (ui) => ui.held === conversationId, false);
+  const attempted = useRef<string | null>(null);
+  const newest = newestReadable(messages);
+  const newestId = newest?.id ?? null;
+  const key = `${conversationId}:${threadRootId ?? ""}:${newestId ?? ""}`;
+  const unread =
+    newest !== null &&
+    attempted.current !== key &&
+    (threadRootId === null
+      ? !readsThrough(cursor, newest)
+      : !sentThreadReads.has(key));
+  const send = useEffectEvent((messageId: ExternalId) => {
+    attempted.current = key;
+    if (threadRootId !== null) {
+      sentThreadReads.add(key);
+    }
+    value?.actions.markRead({ conversationId, messageId, threadRootId });
+  });
+
+  useEffect(() => {
+    if (!enabled || held || !unread || newestId === null) {
+      return;
+    }
+    const timer = setTimeout(() => send(newestId), READ_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [enabled, held, unread, newestId]);
+
+  useEffect(
+    () => () => {
+      attempted.current = null;
+      if (store !== undefined && store.get().held === conversationId) {
+        store.set({ held: null });
+      }
+    },
+    [store, conversationId]
+  );
+}

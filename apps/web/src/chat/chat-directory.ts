@@ -111,3 +111,11 @@ export const conversationSpeaker = (
       }
     : null;
 };
+
+export const conversationWithId = (
+  conversations: ReadonlyMap<string, Conversation>,
+  id: Conversation["id"]
+) => [...conversations.values()].find((candidate) => candidate.id === id);
+
+export const isChannel = (conversation: Conversation | undefined) =>
+  conversation?.kind === "channel" || conversation?.kind === "private";

@@ -1,11 +1,14 @@
 import type { Conversation } from "@avazal/schema/chat";
 import type { ConversationId } from "@avazal/schema/chat-ids";
+import { PanelToaster } from "@avazal/ui/components/sonner";
 import { SidebarProvider } from "@avazal/ui/components/ui/sidebar-provider";
 import type { CSSProperties } from "react";
 import type { ChatData } from "@/chat/chat-data";
 import { membersById } from "@/chat/chat-directory";
 import type { ChatView } from "@/chat/chat-view";
 import { emojiSet } from "@/chat/emoji";
+import type { MessageActions } from "@/chat/message-mutations";
+import { EMPTY_MESSAGE_UI, type MessageUi } from "@/chat/message-ui-store";
 import { CONNECTABLE } from "@/chat/provider-display";
 import { useChatTabs } from "@/chat/use-chat-tabs";
 import { AppRail } from "@/components/chat/app-rail";
@@ -17,6 +20,8 @@ import { ChatMain } from "@/components/chat/chat-main";
 import { ChatSidebar } from "@/components/chat/chat-sidebar";
 import { ChatTabBar } from "@/components/chat/chat-tab-bar";
 import { ConnectCard } from "@/components/chat/connect-card";
+import { MessageActionsProvider } from "@/components/chat/message-actions-context";
+import { MessageDialogs } from "@/components/chat/message-dialogs";
 import type { SidebarUserInfo } from "@/components/mail/sidebar-user";
 import { AppPanel } from "@/components/shell/app-panel";
 
@@ -24,7 +29,9 @@ const RAIL_ONLY = { "--sidebar-width": "48px" } as CSSProperties;
 const WITH_SIDEBAR = { "--sidebar-width": "300px" } as CSSProperties;
 
 export interface ChatScreenProps {
+  readonly actions: MessageActions;
   readonly data: ChatData;
+  readonly messageUi?: MessageUi;
   readonly now: Date;
   readonly tabs: {
     readonly fallback: readonly ConversationId[];
@@ -58,12 +65,15 @@ const directoryOf = (
       data.activity.data?.members ?? []
     ),
     now,
+    ownAppId: connection?.workspace.ownAppId ?? null,
     workspaceId: withFiles ? (connection?.workspace.id ?? null) : null,
   };
 };
 
 export function ChatScreen({
+  actions,
   data,
+  messageUi = EMPTY_MESSAGE_UI,
   now,
   tabs,
   user,
@@ -84,42 +94,46 @@ export function ChatScreen({
   const connecting = connection === null && !data.connection.loading;
   return (
     <ChatDirectoryContext value={directoryOf(data, now, withFiles)}>
-      <SidebarProvider
-        className="h-svh min-h-0 bg-background text-xs"
-        style={connection === null ? RAIL_ONLY : WITH_SIDEBAR}
-      >
-        <ChatSidebar
-          connection={connection}
-          connections={data.workspaces}
-          rail={
-            <AppRail
-              now={now}
-              provider={connection?.workspace.provider ?? CONNECTABLE}
-              user={user}
-            />
-          }
-          rows={data.sidebar.data?.rows ?? null}
-          view={view}
-        />
-        <AppPanel
-          bar={
-            <ChatTabBar
-              conversations={byId}
-              onClose={openTabs.close}
-              tabs={openTabs.tabs}
-              view={view}
-            />
-          }
+      <MessageActionsProvider actions={actions} initial={messageUi}>
+        <SidebarProvider
+          className="h-svh min-h-0 bg-background text-xs"
+          style={connection === null ? RAIL_ONLY : WITH_SIDEBAR}
         >
-          {connecting ? (
-            <div className="flex min-h-0 flex-1 items-start justify-center overflow-y-auto p-6 pt-12">
-              <ConnectCard />
-            </div>
-          ) : (
-            <ChatMain conversation={conversation} data={data} view={view} />
-          )}
-        </AppPanel>
-      </SidebarProvider>
+          <ChatSidebar
+            connection={connection}
+            connections={data.workspaces}
+            rail={
+              <AppRail
+                now={now}
+                provider={connection?.workspace.provider ?? CONNECTABLE}
+                user={user}
+              />
+            }
+            rows={data.sidebar.data?.rows ?? null}
+            view={view}
+          />
+          <AppPanel
+            bar={
+              <ChatTabBar
+                conversations={byId}
+                onClose={openTabs.close}
+                tabs={openTabs.tabs}
+                view={view}
+              />
+            }
+            overlay={<PanelToaster />}
+          >
+            {connecting ? (
+              <div className="flex min-h-0 flex-1 items-start justify-center overflow-y-auto p-6 pt-12">
+                <ConnectCard />
+              </div>
+            ) : (
+              <ChatMain conversation={conversation} data={data} view={view} />
+            )}
+          </AppPanel>
+        </SidebarProvider>
+        <MessageDialogs />
+      </MessageActionsProvider>
     </ChatDirectoryContext>
   );
 }

@@ -303,6 +303,101 @@ export const SmallCheckIcon = glyph(
   11
 );
 
+export const SearchIcon = glyph(
+  <>
+    <circle cx="7" cy="7" r="4.5" strokeWidth="1.3" {...STROKE} />
+    <path d="m10.5 10.5 3 3" strokeWidth="1.3" {...STROKE} />
+  </>
+);
+
+export const CommentIcon = glyph(
+  <path
+    d="M3 3.5h10a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H8l-3 2.5v-2.5H3a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1z"
+    strokeWidth="1.3"
+    {...STROKE}
+  />,
+  16
+);
+
+export const ForwardIcon = glyph(
+  <path
+    d="M9.5 4 13 7.5 9.5 11M13 7.5H6.5a4 4 0 0 0-4 4V13"
+    strokeWidth="1.3"
+    {...STROKE}
+  />,
+  16
+);
+
+export const ReactIcon = glyph(
+  <>
+    <circle cx="8" cy="8" r="5.75" strokeWidth="1.3" {...STROKE} />
+    <path
+      d="M5.8 9.5a2.8 2.8 0 0 0 4.4 0M6 6.5h.01M10 6.5h.01"
+      strokeWidth="1.3"
+      {...STROKE}
+    />
+  </>,
+  16
+);
+
+export const MoreIcon = glyph(
+  <path d="M4 8h.01M8 8h.01M12 8h.01" strokeWidth="2" {...STROKE} />,
+  16
+);
+
+export const AddReactionIcon = glyph(
+  <>
+    <circle cx="7.5" cy="8.5" r="5" strokeWidth="1.3" {...STROKE} />
+    <path
+      d="M5.5 9.8a2.5 2.5 0 0 0 4 0M5.8 7.2h.01M9.2 7.2h.01M13 1.5v3M11.5 3h3"
+      strokeWidth="1.3"
+      {...STROKE}
+    />
+  </>
+);
+
+export const UnreadIcon = glyph(
+  <>
+    <circle cx="8" cy="8" r="5.75" strokeWidth="1.3" {...STROKE} />
+    <circle cx="8" cy="8" fill="currentColor" r="1.5" />
+  </>
+);
+
+export const LinkIcon = glyph(
+  <path
+    d="M7 9a2.5 2.5 0 0 0 3.5 0l2-2A2.5 2.5 0 0 0 9 3.5L8 4.5M9 7a2.5 2.5 0 0 0-3.5 0l-2 2A2.5 2.5 0 0 0 7 12.5l1-1"
+    strokeWidth="1.3"
+    {...STROKE}
+  />
+);
+
+export const CopyIcon = glyph(
+  <>
+    <rect
+      height="8"
+      rx="1.5"
+      strokeWidth="1.3"
+      width="8"
+      x="5.5"
+      y="5.5"
+      {...STROKE}
+    />
+    <path
+      d="M10.5 3.5V3A1.5 1.5 0 0 0 9 1.5H4A1.5 1.5 0 0 0 2.5 3v5A1.5 1.5 0 0 0 4 9.5h.5"
+      strokeWidth="1.3"
+      {...STROKE}
+    />
+  </>
+);
+
+export const OpenOutIcon = glyph(
+  <path
+    d="M9 3h4v4M13 3 7.5 8.5M11 9.5V12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h2.5"
+    strokeWidth="1.3"
+    {...STROKE}
+  />
+);
+
 export const LeaveIcon = glyph(
   <path
     d="M6 3H3.5A1 1 0 0 0 2.5 4v8a1 1 0 0 0 1 1H6M10 5l3 3-3 3M13 8H6"

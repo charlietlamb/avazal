@@ -8,6 +8,11 @@ import {
   type ChatFixtureState,
   chatFixtureData,
 } from "@/components/dev/chat-fixtures";
+import {
+  type ChatMessageScene,
+  PREVIEW_ACTIONS,
+  sceneUi,
+} from "@/components/dev/chat-message-scenes";
 import { ChatPreviewToolbar } from "@/components/dev/chat-preview-toolbar";
 import { EditingPreview } from "@/components/dev/editing-preview";
 import { DESIGN_USER } from "@/components/dev/preview-user";
@@ -20,10 +25,12 @@ const TABS = {
 
 export function ChatPreview({
   composer,
+  scene,
   state,
   view,
 }: {
   readonly composer: ComposerScene | null;
+  readonly scene: ChatMessageScene | null;
   readonly state: ChatFixtureState;
   readonly view: ChatView;
 }) {
@@ -37,7 +44,9 @@ export function ChatPreview({
   return (
     <ChatWriteContext value={preview.write}>
       <ChatScreen
+        actions={PREVIEW_ACTIONS}
         data={data}
+        messageUi={sceneUi(data, scene)}
         now={CHAT_FIXTURE_NOW}
         tabs={TABS}
         user={DESIGN_USER}

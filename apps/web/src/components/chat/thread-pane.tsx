@@ -9,6 +9,7 @@ import { ComposerSlot } from "@/components/chat/composer-slot";
 import { ConversationIcon } from "@/components/chat/conversation-icon";
 import { MessageItem } from "@/components/chat/message-item";
 import { OutboxMessage } from "@/components/chat/outbox-message";
+import { useAutoRead } from "@/components/chat/use-auto-read";
 import { CloseIcon } from "@/components/mail/nav-icons";
 
 function RepliesRule({ count }: { readonly count: number }) {
@@ -33,6 +34,13 @@ export function ThreadPane({
 }) {
   const { members } = useChatDirectory();
   const pending = usePendingMessages(conversation.id, thread.root.id);
+  useAutoRead({
+    conversationId: conversation.id,
+    cursor: null,
+    enabled: !loading && thread.replies.length > 0,
+    messages: thread.replies,
+    threadRootId: thread.root.id,
+  });
   return (
     <aside className="flex w-95 shrink-0 flex-col border-border border-l max-lg:hidden">
       <header className="flex h-8 shrink-0 items-center justify-between border-border border-b pr-4 pl-5">

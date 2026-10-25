@@ -42,6 +42,7 @@ function Block({ block }: { readonly block: AppBlock }) {
           {block.hidden > 0 ? (
             <BlockButton
               button={{
+                action: null,
                 label: `+${block.hidden} more`,
                 tone: "default",
                 url: null,

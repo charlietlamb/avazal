@@ -2,7 +2,14 @@ import type { RichText } from "@avazal/schema/chat-rich-text";
 
 export type ButtonTone = "primary" | "danger" | "default";
 
+interface AppButtonAction {
+  readonly actionId: string;
+  readonly blockId: string | null;
+  readonly value: string | null;
+}
+
 export interface AppButton {
+  readonly action: AppButtonAction | null;
   readonly label: string;
   readonly tone: ButtonTone;
   readonly url: string | null;

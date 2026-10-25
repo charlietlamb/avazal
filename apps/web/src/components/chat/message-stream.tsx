@@ -50,22 +50,30 @@ const channelName = (conversation: Conversation) =>
     ? conversation.name
     : null;
 
+const NEAR_BOTTOM_PX = 48;
 const NO_PENDING: PendingEntries = new Map();
 
 export function MessageStream({
   conversation,
   intro,
   items,
+  onBottomChange,
   pending = NO_PENDING,
 }: {
   readonly conversation: Conversation;
   readonly intro: ReactNode;
   readonly items: readonly StreamItem[];
+  readonly onBottomChange?: (atBottom: boolean) => void;
   readonly pending?: PendingEntries;
 }) {
   const channel = channelName(conversation);
   return (
-    <div className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto [scrollbar-gutter:stable]">
+    <div
+      className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto [scrollbar-gutter:stable]"
+      onScroll={(event) =>
+        onBottomChange?.(event.currentTarget.scrollTop > -NEAR_BOTTOM_PX)
+      }
+    >
       <div className="flex flex-col pb-1">
         {intro}
         {items.map((item) => (

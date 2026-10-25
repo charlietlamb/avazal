@@ -1,5 +1,6 @@
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import type { ChatView } from "@/chat/chat-view";
+import { useMessageMutations } from "@/chat/message-mutations";
 import { useChatData } from "@/chat/use-chat-data";
 import { useChatEvents } from "@/chat/use-chat-events";
 import { ChatScreen } from "@/components/chat/chat-screen";
@@ -18,9 +19,15 @@ export function ChatPage({
   const now = useMailEvents();
   const user = useSessionUser();
   const data = useChatData(view, workspace);
-  useChatEvents(data.connection.data?.workspace.id ?? null);
+  const workspaceId = data.connection.data?.workspace.id ?? null;
+  useChatEvents(workspaceId);
+  const actions = useMessageMutations(
+    workspaceId,
+    data.connection.data?.account.memberId ?? null
+  );
   return (
     <ChatScreen
+      actions={actions}
       data={data}
       now={now}
       tabs={{ fallback: NO_TABS, storageKey: "avazal:chat-tabs" }}

@@ -15,11 +15,14 @@ describe("slackBlocks", () => {
         },
         {
           type: "actions",
+          block_id: "refund",
           elements: [
             {
               type: "button",
               text: { type: "plain_text", text: "Approve" },
               style: "primary",
+              action_id: "approve_refund",
+              value: "rf_42",
             },
             {
               type: "button",
@@ -53,8 +56,18 @@ describe("slackBlocks", () => {
       {
         kind: "actions",
         buttons: [
-          { label: "Approve", tone: "primary", url: null },
           {
+            action: {
+              actionId: "approve_refund",
+              blockId: "refund",
+              value: "rf_42",
+            },
+            label: "Approve",
+            tone: "primary",
+            url: null,
+          },
+          {
+            action: null,
             label: "View diff",
             tone: "default",
             url: "https://example.com/diff",
