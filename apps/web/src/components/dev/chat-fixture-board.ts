@@ -21,6 +21,7 @@ import type {
   BoardMessage,
   ChatBoard,
 } from "@avazal/testing/chat-board-builders";
+import { FIXTURE_TABS } from "@/components/dev/chat-surface-tabs";
 
 const FIXTURE_WORKSPACE_ID = ChatWorkspaceId.make("chws_board");
 
@@ -81,6 +82,7 @@ export const fixtureConversation = (
   id: conversationIdOf(entry.fields.externalId),
   workspaceId: FIXTURE_WORKSPACE_ID,
   ...entry.fields,
+  tabs: FIXTURE_TABS[entry.fields.externalId] ?? entry.fields.tabs,
   latestMessageAt: entry.messages.at(-1)?.sentAt ?? null,
 });
 

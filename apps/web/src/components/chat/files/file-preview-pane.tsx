@@ -1,0 +1,136 @@
+import { formatSize } from "@avazal/schema/attachment";
+import type { FileEntry } from "@avazal/schema/chat-surfaces";
+import { Button } from "@avazal/ui/components/button";
+import type { ReactNode } from "react";
+import { chatClock, chatDay } from "@/chat/chat-time";
+import { fileTitle, isImageFile, isPdfFile } from "@/chat/file-kinds";
+import { setSurfacesUi } from "@/chat/surfaces-ui";
+import { useChatDirectory } from "@/components/chat/chat-context";
+import { ChatLink } from "@/components/chat/chat-link";
+import type { FileLabels } from "@/components/chat/files/use-file-labels";
+import { FileImage, useFileHref } from "@/components/chat/surfaces/file-image";
+import { FileTile } from "@/components/chat/surfaces/file-tile";
+import { LINE_BUTTON } from "@/components/chat/surfaces/provider-link";
+
+function Fact({
+  label,
+  value,
+}: {
+  readonly label: string;
+  readonly value: string | null;
+}) {
+  return (
+    <div className="flex">
+      <dt className="w-24 shrink-0 text-ink-faint text-xs leading-4.5">
+        {label}
+      </dt>
+      <dd className="min-w-0 truncate text-ink-body text-xs leading-4.5">
+        {value ?? "—"}
+      </dd>
+    </div>
+  );
+}
+
+function Preview({ entry }: { readonly entry: FileEntry }) {
+  const href = useFileHref()(entry.file, "full");
+  const tile = (
+    <FileTile className="size-12 rounded-lg text-2xs" file={entry.file} />
+  );
+  if (isImageFile(entry.file)) {
+    return <FileImage file={entry.file} fit="contain" variant="full" />;
+  }
+  if (isPdfFile(entry.file) && href !== null) {
+    return (
+      <object
+        aria-label={fileTitle(entry.file)}
+        className="flex size-full items-center justify-center"
+        data={href}
+        type="application/pdf"
+      >
+        {tile}
+      </object>
+    );
+  }
+  return tile;
+}
+
+export function FilePreviewPane({
+  entry,
+  labels,
+}: {
+  readonly entry: FileEntry;
+  readonly labels: FileLabels;
+}) {
+  const { now } = useChatDirectory();
+  const href = useFileHref()(entry.file, "full");
+  const actions: ReactNode[] = [
+    href === null ? null : (
+      <a
+        className={LINE_BUTTON}
+        download={entry.file.name}
+        href={href}
+        key="download"
+      >
+        Download
+      </a>
+    ),
+    labels.conversation === undefined ? null : (
+      <Button
+        key="message"
+        nativeButton={false}
+        render={
+          <ChatLink
+            to={{
+              kind: "conversation",
+              conversationId: labels.conversation.id,
+              threadId: null,
+            }}
+          />
+        }
+        size="mail-sm"
+        variant="line"
+      >
+        Go to message
+      </Button>
+    ),
+  ];
+  return (
+    <aside className="flex w-95 shrink-0 flex-col border-border border-l">
+      <div className="flex h-12 shrink-0 items-center justify-between gap-3 pr-4 pl-5">
+        <h2 className="truncate font-medium text-ink text-xs">
+          {fileTitle(entry.file)}
+        </h2>
+        <button
+          aria-label="Close preview"
+          className="flex size-5 shrink-0 items-center justify-center rounded-tile text-ink-faint text-sm outline-none hover:bg-alpha-4 focus-visible:ring-2 focus-visible:ring-ring/30"
+          onClick={() => setSurfacesUi({ selectedFile: null })}
+          type="button"
+        >
+          ×
+        </button>
+      </div>
+      <div className="px-5">
+        <div className="flex h-75 w-full items-center justify-center overflow-hidden rounded-lg bg-raised ring-1 ring-border ring-inset">
+          <Preview entry={entry} />
+        </div>
+      </div>
+      <div className="flex flex-col gap-3.5 px-5 py-4">
+        <div className="flex gap-2">{actions}</div>
+        <dl className="flex flex-col gap-1.5">
+          <Fact label="Shared by" value={labels.sharer} />
+          <Fact label="Shared in" value={labels.place} />
+          <Fact
+            label="Added"
+            value={`${chatDay(entry.sharedAt, now)} at ${chatClock(entry.sharedAt)}`}
+          />
+          <Fact
+            label="Size"
+            value={
+              entry.file.size === null ? null : formatSize(entry.file.size)
+            }
+          />
+        </dl>
+      </div>
+    </aside>
+  );
+}

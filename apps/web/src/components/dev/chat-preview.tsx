@@ -17,8 +17,10 @@ import {
   sceneUi,
 } from "@/components/dev/chat-message-scenes";
 import { ChatPreviewToolbar } from "@/components/dev/chat-preview-toolbar";
+import type { SurfaceScene } from "@/components/dev/chat-surface-scenes";
 import { EditingPreview } from "@/components/dev/editing-preview";
 import { DESIGN_USER } from "@/components/dev/preview-user";
+import { SurfacesPreview } from "@/components/dev/surfaces-preview";
 import { useComposerPreview } from "@/components/dev/use-composer-preview";
 
 const TABS = {
@@ -31,12 +33,14 @@ export function ChatPreview({
   panes,
   scene,
   state,
+  surface = null,
   view,
 }: {
   readonly composer: ComposerScene | null;
   readonly panes: ChatPanes;
   readonly scene: ChatMessageScene | null;
   readonly state: ChatFixtureState;
+  readonly surface?: SurfaceScene | null;
   readonly view: ChatView;
 }) {
   const preview = useComposerPreview(
@@ -47,32 +51,34 @@ export function ChatPreview({
   );
   const data = preview.data;
   return (
-    <DirectoryBackendContext value={FIXTURE_DIRECTORY_BACKEND}>
-      <ChatWriteContext value={preview.write}>
-        <ChatScreen
-          actions={PREVIEW_ACTIONS}
-          data={data}
-          messageUi={sceneUi(data, scene)}
-          now={CHAT_FIXTURE_NOW}
-          panes={panes}
-          tabs={TABS}
-          user={DESIGN_USER}
-          view={view}
-          withFiles={false}
-        />
-        {composer === "editing" ? <EditingPreview data={data} /> : null}
-        {state === "design" && composer === null ? null : (
-          <ChatPreviewToolbar
-            composer={composer}
-            state={state}
-            threadRoot={
-              data.messages.data?.messages.find(
-                (message) => (message.thread?.replyCount ?? 0) > 0
-              )?.id ?? null
-            }
+    <SurfacesPreview scene={surface}>
+      <DirectoryBackendContext value={FIXTURE_DIRECTORY_BACKEND}>
+        <ChatWriteContext value={preview.write}>
+          <ChatScreen
+            actions={PREVIEW_ACTIONS}
+            data={data}
+            messageUi={sceneUi(data, scene)}
+            now={CHAT_FIXTURE_NOW}
+            panes={panes}
+            tabs={TABS}
+            user={DESIGN_USER}
+            view={view}
+            withFiles={false}
           />
-        )}
-      </ChatWriteContext>
-    </DirectoryBackendContext>
+          {composer === "editing" ? <EditingPreview data={data} /> : null}
+          {state === "design" && composer === null ? null : (
+            <ChatPreviewToolbar
+              composer={composer}
+              state={state}
+              threadRoot={
+                data.messages.data?.messages.find(
+                  (message) => (message.thread?.replyCount ?? 0) > 0
+                )?.id ?? null
+              }
+            />
+          )}
+        </ChatWriteContext>
+      </DirectoryBackendContext>
+    </SurfacesPreview>
   );
 }

@@ -31,6 +31,7 @@ export function FileCard({ file }: { readonly file: ChatFile }) {
         <a
           aria-label={`Download ${file.name}`}
           className="flex size-6 shrink-0 items-center justify-center rounded-sm text-icon hover:bg-alpha-4"
+          download={file.name}
           href={href}
           rel="noreferrer"
           target="_blank"

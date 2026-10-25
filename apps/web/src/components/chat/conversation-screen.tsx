@@ -3,8 +3,10 @@ import type { ThreadPage } from "@avazal/schema/chat-api";
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
+import { useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { conversationTitle } from "@/chat/chat-directory";
+import { conversationPanel } from "@/chat/chat-view";
 import { usePendingMessages } from "@/chat/composer/use-pending-messages";
 import { streamItems } from "@/chat/stream-items";
 import { useChatDirectory } from "@/components/chat/chat-context";
@@ -14,6 +16,8 @@ import { ConversationIntro } from "@/components/chat/conversation-intro";
 import { useMessageActions } from "@/components/chat/message-actions-context";
 import { isOwnMessage } from "@/components/chat/message-menu";
 import { MessageStream } from "@/components/chat/message-stream";
+import { ConversationPanelView } from "@/components/chat/tabs/conversation-panel-view";
+import { ConversationTabsBar } from "@/components/chat/tabs/conversation-tabs-bar";
 import { ThreadPane } from "@/components/chat/thread-pane";
 import { useAutoRead } from "@/components/chat/use-auto-read";
 import { useChatKeymap } from "@/components/chat/use-chat-keymap";
@@ -62,10 +66,11 @@ export function ConversationScreen({
   const authors = authorsOf(content.messages);
   const pending = usePendingMessages(conversation.id, null);
   const [atBottom, setAtBottom] = useState(true);
+  const panel = conversationPanel(useSearch({ strict: false }));
   useAutoRead({
     conversationId: conversation.id,
     cursor: content.readCursor,
-    enabled: atBottom && !content.loading,
+    enabled: atBottom && !content.loading && panel.kind === "messages",
     messages: content.messages,
     threadRootId: null,
   });
@@ -91,33 +96,40 @@ export function ConversationScreen({
           memberCount={content.memberCount}
           memberIds={authors}
         />
-        <SkeletonScope loading={content.loading}>
-          <MessageStream
-            conversation={conversation}
-            intro={
-              content.hasOlder || content.loading ? null : (
-                <ConversationIntro
-                  conversation={conversation}
-                  memberIds={authors}
-                />
-              )
-            }
-            items={streamItems(
-              [...content.messages, ...pending.messages],
-              content.readCursor,
-              me,
-              now
-            )}
-            onBottomChange={setAtBottom}
-            pending={pending.entries}
-          />
-        </SkeletonScope>
-        <ComposerSlot
-          className="px-6 pt-2 pb-5"
-          conversation={conversation}
-          onEditLast={editLast}
-          placeholder={placeholderFor(conversation, title)}
-        />
+        <ConversationTabsBar conversation={conversation} panel={panel} />
+        {panel.kind === "messages" ? (
+          <>
+            <SkeletonScope loading={content.loading}>
+              <MessageStream
+                conversation={conversation}
+                intro={
+                  content.hasOlder || content.loading ? null : (
+                    <ConversationIntro
+                      conversation={conversation}
+                      memberIds={authors}
+                    />
+                  )
+                }
+                items={streamItems(
+                  [...content.messages, ...pending.messages],
+                  content.readCursor,
+                  me,
+                  now
+                )}
+                onBottomChange={setAtBottom}
+                pending={pending.entries}
+              />
+            </SkeletonScope>
+            <ComposerSlot
+              className="px-6 pt-2 pb-5"
+              conversation={conversation}
+              onEditLast={editLast}
+              placeholder={placeholderFor(conversation, title)}
+            />
+          </>
+        ) : (
+          <ConversationPanelView conversation={conversation} panel={panel} />
+        )}
       </section>
       {thread === null ? null : (
         <ThreadPane

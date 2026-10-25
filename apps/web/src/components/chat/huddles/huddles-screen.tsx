@@ -1,3 +1,109 @@
+import type { HuddlesPage } from "@avazal/schema/chat-surfaces";
+import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
+import { useQuery } from "@tanstack/react-query";
+import type { ReactNode } from "react";
+import { rejectionReason } from "@/chat/surface-errors";
+import { useSurfacesBackend } from "@/chat/surfaces-backend";
+import { huddlesQuery } from "@/chat/surfaces-queries";
+import { useChatDirectory } from "@/components/chat/chat-context";
+import { HeaderBar, HeaderNote } from "@/components/chat/header-bar";
+import { LiveHuddleCard } from "@/components/chat/huddles/live-huddle-card";
+import { RecentHuddleRow } from "@/components/chat/huddles/recent-huddle-row";
+import { SurfaceNote } from "@/components/chat/surfaces/surface-note";
+import { SurfaceOff } from "@/components/chat/surfaces/surface-off";
+import { WithMembers } from "@/components/chat/surfaces/with-members";
+
+const EMPTY: HuddlesPage = { live: [], recent: [], members: [] };
+
+function Group({
+  children,
+  title,
+}: {
+  readonly children: ReactNode;
+  readonly title: string;
+}) {
+  return (
+    <div className="flex flex-col">
+      <h3 className="flex h-7.5 shrink-0 items-center px-4.5 font-medium text-ink-subtle text-xs">
+        {title}
+      </h3>
+      {children}
+    </div>
+  );
+}
+
+function HuddleList({ page }: { readonly page: HuddlesPage }) {
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-1.5 py-2 [scrollbar-gutter:stable]">
+      {page.live.length === 0 ? null : (
+        <Group title="Live now">
+          <div className="flex flex-col gap-2">
+            {page.live.map((entry) => (
+              <LiveHuddleCard entry={entry} key={entry.messageId} />
+            ))}
+          </div>
+        </Group>
+      )}
+      <Group title="Recent">
+        {page.recent.length === 0 ? (
+          <p className="px-4.5 text-ink-faint text-xs">
+            Huddles from your channels and DMs will show up here.
+          </p>
+        ) : (
+          page.recent.map((entry) => (
+            <RecentHuddleRow entry={entry} key={entry.messageId} />
+          ))
+        )}
+      </Group>
+      <div className="px-3">
+        <SurfaceNote>
+          Huddle notes open read-only. Starting a huddle happens in the desktop
+          app.
+        </SurfaceNote>
+      </div>
+    </div>
+  );
+}
+
+function HuddlesBody() {
+  const backend = useSurfacesBackend();
+  const { capabilities, workspaceId } = useChatDirectory();
+  const enabled = capabilities?.huddles === true;
+  const huddles = useQuery({
+    ...huddlesQuery(backend, workspaceId),
+    enabled,
+  });
+  if (!enabled || huddles.isError) {
+    return (
+      <SurfaceOff
+        link={null}
+        reason={
+          rejectionReason(huddles.error) ??
+          "This workspace doesn't share huddles with Avazal."
+        }
+        title="Huddles aren't available here"
+      />
+    );
+  }
+  return (
+    <WithMembers members={huddles.data?.members ?? []}>
+      <SkeletonScope loading={huddles.data === undefined}>
+        <HuddleList page={huddles.data ?? EMPTY} />
+      </SkeletonScope>
+    </WithMembers>
+  );
+}
+
 export function HuddlesScreen() {
-  return <div className="flex-1" />;
+  return (
+    <section className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <HeaderBar>
+        <span className="shrink-0 font-medium text-ink text-xs">Huddles</span>
+        <HeaderNote>
+          Live and recent huddles in your channels and DMs
+        </HeaderNote>
+      </HeaderBar>
+      <HuddlesBody />
+    </section>
+  );
 }

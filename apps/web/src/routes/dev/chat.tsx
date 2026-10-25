@@ -19,11 +19,16 @@ import {
   isChatMessageScene,
 } from "@/components/dev/chat-message-scenes";
 import { ChatPreview } from "@/components/dev/chat-preview";
+import {
+  isSurfaceScene,
+  type SurfaceScene,
+} from "@/components/dev/chat-surface-scenes";
 
 interface DevChatSearch extends ChatSearch {
   readonly composer?: ComposerScene;
   readonly scene?: ChatMessageScene;
   readonly state: ChatFixtureState;
+  readonly surface?: SurfaceScene;
 }
 
 const isState = (value: unknown): value is ChatFixtureState =>
@@ -35,12 +40,14 @@ export const Route = createFileRoute("/dev/chat")({
       readonly composer?: unknown;
       readonly scene?: unknown;
       readonly state?: unknown;
+      readonly surface?: unknown;
     }
   ): DevChatSearch => ({
     ...validateChatSearch(search),
     ...(isChatMessageScene(search.scene) ? { scene: search.scene } : {}),
     ...(isComposerScene(search.composer) ? { composer: search.composer } : {}),
     state: isState(search.state) ? search.state : "design",
+    ...(isSurfaceScene(search.surface) ? { surface: search.surface } : {}),
   }),
   component: DevChatRoute,
 });
@@ -50,10 +57,11 @@ function DevChatRoute() {
   return (
     <ChatPreview
       composer={search.composer ?? null}
-      key={`${search.scene ?? ""}:${search.composer ?? ""}`}
+      key={`${search.scene ?? ""}:${search.composer ?? ""}:${search.surface ?? ""}`}
       panes={panesOf(search)}
       scene={search.scene ?? null}
       state={search.state}
+      surface={search.surface ?? null}
       view={chatView(search)}
     />
   );
