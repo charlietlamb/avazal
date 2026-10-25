@@ -48,7 +48,7 @@ it.live(Live)("chat seed", (it) => {
           U0ANA: [0, 0],
           U0CHARLIE: [0, 0],
         });
-        expect(page.rows[0]?.conversation.name).toBe("customers");
+        expect(page.rows[0]?.conversation.name).toBe("design");
         expect(page.workspace.name).toBe("Autumn");
         expect(page.workspace.capabilities.linkOut).toBeNull();
         expect(page.members.map((member) => member.name).sort()).toEqual([
@@ -87,6 +87,7 @@ it.live(Live)("chat seed", (it) => {
           "Call notes attached",
           "Northwind signed page is live",
           " new inbox layout — thoughts?",
+          "",
         ]);
         const [, notes, signed, layout] = page.messages;
         expect(notes?.files.map((file) => file.title)).toEqual([
