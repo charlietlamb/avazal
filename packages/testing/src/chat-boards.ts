@@ -50,11 +50,24 @@ const TEAM = [
   MEMBERS.tom,
 ].map(id);
 
+const LOGOS = {
+  autumn: "/dev/logos/autumn.svg",
+  github: "/dev/logos/github-app.svg",
+  sazabi: "/dev/logos/sazabi.png",
+} as const;
+
 const AUTUMN_BILLING = app("A0AUTUMNBILL", "Autumn Billing", {
+  iconUrl: LOGOS.autumn,
   memberId: id("U0AUTUMNBILL"),
 });
-const GITHUB = app("A0GITHUB", "GitHub", { memberId: id("U0GITHUB") });
-const SAZABI = app("A0SAZABI", "Sazabi", { iconEmoji: ":rotating_light:" });
+const GITHUB = app("A0GITHUB", "GitHub", {
+  iconUrl: LOGOS.github,
+  memberId: id("U0GITHUB"),
+});
+const SAZABI = app("A0SAZABI", "Sazabi", {
+  iconEmoji: ":rotating_light:",
+  iconUrl: LOGOS.sazabi,
+});
 
 const callNotes: ChatFile = {
   id: id("F0CALLNOTES"),
@@ -469,8 +482,11 @@ export const chatBoard = (now: Date): ChatBoard => {
         email: "ana@northwind.vc",
         timeZone: "Europe/Madrid",
       }),
-      appMember("U0AUTUMNBILL", "Autumn Billing"),
-      appMember("U0GITHUB", "GitHub"),
+      {
+        ...appMember("U0AUTUMNBILL", "Autumn Billing"),
+        avatarUrl: LOGOS.autumn,
+      },
+      { ...appMember("U0GITHUB", "GitHub"), avatarUrl: LOGOS.github },
       { ...appMember("USLACKBOT", "Slackbot"), kind: "system" },
     ],
     emoji: [
