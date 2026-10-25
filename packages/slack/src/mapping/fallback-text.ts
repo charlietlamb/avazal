@@ -30,6 +30,8 @@ const inlineText = (inline: Inline): string => {
       return `:${inline.name}:`;
     case "Date":
       return escapeMrkdwn(inline.fallback);
+    case "Color":
+      return escapeMrkdwn(inline.value);
     default:
       return inline satisfies never;
   }

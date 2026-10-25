@@ -30,6 +30,7 @@ const merge = extendTailwindMerge({
         "lead",
         "subject",
         "heading",
+        "jumbo",
         "monogram",
         "display-sm",
         "display",

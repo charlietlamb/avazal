@@ -55,6 +55,10 @@ export const RichTextDate = Schema.TaggedStruct("Date", {
   fallback: Schema.String,
 });
 
+export const RichTextColor = Schema.TaggedStruct("Color", {
+  value: Schema.String,
+});
+
 export const Inline = Schema.Union(
   RichTextText,
   RichTextLink,
@@ -63,7 +67,8 @@ export const Inline = Schema.Union(
   GroupMention,
   Broadcast,
   RichTextEmoji,
-  RichTextDate
+  RichTextDate,
+  RichTextColor
 );
 export type Inline = typeof Inline.Type;
 
@@ -114,6 +119,8 @@ const inlineText = (inline: Inline): string => {
       return `:${inline.name}:`;
     case "Date":
       return inline.fallback;
+    case "Color":
+      return inline.value;
     case "Broadcast":
       return `@${inline.range}`;
     default:

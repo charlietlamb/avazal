@@ -51,6 +51,8 @@ const toInline = (inline: Inline): SlackRichTextInline => {
         format: inline.format,
         fallback: inline.fallback,
       };
+    case "Color":
+      return { type: "color", value: inline.value };
     default:
       return inline satisfies never;
   }

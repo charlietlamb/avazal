@@ -9,11 +9,13 @@ import { useChatDirectory } from "@/components/chat/chat-context";
 import { LinkOutLabel } from "@/components/chat/link-out-label";
 
 export function MessageHeader({
+  edited = false,
   linksOut,
   message,
   speaker,
   withDay,
 }: {
+  readonly edited?: boolean;
   readonly linksOut: boolean;
   readonly withDay: boolean;
   readonly message: ChatMessage;
@@ -47,6 +49,9 @@ export function MessageHeader({
       >
         {withDay ? stampTime(message.sentAt, now) : chatClock(message.sentAt)}
       </time>
+      {edited ? (
+        <span className="shrink-0 text-ink-subtle text-xs">(edited)</span>
+      ) : null}
       {linksOut && capabilities?.linkOut ? (
         <span className="flex min-w-0 items-center gap-1 truncate text-ink-subtle text-xs">
           <span>·</span>

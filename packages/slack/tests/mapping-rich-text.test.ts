@@ -55,7 +55,7 @@ describe("fromRichTextBlocks", () => {
     );
   });
 
-  test("mentions, skin tones, dates, nested lists; color and team elements drop", () => {
+  test("mentions, skin tones, dates, nested lists; team elements drop and color becomes a swatch", () => {
     expect(fromRichTextBlocks(human.root.blocks)).toEqual(
       Option.some({
         blocks: [
@@ -82,6 +82,7 @@ describe("fromRichTextBlocks", () => {
                 format: "{date_short}",
                 fallback: "Oct 24",
               },
+              { _tag: "Color", value: "#2EB67D" },
             ],
           },
           {

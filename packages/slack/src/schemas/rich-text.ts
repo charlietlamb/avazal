@@ -46,7 +46,8 @@ export const SlackRichTextInline = Schema.Union(
     timestamp: Schema.Number,
     format: Schema.String,
     fallback: Schema.optional(Schema.String),
-  })
+  }),
+  Schema.Struct({ type: Schema.Literal("color"), value: Schema.String })
 );
 export type SlackRichTextInline = typeof SlackRichTextInline.Type;
 

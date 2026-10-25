@@ -33,6 +33,8 @@ const inlineNode = (
     }
     case "Date":
       return doc.createTextNode(inline.fallback);
+    case "Color":
+      return doc.createTextNode(inline.value);
     default:
       return tokenElement(doc, inline, labels);
   }

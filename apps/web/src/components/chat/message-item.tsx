@@ -6,6 +6,7 @@ import { firstActions } from "@/chat/app-content/app-content";
 import { appBlocksOf } from "@/chat/app-content/decoders";
 import { conversationWithId, speakerOf } from "@/chat/chat-directory";
 import { useChatDisplay } from "@/chat/chat-display";
+import { chatClock } from "@/chat/chat-time";
 import {
   isTarget,
   type MessagePlace,
@@ -23,7 +24,11 @@ import {
   useMessageActions,
   useMessageBar,
 } from "@/components/chat/message-actions-context";
-import { hasAppBlocks, MessageBody } from "@/components/chat/message-body";
+import {
+  editedInHeader,
+  hasAppBlocks,
+  MessageBody,
+} from "@/components/chat/message-body";
 import { MessageHeader } from "@/components/chat/message-header";
 import { MessageHoverBar } from "@/components/chat/message-hover-bar";
 import { ThreadSummary } from "@/components/chat/thread-summary";
@@ -38,8 +43,12 @@ const INSET = {
 
 const COMPACT_STREAM = "px-6 py-0.5";
 
-export const messageInsetClass = (inset: MessageInset, compact: boolean) =>
-  compact && inset === "stream" ? COMPACT_STREAM : INSET[inset];
+export const messageInsetClass = (
+  inset: MessageInset,
+  compact: boolean,
+  grouped = false
+) =>
+  (compact || grouped) && inset === "stream" ? COMPACT_STREAM : INSET[inset];
 
 export type MessageInset = keyof typeof INSET;
 
@@ -78,23 +87,27 @@ const hasExtras = (message: ChatMessage) =>
   (message.thread?.replyCount ?? 0) > 0;
 
 export const MessageItem = memo(function MessageItem({
+  grouped = false,
   inset = "stream",
   message,
   quiet = false,
   showThread = true,
 }: {
+  readonly grouped?: boolean;
   readonly inset?: MessageInset;
   readonly message: ChatMessage;
   readonly quiet?: boolean;
   readonly showThread?: boolean;
 }) {
   const compact = useChatDisplay().density === "compact";
+  const followUp = grouped && inset === "stream";
   if (message.deletedAt !== null) {
     return <DeletedMessage inset={inset} message={message} />;
   }
   const place = PLACE[inset];
   const content = (
     <MessageContent
+      grouped={followUp}
       inset={inset}
       message={message}
       quiet={quiet}
@@ -103,13 +116,17 @@ export const MessageItem = memo(function MessageItem({
   );
   return place === null ? (
     <article
-      className={articleClass(inset, message, compact)}
+      className={articleClass(inset, message, compact, followUp)}
       data-message={message.id}
     >
       {content}
     </article>
   ) : (
-    <ActionableMessage inset={inset} target={{ message, place }}>
+    <ActionableMessage
+      grouped={followUp}
+      inset={inset}
+      target={{ message, place }}
+    >
       {content}
     </ActionableMessage>
   );
@@ -118,20 +135,23 @@ export const MessageItem = memo(function MessageItem({
 const articleClass = (
   inset: MessageInset,
   message: ChatMessage,
-  compact: boolean
+  compact: boolean,
+  grouped: boolean
 ) =>
   cn(
-    "relative flex gap-2.5",
-    messageInsetClass(inset, compact),
-    hasAppBlocks(message) && inset === "stream" && "py-2"
+    "group/message relative flex gap-2.5",
+    messageInsetClass(inset, compact, grouped),
+    hasAppBlocks(message) && inset === "stream" && !grouped && "py-2"
   );
 
 function ActionableMessage({
   children,
+  grouped,
   inset,
   target,
 }: {
   readonly children: ReactNode;
+  readonly grouped: boolean;
   readonly inset: MessageInset;
   readonly target: MessageTarget;
 }) {
@@ -171,7 +191,7 @@ function ActionableMessage({
     <CurrentMessage value={target}>
       <article
         className={cn(
-          articleClass(inset, target.message, compact),
+          articleClass(inset, target.message, compact, grouped),
           (bar !== "hidden" || editing || threadOpen) && "bg-alpha-4"
         )}
         data-message={target.message.id}
@@ -184,12 +204,27 @@ function ActionableMessage({
   );
 }
 
+function GutterTime({ message }: { readonly message: ChatMessage }) {
+  return (
+    <span className="flex w-5 shrink-0 justify-end">
+      <time
+        className="invisible w-max text-3xs text-ink-subtle leading-5 group-focus-within/message:visible group-hover/message:visible"
+        dateTime={message.sentAt.toISOString()}
+      >
+        {chatClock(message.sentAt)}
+      </time>
+    </span>
+  );
+}
+
 function MessageContent({
+  grouped,
   inset,
   message,
   quiet,
   showThread,
 }: {
+  readonly grouped: boolean;
   readonly inset: MessageInset;
   readonly message: ChatMessage;
   readonly quiet: boolean;
@@ -208,23 +243,30 @@ function MessageContent({
   const stopEditing = () => value?.store.set({ editing: null });
   return (
     <>
-      <ChatAvatar speaker={speaker} />
+      {grouped ? (
+        <GutterTime message={message} />
+      ) : (
+        <ChatAvatar speaker={speaker} />
+      )}
       <div
         className={cn(
           "flex min-w-0 flex-1 flex-col",
           hasExtras(message) || editing ? "gap-1" : "gap-0.5"
         )}
       >
-        <MessageHeader
-          linksOut={
-            blocks &&
-            !isOwnApp(message, ownAppId) &&
-            firstActions(appBlocksOf(message)) !== null
-          }
-          message={message}
-          speaker={speaker}
-          withDay={inset === "card" || inset === "cardRoot"}
-        />
+        {grouped ? null : (
+          <MessageHeader
+            edited={editedInHeader(message)}
+            linksOut={
+              blocks &&
+              !isOwnApp(message, ownAppId) &&
+              firstActions(appBlocksOf(message)) !== null
+            }
+            message={message}
+            speaker={speaker}
+            withDay={inset === "card" || inset === "cardRoot"}
+          />
+        )}
         {message.thread?.broadcast ? <BroadcastLine message={message} /> : null}
         {editing && value !== null && conversation !== undefined ? (
           <EditingComposer

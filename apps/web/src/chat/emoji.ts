@@ -99,6 +99,18 @@ export const emojiGlyph = (
   return { text: STANDARD[name] ?? `:${name}:`, url: null };
 };
 
+const SKIN_TONE_BASE = 0x1_f3_fb;
+const FIRST_TONE = 2;
+const VARIATION = /\ufe0f/g;
+
+export const withSkinTone = (glyph: EmojiGlyph, tone: number | undefined) =>
+  tone === undefined || glyph.text === null || glyph.text.startsWith(":")
+    ? glyph
+    : {
+        ...glyph,
+        text: `${glyph.text.replace(VARIATION, "")}${String.fromCodePoint(SKIN_TONE_BASE + tone - FIRST_TONE)}`,
+      };
+
 const SHORTCODE = /:([a-z0-9_+-]+):/g;
 
 export const shortcodeText = (text: string) =>
