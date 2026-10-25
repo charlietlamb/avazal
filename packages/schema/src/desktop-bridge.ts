@@ -1,0 +1,35 @@
+import type { DesktopEvent, DesktopInvoke } from "./desktop";
+
+export const DESKTOP_SCHEME = "com.avazal.desktop";
+
+export const DESKTOP_ORIGIN = "app://avazal";
+
+export const DESKTOP_BRIDGE = "avazalDesktop";
+
+export const DESKTOP_SIGN_IN_PATH = "/desktop/sign-in";
+
+export const DESKTOP_RETURN_PATH = "/desktop/return";
+
+export const DESKTOP_CALLBACK_PATH = "/auth/callback";
+
+export const DESKTOP_OPEN_PATH = "/open";
+
+export const LINK_TICKET_PATH = "/api/auth/desktop/link-ticket";
+
+export const LINK_START_PATH = "/api/auth/desktop/link";
+
+export const desktopOpenUrl = (path: string) =>
+  `${DESKTOP_SCHEME}:/${DESKTOP_OPEN_PATH}?path=${encodeURIComponent(path)}`;
+
+export const desktopChannel = (name: string) => `avazal:${name}`;
+
+export interface DesktopBridge {
+  readonly invoke: <K extends keyof DesktopInvoke>(
+    channel: K,
+    input: DesktopInvoke[K]
+  ) => Promise<void>;
+  readonly on: <K extends keyof DesktopEvent>(
+    channel: K,
+    listener: (payload: DesktopEvent[K]) => void
+  ) => () => void;
+}

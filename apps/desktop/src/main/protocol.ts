@@ -1,0 +1,184 @@
+import { readFile, stat } from "node:fs/promises";
+import { extname, join, relative, resolve } from "node:path";
+import { DESKTOP_SCHEME } from "@avazal/schema/desktop-bridge";
+import { ServerUnreachable } from "@avazal/schema/errors";
+import { Schema } from "effect";
+import { net, protocol } from "electron";
+import type { CookieJar } from "./cookie-jar";
+
+const APP_SCHEME = "app";
+
+const SHELL = "_shell.html";
+const API_PREFIXES = ["/api/", "/v1/"];
+const DROPPED_REQUEST_HEADERS = ["cookie", "origin", "host", "referer"];
+const IMMUTABLE = "public, max-age=31536000, immutable";
+
+const TYPES: Record<string, string> = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript",
+  ".css": "text/css",
+  ".json": "application/json",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".webp": "image/webp",
+  ".woff2": "font/woff2",
+  ".ico": "image/x-icon",
+};
+
+export const registerAppScheme = () =>
+  protocol.registerSchemesAsPrivileged([
+    {
+      scheme: APP_SCHEME,
+      privileges: {
+        standard: true,
+        secure: true,
+        supportFetchAPI: true,
+        corsEnabled: true,
+        stream: true,
+        codeCache: true,
+      },
+    },
+  ]);
+
+export const contentSecurityPolicy = (devOrigin: string | undefined) =>
+  [
+    "default-src 'self'",
+    `script-src 'self' 'unsafe-inline'${devOrigin ? ` ${devOrigin}` : ""}`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: https:",
+    "font-src 'self' data:",
+    `connect-src 'self'${devOrigin ? ` ${devOrigin} ${devOrigin.replace("http", "ws")}` : ""}`,
+    "frame-src 'self' blob:",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+  ].join("; ");
+
+export const isApiPath = (pathname: string) =>
+  API_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+
+export const resolveAsset = (root: string, pathname: string) => {
+  const decoded = decodeURIComponent(pathname);
+  if (decoded.includes("\0")) {
+    return null;
+  }
+  const file = resolve(root, `.${decoded}`);
+  const inside = relative(root, file);
+  return inside.startsWith("..") || inside === "" ? null : file;
+};
+
+const markDesktop = (html: string) =>
+  html.replace("<html", "<html data-desktop");
+
+const encodeUnreachable = Schema.encodeSync(ServerUnreachable);
+
+const unreachable = () =>
+  Response.json(encodeUnreachable(new ServerUnreachable({})), { status: 502 });
+
+const forwardToApi =
+  (apiUrl: string, jar: CookieJar) => async (request: Request) => {
+    const url = new URL(request.url);
+    const headers = new Headers(request.headers);
+    for (const name of DROPPED_REQUEST_HEADERS) {
+      headers.delete(name);
+    }
+    const cookie = jar.header();
+    if (cookie) {
+      headers.set("cookie", cookie);
+    }
+    headers.set("electron-origin", `${DESKTOP_SCHEME}:/`);
+    const body =
+      request.method === "GET" || request.method === "HEAD"
+        ? undefined
+        : await request.arrayBuffer();
+    const response = await net
+      .fetch(new URL(url.pathname + url.search, apiUrl).href, {
+        method: request.method,
+        headers,
+        redirect: "manual",
+        bypassCustomProtocolHandlers: true,
+        ...(body && body.byteLength > 0 ? { body } : {}),
+      })
+      .catch(() => null);
+    if (response === null) {
+      return unreachable();
+    }
+    jar.merge(response.headers.getSetCookie());
+    const out = new Headers(response.headers);
+    out.delete("set-cookie");
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers: out,
+    });
+  };
+
+const htmlResponse = (html: string, csp: string) =>
+  new Response(markDesktop(html), {
+    headers: {
+      "content-type": TYPES[".html"] ?? "text/html",
+      "content-security-policy": csp,
+      "cache-control": "no-store",
+    },
+  });
+
+const fileResponse = async (root: string, pathname: string, csp: string) => {
+  const asset = resolveAsset(root, pathname);
+  const found =
+    asset && (await stat(asset).catch(() => null))?.isFile() ? asset : null;
+  if (found === null || extname(found) === ".html") {
+    return htmlResponse(
+      await readFile(found ?? join(root, SHELL), "utf8"),
+      csp
+    );
+  }
+  return new Response(await readFile(found), {
+    headers: {
+      "content-type": TYPES[extname(found)] ?? "application/octet-stream",
+      ...(pathname.startsWith("/assets/")
+        ? { "cache-control": IMMUTABLE }
+        : {}),
+    },
+  });
+};
+
+const devResponse = async (devUrl: string, request: Request, csp: string) => {
+  const url = new URL(request.url);
+  const response = await net.fetch(
+    new URL(url.pathname + url.search, devUrl).href,
+    { bypassCustomProtocolHandlers: true }
+  );
+  const type = response.headers.get("content-type") ?? "";
+  return type.includes("text/html")
+    ? htmlResponse(await response.text(), csp)
+    : new Response(response.body, {
+        status: response.status,
+        headers: { "content-type": type },
+      });
+};
+
+export const serveApp = ({
+  apiUrl,
+  devUrl,
+  jar,
+  root,
+}: {
+  readonly apiUrl: string;
+  readonly devUrl: string | undefined;
+  readonly jar: Promise<CookieJar>;
+  readonly root: string;
+}) => {
+  const forward = jar.then((ready) => forwardToApi(apiUrl, ready));
+  const csp = contentSecurityPolicy(
+    devUrl ? new URL(devUrl).origin : undefined
+  );
+  protocol.handle(APP_SCHEME, (request) => {
+    const { pathname } = new URL(request.url);
+    if (isApiPath(pathname)) {
+      return forward.then((send) => send(request));
+    }
+    return devUrl
+      ? devResponse(devUrl, request, csp)
+      : fileResponse(root, pathname, csp);
+  });
+};

@@ -23,6 +23,7 @@ export interface KeyInput {
 export type KeyGroup = "Navigate" | "Thread" | "Compose" | "App";
 
 interface Binding {
+  readonly desktopKeys?: string;
   readonly global?: true;
   readonly group: KeyGroup;
   readonly keys: string;
@@ -65,6 +66,7 @@ const KEYMAP = {
   },
   "thread.close": {
     keys: "escape",
+    desktopKeys: "mod+w",
     label: "Close tab",
     group: "Navigate",
     when: (context) => reading(context) && !context.typing,
@@ -179,6 +181,7 @@ const KEYMAP = {
   },
   "compose.open": {
     keys: "c",
+    desktopKeys: "mod+n",
     label: "Compose",
     group: "Compose",
     when: (context) => !overlaid(context),
@@ -340,10 +343,15 @@ export type Resolution =
 
 const NONE: Resolution = { kind: "none" };
 
+const matches = (binding: Binding, sequence: string, desktopKeys: boolean) =>
+  binding.keys === sequence ||
+  (desktopKeys && binding.desktopKeys === sequence);
+
 export const resolveKey = (
   input: KeyInput,
   context: KeyContext,
-  pending?: string
+  pending?: string,
+  desktopKeys = false
 ): Resolution => {
   const token = keyToken(input);
   if (context.typing && !allowedWhileTyping(token)) {
@@ -356,7 +364,9 @@ export const resolveKey = (
   const active = ENTRIES.filter(
     ([, binding]) => !binding.global && binding.when(context)
   );
-  const match = active.find(([, binding]) => binding.keys === sequence);
+  const match = active.find(([, binding]) =>
+    matches(binding, sequence, desktopKeys)
+  );
   if (match) {
     return { kind: "command", id: match[0] };
   }
@@ -365,6 +375,57 @@ export const resolveKey = (
   );
   return continues ? { kind: "pending", prefix: sequence } : NONE;
 };
+
+export const isCommandId = (id: string): id is CommandId => id in KEYMAP;
+
+export const runsIn = (id: CommandId, context: KeyContext) =>
+  KEYMAP[id].when(context);
+
+const ELECTRON_KEYS: Record<string, string> = {
+  mod: "CmdOrCtrl",
+  shift: "Shift",
+  alt: "Alt",
+  enter: "Return",
+  escape: "Esc",
+  backspace: "Backspace",
+  tab: "Tab",
+};
+
+const MENU_HIDDEN = new Set<CommandId>([
+  "menu.close",
+  "help.close",
+  "compose.close",
+  "draft.leave",
+  "scheduled.close",
+  "draft.nextGap",
+  "scheduled.sendNow",
+  "scheduled.reschedule",
+  "scheduled.cancel",
+]);
+
+const acceleratorOf = (chord: string) =>
+  chord
+    .split("+")
+    .map((part) => ELECTRON_KEYS[part] ?? part.toUpperCase())
+    .join("+");
+
+export const menuCommands = () =>
+  ENTRIES.filter(([id]) => !MENU_HIDDEN.has(id)).map(([id, binding]) => {
+    const keys = binding.desktopKeys ?? binding.keys;
+    return keys.includes(" ")
+      ? {
+          id,
+          label: binding.label,
+          group: binding.group,
+          hint: keys.toUpperCase(),
+        }
+      : {
+          id,
+          label: binding.label,
+          group: binding.group,
+          accelerator: acceleratorOf(keys),
+        };
+  });
 
 export type ModKey = "⌘" | "Ctrl";
 

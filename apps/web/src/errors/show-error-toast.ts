@@ -8,6 +8,7 @@ import {
   errorToast,
 } from "@/errors/error-copy";
 import {
+  addAccount,
   connectGmail,
   signInWithGoogle,
   signOut,
@@ -27,7 +28,7 @@ export const startGmailConnect = attempt(connectGmail);
 
 export const startGoogleSignIn = attempt(() => signInWithGoogle());
 
-export const startAddAccount = attempt(() => signInWithGoogle("/"));
+export const startAddAccount = attempt(addAccount);
 
 export const startSwitchAccount = (sessionToken: string) =>
   attempt(() => switchAccount(sessionToken))();

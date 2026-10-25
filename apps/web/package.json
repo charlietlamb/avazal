@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "PORT=3005 bun --env-file=../../.env --env-file=../../.env.local vite dev",
+    "dev:desktop": "PORT=3007 AVAZAL_TARGET=desktop bun --env-file=../../.env --env-file=../../.env.local vite dev --strictPort",
     "build": "vite build",
     "start": "node .output/server/index.mjs",
     "typecheck": "tsc --noEmit",
@@ -21,6 +22,7 @@
     "@avazal/scheduling": "workspace:*",
     "@avazal/schema": "workspace:*",
     "@avazal/ui": "workspace:*",
+    "@better-auth/electron": "catalog:",
     "@fontsource-variable/fraunces": "catalog:",
     "@fontsource-variable/geist": "catalog:",
     "@fontsource-variable/geist-mono": "catalog:",

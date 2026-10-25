@@ -1,0 +1,38 @@
+import { describe, expect, test } from "bun:test";
+import { contentSecurityPolicy, isApiPath, resolveAsset } from "./protocol";
+
+const ROOT = "/app/renderer";
+
+describe("app protocol", () => {
+  test("routes the API and auth through the proxy", () => {
+    expect(isApiPath("/v1/mail/events")).toBe(true);
+    expect(isApiPath("/api/auth/get-session")).toBe(true);
+    expect(isApiPath("/inbox")).toBe(false);
+    expect(isApiPath("/v1mail")).toBe(false);
+  });
+
+  test("serves files inside the bundle only", () => {
+    expect(resolveAsset(ROOT, "/assets/index.js")).toBe(
+      "/app/renderer/assets/index.js"
+    );
+    expect(resolveAsset(ROOT, "/../secrets")).toBeNull();
+    expect(resolveAsset(ROOT, "/%2e%2e/secrets")).toBeNull();
+    expect(resolveAsset(ROOT, "/a%00b")).toBeNull();
+    expect(resolveAsset(ROOT, "/")).toBeNull();
+  });
+
+  test("production CSP allows only the app itself", () => {
+    const csp = contentSecurityPolicy(undefined);
+    expect(csp).toContain("default-src 'self'");
+    expect(csp).toContain("connect-src 'self';");
+    expect(csp).toContain("object-src 'none'");
+    expect(csp).not.toContain("localhost");
+  });
+
+  test("dev CSP adds the Vite origin and its websocket", () => {
+    const csp = contentSecurityPolicy("http://localhost:3007");
+    expect(csp).toContain(
+      "connect-src 'self' http://localhost:3007 ws://localhost:3007"
+    );
+  });
+});

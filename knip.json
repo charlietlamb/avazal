@@ -20,6 +20,19 @@
       "project": ["src/**", "e2e/**"],
       "ignore": ["src/routeTree.gen.ts"]
     },
+    "apps/desktop": {
+      "entry": [
+        "src/main/index.ts",
+        "src/preload/index.ts",
+        "electron.vite.config.ts",
+        "e2e/playwright.config.ts",
+        "e2e/specs/**/*.spec.ts",
+        "bench/playwright.config.ts",
+        "bench/*.bench.ts"
+      ],
+      "project": ["src/**", "e2e/**", "bench/**", "test/**"],
+      "ignoreDependencies": ["electron-builder"]
+    },
     "packages/ui": {
       "ignore": [
         "src/components/ui/**",

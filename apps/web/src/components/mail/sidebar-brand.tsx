@@ -8,7 +8,7 @@ export function SidebarBrand() {
   const run = useRunCommand();
   return (
     <div
-      className="flex h-9 shrink-0 items-center justify-between pr-2 pl-3"
+      className="titlebar flex h-9 shrink-0 items-center justify-between pr-2 desktop:pl-20 pl-3"
       data-design="sidebar-top"
     >
       <Logo className="size-4.5 text-ink" />

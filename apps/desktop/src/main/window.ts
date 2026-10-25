@@ -1,0 +1,83 @@
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { DESKTOP_ORIGIN } from "@avazal/schema/desktop-bridge";
+import {
+  app,
+  BrowserWindow,
+  dialog,
+  nativeTheme,
+  type Rectangle,
+} from "electron";
+import { mark } from "./marks";
+
+const BACKGROUND = { dark: "#0a0a0b", light: "#f8fafc" };
+const DEFAULT_SIZE = { width: 1280, height: 820 };
+const MIN_SIZE = { minWidth: 960, minHeight: 600 };
+
+interface WindowState {
+  readonly bounds?: Rectangle;
+  readonly maximized?: boolean;
+}
+
+const stateFile = () => join(app.getPath("userData"), "window.json");
+
+const readState = (): WindowState => {
+  try {
+    return JSON.parse(readFileSync(stateFile(), "utf8")) as WindowState;
+  } catch {
+    return {};
+  }
+};
+
+const saveState = (window: BrowserWindow) =>
+  writeFileSync(
+    stateFile(),
+    JSON.stringify({
+      bounds: window.getNormalBounds(),
+      maximized: window.isMaximized(),
+    } satisfies WindowState)
+  );
+
+export const createMainWindow = (path = "/") => {
+  const state = readState();
+  const window = new BrowserWindow({
+    ...DEFAULT_SIZE,
+    ...state.bounds,
+    ...MIN_SIZE,
+    title: "Avazal",
+    titleBarStyle: "hiddenInset",
+    trafficLightPosition: { x: 16, y: 13 },
+    backgroundColor: nativeTheme.shouldUseDarkColors
+      ? BACKGROUND.dark
+      : BACKGROUND.light,
+    webPreferences: {
+      preload: join(import.meta.dirname, "../preload/index.js"),
+      sandbox: true,
+      contextIsolation: true,
+      nodeIntegration: false,
+      webviewTag: false,
+      spellcheck: true,
+      v8CacheOptions: "bypassHeatCheck",
+    },
+  });
+  if (state.maximized) {
+    window.maximize();
+  }
+  mark("shown");
+  window.webContents.on("will-prevent-unload", (event) => {
+    const choice = dialog.showMessageBoxSync(window, {
+      type: "question",
+      buttons: ["Leave", "Stay"],
+      defaultId: 1,
+      cancelId: 1,
+      message: "Leave with an unsent draft?",
+      detail: "Your draft is saved, but it has not been sent.",
+    });
+    if (choice === 0) {
+      event.preventDefault();
+    }
+  });
+  window.on("close", () => saveState(window));
+  window.loadURL(`${DESKTOP_ORIGIN}${path}`);
+  return window;
+};

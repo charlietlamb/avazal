@@ -1,0 +1,47 @@
+appId: com.avazal.desktop
+productName: Avazal
+copyright: Copyright © Avazal
+directories:
+  output: release
+files:
+  - out/**
+  - package.json
+extraResources:
+  - from: ../web/.output-desktop/public
+    to: renderer
+    filter:
+      - "**/*"
+      - "!dev/**"
+      - "!**/*.map"
+asar: true
+npmRebuild: false
+protocols:
+  - name: Avazal
+    schemes:
+      - com.avazal.desktop
+mac:
+  category: public.app-category.productivity
+  target:
+    - target: dmg
+      arch: [arm64, x64]
+    - target: zip
+      arch: [arm64, x64]
+  hardenedRuntime: true
+  gatekeeperAssess: false
+  extendInfo:
+    NSAppTransportSecurity:
+      NSAllowsArbitraryLoads: false
+    ElectronSquirrelPreventDowngrades: true
+electronFuses:
+  runAsNode: false
+  enableCookieEncryption: true
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+  loadBrowserProcessSpecificV8Snapshot: false
+  grantFileProtocolExtraPrivileges: false
+publish:
+  provider: generic
+  url: ${env.AVAZAL_UPDATE_URL}
+  channel: ${env.AVAZAL_UPDATE_CHANNEL}

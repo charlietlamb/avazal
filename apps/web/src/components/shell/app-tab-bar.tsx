@@ -1,5 +1,6 @@
 import { Button } from "@avazal/ui/components/button";
 import { useSidebar } from "@avazal/ui/components/ui/sidebar-provider";
+import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 import { MoreIcon } from "@/components/mail/nav-icons";
 import { PaneToggle } from "@/components/shell/pane-toggle";
@@ -24,12 +25,16 @@ export function AppTabBar({
 }) {
   const { open, isMobile } = useSidebar();
   const run = useRunCommand();
+  const sidebarShown = open && !isMobile;
   return (
     <header
-      className="flex h-10 shrink-0 items-center gap-1.5 pb-1"
+      className={cn(
+        "titlebar flex h-10 shrink-0 items-center gap-1.5 pb-1",
+        !sidebarShown && "desktop:pl-18"
+      )}
       data-design="tab-bar"
     >
-      {open && !isMobile ? null : <SidebarToggle />}
+      {sidebarShown ? null : <SidebarToggle />}
       {home}
       <ThreadTabs activeId={activeId} composing={composing} send={send} />
       <div className="flex flex-1 items-center justify-end gap-0.5 whitespace-nowrap *:shrink-0">

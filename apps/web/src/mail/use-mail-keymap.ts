@@ -1,10 +1,14 @@
 import { useEffect, useEffectEvent, useRef } from "react";
+import { desktop } from "@/lib/desktop";
 import {
   type CommandId,
+  isCommandId,
   isOnControl,
   isTypingIn,
   type KeyContext,
+  menuCommands,
   resolveKey,
+  runsIn,
 } from "@/mail/keymap";
 
 const SEQUENCE_TIMEOUT_MS = 1000;
@@ -43,22 +47,31 @@ export function useMailKeymap({
   const pending = useRef<string | undefined>(undefined);
   const timeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
+  const contextAt = (target: EventTarget | null): KeyContext => ({
+    ...context,
+    draftOpen: canDraft(),
+    gapPending: canFillGap(),
+    onControl: isOnControl(asElement(target)),
+    typing: isTypingIn(asElement(target)),
+    sendable: canSend(),
+    undoable: canUndo(),
+  });
+
+  const onMenuCommand = useEffectEvent((id: string) => {
+    if (isCommandId(id) && runsIn(id, contextAt(document.activeElement))) {
+      run(id);
+    }
+  });
+
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     if (event.defaultPrevented || ownsItsKeys(event.target)) {
       return;
     }
     const resolution = resolveKey(
       event,
-      {
-        ...context,
-        draftOpen: canDraft(),
-        gapPending: canFillGap(),
-        onControl: isOnControl(asElement(event.target)),
-        typing: isTypingIn(asElement(event.target)),
-        sendable: canSend(),
-        undoable: canUndo(),
-      },
-      pending.current
+      contextAt(event.target),
+      pending.current,
+      desktop !== null
     );
     clearTimeout(timeout.current);
     pending.current = undefined;
@@ -75,6 +88,14 @@ export function useMailKeymap({
     }
     run(resolution.id);
   });
+
+  useEffect(() => {
+    if (!desktop) {
+      return;
+    }
+    desktop.invoke("setMenu", menuCommands());
+    return desktop.on("command", (id) => onMenuCommand(id));
+  }, []);
 
   useEffect(() => {
     const listener = (event: KeyboardEvent) => onKeyDown(event);

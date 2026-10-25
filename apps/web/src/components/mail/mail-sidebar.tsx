@@ -22,6 +22,7 @@ import {
   SidebarUser,
   type SidebarUserInfo,
 } from "@/components/mail/sidebar-user";
+import { useDesktopAttention } from "@/lib/use-desktop-attention";
 import { keysFor } from "@/mail/keymap";
 import {
   isInFolder,
@@ -64,6 +65,7 @@ export const MailSidebar = memo(
     view,
   }: MailSidebarProps) {
     const run = useRunCommand();
+    useDesktopAttention(page?.counts.needs_reply);
     return (
       <Sidebar className="p-0" collapsible="offcanvas" variant="inset">
         <div className="flex h-full flex-col pt-2" data-design="sidebar">

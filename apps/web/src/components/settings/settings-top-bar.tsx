@@ -1,5 +1,6 @@
 import { Button } from "@avazal/ui/components/button";
 import { useSidebar } from "@avazal/ui/components/ui/sidebar-provider";
+import { cn } from "@avazal/ui/lib/utils";
 import { SidebarSimpleIcon } from "@phosphor-icons/react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { sectionAtPath } from "@/settings/settings-sections";
@@ -7,12 +8,17 @@ import { sectionAtPath } from "@/settings/settings-sections";
 const SEPARATOR = <span className="text-ink-ghost">/</span>;
 
 export function SettingsTopBar() {
-  const { toggleSidebar } = useSidebar();
+  const { toggleSidebar, open, isMobile } = useSidebar();
   const section = useRouterState({
     select: (state) => sectionAtPath(state.location.pathname),
   });
   return (
-    <header className="flex h-11 shrink-0 items-center gap-4 pr-1.5">
+    <header
+      className={cn(
+        "titlebar flex h-11 shrink-0 items-center gap-4 pr-1.5",
+        !(open && !isMobile) && "desktop:pl-18"
+      )}
+    >
       <nav
         aria-label="Breadcrumb"
         className="flex min-w-0 items-center gap-2 text-ink-muted text-label leading-4"

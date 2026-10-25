@@ -5,15 +5,22 @@ import viteReact from "@vitejs/plugin-react";
 import { nitro } from "nitro/vite";
 import { defineConfig } from "vite";
 
+const desktop = process.env.AVAZAL_TARGET === "desktop";
+const port = Number(process.env.PORT ?? 3005);
+
 export default defineConfig({
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
-  server: { port: 3005 },
+  server: {
+    port,
+    ...(desktop ? { hmr: { host: "localhost", port, clientPort: port } } : {}),
+  },
   ssr: { noExternal: [/^@avazal\//] },
   plugins: [
     tailwindcss(),
-    tanstackStart(),
+    tanstackStart(desktop ? { spa: { enabled: true } } : {}),
     nitro({
-      compressPublicAssets: true,
+      compressPublicAssets: !desktop,
+      ...(desktop ? { output: { dir: ".output-desktop" } } : {}),
       handlers: [
         { route: "/v1/mail/image/**", handler: "./src/server/image-proxy.ts" },
       ],

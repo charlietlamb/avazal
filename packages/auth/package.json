@@ -24,10 +24,12 @@
     "@avazal/email": "workspace:*",
     "@avazal/schema": "workspace:*",
     "@better-auth/drizzle-adapter": "catalog:",
+    "@better-auth/electron": "catalog:",
     "@effect/platform": "catalog:",
     "better-auth": "catalog:",
     "drizzle-orm": "catalog:",
-    "effect": "catalog:"
+    "effect": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "typescript": "catalog:"

@@ -1,0 +1,171 @@
+import { join, resolve } from "node:path";
+import {
+  DESKTOP_ORIGIN,
+  DESKTOP_SCHEME,
+  desktopChannel,
+} from "@avazal/schema/desktop-bridge";
+import {
+  app,
+  type BrowserWindow,
+  Notification,
+  net,
+  safeStorage,
+  session,
+} from "electron";
+import { type DesktopAuth, makeDesktopAuth, parseDeepLink } from "./auth";
+import { config } from "./config";
+import { openCookieJar } from "./cookie-jar";
+import { handleInvokes } from "./ipc";
+import { mark } from "./marks";
+import { setAppMenu } from "./menu";
+import { registerAppScheme, serveApp } from "./protocol";
+import { harden } from "./security";
+import { startUpdates } from "./updater";
+import { createMainWindow } from "./window";
+
+const RENDERER_POLL_MS = 250;
+
+if (config.userData) {
+  app.setPath("userData", resolve(config.userData));
+}
+
+registerAppScheme();
+
+let window: BrowserWindow | null = null;
+let auth: Promise<DesktopAuth> | null = null;
+const queuedLinks: string[] = [];
+
+const send = (channel: string, payload: unknown) =>
+  window?.webContents.send(desktopChannel(channel), payload);
+
+const focusWindow = () => {
+  if (window?.isMinimized()) {
+    window.restore();
+  }
+  window?.focus();
+};
+
+const navigate = (path: string) => {
+  window?.loadURL(`${DESKTOP_ORIGIN}${path}`);
+  focusWindow();
+};
+
+const openDeepLink = async (url: string) => {
+  if (!auth) {
+    queuedLinks.push(url);
+    return;
+  }
+  const link = parseDeepLink(url);
+  if (link.kind === "callback") {
+    await auth
+      .then((ready) => ready.completeSignIn(link.token))
+      .then(() => navigate("/"))
+      .catch((error: unknown) =>
+        new Notification({
+          title: "Sign-in failed",
+          body: error instanceof Error ? error.message : String(error),
+        }).show()
+      );
+  } else if (link.kind === "open") {
+    navigate(link.path);
+  }
+};
+
+const openWindow = () => {
+  window = createMainWindow();
+  window.on("closed", () => {
+    window = null;
+  });
+};
+
+const waitForRenderer = async (url: string) => {
+  while (
+    !(await net.fetch(url).then(
+      (response) => response.ok,
+      () => false
+    ))
+  ) {
+    await new Promise((done) => setTimeout(done, RENDERER_POLL_MS));
+  }
+};
+
+const openJar = () =>
+  openCookieJar(join(app.getPath("userData"), "session.bin"), {
+    available: () => safeStorage.isAsyncEncryptionAvailable(),
+    decrypt: (data) =>
+      safeStorage.decryptStringAsync(data).then(({ result }) => result),
+    encrypt: (text) => safeStorage.encryptStringAsync(text),
+  });
+
+const start = async () => {
+  mark("ready");
+  setAppMenu([], (id) => send("command", id));
+  harden(session.defaultSession);
+  const jar = openJar();
+  serveApp({
+    apiUrl: config.apiUrl,
+    devUrl: config.rendererDevUrl,
+    jar,
+    root: config.rendererDir,
+  });
+  const desktopAuth = jar.then((ready) =>
+    makeDesktopAuth({
+      apiUrl: config.apiUrl,
+      webUrl: config.webUrl,
+      jar: ready,
+    })
+  );
+  auth = desktopAuth;
+  handleInvokes({
+    signIn: async (flow) => (await desktopAuth).requestSignIn(flow),
+    link: async (link) => (await desktopAuth).requestLink(link),
+    setMenu: (commands) => setAppMenu(commands, (id) => send("command", id)),
+    setBadge: (count) => app.dock?.setBadge(count > 0 ? String(count) : ""),
+    notify: ({ title, body, path }) => {
+      const notification = new Notification({ title, body });
+      notification.on("click", () => navigate(path));
+      notification.show();
+    },
+  });
+  if (config.rendererDevUrl) {
+    await waitForRenderer(config.rendererDevUrl);
+  }
+  openWindow();
+  mark("window");
+  for (const url of queuedLinks.splice(0)) {
+    await openDeepLink(url);
+  }
+  window?.webContents.once("did-finish-load", () => {
+    startUpdates();
+  });
+};
+
+if (app.requestSingleInstanceLock()) {
+  if (process.defaultApp && process.argv[1]) {
+    app.setAsDefaultProtocolClient(DESKTOP_SCHEME, process.execPath, [
+      resolve(process.argv[1]),
+    ]);
+  } else {
+    app.setAsDefaultProtocolClient(DESKTOP_SCHEME);
+  }
+  app.on("open-url", (event, url) => {
+    event.preventDefault();
+    openDeepLink(url);
+  });
+  app.on("second-instance", (_event, argv) => {
+    focusWindow();
+    const url = argv.find((arg) => arg.startsWith(`${DESKTOP_SCHEME}:`));
+    if (url) {
+      openDeepLink(url);
+    }
+  });
+  app.on("activate", () => {
+    if (window === null && auth !== null) {
+      openWindow();
+    }
+  });
+  app.on("window-all-closed", () => undefined);
+  app.whenReady().then(start);
+} else {
+  app.quit();
+}

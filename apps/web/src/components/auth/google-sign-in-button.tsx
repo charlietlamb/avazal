@@ -19,13 +19,15 @@ function GoogleMark() {
 
 export function GoogleSignInButton({
   className,
+  onClick = startGoogleSignIn,
 }: {
   readonly className?: string;
+  readonly onClick?: () => void;
 }) {
   return (
     <button
       className={cn("inline-flex items-center gap-2", className)}
-      onClick={startGoogleSignIn}
+      onClick={onClick}
       type="button"
     >
       <GoogleMark />

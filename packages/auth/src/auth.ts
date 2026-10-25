@@ -2,8 +2,10 @@ import { Database } from "@avazal/db/client";
 import { schema } from "@avazal/db/schema";
 import { Email } from "@avazal/email";
 import { scopesFor } from "@avazal/schema/deliverability";
+import { DESKTOP_SCHEME } from "@avazal/schema/desktop-bridge";
 import { SIGN_IN_RESULT_PATH } from "@avazal/schema/errors";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
+import { electron } from "@better-auth/electron";
 import { type BetterAuthOptions, betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
 import {
@@ -25,6 +27,7 @@ import {
 import { AccountHooks, LinkRejected } from "./account-hooks";
 import { brandableDomain, brandColumns } from "./brand-profile";
 import { AuthConfig, type GmailOAuthConfig } from "./config";
+import { desktopLink } from "./desktop-link";
 import { rememberDeviceSession } from "./device-session";
 import {
   makeEnsureMembership,
@@ -158,7 +161,7 @@ const makeAuth = Effect.gen(function* () {
 
   const auth = betterAuth({
     baseURL: config.url,
-    trustedOrigins: [...config.trustedOrigins],
+    trustedOrigins: [...config.trustedOrigins, `${DESKTOP_SCHEME}:/`],
     onAPIError: { errorURL: new URL(SIGN_IN_RESULT_PATH, config.url).href },
     advanced: {
       cookiePrefix: "avazal",
@@ -248,6 +251,8 @@ const makeAuth = Effect.gen(function* () {
       }),
       multiSession(),
       rememberDeviceSession(),
+      electron({ cookiePrefix: "avazal" }),
+      desktopLink({ providerId: GMAIL_PROVIDER_ID }),
     ],
     secret: Redacted.value(config.secret),
   });

@@ -1,0 +1,31 @@
+{
+  "name": "@avazal/desktop",
+  "productName": "Avazal",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Avazal for macOS",
+  "main": "out/main/index.js",
+  "scripts": {
+    "dev:desktop": "AVAZAL_RENDERER_URL=http://localhost:3007 electron-vite dev",
+    "build": "bun run build:renderer && electron-vite build",
+    "build:renderer": "cd ../web && AVAZAL_TARGET=desktop bun x vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test --pass-with-no-tests --path-ignore-patterns='e2e/**'",
+    "test:e2e": "bash e2e/run.sh",
+    "package:local": "bash scripts/package-local.sh",
+    "bench": "bash bench/run.sh"
+  },
+  "devDependencies": {
+    "@avazal/schema": "workspace:*",
+    "@playwright/test": "catalog:",
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "effect": "catalog:",
+    "electron": "catalog:",
+    "electron-builder": "catalog:",
+    "electron-updater": "catalog:",
+    "electron-vite": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:"
+  }
+}
