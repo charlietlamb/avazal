@@ -1,15 +1,26 @@
 import { HttpClient, HttpClientRequest } from "@effect/platform";
-import { Data, Effect, Schema } from "effect";
+import { Data, Effect, Option, Schema } from "effect";
 import { AuthTest, OAuthAccess, UserInfo } from "./schemas/responses";
 import { formBody, type Params } from "./wire";
 
 export class SlackOAuthError extends Data.TaggedError("SlackOAuthError")<{
   readonly reason: string;
-}> {}
+}> {
+  override get message() {
+    return this.reason;
+  }
+}
 
 const Ok = Schema.Struct({
   ok: Schema.Literal(true),
 });
+
+const Failed = Schema.Struct({
+  ok: Schema.Literal(false),
+  error: Schema.String,
+});
+
+const decodeFailed = Schema.decodeUnknownOption(Schema.parseJson(Failed));
 
 const post = <A, I>(
   url: string,
@@ -29,12 +40,20 @@ const post = <A, I>(
       token === undefined ? base : HttpClientRequest.bearerToken(base, token);
     const response = yield* http.execute(request);
     const body = yield* response.text;
+    const failed = decodeFailed(body);
+    if (Option.isSome(failed)) {
+      return yield* new SlackOAuthError({
+        reason: `${url}: ${failed.value.error}`,
+      });
+    }
     return yield* Schema.decodeUnknown(
       Schema.parseJson(Schema.extend(Ok, schema))
     )(body);
   }).pipe(
-    Effect.mapError(
-      (error) => new SlackOAuthError({ reason: `${url}: ${error._tag}` })
+    Effect.mapError((error) =>
+      error._tag === "SlackOAuthError"
+        ? error
+        : new SlackOAuthError({ reason: `${url}: ${error._tag}` })
     )
   );
 

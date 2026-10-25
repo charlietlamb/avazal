@@ -19,6 +19,7 @@ const slackProvider = (slack: SlackOAuthConfig): GenericOAuthConfig => ({
   authorizationUrlParams: authorizationParams(),
   pkce: true,
   disableSignUp: true,
+  ...(slack.redirectUrl ? { redirectURI: slack.redirectUrl } : {}),
   getToken: ({ code, redirectURI, codeVerifier }) =>
     run(
       exchangeCode({
@@ -26,7 +27,7 @@ const slackProvider = (slack: SlackOAuthConfig): GenericOAuthConfig => ({
         clientSecret: Redacted.value(slack.clientSecret),
         code,
         codeVerifier,
-        redirectUri: redirectURI,
+        redirectUri: slack.redirectUrl ?? redirectURI,
         tokenUrl: slack.tokenUrl,
       }).pipe(
         Effect.map((access) => ({
@@ -61,3 +62,10 @@ export const CHAT_PROVIDER_IDS: ReadonlySet<string> = new Set([
 
 export const chatProviders = (config: AuthConfigShape) =>
   config.slack ? [slackProvider(config.slack)] : [];
+
+export const chatLinkOrigins = (
+  config: AuthConfigShape
+): Readonly<Record<string, string>> =>
+  config.slack?.redirectUrl
+    ? { [SLACK_PROVIDER_ID]: new URL(config.slack.redirectUrl).origin }
+    : {};

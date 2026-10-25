@@ -26,7 +26,11 @@ import {
 } from "effect";
 import { AccountHooks, LinkRejected } from "./account-hooks";
 import { brandableDomain, brandColumns } from "./brand-profile";
-import { CHAT_PROVIDER_IDS, chatProviders } from "./chat-providers";
+import {
+  CHAT_PROVIDER_IDS,
+  chatLinkOrigins,
+  chatProviders,
+} from "./chat-providers";
 import { AuthConfig, type GmailOAuthConfig } from "./config";
 import { desktopLink } from "./desktop-link";
 import { rememberDeviceSession } from "./device-session";
@@ -162,7 +166,11 @@ const makeAuth = Effect.gen(function* () {
 
   const auth = betterAuth({
     baseURL: config.url,
-    trustedOrigins: [...config.trustedOrigins, `${DESKTOP_SCHEME}:/`],
+    trustedOrigins: [
+      ...config.trustedOrigins,
+      ...Object.values(chatLinkOrigins(config)),
+      `${DESKTOP_SCHEME}:/`,
+    ],
     onAPIError: { errorURL: new URL(SIGN_IN_RESULT_PATH, config.url).href },
     advanced: {
       cookiePrefix: "avazal",
@@ -256,7 +264,10 @@ const makeAuth = Effect.gen(function* () {
       multiSession(),
       rememberDeviceSession(),
       electron({ cookiePrefix: "avazal" }),
-      desktopLink({ providerIds: [GMAIL_PROVIDER_ID, ...CHAT_PROVIDER_IDS] }),
+      desktopLink({
+        linkOrigins: chatLinkOrigins(config),
+        providerIds: [GMAIL_PROVIDER_ID, ...CHAT_PROVIDER_IDS],
+      }),
     ],
     secret: Redacted.value(config.secret),
   });

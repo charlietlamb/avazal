@@ -26,11 +26,14 @@ export const config = {
   ),
   webUrl: required(
     "AVAZAL_WEB_URL",
-    env("BETTER_AUTH_URL") ?? "http://localhost:3005"
+    env("AVAZAL_RENDERER_URL") ??
+      env("BETTER_AUTH_URL") ??
+      "http://localhost:3005"
   ),
   rendererDevUrl: env("ELECTRON_RENDERER_URL") ?? env("AVAZAL_RENDERER_URL"),
   rendererDir: app.isPackaged
     ? join(process.resourcesPath, "renderer")
     : join(import.meta.dirname, "../../../web/.output-desktop/public"),
   userData: env("AVAZAL_USER_DATA"),
+  background: env("AVAZAL_BACKGROUND") === "1",
 };

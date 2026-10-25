@@ -38,9 +38,21 @@ const hashTicket = async (ticket: string) => {
   return Buffer.from(digest).toString("base64url");
 };
 
+const HOPPED = "1";
+
+const readTicket = (value: string | undefined) => {
+  if (value === undefined) {
+    return null;
+  }
+  const parsed = LinkTicket.safeParse(JSON.parse(value));
+  return parsed.success ? parsed.data : null;
+};
+
 export const desktopLink = ({
+  linkOrigins = {},
   providerIds,
 }: {
+  readonly linkOrigins?: Readonly<Record<string, string>>;
   readonly providerIds: readonly [string, ...string[]];
 }) =>
   ({
@@ -71,22 +83,47 @@ export const desktopLink = ({
       ),
       desktopLink: createAuthEndpoint(
         "/desktop/link",
-        { method: "GET", query: z.object({ ticket: z.string().nonempty() }) },
+        {
+          method: "GET",
+          query: z.object({
+            hop: z.literal(HOPPED).optional(),
+            ticket: z.string().nonempty(),
+          }),
+        },
         async (ctx) => {
+          const identifier = `${TICKET_PREFIX}${await hashTicket(ctx.query.ticket)}`;
+          if (ctx.query.hop === undefined) {
+            const pending =
+              await ctx.context.internalAdapter.findVerificationValue(
+                identifier
+              );
+            const origin =
+              linkOrigins[readTicket(pending?.value)?.providerId ?? ""];
+            if (origin !== undefined) {
+              const next = new URL(`${origin}/api/auth/desktop/link`);
+              next.searchParams.set("ticket", ctx.query.ticket);
+              next.searchParams.set("hop", HOPPED);
+              ctx.setHeader("Location", next.href);
+              ctx.setStatus(302);
+              return;
+            }
+          }
           const stored =
             await ctx.context.internalAdapter.consumeVerificationValue(
-              `${TICKET_PREFIX}${await hashTicket(ctx.query.ticket)}`
+              identifier
             );
-          const ticket = stored
-            ? LinkTicket.safeParse(JSON.parse(stored.value))
-            : null;
-          if (!ticket?.success) {
+          const ticket = readTicket(stored?.value);
+          if (ticket === null) {
             throw new APIError("NOT_FOUND", {
               message: "This link has expired. Start again from Avazal.",
             });
           }
-          const { cookie, scopes, callbackPath, errorPath } = ticket.data;
-          const response = await fetch(`${ctx.context.baseURL}/oauth2/link`, {
+          const { cookie, scopes, callbackPath, errorPath } = ticket;
+          const self =
+            ctx.request === undefined
+              ? ctx.context.baseURL
+              : `${new URL(ctx.request.url).origin}${new URL(ctx.context.baseURL).pathname}`;
+          const response = await fetch(`${self}/oauth2/link`, {
             method: "POST",
             headers: {
               cookie,
@@ -94,7 +131,7 @@ export const desktopLink = ({
               "content-type": "application/json",
             },
             body: JSON.stringify({
-              providerId: ticket.data.providerId,
+              providerId: ticket.providerId,
               ...(scopes ? { scopes } : {}),
               callbackURL: returnTo(callbackPath),
               errorCallbackURL: returnTo(errorPath),

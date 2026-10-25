@@ -131,6 +131,9 @@ const start = async () => {
     await waitForRenderer(config.rendererDevUrl);
   }
   openWindow();
+  if (config.background) {
+    app.setActivationPolicy("regular");
+  }
   mark("window");
   for (const url of queuedLinks.splice(0)) {
     await openDeepLink(url);
@@ -139,6 +142,10 @@ const start = async () => {
     startUpdates();
   });
 };
+
+if (config.background) {
+  app.setActivationPolicy("accessory");
+}
 
 if (app.requestSingleInstanceLock()) {
   if (process.defaultApp && process.argv[1]) {

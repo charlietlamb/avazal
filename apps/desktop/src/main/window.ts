@@ -8,6 +8,7 @@ import {
   nativeTheme,
   type Rectangle,
 } from "electron";
+import { config } from "./config";
 import { mark } from "./marks";
 
 const BACKGROUND = { dark: "#0a0a0b", light: "#f8fafc" };
@@ -45,6 +46,7 @@ export const createMainWindow = (path = "/") => {
     ...state.bounds,
     ...MIN_SIZE,
     title: "Avazal",
+    show: !config.background,
     titleBarStyle: "hiddenInset",
     trafficLightPosition: { x: 16, y: 13 },
     backgroundColor: nativeTheme.shouldUseDarkColors
@@ -62,6 +64,9 @@ export const createMainWindow = (path = "/") => {
   });
   if (state.maximized) {
     window.maximize();
+  }
+  if (config.background) {
+    window.showInactive();
   }
   mark("shown");
   window.webContents.on("will-prevent-unload", (event) => {

@@ -148,7 +148,7 @@ test("connecting another workspace runs in the browser with a ticket", async ({
   browser,
 }) => {
   const { window, nextExternalUrl } = desktop;
-  await chatSidebar().locator("button").first().click();
+  await chatSidebar().locator("[data-design=workspace-menu-trigger]").click();
   await window
     .getByRole("menuitem", { name: "Connect another workspace" })
     .click();

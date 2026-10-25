@@ -36,6 +36,7 @@ export interface GmailOAuthConfig extends OAuthProviderCredentials {
 export interface SlackOAuthConfig extends OAuthProviderCredentials {
   readonly apiUrl: string;
   readonly authorizationUrl: string;
+  readonly redirectUrl?: string | undefined;
   readonly tokenUrl: string;
 }
 
@@ -75,6 +76,10 @@ const slackEndpoints = Config.all({
   ),
   tokenUrl: Config.string("SLACK_TOKEN_URL").pipe(
     Config.withDefault("https://slack.com/api/oauth.v2.access")
+  ),
+  redirectUrl: Config.string("SLACK_REDIRECT_URL").pipe(
+    Config.option,
+    Config.map(Option.getOrUndefined)
   ),
 });
 
