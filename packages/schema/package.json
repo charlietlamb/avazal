@@ -50,6 +50,7 @@
     "test": "bun test --pass-with-no-tests"
   },
   "dependencies": {
+    "@date-fns/tz": "catalog:",
     "@effect/platform": "catalog:",
     "effect": "catalog:"
   },
