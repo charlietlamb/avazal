@@ -1,6 +1,7 @@
 import type {
   ActivityItem,
   ActivityPage,
+  ConversationDetail,
   MessagePage,
   ThreadsPage,
 } from "@avazal/schema/chat-api";
@@ -48,6 +49,25 @@ const entryOf = (conversationId: ConversationId) =>
   board.conversations.find(
     (entry) => conversationIdOf(entry.fields.externalId) === conversationId
   );
+
+const FIXTURE_CREATED_AT = new Date("2025-03-12T10:00:00Z");
+
+const detailOf = (
+  conversationId: ConversationId
+): ConversationDetail | null => {
+  const entry = entryOf(conversationId);
+  if (entry === undefined) {
+    return null;
+  }
+  return {
+    conversation: fixtureConversation(entry),
+    memberCount: entry.memberIds.length,
+    createdBy:
+      fixtureMembers(board).find((member) => member.externalId === board.me) ??
+      null,
+    createdAt: FIXTURE_CREATED_AT,
+  };
+};
 
 const messagePage = (conversationId: ConversationId): MessagePage | null => {
   const entry = entryOf(conversationId);
@@ -222,7 +242,8 @@ export const chatFixtureData = (
       loading || conversationId === null ? null : messagePage(conversationId),
       loading
     ),
-    detail: null,
+    detail:
+      loading || conversationId === null ? null : detailOf(conversationId),
     thread: slot(loading ? null : thread, loading),
     activity: slot(loading ? null : activityPage(tab), loading),
     activityCounts: loading

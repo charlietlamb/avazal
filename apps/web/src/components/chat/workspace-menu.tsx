@@ -13,12 +13,14 @@ import {
 import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { workspaceSearch } from "@/chat/chat-view";
+import { openChannelDialog } from "@/chat/channel-dialogs";
+import { patchChatSearch, workspaceSearch } from "@/chat/chat-view";
 import { connectChat } from "@/chat/connect-chat";
 import { CONNECTABLE_PROVIDERS, PROVIDER_LABEL } from "@/chat/provider-display";
 import { useWorkspaceActions } from "@/chat/use-workspace-actions";
 import { type WorkspaceState, workspaceState } from "@/chat/workspace-state";
-import { LeaveIcon } from "@/components/chat/chat-icons";
+import { PeopleIcon } from "@/components/chat/channels/channel-icons";
+import { HashIcon, LeaveIcon } from "@/components/chat/chat-icons";
 import {
   MENU_ICON,
   MENU_ITEM,
@@ -119,6 +121,26 @@ export function WorkspaceMenu({
               )}
             </span>
           </div>
+          <DropdownMenuSeparator className={MENU_SEPARATOR} />
+          <DropdownMenuItem
+            className={MENU_ITEM}
+            onClick={() => openChannelDialog({ kind: "browse" })}
+          >
+            <HashIcon className={MENU_ICON} />
+            Browse channels
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            className={MENU_ITEM}
+            render={
+              <Link
+                search={patchChatSearch({ kind: "directory", tab: "people" })}
+                to="."
+              />
+            }
+          >
+            <PeopleIcon className={MENU_ICON} />
+            People and user groups
+          </DropdownMenuItem>
           {others.length === 0 ? null : (
             <>
               <DropdownMenuSeparator className={MENU_SEPARATOR} />

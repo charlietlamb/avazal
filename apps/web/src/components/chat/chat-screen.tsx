@@ -13,6 +13,7 @@ import { EMPTY_MESSAGE_UI, type MessageUi } from "@/chat/message-ui-store";
 import { CONNECTABLE } from "@/chat/provider-display";
 import { useChatTabs } from "@/chat/use-chat-tabs";
 import { AppRail } from "@/components/chat/app-rail";
+import { ChannelDialogsHost } from "@/components/chat/channels/channel-dialogs-host";
 import {
   type ChatDirectory,
   ChatDirectoryContext,
@@ -146,9 +147,11 @@ export function ChatScreen({
           </AppPanel>
         </SidebarProvider>
         <MessageDialogs />
+        <ChannelDialogsHost />
         {panes.details === null || conversation === null ? null : (
           <ConversationDetails
             conversation={conversation}
+            detail={data.detail}
             tab={panes.details}
           />
         )}

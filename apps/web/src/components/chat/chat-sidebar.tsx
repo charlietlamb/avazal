@@ -9,9 +9,11 @@ import {
 import type { ReactNode } from "react";
 import { sidebarSections, unreadTotal } from "@/chat/chat-directory";
 import type { ChatView } from "@/chat/chat-view";
+import { ChannelsAddMenu } from "@/components/chat/channels/channels-add-menu";
 import { ActivityIcon, ThreadsIcon } from "@/components/chat/chat-icons";
 import { ChatLink } from "@/components/chat/chat-link";
 import { ChatSidebarRow } from "@/components/chat/chat-sidebar-row";
+import { NewMessageNavRow } from "@/components/chat/new-message/new-message-nav-row";
 import { WorkspaceMenu } from "@/components/chat/workspace-menu";
 import { SearchIcon } from "@/components/mail/nav-icons";
 import { SIDEBAR_ITEM } from "@/components/mail/sidebar-nav-item";
@@ -48,19 +50,22 @@ function NavRow({
 }
 
 function Section({
+  action,
   activeId,
   label,
   rows,
 }: {
+  readonly action?: ReactNode;
   readonly activeId: string | null;
   readonly label: string;
   readonly rows: readonly SidebarRow[];
 }) {
   return (
     <>
-      <h3 className="flex h-7 shrink-0 items-center px-2 font-medium text-ink-faint text-xs">
-        {label}
-      </h3>
+      <div className="group/section flex h-7 shrink-0 items-center justify-between pr-1 pl-2">
+        <h3 className="font-medium text-ink-faint text-xs">{label}</h3>
+        {action}
+      </div>
       <SidebarMenu className="gap-px">
         {rows.map((row) => (
           <ChatSidebarRow
@@ -127,6 +132,7 @@ export function ChatSidebar({
             </div>
             <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
               <SidebarMenu className="gap-px px-2 pt-1.5 pb-2.5">
+                <NewMessageNavRow />
                 <NavRow
                   active={view.kind === "activity"}
                   count={unreadTotal(rows ?? [])}
@@ -145,6 +151,7 @@ export function ChatSidebar({
               <div className="mx-4 h-px shrink-0 bg-border-subtle" />
               <div className="flex flex-col px-2 pt-2.5 pb-4">
                 <Section
+                  action={<ChannelsAddMenu />}
                   activeId={activeId}
                   label="Channels"
                   rows={sections.channels}

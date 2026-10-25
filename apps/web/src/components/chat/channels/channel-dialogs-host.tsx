@@ -1,0 +1,98 @@
+import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
+import { useNavigate } from "@tanstack/react-router";
+import { archiveCopy, kickCopy, leaveCopy } from "@/chat/channel-copy";
+import { closeChannelDialog, useChannelDialog } from "@/chat/channel-dialogs";
+import { detailsSearch } from "@/chat/chat-view";
+import { useChannelActions } from "@/chat/use-channel-actions";
+import { AddPeopleDialog } from "@/components/chat/channels/add-people-dialog";
+import { BrowseChannelsDialog } from "@/components/chat/channels/browse-channels-dialog";
+import { ChannelConfirmDialog } from "@/components/chat/channels/channel-confirm-dialog";
+import { CreateChannelDialog } from "@/components/chat/channels/create-channel-dialog";
+import { EditConversationDialog } from "@/components/chat/channels/edit-conversation-dialog";
+import { useChatDirectory } from "@/components/chat/chat-context";
+
+function Dialogs({ workspaceId }: { readonly workspaceId: ChatWorkspaceId }) {
+  const dialog = useChannelDialog();
+  const { capabilities } = useChatDirectory();
+  const navigate = useNavigate();
+  const { act, kick } = useChannelActions(workspaceId);
+  const provider = capabilities?.linkOut?.label ?? null;
+  if (dialog === null) {
+    return null;
+  }
+  switch (dialog.kind) {
+    case "create":
+      return (
+        <CreateChannelDialog
+          onClose={closeChannelDialog}
+          workspaceId={workspaceId}
+        />
+      );
+    case "browse":
+      return (
+        <BrowseChannelsDialog
+          onClose={closeChannelDialog}
+          workspaceId={workspaceId}
+        />
+      );
+    case "edit":
+      return (
+        <EditConversationDialog
+          conversation={dialog.conversation}
+          field={dialog.field}
+          onClose={closeChannelDialog}
+        />
+      );
+    case "invite":
+      return (
+        <AddPeopleDialog
+          conversation={dialog.conversation}
+          onClose={closeChannelDialog}
+        />
+      );
+    case "kick":
+      return (
+        <ChannelConfirmDialog
+          {...kickCopy(dialog.conversation, dialog.member, provider)}
+          onClose={closeChannelDialog}
+          onConfirm={() =>
+            kick({
+              conversationId: dialog.conversation.id,
+              memberId: dialog.member.externalId,
+            })
+          }
+        />
+      );
+    case "leave":
+      return (
+        <ChannelConfirmDialog
+          {...leaveCopy(dialog.conversation, provider)}
+          onClose={closeChannelDialog}
+          onConfirm={() =>
+            act({
+              conversationId: dialog.conversation.id,
+              action: "leave",
+            }).then(() => navigate({ to: ".", search: detailsSearch(null) }))
+          }
+        />
+      );
+    default:
+      return (
+        <ChannelConfirmDialog
+          {...archiveCopy(dialog.conversation)}
+          onClose={closeChannelDialog}
+          onConfirm={() =>
+            act({
+              conversationId: dialog.conversation.id,
+              action: "archive",
+            })
+          }
+        />
+      );
+  }
+}
+
+export function ChannelDialogsHost() {
+  const { workspaceId } = useChatDirectory();
+  return workspaceId === null ? null : <Dialogs workspaceId={workspaceId} />;
+}
