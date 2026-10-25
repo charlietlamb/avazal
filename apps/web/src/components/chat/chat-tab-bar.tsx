@@ -1,9 +1,9 @@
 import type { Conversation } from "@avazal/schema/chat";
 import type { ConversationId } from "@avazal/schema/chat-ids";
 import { useSidebar } from "@avazal/ui/components/ui/sidebar-provider";
-import { useNavigate } from "@tanstack/react-router";
-import { neighbourOf } from "@/chat/chat-tabs";
-import { type ChatView, patchChatSearch } from "@/chat/chat-view";
+import { cn } from "@avazal/ui/lib/utils";
+import type { ChatView } from "@/chat/chat-view";
+import { useCloseChatTab } from "@/chat/use-close-chat-tab";
 import { ChatHomeTab } from "@/components/chat/chat-home-tab";
 import { ConversationTab } from "@/components/chat/conversation-tab";
 import { NewMessageTabButton } from "@/components/chat/new-message/new-message-tab-button";
@@ -21,25 +21,17 @@ export function ChatTabBar({
   readonly view: ChatView;
 }) {
   const { open, isMobile } = useSidebar();
-  const navigate = useNavigate();
+  const sidebarShown = open && !isMobile;
   const activeId = view.kind === "conversation" ? view.conversationId : null;
-  const close = (id: ConversationId) => {
-    onClose(id);
-    if (id !== activeId) {
-      return;
-    }
-    const next = neighbourOf(tabs, id);
-    const target: ChatView =
-      next === null
-        ? { kind: "activity", tab: "all" }
-        : { kind: "conversation", conversationId: next, threadId: null };
-    navigate({ to: ".", search: patchChatSearch(target) }).catch(
-      () => undefined
-    );
-  };
+  const close = useCloseChatTab({ activeId, onClose, tabs });
   return (
-    <header className="flex h-10 shrink-0 items-center gap-1.5 pb-1">
-      {open && !isMobile ? null : <SidebarToggle />}
+    <header
+      className={cn(
+        "titlebar flex h-10 shrink-0 items-center gap-1.5 pb-1",
+        !sidebarShown && "desktop:pl-18"
+      )}
+    >
+      {sidebarShown ? null : <SidebarToggle />}
       <ChatHomeTab view={view} />
       <ul className="flex min-w-0 items-center gap-1.5">
         {tabs.flatMap((id) => {

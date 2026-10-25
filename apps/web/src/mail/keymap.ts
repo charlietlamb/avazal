@@ -298,7 +298,7 @@ const KEY_NAMES: Record<string, string> = {
   ArrowDown: "down",
 };
 
-const keyToken = (input: KeyInput) => {
+export const keyToken = (input: KeyInput) => {
   const key = KEY_NAMES[input.key] ?? input.key.toLowerCase();
   const modifiers = [
     input.metaKey || input.ctrlKey ? "mod" : undefined,
@@ -403,7 +403,7 @@ const MENU_HIDDEN = new Set<CommandId>([
   "scheduled.cancel",
 ]);
 
-const acceleratorOf = (chord: string) =>
+export const acceleratorOf = (chord: string) =>
   chord
     .split("+")
     .map((part) => ELECTRON_KEYS[part] ?? part.toUpperCase())

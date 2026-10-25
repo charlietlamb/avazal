@@ -63,10 +63,10 @@ export const menuTemplate = (
         { role: "togglefullscreen" },
       ],
     },
-    ...GROUP_MENUS.map(([group, label]) => ({
-      label,
-      submenu: inGroup(group),
-    })),
+    ...GROUP_MENUS.flatMap(([group, label]) => {
+      const submenu = inGroup(group);
+      return submenu.length === 0 ? [] : [{ label, submenu }];
+    }),
     { role: "windowMenu" },
     {
       role: "help",

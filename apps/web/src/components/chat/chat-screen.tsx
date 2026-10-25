@@ -12,6 +12,7 @@ import { emojiSet } from "@/chat/emoji";
 import type { MessageActions } from "@/chat/message-mutations";
 import { EMPTY_MESSAGE_UI, type MessageUi } from "@/chat/message-ui-store";
 import { CONNECTABLE } from "@/chat/provider-display";
+import { useChatDesktopCommands } from "@/chat/use-chat-desktop-commands";
 import { useChatPreferences } from "@/chat/use-chat-preferences";
 import { useChatTabs } from "@/chat/use-chat-tabs";
 import { AppRail } from "@/components/chat/app-rail";
@@ -102,6 +103,11 @@ export function ChatScreen({
   );
   const current = view.kind === "conversation" ? view.conversationId : null;
   const openTabs = useChatTabs(tabs.storageKey, current, tabs.fallback);
+  useChatDesktopCommands({
+    activeId: current,
+    onClose: openTabs.close,
+    tabs: openTabs.tabs,
+  });
   const conversation =
     current === null
       ? null

@@ -68,4 +68,13 @@ describe("native menu", () => {
       submenu(dev, "View").some((item) => item.role === "toggleDevTools")
     ).toBe(true);
   });
+
+  test("a surface without thread commands gets no empty Thread menu", () => {
+    const chat = COMMANDS.filter((command) => command.group !== "Thread");
+    const labels = menuTemplate(chat, () => undefined, false).map(
+      (item) => item.label
+    );
+    expect(labels).toContain("Go");
+    expect(labels).not.toContain("Thread");
+  });
 });
