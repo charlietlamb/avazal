@@ -2,7 +2,7 @@ import { expect } from "bun:test";
 import { ChatReads } from "@avazal/chat/chat-reads";
 import { ChatStore } from "@avazal/chat/chat-store";
 import { Database } from "@avazal/db/client";
-import { chatConversation } from "@avazal/db/schema";
+import { chatConversation, chatSyncState } from "@avazal/db/schema";
 import { plainText, type RichText } from "@avazal/schema/chat-rich-text";
 import { id } from "@avazal/testing/chat-board-builders";
 import { BOARD_ME } from "@avazal/testing/chat-boards";
@@ -155,6 +155,61 @@ it.live(ChatApiHarness, 90_000)("chat read api", (it) => {
       );
       expect(missing.status).toBe(404);
     }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "history the provider still holds keeps the stream open until backfill completes",
+    () =>
+      Effect.gen(function* () {
+        const { call, owner, workspaceId } =
+          yield* signedInWithBoard("chat-backfilling");
+        const design = yield* conversationNamed(call, workspaceId, "design");
+        const db = yield* Database;
+        const path = `/v1/chat/conversations/${design}/messages`;
+        const state = (completed: Date | null) =>
+          Effect.promise(() =>
+            db
+              .insert(chatSyncState)
+              .values({
+                workspaceId,
+                resource: `conversation:${design}`,
+                organizationId: owner.organizationId,
+                backfillPageToken:
+                  completed === null ? "1700000000.000100" : null,
+                backfillCompletedAt: completed,
+                updatedAt: new Date(),
+              })
+              .onConflictDoUpdate({
+                target: [chatSyncState.workspaceId, chatSyncState.resource],
+                set: {
+                  backfillPageToken:
+                    completed === null ? "1700000000.000100" : null,
+                  backfillCompletedAt: completed,
+                },
+              })
+          );
+        yield* state(null);
+        const latest = yield* call(path);
+        expect([
+          latest.body.messages.length,
+          latest.body.hasOlder,
+          latest.body.backfilling,
+        ]).toEqual([5, true, true]);
+        const oldest: Message = latest.body.messages[0];
+        const older = yield* call(`${path}?before=${oldest.id}`);
+        expect([
+          older.status,
+          older.body.messages.length,
+          older.body.hasOlder,
+          older.body.backfilling,
+        ]).toEqual([200, 0, true, true]);
+        yield* state(new Date());
+        const done = yield* call(path);
+        expect([done.body.hasOlder, done.body.backfilling]).toEqual([
+          false,
+          false,
+        ]);
+      }).pipe(Effect.scoped)
   );
 
   it.effect("a long stream pages older, newer and around a message", () =>

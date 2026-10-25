@@ -243,6 +243,25 @@ const streamPage = async (
   return { rows: older.rows, hasOlder: older.more, hasNewer: true };
 };
 
+const providerHistoryLeft = async (
+  db: Db,
+  conversation: { readonly id: string; readonly workspaceId: string }
+) => {
+  const [pending] = await db
+    .select({ resource: chatSyncState.resource })
+    .from(chatSyncState)
+    .where(
+      and(
+        eq(chatSyncState.workspaceId, conversation.workspaceId),
+        eq(chatSyncState.resource, `conversation:${conversation.id}`),
+        isNull(chatSyncState.backfillCompletedAt),
+        isNotNull(chatSyncState.backfillPageToken)
+      )
+    )
+    .limit(1);
+  return pending !== undefined;
+};
+
 const threadRows = async (db: Db, conversationId: string, rootId: string) =>
   db
     .select()
@@ -540,6 +559,9 @@ export const ChatReadsLive = Layer.effect(
             return Option.none<MessagePage>();
           }
           const page = await streamPage(db, viewer, cursor);
+          const backfilling =
+            !page.hasOlder &&
+            (await providerHistoryLeft(db, viewer.conversation));
           const hydrated = await hydrateMessages(
             db,
             sealed,
@@ -574,8 +596,9 @@ export const ChatReadsLive = Layer.effect(
                     messageId: toExternalId(viewer.lastReadMessageId),
                     at: viewer.lastReadAt,
                   },
-            hasOlder: page.hasOlder,
+            hasOlder: page.hasOlder || backfilling,
             hasNewer: page.hasNewer,
+            backfilling,
           });
         }
       );

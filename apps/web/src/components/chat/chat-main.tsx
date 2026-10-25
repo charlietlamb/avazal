@@ -49,6 +49,7 @@ function ConversationView({
   return (
     <ConversationScreen
       content={{
+        backfilling: page?.backfilling ?? false,
         hasOlder: page?.hasOlder ?? false,
         loading,
         memberCount: data.detail?.memberCount ?? null,

@@ -88,6 +88,7 @@ const page = (
   readCursor: null,
   hasOlder,
   hasNewer: false,
+  backfilling: false,
 });
 
 const texts = (window: MessagePage) =>
@@ -136,6 +137,22 @@ describe("withOlder", () => {
       50,
       "m100",
       "m149",
+      true,
+    ]);
+  });
+
+  test("an empty older page while the provider still holds history keeps the edge open", () => {
+    const window = page(range(0, 9), true);
+    const pending: MessagePage = {
+      ...page([], true),
+      backfilling: true,
+    };
+    const merged = withOlder(window, message(0).id, pending);
+    expect([...span(merged), merged.backfilling]).toEqual([
+      10,
+      "m0",
+      "m9",
+      true,
       true,
     ]);
   });

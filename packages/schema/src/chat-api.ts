@@ -87,6 +87,7 @@ export const MessagePage = Schema.Struct({
   readCursor: Schema.NullOr(ReadCursor),
   hasOlder: Schema.Boolean,
   hasNewer: Schema.Boolean,
+  backfilling: Schema.Boolean,
 });
 export type MessagePage = typeof MessagePage.Type;
 

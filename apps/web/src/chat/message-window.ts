@@ -39,6 +39,7 @@ export const withOlder = (
     ],
     members: withMembers(window.members, older.members),
     hasOlder: older.hasOlder,
+    backfilling: older.backfilling,
   };
 };
 
@@ -60,6 +61,7 @@ export const withLatest = (
     messages: [...kept, ...latest.messages],
     members: withMembers(window.members, latest.members),
     hasOlder: window.hasOlder,
+    backfilling: window.backfilling,
   };
 };
 
@@ -70,4 +72,5 @@ export const latestWindow = (window: MessagePage): MessagePage =>
         ...window,
         messages: window.messages.slice(-LATEST_PAGE),
         hasOlder: true,
+        backfilling: false,
       };

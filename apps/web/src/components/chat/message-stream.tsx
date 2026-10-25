@@ -62,6 +62,8 @@ const channelName = (conversation: Conversation) =>
     ? conversation.name
     : null;
 
+const BACKFILL_RECHECK_MS = 10_000;
+
 const unreadOf = (items: readonly StreamItem[]) => {
   const start = items.findIndex((item) => item.kind === "new");
   if (start === -1) {
@@ -95,6 +97,7 @@ const linePlace = (scroller: HTMLElement | null): LinePlace => {
 const NO_PENDING: PendingEntries = new Map();
 
 export function MessageStream({
+  backfilling,
   conversation,
   hasOlder,
   intro,
@@ -102,7 +105,9 @@ export function MessageStream({
   older,
   onCaughtUpChange,
   pending = NO_PENDING,
+  provider,
 }: {
+  readonly backfilling: boolean;
   readonly conversation: Conversation;
   readonly hasOlder: boolean;
   readonly intro: ReactNode;
@@ -110,6 +115,7 @@ export function MessageStream({
   readonly older: OlderMessages;
   readonly onCaughtUpChange?: (caughtUp: boolean) => void;
   readonly pending?: PendingEntries;
+  readonly provider: string | null;
 }) {
   const channel = channelName(conversation);
   const scroller = useRef<HTMLDivElement>(null);
@@ -137,12 +143,20 @@ export function MessageStream({
     }
   };
   const trackLine = useEffectEvent(() => track(scroller.current));
+  const recheckOlder = useEffectEvent(() => older.load());
   useLayoutEffect(() => {
     trackLine();
   }, [firstUnreadId]);
   useEffect(() => {
     onCaughtUpChange?.(caughtUp);
   }, [caughtUp, onCaughtUpChange]);
+  useEffect(() => {
+    if (!backfilling) {
+      return;
+    }
+    const timer = setInterval(recheckOlder, BACKFILL_RECHECK_MS);
+    return () => clearInterval(timer);
+  }, [backfilling]);
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
       {unread === null || place !== "above" || unreadSeen ? null : (
@@ -173,9 +187,11 @@ export function MessageStream({
       >
         <div className="mt-auto flex flex-col pb-1" ref={content}>
           <HistoryEdge
+            backfilling={backfilling}
             hasOlder={hasOlder}
             intro={intro}
             loading={older.loading}
+            provider={provider}
           />
           {items.map((item) => (
             <Row
