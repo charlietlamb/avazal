@@ -21,12 +21,30 @@ interface Failure {
   readonly status: number;
 }
 
+interface HistoryThrottle {
+  readonly intervalMs: number;
+  readonly lastCallAt: Map<string, number>;
+  readonly maxObjects: number;
+}
+
 export interface Harness {
   readonly failures: Failure[];
   latencyMs: number;
   readonly limits: Map<string, RateLimit>;
   readonly requests: FakeRequestLog[];
+  throttle: HistoryThrottle | undefined;
 }
+
+const UNLISTED_METHODS: ReadonlySet<string> = new Set([
+  "conversations.history",
+  "conversations.replies",
+]);
+
+export const unlistedThrottle = (): HistoryThrottle => ({
+  intervalMs: 60_000,
+  lastCallAt: new Map(),
+  maxObjects: 15,
+});
 
 const ANY_METHOD = "*";
 
@@ -35,7 +53,33 @@ export const makeHarness = (): Harness => ({
   latencyMs: 0,
   limits: new Map(),
   requests: [],
+  throttle: undefined,
 });
+
+export type ThrottleVerdict =
+  | { readonly _tag: "Open" }
+  | { readonly _tag: "Clamped"; readonly maxObjects: number }
+  | { readonly _tag: "Wait"; readonly retryAfterSeconds: number };
+
+export const throttleFor = (
+  harness: Harness,
+  method: string,
+  now: number
+): ThrottleVerdict => {
+  const throttle = harness.throttle;
+  if (throttle === undefined || !UNLISTED_METHODS.has(method)) {
+    return { _tag: "Open" };
+  }
+  const last = throttle.lastCallAt.get(method);
+  if (last !== undefined && now - last < throttle.intervalMs) {
+    return {
+      _tag: "Wait",
+      retryAfterSeconds: Math.ceil((last + throttle.intervalMs - now) / 1000),
+    };
+  }
+  throttle.lastCallAt.set(method, now);
+  return { _tag: "Clamped", maxObjects: throttle.maxObjects };
+};
 
 const retryAfterOf = (
   limits: Map<string, RateLimit>,

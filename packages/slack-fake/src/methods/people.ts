@@ -5,12 +5,8 @@ import {
   SlackError,
   textParam,
 } from "../params";
-import {
-  isPublic,
-  presenceOf,
-  type SlackMessageJson,
-  type SlackUserJson,
-} from "../workspace-state";
+import { searchMessages } from "../search";
+import { presenceOf, type SlackUserJson } from "../workspace-state";
 import { type MethodFamily, userMethod } from "./method";
 
 const PROFILE_KEYS = [
@@ -40,9 +36,6 @@ const profileOf = (user: SlackUserJson): Readonly<Record<string, unknown>> => {
     ? Object.fromEntries(Object.entries(profile))
     : {};
 };
-
-const searchable = (message: SlackMessageJson, needle: string) =>
-  message.subtype === undefined && message.text.toLowerCase().includes(needle);
 
 export const peopleMethods: MethodFamily = {
   "users.profile.set": userMethod(({ state, params }, caller) => {
@@ -104,44 +97,15 @@ export const peopleMethods: MethodFamily = {
       user_count: group.users.length,
     })),
   })),
-  "search.messages": userMethod(({ state, params }, caller) => {
-    const query = requiredParam(params, "query");
-    const terms = query
-      .split(" ")
-      .filter((term) => term !== "" && !term.includes(":"));
-    const needle = terms.join(" ").toLowerCase();
-    const count = Number(textParam(params, "count") ?? 20);
-    const matches = [...state.workspace.conversations.values()]
-      .filter(
-        (conversation) =>
-          isPublic(conversation) || conversation.members.has(caller.userId)
-      )
-      .flatMap((conversation) =>
-        [conversation.messages, ...conversation.replies.values()]
-          .flat()
-          .filter((message) => searchable(message, needle))
-          .map((message) => ({
-            type: "message",
-            ts: message.ts,
-            text: message.text,
-            ...(message.user === undefined ? {} : { user: message.user }),
-            channel: { id: conversation.id, name: conversation.name },
-            permalink: `https://${state.workspace.team.domain}.slack.com/archives/${conversation.id}/p${message.ts.replace(".", "")}${
-              message.thread_ts !== undefined &&
-              message.thread_ts !== message.ts
-                ? `?thread_ts=${message.thread_ts}&cid=${conversation.id}`
-                : ""
-            }`,
-          }))
-      )
-      .toSorted((left, right) => right.ts.localeCompare(left.ts));
-    return {
-      query,
-      messages: {
-        total: matches.length,
-        matches: matches.slice(0, count),
-        paging: { count, total: matches.length, page: 1, pages: 1 },
-      },
-    };
-  }),
+  "search.messages": userMethod(({ state, params }, caller) =>
+    searchMessages(
+      state.workspace,
+      caller.userId,
+      textParam(params, "query") ?? "",
+      {
+        count: textParam(params, "count"),
+        page: textParam(params, "page"),
+      }
+    )
+  ),
 };

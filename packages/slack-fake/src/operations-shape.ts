@@ -106,6 +106,7 @@ export interface SlackFakeOperations {
   ) => Effect.Effect<void>;
   readonly setLatency: (latency: Duration.DurationInput) => Effect.Effect<void>;
   readonly surfaces: FakeSurfaceOperations;
+  readonly throttleHistory: (on: boolean) => Effect.Effect<void>;
   readonly uninstall: () => Effect.Effect<Envelope>;
   readonly unreact: (input: FakeReactionInput) => Effect.Effect<Envelope>;
   readonly user: (id: string) => Effect.Effect<SlackUserJson | undefined>;
