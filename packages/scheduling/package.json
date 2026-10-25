@@ -19,7 +19,8 @@
     "./proposals": "./src/services/proposals.ts",
     "./holds": "./src/services/holds.ts",
     "./confirm-meeting": "./src/services/confirm-meeting.ts",
-    "./hold-seed": "./tests/hold-seed.ts"
+    "./hold-seed": "./tests/hold-seed.ts",
+    "./sealed-registry": "./src/repositories/sealed-registry.ts"
   },
   "scripts": {
     "bench:availability": "bun scripts/bench-availability.ts",

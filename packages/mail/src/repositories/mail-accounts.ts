@@ -1,3 +1,5 @@
+import { Keyring } from "@avazal/crypto/keyring";
+import { mailScope } from "@avazal/crypto/scope";
 import { Database } from "@avazal/db/client";
 import {
   account,
@@ -59,7 +61,6 @@ export interface MailAccountsShape {
   readonly create: (
     mailbox: NewMailbox
   ) => Effect.Effect<MailAccountId | undefined>;
-  readonly detach: (accountId: MailAccountId, now: Date) => Effect.Effect<void>;
   readonly findByAuthAccount: (
     authAccountId: string
   ) => Effect.Effect<
@@ -78,6 +79,7 @@ export interface MailAccountsShape {
     accountId: MailAccountId,
     now: Date
   ) => Effect.Effect<{ readonly failures: number; readonly since: Date }>;
+  readonly remove: (accountId: MailAccountId, now: Date) => Effect.Effect<void>;
   readonly requestPermission: (
     owner: Session,
     accountId: MailAccountId | undefined,
@@ -105,6 +107,7 @@ export const MailAccountsLive = Layer.effect(
   MailAccounts,
   Effect.gen(function* () {
     const db = yield* Database;
+    const keyring = yield* Keyring;
     const query = <A>(run: () => Promise<A>) => Effect.promise(run);
 
     return MailAccounts.of({
@@ -169,15 +172,16 @@ export const MailAccountsLive = Layer.effect(
           Effect.withSpan("MailAccounts.findByAuthAccount"),
           Effect.annotateLogs({ authAccountId })
         ),
-      detach: (accountId, now) =>
+      remove: (accountId, now) =>
         query(() =>
           db
             .update(mailAccount)
             .set({ authAccountId: null, updatedAt: now })
             .where(eq(mailAccount.id, accountId))
         ).pipe(
+          Effect.zipRight(keyring.destroy(mailScope(accountId))),
           Effect.asVoid,
-          Effect.withSpan("MailAccounts.detach"),
+          Effect.withSpan("MailAccounts.remove"),
           Effect.annotateLogs({ accountId })
         ),
       requestPermission: (owner, accountId, now) =>

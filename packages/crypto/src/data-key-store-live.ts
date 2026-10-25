@@ -1,6 +1,6 @@
 import { Database } from "@avazal/db/client";
 import { dataKey } from "@avazal/db/schema";
-import { and, asc, eq, isNotNull, isNull, lt, max, sql } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull, lte, max, sql } from "drizzle-orm";
 import { Effect, Layer, Option } from "effect";
 import { DataKeyId } from "./data-key-id";
 import { DataKeyStore, type NewDataKey } from "./data-key-store";
@@ -99,7 +99,7 @@ export const DataKeyStoreLive = Layer.effect(
             .set({ wrappedKey: null, destroyedAt: at })
             .where(and(eq(dataKey.id, id), isNull(dataKey.destroyedAt)))
         ).pipe(Effect.asVoid),
-      retiredBefore: (at) =>
+      retiredBy: (at) =>
         Effect.promise(() =>
           db
             .select()
@@ -107,7 +107,7 @@ export const DataKeyStoreLive = Layer.effect(
             .where(
               and(
                 isNotNull(dataKey.retiredAt),
-                lt(dataKey.retiredAt, at),
+                lte(dataKey.retiredAt, at),
                 isNull(dataKey.destroyedAt)
               )
             )

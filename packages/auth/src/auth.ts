@@ -39,6 +39,7 @@ import {
   makeResolveOrganization,
 } from "./ensure-membership";
 import { OrganizationBrand } from "./organization-brand";
+import { OrganizationDeletion } from "./organization-deletion";
 import { OrganizationSeeder } from "./organization-seeder";
 
 export const GMAIL_PROVIDER_ID = "gmail";
@@ -87,6 +88,7 @@ const makeAuth = Effect.gen(function* () {
   const db = yield* Database;
   const email = yield* Email;
   const organizationSeeder = yield* OrganizationSeeder;
+  const organizationDeletion = yield* OrganizationDeletion;
   const accountHooks = yield* AccountHooks;
   const organizationBrand = yield* OrganizationBrand;
   const runtime = yield* Effect.runtime<never>();
@@ -255,6 +257,8 @@ const makeAuth = Effect.gen(function* () {
             await organizationSeeder.seed(org.id);
             Runtime.runFork(runtime)(brandWorkspace(org, user.email));
           },
+          beforeDeleteOrganization: ({ organization: org }) =>
+            organizationDeletion.beforeDelete(org.id),
         },
       }),
       magicLink({

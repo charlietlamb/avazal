@@ -31,7 +31,7 @@ export class RecipientSuppressions extends Context.Tag(
   "@avazal/deliverability/RecipientSuppressions"
 )<RecipientSuppressions, RecipientSuppressionsShape>() {}
 
-const Suppressions = sealedTable(mailRecipientSuppression, {
+export const Suppressions = sealedTable(mailRecipientSuppression, {
   scope: ["accountId", mailScope],
   rowId: ["accountId", "addressLookup"],
   cells: { address: Schema.String, reason: SuppressionReason },

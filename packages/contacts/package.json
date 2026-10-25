@@ -17,7 +17,8 @@
     "./people-sync": "./src/services/people-sync.ts",
     "./sealed-tables": "./src/repositories/sealed-tables.ts",
     "./sealed-calendar": "./src/repositories/sealed-calendar.ts",
-    "./sealed-seed": "./tests/sealed-seed.ts"
+    "./sealed-seed": "./tests/sealed-seed.ts",
+    "./sealed-registry": "./src/repositories/sealed-registry.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",

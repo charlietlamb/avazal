@@ -20,7 +20,7 @@ import { ENDED_STATES } from "../domain/hold";
 
 type Db = typeof Database.Service;
 
-const CalendarHolds = sealedTable(calendarHold, {
+export const CalendarHolds = sealedTable(calendarHold, {
   scope: ["organizationId", orgScope],
   rowId: ["id"],
   cells: { label: Schema.String },

@@ -1,5 +1,6 @@
 import { Cipher } from "@avazal/crypto/cipher";
 import { orgScope } from "@avazal/crypto/scope";
+import type { SealedBlobs } from "@avazal/crypto/sealed-registry";
 import type { AttachmentKey } from "@avazal/schema/attachment";
 import { Effect, Option } from "effect";
 import type {
@@ -15,6 +16,11 @@ const objectAad = (key: AttachmentKey) => `mail_attachments:object:${key}`;
 const grantAad = (key: AttachmentKey) => `mail_attachments:upload:${key}`;
 
 const scopeOf = (key: AttachmentKey) => orgScope(key.split("/")[1] ?? "");
+
+export const AttachmentObjects: SealedBlobs = {
+  name: "mail_attachments",
+  scope: orgScope,
+};
 
 export const sealedStorage = (backend: ObjectBackend) =>
   Effect.map(

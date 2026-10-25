@@ -30,7 +30,8 @@
     "./postmaster-provider": "./src/ports/postmaster.ts",
     "./postmaster-config": "./src/services/postmaster-config.ts",
     "./google-postmaster": "./src/services/google-postmaster.ts",
-    "./postmaster-records": "./src/domain/postmaster.ts"
+    "./postmaster-records": "./src/domain/postmaster.ts",
+    "./sealed-registry": "./src/repositories/sealed-registry.ts"
   },
   "scripts": {
     "check-domain": "bun scripts/check-domain.ts",

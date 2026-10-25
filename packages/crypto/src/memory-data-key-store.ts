@@ -66,12 +66,12 @@ export const MemoryDataKeyStoreLive = Layer.sync(DataKeyStore, () => {
       ),
     destroyKey: (id, at) =>
       Effect.sync(() => update(id, { wrappedKey: null, destroyedAt: at })),
-    retiredBefore: (at) =>
+    retiredBy: (at) =>
       Effect.sync(() =>
         [...rows.values()].filter(
           (row) =>
             row.retiredAt !== null &&
-            row.retiredAt < at &&
+            row.retiredAt <= at &&
             row.destroyedAt === null
         )
       ),

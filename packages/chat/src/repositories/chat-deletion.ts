@@ -1,3 +1,5 @@
+import { Keyring } from "@avazal/crypto/keyring";
+import { chatScope } from "@avazal/crypto/scope";
 import { Database } from "@avazal/db/client";
 import {
   chatAccount,
@@ -60,6 +62,10 @@ export const ChatDeletionLive = Layer.effect(
   ChatDeletion,
   Effect.gen(function* () {
     const db = yield* Database;
+    const keyring = yield* Keyring;
+
+    const destroyKeys = (workspaceId: string) =>
+      Effect.asVoid(keyring.destroy(chatScope(workspaceId)));
 
     const deleteWorkspace = (workspaceId: ChatWorkspaceId) =>
       logged(
@@ -70,13 +76,13 @@ export const ChatDeletionLive = Layer.effect(
             .where(eq(chatWorkspace.id, workspaceId))
             .returning({ id: chatWorkspace.id });
           return { ...EMPTY, workspaces: deleted.length };
-        })
+        }).pipe(Effect.tap(() => destroyKeys(workspaceId)))
       ).pipe(Effect.annotateLogs({ workspaceId }));
 
     const revokeAccount = (accountId: ChatAccountId) =>
       Effect.gen(function* () {
         const now = new Date(yield* Clock.currentTimeMillis);
-        return yield* Effect.promise(() =>
+        const revoked = yield* Effect.promise(() =>
           db.transaction(async (tx) => {
             const [account] = await tx
               .update(chatAccount)
@@ -84,7 +90,7 @@ export const ChatDeletionLive = Layer.effect(
               .where(eq(chatAccount.id, accountId))
               .returning({ workspaceId: chatAccount.workspaceId });
             if (account === undefined) {
-              return EMPTY;
+              return { report: EMPTY, deletedWorkspace: undefined };
             }
             const threadStates = await tx
               .delete(chatThreadState)
@@ -146,7 +152,7 @@ export const ChatDeletionLive = Layer.effect(
                     .where(eq(chatWorkspace.id, account.workspaceId))
                     .returning({ id: chatWorkspace.id })
                 : [];
-            return {
+            const report: DeletionReport = {
               accounts: 1,
               conversations: conversations.length,
               drafts: drafts.length,
@@ -155,8 +161,17 @@ export const ChatDeletionLive = Layer.effect(
               threadStates: threadStates.length,
               workspaces: workspaces.length,
             };
+            return {
+              report,
+              deletedWorkspace:
+                workspaces.length > 0 ? account.workspaceId : undefined,
+            };
           })
         );
+        if (revoked.deletedWorkspace !== undefined) {
+          yield* destroyKeys(revoked.deletedWorkspace);
+        }
+        return revoked.report;
       }).pipe(
         (report) => logged("revokeAccount", report),
         Effect.annotateLogs({ accountId })

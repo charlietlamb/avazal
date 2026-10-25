@@ -41,7 +41,12 @@ Server logs carry `scope` and key ids only, never key material or content.
 ## Rotation
 
 - The KMS key rotates itself yearly. Nothing to do: old key material stays in KMS, so old wrapped keys still decrypt.
-- A scope data key rotates automatically once 2^30 values have been sealed with it (shared counter `data_keys.seals_reserved`), or on demand with the rotation job. The job re-seals every row and re-hashes search terms in batches, then destroys the old key once no row references it and two cache lifetimes have passed. It is resumable: rerunning it picks up only rows still sealed with the old key. Search works throughout because queries match every live key of the scope.
+- A scope data key rotates automatically once 2^30 values have been sealed with it (shared counter `data_keys.seals_reserved`). To rotate one on demand, run `bun run --cwd apps/server keys:rotate <scope>` (for example `mail:macc_…`) with the server's database, KMS and queue settings. It retires the current key, mints a new one and enqueues a `RotateScopeKey` job (`scope` and the old key id only) on the mail queue, in the FIFO group `keys:<scope>`.
+- The job re-seals every sealed table of the scope: up to 200 rows per transaction, 50 batches per run, then it defers itself for a second. Rows are locked with `SKIP LOCKED`, so syncs and sends never wait for it. Each row is opened and sealed again with the new key, and its search terms and lookups are re-hashed in the same statement. Search works throughout because queries match every live key of the scope.
+- When no row is left on the old key, the job waits until 30 minutes (two cache lifetimes) after the rotation, re-seals anything other servers wrote with their cached copy of the old key, and then destroys it. It is resumable and idempotent: a rerun only finds rows still sealed with the old key, and a job for a key that is current or already destroyed finishes at once.
+- Organization keys are rotated but the old one is kept. Attachment objects in S3 are sealed with the organization key and the job does not re-seal objects.
+- The `SweepKeys` job enqueues a rotation job for every key retired more than an hour ago and not destroyed, so automatic rotations and lost jobs finish on their own. Local schedules run it hourly. Production needs an hourly EventBridge schedule that sends `{"_tag":"SweepKeys"}` to the mail queue.
+- A chat ingest payload still queued when the old chat key is destroyed is dropped with a log line, like an oversized one; the event is expected to come back through reconcile or backfill.
 
 ## Destroying a scope (crypto-shredding)
 
@@ -67,7 +72,7 @@ Limits to know:
 
 1. Restore the latest database snapshot into a scratch instance. Never into production.
 2. Point a one-off server task at it with the production `DATA_KMS_KEY_ID` and a read-only database user.
-3. Run `bun apps/server/scripts/keys/restore-drill.ts`. It unwraps every live data key through KMS and opens a sample of sealed values from every sealed table for each scope, then prints counts of opened, destroyed and failed values. Any failure other than destroyed scopes fails the drill.
+3. Run `bun run --cwd apps/server keys:restore-drill`. For every scope in `data_keys` it unwraps each live data key through KMS and opens up to 20 rows of every sealed table of that scope, cell by cell. It prints a table of opened, destroyed and failed values per table, then the number of scopes, destroyed scopes, keys unwrapped, values opened and failures, and the time taken. Values of destroyed scopes count as destroyed, not failed. Any failure (a value that does not open, or a scope whose keys KMS refuses) is listed and the script exits non-zero.
 4. Record the date, snapshot id, counts and time taken in the drill log below, then delete the scratch instance.
 
 Drill log:

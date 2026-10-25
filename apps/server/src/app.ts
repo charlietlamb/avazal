@@ -22,6 +22,8 @@ import { EmailConfigLive } from "@avazal/email/config";
 import { GmailConfigLive } from "@avazal/gmail/config";
 import { GmailQuotaLive } from "@avazal/gmail/quota";
 import { JobQueueConfigLive, JobQueueSqs, SqsClientLive } from "@avazal/jobs";
+import { KeyLifecycleLive } from "@avazal/keys/key-lifecycle-live";
+import { OrganizationDeletionLive } from "@avazal/keys/organization-keys";
 import { SlackConfigLive } from "@avazal/slack/config";
 import { FetchHttpClient } from "@effect/platform";
 import { Context, Effect, Layer, Runtime } from "effect";
@@ -89,13 +91,14 @@ const HttpServerLive = Layer.scoped(
   })
 );
 
+const DataLive = CryptoLive.pipe(
+  Layer.provideMerge(DatabaseLive.pipe(Layer.provideMerge(DatabaseConfigLive)))
+);
+
 const InfrastructureLive = Layer.mergeAll(
   SystemDnsResolverLive,
-  CryptoLive.pipe(
-    Layer.provideMerge(
-      DatabaseLive.pipe(Layer.provideMerge(DatabaseConfigLive))
-    )
-  ),
+  DataLive,
+  OrganizationDeletionLive.pipe(Layer.provide(DataLive)),
   EmailLive.pipe(Layer.provide(EmailConfigLive)),
   AuthConfigLive,
   GmailConfigLive,
@@ -117,6 +120,7 @@ const BrandedInfrastructureLive = OrganizationBrandLive.pipe(
 const AppLive = Layer.mergeAll(
   ServerConfigLive,
   OrganizationSettingsLive,
+  KeyLifecycleLive,
   Layer.mergeAll(MailLive, ChatLive).pipe(
     Layer.provideMerge(AiLive),
     Layer.provideMerge(

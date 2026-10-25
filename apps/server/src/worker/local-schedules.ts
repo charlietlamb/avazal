@@ -1,6 +1,8 @@
 import { CalendarJobs } from "@avazal/calendar/calendar-jobs";
 import { ChatJobs } from "@avazal/chat-sync/chat-jobs";
 import type { Transient } from "@avazal/google-sync/errors";
+import type { JobQueueError } from "@avazal/jobs";
+import { KeyLifecycle } from "@avazal/keys/key-lifecycle";
 import { MailJobs } from "@avazal/mail/mail-jobs";
 import { Config, Duration, Effect, Layer, Schedule } from "effect";
 
@@ -18,9 +20,10 @@ export const LocalSchedulesLive = Layer.scopedDiscard(
     const mail = yield* MailJobs;
     const calendar = yield* CalendarJobs;
     const chat = yield* ChatJobs;
+    const keys = yield* KeyLifecycle;
     const every = (
       interval: Schedule.Schedule<unknown>,
-      enqueue: Effect.Effect<void, Transient>
+      enqueue: Effect.Effect<void, Transient | JobQueueError>
     ) =>
       Effect.forkScoped(
         enqueue.pipe(Effect.ignoreLogged, Effect.repeat(interval))
@@ -52,6 +55,10 @@ export const LocalSchedulesLive = Layer.scopedDiscard(
     yield* every(
       Schedule.spaced("5 minutes"),
       chat.enqueue({ _tag: "ChatSweep" })
+    );
+    yield* every(
+      Schedule.spaced("1 hour"),
+      keys.enqueue({ _tag: "SweepKeys" })
     );
     yield* Effect.logInfo("local mail schedules running");
   })

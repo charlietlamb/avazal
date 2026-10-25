@@ -343,7 +343,7 @@ export const outboxFakes = (
           ),
         clearTokenFailures: dieUnused,
         create: dieUnused,
-        detach: dieUnused,
+        remove: dieUnused,
         findByAuthAccount: dieUnused,
         pendingPermission: dieUnused,
         recordGrant: dieUnused,

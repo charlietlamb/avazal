@@ -2,7 +2,9 @@ import { Auth, AuthLive } from "@avazal/auth";
 import { AuthConfig } from "@avazal/auth/config";
 import { ConnectionsLive } from "@avazal/auth/connections";
 import { OrganizationBrand } from "@avazal/auth/organization-brand";
+import { OrganizationDeletion } from "@avazal/auth/organization-deletion";
 import { OrganizationSeeder } from "@avazal/auth/organization-seeder";
+import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { EmailLive } from "@avazal/email";
 import { EmailConfig } from "@avazal/email/config";
 import { GmailFake, GmailFakeLive } from "@avazal/gmail-fake";
@@ -51,6 +53,9 @@ const AuthTest = AuthLive.pipe(
         from: "Avazal <test@example.com>",
       }),
       Layer.succeed(OrganizationSeeder, { seed: async () => undefined }),
+      Layer.succeed(OrganizationDeletion, {
+        beforeDelete: async () => undefined,
+      }),
       Layer.succeed(OrganizationBrand, { lookup: () => Effect.succeedNone })
     )
   )
@@ -65,6 +70,7 @@ export const AuthHarness = MailTokensLive.pipe(
     Layer.mergeAll(MailAccountsLive, MailJobsLive, MailboxReconnectsLive)
   ),
   Layer.provideMerge(TestJobQueue),
+  Layer.provideMerge(CryptoMemoryKmsLive),
   Layer.provideMerge(Layer.mergeAll(TestDatabase, GmailFakeLive))
 );
 

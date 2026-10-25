@@ -7,7 +7,7 @@ import {
   Option,
   Schedule,
 } from "effect";
-import type { DataKeyId } from "./data-key-id";
+import { DataKeyId } from "./data-key-id";
 import { DataKeyStore } from "./data-key-store";
 import { KeyDestroyed, type KeyUnavailable, OpenError } from "./errors";
 import type { KeyMaterial } from "./key-material";
@@ -23,6 +23,12 @@ const SWEEP_EVERY = Duration.minutes(1);
 
 type KeyError = KeyDestroyed | KeyUnavailable;
 
+export interface RetiredKey {
+  readonly id: DataKeyId;
+  readonly retiredAt: Date;
+  readonly scope: KeyScope;
+}
+
 export interface KeyringShape {
   readonly create: (scope: KeyScope) => Effect.Effect<ScopeKeys, KeyError>;
   readonly destroy: (scope: KeyScope) => Effect.Effect<readonly DataKeyId[]>;
@@ -31,6 +37,7 @@ export interface KeyringShape {
   readonly keyById: (
     id: DataKeyId
   ) => Effect.Effect<KeyMaterial, KeyError | OpenError>;
+  readonly retiredBy: (at: Date) => Effect.Effect<readonly RetiredKey[]>;
   readonly rotate: (scope: KeyScope) => Effect.Effect<ScopeKeys, KeyError>;
 }
 
@@ -190,8 +197,26 @@ export const KeyringLive = Layer.scoped(
         Effect.annotateLogs({ id })
       );
 
+    const retiredBy = (at: Date) =>
+      store.retiredBy(at).pipe(
+        Effect.map((rows) =>
+          rows.flatMap((row): RetiredKey[] =>
+            row.retiredAt === null
+              ? []
+              : [
+                  {
+                    id: DataKeyId.make(row.id),
+                    scope: parseKeyScope(row.scope),
+                    retiredAt: row.retiredAt,
+                  },
+                ]
+          )
+        )
+      );
+
     return Keyring.of({
       forScope,
+      retiredBy,
       create,
       keyById,
       rotate,

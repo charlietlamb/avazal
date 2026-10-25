@@ -32,7 +32,7 @@ const storedRoot = (threadRootId: ExternalId | null) =>
 const rootOf = (stored: string) =>
   stored === TOP_LEVEL ? null : toExternalId(stored);
 
-const Drafts = sealedTable(chatDraft, {
+export const Drafts = sealedTable(chatDraft, {
   scope: ["workspaceId", chatScope],
   rowId: ["accountId", "conversationId", "threadRootId"],
   cells: { content: RichText },

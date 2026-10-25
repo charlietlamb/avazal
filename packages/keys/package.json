@@ -1,0 +1,37 @@
+{
+  "name": "@avazal/keys",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./jobs": "./src/jobs.ts",
+    "./key-lifecycle": "./src/key-lifecycle.ts",
+    "./key-lifecycle-live": "./src/repositories/key-lifecycle-live.ts",
+    "./sealed-registry": "./src/repositories/sealed-registry.ts",
+    "./organization-keys": "./src/repositories/organization-keys.ts"
+  },
+  "scripts": {
+    "build": "tsc --project tsconfig.json --noEmit",
+    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "test": "bun test --pass-with-no-tests"
+  },
+  "dependencies": {
+    "@avazal/ai": "workspace:*",
+    "@avazal/auth": "workspace:*",
+    "@avazal/chat": "workspace:*",
+    "@avazal/contacts": "workspace:*",
+    "@avazal/crypto": "workspace:*",
+    "@avazal/db": "workspace:*",
+    "@avazal/deliverability": "workspace:*",
+    "@avazal/jobs": "workspace:*",
+    "@avazal/mail": "workspace:*",
+    "@avazal/scheduling": "workspace:*",
+    "drizzle-orm": "catalog:",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

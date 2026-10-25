@@ -12,7 +12,7 @@ import { eq } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Schema } from "effect";
 import { resolvePreferences } from "../domain/preference-merge";
 
-const Preferences = sealedTable(chatPreferences, {
+export const Preferences = sealedTable(chatPreferences, {
   scope: ["organizationId", orgScope],
   rowId: ["userId"],
   cells: { preferences: Schema.Unknown },

@@ -12,7 +12,10 @@
     "./scope": "./src/scope.ts",
     "./sealed-table": "./src/sealed-table.ts",
     "./sealed-tables": "./src/sealed-tables.ts",
-    "./sealed-tables-async": "./src/sealed-tables-async.ts"
+    "./sealed-tables-async": "./src/sealed-tables-async.ts",
+    "./key-rotation": "./src/key-rotation.ts",
+    "./restore-drill": "./src/restore-drill.ts",
+    "./sealed-registry": "./src/sealed-registry.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",

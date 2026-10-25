@@ -29,7 +29,7 @@ export class DeliveryFailures extends Context.Tag(
   "@avazal/deliverability/DeliveryFailures"
 )<DeliveryFailures, DeliveryFailuresShape>() {}
 
-const Failures = sealedTable(mailDeliveryFailure, {
+export const Failures = sealedTable(mailDeliveryFailure, {
   scope: ["accountId", mailScope],
   rowId: ["reportMessageId", "recipientLookup"],
   cells: {

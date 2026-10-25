@@ -84,7 +84,8 @@ export function ConnectCard() {
           </span>
         </Button>
         <p className="text-center text-ink-faint text-xs">
-          Disconnect any time. We delete your {label} data within 14 days.
+          Your messages are encrypted with a key only Avazal's servers can use.
+          Disconnecting deletes the key.
         </p>
       </div>
     </StateCard>

@@ -32,7 +32,8 @@
     "./outbox-sources": "./src/services/outbox-sources-live.ts",
     "./send-reply": "./src/services/send-reply.ts",
     "./send-undo": "./src/services/send-undo.ts",
-    "./sealed-tables": "./src/repositories/sealed-tables.ts"
+    "./sealed-tables": "./src/repositories/sealed-tables.ts",
+    "./sealed-registry": "./src/repositories/sealed-registry.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",

@@ -27,10 +27,11 @@
   },
   "devDependencies": {
     "@avazal/auth": "workspace:*",
+    "@avazal/crypto": "workspace:*",
     "@avazal/db": "workspace:*",
-    "@avazal/google-sync": "workspace:*",
     "@avazal/email": "workspace:*",
     "@avazal/gmail-fake": "workspace:*",
+    "@avazal/google-sync": "workspace:*",
     "@avazal/schema": "workspace:*",
     "@avazal/testing": "workspace:*",
     "@types/bun": "catalog:",

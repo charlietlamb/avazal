@@ -26,7 +26,7 @@ export interface DataKeyStoreShape {
     id: DataKeyId,
     count: number
   ) => Effect.Effect<number>;
-  readonly retiredBefore: (at: Date) => Effect.Effect<readonly DataKeyRow[]>;
+  readonly retiredBy: (at: Date) => Effect.Effect<readonly DataKeyRow[]>;
   readonly rotate: (
     scope: KeyScope,
     retiredAt: Date,

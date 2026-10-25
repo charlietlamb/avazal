@@ -3,7 +3,9 @@ import { AccountHooks } from "@avazal/auth/account-hooks";
 import { AuthConfigLive } from "@avazal/auth/config";
 import { ConnectionsLive } from "@avazal/auth/connections";
 import { OrganizationBrand } from "@avazal/auth/organization-brand";
+import { OrganizationDeletion } from "@avazal/auth/organization-deletion";
 import { OrganizationSeeder } from "@avazal/auth/organization-seeder";
+import { CryptoLive } from "@avazal/crypto/layers";
 import { Database, DatabaseLive } from "@avazal/db/client";
 import { DatabaseConfigLive } from "@avazal/db/config";
 import { mailAccount } from "@avazal/db/schema";
@@ -41,6 +43,9 @@ const ProbeLive = GmailProviderLive.pipe(
           EmailConfigLive,
           ignoreHooks,
           Layer.succeed(OrganizationSeeder, { seed: async () => undefined }),
+          Layer.succeed(OrganizationDeletion, {
+            beforeDelete: async () => undefined,
+          }),
           Layer.succeed(OrganizationBrand, { lookup: () => Effect.succeedNone })
         )
       )
@@ -49,6 +54,7 @@ const ProbeLive = GmailProviderLive.pipe(
   Layer.provideMerge(
     Layer.mergeAll(GmailConfigLive, GmailQuotaLive, FetchHttpClient.layer)
   ),
+  Layer.provideMerge(CryptoLive),
   Layer.provideMerge(DatabaseLive.pipe(Layer.provide(DatabaseConfigLive)))
 );
 

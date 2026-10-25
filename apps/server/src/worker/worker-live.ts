@@ -9,23 +9,36 @@ import { PeopleSync } from "@avazal/contacts/people-sync";
 import { Postmaster } from "@avazal/deliverability/postmaster";
 import { SendingHealth } from "@avazal/deliverability/sending-health";
 import { JobQueue, Outcome } from "@avazal/jobs";
+import { KeyJob, keyGroupOf } from "@avazal/keys/jobs";
+import { KeyLifecycle } from "@avazal/keys/key-lifecycle";
 import { groupOf, MailJob } from "@avazal/mail/jobs";
 import { MailSync } from "@avazal/mail/mail-sync";
 import { Outbox } from "@avazal/mail/outbox";
 import { Holds } from "@avazal/scheduling/holds";
 import { Config, Duration, Effect, Layer, Match, Schema } from "effect";
 import { AiWorkerLive } from "./ai-worker-live";
+import { finishWhenScopeDestroyed } from "./destroyed-scope";
 import { GmailPullConfigLive, GmailPullLive } from "./gmail-pull";
 import { LocalSchedulesLive } from "./local-schedules";
 import { OutboxWorkerLive } from "./outbox-worker-live";
 
-const WorkerJob = Schema.Union(MailJob, ContactJob, CalendarJob, ChatJob);
+const WorkerJob = Schema.Union(
+  MailJob,
+  ContactJob,
+  CalendarJob,
+  ChatJob,
+  KeyJob
+);
 const decodeWorkerJob = Schema.decodeUnknown(Schema.parseJson(WorkerJob));
 const isContactJob = Schema.is(ContactJob);
 const isCalendarJob = Schema.is(CalendarJob);
 const isChatJob = Schema.is(ChatJob);
+const isKeyJob = Schema.is(KeyJob);
 
 const groupOfJob = (job: typeof WorkerJob.Type) => {
+  if (isKeyJob(job)) {
+    return keyGroupOf(job);
+  }
   if (isChatJob(job)) {
     return chatGroupOf(job);
   }
@@ -48,10 +61,18 @@ export const MailWorkerLive = Layer.scopedDiscard(
     const proposalChecks = yield* ProposalChecks;
     const holds = yield* Holds;
     const chatSync = yield* ChatSync;
+    const keys = yield* KeyLifecycle;
 
     const run = (body: string) =>
       Effect.gen(function* () {
         const job = yield* decodeWorkerJob(body);
+        if (isKeyJob(job)) {
+          return yield* keys
+            .handle(job)
+            .pipe(
+              Effect.annotateLogs({ group: keyGroupOf(job), job: job._tag })
+            );
+        }
         yield* Match.valueTags(job, {
           Sync: ({ accountId, historyId }) =>
             mailSync.sync(
@@ -133,6 +154,7 @@ export const MailWorkerLive = Layer.scopedDiscard(
         );
         return Outcome.Done();
       }).pipe(
+        finishWhenScopeDestroyed,
         Effect.catchTag("RateLimited", ({ retryAfter }) =>
           Effect.logInfo("job deferred, rate limited").pipe(
             Effect.annotateLogs({

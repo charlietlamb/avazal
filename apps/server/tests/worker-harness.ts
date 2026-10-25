@@ -56,6 +56,8 @@ import { GmailConfig } from "@avazal/gmail/config";
 import { GmailQuotaLive } from "@avazal/gmail/quota";
 import { GmailFake, GmailFakeLive } from "@avazal/gmail-fake";
 import { TestJobQueue } from "@avazal/jobs/test-job-queue";
+import { KeyLifecycleLive } from "@avazal/keys/key-lifecycle-live";
+import { OrganizationDeletionLive } from "@avazal/keys/organization-keys";
 import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
 import { ForwardAttachmentsLive } from "@avazal/mail/forward-attachments";
 import { ImageLinksLive } from "@avazal/mail/image-links";
@@ -187,6 +189,8 @@ const Infrastructure = Layer.mergeAll(
   TestDnsResolver({ mx: { [ANY_HOST]: ["mx.fake.test"] } }),
   TestAttachmentStore,
   ContactJobsLive.pipe(Layer.provide(TestJobQueue)),
+  KeyLifecycleLive.pipe(Layer.provide(TestJobQueue)),
+  OrganizationDeletionLive,
   ContactProjectionLive
 ).pipe(
   Layer.provideMerge(CryptoMemoryKmsLive),

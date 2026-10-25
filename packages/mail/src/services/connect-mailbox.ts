@@ -177,7 +177,7 @@ export const ConnectMailboxLive = Layer.effect(
         }
         const at = yield* now;
         yield* mailboxes.applySignal(mailbox.id, { _tag: "Disconnect" }, at);
-        yield* mailboxes.detach(mailbox.id, at);
+        yield* mailboxes.remove(mailbox.id, at);
       }).pipe(
         Effect.withSpan("ConnectMailbox.onAccountUnlinked"),
         Effect.annotateLogs({ authAccountId: account.id })
