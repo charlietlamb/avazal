@@ -151,7 +151,7 @@ export const TYPE_BLOCKS = {
     { type: "section", text: mrkdwn("Top accounts by usage this week:") },
     {
       type: "table",
-      column_settings: [null, { is_wrapped: true }],
+      column_settings: [{}, { is_wrapped: true }],
       rows: [
         [raw("Account"), raw("Plan"), raw("Credits used"), raw("MRR")],
         ...ACCOUNTS.map((row) => row.map(raw)),
@@ -292,17 +292,16 @@ export const TYPE_BLOCKS = {
       ],
     },
     {
-      type: "actions",
+      type: "section",
       block_id: "labels",
-      elements: [
-        {
-          type: "multi_static_select",
-          action_id: "labels",
-          placeholder: plain("Add labels"),
-          options: [option("Billing", "billing"), option("Tax", "tax")],
-          initial_options: [option("Billing", "billing"), option("Tax", "tax")],
-        },
-      ],
+      text: mrkdwn("Labels"),
+      accessory: {
+        type: "multi_static_select",
+        action_id: "labels",
+        placeholder: plain("Add labels"),
+        options: [option("Billing", "billing"), option("Tax", "tax")],
+        initial_options: [option("Billing", "billing"), option("Tax", "tax")],
+      },
     },
   ],
   choices: [
@@ -356,7 +355,7 @@ export const TYPE_BLOCKS = {
         type: "number_input",
         is_decimal_allowed: true,
         action_id: "amount",
-        initial_value: "184.20",
+        initial_value: "184.2",
       },
     },
     {
