@@ -657,3 +657,33 @@ Live: "Maya is typing…" showed above the #design composer in Chrome from a sec
 | Typing clears when the typist sends | Expires 6s after the last signal | No stop signal in the contract |
 
 Dev data left in `avazal_chat`: user `maya@avazal.test` in the test org with a sandbox account (U0MAYA) in #design, #general and the Maya DM, for repeating the two-user check.
+
+### Step 12 secondary surfaces (2026-10-25)
+
+Built: contracts `@avazal/schema/chat-saved` (drafts, Later, preferences), `chat-surfaces` (bookmarks, files, huddles, canvas, sent), `chat-lists`, `chat-surfaces-api` (`ChatSavedApi`, `ChatSurfacesApi`, both in `AvazalApi`); tables `chat_drafts`, `chat_later`, `chat_preferences` (migration `0040_chat_saved`); repositories `chat-drafts`, `chat-later`, `chat-preferences`, `surfaces` (files, huddles, sent, pins from the store), `domain/{blank-rich-text,preference-merge,file-kind,on-behalf}.ts`; port methods `bookmarks`, `addBookmark`, `editBookmark`, `removeBookmark`, `pins`, `canvas`, `list`, `updateListItem`, `fileStream` returning `FileBody` (bytes, type, length), `ChatLinkTarget.huddle`; Slack `slack-surfaces.ts` + `mapping/{bookmarks,lists,canvas}.ts`; fake `methods/surfaces.ts` with a `lists-plan` refusal control; sandbox board canvas, list, bookmarks and four huddles (`chat-board-surfaces.ts`); `ChatSurfaces` service (capability gate before any provider call); routes `routes/chat/{saved,surfaces}.ts`; the real file proxy in `routes/chat/read.ts`. Web: views `drafts`, `later`, `files`, `huddles`, conversation `panel` (Messages, canvas and list tabs, Files, Pins, bookmarks) and the `prefs` overlay in `chat/chat-view.ts`; `components/chat/{drafts,later,prefs,files,huddles,tabs,surfaces}/`, inline images, Save for later in the hover bar and menu, composer draft sync (`chat/composer/draft-sync.ts`), reminders, notifications (`chat/notify.ts`, `chat/notify-rules.ts`), sidebar rows Drafts & sent, Files, Huddles, Later; `/dev/chat` scenes for every state.
+
+Tests: `apps/server/tests/chat-saved-api.integration.test.ts` (6) and `chat-surfaces-api.integration.test.ts` (8) against slack-fake and the sandbox board; unit tests for blank drafts, preference merge, file kinds, on-behalf authors, Slack bookmark/list/canvas mappings, draft sync, Later cache and reminders, notification rules, list cells, bookmark cache, tab order, canvas sanitising. All chat suites green (web 260, slack 185, chat 53, server chat integration 52).
+
+Live on avazal.slack.com through the tunnel (#parity only): an image uploaded from the composer rendered inline through `/v1/chat/workspaces/:ws/files/:id`; a message scheduled for 04:06 listed under Drafts & sent · Scheduled, posted in Slack at 04:06 and arrived in the stream; bookmark "Step 12 bookmark" added from the tab bar showed in Slack's Bookmarks tab, then removed from Avazal and gone in Slack; Files view listed both #parity images with the preview pane; the scheduled message saved for Later, marked complete, still under Completed after reload; a #parity draft survived a reload (row in `chat_drafts`, composer restored, sidebar count 1), then deleted; Preferences · Notifications opened over Huddles with "Change in Slack ↗" rows.
+
+| Spec / Paper | Built | Why |
+|---|---|---|
+| `chat_preferences` per account | Per Avazal user | Appearance and notification prefs apply across workspaces |
+| Canvas via `canvases.getContent` | `files.info` then the canvas `url_private_download` HTML with the user token; sanitised on the web | No public `canvases.getContent`; not verified on a real canvas (the sandbox has none) |
+| Lists via `slackLists.items.*` | Implemented from memory of the Lists API; refusals show the capability-off state | The sandbox has no list; field names unverified |
+| Workspace files from `files.list` | From stored message files in the viewer's conversations | Backfill already stores them with sharer and conversation; one source |
+| Pins from `pins.list` | `pins.list` applied to the store, then read from `is_pinned` | One read path |
+| Huddle join link | `https://app.slack.com/huddle/<team>/<channel>`; `slack://huddle?team=&id=` app link is a guess | Not documented |
+| Paper "Drafts are kept on this device" | "Drafts are saved to your Avazal account…" | Drafts are server-side |
+| Files sort "Recently viewed" | Recent, Name, Size | No view history |
+| Copy public link, "· 4 pages", "2 from Northwind" | Not rendered | No data |
+| Custom sections row, notification schedule subtitle | Not rendered | Custom sections don't exist; no schedule data |
+| Preference rows 60px, white switches | `SettingsRow` (52px), brand switches | Reuse the settings components |
+| Theme cards | Six `swatch-*` tokens in `theme.css` and DESIGN.md | A light card must look light in dark mode |
+| Huddles row only in V7 | Shown whenever `capabilities.huddles` | Reachable without a live huddle |
+| `vite.config.ts` untouched until desktop merges | One Nitro handler route for `/v1/chat/workspaces/*/files/**` (same handler as mail images) | Nitro dev serves `Sec-Fetch-Dest: image` requests as static assets (404) unless a Nitro route claims them; dev only |
+| — | App posts made with a person's token show as that person (`on-behalf.ts` at apply; `display_as_bot: false` in the Slack mapping) | Scheduled sends and file shares carry our app's `bot_id`; they rendered as "App"/"Avazal Dev" while Slack shows the person |
+
+Desktop seam: `chat/notify.ts` has a browser `Notifier`; the desktop bridge replaces it through `@avazal/schema/desktop` after the desktop PR merges.
+
+Not verified live: scheduled Edit / Send now, a desktop notification or reminder firing end to end, list cell edits and canvas render against real Slack, the live huddle card on real data.
