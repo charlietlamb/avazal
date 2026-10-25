@@ -16,6 +16,9 @@ export function AccountTitleMenu({
 }: {
   readonly user: SidebarUserInfo | null;
 }) {
+  if (user === null) {
+    return <span aria-hidden className="h-7" />;
+  }
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -23,7 +26,7 @@ export function AccountTitleMenu({
         data-design="account-title"
       >
         <span className="truncate font-semibold text-ink text-label leading-4">
-          {user?.email ?? "Account"}
+          {user.email}
         </span>
         <ChevronIcon className="size-3 shrink-0 text-ink-faint" />
       </DropdownMenuTrigger>

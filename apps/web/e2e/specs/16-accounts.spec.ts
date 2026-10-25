@@ -4,16 +4,25 @@ const SELECT_ACCOUNT = /prompt=select_account/;
 const GOOGLE_AUTHORIZE = /^https:\/\/accounts\.google\.com\//;
 const OWNER = { name: "Charlie Lamb", email: "charlie@avazal.test" };
 
-const userButton = (page: Page, name: string) =>
-  page
-    .locator("[data-sidebar=sidebar]")
-    .getByRole("button")
-    .filter({ hasText: name });
+const currentAccount = (page: Page, email: string) =>
+  page.locator("[data-design=account-title]").filter({ hasText: email });
 
-const openAccounts = async (page: Page, name: string) => {
-  await userButton(page, name).click();
-  const menu = page.getByRole("menu");
-  await menu
+const accountMenu = (page: Page) => page.locator("[data-design=user]");
+
+const openMenu = async (page: Page) => {
+  const signOut = page.getByRole("menuitem", { name: "Sign out", exact: true });
+  await expect(async () => {
+    if (!(await signOut.isVisible())) {
+      await accountMenu(page).click();
+    }
+    await expect(signOut).toBeVisible({ timeout: 1000 });
+  }).toPass();
+};
+
+const openAccounts = async (page: Page) => {
+  await openMenu(page);
+  await page
+    .getByRole("menu")
     .getByRole("menuitem", { name: "Switch account", exact: true })
     .click();
   return page.getByRole("menu").last();
@@ -29,7 +38,7 @@ test("A second account is added, switched to, switched back and signed out alone
   const listed = page.waitForResponse("**/api/auth/get-session");
   await page.goto("/inbox");
   await listed;
-  await expect(userButton(page, OWNER.name)).toBeVisible();
+  await expect(currentAccount(page, OWNER.email)).toBeVisible();
 
   const signedUp = await page.evaluate(
     (account) =>
@@ -43,7 +52,7 @@ test("A second account is added, switched to, switched back and signed out alone
   expect(signedUp).toBe(200);
 
   await page.goto("/inbox");
-  const accounts = await openAccounts(page, second.name);
+  const accounts = await openAccounts(page);
   await expect(accounts.getByText(OWNER.email)).toBeVisible();
   await expect(accounts.getByText(second.email)).toBeVisible();
   await expect(
@@ -51,18 +60,18 @@ test("A second account is added, switched to, switched back and signed out alone
   ).toBeVisible();
 
   await accounts.getByRole("menuitem").filter({ hasText: OWNER.email }).click();
-  await expect(userButton(page, OWNER.name)).toBeVisible();
+  await expect(currentAccount(page, OWNER.email)).toBeVisible();
   await expect(page.locator("[data-thread]").first()).toBeVisible();
 
-  const back = await openAccounts(page, OWNER.name);
+  const back = await openAccounts(page);
   await back.getByRole("menuitem").filter({ hasText: second.email }).click();
-  await expect(userButton(page, second.name)).toBeVisible();
+  await expect(currentAccount(page, second.email)).toBeVisible();
   await expect(page.locator("[data-thread]")).toHaveCount(0);
 
-  await userButton(page, second.name).click();
+  await openMenu(page);
   await page.getByRole("menuitem", { name: "Sign out", exact: true }).click();
-  await expect(userButton(page, OWNER.name)).toBeVisible();
-  const remaining = await openAccounts(page, OWNER.name);
+  await expect(currentAccount(page, OWNER.email)).toBeVisible();
+  const remaining = await openAccounts(page);
   await expect(remaining.getByText(second.email)).toHaveCount(0);
 });
 
@@ -71,7 +80,7 @@ test("Add account asks Google which account to use", async ({ page }) => {
   await page.route(GOOGLE_AUTHORIZE, (route) =>
     route.fulfill({ body: "google", contentType: "text/plain" })
   );
-  const accounts = await openAccounts(page, OWNER.name);
+  const accounts = await openAccounts(page);
   await accounts.getByRole("menuitem", { name: "Add account" }).click();
   await page.waitForURL(GOOGLE_AUTHORIZE);
   expect(page.url()).toMatch(SELECT_ACCOUNT);
