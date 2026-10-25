@@ -80,6 +80,7 @@ test("a reply sent while the thread is still loading lands in that thread", asyn
     await new Promise((resolve) => setTimeout(resolve, REPLIES_DELAY_MS));
     await route.continue();
   });
+  const threadLoaded = page.waitForResponse(REPLIES_URL);
   await message(page, "Northwind signed page is live")
     .getByRole("link", { name: REPLY_COUNT })
     .click();
@@ -96,6 +97,7 @@ test("a reply sent while the thread is still loading lands in that thread", asyn
   expect(body.threadRootId ?? "").not.toContain("placeholder");
   const pane = threadPane(page);
   await expect(message(pane, reply)).toBeVisible();
+  await threadLoaded;
   await page.unroute(REPLIES_URL);
   await page.reload();
   await expect(message(threadPane(page), reply)).toBeVisible();
