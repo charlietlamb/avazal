@@ -1,0 +1,89 @@
+import { ChatAccountsLive } from "@avazal/chat/chat-accounts";
+import { ChatDeletion, ChatDeletionLive } from "@avazal/chat/chat-deletion";
+import { ChatStoreLive } from "@avazal/chat/chat-store";
+import type { ChatJob } from "@avazal/chat/jobs";
+import { Context, Effect, Layer, Match, Option } from "effect";
+import { ChatAccountControlLive } from "./account-control";
+import { Backfill, BackfillLive } from "./backfill";
+import { BackfillStoreLive } from "./backfill-store";
+import { ChatTokensLive } from "./chat-tokens";
+import { ChatIngest, ChatIngestLive } from "./ingest";
+import { ProviderAccessLive, type SyncError } from "./provider-access";
+import { Reconcile, ReconcileLive } from "./reconcile";
+import { Sweep, SweepLive } from "./sweep";
+import { SyncStoreLive } from "./sync-store";
+import { WorkspaceSync, WorkspaceSyncLive } from "./workspace-sync";
+
+export interface ChatSyncShape {
+  readonly handle: (job: ChatJob) => Effect.Effect<void, SyncError>;
+}
+
+export class ChatSync extends Context.Tag("@avazal/chat-sync/ChatSync")<
+  ChatSync,
+  ChatSyncShape
+>() {}
+
+const ChatSyncHandlerLive = Layer.effect(
+  ChatSync,
+  Effect.gen(function* () {
+    const ingest = yield* ChatIngest;
+    const workspaces = yield* WorkspaceSync;
+    const backfill = yield* Backfill;
+    const reconcile = yield* Reconcile;
+    const deletion = yield* ChatDeletion;
+    const sweep = yield* Sweep;
+
+    const handle = (job: ChatJob): Effect.Effect<void, SyncError> =>
+      Match.valueTags(job, {
+        ChatIngest: ({ workspaceId, provider, payload }) =>
+          ingest.process(workspaceId, provider, payload),
+        ChatWorkspaceSync: ({ workspaceId }) => workspaces.sync(workspaceId),
+        ChatBackfill: ({ workspaceId, conversationId }) =>
+          Effect.asVoid(
+            backfill.step(workspaceId, Option.fromNullable(conversationId))
+          ),
+        ChatReconcile: ({ conversationId }) =>
+          reconcile.reconcile(conversationId),
+        ChatRefreshReads: ({ accountId, conversationIds }) =>
+          reconcile.refreshReads(accountId, conversationIds),
+        ChatPollPresence: () =>
+          Effect.logInfo("chat presence polling arrives with realtime"),
+        ChatDelete: ({ target }) =>
+          Effect.asVoid(
+            target._tag === "Workspace"
+              ? deletion.deleteWorkspace(target.workspaceId)
+              : deletion.revokeAccount(target.accountId)
+          ),
+        ChatSweep: () => sweep.sweep(),
+      }).pipe(
+        Effect.withSpan("ChatSync.handle", { attributes: { job: job._tag } })
+      );
+
+    return ChatSync.of({ handle });
+  })
+);
+
+const RepositoriesLive = Layer.mergeAll(
+  ChatStoreLive,
+  ChatAccountsLive,
+  ChatDeletionLive,
+  SyncStoreLive,
+  BackfillStoreLive
+);
+
+const ServicesLive = Layer.mergeAll(
+  ChatIngestLive,
+  WorkspaceSyncLive,
+  BackfillLive,
+  ReconcileLive,
+  SweepLive,
+  ChatAccountControlLive
+).pipe(
+  Layer.provideMerge(ProviderAccessLive),
+  Layer.provideMerge(ChatTokensLive),
+  Layer.provideMerge(RepositoriesLive)
+);
+
+export const ChatSyncLive = ChatSyncHandlerLive.pipe(
+  Layer.provideMerge(ServicesLive)
+);

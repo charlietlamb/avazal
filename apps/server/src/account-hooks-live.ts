@@ -1,0 +1,58 @@
+import {
+  AccountHooks,
+  type AccountHooksShape,
+  LinkRejected,
+} from "@avazal/auth/account-hooks";
+import { CHAT_PROVIDER_IDS } from "@avazal/auth/chat-providers";
+import { ConnectChat } from "@avazal/chat-sync/connect-chat";
+import { makeMailAccountHooks } from "@avazal/mail/connect-mailbox";
+import { Cause, Effect, Exit, Layer, Runtime } from "effect";
+
+const makeChatAccountHooks = Effect.gen(function* () {
+  const connect = yield* ConnectChat;
+  const runtime = yield* Effect.runtime<never>();
+  const link = async (
+    account: Parameters<AccountHooksShape["onLinked"]>[0],
+    organization: () => Promise<string | undefined>
+  ) => {
+    const exit = await Runtime.runPromiseExit(runtime)(
+      connect.onLinked(account, Effect.promise(organization)).pipe(
+        Effect.catchTag("ChatWithoutOrganization", () =>
+          Effect.fail(new LinkRejected({ code: "no_organization" }))
+        ),
+        Effect.tapErrorCause((cause) =>
+          Effect.logError("chat link failed", cause)
+        ),
+        Effect.annotateLogs({ authAccountId: account.id })
+      )
+    );
+    if (Exit.isFailure(exit)) {
+      throw Cause.squash(exit.cause);
+    }
+  };
+  const hooks: AccountHooksShape = {
+    onLinked: link,
+    onUpdated: link,
+    onUnlinking: (account) =>
+      Runtime.runPromise(runtime)(connect.onUnlinking(account.id)),
+  };
+  return hooks;
+});
+
+export const AccountHooksLive = Layer.effect(
+  AccountHooks,
+  Effect.gen(function* () {
+    const mail = yield* makeMailAccountHooks;
+    const chat = yield* makeChatAccountHooks;
+    const hooksFor = (providerId: string) =>
+      CHAT_PROVIDER_IDS.has(providerId) ? chat : mail;
+    return AccountHooks.of({
+      onLinked: (account, organization) =>
+        hooksFor(account.providerId).onLinked(account, organization),
+      onUpdated: (account, organization) =>
+        hooksFor(account.providerId).onUpdated(account, organization),
+      onUnlinking: (account) =>
+        hooksFor(account.providerId).onUnlinking(account),
+    });
+  })
+);

@@ -6,6 +6,7 @@ import {
   ChatEventsApi,
   ChatPeopleApi,
   ChatReadApi,
+  ChatWebhooksApi,
   ChatWorkspacesApi,
 } from "./chat-api";
 import { ContactsApi } from "./contacts-api";
@@ -44,4 +45,5 @@ export class AvazalApi extends HttpApi.make("avazal")
   .add(ChatReadApi)
   .add(ChatPeopleApi)
   .add(ChatEventsApi)
+  .add(ChatWebhooksApi)
   .add(WebhooksApi) {}

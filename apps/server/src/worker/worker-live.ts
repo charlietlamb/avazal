@@ -1,6 +1,8 @@
 import { ProposalChecks } from "@avazal/ai/proposal-checks";
 import { CalendarSync } from "@avazal/calendar/calendar-sync";
 import { CalendarJob, groupOf as calendarGroupOf } from "@avazal/calendar/jobs";
+import { ChatJob, chatGroupOf } from "@avazal/chat/jobs";
+import { ChatSync } from "@avazal/chat-sync/chat-sync";
 import { ContactJobHandler } from "@avazal/contacts/contact-ready-messages";
 import { ContactJob, contactGroupOf } from "@avazal/contacts/jobs";
 import { PeopleSync } from "@avazal/contacts/people-sync";
@@ -17,12 +19,16 @@ import { GmailPullConfigLive, GmailPullLive } from "./gmail-pull";
 import { LocalSchedulesLive } from "./local-schedules";
 import { OutboxWorkerLive } from "./outbox-worker-live";
 
-const WorkerJob = Schema.Union(MailJob, ContactJob, CalendarJob);
+const WorkerJob = Schema.Union(MailJob, ContactJob, CalendarJob, ChatJob);
 const decodeWorkerJob = Schema.decodeUnknown(Schema.parseJson(WorkerJob));
 const isContactJob = Schema.is(ContactJob);
 const isCalendarJob = Schema.is(CalendarJob);
+const isChatJob = Schema.is(ChatJob);
 
 const groupOfJob = (job: typeof WorkerJob.Type) => {
+  if (isChatJob(job)) {
+    return chatGroupOf(job);
+  }
   if (isContactJob(job)) {
     return contactGroupOf(job);
   }
@@ -41,6 +47,7 @@ export const MailWorkerLive = Layer.scopedDiscard(
     const peopleSync = yield* PeopleSync;
     const proposalChecks = yield* ProposalChecks;
     const holds = yield* Holds;
+    const chatSync = yield* ChatSync;
 
     const run = (body: string) =>
       Effect.gen(function* () {
@@ -110,6 +117,14 @@ export const MailWorkerLive = Layer.scopedDiscard(
           BackfillContacts: contacts.handle,
           ProjectMeetings: contacts.handle,
           SyncPeople: ({ accountId }) => peopleSync.sync(accountId),
+          ChatIngest: chatSync.handle,
+          ChatWorkspaceSync: chatSync.handle,
+          ChatBackfill: chatSync.handle,
+          ChatReconcile: chatSync.handle,
+          ChatRefreshReads: chatSync.handle,
+          ChatPollPresence: chatSync.handle,
+          ChatDelete: chatSync.handle,
+          ChatSweep: chatSync.handle,
         }).pipe(
           Effect.annotateLogs({
             group: groupOfJob(job),

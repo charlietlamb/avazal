@@ -12,7 +12,8 @@
     "./organization-settings": "./src/organization-settings.ts",
     "./secret-box": "./src/secret-box.ts",
     "./membership": "./src/membership.ts",
-    "./organization-brand": "./src/organization-brand.ts"
+    "./organization-brand": "./src/organization-brand.ts",
+    "./chat-providers": "./src/chat-providers.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",
@@ -23,6 +24,7 @@
     "@avazal/db": "workspace:*",
     "@avazal/email": "workspace:*",
     "@avazal/schema": "workspace:*",
+    "@avazal/slack": "workspace:*",
     "@better-auth/drizzle-adapter": "catalog:",
     "@effect/platform": "catalog:",
     "better-auth": "catalog:",

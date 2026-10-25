@@ -1,4 +1,5 @@
 import { CalendarJobs } from "@avazal/calendar/calendar-jobs";
+import { ChatJobs } from "@avazal/chat-sync/chat-jobs";
 import type { Transient } from "@avazal/google-sync/errors";
 import { MailJobs } from "@avazal/mail/mail-jobs";
 import { Config, Duration, Effect, Layer, Schedule } from "effect";
@@ -16,6 +17,7 @@ export const LocalSchedulesLive = Layer.scopedDiscard(
     );
     const mail = yield* MailJobs;
     const calendar = yield* CalendarJobs;
+    const chat = yield* ChatJobs;
     const every = (
       interval: Schedule.Schedule<unknown>,
       enqueue: Effect.Effect<void, Transient>
@@ -46,6 +48,10 @@ export const LocalSchedulesLive = Layer.scopedDiscard(
     yield* every(
       Schedule.spaced("5 minutes"),
       calendar.enqueue({ _tag: "ReleaseExpiredHolds" })
+    );
+    yield* every(
+      Schedule.spaced("5 minutes"),
+      chat.enqueue({ _tag: "ChatSweep" })
     );
     yield* Effect.logInfo("local mail schedules running");
   })

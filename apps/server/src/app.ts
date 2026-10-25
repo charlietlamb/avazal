@@ -109,8 +109,7 @@ const BrandedInfrastructureLive = OrganizationBrandLive.pipe(
 const AppLive = Layer.mergeAll(
   ServerConfigLive,
   OrganizationSettingsLive,
-  ChatLive,
-  MailLive.pipe(
+  Layer.mergeAll(MailLive, ChatLive).pipe(
     Layer.provideMerge(AiLive),
     Layer.provideMerge(
       SendChecksLive.pipe(

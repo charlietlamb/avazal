@@ -1,0 +1,37 @@
+{
+  "name": "@avazal/chat-sync",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./account-control": "./src/services/account-control.ts",
+    "./chat-jobs": "./src/services/chat-jobs.ts",
+    "./chat-sync": "./src/services/chat-sync.ts",
+    "./connect-chat": "./src/services/connect-chat.ts",
+    "./ingest": "./src/services/ingest.ts"
+  },
+  "scripts": {
+    "build": "tsc --project tsconfig.json --noEmit",
+    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'"
+  },
+  "dependencies": {
+    "@avazal/auth": "workspace:*",
+    "@avazal/chat": "workspace:*",
+    "@avazal/db": "workspace:*",
+    "@avazal/google-sync": "workspace:*",
+    "@avazal/jobs": "workspace:*",
+    "@avazal/schema": "workspace:*",
+    "drizzle-orm": "catalog:",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@avazal/slack": "workspace:*",
+    "@avazal/slack-fake": "workspace:*",
+    "@avazal/testing": "workspace:*",
+    "@effect/platform": "catalog:",
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

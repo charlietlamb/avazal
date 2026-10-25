@@ -102,6 +102,7 @@ import {
 } from "./settings/sending-health";
 import { calendarPush } from "./webhooks/calendar";
 import { gmailPush } from "./webhooks/gmail";
+import { slackEvents, slackInteractivity } from "./webhooks/slack";
 
 const InboxLive = HttpApiBuilder.group(AvazalApi, "inbox", (handlers) =>
   handlers
@@ -275,6 +276,15 @@ const ChatEventsLive = HttpApiBuilder.group(
     handlers.handle("stream", streamChatEvents).handle("list", listChatEvents)
 );
 
+const ChatWebhooksLive = HttpApiBuilder.group(
+  AvazalApi,
+  "chatWebhooks",
+  (handlers) =>
+    handlers
+      .handle("slackEvents", slackEvents)
+      .handle("slackInteractivity", slackInteractivity)
+);
+
 const WebhooksLive = HttpApiBuilder.group(AvazalApi, "webhooks", (handlers) =>
   handlers.handle("gmail", gmailPush).handle("calendar", calendarPush)
 );
@@ -302,6 +312,7 @@ const ApiLive = Layer.mergeAll(
         ChatReadLive,
         ChatPeopleLive,
         ChatEventsLive,
+        ChatWebhooksLive,
         WebhooksLive
       )
     ),

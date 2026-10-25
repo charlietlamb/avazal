@@ -1,0 +1,117 @@
+import type { ChatChange } from "@avazal/chat/changes";
+import type { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat-ids";
+import {
+  Clock,
+  Config,
+  Context,
+  Duration,
+  Effect,
+  Layer,
+  Option,
+} from "effect";
+import { BackfillStore } from "./backfill-store";
+import { ChatJobs } from "./chat-jobs";
+import { ProviderAccess, type SyncError } from "./provider-access";
+import { SyncStore } from "./sync-store";
+
+export const NEWEST_PAGE = 100;
+
+export interface BackfillShape {
+  readonly step: (
+    workspaceId: ChatWorkspaceId,
+    only: Option.Option<ConversationId>
+  ) => Effect.Effect<boolean, SyncError>;
+}
+
+export class Backfill extends Context.Tag("@avazal/chat-sync/Backfill")<
+  Backfill,
+  BackfillShape
+>() {}
+
+const oldestSent = (changes: readonly ChatChange[]) =>
+  changes.reduce<number>(
+    (oldest, change) =>
+      change._tag === "MessageUpserted"
+        ? Math.min(oldest, change.message.sentAt.getTime())
+        : oldest,
+    Number.POSITIVE_INFINITY
+  );
+
+export const BackfillLive = Layer.effect(
+  Backfill,
+  Effect.gen(function* () {
+    const store = yield* SyncStore;
+    const backfills = yield* BackfillStore;
+    const access = yield* ProviderAccess;
+    const jobs = yield* ChatJobs;
+    const defaultDays = yield* Config.integer("CHAT_BACKFILL_DAYS").pipe(
+      Config.withDefault(90)
+    );
+
+    const step = (
+      workspaceId: ChatWorkspaceId,
+      only: Option.Option<ConversationId>
+    ) =>
+      Effect.gen(function* () {
+        const workspace = yield* store.workspace(workspaceId);
+        const item = yield* backfills.next(workspaceId, only);
+        if (Option.isNone(workspace) || Option.isNone(item)) {
+          yield* Effect.logInfo("chat backfill finished");
+          return false;
+        }
+        const { conversation, before } = item.value;
+        const cutoff =
+          (yield* Clock.currentTimeMillis) -
+          Duration.toMillis(
+            Duration.days(workspace.value.retentionDays ?? defaultDays)
+          );
+        const page = yield* access
+          .asAccount(workspace.value, conversation.accountId, (session) =>
+            session.history(conversation.externalId, {
+              limit: NEWEST_PAGE,
+              ...Option.match(before, {
+                onNone: () => ({}),
+                onSome: (id) => ({ before: id }),
+              }),
+            })
+          )
+          .pipe(
+            Effect.catchTag("Transient", (error) =>
+              Effect.logWarning("chat backfill page skipped").pipe(
+                Effect.annotateLogs({ reason: error.reason }),
+                Effect.as(
+                  Option.some({ changes: [], next: Option.none<string>() })
+                )
+              )
+            )
+          );
+        const fetched = Option.getOrElse(page, () => ({
+          changes: [],
+          next: Option.none<string>(),
+        }));
+        yield* access.apply(workspaceId, fetched.changes);
+        yield* backfills.record({
+          conversation,
+          organizationId: workspace.value.organizationId,
+          next:
+            oldestSent(fetched.changes) < cutoff ? Option.none() : fetched.next,
+        });
+        yield* jobs
+          .enqueue({
+            _tag: "ChatBackfill",
+            workspaceId,
+            ...Option.match(only, {
+              onNone: () => ({}),
+              onSome: (conversationId) => ({ conversationId }),
+            }),
+          })
+          .pipe(Effect.ignoreLogged);
+        return true;
+      }).pipe(
+        Effect.withSpan("Backfill.step"),
+        Effect.annotateLogs({ workspaceId })
+      );
+
+    return Backfill.of({ step });
+  })
+);

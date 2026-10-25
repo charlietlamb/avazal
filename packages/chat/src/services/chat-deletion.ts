@@ -1,0 +1,151 @@
+import { Database } from "@avazal/db/client";
+import {
+  chatAccount,
+  chatConversation,
+  chatMembership,
+  chatThreadState,
+  chatWorkspace,
+} from "@avazal/db/schema";
+import type { ChatAccountId, ChatWorkspaceId } from "@avazal/schema/chat-ids";
+import { and, eq, isNull, ne, notExists, sql } from "drizzle-orm";
+import { Clock, Context, Effect, Layer } from "effect";
+
+export interface DeletionReport {
+  readonly accounts: number;
+  readonly conversations: number;
+  readonly memberships: number;
+  readonly threadStates: number;
+  readonly workspaces: number;
+}
+
+const EMPTY: DeletionReport = {
+  accounts: 0,
+  conversations: 0,
+  memberships: 0,
+  threadStates: 0,
+  workspaces: 0,
+};
+
+export interface ChatDeletionShape {
+  readonly deleteWorkspace: (
+    workspaceId: ChatWorkspaceId
+  ) => Effect.Effect<DeletionReport>;
+  readonly revokeAccount: (
+    accountId: ChatAccountId
+  ) => Effect.Effect<DeletionReport>;
+}
+
+export class ChatDeletion extends Context.Tag("@avazal/chat/ChatDeletion")<
+  ChatDeletion,
+  ChatDeletionShape
+>() {}
+
+const logged = (name: string, report: Effect.Effect<DeletionReport>) =>
+  report.pipe(
+    Effect.tap((counts) =>
+      Effect.logInfo("chat data deleted").pipe(
+        Effect.annotateLogs({ ...counts })
+      )
+    ),
+    Effect.withSpan(`ChatDeletion.${name}`)
+  );
+
+export const ChatDeletionLive = Layer.effect(
+  ChatDeletion,
+  Effect.gen(function* () {
+    const db = yield* Database;
+
+    const deleteWorkspace = (workspaceId: ChatWorkspaceId) =>
+      logged(
+        "deleteWorkspace",
+        Effect.promise(async () => {
+          const deleted = await db
+            .delete(chatWorkspace)
+            .where(eq(chatWorkspace.id, workspaceId))
+            .returning({ id: chatWorkspace.id });
+          return { ...EMPTY, workspaces: deleted.length };
+        })
+      ).pipe(Effect.annotateLogs({ workspaceId }));
+
+    const revokeAccount = (accountId: ChatAccountId) =>
+      Effect.gen(function* () {
+        const now = new Date(yield* Clock.currentTimeMillis);
+        return yield* Effect.promise(() =>
+          db.transaction(async (tx) => {
+            const [account] = await tx
+              .update(chatAccount)
+              .set({ status: "revoked", updatedAt: now })
+              .where(eq(chatAccount.id, accountId))
+              .returning({ workspaceId: chatAccount.workspaceId });
+            if (account === undefined) {
+              return EMPTY;
+            }
+            const threadStates = await tx
+              .delete(chatThreadState)
+              .where(eq(chatThreadState.accountId, accountId))
+              .returning({ accountId: chatThreadState.accountId });
+            const memberships = await tx
+              .delete(chatMembership)
+              .where(eq(chatMembership.accountId, accountId))
+              .returning({ accountId: chatMembership.accountId });
+            const conversations = await tx
+              .delete(chatConversation)
+              .where(
+                and(
+                  eq(chatConversation.workspaceId, account.workspaceId),
+                  notExists(
+                    tx
+                      .select({ one: sql`1` })
+                      .from(chatMembership)
+                      .innerJoin(
+                        chatAccount,
+                        eq(chatAccount.id, chatMembership.accountId)
+                      )
+                      .where(
+                        and(
+                          eq(
+                            chatMembership.conversationId,
+                            chatConversation.id
+                          ),
+                          isNull(chatMembership.leftAt),
+                          eq(chatAccount.status, "active")
+                        )
+                      )
+                  )
+                )
+              )
+              .returning({ id: chatConversation.id });
+            const [remaining] = await tx
+              .select({ id: chatAccount.id })
+              .from(chatAccount)
+              .where(
+                and(
+                  eq(chatAccount.workspaceId, account.workspaceId),
+                  ne(chatAccount.status, "revoked")
+                )
+              )
+              .limit(1);
+            const workspaces =
+              remaining === undefined
+                ? await tx
+                    .delete(chatWorkspace)
+                    .where(eq(chatWorkspace.id, account.workspaceId))
+                    .returning({ id: chatWorkspace.id })
+                : [];
+            return {
+              accounts: 1,
+              conversations: conversations.length,
+              memberships: memberships.length,
+              threadStates: threadStates.length,
+              workspaces: workspaces.length,
+            };
+          })
+        );
+      }).pipe(
+        (report) => logged("revokeAccount", report),
+        Effect.annotateLogs({ accountId })
+      );
+
+    return ChatDeletion.of({ deleteWorkspace, revokeAccount });
+  })
+);

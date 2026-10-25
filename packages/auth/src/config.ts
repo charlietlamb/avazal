@@ -33,11 +33,18 @@ export interface GmailOAuthConfig extends OAuthProviderCredentials {
   readonly userInfoUrl: string;
 }
 
+export interface SlackOAuthConfig extends OAuthProviderCredentials {
+  readonly apiUrl: string;
+  readonly authorizationUrl: string;
+  readonly tokenUrl: string;
+}
+
 export interface AuthConfigShape {
   readonly github: OAuthProviderCredentials | undefined;
   readonly gmail: GmailOAuthConfig | undefined;
   readonly google: OAuthProviderCredentials | undefined;
   readonly secret: Redacted<string>;
+  readonly slack?: SlackOAuthConfig | undefined;
   readonly trustedOrigins: readonly string[];
   readonly url: string;
 }
@@ -56,6 +63,18 @@ const gmailEndpoints = Config.all({
   ),
   userInfoUrl: Config.string("GMAIL_USERINFO_URL").pipe(
     Config.withDefault("https://openidconnect.googleapis.com/v1/userinfo")
+  ),
+});
+
+const slackEndpoints = Config.all({
+  apiUrl: Config.string("SLACK_API_URL").pipe(
+    Config.withDefault("https://slack.com/api")
+  ),
+  authorizationUrl: Config.string("SLACK_AUTHORIZATION_URL").pipe(
+    Config.withDefault("https://slack.com/oauth/v2/authorize")
+  ),
+  tokenUrl: Config.string("SLACK_TOKEN_URL").pipe(
+    Config.withDefault("https://slack.com/api/oauth.v2.access")
   ),
 });
 
@@ -80,6 +99,16 @@ export const AuthConfigLive = Layer.effect(
     gmail: Config.all({
       credentials: oauthProvider("GOOGLE"),
       endpoints: gmailEndpoints,
+    }).pipe(
+      Config.map(({ credentials, endpoints }) =>
+        Option.getOrUndefined(
+          Option.map(credentials, (value) => ({ ...value, ...endpoints }))
+        )
+      )
+    ),
+    slack: Config.all({
+      credentials: oauthProvider("SLACK"),
+      endpoints: slackEndpoints,
     }).pipe(
       Config.map(({ credentials, endpoints }) =>
         Option.getOrUndefined(

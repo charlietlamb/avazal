@@ -9,14 +9,16 @@ import { makeBrandedId } from "@avazal/ids";
 import type { ChatAccountStatus, WorkspaceStatus } from "@avazal/schema/chat";
 import {
   ChatAccountId,
-  type ChatProviderId,
+  ChatProviderId,
   ChatWorkspaceId,
   type ExternalId,
 } from "@avazal/schema/chat-ids";
-import { Clock, Context, Effect, Layer, Schema } from "effect";
+import { and, eq } from "drizzle-orm";
+import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
 
 const toWorkspaceId = Schema.decodeUnknownSync(ChatWorkspaceId);
 const toAccountId = Schema.decodeUnknownSync(ChatAccountId);
+const toProviderId = Schema.decodeUnknownSync(ChatProviderId);
 
 export interface WorkspaceInput {
   readonly domain: string | null;
@@ -40,6 +42,15 @@ export interface AccountInput {
 }
 
 export interface ChatAccountsShape {
+  readonly byAuthAccount: (
+    authAccountId: string
+  ) => Effect.Effect<Option.Option<ChatAccountId>>;
+  readonly ensureWorkspace: (
+    input: WorkspaceInput
+  ) => Effect.Effect<ChatWorkspaceId>;
+  readonly providerOf: (
+    accountId: ChatAccountId
+  ) => Effect.Effect<Option.Option<ChatProviderId>>;
   readonly upsertAccount: (input: AccountInput) => Effect.Effect<ChatAccountId>;
   readonly upsertWorkspace: (
     input: WorkspaceInput
@@ -141,6 +152,63 @@ export const ChatAccountsLive = Layer.effect(
         Effect.annotateLogs({ workspaceId: input.workspaceId })
       );
 
-    return { upsertWorkspace, upsertAccount };
+    const ensureWorkspace = (input: WorkspaceInput) =>
+      Effect.gen(function* () {
+        const [existing] = yield* Effect.promise(() =>
+          db
+            .select({ id: chatWorkspace.id })
+            .from(chatWorkspace)
+            .where(
+              and(
+                eq(chatWorkspace.organizationId, input.organizationId),
+                eq(chatWorkspace.provider, input.provider),
+                eq(chatWorkspace.externalId, input.externalId)
+              )
+            )
+        );
+        return existing === undefined
+          ? yield* upsertWorkspace(input)
+          : toWorkspaceId(existing.id);
+      }).pipe(Effect.withSpan("ChatAccounts.ensureWorkspace"));
+
+    const byAuthAccount = (authAccountId: string) =>
+      Effect.promise(() =>
+        db
+          .select({ id: chatAccount.id })
+          .from(chatAccount)
+          .where(eq(chatAccount.authAccountId, authAccountId))
+      ).pipe(
+        Effect.map(([row]) =>
+          Option.map(Option.fromNullable(row), (found) => toAccountId(found.id))
+        ),
+        Effect.withSpan("ChatAccounts.byAuthAccount")
+      );
+
+    const providerOf = (accountId: ChatAccountId) =>
+      Effect.promise(() =>
+        db
+          .select({ provider: chatWorkspace.provider })
+          .from(chatAccount)
+          .innerJoin(
+            chatWorkspace,
+            eq(chatWorkspace.id, chatAccount.workspaceId)
+          )
+          .where(eq(chatAccount.id, accountId))
+      ).pipe(
+        Effect.map(([row]) =>
+          Option.map(Option.fromNullable(row), (found) =>
+            toProviderId(found.provider)
+          )
+        ),
+        Effect.withSpan("ChatAccounts.providerOf")
+      );
+
+    return {
+      upsertWorkspace,
+      upsertAccount,
+      ensureWorkspace,
+      byAuthAccount,
+      providerOf,
+    };
   })
 );

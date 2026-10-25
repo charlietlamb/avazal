@@ -30,6 +30,7 @@
         "@avazal/billing": "workspace:*",
         "@avazal/calendar": "workspace:*",
         "@avazal/chat": "workspace:*",
+        "@avazal/chat-sync": "workspace:*",
         "@avazal/contacts": "workspace:*",
         "@avazal/db": "workspace:*",
         "@avazal/deliverability": "workspace:*",
@@ -41,6 +42,7 @@
         "@avazal/mail": "workspace:*",
         "@avazal/scheduling": "workspace:*",
         "@avazal/schema": "workspace:*",
+        "@avazal/slack": "workspace:*",
         "@effect/platform": "catalog:",
         "@effect/platform-bun": "catalog:",
         "better-auth": "catalog:",
@@ -50,6 +52,7 @@
       },
       "devDependencies": {
         "@avazal/gmail-fake": "workspace:*",
+        "@avazal/slack-fake": "workspace:*",
         "@avazal/testing": "workspace:*",
         "@aws-sdk/client-sqs": "catalog:",
         "@types/bun": "catalog:",
@@ -143,6 +146,7 @@
         "@avazal/db": "workspace:*",
         "@avazal/email": "workspace:*",
         "@avazal/schema": "workspace:*",
+        "@avazal/slack": "workspace:*",
         "@better-auth/drizzle-adapter": "catalog:",
         "@effect/platform": "catalog:",
         "better-auth": "catalog:",
@@ -208,6 +212,29 @@
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
         "@types/pg": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "packages/chat-sync": {
+      "name": "@avazal/chat-sync",
+      "version": "0.0.0",
+      "dependencies": {
+        "@avazal/auth": "workspace:*",
+        "@avazal/chat": "workspace:*",
+        "@avazal/db": "workspace:*",
+        "@avazal/google-sync": "workspace:*",
+        "@avazal/jobs": "workspace:*",
+        "@avazal/schema": "workspace:*",
+        "drizzle-orm": "catalog:",
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@avazal/slack": "workspace:*",
+        "@avazal/slack-fake": "workspace:*",
+        "@avazal/testing": "workspace:*",
+        "@effect/platform": "catalog:",
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -410,6 +437,35 @@
         "typescript": "catalog:",
       },
     },
+    "packages/slack": {
+      "name": "@avazal/slack",
+      "version": "0.0.0",
+      "dependencies": {
+        "@avazal/chat": "workspace:*",
+        "@avazal/google-sync": "workspace:*",
+        "@avazal/schema": "workspace:*",
+        "@effect/platform": "catalog:",
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@avazal/slack-fake": "workspace:*",
+        "@avazal/testing": "workspace:*",
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "packages/slack-fake": {
+      "name": "@avazal/slack-fake",
+      "version": "0.0.0",
+      "dependencies": {
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "packages/testing": {
       "name": "@avazal/testing",
       "version": "0.0.0",
@@ -574,6 +630,8 @@
 
     "@avazal/chat": ["@avazal/chat@workspace:packages/chat"],
 
+    "@avazal/chat-sync": ["@avazal/chat-sync@workspace:packages/chat-sync"],
+
     "@avazal/contacts": ["@avazal/contacts@workspace:packages/contacts"],
 
     "@avazal/db": ["@avazal/db@workspace:packages/db"],
@@ -601,6 +659,10 @@
     "@avazal/schema": ["@avazal/schema@workspace:packages/schema"],
 
     "@avazal/server": ["@avazal/server@workspace:apps/server"],
+
+    "@avazal/slack": ["@avazal/slack@workspace:packages/slack"],
+
+    "@avazal/slack-fake": ["@avazal/slack-fake@workspace:packages/slack-fake"],
 
     "@avazal/testing": ["@avazal/testing@workspace:packages/testing"],
 

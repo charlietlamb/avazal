@@ -1,0 +1,177 @@
+import { Database } from "@avazal/db/client";
+import {
+  chatAccount,
+  chatConversation,
+  chatMembership,
+  chatSyncState,
+} from "@avazal/db/schema";
+import {
+  type ChatWorkspaceId,
+  type ConversationId,
+  ExternalId,
+} from "@avazal/schema/chat-ids";
+import { and, asc, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
+import { Clock, Context, Effect, Layer, Option } from "effect";
+import {
+  activeMembership,
+  type SyncConversation,
+  toSyncConversation,
+} from "./sync-store";
+
+const conversationResource = (conversationId: ConversationId) =>
+  `conversation:${conversationId}`;
+
+export interface BackfillItem {
+  readonly before: Option.Option<ExternalId>;
+  readonly conversation: SyncConversation;
+}
+
+export interface BackfillPage {
+  readonly conversation: SyncConversation;
+  readonly next: Option.Option<string>;
+  readonly organizationId: string;
+}
+
+export interface BackfillStoreShape {
+  readonly next: (
+    workspaceId: ChatWorkspaceId,
+    only: Option.Option<ConversationId>
+  ) => Effect.Effect<Option.Option<BackfillItem>>;
+  readonly record: (page: BackfillPage) => Effect.Effect<void>;
+  readonly reset: (workspaceId: ChatWorkspaceId) => Effect.Effect<void>;
+}
+
+export class BackfillStore extends Context.Tag(
+  "@avazal/chat-sync/BackfillStore"
+)<BackfillStore, BackfillStoreShape>() {}
+
+const DIRECT_FIRST = sql`case when ${chatConversation.kind} in ('dm', 'group', 'self') then 0 else 1 end`;
+
+export const BackfillStoreLive = Layer.effect(
+  BackfillStore,
+  Effect.gen(function* () {
+    const db = yield* Database;
+
+    const candidates = (
+      workspaceId: ChatWorkspaceId,
+      only: Option.Option<ConversationId>
+    ) =>
+      db
+        .selectDistinctOn([chatConversation.id], {
+          id: chatConversation.id,
+          externalId: chatConversation.externalId,
+          workspaceId: chatConversation.workspaceId,
+          accountId: chatMembership.accountId,
+          kindRank: DIRECT_FIRST.as("kind_rank"),
+          latestMessageAt: chatConversation.latestMessageAt,
+          pageToken: chatSyncState.backfillPageToken,
+          progressAt: chatSyncState.backfillProgressAt,
+          completedAt: chatSyncState.backfillCompletedAt,
+        })
+        .from(chatConversation)
+        .innerJoin(
+          chatMembership,
+          eq(chatMembership.conversationId, chatConversation.id)
+        )
+        .innerJoin(chatAccount, eq(chatAccount.id, chatMembership.accountId))
+        .leftJoin(
+          chatSyncState,
+          and(
+            eq(chatSyncState.workspaceId, chatConversation.workspaceId),
+            eq(
+              chatSyncState.resource,
+              sql`'conversation:' || ${chatConversation.id}`
+            )
+          )
+        )
+        .where(
+          and(
+            eq(chatConversation.workspaceId, workspaceId),
+            activeMembership,
+            Option.match(only, {
+              onNone: () => undefined,
+              onSome: (id) => eq(chatConversation.id, id),
+            })
+          )
+        )
+        .as("candidates");
+
+    const next = (
+      workspaceId: ChatWorkspaceId,
+      only: Option.Option<ConversationId>
+    ) =>
+      Effect.promise(async () => {
+        const pool = candidates(workspaceId, only);
+        const [fresh] = await db
+          .select()
+          .from(pool)
+          .where(isNull(pool.progressAt))
+          .orderBy(
+            asc(pool.kindRank),
+            sql`${pool.latestMessageAt} desc nulls last`
+          )
+          .limit(1);
+        if (fresh !== undefined) {
+          return Option.some<BackfillItem>({
+            conversation: toSyncConversation(fresh),
+            before: Option.none(),
+          });
+        }
+        const [older] = await db
+          .select()
+          .from(pool)
+          .where(and(isNull(pool.completedAt), isNotNull(pool.pageToken)))
+          .orderBy(asc(pool.kindRank), desc(pool.latestMessageAt))
+          .limit(1);
+        return Option.map(
+          Option.fromNullable(older),
+          (row): BackfillItem => ({
+            conversation: toSyncConversation(row),
+            before: Option.map(
+              Option.fromNullable(row.pageToken),
+              ExternalId.make
+            ),
+          })
+        );
+      });
+
+    const record = (page: BackfillPage) =>
+      Effect.gen(function* () {
+        const now = new Date(yield* Clock.currentTimeMillis);
+        const columns = {
+          backfillPageToken: Option.getOrNull(page.next),
+          backfillProgressAt: now,
+          backfillCompletedAt: Option.isNone(page.next) ? now : null,
+          updatedAt: now,
+        };
+        yield* Effect.promise(() =>
+          db
+            .insert(chatSyncState)
+            .values({
+              workspaceId: page.conversation.workspaceId,
+              resource: conversationResource(page.conversation.id),
+              organizationId: page.organizationId,
+              ...columns,
+            })
+            .onConflictDoUpdate({
+              target: [chatSyncState.workspaceId, chatSyncState.resource],
+              set: columns,
+            })
+        );
+      });
+
+    const reset = (workspaceId: ChatWorkspaceId) =>
+      Effect.promise(() =>
+        db
+          .delete(chatSyncState)
+          .where(
+            and(
+              eq(chatSyncState.workspaceId, workspaceId),
+              sql`${chatSyncState.resource} like 'conversation:%'`
+            )
+          )
+      ).pipe(Effect.asVoid);
+
+    return BackfillStore.of({ next, record, reset });
+  })
+);

@@ -1,0 +1,188 @@
+import type { ChatChange } from "@avazal/chat/changes";
+import { Database } from "@avazal/db/client";
+import { chatMessage } from "@avazal/db/schema";
+import {
+  type ChatAccountId,
+  type ConversationId,
+  ExternalId,
+} from "@avazal/schema/chat-ids";
+import { and, between, eq, isNull, or, sql } from "drizzle-orm";
+import { Clock, Context, Effect, Layer, Option } from "effect";
+import { NEWEST_PAGE } from "./backfill";
+import { ProviderAccess, type SyncError } from "./provider-access";
+import { SyncStore, type SyncWorkspace } from "./sync-store";
+
+export interface ReconcileShape {
+  readonly reconcile: (
+    conversationId: ConversationId
+  ) => Effect.Effect<void, SyncError>;
+  readonly refreshReads: (
+    accountId: ChatAccountId,
+    conversationIds: readonly ConversationId[]
+  ) => Effect.Effect<void, SyncError>;
+}
+
+export class Reconcile extends Context.Tag("@avazal/chat-sync/Reconcile")<
+  Reconcile,
+  ReconcileShape
+>() {}
+
+const pageWindow = (changes: readonly ChatChange[]) => {
+  const sent = changes.flatMap((change) =>
+    change._tag === "MessageUpserted" ? [change.message] : []
+  );
+  if (sent.length === 0) {
+    return Option.none();
+  }
+  const times = sent.map((message) => message.sentAt.getTime());
+  return Option.some({
+    from: new Date(Math.min(...times)),
+    to: new Date(Math.max(...times)),
+    ids: new Set<string>(sent.map((message) => message.id)),
+  });
+};
+
+const missedDeletes = (
+  conversationId: ExternalId,
+  stored: readonly string[],
+  seen: ReadonlySet<string>,
+  deletedAt: Date
+): readonly ChatChange[] =>
+  stored
+    .filter((id) => !seen.has(id))
+    .map((id) => ({
+      _tag: "MessageDeleted",
+      conversationId,
+      messageId: ExternalId.make(id),
+      deletedAt,
+    }));
+
+export const ReconcileLive = Layer.effect(
+  Reconcile,
+  Effect.gen(function* () {
+    const db = yield* Database;
+    const store = yield* SyncStore;
+    const access = yield* ProviderAccess;
+
+    const storedTopLevel = (
+      conversationId: ConversationId,
+      from: Date,
+      to: Date
+    ) =>
+      Effect.promise(() =>
+        db
+          .select({ id: chatMessage.externalId })
+          .from(chatMessage)
+          .where(
+            and(
+              eq(chatMessage.conversationId, conversationId),
+              between(chatMessage.sentAt, from, to),
+              isNull(chatMessage.deletedAt),
+              or(
+                isNull(chatMessage.threadRootId),
+                eq(chatMessage.threadRootId, chatMessage.externalId),
+                sql`${chatMessage.isBroadcast}`
+              )
+            )
+          )
+      ).pipe(Effect.map((rows) => rows.map((row) => row.id)));
+
+    const withWorkspace = (
+      workspaceId: SyncWorkspace["id"],
+      use: (workspace: SyncWorkspace) => Effect.Effect<void, SyncError>
+    ) =>
+      Effect.flatMap(
+        store.workspace(workspaceId),
+        Option.match({ onNone: () => Effect.void, onSome: use })
+      );
+
+    const reconcile = (conversationId: ConversationId) =>
+      Effect.gen(function* () {
+        const conversation = yield* store.conversation(conversationId);
+        if (Option.isNone(conversation)) {
+          return;
+        }
+        const target = conversation.value;
+        yield* withWorkspace(target.workspaceId, (workspace) =>
+          Effect.gen(function* () {
+            const page = yield* access.asAccount(
+              workspace,
+              target.accountId,
+              (session) =>
+                session.history(target.externalId, { limit: NEWEST_PAGE })
+            );
+            if (Option.isNone(page)) {
+              return;
+            }
+            const window = pageWindow(page.value.changes);
+            const now = new Date(yield* Clock.currentTimeMillis);
+            const deletes = yield* Option.match(window, {
+              onNone: () => Effect.succeed<readonly ChatChange[]>([]),
+              onSome: ({ from, to, ids }) =>
+                Effect.map(storedTopLevel(target.id, from, to), (stored) =>
+                  missedDeletes(target.externalId, stored, ids, now)
+                ),
+            });
+            yield* access.apply(workspace.id, [
+              ...page.value.changes,
+              ...deletes,
+            ]);
+            if (deletes.length > 0) {
+              yield* Effect.logInfo("reconcile found missed deletes").pipe(
+                Effect.annotateLogs({ deletes: deletes.length })
+              );
+            }
+          })
+        );
+      }).pipe(
+        Effect.withSpan("Reconcile.reconcile"),
+        Effect.annotateLogs({ conversationId })
+      );
+
+    const refreshReads = (
+      accountId: ChatAccountId,
+      conversationIds: readonly ConversationId[]
+    ) =>
+      Effect.gen(function* () {
+        const owned = yield* store.accountConversations(accountId);
+        const wanted = new Set<string>(conversationIds);
+        const targets = owned.filter((conversation) =>
+          wanted.has(conversation.id)
+        );
+        const [first] = targets;
+        if (first === undefined) {
+          return;
+        }
+        yield* withWorkspace(first.workspaceId, (workspace) =>
+          Effect.forEach(
+            targets,
+            (conversation) =>
+              access
+                .asAccount(workspace, accountId, (session) =>
+                  session.conversationInfo(conversation.externalId)
+                )
+                .pipe(
+                  Effect.flatMap(
+                    Option.match({
+                      onNone: () => Effect.void,
+                      onSome: (page) =>
+                        access.apply(workspace.id, page.changes),
+                    })
+                  ),
+                  Effect.catchTag("Transient", (error) =>
+                    Effect.logWarning("read refresh skipped").pipe(
+                      Effect.annotateLogs({ reason: error.reason })
+                    )
+                  )
+                ),
+            { discard: true }
+          )
+        );
+      }).pipe(
+        Effect.withSpan("Reconcile.refreshReads"),
+        Effect.annotateLogs({ accountId })
+      );
+
+    return Reconcile.of({ reconcile, refreshReads });
+  })
+);
