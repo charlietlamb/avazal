@@ -12,14 +12,14 @@ import { z } from "zod";
 const TICKET_SECONDS = 60;
 const TICKET_PREFIX = "desktop-link:";
 
-const returnTo = (appOrigin: string, path: string) =>
-  `${appOrigin}${DESKTOP_RETURN_PATH}?next=${encodeURIComponent(path)}`;
+const ReturnTarget = z.enum(["desktop", "web"]);
 
 const ticketBody = z.object({
   providerId: z.string().optional(),
   scopes: z.array(z.string()).optional(),
   callbackPath: z.string().startsWith("/"),
   errorPath: z.string().startsWith("/"),
+  returnTo: ReturnTarget.optional(),
 });
 
 const LinkTicket = z.object({
@@ -28,7 +28,16 @@ const LinkTicket = z.object({
   scopes: z.array(z.string()).optional(),
   callbackPath: z.string(),
   errorPath: z.string(),
+  returnTo: ReturnTarget.optional(),
+  returnOrigin: z.string().optional(),
 });
+
+type LinkTicketValue = z.infer<typeof LinkTicket>;
+
+const returnUrl = (ticket: LinkTicketValue, appOrigin: string, path: string) =>
+  ticket.returnTo === "web"
+    ? `${ticket.returnOrigin ?? appOrigin}${path}`
+    : `${appOrigin}${DESKTOP_RETURN_PATH}?next=${encodeURIComponent(path)}`;
 
 const hashTicket = async (ticket: string) => {
   const digest = await crypto.subtle.digest(
@@ -71,13 +80,20 @@ export const desktopLink = ({
             });
           }
           const ticket = generateRandomString(32, "a-z", "A-Z", "0-9");
+          const requestOrigin = ctx.request?.headers.get("origin") ?? undefined;
+          const returnOrigin =
+            requestOrigin !== undefined &&
+            ctx.context.trustedOrigins.includes(requestOrigin)
+              ? requestOrigin
+              : undefined;
           await ctx.context.internalAdapter.createVerificationValue({
             identifier: `${TICKET_PREFIX}${await hashTicket(ticket)}`,
             value: JSON.stringify({
               ...ctx.body,
               providerId,
               cookie: ctx.request?.headers.get("cookie") ?? "",
-            } satisfies z.infer<typeof LinkTicket>),
+              ...(returnOrigin === undefined ? {} : { returnOrigin }),
+            } satisfies LinkTicketValue),
             expiresAt: new Date(now() + TICKET_SECONDS * 1000),
           });
           return ctx.json({ ticket });
@@ -136,8 +152,8 @@ export const desktopLink = ({
             body: JSON.stringify({
               providerId: ticket.providerId,
               ...(scopes ? { scopes } : {}),
-              callbackURL: returnTo(appOrigin, callbackPath),
-              errorCallbackURL: returnTo(appOrigin, errorPath),
+              callbackURL: returnUrl(ticket, appOrigin, callbackPath),
+              errorCallbackURL: returnUrl(ticket, appOrigin, errorPath),
             }),
           });
           const started = (await response.json().catch(() => null)) as {

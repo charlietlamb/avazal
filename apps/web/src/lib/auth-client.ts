@@ -1,6 +1,10 @@
 import { ac, roles } from "@avazal/schema/access/org-permissions";
 import { type Capability, scopesFor } from "@avazal/schema/deliverability";
 import {
+  LINK_START_PATH,
+  LINK_TICKET_PATH,
+} from "@avazal/schema/desktop-bridge";
+import {
   CONNECT_RESULT_PATH,
   permissionResultPath,
   SIGN_IN_RESULT_PATH,
@@ -11,6 +15,7 @@ import {
   organizationClient,
 } from "better-auth/client/plugins";
 import { createAuthClient } from "better-auth/react";
+import { Schema } from "effect";
 import { desktop } from "@/lib/desktop";
 import { hasOtherAccount } from "@/lib/device-accounts";
 import { announceLinkStarted } from "@/lib/refresh-on-return";
@@ -66,7 +71,7 @@ interface ProviderLink {
   readonly scopes?: readonly string[];
 }
 
-export const linkProvider = (providerId: string, link: ProviderLink) =>
+const linkProvider = (providerId: string, link: ProviderLink) =>
   desktop
     ? desktop.invoke("link", { providerId, ...link }).then(announceLinkStarted)
     : unwrap(
@@ -77,6 +82,34 @@ export const linkProvider = (providerId: string, link: ProviderLink) =>
           errorCallbackURL: link.errorPath,
         })
       );
+
+const LinkTicket = Schema.Struct({ ticket: Schema.String });
+const decodeLinkTicket = Schema.decodeUnknownPromise(LinkTicket);
+
+const startLinkHop = async (providerId: string, link: ProviderLink) => {
+  const response = await fetch(LINK_TICKET_PATH, {
+    method: "POST",
+    credentials: "include",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      providerId,
+      ...(link.scopes ? { scopes: [...link.scopes] } : {}),
+      callbackPath: link.callbackPath,
+      errorPath: link.errorPath,
+      returnTo: "web",
+    }),
+  });
+  if (!response.ok) {
+    throw new Error("Could not start linking.");
+  }
+  const { ticket } = await decodeLinkTicket(await response.json());
+  window.location.assign(
+    `${LINK_START_PATH}?ticket=${encodeURIComponent(ticket)}`
+  );
+};
+
+export const linkAcrossOrigins = (providerId: string, link: ProviderLink) =>
+  desktop ? linkProvider(providerId, link) : startLinkHop(providerId, link);
 
 export const connectGmail = () =>
   linkProvider(GMAIL_PROVIDER_ID, {
