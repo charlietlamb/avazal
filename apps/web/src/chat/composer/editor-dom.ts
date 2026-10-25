@@ -110,13 +110,7 @@ export const removeLeading = (node: Text, count: number) => {
   node.data = node.data.slice(count);
 };
 
-type Format =
-  | StyleKey
-  | "link"
-  | "bullet"
-  | "ordered"
-  | "quote"
-  | "codeBlock";
+type Format = StyleKey | "link" | "bullet" | "ordered" | "quote" | "codeBlock";
 
 const BLOCK_FORMAT: Readonly<Record<string, Format>> = {
   UL: "bullet",
