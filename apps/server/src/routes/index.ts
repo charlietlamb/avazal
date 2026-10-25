@@ -18,7 +18,8 @@ export const route = (
   request: Request,
   auth: AuthInstance,
   api: ApiHandler,
-  devRoutes: DevRoutes
+  devRoutes: DevRoutes,
+  deepHealth: () => Promise<Response>
 ) => {
   const { pathname } = new URL(request.url);
   const devRoute = devRoutes[pathname];
@@ -29,6 +30,10 @@ export const route = (
 
   if (pathname === "/healthz" || pathname === "/v1/health") {
     return handleHealth();
+  }
+
+  if (pathname === "/healthz/deep") {
+    return deepHealth();
   }
 
   if (isAuthPath(pathname)) {

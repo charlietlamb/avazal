@@ -15,7 +15,8 @@
     "./sealed-tables-async": "./src/sealed-tables-async.ts",
     "./key-rotation": "./src/key-rotation.ts",
     "./restore-drill": "./src/restore-drill.ts",
-    "./sealed-registry": "./src/sealed-registry.ts"
+    "./sealed-registry": "./src/sealed-registry.ts",
+    "./key-probe": "./src/key-probe.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",
