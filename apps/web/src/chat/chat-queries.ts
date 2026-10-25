@@ -37,7 +37,7 @@ export const workspacesQuery = queryOptions({
     query.state.data?.some(isSyncing) ? SYNC_POLL_MS : false,
 });
 
-const workspaceKey = (workspaceId: ChatWorkspaceId | null) =>
+export const workspaceKey = (workspaceId: ChatWorkspaceId | null) =>
   [...CHAT_KEY, workspaceId] as const;
 
 export const sidebarQuery = (workspaceId: ChatWorkspaceId | null) =>

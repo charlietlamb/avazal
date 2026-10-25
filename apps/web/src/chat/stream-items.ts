@@ -15,19 +15,18 @@ export type StreamItem =
 const authorId = (message: ChatMessage) =>
   message.author._tag === "Member" ? message.author.memberId : null;
 
+export const isUnreadFor =
+  (cursor: ReadCursor, me: ExternalId | null) => (message: ChatMessage) =>
+    message.sentAt.getTime() > cursor.at.getTime() &&
+    authorId(message) !== me &&
+    message.kind !== "system" &&
+    message.deletedAt === null;
+
 const firstUnread = (
   messages: readonly ChatMessage[],
   cursor: ReadCursor | null,
   me: ExternalId | null
-) =>
-  cursor === null
-    ? undefined
-    : messages.find(
-        (message) =>
-          message.sentAt.getTime() > cursor.at.getTime() &&
-          authorId(message) !== me &&
-          message.kind !== "system"
-      )?.id;
+) => (cursor === null ? undefined : messages.find(isUnreadFor(cursor, me))?.id);
 
 export const streamItems = (
   messages: readonly ChatMessage[],
