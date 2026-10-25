@@ -492,7 +492,7 @@ export const chatBoard = (now: Date): ChatBoard => {
     emoji: [
       {
         name: "autumn",
-        url: "https://emoji.slack-edge.com/T0AUTUMN/autumn.png",
+        url: LOGOS.autumn,
         aliasFor: null,
       },
       { name: "shipit", url: null, aliasFor: "squirrel" },

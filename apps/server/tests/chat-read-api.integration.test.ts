@@ -297,7 +297,7 @@ it.live(ChatApiHarness, 90_000)("chat read api", (it) => {
       expect(emoji.body).toEqual([
         {
           name: "autumn",
-          url: "https://emoji.slack-edge.com/T0AUTUMN/autumn.png",
+          url: "/dev/logos/autumn.svg",
           aliasFor: null,
         },
         { name: "shipit", url: null, aliasFor: "squirrel" },
