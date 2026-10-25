@@ -91,7 +91,6 @@ export function ComposerSurface({
               onKeyDown={composer.onKeyDown}
               placeholder={placeholder}
             />
-            {extras}
             <ComposerToolbar
               composer={composer}
               trailing={trailing}
@@ -99,6 +98,7 @@ export function ComposerSurface({
             />
           </div>
         </div>
+        {extras === null ? null : <div className="pt-2.5">{extras}</div>}
         {drop.dragging ? <DropOverlay /> : null}
         <input
           className="hidden"

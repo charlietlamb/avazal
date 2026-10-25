@@ -1,5 +1,6 @@
 import type { ChatMessage } from "@avazal/schema/chat-message";
 import { cn } from "@avazal/ui/lib/utils";
+import { useSearch } from "@tanstack/react-router";
 import { memo, type ReactNode } from "react";
 import { firstActions } from "@/chat/app-content/app-content";
 import { appBlocksOf } from "@/chat/app-content/decoders";
@@ -134,6 +135,15 @@ function ActionableMessage({
   const value = useMessageActions();
   const compact = useChatDisplay().density === "compact";
   const { bar, editing, key } = useMessageBar(target);
+  const thread = target.message.thread;
+  const threadOpen = useSearch({
+    strict: false,
+    select: (search) =>
+      target.place === "stream" &&
+      thread !== null &&
+      !thread.broadcast &&
+      search.thread === thread.rootId,
+  });
   const trackHover = (node: HTMLElement | null) => {
     const store = value?.store;
     if (node === null || store === undefined) {
@@ -159,7 +169,7 @@ function ActionableMessage({
       <article
         className={cn(
           articleClass(inset, target.message, compact),
-          (bar !== "hidden" || editing) && "bg-alpha-4"
+          (bar !== "hidden" || editing || threadOpen) && "bg-alpha-4"
         )}
         data-message={target.message.id}
         ref={trackHover}

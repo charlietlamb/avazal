@@ -1,5 +1,6 @@
 import type { Conversation, Presence } from "@avazal/schema/chat";
 import type { ExternalId } from "@avazal/schema/chat-ids";
+import { Link } from "@tanstack/react-router";
 import { externalOrg, orgsById } from "@/chat/channel-admin";
 import {
   conversationTitle,
@@ -8,9 +9,11 @@ import {
   type Speaker,
 } from "@/chat/chat-directory";
 import { chatClock } from "@/chat/chat-time";
+import { profileSearch } from "@/chat/chat-view";
 import { shortcodeText } from "@/chat/emoji";
 import { presenceLook, presenceNotes } from "@/chat/realtime-model";
 import { useLivePresence } from "@/chat/use-realtime";
+import { AppBadge } from "@/components/chat/app-badge";
 import { ChannelHeader } from "@/components/chat/channel-header";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
@@ -43,7 +46,20 @@ function PersonNote({
       : null,
     ...presenceNotes(presence, now),
   ].filter(Boolean);
-  return <HeaderNote>{parts.join(" · ")}</HeaderNote>;
+  return (
+    <span className="flex min-w-0 flex-1 items-center gap-2 pl-1.5">
+      <span className="min-w-0 truncate text-2xs text-ink-subtle leading-3.5">
+        {parts.join(" · ")}
+      </span>
+      <Link
+        className="flex h-4.5 shrink-0 items-center rounded-item px-1.5 font-medium text-2xs text-ink-muted leading-3.5 shadow-line outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-ring/30"
+        search={profileSearch(memberId)}
+        to="."
+      >
+        View profile
+      </Link>
+    </span>
+  );
 }
 
 function LivePersonNote({ memberId }: { readonly memberId: ExternalId }) {
@@ -87,10 +103,11 @@ export function ConversationHeader({
       const watched = conversation.kind === "dm" ? memberId : null;
       return (
         <>
-          <HeaderBar>
+          <HeaderBar bell={!speaker.isApp}>
             <span className="flex shrink-0 items-center gap-1.5">
               <LivePresenceAvatar memberId={watched} speaker={speaker} />
               <span className={TITLE}>{title}</span>
+              {speaker.isApp ? <AppBadge /> : null}
               {conversation.kind === "self" ? (
                 <span className="text-ink-faint text-xs">you</span>
               ) : null}

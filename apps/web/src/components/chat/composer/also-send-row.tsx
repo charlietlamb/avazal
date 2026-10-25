@@ -11,7 +11,7 @@ export function AlsoSendRow({
   readonly onToggle: () => void;
 }) {
   return (
-    <label className="flex h-6 w-fit cursor-pointer select-none items-center gap-2 px-2 text-ink-secondary text-xs">
+    <label className="flex w-fit cursor-pointer select-none items-center gap-2 pl-1 text-ink-muted text-xs">
       <input
         checked={checked}
         className="peer sr-only"
@@ -22,7 +22,7 @@ export function AlsoSendRow({
       <span
         aria-hidden
         className={cn(
-          "flex size-3.5 shrink-0 items-center justify-center rounded-sm ring-1 ring-inset transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-ring/40",
+          "flex size-3.5 shrink-0 items-center justify-center rounded-tile ring-1 ring-inset transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-ring/40",
           checked ? "bg-ink text-background ring-ink" : "ring-edge"
         )}
       >

@@ -7,10 +7,12 @@ export const HEADER_ICON_BUTTON =
   "flex size-5 shrink-0 items-center justify-center rounded-tile text-ink-faint outline-none hover:bg-alpha-4 focus-visible:ring-2 focus-visible:ring-ring/30 [&_svg]:size-3";
 
 export function HeaderBar({
+  bell = true,
   children,
   end,
   more,
 }: {
+  readonly bell?: boolean;
   readonly children: ReactNode;
   readonly end?: ReactNode;
   readonly more?: ReactNode;
@@ -19,14 +21,16 @@ export function HeaderBar({
     <header className="flex h-8 shrink-0 items-center gap-0.5 border-border border-b pr-3 pl-6">
       {children}
       {end}
-      <Link
-        aria-label="Notifications"
-        className={HEADER_ICON_BUTTON}
-        search={preferencesSearch("notifications")}
-        to="."
-      >
-        <BellIcon />
-      </Link>
+      {bell ? (
+        <Link
+          aria-label="Notifications"
+          className={HEADER_ICON_BUTTON}
+          search={preferencesSearch("notifications")}
+          to="."
+        >
+          <BellIcon />
+        </Link>
+      ) : null}
       {more ?? (
         <button aria-label="More" className={HEADER_ICON_BUTTON} type="button">
           <DotsIcon />
