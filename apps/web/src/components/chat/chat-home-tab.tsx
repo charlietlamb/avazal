@@ -5,6 +5,7 @@ import {
   ActivityIcon,
   BookmarkIcon,
   PaperPlaneIcon,
+  SearchIcon,
   ThreadsIcon,
 } from "@/components/chat/chat-icons";
 import { ChatLink } from "@/components/chat/chat-link";
@@ -13,7 +14,7 @@ import {
   HuddleIcon,
 } from "@/components/chat/surfaces/surface-icons";
 
-type HomeKind = Exclude<ChatView["kind"], "conversation">;
+type HomeKind = Exclude<ChatView["kind"], "conversation" | "search">;
 
 interface HomeTab {
   readonly icon: ReactNode;
@@ -30,7 +31,6 @@ const ACTIVITY: HomeTab = {
 const HOME_TABS: Readonly<Record<HomeKind, HomeTab>> = {
   activity: ACTIVITY,
   directory: ACTIVITY,
-  search: ACTIVITY,
   threads: { icon: <ThreadsIcon />, label: "Threads", to: { kind: "threads" } },
   drafts: {
     icon: <PaperPlaneIcon />,
@@ -46,9 +46,24 @@ const HOME_TABS: Readonly<Record<HomeKind, HomeTab>> = {
   huddles: { icon: <HuddleIcon />, label: "Huddles", to: { kind: "huddles" } },
 };
 
+const homeTab = (view: ChatView): HomeTab => {
+  switch (view.kind) {
+    case "conversation":
+      return ACTIVITY;
+    case "search":
+      return {
+        icon: <SearchIcon />,
+        label: view.query.trim() === "" ? "Search" : view.query,
+        to: view,
+      };
+    default:
+      return HOME_TABS[view.kind];
+  }
+};
+
 export function ChatHomeTab({ view }: { readonly view: ChatView }) {
   const active = view.kind !== "conversation";
-  const tab = view.kind === "conversation" ? ACTIVITY : HOME_TABS[view.kind];
+  const tab = homeTab(view);
   return (
     <ChatLink
       aria-current={active ? "page" : undefined}
@@ -60,7 +75,7 @@ export function ChatHomeTab({ view }: { readonly view: ChatView }) {
       to={tab.to}
     >
       {tab.icon}
-      {tab.label}
+      <span className="max-w-45 truncate">{tab.label}</span>
     </ChatLink>
   );
 }
