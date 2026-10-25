@@ -16,7 +16,7 @@ import type {
   ChatProviderId,
   ChatWorkspaceId,
 } from "@avazal/schema/chat-ids";
-import { Context, Effect, Layer, Option, type Redacted } from "effect";
+import { Context, Effect, Layer, Option, Redacted } from "effect";
 import { ChatTokens } from "./chat-tokens";
 import type { SyncWorkspace } from "./sync-store";
 
@@ -66,7 +66,9 @@ export const ProviderAccessLive = Layer.effect(
     ) =>
       Effect.gen(function* () {
         const chatProvider = yield* provider(workspace.provider);
-        const token = yield* tokens.accessToken(accountId);
+        const token = chatProvider.tokenless
+          ? Redacted.make("")
+          : yield* tokens.accessToken(accountId);
         return Option.some(
           yield* use(chatProvider.session(token), chatProvider, token)
         );

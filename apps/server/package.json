@@ -50,6 +50,7 @@
   },
   "devDependencies": {
     "@avazal/gmail-fake": "workspace:*",
+    "@avazal/slack-fake": "workspace:*",
     "@avazal/testing": "workspace:*",
     "@aws-sdk/client-sqs": "catalog:",
     "@types/bun": "catalog:",

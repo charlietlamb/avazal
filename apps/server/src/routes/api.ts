@@ -23,10 +23,31 @@ import {
   chatThreads,
 } from "./chat/read";
 import {
+  realtimeHeartbeat,
+  realtimeRead,
+  realtimeTyping,
+} from "./chat/realtime";
+import {
   disconnectChatAccount,
   listChatWorkspaces,
   reimportChatWorkspace,
 } from "./chat/workspaces";
+import {
+  chatAction,
+  chatEdit,
+  chatForward,
+  chatLink,
+  chatPin,
+  chatReact,
+  chatRemove,
+  chatSchedule,
+  chatScheduled,
+  chatSend,
+  chatUnpin,
+  chatUnreact,
+  chatUnschedule,
+  chatUpload,
+} from "./chat/write";
 import { contactDetail } from "./contacts/detail";
 import { listContacts } from "./contacts/list";
 import { searchContacts } from "./contacts/search";
@@ -285,6 +306,31 @@ const ChatWebhooksLive = HttpApiBuilder.group(
       .handle("slackInteractivity", slackInteractivity)
 );
 
+const ChatWriteLive = HttpApiBuilder.group(AvazalApi, "chatWrite", (handlers) =>
+  handlers
+    .handle("send", chatSend)
+    .handle("edit", chatEdit)
+    .handle("remove", chatRemove)
+    .handle("react", chatReact)
+    .handle("unreact", chatUnreact)
+    .handle("pin", chatPin)
+    .handle("unpin", chatUnpin)
+    .handle("link", chatLink)
+    .handle("forward", chatForward)
+    .handle("action", chatAction)
+    .handle("schedule", chatSchedule)
+    .handle("scheduled", chatScheduled)
+    .handle("unschedule", chatUnschedule)
+    .handle("upload", chatUpload)
+);
+
+const RealtimeLive = HttpApiBuilder.group(AvazalApi, "realtime", (handlers) =>
+  handlers
+    .handle("heartbeat", realtimeHeartbeat)
+    .handle("typing", realtimeTyping)
+    .handle("read", realtimeRead)
+);
+
 const WebhooksLive = HttpApiBuilder.group(AvazalApi, "webhooks", (handlers) =>
   handlers.handle("gmail", gmailPush).handle("calendar", calendarPush)
 );
@@ -312,6 +358,8 @@ const ApiLive = Layer.mergeAll(
         ChatReadLive,
         ChatPeopleLive,
         ChatEventsLive,
+        ChatWriteLive,
+        RealtimeLive,
         ChatWebhooksLive,
         WebhooksLive
       )

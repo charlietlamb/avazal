@@ -8,12 +8,19 @@ import { eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 import { seedChatFor } from "../src/dev/seed/chat/seed-chat";
 import { apiClient, apiWithoutWorker } from "./api-client";
-import { signUpWithSession } from "./worker-harness";
+import { signUpWithSession, TEST_OUTBOX_CONFIG } from "./worker-harness";
 
 export const ChatApiHarness = Layer.mergeAll(
   ChatAccountsLive,
   ChatStoreLive
 ).pipe(Layer.provideMerge(apiWithoutWorker()));
+
+export const ChatSandboxHarness = Layer.mergeAll(
+  ChatAccountsLive,
+  ChatStoreLive
+).pipe(
+  Layer.provideMerge(apiWithoutWorker(TEST_OUTBOX_CONFIG, { enabled: true }))
+);
 
 const ownerOf = (slug: string) =>
   Effect.gen(function* () {

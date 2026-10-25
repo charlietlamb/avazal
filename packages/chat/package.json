@@ -10,6 +10,7 @@
     "./chat-deletion": "./src/services/chat-deletion.ts",
     "./chat-events": "./src/repositories/chat-events.ts",
     "./chat-hints": "./src/services/chat-hints.ts",
+    "./chat-lookups": "./src/repositories/chat-lookups.ts",
     "./chat-provider": "./src/ports/chat-provider.ts",
     "./chat-reads": "./src/repositories/chat-reads.ts",
     "./chat-store": "./src/repositories/chat-store.ts",

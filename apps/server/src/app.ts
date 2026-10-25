@@ -20,6 +20,7 @@ import { EmailConfigLive } from "@avazal/email/config";
 import { GmailConfigLive } from "@avazal/gmail/config";
 import { GmailQuotaLive } from "@avazal/gmail/quota";
 import { JobQueueConfigLive, JobQueueSqs, SqsClientLive } from "@avazal/jobs";
+import { SlackConfigLive } from "@avazal/slack/config";
 import { FetchHttpClient } from "@effect/platform";
 import { Context, Effect, Layer, Runtime } from "effect";
 import { AiLive } from "./ai-live";
@@ -99,7 +100,8 @@ const InfrastructureLive = Layer.mergeAll(
   JobQueueSqs.pipe(Layer.provide(JobQueueConfigLive)),
   Layer.succeed(OrganizationSeeder, { seed: async () => undefined }),
   PushVerifierLive,
-  DevSandboxLive
+  DevSandboxLive,
+  SlackConfigLive
 ).pipe(Layer.provideMerge(SqsClientLive));
 
 const BrandedInfrastructureLive = OrganizationBrandLive.pipe(

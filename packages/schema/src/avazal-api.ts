@@ -8,6 +8,8 @@ import {
   ChatReadApi,
   ChatWebhooksApi,
   ChatWorkspacesApi,
+  ChatWriteApi,
+  RealtimeApi,
 } from "./chat-api";
 import { ContactsApi } from "./contacts-api";
 import { ImagesApi } from "./images-api";
@@ -45,5 +47,7 @@ export class AvazalApi extends HttpApi.make("avazal")
   .add(ChatReadApi)
   .add(ChatPeopleApi)
   .add(ChatEventsApi)
+  .add(ChatWriteApi)
+  .add(RealtimeApi)
   .add(ChatWebhooksApi)
   .add(WebhooksApi) {}

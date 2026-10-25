@@ -30,10 +30,11 @@ export const apiHarness = (
 
 export const ApiHarness = apiHarness({ enabled: false });
 
-export const apiWithoutWorker = (outbox = TEST_OUTBOX_CONFIG) =>
-  servicesHarness({ enabled: false }, outbox).pipe(
-    Layer.provideMerge(UnusedPushVerifier)
-  );
+export const apiWithoutWorker = (
+  outbox = TEST_OUTBOX_CONFIG,
+  sandbox: DevSandboxShape = { enabled: false }
+) =>
+  servicesHarness(sandbox, outbox).pipe(Layer.provideMerge(UnusedPushVerifier));
 
 export const apiClient = (session: {
   readonly jar: { readonly header: () => string };

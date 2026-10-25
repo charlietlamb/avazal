@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./app-actions": "./src/mapping/app-actions.ts",
     "./budget": "./src/budget.ts",
     "./config": "./src/config.ts",
     "./oauth": "./src/oauth.ts",

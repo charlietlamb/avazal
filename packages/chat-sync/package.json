@@ -7,8 +7,10 @@
     "./account-control": "./src/services/account-control.ts",
     "./chat-jobs": "./src/services/chat-jobs.ts",
     "./chat-sync": "./src/services/chat-sync.ts",
+    "./chat-writes": "./src/services/chat-writes.ts",
     "./connect-chat": "./src/services/connect-chat.ts",
-    "./ingest": "./src/services/ingest.ts"
+    "./ingest": "./src/services/ingest.ts",
+    "./write-context": "./src/services/write-context.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",

@@ -1,6 +1,6 @@
 import { ChatSyncLive } from "@avazal/chat-sync/chat-sync";
 import { ChatIngest } from "@avazal/chat-sync/ingest";
-import { SlackConfig, SlackConfigLive } from "@avazal/slack/config";
+import { SlackConfig } from "@avazal/slack/config";
 import { runSocketMode } from "@avazal/slack/socket-mode";
 import { SLACK_PROVIDER_ID } from "@avazal/slack/wire";
 import { Effect, Layer } from "effect";
@@ -31,7 +31,7 @@ const SocketModeLive = Layer.scopedDiscard(
       )
     );
   })
-).pipe(Layer.provide(SlackConfigLive));
+);
 
 export const ChatEngineLive = SocketModeLive.pipe(
   Layer.provideMerge(ChatSyncLive)

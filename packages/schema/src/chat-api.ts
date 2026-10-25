@@ -291,7 +291,7 @@ export const UploadedFile = Schema.Struct({
 });
 export type UploadedFile = typeof UploadedFile.Type;
 
-export const FileUploadRequest = HttpApiSchema.Multipart(
+export const FileUploadRequest = HttpApiSchema.MultipartStream(
   Schema.Struct({
     file: Multipart.SingleFileSchema,
     title: Schema.optional(Schema.String),

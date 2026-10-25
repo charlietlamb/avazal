@@ -69,6 +69,8 @@ import { SendAsLive } from "@avazal/mail/send-as";
 import { TestAttachmentStore } from "@avazal/mail/test-attachment-store";
 import { TestOutboxQueue } from "@avazal/mail/test-outbox-queue";
 import { scopesFor } from "@avazal/schema/deliverability";
+import { SlackConfig } from "@avazal/slack/config";
+import { SlackFake, SlackFakeLive } from "@avazal/slack-fake";
 import { browserSession, signUp } from "@avazal/testing/auth-session";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { FetchHttpClient } from "@effect/platform";
@@ -96,8 +98,29 @@ export const TEST_BRAND = {
 
 export const CALENDAR_WEBHOOK = "http://127.0.0.1:3013/webhooks/calendar";
 
+export const TEST_APP_ID = "A0FAKEAPP";
+export const TEST_BOT_USER = "U0FAKEBOT";
+const TEST_SLACK_SIGNING_SECRET = "test-slack-signing-secret";
+
+const SlackConfigs = Layer.effect(
+  SlackConfig,
+  Effect.gen(function* () {
+    const fake = yield* SlackFake;
+    const botToken = yield* fake.grantBotToken(TEST_APP_ID, TEST_BOT_USER);
+    return {
+      apiUrl: fake.apiUrl,
+      appId: Option.some(TEST_APP_ID),
+      appListed: true,
+      appToken: Option.none(),
+      botToken: Option.some(Redacted.make(botToken)),
+      signingSecret: Option.some(Redacted.make(TEST_SLACK_SIGNING_SECRET)),
+      socketMode: false,
+    };
+  })
+);
+
 const FakeConfigs = Layer.effectContext(
-  Effect.map(GmailFake, (fake) =>
+  Effect.map(Effect.zip(GmailFake, SlackFake), ([fake, slack]) =>
     Layer.mergeAll(
       Layer.succeed(WebRiskConfig, {
         apiUrl: fake.baseUrl,
@@ -123,6 +146,13 @@ const FakeConfigs = Layer.effectContext(
           tokenUrl: fake.tokenUrl,
           userInfoUrl: `${fake.baseUrl}/userinfo`,
         },
+        slack: {
+          clientId: "fake-client-id",
+          clientSecret: Redacted.make("fake-client-secret"),
+          authorizationUrl: slack.authorizeUrl,
+          tokenUrl: slack.tokenUrl,
+          apiUrl: slack.apiUrl,
+        },
         secret: Redacted.make("test-secret-at-least-32-characters-long"),
         trustedOrigins: [WEB_URL],
         url: API_ORIGIN,
@@ -133,6 +163,7 @@ const FakeConfigs = Layer.effectContext(
 
 const Infrastructure = Layer.mergeAll(
   FakeConfigs,
+  SlackConfigs,
   EmailLive.pipe(
     Layer.provide(
       Layer.succeed(EmailConfig, {
@@ -158,7 +189,9 @@ const Infrastructure = Layer.mergeAll(
   ContactJobsLive.pipe(Layer.provide(TestJobQueue)),
   ContactProjectionLive
 ).pipe(
-  Layer.provideMerge(Layer.mergeAll(TestDatabase, GmailFakeLive, BillingOff))
+  Layer.provideMerge(
+    Layer.mergeAll(TestDatabase, GmailFakeLive, SlackFakeLive, BillingOff)
+  )
 );
 
 const jev = makeJevMemory((request) =>
