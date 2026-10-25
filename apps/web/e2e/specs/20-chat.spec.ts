@@ -14,6 +14,9 @@ const CONVERSATION_URL = /conversation=chcv_/;
 const THREAD_URL = /thread=/;
 const STAMP = Date.now();
 const LATER_ROW = /^Later/;
+const REPLIES_URL = /\/replies(\?|$)/;
+const REPLIES_DELAY_MS = 3000;
+const REPLY_COUNT = /\d+ replies/;
 
 test.use({ storageState: CHAT_STATE });
 
@@ -66,6 +69,36 @@ test("a thread opens beside the channel and takes a reply", async ({
   await pane.getByRole("link", { name: "Close thread" }).click();
   await expect(pane).toBeHidden();
   await expect(message(page, "Northwind signed page is live")).toBeVisible();
+});
+
+test("a reply sent while the thread is still loading lands in that thread", async ({
+  page,
+}) => {
+  await openChat(page);
+  await sidebarLink(page, "design").click();
+  await page.route(REPLIES_URL, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, REPLIES_DELAY_MS));
+    await route.continue();
+  });
+  await message(page, "Northwind signed page is live")
+    .getByRole("link", { name: REPLY_COUNT })
+    .click();
+  const reply = `Early reply ${STAMP}`;
+  const box = composer(page, "Reply…");
+  await box.click();
+  await page.keyboard.insertText(reply);
+  const posted = page.waitForRequest(
+    (request) =>
+      request.method() === "POST" && request.url().endsWith("/messages")
+  );
+  await box.press("Enter");
+  const body: { threadRootId?: string } = (await posted).postDataJSON();
+  expect(body.threadRootId ?? "").not.toContain("placeholder");
+  const pane = threadPane(page);
+  await expect(message(pane, reply)).toBeVisible();
+  await page.unroute(REPLIES_URL);
+  await page.reload();
+  await expect(message(threadPane(page), reply)).toBeVisible();
 });
 
 test("a sent message can be edited and deleted", async ({ page }) => {
