@@ -121,13 +121,14 @@ export function ChatScreen({
         <MessageActionsProvider actions={actions} initial={messageUi}>
           <SidebarProvider
             className="h-svh min-h-0 bg-background text-xs"
-            style={connection === null ? RAIL_ONLY : WITH_SIDEBAR}
+            style={connecting ? RAIL_ONLY : WITH_SIDEBAR}
           >
             <ChatSidebar
               connection={connection}
               connections={data.workspaces}
               rail={
                 <AppRail
+                  loading={data.connection.loading}
                   now={now}
                   provider={connection?.workspace.provider ?? CONNECTABLE}
                   user={user}

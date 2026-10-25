@@ -24,7 +24,7 @@ aws_local() {
 cleanup() {
   local code=$?
   if [ "$code" -ne 0 ]; then
-    for log in gmail server web; do
+    for log in seed-chat gmail server web; do
       echo "--- $log.log" >&2
       tail -40 "$WORK/$log.log" >&2 2>/dev/null || true
     done
@@ -115,6 +115,8 @@ export POSTMASTER_API_URL="$GMAIL_URL"
 export GOOGLE_CALENDAR_API_URL="$GMAIL_URL"
 export GOOGLE_CALENDAR_WEBHOOK_URL="http://127.0.0.1:$SERVER_PORT/webhooks/calendar"
 export E2E_GMAIL_CONTROL_URL="http://127.0.0.1:$GMAIL_CONTROL_PORT"
+
+bun run apps/server/scripts/seed-chat.ts canonical >"$WORK/seed-chat.log" 2>&1
 
 GOOGLE_FAKE_LOG_REQUESTS=true bun run apps/server/scripts/e2e/stack-gmail-fake.ts "$GMAIL_PORT" "$GMAIL_CONTROL_PORT" >"$WORK/gmail.log" 2>&1 &
 PIDS+=($!)

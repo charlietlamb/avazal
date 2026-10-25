@@ -1,0 +1,74 @@
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import {
+  type Browser,
+  expect,
+  type Locator,
+  type Page,
+  test,
+} from "@playwright/test";
+import { signInWithTestOrg } from "./support";
+
+const SEED_SCRIPT = fileURLToPath(
+  new URL("../../server/scripts/seed-chat.ts", import.meta.url)
+);
+const ROOT = fileURLToPath(new URL("../../..", import.meta.url));
+
+const SIGN_IN_TIMEOUT_MS = 180_000;
+
+export const CHAT_STATE = fileURLToPath(
+  new URL(".auth/chat-state.json", import.meta.url)
+);
+
+const reseedChat = () => {
+  if (!process.env.DATABASE_URL) {
+    throw new Error(
+      "reseedChat needs the e2e stack's DATABASE_URL, or bun falls back to .env.local"
+    );
+  }
+  execFileSync("bun", ["run", SEED_SCRIPT, "canonical"], {
+    cwd: ROOT,
+    env: process.env,
+    stdio: "pipe",
+  });
+};
+
+export const prepareChat = async (browser: Browser) => {
+  test.setTimeout(SIGN_IN_TIMEOUT_MS);
+  reseedChat();
+  const context = await browser.newContext({
+    reducedMotion: "reduce",
+    storageState: { cookies: [], origins: [] },
+  });
+  await signInWithTestOrg(await context.newPage());
+  await context.storageState({ path: CHAT_STATE });
+  await context.close();
+};
+
+export const chatSidebar = (page: Page) =>
+  page.locator("[data-design=chat-sidebar]");
+
+export const openChat = async (page: Page, path = "/chat") => {
+  await page.goto(path);
+  await expect(chatSidebar(page)).toBeVisible();
+};
+
+export const sidebarLink = (page: Page, name: string) =>
+  chatSidebar(page).getByRole("link", {
+    name: new RegExp(`^${name}( \\d+)?$`),
+  });
+
+export const conversationHref = async (page: Page, name: string) => {
+  const href = await sidebarLink(page, name).getAttribute("href");
+  expect(href, `sidebar link ${name}`).not.toBeNull();
+  return href ?? "";
+};
+
+export const message = (scope: Page | Locator, text: string) =>
+  scope.getByRole("article").filter({ hasText: text }).last();
+
+export const composer = (page: Page, name: string) =>
+  page.getByRole("textbox", { name, exact: true });
+
+export const threadPane = (page: Page) =>
+  page.getByRole("complementary").filter({ hasText: "Thread" });

@@ -113,6 +113,35 @@ function Section({
   );
 }
 
+function ConversationSections({
+  activeId,
+  channels,
+  direct,
+  directShown,
+}: {
+  readonly activeId: string | null;
+  readonly channels: readonly SidebarRow[];
+  readonly direct: readonly SidebarRow[];
+  readonly directShown: boolean;
+}) {
+  return (
+    <div className="flex flex-col px-2 pt-2.5 pb-4">
+      <Section
+        action={<ChannelsAddMenu />}
+        activeId={activeId}
+        label="Channels"
+        rows={channels}
+      />
+      {directShown ? (
+        <>
+          <div className="h-3 shrink-0" />
+          <Section activeId={activeId} label="Direct messages" rows={direct} />
+        </>
+      ) : null}
+    </div>
+  );
+}
+
 export function ChatSidebar({
   connection,
   connections,
@@ -239,24 +268,14 @@ export function ChatSidebar({
                 ) : null}
               </SidebarMenu>
               <div className="mx-4 h-px shrink-0 bg-border-subtle" />
-              <div className="flex flex-col px-2 pt-2.5 pb-4">
-                <Section
-                  action={<ChannelsAddMenu />}
+              {rows === null ? null : (
+                <ConversationSections
                   activeId={activeId}
-                  label="Channels"
-                  rows={sections.channels}
+                  channels={sections.channels}
+                  direct={sections.direct}
+                  directShown={!preferences.dmsTab}
                 />
-                {preferences.dmsTab ? null : (
-                  <>
-                    <div className="h-3 shrink-0" />
-                    <Section
-                      activeId={activeId}
-                      label="Direct messages"
-                      rows={sections.direct}
-                    />
-                  </>
-                )}
-              </div>
+              )}
             </div>
           </div>
         )}

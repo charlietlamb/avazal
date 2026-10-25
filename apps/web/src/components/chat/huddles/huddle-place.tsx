@@ -18,7 +18,9 @@ export function HuddlePlace({
   const conversation = useConversationById()(conversationId);
   return (
     <span className={cn("flex min-w-0 items-center gap-1", className)}>
-      {conversation === undefined ? null : (
+      {conversation === undefined ? (
+        <span className={cn("size-3 shrink-0", iconClassName)} />
+      ) : (
         <ConversationIcon
           className={cn("size-3 shrink-0", iconClassName)}
           conversation={conversation}

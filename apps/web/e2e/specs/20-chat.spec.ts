@@ -1,0 +1,247 @@
+import { expect, test } from "@playwright/test";
+import {
+  CHAT_STATE,
+  chatSidebar,
+  composer,
+  message,
+  openChat,
+  prepareChat,
+  sidebarLink,
+  threadPane,
+} from "../chat";
+
+const CONVERSATION_URL = /conversation=chcv_/;
+const THREAD_URL = /thread=/;
+const STAMP = Date.now();
+const LATER_ROW = /^Later/;
+
+test.use({ storageState: CHAT_STATE });
+
+test.beforeAll(async ({ browser }) => {
+  await prepareChat(browser);
+});
+
+test("the sidebar opens a channel with its messages", async ({ page }) => {
+  await openChat(page);
+  await expect(sidebarLink(page, "general")).toBeVisible();
+  await expect(
+    chatSidebar(page).getByRole("link", { name: "Drafts & sent" })
+  ).toBeVisible();
+  await sidebarLink(page, "design").click();
+  await expect(page).toHaveURL(CONVERSATION_URL);
+  await expect(
+    message(page, "Export script for Harbor is up. Run it against the sandbox")
+  ).toBeVisible();
+  await expect(message(page, "Northwind signed page is live")).toBeVisible();
+  await expect(message(page, "Call notes attached")).toContainText(
+    "Harbor PM — call notes.pdf"
+  );
+});
+
+test("a thread opens beside the channel and takes a reply", async ({
+  page,
+}) => {
+  await openChat(page);
+  await sidebarLink(page, "design").click();
+  await message(page, "Northwind signed page is live")
+    .getByRole("link", { name: "3 replies" })
+    .click();
+  await expect(page).toHaveURL(THREAD_URL);
+  const pane = threadPane(page);
+  await expect(message(pane, "Northwind signed page is live")).toBeVisible();
+  await expect(
+    message(pane, "Looks good. I'll wire the metrics into the dashboard today.")
+  ).toBeVisible();
+  await expect(
+    message(pane, "Copy on the hero needs one more pass, I'll send it over.")
+  ).toBeVisible();
+  const reply = `Thread reply ${STAMP}`;
+  const box = composer(page, "Reply…");
+  await box.click();
+  await box.pressSequentially(reply);
+  await box.press("Enter");
+  await expect(message(pane, reply)).toBeVisible();
+  await page.reload();
+  await expect(message(pane, reply)).toBeVisible();
+  await pane.getByRole("link", { name: "Close thread" }).click();
+  await expect(pane).toBeHidden();
+  await expect(message(page, "Northwind signed page is live")).toBeVisible();
+});
+
+test("a sent message can be edited and deleted", async ({ page }) => {
+  await openChat(page);
+  await sidebarLink(page, "general").click();
+  const text = `Web e2e hello ${STAMP}`;
+  const box = composer(page, "Message #general");
+  await box.click();
+  await box.pressSequentially(text);
+  await box.press("Enter");
+  const sent = message(page, text);
+  await expect(sent).toBeVisible();
+
+  await sent.hover();
+  await sent.getByRole("button", { name: "More actions" }).click();
+  await page.getByRole("menuitem", { name: "Edit message" }).click();
+  const editor = composer(page, "Edit message");
+  await expect(editor).toBeFocused();
+  await editor.press("ControlOrMeta+a");
+  await editor.pressSequentially(`Web e2e edited ${STAMP}`);
+  await page.getByRole("button", { name: "Save" }).click();
+  const edited = message(page, `Web e2e edited ${STAMP}`);
+  await expect(edited).toContainText("(edited)");
+  await expect(message(page, text)).toBeHidden();
+
+  await edited.hover();
+  await edited.getByRole("button", { name: "More actions" }).click();
+  await page.getByRole("menuitem", { name: "Delete message" }).click();
+  const confirm = page.getByRole("alertdialog").or(page.getByRole("dialog"));
+  await expect(confirm).toContainText("Delete message?");
+  await confirm.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(page.getByText(`Web e2e edited ${STAMP}`)).toBeHidden();
+  await page.reload();
+  await expect(
+    message(page, "Offsite dates are locked: 12 to 14 March in Lisbon.")
+  ).toBeVisible();
+  await expect(page.getByText(`Web e2e edited ${STAMP}`)).toBeHidden();
+});
+
+test("a reaction can be added and removed", async ({ page }) => {
+  await openChat(page);
+  await sidebarLink(page, "design").click();
+  const notes = message(page, "Call notes attached");
+  await notes.getByRole("button", { name: "Add reaction" }).click();
+  await page.getByRole("textbox", { name: "Search emoji" }).fill("tada");
+  await page.getByRole("button", { name: ":tada:" }).first().click();
+  const tada = notes.getByRole("button", { name: "🎉 1" });
+  await expect(tada).toHaveAttribute("aria-pressed", "true");
+  await tada.click();
+  await expect(tada).toBeHidden();
+  const hands = notes.getByRole("button", { name: "🙌 1" });
+  await hands.click();
+  await expect(notes.getByRole("button", { name: "🙌 2" })).toBeVisible();
+  await notes.getByRole("button", { name: "🙌 2" }).click();
+  await expect(hands).toBeVisible();
+});
+
+test("each Activity tab lists its rows", async ({ page }) => {
+  await openChat(page);
+  const main = page.getByRole("main");
+  const tabs = main.getByRole("navigation", { name: "Activity" });
+  await expect(main).toContainText("🙌 on “Call notes attached”");
+  await tabs.getByRole("link", { name: "DMs" }).click();
+  await expect(main).toContainText(
+    "Harbor wants the export by Friday. Is that realistic?"
+  );
+  await expect(main).not.toContainText("Call notes attached");
+  await tabs.getByRole("link", { name: "Mentions" }).click();
+  await expect(main).toContainText("new inbox layout — thoughts?");
+  await expect(main).not.toContainText("Harbor wants the export by Friday");
+  await tabs.getByRole("link", { name: "Threads" }).click();
+  await expect(main).toContainText("Approved. Rolling out now.");
+  await expect(main).not.toContainText("new inbox layout — thoughts?");
+});
+
+test("search finds a seeded message and opens it", async ({ page }) => {
+  await openChat(page);
+  await chatSidebar(page).getByRole("button", { name: "Search" }).click();
+  const input = page.getByRole("textbox", { name: "Search" });
+  await input.fill("Harbor renewed");
+  await input.press("Enter");
+  const result = page.getByRole("link", {
+    name: "Open message from Sarah Kim",
+  });
+  await expect(result).toHaveCount(1);
+  await expect(page.getByRole("main")).toContainText(
+    "Harbor renewed for two more years."
+  );
+  await result.click();
+  await expect(page).toHaveURL(CONVERSATION_URL);
+  await expect(
+    message(page, "Harbor renewed for two more years.")
+  ).toBeVisible();
+  await expect(
+    page.getByRole("textbox", { name: "Message #customers" })
+  ).toBeVisible();
+});
+
+test("channel details open from the header and close", async ({ page }) => {
+  await openChat(page);
+  await sidebarLink(page, "design").click();
+  await page
+    .getByRole("main")
+    .getByRole("button", { name: "More" })
+    .first()
+    .click();
+  await page.getByRole("menuitem", { name: "Channel details" }).click();
+  const details = page.getByRole("dialog", { name: "design" });
+  await expect(details).toContainText(
+    "Product, design reviews and the Northwind pilot"
+  );
+  await details.getByRole("link", { name: "Members" }).click();
+  await expect(details).toContainText("Maya Chen");
+  await details.getByRole("link", { name: "Settings" }).click();
+  await expect(details).toContainText("Posting permissions");
+  await details.getByRole("button", { name: "Close" }).click();
+  await expect(details).toBeHidden();
+  await expect(message(page, "Northwind signed page is live")).toBeVisible();
+});
+
+test("Drafts & sent lists drafts, scheduled and sent messages", async ({
+  page,
+}) => {
+  await openChat(page);
+  await sidebarLink(page, "eng").click();
+  const draft = `Unsent draft ${STAMP}`;
+  const box = composer(page, "Message #eng");
+  await box.click();
+  await box.pressSequentially(draft);
+  await sidebarLink(page, "general").click();
+  const scheduled = `Scheduled note ${STAMP}`;
+  const general = composer(page, "Message #general");
+  await general.click();
+  await general.pressSequentially(scheduled);
+  await page.getByRole("button", { name: "Schedule message" }).click();
+  await page.getByRole("menuitem").first().click();
+  await expect(general).toHaveText("");
+
+  await chatSidebar(page).getByRole("link", { name: "Drafts & sent" }).click();
+  const main = page.getByRole("main");
+  const tabs = main.getByRole("navigation", { name: "Drafts and sent" });
+  await expect(main).toContainText(draft);
+  await tabs.getByRole("link", { name: "Scheduled" }).click();
+  await expect(main).toContainText(scheduled);
+  await tabs.getByRole("link", { name: "Sent" }).click();
+  await expect(main).toContainText("Call notes attached");
+  await expect(main).toContainText("Northwind kickoff is booked for the 4th.");
+  await expect(main).not.toContainText(scheduled);
+});
+
+test("Later keeps saved messages across its tabs", async ({ page }) => {
+  await openChat(page);
+  await sidebarLink(page, "customers").click();
+  const renewal = message(page, "Harbor renewed for two more years.");
+  await renewal.hover();
+  await renewal.getByRole("button", { name: "Save for later" }).click();
+
+  await chatSidebar(page).getByRole("link", { name: LATER_ROW }).click();
+  const main = page.getByRole("main");
+  const tabs = main.getByRole("navigation", { name: "Later" });
+  await expect(main).toContainText("Harbor renewed for two more years.");
+  await main.getByRole("button", { name: "Mark complete" }).click();
+  await expect(main).toContainText("Nothing saved for later");
+  await tabs.getByRole("link", { name: "Completed" }).click();
+  await expect(main).toContainText("Harbor renewed for two more years.");
+  await tabs.getByRole("link", { name: "Archived" }).click();
+  await expect(main).not.toContainText("Harbor renewed for two more years.");
+});
+
+test("Files lists shared files and filters them", async ({ page }) => {
+  await openChat(page);
+  await chatSidebar(page).getByRole("link", { name: "Files" }).click();
+  const main = page.getByRole("main");
+  await expect(main).toContainText("Harbor PM — call notes.pdf");
+  await expect(main).toContainText("Screenshot 2026-10-19.png");
+  await main.getByRole("button", { name: "PDFs" }).click();
+  await expect(main).toContainText("Harbor PM — call notes.pdf");
+  await expect(main).not.toContainText("Screenshot 2026-10-19.png");
+});

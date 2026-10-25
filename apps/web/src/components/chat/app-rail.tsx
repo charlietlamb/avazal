@@ -52,10 +52,12 @@ function RailLink({
 }
 
 export function AppRail({
+  loading,
   now,
   provider,
   user,
 }: {
+  readonly loading: boolean;
   readonly now: Date;
   readonly provider: ChatProviderId;
   readonly user: SidebarUserInfo | null;
@@ -83,7 +85,9 @@ export function AppRail({
         </RailLink>
       </div>
       <div className="mt-auto flex flex-col items-center gap-2 pb-3">
-        {workspaceId === null ? null : (
+        {workspaceId === null ? (
+          <span aria-hidden className={cn("size-7", !loading && "hidden")} />
+        ) : (
           <button
             aria-label={`Connect another ${PROVIDER_LABEL[provider]} workspace`}
             className="flex size-7 items-center justify-center rounded-full bg-chip text-icon outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-ring/30"
