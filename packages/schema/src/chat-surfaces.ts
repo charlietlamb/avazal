@@ -1,0 +1,111 @@
+import { Schema } from "effect";
+import { Member } from "./chat";
+import { ConversationId, ExternalId } from "./chat-ids";
+import { ChatFile, ChatMessage } from "./chat-message";
+
+export const ProviderLink = Schema.Struct({
+  appUrl: Schema.String,
+  webUrl: Schema.String,
+});
+export type ProviderLink = typeof ProviderLink.Type;
+
+export const Bookmark = Schema.Struct({
+  id: ExternalId,
+  kind: Schema.Literal("link", "folder"),
+  title: Schema.String,
+  url: Schema.NullOr(Schema.String),
+  emoji: Schema.NullOr(Schema.String),
+  iconUrl: Schema.NullOr(Schema.String),
+  parentId: Schema.NullOr(ExternalId),
+});
+export type Bookmark = typeof Bookmark.Type;
+
+export const BookmarkList = Schema.Struct({
+  bookmarks: Schema.Array(Bookmark),
+});
+export type BookmarkList = typeof BookmarkList.Type;
+
+export const BookmarkRequest = Schema.Struct({
+  title: Schema.String.pipe(Schema.minLength(1)),
+  url: Schema.String.pipe(Schema.pattern(/^https?:\/\//)),
+  emoji: Schema.optional(Schema.String),
+});
+export type BookmarkRequest = typeof BookmarkRequest.Type;
+
+export const BookmarkPatch = Schema.partial(BookmarkRequest);
+export type BookmarkPatch = typeof BookmarkPatch.Type;
+
+export const FileKind = Schema.Literal(
+  "canvases",
+  "lists",
+  "images",
+  "pdfs",
+  "documents",
+  "spreadsheets",
+  "snippets",
+  "other"
+);
+export type FileKind = typeof FileKind.Type;
+
+export const FileFilter = Schema.Union(Schema.Literal("all"), FileKind);
+export type FileFilter = typeof FileFilter.Type;
+
+export const FileSort = Schema.Literal("recent", "name", "size");
+export type FileSort = typeof FileSort.Type;
+
+export const FileEntry = Schema.Struct({
+  file: ChatFile,
+  kind: FileKind,
+  conversationId: Schema.NullOr(ConversationId),
+  messageId: Schema.NullOr(ExternalId),
+  sharedBy: Schema.NullOr(ExternalId),
+  sharedAt: Schema.Date,
+});
+export type FileEntry = typeof FileEntry.Type;
+
+export const FilesPage = Schema.Struct({
+  files: Schema.Array(FileEntry),
+  members: Schema.Array(Member),
+});
+export type FilesPage = typeof FilesPage.Type;
+
+export const FilesQuery = Schema.Struct({
+  kind: Schema.optionalWith(FileFilter, { default: () => "all" }),
+  sort: Schema.optionalWith(FileSort, { default: () => "recent" }),
+  query: Schema.optional(Schema.String),
+});
+
+export const HuddleEntry = Schema.Struct({
+  conversationId: ConversationId,
+  messageId: ExternalId,
+  startedAt: Schema.Date,
+  endedAt: Schema.NullOr(Schema.Date),
+  memberIds: Schema.Array(ExternalId),
+  notesFileId: Schema.NullOr(ExternalId),
+  replyCount: Schema.NonNegativeInt,
+  join: Schema.NullOr(ProviderLink),
+});
+export type HuddleEntry = typeof HuddleEntry.Type;
+
+export const HuddlesPage = Schema.Struct({
+  live: Schema.Array(HuddleEntry),
+  recent: Schema.Array(HuddleEntry),
+  members: Schema.Array(Member),
+});
+export type HuddlesPage = typeof HuddlesPage.Type;
+
+export const CanvasDocument = Schema.Struct({
+  fileId: ExternalId,
+  title: Schema.String,
+  html: Schema.String,
+  editedBy: Schema.NullOr(ExternalId),
+  editedAt: Schema.NullOr(Schema.Date),
+  link: Schema.NullOr(ProviderLink),
+});
+export type CanvasDocument = typeof CanvasDocument.Type;
+
+export const MessageList = Schema.Struct({
+  messages: Schema.Array(ChatMessage),
+  members: Schema.Array(Member),
+});
+export type MessageList = typeof MessageList.Type;

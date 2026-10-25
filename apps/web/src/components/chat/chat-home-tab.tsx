@@ -1,11 +1,45 @@
 import { cn } from "@avazal/ui/lib/utils";
+import type { ReactNode } from "react";
 import type { ChatView } from "@/chat/chat-view";
 import { ActivityIcon, ThreadsIcon } from "@/components/chat/chat-icons";
 import { ChatLink } from "@/components/chat/chat-link";
 
+type HomeKind = Exclude<ChatView["kind"], "conversation">;
+
+interface HomeTab {
+  readonly icon: ReactNode;
+  readonly label: string;
+  readonly to: ChatView;
+}
+
+const ACTIVITY: HomeTab = {
+  icon: <ActivityIcon />,
+  label: "Activity",
+  to: { kind: "activity", tab: "all" },
+};
+
+const HOME_TABS: Readonly<Record<HomeKind, HomeTab>> = {
+  activity: ACTIVITY,
+  directory: ACTIVITY,
+  search: ACTIVITY,
+  threads: { icon: <ThreadsIcon />, label: "Threads", to: { kind: "threads" } },
+  drafts: {
+    icon: <ThreadsIcon />,
+    label: "Drafts & sent",
+    to: { kind: "drafts", tab: "drafts" },
+  },
+  later: {
+    icon: <ThreadsIcon />,
+    label: "Later",
+    to: { kind: "later", state: "in_progress" },
+  },
+  files: { icon: <ThreadsIcon />, label: "Files", to: { kind: "files" } },
+  huddles: { icon: <ThreadsIcon />, label: "Huddles", to: { kind: "huddles" } },
+};
+
 export function ChatHomeTab({ view }: { readonly view: ChatView }) {
-  const threads = view.kind === "threads";
   const active = view.kind !== "conversation";
+  const tab = view.kind === "conversation" ? ACTIVITY : HOME_TABS[view.kind];
   return (
     <ChatLink
       aria-current={active ? "page" : undefined}
@@ -14,10 +48,10 @@ export function ChatHomeTab({ view }: { readonly view: ChatView }) {
         active &&
           "bg-tab-active text-ink shadow-panel ring-1 ring-tab-edge ring-inset hover:text-ink [&_svg]:text-ink"
       )}
-      to={threads ? { kind: "threads" } : { kind: "activity", tab: "all" }}
+      to={tab.to}
     >
-      {threads ? <ThreadsIcon /> : <ActivityIcon />}
-      {threads ? "Threads" : "Activity"}
+      {tab.icon}
+      {tab.label}
     </ChatLink>
   );
 }

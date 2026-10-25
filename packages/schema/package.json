@@ -34,6 +34,10 @@
     "./chat-api": "./src/chat-api.ts",
     "./chat-channels-api": "./src/chat-channels-api.ts",
     "./chat-search-api": "./src/chat-search-api.ts",
+    "./chat-saved": "./src/chat-saved.ts",
+    "./chat-surfaces": "./src/chat-surfaces.ts",
+    "./chat-surfaces-api": "./src/chat-surfaces-api.ts",
+    "./chat-lists": "./src/chat-lists.ts",
     "./chat-ids": "./src/chat-ids.ts",
     "./chat-message": "./src/chat-message.ts",
     "./chat-rich-text": "./src/chat-rich-text.ts"

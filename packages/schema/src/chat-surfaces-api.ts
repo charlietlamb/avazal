@@ -1,0 +1,213 @@
+import {
+  HttpApiEndpoint,
+  HttpApiError,
+  HttpApiGroup,
+  HttpApiSchema,
+} from "@effect/platform";
+import { Schema } from "effect";
+import { ChatRejected } from "./chat-api";
+import { ChatWorkspaceId, ConversationId, ExternalId } from "./chat-ids";
+import { ChatList, ListCellUpdate, ListItem } from "./chat-lists";
+import {
+  ChatDraft,
+  ChatPreferences,
+  ChatPreferencesPatch,
+  DraftKey,
+  DraftsPage,
+  LaterItem,
+  LaterKey,
+  LaterPage,
+  LaterQuery,
+  SaveDraftRequest,
+  SaveLaterRequest,
+} from "./chat-saved";
+import {
+  Bookmark,
+  BookmarkList,
+  BookmarkPatch,
+  BookmarkRequest,
+  CanvasDocument,
+  FilesPage,
+  FilesQuery,
+  HuddlesPage,
+  MessageList,
+} from "./chat-surfaces";
+import { Authentication } from "./mail";
+
+const WorkspaceQuery = Schema.Struct({ workspaceId: ChatWorkspaceId });
+const WorkspacePath = Schema.Struct({ workspaceId: ChatWorkspaceId });
+const ConversationPath = Schema.Struct({ conversationId: ConversationId });
+const BookmarkPath = Schema.Struct({
+  ...ConversationPath.fields,
+  bookmarkId: ExternalId,
+});
+const FilePath = Schema.Struct({
+  ...ConversationPath.fields,
+  fileId: ExternalId,
+});
+const ListItemPath = Schema.Struct({ ...FilePath.fields, itemId: ExternalId });
+const DraftParams = Schema.Struct({
+  conversationId: DraftKey.fields.conversationId,
+  threadRootId: Schema.optional(ExternalId),
+});
+
+export class ChatSavedApi extends HttpApiGroup.make("chatSaved")
+  .add(
+    HttpApiEndpoint.get("drafts", "/v1/chat/drafts")
+      .setUrlParams(WorkspaceQuery)
+      .addSuccess(DraftsPage)
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.put("saveDraft", "/v1/chat/drafts")
+      .setPayload(SaveDraftRequest)
+      .addSuccess(ChatDraft)
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.del("deleteDraft", "/v1/chat/drafts")
+      .setUrlParams(DraftParams)
+      .addSuccess(HttpApiSchema.NoContent)
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.get("later", "/v1/chat/later")
+      .setUrlParams(LaterQuery)
+      .addSuccess(LaterPage)
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.put("saveLater", "/v1/chat/later")
+      .setPayload(SaveLaterRequest)
+      .addSuccess(LaterItem)
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.del("deleteLater", "/v1/chat/later")
+      .setUrlParams(LaterKey)
+      .addSuccess(HttpApiSchema.NoContent)
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.get("preferences", "/v1/chat/preferences").addSuccess(
+      ChatPreferences
+    )
+  )
+  .add(
+    HttpApiEndpoint.put("setPreferences", "/v1/chat/preferences")
+      .setPayload(ChatPreferencesPatch)
+      .addSuccess(ChatPreferences)
+  )
+  .middleware(Authentication) {}
+
+export class ChatSurfacesApi extends HttpApiGroup.make("chatSurfaces")
+  .add(
+    HttpApiEndpoint.get("files", "/v1/chat/workspaces/:workspaceId/files")
+      .setPath(WorkspacePath)
+      .setUrlParams(FilesQuery)
+      .addSuccess(FilesPage)
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.get("huddles", "/v1/chat/workspaces/:workspaceId/huddles")
+      .setPath(WorkspacePath)
+      .addSuccess(HuddlesPage)
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.get("sent", "/v1/chat/workspaces/:workspaceId/sent")
+      .setPath(WorkspacePath)
+      .addSuccess(MessageList)
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.get(
+      "conversationFiles",
+      "/v1/chat/conversations/:conversationId/files"
+    )
+      .setPath(ConversationPath)
+      .setUrlParams(FilesQuery)
+      .addSuccess(FilesPage)
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.get("pins", "/v1/chat/conversations/:conversationId/pins")
+      .setPath(ConversationPath)
+      .addSuccess(MessageList)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .add(
+    HttpApiEndpoint.get(
+      "bookmarks",
+      "/v1/chat/conversations/:conversationId/bookmarks"
+    )
+      .setPath(ConversationPath)
+      .addSuccess(BookmarkList)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .add(
+    HttpApiEndpoint.post(
+      "addBookmark",
+      "/v1/chat/conversations/:conversationId/bookmarks"
+    )
+      .setPath(ConversationPath)
+      .setPayload(BookmarkRequest)
+      .addSuccess(Bookmark, { status: 201 })
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .add(
+    HttpApiEndpoint.patch(
+      "editBookmark",
+      "/v1/chat/conversations/:conversationId/bookmarks/:bookmarkId"
+    )
+      .setPath(BookmarkPath)
+      .setPayload(BookmarkPatch)
+      .addSuccess(Bookmark)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .add(
+    HttpApiEndpoint.del(
+      "removeBookmark",
+      "/v1/chat/conversations/:conversationId/bookmarks/:bookmarkId"
+    )
+      .setPath(BookmarkPath)
+      .addSuccess(HttpApiSchema.NoContent)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .add(
+    HttpApiEndpoint.get(
+      "canvas",
+      "/v1/chat/conversations/:conversationId/canvases/:fileId"
+    )
+      .setPath(FilePath)
+      .addSuccess(CanvasDocument)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .add(
+    HttpApiEndpoint.get(
+      "list",
+      "/v1/chat/conversations/:conversationId/lists/:fileId"
+    )
+      .setPath(FilePath)
+      .addSuccess(ChatList)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .add(
+    HttpApiEndpoint.patch(
+      "updateListItem",
+      "/v1/chat/conversations/:conversationId/lists/:fileId/items/:itemId"
+    )
+      .setPath(ListItemPath)
+      .setPayload(ListCellUpdate)
+      .addSuccess(ListItem)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .middleware(Authentication) {}
