@@ -1,15 +1,21 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { Client } from "pg";
 import { toasts } from "../support";
 
 const MAILBOXES_URL = /\/settings\/mailboxes$/;
-const LANDING_URL = /\/$/;
 const DELETE_LABEL = /^Delete label/;
 const LABELS_URL = /\/settings\/labels$/;
-const INBOX_URL = /\/inbox/;
 const PROFILE_URL = /\/settings\/profile$/;
 const MEMBERS_URL = /\/settings\/members$/;
 const DISCARD = /^Discard/;
+
+const atLanding = (url: URL) =>
+  url.pathname === "/" && !url.searchParams.has("error");
+
+const atMailHome = (url: URL) => url.pathname === "/";
+
+const settingsSave = (page: Page) =>
+  page.locator("[data-design=settings-save]");
 
 const sql = async (text: string, values: readonly unknown[]) => {
   const client = new Client({ connectionString: process.env.DATABASE_URL });
@@ -42,7 +48,7 @@ test.describe("signed out", () => {
     await page.goto(
       `/api/auth/callback/google?error=access_denied&state=${state}`
     );
-    await expect(page).toHaveURL(LANDING_URL);
+    await expect(page).toHaveURL(atLanding);
     await expect(
       toasts(page).filter({ hasText: "Google sign-in was cancelled" })
     ).toBeVisible();
@@ -52,7 +58,7 @@ test.describe("signed out", () => {
     page,
   }) => {
     await page.goto("/api/auth/callback/google?code=stale&state=stale");
-    await expect(page).toHaveURL(LANDING_URL);
+    await expect(page).toHaveURL(atLanding);
     await expect(
       toasts(page).filter({ hasText: "Google sign-in didn't finish" })
     ).toBeVisible();
@@ -93,8 +99,10 @@ test("A session that lost its workspace still lists the member on Members", asyn
   );
 
   await page.goto("/settings/members");
-  await expect(page.getByText(email)).toBeVisible();
-  await expect(page.getByText("Owner")).toBeVisible();
+  await expect(page.getByRole("main").getByText(email)).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Role" })).toContainText(
+    "Owner"
+  );
   await context.close();
 });
 
@@ -137,24 +145,41 @@ test("A workspace rename that fails says so next to the field", async ({
   await expect(name).toHaveValue("Avazal Renamed");
 
   await page.unroute("**/api/auth/organization/update");
-  await name.press("Enter");
-  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
-  await name.fill("Avazal Test");
-  await name.press("Enter");
-  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
-  await expect(name).toHaveValue("Avazal Test");
+  for (const next of ["Avazal Renamed", "Avazal Test"]) {
+    await name.fill(next);
+    const saved = page.waitForResponse(
+      (response) =>
+        response.url().endsWith("/api/auth/organization/update") &&
+        response.ok()
+    );
+    await name.press("Enter");
+    await saved;
+    await expect(page.getByText("Couldn't save. Try again.")).toHaveCount(0);
+    await expect(settingsSave(page)).toBeDisabled();
+    await page.reload();
+    await expect(name).toHaveValue(next);
+  }
 });
 
 test("Draft instructions save from the keyboard", async ({ page }) => {
   await page.goto("/settings/drafts");
   const instructions = page.getByLabel("Instructions");
   const original = await instructions.inputValue();
-  await instructions.fill("Short and warm. Sign off with Charlie.");
-  await instructions.press("ControlOrMeta+Enter");
-  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
-  await instructions.fill(original);
-  await instructions.press("ControlOrMeta+Enter");
-  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  for (const next of ["Short and warm. Sign off with Charlie.", original]) {
+    await instructions.fill(next);
+    await expect(settingsSave(page)).toBeEnabled();
+    const saved = page.waitForResponse(
+      (response) =>
+        response.url().endsWith("/v1/mail/settings/ai") &&
+        response.request().method() !== "GET" &&
+        response.ok()
+    );
+    await instructions.press("ControlOrMeta+s");
+    await saved;
+    await expect(settingsSave(page)).toBeDisabled();
+    await page.reload();
+    await expect(instructions).toHaveValue(next);
+  }
 });
 
 test("The command menu opens from settings and jumps between sections", async ({
@@ -219,7 +244,7 @@ test("An invite is sent, then accepted once the email is verified", async ({
     invitee.getByRole("heading", { name: "Join Avazal Test" })
   ).toBeVisible();
   await invitee.getByRole("button", { name: "Accept and join" }).click();
-  await invitee.waitForURL(INBOX_URL);
+  await invitee.waitForURL(atMailHome);
   const joined = await sql(
     `SELECT m.role FROM member m JOIN "user" u ON u.id = m.user_id JOIN organization o ON o.id = m.organization_id WHERE u.email = $1 AND o.name = 'Avazal Test'`,
     [email]
@@ -265,21 +290,26 @@ test("A read that never answers gives up with a retry", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
 });
 
-test("Dismissing a label with unsaved edits asks first", async ({ page }) => {
+test("Leaving labels with an unsaved label edit asks first, and Escape cancels the edit", async ({
+  page,
+}) => {
   await page.goto("/settings/labels");
   await page.getByRole("button", { name: "Edit Intros" }).click();
-  const editor = page.getByRole("dialog", { name: "Edit Intros" });
-  await editor.getByLabel("Name").fill("Intros renamed");
-  await page.keyboard.press("Escape");
+  const name = page.getByLabel("Name", { exact: true });
+  await name.fill("Intros renamed");
+  const nav = page.getByRole("navigation", { name: "Settings" });
+  await nav.getByRole("link", { name: "Members" }).click();
   const confirm = page.getByRole("alertdialog", { name: "Discard changes?" });
   await expect(confirm).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(confirm).toHaveCount(0);
-  await expect(editor.getByLabel("Name")).toHaveValue("Intros renamed");
+  await expect(page).toHaveURL((url) => url.pathname === "/settings/labels");
+  await expect(name).toHaveValue("Intros renamed");
 
-  await page.keyboard.press("Escape");
-  await confirm.getByRole("button", { name: DISCARD }).click();
-  await expect(editor).toHaveCount(0);
+  await name.press("Escape");
   await expect(page.getByText("Intros renamed")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Edit Intros" })).toBeVisible();
+  await nav.getByRole("link", { name: "Members" }).click();
+  await expect(confirm).toHaveCount(0);
+  await expect(page).toHaveURL(MEMBERS_URL);
 });
