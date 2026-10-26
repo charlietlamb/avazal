@@ -10,7 +10,7 @@ export type TextBlock =
       readonly items: readonly string[];
     };
 
-const PARAGRAPH_BREAK = /(\n[ \t]*\n[ \t\n]*)/;
+const PARAGRAPH_BREAK = /(\n(?:[ \t]*\n)+)/;
 const BULLET = /^\s*[–•*-]\s/;
 
 const blockOf = (paragraph: string, blankLines: number): TextBlock => {

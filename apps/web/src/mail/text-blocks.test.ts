@@ -31,4 +31,17 @@ describe("textBlocks", () => {
       { kind: "paragraph", blankLines: 0, text: "Hello" },
     ]);
   });
+
+  test("keeps the indent on the first line after a blank line", () => {
+    expect(
+      textBlocks('Suggested change:\n\n  "Customer data\n  closure."')
+    ).toEqual([
+      { kind: "paragraph", blankLines: 0, text: "Suggested change:" },
+      {
+        kind: "paragraph",
+        blankLines: 0,
+        text: '  "Customer data\n  closure."',
+      },
+    ]);
+  });
 });
