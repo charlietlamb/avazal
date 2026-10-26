@@ -31,6 +31,18 @@ export const archiveCopy = (
   confirmLabel: "Archive channel",
 });
 
+export const unarchiveCopy = (
+  conversation: Pick<Conversation, "name">,
+  provider: string | null
+): ConfirmCopy => ({
+  title: `Unarchive #${conversation.name ?? "channel"}?`,
+  description: `Members can post in it again.${alsoIn(
+    provider,
+    "{provider} posts that you unarchived it."
+  )}`,
+  confirmLabel: "Unarchive channel",
+});
+
 export const kickCopy = (
   conversation: Pick<Conversation, "name">,
   member: Pick<Member, "name">,
