@@ -4,8 +4,10 @@ export type DraftSegment =
   | { readonly kind: "text"; readonly text: string }
   | { readonly kind: "gap"; readonly gap: Gap; readonly value: string };
 
+export type ReplyContent = Omit<ReplyRequest, "attachments" | "recipients">;
+
 export type SendCheck =
-  | { readonly kind: "ready"; readonly reply: ReplyRequest }
+  | { readonly kind: "ready"; readonly reply: ReplyContent }
   | { readonly kind: "blocked"; readonly gapId: number }
   | { readonly kind: "stale" }
   | { readonly kind: "empty" };

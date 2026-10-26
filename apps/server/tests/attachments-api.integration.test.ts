@@ -475,7 +475,8 @@ it.live(WithUndo, 90_000)("reply attachments", (it) => {
           subject === "Re: Pilot contract redlines"
       );
       const threadPath = `/v1/mail/threads/${target.id}`;
-      const draftId = (yield* call(threadPath)).body.draft.id;
+      const { draft } = (yield* call(threadPath)).body;
+      const draftId = draft.id;
       const upload = yield* call("/v1/mail/attachments", {
         method: "POST",
         body: JSON.stringify({
@@ -501,6 +502,7 @@ it.live(WithUndo, 90_000)("reply attachments", (it) => {
         method: "POST",
         body: JSON.stringify({
           draftId,
+          recipients: draft.recipients,
           body,
           gapValues: {},
           attachments: [ref],

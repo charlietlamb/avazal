@@ -1,15 +1,9 @@
-import { type ReplyRecipients, replyRecipients } from "@avazal/mail/reply";
 import { SendAs } from "@avazal/mail/send-as";
 import { replyAlias } from "@avazal/mail/send-as-domain";
 import type { ThreadDraft } from "@avazal/schema/mail-ai";
-import { formatAddress } from "@avazal/schema/recipient";
 import { Array as Arr, Effect } from "effect";
+import { draftRecipients } from "../domain/draft-recipients";
 import type { DraftContext } from "../repositories/draft-context";
-
-const draftRecipients = (recipients: ReplyRecipients) => ({
-  to: recipients.to.map(formatAddress),
-  cc: recipients.cc.map(formatAddress),
-});
 
 export const makeThreadDraft = Effect.gen(function* () {
   const sendAs = yield* SendAs;
@@ -42,9 +36,11 @@ export const makeThreadDraft = Effect.gen(function* () {
         regenerationFailedAt: draft.regenerationFailedAt,
         ...(context.sending === undefined ? {} : { sending: context.sending }),
         signature,
-        recipients: draftRecipients(
-          replyRecipients(ownAddresses, context.messages)
-        ),
+        recipients: draftRecipients({
+          draft,
+          messages: context.messages,
+          ownAddresses,
+        }),
       } satisfies ThreadDraft;
     });
 });

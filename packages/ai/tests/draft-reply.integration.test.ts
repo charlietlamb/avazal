@@ -17,6 +17,7 @@ import {
   draftRowCount,
   runDraftJobs,
   seedKnownThread,
+  suggestedRecipientsOf,
 } from "./draft-seed";
 import { deliver, eventsOf } from "./mail-seed";
 import {
@@ -247,6 +248,7 @@ it.live(pipelineHarness(ReadyMessagesNoop), 90_000)("DraftReply", (it) => {
 
         yield* (yield* ReplySender).reply(seeded.session, seeded.threadId, {
           draftId: draftIdOf(yield* draftOf(seeded)),
+          recipients: yield* suggestedRecipientsOf(seeded),
           body: "Yes, I can sign it by Friday.  I will send it back at noon.",
           gapValues: { "1": "noon" },
         });
@@ -315,6 +317,7 @@ it.live(pipelineHarness(ReadyMessagesNoop), 90_000)("DraftReply", (it) => {
 
         yield* (yield* ReplySender).reply(seeded.session, seeded.threadId, {
           draftId: draftIdOf(yield* draftOf(seeded)),
+          recipients: yield* suggestedRecipientsOf(seeded),
           body: "Yes, by Friday.",
           gapValues: {},
         });
@@ -360,6 +363,7 @@ it.live(pipelineHarness(ReadyMessagesNoop), 90_000)("DraftReply", (it) => {
 
         yield* (yield* ReplySender).reply(seeded.session, seeded.threadId, {
           draftId: draftIdOf(yield* draftOf(seeded)),
+          recipients: yield* suggestedRecipientsOf(seeded),
           body: "Signed already, attached.",
           gapValues: { "1": "noon" },
         });
@@ -381,6 +385,7 @@ it.live(pipelineHarness(ReadyMessagesNoop), 90_000)("DraftReply", (it) => {
       const failure = yield* Effect.flip(
         (yield* ReplySender).reply(seeded.session, seeded.threadId, {
           draftId: draftIdOf(yield* draftOf(seeded)),
+          recipients: yield* suggestedRecipientsOf(seeded),
           body: READY_DRAFT.body,
           gapValues: {},
         })

@@ -1,23 +1,18 @@
-import type {
-  ReplyRequest,
-  ThreadDetail,
-  ThreadMessage,
-} from "@avazal/schema/mail-ai";
+import type { ReplyRequest, ThreadMessage } from "@avazal/schema/mail-ai";
 import type { SendAccepted } from "@avazal/schema/outbox";
 import { isSettledPhase, type TrackedSend } from "@/mail/send-phase";
 
 const INGEST_TOLERANCE_MS = 2000;
 
 export const pendingReplyMessage = (
-  detail: ThreadDetail,
   reply: ReplyRequest,
   accepted: SendAccepted
 ): ThreadMessage => ({
   id: `pending:${accepted.outboxId}`,
   from: "",
   fromEmail: "",
-  to: detail.draft?.recipients.to.join(", ") ?? "",
-  cc: detail.draft?.recipients.cc.join(", ") ?? "",
+  to: reply.recipients.to.join(", "),
+  cc: reply.recipients.cc.join(", "),
   sentAt: accepted.sendAt,
   text: reply.body,
   html: null,

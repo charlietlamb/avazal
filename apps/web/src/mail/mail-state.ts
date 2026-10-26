@@ -1,6 +1,7 @@
 import type { InboxPage } from "@avazal/schema/mail";
 import type {
   DraftId,
+  DraftRecipients,
   ReplyRequest,
   SenderOverride,
   SmartLabelId,
@@ -35,6 +36,7 @@ export type ThreadState =
 export interface DraftEdit {
   readonly attachments: readonly AttachmentInput[];
   readonly body: string;
+  readonly recipients: DraftRecipients;
 }
 
 export interface DraftActions {

@@ -38,6 +38,7 @@ export const editedDraft = (
   ...draft,
   editedBody: edit.body,
   attachments: decodeAttachments(edit.attachments),
+  recipients: edit.recipients,
 });
 
 export const generatedDraft = (detail: ThreadDetail): ThreadDraft => {
@@ -73,7 +74,8 @@ export const sentReply = (
 ) =>
   message(`mmsg_reply_${detail.thread.id}`, {
     from: OWNER,
-    to: detail.thread.from,
+    to: reply.recipients.to.join(", "),
+    cc: reply.recipients.cc.join(", "),
     sentAt: FIXTURE_NOW,
     text: signature ? `${reply.body}\n\n${signature}` : reply.body,
   });

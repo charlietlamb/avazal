@@ -1,24 +1,7 @@
 import type { Attachment } from "@avazal/schema/attachment";
-import {
-  type ParsedAddress,
-  parseAddressList,
-  Recipient,
-} from "@avazal/schema/recipient";
-import { type Array as Arr, Option, Schema } from "effect";
+import type { Recipient } from "@avazal/schema/recipient";
 import type { MessageId, OutgoingEmail } from "./outgoing";
-
-export interface RecipientMessage {
-  readonly ccAddress: string;
-  readonly fromAddress: string;
-  readonly fromOwner: boolean;
-  readonly headers: Readonly<Record<string, string>>;
-  readonly toAddress: string;
-}
-
-export interface ReplyRecipients {
-  readonly cc: readonly Recipient[];
-  readonly to: readonly Recipient[];
-}
+import type { ChosenRecipients, RecipientMessage } from "./reply-recipients";
 
 export interface ReplyInput {
   readonly attachments?: readonly Attachment[];
@@ -27,10 +10,7 @@ export interface ReplyInput {
   readonly messageId: MessageId;
   readonly messages: readonly RecipientMessage[];
   readonly providerThreadId: string;
-  readonly recipients: {
-    readonly cc: readonly Recipient[];
-    readonly to: Arr.NonEmptyReadonlyArray<Recipient>;
-  };
+  readonly recipients: ChosenRecipients;
   readonly signature: string | null;
   readonly subject: string;
 }
@@ -38,7 +18,6 @@ export interface ReplyInput {
 const REPLY_PREFIX = /^re:/i;
 const SIGNATURE_DELIMITER = "\n\n-- \n";
 const WHITESPACE = /\s+/;
-const toRecipient = Schema.decodeUnknownOption(Recipient);
 
 export const latestInbound = <M extends { readonly fromOwner: boolean }>(
   messages: readonly M[]
@@ -48,47 +27,6 @@ export const withSignature = (body: string, signature: string | null) =>
   signature === null
     ? body.trimEnd()
     : `${body.trimEnd()}${SIGNATURE_DELIMITER}${signature}`;
-
-const distinct = (
-  addresses: readonly ParsedAddress[],
-  excluded: Set<string>
-) => {
-  const kept: Recipient[] = [];
-  for (const address of addresses) {
-    const recipient = toRecipient(address);
-    if (Option.isSome(recipient) && !excluded.has(recipient.value.email)) {
-      excluded.add(recipient.value.email);
-      kept.push(recipient.value);
-    }
-  }
-  return kept;
-};
-
-const senderSlot = (message: RecipientMessage) => {
-  const replyTo = message.headers["reply-to"]?.trim() ?? "";
-  return parseAddressList(replyTo === "" ? message.fromAddress : replyTo);
-};
-
-export const replyRecipients = (
-  ownerAddresses: readonly string[],
-  messages: readonly RecipientMessage[]
-): ReplyRecipients => {
-  const target = latestInbound(messages) ?? messages.at(-1);
-  if (target === undefined) {
-    return { to: [], cc: [] };
-  }
-  const seen = new Set(
-    ownerAddresses.map((address) => address.trim().toLowerCase())
-  );
-  const to = distinct(
-    [
-      ...(target.fromOwner ? [] : senderSlot(target)),
-      ...parseAddressList(target.toAddress),
-    ],
-    seen
-  );
-  return { to, cc: distinct(parseAddressList(target.ccAddress), seen) };
-};
 
 const replySubject = (subject: string) =>
   REPLY_PREFIX.test(subject.trim()) ? subject.trim() : `Re: ${subject.trim()}`;

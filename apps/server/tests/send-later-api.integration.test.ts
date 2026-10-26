@@ -197,6 +197,7 @@ it.live(Harness, 60_000)("send later API", (it) => {
         method: "POST",
         body: JSON.stringify({
           draftId: detail.body.draft.id,
+          recipients: detail.body.draft.recipients,
           body: "Signing first thing tomorrow.",
           gapValues: {},
           sendAt,

@@ -48,6 +48,15 @@ export const EmailAddress = Schema.compose(Schema.Trim, Schema.Lowercase).pipe(
 );
 export type EmailAddress = typeof EmailAddress.Type;
 
+export const isSendableAddress = (line: string) =>
+  SINGLE_ADDRESS.test(parseAddress(line).email);
+
+export const RecipientLine = Schema.String.pipe(
+  Schema.filter(isSendableAddress, {
+    message: () => "Expected a single email address",
+  })
+);
+
 export const Recipient = Schema.Struct({
   email: EmailAddress,
   name: Schema.optional(Schema.String),

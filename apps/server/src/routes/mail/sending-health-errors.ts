@@ -76,6 +76,8 @@ export const composePreviewFailure = Match.type<ComposePreviewError>().pipe(
 export const replyPreviewFailure = Match.type<ReplyPreviewError>().pipe(
   Match.tagsExhaustive({
     ReplyThreadNotFound: () => Effect.fail(new HttpApiError.NotFound()),
+    ReplyRecipientsInvalid: ({ invalid }) =>
+      Effect.fail(new InvalidRecipients({ invalid })),
     GapsUnfilled: () => Effect.fail(new HttpApiError.BadRequest()),
     DraftConflict: () => Effect.fail(new HttpApiError.Conflict()),
     AuthRevoked: gmailRevoked,

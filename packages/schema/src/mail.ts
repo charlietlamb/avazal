@@ -208,6 +208,12 @@ export class LabelsApi extends HttpApiGroup.make("labels")
   )
   .middleware(Authentication) {}
 
+export class InvalidRecipients extends Schema.TaggedError<InvalidRecipients>()(
+  "InvalidRecipients",
+  { invalid: Schema.Array(Schema.String) },
+  HttpApiSchema.annotations({ status: 400 })
+) {}
+
 const DraftPath = Schema.Struct({ draftId: DraftId });
 const ThreadPath = Schema.Struct({ threadId: Schema.String });
 
@@ -250,6 +256,7 @@ export class DraftsApi extends HttpApiGroup.make("drafts")
       .addError(SendNeedsConfirmation)
       .addError(HttpApiError.NotFound)
       .addError(HttpApiError.BadRequest)
+      .addError(InvalidRecipients)
       .addError(HttpApiError.Conflict)
       .addError(InvalidSendTime)
       .addError(AttachmentsTooLarge)
@@ -274,12 +281,6 @@ export class NoMailbox extends Schema.TaggedError<NoMailbox>()(
   "NoMailbox",
   {},
   HttpApiSchema.annotations({ status: 409 })
-) {}
-
-export class InvalidRecipients extends Schema.TaggedError<InvalidRecipients>()(
-  "InvalidRecipients",
-  { invalid: Schema.Array(Schema.String) },
-  HttpApiSchema.annotations({ status: 400 })
 ) {}
 
 const ComposePath = Schema.Struct({ composeId: ComposeDraftId });

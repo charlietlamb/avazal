@@ -24,6 +24,7 @@ export const mailDraft = pgTable(
     statusTag: text("status_tag").notNull(),
     editedBody: sealed("edited_body"),
     attachments: sealed("attachments").notNull(),
+    recipients: sealed("recipients"),
     proposedSlots: sealed("proposed_slots"),
     acceptance: sealed("acceptance"),
     model: text("model").notNull(),

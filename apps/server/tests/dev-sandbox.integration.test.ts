@@ -293,6 +293,7 @@ const replyTarget = (owner: Session) =>
     return {
       threadId: row.id,
       draftId: draft.id,
+      recipients: draft.recipients,
       body: draft.status.draft.body,
     };
   });
@@ -411,6 +412,7 @@ it.live(harness(true), 60_000)("sandbox jobs", (it) => {
 
       yield* (yield* ReplySender).reply(owner, target.threadId, {
         draftId: target.draftId,
+        recipients: target.recipients,
         body: target.body,
         gapValues: {},
       });
@@ -479,6 +481,7 @@ it.live(harness(false), 60_000)("sandbox disabled", (it) => {
       const failure = yield* Effect.flip(
         (yield* ReplySender).reply(owner, target.threadId, {
           draftId: target.draftId,
+          recipients: target.recipients,
           body: target.body,
           gapValues: {},
         })

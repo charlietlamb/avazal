@@ -11,6 +11,7 @@ import type { AiJob } from "../src/domain/jobs";
 import { DraftStore } from "../src/repositories/draft-store";
 import { Classifier } from "../src/services/classify";
 import { DraftReply } from "../src/services/draft-reply";
+import { makeThreadDraft } from "../src/services/thread-draft";
 import { drainAiJobs } from "./ai-jobs";
 import { deliver } from "./mail-seed";
 import { connectAccount } from "./pipeline-harness";
@@ -134,6 +135,17 @@ export const draftOf = (seeded: SeededThread) =>
     ),
     (context) => context?.draft
   );
+
+export const suggestedRecipientsOf = (seeded: SeededThread) =>
+  Effect.gen(function* () {
+    const toThreadDraft = yield* makeThreadDraft;
+    const context = yield* (yield* DraftStore).context({
+      organizationId: seeded.session.organizationId,
+      threadId: seeded.threadId,
+    });
+    const draft = yield* toThreadDraft(context);
+    return draft?.recipients ?? { to: [], cc: [] };
+  });
 
 export const draftRowCount = (threadId: string) =>
   Effect.flatMap(Database, (db) =>

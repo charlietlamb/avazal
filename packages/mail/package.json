@@ -33,6 +33,7 @@
     "./test-outbox-queue": "./src/services/test-outbox-queue.ts",
     "./outgoing": "./src/domain/outgoing.ts",
     "./reply": "./src/domain/reply.ts",
+    "./reply-recipients": "./src/domain/reply-recipients.ts",
     "./ready-messages": "./src/ports/ready-messages.ts",
     "./delivery-reports": "./src/ports/delivery-reports.ts",
     "./send-guard": "./src/ports/send-guard.ts",
