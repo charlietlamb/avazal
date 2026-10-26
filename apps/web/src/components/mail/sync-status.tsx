@@ -52,11 +52,11 @@ const ICONS: Record<SyncTone, string | null> = {
   quiet: null,
   progress: null,
   warning: "text-warning",
-  error: "text-label-red",
+  error: "text-destructive",
 };
 
 const ACTION =
-  "font-medium text-brand-text outline-none hover:text-ink focus-visible:underline";
+  "font-medium text-ink-secondary underline-offset-2 outline-none hover:text-ink hover:underline focus-visible:underline";
 
 export function SyncStatus({
   mailboxes,
@@ -71,11 +71,7 @@ export function SyncStatus({
     <div aria-live="polite" className="flex min-w-0 shrink" role="status">
       {status ? (
         <div
-          className={cn(
-            "flex h-7 min-w-0 items-center gap-2 rounded-md bg-tab px-2.5 text-xs leading-4",
-            status.tone === "error" &&
-              "bg-label-red/8 ring-1 ring-label-red/20 ring-inset"
-          )}
+          className="flex h-7 min-w-0 items-center gap-2 rounded-md bg-tab px-2.5 text-xs leading-4"
           data-design="sync-status"
         >
           {icon === null ? (
