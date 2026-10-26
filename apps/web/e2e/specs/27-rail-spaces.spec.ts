@@ -74,6 +74,9 @@ test.describe("without Slack", () => {
     await page.route("**/v1/chat/workspaces", (route) =>
       route.fulfill({ json: [] })
     );
+    await page.route("**/v1/chat/providers", (route) =>
+      route.fulfill({ json: { connectable: ["slack"] } })
+    );
   });
 
   test("the rail shows the Slack connect state instead of bouncing", async ({
