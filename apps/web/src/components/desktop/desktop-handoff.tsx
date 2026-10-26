@@ -7,12 +7,13 @@ import { buttonVariants } from "@avazal/ui/lib/button-variants";
 import { cn } from "@avazal/ui/lib/utils";
 import { electronProxyClient } from "@better-auth/electron/proxy";
 import { createAuthClient } from "better-auth/react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { AuthFrame } from "@/components/auth/auth-frame";
 import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
 import { toAppError } from "@/errors/app-error";
 import { toastAppError } from "@/errors/show-error-toast";
 import { unwrap } from "@/lib/auth-client";
+import { runOncePerSession } from "@/lib/run-once";
 
 export interface DesktopHandoff {
   readonly client_id: string;
@@ -69,11 +70,12 @@ export function DesktopSignIn({
   };
 
   const redirecting = !(session.isPending || user);
-  const started = useRef(false);
   useEffect(() => {
-    if (redirecting && !started.current) {
-      started.current = true;
-      reportErrors(signInWithGoogle)();
+    if (redirecting) {
+      runOncePerSession(
+        `desktop-sign-in.${query.state}`,
+        reportErrors(signInWithGoogle)
+      );
     }
   });
 
