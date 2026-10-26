@@ -2,13 +2,7 @@ import { Kbd } from "@avazal/ui/components/ui/kbd";
 import { useMetaKeyLabel } from "@avazal/ui/hooks/use-meta-key-label";
 import { keyGlyphs, keySpeech } from "@/mail/keymap";
 
-export function KeyTiles({
-  keys,
-  variant = "tile",
-}: {
-  readonly keys: readonly string[];
-  readonly variant?: "tile" | "muted" | "brand";
-}) {
+export function KeyTiles({ keys }: { readonly keys: readonly string[] }) {
   const mod = useMetaKeyLabel();
   return (
     <span>
@@ -17,9 +11,7 @@ export function KeyTiles({
       </span>
       <span aria-hidden className="flex gap-1">
         {keys.map((sequence) => (
-          <Kbd key={sequence} variant={variant}>
-            {keyGlyphs(sequence, mod).join("")}
-          </Kbd>
+          <Kbd key={sequence}>{keyGlyphs(sequence, mod).join("")}</Kbd>
         ))}
       </span>
     </span>

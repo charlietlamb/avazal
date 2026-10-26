@@ -18,6 +18,11 @@ const merge = extendTailwindMerge({
         "showcase",
         "sidebar-border",
         "sidebar-accent",
+        "dropdown",
+        "palette",
+        "tooltip",
+        "toast",
+        "key",
       ],
       spacing: ["hairline"],
       text: [

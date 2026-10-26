@@ -63,13 +63,16 @@
   --color-tab: var(--tab);
   --color-tab-active: var(--tab-active);
   --color-tab-edge: var(--tab-edge);
+  --color-tab-hover: var(--tab-hover);
+  --color-menu: var(--menu);
   --color-menu-selected: var(--menu-selected);
+  --color-ink-menu: var(--ink-menu);
+  --color-presence: var(--presence);
   --color-brand: var(--brand);
   --color-brand-text: var(--brand-text);
   --color-unread: var(--unread);
   --color-new-rule: var(--new-rule);
   --color-key: var(--key);
-  --color-key-foreground: var(--key-foreground);
   --color-disabled: var(--disabled);
   --color-disabled-foreground: var(--disabled-foreground);
   --color-disabled-key: var(--disabled-key);
@@ -160,6 +163,12 @@
   --shadow-panel: var(--panel-shadow);
   --shadow-card: var(--card-shadow);
   --shadow-menu: var(--menu-shadow);
+  --shadow-dropdown: var(--dropdown-shadow);
+  --shadow-palette: var(--palette-shadow);
+  --shadow-tooltip: inset 0 0 0 0.5px var(--edge), var(--tooltip-drop);
+  --shadow-toast: inset 0 0 0 0.5px var(--edge), var(--toast-drop);
+  --shadow-key:
+    inset 0 0 0 0.5px var(--key-edge), inset 0 -1px 0 var(--key-inset);
   --shadow-floating: var(--floating-shadow);
   --shadow-avatar-ring: 0 0 0 2px var(--panel);
   --shadow-line: inset 0 0 0 1px var(--line-strong);
@@ -299,13 +308,18 @@
   --tab: rgb(15 23 42 / 4%);
   --tab-active: var(--panel);
   --tab-edge: rgb(15 23 42 / 12%);
+  --tab-hover: rgb(15 23 42 / 6%);
+  --menu: #ffffff;
   --menu-selected: #f1f5f9;
+  --ink-menu: var(--ink-body);
+  --presence: #22c55e;
   --brand: #1200ff;
   --brand-text: #1200ff;
   --unread: #1200ff;
   --new-rule: rgb(18 0 255 / 25%);
   --key: rgb(15 23 42 / 5%);
-  --key-foreground: #334155;
+  --key-edge: rgb(15 23 42 / 8%);
+  --key-inset: rgb(15 23 42 / 10%);
   --disabled: #f1f5f9;
   --disabled-foreground: #94a3b8;
   --disabled-key: #cbd5e1;
@@ -412,6 +426,12 @@
   --menu-shadow: 0 0 0 1px rgb(15 23 42 / 8%), 0 16px 48px rgb(15 23 42 / 16%);
   --floating-shadow:
     0 8px 24px rgb(15 23 42 / 12%), 0 0 0 1px rgb(15 23 42 / 4%);
+  --dropdown-shadow:
+    inset 0 0 0 1px rgb(15 23 42 / 8%), 0 16px 40px -12px rgb(15 23 42 / 20%);
+  --palette-shadow:
+    inset 0 0 0 1px rgb(15 23 42 / 8%), 0 24px 60px -16px rgb(15 23 42 / 24%);
+  --tooltip-drop: 0 8px 24px -6px rgb(15 23 42 / 16%);
+  --toast-drop: 0 12px 32px -8px rgb(15 23 42 / 16%);
   --showcase-shadow:
     0 0 0 1px rgb(15 23 42 / 10%), 0 2px 4px rgb(15 23 42 / 4%),
     0 40px 100px rgb(18 0 255 / 18%);
@@ -447,16 +467,21 @@
   --art-cell: #1f1f22;
   --art-accent: #d4d4d6;
   --art-accent-line: #f5f5f5;
-  --tab: rgb(255 255 255 / 3.5%);
-  --tab-active: rgb(255 255 255 / 7.5%);
-  --tab-edge: rgb(255 255 255 / 8%);
-  --menu-selected: #1f1f23;
+  --tab: rgb(255 255 255 / 4%);
+  --tab-active: rgb(255 255 255 / 9%);
+  --tab-edge: rgb(255 255 255 / 12%);
+  --tab-hover: rgb(255 255 255 / 7%);
+  --menu: #1c1c1f;
+  --menu-selected: rgb(255 255 255 / 6%);
+  --ink-menu: #e4e4e6;
+  --presence: #4ade80;
   --brand: #1200ff;
   --brand-text: #8f89ff;
   --unread: #5b52ff;
   --new-rule: rgb(91 82 255 / 40%);
   --key: rgb(255 255 255 / 7%);
-  --key-foreground: #d4d4d8;
+  --key-edge: rgb(255 255 255 / 6%);
+  --key-inset: rgb(0 0 0 / 35%);
   --disabled: #232326;
   --disabled-foreground: #71717a;
   --disabled-key: #52525b;
@@ -539,6 +564,12 @@
   --card-shadow: 0 0 0 1px rgb(255 255 255 / 8%);
   --menu-shadow: 0 0 0 1px rgb(255 255 255 / 9%), 0 16px 48px rgb(0 0 0 / 50%);
   --floating-shadow: 0 8px 24px rgb(0 0 0 / 40%), 0 0 0 1px rgb(0 0 0 / 25%);
+  --dropdown-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 8%), 0 16px 40px -12px rgb(0 0 0 / 50%);
+  --palette-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 8%), 0 24px 60px -16px rgb(0 0 0 / 63%);
+  --tooltip-drop: 0 8px 24px -6px rgb(0 0 0 / 50%);
+  --toast-drop: 0 12px 32px -8px rgb(0 0 0 / 50%);
   --showcase-shadow:
     0 0 0 1px rgb(255 255 255 / 8%), 0 2px 4px rgb(0 0 0 / 30%),
     0 40px 100px rgb(0 0 0 / 50%);

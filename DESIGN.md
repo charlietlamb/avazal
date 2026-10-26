@@ -39,14 +39,18 @@ Reference designs live in Paper: file "Charlie", page "Avazal · Screens". Scree
 | `panel` | The main rounded panel, toasts. |
 | `raised` | Row lists, cards, popovers, the command menu. |
 | `selected` | Selected nav item, active pill, count badges, progress track. |
-| `tab`, `tab-active`, `tab-edge` | Tiles for tabs and pills: inactive fill, active fill (`panel` in light) and the ring on the active tab, pill, sidebar item and focused row. |
+| `tab`, `tab-hover`, `tab-active`, `tab-edge` | Tiles for tabs and pills: inactive fill (4%), hover fill (7% in dark), active fill (`panel` in light, 9% in dark) and the 1px ring on the active tab, pill, sidebar item and focused row (12%). Paper "Charlie 2", page "Avazal run", R04–07. |
 | `alpha-4` | Hover fill and the focused list row. |
 | `chip` | Neutral row chips, the tab bar chip, key tiles in row actions. |
 | `fill-card` | The draft card and composer card in the reader. |
 | `fill-footer` | The reader's shortcut footer. |
 | `fill-fold` | The fold row in long threads. |
 | `rail` | The line between collapsed messages. |
-| `menu-selected` | Highlighted menu item. |
+| `menu` | Every menu and the command menu surface (`#1c1c1f` in dark, Paper R02–R08). |
+| `menu-selected` | Highlighted menu item and command menu row (6% in dark). |
+| `ink-menu` | Menu item labels (`#e4e4e6` in dark). |
+| `key`, `key-edge`, `key-inset` | The keycap fill, its 0.5px edge and its 1px bottom inset (`shadow-key`). |
+| `presence` | The green active dot on the rail avatar and the account menu. |
 | `search-hit` | Matched terms in chat search results (`highlighted-text.tsx`, Paper P11). |
 | `control` | Inputs and outlined controls. |
 
@@ -88,7 +92,12 @@ Reference designs live in Paper: file "Charlie", page "Avazal · Screens". Scree
 |---|---|
 | `shadow-panel` | The main panel. |
 | `shadow-card` | Thread bars. |
-| `shadow-menu` | Command menu, shortcuts sheet, preview toolbars. |
+| `shadow-menu` | Shortcuts sheet, preview toolbars. |
+| `shadow-dropdown` | Every menu (`MENU_SURFACE`): a 1px inset ring and a 0 16px 40px -12px drop. |
+| `shadow-palette` | The command menu: a 1px inset ring and a 0 24px 60px -16px drop. |
+| `shadow-tooltip` | Tooltips: a 0.5px inset `edge` and a 0 8px 24px -6px drop. |
+| `shadow-toast` | Panel toasts: a 0.5px inset `edge` and a 0 12px 32px -8px drop. |
+| `shadow-key` | Keycaps (`kbd.tsx`). |
 | `shadow-floating` | The panel toast and the Move menu, with a 0.5px `edge` border on `raised`. Chat dialogs, with a 1px `border` line. |
 | `--shadow-popover` | Popovers, menus, toasts (`packages/ui/src/lib/popup.ts`). |
 | `--shadow-control` | Outlined controls and inputs. |
@@ -301,6 +310,10 @@ Content that lives in another app starts with that app's mark, and the mark is t
 ### Toasts
 
 Mail toasts live in the panel, not the corner. They run on Sonner: `PanelToaster` in `packages/ui/src/components/sonner.tsx` is a second toaster (`id` "panel") placed absolutely at the bottom centre of the panel, 12px above its edge, with a collapsed stack of three that expands on hover (Paper "Toast 3"). Sonner owns ordering, timers, stacking and exit animation. `apps/web/src/mail/panel-toasts.tsx` only keeps an undo registry on top: each toast can register an undo with an expiry, Z runs the newest one still live, and undoing dismisses that toast. Every toast sits in `PanelToastFrame` (`panel-toast-frame.tsx`): 480px wide, 36px high, `raised` fill, 0.5px `edge` border, `shadow-floating`, `rounded-md`. Toasts behind the front one show only their frame. Send toasts (`send-toast.tsx`) and the Done and Move toasts (`action-toast.tsx`: a 15px check, a 13px medium title, the subject truncated, then a quiet Undo with a Z tile) share the stack. Errors and app-wide notices use the default `Toaster` (bottom right). Toasts are overlays and never push layout.
+
+### Keycap
+
+`packages/ui/src/components/ui/kbd.tsx`. One keycap everywhere a key is shown on a neutral surface: menus, tooltips, toasts (Z, ↵), the rail's ⌘-hold hints, the reader footer and back row, the command menu's esc (Paper "Charlie 2", page "Avazal run", R01–R09). `<Kbd>` is 18px tall with an 18px minimum width, 5px side padding, `rounded-tile`, `key` fill, `shadow-key` (0.5px `key-edge` and a 1px `key-inset` bottom line), 11 / 12 medium `ink-muted`, tabular figures. `KeyTiles` (`apps/web/src/components/mail/key-tiles.tsx`) renders keymap sequences as keycaps with a spoken label. Two variants stay for keys printed on a filled button: `inline` (`ShortcutKeys`, current-colour tint) and `brand` (on `brand` buttons). Row action tiles inside the Done chip keep their own 14px tile.
 
 ### Menus and dialogs
 

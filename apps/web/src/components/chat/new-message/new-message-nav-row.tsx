@@ -14,7 +14,7 @@ export function NewMessageNavRow() {
         label="New message"
         marker={<ComposeIcon />}
         onClick={openNewMessage}
-        trailing={<KeyTiles keys={["c"]} variant="muted" />}
+        trailing={<KeyTiles keys={["c"]} />}
       />
       <NewMessageDialog />
     </>

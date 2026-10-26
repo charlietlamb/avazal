@@ -46,7 +46,7 @@ export function ShortcutsSheet() {
             onClick={close}
             type="button"
           >
-            <Kbd variant="muted">esc</Kbd>
+            <Kbd>esc</Kbd>
           </button>
         </header>
         <SheetDescription className="sr-only">

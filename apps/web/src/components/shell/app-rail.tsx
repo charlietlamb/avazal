@@ -1,5 +1,6 @@
 import type { ChatProviderId } from "@avazal/schema/chat-ids";
 import { Logo } from "@avazal/ui/components/logo";
+import { Kbd } from "@avazal/ui/components/ui/kbd";
 import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
@@ -79,15 +80,15 @@ function RailLink({
       >
         {children}
       </span>
-      <kbd
+      <span
         aria-hidden
         className={cn(
-          "absolute inset-0 flex items-center justify-center font-medium font-sans text-label tabular-nums opacity-0 transition-opacity duration-150",
+          "absolute inset-0 flex items-center justify-center opacity-0 transition-opacity duration-150",
           showHint && "opacity-100"
         )}
       >
-        ⌘{hint}
-      </kbd>
+        <Kbd>⌘{hint}</Kbd>
+      </span>
     </Link>
   );
 }

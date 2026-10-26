@@ -54,7 +54,7 @@ export function SendLaterMenu({
           <DropdownMenuItem onClick={later.pickTime} ref={later.pickItem}>
             <CalendarBlankIcon className="size-4 text-icon" />
             <span className="flex-1">Pick a time…</span>
-            <Kbd variant="muted">T</Kbd>
+            <Kbd>T</Kbd>
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

@@ -69,9 +69,7 @@ export function CommandMenu({
             onValueChange={onQueryChange}
             placeholder={placeholder}
           />
-          <Kbd className="absolute top-4.25 right-4" variant="muted">
-            esc
-          </Kbd>
+          <Kbd className="absolute top-4.25 right-4">esc</Kbd>
         </div>
         <CommandList className="max-h-105 scroll-py-1.5 p-1.5">
           <CommandEmpty className="px-2.5 py-6 text-ink-faint text-label">

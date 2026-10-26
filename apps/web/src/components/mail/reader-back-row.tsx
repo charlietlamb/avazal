@@ -1,3 +1,4 @@
+import { Kbd } from "@avazal/ui/components/ui/kbd";
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { MailLink } from "@/components/mail/mail-link";
 import type { MailTarget } from "@/mail/mail-navigation";
@@ -35,9 +36,7 @@ export function ReaderBackRow({
         <span className="font-medium text-ink-muted text-label leading-4">
           {label}
         </span>
-        <kbd className="flex h-4 items-center rounded-xs bg-chip px-1 font-medium font-sans text-3xs text-ink-subtle leading-3">
-          Esc
-        </kbd>
+        <Kbd>Esc</Kbd>
       </MailLink>
       <span className="flex-1" />
       {position === null ? (

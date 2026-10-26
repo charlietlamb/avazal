@@ -94,12 +94,7 @@ export const MailSidebar = memo(
                   label="New email"
                   marker={<ComposeIcon />}
                   onClick={() => run("compose.open")}
-                  trailing={
-                    <KeyTiles
-                      keys={[keysFor("compose.open")]}
-                      variant="muted"
-                    />
-                  }
+                  trailing={<KeyTiles keys={[keysFor("compose.open")]} />}
                 />
                 <SidebarNavItem
                   active={active === "inbox"}

@@ -41,7 +41,7 @@ export function SendToast({
           type="button"
         >
           Undo
-          <Kbd variant="muted">Z</Kbd>
+          <Kbd>Z</Kbd>
         </button>
       ) : null}
       {view.sendNow && onSendNow ? (

@@ -18,8 +18,8 @@ export function ShortcutKeys({
 
   return (
     <span aria-hidden className="flex items-center gap-0.5 pointer-coarse:hidden">
-      {meta ? <Kbd>{metaKeyLabel}</Kbd> : null}
-      <Kbd>{SHORTCUT_GLYPHS[shortcut] ?? shortcut.toUpperCase()}</Kbd>
+      {meta ? <Kbd variant="inline">{metaKeyLabel}</Kbd> : null}
+      <Kbd variant="inline">{SHORTCUT_GLYPHS[shortcut] ?? shortcut.toUpperCase()}</Kbd>
     </span>
   );
 }

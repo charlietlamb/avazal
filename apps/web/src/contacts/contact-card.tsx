@@ -71,7 +71,7 @@ export function ContactCard({
             onClick={onClose}
             type="button"
           >
-            <Kbd variant="muted">esc</Kbd>
+            <Kbd>esc</Kbd>
           </button>
         </header>
         <SheetDescription className="sr-only">

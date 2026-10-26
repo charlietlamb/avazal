@@ -1,3 +1,4 @@
+import { Kbd } from "@avazal/ui/components/ui/kbd";
 import { CheckIcon } from "@/components/mail/nav-icons";
 
 export function ActionToast({
@@ -22,9 +23,7 @@ export function ActionToast({
         type="button"
       >
         Undo
-        <span className="flex h-4 min-w-4 items-center justify-center rounded-tile bg-chip px-1 text-3xs text-ink-muted leading-3">
-          Z
-        </span>
+        <Kbd>Z</Kbd>
       </button>
     </div>
   );

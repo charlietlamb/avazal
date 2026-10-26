@@ -1,33 +1,32 @@
 import { cn } from "@avazal/ui/lib/utils";
+import type { ComponentProps } from "react";
+
+const KEYCAP =
+  "h-4.5 min-w-4.5 rounded-tile bg-key px-1.25 font-medium text-2xs text-ink-muted leading-3 shadow-key";
 
 const KBD_VARIANTS = {
+  keycap: KEYCAP,
   inline:
     "h-4 min-w-4 rounded px-1 font-medium text-3xs text-current/70 leading-none border border-current/15 bg-current/10",
-  tile: "h-4.5 min-w-4.5 rounded px-1.25 text-2xs leading-3 bg-key text-key-foreground",
-  muted:
-    "h-4.5 min-w-4.5 rounded px-1.25 text-2xs leading-3 bg-key text-ink-muted",
   brand:
     "size-4 rounded text-2xs leading-3 bg-brand-key text-brand-key-foreground",
 } as const;
 
+type KbdVariant = keyof typeof KBD_VARIANTS;
+
 export function Kbd({
-  children,
   className,
-  variant = "inline",
-}: {
-  children: React.ReactNode;
-  className?: string;
-  variant?: keyof typeof KBD_VARIANTS;
-}) {
+  variant = "keycap",
+  ...props
+}: ComponentProps<"kbd"> & { readonly variant?: KbdVariant }) {
   return (
     <kbd
       className={cn(
-        "inline-flex items-center justify-center font-sans",
+        "inline-flex shrink-0 items-center justify-center font-sans tabular-nums",
         KBD_VARIANTS[variant],
         className
       )}
-    >
-      {children}
-    </kbd>
+      {...props}
+    />
   );
 }

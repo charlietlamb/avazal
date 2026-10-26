@@ -1,3 +1,4 @@
+import { Kbd } from "@avazal/ui/components/ui/kbd";
 import { useMetaKeyLabel } from "@avazal/ui/hooks/use-meta-key-label";
 import type { ComponentProps } from "react";
 import { keyGlyphs, keySpeech } from "@/mail/keymap";
@@ -21,13 +22,9 @@ export function FooterHint({
       {...button}
     >
       {tiles.map((tile, index) => (
-        <kbd
-          aria-hidden
-          className="flex h-4 min-w-4 items-center justify-center rounded-tile bg-chip px-1 font-sans text-3xs text-ink-muted leading-3"
-          key={`${index}:${tile}`}
-        >
+        <Kbd aria-hidden key={`${index}:${tile}`}>
           {tile}
-        </kbd>
+        </Kbd>
       ))}
       <span className="text-ink-faint text-xs leading-4 group-enabled/hint:group-hover/hint:text-ink-secondary">
         {hint.label}
