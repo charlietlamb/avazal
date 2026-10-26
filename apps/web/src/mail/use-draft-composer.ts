@@ -104,7 +104,7 @@ export function useDraftComposer({
   const editor = useDraftEditor();
   const dispatch = useMailUiDispatch();
   const editorRef = useRef<HTMLDivElement>(null);
-  const [focused, setFocused] = useState(false);
+  const [composing, setComposing] = useState(false);
   const pointerFocus = useRef(false);
   const [initial] = useState(() =>
     parseDraftBody(draft.editedBody ?? content.body, content.gaps)
@@ -273,9 +273,9 @@ export function useDraftComposer({
   useEffect(() => {
     dispatch({
       type: "draft",
-      draft: stale ? null : { focused, emptyGaps },
+      draft: stale ? null : { focused: composing, emptyGaps },
     });
-  }, [dispatch, emptyGaps, focused, stale]);
+  }, [dispatch, composing, emptyGaps, stale]);
 
   useEffect(() => () => dispatch({ type: "draft", draft: null }), [dispatch]);
 
@@ -319,14 +319,18 @@ export function useDraftComposer({
   return {
     attachments,
     attemptSend,
-    composing: focused,
+    composing,
     focusWithin: {
       onBlur: (event: FocusEvent<HTMLElement>) => {
         if (!event.currentTarget.contains(event.relatedTarget)) {
-          setFocused(false);
+          setComposing(false);
         }
       },
-      onFocus: () => setFocused(true),
+      onFocus: (event: FocusEvent<HTMLElement>) => {
+        if (editorRef.current?.contains(event.target)) {
+          setComposing(true);
+        }
+      },
     },
     missingTimes: missingTimes(draft.times),
     offered: offeredSlots(draft.times, savedBody(segments)),
