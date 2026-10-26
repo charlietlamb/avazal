@@ -86,6 +86,7 @@ export interface AppActionRequest {
   readonly messageId: ExternalId;
   readonly payload: unknown;
   readonly value: string | null;
+  readonly workspaceExternalId: ExternalId;
 }
 
 export interface ChannelPage extends ChangePage {

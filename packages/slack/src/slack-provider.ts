@@ -190,6 +190,12 @@ export const makeSlackProvider = Effect.gen(function* () {
           return yield* new Rejected({ reason: "our app is not installed" });
         }
         const token = config.botToken.value;
+        const bot = yield* identify(token);
+        if (bot.team_id !== request.workspaceExternalId) {
+          return yield* new Rejected({
+            reason: "Avazal's Slack app isn't installed in this workspace",
+          });
+        }
         const stamp = serverClock(yield* Clock.currentTimeMillis);
         const resolved = resolveAppAction(request.payload, {
           actionId: request.actionId,
@@ -202,7 +208,6 @@ export const makeSlackProvider = Effect.gen(function* () {
           return yield* new Rejected({ reason: resolved.reason });
         }
         const blocks = JSON.stringify(resolved.blocks);
-        const who = yield* identify(token);
         const result = yield* wire.call(
           "chat.update",
           {
@@ -212,7 +217,7 @@ export const makeSlackProvider = Effect.gen(function* () {
             blocks,
           },
           UpdatedMessage,
-          { token, teamId: who.team_id }
+          { token, teamId: bot.team_id }
         );
         return messageChanges(
           request.conversationId,
