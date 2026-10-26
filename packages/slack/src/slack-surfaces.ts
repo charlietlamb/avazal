@@ -1,6 +1,6 @@
 import type { ChatChange } from "@avazal/chat/changes";
 import type { ChatSession, ListContent } from "@avazal/chat/chat-provider";
-import { type ChatProviderError, Rejected } from "@avazal/chat/errors";
+import { type ChatWriteError, Rejected } from "@avazal/chat/errors";
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import { Effect, Option, type Schema } from "effect";
 import {
@@ -29,7 +29,7 @@ import {
 import type { SlackMethod } from "./tiers";
 import { nextCursor, type Params } from "./wire";
 
-type Surface<A> = Effect.Effect<A, ChatProviderError | Rejected>;
+type Surface<A> = Effect.Effect<A, ChatWriteError>;
 
 type Call = <A, I>(
   method: SlackMethod,

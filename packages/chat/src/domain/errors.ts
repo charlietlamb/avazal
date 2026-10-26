@@ -3,11 +3,19 @@ import type {
   RateLimited,
   Transient,
 } from "@avazal/google-sync/errors";
+import { ChatWriteOutcome } from "@avazal/schema/chat-api";
 import { Schema } from "effect";
 
 export class Rejected extends Schema.TaggedError<Rejected>()("Rejected", {
   reason: Schema.String,
+  outcome: Schema.optional(ChatWriteOutcome),
+  reconnect: Schema.optional(Schema.Boolean),
 }) {}
+
+export class OutcomeUnknown extends Schema.TaggedError<OutcomeUnknown>()(
+  "OutcomeUnknown",
+  { reason: Schema.String }
+) {}
 
 export class InvalidSignature extends Schema.TaggedError<InvalidSignature>()(
   "InvalidSignature",
@@ -29,3 +37,5 @@ export type ChatProviderError =
   | AuthRevoked
   | Transient
   | ProviderUnavailable;
+
+export type ChatWriteError = ChatProviderError | Rejected | OutcomeUnknown;

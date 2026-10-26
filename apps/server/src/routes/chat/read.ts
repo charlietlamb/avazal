@@ -5,7 +5,6 @@ import { ChatSurfaces } from "@avazal/chat-sync/chat-surfaces";
 import { HistoryNudge } from "@avazal/chat-sync/history-nudge";
 import { ReadRefresh } from "@avazal/chat-sync/read-refresh";
 import type { ActivityTab } from "@avazal/schema/chat-api";
-import { ChatRejected } from "@avazal/schema/chat-api";
 import type {
   ChatWorkspaceId,
   ConversationId,
@@ -14,6 +13,7 @@ import type {
 import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiError, HttpServerResponse } from "@effect/platform";
 import { Effect } from "effect";
+import { chatRejected } from "./answered";
 import { found } from "./found";
 
 interface WorkspaceQuery {
@@ -196,8 +196,7 @@ export const chatFile = ({ path, urlParams }: FileRequest) =>
   }).pipe(
     Effect.catchTags({
       WriteNotFound: () => Effect.fail(new HttpApiError.NotFound()),
-      Rejected: (error) =>
-        Effect.fail(new ChatRejected({ reason: error.reason })),
+      Rejected: (error) => Effect.fail(chatRejected(error)),
     }),
     Effect.withSpan("ChatReadApi.file"),
     Effect.annotateLogs({ workspaceId: path.workspaceId, fileId: path.fileId })

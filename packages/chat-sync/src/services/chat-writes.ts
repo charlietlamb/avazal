@@ -187,7 +187,11 @@ export const ChatWritesLive = Layer.effect(
         yield* apply(writer)(sent.changes);
         return yield* stored(writer, sent.messageId).pipe(
           Effect.orElseFail(
-            () => new Rejected({ reason: "Sent, but not stored yet" })
+            () =>
+              new Rejected({
+                reason: "Sent, but not stored yet",
+                outcome: "delivered",
+              })
           )
         );
       });
