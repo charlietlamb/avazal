@@ -1,6 +1,7 @@
 import type { ThreadDetail } from "@avazal/schema/mail-ai";
-import type { ReactNode } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { useCommandMenuOpen } from "@/command-menu/command-menu-state";
+import type { CommandId } from "@/mail/keymap";
 import type { ListEntry } from "@/mail/list-entries";
 import { useMailActions } from "@/mail/mail-actions";
 import { useMailRoute } from "@/mail/mail-route";
@@ -28,6 +29,11 @@ export function MailCommandsProvider({
   const { undoSend } = useMailActions();
   const { compose, sendId, threadId } = useMailRoute();
   const run = useMailCommands({ detail, entries });
+  const latestRun = useRef(run);
+  useLayoutEffect(() => {
+    latestRun.current = run;
+  }, [run]);
+  const [stableRun] = useState(() => (id: CommandId) => latestRun.current(id));
   useReadOnOpen(threadId, openUnread);
   useMailKeymap({
     context: {
@@ -43,5 +49,5 @@ export function MailCommandsProvider({
     canUndo: undoSend.available,
     run,
   });
-  return <RunCommandContext value={run}>{children}</RunCommandContext>;
+  return <RunCommandContext value={stableRun}>{children}</RunCommandContext>;
 }
