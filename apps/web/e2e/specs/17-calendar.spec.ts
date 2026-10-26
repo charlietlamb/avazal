@@ -252,7 +252,7 @@ test("lane 4: a thread that mentions Thursday shows Thursday with the all-day OO
   await threadRow(page, ASK).click();
   await expect(page.locator("article h1")).toContainText(ASK);
   await page.getByRole("button", { name: "Side pane" }).click();
-  const pane = page.locator("[data-day-pane]");
+  const pane = page.getByRole("complementary", { name: "Calendar" });
   await expect(pane).toBeVisible();
   await expect(pane).toContainText("Thursday");
   await expect(pane.locator('[data-all-day="Ben out"]')).toBeVisible();
@@ -320,7 +320,7 @@ test("lane 8: without a calendar grant the page says how to connect", async ({
 }) => {
   await ungranted.goto("/calendar");
   await expect(
-    ungranted.getByText("Google Calendar isn't connected")
+    ungranted.getByRole("button", { name: "Connect Google Calendar" })
   ).toBeVisible();
   await lane(ungranted, "empty");
 });
