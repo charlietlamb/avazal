@@ -67,19 +67,28 @@ export const launchDesktop = async (
   return { app, window, nextExternalUrl, openDeepLink };
 };
 
-export const signInDesktop = async (desktop: Desktop, browser: Browser) => {
+export type BrowserSignIn = (page: Page, origin: string) => Promise<void>;
+
+const asTestOrg: BrowserSignIn = async (page, origin) => {
+  const devSignIn = await page.request.post(`${origin}/api/dev/sign-in`, {
+    headers: { origin },
+    timeout: SIGN_IN_TIMEOUT_MS,
+  });
+  expect(devSignIn.ok()).toBe(true);
+};
+
+export const signInDesktop = async (
+  desktop: Desktop,
+  browser: Browser,
+  signInBrowser: BrowserSignIn = asTestOrg
+) => {
   await desktop.window
     .getByRole("button", { name: "Sign in with Google" })
     .click();
   const signInUrl = await desktop.nextExternalUrl();
   const context = await browser.newContext();
   const page = await context.newPage();
-  const origin = new URL(signInUrl).origin;
-  const devSignIn = await page.request.post(`${origin}/api/dev/sign-in`, {
-    headers: { origin },
-    timeout: SIGN_IN_TIMEOUT_MS,
-  });
-  expect(devSignIn.ok()).toBe(true);
+  await signInBrowser(page, new URL(signInUrl).origin);
   await page.goto(signInUrl);
   const transfer = page.waitForResponse((response) =>
     response.url().includes("/api/auth/electron/transfer-user")
