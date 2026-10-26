@@ -142,6 +142,7 @@ const FakeConfigs = Layer.effectContext(
       }),
       Layer.succeed(GmailConfig, {
         gmailApiUrl: fake.baseUrl,
+        revokeUrl: fake.revokeUrl,
         pubsubTopic: "projects/test/topics/gmail",
         requestTimeout: Duration.infinity,
       }),

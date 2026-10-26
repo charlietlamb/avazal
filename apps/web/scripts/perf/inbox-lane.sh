@@ -84,6 +84,7 @@ export BETTER_AUTH_SECRET=lane-secret-lane-secret-lane-secret
 export GOOGLE_CLIENT_ID=lane GOOGLE_CLIENT_SECRET=lane GMAIL_PUBSUB_TOPIC=projects/lane/topics/gmail
 export GMAIL_TOKEN_URL="$FAKE_URL/token" GMAIL_USERINFO_URL="$FAKE_URL/userinfo"
 export GMAIL_AUTHORIZATION_URL="$FAKE_URL/o/oauth2/v2/auth" GMAIL_API_URL="$FAKE_URL"
+export GOOGLE_REVOKE_URL="$FAKE_URL/revoke"
 export BETTER_AUTH_URL="http://127.0.0.1:$SERVER_PORT" WEB_URL="http://localhost:$WEB_PORT"
 export AUTH_TRUSTED_ORIGINS="http://localhost:$WEB_PORT"
 export AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_REGION=us-east-2

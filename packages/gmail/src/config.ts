@@ -4,6 +4,7 @@ export interface GmailConfigShape {
   readonly gmailApiUrl: string;
   readonly pubsubTopic: string;
   readonly requestTimeout: Duration.Duration;
+  readonly revokeUrl: string;
 }
 
 export class GmailConfig extends Context.Tag("@avazal/gmail/GmailConfig")<
@@ -20,6 +21,9 @@ export const GmailConfigLive = Layer.effect(
     pubsubTopic: Config.string("GMAIL_PUBSUB_TOPIC"),
     requestTimeout: Config.duration("GMAIL_REQUEST_TIMEOUT").pipe(
       Config.withDefault(Duration.seconds(30))
+    ),
+    revokeUrl: Config.string("GOOGLE_REVOKE_URL").pipe(
+      Config.withDefault("https://oauth2.googleapis.com/revoke")
     ),
   })
 );

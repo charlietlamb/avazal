@@ -639,6 +639,10 @@ const identityRoute = (
     state.requests.push({ method: "POST", path: url.pathname, query: "" });
     return tokenResponse(state, request, now);
   }
+  if (url.pathname === "/revoke" && request.method === "POST") {
+    state.requests.push({ method: "POST", path: url.pathname, query: "" });
+    return Promise.resolve(new Response(null, { status: 200 }));
+  }
   if (url.pathname === "/o/oauth2/v2/auth" && request.method === "GET") {
     const redirect = consent(state.consent, state.mailbox.emailAddress, url);
     return Promise.resolve(Response.redirect(redirect.toString(), 302));

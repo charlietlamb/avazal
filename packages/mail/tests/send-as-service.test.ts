@@ -49,6 +49,7 @@ const countingProvider = (
     modify: dieUnused,
     profile: dieUnused,
     pullChanges: dieUnused,
+    revokeAccess: dieUnused,
     send: dieUnused,
     stopWatch: dieUnused,
   }),

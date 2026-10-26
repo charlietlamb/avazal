@@ -24,12 +24,14 @@ const FakeBackedLive = Layer.unwrapEffect(
     return Layer.mergeAll(
       Layer.succeed(GmailConfig, {
         gmailApiUrl: fake.baseUrl,
+        revokeUrl: fake.revokeUrl,
         pubsubTopic: "projects/perf/topics/gmail",
         requestTimeout: Duration.seconds(30),
       }),
       Layer.succeed(MailTokens, {
         accessToken: () => Effect.succeed(Redacted.make(token)),
         refreshAccessToken: () => Effect.succeed(Redacted.make(token)),
+        refreshToken: () => Effect.succeed(Redacted.make(token)),
       })
     );
   })

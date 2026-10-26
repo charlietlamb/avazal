@@ -158,6 +158,7 @@ export interface ProviderMailbox {
   readonly pullChanges: (
     cursor: SyncCursor
   ) => Effect.Effect<Changes, CursorExpired | ProviderError>;
+  readonly revokeAccess: () => Effect.Effect<void, ProviderError>;
   readonly send: (
     email: ResolvedEmail
   ) => Effect.Effect<SentMessage, ProviderError>;

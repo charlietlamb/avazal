@@ -138,6 +138,7 @@ export interface GmailFakeShape {
   readonly remove: (messageId: string) => Effect.Effect<void>;
   readonly requests: () => Effect.Effect<readonly FakeRequest[]>;
   readonly revokeToken: () => Effect.Effect<void>;
+  readonly revokeUrl: string;
   readonly scopeRequests: () => Effect.Effect<readonly (readonly string[])[]>;
   readonly sent: () => Effect.Effect<readonly SentRaw[]>;
   readonly setAliases: (aliases: readonly FakeAlias[]) => Effect.Effect<void>;
@@ -228,6 +229,7 @@ export const makeGmailFake = (emailAddress: string, port = 0) =>
     return GmailFake.of({
       baseUrl,
       tokenUrl: `${baseUrl}/token`,
+      revokeUrl: `${baseUrl}/revoke`,
       emailAddress,
       subject: subjectOf(emailAddress),
       deliver: (input) =>
