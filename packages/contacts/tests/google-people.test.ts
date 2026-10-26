@@ -16,6 +16,7 @@ const respond = (status: number, body: unknown) =>
         Layer.succeed(MailTokens, {
           accessToken: () => Effect.succeed(Redacted.make("token")),
           refreshAccessToken: () => Effect.succeed(Redacted.make("token")),
+          refreshToken: () => Effect.succeed(Redacted.make("token")),
         }),
         Layer.succeed(
           HttpClient.HttpClient,

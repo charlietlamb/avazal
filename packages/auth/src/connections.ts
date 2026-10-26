@@ -1,5 +1,6 @@
+import { symmetricDecrypt } from "better-auth/crypto";
 import { Context, Effect, Layer, Redacted, Schema } from "effect";
-import { Auth } from "./auth";
+import { Auth, type AuthInstance } from "./auth";
 
 export class ConnectionNotFound extends Schema.TaggedError<ConnectionNotFound>()(
   "ConnectionNotFound",
@@ -27,6 +28,7 @@ type TokenRequest = (
 export interface ConnectionsShape {
   readonly accessToken: TokenRequest;
   readonly refreshAccessToken: TokenRequest;
+  readonly refreshToken: TokenRequest;
 }
 
 export class Connections extends Context.Tag("@avazal/auth/Connections")<
@@ -44,38 +46,78 @@ const failureOf = (error: unknown) => {
     : new TokenUnavailable({ reason: code ?? "token request failed" });
 };
 
+const traced =
+  (name: string, request: TokenRequest): TokenRequest =>
+  (ref) =>
+    request(ref).pipe(
+      Effect.withSpan(`Connections.${name}`),
+      Effect.annotateLogs({
+        userId: ref.userId,
+        providerId: ref.providerId,
+        accountId: ref.accountId,
+      })
+    );
+
+const fromAuthApi =
+  (run: (ref: ConnectionRef) => Promise<{ accessToken?: string }>) =>
+  (ref: ConnectionRef) =>
+    Effect.tryPromise({ try: () => run(ref), catch: failureOf }).pipe(
+      Effect.flatMap((tokens) =>
+        tokens.accessToken
+          ? Effect.succeed(Redacted.make(tokens.accessToken))
+          : Effect.fail(new TokenUnavailable({ reason: "no access token" }))
+      )
+    );
+
+const readRefreshToken = async (
+  auth: Pick<AuthInstance, "$context">,
+  ref: ConnectionRef
+) => {
+  const context = await auth.$context;
+  const stored = await context.internalAdapter.findAccountByProviderId(
+    ref.accountId,
+    ref.providerId
+  );
+  if (stored === null || stored.userId !== ref.userId) {
+    return new ConnectionNotFound();
+  }
+  return stored.refreshToken
+    ? Redacted.make(
+        await symmetricDecrypt({
+          key: context.secretConfig,
+          data: stored.refreshToken,
+        })
+      )
+    : new TokenUnavailable({ reason: "no refresh token" });
+};
+
+const fromStoredRefreshToken =
+  (auth: Pick<AuthInstance, "$context">): TokenRequest =>
+  (ref) =>
+    Effect.tryPromise({
+      try: () => readRefreshToken(auth, ref),
+      catch: () => new TokenUnavailable({ reason: "refresh token unreadable" }),
+    }).pipe(
+      Effect.flatMap((found) =>
+        Redacted.isRedacted(found) ? Effect.succeed(found) : Effect.fail(found)
+      )
+    );
+
 export const ConnectionsLive = Layer.effect(
   Connections,
-  Effect.gen(function* () {
-    const auth = yield* Auth;
-    const request =
-      (
-        name: string,
-        run: (ref: ConnectionRef) => Promise<{ accessToken?: string }>
-      ): TokenRequest =>
-      (ref) =>
-        Effect.tryPromise({ try: () => run(ref), catch: failureOf }).pipe(
-          Effect.flatMap((tokens) =>
-            tokens.accessToken
-              ? Effect.succeed(Redacted.make(tokens.accessToken))
-              : Effect.fail(new TokenUnavailable({ reason: "no access token" }))
-          ),
-          Effect.withSpan(`Connections.${name}`),
-          Effect.annotateLogs({
-            userId: ref.userId,
-            providerId: ref.providerId,
-            accountId: ref.accountId,
-          })
-        );
-    return Connections.of({
-      accessToken: request("accessToken", (ref) =>
-        auth.api.getAccessToken({ body: ref })
+  Effect.map(Auth, (auth) =>
+    Connections.of({
+      accessToken: traced(
+        "accessToken",
+        fromAuthApi((ref) => auth.api.getAccessToken({ body: ref }))
       ),
-      refreshAccessToken: request("refreshAccessToken", (ref) =>
-        auth.api.refreshToken({ body: ref })
+      refreshAccessToken: traced(
+        "refreshAccessToken",
+        fromAuthApi((ref) => auth.api.refreshToken({ body: ref }))
       ),
-    });
-  })
+      refreshToken: traced("refreshToken", fromStoredRefreshToken(auth)),
+    })
+  )
 );
 
 export interface ConnectionsMemoryControl {
@@ -118,7 +160,11 @@ export const makeConnectionsMemory = () => {
     control,
     layer: Layer.succeed(
       Connections,
-      Connections.of({ accessToken: lookup, refreshAccessToken: refresh })
+      Connections.of({
+        accessToken: lookup,
+        refreshAccessToken: refresh,
+        refreshToken: lookup,
+      })
     ),
   };
 };
