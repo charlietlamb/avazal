@@ -68,12 +68,11 @@ const openDeepLink = async (url: string) => {
     await auth
       .then((ready) => ready.completeSignIn(link.token))
       .then(() => navigate("/"))
-      .catch((error: unknown) =>
-        new Notification({
-          title: "Sign-in failed",
-          body: error instanceof Error ? error.message : String(error),
-        }).show()
-      );
+      .catch((error: unknown) => {
+        const reason = error instanceof Error ? error.message : String(error);
+        send("signInFailed", reason);
+        new Notification({ title: "Sign-in failed", body: reason }).show();
+      });
   } else if (link.kind === "open") {
     navigate(link.path);
   }

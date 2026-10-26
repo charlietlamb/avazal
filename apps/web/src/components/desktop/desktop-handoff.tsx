@@ -69,12 +69,7 @@ export function DesktopSignIn({
   };
 
   if (opening) {
-    return (
-      <AuthFrame
-        body="You can close this tab once Avazal opens."
-        title="Opening Avazal"
-      />
-    );
+    return <DesktopReturn next="/" />;
   }
   return (
     <AuthFrame

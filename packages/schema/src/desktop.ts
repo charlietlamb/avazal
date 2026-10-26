@@ -54,6 +54,7 @@ export type DesktopInvoke = {
 export const DesktopEvent = {
   command: Schema.String,
   navigate: Schema.String,
+  signInFailed: Schema.String,
   update: UpdateState,
 } as const;
 export type DesktopEvent = {
