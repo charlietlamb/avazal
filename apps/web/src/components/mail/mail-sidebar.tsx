@@ -31,7 +31,6 @@ import {
   isTabView,
   type MailView,
   SCHEDULED_VIEW,
-  viewKey,
 } from "@/mail/mail-view";
 import { useRunCommand } from "@/mail/use-run-command";
 
@@ -42,28 +41,44 @@ interface MailSidebarProps {
   readonly view: MailView | null;
 }
 
+type ActiveItem = "none" | "mail" | "inbox" | "drafts" | "scheduled" | "rescue";
+
+const activeItem = (view: MailView | null): ActiveItem => {
+  if (view === null) {
+    return "none";
+  }
+  if (isTabView(view) || isLabelView(view)) {
+    return "inbox";
+  }
+  if (isInFolder(view, "drafts")) {
+    return "drafts";
+  }
+  if (isScheduledView(view)) {
+    return "scheduled";
+  }
+  return isInFolder(view, "rescue") ? "rescue" : "mail";
+};
+
 const sidebarKey = ({ now, page, view }: MailSidebarProps) =>
   JSON.stringify([
     now.getTime(),
-    view === null ? null : viewKey(view),
+    activeItem(view),
     page?.counts.needs_reply,
     page?.drafts,
     page?.rescue,
   ]);
 
-const inInbox = (view: MailView | null) =>
-  view !== null && (isTabView(view) || isLabelView(view));
-
 export const MailSidebar = memo(
   function MailSidebar({ now, page, user, view }: MailSidebarProps) {
     const run = useRunCommand();
+    const active = activeItem(view);
     useDesktopAttention(page?.counts.needs_reply);
     return (
       <Sidebar className="p-0" collapsible="offcanvas" variant="inset">
         <div className="flex h-full">
           <AppRail
             account={<MailAccountMenu user={user} />}
-            active={view === null ? null : "mail"}
+            active={active === "none" ? null : "mail"}
             now={now}
             plus={
               <RailPlusButton label="Add account" onClick={startAddAccount} />
@@ -87,7 +102,7 @@ export const MailSidebar = memo(
                   }
                 />
                 <SidebarNavItem
-                  active={inInbox(view)}
+                  active={active === "inbox"}
                   count={page?.counts.needs_reply || undefined}
                   design="nav-inbox"
                   go={{ tab: "all" }}
@@ -95,7 +110,7 @@ export const MailSidebar = memo(
                   marker={<InboxIcon />}
                 />
                 <SidebarNavItem
-                  active={view !== null && isInFolder(view, "drafts")}
+                  active={active === "drafts"}
                   count={page?.drafts || undefined}
                   design="nav-drafts"
                   go={{ folder: "drafts" }}
@@ -103,7 +118,7 @@ export const MailSidebar = memo(
                   marker={<DraftsIcon />}
                 />
                 <SidebarNavItem
-                  active={view !== null && isScheduledView(view)}
+                  active={active === "scheduled"}
                   count={undefined}
                   design="nav-scheduled"
                   go={SCHEDULED_VIEW}
@@ -112,7 +127,7 @@ export const MailSidebar = memo(
                 />
                 {page?.rescue ? (
                   <SidebarNavItem
-                    active={view !== null && isInFolder(view, "rescue")}
+                    active={active === "rescue"}
                     count={page.rescue}
                     design="nav-rescue"
                     go={{ folder: "rescue" }}
