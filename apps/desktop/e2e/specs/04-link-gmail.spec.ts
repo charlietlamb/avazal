@@ -25,8 +25,8 @@ test("connecting Gmail runs in the browser with a ticket and returns to the app"
 
   const context = await browser.newContext();
   const page = await context.newPage();
-  await page.goto(linkUrl);
-  await expect(page).toHaveURL(RETURN_URL);
+  await page.goto(linkUrl, { waitUntil: "commit" });
+  await page.waitForURL(RETURN_URL, { waitUntil: "commit" });
   const next = new URL(page.url()).searchParams.get("next") ?? "";
   expect(next).toBe("/settings/mailboxes");
 
