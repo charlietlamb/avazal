@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { composeSubjects, replyDraftAttachments } from "../sealed-rows";
 import { openThread, sendButton, toasts } from "../support";
 
@@ -7,12 +7,26 @@ const AGENDA = "Agenda: pilot numbers, pipeline, next steps.";
 const DOWNLOAD_AGENDA = /Download agenda\.txt/;
 const DOWNLOAD_REPORT = /Download pilot-report-week-6\.pdf/;
 
+const forwardOpenThread = async (page: Page) => {
+  const to = page.getByLabel("To", { exact: true });
+  await expect(async () => {
+    if (!(await to.isVisible())) {
+      await page.keyboard.press("f");
+    }
+    await expect(to).toBeVisible({ timeout: 1000 });
+  }).toPass();
+};
+
 test("a reply keeps its attachment across reload, sends it, and the sent copy downloads", async ({
   page,
 }) => {
   await openThread(page, "needs_reply", "Partner meeting next week?");
-  await page.getByRole("button", { name: "Keep" }).click();
   const draft = page.getByRole("region", { name: "Draft" });
+  await expect(draft).toBeVisible();
+  const keep = page.getByRole("button", { name: "Keep" });
+  if (await keep.isVisible()) {
+    await keep.click();
+  }
   await draft.getByRole("textbox", { name: "Draft reply" }).click();
   await expect(
     draft.getByRole("button", { name: "Attach files" })
@@ -79,7 +93,7 @@ test("forwarding opens compose with the message quoted under a forwarded header"
   page,
 }) => {
   await openThread(page, "needs_reply", "Board deck feedback");
-  await page.keyboard.press("f");
+  await forwardOpenThread(page);
   await expect(page.getByPlaceholder("Add a subject")).toHaveValue(
     "Fwd: Board deck feedback"
   );
@@ -100,7 +114,7 @@ test("forwarding opens compose with the message quoted under a forwarded header"
   expect(await composeSubjects("Fwd: Board deck feedback")).toEqual([]);
 
   await openThread(page, "needs_reply", "Board deck feedback");
-  await page.keyboard.press("f");
+  await forwardOpenThread(page);
   await page.getByLabel("To", { exact: true }).fill("sam@avazal.com");
   await page.getByLabel("To", { exact: true }).press("Enter");
   await expect
