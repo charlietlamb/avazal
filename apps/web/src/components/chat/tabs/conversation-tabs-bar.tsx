@@ -49,7 +49,7 @@ export function ConversationTabsBar({
   return (
     <nav
       aria-label="Conversation tabs"
-      className="flex h-8 shrink-0 items-center gap-4.5 overflow-x-auto border-border border-b pr-3 pl-6"
+      className="no-scrollbar flex h-8 shrink-0 items-center gap-4.5 overflow-x-auto overflow-y-hidden border-border border-b pr-3 pl-6"
     >
       {tabs.map((tab) => (
         <Link

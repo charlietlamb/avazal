@@ -57,7 +57,7 @@ function PersonNote({
         {parts.join(" · ")}
       </span>
       <Link
-        className="flex h-4.5 shrink-0 items-center rounded-item px-1.5 font-medium text-2xs text-ink-muted leading-3.5 shadow-line outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-ring/30"
+        className="flex h-4.5 shrink-0 items-center rounded-item px-1.5 font-medium text-2xs text-ink-muted leading-3.5 outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-ring/30"
         search={profileSearch(memberId)}
         to="."
       >
