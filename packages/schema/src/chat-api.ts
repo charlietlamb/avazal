@@ -30,9 +30,16 @@ import { ChatMessage } from "./chat-message";
 import { RichText } from "./chat-rich-text";
 import { Authentication } from "./principal";
 
+export const ChatWriteOutcome = Schema.Literal("unknown", "delivered");
+export type ChatWriteOutcome = typeof ChatWriteOutcome.Type;
+
 export class ChatRejected extends Schema.TaggedError<ChatRejected>()(
   "ChatRejected",
-  { reason: Schema.String },
+  {
+    reason: Schema.String,
+    outcome: Schema.optional(ChatWriteOutcome),
+    reconnect: Schema.optional(Schema.Boolean),
+  },
   HttpApiSchema.annotations({ status: 422 })
 ) {}
 

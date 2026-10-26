@@ -7,7 +7,7 @@ import type {
   ConversationPatch,
   ProfilePatch,
 } from "@avazal/chat/chat-provider";
-import type { ChatProviderError, Rejected } from "@avazal/chat/errors";
+import type { ChatProviderError, ChatWriteError } from "@avazal/chat/errors";
 import { ExternalId } from "@avazal/schema/chat-ids";
 import { Effect, Option, type Schema } from "effect";
 import { conversationChanges } from "./mapping/conversation";
@@ -37,12 +37,12 @@ export interface AdminDeps {
   readonly now: Effect.Effect<Date>;
   readonly read: Call<ChatProviderError>;
   readonly self: Effect.Effect<ExternalId, ChatProviderError>;
-  readonly write: Call<ChatProviderError | Rejected>;
+  readonly write: Call<ChatWriteError>;
   readonly writeVoid: (
     method: SlackMethod,
     params: Params,
     settled?: ReadonlySet<string>
-  ) => Effect.Effect<void, ChatProviderError | Rejected>;
+  ) => Effect.Effect<void, ChatWriteError>;
 }
 
 type AdminMethods = Pick<

@@ -1,6 +1,6 @@
 import type { ChatChange } from "@avazal/chat/changes";
 import type { ChangePage, ChatSession } from "@avazal/chat/chat-provider";
-import { type ChatProviderError, Rejected } from "@avazal/chat/errors";
+import { type ChatWriteError, Rejected } from "@avazal/chat/errors";
 import { Transient } from "@avazal/google-sync/errors";
 import { ExternalId } from "@avazal/schema/chat-ids";
 import { type HttpClient, HttpClientRequest } from "@effect/platform";
@@ -51,6 +51,7 @@ import {
   type Caller,
   nextCursor,
   type Params,
+  readError,
   type SlackWireShape,
   type WireError,
 } from "./wire";
@@ -63,11 +64,6 @@ const MESSAGE_GONE: ReadonlySet<string> = new Set(["message_not_found"]);
 
 const CONVERSATION_TYPES = "public_channel,private_channel,mpim,im";
 const PAGE_SIZE = 200;
-
-const readError = (error: WireError): ChatProviderError =>
-  error._tag === "SlackApiError"
-    ? new Transient({ reason: `slack ${error.method} ${error.error}` })
-    : error;
 
 const page = (
   changes: readonly ChatChange[],
@@ -150,9 +146,7 @@ export const makeSession = (
       );
     });
 
-  const download = (
-    url: string
-  ): Effect.Effect<string, ChatProviderError | Rejected> =>
+  const download = (url: string): Effect.Effect<string, ChatWriteError> =>
     deps.http
       .execute(
         HttpClientRequest.get(url).pipe(

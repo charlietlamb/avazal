@@ -116,13 +116,19 @@ export const ChatChannelsLive = Layer.effect(
         ? Effect.void
         : Effect.asVoid(store.apply(writer.workspaceId, changes));
 
+    const doneNotStored = () =>
+      new Rejected({
+        reason: "Done, but not stored yet",
+        outcome: "delivered",
+      });
+
     const conversationOf = (writer: Writer, externalId: string) =>
       Effect.flatMap(
         directoryReads.conversations(writer.viewer, [externalId]),
         (entries) => {
           const entry = entries.get(externalId);
           return entry === undefined
-            ? Effect.fail(new Rejected({ reason: "Done, but not stored yet" }))
+            ? Effect.fail(doneNotStored())
             : Effect.succeed(entry.conversation);
         }
       );
@@ -132,7 +138,7 @@ export const ChatChannelsLive = Layer.effect(
         yield* apply(writer, page.changes);
         const externalId = upsertedId(page.changes);
         if (Option.isNone(externalId)) {
-          return yield* new Rejected({ reason: "Done, but not stored yet" });
+          return yield* doneNotStored();
         }
         return yield* conversationOf(writer, externalId.value);
       });

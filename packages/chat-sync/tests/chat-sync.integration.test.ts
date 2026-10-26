@@ -364,41 +364,44 @@ it.live(harness(true), 60_000)("chat sync against slack-fake", (it) => {
     })
   );
 
-  it.effect("tokens_revoked deletes the account and its workspace", () =>
-    Effect.gen(function* () {
-      const { workspaceId, accountId } = yield* connected("chatsync_revoke");
-      const fake = yield* SlackFake;
-      const db = yield* Database;
-      const envelope = yield* fake.revoke(alice);
-      const now = yield* Clock.currentTimeMillis;
-      yield* (yield* ChatIngest).receive(
-        SLACK_PROVIDER_ID,
-        signed(envelope, now),
-        { trusted: false }
-      );
-      yield* drainJobs();
-      const accounts = yield* Effect.promise(() =>
-        db
-          .select({ status: chatAccount.status })
-          .from(chatAccount)
-          .where(eq(chatAccount.id, accountId ?? ""))
-      );
-      const workspaces = yield* Effect.promise(() =>
-        db
-          .select({ id: chatWorkspace.id })
-          .from(chatWorkspace)
-          .where(eq(chatWorkspace.id, workspaceId))
-      );
-      const leftovers = yield* Effect.promise(() =>
-        db
-          .select({ id: chatMessage.externalId })
-          .from(chatMessage)
-          .where(eq(chatMessage.workspaceId, workspaceId))
-      );
-      expect([accounts.length, workspaces.length, leftovers.length]).toEqual([
-        0, 0, 0,
-      ]);
-    })
+  it.effect(
+    "tokens_revoked pauses the account for a reconnect and keeps its data",
+    () =>
+      Effect.gen(function* () {
+        const { workspaceId, accountId } = yield* connected("chatsync_revoke");
+        const fake = yield* SlackFake;
+        const db = yield* Database;
+        const messages = Effect.promise(() =>
+          db
+            .select({ id: chatMessage.externalId })
+            .from(chatMessage)
+            .where(eq(chatMessage.workspaceId, workspaceId))
+        );
+        const before = yield* messages;
+        const envelope = yield* fake.revoke(alice);
+        const now = yield* Clock.currentTimeMillis;
+        yield* (yield* ChatIngest).receive(
+          SLACK_PROVIDER_ID,
+          signed(envelope, now),
+          { trusted: false }
+        );
+        yield* drainJobs();
+        const accounts = yield* Effect.promise(() =>
+          db
+            .select({ status: chatAccount.status })
+            .from(chatAccount)
+            .where(eq(chatAccount.id, accountId ?? ""))
+        );
+        const workspaces = yield* Effect.promise(() =>
+          db
+            .select({ id: chatWorkspace.id })
+            .from(chatWorkspace)
+            .where(eq(chatWorkspace.id, workspaceId))
+        );
+        expect(accounts.map((row) => row.status)).toEqual(["reauth"]);
+        expect(workspaces.length).toBe(1);
+        expect((yield* messages).length).toBe(before.length);
+      })
   );
 
   it.effect(

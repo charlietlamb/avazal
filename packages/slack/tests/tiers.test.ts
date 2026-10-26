@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { Duration } from "effect";
-import { budgetOf, pageLimit } from "../src/tiers";
+import { budgetOf, pageLimit, retriesSafely } from "../src/tiers";
 
 test("unlisted history and replies each get one call a minute", () => {
   const history = budgetOf("conversations.history", false);
@@ -32,4 +32,28 @@ test("unlisted history pages are capped at 15 messages", () => {
     pageLimit("conversations.history", true, 100),
     pageLimit("users.list", false, 200),
   ]).toEqual([15, 100, 200]);
+});
+
+test("only reads and set-style writes are retried after an ambiguous failure", () => {
+  const neverRetried = [
+    "chat.postMessage",
+    "chat.scheduleMessage",
+    "chat.update",
+    "chat.delete",
+    "files.completeUploadExternal",
+    "files.getUploadURLExternal",
+    "conversations.create",
+    "reactions.add",
+    "pins.add",
+    "oauth.v2.access",
+  ] as const;
+  const retried = [
+    "conversations.history",
+    "conversations.open",
+    "conversations.mark",
+    "users.list",
+    "auth.test",
+  ] as const;
+  expect(neverRetried.filter(retriesSafely)).toEqual([]);
+  expect(retried.every(retriesSafely)).toBe(true);
 });

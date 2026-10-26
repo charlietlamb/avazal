@@ -11,19 +11,39 @@ const Manifest = Schema.Struct({
   }),
 });
 
-const manifest = Schema.decodeUnknownSync(Manifest)(
-  Bun.YAML.parse(
-    await Bun.file(
-      new URL("../../../infra/slack/manifest.dev.yml", import.meta.url)
-    ).text()
-  )
-);
+const UNUSED_SCOPES = [
+  "team.billing:read",
+  "team.preferences:read",
+  "usergroups:write",
+] as const;
 
-test("the dev manifest grants exactly the scopes we request", () => {
-  expect(manifest.oauth_config.scopes.user.toSorted()).toEqual(
-    USER_SCOPES.toSorted()
+const manifestOf = async (name: string) =>
+  Schema.decodeUnknownSync(Manifest)(
+    Bun.YAML.parse(
+      await Bun.file(
+        new URL(`../../../infra/slack/${name}`, import.meta.url)
+      ).text()
+    )
   );
-  expect(manifest.oauth_config.scopes.user_optional.toSorted()).toEqual(
-    [...OPTIONAL_USER_SCOPES].toSorted()
-  );
+
+const manifests = await Promise.all([
+  manifestOf("manifest.dev.yml"),
+  manifestOf("manifest.prod.yml"),
+]);
+
+test("each manifest grants exactly the scopes we request", () => {
+  for (const manifest of manifests) {
+    expect(manifest.oauth_config.scopes.user.toSorted()).toEqual(
+      USER_SCOPES.toSorted()
+    );
+    expect(manifest.oauth_config.scopes.user_optional.toSorted()).toEqual(
+      [...OPTIONAL_USER_SCOPES].toSorted()
+    );
+  }
+});
+
+test("scopes no method needs are never requested", () => {
+  for (const scope of UNUSED_SCOPES) {
+    expect(USER_SCOPES).not.toContain(scope);
+  }
 });

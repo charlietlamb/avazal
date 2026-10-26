@@ -1,5 +1,5 @@
 import { CAPABILITIES } from "@avazal/chat/capabilities";
-import { ChatDeletion } from "@avazal/chat/chat-deletion";
+import { ChatAccounts } from "@avazal/chat/chat-accounts";
 import {
   ChatLookups,
   type ConversationViewer,
@@ -10,7 +10,7 @@ import {
   ChatProviders,
   type ChatSession,
 } from "@avazal/chat/chat-provider";
-import { type ChatProviderError, Rejected } from "@avazal/chat/errors";
+import type { ChatWriteError, Rejected } from "@avazal/chat/errors";
 import type { ChatCapabilities } from "@avazal/schema/chat";
 import {
   ChatProviderId,
@@ -19,15 +19,8 @@ import {
   ExternalId,
 } from "@avazal/schema/chat-ids";
 import type { Session } from "@avazal/schema/principal";
-import {
-  Context,
-  Duration,
-  Effect,
-  Layer,
-  Option,
-  Redacted,
-  Schema,
-} from "effect";
+import { Context, Effect, Layer, Option, Redacted, Schema } from "effect";
+import { writeRejection } from "../domain/write-rejection";
 import { ChatTokens } from "./chat-tokens";
 
 export class WriteNotFound extends Schema.TaggedError<WriteNotFound>()(
@@ -44,13 +37,11 @@ const toWorkspaceId = Schema.decodeUnknownSync(ChatWorkspaceId);
 export interface Writer {
   readonly capabilities: ChatCapabilities;
   readonly guard: <A>(
-    effect: Effect.Effect<A, ChatProviderError | Rejected>
+    effect: Effect.Effect<A, ChatWriteError>
   ) => Effect.Effect<A, Rejected>;
   readonly provider: ChatProviderShape;
   readonly run: <A>(
-    effect: (
-      session: ChatSession
-    ) => Effect.Effect<A, ChatProviderError | Rejected>
+    effect: (session: ChatSession) => Effect.Effect<A, ChatWriteError>
   ) => Effect.Effect<A, Rejected>;
   readonly viewer: Viewer;
   readonly workspaceId: ChatWorkspaceId;
@@ -94,7 +85,7 @@ export const WriteContextLive = Layer.effect(
     const lookups = yield* ChatLookups;
     const providers = yield* ChatProviders;
     const tokens = yield* ChatTokens;
-    const deletion = yield* ChatDeletion;
+    const accounts = yield* ChatAccounts;
 
     const writerFor = <V extends Viewer>(viewer: V) =>
       Effect.gen(function* () {
@@ -104,45 +95,23 @@ export const WriteContextLive = Layer.effect(
         const provider = yield* providers
           .forProvider(providerId)
           .pipe(Effect.orElseFail(() => new WriteNotFound()));
-        const revoked = deletion
-          .revokeAccount(viewer.accountId)
-          .pipe(
-            Effect.zipRight(
-              new Rejected({ reason: `Reconnect ${label} to keep going` })
-            )
-          );
         const sessionOf = provider.tokenless
           ? Effect.succeed(provider.session(Redacted.make(""), viewer.memberId))
           : Effect.map(tokens.accessToken(viewer.accountId), (token) =>
               provider.session(token, viewer.memberId)
             );
         const guard = <A>(
-          effect: Effect.Effect<A, ChatProviderError | Rejected>
+          effect: Effect.Effect<A, ChatWriteError>
         ): Effect.Effect<A, Rejected> =>
           effect.pipe(
-            Effect.catchTags({
-              AuthRevoked: () => revoked,
-              RateLimited: (error) =>
-                Effect.fail(
-                  new Rejected({
-                    reason: `${label} is busy. Try again in ${Math.ceil(Duration.toSeconds(error.retryAfter))}s`,
-                  })
-                ),
-              Transient: () =>
-                Effect.fail(
-                  new Rejected({ reason: `${label} did not respond` })
-                ),
-              ProviderUnavailable: () =>
-                Effect.fail(
-                  new Rejected({ reason: `${label} is not available` })
-                ),
-            }),
+            Effect.tapErrorTag("AuthRevoked", () =>
+              accounts.requireReconnect(viewer.accountId)
+            ),
+            Effect.mapError((error) => writeRejection(label, error)),
             Effect.annotateLogs({ accountId: viewer.accountId })
           );
         const run = <A>(
-          use: (
-            session: ChatSession
-          ) => Effect.Effect<A, ChatProviderError | Rejected>
+          use: (session: ChatSession) => Effect.Effect<A, ChatWriteError>
         ) => guard(Effect.flatMap(sessionOf, use));
         return {
           viewer,

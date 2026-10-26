@@ -1,10 +1,10 @@
 import { MemberAccounts, type MemberRef } from "@avazal/auth/member-lifecycle";
-import { ChatDeletion, ChatDeletionLive } from "@avazal/chat/chat-deletion";
+import { ChatDisconnect } from "@avazal/chat-sync/chat-disconnect";
 import { Database } from "@avazal/db/client";
 import { chatAccount } from "@avazal/db/schema";
 import { MailAccounts } from "@avazal/mail/mail-accounts";
 import { ChatAccountId } from "@avazal/schema/chat-ids";
-import { and, eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { Clock, Effect, Layer, Schema } from "effect";
 
 const decodeChatAccountIds = Schema.decodeUnknownSync(
@@ -16,9 +16,9 @@ export const MemberAccountsLive = Layer.effect(
   Effect.gen(function* () {
     const db = yield* Database;
     const mailboxes = yield* MailAccounts;
-    const chat = yield* ChatDeletion;
+    const chat = yield* ChatDisconnect;
 
-    const activeChatAccounts = (member: MemberRef) =>
+    const connectedChatAccounts = (member: MemberRef) =>
       Effect.promise(() =>
         db
           .select({ id: chatAccount.id })
@@ -27,7 +27,7 @@ export const MemberAccountsLive = Layer.effect(
             and(
               eq(chatAccount.organizationId, member.organizationId),
               eq(chatAccount.userId, member.userId),
-              eq(chatAccount.status, "active")
+              ne(chatAccount.status, "revoked")
             )
           )
       ).pipe(
@@ -41,8 +41,8 @@ export const MemberAccountsLive = Layer.effect(
         yield* Effect.forEach(mail, (mailbox) =>
           mailboxes.applySignal(mailbox.id, { _tag: "Disconnect" }, now)
         );
-        const chatAccounts = yield* activeChatAccounts(member);
-        yield* Effect.forEach(chatAccounts, chat.revokeAccount);
+        const chatAccounts = yield* connectedChatAccounts(member);
+        yield* Effect.forEach(chatAccounts, chat.disconnect);
         yield* Effect.logInfo("member accounts deactivated").pipe(
           Effect.annotateLogs({
             mailboxes: mail.length,
@@ -59,4 +59,4 @@ export const MemberAccountsLive = Layer.effect(
 
     return MemberAccounts.of({ deactivate });
   })
-).pipe(Layer.provide(ChatDeletionLive));
+);

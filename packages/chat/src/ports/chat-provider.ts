@@ -20,9 +20,9 @@ import {
 import type { ChatChange } from "../domain/changes";
 import {
   type ChatProviderError,
+  type ChatWriteError,
   type InvalidSignature,
   ProviderUnavailable,
-  type Rejected,
 } from "../domain/errors";
 
 export interface ChangePage {
@@ -86,6 +86,7 @@ export interface AppActionRequest {
   readonly messageId: ExternalId;
   readonly payload: unknown;
   readonly value: string | null;
+  readonly workspaceExternalId: ExternalId;
 }
 
 export interface ChannelPage extends ChangePage {
@@ -243,7 +244,7 @@ export interface ListContent {
 }
 
 type Read<A> = Effect.Effect<A, ChatProviderError>;
-type Write<A> = Effect.Effect<A, ChatProviderError | Rejected>;
+type Write<A> = Effect.Effect<A, ChatWriteError>;
 
 export interface ChatSession {
   readonly addBookmark: (

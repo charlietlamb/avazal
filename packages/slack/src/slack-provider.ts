@@ -5,7 +5,6 @@ import type {
   IngestRequest,
 } from "@avazal/chat/chat-provider";
 import { InvalidSignature, Rejected } from "@avazal/chat/errors";
-import { Transient } from "@avazal/google-sync/errors";
 import { ExternalId } from "@avazal/schema/chat-ids";
 import { serverClock } from "@avazal/schema/format-date";
 import { HttpClient } from "@effect/platform";
@@ -20,7 +19,7 @@ import { AuthTest, Empty, TeamInfo, UpdatedMessage } from "./schemas/responses";
 import { isValidSignature } from "./signature";
 import { makeSession } from "./slack-session";
 import { mapWriteError } from "./slack-writes";
-import { SLACK_PROVIDER_ID, SlackWire } from "./wire";
+import { readError, SLACK_PROVIDER_ID, SlackWire } from "./wire";
 
 const decodeMessage = Schema.decodeUnknownSync(SlackMessage);
 
@@ -165,11 +164,7 @@ export const makeSlackProvider = Effect.gen(function* () {
           scope: "",
         };
       }).pipe(
-        Effect.catchTag("SlackApiError", (error) =>
-          Effect.fail(
-            new Transient({ reason: `slack ${error.method} ${error.error}` })
-          )
-        ),
+        Effect.mapError(readError),
         Effect.withSpan("SlackProvider.describeWorkspace")
       ),
     revoke: (token) =>
@@ -179,6 +174,7 @@ export const makeSlackProvider = Effect.gen(function* () {
           AuthRevoked: () => Effect.void,
           SlackApiError: () => Effect.void,
         }),
+        Effect.mapError(readError),
         Effect.withSpan("SlackProvider.revoke")
       ),
     session: (token) =>
@@ -194,6 +190,12 @@ export const makeSlackProvider = Effect.gen(function* () {
           return yield* new Rejected({ reason: "our app is not installed" });
         }
         const token = config.botToken.value;
+        const bot = yield* identify(token);
+        if (bot.team_id !== request.workspaceExternalId) {
+          return yield* new Rejected({
+            reason: "Avazal's Slack app isn't installed in this workspace",
+          });
+        }
         const stamp = serverClock(yield* Clock.currentTimeMillis);
         const resolved = resolveAppAction(request.payload, {
           actionId: request.actionId,
@@ -206,7 +208,6 @@ export const makeSlackProvider = Effect.gen(function* () {
           return yield* new Rejected({ reason: resolved.reason });
         }
         const blocks = JSON.stringify(resolved.blocks);
-        const who = yield* identify(token);
         const result = yield* wire.call(
           "chat.update",
           {
@@ -216,7 +217,7 @@ export const makeSlackProvider = Effect.gen(function* () {
             blocks,
           },
           UpdatedMessage,
-          { token, teamId: who.team_id }
+          { token, teamId: bot.team_id }
         );
         return messageChanges(
           request.conversationId,

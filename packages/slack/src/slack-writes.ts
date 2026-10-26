@@ -4,7 +4,11 @@ import type {
   SendRequest,
   SentMessage,
 } from "@avazal/chat/chat-provider";
-import { type ChatProviderError, Rejected } from "@avazal/chat/errors";
+import {
+  type ChatWriteError,
+  OutcomeUnknown,
+  Rejected,
+} from "@avazal/chat/errors";
 import { Transient } from "@avazal/google-sync/errors";
 import { ExternalId } from "@avazal/schema/chat-ids";
 import type { RichText } from "@avazal/schema/chat-rich-text";
@@ -41,7 +45,7 @@ type WriteCall = <A, I>(
   schema: Schema.Schema<A, I>
 ) => Effect.Effect<
   { readonly result: A; readonly self: ExternalId },
-  ChatProviderError | Rejected
+  ChatWriteError
 >;
 
 export interface WriteDeps {
@@ -99,11 +103,12 @@ const REASONS: Readonly<Record<string, string>> = {
   bookmark_not_found: "This bookmark no longer exists",
   too_many_bookmarks: "This conversation has too many bookmarks",
   access_denied: "You don't have access to this in Slack",
+  no_permission: "You don't have permission to do this in Slack",
+  team_access_not_granted: "Avazal doesn't have access to this Slack workspace",
+  org_login_required: "Your Slack workspace is being migrated. Try again later",
 };
 
-export const mapWriteError = (
-  error: WireError
-): ChatProviderError | Rejected =>
+export const mapWriteError = (error: WireError): ChatWriteError =>
   error._tag === "SlackApiError"
     ? new Rejected({ reason: REASONS[error.error] ?? error.error })
     : error;
@@ -154,34 +159,20 @@ export const makeWrites = (
 > => {
   const { call } = deps;
 
-  const sharedFiles = (
+  const info = (file: ExternalId) =>
+    Effect.map(
+      call("files.info", { file }, FileInfo),
+      ({ result }) => result.file
+    );
+
+  const postedShare = (
     conversationId: ExternalId,
     request: SendRequest,
-    first: ExternalId,
-    rest: readonly ExternalId[]
-  ): Effect.Effect<SentMessage, ChatProviderError | Rejected> =>
+    self: ExternalId,
+    fileIds: readonly [ExternalId, ...ExternalId[]]
+  ): Effect.Effect<SentMessage, OutcomeUnknown> =>
     Effect.gen(function* () {
-      const titles = yield* Ref.get(deps.titles);
-      const { self } = yield* call(
-        "files.completeUploadExternal",
-        {
-          files: JSON.stringify(
-            request.fileIds.map((id) => {
-              const title = titles.get(id);
-              return title === undefined ? { id } : { id, title };
-            })
-          ),
-          channel_id: conversationId,
-          thread_ts: request.threadRootId,
-          blocks: messageParams(request.content).blocks,
-        },
-        CompletedUpload
-      );
-      const info = (file: ExternalId) =>
-        Effect.map(
-          call("files.info", { file }, FileInfo),
-          ({ result }) => result.file
-        );
+      const [first, ...rest] = fileIds;
       const located = yield* Effect.gen(function* () {
         const file = yield* info(first);
         const share = shareTs(file, conversationId, request.threadRootId);
@@ -215,6 +206,38 @@ export const makeWrites = (
         messageId: ExternalId.make(ts),
         changes: messageChanges(conversationId, message),
       };
+    }).pipe(
+      Effect.mapError(
+        () =>
+          new OutcomeUnknown({
+            reason: "Slack posted the files but has not shown the message yet",
+          })
+      )
+    );
+
+  const sharedFiles = (
+    conversationId: ExternalId,
+    request: SendRequest,
+    fileIds: readonly [ExternalId, ...ExternalId[]]
+  ): Effect.Effect<SentMessage, ChatWriteError> =>
+    Effect.gen(function* () {
+      const titles = yield* Ref.get(deps.titles);
+      const { self } = yield* call(
+        "files.completeUploadExternal",
+        {
+          files: JSON.stringify(
+            fileIds.map((id) => {
+              const title = titles.get(id);
+              return title === undefined ? { id } : { id, title };
+            })
+          ),
+          channel_id: conversationId,
+          thread_ts: request.threadRootId,
+          blocks: messageParams(request.content).blocks,
+        },
+        CompletedUpload
+      );
+      return yield* postedShare(conversationId, request, self, fileIds);
     });
 
   const send = (conversationId: ExternalId, request: SendRequest) => {
@@ -235,7 +258,7 @@ export const makeWrites = (
             changes: messageChanges(conversationId, result.message),
           })
         )
-      : sharedFiles(conversationId, request, first, rest);
+      : sharedFiles(conversationId, request, [first, ...rest]);
   };
 
   const edit = (

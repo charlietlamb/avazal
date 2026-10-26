@@ -2,65 +2,75 @@ import { Duration } from "effect";
 
 export type Tier = "tier1" | "tier2" | "tier3" | "tier4" | "special" | "none";
 
-export const METHOD_TIERS = {
-  "apps.connections.open": "tier1",
-  "auth.revoke": "tier3",
-  "auth.test": "special",
-  "bookmarks.add": "tier2",
-  "bookmarks.edit": "tier2",
-  "bookmarks.list": "tier3",
-  "bookmarks.remove": "tier2",
-  "chat.delete": "tier3",
-  "chat.deleteScheduledMessage": "tier3",
-  "chat.getPermalink": "special",
-  "chat.postMessage": "special",
-  "chat.scheduleMessage": "tier3",
-  "chat.scheduledMessages.list": "tier3",
-  "chat.update": "tier3",
-  "conversations.archive": "tier2",
-  "conversations.close": "tier2",
-  "conversations.create": "tier2",
-  "conversations.history": "tier3",
-  "conversations.info": "tier3",
-  "conversations.invite": "tier3",
-  "conversations.join": "tier3",
-  "conversations.kick": "tier3",
-  "conversations.leave": "tier3",
-  "conversations.list": "tier2",
-  "conversations.mark": "tier3",
-  "conversations.members": "tier4",
-  "conversations.open": "tier3",
-  "conversations.rename": "tier2",
-  "conversations.replies": "tier3",
-  "conversations.setPurpose": "tier2",
-  "conversations.setTopic": "tier2",
-  "conversations.unarchive": "tier2",
-  "dnd.endSnooze": "tier2",
-  "dnd.setSnooze": "tier2",
-  "emoji.list": "tier2",
-  "files.completeUploadExternal": "tier4",
-  "files.getUploadURLExternal": "tier4",
-  "files.info": "tier4",
-  "oauth.v2.access": "none",
-  "pins.add": "tier2",
-  "pins.list": "tier2",
-  "pins.remove": "tier2",
-  "reactions.add": "tier3",
-  "reactions.remove": "tier2",
-  "search.messages": "tier2",
-  "slackLists.items.list": "tier3",
-  "slackLists.items.update": "tier3",
-  "team.info": "tier3",
-  "users.conversations": "tier3",
-  "users.getPresence": "tier3",
-  "users.info": "tier4",
-  "usergroups.list": "tier2",
-  "users.list": "tier2",
-  "users.profile.set": "tier3",
-  "users.setPresence": "tier2",
-} as const satisfies Record<string, Tier>;
+export type RetryPolicy = "safe" | "never";
 
-export type SlackMethod = keyof typeof METHOD_TIERS;
+export interface MethodSpec {
+  readonly retry: RetryPolicy;
+  readonly tier: Tier;
+}
+
+export const SLACK_METHODS = {
+  "apps.connections.open": { tier: "tier1", retry: "safe" },
+  "auth.revoke": { tier: "tier3", retry: "safe" },
+  "auth.test": { tier: "special", retry: "safe" },
+  "bookmarks.add": { tier: "tier2", retry: "never" },
+  "bookmarks.edit": { tier: "tier2", retry: "never" },
+  "bookmarks.list": { tier: "tier3", retry: "safe" },
+  "bookmarks.remove": { tier: "tier2", retry: "never" },
+  "chat.delete": { tier: "tier3", retry: "never" },
+  "chat.deleteScheduledMessage": { tier: "tier3", retry: "never" },
+  "chat.getPermalink": { tier: "special", retry: "safe" },
+  "chat.postMessage": { tier: "special", retry: "never" },
+  "chat.scheduleMessage": { tier: "tier3", retry: "never" },
+  "chat.scheduledMessages.list": { tier: "tier3", retry: "safe" },
+  "chat.update": { tier: "tier3", retry: "never" },
+  "conversations.archive": { tier: "tier2", retry: "never" },
+  "conversations.close": { tier: "tier2", retry: "never" },
+  "conversations.create": { tier: "tier2", retry: "never" },
+  "conversations.history": { tier: "tier3", retry: "safe" },
+  "conversations.info": { tier: "tier3", retry: "safe" },
+  "conversations.invite": { tier: "tier3", retry: "never" },
+  "conversations.join": { tier: "tier3", retry: "never" },
+  "conversations.kick": { tier: "tier3", retry: "never" },
+  "conversations.leave": { tier: "tier3", retry: "never" },
+  "conversations.list": { tier: "tier2", retry: "safe" },
+  "conversations.mark": { tier: "tier3", retry: "safe" },
+  "conversations.members": { tier: "tier4", retry: "safe" },
+  "conversations.open": { tier: "tier3", retry: "safe" },
+  "conversations.rename": { tier: "tier2", retry: "never" },
+  "conversations.replies": { tier: "tier3", retry: "safe" },
+  "conversations.setPurpose": { tier: "tier2", retry: "never" },
+  "conversations.setTopic": { tier: "tier2", retry: "never" },
+  "conversations.unarchive": { tier: "tier2", retry: "never" },
+  "dnd.endSnooze": { tier: "tier2", retry: "never" },
+  "dnd.setSnooze": { tier: "tier2", retry: "safe" },
+  "emoji.list": { tier: "tier2", retry: "safe" },
+  "files.completeUploadExternal": { tier: "tier4", retry: "never" },
+  "files.getUploadURLExternal": { tier: "tier4", retry: "never" },
+  "files.info": { tier: "tier4", retry: "safe" },
+  "oauth.v2.access": { tier: "none", retry: "never" },
+  "pins.add": { tier: "tier2", retry: "never" },
+  "pins.list": { tier: "tier2", retry: "safe" },
+  "pins.remove": { tier: "tier2", retry: "never" },
+  "reactions.add": { tier: "tier3", retry: "never" },
+  "reactions.remove": { tier: "tier2", retry: "never" },
+  "search.messages": { tier: "tier2", retry: "safe" },
+  "slackLists.items.list": { tier: "tier3", retry: "safe" },
+  "slackLists.items.update": { tier: "tier3", retry: "safe" },
+  "team.info": { tier: "tier3", retry: "safe" },
+  "users.conversations": { tier: "tier3", retry: "safe" },
+  "users.getPresence": { tier: "tier3", retry: "safe" },
+  "users.info": { tier: "tier4", retry: "safe" },
+  "usergroups.list": { tier: "tier2", retry: "safe" },
+  "users.list": { tier: "tier2", retry: "safe" },
+  "users.profile.set": { tier: "tier3", retry: "safe" },
+  "users.setPresence": { tier: "tier2", retry: "safe" },
+} as const satisfies Record<string, MethodSpec>;
+
+export type SlackMethod = keyof typeof SLACK_METHODS;
+
+export const retriesSafely = (method: SlackMethod) =>
+  SLACK_METHODS[method].retry === "safe";
 
 const TIER_INTERVALS: Readonly<Record<Tier, Duration.Duration>> = {
   tier1: Duration.seconds(60),
@@ -87,7 +97,7 @@ export const budgetOf = (method: SlackMethod, listed: boolean): Budget => {
   if (!listed && UNLISTED_METHODS.has(method)) {
     return { bucket: `unlisted:${method}`, interval: Duration.seconds(60) };
   }
-  const tier = METHOD_TIERS[method];
+  const { tier } = SLACK_METHODS[method];
   return { bucket: `${tier}:${method}`, interval: TIER_INTERVALS[tier] };
 };
 

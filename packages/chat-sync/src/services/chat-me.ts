@@ -2,7 +2,7 @@ import type { ChatChange } from "@avazal/chat/changes";
 import { ChatDirectory } from "@avazal/chat/chat-directory";
 import type { ChatSession } from "@avazal/chat/chat-provider";
 import { ChatStore } from "@avazal/chat/chat-store";
-import type { ChatProviderError, Rejected } from "@avazal/chat/errors";
+import type { ChatWriteError } from "@avazal/chat/errors";
 import type { MemberStatus } from "@avazal/schema/chat";
 import type {
   ManualPresence,
@@ -52,7 +52,7 @@ export class ChatMe extends Context.Tag("@avazal/chat-sync/ChatMe")<
 type Refresh = (
   session: ChatSession,
   writer: Writer
-) => Effect.Effect<readonly ChatChange[], ChatProviderError | Rejected>;
+) => Effect.Effect<readonly ChatChange[], ChatWriteError>;
 
 const memberRefresh: Refresh = (session, writer) =>
   Effect.map(
@@ -81,9 +81,7 @@ export const ChatMeLive = Layer.effect(
     const writeThen = (
       session: Session,
       workspaceId: ChatWorkspaceId,
-      write: (
-        session: ChatSession
-      ) => Effect.Effect<void, ChatProviderError | Rejected>,
+      write: (session: ChatSession) => Effect.Effect<void, ChatWriteError>,
       refresh: Refresh
     ) =>
       Effect.gen(function* () {

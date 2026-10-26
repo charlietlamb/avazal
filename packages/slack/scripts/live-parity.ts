@@ -1,6 +1,6 @@
 import { SQL } from "bun";
+import { assertSandboxTeam } from "./sandbox-team";
 
-const SANDBOX_TEAM = "T0CB9435L4X";
 const PARITY = "C0CBU6N0XKK";
 const WAIT_MS = 30_000;
 const POLL_MS = 250;
@@ -408,9 +408,7 @@ const percentile = (values: readonly number[], p: number) => {
 };
 
 const who = await slack("auth.test", {});
-if (text(who, "team_id") !== SANDBOX_TEAM) {
-  throw new Error(`refusing to run against team ${text(who, "team_id")}`);
-}
+assertSandboxTeam(text(who, "team_id"));
 try {
   await messages();
   await channels();

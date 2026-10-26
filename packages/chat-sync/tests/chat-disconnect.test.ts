@@ -1,0 +1,143 @@
+import { expect } from "bun:test";
+import { ChatAccounts } from "@avazal/chat/chat-accounts";
+import { ChatDeletion } from "@avazal/chat/chat-deletion";
+import { ChatProviders, makeChatProviders } from "@avazal/chat/chat-provider";
+import { RateBudgets } from "@avazal/chat/rate-budgets";
+import { Transient } from "@avazal/google-sync/errors";
+import { ChatAccountId, type ChatProviderId } from "@avazal/schema/chat-ids";
+import { SlackConfig } from "@avazal/slack/config";
+import { makeSlackProvider } from "@avazal/slack/slack-provider";
+import { SlackWireLive } from "@avazal/slack/wire";
+import { makeSlackFake, SlackFake } from "@avazal/slack-fake";
+import { DEFAULT_WORKSPACE } from "@avazal/slack-fake/default-workspace";
+import { it } from "@avazal/testing/effect-test";
+import { FetchHttpClient } from "@effect/platform";
+import { Duration, Effect, Layer, Option, Redacted, Ref } from "effect";
+import {
+  ChatDisconnect,
+  ChatDisconnectLive,
+} from "../src/services/chat-disconnect";
+import { ChatTokens } from "../src/services/chat-tokens";
+
+const ACCOUNT = ChatAccountId.make("chac_disconnect");
+const SLACK: ChatProviderId = "slack";
+const steps = Effect.runSync(Ref.make<readonly string[]>([]));
+const tokenFails = Effect.runSync(Ref.make(false));
+
+const record = (step: string) => Ref.update(steps, (all) => [...all, step]);
+
+const unused = Effect.dieMessage("not used by disconnect");
+
+const Accounts = Layer.succeed(
+  ChatAccounts,
+  ChatAccounts.of({
+    authLinkOf: () => unused,
+    byAuthAccount: () => unused,
+    ensureWorkspace: () => unused,
+    providerOf: () => Effect.succeed(Option.some(SLACK)),
+    requireReconnect: () => unused,
+    upsertAccount: () => unused,
+    upsertWorkspace: () => unused,
+  })
+);
+
+const Deletion = Layer.succeed(
+  ChatDeletion,
+  ChatDeletion.of({
+    deleteWorkspace: () => unused,
+    revokeAccount: () =>
+      Effect.as(record("deleted"), {
+        accounts: 1,
+        conversations: 0,
+        drafts: 0,
+        later: 0,
+        memberships: 0,
+        threadStates: 0,
+        workspaces: 0,
+      }),
+  })
+);
+
+const Tokens = Layer.effect(
+  ChatTokens,
+  Effect.map(SlackFake, (fake) =>
+    ChatTokens.of({
+      accessToken: () =>
+        Effect.flatMap(Ref.get(tokenFails), (fails) =>
+          fails
+            ? Effect.fail(new Transient({ reason: "token store down" }))
+            : Effect.map(fake.grantToken(DEFAULT_WORKSPACE.alice), (token) =>
+                Redacted.make(token)
+              )
+        ),
+    })
+  )
+);
+
+const Config = Layer.effect(
+  SlackConfig,
+  Effect.map(SlackFake, (fake) => ({
+    apiUrl: fake.apiUrl,
+    appId: Option.none(),
+    appListed: true,
+    appToken: Option.none(),
+    botToken: Option.none(),
+    signingSecret: Option.none(),
+    socketMode: false,
+  }))
+);
+
+const Providers = Layer.effect(
+  ChatProviders,
+  Effect.map(makeSlackProvider, (slack) => makeChatProviders([slack]))
+);
+
+const NoBudget = Layer.succeed(
+  RateBudgets,
+  RateBudgets.of({
+    reserve: () => Effect.succeed(Duration.zero),
+    penalize: () => Effect.void,
+  })
+);
+
+const Live = ChatDisconnectLive.pipe(
+  Layer.provideMerge(Layer.mergeAll(Accounts, Deletion, Tokens, Providers)),
+  Layer.provideMerge(SlackWireLive),
+  Layer.provideMerge(Layer.mergeAll(Config, NoBudget)),
+  Layer.provideMerge(
+    Layer.mergeAll(
+      Layer.scoped(SlackFake, makeSlackFake()),
+      FetchHttpClient.layer
+    )
+  )
+);
+
+const revokes = Effect.map(
+  Effect.flatMap(SlackFake, (fake) => fake.requests()),
+  (requests) =>
+    requests.filter((request) => request.method === "auth.revoke").length
+);
+
+it.live(Live)("ChatDisconnect", (it) => {
+  it.effect("revokes the token at Slack before deleting local data", () =>
+    Effect.gen(function* () {
+      yield* Ref.set(steps, []);
+      const before = yield* revokes;
+      yield* (yield* ChatDisconnect).disconnect(ACCOUNT);
+      expect((yield* revokes) - before).toBe(1);
+      expect(yield* Ref.get(steps)).toEqual(["deleted"]);
+    })
+  );
+
+  it.effect("still deletes local data when the revoke cannot run", () =>
+    Effect.gen(function* () {
+      yield* Ref.set(steps, []);
+      yield* Ref.set(tokenFails, true);
+      const before = yield* revokes;
+      yield* (yield* ChatDisconnect).disconnect(ACCOUNT);
+      yield* Ref.set(tokenFails, false);
+      expect((yield* revokes) - before).toBe(0);
+      expect(yield* Ref.get(steps)).toEqual(["deleted"]);
+    })
+  );
+});

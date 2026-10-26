@@ -1,7 +1,8 @@
 import { mkdir } from "node:fs/promises";
 import { Effect, Schema } from "effect";
 import { MessagePage } from "../src/schemas/responses";
-import { botCaller, SANDBOX_CHANNELS, SandboxWire, SlackWire } from "./sandbox";
+import { SlackWire } from "../src/wire";
+import { botCaller, SANDBOX_CHANNELS, SandboxWire } from "./sandbox";
 
 const Raw = Schema.Unknown;
 const SECRET_KEYS = new Set(["token", "access_token", "email", "phone"]);

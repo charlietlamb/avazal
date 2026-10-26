@@ -11,9 +11,9 @@ import type {
   SendMessageRequest,
   UploadedFile,
 } from "@avazal/schema/chat-api";
-import type {
-  ChatWorkspaceId,
-  ConversationId,
+import {
+  type ChatWorkspaceId,
+  type ConversationId,
   ExternalId,
 } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
@@ -187,7 +187,11 @@ export const ChatWritesLive = Layer.effect(
         yield* apply(writer)(sent.changes);
         return yield* stored(writer, sent.messageId).pipe(
           Effect.orElseFail(
-            () => new Rejected({ reason: "Sent, but not stored yet" })
+            () =>
+              new Rejected({
+                reason: "Sent, but not stored yet",
+                outcome: "delivered",
+              })
           )
         );
       });
@@ -352,6 +356,9 @@ export const ChatWritesLive = Layer.effect(
             blockId: action.blockId,
             value: action.value,
             payload: Option.getOrNull(appBlocks(message)),
+            workspaceExternalId: ExternalId.make(
+              writer.viewer.workspace.externalId
+            ),
           })
         );
         yield* apply(writer)(

@@ -1,3 +1,4 @@
+import { type ChatProviderError, OutcomeUnknown } from "@avazal/chat/errors";
 import { RateBudgets } from "@avazal/chat/rate-budgets";
 import {
   AuthRevoked,
@@ -23,7 +24,7 @@ import {
 } from "effect";
 import { SlackConfig } from "./config";
 import { Envelope } from "./schemas/responses";
-import { budgetOf, type SlackMethod } from "./tiers";
+import { budgetOf, retriesSafely, type SlackMethod } from "./tiers";
 
 export const SLACK_PROVIDER_ID = "slack";
 
@@ -32,7 +33,12 @@ export class SlackApiError extends Schema.TaggedError<SlackApiError>()(
   { method: Schema.String, error: Schema.String }
 ) {}
 
-export type WireError = RateLimited | AuthRevoked | Transient | SlackApiError;
+export type WireError =
+  | RateLimited
+  | AuthRevoked
+  | Transient
+  | SlackApiError
+  | OutcomeUnknown;
 
 export type Params = Readonly<
   Record<string, string | number | boolean | undefined>
@@ -49,10 +55,9 @@ const AUTH_ERRORS: ReadonlySet<string> = new Set([
   "token_revoked",
   "token_expired",
   "account_inactive",
-  "no_permission",
-  "org_login_required",
-  "team_access_not_granted",
 ]);
+
+const UNDECODABLE_RESPONSE = "undecodable_response";
 
 const TRANSIENT_ERRORS: ReadonlySet<string> = new Set([
   "internal_error",
@@ -65,6 +70,7 @@ const REQUEST_TIMEOUT = Duration.seconds(30);
 const MAX_BUDGET_WAIT = Duration.seconds(10);
 const RATE_LIMIT_FALLBACK = Duration.seconds(30);
 const RATE_LIMIT_RETRIES = 2;
+const TRANSIENT_RETRIES = 3;
 
 const decodeEnvelope = Schema.decodeUnknownOption(Schema.parseJson(Envelope));
 
@@ -94,6 +100,31 @@ const failureOf = (method: string, error: string): WireError => {
   }
   return new SlackApiError({ method, error });
 };
+
+export const readError = (error: WireError): ChatProviderError => {
+  switch (error._tag) {
+    case "SlackApiError":
+      return new Transient({ reason: `slack ${error.method} ${error.error}` });
+    case "OutcomeUnknown":
+      return new Transient({ reason: error.reason });
+    default:
+      return error;
+  }
+};
+
+const isAmbiguous = (error: WireError) =>
+  error._tag === "Transient" ||
+  (error._tag === "SlackApiError" && error.error === UNDECODABLE_RESPONSE);
+
+const ambiguousOutcome = (method: SlackMethod, error: WireError): WireError =>
+  isAmbiguous(error)
+    ? new OutcomeUnknown({
+        reason:
+          error._tag === "Transient"
+            ? error.reason
+            : `slack ${method} ${UNDECODABLE_RESPONSE}`,
+      })
+    : error;
 
 const rateLimitRetry = (caller: Caller) =>
   Schedule.identity<WireError>().pipe(
@@ -221,7 +252,7 @@ export const SlackWireLive = Layer.effect(
         }
         return yield* Schema.decodeUnknown(Schema.parseJson(schema))(body).pipe(
           Effect.mapError(
-            () => new SlackApiError({ method, error: "undecodable_response" })
+            () => new SlackApiError({ method, error: UNDECODABLE_RESPONSE })
           )
         );
       });
@@ -233,10 +264,15 @@ export const SlackWireLive = Layer.effect(
       caller: Caller
     ) =>
       once(method, params, schema, caller).pipe(
-        Effect.retry({
-          schedule: transientBackoff(3),
-          while: (error) => error._tag === "Transient",
-        }),
+        (attempt) =>
+          retriesSafely(method)
+            ? Effect.retry(attempt, {
+                schedule: transientBackoff(TRANSIENT_RETRIES),
+                while: (error) => error._tag === "Transient",
+              })
+            : Effect.mapError(attempt, (error) =>
+                ambiguousOutcome(method, error)
+              ),
         Effect.retry({
           schedule: rateLimitRetry(caller),
           while: (error) =>

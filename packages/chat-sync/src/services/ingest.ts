@@ -265,7 +265,7 @@ export const ChatIngestLive = Layer.effect(
           return Effect.flatMap(
             store.accountsForMembers(workspace.id, next.memberIds),
             (accountIds) =>
-              Effect.forEach(accountIds, deletion.revokeAccount, {
+              Effect.forEach(accountIds, chatAccounts.requireReconnect, {
                 discard: true,
               })
           );

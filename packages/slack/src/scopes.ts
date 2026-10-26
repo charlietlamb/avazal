@@ -21,7 +21,6 @@ export const REQUIRED_USER_SCOPES = [
   "emoji:read",
   "pins:read",
   "pins:write",
-  "team.preferences:read",
   "usergroups:read",
   "bookmarks:read",
   "bookmarks:write",
@@ -29,14 +28,12 @@ export const REQUIRED_USER_SCOPES = [
   "users:write",
   "dnd:read",
   "dnd:write",
-  "team.billing:read",
 ] as const;
 
 export const OPTIONAL_USER_SCOPES = [
   "files:read",
   "files:write",
   "search:read",
-  "usergroups:write",
   "canvases:read",
   "lists:read",
   "lists:write",

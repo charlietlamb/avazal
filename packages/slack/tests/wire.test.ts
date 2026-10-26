@@ -6,7 +6,7 @@ import { it } from "@avazal/testing/effect-test";
 import { FetchHttpClient } from "@effect/platform";
 import { Duration, Effect, Fiber, Layer, Option, Redacted, Ref } from "effect";
 import { SlackConfig } from "../src/config";
-import { AuthTest, MessagePage } from "../src/schemas/responses";
+import { AuthTest, MessagePage, PostedMessage } from "../src/schemas/responses";
 import { runSocketMode } from "../src/socket-mode";
 import { SlackWire, SlackWireLive } from "../src/wire";
 
@@ -42,6 +42,12 @@ const Live = SlackWireLive.pipe(
       FetchHttpClient.layer
     )
   )
+);
+
+const postsSoFar = Effect.map(
+  Effect.flatMap(SlackFake, (fake) => fake.requests()),
+  (requests) =>
+    requests.filter((request) => request.method === "chat.postMessage").length
 );
 
 const caller = (token: string) => ({
@@ -139,6 +145,74 @@ it.live(Live)("SlackWire against slack-fake", (it) => {
       );
       expect(who.user_id).toBe(DEFAULT_WORKSPACE.alice);
     })
+  );
+
+  it.effect(
+    "a 5xx on a post is not retried and surfaces as an unknown outcome",
+    () =>
+      Effect.gen(function* () {
+        const fake = yield* SlackFake;
+        const token = yield* fake.grantToken(DEFAULT_WORKSPACE.alice);
+        yield* fake.failNext("chat.postMessage", 503);
+        const before = yield* postsSoFar;
+        const failure = yield* (yield* SlackWire)
+          .call(
+            "chat.postMessage",
+            { channel: DEFAULT_WORKSPACE.general, text: "once" },
+            PostedMessage,
+            caller(token)
+          )
+          .pipe(Effect.flip);
+        expect(failure._tag).toBe("OutcomeUnknown");
+        expect((yield* postsSoFar) - before).toBe(1);
+      })
+  );
+
+  it.effect("a rate limited post is retried because Slack never ran it", () =>
+    Effect.gen(function* () {
+      const fake = yield* SlackFake;
+      const token = yield* fake.grantToken(DEFAULT_WORKSPACE.alice);
+      yield* fake.rateLimit("chat.postMessage", "1 second", { calls: 1 });
+      const posted = yield* (yield* SlackWire).call(
+        "chat.postMessage",
+        { channel: DEFAULT_WORKSPACE.general, text: "after the wait" },
+        PostedMessage,
+        caller(token)
+      );
+      expect(posted.ts.length).toBeGreaterThan(0);
+    })
+  );
+
+  it.effect(
+    "permission errors fail the call without treating the token as revoked",
+    () =>
+      Effect.gen(function* () {
+        const fake = yield* SlackFake;
+        const wire = yield* SlackWire;
+        const token = yield* fake.grantToken(DEFAULT_WORKSPACE.alice);
+        const tags = yield* Effect.forEach(
+          ["no_permission", "team_access_not_granted", "org_login_required"],
+          (error) =>
+            fake.refuseNext("conversations.history", error).pipe(
+              Effect.zipRight(
+                wire
+                  .call(
+                    "conversations.history",
+                    { channel: DEFAULT_WORKSPACE.general },
+                    MessagePage,
+                    caller(token)
+                  )
+                  .pipe(Effect.flip)
+              ),
+              Effect.map((failure) => failure._tag)
+            )
+        );
+        expect(tags).toEqual([
+          "SlackApiError",
+          "SlackApiError",
+          "SlackApiError",
+        ]);
+      })
   );
 
   it.effect("socket mode acks envelopes and hands over the event payload", () =>
