@@ -17,45 +17,44 @@ export class ChatTokens extends Context.Tag("@avazal/chat-sync/ChatTokens")<
   ChatTokensShape
 >() {}
 
-export const ChatTokensLive = Layer.effect(
-  ChatTokens,
-  Effect.gen(function* () {
-    const db = yield* Database;
-    const connections = yield* Connections;
-    const accessToken = (accountId: ChatAccountId) =>
-      Effect.gen(function* () {
-        const [subject] = yield* Effect.promise(() =>
-          db
-            .select({
-              status: chatAccount.status,
-              userId: account.userId,
-              providerId: account.providerId,
-              providerAccountId: account.accountId,
-            })
-            .from(chatAccount)
-            .innerJoin(account, eq(account.id, chatAccount.authAccountId))
-            .where(eq(chatAccount.id, accountId))
-        );
-        if (subject === undefined || subject.status === "revoked") {
-          return yield* new AuthRevoked();
-        }
-        return yield* connections
-          .accessToken({
-            userId: subject.userId,
-            providerId: subject.providerId,
-            accountId: subject.providerAccountId,
+export const makeChatTokens = Effect.gen(function* () {
+  const db = yield* Database;
+  const connections = yield* Connections;
+  const accessToken = (accountId: ChatAccountId) =>
+    Effect.gen(function* () {
+      const [subject] = yield* Effect.promise(() =>
+        db
+          .select({
+            status: chatAccount.status,
+            userId: account.userId,
+            providerId: account.providerId,
+            providerAccountId: account.accountId,
           })
-          .pipe(
-            Effect.catchTags({
-              ConnectionNotFound: () => Effect.fail(new AuthRevoked()),
-              TokenUnavailable: (error) =>
-                Effect.fail(new Transient({ reason: error.reason })),
-            })
-          );
-      }).pipe(
-        Effect.withSpan("ChatTokens.accessToken"),
-        Effect.annotateLogs({ accountId })
+          .from(chatAccount)
+          .innerJoin(account, eq(account.id, chatAccount.authAccountId))
+          .where(eq(chatAccount.id, accountId))
       );
-    return ChatTokens.of({ accessToken });
-  })
-);
+      if (subject === undefined || subject.status === "revoked") {
+        return yield* new AuthRevoked();
+      }
+      return yield* connections
+        .accessToken({
+          userId: subject.userId,
+          providerId: subject.providerId,
+          accountId: subject.providerAccountId,
+        })
+        .pipe(
+          Effect.catchTags({
+            ConnectionNotFound: () => Effect.fail(new AuthRevoked()),
+            TokenUnavailable: (error) =>
+              Effect.fail(new Transient({ reason: error.reason })),
+          })
+        );
+    }).pipe(
+      Effect.withSpan("ChatTokens.accessToken"),
+      Effect.annotateLogs({ accountId })
+    );
+  return ChatTokens.of({ accessToken });
+});
+
+export const ChatTokensLive = Layer.effect(ChatTokens, makeChatTokens);

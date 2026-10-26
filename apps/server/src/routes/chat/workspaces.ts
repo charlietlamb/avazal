@@ -4,6 +4,7 @@ import { AuthConfig } from "@avazal/auth/config";
 import { type AuthLink, ChatAccounts } from "@avazal/chat/chat-accounts";
 import { ChatReads } from "@avazal/chat/chat-reads";
 import { ChatAccountControl } from "@avazal/chat-sync/account-control";
+import { ChatDisconnect } from "@avazal/chat-sync/chat-disconnect";
 import type { WorkspaceConnection } from "@avazal/schema/chat-api";
 import type { ChatAccountId, ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import { CurrentMember } from "@avazal/schema/principal";
@@ -78,7 +79,7 @@ export const disconnectChatAccount = ({
       (connection) => connection.account.id === path.accountId
     );
     const link = yield* (yield* ChatAccounts).authLinkOf(path.accountId);
-    yield* (yield* ChatAccountControl).disconnect(path.accountId);
+    yield* (yield* ChatDisconnect).disconnect(path.accountId);
     yield* unlink(link);
   }).pipe(
     Effect.withSpan("ChatWorkspacesApi.disconnect"),

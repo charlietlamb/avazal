@@ -1,9 +1,11 @@
 import { ChatAccounts, ChatAccountsLive } from "@avazal/chat/chat-accounts";
-import { ChatDeletion, ChatDeletionLive } from "@avazal/chat/chat-deletion";
+import { ChatDeletionLive } from "@avazal/chat/chat-deletion";
 import { ChatProviders } from "@avazal/chat/chat-provider";
 import { type ChatAccountId, ChatProviderId } from "@avazal/schema/chat-ids";
 import { Context, Data, Effect, Layer, Option, Schema } from "effect";
+import { ChatDisconnect, ChatDisconnectLive } from "./chat-disconnect";
 import { ChatJobs } from "./chat-jobs";
+import { ChatTokens, makeChatTokens } from "./chat-tokens";
 
 export interface LinkedChatAccount {
   readonly accountId: string;
@@ -37,7 +39,7 @@ export const ConnectChatLive = Layer.effect(
   Effect.gen(function* () {
     const providers = yield* ChatProviders;
     const accounts = yield* ChatAccounts;
-    const deletion = yield* ChatDeletion;
+    const disconnects = yield* ChatDisconnect;
     const jobs = yield* ChatJobs;
 
     const onLinked = (
@@ -98,8 +100,7 @@ export const ConnectChatLive = Layer.effect(
         accounts.byAuthAccount(authAccountId),
         Option.match({
           onNone: () => Effect.void,
-          onSome: (accountId) =>
-            Effect.asVoid(deletion.revokeAccount(accountId)),
+          onSome: disconnects.disconnect,
         })
       ).pipe(
         Effect.withSpan("ConnectChat.onUnlinking"),
@@ -111,5 +112,7 @@ export const ConnectChatLive = Layer.effect(
 );
 
 export const ChatConnectLive = ConnectChatLive.pipe(
+  Layer.provideMerge(ChatDisconnectLive),
+  Layer.provide(Layer.effect(ChatTokens, makeChatTokens)),
   Layer.provideMerge(Layer.mergeAll(ChatAccountsLive, ChatDeletionLive))
 );

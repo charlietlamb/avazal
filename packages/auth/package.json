@@ -10,6 +10,7 @@
     "./organization-deletion": "./src/organization-deletion.ts",
     "./account-hooks": "./src/account-hooks.ts",
     "./connections": "./src/connections.ts",
+    "./late-connections": "./src/late-connections.ts",
     "./organization-settings": "./src/organization-settings.ts",
     "./membership": "./src/membership.ts",
     "./organization-brand": "./src/organization-brand.ts",
