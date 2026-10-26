@@ -8,16 +8,18 @@ import { cn } from "@avazal/ui/lib/utils";
 import { PROVIDER_LABEL } from "@/chat/provider-display";
 import { presenceLook } from "@/chat/realtime-model";
 import { useChatDirectory } from "@/components/chat/chat-context";
-import { PresenceDot } from "@/components/chat/presence-dot";
+import { RailPresence } from "@/components/chat/rail-presence";
 import { AccountMenu } from "@/components/chat/status/account-menu";
+import { isPaused } from "@/components/chat/status/dnd-durations";
 import { useMyProfile } from "@/components/chat/status/use-my-profile";
 import { MailUiProvider } from "@/components/mail/mail-ui-provider";
 import {
   AccountMenuItems,
   type SidebarUserInfo,
 } from "@/components/shell/account-menu-items";
-import { AppRail, RailPlusButton } from "@/components/shell/app-rail";
+import { AppRail, type RailUnread } from "@/components/shell/app-rail";
 import { RailAvatar } from "@/components/shell/rail-avatar";
+import { RailPlusButton } from "@/components/shell/rail-plus-button";
 import { UserMenuHeader } from "@/components/shell/user-menu-header";
 import { startChatConnect } from "@/errors/show-error-toast";
 
@@ -27,7 +29,7 @@ function SignedInMenu({ user }: { readonly user: SidebarUserInfo | null }) {
       <DropdownMenu>
         <DropdownMenuTrigger
           aria-label="Account"
-          className="rounded-item outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
+          className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
         >
           <RailAvatar user={user} />
         </DropdownMenuTrigger>
@@ -49,11 +51,13 @@ export function ChatRail({
   loading,
   now,
   provider,
+  unread,
   user,
 }: {
   readonly loading: boolean;
   readonly now: Date;
   readonly provider: ChatProviderId;
+  readonly unread: RailUnread;
   readonly user: SidebarUserInfo | null;
 }) {
   const profile = useMyProfile().data ?? null;
@@ -71,9 +75,9 @@ export function ChatRail({
                 <RailAvatar
                   badge={
                     look === null ? null : (
-                      <PresenceDot
-                        className="absolute -right-0.5 -bottom-0.5 size-2 rounded-full outline-2 outline-background"
-                        dot={look.dot}
+                      <RailPresence
+                        away={look.dot === "away"}
+                        paused={isPaused(profile.presence?.dndUntil, now)}
                       />
                     )
                   }
@@ -96,6 +100,7 @@ export function ChatRail({
         />
       }
       provider={provider}
+      unread={unread}
     />
   );
 }
