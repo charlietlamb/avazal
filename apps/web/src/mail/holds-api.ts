@@ -17,12 +17,16 @@ export const placeDraftHolds = async (draftId: string, expiry: HoldExpiry) =>
     await (await request(PATH, jsonBody("POST", { draftId, expiry }))).json()
   );
 
-export const confirmMeeting = async (draftId: string, force: boolean) =>
+export const confirmMeeting = async (
+  draftId: string,
+  force: boolean,
+  attendees: readonly string[]
+) =>
   decodeHold(
     await (
       await request(
         "/v1/scheduling/confirm",
-        jsonBody("POST", { draftId, force })
+        jsonBody("POST", { draftId, force, attendees })
       )
     ).json()
   );

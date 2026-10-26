@@ -1,4 +1,9 @@
-import { type Hold, HoldsUnavailable } from "@avazal/schema/holds";
+import {
+  type ConfirmRequest,
+  type Hold,
+  HoldsUnavailable,
+} from "@avazal/schema/holds";
+import { parseAddress } from "@avazal/schema/recipient";
 import { Context, Effect, Layer } from "effect";
 import { ownedDrafts } from "../repositories/holds";
 import { Holds, ownedDraft } from "./holds";
@@ -7,8 +12,7 @@ import { Proposals } from "./proposals";
 export interface ConfirmMeetingShape {
   readonly confirm: (
     userId: string,
-    draftId: string,
-    force: boolean
+    request: ConfirmRequest
   ) => Effect.Effect<Hold, HoldsUnavailable>;
 }
 
@@ -24,7 +28,7 @@ export const ConfirmMeetingLive = Layer.effect(
     const proposals = yield* Proposals;
 
     return ConfirmMeeting.of({
-      confirm: (userId, draftId, force) =>
+      confirm: (userId, { attendees, draftId, force }) =>
         Effect.gen(function* () {
           const { acceptance, subject } = yield* ownedDraft(
             drafts,
@@ -45,7 +49,9 @@ export const ConfirmMeetingLive = Layer.effect(
           }
           return yield* holds.confirm(userId, draftId, acceptance.slot, {
             summary: subject,
-            attendees: acceptance.attendees,
+            attendees: [
+              ...new Set(attendees.map((line) => parseAddress(line).email)),
+            ],
             conference: true,
           });
         }).pipe(

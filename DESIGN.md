@@ -242,7 +242,7 @@ App sizes are `mail` (28px, `text-label`, `rounded-control`), `mail-sm` (26px, 1
 | `sm` | 22px, 12px text | Label and tab chips in the reader (`label-chips.tsx`, `tab-chip-menu.tsx`) |
 | `person` | 24px, 13px text | Recipient chips in To, Cc and Bcc |
 
-Recipient chips (`apps/web/src/components/mail/recipient-chip.tsx`) follow Paper option 01 "Outline tag": a 16px avatar with one initial, the name in `ink-body`, and a remove button that appears on hover or focus (always shown on coarse pointers).
+Recipient chips (`apps/web/src/components/mail/recipient-chip.tsx`) follow Paper option 01 "Outline tag": a 16px avatar with one initial, the name in `ink-body`, and a remove button that appears on hover or focus (always shown on coarse pointers). Without `onRemove` the chip is read-only, as on a sent invite. The invite card (`invite-card.tsx`) lists its guests as these chips so the owner sees, and can trim, exactly who gets the calendar invite.
 
 Read-only people (the participants line, message headers, member rows) follow option 03 "Inline, no chrome": an avatar and a name with no container (`participants-line.tsx`, `message-expanded.tsx`, `message-solo.tsx`, `member-row.tsx`).
 
