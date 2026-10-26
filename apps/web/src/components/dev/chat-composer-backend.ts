@@ -5,6 +5,7 @@ import type { ChatMessage } from "@avazal/schema/chat-message";
 import { plainText } from "@avazal/schema/chat-rich-text";
 import type { ComposerBackend } from "@/chat/composer/chat-write";
 import { pendingId, pendingMessage } from "@/chat/composer/outbox";
+import { FIXTURE_WORKSPACE_ID } from "@/components/dev/chat-fixture-board";
 import { MailRequestError } from "@/mail/mail-api";
 
 const DELAY_MS = 700;
@@ -82,6 +83,7 @@ export const fixtureBackend = ({
           {
             id: pendingId("sent"),
             conversationId,
+            workspaceId: FIXTURE_WORKSPACE_ID,
             threadRootId: body.threadRootId ?? null,
             broadcast: body.broadcast ?? false,
             content: body.content,

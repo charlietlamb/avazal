@@ -18,7 +18,8 @@ export type ChannelDialog =
       readonly member: Member;
     }
   | { readonly kind: "leave"; readonly conversation: Conversation }
-  | { readonly kind: "archive"; readonly conversation: Conversation };
+  | { readonly kind: "archive"; readonly conversation: Conversation }
+  | { readonly kind: "unarchive"; readonly conversation: Conversation };
 
 let current: ChannelDialog | null = null;
 const listeners = new Set<() => void>();

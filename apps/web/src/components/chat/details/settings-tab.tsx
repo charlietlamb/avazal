@@ -1,13 +1,10 @@
 import type { Conversation } from "@avazal/schema/chat";
 import type { ConversationId } from "@avazal/schema/chat-ids";
 import { cn } from "@avazal/ui/lib/utils";
-import { useMutation } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { postingLines } from "@/chat/channel-admin";
 import { openChannelDialog } from "@/chat/channel-dialogs";
 import { isChannel } from "@/chat/chat-directory";
-import { failureReason } from "@/chat/composer/send-failure";
-import { useChannelActions } from "@/chat/use-channel-actions";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ArchiveIcon, LockIcon, TrashIcon } from "@/components/chat/chat-icons";
 import { NameRow } from "@/components/chat/details/about-tab";
@@ -56,11 +53,6 @@ export function SettingsTab({
   readonly conversation: Conversation;
 }) {
   const { capabilities } = useChatDirectory();
-  const { act } = useChannelActions(conversation.workspaceId);
-  const unarchive = useMutation({
-    mutationFn: () =>
-      act({ conversationId: conversation.id, action: "unarchive" }),
-  });
   const channel = isChannel(conversation);
   const change = (
     <LinkOutLabel
@@ -94,20 +86,13 @@ export function SettingsTab({
           {conversation.archived ? (
             <button
               className={cn(ACTION_ROW, "text-ink-body [&_svg]:text-icon")}
-              disabled={unarchive.isPending}
-              onClick={() => unarchive.mutate()}
+              onClick={() =>
+                openChannelDialog({ kind: "unarchive", conversation })
+              }
               type="button"
             >
               <ArchiveIcon />
               <span className="flex-1">Unarchive channel</span>
-              {unarchive.isError ? (
-                <span className="text-destructive text-xs">
-                  {failureReason(
-                    unarchive.error,
-                    capabilities?.linkOut?.label ?? "The chat service"
-                  )}
-                </span>
-              ) : null}
             </button>
           ) : (
             <button

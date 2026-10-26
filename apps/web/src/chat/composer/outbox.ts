@@ -3,14 +3,20 @@ import type {
   ThreadPage,
   UploadedFile,
 } from "@avazal/schema/chat-api";
-import { type ConversationId, ExternalId } from "@avazal/schema/chat-ids";
+import {
+  type ChatWorkspaceId,
+  type ConversationId,
+  ExternalId,
+} from "@avazal/schema/chat-ids";
 import type { ChatFile, ChatMessage } from "@avazal/schema/chat-message";
-import type { RichText } from "@avazal/schema/chat-rich-text";
+import { plainText, type RichText } from "@avazal/schema/chat-rich-text";
 
-type OutboxStatus =
+export type OutboxStatus =
   | { readonly _tag: "Sending" }
   | { readonly _tag: "Waiting" }
-  | { readonly _tag: "Failed"; readonly reason: string };
+  | { readonly _tag: "Failed"; readonly reason: string }
+  | { readonly _tag: "Unconfirmed" }
+  | { readonly _tag: "Unsynced" };
 
 export interface OutgoingMessage {
   readonly broadcast: boolean;
@@ -24,6 +30,7 @@ export interface OutboxEntry extends OutgoingMessage {
   readonly createdAt: Date;
   readonly id: ExternalId;
   readonly status: OutboxStatus;
+  readonly workspaceId: ChatWorkspaceId;
 }
 
 export interface Outbox {
@@ -35,6 +42,8 @@ export interface Outbox {
 }
 
 const PENDING_PREFIX = "pending:";
+const LANDED_CLOCK_SKEW_MS = 120_000;
+const WHITESPACE = /\s+/g;
 
 export const pendingId = (uuid: string) =>
   ExternalId.make(`${PENDING_PREFIX}${uuid}`);
@@ -97,6 +106,48 @@ export const threadEntries = (
       !isSettled(entry.id) &&
       entry.conversationId === conversationId &&
       entry.threadRootId === rootId
+  );
+
+const comparableText = (content: RichText) =>
+  plainText(content).replace(WHITESPACE, " ").trim();
+
+const isOwnSyncedCopy = (
+  entry: OutboxEntry,
+  message: ChatMessage,
+  me: ExternalId
+) =>
+  message.author._tag === "Member" &&
+  message.author.memberId === me &&
+  !message.id.startsWith(PENDING_PREFIX) &&
+  !settledRows.has(message.id) &&
+  message.sentAt.getTime() >=
+    entry.createdAt.getTime() - LANDED_CLOCK_SKEW_MS &&
+  message.files.length === entry.files.length &&
+  comparableText(message.content) === comparableText(entry.content);
+
+export const hasLanded = (
+  entry: OutboxEntry,
+  messages: readonly ChatMessage[],
+  me: ExternalId | null
+) =>
+  me !== null &&
+  messages.some((message) => isOwnSyncedCopy(entry, message, me));
+
+const MAYBE_DELIVERED: ReadonlySet<OutboxStatus["_tag"]> = new Set([
+  "Unconfirmed",
+  "Unsynced",
+]);
+
+export const unlanded = (
+  entries: readonly OutboxEntry[],
+  messages: readonly ChatMessage[],
+  me: ExternalId | null
+) =>
+  entries.filter(
+    (entry) =>
+      !(
+        MAYBE_DELIVERED.has(entry.status._tag) && hasLanded(entry, messages, me)
+      )
   );
 
 const pendingFile = (file: UploadedFile): ChatFile => ({

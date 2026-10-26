@@ -4,11 +4,13 @@ import { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
 import { chatBoard } from "@avazal/testing/chat-boards";
 import {
   createOutbox,
+  hasLanded,
   type OutboxEntry,
   pendingId,
   pendingMessage,
   streamEntries,
   threadEntries,
+  unlanded,
   withStreamMessage,
 } from "@/chat/composer/outbox";
 import { fixtureConversation } from "@/components/dev/chat-fixture-board";
@@ -28,6 +30,7 @@ const at = new Date("2026-10-25T11:05:00Z");
 const entry = (id: string, fields: Partial<OutboxEntry> = {}): OutboxEntry => ({
   id: pendingId(id),
   conversationId: design,
+  workspaceId: conversation.workspaceId,
   threadRootId: null,
   broadcast: false,
   content: {
@@ -120,5 +123,38 @@ describe("outbox", () => {
     expect(
       withStreamMessage(page, earlier).messages.map((message) => message.id)
     ).toEqual([ExternalId.make("1"), ExternalId.make("2")]);
+  });
+
+  test("a message that may have sent hides once its synced copy arrives", () => {
+    const unsure = entry("hello  there", { status: { _tag: "Unconfirmed" } });
+    const syncing = entry("on its way", { status: { _tag: "Unsynced" } });
+    const failed = entry("hello there", {
+      status: { _tag: "Failed", reason: "No access" },
+    });
+    const synced = {
+      ...pendingMessage(entry("hello there"), me),
+      id: ExternalId.make("1729500000.000200"),
+      sentAt: new Date("2026-10-25T11:04:30Z"),
+    };
+    expect(hasLanded(unsure, [synced], me)).toBe(true);
+    expect(hasLanded(unsure, [synced], null)).toBe(false);
+    expect(unlanded([unsure, syncing, failed], [synced], me)).toEqual([
+      syncing,
+      failed,
+    ]);
+  });
+
+  test("an older or someone else's message with the same text is not the copy", () => {
+    const unsure = entry("ok", { status: { _tag: "Unconfirmed" } });
+    const copy = {
+      ...pendingMessage(entry("ok"), me),
+      id: ExternalId.make("1729500000.000300"),
+    };
+    const older = { ...copy, sentAt: new Date("2026-10-25T10:00:00Z") };
+    const theirs = {
+      ...copy,
+      author: { _tag: "Member" as const, memberId: ExternalId.make("U0PRIYA") },
+    };
+    expect(hasLanded(unsure, [older, theirs], me)).toBe(false);
   });
 });

@@ -1,5 +1,10 @@
 import { expect, test } from "bun:test";
-import { archiveCopy, kickCopy, leaveCopy } from "@/chat/channel-copy";
+import {
+  archiveCopy,
+  kickCopy,
+  leaveCopy,
+  unarchiveCopy,
+} from "@/chat/channel-copy";
 
 test("leaving a private channel warns that someone has to add you back", () => {
   expect(leaveCopy({ kind: "private", name: "leadership" }, "Slack")).toEqual({
@@ -25,5 +30,14 @@ test("archive and remove name the channel and the person", () => {
     description:
       "They won't be able to see it again unless someone adds them back. Slack posts that they were removed.",
     confirmLabel: "Remove",
+  });
+});
+
+test("unarchiving says members can post again and that the provider announces it", () => {
+  expect(unarchiveCopy({ name: "q3-launch" }, "Slack")).toEqual({
+    title: "Unarchive #q3-launch?",
+    description:
+      "Members can post in it again. Slack posts that you unarchived it.",
+    confirmLabel: "Unarchive channel",
   });
 });

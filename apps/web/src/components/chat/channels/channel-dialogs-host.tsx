@@ -1,6 +1,11 @@
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import { useNavigate } from "@tanstack/react-router";
-import { archiveCopy, kickCopy, leaveCopy } from "@/chat/channel-copy";
+import {
+  archiveCopy,
+  kickCopy,
+  leaveCopy,
+  unarchiveCopy,
+} from "@/chat/channel-copy";
 import { closeChannelDialog, useChannelDialog } from "@/chat/channel-dialogs";
 import { detailsSearch } from "@/chat/chat-view";
 import { useChannelActions } from "@/chat/use-channel-actions";
@@ -73,6 +78,20 @@ function Dialogs({ workspaceId }: { readonly workspaceId: ChatWorkspaceId }) {
               conversationId: dialog.conversation.id,
               action: "leave",
             }).then(() => navigate({ to: ".", search: detailsSearch(null) }))
+          }
+        />
+      );
+    case "unarchive":
+      return (
+        <ChannelConfirmDialog
+          {...unarchiveCopy(dialog.conversation, provider)}
+          destructive={false}
+          onClose={closeChannelDialog}
+          onConfirm={() =>
+            act({
+              conversationId: dialog.conversation.id,
+              action: "unarchive",
+            })
           }
         />
       );

@@ -26,6 +26,7 @@ const DANGER_BUTTON = cn(
 export function ChannelConfirmDialog({
   confirmLabel,
   description,
+  destructive = true,
   note,
   onClose,
   onConfirm,
@@ -33,6 +34,7 @@ export function ChannelConfirmDialog({
 }: {
   readonly confirmLabel: string;
   readonly description: string;
+  readonly destructive?: boolean;
   readonly note?: string;
   readonly onClose: () => void;
   readonly onConfirm: () => Promise<unknown>;
@@ -88,7 +90,7 @@ export function ChannelConfirmDialog({
             Cancel
           </Button>
           <Button
-            className={DANGER_BUTTON}
+            className={destructive ? DANGER_BUTTON : DIALOG_BUTTON}
             disabled={confirm.isPending}
             onClick={run}
             size="mail"

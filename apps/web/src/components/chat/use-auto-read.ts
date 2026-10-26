@@ -7,6 +7,7 @@ import {
   useMessageActions,
   useMessageUi,
 } from "@/components/chat/message-actions-context";
+import { useWindowAttention } from "@/lib/window-attention";
 
 const READ_DELAY_MS = 600;
 const PENDING = "pending:";
@@ -32,6 +33,7 @@ export function useAutoRead({
   const value = useMessageActions();
   const store = value?.store;
   const held = useMessageUi(store, (ui) => ui.held === conversationId, false);
+  const attended = useWindowAttention();
   const attempted = useRef<string | null>(null);
   const newest = newestReadable(messages);
   const newestId = newest?.id ?? null;
@@ -51,12 +53,12 @@ export function useAutoRead({
   });
 
   useEffect(() => {
-    if (!enabled || held || !unread || newestId === null) {
+    if (!(enabled && attended) || held || !unread || newestId === null) {
       return;
     }
     const timer = setTimeout(() => send(newestId), READ_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [enabled, held, unread, newestId]);
+  }, [enabled, attended, held, unread, newestId]);
 
   useEffect(
     () => () => {
