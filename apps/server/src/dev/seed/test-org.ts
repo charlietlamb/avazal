@@ -28,6 +28,7 @@ import { and, eq } from "drizzle-orm";
 import { Clock, Duration, Effect, Schema } from "effect";
 import { SEED_CASES } from "./cases";
 import { TEST_ORGANIZATION, TEST_OWNER } from "./people";
+import { refuseRealConnections, sandboxMailboxes } from "./sandbox-connections";
 import type { Person, SeedCases, SeedLabel } from "./seed-case";
 import { writeThread } from "./write-thread";
 
@@ -96,11 +97,12 @@ export const upsertIdentity = (now: Date) =>
 const resetMail = (owner: Session) =>
   Effect.gen(function* () {
     const db = yield* Database;
+    yield* refuseRealConnections(owner.organizationId);
     yield* query(() =>
       db.transaction(async (tx) => {
         await tx
           .delete(mailAccount)
-          .where(eq(mailAccount.organizationId, owner.organizationId));
+          .where(sandboxMailboxes(owner.organizationId));
         await tx.delete(smartLabel).where(eq(smartLabel.userId, owner.userId));
         await tx.delete(aiSettings).where(eq(aiSettings.userId, owner.userId));
       })

@@ -6,8 +6,12 @@ import { chatWorkspace } from "@avazal/db/schema";
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import type { Session } from "@avazal/schema/principal";
 import { BOARD_ME, chatBoard } from "@avazal/testing/chat-boards";
-import { and, eq } from "drizzle-orm";
 import { Clock, Effect } from "effect";
+import {
+  refuseRealConnections,
+  SANDBOX_CHAT_PROVIDER,
+  sandboxChatWorkspaces,
+} from "../sandbox-connections";
 import { upsertIdentity } from "../test-org";
 import { boardChanges } from "./board-changes";
 import { BULK_CONVERSATIONS, bulkConversation, loadConversation } from "./bulk";
@@ -36,20 +40,16 @@ export const seedChatFor = (owner: Session, mode: ChatSeedMode) =>
     const now = new Date(yield* Clock.currentTimeMillis);
     const db = yield* Database;
     const board = chatBoard(now);
+    yield* refuseRealConnections(owner.organizationId);
     yield* Effect.promise(() =>
       db
         .delete(chatWorkspace)
-        .where(
-          and(
-            eq(chatWorkspace.organizationId, owner.organizationId),
-            eq(chatWorkspace.provider, "sandbox")
-          )
-        )
+        .where(sandboxChatWorkspaces(owner.organizationId))
     );
     const accounts = yield* ChatAccounts;
     const workspaceId = yield* accounts.upsertWorkspace({
       organizationId: owner.organizationId,
-      provider: "sandbox",
+      provider: SANDBOX_CHAT_PROVIDER,
       externalId: board.workspace.externalId,
       name: board.workspace.name,
       domain: board.workspace.domain,
