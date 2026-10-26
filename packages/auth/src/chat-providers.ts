@@ -1,3 +1,4 @@
+import type { ChatProviderId } from "@avazal/schema/chat-ids";
 import { exchangeCode, identify } from "@avazal/slack/oauth";
 import { authorizationParams } from "@avazal/slack/scopes";
 import { SLACK_PROVIDER_ID } from "@avazal/slack/wire";
@@ -62,6 +63,10 @@ export const CHAT_PROVIDER_IDS: ReadonlySet<string> = new Set([
 
 export const chatProviders = (config: AuthConfigShape) =>
   config.slack ? [slackProvider(config.slack)] : [];
+
+export const connectableChatProviders = (
+  config: AuthConfigShape
+): readonly ChatProviderId[] => (config.slack ? [SLACK_PROVIDER_ID] : []);
 
 export const chatLinkOrigins = (
   config: AuthConfigShape

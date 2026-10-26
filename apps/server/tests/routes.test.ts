@@ -3,12 +3,14 @@ import type { AuthInstance } from "@avazal/auth";
 import { route } from "../src/routes";
 
 const api = () => Promise.resolve(new Response("api"));
+const deepHealth = () => Promise.resolve(new Response("deep health"));
 const status = async (path: string) => {
   const response = await route(
     new Request(`http://localhost${path}`),
     {} as AuthInstance,
     api,
-    {}
+    {},
+    deepHealth
   );
   return response.status === 200 ? await response.text() : response.status;
 };
@@ -23,6 +25,10 @@ describe("route", () => {
     ]) {
       expect(await status(path)).toBe("api");
     }
+  });
+
+  test("sends /healthz/deep to the deep health check", async () => {
+    expect(await status("/healthz/deep")).toBe("deep health");
   });
 
   test("keeps unknown paths 404", async () => {

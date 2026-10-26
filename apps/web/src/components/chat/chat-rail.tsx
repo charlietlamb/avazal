@@ -59,7 +59,7 @@ export function ChatRail({
 }) {
   const profile = useMyProfile().data ?? null;
   const look = presenceLook(profile?.presence ?? null, now);
-  const { workspaceId } = useChatDirectory();
+  const { connectable, workspaceId } = useChatDirectory();
   return (
     <AppRail
       account={
@@ -89,7 +89,7 @@ export function ChatRail({
       active="chat"
       now={now}
       plus={
-        workspaceId === null ? (
+        workspaceId === null || !connectable.includes(provider) ? (
           <span aria-hidden className={cn("size-7", !loading && "hidden")} />
         ) : (
           <RailPlusButton

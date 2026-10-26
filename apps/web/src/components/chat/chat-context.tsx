@@ -4,13 +4,18 @@ import type {
   Conversation,
   Workspace,
 } from "@avazal/schema/chat";
-import type { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat-ids";
+import type {
+  ChatProviderId,
+  ChatWorkspaceId,
+  ExternalId,
+} from "@avazal/schema/chat-ids";
 import { createContext, use } from "react";
 import type { Members } from "@/chat/chat-directory";
 import type { EmojiSet } from "@/chat/emoji";
 
 export interface ChatDirectory {
   readonly capabilities: ChatCapabilities | null;
+  readonly connectable: readonly ChatProviderId[];
   readonly conversations: ReadonlyMap<string, Conversation>;
   readonly emoji: EmojiSet;
   readonly me: ExternalId | null;
@@ -26,6 +31,7 @@ export interface ChatDirectory {
 
 const EMPTY: ChatDirectory = {
   capabilities: null,
+  connectable: [],
   conversations: new Map(),
   emoji: new Map(),
   me: null,

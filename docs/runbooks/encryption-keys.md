@@ -10,14 +10,14 @@ How Avazal's encryption-at-rest keys are provisioned, monitored, rotated, destro
 | Attachments bucket | S3, SSE-S3 (`AES256`) default encryption | Objects are already sealed by the server with the organization key, so S3-side encryption is defence in depth only and SSE-S3 is free. |
 | Scope data keys | Postgres `data_keys` | One row per scope and version. `wrapped_key` is the KMS ciphertext. `NULL` once destroyed. |
 | SQS | every queue and DLQ | SSE-SQS (`SqsManagedSseEnabled`). Payloads carry ids only. |
-| Server config | `DATA_KMS_KEY_ID` | Key ARN or alias. In Infisical (`avazal`, each env) and in the ECS task definition environment. |
+| Server config | `DATA_KMS_KEY_ID` | Key ARN or alias. In Infisical (`avazal`, each env) and in the App Runner service environment (`infra/deploy-server.sh` sets it). |
 
 Scopes are `chat:<workspaceId>`, `mail:<mailAccountId>` and `org:<organizationId>`. KMS sees the scope as encryption context, so CloudTrail logs which scope each `GenerateDataKey` and `Decrypt` was for.
 
 ## Provisioning
 
-1. Create the break-glass role `avazal-key-admin` by hand (MFA required in its trust policy). It is the only principal that can disable or schedule deletion of the key.
-2. Preview: `DRY_RUN=1 bash infra/server.sh`. Then apply: `bash infra/server.sh`. It creates the key and its alias, applies the key policy, turns on KMS rotation only with `ROTATE_KMS=1`, sets SSE-S3 on the bucket and SSE-SQS on every queue, grants the task role `kms:GenerateDataKey` and `kms:Decrypt` only, and prints `data key (DATA_KMS_KEY_ID): <arn>`.
+1. `infra/server.sh` creates the break-glass role `avazal-key-admin` if it is missing. Its trust policy lets the account assume it only with MFA. It is the only principal that can disable or schedule deletion of the key.
+2. Preview: `DRY_RUN=1 bash infra/server.sh`. Then apply: `bash infra/server.sh`. For App Runner pass `TASK_ROLE=AppRunnerAvazalInstanceRole TASK_ROLE_SERVICE=tasks.apprunner.amazonaws.com SKIP_COMPUTE=1`. It creates the key and its alias, applies the key policy, turns on KMS rotation only with `ROTATE_KMS=1`, sets SSE-S3 on the bucket and SSE-SQS on every queue, grants the task role `kms:GenerateDataKey` and `kms:Decrypt` only, and prints `data key (DATA_KMS_KEY_ID): <arn>`.
 3. Put that ARN in Infisical as `DATA_KMS_KEY_ID` for the environment, and redeploy. The script also writes it into a new task definition.
 4. Run it again. The second run must print no `change:` lines.
 

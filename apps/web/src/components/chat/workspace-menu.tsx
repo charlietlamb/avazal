@@ -16,10 +16,11 @@ import { useState } from "react";
 import { openChannelDialog } from "@/chat/channel-dialogs";
 import { patchChatSearch, workspaceSearch } from "@/chat/chat-view";
 import { connectChat } from "@/chat/connect-chat";
-import { CONNECTABLE_PROVIDERS, PROVIDER_LABEL } from "@/chat/provider-display";
+import { PROVIDER_LABEL } from "@/chat/provider-display";
 import { useWorkspaceActions } from "@/chat/use-workspace-actions";
 import { type WorkspaceState, workspaceState } from "@/chat/workspace-state";
 import { PeopleIcon } from "@/components/chat/channels/channel-icons";
+import { useChatDirectory } from "@/components/chat/chat-context";
 import { HashIcon, LeaveIcon } from "@/components/chat/chat-icons";
 import {
   FLOATING_MENU,
@@ -39,8 +40,11 @@ const STATE_NOTE: Readonly<Record<WorkspaceState, string | null>> = {
 
 const PLAN_LABEL = { free: "Free plan", paid: "Paid plan" } as const;
 
-const connectLabel = (provider: ChatProviderId) =>
-  CONNECTABLE_PROVIDERS.length === 1
+const connectLabel = (
+  provider: ChatProviderId,
+  connectable: readonly ChatProviderId[]
+) =>
+  connectable.length === 1
     ? "Connect another workspace"
     : `Connect a ${PROVIDER_LABEL[provider]} workspace`;
 
@@ -88,6 +92,7 @@ export function WorkspaceMenu({
 }) {
   const [confirming, setConfirming] = useState(false);
   const { disconnect } = useWorkspaceActions();
+  const { connectable } = useChatDirectory();
   const { workspace } = connection;
   const others = connections.filter(
     (candidate) => candidate.workspace.id !== workspace.id
@@ -188,14 +193,14 @@ export function WorkspaceMenu({
             </>
           )}
           <DropdownMenuSeparator className={MENU_SEPARATOR} />
-          {CONNECTABLE_PROVIDERS.map((provider) => (
+          {connectable.map((provider) => (
             <DropdownMenuItem
               className={MENU_ITEM}
               key={provider}
               onClick={() => connectChat(provider).catch(() => undefined)}
             >
               <PlusIcon className={MENU_ICON} />
-              {connectLabel(provider)}
+              {connectLabel(provider, connectable)}
             </DropdownMenuItem>
           ))}
           <DropdownMenuItem

@@ -1,0 +1,52 @@
+import { expect, test } from "bun:test";
+import type { ChatProviderId } from "@avazal/schema/chat-ids";
+import type { ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import {
+  type ChatDirectory,
+  ChatDirectoryContext,
+} from "@/components/chat/chat-context";
+import { ConnectCard } from "@/components/chat/connect-card";
+import { ConnectWorkspaceTitle } from "@/components/chat/connect-workspace-title";
+
+const NO_WORKSPACE: ChatDirectory = {
+  capabilities: null,
+  connectable: [],
+  conversations: new Map(),
+  emoji: new Map(),
+  me: null,
+  members: new Map(),
+  now: new Date(0),
+  orgs: [],
+  ownAppId: null,
+  plan: null,
+  withFiles: false,
+  workspaceId: null,
+  workspaceName: null,
+};
+
+const render = (connectable: readonly ChatProviderId[], node: ReactNode) =>
+  renderToStaticMarkup(
+    <ChatDirectoryContext value={{ ...NO_WORKSPACE, connectable }}>
+      {node}
+    </ChatDirectoryContext>
+  );
+
+const CONNECT_BUTTON = /<button[^>]*>.*Connect (<!-- -->)?Slack/;
+
+test("the connect card offers Slack only when the server can link it", () => {
+  const available = render(["slack"], <ConnectCard />);
+  expect(available).toContain("Connect your Slack workspace");
+  expect(available).toMatch(CONNECT_BUTTON);
+
+  const unavailable = render([], <ConnectCard />);
+  expect(unavailable).toContain("Slack isn&#x27;t available yet");
+  expect(unavailable).not.toContain("<button");
+});
+
+test("the sidebar title drops its connect button when Slack can't be linked", () => {
+  expect(render(["slack"], <ConnectWorkspaceTitle />)).toMatch(CONNECT_BUTTON);
+  expect(render([], <ConnectWorkspaceTitle />)).toBe(
+    '<span class="h-7"></span>'
+  );
+});

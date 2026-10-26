@@ -7,6 +7,7 @@ import { AutumnBillingLive } from "@avazal/billing/autumn-billing";
 import { AutumnConfigLive } from "@avazal/billing/autumn-config";
 import { CalendarConfigLive } from "@avazal/calendar/google-calendar";
 import { PeopleConfigLive } from "@avazal/contacts/google-people";
+import { probeKeyProvider } from "@avazal/crypto/key-probe";
 import { CryptoLive } from "@avazal/crypto/layers";
 import { RedactedLoggerLive } from "@avazal/crypto/log-redaction";
 import { DatabaseLive } from "@avazal/db/client";
@@ -37,6 +38,7 @@ import { MailLive, MailProviderLive, SendChecksLive } from "./mail-live";
 import { type DevRoutes, route } from "./routes";
 import { makeApiHandler } from "./routes/api";
 import { DEV_SIGN_IN_PATH, makeDevSignIn } from "./routes/dev/sign-in";
+import { makeDeepHealth } from "./routes/health/deep";
 import { PushVerifierLive } from "./routes/webhooks/push-verifier";
 import { WorkerLive } from "./worker/worker-live";
 
@@ -58,7 +60,8 @@ export const makeFetch = Effect.gen(function* () {
   const auth = yield* Auth;
   const api = yield* makeApiHandler;
   const devRoutes = yield* makeDevRoutes;
-  return (request: Request) => route(request, auth, api, devRoutes);
+  const deepHealth = yield* makeDeepHealth(probeKeyProvider);
+  return (request: Request) => route(request, auth, api, devRoutes, deepHealth);
 });
 
 const HttpServerLive = Layer.scoped(
