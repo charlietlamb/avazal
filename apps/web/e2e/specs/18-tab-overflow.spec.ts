@@ -27,10 +27,8 @@ const barLayout = (page: Page): Promise<BarLayout> =>
       const rect = element.getBoundingClientRect();
       return { left: rect.left, right: rect.right, height: rect.height };
     };
-    const tabs = [
-      ...(nav?.querySelectorAll("li, [data-design=tab-overflow], button") ??
-        []),
-    ];
+    const strip = nav?.querySelector("ul") ?? null;
+    const tabs = [...(nav?.children ?? [])];
     const controls = [...(end?.children ?? [])].filter(
       (element) => element.getBoundingClientRect().width > 0
     );
@@ -38,7 +36,7 @@ const barLayout = (page: Page): Promise<BarLayout> =>
       tabs: tabs.map(box),
       controls: controls.map(box),
       more: nav?.querySelector("[data-design=tab-overflow]") !== null,
-      hidden: (nav?.querySelectorAll("li").length ?? 0) < 11,
+      hidden: strip !== null && strip.scrollWidth > strip.clientWidth + 1,
     };
   });
 
