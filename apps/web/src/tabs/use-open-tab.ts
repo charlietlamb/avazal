@@ -12,7 +12,7 @@ import {
 
 const INBOX: MailTarget = { tab: "all" };
 
-const targetOf = (tab: OpenTab | null): MailTarget => {
+export const tabTarget = (tab: OpenTab | null): MailTarget => {
   if (tab === null) {
     return INBOX;
   }
@@ -40,7 +40,7 @@ export function useOpenTab() {
         navigate({ to: "/calendar" });
         return;
       }
-      const target = targetOf(tab);
+      const target = tabTarget(tab);
       if (home === ".") {
         navigate({ to: ".", search: patchSearch(target) });
         return;

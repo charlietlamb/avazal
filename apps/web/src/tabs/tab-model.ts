@@ -59,7 +59,7 @@ export const isSectionTab = (tab: OpenTab): tab is SectionTab =>
 export const isChatTab = (tab: OpenTab): tab is ChatTab =>
   "kind" in tab && tab.kind === "chat";
 
-const isThreadTab = (tab: OpenTab): tab is ThreadTab => !("kind" in tab);
+export const isThreadTab = (tab: OpenTab): tab is ThreadTab => !("kind" in tab);
 
 const sameTab = (current: OpenTab, next: OpenTab) => {
   if (isThreadTab(current) && isThreadTab(next)) {
@@ -166,4 +166,15 @@ export const shownRange = (
       ? 0
       : Math.min(activeIndex, count - 1) - capacity + 1;
   return { start, end: start + capacity };
+};
+
+export type TabGroup = "Chat" | "Mail" | "Calendar";
+
+export const TAB_GROUPS: readonly TabGroup[] = ["Chat", "Mail", "Calendar"];
+
+export const tabGroup = (tab: OpenTab): TabGroup => {
+  if (isChatTab(tab)) {
+    return "Chat";
+  }
+  return isSectionTab(tab) && tab.id === "calendar" ? "Calendar" : "Mail";
 };

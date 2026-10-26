@@ -101,6 +101,13 @@ export const forgetTab = (id: string) => {
 export const keepOnlyTab = (id: string | null) =>
   write(snapshot().filter((tab) => tab.id === id));
 
+export const closeTabsRightOf = (id: string) => {
+  const index = snapshot().findIndex((tab) => tab.id === id);
+  if (index !== -1) {
+    write(snapshot().slice(0, index + 1));
+  }
+};
+
 const SECTION_SNAPSHOTS: Record<Section, readonly OpenTab[]> = {
   drafts: [sectionTab("drafts")],
   scheduled: [sectionTab("scheduled")],

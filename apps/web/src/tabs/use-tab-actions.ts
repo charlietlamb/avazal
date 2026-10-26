@@ -1,11 +1,28 @@
-import { forgetTab, keepOnlyTab, openTabs } from "@/tabs/tab-store";
+import { rememberClosed } from "@/tabs/closed-tabs";
+import type { OpenTab } from "@/tabs/tab-model";
+import {
+  closeTabsRightOf,
+  forgetTab,
+  keepOnlyTab,
+  openTabs,
+} from "@/tabs/tab-store";
 import { useOpenTab } from "@/tabs/use-open-tab";
+import { useTabHref } from "@/tabs/use-tab-href";
 
 export interface TabActions {
   readonly close: (id: string) => void;
   readonly closeAll: () => void;
-  readonly closeOthers: () => void;
+  readonly closeOthers: (keepId: string | null) => void;
+  readonly closeRight: (id: string) => void;
 }
+
+const remembering = (href: (tab: OpenTab) => string, ids: Set<string>) => {
+  for (const tab of openTabs()) {
+    if (ids.has(tab.id)) {
+      rememberClosed(href(tab));
+    }
+  }
+};
 
 export function useTabActions({
   activeId,
@@ -15,8 +32,28 @@ export function useTabActions({
   readonly onEmpty: () => void;
 }): TabActions {
   const openTab = useOpenTab();
+  const href = useTabHref();
+  const isOpen = (id: string | null) => openTabs().some((tab) => tab.id === id);
+  const leaveFor = (keepId: string | null) => {
+    const kept = openTabs().find((tab) => tab.id === keepId) ?? null;
+    if (kept === null) {
+      onEmpty();
+      return;
+    }
+    openTab(kept);
+  };
+  const closeWhere = (closing: (tab: OpenTab, index: number) => boolean) =>
+    remembering(
+      href,
+      new Set(
+        openTabs()
+          .filter(closing)
+          .map((tab) => tab.id)
+      )
+    );
   return {
     close: (id) => {
+      closeWhere((tab) => tab.id === id);
       const next = forgetTab(id);
       if (id !== activeId) {
         return;
@@ -27,9 +64,26 @@ export function useTabActions({
       }
       openTab(next);
     },
-    closeOthers: () => keepOnlyTab(activeId),
+    closeOthers: (keepId) => {
+      const activeClosing = activeId !== keepId && isOpen(activeId);
+      closeWhere((tab) => tab.id !== keepId);
+      keepOnlyTab(keepId);
+      if (activeClosing) {
+        leaveFor(keepId);
+      }
+    },
+    closeRight: (id) => {
+      const index = openTabs().findIndex((tab) => tab.id === id);
+      const activeIndex = openTabs().findIndex((tab) => tab.id === activeId);
+      closeWhere((_tab, position) => index !== -1 && position > index);
+      closeTabsRightOf(id);
+      if (index !== -1 && activeIndex > index) {
+        leaveFor(id);
+      }
+    },
     closeAll: () => {
-      const wasOpen = openTabs().some((tab) => tab.id === activeId);
+      const wasOpen = isOpen(activeId);
+      closeWhere(() => true);
       keepOnlyTab(null);
       if (wasOpen) {
         onEmpty();

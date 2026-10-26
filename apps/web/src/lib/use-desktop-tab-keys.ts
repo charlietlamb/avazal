@@ -2,9 +2,7 @@ import { useRouter } from "@tanstack/react-router";
 import { useEffect, useEffectEvent } from "react";
 import { desktop } from "@/lib/desktop";
 import { resolveTabKey, stepIndex, type TabKeyAction } from "@/lib/tab-keys";
-
-const MAX_CLOSED = 20;
-const closed: string[] = [];
+import { useReopenTab } from "@/tabs/use-reopen-tab";
 
 const stripOf = () => document.querySelector<HTMLElement>("[data-tab-strip]");
 
@@ -14,20 +12,6 @@ const currentIn = (strip: HTMLElement) =>
 const tabsOf = (strip: HTMLElement) => [
   ...strip.querySelectorAll<HTMLAnchorElement>("a[href]"),
 ];
-
-const hrefOfClosing = (button: Element) =>
-  button.closest("li")?.querySelector<HTMLAnchorElement>("a[href]")?.href ??
-  null;
-
-const remember = (href: string | null) => {
-  if (href === null) {
-    return;
-  }
-  closed.push(href);
-  if (closed.length > MAX_CLOSED) {
-    closed.shift();
-  }
-};
 
 const selectTab = (strip: HTMLElement, index: number | "last") => {
   const tabs = tabsOf(strip);
@@ -48,12 +32,6 @@ const stepTab = (strip: HTMLElement, by: 1 | -1) => {
   return true;
 };
 
-const activeHref = () => {
-  const strip = stripOf();
-  const active = strip === null ? null : currentIn(strip);
-  return active?.closest("li") ? hrefOfClosing(active) : null;
-};
-
 const closeActive = (strip: HTMLElement) => {
   const button = currentIn(strip)
     ?.closest("li")
@@ -64,6 +42,7 @@ const closeActive = (strip: HTMLElement) => {
 
 export function useDesktopTabKeys() {
   const router = useRouter();
+  const reopen = useReopenTab();
 
   const run = useEffectEvent((action: TabKeyAction): boolean => {
     if (action.kind === "history") {
@@ -79,15 +58,7 @@ export function useDesktopTabKeys() {
       return true;
     }
     if (action.kind === "reopen") {
-      const href = closed.pop();
-      if (href === undefined) {
-        return false;
-      }
-      const url = new URL(href);
-      router
-        .navigate({ href: url.pathname + url.search })
-        .catch(() => undefined);
-      return true;
+      return reopen();
     }
     const strip = stripOf();
     if (strip === null) {
@@ -114,32 +85,14 @@ export function useDesktopTabKeys() {
     if (desktop === null) {
       return;
     }
-    const onClick = (event: MouseEvent) => {
-      const button =
-        event.detail > 0 && event.target instanceof Element
-          ? event.target.closest("[data-tab-close]")
-          : null;
-      if (button !== null) {
-        remember(hrefOfClosing(button));
-      }
-    };
-    const onKeyCapture = (event: KeyboardEvent) => {
-      if (resolveTabKey(event)?.kind === "close") {
-        remember(activeHref());
-      }
-    };
     const onKeyDown = (event: KeyboardEvent) => {
       const action = event.defaultPrevented ? null : resolveTabKey(event);
       if (action !== null && run(action)) {
         event.preventDefault();
       }
     };
-    document.addEventListener("click", onClick, true);
-    window.addEventListener("keydown", onKeyCapture, true);
     window.addEventListener("keydown", onKeyDown);
     return () => {
-      document.removeEventListener("click", onClick, true);
-      window.removeEventListener("keydown", onKeyCapture, true);
       window.removeEventListener("keydown", onKeyDown);
     };
   }, []);
