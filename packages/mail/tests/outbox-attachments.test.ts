@@ -30,6 +30,7 @@ const request = (attachments: readonly Attachment[]) => ({
   email: emailWith(attachments),
   source: "compose" as const,
   sourceId: "mcmp_1",
+  acknowledged: [],
   attach: () => Effect.succeed(true),
   sendAt: new Date(0),
 });

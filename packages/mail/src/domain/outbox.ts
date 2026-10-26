@@ -1,3 +1,4 @@
+import { Acknowledgement } from "@avazal/schema/deliverability";
 import {
   OutboxId,
   OutboxSource,
@@ -18,6 +19,7 @@ export const OutboxEntry = Schema.Struct({
   source: OutboxSource,
   sourceId: Schema.String,
   message: OutgoingEmail,
+  acknowledged: Schema.Array(Acknowledgement),
   status: OutboxStatus,
   sendAt: Schema.DateFromSelf,
   attempts: Schema.Int,
@@ -70,6 +72,26 @@ export class InvalidSendTime extends Schema.TaggedError<InvalidSendTime>()(
 ) {}
 
 const SCHEDULE_HORIZON = Duration.days(365);
+
+export interface RecheckWindow {
+  readonly recheckAfter: Duration.Duration;
+  readonly undo: Duration.Duration;
+}
+
+export const needsRecheck = (
+  entry: Pick<OutboxEntry, "attempts" | "createdAt" | "sendAt">,
+  now: Date,
+  window: RecheckWindow
+) => {
+  if (entry.attempts > 1) {
+    return false;
+  }
+  const created = entry.createdAt.getTime();
+  const scheduled =
+    entry.sendAt.getTime() - created > Duration.toMillis(window.undo);
+  const late = now.getTime() - created > Duration.toMillis(window.recheckAfter);
+  return scheduled || late;
+};
 
 export const sendTimeProblem = (
   sendAt: Date,

@@ -185,6 +185,7 @@ describe("mail-ai schemas", () => {
             gaps: [{ id: 1, label: "day", question: "Which day?" }],
           },
         },
+        heldSend: null,
         editedBody: null,
         regenerationFailedAt: null,
         signature: "Olive Owner",

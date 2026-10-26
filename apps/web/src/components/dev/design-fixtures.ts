@@ -37,6 +37,7 @@ const draftOf = (
   status: { _tag: "Ready", draft },
   editedBody: null,
   regenerationFailedAt: null,
+  heldSend: null,
   signature: null,
   recipients: { to, cc: [] },
   attachments: [],

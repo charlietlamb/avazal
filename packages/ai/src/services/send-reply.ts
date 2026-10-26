@@ -153,15 +153,17 @@ const make = Effect.gen(function* () {
         threadId,
         request
       );
+      const acknowledged = request.acknowledged ?? [];
       yield* guard.review(actor, {
         accountId,
         email,
-        acknowledged: request.acknowledged ?? [],
+        acknowledged,
         timeZone: request.timeZone,
       });
       return yield* outbox
         .enqueue(actor, {
           accountId,
+          acknowledged,
           email,
           source: "draft",
           sourceId: draft.id,

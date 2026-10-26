@@ -220,6 +220,7 @@ export const TEST_OUTBOX_CONFIG = {
   retryBase: Duration.millis(50),
   lease: Duration.seconds(2),
   maxAttempts: 8,
+  recheckAfter: Duration.minutes(1),
   sweepLimit: 500,
   settleGrace: Duration.millis(200),
 };

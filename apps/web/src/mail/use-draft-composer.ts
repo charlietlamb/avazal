@@ -43,6 +43,7 @@ import {
   replaceText,
   setGapValue,
 } from "@/mail/draft-dom";
+import { heldSendNote } from "@/mail/held-send";
 import { useMailActions } from "@/mail/mail-actions";
 import type { DraftEdit } from "@/mail/mail-state";
 import { missingTimes, offeredSlots } from "@/mail/proposed-slots";
@@ -354,7 +355,10 @@ export function useDraftComposer({
     blocked: emptyGaps > 0,
     note: draftNote({
       discardFailed: discard.isError,
-      reason: held ?? (attempted ? sendBlockedReason(segments) : null),
+      reason:
+        held ??
+        (attempted ? sendBlockedReason(segments) : null) ??
+        heldSendNote(draft.heldSend),
       regenerationFailed: draft.regenerationFailedAt !== null,
       sendFailed:
         send.error !== null &&

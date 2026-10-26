@@ -1,5 +1,5 @@
 import { CryptoMemoryLive } from "@avazal/crypto/layers";
-import type { OutboxId, SendFailure } from "@avazal/schema/outbox";
+import type { HeldReason, OutboxId, SendFailure } from "@avazal/schema/outbox";
 import { Duration, Effect, Layer, Option, Ref } from "effect";
 import type {
   AccountSignal,
@@ -33,6 +33,7 @@ type SendStep =
 
 export interface Recorded {
   readonly accepted: ResolvedEmail[];
+  readonly rechecked: OutboxId[];
   readonly settled: Settlement[];
   readonly signals: { accountId: MailAccountId; signal: AccountSignal }[];
   readonly wakes: { outboxId: OutboxId; delay: Duration.Duration }[];
@@ -76,6 +77,7 @@ const memoryRepository = (
         source: entry.source,
         sourceId: entry.sourceId,
         message: entry.message,
+        acknowledged: entry.acknowledged,
         status: "scheduled",
         sendAt: entry.sendAt,
         attempts: 0,
@@ -275,6 +277,7 @@ const TEST_CONFIG = {
   retryBase: Duration.seconds(30),
   lease: Duration.minutes(2),
   maxAttempts: 8,
+  recheckAfter: Duration.minutes(1),
   sweepLimit: 500,
   settleGrace: Duration.minutes(1),
 };
@@ -285,11 +288,18 @@ export const outboxFakes = (
 ) => {
   const control: {
     accountStatus: MailAccountStatus;
+    held: Option.Option<HeldReason>;
     providerFiles: readonly ProviderAttachment[];
     settleCrashes: number;
-  } = { accountStatus: { _tag: "Live" }, providerFiles: [], settleCrashes: 0 };
+  } = {
+    accountStatus: { _tag: "Live" },
+    held: Option.none(),
+    providerFiles: [],
+    settleCrashes: 0,
+  };
   const recorded: Recorded = {
     accepted: [],
+    rechecked: [],
     settled: [],
     signals: [],
     wakes: [],
@@ -322,6 +332,11 @@ export const outboxFakes = (
     Layer.succeed(
       OutboxSources,
       OutboxSources.of({
+        heldReason: (entry) =>
+          Effect.sync(() => {
+            recorded.rechecked.push(entry.id);
+            return control.held;
+          }),
         settled: (settlement) =>
           Effect.suspend(() => {
             if (control.settleCrashes > 0) {

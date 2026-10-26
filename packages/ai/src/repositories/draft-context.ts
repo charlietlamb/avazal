@@ -13,13 +13,14 @@ import { latestInbound } from "@avazal/mail/reply";
 import { MailThreads } from "@avazal/mail/sealed-tables";
 import type { StoredTimeZones } from "@avazal/scheduling/preferences";
 import type { AiSettings, LiveSend, StoredTab } from "@avazal/schema/mail-ai";
+import type { HeldReason } from "@avazal/schema/outbox";
 import { parseAddress } from "@avazal/schema/recipient";
 import { and, eq } from "drizzle-orm";
 import { Effect } from "effect";
 import { isFromOwner } from "../domain/stored-facts";
 import { draftForThread, type StoredDraft } from "./draft-rows";
 import { readSettings } from "./draft-settings";
-import { liveSend } from "./live-send";
+import { heldSend, liveSend } from "./live-send";
 import {
   knownContactThreads,
   type StoredMessage,
@@ -36,6 +37,7 @@ export interface DraftContext {
   readonly accountId: MailAccountId;
   readonly contactThreads: number;
   readonly draft: StoredDraft | undefined;
+  readonly held: HeldReason | null;
   readonly latestInboundTab: StoredTab | null;
   readonly messages: readonly ContextMessage[];
   readonly organizationId: string;
@@ -148,6 +150,7 @@ const loadContext = async (
       : 0,
     draft,
     sending: draft ? await liveSend(db, "draft", draft.id) : undefined,
+    held: draft ? await heldSend(db, sealed, "draft", draft.id) : null,
   };
 };
 

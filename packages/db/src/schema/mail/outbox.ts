@@ -17,6 +17,10 @@ export const mailOutbox = pgTable(
     source: text("source").notNull(),
     sourceId: text("source_id").notNull(),
     message: sealed("message").notNull(),
+    acknowledged: text("acknowledged")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     messageId: text("message_id").notNull().unique(),
     status: text("status").notNull(),
     sendAt: instant("send_at").notNull(),

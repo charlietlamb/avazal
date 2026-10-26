@@ -66,6 +66,7 @@ const sendWith = (attachment: Attachment) =>
       }),
       source: "compose",
       sourceId: "mcmp_1",
+      acknowledged: [],
       attach: () => Effect.succeed(true),
       sendAt: new Date(0),
     });

@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 import { Attachment, ReceivedAttachment } from "./attachment";
 import { acknowledgements, DeliveryFailureView } from "./deliverability";
-import { OutboxId, OutboxStatus } from "./outbox";
+import { HeldReason, OutboxId, OutboxStatus } from "./outbox";
 import { EmailAddress, RecipientInput, RecipientLine } from "./recipient";
 
 export const Probability = Schema.Number.pipe(
@@ -264,6 +264,9 @@ export const ThreadDraft = Schema.Struct({
   id: DraftId,
   status: DraftStatus,
   sending: Schema.optional(LiveSend),
+  heldSend: Schema.optionalWith(Schema.NullOr(HeldReason), {
+    default: () => null,
+  }),
   editedBody: Schema.NullOr(Schema.String),
   regenerationFailedAt: Schema.NullOr(Schema.Date),
   signature: Schema.NullOr(Schema.String),
