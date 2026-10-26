@@ -115,6 +115,7 @@ export function MailFrame({
                 />
               ) : undefined
             }
+            section={section}
             send={
               openSend === null || user === null
                 ? null

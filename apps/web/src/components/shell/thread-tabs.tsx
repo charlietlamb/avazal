@@ -22,7 +22,7 @@ import {
 } from "@/components/shell/tab-styles";
 import { ThreadTab } from "@/components/shell/thread-tab";
 import { useMailNavigate } from "@/mail/mail-navigation";
-import { isChatTab, isSectionTab } from "@/mail/thread-tabs";
+import { isChatTab, isSectionTab, type Section } from "@/mail/thread-tabs";
 import { useContactPhotos } from "@/mail/use-contact-photos";
 import { useOpenTab } from "@/mail/use-open-tab";
 import { useRunCommand } from "@/mail/use-run-command";
@@ -163,14 +163,16 @@ export function ThreadTabs({
   activeId,
   composing,
   newTab,
+  section,
   send,
 }: {
   readonly activeId: string | null;
   readonly composing: boolean;
   readonly newTab: ReactNode;
+  readonly section: Section | null;
   readonly send: OpenSend | null;
 }) {
-  const tabs = useThreadTabs();
+  const tabs = useThreadTabs(section);
   const strip = useRef<HTMLUListElement>(null);
   const [frozen, setFrozen] = useState<number | null>(null);
   const count = tabs.length + (composing ? 1 : 0) + (send === null ? 0 : 1);

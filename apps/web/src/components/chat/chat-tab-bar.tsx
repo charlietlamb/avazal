@@ -38,6 +38,7 @@ export function ChatTabBar({
             activeId={activeId}
             composing={false}
             newTab={<NewMessageTabButton />}
+            section={null}
             send={null}
           />
         </MailUiProvider>

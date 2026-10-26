@@ -105,6 +105,7 @@ export function CalendarScreen({
                 <AppTabBar
                   activeId="calendar"
                   home={<HomeTab active={false} view={null} />}
+                  section="calendar"
                 />
               }
             >

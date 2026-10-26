@@ -12,6 +12,7 @@ import {
 } from "@/components/shell/thread-tabs";
 import { TitlebarNav } from "@/components/shell/titlebar-nav";
 import { UpdateButton } from "@/components/shell/update-button";
+import type { Section } from "@/mail/thread-tabs";
 import { useRunCommand } from "@/mail/use-run-command";
 
 export function AppTabBar({
@@ -20,6 +21,7 @@ export function AppTabBar({
   end,
   home,
   more,
+  section = null,
   send = null,
 }: {
   readonly activeId: string | null;
@@ -27,6 +29,7 @@ export function AppTabBar({
   readonly end?: ReactNode;
   readonly home?: ReactNode;
   readonly more?: ReactNode;
+  readonly section?: Section | null;
   readonly send?: OpenSend | null;
 }) {
   const { open, isMobile } = useSidebar();
@@ -47,6 +50,7 @@ export function AppTabBar({
         activeId={activeId}
         composing={composing}
         newTab={<NewEmailTabButton />}
+        section={section}
         send={send}
       />
       <div className="flex flex-1 items-center justify-end gap-0.5 whitespace-nowrap *:shrink-0">

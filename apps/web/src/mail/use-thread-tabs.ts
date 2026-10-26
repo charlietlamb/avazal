@@ -101,6 +101,18 @@ export const forgetTab = (id: string) => {
 export const keepOnlyTab = (id: string | null) =>
   write(snapshot().filter((tab) => tab.id === id));
 
-export function useThreadTabs() {
-  return useSyncExternalStore(subscribe, snapshot, () => EMPTY);
+const SECTION_SNAPSHOTS: Record<Section, readonly OpenTab[]> = {
+  drafts: [sectionTab("drafts")],
+  scheduled: [sectionTab("scheduled")],
+  rescue: [sectionTab("rescue")],
+  calendar: [sectionTab("calendar")],
+};
+
+const serverSnapshot = (section: Section | null): readonly OpenTab[] =>
+  section === null ? EMPTY : SECTION_SNAPSHOTS[section];
+
+export function useThreadTabs(section: Section | null = null) {
+  return useSyncExternalStore(subscribe, snapshot, () =>
+    serverSnapshot(section)
+  );
 }
