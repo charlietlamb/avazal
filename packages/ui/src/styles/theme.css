@@ -192,6 +192,7 @@
   --radius-xl: calc(var(--radius) * 1.4);
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-panel: 12px;
+  --radius-palette: 14px;
   --radius-2xs: 2px;
   --radius-xs: 3px;
   --radius-tile: 4px;

@@ -2,7 +2,7 @@
 
 The web app's visual rules. Every rule names the file that implements it. Change the file and this document together.
 
-Reference designs live in Paper: file "Charlie", page "Avazal · Screens". Screen 15, "Settings · Sending health", is the reference for settings. "Contact chips · 5 iterations" holds the chip decision. The mail app's v1 screens live on page "Avazal layout" and are matched pixel for pixel by `bun run --cwd apps/web design:parity` (see `docs/plans/pixel-perfect.md`). Their data comes from one dataset (`docs/plans/pixel-perfect-dataset.md`), rendered at `/dev/mail?state=design`.
+Reference designs live in Paper: file "Charlie", page "Avazal · Screens". Screen 15, "Settings · Sending health", is the reference for settings. "Contact chips · 5 iterations" holds the chip decision. The mail app's v1 screens live on page "Avazal layout" and are matched pixel for pixel by `bun run --cwd apps/web design:parity` (see `docs/plans/pixel-perfect.md`). Their data comes from one dataset (`docs/plans/pixel-perfect-dataset.md`), rendered at `/dev/mail?state=design`. The shell and navigation (rail, account and pause menus, tab bar and tab menus, titlebar, ⌘K, toasts) follow Paper file "Charlie 2", page "Avazal run", R01–R09, specified value by value in `docs/design/shell-nav-spec.md`.
 
 ## Principles
 
@@ -174,7 +174,8 @@ The grid is 2px, and most values are multiples of 4. Sizes use the spacing scale
 | `rounded-sm` | 6px | Pills, tags, chips, nav items, small buttons, toast actions |
 | `rounded-md` | 8px | Record tables, suppressed list, inner panels |
 | `rounded-lg` | 10px | Row lists, empty states, thread bars, the draft card |
-| `rounded-panel` | 12px | The main app panel, command menu, shortcuts sheet, invite card |
+| `rounded-panel` | 12px | The main app panel, every menu (`MENU_SURFACE`), shortcuts sheet, invite card |
+| `rounded-palette` | 14px | The command menu panel (Paper R08) |
 | `rounded-2xs` | 2px | Tab squares in pills and the Move menu |
 | `rounded-xs` | 3px | 16px avatars in tabs and messages, the `Esc` tile, month events |
 | `rounded-tile` | 4px | Key tiles, 18px row avatars, the compose square |

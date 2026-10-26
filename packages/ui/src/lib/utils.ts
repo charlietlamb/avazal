@@ -8,7 +8,7 @@ const merge = extendTailwindMerge({
       ease: ["emphasised", "sheet"],
       font: ["display"],
       "font-weight": ["book", "strong"],
-      radius: ["2xs", "xs", "tile", "item", "control", "panel"],
+      radius: ["2xs", "xs", "tile", "item", "control", "panel", "palette"],
       shadow: [
         "floating",
         "line",

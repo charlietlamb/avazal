@@ -1,0 +1,271 @@
+# Shell and navigation spec
+
+Source: Paper file "Charlie 2", page "Avazal run", section 1 "Shell and navigation". The main board of each R0x is the chosen design; the rows under it are its states. Every value below was read with `get_jsx` from the boards (dark only), then mapped to a token in `packages/ui/src/styles/theme.css`. Light values are the token's `:root` value. Build each board from the shared primitives listed first; do not add parallel versions.
+
+Owner decisions that override the boards:
+
+- Brand is logo blue `#1200FF` (`brand`), never purple. Count badges and unread dots are `brand`, never `unread`.
+- "Restart to update" and the notification text are `ink`, not `brand`.
+- One keycap everywhere: `<Kbd>`. This includes the command menu's `esc` and `↵` chips, which Paper draws as a separate 20px chip.
+- Every menu (All tabs, tab right-click, account, pause) looks like ⌘K: sentence-case group labels, 32px rows, keycaps, no caps.
+- Tabs: one 32px tile, 192px on the main strip. Paper's R04–07 notes say 200px; the strip itself uses 192px, and 192px wins.
+
+## Shared primitives (phase 1, done)
+
+| Primitive | Path | API |
+|---|---|---|
+| Keycap | `packages/ui/src/components/ui/kbd.tsx` | `<Kbd>` (default `variant="keycap"`), all `kbd` props pass through (`aria-hidden`, `className`). `variant="inline"` only inside filled buttons (`ShortcutKeys`), `variant="brand"` only on `brand` buttons. |
+| Key sequences | `apps/web/src/components/mail/key-tiles.tsx` | `<KeyTiles keys={[keysFor(command)]} />` renders keymap sequences as keycaps with an sr-only spoken label. |
+| Menu classes | `packages/ui/src/lib/popup.ts` | `MENU_SURFACE`, `MENU_ITEM`, `MENU_LABEL`, `MENU_NOTE`, `MENU_FOOTNOTE`, `MENU_FIELD`, `MENU_HINT`, `MENU_ICON`, `MENU_MARK`, `MENU_CARET`, `MENU_SEPARATOR`. |
+| Menu components | `packages/ui/src/components/dropdown-menu.tsx` | `DropdownMenuContent` and `DropdownMenuSubContent` apply `MENU_SURFACE` (pass only a width). `DropdownMenuItem`, `DropdownMenuCheckboxItem`, `DropdownMenuSubTrigger` apply `MENU_ITEM` (the sub trigger ends in `MENU_CARET`). `DropdownMenuLabel` (must sit inside `DropdownMenuGroup`). `DropdownMenuShortcut` renders a trailing `<Kbd>` with `ml-auto`. `DropdownMenuSeparator`. |
+| Right-click menu | `packages/ui/src/components/context-menu.tsx` | `<ContextMenu><ContextMenuTrigger className="contents">…</ContextMenuTrigger><DropdownMenuContent>…</DropdownMenuContent></ContextMenu>` (pattern in `sidebar-channel-menu.tsx`). |
+| Command list | `packages/ui/src/components/ui/command.tsx` | `CommandItem` uses `MENU_ITEM` (`data-selected` highlights), group headings use the `MENU_LABEL` look, `CommandShortcut` is 12 / 16 `ink-subtle`. |
+| Tooltip | `packages/ui/src/components/tooltip.tsx` | `TooltipContent`: 28px min, `raised`, `shadow-tooltip`, 12 / 16 medium `ink`, 8px gap, right padding drops to 5px when the last child is a `kbd`. Detail text: `<span className="font-normal text-ink-muted">`. |
+| Count badge | `packages/ui/src/components/count-badge.tsx` | `<CountBadge count={n} />`: 16px tall, min 18px wide, 5px sides, round, `brand`, 11 / 12 semibold `primary-foreground`, tabular. |
+| Unread dot | `packages/ui/src/components/unread-dot.tsx` | `<UnreadDot />` 6px `brand`; `<UnreadDot ringed />` 7px with a 2px `background` ring (rail). |
+| Tab tile | `apps/web/src/components/tabs/tab-styles.ts` | `TAB`, `ACTIVE_TAB`, `UNREAD_TAB`, `TAB_LINK`, `TAB_TITLE`, `TAB_MARK`, `ACTIVE_TAB_MARK`, `TAB_OVERFLOW`. |
+| Tab face | `apps/web/src/components/tabs/tab-face.tsx` | `<TabFace active mark title />`: 16px mark slot then the fading title. |
+| Tab slot | `apps/web/src/components/tabs/tab-slot.tsx` | `<TabSlot active indicator close={{ label, onClose }} />`: one 18px slot. `indicator` shows; `close` replaces it on hover, focus and when active. Omit `close` for home tabs. |
+| Tab indicator | `apps/web/src/components/tabs/tab-view.tsx` | `TabView.indicator: TabIndicator \| null`, `TabIndicator = { kind: "count"; count } \| { kind: "dot" }`. Every view returns `null` today; R04–07 wires real unread data. A non-null indicator also makes the title medium (`UNREAD_TAB`). |
+| Strip capacity | `apps/web/src/tabs/tab-model.ts` | `tabCapacity` reserves the 28px new-tab button and the 48px `+N` tile; `slotsBesideMenu(width)`. |
+| Toast frame | `apps/web/src/components/mail/panel-toast-frame.tsx` | 480 × 36, `raised`, `shadow-toast`, `rounded-md`, `pl-3 pr-1`, 10px gap. |
+
+### Tokens added or changed
+
+| Token | Light | Dark | Paper value |
+|---|---|---|---|
+| `tab` | 4% slate | 4% white (was 3.5%) | `#FFFFFF0B` idle tab, +N tile |
+| `tab-hover` (new) | 6% slate | 7% white | `#FFFFFF12` hovered tab |
+| `tab-active` | `panel` | 9% white (was 7.5%) | `#FFFFFF17` active tab, rail active tile (`#FFFFFF13`) |
+| `tab-edge` | 12% slate | 12% white (was 8%) | `#FFFFFF1F` active ring (rail `#FFFFFF14`) |
+| `menu` (new) | `#ffffff` | `#1c1c1f` | menu and ⌘K fill `#1C1C1F` (no prior token) |
+| `menu-selected` | `#f1f5f9` | 6% white (was `#1f1f23`) | `#FFFFFF0F` highlighted row |
+| `ink-menu` (new) | `ink-body` | `#e4e4e6` | menu label `#E4E4E6` (no prior token) |
+| `presence` (new) | `#22c55e` | `#4ade80` | active dot `#4ADE80` |
+| `key-edge`, `key-inset` (new) | 8% / 10% slate | 6% white / 35% black | keycap `inset 0 0 0 .5px #FFFFFF0F, inset 0 -1px 0 #00000059` |
+| `shadow-key` (new) | | | the keycap shadow above |
+| `shadow-dropdown` (new) | 1px 8% slate ring, `0 16px 40px -12px` 20% slate | 1px 8% white ring, `0 16px 40px -12px` 50% black | menus |
+| `shadow-palette` (new) | 1px ring, `0 24px 60px -16px` 24% slate | 1px 8% white ring, `0 24px 60px -16px` 63% black | ⌘K panel |
+| `shadow-tooltip` (new) | 0.5px `edge`, `0 8px 24px -6px` 16% slate | 0.5px `edge`, `0 8px 24px -6px` 50% black | tooltips, the Away hover card |
+| `shadow-toast` (new) | 0.5px `edge`, `0 12px 32px -8px` 16% slate | 0.5px `edge`, `0 12px 32px -8px` 50% black | front toast |
+| `key-foreground` (removed) | | | the old `tile` keycap |
+| `radius-palette` (new) | 14px | | ⌘K panel radius |
+
+### Dark hex to token
+
+| Paper | Token |
+|---|---|
+| `#F5F5F5` | `ink` |
+| `#E4E4E6` | `ink-menu` |
+| `#D4D4D6` | `ink-body` |
+| `#C9C9CB` | `ink-secondary` |
+| `#A0A0A1` | `ink-muted` (text), `icon` (glyphs) |
+| `#797979` | `ink-faint` |
+| `#6A6A6C` | `ink-subtle` |
+| `#3F3F46` | `ink-ghost` |
+| `#0A0A0B` | `background` |
+| `#131314` | `panel` |
+| `#18181B` | `raised` |
+| `#1C1C1F` | `menu` |
+| `#FFFFFF08` (3%) | `fill-fold` (menu fields) |
+| `#FFFFFF0A` (4%) | `alpha-4` (hovered rail tile) |
+| `#FFFFFF0B` | `tab` |
+| `#FFFFFF0F` (6%) | `menu-selected` (rows), `border-subtle` (separators, ⌘K input and footer rules), `chip` (plus button, chips) |
+| `#FFFFFF12` (7%) | `tab-hover`, `key` |
+| `#FFFFFF14` (8%) | `border` (menu ring, field ring) |
+| `#FFFFFF17` | `tab-active` |
+| `#FFFFFF1F` | `tab-edge` |
+| `#FFFFFF24` (14%) | `line-strong` (switch off track) |
+| `#FFFFFF2E` (18%) | `edge` (tooltip and toast edge) |
+| `#1200FF` | `brand` |
+| `#4ADE80` | `presence` |
+| `#F87171` | `destructive` |
+| `#FFFFFF` on brand | `primary-foreground` |
+
+Type: every size maps to the scale. 11 / 12 is `text-2xs leading-3`; 12 / 16 `text-xs`; 13 / 20 `text-label`; 14 / 20 `text-sm`; 15 / 20 `text-title`; 9 / 12 `text-4xs`. Weights: 500 `font-medium`, 600 `font-semibold`.
+
+## Menu anatomy (used by R02–03, R05–06, R08)
+
+| Part | Value | Class |
+|---|---|---|
+| Surface | `menu` fill, 12px radius, 6px padding, 1px inset `border` ring, `0 16px 40px -12px` drop | `MENU_SURFACE` |
+| Row | 32px, 8px sides, 6px radius, 10px gap, 13 / 20 regular `ink-menu`; highlighted `menu-selected` | `MENU_ITEM` |
+| Row icon | 15px, stroke 1.3, `icon` | automatic on `svg`, or `MENU_ICON` |
+| Mark slot | 16px slot, 14px glyph or 16px `rounded-tile` avatar | `MENU_MARK` |
+| Group label | 12 / 16 medium `ink-subtle`, sentence case, `pt-2 pb-1 px-2.5` | `DropdownMenuLabel` (`MENU_LABEL`) |
+| Separator | 1px `border-subtle`, 6px inset, 4px above and below | `DropdownMenuSeparator` (`MENU_SEPARATOR`) |
+| Trailing text | 12 / 16 `ink-subtle` | `MENU_HINT` |
+| Trailing key | keycap | `DropdownMenuShortcut` |
+| Submenu caret | 12px chevron, stroke 1.4, `ink-subtle` | automatic on `DropdownMenuSubTrigger` |
+| Check | 12px, stroke 1.3, `icon` | `DropdownMenuCheckboxItem` |
+| Top note | 12 / 16 `ink-faint`, `py-1.5 px-2` | `MENU_NOTE` |
+| Footnote | 12 / 16 `ink-subtle`, `pt-1 pb-1.5 px-2` | `MENU_FOOTNOTE` |
+| Field | 34px, `mx-0.5 mb-1` (status field `mb-1.5`), 8px radius, `fill-fold`, 1px inset `border`, `pl-2.5 pr-2`, 8px gap, 13 / 20 | `MENU_FIELD` |
+
+Paper draws the account menu separators with 2px vertical margin; use `MENU_SEPARATOR` (4px) everywhere, per the "menus match ⌘K" decision.
+
+## R01 · App rail
+
+Owner: `apps/web/src/components/shell/app-rail.tsx` (`AppRail`, `RailLink`, `RailPlusButton`), `rail-spaces.ts`, `rail-avatar.tsx`, `apps/web/src/components/chat/chat-rail.tsx` (presence, pause badge, account menu), `mail/mail-account-menu.tsx`, `chat/rail-icons.tsx`, `chat/provider-mark.tsx`, `lib/use-command-held.ts`. Spaces render in rail order Chat, Calendar, Email.
+
+| Element | Value |
+|---|---|
+| Rail | 48px wide (`w-12`), full height, on `background` (no fill, no ring; the 1px ring on the board is presentation), column, items centred, 6px gap (`gap-1.5`), 8px top padding, 12px bottom padding. |
+| Logo | 36px box (`size-9`), Avazal mark 18px (`size-4.5`) in `ink`. |
+| Space list | column, 4px gap (`gap-1`), 6px top padding (`pt-1.5`). |
+| Space tile | 34px square (`size-8.5`), 8px radius (`rounded-md`). Icon centred. |
+| Idle tile | no fill, icon `ink-faint`. |
+| Hovered tile | `alpha-4` fill, icon `ink-secondary`. |
+| Active tile | `ACTIVE_TAB` look: `tab-active` fill, 1px inset `tab-edge` ring, `shadow-panel`; icon in `ink` (the Slack mark full colour or `ink`, per `ProviderMark`). |
+| Icons | Slack mark 17px; calendar 17px with today's date (`RailCalendarIcon`, the "26" is 6.6px semibold); Gmail mark 18 × 14 (`RailMailIcon`). |
+| Unread dot | `<UnreadDot ringed />` absolute at `top-0.75 right-0.75` of the tile, on a space you're not in that has unread DMs, mentions or inbox mail. Never on the active space. No numbers on the rail. |
+| ⌘ held | after `use-command-held` fires, each icon crossfades (150ms opacity, `duration-150`) to a centred `<Kbd>⌘1</Kbd>`, `⌘2`, `⌘3`. Nothing moves. Already wired to `Kbd`. |
+| Tooltip | `Tooltip` on each tile, `side="right"`, 17px offset from the tile (10px past the rail edge), vertically centred on the tile, 400ms open delay. Contents: space name (12 / 16 medium `ink`), unread count "4 unread" (`font-normal text-ink-muted`, omit when 0), then `<Kbd>⌘3</Kbd>`. 28px tall, `pl-2.5 pr-1.25` (automatic with the trailing kbd), 8px gap. |
+| Foot | `mt-auto`, column, 8px gap (`gap-2`). Order: plus, theme, avatar. |
+| Plus | 28px round (`size-7 rounded-full`), `chip` fill, 14px plus, stroke 2, `icon`. Tooltip "Connect another Slack workspace" (`Connect another ${PROVIDER_LABEL} workspace`). |
+| Theme | 34px box, 15px moon (`RailMoonIcon`, stroke 1.3), `ink-faint`; hover `ink-secondary`. Tooltip "Toggle theme". |
+| Avatar | 30px (`size-7.5`), 8px radius (`rounded-md`; today `rounded-item` 5px, change it), 13 / 16 semibold initial at 92% white (`avatar-ink`). Use `ContactAvatar owner` (Paper shows the teal tile; the owner tint rule in DESIGN.md D-19 stays unless the owner says otherwise). |
+| Presence: active | 10px `presence` dot (`size-2.5 rounded-full`), 2px `background` ring, absolute `-right-0.75 -bottom-0.75`. |
+| Presence: away | same 10px dot, hollow: transparent with a 1.3px inset `ink-faint` ring. |
+| Paused | replaces the dot: 13px (`size-3.25`) round `ink-ghost` badge, 2px `background` ring, absolute `-right-1 -bottom-1`, a bold 8 / 10 "z" in `ink`. Today `account-menu.tsx` draws a 16px/12px version; replace it. |
+
+States on the board: Default, ⌘ held, Hover a space (tooltip on Email: "Mail · 4 unread · ⌘3"; the hovered tile has `alpha-4` and an `ink-secondary` icon), Away + paused (no unread dot, z badge).
+
+Copy: tooltip names are the `RAIL_SPACES` labels (Chat, Calendar, Email; Paper says "Mail", keep the existing label set unless the owner renames it).
+
+## R02–03 · Account, status and pause
+
+Owner: `apps/web/src/components/chat/status/account-menu.tsx`, `pause-menu.tsx`, `dnd-durations.ts`, `status-dialog.tsx`, `use-status-actions.ts`; mail and calendar: `apps/web/src/components/shell/account-menu-items.tsx`, `mail/mail-account-menu.tsx`, `chat/chat-rail.tsx` (`SignedInMenu`). Opens from the rail avatar, `side="right"`, 8px offset, `align="end"`.
+
+Account menu: `DropdownMenuContent className="w-70"` (280px).
+
+| Element | Value |
+|---|---|
+| Header | `flex items-center gap-2.5 px-2 pt-2 pb-2.5`. 36px avatar (`size-9`, 8px radius, 15 / 20 semibold initial), then a column with 2px gap: name 14 / 20 semibold `ink` (`text-sm font-semibold`), workspace 12 / 16 `ink-muted` ("Autumn"). Name and workspace only, no presence word, no plan badge here. |
+| Status field, empty | `MENU_FIELD` with `mb-1.5`: 15px smile glyph (`SmileIcon`, `ink-faint`), "What's your status?" 13 / 20 `ink-subtle`. Opens `StatusDialog`. |
+| Status field, set | same field, `pr-1.5`: 15px status glyph (emoji or calendar) in `icon`, text 13 / 20 `ink` ("In a meeting"), "until 3:00 PM" 12 / 16 `ink-subtle`, then a 22px (`size-5.5`) clear button, 5px radius (`rounded-item`), 10px close glyph stroke 2.5 `ink-faint`. |
+| Separator | `DropdownMenuSeparator`. |
+| Active row | `MENU_ITEM`: 15px slot holding a 7px (`size-1.75`) round `presence` dot, label "Active", then a switch. Use `Switch size="sm"` (28 × 16, 12px thumb): on = `ink` track, `menu` thumb. Toggling calls `actions.presence`. |
+| Active row, away | dot hollow (1.3px inset `ink-faint` ring), label `ink-faint`, switch off (`line-strong` track, `ink-muted` thumb). Hovering the row shows a hover card to its right: 236px (`w-59`), `raised`, `rounded-md`, `shadow-tooltip`, `py-2 px-2.5`, 2px gap; "Away in Slack" 12 / 16 medium `ink`, "Turn on to show as active. You stay away until you do." 12 / 16 `ink-muted`. Use `Tooltip side="right"` with `flex-col items-start`. The provider name comes from `capabilities.linkOut.label`. |
+| Pause row | `DropdownMenuSubTrigger`: 15px bell (`BellIcon`), "Pause notifications", caret. |
+| Paused row | replaces the pause row: 15px bell-off glyph, "Notifications paused", then an end-time chip: 20px tall (`h-5`), `pl-1.75 pr-1`, 5px radius, `chip` fill, 4px gap, "3:00 PM" 12 / 16 `ink-secondary`, 12px caret `ink-subtle`. The chip is the sub trigger: it reopens the durations. |
+| Separator | |
+| Edit profile | 15px person glyph, "Edit profile". |
+| Preferences | 15px sliders glyph, "Preferences", `DropdownMenuShortcut` "⌘,". Today labelled Settings in `AccountMenuItems`; chat shows Preferences. |
+| Separator | |
+| Sign out | 15px sign-out glyph, "Sign out", `MENU_HINT` with the address ("charlie@useautumn.com"). |
+
+Drop from the chat menu: "Set yourself away" (now the Active switch), the separate provider note under it, and the presence word in the header. Keep mail's Keyboard shortcuts (`?`) and Switch account rows under Preferences when the space provides them (`AccountMenuItems`).
+
+Pause submenu: `DropdownMenuSubContent className="w-60"` (240px), opens beside the pause row (Paper offsets it 4px right of the menu, aligned to the row).
+
+| Element | Value |
+|---|---|
+| Note | `MENU_NOTE` "Pause notifications". |
+| Rows | "For 30 minutes", "For 1 hour", "For 2 hours", "Until tomorrow", "Until next week", each with its end time as `MENU_HINT` ("11:22 AM", "11:52 AM", "12:52 PM", "9:00 AM", "Mon 9:00 AM"). Every row shows its end time (today only Until tomorrow does). Add "For 2 hours" and "Until next week" to `DND_DURATIONS` if missing. |
+| Separator | |
+| Custom… | "Custom…" opens a time picker (dialog or `StatusDialog`-style). |
+| Footnote | `MENU_FOOTNOTE` "Pauses Avazal and Slack together." (provider name from capabilities). |
+
+Board states: Default (Pause row highlighted, submenu open), Status set + paused, Away (Active row highlighted with the hover card).
+
+## R04–07 · Tab bar, tab menus, titlebar
+
+Owner: `apps/web/src/components/tabs/tab-bar.tsx`, `tab-strip.tsx`, `strip-tab.tsx`, `tab-face.tsx`, `tab-slot.tsx`, `tab-styles.ts`, `tab-view.tsx`, `tab-overflow-menu.tsx`, `new-tab-button.tsx`; `chat/chat-tab-bar.tsx`, `chat/chat-home-tab.tsx`, `chat/chat-tab-menu.tsx`, `chat/chat-pane-toggle.tsx`; `mail/mail-tab-bar.tsx`, `mail/inbox-home-tab.tsx`, `mail/draft-tabs.tsx`; `shell/titlebar-nav.tsx`, `shell/sidebar-toggle.tsx`, `shell/pane-toggle.tsx`, `shell/update-button.tsx`; `tabs/tab-model.ts`, `lib/use-desktop-tab-keys.ts`.
+
+Strip:
+
+| Element | Value |
+|---|---|
+| Bar | 44px tall (`h-11`; today `h-10 pb-1`), 8px side padding, 6px gap (`gap-1.5`), items centred, on `background`, no separators anywhere. Desktop `titlebar-strip` and `--titlebar-height` must move to 44px together. |
+| Order | back, forward, home tab, tabs, `+N`, new tab, spacer, Restart to update, sidebar/pane toggle. |
+| Back / forward | 28px (`size-7`), 7px radius (`rounded-control`, `Button size="mail-icon" variant="ghost"`), 14px chevron, stroke 1.4. Enabled `icon`; disabled (nothing to go to) `ink-ghost`. Replace the Phosphor carets with the Paper chevron paths. |
+| Tab | `TAB`: 32px, 192px (`w-48`) shrinking to 104px (`min-w-26`), 8px radius, `pl-2.5 pr-2`, 8px gap. |
+| Idle | `tab` fill, title 13 / 20 regular `ink-secondary`, mark `icon`. |
+| Hover | `tab-hover` fill; the slot shows close. |
+| Active | `ACTIVE_TAB`: `tab-active` fill, 1px inset `tab-edge` ring; title and mark `ink`; the slot shows close. |
+| Unread, plain | `indicator: { kind: "dot" }`: title medium (`ink-secondary`), slot `UnreadDot`. |
+| DM or mention | `indicator: { kind: "count", count }`: title medium `ink`, slot `CountBadge`. Paper puts the unread title in `ink` for DMs and `ink-secondary` for channels; add `text-ink` for count tabs. |
+| Home tab | the same tile (`TAB shrink-0`), 192px, bell (`ActivityIcon`) "Activity" or the view's label; slot holds the count of unread Activity (`CountBadge`), never close. |
+| Marks | 16px slot (`TAB_MARK`). Glyphs 14px, stroke 1.3: bell (Activity), `#` (`HashIcon`), lock (`LockIcon`), envelope (mail thread; today the sender avatar), thread lines (thread). People: 16px avatar, `rounded-tile`, 9 / 12 semibold initial. |
+| Close | 10px X, stroke 2.5, `ink-muted`, inside the 18px slot; hover `alpha-8` and `ink`. Middle click closes. |
+| `+N` | `TAB_OVERFLOW`: 32px, min 48px, `px-2.5`, 5px gap, `tab` fill, "+3" 12 / 16 `ink-muted`, `UnreadDot` when any hidden tab has an indicator. Opens All tabs. Wired. |
+| New tab | 28px ghost button, 7px radius, 14px plus, stroke 2, `icon`. Label "New message" (chat) or "New email" (mail). |
+| Restart to update | only when an update is downloaded (`useDesktopUpdate` status `ready`). 28px tall, `px-2`, 7px radius, 6px gap: 14px download glyph (stroke 1.4) in `ink`, then "Restart to update" 13 / 20 medium `ink`. No fill, no pill, no badge; hover `alpha-4`. Not `brand`. |
+| Sidebar toggle | 28px ghost, 15px glyph (`SidebarIcon` / `PaneIcon`), stroke 1.3, `icon`. |
+
+All tabs menu (`tab-overflow-menu.tsx`): `DropdownMenuContent className="w-80"` (320px), `align="end"`.
+
+| Element | Value |
+|---|---|
+| Find field | `MENU_FIELD` (`mb-1`): 14px search glyph `ink-faint`, input "Find a tab" placeholder 13 / 20 `ink-subtle`, then "8 open" `MENU_HINT`. Typing filters the rows; empty result hides the groups. |
+| Groups | `DropdownMenuLabel` "Chat", then chat tabs (Activity home first); `DropdownMenuLabel` "Mail", then mail tabs and sections. Calendar tabs go under "Calendar" if present. |
+| Row | `MENU_ITEM` with `MENU_MARK` (same marks as the strip), title, then one trailing slot: `CountBadge`, `UnreadDot`, or a 12px check (stroke 1.3, `icon`) on the active tab. Unread DM titles are medium `ink`. Hovering a row may show a close button in that slot (keep today's behaviour). |
+| Separator | |
+| Close other tabs | empty 16px mark slot, `DropdownMenuShortcut` "⌥⌘W". Disabled under two tabs. |
+| Close all tabs | empty mark slot. |
+| Reopen closed tab | empty mark slot, `DropdownMenuShortcut` "⇧⌘T". |
+
+Remove the "N open tabs" label (the count moves into the field). Chat's More menu (`chat-tab-menu.tsx`) carries the same three actions; R06 folds it into All tabs and right-click, so drop More from the strip if the owner agrees (Paper has no More button).
+
+Tab right-click (`ContextMenu` around each `StripTab`): `DropdownMenuContent className="w-60"`.
+
+| Row | Trailing |
+|---|---|
+| Close tab | `⌘W` |
+| Close other tabs | `⌥⌘W` |
+| Close tabs to the right | |
+| separator | |
+| Copy link | |
+| Mark as read | (chat tabs with an indicator only) |
+
+Rows have no icons. Add `closeRight` to `use-tab-actions.ts`; Copy link copies the tab's target URL and shows the "Link copied" toast (R09).
+
+Titlebar (07): back and forward live in `TitlebarNav`; on desktop the nav clears the traffic lights and is as wide as the sidebar.
+
+## R08 · Command menu ⌘K
+
+Owner: `apps/web/src/components/shell/command-menu.tsx`, `command-menu-row.tsx`, `command-menu-icon.tsx`, `app-command-menu.tsx`, `command-menu-host.tsx`, `scrim-backdrop.ts`; `apps/web/src/command-menu/*` (types, sources, `menu-score.ts`, state); sources `components/chat/chat-command-source.tsx` (`chat/chat-menu-items.ts`), `mail/use-mail-command-source.tsx`, `components/settings/settings-commands.tsx`, `command-menu/global-commands.tsx`.
+
+| Element | Value |
+|---|---|
+| Panel | 600px (`w-150`), 140px from the top (`top-35`), `menu` fill, 14px radius (`rounded-palette`, added in phase 1), `shadow-palette`, `overflow-clip`, scrim behind (`SCRIM_BACKDROP`). Today `rounded-panel bg-raised shadow-menu`; switch all three. |
+| Input row | 52px (`h-13`), `px-4`, 10px gap, bottom rule 1px `border-subtle`. 16px search glyph stroke 1.4 `ink-faint`; input 15 / 20 (`text-title`) `ink`, placeholder `ink-subtle`; caret `brand`, 1.5px. Trailing `<Kbd>esc</Kbd>`. |
+| Placeholder | "Jump to a conversation or run a command" (chat source today says "Type a command or jump to a conversation"; use the Paper string everywhere). |
+| List | `p-1.5`, max height 420px (`max-h-105`). |
+| Group label | `MENU_LABEL` look with `pb-1.5`; first `pt-2`, later `pt-3`. Labels: "Recent", "Go to", "Actions". |
+| Row | 36px (`h-9`), `px-2.5`, 8px radius (`rounded-md`), 10px gap. 15px glyph `icon` (`ink-secondary` when highlighted); name 14 / 20 (`text-sm`) `ink-menu`; kind or hint on the right 12 / 16 `ink-subtle` ("Channel", "Direct message", "Mail", "Channel · 6 members", "Not joined", "User group", a count "3" in `ink-muted`, a key "C"). |
+| Highlighted row | `menu-selected` fill, name medium `ink`, trailing `<Kbd>↵</Kbd>` after the kind. |
+| Unread conversation | name semibold `ink`, then `<UnreadDot />` before the kind. People rows show a 16px `rounded-tile` avatar instead of a glyph. |
+| Match | the typed prefix semibold `ink`, the rest `ink-muted` (split in `CommandMenuRow` with the query; `menuScore` already ranks). |
+| Empty query | groups Recent (last five places across chat and mail), Go to, Actions. Needs a recent-places source. |
+| Typed | one ranked list; group labels only when both conversations and commands match. |
+| Search row | always last, after a `MENU_SEPARATOR`: search glyph, `Search messages for "des"`, trailing "⇧↵" as `CommandShortcut`. ⇧↵ runs it from any row. |
+| Nothing matches | a 13 / 20 `ink-faint` line "No conversation or command called that." (`pt-2.5 pb-2 px-2.5`), then the search row alone, pre-selected, with `<Kbd>↵</Kbd>`. Replaces "Nothing matches". |
+| Footer | only when the query is empty: 36px (`h-9`), `px-4`, 16px gap, top rule 1px `border-subtle`, 12 / 16 `ink-subtle`: "↑↓ to move", "↵ to open", "⌘↵ in new tab". |
+
+The esc and ↵ chips use `<Kbd>` (owner decision), not Paper's 20px chip.
+
+## R09 · Toasts
+
+Owner: `apps/web/src/components/mail/panel-toast-frame.tsx`, `action-toast.tsx`, `send-toast.tsx`, `send-toast-icon.tsx`, `apps/web/src/mail/panel-toasts.tsx`, `apps/web/src/chat/chat-toasts.tsx` (`showChatNotice`), `packages/ui/src/components/sonner.tsx` (`PanelToaster`, `Toaster`), `packages/ui/src/lib/notify.ts`, `apps/web/src/errors/show-error-toast.tsx`, `apps/web/src/components/shell/app-panel.tsx` (mounts the panel toaster).
+
+| Element | Value |
+|---|---|
+| Frame | `PanelToastFrame`: 480 × 36 (`w-120 h-9`, `max-w-full` so it narrows with the panel), `pl-3`, `pr-1.5` when there is no action (`pr-1` with one), 10px gap, `raised`, 8px radius (`rounded-md`), `shadow-toast`. Done. |
+| Position | bottom centre of the panel, 12px up, stack of three. Collapsed: the toasts behind show only their frame (0.5px `edge`, no drop, no content), the second 4px higher and 8px narrower on each side at 80% opacity, the third 8px higher and 16px narrower on each side at 50%. Hovered: the stack opens upward with 8px gaps, full width and content; only the front toast keeps the drop. |
+| Icon | 15px, stroke 1.3: check in `icon` (done), bell in `ink` (reminder), alert circle in `destructive` (failure). |
+| Title | 13 / 16 medium `ink-secondary`, `shrink-0`. |
+| Detail | 13 / 16 regular `ink-muted`, truncates, 6px after the title. |
+| Action | at most one: 28px (`h-7`), 6px radius (`rounded-sm`), `pl-2 pr-1.5`, 6px gap, 13 / 16 regular `ink-secondary`, then its `<Kbd>`: Undo `Z`, Open `↵`. Retry has no key (`px-2`). Hover `alpha-4`. Extract a `ToastAction` from `action-toast.tsx` and reuse it in chat and mail. |
+| Dismiss | failures only (they don't time out): 28px square, 6px radius, 10px close glyph stroke 2.5 `ink-faint`. |
+| Timing | 3s plain, 6s undoable (Z undoes the newest, `panel-toasts.tsx`), reminders and failures stay until acted on or dismissed. Hovering the stack pauses every timer. |
+| Errors | chat errors join the panel stack instead of the bottom-right `Toaster`. |
+
+Copy (past tense, no "successfully"; failures say what didn't happen, then why): "Link copied"; "Reminder set" + "Tomorrow at 9:00 AM"; "Left" + "#design-reviews" with Undo; "Saved for later" with Undo; reminder due "Maya Chen" + "can you book the venue in with Sarah?" with Open; "Couldn't add reaction" + "Slack is unreachable" with Retry and dismiss.
+
+## Known follow-ups for phase 2
+
+- `apps/web/e2e/design/*.json` parity snapshots (tabs, toasts, menus) were captured against the old 28px tabs, 30px menu rows and chip key tiles; regenerate them after each board lands.
+- The menu surface tokens apply to every menu in the app, so chat and mail menus already moved to 32px rows and the `menu` fill; check each board's dev route in light and dark.
+- `row-actions.tsx` keeps its 14px key tile inside the Done chip (a key printed on a filled control, like `inline`).
