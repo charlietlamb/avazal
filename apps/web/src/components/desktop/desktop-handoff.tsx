@@ -7,7 +7,7 @@ import { buttonVariants } from "@avazal/ui/lib/button-variants";
 import { cn } from "@avazal/ui/lib/utils";
 import { electronProxyClient } from "@better-auth/electron/proxy";
 import { createAuthClient } from "better-auth/react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AuthFrame } from "@/components/auth/auth-frame";
 import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
 import { toAppError } from "@/errors/app-error";
@@ -68,12 +68,25 @@ export function DesktopSignIn({
     openApp();
   };
 
+  const redirecting = !(session.isPending || user);
+  const started = useRef(false);
+  useEffect(() => {
+    if (redirecting && !started.current) {
+      started.current = true;
+      reportErrors(signInWithGoogle)();
+    }
+  });
+
   if (opening) {
     return <DesktopReturn next="/" />;
   }
   return (
     <AuthFrame
-      body="Sign in to continue in the Avazal app for Mac."
+      body={
+        redirecting
+          ? "Taking you to Google to sign in."
+          : "Sign in to continue in the Avazal app for Mac."
+      }
       title="Sign in to Avazal"
     >
       <div className="flex flex-col items-center gap-2.5">
