@@ -101,7 +101,8 @@ export type SemanticOp =
   | "star"
   | "unstar"
   | "archive"
-  | "moveToInbox"
+  | "unarchive"
+  | "notSpam"
   | "trash";
 
 export interface ProviderAttachment {

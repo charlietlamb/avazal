@@ -29,8 +29,12 @@ interface ActionEffect {
 const labelled = (label: string) => (message: ThreadMessageLabels) =>
   message.labels.includes(label);
 
-const received = (message: ThreadMessageLabels) =>
-  !message.labels.includes("SENT");
+const OUT_OF_MAILBOX = ["SENT", "TRASH", "SPAM", "DRAFT"];
+
+const archivedReceived = (message: ThreadMessageLabels) =>
+  !message.labels.some(
+    (label) => label === "INBOX" || OUT_OF_MAILBOX.includes(label)
+  );
 
 const latest = (messages: readonly ThreadMessageLabels[]) =>
   messages.reduce<ThreadMessageLabels[]>(
@@ -77,20 +81,17 @@ export const ACTION_EFFECTS: Record<ThreadAction, ActionEffect> = {
     field: "inbox",
     add: ["INBOX"],
     remove: [],
-    op: "moveToInbox",
+    op: "unarchive",
     readiesMessages: false,
     stampsArchive: false,
     clearsArchive: true,
-    targets: (messages) =>
-      messages.filter(
-        (message) => received(message) && !labelled("INBOX")(message)
-      ),
+    targets: (messages) => messages.filter(archivedReceived),
   },
   notSpam: {
     field: "inbox",
     add: ["INBOX"],
     remove: ["SPAM"],
-    op: "moveToInbox",
+    op: "notSpam",
     readiesMessages: true,
     stampsArchive: false,
     clearsArchive: false,

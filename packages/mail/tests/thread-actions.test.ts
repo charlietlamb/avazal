@@ -85,6 +85,24 @@ describe("unarchive", () => {
       withPendingActions(header([]), ["archive", "unarchive"]).folder,
     ]).toEqual([["first", "latest"], [], ["UNREAD", "INBOX"], "inbox"]);
   });
+
+  test("never pulls trashed, spam or draft messages back into the inbox", () => {
+    const mixed = [
+      message("trashed", 1, ["TRASH"]),
+      message("spam", 2, ["SPAM", "UNREAD"]),
+      message("draft", 3, ["DRAFT"]),
+      message("archived", 4, []),
+    ];
+    expect(targets("unarchive", mixed)).toEqual(["archived"]);
+  });
+
+  test("only adds INBOX and leaves every other label in place", () => {
+    expect([
+      ACTION_EFFECTS.unarchive.remove,
+      ACTION_EFFECTS.unarchive.op,
+      ACTION_EFFECTS.notSpam.op,
+    ]).toEqual([[], "unarchive", "notSpam"]);
+  });
 });
 
 describe("not spam", () => {

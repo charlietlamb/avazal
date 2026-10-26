@@ -27,7 +27,8 @@ export const OP_LABELS: Record<
   star: { addLabelIds: ["STARRED"], removeLabelIds: [] },
   unstar: { addLabelIds: [], removeLabelIds: ["STARRED"] },
   archive: { addLabelIds: [], removeLabelIds: ["INBOX"] },
-  moveToInbox: { addLabelIds: ["INBOX"], removeLabelIds: ["TRASH", "SPAM"] },
+  unarchive: { addLabelIds: ["INBOX"], removeLabelIds: [] },
+  notSpam: { addLabelIds: ["INBOX"], removeLabelIds: ["SPAM"] },
   trash: { addLabelIds: ["TRASH"], removeLabelIds: ["INBOX"] },
 };
 
