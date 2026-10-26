@@ -64,7 +64,15 @@ direct_database_url() {
 
 migrate() {
   log "applying migrations"
-  (cd "$ROOT/packages/db" && DATABASE_URL="$(direct_database_url)" bunx drizzle-kit migrate --config drizzle.config.ts)
+  (cd "$ROOT" && bun install --frozen-lockfile --ignore-scripts >/dev/null)
+  (cd "$ROOT" && DATABASE_URL="$(direct_database_url)" bun run db:migrate)
+  local applied expected
+  applied="$(psql "$(direct_database_url)" -XAtc 'select count(*) from drizzle.__drizzle_migrations')"
+  expected="$(jq '.entries | length' "$ROOT/packages/db/drizzle/meta/_journal.json")"
+  if [ "$applied" != "$expected" ]; then
+    log "migrations incomplete: $applied of $expected applied"
+    return 1
+  fi
 }
 
 pending_data_loss() {
