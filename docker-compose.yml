@@ -10,7 +10,7 @@ services:
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: avazal
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
     volumes:
       - avazal-postgres-data:/var/lib/postgresql
     healthcheck:
@@ -27,7 +27,7 @@ services:
       SERVICES: sqs,kms,s3
       AWS_DEFAULT_REGION: us-east-2
     ports:
-      - "4566:4566"
+      - "127.0.0.1:4566:4566"
     volumes:
       - ./docker/localstack/create-queues.sh:/etc/localstack/init/ready.d/create-queues.sh:ro
       - ./docker/localstack/create-buckets.sh:/etc/localstack/init/ready.d/create-buckets.sh:ro
