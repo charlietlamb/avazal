@@ -24,6 +24,8 @@ import { SavedPreview } from "@/components/dev/saved-preview";
 import { SurfacesPreview } from "@/components/dev/surfaces-preview";
 import { useComposerPreview } from "@/components/dev/use-composer-preview";
 
+const FIXTURE_MAIL_UNREAD = 4;
+
 export function ChatPreview({
   composer,
   panes,
@@ -54,6 +56,7 @@ export function ChatPreview({
             <ChatScreen
               actions={PREVIEW_ACTIONS}
               data={data}
+              mailUnread={FIXTURE_MAIL_UNREAD}
               messageUi={sceneUi(data, scene)}
               now={CHAT_FIXTURE_NOW}
               panes={panes}

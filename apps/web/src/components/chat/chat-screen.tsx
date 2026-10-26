@@ -7,6 +7,7 @@ import {
   conversationSpeaker,
   conversationTitle,
   membersById,
+  unreadTotal,
 } from "@/chat/chat-directory";
 import { ChatDisplayContext } from "@/chat/chat-display";
 import { type ChatPanes, NO_PANES } from "@/chat/chat-panes";
@@ -47,6 +48,7 @@ export interface ChatScreenProps {
   readonly actions: MessageActions;
   readonly alerts?: boolean;
   readonly data: ChatData;
+  readonly mailUnread?: number;
   readonly messageUi?: MessageUi;
   readonly now: Date;
   readonly panes?: ChatPanes;
@@ -94,6 +96,7 @@ export function ChatScreen({
   actions,
   alerts = false,
   data,
+  mailUnread = 0,
   messageUi = EMPTY_MESSAGE_UI,
   now,
   panes = NO_PANES,
@@ -158,6 +161,7 @@ export function ChatScreen({
                   loading={data.connection.loading}
                   now={now}
                   provider={connection?.workspace.provider ?? CONNECTABLE}
+                  unread={{ chat: unreadTotal(rows), mail: mailUnread }}
                   user={user}
                 />
               }

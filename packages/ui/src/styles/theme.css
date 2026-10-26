@@ -167,6 +167,7 @@
   --shadow-palette: var(--palette-shadow);
   --shadow-tooltip: inset 0 0 0 0.5px var(--edge), var(--tooltip-drop);
   --shadow-toast: inset 0 0 0 0.5px var(--edge), var(--toast-drop);
+  --shadow-toast-edge: inset 0 0 0 0.5px var(--edge);
   --shadow-key:
     inset 0 0 0 0.5px var(--key-edge), inset 0 -1px 0 var(--key-inset);
   --shadow-floating: var(--floating-shadow);
@@ -210,6 +211,8 @@
   --text-badge: 0.4375rem;
   --text-4xs: 0.5625rem;
   --text-4xs--line-height: 0.75rem;
+  --text-5xs: 0.5rem;
+  --text-5xs--line-height: 0.625rem;
   --text-title: 0.9375rem;
   --text-title--line-height: 1.25rem;
   --text-message: 0.9375rem;

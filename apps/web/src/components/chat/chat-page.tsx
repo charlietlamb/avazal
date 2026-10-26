@@ -1,4 +1,5 @@
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
+import { useQuery } from "@tanstack/react-query";
 import type { ChatPanes } from "@/chat/chat-panes";
 import type { ChatView } from "@/chat/chat-view";
 import { useMessageMutations } from "@/chat/message-mutations";
@@ -7,6 +8,7 @@ import { useChatEvents } from "@/chat/use-chat-events";
 import { useRealtimeHeartbeat } from "@/chat/use-realtime";
 import { ChatScreen } from "@/components/chat/chat-screen";
 import { useSessionUser } from "@/lib/auth-client";
+import { inboxUnread, inboxUnreadQuery } from "@/mail/inbox-unread";
 import { useMailEvents } from "@/mail/use-mail-events";
 
 const NO_WORKSPACES = [] as const;
@@ -23,6 +25,7 @@ export function ChatPage({
   const now = useMailEvents();
   const user = useSessionUser();
   const data = useChatData(view, workspace);
+  const inbox = useQuery(inboxUnreadQuery());
   const workspaceId = data.connection.data?.workspace.id ?? null;
   useChatEvents(workspaceId);
   useRealtimeHeartbeat(workspaceId === null ? NO_WORKSPACES : [workspaceId]);
@@ -35,6 +38,7 @@ export function ChatPage({
       actions={actions}
       alerts
       data={data}
+      mailUnread={inboxUnread(inbox.data)}
       now={now}
       panes={panes}
       user={user}

@@ -13,3 +13,5 @@ export const RAIL_SPACES: readonly RailSpaceLink[] = [
   { id: "calendar", label: "Calendar", to: "/calendar" },
   { id: "mail", label: "Email", to: "/" },
 ];
+
+export type RailUnread = Partial<Readonly<Record<RailSpace, number>>>;

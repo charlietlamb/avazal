@@ -24,11 +24,13 @@ import { SidebarBrandControls } from "@/components/mail/sidebar-brand";
 import { SettingsCommands } from "@/components/settings/settings-commands";
 import type { SidebarUserInfo } from "@/components/shell/account-menu-items";
 import { AppPanel } from "@/components/shell/app-panel";
-import { AppRail, RailPlusButton } from "@/components/shell/app-rail";
+import { AppRail } from "@/components/shell/app-rail";
 import { AppSidebarProvider } from "@/components/shell/app-sidebar-provider";
 import { APP_SIDEBAR_STYLE } from "@/components/shell/app-sidebar-style";
+import { RailPlusButton } from "@/components/shell/rail-plus-button";
 import { startAddAccount } from "@/errors/show-error-toast";
 import { useDesktopAttention } from "@/lib/use-desktop-attention";
+import { inboxUnread } from "@/mail/inbox-unread";
 import { rememberSection } from "@/tabs/tab-store";
 
 const NEW_EVENT_URL = "https://calendar.google.com/calendar/r/eventedit";
@@ -89,6 +91,7 @@ export function CalendarScreen({
                     />
                   }
                   provider={CONNECTABLE}
+                  unread={{ mail: inboxUnread(page) }}
                 />
                 <CalendarSidebarPanel
                   date={date}

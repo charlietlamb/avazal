@@ -19,10 +19,12 @@ import {
 } from "@/components/mail/sidebar-nav-item";
 import { SidebarPeople } from "@/components/mail/sidebar-people";
 import type { SidebarUserInfo } from "@/components/shell/account-menu-items";
-import { AppRail, RailPlusButton } from "@/components/shell/app-rail";
+import { AppRail } from "@/components/shell/app-rail";
 import { SIDEBAR_PANEL } from "@/components/shell/app-sidebar-style";
+import { RailPlusButton } from "@/components/shell/rail-plus-button";
 import { startAddAccount } from "@/errors/show-error-toast";
 import { useDesktopAttention } from "@/lib/use-desktop-attention";
+import { inboxUnread } from "@/mail/inbox-unread";
 import { keysFor } from "@/mail/keymap";
 import {
   isInFolder,
@@ -84,6 +86,7 @@ export const MailSidebar = memo(
               <RailPlusButton label="Add account" onClick={startAddAccount} />
             }
             provider={CONNECTABLE}
+            unread={{ mail: inboxUnread(page) }}
           />
           <div className={SIDEBAR_PANEL} data-design="sidebar">
             <SidebarBrand user={user} />
