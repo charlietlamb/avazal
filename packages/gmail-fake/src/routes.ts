@@ -477,12 +477,16 @@ const tokenResponse = async (
       { status: 400 }
     );
   }
+  if (grant === "authorization_code" && state.revoked) {
+    state.revoked = false;
+    state.accessTokens.clear();
+  }
   const owner = state.mailbox.emailAddress;
   const granted: Grant =
     grant === "authorization_code"
       ? grantFor(state.consent, owner, form.get("code"))
       : refreshedGrant(state.consent, owner, form.get("refresh_token"));
-  const accessToken = `fake-access-${state.accessTokens.size + 1}`;
+  const accessToken = `fake-access-${state.consent.tokens.size + 1}`;
   state.accessTokens.add(accessToken);
   state.consent.tokens.set(accessToken, granted);
   return Response.json({

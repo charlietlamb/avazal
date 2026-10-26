@@ -197,4 +197,20 @@ describe("GmailFake", () => {
         expect(refresh.body.error).toBe("invalid_grant");
       })
     ));
+
+  test("a new consent after a revoke issues a working grant and the old token stays revoked", () =>
+    run(
+      Effect.gen(function* () {
+        const fake = yield* GmailFake;
+        const profile = `${fake.baseUrl}/gmail/v1/users/me/profile`;
+        const before = yield* accessToken;
+        yield* fake.revokeToken();
+        const after = yield* accessToken;
+
+        expect((yield* call(profile, { headers: before })).status).toBe(401);
+        expect(
+          (yield* call(profile, { headers: after })).body.emailAddress
+        ).toBe("owner@example.com");
+      })
+    ));
 });
