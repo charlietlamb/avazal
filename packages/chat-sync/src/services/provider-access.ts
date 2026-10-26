@@ -1,5 +1,5 @@
 import type { ChatChange } from "@avazal/chat/changes";
-import { ChatDeletion } from "@avazal/chat/chat-deletion";
+import { ChatAccounts } from "@avazal/chat/chat-accounts";
 import {
   type ChatProviderShape,
   ChatProviders,
@@ -51,7 +51,7 @@ export const ProviderAccessLive = Layer.effect(
     const providers = yield* ChatProviders;
     const tokens = yield* ChatTokens;
     const store = yield* ChatStore;
-    const deletion = yield* ChatDeletion;
+    const accounts = yield* ChatAccounts;
 
     const provider = (id: ChatProviderId) => providers.forProvider(id);
 
@@ -74,14 +74,7 @@ export const ProviderAccessLive = Layer.effect(
         );
       }).pipe(
         Effect.catchTag("AuthRevoked", () =>
-          deletion
-            .revokeAccount(accountId)
-            .pipe(
-              Effect.zipRight(
-                Effect.logWarning("chat account revoked by provider")
-              ),
-              Effect.as(Option.none<A>())
-            )
+          Effect.as(accounts.requireReconnect(accountId), Option.none<A>())
         ),
         Effect.annotateLogs({ workspaceId: workspace.id, accountId })
       );

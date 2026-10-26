@@ -63,6 +63,7 @@ export interface ChatAccountsShape {
   readonly providerOf: (
     accountId: ChatAccountId
   ) => Effect.Effect<Option.Option<ChatProviderId>>;
+  readonly requireReconnect: (accountId: ChatAccountId) => Effect.Effect<void>;
   readonly upsertAccount: (input: AccountInput) => Effect.Effect<ChatAccountId>;
   readonly upsertWorkspace: (
     input: WorkspaceInput
@@ -275,6 +276,29 @@ export const ChatAccountsLive = Layer.effect(
         Effect.withSpan("ChatAccounts.authLinkOf")
       );
 
+    const requireReconnect = (accountId: ChatAccountId) =>
+      Effect.gen(function* () {
+        const now = new Date(yield* Clock.currentTimeMillis);
+        const paused = yield* Effect.promise(() =>
+          db
+            .update(chatAccount)
+            .set({ status: "reauth", updatedAt: now })
+            .where(
+              and(
+                eq(chatAccount.id, accountId),
+                eq(chatAccount.status, "active")
+              )
+            )
+            .returning({ id: chatAccount.id })
+        );
+        if (paused.length > 0) {
+          yield* Effect.logWarning("chat account needs reconnecting");
+        }
+      }).pipe(
+        Effect.withSpan("ChatAccounts.requireReconnect"),
+        Effect.annotateLogs({ accountId })
+      );
+
     return {
       authLinkOf,
       upsertWorkspace,
@@ -282,6 +306,7 @@ export const ChatAccountsLive = Layer.effect(
       ensureWorkspace,
       byAuthAccount,
       providerOf,
+      requireReconnect,
     };
   })
 );

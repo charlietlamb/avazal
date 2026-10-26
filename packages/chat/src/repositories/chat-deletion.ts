@@ -128,7 +128,7 @@ export const ChatDeletionLive = Layer.effect(
                             chatConversation.id
                           ),
                           isNull(chatMembership.leftAt),
-                          eq(chatAccount.status, "active")
+                          ne(chatAccount.status, "revoked")
                         )
                       )
                   )
