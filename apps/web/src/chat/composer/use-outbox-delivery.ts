@@ -5,7 +5,11 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useEffect, useEffectEvent } from "react";
-import { messagesQuery, repliesQuery } from "@/chat/chat-queries";
+import {
+  messagesQuery,
+  repliesQuery,
+  workspacesQuery,
+} from "@/chat/chat-queries";
 import { useChatWrite } from "@/chat/composer/chat-write";
 import {
   type OutboxEntry,
@@ -50,6 +54,9 @@ export function useOutboxDelivery(): OutboxDelivery {
     outbox,
     isOnline: () => navigator.onLine,
     classify: (error) => sendFailureStatus(error, service),
+    needsReconnect: () => {
+      queryClient.invalidateQueries({ queryKey: workspacesQuery.queryKey });
+    },
     send: (entry) =>
       backend.send(entry.conversationId, {
         content: entry.content,

@@ -15,6 +15,7 @@ import {
   createOutboxDelivery,
   resendOnReconnect,
 } from "@/chat/composer/outbox-delivery";
+import type { SendFailureStatus } from "@/chat/composer/send-failure";
 
 const me = ExternalId.make("U0CHARLIE");
 
@@ -34,15 +35,22 @@ const entry = (id: string): OutboxEntry => ({
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-const harness = (failWith: unknown = null) => {
+const harness = (
+  failWith: unknown = null,
+  failure: SendFailureStatus = { _tag: "Unconfirmed" }
+) => {
   const outbox = createOutbox();
   const sent: string[] = [];
   const landed: string[] = [];
+  const reconnects: string[] = [];
   const network = { online: true };
   const delivery = createOutboxDelivery({
     outbox,
     isOnline: () => network.online,
-    classify: () => ({ _tag: "Unconfirmed" }),
+    classify: () => failure,
+    needsReconnect: () => {
+      reconnects.push("workspaces");
+    },
     landed: (delivered) => {
       landed.push(delivered.id);
       outbox.remove(delivered.id);
@@ -59,7 +67,7 @@ const harness = (failWith: unknown = null) => {
     outbox.add(queued);
     delivery.deliver(queued);
   };
-  return { delivery, landed, network, outbox, queue, sent };
+  return { delivery, landed, network, outbox, queue, reconnects, sent };
 };
 
 const statusOf = (
@@ -123,5 +131,23 @@ describe("outbox delivery", () => {
     queue("a");
     await flush();
     expect(statusOf(outbox.entries(), "a")).toBe("Unconfirmed");
+  });
+
+  test("a send that needs a reconnect asks the workspace to show it", async () => {
+    const { outbox, queue, reconnects } = harness(new Error("revoked"), {
+      _tag: "Reconnect",
+      reason: "Reconnect Slack to keep going",
+    });
+    queue("a");
+    await flush();
+    expect(statusOf(outbox.entries(), "a")).toBe("Reconnect");
+    expect(reconnects).toEqual(["workspaces"]);
+  });
+
+  test("other failures leave the workspace alone", async () => {
+    const { queue, reconnects } = harness(new Error("timeout"));
+    queue("a");
+    await flush();
+    expect(reconnects).toEqual([]);
   });
 });

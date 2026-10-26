@@ -15,6 +15,7 @@ export type OutboxStatus =
   | { readonly _tag: "Sending" }
   | { readonly _tag: "Waiting" }
   | { readonly _tag: "Failed"; readonly reason: string }
+  | { readonly _tag: "Reconnect"; readonly reason: string }
   | { readonly _tag: "Unconfirmed" }
   | { readonly _tag: "Unsynced" };
 

@@ -165,6 +165,11 @@ const OUTBOX_SCENE: readonly (readonly [string, string, OutboxStatus])[] = [
     { _tag: "Failed", reason: "Slack didn't respond" },
   ],
   [
+    "reconnect",
+    "Can someone confirm the Q4 numbers?",
+    { _tag: "Reconnect", reason: "Reconnect Slack to keep going" },
+  ],
+  [
     "unconfirmed",
     "Pushed the pricing deck to the shared drive.",
     { _tag: "Unconfirmed" },

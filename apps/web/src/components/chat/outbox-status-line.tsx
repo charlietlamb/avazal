@@ -6,6 +6,7 @@ import {
   OUTBOX_PRIMARY_ACTION,
   OUTBOX_SECONDARY_ACTION,
 } from "@/components/chat/outbox-actions";
+import { ReconnectLine } from "@/components/chat/reconnect-line";
 import { UnconfirmedLine } from "@/components/chat/unconfirmed-line";
 
 export function OutboxStatusLine({
@@ -40,6 +41,14 @@ export function OutboxStatusLine({
         <p className={OUTBOX_LINE} role="status">
           <span className="text-ink-subtle">Sent. Syncing…</span>
         </p>
+      );
+    case "Reconnect":
+      return (
+        <ReconnectLine
+          entry={entry}
+          onDiscard={onDiscard}
+          reason={entry.status.reason}
+        />
       );
     case "Unconfirmed":
       return (

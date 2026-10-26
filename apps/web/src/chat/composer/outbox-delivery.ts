@@ -9,6 +9,7 @@ export interface DeliveryPorts {
   readonly classify: (error: unknown) => SendFailureStatus;
   readonly isOnline: () => boolean;
   readonly landed: (entry: OutboxEntry, message: ChatMessage) => void;
+  readonly needsReconnect: () => void;
   readonly outbox: Outbox;
   readonly send: (entry: OutboxEntry) => Promise<ChatMessage>;
 }
@@ -22,6 +23,7 @@ export const createOutboxDelivery = ({
   classify,
   isOnline,
   landed,
+  needsReconnect,
   outbox,
   send,
 }: DeliveryPorts): OutboxDelivery => {
@@ -33,7 +35,13 @@ export const createOutboxDelivery = ({
     outbox.setStatus(entry.id, SENDING);
     send(entry).then(
       (message) => landed(entry, message),
-      (error: unknown) => outbox.setStatus(entry.id, classify(error))
+      (error: unknown) => {
+        const status = classify(error);
+        outbox.setStatus(entry.id, status);
+        if (status._tag === "Reconnect") {
+          needsReconnect();
+        }
+      }
     );
   };
   return {

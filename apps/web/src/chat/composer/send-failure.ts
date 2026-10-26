@@ -4,21 +4,14 @@ import type { OutboxStatus } from "@/chat/composer/outbox";
 import { MailRequestError } from "@/mail/mail-api";
 
 const decodeRejected = Schema.decodeUnknownOption(ChatRejected);
-const decodeTagged = Schema.decodeUnknownOption(
-  Schema.Struct({ _tag: Schema.String })
-);
 const SERVER_ERROR = 500;
 const TRAILING_PERIOD = /\.$/;
 const NETWORK_FAILURE = /^(Failed to fetch|Load failed|NetworkError)/;
 const UNREACHABLE = "Couldn't reach Avazal";
 
-const OUTCOME_UNKNOWN_TAG = "ChatWriteOutcomeUnknown";
-const SENT_NOT_STORED = /^Sent, but not stored yet/;
-const NO_RESPONSE = /did(n't| not) respond\.?$/;
-
 export type SendFailureStatus = Extract<
   OutboxStatus,
-  { readonly _tag: "Failed" | "Unconfirmed" | "Unsynced" }
+  { readonly _tag: "Failed" | "Reconnect" | "Unconfirmed" | "Unsynced" }
 >;
 
 const UNCONFIRMED: SendFailureStatus = { _tag: "Unconfirmed" };
@@ -43,14 +36,17 @@ export const failureReason = (error: unknown, service: string) => {
     : "Something went wrong";
 };
 
-const rejectedStatus = (reason: string): SendFailureStatus => {
-  if (SENT_NOT_STORED.test(reason)) {
+const rejectedStatus = (rejected: ChatRejected): SendFailureStatus => {
+  if (rejected.outcome === "delivered") {
     return UNSYNCED;
   }
-  if (NO_RESPONSE.test(reason)) {
+  if (rejected.outcome === "unknown") {
     return UNCONFIRMED;
   }
-  return { _tag: "Failed", reason: reason.replace(TRAILING_PERIOD, "") };
+  const reason = rejected.reason.replace(TRAILING_PERIOD, "");
+  return rejected.reconnect === true
+    ? { _tag: "Reconnect", reason }
+    : { _tag: "Failed", reason };
 };
 
 export const sendFailureStatus = (
@@ -60,13 +56,9 @@ export const sendFailureStatus = (
   if (!(error instanceof MailRequestError)) {
     return UNCONFIRMED;
   }
-  const tag = Option.getOrNull(decodeTagged(error.body))?._tag;
-  if (tag === OUTCOME_UNKNOWN_TAG) {
-    return UNCONFIRMED;
-  }
   const rejected = Option.getOrNull(decodeRejected(error.body));
   if (rejected !== null) {
-    return rejectedStatus(rejected.reason);
+    return rejectedStatus(rejected);
   }
   if (error.status === 0 || error.status >= SERVER_ERROR) {
     return UNCONFIRMED;

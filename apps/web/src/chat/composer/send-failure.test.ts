@@ -39,23 +39,26 @@ describe("failureReason", () => {
   });
 });
 
-const rejected = (reason: string) =>
-  new MailRequestError(PATH, 422, { _tag: "ChatRejected", reason });
+const rejected = (
+  reason: string,
+  extra: { readonly outcome?: string; readonly reconnect?: boolean } = {}
+) =>
+  new MailRequestError(PATH, 422, { _tag: "ChatRejected", reason, ...extra });
 
 describe("sendFailureStatus", () => {
   test.each<readonly [unknown, SendFailureStatus["_tag"]]>([
     [rejected("You can't post in #announcements."), "Failed"],
+    [rejected("Slack did not respond"), "Failed"],
     [new MailRequestError(PATH, 404, null), "Failed"],
     [new MailRequestError(PATH, 401, null), "Failed"],
-    [rejected("Sent, but not stored yet"), "Unsynced"],
-    [rejected("Slack did not respond"), "Unconfirmed"],
+    [rejected("Stored later", { outcome: "delivered" }), "Unsynced"],
     [
-      new MailRequestError(PATH, 504, { _tag: "ChatWriteOutcomeUnknown" }),
+      rejected("Slack did not confirm this", { outcome: "unknown" }),
       "Unconfirmed",
     ],
     [
-      new MailRequestError(PATH, 422, { _tag: "ChatWriteOutcomeUnknown" }),
-      "Unconfirmed",
+      rejected("Reconnect Slack to keep going", { reconnect: true }),
+      "Reconnect",
     ],
     [new MailRequestError(PATH, 502, null), "Unconfirmed"],
     [new MailRequestError(PATH, 500, null), "Unconfirmed"],
@@ -70,5 +73,26 @@ describe("sendFailureStatus", () => {
     expect(
       sendFailureStatus(rejected("You can't post in #announcements."), "Slack")
     ).toEqual({ _tag: "Failed", reason: "You can't post in #announcements" });
+  });
+
+  test("a reconnect keeps the server's reason for the row", () => {
+    expect(
+      sendFailureStatus(
+        rejected("Reconnect Slack to keep going.", { reconnect: true }),
+        "Slack"
+      )
+    ).toEqual({ _tag: "Reconnect", reason: "Reconnect Slack to keep going" });
+  });
+
+  test("a known outcome wins over a reconnect hint", () => {
+    expect(
+      sendFailureStatus(
+        rejected("Slack did not confirm this", {
+          outcome: "unknown",
+          reconnect: true,
+        }),
+        "Slack"
+      )._tag
+    ).toBe("Unconfirmed");
   });
 });
