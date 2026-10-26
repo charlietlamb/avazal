@@ -10,6 +10,7 @@
     "./contacts-api": "./src/contacts-api.ts",
     "./calendar-api": "./src/calendar-api.ts",
     "./images-api": "./src/images-api.ts",
+    "./email-images": "./src/email-images.ts",
     "./avazal-api": "./src/avazal-api.ts",
     "./mail": "./src/mail.ts",
     "./mail-settings": "./src/mail-settings.ts",

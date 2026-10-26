@@ -42,6 +42,7 @@ const mailboxVia = (
     modify: via("modify"),
     profile: via("profile"),
     pullChanges: via("pullChanges"),
+    revokeAccess: via("revokeAccess"),
     send: via("send"),
     sendAs: via("sendAs"),
     stopWatch: via("stopWatch"),

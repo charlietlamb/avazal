@@ -180,6 +180,7 @@ export const makeSandboxProvider = Effect.gen(function* () {
         cursor: SANDBOX_CURSOR,
       })),
     stopWatch: () => Effect.void,
+    revokeAccess: () => Effect.void,
     pullChanges: () =>
       Effect.succeed({ cursor: SANDBOX_CURSOR, upserted: [], deleted: [] }),
     listPage: () =>

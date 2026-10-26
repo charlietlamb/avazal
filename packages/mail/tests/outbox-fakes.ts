@@ -266,6 +266,7 @@ const scriptedMailbox = (
   modify: dieUnused,
   profile: dieUnused,
   pullChanges: dieUnused,
+  revokeAccess: dieUnused,
   sendAs: dieUnused,
   stopWatch: dieUnused,
 });

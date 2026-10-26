@@ -36,6 +36,7 @@ import { emptyChangeSet, foldHistory } from "./history";
 import { folderLabel, OP_LABELS, toProviderMessage } from "./messages";
 import { type GmailMethod, GmailQuota } from "./quota";
 import { failureFor, modifyFailureFor } from "./responses";
+import { revokeAccess } from "./revoke-access";
 import { verifiedAliases } from "./send-as";
 import {
   AttachmentBody,
@@ -92,6 +93,7 @@ export const makeGmailProvider = Effect.gen(function* () {
   const http = yield* HttpClient.HttpClient;
   const tokens = yield* MailTokens;
   const quota = yield* GmailQuota;
+  const revoke = revokeAccess(http, config, tokens);
 
   const mailbox = (
     accountId: MailAccountId,
@@ -483,6 +485,7 @@ export const makeGmailProvider = Effect.gen(function* () {
           Effect.catchTag("NotFound", () => Effect.void),
           Effect.withSpan("GmailProvider.stopWatch")
         ),
+      revokeAccess: () => revoke(accountId),
       modify: (ids, op) =>
         Effect.forEach(
           Arr.chunksOf(ids, MODIFY_BATCH_SIZE),

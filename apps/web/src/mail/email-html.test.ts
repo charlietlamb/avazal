@@ -15,6 +15,8 @@ const bodyOf = (html: string) =>
   new JSDOM(emailDocument(html, { showQuoted: false }, THEME, false).srcDoc)
     .window.document.body;
 
+const LOCAL_IMAGES_ONLY = /img-src 'self'[^;]* data:(;|$)/;
+
 useDom();
 
 describe("emailDocument", () => {
@@ -75,6 +77,76 @@ describe("emailDocument", () => {
     ).window;
     expect(document.querySelector("img")?.hasAttribute("src")).toBe(false);
     expect(document.body.innerHTML).not.toContain("/v1/mail/image");
+  });
+
+  test("no tracker payload survives as a direct remote fetch", () => {
+    const signed =
+      "/v1/mail/image/abc_DEF-123?u=aHR0cHM6Ly9jZG4uZXhhbXBsZS9hLnBuZw";
+    const payloads = [
+      '<picture><source srcset="https://t.example/1.png"><img src="cid:logo" alt="p"></picture>',
+      '<video poster="https://t.example/2.png"><source src="https://t.example/2.mp4"><track src="https://t.example/2.vtt"></video>',
+      '<audio src="https://t.example/3.mp3"></audio>',
+      "<div style=\"background-image:url('https://t.example/4.png')\">a</div>",
+      "<style>@import url(https://t.example/5.css);@import 'https://t.example/5b.css';.x{background:image-set(\"https://t.example/5c.png\" 1x)}</style>",
+      `<img src="${signed}" srcset="${signed} 1x, https://t.example/6.png 2x" alt="s">`,
+      '<table background="https://t.example/7.png"><tr><td background="//t.example/7b.png">b</td></tr></table>',
+      '<svg><image href="https://t.example/8.png"></image></svg>',
+      '<link rel="stylesheet" href="https://t.example/9.css"><link rel="prefetch" href="https://t.example/9b">',
+      '<meta http-equiv="refresh" content="0;url=https://t.example/10">',
+      '<img src="\\\\t.example/11.png" alt="b"><img src="HTTPS://t.example/11b.png" alt="c">',
+      '<object data="https://t.example/12"></object><embed src="https://t.example/12b"><input type="image" src="https://t.example/12c">',
+      '<div data-src="https://t.example/13.png" lowsrc="https://t.example/13b.png">c</div>',
+    ];
+    const { srcDoc } = emailDocument(
+      payloads.join(""),
+      { showQuoted: true },
+      THEME,
+      false
+    );
+    const { document } = new JSDOM(srcDoc).window;
+    expect(srcDoc).not.toContain("t.example");
+    expect(
+      [...document.querySelectorAll("video, audio, source, track, svg, link")]
+        .length
+    ).toBe(0);
+    expect(document.querySelector("img[alt=s]")?.getAttribute("src")).toBe(
+      signed
+    );
+    expect(document.querySelector("img[alt=p]")?.getAttribute("src")).toBe(
+      "cid:logo"
+    );
+  });
+
+  test("inline and data images stay", () => {
+    const data = "data:image/png;base64,iVBORw0KGgo=";
+    const { document } = new JSDOM(
+      emailDocument(
+        `<img src="cid:logo@x" alt="a"><img src="${data}" alt="b"><div style="background:url('${data}')">c</div>`,
+        { showQuoted: false },
+        THEME,
+        false
+      ).srcDoc
+    ).window;
+    expect(
+      [...document.querySelectorAll("img")].map((image) =>
+        image.getAttribute("src")
+      )
+    ).toEqual(["cid:logo@x", data]);
+    expect(document.querySelector("div")?.getAttribute("style")).toContain(
+      data
+    );
+  });
+
+  test("the frame carries its own policy that blocks remote images", () => {
+    const { document } = new JSDOM(
+      emailDocument("<p>Hi</p>", { showQuoted: false }, THEME, false).srcDoc
+    ).window;
+    const policy = document.head.firstElementChild;
+    expect(policy?.getAttribute("http-equiv")).toBe("Content-Security-Policy");
+    const content = policy?.getAttribute("content") ?? "";
+    expect(content).toContain("default-src 'none'");
+    expect(content).toMatch(LOCAL_IMAGES_ONLY);
+    expect(content).not.toContain("https:");
   });
 
   test("form controls go with their text", () => {

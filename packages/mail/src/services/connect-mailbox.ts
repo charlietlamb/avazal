@@ -24,6 +24,7 @@ import {
   WrongGoogleAccount,
 } from "../domain/errors";
 import { MailAccounts } from "../repositories/mail-accounts";
+import { DisconnectMailbox } from "./disconnect-mailbox";
 import { MailJobs } from "./mail-jobs";
 import { MailboxReconnects } from "./mailbox-reconnects";
 
@@ -73,6 +74,7 @@ export const ConnectMailboxLive = Layer.effect(
     const mailboxes = yield* MailAccounts;
     const jobs = yield* MailJobs;
     const reconnects = yield* MailboxReconnects;
+    const disconnects = yield* DisconnectMailbox;
     const backfill = (accountId: MailAccountId) =>
       jobs
         .enqueue({ _tag: "BackfillPage", accountId, phase: "headers" })
@@ -175,9 +177,8 @@ export const ConnectMailboxLive = Layer.effect(
         if (!mailbox) {
           return;
         }
-        const at = yield* now;
-        yield* mailboxes.applySignal(mailbox.id, { _tag: "Disconnect" }, at);
-        yield* mailboxes.remove(mailbox.id, at);
+        yield* disconnects.disconnect(mailbox.id);
+        yield* mailboxes.remove(mailbox.id, yield* now);
       }).pipe(
         Effect.withSpan("ConnectMailbox.onAccountUnlinked"),
         Effect.annotateLogs({ authAccountId: account.id })

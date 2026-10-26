@@ -21,9 +21,15 @@ import {
   AccountHooksLive,
   ConnectMailboxLive,
 } from "../src/services/connect-mailbox";
+import {
+  DisconnectMailboxBinding,
+  DisconnectMailboxHandle,
+  MailboxReleases,
+} from "../src/services/disconnect-mailbox";
 import { MailJobsLive } from "../src/services/mail-jobs";
 import { MailTokensLive } from "../src/services/mail-tokens";
 import { MailboxReconnectsLive } from "../src/services/mailbox-reconnects";
+import { releasingProvider } from "./release-fakes";
 
 const API_ORIGIN = "http://127.0.0.1:3003";
 export const WEB_URL = "http://localhost:3005";
@@ -70,13 +76,25 @@ const AuthTest = AuthLive.pipe(
   )
 );
 
-export const AuthHarness = MailTokensLive.pipe(
+const RemoteReleasesSkipped = Layer.mergeAll(
+  releasingProvider(() => undefined),
+  Layer.succeed(MailboxReleases, [])
+);
+
+export const AuthHarness = DisconnectMailboxBinding.pipe(
+  Layer.provide(RemoteReleasesSkipped),
+  Layer.provideMerge(MailTokensLive),
   Layer.provideMerge(ConnectionsLive),
   Layer.provideMerge(AuthTest),
   Layer.provideMerge(AccountHooksLive),
   Layer.provideMerge(ConnectMailboxLive),
   Layer.provideMerge(
-    Layer.mergeAll(MailAccountsLive, MailJobsLive, MailboxReconnectsLive)
+    Layer.mergeAll(
+      MailAccountsLive,
+      MailJobsLive,
+      MailboxReconnectsLive,
+      DisconnectMailboxHandle
+    )
   ),
   Layer.provideMerge(TestJobQueue),
   Layer.provideMerge(CryptoMemoryKmsLive),

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
+import { IMAGE_PROXY_PATH } from "@avazal/schema/email-images";
 import { Option } from "effect";
-import { IMAGE_PROXY_PATH, makeImageLinks } from "../src/services/image-links";
+import { makeImageLinks } from "../src/services/image-links";
 
 const links = makeImageLinks("test-secret");
 
@@ -47,6 +48,28 @@ describe("ImageLinks", () => {
     expect(Option.getOrNull(targetOf(firstLink(html)))).toBe(
       "https://cdn.example/a.png"
     );
+  });
+
+  test("signs every srcset candidate and video posters", () => {
+    const html = links.rewrite(
+      '<picture><source srcset="https://t.example/a.png 1x, //t.example/b,c.png 2x"></picture><img srcset=https://t.example/c.png><video poster="https://t.example/p.png"></video>'
+    );
+    expect(html).not.toContain("t.example");
+    const signed = html.match(/\/v1\/mail\/image\/[\w-]+\?u=[\w-]+/g) ?? [];
+    expect(signed.map((link) => Option.getOrNull(targetOf(link)))).toEqual([
+      "https://t.example/a.png",
+      "https://t.example/b,c.png",
+      "https://t.example/c.png",
+      "https://t.example/p.png",
+    ]);
+    expect(html).toContain(" 1x, ");
+    expect(html).toContain(" 2x");
+  });
+
+  test("leaves inline srcset candidates alone", () => {
+    const html =
+      '<img srcset="data:image/png;base64,AA 1x, cid:logo 2x" src="cid:logo">';
+    expect(links.rewrite(html)).toBe(html);
   });
 
   test("gives the same image the same link", () => {

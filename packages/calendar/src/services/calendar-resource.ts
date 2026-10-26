@@ -24,6 +24,7 @@ import {
   type StoredCalendar,
 } from "../repositories/calendars";
 import { CalendarEvents } from "../repositories/events";
+import { makeCalendarChannels } from "./calendar-channels";
 import { CalendarConfig } from "./google-calendar";
 
 const DAY_MS = 86_400_000;
@@ -81,6 +82,7 @@ export const makeCalendarResources = Effect.gen(function* () {
   const config = yield* CalendarConfig;
   const mailboxes = yield* MailAccounts;
   const contactJobs = yield* ContactJobs;
+  const { stopChannel, releaseChannel } = yield* makeCalendarChannels;
 
   const projectMeetings = (accountId: string, syncedAt: Date) =>
     contactJobs
@@ -113,22 +115,6 @@ export const makeCalendarResources = Effect.gen(function* () {
         ),
       Succeeded: () => Effect.void,
     });
-
-  const stopChannel = (calendar: StoredCalendar) =>
-    calendar.channelId === null || calendar.channelResourceId === null
-      ? Effect.void
-      : provider
-          .stop(calendar.accountId, {
-            id: calendar.channelId,
-            resourceId: calendar.channelResourceId,
-          })
-          .pipe(
-            Effect.catchAll((error) =>
-              Effect.logWarning("calendar channel stop failed").pipe(
-                Effect.annotateLogs({ error: error._tag })
-              )
-            )
-          );
 
   const watch = (calendar: StoredCalendar) =>
     Option.match(config.webhookUrl, {
@@ -221,12 +207,7 @@ export const makeCalendarResources = Effect.gen(function* () {
       isCursorExpired: (error): error is SyncTokenExpired =>
         error._tag === "SyncTokenExpired",
       watch: watch(calendar),
-      stopWatch: Effect.zipRight(
-        stopChannel(calendar),
-        Effect.flatMap(DateTime.nowAsDate, (at) =>
-          calendars.setChannel(calendar, null, at)
-        )
-      ),
+      stopWatch: releaseChannel(calendar),
       signal: signals(account),
     };
   };

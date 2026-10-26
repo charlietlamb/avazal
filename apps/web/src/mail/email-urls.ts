@@ -1,40 +1,56 @@
-const ALLOWED = /^\s*(?:[a-z][a-z0-9+.-]*:|\/\/)/i;
-const SIGNED_IMAGE = /^\/v1\/mail\/image\/[\w-]+\?u=[\w-]+$/;
-const IMAGE_ATTRIBUTES = new Set(["src", "background"]);
-const URL_ATTRIBUTES = [
+import {
+  IMAGE_URL_ATTRIBUTES,
+  isSignedImage,
+  srcsetUrls,
+} from "@avazal/schema/email-images";
+
+const ABSOLUTE = /^\s*(?:[a-z][a-z0-9+.-]*:|\/\/)/i;
+const INLINE = /^\s*(?:data|cid):/i;
+const REMOTE = /https?:|(?:^|[\s,'"(=])[\\/]{2}/i;
+const IMAGE_ATTRIBUTES: ReadonlySet<string> = new Set(IMAGE_URL_ATTRIBUTES);
+const LINK_ELEMENTS = new Set(["A", "AREA"]);
+const NAVIGATION_ATTRIBUTES = new Set([
   "href",
-  "src",
-  "srcset",
-  "background",
-  "poster",
   "action",
   "cite",
+  "formaction",
   "xlink:href",
-];
-const SELECTOR = URL_ATTRIBUTES.map(
-  (name) => `[${name.replace(":", "\\:")}]`
-).join(",");
-const SRCSET_ENTRY = /\s*,\s*/;
+]);
+const TEXT_ATTRIBUTES = new Set(["alt", "title", "aria-label", "style"]);
 
-const isSignedImage = (name: string, value: string) =>
-  IMAGE_ATTRIBUTES.has(name) && SIGNED_IMAGE.test(value);
+export const loadsLocally = (url: string) =>
+  INLINE.test(url) || isSignedImage(url);
 
-const isAllowed = (name: string, value: string) => {
-  if (isSignedImage(name, value)) {
+const keepsImageUrl = (name: string, value: string) =>
+  name === "srcset"
+    ? srcsetUrls(value).every(loadsLocally)
+    : loadsLocally(value);
+
+const keepsAttribute = (element: Element, name: string, value: string) => {
+  if (TEXT_ATTRIBUTES.has(name)) {
     return true;
   }
-  return name === "srcset"
-    ? value
-        .split(SRCSET_ENTRY)
-        .filter((entry) => entry.trim() !== "")
-        .every((entry) => ALLOWED.test(entry))
-    : ALLOWED.test(value);
+  if (IMAGE_ATTRIBUTES.has(name)) {
+    return keepsImageUrl(name, value);
+  }
+  if (name === "href" && LINK_ELEMENTS.has(element.tagName.toUpperCase())) {
+    return ABSOLUTE.test(value);
+  }
+  if (NAVIGATION_ATTRIBUTES.has(name)) {
+    return ABSOLUTE.test(value) && !REMOTE.test(value);
+  }
+  return !REMOTE.test(value);
 };
-export const dropRelativeUrls = (root: Element) => {
-  for (const element of root.querySelectorAll(SELECTOR)) {
-    for (const name of URL_ATTRIBUTES) {
-      const value = element.getAttribute(name);
-      if (value !== null && !isAllowed(name, value)) {
+
+export const dropUnsafeUrls = (root: Element) => {
+  for (const image of root.querySelectorAll("img")) {
+    if (REMOTE.test(image.getAttribute("src") ?? "")) {
+      image.remove();
+    }
+  }
+  for (const element of [root, ...root.querySelectorAll("*")]) {
+    for (const { name, value } of [...element.attributes]) {
+      if (!keepsAttribute(element, name.toLowerCase(), value)) {
         element.removeAttribute(name);
       }
     }

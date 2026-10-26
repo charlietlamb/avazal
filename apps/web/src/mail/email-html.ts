@@ -7,7 +7,7 @@ import {
   isTrackingImage,
   surfaceOf,
 } from "@/mail/email-surface";
-import { dropRelativeUrls } from "@/mail/email-urls";
+import { dropUnsafeUrls } from "@/mail/email-urls";
 
 export interface EmailView {
   readonly showQuoted: boolean;
@@ -31,6 +31,7 @@ export interface EmailDocument {
 }
 
 const FORBID_TAGS = [
+  "audio",
   "base",
   "button",
   "embed",
@@ -43,36 +44,26 @@ const FORBID_TAGS = [
   "math",
   "object",
   "select",
+  "source",
   "svg",
   "textarea",
+  "track",
+  "video",
 ];
 const FORBID_CONTENTS = ["button", "option", "select", "textarea"];
-const REMOTE = /^\s*(?:https?:)?\/\//i;
-const REMOTE_URL = /url\(\s*(['"]?)\s*(?:https?:)?\/\/[^)]*\)/gi;
 const STYLE_BLOCK = /(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi;
 const COMMENT_FENCE = /<!--|-->/g;
 
-const dropRemoteImages = (root: Element) => {
-  for (const image of root.querySelectorAll("img")) {
-    image.removeAttribute("srcset");
-    if (REMOTE.test(image.getAttribute("src") ?? "")) {
-      image.remove();
-    }
-  }
-  for (const element of root.querySelectorAll("[background]")) {
-    if (REMOTE.test(element.getAttribute("background") ?? "")) {
-      element.removeAttribute("background");
-    }
-  }
-  for (const element of root.querySelectorAll("[style]")) {
-    element.setAttribute(
-      "style",
-      (element.getAttribute("style") ?? "").replace(REMOTE_URL, "none")
-    );
-  }
-  for (const style of root.querySelectorAll("style")) {
-    style.textContent = (style.textContent ?? "").replace(REMOTE_URL, "none");
-  }
+const framePolicy = (origin: string) => {
+  const self = origin === "null" ? "'self'" : `'self' ${origin}`;
+  return [
+    "default-src 'none'",
+    `img-src ${self} data:`,
+    `font-src ${self} data:`,
+    "style-src 'unsafe-inline'",
+    "base-uri 'none'",
+    "form-action 'none'",
+  ].join("; ");
 };
 
 const removeTrackingImages = (root: Element) => {
@@ -152,8 +143,6 @@ export const emailDocument = (
       ? sanitized
       : document.implementation.createHTMLDocument().documentElement;
   cleanStyles(root);
-  dropRelativeUrls(root);
-  openLinksOutside(root);
   removeTrackingImages(root);
   const hasQuoted = foldQuotes(root, view.showQuoted);
   const surface = surfaceOf(root, dark);
@@ -164,7 +153,8 @@ export const emailDocument = (
   for (const meta of root.querySelectorAll("meta")) {
     meta.remove();
   }
-  dropRemoteImages(root);
+  dropUnsafeUrls(root);
+  openLinksOutside(root);
   const head =
     root.querySelector("head") ??
     root.insertBefore(
@@ -173,7 +163,10 @@ export const emailDocument = (
     );
   const style = root.ownerDocument.createElement("style");
   style.textContent = `${BASE_CSS}\n${surfaceCss(surface, theme)}`;
-  head.prepend(style);
+  const policy = root.ownerDocument.createElement("meta");
+  policy.setAttribute("http-equiv", "Content-Security-Policy");
+  policy.setAttribute("content", framePolicy(window.location.origin));
+  head.prepend(policy, style);
   const srcDoc = `<!doctype html>${root.outerHTML}`;
   return {
     srcDoc,

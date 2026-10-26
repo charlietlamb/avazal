@@ -25,6 +25,10 @@ import { SendingDomainsLive } from "@avazal/deliverability/sending-domains";
 import { SendingHealthLive } from "@avazal/deliverability/sending-health";
 import { makeGmailProvider } from "@avazal/gmail/gmail-provider";
 import { ConnectMailboxLive } from "@avazal/mail/connect-mailbox";
+import {
+  DisconnectMailboxBinding,
+  DisconnectMailboxHandle,
+} from "@avazal/mail/disconnect-mailbox";
 import { MailAccountsLive } from "@avazal/mail/mail-accounts";
 import { MailHintsLive } from "@avazal/mail/mail-hints";
 import { MailJobsLive } from "@avazal/mail/mail-jobs";
@@ -45,6 +49,7 @@ import { Effect, Layer } from "effect";
 import { AccountHooksLive } from "./account-hooks-live";
 import { ChatProvidersLive } from "./chat-providers-live";
 import { DevSandbox } from "./dev/dev-sandbox";
+import { MailboxReleasesLive } from "./mailbox-releases-live";
 import { MemberAccountsLive } from "./member-accounts-live";
 
 const MailCoreLive = AccountHooksLive.pipe(
@@ -60,7 +65,8 @@ const MailCoreLive = AccountHooksLive.pipe(
       MailAccountsLive,
       MailStoreLive,
       MailJobsLive,
-      MailboxReconnectsLive
+      MailboxReconnectsLive,
+      DisconnectMailboxHandle
     )
   )
 );
@@ -73,7 +79,9 @@ const providers = Effect.gen(function* () {
   return { ...gmail, [SANDBOX_PROVIDER_ID]: yield* makeSandboxProvider };
 });
 
-export const MailProviderLive = RoutedMailProvider(providers).pipe(
+export const MailProviderLive = DisconnectMailboxBinding.pipe(
+  Layer.provide(MailboxReleasesLive),
+  Layer.provideMerge(RoutedMailProvider(providers)),
   Layer.merge(BindConnectionsLive),
   Layer.provideMerge(MailTokensLive),
   Layer.provideMerge(ConnectionsLive),

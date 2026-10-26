@@ -15,6 +15,7 @@ const FOLDED: EmailView = { showQuoted: false };
 const UNFOLDED: EmailView = { showQuoted: true };
 const NOT_TEXT = new Set(["STYLE", "SCRIPT", "NOSCRIPT", "TEMPLATE", "TITLE"]);
 const SPACES = /[\s\u00a0]+/g;
+const FRAME_POLICY = /<meta http-equiv="Content-Security-Policy"[^>]*>/;
 const NO_SPACES = /\s+/g;
 
 const HTML = EMAIL_CORPUS.flatMap((fixture) =>
@@ -91,7 +92,11 @@ describe("HTML corpus", () => {
     "%s keeps nothing dangerous",
     (_, f) => {
       const { srcDoc } = render(f.html, UNFOLDED);
-      const markup = srcDoc.toLowerCase().replace(NO_SPACES, "");
+      expect(srcDoc).toMatch(FRAME_POLICY);
+      const markup = srcDoc
+        .replace(FRAME_POLICY, "")
+        .toLowerCase()
+        .replace(NO_SPACES, "");
       const document = parse(srcDoc);
       expect({
         absent: f.expected.absent.filter((needle) =>
@@ -99,7 +104,7 @@ describe("HTML corpus", () => {
         ),
         tags: [
           ...document.querySelectorAll(
-            "script, iframe, frame, form, input, button, object, embed, meta, base, link"
+            'script, iframe, frame, form, input, button, object, embed, base, link, audio, video, source, meta:not([http-equiv="Content-Security-Policy"])'
           ),
         ].map((element) => element.tagName.toLowerCase()),
         handlers: [...document.querySelectorAll("*")].flatMap((element) =>

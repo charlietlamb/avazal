@@ -15,6 +15,7 @@ type TokenLookup = (
 export interface MailTokensShape {
   readonly accessToken: TokenLookup;
   readonly refreshAccessToken: TokenLookup;
+  readonly refreshToken: TokenLookup;
 }
 
 export class MailTokens extends Context.Tag("@avazal/mail/MailTokens")<
@@ -51,23 +52,29 @@ export const MailTokensLive = Layer.effect(
         return yield* new Transient({ reason: TOKEN_REFRESH_FAILED });
       });
 
+    const connectedSubject = (accountId: MailAccountId) =>
+      Effect.flatMap(mailboxes.tokenSubject(accountId), (subject) =>
+        !subject || subject.status._tag === "Disconnected"
+          ? Effect.fail(new AuthRevoked())
+          : Effect.succeed(subject)
+      );
+
+    const connectionOf = (subject: TokenSubject) => ({
+      userId: subject.userId,
+      providerId: subject.providerId,
+      accountId: subject.providerAccountId,
+    });
+
     const lookup =
       (name: string, cached: boolean): TokenLookup =>
       (accountId) =>
         Effect.gen(function* () {
-          const subject = yield* mailboxes.tokenSubject(accountId);
-          if (!subject || subject.status._tag === "Disconnected") {
-            return yield* new AuthRevoked();
-          }
+          const subject = yield* connectedSubject(accountId);
           const request =
             cached && subject.tokenFailures === 0
               ? connections.accessToken
               : connections.refreshAccessToken;
-          const token = yield* request({
-            userId: subject.userId,
-            providerId: subject.providerId,
-            accountId: subject.providerAccountId,
-          }).pipe(
+          const token = yield* request(connectionOf(subject)).pipe(
             Effect.catchTags({
               ConnectionNotFound: () => Effect.fail(new AuthRevoked()),
               TokenUnavailable: () => failed(subject),
@@ -82,9 +89,24 @@ export const MailTokensLive = Layer.effect(
           Effect.annotateLogs({ accountId })
         );
 
+    const refreshToken: TokenLookup = (accountId) =>
+      connectedSubject(accountId).pipe(
+        Effect.flatMap((subject) =>
+          connections.refreshToken(connectionOf(subject))
+        ),
+        Effect.catchTags({
+          ConnectionNotFound: () => Effect.fail(new AuthRevoked()),
+          TokenUnavailable: ({ reason }) =>
+            Effect.fail(new Transient({ reason })),
+        }),
+        Effect.withSpan("MailTokens.refreshToken"),
+        Effect.annotateLogs({ accountId })
+      );
+
     return MailTokens.of({
       accessToken: lookup("accessToken", true),
       refreshAccessToken: lookup("refreshAccessToken", false),
+      refreshToken,
     });
   })
 );

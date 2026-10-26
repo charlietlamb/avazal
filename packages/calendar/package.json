@@ -12,6 +12,7 @@
     "./calendar-events": "./src/repositories/events.ts",
     "./google-calendar": "./src/services/google-calendar.ts",
     "./calendar-sync": "./src/services/calendar-sync.ts",
+    "./calendar-channels": "./src/services/calendar-channels.ts",
     "./calendar-jobs": "./src/services/calendar-jobs.ts",
     "./calendar-reads": "./src/services/calendar-reads.ts",
     "./calendar-harness": "./tests/calendar-harness.ts"

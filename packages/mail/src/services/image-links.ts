@@ -1,12 +1,22 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { AuthConfig } from "@avazal/auth/config";
+import {
+  IMAGE_PROXY_PATH,
+  IMAGE_URL_ATTRIBUTES,
+  mapSrcsetUrls,
+} from "@avazal/schema/email-images";
 import { Context, Effect, Layer, Option, Redacted } from "effect";
 
-export const IMAGE_PROXY_PATH = "/v1/mail/image";
-
 const SIGNATURE_LENGTH = 22;
-const ATTRIBUTE =
-  /(\s(?:src|background)\s*=\s*)(["']?)((?:https?:)?\/\/[^"'\s>]+)\2/gi;
+const SINGLE_URL_ATTRIBUTES = IMAGE_URL_ATTRIBUTES.filter(
+  (name) => name !== "srcset"
+);
+const ATTRIBUTE = new RegExp(
+  String.raw`(\s(?:${SINGLE_URL_ATTRIBUTES.join("|")})\s*=\s*)(["']?)\s*((?:https?:)?\/\/[^"'\s>]+)\2`,
+  "gi"
+);
+const SRCSET = /(\ssrcset\s*=\s*)(?:(["'])([^"']*)\2|([^\s"'>]+))/gi;
+const REMOTE = /^(?:https?:)?\/\//i;
 const CSS_URL =
   /url\(\s*(?:&quot;|&#39;|['"])?\s*((?:https?:)?\/\/[^)'"\s]+?)\s*(?:&quot;|&#39;|['"])?\s*\)/gi;
 const ENTITY = /&(#x[0-9a-f]+|#\d+|amp|quot|apos|lt|gt);/gi;
@@ -70,6 +80,9 @@ export const makeImageLinks = (secret: string): ImageLinksShape => {
       : `${IMAGE_PROXY_PATH}/${sign(url)}?u=${Buffer.from(url).toString("base64url")}`;
   };
 
+  const proxiedOrSame = (url: string) =>
+    REMOTE.test(url) ? (link(url) ?? url) : url;
+
   const rewrite = (html: string) =>
     html
       .replace(ATTRIBUTE, (whole, name: string, quote: string, url: string) => {
@@ -78,6 +91,17 @@ export const makeImageLinks = (secret: string): ImageLinksShape => {
           ? whole
           : `${name}${quote}${proxied}${quote}`;
       })
+      .replace(
+        SRCSET,
+        (
+          _,
+          name: string,
+          quote: string | undefined,
+          quoted: string | undefined,
+          bare: string | undefined
+        ) =>
+          `${name}${quote ?? ""}${mapSrcsetUrls(quoted ?? bare ?? "", proxiedOrSame)}${quote ?? ""}`
+      )
       .replace(CSS_URL, (whole, url: string) => {
         const proxied = link(url);
         return proxied === undefined ? whole : `url(${proxied})`;
