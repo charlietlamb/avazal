@@ -46,13 +46,12 @@ const ROWS = [
   row("design"),
 ];
 
-const menu = (query: string) => {
+const menu = () => {
   const ran: ChatCommandId[] = [];
   const shown: ChatView[] = [];
   const groups = chatMenuGroups({
     me: null,
     members: new Map(),
-    query,
     rows: ROWS,
     run: (id) => ran.push(id),
     show: (view) => shown.push(view),
@@ -60,46 +59,62 @@ const menu = (query: string) => {
   return { groups, ran, shown };
 };
 
-const labels = (query: string) =>
-  menu(query).groups.map((group) => [
-    group.heading,
-    group.items.map((item) => item.label),
-  ]);
-
 describe("chatMenuGroups", () => {
-  test("lists chat actions, then channels and DMs as the sidebar shows them", () => {
-    expect(labels("")).toEqual([
+  test("splits views from actions and keeps conversations for typed queries", () => {
+    expect(
+      menu().groups.map((group) => [
+        group.heading,
+        group.shown ?? "always",
+        group.items.map((item) => [item.label, item.hint]),
+      ])
+    ).toEqual([
       [
-        "Actions",
+        "Go to",
+        "always",
         [
-          "New message",
-          "Activity",
-          "Threads",
-          "Drafts & sent",
-          "Later",
-          "Files",
+          ["Activity", null],
+          ["Threads", null],
+          ["Later", null],
+          ["Drafts & sent", null],
+          ["Files", null],
         ],
       ],
-      ["Conversations", ["design", "general", "Ana, Ben"]],
-      ["Search", []],
+      ["Actions", "always", [["New message", "C"]]],
+      [
+        "Conversations",
+        "searching",
+        [
+          ["design", "Channel"],
+          ["general", "Channel"],
+          ["Ana, Ben", "Group message"],
+        ],
+      ],
     ]);
   });
 
-  test("offers a message search for the typed query that always shows", () => {
-    const { groups, shown } = menu("  pricing ");
-    const search = groups.at(-1)?.items[0];
-    search?.onSelect();
-    expect([search?.label, search?.alwaysShown, shown]).toEqual([
-      "Search messages for “pricing”",
-      true,
-      [{ kind: "search", query: "pricing", type: "messages" }],
+  test("marks unread conversations that aren't muted", () => {
+    const unread = chatMenuGroups({
+      me: null,
+      members: new Map(),
+      rows: [
+        { ...row("design"), unread: 2 },
+        { ...row("general"), unread: 4, muted: true },
+      ],
+      run: () => undefined,
+      show: () => undefined,
+    })
+      .at(-1)
+      ?.items.map((item) => [item.label, item.unread]);
+    expect(unread).toEqual([
+      ["design", true],
+      ["general", false],
     ]);
   });
 
   test("jumps to a conversation and runs chat commands", () => {
-    const { groups, ran, shown } = menu("");
-    groups[0]?.items[0]?.onSelect();
+    const { groups, ran, shown } = menu();
     groups[1]?.items[0]?.onSelect();
+    groups[2]?.items[0]?.onSelect();
     expect([ran, shown]).toEqual([
       ["chat.newMessage"],
       [

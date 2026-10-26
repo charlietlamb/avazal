@@ -3,11 +3,10 @@ import { useCommandMenuOpen } from "@/command-menu/command-menu-state";
 import type {
   CommandMenuContents,
   CommandMenuGroup,
+  CommandSearch,
   CommandSource,
   CommandSourceScope,
 } from "@/command-menu/command-menu-types";
-
-const DEFAULT_PLACEHOLDER = "Type a command";
 
 const SCOPE_ORDER: readonly CommandSourceScope[] = ["space", "global"];
 
@@ -21,15 +20,14 @@ export const mergeSources = (
   for (const group of ordered.flatMap((source) => source.groups)) {
     const merged = byHeading.get(group.heading);
     byHeading.set(group.heading, {
-      heading: group.heading,
+      ...merged,
+      ...group,
       items: [...(merged?.items ?? []), ...group.items],
     });
   }
   return {
     groups: [...byHeading.values()].filter((group) => group.items.length > 0),
-    placeholder:
-      ordered.find((source) => source.placeholder !== undefined)?.placeholder ??
-      DEFAULT_PLACEHOLDER,
+    search: ordered.find((source) => source.search)?.search ?? null,
   };
 };
 
@@ -64,20 +62,25 @@ const NO_GROUPS: readonly CommandMenuGroup[] = [];
 
 export function useCommandSource({
   build,
-  placeholder,
   scope,
+  search,
 }: {
   readonly build: () => readonly CommandMenuGroup[];
-  readonly placeholder?: string;
   readonly scope: CommandSourceScope;
+  readonly search?: CommandSearch;
 }) {
   const id = useId();
   const open = useCommandMenuOpen();
   const groups = open ? build() : NO_GROUPS;
+  const shownSearch = open ? search : undefined;
   useLayoutEffect(() => {
-    sources.set(id, { groups, scope, ...(placeholder ? { placeholder } : {}) });
+    sources.set(id, {
+      groups,
+      scope,
+      ...(shownSearch ? { search: shownSearch } : {}),
+    });
     publish();
-  }, [id, groups, placeholder, scope]);
+  }, [id, groups, scope, shownSearch]);
   useLayoutEffect(
     () => () => {
       sources.delete(id);

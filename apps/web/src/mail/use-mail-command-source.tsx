@@ -5,12 +5,13 @@ import type {
   ThreadRow,
 } from "@avazal/schema/mail-ai";
 import { useMetaKeyLabel } from "@avazal/ui/hooks/use-meta-key-label";
-import { EnvelopeSimpleIcon } from "@phosphor-icons/react";
 import { type UseQueryResult, useQueries } from "@tanstack/react-query";
 import { commandItem } from "@/command-menu/command-item";
 import { useCommandMenuOpen } from "@/command-menu/command-menu-state";
 import { useCommandSource } from "@/command-menu/command-sources";
+import { threadKey } from "@/command-menu/recent-place-key";
 import { ACTION_ICONS } from "@/components/mail/command-menu-icons";
+import { MenuMailGlyph } from "@/components/shell/command-menu-glyphs";
 import { CommandMenuIcon } from "@/components/shell/command-menu-icon";
 import {
   type ActionItem,
@@ -102,7 +103,6 @@ export function useMailCommandSource({
 
   useCommandSource({
     scope: "space",
-    placeholder: "Type a command or search threads",
     build: () => [
       {
         heading: "Actions",
@@ -118,12 +118,14 @@ export function useMailCommandSource({
       },
       {
         heading: "Threads",
+        kind: "places",
+        shown: "searching",
         items: menuThreads(views).map((thread) =>
           commandItem({
-            key: `thread:${thread.key}`,
+            key: threadKey(thread.key),
             label: thread.subject,
             hint: thread.meta,
-            icon: <CommandMenuIcon icon={EnvelopeSimpleIcon} />,
+            icon: <CommandMenuIcon icon={MenuMailGlyph} />,
             onSelect: () => openThread(thread),
           })
         ),

@@ -44,7 +44,7 @@ export const globalCommandGroups = ({
   readonly toggleTheme: () => void;
 }): readonly CommandMenuGroup[] => [
   {
-    heading: "Actions",
+    heading: "Go to",
     items: [
       ...RAIL_SPACES.map((space, index) =>
         commandItem({
@@ -62,6 +62,11 @@ export const globalCommandGroups = ({
         hint: glyphs(keysFor("settings.open"), mod),
         onSelect: () => go("/settings"),
       }),
+    ],
+  },
+  {
+    heading: "Actions",
+    items: [
       commandItem({
         key: "theme.toggle",
         label: labelFor("theme.toggle"),
@@ -69,6 +74,12 @@ export const globalCommandGroups = ({
         hint: glyphs(keysFor("theme.toggle"), mod),
         onSelect: toggleTheme,
       }),
+    ],
+  },
+  {
+    heading: "Settings",
+    shown: "searching",
+    items: [
       ...SETTINGS_ENTRIES.map((entry) =>
         commandItem({
           key: `settings:${entry.id}`,

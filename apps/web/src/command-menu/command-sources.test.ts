@@ -22,7 +22,7 @@ const group = (heading: string, ...keys: string[]): CommandMenuGroup => ({
 const shape = (sources: readonly CommandSource[]) => {
   const merged = mergeSources(sources);
   return {
-    placeholder: merged.placeholder,
+    search: merged.search === null ? null : "search",
     groups: merged.groups.map((entry) => [
       entry.heading,
       entry.items.map((item) => item.key),
@@ -42,7 +42,7 @@ describe("mergeSources", () => {
         GLOBAL,
         {
           scope: "space",
-          placeholder: "Type a command or search threads",
+          search: NOOP,
           groups: [
             group("Actions", "action:compose.open"),
             group("Threads", "thread:t1"),
@@ -50,7 +50,7 @@ describe("mergeSources", () => {
         },
       ])
     ).toEqual({
-      placeholder: "Type a command or search threads",
+      search: "search",
       groups: [
         ["Actions", ["action:compose.open", "space:chat", "settings.open"]],
         ["Threads", ["thread:t1"]],
@@ -58,9 +58,9 @@ describe("mergeSources", () => {
     });
   });
 
-  test("shows only the global commands with the default placeholder outside a space", () => {
+  test("shows only the global commands and no message search outside a space", () => {
     expect(shape([GLOBAL])).toEqual({
-      placeholder: "Type a command",
+      search: null,
       groups: [["Actions", ["space:chat", "settings.open"]]],
     });
   });

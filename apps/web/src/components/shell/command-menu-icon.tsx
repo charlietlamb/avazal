@@ -5,5 +5,7 @@ export function CommandMenuIcon({
 }: {
   readonly icon: ComponentType<{ readonly className?: string }>;
 }) {
-  return <Glyph className="size-3.5 shrink-0 text-ink-muted" />;
+  return (
+    <Glyph className="size-3.75 shrink-0 text-icon group-data-[selected=true]/command-item:text-ink-secondary" />
+  );
 }

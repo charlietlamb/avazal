@@ -1,26 +1,40 @@
-import { CommandItem, CommandShortcut } from "@avazal/ui/components/ui/command";
+import { CommandItem } from "@avazal/ui/components/ui/command";
+import { UnreadDot } from "@avazal/ui/components/unread-dot";
 import type { CommandMenuItem } from "@/command-menu/command-menu-types";
+import { CommandMenuEnterKey } from "@/components/shell/command-menu-enter-key";
+import { CommandMenuName } from "@/components/shell/command-menu-name";
+import {
+  COMMAND_ROW,
+  COMMAND_ROW_HINT,
+} from "@/components/shell/command-menu-styles";
 
 export function CommandMenuRow({
   item,
   onSelect,
+  query,
 }: {
   readonly item: CommandMenuItem;
   readonly onSelect: () => void;
+  readonly query: string;
 }) {
   return (
-    <CommandItem
-      className="h-9 gap-2.5 rounded-control px-2.5 py-0 text-ink-secondary text-label leading-4 data-selected:bg-menu-selected data-selected:text-ink data-selected:*:[svg]:text-ink-secondary"
-      forceMount={item.alwaysShown}
-      keywords={[...item.keywords]}
-      onSelect={onSelect}
-      value={item.key}
-    >
+    <CommandItem className={COMMAND_ROW} onSelect={onSelect} value={item.key}>
       {item.icon}
-      <span className="min-w-0 flex-1 truncate">{item.label}</span>
-      <CommandShortcut className="text-ink-faint text-xs leading-4 tracking-normal group-data-selected/command-item:text-ink-faint">
-        {item.hint}
-      </CommandShortcut>
+      <CommandMenuName
+        label={item.label}
+        query={query}
+        unread={item.unread === true}
+      />
+      {item.unread === true ? <UnreadDot /> : null}
+      {item.count === undefined ? null : (
+        <span className="shrink-0 text-ink-muted text-xs tabular-nums leading-4">
+          {item.count}
+        </span>
+      )}
+      {item.hint === null ? null : (
+        <span className={COMMAND_ROW_HINT}>{item.hint}</span>
+      )}
+      <CommandMenuEnterKey />
     </CommandItem>
   );
 }
