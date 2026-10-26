@@ -1,3 +1,4 @@
+import { redactUrl } from "@avazal/crypto/log-redaction";
 import { ServerError, TRACE_ID_HEADER } from "@avazal/schema/errors";
 import {
   HttpMiddleware,
@@ -32,7 +33,10 @@ const unexpected = (cause: Cause.Cause<unknown>, traceId: string) =>
   Effect.gen(function* () {
     const request = yield* HttpServerRequest.HttpServerRequest;
     yield* Effect.logError("http request failed", cause).pipe(
-      Effect.annotateLogs({ method: request.method, url: request.url })
+      Effect.annotateLogs({
+        method: request.method,
+        url: redactUrl(request.url),
+      })
     );
     return yield* HttpServerResponse.json(serverErrorBody(traceId), {
       status: 500,

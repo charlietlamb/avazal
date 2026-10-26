@@ -425,6 +425,7 @@
       "name": "@avazal/jobs",
       "version": "0.0.0",
       "dependencies": {
+        "@avazal/crypto": "workspace:*",
         "@aws-sdk/client-sqs": "catalog:",
         "effect": "catalog:",
       },

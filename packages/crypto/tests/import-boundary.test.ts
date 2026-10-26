@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const ROOT = resolve(import.meta.dir, "../../..");
-const CRYPTO_IMPORT = /from "@avazal\/crypto\//;
+const CRYPTO_IMPORT = /from "@avazal\/crypto\/(?!log-redaction")/;
 const SOURCE = /\.tsx?$/;
 const TEST = /\.test\.tsx?$/;
 const ALLOWED = [
@@ -38,7 +38,7 @@ const sourceFiles = () =>
     );
 
 describe("crypto stays behind repositories", () => {
-  test("only repositories, the crypto package and the server composition root import @avazal/crypto", () => {
+  test("only repositories, the crypto package and the server composition root import @avazal/crypto beyond log redaction", () => {
     const offenders = sourceFiles().filter(
       (path) =>
         !ALLOWED.some((allowed) => allowed.test(path)) &&

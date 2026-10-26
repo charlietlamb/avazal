@@ -1,3 +1,4 @@
+import { summarizeCause } from "@avazal/crypto/log-redaction";
 import {
   ChangeMessageVisibilityCommand,
   DeleteMessageCommand,
@@ -288,8 +289,11 @@ export const makeJobQueue = (
             Effect.raceFirst(Effect.interruptible(Fiber.join(beat))),
             Effect.sandbox,
             Effect.tapError((cause) =>
-              Effect.logWarning("job failed", cause).pipe(
-                Effect.annotateLogs({ groupId: delivery.groupId })
+              Effect.logWarning("job failed").pipe(
+                Effect.annotateLogs({
+                  groupId: delivery.groupId,
+                  failure: summarizeCause(cause),
+                })
               )
             ),
             Effect.option

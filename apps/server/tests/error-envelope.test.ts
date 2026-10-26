@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { HttpApp, HttpServerResponse } from "@effect/platform";
 import { RouteNotFound } from "@effect/platform/HttpServerError";
 import { HttpServerRequest } from "@effect/platform/HttpServerRequest";
-import { Effect } from "effect";
+import { Effect, Logger } from "effect";
 import { errorEnvelope } from "../src/http/error-envelope";
 
 const TRACE_ID = /^[0-9a-f]{32}$/;
@@ -47,4 +47,20 @@ test("successful responses carry the trace id header", async () => {
   expect(response.status).toBe(200);
   expect(await response.text()).toBe("ok");
   expect(response.headers.get("x-trace-id")).toMatch(TRACE_ID);
+});
+
+test("a 500 logs the request path without its query values", async () => {
+  const lines: string[] = [];
+  const capture = Logger.replace(
+    Logger.defaultLogger,
+    Logger.map(Logger.logfmtLogger, (line) => {
+      lines.push(line);
+    })
+  );
+  await HttpApp.toWebHandler(
+    errorEnvelope(Effect.die(new Error("boom"))).pipe(Effect.provide(capture))
+  )(new Request("http://127.0.0.1/v1/mail/search?q=canary-secret-term&page=2"));
+  const logged = lines.join("\n");
+  expect(logged).not.toContain("canary-secret-term");
+  expect(logged).toContain("/v1/mail/search?q=[redacted]&page=[redacted]");
 });
