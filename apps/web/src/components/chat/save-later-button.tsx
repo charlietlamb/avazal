@@ -33,7 +33,7 @@ export function SaveLaterButton({
       >
         <SaveForLaterIcon />
       </TooltipTrigger>
-      <TooltipContent className="flex flex-col gap-0.5 px-2 py-1.5">
+      <TooltipContent className="flex-col items-start gap-0.5 px-2 py-1.5">
         <span className="font-medium">{label}</span>
         <span className="text-2xs text-ink-faint">Only in Avazal</span>
       </TooltipContent>

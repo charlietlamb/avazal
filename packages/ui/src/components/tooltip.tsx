@@ -32,7 +32,7 @@ export function TooltipContent({
       >
         <TooltipPrimitive.Popup
           className={cn(
-            "w-fit max-w-xs rounded-md bg-foreground px-2.5 py-1.5 text-background text-xs",
+            "flex min-h-7 w-fit max-w-xs items-center gap-2 rounded-md bg-raised px-2.5 py-1.25 font-medium text-ink text-xs leading-4 shadow-tooltip has-[kbd:last-child]:pr-1.25",
             "data-open:fade-in-0 data-open:zoom-in-95 data-open:animate-in",
             "data-closed:fade-out-0 data-closed:zoom-out-95 data-closed:animate-out",
             className

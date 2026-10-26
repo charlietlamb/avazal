@@ -110,7 +110,7 @@ export function ReactionPills({
             <EmojiGlyph name={reaction.emoji} />
             <span className="tabular-nums">{reaction.count}</span>
           </TooltipTrigger>
-          <TooltipContent className="flex w-60 flex-col gap-1 px-2 py-1.5">
+          <TooltipContent className="w-60 flex-col items-start gap-1 px-2 py-1.5 font-normal">
             <span className="text-subject leading-7 [&_img]:size-6">
               <EmojiGlyph name={reaction.emoji} />
             </span>
