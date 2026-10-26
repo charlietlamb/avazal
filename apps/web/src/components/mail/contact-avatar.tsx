@@ -38,7 +38,7 @@ export function ContactAvatar({
   return (
     <Avatar
       className={cn(
-        "after:avatar-edge after:rounded-[inherit] after:border-0 after:mix-blend-normal",
+        "after:avatar-edge font-medium after:rounded-[inherit] after:border-0 after:mix-blend-normal",
         sizeClass,
         className
       )}
@@ -48,7 +48,7 @@ export function ContactAvatar({
       ) : null}
       <AvatarFallback
         className={cn(
-          "rounded-[inherit] font-medium text-[length:inherit] leading-[inherit]",
+          "rounded-[inherit] text-[length:inherit] leading-[inherit] [font-weight:inherit]",
           avatarTone(email, owner)
         )}
       >

@@ -1,4 +1,4 @@
-const OWNER_TONE = "bg-avatar-amber text-avatar-amber-foreground";
+const OWNER_TONE = "bg-avatar-teal text-avatar-ink";
 
 const TONES = [
   "bg-avatar-rose text-avatar-ink",
