@@ -1,0 +1,110 @@
+import { expect, type Page, test } from "@playwright/test";
+import { gmailControl, threadRow, toasts } from "../support";
+
+const HOUR_MS = 3_600_000;
+const SYNC_TIMEOUT_MS = 30_000;
+const STAMP = Date.now();
+const GMAIL = `ona.${STAMP}@northwind.example`;
+const FIRST_THREAD = `Welcome aboard ${STAMP}`;
+const CARD_CONNECT = /^Connect Slack .+↵$/;
+
+test.describe.configure({ mode: "serial" });
+
+let page: Page;
+
+test.beforeAll(async ({ browser }) => {
+  await gmailControl("/deliver", {
+    subject: FIRST_THREAD,
+    from: "Maya Chen <maya@harborlight.example>",
+    text: "Could you send over the signed order form by Friday?",
+    labelIds: ["INBOX", "UNREAD"],
+    internalDate: Date.now() - HOUR_MS,
+  });
+  const baseURL = test.info().project.use.baseURL;
+  const context = await browser.newContext({
+    baseURL,
+    storageState: { cookies: [], origins: [] },
+    viewport: { width: 1440, height: 1000 },
+    reducedMotion: "reduce",
+  });
+  page = await context.newPage();
+  const signedUp = await page.request.post("/api/auth/sign-up/email", {
+    headers: { origin: new URL(baseURL ?? "").origin },
+    data: {
+      email: `ona.${STAMP}@avazal.test`,
+      password: "correct-horse-battery-staple",
+      name: "Ona Onboarding",
+    },
+  });
+  expect(signedUp.status()).toBe(200);
+});
+
+test.afterAll(async () => {
+  await gmailControl("/sign-in-as", { email: null });
+  await page.context().close();
+});
+
+test("a fresh account opens on mail home with one way forward: Connect Gmail", async () => {
+  await page.goto("/");
+  await expect(page.locator("[data-design=sidebar]")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Inbox" })).toBeVisible();
+  await expect(
+    page.getByText("Connect Gmail and Avazal sorts what needs a reply")
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Connect Gmail" })).toHaveCount(
+    1
+  );
+});
+
+test("Connect Gmail runs the Google consent, returns home and the first thread arrives", async () => {
+  await gmailControl("/sign-in-as", { email: GMAIL });
+  await page.getByRole("button", { name: "Connect Gmail" }).click();
+  await page.waitForURL((url) => url.pathname === "/");
+  await expect(page.getByRole("button", { name: "Connect Gmail" })).toHaveCount(
+    0
+  );
+  await expect(async () => {
+    await page.goto("/");
+    await expect(threadRow(page, FIRST_THREAD)).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: SYNC_TIMEOUT_MS });
+  await expect(page.getByText("Nothing in your inbox")).toHaveCount(0);
+});
+
+test("chat asks to connect Slack, lists what it can do and has no dead switches", async () => {
+  await page.goto("/chat");
+  await expect(
+    page.getByRole("heading", { name: "Connect your Slack workspace" })
+  ).toBeVisible();
+  for (const grant of [
+    "Read your conversations",
+    "Act as you",
+    "Search older messages",
+    "Open files and images",
+  ]) {
+    await expect(page.getByText(grant, { exact: true })).toBeVisible();
+  }
+  await expect(page.getByRole("switch")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: CARD_CONNECT })).toBeVisible();
+});
+
+test("a refused Slack consent returns to chat with Slack copy and a retry", async () => {
+  await page.goto("/chat?error=access_denied");
+  const toast = toasts(page).filter({
+    hasText: "Slack access wasn't granted",
+  });
+  await expect(toast).toBeVisible();
+  await expect(toast.getByRole("button", { name: "Try again" })).toBeVisible();
+  await expect(toasts(page).filter({ hasText: "Gmail" })).toHaveCount(0);
+  await expect(page).toHaveURL(
+    (url) => url.pathname === "/chat" && url.search === ""
+  );
+  await expect(
+    page.getByRole("heading", { name: "Connect your Slack workspace" })
+  ).toBeVisible();
+});
+
+test("Connected accounts lists the new mailbox", async () => {
+  await page.goto("/settings/mailboxes");
+  await expect(page.getByText(GMAIL)).toBeVisible();
+  await expect(page.getByText("No mailboxes yet")).toHaveCount(0);
+});
