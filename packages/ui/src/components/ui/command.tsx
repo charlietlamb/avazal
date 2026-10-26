@@ -23,21 +23,30 @@ function Command({
 
 function CommandInput({
   className,
+  icon,
+  trailing,
   ...props
-}: React.ComponentProps<typeof CommandPrimitive.Input>) {
+}: React.ComponentProps<typeof CommandPrimitive.Input> & {
+  readonly icon?: React.ReactNode
+  readonly trailing?: React.ReactNode
+}) {
   return (
-    <div data-slot="command-input-wrapper" className="-mx-1 -mt-1 mb-1 border-border border-b">
-      <div className="flex h-10 items-center gap-2 px-3">
-        <MagnifyingGlassIcon className="size-4 shrink-0 text-muted-foreground" />
-        <CommandPrimitive.Input
-          data-slot="command-input"
-          className={cn(
-            "w-full bg-transparent text-label/5 outline-hidden placeholder:text-muted-foreground/70 disabled:cursor-not-allowed disabled:opacity-50",
-            className
-          )}
-          {...props}
-        />
-      </div>
+    <div
+      data-slot="command-input-wrapper"
+      className="flex h-13 shrink-0 items-center gap-2.5 border-border-subtle border-b px-4"
+    >
+      {icon ?? (
+        <MagnifyingGlassIcon className="size-4 shrink-0 text-ink-faint" />
+      )}
+      <CommandPrimitive.Input
+        data-slot="command-input"
+        className={cn(
+          "min-w-0 flex-1 bg-transparent text-ink text-title leading-5 caret-brand outline-hidden placeholder:text-ink-subtle disabled:cursor-not-allowed disabled:opacity-50",
+          className
+        )}
+        {...props}
+      />
+      {trailing}
     </div>
   )
 }
