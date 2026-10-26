@@ -33,7 +33,6 @@ oauth_config:
       - emoji:read
       - pins:read
       - pins:write
-      - team.preferences:read
       - usergroups:read
       - bookmarks:read
       - bookmarks:write
@@ -41,11 +40,9 @@ oauth_config:
       - users:write
       - dnd:read
       - dnd:write
-      - team.billing:read
       - files:read
       - files:write
       - search:read
-      - usergroups:write
       - canvases:read
       - lists:read
       - lists:write
@@ -53,7 +50,6 @@ oauth_config:
       - files:read
       - files:write
       - search:read
-      - usergroups:write
       - canvases:read
       - lists:read
       - lists:write
