@@ -1,8 +1,11 @@
 import type { LocalDate } from "@avazal/schema/zoned-time";
 import { Button } from "@avazal/ui/components/button";
+import { cn } from "@avazal/ui/lib/utils";
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
+import { useQuery } from "@tanstack/react-query";
 import type { CalendarWindow } from "@/calendar/calendar-layout";
 import { CalendarList } from "@/calendar/calendar-list";
+import { calendarsQuery } from "@/calendar/calendar-queries";
 import {
   type CalendarView,
   calendarTitle,
@@ -34,6 +37,7 @@ export function CalendarHeader({
   readonly window: CalendarWindow;
 }) {
   const unit = VIEW_UNIT[view];
+  const calendars = useQuery(calendarsQuery());
   return (
     <header className="flex h-12 shrink-0 items-center gap-2 border-border border-b px-4">
       <h1 className="mr-1 font-semibold text-ink text-title tabular-nums leading-5">
@@ -66,7 +70,12 @@ export function CalendarHeader({
           <CaretRightIcon />
         </Button>
       </span>
-      <div className="ml-auto flex items-center gap-2">
+      <div
+        className={cn(
+          "ml-auto flex items-center gap-2",
+          calendars.isPending && "invisible"
+        )}
+      >
         <FindTimesPopover window={window} />
         <CalendarList />
         <CalendarViewSwitch
