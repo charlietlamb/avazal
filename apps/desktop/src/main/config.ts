@@ -27,9 +27,7 @@ export const config = {
   ),
   webUrl: required(
     "AVAZAL_WEB_URL",
-    env("AVAZAL_RENDERER_URL") ??
-      env("BETTER_AUTH_URL") ??
-      "http://localhost:3005"
+    env("BETTER_AUTH_URL") ?? "http://localhost:3005"
   ),
   rendererDevUrl: env("ELECTRON_RENDERER_URL") ?? env("AVAZAL_RENDERER_URL"),
   rendererDir: fromSource
