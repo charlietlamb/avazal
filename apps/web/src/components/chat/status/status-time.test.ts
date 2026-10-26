@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { dndUntil, isPaused } from "@/components/chat/status/dnd-durations";
+import {
+  dndEndLabel,
+  dndUntil,
+  isPaused,
+} from "@/components/chat/status/dnd-durations";
 import { statusExpiresAt } from "@/components/chat/status/status-presets";
 import {
   offsetLabel,
@@ -60,6 +64,18 @@ describe("pause notifications", () => {
     const monday = new Date("2026-10-26T10:00:00Z");
     expect(dndUntil("next-week", monday, LONDON).toISOString()).toBe(
       "2026-11-02T09:00:00.000Z"
+    );
+  });
+
+  test("end times show the clock, with the weekday past tomorrow", () => {
+    expect(dndEndLabel(dndUntil("30m", NOW, LONDON), NOW, LONDON)).toBe(
+      "4:10 PM"
+    );
+    expect(dndEndLabel(dndUntil("tomorrow", NOW, LONDON), NOW, LONDON)).toBe(
+      "9:00 AM"
+    );
+    expect(dndEndLabel(dndUntil("next-week", NOW, LONDON), NOW, LONDON)).toBe(
+      "Mon 9:00 AM"
     );
   });
 

@@ -59,17 +59,3 @@ export const MailIcon = icon([
 ]);
 
 export const FieldIcon = icon(["M3.5 5h9M3.5 8h9M3.5 11h5"]);
-
-export const BellIcon = icon([
-  "M4 11V7a4 4 0 0 1 8 0v4l1 1.5H3z",
-  "M6.5 13.5a1.5 1.5 0 0 0 3 0",
-]);
-
-export const MoonIcon = icon([
-  "M13 9.5A5.5 5.5 0 1 1 6.5 3a4.5 4.5 0 0 0 6.5 6.5z",
-]);
-
-export const PersonIcon = icon([
-  "M8 3a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5Z",
-  "M3.5 13.5a4.5 4.5 0 0 1 9 0",
-]);

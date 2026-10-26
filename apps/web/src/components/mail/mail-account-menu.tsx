@@ -8,11 +8,11 @@ import {
 import { MENU_ICON } from "@avazal/ui/lib/popup";
 import { KeyboardIcon } from "@phosphor-icons/react";
 import {
-  AccountMenuHeader,
   AccountMenuItems,
   type SidebarUserInfo,
 } from "@/components/shell/account-menu-items";
 import { RailAvatar } from "@/components/shell/rail-avatar";
+import { UserMenuHeader } from "@/components/shell/user-menu-header";
 import { useMailUiDispatch, useMailUiSelect } from "@/mail/use-mail-ui";
 import { useRunCommand } from "@/mail/use-run-command";
 
@@ -42,12 +42,12 @@ export function MailAccountMenu({
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
-        className="w-60"
+        className="w-70"
         data-design="account-menu"
         side="right"
         sideOffset={8}
       >
-        <AccountMenuHeader user={user} />
+        <UserMenuHeader user={user} />
         <AccountMenuItems
           shortcuts={
             <DropdownMenuItem onClick={() => run("help.toggle")}>

@@ -13,12 +13,12 @@ import { AccountMenu } from "@/components/chat/status/account-menu";
 import { useMyProfile } from "@/components/chat/status/use-my-profile";
 import { MailUiProvider } from "@/components/mail/mail-ui-provider";
 import {
-  AccountMenuHeader,
   AccountMenuItems,
   type SidebarUserInfo,
 } from "@/components/shell/account-menu-items";
 import { AppRail, RailPlusButton } from "@/components/shell/app-rail";
 import { RailAvatar } from "@/components/shell/rail-avatar";
+import { UserMenuHeader } from "@/components/shell/user-menu-header";
 import { startChatConnect } from "@/errors/show-error-toast";
 
 function SignedInMenu({ user }: { readonly user: SidebarUserInfo | null }) {
@@ -33,11 +33,11 @@ function SignedInMenu({ user }: { readonly user: SidebarUserInfo | null }) {
         </DropdownMenuTrigger>
         <DropdownMenuContent
           align="end"
-          className="w-60"
+          className="w-70"
           side="right"
           sideOffset={8}
         >
-          <AccountMenuHeader user={user} />
+          <UserMenuHeader user={user} />
           <AccountMenuItems user={user} />
         </DropdownMenuContent>
       </DropdownMenu>

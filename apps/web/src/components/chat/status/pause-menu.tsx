@@ -6,67 +6,69 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
 } from "@avazal/ui/components/dropdown-menu";
-import { MENU_HINT, MENU_ICON, MENU_NOTE } from "@avazal/ui/lib/popup";
-import { cn } from "@avazal/ui/lib/utils";
-import { chatClock } from "@/chat/chat-time";
+import { MENU_FOOTNOTE, MENU_HINT, MENU_NOTE } from "@avazal/ui/lib/popup";
 import { useChatDirectory } from "@/components/chat/chat-context";
-import { BellIcon } from "@/components/chat/profile/profile-icons";
 import {
   DND_DURATIONS,
   DND_LABEL,
+  dndEndLabel,
   dndUntil,
 } from "@/components/chat/status/dnd-durations";
-import { untilLabel } from "@/components/chat/status/status-time";
+import { PausedTrigger } from "@/components/chat/status/paused-trigger";
+import { AccountBellIcon } from "@/components/shell/account-menu-icons";
+
+const GAP_PAST_MENU = 10;
+const ROWS_ABOVE_TRIGGER = -29;
 
 export function PauseMenu({
+  onCustom,
   onPause,
   paused,
 }: {
+  readonly onCustom: () => void;
   readonly onPause: (until: Date | null) => void;
   readonly paused: Date | null;
 }) {
   const { capabilities, now } = useChatDirectory();
   const zone = browserTimeZone();
   const provider = capabilities?.linkOut?.label ?? null;
-  if (paused !== null) {
-    return (
-      <>
-        <DropdownMenuItem onClick={() => onPause(null)}>
-          <BellIcon className={MENU_ICON} />
-          <span className="flex-1">Resume notifications</span>
-          <span className={MENU_HINT}>
-            Paused {untilLabel(paused, now, zone)}
-          </span>
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-      </>
-    );
-  }
   return (
     <DropdownMenuSub>
-      <DropdownMenuSubTrigger>
-        <BellIcon className={MENU_ICON} />
-        <span className="flex-1">Pause notifications</span>
-      </DropdownMenuSubTrigger>
-      <DropdownMenuSubContent className="w-55">
+      {paused === null ? (
+        <DropdownMenuSubTrigger>
+          <AccountBellIcon />
+          <span className="flex-1">Pause notifications</span>
+        </DropdownMenuSubTrigger>
+      ) : (
+        <PausedTrigger until={dndEndLabel(paused, now, zone)} />
+      )}
+      <DropdownMenuSubContent
+        alignOffset={ROWS_ABOVE_TRIGGER}
+        className="w-60"
+        sideOffset={GAP_PAST_MENU}
+      >
+        <p className={MENU_NOTE}>Pause notifications</p>
+        {DND_DURATIONS.map((duration) => {
+          const until = dndUntil(duration, now, zone);
+          return (
+            <DropdownMenuItem key={duration} onClick={() => onPause(until)}>
+              <span className="flex-1">{DND_LABEL[duration]}</span>
+              <span className={MENU_HINT}>{dndEndLabel(until, now, zone)}</span>
+            </DropdownMenuItem>
+          );
+        })}
+        <DropdownMenuSeparator />
+        {paused === null ? null : (
+          <DropdownMenuItem onClick={() => onPause(null)}>
+            Resume notifications
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuItem onClick={onCustom}>Custom…</DropdownMenuItem>
         {provider === null ? null : (
-          <p className={cn(MENU_NOTE, "pt-1.5 pb-1")}>
-            Pause in {provider} too
+          <p className={MENU_FOOTNOTE}>
+            Pauses Avazal and {provider} together.
           </p>
         )}
-        {DND_DURATIONS.map((duration) => (
-          <DropdownMenuItem
-            key={duration}
-            onClick={() => onPause(dndUntil(duration, now, zone))}
-          >
-            <span className="flex-1">{DND_LABEL[duration]}</span>
-            {duration === "tomorrow" ? (
-              <span className={MENU_HINT}>
-                {chatClock(dndUntil(duration, now, zone), zone)}
-              </span>
-            ) : null}
-          </DropdownMenuItem>
-        ))}
       </DropdownMenuSubContent>
     </DropdownMenuSub>
   );

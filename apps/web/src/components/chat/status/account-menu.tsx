@@ -1,3 +1,4 @@
+import { browserTimeZone } from "@avazal/schema/zoned-time";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -5,32 +6,25 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
-import { MENU_ICON, MENU_ITEM } from "@avazal/ui/lib/popup";
-import { cn } from "@avazal/ui/lib/utils";
-import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
-import { preferencesSearch } from "@/chat/chat-view";
-import { shortcodeText } from "@/chat/emoji";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { EditProfileDialog } from "@/components/chat/profile/edit-profile-dialog";
-import { MemberPhoto } from "@/components/chat/profile/member-photo";
-import {
-  FieldIcon,
-  MoonIcon,
-  PersonIcon,
-  SmileIcon,
-} from "@/components/chat/profile/profile-icons";
+import { ActiveRow } from "@/components/chat/status/active-row";
 import { isPaused } from "@/components/chat/status/dnd-durations";
 import { PauseMenu } from "@/components/chat/status/pause-menu";
 import { StatusDialog } from "@/components/chat/status/status-dialog";
+import { StatusField } from "@/components/chat/status/status-field";
 import { useMyProfile } from "@/components/chat/status/use-my-profile";
 import { useStatusActions } from "@/components/chat/status/use-status-actions";
+import { SendTimeDialog } from "@/components/mail/send-time-dialog";
+import { AccountMenuHeader } from "@/components/shell/account-menu-header";
+import { AccountPersonIcon } from "@/components/shell/account-menu-icons";
 import {
   AccountMenuItems,
   type SidebarUserInfo,
 } from "@/components/shell/account-menu-items";
 
-type AccountDialog = "status" | "edit" | null;
+type AccountDialog = "status" | "edit" | "pause" | null;
 
 export function AccountMenu({
   trigger,
@@ -43,7 +37,6 @@ export function AccountMenu({
   const profile = useMyProfile().data ?? null;
   const actions = useStatusActions();
   const [dialog, setDialog] = useState<AccountDialog>(null);
-  const navigate = useNavigate();
   if (profile === null) {
     return trigger;
   }
@@ -51,105 +44,60 @@ export function AccountMenu({
   const away = presence?.state === "away";
   const paused = isPaused(presence?.dndUntil, now);
   const status = member.status?.text ? member.status : null;
-  const provider = capabilities?.linkOut?.label ?? null;
-  const presenceWord = away ? "Away" : "Active";
   return (
     <>
       <DropdownMenu>
         <DropdownMenuTrigger
           aria-label="Account and status"
-          className="relative rounded-item outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
+          className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
         >
           {trigger}
-          {paused ? (
-            <span className="absolute -right-1 -bottom-1 flex size-4 items-center justify-center rounded-lg bg-background">
-              <span className="flex size-3 items-center justify-center rounded-md bg-ink-ghost font-bold text-badge text-ink-secondary">
-                z
-              </span>
-            </span>
-          ) : null}
         </DropdownMenuTrigger>
-        <DropdownMenuContent className="w-70" side="right">
-          <div className="flex items-center gap-2.5 p-2">
-            <MemberPhoto
-              className="size-8 rounded-control text-sm"
-              member={member}
-            />
-            <span className="flex min-w-0 flex-col gap-0.5">
-              <span className="truncate font-semibold text-ink text-label leading-4">
-                {member.name}
-              </span>
-              <span className="flex items-center gap-1.5 text-2xs text-ink-muted leading-3.5">
-                <span
-                  className={cn(
-                    "size-1.5 rounded-xs",
-                    away ? "bg-ink-ghost" : "bg-success"
-                  )}
-                />
-                {workspaceName === null
-                  ? presenceWord
-                  : `${presenceWord} · ${workspaceName}`}
-              </span>
-            </span>
-          </div>
-          <DropdownMenuItem
-            className={cn(
-              MENU_ITEM,
-              "font-normal ring-1 ring-ring-line ring-inset"
-            )}
-            onClick={() => setDialog("status")}
-          >
-            {status === null ? (
-              <SmileIcon className={MENU_ICON} />
-            ) : (
-              <span className="flex w-3.5 justify-center">
-                {shortcodeText(status.emoji ?? "")}
-              </span>
-            )}
-            <span
-              className={cn(
-                "flex-1 truncate",
-                status === null ? "text-ink-subtle" : "text-ink"
-              )}
-            >
-              {status?.text ?? "Update your status"}
-            </span>
-          </DropdownMenuItem>
+        <DropdownMenuContent
+          align="end"
+          className="w-70"
+          side="right"
+          sideOffset={8}
+        >
+          <AccountMenuHeader
+            detail={workspaceName}
+            email={user?.email ?? member.externalId}
+            image={member.avatarUrl ?? null}
+            name={member.name}
+          />
+          <StatusField
+            onClear={() => actions.status.mutate(null)}
+            onEdit={() => setDialog("status")}
+            status={status}
+          />
           <DropdownMenuSeparator />
+          <ActiveRow
+            away={away}
+            onChange={(next) => actions.presence.mutate(next)}
+            provider={capabilities?.linkOut?.label ?? null}
+          />
           <PauseMenu
+            onCustom={() => setDialog("pause")}
             onPause={(until) => actions.dnd.mutate(until)}
             paused={paused ? (presence?.dndUntil ?? null) : null}
           />
-          <DropdownMenuItem onClick={() => actions.presence.mutate(!away)}>
-            <MoonIcon className={MENU_ICON} />
-            {away ? "Set yourself active" : "Set yourself away"}
-          </DropdownMenuItem>
-          {away || provider === null ? null : (
-            <p className="pr-2 pb-1.5 pl-7.5 text-2xs text-ink-subtle leading-3.5">
-              {provider} sets you active again when you use {provider}. Avazal
-              can't.
-            </p>
-          )}
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={() => setDialog("edit")}>
-            <PersonIcon className={MENU_ICON} />
+            <AccountPersonIcon />
             Edit profile
           </DropdownMenuItem>
-          <DropdownMenuItem
-            onClick={() => {
-              navigate({
-                to: ".",
-                search: preferencesSearch("notifications"),
-              }).catch(() => undefined);
-            }}
-          >
-            <FieldIcon className={MENU_ICON} />
-            Preferences
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
           <AccountMenuItems user={user} />
         </DropdownMenuContent>
       </DropdownMenu>
+      <SendTimeDialog
+        onClose={() => setDialog(null)}
+        onPick={(until) => {
+          setDialog(null);
+          actions.dnd.mutate(until);
+        }}
+        open={dialog === "pause"}
+        timeZone={browserTimeZone()}
+      />
       <StatusDialog
         onClose={() => setDialog(null)}
         open={dialog === "status"}
