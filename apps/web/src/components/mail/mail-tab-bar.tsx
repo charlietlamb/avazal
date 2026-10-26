@@ -1,7 +1,5 @@
-import { Button } from "@avazal/ui/components/button";
 import type { ReactNode } from "react";
 import { DraftTabs, type OpenSend } from "@/components/mail/draft-tabs";
-import { MoreIcon } from "@/components/mail/nav-icons";
 import { PaneToggle } from "@/components/shell/pane-toggle";
 import { NewTabButton } from "@/components/tabs/new-tab-button";
 import { TabBar } from "@/components/tabs/tab-bar";
@@ -44,19 +42,7 @@ export function MailTabBar({
       end={end}
       extra={drafting ? <DraftTabs composing={composing} send={send} /> : null}
       home={home}
-      more={
-        more ?? (
-          <Button
-            aria-label="More"
-            className="text-icon"
-            onClick={() => run("menu.toggle")}
-            size="mail-icon"
-            variant="ghost"
-          >
-            <MoreIcon />
-          </Button>
-        )
-      }
+      more={more}
       newTab={
         <NewTabButton label="New email" onClick={() => run("compose.open")} />
       }

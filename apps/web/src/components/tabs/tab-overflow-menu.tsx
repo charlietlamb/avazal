@@ -5,18 +5,24 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
+  DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
 import { UnreadDot } from "@avazal/ui/components/unread-dot";
-import { MENU_ITEM } from "@avazal/ui/lib/popup";
-import { cn } from "@avazal/ui/lib/utils";
-import { CloseIcon } from "@/components/mail/nav-icons";
-import { TAB_MARK, TAB_OVERFLOW } from "@/components/tabs/tab-styles";
+import { MENU_FIELD, MENU_HINT, MENU_MARK } from "@avazal/ui/lib/popup";
+import { useState } from "react";
+import { FindGlyph } from "@/components/tabs/tab-icons";
+import { TabMenuRow } from "@/components/tabs/tab-menu-row";
+import { TAB_OVERFLOW } from "@/components/tabs/tab-styles";
 import { useTabView } from "@/components/tabs/tab-view";
+import { hasClosed } from "@/tabs/closed-tabs";
 import { setTabMenuOpen, useTabMenuOpen } from "@/tabs/tab-menu";
-import type { OpenTab } from "@/tabs/tab-model";
+import { type OpenTab, TAB_GROUPS, tabGroup } from "@/tabs/tab-model";
 import { useOpenTab } from "@/tabs/use-open-tab";
+import { useReopenTab } from "@/tabs/use-reopen-tab";
 import type { TabActions } from "@/tabs/use-tab-actions";
+
+const PASS_THROUGH = new Set(["ArrowDown", "ArrowUp", "Escape", "Tab"]);
 
 export function TabOverflowMenu({
   actions,
@@ -32,10 +38,29 @@ export function TabOverflowMenu({
   readonly tabs: readonly OpenTab[];
 }) {
   const openTab = useOpenTab();
+  const reopen = useReopenTab();
   const viewOf = useTabView();
   const open = useTabMenuOpen();
+  const [query, setQuery] = useState("");
+  const needle = query.trim().toLowerCase();
+  const shown = tabs
+    .map((tab) => ({ tab, view: viewOf(tab) }))
+    .filter(({ view }) => view.title.toLowerCase().includes(needle));
+  const openFirst = () => {
+    const first = shown.at(0);
+    if (first !== undefined) {
+      openTab(first.tab);
+      setTabMenuOpen(false);
+    }
+  };
   return (
-    <DropdownMenu onOpenChange={setTabMenuOpen} open={open}>
+    <DropdownMenu
+      onOpenChange={(next) => {
+        setTabMenuOpen(next);
+        setQuery("");
+      }}
+      open={open}
+    >
       <DropdownMenuTrigger
         aria-label={`All tabs, ${hidden} hidden`}
         className={TAB_OVERFLOW}
@@ -46,45 +71,62 @@ export function TabOverflowMenu({
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
-        className="w-60"
+        className="w-80"
         data-design="tab-overflow-menu"
       >
-        <DropdownMenuGroup>
-          <DropdownMenuLabel>{tabs.length} open tabs</DropdownMenuLabel>
-          {tabs.map((tab) => {
-            const view = viewOf(tab);
-            return (
-              <DropdownMenuItem
-                className={cn(
-                  MENU_ITEM,
-                  "group/item",
-                  tab.id === activeId && "text-ink"
-                )}
-                key={tab.id}
-                onClick={() => openTab(tab)}
-              >
-                <span className={TAB_MARK}>{view.mark}</span>
-                <span className="flex-1 truncate" dir="auto">
-                  {view.title}
-                </span>
-                <button
-                  aria-label={`Close ${view.title}`}
-                  className="relative hidden size-2.5 shrink-0 items-center justify-center text-ink-faint after:absolute after:-inset-1 hover:text-ink-muted group-data-highlighted/item:flex"
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    actions.close(tab.id);
-                  }}
-                  type="button"
-                >
-                  <CloseIcon className="size-2.5" />
-                </button>
-              </DropdownMenuItem>
-            );
-          })}
-        </DropdownMenuGroup>
+        <label className={MENU_FIELD}>
+          <FindGlyph />
+          <input
+            aria-label="Find a tab"
+            className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-ink-subtle"
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                openFirst();
+              }
+              if (!PASS_THROUGH.has(event.key)) {
+                event.stopPropagation();
+              }
+            }}
+            placeholder="Find a tab"
+            value={query}
+          />
+          <span className={MENU_HINT}>{tabs.length} open</span>
+        </label>
+        {TAB_GROUPS.map((group) => {
+          const rows = shown.filter(({ tab }) => tabGroup(tab) === group);
+          return rows.length === 0 ? null : (
+            <DropdownMenuGroup key={group}>
+              <DropdownMenuLabel>{group}</DropdownMenuLabel>
+              {rows.map(({ tab, view }) => (
+                <TabMenuRow
+                  active={tab.id === activeId}
+                  key={tab.id}
+                  onClose={() => actions.close(tab.id)}
+                  onOpen={() => openTab(tab)}
+                  view={view}
+                />
+              ))}
+            </DropdownMenuGroup>
+          );
+        })}
         <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={actions.closeOthers}>
+        <DropdownMenuItem
+          disabled={tabs.length < 2}
+          onClick={() => actions.closeOthers(activeId)}
+        >
+          <span className={MENU_MARK} />
           Close other tabs
+          <DropdownMenuShortcut>⌥⌘W</DropdownMenuShortcut>
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={actions.closeAll}>
+          <span className={MENU_MARK} />
+          Close all tabs
+        </DropdownMenuItem>
+        <DropdownMenuItem disabled={!hasClosed()} onClick={reopen}>
+          <span className={MENU_MARK} />
+          Reopen closed tab
+          <DropdownMenuShortcut>⇧⌘T</DropdownMenuShortcut>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

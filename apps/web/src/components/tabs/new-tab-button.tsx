@@ -1,5 +1,6 @@
 import { Button } from "@avazal/ui/components/button";
 import { PlusIcon } from "@/components/mail/nav-icons";
+import { TITLEBAR_BUTTON } from "@/components/tabs/tab-styles";
 
 export function NewTabButton({
   label,
@@ -11,10 +12,10 @@ export function NewTabButton({
   return (
     <Button
       aria-label={label}
-      className="shrink-0 text-icon"
+      className={TITLEBAR_BUTTON}
       data-tab-new=""
       onClick={onClick}
-      size="mail-icon"
+      size="icon-sm"
       variant="ghost"
     >
       <PlusIcon />

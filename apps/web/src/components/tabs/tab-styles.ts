@@ -4,8 +4,6 @@ export const TAB =
 export const ACTIVE_TAB =
   "bg-tab-active text-ink shadow-panel ring-1 ring-tab-edge ring-inset hover:bg-tab-active";
 
-export const UNREAD_TAB = "font-medium";
-
 export const TAB_LINK =
   "flex h-full min-w-0 flex-1 items-center gap-2 outline-none focus-visible:ring-2 focus-visible:ring-ring/30";
 
@@ -19,3 +17,10 @@ export const ACTIVE_TAB_MARK = "text-ink";
 
 export const TAB_OVERFLOW =
   "flex h-8 min-w-12 shrink-0 items-center justify-center gap-1.25 rounded-md bg-tab px-2.5 text-ink-muted text-xs tabular-nums leading-4 outline-none transition-surface hover:bg-tab-hover focus-visible:ring-2 focus-visible:ring-ring/30 data-popup-open:bg-tab-hover";
+
+export const INDICATOR_TONE = {
+  count: "font-medium text-ink",
+  dot: "font-medium",
+} as const;
+
+export const TITLEBAR_BUTTON = "rounded-control text-icon";

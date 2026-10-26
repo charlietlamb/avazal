@@ -49,7 +49,7 @@ export const createMainWindow = (path = "/") => {
     show: !(config.background || config.hidden),
     paintWhenInitiallyHidden: true,
     titleBarStyle: "hiddenInset",
-    trafficLightPosition: { x: 16, y: 13 },
+    trafficLightPosition: { x: 16, y: 15 },
     backgroundColor: nativeTheme.shouldUseDarkColors
       ? BACKGROUND.dark
       : BACKGROUND.light,

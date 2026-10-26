@@ -1,16 +1,8 @@
-import { CountBadge } from "@avazal/ui/components/count-badge";
-import { UnreadDot } from "@avazal/ui/components/unread-dot";
 import { cn } from "@avazal/ui/lib/utils";
 import type { MouseEvent } from "react";
 import { CloseIcon } from "@/components/mail/nav-icons";
-import type { TabIndicator } from "@/components/tabs/tab-view";
-
-function Indicator({ indicator }: { readonly indicator: TabIndicator }) {
-  if (indicator.kind === "count") {
-    return <CountBadge count={indicator.count} />;
-  }
-  return <UnreadDot />;
-}
+import { TabIndicatorMark } from "@/components/tabs/tab-indicator-mark";
+import type { TabIndicator } from "@/tabs/tab-indicator";
 
 interface TabClose {
   readonly label: string;
@@ -38,7 +30,7 @@ export function TabSlot({
             closable && active && "invisible"
           )}
         >
-          <Indicator indicator={indicator} />
+          <TabIndicatorMark indicator={indicator} />
         </span>
       )}
       {close === null ? null : (

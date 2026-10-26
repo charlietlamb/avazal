@@ -3,7 +3,8 @@ import { Button } from "@avazal/ui/components/button";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { validateChatSearch } from "@/chat/chat-view";
-import { PaneIcon } from "@/components/mail/nav-icons";
+import { PaneGlyph } from "@/components/tabs/tab-icons";
+import { TITLEBAR_BUTTON } from "@/components/tabs/tab-styles";
 
 interface ClosedPane {
   readonly conversation: ConversationId | undefined;
@@ -48,12 +49,12 @@ export function ChatPaneToggle() {
     <Button
       aria-label="Side pane"
       aria-pressed={open}
-      className="text-icon"
+      className={TITLEBAR_BUTTON}
       onClick={toggle}
-      size="mail-icon"
+      size="icon-sm"
       variant="ghost"
     >
-      <PaneIcon />
+      <PaneGlyph className="size-3.75" />
     </Button>
   );
 }

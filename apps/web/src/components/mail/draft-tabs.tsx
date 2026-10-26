@@ -1,6 +1,6 @@
-import { ContactAvatar } from "@/components/mail/contact-avatar";
 import { ComposeIcon } from "@/components/mail/nav-icons";
 import { StripTab } from "@/components/tabs/strip-tab";
+import { EnvelopeMark } from "@/components/tabs/tab-icons";
 import { useMailNavigate } from "@/mail/mail-navigation";
 
 export interface OpenSend {
@@ -26,17 +26,10 @@ export function DraftTabs({
           view={{
             design: "thread-tab",
             indicator: null,
+            markRead: null,
             title: send.subject || "(no subject)",
             link: null,
-            mark: (
-              <ContactAvatar
-                className="rounded-tile"
-                email={send.ownerEmail}
-                name={send.ownerName}
-                owner
-                size="xs"
-              />
-            ),
+            mark: <EnvelopeMark />,
           }}
         />
       )}
@@ -48,6 +41,7 @@ export function DraftTabs({
           view={{
             design: "compose-tab",
             indicator: null,
+            markRead: null,
             title: "New email",
             link: null,
             mark: <ComposeIcon />,

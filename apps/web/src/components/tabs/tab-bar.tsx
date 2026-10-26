@@ -23,7 +23,7 @@ export function TabBar({
   readonly end?: ReactNode;
   readonly extra?: ReactNode;
   readonly home: ReactNode;
-  readonly more: ReactNode;
+  readonly more?: ReactNode;
   readonly newTab: ReactNode;
   readonly pane: ReactNode;
   readonly section?: Section | null;
@@ -32,7 +32,7 @@ export function TabBar({
   const sidebarShown = open && !isMobile;
   return (
     <header
-      className="titlebar titlebar-strip flex h-10 shrink-0 items-center gap-1.5 desktop:pr-2 pb-1"
+      className="titlebar titlebar-strip flex h-11 shrink-0 items-center gap-1.5 px-2 desktop:pl-0"
       data-design="tab-bar"
       data-tab-strip=""
     >
@@ -46,7 +46,7 @@ export function TabBar({
         newTab={newTab}
         section={section}
       />
-      <div className="flex flex-1 items-center justify-end gap-0.5 whitespace-nowrap *:shrink-0">
+      <div className="flex flex-1 items-center justify-end gap-1.5 whitespace-nowrap *:shrink-0">
         <UpdateButton />
         {end}
         {more}

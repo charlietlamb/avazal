@@ -1,4 +1,5 @@
 import { Button } from "@avazal/ui/components/button";
+import { DownloadGlyph } from "@/components/tabs/tab-icons";
 import { useDesktopUpdate } from "@/lib/use-desktop-update";
 
 export function UpdateButton() {
@@ -8,13 +9,14 @@ export function UpdateButton() {
   }
   return (
     <Button
-      className="mr-1.5"
+      className="h-7 gap-1.5 rounded-control px-2 text-ink text-label leading-5 tracking-normal hover:text-ink"
       data-design="update"
       onClick={install}
-      size="mail"
+      size={null}
       title={`Restart into Avazal ${state.version}`}
-      variant="brand"
+      variant="ghost"
     >
+      <DownloadGlyph />
       Restart to update
     </Button>
   );

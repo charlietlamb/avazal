@@ -7,6 +7,7 @@ import {
   useState,
 } from "react";
 import { StripTab } from "@/components/tabs/strip-tab";
+import { TabContextMenu } from "@/components/tabs/tab-context-menu";
 import { TabOverflowMenu } from "@/components/tabs/tab-overflow-menu";
 import { useTabView } from "@/components/tabs/tab-view";
 import {
@@ -111,16 +112,25 @@ export function TabStrip({
     >
       {tabs.length > 0 || extra !== null ? (
         <ul className="flex min-w-0 items-center gap-1.5">
-          {tabs.map((tab, index) => (
-            <StripTab
-              active={tab.id === activeId}
-              hidden={index < start || index >= end}
-              key={tab.id}
-              onClose={(event) => closeFromTab(tab.id, event)}
-              style={cramped ? CRAMPED : frozenStyle}
-              view={viewOf(tab)}
-            />
-          ))}
+          {tabs.map((tab, index) => {
+            const view = viewOf(tab);
+            return (
+              <TabContextMenu
+                actions={actions}
+                key={tab.id}
+                tab={tab}
+                view={view}
+              >
+                <StripTab
+                  active={tab.id === activeId}
+                  hidden={index < start || index >= end}
+                  onClose={(event) => closeFromTab(tab.id, event)}
+                  style={cramped ? CRAMPED : frozenStyle}
+                  view={view}
+                />
+              </TabContextMenu>
+            );
+          })}
           {extra}
         </ul>
       ) : null}

@@ -1,5 +1,6 @@
 import { Button } from "@avazal/ui/components/button";
-import { PaneIcon } from "@/components/mail/nav-icons";
+import { PaneGlyph } from "@/components/tabs/tab-icons";
+import { TITLEBAR_BUTTON } from "@/components/tabs/tab-styles";
 import { useMailUiDispatch, useMailUiSelect } from "@/mail/use-mail-ui";
 
 export function PaneToggle() {
@@ -9,12 +10,12 @@ export function PaneToggle() {
     <Button
       aria-label="Side pane"
       aria-pressed={open}
-      className="text-icon"
+      className={TITLEBAR_BUTTON}
       onClick={() => dispatch({ type: "togglePane" })}
-      size="mail-icon"
+      size="icon-sm"
       variant="ghost"
     >
-      <PaneIcon />
+      <PaneGlyph className="size-3.75" />
     </Button>
   );
 }

@@ -1,7 +1,8 @@
 import { ShieldCheckIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { HashIcon, LockIcon } from "@/components/chat/chat-icons";
+import { useMarkConversationRead } from "@/chat/use-mark-conversation-read";
+import { LockIcon } from "@/components/chat/chat-icons";
 import { ContactAvatar } from "@/components/mail/contact-avatar";
 import { MailLink } from "@/components/mail/mail-link";
 import {
@@ -9,18 +10,24 @@ import {
   DraftsIcon,
   ScheduledIcon,
 } from "@/components/mail/nav-icons";
-import { senderName } from "@/mail/addresses";
+import { EnvelopeMark, HashMark } from "@/components/tabs/tab-icons";
 import { sectionTarget } from "@/mail/section-tabs";
-import { useContactPhotos } from "@/mail/use-contact-photos";
+import { useThreadActions } from "@/mail/use-thread-actions";
+import type { TabIndicator } from "@/tabs/tab-indicator";
+import { chatIndicator, unreadIndicator } from "@/tabs/tab-indicator";
 import {
   type ChatTab,
   isChatTab,
   isSectionTab,
+  isThreadTab,
   type OpenTab,
   type Section,
   type ThreadTab,
 } from "@/tabs/tab-model";
+import { useOpenTabs } from "@/tabs/tab-store";
+import { useChatUnread } from "@/tabs/use-chat-unread";
 import { chatTabSearch } from "@/tabs/use-open-tab";
+import { useUnreadThreads } from "@/tabs/use-unread-threads";
 
 interface TabLinkProps {
   readonly "aria-current": "page" | undefined;
@@ -28,15 +35,12 @@ interface TabLinkProps {
   readonly className: string;
 }
 
-export type TabIndicator =
-  | { readonly kind: "count"; readonly count: number }
-  | { readonly kind: "dot" };
-
 export interface TabView {
   readonly design: string;
   readonly indicator: TabIndicator | null;
   readonly link: ((props: TabLinkProps) => ReactNode) | null;
   readonly mark: ReactNode;
+  readonly markRead: (() => void) | null;
   readonly title: string;
 }
 
@@ -56,6 +60,7 @@ const SECTIONS: Record<
 const sectionView = (section: Section): TabView => ({
   design: "section-tab",
   indicator: null,
+  markRead: null,
   title: SECTIONS[section].label,
   mark: SECTIONS[section].icon,
   link:
@@ -66,7 +71,7 @@ const sectionView = (section: Section): TabView => ({
 
 const chatMark = (tab: ChatTab): ReactNode => {
   if (tab.glyph === "channel") {
-    return <HashIcon />;
+    return <HashMark />;
   }
   if (tab.glyph === "private") {
     return <LockIcon />;
@@ -82,39 +87,59 @@ const chatMark = (tab: ChatTab): ReactNode => {
   );
 };
 
-const chatView = (tab: ChatTab): TabView => ({
+const withRead = (indicator: TabIndicator | null, markRead: () => void) => ({
+  indicator,
+  markRead: indicator === null ? null : markRead,
+});
+
+const chatView = (
+  tab: ChatTab,
+  indicator: TabIndicator | null,
+  markRead: () => void
+): TabView => ({
   design: "chat-tab",
-  indicator: null,
+  ...withRead(indicator, markRead),
   title: tab.title,
   mark: chatMark(tab),
   link: (props) => <Link {...props} search={chatTabSearch(tab)} to="/chat" />,
 });
 
-const threadView = (tab: ThreadTab, photo: string | null): TabView => ({
+const threadView = (
+  tab: ThreadTab,
+  indicator: TabIndicator | null,
+  markRead: () => void
+): TabView => ({
   design: "thread-tab",
-  indicator: null,
+  ...withRead(indicator, markRead),
   title: tab.subject || "(no subject)",
-  mark: (
-    <ContactAvatar
-      className="rounded-tile"
-      email={tab.fromEmail}
-      image={photo}
-      name={senderName(tab.from, tab.fromEmail)}
-      size="xs"
-    />
-  ),
+  mark: <EnvelopeMark />,
   link: (props) => <MailLink {...props} go={{ thread: tab.id }} />,
 });
 
 export function useTabView() {
-  const photos = useContactPhotos();
+  const tabs = useOpenTabs();
+  const chat = useChatUnread(
+    tabs.filter(isChatTab).map((tab) => tab.workspaceId)
+  );
+  const unreadThreads = useUnreadThreads(
+    tabs.filter(isThreadTab).map((tab) => tab.id)
+  );
+  const markConversationRead = useMarkConversationRead();
+  const act = useThreadActions();
   return (tab: OpenTab): TabView => {
     if (isSectionTab(tab)) {
       return sectionView(tab.id);
     }
     if (isChatTab(tab)) {
-      return chatView(tab);
+      return chatView(tab, chatIndicator(chat.rows.get(tab.id)), () =>
+        markConversationRead({
+          conversationId: tab.id,
+          workspaceId: tab.workspaceId,
+        })
+      );
     }
-    return threadView(tab, photos.get(tab.fromEmail.toLowerCase()) ?? null);
+    return threadView(tab, unreadIndicator(unreadThreads.has(tab.id)), () =>
+      act(tab.id, "markRead")
+    );
   };
 }

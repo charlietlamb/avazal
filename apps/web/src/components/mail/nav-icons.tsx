@@ -106,27 +106,6 @@ export function SearchIcon(props: IconProps) {
   );
 }
 
-export function SidebarIcon(props: IconProps) {
-  return (
-    <svg aria-hidden="true" {...frame(props)}>
-      <rect
-        fill="none"
-        height="16"
-        rx="3"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        width="18"
-        x="3"
-        y="4"
-      />
-      <path
-        d="M6 5.5h3.5v13H6A1.5 1.5 0 0 1 4.5 17V7A1.5 1.5 0 0 1 6 5.5z"
-        fill="currentColor"
-      />
-    </svg>
-  );
-}
-
 export function PlusIcon(props: IconProps) {
   return (
     <svg aria-hidden="true" {...frame(props)}>
@@ -147,33 +126,6 @@ export function MoreIcon(props: IconProps) {
       <circle cx="5" cy="12" fill="currentColor" r="1.6" />
       <circle cx="12" cy="12" fill="currentColor" r="1.6" />
       <circle cx="19" cy="12" fill="currentColor" r="1.6" />
-    </svg>
-  );
-}
-
-export function PaneIcon(props: IconProps) {
-  return (
-    <svg aria-hidden="true" {...frame(props)}>
-      <rect
-        fill="none"
-        height="16"
-        rx="3"
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth="2"
-        width="18"
-        x="3"
-        y="4"
-      />
-      <path
-        d="M15 4v16"
-        fill="none"
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth="2"
-      />
     </svg>
   );
 }

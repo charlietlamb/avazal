@@ -1,12 +1,12 @@
 import { cn } from "@avazal/ui/lib/utils";
-import type { CSSProperties, MouseEvent, ReactNode } from "react";
+import type { CSSProperties, MouseEvent } from "react";
 import { TabFace } from "@/components/tabs/tab-face";
 import { TabSlot } from "@/components/tabs/tab-slot";
 import {
   ACTIVE_TAB,
+  INDICATOR_TONE,
   TAB,
   TAB_LINK,
-  UNREAD_TAB,
 } from "@/components/tabs/tab-styles";
 import type { TabView } from "@/components/tabs/tab-view";
 
@@ -25,15 +25,13 @@ export function StripTab({
   readonly style?: CSSProperties;
   readonly view: TabView;
 }) {
-  const body: ReactNode = (
-    <TabFace active={active} mark={view.mark} title={view.title} />
-  );
+  const body = <TabFace active={active} mark={view.mark} title={view.title} />;
   return (
     <li
       className={cn(
         TAB,
         active && ACTIVE_TAB,
-        view.indicator !== null && UNREAD_TAB,
+        view.indicator && INDICATOR_TONE[view.indicator.kind],
         fit && "w-auto shrink-0"
       )}
       data-design={view.design}
