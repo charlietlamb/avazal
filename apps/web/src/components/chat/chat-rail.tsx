@@ -1,4 +1,4 @@
-import type { ChatProviderId } from "@avazal/schema/chat-ids";
+import type { ChatProviderId, ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -89,16 +89,39 @@ export function ChatRail({
       active="chat"
       now={now}
       plus={
-        workspaceId === null || !connectable.includes(provider) ? (
-          <span aria-hidden className={cn("size-7", !loading && "hidden")} />
-        ) : (
-          <RailPlusButton
-            label={`Connect another ${PROVIDER_LABEL[provider]} workspace`}
-            onClick={() => startChatConnect(provider)}
-          />
-        )
+        <RailPlus
+          connectable={connectable.includes(provider)}
+          loading={loading}
+          provider={provider}
+          workspaceId={workspaceId}
+        />
       }
       provider={provider}
+    />
+  );
+}
+
+function RailPlus({
+  connectable,
+  loading,
+  provider,
+  workspaceId,
+}: {
+  readonly connectable: boolean;
+  readonly loading: boolean;
+  readonly provider: ChatProviderId;
+  readonly workspaceId: ChatWorkspaceId | null;
+}) {
+  if (!connectable) {
+    return null;
+  }
+  if (workspaceId === null) {
+    return <span aria-hidden className={cn("size-7", !loading && "hidden")} />;
+  }
+  return (
+    <RailPlusButton
+      label={`Connect another ${PROVIDER_LABEL[provider]} workspace`}
+      onClick={() => startChatConnect(provider)}
     />
   );
 }

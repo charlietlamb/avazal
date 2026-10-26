@@ -1,13 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback } from "react";
 import { panesOf } from "@/chat/chat-panes";
+import { chatProvidersQuery } from "@/chat/chat-queries";
 import { chatView, validateChatSearch } from "@/chat/chat-view";
 import { useChatConnectResult } from "@/chat/use-chat-connect-result";
 import { ChatPage } from "@/components/chat/chat-page";
+import { queryClient } from "@/lib/query-client";
 
 export const Route = createFileRoute("/_authed/chat")({
   ssr: false,
   validateSearch: validateChatSearch,
+  loader: () =>
+    Promise.allSettled([queryClient.ensureQueryData(chatProvidersQuery)]),
   component: ChatRoute,
 });
 
