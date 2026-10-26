@@ -49,12 +49,44 @@ describe("suggestionMove", () => {
 });
 
 describe("suggestionHighlight", () => {
-  test("highlights the top suggestion unless a full address is typed", () => {
+  const mark = { name: "Mark Ames", email: "mark@ames.test" };
+
+  test("highlights a suggestion only when the typed text picks out exactly one", () => {
     expect([
-      suggestionHighlight("ma", 3),
-      suggestionHighlight("ma", 0),
-      suggestionHighlight("new@example.com", 2),
-    ]).toEqual([0, null, null]);
+      suggestionHighlight("sam", known),
+      suggestionHighlight("Maya Chen", known),
+      suggestionHighlight("ortiz", known),
+      suggestionHighlight("maya@north", known),
+    ]).toEqual([1, 0, 1, 0]);
+  });
+
+  test("a partial name that fits several contacts highlights nothing, so Enter never guesses", () => {
+    expect([
+      suggestionHighlight("ma", [maya, mark]),
+      suggestionHighlight("zed", known),
+      suggestionHighlight("ma", []),
+      suggestionHighlight("", known),
+    ]).toEqual([null, null, null, null]);
+  });
+
+  test("a full address highlights nothing so Enter commits what was typed", () => {
+    expect(suggestionHighlight("maya@northbeam.vc", known)).toBeNull();
+  });
+});
+
+describe("Tab", () => {
+  test("takes the highlighted suggestion, or the top one when none is highlighted", () => {
+    expect([
+      suggestionMove(press("Tab"), 2, 3),
+      suggestionMove(press("Tab"), null, 3),
+      suggestionMove(press("Tab"), null, 0),
+      suggestionMove(press("Tab", { shiftKey: true }), null, 3),
+    ]).toEqual([
+      { kind: "choose", index: 2 },
+      { kind: "choose", index: 0 },
+      null,
+      null,
+    ]);
   });
 });
 
@@ -109,6 +141,17 @@ describe("recipientKeyAction", () => {
     ]).toEqual([
       { kind: "set", recipients: ["Maya Chen <maya@northbeam.vc>"] },
       { kind: "reject" },
+    ]);
+  });
+
+  test("Enter on a partial name that fits several contacts commits nothing, but a typed address goes in as written", () => {
+    const both = [maya, { name: "Mark Ames", email: "mark@ames.test" }];
+    expect([
+      recipientKeyAction(press("Enter"), "ma", [], both),
+      recipientKeyAction(press("Enter"), "ma@new.test", [], both),
+    ]).toEqual([
+      { kind: "reject" },
+      { kind: "set", recipients: ["ma@new.test"] },
     ]);
   });
 

@@ -44,7 +44,7 @@ export function useRecipientInput({
   });
   const current = picker.text === typed;
   const settled = !search.isPlaceholderData;
-  const auto = settled ? suggestionHighlight(typed, suggestions.length) : null;
+  const auto = settled ? suggestionHighlight(typed, suggestions) : null;
   const active =
     settled &&
     current &&
@@ -66,19 +66,31 @@ export function useRecipientInput({
     }
   };
 
-  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+  const onSuggestionKey = (event: KeyboardEvent<HTMLInputElement>) => {
     const move =
       open && settled
         ? suggestionMove(event, active, suggestions.length)
         : null;
-    if (move) {
-      event.preventDefault();
-      event.stopPropagation();
-      setPicker({
-        closed: move.kind === "close",
-        index: move.kind === "highlight" ? move.index : active,
-        text: typed,
-      });
+    if (move === null) {
+      return false;
+    }
+    event.preventDefault();
+    if (move.kind === "choose") {
+      event.currentTarget.setCustomValidity("");
+      choose(move.index);
+      return true;
+    }
+    event.stopPropagation();
+    setPicker({
+      closed: move.kind === "close",
+      index: move.kind === "highlight" ? move.index : active,
+      text: typed,
+    });
+    return true;
+  };
+
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (onSuggestionKey(event)) {
       return;
     }
     const action = recipientKeyAction(event, typed, recipients, suggestions);
