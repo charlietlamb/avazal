@@ -64,9 +64,17 @@ test("mail: the menu acts on the focused thread and opens a searched one", async
   page,
 }) => {
   await openTab(page, "updates");
-  await page.keyboard.press("j");
-  const menu = await openMenu(page);
-  await expect(option(menu, "Mark done")).toBeVisible();
+  const menu = commandMenu(page);
+  await expect(async () => {
+    if (await menu.isVisible()) {
+      await page.keyboard.press("Escape");
+    }
+    await page.keyboard.press("j");
+    await openMenu(page);
+    await expect(option(menu, "Mark done")).toBeVisible({
+      timeout: HYDRATED_MS,
+    });
+  }).toPass();
   await menu.getByRole("combobox").fill("Packaging");
   await page.keyboard.press("Enter");
   await expect(menu).toHaveCount(0);
