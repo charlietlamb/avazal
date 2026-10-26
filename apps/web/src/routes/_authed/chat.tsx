@@ -10,8 +10,10 @@ import { queryClient } from "@/lib/query-client";
 export const Route = createFileRoute("/_authed/chat")({
   ssr: false,
   validateSearch: validateChatSearch,
-  loader: () =>
-    Promise.allSettled([queryClient.ensureQueryData(chatProvidersQuery)]),
+  loader: ({ context }) =>
+    context.session === "signedIn"
+      ? Promise.allSettled([queryClient.ensureQueryData(chatProvidersQuery)])
+      : undefined,
   component: ChatRoute,
 });
 
