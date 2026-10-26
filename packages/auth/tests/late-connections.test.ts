@@ -3,7 +3,6 @@ import { Effect, Fiber, Layer, Redacted, TestClock, TestContext } from "effect";
 import { Connections, makeConnectionsMemory } from "../src/connections";
 import {
   BindConnectionsLive,
-  ConnectionsSlotLive,
   LateConnectionsLive,
 } from "../src/late-connections";
 
@@ -15,19 +14,27 @@ const run = <A, E>(effect: Effect.Effect<A, E>) =>
 test("late connections answer through the bound connections", async () => {
   const memory = makeConnectionsMemory();
   memory.control.grant(REF.accountId, "xoxp-late");
-  const token = await run(
+  const tokens = await run(
     Effect.flatMap(Connections, (connections) =>
-      connections.accessToken(REF)
+      Effect.all([
+        connections.accessToken(REF),
+        connections.refreshAccessToken(REF),
+        connections.refreshToken(REF),
+      ])
     ).pipe(
       Effect.provide(
-        Layer.mergeAll(
-          LateConnectionsLive,
-          BindConnectionsLive.pipe(Layer.provide(memory.layer))
-        ).pipe(Layer.provide(ConnectionsSlotLive))
+        BindConnectionsLive.pipe(
+          Layer.provide(memory.layer),
+          Layer.provideMerge(LateConnectionsLive)
+        )
       )
     )
   );
-  expect(Redacted.value(token)).toBe("xoxp-late");
+  expect(tokens.map(Redacted.value)).toEqual([
+    "xoxp-late",
+    "xoxp-late",
+    "xoxp-late",
+  ]);
 });
 
 test("late connections give up when nothing ever binds them", async () => {
@@ -39,11 +46,7 @@ test("late connections give up when nothing ever binds them", async () => {
       );
       yield* TestClock.adjust("6 seconds");
       return yield* Fiber.join(fiber);
-    }).pipe(
-      Effect.provide(
-        LateConnectionsLive.pipe(Layer.provide(ConnectionsSlotLive))
-      )
-    )
+    }).pipe(Effect.provide(LateConnectionsLive))
   );
   expect(failure._tag).toBe("TokenUnavailable");
 });

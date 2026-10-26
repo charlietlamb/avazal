@@ -2,7 +2,6 @@ import { AuthLive, GMAIL_PROVIDER_ID } from "@avazal/auth";
 import { ConnectionsLive } from "@avazal/auth/connections";
 import {
   BindConnectionsLive,
-  ConnectionsSlotLive,
   LateConnectionsLive,
 } from "@avazal/auth/late-connections";
 import { MemberLifecycleLive } from "@avazal/auth/member-lifecycle";
@@ -25,10 +24,7 @@ import { SendingDomainsLive } from "@avazal/deliverability/sending-domains";
 import { SendingHealthLive } from "@avazal/deliverability/sending-health";
 import { makeGmailProvider } from "@avazal/gmail/gmail-provider";
 import { ConnectMailboxLive } from "@avazal/mail/connect-mailbox";
-import {
-  DisconnectMailboxBinding,
-  DisconnectMailboxHandle,
-} from "@avazal/mail/disconnect-mailbox";
+import { DisconnectMailboxLive } from "@avazal/mail/disconnect-mailbox";
 import { MailAccountsLive } from "@avazal/mail/mail-accounts";
 import { MailHintsLive } from "@avazal/mail/mail-hints";
 import { MailJobsLive } from "@avazal/mail/mail-jobs";
@@ -52,25 +48,6 @@ import { DevSandbox } from "./dev/dev-sandbox";
 import { MailboxReleasesLive } from "./mailbox-releases-live";
 import { MemberAccountsLive } from "./member-accounts-live";
 
-const MailCoreLive = AccountHooksLive.pipe(
-  Layer.provideMerge(
-    ChatConnectLive.pipe(
-      Layer.provide(LateConnectionsLive),
-      Layer.provideMerge(Layer.mergeAll(ChatProvidersLive, ChatJobsLive))
-    )
-  ),
-  Layer.provideMerge(ConnectMailboxLive),
-  Layer.provideMerge(
-    Layer.mergeAll(
-      MailAccountsLive,
-      MailStoreLive,
-      MailJobsLive,
-      MailboxReconnectsLive,
-      DisconnectMailboxHandle
-    )
-  )
-);
-
 const providers = Effect.gen(function* () {
   const gmail = { [GMAIL_PROVIDER_ID]: yield* makeGmailProvider };
   if (!(yield* DevSandbox).enabled) {
@@ -79,17 +56,35 @@ const providers = Effect.gen(function* () {
   return { ...gmail, [SANDBOX_PROVIDER_ID]: yield* makeSandboxProvider };
 });
 
-export const MailProviderLive = DisconnectMailboxBinding.pipe(
-  Layer.provide(MailboxReleasesLive),
+const MailCoreLive = AccountHooksLive.pipe(
+  Layer.provideMerge(
+    ChatConnectLive.pipe(
+      Layer.provideMerge(Layer.mergeAll(ChatProvidersLive, ChatJobsLive))
+    )
+  ),
+  Layer.provideMerge(ConnectMailboxLive),
+  Layer.provideMerge(
+    DisconnectMailboxLive.pipe(Layer.provide(MailboxReleasesLive))
+  ),
   Layer.provideMerge(RoutedMailProvider(providers)),
-  Layer.merge(BindConnectionsLive),
   Layer.provideMerge(MailTokensLive),
-  Layer.provideMerge(ConnectionsLive),
+  Layer.provideMerge(
+    Layer.mergeAll(
+      MailAccountsLive,
+      MailStoreLive,
+      MailJobsLive,
+      MailboxReconnectsLive,
+      LateConnectionsLive
+    )
+  )
+);
+
+export const MailProviderLive = BindConnectionsLive.pipe(
+  Layer.provide(ConnectionsLive),
   Layer.provideMerge(AuthLive),
   Layer.provideMerge(MemberLifecycleLive),
   Layer.provideMerge(MemberAccountsLive),
-  Layer.provideMerge(MailCoreLive),
-  Layer.provideMerge(ConnectionsSlotLive)
+  Layer.provideMerge(MailCoreLive)
 );
 
 export const SendChecksLive = SendGuardLive.pipe(

@@ -9,8 +9,7 @@ import {
 } from "../src/repositories/mail-accounts";
 import {
   DisconnectMailbox,
-  DisconnectMailboxBinding,
-  DisconnectMailboxHandle,
+  DisconnectMailboxLive,
   type MailboxRelease,
   MailboxReleases,
 } from "../src/services/disconnect-mailbox";
@@ -71,8 +70,7 @@ const disconnectWith = ({
     const record = (step: string) => {
       steps.push(step);
     };
-    const harness = DisconnectMailboxBinding.pipe(
-      Layer.provideMerge(DisconnectMailboxHandle),
+    const harness = DisconnectMailboxLive.pipe(
       Layer.provide(
         Layer.mergeAll(
           Layer.succeed(MailAccounts, recordingAccounts(record, status)),

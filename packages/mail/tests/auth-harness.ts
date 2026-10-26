@@ -2,6 +2,10 @@ import { Auth, AuthLive } from "@avazal/auth";
 import { AuthConfig } from "@avazal/auth/config";
 import { ConnectionsLive } from "@avazal/auth/connections";
 import {
+  BindConnectionsLive,
+  LateConnectionsLive,
+} from "@avazal/auth/late-connections";
+import {
   MemberAccounts,
   MemberLifecycleLive,
 } from "@avazal/auth/member-lifecycle";
@@ -22,8 +26,7 @@ import {
   ConnectMailboxLive,
 } from "../src/services/connect-mailbox";
 import {
-  DisconnectMailboxBinding,
-  DisconnectMailboxHandle,
+  DisconnectMailboxLive,
   MailboxReleases,
 } from "../src/services/disconnect-mailbox";
 import { MailJobsLive } from "../src/services/mail-jobs";
@@ -81,19 +84,21 @@ const RemoteReleasesSkipped = Layer.mergeAll(
   Layer.succeed(MailboxReleases, [])
 );
 
-export const AuthHarness = DisconnectMailboxBinding.pipe(
-  Layer.provide(RemoteReleasesSkipped),
-  Layer.provideMerge(MailTokensLive),
-  Layer.provideMerge(ConnectionsLive),
+export const AuthHarness = BindConnectionsLive.pipe(
+  Layer.provide(ConnectionsLive),
   Layer.provideMerge(AuthTest),
   Layer.provideMerge(AccountHooksLive),
   Layer.provideMerge(ConnectMailboxLive),
+  Layer.provideMerge(
+    DisconnectMailboxLive.pipe(Layer.provide(RemoteReleasesSkipped))
+  ),
+  Layer.provideMerge(MailTokensLive),
   Layer.provideMerge(
     Layer.mergeAll(
       MailAccountsLive,
       MailJobsLive,
       MailboxReconnectsLive,
-      DisconnectMailboxHandle
+      LateConnectionsLive
     )
   ),
   Layer.provideMerge(TestJobQueue),

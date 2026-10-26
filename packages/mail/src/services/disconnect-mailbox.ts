@@ -3,7 +3,6 @@ import {
   Clock,
   Context,
   Data,
-  Deferred,
   Duration,
   Effect,
   Layer,
@@ -35,7 +34,6 @@ export class DisconnectMailbox extends Context.Tag(
 class ReleaseTimedOut extends Data.TaggedError("ReleaseTimedOut") {}
 
 const RELEASE_TIMEOUT = Duration.seconds(15);
-const BINDING_TIMEOUT = Duration.seconds(5);
 
 const describeFailure = (cause: Cause.Cause<{ readonly _tag: string }>) =>
   Option.match(Cause.failureOption(cause), {
@@ -60,7 +58,7 @@ const releaseBestEffort =
       )
     );
 
-export const makeDisconnectMailbox = Effect.gen(function* () {
+const makeDisconnectMailbox = Effect.gen(function* () {
   const mailboxes = yield* MailAccounts;
   const provider = yield* MailProvider;
   const releases = yield* MailboxReleases;
@@ -95,34 +93,7 @@ export const makeDisconnectMailbox = Effect.gen(function* () {
   return DisconnectMailbox.of({ disconnect });
 });
 
-class DisconnectBinding extends Context.Tag("@avazal/mail/DisconnectBinding")<
-  DisconnectBinding,
-  Deferred.Deferred<DisconnectMailboxShape>
->() {}
-
-/* Account hooks run inside Better Auth, while the remote steps read tokens
-   through Better Auth, so the hooks get a handle that is bound once both exist. */
-export const DisconnectMailboxHandle = Layer.effectContext(
-  Effect.map(Deferred.make<DisconnectMailboxShape>(), (binding) =>
-    Context.make(DisconnectBinding, binding).pipe(
-      Context.add(
-        DisconnectMailbox,
-        DisconnectMailbox.of({
-          disconnect: (accountId) =>
-            Deferred.await(binding).pipe(
-              Effect.timeout(BINDING_TIMEOUT),
-              Effect.orDie,
-              Effect.flatMap((bound) => bound.disconnect(accountId))
-            ),
-        })
-      )
-    )
-  )
-);
-
-export const DisconnectMailboxBinding = Layer.effectDiscard(
-  Effect.gen(function* () {
-    const binding = yield* DisconnectBinding;
-    yield* Deferred.succeed(binding, yield* makeDisconnectMailbox);
-  })
+export const DisconnectMailboxLive = Layer.effect(
+  DisconnectMailbox,
+  makeDisconnectMailbox
 );

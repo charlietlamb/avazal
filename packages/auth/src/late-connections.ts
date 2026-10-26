@@ -8,36 +8,38 @@ import {
 
 const BIND_WAIT = Duration.seconds(5);
 
-export class ConnectionsSlot extends Context.Tag(
-  "@avazal/auth/ConnectionsSlot"
-)<ConnectionsSlot, Deferred.Deferred<ConnectionsShape>>() {}
-
-export const ConnectionsSlotLive = Layer.effect(
+class ConnectionsSlot extends Context.Tag("@avazal/auth/ConnectionsSlot")<
   ConnectionsSlot,
-  Deferred.make<ConnectionsShape>()
-);
+  Deferred.Deferred<ConnectionsShape>
+>() {}
 
-export const LateConnectionsLive = Layer.effect(
-  Connections,
-  Effect.map(ConnectionsSlot, (slot) => {
-    const bound = Deferred.await(slot).pipe(
-      Effect.timeoutFail({
-        duration: BIND_WAIT,
-        onTimeout: () =>
-          new TokenUnavailable({ reason: "connections not bound yet" }),
-      })
-    );
-    const late =
-      (
-        pick: (connections: ConnectionsShape) => ConnectionsShape["accessToken"]
-      ) =>
-      (ref: ConnectionRef) =>
-        Effect.flatMap(bound, (connections) => pick(connections)(ref));
-    return Connections.of({
-      accessToken: late((connections) => connections.accessToken),
-      refreshAccessToken: late((connections) => connections.refreshAccessToken),
-    });
-  })
+type TokenMethod = keyof ConnectionsShape;
+
+const lateConnections = (
+  slot: Deferred.Deferred<ConnectionsShape>
+): ConnectionsShape => {
+  const bound = Deferred.await(slot).pipe(
+    Effect.timeoutFail({
+      duration: BIND_WAIT,
+      onTimeout: () =>
+        new TokenUnavailable({ reason: "connections not bound yet" }),
+    })
+  );
+  const late = (method: TokenMethod) => (ref: ConnectionRef) =>
+    Effect.flatMap(bound, (connections) => connections[method](ref));
+  return Connections.of({
+    accessToken: late("accessToken"),
+    refreshAccessToken: late("refreshAccessToken"),
+    refreshToken: late("refreshToken"),
+  });
+};
+
+export const LateConnectionsLive = Layer.effectContext(
+  Effect.map(Deferred.make<ConnectionsShape>(), (slot) =>
+    Context.make(ConnectionsSlot, slot).pipe(
+      Context.add(Connections, lateConnections(slot))
+    )
+  )
 );
 
 export const BindConnectionsLive = Layer.effectDiscard(
