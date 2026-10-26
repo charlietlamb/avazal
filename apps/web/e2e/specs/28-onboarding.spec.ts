@@ -7,6 +7,7 @@ const STAMP = Date.now();
 const GMAIL = `ona.${STAMP}@northwind.example`;
 const FIRST_THREAD = `Welcome aboard ${STAMP}`;
 const CARD_CONNECT = /^Connect Slack .+↵$/;
+const CONNECT_SLACK = /Connect Slack/;
 
 test.describe.configure({ mode: "serial" });
 
@@ -70,37 +71,66 @@ test("Connect Gmail runs the Google consent, returns home and the first thread a
   await expect(page.getByText("Nothing in your inbox")).toHaveCount(0);
 });
 
-test("chat asks to connect Slack, lists what it can do and has no dead switches", async () => {
+test("without Slack configured, chat says Slack isn't available and offers no connect action", async () => {
   await page.goto("/chat");
   await expect(
-    page.getByRole("heading", { name: "Connect your Slack workspace" })
+    page.getByRole("heading", { name: "Slack isn't available yet" })
   ).toBeVisible();
-  for (const grant of [
-    "Read your conversations",
-    "Act as you",
-    "Search older messages",
-    "Open files and images",
-  ]) {
-    await expect(page.getByText(grant, { exact: true })).toBeVisible();
-  }
-  await expect(page.getByRole("switch")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: CARD_CONNECT })).toBeVisible();
+  await expect(
+    page.getByText("Email and Calendar work as usual.", { exact: false })
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: CONNECT_SLACK })).toHaveCount(
+    0
+  );
 });
 
-test("a refused Slack consent returns to chat with Slack copy and a retry", async () => {
-  await page.goto("/chat?error=access_denied");
-  const toast = toasts(page).filter({
-    hasText: "Slack access wasn't granted",
+test.describe("with Slack configured", () => {
+  test.beforeEach(async () => {
+    await page.route("**/v1/chat/providers", (route) =>
+      route.fulfill({ json: { connectable: ["slack"] } })
+    );
   });
-  await expect(toast).toBeVisible();
-  await expect(toast.getByRole("button", { name: "Try again" })).toBeVisible();
-  await expect(toasts(page).filter({ hasText: "Gmail" })).toHaveCount(0);
-  await expect(page).toHaveURL(
-    (url) => url.pathname === "/chat" && url.search === ""
-  );
-  await expect(
-    page.getByRole("heading", { name: "Connect your Slack workspace" })
-  ).toBeVisible();
+
+  test.afterEach(async () => {
+    await page.unroute("**/v1/chat/providers");
+  });
+
+  test("chat asks to connect Slack, lists what it can do and has no dead switches", async () => {
+    await page.goto("/chat");
+    await expect(
+      page.getByRole("heading", { name: "Connect your Slack workspace" })
+    ).toBeVisible();
+    for (const grant of [
+      "Read your conversations",
+      "Act as you",
+      "Search older messages",
+      "Open files and images",
+    ]) {
+      await expect(page.getByText(grant, { exact: true })).toBeVisible();
+    }
+    await expect(page.getByRole("switch")).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: CARD_CONNECT })
+    ).toBeVisible();
+  });
+
+  test("a refused Slack consent returns to chat with Slack copy and a retry", async () => {
+    await page.goto("/chat?error=access_denied");
+    const toast = toasts(page).filter({
+      hasText: "Slack access wasn't granted",
+    });
+    await expect(toast).toBeVisible();
+    await expect(
+      toast.getByRole("button", { name: "Try again" })
+    ).toBeVisible();
+    await expect(toasts(page).filter({ hasText: "Gmail" })).toHaveCount(0);
+    await expect(page).toHaveURL(
+      (url) => url.pathname === "/chat" && url.search === ""
+    );
+    await expect(
+      page.getByRole("heading", { name: "Connect your Slack workspace" })
+    ).toBeVisible();
+  });
 });
 
 test("Connected accounts lists the new mailbox", async () => {
