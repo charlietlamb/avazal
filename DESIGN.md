@@ -98,7 +98,7 @@ Reference designs live in Paper: file "Charlie", page "Avazal · Screens". Scree
 | `shadow-tooltip` | Tooltips: a 0.5px inset `edge` and a 0 8px 24px -6px drop. |
 | `shadow-toast` | Panel toasts: a 0.5px inset `edge` and a 0 12px 32px -8px drop. |
 | `shadow-key` | Keycaps (`kbd.tsx`). |
-| `shadow-floating` | The panel toast and the Move menu, with a 0.5px `edge` border on `raised`. Chat dialogs, with a 1px `border` line. |
+| `shadow-floating` | Chat floating surfaces with a 0.5px `edge` border on `raised` (emoji picker, composer popovers, message hover bar, jump pill), and chat dialogs with a 1px `border` line. |
 | `--shadow-popover` | Popovers, menus, toasts (`packages/ui/src/lib/popup.ts`). |
 | `--shadow-control` | Outlined controls and inputs. |
 | `shadow-popup` | The popover shadow with a top highlight (`popup.ts`). |
@@ -309,7 +309,7 @@ Content that lives in another app starts with that app's mark, and the mark is t
 
 ### Toasts
 
-Mail toasts live in the panel, not the corner. They run on Sonner: `PanelToaster` in `packages/ui/src/components/sonner.tsx` is a second toaster (`id` "panel") placed absolutely at the bottom centre of the panel, 12px above its edge, with a collapsed stack of three that expands on hover (Paper "Toast 3"). Sonner owns ordering, timers, stacking and exit animation. `apps/web/src/mail/panel-toasts.tsx` only keeps an undo registry on top: each toast can register an undo with an expiry, Z runs the newest one still live, and undoing dismisses that toast. Every toast sits in `PanelToastFrame` (`panel-toast-frame.tsx`): 480px wide, 36px high, `raised` fill, 0.5px `edge` border, `shadow-floating`, `rounded-md`. Toasts behind the front one show only their frame. Send toasts (`send-toast.tsx`) and the Done and Move toasts (`action-toast.tsx`: a 15px check, a 13px medium title, the subject truncated, then a quiet Undo with a Z tile) share the stack. Errors and app-wide notices use the default `Toaster` (bottom right). Toasts are overlays and never push layout.
+Mail toasts live in the panel, not the corner. They run on Sonner: `PanelToaster` in `packages/ui/src/components/sonner.tsx` is a second toaster (`id` "panel") placed absolutely at the bottom centre of the panel, 12px above its edge, with a collapsed stack of three that expands on hover (Paper "Toast 3"). Sonner owns ordering, timers, stacking and exit animation. `apps/web/src/mail/panel-toasts.tsx` only keeps an undo registry on top: each toast can register an undo with an expiry, Z runs the newest one still live, and undoing dismisses that toast. Every toast sits in `PanelToastFrame` (`panel-toast-frame.tsx`): 480px wide, 36px high, `raised` fill, `shadow-toast` (a 0.5px inset `edge` and a 0 12px 32px -8px drop), `rounded-md`. Toasts behind the front one show only their frame. Send toasts (`send-toast.tsx`) and the Done and Move toasts (`action-toast.tsx`: a 15px check, a 13px medium title, the subject truncated, then a quiet Undo with a Z tile) share the stack. Errors and app-wide notices use the default `Toaster` (bottom right). Toasts are overlays and never push layout.
 
 ### Keycap
 
