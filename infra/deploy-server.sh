@@ -67,6 +67,32 @@ migrate() {
   (cd "$ROOT/packages/db" && DATABASE_URL="$(direct_database_url)" bunx drizzle-kit migrate --config drizzle.config.ts)
 }
 
+pending_data_loss() {
+  local applied
+  applied="$(psql "$(direct_database_url)" -XAtc 'select count(*) from drizzle.__drizzle_migrations')"
+  jq -r --argjson applied "$applied" --slurpfile loss "$ROOT/packages/db/drizzle/data-loss.json" \
+    '.entries[$applied:][] | .tag | select($loss[0][.] != null)' "$ROOT/packages/db/drizzle/meta/_journal.json"
+}
+
+set_worker() {
+  local arn="$1" enabled="$2" source
+  source="$(aws_ apprunner describe-service --service-arn "$arn" --query Service.SourceConfiguration --output json \
+    | jq --arg enabled "$enabled" '.ImageRepository.ImageConfiguration.RuntimeEnvironmentVariables.WORKER_ENABLED = $enabled | del(.CodeRepository)')"
+  aws_ apprunner update-service --service-arn "$arn" --source-configuration "$source" \
+    --query OperationId --output text
+}
+
+quiesce_worker() {
+  local arn="$1" lossy operation
+  lossy="$(pending_data_loss)"
+  if [ -z "$lossy" ]; then
+    return
+  fi
+  log "pending migrations rewrite data ($(echo "$lossy" | tr '\n' ' ')); stopping the running worker first"
+  operation="$(set_worker "$arn" false)"
+  wait_for_operation "$arn" "$operation" || fail "could not stop the worker before migrating"
+}
+
 current_image() {
   aws_ apprunner describe-service --service-arn "$1" \
     --query Service.SourceConfiguration.ImageRepository.ImageIdentifier --output text
@@ -78,6 +104,7 @@ update_service() {
     | jq --arg image "$image" --arg key "$data_key" '
         .ImageRepository.ImageIdentifier = $image
         | .ImageRepository.ImageConfiguration.RuntimeEnvironmentVariables.DATA_KMS_KEY_ID = $key
+        | .ImageRepository.ImageConfiguration.RuntimeEnvironmentVariables.WORKER_ENABLED = "true"
         | del(.CodeRepository)')"
   aws_ apprunner update-service --service-arn "$arn" --source-configuration "$source" \
     --query OperationId --output text
@@ -143,6 +170,7 @@ main() {
   if [ "$SKIP_MIGRATE" = 1 ]; then
     log "migrations skipped"
   else
+    quiesce_worker "$arn"
     migrate
   fi
 
