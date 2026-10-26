@@ -39,7 +39,7 @@ export const makeDevSignIn = Effect.gen(function* () {
         request,
         headers: request.headers,
         asResponse: true,
-        context: await auth.$context,
+        context: { ...(await auth.$context) },
       });
     } catch (error) {
       await Runtime.runPromise(runtime)(

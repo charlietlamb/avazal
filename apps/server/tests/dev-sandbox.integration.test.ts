@@ -79,6 +79,69 @@ const devSignIn = Effect.gen(function* () {
   });
 }).pipe(Effect.scoped);
 
+const cookieJar = () => {
+  const cookies = new Map<string, string>();
+  return {
+    header: () =>
+      [...cookies].map(([name, value]) => `${name}=${value}`).join("; "),
+    keep: (response: Response) => {
+      for (const set of response.headers.getSetCookie()) {
+        const [pair = ""] = set.split(";");
+        const [name = "", value = ""] = pair.split("=");
+        if (value === "") {
+          cookies.delete(name);
+        } else {
+          cookies.set(name, pair.slice(name.length + 1));
+        }
+      }
+      return response;
+    },
+  };
+};
+
+const signedInDevices = Effect.gen(function* () {
+  const fetch = yield* makeFetch;
+  return yield* Effect.promise(async () => {
+    const first = cookieJar();
+    const call = (path: string, init: RequestInit = {}) =>
+      Promise.resolve(
+        fetch(
+          new Request(`${API}${path}`, {
+            ...init,
+            headers: {
+              origin: WEB,
+              "content-type": "application/json",
+              cookie: first.header(),
+            },
+          })
+        )
+      ).then(first.keep);
+    await call("/api/dev/sign-in", { method: "POST" });
+    await call("/api/auth/get-session");
+    await fetch(
+      new Request(`${API}/api/dev/sign-in`, {
+        method: "POST",
+        headers: { origin: WEB },
+      })
+    );
+    await call("/api/auth/sign-up/email", {
+      method: "POST",
+      body: JSON.stringify({
+        email: "second.device@personal.example",
+        password: "correct-horse-battery-staple",
+        name: "Riley Second",
+      }),
+    });
+    await call("/v1/mail/threads?tab=all");
+    await call("/api/auth/get-session");
+    const listed = await call("/api/auth/multi-session/list-device-sessions");
+    const sessions = (await listed.json()) as readonly {
+      readonly user: { readonly email: string };
+    }[];
+    return sessions.map(({ user }) => user.email).sort();
+  });
+}).pipe(Effect.scoped);
+
 interface LoggedFailure {
   readonly cause: string;
   readonly message: string;
@@ -426,5 +489,18 @@ it.live(harness(false), 60_000)("sandbox disabled", (it) => {
       expect(after).toEqual(before);
       expect((yield* accountState(accountId))?.watchExpiresAt).toBeNull();
     })
+  );
+});
+
+it.live(harness(true), 60_000)("dev sign-in sessions", (it) => {
+  it.effect(
+    "a dev sign-in on another device leaves this device's sessions listed",
+    () =>
+      Effect.gen(function* () {
+        expect(yield* signedInDevices).toEqual([
+          TEST_OWNER.email,
+          "second.device@personal.example",
+        ]);
+      })
   );
 });
