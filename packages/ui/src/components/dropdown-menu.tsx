@@ -72,17 +72,20 @@ export function DropdownMenuLabel({
 }
 
 export function DropdownMenuSubTrigger({
+  caret = true,
   children,
   className,
   ...props
-}: MenuPrimitive.SubmenuTrigger.Props) {
+}: MenuPrimitive.SubmenuTrigger.Props & { readonly caret?: boolean }) {
   return (
     <MenuPrimitive.SubmenuTrigger
       className={cn(MENU_ITEM_CLASS, className)}
       {...props}
     >
       {children}
-      <CaretRightIcon aria-hidden="true" className={MENU_CARET} />
+      {caret ? (
+        <CaretRightIcon aria-hidden="true" className={MENU_CARET} />
+      ) : null}
     </MenuPrimitive.SubmenuTrigger>
   );
 }

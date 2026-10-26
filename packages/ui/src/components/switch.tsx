@@ -21,8 +21,12 @@ export type SwitchSize = keyof typeof SWITCH_SIZES;
 export function Switch({
   className,
   size = "default",
+  thumbClassName,
   ...props
-}: SwitchPrimitive.Root.Props & { readonly size?: SwitchSize }) {
+}: SwitchPrimitive.Root.Props & {
+  readonly size?: SwitchSize;
+  readonly thumbClassName?: string;
+}) {
   const sizes = SWITCH_SIZES[size];
   return (
     <SwitchPrimitive.Root
@@ -36,7 +40,8 @@ export function Switch({
       <SwitchPrimitive.Thumb
         className={cn(
           "rounded-full bg-icon transition-[translate,background-color] duration-150 ease-out data-checked:bg-panel",
-          sizes.thumb
+          sizes.thumb,
+          thumbClassName
         )}
       />
     </SwitchPrimitive.Root>
