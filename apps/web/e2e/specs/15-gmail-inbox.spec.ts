@@ -6,7 +6,7 @@ import {
   unreadDots,
 } from "../support";
 
-const INBOX_URL = /\/inbox/;
+const atMailHome = (url: URL) => url.pathname === "/";
 const HOUR_MS = 3_600_000;
 const SYNC_TIMEOUT_MS = 30_000;
 const STAMP = Date.now();
@@ -79,11 +79,11 @@ test.beforeAll(async ({ browser }) => {
   expect(signedUp.status()).toBe(200);
   const link = await page.request.post("/api/auth/oauth2/link", {
     headers: { origin },
-    data: { providerId: "gmail", callbackURL: `${origin}/inbox` },
+    data: { providerId: "gmail", callbackURL: `${origin}/` },
   });
   const { url } = (await link.json()) as { url: string };
   await page.goto(url);
-  await page.waitForURL(INBOX_URL);
+  await page.waitForURL(atMailHome);
 });
 
 test.afterAll(async () => {
@@ -98,7 +98,7 @@ test("the first import sorts a question into Needs reply, a note into Other and 
     ["updates", DIGEST],
   ] as const) {
     await expect(async () => {
-      await page.goto(`/inbox?tab=${tab}`);
+      await page.goto(`/?tab=${tab}`);
       await expect(page.locator(`ul[data-view="tab:${tab}"]`)).toBeVisible();
       await expect(threadRow(page, subject)).toBeVisible({ timeout: 2000 });
     }).toPass({ timeout: SYNC_TIMEOUT_MS });
@@ -106,7 +106,7 @@ test("the first import sorts a question into Needs reply, a note into Other and 
 });
 
 test("opening a thread marks it read in Gmail and Shift+U marks it unread again", async () => {
-  await page.goto("/inbox?tab=needs_reply");
+  await page.goto("/?tab=needs_reply");
   const row = threadRow(page, ASK);
   await expect(unreadDots(row)).toHaveCount(1);
   await row.click();
@@ -123,20 +123,22 @@ test("opening a thread marks it read in Gmail and Shift+U marks it unread again"
 });
 
 test("e archives the thread in Gmail and it stays out of the list", async () => {
-  await page.goto("/inbox?tab=other");
+  await page.goto("/?tab=other");
   await threadRow(page, NOTE).click();
   await page.keyboard.press("e");
   await expect
     .poll(() => gmailLabels(NOTE), { timeout: SYNC_TIMEOUT_MS })
     .not.toContain("INBOX");
-  await page.goto("/inbox?tab=other");
-  await expect(page.locator("ul[aria-label=Threads]")).toBeAttached();
+  await page.goto("/?tab=other");
+  await expect(
+    page.locator("ul[aria-label=Threads], [data-design=empty]")
+  ).toBeAttached();
   await expect(threadRow(page, NOTE)).toHaveCount(0);
 });
 
 test("a revoked Gmail token reads as delayed, then asks to reconnect once failures persist", async () => {
   await gmailControl("/revoke-token", {});
-  await page.goto("/inbox?tab=updates");
+  await page.goto("/?tab=updates");
   const row = threadRow(page, DIGEST);
   await row.click();
   await expect(page.getByText("Sync delayed")).toBeVisible({

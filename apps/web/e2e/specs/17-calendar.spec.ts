@@ -10,7 +10,10 @@ import {
 } from "../layout-shift";
 import { gmailControl, threadRow } from "../support";
 
-const INBOX_URL = /\/inbox/;
+const calendarToggle = (page: Page, name: string) =>
+  page.locator("[data-design=calendar-toggle]").filter({ hasText: name });
+
+const atMailHome = (url: URL) => url.pathname === "/";
 const SYNC_TIMEOUT_MS = 60_000;
 const LIVE_TIMEOUT_MS = 5000;
 const STAMP = Date.now();
@@ -182,12 +185,12 @@ test.beforeAll(async ({ browser }) => {
     data: {
       providerId: "gmail",
       scopes: [...scopesFor(["mail", "calendar"])],
-      callbackURL: `${origin}/inbox`,
+      callbackURL: `${origin}/`,
     },
   });
   const { url } = (await link.json()) as { url: string };
   await page.goto(url);
-  await page.waitForURL(INBOX_URL);
+  await page.waitForURL(atMailHome);
   await expect(async () => {
     sweep();
     await openCalendar(page);
@@ -201,7 +204,7 @@ test.afterAll(async () => {
 });
 
 test("lane 1: the inbox still renders as on trunk", async () => {
-  await page.goto("/inbox?tab=needs_reply");
+  await page.goto("/?tab=needs_reply");
   await expect(threadRow(page, ASK)).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
   await lane(page, "regression");
 });
@@ -232,7 +235,7 @@ test("lane 9: overlapping events split the column into lanes", async () => {
 
 test("lane 3: hiding a calendar hides its events", async () => {
   await openCalendar(page);
-  const team = page.getByRole("button", { name: "Team" });
+  const team = calendarToggle(page, "Team");
   await team.click();
   await expect(team).toHaveAttribute("aria-pressed", "false");
   await expect(block(page, "Team planning")).toHaveCount(0);
@@ -240,12 +243,12 @@ test("lane 3: hiding a calendar hides its events", async () => {
   await page.reload();
   await expect(block(page, "Standup")).toBeVisible();
   await expect(block(page, "Team planning")).toHaveCount(0);
-  await page.getByRole("button", { name: "Team" }).click();
+  await calendarToggle(page, "Team").click();
   await expect(block(page, "Team planning")).toBeVisible();
 });
 
 test("lane 4: a thread that mentions Thursday shows Thursday with the all-day OOO chip", async () => {
-  await page.goto("/inbox?tab=needs_reply");
+  await page.goto("/?tab=needs_reply");
   await threadRow(page, ASK).click();
   await expect(page.locator("article h1")).toContainText(ASK);
   await page.getByRole("button", { name: "Side pane" }).click();

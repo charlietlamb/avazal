@@ -2,7 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { gmailControl, toasts } from "../support";
 
 const DOMAIN = "postmaster.example";
-const INBOX_URL = /\/inbox/;
+const atMailHome = (url: URL) => url.pathname === "/";
 const HEALTH_URL = /\/settings\/sending-health$/;
 const DAY_MS = 86_400_000;
 
@@ -13,10 +13,7 @@ let page: Page;
 const isoDaysAgo = (days: number) =>
   new Date(Date.now() - days * DAY_MS).toISOString().slice(0, 10);
 
-const postmasterGroup = () =>
-  page
-    .getByRole("region", { name: DOMAIN })
-    .getByRole("region", { name: "Google Postmaster" });
+const postmasterGroup = () => page.getByRole("region", { name: DOMAIN });
 
 const postmasterCard = () =>
   postmasterGroup().getByRole("region", { name: "Postmaster setup" });
@@ -46,11 +43,11 @@ test.beforeAll(async ({ browser }) => {
   expect(signedUp.status()).toBe(200);
   const link = await page.request.post("/api/auth/oauth2/link", {
     headers: { origin },
-    data: { providerId: "gmail", callbackURL: `${origin}/inbox` },
+    data: { providerId: "gmail", callbackURL: `${origin}/` },
   });
   const { url } = (await link.json()) as { url: string };
   await page.goto(url);
-  await page.waitForURL(INBOX_URL);
+  await page.waitForURL(atMailHome);
 });
 
 test.afterAll(async () => {
