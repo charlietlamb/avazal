@@ -36,7 +36,11 @@ export function ThreadPane({
   readonly thread: ThreadPage;
 }) {
   const { members } = useChatDirectory();
-  const pending = usePendingMessages(conversation.id, thread.root.id);
+  const pending = usePendingMessages(
+    conversation.id,
+    thread.root.id,
+    thread.replies
+  );
   const scroller = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const stick = useStickToBottom({

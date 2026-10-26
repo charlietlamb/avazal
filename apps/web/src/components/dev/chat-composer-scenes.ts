@@ -3,7 +3,12 @@ import { type ConversationId, ExternalId } from "@avazal/schema/chat-ids";
 import type { RichText } from "@avazal/schema/chat-rich-text";
 import type { ComposerSeed } from "@/chat/composer/chat-write";
 import type { ComposerAttachment } from "@/chat/composer/composer-state";
-import { type OutboxEntry, pendingId } from "@/chat/composer/outbox";
+import {
+  type OutboxEntry,
+  type OutboxStatus,
+  pendingId,
+} from "@/chat/composer/outbox";
+import { FIXTURE_WORKSPACE_ID } from "@/components/dev/chat-fixture-board";
 
 export const COMPOSER_SCENES = [
   "idle",
@@ -153,34 +158,38 @@ export const sceneScheduled = (
       ]
     : [];
 
+const OUTBOX_SCENE: readonly (readonly [string, string, OutboxStatus])[] = [
+  [
+    "failed",
+    "Thanks all, I'll update Northwind.",
+    { _tag: "Failed", reason: "Slack didn't respond" },
+  ],
+  [
+    "unconfirmed",
+    "Pushed the pricing deck to the shared drive.",
+    { _tag: "Unconfirmed" },
+  ],
+  ["unsynced", "Looping in Priya on the renewal.", { _tag: "Unsynced" }],
+  ["sending", "Sending this one now.", { _tag: "Sending" }],
+];
+
 export const sceneOutbox = (
   scene: ComposerScene | null,
   conversationId: ConversationId | null,
   now: Date
 ): readonly OutboxEntry[] =>
   scene === "failed" && conversationId !== null
-    ? [
-        {
-          id: pendingId("failed"),
-          conversationId,
-          threadRootId: null,
-          broadcast: false,
-          content: section("Thanks all, I'll update Northwind."),
-          files: [],
-          createdAt: now,
-          status: { _tag: "Failed", reason: "Slack didn't respond" },
-        },
-        {
-          id: pendingId("sending"),
-          conversationId,
-          threadRootId: null,
-          broadcast: false,
-          content: section("Sending this one now."),
-          files: [],
-          createdAt: now,
-          status: { _tag: "Sending" },
-        },
-      ]
+    ? OUTBOX_SCENE.map(([id, text, status]) => ({
+        id: pendingId(id),
+        conversationId,
+        workspaceId: FIXTURE_WORKSPACE_ID,
+        threadRootId: null,
+        broadcast: false,
+        content: section(text),
+        files: [],
+        createdAt: now,
+        status,
+      }))
     : [];
 
 export const EDITING_CONTENT = section(

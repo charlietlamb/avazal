@@ -4,18 +4,20 @@ import { cn } from "@avazal/ui/lib/utils";
 import { speakerOf } from "@/chat/chat-directory";
 import { useChatDisplay } from "@/chat/chat-display";
 import type { OutboxEntry } from "@/chat/composer/outbox";
-import { notSentLine } from "@/chat/composer/send-failure";
 import { useChatSend } from "@/chat/composer/use-chat-send";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
-import { AlertIcon } from "@/components/chat/composer/composer-icons";
 import { FileCard } from "@/components/chat/file-card";
 import { MessageHeader } from "@/components/chat/message-header";
 import { messageInsetClass } from "@/components/chat/message-item";
+import { OutboxStatusLine } from "@/components/chat/outbox-status-line";
 import { RichTextView } from "@/components/chat/rich-text";
 
-const ACTION =
-  "rounded-xs font-medium text-xs outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/30";
+const BUSY: ReadonlySet<OutboxEntry["status"]["_tag"]> = new Set([
+  "Sending",
+  "Waiting",
+  "Unsynced",
+]);
 
 export function OutboxMessage({
   conversation,
@@ -32,10 +34,10 @@ export function OutboxMessage({
   const compact = useChatDisplay().density === "compact";
   const chat = useChatSend(conversation);
   const speaker = speakerOf(message.author, members);
-  const failed = entry.status._tag === "Failed" ? entry.status : null;
+  const busy = BUSY.has(entry.status._tag);
   return (
     <article
-      aria-busy={failed === null}
+      aria-busy={busy}
       className={cn("relative flex gap-2.5", messageInsetClass(inset, compact))}
       data-outbox={entry.status._tag}
     >
@@ -53,45 +55,11 @@ export function OutboxMessage({
         {message.files.map((file) => (
           <FileCard file={file} key={file.id} />
         ))}
-        {entry.status._tag === "Waiting" ? (
-          <p className="flex items-center gap-2 pt-0.5 text-xs" role="status">
-            <span className="text-ink-subtle">
-              Waiting for a connection to send
-            </span>
-            <button
-              className={cn(ACTION, "text-ink-muted")}
-              onClick={() => chat.discard(entry)}
-              type="button"
-            >
-              Delete
-            </button>
-          </p>
-        ) : null}
-        {failed === null ? null : (
-          <p className="flex items-center gap-2 pt-0.5 text-xs" role="alert">
-            <AlertIcon
-              className="shrink-0 text-destructive"
-              strokeWidth="1.4"
-            />
-            <span className="text-destructive">
-              {notSentLine(failed.reason)}
-            </span>
-            <button
-              className={cn(ACTION, "text-ink")}
-              onClick={() => chat.retry(entry)}
-              type="button"
-            >
-              Retry
-            </button>
-            <button
-              className={cn(ACTION, "text-ink-muted")}
-              onClick={() => chat.discard(entry)}
-              type="button"
-            >
-              Delete
-            </button>
-          </p>
-        )}
+        <OutboxStatusLine
+          entry={entry}
+          onDiscard={() => chat.discard(entry)}
+          onRetry={() => chat.retry(entry)}
+        />
       </div>
     </article>
   );

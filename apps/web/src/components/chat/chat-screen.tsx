@@ -34,6 +34,7 @@ import { ChatTabBar } from "@/components/chat/chat-tab-bar";
 import { ConversationDetails } from "@/components/chat/details/conversation-details";
 import { MessageActionsProvider } from "@/components/chat/message-actions-context";
 import { MessageDialogs } from "@/components/chat/message-dialogs";
+import { OutboxReconnect } from "@/components/chat/outbox-reconnect";
 import { PreferencesDialog } from "@/components/chat/prefs/preferences-dialog";
 import type { SidebarUserInfo } from "@/components/shell/account-menu-items";
 import { AppPanel } from "@/components/shell/app-panel";
@@ -188,6 +189,7 @@ export function ChatScreen({
           />
           <MessageDialogs />
           <ChannelDialogsHost />
+          <OutboxReconnect />
           {panes.details === null || conversation === null ? null : (
             <ConversationDetails
               conversation={conversation}

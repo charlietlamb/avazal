@@ -1,0 +1,127 @@
+import { describe, expect, test } from "bun:test";
+import {
+  ChatWorkspaceId,
+  ConversationId,
+  ExternalId,
+} from "@avazal/schema/chat-ids";
+import type { ChatMessage } from "@avazal/schema/chat-message";
+import {
+  createOutbox,
+  type OutboxEntry,
+  pendingId,
+  pendingMessage,
+} from "@/chat/composer/outbox";
+import {
+  createOutboxDelivery,
+  resendOnReconnect,
+} from "@/chat/composer/outbox-delivery";
+
+const me = ExternalId.make("U0CHARLIE");
+
+const entry = (id: string): OutboxEntry => ({
+  id: pendingId(id),
+  conversationId: ConversationId.make("chcv_design"),
+  workspaceId: ChatWorkspaceId.make("chws_board"),
+  threadRootId: null,
+  broadcast: false,
+  content: {
+    blocks: [{ _tag: "Section", inlines: [{ _tag: "Text", text: id }] }],
+  },
+  files: [],
+  createdAt: new Date("2026-10-25T11:05:00Z"),
+  status: { _tag: "Sending" },
+});
+
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+const harness = (failWith: unknown = null) => {
+  const outbox = createOutbox();
+  const sent: string[] = [];
+  const landed: string[] = [];
+  const network = { online: true };
+  const delivery = createOutboxDelivery({
+    outbox,
+    isOnline: () => network.online,
+    classify: () => ({ _tag: "Unconfirmed" }),
+    landed: (delivered) => {
+      landed.push(delivered.id);
+      outbox.remove(delivered.id);
+    },
+    send: (queued): Promise<ChatMessage> => {
+      sent.push(queued.id);
+      return failWith === null
+        ? Promise.resolve(pendingMessage(queued, me))
+        : Promise.reject(failWith);
+    },
+  });
+  const queue = (id: string) => {
+    const queued = entry(id);
+    outbox.add(queued);
+    delivery.deliver(queued);
+  };
+  return { delivery, landed, network, outbox, queue, sent };
+};
+
+const statusOf = (
+  entries: readonly OutboxEntry[],
+  id: string
+): string | undefined =>
+  entries.find((queued) => queued.id === pendingId(id))?.status._tag;
+
+describe("outbox delivery", () => {
+  test("waits without sending while offline", () => {
+    const { network, outbox, queue, sent } = harness();
+    network.online = false;
+    queue("a");
+    expect(sent).toEqual([]);
+    expect(statusOf(outbox.entries(), "a")).toBe("Waiting");
+  });
+
+  test("a queued message deleted before reconnecting is never sent", async () => {
+    const { delivery, network, outbox, queue, sent } = harness();
+    const browser = new EventTarget();
+    const stop = resendOnReconnect(browser, delivery.resendQueued);
+    network.online = false;
+    queue("kept");
+    queue("deleted");
+    outbox.remove(pendingId("deleted"));
+    network.online = true;
+    browser.dispatchEvent(new Event("online"));
+    await flush();
+    stop();
+    expect(sent).toEqual([pendingId("kept")]);
+    expect(outbox.entries()).toEqual([]);
+  });
+
+  test("resends each queued message once, however often the connection returns", async () => {
+    const { delivery, landed, network, queue, sent } = harness();
+    network.online = false;
+    queue("a");
+    network.online = true;
+    delivery.resendQueued();
+    delivery.resendQueued();
+    await flush();
+    expect(sent).toEqual([pendingId("a")]);
+    expect(landed).toEqual([pendingId("a")]);
+  });
+
+  test("stops listening for reconnects once cleaned up", async () => {
+    const { delivery, network, queue, sent } = harness();
+    const browser = new EventTarget();
+    const stop = resendOnReconnect(browser, delivery.resendQueued);
+    network.online = false;
+    queue("a");
+    stop();
+    network.online = true;
+    browser.dispatchEvent(new Event("online"));
+    await flush();
+    expect(sent).toEqual([]);
+  });
+
+  test("a failed send takes the classified status", async () => {
+    const { outbox, queue } = harness(new Error("timeout"));
+    queue("a");
+    await flush();
+    expect(statusOf(outbox.entries(), "a")).toBe("Unconfirmed");
+  });
+});

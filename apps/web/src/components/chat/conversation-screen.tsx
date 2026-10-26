@@ -79,7 +79,7 @@ export function ConversationScreen({
   const provider = capabilities?.linkOut?.label ?? null;
   const title = conversationTitle(conversation, members);
   const authors = authorsOf(content.messages);
-  const pending = usePendingMessages(conversation.id, null);
+  const pending = usePendingMessages(conversation.id, null, content.messages);
   const [caughtUp, setCaughtUp] = useState(true);
   const panel = conversationPanel(useSearch({ strict: false }));
   useAutoRead({

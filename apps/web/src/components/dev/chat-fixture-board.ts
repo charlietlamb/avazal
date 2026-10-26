@@ -23,7 +23,7 @@ import type {
 } from "@avazal/testing/chat-board-builders";
 import { FIXTURE_TABS } from "@/components/dev/chat-surface-tabs";
 
-const FIXTURE_WORKSPACE_ID = ChatWorkspaceId.make("chws_board");
+export const FIXTURE_WORKSPACE_ID = ChatWorkspaceId.make("chws_board");
 
 const SLACK_LIKE: ChatCapabilities = {
   presence: "poll-one",
