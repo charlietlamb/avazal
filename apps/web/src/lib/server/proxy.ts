@@ -29,7 +29,7 @@ async function forward(request: Request, pathname: string) {
   const target = new URL(pathname + incoming.search, baseUrl);
   const headers = new Headers(request.headers);
   headers.set("accept-encoding", "identity");
-  headers.set("x-forwarded-host", incoming.host);
+  headers.set("x-forwarded-host", request.headers.get("host") ?? incoming.host);
   headers.delete("host");
 
   const body = METHODS_WITHOUT_BODY.has(request.method.toUpperCase())

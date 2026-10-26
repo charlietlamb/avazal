@@ -27,7 +27,7 @@ import { KeyLifecycleLive } from "@avazal/keys/key-lifecycle-live";
 import { OrganizationDeletionLive } from "@avazal/keys/organization-keys";
 import { SlackConfigLive } from "@avazal/slack/config";
 import { FetchHttpClient } from "@effect/platform";
-import { Context, Effect, Layer, Runtime } from "effect";
+import { Context, Effect, Layer, Record, Runtime } from "effect";
 import { AiLive } from "./ai-live";
 import { ChatLive } from "./chat-live";
 import { ServerConfig, ServerConfigLive } from "./config";
@@ -37,6 +37,7 @@ import { unhandledResponse } from "./http/error-envelope";
 import { MailLive, MailProviderLive, SendChecksLive } from "./mail-live";
 import { type DevRoutes, route } from "./routes";
 import { makeApiHandler } from "./routes/api";
+import { onlyFromLoopback } from "./routes/dev/loopback-guard";
 import { DEV_SIGN_IN_PATH, makeDevSignIn } from "./routes/dev/sign-in";
 import { makeDeepHealth } from "./routes/health/deep";
 import { PushVerifierLive } from "./routes/webhooks/push-verifier";
@@ -53,7 +54,7 @@ const makeDevRoutes = Effect.gen(function* () {
   const routes: DevRoutes = (yield* DevSandbox).enabled
     ? { [DEV_SIGN_IN_PATH]: yield* makeDevSignIn }
     : {};
-  return routes;
+  return Record.map(routes, onlyFromLoopback);
 });
 
 export const makeFetch = Effect.gen(function* () {

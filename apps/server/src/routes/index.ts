@@ -10,9 +10,9 @@ const isAuthPath = (pathname: string) =>
 const isApiPath = (pathname: string) =>
   pathname.startsWith("/v1/") || pathname.startsWith("/webhooks/");
 
-export type DevRoutes = Readonly<
-  Record<string, (request: Request) => Promise<Response>>
->;
+export type DevRoute = (request: Request) => Promise<Response>;
+
+export type DevRoutes = Readonly<Record<string, DevRoute>>;
 
 export const route = (
   request: Request,
