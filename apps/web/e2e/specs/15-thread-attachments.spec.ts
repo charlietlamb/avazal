@@ -11,7 +11,9 @@ test("a reply keeps its attachment across reload, sends it, and the sent copy do
   page,
 }) => {
   await openThread(page, "needs_reply", "Partner meeting next week?");
+  await page.getByRole("button", { name: "Keep" }).click();
   const draft = page.getByRole("region", { name: "Draft" });
+  await draft.getByRole("textbox", { name: "Draft reply" }).click();
   await expect(
     draft.getByRole("button", { name: "Attach files" })
   ).toBeVisible();
