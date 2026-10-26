@@ -6,6 +6,7 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
 } from "@avazal/ui/components/dropdown-menu";
+import { MENU_HINT, MENU_ICON, MENU_NOTE } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { chatClock } from "@/chat/chat-time";
 import { useChatDirectory } from "@/components/chat/chat-context";
@@ -16,17 +17,6 @@ import {
   dndUntil,
 } from "@/components/chat/status/dnd-durations";
 import { untilLabel } from "@/components/chat/status/status-time";
-import {
-  FLOATING_MENU,
-  MENU_CARET,
-  MENU_ICON,
-  MENU_ITEM,
-  MENU_NOTE,
-  MENU_SEPARATOR,
-  MENU_SHORTCUT,
-} from "@/components/mail/floating-menu";
-
-const ROW = cn(MENU_ITEM, "h-7");
 
 export function PauseMenu({
   onPause,
@@ -41,24 +31,24 @@ export function PauseMenu({
   if (paused !== null) {
     return (
       <>
-        <DropdownMenuItem className={ROW} onClick={() => onPause(null)}>
+        <DropdownMenuItem onClick={() => onPause(null)}>
           <BellIcon className={MENU_ICON} />
           <span className="flex-1">Resume notifications</span>
-          <span className={MENU_SHORTCUT}>
+          <span className={MENU_HINT}>
             Paused {untilLabel(paused, now, zone)}
           </span>
         </DropdownMenuItem>
-        <DropdownMenuSeparator className={cn(MENU_SEPARATOR, "my-1")} />
+        <DropdownMenuSeparator />
       </>
     );
   }
   return (
     <DropdownMenuSub>
-      <DropdownMenuSubTrigger caretClassName={MENU_CARET} className={ROW}>
+      <DropdownMenuSubTrigger>
         <BellIcon className={MENU_ICON} />
         <span className="flex-1">Pause notifications</span>
       </DropdownMenuSubTrigger>
-      <DropdownMenuSubContent className={cn("w-55", FLOATING_MENU)}>
+      <DropdownMenuSubContent className="w-55">
         {provider === null ? null : (
           <p className={cn(MENU_NOTE, "pt-1.5 pb-1")}>
             Pause in {provider} too
@@ -66,13 +56,12 @@ export function PauseMenu({
         )}
         {DND_DURATIONS.map((duration) => (
           <DropdownMenuItem
-            className={ROW}
             key={duration}
             onClick={() => onPause(dndUntil(duration, now, zone))}
           >
             <span className="flex-1">{DND_LABEL[duration]}</span>
             {duration === "tomorrow" ? (
-              <span className={MENU_SHORTCUT}>
+              <span className={MENU_HINT}>
                 {chatClock(dndUntil(duration, now, zone), zone)}
               </span>
             ) : null}

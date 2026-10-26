@@ -7,6 +7,7 @@ import {
   DropdownMenuSubTrigger,
 } from "@avazal/ui/components/dropdown-menu";
 import { formatIn } from "@avazal/ui/lib/format-date";
+import { MENU_HINT, MENU_ICON } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { chatClock } from "@/chat/chat-time";
 import { laterKeyOf } from "@/chat/later-cache";
@@ -19,13 +20,6 @@ import { useChatPreferences } from "@/chat/use-chat-preferences";
 import { useLater } from "@/chat/use-later";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ReminderIcon } from "@/components/chat/chat-icons";
-import {
-  FLOATING_MENU,
-  MENU_CARET,
-  MENU_ICON,
-  MENU_ITEM,
-  MENU_SHORTCUT,
-} from "@/components/mail/floating-menu";
 
 const PRESETS = REMINDER_PRESETS.filter(({ preset }) => preset !== "3h");
 
@@ -53,17 +47,14 @@ export function MessageRemindSubmenu({
   const timeZone = browserTimeZone();
   return (
     <DropdownMenuSub>
-      <DropdownMenuSubTrigger
-        caretClassName={MENU_CARET}
-        className={cn(MENU_ITEM, "h-7")}
-      >
+      <DropdownMenuSubTrigger>
         <span className={cn(MENU_ICON, "flex items-center justify-center")}>
           <ReminderIcon />
         </span>
         <span className="flex-1">Remind me</span>
-        <span className={MENU_SHORTCUT}>Only in Avazal</span>
+        <span className={MENU_HINT}>Only in Avazal</span>
       </DropdownMenuSubTrigger>
-      <DropdownMenuSubContent className={cn(FLOATING_MENU, "w-50")}>
+      <DropdownMenuSubContent className="w-50">
         {PRESETS.map(({ label, preset }) => {
           const at = reminderAt(
             preset,
@@ -73,7 +64,6 @@ export function MessageRemindSubmenu({
           );
           return (
             <DropdownMenuItem
-              className={cn(MENU_ITEM, "h-7")}
               key={preset}
               onClick={() => {
                 later.set(laterKeyOf(message), { remindAt: at });
@@ -81,7 +71,7 @@ export function MessageRemindSubmenu({
               }}
             >
               <span className="flex-1">{label}</span>
-              <span className={MENU_SHORTCUT}>
+              <span className={MENU_HINT}>
                 {presetNote(preset, at, timeZone)}
               </span>
             </DropdownMenuItem>

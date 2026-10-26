@@ -1,13 +1,16 @@
+import { Kbd } from "@avazal/ui/components/ui/kbd";
 import {
+  MENU_CARET,
   MENU_ITEM,
+  MENU_LABEL,
   MENU_SEPARATOR,
-  POPUP,
+  MENU_SURFACE,
   POPUP_MOTION,
 } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import { CaretRightIcon, CheckIcon } from "@phosphor-icons/react";
-import type * as React from "react";
+import type { ComponentProps } from "react";
 
 const MENU_ITEM_CLASS = cn("group/dropdown-menu-item", MENU_ITEM);
 
@@ -36,8 +39,8 @@ function MenuPopup({
       >
         <MenuPrimitive.Popup
           className={cn(
-            "no-scrollbar max-h-(--available-height) max-w-(--available-width) overflow-y-auto p-1",
-            POPUP,
+            "no-scrollbar max-h-(--available-height) max-w-(--available-width) overflow-y-auto",
+            MENU_SURFACE,
             POPUP_MOTION,
             className
           )}
@@ -56,26 +59,30 @@ export const DropdownMenuSub = MenuPrimitive.SubmenuRoot;
 
 export const DropdownMenuGroup = MenuPrimitive.Group;
 
+export function DropdownMenuLabel({
+  className,
+  ...props
+}: MenuPrimitive.GroupLabel.Props) {
+  return (
+    <MenuPrimitive.GroupLabel
+      className={cn(MENU_LABEL, className)}
+      {...props}
+    />
+  );
+}
+
 export function DropdownMenuSubTrigger({
-  caretClassName,
   children,
   className,
   ...props
-}: MenuPrimitive.SubmenuTrigger.Props & { readonly caretClassName?: string }) {
+}: MenuPrimitive.SubmenuTrigger.Props) {
   return (
     <MenuPrimitive.SubmenuTrigger
-      className={cn(
-        MENU_ITEM_CLASS,
-        "data-popup-open:bg-alpha-8 data-popup-open:text-foreground",
-        className
-      )}
+      className={cn(MENU_ITEM_CLASS, className)}
       {...props}
     >
       {children}
-      <CaretRightIcon
-        aria-hidden="true"
-        className={cn("ml-auto size-3.5", caretClassName)}
-      />
+      <CaretRightIcon aria-hidden="true" className={MENU_CARET} />
     </MenuPrimitive.SubmenuTrigger>
   );
 }
@@ -126,7 +133,7 @@ export function DropdownMenuCheckboxItem({
     >
       {children}
       <MenuPrimitive.CheckboxItemIndicator
-        className="ml-auto text-foreground data-unchecked:invisible [[data-slot=dropdown-menu-shortcut]~&]:ml-2"
+        className="ml-auto text-icon data-unchecked:invisible [&_svg]:size-3"
         keepMounted
       >
         <CheckIcon aria-hidden="true" weight="bold" />
@@ -150,15 +157,6 @@ export function DropdownMenuSeparator({
 export function DropdownMenuShortcut({
   className,
   ...props
-}: React.ComponentProps<"span">) {
-  return (
-    <span
-      className={cn(
-        "ml-auto text-3xs text-muted-foreground tracking-widest group-focus/dropdown-menu-item:text-accent-foreground",
-        className
-      )}
-      data-slot="dropdown-menu-shortcut"
-      {...props}
-    />
-  );
+}: ComponentProps<typeof Kbd>) {
+  return <Kbd className={cn("ml-auto", className)} {...props} />;
 }

@@ -2,19 +2,15 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuSeparator,
+  DropdownMenuShortcut,
 } from "@avazal/ui/components/dropdown-menu";
 import { useMetaKeyLabel } from "@avazal/ui/hooks/use-meta-key-label";
+import { MENU_ICON } from "@avazal/ui/lib/popup";
 import { GearSixIcon, SignOutIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { AccountSwitcher } from "@/components/mail/account-switcher";
-import {
-  MENU_ICON,
-  MENU_ITEM,
-  MENU_SEPARATOR,
-  MENU_SHORTCUT,
-} from "@/components/mail/floating-menu";
 import { WorkspaceSwitcher } from "@/components/mail/workspace-switcher";
 import { startSignOut } from "@/errors/show-error-toast";
 import { useDeviceAccounts } from "@/lib/use-device-accounts";
@@ -65,15 +61,12 @@ export function AccountMenuItems({
   return (
     <>
       <DropdownMenuGroup>
-        <DropdownMenuItem
-          className={MENU_ITEM}
-          onClick={() => navigate({ to: "/settings" })}
-        >
+        <DropdownMenuItem onClick={() => navigate({ to: "/settings" })}>
           <GearSixIcon className={MENU_ICON} />
           <span className="flex-1">Settings</span>
-          <span className={MENU_SHORTCUT}>
+          <DropdownMenuShortcut>
             {keyGlyphs(keysFor("settings.open"), mod).join("")}
-          </span>
+          </DropdownMenuShortcut>
         </DropdownMenuItem>
         {shortcuts}
         <AccountSwitcher
@@ -82,8 +75,8 @@ export function AccountMenuItems({
         />
       </DropdownMenuGroup>
       <WorkspaceSwitcher />
-      <DropdownMenuSeparator className={MENU_SEPARATOR} />
-      <DropdownMenuItem className={MENU_ITEM} onClick={startSignOut}>
+      <DropdownMenuSeparator />
+      <DropdownMenuItem onClick={startSignOut}>
         <SignOutIcon className={MENU_ICON} />
         Sign out
       </DropdownMenuItem>

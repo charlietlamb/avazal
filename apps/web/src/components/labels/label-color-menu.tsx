@@ -4,9 +4,9 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@avazal/ui/components/popover";
+import { MENU_SURFACE } from "@avazal/ui/lib/popup";
 import { useState } from "react";
 import { LabelColorPicker } from "@/components/labels/label-color-picker";
-import { FLOATING_MENU } from "@/components/mail/floating-menu";
 import { LabelDot } from "@/components/mail/label-dot";
 import { LABEL_COLORS } from "@/mail/label-colors";
 
@@ -27,7 +27,7 @@ export function LabelColorMenu({
       >
         <LabelDot className="rounded-2xs" color={value} />
       </PopoverTrigger>
-      <PopoverContent align="start" className={FLOATING_MENU}>
+      <PopoverContent align="start" className={MENU_SURFACE}>
         <LabelColorPicker
           onChange={(color) => {
             onChange(color);

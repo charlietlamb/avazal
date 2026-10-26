@@ -3,8 +3,6 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
-import { cn } from "@avazal/ui/lib/utils";
-import { FLOATING_MENU } from "@/components/mail/floating-menu";
 import { ChevronIcon } from "@/components/mail/nav-icons";
 import {
   AccountMenuItems,
@@ -30,7 +28,7 @@ export function AccountTitleMenu({
         </span>
         <ChevronIcon className="size-3 shrink-0 text-ink-faint" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className={cn("w-60", FLOATING_MENU)}>
+      <DropdownMenuContent align="start" className="w-60">
         <AccountMenuItems user={user} />
       </DropdownMenuContent>
     </DropdownMenu>

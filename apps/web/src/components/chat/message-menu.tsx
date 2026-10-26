@@ -6,8 +6,10 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
+  DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
+import { MENU_ICON, MENU_ITEM } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { Fragment, type KeyboardEvent, type ReactNode } from "react";
 import { conversationWithId, isChannel } from "@/chat/chat-directory";
@@ -28,13 +30,6 @@ import {
 import { setOverlay } from "@/components/chat/message-actions-context";
 import { MessageRemindSubmenu } from "@/components/chat/message-remind-submenu";
 import { ProviderMark } from "@/components/chat/provider-mark";
-import {
-  FLOATING_MENU,
-  MENU_ICON,
-  MENU_ITEM,
-  MENU_SEPARATOR,
-  MENU_SHORTCUT,
-} from "@/components/mail/floating-menu";
 
 type MenuAction =
   | "unread"
@@ -214,16 +209,10 @@ export function MessageMenu({
       >
         <MoreIcon />
       </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align="end"
-        className={cn(FLOATING_MENU, "w-72.5")}
-        onKeyDown={onKeyDown}
-      >
+      <DropdownMenuContent align="end" className="w-72.5" onKeyDown={onKeyDown}>
         {groups.map((group, index) => (
           <Fragment key={group[0]?.action}>
-            {index === 0 ? null : (
-              <DropdownMenuSeparator className={cn(MENU_SEPARATOR, "my-1")} />
-            )}
+            {index === 0 ? null : <DropdownMenuSeparator />}
             {group.map((item) =>
               item.action === "remind" ? (
                 <MessageRemindSubmenu
@@ -252,7 +241,9 @@ export function MessageMenu({
                     {item.icon}
                   </span>
                   <span className="flex-1">{item.label}</span>
-                  <span className={MENU_SHORTCUT}>{item.shortcut}</span>
+                  {item.shortcut === "" ? null : (
+                    <DropdownMenuShortcut>{item.shortcut}</DropdownMenuShortcut>
+                  )}
                 </DropdownMenuItem>
               )
             )}

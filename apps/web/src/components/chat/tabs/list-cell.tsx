@@ -26,7 +26,6 @@ import {
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { TickIcon } from "@/components/chat/surfaces/surface-icons";
-import { FLOATING_MENU, MENU_ITEM } from "@/components/mail/floating-menu";
 
 const VALUE = "truncate text-ink-body text-label leading-4.5";
 const EMPTY = "text-ink-subtle text-xs";
@@ -195,10 +194,9 @@ function SelectEditor({
       <DropdownMenuTrigger className="flex h-full w-full items-center px-3 outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4">
         <CellView cell={cell} column={column} link={link} primary={false} />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className={cn(FLOATING_MENU, "w-48")}>
+      <DropdownMenuContent align="start" className="w-48">
         {column.options.map((option) => (
           <DropdownMenuItem
-            className={MENU_ITEM}
             key={option.id}
             onClick={() => {
               const next: Cell = { _tag: "Select", optionIds: [option.id] };

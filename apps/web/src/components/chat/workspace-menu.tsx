@@ -7,9 +7,11 @@ import {
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
+import { MENU_ICON, MENU_ITEM } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -21,13 +23,6 @@ import { type WorkspaceState, workspaceState } from "@/chat/workspace-state";
 import { PeopleIcon } from "@/components/chat/channels/channel-icons";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { HashIcon, LeaveIcon } from "@/components/chat/chat-icons";
-import {
-  FLOATING_MENU,
-  MENU_ICON,
-  MENU_ITEM,
-  MENU_NOTE,
-  MENU_SEPARATOR,
-} from "@/components/mail/floating-menu";
 import { CheckIcon, ChevronIcon, PlusIcon } from "@/components/mail/nav-icons";
 import { startChatConnect } from "@/errors/show-error-toast";
 
@@ -110,10 +105,7 @@ export function WorkspaceMenu({
           </span>
           <ChevronIcon className="size-3 shrink-0 text-ink-faint" />
         </DropdownMenuTrigger>
-        <DropdownMenuContent
-          align="start"
-          className={cn("w-70", FLOATING_MENU)}
-        >
+        <DropdownMenuContent align="start" className="w-70">
           <div className="flex items-center gap-2.5 p-2">
             <WorkspaceLogo
               className="size-7 text-label"
@@ -130,16 +122,14 @@ export function WorkspaceMenu({
               )}
             </span>
           </div>
-          <DropdownMenuSeparator className={MENU_SEPARATOR} />
+          <DropdownMenuSeparator />
           <DropdownMenuItem
-            className={MENU_ITEM}
             onClick={() => openChannelDialog({ kind: "browse" })}
           >
             <HashIcon className={MENU_ICON} />
             Browse channels
           </DropdownMenuItem>
           <DropdownMenuItem
-            className={MENU_ITEM}
             render={
               <Link
                 search={patchChatSearch({ kind: "directory", tab: "people" })}
@@ -152,17 +142,14 @@ export function WorkspaceMenu({
           </DropdownMenuItem>
           {others.length === 0 ? null : (
             <>
-              <DropdownMenuSeparator className={MENU_SEPARATOR} />
+              <DropdownMenuSeparator />
               <DropdownMenuGroup>
-                <p className={cn(MENU_NOTE, "h-6 font-medium")}>
-                  Switch workspace
-                </p>
+                <DropdownMenuLabel>Switch workspace</DropdownMenuLabel>
                 {connections.map((candidate) => {
                   const current = candidate.workspace.id === workspace.id;
                   const note = STATE_NOTE[workspaceState(candidate)];
                   return (
                     <DropdownMenuItem
-                      className={MENU_ITEM}
                       key={candidate.workspace.id}
                       render={
                         <Link
@@ -192,10 +179,9 @@ export function WorkspaceMenu({
               </DropdownMenuGroup>
             </>
           )}
-          <DropdownMenuSeparator className={MENU_SEPARATOR} />
+          <DropdownMenuSeparator />
           {connectable.map((provider) => (
             <DropdownMenuItem
-              className={MENU_ITEM}
               key={provider}
               onClick={() => startChatConnect(provider)}
             >

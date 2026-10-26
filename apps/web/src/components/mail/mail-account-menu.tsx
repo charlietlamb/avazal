@@ -2,16 +2,11 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
-import { cn } from "@avazal/ui/lib/utils";
+import { MENU_ICON } from "@avazal/ui/lib/popup";
 import { KeyboardIcon } from "@phosphor-icons/react";
-import {
-  FLOATING_MENU,
-  MENU_ICON,
-  MENU_ITEM,
-  MENU_SHORTCUT,
-} from "@/components/mail/floating-menu";
 import {
   AccountMenuHeader,
   AccountMenuItems,
@@ -47,7 +42,7 @@ export function MailAccountMenu({
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
-        className={cn("w-60", FLOATING_MENU)}
+        className="w-60"
         data-design="account-menu"
         side="right"
         sideOffset={8}
@@ -55,13 +50,10 @@ export function MailAccountMenu({
         <AccountMenuHeader user={user} />
         <AccountMenuItems
           shortcuts={
-            <DropdownMenuItem
-              className={MENU_ITEM}
-              onClick={() => run("help.toggle")}
-            >
+            <DropdownMenuItem onClick={() => run("help.toggle")}>
               <KeyboardIcon className={MENU_ICON} />
               <span className="flex-1">Keyboard shortcuts</span>
-              <span className={MENU_SHORTCUT}>?</span>
+              <DropdownMenuShortcut>?</DropdownMenuShortcut>
             </DropdownMenuItem>
           }
           user={user}

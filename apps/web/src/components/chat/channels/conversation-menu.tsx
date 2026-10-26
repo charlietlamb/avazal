@@ -8,6 +8,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
+import { MENU_ICON } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { useNavigate } from "@tanstack/react-router";
 import { openChannelDialog } from "@/chat/channel-dialogs";
@@ -20,7 +21,6 @@ import {
   WorkflowIcon,
 } from "@/components/chat/channels/channel-icons";
 import {
-  CHANNEL_MENU_ITEM,
   ChannelLinkItem,
   ChannelMenuItem,
 } from "@/components/chat/channels/channel-menu-item";
@@ -39,12 +39,6 @@ import {
   LinkIcon,
   PencilIcon,
 } from "@/components/chat/chat-icons";
-import {
-  FLOATING_MENU,
-  MENU_CARET,
-  MENU_ICON,
-  MENU_SEPARATOR,
-} from "@/components/mail/floating-menu";
 
 export function ConversationMenu({
   conversation,
@@ -61,23 +55,20 @@ export function ConversationMenu({
       <DropdownMenuTrigger aria-label="More" className={triggerClassName}>
         <DotsIcon />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className={cn(FLOATING_MENU, "w-70")}>
+      <DropdownMenuContent align="end" className="w-70">
         <ChannelMenuItem
           icon={<InfoIcon />}
           label="Channel details"
           onClick={() => openDetails("about")}
         />
         <DropdownMenuSub>
-          <DropdownMenuSubTrigger
-            caretClassName={MENU_CARET}
-            className={CHANNEL_MENU_ITEM}
-          >
+          <DropdownMenuSubTrigger>
             <span className={cn(MENU_ICON, "flex items-center justify-center")}>
               <CopyIcon />
             </span>
             <span className="flex-1">Copy</span>
           </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent className={cn(FLOATING_MENU, "w-50")}>
+          <DropdownMenuSubContent className="w-50">
             <ChannelMenuItem
               icon={<LinkIcon />}
               label="Copy link"
@@ -95,7 +86,7 @@ export function ConversationMenu({
           label="Edit settings"
           onClick={() => openDetails("settings")}
         />
-        <DropdownMenuSeparator className={cn(MENU_SEPARATOR, "my-1")} />
+        <DropdownMenuSeparator />
         <ChannelLinkItem
           icon={<PlusIcon />}
           label="Add a tab"
@@ -126,7 +117,7 @@ export function ConversationMenu({
           label="Move channel"
           to={conversation.id}
         />
-        <DropdownMenuSeparator className={cn(MENU_SEPARATOR, "my-1")} />
+        <DropdownMenuSeparator />
         {conversation.archived ? null : (
           <ChannelMenuItem
             icon={<ArchiveIcon />}

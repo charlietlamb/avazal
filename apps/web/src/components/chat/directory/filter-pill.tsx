@@ -4,14 +4,10 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
+import { MENU_ICON } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 import type { FilterOption } from "@/components/chat/directory/filter-option";
-import {
-  FLOATING_MENU,
-  MENU_ICON,
-  MENU_ITEM,
-} from "@/components/mail/floating-menu";
 import { CheckIcon, ChevronIcon } from "@/components/mail/nav-icons";
 
 const PILL =
@@ -40,12 +36,9 @@ export function FilterMenu<Value extends string | null>({
           label}
         <ChevronIcon className="size-2.5 shrink-0 text-icon" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent
-        className={cn("max-h-80 w-56 overflow-y-auto", FLOATING_MENU)}
-      >
+      <DropdownMenuContent className="max-h-80 w-56 overflow-y-auto">
         {options.map((option) => (
           <DropdownMenuItem
-            className={MENU_ITEM}
             key={option.value ?? ""}
             onClick={() => onChange(option.value)}
           >

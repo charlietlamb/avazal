@@ -3,16 +3,12 @@ import {
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
+import { MENU_ITEM } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
-import {
-  FLOATING_MENU,
-  MENU_ITEM,
-  MENU_NOTE,
-  MENU_SEPARATOR,
-} from "@/components/mail/floating-menu";
 import { ChevronIcon, CloseIcon } from "@/components/mail/nav-icons";
 import { TAB_MARK } from "@/components/tabs/tab-styles";
 import { useTabView } from "@/components/tabs/tab-view";
@@ -44,13 +40,11 @@ export function TabOverflowMenu({
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
-        className={cn("w-60", FLOATING_MENU)}
+        className="w-60"
         data-design="tab-overflow-menu"
       >
         <DropdownMenuGroup>
-          <p className={cn(MENU_NOTE, "h-6 font-medium")}>
-            {tabs.length} open tabs
-          </p>
+          <DropdownMenuLabel>{tabs.length} open tabs</DropdownMenuLabel>
           {tabs.map((tab) => {
             const view = viewOf(tab);
             return (
@@ -82,8 +76,8 @@ export function TabOverflowMenu({
             );
           })}
         </DropdownMenuGroup>
-        <DropdownMenuSeparator className={MENU_SEPARATOR} />
-        <DropdownMenuItem className={MENU_ITEM} onClick={actions.closeOthers}>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={actions.closeOthers}>
           Close other tabs
         </DropdownMenuItem>
       </DropdownMenuContent>

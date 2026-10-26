@@ -5,8 +5,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
-import { cn } from "@avazal/ui/lib/utils";
-import { FLOATING_MENU, MENU_ITEM } from "@/components/mail/floating-menu";
 import { MoreIcon } from "@/components/mail/nav-icons";
 import { useOpenTabs } from "@/tabs/tab-store";
 import type { TabActions } from "@/tabs/use-tab-actions";
@@ -27,16 +25,14 @@ export function ChatTabMenu({ actions }: { readonly actions: TabActions }) {
       >
         <MoreIcon />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className={cn("w-48", FLOATING_MENU)}>
+      <DropdownMenuContent align="end" className="w-48">
         <DropdownMenuItem
-          className={MENU_ITEM}
           disabled={tabs.length < 2}
           onClick={actions.closeOthers}
         >
           Close other tabs
         </DropdownMenuItem>
         <DropdownMenuItem
-          className={MENU_ITEM}
           disabled={tabs.length === 0}
           onClick={actions.closeAll}
         >

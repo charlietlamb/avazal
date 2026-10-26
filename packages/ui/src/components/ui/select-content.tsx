@@ -1,11 +1,11 @@
 import { Select as SelectPrimitive } from "@base-ui/react/select"
 import { CaretDownIcon, CaretUpIcon } from "@phosphor-icons/react"
 
-import { POPUP, POPUP_MOTION } from "@avazal/ui/lib/popup"
+import { MENU_SURFACE, POPUP_MOTION } from "@avazal/ui/lib/popup"
 import { cn } from "@avazal/ui/lib/utils"
 
 const SCROLL_ARROW =
-  "z-10 flex w-full cursor-default items-center justify-center bg-popover py-1 [&_svg:not([class*='size-'])]:size-3.5"
+  "z-10 flex w-full cursor-default items-center justify-center bg-menu py-1 [&_svg:not([class*='size-'])]:size-3.5"
 
 function SelectContent({
   className,
@@ -35,8 +35,8 @@ function SelectContent({
           data-slot="select-content"
           data-align-trigger={alignItemWithTrigger}
           className={cn(
-            "relative isolate z-50 max-h-(--available-height) w-(--anchor-width) min-w-32 overflow-x-hidden overflow-y-auto p-1 data-[align-trigger=true]:animate-none",
-            POPUP,
+            "relative isolate z-50 max-h-(--available-height) w-(--anchor-width) min-w-32 overflow-x-hidden overflow-y-auto data-[align-trigger=true]:animate-none",
+            MENU_SURFACE,
             POPUP_MOTION,
             className
           )}

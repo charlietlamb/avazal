@@ -5,15 +5,11 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
+import { MENU_ICON } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { showChatNotice } from "@/chat/chat-toasts";
 import { CopyIcon, DotsIcon } from "@/components/chat/chat-icons";
 import { PROFILE_BUTTON } from "@/components/chat/profile/profile-actions";
-import {
-  FLOATING_MENU,
-  MENU_ICON,
-  MENU_ITEM,
-} from "@/components/mail/floating-menu";
 
 const copy = (id: string, label: string, text: string) =>
   navigator.clipboard
@@ -30,9 +26,8 @@ export function ProfileMoreMenu({ member }: { readonly member: Member }) {
       >
         <DotsIcon className="size-3.25 text-icon" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className={cn("w-57.5", FLOATING_MENU)}>
+      <DropdownMenuContent align="end" className="w-57.5">
         <DropdownMenuItem
-          className={MENU_ITEM}
           onClick={() =>
             copy(
               `copy-id:${member.externalId}`,
@@ -45,7 +40,6 @@ export function ProfileMoreMenu({ member }: { readonly member: Member }) {
           Copy member ID
         </DropdownMenuItem>
         <DropdownMenuItem
-          className={MENU_ITEM}
           onClick={() =>
             copy(
               `copy-name:${member.externalId}`,

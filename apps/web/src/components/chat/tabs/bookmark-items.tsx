@@ -10,7 +10,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
-import { cn } from "@avazal/ui/lib/utils";
 import type { BookmarkNode } from "@/chat/bookmark-cache";
 import { setSurfacesUi } from "@/chat/surfaces-ui";
 import { ChannelMenuItem } from "@/components/chat/channels/channel-menu-item";
@@ -20,11 +19,6 @@ import {
   CaretDownIcon,
   FolderIcon,
 } from "@/components/chat/surfaces/surface-icons";
-import {
-  FLOATING_MENU,
-  MENU_ITEM,
-  MENU_SEPARATOR,
-} from "@/components/mail/floating-menu";
 
 const BOOKMARK =
   "flex h-8 max-w-45 shrink-0 items-center gap-1.25 font-medium text-ink-muted text-xs outline-none hover:text-ink-secondary focus-visible:text-ink [&_svg]:shrink-0 [&_svg]:text-ink-faint";
@@ -56,7 +50,7 @@ function BookmarkLink({
   return (
     <ContextMenu>
       <ContextMenuTrigger className="contents">{link}</ContextMenuTrigger>
-      <DropdownMenuContent className={cn(FLOATING_MENU, "w-48")}>
+      <DropdownMenuContent className="w-48">
         <ChannelMenuItem
           icon={<PencilIcon />}
           label="Edit bookmark"
@@ -64,7 +58,7 @@ function BookmarkLink({
             setSurfacesUi({ bookmarkDialog: { kind: "edit", bookmark } })
           }
         />
-        <DropdownMenuSeparator className={cn(MENU_SEPARATOR, "my-1")} />
+        <DropdownMenuSeparator />
         <ChannelMenuItem
           danger
           icon={<TrashIcon />}
@@ -84,7 +78,7 @@ function BookmarkFolder({ node }: { readonly node: BookmarkNode }) {
         <span className="truncate">{node.bookmark.title}</span>
         <CaretDownIcon className="size-2.25" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent className={cn(FLOATING_MENU, "w-56")}>
+      <DropdownMenuContent className="w-56">
         {node.children.length === 0 ? (
           <p className="flex h-7.5 items-center px-2 text-ink-subtle text-xs">
             This folder is empty
@@ -92,7 +86,6 @@ function BookmarkFolder({ node }: { readonly node: BookmarkNode }) {
         ) : (
           node.children.map((child) => (
             <DropdownMenuItem
-              className={MENU_ITEM}
               key={child.id}
               render={(props) => (
                 <a

@@ -9,9 +9,25 @@ export const OVERLAY =
 
 export const MODAL = `${POPUP} ${POPUP_MOTION} fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-xl sm:max-w-sm`;
 
+export const MENU_SURFACE =
+  "rounded-panel bg-menu p-1.5 text-ink-menu shadow-dropdown outline-none";
+
 export const MENU_ITEM =
-  "relative flex min-h-8 w-full cursor-default select-none items-center gap-2.5 rounded-md px-2 py-1 text-label/5 text-muted-foreground outline-hidden focus:bg-alpha-8 focus:text-foreground data-highlighted:bg-alpha-8 data-highlighted:text-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0";
+  "relative flex h-8 w-full min-w-0 cursor-default select-none items-center gap-2.5 rounded-sm px-2 text-ink-menu text-label outline-hidden data-highlighted:bg-menu-selected data-popup-open:bg-menu-selected data-selected:bg-menu-selected data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg:not([class*='size-'])]:size-3.75 [&_svg:not([class*='text-'])]:text-icon [&_svg]:pointer-events-none [&_svg]:shrink-0";
 
-export const MENU_NOTE = "px-2 pt-1 pb-1.5 text-ink-faint text-xs leading-4";
+export const MENU_LABEL =
+  "px-2.5 pt-2 pb-1 font-medium text-ink-subtle text-xs leading-4";
 
-export const MENU_SEPARATOR = "-mx-1 my-1 h-px bg-border";
+export const MENU_NOTE = "px-2 py-1.5 text-ink-faint text-xs leading-4";
+
+export const MENU_HINT =
+  "ml-auto shrink-0 truncate text-ink-subtle text-xs leading-4";
+
+export const MENU_ICON = "size-3.75 shrink-0 text-icon";
+
+export const MENU_MARK =
+  "flex size-4 shrink-0 items-center justify-center [&_svg]:size-3.5";
+
+export const MENU_CARET = "ml-auto size-3 shrink-0 text-ink-subtle";
+
+export const MENU_SEPARATOR = "mx-1.5 my-1 h-px bg-border-subtle";

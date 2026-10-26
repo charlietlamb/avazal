@@ -4,17 +4,13 @@ import {
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
+  DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
+import { MENU_NOTE } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
-import {
-  FLOATING_MENU,
-  MENU_ITEM,
-  MENU_NOTE,
-  MENU_SEPARATOR,
-  MENU_SHORTCUT,
-} from "@/components/mail/floating-menu";
 import { ChevronIcon, DoneIcon } from "@/components/mail/nav-icons";
 import { TabDot } from "@/components/mail/tab-dot";
 import { senderName } from "@/mail/addresses";
@@ -84,7 +80,7 @@ function MoveMenu({ detail }: { readonly detail: ThreadDetail }) {
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
-        className={cn("w-58", FLOATING_MENU)}
+        className="w-58"
         data-design="menu"
         onKeyDown={(event) => {
           const tab = MOVE_TARGETS[Number(event.key) - 1];
@@ -96,13 +92,10 @@ function MoveMenu({ detail }: { readonly detail: ThreadDetail }) {
         }}
       >
         <DropdownMenuGroup>
-          <p className={cn(MENU_NOTE, "h-6 font-medium")}>Move to</p>
+          <DropdownMenuLabel>Move to</DropdownMenuLabel>
           {MOVE_TARGETS.map((tab, index) => (
             <DropdownMenuItem
-              className={cn(
-                MENU_ITEM,
-                tab === thread.tab && "bg-chip text-ink"
-              )}
+              className={cn(tab === thread.tab && "bg-menu-selected")}
               key={tab}
               onClick={() => move(thread, sender.override, tab)}
             >
@@ -111,24 +104,18 @@ function MoveMenu({ detail }: { readonly detail: ThreadDetail }) {
               {tab === thread.tab ? (
                 <DoneIcon className="text-ink-muted" />
               ) : null}
-              <span className={MENU_SHORTCUT}>{index + 1}</span>
+              <DropdownMenuShortcut>{index + 1}</DropdownMenuShortcut>
             </DropdownMenuItem>
           ))}
         </DropdownMenuGroup>
-        <DropdownMenuSeparator className={MENU_SEPARATOR} />
-        <DropdownMenuItem
-          className={MENU_ITEM}
-          onClick={() => run("thread.done")}
-        >
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={() => run("thread.done")}>
           <DoneIcon className="text-ink-muted" />
           <span className="flex-1">Done</span>
-          <span className={MENU_SHORTCUT}>E</span>
+          <DropdownMenuShortcut>E</DropdownMenuShortcut>
         </DropdownMenuItem>
         {sender.override ? (
-          <DropdownMenuItem
-            className={MENU_ITEM}
-            onClick={() => setOverride(detail.thread, null)}
-          >
+          <DropdownMenuItem onClick={() => setOverride(detail.thread, null)}>
             <span className="size-3" />
             <span className="flex-1">Let Avazal decide</span>
           </DropdownMenuItem>

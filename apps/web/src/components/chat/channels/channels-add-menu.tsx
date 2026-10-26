@@ -3,12 +3,10 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
-import { cn } from "@avazal/ui/lib/utils";
 import { openChannelDialog } from "@/chat/channel-dialogs";
 import { PlusIcon } from "@/components/chat/channels/channel-icons";
 import { ChannelMenuItem } from "@/components/chat/channels/channel-menu-item";
 import { HashIcon } from "@/components/chat/chat-icons";
-import { FLOATING_MENU } from "@/components/mail/floating-menu";
 
 export function ChannelsAddMenu() {
   return (
@@ -19,7 +17,7 @@ export function ChannelsAddMenu() {
       >
         <PlusIcon />
       </DropdownMenuTrigger>
-      <DropdownMenuContent className={cn(FLOATING_MENU, "w-60")}>
+      <DropdownMenuContent className="w-60">
         <ChannelMenuItem
           icon={<PlusIcon />}
           label="Create a channel"

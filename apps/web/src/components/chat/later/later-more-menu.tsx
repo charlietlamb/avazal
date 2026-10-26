@@ -6,13 +6,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
-import { cn } from "@avazal/ui/lib/utils";
 import { MoreIcon } from "@/components/chat/chat-icons";
-import {
-  FLOATING_MENU,
-  MENU_ITEM,
-  MENU_SEPARATOR,
-} from "@/components/mail/floating-menu";
 
 export function LaterMoreMenu({
   className,
@@ -32,30 +26,22 @@ export function LaterMoreMenu({
       <DropdownMenuTrigger aria-label="More actions" className={className}>
         <MoreIcon />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className={cn(FLOATING_MENU, "w-52")}>
+      <DropdownMenuContent align="end" className="w-52">
         {state === "archived" ? null : (
-          <DropdownMenuItem
-            className={MENU_ITEM}
-            onClick={() => onMove("archived")}
-          >
+          <DropdownMenuItem onClick={() => onMove("archived")}>
             Archive
           </DropdownMenuItem>
         )}
         {state === "in_progress" ? null : (
-          <DropdownMenuItem
-            className={MENU_ITEM}
-            onClick={() => onMove("in_progress")}
-          >
+          <DropdownMenuItem onClick={() => onMove("in_progress")}>
             Move to in progress
           </DropdownMenuItem>
         )}
-        <DropdownMenuItem className={MENU_ITEM} onClick={onRemove}>
+        <DropdownMenuItem onClick={onRemove}>
           Remove from Later
         </DropdownMenuItem>
-        <DropdownMenuSeparator className={cn(MENU_SEPARATOR, "my-1")} />
-        <DropdownMenuItem className={MENU_ITEM} onClick={onOpen}>
-          Open message
-        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={onOpen}>Open message</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );

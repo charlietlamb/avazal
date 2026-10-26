@@ -11,7 +11,6 @@ import { useChatDirectory } from "@/components/chat/chat-context";
 import { PresenceDot } from "@/components/chat/presence-dot";
 import { AccountMenu } from "@/components/chat/status/account-menu";
 import { useMyProfile } from "@/components/chat/status/use-my-profile";
-import { FLOATING_MENU } from "@/components/mail/floating-menu";
 import { MailUiProvider } from "@/components/mail/mail-ui-provider";
 import {
   AccountMenuHeader,
@@ -34,7 +33,7 @@ function SignedInMenu({ user }: { readonly user: SidebarUserInfo | null }) {
         </DropdownMenuTrigger>
         <DropdownMenuContent
           align="end"
-          className={cn("w-60", FLOATING_MENU)}
+          className="w-60"
           side="right"
           sideOffset={8}
         >

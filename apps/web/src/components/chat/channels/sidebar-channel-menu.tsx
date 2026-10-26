@@ -7,7 +7,6 @@ import {
   DropdownMenuContent,
   DropdownMenuSeparator,
 } from "@avazal/ui/components/dropdown-menu";
-import { cn } from "@avazal/ui/lib/utils";
 import { useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { openChannelDialog } from "@/chat/channel-dialogs";
@@ -21,7 +20,6 @@ import {
   detailsOf,
 } from "@/components/chat/channels/conversation-commands";
 import { InfoIcon, LeaveIcon, LinkIcon } from "@/components/chat/chat-icons";
-import { FLOATING_MENU, MENU_SEPARATOR } from "@/components/mail/floating-menu";
 
 export function SidebarChannelMenu({
   children,
@@ -34,7 +32,7 @@ export function SidebarChannelMenu({
   return (
     <ContextMenu>
       <ContextMenuTrigger className="contents">{children}</ContextMenuTrigger>
-      <DropdownMenuContent className={cn(FLOATING_MENU, "w-65")}>
+      <DropdownMenuContent className="w-65">
         <ChannelMenuItem
           icon={<InfoIcon />}
           label="Channel details"
@@ -55,7 +53,7 @@ export function SidebarChannelMenu({
           label="Mute"
           to={conversation.id}
         />
-        <DropdownMenuSeparator className={cn(MENU_SEPARATOR, "my-1")} />
+        <DropdownMenuSeparator />
         <ChannelMenuItem
           danger
           icon={<LeaveIcon />}

@@ -8,7 +8,6 @@ import {
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
-import { cn } from "@avazal/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { rejectionReason } from "@/chat/surface-errors";
 import { useSurfacesBackend } from "@/chat/surfaces-backend";
@@ -21,7 +20,6 @@ import { SurfaceNote } from "@/components/chat/surfaces/surface-note";
 import { SurfaceOff } from "@/components/chat/surfaces/surface-off";
 import { WithMembers } from "@/components/chat/surfaces/with-members";
 import { ListTable } from "@/components/chat/tabs/list-table";
-import { FLOATING_MENU, MENU_ITEM } from "@/components/mail/floating-menu";
 
 const PLACEHOLDER_ITEMS = 4;
 
@@ -58,11 +56,10 @@ function ViewMenu({ list }: { readonly list: ChatList }) {
         Table
         <CaretDownIcon />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className={cn(FLOATING_MENU, "w-52")}>
-        <DropdownMenuItem className={MENU_ITEM}>Table</DropdownMenuItem>
+      <DropdownMenuContent align="end" className="w-52">
+        <DropdownMenuItem>Table</DropdownMenuItem>
         {list.link === null || label === null ? null : (
           <DropdownMenuItem
-            className={MENU_ITEM}
             render={(props) => (
               <a
                 {...props}

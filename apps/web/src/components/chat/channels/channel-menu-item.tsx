@@ -1,16 +1,10 @@
 import { DropdownMenuItem } from "@avazal/ui/components/dropdown-menu";
+import { MENU_HINT, MENU_ICON } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 import { type LinkTarget, useOpenLink } from "@/chat/provider-links";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { LinkOutLabel } from "@/components/chat/link-out-label";
-import {
-  MENU_ICON,
-  MENU_ITEM,
-  MENU_SHORTCUT,
-} from "@/components/mail/floating-menu";
-
-export const CHANNEL_MENU_ITEM = cn(MENU_ITEM, "h-7");
 
 export function ChannelMenuItem({
   danger = false,
@@ -26,7 +20,6 @@ export function ChannelMenuItem({
   return (
     <DropdownMenuItem
       className={cn(
-        CHANNEL_MENU_ITEM,
         danger && "text-destructive data-highlighted:text-destructive"
       )}
       onClick={onClick}
@@ -60,12 +53,12 @@ export function ChannelLinkItem({
     return null;
   }
   return (
-    <DropdownMenuItem className={CHANNEL_MENU_ITEM} onClick={() => open(to)}>
+    <DropdownMenuItem onClick={() => open(to)}>
       <span className={cn(MENU_ICON, "flex items-center justify-center")}>
         {icon}
       </span>
       <span className="flex-1">{label}</span>
-      <LinkOutLabel className={cn(MENU_SHORTCUT, "[&_svg]:size-2.5")} />
+      <LinkOutLabel className={cn(MENU_HINT, "[&_svg]:size-2.5")} />
     </DropdownMenuItem>
   );
 }

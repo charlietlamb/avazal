@@ -6,6 +6,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
+import { MENU_HINT, MENU_NOTE } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { useState } from "react";
 import {
@@ -16,13 +17,6 @@ import {
 import { dayClock } from "@/chat/saved-time";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ReminderIcon } from "@/components/chat/chat-icons";
-import {
-  FLOATING_MENU,
-  MENU_ITEM,
-  MENU_NOTE,
-  MENU_SEPARATOR,
-  MENU_SHORTCUT,
-} from "@/components/mail/floating-menu";
 import { SendTimeDialog } from "@/components/mail/send-time-dialog";
 
 export function ReminderMenu({
@@ -54,36 +48,24 @@ export function ReminderMenu({
           {set ? <ReminderIcon /> : null}
           {reminderLabel(remindAt, now, timeZone)}
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className={cn(FLOATING_MENU, "w-60")}>
+        <DropdownMenuContent align="end" className="w-60">
           <p className={MENU_NOTE}>Remind me about this</p>
           {REMINDER_PRESETS.map(({ label, preset }) => {
             const at = reminderAt(preset, now, timeZone, reminderTime);
             return (
-              <DropdownMenuItem
-                className={MENU_ITEM}
-                key={preset}
-                onClick={() => onRemind(at)}
-              >
+              <DropdownMenuItem key={preset} onClick={() => onRemind(at)}>
                 <span className="flex-1">{label}</span>
-                <span className={MENU_SHORTCUT}>
-                  {dayClock(at, now, timeZone)}
-                </span>
+                <span className={MENU_HINT}>{dayClock(at, now, timeZone)}</span>
               </DropdownMenuItem>
             );
           })}
-          <DropdownMenuItem
-            className={MENU_ITEM}
-            onClick={() => setPicking(true)}
-          >
+          <DropdownMenuItem onClick={() => setPicking(true)}>
             Custom…
           </DropdownMenuItem>
           {set ? (
             <>
-              <DropdownMenuSeparator className={cn(MENU_SEPARATOR, "my-1")} />
-              <DropdownMenuItem
-                className={MENU_ITEM}
-                onClick={() => onRemind(null)}
-              >
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={() => onRemind(null)}>
                 Remove reminder
               </DropdownMenuItem>
             </>

@@ -14,7 +14,6 @@ import {
   GridViewIcon,
   ListViewIcon,
 } from "@/components/chat/surfaces/surface-icons";
-import { FLOATING_MENU, MENU_ITEM } from "@/components/mail/floating-menu";
 
 const CHIP =
   "flex h-6 shrink-0 items-center gap-1 rounded-sm px-2 font-medium text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring/30 [&_svg]:text-icon";
@@ -39,7 +38,7 @@ function Menu({
   return (
     <DropdownMenu modal={false}>
       {trigger}
-      <DropdownMenuContent align="end" className={cn(FLOATING_MENU, "w-40")}>
+      <DropdownMenuContent align="end" className="w-40">
         {children}
       </DropdownMenuContent>
     </DropdownMenu>
@@ -104,7 +103,6 @@ export function FileFilterBar({
       >
         {MORE_FILTERS.map((option) => (
           <DropdownMenuItem
-            className={MENU_ITEM}
             key={option}
             onClick={() =>
               setSurfacesUi({ filter: option, selectedFile: null })
@@ -130,7 +128,6 @@ export function FileFilterBar({
       >
         {SORTS.map((option) => (
           <DropdownMenuItem
-            className={MENU_ITEM}
             key={option}
             onClick={() => setSurfacesUi({ sort: option })}
           >

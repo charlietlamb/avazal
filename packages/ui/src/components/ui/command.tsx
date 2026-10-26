@@ -71,6 +71,9 @@ function CommandEmpty({
   )
 }
 
+const COMMAND_GROUP_HEADING =
+  "**:[[cmdk-group-heading]]:px-2.5 **:[[cmdk-group-heading]]:pt-2 **:[[cmdk-group-heading]]:pb-1 **:[[cmdk-group-heading]]:font-medium **:[[cmdk-group-heading]]:text-ink-subtle **:[[cmdk-group-heading]]:text-xs **:[[cmdk-group-heading]]:leading-4"
+
 function CommandGroup({
   className,
   ...props
@@ -79,7 +82,8 @@ function CommandGroup({
     <CommandPrimitive.Group
       data-slot="command-group"
       className={cn(
-        "overflow-hidden text-foreground **:[[cmdk-group-heading]]:flex **:[[cmdk-group-heading]]:h-7 **:[[cmdk-group-heading]]:items-center **:[[cmdk-group-heading]]:px-2 **:[[cmdk-group-heading]]:text-muted-foreground/80 **:[[cmdk-group-heading]]:text-xs",
+        "overflow-hidden text-foreground",
+        COMMAND_GROUP_HEADING,
         className
       )}
       {...props}
@@ -109,14 +113,14 @@ function CommandItem({
     <CommandPrimitive.Item
       data-slot="command-item"
       className={cn(
-        "group/command-item data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 data-selected:bg-alpha-8 data-selected:text-foreground data-selected:*:[svg]:text-foreground",
+        "group/command-item data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50",
         MENU_ITEM,
         className
       )}
       {...props}
     >
       {children}
-      <CheckIcon weight="bold" className="ml-auto text-foreground opacity-0 group-has-data-[slot=command-shortcut]/command-item:hidden group-data-[checked=true]/command-item:opacity-100" />
+      <CheckIcon weight="bold" className="ml-auto size-3 text-icon opacity-0 group-has-data-[slot=command-shortcut]/command-item:hidden group-data-[checked=true]/command-item:opacity-100" />
     </CommandPrimitive.Item>
   )
 }
@@ -129,7 +133,7 @@ function CommandShortcut({
     <span
       data-slot="command-shortcut"
       className={cn(
-        "ml-auto text-3xs tracking-widest text-muted-foreground group-data-selected/command-item:text-foreground",
+        "ml-auto shrink-0 text-ink-subtle text-xs leading-4",
         className
       )}
       {...props}

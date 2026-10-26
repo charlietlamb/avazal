@@ -5,6 +5,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
+import { MENU_ICON, MENU_ITEM } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
@@ -25,17 +26,9 @@ import { StatusDialog } from "@/components/chat/status/status-dialog";
 import { useMyProfile } from "@/components/chat/status/use-my-profile";
 import { useStatusActions } from "@/components/chat/status/use-status-actions";
 import {
-  FLOATING_MENU,
-  MENU_ICON,
-  MENU_ITEM,
-  MENU_SEPARATOR,
-} from "@/components/mail/floating-menu";
-import {
   AccountMenuItems,
   type SidebarUserInfo,
 } from "@/components/shell/account-menu-items";
-
-const ROW = cn(MENU_ITEM, "h-7");
 
 type AccountDialog = "status" | "edit" | null;
 
@@ -76,7 +69,7 @@ export function AccountMenu({
             </span>
           ) : null}
         </DropdownMenuTrigger>
-        <DropdownMenuContent className={cn("w-70", FLOATING_MENU)} side="right">
+        <DropdownMenuContent className="w-70" side="right">
           <div className="flex items-center gap-2.5 p-2">
             <MemberPhoto
               className="size-8 rounded-control text-sm"
@@ -122,15 +115,12 @@ export function AccountMenu({
               {status?.text ?? "Update your status"}
             </span>
           </DropdownMenuItem>
-          <DropdownMenuSeparator className={cn(MENU_SEPARATOR, "my-1")} />
+          <DropdownMenuSeparator />
           <PauseMenu
             onPause={(until) => actions.dnd.mutate(until)}
             paused={paused ? (presence?.dndUntil ?? null) : null}
           />
-          <DropdownMenuItem
-            className={ROW}
-            onClick={() => actions.presence.mutate(!away)}
-          >
+          <DropdownMenuItem onClick={() => actions.presence.mutate(!away)}>
             <MoonIcon className={MENU_ICON} />
             {away ? "Set yourself active" : "Set yourself away"}
           </DropdownMenuItem>
@@ -140,13 +130,12 @@ export function AccountMenu({
               can't.
             </p>
           )}
-          <DropdownMenuSeparator className={cn(MENU_SEPARATOR, "my-1")} />
-          <DropdownMenuItem className={ROW} onClick={() => setDialog("edit")}>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onClick={() => setDialog("edit")}>
             <PersonIcon className={MENU_ICON} />
             Edit profile
           </DropdownMenuItem>
           <DropdownMenuItem
-            className={ROW}
             onClick={() => {
               navigate({
                 to: ".",
@@ -157,7 +146,7 @@ export function AccountMenu({
             <FieldIcon className={MENU_ICON} />
             Preferences
           </DropdownMenuItem>
-          <DropdownMenuSeparator className={cn(MENU_SEPARATOR, "my-1")} />
+          <DropdownMenuSeparator />
           <AccountMenuItems user={user} />
         </DropdownMenuContent>
       </DropdownMenu>
