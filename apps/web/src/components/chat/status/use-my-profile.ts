@@ -1,7 +1,7 @@
 import type { MemberProfile } from "@avazal/schema/chat-api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { workspaceKey } from "@/chat/chat-queries";
-import { showChatNotice } from "@/chat/chat-toasts";
+import { showChatFailure } from "@/chat/chat-toasts";
 import { failureReason } from "@/chat/composer/send-failure";
 import { useDirectoryBackend } from "@/chat/directory-backend";
 import { profileQuery } from "@/chat/directory-queries";
@@ -43,6 +43,6 @@ export const useMeMutation = <Input>(
         .catch(() => undefined);
     },
     onError: (error) =>
-      showChatNotice(`me:${failure}`, failure, failureReason(error, service)),
+      showChatFailure(`me:${failure}`, failure, failureReason(error, service)),
   });
 };

@@ -11,7 +11,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { showChatNotice } from "@/chat/chat-toasts";
+import { showChatFailure } from "@/chat/chat-toasts";
 import {
   applyLater,
   findLater,
@@ -89,7 +89,7 @@ export function useLater(workspaceId: ChatWorkspaceId | null) {
       for (const [queryKey, data] of snapshot ?? []) {
         queryClient.setQueryData(queryKey, data);
       }
-      showChatNotice("chat-later", "Couldn't update Later");
+      showChatFailure("chat-later", "Couldn't update Later");
     },
     onSuccess: (item) => {
       if (item !== null) {

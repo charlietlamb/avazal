@@ -76,7 +76,8 @@ export function PanelToaster() {
       toastOptions={{
         unstyled: true,
         classNames: {
-          toast: "group/toast flex w-full",
+          toast:
+            "group/toast flex w-full data-[expanded=false]:data-[front=false]:[--y:translateY(calc(var(--toasts-before)*-4px))]!",
         },
       }}
       visibleToasts={3}

@@ -4,7 +4,7 @@ import {
   DEFAULT_CHAT_PREFERENCES,
 } from "@avazal/schema/chat-saved";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { showChatNotice } from "@/chat/chat-toasts";
+import { showChatFailure } from "@/chat/chat-toasts";
 import { useSavedBackend } from "@/chat/saved-backend";
 import { preferencesKey, preferencesQuery } from "@/chat/saved-queries";
 
@@ -25,7 +25,7 @@ export function useChatPreferences() {
     },
     onError: (_error, _patch, before) => {
       queryClient.setQueryData(preferencesKey, before);
-      showChatNotice("chat-preferences", "Couldn't save your preferences");
+      showChatFailure("chat-preferences", "Couldn't save your preferences");
     },
     onSuccess: (saved) => queryClient.setQueryData(preferencesKey, saved),
   });

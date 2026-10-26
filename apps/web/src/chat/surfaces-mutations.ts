@@ -22,7 +22,7 @@ import {
   withBookmark,
   withoutBookmark,
 } from "@/chat/bookmark-cache";
-import { showChatNotice } from "@/chat/chat-toasts";
+import { showChatFailure } from "@/chat/chat-toasts";
 import { failureReason } from "@/chat/composer/send-failure";
 import { useSurfacesBackend } from "@/chat/surfaces-backend";
 import { bookmarksKey, listKey } from "@/chat/surfaces-queries";
@@ -35,7 +35,7 @@ const snapshotOf = async <T>(queryClient: QueryClient, queryKey: QueryKey) => {
 
 const failureNotice =
   (service: string) => (id: string, title: string, error: unknown) =>
-    showChatNotice(id, title, failureReason(error, service));
+    showChatFailure(id, title, failureReason(error, service));
 
 type BookmarkVars =
   | { readonly kind: "add"; readonly body: BookmarkRequest }

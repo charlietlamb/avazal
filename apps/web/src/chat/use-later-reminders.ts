@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { speakerOf } from "@/chat/chat-directory";
-import { showChatNotice } from "@/chat/chat-toasts";
+import { showChatReminder } from "@/chat/chat-toasts";
 import { chatViewLink } from "@/chat/chat-view-link";
 import { dueReminders, reminderId } from "@/chat/later-reminders";
 import { laterPreview } from "@/chat/later-view";
@@ -86,7 +86,7 @@ export function useLaterReminders() {
             link.open
           );
         } else {
-          showChatNotice(reminderId(item), title, body);
+          showChatReminder(reminderId(item), author, body, link.open);
         }
       }
       writeFired(fired.current);

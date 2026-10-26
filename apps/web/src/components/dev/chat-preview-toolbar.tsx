@@ -8,6 +8,7 @@ import {
   CHAT_FIXTURE_STATES,
   type ChatFixtureState,
 } from "@/components/dev/chat-fixtures";
+import { showDevToasts } from "@/components/dev/dev-toasts";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 
 const OPTION =
@@ -40,6 +41,9 @@ export function ChatPreviewToolbar({
             {option}
           </Link>
         ))}
+        <button className={OPTION} onClick={showDevToasts} type="button">
+          toasts
+        </button>
         <ThemeToggle />
       </div>
       <div className="flex max-w-180 flex-wrap items-center gap-1">

@@ -1,5 +1,4 @@
-import { Kbd } from "@avazal/ui/components/ui/kbd";
-import { CheckIcon } from "@/components/mail/nav-icons";
+import { PanelNotice } from "@/components/mail/panel-notice";
 
 export function ActionToast({
   onUndo,
@@ -11,20 +10,11 @@ export function ActionToast({
   readonly title: string;
 }) {
   return (
-    <div aria-live="polite" className="contents" role="status">
-      <CheckIcon className="size-3.75 shrink-0 text-icon" />
-      <p className="flex min-w-0 flex-1 items-center gap-1.5 text-label leading-4">
-        <span className="shrink-0 font-medium text-ink-secondary">{title}</span>
-        <span className="truncate text-ink-muted">{subject}</span>
-      </p>
-      <button
-        className="flex h-7 shrink-0 items-center gap-1.5 rounded-sm px-2 text-ink-secondary text-label leading-4 outline-none hover:bg-alpha-4 focus-visible:ring-2 focus-visible:ring-ring/30"
-        onClick={onUndo}
-        type="button"
-      >
-        Undo
-        <Kbd>Z</Kbd>
-      </button>
-    </div>
+    <PanelNotice
+      action={{ keyHint: "Z", label: "Undo", onClick: onUndo }}
+      detail={subject}
+      kind="done"
+      title={title}
+    />
   );
 }
