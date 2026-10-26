@@ -41,6 +41,18 @@ const isRateLimit = (status: number, body: string) =>
       )
     ));
 
+const errorReasons = (body: string): string =>
+  decodeError(body).pipe(
+    Option.map(({ error }) =>
+      error.errors.flatMap((entry) => (entry.reason ? [entry.reason] : []))
+    ),
+    Option.filter((reasons) => reasons.length > 0),
+    Option.match({
+      onNone: () => "unknown",
+      onSome: (reasons) => reasons.join(" | "),
+    })
+  );
+
 const NOT_REJECTIONS = new Set([401, 404, 408, 429]);
 
 const isRejection = (status: number, body: string) =>
@@ -71,14 +83,7 @@ export const failureFor = (
       yield* Effect.logWarning("gmail rate limited").pipe(
         Effect.annotateLogs({
           status,
-          detail: decodeError(body).pipe(
-            Option.map(({ error }) =>
-              [error.message, ...error.errors.map((entry) => entry.reason)]
-                .filter(Boolean)
-                .join(" | ")
-            ),
-            Option.getOrElse(() => body.slice(0, 200))
-          ),
+          reasons: errorReasons(body),
         })
       );
       return yield* new RateLimited({
