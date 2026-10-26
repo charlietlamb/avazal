@@ -25,11 +25,12 @@ export function DraftTabs({
           onClose={() => navigate({ send: undefined })}
           view={{
             design: "thread-tab",
+            indicator: null,
             title: send.subject || "(no subject)",
             link: null,
             mark: (
               <ContactAvatar
-                className="rounded-xs"
+                className="rounded-tile"
                 email={send.ownerEmail}
                 name={send.ownerName}
                 owner
@@ -46,9 +47,10 @@ export function DraftTabs({
           onClose={() => navigate({ compose: undefined })}
           view={{
             design: "compose-tab",
+            indicator: null,
             title: "New email",
             link: null,
-            mark: <ComposeIcon className="text-ink-muted" />,
+            mark: <ComposeIcon />,
           }}
         />
       ) : null}

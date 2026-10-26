@@ -1,7 +1,9 @@
 import { cn } from "@avazal/ui/lib/utils";
 import { MailLink } from "@/components/mail/mail-link";
 import { InboxIcon } from "@/components/mail/nav-icons";
-import { ACTIVE_HOME_TAB, HOME_TAB } from "@/components/tabs/tab-styles";
+import { TabFace } from "@/components/tabs/tab-face";
+import { TabSlot } from "@/components/tabs/tab-slot";
+import { ACTIVE_TAB, TAB } from "@/components/tabs/tab-styles";
 import type { MailTarget } from "@/mail/mail-navigation";
 import type { MailView } from "@/mail/mail-view";
 import { sectionOf } from "@/mail/section-tabs";
@@ -20,12 +22,12 @@ export function HomeTab({
   return (
     <MailLink
       aria-current={active ? "page" : undefined}
-      className={cn(HOME_TAB, active && ACTIVE_HOME_TAB)}
+      className={cn(TAB, "shrink-0", active && ACTIVE_TAB)}
       data-design="home-tab"
       go={inInbox ? BACK_TO_LIST : INBOX}
     >
-      <InboxIcon />
-      Inbox
+      <TabFace active={active} mark={<InboxIcon />} title="Inbox" />
+      <TabSlot active={active} indicator={null} />
     </MailLink>
   );
 }

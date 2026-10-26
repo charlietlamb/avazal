@@ -7,10 +7,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
+import { UnreadDot } from "@avazal/ui/components/unread-dot";
 import { MENU_ITEM } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
-import { ChevronIcon, CloseIcon } from "@/components/mail/nav-icons";
-import { TAB_MARK } from "@/components/tabs/tab-styles";
+import { CloseIcon } from "@/components/mail/nav-icons";
+import { TAB_MARK, TAB_OVERFLOW } from "@/components/tabs/tab-styles";
 import { useTabView } from "@/components/tabs/tab-view";
 import { setTabMenuOpen, useTabMenuOpen } from "@/tabs/tab-menu";
 import type { OpenTab } from "@/tabs/tab-model";
@@ -20,10 +21,14 @@ import type { TabActions } from "@/tabs/use-tab-actions";
 export function TabOverflowMenu({
   actions,
   activeId,
+  hidden,
+  hiddenUnread,
   tabs,
 }: {
   readonly actions: TabActions;
   readonly activeId: string | null;
+  readonly hidden: number;
+  readonly hiddenUnread: boolean;
   readonly tabs: readonly OpenTab[];
 }) {
   const openTab = useOpenTab();
@@ -32,11 +37,12 @@ export function TabOverflowMenu({
   return (
     <DropdownMenu onOpenChange={setTabMenuOpen} open={open}>
       <DropdownMenuTrigger
-        aria-label="All tabs"
-        className="flex size-7 shrink-0 items-center justify-center rounded-sm text-icon outline-none hover:bg-selected hover:text-ink-secondary focus-visible:ring-2 focus-visible:ring-ring/30 data-popup-open:bg-selected data-popup-open:text-ink-secondary"
+        aria-label={`All tabs, ${hidden} hidden`}
+        className={TAB_OVERFLOW}
         data-design="tab-overflow"
       >
-        <ChevronIcon />
+        +{hidden}
+        {hiddenUnread ? <UnreadDot /> : null}
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"

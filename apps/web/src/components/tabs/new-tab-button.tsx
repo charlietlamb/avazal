@@ -11,7 +11,7 @@ export function NewTabButton({
   return (
     <Button
       aria-label={label}
-      className="shrink-0 text-ink-faint"
+      className="shrink-0 text-icon"
       data-tab-new=""
       onClick={onClick}
       size="mail-icon"

@@ -1,13 +1,12 @@
 import { cn } from "@avazal/ui/lib/utils";
 import type { CSSProperties, MouseEvent, ReactNode } from "react";
-import { CloseIcon } from "@/components/mail/nav-icons";
+import { TabFace } from "@/components/tabs/tab-face";
+import { TabSlot } from "@/components/tabs/tab-slot";
 import {
   ACTIVE_TAB,
   TAB,
-  TAB_CLOSE,
   TAB_LINK,
-  TAB_MARK,
-  TAB_TITLE,
+  UNREAD_TAB,
 } from "@/components/tabs/tab-styles";
 import type { TabView } from "@/components/tabs/tab-view";
 
@@ -27,16 +26,16 @@ export function StripTab({
   readonly view: TabView;
 }) {
   const body: ReactNode = (
-    <>
-      <span className={TAB_MARK}>{view.mark}</span>
-      <span className={TAB_TITLE} dir="auto">
-        {view.title}
-      </span>
-    </>
+    <TabFace active={active} mark={view.mark} title={view.title} />
   );
   return (
     <li
-      className={cn(TAB, active && ACTIVE_TAB, fit && "w-auto shrink-0")}
+      className={cn(
+        TAB,
+        active && ACTIVE_TAB,
+        view.indicator !== null && UNREAD_TAB,
+        fit && "w-auto shrink-0"
+      )}
       data-design={view.design}
       hidden={hidden}
       onAuxClick={(event) => {
@@ -59,20 +58,11 @@ export function StripTab({
           children: body,
         })
       )}
-      <button
-        aria-label={`Close ${view.title}`}
-        className={cn(
-          TAB_CLOSE,
-          active
-            ? "flex"
-            : "hidden group-focus-within/tab:flex group-hover/tab:flex"
-        )}
-        data-tab-close=""
-        onClick={onClose}
-        type="button"
-      >
-        <CloseIcon />
-      </button>
+      <TabSlot
+        active={active}
+        close={{ label: `Close ${view.title}`, onClose }}
+        indicator={view.indicator}
+      />
     </li>
   );
 }

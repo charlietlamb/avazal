@@ -12,10 +12,10 @@ import { useTabView } from "@/components/tabs/tab-view";
 import {
   type Section,
   shownRange,
+  slotsBesideMenu,
   TAB_GAP,
   TAB_MIN_WIDTH,
   tabCapacity,
-  tabSlots,
 } from "@/tabs/tab-model";
 import { useOpenTabs } from "@/tabs/tab-store";
 import type { TabActions } from "@/tabs/use-tab-actions";
@@ -84,8 +84,13 @@ export function TabStrip({
   const capacity = tabCapacity(width, tabs.length);
   const activeIndex = tabs.findIndex((tab) => tab.id === activeId);
   const { start, end } = shownRange(tabs.length, capacity, activeIndex);
-  const overflowing = end - start < tabs.length;
-  const cramped = overflowing && tabSlots(width, 2) === 0;
+  const hidden = tabs.length - (end - start);
+  const overflowing = hidden > 0;
+  const hiddenUnread = tabs.some(
+    (tab, index) =>
+      (index < start || index >= end) && viewOf(tab).indicator !== null
+  );
+  const cramped = overflowing && slotsBesideMenu(width) === 0;
   const closeFromTab = (id: string, event: MouseEvent<HTMLElement>) => {
     if (event.detail > 0 || event.button === 1) {
       const tab = event.currentTarget.closest("li");
@@ -120,7 +125,13 @@ export function TabStrip({
         </ul>
       ) : null}
       {overflowing ? (
-        <TabOverflowMenu actions={actions} activeId={activeId} tabs={tabs} />
+        <TabOverflowMenu
+          actions={actions}
+          activeId={activeId}
+          hidden={hidden}
+          hiddenUnread={hiddenUnread}
+          tabs={tabs}
+        />
       ) : null}
       {newTab}
     </nav>

@@ -28,8 +28,13 @@ interface TabLinkProps {
   readonly className: string;
 }
 
+export type TabIndicator =
+  | { readonly kind: "count"; readonly count: number }
+  | { readonly kind: "dot" };
+
 export interface TabView {
   readonly design: string;
+  readonly indicator: TabIndicator | null;
   readonly link: ((props: TabLinkProps) => ReactNode) | null;
   readonly mark: ReactNode;
   readonly title: string;
@@ -42,7 +47,7 @@ const SECTIONS: Record<
   drafts: { icon: <DraftsIcon />, label: "Drafts" },
   scheduled: { icon: <ScheduledIcon />, label: "Scheduled" },
   rescue: {
-    icon: <ShieldCheckIcon className="size-3.5" weight="fill" />,
+    icon: <ShieldCheckIcon weight="fill" />,
     label: "Possibly not spam",
   },
   calendar: { icon: <CalendarIcon />, label: "Calendar" },
@@ -50,6 +55,7 @@ const SECTIONS: Record<
 
 const sectionView = (section: Section): TabView => ({
   design: "section-tab",
+  indicator: null,
   title: SECTIONS[section].label,
   mark: SECTIONS[section].icon,
   link:
@@ -60,14 +66,14 @@ const sectionView = (section: Section): TabView => ({
 
 const chatMark = (tab: ChatTab): ReactNode => {
   if (tab.glyph === "channel") {
-    return <HashIcon className="text-ink-faint" />;
+    return <HashIcon />;
   }
   if (tab.glyph === "private") {
-    return <LockIcon className="text-ink-faint" />;
+    return <LockIcon />;
   }
   return (
     <ContactAvatar
-      className="rounded-xs"
+      className="rounded-tile"
       email={tab.title}
       image={tab.image}
       name={tab.title}
@@ -78,6 +84,7 @@ const chatMark = (tab: ChatTab): ReactNode => {
 
 const chatView = (tab: ChatTab): TabView => ({
   design: "chat-tab",
+  indicator: null,
   title: tab.title,
   mark: chatMark(tab),
   link: (props) => <Link {...props} search={chatTabSearch(tab)} to="/chat" />,
@@ -85,10 +92,11 @@ const chatView = (tab: ChatTab): TabView => ({
 
 const threadView = (tab: ThreadTab, photo: string | null): TabView => ({
   design: "thread-tab",
+  indicator: null,
   title: tab.subject || "(no subject)",
   mark: (
     <ContactAvatar
-      className="rounded-xs"
+      className="rounded-tile"
       email={tab.fromEmail}
       image={photo}
       name={senderName(tab.from, tab.fromEmail)}
