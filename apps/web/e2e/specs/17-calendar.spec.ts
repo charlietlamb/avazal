@@ -60,6 +60,14 @@ const wallTime = (date: string, time: string, timeZone: string) => {
   return new Date(guess - zoneOffsetMs(guess, timeZone)).toISOString();
 };
 
+const clockIn = (iso: string, timeZone: string) =>
+  new Intl.DateTimeFormat("en-GB", {
+    timeZone,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(new Date(iso));
+
 const isoDate = (millis: number) => new Date(millis).toISOString().slice(0, 10);
 
 const londonToday = () =>
@@ -290,8 +298,10 @@ test("lane 6 and 7: a New York viewer sees the same instants in their zone, acro
     timezoneId: NEW_YORK,
   });
   const ny = await context.newPage();
-  await openCalendar(ny);
-  await expect(block(ny, "Standup")).toContainText("06:00");
+  await openCalendar(ny, THIS_THURSDAY);
+  await expect(block(ny, "Standup")).toContainText(
+    clockIn(wallTime(THIS_THURSDAY, "11:00", LONDON), NEW_YORK)
+  );
   await lane(ny, "tz");
   await openCalendar(ny, "2026-10-26");
   await expect(block(ny, "NY Friday")).toContainText("09:00");
