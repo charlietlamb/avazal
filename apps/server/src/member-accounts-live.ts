@@ -2,10 +2,11 @@ import { MemberAccounts, type MemberRef } from "@avazal/auth/member-lifecycle";
 import { ChatDeletion, ChatDeletionLive } from "@avazal/chat/chat-deletion";
 import { Database } from "@avazal/db/client";
 import { chatAccount } from "@avazal/db/schema";
+import { DisconnectMailbox } from "@avazal/mail/disconnect-mailbox";
 import { MailAccounts } from "@avazal/mail/mail-accounts";
 import { ChatAccountId } from "@avazal/schema/chat-ids";
 import { and, eq } from "drizzle-orm";
-import { Clock, Effect, Layer, Schema } from "effect";
+import { Effect, Layer, Schema } from "effect";
 
 const decodeChatAccountIds = Schema.decodeUnknownSync(
   Schema.Array(ChatAccountId)
@@ -16,6 +17,7 @@ export const MemberAccountsLive = Layer.effect(
   Effect.gen(function* () {
     const db = yield* Database;
     const mailboxes = yield* MailAccounts;
+    const disconnects = yield* DisconnectMailbox;
     const chat = yield* ChatDeletion;
 
     const activeChatAccounts = (member: MemberRef) =>
@@ -36,10 +38,9 @@ export const MemberAccountsLive = Layer.effect(
 
     const deactivate = Effect.fn("MemberAccounts.deactivate")(
       function* (member: MemberRef) {
-        const now = new Date(yield* Clock.currentTimeMillis);
         const mail = yield* mailboxes.sendingMailboxes(member);
         yield* Effect.forEach(mail, (mailbox) =>
-          mailboxes.applySignal(mailbox.id, { _tag: "Disconnect" }, now)
+          disconnects.disconnect(mailbox.id)
         );
         const chatAccounts = yield* activeChatAccounts(member);
         yield* Effect.forEach(chatAccounts, chat.revokeAccount);

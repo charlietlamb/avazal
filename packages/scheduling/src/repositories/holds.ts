@@ -114,6 +114,9 @@ const draftHoldsWhere = (draftId: string, userId?: string) =>
     userId === undefined ? undefined : eq(calendarHold.userId, userId)
   );
 
+const accountHoldsWhere = (accountId: string) =>
+  eq(calendarHold.accountId, accountId);
+
 const dueHoldsWhere = (at: Date) =>
   and(
     inArray(calendarHold.state, LiveHoldState.literals),
@@ -163,6 +166,7 @@ export const writeHoldState = (
     .where(and(eq(calendarHold.id, row.id), eq(calendarHold.state, row.state)));
 
 export interface HoldRowsShape {
+  readonly account: (accountId: string) => Effect.Effect<readonly HoldRow[]>;
   readonly draft: (
     draftId: string,
     userId?: string
@@ -184,6 +188,7 @@ export const holdRows: Effect.Effect<
       Effect.flatMap((rows) => sealed.open(CalendarHolds, rows))
     );
   return {
+    account: (accountId) => opened(accountHoldsWhere(accountId)),
     draft: (draftId, userId) => opened(draftHoldsWhere(draftId, userId)),
     due: (at) => opened(dueHoldsWhere(at)),
     unseen: (accountId) => opened(unseenHoldsWhere(db, accountId)),

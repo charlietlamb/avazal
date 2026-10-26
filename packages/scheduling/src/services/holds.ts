@@ -9,7 +9,6 @@ import {
   type HoldExpiry,
   HoldStateTag,
   HoldsUnavailable,
-  isLiveHold,
 } from "@avazal/schema/holds";
 import type { ProposedSlot } from "@avazal/schema/mail-ai";
 import {
@@ -21,12 +20,7 @@ import {
   Option,
   Schema,
 } from "effect";
-import {
-  holdEventId,
-  holdTitle,
-  moveHold,
-  releasedState,
-} from "../domain/hold";
+import { holdEventId, holdTitle } from "../domain/hold";
 import { Preferences } from "../preferences";
 import {
   calendarAccount,
@@ -39,8 +33,8 @@ import {
   type OwnedDrafts,
   ownedDrafts,
   readPrimaryCalendarId,
-  writeHoldState,
 } from "../repositories/holds";
+import { isLiveRow, makeHoldRelease, writeHoldStateTo } from "./hold-release";
 
 export interface HoldsShape {
   readonly confirm: (
@@ -85,8 +79,6 @@ const toHold = (row: HoldRow): Hold => ({
   expiresAt: row.expiresAt,
 });
 
-const isLiveRow = (row: HoldRow) => isLiveHold(row.state);
-
 const unavailable = (reason: HoldsUnavailable["reason"]) =>
   new HoldsUnavailable({ reason });
 
@@ -106,18 +98,7 @@ export const HoldsLive = Layer.effect(
     const calendar = yield* CalendarProvider;
     const preferences = yield* Preferences;
 
-    const settle = (
-      row: HoldRow,
-      to: HoldStateTag,
-      changes: Partial<Pick<HoldRow, "etag">> = {}
-    ) =>
-      Effect.gen(function* () {
-        const state = yield* Effect.orDie(moveHold(decodeState(row.state), to));
-        const updatedAt = yield* DateTime.nowAsDate;
-        yield* Effect.promise(() =>
-          writeHoldState(db, row, { state, ...changes, updatedAt })
-        );
-      });
+    const { settle, release } = makeHoldRelease(calendar, writeHoldStateTo(db));
 
     const holdCalendar = (userId: string) =>
       Effect.gen(function* () {
@@ -137,33 +118,6 @@ export const HoldsLive = Layer.effect(
       });
 
     const draftRows = (draftId: string) => holds.draft(draftId);
-
-    const release = (rows: readonly HoldRow[], to: "Released" | "Expired") =>
-      Effect.forEach(
-        rows,
-        (row) =>
-          calendar
-            .deleteEvent(row.accountId, row.calendarId, {
-              id: row.googleEventId,
-              etag: row.etag ?? undefined,
-            })
-            .pipe(
-              Effect.catchTag("EventChanged", () =>
-                Effect.logInfo("hold changed in Google, left in place")
-              ),
-              Effect.zipRight(
-                settle(row, releasedState(decodeState(row.state), to))
-              ),
-              Effect.as(true),
-              Effect.catchAll((error) =>
-                Effect.logWarning("hold release failed").pipe(
-                  Effect.annotateLogs({ holdId: row.id, reason: error._tag }),
-                  Effect.as(false)
-                )
-              )
-            ),
-        { concurrency: 5 }
-      ).pipe(Effect.map((released) => released.filter(Boolean).length));
 
     const forDraft: HoldsShape["forDraft"] = (userId, draftId) =>
       holds.draft(draftId, userId).pipe(
