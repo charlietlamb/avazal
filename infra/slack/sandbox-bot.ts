@@ -1,4 +1,5 @@
 import { mkdir } from "node:fs/promises";
+import { assertSandboxTeam } from "../../packages/slack/scripts/sandbox-team";
 import { catalogue, type Json } from "./block-catalogue";
 
 interface Block {
@@ -11,6 +12,7 @@ interface SlackResponse {
   messages?: { ts?: string; reply_count?: number; blocks?: Block[] }[];
   ok: boolean;
   response_metadata?: { messages?: string[] };
+  team_id?: string;
   ts?: string;
   url?: string;
 }
@@ -635,7 +637,18 @@ async function dump(channel: string): Promise<void> {
   console.log(`wrote ${file.pathname}`);
 }
 
+const COMMANDS: ReadonlySet<string> = new Set([
+  "seed",
+  "catalogue",
+  "dump",
+  "listen",
+]);
+
 const [command, channel] = process.argv.slice(2);
+
+if (command !== undefined && COMMANDS.has(command)) {
+  assertSandboxTeam((await slack("auth.test", {})).team_id);
+}
 
 if (command === "seed" && channel) {
   await seed(channel);

@@ -7,20 +7,12 @@ import {
   MessagePage,
 } from "../src/schemas/responses";
 import { SlackWire } from "../src/wire";
-import {
-  botCaller,
-  SANDBOX_CHANNELS,
-  SANDBOX_TEAM,
-  SandboxWire,
-} from "./sandbox";
+import { botCaller, SANDBOX_CHANNELS, SandboxWire } from "./sandbox";
 
 const smoke = Effect.gen(function* () {
   const wire = yield* SlackWire;
   const caller = yield* botCaller;
   const who = yield* wire.call("auth.test", {}, AuthTest, caller);
-  if (who.team_id !== SANDBOX_TEAM) {
-    return yield* Effect.die(`refusing to run against team ${who.team_id}`);
-  }
   const listed = yield* wire.call(
     "conversations.list",
     { types: "public_channel", limit: 100 },

@@ -1,10 +1,11 @@
 import { RateBudgets } from "@avazal/chat/rate-budgets";
 import { FetchHttpClient } from "@effect/platform";
-import { Config, Duration, Effect, Layer, Option, type Redacted } from "effect";
+import { Config, Duration, Effect, Layer, Option } from "effect";
 import { SlackConfig } from "../src/config";
-import { SlackWireLive } from "../src/wire";
+import { AuthTest } from "../src/schemas/responses";
+import { type Caller, SlackWire, SlackWireLive } from "../src/wire";
+import { assertSandboxTeam, SANDBOX_TEAM } from "./sandbox-team";
 
-export const SANDBOX_TEAM = "T0CB9435L4X";
 export const SANDBOX_CHANNELS = ["C0CBZASTGE8"] as const;
 
 const LocalBudget = Layer.succeed(
@@ -31,7 +32,10 @@ export const SandboxWire = SlackWireLive.pipe(
   )
 );
 
-export const botCaller = Effect.map(
-  Config.redacted("SLACK_BOT_TOKEN"),
-  (token: Redacted.Redacted) => ({ token, teamId: SANDBOX_TEAM })
-);
+export const botCaller = Effect.gen(function* () {
+  const token = yield* Config.redacted("SLACK_BOT_TOKEN");
+  const caller: Caller = { token, teamId: SANDBOX_TEAM };
+  const who = yield* (yield* SlackWire).call("auth.test", {}, AuthTest, caller);
+  yield* Effect.sync(() => assertSandboxTeam(who.team_id));
+  return caller;
+});
