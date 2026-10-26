@@ -17,6 +17,10 @@ import {
 } from "@/chat/realtime-model";
 import { realtimeStore } from "@/chat/realtime-store";
 import { useChatDirectory } from "@/components/chat/chat-context";
+import {
+  subscribeWindowAttention,
+  windowVisible,
+} from "@/lib/window-attention";
 
 const WATCH_SETTLE_MS = 300;
 
@@ -37,8 +41,6 @@ const useSnapshot = () =>
     realtimeStore.snapshot
   );
 
-const present = () => document.visibilityState === "visible";
-
 export function useRealtimeHeartbeat(workspaceIds: readonly ChatWorkspaceId[]) {
   const key = workspaceIds.join(",");
   useEffect(() => {
@@ -48,7 +50,7 @@ export function useRealtimeHeartbeat(workspaceIds: readonly ChatWorkspaceId[]) {
     }
     let settle: ReturnType<typeof setTimeout> | undefined;
     const beat = () => {
-      if (!present()) {
+      if (!windowVisible()) {
         return;
       }
       sendHeartbeat({ workspaceIds: ids, watching: realtimeStore.watched() })
@@ -68,14 +70,14 @@ export function useRealtimeHeartbeat(workspaceIds: readonly ChatWorkspaceId[]) {
     beat();
     const interval = setInterval(beat, HEARTBEAT_EVERY_MS);
     const unwatch = realtimeStore.onWatchChange(soon);
-    document.addEventListener("visibilitychange", beat);
+    const unsubscribe = subscribeWindowAttention(beat);
     return () => {
       clearInterval(interval);
       if (settle !== undefined) {
         clearTimeout(settle);
       }
       unwatch();
-      document.removeEventListener("visibilitychange", beat);
+      unsubscribe();
     };
   }, [key]);
 }

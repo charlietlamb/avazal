@@ -29,11 +29,10 @@ import {
   type ChatDirectory,
   useChatDirectory,
 } from "@/components/chat/chat-context";
+import { windowAttended } from "@/lib/window-attention";
 
 const focusedPlace = (view: ChatView): FocusedPlace | null =>
-  view.kind === "conversation" &&
-  document.visibilityState === "visible" &&
-  document.hasFocus()
+  view.kind === "conversation" && windowAttended()
     ? { conversationId: view.conversationId, threadRootId: view.threadId }
     : null;
 
