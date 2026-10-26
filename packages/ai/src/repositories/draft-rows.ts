@@ -5,7 +5,11 @@ import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
 import { lockAccount, type Tx } from "@avazal/mail/event-log";
 import { MailDrafts } from "@avazal/mail/sealed-drafts";
 import type { Attachment } from "@avazal/schema/attachment";
-import { DraftId, type DraftStatus } from "@avazal/schema/mail-ai";
+import {
+  DraftId,
+  type DraftRecipients,
+  type DraftStatus,
+} from "@avazal/schema/mail-ai";
 import type { ProposedSlots, StoredAcceptance } from "@avazal/schema/meeting";
 import { and, eq } from "drizzle-orm";
 import { Schema } from "effect";
@@ -21,6 +25,7 @@ export interface StoredDraft extends DraftRef {
   readonly generatedAt: Date;
   readonly messageId: string;
   readonly proposedSlots: ProposedSlots | null;
+  readonly recipients: DraftRecipients | null;
   readonly regenerationFailedAt: Date | null;
   readonly status: DraftStatus;
 }
@@ -49,6 +54,7 @@ const draftColumns = {
   status: mailDraft.status,
   editedBody: mailDraft.editedBody,
   attachments: mailDraft.attachments,
+  recipients: mailDraft.recipients,
   proposedSlots: mailDraft.proposedSlots,
   acceptance: mailDraft.acceptance,
   generatedAt: mailDraft.generatedAt,
@@ -149,6 +155,7 @@ export const writeGenerated = (
         status: write.status,
         editedBody: null,
         attachments: [],
+        recipients: null,
         proposedSlots: write.proposedSlots ?? null,
         acceptance: null,
       },
@@ -161,6 +168,7 @@ export const writeGenerated = (
       status: cells.status,
       statusTag: write.status._tag,
       editedBody: cells.editedBody,
+      recipients: cells.recipients,
       proposedSlots: cells.proposedSlots,
       model: write.model,
       inputTokens: write.inputTokens,

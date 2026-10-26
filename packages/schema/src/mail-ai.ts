@@ -1,8 +1,8 @@
 import { Schema } from "effect";
 import { Attachment, ReceivedAttachment } from "./attachment";
 import { acknowledgements, DeliveryFailureView } from "./deliverability";
-import { OutboxId, OutboxStatus } from "./outbox";
-import { EmailAddress, RecipientInput } from "./recipient";
+import { HeldReason, OutboxId, OutboxStatus } from "./outbox";
+import { EmailAddress, RecipientInput, RecipientLine } from "./recipient";
 
 export const Probability = Schema.Number.pipe(
   Schema.between(0, 1),
@@ -221,10 +221,15 @@ export const ThreadDraftSummary = Schema.Struct({
 export type ThreadDraftSummary = typeof ThreadDraftSummary.Type;
 
 export const DraftRecipients = Schema.Struct({
-  to: Schema.Array(Schema.String),
-  cc: Schema.Array(Schema.String),
+  to: Schema.Array(RecipientLine),
+  cc: Schema.Array(RecipientLine),
 });
 export type DraftRecipients = typeof DraftRecipients.Type;
+
+export const ReplyRecipients = Schema.Struct({
+  to: Schema.Array(RecipientLine).pipe(Schema.minItems(1)),
+  cc: Schema.Array(RecipientLine),
+});
 
 export const LiveSend = Schema.Struct({
   outboxId: OutboxId,
@@ -259,6 +264,9 @@ export const ThreadDraft = Schema.Struct({
   id: DraftId,
   status: DraftStatus,
   sending: Schema.optional(LiveSend),
+  heldSend: Schema.optionalWith(Schema.NullOr(HeldReason), {
+    default: () => null,
+  }),
   editedBody: Schema.NullOr(Schema.String),
   regenerationFailedAt: Schema.NullOr(Schema.Date),
   signature: Schema.NullOr(Schema.String),
@@ -284,12 +292,14 @@ export type AiSettings = typeof AiSettings.Type;
 export const DraftEditRequest = Schema.Struct({
   body: Schema.String,
   attachments: Schema.optional(Schema.Array(Attachment)),
+  recipients: Schema.optional(DraftRecipients),
 });
 export type DraftEditRequest = typeof DraftEditRequest.Type;
 
 export const ReplyRequest = Schema.Struct({
   draftId: DraftId,
   body: Schema.String.pipe(Schema.nonEmptyString()),
+  recipients: ReplyRecipients,
   gapValues: Schema.Record({ key: Schema.String, value: Schema.String }),
   sendAt: Schema.optional(Schema.Date),
   acknowledged: acknowledgements,

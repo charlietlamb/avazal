@@ -4,6 +4,7 @@ import { ComposeDraftId, DraftId } from "@avazal/schema/mail-ai";
 import { Clock, Effect, Layer, Option, Schema } from "effect";
 import { ComposeStore } from "../repositories/compose-store";
 import { DraftStore } from "../repositories/draft-store";
+import { makeOutboxHolds } from "./outbox-holds";
 
 const decodeDraftId = Schema.decodeUnknownOption(DraftId);
 const decodeComposeId = Schema.decodeUnknownOption(ComposeDraftId);
@@ -12,6 +13,7 @@ const make = Effect.gen(function* () {
   const drafts = yield* DraftStore;
   const compose = yield* ComposeStore;
   const billing = yield* Billing;
+  const heldReason = yield* makeOutboxHolds;
 
   const settleDraft = (settlement: Settlement, id: DraftId) =>
     Effect.gen(function* () {
@@ -59,7 +61,7 @@ const make = Effect.gen(function* () {
       })
   );
 
-  return OutboxSources.of({ settled });
+  return OutboxSources.of({ heldReason, settled });
 });
 
 export const OutboxSourcesLive = Layer.effect(OutboxSources, make);

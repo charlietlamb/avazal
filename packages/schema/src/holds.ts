@@ -1,5 +1,6 @@
 import { HttpApiSchema } from "@effect/platform";
 import { Schema } from "effect";
+import { RecipientLine } from "./recipient";
 
 export const LiveHoldState = Schema.Literal("Requested", "Held");
 export type LiveHoldState = typeof LiveHoldState.Type;
@@ -37,6 +38,10 @@ export type HoldRequest = typeof HoldRequest.Type;
 export const ConfirmRequest = Schema.Struct({
   draftId: Schema.String,
   force: Schema.optionalWith(Schema.Boolean, { default: () => false }),
+  attendees: Schema.Array(RecipientLine).pipe(
+    Schema.minItems(1),
+    Schema.maxItems(50)
+  ),
 });
 export type ConfirmRequest = typeof ConfirmRequest.Type;
 

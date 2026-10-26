@@ -10,9 +10,10 @@ import {
   Schedule,
 } from "effect";
 import type { ProviderError } from "../domain/errors";
-import type { OutboxEntry } from "../domain/outbox";
+import { needsRecheck, type OutboxEntry } from "../domain/outbox";
 import type { OutgoingEmail } from "../domain/outgoing";
 import { MailProvider } from "../ports/mail-provider";
+import { OutboxSources } from "../ports/outbox-sources";
 import { MailAccounts } from "../repositories/mail-accounts";
 import { type Lease, OutboxRepository } from "../repositories/outbox";
 import { AttachmentStore } from "./attachment-store";
@@ -44,6 +45,7 @@ export const makeDelivery = Effect.gen(function* () {
   const accounts = yield* MailAccounts;
   const config = yield* OutboxConfig;
   const store = yield* AttachmentStore;
+  const sources = yield* OutboxSources;
   const backoff = Schedule.exponential(config.retryBase).pipe(
     Schedule.jittered,
     Schedule.delays
@@ -179,6 +181,11 @@ export const makeDelivery = Effect.gen(function* () {
       )
     );
 
+  const heldReason = (entry: OutboxEntry, now: Date) =>
+    needsRecheck(entry, now, config)
+      ? sources.heldReason(entry)
+      : Effect.succeedNone;
+
   const attempt = (id: OutboxId) =>
     Effect.gen(function* () {
       const now = new Date(yield* Clock.currentTimeMillis);
@@ -191,11 +198,16 @@ export const makeDelivery = Effect.gen(function* () {
         return yield* remaining(id, now);
       }
       const entry = claimed.value;
-      return yield* sendClaimed(entry, {
-        id,
-        accountId: entry.accountId,
-        claimedAt: now,
-      });
+      const lease = { id, accountId: entry.accountId, claimedAt: now };
+      const held = yield* heldReason(entry, now);
+      if (Option.isSome(held)) {
+        yield* Effect.logWarning("send held for review").pipe(
+          Effect.annotateLogs({ reason: held.value })
+        );
+        yield* fail(lease, { _tag: "Held", reason: held.value }, now);
+        return Option.none<Duration.Duration>();
+      }
+      return yield* sendClaimed(entry, lease);
     });
 
   return { attempt };

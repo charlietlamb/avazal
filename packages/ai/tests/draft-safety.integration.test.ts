@@ -23,6 +23,7 @@ import {
   runDraftJobs,
   type SeededThread,
   seedKnownThread,
+  suggestedRecipientsOf,
 } from "./draft-seed";
 import { deliver, eventsOf } from "./mail-seed";
 import {
@@ -45,11 +46,19 @@ const readyThread = (slug: string) =>
     const seeded = yield* seedKnownThread(slug);
     yield* classifyAndDraft(seeded.accountId, `mmsg_${slug}-m1`);
     const draft = yield* draftOf(seeded);
-    return { seeded, draftId: draft?.id ?? DraftId.make("mdrf_missing") };
+    return {
+      seeded,
+      draftId: draft?.id ?? DraftId.make("mdrf_missing"),
+      recipients: yield* suggestedRecipientsOf(seeded),
+    };
   });
 
-const filledReply = (draftId: DraftId): ReplyRequest => ({
+const filledReply = (
+  draftId: DraftId,
+  recipients: ReplyRequest["recipients"]
+): ReplyRequest => ({
   draftId,
+  recipients,
   body: "Yes, I can sign it by Friday. I will send it back at noon.",
   gapValues: { "1": "noon" },
 });
@@ -114,12 +123,12 @@ it.live(pipelineHarness(ReadyMessagesNoop), 90_000)("Draft safety", (it) => {
     "two concurrent sends of one draft send one email, reject the other with a conflict, and show the queued send on the draft",
     () =>
       Effect.gen(function* () {
-        const { seeded, draftId } = yield* readyThread("double");
+        const { seeded, draftId, recipients } = yield* readyThread("double");
         const sender = yield* ReplySender;
         const send = sender.reply(
           seeded.session,
           seeded.threadId,
-          filledReply(draftId)
+          filledReply(draftId, recipients)
         );
 
         const concurrent = yield* Effect.all([outcome(send), outcome(send)], {
@@ -148,12 +157,13 @@ it.live(pipelineHarness(ReadyMessagesNoop), 90_000)("Draft safety", (it) => {
     "a failed Gmail send keeps the draft claimed while the outbox retries it, then sends once",
     () =>
       Effect.gen(function* () {
-        const { seeded, draftId } = yield* readyThread("retry-send");
+        const { seeded, draftId, recipients } =
+          yield* readyThread("retry-send");
         const sender = yield* ReplySender;
         const send = sender.reply(
           seeded.session,
           seeded.threadId,
-          filledReply(draftId)
+          filledReply(draftId, recipients)
         );
 
         yield* (yield* GmailFake).failNext("/messages/send", 503);
@@ -180,11 +190,17 @@ it.live(pipelineHarness(ReadyMessagesNoop), 90_000)("Draft safety", (it) => {
     "a crash after the sent write and before settle is repaired by the sweep as Sent { edited: true }",
     () =>
       Effect.gen(function* () {
-        const { seeded, draftId } = yield* readyThread("settle-crash");
+        const { seeded, draftId, recipients } =
+          yield* readyThread("settle-crash");
         const receipt = yield* (yield* ReplySender).reply(
           seeded.session,
           seeded.threadId,
-          { draftId, body: "Signed already.", gapValues: { "1": "noon" } }
+          {
+            draftId,
+            recipients,
+            body: "Signed already.",
+            gapValues: { "1": "noon" },
+          }
         );
         const written = yield* sentWithoutSettling(receipt.outboxId);
         const beforeSweep = (yield* draftOf(seeded))?.status._tag;
@@ -204,13 +220,13 @@ it.live(pipelineHarness(ReadyMessagesNoop), 90_000)("Draft safety", (it) => {
 
   it.effect("rejects a send for a draft id that is not the thread's", () =>
     Effect.gen(function* () {
-      const { seeded } = yield* readyThread("wrong-id");
+      const { seeded, recipients } = yield* readyThread("wrong-id");
 
       const result = yield* outcome(
         (yield* ReplySender).reply(
           seeded.session,
           seeded.threadId,
-          filledReply(DraftId.make("mdrf_other"))
+          filledReply(DraftId.make("mdrf_other"), recipients)
         )
       );
 
@@ -223,7 +239,7 @@ it.live(pipelineHarness(ReadyMessagesNoop), 90_000)("Draft safety", (it) => {
     "another member of the organization cannot send, edit, keep, discard, request, or override on the owner's mailbox",
     () =>
       Effect.gen(function* () {
-        const { seeded, draftId } = yield* readyThread("tenant");
+        const { seeded, draftId, recipients } = yield* readyThread("tenant");
         const intruder = yield* memberOf(seeded, "tenant-b");
         const drafts = yield* Drafts;
 
@@ -232,7 +248,7 @@ it.live(pipelineHarness(ReadyMessagesNoop), 90_000)("Draft safety", (it) => {
             (yield* ReplySender).reply(
               intruder,
               seeded.threadId,
-              filledReply(draftId)
+              filledReply(draftId, recipients)
             )
           ),
           edit: yield* outcome(
@@ -271,7 +287,8 @@ it.live(pipelineHarness(ReadyMessagesNoop), 90_000)("Draft safety", (it) => {
     "a Stale draft is refused with a conflict until Keep, and each status change appends draft.changed",
     () =>
       Effect.gen(function* () {
-        const { seeded, draftId } = yield* readyThread("stale-send");
+        const { seeded, draftId, recipients } =
+          yield* readyThread("stale-send");
         const drafts = yield* Drafts;
         const sender = yield* ReplySender;
         yield* drafts.edit(seeded.session, draftId, { body: "My own words." });
@@ -281,6 +298,7 @@ it.live(pipelineHarness(ReadyMessagesNoop), 90_000)("Draft safety", (it) => {
         const whileStale = yield* outcome(
           sender.reply(seeded.session, seeded.threadId, {
             draftId,
+            recipients,
             body: "My own words.",
             gapValues: {},
           })
@@ -289,6 +307,7 @@ it.live(pipelineHarness(ReadyMessagesNoop), 90_000)("Draft safety", (it) => {
         const afterKeep = yield* outcome(
           sender.reply(seeded.session, seeded.threadId, {
             draftId,
+            recipients,
             body: "My own words.",
             gapValues: {},
           })
@@ -339,7 +358,8 @@ it.live(pipelineHarness(ReadyMessagesNoop), 90_000)("Draft safety", (it) => {
     "an owner reply sent from Gmail supersedes the open draft and refuses its send",
     () =>
       Effect.gen(function* () {
-        const { seeded, draftId } = yield* readyThread("owner-gmail");
+        const { seeded, draftId, recipients } =
+          yield* readyThread("owner-gmail");
         const ownerMessage = yield* ownerRepliedInGmail(
           seeded,
           "owner-gmail-m2"
@@ -354,7 +374,7 @@ it.live(pipelineHarness(ReadyMessagesNoop), 90_000)("Draft safety", (it) => {
           (yield* ReplySender).reply(
             seeded.session,
             seeded.threadId,
-            filledReply(draftId)
+            filledReply(draftId, recipients)
           )
         );
 
@@ -374,14 +394,15 @@ it.live(pipelineHarness(ReadyMessagesNoop), 90_000)("Draft safety", (it) => {
     "refuses to send a draft once an owner reply newer than it has synced, even before classification",
     () =>
       Effect.gen(function* () {
-        const { seeded, draftId } = yield* readyThread("owner-race");
+        const { seeded, draftId, recipients } =
+          yield* readyThread("owner-race");
         yield* ownerRepliedInGmail(seeded, "owner-race-m2");
 
         const send = yield* outcome(
           (yield* ReplySender).reply(
             seeded.session,
             seeded.threadId,
-            filledReply(draftId)
+            filledReply(draftId, recipients)
           )
         );
 

@@ -1,7 +1,7 @@
-import type { OutboxId, OutboxSource } from "@avazal/schema/outbox";
-import { Context, type Effect } from "effect";
+import type { HeldReason, OutboxId, OutboxSource } from "@avazal/schema/outbox";
+import { Context, type Effect, type Option } from "effect";
 import type { MailAccountId } from "../domain/account";
-import type { SettledStatus } from "../domain/outbox";
+import type { OutboxEntry, SettledStatus } from "../domain/outbox";
 
 export interface Settlement {
   readonly accountId: MailAccountId;
@@ -13,6 +13,9 @@ export interface Settlement {
 }
 
 export interface OutboxSourcesShape {
+  readonly heldReason: (
+    entry: OutboxEntry
+  ) => Effect.Effect<Option.Option<HeldReason>>;
   readonly settled: (settlement: Settlement) => Effect.Effect<void>;
 }
 

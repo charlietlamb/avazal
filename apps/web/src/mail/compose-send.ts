@@ -42,23 +42,47 @@ export const composeFields = ({
   attachments,
 });
 
-export const planSend = (
-  values: ComposeValues,
+export type RecipientLists<Row extends RecipientRow> = Readonly<
+  Record<Row, readonly string[]>
+>;
+
+export type RecipientPlan<Row extends RecipientRow> =
+  | { readonly kind: "ready"; readonly lists: RecipientLists<Row> }
+  | { readonly kind: "blocked"; readonly message: string; readonly row: Row };
+
+export const commitTyped = <Row extends RecipientRow>(
+  rows: readonly (Row | "to")[],
+  lists: RecipientLists<Row | "to">,
+  typed: Readonly<Record<Row | "to", string>>,
   known: readonly Address[]
-): SendPlan => {
-  let fields = composeFields(values);
-  for (const row of RECIPIENT_ROWS) {
-    const text = values.typed[row];
+): RecipientPlan<Row | "to"> => {
+  let committed = lists;
+  for (const row of rows) {
+    const text = typed[row];
     if (text.trim() !== "") {
       const contact = resolveRecipient(text, known);
       if (contact === null) {
         return { kind: "blocked", message: unknownRecipient(text), row };
       }
-      fields = { ...fields, [row]: withRecipient(fields[row], contact) };
+      committed = {
+        ...committed,
+        [row]: withRecipient(committed[row], contact),
+      };
     }
   }
-  if (fields.to.length === 0) {
+  if (committed.to.length === 0) {
     return { kind: "blocked", message: "Add a recipient in To.", row: "to" };
   }
-  return { kind: "ready", fields };
+  return { kind: "ready", lists: committed };
+};
+
+export const planSend = (
+  values: ComposeValues,
+  known: readonly Address[]
+): SendPlan => {
+  const fields = composeFields(values);
+  const plan = commitTyped(RECIPIENT_ROWS, fields, values.typed, known);
+  return plan.kind === "ready"
+    ? { kind: "ready", fields: { ...fields, ...plan.lists } }
+    : plan;
 };

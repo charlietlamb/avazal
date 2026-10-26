@@ -204,15 +204,17 @@ const make = Effect.gen(function* () {
     { sendAt, acknowledged, timeZone }: SendOptions
   ) {
     const { accountId, email } = yield* build(actor, id);
+    const confirmed = acknowledged ?? [];
     yield* guard.review(actor, {
       accountId,
       email,
-      acknowledged: acknowledged ?? [],
+      acknowledged: confirmed,
       timeZone,
     });
     return yield* outbox
       .enqueue(actor, {
         accountId,
+        acknowledged: confirmed,
         email,
         source: "compose",
         sourceId: id,

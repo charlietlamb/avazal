@@ -9,7 +9,8 @@ import {
   type SendAsAliases,
 } from "@avazal/schema/send-as";
 import { Option } from "effect";
-import { latestInbound, type RecipientMessage } from "./reply";
+import { latestInbound } from "./reply";
+import type { RecipientMessage } from "./reply-recipients";
 
 export const chooseAlias = (
   aliases: SendAsAliases,

@@ -45,6 +45,12 @@ const Harness = ConfirmMeetingLive.pipe(
   Layer.provideMerge(CalendarHarness)
 );
 
+const invite = (
+  draftId: string,
+  force = false,
+  attendees: readonly string[] = [MAYA]
+) => ({ draftId, force, attendees });
+
 const test = (
   name: string,
   body: Effect.Effect<void, unknown, Layer.Layer.Success<typeof Harness>>
@@ -133,8 +139,7 @@ describe("ConfirmMeeting", () => {
       yield* holds.hold(userId, draftId, "3d");
       const hold = yield* (yield* ConfirmMeeting).confirm(
         userId,
-        draftId,
-        false
+        invite(draftId)
       );
       expect(hold.state).toBe("Confirmed");
       expect(hold.start).toEqual(PICKED?.start);
@@ -163,12 +168,12 @@ describe("ConfirmMeeting", () => {
       const confirm = yield* ConfirmMeeting;
       const results = yield* Effect.all(
         [
-          confirm.confirm(userId, draftId, false),
-          confirm.confirm(userId, draftId, false),
+          confirm.confirm(userId, invite(draftId)),
+          confirm.confirm(userId, invite(draftId)),
         ],
         { concurrency: 2 }
       );
-      const again = yield* confirm.confirm(userId, draftId, false);
+      const again = yield* confirm.confirm(userId, invite(draftId));
       expect([...results, again].map(({ state }) => state)).toEqual([
         "Confirmed",
         "Confirmed",
@@ -186,9 +191,26 @@ describe("ConfirmMeeting", () => {
         "sam@fund.example",
       ]);
       yield* (yield* Holds).hold(userId, draftId, "1d");
-      yield* (yield* ConfirmMeeting).confirm(userId, draftId, false);
-      const [invite] = yield* (yield* GmailFake).calendar.invites();
-      expect(invite?.attendees).toEqual([MAYA, "sam@fund.example"]);
+      yield* (yield* ConfirmMeeting).confirm(
+        userId,
+        invite(draftId, false, [MAYA, "Sam <sam@fund.example>"])
+      );
+      const [sent] = yield* (yield* GmailFake).calendar.invites();
+      expect(sent?.attendees).toEqual([MAYA, "sam@fund.example"]);
+    })
+  );
+
+  test(
+    "only the attendees the user kept get the Google invite",
+    Effect.gen(function* () {
+      const { draftId, userId } = yield* accepted("confirm-edited", [
+        MAYA,
+        "sam@fund.example",
+      ]);
+      yield* (yield* Holds).hold(userId, draftId, "1d");
+      yield* (yield* ConfirmMeeting).confirm(userId, invite(draftId));
+      const [sent] = yield* (yield* GmailFake).calendar.invites();
+      expect(sent?.attendees).toEqual([MAYA]);
     })
   );
 
@@ -199,8 +221,7 @@ describe("ConfirmMeeting", () => {
         yield* accepted("confirm-unheld");
       const hold = yield* (yield* ConfirmMeeting).confirm(
         userId,
-        draftId,
-        false
+        invite(draftId)
       );
       expect(hold.state).toBe("Confirmed");
       expect(yield* liveEvents(accountId, calendarId)).toHaveLength(1);
@@ -216,11 +237,11 @@ describe("ConfirmMeeting", () => {
       yield* book(accountId, "ccal_confirm-conflict");
       const confirm = yield* ConfirmMeeting;
       const refused = yield* Effect.flip(
-        confirm.confirm(userId, draftId, false)
+        confirm.confirm(userId, invite(draftId))
       );
       expect(refused.reason).toBe("Conflict");
       expect(yield* (yield* GmailFake).calendar.invites()).toHaveLength(0);
-      const forced = yield* confirm.confirm(userId, draftId, true);
+      const forced = yield* confirm.confirm(userId, invite(draftId, true));
       expect(forced.state).toBe("Confirmed");
     })
   );

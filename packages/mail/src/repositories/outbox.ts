@@ -1,6 +1,7 @@
 import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { mailOutbox } from "@avazal/db/schema";
+import type { Acknowledgement } from "@avazal/schema/deliverability";
 import {
   OutboxId,
   type OutboxSource,
@@ -33,6 +34,7 @@ import { MailOutbox } from "./sealed-tables";
 
 export interface NewOutboxEntry {
   readonly accountId: MailAccountId;
+  readonly acknowledged: readonly Acknowledgement[];
   readonly id: OutboxId;
   readonly message: OutgoingEmail;
   readonly now: Date;
@@ -215,6 +217,7 @@ export const OutboxRepositoryLive: Layer.Layer<
               source: entry.source,
               sourceId: entry.sourceId,
               message: entry.message,
+              acknowledged: [...entry.acknowledged],
               lastError: null,
               messageId: entry.message.messageId,
               sendAt: entry.sendAt,

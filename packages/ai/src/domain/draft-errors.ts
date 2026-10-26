@@ -10,6 +10,11 @@ export class ReplyThreadNotFound extends Schema.TaggedError<ReplyThreadNotFound>
   {}
 ) {}
 
+export class ReplyRecipientsInvalid extends Schema.TaggedError<ReplyRecipientsInvalid>()(
+  "ReplyRecipientsInvalid",
+  { invalid: Schema.Array(Schema.String) }
+) {}
+
 export class GapsUnfilled extends Schema.TaggedError<GapsUnfilled>()(
   "GapsUnfilled",
   { gaps: Schema.Number }

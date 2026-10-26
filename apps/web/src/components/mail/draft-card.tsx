@@ -6,17 +6,16 @@ import type {
 } from "@avazal/schema/mail-ai";
 import { cn } from "@avazal/ui/lib/utils";
 import { AttachmentChips } from "@/components/mail/attachment-chips";
-import { DraftAddressRow } from "@/components/mail/draft-address-row";
 import { DraftEditor } from "@/components/mail/draft-editor";
 import { DraftFooter } from "@/components/mail/draft-footer";
 import { DraftNotice } from "@/components/mail/draft-notice";
 import { DraftSignature } from "@/components/mail/draft-signature";
 import { DropOverlay } from "@/components/mail/drop-overlay";
+import { ReplyRecipientRows } from "@/components/mail/reply-recipient-rows";
 import { SendConfirmDialog } from "@/components/mail/send-confirm-dialog";
 import { SendWarnings } from "@/components/mail/send-warnings";
 import { StaleBanner } from "@/components/mail/stale-banner";
 import { TimesStrip } from "@/components/mail/times-strip";
-import { recipientNames } from "@/mail/addresses";
 import { useDraftComposer } from "@/mail/use-draft-composer";
 
 export const CARD =
@@ -40,7 +39,6 @@ export function DraftCard({
   if (composer.sent) {
     return <DraftNotice>Reply sent.</DraftNotice>;
   }
-  const { to, cc } = draft.recipients;
   const { attachments } = composer;
   const compact = composer.composing && !stale;
   return (
@@ -52,10 +50,7 @@ export function DraftCard({
       {...(stale ? {} : attachments.dropzone)}
     >
       {attachments.dragging ? <DropOverlay /> : null}
-      {compact ? null : <DraftAddressRow addresses={to} label="To" />}
-      {compact || cc.length === 0 ? null : (
-        <DraftAddressRow addresses={cc} label="Cc" />
-      )}
+      <ReplyRecipientRows recipients={composer.recipients} />
       {before ? (
         <StaleBanner
           before={before}
@@ -93,7 +88,7 @@ export function DraftCard({
         note={composer.note}
         onAttach={attachments.add}
         onSend={composer.attemptSend}
-        recipients={`To ${recipientNames([...to, ...cc])}`}
+        recipients={composer.recipients.summary}
         sending={composer.send.isPending}
         stale={stale}
       />

@@ -130,6 +130,7 @@ const OutboxNow = Layer.succeed(OutboxConfig, {
   retryBase: Duration.millis(10),
   lease: Duration.minutes(2),
   maxAttempts: 8,
+  recheckAfter: Duration.minutes(1),
   sweepLimit: 500,
   settleGrace: Duration.millis(200),
 });
@@ -162,13 +163,13 @@ export const pipelineHarness = <E>(
     InboxLive
   ).pipe(
     Layer.provideMerge(DeliveryReportsNoop),
-    Layer.provideMerge(SendGuardAllow),
     Layer.provideMerge(ready),
     Layer.provideMerge(ClassifierLive),
     Layer.provideMerge(trigger),
     Layer.provideMerge(SendAsLive),
     Layer.provideMerge(OutboxLive),
     Layer.provideMerge(OutboxSourcesLive),
+    Layer.provideMerge(SendGuardAllow),
     Layer.provideMerge(GmailProviderLive),
     Layer.provideMerge(
       Layer.mergeAll(ProposalsLive, HoldsLive).pipe(

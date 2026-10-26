@@ -12,17 +12,19 @@ import {
   type OutgoingEmail,
   senderDomain,
 } from "@avazal/mail/outgoing";
-import { replyMessage, replyRecipients } from "@avazal/mail/reply";
+import { replyMessage } from "@avazal/mail/reply";
+import { chosenRecipients } from "@avazal/mail/reply-recipients";
 import { SendAs } from "@avazal/mail/send-as";
 import { aliasSender, replyAlias } from "@avazal/mail/send-as-domain";
 import { SendGuard } from "@avazal/mail/send-guard";
 import { gapTokenIds, type ReplyRequest } from "@avazal/schema/mail-ai";
 import type { SendAccepted } from "@avazal/schema/outbox";
 import type { Session } from "@avazal/schema/principal";
-import { Array as Arr, Context, Effect, Layer } from "effect";
+import { Context, Effect, Either, Layer } from "effect";
 import {
   DraftConflict,
   GapsUnfilled,
+  ReplyRecipientsInvalid,
   ReplyThreadNotFound,
 } from "../domain/draft-errors";
 import { sentAsSuggested } from "../domain/draft-text";
@@ -42,7 +44,11 @@ export interface ReplySenderShape {
     request: ReplyRequest
   ) => Effect.Effect<
     ReplyPreview,
-    ReplyThreadNotFound | GapsUnfilled | DraftConflict | ProviderError
+    | ReplyThreadNotFound
+    | ReplyRecipientsInvalid
+    | GapsUnfilled
+    | DraftConflict
+    | ProviderError
   >;
   readonly reply: (
     actor: Session,
@@ -51,6 +57,7 @@ export interface ReplySenderShape {
   ) => Effect.Effect<
     SendAccepted,
     | ReplyThreadNotFound
+    | ReplyRecipientsInvalid
     | GapsUnfilled
     | DraftConflict
     | MailboxNeedsReconnect
@@ -91,15 +98,12 @@ const make = Effect.gen(function* () {
       if (unfilled > 0) {
         return yield* new GapsUnfilled({ gaps: unfilled });
       }
+      const recipients = chosenRecipients(request.recipients);
+      if (Either.isLeft(recipients)) {
+        return yield* new ReplyRecipientsInvalid({ invalid: recipients.left });
+      }
       const aliases = yield* sendAs.aliases(context.accountId);
       const alias = replyAlias(aliases, context.messages);
-      const { to, cc } = replyRecipients(
-        [context.owner.email, ...aliases.map(({ email }) => email)],
-        context.messages
-      );
-      if (!Arr.isNonEmptyReadonlyArray(to)) {
-        return yield* new ReplyThreadNotFound();
-      }
       const from = aliasSender(alias, context.owner.name);
       const email = replyMessage({
         body: request.body,
@@ -107,7 +111,7 @@ const make = Effect.gen(function* () {
         messageId: yield* newMessageId(senderDomain(from)),
         messages: context.messages,
         providerThreadId: context.providerThreadId,
-        recipients: { to, cc },
+        recipients: recipients.right,
         signature: alias.signature,
         subject: context.subject,
         attachments: request.attachments ?? [],
@@ -149,15 +153,17 @@ const make = Effect.gen(function* () {
         threadId,
         request
       );
+      const acknowledged = request.acknowledged ?? [];
       yield* guard.review(actor, {
         accountId,
         email,
-        acknowledged: request.acknowledged ?? [],
+        acknowledged,
         timeZone: request.timeZone,
       });
       return yield* outbox
         .enqueue(actor, {
           accountId,
+          acknowledged,
           email,
           source: "draft",
           sourceId: draft.id,
@@ -170,6 +176,7 @@ const make = Effect.gen(function* () {
               outboxId,
               body: request.body,
               attachments: request.attachments ?? [],
+              recipients: request.recipients,
               edited,
             }),
         })

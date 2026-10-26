@@ -5,7 +5,7 @@ import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
 import { lockAccount } from "@avazal/mail/event-log";
 import { MailDrafts } from "@avazal/mail/sealed-drafts";
 import type { Attachment } from "@avazal/schema/attachment";
-import type { DraftId } from "@avazal/schema/mail-ai";
+import type { DraftId, DraftRecipients } from "@avazal/schema/mail-ai";
 import type { OutboxId } from "@avazal/schema/outbox";
 import { and, eq, ne } from "drizzle-orm";
 import { appendDraftEvent } from "./draft-events";
@@ -21,6 +21,7 @@ export interface DraftOutboxAttach {
   readonly id: DraftId;
   readonly messageId: string;
   readonly outboxId: OutboxId;
+  readonly recipients: DraftRecipients;
 }
 
 export interface DraftOutboxRef {
@@ -52,6 +53,7 @@ export const attachDraftOutbox = async (
       accountId: attach.accountId,
       editedBody: attach.body,
       attachments: attach.attachments,
+      recipients: attach.recipients,
     },
   ]);
   if (cells === undefined) {
@@ -64,6 +66,7 @@ export const attachDraftOutbox = async (
       sendEdited: attach.edited,
       editedBody: cells.editedBody,
       attachments: cells.attachments,
+      recipients: cells.recipients,
     })
     .where(
       and(

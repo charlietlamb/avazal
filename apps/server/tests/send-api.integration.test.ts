@@ -136,6 +136,7 @@ it.live(Harness, 60_000)("send API", (it) => {
           method: "POST",
           body: JSON.stringify({
             draftId,
+            recipients: detail.body.draft.recipients,
             body: "Redlines look right. Signing today.",
             gapValues: {},
           }),

@@ -12,6 +12,7 @@ import {
   Duration,
   Effect,
   Layer,
+  Option,
   Schema,
   TestClock,
 } from "effect";
@@ -41,6 +42,7 @@ const request = (sendAt?: Date, attached = true) => ({
   email,
   source: "compose" as const,
   sourceId: "mcmp_1",
+  acknowledged: [],
   attach: () => Effect.succeed(attached),
   ...(sendAt === undefined ? {} : { sendAt }),
 });
@@ -621,6 +623,128 @@ describe("Outbox.sendNow", () => {
             fakes.recorded.wakes.map(({ delay }) => Duration.toMinutes(delay))
           ).toEqual([180, 0]);
           expect(late).toMatchObject({ _tag: "AlreadySent", status: "sent" });
+        })
+      );
+    }
+  );
+});
+
+describe("Outbox delivery recheck", () => {
+  it.effect(
+    "a scheduled send is checked again at delivery and held, unsent, when it no longer passes",
+    () => {
+      const fakes = outboxFakes();
+      fakes.control.held = Option.some("ownerReplied");
+      return withOutbox(
+        fakes,
+        Effect.gen(function* () {
+          const outbox = yield* Outbox;
+          const { outboxId } = yield* outbox.enqueue(
+            OWNER,
+            request(new Date(3 * HOUR))
+          );
+          yield* TestClock.adjust("3 hours");
+          yield* outbox.deliver(outboxId);
+
+          expect(yield* snapshot(outbox, outboxId)).toMatchObject({
+            status: "failed",
+            lastError: { _tag: "Held", reason: "ownerReplied" },
+            providerMessageId: null,
+          });
+          expect(fakes.recorded.rechecked).toEqual([outboxId]);
+          expect(fakes.recorded.accepted).toEqual([]);
+          expect(fakes.recorded.settled.map(({ status }) => status)).toEqual([
+            "failed",
+          ]);
+        })
+      );
+    }
+  );
+
+  it.effect("a scheduled send that still passes goes out", () => {
+    const fakes = outboxFakes();
+    return withOutbox(
+      fakes,
+      Effect.gen(function* () {
+        const outbox = yield* Outbox;
+        const { outboxId } = yield* outbox.enqueue(
+          OWNER,
+          request(new Date(3 * HOUR))
+        );
+        yield* TestClock.adjust("3 hours");
+        yield* outbox.deliver(outboxId);
+
+        expect((yield* snapshot(outbox, outboxId)).status).toBe("sent");
+        expect(fakes.recorded.rechecked).toEqual([outboxId]);
+      })
+    );
+  });
+
+  it.effect(
+    "a send leaving at the end of its undo window was just checked and is not checked again",
+    () => {
+      const fakes = outboxFakes();
+      fakes.control.held = Option.some("sendBlocked");
+      return withOutbox(
+        fakes,
+        Effect.gen(function* () {
+          const outbox = yield* Outbox;
+          const { outboxId } = yield* outbox.enqueue(OWNER, request());
+          yield* TestClock.adjust("5 seconds");
+          yield* outbox.deliver(outboxId);
+
+          expect((yield* snapshot(outbox, outboxId)).status).toBe("sent");
+          expect(fakes.recorded.rechecked).toEqual([]);
+        })
+      );
+    }
+  );
+
+  it.effect(
+    "an undo-window send that is delivered late is checked again",
+    () => {
+      const fakes = outboxFakes();
+      fakes.control.held = Option.some("sendBlocked");
+      return withOutbox(
+        fakes,
+        Effect.gen(function* () {
+          const outbox = yield* Outbox;
+          const { outboxId } = yield* outbox.enqueue(OWNER, request());
+          yield* TestClock.adjust("10 minutes");
+          yield* outbox.deliver(outboxId);
+
+          expect(yield* snapshot(outbox, outboxId)).toMatchObject({
+            status: "failed",
+            lastError: { _tag: "Held", reason: "sendBlocked" },
+          });
+          expect(fakes.recorded.accepted).toEqual([]);
+        })
+      );
+    }
+  );
+
+  it.effect(
+    "a retry after a failed attempt is not checked again, so a send Gmail may have taken is never held",
+    () => {
+      const fakes = outboxFakes([
+        { _tag: "Fail", error: new Transient({ reason: "gmail 503" }) },
+      ]);
+      return withOutbox(
+        fakes,
+        Effect.gen(function* () {
+          const outbox = yield* Outbox;
+          const { outboxId } = yield* outbox.enqueue(
+            OWNER,
+            request(new Date(3 * HOUR))
+          );
+          yield* TestClock.adjust("3 hours");
+          yield* outbox.deliver(outboxId);
+          fakes.control.held = Option.some("ownerReplied");
+          yield* TestClock.adjust("1 minute");
+          yield* outbox.deliver(outboxId);
+
+          expect((yield* snapshot(outbox, outboxId)).status).toBe("sent");
+          expect(fakes.recorded.rechecked).toEqual([outboxId]);
         })
       );
     }

@@ -10,20 +10,20 @@ const WHITESPACE = /\s+/;
 const only = <A>(matches: readonly A[]) =>
   matches.length === 1 ? (matches[0] ?? null) : null;
 
-const byName = (known: readonly Address[], query: string) => {
-  const name = query.toLowerCase();
-  const exact = known.filter((contact) => contact.name.toLowerCase() === name);
+const startsWithQuery = (contact: Address, query: string) =>
+  contact.email.startsWith(query) ||
+  contact.name
+    .toLowerCase()
+    .split(WHITESPACE)
+    .some((part) => part.startsWith(query));
+
+const uniqueMatch = (known: readonly Address[], text: string) => {
+  const query = text.toLowerCase();
+  const exact = known.filter((contact) => contact.name.toLowerCase() === query);
   if (exact.length > 0) {
     return only(exact);
   }
-  return only(
-    known.filter((contact) =>
-      contact.name
-        .toLowerCase()
-        .split(WHITESPACE)
-        .some((part) => part.startsWith(name))
-    )
-  );
+  return only(known.filter((contact) => startsWithQuery(contact, query)));
 };
 
 const isEmailAddress = (text: string) =>
@@ -43,7 +43,7 @@ export const resolveRecipient = (
       known.find((contact) => sameEmail(contact.email, typed.email)) ?? typed
     );
   }
-  return byName(known, query);
+  return uniqueMatch(known, query);
 };
 
 export const withRecipient = (
@@ -97,6 +97,7 @@ export const recipientKeyAction = (
 
 export type SuggestionMove =
   | { readonly kind: "close" }
+  | { readonly kind: "choose"; readonly index: number }
   | { readonly kind: "highlight"; readonly index: number };
 
 export const suggestionMove = (
@@ -109,6 +110,9 @@ export const suggestionMove = (
   }
   if (press.key === "Escape") {
     return { kind: "close" };
+  }
+  if (press.key === "Tab") {
+    return { kind: "choose", index: index ?? 0 };
   }
   if (press.key === "ArrowDown") {
     return {
@@ -125,5 +129,14 @@ export const suggestionMove = (
   return null;
 };
 
-export const suggestionHighlight = (text: string, count: number) =>
-  count === 0 || isEmailAddress(text) ? null : 0;
+export const suggestionHighlight = (
+  text: string,
+  suggestions: readonly Address[]
+): number | null => {
+  const query = text.replace(TRAILING_SEPARATORS, "").trim();
+  if (query === "" || isEmailAddress(query)) {
+    return null;
+  }
+  const match = uniqueMatch(suggestions, query);
+  return match === null ? null : suggestions.indexOf(match);
+};

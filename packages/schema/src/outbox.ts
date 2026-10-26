@@ -19,7 +19,16 @@ export type OutboxStatus = typeof OutboxStatus.Type;
 export const OutboxSource = Schema.Literal("compose", "draft");
 export type OutboxSource = typeof OutboxSource.Type;
 
+export const HeldReason = Schema.Literal(
+  "ownerReplied",
+  "draftChanged",
+  "sendBlocked",
+  "needsConfirmation"
+);
+export type HeldReason = typeof HeldReason.Type;
+
 export const SendFailure = Schema.Union(
+  Schema.TaggedStruct("Held", { reason: HeldReason }),
   Schema.TaggedStruct("ReconnectRequired", {}),
   Schema.TaggedStruct("RetriesExhausted", { reason: Schema.String }),
   Schema.TaggedStruct("Rejected", { reason: Schema.String })

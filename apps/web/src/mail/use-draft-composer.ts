@@ -29,6 +29,7 @@ import {
   emptyGapIds,
   nextEmptyGap,
   parseDraftBody,
+  type ReplyContent,
   savedBody,
   sendBlockedReason,
   sendCheck,
@@ -42,12 +43,14 @@ import {
   replaceText,
   setGapValue,
 } from "@/mail/draft-dom";
+import { heldSendNote } from "@/mail/held-send";
 import { useMailActions } from "@/mail/mail-actions";
 import type { DraftEdit } from "@/mail/mail-state";
 import { missingTimes, offeredSlots } from "@/mail/proposed-slots";
 import { useDraftAttachments } from "@/mail/use-draft-attachments";
 import { useDraftAutosave } from "@/mail/use-draft-autosave";
 import { useDraftEditor, useMailUiDispatch } from "@/mail/use-mail-ui";
+import { useReplyRecipients } from "@/mail/use-reply-recipients";
 import { type SendCheckSource, useSendGate } from "@/mail/use-send-gate";
 
 const REPLY_ERRORS: ErrorMeta = {
@@ -56,6 +59,7 @@ const REPLY_ERRORS: ErrorMeta = {
     "BadRequest",
     "Conflict",
     "InvalidAttachment",
+    "InvalidRecipients",
     "NotFound",
     "Unknown",
   ],
@@ -113,24 +117,35 @@ export function useDraftComposer({
   const [segments, setSegments] = useState(initial);
   const [attempted, setAttempted] = useState(false);
   const autosave = useDraftAutosave<DraftEdit>({
-    initial: { body: savedBody(initial), attachments: draft.attachments },
+    initial: {
+      body: savedBody(initial),
+      attachments: draft.attachments,
+      recipients: draft.recipients,
+    },
     onError: (error) =>
       toastAppError(toAppError(error), () => autosave.flush()),
     save: (edit) => drafts.save(draft.id, edit),
   });
   const watchReply = useRef<() => void>(() => undefined);
+  const saveEdit = () => {
+    autosave.schedule({
+      body: savedBody(latest.current),
+      attachments: attachments.current(),
+      recipients: recipients.current(),
+    });
+    watchReply.current();
+  };
+  const recipients = useReplyRecipients({
+    initial: draft.recipients,
+    onChange: () => saveEdit(),
+  });
   const attachments = useDraftAttachments({
     initial: draft.attachments,
-    onChange: (attached) => {
-      autosave.schedule({
-        body: savedBody(latest.current),
-        attachments: attached,
-      });
-      watchReply.current();
-    },
+    onChange: () => saveEdit(),
   });
-  const replyRequest = (reply: Omit<ReplyRequest, "attachments">) => ({
+  const replyRequest = (reply: ReplyContent): ReplyRequest => ({
     ...reply,
+    recipients: recipients.current(),
     attachments: decodeAttachments(attachments.current()),
     timeZone: browserTimeZone(),
   });
@@ -138,7 +153,7 @@ export function useDraftComposer({
     current: readonly DraftSegment[]
   ): SendCheckSource | null => {
     const check = sendCheck(current, { draftId: draft.id, stale });
-    if (check.kind !== "ready") {
+    if (check.kind !== "ready" || recipients.current().to.length === 0) {
       return null;
     }
     return replySource(replyRequest(check.reply));
@@ -203,11 +218,7 @@ export function useDraftComposer({
       }
       latest.current = readSegments(editorRef.current, content.gaps);
       setSegments(latest.current);
-      autosave.schedule({
-        body: savedBody(latest.current),
-        attachments: attachments.current(),
-      });
-      watchReply.current();
+      saveEdit();
     },
     onFocus: (event: FocusEvent<HTMLDivElement>) => {
       const fromPointer = pointerFocus.current;
@@ -240,6 +251,11 @@ export function useDraftComposer({
     }
     if (attachments.uploading) {
       setHeld(STILL_UPLOADING);
+      return;
+    }
+    const addressed = recipients.commit();
+    if (addressed.kind === "blocked") {
+      setHeld(addressed.message);
       return;
     }
     if (check.kind === "ready" && !send.isPending) {
@@ -320,6 +336,7 @@ export function useDraftComposer({
     attachments,
     attemptSend,
     composing,
+    recipients,
     focusWithin: {
       onBlur: (event: FocusEvent<HTMLElement>) => {
         if (!event.currentTarget.contains(event.relatedTarget)) {
@@ -338,7 +355,10 @@ export function useDraftComposer({
     blocked: emptyGaps > 0,
     note: draftNote({
       discardFailed: discard.isError,
-      reason: held ?? (attempted ? sendBlockedReason(segments) : null),
+      reason:
+        held ??
+        (attempted ? sendBlockedReason(segments) : null) ??
+        heldSendNote(draft.heldSend),
       regenerationFailed: draft.regenerationFailedAt !== null,
       sendFailed:
         send.error !== null &&

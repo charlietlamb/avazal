@@ -261,6 +261,8 @@ const READABLE: Readonly<Record<string, string>> = {
   "mail_outbox.source_id": ID,
   "mail_outbox.message_id": "RFC 822 Message-ID minted for the send",
   "mail_outbox.status": ENUM,
+  "mail_outbox.acknowledged":
+    "Send-check block and warning ids the owner confirmed",
   "mail_outbox.provider_message_id": "Gmail message id",
   "mail_outbox.provider_thread_id": "Gmail thread id",
   "mail_pending_changes.message_id": ID,

@@ -6,7 +6,7 @@ import {
   type SendAsAliases,
 } from "@avazal/schema/send-as";
 import { Option } from "effect";
-import type { RecipientMessage } from "../src/domain/reply";
+import type { RecipientMessage } from "../src/domain/reply-recipients";
 import { aliasSender, chooseAlias, replyAlias } from "../src/domain/send-as";
 
 const alias = (

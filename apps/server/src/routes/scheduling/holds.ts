@@ -27,9 +27,5 @@ export const confirmMeeting = ({
 }) =>
   Effect.gen(function* () {
     const { userId } = yield* CurrentMember;
-    return yield* (yield* ConfirmMeeting).confirm(
-      userId,
-      payload.draftId,
-      payload.force
-    );
+    return yield* (yield* ConfirmMeeting).confirm(userId, payload);
   }).pipe(Effect.withSpan("SchedulingApi.confirm"));

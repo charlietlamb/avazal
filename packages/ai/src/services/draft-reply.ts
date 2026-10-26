@@ -1,6 +1,6 @@
 import { Billing } from "@avazal/billing/billing";
 import { makeBrandedId } from "@avazal/ids";
-import { latestInbound, replyRecipients } from "@avazal/mail/reply";
+import { latestInbound } from "@avazal/mail/reply";
 import { SendAs } from "@avazal/mail/send-as";
 import { replyAlias } from "@avazal/mail/send-as-domain";
 import { Preferences } from "@avazal/scheduling/preferences";
@@ -15,6 +15,7 @@ import { parseAddress } from "@avazal/schema/recipient";
 import type { TimeZone } from "@avazal/schema/scheduling";
 import { Context, DateTime, Effect, Layer, Option } from "effect";
 import { displayName } from "../domain/address";
+import { draftRecipients, recipientEmails } from "../domain/draft-recipients";
 import { pickExamples } from "../domain/examples";
 import type { DraftJob } from "../domain/jobs";
 import { draftPrompt } from "../domain/prompt";
@@ -120,7 +121,6 @@ export const DraftReplyLive = Layer.effect(
             request: offered.request,
             slots: [slot],
           });
-          const { to, cc } = replyRecipients(ownAddresses, context.messages);
           yield* store.writeAcceptance({
             draft,
             now,
@@ -129,7 +129,13 @@ export const DraftReplyLive = Layer.effect(
               by: displayName(parseAddress(reply.fromAddress)),
               request: offered.request,
               slot,
-              attendees: [...to, ...cc].map(({ email }) => email),
+              attendees: recipientEmails(
+                draftRecipients({
+                  draft,
+                  messages: context.messages,
+                  ownAddresses,
+                })
+              ),
               conflict: taken.length > 0,
             },
           });

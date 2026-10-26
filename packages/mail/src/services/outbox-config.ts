@@ -3,6 +3,7 @@ import { Config, Context, Duration, Layer } from "effect";
 export interface OutboxConfigShape {
   readonly lease: Duration.Duration;
   readonly maxAttempts: number;
+  readonly recheckAfter: Duration.Duration;
   readonly retryBase: Duration.Duration;
   readonly settleGrace: Duration.Duration;
   readonly sweepLimit: number;
@@ -27,6 +28,7 @@ export const OutboxConfigLive = Layer.effect(
     lease: Config.succeed(Duration.minutes(2)),
     settleGrace: Config.succeed(Duration.minutes(1)),
     maxAttempts: Config.succeed(8),
+    recheckAfter: Config.succeed(Duration.minutes(1)),
     sweepLimit: Config.succeed(500),
   })
 );

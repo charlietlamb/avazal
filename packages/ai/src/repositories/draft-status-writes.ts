@@ -4,7 +4,11 @@ import { mailDraft } from "@avazal/db/schema";
 import { lockAccount } from "@avazal/mail/event-log";
 import { MailDrafts } from "@avazal/mail/sealed-drafts";
 import type { Attachment } from "@avazal/schema/attachment";
-import type { DraftStatus, DraftStatusTag } from "@avazal/schema/mail-ai";
+import type {
+  DraftRecipients,
+  DraftStatus,
+  DraftStatusTag,
+} from "@avazal/schema/mail-ai";
 import { and, eq, inArray } from "drizzle-orm";
 import { appendDraftEvent, type DraftRef } from "./draft-events";
 
@@ -67,6 +71,7 @@ export const writeStatus = (
 export interface DraftEdit {
   readonly attachments?: readonly Attachment[];
   readonly body: string;
+  readonly recipients?: DraftRecipients;
 }
 
 export const saveDraftEdit = async (
@@ -84,6 +89,7 @@ export const saveDraftEdit = async (
       ...(edit.attachments === undefined
         ? {}
         : { attachments: edit.attachments }),
+      ...(edit.recipients === undefined ? {} : { recipients: edit.recipients }),
     },
   ]);
   if (cells === undefined) {
@@ -94,6 +100,7 @@ export const saveDraftEdit = async (
     .set({
       editedBody: cells.editedBody,
       ...("attachments" in cells ? { attachments: cells.attachments } : {}),
+      ...("recipients" in cells ? { recipients: cells.recipients } : {}),
       regenerationFailedAt: null,
       updatedAt: now,
     })

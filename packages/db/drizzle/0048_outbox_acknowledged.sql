@@ -1,0 +1,1 @@
+ALTER TABLE "mail_outbox" ADD COLUMN "acknowledged" text[] DEFAULT '{}'::text[] NOT NULL;
