@@ -16,8 +16,8 @@ test("Sending health shows the test domain's missing records with the fix to pub
     domain.getByText("v=spf1 include:_spf.google.com ~all")
   ).toBeVisible();
 
-  await domain.getByRole("button", { name: "Check again" }).click();
-  await expect(domain.getByText("Checked just now.")).toBeVisible();
+  await page.getByRole("button", { name: "Check again" }).click();
+  await expect(domain.getByText("Checked just now")).toBeVisible();
 });
 
 test("Connected accounts offers DKIM setup once and remembers Not now", async ({
@@ -25,7 +25,7 @@ test("Connected accounts offers DKIM setup once and remembers Not now", async ({
 }) => {
   await page.goto("/settings/mailboxes");
   const card = page.getByRole("region", {
-    name: "Set up DKIM for avazal.test",
+    name: "Turn on DKIM for avazal.test",
   });
   await expect(card).toBeVisible();
   await card.getByRole("button", { name: "Not now" }).click();

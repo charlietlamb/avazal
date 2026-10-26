@@ -44,10 +44,10 @@ test("With warm-up on, past the day's pace the composer says so before Send, and
   await expect(page.getByRole("button", { name: "Send now" })).toHaveCount(0);
 
   await page.goto("/settings/sending-health");
-  const warmUp = page
-    .getByRole("region", { name: "avazal.test" })
-    .getByRole("region", { name: "Warm-up" });
-  await expect(warmUp.getByText("charlie@avazal.test")).toBeVisible();
+  const warmUp = page.getByRole("region", { name: "avazal.test" });
+  await expect(
+    warmUp.getByText("charlie@avazal.test", { exact: true })
+  ).toBeVisible();
   await expect(warmUp.getByText(WEEK_ONE)).toBeVisible();
   await expect(warmUp.getByText("New contacts today")).toBeVisible();
   await expect(
