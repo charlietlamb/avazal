@@ -50,7 +50,7 @@ export const startPermissionUpdate = (
 const ACTIONS: Record<Exclude<ErrorAction, "retry">, () => void> = {
   connect: startGmailConnect,
   reconnect: startGmailConnect,
-  signIn: () => window.location.reload(),
+  signIn: startSignOut,
   fixSendingHealth: () => window.location.assign("/settings/sending-health"),
   updatePermissions: () => startPermissionUpdate("postmaster"),
 };

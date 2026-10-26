@@ -129,8 +129,6 @@ export const linkCapability = (capability: Capability) => {
 export const listDeviceSessions = () =>
   unwrap(authClient.multiSession.listDeviceSessions());
 
-// Account changes reload the page so no query, loader or event stream from the
-// previous account survives.
 export const switchAccount = async (sessionToken: string) => {
   await unwrap(authClient.multiSession.setActive({ sessionToken }));
   window.location.assign("/");
@@ -139,7 +137,6 @@ export const switchAccount = async (sessionToken: string) => {
 export const signOut = async (returnTo = "/") => {
   const [current, listed] = await Promise.all([
     unwrap(authClient.getSession()),
-    // A server without multi-session answers 404; sign out normally then.
     listDeviceSessions().catch(() => []),
   ]);
   await (current && hasOtherAccount(listed, current.user.id)
