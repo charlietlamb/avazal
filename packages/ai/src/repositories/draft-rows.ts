@@ -168,6 +168,7 @@ export const writeGenerated = (
       status: cells.status,
       statusTag: write.status._tag,
       editedBody: cells.editedBody,
+      recipients: cells.recipients,
       proposedSlots: cells.proposedSlots,
       model: write.model,
       inputTokens: write.inputTokens,
@@ -183,7 +184,7 @@ export const writeGenerated = (
           ...values,
           ...(isOpen(existing.status)
             ? {}
-            : { attachments: cells.attachments, recipients: cells.recipients }),
+            : { attachments: cells.attachments }),
           ...(write.proposedSlots ? { acceptance: cells.acceptance } : {}),
         })
         .where(eq(mailDraft.id, existing.id));
@@ -195,7 +196,6 @@ export const writeGenerated = (
         threadId: write.threadId,
         createdAt: write.now,
         attachments: cells.attachments,
-        recipients: cells.recipients,
         acceptance: cells.acceptance,
         ...values,
       });
