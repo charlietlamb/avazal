@@ -64,7 +64,7 @@ done
 
 cd "$ROOT"
 if ! { psql "$ADMIN_URL" -qAtc "SELECT 1" >/dev/null 2>&1 \
-  && curl -sf "$LOCALSTACK/_localstack/health" >/dev/null; }; then
+  && curl -sf -m 10 "$LOCALSTACK/_localstack/health" >/dev/null; }; then
   docker compose up -d --no-recreate --wait postgres localstack >/dev/null
 fi
 if [ -z "${E2E_KEEP_DB:-}" ]; then
@@ -125,11 +125,11 @@ bun run apps/server/scripts/seed-chat.ts canonical >"$WORK/seed-chat.log" 2>&1
 
 GOOGLE_FAKE_LOG_REQUESTS=true bun run apps/server/scripts/e2e/stack-gmail-fake.ts "$GMAIL_PORT" "$GMAIL_CONTROL_PORT" >"$WORK/gmail.log" 2>&1 &
 PIDS+=($!)
-wait_for "gmail fake" "curl -sf $E2E_GMAIL_CONTROL_URL/healthz >/dev/null" 30
+wait_for "gmail fake" "curl -sf -m 10 $E2E_GMAIL_CONTROL_URL/healthz >/dev/null" 30
 
 bun run apps/server/src/server.ts >"$WORK/server.log" 2>&1 &
 PIDS+=($!)
-wait_for "server" "curl -sf http://127.0.0.1:$SERVER_PORT/healthz >/dev/null" 60
+wait_for "server" "curl -sf -m 10 http://127.0.0.1:$SERVER_PORT/healthz >/dev/null" 60
 
 if [ "${E2E_WEB_MODE:-dev}" = "production" ]; then
   (cd apps/web && bun x vite build >"$WORK/build.log" 2>&1)
@@ -138,7 +138,7 @@ else
   (cd apps/web && PORT="$WEB_PORT" exec bun x vite dev --host 127.0.0.1 --port "$WEB_PORT" --strictPort >"$WORK/web.log" 2>&1) &
 fi
 PIDS+=($!)
-wait_for "web" "curl -sf $E2E_WEB_URL/ >/dev/null" 120
+wait_for "web" "curl -sf -m 10 $E2E_WEB_URL/ >/dev/null" 120
 
 echo "stack ready web=$E2E_WEB_URL server=$AUTH_SERVER_URL db=$DATABASE"
 "$@"
