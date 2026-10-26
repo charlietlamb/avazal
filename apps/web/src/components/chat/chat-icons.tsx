@@ -390,14 +390,6 @@ export const CopyIcon = glyph(
   </>
 );
 
-export const OpenOutIcon = glyph(
-  <path
-    d="M9 3h4v4M13 3 7.5 8.5M11 9.5V12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h2.5"
-    strokeWidth="1.3"
-    {...STROKE}
-  />
-);
-
 export const LeaveIcon = glyph(
   <path
     d="M6 3H3.5A1 1 0 0 0 2.5 4v8a1 1 0 0 0 1 1H6M10 5l3 3-3 3M13 8H6"

@@ -5,13 +5,9 @@ import {
   type ReadSession,
 } from "@/mail/read-marker";
 
-type Overlay = "none" | "help" | "move" | "tabs" | "account" | "accounts";
+type Overlay = "none" | "help" | "move" | "account" | "accounts";
 
-const MENU_OVERLAYS: ReadonlySet<Overlay> = new Set([
-  "tabs",
-  "account",
-  "accounts",
-]);
+const MENU_OVERLAYS: ReadonlySet<Overlay> = new Set(["account", "accounts"]);
 
 export const isMenuOverlay = (overlay: Overlay) => MENU_OVERLAYS.has(overlay);
 

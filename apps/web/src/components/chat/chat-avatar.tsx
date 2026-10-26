@@ -9,18 +9,21 @@ import {
 const SHAPE = {
   xs: "rounded-tile",
   sm: "rounded-item",
+  md: "rounded-md",
   lg: "size-12 rounded-lg text-title",
 } as const;
 
 const TILE = {
   xs: "size-4 text-3xs leading-3",
   sm: "size-5 text-xs leading-4",
+  md: "size-9 text-lg leading-6",
   lg: "text-xl leading-7",
 } as const;
 
 const AVATAR_SIZE: Record<keyof typeof SHAPE, ContactAvatarSize> = {
   xs: "xs",
   sm: "sm",
+  md: "message",
   lg: "lg",
 };
 

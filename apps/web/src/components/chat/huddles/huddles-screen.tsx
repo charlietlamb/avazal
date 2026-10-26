@@ -8,7 +8,11 @@ import { useSurfacesBackend } from "@/chat/surfaces-backend";
 import { huddlesQuery } from "@/chat/surfaces-queries";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ListNote } from "@/components/chat/drafts/list-note";
-import { HeaderBar, HeaderNote } from "@/components/chat/header-bar";
+import {
+  HeaderBar,
+  HeaderNote,
+  WORKSPACE_SOURCE,
+} from "@/components/chat/header-bar";
 import { LiveHuddleCard } from "@/components/chat/huddles/live-huddle-card";
 import { RecentHuddleRow } from "@/components/chat/huddles/recent-huddle-row";
 import { LinkOutLabel } from "@/components/chat/link-out-label";
@@ -108,7 +112,7 @@ function HuddlesBody() {
 export function HuddlesScreen() {
   return (
     <section className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <HeaderBar>
+      <HeaderBar source={WORKSPACE_SOURCE}>
         <span className="shrink-0 font-medium text-ink text-xs">Huddles</span>
         <HeaderNote>
           Live and recent huddles in your channels and DMs

@@ -13,30 +13,40 @@ interface Box {
 const CONTROL_HEIGHT = 28;
 
 interface BarLayout {
+  readonly activeShown: boolean;
   readonly controls: readonly Box[];
   readonly hidden: boolean;
   readonly more: boolean;
+  readonly shown: readonly Box[];
   readonly tabs: readonly Box[];
 }
 
+const TAB_MIN_WIDTH = 104;
+
 const barLayout = (page: Page): Promise<BarLayout> =>
   page.evaluate(() => {
-    const nav = document.querySelector('nav[aria-label="Open threads"]');
+    const nav = document.querySelector('nav[aria-label="Open tabs"]');
     const end = nav?.nextElementSibling;
     const box = (element: Element) => {
       const rect = element.getBoundingClientRect();
       return { left: rect.left, right: rect.right, height: rect.height };
     };
-    const strip = nav?.querySelector("ul") ?? null;
-    const tabs = [...(nav?.children ?? [])];
+    const items = [...(nav?.querySelectorAll("li") ?? [])];
+    const shown = items.filter((item) => !item.hidden);
+    const active = nav?.querySelector("[aria-current=page]") ?? null;
+    const tabs = [...(nav?.children ?? [])].filter(
+      (element) => element.getBoundingClientRect().width > 0
+    );
     const controls = [...(end?.children ?? [])].filter(
       (element) => element.getBoundingClientRect().width > 0
     );
     return {
       tabs: tabs.map(box),
+      shown: shown.map(box),
       controls: controls.map(box),
       more: nav?.querySelector("[data-design=tab-overflow]") !== null,
-      hidden: strip !== null && strip.scrollWidth > strip.clientWidth + 1,
+      hidden: shown.length < items.length,
+      activeShown: active === null || !(active.closest("li")?.hidden ?? false),
     };
   });
 
@@ -58,6 +68,13 @@ const expectNoOverlap = (layout: BarLayout) => {
     }
   }
   expect(layout.more, "hidden tabs need the more chip").toBe(layout.hidden);
+  expect(layout.activeShown, "the active tab is hidden").toBe(true);
+  for (const tab of layout.shown.length > 1 ? layout.shown : []) {
+    expect(
+      tab.right - tab.left,
+      "a tab is squeezed below its minimum width"
+    ).toBeGreaterThanOrEqual(TAB_MIN_WIDTH - 0.5);
+  }
 };
 
 for (const width of WIDTHS) {
@@ -72,7 +89,7 @@ for (const width of WIDTHS) {
         await page.setViewportSize({ width, height: 800 });
         await page.goto(url);
         await expect(
-          page.locator('nav[aria-label="Open threads"] li').first()
+          page.locator('nav[aria-label="Open tabs"] li:not([hidden])').first()
         ).toBeVisible();
         if (sidebar === "collapsed") {
           await page.keyboard.press("ControlOrMeta+b");

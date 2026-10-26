@@ -127,3 +127,42 @@ export const stepTab = (
     ? undefined
     : next;
 };
+
+export const TAB_MIN_WIDTH = 104;
+export const TAB_GAP = 6;
+const STRIP_BUTTON = 28;
+
+export const tabSlots = (width: number, buttons: number) =>
+  Math.max(
+    0,
+    Math.floor(
+      (width - buttons * (STRIP_BUTTON + TAB_GAP) + TAB_GAP) /
+        (TAB_MIN_WIDTH + TAB_GAP)
+    )
+  );
+
+export const tabCapacity = (width: number, count: number) => {
+  const withoutMenu = tabSlots(width, 1);
+  if (count <= withoutMenu) {
+    return count;
+  }
+  return Math.max(Math.min(count, 1), tabSlots(width, 2));
+};
+
+export const shownRange = (
+  count: number,
+  capacity: number,
+  activeIndex: number
+): { readonly start: number; readonly end: number } => {
+  if (count <= capacity) {
+    return { start: 0, end: count };
+  }
+  if (capacity <= 0) {
+    return { start: 0, end: 0 };
+  }
+  const start =
+    activeIndex < capacity
+      ? 0
+      : Math.min(activeIndex, count - 1) - capacity + 1;
+  return { start, end: start + capacity };
+};

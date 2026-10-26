@@ -1,5 +1,5 @@
 import type { ChatCapabilities } from "@avazal/schema/chat";
-import type { ExternalId } from "@avazal/schema/chat-ids";
+import type { ChatProviderId, ExternalId } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
 import {
   DropdownMenu,
@@ -19,7 +19,6 @@ import {
   CopyIcon,
   LinkIcon,
   MoreIcon,
-  OpenOutIcon,
   PencilIcon,
   PinIcon,
   ReminderIcon,
@@ -28,6 +27,7 @@ import {
 } from "@/components/chat/chat-icons";
 import { setOverlay } from "@/components/chat/message-actions-context";
 import { MessageRemindSubmenu } from "@/components/chat/message-remind-submenu";
+import { ProviderMark } from "@/components/chat/provider-mark";
 import {
   FLOATING_MENU,
   MENU_ICON,
@@ -90,10 +90,12 @@ const menuGroups = (
     capabilities,
     channel,
     own,
+    provider,
   }: {
     readonly capabilities: ChatCapabilities | null;
     readonly channel: boolean;
     readonly own: boolean;
+    readonly provider: ChatProviderId | null;
   }
 ): readonly (readonly MenuEntry[])[] => {
   const linkOut = capabilities?.linkOut ?? null;
@@ -119,9 +121,15 @@ const menuGroups = (
             "More message shortcuts",
             <AppsIcon />,
             null,
-            `Open in ${linkOut.label} ↗`
+            `in ${linkOut.label}`
           ),
-          entry("open", `Open in ${linkOut.label}`, <OpenOutIcon />, null, "↗"),
+          entry(
+            "open",
+            `Open in ${linkOut.label}`,
+            provider === null ? null : <ProviderMark provider={provider} />,
+            null,
+            ""
+          ),
         ],
     own
       ? [
@@ -146,7 +154,7 @@ export function MessageMenu({
   readonly target: MessageTarget;
   readonly triggerClassName: string;
 }) {
-  const { capabilities, conversations, me } = useChatDirectory();
+  const { capabilities, conversations, me, provider } = useChatDirectory();
   const { message } = target;
   const groups = menuGroups(message, {
     capabilities,
@@ -154,6 +162,7 @@ export function MessageMenu({
       conversationWithId(conversations, message.conversationId)
     ),
     own: isOwnMessage(message, me),
+    provider,
   });
   const run = (action: MenuAction) => {
     setOverlay(store, target, "menu", false);

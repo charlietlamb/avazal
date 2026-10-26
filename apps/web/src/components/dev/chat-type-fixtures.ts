@@ -1,4 +1,8 @@
-import type { Attachment, ChatFile } from "@avazal/schema/chat-message";
+import type {
+  Attachment,
+  ChatFile,
+  SystemEvent,
+} from "@avazal/schema/chat-message";
 import type { RichText } from "@avazal/schema/chat-rich-text";
 import {
   app,
@@ -286,6 +290,15 @@ const appSay = (
   ...extra,
 });
 
+const event = (
+  sentAt: Date,
+  memberId: string,
+  system: SystemEvent
+): BoardMessage => ({
+  ...say(sentAt, by(memberId), plain(""), { kind: "system" }),
+  system,
+});
+
 export const messageTypesConversation = (now: Date): BoardConversation => {
   const clock = clockOf(now);
   const at = (minutes: number) => clock.minutesAgo(minutes);
@@ -374,6 +387,33 @@ export const messageTypesConversation = (now: Date): BoardConversation => {
       }),
       system: { _tag: "tombstone" },
     },
+    event(at(22), "U0SARAH", {
+      _tag: "joined",
+      memberId: id("U0SARAH"),
+      inviterId: null,
+    }),
+    event(at(22), "U0PRIYA", {
+      _tag: "joined",
+      memberId: id("U0PRIYA"),
+      inviterId: null,
+    }),
+    event(at(21), "U0DANIEL", {
+      _tag: "joined",
+      memberId: id("U0DANIEL"),
+      inviterId: null,
+    }),
+    event(at(21), "U0ANA", { _tag: "left", memberId: id("U0ANA") }),
+    event(at(18), "U0CHARLIE", {
+      _tag: "topic",
+      topic: "Every Slack message type Avazal renders",
+    }),
+    event(at(16), "U0DANIEL", { _tag: "pinned", messageId: null }),
+    event(at(12), "U0MAYA", {
+      _tag: "huddle",
+      startedAt: at(46),
+      endedAt: at(12),
+      memberIds: ["U0MAYA", "U0DANIEL", "U0PRIYA"].map(id),
+    }),
   ];
   return conversation(
     {

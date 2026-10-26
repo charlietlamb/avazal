@@ -1,10 +1,21 @@
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import type { ChatMessage, SystemEvent } from "@avazal/schema/chat-message";
 import { plainText } from "@avazal/schema/chat-rich-text";
-import type { ComponentType, SVGProps } from "react";
-import { memberName, speakerOf } from "@/chat/chat-directory";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@avazal/ui/components/popover";
+import { cn } from "@avazal/ui/lib/utils";
+import type { ComponentType, ReactNode, SVGProps } from "react";
+import { memberName, memberSpeaker, speakerOf } from "@/chat/chat-directory";
 import { chatClock } from "@/chat/chat-time";
-import { systemSubject, systemText } from "@/chat/system-text";
+import {
+  membershipSummary,
+  systemSubject,
+  systemText,
+} from "@/chat/system-text";
+import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import {
   ArchiveIcon,
@@ -40,6 +51,37 @@ const ICONS: Record<
   unknown: InfoIcon,
 };
 
+const ROW = "flex min-h-8 shrink-0 items-center gap-2 py-1 pr-6 pl-17.5";
+const PILL =
+  "flex h-6 min-w-0 items-center gap-1.5 rounded-sm bg-alpha-4 px-2 text-ink-subtle text-xs ring-1 ring-border-subtle ring-inset";
+const MAX_FACES = 3;
+
+function StampTime({ at }: { readonly at: Date }) {
+  return (
+    <time
+      className="shrink-0 text-2xs text-ink-subtle tabular-nums"
+      dateTime={at.toISOString()}
+    >
+      {chatClock(at)}
+    </time>
+  );
+}
+
+function SystemPill({
+  at,
+  children,
+}: {
+  readonly at: Date;
+  readonly children: ReactNode;
+}) {
+  return (
+    <div className={ROW}>
+      {children}
+      <StampTime at={at} />
+    </div>
+  );
+}
+
 function SystemLine({
   subject,
   subjectName,
@@ -54,7 +96,7 @@ function SystemLine({
   }
   return (
     <>
-      <MemberLink className="font-medium text-ink-secondary" memberId={subject}>
+      <MemberLink className="font-medium text-ink-body" memberId={subject}>
         <MemberName memberId={subject} />
       </MemberLink>
       {text.slice(subjectName.length)}
@@ -78,29 +120,125 @@ export function SystemRow({
   const subject = systemSubject(event, message.author);
   const subjectName = subject === null ? "" : memberName(members, subject);
   return (
-    <div className="flex h-7 shrink-0 items-center gap-2.5 px-6">
-      <span className="flex w-5 shrink-0 justify-center text-ink-subtle">
-        <Icon />
+    <SystemPill at={message.sentAt}>
+      <span className={PILL}>
+        <span className="flex shrink-0 text-icon [&_svg]:size-3.5">
+          <Icon />
+        </span>
+        <span className="min-w-0 truncate">
+          <SystemLine
+            subject={subject}
+            subjectName={subjectName}
+            text={systemText(
+              event,
+              speakerOf(message.author, members).name,
+              channel,
+              members,
+              plainText(message.content)
+            )}
+          />
+        </span>
       </span>
-      <span className="min-w-0 flex-1 truncate text-ink-muted text-xs">
-        <SystemLine
-          subject={systemSubject(event, message.author)}
-          subjectName={subjectName}
-          text={systemText(
-            event,
-            speakerOf(message.author, members).name,
-            channel,
-            members,
-            plainText(message.content)
-          )}
+    </SystemPill>
+  );
+}
+
+const changesOf = (messages: readonly ChatMessage[]) =>
+  messages.flatMap((message) => {
+    const event = message.system;
+    if (event?._tag === "joined") {
+      return [{ memberId: event.memberId, joined: true, at: message.sentAt }];
+    }
+    return event?._tag === "left"
+      ? [{ memberId: event.memberId, joined: false, at: message.sentAt }]
+      : [];
+  });
+
+export function MembershipRow({
+  messages,
+}: {
+  readonly messages: readonly ChatMessage[];
+}) {
+  const { members } = useChatDirectory();
+  const changes = changesOf(messages);
+  const last = messages.at(-1);
+  if (last === undefined) {
+    return null;
+  }
+  const { subject, verb } = membershipSummary(changes, members);
+  const faces = [...new Set(changes.map((change) => change.memberId))].slice(
+    0,
+    MAX_FACES
+  );
+  const allLeft = changes.every((change) => !change.joined);
+  const faceStack = (
+    <span className={cn("flex shrink-0", allLeft && "opacity-55")}>
+      {faces.map((memberId, index) => (
+        <ChatAvatar
+          className={cn("ring-2 ring-panel", index > 0 && "-ml-0.75")}
+          key={memberId}
+          size="xs"
+          speaker={memberSpeaker(members, memberId)}
         />
-      </span>
-      <time
-        className="shrink-0 text-2xs text-ink-subtle leading-3.5"
-        dateTime={message.sentAt.toISOString()}
-      >
-        {chatClock(message.sentAt)}
-      </time>
-    </div>
+      ))}
+    </span>
+  );
+  const only = faces.length === 1 ? faces[0] : undefined;
+  if (only !== undefined) {
+    return (
+      <SystemPill at={last.sentAt}>
+        <span className={cn(PILL, "pl-1")}>
+          {faceStack}
+          <MemberLink
+            className="min-w-0 truncate font-medium text-ink-body"
+            memberId={only}
+          >
+            <MemberName memberId={only} />
+          </MemberLink>
+          <span className="shrink-0">{verb}</span>
+        </span>
+      </SystemPill>
+    );
+  }
+  return (
+    <SystemPill at={last.sentAt}>
+      <Popover>
+        <PopoverTrigger
+          className={cn(
+            PILL,
+            "pl-1 outline-none transition-colors hover:bg-alpha-8 hover:ring-border focus-visible:ring-2 focus-visible:ring-ring/30 data-popup-open:bg-alpha-8 data-popup-open:ring-border"
+          )}
+          delay={150}
+          openOnHover
+        >
+          {faceStack}
+          <span className="min-w-0 truncate font-medium text-ink-body">
+            {subject}
+          </span>
+          <span className="shrink-0">{verb}</span>
+        </PopoverTrigger>
+        <PopoverContent align="start" className="flex w-60 flex-col p-1">
+          {changes.map((change) => (
+            <MemberLink
+              className="flex h-7 items-center gap-2 rounded-sm px-2 text-label hover:bg-alpha-4"
+              key={`${change.memberId}:${change.at.getTime()}`}
+              memberId={change.memberId}
+            >
+              <ChatAvatar
+                size="xs"
+                speaker={memberSpeaker(members, change.memberId)}
+              />
+              <MemberName
+                className="min-w-0 flex-1 truncate text-ink"
+                memberId={change.memberId}
+              />
+              <span className="shrink-0 text-2xs text-ink-subtle">
+                {change.joined ? "joined" : "left"} {chatClock(change.at)}
+              </span>
+            </MemberLink>
+          ))}
+        </PopoverContent>
+      </Popover>
+    </SystemPill>
   );
 }

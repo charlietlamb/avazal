@@ -1,6 +1,6 @@
 import type { MailTarget } from "@/mail/mail-navigation";
 import { type MailView, matchView, SCHEDULED_VIEW } from "@/mail/mail-view";
-import type { Section } from "@/mail/thread-tabs";
+import type { Section } from "@/tabs/tab-model";
 
 export type MailSection = Exclude<Section, "calendar">;
 

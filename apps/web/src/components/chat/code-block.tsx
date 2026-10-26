@@ -8,6 +8,7 @@ import {
   loadHighlights,
   plainLines,
 } from "@/chat/code-highlight";
+import { CopyIcon, SmallCheckIcon } from "@/components/chat/chat-icons";
 
 const TONE: Record<CodeTone, string> = {
   plain: "text-code-plain",
@@ -51,11 +52,18 @@ function CopyCode({ code }: { readonly code: string }) {
   const { copied, copy } = useCopy();
   return (
     <button
-      className="rounded-xs text-2xs text-ink-subtle outline-none hover:text-ink-secondary focus-visible:ring-2 focus-visible:ring-ring/30"
+      aria-label={copied ? "Copied" : "Copy code"}
+      className={cn(
+        "flex size-4 shrink-0 items-center justify-center rounded-tile text-icon outline-none transition-opacity hover:text-ink-secondary focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring/30 [&_svg]:size-3.5",
+        copied
+          ? "text-success opacity-100"
+          : "opacity-0 group-hover/code:opacity-100"
+      )}
+      data-copy-code=""
       onClick={() => copy(code)}
       type="button"
     >
-      {copied ? "Copied" : "Copy"}
+      {copied ? <SmallCheckIcon /> : <CopyIcon />}
     </button>
   );
 }
@@ -95,7 +103,7 @@ export function CodeBlock({
 }) {
   return (
     <div
-      className="flex w-full max-w-140 flex-col gap-0.5 rounded-control bg-raised px-3 py-2 ring-1 ring-border ring-inset"
+      className="group/code flex w-full max-w-140 flex-col gap-0.5 rounded-control bg-raised px-3 py-2 ring-1 ring-border ring-inset"
       data-code-block=""
     >
       <div className="flex h-4 items-center justify-between gap-3">

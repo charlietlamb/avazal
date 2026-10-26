@@ -1,6 +1,6 @@
 import type { ChatMessage } from "@avazal/schema/chat-message";
 import { memberSpeaker } from "@/chat/chat-directory";
-import { agoLabel } from "@/chat/chat-time";
+import { replyStamp } from "@/chat/chat-time";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ChatLink } from "@/components/chat/chat-link";
@@ -15,7 +15,7 @@ export function ThreadSummary({ message }: { readonly message: ChatMessage }) {
     return null;
   }
   return (
-    <span className="flex h-5 w-fit items-center gap-1.5 text-xs">
+    <span className="flex h-6 w-fit items-center gap-2 text-xs">
       <span className="flex items-center gap-0.5">
         {thread.replyMemberIds.slice(0, MAX_FACES).map((memberId) => (
           <MemberLink
@@ -24,7 +24,11 @@ export function ThreadSummary({ message }: { readonly message: ChatMessage }) {
             label={`Open ${memberSpeaker(members, memberId).name}'s profile`}
             memberId={memberId}
           >
-            <ChatAvatar size="xs" speaker={memberSpeaker(members, memberId)} />
+            <ChatAvatar
+              className="size-5"
+              size="sm"
+              speaker={memberSpeaker(members, memberId)}
+            />
           </MemberLink>
         ))}
       </span>
@@ -36,12 +40,12 @@ export function ThreadSummary({ message }: { readonly message: ChatMessage }) {
           threadId: thread.rootId,
         }}
       >
-        <span className="font-medium text-ink">
+        <span className="font-semibold text-brand-text text-label">
           {thread.replyCount === 1 ? "1 reply" : `${thread.replyCount} replies`}
         </span>
         {thread.latestReplyAt === null ? null : (
           <span className="text-ink-subtle">
-            Last reply {agoLabel(thread.latestReplyAt, now)}
+            Last reply {replyStamp(thread.latestReplyAt, now)}
           </span>
         )}
       </ChatLink>

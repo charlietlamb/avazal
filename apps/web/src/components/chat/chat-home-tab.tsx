@@ -13,6 +13,7 @@ import {
   FileOutlineIcon,
   HuddleIcon,
 } from "@/components/chat/surfaces/surface-icons";
+import { ACTIVE_HOME_TAB, HOME_TAB } from "@/components/tabs/tab-styles";
 
 type HomeKind = Exclude<ChatView["kind"], "conversation" | "search">;
 
@@ -67,11 +68,8 @@ export function ChatHomeTab({ view }: { readonly view: ChatView }) {
   return (
     <ChatLink
       aria-current={active ? "page" : undefined}
-      className={cn(
-        "flex h-7 shrink-0 items-center gap-2 rounded-md bg-tab pr-2.5 pl-2 text-ink-muted text-label leading-4 outline-none transition-surface hover:text-ink-secondary focus-visible:ring-2 focus-visible:ring-ring/30 [&_svg]:text-ink-faint",
-        active &&
-          "bg-tab-active text-ink shadow-panel ring-1 ring-tab-edge ring-inset hover:text-ink [&_svg]:text-ink"
-      )}
+      className={cn(HOME_TAB, active && ACTIVE_HOME_TAB)}
+      data-design="home-tab"
       to={tab.to}
     >
       {tab.icon}

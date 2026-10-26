@@ -8,7 +8,7 @@ import {
   isChatTab,
   isSectionTab,
   type OpenTab,
-} from "@/mail/thread-tabs";
+} from "@/tabs/tab-model";
 
 const INBOX: MailTarget = { tab: "all" };
 

@@ -7,6 +7,7 @@ import { rowKey } from "@/chat/composer/outbox";
 import { usePendingMessages } from "@/chat/composer/use-pending-messages";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ChatLink } from "@/components/chat/chat-link";
+import { ThreadSourceMark } from "@/components/chat/chat-source-mark";
 import { ComposerSlot } from "@/components/chat/composer-slot";
 import { ConversationIcon } from "@/components/chat/conversation-icon";
 import { MessageItem } from "@/components/chat/message-item";
@@ -57,8 +58,9 @@ export function ThreadPane({
   });
   return (
     <aside className="flex w-95 shrink-0 flex-col border-border border-l max-lg:hidden">
-      <header className="flex h-8 shrink-0 items-center justify-between border-border border-b pr-4 pl-5">
+      <header className="flex h-8 shrink-0 items-center justify-between border-border border-b pr-4 pl-4">
         <span className="flex min-w-0 items-center gap-1.5 text-xs">
+          <ThreadSourceMark root={thread.root} />
           <span className="font-medium text-ink">Thread</span>
           <span className="text-ink-subtle">in</span>
           <ConversationIcon

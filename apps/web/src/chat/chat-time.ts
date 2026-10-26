@@ -1,4 +1,4 @@
-import { clock24, formatIn, sameDayIn } from "@avazal/ui/lib/format-date";
+import { clock12, formatIn, sameDayIn } from "@avazal/ui/lib/format-date";
 import { dayLabel, dayLabelKey } from "@/mail/mail-time";
 
 const MINUTE_MS = 60_000;
@@ -6,7 +6,10 @@ const HOUR_MINUTES = 60;
 const DAY_HOURS = 24;
 const WEEK_DAYS = 6;
 
-export const chatClock = (at: Date, timeZone?: string) => clock24(at, timeZone);
+export const chatClock = (at: Date, timeZone?: string) => clock12(at, timeZone);
+
+export const gutterClock = (at: Date, timeZone?: string) =>
+  formatIn(at, "h:mm", timeZone);
 
 export const chatDay = (at: Date, now: Date, timeZone?: string) =>
   dayLabel(at, now, timeZone);
@@ -30,6 +33,11 @@ export const stampTime = (at: Date, now: Date, timeZone?: string) => {
   }
   return `${chatDay(at, now, timeZone)} ${chatClock(at, timeZone)}`;
 };
+
+export const replyStamp = (at: Date, now: Date, timeZone?: string) =>
+  sameDayIn(at, now, timeZone)
+    ? `today at ${chatClock(at, timeZone)}`
+    : `${chatDay(at, now, timeZone)} at ${chatClock(at, timeZone)}`;
 
 export const activityTime = (at: Date, now: Date, timeZone?: string) =>
   sameDayIn(at, now, timeZone)

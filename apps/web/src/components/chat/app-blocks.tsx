@@ -78,7 +78,9 @@ function Block({
   const callSource = useCallSource();
   switch (block.kind) {
     case "heading":
-      return <p className="font-semibold text-ink text-label">{block.text}</p>;
+      return (
+        <p className="font-semibold text-ink text-message">{block.text}</p>
+      );
     case "text":
       return block.accessory === null ? (
         <RichTextView content={block.text} />
@@ -98,7 +100,10 @@ function Block({
               {field.label === null ? null : (
                 <span className={FIELD_LABEL}>{field.label}</span>
               )}
-              <RichTextView className="text-ink" content={field.value} />
+              <RichTextView
+                className="text-ink text-label"
+                content={field.value}
+              />
             </div>
           ))}
         </div>

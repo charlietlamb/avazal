@@ -1,10 +1,21 @@
-export function ReaderSubject({ subject }: { readonly subject: string }) {
+import type { ReactNode } from "react";
+
+export function ReaderSubject({
+  source = null,
+  subject,
+}: {
+  readonly source?: ReactNode;
+  readonly subject: string;
+}) {
   return (
-    <h1
-      className="mb-5 text-balance font-semibold text-ink text-subject leading-7 [overflow-wrap:anywhere]"
-      data-design="subject"
-    >
-      {subject || "(no subject)"}
-    </h1>
+    <div className="mb-5 flex items-start gap-2">
+      {source}
+      <h1
+        className="min-w-0 flex-1 text-balance font-semibold text-ink text-subject leading-7 [overflow-wrap:anywhere]"
+        data-design="subject"
+      >
+        {subject || "(no subject)"}
+      </h1>
+    </div>
   );
 }

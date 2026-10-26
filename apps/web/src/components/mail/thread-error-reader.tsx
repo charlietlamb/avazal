@@ -1,4 +1,5 @@
 import type { ThreadRow } from "@avazal/schema/mail-ai";
+import { GmailSourceMark } from "@/components/mail/gmail-source-mark";
 import { ReaderBackRow } from "@/components/mail/reader-back-row";
 import { ReaderFooter } from "@/components/mail/reader-footer";
 import { ReaderFrame } from "@/components/mail/reader-frame";
@@ -25,7 +26,12 @@ export function ThreadErrorReader({
   return (
     <ReaderFrame footer={<ReaderFooter hints={ERROR_HINTS} />}>
       <ReaderBackRow label={backLabel} position={position} />
-      {row ? <ReaderSubject subject={row.subject} /> : null}
+      {row ? (
+        <ReaderSubject
+          source={<GmailSourceMark account={account} subject={row.subject} />}
+          subject={row.subject}
+        />
+      ) : null}
       <ThreadErrorCard
         account={account}
         error={error}

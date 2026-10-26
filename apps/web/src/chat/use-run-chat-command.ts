@@ -2,7 +2,6 @@ import type { ConversationId } from "@avazal/schema/chat-ids";
 import { useNavigate } from "@tanstack/react-router";
 import { type ChatCommandId, chatCommandView } from "@/chat/chat-commands";
 import { type ChatView, patchChatSearch } from "@/chat/chat-view";
-import { useCloseChatTab } from "@/chat/use-close-chat-tab";
 import { openNewMessage } from "@/components/chat/new-message/new-message-store";
 
 export interface ChatCommandRunner {
@@ -12,15 +11,12 @@ export interface ChatCommandRunner {
 
 export function useRunChatCommand({
   activeId,
-  onClose,
-  tabs,
+  closeTab,
 }: {
   readonly activeId: ConversationId | null;
-  readonly onClose: (id: ConversationId) => void;
-  readonly tabs: readonly ConversationId[];
+  readonly closeTab: (id: ConversationId) => void;
 }): ChatCommandRunner {
   const navigate = useNavigate();
-  const closeTab = useCloseChatTab({ activeId, onClose, tabs });
 
   const show = (view: ChatView) => {
     navigate({ to: ".", search: patchChatSearch(view) }).catch(() => undefined);

@@ -18,7 +18,7 @@ import {
 import { BlockButton } from "@/components/chat/block-button";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
-import { FileCard } from "@/components/chat/file-card";
+import { FileChip } from "@/components/chat/file-chip";
 import { ImageUnavailable } from "@/components/chat/image-unavailable";
 import { useImageLoad } from "@/components/chat/use-image-load";
 
@@ -170,7 +170,7 @@ const remoteFile = (file: AppFile): ChatFile => ({
 
 export function FileBlock({ file }: { readonly file: AppFile }) {
   return (
-    <FileCard
+    <FileChip
       file={remoteFile(file)}
       remote={{ detail: file.detail, url: file.url }}
     />

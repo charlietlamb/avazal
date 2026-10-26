@@ -15,8 +15,10 @@ import { daysWindow, rangeDays } from "@/calendar/calendar-range";
 import { CalendarSidebarPanel } from "@/calendar/calendar-sidebar";
 import { ConnectCalendar } from "@/calendar/connect-calendar";
 import { CONNECTABLE } from "@/chat/provider-display";
+import { HomeTab } from "@/components/mail/inbox-home-tab";
 import { MailAccountMenu } from "@/components/mail/mail-account-menu";
 import { MailHomeContext } from "@/components/mail/mail-link";
+import { MailTabBar } from "@/components/mail/mail-tab-bar";
 import { MailUiProvider } from "@/components/mail/mail-ui-provider";
 import { SidebarBrandControls } from "@/components/mail/sidebar-brand";
 import { SettingsCommands } from "@/components/settings/settings-commands";
@@ -25,11 +27,9 @@ import { AppPanel } from "@/components/shell/app-panel";
 import { AppRail, RailPlusButton } from "@/components/shell/app-rail";
 import { AppSidebarProvider } from "@/components/shell/app-sidebar-provider";
 import { APP_SIDEBAR_STYLE } from "@/components/shell/app-sidebar-style";
-import { AppTabBar } from "@/components/shell/app-tab-bar";
-import { HomeTab } from "@/components/shell/home-tab";
 import { startAddAccount } from "@/errors/show-error-toast";
 import { useDesktopAttention } from "@/lib/use-desktop-attention";
-import { rememberSection } from "@/mail/use-thread-tabs";
+import { rememberSection } from "@/tabs/tab-store";
 
 const NEW_EVENT_URL = "https://calendar.google.com/calendar/r/eventedit";
 
@@ -102,7 +102,7 @@ export function CalendarScreen({
             </Sidebar>
             <AppPanel
               bar={
-                <AppTabBar
+                <MailTabBar
                   activeId="calendar"
                   home={<HomeTab active={false} view={null} />}
                   section="calendar"

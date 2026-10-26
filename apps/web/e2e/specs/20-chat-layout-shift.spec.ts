@@ -20,7 +20,7 @@ import {
 
 const OPENS_TAB = { opensTab: true } as const;
 const PRIYA_DM = /^P Priya Raman/;
-const CLOCK_TIME = /\d{2}:\d{2}$/;
+const CLOCK_TIME = /\d{1,2}:\d{2} [AP]M$/;
 const VIEWS: readonly string[] = [
   "/chat",
   "/chat?tab=dms",

@@ -12,6 +12,11 @@ export type StreamItem =
       readonly grouped: boolean;
       readonly key: string;
       readonly message: ChatMessage;
+    }
+  | {
+      readonly kind: "members";
+      readonly key: string;
+      readonly messages: readonly ChatMessage[];
     };
 
 const GROUP_WINDOW_MS = 5 * 60_000;
@@ -62,6 +67,33 @@ const firstUnread = (
   me: ExternalId | null
 ) => (cursor === null ? undefined : messages.find(isUnreadFor(cursor, me))?.id);
 
+const isMembership = (message: ChatMessage) =>
+  message.kind === "system" &&
+  message.deletedAt === null &&
+  (message.system?._tag === "joined" || message.system?._tag === "left");
+
+const foldMembership = (items: readonly StreamItem[]): readonly StreamItem[] =>
+  items.reduce<StreamItem[]>((folded, item) => {
+    if (item.kind !== "message" || !isMembership(item.message)) {
+      folded.push(item);
+      return folded;
+    }
+    const last = folded.at(-1);
+    if (last?.kind === "members") {
+      folded[folded.length - 1] = {
+        ...last,
+        messages: [...last.messages, item.message],
+      };
+      return folded;
+    }
+    folded.push({
+      kind: "members",
+      key: `members:${item.key}`,
+      messages: [item.message],
+    });
+    return folded;
+  }, []);
+
 export const streamItems = (
   messages: readonly ChatMessage[],
   cursor: ReadCursor | null,
@@ -72,7 +104,7 @@ export const streamItems = (
   const unreadId = firstUnread(messages, cursor, me);
   let day: string | null = null;
   let previous: ChatMessage | null = null;
-  return messages.flatMap((message): readonly StreamItem[] => {
+  const items = messages.flatMap((message): readonly StreamItem[] => {
     const key = chatDayKey(message.sentAt, timeZone);
     const divider: readonly StreamItem[] =
       key === day
@@ -96,4 +128,5 @@ export const streamItems = (
       { kind: "message", grouped, key: rowKey(message.id), message },
     ];
   });
+  return foldMembership(items);
 };

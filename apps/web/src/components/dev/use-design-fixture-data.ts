@@ -21,8 +21,8 @@ import {
 } from "@/mail/mail-queries";
 import type { MailView } from "@/mail/mail-view";
 import { TAB_ORDER } from "@/mail/tabs";
-import { previewTabs } from "@/mail/use-thread-tabs";
 import { billingQuery } from "@/settings/settings-queries";
+import { previewTabs } from "@/tabs/tab-store";
 
 const SIDEBAR_VIEWS: readonly MailView[] = [
   { tab: "all" },

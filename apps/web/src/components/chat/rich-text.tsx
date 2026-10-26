@@ -157,7 +157,7 @@ export function RichTextView({
   return (
     <div
       className={cn(
-        "flex flex-col gap-1 text-ink-body text-label",
+        "flex flex-col gap-1 text-ink-body text-message",
         className,
         jumbo && "text-jumbo"
       )}

@@ -17,7 +17,7 @@ import { useMessageActions } from "@/components/chat/message-actions-context";
 import { MessageItem } from "@/components/chat/message-item";
 import { NewLine } from "@/components/chat/new-line";
 import { OutboxMessage } from "@/components/chat/outbox-message";
-import { SystemRow } from "@/components/chat/system-row";
+import { MembershipRow, SystemRow } from "@/components/chat/system-row";
 import { useStickToBottom } from "@/components/chat/use-stick-to-bottom";
 
 function Row({
@@ -36,6 +36,8 @@ function Row({
       return <DayDivider label={item.label} />;
     case "new":
       return <NewLine />;
+    case "members":
+      return <MembershipRow messages={item.messages} />;
     default: {
       const outgoing = pending.get(item.message.id);
       if (outgoing !== undefined) {
@@ -43,6 +45,7 @@ function Row({
           <OutboxMessage
             conversation={conversation}
             entry={outgoing}
+            grouped={item.grouped}
             inset="stream"
             message={item.message}
           />

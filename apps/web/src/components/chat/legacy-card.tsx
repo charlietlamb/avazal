@@ -39,7 +39,10 @@ function Field({ field }: { readonly field: CardField }) {
   return (
     <span className="flex items-baseline gap-1.5">
       <span className={FIELD_LABEL}>{field.title}</span>
-      <RichTextView className="text-ink" content={fieldValue(field.value)} />
+      <RichTextView
+        className="text-ink text-label"
+        content={fieldValue(field.value)}
+      />
     </span>
   );
 }

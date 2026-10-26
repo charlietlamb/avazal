@@ -1,7 +1,7 @@
 import type { ChatFile } from "@avazal/schema/chat-message";
 import { useQuery } from "@tanstack/react-query";
 import { CodeBlock } from "@/components/chat/code-block";
-import { FileCard } from "@/components/chat/file-card";
+import { FileChip } from "@/components/chat/file-chip";
 import { useFileHref } from "@/components/chat/surfaces/file-image";
 
 const MAX_LINES = 12;
@@ -36,7 +36,7 @@ export function SnippetFile({ file }: { readonly file: ChatFile }) {
     staleTime: Number.POSITIVE_INFINITY,
   });
   if (href === null || text.isError) {
-    return <FileCard file={file} />;
+    return <FileChip file={file} />;
   }
   const code = text.data ?? "";
   const title = file.title ?? file.name;

@@ -10,7 +10,7 @@ import {
   speakerOf,
 } from "@/chat/chat-directory";
 import { useChatDisplay } from "@/chat/chat-display";
-import { chatClock } from "@/chat/chat-time";
+import { gutterClock } from "@/chat/chat-time";
 import {
   isTarget,
   type MessagePlace,
@@ -74,8 +74,10 @@ function DeletedMessage({
 }) {
   return (
     <div className={cn("flex gap-2.5", INSET[inset])}>
-      <span className="flex size-5 shrink-0 items-center justify-center rounded-item bg-chip text-ink-subtle">
-        <TrashIcon />
+      <span className="flex h-5 shrink-0 items-center justify-center text-ink-subtle">
+        <span className={cn("flex justify-center", avatarWidth(inset))}>
+          <TrashIcon />
+        </span>
       </span>
       <div className="flex flex-col gap-1">
         <p className="text-ink-subtle text-label">This message was deleted.</p>
@@ -84,6 +86,13 @@ function DeletedMessage({
     </div>
   );
 }
+
+const isCard = (inset: MessageInset) =>
+  inset === "card" || inset === "cardRoot";
+
+const avatarSize = (inset: MessageInset) => (isCard(inset) ? "sm" : "md");
+
+const avatarWidth = (inset: MessageInset) => (isCard(inset) ? "w-5" : "w-9");
 
 const hasExtras = (message: ChatMessage) =>
   message.files.length > 0 ||
@@ -210,34 +219,42 @@ function ActionableMessage({
 }
 
 function AuthorAvatar({
+  inset,
   message,
   speaker,
 }: {
+  readonly inset: MessageInset;
   readonly message: ChatMessage;
   readonly speaker: Speaker;
 }) {
   if (message.author._tag !== "Member") {
-    return <ChatAvatar speaker={speaker} />;
+    return <ChatAvatar size={avatarSize(inset)} speaker={speaker} />;
   }
   return (
     <MemberLink
-      className="h-fit shrink-0 rounded-item"
+      className="h-fit shrink-0 rounded-md"
       label={`Open ${speaker.name}'s profile`}
       memberId={message.author.memberId}
     >
-      <ChatAvatar speaker={speaker} />
+      <ChatAvatar size={avatarSize(inset)} speaker={speaker} />
     </MemberLink>
   );
 }
 
-function GutterTime({ message }: { readonly message: ChatMessage }) {
+function GutterTime({
+  inset,
+  message,
+}: {
+  readonly inset: MessageInset;
+  readonly message: ChatMessage;
+}) {
   return (
-    <span className="flex w-5 shrink-0 justify-end">
+    <span className={cn("flex shrink-0 justify-end", avatarWidth(inset))}>
       <time
-        className="invisible w-max text-3xs text-ink-subtle leading-5 group-focus-within/message:visible group-hover/message:visible"
+        className="invisible w-max text-3xs text-ink-subtle tabular-nums leading-5.5 group-focus-within/message:visible group-hover/message:visible"
         dateTime={message.sentAt.toISOString()}
       >
-        {chatClock(message.sentAt)}
+        {gutterClock(message.sentAt)}
       </time>
     </span>
   );
@@ -270,9 +287,9 @@ function MessageContent({
   return (
     <>
       {grouped ? (
-        <GutterTime message={message} />
+        <GutterTime inset={inset} message={message} />
       ) : (
-        <AuthorAvatar message={message} speaker={speaker} />
+        <AuthorAvatar inset={inset} message={message} speaker={speaker} />
       )}
       <div
         className={cn(
@@ -290,7 +307,7 @@ function MessageContent({
             }
             message={message}
             speaker={speaker}
-            withDay={inset === "card" || inset === "cardRoot"}
+            withDay={isCard(inset)}
           />
         )}
         {message.thread?.broadcast ? <BroadcastLine message={message} /> : null}

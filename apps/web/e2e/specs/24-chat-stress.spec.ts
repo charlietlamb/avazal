@@ -73,7 +73,7 @@ test("fifty open tabs switch fast, paint and do not leak", async ({
   }
   const opened = await heapMb(page);
   const tabHrefs = await page
-    .locator('[data-tab-strip] a[href*="conversation="]')
+    .locator('[data-tab-strip] a[href*="conversation="]:visible')
     .evaluateAll((links) => [
       ...new Set(links.map((link) => link.getAttribute("href") ?? "")),
     ]);
@@ -81,7 +81,10 @@ test("fifty open tabs switch fast, paint and do not leak", async ({
   const switches: number[] = [];
   for (const [index, href] of [...tabHrefs, ...tabHrefs].entries()) {
     const started = Date.now();
-    await page.locator(`[data-tab-strip] a[href="${href}"]`).first().click();
+    await page
+      .locator(`[data-tab-strip] a[href="${href}"]:visible`)
+      .first()
+      .click();
     await expect(message(page, NEWEST)).toBeVisible();
     switches.push(Date.now() - started);
     visited.add(conversationOf(page) ?? "");

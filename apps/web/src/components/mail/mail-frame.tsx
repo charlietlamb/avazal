@@ -5,7 +5,9 @@ import { PanelToaster } from "@avazal/ui/components/sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLayoutEffect } from "react";
 import { ComposePane } from "@/components/mail/compose-pane";
+import { HomeTab } from "@/components/mail/inbox-home-tab";
 import { MailSidebar } from "@/components/mail/mail-sidebar";
+import { MailTabBar } from "@/components/mail/mail-tab-bar";
 import { ReaderPane } from "@/components/mail/reader-pane";
 import { SyncStatus } from "@/components/mail/sync-status";
 import { TabChipMenu } from "@/components/mail/tab-chip-menu";
@@ -13,8 +15,6 @@ import { ThreadListPane } from "@/components/mail/thread-list-pane";
 import { ThreadMoreMenu } from "@/components/mail/thread-more-menu";
 import type { SidebarUserInfo } from "@/components/shell/account-menu-items";
 import { AppPanel } from "@/components/shell/app-panel";
-import { AppTabBar } from "@/components/shell/app-tab-bar";
-import { HomeTab } from "@/components/shell/home-tab";
 import { ViewMeta } from "@/components/shell/view-meta";
 import { inboxQuery } from "@/mail/mail-queries";
 import type { ComposeTarget } from "@/mail/mail-search";
@@ -22,7 +22,7 @@ import type { InboxState, ThreadState } from "@/mail/mail-state";
 import { type MailView, viewLabel, viewTitle } from "@/mail/mail-view";
 import { sectionOf } from "@/mail/section-tabs";
 import { useRememberThread } from "@/mail/use-remember-thread";
-import { rememberSection } from "@/mail/use-thread-tabs";
+import { rememberSection } from "@/tabs/tab-store";
 
 const ALL_VIEW = { tab: "all" } as const;
 
@@ -80,7 +80,7 @@ export function MailFrame({
       <MailSidebar now={now} page={countsPage} user={user} view={view} />
       <AppPanel
         bar={
-          <AppTabBar
+          <MailTabBar
             activeId={activeId}
             composing={compose !== null}
             end={

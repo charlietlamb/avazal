@@ -83,6 +83,7 @@ const directoryOf = (
     orgs: data.sidebar.data?.orgs ?? [],
     ownAppId: connection?.workspace.ownAppId ?? null,
     plan: connection?.workspace.plan ?? null,
+    provider: connection?.workspace.provider ?? null,
     withFiles,
     workspaceId: connection?.workspace.id ?? null,
     workspaceName: connection?.workspace.name ?? null,
@@ -128,15 +129,14 @@ export function ChatScreen({
     current === null
       ? null
       : (byId.get(current) ?? data.messages.data?.conversation ?? null);
-  const openTabs = useChatTabs({
+  const tabActions = useChatTabs({
+    activeId: current,
     current: shownConversation === null ? null : stripTab(shownConversation),
     preview,
-    workspaceId: connection?.workspace.id ?? null,
   });
   const chatCommands = useRunChatCommand({
     activeId: current,
-    onClose: openTabs.close,
-    tabs: openTabs.tabs,
+    closeTab: tabActions.close,
   });
   useChatDesktopCommands(chatCommands.run);
   const conversation = shownConversation;
@@ -165,13 +165,7 @@ export function ChatScreen({
               view={view}
             />
             <AppPanel
-              bar={
-                <ChatTabBar
-                  onClose={openTabs.close}
-                  tabs={openTabs.tabs}
-                  view={view}
-                />
-              }
+              bar={<ChatTabBar actions={tabActions} view={view} />}
               overlay={<PanelToaster />}
             >
               <ChatPanelBody

@@ -93,3 +93,54 @@ export const systemText = (
       return fallback;
   }
 };
+
+export interface MembershipChange {
+  readonly joined: boolean;
+  readonly memberId: ExternalId;
+}
+
+export interface MembershipSummary {
+  readonly subject: string;
+  readonly verb: string;
+}
+
+const NAMED = 2;
+
+const countOf = (count: number, verb: string) =>
+  count === 1 ? `1 ${verb}` : `${count} ${verb}`;
+
+const peopleOf = (names: readonly string[]) =>
+  names.length <= NAMED + 1
+    ? listOf(names)
+    : `${names.slice(0, NAMED).join(", ")} and ${names.length - NAMED} others`;
+
+export const membershipSummary = (
+  changes: readonly MembershipChange[],
+  members: Members
+): MembershipSummary => {
+  const joined = [
+    ...new Set(
+      changes.filter((change) => change.joined).map((c) => c.memberId)
+    ),
+  ];
+  const left = [
+    ...new Set(
+      changes.filter((change) => !change.joined).map((c) => c.memberId)
+    ),
+  ];
+  const lead = joined.length > 0 ? joined : left;
+  const full = lead.length === 1 && (joined.length === 0 || left.length === 0);
+  const names = lead.map((id) =>
+    full ? memberName(members, id) : firstName(members, id)
+  );
+  if (joined.length > 0 && left.length > 0) {
+    return {
+      subject: peopleOf(names),
+      verb: `joined, ${countOf(left.length, "left")}`,
+    };
+  }
+  return {
+    subject: peopleOf(names),
+    verb: joined.length > 0 ? "joined" : "left",
+  };
+};

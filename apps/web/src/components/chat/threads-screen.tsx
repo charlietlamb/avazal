@@ -1,7 +1,7 @@
 import type { ThreadsPage } from "@avazal/schema/chat-api";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { SmallCheckIcon } from "@/components/chat/chat-icons";
-import { HeaderBar } from "@/components/chat/header-bar";
+import { HeaderBar, WORKSPACE_SOURCE } from "@/components/chat/header-bar";
 import { ThreadCard } from "@/components/chat/thread-card";
 
 export function ThreadsScreen({
@@ -18,7 +18,7 @@ export function ThreadsScreen({
   );
   return (
     <section className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <HeaderBar>
+      <HeaderBar source={WORKSPACE_SOURCE}>
         <span className="font-medium text-ink text-xs">Threads</span>
         <span className="min-w-0 flex-1 truncate pl-1.5 text-2xs text-ink-subtle leading-3.5">
           Threads you follow

@@ -28,7 +28,7 @@ import {
 } from "@/components/chat/message-actions-context";
 
 const PILL =
-  "flex h-5.5 items-center gap-1 rounded-sm px-1.5 text-xs ring-1 ring-inset outline-none focus-visible:ring-ring";
+  "flex h-6 items-center gap-1 rounded-full px-2 font-semibold text-xs ring-1 ring-inset transition-colors outline-none focus-visible:ring-ring";
 
 const isMine = (reaction: Reaction, me: ExternalId | null) =>
   me !== null && reaction.memberIds.includes(me);
@@ -99,9 +99,9 @@ export function ReactionPills({
             className={cn(
               PILL,
               isMine(reaction, me)
-                ? "bg-alpha-8 text-ink ring-edge"
-                : "bg-chip text-ink-secondary ring-border",
-              live && "hover:ring-edge"
+                ? "bg-brand/15 text-brand-text ring-brand/40"
+                : "bg-alpha-4 text-ink-muted ring-border",
+              live && "hover:bg-alpha-8"
             )}
             disabled={!live}
             onClick={() => toggle(reaction)}
@@ -131,7 +131,7 @@ export function ReactionPills({
             aria-label="Add reaction"
             className={cn(
               PILL,
-              "w-7.5 justify-center bg-chip text-icon ring-border hover:ring-edge"
+              "w-8 justify-center bg-alpha-4 text-icon ring-border hover:bg-alpha-8"
             )}
           >
             <AddReactionIcon />

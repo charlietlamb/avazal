@@ -11,6 +11,7 @@ import { useMailKeymap } from "@/mail/use-mail-keymap";
 import { useDraftEditor, useMailUiSelect } from "@/mail/use-mail-ui";
 import { useReadOnOpen } from "@/mail/use-read-on-open";
 import { RunCommandContext } from "@/mail/use-run-command";
+import { useTabMenuOpen } from "@/tabs/tab-menu";
 
 export function MailCommandsProvider({
   children,
@@ -25,6 +26,7 @@ export function MailCommandsProvider({
 }) {
   const overlay = useMailUiSelect((state) => state.overlay);
   const commandMenuOpen = useCommandMenuOpen();
+  const tabMenuOpen = useTabMenuOpen();
   const editor = useDraftEditor();
   const { undoSend } = useMailActions();
   const { compose, sendId, threadId } = useMailRoute();
@@ -39,7 +41,7 @@ export function MailCommandsProvider({
     context: {
       composing: compose !== null,
       threadOpen: threadId !== null,
-      menuOpen: commandMenuOpen || isMenuOverlay(overlay),
+      menuOpen: commandMenuOpen || tabMenuOpen || isMenuOverlay(overlay),
       helpOpen: overlay === "help",
       scheduledOpen: sendId !== null && compose === null,
     },

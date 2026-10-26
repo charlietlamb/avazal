@@ -73,7 +73,7 @@ describe("pause notifications", () => {
 describe("profile time labels", () => {
   test("until reads as a clock, tomorrow or a date", () => {
     expect(untilLabel(new Date("2026-10-21T14:00:00Z"), NOW, LONDON)).toBe(
-      "until 15:00"
+      "until 3:00 PM"
     );
     expect(untilLabel(new Date("2026-10-22T08:00:00Z"), NOW, LONDON)).toBe(
       "until tomorrow"

@@ -100,7 +100,7 @@ export const ChatSidebarRow = memo(function ChatSidebarRow({
         {org === null ? null : <OrgLabel className="self-center" org={org} />}
       </span>
       {direct ? (
-        <span className={cn(COUNT, "w-10 shrink-0 text-right")}>
+        <span className={cn(COUNT, "w-13 shrink-0 text-right")}>
           <span key={latestLabel}>{latestLabel}</span>
         </span>
       ) : (

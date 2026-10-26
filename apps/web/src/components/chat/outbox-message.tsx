@@ -7,7 +7,7 @@ import type { OutboxEntry } from "@/chat/composer/outbox";
 import { useChatSend } from "@/chat/composer/use-chat-send";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
-import { FileCard } from "@/components/chat/file-card";
+import { FileChips } from "@/components/chat/file-chip";
 import { MessageHeader } from "@/components/chat/message-header";
 import { messageInsetClass } from "@/components/chat/message-item";
 import { OutboxStatusLine } from "@/components/chat/outbox-status-line";
@@ -22,11 +22,13 @@ const BUSY: ReadonlySet<OutboxEntry["status"]["_tag"]> = new Set([
 export function OutboxMessage({
   conversation,
   entry,
+  grouped = false,
   inset,
   message,
 }: {
   readonly conversation: Conversation;
   readonly entry: OutboxEntry;
+  readonly grouped?: boolean;
   readonly inset: "stream" | "reply";
   readonly message: ChatMessage;
 }) {
@@ -38,23 +40,30 @@ export function OutboxMessage({
   return (
     <article
       aria-busy={busy}
-      className={cn("relative flex gap-2.5", messageInsetClass(inset, compact))}
+      className={cn(
+        "relative flex gap-2.5",
+        messageInsetClass(inset, compact, grouped)
+      )}
       data-outbox={entry.status._tag}
     >
-      <ChatAvatar speaker={speaker} />
+      {grouped ? (
+        <span className="w-9 shrink-0" />
+      ) : (
+        <ChatAvatar size="md" speaker={speaker} />
+      )}
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <MessageHeader
-          linksOut={false}
-          message={message}
-          speaker={speaker}
-          withDay={false}
-        />
+        {grouped ? null : (
+          <MessageHeader
+            linksOut={false}
+            message={message}
+            speaker={speaker}
+            withDay={false}
+          />
+        )}
         {message.content.blocks.length === 0 ? null : (
           <RichTextView content={message.content} />
         )}
-        {message.files.map((file) => (
-          <FileCard file={file} key={file.id} />
-        ))}
+        <FileChips files={message.files} />
         <OutboxStatusLine
           entry={entry}
           onDiscard={() => chat.discard(entry)}

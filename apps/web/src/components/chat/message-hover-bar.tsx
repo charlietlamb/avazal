@@ -17,6 +17,7 @@ import {
   ReactIcon,
 } from "@/components/chat/chat-icons";
 import { ChatLink } from "@/components/chat/chat-link";
+import { MessageSourceMark } from "@/components/chat/chat-source-mark";
 import { EmojiGlyph } from "@/components/chat/emoji-glyph";
 import { EmojiPicker, PICKER_SURFACE } from "@/components/chat/emoji-picker";
 import {
@@ -111,6 +112,12 @@ export function MessageHoverBar({
       </button>
       {message.deletedAt === null ? (
         <SaveLaterButton className={BUTTON} message={message} />
+      ) : null}
+      {message.deletedAt === null ? (
+        <MessageSourceMark
+          className={BUTTON}
+          onOpen={() => actions.openInProvider(message)}
+        />
       ) : null}
       <MessageMenu
         actions={actions}

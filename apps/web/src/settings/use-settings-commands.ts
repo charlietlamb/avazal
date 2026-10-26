@@ -7,10 +7,10 @@ import { useToggleTheme } from "@/lib/use-toggle-theme";
 import type { CommandId } from "@/mail/keymap";
 import { type MailTarget, patchSearch } from "@/mail/mail-navigation";
 import { SCHEDULED_VIEW } from "@/mail/mail-view";
-import { stepTab } from "@/mail/thread-tabs";
 import { useMailUiDispatch } from "@/mail/use-mail-ui";
-import { useOpenTab } from "@/mail/use-open-tab";
-import { openTabs } from "@/mail/use-thread-tabs";
+import { stepTab } from "@/tabs/tab-model";
+import { openTabs } from "@/tabs/tab-store";
+import { useOpenTab } from "@/tabs/use-open-tab";
 
 const INBOX_TARGETS: Partial<Record<CommandId, MailTarget>> = {
   "compose.open": { compose: "new" },

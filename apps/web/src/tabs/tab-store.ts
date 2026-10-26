@@ -10,7 +10,7 @@ import {
   sectionTab,
   type ThreadTab,
   ThreadTabs,
-} from "@/mail/thread-tabs";
+} from "@/tabs/tab-model";
 
 const STORAGE_KEY = "avazal:tabs:v1";
 const EMPTY: readonly OpenTab[] = [];
@@ -111,7 +111,7 @@ const SECTION_SNAPSHOTS: Record<Section, readonly OpenTab[]> = {
 const serverSnapshot = (section: Section | null): readonly OpenTab[] =>
   section === null ? EMPTY : SECTION_SNAPSHOTS[section];
 
-export function useThreadTabs(section: Section | null = null) {
+export function useOpenTabs(section: Section | null = null) {
   return useSyncExternalStore(subscribe, snapshot, () =>
     serverSnapshot(section)
   );

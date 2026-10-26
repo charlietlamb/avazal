@@ -7,19 +7,19 @@ const NOW = new Date("2026-10-21T09:15:00Z");
 describe("dayClock", () => {
   test("names today, tomorrow, the weekday, then the date", () => {
     expect(dayClock(new Date("2026-10-21T16:00:00Z"), NOW, ZONE)).toBe(
-      "Today 17:00"
+      "Today 5:00 PM"
     );
     expect(dayClock(new Date("2026-10-22T08:00:00Z"), NOW, ZONE)).toBe(
-      "Tomorrow 09:00"
+      "Tomorrow 9:00 AM"
     );
     expect(dayClock(new Date("2026-10-20T15:40:00Z"), NOW, ZONE)).toBe(
-      "Yesterday 16:40"
+      "Yesterday 4:40 PM"
     );
     expect(dayClock(new Date("2026-10-26T09:00:00Z"), NOW, ZONE)).toBe(
-      "Mon 09:00"
+      "Mon 9:00 AM"
     );
     expect(dayClock(new Date("2026-12-01T09:00:00Z"), NOW, ZONE)).toBe(
-      "1 Dec 09:00"
+      "1 Dec 9:00 AM"
     );
   });
 });

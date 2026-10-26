@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 
-const AVATAR_GUTTER_PX = 48;
+const AVATAR_GUTTER_PX = 70;
 const MIN_INK_RATIO = 0.003;
 const MIN_VISIBLE_PX = 24;
 const INK_DISTANCE = 60;

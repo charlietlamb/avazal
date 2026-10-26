@@ -28,22 +28,22 @@ describe("reminderLabel", () => {
   test("labels reminders relative to now", () => {
     expect(reminderLabel(null, NOW, ZONE)).toBe("Remind me");
     expect(reminderLabel(new Date("2026-10-21T15:00:00Z"), NOW, ZONE)).toBe(
-      "Today 16:00"
+      "Today 4:00 PM"
     );
     expect(reminderLabel(new Date("2026-10-22T08:00:00Z"), NOW, ZONE)).toBe(
-      "Tomorrow 09:00"
+      "Tomorrow 9:00 AM"
     );
     expect(reminderLabel(new Date("2026-10-24T08:00:00Z"), NOW, ZONE)).toBe(
-      "Sat 09:00"
+      "Sat 9:00 AM"
     );
     expect(reminderLabel(new Date("2026-11-12T09:00:00Z"), NOW, ZONE)).toBe(
-      "12 Nov 09:00"
+      "12 Nov 9:00 AM"
     );
   });
 
   test("marks past reminders overdue", () => {
     expect(reminderLabel(new Date("2026-10-19T08:00:00Z"), NOW, ZONE)).toBe(
-      "Overdue · Mon 09:00"
+      "Overdue · Mon 9:00 AM"
     );
   });
 });

@@ -101,14 +101,21 @@ export function ConversationHeader({
     case "self": {
       const memberId = conversation.dmMemberId ?? me;
       if (memberId === null) {
-        return <HeaderBar>{title}</HeaderBar>;
+        return (
+          <HeaderBar source={{ name: title, to: conversation.id }}>
+            {title}
+          </HeaderBar>
+        );
       }
       const speaker = memberSpeaker(members, memberId);
       const org = externalOrg(members.get(memberId), orgsById(orgs));
       const watched = conversation.kind === "dm" ? memberId : null;
       return (
         <>
-          <HeaderBar bell={!speaker.isApp}>
+          <HeaderBar
+            bell={!speaker.isApp}
+            source={{ name: title, to: conversation.id }}
+          >
             <span className="flex shrink-0 items-center gap-1.5">
               <LivePresenceAvatar memberId={watched} speaker={speaker} />
               <span className={TITLE}>{title}</span>
@@ -138,6 +145,7 @@ export function ConversationHeader({
               triggerClassName={HEADER_ICON_BUTTON}
             />
           }
+          source={{ name: title, to: conversation.id }}
         >
           <span className="flex shrink-0 items-center gap-1.5">
             <span className="flex -space-x-1">

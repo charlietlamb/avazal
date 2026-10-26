@@ -13,6 +13,7 @@ import { useMailKeymap } from "@/mail/use-mail-keymap";
 import { useMailUiSelect } from "@/mail/use-mail-ui";
 import { RunCommandContext } from "@/mail/use-run-command";
 import { useSettingsCommands } from "@/settings/use-settings-commands";
+import { useTabMenuOpen } from "@/tabs/tab-menu";
 
 const NEVER = () => false;
 const NO_COMMANDS: readonly CommandMenuItem[] = [];
@@ -26,13 +27,14 @@ export function SettingsCommands({
 }) {
   const overlay = useMailUiSelect((state) => state.overlay);
   const commandMenuOpen = useCommandMenuOpen();
+  const tabMenuOpen = useTabMenuOpen();
   const mod = useMetaKeyLabel();
   const run = useSettingsCommands();
   useMailKeymap({
     context: {
       composing: false,
       threadOpen: false,
-      menuOpen: commandMenuOpen || isMenuOverlay(overlay),
+      menuOpen: commandMenuOpen || tabMenuOpen || isMenuOverlay(overlay),
       helpOpen: overlay === "help",
       scheduledOpen: false,
     },

@@ -30,7 +30,7 @@ import { MailRequestError } from "@/mail/mail-api";
 import type { InboxState, ThreadState } from "@/mail/mail-state";
 import { type MailView, matchView } from "@/mail/mail-view";
 import { draftsToReview, hasDraftToReview } from "@/mail/reader-intro";
-import type { ThreadTab } from "@/mail/thread-tabs";
+import type { ThreadTab } from "@/tabs/tab-model";
 
 const DESIGN_STATES = [
   "design",

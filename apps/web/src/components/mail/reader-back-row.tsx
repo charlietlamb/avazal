@@ -3,7 +3,7 @@ import { MailLink } from "@/components/mail/mail-link";
 import type { MailTarget } from "@/mail/mail-navigation";
 import { useMailRoute } from "@/mail/mail-route";
 import type { ReaderPosition } from "@/mail/reader-position";
-import { forgetTab } from "@/mail/use-thread-tabs";
+import { forgetTab } from "@/tabs/tab-store";
 
 const BACK: MailTarget = { thread: undefined };
 

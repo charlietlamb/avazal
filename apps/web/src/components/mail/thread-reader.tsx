@@ -4,6 +4,7 @@ import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { localToday, mentionedDay } from "@/calendar/calendar-layout";
 import { offeredDay } from "@/calendar/offer-blocks";
 import { ThreadDayPane } from "@/calendar/thread-day-pane";
+import { GmailSourceMark } from "@/components/mail/gmail-source-mark";
 import { InviteCard } from "@/components/mail/invite-card";
 import { ReaderBackRow } from "@/components/mail/reader-back-row";
 import { ReaderFooter } from "@/components/mail/reader-footer";
@@ -106,7 +107,15 @@ export function ThreadReader({
           <RescueNotice detail={detail} />
         </div>
       ) : null}
-      <ReaderSubject subject={detail.thread.subject} />
+      <ReaderSubject
+        source={
+          <GmailSourceMark
+            account={ownerEmail}
+            subject={detail.thread.subject}
+          />
+        }
+        subject={detail.thread.subject}
+      />
       <div className="mb-5">
         {loading ? <SkeletonScope>{messages}</SkeletonScope> : messages}
       </div>

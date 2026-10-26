@@ -81,7 +81,9 @@ describe("durations", () => {
 
 test("huddleDay shows the clock today and the day otherwise", () => {
   const now = new Date("2026-10-21T15:00:00");
-  expect(huddleDay(new Date("2026-10-21T11:00:00"), now)).toBe("Today 11:00");
+  expect(huddleDay(new Date("2026-10-21T11:00:00"), now)).toBe(
+    "Today 11:00 AM"
+  );
   expect(huddleDay(new Date("2026-10-20T11:00:00"), now)).toBe("Yesterday");
   expect(huddleDay(new Date("2026-10-13T11:00:00"), now)).toBe("13 Oct");
 });

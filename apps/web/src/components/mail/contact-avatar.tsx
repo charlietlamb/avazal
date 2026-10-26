@@ -13,6 +13,7 @@ const SIZES = {
   user: { className: "size-6 text-2xs leading-3.5", letters: 1 },
   sm: { className: "size-5 text-3xs leading-3", letters: 1 },
   md: { className: "size-7 text-2xs leading-3.5", letters: 2 },
+  message: { className: "size-9 text-sm leading-5", letters: 1 },
   lg: { className: "size-10 text-sm leading-5", letters: 2 },
 } as const;
 

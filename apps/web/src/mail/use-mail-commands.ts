@@ -22,13 +22,13 @@ import type { OpenIntent } from "@/mail/read-marker";
 import { revealRow } from "@/mail/reveal-row";
 import { sectionOf } from "@/mail/section-tabs";
 import { focused, step, successor } from "@/mail/thread-navigation";
-import { stepTab } from "@/mail/thread-tabs";
 import { useDoneToast } from "@/mail/use-done-toast";
 import { useForwardMessage } from "@/mail/use-forward-message";
 import { useDraftEditor, useMailUiStore } from "@/mail/use-mail-ui";
-import { useOpenTab } from "@/mail/use-open-tab";
 import { useReaderCommands } from "@/mail/use-reader-commands";
-import { forgetTab, openTabs, replaceTabOnOpen } from "@/mail/use-thread-tabs";
+import { stepTab } from "@/tabs/tab-model";
+import { forgetTab, openTabs, replaceTabOnOpen } from "@/tabs/tab-store";
+import { useOpenTab } from "@/tabs/use-open-tab";
 
 export function useMailCommands({
   detail,

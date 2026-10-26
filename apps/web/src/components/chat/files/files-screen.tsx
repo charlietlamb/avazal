@@ -6,7 +6,11 @@ import { useSurfacesUi } from "@/chat/surfaces-ui";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { FileFilterBar } from "@/components/chat/files/file-filter-bar";
 import { FilesBrowser } from "@/components/chat/files/files-browser";
-import { HeaderBar, HeaderNote } from "@/components/chat/header-bar";
+import {
+  HeaderBar,
+  HeaderNote,
+  WORKSPACE_SOURCE,
+} from "@/components/chat/header-bar";
 import { SurfaceOff } from "@/components/chat/surfaces/surface-off";
 
 export function FilesScreen() {
@@ -18,7 +22,7 @@ export function FilesScreen() {
   );
   return (
     <section className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <HeaderBar>
+      <HeaderBar source={WORKSPACE_SOURCE}>
         <span className="shrink-0 font-medium text-ink text-xs">Files</span>
         <HeaderNote>Everything shared in your channels and DMs</HeaderNote>
       </HeaderBar>

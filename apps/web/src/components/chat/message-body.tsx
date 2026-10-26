@@ -7,7 +7,7 @@ import { speakerOf } from "@/chat/chat-directory";
 import { isImageFile } from "@/chat/file-kinds";
 import { ChatAttachment } from "@/components/chat/chat-attachment";
 import { useChatDirectory } from "@/components/chat/chat-context";
-import { FileCard } from "@/components/chat/file-card";
+import { FileChips } from "@/components/chat/file-chip";
 import { ImageAttachment } from "@/components/chat/image-attachment";
 import { EditedMark } from "@/components/chat/message-header";
 import { ReactionPills } from "@/components/chat/reaction-pills";
@@ -26,14 +26,14 @@ export const hasAppBlocks = (message: ChatMessage) =>
       (attachment.frame ?? null) === null
   );
 
+const isChipFile = (file: ChatFile) =>
+  !isImageFile(file) && file.mode !== "snippet";
+
 function MessageFile({ file }: { readonly file: ChatFile }) {
-  if (isImageFile(file)) {
-    return <ImageAttachment file={file} />;
-  }
-  return file.mode === "snippet" ? (
-    <SnippetFile file={file} />
+  return isImageFile(file) ? (
+    <ImageAttachment file={file} />
   ) : (
-    <FileCard file={file} />
+    <SnippetFile file={file} />
   );
 }
 
@@ -69,7 +69,7 @@ export function MessageBody({
   const { members } = useChatDirectory();
   if (message.restricted !== null) {
     return (
-      <p className="text-ink-subtle text-label italic">
+      <p className="text-ink-subtle text-message italic">
         {RESTRICTED[message.restricted]}
       </p>
     );
@@ -93,9 +93,12 @@ export function MessageBody({
           )}
         </div>
       ) : null}
-      {message.files.map((file) => (
-        <MessageFile file={file} key={file.id} />
-      ))}
+      {message.files
+        .filter((file) => !isChipFile(file))
+        .map((file) => (
+          <MessageFile file={file} key={file.id} />
+        ))}
+      <FileChips files={message.files.filter(isChipFile)} />
       {message.attachments.map((attachment, index) => (
         <ChatAttachment
           attachment={attachment}

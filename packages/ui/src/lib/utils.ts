@@ -27,6 +27,7 @@ const merge = extendTailwindMerge({
         "2xs",
         "label",
         "title",
+        "message",
         "lead",
         "subject",
         "heading",

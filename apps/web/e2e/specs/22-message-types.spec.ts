@@ -63,15 +63,17 @@ test("tables show six rows and expand inline", async ({ page }) => {
   await openScene(page);
   const table = page.locator("[data-block-table]");
   await expect(table.locator("tbody tr")).toHaveCount(ROWS_SHOWN);
-  await expect(table).toContainText(`${ROWS_SHOWN} of ${ALL_ROWS} rows`);
+  await expect(table).toContainText(`${ALL_ROWS} rows`);
   await expect(async () => {
-    await table.getByRole("button", { name: "Expand" }).click();
+    await table
+      .getByRole("button", { name: `Show ${ALL_ROWS - ROWS_SHOWN} more` })
+      .click();
     await expect(table.locator("tbody tr")).toHaveCount(ALL_ROWS, {
       timeout: HYDRATED_MS,
     });
   }).toPass();
   await expect(table).toContainText("Granite AI");
-  await table.getByRole("button", { name: "Collapse" }).click();
+  await table.getByRole("button", { name: "Show less" }).click();
   await expect(table.locator("tbody tr")).toHaveCount(ROWS_SHOWN);
 });
 

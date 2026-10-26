@@ -1,23 +1,21 @@
-import type { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat-ids";
+import type { ConversationId } from "@avazal/schema/chat-ids";
+import { useNavigate } from "@tanstack/react-router";
 import { useLayoutEffect } from "react";
-import { type ChatTab, isChatTab } from "@/mail/thread-tabs";
-import {
-  forgetTab,
-  previewTabs,
-  rememberChatTab,
-  useThreadTabs,
-} from "@/mail/use-thread-tabs";
+import { patchChatSearch } from "@/chat/chat-view";
+import type { ChatTab } from "@/tabs/tab-model";
+import { previewTabs, rememberChatTab } from "@/tabs/tab-store";
+import { type TabActions, useTabActions } from "@/tabs/use-tab-actions";
 
 export function useChatTabs({
+  activeId,
   current,
   preview,
-  workspaceId,
 }: {
+  readonly activeId: ConversationId | null;
   readonly current: ChatTab | null;
   readonly preview: readonly ChatTab[] | null;
-  readonly workspaceId: ChatWorkspaceId | null;
-}) {
-  const shared = useThreadTabs();
+}): TabActions {
+  const navigate = useNavigate();
   useLayoutEffect(() => {
     if (preview !== null) {
       previewTabs(preview);
@@ -28,14 +26,13 @@ export function useChatTabs({
       rememberChatTab(current);
     }
   }, [current]);
-  const tabs: readonly ConversationId[] = shared
-    .filter(isChatTab)
-    .filter((tab) => tab.workspaceId === workspaceId)
-    .map((tab) => tab.id);
-  return {
-    tabs,
-    close: (id: ConversationId) => {
-      forgetTab(id);
+  return useTabActions({
+    activeId,
+    onEmpty: () => {
+      navigate({
+        to: ".",
+        search: patchChatSearch({ kind: "activity", tab: "all" }),
+      }).catch(() => undefined);
     },
-  };
+  });
 }

@@ -20,6 +20,7 @@ const NO_WORKSPACE: ChatDirectory = {
   orgs: [],
   ownAppId: null,
   plan: null,
+  provider: null,
   withFiles: false,
   workspaceId: null,
   workspaceName: null,

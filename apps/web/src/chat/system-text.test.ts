@@ -1,7 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat-ids";
 import { membersById } from "@/chat/chat-directory";
-import { systemSubject, systemText } from "@/chat/system-text";
+import {
+  membershipSummary,
+  systemSubject,
+  systemText,
+} from "@/chat/system-text";
 
 const person = (id: string, name: string) => ({
   workspaceId: ChatWorkspaceId.make("chws_a"),
@@ -109,5 +113,59 @@ describe("systemText", () => {
         ""
       )
     ).toBe("A huddle happened · 14 min · Maya, Daniel and Sarah");
+  });
+});
+
+describe("membershipSummary", () => {
+  const sarah = ExternalId.make("U0SARAH");
+  const maya = ExternalId.make("U0MAYA");
+  const daniel = ExternalId.make("U0DANIEL");
+
+  test("names one person in full", () => {
+    expect(
+      membershipSummary([{ memberId: sarah, joined: false }], members)
+    ).toEqual({ subject: "Sarah Kim", verb: "left" });
+  });
+
+  test("lists a short run by first name", () => {
+    expect(
+      membershipSummary(
+        [
+          { memberId: maya, joined: true },
+          { memberId: daniel, joined: true },
+        ],
+        members
+      )
+    ).toEqual({ subject: "Maya and Daniel", verb: "joined" });
+  });
+
+  test("counts the rest of a long run", () => {
+    const extra = ["U0A", "U0B"].map((id) => ({
+      memberId: ExternalId.make(id),
+      joined: true,
+    }));
+    expect(
+      membershipSummary(
+        [
+          { memberId: maya, joined: true },
+          { memberId: daniel, joined: true },
+          ...extra,
+        ],
+        members
+      )
+    ).toEqual({ subject: "Maya, Daniel and 2 others", verb: "joined" });
+  });
+
+  test("leads with joins and counts leaves", () => {
+    expect(
+      membershipSummary(
+        [
+          { memberId: maya, joined: true },
+          { memberId: daniel, joined: true },
+          { memberId: sarah, joined: false },
+        ],
+        members
+      )
+    ).toEqual({ subject: "Maya and Daniel", verb: "joined, 1 left" });
   });
 });

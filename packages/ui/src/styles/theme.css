@@ -134,11 +134,17 @@
   --color-file-pdf-foreground: var(--file-pdf-foreground);
   --color-file-csv: var(--avatar-green);
   --color-file-csv-foreground: var(--avatar-green-foreground);
+  --color-file-image-foreground: var(--file-image-foreground);
   --color-ring-line: var(--ring-line);
   --color-line-strong: var(--line-strong);
   --color-search-hit: var(--search-hit);
   --color-media-scrim: rgb(0 0 0 / 55%);
   --color-media-ink: #ffffff;
+  --color-source-slack-blue: #36c5f0;
+  --color-source-slack-green: #2eb67d;
+  --color-source-slack-yellow: #ecb22e;
+  --color-source-slack-red: #e01e5a;
+  --color-source-gmail: #ea4335;
   --color-code-plain: var(--code-plain);
   --color-code-keyword: var(--code-keyword);
   --color-code-string: var(--code-string);
@@ -196,6 +202,8 @@
   --text-4xs--line-height: 0.75rem;
   --text-title: 0.9375rem;
   --text-title--line-height: 1.25rem;
+  --text-message: 0.9375rem;
+  --text-message--line-height: 1.375rem;
   --text-lead: 1.0625rem;
   --text-lead--line-height: 1.625rem;
   --text-subject: 1.375rem;
@@ -352,6 +360,7 @@
   --rail: #cbd5e1;
   --file-pdf: #fdecec;
   --file-pdf-foreground: #b42318;
+  --file-image-foreground: #2f5fb3;
   --ring-line: rgb(15 23 42 / 12%);
   --line-strong: rgb(15 23 42 / 12%);
   --search-hit: rgb(15 23 42 / 10%);
@@ -501,6 +510,7 @@
   --rail: #3a3a3d;
   --file-pdf: #3a2526;
   --file-pdf-foreground: #e9a6a6;
+  --file-image-foreground: #9db8f0;
   --ring-line: rgb(255 255 255 / 10%);
   --line-strong: rgb(255 255 255 / 14%);
   --search-hit: rgb(255 255 255 / 12%);

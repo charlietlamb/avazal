@@ -56,6 +56,7 @@ export function ChannelHeader({
             triggerClassName={HEADER_ICON_BUTTON}
           />
         }
+        source={{ name: `#${conversation.name}`, to: conversation.id }}
       >
         <span className="flex shrink-0 items-center gap-1.25">
           <ConversationIcon
