@@ -9,6 +9,7 @@ import { type ChatUnread, countIndicator } from "@/tabs/tab-indicator";
 export interface ChatUnreadState {
   readonly activity: TabIndicator | null;
   readonly rows: ReadonlyMap<string, ChatUnread>;
+  readonly total: number;
 }
 
 const unreadOf = (row: SidebarRow): ChatUnread => ({
@@ -34,10 +35,13 @@ export function useChatUnread(
       const pages = results.flatMap((result) =>
         result.data === undefined ? [] : [result.data]
       );
+      const total = pages.reduce(
+        (sum, page) => sum + unreadTotal(page.rows),
+        0
+      );
       return {
-        activity: countIndicator(
-          pages.reduce((total, page) => total + unreadTotal(page.rows), 0)
-        ),
+        activity: countIndicator(total),
+        total,
         rows: new Map(
           pages.flatMap((page) =>
             page.rows.map(

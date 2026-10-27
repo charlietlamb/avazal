@@ -32,6 +32,7 @@ import { startAddAccount } from "@/errors/show-error-toast";
 import { useDesktopAttention } from "@/lib/use-desktop-attention";
 import { inboxUnread } from "@/mail/inbox-unread";
 import { rememberSection } from "@/tabs/tab-store";
+import { useChatRailUnread } from "@/tabs/use-chat-rail-unread";
 
 const NEW_EVENT_URL = "https://calendar.google.com/calendar/r/eventedit";
 
@@ -60,6 +61,7 @@ export function CalendarScreen({
   const window = daysWindow(days, timeZone);
   const calendars = useQuery(calendarsQuery());
   const events = useQuery(calendarEventsQuery(window));
+  const chatUnread = useChatRailUnread();
   useLayoutEffect(() => rememberSection("calendar"), []);
   useDesktopAttention(page?.counts.needs_reply);
   return (
@@ -91,7 +93,7 @@ export function CalendarScreen({
                     />
                   }
                   provider={CONNECTABLE}
-                  unread={{ mail: inboxUnread(page) }}
+                  unread={{ chat: chatUnread, mail: inboxUnread(page) }}
                 />
                 <CalendarSidebarPanel
                   date={date}

@@ -35,6 +35,7 @@ import {
   SCHEDULED_VIEW,
 } from "@/mail/mail-view";
 import { useRunCommand } from "@/mail/use-run-command";
+import { useChatRailUnread } from "@/tabs/use-chat-rail-unread";
 
 interface MailSidebarProps {
   readonly now: Date;
@@ -74,6 +75,7 @@ export const MailSidebar = memo(
   function MailSidebar({ now, page, user, view }: MailSidebarProps) {
     const run = useRunCommand();
     const active = activeItem(view);
+    const chatUnread = useChatRailUnread();
     useDesktopAttention(page?.counts.needs_reply);
     return (
       <Sidebar className="p-0" collapsible="offcanvas" variant="inset">
@@ -86,7 +88,7 @@ export const MailSidebar = memo(
               <RailPlusButton label="Add account" onClick={startAddAccount} />
             }
             provider={CONNECTABLE}
-            unread={{ mail: inboxUnread(page) }}
+            unread={{ chat: chatUnread, mail: inboxUnread(page) }}
           />
           <div className={SIDEBAR_PANEL} data-design="sidebar">
             <SidebarBrand user={user} />
