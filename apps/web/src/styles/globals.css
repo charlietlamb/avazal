@@ -74,22 +74,9 @@
 
 @utility skeleton-paint {
   color: transparent !important;
-  background:
-    linear-gradient(
-      90deg,
-      transparent 30%,
-      color-mix(in oklch, var(--foreground) 5%, transparent) 50%,
-      transparent 70%
-    )
-    0 0 / 300% 100%,
-    color-mix(in oklch, var(--foreground) 8%, transparent) !important;
+  background: var(--alpha-4) !important;
   border-color: transparent !important;
   box-shadow: none !important;
-  animation: skeleton-shimmer 1.8s cubic-bezier(0.25, 0.1, 0.25, 1) infinite;
-
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-  }
 }
 
 @utility skeleton-block {
@@ -103,26 +90,13 @@
 @utility skeleton-text {
   mask-image: repeating-linear-gradient(
     to bottom,
-    transparent 0 0.15lh,
-    #000 0.15lh 0.85lh,
-    transparent 0.85lh 1lh
+    transparent 0 0.25lh,
+    #000 0.25lh 0.75lh,
+    transparent 0.75lh 1lh
   );
   mask-clip: content-box;
   mask-origin: content-box;
   @apply skeleton-paint;
-}
-
-@keyframes skeleton-shimmer {
-  from {
-    background-position:
-      100% 0,
-      0 0;
-  }
-  to {
-    background-position:
-      0 0,
-      0 0;
-  }
 }
 
 @utility no-scrollbar {

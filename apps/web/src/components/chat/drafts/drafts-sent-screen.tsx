@@ -9,7 +9,7 @@ import {
 } from "@/chat/saved-placeholders";
 import { useSavedLists } from "@/chat/use-saved-lists";
 import { useChatDirectory } from "@/components/chat/chat-context";
-import { InfoIcon } from "@/components/chat/chat-icons";
+import { InfoIcon, PendingIcon } from "@/components/chat/chat-icons";
 import { DraftsList } from "@/components/chat/drafts/drafts-list";
 import { ScheduledList } from "@/components/chat/drafts/scheduled-list";
 import { SentList } from "@/components/chat/drafts/sent-list";
@@ -87,6 +87,9 @@ export function DraftsSentScreen({ tab }: { readonly tab: DraftsTab }) {
         <HomeBody
           empty={
             <EmptyState variant="list">
+              <EmptyState.Icon>
+                <PendingIcon />
+              </EmptyState.Icon>
               <EmptyState.Content>
                 <EmptyState.Title>Nothing scheduled</EmptyState.Title>
                 <EmptyState.Description>

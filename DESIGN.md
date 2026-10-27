@@ -551,7 +551,7 @@ Chat home screens compose one set of primitives (full table with values in `docs
 
 ### Skeletons
 
-`packages/ui/src/components/ui/skeleton-scope.tsx` paints the real tree. Text gets `skeleton-text` and blocks get `skeleton-block` (`apps/web/src/styles/globals.css`). A loading state renders the loaded component with placeholder data, for example `PLACEHOLDER_HEALTH` in `apps/web/src/settings/health-placeholder.ts` and the default rows in `settings-query-state.tsx`. Never build a separate `animate-pulse` tree.
+`packages/ui/src/components/ui/skeleton-scope.tsx` paints the real tree. Text gets `skeleton-text` and blocks get `skeleton-block` (`apps/web/src/styles/globals.css`): one flat `alpha-4` fill, no shimmer, and text bars half a line tall centred on the line (10px on a 20px line, 8px on 16px), as Paper board 109 draws them. A loading state renders the loaded component with placeholder data, for example `PLACEHOLDER_HEALTH` in `apps/web/src/settings/health-placeholder.ts`, the default rows in `settings-query-state.tsx`, `List.Skeleton` with placeholder rows, and in chat `placeholderMessages` / `PLACEHOLDER_CONVERSATION` (`apps/web/src/chat/placeholders.ts`): the stream and thread while messages load, the history edge above older pages (`history-edge.tsx`: two placeholder `StreamMessage`s) and the conversation header while the sidebar resolves (`conversation-header-skeleton.tsx`: the real `ChannelHeader` over the placeholder channel). The chat sidebar shows the R17 placeholder rows (`sidebar-placeholder.tsx`) whenever there is no workspace yet, loading included. Never build a separate `animate-pulse` tree, and never put a spinner in a list; spinners are only for work the user started (sending, uploading, syncing).
 
 ## Utilities
 

@@ -151,7 +151,6 @@ export function ChatSidebar({
 }) {
   const activeId = view.kind === "conversation" ? view.conversationId : null;
   const waiting = loading && connection === null;
-  const unconnected = connection === null && !waiting;
   const state = connection === null ? null : workspaceState(connection);
   const { members } = useChatDirectory();
   const { preferences } = useChatPreferences();
@@ -197,7 +196,7 @@ export function ChatSidebar({
               <SidebarToggle />
             </span>
           </div>
-          {unconnected ? <SidebarPlaceholder /> : null}
+          {connection === null ? <SidebarPlaceholder /> : null}
           {connection === null || state === null ? null : (
             <SidebarNotice
               connection={connection}

@@ -223,6 +223,7 @@ export function MessageStream({
         <div className="mt-auto flex flex-col pb-1" ref={content}>
           <HistoryEdge
             backfilling={backfilling}
+            conversation={conversation}
             hasOlder={hasOlder}
             intro={intro}
             provider={provider}
