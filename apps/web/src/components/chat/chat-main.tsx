@@ -126,21 +126,13 @@ export function ChatMain({
     default: {
       const state = connection === null ? null : workspaceState(connection);
       if (connection !== null && state === "disconnected") {
-        return (
-          <Centered>
-            <DisconnectedCard connection={connection} />
-          </Centered>
-        );
+        return <DisconnectedCard connection={connection} />;
       }
       if (
         connection !== null &&
         (state === "connecting" || state === "syncing")
       ) {
-        return (
-          <Centered>
-            <SyncCard connection={connection} rows={rows} />
-          </Centered>
-        );
+        return <SyncCard connection={connection} rows={rows} />;
       }
       return <ActivityScreenFor data={data} rows={rows} tab={view.tab} />;
     }

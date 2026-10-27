@@ -413,7 +413,7 @@ The warm-up meter (`apps/web/src/components/settings/sending-health/warm-up-row.
 
 ### Empty states
 
-`packages/ui/src/components/empty-state.tsx` is the one compound for every empty, off, connect and status body: `EmptyState` (with `variant`), `EmptyState.Icon`, `EmptyState.Header`, `EmptyState.Content` (the title and description group), `EmptyState.Title` (`render` swaps the heading, such as `<h1>` on error pages), `EmptyState.Description` and `EmptyState.Actions`. The variant sets every part's look through context, so callers only compose.
+`packages/ui/src/components/empty-state.tsx` is the one compound for every empty, off, connect and status body: `EmptyState` (with `variant`), `EmptyState.Icon`, `EmptyState.Content` (the title and description group), `EmptyState.Title` (`render` swaps the heading, such as `<h1>` on error pages), `EmptyState.Description` and `EmptyState.Actions`. The variant sets every part's look through context, so callers only compose.
 
 | Variant | Look | Use |
 |---|---|---|
@@ -423,8 +423,7 @@ The warm-up meter (`apps/web/src/components/settings/sending-health/warm-up-row.
 | `surface` | Centred in `flex-1`, 20px `ink-faint` glyph, 13 / 20 medium `ink-body` title, 12 / 16 `ink-faint` copy, action 10px below | Conversation tab bodies that are off or failed, Huddles off |
 | `inline` | 56px list row, 13 / 20 `ink-secondary` title, 12 / 16 `ink-faint` line | Labels with no labels |
 | `inbox` | 720px tall, 28px glyph, 14px title | Empty inbox pill (`mail/inbox-empty.tsx`) |
-| `connect` | Left-aligned 340px column with art, 13px title and copy, actions | Connect Gmail, Slack and Calendar, Finish in your browser |
-| `card` | 428px `raised` card with a 1px inset `border` ring | Chat first sync and disconnected |
+| `connect` | Centred frame (`p-8 pb-24`) around a left-aligned 340px column, 14px gaps: art (`ChatArt` 132 × 96, pulled 14px left), 13 / 20 medium `ink` title and 13 / 20 `ink-muted` copy 6px apart, then any body (a list, notes) and the actions (`pt-1`, 8px gap; 32px `rounded-md` buttons, brand or line) | Connect Gmail, Slack and Calendar, Finish in your browser, Slack not switched on, chat first sync (`sync-card.tsx`: `SyncBar` + percent, a `List density="card"` of 34px channel rows with Ready / Waiting and "You can start using Avazal now.", the free-plan note) and disconnected (`disconnected-card.tsx`: three `·` notes, Reconnect and Remove workspace) (Paper board 104–106) |
 
 ### Notices
 
@@ -539,7 +538,7 @@ The Move menu (`tab-chip-menu.tsx`) is 232px on the floating surface: a "Move to
 - **Thread pane.** 380px with a left `border`, a 32px "Thread in #channel" header, the root, an "N replies" rule and replies in `ink-secondary`.
 - **Activity.** `HomeTabs` underline tabs (All, DMs, Mentions, Threads; no filters or + tab), then day groups of 36px `List.Row`s: a 6px `brand` `List.Mark`, 16px avatar, 120px name, 130px place, the preview, a 290px action lane and a 64px 12-hour time. The whole row is a `List.RowLink`. Hovering a row shows Mark as read (unread only) and ✓ Done (`activity-done-button.tsx`, both `Button` `hairline` `compact-xs`). Done is stored per account (`chat_activity_done`, `PUT`/`DELETE /v1/chat/activity/done`, `use-activity-done.tsx` with an optimistic cache) and hides that message's activity up to the moment it was marked done, on the server and in the list; the panel toast "Done · <name>" carries Undo (Z).
 - **Dialogs.** Every chat dialog adds `DIALOG_SURFACE` (`delete-message-dialog.tsx`: `rounded-panel` and `shadow-floating`) to the shared `MODAL`, and `DIALOG_FRAME` adds 20px padding and a 16px gap. Mail and calendar dialogs keep `MODAL` as is, because their Paper boards use a different shadow.
-- **States.** Connect, first sync and disconnected are 428px `raised` cards (`EmptyState variant="card"`). When the server lists no connectable provider (`GET /v1/chat/providers`), the connect card says Slack isn't available yet and every connect entry point is hidden. Archived and posting-restricted conversations swap the composer for a 56px notice (`composer-notice.tsx`).
+- **States.** Connect, first sync and disconnected are `EmptyState variant="connect"` blocks (Paper "Charlie 2", "Avazal run", boards 104–106; `docs/design/states-spec.md`); load failures are `Notice variant="failure"` rows (board 107). When the server lists no connectable provider (`GET /v1/chat/providers`), the connect card says Slack isn't available yet and every connect entry point is hidden. Archived and posting-restricted conversations swap the composer for a 56px notice (`composer-notice.tsx`).
 
 ### Home screens
 

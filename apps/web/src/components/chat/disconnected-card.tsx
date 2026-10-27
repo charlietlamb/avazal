@@ -1,12 +1,10 @@
 import type { WorkspaceConnection } from "@avazal/schema/chat-api";
 import { Button } from "@avazal/ui/components/button";
 import { EmptyState } from "@avazal/ui/components/empty-state";
-import { useMetaKeyLabel } from "@avazal/ui/hooks/use-meta-key-label";
 import { useShortcut } from "@avazal/ui/hooks/use-shortcut";
-import { useCallback } from "react";
 import { PROVIDER_LABEL } from "@/chat/provider-display";
 import { useWorkspaceActions } from "@/chat/use-workspace-actions";
-import { UnpluggedIcon } from "@/components/chat/chat-icons";
+import { ChatArt } from "@/components/shell/empty-art";
 import { startChatConnect } from "@/errors/show-error-toast";
 
 const NOTES = [
@@ -20,54 +18,43 @@ export function DisconnectedCard({
 }: {
   readonly connection: WorkspaceConnection;
 }) {
-  const mod = useMetaKeyLabel();
   const { disconnect, disconnecting } = useWorkspaceActions();
   const { workspace } = connection;
   const label = PROVIDER_LABEL[workspace.provider];
-  const reconnect = useCallback(
-    () => startChatConnect(workspace.provider),
-    [workspace.provider]
-  );
+  const reconnect = () => startChatConnect(workspace.provider);
   useShortcut("enter", { meta: true, onTrigger: reconnect });
   return (
-    <EmptyState variant="card">
-      <EmptyState.Header>
-        <EmptyState.Icon>
-          <span className="flex size-9 items-center justify-center rounded-md bg-chip text-ink-secondary">
-            <UnpluggedIcon />
-          </span>
-        </EmptyState.Icon>
-        <EmptyState.Content>
-          <div className="flex items-baseline justify-between gap-3">
-            <EmptyState.Title>{`${label} is disconnected`}</EmptyState.Title>
-          </div>
-          <EmptyState.Description>
-            {`Access to ${workspace.name} was revoked. Channels and DMs stop updating until you reconnect.`}
-          </EmptyState.Description>
-        </EmptyState.Content>
-      </EmptyState.Header>
-      <ul className="flex flex-col gap-2 rounded-md p-3 ring-1 ring-border ring-inset">
+    <EmptyState data-design="disconnected-card" variant="connect">
+      <EmptyState.Icon>
+        <ChatArt />
+      </EmptyState.Icon>
+      <EmptyState.Content>
+        <EmptyState.Title>{`${label} is disconnected`}</EmptyState.Title>
+        <EmptyState.Description>
+          {`Access to ${workspace.name} was revoked. Channels and DMs stop updating until you reconnect.`}
+        </EmptyState.Description>
+      </EmptyState.Content>
+      <ul className="flex flex-col gap-1 text-label leading-5">
         {NOTES.map((note) => (
-          <li className="flex gap-2 text-xs" key={note}>
-            <span className="text-ink-subtle">•</span>
+          <li className="flex gap-2" key={note}>
+            <span aria-hidden className="text-ink-faint">
+              ·
+            </span>
             <span className="text-ink-muted">{note}</span>
           </li>
         ))}
       </ul>
-      <div className="flex gap-2">
+      <EmptyState.Actions>
         <Button
-          className="h-8 flex-1 gap-2"
+          className="h-8 rounded-md px-3 font-medium"
           onClick={reconnect}
           size="mail"
           variant="brand"
         >
           Reconnect
-          <span className="font-medium text-2xs text-brand-key-foreground">
-            {mod}↵
-          </span>
         </Button>
         <Button
-          className="h-8"
+          className="h-8 rounded-md px-3 font-medium text-ink"
           disabled={disconnecting}
           onClick={() => disconnect(connection.account.id)}
           size="mail"
@@ -75,10 +62,7 @@ export function DisconnectedCard({
         >
           Remove workspace
         </Button>
-      </div>
-      <p className="text-ink-faint text-xs">
-        Removing deletes {workspace.name}'s messages and files from Avazal.
-      </p>
+      </EmptyState.Actions>
     </EmptyState>
   );
 }
