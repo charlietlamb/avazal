@@ -7,6 +7,8 @@ import { ComposerEditCard } from "@/components/chat/composer/composer-edit-card"
 import { ComposerEmoji } from "@/components/chat/composer/composer-emoji";
 import { ComposerFooter } from "@/components/chat/composer/composer-footer";
 import { ComposerFrame } from "@/components/chat/composer/composer-frame";
+import { ComposerHeader } from "@/components/chat/composer/composer-header";
+import { ComposerHeaderAction } from "@/components/chat/composer/composer-header-action";
 import { ComposerHint } from "@/components/chat/composer/composer-hint";
 import { ComposerInput } from "@/components/chat/composer/composer-input";
 import { ComposerMention } from "@/components/chat/composer/composer-mention";
@@ -33,6 +35,8 @@ export const Composer = {
   Emoji: ComposerEmoji,
   Footer: ComposerFooter,
   Frame: ComposerFrame,
+  Header: ComposerHeader,
+  HeaderAction: ComposerHeaderAction,
   Hint: ComposerHint,
   Input: ComposerInput,
   Mention: ComposerMention,
