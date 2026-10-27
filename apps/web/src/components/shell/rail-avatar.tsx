@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
-import { ContactAvatar } from "@/components/mail/contact-avatar";
 import type { SidebarUserInfo } from "@/components/shell/account-menu-items";
+import { ContactAvatar } from "@/contacts/contact-avatar";
 
 export function RailAvatar({
-  badge = null,
+  children = null,
   user,
 }: {
-  readonly badge?: ReactNode;
+  readonly children?: ReactNode;
   readonly user: SidebarUserInfo | null;
 }) {
   if (user === null) {
@@ -20,9 +20,9 @@ export function RailAvatar({
         image={user.image}
         name={user.name}
         owner
-        size="user"
+        size={24}
       />
-      {badge}
+      {children}
     </span>
   );
 }

@@ -1,10 +1,10 @@
+import { Badge } from "@avazal/ui/components/badge";
 import { conversationTitle, memberSpeaker } from "@/chat/chat-directory";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ConversationBar } from "@/components/chat/conversation-bar";
 import type { ConversationHeaderProps } from "@/components/chat/headers/header-props";
 import { LivePresenceAvatar } from "@/components/chat/headers/live-presence-avatar";
 import { UntitledHeader } from "@/components/chat/headers/untitled-header";
-import { TitleChip } from "@/components/chat/title-chip";
 
 export function SelfDmHeader({ conversation }: ConversationHeaderProps) {
   const { me, members } = useChatDirectory();
@@ -21,7 +21,9 @@ export function SelfDmHeader({ conversation }: ConversationHeaderProps) {
           speaker={memberSpeaker(members, memberId)}
         />
         <ConversationBar.Name>{title}</ConversationBar.Name>
-        <TitleChip size="sm">you</TitleChip>
+        <Badge size="sm" variant="chip">
+          you
+        </Badge>
       </ConversationBar.Title>
       <ConversationBar.Topic>
         Notes, drafts and links for yourself

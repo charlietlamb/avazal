@@ -1,7 +1,9 @@
 import { EmptyState } from "@avazal/ui/components/empty-state";
 import { List } from "@avazal/ui/components/list";
+import { SearchField } from "@avazal/ui/components/search-field";
 import { Toolbar, ToolbarSpacer } from "@avazal/ui/components/toolbar";
 import { useState } from "react";
+import { SearchIcon } from "@/components/chat/chat-icons";
 import { CreateGroupButton } from "@/components/chat/directory/create-group-button";
 import { PLACEHOLDER_GROUPS } from "@/components/chat/directory/directory-placeholders";
 import {
@@ -12,7 +14,6 @@ import {
 import { GroupRow } from "@/components/chat/directory/group-row";
 import { useUsergroups } from "@/components/chat/directory/use-directory-data";
 import { HomeBody } from "@/components/chat/home/home-body";
-import { SearchField } from "@/components/chat/home/search-field";
 import { SortMenu } from "@/components/chat/home/sort-menu";
 import { TogglePill } from "@/components/chat/home/toggle-pill";
 
@@ -25,12 +26,14 @@ export function GroupsTab() {
   return (
     <>
       <Toolbar>
-        <SearchField
-          className="w-85"
-          onValue={setQuery}
-          placeholder="Search by team name, project or department"
-          value={query}
-        />
+        <SearchField className="w-85">
+          <SearchField.Icon render={<SearchIcon />} />
+          <SearchField.Input
+            onValue={setQuery}
+            placeholder="Search by team name, project or department"
+            value={query}
+          />
+        </SearchField>
         <TogglePill
           label="Exclude deactivated"
           on={excludeDeactivated}

@@ -1,8 +1,8 @@
 import type { ExternalId } from "@avazal/schema/chat-ids";
+import { Avatar } from "@avazal/ui/components/avatar";
 import { Link } from "@tanstack/react-router";
 import { memberSpeaker } from "@/chat/chat-directory";
 import { detailsSearch } from "@/chat/chat-view";
-import { AvatarStack } from "@/components/chat/avatar-stack";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
 
@@ -23,7 +23,7 @@ export function MemberStack({
       search={detailsSearch("members")}
       to="."
     >
-      <AvatarStack className="@max-lg/conversation-bar:hidden">
+      <Avatar.Stack className="@max-lg/conversation-bar:hidden">
         {memberIds.slice(0, FACES).map((memberId) => (
           <ChatAvatar
             key={memberId}
@@ -31,7 +31,7 @@ export function MemberStack({
             speaker={memberSpeaker(members, memberId)}
           />
         ))}
-      </AvatarStack>
+      </Avatar.Stack>
       <span className="font-medium text-ink-secondary text-label tabular-nums leading-4">
         {memberCount}
       </span>

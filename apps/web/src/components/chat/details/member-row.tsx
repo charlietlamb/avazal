@@ -3,7 +3,7 @@ import { Button } from "@avazal/ui/components/button";
 import { List } from "@avazal/ui/components/list";
 import { MemberLink } from "@/components/chat/member-link";
 import { OrgBadge } from "@/components/chat/org-badge";
-import { ContactAvatar } from "@/components/mail/contact-avatar";
+import { ContactAvatar } from "@/contacts/contact-avatar";
 
 export function MemberRow({
   isMe,
@@ -23,7 +23,7 @@ export function MemberRow({
         email={member.externalId}
         image={member.avatarUrl}
         name={member.name}
-        size="md"
+        size={28}
       />
       <List.Content>
         <span className="flex min-w-0 items-center gap-1.5">

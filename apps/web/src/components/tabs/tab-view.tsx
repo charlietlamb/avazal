@@ -3,7 +3,6 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useMarkConversationRead } from "@/chat/use-mark-conversation-read";
 import { LockIcon } from "@/components/chat/chat-icons";
-import { ContactAvatar } from "@/components/mail/contact-avatar";
 import { MailLink } from "@/components/mail/mail-link";
 import {
   CalendarIcon,
@@ -11,6 +10,7 @@ import {
   ScheduledIcon,
 } from "@/components/mail/nav-icons";
 import { BellMark, EnvelopeMark, HashMark } from "@/components/tabs/tab-icons";
+import { ContactAvatar } from "@/contacts/contact-avatar";
 import { sectionTarget } from "@/mail/section-tabs";
 import { useThreadActions } from "@/mail/use-thread-actions";
 import type { TabIndicator } from "@/tabs/tab-indicator";
@@ -83,7 +83,7 @@ const chatMark = (tab: ChatTab): ReactNode => {
       email={tab.title}
       image={tab.image}
       name={tab.title}
-      size="xs"
+      size={16}
     />
   );
 };

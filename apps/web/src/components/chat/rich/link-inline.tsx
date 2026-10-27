@@ -1,11 +1,10 @@
-import { cn } from "@avazal/ui/lib/utils";
+import { Pill } from "@avazal/ui/components/pill";
+import { pillClass } from "@avazal/ui/lib/pill";
 import { GlobeSimpleIcon } from "@phosphor-icons/react";
 import { parseCrossLink } from "@/chat/cross-link";
 import { linkLabel } from "@/chat/link-label";
 import { CrossLinkPill } from "@/components/chat/cross-link-pill";
-import { PILL_ICON, PillLabel } from "@/components/chat/inline-pill";
 import type { InlineProps } from "@/components/chat/rich/inline-props";
-import { PILL } from "@/components/chat/rich/pill-styles";
 
 export function LinkInline({ inline }: InlineProps<"Link">) {
   const { url } = inline;
@@ -17,14 +16,15 @@ export function LinkInline({ inline }: InlineProps<"Link">) {
   const { label, detail } = linkLabel(url, text);
   return (
     <a
-      className={cn(PILL, "max-w-80")}
+      className={pillClass({ variant: "inline" }, "max-w-80")}
       href={url}
       rel="noreferrer"
       target="_blank"
       title={url}
     >
-      <GlobeSimpleIcon className={PILL_ICON} weight="bold" />
-      <PillLabel detail={detail}>{label}</PillLabel>
+      <Pill.Icon render={<GlobeSimpleIcon weight="bold" />} />
+      <Pill.Label>{label}</Pill.Label>
+      {detail === null ? null : <Pill.Detail>{detail}</Pill.Detail>}
     </a>
   );
 }

@@ -11,9 +11,9 @@ import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { cn } from "@avazal/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { ContactAvatar } from "@/components/mail/contact-avatar";
 import { MailLink } from "@/components/mail/mail-link";
 import { SCRIM_BACKDROP } from "@/components/shell/scrim-backdrop";
+import { ContactAvatar } from "@/contacts/contact-avatar";
 import { contactFacts, contactRole } from "@/contacts/contact-facts";
 import { contactDetailQuery, useUpdateContact } from "@/contacts/contacts-api";
 import { listTime } from "@/mail/mail-time";
@@ -105,7 +105,7 @@ function ContactCardBody({
             email={contact.email}
             image={contact.photoUrl}
             name={contact.name}
-            size="lg"
+            size={40}
           />
           <div className="flex min-w-0 flex-col gap-0.5">
             <p className="truncate font-medium text-ink text-title leading-5">

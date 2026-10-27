@@ -1,8 +1,10 @@
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import { EmptyState } from "@avazal/ui/components/empty-state";
+import { SearchField } from "@avazal/ui/components/search-field";
 import { Toolbar, ToolbarSpacer } from "@avazal/ui/components/toolbar";
 import { useState } from "react";
 import { useChatDirectory } from "@/components/chat/chat-context";
+import { SearchIcon } from "@/components/chat/chat-icons";
 import { PLACEHOLDER_PEOPLE } from "@/components/chat/directory/directory-placeholders";
 import {
   ACCOUNT_OPTIONS,
@@ -22,7 +24,6 @@ import {
 } from "@/components/chat/directory/use-directory-data";
 import { FilterPill } from "@/components/chat/home/filter-pill";
 import { HomeBody } from "@/components/chat/home/home-body";
-import { SearchField } from "@/components/chat/home/search-field";
 import { SortMenu } from "@/components/chat/home/sort-menu";
 import { zoneCity } from "@/components/chat/status/status-time";
 
@@ -51,13 +52,16 @@ export function PeopleTab({ external }: { readonly external: boolean }) {
   return (
     <>
       <Toolbar className="pb-1.5">
-        <SearchField
-          onValue={setQuery}
-          placeholder={
-            external ? "Search external people" : "Search for people"
-          }
-          value={query}
-        />
+        <SearchField>
+          <SearchField.Icon render={<SearchIcon />} />
+          <SearchField.Input
+            onValue={setQuery}
+            placeholder={
+              external ? "Search external people" : "Search for people"
+            }
+            value={query}
+          />
+        </SearchField>
         <FilterPill
           label="Title"
           on={filter.title !== null}

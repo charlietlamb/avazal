@@ -2,12 +2,12 @@ import { parseOrganizationRole } from "@avazal/schema/access/org-permissions";
 import type { OrganizationSettings } from "@avazal/schema/organization";
 import { List } from "@avazal/ui/components/list";
 import { plural } from "@avazal/ui/lib/plural";
-import { ContactAvatar } from "@/components/mail/contact-avatar";
 import { InvitationRow } from "@/components/settings/members/invitation-row";
 import { MemberRoleSelect } from "@/components/settings/members/member-role-select";
 import { MemberRow } from "@/components/settings/members/member-row";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsLane } from "@/components/settings/settings-lane";
+import { ContactAvatar } from "@/contacts/contact-avatar";
 import { useSessionUser } from "@/lib/auth-client";
 import { memberAccess } from "@/settings/member-access";
 import type { FullOrganization } from "@/settings/settings-queries";
@@ -32,7 +32,7 @@ export function MemberListsPlaceholder() {
             className="size-7.5"
             email="you@example.com"
             name="Your name"
-            size="md"
+            size={28}
           />
           <List.Content>
             <List.Title>Your name</List.Title>

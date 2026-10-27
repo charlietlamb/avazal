@@ -1,11 +1,13 @@
 import type { InboxPage } from "@avazal/schema/mail";
 import { KbdKeys } from "@avazal/ui/components/kbd";
+import { SidebarItem } from "@avazal/ui/components/sidebar-item";
 import { Sidebar } from "@avazal/ui/components/ui/sidebar";
 import { SidebarMenu } from "@avazal/ui/components/ui/sidebar-menu";
 import { ShieldCheckIcon } from "@phosphor-icons/react";
 import { memo } from "react";
 import { CONNECTABLE } from "@/chat/provider-display";
 import { MailAccountMenu } from "@/components/mail/mail-account-menu";
+import { MailNavItem } from "@/components/mail/mail-nav-item";
 import {
   ComposeIcon,
   DraftsIcon,
@@ -13,10 +15,6 @@ import {
   ScheduledIcon,
 } from "@/components/mail/nav-icons";
 import { SidebarBrand } from "@/components/mail/sidebar-brand";
-import {
-  SidebarActionItem,
-  SidebarNavItem,
-} from "@/components/mail/sidebar-nav-item";
 import { SidebarPeople } from "@/components/mail/sidebar-people";
 import type { SidebarUserInfo } from "@/components/shell/account-menu-items";
 import { AppRail } from "@/components/shell/app-rail";
@@ -94,46 +92,54 @@ export const MailSidebar = memo(
             <SidebarBrand user={user} />
             <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
               <SidebarMenu className="gap-px px-2 pt-1.5 pb-2.5">
-                <SidebarActionItem
-                  design="nav-compose"
-                  label="New email"
-                  marker={<ComposeIcon />}
-                  onClick={() => run("compose.open")}
-                  trailing={<KbdKeys keys={[keysFor("compose.open")]} />}
-                />
-                <SidebarNavItem
+                <SidebarItem>
+                  <SidebarItem.Button
+                    data-design="nav-compose"
+                    onClick={() => run("compose.open")}
+                  >
+                    <SidebarItem.Icon>
+                      <ComposeIcon />
+                    </SidebarItem.Icon>
+                    <SidebarItem.Label>New email</SidebarItem.Label>
+                    <KbdKeys keys={[keysFor("compose.open")]} />
+                  </SidebarItem.Button>
+                </SidebarItem>
+                <MailNavItem
                   active={active === "inbox"}
                   count={page?.counts.needs_reply || undefined}
                   design="nav-inbox"
                   go={{ tab: "all" }}
-                  label="Inbox"
-                  marker={<InboxIcon />}
-                />
-                <SidebarNavItem
+                  icon={<InboxIcon />}
+                >
+                  Inbox
+                </MailNavItem>
+                <MailNavItem
                   active={active === "drafts"}
                   count={page?.drafts || undefined}
                   design="nav-drafts"
                   go={{ folder: "drafts" }}
-                  label="Drafts"
-                  marker={<DraftsIcon />}
-                />
-                <SidebarNavItem
+                  icon={<DraftsIcon />}
+                >
+                  Drafts
+                </MailNavItem>
+                <MailNavItem
                   active={active === "scheduled"}
-                  count={undefined}
                   design="nav-scheduled"
                   go={SCHEDULED_VIEW}
-                  label="Scheduled"
-                  marker={<ScheduledIcon />}
-                />
+                  icon={<ScheduledIcon />}
+                >
+                  Scheduled
+                </MailNavItem>
                 {page?.rescue ? (
-                  <SidebarNavItem
+                  <MailNavItem
                     active={active === "rescue"}
                     count={page.rescue}
                     design="nav-rescue"
                     go={{ folder: "rescue" }}
-                    label="Possibly not spam"
-                    marker={<ShieldCheckIcon weight="fill" />}
-                  />
+                    icon={<ShieldCheckIcon weight="fill" />}
+                  >
+                    Possibly not spam
+                  </MailNavItem>
                 ) : null}
               </SidebarMenu>
               {page === null ? null : (

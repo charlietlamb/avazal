@@ -1,10 +1,10 @@
+import { showActionToast } from "@avazal/ui/components/toast/show-action-toast";
 import {
   showChatFailure,
   showChatNotice,
   showChatReminder,
 } from "@/chat/chat-toasts";
-import { ActionToast } from "@/components/mail/action-toast";
-import { panelToasts } from "@/mail/panel-toasts";
+import { CheckIcon } from "@/components/mail/nav-icons";
 
 const UNDO_MS = 6000;
 const noop = () => undefined;
@@ -16,16 +16,14 @@ export const showDevToasts = () => {
     "Reminder set",
     "Tomorrow at 9:00 AM"
   );
-  panelToasts.show(
-    {
-      id: "dev-toast:left",
-      undo: { run: noop, until: Date.now() + UNDO_MS },
-      render: () => (
-        <ActionToast onUndo={noop} subject="#design-reviews" title="Left" />
-      ),
-    },
-    UNDO_MS
-  );
+  showActionToast({
+    detail: "#design-reviews",
+    duration: UNDO_MS,
+    icon: <CheckIcon />,
+    id: "dev-toast:left",
+    onUndo: noop,
+    title: "Left",
+  });
   showChatReminder(
     "dev-toast:due",
     "Maya Chen",

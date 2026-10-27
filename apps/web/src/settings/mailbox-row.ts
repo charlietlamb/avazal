@@ -1,6 +1,6 @@
 import { grantsOf } from "@avazal/schema/deliverability";
 import type { ConnectedMailbox } from "@avazal/schema/mail-settings";
-import type { StatusTone } from "@avazal/ui/components/status-pill";
+import type { StatusTone } from "@avazal/ui/lib/badge-styles";
 import { type SyncTone, syncStatus } from "@/mail/mailbox-status";
 
 export interface MailboxRowView {

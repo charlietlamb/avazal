@@ -1,11 +1,11 @@
 import type { ScheduledSend } from "@avazal/schema/outbox-api";
 import { List } from "@avazal/ui/components/list";
 import { clock12, timeUntil } from "@avazal/ui/lib/time-label";
-import { ContactAvatar } from "@/components/mail/contact-avatar";
 import { MailRow } from "@/components/mail/mail-row";
 import { RowChip } from "@/components/mail/row-chip";
 import { RowSquare } from "@/components/mail/row-square";
 import { RowTime } from "@/components/mail/row-time";
+import { ContactAvatar } from "@/contacts/contact-avatar";
 import { summarizeScheduled } from "@/mail/scheduled-summary";
 
 export function ScheduledSendRow({
@@ -31,7 +31,7 @@ export function ScheduledSendRow({
         className="rounded-tile"
         email={firstTo?.email ?? ""}
         name={firstTo?.name ?? firstTo?.email ?? "?"}
-        size="row"
+        size={18}
       />
       <span className="w-40 shrink-0 truncate font-medium text-ink-muted text-label leading-4">
         {summary.to}

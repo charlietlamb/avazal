@@ -1,20 +1,17 @@
 import { Kbd } from "@avazal/ui/components/kbd";
+import { Pill } from "@avazal/ui/components/pill";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@avazal/ui/components/tooltip";
+import { pillClass } from "@avazal/ui/lib/pill";
 import { cn } from "@avazal/ui/lib/utils";
 import { CalendarBlankIcon, EnvelopeSimpleIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { linkedSearch } from "@/chat/chat-view";
 import type { CrossLink } from "@/chat/cross-link";
-import {
-  inlinePillClass,
-  PILL_ICON,
-  PillLabel,
-} from "@/components/chat/inline-pill";
 import {
   type CrossLinkText,
   type EventLink,
@@ -39,7 +36,7 @@ function CrossLinkPillView({
         render={
           <Link
             aria-busy={loading || undefined}
-            className={cn(inlinePillClass(), "max-w-80")}
+            className={pillClass({ variant: "inline" }, "max-w-80")}
             data-cross-link={link.kind}
             search={linkedSearch(link)}
             to="."
@@ -47,18 +44,16 @@ function CrossLinkPillView({
         }
       >
         {icon}
-        <PillLabel
-          className={cn(loading && "skeleton-text")}
-          detail={
-            text.detail === null ? null : (
-              <span className={cn(loading && "skeleton-text")}>
-                {text.detail}
-              </span>
-            )
-          }
-        >
+        <Pill.Label className={cn(loading && "skeleton-text")}>
           {text.label}
-        </PillLabel>
+        </Pill.Label>
+        {text.detail === null ? null : (
+          <Pill.Detail>
+            <span className={cn(loading && "skeleton-text")}>
+              {text.detail}
+            </span>
+          </Pill.Detail>
+        )}
       </TooltipTrigger>
       <TooltipContent align="start" side="bottom">
         Open in side pane
@@ -71,7 +66,7 @@ function CrossLinkPillView({
 function MailThreadPill({ link }: { readonly link: MailLink }) {
   return (
     <CrossLinkPillView
-      icon={<EnvelopeSimpleIcon className={PILL_ICON} weight="bold" />}
+      icon={<Pill.Icon render={<EnvelopeSimpleIcon weight="bold" />} />}
       link={link}
       text={useMailThreadText(link)}
     />
@@ -81,7 +76,7 @@ function MailThreadPill({ link }: { readonly link: MailLink }) {
 function CalendarEventPill({ link }: { readonly link: EventLink }) {
   return (
     <CrossLinkPillView
-      icon={<CalendarBlankIcon className={PILL_ICON} weight="bold" />}
+      icon={<Pill.Icon render={<CalendarBlankIcon weight="bold" />} />}
       link={link}
       text={useCalendarEventText(link)}
     />

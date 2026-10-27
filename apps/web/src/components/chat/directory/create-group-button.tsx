@@ -1,4 +1,4 @@
-import { PILL } from "@avazal/ui/lib/pill";
+import { Pill } from "@avazal/ui/components/pill";
 import { useOpenLink } from "@/chat/provider-links";
 import { useChatDirectory } from "@/components/chat/chat-context";
 
@@ -10,13 +10,13 @@ export function CreateGroupButton() {
     return null;
   }
   return (
-    <button
-      className={PILL}
+    <Pill
       onClick={() => open("workspace")}
+      render={<button type="button" />}
       title={`User groups are created in ${provider}`}
-      type="button"
+      variant="action"
     >
       Create user group
-    </button>
+    </Pill>
   );
 }

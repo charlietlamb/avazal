@@ -3,10 +3,10 @@ import {
   parseOrganizationRole,
 } from "@avazal/schema/access/org-permissions";
 import { List } from "@avazal/ui/components/list";
-import { ContactAvatar } from "@/components/mail/contact-avatar";
 import { MemberRoleSelect } from "@/components/settings/members/member-role-select";
 import { RemoveMemberButton } from "@/components/settings/members/remove-member-button";
 import { SettingsLane } from "@/components/settings/settings-lane";
+import { ContactAvatar } from "@/contacts/contact-avatar";
 import { memberAccess } from "@/settings/member-access";
 import type { OrganizationMember } from "@/settings/settings-queries";
 import type { MemberActions } from "@/settings/use-members";
@@ -38,7 +38,7 @@ export function MemberRow({
         email={member.user.email}
         image={member.user.image}
         name={name}
-        size="md"
+        size={28}
       />
       <List.Content>
         <List.Title>

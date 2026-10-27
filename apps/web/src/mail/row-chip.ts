@@ -4,7 +4,7 @@ import { daysBetween } from "@avazal/ui/lib/time-label";
 import { isOverdue } from "@/mail/list-items";
 import { type MailView, matchView } from "@/mail/mail-view";
 
-export type ChipTone = "ai" | "waiting" | "attention" | "neutral";
+type ChipTone = "ai" | "waiting" | "attention" | "neutral";
 
 export interface RowChip {
   readonly label: string;

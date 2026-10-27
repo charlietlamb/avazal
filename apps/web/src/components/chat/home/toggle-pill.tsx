@@ -1,5 +1,4 @@
-import { PILL, PILL_ON } from "@avazal/ui/lib/pill";
-import { cn } from "@avazal/ui/lib/utils";
+import { Pill } from "@avazal/ui/components/pill";
 import { CheckIcon } from "@/components/mail/nav-icons";
 
 export function TogglePill({
@@ -12,16 +11,11 @@ export function TogglePill({
   readonly onChange: (on: boolean) => void;
 }) {
   return (
-    <button
-      aria-pressed={on}
-      className={cn(PILL, on && PILL_ON)}
-      onClick={() => onChange(!on)}
-      type="button"
-    >
+    <Pill on={on} onClick={() => onChange(!on)} variant="toggle">
       {on ? (
         <CheckIcon className="size-2.75 shrink-0 text-ink-secondary" />
       ) : null}
       {label}
-    </button>
+    </Pill>
   );
 }

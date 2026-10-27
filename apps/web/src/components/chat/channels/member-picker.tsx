@@ -19,7 +19,7 @@ import { FIELD, FIELD_INPUT } from "@/components/chat/channels/field-styles";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { LinkOutLabel } from "@/components/chat/link-out-label";
 import { OrgBadge } from "@/components/chat/org-badge";
-import { ContactAvatar } from "@/components/mail/contact-avatar";
+import { ContactAvatar } from "@/contacts/contact-avatar";
 
 const ROW =
   "flex h-9 w-full shrink-0 items-center gap-2.5 rounded-md px-2 text-left outline-none enabled:hover:bg-chip focus-visible:bg-chip";
@@ -69,7 +69,7 @@ function OptionRow({
         email={member.externalId}
         image={member.avatarUrl}
         name={member.name}
-        size="sm"
+        size={20}
       />
       <span
         className={cn(
@@ -106,7 +106,7 @@ function PickedChip({
         email={member.externalId}
         image={member.avatarUrl}
         name={member.name}
-        size="row"
+        size={18}
       />
       <span className="font-medium text-ink text-xs">{member.name}</span>
       <button

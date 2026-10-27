@@ -15,7 +15,7 @@ import {
   UserSwitchIcon,
 } from "@phosphor-icons/react";
 import type { KeyboardEvent } from "react";
-import { ContactAvatar } from "@/components/mail/contact-avatar";
+import { ContactAvatar } from "@/contacts/contact-avatar";
 import {
   startAddAccount,
   startSignOutAll,
@@ -83,7 +83,7 @@ export function AccountSwitcher({
                 image={account.image}
                 name={account.name}
                 owner={isCurrent(account)}
-                size="xs"
+                size={16}
               />
               <span className="min-w-0 flex-1 truncate">{account.email}</span>
               {isCurrent(account) ? (

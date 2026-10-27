@@ -1,6 +1,6 @@
+import { Badge } from "@avazal/ui/components/badge";
 import { Button } from "@avazal/ui/components/button";
 import { List } from "@avazal/ui/components/list";
-import { StatusPill } from "@avazal/ui/components/status-pill";
 import { SettingsLane } from "@/components/settings/settings-lane";
 import { useCalendarGrant } from "@/settings/use-calendar-grant";
 
@@ -18,7 +18,10 @@ export function CalendarRow() {
       </List.Content>
       <SettingsLane kind="action">
         {connected ? (
-          <StatusPill tone="ok">Connected</StatusPill>
+          <Badge variant="status">
+            <Badge.Dot tone="ok" />
+            Connected
+          </Badge>
         ) : (
           <Button
             aria-label="Connect Google Calendar"

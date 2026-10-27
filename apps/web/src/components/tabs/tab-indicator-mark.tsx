@@ -1,5 +1,4 @@
-import { CountBadge } from "@avazal/ui/components/count-badge";
-import { UnreadDot } from "@avazal/ui/components/unread-dot";
+import { Badge } from "@avazal/ui/components/badge";
 import type { TabIndicator } from "@/tabs/tab-indicator";
 
 export function TabIndicatorMark({
@@ -11,7 +10,7 @@ export function TabIndicatorMark({
     return null;
   }
   if (indicator.kind === "count") {
-    return <CountBadge count={indicator.count} />;
+    return <Badge variant="count">{indicator.count}</Badge>;
   }
-  return <UnreadDot />;
+  return <Badge variant="dot" />;
 }

@@ -1,4 +1,4 @@
-import { ContactAvatar } from "@/components/mail/contact-avatar";
+import { ContactAvatar } from "@/contacts/contact-avatar";
 
 export function AccountMenuHeader({
   detail,
@@ -19,7 +19,7 @@ export function AccountMenuHeader({
         image={image}
         name={name}
         owner
-        size="message"
+        size={36}
       />
       <span className="flex min-w-0 flex-col gap-0.5">
         <span className="truncate font-semibold text-ink text-sm">{name}</span>

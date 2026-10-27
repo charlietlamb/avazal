@@ -1,10 +1,10 @@
 import type { ComposeDraft } from "@avazal/schema/mail-ai";
 import { List } from "@avazal/ui/components/list";
 import { cn } from "@avazal/ui/lib/utils";
-import { ContactAvatar } from "@/components/mail/contact-avatar";
 import { MailRow } from "@/components/mail/mail-row";
 import { RowSquare } from "@/components/mail/row-square";
 import { RowTime } from "@/components/mail/row-time";
+import { ContactAvatar } from "@/contacts/contact-avatar";
 import { parseAddress } from "@/mail/addresses";
 import { composeInput } from "@/mail/compose-saver";
 import { summarizeCompose } from "@/mail/compose-summary";
@@ -40,7 +40,7 @@ export function ComposeDraftRow({
           className="rounded-tile"
           email={recipient.email}
           name={recipient.name || recipient.email}
-          size="row"
+          size={18}
         />
       )}
       <span

@@ -1,11 +1,7 @@
 import type { SidebarRow } from "@avazal/schema/chat-api";
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
-import {
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-} from "@avazal/ui/components/ui/sidebar-menu";
-import { SIDEBAR_ITEM } from "@avazal/ui/lib/list-styles";
+import { SidebarItem } from "@avazal/ui/components/sidebar-item";
+import { SidebarMenu } from "@avazal/ui/components/ui/sidebar-menu";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { unreadTotal } from "@/chat/chat-directory";
@@ -22,7 +18,6 @@ import {
 } from "@/components/chat/chat-icons";
 import { ChatLink } from "@/components/chat/chat-link";
 import { NewMessageNavRow } from "@/components/chat/new-message/new-message-nav-row";
-import { SidebarSlot } from "@/components/mail/sidebar-slot";
 
 function NavTrailing({
   count,
@@ -32,13 +27,13 @@ function NavTrailing({
   readonly note: string | undefined;
 }) {
   if (note !== undefined) {
-    return (
-      <span className="shrink-0 font-normal text-2xs text-ink-subtle leading-3.5">
-        {note}
-      </span>
-    );
+    return <SidebarItem.Slot variant="note">{note}</SidebarItem.Slot>;
   }
-  return <SidebarSlot>{count > 0 ? count : null}</SidebarSlot>;
+  return (
+    <SidebarItem.Slot variant="count">
+      {count > 0 ? count : null}
+    </SidebarItem.Slot>
+  );
 }
 
 function NavRow({
@@ -57,17 +52,13 @@ function NavRow({
   readonly to: ChatView;
 }) {
   return (
-    <SidebarMenuItem>
-      <SidebarMenuButton
-        className={SIDEBAR_ITEM}
-        isActive={active}
-        render={<ChatLink to={to} />}
-      >
-        <span className="flex w-3.5 shrink-0 justify-center">{icon}</span>
-        <span className="flex-1 truncate">{label}</span>
+    <SidebarItem>
+      <SidebarItem.Button active={active} render={<ChatLink to={to} />}>
+        <SidebarItem.Icon>{icon}</SidebarItem.Icon>
+        <SidebarItem.Label>{label}</SidebarItem.Label>
         <NavTrailing count={count} note={note} />
-      </SidebarMenuButton>
-    </SidebarMenuItem>
+      </SidebarItem.Button>
+    </SidebarItem>
   );
 }
 

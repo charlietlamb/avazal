@@ -1,12 +1,12 @@
 import type { ConnectedMailbox } from "@avazal/schema/mail-settings";
+import { Badge } from "@avazal/ui/components/badge";
 import { Button } from "@avazal/ui/components/button";
 import { ConfirmDialog } from "@avazal/ui/components/dialog/confirm-dialog";
 import { List } from "@avazal/ui/components/list";
-import { StatusPill } from "@avazal/ui/components/status-pill";
 import { useState } from "react";
-import { ContactAvatar } from "@/components/mail/contact-avatar";
 import { CapabilityRow } from "@/components/settings/mailboxes/capability-row";
 import { SettingsLane } from "@/components/settings/settings-lane";
+import { ContactAvatar } from "@/contacts/contact-avatar";
 import { MAILBOX_CAPABILITIES } from "@/settings/capability-row";
 import { mailboxRowView } from "@/settings/mailbox-row";
 
@@ -34,7 +34,7 @@ export function MailboxRow({
           email={view.title}
           name=""
           owner
-          size="user"
+          size={24}
         />
         <List.Content>
           <List.Title>{view.title}</List.Title>
@@ -74,7 +74,10 @@ export function MailboxRow({
               Reconnect
             </Button>
           ) : (
-            <StatusPill tone={view.status.tone}>{view.status.label}</StatusPill>
+            <Badge variant="status">
+              <Badge.Dot tone={view.status.tone} />
+              {view.status.label}
+            </Badge>
           )}
         </SettingsLane>
       </List.Row>

@@ -1,4 +1,5 @@
 import type { OutboxId } from "@avazal/schema/outbox";
+import { panelUndo } from "@avazal/ui/lib/panel-toasts";
 import { useState } from "react";
 import { DESIGN_NOW } from "@/components/dev/design-fixtures";
 import {
@@ -35,7 +36,6 @@ import { MailScreen } from "@/components/mail/mail-screen";
 import { useMailNavigate } from "@/mail/mail-navigation";
 import type { ComposeTarget } from "@/mail/mail-search";
 import type { MailView } from "@/mail/mail-view";
-import { panelUndo } from "@/mail/panel-toasts";
 
 export function MailPreview({
   compose,

@@ -1,9 +1,9 @@
+import { Avatar } from "@avazal/ui/components/avatar";
 import {
   conversationTitle,
   firstName,
   memberSpeaker,
 } from "@/chat/chat-directory";
-import { AvatarStack } from "@/components/chat/avatar-stack";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ConversationBar } from "@/components/chat/conversation-bar";
@@ -25,7 +25,7 @@ export function GroupDmHeader({
       }}
     >
       <ConversationBar.Title className="gap-2">
-        <AvatarStack>
+        <Avatar.Stack>
           {faces.map((id) => (
             <ChatAvatar
               key={id}
@@ -33,7 +33,7 @@ export function GroupDmHeader({
               speaker={memberSpeaker(members, id)}
             />
           ))}
-        </AvatarStack>
+        </Avatar.Stack>
         <ConversationBar.Name>
           {conversation.name ??
             faces.map((id) => firstName(members, id)).join(", ")}

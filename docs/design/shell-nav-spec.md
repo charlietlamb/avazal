@@ -21,14 +21,14 @@ Decisions the boards carry:
 | Right-click menu | `packages/ui/src/components/context-menu.tsx` | `<ContextMenu><ContextMenuTrigger className="contents">…</ContextMenuTrigger><DropdownMenuContent>…</DropdownMenuContent></ContextMenu>` (pattern in `sidebar-channel-menu.tsx`). |
 | Command list | `packages/ui/src/components/ui/command.tsx` | `CommandItem` uses `MENU_ITEM` (`data-selected` highlights), group headings use the `MENU_LABEL` look, `CommandShortcut` is 12 / 16 `ink-subtle`. |
 | Tooltip | `packages/ui/src/components/tooltip.tsx` | `TooltipContent`: 28px min, `raised`, `shadow-tooltip`, 12 / 16 medium `ink`, 8px gap, right padding drops to 5px when the last child is a `kbd`. Detail text: `<span className="font-normal text-ink-muted">`. |
-| Count badge | `packages/ui/src/components/count-badge.tsx` | `<CountBadge count={n} />`: 16px tall, min 18px wide, 5px sides, round, `brand`, 11 / 12 semibold `primary-foreground`, tabular. |
-| Unread dot | `packages/ui/src/components/unread-dot.tsx` | `<UnreadDot />` 6px `brand`; `<UnreadDot ringed />` 7px with a 2px `background` ring (rail). |
+| Count badge | `packages/ui/src/components/badge.tsx` | `<Badge variant="count">{n}</Badge>`: 16px tall, min 18px wide, 5px sides, round, `brand`, 11 / 12 semibold `primary-foreground`, tabular. |
+| Unread dot | `packages/ui/src/components/badge.tsx` | `<Badge variant="dot" />` 6px `brand`; `<Badge variant="ringed-dot" />` 7px with a 2px `background` ring (rail). |
 | Tab tile | `apps/web/src/components/tabs/tab-styles.ts` | `TAB`, `ACTIVE_TAB`, `UNREAD_TAB`, `TAB_LINK`, `TAB_TITLE`, `TAB_MARK`, `ACTIVE_TAB_MARK`, `TAB_OVERFLOW`. |
 | Tab face | `apps/web/src/components/tabs/tab-face.tsx` | `<TabFace active mark title />`: 16px mark slot then the fading title. |
 | Tab slot | `apps/web/src/components/tabs/tab-slot.tsx` | `<TabSlot active indicator close={{ label, onClose }} />`: one 18px slot. `indicator` shows; `close` replaces it on hover, focus and when active. Omit `close` for home tabs. |
 | Tab indicator | `apps/web/src/components/tabs/tab-view.tsx` | `TabView.indicator: TabIndicator \| null`, `TabIndicator = { kind: "count"; count } \| { kind: "dot" }`. Every view returns `null` today; R04–07 wires real unread data. A non-null indicator also makes the title medium (`UNREAD_TAB`). |
 | Strip capacity | `apps/web/src/tabs/tab-model.ts` | `tabCapacity` reserves the 28px new-tab button and the 48px `+N` tile; `slotsBesideMenu(width)`. |
-| Toast frame | `apps/web/src/components/mail/panel-toast-frame.tsx` | 480 × 36, `raised`, `shadow-toast`, `rounded-md`, `pl-3 pr-1`, 10px gap. |
+| Toast frame | `packages/ui/src/components/toast.tsx` (`Toast`) | 480 × 36, `raised`, `shadow-toast`, `rounded-md`, `pl-3 pr-1`, 10px gap. |
 
 ### Tokens added or changed
 
@@ -118,7 +118,7 @@ Owner: `apps/web/src/components/shell/app-rail.tsx` (`AppRail`, `RailLink`, `Rai
 | Hovered tile | `alpha-4` fill, icon `ink-secondary`. |
 | Active tile | `ACTIVE_TAB` look: `tab-active` fill, 1px inset `tab-edge` ring, `shadow-panel`; icon in `ink` (the Slack mark full colour or `ink`, per `ProviderMark`). |
 | Icons | Slack mark 17px; calendar 17px with today's date (`RailCalendarIcon`, the "26" is 6.6px semibold); Gmail mark 18 × 14 (`RailMailIcon`). |
-| Unread dot | `<UnreadDot ringed />` absolute at `top-0.75 right-0.75` of the tile, on a space you're not in that has unread DMs, mentions or inbox mail. Never on the active space. No numbers on the rail. |
+| Unread dot | `<Badge variant="ringed-dot" />` absolute at `top-0.75 right-0.75` of the tile, on a space you're not in that has unread DMs, mentions or inbox mail. Never on the active space. No numbers on the rail. |
 | ⌘ held | after `use-command-held` fires, each icon crossfades (150ms opacity, `duration-150`) to a centred `<Kbd>⌘1</Kbd>`, `⌘2`, `⌘3`. Nothing moves. Already wired to `Kbd`. |
 | Tooltip | `Tooltip` on each tile, `side="right"`, 17px offset from the tile (10px past the rail edge), vertically centred on the tile, 400ms open delay. Contents: space name (12 / 16 medium `ink`), unread count "4 unread" (`font-normal text-ink-muted`, omit when 0), then `<Kbd>⌘3</Kbd>`. 28px tall, `pl-2.5 pr-1.25` (automatic with the trailing kbd), 8px gap. |
 | Foot | `mt-auto`, column, 8px gap (`gap-2`). Order: plus, theme, avatar. |
@@ -184,12 +184,12 @@ Strip:
 | Idle | `tab` fill, title 13 / 20 regular `ink-secondary`, mark `icon`. |
 | Hover | `tab-hover` fill; the slot shows close. |
 | Active | `ACTIVE_TAB`: `tab-active` fill, 1px inset `tab-edge` ring; title and mark `ink`; the slot shows close. |
-| Unread, plain | `indicator: { kind: "dot" }`: title medium (`ink-secondary`), slot `UnreadDot`. |
-| DM or mention | `indicator: { kind: "count", count }`: title medium `ink`, slot `CountBadge`. Paper puts the unread title in `ink` for DMs and `ink-secondary` for channels; add `text-ink` for count tabs. |
-| Home tab | the same tile (`TAB shrink-0`), 192px, bell (`ActivityIcon`) "Activity" or the view's label; slot holds the count of unread Activity (`CountBadge`), never close. |
+| Unread, plain | `indicator: { kind: "dot" }`: title medium (`ink-secondary`), slot `Badge variant="dot"`. |
+| DM or mention | `indicator: { kind: "count", count }`: title medium `ink`, slot `Badge variant="count"`. Paper puts the unread title in `ink` for DMs and `ink-secondary` for channels; add `text-ink` for count tabs. |
+| Home tab | the same tile (`TAB shrink-0`), 192px, bell (`ActivityIcon`) "Activity" or the view's label; slot holds the count of unread Activity (`Badge variant="count"`), never close. |
 | Marks | 16px slot (`TAB_MARK`). Glyphs 14px, stroke 1.3: bell (Activity), `#` (`HashIcon`), lock (`LockIcon`), envelope (mail thread; today the sender avatar), thread lines (thread). People: 16px avatar, `rounded-tile`, 9 / 12 semibold initial. |
 | Close | 10px X, stroke 2.5, `ink-muted`, inside the 18px slot; hover `alpha-8` and `ink`. Middle click closes. |
-| `+N` | `TAB_OVERFLOW`: 32px, min 48px, `px-2.5`, 5px gap, `tab` fill, "+3" 12 / 16 `ink-muted`, `UnreadDot` when any hidden tab has an indicator. Opens All tabs. Wired. |
+| `+N` | `TAB_OVERFLOW`: 32px, min 48px, `px-2.5`, 5px gap, `tab` fill, "+3" 12 / 16 `ink-muted`, `Badge variant="dot"` when any hidden tab has an indicator. Opens All tabs. Wired. |
 | New tab | 28px ghost button, 7px radius, 14px plus, stroke 2, `icon`. Label "New message" (chat) or "New email" (mail). |
 | Restart to update | only when an update is downloaded (`useDesktopUpdate` status `ready`). 28px tall, `px-2`, 7px radius, 6px gap: 14px download glyph (stroke 1.4) in `ink`, then "Restart to update" 13 / 20 medium `ink`. No fill, no pill, no badge; hover `alpha-4`. Not `brand`. |
 | Sidebar toggle | 28px ghost, 15px glyph (`SidebarIcon` / `PaneIcon`), stroke 1.3, `icon`. |
@@ -200,7 +200,7 @@ All tabs menu (`tab-overflow-menu.tsx`): `DropdownMenuContent className="w-80"` 
 |---|---|
 | Find field | `MENU_FIELD` (`mb-1`): 14px search glyph `ink-faint`, input "Find a tab" placeholder 13 / 20 `ink-subtle`, then "8 open" `MENU_HINT`. Typing filters the rows; empty result hides the groups. |
 | Groups | `DropdownMenuLabel` "Chat", then chat tabs (Activity home first); `DropdownMenuLabel` "Mail", then mail tabs and sections. Calendar tabs go under "Calendar" if present. |
-| Row | `MENU_ITEM` with `MENU_MARK` (same marks as the strip), title, then one trailing slot: `CountBadge`, `UnreadDot`, or a 12px check (stroke 1.3, `icon`) on the active tab. Unread DM titles are medium `ink`. Hovering a row may show a close button in that slot (keep today's behaviour). |
+| Row | `MENU_ITEM` with `MENU_MARK` (same marks as the strip), title, then one trailing slot: `Badge variant="count"`, `Badge variant="dot"`, or a 12px check (stroke 1.3, `icon`) on the active tab. Unread DM titles are medium `ink`. Hovering a row may show a close button in that slot (keep today's behaviour). |
 | Separator | |
 | Close other tabs | empty 16px mark slot, `DropdownMenuShortcut` "⌥⌘W". Disabled under two tabs. |
 | Close all tabs | empty mark slot. |
@@ -236,7 +236,7 @@ Owner: `apps/web/src/components/shell/command-menu.tsx`, `command-menu-row.tsx`,
 | Group label | `MENU_LABEL` look with `pb-1.5`; first `pt-2`, later `pt-3`. Labels: "Recent", "Go to", "Actions". |
 | Row | 36px (`h-9`), `px-2.5`, 8px radius (`rounded-md`), 10px gap. 15px glyph `icon` (`ink-secondary` when highlighted); name 14 / 20 (`text-sm`) `ink-menu`; kind or hint on the right 12 / 16 `ink-subtle` ("Channel", "Direct message", "Mail", "Channel · 6 members", "Not joined", "User group", a count "3" in `ink-muted`, a key "C"). |
 | Highlighted row | `menu-selected` fill, name medium `ink`, trailing `<Kbd>↵</Kbd>` after the kind. |
-| Unread conversation | name semibold `ink`, then `<UnreadDot />` before the kind. People rows show a 16px `rounded-tile` avatar instead of a glyph. |
+| Unread conversation | name semibold `ink`, then `<Badge variant="dot" />` before the kind. People rows show a 16px `rounded-tile` avatar instead of a glyph. |
 | Match | the typed prefix semibold `ink`, the rest `ink-muted` (split in `CommandMenuRow` with the query; `menuScore` already ranks). |
 | Empty query | groups Recent (last five places across chat and mail), Go to, Actions. Needs a recent-places source. |
 | Typed | one ranked list; group labels only when both conversations and commands match. |
@@ -248,18 +248,18 @@ The esc and ↵ keys are `<Kbd>`, as drawn.
 
 ## R09 · Toasts
 
-Owner: `apps/web/src/components/mail/panel-toast-frame.tsx`, `action-toast.tsx`, `send-toast.tsx`, `send-toast-icon.tsx`, `apps/web/src/mail/panel-toasts.tsx`, `apps/web/src/chat/chat-toasts.tsx` (`showChatNotice`), `packages/ui/src/components/sonner.tsx` (`PanelToaster`, `Toaster`), `packages/ui/src/lib/notify.ts`, `apps/web/src/errors/show-error-toast.tsx`, `apps/web/src/components/shell/app-panel.tsx` (mounts the panel toaster).
+Owner: `packages/ui/src/components/toast.tsx` (+ `toast/*`, `show-action-toast.tsx`), `packages/ui/src/lib/panel-toasts.ts`, `apps/web/src/components/mail/send-toast.tsx`, `send-toast-icon.tsx`, `apps/web/src/chat/chat-toasts.tsx` (`showChatNotice`), `packages/ui/src/components/sonner.tsx` (`PanelToaster`, `Toaster`), `packages/ui/src/lib/notify.ts`, `apps/web/src/errors/show-error-toast.tsx`, `apps/web/src/components/shell/app-panel.tsx` (mounts the panel toaster).
 
 | Element | Value |
 |---|---|
-| Frame | `PanelToastFrame`: 480 × 36 (`w-120 h-9`, `max-w-full` so it narrows with the panel), `pl-3`, `pr-1.5` when there is no action (`pr-1` with one), 10px gap, `raised`, 8px radius (`rounded-md`), `shadow-toast`. Done. |
+| Frame | `Toast`: 480 × 36 (`w-120 h-9`, `max-w-full` so it narrows with the panel), `pl-3`, `pr-1.5` when there is no action (`pr-1` with one), 10px gap, `raised`, 8px radius (`rounded-md`), `shadow-toast`. Done. |
 | Position | bottom centre of the panel, 12px up, stack of three. Collapsed: the toasts behind show only their frame (0.5px `edge`, no drop, no content), the second 4px higher and 8px narrower on each side at 80% opacity, the third 8px higher and 16px narrower on each side at 50%. Hovered: the stack opens upward with 8px gaps, full width and content; only the front toast keeps the drop. |
 | Icon | 15px, stroke 1.3: check in `icon` (done), bell in `ink` (reminder), alert circle in `destructive` (failure). |
 | Title | 13 / 16 medium `ink-secondary`, `shrink-0`. |
 | Detail | 13 / 16 regular `ink-muted`, truncates, 6px after the title. |
-| Action | at most one: 28px (`h-7`), 6px radius (`rounded-sm`), `pl-2 pr-1.5`, 6px gap, 13 / 16 regular `ink-secondary`, then its `<Kbd>`: Undo `Z`, Open `↵`. Retry has no key (`px-2`). Hover `alpha-4`. Extract a `ToastAction` from `action-toast.tsx` and reuse it in chat and mail. |
+| Action | at most one: 28px (`h-7`), 6px radius (`rounded-sm`), `pl-2 pr-1.5`, 6px gap, 13 / 16 regular `ink-secondary`, then its `<Kbd>`: Undo `Z`, Open `↵`. Retry has no key (`px-2`). Hover `alpha-4`. `Toast.Action`, shared by chat and mail. |
 | Dismiss | failures only (they don't time out): 28px square, 6px radius, 10px close glyph stroke 2.5 `ink-faint`. |
-| Timing | 3s plain, 6s undoable (Z undoes the newest, `panel-toasts.tsx`), reminders and failures stay until acted on or dismissed. Hovering the stack pauses every timer. |
+| Timing | 3s plain, 6s undoable (Z undoes the newest, `panel-toasts.ts`), reminders and failures stay until acted on or dismissed. Hovering the stack pauses every timer. |
 | Errors | chat errors join the panel stack instead of the bottom-right `Toaster`. |
 
 Copy (past tense, no "successfully"; failures say what didn't happen, then why): "Link copied"; "Reminder set" + "Tomorrow at 9:00 AM"; "Left" + "#design-reviews" with Undo; "Saved for later" with Undo; reminder due "Maya Chen" + "can you book the venue in with Sarah?" with Open; "Couldn't add reaction" + "Slack is unreachable" with Retry and dismiss.

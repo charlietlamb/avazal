@@ -1,9 +1,5 @@
 import type { SidebarRow } from "@avazal/schema/chat-api";
-import {
-  SidebarMenuButton,
-  SidebarMenuItem,
-} from "@avazal/ui/components/ui/sidebar-menu";
-import { SIDEBAR_ITEM } from "@avazal/ui/lib/list-styles";
+import { SidebarItem } from "@avazal/ui/components/sidebar-item";
 import { weekStamp } from "@avazal/ui/lib/time-label";
 import { cn } from "@avazal/ui/lib/utils";
 import { memo, type ReactNode } from "react";
@@ -24,7 +20,6 @@ import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ChatLink } from "@/components/chat/chat-link";
 import { OrgBadge } from "@/components/chat/org-badge";
-import { SIDEBAR_SLOT_TEXT } from "@/components/mail/sidebar-slot";
 
 const leadingOf = (
   row: SidebarRow,
@@ -68,15 +63,14 @@ export const ChatSidebarRow = memo(function ChatSidebarRow({
       ? null
       : externalOrg(members.get(conversation.dmMemberId), orgsById(orgs));
   const button = (
-    <SidebarMenuButton
+    <SidebarItem.Button
+      active={active}
       className={cn(
-        SIDEBAR_ITEM,
         direct && !unread && "font-book",
         unread && "font-semibold text-ink",
         row.muted && "opacity-60",
         sync !== "ready" && "text-ink-subtle [&_svg]:text-ink-subtle"
       )}
-      isActive={active}
       render={
         <ChatLink
           to={{
@@ -105,11 +99,9 @@ export const ChatSidebarRow = memo(function ChatSidebarRow({
         )}
       </span>
       {direct ? (
-        <span
-          className={cn(SIDEBAR_SLOT_TEXT, "w-7 shrink-0 truncate text-right")}
-        >
+        <SidebarItem.Slot className="truncate" variant="time">
           {latestLabel}
-        </span>
+        </SidebarItem.Slot>
       ) : (
         <ChannelRowCount
           row={row}
@@ -117,10 +109,10 @@ export const ChatSidebarRow = memo(function ChatSidebarRow({
           unread={unread}
         />
       )}
-    </SidebarMenuButton>
+    </SidebarItem.Button>
   );
   return (
-    <SidebarMenuItem>
+    <SidebarItem>
       {isChannel(conversation) ? (
         <SidebarChannelMenu conversation={conversation} unread={unread}>
           {button}
@@ -128,6 +120,6 @@ export const ChatSidebarRow = memo(function ChatSidebarRow({
       ) : (
         button
       )}
-    </SidebarMenuItem>
+    </SidebarItem>
   );
 });

@@ -1,7 +1,7 @@
 import type { ThreadRow } from "@avazal/schema/mail-ai";
 import { List } from "@avazal/ui/components/list";
 import { cn } from "@avazal/ui/lib/utils";
-import { ContactAvatar } from "@/components/mail/contact-avatar";
+import { ContactAvatar } from "@/contacts/contact-avatar";
 import { threadSender, threadSubject } from "@/mail/thread-row-text";
 
 export function ThreadRowFace({
@@ -23,7 +23,7 @@ export function ThreadRowFace({
         email={thread.fromEmail}
         image={photo}
         name={threadSender(thread)}
-        size="row"
+        size={18}
       />
       <span
         className={cn(

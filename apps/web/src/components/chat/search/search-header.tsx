@@ -1,6 +1,7 @@
+import { SearchField } from "@avazal/ui/components/search-field";
 import { useKeymap } from "@avazal/ui/hooks/use-keymap";
 import { useEffect, useRef, useState } from "react";
-import { SearchField } from "@/components/chat/home/search-field";
+import { SearchIcon } from "@/components/chat/chat-icons";
 
 const COMMIT_DELAY_MS = 200;
 
@@ -63,28 +64,28 @@ export function SearchHeader({
   );
 
   return (
-    <SearchField
-      aria-label="Search"
-      autoFocus
-      onKeyDown={(event) => {
-        if (event.key === "Enter") {
-          commit(draft);
-        }
-      }}
-      onValue={(next) => {
-        setDraft(next);
-        if (timer.current !== null) {
-          clearTimeout(timer.current);
-        }
-        timer.current = setTimeout(() => commit(next), COMMIT_DELAY_MS);
-      }}
-      placeholder="Search messages, files, people and channels"
-      trailing={
-        <span className="shrink-0 text-ink-subtle text-xs">Esc to close</span>
-      }
-      type="text"
-      value={draft}
-      variant="header"
-    />
+    <SearchField variant="header">
+      <SearchField.Icon render={<SearchIcon />} />
+      <SearchField.Input
+        aria-label="Search"
+        autoFocus
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            commit(draft);
+          }
+        }}
+        onValue={(next) => {
+          setDraft(next);
+          if (timer.current !== null) {
+            clearTimeout(timer.current);
+          }
+          timer.current = setTimeout(() => commit(next), COMMIT_DELAY_MS);
+        }}
+        placeholder="Search messages, files, people and channels"
+        type="text"
+        value={draft}
+      />
+      <span className="shrink-0 text-ink-subtle text-xs">Esc to close</span>
+    </SearchField>
   );
 }

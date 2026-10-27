@@ -1,6 +1,6 @@
 import type { DirectoryChannel } from "@avazal/schema/chat-channels-api";
 import { List } from "@avazal/ui/components/list";
-import { PILL } from "@avazal/ui/lib/pill";
+import { pillClass } from "@avazal/ui/lib/pill";
 import { plural } from "@avazal/ui/lib/plural";
 import { cn } from "@avazal/ui/lib/utils";
 import { ArchiveIcon, SmallCheckIcon } from "@/components/chat/chat-icons";
@@ -44,7 +44,7 @@ function RowAction({
   }
   return (
     <button
-      className={cn(PILL, ACTION, "px-3")}
+      className={pillClass({ variant: "action" }, cn(ACTION, "px-3"))}
       disabled={joining}
       onClick={onJoin}
       type="button"

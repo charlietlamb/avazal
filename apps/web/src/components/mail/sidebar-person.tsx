@@ -1,13 +1,8 @@
 import type { ContactId, ContactSummary } from "@avazal/schema/contacts";
-import {
-  SidebarMenuButton,
-  SidebarMenuItem,
-} from "@avazal/ui/components/ui/sidebar-menu";
-import { SIDEBAR_ITEM } from "@avazal/ui/lib/list-styles";
-import { cn } from "@avazal/ui/lib/utils";
-import { ContactAvatar } from "@/components/mail/contact-avatar";
+import { Badge } from "@avazal/ui/components/badge";
+import { SidebarItem } from "@avazal/ui/components/sidebar-item";
 import { MailLink } from "@/components/mail/mail-link";
-import { SidebarCount } from "@/components/mail/sidebar-count";
+import { ContactAvatar } from "@/contacts/contact-avatar";
 import { personTime } from "@/mail/mail-time";
 import type { SidebarPerson as Person } from "@/mail/sidebar-people";
 
@@ -25,12 +20,9 @@ export function SidebarPerson({
   const [newest] = person.threads;
   const unread = person.unread > 0;
   return (
-    <SidebarMenuItem>
-      <SidebarMenuButton
-        className={cn(
-          SIDEBAR_ITEM,
-          unread ? "font-strong text-ink" : "font-book text-ink-muted"
-        )}
+    <SidebarItem>
+      <SidebarItem.Button
+        className={unread ? "font-strong text-ink" : "font-book text-ink-muted"}
         data-design="person"
         render={<MailLink go={{ thread: newest?.id }} />}
       >
@@ -39,14 +31,14 @@ export function SidebarPerson({
           email={person.email}
           image={contact?.photoUrl}
           name={person.name}
-          size="xs"
+          size={16}
         />
-        <span className="flex-1 truncate">{person.name}</span>
-        {unread ? <SidebarCount count={person.unread} /> : null}
-        <span className="w-7 shrink-0 text-right font-normal text-2xs text-ink-faint tabular-nums leading-3.5">
+        <SidebarItem.Label>{person.name}</SidebarItem.Label>
+        {unread ? <Badge variant="tally">{person.unread}</Badge> : null}
+        <SidebarItem.Slot variant="time">
           {personTime(person.latestAt, now)}
-        </span>
-      </SidebarMenuButton>
+        </SidebarItem.Slot>
+      </SidebarItem.Button>
       {contact ? (
         <button
           aria-label={`Open contact card for ${person.name}`}
@@ -55,6 +47,6 @@ export function SidebarPerson({
           type="button"
         />
       ) : null}
-    </SidebarMenuItem>
+    </SidebarItem>
   );
 }

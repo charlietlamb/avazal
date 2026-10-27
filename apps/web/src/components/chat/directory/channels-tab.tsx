@@ -1,7 +1,9 @@
 import { EmptyState } from "@avazal/ui/components/empty-state";
 import { List } from "@avazal/ui/components/list";
+import { SearchField } from "@avazal/ui/components/search-field";
 import { Toolbar, ToolbarSpacer } from "@avazal/ui/components/toolbar";
 import { useState } from "react";
+import { SearchIcon } from "@/components/chat/chat-icons";
 import {
   CHANNEL_SORT_OPTIONS,
   CHANNEL_TYPE_OPTIONS,
@@ -18,7 +20,6 @@ import { useChannelDirectory } from "@/components/chat/directory/use-directory-d
 import { useJoinChannel } from "@/components/chat/directory/use-join-channel";
 import { FilterPill } from "@/components/chat/home/filter-pill";
 import { HomeBody } from "@/components/chat/home/home-body";
-import { SearchField } from "@/components/chat/home/search-field";
 import { SortMenu } from "@/components/chat/home/sort-menu";
 import { TogglePill } from "@/components/chat/home/toggle-pill";
 
@@ -34,11 +35,14 @@ export function ChannelsTab() {
   return (
     <>
       <Toolbar>
-        <SearchField
-          onValue={setQuery}
-          placeholder="Search for channels"
-          value={query}
-        />
+        <SearchField>
+          <SearchField.Icon render={<SearchIcon />} />
+          <SearchField.Input
+            onValue={setQuery}
+            placeholder="Search for channels"
+            value={query}
+          />
+        </SearchField>
         <FilterPill
           label="Channels"
           on={filter.membership !== NO_CHANNEL_FILTER.membership}

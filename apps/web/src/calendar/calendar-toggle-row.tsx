@@ -1,9 +1,5 @@
 import type { CalendarView } from "@avazal/schema/calendar-api";
-import {
-  SidebarMenuButton,
-  SidebarMenuItem,
-} from "@avazal/ui/components/ui/sidebar-menu";
-import { SIDEBAR_ITEM } from "@avazal/ui/lib/list-styles";
+import { SidebarItem } from "@avazal/ui/components/sidebar-item";
 import { cn } from "@avazal/ui/lib/utils";
 import { CheckIcon } from "@phosphor-icons/react";
 
@@ -15,11 +11,10 @@ export function CalendarToggleRow({
   readonly onToggle: (id: string) => void;
 }) {
   return (
-    <SidebarMenuItem>
-      <SidebarMenuButton
+    <SidebarItem>
+      <SidebarItem.Button
         aria-pressed={calendar.selected}
         className={cn(
-          SIDEBAR_ITEM,
           "[&_svg]:size-2.5 [&_svg]:text-background",
           calendar.selected ? "text-ink-body" : "text-ink-faint"
         )}
@@ -38,8 +33,8 @@ export function CalendarToggleRow({
         >
           {calendar.selected ? <CheckIcon weight="bold" /> : null}
         </span>
-        <span className="flex-1 truncate">{calendar.summary}</span>
-      </SidebarMenuButton>
-    </SidebarMenuItem>
+        <SidebarItem.Label>{calendar.summary}</SidebarItem.Label>
+      </SidebarItem.Button>
+    </SidebarItem>
   );
 }

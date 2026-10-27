@@ -1,13 +1,11 @@
+import { Tabs } from "@avazal/ui/components/tabs";
+import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { type DetailsTab, detailsSearch } from "@/chat/chat-view";
 import { LinkOutNote } from "@/components/chat/channels/link-out-note";
-import { TabCount } from "@/components/chat/tab-count";
 
-const TAB =
-  "flex h-8 shrink-0 items-center gap-1.25 font-medium text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring/30";
-
-function TabLink({
+function DetailsTabLink({
   active,
   count,
   label,
@@ -19,23 +17,20 @@ function TabLink({
   readonly tab: DetailsTab;
 }) {
   return (
-    <Link
-      aria-current={active ? "page" : undefined}
+    <Tabs.Tab
+      active={active}
       className={cn(
-        TAB,
-        active
-          ? "text-ink shadow-underline"
-          : "text-ink-faint hover:text-ink-secondary"
+        "shrink-0",
+        FOCUS_RING,
+        !active && "hover:text-ink-secondary focus-visible:text-ink-faint"
       )}
-      replace
-      search={detailsSearch(tab)}
-      to="."
+      render={<Link replace search={detailsSearch(tab)} to="." />}
     >
       {label}
       {count === undefined || count === null ? null : (
-        <TabCount>{count}</TabCount>
+        <Tabs.Count>{count}</Tabs.Count>
       )}
-    </Link>
+    </Tabs.Tab>
   );
 }
 
@@ -47,9 +42,13 @@ export function DetailsTabs({
   readonly tab: DetailsTab;
 }) {
   return (
-    <nav className="flex h-8 shrink-0 gap-4.5 border-border border-b px-5">
-      <TabLink active={tab === "about"} label="About" tab="about" />
-      <TabLink
+    <Tabs
+      className="h-8 shrink-0 border-border border-b px-5"
+      size="sm"
+      variant="underline"
+    >
+      <DetailsTabLink active={tab === "about"} label="About" tab="about" />
+      <DetailsTabLink
         active={tab === "members"}
         count={memberCount}
         label="Members"
@@ -57,7 +56,11 @@ export function DetailsTabs({
       />
       <LinkOutNote className="h-8 text-ink-faint">Agents and apps</LinkOutNote>
       <LinkOutNote className="h-8 text-ink-faint">Automations</LinkOutNote>
-      <TabLink active={tab === "settings"} label="Settings" tab="settings" />
-    </nav>
+      <DetailsTabLink
+        active={tab === "settings"}
+        label="Settings"
+        tab="settings"
+      />
+    </Tabs>
   );
 }

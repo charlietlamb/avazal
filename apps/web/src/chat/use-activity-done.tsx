@@ -5,14 +5,15 @@ import {
   type DoneIndex,
   doneIndex,
 } from "@avazal/schema/chat-saved";
+import { showActionToast } from "@avazal/ui/components/toast/show-action-toast";
+import { panelToasts } from "@avazal/ui/lib/panel-toasts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { withDone, withoutDone } from "@/chat/activity-done-cache";
 import { workspaceKey } from "@/chat/chat-queries";
 import { showChatFailure } from "@/chat/chat-toasts";
 import { useSavedBackend } from "@/chat/saved-backend";
 import { activityDoneQuery } from "@/chat/saved-queries";
-import { ActionToast } from "@/components/mail/action-toast";
-import { panelToasts } from "@/mail/panel-toasts";
+import { CheckIcon } from "@/components/mail/nav-icons";
 
 const DONE_TOAST_MS = 6000;
 
@@ -77,16 +78,14 @@ export function useActivityDone(
       mutation.mutate({ done: false, key });
     };
     mutation.mutate({ done: true, key });
-    panelToasts.show(
-      {
-        id,
-        render: () => (
-          <ActionToast onUndo={undo} subject={label} title="Done" />
-        ),
-        undo: { run: undo, until: Date.now() + DONE_TOAST_MS },
-      },
-      DONE_TOAST_MS
-    );
+    showActionToast({
+      detail: label,
+      duration: DONE_TOAST_MS,
+      icon: <CheckIcon />,
+      id,
+      onUndo: undo,
+      title: "Done",
+    });
   };
   return { done: doneIndex(data?.items ?? []), markDone };
 }

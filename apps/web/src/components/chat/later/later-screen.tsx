@@ -1,5 +1,6 @@
 import type { LaterKey, LaterState } from "@avazal/schema/chat-saved";
 import { EmptyState } from "@avazal/ui/components/empty-state";
+import { HeaderBar } from "@avazal/ui/components/header-bar";
 import { List } from "@avazal/ui/components/list";
 import { useQuery } from "@tanstack/react-query";
 import { membersById } from "@/chat/chat-directory";
@@ -10,10 +11,11 @@ import { useSavedScene } from "@/chat/saved-scene";
 import { useChatPreferences } from "@/chat/use-chat-preferences";
 import { useLater } from "@/chat/use-later";
 import { useChatDirectory } from "@/components/chat/chat-context";
+import { InfoIcon } from "@/components/chat/chat-icons";
 import { HomeBody } from "@/components/chat/home/home-body";
 import { HomeScreen } from "@/components/chat/home/home-screen";
-import { HomeTabsHeader } from "@/components/chat/home/home-tabs-header";
-import { ListFootnote } from "@/components/chat/home/list-footnote";
+import { HomeTab } from "@/components/chat/home/home-tab";
+import { HomeTabs } from "@/components/chat/home/home-tabs";
 import { LaterRow } from "@/components/chat/later/later-row";
 
 const keyOf = (item: LaterKey): LaterKey => ({
@@ -61,23 +63,31 @@ export function LaterScreen({ state }: { readonly state: LaterState }) {
   const items = loading
     ? page.items
     : page.items.filter((item) => item.state === state);
+  const countOf = (tab: (typeof TABS)[number]) => {
+    if (!tab.counted) {
+      return;
+    }
+    return loading ? null : page.counts[tab.state];
+  };
   return (
     <HomeScreen>
-      <HomeTabsHeader
-        label="Later"
-        tabs={TABS.map((tab) => ({
-          active: tab.state === state,
-          ...(tab.counted
-            ? { count: loading ? null : page.counts[tab.state] }
-            : {}),
-          label: tab.label,
-          to: { kind: "later", state: tab.state },
-        }))}
-      >
+      <HeaderBar className="gap-2.5" size="sm">
+        <HomeTabs label="Later">
+          {TABS.map((tab) => (
+            <HomeTab
+              active={tab.state === state}
+              count={countOf(tab)}
+              key={tab.state}
+              to={{ kind: "later", state: tab.state }}
+            >
+              {tab.label}
+            </HomeTab>
+          ))}
+        </HomeTabs>
         <span className="shrink-0 text-2xs text-ink-subtle leading-3.5">
           Only in Avazal
         </span>
-      </HomeTabsHeader>
+      </HeaderBar>
       <HomeBody
         empty={
           <EmptyState variant="list">
@@ -90,10 +100,13 @@ export function LaterScreen({ state }: { readonly state: LaterState }) {
           </EmptyState>
         }
         footer={
-          <ListFootnote>
-            Saved items and reminders live in Avazal. Things you saved or set
-            reminders on elsewhere won't show up here.
-          </ListFootnote>
+          <List.Footnote>
+            <InfoIcon />
+            <List.FootnoteText>
+              Saved items and reminders live in Avazal. Things you saved or set
+              reminders on elsewhere won't show up here.
+            </List.FootnoteText>
+          </List.Footnote>
         }
         isEmpty={items.length === 0}
         loading={loading}

@@ -1,5 +1,6 @@
 import type { ThreadsPage } from "@avazal/schema/chat-api";
 import { EmptyState } from "@avazal/ui/components/empty-state";
+import { HeaderBar } from "@avazal/ui/components/header-bar";
 import { List } from "@avazal/ui/components/list";
 import {
   placeholderThreads,
@@ -7,12 +8,10 @@ import {
   withNewReplies,
 } from "@/chat/thread-rows";
 import { useChatDirectory } from "@/components/chat/chat-context";
+import { InfoIcon } from "@/components/chat/chat-icons";
 import { HeaderActions } from "@/components/chat/header-actions";
-import { HeaderNote } from "@/components/chat/header-bar";
 import { HomeBody } from "@/components/chat/home/home-body";
-import { HomeHeader, HomeTitle } from "@/components/chat/home/home-header";
 import { HomeScreen } from "@/components/chat/home/home-screen";
-import { ListFootnote } from "@/components/chat/home/list-footnote";
 import { ThreadRow } from "@/components/chat/thread-row";
 
 const noteOf = (page: ThreadsPage, loading: boolean): string => {
@@ -33,11 +32,11 @@ export function ThreadsScreen({
   const days = threadDays(loading ? placeholderThreads(now) : page, now);
   return (
     <HomeScreen>
-      <HomeHeader>
-        <HomeTitle>Threads</HomeTitle>
-        <HeaderNote>{noteOf(page, loading)}</HeaderNote>
+      <HeaderBar size="sm">
+        <HeaderBar.Title>Threads</HeaderBar.Title>
+        <HeaderBar.Note>{noteOf(page, loading)}</HeaderBar.Note>
         <HeaderActions label="Threads options" more={false} />
-      </HomeHeader>
+      </HeaderBar>
       <HomeBody
         empty={
           <EmptyState variant="list">
@@ -51,15 +50,13 @@ export function ThreadsScreen({
           </EmptyState>
         }
         footer={
-          <ListFootnote
-            trailing={
-              <span className="shrink-0 text-2xs text-ink-subtle leading-3.5">
-                Only in Avazal
-              </span>
-            }
-          >
-            Following and unfollowing
-          </ListFootnote>
+          <List.Footnote>
+            <InfoIcon />
+            <List.FootnoteText>Following and unfollowing</List.FootnoteText>
+            <span className="shrink-0 text-2xs text-ink-subtle leading-3.5">
+              Only in Avazal
+            </span>
+          </List.Footnote>
         }
         isEmpty={days.length === 0}
         loading={loading}

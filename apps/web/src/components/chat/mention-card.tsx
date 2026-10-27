@@ -1,4 +1,5 @@
 import type { ExternalId } from "@avazal/schema/chat-ids";
+import { Avatar } from "@avazal/ui/components/avatar";
 import { Button } from "@avazal/ui/components/button";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { buttonVariants } from "@avazal/ui/lib/button-variants";
@@ -17,7 +18,6 @@ import { useChatDirectory } from "@/components/chat/chat-context";
 import { placeholderProfile } from "@/components/chat/directory/directory-placeholders";
 import { MentionCardMenu } from "@/components/chat/mention-card-menu";
 import { useOpenDirectMessage } from "@/components/chat/new-message/use-open-dm";
-import { PresenceDot } from "@/components/chat/presence-dot";
 
 export function MentionCard({ memberId }: { readonly memberId: ExternalId }) {
   const backend = useDirectoryBackend();
@@ -42,9 +42,9 @@ export function MentionCard({ memberId }: { readonly memberId: ExternalId }) {
           <span className="relative size-12 shrink-0">
             <ChatAvatar size="lg" speaker={memberSpeaker(members, memberId)} />
             {look === null ? null : (
-              <PresenceDot
+              <Avatar.Presence
                 className="absolute -right-0.75 -bottom-0.75 size-3 outline-[2.5px] outline-raised"
-                dot={look.dot}
+                status={look.dot}
               />
             )}
           </span>

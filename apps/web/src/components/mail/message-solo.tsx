@@ -1,9 +1,9 @@
 import type { ThreadMessage } from "@avazal/schema/mail-ai";
-import { ContactAvatar } from "@/components/mail/contact-avatar";
 import { DeliveryFailureNotes } from "@/components/mail/delivery-failure-notes";
 import { MessageAttachments } from "@/components/mail/message-attachments";
 import { MessageBody } from "@/components/mail/message-body";
 import { MessageStamp } from "@/components/mail/message-stamp";
+import { ContactAvatar } from "@/contacts/contact-avatar";
 import { useContactPhoto } from "@/contacts/use-contact-photo";
 import {
   messageSender,
@@ -41,7 +41,7 @@ export function MessageSolo({
           image={image}
           name={messageSender(message)}
           owner={message.fromOwner}
-          size="xs"
+          size={16}
         />
         <span
           className="min-w-0 flex-1 truncate font-medium text-ink text-label leading-4"
