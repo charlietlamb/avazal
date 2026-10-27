@@ -14,6 +14,7 @@ import {
   workspacesQuery,
 } from "@/chat/chat-queries";
 import type { ChatView, ShownActivityTab } from "@/chat/chat-view";
+import { useConnectPending } from "@/chat/connect-pending";
 import { useOlderMessages } from "@/chat/use-older-messages";
 import { selectConnection } from "@/chat/workspace-state";
 import { MailRequestError } from "@/mail/mail-api";
@@ -41,6 +42,7 @@ export function useChatData(
     view.kind === "conversation" ? view.conversationId : null;
   const threadId = view.kind === "conversation" ? view.threadId : null;
   const tab: ShownActivityTab = view.kind === "activity" ? view.tab : "all";
+  const linking = useConnectPending();
   const sidebar = useQuery(sidebarQuery(workspaceId));
   const messages = useQuery(messagesQuery(workspaceId, conversationId));
   const older = useOlderMessages(workspaceId, conversationId);
@@ -66,6 +68,7 @@ export function useChatData(
     ),
     older,
     detail: detail.data ?? null,
+    linking: linking !== null && connection === null,
     thread: slot(thread.data, thread.isPending, isMissing(thread.error)),
     activity: slot(activity.data, activity.isPending),
     activityCounts: {

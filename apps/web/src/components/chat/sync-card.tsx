@@ -2,25 +2,12 @@ import type { SidebarRow, WorkspaceConnection } from "@avazal/schema/chat-api";
 import { cn } from "@avazal/ui/lib/utils";
 import { conversationTitle, isDirect } from "@/chat/chat-directory";
 import { PROVIDER_LABEL } from "@/chat/provider-display";
+import { syncPercent } from "@/chat/workspace-state";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { InfoIcon, SmallCheckIcon } from "@/components/chat/chat-icons";
 import { StateCard } from "@/components/chat/state-card";
 
 const MAX_ROWS = 5;
-
-const percentOf = (
-  connection: WorkspaceConnection,
-  rows: readonly SidebarRow[]
-) => {
-  const sync = connection.sync;
-  if (sync !== null && sync.conversations > 0) {
-    return Math.round((sync.backfilled / sync.conversations) * 100);
-  }
-  const ready = rows.filter(
-    (row) => row.conversation.latestMessageAt !== null
-  ).length;
-  return rows.length === 0 ? 0 : Math.round((ready / rows.length) * 100);
-};
 
 export function SyncCard({
   connection,
@@ -32,7 +19,7 @@ export function SyncCard({
   const { members } = useChatDirectory();
   const { workspace } = connection;
   const label = PROVIDER_LABEL[workspace.provider];
-  const percent = percentOf(connection, rows);
+  const percent = syncPercent(connection, rows);
   const channels = rows
     .filter((row) => !isDirect(row.conversation))
     .slice(0, MAX_ROWS);

@@ -2,8 +2,10 @@ import type { Conversation } from "@avazal/schema/chat";
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import { cn } from "@avazal/ui/lib/utils";
 import { ChatComposer } from "@/components/chat/chat-composer";
+import { useChatDirectory } from "@/components/chat/chat-context";
 import { ArchiveIcon, LockIcon } from "@/components/chat/chat-icons";
 import { ComposerNotice } from "@/components/chat/composer-notice";
+import { ReconnectComposerNotice } from "@/components/chat/reconnect-composer-notice";
 import { UnarchiveButton } from "@/components/chat/unarchive-button";
 
 export function ComposerSlot({
@@ -19,6 +21,10 @@ export function ComposerSlot({
   readonly placeholder: string;
   readonly threadRootId?: ExternalId | null;
 }) {
+  const { sendingPaused } = useChatDirectory();
+  if (sendingPaused) {
+    return <ReconnectComposerNotice className={className} />;
+  }
   if (conversation.archived) {
     return (
       <div className={cn("shrink-0", className)}>

@@ -30,6 +30,7 @@ export interface ChatData {
   readonly connection: Slot<WorkspaceConnection>;
   readonly detail: ConversationDetail | null;
   readonly emoji: readonly ChatEmoji[];
+  readonly linking: boolean;
   readonly messages: Slot<MessagePage>;
   readonly older: OlderMessages;
   readonly sidebar: Slot<SidebarPage>;

@@ -15,6 +15,7 @@ import {
 } from "@/chat/chat-directory";
 import { useChatDisplay } from "@/chat/chat-display";
 import { sidebarTime } from "@/chat/chat-time";
+import type { RowSync } from "@/chat/workspace-state";
 import { ChannelRowCount } from "@/components/chat/channels/channel-row-count";
 import { ChannelRowIcon } from "@/components/chat/channels/channel-row-icon";
 import { SidebarChannelMenu } from "@/components/chat/channels/sidebar-channel-menu";
@@ -46,9 +47,11 @@ const leadingOf = (
 export const ChatSidebarRow = memo(function ChatSidebarRow({
   active,
   row,
+  sync = "ready",
 }: {
   readonly active: boolean;
   readonly row: SidebarRow;
+  readonly sync?: RowSync;
 }) {
   const { me, members, now, orgs } = useChatDirectory();
   const { dmAvatars } = useChatDisplay();
@@ -70,7 +73,8 @@ export const ChatSidebarRow = memo(function ChatSidebarRow({
         SIDEBAR_ITEM,
         direct && !unread && "font-book",
         unread && "font-semibold text-ink",
-        row.muted && "opacity-60"
+        row.muted && "opacity-60",
+        sync !== "ready" && "text-ink-subtle [&_svg]:text-ink-subtle"
       )}
       isActive={active}
       render={
@@ -105,7 +109,11 @@ export const ChatSidebarRow = memo(function ChatSidebarRow({
           {latestLabel}
         </span>
       ) : (
-        <ChannelRowCount row={row} unread={unread} />
+        <ChannelRowCount
+          row={row}
+          syncing={sync === "active"}
+          unread={unread}
+        />
       )}
     </SidebarMenuButton>
   );

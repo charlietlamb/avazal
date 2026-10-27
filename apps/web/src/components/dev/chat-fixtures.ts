@@ -39,6 +39,7 @@ export const CHAT_FIXTURE_STATES = [
   "loading",
   "empty",
   "unavailable",
+  "connecting",
   "syncing",
   "disconnected",
 ] as const;
@@ -253,9 +254,16 @@ const STATUS: Record<ChatFixtureState, "live" | "connecting" | "disconnected"> =
     loading: "live",
     empty: "live",
     unavailable: "live",
+    connecting: "live",
     syncing: "connecting",
     disconnected: "disconnected",
   };
+
+const UNSYNCED: ReadonlySet<string> = new Set([
+  "C0CUSTOMERS",
+  "C0ENG",
+  "C0NORTHWIND",
+]);
 
 const threadOf = (conversationId: ConversationId, threadId: ExternalId) => {
   const entry = entryOf(conversationId);
@@ -278,12 +286,21 @@ export const chatFixtureData = (
 ): ChatData => {
   const loading = state === "loading";
   const connection =
-    state === "empty" || state === "unavailable"
+    state === "empty" || state === "unavailable" || state === "connecting"
       ? null
       : fixtureConnection(board, STATUS[state]);
   const rows = (
     state === "types" || state === "image-error" ? board : designBoard
-  ).conversations.map((entry) => fixtureRow(entry, board.me));
+  ).conversations
+    .map((entry) => fixtureRow(entry, board.me))
+    .map((row) =>
+      state === "syncing" && UNSYNCED.has(row.conversation.externalId)
+        ? {
+            ...row,
+            conversation: { ...row.conversation, latestMessageAt: null },
+          }
+        : row
+    );
   const conversationId =
     view.kind === "conversation" ? view.conversationId : null;
   const threadId = view.kind === "conversation" ? view.threadId : null;
@@ -312,6 +329,7 @@ export const chatFixtureData = (
       loading
     ),
     older: { load: () => undefined, loading: state === "paging" },
+    linking: state === "connecting",
     detail:
       loading || conversationId === null ? null : detailOf(conversationId),
     thread: slot(loading ? null : thread, loading),

@@ -1,4 +1,6 @@
-import type { WorkspaceConnection } from "@avazal/schema/chat-api";
+import type { SidebarRow, WorkspaceConnection } from "@avazal/schema/chat-api";
+
+export type RowSync = "ready" | "waiting" | "active";
 
 export type WorkspaceState = "connecting" | "syncing" | "disconnected" | "live";
 
@@ -32,3 +34,18 @@ export const selectConnection = (
   connections.find((connection) => connection.workspace.id === workspaceId) ??
   connections[0] ??
   null;
+
+export const isUnsynced = (row: SidebarRow) =>
+  row.conversation.latestMessageAt === null;
+
+export const syncPercent = (
+  connection: WorkspaceConnection,
+  rows: readonly SidebarRow[]
+) => {
+  const { sync } = connection;
+  if (sync !== null && sync.conversations > 0) {
+    return Math.round((sync.backfilled / sync.conversations) * 100);
+  }
+  const ready = rows.filter((row) => !isUnsynced(row)).length;
+  return rows.length === 0 ? 0 : Math.round((ready / rows.length) * 100);
+};

@@ -263,21 +263,6 @@ export const ChartIcon = glyph(
   </>
 );
 
-export const EyeIcon = glyph(
-  <>
-    <path
-      d="M2 8s2.2-4.5 6-4.5S14 8 14 8s-2.2 4.5-6 4.5S2 8 2 8Z"
-      strokeWidth="1.3"
-      {...STROKE}
-    />
-    <circle cx="8" cy="8" r="1.8" strokeWidth="1.3" {...STROKE} />
-  </>
-);
-
-export const ActIcon = glyph(
-  <path d="M10.5 3 13 5.5 6 12.5H3.5V10z" strokeWidth="1.3" {...STROKE} />
-);
-
 export const FileIcon = glyph(
   <path d="M4 2.5h5l3 3v8H4z M9 2.5v3h3" strokeWidth="1.3" {...STROKE} />
 );

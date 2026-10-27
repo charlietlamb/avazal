@@ -188,3 +188,80 @@ export function InboxArt() {
     </svg>
   );
 }
+
+const CHAT_SLABS: readonly {
+  readonly d: string;
+  readonly fill: string;
+}[] = [
+  { d: "M16.9 56.6L69.6 87.0L69.6 81.8L16.9 51.4Z", fill: "fill-art-left" },
+  { d: "M115.7 60.4L69.6 87.0L69.6 81.8L115.7 55.2Z", fill: "fill-art-right" },
+  { d: "M63.0 24.8L115.7 55.2L69.6 81.8L16.9 51.4Z", fill: "fill-art-face" },
+  { d: "M77.7 30.1L100.9 43.5L100.9 47.5L77.7 34.1Z", fill: "fill-art-left" },
+  {
+    d: "M113.3 36.3L100.9 43.5L100.9 47.5L113.3 40.3Z",
+    fill: "fill-art-right",
+  },
+  { d: "M90.1 22.9L113.3 36.3L100.9 43.5L77.7 30.1Z", fill: "fill-art-face" },
+  { d: "M83.5 37.5L87.7 39.9L82.0 43.5Z", fill: "fill-art-left" },
+];
+
+const CHAT_CELLS: readonly string[] = [
+  "M63.6 33.1L71.9 37.9L65.0 41.9L56.7 37.1Z",
+  "M74.3 40.9L102.5 57.2L98.4 59.6L70.2 43.3Z",
+  "M64.3 46.7L85.9 59.2L81.7 61.6L60.2 49.1Z",
+  "M43.6 44.7L51.9 49.5L45.0 53.5L36.7 48.7Z",
+  "M54.3 52.5L79.2 66.9L75.1 69.3L50.2 54.9Z",
+];
+
+const CHAT_DOTS: readonly string[] = [
+  "M90.9 30.5m-1.4 0a1.4 0.9 0 1 0 2.8 0a1.4 0.9 0 1 0 -2.8 0",
+  "M95.5 33.2m-1.4 0a1.4 0.9 0 1 0 2.8 0a1.4 0.9 0 1 0 -2.8 0",
+  "M100.2 35.9m-1.4 0a1.4 0.9 0 1 0 2.8 0a1.4 0.9 0 1 0 -2.8 0",
+];
+
+export function ChatArt() {
+  return (
+    <svg
+      aria-hidden="true"
+      fill="none"
+      height="96"
+      viewBox="0 6 132 96"
+      width="132"
+    >
+      {CHAT_SLABS.slice(0, 3).map(({ d, fill }) => (
+        <path
+          className={`${fill} stroke-art-line`}
+          d={d}
+          key={d}
+          strokeLinejoin="round"
+          strokeWidth={1.25}
+        />
+      ))}
+      {CHAT_CELLS.map((d) => (
+        <path
+          className="fill-art-cell stroke-art-soft"
+          d={d}
+          key={d}
+          strokeLinejoin="round"
+        />
+      ))}
+      <path
+        className="fill-art-accent stroke-art-accent-line"
+        d="M53.6 38.9L61.9 43.7L55.0 47.7L46.7 42.9Z"
+        strokeLinejoin="round"
+      />
+      {CHAT_SLABS.slice(3).map(({ d, fill }) => (
+        <path
+          className={`${fill} stroke-art-line`}
+          d={d}
+          key={d}
+          strokeLinejoin="round"
+          strokeWidth={1.25}
+        />
+      ))}
+      {CHAT_DOTS.map((d) => (
+        <path className="fill-art-line" d={d} key={d} />
+      ))}
+    </svg>
+  );
+}

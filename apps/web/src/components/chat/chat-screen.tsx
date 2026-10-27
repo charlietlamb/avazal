@@ -21,6 +21,7 @@ import { useChatDesktopCommands } from "@/chat/use-chat-desktop-commands";
 import { useChatPreferences } from "@/chat/use-chat-preferences";
 import { useChatTabs } from "@/chat/use-chat-tabs";
 import { useRunChatCommand } from "@/chat/use-run-chat-command";
+import { workspaceState } from "@/chat/workspace-state";
 import { ChannelDialogsHost } from "@/components/chat/channels/channel-dialogs-host";
 import { ChatAlerts } from "@/components/chat/chat-alerts";
 import { ChatCommandSource } from "@/components/chat/chat-command-source";
@@ -86,6 +87,8 @@ const directoryOf = (
     ownAppId: connection?.workspace.ownAppId ?? null,
     plan: connection?.workspace.plan ?? null,
     provider: connection?.workspace.provider ?? null,
+    sendingPaused:
+      connection !== null && workspaceState(connection) === "disconnected",
     withFiles,
     workspaceId: connection?.workspace.id ?? null,
     workspaceName: connection?.workspace.name ?? null,
@@ -155,6 +158,7 @@ export function ChatScreen({
             <ChatSidebar
               connection={connection}
               connections={data.workspaces}
+              linking={data.linking}
               loading={data.connection.loading}
               rail={
                 <ChatRail

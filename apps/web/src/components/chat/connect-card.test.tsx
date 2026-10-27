@@ -21,6 +21,7 @@ const NO_WORKSPACE: ChatDirectory = {
   ownAppId: null,
   plan: null,
   provider: null,
+  sendingPaused: false,
   withFiles: false,
   workspaceId: null,
   workspaceName: null,
@@ -37,11 +38,11 @@ const CONNECT_BUTTON = /<button[^>]*>.*Connect (<!-- -->)?Slack/;
 
 test("the connect card offers Slack only when the server can link it", () => {
   const available = render(["slack"], <ConnectCard />);
-  expect(available).toContain("Connect your Slack workspace");
+  expect(available).toContain("Connect Slack to read, reply and triage");
   expect(available).toMatch(CONNECT_BUTTON);
 
   const unavailable = render([], <ConnectCard />);
-  expect(unavailable).toContain("Slack isn&#x27;t available yet");
+  expect(unavailable).toContain("isn&#x27;t switched on yet");
   expect(unavailable).not.toContain("<button");
 });
 

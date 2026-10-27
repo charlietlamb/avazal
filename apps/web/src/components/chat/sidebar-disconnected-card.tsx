@@ -1,0 +1,34 @@
+import type { ChatProviderId } from "@avazal/schema/chat-ids";
+import { Button } from "@avazal/ui/components/button";
+import { PROVIDER_LABEL } from "@/chat/provider-display";
+import { UnpluggedIcon } from "@/components/chat/chat-icons";
+import { startChatConnect } from "@/errors/show-error-toast";
+
+export function SidebarDisconnectedCard({
+  provider,
+}: {
+  readonly provider: ChatProviderId;
+}) {
+  return (
+    <div
+      className="mx-2 mt-0.5 mb-2 flex shrink-0 flex-col gap-1.5 rounded-md bg-fill-fold p-2.5 ring-1 ring-border ring-inset"
+      data-design="sidebar-disconnected-card"
+    >
+      <p className="flex items-center gap-2 font-medium text-ink text-label leading-5">
+        <UnpluggedIcon className="size-3.5 shrink-0 text-ink-muted" />
+        {PROVIDER_LABEL[provider]} disconnected
+      </p>
+      <p className="text-ink-faint text-xs leading-4">
+        Reading works. Sending is paused.
+      </p>
+      <Button
+        className="mt-0.5 w-full text-xs"
+        onClick={() => startChatConnect(provider)}
+        size="mail"
+        variant="brand"
+      >
+        Reconnect
+      </Button>
+    </div>
+  );
+}

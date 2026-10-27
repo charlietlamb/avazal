@@ -4,6 +4,7 @@ import type { ChatData } from "@/chat/chat-data";
 import type { ChatView } from "@/chat/chat-view";
 import { ChatMain } from "@/components/chat/chat-main";
 import { ConnectCard } from "@/components/chat/connect-card";
+import { ConnectingScreen } from "@/components/chat/connecting-screen";
 import { ProfilePane } from "@/components/chat/profile/profile-pane";
 import { InlineError } from "@/components/errors/inline-error";
 
@@ -31,12 +32,11 @@ export function ChatPanelBody({
       </div>
     );
   }
+  if (unconnected && data.linking) {
+    return <ConnectingScreen />;
+  }
   if (unconnected && data.connectable !== null) {
-    return (
-      <div className="flex min-h-0 flex-1 items-start justify-center overflow-y-auto p-6 pt-12">
-        <ConnectCard />
-      </div>
-    );
+    return <ConnectCard />;
   }
   return (
     <div className="flex min-h-0 min-w-0 flex-1">

@@ -25,6 +25,7 @@ export interface ChatDirectory {
   readonly ownAppId: ExternalId | null;
   readonly plan: Workspace["plan"];
   readonly provider: ChatProviderId | null;
+  readonly sendingPaused: boolean;
   readonly withFiles: boolean;
   readonly workspaceId: ChatWorkspaceId | null;
   readonly workspaceName: string | null;
@@ -42,6 +43,7 @@ const EMPTY: ChatDirectory = {
   ownAppId: null,
   plan: null,
   provider: null,
+  sendingPaused: false,
   withFiles: false,
   workspaceId: null,
   workspaceName: null,
