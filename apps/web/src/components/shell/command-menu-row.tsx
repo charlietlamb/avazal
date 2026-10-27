@@ -1,12 +1,9 @@
 import { CommandItem } from "@avazal/ui/components/ui/command";
 import { UnreadDot } from "@avazal/ui/components/unread-dot";
+import { PALETTE_HINT, PALETTE_ITEM } from "@avazal/ui/lib/popup";
 import type { CommandMenuItem } from "@/command-menu/command-menu-types";
 import { CommandMenuEnterKey } from "@/components/shell/command-menu-enter-key";
 import { CommandMenuName } from "@/components/shell/command-menu-name";
-import {
-  COMMAND_ROW,
-  COMMAND_ROW_HINT,
-} from "@/components/shell/command-menu-styles";
 
 export function CommandMenuRow({
   item,
@@ -18,7 +15,7 @@ export function CommandMenuRow({
   readonly query: string;
 }) {
   return (
-    <CommandItem className={COMMAND_ROW} onSelect={onSelect} value={item.key}>
+    <CommandItem className={PALETTE_ITEM} onSelect={onSelect} value={item.key}>
       {item.icon}
       <CommandMenuName
         label={item.label}
@@ -32,7 +29,7 @@ export function CommandMenuRow({
         </span>
       )}
       {item.hint === null ? null : (
-        <span className={COMMAND_ROW_HINT}>{item.hint}</span>
+        <span className={PALETTE_HINT}>{item.hint}</span>
       )}
       <CommandMenuEnterKey />
     </CommandItem>

@@ -1,13 +1,9 @@
 import { CommandItem } from "@avazal/ui/components/ui/command";
+import { PALETTE_HINT, PALETTE_ITEM, PALETTE_NAME } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { CommandMenuEnterKey } from "@/components/shell/command-menu-enter-key";
 import { MenuSearchGlyph } from "@/components/shell/command-menu-glyphs";
 import { CommandMenuIcon } from "@/components/shell/command-menu-icon";
-import {
-  COMMAND_ROW,
-  COMMAND_ROW_HINT,
-  COMMAND_ROW_NAME,
-} from "@/components/shell/command-menu-styles";
 
 const SEARCH_ROW_VALUE = "command-menu:search";
 
@@ -20,14 +16,14 @@ export function CommandMenuSearchRow({
 }) {
   return (
     <CommandItem
-      className={COMMAND_ROW}
+      className={PALETTE_ITEM}
       onSelect={onSelect}
       value={SEARCH_ROW_VALUE}
     >
       <CommandMenuIcon icon={MenuSearchGlyph} />
       <span
         className={cn(
-          COMMAND_ROW_NAME,
+          PALETTE_NAME,
           "text-ink-menu group-data-[selected=true]/command-item:text-ink"
         )}
       >
@@ -35,7 +31,7 @@ export function CommandMenuSearchRow({
       </span>
       <span
         className={cn(
-          COMMAND_ROW_HINT,
+          PALETTE_HINT,
           "group-data-[selected=true]/command-item:hidden"
         )}
       >

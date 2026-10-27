@@ -8,6 +8,11 @@ import {
   CommandList,
 } from "@avazal/ui/components/ui/command";
 import { CommandDialog } from "@avazal/ui/components/ui/command-dialog";
+import {
+  PALETTE_GROUP,
+  PALETTE_HINT,
+  PALETTE_PANEL,
+} from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -23,11 +28,6 @@ import { PlusIcon } from "@/components/chat/channels/channel-icons";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { CommandMenuFooter } from "@/components/shell/command-menu-footer";
 import { MenuSearchGlyph } from "@/components/shell/command-menu-glyphs";
-import {
-  COMMAND_GROUP,
-  COMMAND_ROW_HINT,
-  PALETTE_PANEL,
-} from "@/components/shell/command-menu-styles";
 import { SCRIM_BACKDROP } from "@/components/shell/scrim-backdrop";
 
 const HINTS: readonly string[] = ["↑↓ to move", "↵ to join", "⌘↵ to preview"];
@@ -155,7 +155,7 @@ export function BrowseChannelsDialog({
           placeholder="Browse channels"
           trailing={
             <>
-              <span className={COMMAND_ROW_HINT}>
+              <span className={PALETTE_HINT}>
                 {directory.data === undefined ? "" : `${publicCount} public`}
               </span>
               <Kbd>esc</Kbd>
@@ -179,7 +179,7 @@ export function BrowseChannelsDialog({
           ) : null}
           {groupsOf(channels).map((group) => (
             <CommandGroup
-              className={COMMAND_GROUP}
+              className={PALETTE_GROUP}
               heading={group.heading}
               key={group.heading}
             >
