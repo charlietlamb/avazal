@@ -1,3 +1,4 @@
+import { observeResize } from "@avazal/ui/lib/observe-resize";
 import {
   type MouseEvent,
   type ReactNode,
@@ -49,16 +50,12 @@ function useStripWidth(strip: RefObject<HTMLElement | null>) {
     }
     const after = element.nextElementSibling;
     const measure = () => setWidth(element.clientWidth + freeSpaceIn(after));
-    const sizes = new ResizeObserver(measure);
-    sizes.observe(element);
-    if (after !== null) {
-      sizes.observe(after);
-      for (const child of after.children) {
-        sizes.observe(child);
-      }
-    }
+    const stop = observeResize(
+      after === null ? [element] : [element, after, ...after.children],
+      measure
+    );
     measure();
-    return () => sizes.disconnect();
+    return stop;
   }, [strip]);
   return width;
 }
