@@ -1,11 +1,6 @@
 import type { OutboxEntry } from "@/chat/composer/outbox";
 import { notSentLine } from "@/chat/composer/send-failure";
-import { AlertIcon } from "@/components/chat/composer/composer-icons";
-import {
-  OUTBOX_LINE,
-  OUTBOX_PRIMARY_ACTION,
-  OUTBOX_SECONDARY_ACTION,
-} from "@/components/chat/outbox-actions";
+import { OutboxLine } from "@/components/chat/outbox-line";
 import { ReconnectLine } from "@/components/chat/reconnect-line";
 import { UnconfirmedLine } from "@/components/chat/unconfirmed-line";
 
@@ -18,30 +13,20 @@ export function OutboxStatusLine({
   readonly onDiscard: () => void;
   readonly onRetry: () => void;
 }) {
+  const remove = { label: "Delete", onClick: onDiscard };
   switch (entry.status._tag) {
     case "Sending":
       return null;
     case "Waiting":
       return (
-        <p className={OUTBOX_LINE} role="status">
-          <span className="text-ink-subtle">
-            Waiting for a connection to send
-          </span>
-          <button
-            className={OUTBOX_SECONDARY_ACTION}
-            onClick={onDiscard}
-            type="button"
-          >
-            Delete
-          </button>
-        </p>
+        <OutboxLine
+          actions={[remove]}
+          text="Waiting for connection"
+          tone="waiting"
+        />
       );
     case "Unsynced":
-      return (
-        <p className={OUTBOX_LINE} role="status">
-          <span className="text-ink-subtle">Sent. Syncing…</span>
-        </p>
-      );
+      return <OutboxLine text="Sent. Syncing…" tone="syncing" />;
     case "Reconnect":
       return (
         <ReconnectLine
@@ -60,26 +45,14 @@ export function OutboxStatusLine({
       );
     default:
       return (
-        <p className={OUTBOX_LINE} role="alert">
-          <AlertIcon className="shrink-0 text-destructive" strokeWidth="1.4" />
-          <span className="text-destructive">
-            {notSentLine(entry.status.reason)}
-          </span>
-          <button
-            className={OUTBOX_PRIMARY_ACTION}
-            onClick={onRetry}
-            type="button"
-          >
-            Retry
-          </button>
-          <button
-            className={OUTBOX_SECONDARY_ACTION}
-            onClick={onDiscard}
-            type="button"
-          >
-            Delete
-          </button>
-        </p>
+        <OutboxLine
+          actions={[
+            { label: "Retry", onClick: onRetry, primary: true },
+            remove,
+          ]}
+          text={notSentLine(entry.status.reason)}
+          tone="failed"
+        />
       );
   }
 }

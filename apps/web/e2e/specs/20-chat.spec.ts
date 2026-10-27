@@ -115,9 +115,9 @@ test("a message sent offline waits and sends once the connection is back", async
   await page.keyboard.insertText(text);
   await box.press("Enter");
   const row = message(page, text);
-  await expect(row).toContainText("Waiting for a connection to send");
+  await expect(row).toContainText("Waiting for connection");
   await page.context().setOffline(false);
-  await expect(row).not.toContainText("Waiting for a connection to send");
+  await expect(row).not.toContainText("Waiting for connection");
   await expect(row.getByRole("alert")).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole("article").filter({ hasText: text })).toHaveCount(

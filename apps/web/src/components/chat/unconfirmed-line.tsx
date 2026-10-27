@@ -1,12 +1,7 @@
 import type { OutboxEntry } from "@/chat/composer/outbox";
 import { useCheckBeforeResend } from "@/chat/composer/use-check-before-resend";
 import { ChannelConfirmDialog } from "@/components/chat/channels/channel-confirm-dialog";
-import { AlertIcon } from "@/components/chat/composer/composer-icons";
-import {
-  OUTBOX_LINE,
-  OUTBOX_PRIMARY_ACTION,
-  OUTBOX_SECONDARY_ACTION,
-} from "@/components/chat/outbox-actions";
+import { OutboxLine } from "@/components/chat/outbox-line";
 
 export function UnconfirmedLine({
   entry,
@@ -20,28 +15,19 @@ export function UnconfirmedLine({
   const resend = useCheckBeforeResend(entry);
   return (
     <>
-      <p className={OUTBOX_LINE} role="status">
-        <AlertIcon className="shrink-0 text-warning" strokeWidth="1.4" />
-        <span className="text-ink-muted">
-          May have sent. Check before retrying.
-        </span>
-        <button
-          aria-busy={resend.checking}
-          className={OUTBOX_PRIMARY_ACTION}
-          disabled={resend.checking}
-          onClick={resend.check}
-          type="button"
-        >
-          Retry
-        </button>
-        <button
-          className={OUTBOX_SECONDARY_ACTION}
-          onClick={onDismiss}
-          type="button"
-        >
-          Dismiss
-        </button>
-      </p>
+      <OutboxLine
+        actions={[
+          {
+            busy: resend.checking,
+            label: "Retry",
+            onClick: resend.check,
+            primary: true,
+          },
+          { label: "Dismiss", onClick: onDismiss },
+        ]}
+        text="May have sent. Check before retrying."
+        tone="unsure"
+      />
       {resend.confirming ? (
         <ChannelConfirmDialog
           confirmLabel="Send again"
