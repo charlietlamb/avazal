@@ -59,7 +59,7 @@ describe("durations", () => {
     expect(durationLabel(start, after(95))).toBe("1 h 35 min");
   });
 
-  test("live line counts people, age and thread messages", () => {
+  test("live line names people by first name and counts thread messages", () => {
     const entry: HuddleEntry = {
       conversationId: ConversationId.make("chcv_1"),
       messageId: id("1.0"),
@@ -70,12 +70,23 @@ describe("durations", () => {
       replyCount: 4,
       join: null,
     };
-    expect(liveLine(entry, after(14))).toBe(
-      "3 people · started 14 min ago · 4 messages in the huddle thread"
+    expect(liveLine(entry, null, members)).toBe(
+      "Daniel, Priya and Tom · 4 messages in thread"
     );
     expect(
-      liveLine({ ...entry, memberIds: [id("U1")], replyCount: 0 }, after(1))
-    ).toBe("1 person · started 1 min ago");
+      liveLine(
+        { ...entry, memberIds: [id("U1"), id("ME")], replyCount: 1 },
+        id("ME"),
+        members
+      )
+    ).toBe("Daniel and you · 1 message in thread");
+    expect(
+      liveLine(
+        { ...entry, memberIds: [id("U1")], replyCount: 0 },
+        null,
+        members
+      )
+    ).toBe("Daniel");
   });
 });
 

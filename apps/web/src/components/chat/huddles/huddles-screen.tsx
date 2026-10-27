@@ -11,7 +11,7 @@ import { HomeBody } from "@/components/chat/home/home-body";
 import { HomeHeader, HomeTitle } from "@/components/chat/home/home-header";
 import { HomeScreen } from "@/components/chat/home/home-screen";
 import { ListFootnote } from "@/components/chat/home/list-footnote";
-import { LiveHuddleCard } from "@/components/chat/huddles/live-huddle-card";
+import { LiveHuddleRow } from "@/components/chat/huddles/live-huddle-row";
 import { RecentHuddleRow } from "@/components/chat/huddles/recent-huddle-row";
 import { LinkOutLabel } from "@/components/chat/link-out-label";
 import { SurfaceOff } from "@/components/chat/surfaces/surface-off";
@@ -24,16 +24,14 @@ function HuddleList({ page }: { readonly page: HuddlesPage }) {
     <>
       {page.live.length === 0 ? null : (
         <ListGroup label="Live now">
-          <div className="flex flex-col gap-2">
-            {page.live.map((entry) => (
-              <LiveHuddleCard entry={entry} key={entry.messageId} />
-            ))}
-          </div>
+          {page.live.map((entry) => (
+            <LiveHuddleRow entry={entry} key={entry.messageId} />
+          ))}
         </ListGroup>
       )}
       <ListGroup label="Recent">
         {page.recent.length === 0 ? (
-          <p className="px-4.5 text-ink-faint text-xs">
+          <p className="flex h-9 items-center px-3 text-ink-faint text-xs leading-4">
             Huddles from your channels and DMs will show up here.
           </p>
         ) : (
@@ -42,17 +40,6 @@ function HuddleList({ page }: { readonly page: HuddlesPage }) {
           ))
         )}
       </ListGroup>
-      <ListFootnote
-        trailing={
-          <LinkOutLabel
-            className="font-medium text-ink-muted text-xs"
-            to="workspace"
-          />
-        }
-      >
-        Huddle notes open read-only. Starting a huddle happens in the desktop
-        app.
-      </ListFootnote>
     </>
   );
 }
@@ -80,7 +67,22 @@ function HuddlesBody() {
   }
   return (
     <WithMembers members={huddles.data?.members ?? []}>
-      <HomeBody loading={huddles.data === undefined}>
+      <HomeBody
+        footer={
+          <ListFootnote
+            trailing={
+              <LinkOutLabel
+                className="font-medium text-ink-muted text-xs"
+                to="workspace"
+              />
+            }
+          >
+            Huddle notes open read-only. Starting a huddle happens in the
+            desktop app.
+          </ListFootnote>
+        }
+        loading={huddles.data === undefined}
+      >
         <HuddleList page={huddles.data ?? EMPTY} />
       </HomeBody>
     </WithMembers>
@@ -95,7 +97,7 @@ export function HuddlesScreen() {
         <HeaderNote>
           Live and recent huddles in your channels and DMs
         </HeaderNote>
-        <HeaderActions label="Huddles options" />
+        <HeaderActions label="Huddles options" more={false} />
       </HomeHeader>
       <HuddlesBody />
     </HomeScreen>

@@ -1,7 +1,7 @@
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import type { HuddleEntry } from "@avazal/schema/chat-surfaces";
-import { type Members, memberName } from "@/chat/chat-directory";
-import { agoLabel, chatClock } from "@/chat/chat-time";
+import { firstName, type Members, memberName } from "@/chat/chat-directory";
+import { chatClock } from "@/chat/chat-time";
 import { fileDay } from "@/chat/file-kinds";
 
 const MINUTE_MS = 60_000;
@@ -15,18 +15,24 @@ const joined = (names: readonly string[]) =>
     ? names.join("")
     : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 
-export const participantsLine = (
+const withYou = (
   memberIds: readonly ExternalId[],
   me: ExternalId | null,
-  members: Members
+  nameOf: (memberId: ExternalId) => string
 ) => {
   const others = memberIds
     .filter((memberId) => memberId !== me)
-    .map((memberId) => memberName(members, memberId));
+    .map((memberId) => nameOf(memberId));
   return joined(
     me !== null && memberIds.includes(me) ? [...others, "you"] : others
   );
 };
+
+export const participantsLine = (
+  memberIds: readonly ExternalId[],
+  me: ExternalId | null,
+  members: Members
+) => withYou(memberIds, me, (memberId) => memberName(members, memberId));
 
 export const durationLabel = (startedAt: Date, endedAt: Date) => {
   const minutes = Math.max(
@@ -41,13 +47,16 @@ export const durationLabel = (startedAt: Date, endedAt: Date) => {
   return rest === 0 ? hours : `${hours} ${rest} min`;
 };
 
-export const liveLine = (entry: HuddleEntry, now: Date) =>
+export const liveLine = (
+  entry: HuddleEntry,
+  me: ExternalId | null,
+  members: Members
+) =>
   [
-    count(entry.memberIds.length, "person", "people"),
-    `started ${agoLabel(entry.startedAt, now)}`,
+    withYou(entry.memberIds, me, (memberId) => firstName(members, memberId)),
     entry.replyCount === 0
       ? null
-      : `${count(entry.replyCount, "message", "messages")} in the huddle thread`,
+      : `${count(entry.replyCount, "message", "messages")} in thread`,
   ]
     .filter(Boolean)
     .join(" · ");
