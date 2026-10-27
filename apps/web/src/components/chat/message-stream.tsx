@@ -198,7 +198,6 @@ export function MessageStream({
             backfilling={backfilling}
             hasOlder={hasOlder}
             intro={intro}
-            loading={older.loading}
             provider={provider}
           />
           {items.map((item) => (

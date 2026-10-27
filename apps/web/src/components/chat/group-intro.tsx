@@ -1,0 +1,50 @@
+import type { ExternalId } from "@avazal/schema/chat-ids";
+import { Link } from "@tanstack/react-router";
+import { firstName, memberSpeaker } from "@/chat/chat-directory";
+import { detailsSearch } from "@/chat/chat-view";
+import { AvatarStack } from "@/components/chat/avatar-stack";
+import { ChatAvatar } from "@/components/chat/chat-avatar";
+import { useChatDirectory } from "@/components/chat/chat-context";
+import { IntroSection } from "@/components/chat/intro-section";
+import { INTRO_BUTTON } from "@/components/chat/intro-styles";
+
+const FACES = 3;
+
+const namesOf = (names: readonly string[]) =>
+  names.length <= 1
+    ? names.join("")
+    : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+
+export function GroupIntro({
+  memberIds,
+}: {
+  readonly memberIds: readonly ExternalId[];
+}) {
+  const { me, members } = useChatDirectory();
+  const others = memberIds.filter((id) => id !== me);
+  return (
+    <IntroSection
+      actions={
+        <Link className={INTRO_BUTTON} search={detailsSearch("about")} to=".">
+          Conversation details
+        </Link>
+      }
+      className="pt-8 pb-4"
+      media={
+        <AvatarStack size="lg">
+          {others.slice(0, FACES).map((id) => (
+            <ChatAvatar
+              key={id}
+              size="xl"
+              speaker={memberSpeaker(members, id)}
+            />
+          ))}
+        </AvatarStack>
+      }
+      meta={`Group DM · ${others.length + 1} people`}
+      title={namesOf(others.map((id) => firstName(members, id)))}
+    >
+      This is the start of your group DM. Everyone here sees everything posted.
+    </IntroSection>
+  );
+}

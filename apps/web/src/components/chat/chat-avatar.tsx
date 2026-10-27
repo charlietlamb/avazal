@@ -11,6 +11,7 @@ const SHAPE = {
   sm: "rounded-item",
   md: "rounded-md",
   lg: "size-12 rounded-lg text-title",
+  xl: "rounded-palette",
 } as const;
 
 const TILE = {
@@ -18,6 +19,7 @@ const TILE = {
   sm: "size-5 text-xs leading-4",
   md: "size-9 text-lg leading-6",
   lg: "text-xl leading-7",
+  xl: "size-18 text-jumbo leading-9",
 } as const;
 
 const AVATAR_SIZE: Record<keyof typeof SHAPE, ContactAvatarSize> = {
@@ -25,6 +27,7 @@ const AVATAR_SIZE: Record<keyof typeof SHAPE, ContactAvatarSize> = {
   sm: "sm",
   md: "message",
   lg: "lg",
+  xl: "xl",
 };
 
 export function ChatAvatar({

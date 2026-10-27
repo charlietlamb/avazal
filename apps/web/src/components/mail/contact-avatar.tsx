@@ -15,6 +15,7 @@ const SIZES = {
   md: { className: "size-7 text-2xs leading-3.5", letters: 2 },
   message: { className: "size-9 text-sm leading-5", letters: 1 },
   lg: { className: "size-10 text-sm leading-5", letters: 2 },
+  xl: { className: "size-18 text-jumbo leading-9", letters: 1 },
 } as const;
 
 export type ContactAvatarSize = keyof typeof SIZES;

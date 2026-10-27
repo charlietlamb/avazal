@@ -1,0 +1,52 @@
+import type { Conversation } from "@avazal/schema/chat";
+import { Link } from "@tanstack/react-router";
+import { conversationTitle, memberName } from "@/chat/chat-directory";
+import { detailsSearch } from "@/chat/chat-view";
+import { useChatDirectory } from "@/components/chat/chat-context";
+import { ConversationIcon } from "@/components/chat/conversation-icon";
+import { IntroLinkOut } from "@/components/chat/intro-link-out";
+import { IntroSection } from "@/components/chat/intro-section";
+import { INTRO_BUTTON } from "@/components/chat/intro-styles";
+
+const createdOn = (at: Date) =>
+  at.toLocaleDateString("en-US", { month: "long", day: "numeric" });
+
+export function ChannelIntro({
+  conversation,
+}: {
+  readonly conversation: Conversation;
+}) {
+  const { members } = useChatDirectory();
+  const creator =
+    conversation.createdBy === null || conversation.createdBy === undefined
+      ? null
+      : memberName(members, conversation.createdBy);
+  const created =
+    creator === null || !conversation.createdAt
+      ? null
+      : `${creator} created this channel on ${createdOn(conversation.createdAt)}.`;
+  return (
+    <IntroSection
+      actions={
+        <>
+          <Link className={INTRO_BUTTON} search={detailsSearch("about")} to=".">
+            Channel details
+          </Link>
+          <IntroLinkOut label="Add people" to={conversation.id} />
+        </>
+      }
+      className="pt-10 pb-2"
+      media={
+        <span className="flex size-14 items-center justify-center rounded-palette bg-alpha-4 ring-1 ring-border ring-inset">
+          <ConversationIcon
+            className="size-6.5 text-ink-secondary"
+            conversation={conversation}
+          />
+        </span>
+      }
+      title={`This is the very beginning of #${conversationTitle(conversation, members)}`}
+    >
+      {[created, conversation.purpose].filter(Boolean).join(" ")}
+    </IntroSection>
+  );
+}
