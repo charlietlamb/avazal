@@ -298,6 +298,10 @@ export const UnpluggedIcon = glyph(
   18
 );
 
+export const CheckIcon = glyph(
+  <path d="m3.5 8.5 3 3 6-7" strokeWidth="1.3" {...STROKE} />
+);
+
 export const SmallCheckIcon = glyph(
   <path d="m3.5 8.5 3 3 6-7" strokeWidth="1.6" {...STROKE} />,
   11

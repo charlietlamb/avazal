@@ -23,8 +23,7 @@ import { useChatDirectory } from "@/components/chat/chat-context";
 import { ChatLink } from "@/components/chat/chat-link";
 import { OrgLabel } from "@/components/chat/org-label";
 import { SIDEBAR_ITEM } from "@/components/mail/sidebar-nav-item";
-
-const COUNT = "font-normal text-2xs text-ink-faint tabular-nums leading-3.5";
+import { SIDEBAR_SLOT_TEXT } from "@/components/mail/sidebar-slot";
 
 const leadingOf = (
   row: SidebarRow,
@@ -100,18 +99,20 @@ export const ChatSidebarRow = memo(function ChatSidebarRow({
         {org === null ? null : <OrgLabel className="self-center" org={org} />}
       </span>
       {direct ? (
-        <span className={cn(COUNT, "w-13 shrink-0 text-right")}>
-          <span key={latestLabel}>{latestLabel}</span>
+        <span
+          className={cn(SIDEBAR_SLOT_TEXT, "w-7 shrink-0 truncate text-right")}
+        >
+          {latestLabel}
         </span>
       ) : (
-        <ChannelRowCount className={COUNT} row={row} unread={unread} />
+        <ChannelRowCount row={row} unread={unread} />
       )}
     </SidebarMenuButton>
   );
   return (
     <SidebarMenuItem>
       {isChannel(conversation) ? (
-        <SidebarChannelMenu conversation={conversation}>
+        <SidebarChannelMenu conversation={conversation} unread={unread}>
           {button}
         </SidebarChannelMenu>
       ) : (

@@ -4,6 +4,7 @@ import {
 } from "@avazal/ui/components/ui/sidebar-menu";
 import type { ReactNode } from "react";
 import { MailLink } from "@/components/mail/mail-link";
+import { SidebarSlot } from "@/components/mail/sidebar-slot";
 import type { MailTarget } from "@/mail/mail-navigation";
 
 export const SIDEBAR_ITEM =
@@ -24,11 +25,7 @@ function ItemContent({
     <>
       <span className="flex w-3.5 shrink-0 justify-center">{marker}</span>
       <span className="flex-1 truncate">{label}</span>
-      {count === undefined ? null : (
-        <span className="font-normal text-2xs text-ink-faint tabular-nums leading-3.5">
-          {count}
-        </span>
-      )}
+      {count === undefined ? null : <SidebarSlot>{count}</SidebarSlot>}
       {trailing}
     </>
   );

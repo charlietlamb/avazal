@@ -1,4 +1,7 @@
-import { DropdownMenuItem } from "@avazal/ui/components/dropdown-menu";
+import {
+  DropdownMenuItem,
+  DropdownMenuShortcut,
+} from "@avazal/ui/components/dropdown-menu";
 import { MENU_HINT, MENU_ICON } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
@@ -11,11 +14,13 @@ export function ChannelMenuItem({
   icon,
   label,
   onClick,
+  shortcut,
 }: {
   readonly danger?: boolean;
   readonly icon: ReactNode;
   readonly label: string;
   readonly onClick: () => void;
+  readonly shortcut?: string;
 }) {
   return (
     <DropdownMenuItem
@@ -34,6 +39,9 @@ export function ChannelMenuItem({
         {icon}
       </span>
       <span className="flex-1">{label}</span>
+      {shortcut === undefined ? null : (
+        <DropdownMenuShortcut>{shortcut}</DropdownMenuShortcut>
+      )}
     </DropdownMenuItem>
   );
 }

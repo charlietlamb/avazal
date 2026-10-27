@@ -1,25 +1,17 @@
 import type { SidebarRow } from "@avazal/schema/chat-api";
-import { cn } from "@avazal/ui/lib/utils";
+import { SidebarSlot } from "@/components/mail/sidebar-slot";
 
 export function ChannelRowCount({
-  className,
   row,
   unread,
 }: {
-  readonly className: string;
   readonly row: SidebarRow;
   readonly unread: boolean;
 }) {
-  const pending = row.conversation.shared === "pending";
+  if (row.conversation.shared === "pending") {
+    return <SidebarSlot className="text-ink-subtle">Pending</SidebarSlot>;
+  }
   return (
-    <span
-      className={cn(
-        className,
-        pending && "text-ink-subtle",
-        unread || pending ? "visible" : "invisible"
-      )}
-    >
-      {pending ? "Pending" : row.mentions || row.unread}
-    </span>
+    <SidebarSlot>{unread ? row.mentions || row.unread : null}</SidebarSlot>
   );
 }

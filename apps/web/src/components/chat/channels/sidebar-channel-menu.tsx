@@ -10,6 +10,7 @@ import {
 import { useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { openChannelDialog } from "@/chat/channel-dialogs";
+import { useMarkConversationRead } from "@/chat/use-mark-conversation-read";
 import { BellOffIcon } from "@/components/chat/channels/channel-icons";
 import {
   ChannelLinkItem,
@@ -19,20 +20,30 @@ import {
   copyConversationLink,
   detailsOf,
 } from "@/components/chat/channels/conversation-commands";
-import { InfoIcon, LeaveIcon, LinkIcon } from "@/components/chat/chat-icons";
+import { useChatDirectory } from "@/components/chat/chat-context";
+import {
+  CheckIcon,
+  InfoIcon,
+  LeaveIcon,
+  LinkIcon,
+} from "@/components/chat/chat-icons";
 
 export function SidebarChannelMenu({
   children,
   conversation,
+  unread,
 }: {
   readonly children: ReactNode;
   readonly conversation: Conversation;
+  readonly unread: boolean;
 }) {
   const navigate = useNavigate();
+  const markRead = useMarkConversationRead();
+  const { capabilities } = useChatDirectory();
   return (
     <ContextMenu>
       <ContextMenuTrigger className="contents">{children}</ContextMenuTrigger>
-      <DropdownMenuContent className="w-65">
+      <DropdownMenuContent className="w-65" data-design="sidebar-channel-menu">
         <ChannelMenuItem
           icon={<InfoIcon />}
           label="Channel details"
@@ -48,11 +59,29 @@ export function SidebarChannelMenu({
           label="Copy link"
           onClick={() => copyConversationLink(conversation)}
         />
-        <ChannelLinkItem
-          icon={<BellOffIcon />}
-          label="Mute"
-          to={conversation.id}
-        />
+        {unread ? (
+          <ChannelMenuItem
+            icon={<CheckIcon />}
+            label="Mark as read"
+            onClick={() =>
+              markRead({
+                conversationId: conversation.id,
+                workspaceId: conversation.workspaceId,
+              })
+            }
+            shortcut="Esc"
+          />
+        ) : null}
+        {capabilities?.linkOut ? (
+          <>
+            <DropdownMenuSeparator />
+            <ChannelLinkItem
+              icon={<BellOffIcon />}
+              label="Mute"
+              to={conversation.id}
+            />
+          </>
+        ) : null}
         <DropdownMenuSeparator />
         <ChannelMenuItem
           danger

@@ -36,8 +36,36 @@ import {
 import { WorkspaceTitle } from "@/components/chat/workspace-title";
 import { SearchIcon } from "@/components/mail/nav-icons";
 import { SIDEBAR_ITEM } from "@/components/mail/sidebar-nav-item";
+import { SidebarSlot } from "@/components/mail/sidebar-slot";
 import { SIDEBAR_PANEL } from "@/components/shell/app-sidebar-style";
 import { SidebarToggle } from "@/components/shell/sidebar-toggle";
+
+function NavTrailing({
+  count,
+  live,
+  note,
+}: {
+  readonly count: number;
+  readonly live: boolean;
+  readonly note: string | undefined;
+}) {
+  if (note !== undefined) {
+    return (
+      <span className="shrink-0 font-normal text-2xs text-ink-subtle leading-3.5">
+        {note}
+      </span>
+    );
+  }
+  if (live) {
+    return (
+      <SidebarSlot>
+        <span className="size-1.5 rounded-full bg-presence" />
+        <span className="sr-only">Live now</span>
+      </SidebarSlot>
+    );
+  }
+  return <SidebarSlot>{count > 0 ? count : null}</SidebarSlot>;
+}
 
 function NavRow({
   active,
@@ -65,20 +93,7 @@ function NavRow({
       >
         <span className="flex w-3.5 shrink-0 justify-center">{icon}</span>
         <span className="flex-1 truncate">{label}</span>
-        {live ? (
-          <span className="mr-1 size-1.5 shrink-0 rounded-full bg-success">
-            <span className="sr-only">Live now</span>
-          </span>
-        ) : null}
-        {note === undefined ? (
-          <span className="font-normal text-2xs text-ink-faint tabular-nums leading-3.5">
-            {count > 0 ? count : ""}
-          </span>
-        ) : (
-          <span className="font-normal text-2xs text-ink-subtle leading-3.5">
-            {note}
-          </span>
-        )}
+        <NavTrailing count={count} live={live} note={note} />
       </SidebarMenuButton>
     </SidebarMenuItem>
   );
