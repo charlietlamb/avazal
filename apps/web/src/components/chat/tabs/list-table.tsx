@@ -1,8 +1,10 @@
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import type { ChatList, ListCell, ListColumn } from "@avazal/schema/chat-lists";
-import { cn } from "@avazal/ui/lib/utils";
+import { type DataColumn, DataTable } from "@avazal/ui/components/data-table";
 import { setSurfacesUi, useSurfacesUi } from "@/chat/surfaces-ui";
 import { ListCell as Cell } from "@/components/chat/tabs/list-cell";
+
+type Item = ChatList["items"][number];
 
 const WIDTH: Readonly<Record<ListColumn["kind"], string>> = {
   text: "w-40",
@@ -14,9 +16,6 @@ const WIDTH: Readonly<Record<ListColumn["kind"], string>> = {
   comments: "w-27.5",
   other: "w-30",
 };
-
-const columnClass = (column: ListColumn) =>
-  column.primary ? "min-w-40 flex-1" : cn(WIDTH[column.kind], "shrink-0");
 
 export function ListTable({
   list,
@@ -30,51 +29,38 @@ export function ListTable({
   ) => void;
 }) {
   const { editingCell } = useSurfacesUi();
+  const columns = list.columns.map(
+    (column): DataColumn<Item> => ({
+      id: column.id,
+      header: column.name,
+      className: column.primary ? "min-w-40 flex-1" : WIDTH[column.kind],
+      cell: (item) => (
+        <Cell
+          cell={item.cells[column.id]}
+          column={column}
+          editing={
+            editingCell?.itemId === item.id &&
+            editingCell.columnId === column.id
+          }
+          link={list.link}
+          onEdit={() =>
+            setSurfacesUi({
+              editingCell: { itemId: item.id, columnId: column.id },
+            })
+          }
+          onEditEnd={() => setSurfacesUi({ editingCell: null })}
+          onSave={(cell) => onSave(item.id, column.id, cell)}
+        />
+      ),
+    })
+  );
   return (
-    <div className="flex flex-col">
-      <div className="flex h-8 shrink-0 items-center border-border-subtle border-b">
-        {list.columns.map((column) => (
-          <span
-            className={cn(
-              columnClass(column),
-              "truncate px-3 font-medium text-ink-subtle text-xs"
-            )}
-            key={column.id}
-          >
-            {column.name}
-          </span>
-        ))}
-      </div>
-      {list.items.map((item) => (
-        <div
-          className="flex h-9 shrink-0 items-center rounded-md hover:bg-alpha-4"
-          key={item.id}
-        >
-          {list.columns.map((column) => (
-            <span
-              className={cn(columnClass(column), "flex h-full min-w-0")}
-              key={column.id}
-            >
-              <Cell
-                cell={item.cells[column.id]}
-                column={column}
-                editing={
-                  editingCell?.itemId === item.id &&
-                  editingCell.columnId === column.id
-                }
-                link={list.link}
-                onEdit={() =>
-                  setSurfacesUi({
-                    editingCell: { itemId: item.id, columnId: column.id },
-                  })
-                }
-                onEditEnd={() => setSurfacesUi({ editingCell: null })}
-                onSave={(cell) => onSave(item.id, column.id, cell)}
-              />
-            </span>
-          ))}
-        </div>
-      ))}
-    </div>
+    <DataTable
+      columns={columns}
+      label={list.title}
+      rowKey={(item) => item.id}
+      rows={list.items}
+      variant="sheet"
+    />
   );
 }
