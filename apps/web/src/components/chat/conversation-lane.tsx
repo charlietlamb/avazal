@@ -1,4 +1,7 @@
 import type { ConversationId } from "@avazal/schema/chat-ids";
+import { RowLane } from "@avazal/ui/components/list-row";
+import { cn } from "@avazal/ui/lib/utils";
+import type { ReactNode } from "react";
 import {
   conversationSpeaker,
   conversationTitle,
@@ -10,9 +13,15 @@ import { HashIcon } from "@/components/chat/chat-icons";
 import { ConversationIcon } from "@/components/chat/conversation-icon";
 
 export function ConversationLane({
+  className,
   conversationId,
+  mark,
+  nameClassName,
 }: {
+  readonly className?: string;
   readonly conversationId: ConversationId;
+  readonly mark?: ReactNode;
+  readonly nameClassName?: string;
 }) {
   const { conversations, me, members } = useChatDirectory();
   const conversation = conversationWithId(conversations, conversationId);
@@ -20,28 +29,29 @@ export function ConversationLane({
     conversation === undefined
       ? null
       : conversationSpeaker(conversation, members, me);
+  const glyph =
+    conversation === undefined ? (
+      <HashIcon />
+    ) : (
+      <ConversationIcon conversation={conversation} />
+    );
+  const avatar =
+    speaker === null ? null : <ChatAvatar size="xs" speaker={speaker} />;
   return (
-    <span className="flex w-37.5 shrink-0 items-center gap-1.5">
-      {speaker === null ? (
-        <span className="flex size-3.5 shrink-0 items-center justify-center text-ink-subtle [&_svg]:size-3">
-          {conversation === undefined ? (
-            <HashIcon />
-          ) : (
-            <ConversationIcon conversation={conversation} />
-          )}
-        </span>
-      ) : (
-        <ChatAvatar
-          className="size-3.5 rounded-xs"
-          size="xs"
-          speaker={speaker}
-        />
-      )}
-      <span className="truncate font-medium text-ink text-label leading-4.5">
+    <RowLane className={cn("w-40 gap-2", className)}>
+      <span className="flex size-4 shrink-0 items-center justify-center text-ink-faint [&_svg]:size-3.5">
+        {mark ?? avatar ?? glyph}
+      </span>
+      <span
+        className={cn(
+          "truncate font-medium text-ink-menu text-label leading-4.5",
+          nameClassName
+        )}
+      >
         {conversation === undefined
           ? "Conversation"
           : conversationTitle(conversation, members)}
       </span>
-    </span>
+    </RowLane>
   );
 }

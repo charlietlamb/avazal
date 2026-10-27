@@ -1,4 +1,3 @@
-import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import type { DraftsTab } from "@/chat/chat-view";
 import {
   PLACEHOLDER_DRAFTS,
@@ -9,10 +8,12 @@ import { useChatDirectory } from "@/components/chat/chat-context";
 import { DraftsList } from "@/components/chat/drafts/drafts-list";
 import { ScheduledList } from "@/components/chat/drafts/scheduled-list";
 import { SentList } from "@/components/chat/drafts/sent-list";
-import { HeaderMoreButton } from "@/components/chat/header-more-button";
 import { HomeBody } from "@/components/chat/home/home-body";
 import { HomeScreen } from "@/components/chat/home/home-screen";
 import { HomeTabsHeader } from "@/components/chat/home/home-tabs-header";
+import { ListEmpty } from "@/components/chat/home/list-empty";
+import { ListFootnote } from "@/components/chat/home/list-footnote";
+import { LinkOutLabel } from "@/components/chat/link-out-label";
 
 export function DraftsSentScreen({ tab }: { readonly tab: DraftsTab }) {
   const { capabilities, workspaceId } = useChatDirectory();
@@ -44,19 +45,60 @@ export function DraftsSentScreen({ tab }: { readonly tab: DraftsTab }) {
   const shown = tab === "scheduled" && !scheduleSend ? "drafts" : tab;
   return (
     <HomeScreen>
-      <HomeTabsHeader label="Drafts and sent" tabs={tabs}>
-        <HeaderMoreButton label="Drafts and sent options" />
-      </HomeTabsHeader>
-      <HomeBody>
-        {shown === "drafts" ? (
-          <SkeletonScope loading={lists.drafts === null}>
-            <DraftsList
-              drafts={lists.drafts ?? PLACEHOLDER_DRAFTS}
-              onDelete={lists.removeDraft}
+      <HomeTabsHeader label="Drafts and sent" tabs={tabs} />
+      {shown === "drafts" ? (
+        <HomeBody
+          empty={
+            <ListEmpty
+              description="Start typing in any conversation and Avazal keeps the draft here."
+              title="No drafts"
             />
-          </SkeletonScope>
-        ) : null}
-        {shown === "scheduled" ? (
+          }
+          footer={
+            <ListFootnote
+              trailing={
+                <span className="text-2xs text-ink-subtle leading-3.5">
+                  Only in Avazal
+                </span>
+              }
+            >
+              Drafts are saved to your Avazal account. Drafts started outside
+              Avazal don't appear here.
+            </ListFootnote>
+          }
+          isEmpty={lists.drafts?.length === 0}
+          loading={lists.drafts === null}
+        >
+          <DraftsList
+            drafts={lists.drafts ?? PLACEHOLDER_DRAFTS}
+            onDelete={lists.removeDraft}
+          />
+        </HomeBody>
+      ) : null}
+      {shown === "scheduled" ? (
+        <HomeBody
+          empty={
+            <ListEmpty
+              description="Messages you schedule in Avazal wait here until they send."
+              title="Nothing scheduled"
+            />
+          }
+          footer={
+            <ListFootnote
+              trailing={
+                <LinkOutLabel
+                  className="font-medium text-ink-muted text-xs"
+                  to="workspace"
+                />
+              }
+            >
+              Messages scheduled outside Avazal keep their schedule but don't
+              show up here.
+            </ListFootnote>
+          }
+          isEmpty={lists.scheduled?.length === 0}
+          loading={lists.scheduled === null}
+        >
           <ScheduledList
             busy={lists.busy}
             onCancel={lists.cancel}
@@ -64,13 +106,22 @@ export function DraftsSentScreen({ tab }: { readonly tab: DraftsTab }) {
             onSendNow={lists.sendNow}
             scheduled={lists.scheduled ?? []}
           />
-        ) : null}
-        {shown === "sent" ? (
-          <SkeletonScope loading={lists.sent === null}>
-            <SentList page={lists.sent ?? PLACEHOLDER_SENT} />
-          </SkeletonScope>
-        ) : null}
-      </HomeBody>
+        </HomeBody>
+      ) : null}
+      {shown === "sent" ? (
+        <HomeBody
+          empty={
+            <ListEmpty
+              description="Messages you send show up here, newest first."
+              title="Nothing sent yet"
+            />
+          }
+          isEmpty={lists.sent?.messages.length === 0}
+          loading={lists.sent === null}
+        >
+          <SentList page={lists.sent ?? PLACEHOLDER_SENT} />
+        </HomeBody>
+      ) : null}
     </HomeScreen>
   );
 }

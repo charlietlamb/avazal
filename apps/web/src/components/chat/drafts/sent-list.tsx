@@ -1,13 +1,26 @@
+import type { ChatMessage } from "@avazal/schema/chat-message";
 import { plainText } from "@avazal/schema/chat-rich-text";
 import type { MessageList } from "@avazal/schema/chat-surfaces";
 import { ListGroup } from "@avazal/ui/components/list-group";
 import { chatClock, chatDay, chatDayKey } from "@/chat/chat-time";
+import type { ChatView } from "@/chat/chat-view";
 import { shortcodeText } from "@/chat/emoji";
 import { sentDays } from "@/chat/sent-days";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ChatLink } from "@/components/chat/chat-link";
 import { SavedRow } from "@/components/chat/drafts/saved-row";
-import { ListEmpty } from "@/components/chat/home/list-empty";
+import { SentMessageMenu } from "@/components/chat/drafts/sent-message-menu";
+import { RowLink } from "@/components/chat/home/row-link";
+import { ROW_BUTTON } from "@/components/chat/row-button-styles";
+
+const messageView = (message: ChatMessage): ChatView => ({
+  kind: "conversation",
+  conversationId: message.conversationId,
+  threadId:
+    message.thread !== null && message.thread.rootId !== message.id
+      ? message.thread.rootId
+      : null,
+});
 
 export function SentList({ page }: { readonly page: MessageList }) {
   const { now } = useChatDirectory();
@@ -16,38 +29,23 @@ export function SentList({ page }: { readonly page: MessageList }) {
     (at) => chatDayKey(at),
     (at) => chatDay(at, now)
   );
-  if (days.length === 0) {
-    return (
-      <ListEmpty
-        description="Messages you send show up here, newest first."
-        title="Nothing sent yet"
-      />
-    );
-  }
   return days.map((day) => (
     <ListGroup key={day.key} label={day.label}>
       {day.messages.map((message) => (
         <SavedRow
+          actions={
+            <>
+              <ChatLink className={ROW_BUTTON} to={messageView(message)}>
+                Open
+              </ChatLink>
+              <SentMessageMenu message={message} />
+            </>
+          }
           conversationId={message.conversationId}
           key={`${message.conversationId}:${message.id}`}
-          overlay={
-            <ChatLink
-              aria-label="Open message"
-              className="absolute inset-0 rounded-md outline-none"
-              to={{
-                kind: "conversation",
-                conversationId: message.conversationId,
-                threadId:
-                  message.thread !== null &&
-                  message.thread.rootId !== message.id
-                    ? message.thread.rootId
-                    : null,
-              }}
-            />
-          }
+          overlay={<RowLink label="Open message" to={messageView(message)} />}
           text={shortcodeText(plainText(message.content))}
           time={chatClock(message.sentAt)}
-          timeWide={false}
         />
       ))}
     </ListGroup>
