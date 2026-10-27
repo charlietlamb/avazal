@@ -299,6 +299,48 @@ const event = (
   system,
 });
 
+const fixtureFile = (
+  fileId: string,
+  name: string,
+  mimeType: string,
+  extra: Partial<ChatFile> = {}
+): ChatFile => ({
+  id: id(fileId),
+  name,
+  title: name,
+  mimeType,
+  fileType: name.split(".").pop() ?? null,
+  mode: "hosted",
+  size: 412_000,
+  imageSize: null,
+  access: "ok",
+  deletedAt: null,
+  ...extra,
+});
+
+const CHIP_FILES: readonly ChatFile[] = [
+  fixtureFile("F0CALLNOTES", "call-notes.pdf", "application/pdf"),
+  fixtureFile("F0PILOTXLSX", "pilot-metrics.xlsx", "application/vnd.ms-excel", {
+    size: 88_000,
+  }),
+  fixtureFile("F0CONTRACT", "harbor-contract.docx", "application/msword"),
+  fixtureFile(
+    "F0MSAPDF",
+    "harbor-master-services-agreement-final-v7-signed.pdf",
+    "application/pdf",
+    { size: 2_400_000 }
+  ),
+];
+
+const imageFile = (fileId: string, name: string) =>
+  fixtureFile(fileId, name, "image/png", {
+    imageSize: { width: 1440, height: 900 },
+  });
+
+const ROUND_FILES: readonly ChatFile[] = [1, 2, 3, 4, 5, 6].map((round) =>
+  imageFile(`F0ROUND${round}`, `exploration-round-${round}.png`)
+);
+
 export const messageTypesConversation = (now: Date): BoardConversation => {
   const clock = clockOf(now);
   const at = (minutes: number) => clock.minutesAgo(minutes);
@@ -413,6 +455,16 @@ export const messageTypesConversation = (now: Date): BoardConversation => {
       startedAt: at(46),
       endedAt: at(12),
       memberIds: ["U0MAYA", "U0DANIEL", "U0PRIYA"].map(id),
+    }),
+    appSay(at(11), ZOOM, "Design review", TYPE_BLOCKS.endedCall),
+    say(at(10), by("U0CHARLIE"), plain("Everything from the Harbor call:"), {
+      files: CHIP_FILES,
+    }),
+    say(at(9), by("U0SARAH"), plain("Final pricing hero:"), {
+      files: [imageFile("F0PRICINGHERO", "pricing-hero.png")],
+    }),
+    say(at(8), by("U0SARAH"), plain("And the exploration rounds:"), {
+      files: ROUND_FILES,
     }),
   ];
   return conversation(

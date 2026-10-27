@@ -2,21 +2,37 @@ import { cn } from "@avazal/ui/lib/utils";
 import type { AppButton, ButtonTone } from "@/chat/app-content/app-content";
 import { ActionSpinner, useActionScope } from "@/components/chat/block-actions";
 
-const TONE: Record<ButtonTone, string> = {
-  primary:
-    "bg-action-primary text-primary-foreground shadow-action hover:brightness-110",
-  danger:
-    "bg-action-danger text-primary-foreground shadow-action hover:brightness-110",
-  default: "text-ink shadow-line hover:bg-alpha-4",
-};
+export const QUIET_CONTROL =
+  "bg-tab ring-1 ring-border ring-inset hover:bg-alpha-8";
 
-const SIZE = {
-  md: "h-6.5 rounded-sm px-2.5",
-  sm: "h-5.5 rounded-item px-2",
-} as const;
+const FILLED = "text-primary-foreground shadow-action hover:brightness-110";
+
+const LOOK = {
+  md: {
+    base: "h-7 gap-1 rounded-control px-3 text-label leading-4",
+    arrow: "text-ink-faint text-xs leading-4",
+    tone: {
+      primary: "bg-action-primary text-primary-foreground hover:brightness-110",
+      default: cn(QUIET_CONTROL, "text-ink-menu"),
+      danger: cn(QUIET_CONTROL, "text-destructive"),
+    },
+  },
+  sm: {
+    base: "h-5.5 gap-1.5 rounded-item px-2 text-xs leading-4",
+    arrow: "",
+    tone: {
+      primary: cn("bg-action-primary", FILLED),
+      danger: cn("bg-action-danger", FILLED),
+      default: "text-ink shadow-line hover:bg-alpha-4",
+    },
+  },
+} satisfies Record<
+  string,
+  { arrow: string; base: string; tone: Record<ButtonTone, string> }
+>;
 
 export const BLOCK_CONTROL =
-  "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap font-medium text-xs leading-4 outline-none transition-[background-color,filter,opacity] focus-visible:ring-2 focus-visible:ring-ring/30 disabled:opacity-60";
+  "inline-flex shrink-0 items-center whitespace-nowrap font-medium outline-none transition-[background-color,filter,opacity] focus-visible:ring-2 focus-visible:ring-ring/30 disabled:opacity-60";
 
 export function BlockButton({
   button,
@@ -25,10 +41,11 @@ export function BlockButton({
 }: {
   readonly button: AppButton;
   readonly id: string;
-  readonly size?: keyof typeof SIZE;
+  readonly size?: keyof typeof LOOK;
 }) {
   const scope = useActionScope();
-  const className = cn(BLOCK_CONTROL, SIZE[size], TONE[button.tone]);
+  const look = LOOK[size];
+  const className = cn(BLOCK_CONTROL, look.base, look.tone[button.tone]);
   if (button.url !== null) {
     return (
       <a
@@ -37,7 +54,8 @@ export function BlockButton({
         rel="noreferrer"
         target="_blank"
       >
-        {button.label} ↗
+        {button.label}
+        <span className={look.arrow}>↗</span>
       </a>
     );
   }

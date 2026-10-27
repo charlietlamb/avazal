@@ -209,6 +209,25 @@ export const TYPE_BLOCKS = {
       },
     },
   ],
+  endedCall: [
+    {
+      type: "call",
+      call_id: "R0CALLENDED",
+      call: {
+        v1: {
+          name: "Design review",
+          date_start: 1_792_310_000,
+          date_end: 1_792_311_920,
+          all_participants: [
+            { slack_id: "U0MAYA" },
+            { slack_id: "U0DANIEL" },
+            { slack_id: "U0PRIYA" },
+            { slack_id: "U0SARAH" },
+          ],
+        },
+      },
+    },
+  ],
   unknown: [{ type: "task_card", title: "Close the books" }],
   buttons: [
     {

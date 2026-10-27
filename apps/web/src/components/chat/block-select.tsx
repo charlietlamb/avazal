@@ -5,24 +5,24 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
-import { SURFACE_CONTROL, SURFACE_CONTROL_HOVER } from "@avazal/ui/lib/surface";
 import { cn } from "@avazal/ui/lib/utils";
 import { CaretDownIcon, XIcon } from "@phosphor-icons/react";
 import { type ReactNode, useState } from "react";
 import type { AppOption, AppSelect } from "@/chat/app-content/app-content";
 import { memberSpeaker } from "@/chat/chat-directory";
 import { useActionScope } from "@/components/chat/block-actions";
-import { BLOCK_CONTROL } from "@/components/chat/block-button";
+import { BLOCK_CONTROL, QUIET_CONTROL } from "@/components/chat/block-button";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import type { ChatDirectory } from "@/components/chat/chat-context";
 import { useChatDirectory } from "@/components/chat/chat-context";
 
 export const CONTROL_FACE = cn(
   BLOCK_CONTROL,
-  "h-6.5 rounded-sm pr-2 pl-2.5 font-normal",
-  SURFACE_CONTROL,
-  SURFACE_CONTROL_HOVER
+  QUIET_CONTROL,
+  "h-7 gap-1.5 rounded-control px-2.5 font-normal text-ink-menu text-label leading-4 data-popup-open:bg-alpha-8"
 );
+
+const VALUE = "min-w-0 flex-1 truncate text-left";
 
 const CHOOSABLE: Record<AppSelect["source"], boolean> = {
   static: true,
@@ -83,7 +83,7 @@ function OptionLabel({
           size="xs"
           speaker={memberSpeaker(members, ExternalId.make(value))}
         />
-        <span className="font-medium text-ink">{label}</span>
+        <span className={VALUE}>{label}</span>
       </>
     );
   }
@@ -91,15 +91,15 @@ function OptionLabel({
     return (
       <>
         <span className="text-ink-subtle">#</span>
-        <span className="font-medium text-ink">{label}</span>
+        <span className={VALUE}>{label}</span>
       </>
     );
   }
-  return <span className="font-medium text-ink">{label}</span>;
+  return <span className={VALUE}>{label}</span>;
 }
 
 const Caret = () => (
-  <CaretDownIcon className="size-2.5 shrink-0 text-ink-muted" weight="bold" />
+  <CaretDownIcon className="size-2.5 shrink-0 text-ink-faint" weight="bold" />
 );
 
 function Chip({ children }: { readonly children: ReactNode }) {
@@ -121,7 +121,7 @@ function SelectFace({
   readonly selected: readonly string[];
 }) {
   const placeholder = (
-    <span className="min-w-0 flex-1 truncate text-left text-ink-subtle">
+    <span className={cn(VALUE, "text-ink-subtle")}>
       {select.placeholder ?? "Select an option"}
     </span>
   );
@@ -156,9 +156,9 @@ function SelectFace({
 const faceClass = (select: AppSelect) =>
   cn(
     CONTROL_FACE,
+    "w-50 pr-2",
     select.source === "users" && "pl-1.5",
-    select.multi &&
-      "h-auto min-h-6.5 w-105 max-w-full flex-wrap gap-1 py-0.75 pl-1"
+    select.multi && "h-auto min-h-7 w-105 max-w-full flex-wrap gap-1 py-1 pl-1"
   );
 
 export function BlockSelect({
