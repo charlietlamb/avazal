@@ -1,7 +1,7 @@
 import type { Conversation } from "@avazal/schema/chat";
 import type { ChatMessage } from "@avazal/schema/chat-message";
+import { useKeymap } from "@avazal/ui/hooks/use-keymap";
 import { useNavigate } from "@tanstack/react-router";
-import { useEffect, useEffectEvent } from "react";
 import { type ChatKeyCommand, chatCommand } from "@/chat/chat-keymap";
 import { patchChatSearch } from "@/chat/chat-view";
 import type { MessageTarget, MessageUiStore } from "@/chat/message-ui-store";
@@ -14,8 +14,9 @@ import { newestReadable } from "@/components/chat/use-auto-read";
 const BLOCKING =
   'input, textarea, select, [contenteditable="true"], [role="menu"], [role="dialog"], [role="alertdialog"], [role="listbox"]';
 
-const blocked = (target: EventTarget | null) =>
-  target instanceof Element && target.closest(BLOCKING) !== null;
+const blocked = (event: KeyboardEvent) =>
+  event.defaultPrevented ||
+  (event.target instanceof Element && event.target.closest(BLOCKING) !== null);
 
 export function useChatKeymap({
   conversation,
@@ -72,40 +73,24 @@ export function useChatKeymap({
     return true;
   };
 
-  const onKey = useEffectEvent((event: KeyboardEvent) => {
-    const command = chatCommand(event);
-    if (
-      command !== null &&
-      value !== null &&
-      !event.defaultPrevented &&
-      !blocked(event.target) &&
-      run(command, value.store)
-    ) {
-      event.preventDefault();
-    }
-  });
-
-  useEffect(() => {
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  useKeymap(
+    (event) => {
+      const command = chatCommand(event);
+      return command !== null && value !== null && run(command, value.store);
+    },
+    { ignore: blocked }
+  );
 }
 
 export function useEscapeToMarkRead(onMarkRead: (() => void) | null) {
-  const onKey = useEffectEvent((event: KeyboardEvent) => {
-    if (
-      onMarkRead !== null &&
-      event.key === "Escape" &&
-      !event.defaultPrevented &&
-      !blocked(event.target)
-    ) {
-      event.preventDefault();
+  useKeymap(
+    (event) => {
+      if (onMarkRead === null || event.key !== "Escape") {
+        return false;
+      }
       onMarkRead();
-    }
-  });
-
-  useEffect(() => {
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
+      return true;
+    },
+    { ignore: blocked }
+  );
 }

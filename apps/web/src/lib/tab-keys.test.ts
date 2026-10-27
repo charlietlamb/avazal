@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import type { KeyInput } from "@avazal/ui/lib/key-chord";
 import { resolveTabKey, stepIndex } from "@/lib/tab-keys";
-import type { KeyInput } from "@/mail/keymap";
 
 const press = (key: string, modifiers: Partial<KeyInput> = {}): KeyInput => ({
   altKey: false,

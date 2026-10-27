@@ -6,8 +6,8 @@ import {
   type FileFilter,
   FileKind,
 } from "@avazal/schema/chat-surfaces";
+import { dayLabel, weekStamp } from "@avazal/ui/lib/time-label";
 import { isDirect } from "@/chat/chat-directory";
-import { chatDay, sidebarTime } from "@/chat/chat-time";
 import { type FilterOption, includesText } from "@/chat/filter-option";
 
 interface FilterCopy {
@@ -57,9 +57,6 @@ export const filterFiles = (
       (filters.sharer === null || entry.sharedBy === filters.sharer) &&
       includesText(filters.query, fileTitle(entry.file), entry.file.name)
   );
-
-export const fileCount = (count: number) =>
-  `${count} ${count === 1 ? "file" : "files"}`;
 
 export const emptyFilesCopy = (filters: FileFilters) => {
   if (filters.query.trim() !== "" || filters.sharer !== null) {
@@ -130,8 +127,8 @@ export const fitBox = (size: Box, max: Box): Box => {
 };
 
 export const fileDay = (at: Date, now: Date) => {
-  const day = chatDay(at, now);
-  return day === "Today" || day === "Yesterday" ? day : sidebarTime(at, now);
+  const day = dayLabel(at, now);
+  return day === "Today" || day === "Yesterday" ? day : weekStamp(at, now);
 };
 
 export const sharedInLabel = (conversation: Conversation | undefined) => {

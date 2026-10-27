@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type { FollowedThread, ThreadsPage } from "@avazal/schema/chat-api";
 import { ExternalId } from "@avazal/schema/chat-ids";
 import { placeholderActivity } from "@/chat/placeholders";
-import { repliesLabel, threadDays, withNewReplies } from "@/chat/thread-rows";
+import { threadDays, withNewReplies } from "@/chat/thread-rows";
 
 const ZONE = "Europe/London";
 const NOW = new Date("2026-10-21T15:00:00Z");
@@ -76,12 +76,5 @@ describe("threadDays", () => {
 describe("withNewReplies", () => {
   test("counts threads with new replies", () => {
     expect(withNewReplies(page)).toBe(2);
-  });
-});
-
-describe("repliesLabel", () => {
-  test("pluralises reply counts", () => {
-    expect(repliesLabel(1)).toBe("1 reply");
-    expect(repliesLabel(4)).toBe("4 replies");
   });
 });

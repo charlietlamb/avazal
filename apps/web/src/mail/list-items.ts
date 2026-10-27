@@ -1,6 +1,6 @@
 import type { ComposeDraft, ThreadRow } from "@avazal/schema/mail-ai";
 import type { ScheduledSend } from "@avazal/schema/outbox-api";
-import { dayLabel, dayLabelKey } from "@/mail/mail-time";
+import { dayKey, dayLabel } from "@avazal/ui/lib/time-label";
 import { isLabelView, isTabView, type MailView } from "@/mail/mail-view";
 
 export type ListRow =
@@ -125,10 +125,10 @@ const waitingItems = (rows: readonly ListRow[], now: Date) => {
 
 const dayItems = (rows: readonly ListRow[], now: Date, timeZone?: string) =>
   rows.flatMap((row, index) => {
-    const key = dayLabelKey(rowAt(row), timeZone);
+    const key = dayKey(rowAt(row), timeZone);
     const previous = rows[index - 1];
     const startsDay =
-      previous === undefined || dayLabelKey(rowAt(previous), timeZone) !== key;
+      previous === undefined || dayKey(rowAt(previous), timeZone) !== key;
     return startsDay
       ? [heading(`day:${key}`, dayLabel(rowAt(row), now, timeZone)), row]
       : [row];

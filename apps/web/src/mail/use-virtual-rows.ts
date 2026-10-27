@@ -1,3 +1,4 @@
+import { observeResize } from "@avazal/ui/lib/observe-resize";
 import { useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { registerRowMounter } from "@/mail/reveal-row";
@@ -42,8 +43,7 @@ export function useVirtualRows(
     };
     update();
     scroller.addEventListener("scroll", update, { passive: true });
-    const observer = new ResizeObserver(update);
-    observer.observe(scroller);
+    const stopResize = observeResize([scroller], update);
     const unregister = registerRowMounter((id) => {
       const index = latest.current.ids.indexOf(id);
       if (index === -1) {
@@ -58,7 +58,7 @@ export function useVirtualRows(
     });
     return () => {
       scroller.removeEventListener("scroll", update);
-      observer.disconnect();
+      stopResize();
       unregister();
     };
   }, [count, layout]);

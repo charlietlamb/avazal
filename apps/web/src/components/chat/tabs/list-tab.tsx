@@ -10,6 +10,7 @@ import {
 } from "@avazal/ui/components/dropdown-menu";
 import { EmptyState } from "@avazal/ui/components/empty-state";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
+import { plural } from "@avazal/ui/lib/plural";
 import { useQuery } from "@tanstack/react-query";
 import { rejectionReason } from "@/chat/surface-errors";
 import { useSurfacesBackend } from "@/chat/surfaces-backend";
@@ -96,7 +97,7 @@ function ListBody({
           {list.title}
         </h2>
         <span className="shrink-0 pl-1 text-ink-subtle text-label tabular-nums">
-          {list.items.length === 1 ? "1 item" : `${list.items.length} items`}
+          {plural(list.items.length, "item")}
         </span>
         <span className="flex-1" />
         <ViewMenu list={list} />

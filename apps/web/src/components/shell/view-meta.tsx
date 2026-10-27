@@ -1,9 +1,7 @@
 import type { InboxPage } from "@avazal/schema/mail";
 import type { ScheduledSend } from "@avazal/schema/outbox-api";
+import { plural } from "@avazal/ui/lib/plural";
 import { type MailView, matchView } from "@/mail/mail-view";
-
-const plural = (count: number, one: string, many: string) =>
-  `${count} ${count === 1 ? one : many}`;
 
 export function ViewMeta({
   page,
@@ -22,7 +20,7 @@ export function ViewMeta({
         return null;
       }
       return folder === "drafts"
-        ? plural(page.drafts, "draft", "drafts")
+        ? plural(page.drafts, "draft")
         : `${page.rescue} found in spam`;
     },
     scheduled: () =>

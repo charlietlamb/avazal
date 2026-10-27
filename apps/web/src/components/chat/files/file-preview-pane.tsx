@@ -1,8 +1,8 @@
 import { formatSize } from "@avazal/schema/attachment";
 import type { FileEntry } from "@avazal/schema/chat-surfaces";
 import { Button } from "@avazal/ui/components/button";
+import { clock12, dayLabel } from "@avazal/ui/lib/time-label";
 import type { ReactNode } from "react";
-import { chatClock, chatDay } from "@/chat/chat-time";
 import { fileTitle, isImageFile, isPdfFile } from "@/chat/file-kinds";
 import { fileLinkAttributes } from "@/chat/file-links";
 import { setSurfacesUi } from "@/chat/surfaces-ui";
@@ -122,7 +122,7 @@ export function FilePreviewPane({
           <Fact label="Shared in" value={labels.place} />
           <Fact
             label="Added"
-            value={`${chatDay(entry.sharedAt, now)} at ${chatClock(entry.sharedAt)}`}
+            value={`${dayLabel(entry.sharedAt, now)} at ${clock12(entry.sharedAt)}`}
           />
           <Fact
             label="Size"

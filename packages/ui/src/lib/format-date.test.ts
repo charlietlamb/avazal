@@ -1,7 +1,5 @@
 import { describe, expect, test } from "bun:test";
 import {
-  clock12,
-  clock24,
   dayOffset,
   formatIn,
   nearDay,
@@ -13,41 +11,6 @@ import {
 const LONDON = "Europe/London";
 const NEW_YORK = "America/New_York";
 const at = (iso: string) => new Date(iso);
-
-describe("clocks", () => {
-  test("read the wall clock either side of the London spring change", () => {
-    expect([
-      clock24(at("2026-03-29T00:59:00Z"), LONDON),
-      clock24(at("2026-03-29T01:00:00Z"), LONDON),
-      clock12(at("2026-03-29T00:59:00Z"), LONDON),
-      clock12(at("2026-03-29T01:00:00Z"), LONDON),
-    ]).toEqual(["00:59", "02:00", "12:59 AM", "2:00 AM"]);
-  });
-
-  test("repeat the hour across the London autumn change", () => {
-    expect([
-      clock24(at("2026-10-25T00:30:00Z"), LONDON),
-      clock24(at("2026-10-25T01:30:00Z"), LONDON),
-    ]).toEqual(["01:30", "01:30"]);
-  });
-
-  test("follow New York across its own changes", () => {
-    expect([
-      clock12(at("2026-03-08T06:59:00Z"), NEW_YORK),
-      clock12(at("2026-03-08T07:00:00Z"), NEW_YORK),
-      clock12(at("2026-11-01T05:30:00Z"), NEW_YORK),
-      clock12(at("2026-11-01T06:30:00Z"), NEW_YORK),
-    ]).toEqual(["1:59 AM", "3:00 AM", "1:30 AM", "1:30 AM"]);
-  });
-
-  test("show midnight and noon", () => {
-    expect([
-      clock24(at("2026-06-01T23:00:00Z"), LONDON),
-      clock12(at("2026-06-01T23:00:00Z"), LONDON),
-      clock12(at("2026-06-01T11:00:00Z"), LONDON),
-    ]).toEqual(["00:00", "12:00 AM", "12:00 PM"]);
-  });
-});
 
 describe("formatIn", () => {
   test("puts one instant in different years by zone", () => {

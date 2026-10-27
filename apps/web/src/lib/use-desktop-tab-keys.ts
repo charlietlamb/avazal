@@ -1,5 +1,5 @@
+import { useKeymap } from "@avazal/ui/hooks/use-keymap";
 import { useRouter } from "@tanstack/react-router";
-import { useEffect, useEffectEvent } from "react";
 import { desktop } from "@/lib/desktop";
 import {
   resolveTabKey,
@@ -57,7 +57,7 @@ export function useDesktopTabKeys() {
   const reopen = useReopenTab();
   const tabs = useTabActions({ activeId: null, onEmpty: KEEP_ROUTE });
 
-  const run = useEffectEvent((action: TabKeyAction): boolean => {
+  const run = (action: TabKeyAction): boolean => {
     if (action.kind === "history") {
       if (action.by === -1) {
         router.history.back();
@@ -95,20 +95,17 @@ export function useDesktopTabKeys() {
       default:
         return false;
     }
-  });
+  };
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      const action = event.defaultPrevented ? null : resolveTabKey(event);
-      const allowed =
-        action !== null && (desktop !== null || runsOnWeb(action));
-      if (allowed && run(action)) {
-        event.preventDefault();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, []);
+  useKeymap(
+    (event) => {
+      const action = resolveTabKey(event);
+      return (
+        action !== null &&
+        (desktop !== null || runsOnWeb(action)) &&
+        run(action)
+      );
+    },
+    { ignore: (event) => event.defaultPrevented }
+  );
 }

@@ -7,6 +7,7 @@ import type {
   TabCounts,
   ThreadRow,
 } from "@avazal/schema/mail-ai";
+import { plural } from "@avazal/ui/lib/plural";
 import type { CommandId } from "@/mail/keymap";
 import { type MailView, matchView } from "@/mail/mail-view";
 
@@ -45,9 +46,6 @@ const ELSEWHERE: readonly ReaderHint[] = [
 
 const browseWhen = (count: number) => (count > 0 ? BROWSE : ELSEWHERE);
 
-const plural = (count: number, one: string, many: string) =>
-  `${count} ${count === 1 ? one : many}`;
-
 const elsewhere = (counts: TabCounts) =>
   counts.waiting === 0 && counts.updates === 0
     ? "Nothing waiting on others and no new updates"
@@ -68,7 +66,7 @@ const INTROS: Record<Tab, (counts: TabCounts, drafts: number) => ReaderIntro> =
             hints: CAUGHT_UP,
           }
         : {
-            title: `${counts.needs_reply} need${counts.needs_reply === 1 ? "s" : ""} a reply`,
+            title: `${plural(counts.needs_reply, "needs", "need")} a reply`,
             subtitle: needsReplySubtitle(counts, drafts),
             hints: BROWSE,
           },

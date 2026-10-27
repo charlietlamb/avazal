@@ -23,7 +23,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { workspaceKey } from "@/chat/chat-queries";
-import { showChatNotice } from "@/chat/chat-toasts";
+import { copyWithNotice } from "@/chat/chat-toasts";
 import {
   deleteMessage,
   editMessage,
@@ -122,11 +122,6 @@ const optimistic = <Vars>(
 
 const isReply = (message: ChatMessage) =>
   message.thread !== null && message.thread.rootId !== message.id;
-
-const copy = async (id: string, title: string, text: string) => {
-  await navigator.clipboard.writeText(text);
-  showChatNotice(id, title);
-};
 
 interface ReadVars {
   readonly body: ReadRequest;
@@ -290,7 +285,7 @@ export function useMessageMutations(
   });
   const link = useMutation({
     mutationFn: async (message: ChatMessage) =>
-      copy(
+      copyWithNotice(
         `chat-link:${message.id}`,
         "Link copied",
         await fetchPermalink(message.conversationId, message.id)
@@ -298,7 +293,7 @@ export function useMessageMutations(
   });
   const text = useMutation({
     mutationFn: (message: ChatMessage) =>
-      copy(
+      copyWithNotice(
         `chat-text:${message.id}`,
         "Text copied",
         plainText(message.content)

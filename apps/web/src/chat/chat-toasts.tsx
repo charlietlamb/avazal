@@ -1,11 +1,15 @@
 import { Kbd } from "@avazal/ui/components/kbd";
 import { Toast } from "@avazal/ui/components/toast";
+import { copyText } from "@avazal/ui/lib/copy-text";
 import { panelToasts } from "@avazal/ui/lib/panel-toasts";
 import { CheckIcon, CloseIcon } from "@/components/mail/nav-icons";
 import { ToastAlertIcon, ToastBellIcon } from "@/components/mail/toast-icons";
 
 const NOTICE_MS = 3000;
 const UNTIL_ACTED = Number.POSITIVE_INFINITY;
+
+export const copyWithNotice = (id: string, title: string, text: string) =>
+  copyText(text).then(() => showChatNotice(id, title));
 
 export const showChatNotice = (id: string, title: string, detail = "") =>
   panelToasts.show(

@@ -17,11 +17,14 @@ export const formatIn = (
   timeZone?: string
 ) => format(at, pattern, zoned(timeZone));
 
-export const clock24 = (at: Date | number, timeZone?: string) =>
-  formatIn(at, "HH:mm", timeZone);
+export interface LocalDay {
+  readonly day: number;
+  readonly month: number;
+  readonly year: number;
+}
 
-export const clock12 = (at: Date | number, timeZone?: string) =>
-  formatIn(at, "h:mm a", timeZone);
+export const formatLocalDay = (day: LocalDay, pattern: string) =>
+  formatIn(Date.UTC(day.year, day.month - 1, day.day), pattern, "UTC");
 
 export const sameDayIn = (left: Date, right: Date, timeZone?: string) =>
   isSameDay(left, right, zoned(timeZone));
@@ -51,7 +54,3 @@ export const localeUsesTwelveHourClock = () =>
     new Intl.DateTimeFormat(undefined, { hour: "numeric" }).resolvedOptions()
       .hourCycle ?? "h23"
   );
-
-export function formatDate(value: string | Date) {
-  return format(new Date(value), "d MMM yyyy");
-}

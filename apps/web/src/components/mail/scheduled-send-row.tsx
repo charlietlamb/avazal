@@ -1,11 +1,11 @@
 import type { ScheduledSend } from "@avazal/schema/outbox-api";
 import { List } from "@avazal/ui/components/list";
+import { clock12, timeUntil } from "@avazal/ui/lib/time-label";
 import { MailRow } from "@/components/mail/mail-row";
 import { RowChip } from "@/components/mail/row-chip";
 import { RowSquare } from "@/components/mail/row-square";
 import { RowTime } from "@/components/mail/row-time";
 import { ContactAvatar } from "@/contacts/contact-avatar";
-import { clockTime, timeUntil } from "@/mail/mail-time";
 import { summarizeScheduled } from "@/mail/scheduled-summary";
 
 export function ScheduledSendRow({
@@ -45,7 +45,7 @@ export function ScheduledSendRow({
         </List.Text>
       </span>
       <RowChip chip={soon === null ? null : { label: soon, tone: "neutral" }} />
-      <RowTime>{clockTime(send.sendAt, timeZone)}</RowTime>
+      <RowTime>{clock12(send.sendAt, timeZone)}</RowTime>
     </MailRow>
   );
 }

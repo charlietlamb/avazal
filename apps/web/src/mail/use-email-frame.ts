@@ -1,3 +1,4 @@
+import { observeResize } from "@avazal/ui/lib/observe-resize";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   cachedFrameSize,
@@ -145,11 +146,10 @@ export function useEmailFrame({
           : { ...current, size: { ...current.size, height } }
       );
     };
-    const observer = new ResizeObserver(resize);
-    observer.observe(document.documentElement);
+    const stopResize = observeResize([document.documentElement], resize);
     const stopKeys = forwardKeys(document);
     return () => {
-      observer.disconnect();
+      stopResize();
       stopKeys();
     };
   }, [shownVersion]);

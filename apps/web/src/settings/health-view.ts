@@ -6,7 +6,7 @@ import type {
   RampProgress,
 } from "@avazal/schema/deliverability";
 import type { StatusTone } from "@avazal/ui/lib/badge-styles";
-import { formatIn } from "@avazal/ui/lib/format-date";
+import { dayMonth, weekdayName } from "@avazal/ui/lib/time-label";
 
 export const SENDING_HEALTH_DESCRIPTION =
   "Whether receivers trust mail from your domains.";
@@ -89,11 +89,9 @@ export const checkedLabel = (age: string) =>
 const WEEK_MS = 7 * 86_400_000;
 
 const dayLabel = (at: Date, now: Date, timeZone?: string) =>
-  formatIn(
-    at,
-    at.getTime() - now.getTime() < WEEK_MS ? "EEEE" : "d MMM",
-    timeZone
-  );
+  at.getTime() - now.getTime() < WEEK_MS
+    ? weekdayName(at, timeZone)
+    : dayMonth(at, timeZone);
 
 export const rampSummary = (
   ramp: RampProgress,

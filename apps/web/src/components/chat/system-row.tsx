@@ -6,6 +6,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@avazal/ui/components/popover";
+import { clock12 } from "@avazal/ui/lib/time-label";
 import { cn } from "@avazal/ui/lib/utils";
 import {
   type ComponentType,
@@ -14,7 +15,6 @@ import {
   type SVGProps,
 } from "react";
 import { memberSpeaker, speakerOf } from "@/chat/chat-directory";
-import { chatClock } from "@/chat/chat-time";
 import {
   membershipSummary,
   type SystemPart,
@@ -68,7 +68,7 @@ function StampTime({ at }: { readonly at: Date }) {
       className="shrink-0 text-2xs text-ink-subtle tabular-nums"
       dateTime={at.toISOString()}
     >
-      {chatClock(at)}
+      {clock12(at)}
     </time>
   );
 }
@@ -240,7 +240,7 @@ export function MembershipRow({
                 memberId={change.memberId}
               />
               <span className="shrink-0 font-normal text-2xs text-ink-subtle leading-3.5">
-                {change.joined ? "joined" : "left"} {chatClock(change.at)}
+                {change.joined ? "joined" : "left"} {clock12(change.at)}
               </span>
             </MemberLink>
           ))}

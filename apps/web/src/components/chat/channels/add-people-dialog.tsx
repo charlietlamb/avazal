@@ -5,6 +5,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@avazal/ui/components/ui/dialog";
+import { plural } from "@avazal/ui/lib/plural";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 import { AddPeopleForm } from "@/components/chat/channels/add-people-form";
@@ -19,7 +20,7 @@ const createdLabel = (count: number) => {
   if (count === 0) {
     return "Add";
   }
-  return count === 1 ? "Add 1 person" : `Add ${count} people`;
+  return `Add ${plural(count, "person", "people")}`;
 };
 
 export function AddPeopleContent({

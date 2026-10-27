@@ -1,8 +1,8 @@
 import type { MemberProfile } from "@avazal/schema/chat-api";
 import { browserTimeZone } from "@avazal/schema/zoned-time";
 import { Avatar } from "@avazal/ui/components/avatar";
+import { clock12 } from "@avazal/ui/lib/time-label";
 import type { ReactNode } from "react";
-import { chatClock } from "@/chat/chat-time";
 import { shortcodeText } from "@/chat/emoji";
 import { presenceLook } from "@/chat/realtime-model";
 import { useLivePresence } from "@/chat/use-realtime";
@@ -92,7 +92,7 @@ export function ProfileMeta({
       {member.timeZone === null ? null : (
         <MetaLine
           icon={<ClockIcon />}
-          label={`${chatClock(now, member.timeZone)} local time`}
+          label={`${clock12(now, member.timeZone)} local time`}
           note={
             self
               ? zoneCity(member.timeZone)

@@ -2,6 +2,7 @@ import type { Conversation } from "@avazal/schema/chat";
 import type { ThreadPage } from "@avazal/schema/chat-api";
 import { Divider } from "@avazal/ui/components/divider";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
+import { plural } from "@avazal/ui/lib/plural";
 import { useRef } from "react";
 import { conversationTitle } from "@/chat/chat-directory";
 import { rowKey } from "@/chat/composer/outbox";
@@ -27,7 +28,7 @@ function RepliesRule({ count }: { readonly count: number }) {
   return (
     <Divider className="h-7.5 px-5 pt-2.5 pb-1">
       <Divider.Label className="shrink">
-        {count === 1 ? "1 reply" : `${count} replies`}
+        {plural(count, "reply", "replies")}
       </Divider.Label>
       <Divider.Rule className="bg-border" />
     </Divider>

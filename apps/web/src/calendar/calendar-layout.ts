@@ -9,7 +9,6 @@ import {
   weekday,
   zonedInstant,
 } from "@avazal/schema/zoned-time";
-import { formatIn } from "@avazal/ui/lib/format-date";
 import { Schema } from "effect";
 
 export const HOUR_HEIGHT = 44;
@@ -83,9 +82,6 @@ export const localDateFromKey = (key: string): LocalDate | undefined => {
   const date = parseLocalDate(key);
   return localDateKey(addDays(date, 0)) === key ? date : undefined;
 };
-
-export const formatDay = (day: LocalDate, pattern: string) =>
-  formatIn(Date.UTC(day.year, day.month - 1, day.day), pattern, "UTC");
 
 export const scrollToHour =
   (hour: number) => (element: HTMLDivElement | null) => {

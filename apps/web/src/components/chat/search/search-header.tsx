@@ -1,13 +1,16 @@
 import { SearchField } from "@avazal/ui/components/search-field";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useKeymap } from "@avazal/ui/hooks/use-keymap";
+import { useEffect, useRef, useState } from "react";
 import { SearchIcon } from "@/components/chat/chat-icons";
 
 const COMMIT_DELAY_MS = 200;
 
 const OWNS_ESCAPE = '[role="menu"], [role="dialog"], [role="listbox"]';
 
-const ownsEscape = (target: EventTarget | null) =>
-  target instanceof Element && target.closest(OWNS_ESCAPE) !== null;
+const ownsEscape = (event: KeyboardEvent) =>
+  event.defaultPrevented ||
+  (event.target instanceof Element &&
+    event.target.closest(OWNS_ESCAPE) !== null);
 
 export function SearchHeader({
   onClose,
@@ -40,26 +43,25 @@ export function SearchHeader({
     onQuery(next);
   };
 
-  const onKey = useEffectEvent((event: KeyboardEvent) => {
-    if (
-      event.key === "Escape" &&
-      !event.defaultPrevented &&
-      !ownsEscape(event.target)
-    ) {
-      event.preventDefault();
+  useKeymap(
+    (event) => {
+      if (event.key !== "Escape") {
+        return false;
+      }
       onClose();
-    }
-  });
+      return true;
+    },
+    { ignore: ownsEscape }
+  );
 
-  useEffect(() => {
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
+  useEffect(
+    () => () => {
       if (timer.current !== null) {
         clearTimeout(timer.current);
       }
-    };
-  }, []);
+    },
+    []
+  );
 
   return (
     <SearchField variant="header">

@@ -1,8 +1,8 @@
 import type { CalendarEventView } from "@avazal/schema/calendar-api";
 import type { LocalDate } from "@avazal/schema/zoned-time";
-import { clock24 } from "@avazal/ui/lib/format-date";
+import { formatLocalDay } from "@avazal/ui/lib/format-date";
+import { clock24 } from "@avazal/ui/lib/time-label";
 import { cn } from "@avazal/ui/lib/utils";
-import { formatDay } from "@/calendar/calendar-layout";
 
 const SHOWN = 3;
 
@@ -37,7 +37,7 @@ export function MonthCell({
         )}
       >
         <span aria-hidden>{day.day}</span>
-        <span className="sr-only">{formatDay(day, "EEEE d MMMM")}</span>
+        <span className="sr-only">{formatLocalDay(day, "EEEE d MMMM")}</span>
       </span>
       {events.slice(0, SHOWN).map((event) => (
         <span

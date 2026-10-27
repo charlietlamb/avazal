@@ -1,7 +1,8 @@
 import type { CalendarEventView } from "@avazal/schema/calendar-api";
 import type { LocalDate } from "@avazal/schema/zoned-time";
-import { formatIn } from "@avazal/ui/lib/format-date";
-import { formatDay, localDateFromKey } from "@/calendar/calendar-layout";
+import { formatLocalDay } from "@avazal/ui/lib/format-date";
+import { weekdayClock } from "@avazal/ui/lib/time-label";
+import { localDateFromKey } from "@/calendar/calendar-layout";
 import {
   eventSearch,
   validateCalendarSearch,
@@ -78,16 +79,15 @@ export const parseCrossLinkPath = (raw: unknown): CrossLink | null => {
   return url === null ? null : fromAppUrl(url);
 };
 
-export const messageCount = (count: number) =>
-  count === 1 ? "1 message" : `${count} messages`;
-
 export const eventWhen = (
   { time }: Pick<CalendarEventView, "time">,
   timeZone: string
 ) => {
   if (time._tag === "Timed") {
-    return formatIn(time.start, "EEE h:mm a", timeZone);
+    return weekdayClock(time.start, timeZone);
   }
   const day = localDateFromKey(time.startDate);
-  return day === undefined ? "All day" : `${formatDay(day, "EEE")} all day`;
+  return day === undefined
+    ? "All day"
+    : `${formatLocalDay(day, "EEE")} all day`;
 };

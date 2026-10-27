@@ -1,11 +1,11 @@
 import type { ThreadMessage } from "@avazal/schema/mail-ai";
+import { dayRange } from "@avazal/ui/lib/time-label";
 import {
   type Address,
   firstName,
   parseAddressList,
   senderName,
 } from "@/mail/addresses";
-import { foldRange } from "@/mail/mail-time";
 
 export interface Owner {
   readonly email: string | null;
@@ -86,6 +86,6 @@ export const foldSummary = (
   return {
     count: `${folded.length} more`,
     people: senders(thread),
-    range: first && last ? foldRange(first.sentAt, last.sentAt) : "",
+    range: first && last ? dayRange(first.sentAt, last.sentAt) : "",
   };
 };

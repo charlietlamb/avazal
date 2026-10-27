@@ -11,7 +11,6 @@ import {
   emptyFilesCopy,
   type FileFilters,
   fileBadge,
-  fileCount,
   fileDay,
   filterFiles,
   fitBox,
@@ -92,8 +91,6 @@ describe("labels", () => {
       "metrics",
     ]);
     expect(ids({ ...NO_FILE_FILTERS, query: "CALL" })).toEqual(["call-notes"]);
-    expect(fileCount(1)).toBe("1 file");
-    expect(fileCount(24)).toBe("24 files");
   });
 });
 

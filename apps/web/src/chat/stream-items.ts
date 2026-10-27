@@ -1,7 +1,7 @@
 import type { ReadCursor } from "@avazal/schema/chat";
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
-import { chatDay, chatDayKey } from "@/chat/chat-time";
+import { dayKey, dayLabel } from "@avazal/ui/lib/time-label";
 import { rowKey } from "@/chat/composer/outbox";
 
 export type StreamItem =
@@ -105,7 +105,7 @@ export const streamItems = (
   let day: string | null = null;
   let previous: ChatMessage | null = null;
   const items = messages.flatMap((message): readonly StreamItem[] => {
-    const key = chatDayKey(message.sentAt, timeZone);
+    const key = dayKey(message.sentAt, timeZone);
     const divider: readonly StreamItem[] =
       key === day
         ? []
@@ -113,7 +113,7 @@ export const streamItems = (
             {
               kind: "day",
               key: `day:${key}`,
-              label: chatDay(message.sentAt, now, timeZone),
+              label: dayLabel(message.sentAt, now, timeZone),
             },
           ];
     day = key;

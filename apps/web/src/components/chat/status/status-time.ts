@@ -1,24 +1,25 @@
-import { dayOffset, formatIn } from "@avazal/ui/lib/format-date";
+import { dayOffset } from "@avazal/ui/lib/format-date";
+import { pluralForm } from "@avazal/ui/lib/plural";
+import { clock12, weekdayDate } from "@avazal/ui/lib/time-label";
 import { tzOffset } from "@date-fns/tz";
-import { chatClock } from "@/chat/chat-time";
 
 const HOUR_MINUTES = 60;
 
 export const untilLabel = (until: Date, now: Date, timeZone: string) => {
   const days = dayOffset(until, now, timeZone);
   if (days <= 0) {
-    return `until ${chatClock(until, timeZone)}`;
+    return `until ${clock12(until, timeZone)}`;
   }
   if (days === 1) {
     return "until tomorrow";
   }
-  return `until ${formatIn(until, "EEE d MMM", timeZone)}`;
+  return `until ${weekdayDate(until, timeZone)}`;
 };
 
 const hoursText = (minutes: number) => {
   const hours = minutes / HOUR_MINUTES;
   const rounded = Number.isInteger(hours) ? String(hours) : hours.toFixed(1);
-  return hours === 1 ? "1 hour" : `${rounded} hours`;
+  return `${rounded} ${pluralForm(hours, "hour")}`;
 };
 
 export const offsetLabel = (now: Date, theirZone: string, myZone: string) => {
