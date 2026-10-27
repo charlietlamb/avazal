@@ -7,7 +7,6 @@ import {
   DropdownMenuSubTrigger,
 } from "@avazal/ui/components/dropdown-menu";
 import { formatIn } from "@avazal/ui/lib/format-date";
-import { MENU_HINT } from "@avazal/ui/lib/popup";
 import { chatClock } from "@/chat/chat-time";
 import { laterKeyOf } from "@/chat/later-cache";
 import {
@@ -48,7 +47,6 @@ export function MessageRemindSubmenu({
           <ReminderIcon />
         </span>
         <span className="flex-1">Remind me</span>
-        <span className={MENU_HINT}>Only in Avazal</span>
       </DropdownMenuSubTrigger>
       <DropdownMenuSubContent className="w-55 p-1">
         {REMINDER_PRESETS.map(({ label, preset }) => {

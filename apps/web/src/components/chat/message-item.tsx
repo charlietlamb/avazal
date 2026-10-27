@@ -216,7 +216,7 @@ function ActionableMessage({
       <article
         className={cn(
           articleClass(inset, target.message, run),
-          (bar !== "hidden" || editing || threadOpen) && "bg-alpha-4"
+          (bar !== "hidden" || editing || threadOpen) && "bg-fill-card"
         )}
         data-message={target.message.id}
         ref={trackHover}
