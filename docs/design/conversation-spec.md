@@ -8,9 +8,9 @@ Decisions the boards carry:
 
 - Brand is logo blue `#1200FF` (`brand`), never purple. The jump pill, checked boxes and the list-tab Done box are the only blue in this section.
 - Your own reactions are foreground: `ink` text, `ink/10` fill, `ink/25` ring (`reactionPill({ own: true })`). Never blue.
-- The New line is variant C from board 45 (marked chosen there and drawn on the stream boards): "New" on the left, then a 1px `edge` rule, 24px, the same grammar as day dividers, no new colour (`StreamDivider kind="new"`).
+- The New line is variant C from board 45 (marked chosen there and drawn on the stream boards): "New" on the left, then a 1px `edge` rule, 24px, the same grammar as day dividers, no new colour (`Divider variant="strong"`).
 - External DMs: no yellow. The org shows as the same `OrgBadge` as the shared-channel header, and the notice is the neutral strip with a grey globe: "Jonas is from Northwind, outside Autumn. Keep anything internal out of this DM."
-- One notice strip component (`NoticeStrip`, 36px, under the tab row) for shared, pending, external, read-only and surface-off notices. Where the action has to happen in Slack the action is "Open in Slack ↗" (`NoticeLinkOut`).
+- One notice strip component (`Notice variant="strip"`, 36px, under the tab row) for shared, pending, external, read-only and surface-off notices. Where the action has to happen in Slack the action is "Open in Slack ↗" (`<Notice.Action render={<LinkOutLabel to={id} />} />`).
 - Lists of things (pins, list items, bookmarks menu) are flat one-line 36px rows, no cards, hover-only actions in a reserved slot (`List.Actions`).
 - Messages are approved variant A: 36px avatars, 15 / 22 text, 12-hour times (`chatClock`).
 - Narrow pane: the topic truncates first, then the member stack drops to the count. The member stack and every overlapping avatar group use one primitive (`AvatarStack`).
@@ -45,20 +45,20 @@ Generic primitives live in `packages/ui`; everything here needs chat state, icon
 
 | Primitive | Path | API | Used by |
 |---|---|---|---|
-| `ConversationBar` | `chat/conversation-bar.tsx` | `source: { name, to }`, `bell = true`, `end?`, `more?`, children; 44px (`h-11`), `pl-4.5 pr-3`, 8px gap, no bottom line (the tab row draws it), `@container/conversation-bar`; 28px `ChatSourceMark` (14px mark, `mr-0.5`), then children, `end`, then `HeaderActions` with the `toolbar` `lg` `IconButton` | channel, DM, group DM and self DM headers |
-| `ConversationTitle` | `chat/conversation-title.tsx` | `leading?`, `trailing?`, className, children; `min-w-0` 6px gap (`gap-2` for avatar leads), leading svg 16px `ink-secondary`, name 15 / 20 semibold `ink` `tracking-control` truncating last | every header |
-| `ConversationTopic` | `chat/conversation-topic.tsx` | children, className; 13 / 20 `ink-faint`, `pl-1`, `flex-1 basis-0 min-w-0 truncate`, so it is the first thing to shrink | channel topic, group topic, DM status line, self "Notes, drafts and links for yourself" |
+| `ConversationBar` | `chat/conversation-bar.tsx` (parts in `chat/conversation-bar/`) | `source: { name, to }`, children; 44px (`h-11`), `pl-4.5 pr-3`, 8px gap, no bottom line (the tab row draws it), `@container/conversation-bar`; 28px `ChatSourceMark` (14px mark, `mr-0.5`), then the composed parts in order | `ChannelHeader`, `DmHeader`, `GroupDmHeader`, `SelfDmHeader` (`chat/headers/`), picked by kind from `CONVERSATION_HEADER` in `conversation-header.tsx`; `ConversationHeaderSkeleton` |
+| `ConversationBar.Title` / `.Name` | `conversation-bar/conversation-title.tsx`, `conversation-name.tsx` | children: the lead (kind glyph, avatar or `AvatarStack`), `ConversationBar.Name`, then badges; `min-w-0` 6px gap (`gap-2` for avatar leads), leading svg 16px `ink-secondary`; name 15 / 20 semibold `ink` `tracking-control` truncating last | every header |
+| `ConversationBar.Bell` / `.More` | `conversation-bar/conversation-bell.tsx`, `conversation-more.tsx` | `conversationId` (the bell reads the mute state); More is the plain `HeaderMoreButton`; channel and group DM headers pass their own menu with `CONVERSATION_BAR_BUTTON` | every header (self DM has no bell) |
+| `ConversationBar.Topic` | `chat/conversation-bar/conversation-topic.tsx` | children, className; 13 / 20 `ink-faint`, `pl-1`, `flex-1 basis-0 min-w-0 truncate`, so it is the first thing to shrink | channel topic, group topic, DM status line, self "Notes, drafts and links for yourself" |
 | `IconButton` `toolbar` `lg` | `packages/ui/src/components/icon-button.tsx` (`iconButtonVariants`) | 28px `rounded-control`, 16px glyph `icon`, hover `alpha-4` + `ink-secondary`, open (`aria-expanded` / `data-popup-open`) `alpha-8` + `ink` | bell, More, menu triggers |
 | `MemberStack` | `chat/member-stack.tsx` | `memberCount`, `memberIds`; 28px link to details · members, `rounded-control`, `shadow-line`, `pl-1 pr-2`, 6px gap; three faces in `AvatarStack`, count 13 / 16 medium `ink-secondary` tabular; under `@max-lg/conversation-bar` (512px) the faces hide and only the count stays | channel header |
 | `AvatarStack` | `chat/avatar-stack.tsx` | `size: "sm" \| "lg"`, children (avatars or links around them); `sm` 20px `rounded-item`, 4px overlap, 2px `panel` ring; `lg` 56px `rounded-panel`, 10px overlap, 3px ring | member stack, group DM header, thread summary faces (phase B), group DM intro (phase B) |
 | `OrgBadge` | `chat/org-badge.tsx` | `org`, `size: "sm" \| "md" = "md"`, className; `alpha-4` + 1px `border` ring; `md` 20px `rounded-sm` `pl-0.75 pr-1.75`, 14px tile, 12 / 16 medium `ink-secondary`; `sm` 16px, 12px tile, 11 / 14 | channel title (shared), external DM title, sidebar DM rows, member rows, member picker, profile pane (replaced `OrgLabel`) |
-| `NoticeStrip` (+ `NOTICE_ACTION`) | `chat/notice-strip.tsx` | `icon`, children (copy), `action?`, className; 36px, `pl-6 pr-4`, 8px gap, `fill-card`, `border-b border-border`, 14px `ink-faint` glyph, 12 / 16 `ink-muted` truncating copy; action 12 / 16 medium `ink-secondary` hover `ink` | `ConversationNotice`, `ReadOnlyNotice` |
-| `NoticeLinkOut` | `chat/notice-link-out.tsx` | `to: LinkTarget`; "Open in Slack ↗" as a `NOTICE_ACTION` (hidden when the provider has no link out) | pending, read-only notices |
-| `ConversationNotice` | `chat/conversation-notice.tsx` + `apps/web/src/chat/conversation-notice.ts` | `conversation`; picks shared / pending / external from `conversationNotice({ conversation, dm, home, shared })` (pure, tested), globe or clock glyph, "Channel details" for shared, "Open in Slack ↗" for pending, none for external. Renders under the tab row in every panel. Shared copy reserves the strip (empty text) until the roster loads, so nothing moves | conversation screen |
+| `Notice` `strip` | `packages/ui/src/components/notice.tsx` | `Notice variant="strip"` with `Notice.Icon render={glyph}`, `Notice.Text`, `Notice.Action render={link}`; 36px, `pl-6 pr-4`, 8px gap, `fill-card`, `border-b border-border`, `role="note"`, 14px `ink-faint` glyph, 12 / 16 `ink-muted` truncating copy; action 12 / 16 medium `ink-secondary` hover `ink`, trailing ↗ 10px `ink-faint` | `ConversationNotice`, `ReadOnlyNotice` (replaced `NoticeStrip`, `NOTICE_ACTION`, `NoticeLinkOut`) |
+| `ConversationNotice` | `chat/conversation-notice.tsx` + `apps/web/src/chat/conversation-notice.ts` | `conversation`; picks shared / pending / external from `conversationNotice({ conversation, dm, home, shared })` (pure, tested), globe or clock glyph, "Channel details" for shared, "Open in Slack ↗" for pending, none for external (one `NOTICE_KIND` table of glyph and action per kind). Renders under the tab row in every panel. Shared copy reserves the strip (empty text) until the roster loads, so nothing moves | conversation screen |
 | `ReadOnlyNotice` | `chat/tabs/read-only-notice.tsx` | `noun` ("Canvases"), `to`; eye glyph, "Read only. Canvases are edited in Slack." + `NoticeLinkOut` | canvas tab |
 | `ConversationTab` | `chat/tabs/conversation-tab.tsx` | `active`, `panel`, `count?`, `icon?`, children; 36px, 13 / 16 medium, 6px icon gap, 14px icon, active `ink` + `shadow-underline`, idle `ink-muted` hover `ink-secondary`, count `ink-subtle` tabular, max 200px truncating | `ConversationTabsBar` |
 | `BOOKMARK_CHIP`, `BOOKMARK_ICON_BUTTON` | `chat/tabs/bookmark-chip.ts` | chip 26px `rounded-sm` `pl-1.5 pr-2`, 6px gap, 12 / 16 medium `ink-muted`, 14px leading tile/icon `ink-faint`, hover `alpha-4`, open `chip` + `ink`; icon button 26px | bookmarks row, folder triggers, add buttons |
-| `StreamDivider` | `chat/stream-divider.tsx` | `kind: "day" \| "new"`, `label`; label left, 10px gap, 1px rule; `day` 40px `pt-4.5 pb-1.5` 12 / 16 medium `ink-subtle` + `border-subtle` (`data-day-divider`); `new` 24px 12 / 16 semibold `ink` + `edge` (`data-new-line`) | message stream (replaced `DayDivider`, `NewLine`) |
+| `Divider` | `packages/ui/src/components/divider.tsx` | `variant: "quiet" \| "strong"`, `Divider.Label`, `Divider.Rule`; label left, 10px gap, 1px rule; `quiet` 40px `pt-4.5 pb-1.5` 12 / 16 medium `ink-subtle` + `border-subtle` (stream passes `data-day-divider`); `strong` 24px 12 / 16 semibold `ink` + `edge` (`data-new-line`) | message stream, thread pane replies rule (replaced `StreamDivider`) |
 | `JumpToUnread` | `chat/jump-to-unread.tsx` | `count`, `since`, `onJump`, `onMarkRead`; floats `top-3` centred; 32px `brand` pill, `pl-3 pr-1`, 1px inset `brand-key` ring + `shadow-floating`; 12px up arrow, 13 / 16 medium "14 new messages since Yesterday 3:02 PM" (`stampTime`), 1×14px `brand-key` divider, 24px "Mark as read" 12 / 16 medium `primary-foreground/85` + `Kbd variant="brand"` Esc | message stream |
 | `reactionPill` | `chat/reaction-pill.ts` | `{ own, interactive }` → class; 24px `rounded-full` `px-2`, 4px gap, 12 / 16 semibold, 1px inset ring; own `ink/10` + `ink/25` + `ink`, other `alpha-4` + `border` + `ink-muted`; hover `ink/15` / `alpha-8` | `ReactionPills`, add-reaction button |
 | `EmptyState variant="surface"` | `packages/ui/src/components/empty-state.tsx` | `EmptyState.Icon`, `.Title`, `.Description`, `.Actions`; centred in `flex-1`, `pb-6`, 6px gap; 20px `ink-faint` glyph, `pt-1` 13 / 20 medium `ink-body` title, 12 / 16 `ink-faint` copy (max 400px), `pt-2.5` action | pins empty / off, canvas off, files off, list off / error, huddles off (replaced `SurfaceOff`) |
@@ -66,7 +66,8 @@ Generic primitives live in `packages/ui`; everything here needs chat state, icon
 | Intro and state buttons | `Button variant="line" size="mail"` | 28px, `rounded-control`, 13 / 16 | View profile, Conversation details, Channel details, Add people ↗, Edit profile, Set a status, Try again |
 | Rows | `List.Row`, `List.Lane`, `List.Text`, `List.Meta`, `List.Actions`, `DataTable` (`packages/ui`) | see `home-screens-spec.md` | pins (41), list tab (39) |
 | Menus | `DropdownMenu*`, `MENU_*` (`popup.ts`), `ChannelMenuItem`, `LinkOutNote` | see `shell-nav-spec.md` | More menus (32, 34), bookmark folder menu (37) |
-| Unchanged | `MessageItem`, `MessageHeader`, `ChatAvatar`, `PresenceDot`, `HuddleChip`, `HistoryEdge`, `Kbd`, `SkeletonScope` | | |
+| `Message` | `chat/message.tsx` (parts in `chat/message/`) | provider `{ state, actions, meta }` + parts; variants `StreamMessage`, `FollowUpMessage`, `ThreadRootMessage`, `ThreadReplyMessage`, `DeletedMessage` (see `message-spec.md`) | message stream, thread pane |
+| Unchanged | `ChatAvatar`, `PresenceDot`, `HuddleChip`, `HistoryEdge`, `Kbd`, `SkeletonScope` | | |
 
 `HeaderBar` (32px) is gone; home screens keep `HomeHeader`, `HeaderNote` (`header-bar.tsx`) and `HeaderActions` with the default 20px button.
 
@@ -77,7 +78,7 @@ Board 1ZZY-0, a sheet of nine states. One 44px title row for every conversation,
 | Element | Value |
 |---|---|
 | Title row | `ConversationBar`: 44px, `pl-4.5 pr-3`, 8px gap. Source mark 28px `rounded-control` with the 14px Slack mark (`ink-faint`), 2px extra right margin. |
-| Kind glyph + name | `ConversationTitle`: 16px `HashIcon` / `LockIcon` / `SharedIcon` in `ink-secondary`, 6px gap, name 15 / 20 semibold `ink`, -0.01em. Private: lock replaces #. Pending share: clock glyph (`PendingIcon`) in `ink-muted` and a 20px "Pending" chip (`alpha-4`, `border` ring, `px-1.75`, 12 / 16 medium `ink-muted`) as `trailing`. |
+| Kind glyph + name | `ConversationTitle`: 16px `HashIcon` / `LockIcon` / `SharedIcon` in `ink-secondary`, 6px gap, name 15 / 20 semibold `ink`, -0.01em. Private: lock replaces #. Pending share: clock glyph (`PendingIcon`) in `ink-muted` and a 20px "Pending" chip (`alpha-4`, `border` ring, `px-1.75`, 12 / 16 medium `ink-muted`) after the name. |
 | Topic | `ConversationTopic`, 13 / 20 `ink-faint`, `pl-1`, one line, truncates first. |
 | Members | `MemberStack`: 28px, `shadow-line`, faces 20px `rounded-item` 4px overlap 2px `panel` ring, count 13 / 16 medium `ink-secondary`. |
 | Bell, More | 28px `IconButton` `toolbar` `lg`, 16px glyph `icon`. Muted: bell with a slash on an `alpha-4` tile, glyph `ink-secondary`; the name stays full contrast. More open: `alpha-8`, glyph `ink`. |
@@ -88,7 +89,7 @@ Board 1ZZY-0, a sheet of nine states. One 44px title row for every conversation,
 | Narrow (640px split view) | Only the topic truncates; name and member stack stay. Under 512px the faces hide (count only). The name truncates last. |
 | Loading | Same 44px row and 36px tab row; placeholder paint only (`SkeletonScope` over the real header with placeholder conversation data: 16px glyph tile, 96px name bar, 280px topic bar, 74px stack tile), bell and More already in place. |
 
-Files (step 1): `conversation-header.tsx`, `channel-header.tsx`, `presence-avatar.tsx` (add a 20px size: 20px avatar, 9px `presence` square at -3px with a 2px `panel` ring), `conversation-notice.tsx`, `apps/web/src/chat/conversation-notice.ts`, `huddle-chip.tsx`, mute state on the bell (`HeaderActions` gets a `muted` prop or the header passes its own bell).
+Files (step 1): `conversation-header.tsx`, `headers/channel-header.tsx`, `presence-avatar.tsx` (add a 20px size: 20px avatar, 9px `presence` square at -3px with a 2px `panel` ring), `conversation-notice.tsx`, `apps/web/src/chat/conversation-notice.ts`, `huddle-chip.tsx`, mute state on the bell (`HeaderActions` gets a `muted` prop or the header passes its own bell).
 
 ## DM (31), Group DM (32), Self DM (33)
 
@@ -127,7 +128,7 @@ A 48px title row `px-6`: 15 / 20 semibold `ink` name, 13 / 20 `ink-subtle` "8 it
 
 ## Pins (41)
 
-`px-3 pt-1 pb-3`. A 28px `List.Group` label "3 pinned". Rows are `List.Row` (36px, 12px gap): author lane 160px (16px avatar + 13 / 18 medium `ink-menu`), message `List.Text` (13 / 18 `ink-muted`, optional 13px file glyph), "Pinned by Maya" lane 140px (12 / 16 `ink-subtle`, "Pinned by you" for me), date `List.Meta` 80px ("Sep 12"), `List.Actions` 120px: "Jump to" (24px `line` button) + 24px unpin icon button. The whole row opens the message (`List.RowLink`). Replaces the current `MessageItem inset="card"` stack. Step 6.
+`px-3 pt-1 pb-3`. A 28px `List.Group` label "3 pinned". Rows are `List.Row` (36px, 12px gap): author lane 160px (16px avatar + 13 / 18 medium `ink-menu`), message `List.Text` (13 / 18 `ink-muted`, optional 13px file glyph), "Pinned by Maya" lane 140px (12 / 16 `ink-subtle`, "Pinned by you" for me), date `List.Meta` 80px ("Sep 12"), `List.Actions` 120px: "Jump to" (24px `line` button) + 24px unpin icon button. The whole row opens the message (`List.RowLink`). Replaced the old card message stack. Step 6.
 
 ## Surface off / empty (42)
 
@@ -146,12 +147,12 @@ Step 6; `rejectionReason` still wins when the server gives one.
 
 | Element | Value |
 |---|---|
-| Stream | `flex-col justify-end`, `pb-1`. Messages are `MessageItem` variant A: `px-6 py-1.5`, 10px gap, 36px avatar `rounded-md` with a 1px `avatar-edge`, header 20px: 15 / 22 bold `ink` name + 12 / 16 `ink-subtle` 12-hour time; body 15 / 22 `ink-body`; grouped follow-ups `pt-0.5 pb-1.5` with an empty 36px gutter. |
+| Stream | `flex-col justify-end`, `pb-1`. Messages are `StreamMessage` variant A: `px-6 py-1.5`, 10px gap, 36px avatar `rounded-md` with a 1px `avatar-edge`, header 20px: 15 / 22 bold `ink` name + 12 / 16 `ink-subtle` 12-hour time; body 15 / 22 `ink-body`; grouped follow-ups (`FollowUpMessage`) `pt-0.5 pb-1.5` with an empty 36px gutter. |
 | Thread summary | 24px row, 8px gap: `AvatarStack` (sm) of reply faces, "3 replies" 13 / 16 semibold `ink-menu` (not blue), "Last reply yesterday at 6:02 PM" 12 / 16 `ink-subtle`. |
 | Files in a message | 24px chips: `alpha-4`, 1px `chip` ring, `rounded-sm`, `pl-1.5 pr-2`, 13px kind glyph, 12 / 16 medium `ink-menu` name + `ink-subtle` size (`FileChip`, unchanged API). |
 | Reactions | `reactionPill`: own `ink/10` + `ink/25` + `ink` ("👍 3"), other `alpha-4` + `border` + `ink-muted` ("🔥 1"). |
-| Day divider | `StreamDivider kind="day"`: "Yesterday", "Today", "Monday, October 26". |
-| New line | `StreamDivider kind="new" label="New"` (variant C). Marks the first unread message. |
+| Day divider | `Divider variant="quiet"`: "Yesterday", "Today", "Monday, October 26". |
+| New line | `Divider variant="strong"` labelled "New" (variant C). Marks the first unread message. |
 | Jump to unread | `JumpToUnread` floating 12px below the tab row while the New line is above the viewport and unseen: "14 new messages since Yesterday 3:02 PM" (lower-case the day word if `stampTime` changes in `chat-time.ts`, owned elsewhere), "Mark as read" + Esc. Esc marks read (bind in `use-chat-keymap.ts` if not bound). |
 | Typing | A 24px row under the composer, `px-8`, 6px gap: a 20px slot with three 4px `rounded-2xs` dots (`ink-muted`, `ink-faint`, `ink-subtle`, 3px gap), then 12 / 16 `ink-faint` "Maya Chen is typing…". Always rendered; `opacity-0` when nobody types, so the composer never moves. Replaces the absolute label above the composer (the conversation screen's `pb-5` under the composer becomes this row + 0). |
 | Composer | unchanged (`ComposerSlot`, `px-6 pt-2`). |
@@ -166,7 +167,7 @@ Files (step 3): `message-stream.tsx`, `stream-divider.tsx`, `jump-to-unread.tsx`
 | DM intro | `pt-8 pb-4`: 72px avatar (`rounded-palette`); 22 / 28 bold name + 13 / 20 `ink-faint` "Head of Product · Autumn" on one line; "This is the start of your direct messages with Maya. Only the two of you can see them."; "View profile". External DM adds the `OrgBadge` after the name. |
 | Group DM intro | `AvatarStack size="lg"` of three faces; "Maya, Daniel and Priya" + "Group DM · 4 people"; "This is the start of your group DM. Everyone here sees everything posted."; "Conversation details". |
 | Self intro | 72px owner tile (28px initial); "Charlie Lamb" + "you"; "This is your space. Draft messages, keep a to-do list or park links and files. Only you can see it."; "Edit profile", "Set a status". |
-| Loading older | Two skeleton message rows with the real geometry (36px `rounded-md` block, 96px + 48px header bars, a body bar) above the oldest day divider. Use `SkeletonScope` over placeholder `MessageItem`s, not a spinner, so nothing below moves. |
+| Loading older | Two skeleton message rows with the real geometry (36px `rounded-md` block, 96px + 48px header bars, a body bar) above the oldest day divider. Use `SkeletonScope` over placeholder message rows, not a spinner, so nothing below moves. |
 | Loading history from Slack | A 2px progress track (`alpha-4`, `brand` fill at the backfill percent) then a 36px row `px-6`: 12px ring spinner (`RingSpinner`), 12 / 16 `ink-muted` "Loading history from Slack", `ink-subtle` tabular "38%"; then skeleton rows. |
 | History limit | `HistoryLimitLine` as a 44px rule: `border-subtle` rules both sides, 12px clock `ink-subtle`, 12 / 16 `ink-faint` "Older messages are hidden on Slack's free plan", 12 / 16 medium `ink-muted` "Learn more ↗". |
 
@@ -191,7 +192,7 @@ Gaps: adding a tab, huddles, templates, workflows, apps and moving a channel are
 
 Shared primitives above are done; change them only by adding a variant. `chat-icons.tsx` is append-only. Not in scope (rows 1–3): `chat-tab-bar.tsx`, rail, activity, drafts, search, `apps/web/src/chat/chat-time.ts`, dev routes.
 
-1. Header (30, 35): `conversation-header.tsx`, `channel-header.tsx`, 20px `PresenceAvatar` size, Pending chip, muted bell (`header-actions.tsx`), header skeleton via `SkeletonScope`, narrow check at 640 / 480px.
+1. Header (30, 35): `conversation-header.tsx`, `headers/channel-header.tsx`, 20px `PresenceAvatar` size, Pending chip, muted bell (`header-actions.tsx`), header skeleton via `SkeletonScope`, narrow check at 640 / 480px.
 2. DM, group and self headers (31–33) and menus (32, 34): `group-conversation-menu.tsx`, `channels/conversation-menu.tsx` (Copy submenu), `channels/conversation-commands.ts`.
 3. Stream (30, 45–47): `message-stream.tsx`, `jump-to-unread.tsx` + Esc in `use-chat-keymap.ts`, typing row (`typing-indicator.tsx`, `chat-composer.tsx`, `conversation-screen.tsx`), `thread-summary.tsx` on `AvatarStack` with `ink-menu` copy, verify `message-item.tsx` variant A.
 4. Intro and history edge (43, 44): `conversation-intro.tsx`, `self-intro-actions.tsx`, `history-edge.tsx` (skeleton rows, progress track), `history-limit-line.tsx`.

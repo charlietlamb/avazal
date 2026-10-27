@@ -13,8 +13,8 @@ Owner decisions that override the boards:
 
 | Paper | Token |
 |---|---|
-| `#FFFFFF26` quote bar, unchecked box ring | `line-strong` (`QuoteBar`) |
-| `#5A5A5C` 3px dot separator | `ink-subtle` (`DotSeparator`) |
+| `#FFFFFF26` quote bar, unchecked box ring | `line-strong` (`QuoteBar`, `packages/ui`) |
+| `#5A5A5C` 3px dot separator | `ink-subtle` (`Dot`, `packages/ui`) |
 | `#8A8A8C` system pill verb text | `ink-faint` |
 | `#FFFFFF14` hovered/open pill or chip fill | `alpha-8` |
 | `#FFFFFF24` hovered/open pill or chip ring | `line-strong` |
@@ -29,10 +29,14 @@ Owner decisions that override the boards:
 
 | Primitive | Path | API | Used by |
 |---|---|---|---|
-| `QuoteBar` | `chat/quote-bar.tsx` | none; 3px `rounded-2xs` `line-strong` bar | rich-text quote, `MessageShare` |
-| `DotSeparator` | `chat/dot-separator.tsx` | `className?`; 3px `rounded-2xs` `ink-subtle` | DM status line, outbox lines, share footer, thread summary |
+| `QuoteBar` | `packages/ui/src/components/quote-bar.tsx` | `className?`; 3px `rounded-2xs` `line-strong` bar | rich-text quote, `MessageShare` |
+| `Dot` | `packages/ui/src/components/dot.tsx` | `className?`; 3px `rounded-2xs` `ink-subtle` | DM status line, outbox lines, share footer, thread summary |
+| `Message` | `chat/message.tsx`, parts in `chat/message/` | `Message` (provider: `message`, `place`) exposing `{ state: { message, target, bar, editing, overlay, threadOpen }, actions: { api, setOverlay, closeOverlay, startEditing, stopEditing, hover } \| null, meta: { speaker, conversation, own } }`; parts `Row` (`className` inset), `Avatar`, `Gutter`, `Content`, `Header`, `Author`, `Time`, `Edited`, `ActionsLinkOut`, `Broadcast`, `Body` (`tone`), `Thread`, `HoverBar` | `StreamMessage`, `FollowUpMessage`, `ThreadRootMessage`, `ThreadReplyMessage`, `DeletedMessage`, `OutboxMessage` (header only) |
+| `MessageMenu` | `chat/message-menu.tsx`, parts in `chat/message-menu/` | root (trigger + 260px content, runs `data-shortcut` keys), `Item` (`shortcut`, `onSelect`), `Icon`, `Label`, `Note`, and one item per action: `MarkUnread`, `Remind` (submenu), `CopyLink`, `CopyText`, `Pin`, `OpenInProvider`, `Edit`, `Delete`; composed by `message-menu/message-more-menu.tsx` | hover bar More |
+| App blocks | `chat/blocks/block-view.tsx` (`BLOCK` registry), `chat/controls/control-view.tsx` (`CONTROL` registry) | `{ block, id }` / `{ control, id, label }`; one component per kind in `chat/blocks/` and `chat/controls/` | `AppBlocks` |
+| Rich text | `chat/rich-text.tsx`, `chat/rich/rich-block.tsx` (`RICH_BLOCK`), `chat/rich/rich-inline.tsx` (`INLINE`) | one component per block and inline tag in `chat/rich/`; jumbo emoji through `RichTextContext` | every message body |
 | `MessageShare` | `chat/message-share.tsx` | `share` | `ChatAttachment` |
-| `FieldGrid` + `Field` | `chat/field-grid.tsx` | `size: "block" \| "card"`, fields `{ label, value }`; label above value: label 12 / 16 medium `ink-faint`, value `block` 14 / 20 `ink` in 280px columns `gap-x-8 gap-y-3`, `card` 13 / 18 `ink-body` in 140px columns `gap-x-6 gap-y-2`, long fields full width, `gap-0.5` inside a field | app block fields (58), legacy card fields (56), approval card (72) |
+| `FieldGrid` + `.Field` / `.Label` / `.Value` | `packages/ui/src/components/field-grid.tsx`, rich-text glue `chat/rich-field-grid.tsx` (`RichFieldGrid`, fields `{ label, value, wide }`) | `size: "block" \| "card"`, `Field span="column" \| "full"`, `Value render={<RichTextView … />}`; label above value: label 12 / 16 medium `ink-faint`, value `block` 14 / 20 `ink` in 280px columns `gap-x-8 gap-y-3`, `card` 13 / 18 `ink-body` in 140px columns `gap-x-6 gap-y-2`, long fields full width, `gap-0.5` inside a field | app block fields (58), legacy card fields (56), approval card (72) |
 | `MediaRowCard` | `chat/media-row-card.tsx` | `tile` (glyph), `tone: "live" \| "quiet"`, `title`, `detail` (node), `action?` (`BlockButton`-styled link); `ATTACHMENT_CARD` row `items-center gap-3 p-3`, 32px `rounded-md` tile (`live` `success/12` + `success` glyph, `quiet` `alpha-4` + `icon`), title 14 / 20 semibold `ink` (`quiet` call ended: `ink-secondary`), detail 12 / 16 | call live / ended, remote file block (61) |
 | `ImageGrid` | `chat/image-grid.tsx` | `files`; 2+ images: 420px wrap, two 208 × 128 tiles per row, 4px gap, outer corners `rounded-md`, `ring-1 ring-border ring-inset`, max four tiles, the fourth carries `+N` (20 / 24 semibold `ink` over `media-scrim`) | message files |
 | `MentionCard` | `chat/mention-card.tsx` | `memberId`; 300px `PreviewCard`/hover popover opened after 400ms on a person pill; see 69 | `MemberPill` |
@@ -103,7 +107,7 @@ Owner decisions that override the boards:
 | Media | `h-57 mt-1.5 rounded-sm ring-1 ring-inset ring-border-subtle`; video adds the play badge: 48px `rounded-full` `media-scrim` + `ring-1 ring-inset ring-edge`, 18px play glyph `media-ink`. |
 | Thumb | 64px `rounded-sm ring-1 ring-inset ring-border`, right side, `gap-3`. |
 | Legacy card | colour bar 3px full height at the left edge inside the card (`overflow-hidden`), content `p-3 pl-3.75 gap-2`; author 16px `rounded-tile` face + 12 / 16 medium `ink-secondary`; title 14 / 20 semibold `ink`; `FieldGrid size="card"`; footer `pt-0.5` 12px icon + 12 / 16 `ink-subtle` "Sentry · Today at 3:02 PM". Pretext stays above the card. |
-| Share | `w-140 max-w-full gap-3`, `QuoteBar`; content `py-0.5 gap-1`: 16px `rounded-tile` face + 13 / 18 semibold `ink-menu` author + 12 / 16 `ink-subtle` "in #eng · Monday"; text 15 / 22 `ink-body`; footer `pt-0.5 gap-2.5`: "View message" 12 / 16 medium `ink-muted`, `DotSeparator`, "4 replies" 12 / 16 `ink-subtle` (`preview.replyCount` from the API; hidden when 0 or null). |
+| Share | `w-140 max-w-full gap-3`, `QuoteBar`; content `py-0.5 gap-1`: 16px `rounded-tile` face + 13 / 18 semibold `ink-menu` author + 12 / 16 `ink-subtle` "in #eng · Monday"; text 15 / 22 `ink-body`; footer `pt-0.5 gap-2.5`: "View message" 12 / 16 medium `ink-muted`, `Dot`, "4 replies" 12 / 16 `ink-subtle` (`preview.replyCount` from the API; hidden when 0 or null). |
 
 ## App blocks (58–61)
 
@@ -134,7 +138,7 @@ Owner decisions that override the boards:
 |---|---|
 | System row | copy comes from `systemParts` (`chat/system-text.ts`) as typed subject / text / value parts; `py-1 pr-6 pl-17.5 gap-2`; pill `h-6 pl-1.5 pr-2 rounded-sm gap-1.5 bg-alpha-4 ring-1 ring-inset ring-border-subtle`, 14px glyph `icon`, verb text 12 / 16 `ink-faint`, names and quoted values 12 / 16 medium `ink-body`; time outside 11 / 16 `ink-subtle`. Tombstone has only the verb text. |
 | Folded joins | pill `pl-1`, face stack of 16px `rounded-tile` faces, 3px overlap, 1.5px `panel` ring; hover / open `bg-chip ring-tab-edge`; popover 260px `p-1`, rows `h-7 px-2 gap-2`, face, 13 / 16 medium `ink-secondary` name grows, "joined 9:02 AM" 11 / 14 `ink-subtle`. |
-| Outbox | body `opacity-55`; status line `h-4.5 gap-2`, actions separated by `DotSeparator`. Waiting: 12px clock `ink-faint`, "Waiting for connection" 12 / 16 `ink-faint` · Delete (12 / 16 medium `ink-muted`). Not sent: 12px alert `destructive`, "Not sent" 12 / 16 `destructive` · Retry (medium `ink-menu`) · Delete. |
+| Outbox | body `opacity-55`; status line `h-4.5 gap-2`, actions separated by `Dot`. Waiting: 12px clock `ink-faint`, "Waiting for connection" 12 / 16 `ink-faint` · Delete (12 / 16 medium `ink-muted`). Not sent: 12px alert `destructive`, "Not sent" 12 / 16 `destructive` · Retry (medium `ink-menu`) · Delete. |
 
 ## Hover bar + More menu (66, 67)
 

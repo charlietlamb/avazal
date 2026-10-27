@@ -75,7 +75,7 @@ Generic primitives live in `packages/ui` (shadcn style, no router); app primitiv
 
 Skeletons: every screen renders its loaded tree inside `HomeBody loading` with placeholder data of realistic length (`saved-placeholders.ts`, `surface-placeholders.ts`, `directory-placeholders.ts`). Because rows are fixed 36px `List.Row`s and every lane has a fixed width, the skeleton matches the loaded geometry by construction.
 
-Not consolidated (different surfaces, not home lists): `tabs/list-table.tsx` (Slack Lists content, editable cells, ringed card), `block-table.tsx` (Block Kit tables), `surfaces/surface-note.tsx` (32px note inside canvas and list tabs), `HeaderBar` (conversation headers keep the 20px left inset and source mark).
+Not consolidated (different surfaces, not home lists): `tabs/list-table.tsx` (Slack Lists content, editable cells, ringed card), `blocks/table-block.tsx` (Block Kit tables), `surfaces/surface-note.tsx` (32px note inside canvas and list tabs), `HeaderBar` (conversation headers keep the 20px left inset and source mark).
 
 ## Master shell (0)
 
