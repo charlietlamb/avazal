@@ -36,7 +36,7 @@ export function ListRow({
         ),
         "data-cursor": cursor ? "" : undefined,
         "data-list-row": value,
-        "data-selected": selected ? "" : undefined,
+        "data-selected": selected ? "true" : undefined,
         onFocus:
           value === undefined ? undefined : () => actions.setCursor(value),
       },
