@@ -1,5 +1,6 @@
 import type { Conversation, Presence } from "@avazal/schema/chat";
 import type { ExternalId } from "@avazal/schema/chat-ids";
+import { Dot } from "@avazal/ui/components/dot";
 import { iconButtonVariants } from "@avazal/ui/lib/icon-button-variants";
 import { externalOrg, orgsById } from "@/chat/channel-admin";
 import {
@@ -21,7 +22,6 @@ import { useChatDirectory } from "@/components/chat/chat-context";
 import { ConversationBar } from "@/components/chat/conversation-bar";
 import { ConversationTitle } from "@/components/chat/conversation-title";
 import { ConversationTopic } from "@/components/chat/conversation-topic";
-import { DotSeparator } from "@/components/chat/dot-separator";
 import { GroupConversationMenu } from "@/components/chat/group-conversation-menu";
 import { OrgBadge } from "@/components/chat/org-badge";
 import { PresenceAvatar } from "@/components/chat/presence-avatar";
@@ -54,7 +54,7 @@ function PersonNote({
       {parts.map((part, index) => (
         <span key={part}>
           {index === 0 ? null : (
-            <DotSeparator className="mx-1.5 inline-block align-middle" />
+            <Dot className="mx-1.5 inline-block align-middle" />
           )}
           {part}
         </span>

@@ -1,5 +1,6 @@
 import type { Conversation } from "@avazal/schema/chat";
 import type { ThreadPage } from "@avazal/schema/chat-api";
+import { Divider } from "@avazal/ui/components/divider";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { useRef } from "react";
 import { conversationTitle } from "@/chat/chat-directory";
@@ -18,12 +19,12 @@ import { CloseIcon } from "@/components/mail/nav-icons";
 
 function RepliesRule({ count }: { readonly count: number }) {
   return (
-    <div className="flex h-7.5 shrink-0 items-center gap-2.5 px-5 pt-2.5 pb-1">
-      <span className="font-medium text-ink-subtle text-xs">
+    <Divider className="h-7.5 px-5 pt-2.5 pb-1">
+      <Divider.Label>
         {count === 1 ? "1 reply" : `${count} replies`}
-      </span>
-      <span className="h-px flex-1 bg-border" />
-    </div>
+      </Divider.Label>
+      <Divider.Rule className="bg-border" />
+    </Divider>
   );
 }
 

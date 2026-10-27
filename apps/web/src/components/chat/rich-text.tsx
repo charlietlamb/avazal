@@ -3,9 +3,9 @@ import type {
   RichText,
   RichTextBlock,
 } from "@avazal/schema/chat-rich-text";
+import { QuoteBar } from "@avazal/ui/components/quote-bar";
 import { cn } from "@avazal/ui/lib/utils";
 import { CodeBlock } from "@/components/chat/code-block";
-import { QuoteBar } from "@/components/chat/quote-bar";
 import { RichInline } from "@/components/chat/rich-inline";
 
 const INDENT = ["", "pl-5", "pl-10", "pl-15"] as const;

@@ -1,6 +1,5 @@
 import type { ThreadDetail } from "@avazal/schema/mail-ai";
-import { Button } from "@avazal/ui/components/button";
-import { ThreadBar } from "@/components/mail/thread-bar";
+import { Notice } from "@avazal/ui/components/notice";
 import { senderName } from "@/mail/addresses";
 import { useMailActions } from "@/mail/mail-actions";
 
@@ -8,18 +7,16 @@ export function SkippedBar({ detail }: { readonly detail: ThreadDetail }) {
   const { setOverride, overridePending } = useMailActions();
   const name = senderName(detail.thread.from, detail.thread.fromEmail);
   return (
-    <ThreadBar>
-      <span className="truncate text-ink-muted text-label leading-4">
+    <Notice variant="bar">
+      <Notice.Text className="truncate">
         Mail from {name} skips your inbox
-      </span>
-      <Button
+      </Notice.Text>
+      <Notice.Action
         disabled={overridePending}
         onClick={() => setOverride(detail.thread, null)}
-        size="mail"
-        variant="line"
       >
         Show in inbox
-      </Button>
-    </ThreadBar>
+      </Notice.Action>
+    </Notice>
   );
 }

@@ -1,4 +1,5 @@
 import type { Conversation } from "@avazal/schema/chat";
+import { Divider } from "@avazal/ui/components/divider";
 import {
   type ReactNode,
   useEffect,
@@ -15,7 +16,6 @@ import { JumpToUnread } from "@/components/chat/jump-to-unread";
 import { useMessageActions } from "@/components/chat/message-actions-context";
 import { MessageItem } from "@/components/chat/message-item";
 import { OutboxMessage } from "@/components/chat/outbox-message";
-import { StreamDivider } from "@/components/chat/stream-divider";
 import { MembershipRow, SystemRow } from "@/components/chat/system-row";
 import { useEscapeToMarkRead } from "@/components/chat/use-chat-keymap";
 import { useStickToBottom } from "@/components/chat/use-stick-to-bottom";
@@ -38,9 +38,19 @@ function Row({
 }) {
   switch (item.kind) {
     case "day":
-      return <StreamDivider kind="day" label={item.label} />;
+      return (
+        <Divider data-day-divider="" variant="quiet">
+          <Divider.Label>{item.label}</Divider.Label>
+          <Divider.Rule />
+        </Divider>
+      );
     case "new":
-      return <StreamDivider kind="new" label="New" />;
+      return (
+        <Divider data-new-line="" variant="strong">
+          <Divider.Label>New</Divider.Label>
+          <Divider.Rule />
+        </Divider>
+      );
     case "members":
       return <MembershipRow messages={item.messages} />;
     default: {

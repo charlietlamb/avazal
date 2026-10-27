@@ -11,8 +11,8 @@ import {
 } from "@/components/chat/block-media";
 import { BlockTable } from "@/components/chat/block-table";
 import { ChartIcon } from "@/components/chat/chat-icons";
-import { FieldGrid } from "@/components/chat/field-grid";
 import { LinkOutLabel } from "@/components/chat/link-out-label";
+import { RichFieldGrid } from "@/components/chat/rich-field-grid";
 import { RichTextView } from "@/components/chat/rich-text";
 
 const FIELD_LABEL = "font-semibold text-ink-muted text-xs leading-5";
@@ -89,7 +89,7 @@ function Block({
       return <RichTextView className={BLOCK_TEXT} content={block.text} />;
     case "fields":
       return (
-        <FieldGrid
+        <RichFieldGrid
           fields={block.fields.map((field) => ({ ...field, wide: false }))}
           size="block"
         />
