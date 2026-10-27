@@ -14,7 +14,7 @@ Owner decisions that override the boards:
 | Primitive | Path | Used for |
 |---|---|---|
 | Sidebar row | `apps/web/src/components/mail/sidebar-nav-item.tsx` `SIDEBAR_ITEM` | every nav, channel and DM row |
-| Count slot | `apps/web/src/components/mail/sidebar-count.tsx` `SidebarCount` (new) | nav counts, channel counts, the huddle live dot; shared with mail nav rows |
+| Count slot | `apps/web/src/components/mail/sidebar-slot.tsx` `SidebarSlot` (new; `sidebar-count.tsx` stays the People pill) | nav counts, channel counts, the huddle live dot; shared with mail nav rows |
 | Keycap | `packages/ui/src/components/ui/kbd.tsx` via `KeyTiles` | New message `C`, menu shortcuts, browse `esc` / `↵`, connect `⌘↵` |
 | Menus | `packages/ui/src/lib/popup.ts`, `dropdown-menu.tsx`, `context-menu.tsx` | channel right-click, Channels + menu |
 | Command list | `packages/ui/src/components/ui/command.tsx`, `apps/web/src/components/shell/command-menu-styles.ts`, `command-menu-footer.tsx`, `command-menu-glyphs.tsx` | Browse channels dialog |
@@ -23,7 +23,7 @@ Owner decisions that override the boards:
 
 ## 11 · Nav rows
 
-Owner: `apps/web/src/components/chat/chat-sidebar.tsx` (`NavRow`), `chat/new-message/new-message-nav-row.tsx`, `mail/sidebar-nav-item.tsx`.
+Owner: `apps/web/src/components/chat/chat-sidebar-nav.tsx` (`ChatSidebarNav`, `NavRow`), `chat-sidebar.tsx`, `chat/new-message/new-message-nav-row.tsx`, `mail/sidebar-nav-item.tsx`.
 
 | Element | Value |
 |---|---|
@@ -32,7 +32,7 @@ Owner: `apps/web/src/components/chat/chat-sidebar.tsx` (`NavRow`), `chat/new-mes
 | Nav list | `px-2 pt-1.5 pb-2.5`, 1px gap (`gap-px`). |
 | Row | `SIDEBAR_ITEM`: 28px (`h-7`), `px-2`, 8px gap, 8px radius (`rounded-md`), 13 / 16 medium `ink-muted`, `tracking-control` (-0.13px). Icon slot 14px (`w-3.5`), glyph 14px `icon`. |
 | Active row | `tab-active` fill, 1px inset `tab-edge` ring, `shadow-panel`, label and glyph `ink` (Paper's ref boards draw the old `#FFFFFF13` / `#FFFFFF14`; section 1 maps both to these tokens). |
-| Trailing slot | one 18px slot (`SidebarCount`: `flex h-4.5 min-w-4.5 shrink-0 items-center justify-center`), last in the row. Because the New message keycap is 18px wide (`Kbd` `min-w-4.5`) and sits last in the same row, every count centres under the `C`. Empty slots still render so nothing moves when a count appears. |
+| Trailing slot | one 18px slot (`SidebarSlot`: `flex h-4.5 min-w-4.5 shrink-0 items-center justify-center`), last in the row. Because the New message keycap is 18px wide (`Kbd` `min-w-4.5`) and sits last in the same row, every count centres under the `C`. Empty slots still render so nothing moves when a count appears. |
 | Count | 11 / 14 regular `ink-faint`, `tabular-nums` (`text-2xs leading-3.5`). Hidden when 0 (slot kept). |
 | New message | compose glyph, "New message", `<KeyTiles keys={["c"]} />` (18px keycap, 11 / 12 medium `ink-muted`). |
 | Activity | bell glyph, count = unread total. |
@@ -97,15 +97,15 @@ Browse channels, styled like ⌘K:
 | List | `p-1.5`, max 420px (`max-h-105`). |
 | Groups | ⌘K group headings (`COMMAND_GROUP`): "Not joined", "Joined", "Archived", sentence case, 12 / 16 medium `ink-subtle`, first `pt-2`, later `pt-3`, `pb-1.5`. Empty groups are dropped. |
 | Row | `COMMAND_ROW`: 36px (`h-9`), `px-2.5`, 10px gap, 8px radius. 16px slot with the 14px channel glyph (stroke 1.3) `icon` (`ink-secondary` when highlighted); name 14 / 20 regular `ink-menu`, `shrink-0`, truncates past half the row; description 13 / 20 `ink-faint`, `flex-1`, one line; member count 12 / 16 `ink-subtle`, tabular. |
-| Highlighted | `menu-selected` fill, name medium `ink`. Not-joined rows add a "Join" chip: 24px (`h-6`), `pl-2 pr-1.5`, 6px radius, `chip` fill, 6px gap, "Join" 12 / 16 medium `ink`, `<Kbd>↵</Kbd>`. Rows keep `pr-1.5` space so the chip never moves the count. |
+| Highlighted | `menu-selected` fill, name medium `ink`. Not-joined rows add a "Join" chip: 24px (`h-6`), `pl-2 pr-1.5`, 6px radius, `chip` fill, 6px gap, "Join" 12 / 16 medium `ink`, `<Kbd>↵</Kbd>`. Every row ends in a fixed 64px trailing slot (`w-16`, right-aligned) holding the chip, the check or nothing, so member counts line up across rows and never move when the highlight does. Paper lets the count shift; this is a deliberate no-layout-shift deviation. |
 | Joined | trailing 12px check (stroke 1.3, `icon`) in an 18px slot. |
 | Archived | box glyph `ink-subtle`, name `ink-faint`, description slot "Read only" `ink-subtle`, no count. |
 | Footer | `CommandMenuFooter` with hints "↑↓ to move", "↵ to join", "⌘↵ to preview"; 40px (`h-10`), `pl-4 pr-2`, then a quiet "+ Create channel" ghost button: 26px (`h-6.5`), `px-2`, 6px radius, 6px gap, 12px plus stroke 2 and 12 / 16 medium `ink-secondary`, hover `alpha-4`. |
-| Behaviour | ↵ joins a not-joined channel then opens it; opens joined and archived ones. ⌘↵ previews (opens without joining). Create channel closes Browse and opens the create dialog. A join failure shows one 12 / 16 `destructive` line above the groups. Nothing matched: 13 / 20 `ink-faint` "No channels called that." |
+| Behaviour | ↵ joins a not-joined channel then opens it; opens joined and archived ones. ⌘↵ previews (opens without joining). Create channel closes Browse and opens the create dialog. A join failure shows one 12 / 16 `destructive` line above the groups. Nothing matched: 13 / 20 `ink-faint` "No channels match “query”" (existing copy; Paper draws no empty state). |
 
 ## 17 · Slack connection (R17)
 
-Owner: `apps/web/src/components/chat/chat-sidebar.tsx`, `workspace-title.tsx`, `connect-workspace-title.tsx`, `sidebar-placeholder.tsx` (new), `sidebar-sync-strip.tsx` (new), `sidebar-disconnected-card.tsx` (new), `connect-card.tsx`, `connecting-screen.tsx` (new), `composer-slot.tsx`, `reconnect-composer-notice.tsx` (new); `chat/workspace-state.ts`, `chat/connect-pending.ts` (new), `components/shell/empty-art.tsx` (`ChatArt`). Dev scenes: `/dev/chat?state=empty|connecting|syncing|disconnected`.
+Owner: `apps/web/src/components/chat/chat-sidebar.tsx`, `workspace-title.tsx`, `connect-workspace-title.tsx`, `ring-spinner.tsx` (new), `sidebar-placeholder.tsx` (new), `sidebar-sync-strip.tsx` (new), `sidebar-disconnected-card.tsx` (new), `connect-card.tsx`, `connecting-screen.tsx` (new), `chat-panel-body.tsx`, `composer-slot.tsx`, `reconnect-composer-notice.tsx` (new); `chat/workspace-state.ts` (`syncPercent`, `isUnsynced`, `RowSync`), `chat/connect-pending.ts` (new), `chat/connect-chat.ts`, `ChatData.linking`, `ChatDirectory.sendingPaused`, `components/shell/empty-art.tsx` (`ChatArt`). Dev scenes: `/dev/chat?state=empty|connecting|syncing|disconnected`.
 
 States come from what the app has: no connection (not connected); a chat link started in the desktop app and not yet back (connecting: `connect-pending.ts`, set after `desktop.invoke("link")` resolves, cleared by Cancel or when a connection arrives; the web build redirects to Slack so it never shows); `workspaceState` `connecting` or `syncing` (first sync: workspace status `connecting`, or `sync.backfilled < sync.conversations`); `disconnected` (workspace disconnected or `account.status !== "active"`).
 
@@ -113,11 +113,15 @@ States come from what the app has: no connection (not connected); a chat link st
 |---|---|---|
 | Not connected | Head: "Connect Slack" brand button, 34px (`h-8.5`), `pl-2.5 pr-1.5`, 8px radius, 8px gap, 14px Slack mark in `primary-foreground`, 13 / 20 medium `primary-foreground`, fills the head beside the sidebar toggle. Body: placeholder rows. | `ConnectState`: `ChatArt`, "Chat", "Connect Slack to read, reply and triage every channel and DM here. Avazal acts as you; Slack stays the source of truth.", brand "Connect Slack" + `<Kbd variant="brand">⌘↵</Kbd>`. Unavailable: same layout, "Connecting a Slack workspace isn't switched on yet. Email and Calendar work as usual.", no button. |
 | Connecting | Head: "Waiting for Slack…" status, same 34px box, `chip` fill, 1px inset `border` ring, 14px spinner (track `line-strong`, arc `ink-secondary`, stroke 1.6), 13 / 20 medium `ink-secondary`. Body: placeholder rows. | `ConnectState`: `ChatArt`, "Finish in your browser", "Approve Avazal in the Slack tab we opened. This page carries on by itself once you do.", "Reopen Slack" (32px `line` button: `chip` fill, 1px `border` ring, 13 / 16 medium `ink-menu`) and "Cancel" (32px, `px-2`, 13 / 20 `ink-muted`). |
-| First sync | Below the head: sync strip `px-4 pb-2.5`, 8px gap: 3px bar (`h-0.75`, 2px radius, `border` track, `ink` fill scaled to the percent, no layout change as it fills), "Syncing 38%" 12 / 16 `ink-faint`, tabular. Rows with no messages yet (`latestMessageAt === null`) are unsynced: icon `ink-ghost`, name `ink-subtle`, and the first of them shows a 12px spinner (track `line-strong`, arc `ink-faint`, stroke 1.8) in the count slot. | Unchanged: conversations render; the default view keeps `SyncCard`. |
-| Disconnected | Below the head: card `mx-2 mt-0.5 mb-2 p-2.5`, 8px radius, `fill-fold`, 1px inset `border` ring, 6px gap: 14px unplugged glyph `ink-muted` + "Slack disconnected" 13 / 20 medium `ink`; "Reading works. Sending is paused." 12 / 16 `ink-faint`; "Reconnect" brand button 28px (`h-7`), full width, 7px radius, `mt-0.5`, 12 / 16 medium. Rows unchanged. | Conversations render; the composer is replaced by "Reconnect Slack to send": 44px (`h-11`), `mx-3 mb-3 px-3`, 10px radius, `fill-card`, 1px inset `border-subtle` ring, 8px gap, 14px unplugged glyph `ink-faint`, 13 / 20 `ink-subtle`. The default view keeps `DisconnectedCard`. |
+| First sync | Below the head: sync strip `px-4 pb-2.5`, 8px gap: 3px bar (`h-0.75`, 2px radius, `border` track, `ink` fill scaled to the percent, no layout change as it fills), "Syncing 38%" 12 / 16 `ink-faint`, tabular. Rows with no messages yet (`latestMessageAt === null`) are unsynced: icon and name `ink-subtle` (Paper icon `#5C5C61` has no token), and the first of them shows a 12px spinner (track `line-strong`, arc `ink-faint`, stroke 1.8) in the count slot. | Unchanged: conversations render; the default view keeps `SyncCard`. |
+| Disconnected | Below the head: card `mx-2 mt-0.5 mb-2 p-2.5`, 8px radius, `fill-fold`, 1px inset `border` ring, 6px gap: 14px unplugged glyph `ink-muted` + "Slack disconnected" 13 / 20 medium `ink`; "Reading works. Sending is paused." 12 / 16 `ink-faint`; "Reconnect" brand button 28px (`h-7`), full width, 7px radius, `mt-0.5`, 12 / 16 medium. Rows unchanged. | Conversations render; the composer is replaced by "Reconnect Slack to send": 44px (`h-11`), `px-3` inside the composer slot padding, 10px radius (`rounded-lg`), `fill-card`, 1px inset `border-subtle` ring, 8px gap, 14px unplugged glyph `ink-faint`, 13 / 20 `ink-subtle`. The default view keeps `DisconnectedCard`. |
 
 Placeholder rows: `px-2.5 pt-0.5`, after a 10px spacer; three rows then a "Channels" label (`pt-3 pb-1 px-2`, 12 / 16 medium `ink-ghost`) then four rows. Row: 28px (`h-7`), `px-2`, 10px gap: 14px `rounded-tile` square and an 8px tall `rounded-tile` bar, both `alpha-4`. Bar widths 84, 64, 96 / 70, 92, 58, 80px.
 
 Sync percent: `sync.backfilled / sync.conversations` (what `SyncCard` already uses). The backend does not say which conversation is syncing now; the spinner goes on the first unsynced row, which is an approximation.
 
 Paper's R17 boards draw rows at 6px radius, 10px gap and regular weight; that is board shorthand. Rows keep the 11–13 spec.
+
+## Verification
+
+`apps/web/e2e/design/compare-styles.ts` (`bun run design:styles` prints a paste-ready snippet) takes `{ selector, expect }` checks and returns computed-style mismatches (px values within 0.5px; `width` and `height` come from the bounding box). Run it in the browser against `/dev/chat?state=design|empty|connecting|syncing|disconnected`. A spinning svg reports its rotated bounding box, so check its computed width instead.
