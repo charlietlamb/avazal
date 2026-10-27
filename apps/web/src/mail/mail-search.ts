@@ -43,6 +43,15 @@ export interface MailSearchInput extends SearchSchemaInput {
   readonly thread?: unknown;
 }
 
+const threadParam = (value: unknown) =>
+  typeof value === "string" && value.length > 0 ? value : undefined;
+
+export const searchThread = ({
+  compose,
+  thread,
+}: Pick<MailSearchInput, "compose" | "thread">) =>
+  Option.isSome(decodeCompose(compose)) ? undefined : threadParam(thread);
+
 export const validateMailSearch = (search: MailSearchInput): MailSearch => {
   const tab = Option.getOrElse(decodeTab(search.tab), () => DEFAULT_TAB);
   const label = Option.getOrUndefined(decodeLabel(search.label));
@@ -52,10 +61,7 @@ export const validateMailSearch = (search: MailSearchInput): MailSearch => {
     folder === "scheduled"
       ? Option.getOrUndefined(decodeSend(search.send))
       : undefined;
-  const thread =
-    typeof search.thread === "string" && search.thread.length > 0
-      ? search.thread
-      : undefined;
+  const thread = threadParam(search.thread);
   return {
     tab,
     ...(label ? { label } : {}),

@@ -1,6 +1,6 @@
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import type { ChatSearch, DetailsTab, PreferencesPage } from "@/chat/chat-view";
-import { type CrossLink, parseCrossLinkParam } from "@/chat/cross-link";
+import { type CrossLink, parseCrossLinkPath } from "@/chat/cross-link";
 
 export interface ChatPanes {
   readonly details: DetailsTab | null;
@@ -18,7 +18,7 @@ export const NO_PANES: ChatPanes = {
 
 export const panesOf = (search: ChatSearch): ChatPanes => ({
   details: search.details ?? null,
-  linked: parseCrossLinkParam(search.linked),
+  linked: parseCrossLinkPath(search.linked),
   prefs: search.prefs ?? null,
   profile: search.profile ?? null,
 });

@@ -7,11 +7,13 @@ const DEFAULT_VIEW: CalendarView = "week";
 
 export interface CalendarSearch {
   readonly date?: string;
+  readonly event?: string;
   readonly view?: CalendarView;
 }
 
 export interface CalendarSearchInput {
   readonly date?: unknown;
+  readonly event?: unknown;
   readonly view?: unknown;
   readonly week?: unknown;
 }
@@ -24,11 +26,21 @@ export const validateCalendarSearch = (
 ): CalendarSearch => {
   const date = dateKey(search.date) ?? dateKey(search.week);
   const view = isCalendarView(search.view) ? search.view : undefined;
+  const event =
+    typeof search.event === "string" && search.event !== ""
+      ? search.event
+      : undefined;
   return {
     ...(date === undefined ? {} : { date }),
     ...(view === undefined || view === DEFAULT_VIEW ? {} : { view }),
+    ...(date === undefined || event === undefined ? {} : { event }),
   };
 };
+
+export const eventSearch = (
+  date: LocalDate,
+  event: string
+): CalendarSearch => ({ date: localDateKey(date), event, view: "day" });
 
 export const calendarPlace = (
   search: CalendarSearch,

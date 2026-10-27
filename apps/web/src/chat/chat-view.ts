@@ -9,8 +9,8 @@ import { SearchType } from "@avazal/schema/chat-search-api";
 import { Option, Schema } from "effect";
 import {
   type CrossLink,
-  crossLinkParam,
-  parseCrossLinkParam,
+  crossLinkPath,
+  parseCrossLinkPath,
 } from "@/chat/cross-link";
 
 export const ACTIVITY_TABS = ["all", "dms", "mentions", "threads"] as const;
@@ -190,7 +190,7 @@ export const validateChatSearch = (search: ChatSearchInput): ChatSearch => {
   const workspace = Option.getOrUndefined(decodeWorkspace(search.workspace));
   const profile = Option.getOrUndefined(decodeExternal(search.profile));
   const prefs = Option.getOrUndefined(decodePreferences(search.prefs));
-  const link = parseCrossLinkParam(search.linked);
+  const link = parseCrossLinkPath(search.linked);
   const error = Option.getOrUndefined(
     decodeQuery(search.error).pipe(Option.filter((code) => code !== ""))
   );
@@ -200,7 +200,7 @@ export const validateChatSearch = (search: ChatSearchInput): ChatSearch => {
       ? conversationParams(conversation, search)
       : viewParams(search)),
     ...(profile ? { profile } : {}),
-    ...(link === null || profile ? {} : { linked: crossLinkParam(link) }),
+    ...(link === null || profile ? {} : { linked: crossLinkPath(link) }),
     ...(prefs ? { prefs } : {}),
     ...(error ? { error } : {}),
   };
@@ -314,7 +314,7 @@ export const linkedSearch =
   (link: CrossLink | null) =>
   <Search extends object>(prev: Search) => ({
     ...prev,
-    linked: link === null ? undefined : crossLinkParam(link),
+    linked: link === null ? undefined : crossLinkPath(link),
     profile: undefined,
   });
 

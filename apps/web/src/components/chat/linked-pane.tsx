@@ -1,6 +1,7 @@
 import { localDateKey } from "@avazal/schema/zoned-time";
 import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
+import { eventSearch } from "@/calendar/calendar-search";
 import { linkedSearch } from "@/chat/chat-view";
 import type { CrossLink } from "@/chat/cross-link";
 import { LinkedEventDay } from "@/components/chat/linked-event-day";
@@ -26,7 +27,7 @@ function OpenInApp({ link }: { readonly link: CrossLink }) {
     <Link
       aria-label="Open in Calendar"
       className={HEADER_BUTTON}
-      search={{ date: localDateKey(link.date), view: "day" }}
+      search={eventSearch(link.date, link.eventId)}
       title="Open in Calendar"
       to="/calendar"
     >

@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { CalendarDate } from "@avazal/schema/calendar";
 import {
-  crossLinkParam,
+  crossLinkPath,
   eventWhen,
   messageCount,
   parseCrossLink,
-  parseCrossLinkParam,
+  parseCrossLinkPath,
 } from "@/chat/cross-link";
 
 describe("parseCrossLink", () => {
@@ -55,30 +55,31 @@ describe("parseCrossLink", () => {
   });
 });
 
-describe("cross link param", () => {
-  test("round-trips both kinds through the chat search param", () => {
+describe("cross link path", () => {
+  test("round-trips both kinds through the app path the chat pane stores", () => {
     const event = {
       kind: "calendar-event",
       date: { year: 2026, month: 10, day: 22 },
       eventId: "evt:with:colons",
     } as const;
-    expect(crossLinkParam(event)).toBe("event:2026-10-22:evt:with:colons");
-    expect(parseCrossLinkParam("event:2026-10-22:evt:with:colons")).toEqual(
-      event
+    expect(crossLinkPath(event)).toBe(
+      "/calendar?date=2026-10-22&event=evt%3Awith%3Acolons&view=day"
     );
-    expect(crossLinkParam({ kind: "mail-thread", threadId: "t1" })).toBe(
-      "mail:t1"
+    expect(parseCrossLinkPath(crossLinkPath(event))).toEqual(event);
+    expect(crossLinkPath({ kind: "mail-thread", threadId: "t1" })).toBe(
+      "/?thread=t1"
     );
-    expect(parseCrossLinkParam("mail:t1")).toEqual({
+    expect(parseCrossLinkPath("/?thread=t1")).toEqual({
       kind: "mail-thread",
       threadId: "t1",
     });
   });
 
-  test("drops malformed params", () => {
-    expect(parseCrossLinkParam("event:tomorrow:e1")).toBeNull();
-    expect(parseCrossLinkParam("mail:")).toBeNull();
-    expect(parseCrossLinkParam(3)).toBeNull();
+  test("drops paths that point at no thread or event", () => {
+    expect(parseCrossLinkPath("/calendar?date=tomorrow&event=e1")).toBeNull();
+    expect(parseCrossLinkPath("/?thread=")).toBeNull();
+    expect(parseCrossLinkPath("https://www.avazal.com/?thread=t1")).toBeNull();
+    expect(parseCrossLinkPath(3)).toBeNull();
   });
 });
 

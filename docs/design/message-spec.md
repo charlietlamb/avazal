@@ -43,7 +43,7 @@ Owner decisions that override the boards:
 
 | Element | Value |
 |---|---|
-| Row | `px-6 py-1.5`, 10px gap, 36px avatar `rounded-md` 1px `avatar-edge`. The first message of a group that is followed by a grouped follow-up is `pt-1.5 pb-0.5`; a follow-up is `py-0.5`, the last follow-up `pt-0.5 pb-1.5`. Hovered row `fill-card` (board) / `alpha-4` (existing). |
+| Row | `px-6 py-1.5`, 10px gap, 36px avatar `rounded-md` 1px `avatar-edge`. The first message of a group that is followed by a grouped follow-up is `pt-1.5 pb-0.5`; a follow-up is `py-0.5`, the last follow-up `pt-0.5 pb-1.5`. Hovered, editing or thread-open row `fill-card`. |
 | Header | `h-5`, `gap-1.5`: name 15 / 22 bold `ink`, `AppBadge`, 12 / 16 `ink-subtle` 12-hour time, `(edited)` 12 / 16 `ink-subtle`. |
 | Column gaps | header→body `gap-0.5`; with extras (files, reactions, thread, blocks) `gap-1`; rich blocks inside the body `gap-1.5`. |
 | Gutter time | follow-up rows: 36px slot, 10 / 12 `ink-subtle` right-aligned, `h-5.5` centred, visible on hover only. |
@@ -132,7 +132,7 @@ Owner decisions that override the boards:
 
 | Element | Value |
 |---|---|
-| System row | `py-1 pr-6 pl-17.5 gap-2`; pill `h-6 pl-1.5 pr-2 rounded-sm gap-1.5 bg-alpha-4 ring-1 ring-inset ring-border-subtle`, 14px glyph `icon`, verb text 12 / 16 `ink-faint`, names and quoted values 12 / 16 medium `ink-body`; time outside 11 / 16 `ink-subtle`. Tombstone has only the verb text. |
+| System row | copy comes from `systemParts` (`chat/system-text.ts`) as typed subject / text / value parts; `py-1 pr-6 pl-17.5 gap-2`; pill `h-6 pl-1.5 pr-2 rounded-sm gap-1.5 bg-alpha-4 ring-1 ring-inset ring-border-subtle`, 14px glyph `icon`, verb text 12 / 16 `ink-faint`, names and quoted values 12 / 16 medium `ink-body`; time outside 11 / 16 `ink-subtle`. Tombstone has only the verb text. |
 | Folded joins | pill `pl-1`, face stack of 16px `rounded-tile` faces, 3px overlap, 1.5px `panel` ring; hover / open `bg-chip ring-tab-edge`; popover 260px `p-1`, rows `h-7 px-2 gap-2`, face, 13 / 16 medium `ink-secondary` name grows, "joined 9:02 AM" 11 / 14 `ink-subtle`. |
 | Outbox | body `opacity-55`; status line `h-4.5 gap-2`, actions separated by `DotSeparator`. Waiting: 12px clock `ink-faint`, "Waiting for connection" 12 / 16 `ink-faint` · Delete (12 / 16 medium `ink-muted`). Not sent: 12px alert `destructive`, "Not sent" 12 / 16 `destructive` · Retry (medium `ink-menu`) · Delete. |
 
@@ -143,7 +143,7 @@ Owner decisions that override the boards:
 | Element | Value |
 |---|---|
 | Bar | `absolute -top-4 right-6`, `h-8.5 p-0.75 gap-0.5 rounded-[9px] bg-raised border-thin border-edge shadow-floating`. Order: three frequent emoji (15px), add reaction, 1px × 16px `border` divider `mx-0.75`, reply in thread, forward, save for later, Slack mark, More. Buttons 28px `rounded-sm`, 15px glyph `icon`, hover `chip`, open `alpha-8` + `ink`. |
-| More menu | 260px `p-1`, existing menu rows (28px, 14px glyph, 13 / 16 medium `ink-secondary`, kbd chips U / L / P), separator, Open thread in split view, Open in Slack ↗. Remind submenu 220px with right-aligned 11 / 14 `ink-subtle` times. |
+| More menu | 260px `p-1`, existing menu rows (28px, 14px glyph, 13 / 16 medium `ink-secondary`, kbd chips U / L / P), Remind me without a hint, separator, Open thread in split view, Open in Slack ↗. Remind submenu 220px with right-aligned 11 / 14 `ink-subtle` times. |
 
 ## Emoji picker (68)
 
@@ -165,6 +165,7 @@ Owner decisions that override the boards:
 | Mention card | hover 400ms on a person pill (click still opens the profile pane): 300px `p-3.5 gap-3 rounded-lg bg-raised border-thin border-edge shadow-floating`. Top row `gap-3`: 48px `rounded-lg` face with a 12px presence square (`presence`, 2.5px `raised` ring) at `-right-0.75 -bottom-0.75`; name 15 / 20 semibold `ink`, title 13 / 18 `ink-muted`, status 12 / 16 `ink-faint`. Local time row `gap-1.5`: 12px clock + "4:40 PM local time" 12 / 16 `ink-muted`. Actions `gap-2`: "Message" quiet block button grows, 28px ⋯ quiet button opening a 200px menu: Email, Copy email, View profile. Hidden fields collapse, nothing reserves space for them. |
 | Mail thread pill | the standard pill: 13px envelope glyph, subject label, "3 messages" detail. Opens the thread in the chat side pane. Hover hint below the pill after the tooltip delay: "Open in side pane" 12 / 16 medium `ink` + `Kbd` ↵ on the tooltip surface. |
 | Calendar event pill | the standard pill: 13px calendar glyph, event title, "Thu 2:00 PM" detail. Opens the event in the side pane. |
+| Link shape | `chat/cross-link.ts` reads Avazal URLs into a `CrossLink` union with one parser; the pane's `?linked=` value is the same app path (`/?thread=…`, `/calendar?date=…&event=…&view=day`), built by `crossLinkPath` from `eventSearch` / the mail thread param, so the pill, the pane and Open in Calendar share one encoding. The calendar route keeps `event` alongside `date`. |
 
 ## Verification
 

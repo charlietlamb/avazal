@@ -138,17 +138,21 @@ describe("directory, search and panes", () => {
   });
 
   test("one side pane at a time: a profile wins over a linked object", () => {
-    expect(validateChatSearch({ linked: "mail:thr_1", tab: "dms" })).toEqual({
+    expect(
+      validateChatSearch({ linked: "/?thread=thr_1", tab: "dms" })
+    ).toEqual({
       tab: "dms",
-      linked: "mail:thr_1",
+      linked: "/?thread=thr_1",
     });
     expect(
-      validateChatSearch({ linked: "mail:thr_1", profile: "U0MAYA" })
+      validateChatSearch({ linked: "/?thread=thr_1", profile: "U0MAYA" })
     ).toEqual({ profile: maya });
-    expect(validateChatSearch({ linked: "event:soon:e1" })).toEqual({});
+    expect(
+      validateChatSearch({ linked: "/calendar?date=soon&event=e1" })
+    ).toEqual({});
     expect(
       linkedSearch({ kind: "mail-thread", threadId: "thr_2" })({ tab: "dms" })
-    ).toEqual({ tab: "dms", profile: undefined, linked: "mail:thr_2" });
+    ).toEqual({ tab: "dms", profile: undefined, linked: "/?thread=thr_2" });
     expect(profileSearch(maya)({ tab: "dms" })).toEqual({
       tab: "dms",
       profile: maya,
