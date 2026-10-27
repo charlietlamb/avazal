@@ -232,6 +232,11 @@ export function useComposerEditor({
             suggestion.member.externalId === memberId
               ? suggestion.member.name
               : labels.member(memberId),
+          group: (groupId) =>
+            suggestion.kind === "group" &&
+            suggestion.group.externalId === groupId
+              ? suggestion.group.handle
+              : labels.group(groupId),
         });
         dispatch({ type: "autocomplete", match: null });
         changed(root);

@@ -3,6 +3,7 @@ import { chatBoard } from "@avazal/testing/chat-boards";
 import {
   broadcastSuggestions,
   channelSuggestions,
+  groupSuggestions,
   memberSuggestions,
 } from "@/chat/composer/autocomplete";
 import {
@@ -20,7 +21,7 @@ const members = fixtureMembers(board);
 const design = conversations.find((entry) => entry.name === "design");
 
 describe("suggestionGroups", () => {
-  test("the @ menu lists people, then channels, then the broadcasts", () => {
+  test("the @ menu lists people, groups, channels, then the broadcasts", () => {
     if (design === undefined) {
       throw new Error("no design");
     }
@@ -28,6 +29,7 @@ describe("suggestionGroups", () => {
       ...broadcastSuggestions("", design),
       ...channelSuggestions(conversations, "de", 2),
       ...memberSuggestions(members, "da"),
+      ...groupSuggestions(board.usergroups, "design"),
     ]);
     expect(
       suggestionGroups(ordered).map((group) => [
@@ -36,8 +38,9 @@ describe("suggestionGroups", () => {
       ])
     ).toEqual([
       ["People", [0]],
-      ["Channels", [1, 2]],
-      [null, [3, 4, 5]],
+      ["Groups", [1]],
+      ["Channels", [2, 3]],
+      [null, [4, 5, 6]],
     ]);
   });
 });

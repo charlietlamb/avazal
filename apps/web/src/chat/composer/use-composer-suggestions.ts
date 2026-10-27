@@ -6,6 +6,7 @@ import {
   broadcastSuggestions,
   channelSuggestions,
   emojiSuggestions,
+  groupSuggestions,
   memberSuggestions,
   type Suggestion,
 } from "@/chat/composer/autocomplete";
@@ -48,6 +49,7 @@ export function useComposerSuggestions(
 ): readonly Suggestion[] {
   const { backend } = useChatWrite();
   const { conversations, emoji, members } = useChatDirectory();
+  const groups = useUsergroups().data?.usergroups ?? [];
   const mentioning = autocomplete?.trigger === "@";
   const query = autocomplete?.query ?? "";
   const search = useQuery(
@@ -61,6 +63,7 @@ export function useComposerSuggestions(
     case "@":
       return orderSuggestions([
         ...memberSuggestions(search.data ?? [...members.values()], query),
+        ...groupSuggestions(groups, query),
         ...channelSuggestions(conversations.values(), query, MENTION_CHANNELS),
         ...broadcastSuggestions(query, conversation),
       ]);

@@ -1,4 +1,4 @@
-import type { Conversation, Member } from "@avazal/schema/chat";
+import type { Conversation, Member, Usergroup } from "@avazal/schema/chat";
 import type { BroadcastRange } from "@avazal/schema/chat-rich-text";
 import { plainSpaces } from "@/chat/composer/chars";
 import type { ComposerToken } from "@/chat/composer/composer-tokens";
@@ -16,6 +16,7 @@ export interface TriggerMatch {
 const TRIGGER = /(?:^|[\s(])([@#:])([\w.'+-]*)$/;
 const MIN_EMOJI_QUERY = 2;
 const LIMIT = 8;
+const GROUP_LIMIT = 3;
 
 const isTrigger = (value: string | undefined): value is Trigger =>
   TRIGGERS.some((trigger) => trigger === value);
@@ -42,6 +43,7 @@ export const findTrigger = (
 
 export type Suggestion =
   | { readonly kind: "member"; readonly member: Member }
+  | { readonly kind: "group"; readonly group: Usergroup }
   | { readonly kind: "broadcast"; readonly range: BroadcastRange }
   | { readonly kind: "channel"; readonly conversation: Conversation }
   | { readonly kind: "emoji"; readonly custom: boolean; readonly name: string };
@@ -95,6 +97,14 @@ export const memberSuggestions = (
     .slice(0, LIMIT)
     .map((member) => ({ kind: "member", member }));
 
+export const groupSuggestions = (
+  groups: readonly Usergroup[],
+  query: string
+): readonly Suggestion[] =>
+  ranked(groups, (group) => group.handle, query)
+    .slice(0, GROUP_LIMIT)
+    .map((group) => ({ kind: "group", group }));
+
 export const channelSuggestions = (
   conversations: Iterable<Conversation>,
   query: string,
@@ -133,6 +143,8 @@ export const suggestionToken = (suggestion: Suggestion): ComposerToken => {
   switch (suggestion.kind) {
     case "member":
       return { _tag: "MemberMention", memberId: suggestion.member.externalId };
+    case "group":
+      return { _tag: "GroupMention", groupId: suggestion.group.externalId };
     case "broadcast":
       return { _tag: "Broadcast", range: suggestion.range };
     case "channel":
@@ -149,6 +161,8 @@ export const suggestionKey = (suggestion: Suggestion) => {
   switch (suggestion.kind) {
     case "member":
       return `member:${suggestion.member.externalId}`;
+    case "group":
+      return `group:${suggestion.group.externalId}`;
     case "broadcast":
       return `broadcast:${suggestion.range}`;
     case "channel":

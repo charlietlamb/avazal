@@ -4,6 +4,7 @@ type SuggestionKind = Suggestion["kind"];
 
 const ORDER: readonly SuggestionKind[] = [
   "member",
+  "group",
   "channel",
   "emoji",
   "broadcast",
@@ -11,6 +12,7 @@ const ORDER: readonly SuggestionKind[] = [
 
 const LABEL: Readonly<Record<SuggestionKind, string | null>> = {
   member: "People",
+  group: "Groups",
   channel: "Channels",
   emoji: "Emoji",
   broadcast: null,

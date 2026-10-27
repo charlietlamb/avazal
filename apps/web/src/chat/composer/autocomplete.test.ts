@@ -1,10 +1,12 @@
 import { describe, expect, test } from "bun:test";
+import { ExternalId } from "@avazal/schema/chat-ids";
 import { chatBoard } from "@avazal/testing/chat-boards";
 import {
   broadcastSuggestions,
   channelSuggestions,
   emojiSuggestions,
   findTrigger,
+  groupSuggestions,
   memberSuggestions,
   type Suggestion,
   suggestionToken,
@@ -36,6 +38,8 @@ const labels = (suggestions: readonly Suggestion[]) =>
         return `@${suggestion.range}`;
       case "channel":
         return `#${suggestion.conversation.name}`;
+      case "group":
+        return `@${suggestion.group.handle}`;
       default:
         return `:${suggestion.name}:${suggestion.custom ? "custom" : ""}`;
     }
@@ -104,6 +108,19 @@ describe("suggestions", () => {
       ":eyes:",
       ":eyes-on-it:custom",
     ]);
+  });
+
+  test("user groups match by handle, prefix first", () => {
+    expect(labels(groupSuggestions(board.usergroups, "e"))).toEqual([
+      "@eng",
+      "@design-team",
+    ]);
+    expect(labels(groupSuggestions(board.usergroups, "zq"))).toEqual([]);
+    const [first] = groupSuggestions(board.usergroups, "design");
+    expect(first === undefined ? null : suggestionToken(first)).toEqual({
+      _tag: "GroupMention",
+      groupId: ExternalId.make("S0DESIGN"),
+    });
   });
 
   test("a choice becomes the token the editor inserts", () => {
