@@ -303,7 +303,7 @@ describe("isOnControl", () => {
     expect([
       isOnControl(element(["a[href]"])),
       isOnControl(element(['[role="menuitem"]'])),
-      isOnControl(element(["a[href]", "[data-thread]"])),
+      isOnControl(element(["a[href]", "[data-row-link]"])),
       isOnControl(element([])),
       isOnControl(null),
     ]).toEqual([true, true, false, false, false]);

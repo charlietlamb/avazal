@@ -1,23 +1,19 @@
 import type { ScheduledSend } from "@avazal/schema/outbox-api";
+import { List } from "@avazal/ui/components/list";
 import { ContactAvatar } from "@/components/mail/contact-avatar";
-import { ListRow } from "@/components/mail/list-row";
+import { MailRow } from "@/components/mail/mail-row";
 import { RowChip } from "@/components/mail/row-chip";
 import { RowSquare } from "@/components/mail/row-square";
+import { RowTime } from "@/components/mail/row-time";
 import { clockTime, timeUntil } from "@/mail/mail-time";
 import { summarizeScheduled } from "@/mail/scheduled-summary";
 
 export function ScheduledSendRow({
-  cursorShown,
-  first = false,
   now,
-  selected,
   send,
   timeZone,
 }: {
-  readonly cursorShown: boolean;
-  readonly first?: boolean;
   readonly now: Date;
-  readonly selected: boolean;
   readonly send: ScheduledSend;
   readonly timeZone: string;
 }) {
@@ -25,13 +21,10 @@ export function ScheduledSendRow({
   const [firstTo] = send.to;
   const soon = timeUntil(send.sendAt, now, timeZone);
   return (
-    <ListRow
-      cursorShown={cursorShown}
-      design="row"
-      first={first}
+    <MailRow
       go={{ send: send.id }}
       id={send.id}
-      selected={selected}
+      label={`${summary.to}, ${summary.subject}`}
     >
       <RowSquare tab={null} />
       <ContactAvatar
@@ -47,14 +40,12 @@ export function ScheduledSendRow({
         <span className="shrink-0 font-medium text-ink-muted text-label leading-4">
           {summary.subject}
         </span>
-        <span className="min-w-0 flex-1 truncate text-ink-faint text-label leading-4">
+        <List.Text className="text-ink-faint leading-4">
           {summary.preview}
-        </span>
+        </List.Text>
       </span>
       <RowChip chip={soon === null ? null : { label: soon, tone: "neutral" }} />
-      <span className="w-14 shrink-0 text-right text-ink-faint text-xs leading-4">
-        {clockTime(send.sendAt, timeZone)}
-      </span>
-    </ListRow>
+      <RowTime>{clockTime(send.sendAt, timeZone)}</RowTime>
+    </MailRow>
   );
 }

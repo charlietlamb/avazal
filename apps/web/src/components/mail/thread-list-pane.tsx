@@ -31,7 +31,6 @@ export function ThreadListPane({
   label,
   now,
   scheduled,
-  selectedId,
   view,
 }: {
   readonly composeDrafts: readonly ComposeDraft[];
@@ -40,7 +39,6 @@ export function ThreadListPane({
   readonly label: SmartLabel | null;
   readonly now: Date;
   readonly scheduled: readonly ScheduledSend[] | null;
-  readonly selectedId: string | null;
   readonly view: MailView;
 }) {
   const empty = viewEmpty(view, label);
@@ -59,7 +57,6 @@ export function ThreadListPane({
           <ScheduledList
             empty={empty}
             now={now}
-            selectedId={selectedId}
             sends={scheduled}
             view={view}
           />
@@ -69,7 +66,6 @@ export function ThreadListPane({
             empty={empty}
             inbox={inbox}
             now={now}
-            selectedId={selectedId}
             title={errorSubject(view, label)}
             view={view}
             viewKey={viewKey(view)}

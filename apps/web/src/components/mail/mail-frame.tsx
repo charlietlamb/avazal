@@ -158,7 +158,6 @@ export function MailFrame({
             label={label}
             now={now}
             scheduled={scheduled}
-            selectedId={null}
             view={view}
           />
         )}

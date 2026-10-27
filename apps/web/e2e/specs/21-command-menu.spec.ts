@@ -91,8 +91,8 @@ test("mail: Escape closes the menu and keys work again", async ({ page }) => {
   await expect(menu).toHaveCount(0);
   await page.keyboard.press("j");
   await expect(page.locator("[data-thread]").first()).toHaveAttribute(
-    "data-focused",
-    "true"
+    "data-cursor",
+    ""
   );
 });
 

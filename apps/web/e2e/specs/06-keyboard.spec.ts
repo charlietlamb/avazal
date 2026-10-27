@@ -11,11 +11,11 @@ test("j and k move the list cursor without opening a thread", async ({
 }) => {
   await openTab(page, "other");
   await page.keyboard.press("j");
-  await expect(rows(page).nth(0)).toHaveAttribute("data-focused", "true");
+  await expect(rows(page).nth(0)).toHaveAttribute("data-cursor", "");
   await page.keyboard.press("j");
-  await expect(rows(page).nth(1)).toHaveAttribute("data-focused", "true");
+  await expect(rows(page).nth(1)).toHaveAttribute("data-cursor", "");
   await page.keyboard.press("k");
-  await expect(rows(page).nth(0)).toHaveAttribute("data-focused", "true");
+  await expect(rows(page).nth(0)).toHaveAttribute("data-cursor", "");
   await expect(page).not.toHaveURL(ANY_THREAD);
 });
 

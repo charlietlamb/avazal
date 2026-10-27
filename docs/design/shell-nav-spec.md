@@ -282,4 +282,4 @@ Gaps: none in this section.
 
 - `apps/web/e2e/design/*.json` parity snapshots (tabs, toasts, menus) were captured against the old 28px tabs, 30px menu rows and chip key tiles; regenerate them after each board lands.
 - The menu surface tokens apply to every menu in the app, so chat and mail menus already moved to 32px rows and the `menu` fill; check each board's dev route in light and dark.
-- `row-actions.tsx` keeps its 14px key tile inside the Done chip (a key printed on a filled control, like `inline`).
+- `done-actions.tsx` keeps its 14px key tile inside the Done chip (a key printed on a filled control, like `inline`).

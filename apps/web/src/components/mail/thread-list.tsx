@@ -1,11 +1,13 @@
 import type { SmartLabel } from "@avazal/schema/mail-ai";
 import { browserTimeZone } from "@avazal/schema/zoned-time";
+import { List } from "@avazal/ui/components/list";
 import { cn } from "@avazal/ui/lib/utils";
 import { useEffect, useEffectEvent } from "react";
 import { ComposeDraftRow } from "@/components/mail/compose-draft-row";
-import { ListHeading } from "@/components/mail/list-heading";
+import { MailListProvider } from "@/components/mail/mail-list-provider";
 import { ScheduledSendRow } from "@/components/mail/scheduled-send-row";
-import { ThreadRow } from "@/components/mail/thread-row";
+import { ThreadListHeading } from "@/components/mail/thread-list-heading";
+import { threadRowFor } from "@/components/mail/thread-row";
 import { ThreadRowSkeletons } from "@/components/mail/thread-row-skeletons";
 import {
   itemHeight,
@@ -25,7 +27,6 @@ export function ThreadList({
   now,
   pending,
   rows,
-  selectedId,
   view,
   viewKey,
 }: {
@@ -35,7 +36,6 @@ export function ThreadList({
   readonly now: Date;
   readonly pending: boolean;
   readonly rows: readonly ListRow[];
-  readonly selectedId: string | null;
   readonly view: MailView;
   readonly viewKey: string;
 }) {
@@ -54,37 +54,24 @@ export function ThreadList({
       loadMore();
     }
   }, [reachedEnd, more.loading]);
-  const cursorShown = selectedId === null;
-  const firstRow = items.find((item) => item.kind !== "heading")?.id;
+  const ThreadRow = threadRowFor(view);
   const renderItem = (item: ListItem, index: number) => {
     switch (item.kind) {
       case "heading":
         return (
-          <ListHeading
+          <ThreadListHeading
             heading={item}
             height={itemHeight(view)(item, index)}
             key={item.id}
           />
         );
       case "draft":
-        return (
-          <ComposeDraftRow
-            cursorShown={cursorShown}
-            draft={item.draft}
-            first={item.id === firstRow}
-            key={item.id}
-            now={now}
-            selected={item.id === selectedId}
-          />
-        );
+        return <ComposeDraftRow draft={item.draft} key={item.id} now={now} />;
       case "scheduled":
         return (
           <ScheduledSendRow
-            cursorShown={cursorShown}
-            first={item.id === firstRow}
             key={item.id}
             now={now}
-            selected={item.id === selectedId}
             send={item.send}
             timeZone={timeZone}
           />
@@ -92,13 +79,10 @@ export function ThreadList({
       default:
         return (
           <ThreadRow
-            cursorShown={cursorShown}
-            first={item.id === firstRow}
             key={item.id}
             labels={labels}
             now={now}
             photo={photos.get(item.thread.fromEmail.toLowerCase()) ?? null}
-            selected={item.id === selectedId}
             thread={item.thread}
             view={view}
           />
@@ -106,18 +90,17 @@ export function ThreadList({
     }
   };
   return (
-    <>
+    <MailListProvider
+      resting={items.find((item) => item.kind !== "heading")?.id ?? null}
+    >
       {items.length === 0 ? (
         <p className="px-3 py-2.5 text-ink-faint text-label leading-4.5">
           {empty}
         </p>
       ) : null}
-      <ul
+      <List
         aria-label="Threads"
-        className={cn(
-          "flex flex-col px-1.5 transition-opacity",
-          pending && "opacity-60"
-        )}
+        className={cn("px-1.5 transition-opacity", pending && "opacity-60")}
         data-pending={pending || undefined}
         data-view={pending ? undefined : viewKey}
         ref={list}
@@ -126,8 +109,8 @@ export function ThreadList({
         {items
           .slice(start, end)
           .map((item, offset) => renderItem(item, start + offset))}
-      </ul>
+      </List>
       {more.loading && !pending ? <ThreadRowSkeletons view={view} /> : null}
-    </>
+    </MailListProvider>
   );
 }
