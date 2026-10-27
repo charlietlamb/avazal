@@ -13,8 +13,11 @@ import type { StreamItem } from "@/chat/stream-items";
 import type { OlderMessages } from "@/chat/use-older-messages";
 import { HistoryEdge } from "@/components/chat/history-edge";
 import { JumpToUnread } from "@/components/chat/jump-to-unread";
+import { DeletedMessage } from "@/components/chat/message/deleted-message";
+import { FollowUpMessage } from "@/components/chat/message/follow-up-message";
+import { STREAM_INSET } from "@/components/chat/message/message-inset";
+import { StreamMessage } from "@/components/chat/message/stream-message";
 import { useMessageActions } from "@/components/chat/message-actions-context";
-import { MessageItem } from "@/components/chat/message-item";
 import { OutboxMessage } from "@/components/chat/outbox-message";
 import { MembershipRow, SystemRow } from "@/components/chat/system-row";
 import { useEscapeToMarkRead } from "@/components/chat/use-chat-keymap";
@@ -67,14 +70,18 @@ function Row({
           />
         );
       }
-      return item.message.kind === "system" ? (
-        <SystemRow channel={channel} message={item.message} />
+      if (item.message.kind === "system") {
+        return <SystemRow channel={channel} message={item.message} />;
+      }
+      if (item.message.deletedAt !== null) {
+        return (
+          <DeletedMessage className={STREAM_INSET} message={item.message} />
+        );
+      }
+      return item.grouped ? (
+        <FollowUpMessage continued={continued} message={item.message} />
       ) : (
-        <MessageItem
-          continued={continued}
-          grouped={item.grouped}
-          message={item.message}
-        />
+        <StreamMessage continued={continued} message={item.message} />
       );
     }
   }

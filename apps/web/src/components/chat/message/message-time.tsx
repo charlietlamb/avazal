@@ -1,0 +1,25 @@
+import { chatClock } from "@/chat/chat-time";
+import { useMessage } from "@/components/chat/message/message-context";
+
+export function MessageTime() {
+  const { actions, state } = useMessage();
+  const { message } = state;
+  const time = (
+    <time dateTime={message.sentAt.toISOString()}>
+      {chatClock(message.sentAt)}
+    </time>
+  );
+  if (actions === null) {
+    return <span className="shrink-0 text-ink-subtle text-xs">{time}</span>;
+  }
+  return (
+    <button
+      className="shrink-0 rounded-xs text-ink-subtle text-xs underline-offset-2 outline-none hover:text-ink-muted hover:underline focus-visible:ring-2 focus-visible:ring-ring/30"
+      onClick={() => actions.api.copyLink(message)}
+      title="Copy link to message"
+      type="button"
+    >
+      {time}
+    </button>
+  );
+}

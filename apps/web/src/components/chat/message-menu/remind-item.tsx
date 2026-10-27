@@ -1,4 +1,3 @@
-import type { ChatMessage } from "@avazal/schema/chat-message";
 import { browserTimeZone } from "@avazal/schema/zoned-time";
 import {
   DropdownMenuItem,
@@ -18,24 +17,20 @@ import { useChatPreferences } from "@/chat/use-chat-preferences";
 import { useLater } from "@/chat/use-later";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ReminderIcon } from "@/components/chat/chat-icons";
+import { useMessage } from "@/components/chat/message/message-context";
 import {
   MESSAGE_MENU_ICON,
   MESSAGE_MENU_NOTE,
   MESSAGE_MENU_ROW,
-} from "@/components/chat/message-menu-row";
+} from "@/components/chat/message-menu/message-menu-styles";
 
 const presetNote = (preset: ReminderPreset, at: Date, timeZone: string) =>
   preset === "nextWeek"
     ? `${formatIn(at, "EEE", timeZone)} ${chatClock(at, timeZone)}`
     : chatClock(at, timeZone);
 
-export function MessageRemindSubmenu({
-  message,
-  onDone,
-}: {
-  readonly message: ChatMessage;
-  readonly onDone: () => void;
-}) {
+export function RemindItem() {
+  const { actions, state } = useMessage();
   const { now, workspaceId } = useChatDirectory();
   const later = useLater(workspaceId);
   const { preferences } = useChatPreferences();
@@ -61,8 +56,8 @@ export function MessageRemindSubmenu({
               className={MESSAGE_MENU_ROW}
               key={preset}
               onClick={() => {
-                later.set(laterKeyOf(message), { remindAt: at });
-                onDone();
+                later.set(laterKeyOf(state.message), { remindAt: at });
+                actions?.setOverlay("menu", false);
               }}
             >
               <span className="flex-1">{label}</span>

@@ -11,21 +11,15 @@ import {
   TooltipTrigger,
 } from "@avazal/ui/components/tooltip";
 import { cn } from "@avazal/ui/lib/utils";
-import { Fragment } from "react";
+import { Fragment, use } from "react";
 import { recordEmoji } from "@/chat/frequent-emoji";
-import { targetKey } from "@/chat/message-ui-store";
 import { reactorParts } from "@/chat/who-reacted";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { AddReactionIcon } from "@/components/chat/chat-icons";
 import { EmojiGlyph } from "@/components/chat/emoji-glyph";
 import { EmojiPicker, PICKER_SURFACE } from "@/components/chat/emoji-picker";
 import { MemberLink, MemberName } from "@/components/chat/member-link";
-import {
-  setOverlay,
-  useCurrentMessage,
-  useMessageActions,
-  useOverlay,
-} from "@/components/chat/message-actions-context";
+import { MessageContext } from "@/components/chat/message/message-context";
 import { reactionPill } from "@/components/chat/reaction-pill";
 
 const isMine = (reaction: Reaction, me: ExternalId | null) =>
@@ -55,20 +49,13 @@ export function ReactionPills({
   readonly reactions: readonly Reaction[];
 }) {
   const { me } = useChatDirectory();
-  const target = useCurrentMessage();
-  const value = useMessageActions();
-  const overlay = useOverlay(
-    value?.store,
-    target === null ? "" : targetKey(target)
-  );
-  const live = target !== null && value !== null;
+  const context = use(MessageContext);
+  const actions = context?.actions ?? null;
+  const message = context?.state.message ?? null;
+  const live = actions !== null && message !== null;
   const toggle = (reaction: Reaction) => {
     if (live) {
-      value.actions.react(
-        target.message,
-        reaction.emoji,
-        !isMine(reaction, me)
-      );
+      actions.api.react(message, reaction.emoji, !isMine(reaction, me));
     }
   };
   const pick = (name: string) => {
@@ -77,12 +64,12 @@ export function ReactionPills({
     }
     recordEmoji(name);
     const existing = reactions.find((reaction) => reaction.emoji === name);
-    value.actions.react(
-      target.message,
+    actions.api.react(
+      message,
       name,
       existing === undefined || !isMine(existing, me)
     );
-    setOverlay(value.store, target, "pills-picker", false);
+    actions.setOverlay("pills-picker", false);
   };
   return (
     <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
@@ -111,10 +98,8 @@ export function ReactionPills({
       ))}
       {live ? (
         <Popover
-          onOpenChange={(open) =>
-            setOverlay(value.store, target, "pills-picker", open)
-          }
-          open={overlay === "pills-picker"}
+          onOpenChange={(open) => actions.setOverlay("pills-picker", open)}
+          open={context?.state.overlay === "pills-picker"}
         >
           <PopoverTrigger
             aria-label="Add reaction"

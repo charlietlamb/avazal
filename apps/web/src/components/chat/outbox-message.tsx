@@ -8,8 +8,11 @@ import { useChatSend } from "@/chat/composer/use-chat-send";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { FileChips } from "@/components/chat/file-chip";
-import { MessageHeader } from "@/components/chat/message-header";
-import { messageInsetClass } from "@/components/chat/message-item";
+import { Message } from "@/components/chat/message";
+import {
+  streamInset,
+  THREAD_REPLY_INSET,
+} from "@/components/chat/message/message-inset";
 import { OutboxStatusLine } from "@/components/chat/outbox-status-line";
 import { RichTextView } from "@/components/chat/rich-text";
 
@@ -40,40 +43,42 @@ export function OutboxMessage({
   const speaker = speakerOf(message.author, members);
   const busy = BUSY.has(entry.status._tag);
   return (
-    <article
-      aria-busy={busy}
-      className={cn(
-        "relative flex gap-2.5",
-        messageInsetClass(inset, { compact, continued, grouped })
-      )}
-      data-outbox={entry.status._tag}
-    >
-      {grouped ? (
-        <span className="w-9 shrink-0" />
-      ) : (
-        <ChatAvatar size="md" speaker={speaker} />
-      )}
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        {grouped ? null : (
-          <MessageHeader
-            linksOut={false}
-            message={message}
-            speaker={speaker}
-            withDay={false}
-          />
+    <Message message={message} place={inset === "stream" ? "stream" : "thread"}>
+      <article
+        aria-busy={busy}
+        className={cn(
+          "relative flex gap-2.5",
+          inset === "stream"
+            ? streamInset({ compact, continued, grouped })
+            : THREAD_REPLY_INSET
         )}
-        <div className="flex flex-col gap-0.5 opacity-55">
-          {message.content.blocks.length === 0 ? null : (
-            <RichTextView content={message.content} />
+        data-outbox={entry.status._tag}
+      >
+        {grouped ? (
+          <span className="w-9 shrink-0" />
+        ) : (
+          <ChatAvatar size="md" speaker={speaker} />
+        )}
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          {grouped ? null : (
+            <Message.Header>
+              <Message.Author />
+              <Message.Time />
+            </Message.Header>
           )}
-          <FileChips files={message.files} />
+          <div className="flex flex-col gap-0.5 opacity-55">
+            {message.content.blocks.length === 0 ? null : (
+              <RichTextView content={message.content} />
+            )}
+            <FileChips files={message.files} />
+          </div>
+          <OutboxStatusLine
+            entry={entry}
+            onDiscard={() => chat.discard(entry)}
+            onRetry={() => chat.retry(entry)}
+          />
         </div>
-        <OutboxStatusLine
-          entry={entry}
-          onDiscard={() => chat.discard(entry)}
-          onRetry={() => chat.retry(entry)}
-        />
-      </div>
-    </article>
+      </article>
+    </Message>
   );
 }

@@ -6,11 +6,6 @@ import {
 import { FLOATING_SURFACE } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { recordEmoji, useFrequentEmoji } from "@/chat/frequent-emoji";
-import {
-  isTarget,
-  type MessageTarget,
-  targetKey,
-} from "@/chat/message-ui-store";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import {
   CommentIcon,
@@ -21,33 +16,21 @@ import { ChatLink } from "@/components/chat/chat-link";
 import { MessageSourceMark } from "@/components/chat/chat-source-mark";
 import { EmojiGlyph } from "@/components/chat/emoji-glyph";
 import { EmojiPicker, PICKER_SURFACE } from "@/components/chat/emoji-picker";
-import {
-  setOverlay,
-  useMessageActions,
-  useOverlay,
-} from "@/components/chat/message-actions-context";
-import { MessageMenu } from "@/components/chat/message-menu";
+import { HOVER_BAR_BUTTON } from "@/components/chat/message/hover-bar-button";
+import { useMessage } from "@/components/chat/message/message-context";
+import { MessageMoreMenu } from "@/components/chat/message-menu/message-more-menu";
 import { SaveLaterButton } from "@/components/chat/save-later-button";
 
 const QUICK = 3;
 
-const BUTTON =
-  "flex size-7 shrink-0 items-center justify-center rounded-sm text-icon outline-none hover:bg-chip hover:text-ink focus-visible:bg-chip aria-expanded:bg-alpha-8 aria-expanded:text-ink [&>svg]:size-3.75";
-
-export function MessageHoverBar({
-  target,
-}: {
-  readonly target: MessageTarget;
-}) {
-  const value = useMessageActions();
+export function MessageHoverBar() {
+  const { actions, state } = useMessage();
   const { me } = useChatDirectory();
   const frequent = useFrequentEmoji();
-  const overlay = useOverlay(value?.store, targetKey(target));
-  if (value === null) {
+  if (state.bar === "hidden" || actions === null) {
     return null;
   }
-  const { actions, store } = value;
-  const { message, place } = target;
+  const { message, target } = state;
   const react = (name: string) => {
     recordEmoji(name);
     const mine = message.reactions.some(
@@ -56,12 +39,10 @@ export function MessageHoverBar({
         me !== null &&
         reaction.memberIds.includes(me)
     );
-    actions.react(message, name, !mine);
-    if (isTarget(store.get().active, targetKey(target))) {
-      store.set({ active: null });
-    }
+    actions.api.react(message, name, !mine);
+    actions.closeOverlay();
   };
-  const canReplyHere = place === "stream" && message.deletedAt === null;
+  const canReplyHere = target.place === "stream" && message.deletedAt === null;
   return (
     <div
       className={cn(
@@ -73,7 +54,10 @@ export function MessageHoverBar({
       {frequent.slice(0, QUICK).map((name) => (
         <button
           aria-label={`React with :${name}:`}
-          className={cn(BUTTON, "text-message leading-4.5 [&_img]:size-3.75")}
+          className={cn(
+            HOVER_BAR_BUTTON,
+            "text-message leading-4.5 [&_img]:size-3.75"
+          )}
           key={name}
           onClick={() => react(name)}
           type="button"
@@ -82,10 +66,10 @@ export function MessageHoverBar({
         </button>
       ))}
       <Popover
-        onOpenChange={(open) => setOverlay(store, target, "picker", open)}
-        open={overlay === "picker"}
+        onOpenChange={(open) => actions.setOverlay("picker", open)}
+        open={state.overlay === "picker"}
       >
-        <PopoverTrigger aria-label="Add reaction" className={BUTTON}>
+        <PopoverTrigger aria-label="Add reaction" className={HOVER_BAR_BUTTON}>
           <ReactIcon />
         </PopoverTrigger>
         <PopoverContent align="end" className={PICKER_SURFACE}>
@@ -96,7 +80,7 @@ export function MessageHoverBar({
       {canReplyHere ? (
         <ChatLink
           aria-label="Reply in thread"
-          className={BUTTON}
+          className={HOVER_BAR_BUTTON}
           to={{
             kind: "conversation",
             conversationId: message.conversationId,
@@ -108,28 +92,22 @@ export function MessageHoverBar({
       ) : null}
       <button
         aria-label="Forward message"
-        className={BUTTON}
-        onClick={() => setOverlay(store, target, "forward", true)}
+        className={HOVER_BAR_BUTTON}
+        onClick={() => actions.setOverlay("forward", true)}
         type="button"
       >
         <ForwardIcon />
       </button>
       {message.deletedAt === null ? (
-        <SaveLaterButton className={BUTTON} message={message} />
+        <SaveLaterButton className={HOVER_BAR_BUTTON} message={message} />
       ) : null}
       {message.deletedAt === null ? (
         <MessageSourceMark
-          className={BUTTON}
-          onOpen={() => actions.openInProvider(message)}
+          className={HOVER_BAR_BUTTON}
+          onOpen={() => actions.api.openInProvider(message)}
         />
       ) : null}
-      <MessageMenu
-        actions={actions}
-        open={overlay === "menu"}
-        store={store}
-        target={target}
-        triggerClassName={BUTTON}
-      />
+      <MessageMoreMenu />
     </div>
   );
 }

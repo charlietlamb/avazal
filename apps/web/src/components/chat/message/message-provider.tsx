@@ -1,0 +1,87 @@
+import type { ChatMessage } from "@avazal/schema/chat-message";
+import { useSearch } from "@tanstack/react-router";
+import type { ReactNode } from "react";
+import { conversationWithId, speakerOf } from "@/chat/chat-directory";
+import {
+  isTarget,
+  type MessagePlace,
+  type MessageTarget,
+} from "@/chat/message-ui-store";
+import { isOwnMessage } from "@/chat/own-message";
+import { useChatDirectory } from "@/components/chat/chat-context";
+import {
+  type MessageCommands,
+  MessageContext,
+} from "@/components/chat/message/message-context";
+import {
+  setOverlay,
+  useMessageActions,
+  useMessageBar,
+  useOverlay,
+} from "@/components/chat/message-actions-context";
+
+export function MessageProvider({
+  children,
+  message,
+  place,
+}: {
+  readonly children: ReactNode;
+  readonly message: ChatMessage;
+  readonly place: MessagePlace;
+}) {
+  const { conversations, me, members } = useChatDirectory();
+  const value = useMessageActions();
+  const target: MessageTarget = { message, place };
+  const { bar, editing, key } = useMessageBar(target);
+  const overlay = useOverlay(value?.store, key);
+  const thread = message.thread;
+  const threadOpen = useSearch({
+    strict: false,
+    select: (search) =>
+      place === "stream" &&
+      thread !== null &&
+      !thread.broadcast &&
+      search.thread === thread.rootId,
+  });
+  const actions: MessageCommands | null =
+    value === null
+      ? null
+      : {
+          api: value.actions,
+          closeOverlay: () => {
+            if (isTarget(value.store.get().active, key)) {
+              value.store.set({ active: null });
+            }
+          },
+          hover: (on) => {
+            if (on) {
+              value.store.set({ hovered: target });
+            } else if (isTarget(value.store.get().hovered, key)) {
+              value.store.set({ hovered: null });
+            }
+          },
+          setOverlay: (next, open) =>
+            setOverlay(value.store, target, next, open),
+          startEditing: () =>
+            value.store.set({ active: null, editing: target }),
+          stopEditing: () => value.store.set({ editing: null }),
+        };
+  return (
+    <MessageContext
+      value={{
+        actions,
+        meta: {
+          conversation: conversationWithId(
+            conversations,
+            message.conversationId
+          ),
+          own: isOwnMessage(message, me),
+          speaker: speakerOf(message.author, members),
+        },
+        state: { bar, editing, message, overlay, target, threadOpen },
+      }}
+    >
+      {children}
+    </MessageContext>
+  );
+}

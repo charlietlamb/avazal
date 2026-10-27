@@ -1,0 +1,6 @@
+import { useMessage } from "@/components/chat/message/message-context";
+import { ThreadSummary } from "@/components/chat/thread-summary";
+
+export function MessageThread() {
+  return <ThreadSummary message={useMessage().state.message} />;
+}

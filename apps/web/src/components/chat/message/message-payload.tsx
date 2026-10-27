@@ -10,7 +10,7 @@ import { useChatDirectory } from "@/components/chat/chat-context";
 import { FileChips } from "@/components/chat/file-chip";
 import { ImageAttachment } from "@/components/chat/image-attachment";
 import { ImageGrid } from "@/components/chat/image-grid";
-import { EditedMark } from "@/components/chat/message-header";
+import { EditedMark } from "@/components/chat/message/edited-mark";
 import { ReactionPills } from "@/components/chat/reaction-pills";
 import { RichTextView } from "@/components/chat/rich-text";
 import { SnippetFile } from "@/components/chat/snippet-file";
@@ -67,12 +67,14 @@ const withActor = (content: RichText, name: string): RichText => {
     : content;
 };
 
-export function MessageBody({
+export type MessageTone = "default" | "quiet";
+
+export function MessagePayload({
   message,
-  quiet = false,
+  tone,
 }: {
   readonly message: ChatMessage;
-  readonly quiet?: boolean;
+  readonly tone: MessageTone;
 }) {
   const { members } = useChatDirectory();
   if (message.restricted !== null) {
@@ -91,7 +93,7 @@ export function MessageBody({
         <div className="flex items-baseline gap-1.5">
           <RichTextView
             className={cn(
-              quiet && "text-ink-secondary",
+              tone === "quiet" && "text-ink-secondary",
               me && "text-ink-secondary italic"
             )}
             content={me ? withActor(message.content, actor) : message.content}
