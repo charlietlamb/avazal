@@ -1,9 +1,9 @@
 import type { SearchPage, SearchType } from "@avazal/schema/chat-search-api";
 import { EmptyState } from "@avazal/ui/components/empty-state";
+import { List } from "@avazal/ui/components/list";
 import { providerNote } from "@/chat/search-format";
 import type { SearchLookups } from "@/chat/search-lookups";
 import { useChatDirectory } from "@/components/chat/chat-context";
-import { SearchCard } from "@/components/chat/search/search-card";
 import { SearchChannelRow } from "@/components/chat/search/search-channel-row";
 import { SearchFileRow } from "@/components/chat/search/search-file-row";
 import { SearchMessageRow } from "@/components/chat/search/search-message-row";
@@ -70,17 +70,19 @@ function MainList({
     case "dms":
       return (
         <>
-          {page.messages.map((hit) => (
-            <SearchMessageRow
-              conversation={lookups.conversations.get(
-                hit.message.conversationId
-              )}
-              key={`${hit.message.conversationId}:${hit.message.id}`}
-              members={lookups.members}
-              message={hit.message}
-              terms={terms}
-            />
-          ))}
+          <List density="comfortable">
+            {page.messages.map((hit) => (
+              <SearchMessageRow
+                conversation={lookups.conversations.get(
+                  hit.message.conversationId
+                )}
+                key={`${hit.message.conversationId}:${hit.message.id}`}
+                members={lookups.members}
+                message={hit.message}
+                terms={terms}
+              />
+            ))}
+          </List>
           <p className="pt-3.5 text-2xs text-ink-subtle">
             {providerNote(page.provider, capabilities?.linkOut?.label ?? null)}
           </p>
@@ -88,7 +90,7 @@ function MainList({
       );
     case "people":
       return (
-        <SearchCard>
+        <List density="card">
           {page.people.map((member) => (
             <SearchPersonRow
               key={member.externalId}
@@ -96,11 +98,11 @@ function MainList({
               members={lookups.members}
             />
           ))}
-        </SearchCard>
+        </List>
       );
     case "channels":
       return (
-        <SearchCard>
+        <List density="card">
           {page.channels.map((conversation) => (
             <SearchChannelRow
               conversation={conversation}
@@ -109,11 +111,11 @@ function MainList({
               terms={terms}
             />
           ))}
-        </SearchCard>
+        </List>
       );
     default:
       return (
-        <SearchCard>
+        <List density="card">
           {page.files.map((hit) => (
             <SearchFileRow
               hit={hit}
@@ -122,7 +124,7 @@ function MainList({
               terms={terms}
             />
           ))}
-        </SearchCard>
+        </List>
       );
   }
 }

@@ -1,5 +1,5 @@
+import { List } from "@avazal/ui/components/list";
 import type { ReactNode } from "react";
-import { SearchCard } from "@/components/chat/search/search-card";
 
 export function SearchSideSection({
   children,
@@ -26,7 +26,7 @@ export function SearchSideSection({
           See all
         </button>
       </div>
-      <SearchCard>{children}</SearchCard>
+      <List density="card">{children}</List>
     </section>
   );
 }

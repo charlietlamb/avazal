@@ -1,5 +1,6 @@
 import type { Conversation } from "@avazal/schema/chat";
 import type { FileHit } from "@avazal/schema/chat-search-api";
+import { List } from "@avazal/ui/components/list";
 import {
   conversationTitle,
   isChannel,
@@ -12,7 +13,6 @@ import { fileUrl } from "@/chat/file-urls";
 import type { SearchLookups } from "@/chat/search-lookups";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { HighlightedText } from "@/components/chat/search/highlighted-text";
-import { SEARCH_CARD_ROW } from "@/components/chat/search/search-card";
 import { fileExtension } from "@/mail/compose-attachments";
 
 const placeOf = (conversation: Conversation | undefined, members: Members) => {
@@ -48,27 +48,27 @@ export function SearchFileRow({
   ]
     .filter((part) => part !== null)
     .join(" · ");
+  const name = file.title ?? file.name;
   return (
-    <a
-      className={SEARCH_CARD_ROW}
-      href={
-        withFiles && workspaceId !== null
-          ? fileUrl(workspaceId, file.id, "full")
-          : undefined
-      }
-      {...fileLinkAttributes("open", file.name)}
-    >
+    <List.Row>
+      <List.RowLink
+        aria-label={`Open ${name}`}
+        href={
+          withFiles && workspaceId !== null
+            ? fileUrl(workspaceId, file.id, "full")
+            : undefined
+        }
+        {...fileLinkAttributes("open", file.name)}
+      />
       <span className="flex size-8 shrink-0 items-center justify-center rounded-control bg-chip font-semibold text-4xs text-ink-secondary">
         {kind}
       </span>
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-ink text-label">
-          <HighlightedText terms={terms} text={file.title ?? file.name} />
-        </span>
-        <span className="truncate text-ink-faint text-xs leading-4">
-          {subtitle}
-        </span>
-      </span>
-    </a>
+      <List.Content>
+        <List.Title className="font-normal">
+          <HighlightedText terms={terms} text={name} />
+        </List.Title>
+        <List.Description>{subtitle}</List.Description>
+      </List.Content>
+    </List.Row>
   );
 }

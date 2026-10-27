@@ -1,5 +1,6 @@
 import type { Conversation } from "@avazal/schema/chat";
 import type { ChatMessage } from "@avazal/schema/chat-message";
+import { List } from "@avazal/ui/components/list";
 import {
   conversationTitle,
   isDirect,
@@ -69,18 +70,21 @@ export function SearchMessageRow({
   const reply = isReply(message);
   const replies = reply ? 0 : (message.thread?.replyCount ?? 0);
   return (
-    <div className="relative flex shrink-0 gap-3 border-border-subtle border-b py-3.5 has-[>a:focus-visible]:bg-alpha-4 has-[>a:hover]:bg-alpha-4">
-      <ChatLink
+    <List.Row className="gap-3 rounded-none border-border-subtle border-b px-0 py-3.5">
+      <List.RowLink
         aria-label={`Open message from ${speaker.name}`}
-        className="absolute inset-0 outline-none"
-        to={{
-          kind: "conversation",
-          conversationId: message.conversationId,
-          threadId: reply ? (message.thread?.rootId ?? null) : null,
-        }}
+        render={
+          <ChatLink
+            to={{
+              kind: "conversation",
+              conversationId: message.conversationId,
+              threadId: reply ? (message.thread?.rootId ?? null) : null,
+            }}
+          />
+        }
       />
       <ChatAvatar speaker={speaker} />
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <List.Content className="gap-0.5">
         <span className="flex h-5 min-w-0 items-center gap-2">
           <span className="shrink-0 truncate font-medium text-ink text-label">
             {speaker.name}
@@ -112,7 +116,7 @@ export function SearchMessageRow({
             {replyLabel(replies)}
           </span>
         ) : null}
-      </span>
-    </div>
+      </List.Content>
+    </List.Row>
   );
 }
