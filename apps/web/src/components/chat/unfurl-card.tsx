@@ -3,6 +3,9 @@ import { cn } from "@avazal/ui/lib/utils";
 import {
   ATTACHMENT_CARD,
   AttachmentSource,
+  CARD_MEDIA,
+  CARD_TEXT,
+  CARD_TITLE,
 } from "@/components/chat/attachment-source";
 import { MediaPreview } from "@/components/chat/block-media";
 import { ThumbImage } from "@/components/chat/thumb-image";
@@ -24,7 +27,7 @@ export function UnfurlCard({
       rel="noreferrer"
       target="_blank"
     >
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <span className="flex min-w-0 flex-1 flex-col gap-1">
         {unfurl.service === null ? null : (
           <AttachmentSource
             iconUrl={unfurl.serviceIconUrl}
@@ -32,19 +35,15 @@ export function UnfurlCard({
           />
         )}
         {unfurl.title === null ? null : (
-          <span className="font-medium text-ink text-label">
-            {unfurl.title}
-          </span>
+          <span className={CARD_TITLE}>{unfurl.title}</span>
         )}
         {unfurl.text === null ? null : (
-          <span className="text-ink-muted text-xs leading-4.5">
-            {unfurl.text}
-          </span>
+          <span className={CARD_TEXT}>{unfurl.text}</span>
         )}
         {unfurl.imageUrl === null ? null : (
           <MediaPreview
             alt={unfurl.title ?? ""}
-            className="h-57"
+            className={CARD_MEDIA}
             play={unfurl.video === true}
             url={unfurl.imageUrl}
           />

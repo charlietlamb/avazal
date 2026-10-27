@@ -2,22 +2,24 @@ import type {
   Card,
   CardField as CardFieldSchema,
 } from "@avazal/schema/chat-message";
-
-type CardField = typeof CardFieldSchema.Type;
-
 import type { RichText } from "@avazal/schema/chat-rich-text";
 import { cn } from "@avazal/ui/lib/utils";
+import type { ReactNode } from "react";
 import { chatClock, chatDay } from "@/chat/chat-time";
 import {
   ATTACHMENT_CARD,
-  AttachmentSource,
+  CARD_MEDIA,
+  CARD_TEXT,
+  CARD_TITLE,
+  SourceIcon,
 } from "@/components/chat/attachment-source";
 import { MediaPreview } from "@/components/chat/block-media";
 import { useChatDirectory } from "@/components/chat/chat-context";
+import { FieldGrid } from "@/components/chat/field-grid";
 import { RichTextView } from "@/components/chat/rich-text";
 import { ThumbImage } from "@/components/chat/thumb-image";
 
-const FIELD_LABEL = "font-semibold text-ink-muted text-xs leading-5";
+type CardField = typeof CardFieldSchema.Type;
 
 const fieldValue = (value: CardField["value"]): RichText =>
   typeof value === "string"
@@ -26,43 +28,20 @@ const fieldValue = (value: CardField["value"]): RichText =>
       }
     : value;
 
-export function ColorBar({ color }: { readonly color: string | null }) {
-  return color === null ? null : (
-    <span
-      className="absolute inset-y-0 left-0 w-0.75 rounded-l-md"
-      style={{ backgroundColor: color }}
-    />
-  );
-}
-
-function Field({ field }: { readonly field: CardField }) {
+export function ColorBarCard({
+  children,
+  color,
+}: {
+  readonly children: ReactNode;
+  readonly color: string | null;
+}) {
   return (
-    <span className="flex items-baseline gap-1.5">
-      <span className={FIELD_LABEL}>{field.title}</span>
-      <RichTextView
-        className="text-ink text-label"
-        content={fieldValue(field.value)}
-      />
-    </span>
-  );
-}
-
-function Fields({ fields }: { readonly fields: readonly CardField[] }) {
-  const short = fields.filter((field) => field.short);
-  const long = fields.filter((field) => !field.short);
-  return (
-    <span className="flex flex-col gap-1 pt-1">
-      {short.length === 0 ? null : (
-        <span className="flex flex-wrap gap-x-7 gap-y-1">
-          {short.map((field, index) => (
-            <Field field={field} key={`short:${index}`} />
-          ))}
-        </span>
+    <div className={cn(ATTACHMENT_CARD, "flex-row gap-0 overflow-hidden p-0")}>
+      {color === null ? null : (
+        <span className="w-0.75 shrink-0" style={{ backgroundColor: color }} />
       )}
-      {long.map((field, index) => (
-        <Field field={field} key={`long:${index}`} />
-      ))}
-    </span>
+      <div className="flex min-w-0 flex-1 gap-3 p-3">{children}</div>
+    </div>
   );
 }
 
@@ -75,15 +54,9 @@ function Footer({ card }: { readonly card: typeof Card.Type }) {
     return null;
   }
   return (
-    <span className="flex items-center gap-1.5 pt-1 text-ink-subtle text-xs">
+    <span className="flex items-center gap-1.5 pt-0.5 text-ink-subtle text-xs">
       {card.footerIconUrl ? (
-        <img
-          alt=""
-          className="size-3 shrink-0 rounded-xs"
-          height={12}
-          src={card.footerIconUrl}
-          width={12}
-        />
+        <SourceIcon className="size-3 rounded-xs" url={card.footerIconUrl} />
       ) : null}
       {text}
     </span>
@@ -95,23 +68,20 @@ export function LegacyCard({ card }: { readonly card: typeof Card.Type }) {
   return (
     <>
       {card.pretext === null ? null : <RichTextView content={card.pretext} />}
-      <div
-        className={cn(
-          ATTACHMENT_CARD,
-          "relative flex-row gap-3",
-          card.color !== null && "pl-3.5"
-        )}
-      >
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <ColorBarCard color={card.color}>
+        <span className="flex min-w-0 flex-1 flex-col gap-2">
           {card.authorName === null ? null : (
-            <AttachmentSource
-              iconUrl={card.authorIconUrl}
-              label={card.authorName}
-            />
+            <span className="flex items-center gap-1.5 font-medium text-ink-secondary text-xs">
+              <SourceIcon
+                className="size-4 rounded-tile"
+                url={card.authorIconUrl}
+              />
+              {card.authorName}
+            </span>
           )}
           {card.title === null ? null : (
             <a
-              className="font-medium text-ink text-label hover:underline"
+              className={cn(CARD_TITLE, "hover:underline")}
               href={card.titleUrl ?? undefined}
               rel="noreferrer"
               target="_blank"
@@ -120,16 +90,22 @@ export function LegacyCard({ card }: { readonly card: typeof Card.Type }) {
             </a>
           )}
           {card.text === null ? null : (
-            <RichTextView
-              className="text-ink-muted text-xs leading-4.5"
-              content={card.text}
+            <RichTextView className={CARD_TEXT} content={card.text} />
+          )}
+          {card.fields.length === 0 ? null : (
+            <FieldGrid
+              fields={card.fields.map((field) => ({
+                label: field.title,
+                value: fieldValue(field.value),
+                wide: !field.short,
+              }))}
+              size="card"
             />
           )}
-          {card.fields.length === 0 ? null : <Fields fields={card.fields} />}
           {card.imageUrl === null ? null : (
             <MediaPreview
               alt={card.title ?? ""}
-              className="h-37.5"
+              className={CARD_MEDIA}
               play={false}
               url={card.imageUrl}
             />
@@ -137,8 +113,7 @@ export function LegacyCard({ card }: { readonly card: typeof Card.Type }) {
           <Footer card={card} />
         </span>
         {thumb === null ? null : <ThumbImage src={thumb} />}
-        <ColorBar color={card.color} />
-      </div>
+      </ColorBarCard>
     </>
   );
 }
