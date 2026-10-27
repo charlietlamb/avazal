@@ -1,4 +1,5 @@
 import {
+  chatActivityDone,
   chatConversation,
   chatMembership,
   chatMention,
@@ -8,6 +9,11 @@ import {
 } from "@avazal/db/schema";
 import type { ActivityKind, ActivityTab } from "@avazal/schema/chat-api";
 import { ExternalId } from "@avazal/schema/chat-ids";
+import {
+  activityDoneId,
+  type DoneIndex,
+  isActivityDone,
+} from "@avazal/schema/chat-saved";
 import { and, desc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { Schema } from "effect";
 import type { MessageRow } from "./rows";
@@ -205,17 +211,43 @@ const kindsFor: Record<ActivityTab, readonly ActivityKind[]> = {
   dms: ["dm"],
 };
 
+const doneFor = async (db: Db, viewer: Viewer): Promise<DoneIndex> => {
+  const rows = await db
+    .select({
+      conversationId: chatActivityDone.conversationId,
+      messageId: chatActivityDone.messageId,
+      doneAt: chatActivityDone.doneAt,
+    })
+    .from(chatActivityDone)
+    .where(eq(chatActivityDone.accountId, viewer.accountId));
+  return new Map(rows.map((row) => [activityDoneId(row), row.doneAt]));
+};
+
+const notDone = (done: DoneIndex) => (hit: ActivityHit) =>
+  !isActivityDone(
+    done,
+    {
+      conversationId: hit.row.conversationId,
+      messageId: hit.row.externalId,
+    },
+    hit.at
+  );
+
 export const activityHits = async (
   db: Db,
   viewer: Viewer,
   targets: readonly string[],
   tab: ActivityTab
 ) => {
-  const found = await Promise.all(
-    kindsFor[tab].map((kind) => sources[kind](db, viewer, targets))
-  );
+  const [found, done] = await Promise.all([
+    Promise.all(
+      kindsFor[tab].map((kind) => sources[kind](db, viewer, targets))
+    ),
+    doneFor(db, viewer),
+  ]);
   return found
     .flat()
+    .filter(notDone(done))
     .sort((left, right) => right.at.getTime() - left.at.getTime())
     .slice(0, LIMIT);
 };

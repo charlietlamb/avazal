@@ -1,3 +1,4 @@
+import { ChatActivityDoneLive } from "@avazal/chat/chat-activity-done";
 import { ChatDirectoryLive } from "@avazal/chat/chat-directory";
 import { ChatDraftsLive } from "@avazal/chat/chat-drafts";
 import { ChatEventsLive } from "@avazal/chat/chat-events";
@@ -44,6 +45,7 @@ export const ChatLive = Layer.mergeAll(
   HistoryNudgeLive,
   ChatDraftsLive,
   ChatLaterLive,
+  ChatActivityDoneLive,
   ChatPreferencesStoreLive,
   ChatWritesWithContextLive
 ).pipe(Layer.provideMerge(ChatEngineLive));

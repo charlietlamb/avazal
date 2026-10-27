@@ -9,6 +9,9 @@ import { ChatRejected } from "./chat-api";
 import { ChatWorkspaceId, ConversationId, ExternalId } from "./chat-ids";
 import { ChatList, ListCellUpdate, ListItem } from "./chat-lists";
 import {
+  ActivityDone,
+  ActivityDoneKey,
+  ActivityDonePage,
   ChatDraft,
   ChatPreferences,
   ChatPreferencesPatch,
@@ -85,6 +88,24 @@ export class ChatSavedApi extends HttpApiGroup.make("chatSaved")
   .add(
     HttpApiEndpoint.del("deleteLater", "/v1/chat/later")
       .setUrlParams(LaterKey)
+      .addSuccess(HttpApiSchema.NoContent)
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.get("activityDone", "/v1/chat/activity/done")
+      .setUrlParams(WorkspaceQuery)
+      .addSuccess(ActivityDonePage)
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.put("markActivityDone", "/v1/chat/activity/done")
+      .setPayload(ActivityDoneKey)
+      .addSuccess(ActivityDone)
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.del("undoActivityDone", "/v1/chat/activity/done")
+      .setUrlParams(ActivityDoneKey)
       .addSuccess(HttpApiSchema.NoContent)
       .addError(HttpApiError.NotFound)
   )

@@ -13,6 +13,7 @@
     "./chat-drafts": "./src/repositories/chat-drafts.ts",
     "./chat-events": "./src/repositories/chat-events.ts",
     "./chat-hints": "./src/services/chat-hints.ts",
+    "./chat-activity-done": "./src/repositories/chat-activity-done.ts",
     "./chat-later": "./src/repositories/chat-later.ts",
     "./chat-links": "./src/services/chat-links.ts",
     "./chat-lookups": "./src/repositories/chat-lookups.ts",

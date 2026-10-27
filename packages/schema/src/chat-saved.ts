@@ -41,6 +41,41 @@ export const LaterKey = Schema.Struct({
 });
 export type LaterKey = typeof LaterKey.Type;
 
+export const ActivityDoneKey = Schema.Struct({
+  conversationId: ConversationId,
+  messageId: ExternalId,
+});
+export type ActivityDoneKey = typeof ActivityDoneKey.Type;
+
+export const ActivityDone = Schema.Struct({
+  ...ActivityDoneKey.fields,
+  doneAt: Schema.Date,
+});
+export type ActivityDone = typeof ActivityDone.Type;
+
+export const ActivityDonePage = Schema.Struct({
+  items: Schema.Array(ActivityDone),
+});
+export type ActivityDonePage = typeof ActivityDonePage.Type;
+
+export type DoneIndex = ReadonlyMap<string, Date>;
+
+interface DoneRef {
+  readonly conversationId: string;
+  readonly messageId: string;
+}
+
+export const activityDoneId = (key: DoneRef) =>
+  `${key.conversationId}:${key.messageId}`;
+
+export const doneIndex = (items: readonly ActivityDone[]): DoneIndex =>
+  new Map(items.map((item) => [activityDoneId(item), item.doneAt]));
+
+export const isActivityDone = (done: DoneIndex, key: DoneRef, at: Date) => {
+  const doneAt = done.get(activityDoneId(key));
+  return doneAt !== undefined && at.getTime() <= doneAt.getTime();
+};
+
 export const LaterItem = Schema.Struct({
   ...LaterKey.fields,
   state: LaterState,

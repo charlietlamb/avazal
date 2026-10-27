@@ -3,6 +3,7 @@ import { chatScope } from "@avazal/crypto/scope";
 import { Database } from "@avazal/db/client";
 import {
   chatAccount,
+  chatActivityDone,
   chatConversation,
   chatDraft,
   chatLater,
@@ -16,6 +17,7 @@ import { Clock, Context, Effect, Layer } from "effect";
 
 export interface DeletionReport {
   readonly accounts: number;
+  readonly activityDone: number;
   readonly conversations: number;
   readonly drafts: number;
   readonly later: number;
@@ -28,6 +30,7 @@ const EMPTY: DeletionReport = {
   accounts: 0,
   conversations: 0,
   drafts: 0,
+  activityDone: 0,
   later: 0,
   memberships: 0,
   threadStates: 0,
@@ -100,6 +103,10 @@ export const ChatDeletionLive = Layer.effect(
               .delete(chatDraft)
               .where(eq(chatDraft.accountId, accountId))
               .returning({ accountId: chatDraft.accountId });
+            const activityDone = await tx
+              .delete(chatActivityDone)
+              .where(eq(chatActivityDone.accountId, accountId))
+              .returning({ accountId: chatActivityDone.accountId });
             const later = await tx
               .delete(chatLater)
               .where(eq(chatLater.accountId, accountId))
@@ -156,6 +163,7 @@ export const ChatDeletionLive = Layer.effect(
               accounts: 1,
               conversations: conversations.length,
               drafts: drafts.length,
+              activityDone: activityDone.length,
               later: later.length,
               memberships: memberships.length,
               threadStates: threadStates.length,

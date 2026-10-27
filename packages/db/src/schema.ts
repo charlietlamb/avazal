@@ -17,6 +17,7 @@ import { verification } from "./schema/auth/verifications";
 import { calendarCalendar } from "./schema/calendar/calendars";
 import { calendarEvent } from "./schema/calendar/events";
 import { chatAccount } from "./schema/chat/accounts";
+import { chatActivityDone } from "./schema/chat/activity-done";
 import { chatConversationMember } from "./schema/chat/conversation-members";
 import { chatConversation } from "./schema/chat/conversations";
 import { chatDelivery } from "./schema/chat/deliveries";
@@ -79,6 +80,7 @@ export { verification } from "./schema/auth/verifications";
 export { calendarCalendar } from "./schema/calendar/calendars";
 export { calendarEvent } from "./schema/calendar/events";
 export { chatAccount } from "./schema/chat/accounts";
+export { chatActivityDone } from "./schema/chat/activity-done";
 export { chatConversationMember } from "./schema/chat/conversation-members";
 export { chatConversation } from "./schema/chat/conversations";
 export { chatDelivery } from "./schema/chat/deliveries";
@@ -169,6 +171,7 @@ export const schema = {
   schedulingPreferences,
   calendarHold,
   chatAccount,
+  chatActivityDone,
   chatConversationMember,
   chatConversation,
   chatDelivery,

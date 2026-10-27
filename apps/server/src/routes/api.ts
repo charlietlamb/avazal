@@ -50,14 +50,17 @@ import {
   realtimeTyping,
 } from "./chat/realtime";
 import {
+  chatActivityDone,
   chatDeleteDraft,
   chatDeleteLater,
   chatDrafts,
   chatLater,
+  chatMarkActivityDone,
   chatPreferences,
   chatSaveDraft,
   chatSaveLater,
   chatSetPreferences,
+  chatUndoActivityDone,
 } from "./chat/saved";
 import { chatSearch } from "./chat/search";
 import {
@@ -379,6 +382,9 @@ const ChatSavedLive = HttpApiBuilder.group(AvazalApi, "chatSaved", (handlers) =>
     .handle("later", chatLater)
     .handle("saveLater", chatSaveLater)
     .handle("deleteLater", chatDeleteLater)
+    .handle("activityDone", chatActivityDone)
+    .handle("markActivityDone", chatMarkActivityDone)
+    .handle("undoActivityDone", chatUndoActivityDone)
     .handle("preferences", chatPreferences)
     .handle("setPreferences", chatSetPreferences)
 );

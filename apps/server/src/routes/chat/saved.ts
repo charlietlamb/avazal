@@ -1,8 +1,10 @@
+import { ChatActivityDone } from "@avazal/chat/chat-activity-done";
 import { ChatDrafts } from "@avazal/chat/chat-drafts";
 import { ChatLater } from "@avazal/chat/chat-later";
 import { ChatPreferencesStore } from "@avazal/chat/chat-preferences";
 import type { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat-ids";
 import type {
+  ActivityDoneKey,
   ChatPreferencesPatch,
   DraftKey,
   LaterKey,
@@ -98,6 +100,47 @@ export const chatDeleteLater = ({ urlParams }: { urlParams: LaterKey }) =>
     yield* found(later.remove(yield* CurrentMember, urlParams));
   }).pipe(
     Effect.withSpan("ChatSavedApi.deleteLater"),
+    Effect.annotateLogs({
+      conversationId: urlParams.conversationId,
+      messageId: urlParams.messageId,
+    })
+  );
+
+export const chatActivityDone = ({ urlParams }: WorkspaceQuery) =>
+  Effect.gen(function* () {
+    const done = yield* ChatActivityDone;
+    return yield* found(done.list(yield* CurrentMember, urlParams.workspaceId));
+  }).pipe(
+    Effect.withSpan("ChatSavedApi.activityDone"),
+    Effect.annotateLogs({ workspaceId: urlParams.workspaceId })
+  );
+
+export const chatMarkActivityDone = ({
+  payload,
+}: {
+  payload: ActivityDoneKey;
+}) =>
+  Effect.gen(function* () {
+    const done = yield* ChatActivityDone;
+    return yield* found(done.markDone(yield* CurrentMember, payload));
+  }).pipe(
+    Effect.withSpan("ChatSavedApi.markActivityDone"),
+    Effect.annotateLogs({
+      conversationId: payload.conversationId,
+      messageId: payload.messageId,
+    })
+  );
+
+export const chatUndoActivityDone = ({
+  urlParams,
+}: {
+  urlParams: ActivityDoneKey;
+}) =>
+  Effect.gen(function* () {
+    const done = yield* ChatActivityDone;
+    yield* found(done.undo(yield* CurrentMember, urlParams));
+  }).pipe(
+    Effect.withSpan("ChatSavedApi.undoActivityDone"),
     Effect.annotateLogs({
       conversationId: urlParams.conversationId,
       messageId: urlParams.messageId,

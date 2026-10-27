@@ -48,6 +48,7 @@ const Deletion = Layer.succeed(
     revokeAccount: () =>
       Effect.as(record("deleted"), {
         accounts: 1,
+        activityDone: 0,
         conversations: 0,
         drafts: 0,
         later: 0,
