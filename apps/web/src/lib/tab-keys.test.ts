@@ -28,9 +28,9 @@ describe("resolveTabKey", () => {
         code: "KeyW",
       })
     ).toEqual({ kind: "closeOthers" });
-    expect(
-      resolveTabKey(press("w", { altKey: true, metaKey: true }))
-    ).toEqual({ kind: "closeOthers" });
+    expect(resolveTabKey(press("w", { altKey: true, metaKey: true }))).toEqual({
+      kind: "closeOthers",
+    });
     expect(
       resolveTabKey(press("w", { altKey: true, ctrlKey: true }))
     ).toBeNull();
