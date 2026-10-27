@@ -1,5 +1,6 @@
-import { Pill } from "@avazal/ui/components/pill";
-import { HashIcon, LockSimpleIcon } from "@phosphor-icons/react";
+import { FOCUS_RING } from "@avazal/ui/lib/focus";
+import { mentionClass } from "@avazal/ui/lib/mention";
+import { cn } from "@avazal/ui/lib/utils";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ChatLink } from "@/components/chat/chat-link";
 import type { InlineProps } from "@/components/chat/rich/inline-props";
@@ -10,31 +11,18 @@ export function ChannelInline({
   const { conversations } = useChatDirectory();
   const conversation = conversations.get(conversationExternalId);
   if (conversation === undefined) {
-    return (
-      <Pill className="gap-1" variant="inline">
-        <Pill.Icon render={<HashIcon weight="bold" />} />
-        <Pill.Label>channel</Pill.Label>
-      </Pill>
-    );
+    return <span className={mentionClass("mention")}>#channel</span>;
   }
-  const Icon = conversation.kind === "private" ? LockSimpleIcon : HashIcon;
   return (
-    <Pill
-      aria-label={`#${conversation.name ?? "channel"}`}
-      className="gap-1"
-      render={
-        <ChatLink
-          to={{
-            kind: "conversation",
-            conversationId: conversation.id,
-            threadId: null,
-          }}
-        />
-      }
-      variant="inline"
+    <ChatLink
+      className={cn(mentionClass("mention"), `outline-none ${FOCUS_RING}`)}
+      to={{
+        kind: "conversation",
+        conversationId: conversation.id,
+        threadId: null,
+      }}
     >
-      <Pill.Icon render={<Icon weight="bold" />} />
-      <Pill.Label>{conversation.name ?? "channel"}</Pill.Label>
-    </Pill>
+      #{conversation.name ?? "channel"}
+    </ChatLink>
   );
 }

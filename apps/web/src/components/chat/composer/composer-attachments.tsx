@@ -1,46 +1,16 @@
-import type {
-  ComposerAttachment,
-  UploadState,
-} from "@/chat/composer/composer-state";
-import { AttachmentChips } from "@/components/mail/attachment-chips";
-import type { AttachmentChip } from "@/mail/compose-attachments";
+import { useComposer } from "@/components/chat/composer/composer-context";
+import { ComposerFile } from "@/components/chat/composer/composer-file";
 
-const chipState = (state: UploadState): AttachmentChip["state"] => {
-  switch (state._tag) {
-    case "Uploading":
-      return state;
-    case "Failed":
-      return { _tag: "Failed", message: state.reason };
-    default:
-      return { _tag: "Ready" };
+export function ComposerAttachments() {
+  const { state } = useComposer();
+  if (state.attachments.length === 0) {
+    return null;
   }
-};
-
-export function ComposerAttachments({
-  attachments,
-  onRemove,
-  onRetry,
-}: {
-  readonly attachments: readonly ComposerAttachment[];
-  readonly onRemove: (id: string) => void;
-  readonly onRetry: (attachment: ComposerAttachment) => void;
-}) {
   return (
-    <AttachmentChips
-      chips={attachments.map((attachment) => ({
-        id: attachment.id,
-        filename: attachment.name,
-        size: attachment.size,
-        state: chipState(attachment.state),
-      }))}
-      className="px-2 pb-1.5"
-      onRemove={(chip) => onRemove(chip.id)}
-      onRetry={(chip) => {
-        const attachment = attachments.find((item) => item.id === chip.id);
-        if (attachment !== undefined) {
-          onRetry(attachment);
-        }
-      }}
-    />
+    <div className="flex flex-wrap gap-1.5 px-2 pb-1">
+      {state.attachments.map((attachment) => (
+        <ComposerFile attachment={attachment} key={attachment.id} />
+      ))}
+    </div>
   );
 }

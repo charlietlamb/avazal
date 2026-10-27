@@ -6,6 +6,7 @@ import { ContactAvatar } from "@/contacts/contact-avatar";
 
 const SHAPE = {
   xs: "rounded-tile",
+  row: "rounded-tile",
   sm: "rounded-item",
   md: "rounded-md",
   lg: "size-12 rounded-lg text-title",
@@ -14,6 +15,7 @@ const SHAPE = {
 
 const TILE = {
   xs: "size-4 text-3xs leading-3",
+  row: "size-4.5 text-3xs leading-3",
   sm: "size-5 text-xs leading-4",
   md: "size-9 text-lg leading-6",
   lg: "text-xl leading-7",
@@ -22,6 +24,7 @@ const TILE = {
 
 const AVATAR_SIZE: Record<keyof typeof SHAPE, AvatarSize> = {
   xs: 16,
+  row: 18,
   sm: 20,
   md: 36,
   lg: 40,

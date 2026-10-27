@@ -13,8 +13,7 @@ import { FIXTURE_WORKSPACE_ID } from "@/components/dev/chat-fixture-board";
 export const COMPOSER_SCENES = [
   "idle",
   "focused",
-  "formatting",
-  "language",
+  "typing",
   "mention",
   "channel",
   "emoji",
@@ -27,6 +26,8 @@ export const COMPOSER_SCENES = [
   "thread",
   "failed",
   "editing",
+  "archived",
+  "restricted",
 ] as const;
 export type ComposerScene = (typeof COMPOSER_SCENES)[number];
 
@@ -44,26 +45,26 @@ const section = (...text: readonly string[]): RichText => ({
 
 const TYPED = section("Approving Harbor at 15% for 12 months");
 
-const FORMATTED: RichText = {
+const WITH_MENTIONS: RichText = {
   blocks: [
     {
       _tag: "Section",
       inlines: [
-        { _tag: "Text", text: "Approving Harbor at " },
-        { _tag: "Text", text: "15%", style: { bold: true } },
-        { _tag: "Text", text: " for 12 months" },
+        { _tag: "Text", text: "Thanks " },
+        { _tag: "MemberMention", memberId: ExternalId.make("U0MAYA") },
+        { _tag: "Text", text: " and " },
+        { _tag: "GroupMention", groupId: ExternalId.make("S0DESIGN") },
+        { _tag: "Text", text: ", the pilot review moves to " },
+        {
+          _tag: "ConversationMention",
+          conversationExternalId: ExternalId.make("C0DESIGN"),
+        },
+        { _tag: "Text", text: " on Thursday. Notes are in " },
+        { _tag: "Link", url: "https://example.com/brief", text: "the brief" },
+        { _tag: "Text", text: ", run " },
+        { _tag: "Text", text: "bun run export", style: { code: true } },
+        { _tag: "Text", text: " first." },
       ],
-    },
-  ],
-};
-
-const CODE: RichText = {
-  blocks: [
-    { _tag: "Section", inlines: [{ _tag: "Text", text: "The diff:" }] },
-    {
-      _tag: "Code",
-      language: "typescript",
-      inlines: [{ _tag: "Text", text: "const diff = await invoices.diff()" }],
     },
   ],
 };
@@ -112,8 +113,7 @@ const seed = (
 const SEEDS: Readonly<Record<ComposerScene, ComposerSeed | null>> = {
   idle: null,
   focused: seed(TYPED),
-  formatting: seed(FORMATTED, { formatting: true }),
-  language: seed(CODE, { formatting: true, menu: "language" }),
+  typing: seed(WITH_MENTIONS),
   mention: seed(section("Can @ma")),
   channel: seed(section("Moving this to #des")),
   emoji: seed(section("Nice :ey")),
@@ -134,7 +134,22 @@ const SEEDS: Readonly<Record<ComposerScene, ComposerSeed | null>> = {
   ),
   failed: null,
   editing: null,
+  archived: null,
+  restricted: null,
 };
+
+const BLOCKED: Partial<
+  Record<
+    ComposerScene,
+    { readonly archived?: true; readonly postingRestricted?: true }
+  >
+> = {
+  archived: { archived: true },
+  restricted: { postingRestricted: true },
+};
+
+export const sceneConversationPatch = (scene: ComposerScene | null) =>
+  scene === null ? {} : (BLOCKED[scene] ?? {});
 
 export const composerSeed = (scene: ComposerScene | null) =>
   scene === null ? null : SEEDS[scene];

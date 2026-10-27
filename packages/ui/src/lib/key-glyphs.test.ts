@@ -4,10 +4,16 @@ import { chordGlyphs, keyGlyphs, keySpeech } from "./key-glyphs";
 describe("keyGlyphs", () => {
   test("renders chords and sequences with the Apple command key", () => {
     expect(
-      ["mod+k", "g w", "shift+?", "mod+enter", "escape", "shift+u"].map(
-        (keys) => keyGlyphs(keys, "⌘")
-      )
-    ).toEqual([["⌘K"], ["G", "W"], ["?"], ["⌘↵"], ["Esc"], ["⇧U"]]);
+      [
+        "mod+k",
+        "g w",
+        "shift+?",
+        "mod+enter",
+        "escape",
+        "shift+u",
+        "shift+mod+enter",
+      ].map((keys) => keyGlyphs(keys, "⌘"))
+    ).toEqual([["⌘K"], ["G", "W"], ["?"], ["⌘↵"], ["Esc"], ["⇧U"], ["⇧⌘↵"]]);
   });
 
   test("renders Ctrl on other platforms", () => {

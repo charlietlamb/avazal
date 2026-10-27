@@ -1,10 +1,6 @@
-import { Pill } from "@avazal/ui/components/pill";
+import { mentionClass } from "@avazal/ui/lib/mention";
 import type { InlineProps } from "@/components/chat/rich/inline-props";
 
 export function BroadcastInline({ inline }: InlineProps<"Broadcast">) {
-  return (
-    <Pill className="px-1.5" tone="attention" variant="inline">
-      @{inline.range}
-    </Pill>
-  );
+  return <span className={mentionClass("attention")}>@{inline.range}</span>;
 }

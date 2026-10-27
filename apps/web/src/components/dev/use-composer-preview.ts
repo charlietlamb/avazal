@@ -8,6 +8,7 @@ import { fixtureBackend } from "@/components/dev/chat-composer-backend";
 import {
   type ComposerScene,
   composerSeed,
+  sceneConversationPatch,
   sceneOutbox,
   sceneScheduled,
 } from "@/components/dev/chat-composer-scenes";
@@ -16,7 +17,11 @@ import { FIXTURE_SCHEDULED } from "@/components/dev/chat-saved-backend";
 const inStream = (message: ChatMessage) =>
   message.thread === null || message.thread.broadcast;
 
-const withSent = (data: ChatData, sent: readonly ChatMessage[]): ChatData => {
+const withSent = (
+  data: ChatData,
+  sent: readonly ChatMessage[],
+  scene: ComposerScene | null
+): ChatData => {
   const page = data.messages.data;
   const thread = data.thread.data;
   return {
@@ -28,6 +33,10 @@ const withSent = (data: ChatData, sent: readonly ChatMessage[]): ChatData => {
             ...data.messages,
             data: {
               ...page,
+              conversation: {
+                ...page.conversation,
+                ...sceneConversationPatch(scene),
+              },
               messages: [
                 ...page.messages,
                 ...sent.filter(
@@ -86,5 +95,5 @@ export function useComposerPreview(
     preview.sent.messages,
     preview.sent.messages
   );
-  return { data: withSent(data, sent), write: preview.write };
+  return { data: withSent(data, sent, scene), write: preview.write };
 }

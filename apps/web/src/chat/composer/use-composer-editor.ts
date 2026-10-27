@@ -6,7 +6,6 @@ import {
   useEffect,
   useLayoutEffect,
   useRef,
-  useState,
 } from "react";
 import {
   findTrigger,
@@ -19,6 +18,7 @@ import type {
   ComposerAction,
 } from "@/chat/composer/composer-state";
 import {
+  relabelTokens,
   TOKEN_ATTRIBUTE,
   type TokenLabels,
 } from "@/chat/composer/composer-tokens";
@@ -28,12 +28,10 @@ import {
   insertPlainText,
   isUrl,
   runFormat,
-  setCodeLanguage,
 } from "@/chat/composer/editor-commands";
 import {
   applyInlineShortcut,
   caretIn,
-  type Formats,
   formatsAt,
   insertToken,
   NO_FORMATS,
@@ -127,6 +125,7 @@ export interface EditorOptions {
   readonly dispatch: Dispatch<ComposerAction>;
   readonly initial: RichText | null;
   readonly labels: TokenLabels;
+  readonly labelsVersion: string;
   readonly onBlur?: () => void;
   readonly onChange?: (content: RichText) => void;
   readonly onFiles: (files: readonly File[]) => void;
@@ -138,6 +137,7 @@ export function useComposerEditor({
   dispatch,
   initial,
   labels,
+  labelsVersion,
   onBlur,
   onChange,
   onFiles,
@@ -145,9 +145,7 @@ export function useComposerEditor({
   const ref = useRef<HTMLDivElement>(null);
   const seeded = useRef(false);
   const latest = useRef(autocomplete);
-  const lastCaret = useRef<Node | null>(null);
   latest.current = autocomplete;
-  const [formats, setFormats] = useState<Formats>(NO_FORMATS);
 
   useLayoutEffect(() => {
     const root = ref.current;
@@ -166,6 +164,14 @@ export function useComposerEditor({
     }
   });
 
+  const latestLabels = useRef(labels);
+  latestLabels.current = labels;
+  useEffect(() => {
+    if (ref.current !== null && labelsVersion !== "") {
+      relabelTokens(ref.current, latestLabels.current);
+    }
+  }, [labelsVersion]);
+
   useEffect(() => {
     const onSelection = () => {
       const root = ref.current;
@@ -173,8 +179,6 @@ export function useComposerEditor({
       if (root === null || !root.contains(selection?.anchorNode ?? null)) {
         return;
       }
-      lastCaret.current = selection?.anchorNode ?? null;
-      setFormats(formatsAt(root, lastCaret.current));
       detect(root, latest.current, dispatch);
     };
     document.addEventListener("selectionchange", onSelection);
@@ -186,7 +190,6 @@ export function useComposerEditor({
     dispatch({ type: "edited", empty: content.blocks.length === 0 });
     onChange?.(content);
     detect(root, latest.current, dispatch);
-    setFormats(formatsAt(root, document.getSelection()?.anchorNode ?? null));
   };
 
   const withRoot = (run: (root: HTMLDivElement) => void) => {
@@ -198,13 +201,11 @@ export function useComposerEditor({
 
   return {
     ref,
-    formats,
     read: () =>
       ref.current === null ? { blocks: [] } : readRichText(ref.current),
     clear: () =>
       withRoot((root) => {
         root.replaceChildren();
-        setFormats(NO_FORMATS);
         onChange?.(EMPTY_RICH_TEXT);
       }),
     load: (content: RichText, focus = true) =>
@@ -231,6 +232,11 @@ export function useComposerEditor({
             suggestion.member.externalId === memberId
               ? suggestion.member.name
               : labels.member(memberId),
+          group: (groupId) =>
+            suggestion.kind === "group" &&
+            suggestion.group.externalId === groupId
+              ? suggestion.group.handle
+              : labels.group(groupId),
         });
         dispatch({ type: "autocomplete", match: null });
         changed(root);
@@ -272,17 +278,15 @@ export function useComposerEditor({
         insertPlainText(document, text);
         changed(root);
       }),
-    format: (command: FormatCommand, url?: string) =>
+    format: (command: FormatCommand) =>
       withRoot((root) => {
         root.focus();
-        runFormat(root, command, formats, url);
+        runFormat(
+          root,
+          command,
+          formatsAt(root, document.getSelection()?.anchorNode ?? null)
+        );
         changed(root);
-      }),
-    setLanguage: (language: string | null) =>
-      withRoot((root) => {
-        setCodeLanguage(root, lastCaret.current, language);
-        setFormats(formatsAt(root, lastCaret.current));
-        root.focus();
       }),
     handlers: {
       onInput: (event: FormEvent<HTMLDivElement>) => {
@@ -320,5 +324,3 @@ export function useComposerEditor({
     },
   };
 }
-
-export type ComposerEditor = ReturnType<typeof useComposerEditor>;

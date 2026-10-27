@@ -1,0 +1,218 @@
+import type { Conversation } from "@avazal/schema/chat";
+import type { UploadedFile } from "@avazal/schema/chat-api";
+import type { RichText } from "@avazal/schema/chat-rich-text";
+import { useMetaKeyLabel } from "@avazal/ui/hooks/use-meta-key-label";
+import { type KeyboardEvent, useReducer, useRef } from "react";
+import type { ComposerSeed } from "@/chat/composer/chat-write";
+import { composerKey, type KeyIntent } from "@/chat/composer/composer-keys";
+import {
+  type ComposerMode,
+  canSend,
+  composerReducer,
+  initialComposer,
+  uploadedFiles,
+  uploadsInFlight,
+} from "@/chat/composer/composer-state";
+import { useComposerEditor } from "@/chat/composer/use-composer-editor";
+import {
+  useComposerSuggestions,
+  useTokenLabels,
+} from "@/chat/composer/use-composer-suggestions";
+import { useComposerUploads } from "@/chat/composer/use-composer-uploads";
+import type { ComposerContextValue } from "@/components/chat/composer/composer-context";
+
+const KEEPS_CONTENT: Readonly<Record<ComposerMode["kind"], boolean>> = {
+  new: false,
+  thread: false,
+  edit: true,
+  note: true,
+};
+
+interface ComposerSubmission {
+  readonly alsoSend: boolean;
+  readonly content: RichText;
+  readonly files: readonly UploadedFile[];
+}
+
+export interface ComposerEngineOptions {
+  readonly attach: boolean;
+  readonly conversation: Conversation;
+  readonly initial?: RichText | null;
+  readonly label: string;
+  readonly mode: ComposerMode;
+  readonly onBlur?: () => void;
+  readonly onCancel?: () => void;
+  readonly onChange?: (content: RichText) => void;
+  readonly onEditLast?: () => void;
+  readonly onSubmit: (submission: ComposerSubmission) => void;
+  readonly placeholder: string;
+  readonly saving?: boolean;
+  readonly seed: ComposerSeed | null;
+}
+
+export interface ComposerEngine extends ComposerContextValue {
+  readonly files: () => readonly UploadedFile[];
+  readonly read: () => RichText;
+  readonly reset: () => void;
+  readonly restore: (content: RichText) => void;
+}
+
+export function useComposerEngine({
+  attach,
+  conversation,
+  initial = null,
+  label,
+  mode,
+  onBlur,
+  onCancel,
+  onChange,
+  onEditLast,
+  onSubmit,
+  placeholder,
+  saving = false,
+  seed,
+}: ComposerEngineOptions): ComposerEngine {
+  const [state, dispatch] = useReducer(composerReducer, null, () =>
+    initialComposer(mode, seed?.state)
+  );
+  const mac = useMetaKeyLabel() === "⌘";
+  const { labels, version } = useTokenLabels();
+  const fileInput = useRef<HTMLInputElement>(null);
+  const uploads = useComposerUploads(conversation.workspaceId, dispatch);
+  const suggestions = useComposerSuggestions(state.autocomplete, conversation);
+  const editor = useComposerEditor({
+    autocomplete: state.autocomplete,
+    autoFocus: seed?.state.focused ?? false,
+    dispatch,
+    initial: mode.kind === "edit" ? mode.initial : (seed?.content ?? initial),
+    labels,
+    labelsVersion: version,
+    onBlur,
+    onChange,
+    onFiles: uploads.attach,
+  });
+  const ready = canSend(state) && !saving;
+
+  const reset = () => {
+    editor.clear();
+    dispatch({ type: "sent" });
+  };
+
+  const submit = () => {
+    if (!ready) {
+      return;
+    }
+    onSubmit({
+      content: editor.read(),
+      files: uploadedFiles(state),
+      alsoSend: state.mode.kind === "thread" && state.mode.alsoSend,
+    });
+    if (!KEEPS_CONTENT[state.mode.kind]) {
+      reset();
+    }
+  };
+
+  const browse = () => fileInput.current?.click();
+
+  const run = (intent: KeyIntent) => {
+    switch (intent.kind) {
+      case "move":
+        dispatch({
+          type: "highlightMoved",
+          by: intent.by,
+          count: suggestions.length,
+        });
+        return;
+      case "choose": {
+        const choice = suggestions[state.autocomplete?.highlighted ?? 0];
+        if (choice !== undefined) {
+          editor.choose(choice);
+        }
+        return;
+      }
+      case "cancel":
+        onCancel?.();
+        return;
+      case "escape":
+        dispatch({ type: "escaped" });
+        return;
+      case "format":
+        editor.format(intent.command);
+        return;
+      case "upload":
+        browse();
+        return;
+      case "snippet":
+        dispatch({ type: "dialog", dialog: "snippet" });
+        return;
+      case "send":
+        submit();
+        return;
+      default:
+        onEditLast?.();
+    }
+  };
+
+  const keyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.nativeEvent.isComposing) {
+      return;
+    }
+    const intent = composerKey(event, {
+      blank: state.empty && state.attachments.length === 0,
+      cancellable: onCancel !== undefined,
+      attachable: attach,
+      mac,
+      open: state.autocomplete !== null || state.menu !== "none",
+      suggesting: state.autocomplete !== null && suggestions.length > 0,
+      withEditLast: onEditLast !== undefined,
+    });
+    if (intent !== null) {
+      event.preventDefault();
+      run(intent);
+    }
+  };
+
+  return {
+    state: {
+      alsoSend: state.mode.kind === "thread" && state.mode.alsoSend,
+      attachments: state.attachments,
+      autocomplete: state.autocomplete,
+      dialog: state.dialog,
+      empty: state.empty,
+      focused: state.focused,
+      menu: state.menu,
+      ready,
+      saving,
+      suggestions,
+      waiting: uploadsInFlight(state),
+    },
+    actions: {
+      attach: uploads.attach,
+      browse,
+      cancel: () => onCancel?.(),
+      choose: editor.choose,
+      highlight: (index) => dispatch({ type: "highlighted", index }),
+      insertTrigger: editor.insertTrigger,
+      keyDown,
+      load: (content) => editor.load(content),
+      openDialog: (dialog) => dispatch({ type: "dialog", dialog }),
+      openMenu: (menu) => dispatch({ type: "menu", menu }),
+      removeAttachment: uploads.remove,
+      retryAttachment: uploads.retry,
+      submit,
+      toggleAlsoSend: () => dispatch({ type: "alsoSendToggled" }),
+    },
+    meta: {
+      capabilities: { attach },
+      conversation,
+      editor: { ref: editor.ref, ...editor.handlers },
+      fileInput,
+      label,
+      placeholder,
+    },
+    files: () => uploadedFiles(state),
+    read: editor.read,
+    reset,
+    restore: (content) => editor.load(content, false),
+  };
+}

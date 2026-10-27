@@ -1,61 +1,57 @@
 import type { Conversation } from "@avazal/schema/chat";
-import type { ExternalId } from "@avazal/schema/chat-ids";
 import { cn } from "@avazal/ui/lib/utils";
-import { ChatComposer } from "@/components/chat/chat-composer";
+import type { ReactNode } from "react";
 import { useChatDirectory } from "@/components/chat/chat-context";
-import { ArchiveIcon, LockIcon } from "@/components/chat/chat-icons";
-import { ComposerNotice } from "@/components/chat/composer-notice";
-import { ReconnectComposerNotice } from "@/components/chat/reconnect-composer-notice";
-import { UnarchiveButton } from "@/components/chat/unarchive-button";
+import { ArchivedNotice } from "@/components/chat/composer/notices/archived-notice";
+import { PausedNotice } from "@/components/chat/composer/notices/paused-notice";
+import { RestrictedNotice } from "@/components/chat/composer/notices/restricted-notice";
 
-export function ComposerSlot({
-  className,
-  conversation,
-  onEditLast,
-  placeholder,
-  threadRootId = null,
-}: {
-  readonly className?: string;
-  readonly conversation: Conversation;
-  readonly onEditLast?: () => void;
-  readonly placeholder: string;
-  readonly threadRootId?: ExternalId | null;
-}) {
-  const { sendingPaused } = useChatDirectory();
+type Blocked = "paused" | "archived" | "restricted";
+
+const blockedBy = (
+  conversation: Conversation,
+  sendingPaused: boolean
+): Blocked | null => {
   if (sendingPaused) {
-    return <ReconnectComposerNotice className={className} />;
+    return "paused";
   }
   if (conversation.archived) {
-    return (
-      <div className={cn("shrink-0 pb-6", className)}>
-        <ComposerNotice
-          action={<UnarchiveButton conversation={conversation} />}
-          detail="You can read and search it. Nobody can post."
-          icon={ArchiveIcon}
-          title={`#${conversation.name ?? "channel"} was archived`}
-        />
-      </div>
-    );
+    return "archived";
   }
-  if (conversation.readOnly || conversation.postingRestricted) {
-    return (
-      <div className={cn("shrink-0 pb-6", className)}>
-        <ComposerNotice
-          detail="You can still react and reply in threads."
-          icon={LockIcon}
-          title={`Only admins can post in #${conversation.name ?? "channel"}`}
-        />
-      </div>
-    );
-  }
+  return conversation.readOnly || conversation.postingRestricted
+    ? "restricted"
+    : null;
+};
+
+const NOTICE: Readonly<
+  Record<Blocked, (props: { readonly conversation: Conversation }) => ReactNode>
+> = {
+  paused: PausedNotice,
+  archived: ArchivedNotice,
+  restricted: RestrictedNotice,
+};
+
+export function ComposerSlot({
+  children,
+  className,
+  conversation,
+}: {
+  readonly children: ReactNode;
+  readonly className?: string;
+  readonly conversation: Conversation;
+}) {
+  const { sendingPaused } = useChatDirectory();
+  const blocked = blockedBy(conversation, sendingPaused);
+  const BlockedNotice = blocked === null ? null : NOTICE[blocked];
   return (
-    <ChatComposer
-      className={className}
-      conversation={conversation}
-      key={`${conversation.id}:${threadRootId ?? ""}`}
-      onEditLast={onEditLast}
-      placeholder={placeholder}
-      threadRootId={threadRootId}
-    />
+    <div className={cn("shrink-0", className)}>
+      {BlockedNotice === null ? (
+        children
+      ) : (
+        <div className="pt-3.5 pb-6" data-composer-notice={blocked}>
+          <BlockedNotice conversation={conversation} />
+        </div>
+      )}
+    </div>
   );
 }

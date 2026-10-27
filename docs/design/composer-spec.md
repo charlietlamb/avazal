@@ -13,23 +13,32 @@ Decisions the boards carry:
 - Brand appears once: the send button when there's something to send (and its dialogs' confirm buttons).
 - Send waits for uploads and says so ("Waiting for 1 upload").
 - One `ComposerNotice` for every "can't post" state, including sending paused (replaces the 44px `ReconnectComposerNotice` line).
-- Only what today's API backs is drawn. Group mentions are drawn because `GET …/usergroups` exists; they are not suggested in code yet.
+- Only what today's API backs is drawn. Group mentions are suggested from `GET …/usergroups`.
 
 ## Composition
 
+The composer is the `Composer` compound (`apps/web/src/components/chat/composer/composer.tsx`, one part per file beside it). Parts read one context, `{ state, actions, meta }` (`composer-context.ts`), and never know how state is kept; providers fill it. Variants compose the parts they need.
+
 | Primitive | Path | API | Used by |
 |---|---|---|---|
-| `ComposerSurface` | `chat/composer/composer-surface.tsx` (existing) | `header` (scheduled strip), `extras` (Also send), `footer` (edit) | every composer |
-| `ComposerToolbar` | existing | 28px: + (24px round `chip`), emoji, @, More, then `trailing`; Aa removed | composer, thread |
-| `ComposerSuggestions` | existing, restyled | one @ menu on `MENU_*` classes: labelled groups, 32px rows, footer with ↑↓ ↵ Esc keycaps | 79 |
-| Mentions | `rich-inline.tsx` (existing, restyled) | one `Mention` look for stream and composer: `mention` / `attention` text on its surface; `pillClass({ variant: "inline" })` stays for docs, dates, colours, mail and events | 77, 79, stream |
-| `PlusMenu`, `SendLaterMenu` | existing | drop the `COMPOSER_*` classes; `DropdownMenuContent` already applies the menu look | 80, 82 |
-| `FileChip` | `chat/file-chip.tsx` (existing, the stream's 24px chip) | add `onRemove?` (16px ×), `state: ready \| uploading \| failed` with `progress` and `onRetry`; replaces the mail `AttachmentChip` in the chat composer | 81, stream |
-| `SendSplitButton` | existing | 24px, brand / disabled | 82 |
-| `ScheduledBanner` | existing | 36px strip as the surface `header` | 83 |
-| `EditingComposer` | existing | footer variant | 86 |
-| `SnippetDialog` | existing | 520px dialog | 85 |
-| `ComposerNotice` | `chat/composer-notice.tsx` (existing) | `icon`, `title`, `detail`, `action?` | 87, replaces `ReconnectComposerNotice` |
+| `useComposerEngine` | `chat/composer/use-composer-engine.ts` | The one implementation of the interface: the reducer (`composer-state.ts`), the contenteditable editor, uploads, suggestions and keys. Options: `attach`, `mode` (`new`, `thread`, `edit`, `note`), `onSubmit`, `onCancel`, `onEditLast`, `saving`, `seed`. Returns `{ state, actions, meta }` plus `read`, `files`, `reset`, `restore` for its provider. | every provider |
+| Interface | `composer-context.ts` | `state`: `empty`, `focused`, `attachments` (upload state each), `waiting` (uploads in flight), `ready` (`canSend`), `saving`, `alsoSend`, `autocomplete`, `suggestions`, `menu`, `dialog`. `actions`: `submit`, `cancel`, `attach`, `browse`, `removeAttachment`, `retryAttachment`, `choose`, `highlight`, `insertTrigger`, `load`, `openMenu`, `openDialog`, `toggleAlsoSend`, `keyDown`. `meta`: `editor` (ref and handlers), `fileInput`, `conversation`, `label`, `placeholder`, `capabilities.attach`. | all parts |
+| `ConversationComposerProvider` | `conversation-composer-provider.tsx` | `conversation`, `threadRootId`, `placeholder`, `onEditLast`. Draft sync, typing, outbox send (`use-chat-send`), schedule and snippet; adds `ConversationComposerContext` (`state`: `scheduled`, `scheduling`, `scheduleEnabled`, `picking`, `sharing`, `shareFailed`; `actions`: `schedule`, `cancelScheduled`, `editScheduled`, `sendScheduledNow`, `share`; `meta`: `alsoSendLabel`, `threadRootId`). | channel, thread |
+| `EditComposerProvider` | `edit-composer-provider.tsx` | `initial`, `messageId`, `onSave` (a promise), `onDone`. Local state; `saving` while the PATCH runs, done on success. | 86 |
+| `ForwardComposerProvider` | `forward-composer-provider.tsx` | `message`, `onForward`, `onClose`. The note is a `note` mode composer; the target is TanStack Form; `ForwardContext` exposes `target`, `submitting`, `pick`, `submit`, `close` to parts outside the frame. | forward dialog |
+| Variants | `channel-composer.tsx`, `thread-composer.tsx`, `edit-composer.tsx`, `chat/forward/forward-body.tsx` | `ChannelComposer`, `ThreadComposer` (adds `Composer.AlsoSend` in the card), `EditComposer` (edit card and footer), the forward dialog's note. | stream, thread pane, message edit, forward |
+| Frame and card | `Composer.Frame`, `Composer.Card`, `Composer.Body`, `Composer.EditCard` | Frame: the `section`, the drop target (`ComposerDropOverlay`) and hidden file input when `capabilities.attach`. Card: `raised`, `rounded-lg`, `border` ring, `edge` when focused. Body: 10 / 6 / 6 padding, 4px gap. EditCard: `alpha-4`, edge ring. | 77, 84, 86 |
+| `Composer.Header`, `Composer.HeaderAction`, `Composer.Scheduled` | `composer-header*.tsx`, `composer-scheduled.tsx` | 36px strip inside the top of the card, `border-subtle` rule; Scheduled renders it only when something is scheduled. | 83 |
+| `Composer.Input` | `composer-input.tsx` | 15 / 22 `ink-body` editor, `ink` caret, placeholder (or "Add a message, if you like" with files), 40vh max, `className` for the forward note's 13 / 20. | all |
+| `Composer.Attachments` | `composer-attachments.tsx`, `composer-file.tsx` | Wrapping row of `ComposerFile` on the shared `FileChip` (`packages/ui`): remove ×, percent and bar while uploading, "Upload failed · Retry". | 81 |
+| `Composer.Toolbar`, `Plus`, `Emoji`, `Mention`, `More`, `Spacer` | `composer-toolbar.tsx`, `composer-plus.tsx`, … | 28px row; + is the 24px round `chip` opening `PlusMenu` (`DropdownMenuContent`, 280px, `KbdChord`s); tools are `ComposerTool` (24px, `ink-faint`). | 77, 80 |
+| `Composer.Waiting`, `Composer.Submit`, `Composer.Schedule` | `composer-waiting.tsx`, `composer-submit.tsx`, `composer-schedule.tsx` | "Waiting for N uploads"; the 24px split button (`Kbd variant="brand-tile"`); the caret and `SendLaterMenu` (renders nothing without `scheduleSend`). | 81, 82 |
+| `Composer.Suggestions` | `composer-suggestions.tsx`, `suggestions/*` | `SuggestionMenu` (`packages/ui`): @ is 380px with People, Groups, Channels, then here / channel / everyone; # and : 280px; nothing matches line; ↑↓ ↵ Esc footer. Rows per kind through a registry. | 79 |
+| `Composer.AlsoSend` | `composer-also-send.tsx` | 22px row with the shared 14px `Checkbox`, `ink-muted`, `ink-secondary` on. | 84 |
+| `Composer.Footer`, `Hint`, `Cancel`, `Save` | `composer-footer.tsx`, … | "Esc to cancel · ↵ to save", 26px Cancel line, Save brand, "Saving…" on `brand/60`. | 86 |
+| `Composer.Snippet` | `composer-snippet.tsx`, `snippet-dialog.tsx` | The 520px snippet dialog, open while `dialog` is `snippet`. | 85 |
+| Mentions | `packages/ui/src/lib/mention.ts`, `rich/*-inline.tsx`, `chat/composer/composer-tokens.ts` | `mentionClass(tone)` for the stream inlines and the composer's token spans; `tokenIncludes` picks `attention`; `relabelTokens` fixes labels that load after a draft. | 77, 79, stream |
+| `ComposerSlot` | `chat/composer-slot.tsx`, `composer/notices/*` | Wraps a variant; sending paused, archived or admins only swap it for `Notice variant="card"` in a slot as tall as the composer. | 87 |
 
 ## Composer (77)
 
@@ -110,9 +119,9 @@ Precedence: sending paused, then archived, then admins only.
 | 86 edit | `message.editedAt`. | `PATCH …/messages/:messageId { content }`. |
 | 87 notices | `conversation.archived`, `readOnly`, `postingRestricted`; `ChatDirectory.sendingPaused`. | Unarchive `POST …/conversations/:id/unarchive`; Reconnect starts the Slack OAuth link. |
 
-Gaps: Canvas, List, Workflows and Apps are Slack link-outs (no write routes). Group mentions need wiring into `autocomplete.ts`. Mail threads and events in the @ menu need a RichText inline (board 70), so they're parked.
+Gaps: Canvas, List, Workflows and Apps are Slack link-outs (no write routes). Mail threads and events in the @ menu need a RichText inline (board 70), so they're parked. Recent people and places first with nothing typed needs a local recents store; the @ menu lists in directory order for now. Snippet dialog fields are the shared 40px form fields, not the board's 32px; `DialogFailure` does not exist yet, so a failed share shows the error line under the fields.
 
-## Phase B plan (one agent, in order)
+## Phase B plan (one agent, in order; done)
 
 1. Menus: move `PlusMenu` and `ComposerSuggestions` onto the `MENU_*` look (the @ menu with groups and the keycap footer); delete `COMPOSER_POPOVER`, `COMPOSER_ROW`, `COMPOSER_ROW_NOTE`, `COMPOSER_HEADING`.
 2. Card and editor: 15 / 22 editor, focused `edge` ring, drop overlay ring. Mentions: add `mention` and `mention-surface` tokens, restyle member, group, channel and broadcast mentions in `rich-inline.tsx` to the Slack look, and use the same component in the composer. Message rows don't change. Update DESIGN.md.

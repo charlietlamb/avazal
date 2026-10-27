@@ -42,7 +42,7 @@ export function SnippetDialog({
   });
   return (
     <BaseDialog
-      className="sm:max-w-120"
+      className="sm:max-w-130"
       onClose={onClose}
       open={open}
       title="Create a snippet"
@@ -55,7 +55,7 @@ export function SnippetDialog({
           form.handleSubmit();
         }}
       >
-        <div className="flex gap-2">
+        <div className="flex gap-3">
           <div className="min-w-0 flex-1">
             <form.AppField name="title">
               {(field) => (
@@ -63,7 +63,7 @@ export function SnippetDialog({
               )}
             </form.AppField>
           </div>
-          <div className="w-35 shrink-0">
+          <div className="w-40 shrink-0">
             <form.AppField name="language">
               {(field) => <field.SelectField label="Type" options={TYPES} />}
             </form.AppField>
@@ -75,7 +75,7 @@ export function SnippetDialog({
               {(control) => (
                 <Textarea
                   {...control}
-                  className="h-30 font-mono text-xs leading-5"
+                  className="field-sizing-content max-h-80 min-h-37.5 font-mono text-label"
                   id={field.name}
                   onBlur={field.handleBlur}
                   onChange={(event) => field.handleChange(event.target.value)}
@@ -114,12 +114,12 @@ export function SnippetDialog({
           }}
         </form.Subscribe>
         <div className="flex justify-end gap-2">
-          <Button onClick={onClose} size="mail" type="button" variant="line">
+          <Button onClick={onClose} size="mail" type="button" variant="quiet">
             Cancel
           </Button>
           <Button disabled={sharing} size="mail" type="submit" variant="brand">
             {sharing ? "Sharing…" : "Share snippet"}
-            <KbdChord aria-hidden keys="mod+enter" variant="brand-label" />
+            <KbdChord aria-hidden keys="mod+enter" variant="brand-tile" />
           </Button>
         </div>
       </form>

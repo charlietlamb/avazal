@@ -39,7 +39,7 @@ Owner decisions that override the boards:
 | `FieldGrid` + `.Field` / `.Label` / `.Value` | `packages/ui/src/components/field-grid.tsx`, rich-text glue `chat/rich-field-grid.tsx` (`RichFieldGrid`, fields `{ label, value, wide }`) | `size: "block" \| "card"`, `Field span="column" \| "full"`, `Value render={<RichTextView … />}`; label above value: label 12 / 16 medium `ink-faint`, value `block` 14 / 20 `ink` in 280px columns `gap-x-8 gap-y-3`, `card` 13 / 18 `ink-body` in 140px columns `gap-x-6 gap-y-2`, long fields full width, `gap-0.5` inside a field | app block fields (58), legacy card fields (56), approval card (72) |
 | `MediaRowCard` | `chat/media-row-card.tsx` | `tile` (glyph), `tone: "live" \| "quiet"`, `title`, `detail` (node), `action?` (`BlockButton`-styled link); `ATTACHMENT_CARD` row `items-center gap-3 p-3`, 32px `rounded-md` tile (`live` `success/12` + `success` glyph, `quiet` `alpha-4` + `icon`), title 14 / 20 semibold `ink` (`quiet` call ended: `ink-secondary`), detail 12 / 16 | call live / ended, remote file block (61) |
 | `ImageGrid` | `chat/image-grid.tsx` | `files`; 2+ images: 420px wrap, two 208 × 128 tiles per row, 4px gap, outer corners `rounded-md`, `ring-1 ring-border ring-inset`, max four tiles, the fourth carries `+N` (20 / 24 semibold `ink` over `media-scrim`) | message files |
-| `MentionCard` | `chat/mention-card.tsx` | `memberId`; 300px `PreviewCard`/hover popover opened after 400ms on a person pill; see 69 | `MemberPill` |
+| `MentionCard` | `chat/mention-card.tsx` | `memberId`; 300px `PreviewCard`/hover popover opened after 400ms on a person mention; see 69 | `MemberInline` |
 
 ## Message row (48), reactions (62), threads (63)
 
@@ -70,8 +70,8 @@ Owner decisions that override the boards:
 | Quote | `flex gap-3 py-0.5`, `QuoteBar`, 15 / 22 `ink-muted`. |
 | Lists | no wrapper indent; rows `flex gap-2`; marker `w-4.5 text-right` 15 / 22 `ink-faint` ("1.", "a.", "•"); each nesting level `pl-5`. |
 | Jumbo emoji | 32 / 36 (`text-jumbo`). |
-| Pill | `h-5.5 pl-1 pr-1.5 rounded-sm gap-1.25`, `bg-alpha-4 ring-1 ring-inset ring-border-subtle`, 13px glyph `icon`, label 14 / 18 medium `ink`, detail 13 / 18 `ink-subtle` (link domain, "3 messages", "Thu 2:00 PM"). Channel pills `gap-1`. Person pill `pl-0.75` with a 16px `rounded-tile` face. Colour pill `pl-1.25`, 10px `rounded-xs` swatch with an inset `edge` ring, Geist Mono 12 / 18 `ink`. Hover / open: `bg-alpha-8 ring-line-strong`. |
-| Mention you / @here | `attention` tone unchanged (`attention-surface`, `attention` text, `attention/25` ring). |
+| Pill | `h-5.5 pl-1 pr-1.5 rounded-sm gap-1.25`, `bg-alpha-4 ring-1 ring-inset ring-border-subtle`, 13px glyph `icon`, label 14 / 18 medium `ink`, detail 13 / 18 `ink-subtle` (link domain, "3 messages", "Thu 2:00 PM"). People, groups and channels are not pills: they are Slack mentions (`mentionClass`, see `composer-spec.md`). Colour pill `pl-1.25`, 10px `rounded-xs` swatch with an inset `edge` ring, Geist Mono 12 / 18 `ink`. Hover / open: `bg-alpha-8 ring-line-strong`. |
+| Mentions | Plain text in the message size, `rounded-tile`, 3px sides: `mention` on `mention-surface` for others and channels, `attention` on `attention-surface` when it includes you (you, a group you're in, @here, @channel, @everyone). No face, no ring. |
 | User group popover | 240px, `p-1`, header `h-6.5 px-2` 12 / 16 medium `ink-subtle` "@design-team · 4 members"; rows `h-7 px-2 gap-2` 16px face, 13 / 16 medium `ink-secondary`, your own row adds "you" 12 / 16 `ink-subtle`. |
 
 ## Code (51) and snippets (52)
@@ -166,7 +166,7 @@ Owner decisions that override the boards:
 
 | Element | Value |
 |---|---|
-| Mention card | hover 400ms on a person pill (click still opens the profile pane): 300px `p-3.5 gap-3 rounded-lg bg-raised border-thin border-edge shadow-floating`. Top row `gap-3`: 48px `rounded-lg` face with a 12px presence square (`presence`, 2.5px `raised` ring) at `-right-0.75 -bottom-0.75`; name 15 / 20 semibold `ink`, title 13 / 18 `ink-muted`, status 12 / 16 `ink-faint`. Local time row `gap-1.5`: 12px clock + "4:40 PM local time" 12 / 16 `ink-muted`. Actions `gap-2`: "Message" quiet block button grows, 28px ⋯ quiet button opening a 200px menu: Email, Copy email, View profile. Hidden fields collapse, nothing reserves space for them. |
+| Mention card | hover 400ms on a person mention (click still opens the profile pane): 300px `p-3.5 gap-3 rounded-lg bg-raised border-thin border-edge shadow-floating`. Top row `gap-3`: 48px `rounded-lg` face with a 12px presence square (`presence`, 2.5px `raised` ring) at `-right-0.75 -bottom-0.75`; name 15 / 20 semibold `ink`, title 13 / 18 `ink-muted`, status 12 / 16 `ink-faint`. Local time row `gap-1.5`: 12px clock + "4:40 PM local time" 12 / 16 `ink-muted`. Actions `gap-2`: "Message" quiet block button grows, 28px ⋯ quiet button opening a 200px menu: Email, Copy email, View profile. Hidden fields collapse, nothing reserves space for them. |
 | Mail thread pill | the standard pill: 13px envelope glyph, subject label, "3 messages" detail. Opens the thread in the chat side pane. Hover hint below the pill after the tooltip delay: "Open in side pane" 12 / 16 medium `ink` + `Kbd` ↵ on the tooltip surface. |
 | Calendar event pill | the standard pill: 13px calendar glyph, event title, "Thu 2:00 PM" detail. Opens the event in the side pane. |
 | Link shape | `chat/cross-link.ts` reads Avazal URLs into a `CrossLink` union with one parser; the pane's `?linked=` value is the same app path (`/?thread=…`, `/calendar?date=…&event=…&view=day`), built by `crossLinkPath` from `eventSearch` / the mail thread param, so the pill, the pane and Open in Calendar share one encoding. The calendar route keeps `event` alongside `date`. |

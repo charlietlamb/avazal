@@ -1,14 +1,13 @@
-import { Pill } from "@avazal/ui/components/pill";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@avazal/ui/components/popover";
-import { pillClass } from "@avazal/ui/lib/pill";
+import { FOCUS_RING } from "@avazal/ui/lib/focus";
+import { mentionClass } from "@avazal/ui/lib/mention";
 import { plural } from "@avazal/ui/lib/plural";
 import { FLOATING_PANEL } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
-import { UsersThreeIcon } from "@phosphor-icons/react";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { useUsergroups } from "@/components/chat/directory/use-directory-data";
 import { MemberLink, MemberName } from "@/components/chat/member-link";
@@ -23,22 +22,19 @@ export function GroupInline({
     (entry) => entry.externalId === groupId
   );
   if (group === undefined) {
-    return (
-      <Pill className="gap-1" variant="inline">
-        <Pill.Icon render={<UsersThreeIcon weight="bold" />} />
-        <Pill.Label>group</Pill.Label>
-      </Pill>
-    );
+    return <span className={mentionClass("mention")}>@group</span>;
   }
   const count = group.memberIds.length;
+  const mine = me !== null && group.memberIds.includes(me);
   return (
     <Popover>
       <PopoverTrigger
-        aria-label={`@${group.handle}`}
-        className={pillClass({ variant: "inline" }, "cursor-pointer gap-1")}
+        className={cn(
+          mentionClass(mine ? "attention" : "mention"),
+          `cursor-pointer outline-none ${FOCUS_RING}`
+        )}
       >
-        <Pill.Icon render={<UsersThreeIcon weight="bold" />} />
-        <Pill.Label>{group.handle}</Pill.Label>
+        @{group.handle}
       </PopoverTrigger>
       <PopoverContent
         align="start"

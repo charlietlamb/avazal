@@ -13,9 +13,9 @@ export interface ComposerKey {
 }
 
 export interface KeyContext {
+  readonly attachable: boolean;
   readonly blank: boolean;
   readonly cancellable: boolean;
-  readonly editing: boolean;
   readonly mac: boolean;
   readonly open: boolean;
   readonly suggesting: boolean;
@@ -53,10 +53,10 @@ const modIntent = (
   if (command !== null) {
     return { kind: "format", command };
   }
-  if (event.code === "KeyU" && !event.shiftKey && !context.editing) {
+  if (event.code === "KeyU" && !event.shiftKey && context.attachable) {
     return { kind: "upload" };
   }
-  if (event.key === "Enter" && event.shiftKey && !context.editing) {
+  if (event.key === "Enter" && event.shiftKey && context.attachable) {
     return { kind: "snippet" };
   }
   return event.key === "Enter" ? { kind: "send" } : null;

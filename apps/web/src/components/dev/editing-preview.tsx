@@ -1,8 +1,9 @@
 import type { ChatData } from "@/chat/chat-data";
-import { EditingComposer } from "@/components/chat/composer/editing-composer";
+import { EditComposer } from "@/components/chat/composer/edit-composer";
 import { EDITING_CONTENT } from "@/components/dev/chat-composer-scenes";
 
 const IGNORE = () => undefined;
+const NEVER = () => new Promise<never>(IGNORE);
 
 export function EditingPreview({ data }: { readonly data: ChatData }) {
   const page = data.messages.data;
@@ -12,12 +13,12 @@ export function EditingPreview({ data }: { readonly data: ChatData }) {
   }
   return (
     <div className="fixed bottom-24 left-1/2 z-40 w-150 max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-lg bg-panel p-3 shadow-menu">
-      <EditingComposer
+      <EditComposer
         conversation={page.conversation}
         initial={EDITING_CONTENT}
         messageId={message.id}
-        onCancel={IGNORE}
-        onSave={IGNORE}
+        onDone={IGNORE}
+        onSave={NEVER}
       />
     </div>
   );

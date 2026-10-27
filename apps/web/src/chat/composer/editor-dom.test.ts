@@ -15,6 +15,8 @@ const LABELS: TokenLabels = {
   member: () => "Maya Chen",
   channel: () => "design",
   emoji: () => ({ text: "👀", url: null }),
+  group: () => "design-team",
+  mine: () => false,
 };
 
 const setup = (html: string) => {

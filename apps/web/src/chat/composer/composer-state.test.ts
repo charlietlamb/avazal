@@ -8,6 +8,7 @@ import {
   composerReducer,
   initialComposer,
   uploadedFiles,
+  uploadsInFlight,
 } from "@/chat/composer/composer-state";
 
 const node = new Window().document.createTextNode("hey @ma") as unknown as Text;
@@ -63,22 +64,43 @@ describe("composerReducer", () => {
     ).toBe(0);
   });
 
-  test("escape closes the autocomplete, then menus, then the toolbar", () => {
+  test("escape closes the autocomplete, then menus", () => {
     const pressEscape = { type: "escaped" } as const;
     const typing = run(
       initialComposer({ kind: "new" }),
-      { type: "formattingToggled" },
       { type: "menu", menu: "plus" },
       mention("")
     );
     expect([typing.menu, typing.autocomplete?.query]).toEqual(["none", ""]);
     expect(run(typing, pressEscape).autocomplete).toBeNull();
     const menu = run(typing, pressEscape, { type: "menu", menu: "schedule" });
-    expect([
-      run(menu, pressEscape).menu,
-      run(menu, pressEscape).formatting,
-    ]).toEqual(["none", true]);
-    expect(run(menu, pressEscape, pressEscape).formatting).toBe(false);
+    expect(run(menu, pressEscape).menu).toBe("none");
+    expect(run(menu, pressEscape, pressEscape)).toEqual(run(menu, pressEscape));
+  });
+
+  test("send waits for every upload still in flight, not for failed ones", () => {
+    const uploading = run(
+      initialComposer({ kind: "new" }),
+      attach("a"),
+      attach("b"),
+      attach("c"),
+      { type: "upload", id: "a", upload: { _tag: "Uploaded", file } },
+      {
+        type: "upload",
+        id: "b",
+        upload: { _tag: "Failed", reason: "Too large" },
+      }
+    );
+    expect([uploadsInFlight(uploading), canSend(uploading)]).toEqual([
+      1,
+      false,
+    ]);
+    const settled = run(
+      uploading,
+      { type: "upload", id: "c", upload: { _tag: "Uploaded", file } },
+      { type: "detached", id: "b" }
+    );
+    expect([uploadsInFlight(settled), canSend(settled)]).toEqual([0, true]);
   });
 
   test("attachments must all upload before sending", () => {
