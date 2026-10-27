@@ -2,10 +2,9 @@ import type { ChatMessage } from "@avazal/schema/chat-message";
 import { plainText } from "@avazal/schema/chat-rich-text";
 import type { MessageList } from "@avazal/schema/chat-surfaces";
 import { ListGroup } from "@avazal/ui/components/list-group";
-import { chatClock, chatDay, chatDayKey } from "@/chat/chat-time";
+import { chatClock, groupByDay } from "@/chat/chat-time";
 import type { ChatView } from "@/chat/chat-view";
 import { shortcodeText } from "@/chat/emoji";
-import { sentDays } from "@/chat/sent-days";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ChatLink } from "@/components/chat/chat-link";
 import { SavedRow } from "@/components/chat/drafts/saved-row";
@@ -24,14 +23,16 @@ const messageView = (message: ChatMessage): ChatView => ({
 
 export function SentList({ page }: { readonly page: MessageList }) {
   const { now } = useChatDirectory();
-  const days = sentDays(
-    page.messages,
-    (at) => chatDayKey(at),
-    (at) => chatDay(at, now)
+  const days = groupByDay(
+    page.messages.toSorted(
+      (left, right) => right.sentAt.getTime() - left.sentAt.getTime()
+    ),
+    (message) => message.sentAt,
+    now
   );
   return days.map((day) => (
     <ListGroup key={day.key} label={day.label}>
-      {day.messages.map((message) => (
+      {day.items.map((message) => (
         <SavedRow
           actions={
             <>
