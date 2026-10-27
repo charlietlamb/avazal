@@ -1,6 +1,5 @@
 import type { Conversation, Presence } from "@avazal/schema/chat";
 import type { ExternalId } from "@avazal/schema/chat-ids";
-import { Link } from "@tanstack/react-router";
 import { externalOrg, orgsById } from "@/chat/channel-admin";
 import {
   conversationTitle,
@@ -9,9 +8,9 @@ import {
   type Speaker,
 } from "@/chat/chat-directory";
 import { chatClock } from "@/chat/chat-time";
-import { profileSearch } from "@/chat/chat-view";
 import { shortcodeText } from "@/chat/emoji";
-import { presenceLook, presenceNotes } from "@/chat/realtime-model";
+import { presenceNotes } from "@/chat/realtime-model";
+import { useConversationMuted } from "@/chat/use-conversation-muted";
 import { useLivePresence } from "@/chat/use-realtime";
 import { AppBadge } from "@/components/chat/app-badge";
 import { AvatarStack } from "@/components/chat/avatar-stack";
@@ -25,6 +24,7 @@ import { GroupConversationMenu } from "@/components/chat/group-conversation-menu
 import { CONVERSATION_ICON_BUTTON } from "@/components/chat/header-styles";
 import { OrgBadge } from "@/components/chat/org-badge";
 import { PresenceAvatar } from "@/components/chat/presence-avatar";
+import { TitleChip } from "@/components/chat/title-chip";
 
 function PersonNote({
   memberId,
@@ -35,30 +35,30 @@ function PersonNote({
 }) {
   const { members, now } = useChatDirectory();
   const member = members.get(memberId);
+  const status = member?.status
+    ? [
+        member.status.emoji ? shortcodeText(member.status.emoji) : null,
+        member.status.text,
+      ]
+        .filter(Boolean)
+        .join(" ")
+    : null;
   const parts = [
-    presenceLook(presence, now)?.label ?? null,
-    member?.timeZone ? `${chatClock(now, member.timeZone)} local time` : null,
-    member?.status
-      ? [
-          member.status.emoji ? shortcodeText(member.status.emoji) : null,
-          member.status.text,
-        ]
-          .filter(Boolean)
-          .join(" ")
-      : null,
+    status,
     ...presenceNotes(presence, now),
-  ].filter(Boolean);
+    member?.timeZone ? `${chatClock(now, member.timeZone)} local` : null,
+  ].filter((part): part is string => Boolean(part));
   return (
-    <>
-      <ConversationTopic>{parts.join(" · ")}</ConversationTopic>
-      <Link
-        className="flex h-7 shrink-0 items-center rounded-control px-2 font-medium text-ink-muted text-xs outline-none hover:bg-alpha-4 hover:text-ink focus-visible:ring-2 focus-visible:ring-ring/30"
-        search={profileSearch(memberId)}
-        to="."
-      >
-        View profile
-      </Link>
-    </>
+    <ConversationTopic>
+      {parts.map((part, index) => (
+        <span key={part}>
+          {index === 0 ? null : (
+            <span className="mx-1.5 inline-block size-0.75 rounded-full bg-ink-subtle align-middle" />
+          )}
+          {part}
+        </span>
+      ))}
+    </ConversationTopic>
   );
 }
 
@@ -76,7 +76,11 @@ function LivePresenceAvatar({
   readonly speaker: Speaker;
 }) {
   return (
-    <PresenceAvatar presence={useLivePresence(memberId)} speaker={speaker} />
+    <PresenceAvatar
+      presence={useLivePresence(memberId)}
+      size="sm"
+      speaker={speaker}
+    />
   );
 }
 
@@ -91,6 +95,7 @@ export function ConversationHeader({
 }) {
   const { me, members, orgs } = useChatDirectory();
   const title = conversationTitle(conversation, members);
+  const muted = useConversationMuted(conversation.id);
   switch (conversation.kind) {
     case "dm":
     case "self": {
@@ -104,22 +109,22 @@ export function ConversationHeader({
       }
       const speaker = memberSpeaker(members, memberId);
       const org = externalOrg(members.get(memberId), orgsById(orgs));
-      const watched = conversation.kind === "dm" ? memberId : null;
       return (
         <ConversationBar
           bell={!speaker.isApp && conversation.kind === "dm"}
+          muted={muted}
           source={{ name: title, to: conversation.id }}
         >
           <ConversationTitle
             className="gap-2"
             leading={
-              <LivePresenceAvatar memberId={watched} speaker={speaker} />
+              <LivePresenceAvatar memberId={memberId} speaker={speaker} />
             }
             trailing={
               <>
                 {speaker.isApp ? <AppBadge /> : null}
                 {conversation.kind === "self" ? (
-                  <span className="text-ink-faint text-xs">you</span>
+                  <TitleChip size="sm">you</TitleChip>
                 ) : null}
                 {org === null ? null : <OrgBadge org={org} />}
               </>
@@ -147,6 +152,7 @@ export function ConversationHeader({
               triggerClassName={CONVERSATION_ICON_BUTTON}
             />
           }
+          muted={muted}
           source={{ name: title, to: conversation.id }}
         >
           <ConversationTitle

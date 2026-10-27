@@ -12,6 +12,7 @@ import {
 import { workspaceState } from "@/chat/workspace-state";
 import { ActivityScreen } from "@/components/chat/activity-screen";
 import { useChatDirectory } from "@/components/chat/chat-context";
+import { ConversationHeaderSkeleton } from "@/components/chat/conversation-header-skeleton";
 import { ConversationScreen } from "@/components/chat/conversation-screen";
 import { DirectoryScreen } from "@/components/chat/directory/directory-screen";
 import { DisconnectedCard } from "@/components/chat/disconnected-card";
@@ -92,7 +93,9 @@ export function ChatMain({
               title="Conversation not found"
             />
           </Centered>
-        ) : null;
+        ) : (
+          <ConversationHeaderSkeleton />
+        );
       }
       return (
         <ConversationView

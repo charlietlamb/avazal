@@ -2,8 +2,10 @@ import type { Conversation } from "@avazal/schema/chat";
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import { externalOrgsOf, orgsById } from "@/chat/channel-admin";
 import { conversationTitle } from "@/chat/chat-directory";
+import { useConversationMuted } from "@/chat/use-conversation-muted";
 import { ConversationMenu } from "@/components/chat/channels/conversation-menu";
 import { useChatDirectory } from "@/components/chat/chat-context";
+import { PendingIcon } from "@/components/chat/chat-icons";
 import { ConversationBar } from "@/components/chat/conversation-bar";
 import { ConversationIcon } from "@/components/chat/conversation-icon";
 import { ConversationTitle } from "@/components/chat/conversation-title";
@@ -12,6 +14,7 @@ import { CONVERSATION_ICON_BUTTON } from "@/components/chat/header-styles";
 import { HuddleChip } from "@/components/chat/huddle-chip";
 import { MemberStack } from "@/components/chat/member-stack";
 import { OrgBadge } from "@/components/chat/org-badge";
+import { TitleChip } from "@/components/chat/title-chip";
 
 export function ChannelHeader({
   conversation,
@@ -27,6 +30,8 @@ export function ChannelHeader({
     memberIds.map((id) => members.get(id)),
     orgsById(orgs)
   );
+  const muted = useConversationMuted(conversation.id);
+  const pending = conversation.shared === "pending";
   return (
     <ConversationBar
       end={
@@ -48,13 +53,25 @@ export function ChannelHeader({
           triggerClassName={CONVERSATION_ICON_BUTTON}
         />
       }
+      muted={muted}
       source={{ name: `#${conversation.name}`, to: conversation.id }}
     >
       <ConversationTitle
-        leading={<ConversationIcon conversation={conversation} />}
-        trailing={external.map((org) => (
-          <OrgBadge key={org.externalId} org={org} />
-        ))}
+        leading={
+          pending ? (
+            <PendingIcon className="text-ink-muted!" />
+          ) : (
+            <ConversationIcon conversation={conversation} />
+          )
+        }
+        trailing={
+          <>
+            {pending ? <TitleChip>Pending</TitleChip> : null}
+            {external.map((org) => (
+              <OrgBadge key={org.externalId} org={org} />
+            ))}
+          </>
+        }
       >
         {conversationTitle(conversation, members)}
       </ConversationTitle>

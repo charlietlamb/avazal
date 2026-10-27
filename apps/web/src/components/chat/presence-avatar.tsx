@@ -1,25 +1,36 @@
 import type { Presence } from "@avazal/schema/chat";
+import { cn } from "@avazal/ui/lib/utils";
 import type { Speaker } from "@/chat/chat-directory";
 import { presenceLook } from "@/chat/realtime-model";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { PresenceDot } from "@/components/chat/presence-dot";
 
+const LOOK = {
+  xs: { slot: "size-4", dot: "-right-0.5 -bottom-0.5 size-1.75" },
+  sm: { slot: "size-5", dot: "-right-0.75 -bottom-0.75 size-2.25" },
+} as const;
+
 export function PresenceAvatar({
   presence,
+  size = "xs",
   speaker,
 }: {
   readonly presence: Presence | null;
+  readonly size?: keyof typeof LOOK;
   readonly speaker: Speaker;
 }) {
   const { now } = useChatDirectory();
   const look = presenceLook(presence, now);
   return (
-    <span className="relative size-4 shrink-0" title={look?.label}>
-      <ChatAvatar size="xs" speaker={speaker} />
+    <span
+      className={cn("relative shrink-0", LOOK[size].slot)}
+      title={look?.label}
+    >
+      <ChatAvatar size={size} speaker={speaker} />
       {look === null ? null : (
         <PresenceDot
-          className="absolute -right-0.5 -bottom-0.5 size-1.75 outline-2 outline-panel"
+          className={cn("absolute outline-2 outline-panel", LOOK[size].dot)}
           dot={look.dot}
         />
       )}

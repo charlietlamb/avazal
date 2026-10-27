@@ -14,12 +14,14 @@ export function ConversationBar({
   children,
   end,
   more,
+  muted = false,
   source,
 }: {
   readonly bell?: boolean;
   readonly children: ReactNode;
   readonly end?: ReactNode;
   readonly more?: ReactNode;
+  readonly muted?: boolean;
   readonly source: HeaderSource;
 }) {
   return (
@@ -36,6 +38,7 @@ export function ConversationBar({
         button={CONVERSATION_ICON_BUTTON}
         label="More"
         more={more}
+        muted={muted}
       />
     </header>
   );

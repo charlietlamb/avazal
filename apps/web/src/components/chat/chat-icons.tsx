@@ -449,3 +449,11 @@ export const PendingIcon = glyph(
     <path d="M8 5v3.2l2 1.3" strokeWidth="1.3" {...STROKE} />
   </>
 );
+
+export const BellOffIcon = glyph(
+  <path
+    d="M4.5 10.5V7a3.5 3.5 0 0 1 5.6-2.8M11.5 7v3.5l1 1.5H6M6.8 13.5h2.4M2.5 2.5l11 11"
+    strokeWidth="1.3"
+    {...STROKE}
+  />
+);
