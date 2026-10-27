@@ -2,11 +2,13 @@
 
 Source: Paper file "Charlie 2", page "Avazal run", section 4 "Conversation: header, tabs, stream", row 4 boards (y=3800): Channel · stream, New line, typing (30, 45, 47); Channel · jump to unread (46); Channel header states + shared notice (30, 35); DM · header + intro (31, 43); Group DM · header + menu (32); Self DM (33); Channel · More menu + Copy (34); Channel · tab row + bookmarks (36, 37); Channel · canvas tab (38); Channel · list tab (39); Channel · pins (41); Surface off / empty (42); Channel · intro, very beginning (43); History edge (44); New line variants (45). Channel files (40) is built (row 3, `home-screens-spec.md`). Values were read once with `get_jsx` (dark only) and mapped to tokens with the hex table in `shell-nav-spec.md`, `home-screens-spec.md` and the additions below. Build every screen from the primitives in **Composition**; do not hand-roll headers, stacks, badges, notices, dividers, tabs, pills or empty states.
 
-Owner decisions that override the boards:
+Paper is the source of truth: when a decision changes, the board changes first, then this spec, then the code.
+
+Decisions the boards carry:
 
 - Brand is logo blue `#1200FF` (`brand`), never purple. The jump pill, checked boxes and the list-tab Done box are the only blue in this section.
 - Your own reactions are foreground: `ink` text, `ink/10` fill, `ink/25` ring (`reactionPill({ own: true })`). Never blue.
-- The New line is variant C from board 45: "New" on the left, then a 1px `edge` rule, 24px, the same grammar as day dividers, no new colour (`StreamDivider kind="new"`). The stream board (30) still draws the old blue line; ignore it.
+- The New line is variant C from board 45 (marked chosen there and drawn on the stream boards): "New" on the left, then a 1px `edge` rule, 24px, the same grammar as day dividers, no new colour (`StreamDivider kind="new"`).
 - External DMs: no yellow. The org shows as the same `OrgBadge` as the shared-channel header, and the notice is the neutral strip with a grey globe: "Jonas is from Northwind, outside Autumn. Keep anything internal out of this DM."
 - One notice strip component (`NoticeStrip`, 36px, under the tab row) for shared, pending, external, read-only and surface-off notices. Where the action has to happen in Slack the action is "Open in Slack ↗" (`NoticeLinkOut`).
 - Lists of things (pins, list items, bookmarks menu) are flat one-line 36px rows, no cards, hover-only actions in a reserved slot (`RowActions`).
@@ -53,7 +55,7 @@ Generic primitives live in `packages/ui`; everything here needs chat state, icon
 | `NoticeStrip` (+ `NOTICE_ACTION`) | `chat/notice-strip.tsx` | `icon`, children (copy), `action?`, className; 36px, `pl-6 pr-4`, 8px gap, `fill-card`, `border-b border-border`, 14px `ink-faint` glyph, 12 / 16 `ink-muted` truncating copy; action 12 / 16 medium `ink-secondary` hover `ink` | `ConversationNotice`, `ReadOnlyNotice` |
 | `NoticeLinkOut` | `chat/notice-link-out.tsx` | `to: LinkTarget`; "Open in Slack ↗" as a `NOTICE_ACTION` (hidden when the provider has no link out) | pending, read-only notices |
 | `ConversationNotice` | `chat/conversation-notice.tsx` + `apps/web/src/chat/conversation-notice.ts` | `conversation`; picks shared / pending / external from `conversationNotice({ conversation, dm, home, shared })` (pure, tested), globe or clock glyph, "Channel details" for shared, "Open in Slack ↗" for pending, none for external. Renders under the tab row in every panel. Shared copy reserves the strip (empty text) until the roster loads, so nothing moves | conversation screen |
-| `ReadOnlyNotice` | `chat/tabs/read-only-notice.tsx` | `noun` ("Canvases"), `to`; eye glyph, "Read only. Canvases are edited in Slack." + `NoticeLinkOut` | canvas tab (list tab: see 39) |
+| `ReadOnlyNotice` | `chat/tabs/read-only-notice.tsx` | `noun` ("Canvases"), `to`; eye glyph, "Read only. Canvases are edited in Slack." + `NoticeLinkOut` | canvas tab |
 | `ConversationTab` | `chat/tabs/conversation-tab.tsx` | `active`, `panel`, `count?`, `icon?`, children; 36px, 13 / 16 medium, 6px icon gap, 14px icon, active `ink` + `shadow-underline`, idle `ink-muted` hover `ink-secondary`, count `ink-subtle` tabular, max 200px truncating | `ConversationTabsBar` |
 | `BOOKMARK_CHIP`, `BOOKMARK_ICON_BUTTON` | `chat/tabs/bookmark-chip.ts` | chip 26px `rounded-sm` `pl-1.5 pr-2`, 6px gap, 12 / 16 medium `ink-muted`, 14px leading tile/icon `ink-faint`, hover `alpha-4`, open `chip` + `ink`; icon button 26px | bookmarks row, folder triggers, add buttons |
 | `StreamDivider` | `chat/stream-divider.tsx` | `kind: "day" \| "new"`, `label`; label left, 10px gap, 1px rule; `day` 40px `pt-4.5 pb-1.5` 12 / 16 medium `ink-subtle` + `border-subtle` (`data-day-divider`); `new` 24px 12 / 16 semibold `ink` + `edge` (`data-new-line`) | message stream (replaced `DayDivider`, `NewLine`) |
@@ -92,7 +94,7 @@ Files (step 1): `conversation-header.tsx`, `channel-header.tsx`, `presence-avata
 
 | Element | DM | Group DM | Self DM |
 |---|---|---|---|
-| Lead | 20px avatar + presence, 8px gap | `AvatarStack` of up to 3 faces (owner decision: 4px overlap, not the board's 6px) | 20px owner avatar + presence |
+| Lead | 20px avatar + presence, 8px gap | `AvatarStack` of up to 3 faces, 4px overlap | 20px owner avatar + presence |
 | Name | "Maya Chen" | "Maya, Daniel, Priya" (first names) | "Charlie Lamb" + 18px "you" chip (`alpha-4`, `border` ring, `px-1.5`, 11 / 14 medium `ink-muted`) |
 | Topic | status emoji + text, a 3px `ink-subtle` dot, "4:12 PM local" (13 / 20 `ink-faint`). Drop the inline "View profile" link (it is in the intro). | topic | "Notes, drafts and links for yourself" |
 | Actions | bell + More | bell + More (open state shown) | More only, no bell |
@@ -121,7 +123,7 @@ Files (step 5): `tabs/conversation-tabs-bar.tsx`, `tabs/conversation-tab.tsx`, `
 
 ## List tab (39)
 
-Notice strip, then a 48px title row `px-6`: 15 / 20 semibold `ink` name, 13 / 20 `ink-subtle` "8 items", spacer, Status and Owner filter pills (`FilterPill`, 28px). Then `DataTable` in `px-3 pb-3`: 32px header (12 / 16 medium `ink-subtle`, `border-subtle` bottom), columns Task (flex, 13 / 18 medium `ink-menu`, done = `ink-faint` line-through), Owner 170px (16px avatar + 13 / 18 `ink-muted`), Status 130px (22px pill: `alpha-4`, `border` ring, 6px dot `success` / `warning` / `destructive` / `ink-subtle`, 12 / 16 medium `ink-secondary`), Due 90px, Points 70px right tabular, Done 48px centred 16px box. 36px rows, 12px gap, hover `alpha-4`, no dividers. Conflict to flag: the board's notice says "Read only. Lists are edited in Slack." but `list-tab.tsx` saves cell edits (`useListCellMutation`). Keep editing and skip the read-only strip unless the owner says otherwise. Step 6.
+A 48px title row `px-6`: 15 / 20 semibold `ink` name, 13 / 20 `ink-subtle` "8 items", spacer, Status and Owner filter pills (`FilterPill`, 28px). Then `DataTable` in `px-3 pb-3`: 32px header (12 / 16 medium `ink-subtle`, `border-subtle` bottom), columns Task (flex, 13 / 18 medium `ink-menu`, done = `ink-faint` line-through), Owner 170px (16px avatar + 13 / 18 `ink-muted`), Status 130px (22px pill: `alpha-4`, `border` ring, 6px dot `success` / `warning` / `destructive` / `ink-subtle`, 12 / 16 medium `ink-secondary`), Due 90px, Points 70px right tabular, Done 48px centred 16px box. 36px rows, 12px gap, hover `alpha-4`, no dividers. Cells are editable (`useListCellMutation`), so the list tab has no read-only strip. Step 6.
 
 ## Pins (41)
 
@@ -169,6 +171,21 @@ Files (step 3): `message-stream.tsx`, `stream-divider.tsx`, `jump-to-unread.tsx`
 | History limit | `HistoryLimitLine` as a 44px rule: `border-subtle` rules both sides, 12px clock `ink-subtle`, 12 / 16 `ink-faint` "Older messages are hidden on Slack's free plan", 12 / 16 medium `ink-muted` "Learn more ↗". |
 
 Step 4 (reuse `ring-spinner.tsx`).
+
+## Data
+
+| Board | Reads | Writes |
+|---|---|---|
+| 30, 35 header | `GET /v1/chat/conversations/:id` → `ConversationDetail { conversation, memberCount, createdBy, createdAt }`; members for the stack `GET …/conversations/:id/members`; orgs from the sidebar page; mute from `SidebarRow.muted`. | Link `GET …/conversations/:id/link`. |
+| 31–33 DM headers | The DM member's `MemberProfile` (status, presence, timeZone). | Open profile is navigation only. |
+| 32, 34 menus | Same as the header. | Edit topic `PATCH /v1/chat/conversations/:id`; add people `POST …/members`; archive, leave, close `POST …/conversations/:id/:action`; the rest are Slack link-outs. |
+| 36, 37 tabs, bookmarks | `GET …/conversations/:id/bookmarks`, pins count `GET …/pins`. | Bookmarks `POST` / `PATCH` / `DEL …/bookmarks(/:bookmarkId)`. |
+| 38 canvas | `GET …/conversations/:id/canvases/:fileId`. | None (read only). |
+| 39 list | `GET …/conversations/:id/lists/:fileId`. | `PATCH …/lists/:fileId/items/:itemId`. |
+| 41 pins | `GET …/conversations/:id/pins`. | Unpin `DEL …/messages/:messageId/pin`. |
+| 30, 43–47 stream | `GET …/conversations/:id/messages?before|after|around` → `MessagePage { messages, members, readCursor, hasOlder, hasNewer, backfilling }`; typing and read hints from `GET /v1/chat/events`. | Read `POST /v1/realtime/read`; typing `POST /v1/realtime/typing`. |
+
+Gaps: adding a tab, huddles, templates, workflows, apps and moving a channel are Slack link-outs (no write routes).
 
 ## Phase B plan (one agent, in order)
 

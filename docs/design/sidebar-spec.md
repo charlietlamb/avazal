@@ -1,13 +1,13 @@
 # Sidebar spec
 
-Source: Paper file "Charlie 2", page "Avazal run", section 2 "Sidebar". Boards: CP C1 and AW S1 (11–13, nav, channel and DM rows), SF A1 and AW D1 (14, channel right-click), AW D2 (15, Channels + menu and Browse channels), R17 1–4 (17, Slack connection, full app). 16 (workspace menu) and 18 (sidebar loading) have no design and stay as they are. Values were read with `get_jsx` (dark only) and mapped to tokens with the hex table in `shell-nav-spec.md`. Build from the section 1 primitives; do not add parallel versions.
+Source: Paper file "Charlie 2", page "Avazal run", section 2 "Sidebar". Boards: R11–13 (nav, channel and DM rows; the master shell sidebar), R14–15 (channel right-click and the Channels + menu), AW D2 (Browse channels and Create channel), R17 1–4 (Slack connection, full app). 16 (workspace menu) has no design and stays as it is. Paper is the source of truth: when a decision changes, the board changes first, then this spec, then the code. Values were read with `get_jsx` (dark only) and mapped to tokens with the hex table in `shell-nav-spec.md`. Build from the section 1 primitives; do not add parallel versions. The old reference boards (CP C1, AW S1, SF A1, AW D1) are on the "Avazal run · superseded" page.
 
-Owner decisions that override the boards:
+Decisions the boards carry:
 
 - Brand is logo blue `#1200FF` (`brand`), never purple.
-- Every menu looks like ⌘K (`MENU_*`, 32px rows, 15px glyphs, `<Kbd>` keys). The right-click boards draw the old 28/30px `raised` menu with 0.5px separators; use the section 1 menu anatomy.
-- One keycap everywhere: `<Kbd>`. Browse's `esc` and `↵` chips and the connect button's `⌘↵` are `<Kbd>` (`variant="brand"` on the brand button).
-- Counts in the sidebar are plain numbers (Paper), not `CountBadge`. The tab strip and rail keep their badges and dots.
+- Every menu looks like ⌘K (`MENU_*`, 32px rows, 15px glyphs, `<Kbd>` keys).
+- One keycap everywhere: `<Kbd>`. Browse's `esc` and `↵` and the connect button's `⌘↵` are `<Kbd>` (`variant="brand"` on the brand button).
+- Counts in the sidebar are plain numbers, not `CountBadge`. The tab strip and rail keep their badges and dots.
 
 ## Shared primitives used
 
@@ -31,7 +31,7 @@ Owner: `apps/web/src/components/chat/chat-sidebar-nav.tsx` (`ChatSidebarNav`, `N
 | Head | `h-9 px-2`, `justify-between`. Workspace title button 28px (`h-7`), `px-2`, 6px gap, 7px radius (`rounded-control`): name 13 / 16 semibold `ink`, 12px chevron stroke 1.4 `ink-faint`. Right: search and sidebar toggle, 28px ghost, 2px gap (`gap-0.5`), glyphs `ink-faint` (search 15px, toggle 14px). |
 | Nav list | `px-2 pt-1.5 pb-2.5`, 1px gap (`gap-px`). |
 | Row | `SIDEBAR_ITEM`: 28px (`h-7`), `px-2`, 8px gap, 8px radius (`rounded-md`), 13 / 16 medium `ink-muted`, `tracking-control` (-0.13px). Icon slot 14px (`w-3.5`), glyph 14px `icon`. |
-| Active row | `tab-active` fill, 1px inset `tab-edge` ring, `shadow-panel`, label and glyph `ink` (Paper's ref boards draw the old `#FFFFFF13` / `#FFFFFF14`; section 1 maps both to these tokens). |
+| Active row | `tab-active` fill, 1px inset `tab-edge` ring, `shadow-panel`, label and glyph `ink`. |
 | Trailing slot | one 18px slot (`SidebarSlot`: `flex h-4.5 min-w-4.5 shrink-0 items-center justify-center`), last in the row. Because the New message keycap is 18px wide (`Kbd` `min-w-4.5`) and sits last in the same row, every count centres under the `C`. Empty slots still render so nothing moves when a count appears. |
 | Count | 11 / 14 regular `ink-faint`, `tabular-nums` (`text-2xs leading-3.5`). Hidden when 0 (slot kept). |
 | New message | compose glyph, "New message", `<KeyTiles keys={["c"]} />` (18px keycap, 11 / 12 medium `ink-muted`). |
@@ -62,9 +62,9 @@ Owner: `apps/web/src/components/chat/chat-sidebar-row.tsx`, `channels/channel-ro
 
 | Element | Value |
 |---|---|
-| Leading | 16px avatar (`ChatAvatar size="xs"`, 4px `rounded-tile` today; Paper 3px with 1px `#FFFFFF1A` inset outline), initials 9 / 12 medium at `avatar-ink`. With avatars off, a 8px hollow `ink-faint` ring. |
+| Leading | 16px avatar (`ChatAvatar size="xs"`, 4px `rounded-tile`, `avatar-edge`), initials 9 / 12 medium at `avatar-ink`. With avatars off, a 8px hollow `ink-faint` ring. |
 | Name | 13 / 16 `font-book` (450) `ink-muted`; unread semibold `ink`. "you" 12 / 16 regular `ink-faint` after self DMs; external org as `OrgBadge size="sm"` (16px: 12px org tile + 11 / 14 medium `ink-secondary` on `alpha-4` with a `border` ring; one badge with the conversation header, section 4). |
-| Time | 28px slot (`w-7`), right-aligned, 11 / 14 regular `ink-faint`, `tabular-nums`, clips with an ellipsis ("Oct…"). Today 52px (`w-13`); change it. |
+| Time | 28px slot (`w-7`), right-aligned, 11 / 14 regular `ink-faint`, `tabular-nums`, clips with an ellipsis ("Oct…"). |
 
 ## 14 · Channel right-click
 
@@ -80,13 +80,13 @@ Owner: `apps/web/src/components/chat/channels/sidebar-channel-menu.tsx`, `channe
 | separator | | |
 | Leave channel | sign-out arrow, `destructive` | |
 
-Paper also draws Open in split view, Notifications (submenu) and Move to section ("Only in Avazal"). The index scopes 14 to details, copy link, mute and leave, and there is no backend for the other three; leave them out. Mark as read uses `useMarkConversationRead`.
+Open in split view, a Notifications submenu and Move to section are not in the menu: nothing backs them (R14–15 notes). Mark as read uses `useMarkConversationRead`.
 
 ## 15 · Channels + menu and Browse channels
 
 Owner: `apps/web/src/components/chat/channels/channels-add-menu.tsx`, `browse-channels-dialog.tsx` (+ `browse-channel-row.tsx`), `channel-dialogs-host.tsx`.
 
-Channels + menu: a 20px (`size-5`) `rounded-tile` button at the right of the Channels header, 12px plus `ink-faint`, hidden until the section is hovered or focused (`group-hover/section:opacity-100`, always on coarse pointers, kept while open). Opens `DropdownMenuContent className="w-60"`: "Create a channel" (plus), "Browse channels" (`#`). No board draws this menu; it uses the section 1 anatomy.
+Channels + menu: a 20px (`size-5`) `rounded-tile` button at the right of the Channels header, 12px plus `ink-faint`, hidden until the section is hovered or focused (`group-hover/section:opacity-100`, always on coarse pointers, kept while open). Opens `DropdownMenuContent className="w-60"`: "Create a channel" (plus), "Browse channels" (`#`). Drawn on R14–15.
 
 Browse channels, styled like ⌘K:
 
@@ -97,11 +97,11 @@ Browse channels, styled like ⌘K:
 | List | `p-1.5`, max 420px (`max-h-105`). |
 | Groups | ⌘K group headings (`COMMAND_GROUP`): "Not joined", "Joined", "Archived", sentence case, 12 / 16 medium `ink-subtle`, first `pt-2`, later `pt-3`, `pb-1.5`. Empty groups are dropped. |
 | Row | `COMMAND_ROW`: 36px (`h-9`), `px-2.5`, 10px gap, 8px radius. 16px slot with the 14px channel glyph (stroke 1.3) `icon` (`ink-secondary` when highlighted); name 14 / 20 regular `ink-menu`, `shrink-0`, truncates past half the row; description 13 / 20 `ink-faint`, `flex-1`, one line; member count 12 / 16 `ink-subtle`, tabular. |
-| Highlighted | `menu-selected` fill, name medium `ink`. Not-joined rows add a "Join" chip: 24px (`h-6`), `pl-2 pr-1.5`, 6px radius, `chip` fill, 6px gap, "Join" 12 / 16 medium `ink`, `<Kbd>↵</Kbd>`. Every row ends in a fixed 64px trailing slot (`w-16`, right-aligned) holding the chip, the check or nothing, so member counts line up across rows and never move when the highlight does. Paper lets the count shift; this is a deliberate no-layout-shift deviation. |
+| Highlighted | `menu-selected` fill, name medium `ink`. Not-joined rows add a "Join" chip: 24px (`h-6`), `pl-2 pr-1.5`, 6px radius, `chip` fill, 6px gap, "Join" 12 / 16 medium `ink`, `<Kbd>↵</Kbd>`. Every row ends in a fixed 64px trailing slot (`w-16`, right-aligned) holding the chip, the check or nothing, so member counts line up across rows and never move when the highlight does. |
 | Joined | trailing 12px check (stroke 1.3, `icon`) in an 18px slot. |
 | Archived | box glyph `ink-subtle`, name `ink-faint`, description slot "Read only" `ink-subtle`, no count. |
 | Footer | `CommandMenuFooter` with hints "↑↓ to move", "↵ to join", "⌘↵ to preview"; 40px (`h-10`), `pl-4 pr-2`, then a quiet "+ Create channel" ghost button: 26px (`h-6.5`), `px-2`, 6px radius, 6px gap, 12px plus stroke 2 and 12 / 16 medium `ink-secondary`, hover `alpha-4`. |
-| Behaviour | ↵ joins a not-joined channel then opens it; opens joined and archived ones. ⌘↵ previews (opens without joining). Create channel closes Browse and opens the create dialog. A join failure shows one 12 / 16 `destructive` line above the groups. Nothing matched: 13 / 20 `ink-faint` "No channels match “query”" (existing copy; Paper draws no empty state). |
+| Behaviour | ↵ joins a not-joined channel then opens it; opens joined and archived ones. ⌘↵ previews (opens without joining). Create channel closes Browse and opens the create dialog. A join failure shows one 12 / 16 `destructive` line above the groups. Nothing matched: 13 / 20 `ink-faint` "No channels match “query”". |
 
 ## 17 · Slack connection (R17)
 
@@ -120,7 +120,16 @@ Placeholder rows: `px-2.5 pt-0.5`, after a 10px spacer; three rows then a "Chann
 
 Sync percent: `sync.backfilled / sync.conversations` (what `SyncCard` already uses). The backend does not say which conversation is syncing now; the spinner goes on the first unsynced row, which is an approximation.
 
-Paper's R17 boards draw rows at 6px radius, 10px gap and regular weight; that is board shorthand. Rows keep the 11–13 spec.
+## Data
+
+| Board | Reads | Writes |
+|---|---|---|
+| R11–13 rows | `GET /v1/chat/sidebar` → `SidebarPage { workspace, rows[], members[], orgs[] }`; `SidebarRow { conversation, unread, mentions, muted, closed }`; `conversation.kind` (channel, private, dm, group, self), `name`, `shared`, `latestMessageAt`. Nav counts: Activity unread total from the same rows, drafts from `GET /v1/chat/drafts`. Preferences (DMs tab, avatars) from `GET /v1/chat/preferences`. | None. |
+| R14 right-click | Row state above; link from `GET /v1/chat/conversations/:id/link`. | Mark as read `POST /v1/realtime/read`; Leave `POST /v1/chat/conversations/:id/leave` (`chat-channels-api.ts`, action `leave`). Mute is a Slack link-out. |
+| R15 Channels +, Browse, Create | Browse: `GET /v1/chat/workspaces/:ws/conversations` (directory). | Join `POST /v1/chat/conversations/:id/join`; Create `POST /v1/chat/workspaces/:ws/conversations`. |
+| R17 connection | `GET /v1/chat/workspaces` (status, `sync.backfilled / sync.conversations`), account status. | Reimport `POST …/workspaces/:ws/reimport`; Disconnect `DEL /v1/chat/accounts/:accountId`; connect starts the Slack OAuth link. |
+
+Gaps: mute (no write API, link-out), which conversation is syncing now (spinner goes on the first unsynced row).
 
 ## Verification
 

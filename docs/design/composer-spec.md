@@ -1,0 +1,128 @@
+# Composer spec
+
+Source: Paper file "Charlie 2", page "Avazal run", section 7 "Composer", row 7 boards (y=10300): Composer (77); @ menu + mentions (79); Plus menu + attachments (80, 81); Send + schedule, scheduled strip (82, 83); Thread composer + inline edit (84, 86); Snippet dialog (85); Composer notices (87). Paper is the source of truth: when a decision changes, the board changes first, then this spec, then the code. Values are dark and map to tokens with the hex tables in `shell-nav-spec.md` and `conversation-spec.md`.
+
+Decisions the boards carry:
+
+- The editor is 15 / 22, the size of a sent message. Today it is 13 / 20 (`text-label`); change it.
+- Every composer popover is the ⌘K menu (`MENU_SURFACE`, `MENU_ITEM` 32px, `MENU_LABEL`, `MENU_HINT`, `<Kbd>`): the @ menu, # and : menus, + menu, schedule. `COMPOSER_POPOVER`, `COMPOSER_ROW` (28px), `COMPOSER_ROW_NOTE` and `COMPOSER_HEADING` go away.
+- No formatting bar. The composer is the editor plus one row of buttons (+, emoji, @, More, Send). Bold, italic, lists and code come from the keyboard only. The Aa button, `FormattingBar`, its link field and `CodeLanguageMenu` go away (board 78 is on the superseded page).
+- Mentions in the composer are the stream's inline pills, unchanged (section 5, board 50): person = 16px face + name (you in amber), channel and group = 13px glyph + name, here / channel / everyone = amber text pill.
+- @ opens one menu for everything: people, groups, channels, mail threads and events (parked), then here / channel.
+- Brand appears once: the send button when there's something to send (and its dialogs' confirm buttons).
+- Send waits for uploads and says so ("Waiting for 1 upload").
+- One `ComposerNotice` for every "can't post" state, including sending paused (replaces the 44px `ReconnectComposerNotice` line).
+- Only what today's API backs is drawn. Group mentions are drawn because `GET …/usergroups` exists; they are not suggested in code yet.
+
+## Composition
+
+| Primitive | Path | API | Used by |
+|---|---|---|---|
+| `ComposerSurface` | `chat/composer/composer-surface.tsx` (existing) | `header` (scheduled strip), `extras` (Also send), `footer` (edit) | every composer |
+| `ComposerToolbar` | existing | 28px: + (24px round `chip`), emoji, @, More, then `trailing`; Aa removed | composer, thread |
+| `ComposerSuggestions` | existing, restyled | one @ menu on `MENU_*` classes: labelled groups, 32px rows, footer with ↑↓ ↵ Esc keycaps | 79 |
+| Inline pills | `inline-pill.tsx`, `rich-inline.tsx` (existing) | the composer renders tokens with the same components as the stream | 77, 79 |
+| `PlusMenu`, `SendLaterMenu` | existing | drop the `COMPOSER_*` classes; `DropdownMenuContent` already applies the menu look | 80, 82 |
+| `AttachmentChip` | `mail/attachment-chip.tsx` (existing) | 212 × 44, unchanged | 81 |
+| `SendSplitButton` | existing | 24px, brand / disabled | 82 |
+| `ScheduledBanner` | existing | 36px strip as the surface `header` | 83 |
+| `EditingComposer` | existing | footer variant | 86 |
+| `SnippetDialog` | existing | 520px dialog | 85 |
+| `ComposerNotice` | `chat/composer-notice.tsx` (existing) | `icon`, `title`, `detail`, `action?` | 87, replaces `ReconnectComposerNotice` |
+
+## Composer (77)
+
+| Element | Value |
+|---|---|
+| Card | `raised` fill, `rounded-lg`, 1px `border` inset ring; focused `edge` ring. Padding 10 / 6 / 6, 4px gap. No shadow. |
+| Editor | 15 / 22 `ink`, `px-2`; placeholder `ink-subtle`. Grows to 40% of the panel, then scrolls inside. |
+| Placeholder | Message #channel · Message Maya Chen · Message Jonas Weber (Northwind) · Message Maya, Daniel, Priya · Jot something down (self) · Reply… (thread). |
+| Tokens | The stream's pills, unchanged: person 16px face + 14 / 18 medium name (you: amber `attention` tone), channel and group 13px glyph + name, here / channel / everyone amber text pill. Links underline in `ink-faint`; inline code `alpha-8` mono. |
+| Toolbar | Only buttons: +, emoji, @, More, then Send. `COMPOSER_TOOL` 24px, glyph `ink-faint`, hover `alpha-4`, open `alpha-8` + `ink-secondary`. |
+| Keys | ↵ or ⌘↵ sends, ⇧↵ new line, ↑ in an empty composer edits your last message, ⌘U upload, ⇧⌘↵ snippet. Formatting: ⌘B, ⌘I, ⇧⌘X, ⇧⌘8, ⇧⌘7, ⇧⌘9, ⇧⌘C, ⌥⇧⌘C. |
+| Drop | Whole composer is the target: 1.5px dashed `brand/60` ring over a 92% `panel` wash, "Drop files to attach" 13 / 20 medium `ink-secondary`. |
+
+## @ menu and mentions (79)
+
+| Element | Value |
+|---|---|
+| Menu | `MENU_SURFACE` 380px, 6px above the card, left-aligned, max 400px tall then scrolls. Footer 36px with a `border-subtle` top rule: `<Kbd>↑↓</Kbd>` move, `<Kbd>↵</Kbd>` insert (Tab too), `<Kbd>Esc</Kbd>` close. |
+| Groups | People, Groups, Channels, Mail and calendar, then a `MENU_SEPARATOR` and here ("Active members") / channel ("Everyone in #design"). Empty groups drop. With nothing typed: recent people and places first. Labels `MENU_LABEL`. |
+| Row | `MENU_ITEM` 32px: 18px lead (face `rounded-tile`, group glyph, channel glyph, mail or calendar glyph, amber @ tile); name 13 / 20 `ink-menu` with the typed part semibold `ink`; `MENU_HINT` (title, org, "4 people", purpose, sender · count, time); people end with the 7px presence dot. |
+| Nothing matches | One 13 / 20 `ink-faint` line "Nobody or nothing called “zq”" above the footer. |
+| # and : | Their own short menus (channels only; emoji only, 2+ letters) with the same rows and footer. |
+| Inserting | Inserts the stream pill and a space. Mail and calendar rows are parked: there is no RichText inline for them yet (board 70). |
+
+## Plus menu and attachments (80, 81)
+
+| Element | Value |
+|---|---|
+| + menu | 280px: Upload from computer (`<Kbd>⌘U</Kbd>`), Text snippet (`<Kbd>⇧⌘↵</Kbd>`), separator, Canvas, List, Workflows, Apps and shortcuts with "Open in Slack ↗" `MENU_HINT` (hidden without a link-out). |
+| Chip | `AttachmentChip` 212 × 44, `rounded-lg`, `panel`, `border` ring. Lead 28px thumbnail or type tile. Name 13 / 16, detail 12 / 16 `ink-muted`, remove ×. |
+| Uploading | 3px `brand` bar on `alpha-8`, percent `ink-subtle`. |
+| Failed | `destructive` name, reason + "Retry" medium, `destructive/5` fill and `destructive/30` ring. |
+| Send | Disabled while any file is uploading or failed (`canSend`), with "Waiting for N uploads" 12 / 16 `ink-subtle` beside it. Files alone can send; placeholder "Add a message, if you like". |
+
+## Send, schedule, scheduled strip (82, 83)
+
+| Element | Value |
+|---|---|
+| Split button | 24px, radius 6: "Send" 12 / 16 medium + keycap; 1×12px divider; 22px caret. Ready `brand` + `brand-key`; empty `disabled` + `disabled-key`; caret open fills `white/12`. |
+| Schedule menu | 256px, opening up from the button: `MENU_NOTE` "Schedule message", Later today 6:00 PM (before 5 PM), Tomorrow morning 8:00 AM, Monday morning 8:00 AM (not Sundays), separator, Pick a time… `<Kbd>T</Kbd>`. Mail's `SendLaterMenu`. |
+| Pick a time | 304px dialog: "Pick a time", "Times are in Europe/London.", calendar from today (past `ink-ghost`, today ringed, picked `ink` fill), Time field, Cancel and Schedule send (brand, ⌘↵). |
+| Strip | 36px card `header`, `border-subtle` rule: clock, "1 message scheduled for Tomorrow at 9:00 AM" / "3 messages scheduled, next Today at 6:00 PM" 12 / 16 `ink-secondary`, Edit, Send now, Cancel 12 / 16 medium `ink-menu`; busy `ink-subtle`, disabled. |
+
+## Thread composer and inline edit (84, 86)
+
+| Element | Value |
+|---|---|
+| Thread | Composer at pane width, "Reply…", Also send row inside the card above the toolbar: 14px checkbox, "Also send to #design" (DMs: the name), 12 / 16 `ink-muted`, `ink-secondary` on. |
+| Edit | The body becomes a card: `alpha-4`, `edge` ring, `rounded-lg`, 15 / 22, no toolbar; row gets `fill-card`. Under it "Esc to cancel · ↵ to save" 12 / 16 `ink-subtle`, Cancel (26px line), Save (26px brand); saving "Saving…" on `brand/60`. Saved shows "(edited)" 12px `ink-subtle`. |
+
+## Snippet dialog (85)
+
+520px, `menu` fill, `rounded-panel`, `border` ring, scrim. "Create a snippet" 15 / 20 semibold, close ×. Title (flex, "invoice-diff.ts") + Type (160px select, `CODE_LANGUAGES`); Content mono 13 / 20, 150px growing to 320px; Message (optional). Footer: error left 12 / 16 `destructive` ("Add some content to share.", "Couldn't share the snippet."), Cancel (quiet), Share snippet (brand, ⌘↵); "Sharing…" on `brand/60`. Fields 32px, `alpha-4`, `line-strong` ring, `rounded-control`.
+
+## Composer notices (87)
+
+`ComposerNotice`: 56px (`h-14`), `rounded-lg`, `panel`, `border` ring, `pl-4`, 10px gap; 16px glyph `icon`; title 13 / 16 medium `ink-secondary`; detail 12 / 16 `ink-subtle`; at most one 30px line action with `pr-2.5`.
+
+| State | Title | Detail | Action |
+|---|---|---|---|
+| Sending paused | Reconnect Slack to send | Reading and search still work. | Reconnect |
+| Archived | #design-reviews was archived | You can read and search it. Nobody can post. | Unarchive (only if allowed) |
+| Admins only / read only | Only admins can post in #announcements | You can still react and reply in threads. | none |
+
+Precedence: sending paused, then archived, then admins only.
+
+## Data
+
+| Surface | Reads | Writes |
+|---|---|---|
+| 77 composer | Placeholder from `conversation.kind`, name, DM org (sidebar `orgs`). Draft from `GET /v1/chat/drafts`. | Send `POST /v1/chat/conversations/:id/messages { content, threadRootId?, broadcast, fileIds[] }`; draft `PUT` / `DEL /v1/chat/drafts`; typing `POST /v1/realtime/typing`. |
+| Formatting (keyboard) | Local editor state. | Serialised into `RichText` on send. |
+| 79 @ menu | Members (`GET …/workspaces/:ws/members`), user groups (`GET …/workspaces/:ws/usergroups`), sidebar conversations, emoji (`GET …/workspaces/:ws/emoji`), recent (local); mail threads `GET /v1/mail/threads` and events `GET /v1/calendar/events` (parked). | Inlines `MemberMention`, `GroupMention`, `ConversationMention`, `Broadcast`, `Emoji`. |
+| 80, 81 attachments | Client upload progress and reason. | `POST /v1/chat/workspaces/:ws/files` (multipart) → `UploadedFile { fileId, name, mimeType, size }`. |
+| 82, 83 schedule | `GET /v1/chat/workspaces/:ws/scheduled` → `ScheduledMessage[]`; `capabilities.scheduleSend`. | `POST …/conversations/:id/scheduled { …, sendAt }`; cancel `DEL …/scheduled/:scheduledId`; send now = send + cancel. |
+| 84 thread | Same as 77. | `broadcast` = Also send. |
+| 85 snippet | None. | Upload with `title`, `snippetType` (plain → `"text"`), then send with the message. |
+| 86 edit | `message.editedAt`. | `PATCH …/messages/:messageId { content }`. |
+| 87 notices | `conversation.archived`, `readOnly`, `postingRestricted`; `ChatDirectory.sendingPaused`. | Unarchive `POST …/conversations/:id/unarchive`; Reconnect starts the Slack OAuth link. |
+
+Gaps: Canvas, List, Workflows and Apps are Slack link-outs (no write routes). Group mentions need wiring into `autocomplete.ts`. Mail threads and events in the @ menu need a RichText inline (board 70), so they're parked.
+
+## Phase B plan (one agent, in order)
+
+1. Menus: move `PlusMenu` and `ComposerSuggestions` onto the `MENU_*` look (the @ menu with groups and the keycap footer); delete `COMPOSER_POPOVER`, `COMPOSER_ROW`, `COMPOSER_ROW_NOTE`, `COMPOSER_HEADING`.
+2. Card and editor: 15 / 22 editor, focused `edge` ring, drop overlay ring; render tokens with the stream's pill components.
+3. Remove the Aa button, `FormattingBar` and `CodeLanguageMenu`; keep the keyboard formatting shortcuts.
+4. Attachments: "Waiting for N uploads" beside a disabled Send.
+5. Scheduled strip as the surface `header`; check the schedule menu and dialog against the board.
+6. Edit footer copy ("Esc to cancel · ↵ to save"), Saving state.
+7. `ComposerNotice` for sending paused with Reconnect; delete `ReconnectComposerNotice`.
+8. Group mentions in autocomplete (`GET …/usergroups`).
+9. Gate after each step: `bunx ultracite check`, `bun run typecheck`, `bun run knip`, `bun run test`; one commit per step.
+
+## Verification
+
+`/dev/chat?state=design` in light and dark at 1440 and in the thread pane: idle, focused, typing with pills, the @ menu (empty, filtered, nothing matches), # and : menus, + menu, uploads (uploading, ready, failed), schedule menu and Pick a time, scheduled strip, editing, snippet dialog, each notice. The stream must not move when the composer switches to a notice or the formatting row opens.

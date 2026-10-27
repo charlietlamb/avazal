@@ -2,15 +2,17 @@
 
 Source: Paper file "Charlie 2", page "Avazal run", section 3 "Home screens", row 3 boards. Master shell `0 · App frame (master shell)`; Activity · all and · mentions (19); Threads (20); Drafts & sent · scheduled, · drafts, · sent (21); Channel files (22); Huddles (23); Later (24); Search and Search results · full width (25); Directory · people (26, 29), · channels (27), · user groups (28, with the Edit user group dialog). Values were read with `get_jsx` (dark only) and mapped to tokens with the hex table in `shell-nav-spec.md` plus the additions below. Build every screen from the primitives in **Composition**; do not hand-roll headers, rows, groups, toolbars, pills, fields, tables or empty states.
 
-Owner decisions that override the boards:
+Paper is the source of truth: when a decision changes, the board changes first, then this spec, then the code.
+
+Decisions the boards carry:
 
 - Brand is logo blue `#1200FF` (`brand`), never purple.
-- Files is not in the sidebar. Files live only on each channel's Files tab (board 22). The all-files screen, its route (`?view=files`), its ⌘K and desktop menu entry and its home tab are gone.
-- Sidebar nav follows the master shell: New message, Activity, Threads, Drafts & sent, Later. The master shell draws no Huddles row, so it is gone from the sidebar; Huddles stays reachable from ⌘K and the desktop menu ("Huddles", `chat.huddles`) and still checks `capabilities.huddles` on the screen. Later keeps its "Only in Avazal" note (section 2 spec; the master shell draws an empty 18px slot there, flagged for the owner).
-- Activity: four tabs All, DMs, Mentions, Threads. No filters, no toolbar, no "+" tab (board 19 "all" still draws Approvals; ignore it).
-- Every list row is one line, 36px (`h-9`; the Activity and Threads boards draw 34px), no dividers, `alpha-4` hover fill, actions only on hover in a reserved fixed-width slot so nothing moves (`RowActions`). App buttons and resolved states ("Approved by Sarah Kim · 11:20", "Done · Undo") are content, not hover actions: pass `always`.
-- Times are 12-hour (`chatClock`, `activityTime`: "10:52 AM", "Thu"). The boards' "10:52" and "16:40" are shorthand.
-- The list starts 8px under the tabs (`HomeBody` `pt-2`). No heading repeats the tab name (Drafts no longer prints "Drafts", Scheduled no longer prints "Scheduled to send"). Day groups (Today, Yesterday, Monday) where the board shows them.
+- Files is not in the sidebar. Files live only on each channel's Files tab (board 22). There is no all-files screen, route, ⌘K entry or home tab.
+- Sidebar nav: New message, Activity, Threads, Drafts & sent, Later ("Only in Avazal"). Huddles is not in the sidebar; it opens from ⌘K and the desktop menu ("Huddles", `chat.huddles`) and the screen still checks `capabilities.huddles`.
+- Activity: four tabs All, DMs, Mentions, Threads. No filters, no toolbar, no "+" tab.
+- Every list row is one line, 36px (`h-9`), no dividers, `alpha-4` hover fill, actions only on hover in a reserved fixed-width slot so nothing moves (`RowActions`). App buttons and resolved states ("Approved by Sarah Kim · 11:20 AM", "Done · Undo") are content, not hover actions: pass `always`.
+- Times are 12-hour (`chatClock`, `activityTime`: "10:52 AM", "Thu").
+- The list starts 8px under the tabs (`HomeBody` `pt-2`). No heading repeats the tab name. Day groups (Today, Yesterday, Monday) where the board shows them.
 - Unread is a 6px `brand` dot (`RowMark` → `UnreadDot`) and, where a count shows, a `CountBadge`. Never the `unread` token in these rows.
 
 ## Hex to token additions
@@ -80,7 +82,7 @@ Owner: `chat/chat-sidebar-nav.tsx`, `chat/chat-commands.ts`, `chat/chat-menu-ite
 
 | Element | Value |
 |---|---|
-| Nav | New message (`C` keycap), Activity (count 3), Threads (empty slot), Drafts & sent (count 2), Later (empty slot in Paper, note kept, see above). All `SIDEBAR_ITEM` rows, unchanged from section 2. |
+| Nav | New message (`C` keycap), Activity (count 3), Threads (empty slot), Drafts & sent (count 2), Later ("Only in Avazal"). All `SIDEBAR_ITEM` rows, unchanged from section 2. |
 | Tab bar | home tab 86px with the screen's glyph and name (Activity, Threads, Drafts & sent, Later, Huddles, Directory → Activity, Search → query). Unchanged. |
 | Main | 1132×844 panel; each board below is its content slot (1130 wide). |
 
@@ -91,7 +93,7 @@ Owner: `chat/activity-screen.tsx`, `activity-tabs.tsx`, `activity-row.tsx`, `cha
 | Element | Value |
 |---|---|
 | Header | `HomeTabsHeader label="Activity"`, 10px gap to the trailing dots. Tabs All, DMs, Mentions, Threads with counts (`ink-subtle`, 0 hidden). Trailing `HeaderMoreButton label="Activity options"`. |
-| Body | `HomeBody` (`px-1.5 pt-2 pb-4`). Day groups via `ListGroup` ("Today", "Yesterday", weekday). Rows touch (Paper `gap-0.5` dropped with the 36px row). |
+| Body | `HomeBody` (`px-1.5 pt-2 pb-4`). Day groups via `ListGroup` ("Today", "Yesterday", weekday). Rows touch. |
 | Row | `ListRow` with a `RowLink` to the message (or its thread). Lanes in order: `RowMark` (6px); 16px `ChatAvatar` (app icons are a white tile with the mark, Paper `#FFFFFF` fill + 1px `#FFFFFF1A` outline: the avatar's own edge); name `RowLane w-30` 13 / 18 medium, `ink` unread else `ink-secondary`; place `RowLane w-32.5` 12 / 16 medium `ink-faint` with a 12px `ink-subtle` glyph (`#`, lock, shared squares, "Thread in design" with the thread-in arrow, "Direct message"); preview `RowText` (`ink` when unread and actionable, `ink-secondary` unread, `ink-muted` read); actions `RowActions w-72.5` (hidden below `xl`); time `RowMeta w-16`. |
 | App actions | up to two `BlockButton size="sm"` (22px, 5px radius, `action-primary` / `action-danger`, 12 / 16 medium white, 1px top highlight), then a 22px dots slot `icon`. `always` (content). Resolved approvals: 14px `success` check + "Approved by Sarah Kim · 11:20" 12 / 16 `ink-faint`, `always`. |
 | Mentions hover | Mentions tab (board 19 mentions), highlighted row: `RowActions` holds "Mark as read" and "✓ Done" (22px, `px-2`, 5px radius, `shadow-line`, 12 / 16 medium `ink`, 11px check stroke 1.6 `ink-secondary`, 5px gap) and a 22px dots button. Hover only. |
@@ -107,7 +109,7 @@ Owner: `chat/threads-screen.tsx`, `thread-card.tsx` (replace with a one-line `th
 |---|---|
 | Header | `HomeHeader`: "Threads" (`HomeTitle`), note "Threads you follow · 2 with new replies" (`HeaderNote`), then bell and dots (`HeaderActions label="Threads options"`). Header migrated in phase A; the note's count is phase B. |
 | Body | flat rows (no cards) in day groups: Today, Yesterday, Monday. |
-| Row | `ListRow`, `RowLink` to the thread. `RowMark` (unread = new replies); 16px avatar of the latest replier; name `RowLane w-30` 13 / 18, unread semibold `ink`, else medium `ink-secondary`; place `RowLane w-32.5` 12px glyph `ink-subtle` + 12 / 16 medium `ink-faint`; preview lane `flex-1` with a 14px comment glyph `ink-subtle` (8px gap) then `RowText` 13 / 18, `ink-menu` unread else `ink-muted`; replies `RowLane w-30 align="end"` 8px gap: `CountBadge` (new replies, unread only; the board draws it 18px, the shared 16px badge wins) + "4 replies" 12 / 16 `ink-subtle`; time `RowMeta w-16` ("10:31 AM", "Mon"). |
+| Row | `ListRow`, `RowLink` to the thread. `RowMark` (unread = new replies); 16px avatar of the latest replier; name `RowLane w-30` 13 / 18, unread semibold `ink`, else medium `ink-secondary`; place `RowLane w-32.5` 12px glyph `ink-subtle` + 12 / 16 medium `ink-faint`; preview lane `flex-1` with a 14px comment glyph `ink-subtle` (8px gap) then `RowText` 13 / 18, `ink-menu` unread else `ink-muted`; replies `RowLane w-30 align="end"` 8px gap: `CountBadge` (new replies, unread only, 16px) + "4 replies" 12 / 16 `ink-subtle`; time `RowMeta w-16` ("10:31 AM", "Mon"). |
 | Hover | highlighted row `alpha-4`; hover actions (if any, e.g. Unfollow) go in a reserved `RowActions` slot before the time. |
 | Empty / end | `ListEmpty` "No threads yet"; drop the current "You've seen every thread you follow" card stack. "Following and unfollowing · Only in Avazal" moves to a `ListFootnote`. |
 
@@ -118,10 +120,10 @@ Owner: `chat/drafts/drafts-sent-screen.tsx`, `drafts-list.tsx`, `scheduled-list.
 | Element | Value |
 |---|---|
 | Header | tabs Drafts (count), Scheduled (count, only with `capabilities.scheduleSend`), Sent; dots `HeaderMoreButton label="Drafts and sent options"`. |
-| Body | `HomeBody`; Paper's inner `px-3` is the row's own `px-3` inside `px-1.5`, keep `HomeBody` defaults. No list heading on Drafts or Scheduled. Sent groups by day (`ListGroup`: Today, Yesterday). |
+| Body | `HomeBody`; the row's own `px-3` sits inside `px-1.5`; keep `HomeBody` defaults. No list heading on Drafts or Scheduled. Sent groups by day (`ListGroup`: Today, Yesterday). |
 | Row | 36px `ListRow`, 12px gap (`gap-3`). Conversation lane `RowLane w-40` 8px gap: 16px slot with a 14px `#` glyph `ink-faint` for channels, or a 16px avatar for DMs; name 13 / 18 medium `ink-menu`, truncates. Text `RowText` 13 / 18 `ink-muted`, one line. Time lane `RowLane w-35`: Scheduled shows a 12px clock `ink-faint` + "Today 5:00 PM" 12 / 16 `ink-muted`; Drafts "12 min ago" / "Yesterday" and Sent "10:58 AM" in 12 / 16 `ink-subtle`. Actions `RowActions w-37.5`. |
 | Actions | Scheduled: "Edit", "Send now" (24px `h-6`, `px-2`, 6px radius, `tab` fill + 1px `border` ring, 12 / 16 medium `ink-menu`) and a 24px trash icon button (`icon`). Drafts: "Open" + trash. Sent: "Open" + 24px dots (`ink-secondary`). Hover only; the row itself is a `RowLink` (Sent opens the message, Drafts opens the conversation with the draft). |
-| Footnotes | `ListFootnote`. Scheduled: "Messages scheduled outside Avazal keep their schedule but don't show up here." + "Open in Slack ↗". Drafts: "Drafts are kept on this device. Drafts started outside Avazal don't appear here." + "Only in Avazal" (Paper draws it 12 / 16 medium `ink-muted`; the code uses 11 / 14 `ink-subtle`: keep the code, it matches every other "Only in Avazal"). Copy: the code says "saved to your Avazal account", Paper says "kept on this device"; the code is right (drafts sync), keep it. |
+| Footnotes | `ListFootnote`. Scheduled: "Messages scheduled outside Avazal keep their schedule but don't show up here." + "Open in Slack ↗". Drafts: "Drafts are saved to your Avazal account. Drafts started outside Avazal don't appear here." + "Only in Avazal" (11 / 14 `ink-subtle`, like every other "Only in Avazal"). |
 | Empty | `ListEmpty` (existing copy). |
 
 ## 22 · Channel files
@@ -130,7 +132,7 @@ Owner: `chat/tabs/files-panel.tsx`, `chat/files/*` (`files-browser.tsx`, `file-e
 
 | Element | Value |
 |---|---|
-| Toolbar | `Toolbar className="pt-3 pb-2 gap-2"`: `SearchField` 28px tall (`h-7`), 280px, placeholder "Search files" 12 / 16, `trailing={<Kbd>/</Kbd>}` (focuses on `/`); `FilterPill` "Type" (all, canvases, lists, images, PDFs, documents, spreadsheets, snippets, other from `FILTER_COPY`); `FilterPill` "Shared by" (channel members); `ToolbarSpacer`; `ToolbarCount` "24 files". Paper draws the pills with a `#FFFFFF0F` ring and `alpha-4` fill in `ink-secondary`; use the shared `PILL` look. |
+| Toolbar | `Toolbar className="pt-3 pb-2 gap-2"`: `SearchField` 28px tall (`h-7`), 280px, placeholder "Search files" 12 / 16, `trailing={<Kbd>/</Kbd>}` (focuses on `/`); `FilterPill` "Type" (all, canvases, lists, images, PDFs, documents, spreadsheets, snippets, other from `FILTER_COPY`); `FilterPill` "Shared by" (channel members); `ToolbarSpacer`; `ToolbarCount` "24 files". Pills use the shared `PILL` look (transparent, `shadow-line`, `ink`). |
 | Table | `DataTable label="Files"` inside `px-3 pb-1.5`. Columns: Name (`flex-1`): 14px kind glyph tinted by kind (`file-kind.tsx`: `file-pdf-foreground`, `file-csv-foreground`, `file-image-foreground`, else `icon`) + 13 / 18 medium `ink-menu` name, truncates; Shared by (`w-50`): 16px avatar + 13 / 18 `ink-muted` name; Size (`w-20`, end) 12 / 16 `ink-subtle`; Shared (`w-22.5`, end) 12 / 16 `ink-subtle` ("Today", "Yesterday", "Mon", "21 Oct"). Actions `w-16`: 24px download and 24px dots (14px glyphs `ink-secondary`), hover only. |
 | Row | 36px, 16px gap, `alpha-4` hover; clicking selects and opens `FilePreviewPane` (selected row `isSelected` → `alpha-4`). |
 | Empty | `FilesEmpty` (`ListEmpty` + file glyph, copy from `emptyFilesCopy`). |
@@ -156,7 +158,7 @@ Owner: `chat/later/later-screen.tsx`, `later-row.tsx`, `later-more-menu.tsx`, `r
 | Element | Value |
 |---|---|
 | Header | tabs In progress (count), Archived, Completed (count); trailing "Only in Avazal" 11 / 14 `ink-subtle`, then dots. |
-| Row | Later is the one two-line list (Paper draws a message, not a one-line row): `py-2.5 px-3`, 8px radius, 10px gap. 20px avatar (`rounded-item`); body `flex-1` 2px gap: line 1 20px tall, 6px gap: name 13 / 20 medium `ink`, 11px place glyph `ink-subtle` + place 12 / 16 `ink-faint` ("Direct message" without glyph), "· Yesterday 4:40 PM" 12 / 16 `ink-subtle`; line 2 13 / 20 `ink-body`. Reminder chip 22px (`h-5.5`), `px-2`, 5px radius, `chip` fill, 6px gap: 12px clock `ink-secondary` + "Today 4:00 PM" 12 / 16 medium `ink` ("Overdue · Wed 9:00 AM"); no reminder: "Remind me" 12 / 16 `ink-faint`, no fill. Actions `RowActions w-14` 4px gap: 24px check (complete) and 24px dots, 14px glyphs `icon`; hover only. Hover fill `alpha-4`. |
+| Row | Later is the one two-line list (a message, not a one-line row): `py-2.5 px-3`, 8px radius, 10px gap. 20px avatar (`rounded-item`); body `flex-1` 2px gap: line 1 20px tall, 6px gap: name 13 / 20 medium `ink`, 11px place glyph `ink-subtle` + place 12 / 16 `ink-faint` ("Direct message" without glyph), "· Yesterday 4:40 PM" 12 / 16 `ink-subtle`; line 2 13 / 20 `ink-body`. Reminder chip 22px (`h-5.5`), `px-2`, 5px radius, `chip` fill, 6px gap: 12px clock `ink-secondary` + "Today 4:00 PM" 12 / 16 medium `ink` ("Overdue · Wed 9:00 AM"); no reminder: "Remind me" 12 / 16 `ink-faint`, no fill. Actions `RowActions w-14` 4px gap: 24px check (complete) and 24px dots, 14px glyphs `icon`; hover only. Hover fill `alpha-4`. |
 | Footnote | "Saved items and reminders live in Avazal. Things you saved or set reminders on elsewhere won't show up here." (no trailing). |
 | Empty | `ListEmpty` per state (existing copy). |
 
@@ -170,7 +172,7 @@ Board "Search results · full width" is the target; board "Search" (narrow, 44px
 |---|---|
 | Header | `SearchField variant="header"`: 48px, `px-6`, 15px glyph `icon`, query 15 / 20 `ink`, trailing "Esc to close" 12 / 16 `ink-subtle`. The rail collapses to 48px on this board (full width): leave the sidebar behaviour to the shell. |
 | Filter bar | `Toolbar className="py-3"`: type pill (`PILL` + `tab-active` fill: "Messages 12 ⌄", count `ink-muted`), `ToolbarDivider`, In, From, Date, Has (pills; with a value: `PILL_ON` "From: Priya Raman ×", clear button `ink-faint`), Threads only (`TogglePill`), More, Reset (12 / 16 medium `ink-muted`, `invisible` when nothing is set), spacer, `SortMenu label="12 results · Sorted by"` "Most relevant". |
-| Type menu | 200px (`w-50`) `DropdownMenuContent`, rows 30px in Paper; use `MENU_ITEM` (32px): 14px check slot, label, count `MENU_HINT`; zero counts `ink-faint`. |
+| Type menu | 200px (`w-50`) `DropdownMenuContent`, rows `MENU_ITEM` (32px): 14px check slot, label, count `MENU_HINT`; zero counts `ink-faint`. |
 | Results | messages column 910px (`w-227.5`), 24px gap to the side column. Message: `py-3.5`, 12px gap, bottom 1px `border-subtle`; 20px avatar `rounded-item`; line 1 8px gap: name 13 / 20 medium `ink`, "# billing-approvals" 12 / 20 `ink-faint`, time 12 / 20 `ink-subtle`; body 13 / 20 `ink-body` with `search-hit` marks (`highlighted-text.tsx`, 2px sides, 3px radius, `ink`); "2 replies" 12 / 16 medium `ink-muted` (`pt-0.5`). Note under the list 11 / 16 `ink-subtle` "Recent messages come from Avazal first. Older ones are fetched from your workspace as you scroll." |
 | Side column | sections 20px apart: heading row "People · 1" 12 / 16 medium `ink-faint` + "See all" 12 / 16 medium `ink-muted`; then a ringed list (8px radius, 1px inset `border`): person row `py-2.5 px-3` 10px gap, 32px avatar (7px radius), name 13 / 20 medium `ink`, "Billing operations · 10:32 local time" 12 / 16 `ink-faint`; file rows the same with a 32px `chip` tile "PDF" 9px semibold `ink-secondary`, rows split by a 1px `border` rule. |
 | App results | (board "Search") app messages show the `APP` badge, the block title 13 / 20 semibold, fields (12 / 20 semibold `ink-muted` label, 13 / 20 `ink` value, 28px column gap) and 26px `BlockButton`s; "Actions open in Slack ↗" in the meta line. Existing `search-message-row.tsx` + `app-blocks.tsx`. |
@@ -186,10 +188,27 @@ Owner: `chat/directory/*` (`directory-screen.tsx`, `directory-tabs.tsx`, `people
 | Toolbar | `Toolbar` (`pb-1.5` on People, default `pb-2.5` elsewhere). People: `SearchField` "Search for people", Title, Timezone, "Account type: Any" (`on` when set), User group, spacer, Sort "A to Z". Channels: "Search for channels", All channels, Any channel type, Shared, Include archived (`TogglePill`), spacer, Sort "Most members", 8px, "Create channel" (`PILL` button). User groups: 340px (`w-85`) "Search by team name, project or department", Exclude deactivated (`TogglePill`, on by default), spacer, Sort "A to Z", 8px, "Create user group" (`PILL`). |
 | People (26) | grid `px-6 py-3.5`, 16px column gap, 20px row gap, cards 203px (`w-50.75`): square photo or initials tile (8px radius, 1px `avatar-edge` outline, initial 44 / 48 medium), 8px gap, name 13 / 20 medium `ink` + "That's you" 13 / 20 `ink-subtle`, or a tag (16px, `px-1.25`, 4px radius, 11 / 16 `ink-muted`: "Guest" on `chip`, org name with a `shadow-line` ring), title 12 / 16 `ink-muted`. Existing `person-card.tsx`. |
 | Profile (29) | card click opens `ProfilePane` (existing). |
-| Channels (27) | rows 36px (`h-9`), `px-3`, 12px gap, no dividers (Paper; today they are 56px with dividers: rebuild on `ListRow`). 16px slot with a 14px glyph `icon` (archive glyph `ink-faint`); text lane `flex-1` 12px gap: name `RowLane w-50` 13 / 20 medium `ink` (archived `ink-muted` + "Archived" tag on `chip`), hover adds "View channel" 12 / 16 `ink-muted` beside the name; description `RowText` 12 / 16 `ink-faint` "Joined · 42 members · purpose". Action `RowActions always w-21`: "Join" (24px `PILL` look, `px-3`), "✓ Joined" 12 / 20 medium `ink-muted` with an 11px check, archived "View". |
-| User groups (28) | rows 56px (two lines, the one exception besides Later and Search), `px-3`, 12px gap, 1px `border-subtle` bottom rule except the hovered row (Paper draws the hovered row filled without its rule). Name 13 / 20 medium `ink` + handle 13 / 20 `ink-faint`; description 12 / 16 `ink-faint` ("Refunds, discounts and limit overrides · Default channel #billing-approvals"); member count `RowMeta w-30` 12 / 20 `ink-muted`. Click opens Edit user group. |
-| Edit user group (28) | dialog 480px (`w-120`), `p-5`, 12px radius (`rounded-panel`), `DIALOG_SURFACE`, 16px gap, `SCRIM_BACKDROP`. Title "Edit user group" 15 / 20 semibold `ink`, description "Mentioning @design-team notifies everyone in it." 13 / 20 `ink-muted`, close × `ink-faint`. Fields 12px apart, label 12 / 16 medium `ink-secondary` 6px above a 32px input (`rounded-control`, `alpha-4`, 1px inset `ring-line`, 13 / 20): Name (flex) + Handle (170px, `@` prefix `ink-subtle`); Description; Default channels (min 32px, `px-1.5`, 6px gap, channel chips 22px `px-1.5` 5px radius `chip` 12 / 20 `ink` "# design ×", then "Add a channel" `ink-subtle`). Members: "Members · 4" 12 / 16 medium `ink-secondary` + "Add people" 12 / 16 medium `ink-muted`; ringed list `p-1` 8px radius, rows 32px `px-2` 8px gap: 20px avatar, name 13 / 20 `ink`, "Remove" 12 / 20 `ink-faint`. Footer `pt-1` 8px gap: "Disable group" 12 / 20 medium `destructive`, "Cancel" (30px `line` button), "Save changes" (30px `brand`, `<Kbd variant="brand">⌘↵</Kbd>`). TanStack Form. Needs a backend for editing user groups; if none exists, build the dialog read-only behind a dev scene and flag it. |
+| Channels (27) | rows 36px (`h-9`), `px-3`, 12px gap, no dividers, on `ListRow`. 16px slot with a 14px glyph `icon` (archive glyph `ink-faint`); text lane `flex-1` 12px gap: name `RowLane w-50` 13 / 20 medium `ink` (archived `ink-muted` + "Archived" tag on `chip`), hover adds "View channel" 12 / 16 `ink-muted` beside the name; description `RowText` 12 / 16 `ink-faint` "Joined · 42 members · purpose". Action `RowActions always w-21`: "Join" (24px `PILL` look, `px-3`), "✓ Joined" 12 / 20 medium `ink-muted` with an 11px check, archived "View". |
+| User groups (28) | rows 56px (two lines, the one exception besides Later and Search), `px-3`, 12px gap, 1px `border-subtle` bottom rule except the hovered row, which is filled without its rule. Name 13 / 20 medium `ink` + handle 13 / 20 `ink-faint`; description 12 / 16 `ink-faint` ("Refunds, discounts and limit overrides · Default channel #billing-approvals"); member count `RowMeta w-30` 12 / 20 `ink-muted`. Click opens the group in Slack. The Edit user group dialog on the board is parked: the API only reads user groups. |
+| Edit user group (28) | dialog 480px (`w-120`), `p-5`, 12px radius (`rounded-panel`), `DIALOG_SURFACE`, 16px gap, `SCRIM_BACKDROP`. Title "Edit user group" 15 / 20 semibold `ink`, description "Mentioning @design-team notifies everyone in it." 13 / 20 `ink-muted`, close × `ink-faint`. Fields 12px apart, label 12 / 16 medium `ink-secondary` 6px above a 32px input (`rounded-control`, `alpha-4`, 1px inset `ring-line`, 13 / 20): Name (flex) + Handle (170px, `@` prefix `ink-subtle`); Description; Default channels (min 32px, `px-1.5`, 6px gap, channel chips 22px `px-1.5` 5px radius `chip` 12 / 20 `ink` "# design ×", then "Add a channel" `ink-subtle`). Members: "Members · 4" 12 / 16 medium `ink-secondary` + "Add people" 12 / 16 medium `ink-muted`; ringed list `p-1` 8px radius, rows 32px `px-2` 8px gap: 20px avatar, name 13 / 20 `ink`, "Remove" 12 / 20 `ink-faint`. Footer `pt-1` 8px gap: "Disable group" 12 / 20 medium `destructive`, "Cancel" (30px `line` button), "Save changes" (30px `brand`, `<Kbd variant="brand">⌘↵</Kbd>`). TanStack Form. Parked: there is no write route for user groups (only `GET …/usergroups`), so this dialog is not built; the board marks it. |
 | Empty | `ListEmpty` (existing copy). |
+
+## Data
+
+Routes are in `packages/schema/src/chat-api.ts`, `chat-surfaces-api.ts`, `chat-search-api.ts` and `chat-channels-api.ts`.
+
+| Board | Reads | Writes |
+|---|---|---|
+| 19 Activity | `GET /v1/chat/activity?tab=` → `ActivityPage { items[] (kind, at, message, actorId, emoji), conversations[], members[] }`; done set `GET /v1/chat/activity/done`. | Done / Undo `PUT` / `DEL /v1/chat/activity/done`; app buttons `POST …/messages/:id/actions`. |
+| 20 Threads | `GET /v1/chat/threads` → `ThreadsPage { threads[] (root, replies, members, newReplies), conversations[] }`. | Read `POST /v1/realtime/read`. |
+| 21 Drafts & sent | Drafts `GET /v1/chat/drafts`; Scheduled `GET /v1/chat/workspaces/:ws/scheduled`; Sent `GET /v1/chat/workspaces/:ws/sent`. | Draft `PUT` / `DEL /v1/chat/drafts`; cancel scheduled `DEL …/conversations/:id/scheduled/:scheduledId`; send now sends then cancels. |
+| 22 Channel files | `GET /v1/chat/conversations/:id/files` → `FilesPage { files[] (FileEntry), members[] }`. | Download via `GET …/files/:fileId?download=1`. |
+| 23 Huddles | `GET /v1/chat/workspaces/:ws/huddles`. | Join is a Slack link-out. |
+| 24 Later | `GET /v1/chat/later`. | Save, remind, complete, archive `PUT /v1/chat/later`; remove `DEL /v1/chat/later`. |
+| 25 Search | `GET /v1/chat/search` (query, filters). | None. |
+| 26–29 Directory | People and external `GET /v1/chat/workspaces/:ws/members`; channels `GET …/workspaces/:ws/conversations`; groups `GET …/workspaces/:ws/usergroups`. | Join `POST /v1/chat/conversations/:id/join`; create channel `POST …/workspaces/:ws/conversations`. |
+
+Gaps: editing user groups (no write route; the dialog on board 28 is parked), joining a huddle from Avazal (link-out).
 
 ## Phase B split
 

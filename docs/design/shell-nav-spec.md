@@ -1,14 +1,14 @@
 # Shell and navigation spec
 
-Source: Paper file "Charlie 2", page "Avazal run", section 1 "Shell and navigation". The main board of each R0x is the chosen design; the rows under it are its states. Every value below was read with `get_jsx` from the boards (dark only), then mapped to a token in `packages/ui/src/styles/theme.css`. Light values are the token's `:root` value. Build each board from the shared primitives listed first; do not add parallel versions.
+Source: Paper file "Charlie 2", page "Avazal run", section 1 "Shell and navigation". Paper is the source of truth: when a decision changes, the board changes first, then this spec, then the code. The main board of each R0x is the chosen design; the rows under it are its states. Every value below was read with `get_jsx` from the boards (dark only), then mapped to a token in `packages/ui/src/styles/theme.css`. Light values are the token's `:root` value. Build each board from the shared primitives listed first; do not add parallel versions.
 
-Owner decisions that override the boards:
+Decisions the boards carry:
 
 - Brand is logo blue `#1200FF` (`brand`), never purple. Count badges and unread dots are `brand`, never `unread`.
-- "Restart to update" and the notification text are `ink`, not `brand`.
-- One keycap everywhere: `<Kbd>`. This includes the command menu's `esc` and `↵` chips, which Paper draws as a separate 20px chip.
+- "Restart to update" and the notification text are `ink`.
+- One keycap everywhere: `<Kbd>`, including the command menu's `esc` and `↵`.
 - Every menu (All tabs, tab right-click, account, pause) looks like ⌘K: sentence-case group labels, 32px rows, keycaps, no caps.
-- Tabs: one 32px tile, 192px on the main strip. Paper's R04–07 notes say 200px; the strip itself uses 192px, and 192px wins.
+- Tabs: one 32px tile, 192px on the main strip. Every full-app board draws this 44px strip.
 
 ## Shared primitives (phase 1, done)
 
@@ -102,7 +102,7 @@ Type: every size maps to the scale. 11 / 12 is `text-2xs leading-3`; 12 / 16 `te
 | Footnote | 12 / 16 `ink-subtle`, `pt-1 pb-1.5 px-2` | `MENU_FOOTNOTE` |
 | Field | 34px, `mx-0.5 mb-1` (status field `mb-1.5`), 8px radius, `fill-fold`, 1px inset `border`, `pl-2.5 pr-2`, 8px gap, 13 / 20 | `MENU_FIELD` |
 
-Paper draws the account menu separators with 2px vertical margin; use `MENU_SEPARATOR` (4px) everywhere, per the "menus match ⌘K" decision.
+Separators are `MENU_SEPARATOR` everywhere: 1px, inset 6px, 4px above and below (R02–03).
 
 ## R01 · App rail
 
@@ -124,14 +124,14 @@ Owner: `apps/web/src/components/shell/app-rail.tsx` (`AppRail`, `RailLink`, `Rai
 | Foot | `mt-auto`, column, 8px gap (`gap-2`). Order: plus, theme, avatar. |
 | Plus | 28px round (`size-7 rounded-full`), `chip` fill, 14px plus, stroke 2, `icon`. Tooltip "Connect another Slack workspace" (`Connect another ${PROVIDER_LABEL} workspace`). |
 | Theme | 34px box, 15px moon (`RailMoonIcon`, stroke 1.3), `ink-faint`; hover `ink-secondary`. Tooltip "Toggle theme". |
-| Avatar | 30px (`size-7.5`), 8px radius (`rounded-md`; today `rounded-item` 5px, change it), 13 / 16 semibold initial at 92% white (`avatar-ink`). Use `ContactAvatar owner` (Paper shows the teal tile; the owner tint rule in DESIGN.md D-19 stays unless the owner says otherwise). |
+| Avatar | 30px (`size-7.5`), 8px radius (`rounded-md`; today `rounded-item` 5px, change it), 13 / 16 semibold initial at 92% white (`avatar-ink`). Use `ContactAvatar owner` (the owner's `avatar-teal` tile). |
 | Presence: active | 10px `presence` dot (`size-2.5 rounded-full`), 2px `background` ring, absolute `-right-0.75 -bottom-0.75`. |
 | Presence: away | same 10px dot, hollow: transparent with a 1.3px inset `ink-faint` ring. |
 | Paused | replaces the dot: 13px (`size-3.25`) round `ink-ghost` badge, 2px `background` ring, absolute `-right-1 -bottom-1`, a bold 8 / 10 "z" in `ink`. Today `account-menu.tsx` draws a 16px/12px version; replace it. |
 
-States on the board: Default, ⌘ held, Hover a space (tooltip on Email: "Mail · 4 unread · ⌘3"; the hovered tile has `alpha-4` and an `ink-secondary` icon), Away + paused (no unread dot, z badge).
+States on the board: Default, ⌘ held, Hover a space (tooltip on Email: "Email · 4 unread · ⌘3"; the hovered tile has `alpha-4` and an `ink-secondary` icon), Away + paused (no unread dot, z badge).
 
-Copy: tooltip names are the `RAIL_SPACES` labels (Chat, Calendar, Email; Paper says "Mail", keep the existing label set unless the owner renames it).
+Copy: tooltip names are the `RAIL_SPACES` labels: Chat, Calendar, Email.
 
 ## R02–03 · Account, status and pause
 
@@ -244,7 +244,7 @@ Owner: `apps/web/src/components/shell/command-menu.tsx`, `command-menu-row.tsx`,
 | Nothing matches | a 13 / 20 `ink-faint` line "No conversation or command called that." (`pt-2.5 pb-2 px-2.5`), then the search row alone, pre-selected, with `<Kbd>↵</Kbd>`. Replaces "Nothing matches". |
 | Footer | only when the query is empty: 36px (`h-9`), `px-4`, 16px gap, top rule 1px `border-subtle`, 12 / 16 `ink-subtle`: "↑↓ to move", "↵ to open", "⌘↵ in new tab". |
 
-The esc and ↵ chips use `<Kbd>` (owner decision), not Paper's 20px chip.
+The esc and ↵ keys are `<Kbd>`, as drawn.
 
 ## R09 · Toasts
 
@@ -263,6 +263,20 @@ Owner: `apps/web/src/components/mail/panel-toast-frame.tsx`, `action-toast.tsx`,
 | Errors | chat errors join the panel stack instead of the bottom-right `Toaster`. |
 
 Copy (past tense, no "successfully"; failures say what didn't happen, then why): "Link copied"; "Reminder set" + "Tomorrow at 9:00 AM"; "Left" + "#design-reviews" with Undo; "Saved for later" with Undo; reminder due "Maya Chen" + "can you book the venue in with Sarah?" with Open; "Couldn't add reaction" + "Slack is unreachable" with Retry and dismiss.
+
+## Data
+
+What each board reads and writes. Routes are in `packages/schema/src/chat-api.ts` unless named.
+
+| Board | Reads | Writes |
+|---|---|---|
+| R01 rail | Chat unread dot: `GET /v1/chat/sidebar` (`SidebarRow.unread`, `mentions`); mail unread: `GET /v1/mail/threads`. Own presence: `GET …/members/:me` + `Presence` hints from `GET /v1/chat/events`. | None. |
+| R02–03 account, status, pause | `MemberProfile` for me (`status`, `presence.dndUntil`). | `PUT /v1/chat/workspaces/:ws/me/status`, `PUT …/me/presence` (active / away), `PUT …/me/dnd` (pause, resume). |
+| R04–07 tabs | Tab list is local (`tabs/tab-model.ts`). Indicators: sidebar unread and mentions per conversation; mail thread unread. | None (tab state is local). |
+| R08 ⌘K | Conversations from the sidebar page; recent places are local; "Search messages for …" opens `GET /v1/chat/search`. | Actions run their own routes (pause → `me/dnd`, new message → `POST …/dms`). |
+| R09 toasts | Local only. | Retry re-runs the failed call. |
+
+Gaps: none in this section.
 
 ## Known follow-ups for phase 2
 
