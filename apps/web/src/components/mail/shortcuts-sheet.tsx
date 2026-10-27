@@ -5,10 +5,10 @@ import {
   SheetDescription,
   SheetTitle,
 } from "@avazal/ui/components/ui/sheet";
+import { SCRIM_BACKDROP } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { useRef } from "react";
 import { ShortcutsGroup } from "@/components/mail/shortcuts-group";
-import { SCRIM_BACKDROP } from "@/components/shell/scrim-backdrop";
 import { useMailUiDispatch, useMailUiSelect } from "@/mail/use-mail-ui";
 
 const GROUPS = ["Navigate", "Thread", "Compose", "App"] as const;

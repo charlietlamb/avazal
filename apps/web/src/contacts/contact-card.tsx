@@ -8,11 +8,11 @@ import {
   SheetTitle,
 } from "@avazal/ui/components/ui/sheet";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
+import { SCRIM_BACKDROP } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { MailLink } from "@/components/mail/mail-link";
-import { SCRIM_BACKDROP } from "@/components/shell/scrim-backdrop";
 import { ContactAvatar } from "@/contacts/contact-avatar";
 import { contactFacts, contactRole } from "@/contacts/contact-facts";
 import { contactDetailQuery, useUpdateContact } from "@/contacts/contacts-api";

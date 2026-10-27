@@ -13,6 +13,9 @@ export const POPUP_MOTION =
 export const OVERLAY =
   "fixed inset-0 isolate z-50 bg-white/70 duration-150 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 dark:bg-black/70";
 
+export const SCRIM_BACKDROP =
+  "[[data-slot=dialog-overlay]:has(~&)]:bg-scrim! [[data-slot=sheet-overlay]:has(~&)]:bg-scrim!";
+
 export const MODAL = `${POPUP} ${POPUP_MOTION} fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-xl sm:max-w-sm`;
 
 export const MENU_SURFACE = `${SURFACE} rounded-panel bg-menu p-1.5 text-ink-menu shadow-dropdown`;

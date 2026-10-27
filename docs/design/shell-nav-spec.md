@@ -225,7 +225,7 @@ Titlebar (07): back and forward live in `TitlebarNav`; on desktop the nav clears
 
 ## R08 · Command menu ⌘K
 
-Owner: `apps/web/src/components/shell/command-menu.tsx`, `command-menu-row.tsx`, `command-menu-icon.tsx`, `app-command-menu.tsx`, `command-menu-host.tsx`, `scrim-backdrop.ts`; `apps/web/src/command-menu/*` (types, sources, `menu-score.ts`, state); sources `components/chat/chat-command-source.tsx` (`chat/chat-menu-items.ts`), `mail/use-mail-command-source.tsx`, `components/settings/settings-commands.tsx`, `command-menu/global-commands.tsx`.
+Owner: `apps/web/src/components/shell/command-menu.tsx`, `command-menu-row.tsx`, `command-menu-icon.tsx`, `app-command-menu.tsx`, `command-menu-host.tsx`, `SCRIM_BACKDROP` in `packages/ui/src/lib/popup.ts`; `apps/web/src/command-menu/*` (types, sources, `menu-score.ts`, state); sources `components/chat/chat-command-source.tsx` (`chat/chat-menu-items.ts`), `mail/use-mail-command-source.tsx`, `components/settings/settings-commands.tsx`, `command-menu/global-commands.tsx`.
 
 | Element | Value |
 |---|---|

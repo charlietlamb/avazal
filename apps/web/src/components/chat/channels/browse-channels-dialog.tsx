@@ -13,6 +13,7 @@ import {
   PALETTE_GROUP,
   PALETTE_HINT,
   PALETTE_PANEL,
+  SCRIM_BACKDROP,
 } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -29,7 +30,6 @@ import { PlusIcon } from "@/components/chat/channels/channel-icons";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { CommandMenuFooter } from "@/components/shell/command-menu-footer";
 import { MenuSearchGlyph } from "@/components/shell/command-menu-glyphs";
-import { SCRIM_BACKDROP } from "@/components/shell/scrim-backdrop";
 
 const HINTS: readonly string[] = ["↑↓ to move", "↵ to join", "⌘↵ to preview"];
 
