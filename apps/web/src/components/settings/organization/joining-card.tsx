@@ -21,23 +21,25 @@ function JoiningBody({
   }
   if (settings.error) {
     return (
-      <InlineError
-        className="px-4 py-3.5 leading-5"
-        error={settings.error}
-        onRetry={() => settings.refetch()}
-        subject="joining settings"
-      />
+      <li>
+        <InlineError
+          className="px-4 py-3.5 leading-5"
+          error={settings.error}
+          onRetry={() => settings.refetch()}
+          subject="joining settings"
+        />
+      </li>
     );
   }
   return (
-    <div>
-      <span className="sr-only" role="status">
+    <>
+      <li className="sr-only" role="status">
         Loading joining settings
-      </span>
+      </li>
       <SkeletonScope>
         <DomainJoinRow settings={PLACEHOLDER_SETTINGS} />
       </SkeletonScope>
-    </div>
+    </>
   );
 }
 

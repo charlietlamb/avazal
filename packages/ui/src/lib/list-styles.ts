@@ -3,22 +3,59 @@ const INTERACTIVE_ROW =
 
 const COMPACT_GEOMETRY = "h-7 gap-2 px-2";
 
+const ROW_TEXT = {
+  content: "flex min-w-0 flex-1 flex-col",
+  title: "truncate font-medium text-ink text-label leading-5",
+  description: "truncate text-ink-faint text-xs leading-4",
+} as const;
+
+const DIVIDED_LIST =
+  "flex flex-col divide-y divide-border rounded-lg border border-border bg-raised";
+
+const DIVIDED_TEXT = {
+  content: "flex min-w-[min(100%,12rem)] flex-1 flex-col",
+  description: "text-ink-faint text-xs leading-4",
+} as const;
+
 export const LIST_DENSITY = {
   row: {
+    ...ROW_TEXT,
     list: "flex flex-col",
     row: `${INTERACTIVE_ROW} h-9 gap-2.5 px-3`,
   },
   compact: {
+    ...ROW_TEXT,
     list: "flex flex-col gap-px",
     row: `${INTERACTIVE_ROW} ${COMPACT_GEOMETRY}`,
   },
   comfortable: {
+    ...ROW_TEXT,
     list: "flex flex-col",
     row: `${INTERACTIVE_ROW} items-start gap-2.5 px-3 py-2.5`,
   },
+  card: {
+    ...ROW_TEXT,
+    list: "flex flex-col divide-y divide-border overflow-hidden rounded-md border border-border",
+    row: "gap-2.5 px-3 py-2.5 hover:bg-alpha-4 has-[[data-row-link]:focus-visible]:bg-alpha-4",
+  },
+  ruled: {
+    ...ROW_TEXT,
+    list: "flex flex-col",
+    row: "gap-4 border-border border-b py-3",
+    description: "max-w-110 text-ink-muted text-label leading-5",
+  },
   divided: {
-    list: "flex flex-col divide-y divide-border rounded-lg border border-border bg-raised",
-    row: "gap-3 px-4 py-2",
+    ...DIVIDED_TEXT,
+    content: `${DIVIDED_TEXT.content} min-h-8 justify-center`,
+    list: DIVIDED_LIST,
+    row: "flex-wrap gap-x-3 gap-y-2 px-4 py-2",
+    title: "truncate text-ink-secondary text-label leading-5",
+  },
+  relaxed: {
+    ...DIVIDED_TEXT,
+    list: DIVIDED_LIST,
+    row: "flex-wrap gap-x-4 gap-y-2 px-4 py-3",
+    title: "truncate text-ink text-label leading-5",
   },
 } as const;
 

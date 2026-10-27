@@ -1,13 +1,16 @@
+import { ListContext } from "@avazal/ui/lib/list-context";
+import { LIST_DENSITY } from "@avazal/ui/lib/list-styles";
 import { cn } from "@avazal/ui/lib/utils";
-import type { ComponentProps } from "react";
+import { type ComponentProps, use } from "react";
 
 export function ListDescription({
   className,
   ...props
 }: ComponentProps<"span">) {
+  const { state } = use(ListContext);
   return (
     <span
-      className={cn("truncate text-ink-faint text-xs leading-4", className)}
+      className={cn(LIST_DENSITY[state.density].description, className)}
       {...props}
     />
   );

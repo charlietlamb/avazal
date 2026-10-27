@@ -2,6 +2,7 @@ import type {
   ChatPreferences,
   ChatPreferencesPatch,
 } from "@avazal/schema/chat-saved";
+import { List } from "@avazal/ui/components/list";
 import { Switch } from "@avazal/ui/components/switch";
 import { showChatNotice } from "@/chat/chat-toasts";
 import { chatNotifier } from "@/chat/notify";
@@ -11,7 +12,7 @@ import { PrefPageTitle } from "@/components/chat/prefs/pref-page-title";
 import { ProviderOnlyCard } from "@/components/chat/prefs/provider-only-card";
 import { OptionSelect } from "@/components/settings/scheduling/option-select";
 import { SettingsCard } from "@/components/settings/settings-card";
-import { SettingsRow } from "@/components/settings/settings-row";
+import { SettingsLane } from "@/components/settings/settings-lane";
 
 const NOTIFY_ABOUT: readonly ChatPreferences["notifyAbout"][] = [
   "all",
@@ -30,19 +31,20 @@ const toggle = (
   onChange: (checked: boolean) => void,
   description?: string
 ) => (
-  <SettingsRow
-    control={
+  <List.Row>
+    <List.Content>
+      <List.Title>{title}</List.Title>
+      {description ? <List.Description>{description}</List.Description> : null}
+    </List.Content>
+    <SettingsLane kind="control">
       <Switch
         aria-label={title}
         checked={checked}
         onCheckedChange={onChange}
         size="compact"
       />
-    }
-    description={description}
-    title={title}
-    variant="preferences"
-  />
+    </SettingsLane>
+  </List.Row>
 );
 
 export function NotificationsPage({
@@ -77,7 +79,7 @@ export function NotificationsPage({
         description="These apply in Avazal only. Nothing here changes your workspace settings."
         title="Notifications"
       />
-      <SettingsCard>
+      <SettingsCard density="relaxed">
         {toggle(
           "Desktop notifications",
           preferences.desktopNotifications,
@@ -86,8 +88,14 @@ export function NotificationsPage({
           },
           "Banners from Avazal on this computer."
         )}
-        <SettingsRow
-          control={
+        <List.Row>
+          <List.Content>
+            <List.Title>Notify me about</List.Title>
+            <List.Description>
+              Channels can override this from their details.
+            </List.Description>
+          </List.Content>
+          <SettingsLane kind="control">
             <OptionSelect
               className="w-56"
               label={(value) => NOTIFY_ABOUT_LABEL[value]}
@@ -96,11 +104,8 @@ export function NotificationsPage({
               options={NOTIFY_ABOUT}
               value={preferences.notifyAbout}
             />
-          }
-          description="Channels can override this from their details."
-          title="Notify me about"
-          variant="preferences"
-        />
+          </SettingsLane>
+        </List.Row>
         {toggle(
           "Replies in threads I follow",
           preferences.threadReplies,
@@ -118,19 +123,26 @@ export function NotificationsPage({
           "Stops the same alert arriving twice, here and on your phone."
         )}
       </SettingsCard>
-      <SettingsCard>
-        <SettingsRow
-          description="Treated like a mention. Separate with commas."
-          title="Keywords"
-          variant="preferences"
-        >
-          <KeywordsField
-            keywords={preferences.keywords}
-            onSave={(keywords) => onChange({ keywords })}
-          />
-        </SettingsRow>
-        <SettingsRow
-          control={
+      <SettingsCard density="relaxed">
+        <List.Row>
+          <List.Content>
+            <List.Title>Keywords</List.Title>
+            <List.Description>
+              Treated like a mention. Separate with commas.
+            </List.Description>
+          </List.Content>
+          <div className="basis-full">
+            <KeywordsField
+              keywords={preferences.keywords}
+              onSave={(keywords) => onChange({ keywords })}
+            />
+          </div>
+        </List.Row>
+        <List.Row>
+          <List.Content>
+            <List.Title>Default reminder time</List.Title>
+          </List.Content>
+          <SettingsLane kind="control">
             <OptionSelect
               className="w-24"
               label={(value) => value}
@@ -139,10 +151,8 @@ export function NotificationsPage({
               options={times}
               value={preferences.reminderTime}
             />
-          }
-          title="Default reminder time"
-          variant="preferences"
-        />
+          </SettingsLane>
+        </List.Row>
         {toggle(
           "Show message preview in notifications",
           preferences.showPreview,

@@ -1,8 +1,9 @@
 import { Input } from "@avazal/ui/components/input";
+import { List } from "@avazal/ui/components/list";
 import { InlineTextRow } from "@/components/settings/inline-text-row";
 import { LogoRow } from "@/components/settings/organization/logo-row";
 import { SettingsCard } from "@/components/settings/settings-card";
-import { SettingsRow } from "@/components/settings/settings-row";
+import { SettingsLane } from "@/components/settings/settings-lane";
 import type {
   InlineSaveState,
   InlineTextForm,
@@ -52,19 +53,24 @@ export function WorkspaceCard({
         metadata={workspace.metadata}
         name={workspace.name}
       />
-      <SettingsRow
-        control={
+      <List.Row>
+        <List.Content>
+          <List.Title>
+            <label htmlFor={SLUG_ID}>Slug</label>
+          </List.Title>
+          <List.Description>
+            The workspace's permanent identifier.
+          </List.Description>
+        </List.Content>
+        <SettingsLane kind="control">
           <Input
             className="h-7.5 w-60 rounded-control px-2.5 font-mono text-ink-muted text-label"
             id={SLUG_ID}
             readOnly
             value={workspace.slug}
           />
-        }
-        description="The workspace's permanent identifier."
-        htmlFor={SLUG_ID}
-        title="Slug"
-      />
+        </SettingsLane>
+      </List.Row>
     </SettingsCard>
   );
 }

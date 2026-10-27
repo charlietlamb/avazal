@@ -2,6 +2,7 @@ import type {
   ChatPreferences,
   ChatPreferencesPatch,
 } from "@avazal/schema/chat-saved";
+import { List } from "@avazal/ui/components/list";
 import { Switch } from "@avazal/ui/components/switch";
 import { DENSITY_LABEL, NAMES_LABEL, SORT_LABEL } from "@/chat/preference-view";
 import { PrefPageTitle } from "@/components/chat/prefs/pref-page-title";
@@ -9,7 +10,7 @@ import { SegmentedSwitch } from "@/components/chat/prefs/segmented-switch";
 import { ThemeCards } from "@/components/chat/prefs/theme-cards";
 import { OptionSelect } from "@/components/settings/scheduling/option-select";
 import { SettingsCard } from "@/components/settings/settings-card";
-import { SettingsRow } from "@/components/settings/settings-row";
+import { SettingsLane } from "@/components/settings/settings-lane";
 
 type SwitchKey = "dmsTab" | "dmAvatars" | "hideMuted";
 
@@ -41,9 +42,12 @@ export function AppearancePage({
         title="Appearance"
       />
       <ThemeCards />
-      <SettingsCard>
-        <SettingsRow
-          control={
+      <SettingsCard density="relaxed">
+        <List.Row>
+          <List.Content>
+            <List.Title>Message density</List.Title>
+          </List.Content>
+          <SettingsLane kind="control">
             <SegmentedSwitch
               label="Message density"
               labels={DENSITY_LABEL}
@@ -51,12 +55,13 @@ export function AppearancePage({
               options={["comfortable", "compact"]}
               value={preferences.density}
             />
-          }
-          title="Message density"
-          variant="preferences"
-        />
-        <SettingsRow
-          control={
+          </SettingsLane>
+        </List.Row>
+        <List.Row>
+          <List.Content>
+            <List.Title>Names in messages</List.Title>
+          </List.Content>
+          <SettingsLane kind="control">
             <OptionSelect
               className="w-36"
               label={(value) => NAMES_LABEL[value]}
@@ -65,17 +70,18 @@ export function AppearancePage({
               options={["display", "full"]}
               value={preferences.names}
             />
-          }
-          title="Names in messages"
-          variant="preferences"
-        />
+          </SettingsLane>
+        </List.Row>
       </SettingsCard>
       <div className="pt-1.5">
         <PrefPageTitle title="Sidebar" />
       </div>
-      <SettingsCard>
-        <SettingsRow
-          control={
+      <SettingsCard density="relaxed">
+        <List.Row>
+          <List.Content>
+            <List.Title>Sort conversations</List.Title>
+          </List.Content>
+          <SettingsLane kind="control">
             <OptionSelect
               className="w-28"
               label={(value) => SORT_LABEL[value]}
@@ -84,25 +90,25 @@ export function AppearancePage({
               options={["alphabetical", "recent"]}
               value={preferences.sort}
             />
-          }
-          title="Sort conversations"
-          variant="preferences"
-        />
+          </SettingsLane>
+        </List.Row>
         {SIDEBAR_SWITCHES.map((row) => (
-          <SettingsRow
-            control={
+          <List.Row key={row.key}>
+            <List.Content>
+              <List.Title>{row.title}</List.Title>
+              {row.description ? (
+                <List.Description>{row.description}</List.Description>
+              ) : null}
+            </List.Content>
+            <SettingsLane kind="control">
               <Switch
                 aria-label={row.title}
                 checked={preferences[row.key]}
                 onCheckedChange={(checked) => onChange({ [row.key]: checked })}
                 size="compact"
               />
-            }
-            description={row.description}
-            key={row.key}
-            title={row.title}
-            variant="preferences"
-          />
+            </SettingsLane>
+          </List.Row>
         ))}
       </SettingsCard>
     </>

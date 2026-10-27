@@ -1,20 +1,23 @@
+import { List } from "@avazal/ui/components/list";
+import type { ListDensity } from "@avazal/ui/lib/list-styles";
 import type { ReactNode } from "react";
-import { SettingsList } from "@/components/settings/settings-list";
 
 export function SettingsCard({
   children,
+  density = "divided",
   title,
   trailing,
 }: {
   readonly children: ReactNode;
+  readonly density?: Extract<ListDensity, "divided" | "relaxed">;
   readonly title?: string;
-  readonly trailing?: ReactNode;
+  readonly trailing?: string;
 }) {
   return (
     <section aria-label={title}>
-      <SettingsList>
+      <List density={density}>
         {title ? (
-          <div className="flex h-10 items-center justify-between gap-4 px-4">
+          <li className="flex h-10 items-center justify-between gap-4 px-4">
             <h2 className="font-medium text-ink text-label leading-5">
               {title}
             </h2>
@@ -23,10 +26,10 @@ export function SettingsCard({
                 {trailing}
               </span>
             ) : null}
-          </div>
+          </li>
         ) : null}
         {children}
-      </SettingsList>
+      </List>
     </section>
   );
 }

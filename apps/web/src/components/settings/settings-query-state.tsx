@@ -1,8 +1,7 @@
+import { List } from "@avazal/ui/components/list";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import type { ReactNode } from "react";
 import { InlineError } from "@/components/errors/inline-error";
-import { SettingsList } from "@/components/settings/settings-list";
-import { SettingsRow } from "@/components/settings/settings-row";
 
 interface QueryLike<Data> {
   readonly data: Data | undefined;
@@ -43,15 +42,18 @@ export function SettingsQueryState<Data>({
       </span>
       <SkeletonScope>
         {placeholder ?? (
-          <SettingsList>
+          <List density="divided">
             {Array.from({ length: rows }, (_, index) => (
-              <SettingsRow
-                description="Loading the details for this setting"
-                key={index}
-                title="Loading setting"
-              />
+              <List.Row key={index}>
+                <List.Content>
+                  <List.Title>Loading setting</List.Title>
+                  <List.Description>
+                    Loading the details for this setting
+                  </List.Description>
+                </List.Content>
+              </List.Row>
             ))}
-          </SettingsList>
+          </List>
         )}
       </SkeletonScope>
     </>

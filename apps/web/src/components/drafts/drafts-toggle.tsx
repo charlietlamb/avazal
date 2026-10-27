@@ -1,6 +1,8 @@
 import type { AiSettings } from "@avazal/schema/mail-ai";
+import { List } from "@avazal/ui/components/list";
 import { Switch } from "@avazal/ui/components/switch";
 import { useMutation } from "@tanstack/react-query";
+import { SettingsLane } from "@/components/settings/settings-lane";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 
 const TOGGLE_ID = "drafts-enabled";
@@ -20,30 +22,31 @@ export function DraftsToggle({
     ? mutation.variables.draftsEnabled
     : settings.draftsEnabled;
   return (
-    <div className="flex min-h-14 items-center justify-between gap-4 px-4 py-2">
-      <div className="flex min-w-0 flex-col">
-        <label
-          className="text-ink-secondary text-label leading-5"
-          htmlFor={TOGGLE_ID}
-        >
-          Write drafts for emails that need a reply
-        </label>
-        <span className="text-ink-faint text-xs leading-4">
+    <List.Row className="min-h-14 gap-4">
+      <List.Content>
+        <List.Title>
+          <label htmlFor={TOGGLE_ID}>
+            Write drafts for emails that need a reply
+          </label>
+        </List.Title>
+        <List.Description>
           Drafts wait under the thread. Nothing sends until you press Send.
-        </span>
+        </List.Description>
         {mutation.isError ? (
           <span className="text-destructive text-xs leading-4" role="alert">
             Couldn't save. Try again.
           </span>
         ) : null}
-      </div>
-      <Switch
-        checked={checked}
-        id={TOGGLE_ID}
-        onCheckedChange={(draftsEnabled) =>
-          mutation.mutate({ ...settings, draftsEnabled })
-        }
-      />
-    </div>
+      </List.Content>
+      <SettingsLane kind="control">
+        <Switch
+          checked={checked}
+          id={TOGGLE_ID}
+          onCheckedChange={(draftsEnabled) =>
+            mutation.mutate({ ...settings, draftsEnabled })
+          }
+        />
+      </SettingsLane>
+    </List.Row>
   );
 }

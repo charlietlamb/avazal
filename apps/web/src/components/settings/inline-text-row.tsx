@@ -1,8 +1,9 @@
 import { Input } from "@avazal/ui/components/input";
+import { List } from "@avazal/ui/components/list";
 import type { ReactNode } from "react";
 import { LeaveGuard } from "@/components/settings/leave-guard";
 import { SaveButton } from "@/components/settings/save-button";
-import { SettingsRow } from "@/components/settings/settings-row";
+import { SettingsLane } from "@/components/settings/settings-lane";
 import {
   type InlineSaveState,
   type InlineTextForm,
@@ -95,8 +96,23 @@ export function InlineTextRow({
           saveState,
         });
         return (
-          <SettingsRow
-            control={
+          <List.Row>
+            <List.Content>
+              <List.Title>
+                <label htmlFor={id}>{label}</label>
+              </List.Title>
+              <List.Description>
+                {description}
+                <span
+                  aria-live="polite"
+                  className="block text-destructive empty:hidden"
+                  id={`${id}-note`}
+                >
+                  {note.problem ? note.text : null}
+                </span>
+              </List.Description>
+            </List.Content>
+            <SettingsLane kind="control">
               <Input
                 aria-describedby={`${id}-note`}
                 aria-invalid={invalid !== undefined}
@@ -108,22 +124,8 @@ export function InlineTextRow({
                 onChange={(event) => field.handleChange(event.target.value)}
                 value={field.state.value}
               />
-            }
-            description={
-              <>
-                {description}
-                <span
-                  aria-live="polite"
-                  className="block text-destructive empty:hidden"
-                  id={`${id}-note`}
-                >
-                  {note.problem ? note.text : null}
-                </span>
-              </>
-            }
-            htmlFor={id}
-            title={label}
-          />
+            </SettingsLane>
+          </List.Row>
         );
       }}
     </form.Field>

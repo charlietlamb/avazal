@@ -1,8 +1,9 @@
 import type { GrantState } from "@avazal/schema/deliverability";
 import { Button } from "@avazal/ui/components/button";
+import { List } from "@avazal/ui/components/list";
 import { StatusPill } from "@avazal/ui/components/status-pill";
 import { AddressBookIcon, CalendarBlankIcon } from "@phosphor-icons/react";
-import { SettingsRow } from "@/components/settings/settings-row";
+import { SettingsLane } from "@/components/settings/settings-lane";
 import { startPermissionUpdate } from "@/errors/show-error-toast";
 import {
   capabilityRowView,
@@ -23,15 +24,16 @@ export function CapabilityRow({
   const view = capabilityRowView(capability, grant);
   const Icon = ICONS[capability];
   return (
-    <SettingsRow
-      description={view.description}
-      leading={
-        <span className="flex size-7.5 shrink-0 items-center justify-center">
-          <Icon aria-hidden="true" className="size-4 text-icon" />
-        </span>
-      }
-      status={
-        view.status ? (
+    <List.Row>
+      <span className="flex size-7.5 shrink-0 items-center justify-center">
+        <Icon aria-hidden="true" className="size-4 text-icon" />
+      </span>
+      <List.Content>
+        <List.Title>{view.title}</List.Title>
+        <List.Description>{view.description}</List.Description>
+      </List.Content>
+      <SettingsLane kind="status">
+        {view.status ? (
           <StatusPill tone={view.status.tone}>{view.status.label}</StatusPill>
         ) : (
           <Button
@@ -41,9 +43,8 @@ export function CapabilityRow({
           >
             {view.action}
           </Button>
-        )
-      }
-      title={view.title}
-    />
+        )}
+      </SettingsLane>
+    </List.Row>
   );
 }

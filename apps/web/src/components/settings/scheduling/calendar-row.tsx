@@ -1,14 +1,23 @@
 import { Button } from "@avazal/ui/components/button";
+import { List } from "@avazal/ui/components/list";
 import { StatusPill } from "@avazal/ui/components/status-pill";
-import { SettingsRow } from "@/components/settings/settings-row";
+import { SettingsLane } from "@/components/settings/settings-lane";
 import { useCalendarGrant } from "@/settings/use-calendar-grant";
 
 export function CalendarRow() {
   const { connected, connect } = useCalendarGrant();
   return (
-    <SettingsRow
-      action={
-        connected ? (
+    <List.Row>
+      <List.Content>
+        <List.Title>Google Calendar</List.Title>
+        <List.Description>
+          {connected
+            ? "Time zone and busy times follow your calendar."
+            : "Follow its time zone and busy times."}
+        </List.Description>
+      </List.Content>
+      <SettingsLane kind="action">
+        {connected ? (
           <StatusPill tone="ok">Connected</StatusPill>
         ) : (
           <Button
@@ -22,14 +31,8 @@ export function CalendarRow() {
           >
             Connect
           </Button>
-        )
-      }
-      description={
-        connected
-          ? "Time zone and busy times follow your calendar."
-          : "Follow its time zone and busy times."
-      }
-      title="Google Calendar"
-    />
+        )}
+      </SettingsLane>
+    </List.Row>
   );
 }

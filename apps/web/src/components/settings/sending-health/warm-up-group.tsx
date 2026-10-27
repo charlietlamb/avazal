@@ -1,8 +1,9 @@
 import type { RampProgress } from "@avazal/schema/deliverability";
+import { List } from "@avazal/ui/components/list";
 import { Switch } from "@avazal/ui/components/switch";
 import { WarmUpRow } from "@/components/settings/sending-health/warm-up-row";
 import { SettingsCard } from "@/components/settings/settings-card";
-import { SettingsRow } from "@/components/settings/settings-row";
+import { SettingsLane } from "@/components/settings/settings-lane";
 
 export function WarmUpGroup({
   busy,
@@ -20,19 +21,24 @@ export function WarmUpGroup({
   const switchId = `warm-up-${domain}`;
   return (
     <SettingsCard>
-      <SettingsRow
-        control={
+      <List.Row>
+        <List.Content>
+          <List.Title>
+            <label htmlFor={switchId}>Warm-up pace notes</label>
+          </List.Title>
+          <List.Description>
+            Tells you when you pass the day's pace. Never holds a send.
+          </List.Description>
+        </List.Content>
+        <SettingsLane kind="control">
           <Switch
             checked={enabled}
             disabled={busy}
             id={switchId}
             onCheckedChange={onToggle}
           />
-        }
-        description="Tells you when you pass the day's pace. Never holds a send."
-        htmlFor={switchId}
-        title="Warm-up pace notes"
-      />
+        </SettingsLane>
+      </List.Row>
       {enabled
         ? ramps.map((ramp) => <WarmUpRow key={ramp.mailbox} ramp={ramp} />)
         : null}

@@ -1,7 +1,8 @@
 import { Button } from "@avazal/ui/components/button";
+import { List } from "@avazal/ui/components/list";
 import { useEffect, useRef } from "react";
 import { RecordStrip } from "@/components/settings/sending-health/record-strip";
-import { SettingsRow } from "@/components/settings/settings-row";
+import { SettingsLane } from "@/components/settings/settings-lane";
 import { startPermissionUpdate } from "@/errors/show-error-toast";
 import { type PendingSetup, postmasterCopy } from "@/settings/postmaster-view";
 
@@ -36,38 +37,37 @@ export function PostmasterSetupRow({
   const permission = setup._tag === "NeedsPermission";
   const pending = busy && !permission;
   return (
-    <section aria-label="Postmaster setup">
-      <SettingsRow
-        description={
-          <>
-            {copy.detail}
-            {failed ? (
-              <span className="mt-1 block text-destructive" role="alert">
-                Couldn't reach Google Postmaster. Try again in a minute.
-              </span>
-            ) : null}
-          </>
-        }
-        status={
-          <Button
-            disabled={pending}
-            onClick={
-              permission
-                ? () => startPermissionUpdate("postmaster", setup.accountId)
-                : onSetUp
-            }
-            size="mail"
-            variant={permission ? "brand" : "line"}
-          >
-            {pending ? copy.busy : copy.action}
-          </Button>
-        }
-        title={copy.title}
-      >
-        {setup._tag === "Verifying" ? (
+    <List.Row aria-label="Postmaster setup" role="region">
+      <List.Content>
+        <List.Title>{copy.title}</List.Title>
+        <List.Description>
+          {copy.detail}
+          {failed ? (
+            <span className="mt-1 block text-destructive" role="alert">
+              Couldn't reach Google Postmaster. Try again in a minute.
+            </span>
+          ) : null}
+        </List.Description>
+      </List.Content>
+      <SettingsLane kind="status">
+        <Button
+          disabled={pending}
+          onClick={
+            permission
+              ? () => startPermissionUpdate("postmaster", setup.accountId)
+              : onSetUp
+          }
+          size="mail"
+          variant={permission ? "brand" : "line"}
+        >
+          {pending ? copy.busy : copy.action}
+        </Button>
+      </SettingsLane>
+      {setup._tag === "Verifying" ? (
+        <div className="mt-1 basis-full">
           <RecordStrip record={setup.record} />
-        ) : null}
-      </SettingsRow>
-    </section>
+        </div>
+      ) : null}
+    </List.Row>
   );
 }

@@ -1,9 +1,10 @@
 import type { BillingAccount } from "@avazal/schema/billing";
+import { List } from "@avazal/ui/components/list";
 import { StatusPill } from "@avazal/ui/components/status-pill";
 import { useQuery } from "@tanstack/react-query";
 import { SettingsCard } from "@/components/settings/settings-card";
+import { SettingsLane } from "@/components/settings/settings-lane";
 import { SettingsQueryState } from "@/components/settings/settings-query-state";
-import { SettingsRow } from "@/components/settings/settings-row";
 import { SettingsSection } from "@/components/settings/settings-section";
 import { FEATURE_COPY, limitText, usedText } from "@/settings/billing-view";
 import { billingQuery } from "@/settings/settings-queries";
@@ -20,21 +21,23 @@ const PLACEHOLDER: BillingAccount = {
 function PlanCard({ plan }: { readonly plan: BillingAccount["plan"] }) {
   return (
     <SettingsCard>
-      <SettingsRow
-        description={
-          plan === null
-            ? "Your workspace isn't on a plan yet."
-            : "Free, with unlimited use while Avazal is in early access."
-        }
-        status={
+      <List.Row>
+        <List.Content>
+          <List.Title>{plan?.name ?? "No plan"}</List.Title>
+          <List.Description>
+            {plan === null
+              ? "Your workspace isn't on a plan yet."
+              : "Free, with unlimited use while Avazal is in early access."}
+          </List.Description>
+        </List.Content>
+        <SettingsLane kind="status">
           <span className="flex min-h-11 items-center">
             {plan === null ? null : (
               <StatusPill tone="neutral">Current plan</StatusPill>
             )}
           </span>
-        }
-        title={plan?.name ?? "No plan"}
-      />
+        </SettingsLane>
+      </List.Row>
     </SettingsCard>
   );
 }
@@ -45,10 +48,14 @@ function BillingCards({ account }: { readonly account: BillingAccount }) {
       <PlanCard plan={account.plan} />
       <SettingsCard title="Usage" trailing="Last 30 days">
         {account.usage.map((usage) => (
-          <SettingsRow
-            description={FEATURE_COPY[usage.feature].description}
-            key={usage.feature}
-            status={
+          <List.Row key={usage.feature}>
+            <List.Content>
+              <List.Title>{FEATURE_COPY[usage.feature].title}</List.Title>
+              <List.Description>
+                {FEATURE_COPY[usage.feature].description}
+              </List.Description>
+            </List.Content>
+            <SettingsLane kind="status">
               <span className="flex items-baseline gap-1.5">
                 <span className="font-medium text-ink text-label tabular-nums leading-5">
                   {usedText(usage)}
@@ -57,9 +64,8 @@ function BillingCards({ account }: { readonly account: BillingAccount }) {
                   {limitText(usage)}
                 </span>
               </span>
-            }
-            title={FEATURE_COPY[usage.feature].title}
-          />
+            </SettingsLane>
+          </List.Row>
         ))}
       </SettingsCard>
     </>

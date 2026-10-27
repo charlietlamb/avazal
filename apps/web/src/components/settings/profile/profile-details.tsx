@@ -21,7 +21,7 @@ export interface ProfileUser {
 
 function ProfileIdentity({ user }: { readonly user: ProfileUser }) {
   return (
-    <div className="flex min-h-16 items-center justify-between gap-4 px-4 py-2">
+    <li className="flex min-h-16 items-center justify-between gap-4 px-4 py-2">
       <div className="flex min-w-0 items-center gap-3">
         <ContactAvatar
           className="size-9"
@@ -43,13 +43,13 @@ function ProfileIdentity({ user }: { readonly user: ProfileUser }) {
       ) : (
         <StatusPill tone="warning">Unverified</StatusPill>
       )}
-    </div>
+    </li>
   );
 }
 
 function SignOutStrip() {
   return (
-    <div className="flex items-center justify-between gap-4 bg-fill-footer px-4 py-2.5">
+    <li className="flex items-center justify-between gap-4 bg-fill-footer px-4 py-2.5">
       <span className="text-ink-faint text-xs">
         Other accounts in this browser stay signed in.
       </span>
@@ -63,7 +63,7 @@ function SignOutStrip() {
         <SignOutIcon className="size-3.25" />
         Sign out
       </Button>
-    </div>
+    </li>
   );
 }
 

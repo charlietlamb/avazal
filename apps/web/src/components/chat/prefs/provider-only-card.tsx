@@ -1,7 +1,8 @@
+import { List } from "@avazal/ui/components/list";
 import { LinkOutNote } from "@/components/chat/channels/link-out-note";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { SettingsCard } from "@/components/settings/settings-card";
-import { SettingsRow } from "@/components/settings/settings-row";
+import { SettingsLane } from "@/components/settings/settings-lane";
 
 const ROWS: readonly {
   readonly description?: string;
@@ -22,15 +23,19 @@ export function ProviderOnlyCard() {
     return null;
   }
   return (
-    <SettingsCard>
+    <SettingsCard density="relaxed">
       {ROWS.map((row) => (
-        <SettingsRow
-          control={<LinkOutNote>Change in {label}</LinkOutNote>}
-          description={row.description}
-          key={row.title}
-          title={row.title}
-          variant="preferences"
-        />
+        <List.Row key={row.title}>
+          <List.Content>
+            <List.Title>{row.title}</List.Title>
+            {row.description ? (
+              <List.Description>{row.description}</List.Description>
+            ) : null}
+          </List.Content>
+          <SettingsLane kind="control">
+            <LinkOutNote>Change in {label}</LinkOutNote>
+          </SettingsLane>
+        </List.Row>
       ))}
     </SettingsCard>
   );

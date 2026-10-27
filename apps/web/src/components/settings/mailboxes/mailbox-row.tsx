@@ -1,11 +1,12 @@
 import type { ConnectedMailbox } from "@avazal/schema/mail-settings";
 import { Button } from "@avazal/ui/components/button";
 import { ConfirmDialog } from "@avazal/ui/components/dialog/confirm-dialog";
+import { List } from "@avazal/ui/components/list";
 import { StatusPill } from "@avazal/ui/components/status-pill";
 import { useState } from "react";
 import { ContactAvatar } from "@/components/mail/contact-avatar";
 import { CapabilityRow } from "@/components/settings/mailboxes/capability-row";
-import { SettingsRow } from "@/components/settings/settings-row";
+import { SettingsLane } from "@/components/settings/settings-lane";
 import { MAILBOX_CAPABILITIES } from "@/settings/capability-row";
 import { mailboxRowView } from "@/settings/mailbox-row";
 
@@ -27,9 +28,22 @@ export function MailboxRow({
   const view = mailboxRowView(mailbox);
   return (
     <>
-      <SettingsRow
-        action={
-          view.canDisconnect ? (
+      <List.Row>
+        <ContactAvatar
+          className="size-7.5"
+          email={view.title}
+          name=""
+          owner
+          size="user"
+        />
+        <List.Content>
+          <List.Title>{view.title}</List.Title>
+          {view.description ? (
+            <List.Description>{view.description}</List.Description>
+          ) : null}
+        </List.Content>
+        {view.canDisconnect ? (
+          <SettingsLane kind="action">
             <span className="flex items-center gap-1.5">
               {REIMPORTABLE.has(mailbox.status) ? (
                 <Button
@@ -52,29 +66,18 @@ export function MailboxRow({
                 Disconnect
               </Button>
             </span>
-          ) : undefined
-        }
-        description={view.description}
-        leading={
-          <ContactAvatar
-            className="size-7.5"
-            email={view.title}
-            name=""
-            owner
-            size="user"
-          />
-        }
-        status={
-          view.canReconnect ? (
+          </SettingsLane>
+        ) : null}
+        <SettingsLane kind="status">
+          {view.canReconnect ? (
             <Button onClick={onReconnect} size="mail" variant="brand">
               Reconnect
             </Button>
           ) : (
             <StatusPill tone={view.status.tone}>{view.status.label}</StatusPill>
-          )
-        }
-        title={view.title}
-      />
+          )}
+        </SettingsLane>
+      </List.Row>
       {view.canDisconnect
         ? MAILBOX_CAPABILITIES.map((capability) => (
             <CapabilityRow

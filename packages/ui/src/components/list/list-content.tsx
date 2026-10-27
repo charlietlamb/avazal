@@ -1,10 +1,13 @@
+import { ListContext } from "@avazal/ui/lib/list-context";
+import { LIST_DENSITY } from "@avazal/ui/lib/list-styles";
 import { cn } from "@avazal/ui/lib/utils";
-import type { ComponentProps } from "react";
+import { type ComponentProps, use } from "react";
 
 export function ListContent({ className, ...props }: ComponentProps<"span">) {
+  const { state } = use(ListContext);
   return (
     <span
-      className={cn("flex min-w-0 flex-1 flex-col", className)}
+      className={cn(LIST_DENSITY[state.density].content, className)}
       {...props}
     />
   );

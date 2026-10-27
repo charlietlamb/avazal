@@ -1,7 +1,7 @@
 import { Button } from "@avazal/ui/components/button";
+import { List } from "@avazal/ui/components/list";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { SettingsList } from "@/components/settings/settings-list";
 import { useStoredValue } from "@/lib/use-stored-value";
 import { missingDkimDomains } from "@/settings/health-view";
 import { sendingHealthQuery } from "@/settings/settings-queries";
@@ -14,8 +14,8 @@ function DkimCard({ domain }: { readonly domain: string }) {
   const title = `Turn on DKIM for ${domain}`;
   return (
     <section aria-label={title}>
-      <SettingsList>
-        <div className="flex min-h-15 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2">
+      <List density="divided">
+        <List.Row className="min-h-15 justify-between gap-x-4">
           <div className="flex min-w-0 items-start gap-2.5">
             <span
               aria-hidden="true"
@@ -43,8 +43,8 @@ function DkimCard({ domain }: { readonly domain: string }) {
               Show me how
             </Button>
           </div>
-        </div>
-      </SettingsList>
+        </List.Row>
+      </List>
     </section>
   );
 }

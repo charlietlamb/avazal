@@ -63,6 +63,7 @@ export function HealthItemRow({
     <Disclosure
       data-health-item={item.id}
       defaultOpen={expandable && defaultOpen}
+      render={<li />}
     >
       <RowHeader expandable={expandable}>
         <span className="flex min-w-0 flex-1 basis-48 flex-col">

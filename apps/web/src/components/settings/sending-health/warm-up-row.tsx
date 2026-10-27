@@ -1,12 +1,19 @@
 import type { RampProgress } from "@avazal/schema/deliverability";
+import { List } from "@avazal/ui/components/list";
 import { now } from "@avazal/ui/lib/now";
-import { SettingsRow } from "@/components/settings/settings-row";
+import { SettingsLane } from "@/components/settings/settings-lane";
 import { rampShare, rampSummary } from "@/settings/health-view";
 
 export function WarmUpRow({ ramp }: { readonly ramp: RampProgress }) {
   return (
-    <SettingsRow
-      control={
+    <List.Row>
+      <List.Content>
+        <List.Title>{ramp.mailbox}</List.Title>
+        <List.Description>
+          {rampSummary(ramp, new Date(now()))}
+        </List.Description>
+      </List.Content>
+      <SettingsLane kind="control">
         <div className="flex w-full flex-col gap-2 self-center sm:w-62">
           <div className="flex items-baseline justify-between gap-3">
             <span className="text-ink-muted text-xs leading-4">
@@ -31,9 +38,7 @@ export function WarmUpRow({ ramp }: { readonly ramp: RampProgress }) {
             />
           </div>
         </div>
-      }
-      description={rampSummary(ramp, new Date(now()))}
-      title={ramp.mailbox}
-    />
+      </SettingsLane>
+    </List.Row>
   );
 }
