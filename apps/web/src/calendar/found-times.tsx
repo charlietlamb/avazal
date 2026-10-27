@@ -1,6 +1,7 @@
 import type { Suggestion } from "@avazal/schema/scheduling";
 import { CopyButton } from "@avazal/ui/components/copy-button";
 import { EmptyState } from "@avazal/ui/components/empty-state";
+import { List } from "@avazal/ui/components/list";
 import { SLOTS_SHOWN, slotLabel } from "@/calendar/find-times";
 
 export function FoundTimes({
@@ -24,24 +25,28 @@ export function FoundTimes({
           </EmptyState.Content>
         </EmptyState>
       ) : (
-        <ul className="flex flex-col">
+        <List>
           {shown.map((slot) => {
             const label = slotLabel(slot, timeZone);
             return (
-              <li
-                className="flex h-8 items-center justify-between gap-2 rounded-md px-2 text-ink-body text-label tabular-nums hover:bg-selected/60"
+              <List.Row
+                className="h-8 gap-2 px-2 hover:bg-selected/60"
                 key={slot.start}
               >
-                {label}
-                <CopyButton
-                  label={`Copy ${label}`}
-                  size="inline"
-                  value={label}
-                />
-              </li>
+                <List.Text className="text-ink-body tabular-nums leading-5">
+                  {label}
+                </List.Text>
+                <List.Actions reveal="always">
+                  <CopyButton
+                    label={`Copy ${label}`}
+                    size="inline"
+                    value={label}
+                  />
+                </List.Actions>
+              </List.Row>
             );
           })}
-        </ul>
+        </List>
       )}
       {unknown === "" ? null : (
         <p className="text-pretty text-ink-faint text-xs leading-4">
