@@ -31,13 +31,13 @@ export function ListTable({
 }) {
   const { editingCell } = useSurfacesUi();
   return (
-    <div className="inset-ring inset-ring-border flex flex-col overflow-hidden rounded-md">
-      <div className="flex h-8.5 shrink-0 items-center border-border border-b bg-alpha-4">
+    <div className="flex flex-col">
+      <div className="flex h-8 shrink-0 items-center border-border-subtle border-b">
         {list.columns.map((column) => (
           <span
             className={cn(
               columnClass(column),
-              "truncate px-3 font-medium text-ink-muted text-xs"
+              "truncate px-3 font-medium text-ink-subtle text-xs"
             )}
             key={column.id}
           >
@@ -47,7 +47,7 @@ export function ListTable({
       </div>
       {list.items.map((item) => (
         <div
-          className="flex h-9.5 shrink-0 items-center border-border-subtle border-b last:border-b-0"
+          className="flex h-9 shrink-0 items-center rounded-md hover:bg-alpha-4"
           key={item.id}
         >
           {list.columns.map((column) => (

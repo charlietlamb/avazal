@@ -1,14 +1,15 @@
 import type { Conversation } from "@avazal/schema/chat";
+import { ListGroup } from "@avazal/ui/components/list-group";
 import { useQuery } from "@tanstack/react-query";
 import { rejectionReason } from "@/chat/surface-errors";
 import { useSurfacesBackend } from "@/chat/surfaces-backend";
 import { pinsQuery } from "@/chat/surfaces-queries";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { PinIcon } from "@/components/chat/chat-icons";
-import { MessageItem } from "@/components/chat/message-item";
 import { SurfaceLinkOut } from "@/components/chat/surfaces/surface-link-out";
 import { SurfaceState } from "@/components/chat/surfaces/surface-state";
 import { WithMembers } from "@/components/chat/surfaces/with-members";
+import { PinRow } from "@/components/chat/tabs/pin-row";
 
 export function PinsPanel({
   conversation,
@@ -34,7 +35,8 @@ export function PinsPanel({
       />
     );
   }
-  if (pins.data?.messages.length === 0) {
+  const messages = pins.data?.messages ?? [];
+  if (pins.data !== undefined && messages.length === 0) {
     return (
       <SurfaceState
         description="Pin a message from its More menu to keep it here."
@@ -45,10 +47,12 @@ export function PinsPanel({
   }
   return (
     <WithMembers members={pins.data?.members ?? []}>
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto py-4 [scrollbar-gutter:stable]">
-        {(pins.data?.messages ?? []).map((message) => (
-          <MessageItem inset="card" key={message.id} message={message} />
-        ))}
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 pt-1 pb-3 [scrollbar-gutter:stable]">
+        <ListGroup label={`${messages.length} pinned`}>
+          {messages.map((message) => (
+            <PinRow key={message.id} message={message} />
+          ))}
+        </ListGroup>
       </div>
     </WithMembers>
   );

@@ -1,6 +1,7 @@
 import type { Conversation } from "@avazal/schema/chat";
 import { ExternalId } from "@avazal/schema/chat-ids";
 import type { ChatList } from "@avazal/schema/chat-lists";
+import { Button } from "@avazal/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -89,12 +90,12 @@ function ListBody({
   readonly onSave: Parameters<typeof ListTable>[0]["onSave"];
 }) {
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-center gap-2">
+    <div className="flex flex-col">
+      <div className="flex h-12 items-center gap-2 px-6">
         <h2 className="truncate font-semibold text-ink text-title">
           {list.title}
         </h2>
-        <span className="shrink-0 pl-1 text-ink-subtle text-xs tabular-nums">
+        <span className="shrink-0 pl-1 text-ink-subtle text-label tabular-nums">
           {list.items.length === 1 ? "1 item" : `${list.items.length} items`}
         </span>
         <span className="flex-1" />
@@ -104,14 +105,21 @@ function ListBody({
         </ProviderLinkOut>
         <ProviderLinkOut link={list.link}>New item</ProviderLinkOut>
       </div>
-      <ListTable list={list} onSave={onSave} />
-      <SurfaceNote action={<ProviderLinkOut link={list.link} look="quiet" />}>
-        Edit cells here. Board and calendar views, saved filters and item
-        comments live in the original list.
-      </SurfaceNote>
+      <div className="px-3 pb-3">
+        <ListTable list={list} onSave={onSave} />
+      </div>
+      <div className="px-5">
+        <SurfaceNote action={<ProviderLinkOut link={list.link} look="quiet" />}>
+          Edit cells here. Board and calendar views, saved filters and item
+          comments live in the original list.
+        </SurfaceNote>
+      </div>
     </div>
   );
 }
+
+const tabLabel = (conversation: Conversation, fileId: ExternalId) =>
+  conversation.tabs.find((tab) => tab.fileId === fileId)?.label ?? "this list";
 
 export function ListTab({
   conversation,
@@ -133,21 +141,39 @@ export function ListTab({
     fileId,
     capabilities?.linkOut?.label ?? "The chat service"
   );
-  if (!enabled || (list.isError && list.data === undefined)) {
+  if (list.isError && list.data === undefined && enabled) {
+    return (
+      <SurfaceState
+        action={
+          <Button
+            onClick={() => list.refetch().catch(() => undefined)}
+            size="mail"
+            variant="line"
+          >
+            Try again
+          </Button>
+        }
+        description={
+          rejectionReason(list.error) ??
+          "Slack didn't answer in time. Your other tabs still work."
+        }
+        icon={<InfoIcon />}
+        title={`Couldn't load ${tabLabel(conversation, fileId)}`}
+      />
+    );
+  }
+  if (!enabled) {
     return (
       <SurfaceState
         action={<SurfaceLinkOut to={conversation.id} />}
-        description={
-          rejectionReason(list.error) ??
-          "This list can't be read from Avazal yet."
-        }
+        description="This list can't be read from Avazal yet."
         icon={<InfoIcon />}
         title="Lists aren't available here"
       />
     );
   }
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto px-6 pt-4 pb-12 [scrollbar-gutter:stable]">
+    <div className="min-h-0 flex-1 overflow-y-auto pb-12 [scrollbar-gutter:stable]">
       <WithMembers members={list.data?.members ?? []}>
         <SkeletonScope loading={list.data === undefined}>
           <ListBody

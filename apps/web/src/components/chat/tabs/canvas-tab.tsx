@@ -5,11 +5,12 @@ import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { canvasFragment } from "@/chat/canvas-html";
-import { memberName } from "@/chat/chat-directory";
+import { memberName, memberSpeaker } from "@/chat/chat-directory";
 import { agoLabel } from "@/chat/chat-time";
 import { rejectionReason } from "@/chat/surface-errors";
 import { useSurfacesBackend } from "@/chat/surfaces-backend";
 import { canvasQuery } from "@/chat/surfaces-queries";
+import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ProviderLinkOut } from "@/components/chat/surfaces/provider-link";
 import { FileOutlineIcon } from "@/components/chat/surfaces/surface-icons";
@@ -18,18 +19,18 @@ import { SurfaceState } from "@/components/chat/surfaces/surface-state";
 import { ReadOnlyNotice } from "@/components/chat/tabs/read-only-notice";
 
 const PROSE = [
-  "flex flex-col gap-3.5 text-ink-body text-sm leading-5.5",
+  "flex flex-col gap-5 text-ink-body text-message leading-6",
   "[&_a]:text-brand-text [&_a]:underline [&_a]:underline-offset-2",
   "[&_h1]:pt-2 [&_h1]:font-semibold [&_h1]:text-ink [&_h1]:text-xl",
-  "[&_h2]:pt-2 [&_h2]:font-semibold [&_h2]:text-base [&_h2]:text-ink [&_h2+*]:-mt-1.5",
+  "[&_h2]:font-semibold [&_h2]:text-ink [&_h2]:text-lg [&_h2]:leading-6.5 [&_h2+*]:-mt-2.5",
   "[&_h3]:pt-1 [&_h3]:font-semibold [&_h3]:text-ink [&_h3]:text-label",
-  "[&_ul]:flex [&_ul]:list-disc [&_ul]:flex-col [&_ul]:gap-1.5 [&_ul]:pl-5",
+  "[&_ul]:flex [&_ul]:list-disc [&_ul]:flex-col [&_ul]:gap-1.5 [&_ul]:pl-5.5 [&_li]:marker:text-ink-faint",
   "[&_ol]:flex [&_ol]:list-decimal [&_ol]:flex-col [&_ol]:gap-1.5 [&_ol]:pl-5",
-  "[&_li[data-check]]:-ml-5 [&_li[data-check]]:flex [&_li[data-check]]:list-none [&_li[data-check]]:items-center [&_li[data-check]]:gap-2.5",
+  "[&_li[data-check]]:-ml-5.5 [&_li[data-check]]:flex [&_li[data-check]]:list-none [&_li[data-check]]:items-center [&_li[data-check]]:gap-2.5",
   "[&_li[data-check=done]]:text-ink-faint [&_li[data-check=done]]:line-through",
-  "[&_[data-checkbox]]:flex [&_[data-checkbox]]:size-3.5 [&_[data-checkbox]]:shrink-0 [&_[data-checkbox]]:items-center [&_[data-checkbox]]:justify-center [&_[data-checkbox]]:rounded-tile [&_[data-checkbox]]:inset-ring [&_[data-checkbox]]:inset-ring-edge",
-  "[&_li[data-check=done]_[data-checkbox]]:bg-ink [&_li[data-check=done]_[data-checkbox]]:inset-ring-0",
-  "[&_[data-checkbox]_svg]:size-2.5 [&_[data-checkbox]_svg]:fill-none [&_[data-checkbox]_svg]:stroke-panel [&_[data-checkbox]_svg]:stroke-2",
+  "[&_[data-checkbox]]:flex [&_[data-checkbox]]:size-4 [&_[data-checkbox]]:shrink-0 [&_[data-checkbox]]:items-center [&_[data-checkbox]]:justify-center [&_[data-checkbox]]:rounded-tile [&_[data-checkbox]]:inset-ring [&_[data-checkbox]]:inset-ring-[1.5px] [&_[data-checkbox]]:inset-ring-edge",
+  "[&_li[data-check=done]_[data-checkbox]]:bg-brand [&_li[data-check=done]_[data-checkbox]]:inset-ring-0",
+  "[&_[data-checkbox]_svg]:size-2.5 [&_[data-checkbox]_svg]:fill-none [&_[data-checkbox]_svg]:stroke-primary-foreground [&_[data-checkbox]_svg]:stroke-2",
   "[&_blockquote]:border-border [&_blockquote]:border-l-2 [&_blockquote]:pl-3 [&_blockquote]:text-ink-muted",
   "[&_code]:rounded-tile [&_code]:bg-chip [&_code]:px-1 [&_code]:font-mono [&_code]:text-xs",
   "[&_pre]:rounded-control [&_pre]:bg-raised [&_pre]:p-3 [&_pre]:font-mono [&_pre]:text-xs",
@@ -50,29 +51,36 @@ const PLACEHOLDER: CanvasDocument = {
 
 function CanvasBody({ canvas }: { readonly canvas: CanvasDocument }) {
   const { members, now } = useChatDirectory();
-  const meta = [
-    "Canvas",
-    canvas.editedBy === null ? null : memberName(members, canvas.editedBy),
-    canvas.editedAt === null
-      ? null
-      : `edited ${agoLabel(canvas.editedAt, now)}`,
-    "read-only",
-  ]
-    .filter(Boolean)
-    .join(" · ");
   const fragment = useMemo(
     () => canvasFragment(canvas.html, canvas.title),
     [canvas.html, canvas.title]
   );
   return (
-    <div className="flex w-180 max-w-full flex-col gap-3.5">
-      <div className="flex h-6.5 items-center gap-2">
-        <p className="min-w-0 flex-1 truncate text-ink-faint text-xs">{meta}</p>
-        <ProviderLinkOut link={canvas.link} />
-      </div>
-      <h1 className="pt-1.5 font-semibold text-2xl text-ink tracking-heading">
+    <div className="flex w-170 max-w-full flex-col gap-5">
+      <h1 className="font-bold text-ink text-jumbo tracking-heading">
         {canvas.title}
       </h1>
+      <div className="flex h-4.5 items-center gap-2 text-label leading-4.5">
+        {canvas.editedBy === null ? null : (
+          <>
+            <ChatAvatar
+              className="size-4.5"
+              size="xs"
+              speaker={memberSpeaker(members, canvas.editedBy)}
+            />
+            <span className="truncate text-ink-muted">
+              {memberName(members, canvas.editedBy)}
+            </span>
+          </>
+        )}
+        {canvas.editedAt === null ? null : (
+          <span className="shrink-0 text-ink-subtle">
+            edited {agoLabel(canvas.editedAt, now)}
+          </span>
+        )}
+        <span className="flex-1" />
+        <ProviderLinkOut link={canvas.link} />
+      </div>
       <div
         className={PROSE}
         ref={(node) => {
@@ -103,17 +111,19 @@ export function CanvasTab({
         action={<SurfaceLinkOut to={conversation.id} />}
         description={
           rejectionReason(canvas.error) ??
-          "This canvas can't be read from Avazal yet."
+          (conversation.shared === "none"
+            ? "This canvas can't be read from Avazal yet."
+            : "Slack doesn't share canvases from Slack Connect channels.")
         }
         icon={<FileOutlineIcon />}
-        title="Canvases aren't available here"
+        title="This canvas isn't available here"
       />
     );
   }
   return (
     <>
       <ReadOnlyNotice noun="Canvases" to={conversation.id} />
-      <div className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-6 pt-7 pb-12 [scrollbar-gutter:stable]">
+      <div className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-6 py-10 [scrollbar-gutter:stable]">
         <SkeletonScope loading={canvas.data === undefined}>
           <CanvasBody canvas={canvas.data ?? PLACEHOLDER} />
         </SkeletonScope>
