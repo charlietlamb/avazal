@@ -1,5 +1,11 @@
-import { dayOffset, formatIn, nearDay } from "@avazal/ui/lib/format-date";
-import { agoLabel, chatClock, chatDay } from "@/chat/chat-time";
+import { dayOffset, nearDay } from "@avazal/ui/lib/format-date";
+import {
+  ago,
+  clock12,
+  dayLabel,
+  dayMonth,
+  weekday,
+} from "@avazal/ui/lib/time-label";
 
 const WEEK_DAYS = 7;
 
@@ -9,14 +15,14 @@ const dayPart = (at: Date, now: Date, timeZone: string) => {
     return near;
   }
   return Math.abs(dayOffset(at, now, timeZone)) < WEEK_DAYS
-    ? formatIn(at, "EEE", timeZone)
-    : formatIn(at, "d MMM", timeZone);
+    ? weekday(at, timeZone)
+    : dayMonth(at, timeZone);
 };
 
 export const dayClock = (at: Date, now: Date, timeZone: string) =>
-  `${dayPart(at, now, timeZone)} ${chatClock(at, timeZone)}`;
+  `${dayPart(at, now, timeZone)} ${clock12(at, timeZone)}`;
 
 export const draftAge = (at: Date, now: Date, timeZone: string) =>
   dayOffset(at, now, timeZone) === 0
-    ? agoLabel(at, now)
-    : chatDay(at, now, timeZone);
+    ? ago(at, now)
+    : dayLabel(at, now, timeZone);

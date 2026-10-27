@@ -1,5 +1,6 @@
 import { browserTimeZone } from "@avazal/schema/zoned-time";
-import { useEffect, useRef, useState } from "react";
+import { useKeymap } from "@avazal/ui/hooks/use-keymap";
+import { useRef, useState } from "react";
 import { sendPresets } from "@/mail/send-presets";
 
 type Surface = "closed" | "menu" | "picker";
@@ -34,21 +35,16 @@ export function useSendLater(
   const menuOpen = control ? control.open : surface === "menu";
   const pickItem = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!menuOpen) {
-      return;
-    }
-    const listener = (event: KeyboardEvent) => {
-      if (isPickShortcut(event)) {
-        event.preventDefault();
-        event.stopPropagation();
-        pickItem.current?.click();
+  useKeymap(
+    (event) => {
+      if (!isPickShortcut(event)) {
+        return false;
       }
-    };
-    window.addEventListener("keydown", listener, { capture: true });
-    return () =>
-      window.removeEventListener("keydown", listener, { capture: true });
-  }, [menuOpen]);
+      pickItem.current?.click();
+      return true;
+    },
+    { capture: true, enabled: menuOpen, stop: true }
+  );
 
   return {
     menuOpen,

@@ -5,8 +5,7 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
 } from "@avazal/ui/components/dropdown-menu";
-import { formatIn } from "@avazal/ui/lib/format-date";
-import { chatClock } from "@/chat/chat-time";
+import { clock12, weekdayClock } from "@avazal/ui/lib/time-label";
 import { laterKeyOf } from "@/chat/later-cache";
 import {
   REMINDER_PRESETS,
@@ -25,9 +24,7 @@ import {
 } from "@/components/chat/message-menu/message-menu-styles";
 
 const presetNote = (preset: ReminderPreset, at: Date, timeZone: string) =>
-  preset === "nextWeek"
-    ? `${formatIn(at, "EEE", timeZone)} ${chatClock(at, timeZone)}`
-    : chatClock(at, timeZone);
+  preset === "nextWeek" ? weekdayClock(at, timeZone) : clock12(at, timeZone);
 
 export function RemindItem() {
   const { actions, state } = useMessage();

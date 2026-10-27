@@ -1,5 +1,6 @@
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import type { Reaction } from "@avazal/schema/chat-message";
+import { plural } from "@avazal/ui/lib/plural";
 
 export type ReactorPart =
   | { readonly kind: "member"; readonly memberId: ExternalId }
@@ -18,9 +19,7 @@ export const reactorParts = (
     ...reaction.memberIds
       .filter((id) => id !== me)
       .map((memberId): ReactorPart => ({ kind: "member", memberId })),
-    ...(hidden > 0
-      ? [text(hidden === 1 ? "1 other" : `${hidden} others`)]
-      : []),
+    ...(hidden > 0 ? [text(plural(hidden, "other"))] : []),
   ];
   return names.flatMap((part, index) =>
     index === 0

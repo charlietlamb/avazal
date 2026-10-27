@@ -130,9 +130,6 @@ export interface MembershipSummary {
 
 const NAMED = 2;
 
-const countOf = (count: number, verb: string) =>
-  count === 1 ? `1 ${verb}` : `${count} ${verb}`;
-
 const peopleOf = (names: readonly string[]) =>
   names.length <= NAMED + 1
     ? listOf(names)
@@ -160,7 +157,7 @@ export const membershipSummary = (
   if (joined.length > 0 && left.length > 0) {
     return {
       subject: peopleOf(names),
-      verb: `joined, ${countOf(left.length, "left")}`,
+      verb: `joined, ${left.length} left`,
     };
   }
   return {

@@ -4,6 +4,7 @@ import {
   ToolbarDivider,
   ToolbarSpacer,
 } from "@avazal/ui/components/toolbar";
+import { plural } from "@avazal/ui/lib/plural";
 import { cn } from "@avazal/ui/lib/utils";
 import {
   clearFilters,
@@ -16,7 +17,6 @@ import {
   SORT_LABEL,
   SORT_OPTIONS,
 } from "@/chat/search-filters";
-import { resultsLabel } from "@/chat/search-format";
 import { SortMenu } from "@/components/chat/home/sort-menu";
 import { TogglePill } from "@/components/chat/home/toggle-pill";
 import { ChoiceFilter } from "@/components/chat/search/choice-filter";
@@ -81,7 +81,7 @@ export function SearchFilterBar({
       </button>
       <ToolbarSpacer />
       <SortMenu
-        label={`${resultsLabel(counts[type])} · Sorted by`}
+        label={`${plural(counts[type], "result")} · Sorted by`}
         onChange={(sort) => patch({ sort })}
         options={SORT_CHOICES}
         value={filters.sort}

@@ -1,6 +1,6 @@
 import type { CalendarEventView } from "@avazal/schema/calendar-api";
 import { type LocalDate, localDateKey } from "@avazal/schema/zoned-time";
-import { formatDay } from "@/calendar/calendar-layout";
+import { formatLocalDay } from "@avazal/ui/lib/format-date";
 import { eventsOn, isSameDay } from "@/calendar/calendar-range";
 import { MonthCell } from "@/calendar/month-cell";
 
@@ -27,7 +27,7 @@ export function MonthView({
             className="px-2 py-1.5 font-medium text-ink-faint text-xs leading-4"
             key={localDateKey(day)}
           >
-            {formatDay(day, "EEE")}
+            {formatLocalDay(day, "EEE")}
           </p>
         ))}
       </div>

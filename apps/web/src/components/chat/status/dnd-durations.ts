@@ -4,8 +4,8 @@ import {
   weekday,
   zonedInstant,
 } from "@avazal/schema/zoned-time";
-import { dayOffset, formatIn } from "@avazal/ui/lib/format-date";
-import { chatClock } from "@/chat/chat-time";
+import { dayOffset } from "@avazal/ui/lib/format-date";
+import { clock12, weekdayClock } from "@avazal/ui/lib/time-label";
 
 const MINUTE_MS = 60_000;
 const MORNING = { hour: 9, minute: 0 } as const;
@@ -52,12 +52,10 @@ export const dndUntil = (
   return zonedInstant({ ...addDays(today, days), ...MORNING }, timeZone);
 };
 
-export const dndEndLabel = (until: Date, now: Date, timeZone: string) => {
-  const clock = chatClock(until, timeZone);
-  return dayOffset(until, now, timeZone) > 1
-    ? `${formatIn(until, "EEE", timeZone)} ${clock}`
-    : clock;
-};
+export const dndEndLabel = (until: Date, now: Date, timeZone: string) =>
+  dayOffset(until, now, timeZone) > 1
+    ? weekdayClock(until, timeZone)
+    : clock12(until, timeZone);
 
 export const isPaused = (until: Date | null | undefined, now: Date) =>
   until !== null && until !== undefined && until.getTime() > now.getTime();

@@ -5,11 +5,11 @@ import {
   localDateKey,
   weekday,
 } from "@avazal/schema/zoned-time";
+import { formatLocalDay } from "@avazal/ui/lib/format-date";
 import {
   allDayOn,
   type CalendarWindow,
   dayWindow,
-  formatDay,
   weekDays,
 } from "@/calendar/calendar-layout";
 
@@ -80,9 +80,9 @@ export const isoWeek = (date: LocalDate) => {
 
 export const calendarTitle = (view: CalendarView, date: LocalDate) => {
   if (view === "day") {
-    return formatDay(date, "EEEE d MMMM");
+    return formatLocalDay(date, "EEEE d MMMM");
   }
-  const month = formatDay(date, "MMMM yyyy");
+  const month = formatLocalDay(date, "MMMM yyyy");
   return view === "week" ? `${month} – Week ${isoWeek(date)}` : month;
 };
 

@@ -1,6 +1,6 @@
 import type { SuppressedRecipient } from "@avazal/schema/deliverability";
 import { List } from "@avazal/ui/components/list";
-import { formatDate } from "@avazal/ui/lib/format-date";
+import { shortDate } from "@avazal/ui/lib/time-label";
 
 export function SuppressedList({
   recipients,
@@ -29,7 +29,7 @@ export function SuppressedList({
               </span>
             ) : null}
             <span className="shrink-0 text-ink-faint text-xs tabular-nums leading-4">
-              Bounced {formatDate(recipient.suppressedAt)}
+              Bounced {shortDate(recipient.suppressedAt)}
             </span>
           </List.Row>
         ))}

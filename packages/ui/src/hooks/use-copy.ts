@@ -1,3 +1,4 @@
+import { copyText } from "@avazal/ui/lib/copy-text";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 const COPY_RESET_MS = 1500;
@@ -16,7 +17,7 @@ export function useCopy() {
 
   const copy = useCallback(
     (value: string) =>
-      navigator.clipboard.writeText(value).then(
+      copyText(value).then(
         () => {
           setCopied(true);
           clearReset();

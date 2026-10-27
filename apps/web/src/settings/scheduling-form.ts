@@ -3,6 +3,7 @@ import {
   type Weekday,
   WeeklyRange,
 } from "@avazal/schema/scheduling";
+import { plural } from "@avazal/ui/lib/plural";
 import { Either, Option, ParseResult, Schema } from "effect";
 
 const HOUR = 60;
@@ -77,9 +78,6 @@ export const rangeProblem = (range: WeeklyRange) =>
     Option.getOrNull
   );
 
-const plural = (count: number, name: string) =>
-  `${count} ${name}${count === 1 ? "" : "s"}`;
-
 export const durationLabel = (minutes: number) => {
   if (minutes === 0) {
     return "None";
@@ -112,7 +110,7 @@ export const blocksSummary = (ranges: readonly WeeklyRange[]) => {
   if (ranges.length === 0) {
     return "None";
   }
-  return `${ranges.length} ${ranges.length === 1 ? "block" : "blocks"}`;
+  return plural(ranges.length, "block");
 };
 
 export const WEEK: readonly Weekday[] = [

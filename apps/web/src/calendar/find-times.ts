@@ -1,5 +1,5 @@
 import type { Interval, SlotRequest } from "@avazal/schema/scheduling";
-import { clock24, formatIn } from "@avazal/ui/lib/format-date";
+import { clock24, weekdayDate } from "@avazal/ui/lib/time-label";
 import type { CalendarWindow } from "@/calendar/calendar-layout";
 
 const DAY_MS = 86_400_000;
@@ -46,4 +46,4 @@ export const slotRequest = (
 });
 
 export const slotLabel = (slot: Interval, timeZone: string) =>
-  `${formatIn(slot.start, "EEE d MMM", timeZone)}, ${clock24(slot.start, timeZone)} – ${clock24(slot.end, timeZone)}`;
+  `${weekdayDate(slot.start, timeZone)}, ${clock24(slot.start, timeZone)} – ${clock24(slot.end, timeZone)}`;

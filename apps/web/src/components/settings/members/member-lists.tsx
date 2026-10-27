@@ -1,6 +1,7 @@
 import { parseOrganizationRole } from "@avazal/schema/access/org-permissions";
 import type { OrganizationSettings } from "@avazal/schema/organization";
 import { List } from "@avazal/ui/components/list";
+import { plural } from "@avazal/ui/lib/plural";
 import { ContactAvatar } from "@/components/mail/contact-avatar";
 import { InvitationRow } from "@/components/settings/members/invitation-row";
 import { MemberRoleSelect } from "@/components/settings/members/member-role-select";
@@ -14,9 +15,6 @@ import type { MemberActions } from "@/settings/use-members";
 
 const INVITE_EXPIRY = "Expire after 48 hours";
 
-const memberCount = (count: number) =>
-  count === 1 ? "1 member" : `${count} members`;
-
 function NoPendingInvites() {
   return (
     <li className="flex min-h-12 items-center px-4 py-2 text-ink-faint text-label leading-5">
@@ -28,7 +26,7 @@ function NoPendingInvites() {
 export function MemberListsPlaceholder() {
   return (
     <>
-      <SettingsCard title="People" trailing={memberCount(1)}>
+      <SettingsCard title="People" trailing={plural(1, "member")}>
         <List.Row>
           <ContactAvatar
             className="size-7.5"
@@ -86,7 +84,7 @@ export function MemberLists({
   );
   return (
     <>
-      <SettingsCard title="People" trailing={memberCount(members.length)}>
+      <SettingsCard title="People" trailing={plural(members.length, "member")}>
         {members.map((member) => (
           <MemberRow
             actions={actions}

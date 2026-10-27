@@ -8,14 +8,11 @@ import {
 import { buttonVariants } from "@avazal/ui/lib/button-variants";
 import { MENU_ICON } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
-import { showChatNotice } from "@/chat/chat-toasts";
+import { copyWithNotice } from "@/chat/chat-toasts";
 import { CopyIcon, DotsIcon } from "@/components/chat/chat-icons";
 
 const copy = (id: string, label: string, text: string) =>
-  navigator.clipboard
-    .writeText(text)
-    .then(() => showChatNotice(id, label))
-    .catch(() => undefined);
+  copyWithNotice(id, label, text).catch(() => undefined);
 
 export function ProfileMoreMenu({ member }: { readonly member: Member }) {
   return (

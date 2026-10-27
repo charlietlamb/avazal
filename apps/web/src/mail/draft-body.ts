@@ -1,4 +1,5 @@
 import type { DraftId, Gap, ReplyRequest } from "@avazal/schema/mail-ai";
+import { plural } from "@avazal/ui/lib/plural";
 
 export type DraftSegment =
   | { readonly kind: "text"; readonly text: string }
@@ -109,7 +110,7 @@ export const sendBlockedReason = (segments: readonly DraftSegment[]) => {
   if (count === 0) {
     return null;
   }
-  return `Fill ${count} gap${count === 1 ? "" : "s"} to send`;
+  return `Fill ${plural(count, "gap")} to send`;
 };
 
 export const nextEmptyGap = (
@@ -164,5 +165,5 @@ export const draftTagLabel = (gaps: number) => {
   if (gaps <= 0) {
     return { tag: "Draft", gaps: null };
   }
-  return { tag: "Draft", gaps: `${gaps} gap${gaps === 1 ? "" : "s"}` };
+  return { tag: "Draft", gaps: plural(gaps, "gap") };
 };

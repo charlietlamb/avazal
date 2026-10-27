@@ -1,3 +1,4 @@
+import { useKeymap } from "@avazal/ui/hooks/use-keymap";
 import { useEffect, useEffectEvent } from "react";
 import {
   type ChatCommandId,
@@ -23,16 +24,14 @@ export function useChatDesktopCommands(
         run(id);
       }
     });
-    const onKeyDown = (event: KeyboardEvent) => {
-      const id = event.defaultPrevented ? null : chatDesktopCommand(event);
-      if (id !== null && run(id)) {
-        event.preventDefault();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      stopMenu();
-      window.removeEventListener("keydown", onKeyDown);
-    };
+    return stopMenu;
   }, []);
+
+  useKeymap(
+    (event) => {
+      const id = chatDesktopCommand(event);
+      return id !== null && runCommand(id);
+    },
+    { enabled: desktop !== null, ignore: (event) => event.defaultPrevented }
+  );
 }

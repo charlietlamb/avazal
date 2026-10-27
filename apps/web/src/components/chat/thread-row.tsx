@@ -1,11 +1,12 @@
 import { CountBadge } from "@avazal/ui/components/count-badge";
 import { List } from "@avazal/ui/components/list";
 import { UnreadDot } from "@avazal/ui/components/unread-dot";
+import { plural } from "@avazal/ui/lib/plural";
 import { cn } from "@avazal/ui/lib/utils";
 import { memo } from "react";
 import { speakerOf } from "@/chat/chat-directory";
 import { activityTime } from "@/chat/chat-time";
-import { repliesLabel, type ThreadRowModel } from "@/chat/thread-rows";
+import type { ThreadRowModel } from "@/chat/thread-rows";
 import { ActivityPlace } from "@/components/chat/activity-place";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
@@ -48,7 +49,7 @@ export const ThreadRow = memo(function ThreadRow({
       <List.Lane align="end" className="w-30 gap-2">
         {unread ? <CountBadge count={row.newReplies} /> : null}
         <span className="truncate text-ink-subtle text-xs leading-4">
-          {repliesLabel(row.replyCount)}
+          {plural(row.replyCount, "reply", "replies")}
         </span>
       </List.Lane>
       <List.Meta className="w-16">

@@ -1,9 +1,5 @@
-import {
-  clock12,
-  dayOffset,
-  formatIn,
-  sameDayIn,
-} from "@avazal/ui/lib/format-date";
+import { dayOffset, formatIn, sameDayIn } from "@avazal/ui/lib/format-date";
+import { clock12, weekdayClock } from "@avazal/ui/lib/time-label";
 import { tzName } from "@date-fns/tz";
 
 const day = (at: Date, timeZone: string) =>
@@ -23,7 +19,7 @@ export const scheduledFor = (at: Date, now: Date, timeZone: string) =>
 export const presetTime = (at: Date, now: Date, timeZone: string) =>
   sameDayIn(at, now, timeZone)
     ? clock12(at, timeZone)
-    : formatIn(at, "EEE h:mm a", timeZone);
+    : weekdayClock(at, timeZone);
 
 export const sendsAt = (at: Date, timeZone: string) =>
   `Sends ${day(at, timeZone)} at ${clock12(at, timeZone)} ${tzName(timeZone, at, "short")}`;

@@ -3,11 +3,11 @@ import { ExternalId } from "@avazal/schema/chat-ids";
 import type { CanvasDocument } from "@avazal/schema/chat-surfaces";
 import { EmptyState } from "@avazal/ui/components/empty-state";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
+import { ago } from "@avazal/ui/lib/time-label";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { canvasFragment } from "@/chat/canvas-html";
 import { memberName, memberSpeaker } from "@/chat/chat-directory";
-import { agoLabel } from "@/chat/chat-time";
 import { rejectionReason } from "@/chat/surface-errors";
 import { useSurfacesBackend } from "@/chat/surfaces-backend";
 import { canvasQuery } from "@/chat/surfaces-queries";
@@ -75,7 +75,7 @@ function CanvasBody({ canvas }: { readonly canvas: CanvasDocument }) {
         )}
         {canvas.editedAt === null ? null : (
           <span className="shrink-0 text-ink-subtle">
-            edited {agoLabel(canvas.editedAt, now)}
+            edited {ago(canvas.editedAt, now)}
           </span>
         )}
         <span className="flex-1" />

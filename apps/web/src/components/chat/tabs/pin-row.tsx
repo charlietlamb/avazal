@@ -2,9 +2,9 @@ import type { ChatMessage } from "@avazal/schema/chat-message";
 import { plainText } from "@avazal/schema/chat-rich-text";
 import { List } from "@avazal/ui/components/list";
 import { buttonVariants } from "@avazal/ui/lib/button-variants";
+import { weekStamp } from "@avazal/ui/lib/time-label";
 import { cn } from "@avazal/ui/lib/utils";
 import { speakerOf } from "@/chat/chat-directory";
-import { sidebarTime } from "@/chat/chat-time";
 import type { ChatView } from "@/chat/chat-view";
 import { shortcodeText } from "@/chat/emoji";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
@@ -51,7 +51,7 @@ export function PinRow({ message }: { readonly message: ChatMessage }) {
         ) : null}
         <span className="truncate">{preview || message.files.at(0)?.name}</span>
       </List.Text>
-      <List.Meta className="w-20">{sidebarTime(message.sentAt, now)}</List.Meta>
+      <List.Meta className="w-20">{weekStamp(message.sentAt, now)}</List.Meta>
       <List.Actions className="w-30">
         <ChatLink className={JUMP} to={target}>
           Jump to

@@ -1,3 +1,4 @@
+import { observeResize } from "@avazal/ui/lib/observe-resize";
 import { type RefObject, useCallback, useLayoutEffect, useRef } from "react";
 
 const NEAR_BOTTOM_PX = 48;
@@ -97,7 +98,7 @@ export function useStickToBottom({
     if (element === null || inner === null) {
       return;
     }
-    const observer = new ResizeObserver(() => {
+    return observeResize([element, inner], () => {
       if (stuck.current) {
         pin(element);
         reachTop(element, nearTop.current);
@@ -113,9 +114,6 @@ export function useStickToBottom({
       anchor.current = anchorOf(element, inner);
       reachTop(element, nearTop.current);
     });
-    observer.observe(element);
-    observer.observe(inner);
-    return () => observer.disconnect();
   }, [content, scroller]);
 
   const onScroll = useCallback(() => {

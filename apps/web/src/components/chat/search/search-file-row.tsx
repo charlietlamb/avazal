@@ -1,13 +1,13 @@
 import type { Conversation } from "@avazal/schema/chat";
 import type { FileHit } from "@avazal/schema/chat-search-api";
 import { List } from "@avazal/ui/components/list";
+import { weekStamp } from "@avazal/ui/lib/time-label";
 import {
   conversationTitle,
   isChannel,
   type Members,
   memberName,
 } from "@/chat/chat-directory";
-import { sidebarTime } from "@/chat/chat-time";
 import { fileLinkAttributes } from "@/chat/file-links";
 import { fileUrl } from "@/chat/file-urls";
 import type { SearchLookups } from "@/chat/search-lookups";
@@ -44,7 +44,7 @@ export function SearchFileRow({
   const subtitle = [
     hit.sharedBy === null ? null : memberName(members, hit.sharedBy),
     placeOf(conversation, members),
-    hit.sharedAt === null ? null : sidebarTime(hit.sharedAt, now),
+    hit.sharedAt === null ? null : weekStamp(hit.sharedAt, now),
   ]
     .filter((part) => part !== null)
     .join(" · ");

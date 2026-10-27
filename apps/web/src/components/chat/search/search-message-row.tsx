@@ -1,6 +1,7 @@
 import type { Conversation } from "@avazal/schema/chat";
 import type { ChatMessage } from "@avazal/schema/chat-message";
 import { List } from "@avazal/ui/components/list";
+import { plural } from "@avazal/ui/lib/plural";
 import {
   conversationTitle,
   isDirect,
@@ -18,9 +19,6 @@ import { HighlightedContent } from "@/components/chat/search/highlighted-content
 
 const isReply = (message: ChatMessage) =>
   message.thread !== null && message.thread.rootId !== message.id;
-
-const replyLabel = (count: number) =>
-  count === 1 ? "1 reply" : `${count} replies`;
 
 function Where({
   conversation,
@@ -113,7 +111,7 @@ export function SearchMessageRow({
         )}
         {replies > 0 ? (
           <span className="pt-0.5 font-medium text-ink-muted text-xs leading-4">
-            {replyLabel(replies)}
+            {plural(replies, "reply", "replies")}
           </span>
         ) : null}
       </List.Content>

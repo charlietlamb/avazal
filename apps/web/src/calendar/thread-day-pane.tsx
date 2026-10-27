@@ -5,11 +5,12 @@ import {
   type LocalDate,
 } from "@avazal/schema/zoned-time";
 import { Button } from "@avazal/ui/components/button";
+import { formatLocalDay } from "@avazal/ui/lib/format-date";
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { dayWindow, formatDay } from "@/calendar/calendar-layout";
+import { dayWindow } from "@/calendar/calendar-layout";
 import {
   calendarEventsQuery,
   calendarsQuery,
@@ -20,7 +21,7 @@ import { DayStrip } from "@/calendar/day-strip";
 import { offerBlocks } from "@/calendar/offer-blocks";
 import { DraftTimesFooter } from "@/components/mail/draft-times-footer";
 
-const dayTitle = (day: LocalDate) => formatDay(day, "EEEE d");
+const dayTitle = (day: LocalDate) => formatLocalDay(day, "EEEE d");
 
 export function ThreadDayPane({
   initialDay,

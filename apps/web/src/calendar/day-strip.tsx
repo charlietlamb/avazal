@@ -1,6 +1,6 @@
 import { type LocalDate, localDateKey } from "@avazal/schema/zoned-time";
+import { formatLocalDay } from "@avazal/ui/lib/format-date";
 import { cn } from "@avazal/ui/lib/utils";
-import { formatDay } from "@/calendar/calendar-layout";
 import { isSameDay, stripDays } from "@/calendar/calendar-range";
 
 export function DayStrip({
@@ -33,7 +33,7 @@ export function DayStrip({
                 selected ? "text-ink-secondary" : "text-ink-faint"
               )}
             >
-              {formatDay(candidate, "EEE")}
+              {formatLocalDay(candidate, "EEE")}
             </span>
             <span
               className={cn(

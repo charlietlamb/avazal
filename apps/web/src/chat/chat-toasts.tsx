@@ -1,8 +1,12 @@
+import { copyText } from "@avazal/ui/lib/copy-text";
 import { PanelNotice } from "@/components/mail/panel-notice";
 import { panelToasts } from "@/mail/panel-toasts";
 
 const NOTICE_MS = 3000;
 const UNTIL_ACTED = Number.POSITIVE_INFINITY;
+
+export const copyWithNotice = (id: string, title: string, text: string) =>
+  copyText(text).then(() => showChatNotice(id, title));
 
 export const showChatNotice = (id: string, title: string, detail = "") =>
   panelToasts.show(

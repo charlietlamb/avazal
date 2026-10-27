@@ -1,4 +1,4 @@
-import { gutterClock } from "@/chat/chat-time";
+import { clock } from "@avazal/ui/lib/time-label";
 import { useMessage } from "@/components/chat/message/message-context";
 
 export function MessageGutter() {
@@ -9,7 +9,7 @@ export function MessageGutter() {
         className="invisible w-max text-3xs text-ink-subtle tabular-nums leading-3 group-focus-within/message:visible group-hover/message:visible"
         dateTime={message.sentAt.toISOString()}
       >
-        {gutterClock(message.sentAt)}
+        {clock(message.sentAt)}
       </time>
     </span>
   );

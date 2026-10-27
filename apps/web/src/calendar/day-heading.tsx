@@ -1,6 +1,6 @@
 import type { LocalDate } from "@avazal/schema/zoned-time";
+import { formatLocalDay } from "@avazal/ui/lib/format-date";
 import { cn } from "@avazal/ui/lib/utils";
-import { formatDay } from "@/calendar/calendar-layout";
 import { isSameDay } from "@/calendar/calendar-range";
 
 export function DayHeading({
@@ -19,7 +19,7 @@ export function DayHeading({
         isToday ? "text-ink" : "text-ink-secondary"
       )}
     >
-      {formatDay(day, "EEE")}
+      {formatLocalDay(day, "EEE")}
       <span
         className={cn(
           "flex h-4.5 min-w-4.5 items-center justify-center rounded-full px-1",

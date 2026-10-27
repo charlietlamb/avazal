@@ -58,9 +58,6 @@ export const threadDays = (
 export const withNewReplies = (page: ThreadsPage): number =>
   page.threads.filter((thread) => thread.newReplies > 0).length;
 
-export const repliesLabel = (count: number): string =>
-  count === 1 ? "1 reply" : `${count} replies`;
-
 export const placeholderThreads = (now: Date): ThreadsPage => ({
   threads: placeholderActivity(now).items.map(({ message }) => ({
     root: message,

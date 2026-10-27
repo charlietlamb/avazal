@@ -1,4 +1,5 @@
 import type { ChatOrg, Conversation } from "@avazal/schema/chat";
+import { plural } from "@avazal/ui/lib/plural";
 
 export type ConversationNoticeKind = "external" | "pending" | "shared";
 
@@ -28,7 +29,7 @@ const externalText = (name: string, org: ChatOrg, home: string | null) =>
     : `${name} is from ${org.name}, outside ${home}. Keep anything internal out of this DM.`;
 
 const peopleText = (people: number, orgs: number) => {
-  const who = people === 1 ? "1 person" : `${people} people`;
+  const who = plural(people, "person", "people");
   return `${who} from ${orgs > 1 ? "their orgs" : "their org"}`;
 };
 
