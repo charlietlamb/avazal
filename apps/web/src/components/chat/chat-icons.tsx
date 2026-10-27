@@ -457,3 +457,8 @@ export const BellOffIcon = glyph(
     {...STROKE}
   />
 );
+
+export const ChevronRightIcon = glyph(
+  <path d="m6 4 4 4-4 4" strokeWidth="1.5" {...STROKE} />,
+  12
+);

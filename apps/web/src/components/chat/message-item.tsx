@@ -48,12 +48,25 @@ const INSET = {
 
 const COMPACT_STREAM = "px-6 py-0.5";
 
-export const messageInsetClass = (
-  inset: MessageInset,
-  compact: boolean,
-  grouped = false
-) =>
-  (compact || grouped) && inset === "stream" ? COMPACT_STREAM : INSET[inset];
+export interface StreamRun {
+  readonly compact: boolean;
+  readonly continued: boolean;
+  readonly grouped: boolean;
+}
+
+export const messageInsetClass = (inset: MessageInset, run: StreamRun) => {
+  if (inset !== "stream") {
+    return INSET[inset];
+  }
+  if (run.compact) {
+    return COMPACT_STREAM;
+  }
+  return cn(
+    "px-6",
+    run.grouped ? "pt-0.5" : "pt-1.5",
+    run.continued ? "pb-0.5" : "pb-1.5"
+  );
+};
 
 export type MessageInset = keyof typeof INSET;
 
@@ -101,12 +114,14 @@ const hasExtras = (message: ChatMessage) =>
   (message.thread?.replyCount ?? 0) > 0;
 
 export const MessageItem = memo(function MessageItem({
+  continued = false,
   grouped = false,
   inset = "stream",
   message,
   quiet = false,
   showThread = true,
 }: {
+  readonly continued?: boolean;
   readonly grouped?: boolean;
   readonly inset?: MessageInset;
   readonly message: ChatMessage;
@@ -115,6 +130,7 @@ export const MessageItem = memo(function MessageItem({
 }) {
   const compact = useChatDisplay().density === "compact";
   const followUp = grouped && inset === "stream";
+  const run = { compact, continued, grouped: followUp };
   if (message.deletedAt !== null) {
     return <DeletedMessage inset={inset} message={message} />;
   }
@@ -130,17 +146,13 @@ export const MessageItem = memo(function MessageItem({
   );
   return place === null ? (
     <article
-      className={articleClass(inset, message, compact, followUp)}
+      className={articleClass(inset, message, run)}
       data-message={message.id}
     >
       {content}
     </article>
   ) : (
-    <ActionableMessage
-      grouped={followUp}
-      inset={inset}
-      target={{ message, place }}
-    >
+    <ActionableMessage inset={inset} run={run} target={{ message, place }}>
       {content}
     </ActionableMessage>
   );
@@ -149,28 +161,26 @@ export const MessageItem = memo(function MessageItem({
 const articleClass = (
   inset: MessageInset,
   message: ChatMessage,
-  compact: boolean,
-  grouped: boolean
+  run: StreamRun
 ) =>
   cn(
     "group/message relative flex gap-2.5",
-    messageInsetClass(inset, compact, grouped),
-    hasAppBlocks(message) && inset === "stream" && !grouped && "py-2"
+    messageInsetClass(inset, run),
+    hasAppBlocks(message) && inset === "stream" && !run.grouped && "py-2"
   );
 
 function ActionableMessage({
   children,
-  grouped,
   inset,
+  run,
   target,
 }: {
   readonly children: ReactNode;
-  readonly grouped: boolean;
   readonly inset: MessageInset;
+  readonly run: StreamRun;
   readonly target: MessageTarget;
 }) {
   const value = useMessageActions();
-  const compact = useChatDisplay().density === "compact";
   const { bar, editing, key } = useMessageBar(target);
   const thread = target.message.thread;
   const threadOpen = useSearch({
@@ -205,7 +215,7 @@ function ActionableMessage({
     <CurrentMessage value={target}>
       <article
         className={cn(
-          articleClass(inset, target.message, compact, grouped),
+          articleClass(inset, target.message, run),
           (bar !== "hidden" || editing || threadOpen) && "bg-alpha-4"
         )}
         data-message={target.message.id}
@@ -249,9 +259,14 @@ function GutterTime({
   readonly message: ChatMessage;
 }) {
   return (
-    <span className={cn("flex shrink-0 justify-end", avatarWidth(inset))}>
+    <span
+      className={cn(
+        "flex h-5.5 shrink-0 items-center justify-end",
+        avatarWidth(inset)
+      )}
+    >
       <time
-        className="invisible w-max text-3xs text-ink-subtle tabular-nums leading-5.5 group-focus-within/message:visible group-hover/message:visible"
+        className="invisible w-max text-3xs text-ink-subtle tabular-nums leading-3 group-focus-within/message:visible group-hover/message:visible"
         dateTime={message.sentAt.toISOString()}
       >
         {gutterClock(message.sentAt)}

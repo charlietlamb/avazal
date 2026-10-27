@@ -53,7 +53,7 @@ const ICONS: Record<
 
 const ROW = "flex min-h-8 shrink-0 items-center gap-2 py-1 pr-6 pl-17.5";
 const PILL =
-  "flex h-6 min-w-0 items-center gap-1.5 rounded-sm bg-alpha-4 px-2 text-ink-subtle text-xs ring-1 ring-border-subtle ring-inset";
+  "flex h-6 min-w-0 items-center gap-1.5 rounded-sm bg-alpha-4 pr-2 pl-1.5 text-ink-faint text-xs ring-1 ring-border-subtle ring-inset";
 const MAX_FACES = 3;
 
 function StampTime({ at }: { readonly at: Date }) {
@@ -175,7 +175,7 @@ export function MembershipRow({
     <span className={cn("flex shrink-0", allLeft && "opacity-55")}>
       {faces.map((memberId, index) => (
         <ChatAvatar
-          className={cn("ring-2 ring-panel", index > 0 && "-ml-0.75")}
+          className={cn("ring-[1.5px] ring-panel", index > 0 && "-ml-0.75")}
           key={memberId}
           size="xs"
           speaker={memberSpeaker(members, memberId)}
@@ -206,7 +206,7 @@ export function MembershipRow({
         <PopoverTrigger
           className={cn(
             PILL,
-            "pl-1 outline-none transition-colors hover:bg-alpha-8 hover:ring-border focus-visible:ring-2 focus-visible:ring-ring/30 data-popup-open:bg-alpha-8 data-popup-open:ring-border"
+            "pl-1 outline-none transition-colors hover:bg-chip hover:ring-tab-edge focus-visible:ring-2 focus-visible:ring-ring/30 data-popup-open:bg-chip data-popup-open:ring-tab-edge"
           )}
           delay={150}
           openOnHover
@@ -217,10 +217,10 @@ export function MembershipRow({
           </span>
           <span className="shrink-0">{verb}</span>
         </PopoverTrigger>
-        <PopoverContent align="start" className="flex w-60 flex-col p-1">
+        <PopoverContent align="start" className="flex w-65 flex-col p-1">
           {changes.map((change) => (
             <MemberLink
-              className="flex h-7 items-center gap-2 rounded-sm px-2 text-label hover:bg-alpha-4"
+              className="flex h-7 items-center gap-2 rounded-sm px-2 font-medium text-label leading-4 hover:bg-alpha-4"
               key={`${change.memberId}:${change.at.getTime()}`}
               memberId={change.memberId}
             >
@@ -229,10 +229,10 @@ export function MembershipRow({
                 speaker={memberSpeaker(members, change.memberId)}
               />
               <MemberName
-                className="min-w-0 flex-1 truncate text-ink"
+                className="min-w-0 flex-1 truncate text-ink-secondary"
                 memberId={change.memberId}
               />
-              <span className="shrink-0 text-2xs text-ink-subtle">
+              <span className="shrink-0 font-normal text-2xs text-ink-subtle leading-3.5">
                 {change.joined ? "joined" : "left"} {chatClock(change.at)}
               </span>
             </MemberLink>

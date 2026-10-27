@@ -20,13 +20,18 @@ import { MembershipRow, SystemRow } from "@/components/chat/system-row";
 import { useEscapeToMarkRead } from "@/components/chat/use-chat-keymap";
 import { useStickToBottom } from "@/components/chat/use-stick-to-bottom";
 
+const continues = (next: StreamItem | undefined) =>
+  next?.kind === "message" && next.grouped;
+
 function Row({
   channel,
+  continued,
   conversation,
   item,
   pending,
 }: {
   readonly channel: string | null;
+  readonly continued: boolean;
   readonly conversation: Conversation;
   readonly item: StreamItem;
   readonly pending: PendingEntries;
@@ -43,6 +48,7 @@ function Row({
       if (outgoing !== undefined) {
         return (
           <OutboxMessage
+            continued={continued}
             conversation={conversation}
             entry={outgoing}
             grouped={item.grouped}
@@ -54,7 +60,11 @@ function Row({
       return item.message.kind === "system" ? (
         <SystemRow channel={channel} message={item.message} />
       ) : (
-        <MessageItem grouped={item.grouped} message={item.message} />
+        <MessageItem
+          continued={continued}
+          grouped={item.grouped}
+          message={item.message}
+        />
       );
     }
   }
@@ -200,9 +210,10 @@ export function MessageStream({
             intro={intro}
             provider={provider}
           />
-          {items.map((item) => (
+          {items.map((item, index) => (
             <Row
               channel={channel}
+              continued={continues(items[index + 1])}
               conversation={conversation}
               item={item}
               key={item.key}

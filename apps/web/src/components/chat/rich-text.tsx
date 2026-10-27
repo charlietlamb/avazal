@@ -57,13 +57,10 @@ function List({ block }: { readonly block: ListBlock }) {
   return (
     <Tag className={cn("flex flex-col", INDENT[Math.min(block.indent, 3)])}>
       {block.items.map((item, index) => (
-        <li className="flex gap-1.5" key={`item:${index}`}>
+        <li className="flex gap-2" key={`item:${index}`}>
           <span
             aria-hidden="true"
-            className={cn(
-              "shrink-0 text-ink-muted",
-              block.style === "ordered" ? "min-w-3.5" : "w-2.5"
-            )}
+            className="w-4.5 shrink-0 text-right text-ink-faint"
           >
             {marker(block, index)}
           </span>
@@ -86,7 +83,7 @@ function Block({ block }: { readonly block: RichTextBlock }) {
       );
     case "Quote":
       return (
-        <blockquote className="flex gap-3 text-ink-muted">
+        <blockquote className="flex gap-3 py-0.5 text-ink-muted">
           <QuoteBar />
           <span className="whitespace-pre-wrap">
             <Inlines inlines={block.inlines} />
@@ -158,7 +155,7 @@ export function RichTextView({
   return (
     <div
       className={cn(
-        "flex flex-col gap-1 text-ink-body text-message",
+        "flex flex-col gap-1.5 text-ink-body text-message",
         className,
         jumbo && "text-jumbo"
       )}
@@ -166,7 +163,7 @@ export function RichTextView({
       {runsOf(content.blocks).map((run, index) => {
         if (run.kind === "lists") {
           return (
-            <div className="flex flex-col pl-1" key={`lists:${index}`}>
+            <div className="flex flex-col" key={`lists:${index}`}>
               {run.lists.map((list, at) => (
                 <List block={list} key={`list:${at}`} />
               ))}

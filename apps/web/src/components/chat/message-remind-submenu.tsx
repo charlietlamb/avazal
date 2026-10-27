@@ -7,8 +7,7 @@ import {
   DropdownMenuSubTrigger,
 } from "@avazal/ui/components/dropdown-menu";
 import { formatIn } from "@avazal/ui/lib/format-date";
-import { MENU_HINT, MENU_ICON } from "@avazal/ui/lib/popup";
-import { cn } from "@avazal/ui/lib/utils";
+import { MENU_HINT } from "@avazal/ui/lib/popup";
 import { chatClock } from "@/chat/chat-time";
 import { laterKeyOf } from "@/chat/later-cache";
 import {
@@ -20,19 +19,16 @@ import { useChatPreferences } from "@/chat/use-chat-preferences";
 import { useLater } from "@/chat/use-later";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ReminderIcon } from "@/components/chat/chat-icons";
+import {
+  MESSAGE_MENU_ICON,
+  MESSAGE_MENU_NOTE,
+  MESSAGE_MENU_ROW,
+} from "@/components/chat/message-menu-row";
 
-const PRESETS = REMINDER_PRESETS.filter(({ preset }) => preset !== "3h");
-
-const presetNote = (preset: ReminderPreset, at: Date, timeZone: string) => {
-  switch (preset) {
-    case "tomorrow":
-      return chatClock(at, timeZone);
-    case "nextWeek":
-      return formatIn(at, "EEE HH:mm", timeZone);
-    default:
-      return "";
-  }
-};
+const presetNote = (preset: ReminderPreset, at: Date, timeZone: string) =>
+  preset === "nextWeek"
+    ? `${formatIn(at, "EEE", timeZone)} ${chatClock(at, timeZone)}`
+    : chatClock(at, timeZone);
 
 export function MessageRemindSubmenu({
   message,
@@ -47,15 +43,15 @@ export function MessageRemindSubmenu({
   const timeZone = browserTimeZone();
   return (
     <DropdownMenuSub>
-      <DropdownMenuSubTrigger>
-        <span className={cn(MENU_ICON, "flex items-center justify-center")}>
+      <DropdownMenuSubTrigger className={MESSAGE_MENU_ROW}>
+        <span className={MESSAGE_MENU_ICON}>
           <ReminderIcon />
         </span>
         <span className="flex-1">Remind me</span>
         <span className={MENU_HINT}>Only in Avazal</span>
       </DropdownMenuSubTrigger>
-      <DropdownMenuSubContent className="w-50">
-        {PRESETS.map(({ label, preset }) => {
+      <DropdownMenuSubContent className="w-55 p-1">
+        {REMINDER_PRESETS.map(({ label, preset }) => {
           const at = reminderAt(
             preset,
             now,
@@ -64,6 +60,7 @@ export function MessageRemindSubmenu({
           );
           return (
             <DropdownMenuItem
+              className={MESSAGE_MENU_ROW}
               key={preset}
               onClick={() => {
                 later.set(laterKeyOf(message), { remindAt: at });
@@ -71,7 +68,7 @@ export function MessageRemindSubmenu({
               }}
             >
               <span className="flex-1">{label}</span>
-              <span className={MENU_HINT}>
+              <span className={MESSAGE_MENU_NOTE}>
                 {presetNote(preset, at, timeZone)}
               </span>
             </DropdownMenuItem>

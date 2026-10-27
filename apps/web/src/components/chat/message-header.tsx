@@ -71,7 +71,7 @@ export function MessageHeader({
       : speaker.name;
   const org = externalOrg(member, orgsById(orgs));
   return (
-    <div className="flex h-5.5 shrink-0 items-center gap-2">
+    <div className="flex h-5 shrink-0 items-center gap-1.5">
       {message.author._tag === "Member" ? (
         <MemberLink
           className="min-w-0 shrink-0 truncate font-bold text-ink text-message"
