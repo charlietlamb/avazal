@@ -1,6 +1,5 @@
-import { CountBadge } from "@avazal/ui/components/count-badge";
+import { Badge } from "@avazal/ui/components/badge";
 import { List } from "@avazal/ui/components/list";
-import { UnreadDot } from "@avazal/ui/components/unread-dot";
 import { cn } from "@avazal/ui/lib/utils";
 import { memo } from "react";
 import { speakerOf } from "@/chat/chat-directory";
@@ -26,7 +25,7 @@ export const ThreadRow = memo(function ThreadRow({
         aria-label={`${speaker.name}: ${row.preview}`}
         render={<ChatLink to={row.target} />}
       />
-      <List.Mark>{unread ? <UnreadDot /> : null}</List.Mark>
+      <List.Mark>{unread ? <Badge variant="dot" /> : null}</List.Mark>
       <ChatAvatar size="xs" speaker={speaker} />
       <List.Lane
         className={cn(
@@ -46,7 +45,7 @@ export const ThreadRow = memo(function ThreadRow({
         </List.Text>
       </span>
       <List.Lane align="end" className="w-30 gap-2">
-        {unread ? <CountBadge count={row.newReplies} /> : null}
+        {unread ? <Badge variant="count">{row.newReplies}</Badge> : null}
         <span className="truncate text-ink-subtle text-xs leading-4">
           {repliesLabel(row.replyCount)}
         </span>

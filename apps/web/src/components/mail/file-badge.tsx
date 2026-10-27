@@ -1,24 +1,19 @@
-import { cn } from "@avazal/ui/lib/utils";
+import { Badge } from "@avazal/ui/components/badge";
+import type { BadgeTone } from "@avazal/ui/lib/badge-styles";
 import { fileExtension } from "@/mail/compose-attachments";
 
-const TONES: Readonly<Record<string, string>> = {
-  PDF: "bg-file-pdf text-file-pdf-foreground",
-  CSV: "bg-file-csv text-file-csv-foreground",
-  XLS: "bg-file-csv text-file-csv-foreground",
-  XLSX: "bg-file-csv text-file-csv-foreground",
+const TONES: Readonly<Record<string, BadgeTone<"file">>> = {
+  PDF: "pdf",
+  CSV: "sheet",
+  XLS: "sheet",
+  XLSX: "sheet",
 };
 
 export function FileBadge({ filename }: { readonly filename: string }) {
   const extension = fileExtension(filename);
   return (
-    <span
-      aria-hidden
-      className={cn(
-        "flex size-5.5 shrink-0 items-center justify-center rounded font-semibold text-badge tracking-wide",
-        TONES[extension] ?? "bg-selected text-ink-muted"
-      )}
-    >
+    <Badge aria-hidden tone={TONES[extension] ?? "neutral"} variant="file">
       {extension || "FILE"}
-    </span>
+    </Badge>
   );
 }

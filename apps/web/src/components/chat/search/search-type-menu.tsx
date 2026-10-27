@@ -4,8 +4,7 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
-import { PILL, PILL_CARET } from "@avazal/ui/lib/pill";
-import { cn } from "@avazal/ui/lib/utils";
+import { pillClass } from "@avazal/ui/lib/pill";
 import { SEARCH_TYPES, TYPE_LABEL } from "@/chat/search-filters";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ChoiceItem } from "@/components/chat/search/choice-item";
@@ -27,9 +26,8 @@ export function SearchTypeMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        className={cn(
-          PILL,
-          PILL_CARET,
+        className={pillClass(
+          { variant: "filter" },
           "bg-tab-active hover:bg-tab-active data-popup-open:bg-tab-active"
         )}
       >

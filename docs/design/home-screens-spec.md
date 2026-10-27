@@ -13,7 +13,7 @@ Decisions the boards carry:
 - Every list row is one line, 36px (`h-9`), no dividers, `alpha-4` hover fill, actions only on hover in a reserved fixed-width slot so nothing moves (`List.Actions`). App buttons and resolved states ("Approved by Sarah Kim · 11:20 AM", "Done · Undo") are content, not hover actions: pass `always`.
 - Times are 12-hour (`chatClock`, `activityTime`: "10:52 AM", "Thu").
 - The list starts 8px under the tabs (`HomeBody` `pt-2`). No heading repeats the tab name. Day groups (Today, Yesterday, Monday) where the board shows them.
-- Unread is a 6px `brand` dot (`List.Mark` → `UnreadDot`) and, where a count shows, a `CountBadge`. Never the `unread` token in these rows.
+- Unread is a 6px `brand` dot (`List.Mark` → `Badge variant="dot"`) and, where a count shows, a `Badge variant="count"`. Never the `unread` token in these rows.
 
 ## Hex to token additions
 
@@ -50,7 +50,7 @@ Generic primitives live in `packages/ui` (shadcn style, no router); app primitiv
 | `List` | `packages/ui/src/components/list.tsx` (parts in `list/`) | root `ul`, `density: "row" \| "compact" \| "comfortable" \| "divided"`; full part table and cursor model in `DESIGN.md` (List) | every home list |
 | `List.Group` | `list/list-group.tsx` | `label`, children, className; `li` with a 28px (`h-7`) label `items-end pb-1.5 px-3`, 12 / 16 medium `ink-subtle`, over a nested `ul`; later groups add 8px (`not-first:pt-2`) so their label row is 36px | Activity, Threads and Sent days, Huddles Live now / Recent, Pins |
 | `List.Row` | `list/list-row.tsx` | li props, `selected`, `value` (cursor id), `render`; `row` density: 36px, `px-3`, 10px gap, `rounded-md`, `group/row relative`, hover / row-link focus / cursor `alpha-4` | every one-line row |
-| `List.Mark` | `list/list-mark.tsx` | children; 6px slot that keeps its width (`<UnreadDot />` when unread) | Activity, Threads |
+| `List.Mark` | `list/list-mark.tsx` | children; 6px slot that keeps its width (`<Badge variant="dot" />` when unread) | Activity, Threads |
 | `List.Lane` | `list/list-lane.tsx` | span props, `align: "start" \| "end"`; fixed-width lane (`className="w-30"`), `shrink-0 min-w-0`, 6px gap | names, places, times, counts |
 | `List.Text` | `list/list-text.tsx` | span props; `flex-1 truncate`, 13 / 18 `ink-muted` | previews, message text |
 | `List.Meta` | `list/list-meta.tsx` | span props; 12 / 16 `ink-subtle` tabular, right-aligned, truncates | times, sizes, member counts |
@@ -59,15 +59,15 @@ Generic primitives live in `packages/ui` (shadcn style, no router); app primitiv
 | `DataTable<Row>` | `packages/ui/src/components/data-table.tsx` | `columns: { id, header, cell(row), className? (width; omit = flex-1), align? }[]`, `rows`, `rowKey`, `label`, `rowOverlay?(row)` (a `List.RowLink`), `actions?(row)` + `actionsClassName = "w-16"` (hover-only via `List.Actions`), `isSelected?(row)`; semantic `<table>` laid out with flex: header 32px `px-3` 16px gap 12 / 16 medium `ink-subtle`; rows are `List.Row render={<tr />}` with 16px gap | Channel files; any tabular home list |
 | `Toolbar`, `ToolbarSpacer`, `ToolbarDivider`, `ToolbarCount` | `packages/ui/src/components/toolbar.tsx` | div props; `px-6 pt-3.5 pb-2.5`, 6px gap, `role="toolbar"`, scrolls sideways when narrow; divider 1×16px `border`; count 12 / 16 `ink-subtle` tabular ("24 files", "3 results") | Directory (3 tabs), Search filter bar; Channel files in phase B |
 | `SearchField` | `chat/home/search-field.tsx` | input props, `onValue`, `placeholder`, `trailing?`, `variant: "inline" \| "header"`. Inline: 30px, 280px (`w-70`), `rounded-control`, `alpha-4` fill, 1px inset `ring-line`, 13px glyph `icon`, 13 / 16 text, `ink-subtle` placeholder, `pr-1.5` when it ends in a `<Kbd>`. Header: 48px full width, `border-b border-border`, `px-6`, 10px gap, 15px glyph, 15 / 20 (`text-title`) | Directory, Search header; Channel files (`trailing={<Kbd>/</Kbd>}`) |
-| `PILL`, `PILL_CARET`, `PILL_ON` | `packages/ui/src/lib/pill.ts` | 28px, `rounded-control`, `px-2.5` (`pr-2` before a caret), 12 / 16 medium `ink`, `shadow-line`, `alpha-4` hover and while open; `PILL_ON` = `chip` fill for a pill holding a value | every pill and toolbar button |
+| `Pill`, `pillClass` | `packages/ui/src/components/pill.tsx`, `lib/pill.ts` | `variant`: `action` (28px, `rounded-control`, `px-2.5`, 12 / 16 medium `ink`, `shadow-line`, `alpha-4` hover and while open), `filter` (`pr-2` before a caret), `toggle` (`aria-pressed`); `on` = `chip` fill for a pill holding a value | every pill and toolbar button |
 | `FilterMenu` | `chat/home/filter-menu.tsx` | `label`, `options: FilterOption[]`, `value`, `onChange`, `trigger` class, children; `DropdownMenu` 224px with a check in a 14px slot | `FilterPill`, `SortMenu`, status dialog |
-| `FilterPill` | `chat/home/filter-pill.tsx` | `label`, `options`, `value`, `onChange`, `on?`; `PILL` + 10px caret `icon` | Directory filters; Channel files Type / Shared by in phase B |
-| `TogglePill` | `chat/home/toggle-pill.tsx` | `label`, `on`, `onChange`; `PILL`, `PILL_ON` + 11px check when on | Include archived, Exclude deactivated, Threads only |
+| `FilterPill` | `chat/home/filter-pill.tsx` | `label`, `options`, `value`, `onChange`, `on?`; `pillClass({ variant: "filter" })` + 10px caret `icon` | Directory filters; Channel files Type / Shared by in phase B |
+| `TogglePill` | `chat/home/toggle-pill.tsx` | `label`, `on`, `onChange`; `Pill variant="toggle"` + 11px check when on | Include archived, Exclude deactivated, Threads only |
 | `SortMenu` | `chat/home/sort-menu.tsx` | `label = "Sort"` (ReactNode), `options`, `value`, `onChange`; label 12 / 16 `ink-muted`, value medium `ink` + caret | Directory, Search ("12 results · Sorted by") |
 | `FilterOption`, `byText`, `includesText` | `apps/web/src/chat/filter-option.ts` | option type and text helpers | filters, pickers |
 | `EmptyState variant="list"` | `packages/ui/src/components/empty-state.tsx` | `EmptyState.Icon?`, `.Content`, `.Title`, `.Description`; the pane block (15 / 20 medium `ink` title, 13 / 18 `ink-faint` body) centred with `pt-16 pb-10`, optional 18px `ink-faint` glyph above | Activity, Drafts, Scheduled, Sent, Later, Directory, channel Files (Pins moved to the surface variant, section 4) |
 | `ListFootnote` | `chat/home/list-footnote.tsx` | children, `trailing?`, className; 44px (`h-11 pt-2`), `px-3`, 8px gap, 16px info glyph `ink-subtle`, 12 / 16 `ink-faint`, trailing slot (12 / 16 medium `ink-muted` "Open in Slack ↗" via `LinkOutLabel`, or 11 / 14 `ink-subtle` "Only in Avazal") | Drafts, Scheduled, Later, Huddles |
-| `CountBadge`, `UnreadDot` | `packages/ui/src/components/count-badge.tsx`, `unread-dot.tsx` | unchanged | Threads new replies, `List.Mark` |
+| `Badge variant="count"`, `Badge variant="dot"` | `packages/ui/src/components/badge.tsx` | unchanged looks | Threads new replies, `List.Mark` |
 | `ChatAvatar size="xs"` | `chat/chat-avatar.tsx` | 16px tile | row leading avatars |
 | `Kbd` | `packages/ui/src/components/kbd.tsx` | unchanged | search field `/`, dialog ⌘↵ |
 | `BlockButton size="sm"` | `chat/block-button.tsx` | unchanged | Activity app actions |
@@ -103,13 +103,13 @@ Owner: `chat/activity-screen.tsx`, `activity-tabs.tsx`, `activity-row.tsx`, `cha
 
 ## 20 · Threads
 
-Owner: `chat/threads-screen.tsx`, `thread-card.tsx` (replace with a one-line `thread-row.tsx`), `chat/thread-*` helpers. Primitives: `HomeScreen`, `HomeHeader` + `HomeTitle` + `HeaderNote` + `HeaderActions`, `HomeBody`, `List.Group`, `List.Row`, `List.RowLink`, `List.Mark`, `List.Lane`, `List.Text`, `List.Meta`, `CountBadge`, list `EmptyState`.
+Owner: `chat/threads-screen.tsx`, `thread-card.tsx` (replace with a one-line `thread-row.tsx`), `chat/thread-*` helpers. Primitives: `HomeScreen`, `HomeHeader` + `HomeTitle` + `HeaderNote` + `HeaderActions`, `HomeBody`, `List.Group`, `List.Row`, `List.RowLink`, `List.Mark`, `List.Lane`, `List.Text`, `List.Meta`, `Badge variant="count"`, list `EmptyState`.
 
 | Element | Value |
 |---|---|
 | Header | `HomeHeader`: "Threads" (`HomeTitle`), note "Threads you follow · 2 with new replies" (`HeaderNote`), then bell and dots (`HeaderActions label="Threads options"`). Header migrated in phase A; the note's count is phase B. |
 | Body | flat rows (no cards) in day groups: Today, Yesterday, Monday. |
-| Row | `List.Row`, `List.RowLink` to the thread. `List.Mark` (unread = new replies); 16px avatar of the latest replier; name `List.Lane w-30` 13 / 18, unread semibold `ink`, else medium `ink-secondary`; place `List.Lane w-32.5` 12px glyph `ink-subtle` + 12 / 16 medium `ink-faint`; preview lane `flex-1` with a 14px comment glyph `ink-subtle` (8px gap) then `List.Text` 13 / 18, `ink-menu` unread else `ink-muted`; replies `List.Lane w-30 align="end"` 8px gap: `CountBadge` (new replies, unread only, 16px) + "4 replies" 12 / 16 `ink-subtle`; time `List.Meta w-16` ("10:31 AM", "Mon"). |
+| Row | `List.Row`, `List.RowLink` to the thread. `List.Mark` (unread = new replies); 16px avatar of the latest replier; name `List.Lane w-30` 13 / 18, unread semibold `ink`, else medium `ink-secondary`; place `List.Lane w-32.5` 12px glyph `ink-subtle` + 12 / 16 medium `ink-faint`; preview lane `flex-1` with a 14px comment glyph `ink-subtle` (8px gap) then `List.Text` 13 / 18, `ink-menu` unread else `ink-muted`; replies `List.Lane w-30 align="end"` 8px gap: `Badge variant="count"` (new replies, unread only, 16px) + "4 replies" 12 / 16 `ink-subtle`; time `List.Meta w-16` ("10:31 AM", "Mon"). |
 | Hover | highlighted row `alpha-4`; hover actions (if any, e.g. Unfollow) go in a reserved `List.Actions` slot before the time. |
 | Empty / end | list `EmptyState` "No threads yet"; drop the current "You've seen every thread you follow" card stack. "Following and unfollowing · Only in Avazal" moves to a `ListFootnote`. |
 
@@ -171,7 +171,7 @@ Board "Search results · full width" is the target; board "Search" (narrow, 44px
 | Element | Value |
 |---|---|
 | Header | `SearchField variant="header"`: 48px, `px-6`, 15px glyph `icon`, query 15 / 20 `ink`, trailing "Esc to close" 12 / 16 `ink-subtle`. The rail collapses to 48px on this board (full width): leave the sidebar behaviour to the shell. |
-| Filter bar | `Toolbar className="py-3"`: type pill (`PILL` + `tab-active` fill: "Messages 12 ⌄", count `ink-muted`), `ToolbarDivider`, In, From, Date, Has (pills; with a value: `PILL_ON` "From: Priya Raman ×", clear button `ink-faint`), Threads only (`TogglePill`), More, Reset (12 / 16 medium `ink-muted`, `invisible` when nothing is set), spacer, `SortMenu label="12 results · Sorted by"` "Most relevant". |
+| Filter bar | `Toolbar className="py-3"`: type pill (`pillClass({ variant: "filter" })` + `tab-active` fill: "Messages 12 ⌄", count `ink-muted`), `ToolbarDivider`, In, From, Date, Has (pills; with a value: `on` "From: Priya Raman ×", clear button `ink-faint`), Threads only (`TogglePill`), More, Reset (12 / 16 medium `ink-muted`, `invisible` when nothing is set), spacer, `SortMenu label="12 results · Sorted by"` "Most relevant". |
 | Type menu | 200px (`w-50`) `DropdownMenuContent`, rows `MENU_ITEM` (32px): 14px check slot, label, count `MENU_HINT`; zero counts `ink-faint`. |
 | Results | messages column 910px (`w-227.5`), 24px gap to the side column. Message: `py-3.5`, 12px gap, bottom 1px `border-subtle`; 20px avatar `rounded-item`; line 1 8px gap: name 13 / 20 medium `ink`, "# billing-approvals" 12 / 20 `ink-faint`, time 12 / 20 `ink-subtle`; body 13 / 20 `ink-body` with `search-hit` marks (`highlighted-text.tsx`, 2px sides, 3px radius, `ink`); "2 replies" 12 / 16 medium `ink-muted` (`pt-0.5`). Note under the list 11 / 16 `ink-subtle` "Recent messages come from Avazal first. Older ones are fetched from your workspace as you scroll." |
 | Side column | sections 20px apart: heading row "People · 1" 12 / 16 medium `ink-faint` + "See all" 12 / 16 medium `ink-muted`; then a ringed list (8px radius, 1px inset `border`): person row `py-2.5 px-3` 10px gap, 32px avatar (7px radius), name 13 / 20 medium `ink`, "Billing operations · 10:32 local time" 12 / 16 `ink-faint`; file rows the same with a 32px `chip` tile "PDF" 9px semibold `ink-secondary`, rows split by a 1px `border` rule. |

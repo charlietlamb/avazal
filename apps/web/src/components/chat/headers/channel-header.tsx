@@ -1,3 +1,4 @@
+import { Badge } from "@avazal/ui/components/badge";
 import { externalOrgsOf, orgsById } from "@/chat/channel-admin";
 import { conversationTitle } from "@/chat/chat-directory";
 import { ConversationMenu } from "@/components/chat/channels/conversation-menu";
@@ -10,7 +11,6 @@ import type { ConversationHeaderProps } from "@/components/chat/headers/header-p
 import { HuddleChip } from "@/components/chat/huddle-chip";
 import { MemberStack } from "@/components/chat/member-stack";
 import { OrgBadge } from "@/components/chat/org-badge";
-import { TitleChip } from "@/components/chat/title-chip";
 
 export function ChannelHeader({
   conversation,
@@ -36,7 +36,11 @@ export function ChannelHeader({
         <ConversationBar.Name>
           {conversationTitle(conversation, members)}
         </ConversationBar.Name>
-        {pending ? <TitleChip>Pending</TitleChip> : null}
+        {pending ? (
+          <Badge size="md" variant="chip">
+            Pending
+          </Badge>
+        ) : null}
         {external.map((org) => (
           <OrgBadge key={org.externalId} org={org} />
         ))}

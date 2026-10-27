@@ -1,17 +1,21 @@
 import type { ExternalId } from "@avazal/schema/chat-ids";
+import { Badge } from "@avazal/ui/components/badge";
 import { memberName, memberSpeaker } from "@/chat/chat-directory";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { IntroSection } from "@/components/chat/intro-section";
 import { SelfIntroActions } from "@/components/chat/self-intro-actions";
-import { TitleChip } from "@/components/chat/title-chip";
 
 export function SelfIntro({ memberId }: { readonly memberId: ExternalId }) {
   const { members } = useChatDirectory();
   return (
     <IntroSection
       actions={<SelfIntroActions />}
-      badge={<TitleChip size="sm">you</TitleChip>}
+      badge={
+        <Badge size="sm" variant="chip">
+          you
+        </Badge>
+      }
       className="pt-8 pb-4"
       media={
         <ChatAvatar size="xl" speaker={memberSpeaker(members, memberId)} />

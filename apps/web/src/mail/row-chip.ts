@@ -3,7 +3,7 @@ import { isOverdue } from "@/mail/list-items";
 import { daysBetween } from "@/mail/mail-time";
 import { type MailView, matchView } from "@/mail/mail-view";
 
-export type ChipTone = "ai" | "waiting" | "attention" | "neutral";
+type ChipTone = "ai" | "waiting" | "attention" | "neutral";
 
 export interface RowChip {
   readonly label: string;

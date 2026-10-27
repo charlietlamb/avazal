@@ -1,5 +1,5 @@
+import { Badge } from "@avazal/ui/components/badge";
 import { List } from "@avazal/ui/components/list";
-import { UnreadDot } from "@avazal/ui/components/unread-dot";
 import { cn } from "@avazal/ui/lib/utils";
 import { memo } from "react";
 import { type ActivityRowModel, isThreadReply } from "@/chat/activity-rows";
@@ -43,7 +43,7 @@ export const ActivityRow = memo(function ActivityRow({
         aria-label={`${speaker.name}: ${row.preview}`}
         render={<ChatLink to={row.target} />}
       />
-      <List.Mark>{row.unread ? <UnreadDot /> : null}</List.Mark>
+      <List.Mark>{row.unread ? <Badge variant="dot" /> : null}</List.Mark>
       <ChatAvatar size="xs" speaker={speaker} />
       <List.Lane
         className={cn(

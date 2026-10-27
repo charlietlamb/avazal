@@ -21,8 +21,8 @@ Decisions the boards carry:
 | Right-click menu | `packages/ui/src/components/context-menu.tsx` | `<ContextMenu><ContextMenuTrigger className="contents">…</ContextMenuTrigger><DropdownMenuContent>…</DropdownMenuContent></ContextMenu>` (pattern in `sidebar-channel-menu.tsx`). |
 | Command list | `packages/ui/src/components/ui/command.tsx` | `CommandItem` uses `MENU_ITEM` (`data-selected` highlights), group headings use the `MENU_LABEL` look, `CommandShortcut` is 12 / 16 `ink-subtle`. |
 | Tooltip | `packages/ui/src/components/tooltip.tsx` | `TooltipContent`: 28px min, `raised`, `shadow-tooltip`, 12 / 16 medium `ink`, 8px gap, right padding drops to 5px when the last child is a `kbd`. Detail text: `<span className="font-normal text-ink-muted">`. |
-| Count badge | `packages/ui/src/components/count-badge.tsx` | `<CountBadge count={n} />`: 16px tall, min 18px wide, 5px sides, round, `brand`, 11 / 12 semibold `primary-foreground`, tabular. |
-| Unread dot | `packages/ui/src/components/unread-dot.tsx` | `<UnreadDot />` 6px `brand`; `<UnreadDot ringed />` 7px with a 2px `background` ring (rail). |
+| Count badge | `packages/ui/src/components/badge.tsx` | `<Badge variant="count">{n}</Badge>`: 16px tall, min 18px wide, 5px sides, round, `brand`, 11 / 12 semibold `primary-foreground`, tabular. |
+| Unread dot | `packages/ui/src/components/badge.tsx` | `<Badge variant="dot" />` 6px `brand`; `<Badge variant="ringed-dot" />` 7px with a 2px `background` ring (rail). |
 | Tab tile | `apps/web/src/components/tabs/tab-styles.ts` | `TAB`, `ACTIVE_TAB`, `UNREAD_TAB`, `TAB_LINK`, `TAB_TITLE`, `TAB_MARK`, `ACTIVE_TAB_MARK`, `TAB_OVERFLOW`. |
 | Tab face | `apps/web/src/components/tabs/tab-face.tsx` | `<TabFace active mark title />`: 16px mark slot then the fading title. |
 | Tab slot | `apps/web/src/components/tabs/tab-slot.tsx` | `<TabSlot active indicator close={{ label, onClose }} />`: one 18px slot. `indicator` shows; `close` replaces it on hover, focus and when active. Omit `close` for home tabs. |
@@ -118,7 +118,7 @@ Owner: `apps/web/src/components/shell/app-rail.tsx` (`AppRail`, `RailLink`, `Rai
 | Hovered tile | `alpha-4` fill, icon `ink-secondary`. |
 | Active tile | `ACTIVE_TAB` look: `tab-active` fill, 1px inset `tab-edge` ring, `shadow-panel`; icon in `ink` (the Slack mark full colour or `ink`, per `ProviderMark`). |
 | Icons | Slack mark 17px; calendar 17px with today's date (`RailCalendarIcon`, the "26" is 6.6px semibold); Gmail mark 18 × 14 (`RailMailIcon`). |
-| Unread dot | `<UnreadDot ringed />` absolute at `top-0.75 right-0.75` of the tile, on a space you're not in that has unread DMs, mentions or inbox mail. Never on the active space. No numbers on the rail. |
+| Unread dot | `<Badge variant="ringed-dot" />` absolute at `top-0.75 right-0.75` of the tile, on a space you're not in that has unread DMs, mentions or inbox mail. Never on the active space. No numbers on the rail. |
 | ⌘ held | after `use-command-held` fires, each icon crossfades (150ms opacity, `duration-150`) to a centred `<Kbd>⌘1</Kbd>`, `⌘2`, `⌘3`. Nothing moves. Already wired to `Kbd`. |
 | Tooltip | `Tooltip` on each tile, `side="right"`, 17px offset from the tile (10px past the rail edge), vertically centred on the tile, 400ms open delay. Contents: space name (12 / 16 medium `ink`), unread count "4 unread" (`font-normal text-ink-muted`, omit when 0), then `<Kbd>⌘3</Kbd>`. 28px tall, `pl-2.5 pr-1.25` (automatic with the trailing kbd), 8px gap. |
 | Foot | `mt-auto`, column, 8px gap (`gap-2`). Order: plus, theme, avatar. |
@@ -184,12 +184,12 @@ Strip:
 | Idle | `tab` fill, title 13 / 20 regular `ink-secondary`, mark `icon`. |
 | Hover | `tab-hover` fill; the slot shows close. |
 | Active | `ACTIVE_TAB`: `tab-active` fill, 1px inset `tab-edge` ring; title and mark `ink`; the slot shows close. |
-| Unread, plain | `indicator: { kind: "dot" }`: title medium (`ink-secondary`), slot `UnreadDot`. |
-| DM or mention | `indicator: { kind: "count", count }`: title medium `ink`, slot `CountBadge`. Paper puts the unread title in `ink` for DMs and `ink-secondary` for channels; add `text-ink` for count tabs. |
-| Home tab | the same tile (`TAB shrink-0`), 192px, bell (`ActivityIcon`) "Activity" or the view's label; slot holds the count of unread Activity (`CountBadge`), never close. |
+| Unread, plain | `indicator: { kind: "dot" }`: title medium (`ink-secondary`), slot `Badge variant="dot"`. |
+| DM or mention | `indicator: { kind: "count", count }`: title medium `ink`, slot `Badge variant="count"`. Paper puts the unread title in `ink` for DMs and `ink-secondary` for channels; add `text-ink` for count tabs. |
+| Home tab | the same tile (`TAB shrink-0`), 192px, bell (`ActivityIcon`) "Activity" or the view's label; slot holds the count of unread Activity (`Badge variant="count"`), never close. |
 | Marks | 16px slot (`TAB_MARK`). Glyphs 14px, stroke 1.3: bell (Activity), `#` (`HashIcon`), lock (`LockIcon`), envelope (mail thread; today the sender avatar), thread lines (thread). People: 16px avatar, `rounded-tile`, 9 / 12 semibold initial. |
 | Close | 10px X, stroke 2.5, `ink-muted`, inside the 18px slot; hover `alpha-8` and `ink`. Middle click closes. |
-| `+N` | `TAB_OVERFLOW`: 32px, min 48px, `px-2.5`, 5px gap, `tab` fill, "+3" 12 / 16 `ink-muted`, `UnreadDot` when any hidden tab has an indicator. Opens All tabs. Wired. |
+| `+N` | `TAB_OVERFLOW`: 32px, min 48px, `px-2.5`, 5px gap, `tab` fill, "+3" 12 / 16 `ink-muted`, `Badge variant="dot"` when any hidden tab has an indicator. Opens All tabs. Wired. |
 | New tab | 28px ghost button, 7px radius, 14px plus, stroke 2, `icon`. Label "New message" (chat) or "New email" (mail). |
 | Restart to update | only when an update is downloaded (`useDesktopUpdate` status `ready`). 28px tall, `px-2`, 7px radius, 6px gap: 14px download glyph (stroke 1.4) in `ink`, then "Restart to update" 13 / 20 medium `ink`. No fill, no pill, no badge; hover `alpha-4`. Not `brand`. |
 | Sidebar toggle | 28px ghost, 15px glyph (`SidebarIcon` / `PaneIcon`), stroke 1.3, `icon`. |
@@ -200,7 +200,7 @@ All tabs menu (`tab-overflow-menu.tsx`): `DropdownMenuContent className="w-80"` 
 |---|---|
 | Find field | `MENU_FIELD` (`mb-1`): 14px search glyph `ink-faint`, input "Find a tab" placeholder 13 / 20 `ink-subtle`, then "8 open" `MENU_HINT`. Typing filters the rows; empty result hides the groups. |
 | Groups | `DropdownMenuLabel` "Chat", then chat tabs (Activity home first); `DropdownMenuLabel` "Mail", then mail tabs and sections. Calendar tabs go under "Calendar" if present. |
-| Row | `MENU_ITEM` with `MENU_MARK` (same marks as the strip), title, then one trailing slot: `CountBadge`, `UnreadDot`, or a 12px check (stroke 1.3, `icon`) on the active tab. Unread DM titles are medium `ink`. Hovering a row may show a close button in that slot (keep today's behaviour). |
+| Row | `MENU_ITEM` with `MENU_MARK` (same marks as the strip), title, then one trailing slot: `Badge variant="count"`, `Badge variant="dot"`, or a 12px check (stroke 1.3, `icon`) on the active tab. Unread DM titles are medium `ink`. Hovering a row may show a close button in that slot (keep today's behaviour). |
 | Separator | |
 | Close other tabs | empty 16px mark slot, `DropdownMenuShortcut` "⌥⌘W". Disabled under two tabs. |
 | Close all tabs | empty mark slot. |
@@ -236,7 +236,7 @@ Owner: `apps/web/src/components/shell/command-menu.tsx`, `command-menu-row.tsx`,
 | Group label | `MENU_LABEL` look with `pb-1.5`; first `pt-2`, later `pt-3`. Labels: "Recent", "Go to", "Actions". |
 | Row | 36px (`h-9`), `px-2.5`, 8px radius (`rounded-md`), 10px gap. 15px glyph `icon` (`ink-secondary` when highlighted); name 14 / 20 (`text-sm`) `ink-menu`; kind or hint on the right 12 / 16 `ink-subtle` ("Channel", "Direct message", "Mail", "Channel · 6 members", "Not joined", "User group", a count "3" in `ink-muted`, a key "C"). |
 | Highlighted row | `menu-selected` fill, name medium `ink`, trailing `<Kbd>↵</Kbd>` after the kind. |
-| Unread conversation | name semibold `ink`, then `<UnreadDot />` before the kind. People rows show a 16px `rounded-tile` avatar instead of a glyph. |
+| Unread conversation | name semibold `ink`, then `<Badge variant="dot" />` before the kind. People rows show a 16px `rounded-tile` avatar instead of a glyph. |
 | Match | the typed prefix semibold `ink`, the rest `ink-muted` (split in `CommandMenuRow` with the query; `menuScore` already ranks). |
 | Empty query | groups Recent (last five places across chat and mail), Go to, Actions. Needs a recent-places source. |
 | Typed | one ranked list; group labels only when both conversations and commands match. |

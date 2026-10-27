@@ -1,11 +1,10 @@
-import { cn } from "@avazal/ui/lib/utils";
-import { inlinePillClass } from "@/components/chat/inline-pill";
+import { Pill } from "@avazal/ui/components/pill";
 import type { InlineProps } from "@/components/chat/rich/inline-props";
 
 export function BroadcastInline({ inline }: InlineProps<"Broadcast">) {
   return (
-    <span className={cn(inlinePillClass("attention"), "px-1.5")}>
+    <Pill className="px-1.5" tone="attention" variant="inline">
       @{inline.range}
-    </span>
+    </Pill>
   );
 }

@@ -1,7 +1,7 @@
 import type { GrantState } from "@avazal/schema/deliverability";
+import { Badge } from "@avazal/ui/components/badge";
 import { Button } from "@avazal/ui/components/button";
 import { List } from "@avazal/ui/components/list";
-import { StatusPill } from "@avazal/ui/components/status-pill";
 import { AddressBookIcon, CalendarBlankIcon } from "@phosphor-icons/react";
 import { SettingsLane } from "@/components/settings/settings-lane";
 import { startPermissionUpdate } from "@/errors/show-error-toast";
@@ -34,7 +34,10 @@ export function CapabilityRow({
       </List.Content>
       <SettingsLane kind="status">
         {view.status ? (
-          <StatusPill tone={view.status.tone}>{view.status.label}</StatusPill>
+          <Badge variant="status">
+            <Badge.Dot tone={view.status.tone} />
+            {view.status.label}
+          </Badge>
         ) : (
           <Button
             onClick={() => startPermissionUpdate(capability, accountId)}

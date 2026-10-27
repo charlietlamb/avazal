@@ -1,18 +1,18 @@
+import { Pill } from "@avazal/ui/components/pill";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@avazal/ui/components/popover";
+import { pillClass } from "@avazal/ui/lib/pill";
 import { FLOATING_PANEL } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { UsersThreeIcon } from "@phosphor-icons/react";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { useUsergroups } from "@/components/chat/directory/use-directory-data";
-import { PILL_ICON, PillLabel } from "@/components/chat/inline-pill";
 import { MemberLink, MemberName } from "@/components/chat/member-link";
 import type { InlineProps } from "@/components/chat/rich/inline-props";
 import { MemberAvatar } from "@/components/chat/rich/member-avatar";
-import { PILL } from "@/components/chat/rich/pill-styles";
 
 export function GroupInline({
   inline: { groupId },
@@ -21,13 +21,12 @@ export function GroupInline({
   const group = useUsergroups().data?.usergroups.find(
     (entry) => entry.externalId === groupId
   );
-  const pill = cn(PILL, "gap-1");
   if (group === undefined) {
     return (
-      <span className={pill}>
-        <UsersThreeIcon className={PILL_ICON} weight="bold" />
-        <PillLabel>group</PillLabel>
-      </span>
+      <Pill className="gap-1" variant="inline">
+        <Pill.Icon render={<UsersThreeIcon weight="bold" />} />
+        <Pill.Label>group</Pill.Label>
+      </Pill>
     );
   }
   const count = group.memberIds.length;
@@ -35,10 +34,10 @@ export function GroupInline({
     <Popover>
       <PopoverTrigger
         aria-label={`@${group.handle}`}
-        className={cn(pill, "cursor-pointer")}
+        className={pillClass({ variant: "inline" }, "cursor-pointer gap-1")}
       >
-        <UsersThreeIcon className={PILL_ICON} weight="bold" />
-        <PillLabel>{group.handle}</PillLabel>
+        <Pill.Icon render={<UsersThreeIcon weight="bold" />} />
+        <Pill.Label>{group.handle}</Pill.Label>
       </PopoverTrigger>
       <PopoverContent
         align="start"

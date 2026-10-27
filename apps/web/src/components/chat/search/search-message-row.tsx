@@ -1,5 +1,6 @@
 import type { Conversation } from "@avazal/schema/chat";
 import type { ChatMessage } from "@avazal/schema/chat-message";
+import { Badge } from "@avazal/ui/components/badge";
 import { List } from "@avazal/ui/components/list";
 import {
   conversationTitle,
@@ -8,7 +9,6 @@ import {
   speakerOf,
 } from "@/chat/chat-directory";
 import { searchTime } from "@/chat/search-format";
-import { AppBadge } from "@/components/chat/app-badge";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ChatLink } from "@/components/chat/chat-link";
@@ -89,7 +89,7 @@ export function SearchMessageRow({
           <span className="shrink-0 truncate font-medium text-ink text-label">
             {speaker.name}
           </span>
-          {speaker.isApp ? <AppBadge /> : null}
+          {speaker.isApp ? <Badge variant="app">APP</Badge> : null}
           <span className="flex min-w-0 items-center text-ink-faint text-xs">
             <Where
               conversation={conversation}

@@ -21,7 +21,7 @@ Decisions the boards carry:
 | `ComposerSurface` | `chat/composer/composer-surface.tsx` (existing) | `header` (scheduled strip), `extras` (Also send), `footer` (edit) | every composer |
 | `ComposerToolbar` | existing | 28px: + (24px round `chip`), emoji, @, More, then `trailing`; Aa removed | composer, thread |
 | `ComposerSuggestions` | existing, restyled | one @ menu on `MENU_*` classes: labelled groups, 32px rows, footer with ↑↓ ↵ Esc keycaps | 79 |
-| Mentions | `rich-inline.tsx` (existing, restyled) | one `Mention` look for stream and composer: `mention` / `attention` text on its surface; `inlinePillClass` stays for docs, dates, colours, mail and events | 77, 79, stream |
+| Mentions | `rich-inline.tsx` (existing, restyled) | one `Mention` look for stream and composer: `mention` / `attention` text on its surface; `pillClass({ variant: "inline" })` stays for docs, dates, colours, mail and events | 77, 79, stream |
 | `PlusMenu`, `SendLaterMenu` | existing | drop the `COMPOSER_*` classes; `DropdownMenuContent` already applies the menu look | 80, 82 |
 | `AttachmentChip` | `mail/attachment-chip.tsx` (existing) | 212 × 44, unchanged | 81 |
 | `SendSplitButton` | existing | 24px, brand / disabled | 82 |

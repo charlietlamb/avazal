@@ -1,4 +1,5 @@
 import type { ContactId, ContactSummary } from "@avazal/schema/contacts";
+import { Badge } from "@avazal/ui/components/badge";
 import {
   SidebarMenuButton,
   SidebarMenuItem,
@@ -6,7 +7,6 @@ import {
 import { SIDEBAR_ITEM } from "@avazal/ui/lib/list-styles";
 import { cn } from "@avazal/ui/lib/utils";
 import { MailLink } from "@/components/mail/mail-link";
-import { SidebarCount } from "@/components/mail/sidebar-count";
 import { ContactAvatar } from "@/contacts/contact-avatar";
 import { personTime } from "@/mail/mail-time";
 import type { SidebarPerson as Person } from "@/mail/sidebar-people";
@@ -42,7 +42,7 @@ export function SidebarPerson({
           size={16}
         />
         <span className="flex-1 truncate">{person.name}</span>
-        {unread ? <SidebarCount count={person.unread} /> : null}
+        {unread ? <Badge variant="tally">{person.unread}</Badge> : null}
         <span className="w-7 shrink-0 text-right font-normal text-2xs text-ink-faint tabular-nums leading-3.5">
           {personTime(person.latestAt, now)}
         </span>

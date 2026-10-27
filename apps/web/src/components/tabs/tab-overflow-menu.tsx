@@ -1,3 +1,4 @@
+import { Badge } from "@avazal/ui/components/badge";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -8,7 +9,6 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
-import { UnreadDot } from "@avazal/ui/components/unread-dot";
 import { MENU_FIELD, MENU_HINT, MENU_MARK } from "@avazal/ui/lib/popup";
 import { useState } from "react";
 import { FindGlyph } from "@/components/tabs/tab-icons";
@@ -74,7 +74,7 @@ export function TabOverflowMenu({
         data-design="tab-overflow"
       >
         +{hidden}
-        {hiddenUnread ? <UnreadDot /> : null}
+        {hiddenUnread ? <Badge variant="dot" /> : null}
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"

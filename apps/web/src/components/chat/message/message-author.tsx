@@ -1,7 +1,7 @@
+import { Badge } from "@avazal/ui/components/badge";
 import { externalOrg, orgsById } from "@/chat/channel-admin";
 import { useChatDisplay } from "@/chat/chat-display";
 import { shownName } from "@/chat/preference-view";
-import { AppBadge } from "@/components/chat/app-badge";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { MemberLink, MemberName } from "@/components/chat/member-link";
 import { useMessage } from "@/components/chat/message/message-context";
@@ -29,7 +29,7 @@ export function MessageAuthor() {
       ) : (
         <span className={NAME}>{name}</span>
       )}
-      {meta.speaker.isApp ? <AppBadge /> : null}
+      {meta.speaker.isApp ? <Badge variant="app">APP</Badge> : null}
       {org === null ? null : (
         <span className="shrink-0 text-2xs text-ink-muted leading-3.5">
           {org.name}

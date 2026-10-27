@@ -1,5 +1,4 @@
-import { PILL, PILL_CARET, PILL_ON } from "@avazal/ui/lib/pill";
-import { cn } from "@avazal/ui/lib/utils";
+import { pillClass } from "@avazal/ui/lib/pill";
 import type { ComponentType, ReactNode } from "react";
 import { chipLabel } from "@/chat/search-filters";
 import { ChevronIcon, CloseIcon } from "@/components/mail/nav-icons";
@@ -22,14 +21,14 @@ export function FilterChip({
 }) {
   if (value === null) {
     return (
-      <Trigger className={cn(PILL, PILL_CARET)}>
+      <Trigger className={pillClass({ variant: "filter" })}>
         {label}
         <ChevronIcon className="text-ink-faint" />
       </Trigger>
     );
   }
   return (
-    <span className={cn(PILL, PILL_ON, "gap-0 px-0")}>
+    <span className={pillClass({ on: true, variant: "action" }, "gap-0 px-0")}>
       <Trigger className="flex h-full max-w-60 items-center truncate rounded-l-control pl-2.5 outline-none focus-visible:bg-alpha-4">
         {chipLabel(label, value)}
       </Trigger>

@@ -1,6 +1,6 @@
 import type { BillingAccount } from "@avazal/schema/billing";
+import { Badge } from "@avazal/ui/components/badge";
 import { List } from "@avazal/ui/components/list";
-import { StatusPill } from "@avazal/ui/components/status-pill";
 import { useQuery } from "@tanstack/react-query";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsLane } from "@/components/settings/settings-lane";
@@ -33,7 +33,10 @@ function PlanCard({ plan }: { readonly plan: BillingAccount["plan"] }) {
         <SettingsLane kind="status">
           <span className="flex min-h-11 items-center">
             {plan === null ? null : (
-              <StatusPill tone="neutral">Current plan</StatusPill>
+              <Badge variant="status">
+                <Badge.Dot tone="neutral" />
+                Current plan
+              </Badge>
             )}
           </span>
         </SettingsLane>

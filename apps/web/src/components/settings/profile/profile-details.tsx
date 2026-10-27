@@ -1,5 +1,5 @@
+import { Badge } from "@avazal/ui/components/badge";
 import { Button } from "@avazal/ui/components/button";
-import { StatusPill } from "@avazal/ui/components/status-pill";
 import { SignOutIcon } from "@phosphor-icons/react";
 import { InlineTextRow } from "@/components/settings/inline-text-row";
 import { SettingsCard } from "@/components/settings/settings-card";
@@ -39,9 +39,15 @@ function ProfileIdentity({ user }: { readonly user: ProfileUser }) {
         </div>
       </div>
       {user.emailVerified ? (
-        <StatusPill tone="ok">Verified</StatusPill>
+        <Badge variant="status">
+          <Badge.Dot tone="ok" />
+          Verified
+        </Badge>
       ) : (
-        <StatusPill tone="warning">Unverified</StatusPill>
+        <Badge variant="status">
+          <Badge.Dot tone="warning" />
+          Unverified
+        </Badge>
       )}
     </li>
   );

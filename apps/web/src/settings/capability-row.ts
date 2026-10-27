@@ -1,5 +1,5 @@
 import type { GrantState } from "@avazal/schema/deliverability";
-import type { StatusTone } from "@avazal/ui/components/status-pill";
+import type { StatusTone } from "@avazal/ui/lib/badge-styles";
 
 export const MAILBOX_CAPABILITIES = ["calendar", "contacts"] as const;
 export type MailboxCapability = (typeof MAILBOX_CAPABILITIES)[number];

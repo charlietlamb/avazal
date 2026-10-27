@@ -1,6 +1,6 @@
+import { Badge } from "@avazal/ui/components/badge";
 import { externalOrg, orgsById } from "@/chat/channel-admin";
 import { conversationTitle, memberSpeaker } from "@/chat/chat-directory";
-import { AppBadge } from "@/components/chat/app-badge";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ConversationBar } from "@/components/chat/conversation-bar";
 import type { ConversationHeaderProps } from "@/components/chat/headers/header-props";
@@ -23,7 +23,7 @@ export function DmHeader({ conversation }: ConversationHeaderProps) {
       <ConversationBar.Title className="gap-2">
         <LivePresenceAvatar memberId={memberId} speaker={speaker} />
         <ConversationBar.Name>{title}</ConversationBar.Name>
-        {speaker.isApp ? <AppBadge /> : null}
+        {speaker.isApp ? <Badge variant="app">APP</Badge> : null}
         {org === null ? null : <OrgBadge org={org} />}
       </ConversationBar.Title>
       <PersonNote memberId={memberId} />

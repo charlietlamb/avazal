@@ -1,5 +1,5 @@
+import { Badge } from "@avazal/ui/components/badge";
 import { Kbd } from "@avazal/ui/components/kbd";
-import { UnreadDot } from "@avazal/ui/components/unread-dot";
 import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
@@ -59,7 +59,10 @@ export function RailLink({
           >
             {children}
             {unread > 0 && !active ? (
-              <UnreadDot className="absolute top-0.75 right-0.75" ringed />
+              <Badge
+                className="absolute top-0.75 right-0.75"
+                variant="ringed-dot"
+              />
             ) : null}
           </span>
           <span

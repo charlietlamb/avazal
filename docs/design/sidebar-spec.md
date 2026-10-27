@@ -7,14 +7,14 @@ Decisions the boards carry:
 - Brand is logo blue `#1200FF` (`brand`), never purple.
 - Every menu looks like ⌘K (`MENU_*`, 32px rows, 15px glyphs, `<Kbd>` keys).
 - One keycap everywhere: `<Kbd>`. Browse's `esc` and `↵` and the connect button's `⌘↵` are `<Kbd>` (`variant="brand"` on the brand button).
-- Counts in the sidebar are plain numbers, not `CountBadge`. The tab strip and rail keep their badges and dots.
+- Counts in the sidebar are plain numbers, not `Badge variant="count"`. The tab strip and rail keep their badges and dots.
 
 ## Shared primitives used
 
 | Primitive | Path | Used for |
 |---|---|---|
 | Sidebar row | `packages/ui/src/lib/list-styles.ts` `SIDEBAR_ITEM` (the `List` `compact` geometry) | every nav, channel and DM row |
-| Count slot | `apps/web/src/components/mail/sidebar-slot.tsx` `SidebarSlot` (new; `sidebar-count.tsx` stays the People pill) | nav counts, channel counts; shared with mail nav rows |
+| Count slot | `apps/web/src/components/mail/sidebar-slot.tsx` `SidebarSlot` (new; `Badge variant="tally"` stays the People pill) | nav counts, channel counts; shared with mail nav rows |
 | Keycap | `packages/ui/src/components/kbd.tsx` via `KbdKeys` | New message `C`, menu shortcuts, browse `esc` / `↵`, connect `⌘↵` |
 | Menus | `packages/ui/src/lib/popup.ts`, `dropdown-menu.tsx`, `context-menu.tsx` | channel right-click, Channels + menu |
 | Command list | `packages/ui/src/components/ui/command.tsx`, `packages/ui/src/lib/popup.ts` (`PALETTE_*`), `command-menu-footer.tsx`, `command-menu-glyphs.tsx` | Browse channels dialog |

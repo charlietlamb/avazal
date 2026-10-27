@@ -5,7 +5,7 @@ import type {
   HealthState,
   RampProgress,
 } from "@avazal/schema/deliverability";
-import type { StatusTone } from "@avazal/ui/components/status-pill";
+import type { StatusTone } from "@avazal/ui/lib/badge-styles";
 import { formatIn } from "@avazal/ui/lib/format-date";
 
 export const SENDING_HEALTH_DESCRIPTION =

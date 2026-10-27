@@ -1,5 +1,5 @@
+import { Badge } from "@avazal/ui/components/badge";
 import { CommandItem } from "@avazal/ui/components/ui/command";
-import { UnreadDot } from "@avazal/ui/components/unread-dot";
 import { PALETTE_HINT, PALETTE_ITEM } from "@avazal/ui/lib/popup";
 import type { CommandMenuItem } from "@/command-menu/command-menu-types";
 import { CommandMenuEnterKey } from "@/components/shell/command-menu-enter-key";
@@ -22,7 +22,7 @@ export function CommandMenuRow({
         query={query}
         unread={item.unread === true}
       />
-      {item.unread === true ? <UnreadDot /> : null}
+      {item.unread === true ? <Badge variant="dot" /> : null}
       {item.count === undefined ? null : (
         <span className="shrink-0 text-ink-muted text-xs tabular-nums leading-4">
           {item.count}
