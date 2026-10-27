@@ -53,6 +53,7 @@ export function useRecentPlacesSource() {
             hint: placeKind(place),
             icon: <RecentPlaceIcon place={place} />,
             onSelect: () => open(place),
+            tab: place,
           })
         ),
       },

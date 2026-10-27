@@ -79,8 +79,9 @@ export const replaceTabOnOpen = (from: string, to: string | null) => {
   pending = to === null || to === from ? null : { from, to };
 };
 
-export const rememberChatTab = (tab: ChatTab) =>
-  write(openTab(snapshot(), tab));
+export const openInNewTab = (tab: OpenTab) => write(openTab(snapshot(), tab));
+
+export const rememberChatTab = (tab: ChatTab) => openInNewTab(tab);
 
 export const rememberSection = (id: Section) =>
   write(openTab(snapshot(), sectionTab(id)));

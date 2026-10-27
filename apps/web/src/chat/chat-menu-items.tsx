@@ -9,6 +9,7 @@ import {
   type Members,
   sidebarSections,
 } from "@/chat/chat-directory";
+import { chatStripTab } from "@/chat/chat-strip-tab";
 import type { ChatView } from "@/chat/chat-view";
 import { commandItem } from "@/command-menu/command-item";
 import type { CommandMenuGroup } from "@/command-menu/command-menu-types";
@@ -97,6 +98,12 @@ const conversationGroup = ({
               threadId: null,
             }),
         }),
+        tab: chatStripTab(
+          row.conversation,
+          row.conversation.workspaceId,
+          title(row),
+          speaker?.imageUrl ?? null
+        ),
         unread: !row.muted && (row.unread > 0 || row.mentions > 0),
       };
     }),

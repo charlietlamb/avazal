@@ -127,6 +127,7 @@ export function useMailCommandSource({
             hint: thread.meta,
             icon: <CommandMenuIcon icon={MenuMailGlyph} />,
             onSelect: () => openThread(thread),
+            tab: thread.tab,
           })
         ),
       },

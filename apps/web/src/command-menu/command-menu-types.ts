@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { OpenTab } from "@/tabs/tab-model";
 
 export interface CommandMenuItem {
   readonly count?: number;
@@ -8,6 +9,7 @@ export interface CommandMenuItem {
   readonly keywords: readonly string[];
   readonly label: string;
   readonly onSelect: () => void;
+  readonly tab?: OpenTab;
   readonly unread?: boolean;
 }
 

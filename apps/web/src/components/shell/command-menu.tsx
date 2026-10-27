@@ -8,7 +8,7 @@ import {
 import { CommandDialog } from "@avazal/ui/components/ui/command-dialog";
 import { Kbd } from "@avazal/ui/components/ui/kbd";
 import { cn } from "@avazal/ui/lib/utils";
-import type { KeyboardEvent } from "react";
+import { type KeyboardEvent, useState } from "react";
 import type {
   CommandMenuContents,
   CommandMenuItem,
@@ -23,6 +23,7 @@ import {
   PALETTE_PANEL,
 } from "@/components/shell/command-menu-styles";
 import { SCRIM_BACKDROP } from "@/components/shell/scrim-backdrop";
+import { openInNewTab } from "@/tabs/tab-store";
 
 const COMMAND_MENU_PLACEHOLDER = "Jump to a conversation or run a command";
 
@@ -40,9 +41,25 @@ export function CommandMenu({
   readonly query: string;
 }) {
   const { sections, searchText } = commandMenuView(contents, query);
+  const [selected, setSelected] = useState("");
   const run = (item: CommandMenuItem) => {
     onClose();
     item.onSelect();
+  };
+  const runInNewTab = () => {
+    const item = sections
+      .flatMap((section) => section.items)
+      .find((candidate) => candidate.key === selected);
+    if (item === undefined) {
+      return false;
+    }
+    if (item.tab === undefined) {
+      run(item);
+      return true;
+    }
+    onClose();
+    openInNewTab(item.tab);
+    return true;
   };
   const runSearch = () => {
     if (searchText === null || contents.search === null) {
@@ -55,6 +72,14 @@ export function CommandMenu({
     if (event.key === "Enter" && event.shiftKey && searchText !== null) {
       event.preventDefault();
       runSearch();
+      return;
+    }
+    if (
+      event.key === "Enter" &&
+      (event.metaKey || event.ctrlKey) &&
+      runInNewTab()
+    ) {
+      event.preventDefault();
     }
   };
   const nothing = query.trim() !== "" && sections.length === 0;
@@ -74,7 +99,9 @@ export function CommandMenu({
         className="rounded-none bg-transparent p-0"
         loop
         onKeyDown={onKeyDown}
+        onValueChange={setSelected}
         shouldFilter={false}
+        value={selected}
       >
         <CommandInput
           aria-label="Search commands"

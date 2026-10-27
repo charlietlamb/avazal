@@ -14,6 +14,7 @@ import {
 } from "@/mail/keymap";
 import { type MailView, viewTitle } from "@/mail/mail-view";
 import { MOVE_TARGETS, TABS } from "@/mail/tabs";
+import type { ThreadTab } from "@/tabs/tab-model";
 
 export type ActionIcon =
   | "compose"
@@ -42,6 +43,7 @@ export interface ThreadItem {
   readonly key: string;
   readonly meta: string;
   readonly subject: string;
+  readonly tab: ThreadTab;
   readonly threadId: string;
   readonly view: MailView;
 }
@@ -129,6 +131,12 @@ export const menuThreads = (
           threadId: thread.id,
           view,
           subject: thread.subject || "(no subject)",
+          tab: {
+            id: thread.id,
+            subject: thread.subject,
+            from: thread.from,
+            fromEmail: thread.fromEmail,
+          },
           meta: `${senderName(thread.from, thread.fromEmail)} · ${viewTitle(view, null)}`,
         },
       ];
