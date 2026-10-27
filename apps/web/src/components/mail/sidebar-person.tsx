@@ -42,7 +42,7 @@ export function SidebarPerson({
           size="xs"
         />
         <span className="flex-1 truncate">{person.name}</span>
-        {unread ? <SidebarCount count={person.unread} strong /> : null}
+        {unread ? <SidebarCount count={person.unread} /> : null}
         <span className="w-7 shrink-0 text-right font-normal text-2xs text-ink-faint tabular-nums leading-3.5">
           {personTime(person.latestAt, now)}
         </span>
