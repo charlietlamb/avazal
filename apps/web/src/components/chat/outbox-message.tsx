@@ -21,11 +21,13 @@ const BUSY: ReadonlySet<OutboxEntry["status"]["_tag"]> = new Set([
 
 export function OutboxMessage({
   conversation,
+  continued = false,
   entry,
   grouped = false,
   inset,
   message,
 }: {
+  readonly continued?: boolean;
   readonly conversation: Conversation;
   readonly entry: OutboxEntry;
   readonly grouped?: boolean;
@@ -42,7 +44,7 @@ export function OutboxMessage({
       aria-busy={busy}
       className={cn(
         "relative flex gap-2.5",
-        messageInsetClass(inset, compact, grouped)
+        messageInsetClass(inset, { compact, continued, grouped })
       )}
       data-outbox={entry.status._tag}
     >
@@ -60,10 +62,12 @@ export function OutboxMessage({
             withDay={false}
           />
         )}
-        {message.content.blocks.length === 0 ? null : (
-          <RichTextView content={message.content} />
-        )}
-        <FileChips files={message.files} />
+        <div className="flex flex-col gap-0.5 opacity-55">
+          {message.content.blocks.length === 0 ? null : (
+            <RichTextView content={message.content} />
+          )}
+          <FileChips files={message.files} />
+        </div>
         <OutboxStatusLine
           entry={entry}
           onDiscard={() => chat.discard(entry)}

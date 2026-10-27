@@ -1,13 +1,16 @@
 import type { ChatMessage } from "@avazal/schema/chat-message";
+import { cn } from "@avazal/ui/lib/utils";
 import { memberSpeaker } from "@/chat/chat-directory";
 import { replyStamp } from "@/chat/chat-time";
 import { AvatarStack } from "@/components/chat/avatar-stack";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
+import { ChevronRightIcon } from "@/components/chat/chat-icons";
 import { ChatLink } from "@/components/chat/chat-link";
-import { MemberLink } from "@/components/chat/member-link";
 
 const MAX_FACES = 3;
+
+const SLOT = "col-start-1 row-start-1 flex items-center gap-1";
 
 export function ThreadSummary({ message }: { readonly message: ChatMessage }) {
   const { members, now } = useChatDirectory();
@@ -16,40 +19,47 @@ export function ThreadSummary({ message }: { readonly message: ChatMessage }) {
     return null;
   }
   return (
-    <span className="flex h-6 w-fit items-center gap-2 text-xs">
+    <ChatLink
+      className="group/thread -ml-1 flex h-7 w-fit shrink-0 items-center gap-2 rounded-md pr-2 pl-1 outline-none hover:bg-alpha-4 hover:ring-1 hover:ring-border hover:ring-inset focus-visible:bg-alpha-4 focus-visible:ring-1 focus-visible:ring-border focus-visible:ring-inset"
+      to={{
+        kind: "conversation",
+        conversationId: message.conversationId,
+        threadId: thread.rootId,
+      }}
+    >
       <AvatarStack>
         {thread.replyMemberIds.slice(0, MAX_FACES).map((memberId) => (
-          <MemberLink
-            className="flex"
+          <ChatAvatar
             key={memberId}
-            label={`Open ${memberSpeaker(members, memberId).name}'s profile`}
-            memberId={memberId}
-          >
-            <ChatAvatar
-              className="size-5 rounded-item"
-              size="sm"
-              speaker={memberSpeaker(members, memberId)}
-            />
-          </MemberLink>
+            size="sm"
+            speaker={memberSpeaker(members, memberId)}
+          />
         ))}
       </AvatarStack>
-      <ChatLink
-        className="flex items-center gap-1.5 rounded-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/30"
-        to={{
-          kind: "conversation",
-          conversationId: message.conversationId,
-          threadId: thread.rootId,
-        }}
-      >
-        <span className="font-semibold text-ink-menu text-label leading-4">
-          {thread.replyCount === 1 ? "1 reply" : `${thread.replyCount} replies`}
+      <span className="font-semibold text-ink-menu text-label leading-4">
+        {thread.replyCount === 1 ? "1 reply" : `${thread.replyCount} replies`}
+      </span>
+      <span className="grid text-xs">
+        <span
+          className={cn(
+            SLOT,
+            "text-ink-subtle group-hover/thread:invisible group-focus-visible/thread:invisible"
+          )}
+        >
+          {thread.latestReplyAt === null
+            ? null
+            : `Last reply ${replyStamp(thread.latestReplyAt, now)}`}
         </span>
-        {thread.latestReplyAt === null ? null : (
-          <span className="text-ink-subtle">
-            Last reply {replyStamp(thread.latestReplyAt, now)}
-          </span>
-        )}
-      </ChatLink>
-    </span>
+        <span
+          className={cn(
+            SLOT,
+            "invisible text-ink-muted group-hover/thread:visible group-focus-visible/thread:visible"
+          )}
+        >
+          View thread
+          <ChevronRightIcon />
+        </span>
+      </span>
+    </ChatLink>
   );
 }
