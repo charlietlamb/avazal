@@ -1,10 +1,10 @@
 import type { SearchType } from "@avazal/schema/chat-search-api";
+import { EmptyState } from "@avazal/ui/components/empty-state";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { cn } from "@avazal/ui/lib/utils";
 import { queryTerms } from "@/chat/search-highlight";
 import { searchLookups } from "@/chat/search-lookups";
 import { useChatDirectory } from "@/components/chat/chat-context";
-import { ListEmpty } from "@/components/chat/home/list-empty";
 import { SearchFilterBar } from "@/components/chat/search/search-filter-bar";
 import { SearchHeader } from "@/components/chat/search/search-header";
 import {
@@ -32,26 +32,38 @@ export function SearchScreen({
   const body = () => {
     if (!search.searched) {
       return (
-        <ListEmpty
-          description="Find messages, files, people and channels. Esc closes search."
-          title="Search your workspace"
-        />
+        <EmptyState variant="list">
+          <EmptyState.Content>
+            <EmptyState.Title>Search your workspace</EmptyState.Title>
+            <EmptyState.Description>
+              Find messages, files, people and channels. Esc closes search.
+            </EmptyState.Description>
+          </EmptyState.Content>
+        </EmptyState>
       );
     }
     if (search.failed) {
       return (
-        <ListEmpty
-          description="Something went wrong. Try again in a moment."
-          title="Search isn't working"
-        />
+        <EmptyState variant="list">
+          <EmptyState.Content>
+            <EmptyState.Title>Search isn't working</EmptyState.Title>
+            <EmptyState.Description>
+              Something went wrong. Try again in a moment.
+            </EmptyState.Description>
+          </EmptyState.Content>
+        </EmptyState>
       );
     }
     if (empty) {
       return (
-        <ListEmpty
-          description="Try different words, or remove a filter."
-          title="No results"
-        />
+        <EmptyState variant="list">
+          <EmptyState.Content>
+            <EmptyState.Title>No results</EmptyState.Title>
+            <EmptyState.Description>
+              Try different words, or remove a filter.
+            </EmptyState.Description>
+          </EmptyState.Content>
+        </EmptyState>
       );
     }
     return (

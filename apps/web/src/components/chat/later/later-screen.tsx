@@ -1,4 +1,5 @@
 import type { LaterKey, LaterState } from "@avazal/schema/chat-saved";
+import { EmptyState } from "@avazal/ui/components/empty-state";
 import { useQuery } from "@tanstack/react-query";
 import { membersById } from "@/chat/chat-directory";
 import { useSavedBackend } from "@/chat/saved-backend";
@@ -11,7 +12,6 @@ import { useChatDirectory } from "@/components/chat/chat-context";
 import { HomeBody } from "@/components/chat/home/home-body";
 import { HomeScreen } from "@/components/chat/home/home-screen";
 import { HomeTabsHeader } from "@/components/chat/home/home-tabs-header";
-import { ListEmpty } from "@/components/chat/home/list-empty";
 import { ListFootnote } from "@/components/chat/home/list-footnote";
 import { LaterRow } from "@/components/chat/later/later-row";
 
@@ -78,7 +78,16 @@ export function LaterScreen({ state }: { readonly state: LaterState }) {
         </span>
       </HomeTabsHeader>
       <HomeBody
-        empty={<ListEmpty {...EMPTY[state]} />}
+        empty={
+          <EmptyState variant="list">
+            <EmptyState.Content>
+              <EmptyState.Title>{EMPTY[state].title}</EmptyState.Title>
+              <EmptyState.Description>
+                {EMPTY[state].description}
+              </EmptyState.Description>
+            </EmptyState.Content>
+          </EmptyState>
+        }
         footer={
           <ListFootnote>
             Saved items and reminders live in Avazal. Things you saved or set

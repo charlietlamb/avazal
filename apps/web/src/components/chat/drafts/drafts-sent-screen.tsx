@@ -1,3 +1,4 @@
+import { EmptyState } from "@avazal/ui/components/empty-state";
 import type { DraftsTab } from "@/chat/chat-view";
 import {
   PLACEHOLDER_DRAFTS,
@@ -12,7 +13,6 @@ import { SentList } from "@/components/chat/drafts/sent-list";
 import { HomeBody } from "@/components/chat/home/home-body";
 import { HomeScreen } from "@/components/chat/home/home-screen";
 import { HomeTabsHeader } from "@/components/chat/home/home-tabs-header";
-import { ListEmpty } from "@/components/chat/home/list-empty";
 import { ListFootnote } from "@/components/chat/home/list-footnote";
 import { LinkOutLabel } from "@/components/chat/link-out-label";
 
@@ -50,10 +50,15 @@ export function DraftsSentScreen({ tab }: { readonly tab: DraftsTab }) {
       {shown === "drafts" ? (
         <HomeBody
           empty={
-            <ListEmpty
-              description="Start typing in any conversation and Avazal keeps the draft here."
-              title="No drafts"
-            />
+            <EmptyState variant="list">
+              <EmptyState.Content>
+                <EmptyState.Title>No drafts</EmptyState.Title>
+                <EmptyState.Description>
+                  Start typing in any conversation and Avazal keeps the draft
+                  here.
+                </EmptyState.Description>
+              </EmptyState.Content>
+            </EmptyState>
           }
           footer={
             <ListFootnote
@@ -79,10 +84,14 @@ export function DraftsSentScreen({ tab }: { readonly tab: DraftsTab }) {
       {shown === "scheduled" ? (
         <HomeBody
           empty={
-            <ListEmpty
-              description="Messages you schedule in Avazal wait here until they send."
-              title="Nothing scheduled"
-            />
+            <EmptyState variant="list">
+              <EmptyState.Content>
+                <EmptyState.Title>Nothing scheduled</EmptyState.Title>
+                <EmptyState.Description>
+                  Messages you schedule in Avazal wait here until they send.
+                </EmptyState.Description>
+              </EmptyState.Content>
+            </EmptyState>
           }
           footer={
             <ListFootnote
@@ -112,10 +121,14 @@ export function DraftsSentScreen({ tab }: { readonly tab: DraftsTab }) {
       {shown === "sent" ? (
         <HomeBody
           empty={
-            <ListEmpty
-              description="Messages you send show up here, newest first."
-              title="Nothing sent yet"
-            />
+            <EmptyState variant="list">
+              <EmptyState.Content>
+                <EmptyState.Title>Nothing sent yet</EmptyState.Title>
+                <EmptyState.Description>
+                  Messages you send show up here, newest first.
+                </EmptyState.Description>
+              </EmptyState.Content>
+            </EmptyState>
           }
           isEmpty={lists.sent?.messages.length === 0}
           loading={lists.sent === null}

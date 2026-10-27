@@ -1,4 +1,5 @@
 import type { ExternalId } from "@avazal/schema/chat-ids";
+import { EmptyState } from "@avazal/ui/components/empty-state";
 import { Toolbar, ToolbarSpacer } from "@avazal/ui/components/toolbar";
 import { useState } from "react";
 import { useChatDirectory } from "@/components/chat/chat-context";
@@ -21,7 +22,6 @@ import {
 } from "@/components/chat/directory/use-directory-data";
 import { FilterPill } from "@/components/chat/home/filter-pill";
 import { HomeBody } from "@/components/chat/home/home-body";
-import { ListEmpty } from "@/components/chat/home/list-empty";
 import { SearchField } from "@/components/chat/home/search-field";
 import { SortMenu } from "@/components/chat/home/sort-menu";
 import { zoneCity } from "@/components/chat/status/status-time";
@@ -105,10 +105,14 @@ export function PeopleTab({ external }: { readonly external: boolean }) {
       <HomeBody
         className="px-0 pt-0"
         empty={
-          <ListEmpty
-            description="Try another name or clear a filter."
-            title="No one matches"
-          />
+          <EmptyState variant="list">
+            <EmptyState.Content>
+              <EmptyState.Title>No one matches</EmptyState.Title>
+              <EmptyState.Description>
+                Try another name or clear a filter.
+              </EmptyState.Description>
+            </EmptyState.Content>
+          </EmptyState>
         }
         isEmpty={shown.length === 0}
         loading={loaded === null}

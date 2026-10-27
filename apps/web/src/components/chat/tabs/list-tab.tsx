@@ -8,6 +8,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
+import { EmptyState } from "@avazal/ui/components/empty-state";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { useQuery } from "@tanstack/react-query";
 import { rejectionReason } from "@/chat/surface-errors";
@@ -20,7 +21,6 @@ import { ProviderLinkOut } from "@/components/chat/surfaces/provider-link";
 import { CaretDownIcon } from "@/components/chat/surfaces/surface-icons";
 import { SurfaceLinkOut } from "@/components/chat/surfaces/surface-link-out";
 import { SurfaceNote } from "@/components/chat/surfaces/surface-note";
-import { SurfaceState } from "@/components/chat/surfaces/surface-state";
 import { WithMembers } from "@/components/chat/surfaces/with-members";
 import { ListTable } from "@/components/chat/tabs/list-table";
 
@@ -143,8 +143,16 @@ export function ListTab({
   );
   if (list.isError && list.data === undefined && enabled) {
     return (
-      <SurfaceState
-        action={
+      <EmptyState variant="surface">
+        <EmptyState.Icon>
+          <InfoIcon />
+        </EmptyState.Icon>
+        <EmptyState.Title>{`Couldn't load ${tabLabel(conversation, fileId)}`}</EmptyState.Title>
+        <EmptyState.Description>
+          {rejectionReason(list.error) ??
+            "Slack didn't answer in time. Your other tabs still work."}
+        </EmptyState.Description>
+        <EmptyState.Actions>
           <Button
             onClick={() => list.refetch().catch(() => undefined)}
             size="mail"
@@ -152,24 +160,24 @@ export function ListTab({
           >
             Try again
           </Button>
-        }
-        description={
-          rejectionReason(list.error) ??
-          "Slack didn't answer in time. Your other tabs still work."
-        }
-        icon={<InfoIcon />}
-        title={`Couldn't load ${tabLabel(conversation, fileId)}`}
-      />
+        </EmptyState.Actions>
+      </EmptyState>
     );
   }
   if (!enabled) {
     return (
-      <SurfaceState
-        action={<SurfaceLinkOut to={conversation.id} />}
-        description="This list can't be read from Avazal yet."
-        icon={<InfoIcon />}
-        title="Lists aren't available here"
-      />
+      <EmptyState variant="surface">
+        <EmptyState.Icon>
+          <InfoIcon />
+        </EmptyState.Icon>
+        <EmptyState.Title>Lists aren't available here</EmptyState.Title>
+        <EmptyState.Description>
+          This list can't be read from Avazal yet.
+        </EmptyState.Description>
+        <EmptyState.Actions>
+          <SurfaceLinkOut to={conversation.id} />
+        </EmptyState.Actions>
+      </EmptyState>
     );
   }
   return (

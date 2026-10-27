@@ -1,7 +1,7 @@
+import { EmptyState } from "@avazal/ui/components/empty-state";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { useQuery } from "@tanstack/react-query";
 import { useChatDirectory } from "@/components/chat/chat-context";
-import { PaneMessage } from "@/components/layout/pane-message";
 import { ThreadMessages } from "@/components/mail/thread-messages";
 import { threadQuery } from "@/mail/mail-queries";
 import { PLACEHOLDER_THREAD } from "@/mail/placeholder-rows";
@@ -17,10 +17,13 @@ export function LinkedMailThread({ threadId }: { readonly threadId: string }) {
   if (query.data === undefined && query.isError) {
     return (
       <div className="flex flex-1 justify-center px-5 pt-12">
-        <PaneMessage
-          description="It may have been deleted, or it belongs to a mailbox you haven't connected."
-          title="This email thread isn't available"
-        />
+        <EmptyState variant="pane">
+          <EmptyState.Title>This email thread isn't available</EmptyState.Title>
+          <EmptyState.Description>
+            It may have been deleted, or it belongs to a mailbox you haven't
+            connected.
+          </EmptyState.Description>
+        </EmptyState>
       </div>
     );
   }

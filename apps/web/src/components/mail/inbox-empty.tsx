@@ -1,5 +1,6 @@
 import type { InboxPage } from "@avazal/schema/mail";
 import type { InboxTab, Tab } from "@avazal/schema/mail-ai";
+import { EmptyState } from "@avazal/ui/components/empty-state";
 import { MailLink } from "@/components/mail/mail-link";
 import { InboxIcon } from "@/components/mail/nav-icons";
 import { TabDot } from "@/components/mail/tab-dot";
@@ -55,23 +56,22 @@ export function InboxEmpty({
   const phase = firstSync(page.mailboxes);
   const syncing = phase === null ? null : SYNCING[phase];
   return (
-    <div
-      className="flex h-180 shrink-0 flex-col items-center justify-center gap-3.5"
-      data-design="empty"
-    >
-      {syncing ? (
-        <InboxIcon className="size-7 text-ink-subtle" />
-      ) : (
-        <DoneGlyph />
-      )}
-      <div className="flex flex-col items-center gap-0.5">
-        <p className="font-medium text-ink text-sm leading-5">
-          {syncing?.title ?? INBOX_TABS[tab].empty}
-        </p>
+    <EmptyState data-design="empty" variant="inbox">
+      <EmptyState.Icon>
         {syncing ? (
-          <p className="text-ink-faint text-xs">{syncing.detail}</p>
+          <InboxIcon className="size-7 text-ink-subtle" />
+        ) : (
+          <DoneGlyph />
+        )}
+      </EmptyState.Icon>
+      <EmptyState.Content>
+        <EmptyState.Title>
+          {syncing?.title ?? INBOX_TABS[tab].empty}
+        </EmptyState.Title>
+        {syncing ? (
+          <EmptyState.Description>{syncing.detail}</EmptyState.Description>
         ) : null}
-      </div>
+      </EmptyState.Content>
       {elsewhere.length > 0 ? (
         <nav aria-label="Elsewhere" className="flex items-center gap-1.5">
           {elsewhere.map((other) => (
@@ -87,6 +87,6 @@ export function InboxEmpty({
           ))}
         </nav>
       ) : null}
-    </div>
+    </EmptyState>
   );
 }

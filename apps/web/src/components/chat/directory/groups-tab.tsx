@@ -1,3 +1,4 @@
+import { EmptyState } from "@avazal/ui/components/empty-state";
 import { Toolbar, ToolbarSpacer } from "@avazal/ui/components/toolbar";
 import { useState } from "react";
 import { CreateGroupButton } from "@/components/chat/directory/create-group-button";
@@ -10,7 +11,6 @@ import {
 import { GroupRow } from "@/components/chat/directory/group-row";
 import { useUsergroups } from "@/components/chat/directory/use-directory-data";
 import { HomeBody } from "@/components/chat/home/home-body";
-import { ListEmpty } from "@/components/chat/home/list-empty";
 import { SearchField } from "@/components/chat/home/search-field";
 import { SortMenu } from "@/components/chat/home/sort-menu";
 import { TogglePill } from "@/components/chat/home/toggle-pill";
@@ -48,14 +48,18 @@ export function GroupsTab() {
       <HomeBody
         className="px-3 pt-0 pb-6"
         empty={
-          <ListEmpty
-            description={
-              query === ""
-                ? "User groups made in your workspace show up here."
-                : "Try another name."
-            }
-            title={query === "" ? "No user groups yet" : "No groups match"}
-          />
+          <EmptyState variant="list">
+            <EmptyState.Content>
+              <EmptyState.Title>
+                {query === "" ? "No user groups yet" : "No groups match"}
+              </EmptyState.Title>
+              <EmptyState.Description>
+                {query === ""
+                  ? "User groups made in your workspace show up here."
+                  : "Try another name."}
+              </EmptyState.Description>
+            </EmptyState.Content>
+          </EmptyState>
         }
         isEmpty={shown.length === 0}
         loading={loaded === null}

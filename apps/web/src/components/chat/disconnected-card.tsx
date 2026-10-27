@@ -1,12 +1,12 @@
 import type { WorkspaceConnection } from "@avazal/schema/chat-api";
 import { Button } from "@avazal/ui/components/button";
+import { EmptyState } from "@avazal/ui/components/empty-state";
 import { useMetaKeyLabel } from "@avazal/ui/hooks/use-meta-key-label";
 import { useShortcut } from "@avazal/ui/hooks/use-shortcut";
 import { useCallback } from "react";
 import { PROVIDER_LABEL } from "@/chat/provider-display";
 import { useWorkspaceActions } from "@/chat/use-workspace-actions";
 import { UnpluggedIcon } from "@/components/chat/chat-icons";
-import { StateCard } from "@/components/chat/state-card";
 import { startChatConnect } from "@/errors/show-error-toast";
 
 const NOTES = [
@@ -30,15 +30,22 @@ export function DisconnectedCard({
   );
   useShortcut("enter", { meta: true, onTrigger: reconnect });
   return (
-    <StateCard
-      description={`Access to ${workspace.name} was revoked. Channels and DMs stop updating until you reconnect.`}
-      leading={
-        <span className="flex size-9 items-center justify-center rounded-md bg-chip text-ink-secondary">
-          <UnpluggedIcon />
-        </span>
-      }
-      title={`${label} is disconnected`}
-    >
+    <EmptyState variant="card">
+      <EmptyState.Header>
+        <EmptyState.Icon>
+          <span className="flex size-9 items-center justify-center rounded-md bg-chip text-ink-secondary">
+            <UnpluggedIcon />
+          </span>
+        </EmptyState.Icon>
+        <EmptyState.Content>
+          <div className="flex items-baseline justify-between gap-3">
+            <EmptyState.Title>{`${label} is disconnected`}</EmptyState.Title>
+          </div>
+          <EmptyState.Description>
+            {`Access to ${workspace.name} was revoked. Channels and DMs stop updating until you reconnect.`}
+          </EmptyState.Description>
+        </EmptyState.Content>
+      </EmptyState.Header>
       <ul className="flex flex-col gap-2 rounded-md p-3 ring-1 ring-border ring-inset">
         {NOTES.map((note) => (
           <li className="flex gap-2 text-xs" key={note}>
@@ -72,6 +79,6 @@ export function DisconnectedCard({
       <p className="text-ink-faint text-xs">
         Removing deletes {workspace.name}'s messages and files from Avazal.
       </p>
-    </StateCard>
+    </EmptyState>
   );
 }

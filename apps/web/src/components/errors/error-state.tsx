@@ -1,5 +1,5 @@
+import { EmptyState } from "@avazal/ui/components/empty-state";
 import type { ReactNode } from "react";
-import { PaneMessage } from "@/components/layout/pane-message";
 
 export function ErrorState({
   actions,
@@ -14,7 +14,14 @@ export function ErrorState({
 }) {
   return (
     <main className="flex min-h-svh flex-col items-center justify-center gap-5 bg-background px-6 pb-12 text-center">
-      <PaneMessage description={description} heading="h1" title={title} />
+      <EmptyState variant="pane">
+        <EmptyState.Title key={title} render={(props) => <h1 {...props} />}>
+          {title}
+        </EmptyState.Title>
+        {description ? (
+          <EmptyState.Description>{description}</EmptyState.Description>
+        ) : null}
+      </EmptyState>
       <div className="flex items-center gap-2">{actions}</div>
       {detail ? (
         <p className="max-w-md break-words font-mono text-2xs text-ink-ghost leading-4">

@@ -1,4 +1,5 @@
 import type { Conversation } from "@avazal/schema/chat";
+import { EmptyState } from "@avazal/ui/components/empty-state";
 import { ListGroup } from "@avazal/ui/components/list-group";
 import { useQuery } from "@tanstack/react-query";
 import { rejectionReason } from "@/chat/surface-errors";
@@ -7,7 +8,6 @@ import { pinsQuery } from "@/chat/surfaces-queries";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { PinIcon } from "@/components/chat/chat-icons";
 import { SurfaceLinkOut } from "@/components/chat/surfaces/surface-link-out";
-import { SurfaceState } from "@/components/chat/surfaces/surface-state";
 import { WithMembers } from "@/components/chat/surfaces/with-members";
 import { PinRow } from "@/components/chat/tabs/pin-row";
 
@@ -24,25 +24,33 @@ export function PinsPanel({
   );
   if (!enabled || (pins.isError && pins.data === undefined)) {
     return (
-      <SurfaceState
-        action={<SurfaceLinkOut to={conversation.id} />}
-        description={
-          rejectionReason(pins.error) ??
-          "Pinned messages can't be read from this workspace."
-        }
-        icon={<PinIcon />}
-        title="Pins aren't available here"
-      />
+      <EmptyState variant="surface">
+        <EmptyState.Icon>
+          <PinIcon />
+        </EmptyState.Icon>
+        <EmptyState.Title>Pins aren't available here</EmptyState.Title>
+        <EmptyState.Description>
+          {rejectionReason(pins.error) ??
+            "Pinned messages can't be read from this workspace."}
+        </EmptyState.Description>
+        <EmptyState.Actions>
+          <SurfaceLinkOut to={conversation.id} />
+        </EmptyState.Actions>
+      </EmptyState>
     );
   }
   const messages = pins.data?.messages ?? [];
   if (pins.data !== undefined && messages.length === 0) {
     return (
-      <SurfaceState
-        description="Pin a message from its More menu to keep it here."
-        icon={<PinIcon />}
-        title="No pinned messages"
-      />
+      <EmptyState variant="surface">
+        <EmptyState.Icon>
+          <PinIcon />
+        </EmptyState.Icon>
+        <EmptyState.Title>No pinned messages</EmptyState.Title>
+        <EmptyState.Description>
+          Pin a message from its More menu to keep it here.
+        </EmptyState.Description>
+      </EmptyState>
     );
   }
   return (

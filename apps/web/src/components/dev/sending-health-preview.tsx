@@ -43,10 +43,14 @@ function Body({ state }: { readonly state: SendingHealthState }) {
   }
   if (domains.length === 0) {
     return (
-      <EmptyState
-        description="Connect Gmail and Avazal checks the domain you send from."
-        title="No sending domains yet"
-      />
+      <EmptyState variant="boxed">
+        <EmptyState.Content>
+          <EmptyState.Title>No sending domains yet</EmptyState.Title>
+          <EmptyState.Description>
+            Connect Gmail and Avazal checks the domain you send from.
+          </EmptyState.Description>
+        </EmptyState.Content>
+      </EmptyState>
     );
   }
   return (
