@@ -1,21 +1,17 @@
 import { cn } from "@avazal/ui/lib/utils";
-import type { ReactNode } from "react";
+import type { ComponentProps } from "react";
 
 export function ConversationTopic({
-  children,
   className,
-}: {
-  readonly children: ReactNode;
-  readonly className?: string;
-}) {
+  ...props
+}: ComponentProps<"span">) {
   return (
     <span
       className={cn(
         "min-w-0 flex-1 basis-0 truncate pl-1 text-ink-faint text-label",
         className
       )}
-    >
-      {children}
-    </span>
+      {...props}
+    />
   );
 }
