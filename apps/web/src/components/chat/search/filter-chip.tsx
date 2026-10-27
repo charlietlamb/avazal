@@ -1,12 +1,8 @@
+import { PILL, PILL_CARET, PILL_ON } from "@avazal/ui/lib/pill";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ComponentType, ReactNode } from "react";
 import { chipLabel } from "@/chat/search-filters";
 import { ChevronIcon, CloseIcon } from "@/components/mail/nav-icons";
-
-export const CHIP =
-  "flex h-7 shrink-0 items-center gap-1.5 rounded-control font-medium text-ink text-xs leading-4 inset-ring inset-ring-edge outline-none focus-visible:ring-2 focus-visible:ring-ring/30";
-
-const CHIP_HOVER = "hover:bg-alpha-4 data-popup-open:bg-alpha-4";
 
 export interface ChipTriggerProps {
   readonly children: ReactNode;
@@ -26,14 +22,14 @@ export function FilterChip({
 }) {
   if (value === null) {
     return (
-      <Trigger className={cn(CHIP, CHIP_HOVER, "pr-2 pl-2.5")}>
+      <Trigger className={cn(PILL, PILL_CARET)}>
         {label}
         <ChevronIcon className="text-ink-faint" />
       </Trigger>
     );
   }
   return (
-    <span className={cn(CHIP, "bg-chip")}>
+    <span className={cn(PILL, PILL_ON, "gap-0 px-0")}>
       <Trigger className="flex h-full max-w-60 items-center truncate rounded-l-control pl-2.5 outline-none focus-visible:bg-alpha-4">
         {chipLabel(label, value)}
       </Trigger>

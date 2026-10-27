@@ -4,11 +4,11 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
+import { PILL, PILL_CARET } from "@avazal/ui/lib/pill";
 import { cn } from "@avazal/ui/lib/utils";
 import { SEARCH_TYPES, TYPE_LABEL } from "@/chat/search-filters";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ChoiceItem } from "@/components/chat/search/choice-item";
-import { CHIP } from "@/components/chat/search/filter-chip";
 import { ChevronIcon } from "@/components/mail/nav-icons";
 
 export function SearchTypeMenu({
@@ -27,7 +27,11 @@ export function SearchTypeMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        className={cn(CHIP, "bg-alpha-8 pr-2 pl-2.5 data-popup-open:bg-chip")}
+        className={cn(
+          PILL,
+          PILL_CARET,
+          "bg-tab-active hover:bg-tab-active data-popup-open:bg-tab-active"
+        )}
       >
         {TYPE_LABEL[type]}
         <span className="text-ink-muted tabular-nums">{counts[type]}</span>

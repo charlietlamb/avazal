@@ -1,13 +1,13 @@
 import { plainText } from "@avazal/schema/chat-rich-text";
 import type { MessageList } from "@avazal/schema/chat-surfaces";
+import { ListGroup } from "@avazal/ui/components/list-group";
 import { chatClock, chatDay, chatDayKey } from "@/chat/chat-time";
 import { shortcodeText } from "@/chat/emoji";
 import { sentDays } from "@/chat/sent-days";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ChatLink } from "@/components/chat/chat-link";
-import { ListEmpty } from "@/components/chat/drafts/list-empty";
-import { ListHeading } from "@/components/chat/drafts/list-heading";
 import { SavedRow } from "@/components/chat/drafts/saved-row";
+import { ListEmpty } from "@/components/chat/home/list-empty";
 
 export function SentList({ page }: { readonly page: MessageList }) {
   const { now } = useChatDirectory();
@@ -25,8 +25,7 @@ export function SentList({ page }: { readonly page: MessageList }) {
     );
   }
   return days.map((day) => (
-    <section className="flex flex-col" key={day.key}>
-      <ListHeading>{day.label}</ListHeading>
+    <ListGroup key={day.key} label={day.label}>
       {day.messages.map((message) => (
         <SavedRow
           conversationId={message.conversationId}
@@ -51,6 +50,6 @@ export function SentList({ page }: { readonly page: MessageList }) {
           timeWide={false}
         />
       ))}
-    </section>
+    </ListGroup>
   ));
 }

@@ -6,14 +6,13 @@ import { draftAge } from "@/chat/saved-time";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { TrashIcon } from "@/components/chat/chat-icons";
 import { ChatLink } from "@/components/chat/chat-link";
-import { ListEmpty } from "@/components/chat/drafts/list-empty";
-import { ListHeading } from "@/components/chat/drafts/list-heading";
-import { ListNote } from "@/components/chat/drafts/list-note";
 import {
   ROW_ACTION,
   ROW_ICON_ACTION,
   SavedRow,
 } from "@/components/chat/drafts/saved-row";
+import { ListEmpty } from "@/components/chat/home/list-empty";
+import { ListFootnote } from "@/components/chat/home/list-footnote";
 
 export function DraftsList({
   drafts,
@@ -32,48 +31,45 @@ export function DraftsList({
           title="No drafts"
         />
       ) : (
-        <>
-          <ListHeading>Drafts</ListHeading>
-          {drafts.map((draft) => (
-            <SavedRow
-              actions={
-                <>
-                  <ChatLink
-                    className={ROW_ACTION}
-                    to={{
-                      kind: "conversation",
-                      conversationId: draft.conversationId,
-                      threadId: draft.threadRootId,
-                    }}
-                  >
-                    Open
-                  </ChatLink>
-                  <button
-                    aria-label="Delete draft"
-                    className={ROW_ICON_ACTION}
-                    onClick={() => onDelete(draft)}
-                    type="button"
-                  >
-                    <TrashIcon />
-                  </button>
-                </>
-              }
-              conversationId={draft.conversationId}
-              key={`${draft.conversationId}:${draft.threadRootId ?? ""}`}
-              text={shortcodeText(plainText(draft.content))}
-              time={draftAge(draft.updatedAt, now, timeZone)}
-            />
-          ))}
-        </>
+        drafts.map((draft) => (
+          <SavedRow
+            actions={
+              <>
+                <ChatLink
+                  className={ROW_ACTION}
+                  to={{
+                    kind: "conversation",
+                    conversationId: draft.conversationId,
+                    threadId: draft.threadRootId,
+                  }}
+                >
+                  Open
+                </ChatLink>
+                <button
+                  aria-label="Delete draft"
+                  className={ROW_ICON_ACTION}
+                  onClick={() => onDelete(draft)}
+                  type="button"
+                >
+                  <TrashIcon />
+                </button>
+              </>
+            }
+            conversationId={draft.conversationId}
+            key={`${draft.conversationId}:${draft.threadRootId ?? ""}`}
+            text={shortcodeText(plainText(draft.content))}
+            time={draftAge(draft.updatedAt, now, timeZone)}
+          />
+        ))
       )}
-      <ListNote
+      <ListFootnote
         trailing={
           <span className="text-2xs text-ink-subtle">Only in Avazal</span>
         }
       >
         Drafts are saved to your Avazal account. Drafts started outside Avazal
         don't appear here.
-      </ListNote>
+      </ListFootnote>
     </>
   );
 }

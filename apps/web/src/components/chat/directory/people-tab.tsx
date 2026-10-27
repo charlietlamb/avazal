@@ -1,10 +1,8 @@
 import type { ExternalId } from "@avazal/schema/chat-ids";
-import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
+import { Toolbar, ToolbarSpacer } from "@avazal/ui/components/toolbar";
 import { useState } from "react";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { PLACEHOLDER_PEOPLE } from "@/components/chat/directory/directory-placeholders";
-import { DirectoryToolbar } from "@/components/chat/directory/directory-toolbar";
-import { FilterPill, SortMenu } from "@/components/chat/directory/filter-pill";
 import {
   ACCOUNT_OPTIONS,
   externalOrg,
@@ -21,8 +19,12 @@ import {
   usePeople,
   useUsergroups,
 } from "@/components/chat/directory/use-directory-data";
+import { FilterPill } from "@/components/chat/home/filter-pill";
+import { HomeBody } from "@/components/chat/home/home-body";
+import { ListEmpty } from "@/components/chat/home/list-empty";
+import { SearchField } from "@/components/chat/home/search-field";
+import { SortMenu } from "@/components/chat/home/sort-menu";
 import { zoneCity } from "@/components/chat/status/status-time";
-import { PaneMessage } from "@/components/layout/pane-message";
 
 const optionsOf = (
   label: string,
@@ -48,19 +50,14 @@ export function PeopleTab({ external }: { readonly external: boolean }) {
     setFilter((current) => ({ ...current, ...next }));
   return (
     <>
-      <DirectoryToolbar
-        onSearch={setQuery}
-        placeholder={external ? "Search external people" : "Search for people"}
-        query={query}
-        sort={
-          <SortMenu
-            onChange={(sort) => patch({ sort })}
-            options={PEOPLE_SORT_OPTIONS}
-            value={filter.sort}
-          />
-        }
-        tight
-      >
+      <Toolbar className="pb-1.5">
+        <SearchField
+          onValue={setQuery}
+          placeholder={
+            external ? "Search external people" : "Search for people"
+          }
+          value={query}
+        />
         <FilterPill
           label="Title"
           onChange={(title) => patch({ title })}
@@ -94,30 +91,35 @@ export function PeopleTab({ external }: { readonly external: boolean }) {
           ]}
           value={filter.groupId}
         />
-      </DirectoryToolbar>
-      <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
-        {loaded !== null && shown.length === 0 ? (
-          <div className="flex justify-center pt-12">
-            <PaneMessage
-              description="Try another name or clear a filter."
-              title="No one matches"
+        <ToolbarSpacer />
+        <SortMenu
+          onChange={(sort) => patch({ sort })}
+          options={PEOPLE_SORT_OPTIONS}
+          value={filter.sort}
+        />
+      </Toolbar>
+      <HomeBody
+        className="px-0 pt-0"
+        empty={
+          <ListEmpty
+            description="Try another name or clear a filter."
+            title="No one matches"
+          />
+        }
+        isEmpty={shown.length === 0}
+        loading={loaded === null}
+      >
+        <div className="flex flex-wrap gap-x-4 gap-y-5 px-6 py-3.5">
+          {shown.map((member) => (
+            <PersonCard
+              key={member.externalId}
+              member={member}
+              org={externalOrg(member, orgs)}
+              self={member.externalId === me}
             />
-          </div>
-        ) : (
-          <SkeletonScope loading={loaded === null}>
-            <div className="flex flex-wrap gap-x-4 gap-y-5 px-6 py-3.5">
-              {shown.map((member) => (
-                <PersonCard
-                  key={member.externalId}
-                  member={member}
-                  org={externalOrg(member, orgs)}
-                  self={member.externalId === me}
-                />
-              ))}
-            </div>
-          </SkeletonScope>
-        )}
-      </div>
+          ))}
+        </div>
+      </HomeBody>
     </>
   );
 }

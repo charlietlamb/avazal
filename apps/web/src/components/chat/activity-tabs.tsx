@@ -1,5 +1,6 @@
 import { ACTIVITY_TABS, type ShownActivityTab } from "@/chat/chat-view";
-import { UnderlineTabs } from "@/components/chat/underline-tabs";
+import { HeaderMoreButton } from "@/components/chat/header-more-button";
+import { HomeTabsHeader } from "@/components/chat/home/home-tabs-header";
 
 const LABEL: Record<ShownActivityTab, string> = {
   all: "All",
@@ -16,7 +17,7 @@ export function ActivityTabs({
   readonly counts: Readonly<Record<ShownActivityTab, number | null>>;
 }) {
   return (
-    <UnderlineTabs
+    <HomeTabsHeader
       label="Activity"
       tabs={ACTIVITY_TABS.map((tab) => ({
         active: tab === active,
@@ -24,6 +25,8 @@ export function ActivityTabs({
         label: LABEL[tab],
         to: { kind: "activity", tab },
       }))}
-    />
+    >
+      <HeaderMoreButton label="Activity options" />
+    </HomeTabsHeader>
   );
 }

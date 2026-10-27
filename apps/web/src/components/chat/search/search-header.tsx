@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { SearchIcon } from "@/components/chat/chat-icons";
+import { SearchField } from "@/components/chat/home/search-field";
 
 const COMMIT_DELAY_MS = 200;
 
@@ -61,30 +61,28 @@ export function SearchHeader({
   }, []);
 
   return (
-    <div className="flex h-12 shrink-0 items-center gap-2.5 border-border border-b px-6">
-      <SearchIcon className="size-3.75 shrink-0 text-icon" />
-      <input
-        aria-label="Search"
-        autoFocus
-        className="min-w-0 flex-1 bg-transparent text-ink text-title leading-5 outline-none placeholder:text-ink-subtle"
-        onChange={(event) => {
-          const next = event.target.value;
-          setDraft(next);
-          if (timer.current !== null) {
-            clearTimeout(timer.current);
-          }
-          timer.current = setTimeout(() => commit(next), COMMIT_DELAY_MS);
-        }}
-        onKeyDown={(event) => {
-          if (event.key === "Enter") {
-            commit(draft);
-          }
-        }}
-        placeholder="Search messages, files, people and channels"
-        type="text"
-        value={draft}
-      />
-      <span className="shrink-0 text-ink-subtle text-xs">Esc to close</span>
-    </div>
+    <SearchField
+      aria-label="Search"
+      autoFocus
+      onKeyDown={(event) => {
+        if (event.key === "Enter") {
+          commit(draft);
+        }
+      }}
+      onValue={(next) => {
+        setDraft(next);
+        if (timer.current !== null) {
+          clearTimeout(timer.current);
+        }
+        timer.current = setTimeout(() => commit(next), COMMIT_DELAY_MS);
+      }}
+      placeholder="Search messages, files, people and channels"
+      trailing={
+        <span className="shrink-0 text-ink-subtle text-xs">Esc to close</span>
+      }
+      type="text"
+      value={draft}
+      variant="header"
+    />
   );
 }

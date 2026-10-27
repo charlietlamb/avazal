@@ -1,9 +1,6 @@
 import type { ChatOrg, Member, Usergroup } from "@avazal/schema/chat";
 import type { ExternalId } from "@avazal/schema/chat-ids";
-import {
-  byText,
-  type FilterOption,
-} from "@/components/chat/directory/filter-option";
+import { byText, type FilterOption } from "@/chat/filter-option";
 
 export type AccountType = "any" | "full" | "admins" | "guests";
 export type PeopleSort = "az" | "za";

@@ -1,3 +1,11 @@
+import {
+  ListRow,
+  RowActions,
+  RowLane,
+  RowMark,
+  RowMeta,
+  RowText,
+} from "@avazal/ui/components/list-row";
 import { cn } from "@avazal/ui/lib/utils";
 import { memo } from "react";
 import { type ActivityRowModel, isThreadReply } from "@/chat/activity-rows";
@@ -14,12 +22,12 @@ import { BlockButton } from "@/components/chat/block-button";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { DotsIcon, ThreadInIcon } from "@/components/chat/chat-icons";
-import { ChatLink } from "@/components/chat/chat-link";
 import { ConversationIcon } from "@/components/chat/conversation-icon";
+import { RowLink } from "@/components/chat/home/row-link";
 
 const MAX_ROW_BUTTONS = 2;
 
-function RowActions({
+function AppActions({
   actions,
 }: {
   readonly actions: readonly AppButton[] | null;
@@ -92,45 +100,32 @@ export const ActivityRow = memo(function ActivityRow({
       : speakerOf(row.item.message.author, members);
   const actions = firstButtons(appBlocksOf(row.item.message));
   return (
-    <ChatLink
-      className="flex h-8.5 shrink-0 items-center gap-2.5 rounded-md px-3 outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4 focus-visible:ring-1 focus-visible:ring-tab-edge"
-      to={row.target}
-    >
-      <span
-        className={cn(
-          "size-1.5 shrink-0 rounded-xs",
-          row.unread && "bg-unread"
-        )}
-      />
+    <ListRow>
+      <RowLink label={`${speaker.name}: ${row.preview}`} to={row.target} />
+      <RowMark unread={row.unread} />
       <ChatAvatar size="xs" speaker={speaker} />
-      <span
+      <RowLane
         className={cn(
-          "w-30 shrink-0 truncate font-medium text-label leading-4.5",
+          "w-30 font-medium text-label leading-4.5",
           row.unread ? "text-ink" : "text-ink-secondary"
         )}
       >
-        {speaker.name}
-      </span>
-      <span className="flex w-32.5 shrink-0 items-center gap-1 font-medium text-ink-faint text-xs">
+        <span className="truncate">{speaker.name}</span>
+      </RowLane>
+      <RowLane className="w-32.5 gap-1 font-medium text-ink-faint text-xs">
         <Where row={row} />
-      </span>
-      <span
-        className={cn(
-          "min-w-0 flex-1 truncate text-label leading-4.5",
-          previewTone(row.unread, actions !== null)
-        )}
-      >
+      </RowLane>
+      <RowText className={previewTone(row.unread, actions !== null)}>
         {row.preview}
-      </span>
-      <span className="flex w-72.5 shrink-0 items-center justify-end gap-1.5 max-xl:hidden">
-        <RowActions actions={actions} />
-      </span>
-      <time
-        className="w-11 shrink-0 text-right text-ink-subtle text-xs"
-        dateTime={row.item.at.toISOString()}
-      >
-        {activityTime(row.item.at, now)}
-      </time>
-    </ChatLink>
+      </RowText>
+      <RowActions always className="w-72.5 max-xl:hidden">
+        <AppActions actions={actions} />
+      </RowActions>
+      <RowMeta className="w-16">
+        <time dateTime={row.item.at.toISOString()}>
+          {activityTime(row.item.at, now)}
+        </time>
+      </RowMeta>
+    </ListRow>
   );
 });

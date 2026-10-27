@@ -1,6 +1,6 @@
 import type { Conversation, Member, Usergroup } from "@avazal/schema/chat";
 import type { ExternalId } from "@avazal/schema/chat-ids";
-import { includesText } from "@/components/chat/directory/filter-option";
+import { includesText } from "@/chat/filter-option";
 import { isPerson } from "@/components/chat/directory/people-filters";
 
 export const MAX_RECIPIENTS = 8;

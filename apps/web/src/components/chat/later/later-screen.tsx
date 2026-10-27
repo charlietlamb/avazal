@@ -1,5 +1,4 @@
 import type { LaterKey, LaterState } from "@avazal/schema/chat-saved";
-import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { useQuery } from "@tanstack/react-query";
 import { membersById } from "@/chat/chat-directory";
 import { useSavedBackend } from "@/chat/saved-backend";
@@ -9,10 +8,13 @@ import { useSavedScene } from "@/chat/saved-scene";
 import { useChatPreferences } from "@/chat/use-chat-preferences";
 import { useLater } from "@/chat/use-later";
 import { useChatDirectory } from "@/components/chat/chat-context";
-import { ListEmpty } from "@/components/chat/drafts/list-empty";
-import { ListNote } from "@/components/chat/drafts/list-note";
+import { HeaderMoreButton } from "@/components/chat/header-more-button";
+import { HomeBody } from "@/components/chat/home/home-body";
+import { HomeScreen } from "@/components/chat/home/home-screen";
+import { HomeTabsHeader } from "@/components/chat/home/home-tabs-header";
+import { ListEmpty } from "@/components/chat/home/list-empty";
+import { ListFootnote } from "@/components/chat/home/list-footnote";
 import { LaterRow } from "@/components/chat/later/later-row";
-import { UnderlineTabs } from "@/components/chat/underline-tabs";
 
 const keyOf = (item: LaterKey): LaterKey => ({
   conversationId: item.conversationId,
@@ -60,14 +62,9 @@ export function LaterScreen({ state }: { readonly state: LaterState }) {
     ? page.items
     : page.items.filter((item) => item.state === state);
   return (
-    <section className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <UnderlineTabs
+    <HomeScreen>
+      <HomeTabsHeader
         label="Later"
-        note={
-          <span className="self-center text-2xs text-ink-subtle">
-            Only in Avazal
-          </span>
-        }
         tabs={TABS.map((tab) => ({
           active: tab.state === state,
           ...(tab.counted
@@ -76,30 +73,35 @@ export function LaterScreen({ state }: { readonly state: LaterState }) {
           label: tab.label,
           to: { kind: "later", state: tab.state },
         }))}
-      />
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-1.5 py-2 [scrollbar-gutter:stable]">
-        <SkeletonScope loading={loading}>
-          {items.length === 0 && !loading ? (
-            <ListEmpty {...EMPTY[state]} />
-          ) : (
-            items.map((item, index) => (
-              <LaterRow
-                item={item}
-                key={`${item.conversationId}:${item.messageId}`}
-                members={members}
-                onChange={(patch) => later.set(keyOf(item), patch)}
-                onRemove={() => later.remove(keyOf(item))}
-                reminderMenu={scene.reminderMenu && index === 0}
-                reminderTime={preferences.reminderTime}
-              />
-            ))
-          )}
-        </SkeletonScope>
-        <ListNote className="pt-2">
-          Saved items and reminders live in Avazal. Things you saved or set
-          reminders on elsewhere won't show up here.
-        </ListNote>
-      </div>
-    </section>
+      >
+        <span className="shrink-0 text-2xs text-ink-subtle leading-3.5">
+          Only in Avazal
+        </span>
+        <HeaderMoreButton label="Later options" />
+      </HomeTabsHeader>
+      <HomeBody
+        empty={<ListEmpty {...EMPTY[state]} />}
+        footer={
+          <ListFootnote>
+            Saved items and reminders live in Avazal. Things you saved or set
+            reminders on elsewhere won't show up here.
+          </ListFootnote>
+        }
+        isEmpty={items.length === 0}
+        loading={loading}
+      >
+        {items.map((item, index) => (
+          <LaterRow
+            item={item}
+            key={`${item.conversationId}:${item.messageId}`}
+            members={members}
+            onChange={(patch) => later.set(keyOf(item), patch)}
+            onRemove={() => later.remove(keyOf(item))}
+            reminderMenu={scene.reminderMenu && index === 0}
+            reminderTime={preferences.reminderTime}
+          />
+        ))}
+      </HomeBody>
+    </HomeScreen>
   );
 }

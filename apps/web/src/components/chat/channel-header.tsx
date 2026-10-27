@@ -5,11 +5,8 @@ import { conversationTitle } from "@/chat/chat-directory";
 import { ConversationMenu } from "@/components/chat/channels/conversation-menu";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ConversationIcon } from "@/components/chat/conversation-icon";
-import {
-  HEADER_ICON_BUTTON,
-  HeaderBar,
-  HeaderNote,
-} from "@/components/chat/header-bar";
+import { HeaderBar, HeaderNote } from "@/components/chat/header-bar";
+import { HEADER_ICON_BUTTON } from "@/components/chat/header-styles";
 import { HuddleChip } from "@/components/chat/huddle-chip";
 import { MemberCountButton } from "@/components/chat/member-count-button";
 import { OrgBadge } from "@/components/chat/org-badge";

@@ -1,8 +1,5 @@
 import type { DirectoryChannel } from "@avazal/schema/chat-channels-api";
-import {
-  byText,
-  type FilterOption,
-} from "@/components/chat/directory/filter-option";
+import { byText, type FilterOption } from "@/chat/filter-option";
 
 export type Membership = "all" | "joined" | "other";
 export type ChannelType = "any" | "public" | "private";

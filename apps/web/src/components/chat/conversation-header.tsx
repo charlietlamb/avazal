@@ -18,11 +18,8 @@ import { ChannelHeader } from "@/components/chat/channel-header";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { GroupConversationMenu } from "@/components/chat/group-conversation-menu";
-import {
-  HEADER_ICON_BUTTON,
-  HeaderBar,
-  HeaderNote,
-} from "@/components/chat/header-bar";
+import { HeaderBar, HeaderNote } from "@/components/chat/header-bar";
+import { HEADER_ICON_BUTTON } from "@/components/chat/header-styles";
 import { OrgLabel } from "@/components/chat/org-label";
 import { PresenceAvatar } from "@/components/chat/presence-avatar";
 import { SharedNotice } from "@/components/chat/shared-notice";

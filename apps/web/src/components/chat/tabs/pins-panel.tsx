@@ -4,8 +4,8 @@ import { rejectionReason } from "@/chat/surface-errors";
 import { useSurfacesBackend } from "@/chat/surfaces-backend";
 import { pinsQuery } from "@/chat/surfaces-queries";
 import { useChatDirectory } from "@/components/chat/chat-context";
+import { ListEmpty } from "@/components/chat/home/list-empty";
 import { MessageItem } from "@/components/chat/message-item";
-import { SurfaceEmpty } from "@/components/chat/surfaces/surface-empty";
 import { SurfaceOff } from "@/components/chat/surfaces/surface-off";
 import { WithMembers } from "@/components/chat/surfaces/with-members";
 
@@ -35,7 +35,7 @@ export function PinsPanel({
   }
   if (pins.data?.messages.length === 0) {
     return (
-      <SurfaceEmpty
+      <ListEmpty
         description="Pin a message from its menu and it shows up here."
         title="No pinned messages"
       />

@@ -1,9 +1,5 @@
 import type { Usergroup } from "@avazal/schema/chat";
-import {
-  byText,
-  type FilterOption,
-  includesText,
-} from "@/components/chat/directory/filter-option";
+import { byText, type FilterOption, includesText } from "@/chat/filter-option";
 
 export type GroupSort = "az" | "za" | "most";
 

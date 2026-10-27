@@ -2,7 +2,7 @@ import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 import { InfoIcon } from "@/components/chat/chat-icons";
 
-export function ListNote({
+export function ListFootnote({
   children,
   className,
   trailing,
@@ -13,10 +13,15 @@ export function ListNote({
 }) {
   return (
     <div
-      className={cn("flex h-10 shrink-0 items-center gap-2 px-4.5", className)}
+      className={cn(
+        "flex h-11 shrink-0 items-center gap-2 px-3 pt-2",
+        className
+      )}
     >
-      <InfoIcon className="size-3.25 shrink-0 text-ink-subtle" />
-      <p className="flex-1 text-ink-faint text-xs">{children}</p>
+      <InfoIcon className="size-4 shrink-0 text-ink-subtle" />
+      <p className="min-w-0 flex-1 text-ink-faint text-xs leading-4">
+        {children}
+      </p>
       {trailing}
     </div>
   );

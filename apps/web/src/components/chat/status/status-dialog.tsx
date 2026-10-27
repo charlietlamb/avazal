@@ -16,7 +16,7 @@ import {
   DIALOG_FRAME,
   DIALOG_TITLE,
 } from "@/components/chat/delete-message-dialog";
-import { FilterMenu } from "@/components/chat/directory/filter-pill";
+import { FilterMenu } from "@/components/chat/home/filter-menu";
 import { MetaEnterKey } from "@/components/chat/meta-enter-key";
 import { ClearAfterLabel } from "@/components/chat/status/clear-after-label";
 import {

@@ -1,18 +1,16 @@
 import type { HuddlesPage } from "@avazal/schema/chat-surfaces";
-import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
-import { cn } from "@avazal/ui/lib/utils";
+import { ListGroup } from "@avazal/ui/components/list-group";
 import { useQuery } from "@tanstack/react-query";
-import type { ReactNode } from "react";
 import { rejectionReason } from "@/chat/surface-errors";
 import { useSurfacesBackend } from "@/chat/surfaces-backend";
 import { huddlesQuery } from "@/chat/surfaces-queries";
 import { useChatDirectory } from "@/components/chat/chat-context";
-import { ListNote } from "@/components/chat/drafts/list-note";
-import {
-  HeaderBar,
-  HeaderNote,
-  WORKSPACE_SOURCE,
-} from "@/components/chat/header-bar";
+import { HeaderActions } from "@/components/chat/header-actions";
+import { HeaderNote } from "@/components/chat/header-bar";
+import { HomeBody } from "@/components/chat/home/home-body";
+import { HomeHeader, HomeTitle } from "@/components/chat/home/home-header";
+import { HomeScreen } from "@/components/chat/home/home-screen";
+import { ListFootnote } from "@/components/chat/home/list-footnote";
 import { LiveHuddleCard } from "@/components/chat/huddles/live-huddle-card";
 import { RecentHuddleRow } from "@/components/chat/huddles/recent-huddle-row";
 import { LinkOutLabel } from "@/components/chat/link-out-label";
@@ -21,38 +19,19 @@ import { WithMembers } from "@/components/chat/surfaces/with-members";
 
 const EMPTY: HuddlesPage = { live: [], recent: [], members: [] };
 
-function Group({
-  children,
-  className,
-  title,
-}: {
-  readonly children: ReactNode;
-  readonly className?: string;
-  readonly title: string;
-}) {
-  return (
-    <div className={cn("flex flex-col", className)}>
-      <h3 className="flex h-7.5 shrink-0 items-center px-4.5 font-medium text-ink-subtle text-xs">
-        {title}
-      </h3>
-      {children}
-    </div>
-  );
-}
-
 function HuddleList({ page }: { readonly page: HuddlesPage }) {
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-1.5 py-2 [scrollbar-gutter:stable]">
+    <>
       {page.live.length === 0 ? null : (
-        <Group title="Live now">
+        <ListGroup label="Live now">
           <div className="flex flex-col gap-2">
             {page.live.map((entry) => (
               <LiveHuddleCard entry={entry} key={entry.messageId} />
             ))}
           </div>
-        </Group>
+        </ListGroup>
       )}
-      <Group className={cn(page.live.length > 0 && "pt-4")} title="Recent">
+      <ListGroup label="Recent">
         {page.recent.length === 0 ? (
           <p className="px-4.5 text-ink-faint text-xs">
             Huddles from your channels and DMs will show up here.
@@ -62,9 +41,8 @@ function HuddleList({ page }: { readonly page: HuddlesPage }) {
             <RecentHuddleRow entry={entry} key={entry.messageId} />
           ))
         )}
-      </Group>
-      <ListNote
-        className="pt-2"
+      </ListGroup>
+      <ListFootnote
         trailing={
           <LinkOutLabel
             className="font-medium text-ink-muted text-xs"
@@ -74,8 +52,8 @@ function HuddleList({ page }: { readonly page: HuddlesPage }) {
       >
         Huddle notes open read-only. Starting a huddle happens in the desktop
         app.
-      </ListNote>
-    </div>
+      </ListFootnote>
+    </>
   );
 }
 
@@ -102,23 +80,24 @@ function HuddlesBody() {
   }
   return (
     <WithMembers members={huddles.data?.members ?? []}>
-      <SkeletonScope loading={huddles.data === undefined}>
+      <HomeBody loading={huddles.data === undefined}>
         <HuddleList page={huddles.data ?? EMPTY} />
-      </SkeletonScope>
+      </HomeBody>
     </WithMembers>
   );
 }
 
 export function HuddlesScreen() {
   return (
-    <section className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <HeaderBar source={WORKSPACE_SOURCE}>
-        <span className="shrink-0 font-medium text-ink text-xs">Huddles</span>
+    <HomeScreen>
+      <HomeHeader>
+        <HomeTitle>Huddles</HomeTitle>
         <HeaderNote>
           Live and recent huddles in your channels and DMs
         </HeaderNote>
-      </HeaderBar>
+        <HeaderActions label="Huddles options" />
+      </HomeHeader>
       <HuddlesBody />
-    </section>
+    </HomeScreen>
   );
 }

@@ -1,4 +1,4 @@
-import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
+import { Toolbar, ToolbarSpacer } from "@avazal/ui/components/toolbar";
 import { useState } from "react";
 import {
   CHANNEL_SORT_OPTIONS,
@@ -12,15 +12,14 @@ import {
 import { ChannelRow } from "@/components/chat/directory/channel-row";
 import { CreateChannelButton } from "@/components/chat/directory/create-channel-button";
 import { PLACEHOLDER_CHANNELS } from "@/components/chat/directory/directory-placeholders";
-import { DirectoryToolbar } from "@/components/chat/directory/directory-toolbar";
-import {
-  FilterPill,
-  SortMenu,
-  TogglePill,
-} from "@/components/chat/directory/filter-pill";
 import { useChannelDirectory } from "@/components/chat/directory/use-directory-data";
 import { useJoinChannel } from "@/components/chat/directory/use-join-channel";
-import { PaneMessage } from "@/components/layout/pane-message";
+import { FilterPill } from "@/components/chat/home/filter-pill";
+import { HomeBody } from "@/components/chat/home/home-body";
+import { ListEmpty } from "@/components/chat/home/list-empty";
+import { SearchField } from "@/components/chat/home/search-field";
+import { SortMenu } from "@/components/chat/home/sort-menu";
+import { TogglePill } from "@/components/chat/home/toggle-pill";
 
 export function ChannelsTab() {
   const [query, setQuery] = useState("");
@@ -33,19 +32,12 @@ export function ChannelsTab() {
     setFilter((current) => ({ ...current, ...next }));
   return (
     <>
-      <DirectoryToolbar
-        action={<CreateChannelButton />}
-        onSearch={setQuery}
-        placeholder="Search for channels"
-        query={query}
-        sort={
-          <SortMenu
-            onChange={(sort) => patch({ sort })}
-            options={CHANNEL_SORT_OPTIONS}
-            value={filter.sort}
-          />
-        }
-      >
+      <Toolbar>
+        <SearchField
+          onValue={setQuery}
+          placeholder="Search for channels"
+          value={query}
+        />
         <FilterPill
           label="Channels"
           onChange={(membership) => patch({ membership })}
@@ -69,32 +61,40 @@ export function ChannelsTab() {
           on={filter.archived}
           onChange={(archived) => patch({ archived })}
         />
-      </DirectoryToolbar>
-      <div className="min-h-0 flex-1 overflow-y-auto pb-6 [scrollbar-gutter:stable]">
-        {loaded !== null && shown.length === 0 ? (
-          <div className="flex justify-center pt-12">
-            <PaneMessage
-              description="Try another name or clear a filter."
-              title="No channels match"
+        <ToolbarSpacer />
+        <SortMenu
+          onChange={(sort) => patch({ sort })}
+          options={CHANNEL_SORT_OPTIONS}
+          value={filter.sort}
+        />
+        <span className="ml-2 flex">
+          <CreateChannelButton />
+        </span>
+      </Toolbar>
+      <HomeBody
+        className="px-3 pt-0 pb-6"
+        empty={
+          <ListEmpty
+            description="Try another name or clear a filter."
+            title="No channels match"
+          />
+        }
+        isEmpty={shown.length === 0}
+        loading={loaded === null}
+      >
+        <ul className="flex flex-col">
+          {shown.map((channel) => (
+            <ChannelRow
+              channel={channel}
+              joining={
+                join.isPending && join.variables === channel.conversation.id
+              }
+              key={channel.conversation.id}
+              onJoin={() => join.mutate(channel.conversation.id)}
             />
-          </div>
-        ) : (
-          <SkeletonScope loading={loaded === null}>
-            <ul className="flex flex-col px-3">
-              {shown.map((channel) => (
-                <ChannelRow
-                  channel={channel}
-                  joining={
-                    join.isPending && join.variables === channel.conversation.id
-                  }
-                  key={channel.conversation.id}
-                  onJoin={() => join.mutate(channel.conversation.id)}
-                />
-              ))}
-            </ul>
-          </SkeletonScope>
-        )}
-      </div>
+          ))}
+        </ul>
+      </HomeBody>
     </>
   );
 }

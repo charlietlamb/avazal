@@ -9,7 +9,10 @@ import { useChatDirectory } from "@/components/chat/chat-context";
 import { DraftsList } from "@/components/chat/drafts/drafts-list";
 import { ScheduledList } from "@/components/chat/drafts/scheduled-list";
 import { SentList } from "@/components/chat/drafts/sent-list";
-import { UnderlineTabs } from "@/components/chat/underline-tabs";
+import { HeaderMoreButton } from "@/components/chat/header-more-button";
+import { HomeBody } from "@/components/chat/home/home-body";
+import { HomeScreen } from "@/components/chat/home/home-screen";
+import { HomeTabsHeader } from "@/components/chat/home/home-tabs-header";
 
 export function DraftsSentScreen({ tab }: { readonly tab: DraftsTab }) {
   const { capabilities, workspaceId } = useChatDirectory();
@@ -40,9 +43,11 @@ export function DraftsSentScreen({ tab }: { readonly tab: DraftsTab }) {
   ] as const;
   const shown = tab === "scheduled" && !scheduleSend ? "drafts" : tab;
   return (
-    <section className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <UnderlineTabs label="Drafts and sent" tabs={tabs} />
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-1.5 pb-4 [scrollbar-gutter:stable]">
+    <HomeScreen>
+      <HomeTabsHeader label="Drafts and sent" tabs={tabs}>
+        <HeaderMoreButton label="Drafts and sent options" />
+      </HomeTabsHeader>
+      <HomeBody>
         {shown === "drafts" ? (
           <SkeletonScope loading={lists.drafts === null}>
             <DraftsList
@@ -65,7 +70,7 @@ export function DraftsSentScreen({ tab }: { readonly tab: DraftsTab }) {
             <SentList page={lists.sent ?? PLACEHOLDER_SENT} />
           </SkeletonScope>
         ) : null}
-      </div>
-    </section>
+      </HomeBody>
+    </HomeScreen>
   );
 }

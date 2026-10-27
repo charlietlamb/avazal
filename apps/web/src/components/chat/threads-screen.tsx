@@ -1,7 +1,10 @@
 import type { ThreadsPage } from "@avazal/schema/chat-api";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { SmallCheckIcon } from "@/components/chat/chat-icons";
-import { HeaderBar, WORKSPACE_SOURCE } from "@/components/chat/header-bar";
+import { HeaderActions } from "@/components/chat/header-actions";
+import { HeaderNote } from "@/components/chat/header-bar";
+import { HomeHeader, HomeTitle } from "@/components/chat/home/home-header";
+import { HomeScreen } from "@/components/chat/home/home-screen";
 import { ThreadCard } from "@/components/chat/thread-card";
 
 export function ThreadsScreen({
@@ -17,13 +20,12 @@ export function ThreadsScreen({
     )
   );
   return (
-    <section className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <HeaderBar source={WORKSPACE_SOURCE}>
-        <span className="font-medium text-ink text-xs">Threads</span>
-        <span className="min-w-0 flex-1 truncate pl-1.5 text-2xs text-ink-subtle leading-3.5">
-          Threads you follow
-        </span>
-      </HeaderBar>
+    <HomeScreen>
+      <HomeHeader>
+        <HomeTitle>Threads</HomeTitle>
+        <HeaderNote>Threads you follow</HeaderNote>
+        <HeaderActions label="Threads options" />
+      </HomeHeader>
       <SkeletonScope loading={loading}>
         <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-6 py-4 [scrollbar-gutter:stable]">
           {page.threads.map((thread) => (
@@ -52,6 +54,6 @@ export function ThreadsScreen({
           </div>
         </div>
       </SkeletonScope>
-    </section>
+    </HomeScreen>
   );
 }
