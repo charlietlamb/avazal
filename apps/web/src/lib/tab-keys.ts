@@ -1,5 +1,5 @@
+import type { KeyInput } from "@avazal/ui/lib/key-chord";
 import { RAIL_SPACES, type RailPath } from "@/components/shell/rail-spaces";
-import type { KeyInput } from "@/mail/keymap";
 
 export type TabKeyAction =
   | { readonly kind: "new" }

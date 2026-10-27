@@ -1,22 +1,14 @@
-import { useEffect } from "react";
+import { useKeymap } from "@avazal/ui/hooks/use-keymap";
 import { toggleCommandMenu } from "@/command-menu/command-menu-state";
-import { ownsItsKeys } from "@/lib/owns-its-keys";
-import { keyToken } from "@/mail/keymap";
+import { handledElsewhere } from "@/lib/owns-its-keys";
+
+const COMMAND_MENU_KEYS = {
+  "mod+k": () => {
+    toggleCommandMenu();
+    return true;
+  },
+};
 
 export function useCommandMenuKey() {
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (
-        event.defaultPrevented ||
-        ownsItsKeys(event.target) ||
-        keyToken(event) !== "mod+k"
-      ) {
-        return;
-      }
-      event.preventDefault();
-      toggleCommandMenu();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  useKeymap(COMMAND_MENU_KEYS, { ignore: handledElsewhere });
 }

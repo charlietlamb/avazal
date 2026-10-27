@@ -1,11 +1,12 @@
+import { useKeymap } from "@avazal/ui/hooks/use-keymap";
+import { isTypingIn } from "@avazal/ui/lib/key-chord";
 import { useEffect, useEffectEvent, useRef } from "react";
 import { desktop } from "@/lib/desktop";
-import { ownsItsKeys } from "@/lib/owns-its-keys";
+import { handledElsewhere } from "@/lib/owns-its-keys";
 import {
   type CommandId,
   isCommandId,
   isOnControl,
-  isTypingIn,
   type KeyContext,
   menuCommands,
   resolveKey,
@@ -59,31 +60,31 @@ export function useMailKeymap({
     }
   });
 
-  const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
-    if (event.defaultPrevented || ownsItsKeys(event.target)) {
-      return;
-    }
-    const resolution = resolveKey(
-      event,
-      contextAt(event.target),
-      pending.current,
-      desktop !== null
-    );
-    clearTimeout(timeout.current);
-    pending.current = undefined;
-    if (resolution.kind === "none") {
-      return;
-    }
-    event.preventDefault();
-    if (resolution.kind === "pending") {
-      pending.current = resolution.prefix;
-      timeout.current = setTimeout(() => {
-        pending.current = undefined;
-      }, SEQUENCE_TIMEOUT_MS);
-      return;
-    }
-    run(resolution.id);
-  });
+  useKeymap(
+    (event) => {
+      const resolution = resolveKey(
+        event,
+        contextAt(event.target),
+        pending.current,
+        desktop !== null
+      );
+      clearTimeout(timeout.current);
+      pending.current = undefined;
+      if (resolution.kind === "none") {
+        return false;
+      }
+      if (resolution.kind === "pending") {
+        pending.current = resolution.prefix;
+        timeout.current = setTimeout(() => {
+          pending.current = undefined;
+        }, SEQUENCE_TIMEOUT_MS);
+        return true;
+      }
+      run(resolution.id);
+      return true;
+    },
+    { ignore: handledElsewhere }
+  );
 
   useEffect(() => {
     if (!desktop) {
@@ -93,12 +94,5 @@ export function useMailKeymap({
     return desktop.on("command", (id) => onMenuCommand(id));
   }, []);
 
-  useEffect(() => {
-    const listener = (event: KeyboardEvent) => onKeyDown(event);
-    window.addEventListener("keydown", listener);
-    return () => {
-      window.removeEventListener("keydown", listener);
-      clearTimeout(timeout.current);
-    };
-  }, []);
+  useEffect(() => () => clearTimeout(timeout.current), []);
 }

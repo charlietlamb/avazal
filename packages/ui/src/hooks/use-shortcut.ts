@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useKeymap } from "@avazal/ui/hooks/use-keymap";
 
 const isTyping = (target: EventTarget | null) => {
   if (!(target instanceof HTMLElement)) {
@@ -28,37 +28,26 @@ export function useShortcut(
   key: string,
   { meta = false, disabled = false, onTrigger }: UseShortcutOptions
 ) {
-  useEffect(() => {
-    if (disabled) {
-      return;
-    }
-
-    const handler = (event: KeyboardEvent) => {
+  useKeymap(
+    (event) => {
       const metaPressed = event.metaKey || event.ctrlKey;
-      if (meta && !metaPressed) {
-        return;
-      }
-      if (!meta && metaPressed) {
-        return;
+      if (meta !== metaPressed) {
+        return false;
       }
       if (!meta && isTyping(event.target)) {
-        return;
+        return false;
       }
       if (!meta && key.length === 1 && insideOverlay(event.target)) {
-        return;
+        return false;
       }
       if (event.key.toLowerCase() !== key.toLowerCase()) {
-        return;
+        return false;
       }
-      event.preventDefault();
-      event.stopPropagation();
       onTrigger();
-    };
-
-    window.addEventListener("keydown", handler, { capture: true });
-    return () =>
-      window.removeEventListener("keydown", handler, { capture: true });
-  }, [key, meta, disabled, onTrigger]);
+      return true;
+    },
+    { capture: true, enabled: !disabled, stop: true }
+  );
 }
 
 export function isMac() {

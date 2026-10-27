@@ -1,8 +1,9 @@
-import { type RefObject, useEffect, useEffectEvent } from "react";
-import { isTypingIn } from "@/mail/keymap";
+import { useKeymap } from "@avazal/ui/hooks/use-keymap";
+import { isTypingIn } from "@avazal/ui/lib/key-chord";
+import type { RefObject } from "react";
 
 export function useSlashFocus(target: RefObject<HTMLInputElement | null>) {
-  const onKey = useEffectEvent((event: KeyboardEvent) => {
+  useKeymap((event) => {
     if (
       event.key !== "/" ||
       event.metaKey ||
@@ -10,13 +11,9 @@ export function useSlashFocus(target: RefObject<HTMLInputElement | null>) {
       event.altKey ||
       (event.target instanceof HTMLElement && isTypingIn(event.target))
     ) {
-      return;
+      return false;
     }
-    event.preventDefault();
     target.current?.focus();
+    return true;
   });
-  useEffect(() => {
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
 }
