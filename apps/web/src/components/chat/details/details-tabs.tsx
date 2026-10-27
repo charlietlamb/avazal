@@ -2,6 +2,7 @@ import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { type DetailsTab, detailsSearch } from "@/chat/chat-view";
 import { LinkOutNote } from "@/components/chat/channels/link-out-note";
+import { TabCount } from "@/components/chat/tab-count";
 
 const TAB =
   "flex h-8 shrink-0 items-center gap-1.25 font-medium text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring/30";
@@ -32,7 +33,7 @@ function TabLink({
     >
       {label}
       {count === undefined || count === null ? null : (
-        <span className="text-ink-subtle tabular-nums">{count}</span>
+        <TabCount>{count}</TabCount>
       )}
     </Link>
   );

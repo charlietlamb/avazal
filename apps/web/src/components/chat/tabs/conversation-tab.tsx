@@ -2,6 +2,7 @@ import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { type ConversationPanel, panelSearch } from "@/chat/chat-view";
+import { TabCount } from "@/components/chat/tab-count";
 
 export function ConversationTab({
   active,
@@ -30,9 +31,7 @@ export function ConversationTab({
     >
       {icon}
       <span className="truncate">{children}</span>
-      {count === null ? null : (
-        <span className="text-ink-subtle tabular-nums">{count}</span>
-      )}
+      {count === null ? null : <TabCount>{count}</TabCount>}
     </Link>
   );
 }

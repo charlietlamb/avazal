@@ -1,6 +1,7 @@
 import { cn } from "@avazal/ui/lib/utils";
 import type { ChatView } from "@/chat/chat-view";
 import { ChatLink } from "@/components/chat/chat-link";
+import { TabCount } from "@/components/chat/tab-count";
 
 export interface UnderlineTab {
   readonly active: boolean;
@@ -35,9 +36,7 @@ export function UnderlineTabs({
         >
           {tab.label}
           {tab.count === undefined ? null : (
-            <span className="min-w-1.5 text-ink-subtle tabular-nums">
-              {countText(tab.count)}
-            </span>
+            <TabCount className="min-w-1.5">{countText(tab.count)}</TabCount>
           )}
         </ChatLink>
       ))}
