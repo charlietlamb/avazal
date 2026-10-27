@@ -3,8 +3,9 @@ import { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat-ids";
 import { membersById } from "@/chat/chat-directory";
 import {
   membershipSummary,
+  type SystemPart,
+  systemParts,
   systemSubject,
-  systemText,
 } from "@/chat/system-text";
 
 const person = (id: string, name: string) => ({
@@ -73,44 +74,71 @@ describe("systemSubject", () => {
   });
 });
 
-describe("systemText", () => {
+const read = (parts: readonly SystemPart[]) =>
+  parts.map((part) => part.text).join("");
+
+describe("systemParts", () => {
   test("a tombstone reads as a deleted message", () => {
     expect(
-      systemText({ _tag: "tombstone" }, "Slackbot", "design", members, "x")
+      read(
+        systemParts({ _tag: "tombstone" }, "Slackbot", "design", members, "x")
+      )
     ).toBe("This message was deleted.");
   });
 
   test("joins name the channel", () => {
     expect(
-      systemText(
-        {
-          _tag: "joined",
-          memberId: ExternalId.make("U0SARAH"),
-          inviterId: null,
-        },
-        "Sarah Kim",
-        "design",
-        members,
-        ""
+      read(
+        systemParts(
+          {
+            _tag: "joined",
+            memberId: ExternalId.make("U0SARAH"),
+            inviterId: null,
+          },
+          "Sarah Kim",
+          "design",
+          members,
+          ""
+        )
       )
     ).toBe("Sarah Kim joined #design");
   });
 
-  test("a finished huddle lists people and minutes", () => {
+  test("a rename marks who did it and both channel names", () => {
     expect(
-      systemText(
-        {
-          _tag: "huddle",
-          startedAt: new Date("2026-10-25T09:51:00Z"),
-          endedAt: new Date("2026-10-25T10:05:00Z"),
-          memberIds: ["U0MAYA", "U0DANIEL", "U0SARAH"].map((id) =>
-            ExternalId.make(id)
-          ),
-        },
+      systemParts(
+        { _tag: "renamed", oldName: "product-design", name: "design" },
         "Maya Chen",
         "design",
         members,
         ""
+      )
+    ).toEqual([
+      { kind: "subject", text: "Maya Chen" },
+      { kind: "text", text: " renamed the channel from " },
+      { kind: "value", text: "#product-design" },
+      { kind: "text", text: " to " },
+      { kind: "value", text: "#design" },
+    ]);
+  });
+
+  test("a finished huddle lists people and minutes", () => {
+    expect(
+      read(
+        systemParts(
+          {
+            _tag: "huddle",
+            startedAt: new Date("2026-10-25T09:51:00Z"),
+            endedAt: new Date("2026-10-25T10:05:00Z"),
+            memberIds: ["U0MAYA", "U0DANIEL", "U0SARAH"].map((id) =>
+              ExternalId.make(id)
+            ),
+          },
+          "Maya Chen",
+          "design",
+          members,
+          ""
+        )
       )
     ).toBe("A huddle happened · 14 min · Maya, Daniel and Sarah");
   });

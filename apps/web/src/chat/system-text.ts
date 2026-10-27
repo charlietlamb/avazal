@@ -51,46 +51,70 @@ export const systemSubject = (
   }
 };
 
-export const systemText = (
+export type SystemPart =
+  | { readonly kind: "subject"; readonly text: string }
+  | { readonly kind: "text"; readonly text: string }
+  | { readonly kind: "value"; readonly text: string };
+
+const subject = (text: string): SystemPart => ({ kind: "subject", text });
+const text = (value: string): SystemPart => ({ kind: "text", text: value });
+const value = (text: string): SystemPart => ({ kind: "value", text });
+
+const membership = (
+  name: string,
+  verb: string,
+  channel: string | null
+): readonly SystemPart[] =>
+  channel === null
+    ? [subject(name), text(` ${verb}`)]
+    : [subject(name), text(` ${verb} `), value(`#${channel}`)];
+
+export const systemParts = (
   event: SystemEvent,
   author: string,
   channel: string | null,
   members: Members,
   fallback: string
-) => {
+): readonly SystemPart[] => {
   switch (event._tag) {
     case "joined":
-      return channel === null
-        ? `${memberName(members, event.memberId)} joined`
-        : `${memberName(members, event.memberId)} joined #${channel}`;
+      return membership(memberName(members, event.memberId), "joined", channel);
     case "left":
-      return channel === null
-        ? `${memberName(members, event.memberId)} left`
-        : `${memberName(members, event.memberId)} left #${channel}`;
+      return membership(memberName(members, event.memberId), "left", channel);
     case "renamed":
-      return `${author} renamed the channel from #${event.oldName} to #${event.name}`;
+      return [
+        subject(author),
+        text(" renamed the channel from "),
+        value(`#${event.oldName}`),
+        text(" to "),
+        value(`#${event.name}`),
+      ];
     case "topic":
-      return `${author} set the topic: ${event.topic}`;
+      return [subject(author), text(" set the topic: "), value(event.topic)];
     case "purpose":
-      return `${author} set the description: ${event.purpose}`;
+      return [
+        subject(author),
+        text(" set the description: "),
+        value(event.purpose),
+      ];
     case "pinned":
-      return `${author} pinned a message`;
+      return [subject(author), text(" pinned a message")];
     case "huddle":
-      return huddleText(event, members);
+      return [text(huddleText(event, members))];
     case "unpinned":
-      return `${author} unpinned a message`;
+      return [subject(author), text(" unpinned a message")];
     case "archived":
-      return `${author} archived the channel`;
+      return [subject(author), text(" archived the channel")];
     case "unarchived":
-      return `${author} unarchived the channel`;
+      return [subject(author), text(" unarchived the channel")];
     case "converted":
-      return `${author} made the channel ${event.to}`;
+      return [subject(author), text(" made the channel "), value(event.to)];
     case "posting":
-      return `${author} changed who can post`;
+      return [subject(author), text(" changed who can post")];
     case "tombstone":
-      return "This message was deleted.";
+      return [text("This message was deleted.")];
     default:
-      return fallback;
+      return [text(fallback)];
   }
 };
 

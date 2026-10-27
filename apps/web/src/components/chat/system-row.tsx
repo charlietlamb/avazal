@@ -7,13 +7,19 @@ import {
   PopoverTrigger,
 } from "@avazal/ui/components/popover";
 import { cn } from "@avazal/ui/lib/utils";
-import type { ComponentType, ReactNode, SVGProps } from "react";
-import { memberName, memberSpeaker, speakerOf } from "@/chat/chat-directory";
+import {
+  type ComponentType,
+  Fragment,
+  type ReactNode,
+  type SVGProps,
+} from "react";
+import { memberSpeaker, speakerOf } from "@/chat/chat-directory";
 import { chatClock } from "@/chat/chat-time";
 import {
   membershipSummary,
+  type SystemPart,
+  systemParts,
   systemSubject,
-  systemText,
 } from "@/chat/system-text";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
@@ -82,26 +88,30 @@ function SystemPill({
   );
 }
 
+const EMPHASIS = "font-medium text-ink-body";
+
 function SystemLine({
+  parts,
   subject,
-  subjectName,
-  text,
 }: {
+  readonly parts: readonly SystemPart[];
   readonly subject: ExternalId | null;
-  readonly subjectName: string;
-  readonly text: string;
 }) {
-  if (subject === null || !text.startsWith(subjectName)) {
-    return text;
-  }
-  return (
-    <>
-      <MemberLink className="font-medium text-ink-body" memberId={subject}>
+  return parts.map((part, index) => {
+    const key = `${part.kind}:${index}`;
+    if (part.kind === "text") {
+      return <Fragment key={key}>{part.text}</Fragment>;
+    }
+    return part.kind === "subject" && subject !== null ? (
+      <MemberLink className={EMPHASIS} key={key} memberId={subject}>
         <MemberName memberId={subject} />
       </MemberLink>
-      {text.slice(subjectName.length)}
-    </>
-  );
+    ) : (
+      <span className={EMPHASIS} key={key}>
+        {part.text}
+      </span>
+    );
+  });
 }
 
 export function SystemRow({
@@ -117,8 +127,6 @@ export function SystemRow({
     subtype: "message",
   };
   const Icon = ICONS[event._tag];
-  const subject = systemSubject(event, message.author);
-  const subjectName = subject === null ? "" : memberName(members, subject);
   return (
     <SystemPill at={message.sentAt}>
       <span className={PILL}>
@@ -127,15 +135,14 @@ export function SystemRow({
         </span>
         <span className="min-w-0 truncate">
           <SystemLine
-            subject={subject}
-            subjectName={subjectName}
-            text={systemText(
+            parts={systemParts(
               event,
               speakerOf(message.author, members).name,
               channel,
               members,
               plainText(message.content)
             )}
+            subject={systemSubject(event, message.author)}
           />
         </span>
       </span>
