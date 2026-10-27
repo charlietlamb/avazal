@@ -127,12 +127,6 @@
   --color-avatar-pink: var(--avatar-pink);
   --color-avatar-teal: var(--avatar-teal);
   --color-avatar-ink: var(--avatar-ink);
-  --color-swatch-light-ground: #f4f4f5;
-  --color-swatch-light-rail: #e4e4e7;
-  --color-swatch-light-panel: #ffffff;
-  --color-swatch-dark-ground: #0a0a0b;
-  --color-swatch-dark-rail: #18181b;
-  --color-swatch-dark-panel: #131314;
   --color-file-pdf: var(--file-pdf);
   --color-file-pdf-foreground: var(--file-pdf-foreground);
   --color-file-csv: var(--avatar-green);
@@ -176,7 +170,8 @@
   --shadow-hairline: inset 0 0 0 1px var(--hairline);
   --shadow-action: inset 0 1px 0 rgb(255 255 255 / 12%);
   --shadow-underline: inset 0 -1.5px 0 var(--ink);
-  --shadow-selected: inset 0 0 0 1.5px var(--ink);
+  --shadow-dialog: inset 0 0 0 1px var(--border), var(--dialog-drop);
+  --shadow-rule: inset 0 -1px 0 var(--border-subtle);
   --shadow-popup: inset 0 1px 0 0 rgb(255 255 255 / 6%), var(--shadow-popover);
   --shadow-showcase: var(--showcase-shadow);
   --shadow-sidebar-border: 0 0 0 1px var(--sidebar-border);
@@ -436,6 +431,7 @@
     inset 0 0 0 1px rgb(15 23 42 / 8%), 0 24px 60px -16px rgb(15 23 42 / 24%);
   --tooltip-drop: 0 8px 24px -6px rgb(15 23 42 / 16%);
   --toast-drop: 0 12px 32px -8px rgb(15 23 42 / 16%);
+  --dialog-drop: 0 24px 48px -12px rgb(15 23 42 / 24%);
   --showcase-shadow:
     0 0 0 1px rgb(15 23 42 / 10%), 0 2px 4px rgb(15 23 42 / 4%),
     0 40px 100px rgb(18 0 255 / 18%);
@@ -574,6 +570,7 @@
     inset 0 0 0 1px rgb(255 255 255 / 8%), 0 24px 60px -16px rgb(0 0 0 / 63%);
   --tooltip-drop: 0 8px 24px -6px rgb(0 0 0 / 50%);
   --toast-drop: 0 12px 32px -8px rgb(0 0 0 / 50%);
+  --dialog-drop: 0 24px 48px -12px rgb(0 0 0 / 70%);
   --showcase-shadow:
     0 0 0 1px rgb(255 255 255 / 8%), 0 2px 4px rgb(0 0 0 / 30%),
     0 40px 100px rgb(0 0 0 / 50%);

@@ -50,14 +50,6 @@ export const TABS_LOOK = {
     },
   },
   segmented: {
-    sm: {
-      list: "flex items-center gap-0.5 rounded-control bg-alpha-4 p-0.5 ring-1 ring-border ring-inset",
-      tab: `h-6 rounded-item px-2.5 font-medium text-xs outline-none ${FOCUS_RING}`,
-      active: "bg-selected text-ink",
-      idle: "text-ink-muted hover:text-ink",
-      count: NONE,
-      label: NONE,
-    },
     md: {
       list: "flex h-7 items-center gap-0.5 rounded-control bg-alpha-4 p-0.5",
       tab: `h-6 rounded-item px-2.5 font-medium text-label leading-4 outline-none ${FOCUS_RING}`,

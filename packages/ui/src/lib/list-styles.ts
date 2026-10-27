@@ -53,9 +53,10 @@ export const LIST_DENSITY = {
   },
   relaxed: {
     ...DIVIDED_TEXT,
-    list: DIVIDED_LIST,
-    row: "flex-wrap gap-x-4 gap-y-2 px-4 py-3",
-    title: "truncate text-ink text-label leading-5",
+    content: `${DIVIDED_TEXT.content} gap-0.5`,
+    list: "flex flex-col overflow-clip rounded-lg ring-1 ring-border ring-inset",
+    row: "flex-wrap gap-x-4 gap-y-2 px-4 py-3 not-last:shadow-rule",
+    title: "truncate font-medium text-ink text-label leading-5",
   },
 } as const;
 

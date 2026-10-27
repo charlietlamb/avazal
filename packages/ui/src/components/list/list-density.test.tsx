@@ -32,10 +32,10 @@ describe("List text parts follow the list density", () => {
     expect(classOf(markup, "Description")).not.toContain("truncate");
   });
 
-  test("relaxed titles are regular ink", () => {
+  test("relaxed titles are medium ink", () => {
     const title = classOf(rowText("relaxed"), "Title");
     expect(title).toContain("text-ink");
-    expect(title).not.toContain("font-medium");
+    expect(title).toContain("font-medium");
   });
 
   test("ruled descriptions are the muted 13px value line", () => {

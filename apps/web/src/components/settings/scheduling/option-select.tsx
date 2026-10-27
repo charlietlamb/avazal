@@ -7,16 +7,28 @@ import {
 import { SelectContent } from "@avazal/ui/components/ui/select-content";
 import { cn } from "@avazal/ui/lib/utils";
 
+const LOOK = {
+  outline: {
+    className:
+      "h-7.5 shrink-0 justify-between rounded-control px-2.5 font-normal text-ink text-label leading-5 tracking-normal [&_svg]:size-3 [&_svg]:text-ink-faint",
+    popup: "",
+    variant: "default",
+  },
+  pill: { className: "", popup: "w-45", variant: "pill" },
+} as const;
+
 export function OptionSelect<Value extends string | number>({
   className,
   label,
+  look = "outline",
   name,
   onChange,
   options,
   value,
 }: {
-  readonly className: string;
+  readonly className?: string;
   readonly label: (value: Value) => string;
+  readonly look?: keyof typeof LOOK;
   readonly name: string;
   readonly onChange: (value: Value) => void;
   readonly options: readonly Value[];
@@ -37,15 +49,13 @@ export function OptionSelect<Value extends string | number>({
     >
       <SelectTrigger
         aria-label={name}
-        className={cn(
-          "h-7.5 shrink-0 justify-between rounded-control px-2.5 font-normal text-ink text-label leading-5 tracking-normal [&_svg]:size-3 [&_svg]:text-ink-faint",
-          className
-        )}
+        className={cn(LOOK[look].className, className)}
         size="sm"
+        variant={LOOK[look].variant}
       >
         <SelectValue />
       </SelectTrigger>
-      <SelectContent align="end">
+      <SelectContent align="end" className={LOOK[look].popup}>
         {options.map((option) => (
           <SelectItem key={option} value={option}>
             {label(option)}

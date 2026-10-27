@@ -30,7 +30,7 @@ export type DetailsTab = (typeof DETAILS_TABS)[number];
 const DRAFTS_TABS = ["drafts", "scheduled", "sent"] as const;
 export type DraftsTab = (typeof DRAFTS_TABS)[number];
 
-const PREFERENCES_PAGES = ["notifications", "appearance"] as const;
+const PREFERENCES_PAGES = ["notifications"] as const;
 export type PreferencesPage = (typeof PREFERENCES_PAGES)[number];
 
 export type ConversationPanel =

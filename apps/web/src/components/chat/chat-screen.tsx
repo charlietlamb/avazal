@@ -37,7 +37,7 @@ import { ConversationDetails } from "@/components/chat/details/conversation-deta
 import { MessageActionsProvider } from "@/components/chat/message-actions-context";
 import { MessageDialogs } from "@/components/chat/message-dialogs";
 import { OutboxReconnect } from "@/components/chat/outbox-reconnect";
-import { PreferencesDialog } from "@/components/chat/prefs/preferences-dialog";
+import { NotificationsDialog } from "@/components/chat/prefs/notifications-dialog";
 import type { SidebarUserInfo } from "@/components/shell/account-menu-items";
 import { AppPanel } from "@/components/shell/app-panel";
 import { AppSidebarProvider } from "@/components/shell/app-sidebar-provider";
@@ -200,9 +200,7 @@ export function ChatScreen({
               tab={panes.details}
             />
           )}
-          {panes.prefs === null ? null : (
-            <PreferencesDialog page={panes.prefs} />
-          )}
+          {panes.prefs === null ? null : <NotificationsDialog />}
           {alerts ? <ChatAlerts rows={rows} view={view} /> : null}
         </MessageActionsProvider>
       </ChatDisplayContext>

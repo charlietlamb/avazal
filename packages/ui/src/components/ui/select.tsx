@@ -1,6 +1,7 @@
 import { Select as SelectPrimitive } from "@base-ui/react/select"
 
 import { buttonVariants } from "@avazal/ui/lib/button-variants"
+import { PILL_VARIANT } from "@avazal/ui/lib/pill"
 import { MENU_ITEM } from "@avazal/ui/lib/popup"
 import { cn } from "@avazal/ui/lib/utils"
 import { CaretDownIcon, CheckIcon } from "@phosphor-icons/react"
@@ -20,9 +21,23 @@ function SelectValue({ className, ...props }: SelectPrimitive.Value.Props) {
 const TRIGGER_BASE =
   "w-fit justify-between gap-2 data-placeholder:text-muted-foreground *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2"
 
+type TriggerSize = "sm" | "default" | "lg"
+
 const TRIGGER_VARIANTS = {
-  default: "outline",
-  ghost: "ghost",
+  default: (size: TriggerSize) =>
+    cn(buttonVariants({ size, variant: "outline" }), TRIGGER_BASE),
+  ghost: (size: TriggerSize) =>
+    cn(
+      buttonVariants({ size, variant: "ghost" }),
+      TRIGGER_BASE,
+      "text-muted-foreground hover:text-foreground"
+    ),
+  pill: () =>
+    cn(
+      TRIGGER_BASE,
+      PILL_VARIANT.filter,
+      "text-label leading-4 data-popup-open:bg-alpha-8 [&_svg]:size-2.5 [&_svg]:text-ink-muted"
+    ),
 } as const
 
 function SelectTrigger({
@@ -32,19 +47,14 @@ function SelectTrigger({
   children,
   ...props
 }: SelectPrimitive.Trigger.Props & {
-  size?: "sm" | "default" | "lg"
+  size?: TriggerSize
   variant?: keyof typeof TRIGGER_VARIANTS
 }) {
   return (
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
       data-size={size}
-      className={cn(
-        buttonVariants({ size, variant: TRIGGER_VARIANTS[variant] }),
-        TRIGGER_BASE,
-        variant === "ghost" && "text-muted-foreground hover:text-foreground",
-        className
-      )}
+      className={cn(TRIGGER_VARIANTS[variant](size), className)}
       {...props}
     >
       {children}

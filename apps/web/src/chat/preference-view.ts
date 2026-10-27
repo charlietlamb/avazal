@@ -14,28 +14,3 @@ export const shownName = (
   const display = member.displayName?.trim() ?? "";
   return names === "display" && display !== "" ? display : member.name;
 };
-
-export const NOTIFY_ABOUT_LABEL: Readonly<
-  Record<ChatPreferences["notifyAbout"], string>
-> = {
-  all: "All new messages",
-  mentions: "DMs, mentions and keywords",
-  nothing: "Nothing",
-};
-
-export const NAMES_LABEL: Readonly<Record<NameStyle, string>> = {
-  display: "Display names",
-  full: "Full names",
-};
-
-export const SORT_LABEL: Readonly<Record<ChatPreferences["sort"], string>> = {
-  alphabetical: "A to Z",
-  recent: "Recent",
-};
-
-export const DENSITY_LABEL: Readonly<
-  Record<ChatPreferences["density"], string>
-> = {
-  comfortable: "Comfortable",
-  compact: "Compact",
-};
