@@ -12,6 +12,15 @@ import { SearchSideSection } from "@/components/chat/search/search-side-section"
 
 const SIDE_ROWS = 3;
 
+const EMPTY_TITLE: Record<SearchType, string> = {
+  messages: "No messages",
+  dms: "No messages",
+  people: "No people",
+  channels: "No channels",
+  files: "No files",
+  canvases: "No canvases",
+};
+
 const hasMessageResults = (type: SearchType) =>
   type === "messages" || type === "dms";
 
@@ -44,15 +53,18 @@ function MainList({
   readonly type: SearchType;
 }) {
   const { capabilities } = useChatDirectory();
+  if (resultCount(page, type) === 0) {
+    return (
+      <ListEmpty
+        description="Try different words, or remove a filter."
+        title={EMPTY_TITLE[type]}
+      />
+    );
+  }
   switch (type) {
     case "messages":
     case "dms":
-      return page.messages.length === 0 ? (
-        <ListEmpty
-          description="Try different words, or remove a filter."
-          title="No messages"
-        />
-      ) : (
+      return (
         <>
           {page.messages.map((hit) => (
             <SearchMessageRow
