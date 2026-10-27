@@ -7,6 +7,11 @@ import { cn } from "@avazal/ui/lib/utils";
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
 
+const ROLE: Partial<Record<NoticeVariant, "alert" | "note">> = {
+  strip: "note",
+  failure: "alert",
+};
+
 export function NoticeRoot({
   className,
   render,
@@ -18,7 +23,7 @@ export function NoticeRoot({
     props: mergeProps<"div">(
       {
         className: cn(NOTICE_VARIANT[variant].root, className),
-        role: variant === "strip" ? "note" : undefined,
+        role: ROLE[variant],
       },
       props
     ),

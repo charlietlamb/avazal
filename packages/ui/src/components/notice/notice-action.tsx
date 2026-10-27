@@ -1,9 +1,23 @@
 import { Button } from "@avazal/ui/components/button";
-import { NOTICE_VARIANT, NoticeContext } from "@avazal/ui/lib/notice-styles";
+import {
+  NOTICE_VARIANT,
+  NoticeContext,
+  type NoticeVariant,
+} from "@avazal/ui/lib/notice-styles";
 import { cn } from "@avazal/ui/lib/utils";
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
-import { use } from "react";
+import { type ReactElement, use } from "react";
+
+const LINE = <Button size="mail" variant="line" />;
+
+const ACTION_ELEMENT: Record<NoticeVariant, ReactElement | undefined> = {
+  strip: undefined,
+  bar: LINE,
+  inline: LINE,
+  pane: LINE,
+  failure: <Button size="compact-lg" variant="hairline-chip" />,
+};
 
 export function NoticeAction({
   className,
@@ -17,8 +31,6 @@ export function NoticeAction({
       { className: cn(NOTICE_VARIANT[variant].action, className) },
       props
     ),
-    render:
-      render ??
-      (variant === "strip" ? undefined : <Button size="mail" variant="line" />),
+    render: render ?? ACTION_ELEMENT[variant],
   });
 }

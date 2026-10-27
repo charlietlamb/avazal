@@ -28,7 +28,6 @@ export function SettingsQueryState<Data>({
   if (query.error) {
     return (
       <InlineError
-        className="leading-5"
         error={query.error}
         onRetry={() => query.refetch()}
         subject={noun}

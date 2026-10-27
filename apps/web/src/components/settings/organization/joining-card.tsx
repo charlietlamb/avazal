@@ -21,9 +21,8 @@ function JoiningBody({
   }
   if (settings.error) {
     return (
-      <li>
+      <li className="p-3">
         <InlineError
-          className="px-4 py-3.5 leading-5"
           error={settings.error}
           onRetry={() => settings.refetch()}
           subject="joining settings"

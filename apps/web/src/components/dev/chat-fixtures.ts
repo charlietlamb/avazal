@@ -42,6 +42,7 @@ export const CHAT_FIXTURE_STATES = [
   "connecting",
   "syncing",
   "disconnected",
+  "error",
 ] as const;
 export type ChatFixtureState = (typeof CHAT_FIXTURE_STATES)[number];
 
@@ -243,6 +244,7 @@ const STATUS: Record<ChatFixtureState, "live" | "connecting" | "disconnected"> =
     connecting: "live",
     syncing: "connecting",
     disconnected: "disconnected",
+    error: "live",
   };
 
 const UNSYNCED: ReadonlySet<string> = new Set([
@@ -266,15 +268,26 @@ const EMPTY_COUNTS = {
   threads: null,
 } as const;
 
+const UNCONNECTED: ReadonlySet<ChatFixtureState> = new Set([
+  "empty",
+  "unavailable",
+  "connecting",
+  "error",
+]);
+
+const WORKSPACES_FAILURE = {
+  error: new TypeError("Failed to fetch"),
+  retry: () => undefined,
+};
+
 export const chatFixtureData = (
   state: ChatFixtureState,
   view: ChatView
 ): ChatData => {
   const loading = state === "loading";
-  const connection =
-    state === "empty" || state === "unavailable" || state === "connecting"
-      ? null
-      : fixtureConnection(board, STATUS[state]);
+  const connection = UNCONNECTED.has(state)
+    ? null
+    : fixtureConnection(board, STATUS[state]);
   const rows = (
     state === "types" || state === "image-error" ? board : designBoard
   ).conversations
@@ -334,6 +347,6 @@ export const chatFixtureData = (
     ),
     emoji: board.emoji,
     workspaces: connection === null ? [] : [connection],
-    workspacesFailure: null,
+    workspacesFailure: state === "error" ? WORKSPACES_FAILURE : null,
   };
 };

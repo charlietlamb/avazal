@@ -22,7 +22,6 @@ export function SchedulingSection() {
         section="scheduling"
       >
         <InlineError
-          className="leading-5"
           error={query.error}
           onRetry={() => query.refetch()}
           subject="scheduling preferences"

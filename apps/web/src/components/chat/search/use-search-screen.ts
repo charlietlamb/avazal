@@ -60,6 +60,7 @@ export function useSearchScreen({
     loading: input !== null && result.data === undefined && !result.isError,
     page: result.data ?? placeholderSearch(now),
     pending: result.isFetching,
+    retry: () => result.refetch().catch(() => undefined),
     searched: input !== null,
     setFilters,
     show,
