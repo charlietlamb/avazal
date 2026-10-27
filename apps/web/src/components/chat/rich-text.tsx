@@ -5,6 +5,7 @@ import type {
 } from "@avazal/schema/chat-rich-text";
 import { cn } from "@avazal/ui/lib/utils";
 import { CodeBlock } from "@/components/chat/code-block";
+import { QuoteBar } from "@/components/chat/quote-bar";
 import { RichInline } from "@/components/chat/rich-inline";
 
 const INDENT = ["", "pl-5", "pl-10", "pl-15"] as const;
@@ -85,8 +86,8 @@ function Block({ block }: { readonly block: RichTextBlock }) {
       );
     case "Quote":
       return (
-        <blockquote className="flex gap-2.5 text-ink-secondary">
-          <span className="w-0.5 shrink-0 rounded-full bg-edge" />
+        <blockquote className="flex gap-3 text-ink-muted">
+          <QuoteBar />
           <span className="whitespace-pre-wrap">
             <Inlines inlines={block.inlines} />
           </span>

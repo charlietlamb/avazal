@@ -1,0 +1,171 @@
+# Message spec
+
+Source: Paper file "Charlie 2" (`01M5MVWX9965G95805FF0ZCJZP`), page "Avazal run", section 5 "Messages and message types", row 5 boards (y=5400). Values were read once with `get_jsx` (dark only) and mapped to tokens with the hex tables in `shell-nav-spec.md`, `home-screens-spec.md`, `conversation-spec.md` and the additions below. Board JSX dumps for re-reading without Paper: `get_jsx` on the node ids listed per section.
+
+Owner decisions that override the boards:
+
+- Keywords in code are cool blue (`code-keyword` dark `#9DB8F0`), never purple. Light stays brand `#1200FF`.
+- `Sending…` stays hidden on outbox rows (no line until a status needs action) so nothing shifts on every send. Unsent rows have no Edit.
+- Board 71 (Linear previews) is parked. Board 72 (agents, approvals) needs nothing beyond app blocks (58–61): agents are apps, the approval card is a framed blocks attachment, the resolved line is an app context block.
+- Links stay pills (board 50). The underlined blue "runbook" text link in board 49 is not used.
+
+## Hex to token additions
+
+| Paper | Token |
+|---|---|
+| `#FFFFFF26` quote bar, unchecked box ring | `line-strong` (`QuoteBar`) |
+| `#5A5A5C` 3px dot separator | `ink-subtle` (`DotSeparator`) |
+| `#8A8A8C` system pill verb text | `ink-faint` |
+| `#FFFFFF14` hovered/open pill or chip fill | `alpha-8` |
+| `#FFFFFF24` hovered/open pill or chip ring | `line-strong` |
+| `#FFFFFF0B` quiet block button fill | `tab` |
+| `#FFFFFF13` open hover-bar button, picker selection | `alpha-8` |
+| `#34D3991A` / `#34D399` copied chip, live call tile | `success/10`, `success/12`, `success` |
+| `#000000A6` + `#FFFFFF33` ring play badge | `media-scrim` + `ring-edge` |
+| `#232326` tooltip / hint surface | existing `Tooltip` surface |
+| `#9DB8F0` code keyword (dark) | `code-keyword` |
+
+## Composition
+
+| Primitive | Path | API | Used by |
+|---|---|---|---|
+| `QuoteBar` | `chat/quote-bar.tsx` | none; 3px `rounded-2xs` `line-strong` bar | rich-text quote, `MessageShare` |
+| `DotSeparator` | `chat/dot-separator.tsx` | `className?`; 3px `rounded-2xs` `ink-subtle` | DM status line, outbox lines, share footer, thread summary |
+| `MessageShare` | `chat/message-share.tsx` | `share` | `ChatAttachment` |
+| `FieldGrid` + `Field` | `chat/field-grid.tsx` | `size: "block" \| "card"`, fields `{ label, value }`; label above value: label 12 / 16 medium `ink-faint`, value `block` 14 / 20 `ink` in 280px columns `gap-x-8 gap-y-3`, `card` 13 / 18 `ink-body` in 140px columns `gap-x-6 gap-y-2`, long fields full width, `gap-0.5` inside a field | app block fields (58), legacy card fields (56), approval card (72) |
+| `MediaRowCard` | `chat/media-row-card.tsx` | `tile` (glyph), `tone: "live" \| "quiet"`, `title`, `detail` (node), `action?` (`BlockButton`-styled link); `ATTACHMENT_CARD` row `items-center gap-3 p-3`, 32px `rounded-md` tile (`live` `success/12` + `success` glyph, `quiet` `alpha-4` + `icon`), title 14 / 20 semibold `ink` (`quiet` call ended: `ink-secondary`), detail 12 / 16 | call live / ended, remote file block (61) |
+| `ImageGrid` | `chat/image-grid.tsx` | `files`; 2+ images: 420px wrap, two 208 × 128 tiles per row, 4px gap, outer corners `rounded-md`, `ring-1 ring-border ring-inset`, max four tiles, the fourth carries `+N` (20 / 24 semibold `ink` over `media-scrim`) | message files |
+| `MentionCard` | `chat/mention-card.tsx` | `memberId`; 300px `PreviewCard`/hover popover opened after 400ms on a person pill; see 69 | `MemberPill` |
+
+## Message row (48), reactions (62), threads (63)
+
+`get_jsx 23U5-0`.
+
+| Element | Value |
+|---|---|
+| Row | `px-6 py-1.5`, 10px gap, 36px avatar `rounded-md` 1px `avatar-edge`. The first message of a group that is followed by a grouped follow-up is `pt-1.5 pb-0.5`; a follow-up is `py-0.5`, the last follow-up `pt-0.5 pb-1.5`. Hovered row `fill-card` (board) / `alpha-4` (existing). |
+| Header | `h-5`, `gap-1.5`: name 15 / 22 bold `ink`, `AppBadge`, 12 / 16 `ink-subtle` 12-hour time, `(edited)` 12 / 16 `ink-subtle`. |
+| Column gaps | header→body `gap-0.5`; with extras (files, reactions, thread, blocks) `gap-1`; rich blocks inside the body `gap-1.5`. |
+| Gutter time | follow-up rows: 36px slot, 10 / 12 `ink-subtle` right-aligned, `h-5.5` centred, visible on hover only. |
+| `AppBadge` | `h-4 px-1 rounded-tile bg-chip`, 10 / 12 semibold `ink-muted` `tracking-[0.04em]` "APP". |
+| Reactions | `reactionPill` unchanged (own `ink/10` + `ink/25`, other `alpha-4` + `border` + `ink-muted`, `h-6 px-2 rounded-full` 12 semibold), add button `w-8 h-6` 14px glyph `icon`. Tooltip content: `:tada:` 12 / 16 medium `ink`, then names 12 / 16 semibold `ink-muted` ("You, Maya Chen, Daniel Ortiz and Priya Raman"), `py-1.5 px-2.5`, 2px gap. |
+| Thread summary | `h-7 -ml-1 pl-1 pr-2 rounded-md gap-2 w-fit`: `AvatarStack` sm, "3 replies" 13 / 16 semibold `ink-menu`, "Last reply today at 10:02 AM" 12 / 16 `ink-subtle`. Hover / focus: `bg-alpha-4 ring-1 ring-border ring-inset`, the last-reply text swaps for "View thread" 12 / 16 `ink-muted` + 12px chevron `ink-muted` in the same slot (no width jump below the row). |
+| Broadcast reply | `h-4.5 gap-1` above the body: 12px reply glyph `ink-faint`, "replied to a thread:" 12 / 16 `ink-faint`, root text 12 / 16 medium `ink-muted` truncating (`thread.rootPreview` from the API; hidden when null). |
+
+## Rich text (49) and inline pills (50)
+
+`get_jsx 23XB-0`.
+
+| Element | Value |
+|---|---|
+| Bold | `font-bold text-ink`. |
+| Italic | `italic`. |
+| Strike | `line-through text-ink-faint`. |
+| Underline | `underline underline-offset-3`. |
+| Inline code | `h-5 px-1.25 rounded-item bg-chip`, Geist Mono 12 / 18 `ink-menu`. |
+| Quote | `flex gap-3 py-0.5`, `QuoteBar`, 15 / 22 `ink-muted`. |
+| Lists | no wrapper indent; rows `flex gap-2`; marker `w-4.5 text-right` 15 / 22 `ink-faint` ("1.", "a.", "•"); each nesting level `pl-5`. |
+| Jumbo emoji | 32 / 36 (`text-jumbo`). |
+| Pill | `h-5.5 pl-1 pr-1.5 rounded-sm gap-1.25`, `bg-alpha-4 ring-1 ring-inset ring-border-subtle`, 13px glyph `icon`, label 14 / 18 medium `ink`, detail 13 / 18 `ink-subtle` (link domain, "3 messages", "Thu 2:00 PM"). Channel pills `gap-1`. Person pill `pl-0.75` with a 16px `rounded-tile` face. Colour pill `pl-1.25`, 10px `rounded-xs` swatch with an inset `edge` ring, Geist Mono 12 / 18 `ink`. Hover / open: `bg-alpha-8 ring-line-strong`. |
+| Mention you / @here | `attention` tone unchanged (`attention-surface`, `attention` text, `attention/25` ring). |
+| User group popover | 240px, `p-1`, header `h-6.5 px-2` 12 / 16 medium `ink-subtle` "@design-team · 4 members"; rows `h-7 px-2 gap-2` 16px face, 13 / 16 medium `ink-secondary`, your own row adds "you" 12 / 16 `ink-subtle`. |
+
+## Code (51) and snippets (52)
+
+`get_jsx 240X-0`.
+
+| Element | Value |
+|---|---|
+| Code block | `w-160 max-w-full`, `pt-2 pb-2.5 px-3`, `gap-1.5`, `rounded-control bg-raised ring-1 ring-inset ring-border`. Header `h-4`: language Geist Mono 11 / 16 `ink-subtle` grows; copy chip `h-5 px-1.5 rounded-item gap-1 bg-chip`, 12px glyph, "Copy" 11 / 14 medium `ink-secondary`, visible on hover / focus only; copied for 1.5s: `bg-success/10`, tick + "Copied" `success`. Lines Geist Mono 12 / 18, plain `code-plain`, comment `code-comment`. No language: no header row, `py-2.5`, the copy chip floats `absolute top-2 right-2` on hover. |
+| Snippet | 640px card `rounded-control bg-raised ring-1 ring-inset ring-border overflow-hidden`. Header `h-8 pl-3 pr-2 gap-1.5`, bottom inset `border-subtle`: 13px kind glyph, name 12 / 16 medium `ink-menu`, "48 lines" 12 / 16 `ink-subtle` grows, 22px download icon button `rounded-item` 13px glyph `ink-faint`. Body `py-2 px-3` folded at 8 lines (144px) with a 40px fade to `raised` at the bottom. Footer when folded: `h-7.5` centred, top inset `border-subtle`, "Show all 48 lines" 12 / 16 medium `ink-muted` (toggles; "Show less" when open). Height reserved from the file size before the text loads. |
+| Snippet fallback | `FileChip` then "Preview unavailable, the file still downloads." 12 / 16 `ink-subtle`, `gap-1.5`. |
+
+## Files (53) and images (54)
+
+`get_jsx 244X-0`.
+
+| Element | Value |
+|---|---|
+| File chip | `h-6 pl-1.5 pr-2 rounded-sm gap-1.5`, `bg-alpha-4 ring-1 ring-inset ring-border-subtle`, 13px kind glyph (tinted per kind), name 12 / 16 medium `ink-menu` capped at 200px, size 12 / 16 `ink-subtle`. Hover / focus: `bg-alpha-8 ring-line-strong`, name `ink`, the size slot swaps for a `w-10 h-4.5 rounded-tile` download button with a 12px glyph (same width reserved, nothing moves). Remote: detail "Google Drive ↗". Chips wrap in one row `gap-1.5`. |
+| Single image | box from Slack's size fitted into 420 × 260, `rounded-md ring-1 ring-inset ring-border`, reserved before load. |
+| Several images | `ImageGrid`. |
+| Image unavailable | the reserved box (single image: 420 × 160), `rounded-md bg-fill-card ring-1 ring-inset ring-border`, centred `gap-1.5`: 20px broken-image glyph `icon`, "Image unavailable" 13 / 20 medium `ink-body`, file name line 12 / 16 `ink-faint` ("pricing-hero-v1.png couldn't be loaded."), Try again unchanged. |
+
+## Unfurls (55), legacy attachments (56), shares (57)
+
+`get_jsx 247E-0`.
+
+| Element | Value |
+|---|---|
+| Card | `ATTACHMENT_CARD`: `w-120 max-w-full p-3 gap-1 rounded-md ring-1 ring-inset ring-border`. |
+| Source line | 14px `rounded-xs` icon, 12 / 16 `ink-faint`. |
+| Title / text | 14 / 20 semibold `ink`; 13 / 18 `ink-muted`. |
+| Media | `h-57 mt-1.5 rounded-sm ring-1 ring-inset ring-border-subtle`; video adds the play badge: 48px `rounded-full` `media-scrim` + `ring-1 ring-inset ring-edge`, 18px play glyph `media-ink`. |
+| Thumb | 64px `rounded-sm ring-1 ring-inset ring-border`, right side, `gap-3`. |
+| Legacy card | colour bar 3px full height at the left edge inside the card (`overflow-hidden`), content `p-3 pl-3.75 gap-2`; author 16px `rounded-tile` face + 12 / 16 medium `ink-secondary`; title 14 / 20 semibold `ink`; `FieldGrid size="card"`; footer `pt-0.5` 12px icon + 12 / 16 `ink-subtle` "Sentry · Today at 3:02 PM". Pretext stays above the card. |
+| Share | `w-140 max-w-full gap-3`, `QuoteBar`; content `py-0.5 gap-1`: 16px `rounded-tile` face + 13 / 18 semibold `ink-menu` author + 12 / 16 `ink-subtle` "in #eng · Monday"; text 15 / 22 `ink-body`; footer `pt-0.5 gap-2.5`: "View message" 12 / 16 medium `ink-muted`, `DotSeparator`, "4 replies" 12 / 16 `ink-subtle` (`preview.replyCount` from the API; hidden when 0 or null). |
+
+## App blocks (58–61)
+
+`get_jsx 24AG-0`, `24D5-0`.
+
+| Element | Value |
+|---|---|
+| Layout | blocks render inline in the column, no outer card, `w-160 max-w-full`, `gap-2.5`. Text inside blocks is 14 / 20 `ink-body` so message text stays loudest. |
+| Header block | 16 / 22 semibold `ink`. |
+| Section + accessory | text grows, accessory right, `gap-4`. |
+| Divider | 1px `bg-border`, full width. |
+| Fields | `FieldGrid size="block"`. |
+| Image block | `h-40` card `rounded-md ring-1 ring-inset ring-border bg-raised`. |
+| Context | 16px `rounded-tile` images, 12 / 16 `ink-faint`, `gap-1.5`. |
+| Table | raised card `w-160 rounded-md ring-1 ring-inset ring-border-subtle bg-raised overflow-hidden`; header `h-8 px-3.5 gap-5 bg-alpha-4` 12 / 16 medium `ink-subtle`; rows `h-9.5 px-3.5 gap-5` top inset `border-subtle`, cells 13 / 18 `ink-body`, first column 12 / 18 `ink-secondary`, numbers right-aligned tabular `ink`, muted columns `ink-muted`; zebra `fill-card` on even rows; footer `h-8.5 px-3.5` "Show 4 more" 12 / 16 medium `ink-muted` grows + "9 rows" 12 / 16 `ink-subtle`. |
+| Buttons | `h-7 px-3 rounded-control` 13 / 16 medium. Primary `action-primary` + `primary-foreground`. Default `bg-tab ring-1 ring-inset ring-border` `ink-menu`, hover `alpha-8`. Danger: the default quiet button with `destructive` text. URL: label then "↗" 12 / 16 medium `ink-faint`, `gap-1`. Overflow: 28px square quiet button, 14px glyph. |
+| Select / date / time | `h-7 rounded-control` quiet button; select `w-50 pl-2.5 pr-2 gap-1.5`, value 13 / 16 `ink-menu` grows, 10px chevron; date and time `px-2.5 gap-1.5` 13px glyph + value. |
+| Checkboxes | rows `gap-2`, list `gap-1.5 pt-0.5`; box 16px `rounded-tile`, checked `brand` + 10px tick, unchecked `ring-[1.5px] ring-inset ring-line-strong`; label 14 / 20 `ink-body`. |
+| Resolved line | an app context block; 14px glyph + 13 / 18 `ink-muted` ("Approved by Charlie Lamb · 10:14 AM"). |
+| Video block | no card: `w-120 gap-1.5`, title 14 / 20 semibold `ink`, 270px media `rounded-md ring-1 ring-inset ring-border` with the play badge, caption 12 / 16 `ink-subtle` ("YouTube · 3:42"). |
+| Call / remote file | `MediaRowCard`. Live: "3 in call · started 2:00 PM" with a 6px `rounded-xs` `success` dot, `ink-muted`; "Join ↗". Ended: "Ended · 32 min · 4 people" `ink-subtle`. Remote file: "Dropbox · 1.8 MB", "Open ↗". |
+
+## System events (64) and sending (65)
+
+`get_jsx 24GQ-0`.
+
+| Element | Value |
+|---|---|
+| System row | `py-1 pr-6 pl-17.5 gap-2`; pill `h-6 pl-1.5 pr-2 rounded-sm gap-1.5 bg-alpha-4 ring-1 ring-inset ring-border-subtle`, 14px glyph `icon`, verb text 12 / 16 `ink-faint`, names and quoted values 12 / 16 medium `ink-body`; time outside 11 / 16 `ink-subtle`. Tombstone has only the verb text. |
+| Folded joins | pill `pl-1`, face stack of 16px `rounded-tile` faces, 3px overlap, 1.5px `panel` ring; hover / open `bg-chip ring-tab-edge`; popover 260px `p-1`, rows `h-7 px-2 gap-2`, face, 13 / 16 medium `ink-secondary` name grows, "joined 9:02 AM" 11 / 14 `ink-subtle`. |
+| Outbox | body `opacity-55`; status line `h-4.5 gap-2`, actions separated by `DotSeparator`. Waiting: 12px clock `ink-faint`, "Waiting for connection" 12 / 16 `ink-faint` · Delete (12 / 16 medium `ink-muted`). Not sent: 12px alert `destructive`, "Not sent" 12 / 16 `destructive` · Retry (medium `ink-menu`) · Delete. |
+
+## Hover bar + More menu (66, 67)
+
+`get_jsx 24K8-0` (the bar and menus sit at the end of the board).
+
+| Element | Value |
+|---|---|
+| Bar | `absolute -top-4 right-6`, `h-8.5 p-0.75 gap-0.5 rounded-[9px] bg-raised border-thin border-edge shadow-floating`. Order: three frequent emoji (15px), add reaction, 1px × 16px `border` divider `mx-0.75`, reply in thread, forward, save for later, Slack mark, More. Buttons 28px `rounded-sm`, 15px glyph `icon`, hover `chip`, open `alpha-8` + `ink`. |
+| More menu | 260px `p-1`, existing menu rows (28px, 14px glyph, 13 / 16 medium `ink-secondary`, kbd chips U / L / P), separator, Open thread in split view, Open in Slack ↗. Remind submenu 220px with right-aligned 11 / 14 `ink-subtle` times. |
+
+## Emoji picker (68)
+
+`get_jsx 24YB-0` (picker at the end of the board).
+
+| Element | Value |
+|---|---|
+| Surface | 352px, `rounded-lg overflow-hidden bg-raised border-thin border-edge shadow-floating`. |
+| Search | `h-11 px-3 gap-2`, bottom inset `border-subtle`; 14px search glyph `ink-subtle`, input 13 / 18, placeholder `ink-subtle`, `Kbd` "esc". |
+| Grid | `pt-2 pb-1 px-2 gap-1`; section labels 11 / 14 medium `ink-subtle` (`py-1 px-1.5`, later sections `pt-2 pb-1`); cells 37 × 34 `rounded-sm`, 20 / 24 emoji, highlighted `alpha-8`. Sections: Frequently used, the workspace name (custom emoji), Emoji. |
+| Footer | `h-11 px-3 gap-2`, top inset `border-subtle`: highlighted emoji 22 / 26, `:tada:` 12 / 16 `ink-secondary` grows, then the existing "Add emoji · Open in Slack ↗" link. |
+
+## Mention card (69) and cross-link pills (70)
+
+`get_jsx 25BX-0`.
+
+| Element | Value |
+|---|---|
+| Mention card | hover 400ms on a person pill (click still opens the profile pane): 300px `p-3.5 gap-3 rounded-lg bg-raised border-thin border-edge shadow-floating`. Top row `gap-3`: 48px `rounded-lg` face with a 12px presence square (`presence`, 2.5px `raised` ring) at `-right-0.75 -bottom-0.75`; name 15 / 20 semibold `ink`, title 13 / 18 `ink-muted`, status 12 / 16 `ink-faint`. Local time row `gap-1.5`: 12px clock + "4:40 PM local time" 12 / 16 `ink-muted`. Actions `gap-2`: "Message" quiet block button grows, 28px ⋯ quiet button opening a 200px menu: Email, Copy email, View profile. Hidden fields collapse, nothing reserves space for them. |
+| Mail thread pill | the standard pill: 13px envelope glyph, subject label, "3 messages" detail. Opens the thread in the chat side pane. Hover hint below the pill after the tooltip delay: "Open in side pane" 12 / 16 medium `ink` + `Kbd` ↵ on the tooltip surface. |
+| Calendar event pill | the standard pill: 13px calendar glyph, event title, "Thu 2:00 PM" detail. Opens the event in the side pane. |
+
+## Verification
+
+`/dev/chat?state=types` (and `design`, `loading`) in dark at 1440 and a 640px split, Chrome DevTools MCP. Per board: one screenshot of the matching fixture, and computed-style checks (`apps/web/e2e/design/compare-styles.ts` function injected with `evaluate_script`) for the values in the tables. Gates: `bunx ultracite check`, `bun run typecheck`, `bun run knip`, `bun run --cwd apps/web test`.

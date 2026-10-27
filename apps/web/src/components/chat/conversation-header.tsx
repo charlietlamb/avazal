@@ -20,6 +20,7 @@ import { useChatDirectory } from "@/components/chat/chat-context";
 import { ConversationBar } from "@/components/chat/conversation-bar";
 import { ConversationTitle } from "@/components/chat/conversation-title";
 import { ConversationTopic } from "@/components/chat/conversation-topic";
+import { DotSeparator } from "@/components/chat/dot-separator";
 import { GroupConversationMenu } from "@/components/chat/group-conversation-menu";
 import { CONVERSATION_ICON_BUTTON } from "@/components/chat/header-styles";
 import { OrgBadge } from "@/components/chat/org-badge";
@@ -53,7 +54,7 @@ function PersonNote({
       {parts.map((part, index) => (
         <span key={part}>
           {index === 0 ? null : (
-            <span className="mx-1.5 inline-block size-0.75 rounded-full bg-ink-subtle align-middle" />
+            <DotSeparator className="mx-1.5 inline-block align-middle" />
           )}
           {part}
         </span>
