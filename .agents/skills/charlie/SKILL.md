@@ -18,6 +18,7 @@ description: Strict Charlie frontend standards for React and TypeScript work. Us
 - Put complex component logic in a custom hook with typed inputs and outputs.
 - Only use `useMemo` when it is clearly needed for expensive computation or referential stability. Do not memoize simple expressions by default.
 - Use shadcn/ui primitives before custom UI markup.
+- Follow the `composition-patterns` skill (`.agents/skills/composition-patterns`) for every component: compound components with shared context, `state` / `actions` / `meta` provider interfaces, explicit variant components instead of boolean modes, children over `renderX` props, no `forwardRef`, `use()` over `useContext()`. Generic parts live in `packages/ui`; apps compose them.
 - Use the `cn` util for className concatenation and conditional classes.
 
 ## Hard No

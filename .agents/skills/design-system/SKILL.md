@@ -8,6 +8,7 @@ description: Avazal's visual rules for the web app. Use before any UI work in ap
 Read `DESIGN.md` at the repo root before you change any UI. It is the source of truth for tokens, type, spacing, radii and component rules, and it names the file that implements each rule.
 
 - Reuse what it lists before adding markup. Shared in `packages/ui`: `StatusPill`, `EmptyState`, `Disclosure`, `tagVariants`, `CopyButton`. App-only in `apps/web`: `SettingsRow` lanes, `RecordTable`, `PaneMessage`, `ThreadBar`, `ContactAvatar`.
+- Build components with the `composition-patterns` skill: compound parts (`List`, `List.Row`, `List.Actions`…) in `packages/ui`, no boolean prop modes, explicit variants.
 - Use tokens from `packages/ui/src/styles/theme.css`. Never raw hex or Tailwind palette colors in app code.
 - Read values from Paper with `get_jsx` and `get_computed_styles`, never from screenshots.
 - Loading states follow the `no-layout-shift` skill.

@@ -22,6 +22,7 @@ description: Frontend engineering standards for React and TypeScript work. Use w
 When the task touches these areas, also apply the relevant project skill:
 
 - `shadcn` for shadcn/ui components, styling, component composition, and accessibility conventions.
+- `composition-patterns` for every component API: compound components, provider `state` / `actions` / `meta` interfaces, explicit variants over boolean props, children over render props.
 - `vercel-react-best-practices` for React and Next.js performance, rendering, data-fetching, and bundle guidance.
 - `tanstack-query-best-practices` for query keys, caching, mutations, invalidation, prefetching, SSR, and server state.
 - `baseline-ui` for the non-negotiable UI baseline — animation, accessibility, typography, layout, and performance constraints when building or reviewing components.
