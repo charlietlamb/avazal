@@ -3,7 +3,6 @@ import type {
   ActivityPage,
   ConversationDetail,
   MessagePage,
-  ThreadsPage,
 } from "@avazal/schema/chat-api";
 import type { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
 import type { Attachment, ChatMessage } from "@avazal/schema/chat-message";
@@ -27,6 +26,7 @@ import {
   fixtureThread,
   isTopLevel,
 } from "@/components/dev/chat-fixture-board";
+import { designThreadsPage } from "@/components/dev/chat-threads-fixture";
 import { messageTypesConversation } from "@/components/dev/chat-type-fixtures";
 import { FIXTURE_NOW } from "@/components/dev/mail-fixture-builders";
 
@@ -230,20 +230,6 @@ const activityPage = (tab: ShownActivityTab): ActivityPage => {
   };
 };
 
-const threadsPage = (): ThreadsPage => {
-  const threads = designBoard.conversations.flatMap((entry) =>
-    entry.messages
-      .filter((message) => entry.following.includes(message.id))
-      .map((root) => fixtureThread(entry, root, fixtureMembers(board)))
-  );
-  return {
-    threads,
-    conversations: designBoard.conversations
-      .filter((entry) => entry.following.length > 0)
-      .map(fixtureConversation),
-  };
-};
-
 const STATUS: Record<ChatFixtureState, "live" | "connecting" | "disconnected"> =
   {
     design: "live",
@@ -342,7 +328,10 @@ export const chatFixtureData = (
           mentions: activityPage("mentions").items.length,
           threads: activityPage("threads").items.length,
         },
-    threads: slot(loading ? null : threadsPage(), loading),
+    threads: slot(
+      loading ? null : designThreadsPage(designBoard, CHAT_FIXTURE_NOW),
+      loading
+    ),
     emoji: board.emoji,
     workspaces: connection === null ? [] : [connection],
     workspacesFailure: null,

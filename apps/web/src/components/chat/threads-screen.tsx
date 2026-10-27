@@ -1,11 +1,26 @@
 import type { ThreadsPage } from "@avazal/schema/chat-api";
-import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
-import { SmallCheckIcon } from "@/components/chat/chat-icons";
+import { ListGroup } from "@avazal/ui/components/list-group";
+import {
+  placeholderThreads,
+  threadDays,
+  withNewReplies,
+} from "@/chat/thread-rows";
+import { useChatDirectory } from "@/components/chat/chat-context";
 import { HeaderActions } from "@/components/chat/header-actions";
 import { HeaderNote } from "@/components/chat/header-bar";
+import { HomeBody } from "@/components/chat/home/home-body";
 import { HomeHeader, HomeTitle } from "@/components/chat/home/home-header";
 import { HomeScreen } from "@/components/chat/home/home-screen";
-import { ThreadCard } from "@/components/chat/thread-card";
+import { ListEmpty } from "@/components/chat/home/list-empty";
+import { ListFootnote } from "@/components/chat/home/list-footnote";
+import { ThreadRow } from "@/components/chat/thread-row";
+
+const noteOf = (page: ThreadsPage, loading: boolean): string => {
+  const fresh = withNewReplies(page);
+  return loading || fresh === 0
+    ? "Threads you follow"
+    : `Threads you follow · ${fresh} with new replies`;
+};
 
 export function ThreadsScreen({
   loading,
@@ -14,46 +29,44 @@ export function ThreadsScreen({
   readonly loading: boolean;
   readonly page: ThreadsPage;
 }) {
-  const conversations = new Map(
-    page.conversations.map(
-      (conversation) => [conversation.id, conversation] as const
-    )
-  );
+  const { now } = useChatDirectory();
+  const days = threadDays(loading ? placeholderThreads(now) : page, now);
   return (
     <HomeScreen>
       <HomeHeader>
         <HomeTitle>Threads</HomeTitle>
-        <HeaderNote>Threads you follow</HeaderNote>
-        <HeaderActions label="Threads options" />
+        <HeaderNote>{noteOf(page, loading)}</HeaderNote>
+        <HeaderActions label="Threads options" more={false} />
       </HomeHeader>
-      <SkeletonScope loading={loading}>
-        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-6 py-4 [scrollbar-gutter:stable]">
-          {page.threads.map((thread) => (
-            <ThreadCard
-              conversation={
-                conversations.get(thread.root.conversationId) ?? null
-              }
-              key={`${thread.root.conversationId}:${thread.root.id}`}
-              thread={thread}
-            />
-          ))}
-          <div className="flex flex-col items-center gap-1 pt-7">
-            <SmallCheckIcon className="size-4 text-ink-faint" />
-            <p className="font-medium text-ink-muted text-label">
-              {page.threads.length === 0
-                ? "No threads yet"
-                : "You've seen every thread you follow"}
-            </p>
-            <p className="text-ink-subtle text-xs">
-              Threads you followed elsewhere show up here after their next
-              reply.
-            </p>
-            <p className="pt-1 text-2xs text-ink-subtle leading-3.5">
-              Following and unfollowing · Only in Avazal
-            </p>
-          </div>
-        </div>
-      </SkeletonScope>
+      <HomeBody
+        empty={
+          <ListEmpty
+            description="Threads you followed elsewhere show up here after their next reply."
+            title="No threads yet"
+          />
+        }
+        footer={
+          <ListFootnote
+            trailing={
+              <span className="shrink-0 text-2xs text-ink-subtle leading-3.5">
+                Only in Avazal
+              </span>
+            }
+          >
+            Following and unfollowing
+          </ListFootnote>
+        }
+        isEmpty={days.length === 0}
+        loading={loading}
+      >
+        {days.map((day) => (
+          <ListGroup key={day.key} label={day.label}>
+            {day.items.map((row) => (
+              <ThreadRow key={row.key} row={row} />
+            ))}
+          </ListGroup>
+        ))}
+      </HomeBody>
     </HomeScreen>
   );
 }

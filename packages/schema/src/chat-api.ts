@@ -144,8 +144,14 @@ export const ActivityPage = Schema.Struct({
 });
 export type ActivityPage = typeof ActivityPage.Type;
 
+export const FollowedThread = Schema.Struct({
+  ...ThreadPage.fields,
+  newReplies: Schema.optionalWith(Schema.NonNegativeInt, { default: () => 0 }),
+});
+export type FollowedThread = typeof FollowedThread.Type;
+
 export const ThreadsPage = Schema.Struct({
-  threads: Schema.Array(ThreadPage),
+  threads: Schema.Array(FollowedThread),
   conversations: Schema.Array(Conversation),
 });
 export type ThreadsPage = typeof ThreadsPage.Type;

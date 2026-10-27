@@ -48,6 +48,7 @@ import {
   sql,
 } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
+import { newRepliesAfter } from "../domain/thread-unread";
 import { activityHits } from "./activity";
 import { conversationDetail, workspaceOrgs } from "./conversation-detail";
 import { findMember, searchMembers, visibleFile } from "./directory";
@@ -724,7 +725,11 @@ export const ChatReadsLive = Layer.effect(
         () => viewerIn(db, session, workspaceId),
         async (viewer) => {
           const roots = await db
-            .select({ message: chatMessage, conversation: chatConversation })
+            .select({
+              message: chatMessage,
+              conversation: chatConversation,
+              lastReadId: chatThreadState.lastReadMessageId,
+            })
             .from(chatThreadState)
             .innerJoin(
               chatMessage,
@@ -754,11 +759,22 @@ export const ChatReadsLive = Layer.effect(
                 root.message.conversationId,
                 root.message.externalId
               );
-              return threadPage(
+              const page = await threadPage(
                 viewer.accountId,
                 workspaceId,
                 root.message,
                 all.slice(-THREAD_PREVIEW)
+              );
+              return (
+                page && {
+                  ...page,
+                  newReplies: newRepliesAfter(
+                    all,
+                    root.message.externalId,
+                    root.lastReadId,
+                    viewer.memberId
+                  ),
+                }
               );
             })
           );

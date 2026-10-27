@@ -125,11 +125,11 @@ export const updateMessagePage = (
   messages: updateIn(page.messages, ref, update),
 });
 
-export const updateThreadPage = (
-  page: ThreadPage,
+export const updateThreadPage = <Page extends ThreadPage>(
+  page: Page,
   ref: MessageRef,
   update: MessageUpdate
-): ThreadPage => ({
+): Page => ({
   ...page,
   root: updateOne(page.root, ref, update),
   replies: updateIn(page.replies, ref, update),

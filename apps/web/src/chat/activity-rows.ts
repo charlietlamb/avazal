@@ -1,7 +1,7 @@
 import type { Conversation } from "@avazal/schema/chat";
 import type { ActivityItem, SidebarRow } from "@avazal/schema/chat-api";
 import { plainText } from "@avazal/schema/chat-rich-text";
-import { chatDay, chatDayKey } from "@/chat/chat-time";
+import { type DayGroup, groupByDay } from "@/chat/chat-time";
 import type { ChatView } from "@/chat/chat-view";
 import { shortcodeText } from "@/chat/emoji";
 
@@ -12,12 +12,6 @@ export interface ActivityRowModel {
   readonly preview: string;
   readonly target: ChatView;
   readonly unread: boolean;
-}
-
-export interface ActivityDay {
-  readonly key: string;
-  readonly label: string;
-  readonly rows: readonly ActivityRowModel[];
 }
 
 export const isThreadReply = (item: ActivityItem) =>
@@ -46,18 +40,17 @@ export const activityDays = (
   rows: readonly SidebarRow[],
   now: Date,
   timeZone?: string
-): readonly ActivityDay[] => {
+): readonly DayGroup<ActivityRowModel>[] => {
   const byId = new Map(
     conversations.map((entry) => [entry.id, entry] as const)
   );
   const remaining = new Map(
     rows.map((row) => [row.conversation.id, row.unread] as const)
   );
-  const days: ActivityDay[] = [];
-  for (const item of items) {
+  const models = items.map((item): ActivityRowModel => {
     const left = remaining.get(item.message.conversationId) ?? 0;
     remaining.set(item.message.conversationId, Math.max(0, left - 1));
-    const row: ActivityRowModel = {
+    return {
       key: `${item.kind}:${item.message.conversationId}:${item.message.id}:${item.actorId ?? ""}:${item.emoji ?? ""}`,
       item,
       conversation: byId.get(item.message.conversationId) ?? null,
@@ -65,13 +58,6 @@ export const activityDays = (
       target: targetOf(item),
       unread: left > 0,
     };
-    const key = chatDayKey(item.at, timeZone);
-    const last = days.at(-1);
-    if (last?.key === key) {
-      days[days.length - 1] = { ...last, rows: [...last.rows, row] };
-    } else {
-      days.push({ key, label: chatDay(item.at, now, timeZone), rows: [row] });
-    }
-  }
-  return days;
+  });
+  return groupByDay(models, (model) => model.item.at, now, timeZone);
 };

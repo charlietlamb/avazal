@@ -1,0 +1,72 @@
+import type { Conversation } from "@avazal/schema/chat";
+import type { FollowedThread, ThreadsPage } from "@avazal/schema/chat-api";
+import type { ChatMessage } from "@avazal/schema/chat-message";
+import { plainText } from "@avazal/schema/chat-rich-text";
+import { type DayGroup, groupByDay } from "@/chat/chat-time";
+import type { ChatView } from "@/chat/chat-view";
+import { shortcodeText } from "@/chat/emoji";
+import { placeholderActivity } from "@/chat/placeholders";
+
+export interface ThreadRowModel {
+  readonly at: Date;
+  readonly conversation: Conversation | null;
+  readonly key: string;
+  readonly latest: ChatMessage;
+  readonly newReplies: number;
+  readonly preview: string;
+  readonly replyCount: number;
+  readonly target: ChatView;
+}
+
+const rowOf = (
+  thread: FollowedThread,
+  conversations: ReadonlyMap<string, Conversation>
+): ThreadRowModel => {
+  const latest = thread.replies.at(-1) ?? thread.root;
+  return {
+    at: thread.root.thread?.latestReplyAt ?? latest.sentAt,
+    conversation: conversations.get(thread.root.conversationId) ?? null,
+    key: `${thread.root.conversationId}:${thread.root.id}`,
+    latest,
+    newReplies: thread.newReplies,
+    preview: shortcodeText(plainText(latest.content)),
+    replyCount: thread.root.thread?.replyCount ?? thread.replies.length,
+    target: {
+      kind: "conversation",
+      conversationId: thread.root.conversationId,
+      threadId: thread.root.id,
+    },
+  };
+};
+
+export const threadDays = (
+  page: ThreadsPage,
+  now: Date,
+  timeZone?: string
+): readonly DayGroup<ThreadRowModel>[] => {
+  const conversations = new Map(
+    page.conversations.map((entry) => [entry.id, entry] as const)
+  );
+  return groupByDay(
+    page.threads.map((thread) => rowOf(thread, conversations)),
+    (row) => row.at,
+    now,
+    timeZone
+  );
+};
+
+export const withNewReplies = (page: ThreadsPage): number =>
+  page.threads.filter((thread) => thread.newReplies > 0).length;
+
+export const repliesLabel = (count: number): string =>
+  count === 1 ? "1 reply" : `${count} replies`;
+
+export const placeholderThreads = (now: Date): ThreadsPage => ({
+  threads: placeholderActivity(now).items.map(({ message }) => ({
+    root: message,
+    replies: [],
+    members: [],
+    newReplies: 0,
+  })),
+  conversations: [],
+});

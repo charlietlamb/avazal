@@ -17,12 +17,22 @@ export const chatDay = (at: Date, now: Date, timeZone?: string) =>
 export const chatDayKey = (at: Date, timeZone?: string) =>
   dayLabelKey(at, timeZone);
 
+const DAY_MS = DAY_HOURS * HOUR_MINUTES * MINUTE_MS;
+
+const listDay = (at: Date, now: Date, timeZone?: string) => {
+  const near =
+    sameDayIn(at, now, timeZone) ||
+    sameDayIn(at, new Date(now.getTime() - DAY_MS), timeZone);
+  return near || now.getTime() - at.getTime() >= WEEK_DAYS * DAY_MS
+    ? chatDay(at, now, timeZone)
+    : formatIn(at, "EEEE", timeZone);
+};
+
 export const sidebarTime = (at: Date, now: Date, timeZone?: string) => {
   if (sameDayIn(at, now, timeZone)) {
     return chatClock(at, timeZone);
   }
-  return now.getTime() - at.getTime() <
-    WEEK_DAYS * DAY_HOURS * HOUR_MINUTES * MINUTE_MS
+  return now.getTime() - at.getTime() < WEEK_DAYS * DAY_MS
     ? formatIn(at, "EEE", timeZone)
     : formatIn(at, "d MMM", timeZone);
 };
@@ -61,4 +71,30 @@ export const agoLabel = (at: Date, now: Date) => {
   }
   const days = Math.round(hours / DAY_HOURS);
   return days === 1 ? "1 day ago" : `${days} days ago`;
+};
+
+export interface DayGroup<Item> {
+  readonly items: readonly Item[];
+  readonly key: string;
+  readonly label: string;
+}
+
+export const groupByDay = <Item>(
+  items: readonly Item[],
+  atOf: (item: Item) => Date,
+  now: Date,
+  timeZone?: string
+): readonly DayGroup<Item>[] => {
+  const days: DayGroup<Item>[] = [];
+  for (const item of items) {
+    const at = atOf(item);
+    const key = chatDayKey(at, timeZone);
+    const last = days.at(-1);
+    if (last?.key === key) {
+      days[days.length - 1] = { ...last, items: [...last.items, item] };
+    } else {
+      days.push({ key, label: listDay(at, now, timeZone), items: [item] });
+    }
+  }
+  return days;
 };

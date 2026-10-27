@@ -1,5 +1,6 @@
 import type { LaterItem, LaterState } from "@avazal/schema/chat-saved";
 import { browserTimeZone } from "@avazal/schema/zoned-time";
+import { ListRow, RowActions } from "@avazal/ui/components/list-row";
 import { cn } from "@avazal/ui/lib/utils";
 import { useNavigate } from "@tanstack/react-router";
 import {
@@ -18,13 +19,13 @@ import { dayClock } from "@/chat/saved-time";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { CompleteIcon } from "@/components/chat/chat-icons";
-import { ChatLink } from "@/components/chat/chat-link";
 import { ConversationIcon } from "@/components/chat/conversation-icon";
+import { RowLink } from "@/components/chat/home/row-link";
 import { LaterMoreMenu } from "@/components/chat/later/later-more-menu";
 import { ReminderMenu } from "@/components/chat/later/reminder-menu";
 
 const ICON_BUTTON =
-  "relative flex size-6 shrink-0 items-center justify-center rounded-item text-ink-muted outline-none hover:bg-alpha-4 hover:text-ink focus-visible:ring-2 focus-visible:ring-ring/30 aria-pressed:text-ink";
+  "relative flex size-6 shrink-0 items-center justify-center rounded-item text-icon outline-none hover:bg-alpha-4 hover:text-ink focus-visible:ring-2 focus-visible:ring-ring/30 aria-pressed:text-ink";
 
 const UNKNOWN_AUTHOR = { _tag: "Unknown" } as const;
 
@@ -68,12 +69,8 @@ export function LaterRow({
   const completed = item.state === "completed";
   const move = (state: LaterState) => onChange({ state });
   return (
-    <div className="relative flex shrink-0 gap-2.5 rounded-md px-3 py-2.5 has-[>a:focus-visible]:bg-alpha-4 has-[>a:hover]:bg-alpha-4">
-      <ChatLink
-        aria-label={`Open message from ${speaker.name}`}
-        className="absolute inset-0 rounded-md outline-none"
-        to={target}
-      />
+    <ListRow className="h-auto items-start py-2.5">
+      <RowLink label={`Open message from ${speaker.name}`} to={target} />
       <ChatAvatar speaker={speaker} />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="flex h-5 min-w-0 items-center gap-1.5">
@@ -107,7 +104,7 @@ export function LaterRow({
         remindAt={item.remindAt}
         reminderTime={reminderTime}
       />
-      <span className="flex w-14 shrink-0 items-center justify-end gap-1 self-center">
+      <RowActions className="w-14 gap-1 self-center">
         <button
           aria-label={completed ? "Move to in progress" : "Mark complete"}
           aria-pressed={completed}
@@ -128,7 +125,7 @@ export function LaterRow({
           onRemove={onRemove}
           state={item.state}
         />
-      </span>
-    </div>
+      </RowActions>
+    </ListRow>
   );
 }

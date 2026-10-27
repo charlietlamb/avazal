@@ -8,7 +8,6 @@ import { useSavedScene } from "@/chat/saved-scene";
 import { useChatPreferences } from "@/chat/use-chat-preferences";
 import { useLater } from "@/chat/use-later";
 import { useChatDirectory } from "@/components/chat/chat-context";
-import { HeaderMoreButton } from "@/components/chat/header-more-button";
 import { HomeBody } from "@/components/chat/home/home-body";
 import { HomeScreen } from "@/components/chat/home/home-screen";
 import { HomeTabsHeader } from "@/components/chat/home/home-tabs-header";
@@ -77,7 +76,6 @@ export function LaterScreen({ state }: { readonly state: LaterState }) {
         <span className="shrink-0 text-2xs text-ink-subtle leading-3.5">
           Only in Avazal
         </span>
-        <HeaderMoreButton label="Later options" />
       </HomeTabsHeader>
       <HomeBody
         empty={<ListEmpty {...EMPTY[state]} />}

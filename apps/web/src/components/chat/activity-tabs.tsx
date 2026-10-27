@@ -1,5 +1,4 @@
 import { ACTIVITY_TABS, type ShownActivityTab } from "@/chat/chat-view";
-import { HeaderMoreButton } from "@/components/chat/header-more-button";
 import { HomeTabsHeader } from "@/components/chat/home/home-tabs-header";
 
 const LABEL: Record<ShownActivityTab, string> = {
@@ -25,8 +24,6 @@ export function ActivityTabs({
         label: LABEL[tab],
         to: { kind: "activity", tab },
       }))}
-    >
-      <HeaderMoreButton label="Activity options" />
-    </HomeTabsHeader>
+    />
   );
 }
