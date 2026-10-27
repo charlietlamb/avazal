@@ -68,7 +68,7 @@ export function ConversationMenu({
             </span>
             <span className="flex-1">Copy</span>
           </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent className="w-50">
+          <DropdownMenuSubContent className="w-50" side="left">
             <ChannelMenuItem
               icon={<LinkIcon />}
               label="Copy link"
