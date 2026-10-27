@@ -1,5 +1,5 @@
+import { Button } from "@avazal/ui/components/button";
 import { useState } from "react";
-import { INTRO_BUTTON } from "@/components/chat/intro-styles";
 import { EditProfileDialog } from "@/components/chat/profile/edit-profile-dialog";
 import { StatusDialog } from "@/components/chat/status/status-dialog";
 import { useMyProfile } from "@/components/chat/status/use-my-profile";
@@ -11,20 +11,12 @@ export function SelfIntroActions() {
   const [dialog, setDialog] = useState<SelfDialog>(null);
   return (
     <div className="flex gap-2">
-      <button
-        className={INTRO_BUTTON}
-        onClick={() => setDialog("edit")}
-        type="button"
-      >
+      <Button onClick={() => setDialog("edit")} size="mail" variant="line">
         Edit profile
-      </button>
-      <button
-        className={INTRO_BUTTON}
-        onClick={() => setDialog("status")}
-        type="button"
-      >
+      </Button>
+      <Button onClick={() => setDialog("status")} size="mail" variant="line">
         Set a status
-      </button>
+      </Button>
       {member === null ? null : (
         <>
           <StatusDialog

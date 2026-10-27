@@ -2,6 +2,7 @@ import type { ChatMessage } from "@avazal/schema/chat-message";
 import { plainText } from "@avazal/schema/chat-rich-text";
 import type { MessageList } from "@avazal/schema/chat-surfaces";
 import { ListGroup } from "@avazal/ui/components/list-group";
+import { buttonVariants } from "@avazal/ui/lib/button-variants";
 import { chatClock, groupByDay } from "@/chat/chat-time";
 import type { ChatView } from "@/chat/chat-view";
 import { shortcodeText } from "@/chat/emoji";
@@ -10,7 +11,6 @@ import { ChatLink } from "@/components/chat/chat-link";
 import { SavedRow } from "@/components/chat/drafts/saved-row";
 import { SentMessageMenu } from "@/components/chat/drafts/sent-message-menu";
 import { RowLink } from "@/components/chat/home/row-link";
-import { ROW_BUTTON } from "@/components/chat/row-button-styles";
 
 const messageView = (message: ChatMessage): ChatView => ({
   kind: "conversation",
@@ -36,7 +36,13 @@ export function SentList({ page }: { readonly page: MessageList }) {
         <SavedRow
           actions={
             <>
-              <ChatLink className={ROW_BUTTON} to={messageView(message)}>
+              <ChatLink
+                className={buttonVariants({
+                  size: "compact-sm",
+                  variant: "tab",
+                })}
+                to={messageView(message)}
+              >
                 Open
               </ChatLink>
               <SentMessageMenu message={message} />

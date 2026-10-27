@@ -4,7 +4,6 @@ import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { validateChatSearch } from "@/chat/chat-view";
 import { PaneGlyph } from "@/components/tabs/tab-icons";
-import { TITLEBAR_BUTTON } from "@/components/tabs/tab-styles";
 
 interface ClosedPane {
   readonly conversation: ConversationId | undefined;
@@ -49,10 +48,9 @@ export function ChatPaneToggle() {
     <Button
       aria-label="Side pane"
       aria-pressed={open}
-      className={TITLEBAR_BUTTON}
       onClick={toggle}
       size="icon-sm"
-      variant="ghost"
+      variant="titlebar"
     >
       <PaneGlyph className="size-3.75" />
     </Button>

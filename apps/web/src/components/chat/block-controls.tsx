@@ -14,13 +14,15 @@ import {
 } from "@avazal/ui/components/popover";
 import { Radio, RadioGroup } from "@avazal/ui/components/radio-group";
 import { Textarea } from "@avazal/ui/components/textarea";
+import { SOFT_FILL } from "@avazal/ui/lib/button-variants";
+import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { CalendarBlankIcon, ClockIcon } from "@phosphor-icons/react";
 import { format, isValid, parseISO } from "date-fns";
 import { useState } from "react";
 import type { AppControl, AppOption } from "@/chat/app-content/app-content";
 import { useActionScope } from "@/components/chat/block-actions";
-import { BlockButton, QUIET_CONTROL } from "@/components/chat/block-button";
+import { BlockButton } from "@/components/chat/block-button";
 import { BlockSelect, CONTROL_FACE } from "@/components/chat/block-select";
 import { DotsIcon } from "@/components/chat/chat-icons";
 import { ThumbImage } from "@/components/chat/thumb-image";
@@ -52,8 +54,8 @@ function Overflow({
       <DropdownMenuTrigger
         aria-label="More actions"
         className={cn(
-          QUIET_CONTROL,
-          "flex size-7 shrink-0 items-center justify-center rounded-control text-icon outline-none focus-visible:ring-2 focus-visible:ring-ring/30 data-popup-open:bg-alpha-8 data-popup-open:text-ink [&_svg]:size-3.5"
+          SOFT_FILL,
+          `flex size-7 shrink-0 items-center justify-center rounded-control text-icon outline-none ${FOCUS_RING} data-popup-open:bg-alpha-8 data-popup-open:text-ink [&_svg]:size-3.5`
         )}
         disabled={scope.pending !== null}
       >

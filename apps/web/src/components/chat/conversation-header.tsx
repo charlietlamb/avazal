@@ -1,5 +1,6 @@
 import type { Conversation, Presence } from "@avazal/schema/chat";
 import type { ExternalId } from "@avazal/schema/chat-ids";
+import { iconButtonVariants } from "@avazal/ui/lib/icon-button-variants";
 import { externalOrg, orgsById } from "@/chat/channel-admin";
 import {
   conversationTitle,
@@ -22,7 +23,6 @@ import { ConversationTitle } from "@/components/chat/conversation-title";
 import { ConversationTopic } from "@/components/chat/conversation-topic";
 import { DotSeparator } from "@/components/chat/dot-separator";
 import { GroupConversationMenu } from "@/components/chat/group-conversation-menu";
-import { CONVERSATION_ICON_BUTTON } from "@/components/chat/header-styles";
 import { OrgBadge } from "@/components/chat/org-badge";
 import { PresenceAvatar } from "@/components/chat/presence-avatar";
 import { TitleChip } from "@/components/chat/title-chip";
@@ -150,7 +150,10 @@ export function ConversationHeader({
           more={
             <GroupConversationMenu
               conversation={conversation}
-              triggerClassName={CONVERSATION_ICON_BUTTON}
+              triggerClassName={iconButtonVariants({
+                size: "lg",
+                variant: "toolbar",
+              })}
             />
           }
           muted={muted}

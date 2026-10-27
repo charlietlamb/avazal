@@ -1,4 +1,4 @@
-import { ROW_OUTLINE_BUTTON } from "@/components/chat/row-button-styles";
+import { Button } from "@avazal/ui/components/button";
 import { CheckIcon } from "@/components/mail/nav-icons";
 
 export function ActivityDoneButton({
@@ -7,9 +7,9 @@ export function ActivityDoneButton({
   readonly onDone: () => void;
 }) {
   return (
-    <button className={ROW_OUTLINE_BUTTON} onClick={onDone} type="button">
+    <Button onClick={onDone} size="compact-xs" variant="hairline">
       <CheckIcon className="size-2.75 text-ink-secondary" />
       Done
-    </button>
+    </Button>
   );
 }

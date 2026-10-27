@@ -1,15 +1,13 @@
 import type { ScheduledMessage } from "@avazal/schema/chat-api";
 import { plainText } from "@avazal/schema/chat-rich-text";
 import { browserTimeZone } from "@avazal/schema/zoned-time";
+import { buttonVariants } from "@avazal/ui/lib/button-variants";
+import { iconButtonVariants } from "@avazal/ui/lib/icon-button-variants";
 import { shortcodeText } from "@/chat/emoji";
 import { dayClock } from "@/chat/saved-time";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ReminderIcon, TrashIcon } from "@/components/chat/chat-icons";
 import { SavedRow } from "@/components/chat/drafts/saved-row";
-import {
-  ROW_BUTTON,
-  ROW_ICON_BUTTON,
-} from "@/components/chat/row-button-styles";
 
 export function ScheduledList({
   busy,
@@ -31,7 +29,7 @@ export function ScheduledList({
       actions={
         <>
           <button
-            className={ROW_BUTTON}
+            className={buttonVariants({ size: "compact-sm", variant: "tab" })}
             disabled={busy}
             onClick={() => onEdit(item)}
             type="button"
@@ -39,7 +37,7 @@ export function ScheduledList({
             Edit
           </button>
           <button
-            className={ROW_BUTTON}
+            className={buttonVariants({ size: "compact-sm", variant: "tab" })}
             disabled={busy}
             onClick={() => onSendNow(item)}
             type="button"
@@ -48,7 +46,7 @@ export function ScheduledList({
           </button>
           <button
             aria-label="Cancel scheduled message"
-            className={ROW_ICON_BUTTON}
+            className={iconButtonVariants({ size: "sm" })}
             disabled={busy}
             onClick={() => onCancel(item)}
             type="button"

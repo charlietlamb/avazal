@@ -1,6 +1,8 @@
 import { plainText } from "@avazal/schema/chat-rich-text";
 import type { ChatDraft } from "@avazal/schema/chat-saved";
 import { browserTimeZone } from "@avazal/schema/zoned-time";
+import { buttonVariants } from "@avazal/ui/lib/button-variants";
+import { iconButtonVariants } from "@avazal/ui/lib/icon-button-variants";
 import type { ChatView } from "@/chat/chat-view";
 import { shortcodeText } from "@/chat/emoji";
 import { draftAge } from "@/chat/saved-time";
@@ -9,10 +11,6 @@ import { TrashIcon } from "@/components/chat/chat-icons";
 import { ChatLink } from "@/components/chat/chat-link";
 import { SavedRow } from "@/components/chat/drafts/saved-row";
 import { RowLink } from "@/components/chat/home/row-link";
-import {
-  ROW_BUTTON,
-  ROW_ICON_BUTTON,
-} from "@/components/chat/row-button-styles";
 
 const draftView = (draft: ChatDraft): ChatView => ({
   kind: "conversation",
@@ -33,12 +31,15 @@ export function DraftsList({
     <SavedRow
       actions={
         <>
-          <ChatLink className={ROW_BUTTON} to={draftView(draft)}>
+          <ChatLink
+            className={buttonVariants({ size: "compact-sm", variant: "tab" })}
+            to={draftView(draft)}
+          >
             Open
           </ChatLink>
           <button
             aria-label="Delete draft"
-            className={ROW_ICON_BUTTON}
+            className={iconButtonVariants({ size: "sm" })}
             onClick={() => onDelete(draft)}
             type="button"
           >

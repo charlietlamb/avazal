@@ -5,12 +5,12 @@ import {
   RowLane,
   RowText,
 } from "@avazal/ui/components/list-row";
+import { buttonVariants } from "@avazal/ui/lib/button-variants";
 import { durationLabel, liveLine } from "@/chat/huddle-text";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ChatLink } from "@/components/chat/chat-link";
 import { ConversationLane } from "@/components/chat/conversation-lane";
 import { HuddleFaces } from "@/components/chat/huddles/huddle-faces";
-import { ROW_BUTTON } from "@/components/chat/row-button-styles";
 import { HuddleIcon } from "@/components/chat/surfaces/surface-icons";
 
 export function LiveHuddleRow({ entry }: { readonly entry: HuddleEntry }) {
@@ -32,7 +32,7 @@ export function LiveHuddleRow({ entry }: { readonly entry: HuddleEntry }) {
       </RowLane>
       <RowActions always className="w-74">
         <ChatLink
-          className={ROW_BUTTON}
+          className={buttonVariants({ size: "compact-sm", variant: "tab" })}
           to={{
             kind: "conversation",
             conversationId: entry.conversationId,

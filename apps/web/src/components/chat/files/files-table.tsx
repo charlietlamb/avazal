@@ -2,6 +2,7 @@ import { formatSize } from "@avazal/schema/attachment";
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import type { FileEntry } from "@avazal/schema/chat-surfaces";
 import { type DataColumn, DataTable } from "@avazal/ui/components/data-table";
+import { iconButtonVariants } from "@avazal/ui/lib/icon-button-variants";
 import { cn } from "@avazal/ui/lib/utils";
 import { memberSpeaker } from "@/chat/chat-directory";
 import { fileDay, fileTitle } from "@/chat/file-kinds";
@@ -12,7 +13,6 @@ import { DownloadIcon } from "@/components/chat/chat-icons";
 import { fileKindOf } from "@/components/chat/file-kind";
 import { FileRowMenu } from "@/components/chat/files/file-row-menu";
 import type { FileLabels } from "@/components/chat/files/use-file-labels";
-import { ROW_ICON_BUTTON } from "@/components/chat/row-button-styles";
 import { useFileHref } from "@/components/chat/surfaces/file-image";
 import { fileExtension } from "@/mail/compose-attachments";
 
@@ -96,7 +96,10 @@ export function FilesTable({
             {href === null ? null : (
               <a
                 aria-label={`Download ${fileTitle(entry.file)}`}
-                className={cn(ROW_ICON_BUTTON, "text-ink-secondary")}
+                className={iconButtonVariants({
+                  size: "sm",
+                  variant: "secondary",
+                })}
                 href={href}
                 {...fileLinkAttributes("download", entry.file.name)}
               >
