@@ -1,0 +1,123 @@
+# Sidebar spec
+
+Source: Paper file "Charlie 2", page "Avazal run", section 2 "Sidebar". Boards: CP C1 and AW S1 (11–13, nav, channel and DM rows), SF A1 and AW D1 (14, channel right-click), AW D2 (15, Channels + menu and Browse channels), R17 1–4 (17, Slack connection, full app). 16 (workspace menu) and 18 (sidebar loading) have no design and stay as they are. Values were read with `get_jsx` (dark only) and mapped to tokens with the hex table in `shell-nav-spec.md`. Build from the section 1 primitives; do not add parallel versions.
+
+Owner decisions that override the boards:
+
+- Brand is logo blue `#1200FF` (`brand`), never purple.
+- Every menu looks like ⌘K (`MENU_*`, 32px rows, 15px glyphs, `<Kbd>` keys). The right-click boards draw the old 28/30px `raised` menu with 0.5px separators; use the section 1 menu anatomy.
+- One keycap everywhere: `<Kbd>`. Browse's `esc` and `↵` chips and the connect button's `⌘↵` are `<Kbd>` (`variant="brand"` on the brand button).
+- Counts in the sidebar are plain numbers (Paper), not `CountBadge`. The tab strip and rail keep their badges and dots.
+
+## Shared primitives used
+
+| Primitive | Path | Used for |
+|---|---|---|
+| Sidebar row | `apps/web/src/components/mail/sidebar-nav-item.tsx` `SIDEBAR_ITEM` | every nav, channel and DM row |
+| Count slot | `apps/web/src/components/mail/sidebar-count.tsx` `SidebarCount` (new) | nav counts, channel counts, the huddle live dot; shared with mail nav rows |
+| Keycap | `packages/ui/src/components/ui/kbd.tsx` via `KeyTiles` | New message `C`, menu shortcuts, browse `esc` / `↵`, connect `⌘↵` |
+| Menus | `packages/ui/src/lib/popup.ts`, `dropdown-menu.tsx`, `context-menu.tsx` | channel right-click, Channels + menu |
+| Command list | `packages/ui/src/components/ui/command.tsx`, `apps/web/src/components/shell/command-menu-styles.ts`, `command-menu-footer.tsx`, `command-menu-glyphs.tsx` | Browse channels dialog |
+| Connect screen | `apps/web/src/components/shell/connect-state.tsx`, `empty-art.tsx` | chat not connected and connecting main area (same layout as Inbox and Calendar) |
+| Avatar | `apps/web/src/components/chat/chat-avatar.tsx` `size="xs"` | DM rows |
+
+## 11 · Nav rows
+
+Owner: `apps/web/src/components/chat/chat-sidebar.tsx` (`NavRow`), `chat/new-message/new-message-nav-row.tsx`, `mail/sidebar-nav-item.tsx`.
+
+| Element | Value |
+|---|---|
+| Sidebar column | 252px, `pt-2`, 1px left inset `#FFFFFF0D` rule (section 1 `SIDEBAR_PANEL`, unchanged). |
+| Head | `h-9 px-2`, `justify-between`. Workspace title button 28px (`h-7`), `px-2`, 6px gap, 7px radius (`rounded-control`): name 13 / 16 semibold `ink`, 12px chevron stroke 1.4 `ink-faint`. Right: search and sidebar toggle, 28px ghost, 2px gap (`gap-0.5`), glyphs `ink-faint` (search 15px, toggle 14px). |
+| Nav list | `px-2 pt-1.5 pb-2.5`, 1px gap (`gap-px`). |
+| Row | `SIDEBAR_ITEM`: 28px (`h-7`), `px-2`, 8px gap, 8px radius (`rounded-md`), 13 / 16 medium `ink-muted`, `tracking-control` (-0.13px). Icon slot 14px (`w-3.5`), glyph 14px `icon`. |
+| Active row | `tab-active` fill, 1px inset `tab-edge` ring, `shadow-panel`, label and glyph `ink` (Paper's ref boards draw the old `#FFFFFF13` / `#FFFFFF14`; section 1 maps both to these tokens). |
+| Trailing slot | one 18px slot (`SidebarCount`: `flex h-4.5 min-w-4.5 shrink-0 items-center justify-center`), last in the row. Because the New message keycap is 18px wide (`Kbd` `min-w-4.5`) and sits last in the same row, every count centres under the `C`. Empty slots still render so nothing moves when a count appears. |
+| Count | 11 / 14 regular `ink-faint`, `tabular-nums` (`text-2xs leading-3.5`). Hidden when 0 (slot kept). |
+| New message | compose glyph, "New message", `<KeyTiles keys={["c"]} />` (18px keycap, 11 / 12 medium `ink-muted`). |
+| Activity | bell glyph, count = unread total. |
+| Threads | thread glyph, no count. |
+| Drafts & sent | paper-plane glyph, count = drafts. |
+| Files | file glyph, no count. |
+| Huddles | only with `capabilities.huddles`; live dot = 6px `presence` circle centred in the slot, sr-only "Live now", when any row has a huddle. |
+| Later | bookmark glyph, note "Only in Avazal" 11 / 14 `ink-subtle` in place of the slot (wider than 18px, right-aligned). |
+| DMs tab mode | when `preferences.dmsTab`, a "Direct messages" row (comment glyph) and the DM section is hidden. |
+| Divider | `mx-4 h-px bg-border-subtle`. |
+
+## 12 · Channel rows
+
+Owner: `apps/web/src/components/chat/chat-sidebar-row.tsx`, `channels/channel-row-icon.tsx`, `channels/channel-row-count.tsx`.
+
+| Element | Value |
+|---|---|
+| Sections | `px-2 pt-2.5 pb-4`; header `h-7 pl-2 pr-1` 12 / 16 medium `ink-faint` ("Channels", "Direct messages"); 1px gap rows; 12px spacer between sections. |
+| Row | `SIDEBAR_ITEM`, same as nav. Name 13 / 16 medium `ink-muted`, truncates. |
+| Icon | 14px slot: `#` (stroke 1.4), lock (private), two squares (shared), clock in `ink-subtle` (pending share). |
+| Unread | name semibold `ink`, count in the 18px slot = mentions, else unread messages (11 / 14 `ink-faint`). |
+| Muted | whole row 60% (`opacity-60`), no bold, no count. |
+| Pending | name and icon `ink-subtle`, slot shows "Pending" (`ink-subtle`, `min-w-4.5` so it grows left). |
+| Active | active look above. |
+
+## 13 · DM rows
+
+| Element | Value |
+|---|---|
+| Leading | 16px avatar (`ChatAvatar size="xs"`, 4px `rounded-tile` today; Paper 3px with 1px `#FFFFFF1A` inset outline), initials 9 / 12 medium at `avatar-ink`. With avatars off, a 8px hollow `ink-faint` ring. |
+| Name | 13 / 16 `font-book` (450) `ink-muted`; unread semibold `ink`. "you" 12 / 16 regular `ink-faint` after self DMs; external org as `OrgLabel` (16px, `px-1`, 11 / 14 `ink-muted`, `shadow-line`). |
+| Time | 28px slot (`w-7`), right-aligned, 11 / 14 regular `ink-faint`, `tabular-nums`, clips with an ellipsis ("Oct…"). Today 52px (`w-13`); change it. |
+
+## 14 · Channel right-click
+
+Owner: `apps/web/src/components/chat/channels/sidebar-channel-menu.tsx`, `channel-menu-item.tsx`. `<ContextMenu>` around each channel row, `DropdownMenuContent className="w-65"` (260px).
+
+| Row | Glyph | Trailing |
+|---|---|---|
+| Channel details | info circle | |
+| Copy link | link | |
+| Mark as read | check | `DropdownMenuShortcut` "Esc"; only when the row is unread |
+| separator | | |
+| Mute | bell off | "Open in Slack ↗" `MENU_HINT` (`ChannelLinkItem`, hidden without `linkOut`) |
+| separator | | |
+| Leave channel | sign-out arrow, `destructive` | |
+
+Paper also draws Open in split view, Notifications (submenu) and Move to section ("Only in Avazal"). The index scopes 14 to details, copy link, mute and leave, and there is no backend for the other three; leave them out. Mark as read uses `useMarkConversationRead`.
+
+## 15 · Channels + menu and Browse channels
+
+Owner: `apps/web/src/components/chat/channels/channels-add-menu.tsx`, `browse-channels-dialog.tsx` (+ `browse-channel-row.tsx`), `channel-dialogs-host.tsx`.
+
+Channels + menu: a 20px (`size-5`) `rounded-tile` button at the right of the Channels header, 12px plus `ink-faint`, hidden until the section is hovered or focused (`group-hover/section:opacity-100`, always on coarse pointers, kept while open). Opens `DropdownMenuContent className="w-60"`: "Create a channel" (plus), "Browse channels" (`#`). No board draws this menu; it uses the section 1 anatomy.
+
+Browse channels, styled like ⌘K:
+
+| Element | Value |
+|---|---|
+| Panel | `CommandDialog`, 560px (`w-140`), `top-35`, `menu` fill, 14px `rounded-palette`, `shadow-palette`, `overflow-clip`, `SCRIM_BACKDROP`. |
+| Search row | `CommandInput` (52px `h-13`, `px-4`, 10px gap, bottom `border-subtle` rule): 16px search glyph stroke 1.4 `ink-faint`, input 15 / 20 `ink`, placeholder "Browse channels" `ink-subtle`, then "38 public" 12 / 16 `ink-subtle` (`COMMAND_ROW_HINT`), then `<Kbd>esc</Kbd>`. |
+| List | `p-1.5`, max 420px (`max-h-105`). |
+| Groups | ⌘K group headings (`COMMAND_GROUP`): "Not joined", "Joined", "Archived", sentence case, 12 / 16 medium `ink-subtle`, first `pt-2`, later `pt-3`, `pb-1.5`. Empty groups are dropped. |
+| Row | `COMMAND_ROW`: 36px (`h-9`), `px-2.5`, 10px gap, 8px radius. 16px slot with the 14px channel glyph (stroke 1.3) `icon` (`ink-secondary` when highlighted); name 14 / 20 regular `ink-menu`, `shrink-0`, truncates past half the row; description 13 / 20 `ink-faint`, `flex-1`, one line; member count 12 / 16 `ink-subtle`, tabular. |
+| Highlighted | `menu-selected` fill, name medium `ink`. Not-joined rows add a "Join" chip: 24px (`h-6`), `pl-2 pr-1.5`, 6px radius, `chip` fill, 6px gap, "Join" 12 / 16 medium `ink`, `<Kbd>↵</Kbd>`. Rows keep `pr-1.5` space so the chip never moves the count. |
+| Joined | trailing 12px check (stroke 1.3, `icon`) in an 18px slot. |
+| Archived | box glyph `ink-subtle`, name `ink-faint`, description slot "Read only" `ink-subtle`, no count. |
+| Footer | `CommandMenuFooter` with hints "↑↓ to move", "↵ to join", "⌘↵ to preview"; 40px (`h-10`), `pl-4 pr-2`, then a quiet "+ Create channel" ghost button: 26px (`h-6.5`), `px-2`, 6px radius, 6px gap, 12px plus stroke 2 and 12 / 16 medium `ink-secondary`, hover `alpha-4`. |
+| Behaviour | ↵ joins a not-joined channel then opens it; opens joined and archived ones. ⌘↵ previews (opens without joining). Create channel closes Browse and opens the create dialog. A join failure shows one 12 / 16 `destructive` line above the groups. Nothing matched: 13 / 20 `ink-faint` "No channels called that." |
+
+## 17 · Slack connection (R17)
+
+Owner: `apps/web/src/components/chat/chat-sidebar.tsx`, `workspace-title.tsx`, `connect-workspace-title.tsx`, `sidebar-placeholder.tsx` (new), `sidebar-sync-strip.tsx` (new), `sidebar-disconnected-card.tsx` (new), `connect-card.tsx`, `connecting-screen.tsx` (new), `composer-slot.tsx`, `reconnect-composer-notice.tsx` (new); `chat/workspace-state.ts`, `chat/connect-pending.ts` (new), `components/shell/empty-art.tsx` (`ChatArt`). Dev scenes: `/dev/chat?state=empty|connecting|syncing|disconnected`.
+
+States come from what the app has: no connection (not connected); a chat link started in the desktop app and not yet back (connecting: `connect-pending.ts`, set after `desktop.invoke("link")` resolves, cleared by Cancel or when a connection arrives; the web build redirects to Slack so it never shows); `workspaceState` `connecting` or `syncing` (first sync: workspace status `connecting`, or `sync.backfilled < sync.conversations`); `disconnected` (workspace disconnected or `account.status !== "active"`).
+
+| State | Sidebar | Main |
+|---|---|---|
+| Not connected | Head: "Connect Slack" brand button, 34px (`h-8.5`), `pl-2.5 pr-1.5`, 8px radius, 8px gap, 14px Slack mark in `primary-foreground`, 13 / 20 medium `primary-foreground`, fills the head beside the sidebar toggle. Body: placeholder rows. | `ConnectState`: `ChatArt`, "Chat", "Connect Slack to read, reply and triage every channel and DM here. Avazal acts as you; Slack stays the source of truth.", brand "Connect Slack" + `<Kbd variant="brand">⌘↵</Kbd>`. Unavailable: same layout, "Connecting a Slack workspace isn't switched on yet. Email and Calendar work as usual.", no button. |
+| Connecting | Head: "Waiting for Slack…" status, same 34px box, `chip` fill, 1px inset `border` ring, 14px spinner (track `line-strong`, arc `ink-secondary`, stroke 1.6), 13 / 20 medium `ink-secondary`. Body: placeholder rows. | `ConnectState`: `ChatArt`, "Finish in your browser", "Approve Avazal in the Slack tab we opened. This page carries on by itself once you do.", "Reopen Slack" (32px `line` button: `chip` fill, 1px `border` ring, 13 / 16 medium `ink-menu`) and "Cancel" (32px, `px-2`, 13 / 20 `ink-muted`). |
+| First sync | Below the head: sync strip `px-4 pb-2.5`, 8px gap: 3px bar (`h-0.75`, 2px radius, `border` track, `ink` fill scaled to the percent, no layout change as it fills), "Syncing 38%" 12 / 16 `ink-faint`, tabular. Rows with no messages yet (`latestMessageAt === null`) are unsynced: icon `ink-ghost`, name `ink-subtle`, and the first of them shows a 12px spinner (track `line-strong`, arc `ink-faint`, stroke 1.8) in the count slot. | Unchanged: conversations render; the default view keeps `SyncCard`. |
+| Disconnected | Below the head: card `mx-2 mt-0.5 mb-2 p-2.5`, 8px radius, `fill-fold`, 1px inset `border` ring, 6px gap: 14px unplugged glyph `ink-muted` + "Slack disconnected" 13 / 20 medium `ink`; "Reading works. Sending is paused." 12 / 16 `ink-faint`; "Reconnect" brand button 28px (`h-7`), full width, 7px radius, `mt-0.5`, 12 / 16 medium. Rows unchanged. | Conversations render; the composer is replaced by "Reconnect Slack to send": 44px (`h-11`), `mx-3 mb-3 px-3`, 10px radius, `fill-card`, 1px inset `border-subtle` ring, 8px gap, 14px unplugged glyph `ink-faint`, 13 / 20 `ink-subtle`. The default view keeps `DisconnectedCard`. |
+
+Placeholder rows: `px-2.5 pt-0.5`, after a 10px spacer; three rows then a "Channels" label (`pt-3 pb-1 px-2`, 12 / 16 medium `ink-ghost`) then four rows. Row: 28px (`h-7`), `px-2`, 10px gap: 14px `rounded-tile` square and an 8px tall `rounded-tile` bar, both `alpha-4`. Bar widths 84, 64, 96 / 70, 92, 58, 80px.
+
+Sync percent: `sync.backfilled / sync.conversations` (what `SyncCard` already uses). The backend does not say which conversation is syncing now; the spinner goes on the first unsynced row, which is an approximation.
+
+Paper's R17 boards draw rows at 6px radius, 10px gap and regular weight; that is board shorthand. Rows keep the 11–13 spec.
