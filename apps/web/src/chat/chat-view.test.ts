@@ -6,7 +6,9 @@ import {
 } from "@avazal/schema/chat-ids";
 import {
   chatView,
+  linkedSearch,
   patchChatSearch,
+  profileSearch,
   searchFor,
   validateChatSearch,
   workspaceSearch,
@@ -72,6 +74,7 @@ describe("chat search", () => {
     });
     expect(workspaceSearch(other)(search)).toEqual({
       workspace: other,
+      linked: undefined,
       conversation: undefined,
       thread: undefined,
       view: undefined,
@@ -131,6 +134,25 @@ describe("directory, search and panes", () => {
       validateChatSearch({ details: "members", profile: "U0MAYA" })
     ).toEqual({
       profile: maya,
+    });
+  });
+
+  test("one side pane at a time: a profile wins over a linked object", () => {
+    expect(validateChatSearch({ linked: "mail:thr_1", tab: "dms" })).toEqual({
+      tab: "dms",
+      linked: "mail:thr_1",
+    });
+    expect(
+      validateChatSearch({ linked: "mail:thr_1", profile: "U0MAYA" })
+    ).toEqual({ profile: maya });
+    expect(validateChatSearch({ linked: "event:soon:e1" })).toEqual({});
+    expect(
+      linkedSearch({ kind: "mail-thread", threadId: "thr_2" })({ tab: "dms" })
+    ).toEqual({ tab: "dms", profile: undefined, linked: "mail:thr_2" });
+    expect(profileSearch(maya)({ tab: "dms" })).toEqual({
+      tab: "dms",
+      profile: maya,
+      linked: undefined,
     });
   });
 });
