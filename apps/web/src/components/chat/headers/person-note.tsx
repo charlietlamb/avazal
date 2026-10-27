@@ -1,6 +1,6 @@
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import { Dot } from "@avazal/ui/components/dot";
-import { chatClock } from "@/chat/chat-time";
+import { clock12 } from "@avazal/ui/lib/time-label";
 import { shortcodeText } from "@/chat/emoji";
 import { presenceNotes } from "@/chat/realtime-model";
 import { useLivePresence } from "@/chat/use-realtime";
@@ -22,7 +22,7 @@ export function PersonNote({ memberId }: { readonly memberId: ExternalId }) {
   const parts = [
     status,
     ...presenceNotes(presence, now),
-    member?.timeZone ? `${chatClock(now, member.timeZone)} local` : null,
+    member?.timeZone ? `${clock12(now, member.timeZone)} local` : null,
   ].filter((part): part is string => Boolean(part));
   return (
     <ConversationBar.Topic>

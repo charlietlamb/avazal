@@ -4,6 +4,7 @@ import {
   SidebarMenuItem,
 } from "@avazal/ui/components/ui/sidebar-menu";
 import { SIDEBAR_ITEM } from "@avazal/ui/lib/list-styles";
+import { weekStamp } from "@avazal/ui/lib/time-label";
 import { cn } from "@avazal/ui/lib/utils";
 import { memo, type ReactNode } from "react";
 import { externalOrg, orgsById } from "@/chat/channel-admin";
@@ -15,7 +16,6 @@ import {
   type Speaker,
 } from "@/chat/chat-directory";
 import { useChatDisplay } from "@/chat/chat-display";
-import { sidebarTime } from "@/chat/chat-time";
 import type { RowSync } from "@/chat/workspace-state";
 import { ChannelRowCount } from "@/components/chat/channels/channel-row-count";
 import { ChannelRowIcon } from "@/components/chat/channels/channel-row-icon";
@@ -61,7 +61,7 @@ export const ChatSidebarRow = memo(function ChatSidebarRow({
   const latestLabel =
     conversation.latestMessageAt === null
       ? ""
-      : sidebarTime(conversation.latestMessageAt, now);
+      : weekStamp(conversation.latestMessageAt, now);
   const speaker = conversationSpeaker(conversation, members, me);
   const org =
     conversation.dmMemberId === null

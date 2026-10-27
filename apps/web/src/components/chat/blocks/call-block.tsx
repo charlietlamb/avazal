@@ -1,5 +1,5 @@
+import { clock12 } from "@avazal/ui/lib/time-label";
 import type { AppCall } from "@/chat/app-content/app-content";
-import { chatClock } from "@/chat/chat-time";
 import { durationLabel } from "@/chat/huddle-text";
 import type { BlockProps } from "@/components/chat/blocks/block-props";
 import { HeadphonesIcon } from "@/components/chat/chat-icons";
@@ -20,7 +20,7 @@ const endedLine = (call: AppCall, endedAt: Date) =>
 const liveLine = (call: AppCall) =>
   [
     `${call.participants} in call`,
-    call.startedAt === null ? null : `started ${chatClock(call.startedAt)}`,
+    call.startedAt === null ? null : `started ${clock12(call.startedAt)}`,
   ]
     .filter(Boolean)
     .join(" · ");

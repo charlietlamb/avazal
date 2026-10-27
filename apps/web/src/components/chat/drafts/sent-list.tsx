@@ -3,7 +3,8 @@ import { plainText } from "@avazal/schema/chat-rich-text";
 import type { MessageList } from "@avazal/schema/chat-surfaces";
 import { List } from "@avazal/ui/components/list";
 import { buttonVariants } from "@avazal/ui/lib/button-variants";
-import { chatClock, groupByDay } from "@/chat/chat-time";
+import { clock12 } from "@avazal/ui/lib/time-label";
+import { groupByDay } from "@/chat/chat-time";
 import type { ChatView } from "@/chat/chat-view";
 import { shortcodeText } from "@/chat/emoji";
 import { useChatDirectory } from "@/components/chat/chat-context";
@@ -58,7 +59,7 @@ export function SentList({ page }: { readonly page: MessageList }) {
                 />
               }
               text={shortcodeText(plainText(message.content))}
-              time={chatClock(message.sentAt)}
+              time={clock12(message.sentAt)}
             />
           ))}
         </List.Group>

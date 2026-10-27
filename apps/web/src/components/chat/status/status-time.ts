@@ -1,18 +1,18 @@
-import { dayOffset, formatIn } from "@avazal/ui/lib/format-date";
+import { dayOffset } from "@avazal/ui/lib/format-date";
+import { clock12, weekdayDate } from "@avazal/ui/lib/time-label";
 import { tzOffset } from "@date-fns/tz";
-import { chatClock } from "@/chat/chat-time";
 
 const HOUR_MINUTES = 60;
 
 export const untilLabel = (until: Date, now: Date, timeZone: string) => {
   const days = dayOffset(until, now, timeZone);
   if (days <= 0) {
-    return `until ${chatClock(until, timeZone)}`;
+    return `until ${clock12(until, timeZone)}`;
   }
   if (days === 1) {
     return "until tomorrow";
   }
-  return `until ${formatIn(until, "EEE d MMM", timeZone)}`;
+  return `until ${weekdayDate(until, timeZone)}`;
 };
 
 const hoursText = (minutes: number) => {

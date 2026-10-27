@@ -1,5 +1,5 @@
 import { browserTimeZone } from "@avazal/schema/zoned-time";
-import { chatClock } from "@/chat/chat-time";
+import { clock12 } from "@avazal/ui/lib/time-label";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import {
   CLEAR_AFTER_LABEL,
@@ -33,7 +33,7 @@ export function ClearAfterLabel({
   return (
     <span className="flex-1 text-left">
       {CLEAR_AFTER_LABEL[clearAfter]}
-      {at === null || clearAfter === "week" ? "" : ` · ${chatClock(at, zone)}`}
+      {at === null || clearAfter === "week" ? "" : ` · ${clock12(at, zone)}`}
     </span>
   );
 }

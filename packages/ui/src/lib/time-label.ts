@@ -1,0 +1,131 @@
+import {
+  formatIn,
+  nearDay,
+  sameDayIn,
+  sameMonthIn,
+  sameYearIn,
+} from "@avazal/ui/lib/format-date";
+import { plural } from "@avazal/ui/lib/plural";
+import { formatDistanceStrict } from "date-fns";
+
+const MINUTE_MS = 60_000;
+const HOUR_MINUTES = 60;
+const DAY_HOURS = 24;
+const DAY_MS = DAY_HOURS * HOUR_MINUTES * MINUTE_MS;
+const WEEK_DAYS = 6;
+
+export const clock = (at: Date | number, timeZone?: string) =>
+  formatIn(at, "h:mm", timeZone);
+
+export const clock12 = (at: Date | number, timeZone?: string) =>
+  formatIn(at, "h:mm a", timeZone);
+
+export const clock24 = (at: Date | number, timeZone?: string) =>
+  formatIn(at, "HH:mm", timeZone);
+
+export const weekday = (at: Date | number, timeZone?: string) =>
+  formatIn(at, "EEE", timeZone);
+
+export const weekdayName = (at: Date | number, timeZone?: string) =>
+  formatIn(at, "EEEE", timeZone);
+
+export const dayMonth = (at: Date | number, timeZone?: string) =>
+  formatIn(at, "d MMM", timeZone);
+
+export const weekdayDate = (at: Date | number, timeZone?: string) =>
+  formatIn(at, "EEE d MMM", timeZone);
+
+export const weekdayClock = (at: Date | number, timeZone?: string) =>
+  formatIn(at, "EEE h:mm a", timeZone);
+
+export const shortDate = (value: string | Date) =>
+  formatIn(new Date(value), "d MMM yyyy");
+
+export const fullDate = (at: Date | number, timeZone?: string) =>
+  formatIn(at, "d MMMM yyyy", timeZone);
+
+export const longDate = (at: Date, now: Date, timeZone?: string) =>
+  formatIn(
+    at,
+    sameYearIn(at, now, timeZone) ? "EEEE do MMMM" : "EEEE do MMMM yyyy",
+    timeZone
+  );
+
+export const dayLabel = (at: Date, now: Date, timeZone?: string) =>
+  nearDay(at, now, timeZone) ?? longDate(at, now, timeZone);
+
+export const dayKey = (at: Date, timeZone?: string) =>
+  formatIn(at, "M/d/yyyy", timeZone);
+
+export interface StampStyle {
+  readonly clock: string;
+  readonly day: string;
+}
+
+const STAMP: StampStyle = { clock: "h:mm a", day: "d MMM" };
+
+export const weekStamp = (
+  at: Date,
+  now: Date,
+  timeZone?: string,
+  style: StampStyle = STAMP
+) => {
+  if (sameDayIn(at, now, timeZone)) {
+    return formatIn(at, style.clock, timeZone);
+  }
+  return now.getTime() - at.getTime() < WEEK_DAYS * DAY_MS
+    ? weekday(at, timeZone)
+    : formatIn(at, style.day, timeZone);
+};
+
+const minutesApart = (from: Date, to: Date) =>
+  Math.round((to.getTime() - from.getTime()) / MINUTE_MS);
+
+const hoursOf = (minutes: number) => Math.round(minutes / HOUR_MINUTES);
+
+export const ago = (at: Date, now: Date) => {
+  const minutes = Math.max(0, minutesApart(at, now));
+  if (minutes < 1) {
+    return "just now";
+  }
+  if (minutes < HOUR_MINUTES) {
+    return `${minutes} min ago`;
+  }
+  const hours = hoursOf(minutes);
+  if (hours < DAY_HOURS) {
+    return `${plural(hours, "hour")} ago`;
+  }
+  return `${plural(Math.round(hours / DAY_HOURS), "day")} ago`;
+};
+
+export const timeUntil = (at: Date, now: Date, timeZone?: string) => {
+  if (!sameDayIn(at, now, timeZone) || at <= now) {
+    return null;
+  }
+  const minutes = minutesApart(now, at);
+  if (minutes < HOUR_MINUTES) {
+    return `In ${minutes} min`;
+  }
+  return `In ${plural(hoursOf(minutes), "hour")}`;
+};
+
+const ABBREVIATED = /^(\d+)\s(\w)\w*$/;
+
+export const shortAge = (value: Date | string, now: Date) =>
+  formatDistanceStrict(new Date(value), now).replace(ABBREVIATED, "$1$2");
+
+export const daysBetween = (from: Date, to: Date) =>
+  Math.max(0, Math.floor((to.getTime() - from.getTime()) / DAY_MS));
+
+export const dayRange = (from: Date, to: Date, timeZone?: string) => {
+  const end = formatIn(to, "do MMMM", timeZone);
+  if (sameDayIn(from, to, timeZone)) {
+    return end;
+  }
+  const start = formatIn(
+    from,
+    sameMonthIn(from, to, timeZone) ? "do" : "do MMMM",
+    timeZone
+  );
+  return `${start} – ${end}`;
+};

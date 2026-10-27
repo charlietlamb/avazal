@@ -1,6 +1,6 @@
 import type { CalendarEventView } from "@avazal/schema/calendar-api";
 import type { LocalDate } from "@avazal/schema/zoned-time";
-import { clock24 } from "@avazal/ui/lib/format-date";
+import { clock24 } from "@avazal/ui/lib/time-label";
 import { cn } from "@avazal/ui/lib/utils";
 import { DAY_HEIGHT, timedBlocks } from "@/calendar/calendar-layout";
 import { HourGrid } from "@/calendar/hour-grid";

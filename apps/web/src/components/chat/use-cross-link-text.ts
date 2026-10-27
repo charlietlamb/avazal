@@ -1,6 +1,7 @@
 import { browserTimeZone } from "@avazal/schema/zoned-time";
+import { formatLocalDay } from "@avazal/ui/lib/format-date";
 import { useQuery } from "@tanstack/react-query";
-import { dayWindow, formatDay } from "@/calendar/calendar-layout";
+import { dayWindow } from "@/calendar/calendar-layout";
 import { calendarEventsQuery } from "@/calendar/calendar-queries";
 import { type CrossLink, eventWhen, messageCount } from "@/chat/cross-link";
 import { threadQuery } from "@/mail/mail-queries";
@@ -50,5 +51,9 @@ export function useCalendarEventText({
   }
   return query.isPending
     ? { kind: "loading", label: "Loading event", detail: "Thu 2:00 PM" }
-    : { kind: "shown", label: "Event", detail: formatDay(date, "EEE d MMM") };
+    : {
+        kind: "shown",
+        label: "Event",
+        detail: formatLocalDay(date, "EEE d MMM"),
+      };
 }

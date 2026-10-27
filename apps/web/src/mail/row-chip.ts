@@ -1,6 +1,6 @@
 import type { SmartLabel, ThreadRow } from "@avazal/schema/mail-ai";
+import { daysBetween } from "@avazal/ui/lib/time-label";
 import { isOverdue } from "@/mail/list-items";
-import { daysBetween } from "@/mail/mail-time";
 import { type MailView, matchView } from "@/mail/mail-view";
 
 export type ChipTone = "ai" | "waiting" | "attention" | "neutral";

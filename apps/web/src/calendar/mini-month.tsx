@@ -1,8 +1,8 @@
 import { type LocalDate, localDateKey } from "@avazal/schema/zoned-time";
+import { formatLocalDay } from "@avazal/ui/lib/format-date";
 import { cn } from "@avazal/ui/lib/utils";
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
 import type { CalendarPlace } from "@/calendar/calendar-header";
-import { formatDay } from "@/calendar/calendar-layout";
 import { MiniMonthDay } from "@/calendar/mini-month-day";
 import {
   isCurrentWeek,
@@ -34,7 +34,7 @@ export function MiniMonth({
     >
       <div className="flex h-7 shrink-0 items-center pl-1.5">
         <h2 className="flex-1 font-medium text-ink-body text-xs">
-          {formatDay(month, "MMMM yyyy")}
+          {formatLocalDay(month, "MMMM yyyy")}
         </h2>
         <button
           aria-label="Previous month"
@@ -59,7 +59,7 @@ export function MiniMonth({
             className="w-7.5 shrink-0 text-center text-2xs text-ink-subtle leading-3.5"
             key={localDateKey(day)}
           >
-            {formatDay(day, "EEEEE")}
+            {formatLocalDay(day, "EEEEE")}
           </span>
         ))}
       </div>

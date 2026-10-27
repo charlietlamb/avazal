@@ -2,11 +2,11 @@ import type { ExternalId } from "@avazal/schema/chat-ids";
 import { Button } from "@avazal/ui/components/button";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { buttonVariants } from "@avazal/ui/lib/button-variants";
+import { clock12 } from "@avazal/ui/lib/time-label";
 import { cn } from "@avazal/ui/lib/utils";
 import { ClockIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { memberSpeaker } from "@/chat/chat-directory";
-import { chatClock } from "@/chat/chat-time";
 import { useDirectoryBackend } from "@/chat/directory-backend";
 import { profileQuery } from "@/chat/directory-queries";
 import { shortcodeText } from "@/chat/emoji";
@@ -69,7 +69,7 @@ export function MentionCard({ memberId }: { readonly memberId: ExternalId }) {
         {member.timeZone === null ? null : (
           <p className="flex items-center gap-1.5 text-ink-muted text-xs leading-4">
             <ClockIcon className="size-3 shrink-0" weight="bold" />
-            {chatClock(now, member.timeZone)} local time
+            {clock12(now, member.timeZone)} local time
           </p>
         )}
         <div className="flex gap-2">

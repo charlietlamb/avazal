@@ -1,7 +1,7 @@
 import type { ChatOrg, Conversation, Member } from "@avazal/schema/chat";
 import type { ConversationDetail } from "@avazal/schema/chat-api";
 import { ChannelName } from "@avazal/schema/chat-channels-api";
-import { formatIn } from "@avazal/ui/lib/format-date";
+import { fullDate } from "@avazal/ui/lib/time-label";
 import { Schema } from "effect";
 
 export const CHANNEL_NAME_MAX = 80;
@@ -49,9 +49,7 @@ export const createdLine = (
   detail: Pick<ConversationDetail, "createdAt" | "createdBy"> | null
 ) => {
   const by = detail?.createdBy?.name ?? null;
-  const at = detail?.createdAt
-    ? formatIn(detail.createdAt, "d MMMM yyyy")
-    : null;
+  const at = detail?.createdAt ? fullDate(detail.createdAt) : null;
   if (by !== null && at !== null) {
     return `${by} on ${at}`;
   }

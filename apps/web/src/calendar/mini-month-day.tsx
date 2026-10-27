@@ -1,6 +1,6 @@
 import { type LocalDate, localDateKey } from "@avazal/schema/zoned-time";
+import { formatLocalDay } from "@avazal/ui/lib/format-date";
 import { cn } from "@avazal/ui/lib/utils";
-import { formatDay } from "@/calendar/calendar-layout";
 import type { MiniDayTone } from "@/calendar/mini-month-grid";
 
 const TONE: Record<MiniDayTone, string> = {
@@ -22,7 +22,7 @@ export function MiniMonthDay({
   return (
     <button
       aria-current={tone === "today" ? "date" : undefined}
-      aria-label={formatDay(day, "EEEE, d MMMM yyyy")}
+      aria-label={formatLocalDay(day, "EEEE, d MMMM yyyy")}
       className="group/day flex h-6.5 w-7.5 shrink-0 items-center justify-center text-2xs tabular-nums leading-3.5 outline-hidden"
       data-day={localDateKey(day)}
       onClick={() => onPick(day)}

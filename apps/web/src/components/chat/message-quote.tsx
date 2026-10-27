@@ -1,5 +1,6 @@
 import type { ChatMessage } from "@avazal/schema/chat-message";
 import { plainText } from "@avazal/schema/chat-rich-text";
+import { clock12 } from "@avazal/ui/lib/time-label";
 import { cn } from "@avazal/ui/lib/utils";
 import {
   conversationTitle,
@@ -7,7 +8,6 @@ import {
   isChannel,
   speakerOf,
 } from "@/chat/chat-directory";
-import { chatClock } from "@/chat/chat-time";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
 
@@ -39,7 +39,7 @@ export function MessageQuote({
           {[
             speaker.name,
             place === null ? null : `${channel ? "#" : ""}${place}`,
-            chatClock(message.sentAt),
+            clock12(message.sentAt),
           ]
             .filter((part) => part !== null)
             .join(" · ")}

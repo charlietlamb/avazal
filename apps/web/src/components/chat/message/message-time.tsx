@@ -1,4 +1,4 @@
-import { chatClock } from "@/chat/chat-time";
+import { clock12 } from "@avazal/ui/lib/time-label";
 import { useMessage } from "@/components/chat/message/message-context";
 
 export function MessageTime() {
@@ -6,7 +6,7 @@ export function MessageTime() {
   const { message } = state;
   const time = (
     <time dateTime={message.sentAt.toISOString()}>
-      {chatClock(message.sentAt)}
+      {clock12(message.sentAt)}
     </time>
   );
   if (actions === null) {

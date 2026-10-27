@@ -3,9 +3,9 @@ import type {
   CardField as CardFieldSchema,
 } from "@avazal/schema/chat-message";
 import type { RichText } from "@avazal/schema/chat-rich-text";
+import { clock12, dayLabel } from "@avazal/ui/lib/time-label";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
-import { chatClock, chatDay } from "@/chat/chat-time";
 import {
   ATTACHMENT_CARD,
   CARD_MEDIA,
@@ -48,7 +48,7 @@ export function ColorBarCard({
 function Footer({ card }: { readonly card: typeof Card.Type }) {
   const { now } = useChatDirectory();
   const at = card.at ?? null;
-  const stamp = at === null ? null : `${chatDay(at, now)} at ${chatClock(at)}`;
+  const stamp = at === null ? null : `${dayLabel(at, now)} at ${clock12(at)}`;
   const text = [card.footer, stamp].filter(Boolean).join(" · ");
   if (text === "") {
     return null;

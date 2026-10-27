@@ -1,7 +1,7 @@
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import type { HuddleEntry } from "@avazal/schema/chat-surfaces";
+import { clock12 } from "@avazal/ui/lib/time-label";
 import { firstName, type Members, memberName } from "@/chat/chat-directory";
-import { chatClock } from "@/chat/chat-time";
 import { fileDay } from "@/chat/file-kinds";
 
 const MINUTE_MS = 60_000;
@@ -63,5 +63,5 @@ export const liveLine = (
 
 export const huddleDay = (at: Date, now: Date) => {
   const day = fileDay(at, now);
-  return day === "Today" ? `Today ${chatClock(at)}` : day;
+  return day === "Today" ? `Today ${clock12(at)}` : day;
 };

@@ -1,11 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import {
   collapsedTime,
-  dayLabel,
   expandedTime,
-  foldRange,
+  listTime,
+  messageTime,
   personTime,
   rowTime,
+  typicalReply,
 } from "@/mail/mail-time";
 
 const ZONE = "Europe/London";
@@ -13,34 +14,6 @@ const NOW = new Date("2026-10-21T09:15:00.000Z");
 const at = (iso: string) => new Date(iso);
 
 describe("design times", () => {
-  test("day labels read Today, Yesterday, then the long date, with the year only outside this year", () => {
-    expect([
-      dayLabel(at("2026-10-21T08:58:00.000Z"), NOW, ZONE),
-      dayLabel(at("2026-10-20T15:12:00.000Z"), NOW, ZONE),
-      dayLabel(at("2026-10-19T16:40:00.000Z"), NOW, ZONE),
-      dayLabel(at("2026-10-22T08:00:00.000Z"), NOW, ZONE),
-      dayLabel(at("2026-10-26T07:30:00.000Z"), NOW, ZONE),
-      dayLabel(at("2026-10-01T08:00:00.000Z"), NOW, ZONE),
-      dayLabel(at("2026-10-02T08:00:00.000Z"), NOW, ZONE),
-      dayLabel(at("2026-10-03T08:00:00.000Z"), NOW, ZONE),
-      dayLabel(at("2026-10-13T08:00:00.000Z"), NOW, ZONE),
-      dayLabel(at("2025-12-12T09:15:00.000Z"), NOW, ZONE),
-      dayLabel(at("2025-08-14T14:30:00.000Z"), NOW, ZONE),
-    ]).toEqual([
-      "Today",
-      "Yesterday",
-      "Monday 19th October",
-      "Tomorrow",
-      "Monday 26th October",
-      "Thursday 1st October",
-      "Friday 2nd October",
-      "Saturday 3rd October",
-      "Tuesday 13th October",
-      "Friday 12th December 2025",
-      "Thursday 14th August 2025",
-    ]);
-  });
-
   test("row times drop the period today and keep it on older days", () => {
     expect([
       rowTime(at("2026-10-21T08:58:00.000Z"), NOW, ZONE),
@@ -74,46 +47,47 @@ describe("design times", () => {
   });
 });
 
-describe("foldRange", () => {
-  test("names the days a fold covers, sharing the month when it can", () => {
+describe("expanded times across a short night", () => {
+  test("count calendar days, not 24 hours, after the clocks go forward", () => {
+    const afterChange = at("2026-03-29T23:30:00.000Z");
     expect([
-      foldRange(
-        at("2026-10-06T09:20:00.000Z"),
-        at("2026-10-14T08:45:00.000Z"),
-        ZONE
-      ),
-      foldRange(
-        at("2026-09-28T09:20:00.000Z"),
-        at("2026-10-03T08:45:00.000Z"),
-        ZONE
-      ),
-      foldRange(
-        at("2026-10-06T09:20:00.000Z"),
-        at("2026-10-06T16:45:00.000Z"),
-        ZONE
-      ),
-    ]).toEqual([
-      "6th – 14th October",
-      "28th September – 3rd October",
-      "6th October",
-    ]);
+      expandedTime(at("2026-03-29T12:00:00.000Z"), afterChange, ZONE),
+      expandedTime(at("2026-03-28T12:00:00.000Z"), afterChange, ZONE),
+    ]).toEqual(["Yesterday, 1:00 PM", "Saturday 28th March, 12:00 PM"]);
   });
 });
 
-describe("day labels across a short night", () => {
-  test("count calendar days, not 24 hours, after the clocks go forward", () => {
-    const beforeChange = at("2026-03-28T23:30:00.000Z");
-    const afterChange = at("2026-03-29T23:30:00.000Z");
-    expect([
-      dayLabel(at("2026-03-29T12:00:00.000Z"), beforeChange, ZONE),
-      dayLabel(at("2026-03-29T12:00:00.000Z"), afterChange, ZONE),
-      dayLabel(at("2026-03-28T12:00:00.000Z"), afterChange, ZONE),
-      expandedTime(at("2026-03-28T12:00:00.000Z"), afterChange, ZONE),
-    ]).toEqual([
-      "Tomorrow",
-      "Yesterday",
-      "Saturday 28th March",
-      "Saturday 28th March, 12:00 PM",
+describe("list times", () => {
+  const spread = [
+    "2026-10-21T13:40:00Z",
+    "2026-10-20T15:12:00Z",
+    "2025-12-12T09:15:00Z",
+  ].map(at);
+
+  test("listTime shows the short clock today and the month and day otherwise", () => {
+    expect(spread.map((moment) => listTime(moment, NOW, ZONE))).toEqual([
+      "2:40",
+      "Oct 20",
+      "Dec 12",
+    ]);
+  });
+
+  test("messageTime prefixes Today on the clock", () => {
+    expect(spread.map((moment) => messageTime(moment, NOW, ZONE))).toEqual([
+      "Today 2:40",
+      "Oct 20",
+      "Dec 12",
+    ]);
+  });
+
+  test("typicalReply rounds to hours, then days", () => {
+    expect([null, 0.5, 1.2, 3, 30, 72].map(typicalReply)).toEqual([
+      null,
+      "usually replies within an hour",
+      "usually replies within 1 hour",
+      "usually replies within 3 hours",
+      "usually replies within a day",
+      "usually replies within 3 days",
     ]);
   });
 });
