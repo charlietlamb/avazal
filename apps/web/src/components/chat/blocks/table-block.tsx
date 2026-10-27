@@ -1,11 +1,8 @@
 import type { RichText } from "@avazal/schema/chat-rich-text";
 import { cn } from "@avazal/ui/lib/utils";
 import { useState } from "react";
-import type {
-  AppTable,
-  TableAlign,
-  TableColumn,
-} from "@/chat/app-content/app-content";
+import type { TableAlign, TableColumn } from "@/chat/app-content/app-content";
+import type { BlockProps } from "@/components/chat/blocks/block-props";
 import { RichTextView } from "@/components/chat/rich-text";
 
 const TABLE_ROWS_SHOWN = 6;
@@ -79,7 +76,7 @@ function Cell({
   );
 }
 
-export function BlockTable({ table }: { readonly table: AppTable }) {
+export function TableBlock({ block: { table } }: BlockProps<"table">) {
   const [expanded, setExpanded] = useState(false);
   const total = table.rows.length;
   const capped = total > TABLE_ROWS_SHOWN;

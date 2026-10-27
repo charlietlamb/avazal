@@ -13,8 +13,8 @@ import {
   CARD_TITLE,
   SourceIcon,
 } from "@/components/chat/attachment-source";
-import { MediaPreview } from "@/components/chat/block-media";
 import { useChatDirectory } from "@/components/chat/chat-context";
+import { MediaPreview } from "@/components/chat/media-preview";
 import { RichFieldGrid } from "@/components/chat/rich-field-grid";
 import { RichTextView } from "@/components/chat/rich-text";
 import { ThumbImage } from "@/components/chat/thumb-image";

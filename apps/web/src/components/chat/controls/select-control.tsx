@@ -16,6 +16,7 @@ import { BLOCK_CONTROL } from "@/components/chat/block-button";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import type { ChatDirectory } from "@/components/chat/chat-context";
 import { useChatDirectory } from "@/components/chat/chat-context";
+import type { ControlProps } from "@/components/chat/controls/control-props";
 
 export const CONTROL_FACE = cn(
   BLOCK_CONTROL,
@@ -162,13 +163,10 @@ const faceClass = (select: AppSelect) =>
     select.multi && "h-auto min-h-7 w-105 max-w-full flex-wrap gap-1 py-1 pl-1"
   );
 
-export function BlockSelect({
+export function SelectControl({
+  control: { select },
   id,
-  select,
-}: {
-  readonly id: string;
-  readonly select: AppSelect;
-}) {
+}: ControlProps<"select">) {
   const directory = useChatDirectory();
   const scope = useActionScope();
   const [selected, setSelected] = useState<readonly string[]>(select.initial);

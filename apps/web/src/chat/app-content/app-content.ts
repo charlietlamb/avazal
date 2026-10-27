@@ -109,7 +109,7 @@ export interface AppTable {
   readonly rows: readonly (readonly RichText[])[];
 }
 
-export interface AppVideo {
+interface AppVideo {
   readonly alt: string;
   readonly caption: string | null;
   readonly provider: string | null;
