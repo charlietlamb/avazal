@@ -9,13 +9,12 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
-import { MENU_ICON, MENU_ITEM } from "@avazal/ui/lib/popup";
+import { MENU_ITEM } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { Fragment, type KeyboardEvent, type ReactNode } from "react";
 import { conversationWithId, isChannel } from "@/chat/chat-directory";
 import type { MessageActions } from "@/chat/message-mutations";
 import type { MessageTarget, MessageUiStore } from "@/chat/message-ui-store";
-import { AppsIcon } from "@/components/chat/channels/channel-icons";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import {
   CopyIcon,
@@ -28,6 +27,11 @@ import {
   UnreadIcon,
 } from "@/components/chat/chat-icons";
 import { setOverlay } from "@/components/chat/message-actions-context";
+import {
+  MESSAGE_MENU_ICON,
+  MESSAGE_MENU_NOTE,
+  MESSAGE_MENU_ROW,
+} from "@/components/chat/message-menu-row";
 import { MessageRemindSubmenu } from "@/components/chat/message-remind-submenu";
 import { ProviderMark } from "@/components/chat/provider-mark";
 
@@ -37,10 +41,14 @@ type MenuAction =
   | "link"
   | "text"
   | "pin"
-  | "shortcuts"
   | "open"
   | "edit"
   | "delete";
+
+type MenuTrail =
+  | { readonly kind: "kbd"; readonly text: string }
+  | { readonly kind: "note"; readonly text: string }
+  | null;
 
 interface MenuEntry {
   readonly action: MenuAction;
@@ -48,7 +56,7 @@ interface MenuEntry {
   readonly icon: ReactNode;
   readonly key: string | null;
   readonly label: string;
-  readonly shortcut: string;
+  readonly trail: MenuTrail;
 }
 
 const entry = (
@@ -56,14 +64,16 @@ const entry = (
   label: string,
   icon: ReactNode,
   key: string | null,
-  shortcut = key?.toUpperCase() ?? ""
+  trail: MenuTrail = key === null
+    ? null
+    : { kind: "kbd", text: key.toUpperCase() }
 ): MenuEntry => ({
   action,
   danger: action === "delete",
   icon,
   key,
   label,
-  shortcut,
+  trail,
 });
 
 export const isOwnMessage = (message: ChatMessage, me: ExternalId | null) =>
@@ -98,8 +108,6 @@ const menuGroups = (
     [
       entry("unread", "Mark unread", <UnreadIcon />, "u"),
       entry("remind", "Remind me", <ReminderIcon />, null),
-    ],
-    [
       entry("link", "Copy link", <LinkIcon />, "l"),
       ...(message.content.blocks.length > 0
         ? [entry("text", "Copy text", <CopyIcon />, null)]
@@ -112,29 +120,36 @@ const menuGroups = (
       ? []
       : [
           entry(
-            "shortcuts",
-            "More message shortcuts",
-            <AppsIcon />,
-            null,
-            `in ${linkOut.label}`
-          ),
-          entry(
             "open",
             `Open in ${linkOut.label}`,
             provider === null ? null : <ProviderMark provider={provider} />,
             null,
-            ""
+            { kind: "note", text: "↗" }
           ),
         ],
     own
       ? [
           entry("edit", "Edit message", <PencilIcon />, "e"),
-          entry("delete", "Delete message", <TrashIcon />, "backspace", "⌫"),
+          entry("delete", "Delete message", <TrashIcon />, "backspace", {
+            kind: "kbd",
+            text: "⌫",
+          }),
         ]
       : [],
   ];
   return groups.filter((group) => group.length > 0);
 };
+
+function Trail({ trail }: { readonly trail: MenuTrail }) {
+  if (trail === null) {
+    return null;
+  }
+  return trail.kind === "kbd" ? (
+    <DropdownMenuShortcut>{trail.text}</DropdownMenuShortcut>
+  ) : (
+    <span className={MESSAGE_MENU_NOTE}>{trail.text}</span>
+  );
+}
 
 export function MessageMenu({
   actions,
@@ -176,7 +191,6 @@ export function MessageMenu({
       case "pin":
         actions.pin(message, !message.pinned);
         return;
-      case "shortcuts":
       case "open":
         actions.openInProvider(message);
         return;
@@ -209,7 +223,11 @@ export function MessageMenu({
       >
         <MoreIcon />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-72.5" onKeyDown={onKeyDown}>
+      <DropdownMenuContent
+        align="end"
+        className="w-65 p-1"
+        onKeyDown={onKeyDown}
+      >
         {groups.map((group, index) => (
           <Fragment key={group[0]?.action}>
             {index === 0 ? null : <DropdownMenuSeparator />}
@@ -224,7 +242,7 @@ export function MessageMenu({
                 <DropdownMenuItem
                   className={cn(
                     MENU_ITEM,
-                    "h-7",
+                    MESSAGE_MENU_ROW,
                     item.danger &&
                       "text-destructive data-highlighted:text-destructive"
                   )}
@@ -233,17 +251,14 @@ export function MessageMenu({
                 >
                   <span
                     className={cn(
-                      MENU_ICON,
-                      "flex items-center justify-center",
+                      MESSAGE_MENU_ICON,
                       item.danger && "text-destructive"
                     )}
                   >
                     {item.icon}
                   </span>
                   <span className="flex-1">{item.label}</span>
-                  {item.shortcut === "" ? null : (
-                    <DropdownMenuShortcut>{item.shortcut}</DropdownMenuShortcut>
-                  )}
+                  <Trail trail={item.trail} />
                 </DropdownMenuItem>
               )
             )}
