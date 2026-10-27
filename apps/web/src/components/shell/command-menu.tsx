@@ -18,12 +18,13 @@ import { CommandMenuFooter } from "@/components/shell/command-menu-footer";
 import { MenuSearchGlyph } from "@/components/shell/command-menu-glyphs";
 import { CommandMenuRow } from "@/components/shell/command-menu-row";
 import { CommandMenuSearchRow } from "@/components/shell/command-menu-search-row";
+import {
+  COMMAND_GROUP,
+  PALETTE_PANEL,
+} from "@/components/shell/command-menu-styles";
 import { SCRIM_BACKDROP } from "@/components/shell/scrim-backdrop";
 
 const COMMAND_MENU_PLACEHOLDER = "Jump to a conversation or run a command";
-
-const GROUP =
-  "p-0 **:[[cmdk-group-heading]]:pb-1.5 first:**:[[cmdk-group-heading]]:pt-2 **:[[cmdk-group-heading]]:pt-3";
 
 export function CommandMenu({
   contents,
@@ -59,10 +60,7 @@ export function CommandMenu({
   const nothing = query.trim() !== "" && sections.length === 0;
   return (
     <CommandDialog
-      className={cn(
-        "top-35 w-150 animate-none! gap-0 overflow-clip rounded-palette border-0 bg-menu shadow-palette sm:max-w-150 [[data-slot=dialog-overlay]:has(~&)]:animate-none!",
-        SCRIM_BACKDROP
-      )}
+      className={cn(PALETTE_PANEL, "w-150 sm:max-w-150", SCRIM_BACKDROP)}
       description="Run a command or jump to a place"
       onOpenChange={(next) => {
         if (!next) {
@@ -94,7 +92,7 @@ export function CommandMenu({
           ) : null}
           {sections.map((section) => (
             <CommandGroup
-              className={GROUP}
+              className={COMMAND_GROUP}
               heading={section.heading ?? undefined}
               key={section.heading ?? "matches"}
             >

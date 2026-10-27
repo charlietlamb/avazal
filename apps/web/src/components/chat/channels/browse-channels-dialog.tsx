@@ -1,90 +1,77 @@
 import type { DirectoryChannel } from "@avazal/schema/chat-channels-api";
 import type { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat-ids";
-import { Button } from "@avazal/ui/components/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-} from "@avazal/ui/components/ui/dialog";
+  Command,
+  CommandGroup,
+  CommandInput,
+  CommandList,
+} from "@avazal/ui/components/ui/command";
+import { CommandDialog } from "@avazal/ui/components/ui/command-dialog";
+import { Kbd } from "@avazal/ui/components/ui/kbd";
 import { cn } from "@avazal/ui/lib/utils";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { type KeyboardEvent, useState } from "react";
+import { openChannelDialog } from "@/chat/channel-dialogs";
 import { patchChatSearch } from "@/chat/chat-view";
 import { failureReason } from "@/chat/composer/send-failure";
 import { useDirectoryBackend } from "@/chat/directory-backend";
 import { channelDirectoryQuery } from "@/chat/directory-queries";
 import { useChannelActions } from "@/chat/use-channel-actions";
-import {
-  FIELD,
-  FIELD_COUNT,
-  FIELD_INPUT,
-} from "@/components/chat/channels/field-styles";
+import { BrowseChannelRow } from "@/components/chat/channels/browse-channel-row";
+import { PlusIcon } from "@/components/chat/channels/channel-icons";
 import { useChatDirectory } from "@/components/chat/chat-context";
-import { SearchIcon } from "@/components/chat/chat-icons";
-import { ConversationIcon } from "@/components/chat/conversation-icon";
+import { CommandMenuFooter } from "@/components/shell/command-menu-footer";
+import { MenuSearchGlyph } from "@/components/shell/command-menu-glyphs";
 import {
-  DIALOG_FRAME,
-  DIALOG_TITLE,
-} from "@/components/chat/delete-message-dialog";
+  COMMAND_GROUP,
+  COMMAND_ROW_HINT,
+  PALETTE_PANEL,
+} from "@/components/shell/command-menu-styles";
+import { SCRIM_BACKDROP } from "@/components/shell/scrim-backdrop";
 
-const metaOf = ({ conversation, joined, memberCount }: DirectoryChannel) => {
-  const members = memberCount === 1 ? "1 member" : `${memberCount} members`;
-  if (conversation.archived) {
-    return "Archived · read only";
-  }
-  if (joined) {
-    return `Joined · ${members}`;
-  }
-  return [members, conversation.purpose].filter(Boolean).join(" · ");
-};
+const HINTS: readonly string[] = ["↑↓ to move", "↵ to join", "⌘↵ to preview"];
 
-function ChannelRow({
-  channel,
-  onJoin,
-  onOpen,
-  pending,
-}: {
-  readonly channel: DirectoryChannel;
-  readonly onJoin: () => void;
-  readonly onOpen: () => void;
-  readonly pending: boolean;
-}) {
-  const { conversation, joined } = channel;
-  const joinable = !(joined || conversation.archived);
+interface ChannelGroup {
+  readonly channels: readonly DirectoryChannel[];
+  readonly heading: string;
+}
+
+const groupsOf = (
+  channels: readonly DirectoryChannel[]
+): readonly ChannelGroup[] =>
+  [
+    {
+      heading: "Not joined",
+      channels: channels.filter(
+        ({ conversation, joined }) => !(joined || conversation.archived)
+      ),
+    },
+    {
+      heading: "Joined",
+      channels: channels.filter(
+        ({ conversation, joined }) => joined && !conversation.archived
+      ),
+    },
+    {
+      heading: "Archived",
+      channels: channels.filter(({ conversation }) => conversation.archived),
+    },
+  ].filter((group) => group.channels.length > 0);
+
+const joinable = ({ conversation, joined }: DirectoryChannel) =>
+  !(joined || conversation.archived);
+
+function CreateChannelButton() {
   return (
-    <div className="group flex shrink-0 items-center gap-2.5 rounded-md p-2 hover:bg-chip">
-      <ConversationIcon
-        className="size-3.5 shrink-0 text-ink-muted"
-        conversation={conversation}
-      />
-      <button
-        className="flex min-w-0 flex-1 flex-col gap-0.5 text-left outline-none"
-        onClick={onOpen}
-        type="button"
-      >
-        <span className="truncate font-medium text-ink-secondary text-label leading-4 group-hover:text-ink">
-          {conversation.name}
-        </span>
-        <span className="truncate text-ink-muted text-xs">
-          {metaOf(channel)}
-        </span>
-      </button>
-      {joinable ? (
-        <Button
-          disabled={pending}
-          onClick={onJoin}
-          size="mail-sm"
-          variant="line"
-        >
-          Join
-        </Button>
-      ) : (
-        <span className="text-ink-subtle text-xs">
-          {conversation.archived ? "Archived" : "Joined"}
-        </span>
-      )}
-    </div>
+    <button
+      className="flex h-6.5 items-center gap-1.5 rounded-sm px-2 font-medium text-ink-secondary text-xs leading-4 outline-none hover:bg-alpha-4 focus-visible:ring-2 focus-visible:ring-ring/30"
+      onClick={() => openChannelDialog({ kind: "create" })}
+      type="button"
+    >
+      <PlusIcon className="size-3" />
+      Create channel
+    </button>
   );
 }
 
@@ -99,6 +86,7 @@ export function BrowseChannelsDialog({
   const backend = useDirectoryBackend();
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
+  const [selected, setSelected] = useState("");
   const directory = useQuery(
     channelDirectoryQuery(backend, workspaceId, query)
   );
@@ -123,61 +111,90 @@ export function BrowseChannelsDialog({
   const publicCount = channels.filter(
     (channel) => channel.conversation.kind === "channel"
   ).length;
+  const choose = (channel: DirectoryChannel) => {
+    if (joinable(channel)) {
+      join.mutate(channel.conversation.id);
+      return;
+    }
+    open(channel.conversation.id);
+  };
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const preview = channels.find(
+      (channel) => channel.conversation.id === selected
+    );
+    if (event.key === "Enter" && event.metaKey && preview !== undefined) {
+      event.preventDefault();
+      open(preview.conversation.id);
+    }
+  };
   return (
-    <Dialog
+    <CommandDialog
+      className={cn(PALETTE_PANEL, "w-140 sm:max-w-140", SCRIM_BACKDROP)}
+      description="Find a channel to join or open"
       onOpenChange={(next) => {
         if (!next) {
           onClose();
         }
       }}
       open
+      title="Browse channels"
     >
-      <DialogContent
-        className={cn(DIALOG_FRAME, "gap-3 sm:max-w-120")}
-        showCloseButton={false}
+      <Command
+        className="rounded-none bg-transparent p-0"
+        data-design="browse-channels"
+        loop
+        onKeyDown={onKeyDown}
+        onValueChange={setSelected}
+        shouldFilter={false}
+        value={selected}
       >
-        <DialogTitle className={DIALOG_TITLE}>Browse channels</DialogTitle>
-        <div
-          className={cn(FIELD, "flex h-8 shrink-0 items-center gap-2 px-2.5")}
-        >
-          <SearchIcon className="size-3.5 shrink-0 text-ink-subtle" />
-          <input
-            aria-label="Search channels"
-            autoFocus
-            className={FIELD_INPUT}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search channels"
-            value={query}
-          />
-          <span className={FIELD_COUNT}>
-            {directory.data === undefined ? "" : `${publicCount} public`}
-          </span>
-        </div>
-        {join.isError ? (
-          <p className="text-destructive text-xs">
-            {failureReason(
-              join.error,
-              capabilities?.linkOut?.label ?? "The chat service"
-            )}
-          </p>
-        ) : null}
-        <div className="flex h-90 flex-col overflow-y-auto">
-          {channels.map((channel) => (
-            <ChannelRow
-              channel={channel}
-              key={channel.conversation.id}
-              onJoin={() => join.mutate(channel.conversation.id)}
-              onOpen={() => open(channel.conversation.id)}
-              pending={join.isPending}
-            />
-          ))}
+        <CommandInput
+          aria-label="Search channels"
+          icon={<MenuSearchGlyph className="size-4 shrink-0 text-ink-faint" />}
+          onValueChange={setQuery}
+          placeholder="Browse channels"
+          trailing={
+            <>
+              <span className={COMMAND_ROW_HINT}>
+                {directory.data === undefined ? "" : `${publicCount} public`}
+              </span>
+              <Kbd>esc</Kbd>
+            </>
+          }
+          value={query}
+        />
+        <CommandList className="max-h-105 scroll-py-1.5 p-1.5">
+          {join.isError ? (
+            <p className="px-2.5 pt-2 text-destructive text-xs leading-4">
+              {failureReason(
+                join.error,
+                capabilities?.linkOut?.label ?? "The chat service"
+              )}
+            </p>
+          ) : null}
           {directory.data !== undefined && channels.length === 0 ? (
-            <p className="px-2 py-6 text-center text-ink-subtle text-label">
+            <p className="px-2.5 pt-2.5 pb-2 text-ink-faint text-label">
               No channels match “{query.trim()}”
             </p>
           ) : null}
-        </div>
-      </DialogContent>
-    </Dialog>
+          {groupsOf(channels).map((group) => (
+            <CommandGroup
+              className={COMMAND_GROUP}
+              heading={group.heading}
+              key={group.heading}
+            >
+              {group.channels.map((channel) => (
+                <BrowseChannelRow
+                  channel={channel}
+                  key={channel.conversation.id}
+                  onSelect={() => choose(channel)}
+                />
+              ))}
+            </CommandGroup>
+          ))}
+        </CommandList>
+        <CommandMenuFooter action={<CreateChannelButton />} hints={HINTS} />
+      </Command>
+    </CommandDialog>
   );
 }
