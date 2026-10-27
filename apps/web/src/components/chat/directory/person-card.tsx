@@ -23,16 +23,16 @@ export function PersonCard({
       to="."
     >
       <MemberPhoto
-        className="h-37.5 w-50.75 rounded-md transition-opacity group-hover:opacity-90"
+        className="size-50.75 rounded-md transition-opacity group-hover:opacity-90"
         member={member}
       />
       <span className="flex flex-col">
         <span className="flex min-w-0 items-center gap-1.5">
-          <span className="truncate font-medium text-ink text-label">
+          <span className="truncate font-medium text-ink text-label leading-5">
             {member.name}
           </span>
           {self ? (
-            <span className="shrink-0 text-ink-subtle text-label">
+            <span className="shrink-0 text-ink-subtle text-label leading-5">
               That's you
             </span>
           ) : null}
@@ -40,10 +40,10 @@ export function PersonCard({
             <span className={cn(TAG, "bg-chip")}>Guest</span>
           ) : null}
           {org === null ? null : (
-            <span className={cn(TAG, "shadow-hairline")}>{org.name}</span>
+            <span className={cn(TAG, "shadow-line")}>{org.name}</span>
           )}
         </span>
-        <span className="h-4 truncate text-ink-muted text-xs">
+        <span className="h-4 truncate text-ink-muted text-xs leading-4">
           {member.title ?? ""}
         </span>
       </span>

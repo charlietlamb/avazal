@@ -60,18 +60,21 @@ export function PeopleTab({ external }: { readonly external: boolean }) {
         />
         <FilterPill
           label="Title"
+          on={filter.title !== null}
           onChange={(title) => patch({ title })}
           options={optionsOf("Title", titleOptions(scoped))}
           value={filter.title}
         />
         <FilterPill
           label="Timezone"
+          on={filter.timeZone !== null}
           onChange={(timeZone) => patch({ timeZone })}
           options={optionsOf("Timezone", timeZoneOptions(scoped), zoneCity)}
           value={filter.timeZone}
         />
         <FilterPill
           label="Account type"
+          on={filter.account !== NO_PEOPLE_FILTER.account}
           onChange={(account) => patch({ account })}
           options={ACCOUNT_OPTIONS.map((option) => ({
             ...option,
@@ -81,6 +84,7 @@ export function PeopleTab({ external }: { readonly external: boolean }) {
         />
         <FilterPill<ExternalId | null>
           label="User group"
+          on={filter.groupId !== null}
           onChange={(groupId) => patch({ groupId })}
           options={[
             { value: null, label: "User group" },

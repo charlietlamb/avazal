@@ -1,5 +1,6 @@
 import { Toolbar, ToolbarSpacer } from "@avazal/ui/components/toolbar";
 import { useState } from "react";
+import { CreateGroupButton } from "@/components/chat/directory/create-group-button";
 import { PLACEHOLDER_GROUPS } from "@/components/chat/directory/directory-placeholders";
 import {
   filterGroups,
@@ -12,10 +13,12 @@ import { HomeBody } from "@/components/chat/home/home-body";
 import { ListEmpty } from "@/components/chat/home/list-empty";
 import { SearchField } from "@/components/chat/home/search-field";
 import { SortMenu } from "@/components/chat/home/sort-menu";
+import { TogglePill } from "@/components/chat/home/toggle-pill";
 
 export function GroupsTab() {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<GroupSort>("az");
+  const [excludeDeactivated, setExcludeDeactivated] = useState(true);
   const loaded = useUsergroups().data?.usergroups ?? null;
   const shown = filterGroups(loaded ?? PLACEHOLDER_GROUPS, query, sort);
   return (
@@ -27,12 +30,20 @@ export function GroupsTab() {
           placeholder="Search by team name, project or department"
           value={query}
         />
+        <TogglePill
+          label="Exclude deactivated"
+          on={excludeDeactivated}
+          onChange={setExcludeDeactivated}
+        />
         <ToolbarSpacer />
         <SortMenu
           onChange={setSort}
           options={GROUP_SORT_OPTIONS}
           value={sort}
         />
+        <span className="ml-2 flex">
+          <CreateGroupButton />
+        </span>
       </Toolbar>
       <HomeBody
         className="px-3 pt-0 pb-6"
@@ -49,11 +60,11 @@ export function GroupsTab() {
         isEmpty={shown.length === 0}
         loading={loaded === null}
       >
-        <ul className="flex flex-col">
+        <div className="flex flex-col">
           {shown.map((group) => (
             <GroupRow group={group} key={group.externalId} />
           ))}
-        </ul>
+        </div>
       </HomeBody>
     </>
   );

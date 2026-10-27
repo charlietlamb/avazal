@@ -4,6 +4,7 @@ import { cn } from "@avazal/ui/lib/utils";
 import { queryTerms } from "@/chat/search-highlight";
 import { searchLookups } from "@/chat/search-lookups";
 import { useChatDirectory } from "@/components/chat/chat-context";
+import { ListEmpty } from "@/components/chat/home/list-empty";
 import { SearchFilterBar } from "@/components/chat/search/search-filter-bar";
 import { SearchHeader } from "@/components/chat/search/search-header";
 import {
@@ -11,21 +12,6 @@ import {
   SearchResults,
 } from "@/components/chat/search/search-results";
 import { useSearchScreen } from "@/components/chat/search/use-search-screen";
-import { PaneMessage } from "@/components/layout/pane-message";
-
-function Message({
-  description,
-  title,
-}: {
-  readonly description: string;
-  readonly title: string;
-}) {
-  return (
-    <div className="flex flex-1 items-start justify-center p-6 pt-24">
-      <PaneMessage description={description} title={title} />
-    </div>
-  );
-}
 
 export function SearchScreen({
   query,
@@ -43,7 +29,7 @@ export function SearchScreen({
   const body = () => {
     if (!search.searched) {
       return (
-        <Message
+        <ListEmpty
           description="Find messages, files, people and channels. Esc closes search."
           title="Search your workspace"
         />
@@ -51,7 +37,7 @@ export function SearchScreen({
     }
     if (search.failed) {
       return (
-        <Message
+        <ListEmpty
           description="Something went wrong. Try again in a moment."
           title="Search isn't working"
         />
@@ -59,7 +45,7 @@ export function SearchScreen({
     }
     if (empty) {
       return (
-        <Message
+        <ListEmpty
           description="Try different words, or remove a filter."
           title="No results"
         />

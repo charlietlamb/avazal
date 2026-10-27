@@ -40,18 +40,21 @@ export function ChannelsTab() {
         />
         <FilterPill
           label="Channels"
+          on={filter.membership !== NO_CHANNEL_FILTER.membership}
           onChange={(membership) => patch({ membership })}
           options={MEMBERSHIP_OPTIONS}
           value={filter.membership}
         />
         <FilterPill
           label="Channel type"
+          on={filter.type !== NO_CHANNEL_FILTER.type}
           onChange={(type) => patch({ type })}
           options={CHANNEL_TYPE_OPTIONS}
           value={filter.type}
         />
         <FilterPill
           label="Shared"
+          on={filter.shared !== NO_CHANNEL_FILTER.shared}
           onChange={(shared) => patch({ shared })}
           options={SHARED_OPTIONS}
           value={filter.shared}
@@ -82,7 +85,7 @@ export function ChannelsTab() {
         isEmpty={shown.length === 0}
         loading={loaded === null}
       >
-        <ul className="flex flex-col">
+        <div className="flex flex-col">
           {shown.map((channel) => (
             <ChannelRow
               channel={channel}
@@ -93,7 +96,7 @@ export function ChannelsTab() {
               onJoin={() => join.mutate(channel.conversation.id)}
             />
           ))}
-        </ul>
+        </div>
       </HomeBody>
     </>
   );
