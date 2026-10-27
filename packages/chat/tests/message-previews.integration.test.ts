@@ -1,0 +1,91 @@
+import { expect } from "bun:test";
+import type { MessageThread } from "@avazal/schema/chat-message";
+import { it } from "@avazal/testing/effect-test";
+import { Effect, Option } from "effect";
+import { ChatLookups } from "../src/repositories/chat-lookups";
+import { ChatReads } from "../src/repositories/chat-reads";
+import {
+  ChatTestLive,
+  conversation,
+  joined,
+  message,
+  setUpWorkspace,
+  upsert,
+  x,
+} from "./chat-fixtures";
+
+const CHANNEL = x("C0PREVIEWS");
+
+const replyTo = (rootId: string, broadcast: boolean): MessageThread => ({
+  rootId: x(rootId),
+  replyCount: 0,
+  replyMemberIds: [],
+  latestReplyAt: null,
+  broadcast,
+  locked: false,
+});
+
+const share = (messageId: string) => ({
+  _tag: "MessageShare" as const,
+  conversationExternalId: CHANNEL,
+  messageId: x(messageId),
+  preview: { authorName: "Maya Chen", text: "Shared text" },
+});
+
+it.layer(ChatTestLive)("message previews", (it) => {
+  it.effect(
+    "broadcast replies carry their root's text and shares carry the original's reply count",
+    () =>
+      Effect.gen(function* () {
+        const { owner, accountId, apply } = yield* setUpWorkspace("previews");
+        yield* apply([conversation(CHANNEL), joined(CHANNEL)]);
+        yield* apply(
+          [
+            message(
+              "100",
+              "  Moving the review to 10:30,\n\nthe room is booked  "
+            ),
+            message("101", "10:30 works", { thread: replyTo("100", true) }),
+            message("102", "see you there", {
+              thread: replyTo("100", false),
+            }),
+            message("201", "orphan broadcast", {
+              thread: replyTo("200", true),
+            }),
+            message("300", "look at this", { attachments: [share("100")] }),
+            message("301", "and this", { attachments: [share("999")] }),
+          ].map((incoming) => upsert(incoming, CHANNEL))
+        );
+        const ids = yield* (yield* ChatLookups).conversationIds(accountId, [
+          CHANNEL,
+        ]);
+        const conversationId = Option.getOrThrow(
+          Option.fromNullable(ids.get(CHANNEL))
+        );
+        const page = Option.getOrThrow(
+          yield* (yield* ChatReads).messages(owner, conversationId, {})
+        );
+        expect(
+          page.messages.map((entry) => ({
+            id: entry.id,
+            rootPreview: entry.thread?.rootPreview,
+            shares: entry.attachments.map((attachment) =>
+              attachment._tag === "MessageShare"
+                ? attachment.preview?.replyCount
+                : attachment._tag
+            ),
+          }))
+        ).toEqual([
+          { id: x("100"), rootPreview: null, shares: [] },
+          {
+            id: x("101"),
+            rootPreview: "Moving the review to 10:30, the room is booked",
+            shares: [],
+          },
+          { id: x("201"), rootPreview: null, shares: [] },
+          { id: x("300"), rootPreview: undefined, shares: [2] },
+          { id: x("301"), rootPreview: undefined, shares: [null] },
+        ]);
+      })
+  );
+});

@@ -27,6 +27,7 @@ export const MessageShare = Schema.TaggedStruct("MessageShare", {
       authorName: Schema.NullOr(Schema.String),
       authorIconUrl: Schema.optional(Schema.NullOr(Schema.String)),
       text: Schema.String,
+      replyCount: Schema.optional(Schema.NullOr(Schema.NonNegativeInt)),
     })
   ),
 });
@@ -186,7 +187,11 @@ export const ChatMessage = Schema.Struct({
   conversationId: ConversationId,
   ...MessageFields.fields,
   thread: Schema.NullOr(
-    Schema.Struct({ ...MessageThread.fields, following: Schema.Boolean })
+    Schema.Struct({
+      ...MessageThread.fields,
+      following: Schema.Boolean,
+      rootPreview: Schema.NullOr(Schema.String),
+    })
   ),
   files: Schema.Array(ChatFile),
   reactions: Schema.Array(Reaction),

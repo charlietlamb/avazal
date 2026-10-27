@@ -75,6 +75,7 @@ export const matchMessage = (
           broadcast: false,
           locked: false,
           following: false,
+          rootPreview: null,
         },
   editedAt: null,
   restricted: null,

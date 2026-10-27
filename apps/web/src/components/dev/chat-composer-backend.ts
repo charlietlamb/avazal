@@ -105,6 +105,7 @@ export const fixtureBackend = ({
                 broadcast: body.broadcast ?? false,
                 locked: false,
                 following: true,
+                rootPreview: null,
               },
       };
       sent.add(message);

@@ -2,7 +2,8 @@ import { expect, test } from "bun:test";
 import { Either, Schema } from "effect";
 import { Conversation, Workspace } from "../src/chat";
 import { SendMessageRequest } from "../src/chat-api";
-import { ChatMessage } from "../src/chat-message";
+import { Attachment, ChatMessage } from "../src/chat-message";
+import { previewText } from "../src/chat-rich-text";
 
 const capabilities = {
   presence: "poll-one",
@@ -105,6 +106,7 @@ test("an app message with Block Kit, a file and a thread round-trips", () => {
       broadcast: false,
       locked: false,
       following: true,
+      rootPreview: "Refund request: Northwind Ltd",
     },
     editedAt: null,
     restricted: null,
@@ -130,6 +132,32 @@ test("an app message with Block Kit, a file and a thread round-trips", () => {
     JSON.stringify(Schema.encodeSync(ChatMessage)(message))
   );
   expect(Schema.decodeUnknownSync(ChatMessage)(json)).toEqual(message);
+});
+
+test("a share stored before reply counts existed still decodes", () => {
+  const stored = {
+    _tag: "MessageShare",
+    conversationExternalId: "C0DESIGN",
+    messageId: "1792310400.000100",
+    preview: { authorName: "Maya Chen", text: "One plan per row" },
+  };
+  const decode = (value: unknown): unknown =>
+    Schema.decodeUnknownSync(Attachment)(value);
+  expect(decode(stored)).toEqual(stored);
+  expect(
+    decode({ ...stored, preview: { ...stored.preview, replyCount: 4 } })
+  ).toEqual({ ...stored, preview: { ...stored.preview, replyCount: 4 } });
+});
+
+test("a preview is single-line, trimmed, capped and null when empty", () => {
+  const section = (text: string) => ({
+    blocks: [
+      { _tag: "Section" as const, inlines: [{ _tag: "Text" as const, text }] },
+    ],
+  });
+  expect(previewText(section("  Ship it\n\n  today  "))).toBe("Ship it today");
+  expect(previewText(section("x".repeat(250)))).toBe("x".repeat(200));
+  expect(previewText(section("   "))).toBe(null);
 });
 
 test("a send request fills broadcast and files with defaults", () => {

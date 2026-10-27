@@ -15,7 +15,7 @@ import {
   type ExternalId,
 } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
-import { mentionTargets } from "@avazal/schema/chat-rich-text";
+import { mentionTargets, previewText } from "@avazal/schema/chat-rich-text";
 import type {
   BoardConversation,
   BoardMessage,
@@ -86,6 +86,17 @@ export const fixtureConversation = (
   latestMessageAt: entry.messages.at(-1)?.sentAt ?? null,
 });
 
+const rootPreviewOf = (entry: BoardConversation, message: BoardMessage) => {
+  const thread = message.thread;
+  if (thread === null || !thread.broadcast || thread.rootId === message.id) {
+    return null;
+  }
+  const root = entry.messages.find(
+    (candidate) => candidate.id === thread.rootId
+  );
+  return root === undefined ? null : previewText(root.content);
+};
+
 export const fixtureMessage = (
   entry: BoardConversation,
   message: BoardMessage
@@ -98,6 +109,7 @@ export const fixtureMessage = (
       : {
           ...message.thread,
           following: entry.following.includes(message.thread.rootId),
+          rootPreview: rootPreviewOf(entry, message),
         },
   reactions: message.reactions.map((reaction) => ({
     emoji: reaction.emoji,

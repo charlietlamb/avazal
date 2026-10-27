@@ -27,6 +27,7 @@ const followed = (
       broadcast: false,
       locked: false,
       following: true,
+      rootPreview: null,
     },
   };
   return { root, replies: [], members: [], newReplies };
