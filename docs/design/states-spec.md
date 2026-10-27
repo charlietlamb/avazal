@@ -1,0 +1,56 @@
+# Connect, sync, empty, loading and errors spec
+
+Source: Paper file "Charlie 2", page "Avazal run", section 10, row 10 boards (y=16800): Sync + disconnected cards (104, 105, 106); Errors + empty states (107, 108); Skeletons (109). 110 (the `/dev/chat` harness) is tooling and has no board. Paper is the source of truth: when a decision changes, the board changes first, then this spec, then the code. The sidebar side of connect and sync is R17 1–4 (`sidebar-spec.md`).
+
+Decisions the boards carry:
+
+- Two blocks for everything empty or broken: the list empty state (`EmptyState variant="list"`) and the quiet failure row (the `DialogFailure` look plus a 30px line "Try again"). No red body text, no other empty or error looks.
+- Conversation not found is an empty state (pane variant), not a failure.
+- Loading renders the real layout over placeholder data (`SkeletonScope`); `alpha-4` bars, no shimmer, no spinners in lists. Spinners only for work you started (sending, uploading, syncing).
+
+## Connect, sync, disconnected (104–106)
+
+R17 1–4 (row 2) are the source of truth for these moments in the full app: the sidebar head (Connect Slack, Waiting for Slack…), placeholder rows, the sync strip, the sidebar disconnected card, the reconnect composer notice, and the main-area ConnectState for Not connected and Connecting. The row 10 board only adds the main-area blocks R17 doesn't draw, in the same language: `ChatArt` (132 × 96), a 340px left-aligned block, title 13 / 20 medium `ink`, copy 13 / 20 `ink-muted`, 32px buttons (radius 8).
+
+| State | Main area |
+|---|---|
+| Not switched on | The R17 · 1 block without the button: "Connecting a Slack workspace isn't switched on yet. Email and Calendar work as usual." |
+| First sync (default view) | "Syncing Autumn", rate-limit copy, the sync strip's 3px `ink` bar + percent, a ringed list of channels (Ready + `success` check / Waiting), "You can start using Avazal now.", free-plan note when `plan === "free"`. |
+| Disconnected (default view) | "Slack is disconnected", "Access to Autumn was revoked. Channels and DMs stop updating until you reconnect.", three lines of what still works, Reconnect (brand) and Remove workspace (line → Disconnect confirm, 99). |
+
+`SyncCard` and `DisconnectedCard` move from `EmptyState variant="card"` to this block layout so they match `ConnectState`.
+
+## Errors (107)
+
+| Case | Look | Copy |
+|---|---|---|
+| Workspaces failed (whole area) | Failure row + Try again, centred | "Couldn't load your workspaces" / reason |
+| Tab or list failed | Failure row + Try again | "Couldn't load Launch tracker" / "Slack didn't answer in time. Your other tabs still work." |
+| Search failed | Failure row + Try again | "Search isn't working" / reason |
+| Conversation not found | Pane empty state | "Conversation not found" / "It may have been archived, or you're no longer a member." |
+
+`InlineError` ("Couldn't load {subject}. {title}.") moves onto the failure row.
+
+## Empty states (108)
+
+`EmptyState variant="list"`, centred under the list (`pt-16 pb-10`): optional 18px `ink-faint` glyph, title 15 / 20 medium `ink`, body 13 / 18 `ink-faint`. Copy (from code where it exists): You're all caught up; No threads yet; No drafts ("Start typing in any conversation and Avazal keeps the draft here."); Nothing scheduled ("Messages you schedule in Avazal wait here until they send."); Nothing sent yet ("Messages you send show up here, newest first."); No pinned messages ("Pin a message from its More menu to keep it here."); No one matches / No channels match ("Try another name or clear a filter."); No results ("Try different words, or remove a filter."); Search your workspace ("Find messages, files, people and channels. Esc closes search."). Surface-off states use the surface variant (section 4, board 42).
+
+## Skeletons (109)
+
+Stream and thread (real message rows), home lists (36px `List.Row` with fixed lanes and the group label bar), sidebar (three nav rows, "Channels" in `ink-ghost`, four rows: 84, 64, 96 / 70, 92, 58, 80px bars), directory cards, profile pane. Placeholder data: `saved-placeholders.ts`, `surface-placeholders.ts`, `directory-placeholders.ts`, `placeholderProfile`.
+
+## Data
+
+| State | Source |
+|---|---|
+| Connect, sync, disconnected | `GET /v1/chat/workspaces` (status, `sync.backfilled / sync.conversations`, plan), `GET /v1/chat/providers` (connectable); connect and reconnect start the Slack OAuth link; Remove workspace `DEL /v1/chat/accounts/:accountId`. |
+| Errors | The failing query; Try again refetches it. |
+| Empty | The list's own query returning nothing. |
+| Skeletons | The list's own query pending. |
+
+## Phase B plan
+
+1. Failure row component (shared with `DialogFailure`) with an optional action; move `InlineError`, list-tab and search failures onto it.
+2. Check every list empty state uses `EmptyState variant="list"` with the copy above; fill in any missing descriptions.
+3. Check skeletons against the board (no spinners in lists, sidebar bar widths).
+4. Gate: `bunx ultracite check`, `bun run typecheck`, `bun run knip`, `bun run test`.

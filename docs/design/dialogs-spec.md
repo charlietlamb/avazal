@@ -1,0 +1,120 @@
+# Dialogs spec
+
+Source: Paper file "Charlie 2", page "Avazal run", section 8 "Dialogs", row 8 boards (y=12450): Dialog frame + confirms (88, 95, 99); Forward + New message (89, 90); Create channel + Browse channels (91, 92); Rename, topic, description + Add people (93, 94); Channel details (96); Status + Edit profile (97, 98); Share to Slack (100, parked). Paper is the source of truth: when a decision changes, the board changes first, then this spec, then the code. Values are dark and map to tokens with the hex tables in `shell-nav-spec.md` and `conversation-spec.md`.
+
+Decisions the boards carry:
+
+- One dialog frame for every dialog, confirms included: `menu` fill, `rounded-panel`, 1px `border` ring, `shadow-dialog` (0 24px 48px -12px), 20px padding, 16px gap, over `SCRIM_BACKDROP`. Widths: confirm 400, form 480, picker 520, details 600.
+- One footer: right-aligned Cancel (quiet) and one primary (brand or destructive) with the ⌘↵ keycap; the left slot holds step counts or a secondary action. Today `ConfirmDialog` stretches two equal buttons across the footer; change it to this footer.
+- One failure treatment: a quiet row above the footer (`fill-card`, `border-subtle` ring, `rounded-md`, `px-3 py-2.5`, 8px gap): 14px `destructive` alert glyph, title 13 / 20 medium `ink-secondary` ("Couldn't leave #design"), reason 12 / 16 `ink-muted` ("Slack didn't answer. Leave channel tries again."). No red body text, no red in the footer.
+- Text carets are `ink` (foreground), never `brand`.
+- Destructive confirms name the result in the button (Delete, Leave channel, Archive channel, Remove, Disconnect) and say what happens in Slack too. Unarchive is not destructive (brand).
+- Pickers (Forward, New message, Add people, Create step 2) share one To field with recipient chips and ⌘K-style results under it.
+- Anything only Slack can change says "Change in Slack ↗" or "Open in Slack ↗" in place of a control.
+- Status clear-after options are the code's six (Don't clear, 30 minutes, 1 hour, 4 hours, Today, This week).
+
+## Composition
+
+| Primitive | Path | API | Used by |
+|---|---|---|---|
+| `Dialog` frame | `packages/ui/src/components/dialog/base-dialog.tsx` (existing, restyled) | `title`, `description?`, `width: "confirm" \| "form" \| "picker" \| "details"`, `close = true`, children, `footer` | every dialog |
+| `DialogFailure` | `packages/ui/src/components/dialog/dialog-failure.tsx` (new) | `title`, `reason`; the failure row above the footer | every dialog |
+| `DialogFooter` | `packages/ui/src/components/dialog/dialog-footer.tsx` (new) | `left?: ReactNode`, `cancelLabel = "Cancel"`, `primary: { label, tone: "brand" \| "destructive", pending?, pendingLabel? }`, `onCancel`, `onConfirm`; 8px gap, 30px buttons, `<Kbd variant="brand">⌘↵</Kbd>`; pending hides the key and disables both | every dialog |
+| `ConfirmDialog` | `packages/ui/src/components/dialog/confirm-dialog.tsx` (existing) | unchanged API; renders the frame at 400px with no × and `DialogFooter`; failures render `DialogFailure` above the footer | 88, 95, 99 |
+| `Field`, `TextField`, `SelectField` | existing form fields | label 12 / 16 medium `ink-secondary`, 6px gap, 32px input (`alpha-4`, `line-strong` ring, `rounded-control`, `edge` when focused, `destructive` ring on error), helper 12 / 16 `ink-faint`, error 12 / 16 `destructive` | all forms |
+| `RecipientField` | `chat/new-message/recipient-field.tsx` (from `new-message-dialog` + `member-picker`) | `label?`, `picked`, `query`, `onRemove`; min 36px, chips `RecipientChip` 24px (`chip`, `rounded-sm`, 16px face or 13px glyph, 13 / 16 medium, 16px ×) | 89, 90, 91, 94 |
+| `PickerResults` | `chat/new-message/picker-results.tsx` (existing, restyled) | `MENU_ITEM` rows, `MENU_LABEL` groups, `MENU_HINT`; disabled rows at 55% with "Already in channel" | 89, 90, 91, 94 |
+| `MessageQuote` | `chat/message-quote.tsx` (existing) | 20px avatar, name, time, text on `fill-card` with `border-subtle` ring | 88, 89 |
+| `SettingsCard` rows | `chat/details/*` | bordered card, rows 12px 14px with `border-subtle` rules: label 12 / 16 medium `ink-faint`, value 13 / 20 `ink`, trailing action 13 / 16 medium `ink-menu` | 96 |
+
+## Confirms (88, 95, 99)
+
+| Dialog | Title | Description | Primary |
+|---|---|---|---|
+| Delete message | Delete message? | It's removed for everyone in Slack. This can't be undone. + `MessageQuote` | Delete (destructive) |
+| Leave, public | Leave #design? | You can join it again from Browse channels. You also leave it in Slack. | Leave channel (destructive) |
+| Leave, private | Leave #leadership? | It's private, so you'll need someone to add you back. You also leave it in Slack. | Leave channel (destructive) |
+| Archive | Archive #design-reviews? | Nobody can post in it. Members can still read and search it, and anyone can unarchive it later. | Archive channel (destructive) |
+| Unarchive | Unarchive #design-reviews? | Members can post in it again. Slack posts that you unarchived it. | Unarchive channel (brand) |
+| Remove someone | Remove Tom Becker from #design? | They won't be able to see it again unless someone adds them back. Slack posts that they were removed. | Remove (destructive) |
+| Disconnect | Disconnect Autumn? | Avazal stops syncing Autumn and deletes its messages and files from Avazal. Slack is untouched. | Disconnect (destructive) |
+
+Pending: primary reads "Deleting…" / "Working…" at 60%, both disabled, Esc and scrim ignored. Failure: `DialogFailure` above the footer ("Couldn't leave #design" / "Slack didn't answer. Leave channel tries again."); the dialog stays open and the primary retries. Copy lives in `chat/channel-copy.ts`, `delete-message-dialog.tsx`, `workspace-menu.tsx`.
+
+## Forward and New message (89, 90)
+
+| Element | Value |
+|---|---|
+| Forward | 520px. `RecipientField` "To" with channels, private channels, people and group DMs; `MessageQuote`; Message field "Add a message, if you'd like"; note "Sends a link. Slack shows the preview."; primary "Forward message". |
+| New message | 520px. `RecipientField` "To" with people then User groups ("Adds 6 people"). Note under the field: "Opens your direct messages with Maya." or "This starts a new group DM. Up to 8 people besides you." (`MAX_RECIPIENTS`). Primary names who you'll message ("Message Maya, Daniel, Priya"). Nothing picked: disabled primary, `left` "Pick someone to message". |
+
+## Create channel and Browse (91, 92)
+
+| Element | Value |
+|---|---|
+| Step 1 | 480px "Create a channel": Name with a 13px # lead, helper "Lowercase, no spaces or periods.", Make private checkbox ("Only invited people can find it. Can't be made public later."), "Start from a template" row (Slack link-out). `left` "Step 1 of 2"; primary Next. Slack errors under the field ("That name is already taken. Try another."). |
+| Step 2 | "Add people to #q4-launch": `RecipientField` (people, emails, user groups) + results, note "They'll see the full history, in Slack too." Cancel reads "Skip for now"; primary counts people. `left` "Step 2 of 2". |
+| Browse | The ⌘K panel per `sidebar-spec.md` (560px, `rounded-palette`, Not joined / Joined / Archived, fixed 64px trailing slot, Join chip with `<Kbd>↵</Kbd>`, footer hints and + Create channel). |
+
+## Edit channel and Add people (93, 94)
+
+| Element | Value |
+|---|---|
+| Modes | Rename channel (Name + # lead, "The new name shows for everyone, in Slack too."), Edit topic (one line + count "46 / 250", "Shown next to the name. Slack posts a short note in the channel."), Edit description (96px area, "Tell people what this channel is for."). Save disabled until changed. |
+| Add people | 520px "Add people to #design": `RecipientField` + results; people already in the channel at 55% with "Already in channel"; external people "Northwind · external"; "Invite external people" row (Slack link-out); note "They'll see the full history, in Slack too."; primary "Add 1 person". |
+
+## Channel details (96)
+
+600 × 560, fixed height (body scrolls, nothing resizes between tabs). Header: 16px channel glyph, name 17 / 24 semibold, Huddle ↗ (30px line, Slack), ×. Tabs: About, Members (count), Settings, then Agents and apps ↗ and Automations ↗ as Slack link-outs. Footer: "Channel ID: C07Q1H2KXYZ" mono `ink-subtle` + Copy channel ID.
+
+| Tab | Content |
+|---|---|
+| About | `SettingsCard`: Channel name, Topic, Description (Edit → 93), Created by (read-only), Notifications ("Only in Avazal", Edit). Then Copy link and Leave channel (`destructive` text → 95). |
+| Members | Find people or agents + Add people (→ 94). 40px rows: 24px face, name 13 / 20 medium, "you", hint; hover Remove (→ 95). Invite external people (Slack). |
+| Settings | Posting permissions and Huddles ("Change in Slack ↗"), Change to a private channel ("Open in Slack ↗"); danger card: Archive channel for everyone (→ 95), Delete this channel (Slack). |
+| Loading | The same card with placeholder bars. |
+
+## Status and Edit profile (97, 98)
+
+| Element | Value |
+|---|---|
+| Status | 480px "Set a status", label "For Autumn". 36px field: 24px emoji button (`chip`, opens the emoji picker), text, ×. Empty: Suggestions as `MENU_ITEM` rows with the clear-after as `MENU_HINT` (In a meeting 1 hour, Commuting 30 minutes, Out sick Today, Vacationing Don't clear). Set: Clear after select (six options above); `left` "Clear status". |
+| Edit profile | 520px "Edit your profile": 64px photo with "Change in Slack ↗"; Full name; Display name (helper "The name people see in messages and mentions."); Title + Pronouns ("they/them") on one row; Time zone read-only with "Change in Slack ↗". Primary Save changes, disabled until changed. Errors under fields ("Add your full name"); Slack failures in `DialogFailure` ("Couldn't save your profile"). |
+
+## Share to Slack (100) · parked
+
+Drawn on the frame (520px): preview of the email, Post to (`RecipientField`), Who can open it (segmented Link only / Full thread), Message. Slack Connect targets add a note and turn Full thread off. Parked with 70 and 76.
+
+## Data
+
+| Dialog | Reads | Writes |
+|---|---|---|
+| 88 Delete | The message. | `DEL /v1/chat/conversations/:id/messages/:messageId` |
+| 89 Forward | Sidebar rows. | `POST …/messages/:messageId/forward { conversationId, note }` |
+| 90 New message | Members (`GET …/workspaces/:ws/members`), user groups (`GET …/usergroups`). | `POST /v1/chat/workspaces/:ws/dms { memberIds }` |
+| 91 Create | Members for step 2. | `POST /v1/chat/workspaces/:ws/conversations`; `POST …/conversations/:id/members` |
+| 92 Browse | `GET /v1/chat/workspaces/:ws/conversations`. | `POST …/conversations/:id/join` |
+| 93 Edit | `ConversationDetail`. | `PATCH /v1/chat/conversations/:id` |
+| 94 Add people | `GET …/conversations/:id/members`. | `POST …/conversations/:id/members` |
+| 95 Leave, archive, remove | | `POST …/conversations/:id/:action` (leave, archive, unarchive); `DEL …/members/:memberId` |
+| 96 Details | `GET /v1/chat/conversations/:id`, members, link, `GET /v1/chat/preferences`. | As 93–95; notifications `PUT /v1/chat/preferences`. |
+| 97 Status | `MemberProfile` for me. | `PUT /v1/chat/workspaces/:ws/me/status { emoji, text, expiresAt }` |
+| 98 Edit profile | `MemberProfile` for me. | `PUT /v1/chat/workspaces/:ws/me/profile { name, displayName, title, pronouns }` |
+| 99 Disconnect | `GET /v1/chat/workspaces`. | `DEL /v1/chat/accounts/:accountId` |
+
+Gaps: templates, invite external, posting permissions, huddle settings, making a channel private, deleting a channel, agents and apps, automations, photo and time zone are Slack link-outs (no write routes). Share to Slack (100) has no mail-thread inline or copy route (parked).
+
+## Phase B plan (one agent, in order)
+
+1. Frame and footer: restyle `BaseDialog` (widths, padding, title and description), add `DialogFooter`, move `ConfirmDialog` onto it (right-aligned, ⌘↵, pending, `left` errors).
+2. Confirms (88, 95, 99): check copy against the table; add `DialogFailure` and use it for every dialog failure.
+3. `RecipientField` + `PickerResults` restyle; use them in Forward, New message, Add people, Create step 2.
+4. Create channel steps and errors; Browse already follows `sidebar-spec.md`.
+5. Edit dialog modes (counts, Save disabled until changed).
+6. Channel details: fixed 600 × 560 frame, tabs with the two link-out tabs, `SettingsCard`, footer ID.
+7. Status and Edit profile against the board.
+8. Gate after each step: `bunx ultracite check`, `bun run typecheck`, `bun run knip`, `bun run test`; one commit per step. Update `DESIGN.md` with the frame and footer.
+
+## Verification
+
+Every dialog in light and dark at 1440, idle, filled, pending and failed; confirm dialogs keyboard-only (⌘↵ confirms, Esc cancels); pickers with long names wrap chips without moving the results; channel details switches tabs without resizing.
