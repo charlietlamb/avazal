@@ -10,7 +10,7 @@ import {
   DraftsIcon,
   ScheduledIcon,
 } from "@/components/mail/nav-icons";
-import { EnvelopeMark, HashMark } from "@/components/tabs/tab-icons";
+import { BellMark, EnvelopeMark, HashMark } from "@/components/tabs/tab-icons";
 import { sectionTarget } from "@/mail/section-tabs";
 import { useThreadActions } from "@/mail/use-thread-actions";
 import type { TabIndicator } from "@/tabs/tab-indicator";
@@ -18,9 +18,10 @@ import { chatIndicator, unreadIndicator } from "@/tabs/tab-indicator";
 import {
   type ChatTab,
   isChatTab,
+  isHomeTab,
   isSectionTab,
   isThreadTab,
-  type OpenTab,
+  type MenuTab,
   type Section,
   type ThreadTab,
 } from "@/tabs/tab-model";
@@ -116,6 +117,15 @@ const threadView = (
   link: (props) => <MailLink {...props} go={{ thread: tab.id }} />,
 });
 
+const homeView = (indicator: TabIndicator | null): TabView => ({
+  design: "home-tab",
+  indicator,
+  markRead: null,
+  title: "Activity",
+  mark: <BellMark />,
+  link: (props) => <Link {...props} to="/chat" />,
+});
+
 export function useTabView() {
   const tabs = useOpenTabs();
   const chat = useChatUnread(
@@ -126,7 +136,10 @@ export function useTabView() {
   );
   const markConversationRead = useMarkConversationRead();
   const act = useThreadActions();
-  return (tab: OpenTab): TabView => {
+  return (tab: MenuTab): TabView => {
+    if (isHomeTab(tab)) {
+      return homeView(chat.activity);
+    }
     if (isSectionTab(tab)) {
       return sectionView(tab.id);
     }

@@ -17,7 +17,13 @@ import { TAB_OVERFLOW } from "@/components/tabs/tab-styles";
 import { useTabView } from "@/components/tabs/tab-view";
 import { hasClosed } from "@/tabs/closed-tabs";
 import { setTabMenuOpen, useTabMenuOpen } from "@/tabs/tab-menu";
-import { type OpenTab, TAB_GROUPS, tabGroup } from "@/tabs/tab-model";
+import {
+  isHomeTab,
+  menuTabs,
+  type OpenTab,
+  TAB_GROUPS,
+  tabGroup,
+} from "@/tabs/tab-model";
 import { useOpenTab } from "@/tabs/use-open-tab";
 import { useReopenTab } from "@/tabs/use-reopen-tab";
 import type { TabActions } from "@/tabs/use-tab-actions";
@@ -43,7 +49,8 @@ export function TabOverflowMenu({
   const open = useTabMenuOpen();
   const [query, setQuery] = useState("");
   const needle = query.trim().toLowerCase();
-  const shown = tabs
+  const listed = menuTabs(tabs);
+  const shown = listed
     .map((tab) => ({ tab, view: viewOf(tab) }))
     .filter(({ view }) => view.title.toLowerCase().includes(needle));
   const openFirst = () => {
@@ -91,7 +98,7 @@ export function TabOverflowMenu({
             placeholder="Find a tab"
             value={query}
           />
-          <span className={MENU_HINT}>{tabs.length} open</span>
+          <span className={MENU_HINT}>{listed.length} open</span>
         </label>
         {TAB_GROUPS.map((group) => {
           const rows = shown.filter(({ tab }) => tabGroup(tab) === group);
@@ -102,7 +109,7 @@ export function TabOverflowMenu({
                 <TabMenuRow
                   active={tab.id === activeId}
                   key={tab.id}
-                  onClose={() => actions.close(tab.id)}
+                  onClose={isHomeTab(tab) ? null : () => actions.close(tab.id)}
                   onOpen={() => openTab(tab)}
                   view={view}
                 />

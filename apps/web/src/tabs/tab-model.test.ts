@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import {
+  CHAT_HOME_TAB,
   closeTab,
   MAX_TABS,
+  menuTabs,
   openTab,
   replaceTab,
   sectionTab,
@@ -9,6 +11,7 @@ import {
   stepTab,
   type ThreadTab,
   tabCapacity,
+  tabGroup,
 } from "@/tabs/tab-model";
 
 const tab = (id: string, subject = `Subject ${id}`): ThreadTab => ({
@@ -164,5 +167,13 @@ describe("shownRange", () => {
 
   test("shows nothing without room", () => {
     expect(shownRange(10, 0, 3)).toEqual({ start: 0, end: 0 });
+  });
+});
+
+describe("menuTabs", () => {
+  test("lists the chat home first, grouped under Chat", () => {
+    const listed = menuTabs([tab("a"), sectionTab("drafts")]);
+    expect(listed[0]).toEqual(CHAT_HOME_TAB);
+    expect(listed.map(tabGroup)).toEqual(["Chat", "Mail", "Mail"]);
   });
 });

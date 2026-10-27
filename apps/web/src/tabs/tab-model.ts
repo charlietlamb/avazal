@@ -48,18 +48,35 @@ export type OpenTab = typeof OpenTab.Type;
 
 export const ThreadTabs = Schema.Array(OpenTab);
 
+export interface HomeTab {
+  readonly id: "home:chat";
+  readonly kind: "home";
+}
+
+export const CHAT_HOME_TAB: HomeTab = { id: "home:chat", kind: "home" };
+
+export type MenuTab = OpenTab | HomeTab;
+
+export const menuTabs = (tabs: readonly OpenTab[]): readonly MenuTab[] => [
+  CHAT_HOME_TAB,
+  ...tabs,
+];
+
 export const sectionTab = (id: Section): SectionTab => ({
   id,
   kind: "section",
 });
 
-export const isSectionTab = (tab: OpenTab): tab is SectionTab =>
+export const isSectionTab = (tab: MenuTab): tab is SectionTab =>
   "kind" in tab && tab.kind === "section";
 
-export const isChatTab = (tab: OpenTab): tab is ChatTab =>
+export const isChatTab = (tab: MenuTab): tab is ChatTab =>
   "kind" in tab && tab.kind === "chat";
 
-export const isThreadTab = (tab: OpenTab): tab is ThreadTab => !("kind" in tab);
+export const isHomeTab = (tab: MenuTab): tab is HomeTab =>
+  "kind" in tab && tab.kind === "home";
+
+export const isThreadTab = (tab: MenuTab): tab is ThreadTab => !("kind" in tab);
 
 const sameTab = (current: OpenTab, next: OpenTab) => {
   if (isThreadTab(current) && isThreadTab(next)) {
@@ -172,8 +189,8 @@ export type TabGroup = "Chat" | "Mail" | "Calendar";
 
 export const TAB_GROUPS: readonly TabGroup[] = ["Chat", "Mail", "Calendar"];
 
-export const tabGroup = (tab: OpenTab): TabGroup => {
-  if (isChatTab(tab)) {
+export const tabGroup = (tab: MenuTab): TabGroup => {
+  if (isChatTab(tab) || isHomeTab(tab)) {
     return "Chat";
   }
   return isSectionTab(tab) && tab.id === "calendar" ? "Calendar" : "Mail";
