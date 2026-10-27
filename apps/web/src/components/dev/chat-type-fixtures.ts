@@ -149,6 +149,22 @@ const dateAndColour = (at: Date): RichText =>
     t(" on the hero only.")
   );
 
+export const FIXTURE_LINKED_THREAD = "mthr_daniel";
+
+const crossLinks: RichText = paragraph(
+  mention("U0DANIEL"),
+  t(" replied in "),
+  {
+    _tag: "Link",
+    url: `https://www.avazal.com/?thread=${FIXTURE_LINKED_THREAD}`,
+  },
+  t(", let's go through it at "),
+  {
+    _tag: "Link",
+    url: "https://www.avazal.com/calendar?date=2026-10-19&event=evt_harbor",
+  }
+);
+
 const SNIPPET = [
   "export const prorate = (plan: Plan, days: number) =>",
   '  plan.interval === "year" ? 0 : (plan.price / 30) * days;',
@@ -310,6 +326,7 @@ export const messageTypesConversation = (now: Date): BoardConversation => {
     say(at(100), by("U0DANIEL"), code),
     say(at(96), by("U0MAYA"), quoteAndLists),
     say(at(90), by("U0CHARLIE"), dateAndColour(clock.daysAgo(-1, -45))),
+    say(at(88), by("U0CHARLIE"), crossLinks),
     say(
       at(86),
       by("U0MAYA"),

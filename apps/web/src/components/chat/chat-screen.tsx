@@ -179,6 +179,7 @@ export function ChatScreen({
               <ChatPanelBody
                 conversation={conversation}
                 data={data}
+                linked={panes.linked}
                 profile={panes.profile}
                 view={view}
               />

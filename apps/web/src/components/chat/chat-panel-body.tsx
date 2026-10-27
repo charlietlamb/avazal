@@ -2,20 +2,24 @@ import type { Conversation } from "@avazal/schema/chat";
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import type { ChatData } from "@/chat/chat-data";
 import type { ChatView } from "@/chat/chat-view";
+import type { CrossLink } from "@/chat/cross-link";
 import { ChatMain } from "@/components/chat/chat-main";
 import { ConnectCard } from "@/components/chat/connect-card";
 import { ConnectingScreen } from "@/components/chat/connecting-screen";
+import { LinkedPane } from "@/components/chat/linked-pane";
 import { ProfilePane } from "@/components/chat/profile/profile-pane";
 import { InlineError } from "@/components/errors/inline-error";
 
 export function ChatPanelBody({
   conversation,
   data,
+  linked,
   profile,
   view,
 }: {
   readonly conversation: Conversation | null;
   readonly data: ChatData;
+  readonly linked: CrossLink | null;
   readonly profile: ExternalId | null;
   readonly view: ChatView;
 }) {
@@ -42,6 +46,7 @@ export function ChatPanelBody({
     <div className="flex min-h-0 min-w-0 flex-1">
       <ChatMain conversation={conversation} data={data} view={view} />
       {profile === null ? null : <ProfilePane memberId={profile} />}
+      {linked === null ? null : <LinkedPane link={linked} />}
     </div>
   );
 }

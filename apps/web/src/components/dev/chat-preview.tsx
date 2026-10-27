@@ -23,6 +23,7 @@ import { DESIGN_USER } from "@/components/dev/preview-user";
 import { SavedPreview } from "@/components/dev/saved-preview";
 import { SurfacesPreview } from "@/components/dev/surfaces-preview";
 import { useComposerPreview } from "@/components/dev/use-composer-preview";
+import { useFixtureCrossLinks } from "@/components/dev/use-fixture-cross-links";
 
 const FIXTURE_MAIL_UNREAD = 4;
 
@@ -41,6 +42,7 @@ export function ChatPreview({
   readonly surface?: SurfaceScene | null;
   readonly view: ChatView;
 }) {
+  useFixtureCrossLinks();
   const preview = useComposerPreview(
     composer,
     chatFixtureData(state, view),

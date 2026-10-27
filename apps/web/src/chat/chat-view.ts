@@ -7,6 +7,11 @@ import {
 import { LaterState } from "@avazal/schema/chat-saved";
 import { SearchType } from "@avazal/schema/chat-search-api";
 import { Option, Schema } from "effect";
+import {
+  type CrossLink,
+  crossLinkParam,
+  parseCrossLinkParam,
+} from "@/chat/cross-link";
 
 export const ACTIVITY_TABS = ["all", "dms", "mentions", "threads"] as const;
 export type ShownActivityTab = (typeof ACTIVITY_TABS)[number];
@@ -70,6 +75,7 @@ export interface ChatSearch {
   readonly dir?: DirectoryTab;
   readonly error?: string;
   readonly later?: LaterState;
+  readonly linked?: string;
   readonly panel?: string;
   readonly prefs?: PreferencesPage;
   readonly profile?: ExternalId;
@@ -88,6 +94,7 @@ export interface ChatSearchInput {
   readonly dir?: unknown;
   readonly error?: unknown;
   readonly later?: unknown;
+  readonly linked?: unknown;
   readonly panel?: unknown;
   readonly prefs?: unknown;
   readonly profile?: unknown;
@@ -183,6 +190,7 @@ export const validateChatSearch = (search: ChatSearchInput): ChatSearch => {
   const workspace = Option.getOrUndefined(decodeWorkspace(search.workspace));
   const profile = Option.getOrUndefined(decodeExternal(search.profile));
   const prefs = Option.getOrUndefined(decodePreferences(search.prefs));
+  const link = parseCrossLinkParam(search.linked);
   const error = Option.getOrUndefined(
     decodeQuery(search.error).pipe(Option.filter((code) => code !== ""))
   );
@@ -192,6 +200,7 @@ export const validateChatSearch = (search: ChatSearchInput): ChatSearch => {
       ? conversationParams(conversation, search)
       : viewParams(search)),
     ...(profile ? { profile } : {}),
+    ...(link === null || profile ? {} : { linked: crossLinkParam(link) }),
     ...(prefs ? { prefs } : {}),
     ...(error ? { error } : {}),
   };
@@ -298,6 +307,15 @@ export const profileSearch =
   <Search extends object>(prev: Search) => ({
     ...prev,
     profile: profile ?? undefined,
+    linked: undefined,
+  });
+
+export const linkedSearch =
+  (link: CrossLink | null) =>
+  <Search extends object>(prev: Search) => ({
+    ...prev,
+    linked: link === null ? undefined : crossLinkParam(link),
+    profile: undefined,
   });
 
 export const workspaceSearch =
@@ -306,6 +324,7 @@ export const workspaceSearch =
     ...prev,
     ...searchFor({ kind: "activity", tab: "all" }),
     profile: undefined,
+    linked: undefined,
     workspace,
   });
 
