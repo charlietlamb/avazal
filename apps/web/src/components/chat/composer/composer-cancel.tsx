@@ -5,7 +5,7 @@ export function ComposerCancel() {
   const { actions } = useComposer();
   return (
     <button
-      className={`flex h-6.5 items-center rounded-sm px-2.5 font-medium text-ink text-xs shadow-line outline-none transition-colors hover:bg-alpha-4 ${FOCUS_RING}`}
+      className={`flex h-6.5 items-center rounded-control px-2.5 font-medium text-ink text-xs shadow-line outline-none transition-colors hover:bg-alpha-4 ${FOCUS_RING}`}
       onClick={actions.cancel}
       onMouseDown={(event) => event.preventDefault()}
       type="button"

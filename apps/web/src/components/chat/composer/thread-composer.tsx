@@ -24,6 +24,7 @@ export function ThreadComposer({
           <Composer.Body>
             <Composer.Attachments />
             <Composer.Input />
+            <Composer.AlsoSend />
             <Composer.Toolbar>
               <Composer.Plus />
               <Composer.Emoji />
@@ -37,9 +38,6 @@ export function ThreadComposer({
             </Composer.Toolbar>
           </Composer.Body>
         </Composer.Card>
-        <div className="pt-2.5">
-          <Composer.AlsoSend />
-        </div>
       </Composer.Frame>
       <TypingIndicator conversationId={conversation.id} threadRootId={rootId} />
       <Composer.Snippet />

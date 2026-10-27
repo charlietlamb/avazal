@@ -31,7 +31,7 @@ export function EditComposer({
           <Composer.Input />
         </Composer.EditCard>
         <Composer.Footer>
-          <Composer.Hint>Esc to cancel</Composer.Hint>
+          <Composer.Hint>Esc to cancel · ↵ to save</Composer.Hint>
           <Composer.Cancel />
           <Composer.Save />
         </Composer.Footer>

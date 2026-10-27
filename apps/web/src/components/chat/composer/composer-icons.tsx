@@ -67,8 +67,6 @@ export const AlertIcon = line(
   12
 );
 
-export const TickIcon = line(<path d="m3.5 8.5 3 3 6-7" />);
-
 export const CaretDownIcon = line(<path d="m4 6 4 4 4-4" />, 10);
 
 export const ComposerPlusIcon = line(<path d="M8 3v10M3 8h10" />, 12);

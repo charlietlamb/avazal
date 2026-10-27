@@ -1,31 +1,29 @@
+import { Checkbox } from "@avazal/ui/components/checkbox";
 import { cn } from "@avazal/ui/lib/utils";
+import { useId } from "react";
 import { useComposer } from "@/components/chat/composer/composer-context";
-import { TickIcon } from "@/components/chat/composer/composer-icons";
 import { useConversationComposer } from "@/components/chat/composer/conversation-composer-context";
 
 export function ComposerAlsoSend() {
   const { actions, state } = useComposer();
   const { meta } = useConversationComposer();
-  const checked = state.alsoSend;
+  const id = useId();
   return (
-    <label className="flex w-fit cursor-pointer select-none items-center gap-2 pl-1 text-ink-muted text-xs">
-      <input
-        checked={checked}
-        className="peer sr-only"
-        onChange={actions.toggleAlsoSend}
+    <div
+      className={cn(
+        "flex h-5.5 w-fit shrink-0 select-none items-center gap-2 px-2 text-xs transition-colors",
+        state.alsoSend ? "text-ink-secondary" : "text-ink-muted"
+      )}
+    >
+      <Checkbox
+        checked={state.alsoSend}
+        id={id}
+        onCheckedChange={actions.toggleAlsoSend}
         onMouseDown={(event) => event.preventDefault()}
-        type="checkbox"
       />
-      <span
-        aria-hidden
-        className={cn(
-          "flex size-3.5 shrink-0 items-center justify-center rounded-tile ring-1 ring-inset transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-ring/40",
-          checked ? "bg-ink text-background ring-ink" : "ring-edge"
-        )}
-      >
-        {checked ? <TickIcon height={10} strokeWidth="2.2" width={10} /> : null}
-      </span>
-      {meta.alsoSendLabel}
-    </label>
+      <label className="cursor-pointer" htmlFor={id}>
+        {meta.alsoSendLabel}
+      </label>
+    </div>
   );
 }
