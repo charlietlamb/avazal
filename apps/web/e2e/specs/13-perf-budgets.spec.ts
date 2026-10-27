@@ -84,7 +84,7 @@ test("Enter on a prefetched thread paints its header within the budget", async (
     await page.waitForLoadState("networkidle");
     await settle(page);
     const id = await page
-      .locator("[data-thread][data-focused]")
+      .locator("[data-thread][data-cursor]")
       .getAttribute("data-thread");
     samples.push(
       await timeUntil(page, () => syntheticKey(page, "Enter"), {

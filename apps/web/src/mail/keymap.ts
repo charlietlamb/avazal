@@ -347,7 +347,7 @@ const CONTROL =
 export const isOnControl = (target: FocusTarget | null) =>
   target !== null &&
   target.closest(CONTROL) !== null &&
-  target.closest("[data-thread]") === null;
+  target.closest("[data-row-link]") === null;
 
 const ACTIVATION_KEYS = new Set(["enter", "space"]);
 

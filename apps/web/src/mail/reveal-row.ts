@@ -15,7 +15,9 @@ export const registerRowMounter = (mount: MountRow) => {
 };
 
 const findRow = (id: string): RowTarget | null =>
-  document.querySelector<HTMLElement>(`[data-thread="${CSS.escape(id)}"]`);
+  document.querySelector<HTMLElement>(
+    `[data-thread="${CSS.escape(id)}"] > [data-row-link]`
+  );
 
 export const revealRow = (
   id: string | null,

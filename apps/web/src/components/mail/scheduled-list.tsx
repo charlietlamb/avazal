@@ -10,13 +10,11 @@ import { type MailView, viewKey } from "@/mail/mail-view";
 export function ScheduledList({
   empty,
   now,
-  selectedId,
   sends,
   view,
 }: {
   readonly empty: string;
   readonly now: Date;
-  readonly selectedId: string | null;
   readonly sends: readonly ScheduledSend[] | null;
   readonly view: MailView;
 }) {
@@ -39,7 +37,6 @@ export function ScheduledList({
       now={now}
       pending={false}
       rows={orderedRows(view, [], [], sends)}
-      selectedId={selectedId}
       view={view}
       viewKey={viewKey(view)}
     />

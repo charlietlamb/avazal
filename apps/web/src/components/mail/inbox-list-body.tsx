@@ -13,7 +13,6 @@ export function InboxListBody({
   empty,
   inbox,
   now,
-  selectedId,
   title,
   view,
   viewKey,
@@ -22,7 +21,6 @@ export function InboxListBody({
   readonly empty: string;
   readonly inbox: InboxState;
   readonly now: Date;
-  readonly selectedId: string | null;
   readonly title: string;
   readonly view: MailView;
   readonly viewKey: string;
@@ -55,7 +53,6 @@ export function InboxListBody({
           now={now}
           pending={inbox.pending}
           rows={orderedRows(view, inbox.page.threads, composeDrafts, [])}
-          selectedId={selectedId}
           view={view}
           viewKey={viewKey}
         />
