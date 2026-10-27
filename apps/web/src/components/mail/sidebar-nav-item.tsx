@@ -2,13 +2,11 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@avazal/ui/components/ui/sidebar-menu";
+import { SIDEBAR_ITEM } from "@avazal/ui/lib/list-styles";
 import type { ReactNode } from "react";
 import { MailLink } from "@/components/mail/mail-link";
 import { SidebarSlot } from "@/components/mail/sidebar-slot";
 import type { MailTarget } from "@/mail/mail-navigation";
-
-export const SIDEBAR_ITEM =
-  "h-7 gap-2 rounded-md px-2 py-0 font-medium text-label text-ink-muted leading-4 tracking-control data-active:bg-tab-active data-active:text-ink data-active:shadow-panel data-active:ring-1 data-active:ring-tab-edge data-active:ring-inset [&_svg]:size-3.5 [&_svg]:text-icon data-active:[&_svg]:text-ink";
 
 function ItemContent({
   count,

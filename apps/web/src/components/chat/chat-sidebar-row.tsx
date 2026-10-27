@@ -3,6 +3,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@avazal/ui/components/ui/sidebar-menu";
+import { SIDEBAR_ITEM } from "@avazal/ui/lib/list-styles";
 import { cn } from "@avazal/ui/lib/utils";
 import { memo, type ReactNode } from "react";
 import { externalOrg, orgsById } from "@/chat/channel-admin";
@@ -23,7 +24,6 @@ import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ChatLink } from "@/components/chat/chat-link";
 import { OrgBadge } from "@/components/chat/org-badge";
-import { SIDEBAR_ITEM } from "@/components/mail/sidebar-nav-item";
 import { SIDEBAR_SLOT_TEXT } from "@/components/mail/sidebar-slot";
 
 const leadingOf = (

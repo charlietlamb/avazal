@@ -44,3 +44,5 @@ export const LIST_ACTIONS_REVEAL = {
 
 export const LIST_META_YIELD =
   "pointer-coarse:hidden group-hover/row:hidden group-has-[[data-row-link]:focus-visible]/row:hidden group-data-selected/row:hidden group-data-cursor/row:hidden";
+
+export const SIDEBAR_ITEM = `${COMPACT_GEOMETRY} rounded-md py-0 font-medium text-label text-ink-muted leading-4 tracking-control data-active:bg-tab-active data-active:text-ink data-active:shadow-panel data-active:ring-1 data-active:ring-tab-edge data-active:ring-inset [&_svg]:size-3.5 [&_svg]:text-icon data-active:[&_svg]:text-ink`;
