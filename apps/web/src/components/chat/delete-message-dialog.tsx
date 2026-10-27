@@ -1,5 +1,6 @@
 import type { ChatMessage } from "@avazal/schema/chat-message";
 import { Button } from "@avazal/ui/components/button";
+import { KbdChord } from "@avazal/ui/components/kbd";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -10,7 +11,6 @@ import { useShortcut } from "@avazal/ui/hooks/use-shortcut";
 import { cn } from "@avazal/ui/lib/utils";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { MessageQuote } from "@/components/chat/message-quote";
-import { MetaEnterKey } from "@/components/chat/meta-enter-key";
 
 export const DIALOG_SURFACE = "rounded-panel shadow-floating";
 export const DIALOG_FRAME = `${DIALOG_SURFACE} gap-4 p-5`;
@@ -84,7 +84,7 @@ export function DeleteMessageDialog({
             variant="brand"
           >
             Delete
-            <MetaEnterKey />
+            <KbdChord aria-hidden keys="mod+enter" variant="brand-label" />
           </Button>
         </div>
       </AlertDialogContent>

@@ -1,5 +1,6 @@
 import type { BookmarkRequest } from "@avazal/schema/chat-surfaces";
 import { Button } from "@avazal/ui/components/button";
+import { KbdChord } from "@avazal/ui/components/kbd";
 import {
   Dialog,
   DialogContent,
@@ -27,7 +28,6 @@ import {
   DIALOG_FRAME,
   DIALOG_TITLE,
 } from "@/components/chat/delete-message-dialog";
-import { MetaEnterKey } from "@/components/chat/meta-enter-key";
 
 const close = () => setSurfacesUi({ bookmarkDialog: null });
 
@@ -147,7 +147,11 @@ function BookmarkForm({
                   variant="brand"
                 >
                   {initial === null ? "Add" : "Save"}
-                  <MetaEnterKey />
+                  <KbdChord
+                    aria-hidden
+                    keys="mod+enter"
+                    variant="brand-label"
+                  />
                 </Button>
               </span>
             </div>

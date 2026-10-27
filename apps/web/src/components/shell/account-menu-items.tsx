@@ -5,6 +5,7 @@ import {
   DropdownMenuShortcut,
 } from "@avazal/ui/components/dropdown-menu";
 import { useMetaKeyLabel } from "@avazal/ui/hooks/use-meta-key-label";
+import { keyGlyphs } from "@avazal/ui/lib/key-glyphs";
 import { MENU_HINT } from "@avazal/ui/lib/popup";
 import { useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
@@ -16,7 +17,7 @@ import {
 } from "@/components/shell/account-menu-icons";
 import { startSignOut } from "@/errors/show-error-toast";
 import { useDeviceAccounts } from "@/lib/use-device-accounts";
-import { keyGlyphs, keysFor } from "@/mail/keymap";
+import { keysFor } from "@/mail/keymap";
 
 export interface SidebarUserInfo {
   readonly email: string;

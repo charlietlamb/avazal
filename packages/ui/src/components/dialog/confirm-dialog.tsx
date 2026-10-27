@@ -1,4 +1,5 @@
 import { Button } from "@avazal/ui/components/button";
+import { KbdShortcut } from "@avazal/ui/components/kbd";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -8,7 +9,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@avazal/ui/components/ui/alert-dialog";
-import { ShortcutKeys } from "@avazal/ui/components/ui/shortcut-keys";
 import { useShortcut } from "@avazal/ui/hooks/use-shortcut";
 import { closeOnDismiss } from "@avazal/ui/lib/dismiss";
 import { useState } from "react";
@@ -81,7 +81,7 @@ export function ConfirmDialog({
             variant={destructive ? "destructive" : "default"}
           >
             {pending ? "Working…" : confirmLabel}
-            {pending ? null : <ShortcutKeys meta shortcut="enter" />}
+            {pending ? null : <KbdShortcut keys="mod+enter" />}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

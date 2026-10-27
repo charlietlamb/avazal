@@ -1,5 +1,6 @@
 import type { Member } from "@avazal/schema/chat";
 import { Button } from "@avazal/ui/components/button";
+import { KbdChord } from "@avazal/ui/components/kbd";
 import {
   Dialog,
   DialogContent,
@@ -15,7 +16,6 @@ import {
   DIALOG_TITLE,
 } from "@/components/chat/delete-message-dialog";
 import { LinkOutLabel } from "@/components/chat/link-out-label";
-import { MetaEnterKey } from "@/components/chat/meta-enter-key";
 import { MemberPhoto } from "@/components/chat/profile/member-photo";
 import {
   draftOf,
@@ -204,7 +204,7 @@ function ProfileForm({
               variant="brand"
             >
               Save changes
-              <MetaEnterKey />
+              <KbdChord aria-hidden keys="mod+enter" variant="brand-label" />
             </Button>
           )}
         </form.Subscribe>

@@ -1,6 +1,6 @@
 import { Button } from "@avazal/ui/components/button";
+import { KbdKeys } from "@avazal/ui/components/kbd";
 import { PaneMessage } from "@/components/layout/pane-message";
-import { KeyTiles } from "@/components/mail/key-tiles";
 import { ReaderHeader } from "@/components/mail/reader-header";
 import { keysFor } from "@/mail/keymap";
 import { useRunCommand } from "@/mail/use-run-command";
@@ -17,7 +17,7 @@ export function ComposeMissing() {
         />
         <Button onClick={() => run("compose.open")} size="mail" variant="line">
           Compose
-          <KeyTiles keys={[keysFor("compose.open")]} />
+          <KbdKeys keys={[keysFor("compose.open")]} />
         </Button>
       </div>
     </>

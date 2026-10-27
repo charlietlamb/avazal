@@ -1,6 +1,7 @@
 import type { Conversation } from "@avazal/schema/chat";
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import type { RichText } from "@avazal/schema/chat-rich-text";
+import { KbdChord } from "@avazal/ui/components/kbd";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ComposerSeed } from "@/chat/composer/chat-write";
 import { useComposer } from "@/chat/composer/use-composer";
@@ -67,15 +68,12 @@ export function EditingComposer({
             type="button"
           >
             Save
-            <kbd
+            <KbdChord
               aria-hidden
-              className={cn(
-                "font-medium font-sans text-2xs",
-                ready ? "text-brand-key-foreground" : "text-disabled-key"
-              )}
-            >
-              ↵
-            </kbd>
+              className={ready ? undefined : "text-disabled-key"}
+              keys="enter"
+              variant="brand-label"
+            />
           </button>
         </div>
       }

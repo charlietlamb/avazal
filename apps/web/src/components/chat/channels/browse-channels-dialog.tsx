@@ -1,5 +1,6 @@
 import type { DirectoryChannel } from "@avazal/schema/chat-channels-api";
 import type { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat-ids";
+import { Kbd } from "@avazal/ui/components/kbd";
 import {
   Command,
   CommandGroup,
@@ -7,7 +8,6 @@ import {
   CommandList,
 } from "@avazal/ui/components/ui/command";
 import { CommandDialog } from "@avazal/ui/components/ui/command-dialog";
-import { Kbd } from "@avazal/ui/components/ui/kbd";
 import { cn } from "@avazal/ui/lib/utils";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";

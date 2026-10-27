@@ -1,5 +1,6 @@
 import type { Conversation, Member } from "@avazal/schema/chat";
 import { Button } from "@avazal/ui/components/button";
+import { KbdChord } from "@avazal/ui/components/kbd";
 import { useAppForm } from "@avazal/ui/hooks/use-app-form";
 import { useShortcut } from "@avazal/ui/hooks/use-shortcut";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -12,7 +13,6 @@ import { MemberPicker } from "@/components/chat/channels/member-picker";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { InfoIcon } from "@/components/chat/chat-icons";
 import { DIALOG_BUTTON } from "@/components/chat/delete-message-dialog";
-import { MetaEnterKey } from "@/components/chat/meta-enter-key";
 
 export function AddPeopleForm({
   cancelLabel,
@@ -115,7 +115,7 @@ export function AddPeopleForm({
               variant="brand"
             >
               {submitLabel(count)}
-              <MetaEnterKey />
+              <KbdChord aria-hidden keys="mod+enter" variant="brand-label" />
             </Button>
           )}
         </form.Subscribe>

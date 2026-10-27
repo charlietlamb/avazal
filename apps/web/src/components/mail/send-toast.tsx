@@ -1,4 +1,4 @@
-import { Kbd } from "@avazal/ui/components/ui/kbd";
+import { Kbd } from "@avazal/ui/components/kbd";
 import { cn } from "@avazal/ui/lib/utils";
 import type { CSSProperties } from "react";
 import { RetryCountdown } from "@/components/mail/retry-countdown";

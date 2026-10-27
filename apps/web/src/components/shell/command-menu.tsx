@@ -1,3 +1,4 @@
+import { Kbd } from "@avazal/ui/components/kbd";
 import {
   Command,
   CommandGroup,
@@ -6,7 +7,6 @@ import {
   CommandSeparator,
 } from "@avazal/ui/components/ui/command";
 import { CommandDialog } from "@avazal/ui/components/ui/command-dialog";
-import { Kbd } from "@avazal/ui/components/ui/kbd";
 import { cn } from "@avazal/ui/lib/utils";
 import { type KeyboardEvent, useState } from "react";
 import type {

@@ -1,5 +1,5 @@
 import { Button } from "@avazal/ui/components/button";
-import { Kbd } from "@avazal/ui/components/ui/kbd";
+import { Kbd } from "@avazal/ui/components/kbd";
 import { useMetaKeyLabel } from "@avazal/ui/hooks/use-meta-key-label";
 import { useShortcut } from "@avazal/ui/hooks/use-shortcut";
 import { CONNECTABLE, PROVIDER_LABEL } from "@/chat/provider-display";

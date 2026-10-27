@@ -1,4 +1,4 @@
-import { KeyTiles } from "@/components/mail/key-tiles";
+import { KbdKeys } from "@avazal/ui/components/kbd";
 import { bindingsByGroup, type CommandId, type KeyGroup } from "@/mail/keymap";
 
 const UNLISTED: ReadonlySet<CommandId> = new Set(["menu.close", "help.close"]);
@@ -25,7 +25,7 @@ export function ShortcutsGroup({ group }: { readonly group: KeyGroup }) {
               {binding.label}
             </dt>
             <dd className="shrink-0">
-              <KeyTiles keys={[binding.keys]} />
+              <KbdKeys keys={[binding.keys]} />
             </dd>
           </div>
         ))}

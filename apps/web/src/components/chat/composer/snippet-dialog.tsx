@@ -1,9 +1,9 @@
 import { Button } from "@avazal/ui/components/button";
 import { BaseDialog } from "@avazal/ui/components/dialog/base-dialog";
 import { FieldShell } from "@avazal/ui/components/form/field-shell";
+import { KbdChord } from "@avazal/ui/components/kbd";
 import { Textarea } from "@avazal/ui/components/textarea";
 import { useAppForm } from "@avazal/ui/hooks/use-app-form";
-import { useMetaKeyLabel } from "@avazal/ui/hooks/use-meta-key-label";
 import { CODE_LANGUAGES } from "@/chat/composer/editor-commands";
 import { PLAIN_SNIPPET, type Snippet } from "@/chat/composer/use-share-snippet";
 
@@ -32,7 +32,6 @@ export function SnippetDialog({
   readonly open: boolean;
   readonly sharing: boolean;
 }) {
-  const mod = useMetaKeyLabel();
   const form = useAppForm({
     defaultValues: EMPTY,
     validators: {
@@ -120,12 +119,7 @@ export function SnippetDialog({
           </Button>
           <Button disabled={sharing} size="mail" type="submit" variant="brand">
             {sharing ? "Sharing…" : "Share snippet"}
-            <kbd
-              aria-hidden
-              className="font-medium font-sans text-2xs text-brand-key-foreground leading-4"
-            >
-              {mod === "⌘" ? "⌘↵" : "Ctrl ↵"}
-            </kbd>
+            <KbdChord aria-hidden keys="mod+enter" variant="brand-label" />
           </Button>
         </div>
       </form>

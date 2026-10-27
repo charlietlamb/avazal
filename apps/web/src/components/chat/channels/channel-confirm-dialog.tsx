@@ -1,4 +1,5 @@
 import { Button } from "@avazal/ui/components/button";
+import { KbdChord } from "@avazal/ui/components/kbd";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -16,7 +17,6 @@ import {
   DIALOG_FRAME,
   DIALOG_TITLE,
 } from "@/components/chat/delete-message-dialog";
-import { MetaEnterKey } from "@/components/chat/meta-enter-key";
 
 const DANGER_BUTTON = cn(
   DIALOG_BUTTON,
@@ -97,7 +97,7 @@ export function ChannelConfirmDialog({
             variant="brand"
           >
             {confirmLabel}
-            <MetaEnterKey />
+            <KbdChord aria-hidden keys="mod+enter" variant="brand-label" />
           </Button>
         </div>
       </AlertDialogContent>

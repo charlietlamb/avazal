@@ -1,10 +1,10 @@
 import type { InboxPage } from "@avazal/schema/mail";
+import { KbdKeys } from "@avazal/ui/components/kbd";
 import { Sidebar } from "@avazal/ui/components/ui/sidebar";
 import { SidebarMenu } from "@avazal/ui/components/ui/sidebar-menu";
 import { ShieldCheckIcon } from "@phosphor-icons/react";
 import { memo } from "react";
 import { CONNECTABLE } from "@/chat/provider-display";
-import { KeyTiles } from "@/components/mail/key-tiles";
 import { MailAccountMenu } from "@/components/mail/mail-account-menu";
 import {
   ComposeIcon,
@@ -99,7 +99,7 @@ export const MailSidebar = memo(
                   label="New email"
                   marker={<ComposeIcon />}
                   onClick={() => run("compose.open")}
-                  trailing={<KeyTiles keys={[keysFor("compose.open")]} />}
+                  trailing={<KbdKeys keys={[keysFor("compose.open")]} />}
                 />
                 <SidebarNavItem
                   active={active === "inbox"}

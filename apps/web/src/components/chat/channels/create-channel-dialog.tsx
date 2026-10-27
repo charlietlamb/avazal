@@ -1,6 +1,7 @@
 import type { Conversation } from "@avazal/schema/chat";
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import { Button } from "@avazal/ui/components/button";
+import { KbdChord } from "@avazal/ui/components/kbd";
 import { Switch } from "@avazal/ui/components/switch";
 import {
   Dialog,
@@ -31,7 +32,6 @@ import {
   DIALOG_FRAME,
   DIALOG_TITLE,
 } from "@/components/chat/delete-message-dialog";
-import { MetaEnterKey } from "@/components/chat/meta-enter-key";
 
 const STEP = "shrink-0 text-2xs text-ink-subtle leading-3.5";
 
@@ -152,7 +152,7 @@ function NameStep({
                 variant="brand"
               >
                 Next
-                <MetaEnterKey />
+                <KbdChord aria-hidden keys="mod+enter" variant="brand-label" />
               </Button>
             )}
           </form.Subscribe>

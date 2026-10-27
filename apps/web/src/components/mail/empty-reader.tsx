@@ -1,5 +1,5 @@
+import { KbdKeys } from "@avazal/ui/components/kbd";
 import { PaneMessage } from "@/components/layout/pane-message";
-import { KeyTiles } from "@/components/mail/key-tiles";
 import { ReaderHeader } from "@/components/mail/reader-header";
 import { keysFor } from "@/mail/keymap";
 import type { ReaderIntro } from "@/mail/reader-intro";
@@ -21,7 +21,7 @@ export function EmptyReader({ intro }: { readonly intro: ReaderIntro | null }) {
                   {hint.label}
                 </dt>
                 <dd>
-                  <KeyTiles keys={hint.commands.map(keysFor)} />
+                  <KbdKeys keys={hint.commands.map(keysFor)} />
                 </dd>
               </div>
             ))}

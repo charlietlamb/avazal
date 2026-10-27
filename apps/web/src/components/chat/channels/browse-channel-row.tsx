@@ -1,6 +1,6 @@
 import type { DirectoryChannel } from "@avazal/schema/chat-channels-api";
+import { Kbd } from "@avazal/ui/components/kbd";
 import { CommandItem, CommandShortcut } from "@avazal/ui/components/ui/command";
-import { Kbd } from "@avazal/ui/components/ui/kbd";
 import { cn } from "@avazal/ui/lib/utils";
 import { ArchiveIcon, CheckIcon } from "@/components/chat/chat-icons";
 import { ConversationIcon } from "@/components/chat/conversation-icon";

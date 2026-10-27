@@ -1,4 +1,5 @@
 import { Button } from "@avazal/ui/components/button";
+import { KbdChord } from "@avazal/ui/components/kbd";
 import { useMetaKeyLabel } from "@avazal/ui/hooks/use-meta-key-label";
 import { useShortcutClick } from "@avazal/ui/hooks/use-shortcut-click";
 
@@ -29,12 +30,7 @@ export function SaveButton({
       variant="brand"
     >
       {saving ? "Saving…" : "Save"}
-      <kbd
-        aria-hidden
-        className="font-medium font-sans text-2xs text-brand-key-foreground leading-4 group-disabled/button:text-disabled-key"
-      >
-        {meta === "⌘" ? "⌘S" : "Ctrl S"}
-      </kbd>
+      <KbdChord aria-hidden keys="mod+s" variant="brand-label" />
     </Button>
   );
 }

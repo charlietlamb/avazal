@@ -1,6 +1,7 @@
 import type { Conversation } from "@avazal/schema/chat";
 import type { UpdateConversationRequest } from "@avazal/schema/chat-channels-api";
 import { Button } from "@avazal/ui/components/button";
+import { KbdChord } from "@avazal/ui/components/kbd";
 import {
   Dialog,
   DialogContent,
@@ -28,7 +29,6 @@ import {
   DIALOG_FRAME,
   DIALOG_TITLE,
 } from "@/components/chat/delete-message-dialog";
-import { MetaEnterKey } from "@/components/chat/meta-enter-key";
 
 const COPY: Record<
   EditField,
@@ -177,7 +177,7 @@ function EditForm({
               variant="brand"
             >
               Save
-              <MetaEnterKey />
+              <KbdChord aria-hidden keys="mod+enter" variant="brand-label" />
             </Button>
           )}
         </form.Subscribe>

@@ -1,3 +1,4 @@
+import { keyGlyphs, type ModKey } from "@avazal/ui/lib/key-glyphs";
 import {
   CalendarBlankIcon,
   ChatsCircleIcon,
@@ -14,7 +15,7 @@ import {
   type RailPath,
   type RailSpace,
 } from "@/components/shell/rail-spaces";
-import { keyGlyphs, keysFor, labelFor, type ModKey } from "@/mail/keymap";
+import { keysFor, labelFor } from "@/mail/keymap";
 import {
   SETTINGS_ENTRIES,
   type SettingsPath,

@@ -1,7 +1,7 @@
+import { KbdKeys } from "@avazal/ui/components/kbd";
 import { useShortcut } from "@avazal/ui/hooks/use-shortcut";
 import { NewMessageDialog } from "@/components/chat/new-message/new-message-dialog";
 import { openNewMessage } from "@/components/chat/new-message/new-message-store";
-import { KeyTiles } from "@/components/mail/key-tiles";
 import { ComposeIcon } from "@/components/mail/nav-icons";
 import { SidebarActionItem } from "@/components/mail/sidebar-nav-item";
 
@@ -14,7 +14,7 @@ export function NewMessageNavRow() {
         label="New message"
         marker={<ComposeIcon />}
         onClick={openNewMessage}
-        trailing={<KeyTiles keys={["c"]} />}
+        trailing={<KbdKeys keys={["c"]} />}
       />
       <NewMessageDialog />
     </>
