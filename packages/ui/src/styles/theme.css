@@ -97,6 +97,8 @@
   --color-chip-waiting-ink: var(--chip-waiting-ink);
   --color-attention: var(--attention);
   --color-attention-surface: var(--attention-surface);
+  --color-mention: var(--mention);
+  --color-mention-surface: var(--mention-surface);
   --color-fill-card: var(--fill-card);
   --color-fill-footer: var(--fill-footer);
   --color-fill-fold: var(--fill-fold);
@@ -263,6 +265,11 @@
   border-top-width: 0.5px;
 }
 
+@utility border-medium {
+  border-style: solid;
+  border-width: 1.5px;
+}
+
 @utility border-b-thin {
   border-style: solid;
   border-bottom-width: 0.5px;
@@ -372,6 +379,8 @@
   --chip-waiting-ink: #5b4fc4;
   --attention: #b45309;
   --attention-surface: #fffbeb;
+  --mention: #1264a3;
+  --mention-surface: rgb(29 155 209 / 10%);
   --fill-card: rgb(15 23 42 / 2%);
   --fill-footer: rgb(15 23 42 / 1%);
   --fill-fold: rgb(15 23 42 / 3%);
@@ -533,6 +542,8 @@
   --chip-waiting-ink: #b9b5ff;
   --attention: #e8b862;
   --attention-surface: rgb(224 160 51 / 12%);
+  --mention: #1d9bd1;
+  --mention-surface: rgb(29 155 209 / 13%);
   --fill-card: rgb(255 255 255 / 2%);
   --fill-footer: rgb(255 255 255 / 1%);
   --fill-fold: rgb(255 255 255 / 3%);

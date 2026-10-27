@@ -2,7 +2,7 @@ import { cn } from "@avazal/ui/lib/utils";
 import type { ComponentProps } from "react";
 import { useComposerDropzone } from "@/chat/composer/use-composer-dropzone";
 import { useComposer } from "@/components/chat/composer/composer-context";
-import { DropOverlay } from "@/components/mail/drop-overlay";
+import { ComposerDropOverlay } from "@/components/chat/composer/composer-drop-overlay";
 
 export function ComposerFrame({
   children,
@@ -21,7 +21,7 @@ export function ComposerFrame({
       {...props}
     >
       {children}
-      {drop.dragging ? <DropOverlay /> : null}
+      {drop.dragging ? <ComposerDropOverlay /> : null}
       {attach ? (
         <input
           className="hidden"

@@ -18,6 +18,7 @@ import type {
   ComposerAction,
 } from "@/chat/composer/composer-state";
 import {
+  relabelTokens,
   TOKEN_ATTRIBUTE,
   type TokenLabels,
 } from "@/chat/composer/composer-tokens";
@@ -124,6 +125,7 @@ export interface EditorOptions {
   readonly dispatch: Dispatch<ComposerAction>;
   readonly initial: RichText | null;
   readonly labels: TokenLabels;
+  readonly labelsVersion: string;
   readonly onBlur?: () => void;
   readonly onChange?: (content: RichText) => void;
   readonly onFiles: (files: readonly File[]) => void;
@@ -135,6 +137,7 @@ export function useComposerEditor({
   dispatch,
   initial,
   labels,
+  labelsVersion,
   onBlur,
   onChange,
   onFiles,
@@ -160,6 +163,14 @@ export function useComposerEditor({
       detect(root, null, dispatch);
     }
   });
+
+  const latestLabels = useRef(labels);
+  latestLabels.current = labels;
+  useEffect(() => {
+    if (ref.current !== null && labelsVersion !== "") {
+      relabelTokens(ref.current, latestLabels.current);
+    }
+  }, [labelsVersion]);
 
   useEffect(() => {
     const onSelection = () => {

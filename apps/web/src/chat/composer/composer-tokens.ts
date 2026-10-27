@@ -4,6 +4,7 @@ import {
   type Inline,
   SkinTone,
 } from "@avazal/schema/chat-rich-text";
+import { mentionClass } from "@avazal/ui/lib/mention";
 import { Option, Schema } from "effect";
 import type { EmojiGlyph } from "@/chat/emoji";
 
@@ -22,7 +23,9 @@ export type ComposerToken = Extract<
 export interface TokenLabels {
   readonly channel: (externalId: string) => string;
   readonly emoji: (name: string) => EmojiGlyph;
+  readonly group: (groupId: string) => string;
   readonly member: (memberId: string) => string;
+  readonly mine: (token: ComposerToken) => boolean;
 }
 
 export const TOKEN_ATTRIBUTE = "data-token";
@@ -55,7 +58,7 @@ const tokenLabel = (token: ComposerToken, labels: TokenLabels) => {
     case "ConversationMention":
       return `#${labels.channel(token.conversationExternalId)}`;
     case "GroupMention":
-      return "@group";
+      return `@${labels.group(token.groupId)}`;
     case "Broadcast":
       return `@${token.range}`;
     default:
@@ -75,6 +78,11 @@ export const tokenElement = (
   if (token._tag === "Emoji" && token.skinTone !== undefined) {
     element.setAttribute(SKIN_ATTRIBUTE, String(token.skinTone));
   }
+  if (token._tag !== "Emoji") {
+    element.className = mentionClass(
+      labels.mine(token) ? "attention" : "mention"
+    );
+  }
   const glyph = token._tag === "Emoji" ? labels.emoji(token.name) : null;
   if (glyph?.url) {
     const image = doc.createElement("img");
@@ -87,6 +95,43 @@ export const tokenElement = (
   }
   element.textContent = tokenLabel(token, labels);
   return element;
+};
+
+export const tokenIncludes = (
+  token: ComposerToken,
+  me: string | null,
+  group: (
+    groupId: string
+  ) => { readonly memberIds: readonly string[] } | undefined
+) => {
+  switch (token._tag) {
+    case "MemberMention":
+      return token.memberId === me;
+    case "GroupMention":
+      return (
+        me !== null && (group(token.groupId)?.memberIds.includes(me) ?? false)
+      );
+    case "Broadcast":
+      return true;
+    default:
+      return false;
+  }
+};
+
+export const relabelTokens = (root: Element, labels: TokenLabels) => {
+  for (const element of root.querySelectorAll(`[${TOKEN_ATTRIBUTE}]`)) {
+    const token = readToken(element);
+    if (token === null || token._tag === "Emoji") {
+      continue;
+    }
+    const label = tokenLabel(token, labels);
+    if (element.textContent !== label) {
+      element.textContent = label;
+    }
+    element.className = mentionClass(
+      labels.mine(token) ? "attention" : "mention"
+    );
+  }
 };
 
 const withId = (

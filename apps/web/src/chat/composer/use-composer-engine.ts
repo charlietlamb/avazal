@@ -76,7 +76,7 @@ export function useComposerEngine({
     initialComposer(mode, seed?.state)
   );
   const mac = useMetaKeyLabel() === "⌘";
-  const labels = useTokenLabels();
+  const { labels, version } = useTokenLabels();
   const fileInput = useRef<HTMLInputElement>(null);
   const uploads = useComposerUploads(conversation.workspaceId, dispatch);
   const suggestions = useComposerSuggestions(state.autocomplete, conversation);
@@ -86,6 +86,7 @@ export function useComposerEngine({
     dispatch,
     initial: mode.kind === "edit" ? mode.initial : (seed?.content ?? initial),
     labels,
+    labelsVersion: version,
     onBlur,
     onChange,
     onFiles: uploads.attach,

@@ -2,7 +2,10 @@ import { describe, expect, test } from "bun:test";
 import { ExternalId } from "@avazal/schema/chat-ids";
 import type { RichText } from "@avazal/schema/chat-rich-text";
 import { Window } from "happy-dom";
-import type { TokenLabels } from "@/chat/composer/composer-tokens";
+import {
+  relabelTokens,
+  type TokenLabels,
+} from "@/chat/composer/composer-tokens";
 import { readRichText } from "@/chat/composer/rich-text-read";
 import { writeRichText } from "@/chat/composer/rich-text-write";
 
@@ -13,6 +16,8 @@ const LABELS: TokenLabels = {
     name === "partyparrot"
       ? { text: null, url: "https://emoji.example/parrot.gif" }
       : { text: name === "eyes" ? "👀" : null, url: null },
+  group: (id) => (id === "S1" ? "design-team" : "group"),
+  mine: (token) => token._tag === "Broadcast",
 };
 
 const editor = (html: string) => {
@@ -82,7 +87,7 @@ describe("readRichText", () => {
     expect(
       readRichText(
         editor(
-          'Hi <span data-token="MemberMention" data-value="U1" contenteditable="false">@Maya Chen</span> see <a href="https://a.co">the doc</a> in <span data-token="ConversationMention" data-value="C1">#design</span> <span data-token="Broadcast" data-value="here">@here</span><span data-token="Emoji" data-value="eyes" data-skin="3">👀</span>'
+          'Hi <span data-token="MemberMention" data-value="U1" contenteditable="false" class="rounded-tile px-0.75 bg-mention-surface text-mention">@Maya Chen</span> see <a href="https://a.co">the doc</a> in <span data-token="ConversationMention" data-value="C1">#design</span> <span data-token="Broadcast" data-value="here">@here</span><span data-token="Emoji" data-value="eyes" data-skin="3">👀</span>'
         )
       )
     ).toEqual({
@@ -172,7 +177,47 @@ describe("writeRichText", () => {
 
   test("renders lines, chips and blocks the editor can show", () => {
     expect(roundTrip(content).html).toBe(
-      '<div>Ship it <span data-token="MemberMention" data-value="U1" contenteditable="false">@Maya Chen</span><b> today</b></div><div><i><a href="https://a.co">https://a.co</a></i> <span data-token="Emoji" data-value="partyparrot" contenteditable="false"><img src="https://emoji.example/parrot.gif" alt=":partyparrot:" width="16" height="16"></span></div><ol data-indent="1"><li>a</li><li>b</li></ol><blockquote>q1<br>q2</blockquote><pre data-language="go">x()</pre>'
+      '<div>Ship it <span data-token="MemberMention" data-value="U1" contenteditable="false" class="rounded-tile px-0.75 bg-mention-surface text-mention">@Maya Chen</span><b> today</b></div><div><i><a href="https://a.co">https://a.co</a></i> <span data-token="Emoji" data-value="partyparrot" contenteditable="false"><img src="https://emoji.example/parrot.gif" alt=":partyparrot:" width="16" height="16"></span></div><ol data-indent="1"><li>a</li><li>b</li></ol><blockquote>q1<br>q2</blockquote><pre data-language="go">x()</pre>'
+    );
+  });
+
+  test("mentions that include you are gold, others blue", () => {
+    const mentions: RichText = {
+      blocks: [
+        {
+          _tag: "Section",
+          inlines: [
+            { _tag: "Broadcast", range: "here" },
+            { _tag: "GroupMention", groupId: ExternalId.make("S1") },
+          ],
+        },
+      ],
+    };
+    expect(roundTrip(mentions).html).toBe(
+      '<div><span data-token="Broadcast" data-value="here" contenteditable="false" class="rounded-tile px-0.75 bg-attention-surface text-attention">@here</span><span data-token="GroupMention" data-value="S1" contenteditable="false" class="rounded-tile px-0.75 bg-mention-surface text-mention">@design-team</span></div>'
+    );
+  });
+
+  test("relabelling fills in a group that loaded after the draft", () => {
+    const document = new Window().document;
+    const root = document.createElement("div");
+    const group: RichText = {
+      blocks: [
+        {
+          _tag: "Section",
+          inlines: [{ _tag: "GroupMention", groupId: ExternalId.make("S1") }],
+        },
+      ],
+    };
+    root.append(
+      writeRichText(document as unknown as Document, group, {
+        ...LABELS,
+        group: () => "group",
+      }) as never
+    );
+    relabelTokens(root as never, { ...LABELS, mine: () => true });
+    expect(root.innerHTML).toBe(
+      '<div><span data-token="GroupMention" data-value="S1" contenteditable="false" class="rounded-tile px-0.75 bg-attention-surface text-attention">@design-team</span></div>'
     );
   });
 

@@ -7,7 +7,7 @@ export function ForwardNote() {
     <Composer.Frame>
       <Composer.Suggestions />
       <div className={cn(FIELD, "min-h-14 px-0.5 py-2")}>
-        <Composer.Input />
+        <Composer.Input className="text-label" />
       </div>
     </Composer.Frame>
   );

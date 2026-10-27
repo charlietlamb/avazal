@@ -11,19 +11,34 @@ import {
 } from "@/chat/composer/autocomplete";
 import { useChatWrite } from "@/chat/composer/chat-write";
 import type { Autocomplete } from "@/chat/composer/composer-state";
-import type { TokenLabels } from "@/chat/composer/composer-tokens";
+import {
+  type TokenLabels,
+  tokenIncludes,
+} from "@/chat/composer/composer-tokens";
 import { orderSuggestions } from "@/chat/composer/suggestion-groups";
 import { emojiGlyph } from "@/chat/emoji";
 import { useChatDirectory } from "@/components/chat/chat-context";
+import { useUsergroups } from "@/components/chat/directory/use-directory-data";
 
 const MENTION_CHANNELS = 3;
 
-export function useTokenLabels(): TokenLabels {
-  const { conversations, emoji, members } = useChatDirectory();
+export function useTokenLabels(): {
+  readonly labels: TokenLabels;
+  readonly version: string;
+} {
+  const { conversations, emoji, me, members } = useChatDirectory();
+  const groups = useUsergroups().data?.usergroups ?? [];
+  const groupWithId = (groupId: string) =>
+    groups.find((group) => group.externalId === groupId);
   return {
-    member: (memberId) => memberName(members, memberId),
-    channel: (externalId) => conversations.get(externalId)?.name ?? "channel",
-    emoji: (name) => emojiGlyph(name, emoji),
+    labels: {
+      member: (memberId) => memberName(members, memberId),
+      channel: (externalId) => conversations.get(externalId)?.name ?? "channel",
+      emoji: (name) => emojiGlyph(name, emoji),
+      group: (groupId) => groupWithId(groupId)?.handle ?? "group",
+      mine: (token) => tokenIncludes(token, me, groupWithId),
+    },
+    version: `${me}:${members.size}:${conversations.size}:${groups.length}`,
   };
 }
 

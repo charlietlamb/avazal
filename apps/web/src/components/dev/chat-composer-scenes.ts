@@ -13,6 +13,7 @@ import { FIXTURE_WORKSPACE_ID } from "@/components/dev/chat-fixture-board";
 export const COMPOSER_SCENES = [
   "idle",
   "focused",
+  "typing",
   "mention",
   "channel",
   "emoji",
@@ -41,6 +42,30 @@ const section = (...text: readonly string[]): RichText => ({
 });
 
 const TYPED = section("Approving Harbor at 15% for 12 months");
+
+const WITH_MENTIONS: RichText = {
+  blocks: [
+    {
+      _tag: "Section",
+      inlines: [
+        { _tag: "Text", text: "Thanks " },
+        { _tag: "MemberMention", memberId: ExternalId.make("U0MAYA") },
+        { _tag: "Text", text: " and " },
+        { _tag: "GroupMention", groupId: ExternalId.make("S0DESIGN") },
+        { _tag: "Text", text: ", the pilot review moves to " },
+        {
+          _tag: "ConversationMention",
+          conversationExternalId: ExternalId.make("C0DESIGN"),
+        },
+        { _tag: "Text", text: " on Thursday. Notes are in " },
+        { _tag: "Link", url: "https://example.com/brief", text: "the brief" },
+        { _tag: "Text", text: ", run " },
+        { _tag: "Text", text: "bun run export", style: { code: true } },
+        { _tag: "Text", text: " first." },
+      ],
+    },
+  ],
+};
 
 const uploaded = (name: string, size: number): ComposerAttachment => ({
   id: name,
@@ -86,6 +111,7 @@ const seed = (
 const SEEDS: Readonly<Record<ComposerScene, ComposerSeed | null>> = {
   idle: null,
   focused: seed(TYPED),
+  typing: seed(WITH_MENTIONS),
   mention: seed(section("Can @ma")),
   channel: seed(section("Moving this to #des")),
   emoji: seed(section("Nice :ey")),
