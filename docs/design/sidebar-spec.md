@@ -14,7 +14,7 @@ Owner decisions that override the boards:
 | Primitive | Path | Used for |
 |---|---|---|
 | Sidebar row | `apps/web/src/components/mail/sidebar-nav-item.tsx` `SIDEBAR_ITEM` | every nav, channel and DM row |
-| Count slot | `apps/web/src/components/mail/sidebar-slot.tsx` `SidebarSlot` (new; `sidebar-count.tsx` stays the People pill) | nav counts, channel counts, the huddle live dot; shared with mail nav rows |
+| Count slot | `apps/web/src/components/mail/sidebar-slot.tsx` `SidebarSlot` (new; `sidebar-count.tsx` stays the People pill) | nav counts, channel counts; shared with mail nav rows |
 | Keycap | `packages/ui/src/components/ui/kbd.tsx` via `KeyTiles` | New message `C`, menu shortcuts, browse `esc` / `↵`, connect `⌘↵` |
 | Menus | `packages/ui/src/lib/popup.ts`, `dropdown-menu.tsx`, `context-menu.tsx` | channel right-click, Channels + menu |
 | Command list | `packages/ui/src/components/ui/command.tsx`, `apps/web/src/components/shell/command-menu-styles.ts`, `command-menu-footer.tsx`, `command-menu-glyphs.tsx` | Browse channels dialog |
@@ -38,8 +38,8 @@ Owner: `apps/web/src/components/chat/chat-sidebar-nav.tsx` (`ChatSidebarNav`, `N
 | Activity | bell glyph, count = unread total. |
 | Threads | thread glyph, no count. |
 | Drafts & sent | paper-plane glyph, count = drafts. |
-| Files | file glyph, no count. |
-| Huddles | only with `capabilities.huddles`; live dot = 6px `presence` circle centred in the slot, sr-only "Live now", when any row has a huddle. |
+| Files | removed in section 3; files live on each channel's Files tab. |
+| Huddles | removed in section 3 (master shell); opens from ⌘K. |
 | Later | bookmark glyph, note "Only in Avazal" 11 / 14 `ink-subtle` in place of the slot (wider than 18px, right-aligned). |
 | DMs tab mode | when `preferences.dmsTab`, a "Direct messages" row (comment glyph) and the DM section is hidden. |
 | Divider | `mx-4 h-px bg-border-subtle`. |
