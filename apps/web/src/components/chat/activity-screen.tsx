@@ -1,7 +1,9 @@
 import type { ActivityPage, SidebarRow } from "@avazal/schema/chat-api";
+import { isActivityDone } from "@avazal/schema/chat-saved";
 import { ListGroup } from "@avazal/ui/components/list-group";
-import { activityDays } from "@/chat/activity-rows";
+import { type ActivityRowModel, activityDays } from "@/chat/activity-rows";
 import type { ShownActivityTab } from "@/chat/chat-view";
+import { useActivityDone } from "@/chat/use-activity-done";
 import { ActivityRow } from "@/components/chat/activity-row";
 import { ActivityTabs } from "@/components/chat/activity-tabs";
 import { useChatDirectory } from "@/components/chat/chat-context";
@@ -29,8 +31,28 @@ export function ActivityScreen({
   readonly rows: readonly SidebarRow[];
   readonly tab: ShownActivityTab;
 }) {
-  const { now } = useChatDirectory();
-  const days = activityDays(page.items, page.conversations, rows, now);
+  const { now, workspaceId } = useChatDirectory();
+  const { done, markDone } = useActivityDone(workspaceId);
+  const shown = page.items.filter(
+    (item) =>
+      !isActivityDone(
+        done,
+        {
+          conversationId: item.message.conversationId,
+          messageId: item.message.id,
+        },
+        item.at
+      )
+  );
+  const days = activityDays(shown, page.conversations, rows, now);
+  const onDone = (row: ActivityRowModel, label: string) =>
+    markDone(
+      {
+        conversationId: row.item.message.conversationId,
+        messageId: row.item.message.id,
+      },
+      label
+    );
   return (
     <HomeScreen>
       <ActivityTabs active={tab} counts={counts} />
@@ -47,7 +69,7 @@ export function ActivityScreen({
         {days.map((day) => (
           <ListGroup key={day.key} label={day.label}>
             {day.items.map((row) => (
-              <ActivityRow key={row.key} row={row} />
+              <ActivityRow key={row.key} onDone={onDone} row={row} />
             ))}
           </ListGroup>
         ))}

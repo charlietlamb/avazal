@@ -3,6 +3,7 @@ import { ExternalId } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
 import type { RichText } from "@avazal/schema/chat-rich-text";
 import {
+  type ActivityDone,
   type ChatDraft,
   type ChatPreferences,
   DEFAULT_CHAT_PREFERENCES,
@@ -187,6 +188,7 @@ export const createFixtureSavedBackend = (
 ): SavedBackend => {
   let drafts: readonly ChatDraft[] = fixture.drafts ? DRAFTS : [];
   let items: readonly LaterItem[] = fixture.later ? LATER : [];
+  let done: readonly ActivityDone[] = [];
   let preferences: ChatPreferences = {
     ...DEFAULT_CHAT_PREFERENCES,
     keywords: ["northwind", "refund", "outage"],
@@ -231,6 +233,16 @@ export const createFixtureSavedBackend = (
     },
     deleteLater: (key) => {
       items = items.filter((item) => !sameLater(item, key));
+      return Promise.resolve();
+    },
+    fetchActivityDone: () => Promise.resolve({ items: done }),
+    markActivityDone: (key) => {
+      const entry: ActivityDone = { ...key, doneAt: new Date() };
+      done = [entry, ...done.filter((item) => !sameLater(item, key))];
+      return Promise.resolve(entry);
+    },
+    undoActivityDone: (key) => {
+      done = done.filter((item) => !sameLater(item, key));
       return Promise.resolve();
     },
     fetchPreferences: () => Promise.resolve(preferences),

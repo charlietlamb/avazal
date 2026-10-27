@@ -2,25 +2,31 @@ import { createContext, use } from "react";
 import {
   deleteDraft,
   deleteLater,
+  fetchActivityDone,
   fetchDrafts,
   fetchLater,
   fetchPreferences,
   fetchSent,
+  markActivityDone,
   saveDraft,
   saveLater,
   setPreferences,
+  undoActivityDone,
 } from "@/chat/saved-api";
 
 const API_SAVED_BACKEND = {
   deleteDraft,
   deleteLater,
+  fetchActivityDone,
   fetchDrafts,
   fetchLater,
   fetchPreferences,
   fetchSent,
+  markActivityDone,
   saveDraft,
   saveLater,
   setPreferences,
+  undoActivityDone,
 };
 
 export type SavedBackend = typeof API_SAVED_BACKEND;

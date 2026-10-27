@@ -55,3 +55,15 @@ export const preferencesQuery = (backend: SavedBackend) =>
     queryFn: backend.fetchPreferences,
     staleTime: 5 * SAVED_STALE_MS,
   });
+
+export const activityDoneQuery = (
+  workspaceId: ChatWorkspaceId | null,
+  backend: SavedBackend
+) =>
+  queryOptions({
+    queryKey: [...workspaceKey(workspaceId), "activity-done"],
+    queryFn: workspaceId
+      ? () => backend.fetchActivityDone(workspaceId)
+      : skipToken,
+    staleTime: SAVED_STALE_MS,
+  });

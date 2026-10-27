@@ -1,5 +1,8 @@
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import {
+  ActivityDone,
+  type ActivityDoneKey,
+  ActivityDonePage,
   ChatDraft,
   ChatPreferences,
   ChatPreferencesPatch,
@@ -18,6 +21,11 @@ import { jsonBody, request } from "@/mail/mail-api";
 
 const decodeDrafts = Schema.decodeUnknownSync(DraftsPage);
 const decodeDraft = Schema.decodeUnknownSync(ChatDraft);
+const decodeDonePage = Schema.decodeUnknownSync(ActivityDonePage);
+const decodeDone = Schema.decodeUnknownSync(ActivityDone);
+const encodeDoneKey = Schema.encodeSync(
+  ActivityDone.pipe(Schema.pick("conversationId", "messageId"))
+);
 const decodeLaterPage = Schema.decodeUnknownSync(LaterPage);
 const decodeLaterItem = Schema.decodeUnknownSync(LaterItem);
 const decodePreferences = Schema.decodeUnknownSync(ChatPreferences);
@@ -77,6 +85,23 @@ export const saveLater = async (body: SaveLaterRequest) =>
 export const deleteLater = async (key: LaterKey) => {
   await request(
     `/v1/chat/later?${new URLSearchParams({ conversationId: key.conversationId, messageId: key.messageId })}`,
+    { method: "DELETE" }
+  );
+};
+
+const DONE_PATH = "/v1/chat/activity/done";
+
+export const fetchActivityDone = async (workspaceId: ChatWorkspaceId) =>
+  decodeDonePage(
+    await json(`${DONE_PATH}?${new URLSearchParams({ workspaceId })}`)
+  );
+
+export const markActivityDone = async (key: ActivityDoneKey) =>
+  decodeDone(await json(DONE_PATH, jsonBody("PUT", encodeDoneKey(key))));
+
+export const undoActivityDone = async (key: ActivityDoneKey) => {
+  await request(
+    `${DONE_PATH}?${new URLSearchParams({ conversationId: key.conversationId, messageId: key.messageId })}`,
     { method: "DELETE" }
   );
 };

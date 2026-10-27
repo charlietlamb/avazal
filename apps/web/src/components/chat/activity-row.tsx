@@ -14,6 +14,7 @@ import { appBlocksOf } from "@/chat/app-content/decoders";
 import { memberSpeaker, speakerOf } from "@/chat/chat-directory";
 import { activityTime } from "@/chat/chat-time";
 import { ActivityAppActions } from "@/components/chat/activity-app-actions";
+import { ActivityDoneButton } from "@/components/chat/activity-done-button";
 import { ActivityMarkRead } from "@/components/chat/activity-mark-read";
 import { ActivityPlace } from "@/components/chat/activity-place";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
@@ -30,8 +31,10 @@ const previewTone = (unread: boolean, actionable: boolean): string => {
 };
 
 export const ActivityRow = memo(function ActivityRow({
+  onDone,
   row,
 }: {
+  readonly onDone: (row: ActivityRowModel, label: string) => void;
   readonly row: ActivityRowModel;
 }) {
   const { members, now } = useChatDirectory();
@@ -65,6 +68,7 @@ export const ActivityRow = memo(function ActivityRow({
       {actions === null ? (
         <RowActions className={ACTIONS_LANE}>
           {row.unread ? <ActivityMarkRead item={row.item} /> : null}
+          <ActivityDoneButton onDone={() => onDone(row, speaker.name)} />
         </RowActions>
       ) : (
         <RowActions always className={ACTIONS_LANE}>
