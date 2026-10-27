@@ -1,12 +1,12 @@
 import type { RecentPlace } from "@/command-menu/recent-places";
 import { LockIcon } from "@/components/chat/chat-icons";
-import { ContactAvatar } from "@/components/mail/contact-avatar";
 import {
   MenuChannelGlyph,
   MenuGroupGlyph,
   MenuMailGlyph,
 } from "@/components/shell/command-menu-glyphs";
 import { CommandMenuIcon } from "@/components/shell/command-menu-icon";
+import { ContactAvatar } from "@/contacts/contact-avatar";
 import { isChatTab } from "@/tabs/tab-model";
 
 export function RecentPlaceIcon({ place }: { readonly place: RecentPlace }) {
@@ -21,7 +21,7 @@ export function RecentPlaceIcon({ place }: { readonly place: RecentPlace }) {
           email={place.id}
           image={place.image}
           name={place.title}
-          size="xs"
+          size={16}
         />
       );
     case "group":

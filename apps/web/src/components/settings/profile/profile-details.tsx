@@ -1,9 +1,9 @@
 import { Button } from "@avazal/ui/components/button";
 import { StatusPill } from "@avazal/ui/components/status-pill";
 import { SignOutIcon } from "@phosphor-icons/react";
-import { ContactAvatar } from "@/components/mail/contact-avatar";
 import { InlineTextRow } from "@/components/settings/inline-text-row";
 import { SettingsCard } from "@/components/settings/settings-card";
+import { ContactAvatar } from "@/contacts/contact-avatar";
 import { startSignOut } from "@/errors/show-error-toast";
 import type {
   InlineSaveState,
@@ -29,7 +29,7 @@ function ProfileIdentity({ user }: { readonly user: ProfileUser }) {
           image={user.image}
           name={user.name}
           owner
-          size="lg"
+          size={40}
         />
         <div className="flex min-w-0 flex-col">
           <span className="truncate font-medium text-ink text-sm">

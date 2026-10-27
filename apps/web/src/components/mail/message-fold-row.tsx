@@ -1,6 +1,6 @@
 import type { ThreadMessage } from "@avazal/schema/mail-ai";
 import { CaretUpDownIcon } from "@phosphor-icons/react";
-import { ContactAvatar } from "@/components/mail/contact-avatar";
+import { ContactAvatar } from "@/contacts/contact-avatar";
 import { foldSummary, messageSender } from "@/mail/people";
 
 export function MessageFoldRow({
@@ -36,7 +36,7 @@ export function MessageFoldRow({
             key={message.fromEmail}
             name={messageSender(message)}
             owner={message.fromOwner}
-            size="xs"
+            size={16}
           />
         ))}
       </span>

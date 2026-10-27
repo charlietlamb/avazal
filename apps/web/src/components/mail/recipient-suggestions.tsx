@@ -1,6 +1,6 @@
 import { MENU_ITEM, POPUP } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
-import { ContactAvatar } from "@/components/mail/contact-avatar";
+import { ContactAvatar } from "@/contacts/contact-avatar";
 import type { Address } from "@/mail/addresses";
 
 export const suggestionId = (listId: string, index: number) =>

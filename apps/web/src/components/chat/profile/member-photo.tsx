@@ -1,6 +1,6 @@
 import type { Member } from "@avazal/schema/chat";
 import { cn } from "@avazal/ui/lib/utils";
-import { ContactAvatar } from "@/components/mail/contact-avatar";
+import { ContactAvatar } from "@/contacts/contact-avatar";
 
 export function MemberPhoto({
   className,
@@ -15,7 +15,7 @@ export function MemberPhoto({
       email={member.externalId}
       image={member.avatarUrl}
       name={member.name}
-      size="sm"
+      size={20}
     />
   );
 }

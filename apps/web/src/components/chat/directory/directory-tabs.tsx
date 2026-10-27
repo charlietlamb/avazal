@@ -1,7 +1,8 @@
 import { DIRECTORY_TABS, type DirectoryTab } from "@/chat/chat-view";
 import { InvitationsLink } from "@/components/chat/directory/invitations-link";
 import { HomeHeader } from "@/components/chat/home/home-header";
-import { UnderlineTabs } from "@/components/chat/underline-tabs";
+import { HomeTab } from "@/components/chat/home/home-tab";
+import { HomeTabs } from "@/components/chat/home/home-tabs";
 
 const LABEL: Readonly<Record<DirectoryTab, string>> = {
   people: "People",
@@ -20,15 +21,18 @@ export function DirectoryTabs({
   return (
     <HomeHeader>
       <span className="flex gap-4.5 self-stretch">
-        <UnderlineTabs
-          label="Directory"
-          tabs={DIRECTORY_TABS.map((tab) => ({
-            active: tab === active,
-            count: counts[tab],
-            label: LABEL[tab],
-            to: { kind: "directory", tab },
-          }))}
-        />
+        <HomeTabs label="Directory">
+          {DIRECTORY_TABS.map((tab) => (
+            <HomeTab
+              active={tab === active}
+              count={counts[tab]}
+              key={tab}
+              to={{ kind: "directory", tab }}
+            >
+              {LABEL[tab]}
+            </HomeTab>
+          ))}
+        </HomeTabs>
         <InvitationsLink />
       </span>
     </HomeHeader>

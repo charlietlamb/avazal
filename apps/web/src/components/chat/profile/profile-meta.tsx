@@ -1,12 +1,12 @@
 import type { MemberProfile } from "@avazal/schema/chat-api";
 import { browserTimeZone } from "@avazal/schema/zoned-time";
+import { Avatar } from "@avazal/ui/components/avatar";
 import type { ReactNode } from "react";
 import { chatClock } from "@/chat/chat-time";
 import { shortcodeText } from "@/chat/emoji";
 import { presenceLook } from "@/chat/realtime-model";
 import { useLivePresence } from "@/chat/use-realtime";
 import { useChatDirectory } from "@/components/chat/chat-context";
-import { PresenceDot } from "@/components/chat/presence-dot";
 import {
   ClockIcon,
   PaletteIcon,
@@ -84,7 +84,7 @@ export function ProfileMeta({
       )}
       {look === null ? null : (
         <MetaLine
-          icon={<PresenceDot className="size-2" dot={look.dot} />}
+          icon={<Avatar.Presence className="size-2" status={look.dot} />}
           label={look.label}
           note={presenceNote}
         />

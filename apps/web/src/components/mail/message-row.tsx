@@ -1,5 +1,5 @@
 import type { ThreadMessage } from "@avazal/schema/mail-ai";
-import { ContactAvatar } from "@/components/mail/contact-avatar";
+import { ContactAvatar } from "@/contacts/contact-avatar";
 import { useContactPhoto } from "@/contacts/use-contact-photo";
 import { collapsedTime } from "@/mail/mail-time";
 import { firstLine } from "@/mail/message-text";
@@ -29,7 +29,7 @@ export function MessageRow({
         image={image}
         name={messageSender(message)}
         owner={message.fromOwner}
-        size="xs"
+        size={16}
       />
       <span
         className="w-26 shrink-0 truncate font-medium text-ink-muted text-label leading-4 group-hover/row:text-ink-secondary"

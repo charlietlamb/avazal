@@ -11,8 +11,10 @@ import { DraftsList } from "@/components/chat/drafts/drafts-list";
 import { ScheduledList } from "@/components/chat/drafts/scheduled-list";
 import { SentList } from "@/components/chat/drafts/sent-list";
 import { HomeBody } from "@/components/chat/home/home-body";
+import { HomeHeader } from "@/components/chat/home/home-header";
 import { HomeScreen } from "@/components/chat/home/home-screen";
-import { HomeTabsHeader } from "@/components/chat/home/home-tabs-header";
+import { HomeTab } from "@/components/chat/home/home-tab";
+import { HomeTabs } from "@/components/chat/home/home-tabs";
 import { ListFootnote } from "@/components/chat/home/list-footnote";
 import { LinkOutLabel } from "@/components/chat/link-out-label";
 
@@ -20,33 +22,32 @@ export function DraftsSentScreen({ tab }: { readonly tab: DraftsTab }) {
   const { capabilities, workspaceId } = useChatDirectory();
   const scheduleSend = capabilities?.scheduleSend === true;
   const lists = useSavedLists(workspaceId, scheduleSend);
-  const tabs = [
-    {
-      active: tab === "drafts",
-      count: lists.drafts?.length ?? null,
-      label: "Drafts",
-      to: { kind: "drafts", tab: "drafts" },
-    },
-    ...(scheduleSend
-      ? [
-          {
-            active: tab === "scheduled",
-            count: lists.scheduled?.length ?? null,
-            label: "Scheduled",
-            to: { kind: "drafts", tab: "scheduled" },
-          } as const,
-        ]
-      : []),
-    {
-      active: tab === "sent",
-      label: "Sent",
-      to: { kind: "drafts", tab: "sent" },
-    },
-  ] as const;
   const shown = tab === "scheduled" && !scheduleSend ? "drafts" : tab;
   return (
     <HomeScreen>
-      <HomeTabsHeader label="Drafts and sent" tabs={tabs} />
+      <HomeHeader className="gap-2.5">
+        <HomeTabs label="Drafts and sent">
+          <HomeTab
+            active={tab === "drafts"}
+            count={lists.drafts?.length ?? null}
+            to={{ kind: "drafts", tab: "drafts" }}
+          >
+            Drafts
+          </HomeTab>
+          {scheduleSend ? (
+            <HomeTab
+              active={tab === "scheduled"}
+              count={lists.scheduled?.length ?? null}
+              to={{ kind: "drafts", tab: "scheduled" }}
+            >
+              Scheduled
+            </HomeTab>
+          ) : null}
+          <HomeTab active={tab === "sent"} to={{ kind: "drafts", tab: "sent" }}>
+            Sent
+          </HomeTab>
+        </HomeTabs>
+      </HomeHeader>
       {shown === "drafts" ? (
         <HomeBody
           empty={

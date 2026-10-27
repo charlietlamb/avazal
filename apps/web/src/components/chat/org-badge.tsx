@@ -1,6 +1,6 @@
 import type { ChatOrg } from "@avazal/schema/chat";
 import { cn } from "@avazal/ui/lib/utils";
-import { ContactAvatar } from "@/components/mail/contact-avatar";
+import { ContactAvatar } from "@/contacts/contact-avatar";
 
 const BADGE = {
   sm: {
@@ -40,7 +40,7 @@ export function OrgBadge({
         email={org.externalId}
         image={org.iconUrl}
         name={org.name}
-        size="xs"
+        size={16}
       />
       <span
         className={cn("truncate font-medium text-ink-secondary", look.name)}

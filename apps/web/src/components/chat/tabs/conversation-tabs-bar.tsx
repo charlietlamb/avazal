@@ -1,4 +1,5 @@
 import type { Conversation } from "@avazal/schema/chat";
+import { Tabs } from "@avazal/ui/components/tabs";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { bookmarkTree } from "@/chat/bookmark-cache";
@@ -53,9 +54,11 @@ export function ConversationTabsBar({
   const active = panelKey(panel);
   return (
     <div className="shrink-0 border-border border-b">
-      <nav
+      <Tabs
         aria-label="Conversation tabs"
-        className="no-scrollbar flex h-9 items-center gap-5 overflow-x-auto overflow-y-hidden pr-3 pl-6"
+        className="no-scrollbar overflow-x-auto overflow-y-hidden pr-3 pl-6"
+        size="md"
+        variant="underline"
       >
         {tabs.map((tab) => (
           <ConversationTab
@@ -69,7 +72,7 @@ export function ConversationTabsBar({
           </ConversationTab>
         ))}
         <AddTabButton to={conversation.id} />
-      </nav>
+      </Tabs>
       {nodes.length === 0 && !withBookmarks ? null : (
         <BookmarksRow
           editable={withBookmarks}

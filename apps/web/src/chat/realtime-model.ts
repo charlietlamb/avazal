@@ -108,7 +108,7 @@ export const typingLabel = (names: readonly string[]): string | null => {
   return "Several people are typing…";
 };
 
-export type PresenceDot = "live" | "approximate" | "away";
+type PresenceDot = "live" | "approximate" | "away";
 
 export interface PresenceLook {
   readonly dot: PresenceDot;

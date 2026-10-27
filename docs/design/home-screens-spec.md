@@ -44,9 +44,8 @@ Generic primitives live in `packages/ui` (shadcn style, no router); app primitiv
 | `HeaderActions` | `chat/header-actions.tsx` | `label` (aria-label of more), `bell = true`, `more?: ReactNode`, `button = iconButtonVariants({ size: "xs", variant: "faint" })` (the conversation bar passes `toolbar` `lg`); 20px bell link to Preferences · Notifications + `HeaderMoreButton` | Threads, Huddles, `HeaderBar` |
 | `HeaderMoreButton` | `chat/header-more-button.tsx` | `label`; 20px `faint` `xs` icon button dots | Activity, Drafts, Later, `HeaderActions` |
 | `IconButton` `faint` `xs` | `packages/ui/src/components/icon-button.tsx` (`iconButtonVariants`) | 20px `rounded-tile` ghost, 12px glyph `ink-faint`, `alpha-4` hover | header buttons everywhere |
-| `HomeTabsHeader` | `chat/home/home-tabs-header.tsx` | `label`, `tabs: UnderlineTab[]`, children = trailing (note, more) | Activity, Drafts & sent, Later, Directory |
-| `UnderlineTabs` | `chat/underline-tabs.tsx` | `label`, `tabs: { active, count?, label, to }[]`; nav only, 18px gap (`gap-4.5`), tab 32px, 12 / 16 medium, active `ink` + `shadow-underline`, idle `ink-faint` hover `ink-muted`, count `ink-subtle` tabular, 0 hidden but the slot kept (`min-w-1.5`) | via `HomeTabsHeader` |
-| `TabCount` | `chat/tab-count.tsx` | `children`, `className?`; `ink-subtle` tabular count beside a tab label | `UnderlineTabs`, `ConversationTab`, `DetailsTabs` |
+| `HomeTabs` | `chat/home/home-tabs.tsx` | `label`, children (`HomeTab`s); `Tabs variant="underline" size="sm"` (`packages/ui/src/components/tabs.tsx`), `flex-1 self-stretch`, 18px gap; sits in `HomeHeader className="gap-2.5"` with trailing children (note, more) | Activity, Drafts & sent, Later, Directory |
+| `HomeTab` | `chat/home/home-tab.tsx` | `active`, `to`, `count?`, children; `Tabs.Tab` on a `ChatLink`: 32px, 12 / 16 medium, active `ink` + `shadow-underline`, idle `ink-faint` hover `ink-muted`; `Tabs.Count` `ink-subtle` tabular, 0 hidden but the slot kept (`min-w-1.5`) | via `HomeTabs` |
 | `HomeBody` | `chat/home/home-body.tsx` | `loading`, `isEmpty`, `empty: ReactNode`, `footer: ReactNode`, className; scroll container `px-1.5 pt-2 pb-4`, `scrollbar-gutter: stable`; loading wraps children in `SkeletonScope` (pass placeholder data, never a second tree); empty replaces children only when not loading; footer always renders | Activity, Drafts & sent, Later, Huddles, Directory |
 | `List` | `packages/ui/src/components/list.tsx` (parts in `list/`) | root `ul`, `density: "row" \| "compact" \| "comfortable" \| "divided"`; full part table and cursor model in `DESIGN.md` (List) | every home list |
 | `List.Group` | `list/list-group.tsx` | `label`, children, className; `li` with a 28px (`h-7`) label `items-end pb-1.5 px-3`, 12 / 16 medium `ink-subtle`, over a nested `ul`; later groups add 8px (`not-first:pt-2`) so their label row is 36px | Activity, Threads and Sent days, Huddles Live now / Recent, Pins |
@@ -89,11 +88,11 @@ Owner: `chat/chat-sidebar-nav.tsx`, `chat/chat-commands.ts`, `chat/chat-menu-ite
 
 ## 19 · Activity
 
-Owner: `chat/activity-screen.tsx`, `activity-tabs.tsx`, `activity-row.tsx`, `chat/activity-rows.ts`, `chat/chat-time.ts`. Primitives: `HomeScreen`, `HomeTabsHeader` + `HeaderMoreButton`, `HomeBody`, `List.Group`, `List.Row`, `List.RowLink`, `List.Mark`, `List.Lane`, `List.Text`, `List.Actions`, `List.Meta`, list `EmptyState`. Built in phase A as the reference row.
+Owner: `chat/activity-screen.tsx`, `activity-tabs.tsx`, `activity-row.tsx`, `chat/activity-rows.ts`, `chat/chat-time.ts`. Primitives: `HomeScreen`, `HomeHeader` + `HomeTabs` + `HeaderMoreButton`, `HomeBody`, `List.Group`, `List.Row`, `List.RowLink`, `List.Mark`, `List.Lane`, `List.Text`, `List.Actions`, `List.Meta`, list `EmptyState`. Built in phase A as the reference row.
 
 | Element | Value |
 |---|---|
-| Header | `HomeTabsHeader label="Activity"`, 10px gap to the trailing dots. Tabs All, DMs, Mentions, Threads with counts (`ink-subtle`, 0 hidden). Trailing `HeaderMoreButton label="Activity options"`. |
+| Header | `HomeTabs label="Activity"` in `HomeHeader`, 10px gap to the trailing dots. Tabs All, DMs, Mentions, Threads with counts (`ink-subtle`, 0 hidden). Trailing `HeaderMoreButton label="Activity options"`. |
 | Body | `HomeBody` (`px-1.5 pt-2 pb-4`). Day groups via `List.Group` ("Today", "Yesterday", weekday). Rows touch. |
 | Row | `List.Row` with a `List.RowLink` to the message (or its thread). Lanes in order: `List.Mark` (6px); 16px `ChatAvatar` (app icons are a white tile with the mark, Paper `#FFFFFF` fill + 1px `#FFFFFF1A` outline: the avatar's own edge); name `List.Lane w-30` 13 / 18 medium, `ink` unread else `ink-secondary`; place `List.Lane w-32.5` 12 / 16 medium `ink-faint` with a 12px `ink-subtle` glyph (`#`, lock, shared squares, "Thread in design" with the thread-in arrow, "Direct message"); preview `List.Text` (`ink` when unread and actionable, `ink-secondary` unread, `ink-muted` read); actions `List.Actions w-72.5` (hidden below `xl`); time `List.Meta w-16`. |
 | App actions | up to two `BlockButton size="sm"` (22px, 5px radius, `action-primary` / `action-danger`, 12 / 16 medium white, 1px top highlight), then a 22px dots slot `icon`. `always` (content). Resolved approvals: 14px `success` check + "Approved by Sarah Kim · 11:20" 12 / 16 `ink-faint`, `always`. |
@@ -116,7 +115,7 @@ Owner: `chat/threads-screen.tsx`, `thread-card.tsx` (replace with a one-line `th
 
 ## 21 · Drafts & sent
 
-Owner: `chat/drafts/drafts-sent-screen.tsx`, `drafts-list.tsx`, `scheduled-list.tsx`, `sent-list.tsx`, `saved-row.tsx` (rebuild on `List.Row`), `conversation-lane.tsx`, `chat/use-saved-lists.ts`, `chat/saved-time.ts`. Primitives: `HomeScreen`, `HomeTabsHeader` + `HeaderMoreButton`, `HomeBody`, `List.Group` (Sent only), `List.Row`, `List.RowLink`, `List.Lane`, `List.Text`, `List.Actions`, `List.Meta`, list `EmptyState`, `ListFootnote`.
+Owner: `chat/drafts/drafts-sent-screen.tsx`, `drafts-list.tsx`, `scheduled-list.tsx`, `sent-list.tsx`, `saved-row.tsx` (rebuild on `List.Row`), `conversation-lane.tsx`, `chat/use-saved-lists.ts`, `chat/saved-time.ts`. Primitives: `HomeScreen`, `HomeHeader` + `HomeTabs` + `HeaderMoreButton`, `HomeBody`, `List.Group` (Sent only), `List.Row`, `List.RowLink`, `List.Lane`, `List.Text`, `List.Actions`, `List.Meta`, list `EmptyState`, `ListFootnote`.
 
 | Element | Value |
 |---|---|
@@ -154,7 +153,7 @@ Owner: `chat/huddles/huddles-screen.tsx`, `live-huddle-card.tsx` (→ a live `Li
 
 ## 24 · Later
 
-Owner: `chat/later/later-screen.tsx`, `later-row.tsx`, `later-more-menu.tsx`, `reminder-menu.tsx`, `chat/use-later.ts`. Primitives: `HomeScreen`, `HomeTabsHeader` (done), `HomeBody` with `footer` (done), `List.Row`-style two-line row (see below), `List.Actions`, list `EmptyState`, `ListFootnote` (done).
+Owner: `chat/later/later-screen.tsx`, `later-row.tsx`, `later-more-menu.tsx`, `reminder-menu.tsx`, `chat/use-later.ts`. Primitives: `HomeScreen`, `HomeHeader` + `HomeTabs` (done), `HomeBody` with `footer` (done), `List.Row`-style two-line row (see below), `List.Actions`, list `EmptyState`, `ListFootnote` (done).
 
 | Element | Value |
 |---|---|
@@ -181,11 +180,11 @@ Board "Search results · full width" is the target; board "Search" (narrow, 44px
 
 ## 26–29 · Directory
 
-Owner: `chat/directory/*` (`directory-screen.tsx`, `directory-tabs.tsx`, `people-tab.tsx`, `person-card.tsx`, `channels-tab.tsx`, `channel-row.tsx`, `groups-tab.tsx`, `group-row.tsx`, `create-channel-button.tsx`, `*-filters.ts`, `use-directory-data.ts`, `use-join-channel.ts`, `directory-placeholders.ts`), the user group dialog (new, `directory/edit-group-dialog.tsx`), `chat/profile/*` for 29 (profile opened from a card). Primitives: `HomeTabsHeader` (done), `Toolbar` + `SearchField` + `FilterPill` + `TogglePill` + `SortMenu` + `PILL` (done), `HomeBody` + list `EmptyState` (done), `List.Row`, `List.Lane`, `List.Text`, `List.Actions`, `List.Meta`.
+Owner: `chat/directory/*` (`directory-screen.tsx`, `directory-tabs.tsx`, `people-tab.tsx`, `person-card.tsx`, `channels-tab.tsx`, `channel-row.tsx`, `groups-tab.tsx`, `group-row.tsx`, `create-channel-button.tsx`, `*-filters.ts`, `use-directory-data.ts`, `use-join-channel.ts`, `directory-placeholders.ts`), the user group dialog (new, `directory/edit-group-dialog.tsx`), `chat/profile/*` for 29 (profile opened from a card). Primitives: `HomeHeader` + `HomeTabs` (done), `Toolbar` + `SearchField` + `FilterPill` + `TogglePill` + `SortMenu` + `PILL` (done), `HomeBody` + list `EmptyState` (done), `List.Row`, `List.Lane`, `List.Text`, `List.Actions`, `List.Meta`.
 
 | Element | Value |
 |---|---|
-| Header | tabs People 42, Channels 18, User groups 4, External 3, then "Invitations" 12 / 16 medium `ink-faint` + 9px out-arrow `ink-subtle` (4px gap) linking to the provider's invite page (`LinkOutLabel`-style external link; add to `HomeTabsHeader` children). No dots. |
+| Header | tabs People 42, Channels 18, User groups 4, External 3, then "Invitations" 12 / 16 medium `ink-faint` + 9px out-arrow `ink-subtle` (4px gap) linking to the provider's invite page (`LinkOutLabel`-style external link; beside `HomeTabs` in `HomeHeader`). No dots. |
 | Toolbar | `Toolbar` (`pb-1.5` on People, default `pb-2.5` elsewhere). People: `SearchField` "Search for people", Title, Timezone, "Account type: Any" (`on` when set), User group, spacer, Sort "A to Z". Channels: "Search for channels", All channels, Any channel type, Shared, Include archived (`TogglePill`), spacer, Sort "Most members", 8px, "Create channel" (`PILL` button). User groups: 340px (`w-85`) "Search by team name, project or department", Exclude deactivated (`TogglePill`, on by default), spacer, Sort "A to Z", 8px, "Create user group" (`PILL`). |
 | People (26) | grid `px-6 py-3.5`, 16px column gap, 20px row gap, cards 203px (`w-50.75`): square photo or initials tile (8px radius, 1px `avatar-edge` outline, initial 44 / 48 medium), 8px gap, name 13 / 20 medium `ink` + "That's you" 13 / 20 `ink-subtle`, or a tag (16px, `px-1.25`, 4px radius, 11 / 16 `ink-muted`: "Guest" on `chip`, org name with a `shadow-line` ring), title 12 / 16 `ink-muted`. Existing `person-card.tsx`. |
 | Profile (29) | card click opens `ProfilePane` (existing). |
@@ -213,7 +212,7 @@ Gaps: editing user groups (no write route; the dialog on board 28 is parked), jo
 
 ## Phase B split
 
-Shared primitives (everything in **Composition**, `packages/ui/src/components/{list,data-table,toolbar}.tsx`, `packages/ui/src/lib/pill.ts`, `apps/web/src/components/chat/home/*`, `underline-tabs.tsx`, `header-*.tsx`) are frozen for phase B. A change to one goes through the coordinator so the three agents do not edit the same file.
+Shared primitives (everything in **Composition**, `packages/ui/src/components/{list,data-table,toolbar}.tsx`, `packages/ui/src/lib/pill.ts`, `apps/web/src/components/chat/home/*`, `home-tab.tsx`, `home-tabs.tsx`, `header-*.tsx`) are frozen for phase B. A change to one goes through the coordinator so the three agents do not edit the same file.
 
 | Agent | Screens | Owns |
 |---|---|---|

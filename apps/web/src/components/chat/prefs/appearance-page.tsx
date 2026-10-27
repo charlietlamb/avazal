@@ -4,13 +4,18 @@ import type {
 } from "@avazal/schema/chat-saved";
 import { List } from "@avazal/ui/components/list";
 import { Switch } from "@avazal/ui/components/switch";
+import { Tabs } from "@avazal/ui/components/tabs";
 import { DENSITY_LABEL, NAMES_LABEL, SORT_LABEL } from "@/chat/preference-view";
 import { PrefPageTitle } from "@/components/chat/prefs/pref-page-title";
-import { SegmentedSwitch } from "@/components/chat/prefs/segmented-switch";
 import { ThemeCards } from "@/components/chat/prefs/theme-cards";
 import { OptionSelect } from "@/components/settings/scheduling/option-select";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsLane } from "@/components/settings/settings-lane";
+
+const DENSITIES: readonly ChatPreferences["density"][] = [
+  "comfortable",
+  "compact",
+];
 
 type SwitchKey = "dmsTab" | "dmAvatars" | "hideMuted";
 
@@ -48,13 +53,17 @@ export function AppearancePage({
             <List.Title>Message density</List.Title>
           </List.Content>
           <SettingsLane kind="control">
-            <SegmentedSwitch
-              label="Message density"
-              labels={DENSITY_LABEL}
-              onChange={(density) => onChange({ density })}
-              options={["comfortable", "compact"]}
-              value={preferences.density}
-            />
+            <Tabs aria-label="Message density" size="sm" variant="segmented">
+              {DENSITIES.map((density) => (
+                <Tabs.Tab
+                  active={density === preferences.density}
+                  key={density}
+                  onClick={() => onChange({ density })}
+                >
+                  {DENSITY_LABEL[density]}
+                </Tabs.Tab>
+              ))}
+            </Tabs>
           </SettingsLane>
         </List.Row>
         <List.Row>

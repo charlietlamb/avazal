@@ -1,6 +1,6 @@
 import { tagVariants } from "@avazal/ui/lib/tag-variants";
 import { XIcon } from "@phosphor-icons/react";
-import { ContactAvatar } from "@/components/mail/contact-avatar";
+import { ContactAvatar } from "@/contacts/contact-avatar";
 import { parseAddress } from "@/mail/addresses";
 import { recipientName } from "@/mail/compose-summary";
 
@@ -18,7 +18,7 @@ export function RecipientChip({
       className={tagVariants({ className: "group/chip", size: "person" })}
       title={email}
     >
-      <ContactAvatar email={email} name={name} size="xs" />
+      <ContactAvatar email={email} name={name} size={16} />
       <span className="text-ink-body">{name}</span>
       {onRemove === undefined ? null : (
         <button

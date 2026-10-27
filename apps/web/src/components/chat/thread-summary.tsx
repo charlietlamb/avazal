@@ -1,8 +1,8 @@
 import type { ChatMessage } from "@avazal/schema/chat-message";
+import { Avatar } from "@avazal/ui/components/avatar";
 import { cn } from "@avazal/ui/lib/utils";
 import { memberSpeaker } from "@/chat/chat-directory";
 import { replyStamp } from "@/chat/chat-time";
-import { AvatarStack } from "@/components/chat/avatar-stack";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ChevronRightIcon } from "@/components/chat/chat-icons";
@@ -27,7 +27,7 @@ export function ThreadSummary({ message }: { readonly message: ChatMessage }) {
         threadId: thread.rootId,
       }}
     >
-      <AvatarStack>
+      <Avatar.Stack>
         {thread.replyMemberIds.slice(0, MAX_FACES).map((memberId) => (
           <ChatAvatar
             key={memberId}
@@ -35,7 +35,7 @@ export function ThreadSummary({ message }: { readonly message: ChatMessage }) {
             speaker={memberSpeaker(members, memberId)}
           />
         ))}
-      </AvatarStack>
+      </Avatar.Stack>
       <span className="font-semibold text-ink-menu text-label leading-4">
         {thread.replyCount === 1 ? "1 reply" : `${thread.replyCount} replies`}
       </span>

@@ -72,17 +72,14 @@ export function ChatRail({
           <MailUiProvider>
             <AccountMenu
               trigger={
-                <RailAvatar
-                  badge={
-                    look === null ? null : (
-                      <RailPresence
-                        away={look.dot === "away"}
-                        paused={isPaused(profile.presence?.dndUntil, now)}
-                      />
-                    )
-                  }
-                  user={user}
-                />
+                <RailAvatar user={user}>
+                  {look === null ? null : (
+                    <RailPresence
+                      away={look.dot === "away"}
+                      paused={isPaused(profile.presence?.dndUntil, now)}
+                    />
+                  )}
+                </RailAvatar>
               }
               user={user}
             />

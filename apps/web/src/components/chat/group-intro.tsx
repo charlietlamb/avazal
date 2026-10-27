@@ -1,9 +1,9 @@
 import type { ExternalId } from "@avazal/schema/chat-ids";
+import { Avatar } from "@avazal/ui/components/avatar";
 import { buttonVariants } from "@avazal/ui/lib/button-variants";
 import { Link } from "@tanstack/react-router";
 import { firstName, memberSpeaker } from "@/chat/chat-directory";
 import { detailsSearch } from "@/chat/chat-view";
-import { AvatarStack } from "@/components/chat/avatar-stack";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { IntroSection } from "@/components/chat/intro-section";
@@ -35,7 +35,7 @@ export function GroupIntro({
       }
       className="pt-8 pb-4"
       media={
-        <AvatarStack size="lg">
+        <Avatar.Stack size={56}>
           {others.slice(0, FACES).map((id) => (
             <ChatAvatar
               key={id}
@@ -43,7 +43,7 @@ export function GroupIntro({
               speaker={memberSpeaker(members, id)}
             />
           ))}
-        </AvatarStack>
+        </Avatar.Stack>
       }
       meta={`Group DM · ${others.length + 1} people`}
       title={namesOf(others.map((id) => firstName(members, id)))}

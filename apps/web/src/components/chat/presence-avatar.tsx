@@ -1,10 +1,10 @@
 import type { Presence } from "@avazal/schema/chat";
+import { Avatar } from "@avazal/ui/components/avatar";
 import { cn } from "@avazal/ui/lib/utils";
 import type { Speaker } from "@/chat/chat-directory";
 import { presenceLook } from "@/chat/realtime-model";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
-import { PresenceDot } from "@/components/chat/presence-dot";
 
 const LOOK = {
   xs: { slot: "size-4", dot: "-right-0.5 -bottom-0.5 size-1.75" },
@@ -29,9 +29,9 @@ export function PresenceAvatar({
     >
       <ChatAvatar size={size} speaker={speaker} />
       {look === null ? null : (
-        <PresenceDot
+        <Avatar.Presence
           className={cn("absolute outline-2 outline-panel", LOOK[size].dot)}
-          dot={look.dot}
+          status={look.dot}
         />
       )}
     </span>

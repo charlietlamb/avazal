@@ -11,8 +11,10 @@ import { useChatPreferences } from "@/chat/use-chat-preferences";
 import { useLater } from "@/chat/use-later";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { HomeBody } from "@/components/chat/home/home-body";
+import { HomeHeader } from "@/components/chat/home/home-header";
 import { HomeScreen } from "@/components/chat/home/home-screen";
-import { HomeTabsHeader } from "@/components/chat/home/home-tabs-header";
+import { HomeTab } from "@/components/chat/home/home-tab";
+import { HomeTabs } from "@/components/chat/home/home-tabs";
 import { ListFootnote } from "@/components/chat/home/list-footnote";
 import { LaterRow } from "@/components/chat/later/later-row";
 
@@ -61,23 +63,31 @@ export function LaterScreen({ state }: { readonly state: LaterState }) {
   const items = loading
     ? page.items
     : page.items.filter((item) => item.state === state);
+  const countOf = (tab: (typeof TABS)[number]) => {
+    if (!tab.counted) {
+      return;
+    }
+    return loading ? null : page.counts[tab.state];
+  };
   return (
     <HomeScreen>
-      <HomeTabsHeader
-        label="Later"
-        tabs={TABS.map((tab) => ({
-          active: tab.state === state,
-          ...(tab.counted
-            ? { count: loading ? null : page.counts[tab.state] }
-            : {}),
-          label: tab.label,
-          to: { kind: "later", state: tab.state },
-        }))}
-      >
+      <HomeHeader className="gap-2.5">
+        <HomeTabs label="Later">
+          {TABS.map((tab) => (
+            <HomeTab
+              active={tab.state === state}
+              count={countOf(tab)}
+              key={tab.state}
+              to={{ kind: "later", state: tab.state }}
+            >
+              {tab.label}
+            </HomeTab>
+          ))}
+        </HomeTabs>
         <span className="shrink-0 text-2xs text-ink-subtle leading-3.5">
           Only in Avazal
         </span>
-      </HomeTabsHeader>
+      </HomeHeader>
       <HomeBody
         empty={
           <EmptyState variant="list">

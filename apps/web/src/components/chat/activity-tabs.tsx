@@ -1,5 +1,7 @@
 import { ACTIVITY_TABS, type ShownActivityTab } from "@/chat/chat-view";
-import { HomeTabsHeader } from "@/components/chat/home/home-tabs-header";
+import { HomeHeader } from "@/components/chat/home/home-header";
+import { HomeTab } from "@/components/chat/home/home-tab";
+import { HomeTabs } from "@/components/chat/home/home-tabs";
 
 const LABEL: Record<ShownActivityTab, string> = {
   all: "All",
@@ -16,14 +18,19 @@ export function ActivityTabs({
   readonly counts: Readonly<Record<ShownActivityTab, number | null>>;
 }) {
   return (
-    <HomeTabsHeader
-      label="Activity"
-      tabs={ACTIVITY_TABS.map((tab) => ({
-        active: tab === active,
-        count: counts[tab],
-        label: LABEL[tab],
-        to: { kind: "activity", tab },
-      }))}
-    />
+    <HomeHeader className="gap-2.5">
+      <HomeTabs label="Activity">
+        {ACTIVITY_TABS.map((tab) => (
+          <HomeTab
+            active={tab === active}
+            count={counts[tab]}
+            key={tab}
+            to={{ kind: "activity", tab }}
+          >
+            {LABEL[tab]}
+          </HomeTab>
+        ))}
+      </HomeTabs>
+    </HomeHeader>
   );
 }

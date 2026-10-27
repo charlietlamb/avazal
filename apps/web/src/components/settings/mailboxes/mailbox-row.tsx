@@ -4,9 +4,9 @@ import { ConfirmDialog } from "@avazal/ui/components/dialog/confirm-dialog";
 import { List } from "@avazal/ui/components/list";
 import { StatusPill } from "@avazal/ui/components/status-pill";
 import { useState } from "react";
-import { ContactAvatar } from "@/components/mail/contact-avatar";
 import { CapabilityRow } from "@/components/settings/mailboxes/capability-row";
 import { SettingsLane } from "@/components/settings/settings-lane";
+import { ContactAvatar } from "@/contacts/contact-avatar";
 import { MAILBOX_CAPABILITIES } from "@/settings/capability-row";
 import { mailboxRowView } from "@/settings/mailbox-row";
 
@@ -34,7 +34,7 @@ export function MailboxRow({
           email={view.title}
           name=""
           owner
-          size="user"
+          size={24}
         />
         <List.Content>
           <List.Title>{view.title}</List.Title>

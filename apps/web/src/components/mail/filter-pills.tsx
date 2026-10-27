@@ -1,5 +1,6 @@
 import type { InboxPage } from "@avazal/schema/mail";
 import type { InboxTab } from "@avazal/schema/mail-ai";
+import { Tabs } from "@avazal/ui/components/tabs";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 import { LabelDot } from "@/components/mail/label-dot";
@@ -9,7 +10,7 @@ import type { MailTarget } from "@/mail/mail-navigation";
 import { isLabelView, isTabView, type MailView } from "@/mail/mail-view";
 import { TAB_ORDER, TABS } from "@/mail/tabs";
 
-function Pill({
+function FilterPill({
   active,
   count,
   go,
@@ -23,22 +24,11 @@ function Pill({
   readonly marker: ReactNode;
 }) {
   return (
-    <MailLink
-      aria-current={active ? "page" : undefined}
-      className={cn(
-        "flex h-6.5 items-center gap-1.5 rounded-md bg-tab px-2.5 font-medium text-xs leading-4 outline-none transition-surface hover:bg-alpha-8 focus-visible:ring-2 focus-visible:ring-ring/30",
-        active &&
-          "bg-tab-active shadow-panel ring-1 ring-tab-edge ring-inset hover:bg-tab-active"
-      )}
-      data-design="pill"
-      go={go}
-    >
+    <Tabs.Tab active={active} data-design="pill" render={<MailLink go={go} />}>
       {marker}
-      <span className={active ? "text-ink" : "text-ink-muted"}>{label}</span>
-      <span className={active ? "text-ink-faint" : "text-ink-subtle"}>
-        {count}
-      </span>
-    </MailLink>
+      <Tabs.Label>{label}</Tabs.Label>
+      <Tabs.Count>{count}</Tabs.Count>
+    </Tabs.Tab>
   );
 }
 
@@ -57,15 +47,17 @@ export function FilterPills({
 }) {
   const counts = page?.counts;
   return (
-    <nav
+    <Tabs
       aria-label="Filters"
       className={cn(
-        "mx-1.5 flex h-10 shrink-0 items-center gap-1.5 px-1.5",
+        "mx-1.5 h-10 shrink-0 px-1.5",
         counts === undefined && "invisible"
       )}
       data-design="pills"
+      size="sm"
+      variant="pill"
     >
-      <Pill
+      <FilterPill
         active={isTab(view, "all")}
         count={counts ? sum(counts) : 0}
         go={{ tab: "all" }}
@@ -73,7 +65,7 @@ export function FilterPills({
         marker={null}
       />
       {TAB_ORDER.map((tab) => (
-        <Pill
+        <FilterPill
           active={isTab(view, tab)}
           count={counts?.[tab] ?? 0}
           go={{ tab }}
@@ -83,7 +75,7 @@ export function FilterPills({
         />
       ))}
       {page?.labels.map((label) => (
-        <Pill
+        <FilterPill
           active={isLabelView(view) && view.label === label.id}
           count={page.labelCounts[label.id] ?? 0}
           go={{ label: label.id }}
@@ -92,6 +84,6 @@ export function FilterPills({
           marker={<LabelDot color={label.color} />}
         />
       ))}
-    </nav>
+    </Tabs>
   );
 }

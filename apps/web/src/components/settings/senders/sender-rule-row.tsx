@@ -3,8 +3,8 @@ import { List } from "@avazal/ui/components/list";
 import { cn } from "@avazal/ui/lib/utils";
 import { useMutation } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { ContactAvatar } from "@/components/mail/contact-avatar";
 import { SettingsLane } from "@/components/settings/settings-lane";
+import { ContactAvatar } from "@/contacts/contact-avatar";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { overrideLabel, type SenderRuleRow } from "@/settings/sender-rules";
 
@@ -25,7 +25,7 @@ export function SenderRuleLine({
         className={cn("size-7.5", dimmed && "opacity-50")}
         email={email}
         name={email}
-        size="md"
+        size={28}
       />
       <List.Content>
         <List.Title>
