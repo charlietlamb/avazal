@@ -22,25 +22,25 @@ const whoReacted = (
     .join("");
 
 describe("reactorParts", () => {
-  test("lists others first and you last", () => {
+  test("lists you first, then the others", () => {
     expect(
       whoReacted(
         { emoji: "eyes", count: 3, memberIds: [maya, me, daniel] },
         me,
         nameOf
       )
-    ).toBe("Maya Chen, Daniel Ortiz and you reacted with :eyes:");
+    ).toBe("You, Maya Chen and Daniel Ortiz");
   });
 
   test("only you", () => {
     expect(
       whoReacted({ emoji: "tada", count: 1, memberIds: [me] }, me, nameOf)
-    ).toBe("You reacted with :tada:");
+    ).toBe("You");
   });
 
   test("counts members the provider left out", () => {
     expect(
       whoReacted({ emoji: "+1", count: 4, memberIds: [maya] }, me, nameOf)
-    ).toBe("Maya Chen and 3 others reacted with :+1:");
+    ).toBe("Maya Chen and 3 others");
   });
 });

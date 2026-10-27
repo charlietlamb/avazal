@@ -38,7 +38,12 @@ export function FileImage({
   ].filter((source) => source !== null);
   const load = useImageLoad(sources);
   if (load.phase === "failed") {
-    return <ImageUnavailable onRetry={retry ? load.retry : undefined} />;
+    return (
+      <ImageUnavailable
+        name={file.title ?? file.name}
+        onRetry={retry ? load.retry : undefined}
+      />
+    );
   }
   return (
     <>
