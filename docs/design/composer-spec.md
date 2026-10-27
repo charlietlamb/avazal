@@ -7,7 +7,7 @@ Decisions the boards carry:
 - The editor is 15 / 22, the size of a sent message. Today it is 13 / 20 (`text-label`); change it.
 - Every composer popover is the ⌘K menu (`MENU_SURFACE`, `MENU_ITEM` 32px, `MENU_LABEL`, `MENU_HINT`, `<Kbd>`): the @ menu, # and : menus, + menu, schedule. `COMPOSER_POPOVER`, `COMPOSER_ROW` (28px), `COMPOSER_ROW_NOTE` and `COMPOSER_HEADING` go away.
 - No formatting bar. The composer is the editor plus one row of buttons (+, emoji, @, More, Send). Bold, italic, lists and code come from the keyboard only. The Aa button, `FormattingBar`, its link field and `CodeLanguageMenu` go away (board 78 is on the superseded page).
-- Mentions in the composer are the stream's inline pills, unchanged (section 5, board 50): person = 16px face + name (you in amber), channel and group = 13px glyph + name, here / channel / everyone = amber text pill.
+- Mentions follow Slack, the same in the composer and the stream (section 5, board 50): `@Name`, `@group`, `#channel` as plain 15 / 22 text in `mention` on `mention-surface`, 4px radius, 3px sides, no face, no ring. Anything that includes you (`@you`, a group you're in, `@here`, `@channel`, `@everyone`) uses `attention` on `attention-surface`, and the sent message row gets a 6% `attention` wash with a 2px `attention` bar on the left. New tokens: `mention` (dark `#1D9BD1`, light `#1264A3`) and `mention-surface` (`#1D9BD1` at 13% dark, 10% light).
 - @ opens one menu for everything: people, groups, channels, mail threads and events (parked), then here / channel.
 - Brand appears once: the send button when there's something to send (and its dialogs' confirm buttons).
 - Send waits for uploads and says so ("Waiting for 1 upload").
@@ -21,7 +21,7 @@ Decisions the boards carry:
 | `ComposerSurface` | `chat/composer/composer-surface.tsx` (existing) | `header` (scheduled strip), `extras` (Also send), `footer` (edit) | every composer |
 | `ComposerToolbar` | existing | 28px: + (24px round `chip`), emoji, @, More, then `trailing`; Aa removed | composer, thread |
 | `ComposerSuggestions` | existing, restyled | one @ menu on `MENU_*` classes: labelled groups, 32px rows, footer with ↑↓ ↵ Esc keycaps | 79 |
-| Inline pills | `inline-pill.tsx`, `rich-inline.tsx` (existing) | the composer renders tokens with the same components as the stream | 77, 79 |
+| Mentions | `rich-inline.tsx` (existing, restyled) | one `Mention` look for stream and composer: `mention` / `attention` text on its surface; `inlinePillClass` stays for docs, dates, colours, mail and events | 77, 79, stream |
 | `PlusMenu`, `SendLaterMenu` | existing | drop the `COMPOSER_*` classes; `DropdownMenuContent` already applies the menu look | 80, 82 |
 | `AttachmentChip` | `mail/attachment-chip.tsx` (existing) | 212 × 44, unchanged | 81 |
 | `SendSplitButton` | existing | 24px, brand / disabled | 82 |
@@ -37,7 +37,7 @@ Decisions the boards carry:
 | Card | `raised` fill, `rounded-lg`, 1px `border` inset ring; focused `edge` ring. Padding 10 / 6 / 6, 4px gap. No shadow. |
 | Editor | 15 / 22 `ink`, `px-2`; placeholder `ink-subtle`. Grows to 40% of the panel, then scrolls inside. |
 | Placeholder | Message #channel · Message Maya Chen · Message Jonas Weber (Northwind) · Message Maya, Daniel, Priya · Jot something down (self) · Reply… (thread). |
-| Tokens | The stream's pills, unchanged: person 16px face + 14 / 18 medium name (you: amber `attention` tone), channel and group 13px glyph + name, here / channel / everyone amber text pill. Links underline in `ink-faint`; inline code `alpha-8` mono. |
+| Tokens | Slack mentions, as in the stream: `mention` text on `mention-surface` for others and channels, `attention` on `attention-surface` when it includes you. Links underline in `ink-faint`; inline code `alpha-8` mono. |
 | Toolbar | Only buttons: +, emoji, @, More, then Send. `COMPOSER_TOOL` 24px, glyph `ink-faint`, hover `alpha-4`, open `alpha-8` + `ink-secondary`. |
 | Keys | ↵ or ⌘↵ sends, ⇧↵ new line, ↑ in an empty composer edits your last message, ⌘U upload, ⇧⌘↵ snippet. Formatting: ⌘B, ⌘I, ⇧⌘X, ⇧⌘8, ⇧⌘7, ⇧⌘9, ⇧⌘C, ⌥⇧⌘C. |
 | Drop | Whole composer is the target: 1.5px dashed `brand/60` ring over a 92% `panel` wash, "Drop files to attach" 13 / 20 medium `ink-secondary`. |
@@ -51,7 +51,7 @@ Decisions the boards carry:
 | Row | `MENU_ITEM` 32px: 18px lead (face `rounded-tile`, group glyph, channel glyph, mail or calendar glyph, amber @ tile); name 13 / 20 `ink-menu` with the typed part semibold `ink`; `MENU_HINT` (title, org, "4 people", purpose, sender · count, time); people end with the 7px presence dot. |
 | Nothing matches | One 13 / 20 `ink-faint` line "Nobody or nothing called “zq”" above the footer. |
 | # and : | Their own short menus (channels only; emoji only, 2+ letters) with the same rows and footer. |
-| Inserting | Inserts the stream pill and a space. Mail and calendar rows are parked: there is no RichText inline for them yet (board 70). |
+| Inserting | Inserts the Slack mention and a space (blue for others, gold when it includes you). Mail and calendar rows are parked: there is no RichText inline for them yet (board 70); they stay 22px pills. |
 
 ## Plus menu and attachments (80, 81)
 
@@ -114,7 +114,7 @@ Gaps: Canvas, List, Workflows and Apps are Slack link-outs (no write routes). Gr
 ## Phase B plan (one agent, in order)
 
 1. Menus: move `PlusMenu` and `ComposerSuggestions` onto the `MENU_*` look (the @ menu with groups and the keycap footer); delete `COMPOSER_POPOVER`, `COMPOSER_ROW`, `COMPOSER_ROW_NOTE`, `COMPOSER_HEADING`.
-2. Card and editor: 15 / 22 editor, focused `edge` ring, drop overlay ring; render tokens with the stream's pill components.
+2. Card and editor: 15 / 22 editor, focused `edge` ring, drop overlay ring. Mentions: add `mention` and `mention-surface` tokens, restyle member, group, channel and broadcast mentions in `rich-inline.tsx` to the Slack look, use the same component in the composer, and add the gold row wash for messages that include you (`MessageItem`). Update DESIGN.md.
 3. Remove the Aa button, `FormattingBar` and `CodeLanguageMenu`; keep the keyboard formatting shortcuts.
 4. Attachments: "Waiting for N uploads" beside a disabled Send.
 5. Scheduled strip as the surface `header`; check the schedule menu and dialog against the board.

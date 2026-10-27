@@ -31,7 +31,7 @@ Decisions the boards carry:
 | `#131314` 2px avatar stack ring | `ring-panel` |
 | `#34D399` presence square, Done dot | `presence` (avatar), `success` (status dot) |
 | `#E8B862` In progress dot / `#FF6467` Blocked | `warning` / `destructive` |
-| `#E8B86226` + `#E8B862` @you mention | existing mention style in `rich-inline.tsx` (unchanged) |
+| `#E8B86226` + `#E8B862` @you mention | `attention-surface` + `attention` (Slack pattern; others use `mention` / `mention-surface`, see `composer-spec.md`); the row gets a 6% `attention` wash and a 2px `attention` left bar |
 | `#1200FF` jump pill, checked box | `brand` |
 | `#FFFFFF26` Esc tile, `#FFFFFF40` pill divider | `brand-key` |
 | `#FFFFFF`, `#FFFFFFD9` text on the jump pill | `primary-foreground`, `primary-foreground/85` |
