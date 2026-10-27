@@ -24,7 +24,7 @@ Decisions the board carries:
 
 | Primitive | Path | API | Used by |
 |---|---|---|---|
-| `DialogFrame` | `packages/ui/src/components/dialog-frame.tsx` (parts in `dialog-frame/`, looks in `lib/dialog-frame-styles.ts`) | `open`, `onClose`, `width: "confirm" \| "form" \| "picker" \| "details"`; parts `Header`, `Heading`, `Title`, `Description`, `Close`, `Failure`, `Note` | 101, 102 (the dialogs spec moves the rest onto it) |
+| `DialogFrame` | `packages/ui/src/components/dialog-frame.tsx` (parts in `dialog-frame/`, looks in `lib/dialog-frame-styles.ts`) | `open`, `onClose`, `width: "confirm" \| "form" \| "picker" \| "details"`; parts `Header`, `Heading`, `Title`, `Description`, `Close`, `Failure`, `Note` | 101, 102 and the other chat dialogs |
 | `DialogFailure` | `packages/ui/src/components/dialog-frame/dialog-failure.tsx` (`DialogFrame.Failure`) | `title`, `reason`; `role="alert"` | 102 |
 | `SettingsCard density="relaxed"` | `settings/settings-card.tsx` over `List` (`lib/list-styles.ts`) | rows `List.Row` > `List.Content` (`List.Title`, `List.Description`) + `SettingsLane kind="control"`; no fill, 1px inset `border` ring, rows ruled by `shadow-rule` | 101, 102 |
 | `OptionSelect look="pill"` | `settings/scheduling/option-select.tsx` → `SelectTrigger variant="pill"` | `label`, `name`, `onChange`, `options`, `value`; 180px popup | Default reminder time |
@@ -40,13 +40,10 @@ Decisions the board carries:
 |---|---|
 | `GET /v1/chat/preferences` → `ChatPreferences`; browser `Notification.permission` | `PUT /v1/chat/preferences` with `desktopNotifications` or `reminderTime` |
 
-Not shown: `notifyAbout`, `keywords` (still applied by `notify-rules.ts` with their saved values), `vipsWhilePaused`, `dndWhileOpen` (unused), `threadReplies`, `showPreview` (fixed `true`). Appearance fields (`density`, `names`, `sort`, `dmsTab`, `dmAvatars`, `hideMuted`) move to root Settings.
+Not shown: `notifyAbout`, `keywords` (still applied by `notify-rules.ts` with their saved values), `vipsWhilePaused`, `dndWhileOpen` (unused), `threadReplies`, `showPreview` (fixed `true`). Appearance fields (`density`, `names`, `sort`, `dmsTab`, `dmAvatars`, `hideMuted`) are controlled in root Settings at `/settings/appearance`. Theme uses the shared theme provider and applies to every app.
 
-## Phase B plan
+## Implementation
 
-1. Replace `PreferencesDialog` + `PreferencesNav` with a Notifications dialog on the shared frame; delete the nav and the Appearance page (`appearance-page.tsx`, `theme-cards.tsx`, `segmented-switch.tsx` if unused).
-2. Two rows; delete Notify me about, Keywords (`keywords-field.tsx`), Replies in threads, Show preview, VIPs, Do Not Disturb and `ProviderOnlyCard`. `threadReplies` and `showPreview` default to `true`.
-3. Move the Appearance settings into root Settings (separate change, owned by Settings).
-4. Gate: `bunx ultracite check`, `bun run typecheck`, `bun run knip`, `bun run test`.
+Built: the Notifications dialog and both entry points; two settings with optimistic saving; `threadReplies` and `showPreview` always enabled, including previously saved false values; root Settings → Appearance with theme, density, names, sort and the three sidebar switches. `/dev/appearance` previews the Settings page with a fixture backend. Theme selection preserves the server-rendered value during hydration.
 
-Steps 1, 2 and 4 are built. Step 3 is open: root Settings has no Appearance page yet, so density, names, sort and the sidebar options have no control until it lands (their saved values still apply); theme stays on the rail's theme button.
+Verified in light and dark. Required checks: `bunx ultracite check`, `bun run typecheck`, `bun run knip`, `bun run test`.

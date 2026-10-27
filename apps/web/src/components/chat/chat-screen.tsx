@@ -1,6 +1,7 @@
 import type { Conversation } from "@avazal/schema/chat";
 import type { ConversationId } from "@avazal/schema/chat-ids";
 import { PanelToaster } from "@avazal/ui/components/sonner";
+import type { ReactNode } from "react";
 import { type CSSProperties, useState } from "react";
 import type { ChatData } from "@/chat/chat-data";
 import {
@@ -48,6 +49,7 @@ const WITH_SIDEBAR = { "--sidebar-width": "300px" } as CSSProperties;
 export interface ChatScreenProps {
   readonly actions: MessageActions;
   readonly alerts?: boolean;
+  readonly children?: ReactNode;
   readonly data: ChatData;
   readonly mailUnread?: number;
   readonly messageUi?: MessageUi;
@@ -97,6 +99,7 @@ const directoryOf = (
 
 export function ChatScreen({
   actions,
+  children,
   alerts = false,
   data,
   mailUnread = 0,
@@ -202,6 +205,7 @@ export function ChatScreen({
           )}
           {panes.prefs === null ? null : <NotificationsDialog />}
           {alerts ? <ChatAlerts rows={rows} view={view} /> : null}
+          {children}
         </MessageActionsProvider>
       </ChatDisplayContext>
     </ChatDirectoryContext>

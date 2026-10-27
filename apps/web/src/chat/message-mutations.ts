@@ -76,7 +76,7 @@ export interface MessageActions {
   readonly openInProvider: (message: ChatMessage) => void;
   readonly pin: (message: ChatMessage, pinned: boolean) => void;
   readonly react: (message: ChatMessage, emoji: string, on: boolean) => void;
-  readonly remove: (message: ChatMessage) => void;
+  readonly remove: (message: ChatMessage) => void | Promise<void>;
   readonly runAction: (
     message: ChatMessage,
     action: MessageActionRequest
@@ -389,7 +389,7 @@ export function useMessageMutations(
       openExternal(() => fetchPermalink(message.conversationId, message.id)),
     pin: (message, pinned) => pin.mutate({ message, pinned }),
     react: (message, emoji, on) => reaction.mutate({ message, emoji, on }),
-    remove: (message) => remove.mutate({ message }),
+    remove: (message) => remove.mutateAsync({ message }).then(() => undefined),
     runAction: (message, request) =>
       action.mutateAsync({ action: request, message }),
   };

@@ -1,11 +1,11 @@
-import { Button } from "@avazal/ui/components/button";
-import { BaseDialog } from "@avazal/ui/components/dialog/base-dialog";
+import { DialogFrame } from "@avazal/ui/components/dialog-frame";
+import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { FieldShell } from "@avazal/ui/components/form/field-shell";
-import { KbdChord } from "@avazal/ui/components/kbd";
 import { Textarea } from "@avazal/ui/components/textarea";
 import { useAppForm } from "@avazal/ui/hooks/use-app-form";
 import { CODE_LANGUAGES } from "@/chat/composer/editor-commands";
 import { PLAIN_SNIPPET, type Snippet } from "@/chat/composer/use-share-snippet";
+import { ChatDialog } from "@/components/chat/chat-dialog";
 
 const TYPES = CODE_LANGUAGES.map((language) => ({
   label: language.label,
@@ -34,18 +34,20 @@ export function SnippetDialog({
 }) {
   const form = useAppForm({
     defaultValues: EMPTY,
-    validators: {
-      onSubmit: ({ value }) =>
-        value.content.trim() === "" ? "Add some content to share." : undefined,
+    onSubmit: ({ value }) => {
+      if (!sharing) {
+        onShare(value);
+      }
     },
-    onSubmit: ({ value }) => onShare(value),
   });
   return (
-    <BaseDialog
-      className="sm:max-w-130"
+    <ChatDialog
+      className="[&_[data-slot=select-trigger]]:h-8 [&_input]:h-8"
       onClose={onClose}
       open={open}
+      pending={sharing}
       title="Create a snippet"
+      width="picker"
     >
       <form
         className="grid gap-4"
@@ -69,7 +71,13 @@ export function SnippetDialog({
             </form.AppField>
           </div>
         </div>
-        <form.Field name="content">
+        <form.Field
+          name="content"
+          validators={{
+            onSubmit: ({ value }) =>
+              value.trim() === "" ? "Add some content to share." : undefined,
+          }}
+        >
           {(field) => (
             <FieldShell field={field} label="Content">
               {(control) => (
@@ -103,26 +111,22 @@ export function SnippetDialog({
             />
           )}
         </form.AppField>
-        <form.Subscribe selector={(state) => state.errors}>
-          {(errors) => {
-            const shown = errors.at(0) ?? error;
-            return shown ? (
-              <p className="text-destructive text-xs" role="alert">
-                {String(shown)}
-              </p>
-            ) : null;
+        {error === null ? null : (
+          <DialogFrame.Failure
+            reason={error}
+            title="Couldn't share the snippet"
+          />
+        )}
+        <DialogFooter
+          label="Share snippet"
+          onCancel={onClose}
+          onConfirm={() => {
+            form.handleSubmit().catch(() => undefined);
           }}
-        </form.Subscribe>
-        <div className="flex justify-end gap-2">
-          <Button onClick={onClose} size="mail" type="button" variant="quiet">
-            Cancel
-          </Button>
-          <Button disabled={sharing} size="mail" type="submit" variant="brand">
-            {sharing ? "Sharing…" : "Share snippet"}
-            <KbdChord aria-hidden keys="mod+enter" variant="brand-tile" />
-          </Button>
-        </div>
+          pending={sharing}
+          pendingLabel="Sharing…"
+        />
       </form>
-    </BaseDialog>
+    </ChatDialog>
   );
 }

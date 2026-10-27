@@ -7,7 +7,9 @@ import {
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
 import { FOCUS_RING } from "@avazal/ui/lib/focus";
+import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
+import { preferencesSearch } from "@/chat/chat-view";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { EditProfileDialog } from "@/components/chat/profile/edit-profile-dialog";
 import { ActiveRow } from "@/components/chat/status/active-row";
@@ -34,6 +36,7 @@ export function AccountMenu({
   readonly trigger: ReactNode;
   readonly user: SidebarUserInfo | null;
 }) {
+  const navigate = useNavigate();
   const { capabilities, now, workspaceName } = useChatDirectory();
   const profile = useMyProfile().data ?? null;
   const actions = useStatusActions();
@@ -87,7 +90,18 @@ export function AccountMenu({
             <AccountPersonIcon />
             Edit profile
           </DropdownMenuItem>
-          <AccountMenuItems user={user} />
+          <AccountMenuItems
+            preferences={{
+              label: "Notifications",
+              open: () => {
+                navigate({
+                  to: ".",
+                  search: preferencesSearch("notifications"),
+                }).catch(() => undefined);
+              },
+            }}
+            user={user}
+          />
         </DropdownMenuContent>
       </DropdownMenu>
       <SendTimeDialog

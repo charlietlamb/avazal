@@ -11,6 +11,11 @@ import {
   isComposerScene,
 } from "@/components/dev/chat-composer-scenes";
 import {
+  type DialogScene,
+  type DialogState,
+  isDialogScene,
+} from "@/components/dev/chat-dialog-scenes";
+import {
   CHAT_FIXTURE_STATES,
   type ChatFixtureState,
 } from "@/components/dev/chat-fixtures";
@@ -26,6 +31,8 @@ import {
 
 interface DevChatSearch extends ChatSearch {
   readonly composer?: ComposerScene;
+  readonly dialog?: DialogScene;
+  readonly dialogState?: DialogState;
   readonly scene?: ChatMessageScene;
   readonly state: ChatFixtureState;
   readonly surface?: SurfaceScene;
@@ -38,12 +45,19 @@ export const Route = createFileRoute("/dev/chat")({
   validateSearch: (
     search: ChatSearchInput & {
       readonly composer?: unknown;
+      readonly dialog?: unknown;
+      readonly dialogState?: unknown;
       readonly scene?: unknown;
       readonly state?: unknown;
       readonly surface?: unknown;
     }
   ): DevChatSearch => ({
     ...validateChatSearch(search),
+    ...(isDialogScene(search.dialog) ? { dialog: search.dialog } : {}),
+    dialogState:
+      search.dialogState === "pending" || search.dialogState === "failed"
+        ? search.dialogState
+        : "idle",
     ...(isChatMessageScene(search.scene) ? { scene: search.scene } : {}),
     ...(isComposerScene(search.composer) ? { composer: search.composer } : {}),
     state: isState(search.state) ? search.state : "design",
@@ -57,7 +71,9 @@ function DevChatRoute() {
   return (
     <ChatPreview
       composer={search.composer ?? null}
-      key={`${search.state}:${search.scene ?? ""}:${search.composer ?? ""}:${search.surface ?? ""}`}
+      dialog={search.dialog ?? null}
+      dialogState={search.dialogState ?? "idle"}
+      key={`${search.state}:${search.scene ?? ""}:${search.composer ?? ""}:${search.surface ?? ""}:${search.dialog ?? ""}:${search.dialogState ?? ""}`}
       panes={panesOf(search)}
       scene={search.scene ?? null}
       state={search.state}

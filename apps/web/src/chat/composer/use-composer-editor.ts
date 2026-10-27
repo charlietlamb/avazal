@@ -145,9 +145,11 @@ export function useComposerEditor({
   const ref = useRef<HTMLDivElement>(null);
   const seeded = useRef(false);
   const latest = useRef(autocomplete);
-  latest.current = autocomplete;
+  const latestLabels = useRef(labels);
 
   useLayoutEffect(() => {
+    latest.current = autocomplete;
+    latestLabels.current = labels;
     const root = ref.current;
     if (seeded.current || root === null) {
       return;
@@ -164,8 +166,6 @@ export function useComposerEditor({
     }
   });
 
-  const latestLabels = useRef(labels);
-  latestLabels.current = labels;
   useEffect(() => {
     if (ref.current !== null && labelsVersion !== "") {
       relabelTokens(ref.current, latestLabels.current);

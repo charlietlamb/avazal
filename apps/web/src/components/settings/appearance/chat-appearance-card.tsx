@@ -1,0 +1,99 @@
+import type {
+  ChatPreferences,
+  ChatPreferencesPatch,
+} from "@avazal/schema/chat-saved";
+import { List } from "@avazal/ui/components/list";
+import { Switch } from "@avazal/ui/components/switch";
+import { OptionSelect } from "@/components/settings/scheduling/option-select";
+import { SettingsCard } from "@/components/settings/settings-card";
+import { SettingsLane } from "@/components/settings/settings-lane";
+
+const SIDEBAR = [
+  {
+    key: "dmsTab",
+    title: "Show DMs as a separate tab",
+    description: "Moves direct messages out of the sidebar list.",
+  },
+  {
+    key: "dmAvatars",
+    title: "Show profile photos next to DMs",
+    description: "",
+  },
+  { key: "hideMuted", title: "Hide muted channels", description: "" },
+] as const;
+
+export function ChatAppearanceCard({
+  onChange,
+  preferences,
+}: {
+  readonly onChange: (patch: ChatPreferencesPatch) => void;
+  readonly preferences: ChatPreferences;
+}) {
+  return (
+    <SettingsCard title="Slack">
+      <List.Row>
+        <List.Content>
+          <List.Title>Message density</List.Title>
+        </List.Content>
+        <SettingsLane kind="control">
+          <OptionSelect
+            label={(value) => (value === "compact" ? "Compact" : "Comfortable")}
+            name="Message density"
+            onChange={(density) => onChange({ density })}
+            options={["comfortable", "compact"]}
+            value={preferences.density}
+          />
+        </SettingsLane>
+      </List.Row>
+      <List.Row>
+        <List.Content>
+          <List.Title>Names in messages</List.Title>
+        </List.Content>
+        <SettingsLane kind="control">
+          <OptionSelect
+            label={(value) =>
+              value === "display" ? "Display names" : "Full names"
+            }
+            name="Names in messages"
+            onChange={(names) => onChange({ names })}
+            options={["display", "full"]}
+            value={preferences.names}
+          />
+        </SettingsLane>
+      </List.Row>
+      <List.Row>
+        <List.Content>
+          <List.Title>Sort conversations</List.Title>
+        </List.Content>
+        <SettingsLane kind="control">
+          <OptionSelect
+            label={(value) =>
+              value === "recent" ? "Most recent" : "Alphabetical"
+            }
+            name="Sort conversations"
+            onChange={(sort) => onChange({ sort })}
+            options={["alphabetical", "recent"]}
+            value={preferences.sort}
+          />
+        </SettingsLane>
+      </List.Row>
+      {SIDEBAR.map((row) => (
+        <List.Row key={row.key}>
+          <List.Content>
+            <List.Title>{row.title}</List.Title>
+            {row.description === "" ? null : (
+              <List.Description>{row.description}</List.Description>
+            )}
+          </List.Content>
+          <SettingsLane kind="control">
+            <Switch
+              aria-label={row.title}
+              checked={preferences[row.key]}
+              onCheckedChange={(checked) => onChange({ [row.key]: checked })}
+            />
+          </SettingsLane>
+        </List.Row>
+      ))}
+    </SettingsCard>
+  );
+}

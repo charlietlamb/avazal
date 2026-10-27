@@ -4,7 +4,12 @@ import { ChatWriteContext } from "@/chat/composer/chat-write";
 import { DirectoryBackendContext } from "@/chat/directory-backend";
 import { ChatScreen } from "@/components/chat/chat-screen";
 import type { ComposerScene } from "@/components/dev/chat-composer-scenes";
-import { FIXTURE_DIRECTORY_BACKEND } from "@/components/dev/chat-directory-backend";
+import { DIALOG_BACKENDS } from "@/components/dev/chat-dialog-backend";
+import { ChatDialogPreview } from "@/components/dev/chat-dialog-preview";
+import type {
+  DialogScene,
+  DialogState,
+} from "@/components/dev/chat-dialog-scenes";
 import {
   CHAT_FIXTURE_NOW,
   CHAT_FIXTURE_TABS,
@@ -29,6 +34,8 @@ const FIXTURE_MAIL_UNREAD = 4;
 
 export function ChatPreview({
   composer,
+  dialog = null,
+  dialogState = "idle",
   panes,
   scene,
   state,
@@ -36,6 +43,8 @@ export function ChatPreview({
   view,
 }: {
   readonly composer: ComposerScene | null;
+  readonly dialog?: DialogScene | null;
+  readonly dialogState?: DialogState;
   readonly panes: ChatPanes;
   readonly scene: ChatMessageScene | null;
   readonly state: ChatFixtureState;
@@ -53,7 +62,7 @@ export function ChatPreview({
   return (
     <SavedPreview scene={scene} state={state}>
       <SurfacesPreview brokenImages={state === "image-error"} scene={surface}>
-        <DirectoryBackendContext value={FIXTURE_DIRECTORY_BACKEND}>
+        <DirectoryBackendContext value={DIALOG_BACKENDS[dialogState]}>
           <ChatWriteContext value={preview.write}>
             <ChatScreen
               actions={PREVIEW_ACTIONS}
@@ -66,7 +75,15 @@ export function ChatPreview({
               user={DESIGN_USER}
               view={view}
               withFiles={false}
-            />
+            >
+              {dialog === null ? null : (
+                <ChatDialogPreview
+                  messages={data.messages.data?.messages ?? []}
+                  scene={dialog}
+                  state={dialogState}
+                />
+              )}
+            </ChatScreen>
             {composer === "editing" ? <EditingPreview data={data} /> : null}
             {(state === "design" ||
               state === "types" ||

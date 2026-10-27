@@ -156,6 +156,7 @@
   --color-brand-key-foreground: var(--brand-key-foreground);
   --color-caret: var(--ink-body);
 
+  --shadow-pane: inset 1px 0 0 var(--border);
   --shadow-panel: var(--panel-shadow);
   --shadow-card: var(--card-shadow);
   --shadow-menu: var(--menu-shadow);

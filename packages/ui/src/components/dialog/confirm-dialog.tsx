@@ -1,16 +1,5 @@
-import { Button } from "@avazal/ui/components/button";
-import { KbdShortcut } from "@avazal/ui/components/kbd";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@avazal/ui/components/ui/alert-dialog";
-import { useShortcut } from "@avazal/ui/hooks/use-shortcut";
-import { closeOnDismiss } from "@avazal/ui/lib/dismiss";
+import { DialogFrame } from "@avazal/ui/components/dialog-frame";
+import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { useState } from "react";
 
 export interface ConfirmDialogProps {
@@ -25,66 +14,65 @@ export interface ConfirmDialogProps {
 }
 
 export function ConfirmDialog({
-  open,
-  onClose,
-  title,
-  description,
   cancelLabel,
   confirmLabel = "Confirm",
+  description,
   destructive,
+  onClose,
   onConfirm,
+  open,
+  title,
 }: ConfirmDialogProps) {
-  const [pending, setPending] = useState(false);
-
-  function handleConfirm() {
-    setPending(true);
-    return Promise.resolve()
+  const [state, setState] = useState<{
+    pending: boolean;
+    error: string | null;
+  }>({ pending: false, error: null });
+  const confirm = () => {
+    if (state.pending) {
+      return;
+    }
+    setState({ pending: true, error: null });
+    Promise.resolve()
       .then(onConfirm)
-      .then(onClose, () => undefined)
-      .finally(() => setPending(false));
-  }
-
-  useShortcut("enter", {
-    meta: true,
-    disabled: !open || pending,
-    onTrigger: handleConfirm,
-  });
-
+      .then(
+        () => {
+          setState({ pending: false, error: null });
+          onClose();
+        },
+        (error: unknown) =>
+          setState({
+            pending: false,
+            error: error instanceof Error ? error.message : "Please try again.",
+          })
+      );
+  };
   return (
-    <AlertDialog onOpenChange={closeOnDismiss(onClose)} open={open}>
-      <AlertDialogContent onOverlayClick={pending ? undefined : onClose}>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription>{description}</AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter className="sm:justify-stretch">
-          {cancelLabel === undefined ? null : (
-            <Button
-              className="flex-1"
-              disabled={pending}
-              onClick={onClose}
-              type="button"
-              variant="outline"
-            >
-              {cancelLabel}
-            </Button>
-          )}
-          <AlertDialogAction
-            className={
-              cancelLabel === undefined ? "w-full gap-1.5" : "flex-1 gap-1.5"
-            }
-            disabled={pending}
-            onClick={(event) => {
-              event.preventDefault();
-              handleConfirm();
-            }}
-            variant={destructive ? "destructive" : "default"}
-          >
-            {pending ? "Working…" : confirmLabel}
-            {pending ? null : <KbdShortcut keys="mod+enter" />}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <DialogFrame
+      onClose={onClose}
+      open={open}
+      pending={state.pending}
+      width="confirm"
+    >
+      <DialogFrame.Header>
+        <DialogFrame.Heading>
+          <DialogFrame.Title>{title}</DialogFrame.Title>
+          <DialogFrame.Description>{description}</DialogFrame.Description>
+        </DialogFrame.Heading>
+      </DialogFrame.Header>
+      {state.error === null ? null : (
+        <DialogFrame.Failure
+          reason={state.error}
+          title={`Couldn't ${confirmLabel.toLowerCase()}`}
+        />
+      )}
+      <DialogFooter
+        cancelLabel={cancelLabel}
+        label={confirmLabel}
+        onCancel={onClose}
+        onConfirm={confirm}
+        pending={state.pending}
+        tone={destructive ? "destructive" : "brand"}
+      />
+    </DialogFrame>
   );
 }

@@ -5,10 +5,7 @@ import {
   ForwardComposerProvider,
   type ForwardMessage,
 } from "@/components/chat/composer/forward-composer-provider";
-import { ForwardFooter } from "@/components/chat/forward/forward-footer";
-import { ForwardNote } from "@/components/chat/forward/forward-note";
-import { ForwardQuote } from "@/components/chat/forward/forward-quote";
-import { ForwardTarget } from "@/components/chat/forward/forward-target";
+import { ForwardDialog } from "@/components/chat/forward/forward-dialog";
 
 export function ForwardBody({
   message,
@@ -34,10 +31,7 @@ export function ForwardBody({
       onClose={onClose}
       onForward={onForward}
     >
-      <ForwardTarget />
-      <ForwardNote />
-      <ForwardQuote />
-      <ForwardFooter />
+      <ForwardDialog />
     </ForwardComposerProvider>
   );
 }

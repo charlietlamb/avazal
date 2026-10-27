@@ -4,7 +4,7 @@ Source: Paper file "Charlie 2", page "Avazal run", section 6 "Side panes", row 6
 
 Decisions the boards carry:
 
-- One frame for every pane: 380px (`w-95`), a 44px header with a 1px `border` rule under it, a body that scrolls on its own. Today the three panes have three headers (32px thread, 32px profile with other padding, 48px file preview with a text "×"); they all move to the frame.
+- One frame for every pane: 380px (`w-95`), a 44px header with a 1px `border` rule under it, a body that scrolls on its own. Thread, profile, file preview and the basic linked pane use this frame.
 - The Slack source mark leads the header only where the pane shows provider content (thread). Profile and file preview have no mark.
 - One pane at a time. Opening a profile from a thread replaces it; the titlebar pane toggle reopens the last one per conversation.
 - Everything drawn is backed by today's API. What isn't is marked "Parked" on the board: agent drafts in threads, Huddle and email history on the profile, the linked object panel.
@@ -13,9 +13,9 @@ Decisions the boards carry:
 
 | Primitive | Path | API | Used by |
 |---|---|---|---|
-| `SidePane` | `chat/side-pane.tsx` (new) | `label`, `header: ReactNode`, children; `aside` `w-95 shrink-0 flex-col` with a 1px `border` left inset, `max-lg:hidden`; body `flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-gutter:stable]` | thread, profile, file preview |
-| `SidePaneHeader` | `chat/side-pane-header.tsx` (new) | `mark?: ReactNode`, `title`, `context?: ReactNode`, `more?: ReactNode`, `close: ReactNode` (a link or button); 44px (`h-11`), `pr-2.5`, `pl-2.5` with a mark else `pl-4.5`, 6px gap; title 13 / 20 semibold `ink` truncating; context "in" `ink-subtle` + 12px `ConversationIcon` `ink-faint` + name 13 / 20 medium `ink-faint`, truncates first; `border-b border-border` | all panes |
-| `SIDE_PANE_CLOSE` | `chat/header-styles.ts` | `CONVERSATION_ICON_BUTTON` with a 14px `CloseIcon` | all panes |
+| `SidePane` | `packages/ui/src/components/side-pane.tsx` | `aria-label`, children; compose `Header` and `Body`; `aside` `w-95 shrink-0 flex-col` with a 1px `border` left inset, `max-lg:hidden`; body `no-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto` | thread, profile, file preview |
+| `SidePane.Header` | `packages/ui/src/components/header-bar.tsx` | `size="pane"`; compose mark, `HeaderBar.Title`, context and `IconButton` close; 44px (`h-11`), `pr-2.5`, `pl-2.5` with a mark else `pl-4.5`, 6px gap; title 13 / 20 semibold `ink` truncating; context "in" `ink-subtle` + 12px `ConversationIcon` `ink-faint` + name 13 / 20 medium `ink-faint`, truncates first; `border-b border-border` | all panes |
+| Close | `packages/ui/src/components/icon-button.tsx` | `variant="toolbar" size="lg"` with a 14px `CloseIcon` | all panes |
 | Source mark | `ThreadSourceMark` (existing, 28px) | | thread |
 | Messages | `ThreadRootMessage`, `ThreadReplyMessage`, `DeletedMessage` (`chat/message/`), `OutboxMessage` (existing) | | thread |
 | Composer | `ComposerSlot` with `threadRootId` and the Also send row (existing) | | thread |
@@ -41,7 +41,7 @@ Decisions the boards carry:
 | Root | `ThreadRootMessage` (no thread summary), `pt-2`. App messages (with blocks and buttons) work as the root. |
 | Replies rule | 30px (`h-7.5`), `px-5 pt-2.5 pb-1`, 10px gap: "3 replies" 12 / 16 medium `ink-subtle`, 1px `border-subtle` rule. Hidden at 0 replies. (Exists as `RepliesRule`; rule goes from `border` to `border-subtle`.) |
 | Replies | `ThreadReplyMessage` (quiet body), same 36px avatar and 15 / 22 text as the stream. |
-| Your reply sending | `OutboxMessage` + `OutboxStatusLine`, styled by section 5 board 65 (System pills + outbox, not built yet): 60% row, one 12 / 16 line: "Sending…" `ink-faint`; "Waiting for connection" + Delete; "Not sent" medium `destructive` + Retry (`ink-menu`) + Delete (`ink-muted`). No banner. The pane picks this up when 65 lands; it adds nothing of its own. |
+| Your reply sending | `OutboxMessage` + `OutboxStatusLine`, styled by section 5 board 65 (System pills + outbox, built): 60% row, one 12 / 16 line: "Sending…" `ink-faint`; "Waiting for connection" + Delete; "Not sent" medium `destructive` + Retry (`ink-menu`) + Delete (`ink-muted`). No banner. The pane picks this up when 65 lands; it adds nothing of its own. |
 | Composer | `ComposerSlot` `px-5 pt-2`, placeholder "Reply…", Also send to #channel (or the DM name) as a 14px checkbox row inside the composer, typing row reserved under it. |
 | Behaviour | Opens at the bottom and sticks while replies arrive (`useStickToBottom`); reading marks the thread read (`useAutoRead`). |
 
@@ -51,14 +51,14 @@ Decisions the boards carry:
 |---|---|
 | Header | "Profile", no mark. Close clears `?profile`. |
 | Body | `p-5 pt-1`, 14px gap (`gap-3.5`). |
-| Photo | square, full width (`aspect-square w-full`, 340 × 340 in the 380px pane), `rounded-md`, `avatar-edge`, as in Slack. No photo: the `ContactAvatar` tile with the initial. Today it is `h-60` (240px, cropped); change it. |
+| Photo | square, full width (`aspect-square w-full`, 340 × 340 in the 380px pane), `rounded-md`, `avatar-edge`, as in Slack. No photo: the `ContactAvatar` tile with the initial.  |
 | Name | 17 / 24 semibold `ink` (`text-lead leading-6`) + pronouns 13 / 20 `ink-faint` on the same line; title 13 / 20 `ink-body`; under it `OrgBadge sm`, "External", "Workspace admin", "Guest" or "Deactivated account" 12 / 16 `ink-faint`. |
 | Meta | `ProfileMeta` lines 13 / 20 `ink-body`, 14px glyph slot, `ink-faint` note: status (emoji, text, "until 3:00 PM"), presence (Active, Away, active N min ago; "notifications paused until tomorrow"), local time ("8 hours behind you", or your city for you). |
 | Actions | `ProfileActions`: someone else Message + More; you Set a status + Edit profile (`chip` fill) + More. |
 | More | Copy member ID, Copy display name (toasts "Member ID copied", "Display name copied"). |
 | Contact | `ProfileContact`: top `border` rule, "Contact information" 12 / 16 medium `ink-faint`, 32px rows: glyph, value, "Copy". |
 
-The profile pane already matches the board apart from the header and the square photo; the work is moving it onto `SidePane` and making `MemberPhoto` square.
+Profile metadata reserves three rows (status, presence, local time), each 20px with 4px gaps. The loading fallback uses the known directory member, preserving photo, name and contact geometry.
 
 ## File preview pane (75)
 
@@ -94,15 +94,11 @@ Designed on the row 6 board, not built: it waits on cross-link pills (section 5,
 | Profile | `GET /v1/chat/workspaces/:ws/members/:id` → `MemberProfile { member, presence }` + live `Presence` hints. | Message `POST /v1/chat/workspaces/:ws/dms`; status `PUT …/me/status`; profile `PUT …/me/profile`. |
 | File preview | The `FileEntry` from `GET /v1/chat/conversations/:id/files` (`file`, `kind`, `conversationId`, `messageId`, `sharedBy`, `sharedAt`). | Preview and download `GET /v1/chat/workspaces/:ws/files/:fileId?variant=full(&download=1)`. |
 
-Gaps (parked on the boards): agent draft cards in threads (no schema or route), Huddle link-out and email history on the profile (no member link-out, no mail-by-address query in chat), the linked object panel (no pill payload in chat messages, no "referenced in" query, no panel open state).
+Gaps (parked on the boards): agent draft cards in threads (no schema or route), Huddle link-out and email history on the profile (no member link-out, no mail-by-address query in chat), the full linked-object tabs and Referenced in query. Cross-link pills and a basic mail/event pane with URL state are built.
 
-## Phase B plan (one agent, in order)
+## Implementation
 
-1. Frame: add `SidePane`, `SidePaneHeader` (with its bottom rule), `SIDE_PANE_CLOSE`.
-2. Thread pane on the frame: header with mark and context, `RepliesRule` to `border-subtle`, verify the Also send row and outbox lines against the board.
-3. Profile pane on the frame: header, and `MemberPhoto` square (`aspect-square`, `rounded-md`).
-4. File preview pane on the frame: 44px header with `CloseIcon`, `max-lg:hidden`, facts and actions unchanged.
-5. Gate after each step: `bunx ultracite check`, `bun run typecheck`, `bun run knip`, `bun run test`; one commit per step. Update `DESIGN.md` with the `SidePane` primitive in step 1.
+Thread, profile and file preview use the shared frame. The basic linked mail/event pane uses it too; the full tabbed panel remains parked. Browser checks confirmed 380px panes, 44px headers, 340px square photos, 340 × 300 file previews, long-text truncation, stable profile loading, working close links and hidden panes below `lg`.
 
 ## Verification
 

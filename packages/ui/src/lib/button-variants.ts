@@ -20,6 +20,7 @@ export const buttonVariants = cva("", {
       brand: `${BUTTON} skeleton:skeleton-block bg-primary text-primary-foreground hover:bg-primary/90 disabled:bg-disabled disabled:text-disabled-foreground disabled:opacity-100`,
       line: `${BUTTON} skeleton:skeleton-block font-normal text-ink-secondary shadow-line hover:bg-selected`,
       quiet: `${BUTTON} font-normal text-ink-muted hover:text-ink`,
+      danger: `${BUTTON} bg-destructive text-primary-foreground hover:bg-destructive/90 focus-visible:ring-destructive/20`,
       destructive: `${BUTTON} skeleton:skeleton-block border-destructive/25 bg-destructive/10 text-destructive hover:bg-destructive/15 focus-visible:ring-destructive/20`,
       titlebar: `${BUTTON} rounded-control text-icon hover:bg-alpha-4 hover:text-foreground disabled:text-ink-ghost disabled:opacity-100 aria-expanded:bg-alpha-4`,
       tab: `${COMPACT} bg-tab text-ink-menu inset-ring inset-ring-border hover:bg-tab-hover disabled:opacity-50`,

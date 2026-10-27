@@ -1,5 +1,5 @@
 import { plural } from "@avazal/ui/lib/plural";
-import { FLOATING_PANEL } from "@avazal/ui/lib/popup";
+import { MENU_ITEM, MENU_LABEL } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { Fragment, type ReactNode } from "react";
 import type { PickerItem } from "@/components/chat/new-message/new-message-picker";
@@ -71,26 +71,28 @@ export function PickerResults({
   readonly onChoose: (item: PickerItem) => void;
 }) {
   if (items.length === 0) {
-    return null;
+    return (
+      <div className="flex h-54 items-start pt-3 text-ink-faint text-label">
+        No people or groups match
+      </div>
+    );
   }
   return (
-    <div className="p-1.5">
-      <div className={cn(FLOATING_PANEL, "flex flex-col")} role="listbox">
+    <div className="h-54 overflow-y-auto [scrollbar-gutter:stable]">
+      <div className="flex flex-col" role="listbox">
         {items.map((item, index) => {
           const { icon, name, note } = partsOf(item);
           const heading = index === 0 || items[index - 1]?.kind !== item.kind;
           return (
             <Fragment key={keyOf(item)}>
               {heading ? (
-                <p className="px-2 pt-1.5 pb-1 text-2xs text-ink-subtle leading-3.5">
-                  {SECTION[item.kind]}
-                </p>
+                <p className={MENU_LABEL}>{SECTION[item.kind]}</p>
               ) : null}
               <button
                 aria-selected={index === active}
                 className={cn(
-                  "flex h-8 shrink-0 items-center gap-2.5 rounded-item px-2 text-left outline-none",
-                  index === active && "bg-chip"
+                  MENU_ITEM,
+                  index === active && "bg-menu-selected"
                 )}
                 onClick={() => onChoose(item)}
                 onMouseDown={(event) => event.preventDefault()}

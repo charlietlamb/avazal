@@ -16,7 +16,7 @@ export const DIALOG_FRAME = {
   heading: "flex min-w-0 flex-1 basis-0 flex-col gap-1",
   title: "font-semibold text-ink text-title",
   description: "text-ink-muted text-label",
-  close: `-m-1 flex shrink-0 items-center justify-center rounded-sm p-1 text-ink-faint outline-none hover:text-ink ${FOCUS_RING} [&_svg]:size-3.5`,
+  close: `-m-1 flex size-7 shrink-0 items-center justify-center rounded-sm text-ink-faint outline-none hover:text-ink ${FOCUS_RING} [&_svg]:size-3.5`,
   note: "text-ink-subtle text-xs leading-4",
   failure:
     "flex items-start gap-2 rounded-md bg-fill-card px-3 py-2.5 ring-1 ring-border-subtle ring-inset",

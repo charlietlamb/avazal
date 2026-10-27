@@ -9,6 +9,10 @@ export const HEADER_BAR_SIZE = {
     root: "h-12 gap-2 px-4",
     title: "font-semibold text-ink text-title leading-5",
   },
+  pane: {
+    root: "h-11 gap-1.5 pr-2.5 pl-4.5",
+    title: "min-w-0 truncate font-semibold text-ink text-label leading-5",
+  },
 } as const;
 
 export type HeaderBarSize = keyof typeof HEADER_BAR_SIZE;

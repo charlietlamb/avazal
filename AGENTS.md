@@ -3,7 +3,7 @@
 ## Design source of truth
 
 - Paper is the source of truth for the chat UI: file "Charlie 2", page "Avazal run". When a decision changes, update the board first, then the spec in `docs/design/*-spec.md`, then the code. Specs never override boards.
-- Each section has a spec (`shell-nav`, `sidebar`, `home-screens`, `conversation`, `side-panes`, `composer`, `dialogs`) with a **Data** table: the API routes each board reads and writes. Anything drawn without an API is marked "Parked" on the board and listed under Gaps.
+- Each section has a spec (`shell-nav`, `sidebar`, `home-screens`, `conversation`, `side-panes`, `composer`, `dialogs`, `preferences`, `states`) with a **Data** table: the API routes each board reads and writes. Anything drawn without an API is marked "Parked" on the board and listed under Gaps.
 - Replaced boards move to the "Avazal run · superseded" page; don't delete them.
 - The "00 · Avazal run · index" board tracks every surface's status (Built ✓, Design ✓ · build, Old design, No design, Not in code).
 - Paper's desktop MCP server runs locally at `http://127.0.0.1:29979/mcp` (streamable HTTP). Read values with `get_jsx` / `get_computed_styles`, never from screenshots.

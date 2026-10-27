@@ -10,6 +10,7 @@ export interface ForwardValue {
   };
   readonly meta: { readonly message: ChatMessage };
   readonly state: {
+    readonly error: string | null;
     readonly submitting: boolean;
     readonly target: ConversationId | null;
   };

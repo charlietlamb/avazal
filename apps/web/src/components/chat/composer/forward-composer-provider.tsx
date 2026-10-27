@@ -4,7 +4,9 @@ import type { ChatMessage } from "@avazal/schema/chat-message";
 import type { RichText } from "@avazal/schema/chat-rich-text";
 import { useAppForm } from "@avazal/ui/hooks/use-app-form";
 import { useStore } from "@tanstack/react-form";
+import { useMutation } from "@tanstack/react-query";
 import type { ReactNode } from "react";
+import { failureReason } from "@/chat/composer/send-failure";
 import { useComposerEngine } from "@/chat/composer/use-composer-engine";
 import { ComposerProvider } from "@/components/chat/composer/composer-provider";
 import { ForwardContext } from "@/components/chat/composer/forward-context";
@@ -39,19 +41,27 @@ export function ForwardComposerProvider({
     placeholder: "Add a message, if you'd like",
     seed: null,
   });
+  const save = useMutation({
+    mutationFn: ({
+      target,
+      note,
+    }: {
+      target: ConversationId;
+      note: RichText | null;
+    }) => onForward(message, target, note),
+    onSuccess: onClose,
+  });
   const form = useAppForm({
     defaultValues: { target: null as ConversationId | null },
     onSubmit: async ({ value }) => {
-      if (value.target === null) {
+      if (value.target === null || save.isPending) {
         return;
       }
       const note = composer.read();
-      await onForward(
-        message,
-        value.target,
-        note.blocks.length === 0 ? null : note
-      );
-      onClose();
+      await save.mutateAsync({
+        target: value.target,
+        note: note.blocks.length === 0 ? null : note,
+      });
     },
   });
   const target = useStore(form.store, (state) => state.values.target);
@@ -67,9 +77,17 @@ export function ForwardComposerProvider({
     >
       <ForwardContext
         value={{
-          state: { submitting, target },
+          state: {
+            submitting,
+            target,
+            error: save.isError ? failureReason(save.error, "Slack") : null,
+          },
           actions: {
-            close: onClose,
+            close: () => {
+              if (!submitting) {
+                onClose();
+              }
+            },
             pick: (next) => form.setFieldValue("target", next),
             submit,
           },

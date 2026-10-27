@@ -9,6 +9,12 @@ export const SETTINGS_GROUPS = [
         to: "/settings/profile",
       },
       {
+        id: "appearance",
+        label: "Appearance",
+        command: "Change appearance and sidebar preferences",
+        to: "/settings/appearance",
+      },
+      {
         id: "scheduling",
         label: "Scheduling",
         command: "Set scheduling preferences",

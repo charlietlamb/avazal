@@ -31,7 +31,11 @@ export function useChatPreferences() {
   });
   return {
     loaded: query.data !== undefined,
-    preferences: query.data ?? DEFAULT_CHAT_PREFERENCES,
+    preferences: {
+      ...(query.data ?? DEFAULT_CHAT_PREFERENCES),
+      threadReplies: true,
+      showPreview: true,
+    },
     set: (patch: ChatPreferencesPatch) => save.mutate(patch),
   };
 }

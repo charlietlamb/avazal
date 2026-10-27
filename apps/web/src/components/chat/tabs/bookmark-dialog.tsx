@@ -1,14 +1,6 @@
 import type { BookmarkRequest } from "@avazal/schema/chat-surfaces";
-import { Button } from "@avazal/ui/components/button";
-import { KbdChord } from "@avazal/ui/components/kbd";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@avazal/ui/components/ui/dialog";
+import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { useAppForm } from "@avazal/ui/hooks/use-app-form";
-import { useShortcut } from "@avazal/ui/hooks/use-shortcut";
 import { cn } from "@avazal/ui/lib/utils";
 import { bookmarkRequest } from "@/chat/bookmark-cache";
 import {
@@ -16,18 +8,12 @@ import {
   setSurfacesUi,
 } from "@/chat/surfaces-ui";
 import {
-  DIALOG_DESCRIPTION,
   FIELD,
-  FIELD_HINT,
   FIELD_INPUT,
   FIELD_LABEL,
 } from "@/components/chat/channels/field-styles";
 import { useChatDirectory } from "@/components/chat/chat-context";
-import {
-  DIALOG_BUTTON,
-  DIALOG_FRAME,
-  DIALOG_TITLE,
-} from "@/components/chat/delete-message-dialog";
+import { ChatDialog } from "@/components/chat/chat-dialog";
 
 const close = () => setSurfacesUi({ bookmarkDialog: null });
 
@@ -86,7 +72,6 @@ function BookmarkForm({
   const submit = () => {
     form.handleSubmit().catch(() => undefined);
   };
-  useShortcut("enter", { meta: true, onTrigger: submit });
   return (
     <form
       className="contents"
@@ -123,38 +108,16 @@ function BookmarkForm({
         {(values) => {
           const valid = bookmarkRequest(values.title, values.url) !== null;
           return (
-            <div className="flex items-center justify-between gap-2 pt-1">
-              <p className={FIELD_HINT}>
-                {values.url.trim() === "" || valid
-                  ? "Everyone in the channel sees it."
-                  : "Use a web link that starts with https://"}
-              </p>
-              <span className="flex gap-2">
-                <Button
-                  className={DIALOG_BUTTON}
-                  onClick={close}
-                  size="mail"
-                  type="button"
-                  variant="line"
-                >
-                  Cancel
-                </Button>
-                <Button
-                  className={DIALOG_BUTTON}
-                  disabled={!valid}
-                  size="mail"
-                  type="submit"
-                  variant="brand"
-                >
-                  {initial === null ? "Add" : "Save"}
-                  <KbdChord
-                    aria-hidden
-                    keys="mod+enter"
-                    variant="brand-label"
-                  />
-                </Button>
-              </span>
-            </div>
+            <DialogFooter
+              disabled={!valid}
+              label={initial === null ? "Add" : "Save"}
+              onCancel={close}
+              onConfirm={submit}
+            >
+              {values.url.trim() === "" || valid
+                ? "Everyone in the channel sees it."
+                : "Use a web link that starts with https://"}
+            </DialogFooter>
           );
         }}
       </form.Subscribe>
@@ -172,30 +135,18 @@ export function BookmarkDialog({
   const { capabilities } = useChatDirectory();
   const label = capabilities?.linkOut?.label ?? null;
   return (
-    <Dialog
-      onOpenChange={(open) => {
-        if (!open) {
-          close();
-        }
-      }}
+    <ChatDialog
+      description={
+        label === null
+          ? "Pinned in the bar under the channel name."
+          : `Pinned in the bar under the channel name, in ${label} too.`
+      }
+      onClose={close}
       open
+      title={dialog.kind === "add" ? "Add a bookmark" : "Edit bookmark"}
+      width="form"
     >
-      <DialogContent
-        className={cn(DIALOG_FRAME, "sm:max-w-100")}
-        showCloseButton={false}
-      >
-        <div className="flex flex-col gap-1">
-          <DialogTitle className={DIALOG_TITLE}>
-            {dialog.kind === "add" ? "Add a bookmark" : "Edit bookmark"}
-          </DialogTitle>
-          <DialogDescription className={DIALOG_DESCRIPTION}>
-            {label === null
-              ? "Pinned in the bar under the channel name."
-              : `Pinned in the bar under the channel name, in ${label} too.`}
-          </DialogDescription>
-        </div>
-        <BookmarkForm dialog={dialog} onSave={onSave} />
-      </DialogContent>
-    </Dialog>
+      <BookmarkForm dialog={dialog} onSave={onSave} />
+    </ChatDialog>
   );
 }

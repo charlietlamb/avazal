@@ -27,9 +27,11 @@ export interface SidebarUserInfo {
 
 export function AccountMenuItems({
   shortcuts = null,
+  preferences,
   user,
 }: {
   readonly shortcuts?: ReactNode;
+  readonly preferences?: { readonly label: string; readonly open: () => void };
   readonly user: SidebarUserInfo | null;
 }) {
   const navigate = useNavigate();
@@ -38,9 +40,11 @@ export function AccountMenuItems({
   return (
     <>
       <DropdownMenuGroup>
-        <DropdownMenuItem onClick={() => navigate({ to: "/settings" })}>
+        <DropdownMenuItem
+          onClick={preferences?.open ?? (() => navigate({ to: "/settings" }))}
+        >
           <AccountSlidersIcon />
-          <span className="flex-1">Preferences</span>
+          <span className="flex-1">{preferences?.label ?? "Preferences"}</span>
           <DropdownMenuShortcut>
             {keyGlyphs(keysFor("settings.open"), mod).join("")}
           </DropdownMenuShortcut>

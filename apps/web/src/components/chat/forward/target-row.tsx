@@ -1,5 +1,7 @@
 import type { Conversation } from "@avazal/schema/chat";
 import type { ConversationId } from "@avazal/schema/chat-ids";
+import { MENU_ITEM } from "@avazal/ui/lib/popup";
+import { cn } from "@avazal/ui/lib/utils";
 import { conversationSpeaker, conversationTitle } from "@/chat/chat-directory";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
@@ -13,9 +15,11 @@ const KIND_LABEL: Record<Conversation["kind"], string> = {
 };
 
 export function TargetRow({
+  active,
   conversation,
   onPick,
 }: {
+  readonly active: boolean;
   readonly conversation: Conversation;
   readonly onPick: (id: ConversationId) => void;
 }) {
@@ -23,8 +27,10 @@ export function TargetRow({
   const speaker = conversationSpeaker(conversation, members, me);
   return (
     <button
-      className="flex h-8 w-full shrink-0 items-center gap-2.5 rounded-item px-2 text-left outline-none hover:bg-chip focus-visible:bg-chip"
+      aria-selected={active}
+      className={cn(MENU_ITEM, "w-full", active && "bg-menu-selected")}
       onClick={() => onPick(conversation.id)}
+      role="option"
       type="button"
     >
       {speaker === null ? (

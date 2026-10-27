@@ -1,5 +1,8 @@
 import type { Member } from "@avazal/schema/chat";
 import type { ExternalId } from "@avazal/schema/chat-ids";
+import { HeaderBar } from "@avazal/ui/components/header-bar";
+import { IconButton } from "@avazal/ui/components/icon-button";
+import { SidePane } from "@avazal/ui/components/side-pane";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -62,31 +65,37 @@ function ProfileBadges({ member }: { readonly member: Member }) {
 
 export function ProfilePane({ memberId }: { readonly memberId: ExternalId }) {
   const backend = useDirectoryBackend();
-  const { me, workspaceId } = useChatDirectory();
+  const { me, members, workspaceId } = useChatDirectory();
   const [dialog, setDialog] = useState<ProfileDialog>(null);
   const query = useQuery(profileQuery(backend, workspaceId, memberId));
-  const profile = query.data ?? placeholderProfile(memberId);
+  const placeholder = placeholderProfile(memberId);
+  const profile = query.data ?? {
+    ...placeholder,
+    member: members.get(memberId) ?? placeholder.member,
+  };
   const { member } = profile;
   const self = memberId === me;
   return (
-    <aside
-      aria-label="Profile"
-      className="flex w-95 shrink-0 flex-col border-border border-l max-lg:hidden"
-    >
-      <header className="flex h-8 shrink-0 items-center justify-between border-border border-b pr-4 pl-5">
-        <span className="font-medium text-ink text-xs">Profile</span>
-        <Link
+    <SidePane aria-label="Profile">
+      <SidePane.Header size="pane">
+        <HeaderBar.Title className="flex-1">Profile</HeaderBar.Title>
+        <IconButton
           aria-label="Close profile"
-          className="flex size-5 items-center justify-center rounded-tile text-ink-faint hover:bg-alpha-4 [&_svg]:size-3"
-          search={profileSearch(null)}
-          to="."
+          className="[&_svg]:size-3.5"
+          nativeButton={false}
+          render={<Link search={profileSearch(null)} to="." />}
+          size="lg"
+          variant="toolbar"
         >
           <CloseIcon />
-        </Link>
-      </header>
+        </IconButton>
+      </SidePane.Header>
       <SkeletonScope loading={query.data === undefined}>
-        <div className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto p-5">
-          <MemberPhoto className="h-60 w-full rounded-lg" member={member} />
+        <SidePane.Body className="gap-3.5 p-5 pt-1">
+          <MemberPhoto
+            className="aspect-square h-auto w-full rounded-md"
+            member={member}
+          />
           <div className="flex flex-col gap-0.5">
             <p className="flex min-w-0 items-baseline gap-2">
               <span className="truncate font-semibold text-ink text-lead leading-6">
@@ -99,7 +108,9 @@ export function ProfilePane({ memberId }: { readonly memberId: ExternalId }) {
               )}
             </p>
             {member.title === null ? null : (
-              <p className="text-ink-body text-label">{member.title}</p>
+              <p className="truncate text-ink-body text-label">
+                {member.title}
+              </p>
             )}
             <ProfileBadges member={member} />
           </div>
@@ -111,7 +122,7 @@ export function ProfilePane({ memberId }: { readonly memberId: ExternalId }) {
             self={self}
           />
           <ProfileContact member={member} />
-        </div>
+        </SidePane.Body>
       </SkeletonScope>
       <StatusDialog
         onClose={() => setDialog(null)}
@@ -121,6 +132,6 @@ export function ProfilePane({ memberId }: { readonly memberId: ExternalId }) {
       {dialog === "edit" ? (
         <EditProfileDialog member={member} onClose={() => setDialog(null)} />
       ) : null}
-    </aside>
+    </SidePane>
   );
 }

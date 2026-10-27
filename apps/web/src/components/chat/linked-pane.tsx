@@ -1,4 +1,6 @@
 import { localDateKey } from "@avazal/schema/zoned-time";
+import { HeaderBar } from "@avazal/ui/components/header-bar";
+import { SidePane } from "@avazal/ui/components/side-pane";
 import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
@@ -10,7 +12,7 @@ import { LinkedMailThread } from "@/components/chat/linked-mail-thread";
 import { CloseIcon } from "@/components/mail/nav-icons";
 import { patchSearch } from "@/mail/mail-navigation";
 
-const HEADER_BUTTON = `flex size-5 items-center justify-center rounded-tile text-ink-faint outline-none hover:bg-alpha-4 ${FOCUS_RING} [&_svg]:size-3`;
+const HEADER_BUTTON = `flex size-7 items-center justify-center rounded-tile text-ink-faint outline-none hover:bg-alpha-4 ${FOCUS_RING} [&_svg]:size-3.5`;
 
 function OpenInApp({ link }: { readonly link: CrossLink }) {
   return link.kind === "mail-thread" ? (
@@ -44,13 +46,9 @@ const TITLE: Record<CrossLink["kind"], string> = {
 export function LinkedPane({ link }: { readonly link: CrossLink }) {
   const title = TITLE[link.kind];
   return (
-    <aside
-      aria-label={title}
-      className="flex w-95 shrink-0 flex-col border-border border-l max-lg:hidden"
-      data-linked-pane={link.kind}
-    >
-      <header className="flex h-8 shrink-0 items-center gap-1 border-border border-b pr-4 pl-5">
-        <span className="mr-auto font-medium text-ink text-xs">{title}</span>
+    <SidePane aria-label={title} data-linked-pane={link.kind}>
+      <SidePane.Header size="pane">
+        <HeaderBar.Title className="mr-auto">{title}</HeaderBar.Title>
         <OpenInApp link={link} />
         <Link
           aria-label={`Close ${title.toLowerCase()}`}
@@ -60,12 +58,12 @@ export function LinkedPane({ link }: { readonly link: CrossLink }) {
         >
           <CloseIcon />
         </Link>
-      </header>
+      </SidePane.Header>
       {link.kind === "mail-thread" ? (
         <LinkedMailThread key={link.threadId} threadId={link.threadId} />
       ) : (
         <LinkedEventDay date={link.date} key={localDateKey(link.date)} />
       )}
-    </aside>
+    </SidePane>
   );
 }

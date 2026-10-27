@@ -1,5 +1,5 @@
 import type { Conversation } from "@avazal/schema/chat";
-import { cn } from "@avazal/ui/lib/utils";
+import { RecipientField } from "@avazal/ui/components/recipient-field";
 import { useState } from "react";
 import {
   conversationTitle,
@@ -9,7 +9,6 @@ import {
 } from "@/chat/chat-directory";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { useForward } from "@/components/chat/composer/forward-context";
-import { FIELD } from "@/components/chat/forward/forward-styles";
 import { TargetRow } from "@/components/chat/forward/target-row";
 
 const SUGGESTIONS = 6;
@@ -31,7 +30,9 @@ const forwardTargets = (
 export function ForwardTarget() {
   const { conversations, members } = useChatDirectory();
   const { actions, state } = useForward();
-  const [query, setQuery] = useState("");
+  const [choice, setChoice] = useState({ query: "", active: 0 });
+  const query = choice.query;
+  const setQuery = (value: string) => setChoice({ query: value, active: 0 });
   const picked =
     state.target === null
       ? undefined
@@ -39,31 +40,50 @@ export function ForwardTarget() {
   const options = forwardTargets([...conversations.values()], members, query);
   return (
     <div className="flex flex-col gap-1.5">
-      <div
-        className={cn(
-          FIELD,
-          "flex min-h-8 items-center gap-1.5 py-1 pr-1 pl-2.5"
-        )}
-      >
-        <span className="text-ink-subtle text-label leading-4">To</span>
+      <RecipientField>
         {picked === undefined ? (
           <input
+            aria-autocomplete="list"
+            aria-controls="forward-results"
+            aria-expanded={options.length > 0}
             aria-label="Forward to"
             autoFocus
             className="min-w-0 flex-1 bg-transparent text-ink text-label leading-4 outline-none placeholder:text-ink-subtle"
             onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                event.preventDefault();
+                const step = event.key === "ArrowDown" ? 1 : -1;
+                setChoice((current) => ({
+                  ...current,
+                  active: Math.max(
+                    0,
+                    Math.min(current.active + step, options.length - 1)
+                  ),
+                }));
+              }
+              if (event.key === "Enter" && !(event.metaKey || event.ctrlKey)) {
+                event.preventDefault();
+                const target = options[choice.active];
+                if (target !== undefined) {
+                  actions.pick(target.id);
+                  setQuery("");
+                }
+              }
+            }}
             placeholder="Search channels and people"
+            role="combobox"
             value={query}
           />
         ) : (
-          <span className="flex h-6 items-center gap-1.5 rounded-item bg-alpha-8 px-1.5">
-            <span className="font-medium text-ink text-xs">
+          <span className="flex h-6 min-w-0 max-w-full items-center gap-1.5 rounded-item bg-alpha-8 px-1.5">
+            <span className="truncate font-medium text-ink text-xs">
               {isChannel(picked) ? "# " : ""}
               {conversationTitle(picked, members)}
             </span>
             <button
               aria-label="Remove"
-              className="text-ink-subtle text-xs hover:text-ink"
+              className="shrink-0 text-ink-subtle text-xs hover:text-ink"
               onClick={() => actions.pick(null)}
               type="button"
             >
@@ -71,11 +91,16 @@ export function ForwardTarget() {
             </button>
           </span>
         )}
-      </div>
+      </RecipientField>
       {picked === undefined && options.length > 0 ? (
-        <div className="flex flex-col rounded-lg border-edge border-thin bg-raised p-1">
-          {options.map((conversation) => (
+        <div
+          className="flex max-h-54 flex-col overflow-y-auto"
+          id="forward-results"
+          role="listbox"
+        >
+          {options.map((conversation, index) => (
             <TargetRow
+              active={index === choice.active}
               conversation={conversation}
               key={conversation.id}
               onPick={(id) => {

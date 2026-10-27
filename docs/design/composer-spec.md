@@ -119,7 +119,7 @@ Precedence: sending paused, then archived, then admins only.
 | 86 edit | `message.editedAt`. | `PATCH …/messages/:messageId { content }`. |
 | 87 notices | `conversation.archived`, `readOnly`, `postingRestricted`; `ChatDirectory.sendingPaused`. | Unarchive `POST …/conversations/:id/unarchive`; Reconnect starts the Slack OAuth link. |
 
-Gaps: Canvas, List, Workflows and Apps are Slack link-outs (no write routes). Mail threads and events in the @ menu need a RichText inline (board 70), so they're parked. Recent people and places first with nothing typed needs a local recents store; the @ menu lists in directory order for now. Snippet dialog fields are the shared 40px form fields, not the board's 32px; `DialogFailure` does not exist yet, so a failed share shows the error line under the fields.
+Gaps: Canvas, List, Workflows and Apps are Slack link-outs (no write routes). Mail threads and events in the @ menu need a RichText inline (board 70), so they're parked. Recent people and places first with nothing typed needs a local recents store; the @ menu lists in directory order for now. Snippet fields use the board's 32px controls, `DialogFrame.Failure` and the shared footer. Pending blocks repeated submission from Content as well as the primary button.
 
 ## Phase B plan (one agent, in order; done)
 

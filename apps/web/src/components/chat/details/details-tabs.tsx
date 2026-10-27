@@ -54,13 +54,13 @@ export function DetailsTabs({
         label="Members"
         tab="members"
       />
-      <LinkOutNote className="h-8 text-ink-faint">Agents and apps</LinkOutNote>
-      <LinkOutNote className="h-8 text-ink-faint">Automations</LinkOutNote>
       <DetailsTabLink
         active={tab === "settings"}
         label="Settings"
         tab="settings"
       />
+      <LinkOutNote className="h-8 text-ink-faint">Agents and apps</LinkOutNote>
+      <LinkOutNote className="h-8 text-ink-faint">Automations</LinkOutNote>
     </Tabs>
   );
 }

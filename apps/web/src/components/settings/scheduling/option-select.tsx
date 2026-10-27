@@ -1,5 +1,6 @@
 import {
   Select,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -56,11 +57,17 @@ export function OptionSelect<Value extends string | number>({
         <SelectValue />
       </SelectTrigger>
       <SelectContent align="end" className={LOOK[look].popup}>
-        {options.map((option) => (
-          <SelectItem key={option} value={option}>
-            {label(option)}
-          </SelectItem>
-        ))}
+        <SelectGroup>
+          {options.map((option) => (
+            <SelectItem
+              indicatorSide={look === "pill" ? "start" : "end"}
+              key={option}
+              value={option}
+            >
+              {label(option)}
+            </SelectItem>
+          ))}
+        </SelectGroup>
       </SelectContent>
     </Select>
   );

@@ -1,15 +1,13 @@
 import type { Conversation } from "@avazal/schema/chat";
 import type { ConversationDetail } from "@avazal/schema/chat-api";
-import { Dialog, DialogContent } from "@avazal/ui/components/ui/dialog";
+import { DialogFrame } from "@avazal/ui/components/dialog-frame";
 import { FOCUS_RING } from "@avazal/ui/lib/focus";
-import { cn } from "@avazal/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { type DetailsTab, detailsSearch } from "@/chat/chat-view";
 import { useDirectoryBackend } from "@/chat/directory-backend";
 import { conversationMembersQuery } from "@/chat/directory-queries";
 import { copyConversationId } from "@/components/chat/channels/conversation-commands";
-import { DIALOG_SURFACE } from "@/components/chat/delete-message-dialog";
 import { AboutTab } from "@/components/chat/details/about-tab";
 import { DetailsHeader } from "@/components/chat/details/details-header";
 import { DetailsTabs } from "@/components/chat/details/details-tabs";
@@ -54,41 +52,32 @@ export function ConversationDetails({
   };
   const shown = detail?.conversation.id === conversation.id ? detail : null;
   return (
-    <Dialog
-      onOpenChange={(open) => {
-        if (!open) {
-          close();
-        }
-      }}
+    <DialogFrame
+      className="h-140 gap-0 overflow-hidden p-0"
+      onClose={close}
       open
+      width="details"
     >
-      <DialogContent
-        className={cn(DIALOG_SURFACE, "gap-0 p-0 sm:max-w-150")}
-        showCloseButton={false}
-      >
-        <DetailsHeader conversation={conversation} onClose={close} />
-        <DetailsTabs
-          memberCount={
-            shown?.memberCount ?? members.data?.members.length ?? null
-          }
-          tab={tab}
-        />
-        <div className="flex h-105 flex-col overflow-y-auto px-5 pt-1 [scrollbar-gutter:stable]">
-          <TabBody conversation={conversation} detail={shown} tab={tab} />
-        </div>
-        <div className="flex items-center gap-2 border-border border-t px-5 py-3 text-xs">
-          <span className="flex-1 truncate text-ink-subtle">
-            Channel ID: {conversation.externalId}
-          </span>
-          <button
-            className={`font-medium text-ink-muted outline-none hover:text-ink ${FOCUS_RING}`}
-            onClick={() => copyConversationId(conversation)}
-            type="button"
-          >
-            Copy channel ID
-          </button>
-        </div>
-      </DialogContent>
-    </Dialog>
+      <DetailsHeader conversation={conversation} onClose={close} />
+      <DetailsTabs
+        memberCount={shown?.memberCount ?? members.data?.members.length ?? null}
+        tab={tab}
+      />
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5 pt-1 [scrollbar-gutter:stable]">
+        <TabBody conversation={conversation} detail={shown} tab={tab} />
+      </div>
+      <div className="flex shrink-0 items-center gap-2 border-border border-t px-5 py-3 text-xs">
+        <span className="flex-1 truncate font-mono text-ink-subtle">
+          Channel ID: {conversation.externalId}
+        </span>
+        <button
+          className={`font-medium text-ink-muted outline-none hover:text-ink ${FOCUS_RING}`}
+          onClick={() => copyConversationId(conversation)}
+          type="button"
+        >
+          Copy channel ID
+        </button>
+      </div>
+    </DialogFrame>
   );
 }

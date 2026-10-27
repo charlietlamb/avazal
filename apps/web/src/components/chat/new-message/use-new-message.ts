@@ -2,6 +2,7 @@ import type { Member } from "@avazal/schema/chat";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { patchChatSearch } from "@/chat/chat-view";
+import { failureReason } from "@/chat/composer/send-failure";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import {
   usePeople,
@@ -23,7 +24,7 @@ interface PickerState {
 
 const EMPTY: PickerState = { active: 0, picked: [], query: "" };
 
-export const useNewMessage = () => {
+export const useNewMessage = (onClose = closeNewMessage) => {
   const { conversations, me } = useChatDirectory();
   const navigate = useNavigate();
   const open = useOpenDirectMessage();
@@ -39,7 +40,7 @@ export const useNewMessage = () => {
   });
   const choose = (item: PickerItem) => {
     if (item.kind === "channel") {
-      closeNewMessage();
+      onClose();
       navigate({
         to: ".",
         search: patchChatSearch({
@@ -63,7 +64,7 @@ export const useNewMessage = () => {
     }
     open.mutate(
       state.picked.map((member) => member.externalId),
-      { onSuccess: closeNewMessage }
+      { onSuccess: onClose }
     );
   };
   const onKey = (key: string) => {
@@ -109,6 +110,7 @@ export const useNewMessage = () => {
     choose,
     items,
     onKey,
+    error: open.isError ? failureReason(open.error, "Slack") : null,
     opening: open.isPending,
     picked: state.picked,
     query: state.query,

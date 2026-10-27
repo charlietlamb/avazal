@@ -1,8 +1,11 @@
 import { formatSize } from "@avazal/schema/attachment";
 import type { FileEntry } from "@avazal/schema/chat-surfaces";
 import { Button } from "@avazal/ui/components/button";
-import { FOCUS_RING } from "@avazal/ui/lib/focus";
+import { HeaderBar } from "@avazal/ui/components/header-bar";
+import { IconButton } from "@avazal/ui/components/icon-button";
+import { SidePane } from "@avazal/ui/components/side-pane";
 import { clock12, dayLabel } from "@avazal/ui/lib/time-label";
+import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 import { fileTitle, isImageFile, isPdfFile } from "@/chat/file-kinds";
 import { fileLinkAttributes } from "@/chat/file-links";
@@ -13,6 +16,7 @@ import type { FileLabels } from "@/components/chat/files/use-file-labels";
 import { FileImage, useFileHref } from "@/components/chat/surfaces/file-image";
 import { FileTile } from "@/components/chat/surfaces/file-tile";
 import { LINE_BUTTON } from "@/components/chat/surfaces/provider-link";
+import { CloseIcon } from "@/components/mail/nav-icons";
 
 function Fact({
   label,
@@ -68,7 +72,7 @@ export function FilePreviewPane({
   const actions: ReactNode[] = [
     href === null ? null : (
       <a
-        className={LINE_BUTTON}
+        className={cn(LINE_BUTTON, "h-7.5")}
         href={href}
         key="download"
         {...fileLinkAttributes("download", entry.file.name)}
@@ -78,6 +82,7 @@ export function FilePreviewPane({
     ),
     labels.conversation === undefined ? null : (
       <Button
+        className="h-7.5"
         key="message"
         nativeButton={false}
         render={
@@ -89,7 +94,7 @@ export function FilePreviewPane({
             }}
           />
         }
-        size="mail-sm"
+        size="mail"
         variant="line"
       >
         Go to message
@@ -97,42 +102,45 @@ export function FilePreviewPane({
     ),
   ];
   return (
-    <aside className="flex w-95 shrink-0 flex-col border-border border-l">
-      <div className="flex h-12 shrink-0 items-center justify-between gap-3 pr-4 pl-5">
-        <h2 className="truncate font-medium text-ink text-xs">
+    <SidePane aria-label="File preview">
+      <SidePane.Header size="pane">
+        <HeaderBar.Title className="flex-1">
           {fileTitle(entry.file)}
-        </h2>
-        <button
+        </HeaderBar.Title>
+        <IconButton
           aria-label="Close preview"
-          className={`-mr-1.5 flex size-5 shrink-0 items-center justify-center rounded-tile text-ink-faint text-sm outline-none hover:bg-alpha-4 ${FOCUS_RING}`}
+          className="[&_svg]:size-3.5"
           onClick={() => setSurfacesUi({ selectedFile: null })}
-          type="button"
+          size="lg"
+          variant="toolbar"
         >
-          ×
-        </button>
-      </div>
-      <div className="px-5">
-        <div className="inset-ring inset-ring-border flex h-75 w-full items-center justify-center overflow-hidden rounded-md bg-raised">
-          <Preview entry={entry} />
+          <CloseIcon />
+        </IconButton>
+      </SidePane.Header>
+      <SidePane.Body className="pt-4">
+        <div className="px-5">
+          <div className="inset-ring inset-ring-border flex h-75 w-full items-center justify-center overflow-hidden rounded-md bg-raised">
+            <Preview entry={entry} />
+          </div>
         </div>
-      </div>
-      <div className="flex flex-col gap-3.5 px-5 py-4">
-        <div className="flex gap-2">{actions}</div>
-        <dl className="flex flex-col gap-1.5">
-          <Fact label="Shared by" value={labels.sharer} />
-          <Fact label="Shared in" value={labels.place} />
-          <Fact
-            label="Added"
-            value={`${dayLabel(entry.sharedAt, now)} at ${clock12(entry.sharedAt)}`}
-          />
-          <Fact
-            label="Size"
-            value={
-              entry.file.size === null ? null : formatSize(entry.file.size)
-            }
-          />
-        </dl>
-      </div>
-    </aside>
+        <div className="flex flex-col gap-3.5 px-5 py-4">
+          <div className="flex gap-2">{actions}</div>
+          <dl className="flex flex-col gap-1.5">
+            <Fact label="Shared by" value={labels.sharer} />
+            <Fact label="Shared in" value={labels.place} />
+            <Fact
+              label="Added"
+              value={`${dayLabel(entry.sharedAt, now)} at ${clock12(entry.sharedAt)}`}
+            />
+            <Fact
+              label="Size"
+              value={
+                entry.file.size === null ? null : formatSize(entry.file.size)
+              }
+            />
+          </dl>
+        </div>
+      </SidePane.Body>
+    </SidePane>
   );
 }

@@ -63,7 +63,7 @@ export function ThreadSourceMark({ root }: { readonly root: ChatMessage }) {
   }
   return (
     <MessageSourceMark
-      className="size-5"
+      className="size-7"
       noun="thread"
       onOpen={() => value.actions.openInProvider(root)}
     />

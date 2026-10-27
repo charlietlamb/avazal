@@ -12,9 +12,10 @@ export function FieldInfo({ field }: { field: AnyFieldApi }) {
     return null;
   }
 
+  const error = field.state.meta.errors[0];
   return (
     <p className="text-destructive text-xs" id={fieldErrorId(field.name)}>
-      {field.state.meta.errors[0]?.message}
+      {typeof error === "string" ? error : error?.message}
     </p>
   );
 }

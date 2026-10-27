@@ -5,7 +5,7 @@ Source: Paper file "Charlie 2", page "Avazal run", section 8 "Dialogs", row 8 bo
 Decisions the boards carry:
 
 - One dialog frame for every dialog, confirms included: `menu` fill, `rounded-panel`, 1px `border` ring, `shadow-dialog` (0 24px 48px -12px), 20px padding, 16px gap, over `SCRIM_BACKDROP`. Widths: confirm 400, form 480, picker 520, details 600.
-- One footer: right-aligned Cancel (quiet) and one primary (brand or destructive) with the ⌘↵ keycap; the left slot holds step counts or a secondary action. Today `ConfirmDialog` stretches two equal buttons across the footer; change it to this footer.
+- One footer: right-aligned Cancel (quiet) and one primary (brand or destructive) with the ⌘↵ keycap; the left slot holds step counts or a secondary action. Pending disables both buttons, hides the keycap and blocks Escape and scrim dismissal.
 - One failure treatment: a quiet row above the footer (`fill-card`, `border-subtle` ring, `rounded-md`, `px-3 py-2.5`, 8px gap): 14px `destructive` alert glyph, title 13 / 20 medium `ink-secondary` ("Couldn't leave #design"), reason 12 / 16 `ink-muted` ("Slack didn't answer. Leave channel tries again."). No red body text, no red in the footer.
 - Text carets are `ink` (foreground), never `brand`.
 - Destructive confirms name the result in the button (Delete, Leave channel, Archive channel, Remove, Disconnect) and say what happens in Slack too. Unarchive is not destructive (brand).
@@ -17,12 +17,12 @@ Decisions the boards carry:
 
 | Primitive | Path | API | Used by |
 |---|---|---|---|
-| `Dialog` frame | `packages/ui/src/components/dialog/base-dialog.tsx` (existing, restyled) | `title`, `description?`, `width: "confirm" \| "form" \| "picker" \| "details"`, `close = true`, children, `footer` | every dialog |
-| `DialogFailure` | `packages/ui/src/components/dialog/dialog-failure.tsx` (new) | `title`, `reason`; the failure row above the footer | every dialog |
-| `DialogFooter` | `packages/ui/src/components/dialog/dialog-footer.tsx` (new) | `left?: ReactNode`, `cancelLabel = "Cancel"`, `primary: { label, tone: "brand" \| "destructive", pending?, pendingLabel? }`, `onCancel`, `onConfirm`; 8px gap, 30px buttons, `<Kbd variant="brand">⌘↵</Kbd>`; pending hides the key and disables both | every dialog |
+| `DialogFrame` | `packages/ui/src/components/dialog-frame.tsx` (parts in `dialog-frame/`) | `open`, `onClose`, `width: "confirm" \| "form" \| "picker" \| "details"`, `pending?`, children; compose `Header`, `Heading`, `Title`, `Description`, `Close` and `Failure` | every dialog |
+| `DialogFailure` | `packages/ui/src/components/dialog-frame/dialog-failure.tsx` | `title`, `reason`; the failure row above the footer | every dialog |
+| `DialogFooter` | `packages/ui/src/components/dialog-frame/dialog-footer.tsx` | children for the left slot, `cancelLabel = "Cancel"`, `label`, `tone`, `pending?`, `pendingLabel?`, `onCancel`, `onConfirm`; 8px gap, 30px buttons, `<Kbd variant="brand">⌘↵</Kbd>`; pending hides the key and disables both | every dialog |
 | `ConfirmDialog` | `packages/ui/src/components/dialog/confirm-dialog.tsx` (existing) | unchanged API; renders the frame at 400px with no × and `DialogFooter`; failures render `DialogFailure` above the footer | 88, 95, 99 |
 | `Field`, `TextField`, `SelectField` | existing form fields | label 12 / 16 medium `ink-secondary`, 6px gap, 32px input (`alpha-4`, `line-strong` ring, `rounded-control`, `edge` when focused, `destructive` ring on error), helper 12 / 16 `ink-faint`, error 12 / 16 `destructive` | all forms |
-| `RecipientField` | `chat/new-message/recipient-field.tsx` (from `new-message-dialog` + `member-picker`) | `label?`, `picked`, `query`, `onRemove`; min 36px, chips `RecipientChip` 24px (`chip`, `rounded-sm`, 16px face or 13px glyph, 13 / 16 medium, 16px ×) | 89, 90, 91, 94 |
+| `RecipientField` | `packages/ui/src/components/recipient-field.tsx` | children; min 36px, chips `RecipientChip` 24px (`chip`, `rounded-sm`, 16px face or 13px glyph, 13 / 16 medium, 16px ×) | 89, 90, 91, 94 |
 | `PickerResults` | `chat/new-message/picker-results.tsx` (existing, restyled) | `MENU_ITEM` rows, `MENU_LABEL` groups, `MENU_HINT`; disabled rows at 55% with "Already in channel" | 89, 90, 91, 94 |
 | `MessageQuote` | `chat/message-quote.tsx` (existing) | 20px avatar, name, time, text on `fill-card` with `border-subtle` ring | 88, 89 |
 | `SettingsCard` rows | `chat/details/*` | bordered card, rows 12px 14px with `border-subtle` rules: label 12 / 16 medium `ink-faint`, value 13 / 20 `ink`, trailing action 13 / 16 medium `ink-menu` | 96 |
@@ -83,7 +83,7 @@ Pending: primary reads "Deleting…" / "Working…" at 60%, both disabled, Esc a
 
 ## Share to Slack (100) · parked
 
-Drawn on the frame (520px): preview of the email, Post to (`RecipientField`), Who can open it (segmented Link only / Full thread), Message. Slack Connect targets add a note and turn Full thread off. Parked with 70 and 76.
+Drawn on the frame (520px): preview of the email, Post to (`RecipientField`), Who can open it (segmented Link only / Full thread), Message. Slack Connect targets add a note and turn Full thread off. Parked with the full linked-object panel (76). Cross-link pills (70) are built.
 
 ## Data
 
@@ -104,17 +104,12 @@ Drawn on the frame (520px): preview of the email, Post to (`RecipientField`), Wh
 
 Gaps: templates, invite external, posting permissions, huddle settings, making a channel private, deleting a channel, agents and apps, automations, photo and time zone are Slack link-outs (no write routes). Share to Slack (100) has no mail-thread inline or copy route (parked).
 
-## Phase B plan (one agent, in order)
+## Implementation
 
-1. Frame and footer: restyle `BaseDialog` (widths, padding, title and description), add `DialogFooter`, move `ConfirmDialog` onto it (right-aligned, ⌘↵, pending, `left` errors).
-2. Confirms (88, 95, 99): check copy against the table; add `DialogFailure` and use it for every dialog failure.
-3. `RecipientField` + `PickerResults` restyle; use them in Forward, New message, Add people, Create step 2.
-4. Create channel steps and errors; Browse already follows `sidebar-spec.md`.
-5. Edit dialog modes (counts, Save disabled until changed).
-6. Channel details: fixed 600 × 560 frame, tabs with the two link-out tabs, `SettingsCard`, footer ID.
-7. Status and Edit profile against the board.
-8. Gate after each step: `bunx ultracite check`, `bun run typecheck`, `bun run knip`, `bun run test`; one commit per step. Update `DESIGN.md` with the frame and footer.
+Built: shared frame, footer, failure row and recipient field; confirms and retry states; Forward and New message; Create channel and Add people; edits, counts and unchanged Save state; fixed-size channel details; Status and Edit profile. Mail and calendar confirms also use the shared frame and footer. Share to Slack remains parked.
 
 ## Verification
 
 Every dialog in light and dark at 1440, idle, filled, pending and failed; confirm dialogs keyboard-only (⌘↵ confirms, Esc cancels); pickers with long names wrap chips without moving the results; channel details switches tabs without resizing.
+
+The completion pass covered 90 browser cases and 40 interaction cases in light and dark, plus narrow-layout and pending-submission stress checks. Local evidence is in `apps/web/test-results/paper-finish`. Provider writes were exercised with fixture backends.

@@ -1,6 +1,9 @@
 import type { Conversation } from "@avazal/schema/chat";
 import type { ThreadPage } from "@avazal/schema/chat-api";
 import { Divider } from "@avazal/ui/components/divider";
+import { HeaderBar } from "@avazal/ui/components/header-bar";
+import { IconButton } from "@avazal/ui/components/icon-button";
+import { SidePane } from "@avazal/ui/components/side-pane";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { plural } from "@avazal/ui/lib/plural";
 import { useRef } from "react";
@@ -31,7 +34,7 @@ function RepliesRule({ count }: { readonly count: number }) {
       <Divider.Label className="shrink">
         {plural(count, "reply", "replies")}
       </Divider.Label>
-      <Divider.Rule className="bg-border" />
+      <Divider.Rule className="bg-border-subtle" />
     </Divider>
   );
 }
@@ -66,12 +69,12 @@ export function ThreadPane({
     threadRootId: thread.root.id,
   });
   return (
-    <aside className="flex w-95 shrink-0 flex-col border-border border-l max-lg:hidden">
-      <header className="flex h-8 shrink-0 items-center justify-between border-border border-b pr-4 pl-4">
-        <span className="flex min-w-0 items-center gap-1.5 text-xs">
-          <ThreadSourceMark root={thread.root} />
-          <span className="font-medium text-ink">Thread</span>
-          <span className="text-ink-subtle">in</span>
+    <SidePane aria-label="Thread">
+      <SidePane.Header className="pl-2.5" size="pane">
+        <ThreadSourceMark root={thread.root} />
+        <HeaderBar.Title>Thread</HeaderBar.Title>
+        <span className="flex min-w-0 flex-1 items-center gap-1.5 text-ink-subtle text-label">
+          in
           <ConversationIcon
             className="size-3 shrink-0 text-ink-faint"
             conversation={conversation}
@@ -80,25 +83,28 @@ export function ThreadPane({
             {conversationTitle(conversation, members)}
           </span>
         </span>
-        <ChatLink
+        <IconButton
           aria-label="Close thread"
-          className="flex size-5 items-center justify-center rounded-tile text-ink-faint hover:bg-alpha-4 [&_svg]:size-3"
-          to={{
-            kind: "conversation",
-            conversationId: conversation.id,
-            threadId: null,
-          }}
+          className="[&_svg]:size-3.5"
+          nativeButton={false}
+          render={
+            <ChatLink
+              to={{
+                kind: "conversation",
+                conversationId: conversation.id,
+                threadId: null,
+              }}
+            />
+          }
+          size="lg"
+          variant="toolbar"
         >
           <CloseIcon />
-        </ChatLink>
-      </header>
+        </IconButton>
+      </SidePane.Header>
       <SkeletonScope loading={loading}>
-        <div
-          className="flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-gutter:stable]"
-          onScroll={stick.onScroll}
-          ref={scroller}
-        >
-          <div className="flex flex-col pt-1.5" ref={content}>
+        <SidePane.Body onScroll={stick.onScroll} ref={scroller}>
+          <div className="flex flex-col pt-2" ref={content}>
             {thread.root.deletedAt === null ? (
               <ThreadRootMessage message={thread.root} />
             ) : (
@@ -134,7 +140,7 @@ export function ThreadPane({
               );
             })}
           </div>
-        </div>
+        </SidePane.Body>
       </SkeletonScope>
       <ComposerSlot className="px-5 pt-2" conversation={conversation}>
         <ThreadComposer
@@ -143,6 +149,6 @@ export function ThreadPane({
           rootId={thread.root.id}
         />
       </ComposerSlot>
-    </aside>
+    </SidePane>
   );
 }
