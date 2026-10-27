@@ -7,7 +7,7 @@ import type { OutboxEntry } from "@/chat/composer/outbox";
 import { useChatSend } from "@/chat/composer/use-chat-send";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
-import { FileChips } from "@/components/chat/file-chip";
+import { FileChips } from "@/components/chat/file-chips";
 import { Message } from "@/components/chat/message";
 import {
   streamInset,

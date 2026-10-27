@@ -32,6 +32,7 @@ export function ChannelComposer({
               <Composer.Mention />
               <Composer.More />
               <Composer.Spacer />
+              <Composer.Waiting />
               <Composer.Submit>
                 <Composer.Schedule />
               </Composer.Submit>

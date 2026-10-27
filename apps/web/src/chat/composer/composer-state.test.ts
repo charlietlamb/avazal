@@ -8,6 +8,7 @@ import {
   composerReducer,
   initialComposer,
   uploadedFiles,
+  uploadsInFlight,
 } from "@/chat/composer/composer-state";
 
 const node = new Window().document.createTextNode("hey @ma") as unknown as Text;
@@ -75,6 +76,31 @@ describe("composerReducer", () => {
     const menu = run(typing, pressEscape, { type: "menu", menu: "schedule" });
     expect(run(menu, pressEscape).menu).toBe("none");
     expect(run(menu, pressEscape, pressEscape)).toEqual(run(menu, pressEscape));
+  });
+
+  test("send waits for every upload still in flight, not for failed ones", () => {
+    const uploading = run(
+      initialComposer({ kind: "new" }),
+      attach("a"),
+      attach("b"),
+      attach("c"),
+      { type: "upload", id: "a", upload: { _tag: "Uploaded", file } },
+      {
+        type: "upload",
+        id: "b",
+        upload: { _tag: "Failed", reason: "Too large" },
+      }
+    );
+    expect([uploadsInFlight(uploading), canSend(uploading)]).toEqual([
+      1,
+      false,
+    ]);
+    const settled = run(
+      uploading,
+      { type: "upload", id: "c", upload: { _tag: "Uploaded", file } },
+      { type: "detached", id: "b" }
+    );
+    expect([uploadsInFlight(settled), canSend(settled)]).toEqual([0, true]);
   });
 
   test("attachments must all upload before sending", () => {

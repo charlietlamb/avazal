@@ -39,7 +39,9 @@ export function ComposerInput({ className }: { readonly className?: string }) {
             className
           )}
         >
-          {meta.placeholder}
+          {state.attachments.length === 0
+            ? meta.placeholder
+            : "Add a message, if you like"}
         </span>
       ) : null}
       <div

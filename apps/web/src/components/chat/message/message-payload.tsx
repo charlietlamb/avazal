@@ -7,7 +7,7 @@ import { speakerOf } from "@/chat/chat-directory";
 import { isImageFile } from "@/chat/file-kinds";
 import { ChatAttachment } from "@/components/chat/chat-attachment";
 import { useChatDirectory } from "@/components/chat/chat-context";
-import { FileChips } from "@/components/chat/file-chip";
+import { FileChips } from "@/components/chat/file-chips";
 import { ImageAttachment } from "@/components/chat/image-attachment";
 import { ImageGrid } from "@/components/chat/image-grid";
 import { EditedMark } from "@/components/chat/message/edited-mark";

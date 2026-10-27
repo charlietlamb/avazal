@@ -21,6 +21,7 @@ import { ComposerSpacer } from "@/components/chat/composer/composer-spacer";
 import { ComposerSubmit } from "@/components/chat/composer/composer-submit";
 import { ComposerSuggestions } from "@/components/chat/composer/composer-suggestions";
 import { ComposerToolbar } from "@/components/chat/composer/composer-toolbar";
+import { ComposerWaiting } from "@/components/chat/composer/composer-waiting";
 
 export const Composer = {
   AlsoSend: ComposerAlsoSend,
@@ -46,4 +47,5 @@ export const Composer = {
   Submit: ComposerSubmit,
   Suggestions: ComposerSuggestions,
   Toolbar: ComposerToolbar,
+  Waiting: ComposerWaiting,
 };

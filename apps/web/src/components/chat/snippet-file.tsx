@@ -5,8 +5,8 @@ import { useState } from "react";
 import { fileLinkAttributes } from "@/chat/file-links";
 import { DownloadIcon } from "@/components/chat/chat-icons";
 import { CODE_LINE_PX, CodeText } from "@/components/chat/code-text";
-import { FileChip } from "@/components/chat/file-chip";
 import { fileKindOf } from "@/components/chat/file-kind";
+import { SentFileChip } from "@/components/chat/sent-file-chip";
 import { useFileHref } from "@/components/chat/surfaces/file-image";
 import { fileExtension } from "@/mail/compose-attachments";
 
@@ -43,7 +43,7 @@ const showAll = (lines: number | null) =>
 function SnippetFallback({ file }: { readonly file: ChatFile }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <FileChip file={file} />
+      <SentFileChip file={file} />
       <p className="text-ink-subtle text-xs">
         Preview unavailable, the file still downloads.
       </p>
