@@ -282,6 +282,7 @@ const ATTACHMENTS = {
         authorName: "Maya Chen",
         authorIconUrl: null,
         text: "Pricing page needs one plan per row on mobile, the comparison table is unreadable at 375.",
+        replyCount: 4,
       },
     },
   ],
@@ -294,6 +295,14 @@ const ATTACHMENTS = {
     },
   ],
 } satisfies Record<string, readonly Attachment[]>;
+
+const inThread = (
+  message: BoardMessage,
+  thread: Partial<NonNullable<BoardMessage["thread"]>>
+): BoardMessage =>
+  message.thread === null
+    ? message
+    : { ...message, thread: { ...message.thread, ...thread } };
 
 const appSay = (
   at: Date,
@@ -369,13 +378,25 @@ export const messageTypesConversation = (now: Date): BoardConversation => {
     say(at(96), by("U0MAYA"), quoteAndLists),
     say(at(90), by("U0CHARLIE"), dateAndColour(clock.daysAgo(-1, -45))),
     say(at(88), by("U0CHARLIE"), crossLinks),
-    say(
-      at(86),
-      by("U0MAYA"),
-      plain("Moving the review to 10:30, the room is booked until then."),
-      { editedAt: at(85) }
+    inThread(
+      say(
+        at(86),
+        by("U0MAYA"),
+        plain("Moving the review to 10:30, the room is booked until then."),
+        { editedAt: at(85), rootAt: at(86) }
+      ),
+      { replyCount: 1, replyMemberIds: [id("U0DANIEL")], latestReplyAt: at(84) }
     ),
     say(at(85), by("U0MAYA"), plain("Calendar invite is updated.")),
+    inThread(
+      say(
+        at(84),
+        by("U0DANIEL"),
+        plain("10:30 works, I'll bring the pricing deck."),
+        { rootAt: at(86) }
+      ),
+      { broadcast: true }
+    ),
     say(
       at(80),
       by("U0PRIYA"),

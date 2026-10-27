@@ -52,6 +52,7 @@ const message = (
           broadcast: false,
           locked: false,
           following: true,
+          rootPreview: null,
         },
   editedAt: null,
   restricted: null,

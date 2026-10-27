@@ -1,7 +1,9 @@
 import type { SealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
 import {
+  chatConversation,
   chatFile,
   chatMember,
+  chatMessage,
   chatMessageFile,
   chatReaction,
   chatThreadState,
@@ -14,12 +16,13 @@ import {
   ExternalId,
 } from "@avazal/schema/chat-ids";
 import type {
+  Attachment,
   ChatFile,
   ChatMessage,
   Reaction,
 } from "@avazal/schema/chat-message";
-import { mentionTargets } from "@avazal/schema/chat-rich-text";
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { mentionTargets, previewText } from "@avazal/schema/chat-rich-text";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { Schema } from "effect";
 import {
@@ -27,6 +30,7 @@ import {
   type MessageRow,
   memberFromRow,
   messageFieldsFromRow,
+  type OpenedMessage,
 } from "./rows";
 import { ChatFiles, ChatMembers, ChatMessages } from "./sealed-tables";
 import type { Db } from "./tx";
@@ -155,6 +159,134 @@ const loadFollowing = async (
   );
 };
 
+const broadcastRootOf = (
+  row: Pick<MessageRow, "externalId" | "isBroadcast" | "threadRootId">
+) =>
+  row.isBroadcast &&
+  row.threadRootId !== null &&
+  row.threadRootId !== row.externalId
+    ? row.threadRootId
+    : null;
+
+const loadRootPreviews = async (
+  db: Db,
+  sealed: SealedTablesAsync,
+  rows: readonly MessageRow[]
+) => {
+  const roots = rows.flatMap((row) => {
+    const rootId = broadcastRootOf(row);
+    return rootId === null
+      ? []
+      : [{ conversationId: row.conversationId, externalId: rootId }];
+  });
+  if (roots.length === 0) {
+    return new Map<string, string | null>();
+  }
+  const found = await db
+    .select({
+      workspaceId: chatMessage.workspaceId,
+      conversationId: chatMessage.conversationId,
+      externalId: chatMessage.externalId,
+      content: chatMessage.content,
+    })
+    .from(chatMessage)
+    .where(
+      and(
+        keyed(chatMessage.conversationId, chatMessage.externalId, roots),
+        isNull(chatMessage.deletedAt)
+      )
+    );
+  const opened = await sealed.open(ChatMessages, found);
+  return new Map(
+    opened.map((row) => [
+      keyOf(row.conversationId, row.externalId),
+      previewText(row.content),
+    ])
+  );
+};
+
+const shareKeyOf = (
+  workspaceId: string,
+  conversationExternalId: string,
+  messageId: string
+) => `${workspaceId}\u0000${conversationExternalId}\u0000${messageId}`;
+
+const loadShareReplyCounts = async (
+  db: Db,
+  opened: readonly OpenedMessage[]
+) => {
+  const shares = opened.flatMap((row) =>
+    row.attachments.flatMap((attachment) =>
+      attachment._tag === "MessageShare"
+        ? [{ workspaceId: row.workspaceId, ...attachment }]
+        : []
+    )
+  );
+  if (shares.length === 0) {
+    return new Map<string, number>();
+  }
+  const found = await db
+    .select({
+      workspaceId: chatConversation.workspaceId,
+      conversationExternalId: chatConversation.externalId,
+      messageId: chatMessage.externalId,
+      replyCount: chatMessage.replyCount,
+    })
+    .from(chatMessage)
+    .innerJoin(
+      chatConversation,
+      eq(chatConversation.id, chatMessage.conversationId)
+    )
+    .where(
+      sql`(${chatConversation.workspaceId}, ${chatConversation.externalId}, ${chatMessage.externalId}) in (${sql.join(
+        shares.map(
+          (share) =>
+            sql`(${share.workspaceId}, ${share.conversationExternalId}, ${share.messageId})`
+        ),
+        sql`, `
+      )})`
+    );
+  return new Map(
+    found.map((row) => [
+      shareKeyOf(row.workspaceId, row.conversationExternalId, row.messageId),
+      row.replyCount,
+    ])
+  );
+};
+
+const withShareReplyCounts = (
+  workspaceId: string,
+  attachments: readonly Attachment[],
+  replyCounts: ReadonlyMap<string, number>
+) =>
+  attachments.map((attachment) =>
+    attachment._tag === "MessageShare" && attachment.preview !== null
+      ? {
+          ...attachment,
+          preview: {
+            ...attachment.preview,
+            replyCount:
+              replyCounts.get(
+                shareKeyOf(
+                  workspaceId,
+                  attachment.conversationExternalId,
+                  attachment.messageId
+                )
+              ) ?? null,
+          },
+        }
+      : attachment
+  );
+
+const openWithShareReplyCounts = async (
+  db: Db,
+  sealed: SealedTablesAsync,
+  rows: readonly MessageRow[]
+) => {
+  const opened = await sealed.open(ChatMessages, rows);
+  return { opened, replyCounts: await loadShareReplyCounts(db, opened) };
+};
+
 export const hydrateMessages = async (
   db: Db,
   sealed: SealedTablesAsync,
@@ -164,18 +296,26 @@ export const hydrateMessages = async (
   if (rows.length === 0) {
     return [];
   }
-  const [opened, reactions, files, following] = await Promise.all([
-    sealed.open(ChatMessages, rows),
-    loadReactions(db, rows),
-    loadFiles(db, sealed, rows),
-    loadFollowing(db, accountId, rows),
-  ]);
+  const [{ opened, replyCounts }, reactions, files, following, rootPreviews] =
+    await Promise.all([
+      openWithShareReplyCounts(db, sealed, rows),
+      loadReactions(db, rows),
+      loadFiles(db, sealed, rows),
+      loadFollowing(db, accountId, rows),
+      loadRootPreviews(db, sealed, rows),
+    ]);
   return opened.map((row) => {
     const fields = messageFieldsFromRow(row);
     const key = keyOf(row.conversationId, row.externalId);
+    const broadcastRoot = broadcastRootOf(row);
     return {
       conversationId: toConversationId(row.conversationId),
       ...fields,
+      attachments: withShareReplyCounts(
+        row.workspaceId,
+        fields.attachments,
+        replyCounts
+      ),
       thread:
         fields.thread === null
           ? null
@@ -184,6 +324,12 @@ export const hydrateMessages = async (
               following: following.has(
                 keyOf(row.conversationId, fields.thread.rootId)
               ),
+              rootPreview:
+                broadcastRoot === null
+                  ? null
+                  : (rootPreviews.get(
+                      keyOf(row.conversationId, broadcastRoot)
+                    ) ?? null),
             },
       files: files.get(key) ?? [],
       reactions: reactions.get(key) ?? [],

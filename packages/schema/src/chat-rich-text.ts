@@ -143,6 +143,14 @@ const blockText = (block: RichTextBlock) => {
 export const plainText = (content: RichText) =>
   content.blocks.map(blockText).join("\n");
 
+const PREVIEW_LENGTH = 200;
+const WHITESPACE = /\s+/g;
+
+export const previewText = (content: RichText): string | null => {
+  const text = plainText(content).replace(WHITESPACE, " ").trim();
+  return text === "" ? null : text.slice(0, PREVIEW_LENGTH);
+};
+
 const inlineMentions = (inline: Inline): readonly string[] => {
   switch (inline._tag) {
     case "MemberMention":
