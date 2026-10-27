@@ -4,9 +4,10 @@ import { rejectionReason } from "@/chat/surface-errors";
 import { useSurfacesBackend } from "@/chat/surfaces-backend";
 import { pinsQuery } from "@/chat/surfaces-queries";
 import { useChatDirectory } from "@/components/chat/chat-context";
-import { ListEmpty } from "@/components/chat/home/list-empty";
+import { PinIcon } from "@/components/chat/chat-icons";
 import { MessageItem } from "@/components/chat/message-item";
-import { SurfaceOff } from "@/components/chat/surfaces/surface-off";
+import { SurfaceLinkOut } from "@/components/chat/surfaces/surface-link-out";
+import { SurfaceState } from "@/components/chat/surfaces/surface-state";
 import { WithMembers } from "@/components/chat/surfaces/with-members";
 
 export function PinsPanel({
@@ -22,21 +23,22 @@ export function PinsPanel({
   );
   if (!enabled || (pins.isError && pins.data === undefined)) {
     return (
-      <SurfaceOff
-        link={null}
-        reason={
+      <SurfaceState
+        action={<SurfaceLinkOut to={conversation.id} />}
+        description={
           rejectionReason(pins.error) ??
           "Pinned messages can't be read from this workspace."
         }
+        icon={<PinIcon />}
         title="Pins aren't available here"
-        to={conversation.id}
       />
     );
   }
   if (pins.data?.messages.length === 0) {
     return (
-      <ListEmpty
-        description="Pin a message from its menu and it shows up here."
+      <SurfaceState
+        description="Pin a message from its More menu to keep it here."
+        icon={<PinIcon />}
         title="No pinned messages"
       />
     );

@@ -22,7 +22,7 @@ import { SidebarChannelMenu } from "@/components/chat/channels/sidebar-channel-m
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ChatLink } from "@/components/chat/chat-link";
-import { OrgLabel } from "@/components/chat/org-label";
+import { OrgBadge } from "@/components/chat/org-badge";
 import { SIDEBAR_ITEM } from "@/components/mail/sidebar-nav-item";
 import { SIDEBAR_SLOT_TEXT } from "@/components/mail/sidebar-slot";
 
@@ -100,7 +100,9 @@ export const ChatSidebarRow = memo(function ChatSidebarRow({
         {conversation.kind === "self" ? (
           <span className="font-normal text-ink-faint text-xs">you</span>
         ) : null}
-        {org === null ? null : <OrgLabel className="self-center" org={org} />}
+        {org === null ? null : (
+          <OrgBadge className="self-center" org={org} size="sm" />
+        )}
       </span>
       {direct ? (
         <span

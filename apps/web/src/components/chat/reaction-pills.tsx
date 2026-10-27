@@ -26,9 +26,7 @@ import {
   useMessageActions,
   useOverlay,
 } from "@/components/chat/message-actions-context";
-
-const PILL =
-  "flex h-6 items-center gap-1 rounded-full px-2 font-semibold text-xs ring-1 ring-inset transition-colors outline-none focus-visible:ring-ring";
+import { reactionPill } from "@/components/chat/reaction-pill";
 
 const isMine = (reaction: Reaction, me: ExternalId | null) =>
   me !== null && reaction.memberIds.includes(me);
@@ -96,13 +94,10 @@ export function ReactionPills({
         <Tooltip key={reaction.emoji}>
           <TooltipTrigger
             aria-pressed={isMine(reaction, me)}
-            className={cn(
-              PILL,
-              isMine(reaction, me)
-                ? "bg-brand/15 text-brand-text ring-brand/40"
-                : "bg-alpha-4 text-ink-muted ring-border",
-              live && "hover:bg-alpha-8"
-            )}
+            className={reactionPill({
+              interactive: live,
+              own: isMine(reaction, me),
+            })}
             disabled={!live}
             onClick={() => toggle(reaction)}
             render={<button type="button" />}
@@ -130,8 +125,8 @@ export function ReactionPills({
           <PopoverTrigger
             aria-label="Add reaction"
             className={cn(
-              PILL,
-              "w-8 justify-center bg-alpha-4 text-icon ring-border hover:bg-alpha-8"
+              reactionPill({ interactive: true, own: false }),
+              "w-8 justify-center text-icon"
             )}
           >
             <AddReactionIcon />

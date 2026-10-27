@@ -10,7 +10,7 @@ import { useDirectoryBackend } from "@/chat/directory-backend";
 import { profileQuery } from "@/chat/directory-queries";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { placeholderProfile } from "@/components/chat/directory/directory-placeholders";
-import { OrgLabel } from "@/components/chat/org-label";
+import { OrgBadge } from "@/components/chat/org-badge";
 import { EditProfileDialog } from "@/components/chat/profile/edit-profile-dialog";
 import { MemberPhoto } from "@/components/chat/profile/member-photo";
 import { ProfileActions } from "@/components/chat/profile/profile-actions";
@@ -49,7 +49,7 @@ function ProfileBadges({ member }: { readonly member: Member }) {
       className="flex min-w-0 items-center gap-1.5 pt-1"
       data-profile-badges=""
     >
-      {org === null ? null : <OrgLabel org={org} />}
+      {org === null ? null : <OrgBadge org={org} size="sm" />}
       {external ? (
         <span className="text-ink-faint text-xs">External</span>
       ) : null}

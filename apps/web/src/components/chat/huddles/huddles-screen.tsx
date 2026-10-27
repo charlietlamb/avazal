@@ -14,7 +14,9 @@ import { ListFootnote } from "@/components/chat/home/list-footnote";
 import { LiveHuddleRow } from "@/components/chat/huddles/live-huddle-row";
 import { RecentHuddleRow } from "@/components/chat/huddles/recent-huddle-row";
 import { LinkOutLabel } from "@/components/chat/link-out-label";
-import { SurfaceOff } from "@/components/chat/surfaces/surface-off";
+import { HuddleIcon } from "@/components/chat/surfaces/surface-icons";
+import { SurfaceLinkOut } from "@/components/chat/surfaces/surface-link-out";
+import { SurfaceState } from "@/components/chat/surfaces/surface-state";
 import { WithMembers } from "@/components/chat/surfaces/with-members";
 
 const EMPTY: HuddlesPage = { live: [], recent: [], members: [] };
@@ -54,14 +56,14 @@ function HuddlesBody() {
   });
   if (!enabled || (huddles.isError && huddles.data === undefined)) {
     return (
-      <SurfaceOff
-        link={null}
-        reason={
+      <SurfaceState
+        action={<SurfaceLinkOut to={"workspace"} />}
+        description={
           rejectionReason(huddles.error) ??
           "This workspace doesn't share huddles with Avazal."
         }
+        icon={<HuddleIcon />}
         title="Huddles aren't available here"
-        to={"workspace"}
       />
     );
   }

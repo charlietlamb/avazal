@@ -39,7 +39,7 @@ Generic primitives live in `packages/ui` (shadcn style, no router); app primitiv
 | `HomeScreen` | `apps/web/src/components/chat/home/home-screen.tsx` | `<section>` props; `flex min-h-0 min-w-0 flex-1 flex-col` | every home screen |
 | `HomeHeader`, `HomeTitle` | `chat/home/home-header.tsx` | header props; 32px, `pl-6 pr-3`, `border-b border-border`, `gap-0.5`; title 12 / 16 medium `ink` | Threads, Huddles |
 | `HeaderNote` | `chat/header-bar.tsx` | children, className; 11 / 14 `ink-subtle`, `pl-1.5`, `flex-1 truncate` | Threads, Huddles, channel and DM headers |
-| `HeaderActions` | `chat/header-actions.tsx` | `label` (aria-label of more), `bell = true`, `more?: ReactNode`; 20px bell link to Preferences · Notifications + `HeaderMoreButton` | Threads, Huddles, `HeaderBar` |
+| `HeaderActions` | `chat/header-actions.tsx` | `label` (aria-label of more), `bell = true`, `more?: ReactNode`, `button = HEADER_ICON_BUTTON` (the conversation bar passes `CONVERSATION_ICON_BUTTON`); 20px bell link to Preferences · Notifications + `HeaderMoreButton` | Threads, Huddles, `HeaderBar` |
 | `HeaderMoreButton` | `chat/header-more-button.tsx` | `label`; 20px `HEADER_ICON_BUTTON` dots | Activity, Drafts, Later, `HeaderActions` |
 | `HEADER_ICON_BUTTON` | `chat/header-styles.ts` | 20px `rounded-tile` ghost, 12px glyph `ink-faint`, `alpha-4` hover | header buttons everywhere |
 | `HomeTabsHeader` | `chat/home/home-tabs-header.tsx` | `label`, `tabs: UnderlineTab[]`, children = trailing (note, more) | Activity, Drafts & sent, Later, Directory |
@@ -62,7 +62,7 @@ Generic primitives live in `packages/ui` (shadcn style, no router); app primitiv
 | `TogglePill` | `chat/home/toggle-pill.tsx` | `label`, `on`, `onChange`; `PILL`, `PILL_ON` + 11px check when on | Include archived, Exclude deactivated, Threads only |
 | `SortMenu` | `chat/home/sort-menu.tsx` | `label = "Sort"` (ReactNode), `options`, `value`, `onChange`; label 12 / 16 `ink-muted`, value medium `ink` + caret | Directory, Search ("12 results · Sorted by") |
 | `FilterOption`, `byText`, `includesText` | `apps/web/src/chat/filter-option.ts` | option type and text helpers | filters, pickers |
-| `ListEmpty` | `chat/home/list-empty.tsx` | `title`, `description`, `icon?`; `PaneMessage` (15 / 20 medium `ink` title, 13 / 18 `ink-faint` body) centred with `pt-16 pb-10`, optional 18px `ink-faint` glyph above | Activity, Drafts, Scheduled, Sent, Later, Directory, Pins, channel Files |
+| `ListEmpty` | `chat/home/list-empty.tsx` | `title`, `description`, `icon?`; `PaneMessage` (15 / 20 medium `ink` title, 13 / 18 `ink-faint` body) centred with `pt-16 pb-10`, optional 18px `ink-faint` glyph above | Activity, Drafts, Scheduled, Sent, Later, Directory, channel Files (Pins moved to `SurfaceState`, section 4) |
 | `ListFootnote` | `chat/home/list-footnote.tsx` | children, `trailing?`, className; 44px (`h-11 pt-2`), `px-3`, 8px gap, 16px info glyph `ink-subtle`, 12 / 16 `ink-faint`, trailing slot (12 / 16 medium `ink-muted` "Open in Slack ↗" via `LinkOutLabel`, or 11 / 14 `ink-subtle` "Only in Avazal") | Drafts, Scheduled, Later, Huddles |
 | `CountBadge`, `UnreadDot` | `packages/ui/src/components/count-badge.tsx`, `unread-dot.tsx` | unchanged | Threads new replies, `RowMark` |
 | `ChatAvatar size="xs"` | `chat/chat-avatar.tsx` | 16px tile | row leading avatars |
@@ -146,7 +146,7 @@ Owner: `chat/huddles/huddles-screen.tsx`, `live-huddle-card.tsx` (→ a live `Li
 | Live row | 36px `ListRow`, 12px gap. Place `RowLane w-45` 8px gap: 16px slot with a 14px headphones glyph in `success`, name 13 / 18 medium `ink`. Participants lane `flex-1` 8px gap: up to three 16px avatars 2px apart, then "Maya, Daniel and Priya · 4 messages in thread" 13 / 18 `ink-muted`. Duration `RowLane w-22.5` "14 min" 12 / 16 medium `success`. Actions `RowActions always w-74`: "Open thread" (24px `tab` fill + `border` ring, 12 / 16 medium `ink-menu`) and "Join ↗" (24px, `px-2`, 6px radius, `brand` fill, 12 / 16 medium `primary-foreground`). Replaces the card. |
 | Recent row | same lanes: 14px channel glyph `ink-faint` + name `ink-menu`; participants line ("Daniel Ortiz, Priya Raman, Tom Becker and you"); duration 12 / 16 `ink-subtle`; notes `RowLane w-30` 6px gap: 12px file glyph `ink-muted` + "Huddle notes" 12 / 16 medium `ink-body` (link, `relative z-10`), or "No notes" 12 / 16 `ink-subtle`; day `RowMeta w-41` ("Today 11:00 AM", "Yesterday", "Tue"). |
 | Footnote | "Huddle notes open read-only. Starting a huddle happens in the desktop app." + "Open in Slack ↗". |
-| Off | `SurfaceOff` when `capabilities.huddles` is false or the query fails (existing). |
+| Off | `SurfaceState` + `SurfaceLinkOut` when `capabilities.huddles` is false or the query fails (section 4 primitive, replaced `SurfaceOff`). |
 
 ## 24 · Later
 

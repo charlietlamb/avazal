@@ -15,6 +15,7 @@ import { useChatDirectory } from "@/components/chat/chat-context";
 import { ComposerSlot } from "@/components/chat/composer-slot";
 import { ConversationHeader } from "@/components/chat/conversation-header";
 import { ConversationIntro } from "@/components/chat/conversation-intro";
+import { ConversationNotice } from "@/components/chat/conversation-notice";
 import { HistoryLimitLine } from "@/components/chat/history-limit-line";
 import { useMessageActions } from "@/components/chat/message-actions-context";
 import { isOwnMessage } from "@/components/chat/message-menu";
@@ -112,6 +113,7 @@ export function ConversationScreen({
           memberIds={authors}
         />
         <ConversationTabsBar conversation={conversation} panel={panel} />
+        <ConversationNotice conversation={conversation} />
         {panel.kind === "messages" ? (
           <>
             <SkeletonScope loading={content.loading}>

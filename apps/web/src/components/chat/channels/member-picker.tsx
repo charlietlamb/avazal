@@ -18,7 +18,7 @@ import {
 import { FIELD, FIELD_INPUT } from "@/components/chat/channels/field-styles";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { LinkOutLabel } from "@/components/chat/link-out-label";
-import { OrgLabel } from "@/components/chat/org-label";
+import { OrgBadge } from "@/components/chat/org-badge";
 import { ContactAvatar } from "@/components/mail/contact-avatar";
 
 const ROW =
@@ -79,7 +79,7 @@ function OptionRow({
       >
         {member.name}
       </span>
-      {org === null ? null : <OrgLabel org={org} />}
+      {org === null ? null : <OrgBadge org={org} size="sm" />}
       <span className="min-w-0 flex-1" />
       {state === "external" ? (
         <LinkOutLabel className="text-2xs leading-3.5" />

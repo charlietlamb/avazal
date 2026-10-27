@@ -14,10 +14,12 @@ import { useSurfacesBackend } from "@/chat/surfaces-backend";
 import { useListCellMutation } from "@/chat/surfaces-mutations";
 import { listQuery } from "@/chat/surfaces-queries";
 import { useChatDirectory } from "@/components/chat/chat-context";
+import { InfoIcon } from "@/components/chat/chat-icons";
 import { ProviderLinkOut } from "@/components/chat/surfaces/provider-link";
 import { CaretDownIcon } from "@/components/chat/surfaces/surface-icons";
+import { SurfaceLinkOut } from "@/components/chat/surfaces/surface-link-out";
 import { SurfaceNote } from "@/components/chat/surfaces/surface-note";
-import { SurfaceOff } from "@/components/chat/surfaces/surface-off";
+import { SurfaceState } from "@/components/chat/surfaces/surface-state";
 import { WithMembers } from "@/components/chat/surfaces/with-members";
 import { ListTable } from "@/components/chat/tabs/list-table";
 
@@ -133,14 +135,14 @@ export function ListTab({
   );
   if (!enabled || (list.isError && list.data === undefined)) {
     return (
-      <SurfaceOff
-        link={null}
-        reason={
+      <SurfaceState
+        action={<SurfaceLinkOut to={conversation.id} />}
+        description={
           rejectionReason(list.error) ??
           "This list can't be read from Avazal yet."
         }
+        icon={<InfoIcon />}
         title="Lists aren't available here"
-        to={conversation.id}
       />
     );
   }

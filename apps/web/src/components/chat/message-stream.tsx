@@ -10,13 +10,12 @@ import {
 import type { PendingEntries } from "@/chat/composer/use-pending-messages";
 import type { StreamItem } from "@/chat/stream-items";
 import type { OlderMessages } from "@/chat/use-older-messages";
-import { DayDivider } from "@/components/chat/day-divider";
 import { HistoryEdge } from "@/components/chat/history-edge";
 import { JumpToUnread } from "@/components/chat/jump-to-unread";
 import { useMessageActions } from "@/components/chat/message-actions-context";
 import { MessageItem } from "@/components/chat/message-item";
-import { NewLine } from "@/components/chat/new-line";
 import { OutboxMessage } from "@/components/chat/outbox-message";
+import { StreamDivider } from "@/components/chat/stream-divider";
 import { MembershipRow, SystemRow } from "@/components/chat/system-row";
 import { useStickToBottom } from "@/components/chat/use-stick-to-bottom";
 
@@ -33,9 +32,9 @@ function Row({
 }) {
   switch (item.kind) {
     case "day":
-      return <DayDivider label={item.label} />;
+      return <StreamDivider kind="day" label={item.label} />;
     case "new":
-      return <NewLine />;
+      return <StreamDivider kind="new" label="New" />;
     case "members":
       return <MembershipRow messages={item.messages} />;
     default: {

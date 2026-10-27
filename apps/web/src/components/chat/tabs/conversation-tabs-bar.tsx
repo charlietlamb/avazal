@@ -1,9 +1,7 @@
 import type { Conversation } from "@avazal/schema/chat";
-import { cn } from "@avazal/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
 import { bookmarkTree } from "@/chat/bookmark-cache";
-import { type ConversationPanel, panelSearch } from "@/chat/chat-view";
+import type { ConversationPanel } from "@/chat/chat-view";
 import { conversationTabs, panelKey } from "@/chat/conversation-tabs";
 import { useSurfacesBackend } from "@/chat/surfaces-backend";
 import { useBookmarkMutations } from "@/chat/surfaces-mutations";
@@ -12,11 +10,10 @@ import { setSurfacesUi, useSurfacesUi } from "@/chat/surfaces-ui";
 import { usePinsSync } from "@/chat/use-pins-sync";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { PlusSmallIcon } from "@/components/chat/surfaces/surface-icons";
+import { BOOKMARK_ICON_BUTTON } from "@/components/chat/tabs/bookmark-chip";
 import { BookmarkDialog } from "@/components/chat/tabs/bookmark-dialog";
 import { BookmarkItems } from "@/components/chat/tabs/bookmark-items";
-
-const TAB =
-  "flex h-8 shrink-0 items-center font-medium text-xs outline-none focus-visible:text-ink";
+import { ConversationTab } from "@/components/chat/tabs/conversation-tab";
 
 export function ConversationTabsBar({
   conversation,
@@ -48,28 +45,17 @@ export function ConversationTabsBar({
   return (
     <nav
       aria-label="Conversation tabs"
-      className="no-scrollbar flex h-8 shrink-0 items-center gap-4.5 overflow-x-auto overflow-y-hidden border-border border-b pr-3 pl-6"
+      className="no-scrollbar flex h-9 shrink-0 items-center gap-5 overflow-x-auto overflow-y-hidden border-border border-b pr-3 pl-6"
     >
       {tabs.map((tab) => (
-        <Link
-          aria-current={tab.key === active ? "page" : undefined}
-          className={cn(
-            TAB,
-            tab.key === active
-              ? "text-ink shadow-underline"
-              : "text-ink-faint hover:text-ink-muted"
-          )}
+        <ConversationTab
+          active={tab.key === active}
+          count={tab.count}
           key={tab.key}
-          search={panelSearch(tab.panel)}
-          to="."
+          panel={tab.panel}
         >
           {tab.label}
-          {tab.count === null ? null : (
-            <span className="pl-1.25 text-ink-subtle tabular-nums">
-              {tab.count}
-            </span>
-          )}
-        </Link>
+        </ConversationTab>
       ))}
       {nodes.length === 0 ? null : (
         <>
@@ -86,7 +72,7 @@ export function ConversationTabsBar({
         {withBookmarks ? (
           <button
             aria-label="Add a bookmark"
-            className="flex size-5 shrink-0 items-center justify-center rounded-tile text-ink-faint outline-none hover:bg-alpha-4 focus-visible:ring-2 focus-visible:ring-ring/30"
+            className={BOOKMARK_ICON_BUTTON}
             onClick={() => setSurfacesUi({ bookmarkDialog: { kind: "add" } })}
             type="button"
           >

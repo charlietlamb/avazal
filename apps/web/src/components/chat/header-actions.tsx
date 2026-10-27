@@ -7,10 +7,12 @@ import { HEADER_ICON_BUTTON } from "@/components/chat/header-styles";
 
 export function HeaderActions({
   bell = true,
+  button = HEADER_ICON_BUTTON,
   label,
   more,
 }: {
   readonly bell?: boolean;
+  readonly button?: string;
   readonly label: string;
   readonly more?: ReactNode;
 }) {
@@ -19,14 +21,14 @@ export function HeaderActions({
       {bell ? (
         <Link
           aria-label="Notifications"
-          className={HEADER_ICON_BUTTON}
+          className={button}
           search={preferencesSearch("notifications")}
           to="."
         >
           <BellIcon />
         </Link>
       ) : null}
-      {more ?? <HeaderMoreButton label={label} />}
+      {more ?? <HeaderMoreButton className={button} label={label} />}
     </>
   );
 }

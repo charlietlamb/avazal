@@ -19,9 +19,7 @@ import {
   CaretDownIcon,
   FolderIcon,
 } from "@/components/chat/surfaces/surface-icons";
-
-const BOOKMARK =
-  "flex h-8 max-w-45 shrink-0 items-center gap-1.25 font-medium text-ink-muted text-xs outline-none hover:text-ink-secondary focus-visible:text-ink [&_svg]:shrink-0 [&_svg]:text-ink-faint";
+import { BOOKMARK_CHIP } from "@/components/chat/tabs/bookmark-chip";
 
 function BookmarkLink({
   bookmark,
@@ -34,7 +32,7 @@ function BookmarkLink({
 }) {
   const link = (
     <a
-      className={BOOKMARK}
+      className={BOOKMARK_CHIP}
       href={bookmark.url ?? undefined}
       rel="noreferrer"
       target="_blank"
@@ -73,7 +71,7 @@ function BookmarkLink({
 function BookmarkFolder({ node }: { readonly node: BookmarkNode }) {
   return (
     <DropdownMenu modal={false}>
-      <DropdownMenuTrigger className={BOOKMARK}>
+      <DropdownMenuTrigger className={BOOKMARK_CHIP}>
         <FolderIcon />
         <span className="truncate">{node.bookmark.title}</span>
         <CaretDownIcon className="size-2.25" />

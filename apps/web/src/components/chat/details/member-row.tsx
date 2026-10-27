@@ -1,7 +1,7 @@
 import type { ChatOrg, Member } from "@avazal/schema/chat";
 import { Button } from "@avazal/ui/components/button";
 import { MemberLink } from "@/components/chat/member-link";
-import { OrgLabel } from "@/components/chat/org-label";
+import { OrgBadge } from "@/components/chat/org-badge";
 import { ContactAvatar } from "@/components/mail/contact-avatar";
 
 export function MemberRow({
@@ -35,7 +35,7 @@ export function MemberRow({
           {isMe ? (
             <span className="text-ink-subtle text-label leading-5">(you)</span>
           ) : null}
-          {org === null ? null : <OrgLabel org={org} />}
+          {org === null ? null : <OrgBadge org={org} size="sm" />}
         </span>
         <span className="truncate text-ink-faint text-xs">
           {[member.title, org === null ? null : "external"]

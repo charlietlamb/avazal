@@ -12,7 +12,10 @@ import { useSurfacesBackend } from "@/chat/surfaces-backend";
 import { canvasQuery } from "@/chat/surfaces-queries";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ProviderLinkOut } from "@/components/chat/surfaces/provider-link";
-import { SurfaceOff } from "@/components/chat/surfaces/surface-off";
+import { FileOutlineIcon } from "@/components/chat/surfaces/surface-icons";
+import { SurfaceLinkOut } from "@/components/chat/surfaces/surface-link-out";
+import { SurfaceState } from "@/components/chat/surfaces/surface-state";
+import { ReadOnlyNotice } from "@/components/chat/tabs/read-only-notice";
 
 const PROSE = [
   "flex flex-col gap-3.5 text-ink-body text-sm leading-5.5",
@@ -96,22 +99,25 @@ export function CanvasTab({
   });
   if (!enabled || (canvas.isError && canvas.data === undefined)) {
     return (
-      <SurfaceOff
-        link={null}
-        reason={
+      <SurfaceState
+        action={<SurfaceLinkOut to={conversation.id} />}
+        description={
           rejectionReason(canvas.error) ??
           "This canvas can't be read from Avazal yet."
         }
+        icon={<FileOutlineIcon />}
         title="Canvases aren't available here"
-        to={conversation.id}
       />
     );
   }
   return (
-    <div className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-6 pt-7 pb-12 [scrollbar-gutter:stable]">
-      <SkeletonScope loading={canvas.data === undefined}>
-        <CanvasBody canvas={canvas.data ?? PLACEHOLDER} />
-      </SkeletonScope>
-    </div>
+    <>
+      <ReadOnlyNotice noun="Canvases" to={conversation.id} />
+      <div className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-6 pt-7 pb-12 [scrollbar-gutter:stable]">
+        <SkeletonScope loading={canvas.data === undefined}>
+          <CanvasBody canvas={canvas.data ?? PLACEHOLDER} />
+        </SkeletonScope>
+      </div>
+    </>
   );
 }

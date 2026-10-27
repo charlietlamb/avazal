@@ -1,5 +1,10 @@
-import { chatClock } from "@/chat/chat-time";
+import { Kbd } from "@avazal/ui/components/ui/kbd";
+import { cn } from "@avazal/ui/lib/utils";
+import { stampTime } from "@/chat/chat-time";
+import { useChatDirectory } from "@/components/chat/chat-context";
 import { JumpUpIcon } from "@/components/chat/chat-icons";
+
+const FOCUS = "outline-none focus-visible:ring-2 focus-visible:ring-brand-key";
 
 export function JumpToUnread({
   count,
@@ -12,24 +17,40 @@ export function JumpToUnread({
   readonly onMarkRead: () => void;
   readonly since: Date;
 }) {
+  const { now } = useChatDirectory();
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-2 z-10 flex justify-center">
-      <div className="pointer-events-auto flex h-7.5 items-center gap-2.5 rounded-full border-edge border-thin bg-raised pr-1.5 pl-3 shadow-floating">
+    <div className="pointer-events-none absolute inset-x-0 top-3 z-10 flex justify-center">
+      <div className="pointer-events-auto flex h-8 items-center gap-0.5 rounded-full bg-brand pr-1 pl-3 text-primary-foreground shadow-floating ring-1 ring-brand-key ring-inset">
         <button
-          className="flex items-center gap-2.5 font-medium text-ink text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
+          className={cn(
+            "flex h-6 items-center rounded-full font-medium text-label leading-4",
+            FOCUS
+          )}
           onClick={onJump}
           type="button"
         >
-          <JumpUpIcon className="text-ink-secondary" />
-          {count === 1 ? "1 new message" : `${count} new messages`} since{" "}
-          {chatClock(since)}
+          <JumpUpIcon />
+          <span className="pr-2 pl-1.5">
+            {count === 1 ? "1 new message" : `${count} new messages`} since{" "}
+            {stampTime(since, now)}
+          </span>
         </button>
+        <span className="h-3.5 w-px shrink-0 bg-brand-key" />
         <button
-          className="flex h-5.5 items-center rounded-full bg-chip px-2 font-medium text-2xs text-ink-secondary leading-3.5 outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-ring/30"
+          className={cn(
+            "flex h-6 items-center gap-1.5 rounded-full pr-1.5 pl-2.5 font-medium text-primary-foreground/85 text-xs hover:bg-brand-key",
+            FOCUS
+          )}
           onClick={onMarkRead}
           type="button"
         >
-          Mark read
+          Mark as read
+          <Kbd
+            className="h-4.5 w-auto min-w-4.5 rounded-tile px-1.25 text-primary-foreground"
+            variant="brand"
+          >
+            Esc
+          </Kbd>
         </button>
       </div>
     </div>

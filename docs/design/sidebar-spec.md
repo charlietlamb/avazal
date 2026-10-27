@@ -63,7 +63,7 @@ Owner: `apps/web/src/components/chat/chat-sidebar-row.tsx`, `channels/channel-ro
 | Element | Value |
 |---|---|
 | Leading | 16px avatar (`ChatAvatar size="xs"`, 4px `rounded-tile` today; Paper 3px with 1px `#FFFFFF1A` inset outline), initials 9 / 12 medium at `avatar-ink`. With avatars off, a 8px hollow `ink-faint` ring. |
-| Name | 13 / 16 `font-book` (450) `ink-muted`; unread semibold `ink`. "you" 12 / 16 regular `ink-faint` after self DMs; external org as `OrgLabel` (16px, `px-1`, 11 / 14 `ink-muted`, `shadow-line`). |
+| Name | 13 / 16 `font-book` (450) `ink-muted`; unread semibold `ink`. "you" 12 / 16 regular `ink-faint` after self DMs; external org as `OrgBadge size="sm"` (16px: 12px org tile + 11 / 14 medium `ink-secondary` on `alpha-4` with a `border` ring; one badge with the conversation header, section 4). |
 | Time | 28px slot (`w-7`), right-aligned, 11 / 14 regular `ink-faint`, `tabular-nums`, clips with an ellipsis ("Oct…"). Today 52px (`w-13`); change it. |
 
 ## 14 · Channel right-click
