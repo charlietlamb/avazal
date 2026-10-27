@@ -3,7 +3,6 @@ import { CalendarDate } from "@avazal/schema/calendar";
 import {
   crossLinkPath,
   eventWhen,
-  messageCount,
   parseCrossLink,
   parseCrossLinkPath,
 } from "@/chat/cross-link";
@@ -84,11 +83,6 @@ describe("cross link path", () => {
 });
 
 describe("pill details", () => {
-  test("counts messages", () => {
-    expect(messageCount(1)).toBe("1 message");
-    expect(messageCount(3)).toBe("3 messages");
-  });
-
   test("shows the weekday and time of an event", () => {
     expect(
       eventWhen(

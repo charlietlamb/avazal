@@ -1,6 +1,7 @@
 import type { DirectoryChannel } from "@avazal/schema/chat-channels-api";
 import { List } from "@avazal/ui/components/list";
 import { PILL } from "@avazal/ui/lib/pill";
+import { plural } from "@avazal/ui/lib/plural";
 import { cn } from "@avazal/ui/lib/utils";
 import { ArchiveIcon, SmallCheckIcon } from "@/components/chat/chat-icons";
 import { ChatLink } from "@/components/chat/chat-link";
@@ -14,7 +15,7 @@ const REVEAL_ON_ROW =
 const describe = ({ conversation, joined, memberCount }: DirectoryChannel) =>
   [
     joined && !conversation.archived ? "Joined" : null,
-    memberCount === 1 ? "1 member" : `${memberCount} members`,
+    plural(memberCount, "member"),
     conversation.shared === "none" ? null : "Shared",
     conversation.purpose === "" ? null : conversation.purpose,
   ]

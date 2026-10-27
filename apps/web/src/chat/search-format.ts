@@ -15,9 +15,6 @@ export const searchTime = (at: Date, now: Date, timeZone?: string) => {
     : weekStamp(at, now, timeZone);
 };
 
-export const resultsLabel = (count: number) =>
-  count === 1 ? "1 result" : `${count} results`;
-
 const LOCAL_FIRST = "Recent messages come from Avazal first.";
 
 export const providerNote = (

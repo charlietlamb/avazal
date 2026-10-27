@@ -1,7 +1,6 @@
 import type { CalendarEventView } from "@avazal/schema/calendar-api";
 import type { LocalDate } from "@avazal/schema/zoned-time";
 import { formatLocalDay } from "@avazal/ui/lib/format-date";
-import { plural } from "@avazal/ui/lib/plural";
 import { weekdayClock } from "@avazal/ui/lib/time-label";
 import { localDateFromKey } from "@/calendar/calendar-layout";
 import {
@@ -79,8 +78,6 @@ export const parseCrossLinkPath = (raw: unknown): CrossLink | null => {
       : null;
   return url === null ? null : fromAppUrl(url);
 };
-
-export const messageCount = (count: number) => plural(count, "message");
 
 export const eventWhen = (
   { time }: Pick<CalendarEventView, "time">,

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { providerNote, resultsLabel, searchTime } from "@/chat/search-format";
+import { providerNote, searchTime } from "@/chat/search-format";
 
 const now = new Date("2026-10-21T10:15:00Z");
 const zone = "UTC";
@@ -37,13 +37,6 @@ describe("searchTime", () => {
         "Europe/London"
       ),
     ]).toEqual(["Yesterday 1:00 PM", "Sat 12:00 PM"]);
-  });
-});
-
-describe("resultsLabel", () => {
-  test("pluralises", () => {
-    expect(resultsLabel(1)).toBe("1 result");
-    expect(resultsLabel(12)).toBe("12 results");
   });
 });
 

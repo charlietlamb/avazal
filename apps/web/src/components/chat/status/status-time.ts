@@ -1,4 +1,5 @@
 import { dayOffset } from "@avazal/ui/lib/format-date";
+import { pluralForm } from "@avazal/ui/lib/plural";
 import { clock12, weekdayDate } from "@avazal/ui/lib/time-label";
 import { tzOffset } from "@date-fns/tz";
 
@@ -18,7 +19,7 @@ export const untilLabel = (until: Date, now: Date, timeZone: string) => {
 const hoursText = (minutes: number) => {
   const hours = minutes / HOUR_MINUTES;
   const rounded = Number.isInteger(hours) ? String(hours) : hours.toFixed(1);
-  return hours === 1 ? "1 hour" : `${rounded} hours`;
+  return `${rounded} ${pluralForm(hours, "hour")}`;
 };
 
 export const offsetLabel = (now: Date, theirZone: string, myZone: string) => {

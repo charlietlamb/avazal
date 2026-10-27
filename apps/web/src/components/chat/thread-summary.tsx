@@ -1,4 +1,5 @@
 import type { ChatMessage } from "@avazal/schema/chat-message";
+import { plural } from "@avazal/ui/lib/plural";
 import { cn } from "@avazal/ui/lib/utils";
 import { memberSpeaker } from "@/chat/chat-directory";
 import { replyStamp } from "@/chat/chat-time";
@@ -37,7 +38,7 @@ export function ThreadSummary({ message }: { readonly message: ChatMessage }) {
         ))}
       </AvatarStack>
       <span className="font-semibold text-ink-menu text-label leading-4">
-        {thread.replyCount === 1 ? "1 reply" : `${thread.replyCount} replies`}
+        {plural(thread.replyCount, "reply", "replies")}
       </span>
       <span className="grid text-xs">
         <span

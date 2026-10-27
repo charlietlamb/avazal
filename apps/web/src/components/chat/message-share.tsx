@@ -1,9 +1,9 @@
 import type { MessageShare as MessageShareAttachment } from "@avazal/schema/chat-message";
 import { Dot } from "@avazal/ui/components/dot";
 import { QuoteBar } from "@avazal/ui/components/quote-bar";
+import { plural } from "@avazal/ui/lib/plural";
 import { dayLabel } from "@avazal/ui/lib/time-label";
 import { tsToDate } from "@/chat/message-ts";
-import { repliesLabel } from "@/chat/thread-rows";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ChatLink } from "@/components/chat/chat-link";
@@ -70,7 +70,7 @@ export function MessageShare({
             {conversation === undefined || replyCount === 0 ? null : <Dot />}
             {replyCount === 0 ? null : (
               <span className="text-ink-subtle">
-                {repliesLabel(replyCount)}
+                {plural(replyCount, "reply", "replies")}
               </span>
             )}
           </span>

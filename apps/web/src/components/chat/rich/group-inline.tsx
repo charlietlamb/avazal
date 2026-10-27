@@ -3,6 +3,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@avazal/ui/components/popover";
+import { plural } from "@avazal/ui/lib/plural";
 import { FLOATING_PANEL } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { UsersThreeIcon } from "@phosphor-icons/react";
@@ -45,7 +46,7 @@ export function GroupInline({
         className={cn(FLOATING_PANEL, "flex w-60 flex-col")}
       >
         <p className="flex h-6.5 shrink-0 items-center px-2 font-medium text-ink-subtle text-xs leading-4">
-          @{group.handle} · {count} {count === 1 ? "member" : "members"}
+          @{group.handle} · {plural(count, "member")}
         </p>
         {group.memberIds.map((memberId) => (
           <MemberLink

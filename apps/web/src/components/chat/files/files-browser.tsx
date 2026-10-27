@@ -1,11 +1,11 @@
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import type { FilesPage } from "@avazal/schema/chat-surfaces";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
+import { plural } from "@avazal/ui/lib/plural";
 import { useState } from "react";
 import { memberName } from "@/chat/chat-directory";
 import {
   type FileFilters,
-  fileCount,
   filterFiles,
   NO_FILE_FILTERS,
 } from "@/chat/file-kinds";
@@ -41,7 +41,7 @@ function Browser({ page }: { readonly page: FilesPage | undefined }) {
     <div className="flex min-h-0 flex-1">
       <div className="flex min-w-0 flex-1 flex-col">
         <FilesToolbar
-          count={page === undefined ? null : fileCount(shown.length)}
+          count={page === undefined ? null : plural(shown.length, "file")}
           filters={filters}
           onChange={(patch) => setFilters({ ...filters, ...patch })}
           sharers={sharers}

@@ -58,9 +58,6 @@ export const filterFiles = (
       includesText(filters.query, fileTitle(entry.file), entry.file.name)
   );
 
-export const fileCount = (count: number) =>
-  `${count} ${count === 1 ? "file" : "files"}`;
-
 export const emptyFilesCopy = (filters: FileFilters) => {
   if (filters.query.trim() !== "" || filters.sharer !== null) {
     return {

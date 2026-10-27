@@ -1,4 +1,5 @@
 import type { SmartLabel, ThreadRow } from "@avazal/schema/mail-ai";
+import { plural } from "@avazal/ui/lib/plural";
 import { daysBetween } from "@avazal/ui/lib/time-label";
 import { isOverdue } from "@/mail/list-items";
 import { type MailView, matchView } from "@/mail/mail-view";
@@ -14,8 +15,6 @@ const READY = new Set(["Ready"]);
 
 const DAY_HOURS = 24;
 
-const gapLabel = (gaps: number) => (gaps === 1 ? "1 gap" : `${gaps} gaps`);
-
 const HOURS_PER_DAY_ROUNDING = 20;
 
 const usually = (hours: number | null) => {
@@ -24,10 +23,10 @@ const usually = (hours: number | null) => {
   }
   if (hours < HOURS_PER_DAY_ROUNDING) {
     const rounded = Math.max(1, Math.round(hours));
-    return rounded === 1 ? "Usually 1 hour" : `Usually ${rounded} hours`;
+    return `Usually ${plural(rounded, "hour")}`;
   }
   const days = Math.max(1, Math.round(hours / DAY_HOURS));
-  return days === 1 ? "Usually 1 day" : `Usually ${days} days`;
+  return `Usually ${plural(days, "day")}`;
 };
 
 const draftsViewChip = (thread: ThreadRow): RowChip | null => {
@@ -39,7 +38,7 @@ const draftsViewChip = (thread: ThreadRow): RowChip | null => {
     return { label: "Out of date", tone: "neutral" };
   }
   return draft.gaps > 0
-    ? { label: gapLabel(draft.gaps), tone: "attention" }
+    ? { label: plural(draft.gaps, "gap"), tone: "attention" }
     : { label: "Ready", tone: "ai" };
 };
 
@@ -59,7 +58,7 @@ const listChip = (
 ): RowChip | null => {
   const draft = thread.draft;
   if (draft && READY.has(draft.status) && draft.gaps > 0) {
-    return { label: gapLabel(draft.gaps), tone: "neutral" };
+    return { label: plural(draft.gaps, "gap"), tone: "neutral" };
   }
   if (draft && READY.has(draft.status)) {
     return thread.waiting
@@ -102,10 +101,10 @@ export const waitingElapsed = (thread: ThreadRow, now: Date) => {
   const since = thread.waiting?.since ?? thread.lastMessageAt;
   const hours = Math.floor((now.getTime() - since.getTime()) / HOUR_MS);
   if (hours < DAY_HOURS) {
-    return hours === 1 ? "1 hour" : `${hours} hours`;
+    return plural(hours, "hour");
   }
   const days = daysBetween(since, now);
-  return days === 1 ? "1 day" : `${days} days`;
+  return plural(days, "day");
 };
 
 export const waitingTone = (thread: ThreadRow, now: Date) =>

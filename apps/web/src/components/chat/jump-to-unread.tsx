@@ -1,4 +1,5 @@
 import { Kbd } from "@avazal/ui/components/kbd";
+import { plural } from "@avazal/ui/lib/plural";
 import { cn } from "@avazal/ui/lib/utils";
 import { stampTime } from "@/chat/chat-time";
 import { useChatDirectory } from "@/components/chat/chat-context";
@@ -31,8 +32,7 @@ export function JumpToUnread({
         >
           <JumpUpIcon />
           <span className="pr-2 pl-1.5">
-            {count === 1 ? "1 new message" : `${count} new messages`} since{" "}
-            {stampTime(since, now)}
+            {plural(count, "new message")} since {stampTime(since, now)}
           </span>
         </button>
         <span className="h-3.5 w-px shrink-0 bg-brand-key" />

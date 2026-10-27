@@ -1,3 +1,4 @@
+import { plural } from "@avazal/ui/lib/plural";
 import { FLOATING_PANEL } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { Fragment, type ReactNode } from "react";
@@ -55,10 +56,7 @@ const partsOf = (
           <span className={cn(TILE, "bg-alpha-8 text-ink-secondary")}>@</span>
         ),
         name: item.group.handle,
-        note:
-          item.adds.length === 1
-            ? "Adds 1 person"
-            : `Adds ${item.adds.length} people`,
+        note: `Adds ${plural(item.adds.length, "person", "people")}`,
       };
   }
 };

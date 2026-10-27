@@ -1,5 +1,6 @@
 import type { Usergroup } from "@avazal/schema/chat";
 import { List } from "@avazal/ui/components/list";
+import { plural } from "@avazal/ui/lib/plural";
 
 export function GroupRow({ group }: { readonly group: Usergroup }) {
   const count = group.memberIds.length;
@@ -15,7 +16,7 @@ export function GroupRow({ group }: { readonly group: Usergroup }) {
         </List.Description>
       </List.Content>
       <List.Meta className="w-30 text-ink-muted leading-5">
-        {count === 1 ? "1 member" : `${count} members`}
+        {plural(count, "member")}
       </List.Meta>
     </List.Row>
   );
