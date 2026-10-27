@@ -15,10 +15,10 @@ Owner decisions that override the boards:
 |---|---|---|
 | Sidebar row | `apps/web/src/components/mail/sidebar-nav-item.tsx` `SIDEBAR_ITEM` | every nav, channel and DM row |
 | Count slot | `apps/web/src/components/mail/sidebar-slot.tsx` `SidebarSlot` (new; `sidebar-count.tsx` stays the People pill) | nav counts, channel counts; shared with mail nav rows |
-| Keycap | `packages/ui/src/components/ui/kbd.tsx` via `KeyTiles` | New message `C`, menu shortcuts, browse `esc` / `↵`, connect `⌘↵` |
+| Keycap | `packages/ui/src/components/kbd.tsx` via `KbdKeys` | New message `C`, menu shortcuts, browse `esc` / `↵`, connect `⌘↵` |
 | Menus | `packages/ui/src/lib/popup.ts`, `dropdown-menu.tsx`, `context-menu.tsx` | channel right-click, Channels + menu |
 | Command list | `packages/ui/src/components/ui/command.tsx`, `apps/web/src/components/shell/command-menu-styles.ts`, `command-menu-footer.tsx`, `command-menu-glyphs.tsx` | Browse channels dialog |
-| Connect screen | `apps/web/src/components/shell/connect-state.tsx`, `empty-art.tsx` | chat not connected and connecting main area (same layout as Inbox and Calendar) |
+| Connect screen | `EmptyState variant="connect"` (`packages/ui/src/components/empty-state.tsx`), `apps/web/src/components/shell/empty-art.tsx` | chat not connected and connecting main area (same layout as Inbox and Calendar) |
 | Avatar | `apps/web/src/components/chat/chat-avatar.tsx` `size="xs"` | DM rows |
 
 ## 11 · Nav rows
@@ -34,7 +34,7 @@ Owner: `apps/web/src/components/chat/chat-sidebar-nav.tsx` (`ChatSidebarNav`, `N
 | Active row | `tab-active` fill, 1px inset `tab-edge` ring, `shadow-panel`, label and glyph `ink` (Paper's ref boards draw the old `#FFFFFF13` / `#FFFFFF14`; section 1 maps both to these tokens). |
 | Trailing slot | one 18px slot (`SidebarSlot`: `flex h-4.5 min-w-4.5 shrink-0 items-center justify-center`), last in the row. Because the New message keycap is 18px wide (`Kbd` `min-w-4.5`) and sits last in the same row, every count centres under the `C`. Empty slots still render so nothing moves when a count appears. |
 | Count | 11 / 14 regular `ink-faint`, `tabular-nums` (`text-2xs leading-3.5`). Hidden when 0 (slot kept). |
-| New message | compose glyph, "New message", `<KeyTiles keys={["c"]} />` (18px keycap, 11 / 12 medium `ink-muted`). |
+| New message | compose glyph, "New message", `<KbdKeys keys={["c"]} />` (18px keycap, 11 / 12 medium `ink-muted`). |
 | Activity | bell glyph, count = unread total. |
 | Threads | thread glyph, no count. |
 | Drafts & sent | paper-plane glyph, count = drafts. |

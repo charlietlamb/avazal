@@ -136,7 +136,7 @@ function EmptyStateRoot({
 }
 
 export function EmptyStateIcon({ children }: { readonly children: ReactNode }) {
-  return <span className={use(EmptyStateContext).icon}>{children}</span>;
+  return <div className={use(EmptyStateContext).icon}>{children}</div>;
 }
 
 export function EmptyStateHeader({

@@ -26,17 +26,19 @@ export function SyncCard({
   const direct = rows.filter((row) => isDirect(row.conversation));
   return (
     <EmptyState variant="card">
-      <EmptyState.Content>
-        <div className="flex items-baseline justify-between gap-3">
-          <EmptyState.Title>{`Syncing ${workspace.name}`}</EmptyState.Title>
-          <span className="text-ink-muted text-xs tabular-nums">
-            {percent}%
-          </span>
-        </div>
-        <EmptyState.Description>
-          {`${label} limits how fast apps can read history, so recent messages load first. Older history fills in over the next few hours.`}
-        </EmptyState.Description>
-      </EmptyState.Content>
+      <EmptyState.Header>
+        <EmptyState.Content>
+          <div className="flex items-baseline justify-between gap-3">
+            <EmptyState.Title>{`Syncing ${workspace.name}`}</EmptyState.Title>
+            <span className="text-ink-muted text-xs tabular-nums">
+              {percent}%
+            </span>
+          </div>
+          <EmptyState.Description>
+            {`${label} limits how fast apps can read history, so recent messages load first. Older history fills in over the next few hours.`}
+          </EmptyState.Description>
+        </EmptyState.Content>
+      </EmptyState.Header>
       <div className="h-1 overflow-hidden rounded-xs bg-border">
         <div
           className="h-1 origin-left rounded-xs bg-ink transition-transform"

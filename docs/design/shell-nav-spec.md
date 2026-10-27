@@ -14,8 +14,8 @@ Owner decisions that override the boards:
 
 | Primitive | Path | API |
 |---|---|---|
-| Keycap | `packages/ui/src/components/ui/kbd.tsx` | `<Kbd>` (default `variant="keycap"`), all `kbd` props pass through (`aria-hidden`, `className`). `variant="inline"` only inside filled buttons (`ShortcutKeys`), `variant="brand"` only on `brand` buttons. |
-| Key sequences | `apps/web/src/components/mail/key-tiles.tsx` | `<KeyTiles keys={[keysFor(command)]} />` renders keymap sequences as keycaps with an sr-only spoken label. |
+| Keycap | `packages/ui/src/components/kbd.tsx` | `<Kbd>` (default `variant="default"`), all `kbd` props pass through (`aria-hidden`, `className`). `variant="inline"` only inside filled buttons (`KbdShortcut`), `brand` and `brand-label` (`KbdChord`) only on `brand` buttons. |
+| Key sequences | `packages/ui/src/components/kbd.tsx` | `<KbdKeys keys={[keysFor(command)]} />` renders keymap sequences as keycaps with an sr-only spoken label. |
 | Menu classes | `packages/ui/src/lib/popup.ts` | `MENU_SURFACE`, `MENU_ITEM`, `MENU_LABEL`, `MENU_NOTE`, `MENU_FOOTNOTE`, `MENU_FIELD`, `MENU_HINT`, `MENU_ICON`, `MENU_MARK`, `MENU_CARET`, `MENU_SEPARATOR`. |
 | Menu components | `packages/ui/src/components/dropdown-menu.tsx` | `DropdownMenuContent` and `DropdownMenuSubContent` apply `MENU_SURFACE` (pass only a width). `DropdownMenuItem`, `DropdownMenuCheckboxItem`, `DropdownMenuSubTrigger` apply `MENU_ITEM` (the sub trigger ends in `MENU_CARET`). `DropdownMenuLabel` (must sit inside `DropdownMenuGroup`). `DropdownMenuShortcut` renders a trailing `<Kbd>` with `ml-auto`. `DropdownMenuSeparator`. |
 | Right-click menu | `packages/ui/src/components/context-menu.tsx` | `<ContextMenu><ContextMenuTrigger className="contents">…</ContextMenuTrigger><DropdownMenuContent>…</DropdownMenuContent></ContextMenu>` (pattern in `sidebar-channel-menu.tsx`). |

@@ -43,10 +43,10 @@ Generic primitives live in `packages/ui`; everything here needs chat state, icon
 
 | Primitive | Path | API | Used by |
 |---|---|---|---|
-| `ConversationBar` | `chat/conversation-bar.tsx` | `source: { name, to }`, `bell = true`, `end?`, `more?`, children; 44px (`h-11`), `pl-4.5 pr-3`, 8px gap, no bottom line (the tab row draws it), `@container/conversation-bar`; 28px `ChatSourceMark` (14px mark, `mr-0.5`), then children, `end`, then `HeaderActions` with `CONVERSATION_ICON_BUTTON` | channel, DM, group DM and self DM headers |
+| `ConversationBar` | `chat/conversation-bar.tsx` | `source: { name, to }`, `bell = true`, `end?`, `more?`, children; 44px (`h-11`), `pl-4.5 pr-3`, 8px gap, no bottom line (the tab row draws it), `@container/conversation-bar`; 28px `ChatSourceMark` (14px mark, `mr-0.5`), then children, `end`, then `HeaderActions` with the `toolbar` `lg` `IconButton` | channel, DM, group DM and self DM headers |
 | `ConversationTitle` | `chat/conversation-title.tsx` | `leading?`, `trailing?`, className, children; `min-w-0` 6px gap (`gap-2` for avatar leads), leading svg 16px `ink-secondary`, name 15 / 20 semibold `ink` `tracking-control` truncating last | every header |
 | `ConversationTopic` | `chat/conversation-topic.tsx` | children, className; 13 / 20 `ink-faint`, `pl-1`, `flex-1 basis-0 min-w-0 truncate`, so it is the first thing to shrink | channel topic, group topic, DM status line, self "Notes, drafts and links for yourself" |
-| `CONVERSATION_ICON_BUTTON` | `chat/header-styles.ts` | 28px `rounded-control`, 16px glyph `icon`, hover `alpha-4` + `ink-secondary`, open (`aria-expanded` / `data-popup-open`) `alpha-8` + `ink` | bell, More, menu triggers |
+| `IconButton` `toolbar` `lg` | `packages/ui/src/components/icon-button.tsx` (`iconButtonVariants`) | 28px `rounded-control`, 16px glyph `icon`, hover `alpha-4` + `ink-secondary`, open (`aria-expanded` / `data-popup-open`) `alpha-8` + `ink` | bell, More, menu triggers |
 | `MemberStack` | `chat/member-stack.tsx` | `memberCount`, `memberIds`; 28px link to details · members, `rounded-control`, `shadow-line`, `pl-1 pr-2`, 6px gap; three faces in `AvatarStack`, count 13 / 16 medium `ink-secondary` tabular; under `@max-lg/conversation-bar` (512px) the faces hide and only the count stays | channel header |
 | `AvatarStack` | `chat/avatar-stack.tsx` | `size: "sm" \| "lg"`, children (avatars or links around them); `sm` 20px `rounded-item`, 4px overlap, 2px `panel` ring; `lg` 56px `rounded-panel`, 10px overlap, 3px ring | member stack, group DM header, thread summary faces (phase B), group DM intro (phase B) |
 | `OrgBadge` | `chat/org-badge.tsx` | `org`, `size: "sm" \| "md" = "md"`, className; `alpha-4` + 1px `border` ring; `md` 20px `rounded-sm` `pl-0.75 pr-1.75`, 14px tile, 12 / 16 medium `ink-secondary`; `sm` 16px, 12px tile, 11 / 14 | channel title (shared), external DM title, sidebar DM rows, member rows, member picker, profile pane (replaced `OrgLabel`) |
@@ -59,8 +59,8 @@ Generic primitives live in `packages/ui`; everything here needs chat state, icon
 | `StreamDivider` | `chat/stream-divider.tsx` | `kind: "day" \| "new"`, `label`; label left, 10px gap, 1px rule; `day` 40px `pt-4.5 pb-1.5` 12 / 16 medium `ink-subtle` + `border-subtle` (`data-day-divider`); `new` 24px 12 / 16 semibold `ink` + `edge` (`data-new-line`) | message stream (replaced `DayDivider`, `NewLine`) |
 | `JumpToUnread` | `chat/jump-to-unread.tsx` | `count`, `since`, `onJump`, `onMarkRead`; floats `top-3` centred; 32px `brand` pill, `pl-3 pr-1`, 1px inset `brand-key` ring + `shadow-floating`; 12px up arrow, 13 / 16 medium "14 new messages since Yesterday 3:02 PM" (`stampTime`), 1×14px `brand-key` divider, 24px "Mark as read" 12 / 16 medium `primary-foreground/85` + `Kbd variant="brand"` Esc | message stream |
 | `reactionPill` | `chat/reaction-pill.ts` | `{ own, interactive }` → class; 24px `rounded-full` `px-2`, 4px gap, 12 / 16 semibold, 1px inset ring; own `ink/10` + `ink/25` + `ink`, other `alpha-4` + `border` + `ink-muted`; hover `ink/15` / `alpha-8` | `ReactionPills`, add-reaction button |
-| `SurfaceState` | `chat/surfaces/surface-state.tsx` | `icon`, `title`, `description`, `action?`; centred in `flex-1`, `pb-6`, 6px gap; 20px `ink-faint` glyph, `pt-1` 13 / 20 medium `ink-body` title, 12 / 16 `ink-faint` copy (max 400px), `pt-2.5` action | pins empty / off, canvas off, files off, list off / error, huddles off (replaced `SurfaceOff`) |
-| `SurfaceLinkOut` | `chat/surfaces/surface-link-out.tsx` | `to`; 28px `Button variant="line" size="mail"` look, "Open in Slack ↗" | `SurfaceState` actions |
+| `EmptyState variant="surface"` | `packages/ui/src/components/empty-state.tsx` | `EmptyState.Icon`, `.Title`, `.Description`, `.Actions`; centred in `flex-1`, `pb-6`, 6px gap; 20px `ink-faint` glyph, `pt-1` 13 / 20 medium `ink-body` title, 12 / 16 `ink-faint` copy (max 400px), `pt-2.5` action | pins empty / off, canvas off, files off, list off / error, huddles off (replaced `SurfaceOff`) |
+| `SurfaceLinkOut` | `chat/surfaces/surface-link-out.tsx` | `to`; 28px `Button variant="line" size="mail"` look, "Open in Slack ↗" | surface `EmptyState.Actions` |
 | Intro and state buttons | `Button variant="line" size="mail"` | 28px, `rounded-control`, 13 / 16 | View profile, Conversation details, Channel details, Add people ↗, Edit profile, Set a status, Try again |
 | Rows | `ListRow`, `RowLane`, `RowText`, `RowMeta`, `RowActions`, `DataTable` (`packages/ui`) | see `home-screens-spec.md` | pins (41), list tab (39) |
 | Menus | `DropdownMenu*`, `MENU_*` (`popup.ts`), `ChannelMenuItem`, `LinkOutNote` | see `shell-nav-spec.md` | More menus (32, 34), bookmark folder menu (37) |
@@ -78,7 +78,7 @@ Board 1ZZY-0, a sheet of nine states. One 44px title row for every conversation,
 | Kind glyph + name | `ConversationTitle`: 16px `HashIcon` / `LockIcon` / `SharedIcon` in `ink-secondary`, 6px gap, name 15 / 20 semibold `ink`, -0.01em. Private: lock replaces #. Pending share: clock glyph (`PendingIcon`) in `ink-muted` and a 20px "Pending" chip (`alpha-4`, `border` ring, `px-1.75`, 12 / 16 medium `ink-muted`) as `trailing`. |
 | Topic | `ConversationTopic`, 13 / 20 `ink-faint`, `pl-1`, one line, truncates first. |
 | Members | `MemberStack`: 28px, `shadow-line`, faces 20px `rounded-item` 4px overlap 2px `panel` ring, count 13 / 16 medium `ink-secondary`. |
-| Bell, More | 28px `CONVERSATION_ICON_BUTTON`, 16px glyph `icon`. Muted: bell with a slash on an `alpha-4` tile, glyph `ink-secondary`; the name stays full contrast. More open: `alpha-8`, glyph `ink`. |
+| Bell, More | 28px `IconButton` `toolbar` `lg`, 16px glyph `icon`. Muted: bell with a slash on an `alpha-4` tile, glyph `ink-secondary`; the name stays full contrast. More open: `alpha-8`, glyph `ink`. |
 | Shared (Slack Connect) | `OrgBadge` (md) after the name. Notice: globe, "Shared with Northwind. 4 people from their org can read everything here." + "Channel details" (opens details · about). |
 | Pending | Notice: clock, "Waiting for Harbor to accept. They'll see everything sent here once they join." + "Open in Slack ↗". Sending still works. |
 | External DM | 20px avatar with presence, name, `OrgBadge` (md). No members, no topic. Notice: globe, "Jonas is from Northwind, outside Autumn. Keep anything internal out of this DM." No action. |
@@ -129,7 +129,7 @@ Notice strip, then a 48px title row `px-6`: 15 / 20 semibold `ink` name, 13 / 20
 
 ## Surface off / empty (42)
 
-One `SurfaceState` for every tab body. Copy:
+One surface `EmptyState` for every tab body. Copy:
 
 | State | Glyph | Title | Copy | Action |
 |---|---|---|---|---|
@@ -179,7 +179,7 @@ Shared primitives above are done; change them only by adding a variant. `chat-ic
 3. Stream (30, 45–47): `message-stream.tsx`, `jump-to-unread.tsx` + Esc in `use-chat-keymap.ts`, typing row (`typing-indicator.tsx`, `chat-composer.tsx`, `conversation-screen.tsx`), `thread-summary.tsx` on `AvatarStack` with `ink-menu` copy, verify `message-item.tsx` variant A.
 4. Intro and history edge (43, 44): `conversation-intro.tsx`, `self-intro-actions.tsx`, `history-edge.tsx` (skeleton rows, progress track), `history-limit-line.tsx`.
 5. Tab row and bookmarks (36, 37): `tabs/conversation-tabs-bar.tsx` (order, icons, second bookmarks row), `tabs/bookmark-items.tsx`, folder menu, `apps/web/src/chat/conversation-tabs.ts`.
-6. Tab bodies (38, 39, 41, 42): `tabs/canvas-tab.tsx`, `tabs/list-tab.tsx` / `list-table.tsx` / `list-cell.tsx`, `tabs/pins-panel.tsx` + new `tabs/pin-row.tsx`, per-surface `SurfaceState` copy, list error Try again.
+6. Tab bodies (38, 39, 41, 42): `tabs/canvas-tab.tsx`, `tabs/list-tab.tsx` / `list-table.tsx` / `list-cell.tsx`, `tabs/pins-panel.tsx` + new `tabs/pin-row.tsx`, per-surface `EmptyState` copy, list error Try again.
 7. Gate after each step: `bunx ultracite check`, `bun run typecheck`, `bun run knip`, `bun run test`; one commit per step.
 
 ## Verification
