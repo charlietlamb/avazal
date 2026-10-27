@@ -1,5 +1,6 @@
 import type { Conversation } from "@avazal/schema/chat";
 import type { ConversationId } from "@avazal/schema/chat-ids";
+import { List } from "@avazal/ui/components/list";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 import { postingLines } from "@/chat/channel-admin";
@@ -8,7 +9,6 @@ import { isChannel } from "@/chat/chat-directory";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ArchiveIcon, LockIcon, TrashIcon } from "@/components/chat/chat-icons";
 import { NameRow } from "@/components/chat/details/about-tab";
-import { DetailRow, DetailValue } from "@/components/chat/details/detail-row";
 import { LinkOutLabel } from "@/components/chat/link-out-label";
 
 const ACTION_ROW =
@@ -63,19 +63,29 @@ export function SettingsTab({
   );
   return (
     <>
-      {channel ? <NameRow conversation={conversation} /> : null}
-      <DetailRow action={change} title="Posting permissions">
-        {postingLines(conversation).map((line) => (
-          <DetailValue key={line}>{line}</DetailValue>
-        ))}
-      </DetailRow>
-      {channel && capabilities?.huddles ? (
-        <DetailRow action={change} title="Huddles">
-          <DetailValue>
-            Members can start and join huddles in this channel
-          </DetailValue>
-        </DetailRow>
-      ) : null}
+      <List density="ruled">
+        {channel ? <NameRow conversation={conversation} /> : null}
+        <List.Row>
+          <List.Content>
+            <List.Title>Posting permissions</List.Title>
+            {postingLines(conversation).map((line) => (
+              <List.Description key={line}>{line}</List.Description>
+            ))}
+          </List.Content>
+          {change}
+        </List.Row>
+        {channel && capabilities?.huddles ? (
+          <List.Row>
+            <List.Content>
+              <List.Title>Huddles</List.Title>
+              <List.Description>
+                Members can start and join huddles in this channel
+              </List.Description>
+            </List.Content>
+            {change}
+          </List.Row>
+        ) : null}
+      </List>
       {channel ? (
         <div className="flex flex-col pt-3 pb-4">
           {conversation.kind === "channel" ? (
