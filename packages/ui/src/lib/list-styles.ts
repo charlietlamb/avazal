@@ -30,7 +30,7 @@ export const LIST_HEADING =
   "flex h-7 shrink-0 items-end px-3 pb-1.5 font-medium text-ink-subtle text-xs leading-4";
 
 export const LIST_ROW_LINK =
-  "absolute inset-0 rounded-md outline-none focus-visible:ring-1 focus-visible:ring-tab-edge focus-visible:ring-inset";
+  "absolute inset-0 rounded-md outline-none focus-visible:ring-1 focus-visible:ring-tab-edge focus-visible:ring-inset group-data-cursor/row:focus-visible:ring-0";
 
 export const LIST_ACTIONS =
   "relative z-10 flex shrink-0 items-center justify-end gap-1.5";

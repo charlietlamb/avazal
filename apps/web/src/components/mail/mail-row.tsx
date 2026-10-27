@@ -40,7 +40,6 @@ export function MailRow({
     >
       <List.RowLink
         aria-label={label}
-        className="focus-visible:ring-0"
         onClick={() => actions.activate(id)}
         render={<MailLink go={go} />}
       />
