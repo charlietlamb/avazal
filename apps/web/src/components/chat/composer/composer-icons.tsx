@@ -41,19 +41,6 @@ export const BulletListIcon = line(
   <path d="M6 4h7.5M6 8h7.5M6 12h7.5M2.5 4h.01M2.5 8h.01M2.5 12h.01" />
 );
 
-export const OrderedListIcon = line(
-  <path d="M6.5 4h7M6.5 8h7M6.5 12h7M2.5 3.5h1v2.5M2.5 10.5h1.5l-1.5 2h1.5" />
-);
-
-export const QuoteIcon = line(<path d="M3 3v10M6.5 4h7M6.5 8h7M6.5 12h4" />);
-
-export const CodeBlockIcon = line(
-  <>
-    <rect height="11" rx="1.5" width="12" x="2" y="2.5" />
-    <path d="m5.5 6.5-1.5 1.5 1.5 1.5M10.5 6.5l1.5 1.5-1.5 1.5" />
-  </>
-);
-
 export const WorkflowIcon = line(<path d="M4 3v10l9-5z" />);
 
 export const AppsIcon = line(
@@ -78,10 +65,6 @@ export const AlertIcon = line(
     <path d="M8 5v3.5M8 10.8h.01" />
   </>,
   12
-);
-
-export const LinkChainIcon = line(
-  <path d="M7 9a2.5 2.5 0 0 0 3.5 0l2-2A2.5 2.5 0 0 0 9 3.5L8 4.5M9 7a2.5 2.5 0 0 0-3.5 0l-2 2A2.5 2.5 0 0 0 7 12.5l1-1" />
 );
 
 export const TickIcon = line(<path d="m3.5 8.5 3 3 6-7" />);

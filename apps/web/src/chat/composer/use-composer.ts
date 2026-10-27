@@ -130,10 +130,7 @@ export function useComposer({
       cancellable: onCancel !== undefined,
       editing: state.mode.kind === "edit",
       mac,
-      open:
-        state.autocomplete !== null ||
-        state.menu !== "none" ||
-        state.formatting,
+      open: state.autocomplete !== null || state.menu !== "none",
       suggesting: state.autocomplete !== null && suggestions.length > 0,
       withEditLast: onEditLast !== undefined,
     });

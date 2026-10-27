@@ -9,7 +9,6 @@ import {
   optionId,
 } from "@/components/chat/composer/composer-suggestions";
 import { ComposerToolbar } from "@/components/chat/composer/composer-toolbar";
-import { FormattingBar } from "@/components/chat/composer/formatting-bar";
 import { DropOverlay } from "@/components/mail/drop-overlay";
 
 export function ComposerSurface({
@@ -59,17 +58,6 @@ export function ComposerSurface({
         data-composer=""
         {...drop.dropzone}
       >
-        {state.formatting ? (
-          <FormattingBar
-            formats={editor.formats}
-            languageOpen={state.menu === "language"}
-            onFormat={editor.format}
-            onLanguage={editor.setLanguage}
-            onLanguageOpenChange={(open) =>
-              dispatch({ type: "menu", menu: open ? "language" : "none" })
-            }
-          />
-        ) : null}
         {autocomplete === null ? null : (
           <ComposerSuggestions
             highlighted={autocomplete.highlighted}

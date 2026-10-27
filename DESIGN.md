@@ -98,7 +98,7 @@ Reference designs live in Paper: file "Charlie", page "Avazal · Screens". Scree
 | `shadow-tooltip` | Tooltips: a 0.5px inset `edge` and a 0 8px 24px -6px drop. |
 | `shadow-toast` | Panel toasts: a 0.5px inset `edge` and a 0 12px 32px -8px drop. |
 | `shadow-key` | Keycaps (`kbd.tsx`). |
-| `shadow-floating` | Chat floating surfaces: `FLOATING_SURFACE` in `packages/ui/src/lib/popup.ts` (0.5px `edge` border on `raised`; `FLOATING_PANEL` adds `rounded-md` and 4px padding) for the emoji picker, composer popovers, mention popovers, picker results, formatting bar and message hover bar; also the jump pill and chat dialogs with a 1px `border` line. |
+| `shadow-floating` | Chat floating surfaces: `FLOATING_SURFACE` in `packages/ui/src/lib/popup.ts` (0.5px `edge` border on `raised`; `FLOATING_PANEL` adds `rounded-md` and 4px padding) for the emoji picker, composer popovers, mention popovers, picker results and message hover bar; also the jump pill and chat dialogs with a 1px `border` line. |
 | `--shadow-popover` | Popovers, menus, toasts (`packages/ui/src/lib/popup.ts`). |
 | `--shadow-control` | Outlined controls and inputs. |
 | `shadow-popup` | The popover shadow with a top highlight (`popup.ts`). |

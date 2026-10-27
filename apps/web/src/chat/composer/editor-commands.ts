@@ -144,22 +144,6 @@ export const runFormat = (
   exec(doc, "createLink", url);
 };
 
-export const setCodeLanguage = (
-  root: Element,
-  at: Node | null,
-  language: string | null
-) => {
-  const pre = enclosing(root, at, ["PRE"]);
-  if (pre === null) {
-    return;
-  }
-  if (language === null) {
-    pre.removeAttribute("data-language");
-    return;
-  }
-  pre.setAttribute("data-language", language);
-};
-
 export const convertLine = (
   root: Element,
   kind: "bullet" | "ordered" | "quote" | "code"
@@ -202,8 +186,3 @@ export const CODE_LANGUAGES = [
   { label: "Shell", value: "shell" },
   { label: "JSON", value: "json" },
 ] as const;
-
-export const languageLabel = (value: string | null) =>
-  CODE_LANGUAGES.find((language) => language.value === value)?.label ??
-  value ??
-  "Plain text";

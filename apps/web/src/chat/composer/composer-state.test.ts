@@ -63,22 +63,18 @@ describe("composerReducer", () => {
     ).toBe(0);
   });
 
-  test("escape closes the autocomplete, then menus, then the toolbar", () => {
+  test("escape closes the autocomplete, then menus", () => {
     const pressEscape = { type: "escaped" } as const;
     const typing = run(
       initialComposer({ kind: "new" }),
-      { type: "formattingToggled" },
       { type: "menu", menu: "plus" },
       mention("")
     );
     expect([typing.menu, typing.autocomplete?.query]).toEqual(["none", ""]);
     expect(run(typing, pressEscape).autocomplete).toBeNull();
     const menu = run(typing, pressEscape, { type: "menu", menu: "schedule" });
-    expect([
-      run(menu, pressEscape).menu,
-      run(menu, pressEscape).formatting,
-    ]).toEqual(["none", true]);
-    expect(run(menu, pressEscape, pressEscape).formatting).toBe(false);
+    expect(run(menu, pressEscape).menu).toBe("none");
+    expect(run(menu, pressEscape, pressEscape)).toEqual(run(menu, pressEscape));
   });
 
   test("attachments must all upload before sending", () => {

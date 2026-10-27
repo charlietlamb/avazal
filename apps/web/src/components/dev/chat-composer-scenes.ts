@@ -13,8 +13,6 @@ import { FIXTURE_WORKSPACE_ID } from "@/components/dev/chat-fixture-board";
 export const COMPOSER_SCENES = [
   "idle",
   "focused",
-  "formatting",
-  "language",
   "mention",
   "channel",
   "emoji",
@@ -43,30 +41,6 @@ const section = (...text: readonly string[]): RichText => ({
 });
 
 const TYPED = section("Approving Harbor at 15% for 12 months");
-
-const FORMATTED: RichText = {
-  blocks: [
-    {
-      _tag: "Section",
-      inlines: [
-        { _tag: "Text", text: "Approving Harbor at " },
-        { _tag: "Text", text: "15%", style: { bold: true } },
-        { _tag: "Text", text: " for 12 months" },
-      ],
-    },
-  ],
-};
-
-const CODE: RichText = {
-  blocks: [
-    { _tag: "Section", inlines: [{ _tag: "Text", text: "The diff:" }] },
-    {
-      _tag: "Code",
-      language: "typescript",
-      inlines: [{ _tag: "Text", text: "const diff = await invoices.diff()" }],
-    },
-  ],
-};
 
 const uploaded = (name: string, size: number): ComposerAttachment => ({
   id: name,
@@ -112,8 +86,6 @@ const seed = (
 const SEEDS: Readonly<Record<ComposerScene, ComposerSeed | null>> = {
   idle: null,
   focused: seed(TYPED),
-  formatting: seed(FORMATTED, { formatting: true }),
-  language: seed(CODE, { formatting: true, menu: "language" }),
   mention: seed(section("Can @ma")),
   channel: seed(section("Moving this to #des")),
   emoji: seed(section("Nice :ey")),

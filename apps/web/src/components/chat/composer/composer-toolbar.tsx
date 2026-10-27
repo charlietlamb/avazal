@@ -1,5 +1,4 @@
 import { FOCUS_RING } from "@avazal/ui/lib/focus";
-import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 import type { Composer } from "@/chat/composer/use-composer";
 import { DotsIcon, EmojiIcon, MentionIcon } from "@/components/chat/chat-icons";
@@ -39,16 +38,6 @@ export function ComposerToolbar({
           }
         />
       ) : null}
-      <button
-        aria-label="Formatting"
-        aria-pressed={state.formatting}
-        className={cn(COMPOSER_TOOL, "font-medium text-xs underline")}
-        onClick={() => dispatch({ type: "formattingToggled" })}
-        onMouseDown={(event) => event.preventDefault()}
-        type="button"
-      >
-        Aa
-      </button>
       <button
         aria-label="Emoji"
         className={COMPOSER_TOOL}

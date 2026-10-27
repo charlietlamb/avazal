@@ -4,9 +4,7 @@ import {
   type FormatCommand,
   formatShortcut,
   isUrl,
-  languageLabel,
   runFormat,
-  setCodeLanguage,
 } from "@/chat/composer/editor-commands";
 import { formatsAt } from "@/chat/composer/editor-dom";
 
@@ -85,23 +83,6 @@ describe("inline code and code languages", () => {
     runFormat(root, "code", formatsAt(root, inner));
     expect(root.textContent).toBe("run bun x now");
     expect(root.querySelector("code")).toBeNull();
-  });
-
-  test("the language lives on the code block around the caret", () => {
-    const { root } = editor("<pre>x()</pre>");
-    const inner = root.querySelector("pre")?.firstChild ?? null;
-    if (inner === null) {
-      throw new Error("no pre");
-    }
-    setCodeLanguage(root, inner, "go");
-    expect(root.innerHTML).toBe('<pre data-language="go">x()</pre>');
-    setCodeLanguage(root, inner, null);
-    expect(root.innerHTML).toBe("<pre>x()</pre>");
-    expect([
-      languageLabel("go"),
-      languageLabel(null),
-      languageLabel("rust"),
-    ]).toEqual(["Go", "Plain text", "rust"]);
   });
 
   test("only http links count as urls", () => {

@@ -16,7 +16,7 @@ export interface Autocomplete {
   readonly trigger: Trigger;
 }
 
-type ComposerMenu = "none" | "plus" | "schedule" | "language";
+type ComposerMenu = "none" | "plus" | "schedule";
 type ComposerDialog = "none" | "snippet" | "time";
 
 export type UploadState =
@@ -51,14 +51,12 @@ export interface ComposerState {
   readonly dialog: ComposerDialog;
   readonly empty: boolean;
   readonly focused: boolean;
-  readonly formatting: boolean;
   readonly menu: ComposerMenu;
   readonly mode: ComposerMode;
 }
 
 export type ComposerAction =
   | { readonly type: "focused"; readonly focused: boolean }
-  | { readonly type: "formattingToggled" }
   | { readonly type: "menu"; readonly menu: ComposerMenu }
   | { readonly type: "dialog"; readonly dialog: ComposerDialog }
   | {
@@ -95,7 +93,6 @@ export const initialComposer = (
   dialog: "none",
   empty: mode.kind !== "edit",
   focused: false,
-  formatting: false,
   menu: "none",
   ...seed,
   mode,
@@ -124,10 +121,7 @@ const escaped = (state: ComposerState): ComposerState => {
   if (state.autocomplete !== null) {
     return { ...state, autocomplete: null };
   }
-  if (state.menu !== "none") {
-    return { ...state, menu: "none" };
-  }
-  return state.formatting ? { ...state, formatting: false } : state;
+  return state.menu === "none" ? state : { ...state, menu: "none" };
 };
 
 const withMatch = (
@@ -176,8 +170,6 @@ export const composerReducer = (
         focused: action.focused,
         autocomplete: action.focused ? state.autocomplete : null,
       };
-    case "formattingToggled":
-      return { ...state, formatting: !state.formatting };
     case "menu":
       return { ...state, menu: action.menu, autocomplete: null };
     case "dialog":
@@ -223,7 +215,6 @@ export const composerReducer = (
             : state.mode
         ),
         focused: state.focused,
-        formatting: state.formatting,
       };
   }
 };
