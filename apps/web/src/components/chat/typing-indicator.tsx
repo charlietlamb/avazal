@@ -1,8 +1,11 @@
 import type { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
-import { firstName } from "@/chat/chat-directory";
+import { cn } from "@avazal/ui/lib/utils";
+import { memberSpeaker } from "@/chat/chat-directory";
 import { typingLabel } from "@/chat/realtime-model";
 import { useTypingMembers } from "@/chat/use-realtime";
 import { useChatDirectory } from "@/components/chat/chat-context";
+
+const DOTS = ["bg-ink-muted", "bg-ink-faint", "bg-ink-subtle"] as const;
 
 export function TypingIndicator({
   conversationId,
@@ -13,16 +16,24 @@ export function TypingIndicator({
 }) {
   const { members } = useChatDirectory();
   const label = typingLabel(
-    useTypingMembers(conversationId, threadRootId).map((memberId) =>
-      firstName(members, memberId)
+    useTypingMembers(conversationId, threadRootId).map(
+      (memberId) => memberSpeaker(members, memberId).name
     )
   );
   return (
-    <p
+    <div
       aria-live="polite"
-      className="pointer-events-none absolute bottom-full left-1 mb-1 h-3.5 truncate text-2xs text-ink-muted leading-3.5"
+      className={cn(
+        "pointer-events-none flex h-6 items-center gap-1.5 px-2 transition-opacity duration-150",
+        label === null && "opacity-0"
+      )}
     >
-      {label}
-    </p>
+      <span className="flex size-5 shrink-0 items-center justify-center gap-0.75">
+        {DOTS.map((dot) => (
+          <span className={cn("size-1 rounded-2xs", dot)} key={dot} />
+        ))}
+      </span>
+      <span className="truncate text-ink-faint text-xs">{label}</span>
+    </div>
   );
 }

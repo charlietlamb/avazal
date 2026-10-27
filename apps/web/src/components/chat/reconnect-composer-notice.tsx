@@ -11,7 +11,7 @@ export function ReconnectComposerNotice({
   const { provider } = useChatDirectory();
   const label = provider === null ? "chat" : PROVIDER_LABEL[provider];
   return (
-    <div className={cn("shrink-0", className)}>
+    <div className={cn("shrink-0 pb-6", className)}>
       <p
         className="flex h-11 items-center gap-2 rounded-lg bg-fill-card px-3 text-ink-subtle text-label leading-5 ring-1 ring-border-subtle ring-inset"
         data-design="reconnect-composer-notice"

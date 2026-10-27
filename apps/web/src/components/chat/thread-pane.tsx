@@ -123,7 +123,7 @@ export function ThreadPane({
         </div>
       </SkeletonScope>
       <ComposerSlot
-        className="px-5 pt-2 pb-5"
+        className="px-5 pt-2"
         conversation={conversation}
         placeholder="Reply…"
         threadRootId={thread.root.id}

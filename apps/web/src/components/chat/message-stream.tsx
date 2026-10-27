@@ -17,6 +17,7 @@ import { MessageItem } from "@/components/chat/message-item";
 import { OutboxMessage } from "@/components/chat/outbox-message";
 import { StreamDivider } from "@/components/chat/stream-divider";
 import { MembershipRow, SystemRow } from "@/components/chat/system-row";
+import { useEscapeToMarkRead } from "@/components/chat/use-chat-keymap";
 import { useStickToBottom } from "@/components/chat/use-stick-to-bottom";
 
 function Row({
@@ -159,9 +160,20 @@ export function MessageStream({
     const timer = setInterval(recheckOlder, BACKFILL_RECHECK_MS);
     return () => clearInterval(timer);
   }, [backfilling]);
+  const jump = unread !== null && place === "above" && !unreadSeen;
+  const markRead = () => {
+    if (unread !== null) {
+      value?.actions.markRead({
+        conversationId: conversation.id,
+        messageId: unread.last.id,
+        threadRootId: null,
+      });
+    }
+  };
+  useEscapeToMarkRead(jump ? markRead : null);
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
-      {unread === null || place !== "above" || unreadSeen ? null : (
+      {jump && unread !== null ? (
         <JumpToUnread
           count={unread.count}
           onJump={() =>
@@ -169,16 +181,10 @@ export function MessageStream({
               ?.querySelector("[data-new-line]")
               ?.scrollIntoView({ block: "center" })
           }
-          onMarkRead={() =>
-            value?.actions.markRead({
-              conversationId: conversation.id,
-              messageId: unread.last.id,
-              threadRootId: null,
-            })
-          }
+          onMarkRead={markRead}
           since={unread.since}
         />
-      )}
+      ) : null}
       <div
         className="flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-gutter:stable]"
         onScroll={(event) => {

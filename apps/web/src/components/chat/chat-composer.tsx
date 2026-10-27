@@ -108,7 +108,7 @@ export function ChatComposer({
   return (
     <>
       <ComposerSurface
-        above={
+        below={
           <TypingIndicator
             conversationId={conversation.id}
             threadRootId={threadRootId}

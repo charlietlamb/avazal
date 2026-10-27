@@ -145,7 +145,7 @@ export function ConversationScreen({
               />
             </SkeletonScope>
             <ComposerSlot
-              className="px-6 pt-2 pb-5"
+              className="px-6 pt-2"
               conversation={conversation}
               onEditLast={editLast}
               placeholder={placeholderFor(

@@ -27,7 +27,7 @@ export function ComposerSlot({
   }
   if (conversation.archived) {
     return (
-      <div className={cn("shrink-0", className)}>
+      <div className={cn("shrink-0 pb-6", className)}>
         <ComposerNotice
           action={<UnarchiveButton conversation={conversation} />}
           detail="You can read and search it. Nobody can post."
@@ -39,7 +39,7 @@ export function ComposerSlot({
   }
   if (conversation.readOnly || conversation.postingRestricted) {
     return (
-      <div className={cn("shrink-0", className)}>
+      <div className={cn("shrink-0 pb-6", className)}>
         <ComposerNotice
           detail="You can still react and reply in threads."
           icon={LockIcon}

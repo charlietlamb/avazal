@@ -77,10 +77,30 @@ export function useChatKeymap({
     if (
       command !== null &&
       value !== null &&
+      !event.defaultPrevented &&
       !blocked(event.target) &&
       run(command, value.store)
     ) {
       event.preventDefault();
+    }
+  });
+
+  useEffect(() => {
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+}
+
+export function useEscapeToMarkRead(onMarkRead: (() => void) | null) {
+  const onKey = useEffectEvent((event: KeyboardEvent) => {
+    if (
+      onMarkRead !== null &&
+      event.key === "Escape" &&
+      !event.defaultPrevented &&
+      !blocked(event.target)
+    ) {
+      event.preventDefault();
+      onMarkRead();
     }
   });
 
