@@ -36,7 +36,7 @@ export const LIST_DENSITY = {
   card: {
     ...ROW_TEXT,
     list: "flex flex-col divide-y divide-border overflow-hidden rounded-md border border-border",
-    row: "gap-2.5 px-3 py-2.5 hover:bg-alpha-4 has-[[data-row-link]:focus-visible]:bg-alpha-4",
+    row: "gap-2.5 px-3 py-2.5 has-[[data-row-link]]:hover:bg-alpha-4 has-[[data-row-link]:focus-visible]:bg-alpha-4",
   },
   ruled: {
     ...ROW_TEXT,
