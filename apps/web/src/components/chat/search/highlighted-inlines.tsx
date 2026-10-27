@@ -1,6 +1,6 @@
 import type { RichText } from "@avazal/schema/chat-rich-text";
 import { searchInlines } from "@/chat/search-highlight";
-import { RichInline } from "@/components/chat/rich-inline";
+import { RichInline } from "@/components/chat/rich/rich-inline";
 import { HighlightedText } from "@/components/chat/search/highlighted-text";
 
 export function HighlightedInlines({

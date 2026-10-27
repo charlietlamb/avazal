@@ -1,0 +1,17 @@
+import { CodeBlock } from "@/components/chat/code-block";
+import type { RichBlockProps } from "@/components/chat/rich/block-props";
+import { Inlines } from "@/components/chat/rich/inlines";
+
+export function CodeRunBlock({ block }: RichBlockProps<"Code">) {
+  const code = block.inlines
+    .map((inline) =>
+      inline._tag === "Text" ? inline.text : (inline.text ?? inline.url)
+    )
+    .join("");
+  const linked = block.inlines.some((inline) => inline._tag === "Link");
+  return (
+    <CodeBlock code={code} language={block.language ?? null}>
+      {linked ? <Inlines inlines={block.inlines} /> : null}
+    </CodeBlock>
+  );
+}
