@@ -4,11 +4,16 @@ import type { KeyInput } from "@/mail/keymap";
 export type TabKeyAction =
   | { readonly kind: "new" }
   | { readonly kind: "close" }
+  | { readonly kind: "closeOthers" }
   | { readonly kind: "reopen" }
   | { readonly kind: "select"; readonly index: number | "last" }
   | { readonly kind: "space"; readonly to: RailPath }
   | { readonly kind: "step"; readonly by: 1 | -1 }
   | { readonly kind: "history"; readonly by: 1 | -1 };
+
+export interface TabKeyInput extends KeyInput {
+  readonly code?: string;
+}
 
 const LAST_TAB_DIGIT = "9";
 
@@ -48,7 +53,17 @@ const stepOf = (input: KeyInput): TabKeyAction | null => {
   return null;
 };
 
-export const resolveTabKey = (input: KeyInput): TabKeyAction | null => {
+const isCloseOthers = (input: TabKeyInput) =>
+  input.metaKey &&
+  input.altKey &&
+  !input.ctrlKey &&
+  !input.shiftKey &&
+  (input.code === "KeyW" || input.key.toLowerCase() === "w");
+
+export const resolveTabKey = (input: TabKeyInput): TabKeyAction | null => {
+  if (isCloseOthers(input)) {
+    return { kind: "closeOthers" };
+  }
   const step = stepOf(input) ?? selectOf(input);
   if (step !== null) {
     return step;
@@ -76,6 +91,9 @@ export const resolveTabKey = (input: KeyInput): TabKeyAction | null => {
   const space = digit === null ? undefined : RAIL_SPACES[digit - 1];
   return space === undefined ? null : { kind: "space", to: space.to };
 };
+
+export const runsOnWeb = (action: TabKeyAction) =>
+  action.kind === "closeOthers";
 
 export const stepIndex = (current: number, by: 1 | -1, count: number) =>
   (current + by + count) % count;

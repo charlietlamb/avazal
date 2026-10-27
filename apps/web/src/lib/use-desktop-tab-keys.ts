@@ -1,8 +1,14 @@
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useEffectEvent } from "react";
 import { desktop } from "@/lib/desktop";
-import { resolveTabKey, stepIndex, type TabKeyAction } from "@/lib/tab-keys";
+import {
+  resolveTabKey,
+  runsOnWeb,
+  stepIndex,
+  type TabKeyAction,
+} from "@/lib/tab-keys";
 import { useReopenTab } from "@/tabs/use-reopen-tab";
+import { useTabActions } from "@/tabs/use-tab-actions";
 
 const stripOf = () => document.querySelector<HTMLElement>("[data-tab-strip]");
 
@@ -32,6 +38,12 @@ const stepTab = (strip: HTMLElement, by: 1 | -1) => {
   return true;
 };
 
+const activeTabId = (strip: HTMLElement) =>
+  currentIn(strip)?.closest<HTMLElement>("[data-tab-id]")?.dataset.tabId ??
+  null;
+
+const KEEP_ROUTE = () => undefined;
+
 const closeActive = (strip: HTMLElement) => {
   const button = currentIn(strip)
     ?.closest("li")
@@ -43,6 +55,7 @@ const closeActive = (strip: HTMLElement) => {
 export function useDesktopTabKeys() {
   const router = useRouter();
   const reopen = useReopenTab();
+  const tabs = useTabActions({ activeId: null, onEmpty: KEEP_ROUTE });
 
   const run = useEffectEvent((action: TabKeyAction): boolean => {
     if (action.kind === "history") {
@@ -72,6 +85,9 @@ export function useDesktopTabKeys() {
       }
       case "close":
         return closeActive(strip);
+      case "closeOthers":
+        tabs.closeOthers(activeTabId(strip));
+        return true;
       case "select":
         return selectTab(strip, action.index);
       case "step":
@@ -82,12 +98,11 @@ export function useDesktopTabKeys() {
   });
 
   useEffect(() => {
-    if (desktop === null) {
-      return;
-    }
     const onKeyDown = (event: KeyboardEvent) => {
       const action = event.defaultPrevented ? null : resolveTabKey(event);
-      if (action !== null && run(action)) {
+      const allowed =
+        action !== null && (desktop !== null || runsOnWeb(action));
+      if (allowed && run(action)) {
         event.preventDefault();
       }
     };

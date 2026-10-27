@@ -21,6 +21,21 @@ describe("resolveTabKey", () => {
     });
   });
 
+  test("option command W closes the other tabs", () => {
+    expect(
+      resolveTabKey({
+        ...press("∑", { altKey: true, metaKey: true }),
+        code: "KeyW",
+      })
+    ).toEqual({ kind: "closeOthers" });
+    expect(
+      resolveTabKey(press("w", { altKey: true, metaKey: true }))
+    ).toEqual({ kind: "closeOthers" });
+    expect(
+      resolveTabKey(press("w", { altKey: true, ctrlKey: true }))
+    ).toBeNull();
+  });
+
   test("command shift T reopens the last closed tab", () => {
     expect(
       resolveTabKey(press("T", { metaKey: true, shiftKey: true }))

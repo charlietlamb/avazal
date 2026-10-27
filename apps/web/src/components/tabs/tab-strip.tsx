@@ -126,6 +126,7 @@ export function TabStrip({
                   hidden={index < start || index >= end}
                   onClose={(event) => closeFromTab(tab.id, event)}
                   style={cramped ? CRAMPED : frozenStyle}
+                  tabId={tab.id}
                   view={view}
                 />
               </TabContextMenu>

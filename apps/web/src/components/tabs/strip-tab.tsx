@@ -16,6 +16,7 @@ export function StripTab({
   hidden = false,
   onClose,
   style,
+  tabId,
   view,
 }: {
   readonly active: boolean;
@@ -23,6 +24,7 @@ export function StripTab({
   readonly hidden?: boolean;
   readonly onClose: (event: MouseEvent<HTMLElement>) => void;
   readonly style?: CSSProperties;
+  readonly tabId?: string;
   readonly view: TabView;
 }) {
   const body = <TabFace active={active} mark={view.mark} title={view.title} />;
@@ -35,6 +37,7 @@ export function StripTab({
         fit && "w-auto shrink-0"
       )}
       data-design={view.design}
+      data-tab-id={tabId}
       hidden={hidden}
       onAuxClick={(event) => {
         if (event.button === 1) {
