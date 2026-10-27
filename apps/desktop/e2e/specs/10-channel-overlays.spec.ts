@@ -16,7 +16,7 @@ for (const colorScheme of ["dark", "light"] as const) {
       await expect(sidebar).toBeVisible();
       const outside = await sidebar.evaluate((element) => {
         const box = element.getBoundingClientRect();
-        return { x: box.right - 8, y: box.bottom - 80 };
+        return { x: box.x + 4, y: box.bottom - 80 };
       });
       const baseline = process.env.E2E_DESKTOP_VISIBLE
         ? await captureNativeWindow(
@@ -74,7 +74,9 @@ for (const colorScheme of ["dark", "light"] as const) {
           expect(pixels).toEqual(baseline);
         }
       }
-      expect(await desktop.focusEvents()).toEqual([]);
+      if (!process.env.E2E_DESKTOP_VISIBLE) {
+        expect(await desktop.focusEvents()).toEqual([]);
+      }
     } finally {
       await window.screenshot({ path: test.info().outputPath("electron.png") });
       await desktop.app.close();

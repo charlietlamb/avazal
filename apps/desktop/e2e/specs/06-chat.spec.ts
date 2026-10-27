@@ -141,7 +141,9 @@ test("command 1 to 3 switch spaces and holding command shows the hints", async (
   await expect(active("Email")).toHaveAttribute("aria-current", "page");
   await window.keyboard.press("Meta+1");
   await expect(window).toHaveURL(CHAT_URL);
-  const hint = window.locator("nav[aria-label=Apps] a[href='/calendar'] kbd");
+  const hint = window.locator(
+    "nav[aria-label=Apps] a[href='/calendar'] > span[aria-hidden]"
+  );
   await window.keyboard.down("Meta");
   await expect(hint).toHaveCSS("opacity", "1");
   await window.keyboard.up("Meta");
@@ -155,7 +157,7 @@ test("⌘K opens the command menu in chat and jumps to a conversation", async ()
   await expect(menu).toBeVisible();
   await expect(menu.getByRole("option", { name: GO_TO_EMAIL })).toBeVisible();
   await menu.getByRole("combobox").fill("design");
-  await expect(menu.getByRole("option").first()).toHaveText("design");
+  await expect(menu.getByRole("option").first()).toHaveText("designChannel↵");
   await window.keyboard.press("Enter");
   await expect(menu).toHaveCount(0);
   await expect(window).toHaveURL(CONVERSATION_URL);

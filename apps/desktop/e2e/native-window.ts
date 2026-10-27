@@ -6,6 +6,21 @@ export async function captureNativeWindow(
   path: string,
   points: readonly { readonly x: number; readonly y: number }[]
 ) {
+  await desktop.window.evaluate(async () => {
+    await Promise.all(
+      document
+        .getAnimations()
+        .filter(
+          (animation) =>
+            animation.effect?.getComputedTiming().iterations !==
+            Number.POSITIVE_INFINITY
+        )
+        .map((animation) => animation.finished.catch(() => undefined))
+    );
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+    );
+  });
   const source = await desktop.app.evaluate(({ BrowserWindow }) =>
     BrowserWindow.getAllWindows()[0]?.getMediaSourceId()
   );

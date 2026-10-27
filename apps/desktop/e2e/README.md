@@ -13,11 +13,19 @@ Tests use hidden accessory windows and save renderer video when `E2E_DESKTOP_REC
 
 ## Keep the working desktop uninterrupted
 
-Visible QA is disabled. Both the runner and launcher reject `E2E_DESKTOP_VISIBLE` before opening an app. A separate AeroSpace workspace and `showInactive()` did not reliably prevent interruptions on this Mac, so they are not sufficient isolation.
+Visible QA is restricted to Namespace Devboxes. Both the runner and launcher reject `E2E_DESKTOP_VISIBLE` unless `NSC_INSTANCE_ID` is present. A separate AeroSpace workspace and `showInactive()` did not reliably prevent interruptions on this Mac, so they are not sufficient isolation.
 
-The QA bundle has its own identity, `com.avazal.desktop.qa`, starts as an accessory app, and keeps its window hidden and unfocusable. The launcher never promotes it to a regular app. Hidden mode also skips system notifications and default URL handler registration. `09-background-focus.spec.ts` checks native visibility, focusability, focus events and sampled AeroSpace focus during launch. Run Electron verification in an isolated desktop session or VM; these revised hidden-mode checks have not been run on the working desktop.
+The QA bundle has its own identity, `com.avazal.desktop.qa`, starts as an accessory app, and keeps its window hidden and unfocusable. Visible remote runs promote it to a regular app with a focusable window. Hidden mode also skips system notifications and default URL handler registration. `09-background-focus.spec.ts` checks native visibility, focusability, focus events and sampled AeroSpace focus during launch when AeroSpace is installed. Run Electron verification in an isolated desktop session or VM; these revised hidden-mode checks have not been run on the working desktop.
 
 Native macOS painting checks require a separate desktop session or VM. The native capture helper and prior artifacts remain available, but hidden DOM or renderer screenshots cannot establish that the reported black rectangles are fixed. Do not enable visible QA on the working desktop to collect more evidence.
+
+## Remote macOS verification
+
+On the `avazal-dev` Namespace Devbox, install Bun and the locked dependencies, then install Playwright Chromium with `bunx playwright install chromium`. The test stack needs Postgres on port 5433 and LocalStack on port 4566. Run Postgres on the Devbox: the seed performs many queries and can time out over a reverse database tunnel. An SSH reverse tunnel can supply LocalStack while all application windows and servers run remotely.
+
+Run the suite from the remote checkout with `NODE_OPTIONS=--max-old-space-size=8192 bun run --cwd apps/desktop test:e2e`. For native painting checks, add `E2E_DESKTOP_VISIBLE=1` and select `08-chat-regressions.spec.ts 10-channel-overlays.spec.ts`. Keep the tunnel alive until stack cleanup finishes. The hidden focus test runs separately from visible checks.
+
+Use `devbox desktop screenshot avazal-dev --file <path.png>` to inspect the remote desktop without opening a local desktop viewer. Save GPU feature status with the artifacts: the VM's Metal renderer is useful evidence, but does not establish that a physical Mac's compositor bug is fixed.
 
 ## Reproduce a reported bug
 

@@ -27,7 +27,9 @@ test.afterEach(async () => {
     await desktop.app
       .context()
       .tracing.stop({ path: info.outputPath("trace.zip") });
-    expect(await desktop.focusEvents()).toEqual([]);
+    if (!process.env.E2E_DESKTOP_VISIBLE) {
+      expect(await desktop.focusEvents()).toEqual([]);
+    }
   } finally {
     await desktop.app.close();
   }
@@ -65,9 +67,9 @@ test("Channels plus opens Create channel on the first click and reopens cleanly"
       expect(pixels).toEqual(points.map(() => [28, 28, 31, 255]));
       expect(
         await desktop.app.evaluate(({ BrowserWindow }) =>
-          BrowserWindow.getAllWindows()[0]?.isFocused()
+          BrowserWindow.getAllWindows()[0]?.isVisible()
         )
-      ).toBe(false);
+      ).toBe(true);
     }
     await dialog.getByLabel("Name", { exact: true }).fill("regression-channel");
     await expect(dialog.getByRole("button", { name: "Next" })).toBeEnabled();

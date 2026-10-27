@@ -3,7 +3,7 @@ set -euo pipefail
 
 E2E="$(cd "$(dirname "$0")" && pwd)"
 DESKTOP="$(cd "$E2E/.." && pwd)"
-if [[ -n "${E2E_DESKTOP_VISIBLE:-}" ]]; then
+if [[ -n "${E2E_DESKTOP_VISIBLE:-}" && -z "${NSC_INSTANCE_ID:-}" ]]; then
   echo "Visible Electron QA is disabled on this shared desktop. Run hidden tests instead." >&2
   exit 1
 fi

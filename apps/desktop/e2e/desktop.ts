@@ -31,7 +31,7 @@ export interface Desktop {
 export const launchDesktop = async (
   userData = mkdtempSync(join(tmpdir(), "avazal-desktop-"))
 ): Promise<Desktop> => {
-  if (process.env.E2E_DESKTOP_VISIBLE) {
+  if (process.env.E2E_DESKTOP_VISIBLE && !process.env.NSC_INSTANCE_ID) {
     throw new Error(
       "Visible Electron QA is disabled on this shared desktop. Run hidden tests instead."
     );
@@ -83,6 +83,15 @@ export const launchDesktop = async (
     };
   });
   const window = await app.firstWindow();
+  if (process.env.E2E_DESKTOP_VISIBLE) {
+    await app.evaluate(({ app: electronApp, BrowserWindow }) => {
+      electronApp.setActivationPolicy("regular");
+      for (const window of BrowserWindow.getAllWindows()) {
+        window.setFocusable(true);
+        window.show();
+      }
+    });
+  }
   const nextExternalUrl = async () => {
     let url: string | undefined;
     await expect
