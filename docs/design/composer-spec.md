@@ -7,7 +7,7 @@ Decisions the boards carry:
 - The editor is 15 / 22, the size of a sent message. Today it is 13 / 20 (`text-label`); change it.
 - Every composer popover is the ⌘K menu (`MENU_SURFACE`, `MENU_ITEM` 32px, `MENU_LABEL`, `MENU_HINT`, `<Kbd>`): the @ menu, # and : menus, + menu, schedule. `COMPOSER_POPOVER`, `COMPOSER_ROW` (28px), `COMPOSER_ROW_NOTE` and `COMPOSER_HEADING` go away.
 - No formatting bar. The composer is the editor plus one row of buttons (+, emoji, @, More, Send). Bold, italic, lists and code come from the keyboard only. The Aa button, `FormattingBar`, its link field and `CodeLanguageMenu` go away (board 78 is on the superseded page).
-- Mentions follow Slack, the same in the composer and the stream (section 5, board 50): `@Name`, `@group`, `#channel` as plain 15 / 22 text in `mention` on `mention-surface`, 4px radius, 3px sides, no face, no ring. Anything that includes you (`@you`, a group you're in, `@here`, `@channel`, `@everyone`) uses `attention` on `attention-surface`, and the sent message row gets a 6% `attention` wash with a 2px `attention` bar on the left. New tokens: `mention` (dark `#1D9BD1`, light `#1264A3`) and `mention-surface` (`#1D9BD1` at 13% dark, 10% light).
+- Mentions follow Slack, the same in the composer and the stream (section 5, board 50): `@Name`, `@group`, `#channel` as plain 15 / 22 text in `mention` on `mention-surface`, 4px radius, 3px sides, no face, no ring. Anything that includes you (`@you`, a group you're in, `@here`, `@channel`, `@everyone`) uses `attention` on `attention-surface`. The message row itself doesn't change. New tokens: `mention` (dark `#1D9BD1`, light `#1264A3`) and `mention-surface` (`#1D9BD1` at 13% dark, 10% light).
 - @ opens one menu for everything: people, groups, channels, mail threads and events (parked), then here / channel.
 - Brand appears once: the send button when there's something to send (and its dialogs' confirm buttons).
 - Send waits for uploads and says so ("Waiting for 1 upload").
@@ -23,7 +23,7 @@ Decisions the boards carry:
 | `ComposerSuggestions` | existing, restyled | one @ menu on `MENU_*` classes: labelled groups, 32px rows, footer with ↑↓ ↵ Esc keycaps | 79 |
 | Mentions | `rich-inline.tsx` (existing, restyled) | one `Mention` look for stream and composer: `mention` / `attention` text on its surface; `inlinePillClass` stays for docs, dates, colours, mail and events | 77, 79, stream |
 | `PlusMenu`, `SendLaterMenu` | existing | drop the `COMPOSER_*` classes; `DropdownMenuContent` already applies the menu look | 80, 82 |
-| `AttachmentChip` | `mail/attachment-chip.tsx` (existing) | 212 × 44, unchanged | 81 |
+| `FileChip` | `chat/file-chip.tsx` (existing, the stream's 24px chip) | add `onRemove?` (16px ×), `state: ready \| uploading \| failed` with `progress` and `onRetry`; replaces the mail `AttachmentChip` in the chat composer | 81, stream |
 | `SendSplitButton` | existing | 24px, brand / disabled | 82 |
 | `ScheduledBanner` | existing | 36px strip as the surface `header` | 83 |
 | `EditingComposer` | existing | footer variant | 86 |
@@ -58,9 +58,9 @@ Decisions the boards carry:
 | Element | Value |
 |---|---|
 | + menu | 280px: Upload from computer (`<Kbd>⌘U</Kbd>`), Text snippet (`<Kbd>⇧⌘↵</Kbd>`), separator, Canvas, List, Workflows, Apps and shortcuts with "Open in Slack ↗" `MENU_HINT` (hidden without a link-out). |
-| Chip | `AttachmentChip` 212 × 44, `rounded-lg`, `panel`, `border` ring. Lead 28px thumbnail or type tile. Name 13 / 16, detail 12 / 16 `ink-muted`, remove ×. |
-| Uploading | 3px `brand` bar on `alpha-8`, percent `ink-subtle`. |
-| Failed | `destructive` name, reason + "Retry" medium, `destructive/5` fill and `destructive/30` ring. |
+| Chip | The stream's `FileChip`, so a file looks the same before and after sending: 24px, radius 6, `alpha-4`, 1px `border-subtle` ring, `pl-1.5 pr-1.5`, 6px gap, 13px kind glyph (`file-*-foreground`), name 12 / 16 medium `ink-menu`, size 12 / 16 `ink-subtle`, then a 16px remove × (`ink-faint`) while writing. Chips wrap above the text, 6px apart. |
+| Uploading | Percent in place of the size, 2px `brand` bar along the chip's bottom edge. |
+| Failed | `destructive` glyph, reason + "Retry" medium in `destructive`, `destructive/5` fill and `destructive/30` ring. |
 | Send | Disabled while any file is uploading or failed (`canSend`), with "Waiting for N uploads" 12 / 16 `ink-subtle` beside it. Files alone can send; placeholder "Add a message, if you like". |
 
 ## Send, schedule, scheduled strip (82, 83)
@@ -114,9 +114,9 @@ Gaps: Canvas, List, Workflows and Apps are Slack link-outs (no write routes). Gr
 ## Phase B plan (one agent, in order)
 
 1. Menus: move `PlusMenu` and `ComposerSuggestions` onto the `MENU_*` look (the @ menu with groups and the keycap footer); delete `COMPOSER_POPOVER`, `COMPOSER_ROW`, `COMPOSER_ROW_NOTE`, `COMPOSER_HEADING`.
-2. Card and editor: 15 / 22 editor, focused `edge` ring, drop overlay ring. Mentions: add `mention` and `mention-surface` tokens, restyle member, group, channel and broadcast mentions in `rich-inline.tsx` to the Slack look, use the same component in the composer, and add the gold row wash for messages that include you (`MessageItem`). Update DESIGN.md.
+2. Card and editor: 15 / 22 editor, focused `edge` ring, drop overlay ring. Mentions: add `mention` and `mention-surface` tokens, restyle member, group, channel and broadcast mentions in `rich-inline.tsx` to the Slack look, and use the same component in the composer. Message rows don't change. Update DESIGN.md.
 3. Remove the Aa button, `FormattingBar` and `CodeLanguageMenu`; keep the keyboard formatting shortcuts.
-4. Attachments: "Waiting for N uploads" beside a disabled Send.
+4. Attachments: render composer files with `FileChip` (remove ×, uploading and failed states) instead of the 212 × 44 `AttachmentChip`; "Waiting for N uploads" beside a disabled Send.
 5. Scheduled strip as the surface `header`; check the schedule menu and dialog against the board.
 6. Edit footer copy ("Esc to cancel · ↵ to save"), Saving state.
 7. `ComposerNotice` for sending paused with Reconnect; delete `ReconnectComposerNotice`.
