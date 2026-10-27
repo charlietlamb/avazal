@@ -1,5 +1,6 @@
 import { Badge } from "@avazal/ui/components/badge";
 import { Kbd } from "@avazal/ui/components/kbd";
+import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
@@ -7,8 +8,7 @@ import type { RailPath } from "@/components/shell/rail-spaces";
 import { RailTooltip } from "@/components/shell/rail-tooltip";
 import { desktop } from "@/lib/desktop";
 
-const RAIL_TILE =
-  "relative flex size-8.5 items-center justify-center rounded-md text-ink-faint outline-none transition-colors hover:bg-alpha-4 hover:text-ink-secondary focus-visible:ring-2 focus-visible:ring-ring/30";
+const RAIL_TILE = `relative flex size-8.5 items-center justify-center rounded-md text-ink-faint outline-none transition-colors hover:bg-alpha-4 hover:text-ink-secondary ${FOCUS_RING}`;
 
 const ACTIVE_TILE =
   "bg-tab-active text-ink shadow-panel ring-1 ring-tab-edge ring-inset hover:bg-tab-active hover:text-ink";

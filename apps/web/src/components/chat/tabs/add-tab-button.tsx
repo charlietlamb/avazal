@@ -1,4 +1,5 @@
 import type { ConversationId } from "@avazal/schema/chat-ids";
+import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { useOpenLink } from "@/chat/provider-links";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { PlusSmallIcon } from "@/components/chat/surfaces/surface-icons";
@@ -12,7 +13,7 @@ export function AddTabButton({ to }: { readonly to: ConversationId }) {
   return (
     <button
       aria-label={`Add a tab in ${linkOut.label}`}
-      className="-ml-2.5 flex size-5.5 shrink-0 items-center justify-center rounded-sm text-ink-faint outline-none hover:bg-alpha-4 hover:text-ink-secondary focus-visible:ring-2 focus-visible:ring-ring/30 [&_svg]:size-3"
+      className={`-ml-2.5 flex size-5.5 shrink-0 items-center justify-center rounded-sm text-ink-faint outline-none hover:bg-alpha-4 hover:text-ink-secondary ${FOCUS_RING} [&_svg]:size-3`}
       onClick={() => open(to)}
       title={`Add a tab in ${linkOut.label}`}
       type="button"

@@ -1,5 +1,6 @@
 import type { Conversation } from "@avazal/schema/chat";
 import { List } from "@avazal/ui/components/list";
+import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { Fragment, useState } from "react";
@@ -53,7 +54,7 @@ export function MembersTab({
         {editable ? (
           <List.Row className="h-11 rounded-lg px-2">
             <button
-              className="flex min-w-0 flex-1 items-center gap-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
+              className={`flex min-w-0 flex-1 items-center gap-2.5 text-left outline-none ${FOCUS_RING}`}
               onClick={() =>
                 openChannelDialog({ kind: "invite", conversation })
               }

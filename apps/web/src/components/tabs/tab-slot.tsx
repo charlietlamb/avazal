@@ -1,3 +1,4 @@
+import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import type { MouseEvent } from "react";
 import { CloseIcon } from "@/components/mail/nav-icons";
@@ -37,7 +38,7 @@ export function TabSlot({
         <button
           aria-label={close.label}
           className={cn(
-            "absolute inset-0 items-center justify-center rounded-tile text-ink-muted outline-none hover:bg-alpha-8 hover:text-ink focus-visible:ring-2 focus-visible:ring-ring/30",
+            `absolute inset-0 items-center justify-center rounded-tile text-ink-muted outline-none hover:bg-alpha-8 hover:text-ink ${FOCUS_RING}`,
             active
               ? "flex"
               : "hidden group-focus-within/tab:flex group-hover/tab:flex"

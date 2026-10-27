@@ -1,4 +1,5 @@
 import { localDateKey } from "@avazal/schema/zoned-time";
+import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 import { eventSearch } from "@/calendar/calendar-search";
@@ -9,8 +10,7 @@ import { LinkedMailThread } from "@/components/chat/linked-mail-thread";
 import { CloseIcon } from "@/components/mail/nav-icons";
 import { patchSearch } from "@/mail/mail-navigation";
 
-const HEADER_BUTTON =
-  "flex size-5 items-center justify-center rounded-tile text-ink-faint outline-none hover:bg-alpha-4 focus-visible:ring-2 focus-visible:ring-ring/30 [&_svg]:size-3";
+const HEADER_BUTTON = `flex size-5 items-center justify-center rounded-tile text-ink-faint outline-none hover:bg-alpha-4 ${FOCUS_RING} [&_svg]:size-3`;
 
 function OpenInApp({ link }: { readonly link: CrossLink }) {
   return link.kind === "mail-thread" ? (

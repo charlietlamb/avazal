@@ -3,6 +3,7 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
+import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { openChannelDialog } from "@/chat/channel-dialogs";
 import { PlusIcon } from "@/components/chat/channels/channel-icons";
 import { ChannelMenuItem } from "@/components/chat/channels/channel-menu-item";
@@ -13,7 +14,7 @@ export function ChannelsAddMenu() {
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger
         aria-label="Add channels"
-        className="flex size-5 items-center justify-center rounded-tile text-ink-faint opacity-0 pointer-coarse:opacity-100 outline-none hover:bg-alpha-4 hover:text-ink-secondary focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring/30 group-hover/section:opacity-100 data-popup-open:opacity-100 [&_svg]:size-3"
+        className={`flex size-5 items-center justify-center rounded-tile text-ink-faint opacity-0 pointer-coarse:opacity-100 outline-none hover:bg-alpha-4 hover:text-ink-secondary focus-visible:opacity-100 ${FOCUS_RING} group-hover/section:opacity-100 data-popup-open:opacity-100 [&_svg]:size-3`}
       >
         <PlusIcon />
       </DropdownMenuTrigger>

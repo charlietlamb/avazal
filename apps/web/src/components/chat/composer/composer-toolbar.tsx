@@ -1,3 +1,4 @@
+import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 import type { Composer } from "@/chat/composer/use-composer";
@@ -29,7 +30,7 @@ export function ComposerToolbar({
           trigger={
             <button
               aria-label="Attach"
-              className="flex size-6 shrink-0 items-center justify-center rounded-full bg-chip text-ink-muted outline-none transition-colors hover:bg-alpha-8 hover:text-ink-secondary focus-visible:ring-2 focus-visible:ring-ring/30 aria-expanded:bg-alpha-8 aria-expanded:text-ink-secondary"
+              className={`flex size-6 shrink-0 items-center justify-center rounded-full bg-chip text-ink-muted outline-none transition-colors hover:bg-alpha-8 hover:text-ink-secondary ${FOCUS_RING} aria-expanded:bg-alpha-8 aria-expanded:text-ink-secondary`}
               onMouseDown={(event) => event.preventDefault()}
               type="button"
             >

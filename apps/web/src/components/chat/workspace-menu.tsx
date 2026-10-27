@@ -11,6 +11,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
+import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { MENU_ICON, MENU_ITEM } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
@@ -97,7 +98,7 @@ export function WorkspaceMenu({
     <>
       <DropdownMenu>
         <DropdownMenuTrigger
-          className="flex h-7 min-w-0 items-center gap-1.5 rounded-control px-2 outline-none hover:bg-chip focus-visible:ring-2 focus-visible:ring-ring/30 data-popup-open:bg-chip"
+          className={`flex h-7 min-w-0 items-center gap-1.5 rounded-control px-2 outline-none hover:bg-chip ${FOCUS_RING} data-popup-open:bg-chip`}
           data-design="workspace-menu-trigger"
         >
           <span className="truncate font-semibold text-ink text-label leading-4">

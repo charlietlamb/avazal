@@ -1,4 +1,5 @@
 import { type LocalDate, localDateKey } from "@avazal/schema/zoned-time";
+import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { formatLocalDay } from "@avazal/ui/lib/format-date";
 import { cn } from "@avazal/ui/lib/utils";
 import { isSameDay, stripDays } from "@/calendar/calendar-range";
@@ -20,7 +21,7 @@ export function DayStrip({
           <button
             aria-pressed={selected}
             className={cn(
-              "flex h-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-sm tabular-nums outline-none hover:bg-selected/60 focus-visible:ring-2 focus-visible:ring-ring/30",
+              `flex h-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-sm tabular-nums outline-none hover:bg-selected/60 ${FOCUS_RING}`,
               selected && "bg-selected hover:bg-selected"
             )}
             key={localDateKey(candidate)}

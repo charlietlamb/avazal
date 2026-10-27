@@ -4,6 +4,7 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
+import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { PROVIDER_LABEL } from "@/chat/provider-display";
 import { presenceLook } from "@/chat/realtime-model";
@@ -29,7 +30,7 @@ function SignedInMenu({ user }: { readonly user: SidebarUserInfo | null }) {
       <DropdownMenu>
         <DropdownMenuTrigger
           aria-label="Account"
-          className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
+          className={`rounded-md outline-none ${FOCUS_RING}`}
         >
           <RailAvatar user={user} />
         </DropdownMenuTrigger>

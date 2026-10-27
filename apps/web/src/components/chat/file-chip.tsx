@@ -1,5 +1,6 @@
 import { formatSize } from "@avazal/schema/attachment";
 import type { ChatFile } from "@avazal/schema/chat-message";
+import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 import { fileLinkAttributes } from "@/chat/file-links";
@@ -9,8 +10,7 @@ import { DownloadIcon } from "@/components/chat/chat-icons";
 import { fileKindOf } from "@/components/chat/file-kind";
 import { fileExtension } from "@/mail/compose-attachments";
 
-const BODY =
-  "flex h-full min-w-0 items-center gap-1.5 rounded-sm pr-2 pl-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring/30";
+const BODY = `flex h-full min-w-0 items-center gap-1.5 rounded-sm pr-2 pl-1.5 outline-none ${FOCUS_RING}`;
 
 function ChipBody({
   children,
@@ -66,7 +66,7 @@ export function FileChip({ file }: { readonly file: ChatFile }) {
       {download === null ? null : (
         <a
           aria-label={`Download ${file.name}`}
-          className="invisible absolute top-0.75 right-1 flex h-4.5 w-10 items-center justify-center rounded-tile text-ink-menu outline-none hover:bg-alpha-8 focus-visible:visible focus-visible:ring-2 focus-visible:ring-ring/30 group-focus-within/file:visible group-hover/file:visible [&_svg]:size-3"
+          className={`invisible absolute top-0.75 right-1 flex h-4.5 w-10 items-center justify-center rounded-tile text-ink-menu outline-none hover:bg-alpha-8 focus-visible:visible ${FOCUS_RING} group-focus-within/file:visible group-hover/file:visible [&_svg]:size-3`}
           href={download}
           {...fileLinkAttributes("download", file.name)}
         >

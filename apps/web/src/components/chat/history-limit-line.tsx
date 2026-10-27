@@ -1,3 +1,4 @@
+import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { ReminderIcon } from "@/components/chat/chat-icons";
 
 const PLANS_URL = "https://slack.com/pricing";
@@ -11,7 +12,7 @@ export function HistoryLimitLine({ provider }: { readonly provider: string }) {
         Older messages are hidden on {provider}'s free plan
       </span>
       <a
-        className="rounded-xs font-medium text-ink-muted outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-ring/30"
+        className={`rounded-xs font-medium text-ink-muted outline-none hover:text-ink ${FOCUS_RING}`}
         href={PLANS_URL}
         rel="noopener"
         target="_blank"

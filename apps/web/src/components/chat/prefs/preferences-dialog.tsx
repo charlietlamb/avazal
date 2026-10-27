@@ -3,6 +3,7 @@ import {
   DialogContent,
   DialogTitle,
 } from "@avazal/ui/components/ui/dialog";
+import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { useNavigate } from "@tanstack/react-router";
 import { type PreferencesPage, preferencesSearch } from "@/chat/chat-view";
@@ -46,7 +47,7 @@ export function PreferencesDialog({
           </DialogTitle>
           <button
             aria-label="Close"
-            className="flex h-6.5 w-7 shrink-0 items-center justify-center rounded-sm text-base text-ink-faint outline-none hover:bg-alpha-4 hover:text-ink focus-visible:ring-2 focus-visible:ring-ring/30"
+            className={`flex h-6.5 w-7 shrink-0 items-center justify-center rounded-sm text-base text-ink-faint outline-none hover:bg-alpha-4 hover:text-ink ${FOCUS_RING}`}
             onClick={close}
             type="button"
           >

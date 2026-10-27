@@ -3,11 +3,11 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@avazal/ui/components/tooltip";
+import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 
-const SOURCE_MARK =
-  "group/source flex shrink-0 items-center justify-center rounded-tile text-ink-faint outline-none transition-colors hover:bg-alpha-4 focus-visible:ring-2 focus-visible:ring-ring/30";
+const SOURCE_MARK = `group/source flex shrink-0 items-center justify-center rounded-tile text-ink-faint outline-none transition-colors hover:bg-alpha-4 ${FOCUS_RING}`;
 
 export function SourceMark({
   children,

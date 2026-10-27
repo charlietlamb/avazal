@@ -8,6 +8,7 @@ import {
   CommandList,
 } from "@avazal/ui/components/ui/command";
 import { CommandDialog } from "@avazal/ui/components/ui/command-dialog";
+import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import {
   PALETTE_GROUP,
   PALETTE_HINT,
@@ -65,7 +66,7 @@ const joinable = ({ conversation, joined }: DirectoryChannel) =>
 function CreateChannelButton() {
   return (
     <button
-      className="flex h-6.5 items-center gap-1.5 rounded-sm px-2 font-medium text-ink-secondary text-xs leading-4 outline-none hover:bg-alpha-4 focus-visible:ring-2 focus-visible:ring-ring/30"
+      className={`flex h-6.5 items-center gap-1.5 rounded-sm px-2 font-medium text-ink-secondary text-xs leading-4 outline-none hover:bg-alpha-4 ${FOCUS_RING}`}
       onClick={() => openChannelDialog({ kind: "create" })}
       type="button"
     >

@@ -1,5 +1,6 @@
 import type { ChatProviderId } from "@avazal/schema/chat-ids";
 import { Logo } from "@avazal/ui/components/logo";
+import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import type { ReactNode } from "react";
 import { ProviderMark } from "@/components/chat/provider-mark";
 import {
@@ -71,7 +72,7 @@ export function AppRail({
           trigger={
             <button
               aria-label="Toggle theme"
-              className="flex size-8.5 items-center justify-center rounded-md text-ink-faint outline-none transition-colors hover:text-ink-secondary focus-visible:ring-2 focus-visible:ring-ring/30"
+              className={`flex size-8.5 items-center justify-center rounded-md text-ink-faint outline-none transition-colors hover:text-ink-secondary ${FOCUS_RING}`}
               onClick={toggle}
               type="button"
             >

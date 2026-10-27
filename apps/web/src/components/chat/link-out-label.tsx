@@ -1,3 +1,4 @@
+import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { type LinkTarget, useOpenLink } from "@/chat/provider-links";
 import { useChatDirectory } from "@/components/chat/chat-context";
@@ -35,7 +36,7 @@ export function LinkOutLabel({
     <button
       className={cn(
         classes,
-        "rounded-xs outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-ring/30"
+        `rounded-xs outline-none hover:text-ink ${FOCUS_RING}`
       )}
       onClick={() => open(to)}
       type="button"

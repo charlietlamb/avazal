@@ -1,3 +1,4 @@
+import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { FLOATING_SURFACE } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { useForm } from "@tanstack/react-form";
@@ -14,8 +15,7 @@ import {
   QuoteIcon,
 } from "@/components/chat/composer/composer-icons";
 
-const BUTTON =
-  "flex size-7 shrink-0 items-center justify-center rounded-item text-ink-secondary text-label leading-4 outline-none transition-colors hover:bg-alpha-4 focus-visible:ring-2 focus-visible:ring-ring/30 aria-pressed:bg-chip aria-pressed:text-ink [&_svg]:text-icon aria-pressed:[&_svg]:text-ink";
+const BUTTON = `flex size-7 shrink-0 items-center justify-center rounded-item text-ink-secondary text-label leading-4 outline-none transition-colors hover:bg-alpha-4 ${FOCUS_RING} aria-pressed:bg-chip aria-pressed:text-ink [&_svg]:text-icon aria-pressed:[&_svg]:text-ink`;
 
 function Divider() {
   return <span className="h-4 w-hairline shrink-0 bg-ring-line" />;

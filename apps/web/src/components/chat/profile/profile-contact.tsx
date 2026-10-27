@@ -1,4 +1,5 @@
 import type { Member } from "@avazal/schema/chat";
+import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import type { ReactNode } from "react";
 import { copyWithNotice } from "@/chat/chat-toasts";
 import { FieldIcon, MailIcon } from "@/components/chat/profile/profile-icons";
@@ -22,7 +23,7 @@ function ContactRow({
       </span>
       <button
         aria-label={`Copy ${label}`}
-        className="rounded-tile text-ink-faint text-xs leading-5 outline-none hover:text-ink-secondary focus-visible:ring-2 focus-visible:ring-ring/30"
+        className={`rounded-tile text-ink-faint text-xs leading-5 outline-none hover:text-ink-secondary ${FOCUS_RING}`}
         onClick={() =>
           copyWithNotice(`copy:${label}`, `${label} copied`, value).catch(
             () => undefined

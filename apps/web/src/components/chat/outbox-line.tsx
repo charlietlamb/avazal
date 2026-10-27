@@ -1,4 +1,5 @@
 import { Dot } from "@avazal/ui/components/dot";
+import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { Fragment, type ReactNode } from "react";
 import {
@@ -59,7 +60,7 @@ export function OutboxLine({
           <button
             aria-busy={action.busy}
             className={cn(
-              "rounded-xs font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/30 disabled:opacity-50",
+              `rounded-xs font-medium outline-none hover:underline ${FOCUS_RING} disabled:opacity-50`,
               action.primary ? "text-ink-menu" : "text-ink-muted"
             )}
             disabled={action.busy}

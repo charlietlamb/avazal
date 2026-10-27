@@ -1,5 +1,6 @@
 import type { Member } from "@avazal/schema/chat";
 import type { ExternalId } from "@avazal/schema/chat-ids";
+import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useEffect } from "react";
@@ -83,7 +84,7 @@ export function MemberLink({
     <Link
       aria-label={label}
       className={cn(
-        "cursor-pointer rounded-xs underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/30",
+        `cursor-pointer rounded-xs underline-offset-2 outline-none hover:underline ${FOCUS_RING}`,
         className
       )}
       data-member-link={memberId}

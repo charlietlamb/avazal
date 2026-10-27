@@ -10,6 +10,7 @@ import {
 } from "@avazal/ui/components/dropdown-menu";
 import { EmptyState } from "@avazal/ui/components/empty-state";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
+import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { plural } from "@avazal/ui/lib/plural";
 import { useQuery } from "@tanstack/react-query";
 import { rejectionReason } from "@/chat/surface-errors";
@@ -48,8 +49,7 @@ const PLACEHOLDER: ChatList = {
   link: null,
 };
 
-const TOOL =
-  "flex h-6.5 shrink-0 items-center gap-1 rounded-sm px-2.5 font-medium text-ink-muted text-xs outline-none hover:text-ink-secondary focus-visible:ring-2 focus-visible:ring-ring/30 [&_svg]:size-2.25 [&_svg]:text-icon";
+const TOOL = `flex h-6.5 shrink-0 items-center gap-1 rounded-sm px-2.5 font-medium text-ink-muted text-xs outline-none hover:text-ink-secondary ${FOCUS_RING} [&_svg]:size-2.25 [&_svg]:text-icon`;
 
 function ViewMenu({ list }: { readonly list: ChatList }) {
   const { capabilities } = useChatDirectory();

@@ -5,6 +5,7 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
+import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { MENU_ICON } from "@avazal/ui/lib/popup";
 import { KeyboardIcon } from "@phosphor-icons/react";
 import {
@@ -35,7 +36,7 @@ export function MailAccountMenu({
     >
       <DropdownMenuTrigger
         aria-label="Account"
-        className="rounded-item outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
+        className={`rounded-item outline-none ${FOCUS_RING}`}
         data-design="user"
       >
         <RailAvatar user={user} />

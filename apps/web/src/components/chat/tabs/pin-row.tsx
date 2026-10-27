@@ -2,6 +2,7 @@ import type { ChatMessage } from "@avazal/schema/chat-message";
 import { plainText } from "@avazal/schema/chat-rich-text";
 import { List } from "@avazal/ui/components/list";
 import { buttonVariants } from "@avazal/ui/lib/button-variants";
+import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { weekStamp } from "@avazal/ui/lib/time-label";
 import { cn } from "@avazal/ui/lib/utils";
 import { speakerOf } from "@/chat/chat-directory";
@@ -15,8 +16,7 @@ import { useMessageActions } from "@/components/chat/message-actions-context";
 
 const JUMP = cn(buttonVariants({ size: "mail-sm", variant: "line" }), "h-6");
 
-const UNPIN =
-  "flex size-6 items-center justify-center rounded-sm text-icon outline-none hover:bg-alpha-8 hover:text-ink-secondary focus-visible:ring-2 focus-visible:ring-ring/30 [&_svg]:size-3.5";
+const UNPIN = `flex size-6 items-center justify-center rounded-sm text-icon outline-none hover:bg-alpha-8 hover:text-ink-secondary ${FOCUS_RING} [&_svg]:size-3.5`;
 
 const replyRoot = (message: ChatMessage) => {
   const rootId = message.thread?.rootId ?? null;

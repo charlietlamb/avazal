@@ -1,3 +1,4 @@
+import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { CONNECTABLE, PROVIDER_LABEL } from "@/chat/provider-display";
 import { useChatDirectory } from "@/components/chat/chat-context";
@@ -40,7 +41,7 @@ export function ConnectWorkspaceTitle({
     <button
       className={cn(
         HEAD_BOX,
-        "bg-brand text-primary-foreground outline-none hover:bg-brand/90 focus-visible:ring-2 focus-visible:ring-ring/30"
+        `bg-brand text-primary-foreground outline-none hover:bg-brand/90 ${FOCUS_RING}`
       )}
       data-design="connect-workspace-title"
       onClick={() => startChatConnect(CONNECTABLE)}

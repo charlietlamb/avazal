@@ -6,6 +6,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
+import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { type ReactNode, useState } from "react";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { EditProfileDialog } from "@/components/chat/profile/edit-profile-dialog";
@@ -49,7 +50,7 @@ export function AccountMenu({
       <DropdownMenu>
         <DropdownMenuTrigger
           aria-label="Account and status"
-          className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
+          className={`rounded-md outline-none ${FOCUS_RING}`}
         >
           {trigger}
         </DropdownMenuTrigger>

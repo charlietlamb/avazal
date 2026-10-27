@@ -1,6 +1,7 @@
 import type { InboxPage } from "@avazal/schema/mail";
 import type { InboxTab, Tab } from "@avazal/schema/mail-ai";
 import { EmptyState } from "@avazal/ui/components/empty-state";
+import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { MailLink } from "@/components/mail/mail-link";
 import { InboxIcon } from "@/components/mail/nav-icons";
 import { TabDot } from "@/components/mail/tab-dot";
@@ -76,7 +77,7 @@ export function InboxEmpty({
         <nav aria-label="Elsewhere" className="flex items-center gap-1.5">
           {elsewhere.map((other) => (
             <MailLink
-              className="flex h-6.5 items-center gap-1.5 rounded-sm bg-chip px-2.5 font-medium text-xs leading-4 outline-none hover:bg-selected focus-visible:ring-2 focus-visible:ring-ring/30"
+              className={`flex h-6.5 items-center gap-1.5 rounded-sm bg-chip px-2.5 font-medium text-xs leading-4 outline-none hover:bg-selected ${FOCUS_RING}`}
               go={{ tab: other }}
               key={other}
             >

@@ -1,3 +1,4 @@
+import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { type PreferencesPage, preferencesSearch } from "@/chat/chat-view";
@@ -36,7 +37,7 @@ export function PreferencesNav({ page }: { readonly page: PreferencesPage }) {
           aria-current={item.page === page ? "page" : undefined}
           className={cn(
             ITEM,
-            "outline-none focus-visible:ring-2 focus-visible:ring-ring/30",
+            `outline-none ${FOCUS_RING}`,
             item.page === page
               ? "bg-selected text-ink"
               : "text-ink-muted hover:bg-alpha-4 hover:text-ink"
@@ -54,7 +55,7 @@ export function PreferencesNav({ page }: { readonly page: PreferencesPage }) {
             <button
               className={cn(
                 ITEM,
-                "text-ink-muted outline-none hover:bg-alpha-4 hover:text-ink focus-visible:ring-2 focus-visible:ring-ring/30 [&_svg]:size-2.25 [&_svg]:text-ink-subtle"
+                `text-ink-muted outline-none hover:bg-alpha-4 hover:text-ink ${FOCUS_RING} [&_svg]:size-2.25 [&_svg]:text-ink-subtle`
               )}
               key={label}
               onClick={() => open("workspace")}

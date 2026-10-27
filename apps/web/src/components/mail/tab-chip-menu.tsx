@@ -9,6 +9,7 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
+import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { MENU_NOTE } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { ChevronIcon, DoneIcon } from "@/components/mail/nav-icons";
@@ -71,7 +72,7 @@ function MoveMenu({ detail }: { readonly detail: ThreadDetail }) {
         aria-label={`Sorted as ${TABS[thread.tab].label}. Move mail from ${name}`}
         className={cn(
           CHIP,
-          "cursor-pointer outline-none transition-colors hover:bg-selected focus-visible:ring-2 focus-visible:ring-ring/30 data-popup-open:bg-chip data-popup-open:[&_svg]:rotate-180"
+          `cursor-pointer outline-none transition-colors hover:bg-selected ${FOCUS_RING} data-popup-open:bg-chip data-popup-open:[&_svg]:rotate-180`
         )}
         data-design="tab-chip"
         disabled={overridePending}

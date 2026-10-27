@@ -5,6 +5,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
+import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { FLOATING_PANEL } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { CODE_LANGUAGES, languageLabel } from "@/chat/composer/editor-commands";
@@ -33,7 +34,7 @@ export function CodeLanguageMenu({
     <DropdownMenu onOpenChange={onOpenChange} open={open}>
       <DropdownMenuTrigger
         aria-label="Code block language"
-        className="flex h-7 items-center gap-1 rounded-item bg-chip px-1.5 font-medium text-ink text-xs leading-4 outline-none focus-visible:ring-2 focus-visible:ring-ring/30 [&_svg:last-child]:text-icon"
+        className={`flex h-7 items-center gap-1 rounded-item bg-chip px-1.5 font-medium text-ink text-xs leading-4 outline-none ${FOCUS_RING} [&_svg:last-child]:text-icon`}
         onMouseDown={(event) => event.preventDefault()}
       >
         <CodeBlockIcon />

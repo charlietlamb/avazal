@@ -1,4 +1,5 @@
 import { Kbd } from "@avazal/ui/components/kbd";
+import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { FLOATING_SURFACE } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { Fragment, type KeyboardEvent, useState } from "react";
@@ -128,7 +129,7 @@ export function EmojiPicker({
         </span>
         {provider === null ? null : (
           <button
-            className="shrink-0 text-2xs text-ink-subtle leading-3.5 outline-none hover:text-ink-muted focus-visible:ring-2 focus-visible:ring-ring/30"
+            className={`shrink-0 text-2xs text-ink-subtle leading-3.5 outline-none hover:text-ink-muted ${FOCUS_RING}`}
             onClick={() => open("workspace")}
             type="button"
           >

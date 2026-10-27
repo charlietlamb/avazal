@@ -1,5 +1,6 @@
 import type { HuddleEntry } from "@avazal/schema/chat-surfaces";
 import { List } from "@avazal/ui/components/list";
+import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { Link } from "@tanstack/react-router";
 import { panelSearch, patchChatSearch } from "@/chat/chat-view";
 import { durationLabel, huddleDay, participantsLine } from "@/chat/huddle-text";
@@ -43,7 +44,7 @@ export function RecentHuddleRow({ entry }: { readonly entry: HuddleEntry }) {
           <span className="text-ink-subtle text-xs leading-4">No notes</span>
         ) : (
           <Link
-            className="relative z-10 flex items-center gap-1.5 rounded-sm font-medium text-ink-body text-xs leading-4 outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-ring/30 [&_svg]:size-3 [&_svg]:text-ink-muted"
+            className={`relative z-10 flex items-center gap-1.5 rounded-sm font-medium text-ink-body text-xs leading-4 outline-none hover:text-ink ${FOCUS_RING} [&_svg]:size-3 [&_svg]:text-ink-muted`}
             onClick={() => setSurfacesUi({ selectedFile: notesFileId })}
             search={(prev) =>
               panelSearch({ kind: "files" })(

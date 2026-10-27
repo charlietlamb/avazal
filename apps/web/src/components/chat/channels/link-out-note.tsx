@@ -1,3 +1,4 @@
+import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 import { type LinkTarget, useOpenLink } from "@/chat/provider-links";
@@ -21,7 +22,7 @@ export function LinkOutNote({
   return (
     <button
       className={cn(
-        "inline-flex shrink-0 items-center gap-1 rounded-xs font-medium text-ink-muted text-xs outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-ring/30 [&_svg]:size-2.5 [&_svg]:text-ink-faint",
+        `inline-flex shrink-0 items-center gap-1 rounded-xs font-medium text-ink-muted text-xs outline-none hover:text-ink ${FOCUS_RING} [&_svg]:size-2.5 [&_svg]:text-ink-faint`,
         className
       )}
       onClick={() => open(to)}

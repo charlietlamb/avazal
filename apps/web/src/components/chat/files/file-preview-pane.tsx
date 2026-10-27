@@ -1,6 +1,7 @@
 import { formatSize } from "@avazal/schema/attachment";
 import type { FileEntry } from "@avazal/schema/chat-surfaces";
 import { Button } from "@avazal/ui/components/button";
+import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { clock12, dayLabel } from "@avazal/ui/lib/time-label";
 import type { ReactNode } from "react";
 import { fileTitle, isImageFile, isPdfFile } from "@/chat/file-kinds";
@@ -103,7 +104,7 @@ export function FilePreviewPane({
         </h2>
         <button
           aria-label="Close preview"
-          className="-mr-1.5 flex size-5 shrink-0 items-center justify-center rounded-tile text-ink-faint text-sm outline-none hover:bg-alpha-4 focus-visible:ring-2 focus-visible:ring-ring/30"
+          className={`-mr-1.5 flex size-5 shrink-0 items-center justify-center rounded-tile text-ink-faint text-sm outline-none hover:bg-alpha-4 ${FOCUS_RING}`}
           onClick={() => setSurfacesUi({ selectedFile: null })}
           type="button"
         >

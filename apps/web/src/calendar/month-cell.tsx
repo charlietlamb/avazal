@@ -1,5 +1,6 @@
 import type { CalendarEventView } from "@avazal/schema/calendar-api";
 import type { LocalDate } from "@avazal/schema/zoned-time";
+import { FOCUS_RING_INSET } from "@avazal/ui/lib/focus";
 import { formatLocalDay } from "@avazal/ui/lib/format-date";
 import { clock24 } from "@avazal/ui/lib/time-label";
 import { cn } from "@avazal/ui/lib/utils";
@@ -24,7 +25,7 @@ export function MonthCell({
   const hidden = events.length - SHOWN;
   return (
     <button
-      className="flex min-h-0 min-w-0 flex-col gap-0.5 overflow-hidden border-border border-t border-l p-1 text-left outline-none hover:bg-selected/40 focus-visible:ring-2 focus-visible:ring-ring/30 focus-visible:ring-inset"
+      className={`flex min-h-0 min-w-0 flex-col gap-0.5 overflow-hidden border-border border-t border-l p-1 text-left outline-none hover:bg-selected/40 ${FOCUS_RING_INSET}`}
       onClick={onOpen}
       type="button"
     >

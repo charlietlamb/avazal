@@ -1,4 +1,5 @@
 import type { ChatOrg, Member } from "@avazal/schema/chat";
+import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { profileSearch } from "@/chat/chat-view";
@@ -18,7 +19,7 @@ export function PersonCard({
 }) {
   return (
     <Link
-      className="group flex w-50.75 shrink-0 flex-col gap-2 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
+      className={`group flex w-50.75 shrink-0 flex-col gap-2 rounded-md text-left outline-none ${FOCUS_RING}`}
       search={profileSearch(member.externalId)}
       to="."
     >

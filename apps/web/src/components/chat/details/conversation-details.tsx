@@ -1,6 +1,7 @@
 import type { Conversation } from "@avazal/schema/chat";
 import type { ConversationDetail } from "@avazal/schema/chat-api";
 import { Dialog, DialogContent } from "@avazal/ui/components/ui/dialog";
+import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -80,7 +81,7 @@ export function ConversationDetails({
             Channel ID: {conversation.externalId}
           </span>
           <button
-            className="font-medium text-ink-muted outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-ring/30"
+            className={`font-medium text-ink-muted outline-none hover:text-ink ${FOCUS_RING}`}
             onClick={() => copyConversationId(conversation)}
             type="button"
           >

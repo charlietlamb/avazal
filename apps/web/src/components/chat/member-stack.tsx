@@ -1,5 +1,6 @@
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import { Avatar } from "@avazal/ui/components/avatar";
+import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { Link } from "@tanstack/react-router";
 import { memberSpeaker } from "@/chat/chat-directory";
 import { detailsSearch } from "@/chat/chat-view";
@@ -19,7 +20,7 @@ export function MemberStack({
   return (
     <Link
       aria-label={`${memberCount} members`}
-      className="flex h-7 shrink-0 items-center gap-1.5 rounded-control pr-2 @max-lg/conversation-bar:pl-2 pl-1 shadow-line outline-none hover:bg-alpha-4 focus-visible:ring-2 focus-visible:ring-ring/30"
+      className={`flex h-7 shrink-0 items-center gap-1.5 rounded-control pr-2 @max-lg/conversation-bar:pl-2 pl-1 shadow-line outline-none hover:bg-alpha-4 ${FOCUS_RING}`}
       search={detailsSearch("members")}
       to="."
     >

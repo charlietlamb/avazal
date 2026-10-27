@@ -6,6 +6,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@avazal/ui/components/popover";
+import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { clock12 } from "@avazal/ui/lib/time-label";
 import { cn } from "@avazal/ui/lib/utils";
 import {
@@ -213,7 +214,7 @@ export function MembershipRow({
         <PopoverTrigger
           className={cn(
             PILL,
-            "pl-1 outline-none transition-colors hover:bg-chip hover:ring-tab-edge focus-visible:ring-2 focus-visible:ring-ring/30 data-popup-open:bg-chip data-popup-open:ring-tab-edge"
+            `pl-1 outline-none transition-colors hover:bg-chip hover:ring-tab-edge ${FOCUS_RING} data-popup-open:bg-chip data-popup-open:ring-tab-edge`
           )}
           delay={150}
           openOnHover

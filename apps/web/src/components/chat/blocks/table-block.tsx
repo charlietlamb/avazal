@@ -1,4 +1,5 @@
 import type { RichText } from "@avazal/schema/chat-rich-text";
+import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { useState } from "react";
 import type { TableAlign, TableColumn } from "@/chat/app-content/app-content";
@@ -137,7 +138,7 @@ export function TableBlock({ block: { table } }: BlockProps<"table">) {
         <div className="flex h-8.5 items-center px-3.5">
           <button
             aria-expanded={expanded}
-            className="grow rounded-xs text-left font-medium text-ink-muted text-xs outline-none transition-colors hover:text-ink focus-visible:ring-2 focus-visible:ring-ring/30"
+            className={`grow rounded-xs text-left font-medium text-ink-muted text-xs outline-none transition-colors hover:text-ink ${FOCUS_RING}`}
             onClick={() => setExpanded(!expanded)}
             type="button"
           >

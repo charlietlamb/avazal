@@ -6,6 +6,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
+import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { MENU_HINT, MENU_NOTE } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { useState } from "react";
@@ -39,7 +40,7 @@ export function ReminderMenu({
       <DropdownMenu defaultOpen={defaultOpen} modal={false}>
         <DropdownMenuTrigger
           className={cn(
-            "relative flex h-5.5 shrink-0 items-center gap-1.5 self-center rounded-item px-2 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring/30 data-popup-open:bg-chip",
+            `relative flex h-5.5 shrink-0 items-center gap-1.5 self-center rounded-item px-2 text-xs outline-none ${FOCUS_RING} data-popup-open:bg-chip`,
             set
               ? "bg-chip font-medium text-ink [&_svg]:text-ink-secondary"
               : "text-ink-faint hover:bg-alpha-4 hover:text-ink-muted"

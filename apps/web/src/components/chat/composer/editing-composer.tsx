@@ -2,6 +2,7 @@ import type { Conversation } from "@avazal/schema/chat";
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import type { RichText } from "@avazal/schema/chat-rich-text";
 import { KbdChord } from "@avazal/ui/components/kbd";
+import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ComposerSeed } from "@/chat/composer/chat-write";
 import { useComposer } from "@/chat/composer/use-composer";
@@ -47,7 +48,7 @@ export function EditingComposer({
             Esc to cancel
           </span>
           <button
-            className="flex h-6.5 items-center rounded-sm px-2.5 font-medium text-ink text-xs shadow-line outline-none transition-colors hover:bg-alpha-4 focus-visible:ring-2 focus-visible:ring-ring/30"
+            className={`flex h-6.5 items-center rounded-sm px-2.5 font-medium text-ink text-xs shadow-line outline-none transition-colors hover:bg-alpha-4 ${FOCUS_RING}`}
             onClick={onCancel}
             onMouseDown={(event) => event.preventDefault()}
             type="button"
