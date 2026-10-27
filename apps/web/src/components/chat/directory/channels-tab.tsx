@@ -1,3 +1,4 @@
+import { EmptyState } from "@avazal/ui/components/empty-state";
 import { List } from "@avazal/ui/components/list";
 import { Toolbar, ToolbarSpacer } from "@avazal/ui/components/toolbar";
 import { useState } from "react";
@@ -17,7 +18,6 @@ import { useChannelDirectory } from "@/components/chat/directory/use-directory-d
 import { useJoinChannel } from "@/components/chat/directory/use-join-channel";
 import { FilterPill } from "@/components/chat/home/filter-pill";
 import { HomeBody } from "@/components/chat/home/home-body";
-import { ListEmpty } from "@/components/chat/home/list-empty";
 import { SearchField } from "@/components/chat/home/search-field";
 import { SortMenu } from "@/components/chat/home/sort-menu";
 import { TogglePill } from "@/components/chat/home/toggle-pill";
@@ -78,10 +78,14 @@ export function ChannelsTab() {
       <HomeBody
         className="px-3 pt-0 pb-6"
         empty={
-          <ListEmpty
-            description="Try another name or clear a filter."
-            title="No channels match"
-          />
+          <EmptyState variant="list">
+            <EmptyState.Content>
+              <EmptyState.Title>No channels match</EmptyState.Title>
+              <EmptyState.Description>
+                Try another name or clear a filter.
+              </EmptyState.Description>
+            </EmptyState.Content>
+          </EmptyState>
         }
         isEmpty={shown.length === 0}
         loading={loaded === null}

@@ -1,4 +1,4 @@
-import { Kbd } from "@avazal/ui/components/ui/kbd";
+import { Kbd } from "@avazal/ui/components/kbd";
 import { UnreadDot } from "@avazal/ui/components/unread-dot";
 import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";

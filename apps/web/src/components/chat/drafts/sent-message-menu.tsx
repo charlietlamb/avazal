@@ -5,11 +5,10 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
-import { cn } from "@avazal/ui/lib/utils";
+import { iconButtonVariants } from "@avazal/ui/lib/icon-button-variants";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { DotsIcon } from "@/components/chat/chat-icons";
 import { useMessageActions } from "@/components/chat/message-actions-context";
-import { ROW_ICON_BUTTON } from "@/components/chat/row-button-styles";
 
 export function SentMessageMenu({
   message,
@@ -26,7 +25,7 @@ export function SentMessageMenu({
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger
         aria-label="More actions"
-        className={cn(ROW_ICON_BUTTON, "text-ink-secondary")}
+        className={iconButtonVariants({ size: "sm", variant: "secondary" })}
       >
         <DotsIcon />
       </DropdownMenuTrigger>

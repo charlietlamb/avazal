@@ -1,14 +1,14 @@
+import { iconButtonVariants } from "@avazal/ui/lib/icon-button-variants";
 import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { preferencesSearch } from "@/chat/chat-view";
 import { BellIcon, BellOffIcon } from "@/components/chat/chat-icons";
 import { HeaderMoreButton } from "@/components/chat/header-more-button";
-import { HEADER_ICON_BUTTON } from "@/components/chat/header-styles";
 
 export function HeaderActions({
   bell = true,
-  button = HEADER_ICON_BUTTON,
+  button = iconButtonVariants({ size: "xs", variant: "faint" }),
   label,
   more,
   muted = false,

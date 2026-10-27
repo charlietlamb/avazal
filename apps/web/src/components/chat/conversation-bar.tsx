@@ -1,8 +1,8 @@
+import { iconButtonVariants } from "@avazal/ui/lib/icon-button-variants";
 import type { ReactNode } from "react";
 import type { LinkTarget } from "@/chat/provider-links";
 import { ChatSourceMark } from "@/components/chat/chat-source-mark";
 import { HeaderActions } from "@/components/chat/header-actions";
-import { CONVERSATION_ICON_BUTTON } from "@/components/chat/header-styles";
 
 export interface HeaderSource {
   readonly name: string | null;
@@ -35,7 +35,7 @@ export function ConversationBar({
       {end}
       <HeaderActions
         bell={bell}
-        button={CONVERSATION_ICON_BUTTON}
+        button={iconButtonVariants({ size: "lg", variant: "toolbar" })}
         label="More"
         more={more}
         muted={muted}

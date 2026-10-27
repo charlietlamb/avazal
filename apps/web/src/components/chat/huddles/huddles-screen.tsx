@@ -1,4 +1,5 @@
 import type { HuddlesPage } from "@avazal/schema/chat-surfaces";
+import { EmptyState } from "@avazal/ui/components/empty-state";
 import { List } from "@avazal/ui/components/list";
 import { useQuery } from "@tanstack/react-query";
 import { rejectionReason } from "@/chat/surface-errors";
@@ -16,7 +17,6 @@ import { RecentHuddleRow } from "@/components/chat/huddles/recent-huddle-row";
 import { LinkOutLabel } from "@/components/chat/link-out-label";
 import { HuddleIcon } from "@/components/chat/surfaces/surface-icons";
 import { SurfaceLinkOut } from "@/components/chat/surfaces/surface-link-out";
-import { SurfaceState } from "@/components/chat/surfaces/surface-state";
 import { WithMembers } from "@/components/chat/surfaces/with-members";
 
 const EMPTY: HuddlesPage = { live: [], recent: [], members: [] };
@@ -56,15 +56,19 @@ function HuddlesBody() {
   });
   if (!enabled || (huddles.isError && huddles.data === undefined)) {
     return (
-      <SurfaceState
-        action={<SurfaceLinkOut to={"workspace"} />}
-        description={
-          rejectionReason(huddles.error) ??
-          "This workspace doesn't share huddles with Avazal."
-        }
-        icon={<HuddleIcon />}
-        title="Huddles aren't available here"
-      />
+      <EmptyState variant="surface">
+        <EmptyState.Icon>
+          <HuddleIcon />
+        </EmptyState.Icon>
+        <EmptyState.Title>Huddles aren't available here</EmptyState.Title>
+        <EmptyState.Description>
+          {rejectionReason(huddles.error) ??
+            "This workspace doesn't share huddles with Avazal."}
+        </EmptyState.Description>
+        <EmptyState.Actions>
+          <SurfaceLinkOut to={"workspace"} />
+        </EmptyState.Actions>
+      </EmptyState>
     );
   }
   return (

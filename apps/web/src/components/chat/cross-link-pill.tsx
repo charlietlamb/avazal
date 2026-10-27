@@ -1,9 +1,9 @@
+import { Kbd } from "@avazal/ui/components/kbd";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@avazal/ui/components/tooltip";
-import { Kbd } from "@avazal/ui/components/ui/kbd";
 import { cn } from "@avazal/ui/lib/utils";
 import { CalendarBlankIcon, EnvelopeSimpleIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";

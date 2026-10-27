@@ -1,6 +1,7 @@
 import type { MemberStatus } from "@avazal/schema/chat";
 import { browserTimeZone } from "@avazal/schema/zoned-time";
 import { Button } from "@avazal/ui/components/button";
+import { KbdChord } from "@avazal/ui/components/kbd";
 import {
   Dialog,
   DialogContent,
@@ -17,7 +18,6 @@ import {
   DIALOG_TITLE,
 } from "@/components/chat/delete-message-dialog";
 import { FilterMenu } from "@/components/chat/home/filter-menu";
-import { MetaEnterKey } from "@/components/chat/meta-enter-key";
 import { ClearAfterLabel } from "@/components/chat/status/clear-after-label";
 import {
   CLEAR_AFTER,
@@ -195,7 +195,7 @@ function StatusForm({
               variant="brand"
             >
               Save
-              <MetaEnterKey />
+              <KbdChord aria-hidden keys="mod+enter" variant="brand-label" />
             </Button>
           )}
         </form.Subscribe>

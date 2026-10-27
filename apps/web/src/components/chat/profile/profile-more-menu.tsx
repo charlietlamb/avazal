@@ -5,11 +5,11 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
+import { buttonVariants } from "@avazal/ui/lib/button-variants";
 import { MENU_ICON } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { showChatNotice } from "@/chat/chat-toasts";
 import { CopyIcon, DotsIcon } from "@/components/chat/chat-icons";
-import { PROFILE_BUTTON } from "@/components/chat/profile/profile-actions";
 
 const copy = (id: string, label: string, text: string) =>
   navigator.clipboard
@@ -22,7 +22,10 @@ export function ProfileMoreMenu({ member }: { readonly member: Member }) {
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label="More profile actions"
-        className={cn(PROFILE_BUTTON, "w-7.5 flex-none px-0")}
+        className={cn(
+          buttonVariants({ size: "compact-lg", variant: "hairline-chip" }),
+          "w-7.5 flex-none px-0"
+        )}
       >
         <DotsIcon className="size-3.25 text-icon" />
       </DropdownMenuTrigger>

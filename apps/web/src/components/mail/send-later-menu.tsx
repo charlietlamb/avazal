@@ -6,7 +6,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
-import { Kbd } from "@avazal/ui/components/ui/kbd";
+import { Kbd } from "@avazal/ui/components/kbd";
 import { MENU_NOTE } from "@avazal/ui/lib/popup";
 import { CalendarBlankIcon } from "@phosphor-icons/react";
 import type { ReactElement } from "react";

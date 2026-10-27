@@ -1,4 +1,4 @@
-import { Kbd } from "@avazal/ui/components/ui/kbd";
+import { Kbd } from "@avazal/ui/components/kbd";
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { MailLink } from "@/components/mail/mail-link";
 import type { MailTarget } from "@/mail/mail-navigation";

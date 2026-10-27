@@ -15,10 +15,14 @@ export function FoundTimes({
   return (
     <div className="flex flex-col gap-2" data-found-times>
       {shown.length === 0 ? (
-        <EmptyState
-          description="Try a shorter meeting or another week."
-          title="No free times"
-        />
+        <EmptyState variant="boxed">
+          <EmptyState.Content>
+            <EmptyState.Title>No free times</EmptyState.Title>
+            <EmptyState.Description>
+              Try a shorter meeting or another week.
+            </EmptyState.Description>
+          </EmptyState.Content>
+        </EmptyState>
       ) : (
         <ul className="flex flex-col">
           {shown.map((slot) => {

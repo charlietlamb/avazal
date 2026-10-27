@@ -81,15 +81,19 @@ export function MailboxesSection() {
       >
         {(rows) =>
           rows.length === 0 ? (
-            <EmptyState
-              action={
+            <EmptyState variant="boxed">
+              <EmptyState.Content>
+                <EmptyState.Title>No mailboxes yet</EmptyState.Title>
+                <EmptyState.Description>
+                  Connect Gmail and Avazal starts sorting the last 30 days.
+                </EmptyState.Description>
+              </EmptyState.Content>
+              <EmptyState.Actions>
                 <Button onClick={connect} size="mail" variant="brand">
                   Connect Gmail
                 </Button>
-              }
-              description="Connect Gmail and Avazal starts sorting the last 30 days."
-              title="No mailboxes yet"
-            />
+              </EmptyState.Actions>
+            </EmptyState>
           ) : (
             <MailboxesCard
               mailboxes={rows}

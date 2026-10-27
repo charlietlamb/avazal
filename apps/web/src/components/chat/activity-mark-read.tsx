@@ -1,14 +1,13 @@
 import type { ActivityItem } from "@avazal/schema/chat-api";
+import { Button } from "@avazal/ui/components/button";
 import { isThreadReply } from "@/chat/activity-rows";
 import { useMessageActions } from "@/components/chat/message-actions-context";
-import { ROW_OUTLINE_BUTTON } from "@/components/chat/row-button-styles";
 
 export function ActivityMarkRead({ item }: { readonly item: ActivityItem }) {
   const value = useMessageActions();
   const { message } = item;
   return (
-    <button
-      className={ROW_OUTLINE_BUTTON}
+    <Button
       onClick={() =>
         value?.actions.markRead({
           conversationId: message.conversationId,
@@ -19,9 +18,10 @@ export function ActivityMarkRead({ item }: { readonly item: ActivityItem }) {
               : null,
         })
       }
-      type="button"
+      size="compact-xs"
+      variant="hairline"
     >
       Mark as read
-    </button>
+    </Button>
   );
 }

@@ -18,9 +18,6 @@ export const inlinePillClass = (tone: PillTone = "plain") =>
 
 export const PILL_ICON = "text-icon";
 
-export const PILL_POPUP =
-  "rounded-md border-[0.5px] border-edge bg-raised p-1 shadow-floating";
-
 export function PillLabel({
   children,
   className,

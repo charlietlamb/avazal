@@ -1,5 +1,5 @@
 import type { Member } from "@avazal/schema/chat";
-import { cn } from "@avazal/ui/lib/utils";
+import { Button } from "@avazal/ui/components/button";
 import { useOpenDirectMessage } from "@/components/chat/new-message/use-open-dm";
 import {
   EditIcon,
@@ -7,9 +7,6 @@ import {
   SmileIcon,
 } from "@/components/chat/profile/profile-icons";
 import { ProfileMoreMenu } from "@/components/chat/profile/profile-more-menu";
-
-export const PROFILE_BUTTON =
-  "flex h-7.5 flex-1 items-center justify-center gap-1.5 rounded-control font-medium text-ink text-label shadow-line outline-none hover:bg-chip focus-visible:ring-2 focus-visible:ring-ring/30 disabled:opacity-50 data-popup-open:bg-chip";
 
 export function ProfileActions({
   member,
@@ -27,33 +24,36 @@ export function ProfileActions({
     <div className="flex gap-2">
       {self ? (
         <>
-          <button
-            className={PROFILE_BUTTON}
+          <Button
+            className="flex-1"
             onClick={onSetStatus}
-            type="button"
+            size="compact-lg"
+            variant="hairline-chip"
           >
             <SmileIcon className="text-icon" />
             Set a status
-          </button>
-          <button
-            className={cn(PROFILE_BUTTON, "bg-chip")}
+          </Button>
+          <Button
+            className="flex-1 bg-chip"
             onClick={onEditProfile}
-            type="button"
+            size="compact-lg"
+            variant="hairline-chip"
           >
             <EditIcon className="text-ink-secondary" />
             Edit profile
-          </button>
+          </Button>
         </>
       ) : (
-        <button
-          className={PROFILE_BUTTON}
+        <Button
+          className="flex-1"
           disabled={open.isPending}
           onClick={() => open.mutate([member.externalId])}
-          type="button"
+          size="compact-lg"
+          variant="hairline-chip"
         >
           <MessageIcon className="text-icon" />
           Message
-        </button>
+        </Button>
       )}
       <ProfileMoreMenu member={member} />
     </div>

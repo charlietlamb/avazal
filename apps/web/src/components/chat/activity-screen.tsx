@@ -1,5 +1,6 @@
 import type { ActivityPage, SidebarRow } from "@avazal/schema/chat-api";
 import { isActivityDone } from "@avazal/schema/chat-saved";
+import { EmptyState } from "@avazal/ui/components/empty-state";
 import { List } from "@avazal/ui/components/list";
 import { type ActivityRowModel, activityDays } from "@/chat/activity-rows";
 import type { ShownActivityTab } from "@/chat/chat-view";
@@ -9,7 +10,6 @@ import { ActivityTabs } from "@/components/chat/activity-tabs";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { HomeBody } from "@/components/chat/home/home-body";
 import { HomeScreen } from "@/components/chat/home/home-screen";
-import { ListEmpty } from "@/components/chat/home/list-empty";
 
 const EMPTY_COPY: Record<ShownActivityTab, string> = {
   all: "Mentions, replies, reactions and DMs show up here.",
@@ -58,10 +58,12 @@ export function ActivityScreen({
       <ActivityTabs active={tab} counts={counts} />
       <HomeBody
         empty={
-          <ListEmpty
-            description={EMPTY_COPY[tab]}
-            title="You're all caught up"
-          />
+          <EmptyState variant="list">
+            <EmptyState.Content>
+              <EmptyState.Title>You're all caught up</EmptyState.Title>
+              <EmptyState.Description>{EMPTY_COPY[tab]}</EmptyState.Description>
+            </EmptyState.Content>
+          </EmptyState>
         }
         isEmpty={days.length === 0}
         loading={loading}

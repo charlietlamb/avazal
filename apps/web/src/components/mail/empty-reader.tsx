@@ -1,5 +1,5 @@
-import { PaneMessage } from "@/components/layout/pane-message";
-import { KeyTiles } from "@/components/mail/key-tiles";
+import { EmptyState } from "@avazal/ui/components/empty-state";
+import { KbdKeys } from "@avazal/ui/components/kbd";
 import { ReaderHeader } from "@/components/mail/reader-header";
 import { keysFor } from "@/mail/keymap";
 import type { ReaderIntro } from "@/mail/reader-intro";
@@ -10,7 +10,12 @@ export function EmptyReader({ intro }: { readonly intro: ReaderIntro | null }) {
       <ReaderHeader />
       {intro ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-5 pb-12">
-          <PaneMessage description={intro.subtitle} title={intro.title} />
+          <EmptyState variant="pane">
+            <EmptyState.Title key={intro.title}>{intro.title}</EmptyState.Title>
+            {intro.subtitle ? (
+              <EmptyState.Description>{intro.subtitle}</EmptyState.Description>
+            ) : null}
+          </EmptyState>
           <dl className="flex w-55 flex-col gap-2">
             {intro.hints.map((hint) => (
               <div
@@ -21,7 +26,7 @@ export function EmptyReader({ intro }: { readonly intro: ReaderIntro | null }) {
                   {hint.label}
                 </dt>
                 <dd>
-                  <KeyTiles keys={hint.commands.map(keysFor)} />
+                  <KbdKeys keys={hint.commands.map(keysFor)} />
                 </dd>
               </div>
             ))}

@@ -1,6 +1,6 @@
 import type { ContactDetail, ContactId } from "@avazal/schema/contacts";
 import { Button } from "@avazal/ui/components/button";
-import { Kbd } from "@avazal/ui/components/ui/kbd";
+import { Kbd } from "@avazal/ui/components/kbd";
 import {
   Sheet,
   SheetContent,

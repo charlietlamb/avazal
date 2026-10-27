@@ -10,6 +10,7 @@ import {
   PreviewCardContent,
   PreviewCardTrigger,
 } from "@avazal/ui/components/preview-card";
+import { FLOATING_PANEL, FLOATING_SURFACE } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import {
   CalendarBlankIcon,
@@ -33,7 +34,6 @@ import { EmojiGlyph } from "@/components/chat/emoji-glyph";
 import {
   inlinePillClass,
   PILL_ICON,
-  PILL_POPUP,
   PillLabel,
 } from "@/components/chat/inline-pill";
 import { MemberLink, MemberName } from "@/components/chat/member-link";
@@ -83,7 +83,7 @@ function GroupMention({ groupId }: { readonly groupId: ExternalId }) {
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        className={cn(PILL_POPUP, "flex w-60 flex-col")}
+        className={cn(FLOATING_PANEL, "flex w-60 flex-col")}
       >
         <p className="flex h-6.5 shrink-0 items-center px-2 font-medium text-ink-subtle text-xs leading-4">
           @{group.handle} · {count} {count === 1 ? "member" : "members"}
@@ -219,7 +219,7 @@ function MemberPill({ memberId }: { readonly memberId: ExternalId }) {
         <MemberAvatar memberId={memberId} />
         <MemberName className="min-w-0 truncate" memberId={memberId} />
       </PreviewCardTrigger>
-      <PreviewCardContent className="w-75 rounded-lg border-edge border-thin bg-raised shadow-floating">
+      <PreviewCardContent className={cn(FLOATING_SURFACE, "w-75 rounded-lg")}>
         <MentionCard memberId={memberId} />
       </PreviewCardContent>
     </PreviewCard>

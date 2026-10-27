@@ -1,6 +1,7 @@
 import type { Conversation } from "@avazal/schema/chat";
 import type { SidebarRow } from "@avazal/schema/chat-api";
 import { ExternalId } from "@avazal/schema/chat-ids";
+import { EmptyState } from "@avazal/ui/components/empty-state";
 import type { ReactNode } from "react";
 import type { ChatData } from "@/chat/chat-data";
 import type { ChatView, ShownActivityTab } from "@/chat/chat-view";
@@ -22,7 +23,6 @@ import { LaterScreen } from "@/components/chat/later/later-screen";
 import { SearchScreen } from "@/components/chat/search/search-screen";
 import { SyncCard } from "@/components/chat/sync-card";
 import { ThreadsScreen } from "@/components/chat/threads-screen";
-import { PaneMessage } from "@/components/layout/pane-message";
 
 const EMPTY_THREADS = { threads: [], conversations: [] } as const;
 
@@ -88,10 +88,12 @@ export function ChatMain({
       if (conversation === null) {
         return data.messages.missing || !data.sidebar.loading ? (
           <Centered>
-            <PaneMessage
-              description="It may have been archived, or you're no longer a member."
-              title="Conversation not found"
-            />
+            <EmptyState variant="pane">
+              <EmptyState.Title>Conversation not found</EmptyState.Title>
+              <EmptyState.Description>
+                It may have been archived, or you're no longer a member.
+              </EmptyState.Description>
+            </EmptyState>
           </Centered>
         ) : (
           <ConversationHeaderSkeleton />

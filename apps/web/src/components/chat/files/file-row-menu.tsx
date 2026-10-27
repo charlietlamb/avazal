@@ -5,13 +5,12 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
-import { cn } from "@avazal/ui/lib/utils";
+import { iconButtonVariants } from "@avazal/ui/lib/icon-button-variants";
 import { useNavigate } from "@tanstack/react-router";
 import { patchChatSearch } from "@/chat/chat-view";
 import { fileTitle } from "@/chat/file-kinds";
 import { setSurfacesUi } from "@/chat/surfaces-ui";
 import { DotsIcon } from "@/components/chat/chat-icons";
-import { ROW_ICON_BUTTON } from "@/components/chat/row-button-styles";
 
 export function FileRowMenu({ entry }: { readonly entry: FileEntry }) {
   const navigate = useNavigate();
@@ -20,7 +19,7 @@ export function FileRowMenu({ entry }: { readonly entry: FileEntry }) {
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger
         aria-label={`More actions for ${fileTitle(entry.file)}`}
-        className={cn(ROW_ICON_BUTTON, "text-ink-secondary")}
+        className={iconButtonVariants({ size: "sm", variant: "secondary" })}
       >
         <DotsIcon />
       </DropdownMenuTrigger>

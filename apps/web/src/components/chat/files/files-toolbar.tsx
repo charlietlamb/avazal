@@ -1,11 +1,11 @@
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import type { FileFilter } from "@avazal/schema/chat-surfaces";
+import { Kbd } from "@avazal/ui/components/kbd";
 import {
   Toolbar,
   ToolbarCount,
   ToolbarSpacer,
 } from "@avazal/ui/components/toolbar";
-import { Kbd } from "@avazal/ui/components/ui/kbd";
 import { useRef } from "react";
 import { FILE_TYPE_OPTIONS, type FileFilters } from "@/chat/file-kinds";
 import type { FilterOption } from "@/chat/filter-option";

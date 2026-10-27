@@ -1,4 +1,5 @@
 import type { ExternalId } from "@avazal/schema/chat-ids";
+import { buttonVariants } from "@avazal/ui/lib/button-variants";
 import { Link } from "@tanstack/react-router";
 import { externalOrg, orgsById } from "@/chat/channel-admin";
 import { firstName, memberName, memberSpeaker } from "@/chat/chat-directory";
@@ -6,7 +7,6 @@ import { profileSearch } from "@/chat/chat-view";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { IntroSection } from "@/components/chat/intro-section";
-import { INTRO_BUTTON } from "@/components/chat/intro-styles";
 import { OrgBadge } from "@/components/chat/org-badge";
 
 export function PersonIntro({ memberId }: { readonly memberId: ExternalId }) {
@@ -16,7 +16,11 @@ export function PersonIntro({ memberId }: { readonly memberId: ExternalId }) {
   return (
     <IntroSection
       actions={
-        <Link className={INTRO_BUTTON} search={profileSearch(memberId)} to=".">
+        <Link
+          className={buttonVariants({ size: "mail", variant: "line" })}
+          search={profileSearch(memberId)}
+          to="."
+        >
           View profile
         </Link>
       }

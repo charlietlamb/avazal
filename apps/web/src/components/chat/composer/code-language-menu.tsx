@@ -5,6 +5,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
+import { FLOATING_PANEL } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { CODE_LANGUAGES, languageLabel } from "@/chat/composer/editor-commands";
 import {
@@ -14,7 +15,6 @@ import {
 } from "@/components/chat/composer/composer-icons";
 import {
   COMPOSER_HEADING,
-  COMPOSER_POPOVER,
   COMPOSER_ROW,
 } from "@/components/chat/composer/composer-styles";
 
@@ -41,7 +41,7 @@ export function CodeLanguageMenu({
         <CaretDownIcon strokeWidth="1.6" />
       </DropdownMenuTrigger>
       <DropdownMenuContent
-        className={cn("w-45", COMPOSER_POPOVER)}
+        className={cn("w-45", FLOATING_PANEL)}
         finalFocus={false}
         sideOffset={8}
       >

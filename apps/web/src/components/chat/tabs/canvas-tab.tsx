@@ -1,6 +1,7 @@
 import type { Conversation } from "@avazal/schema/chat";
 import { ExternalId } from "@avazal/schema/chat-ids";
 import type { CanvasDocument } from "@avazal/schema/chat-surfaces";
+import { EmptyState } from "@avazal/ui/components/empty-state";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
@@ -15,7 +16,6 @@ import { useChatDirectory } from "@/components/chat/chat-context";
 import { ProviderLinkOut } from "@/components/chat/surfaces/provider-link";
 import { FileOutlineIcon } from "@/components/chat/surfaces/surface-icons";
 import { SurfaceLinkOut } from "@/components/chat/surfaces/surface-link-out";
-import { SurfaceState } from "@/components/chat/surfaces/surface-state";
 import { ReadOnlyNotice } from "@/components/chat/tabs/read-only-notice";
 
 const PROSE = [
@@ -107,17 +107,21 @@ export function CanvasTab({
   });
   if (!enabled || (canvas.isError && canvas.data === undefined)) {
     return (
-      <SurfaceState
-        action={<SurfaceLinkOut to={conversation.id} />}
-        description={
-          rejectionReason(canvas.error) ??
-          (conversation.shared === "none"
-            ? "This canvas can't be read from Avazal yet."
-            : "Slack doesn't share canvases from Slack Connect channels.")
-        }
-        icon={<FileOutlineIcon />}
-        title="This canvas isn't available here"
-      />
+      <EmptyState variant="surface">
+        <EmptyState.Icon>
+          <FileOutlineIcon />
+        </EmptyState.Icon>
+        <EmptyState.Title>This canvas isn't available here</EmptyState.Title>
+        <EmptyState.Description>
+          {rejectionReason(canvas.error) ??
+            (conversation.shared === "none"
+              ? "This canvas can't be read from Avazal yet."
+              : "Slack doesn't share canvases from Slack Connect channels.")}
+        </EmptyState.Description>
+        <EmptyState.Actions>
+          <SurfaceLinkOut to={conversation.id} />
+        </EmptyState.Actions>
+      </EmptyState>
     );
   }
   return (

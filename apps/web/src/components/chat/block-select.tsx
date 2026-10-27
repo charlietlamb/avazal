@@ -5,20 +5,21 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
+import { SOFT_FILL } from "@avazal/ui/lib/button-variants";
 import { cn } from "@avazal/ui/lib/utils";
 import { CaretDownIcon, XIcon } from "@phosphor-icons/react";
 import { type ReactNode, useState } from "react";
 import type { AppOption, AppSelect } from "@/chat/app-content/app-content";
 import { memberSpeaker } from "@/chat/chat-directory";
 import { useActionScope } from "@/components/chat/block-actions";
-import { BLOCK_CONTROL, QUIET_CONTROL } from "@/components/chat/block-button";
+import { BLOCK_CONTROL } from "@/components/chat/block-button";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import type { ChatDirectory } from "@/components/chat/chat-context";
 import { useChatDirectory } from "@/components/chat/chat-context";
 
 export const CONTROL_FACE = cn(
   BLOCK_CONTROL,
-  QUIET_CONTROL,
+  SOFT_FILL,
   "h-7 gap-1.5 rounded-control px-2.5 font-normal text-ink-menu text-label leading-4 data-popup-open:bg-alpha-8"
 );
 

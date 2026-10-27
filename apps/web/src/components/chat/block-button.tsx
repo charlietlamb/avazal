@@ -1,9 +1,8 @@
+import { SOFT_FILL } from "@avazal/ui/lib/button-variants";
+import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import type { AppButton, ButtonTone } from "@/chat/app-content/app-content";
 import { ActionSpinner, useActionScope } from "@/components/chat/block-actions";
-
-export const QUIET_CONTROL =
-  "bg-tab ring-1 ring-border ring-inset hover:bg-alpha-8";
 
 const FILLED = "text-primary-foreground shadow-action hover:brightness-110";
 
@@ -13,8 +12,8 @@ const LOOK = {
     arrow: "text-ink-faint text-xs leading-4",
     tone: {
       primary: "bg-action-primary text-primary-foreground hover:brightness-110",
-      default: cn(QUIET_CONTROL, "text-ink-menu"),
-      danger: cn(QUIET_CONTROL, "text-destructive"),
+      default: cn(SOFT_FILL, "text-ink-menu"),
+      danger: cn(SOFT_FILL, "text-destructive"),
     },
   },
   sm: {
@@ -31,8 +30,7 @@ const LOOK = {
   { arrow: string; base: string; tone: Record<ButtonTone, string> }
 >;
 
-export const BLOCK_CONTROL =
-  "inline-flex shrink-0 items-center whitespace-nowrap font-medium outline-none transition-[background-color,filter,opacity] focus-visible:ring-2 focus-visible:ring-ring/30 disabled:opacity-60";
+export const BLOCK_CONTROL = `inline-flex shrink-0 items-center whitespace-nowrap font-medium outline-none transition-[background-color,filter,opacity] ${FOCUS_RING} disabled:opacity-60`;
 
 export function BlockButton({
   button,

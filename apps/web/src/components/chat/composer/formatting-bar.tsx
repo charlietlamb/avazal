@@ -1,3 +1,5 @@
+import { FLOATING_SURFACE } from "@avazal/ui/lib/popup";
+import { cn } from "@avazal/ui/lib/utils";
 import { useForm } from "@tanstack/react-form";
 import { type ReactNode, useRef, useState } from "react";
 import type { FormatCommand } from "@/chat/composer/editor-commands";
@@ -121,7 +123,10 @@ export function FormattingBar({
   return (
     <div
       aria-label="Formatting"
-      className="absolute bottom-full left-0 z-20 mb-1.5 flex w-fit items-center gap-0.5 rounded-md border-edge border-thin bg-raised p-0.5 shadow-floating"
+      className={cn(
+        FLOATING_SURFACE,
+        "absolute bottom-full left-0 z-20 mb-1.5 flex w-fit items-center gap-0.5 rounded-md p-0.5"
+      )}
       role="toolbar"
     >
       {linking ? (

@@ -93,15 +93,19 @@ export function SendingHealthSection() {
       >
         {(domains) =>
           domains.length === 0 ? (
-            <EmptyState
-              action={
+            <EmptyState variant="boxed">
+              <EmptyState.Content>
+                <EmptyState.Title>No sending domains yet</EmptyState.Title>
+                <EmptyState.Description>
+                  Connect Gmail and Avazal checks the domain you send from.
+                </EmptyState.Description>
+              </EmptyState.Content>
+              <EmptyState.Actions>
                 <Button onClick={startGmailConnect} size="mail" variant="brand">
                   Connect Gmail
                 </Button>
-              }
-              description="Connect Gmail and Avazal checks the domain you send from."
-              title="No sending domains yet"
-            />
+              </EmptyState.Actions>
+            </EmptyState>
           ) : (
             <DomainList actions={actions} domains={domains} />
           )

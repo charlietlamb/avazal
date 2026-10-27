@@ -4,14 +4,9 @@ import type {
   SmartLabelId,
   StoredTab,
 } from "@avazal/schema/mail-ai";
+import { keyGlyphs, type ModKey } from "@avazal/ui/lib/key-glyphs";
 import { senderName } from "@/mail/addresses";
-import {
-  type CommandId,
-  keyGlyphs,
-  keysFor,
-  labelFor,
-  type ModKey,
-} from "@/mail/keymap";
+import { type CommandId, keysFor, labelFor } from "@/mail/keymap";
 import { type MailView, viewTitle } from "@/mail/mail-view";
 import { MOVE_TARGETS, TABS } from "@/mail/tabs";
 import type { ThreadTab } from "@/tabs/tab-model";

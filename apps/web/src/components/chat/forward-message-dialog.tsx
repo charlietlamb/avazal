@@ -3,6 +3,7 @@ import type { ConversationId } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
 import { mrkdwnToRichText } from "@avazal/slack/mrkdwn";
 import { Button } from "@avazal/ui/components/button";
+import { KbdChord } from "@avazal/ui/components/kbd";
 import {
   Dialog,
   DialogContent,
@@ -27,7 +28,6 @@ import {
   DIALOG_TITLE,
 } from "@/components/chat/delete-message-dialog";
 import { MessageQuote } from "@/components/chat/message-quote";
-import { MetaEnterKey } from "@/components/chat/meta-enter-key";
 
 const SUGGESTIONS = 6;
 
@@ -240,7 +240,7 @@ function ForwardForm({
               variant="brand"
             >
               {submitting ? "Forwarding…" : "Forward"}
-              <MetaEnterKey />
+              <KbdChord aria-hidden keys="mod+enter" variant="brand-label" />
             </Button>
           )}
         </form.Subscribe>

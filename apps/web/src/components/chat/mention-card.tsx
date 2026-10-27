@@ -1,5 +1,7 @@
 import type { ExternalId } from "@avazal/schema/chat-ids";
+import { Button } from "@avazal/ui/components/button";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
+import { buttonVariants } from "@avazal/ui/lib/button-variants";
 import { cn } from "@avazal/ui/lib/utils";
 import { ClockIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
@@ -16,9 +18,6 @@ import { placeholderProfile } from "@/components/chat/directory/directory-placeh
 import { MentionCardMenu } from "@/components/chat/mention-card-menu";
 import { useOpenDirectMessage } from "@/components/chat/new-message/use-open-dm";
 import { PresenceDot } from "@/components/chat/presence-dot";
-
-const QUIET_BUTTON =
-  "flex h-7 items-center justify-center rounded-control bg-tab font-medium text-ink-menu text-label leading-4 outline-none ring-1 ring-border ring-inset transition-colors hover:bg-alpha-8 focus-visible:ring-2 focus-visible:ring-ring/30 disabled:opacity-60 data-popup-open:bg-alpha-8 data-popup-open:ring-line-strong";
 
 export function MentionCard({ memberId }: { readonly memberId: ExternalId }) {
   const backend = useDirectoryBackend();
@@ -74,16 +73,20 @@ export function MentionCard({ memberId }: { readonly memberId: ExternalId }) {
           </p>
         )}
         <div className="flex gap-2">
-          <button
-            className={cn(QUIET_BUTTON, "flex-1 px-3")}
+          <Button
+            className="flex-1 px-3"
             disabled={openDm.isPending}
             onClick={() => openDm.mutate([memberId])}
-            type="button"
+            size="compact-md"
+            variant="soft"
           >
             Message
-          </button>
+          </Button>
           <MentionCardMenu
-            className={cn(QUIET_BUTTON, "size-7 shrink-0")}
+            className={cn(
+              buttonVariants({ size: "compact-md", variant: "soft" }),
+              "size-7 shrink-0"
+            )}
             member={member}
           />
         </div>

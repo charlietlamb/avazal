@@ -1,10 +1,10 @@
 import { Button } from "@avazal/ui/components/button";
-import { Kbd } from "@avazal/ui/components/ui/kbd";
+import { EmptyState } from "@avazal/ui/components/empty-state";
+import { Kbd } from "@avazal/ui/components/kbd";
 import { useMetaKeyLabel } from "@avazal/ui/hooks/use-meta-key-label";
 import { useShortcut } from "@avazal/ui/hooks/use-shortcut";
 import { CONNECTABLE, PROVIDER_LABEL } from "@/chat/provider-display";
 import { useChatDirectory } from "@/components/chat/chat-context";
-import { ConnectState } from "@/components/shell/connect-state";
 import { ChatArt } from "@/components/shell/empty-art";
 import { startChatConnect } from "@/errors/show-error-toast";
 
@@ -22,17 +22,28 @@ export function ConnectCard() {
   });
   if (!available) {
     return (
-      <ConnectState
-        action={null}
-        art={<ChatArt />}
-        description={`Connecting a ${label} workspace isn't switched on yet. Email and Calendar work as usual.`}
-        title="Chat"
-      />
+      <EmptyState variant="connect">
+        <EmptyState.Icon>
+          <ChatArt />
+        </EmptyState.Icon>
+        <EmptyState.Content>
+          <EmptyState.Title>Chat</EmptyState.Title>
+          <EmptyState.Description>{`Connecting a ${label} workspace isn't switched on yet. Email and Calendar work as usual.`}</EmptyState.Description>
+        </EmptyState.Content>
+        <EmptyState.Actions>{null}</EmptyState.Actions>
+      </EmptyState>
     );
   }
   return (
-    <ConnectState
-      action={
+    <EmptyState variant="connect">
+      <EmptyState.Icon>
+        <ChatArt />
+      </EmptyState.Icon>
+      <EmptyState.Content>
+        <EmptyState.Title>Chat</EmptyState.Title>
+        <EmptyState.Description>{`Connect ${label} to read, reply and triage every channel and DM here. Avazal acts as you; ${label} stays the source of truth.`}</EmptyState.Description>
+      </EmptyState.Content>
+      <EmptyState.Actions>
         <Button
           className="h-8 rounded-md px-3"
           data-design="connect-chat-button"
@@ -45,10 +56,7 @@ export function ConnectCard() {
             {mod}↵
           </Kbd>
         </Button>
-      }
-      art={<ChatArt />}
-      description={`Connect ${label} to read, reply and triage every channel and DM here. Avazal acts as you; ${label} stays the source of truth.`}
-      title="Chat"
-    />
+      </EmptyState.Actions>
+    </EmptyState>
   );
 }

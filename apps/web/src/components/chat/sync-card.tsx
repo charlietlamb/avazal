@@ -1,11 +1,11 @@
 import type { SidebarRow, WorkspaceConnection } from "@avazal/schema/chat-api";
+import { EmptyState } from "@avazal/ui/components/empty-state";
 import { cn } from "@avazal/ui/lib/utils";
 import { conversationTitle, isDirect } from "@/chat/chat-directory";
 import { PROVIDER_LABEL } from "@/chat/provider-display";
 import { syncPercent } from "@/chat/workspace-state";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { InfoIcon, SmallCheckIcon } from "@/components/chat/chat-icons";
-import { StateCard } from "@/components/chat/state-card";
 
 const MAX_ROWS = 5;
 
@@ -25,13 +25,20 @@ export function SyncCard({
     .slice(0, MAX_ROWS);
   const direct = rows.filter((row) => isDirect(row.conversation));
   return (
-    <StateCard
-      description={`${label} limits how fast apps can read history, so recent messages load first. Older history fills in over the next few hours.`}
-      title={`Syncing ${workspace.name}`}
-      trailing={
-        <span className="text-ink-muted text-xs tabular-nums">{percent}%</span>
-      }
-    >
+    <EmptyState variant="card">
+      <EmptyState.Header>
+        <EmptyState.Content>
+          <div className="flex items-baseline justify-between gap-3">
+            <EmptyState.Title>{`Syncing ${workspace.name}`}</EmptyState.Title>
+            <span className="text-ink-muted text-xs tabular-nums">
+              {percent}%
+            </span>
+          </div>
+          <EmptyState.Description>
+            {`${label} limits how fast apps can read history, so recent messages load first. Older history fills in over the next few hours.`}
+          </EmptyState.Description>
+        </EmptyState.Content>
+      </EmptyState.Header>
       <div className="h-1 overflow-hidden rounded-xs bg-border">
         <div
           className="h-1 origin-left rounded-xs bg-ink transition-transform"
@@ -90,6 +97,6 @@ export function SyncCard({
         </p>
       ) : null}
       <p className="text-ink-faint text-xs">You can start using Avazal now.</p>
-    </StateCard>
+    </EmptyState>
   );
 }

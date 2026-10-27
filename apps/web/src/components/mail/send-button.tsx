@@ -1,4 +1,5 @@
 import { Button } from "@avazal/ui/components/button";
+import { KbdChord } from "@avazal/ui/components/kbd";
 import { useMetaKeyLabel } from "@avazal/ui/hooks/use-meta-key-label";
 
 export function SendButton({
@@ -22,12 +23,7 @@ export function SendButton({
       variant="brand"
     >
       {sending ? "Sending…" : "Send"}
-      <kbd
-        aria-hidden
-        className="font-medium font-sans text-2xs text-brand-key-foreground leading-4 group-disabled/button:text-disabled-key"
-      >
-        {meta === "⌘" ? "⌘↵" : "Ctrl ↵"}
-      </kbd>
+      <KbdChord aria-hidden keys="mod+enter" variant="brand-label" />
     </Button>
   );
 }

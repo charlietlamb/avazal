@@ -1,4 +1,5 @@
 import type { ThreadsPage } from "@avazal/schema/chat-api";
+import { EmptyState } from "@avazal/ui/components/empty-state";
 import { List } from "@avazal/ui/components/list";
 import {
   placeholderThreads,
@@ -11,7 +12,6 @@ import { HeaderNote } from "@/components/chat/header-bar";
 import { HomeBody } from "@/components/chat/home/home-body";
 import { HomeHeader, HomeTitle } from "@/components/chat/home/home-header";
 import { HomeScreen } from "@/components/chat/home/home-screen";
-import { ListEmpty } from "@/components/chat/home/list-empty";
 import { ListFootnote } from "@/components/chat/home/list-footnote";
 import { ThreadRow } from "@/components/chat/thread-row";
 
@@ -40,10 +40,15 @@ export function ThreadsScreen({
       </HomeHeader>
       <HomeBody
         empty={
-          <ListEmpty
-            description="Threads you followed elsewhere show up here after their next reply."
-            title="No threads yet"
-          />
+          <EmptyState variant="list">
+            <EmptyState.Content>
+              <EmptyState.Title>No threads yet</EmptyState.Title>
+              <EmptyState.Description>
+                Threads you followed elsewhere show up here after their next
+                reply.
+              </EmptyState.Description>
+            </EmptyState.Content>
+          </EmptyState>
         }
         footer={
           <ListFootnote

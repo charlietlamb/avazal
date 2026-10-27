@@ -1,4 +1,5 @@
 import type { ExternalId } from "@avazal/schema/chat-ids";
+import { buttonVariants } from "@avazal/ui/lib/button-variants";
 import { Link } from "@tanstack/react-router";
 import { firstName, memberSpeaker } from "@/chat/chat-directory";
 import { detailsSearch } from "@/chat/chat-view";
@@ -6,7 +7,6 @@ import { AvatarStack } from "@/components/chat/avatar-stack";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { IntroSection } from "@/components/chat/intro-section";
-import { INTRO_BUTTON } from "@/components/chat/intro-styles";
 
 const FACES = 3;
 
@@ -25,7 +25,11 @@ export function GroupIntro({
   return (
     <IntroSection
       actions={
-        <Link className={INTRO_BUTTON} search={detailsSearch("about")} to=".">
+        <Link
+          className={buttonVariants({ size: "mail", variant: "line" })}
+          search={detailsSearch("about")}
+          to="."
+        >
           Conversation details
         </Link>
       }

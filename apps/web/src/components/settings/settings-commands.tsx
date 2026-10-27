@@ -1,4 +1,5 @@
 import { useMetaKeyLabel } from "@avazal/ui/hooks/use-meta-key-label";
+import { keyGlyphs } from "@avazal/ui/lib/key-glyphs";
 import { KeyboardIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { commandItem } from "@/command-menu/command-item";
@@ -7,7 +8,7 @@ import type { CommandMenuItem } from "@/command-menu/command-menu-types";
 import { useCommandSource } from "@/command-menu/command-sources";
 import { ShortcutsSheet } from "@/components/mail/shortcuts-sheet";
 import { CommandMenuIcon } from "@/components/shell/command-menu-icon";
-import { keyGlyphs, keysFor, labelFor } from "@/mail/keymap";
+import { keysFor, labelFor } from "@/mail/keymap";
 import { isMenuOverlay } from "@/mail/mail-ui-state";
 import { useMailKeymap } from "@/mail/use-mail-keymap";
 import { useMailUiSelect } from "@/mail/use-mail-ui";

@@ -1,5 +1,11 @@
-export const POPUP =
-  "rounded-lg border border-border bg-popover text-popover-foreground shadow-popup outline-none";
+const SURFACE = "outline-none";
+
+export const FLOATING_SURFACE =
+  "border-edge border-thin bg-raised shadow-floating";
+
+export const FLOATING_PANEL = `${FLOATING_SURFACE} rounded-md p-1`;
+
+export const POPUP = `${SURFACE} rounded-lg border border-border bg-popover text-popover-foreground shadow-popup`;
 
 export const POPUP_MOTION =
   "origin-(--transform-origin) duration-100 data-open:fade-in-0 data-open:zoom-in-95 data-open:animate-in data-closed:fade-out-0 data-closed:zoom-out-95 data-closed:animate-out";
@@ -9,8 +15,7 @@ export const OVERLAY =
 
 export const MODAL = `${POPUP} ${POPUP_MOTION} fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-xl sm:max-w-sm`;
 
-export const MENU_SURFACE =
-  "rounded-panel bg-menu p-1.5 text-ink-menu shadow-dropdown outline-none";
+export const MENU_SURFACE = `${SURFACE} rounded-panel bg-menu p-1.5 text-ink-menu shadow-dropdown`;
 
 export const MENU_ITEM =
   "relative flex h-8 w-full min-w-0 cursor-default select-none items-center gap-2.5 rounded-sm px-2 text-ink-menu text-label outline-hidden data-highlighted:bg-menu-selected data-popup-open:bg-menu-selected data-selected:bg-menu-selected data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg:not([class*='size-'])]:size-3.75 [&_svg:not([class*='text-'])]:text-icon [&_svg]:pointer-events-none [&_svg]:shrink-0";

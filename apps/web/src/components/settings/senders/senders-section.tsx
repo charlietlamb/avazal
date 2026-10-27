@@ -49,10 +49,15 @@ export function SendersSection() {
       >
         {(loaded) =>
           loaded.length === 0 ? (
-            <EmptyState
-              description="Open a thread and use its tab menu to always sort a sender, or skip their mail."
-              title="No sender rules"
-            />
+            <EmptyState variant="boxed">
+              <EmptyState.Content>
+                <EmptyState.Title>No sender rules</EmptyState.Title>
+                <EmptyState.Description>
+                  Open a thread and use its tab menu to always sort a sender, or
+                  skip their mail.
+                </EmptyState.Description>
+              </EmptyState.Content>
+            </EmptyState>
           ) : (
             <SettingsCard>
               {loaded.map((row) => (

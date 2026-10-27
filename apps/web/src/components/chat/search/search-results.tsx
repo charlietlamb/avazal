@@ -1,8 +1,8 @@
 import type { SearchPage, SearchType } from "@avazal/schema/chat-search-api";
+import { EmptyState } from "@avazal/ui/components/empty-state";
 import { providerNote } from "@/chat/search-format";
 import type { SearchLookups } from "@/chat/search-lookups";
 import { useChatDirectory } from "@/components/chat/chat-context";
-import { ListEmpty } from "@/components/chat/home/list-empty";
 import { SearchCard } from "@/components/chat/search/search-card";
 import { SearchChannelRow } from "@/components/chat/search/search-channel-row";
 import { SearchFileRow } from "@/components/chat/search/search-file-row";
@@ -55,10 +55,14 @@ function MainList({
   const { capabilities } = useChatDirectory();
   if (resultCount(page, type) === 0) {
     return (
-      <ListEmpty
-        description="Try different words, or remove a filter."
-        title={EMPTY_TITLE[type]}
-      />
+      <EmptyState variant="list">
+        <EmptyState.Content>
+          <EmptyState.Title>{EMPTY_TITLE[type]}</EmptyState.Title>
+          <EmptyState.Description>
+            Try different words, or remove a filter.
+          </EmptyState.Description>
+        </EmptyState.Content>
+      </EmptyState>
     );
   }
   switch (type) {

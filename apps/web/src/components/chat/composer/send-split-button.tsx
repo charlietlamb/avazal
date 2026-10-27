@@ -1,4 +1,4 @@
-import { useMetaKeyLabel } from "@avazal/ui/hooks/use-meta-key-label";
+import { KbdChord } from "@avazal/ui/components/kbd";
 import { cn } from "@avazal/ui/lib/utils";
 import { CaretDownIcon } from "@/components/chat/composer/composer-icons";
 import { SendLaterMenu } from "@/components/mail/send-later-menu";
@@ -19,7 +19,6 @@ export function SendSplitButton({
   readonly picking: boolean;
   readonly ready: boolean;
 }) {
-  const mod = useMetaKeyLabel();
   return (
     <span
       className={cn(
@@ -39,15 +38,12 @@ export function SendSplitButton({
         type="button"
       >
         {label}
-        <kbd
+        <KbdChord
           aria-hidden
-          className={cn(
-            "font-medium font-sans text-2xs",
-            ready ? "text-brand-key-foreground" : "text-disabled-key"
-          )}
-        >
-          {mod === "⌘" ? "⌘↵" : "Ctrl ↵"}
-        </kbd>
+          className={ready ? undefined : "text-disabled-key"}
+          keys="mod+enter"
+          variant="brand-label"
+        />
       </button>
       {menu === null ? null : (
         <>

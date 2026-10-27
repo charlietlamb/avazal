@@ -1,8 +1,8 @@
+import { iconButtonVariants } from "@avazal/ui/lib/icon-button-variants";
 import { DotsIcon } from "@/components/chat/chat-icons";
-import { HEADER_ICON_BUTTON } from "@/components/chat/header-styles";
 
 export function HeaderMoreButton({
-  className = HEADER_ICON_BUTTON,
+  className = iconButtonVariants({ size: "xs", variant: "faint" }),
   label,
 }: {
   readonly className?: string;
