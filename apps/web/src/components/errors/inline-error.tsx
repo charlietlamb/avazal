@@ -1,14 +1,17 @@
-import { cn } from "@avazal/ui/lib/utils";
+import { Notice } from "@avazal/ui/components/notice";
+import type { ReactNode } from "react";
 import { toAppError } from "@/errors/app-error";
 import { ACTION_LABELS, inlineErrorCopy } from "@/errors/error-copy";
 import { errorActionRun } from "@/errors/show-error-toast";
 
 export function InlineError({
+  children,
   className,
   error,
   onRetry,
   subject,
 }: {
+  readonly children?: ReactNode;
   readonly className?: string;
   readonly error: unknown;
   readonly onRetry: () => void;
@@ -16,18 +19,17 @@ export function InlineError({
 }) {
   const { action, title } = inlineErrorCopy(toAppError(error));
   return (
-    <p
-      className={cn("text-ink-faint text-label leading-4.5", className)}
-      role="alert"
-    >
-      Couldn't load {subject}. {title}.{" "}
-      <button
-        className="text-ink-secondary underline-offset-2 hover:underline"
-        onClick={errorActionRun(action, onRetry)}
-        type="button"
-      >
+    <Notice className={className} variant="failure">
+      <Notice.Icon />
+      <Notice.Body>
+        <Notice.Title>Couldn't load {subject}</Notice.Title>
+        <Notice.Text>
+          {title}. {children}
+        </Notice.Text>
+      </Notice.Body>
+      <Notice.Action onClick={errorActionRun(action, onRetry)}>
         {ACTION_LABELS[action]}
-      </button>
-    </p>
+      </Notice.Action>
+    </Notice>
   );
 }

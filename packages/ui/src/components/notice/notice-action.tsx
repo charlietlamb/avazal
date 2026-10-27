@@ -9,14 +9,15 @@ import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
 import { type ReactElement, use } from "react";
 
-const DEFAULT_ACTION: Readonly<
-  Record<NoticeVariant, ReactElement | undefined>
-> = {
+const LINE = <Button size="mail" variant="line" />;
+
+const ACTION_ELEMENT: Record<NoticeVariant, ReactElement | undefined> = {
   strip: undefined,
-  bar: <Button size="mail" variant="line" />,
-  inline: <Button size="mail" variant="line" />,
-  pane: <Button size="mail" variant="line" />,
+  bar: LINE,
+  inline: LINE,
+  pane: LINE,
   card: <Button size="compact-lg" variant="hairline-chip" />,
+  failure: <Button size="compact-lg" variant="hairline-chip" />,
 };
 
 export function NoticeAction({
@@ -31,6 +32,6 @@ export function NoticeAction({
       { className: cn(NOTICE_VARIANT[variant].action, className) },
       props
     ),
-    render: render ?? DEFAULT_ACTION[variant],
+    render: render ?? ACTION_ELEMENT[variant],
   });
 }

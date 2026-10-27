@@ -10,10 +10,10 @@ export function PausedNotice() {
   return (
     <Notice role="status" variant="card">
       <Notice.Icon render={<UnpluggedIcon />} />
-      <Notice.Text>
+      <Notice.Body>
         <Notice.Title>Reconnect {label} to send</Notice.Title>
-        <Notice.Detail>Reading and search still work.</Notice.Detail>
-      </Notice.Text>
+        <Notice.Text>Reading and search still work.</Notice.Text>
+      </Notice.Body>
       {provider === null ? null : (
         <Notice.Action onClick={() => startChatConnect(provider)}>
           Reconnect

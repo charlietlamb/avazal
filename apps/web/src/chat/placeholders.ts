@@ -71,36 +71,37 @@ export const placeholderThread = (
   members: [],
 });
 
-export const placeholderActivity = (now: Date): ActivityPage => {
-  const conversation: Conversation = {
-    id: ConversationId.make("chcv_placeholder"),
-    workspaceId: ChatWorkspaceId.make("chws_placeholder"),
-    externalId: ExternalId.make("placeholder"),
-    kind: "channel",
-    name: "channel",
-    topic: null,
-    purpose: null,
-    dmMemberId: null,
-    shared: "none",
-    archived: false,
-    readOnly: false,
-    postingRestricted: false,
-    threadsRestricted: false,
-    tabs: [],
-    huddle: null,
-    latestMessageAt: null,
-  };
-  return {
-    items: placeholderMessages(conversation, now, ACTIVITY_PLACEHOLDERS).map(
-      (message) => ({
-        kind: "mention",
-        at: message.sentAt,
-        message,
-        actorId: null,
-        emoji: null,
-      })
-    ),
-    conversations: [],
-    members: [],
-  };
+export const PLACEHOLDER_CONVERSATION: Conversation = {
+  id: ConversationId.make("chcv_placeholder"),
+  workspaceId: ChatWorkspaceId.make("chws_placeholder"),
+  externalId: ExternalId.make("placeholder"),
+  kind: "channel",
+  name: "channel",
+  topic: "A placeholder topic about this long",
+  purpose: null,
+  dmMemberId: null,
+  shared: "none",
+  archived: false,
+  readOnly: false,
+  postingRestricted: false,
+  threadsRestricted: false,
+  tabs: [],
+  huddle: null,
+  latestMessageAt: null,
 };
+
+export const placeholderActivity = (now: Date): ActivityPage => ({
+  items: placeholderMessages(
+    PLACEHOLDER_CONVERSATION,
+    now,
+    ACTIVITY_PLACEHOLDERS
+  ).map((message) => ({
+    kind: "mention",
+    at: message.sentAt,
+    message,
+    actorId: null,
+    emoji: null,
+  })),
+  conversations: [],
+  members: [],
+});

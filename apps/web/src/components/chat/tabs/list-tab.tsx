@@ -1,7 +1,6 @@
 import type { Conversation } from "@avazal/schema/chat";
 import { ExternalId } from "@avazal/schema/chat-ids";
 import type { ChatList } from "@avazal/schema/chat-lists";
-import { Button } from "@avazal/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -9,6 +8,7 @@ import {
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
 import { EmptyState } from "@avazal/ui/components/empty-state";
+import { Notice } from "@avazal/ui/components/notice";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { plural } from "@avazal/ui/lib/plural";
@@ -144,25 +144,21 @@ export function ListTab({
   );
   if (list.isError && list.data === undefined && enabled) {
     return (
-      <EmptyState variant="surface">
-        <EmptyState.Icon>
-          <InfoIcon />
-        </EmptyState.Icon>
-        <EmptyState.Title>{`Couldn't load ${tabLabel(conversation, fileId)}`}</EmptyState.Title>
-        <EmptyState.Description>
-          {rejectionReason(list.error) ??
-            "Slack didn't answer in time. Your other tabs still work."}
-        </EmptyState.Description>
-        <EmptyState.Actions>
-          <Button
-            onClick={() => list.refetch().catch(() => undefined)}
-            size="mail"
-            variant="line"
-          >
+      <div className="flex min-h-0 flex-1 items-center justify-center p-6">
+        <Notice variant="failure">
+          <Notice.Icon />
+          <Notice.Body>
+            <Notice.Title>{`Couldn't load ${tabLabel(conversation, fileId)}`}</Notice.Title>
+            <Notice.Text>
+              {rejectionReason(list.error) ??
+                "Slack didn't answer in time. Your other tabs still work."}
+            </Notice.Text>
+          </Notice.Body>
+          <Notice.Action onClick={() => list.refetch().catch(() => undefined)}>
             Try again
-          </Button>
-        </EmptyState.Actions>
-      </EmptyState>
+          </Notice.Action>
+        </Notice>
+      </div>
     );
   }
   if (!enabled) {

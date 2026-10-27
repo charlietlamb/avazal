@@ -39,6 +39,20 @@ R17 1–4 (row 2) are the source of truth for these moments in the full app: the
 
 Stream and thread (real message rows), home lists (36px `List.Row` with fixed lanes and the group label bar), sidebar (three nav rows, "Channels" in `ink-ghost`, four rows: 84, 64, 96 / 70, 92, 58, 80px bars), directory cards, profile pane. Placeholder data: `saved-placeholders.ts`, `surface-placeholders.ts`, `directory-placeholders.ts`, `placeholderProfile`.
 
+## Composition
+
+| Block | Built from | Where |
+|---|---|---|
+| Not switched on, Connect, Finish in your browser | `EmptyState variant="connect"` with `EmptyState.Icon` (`ChatArt`), `EmptyState.Content`, `EmptyState.Title`, `EmptyState.Description`, `EmptyState.Actions` | `chat/connect-card.tsx`, `chat/connecting-screen.tsx` |
+| First sync | `EmptyState variant="connect"`; under the copy `SyncBar` (`chat/sync-bar.tsx`, shared with `sidebar-sync-strip.tsx`) + 12 / 16 `ink-faint` percent, a `List density="card"` (inset `border` ring, `border-subtle` dividers) of 34px `List.Row`s (`List.Lane` "#", `List.Text`, `List.Meta` Ready / Waiting, `List.Lane` check) ending in "You can start using Avazal now.", the 12 / 16 `ink-faint` free-plan note | `chat/sync-card.tsx` |
+| Disconnected | `EmptyState variant="connect"`; three 13 / 20 `·` notes, `EmptyState.Actions` with Reconnect (`brand`) and Remove workspace (`line`), 32px `rounded-md` | `chat/disconnected-card.tsx` |
+| Failure row | `Notice variant="failure"` with `Notice.Icon` (warning circle by default), `Notice.Body`, `Notice.Title`, `Notice.Text` and an optional `Notice.Action` (30px `hairline-chip`) | `errors/inline-error.tsx` (mail lists, settings, chat workspaces), `chat/tabs/list-tab.tsx`, `chat/search/search-screen.tsx`; the dialog failure line (row 8) reuses it without an action |
+| Not found | `EmptyState variant="pane"` | `chat/chat-main.tsx` |
+| Empty lists | `EmptyState variant="list"` (or `List.Empty` inside a list) with an optional `EmptyState.Icon` (`CheckIcon` for You're all caught up, `PendingIcon` for Nothing scheduled) | home screens, directory, search |
+| Skeletons | `SkeletonScope` over the real tree with placeholder data; `skeleton-text` / `skeleton-block` paint one flat `alpha-4`, text bars are half a line tall | `chat/placeholders.ts` (`placeholderMessages`, `PLACEHOLDER_CONVERSATION`), `history-edge.tsx`, `conversation-header-skeleton.tsx`, `sidebar-placeholder.tsx` |
+
+Dev states: `/dev/chat?state=unavailable|empty|connecting|syncing|disconnected|error|loading|paging|backfilling`.
+
 ## Data
 
 | State | Source |

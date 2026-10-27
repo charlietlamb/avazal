@@ -7,12 +7,10 @@ interface Look {
   readonly actions?: string;
   readonly content?: string;
   readonly description: string;
-  readonly descriptionTag: "p" | "span" | "div";
+  readonly descriptionTag: "p" | "span";
   readonly frame?: string;
-  readonly header?: string;
   readonly icon: string;
   readonly root: string;
-  readonly rootTag: "div" | "section";
   readonly title: string;
   readonly titleTag: "h2" | "p" | "span";
 }
@@ -26,7 +24,6 @@ const PANE_DESCRIPTION =
 const LOOKS = {
   boxed: {
     root: "flex flex-col items-center gap-3 rounded-lg border border-border border-dashed px-6 py-10 text-center",
-    rootTag: "div",
     icon: "contents",
     content: "flex flex-col items-center gap-1",
     title: "font-medium text-ink text-label leading-5",
@@ -36,7 +33,6 @@ const LOOKS = {
   },
   pane: {
     root: PANE_MESSAGE,
-    rootTag: "div",
     icon: "contents",
     title: PANE_TITLE,
     titleTag: "h2",
@@ -45,7 +41,6 @@ const LOOKS = {
   },
   list: {
     root: "flex flex-col items-center gap-2 px-6 pt-16 pb-10",
-    rootTag: "div",
     icon: "contents [&>svg]:size-4.5 [&>svg]:text-ink-faint",
     content: PANE_MESSAGE,
     title: PANE_TITLE,
@@ -55,7 +50,6 @@ const LOOKS = {
   },
   surface: {
     root: "flex min-h-0 flex-1 flex-col items-center justify-center gap-1.5 px-6 pb-6 text-center",
-    rootTag: "div",
     icon: "contents [&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:text-ink-faint",
     title: "text-balance pt-1 font-medium text-ink-body text-label",
     titleTag: "h2",
@@ -65,7 +59,6 @@ const LOOKS = {
   },
   inline: {
     root: "flex min-h-14 flex-col justify-center px-4 py-2",
-    rootTag: "div",
     icon: "contents",
     title: "text-ink-secondary text-label leading-5",
     titleTag: "span",
@@ -74,7 +67,6 @@ const LOOKS = {
   },
   inbox: {
     root: "flex h-180 shrink-0 flex-col items-center justify-center gap-3.5",
-    rootTag: "div",
     icon: "contents",
     content: "flex flex-col items-center gap-0.5",
     title: "font-medium text-ink text-sm leading-5",
@@ -85,7 +77,6 @@ const LOOKS = {
   connect: {
     frame: "flex flex-1 items-center justify-center p-8 pb-24",
     root: "flex w-85 flex-col items-start gap-3.5",
-    rootTag: "div",
     icon: "-ml-3.5 flex",
     content: "flex flex-col gap-1.5",
     title: "font-medium text-ink text-label leading-5",
@@ -93,17 +84,6 @@ const LOOKS = {
     description: "text-balance text-ink-muted text-label leading-5",
     descriptionTag: "p",
     actions: "flex items-center gap-2 pt-1",
-  },
-  card: {
-    root: "flex w-107 max-w-full flex-col gap-4 rounded-lg bg-raised p-5 ring-1 ring-border ring-inset",
-    rootTag: "section",
-    header: "flex flex-col gap-3",
-    icon: "contents",
-    content: "flex flex-col gap-1",
-    title: "font-semibold text-ink text-title",
-    titleTag: "h2",
-    description: "text-ink-muted text-label",
-    descriptionTag: "div",
   },
 } as const satisfies Record<string, Look>;
 
@@ -118,11 +98,10 @@ function EmptyStateRoot({
   ...props
 }: ComponentProps<"div"> & { readonly variant?: EmptyStateVariant }) {
   const look: Look = LOOKS[variant];
-  const Root = look.rootTag;
   const body = (
-    <Root className={cn(look.root, className)} {...props}>
+    <div className={cn(look.root, className)} {...props}>
       {children}
-    </Root>
+    </div>
   );
   return (
     <EmptyStateContext value={look}>
@@ -137,14 +116,6 @@ function EmptyStateRoot({
 
 export function EmptyStateIcon({ children }: { readonly children: ReactNode }) {
   return <div className={use(EmptyStateContext).icon}>{children}</div>;
-}
-
-export function EmptyStateHeader({
-  children,
-}: {
-  readonly children: ReactNode;
-}) {
-  return <div className={use(EmptyStateContext).header}>{children}</div>;
 }
 
 export function EmptyStateContent({
@@ -199,7 +170,6 @@ export const EmptyState = Object.assign(EmptyStateRoot, {
   Actions: EmptyStateActions,
   Content: EmptyStateContent,
   Description: EmptyStateDescription,
-  Header: EmptyStateHeader,
   Icon: EmptyStateIcon,
   Title: EmptyStateTitle,
 });

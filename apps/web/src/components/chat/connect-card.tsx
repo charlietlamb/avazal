@@ -30,7 +30,6 @@ export function ConnectCard() {
           <EmptyState.Title>Chat</EmptyState.Title>
           <EmptyState.Description>{`Connecting a ${label} workspace isn't switched on yet. Email and Calendar work as usual.`}</EmptyState.Description>
         </EmptyState.Content>
-        <EmptyState.Actions>{null}</EmptyState.Actions>
       </EmptyState>
     );
   }

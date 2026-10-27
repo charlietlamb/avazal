@@ -8,6 +8,7 @@ import { useActivityDone } from "@/chat/use-activity-done";
 import { ActivityRow } from "@/components/chat/activity-row";
 import { ActivityTabs } from "@/components/chat/activity-tabs";
 import { useChatDirectory } from "@/components/chat/chat-context";
+import { CheckIcon } from "@/components/chat/chat-icons";
 import { HomeBody } from "@/components/chat/home/home-body";
 import { HomeScreen } from "@/components/chat/home/home-screen";
 
@@ -59,6 +60,9 @@ export function ActivityScreen({
       <HomeBody
         empty={
           <EmptyState variant="list">
+            <EmptyState.Icon>
+              <CheckIcon />
+            </EmptyState.Icon>
             <EmptyState.Content>
               <EmptyState.Title>You're all caught up</EmptyState.Title>
               <EmptyState.Description>{EMPTY_COPY[tab]}</EmptyState.Description>

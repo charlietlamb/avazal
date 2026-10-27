@@ -11,14 +11,12 @@ export function ArchivedNotice({
   return (
     <Notice variant="card">
       <Notice.Icon render={<ArchiveIcon />} />
-      <Notice.Text>
+      <Notice.Body>
         <Notice.Title>
           #{conversation.name ?? "channel"} was archived
         </Notice.Title>
-        <Notice.Detail>
-          You can read and search it. Nobody can post.
-        </Notice.Detail>
-      </Notice.Text>
+        <Notice.Text>You can read and search it. Nobody can post.</Notice.Text>
+      </Notice.Body>
       <Notice.Action
         onClick={() => openChannelDialog({ kind: "unarchive", conversation })}
       >

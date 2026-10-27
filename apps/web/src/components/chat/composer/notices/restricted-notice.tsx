@@ -10,12 +10,12 @@ export function RestrictedNotice({
   return (
     <Notice variant="card">
       <Notice.Icon render={<LockIcon />} />
-      <Notice.Text>
+      <Notice.Body>
         <Notice.Title>
           Only admins can post in #{conversation.name ?? "channel"}
         </Notice.Title>
-        <Notice.Detail>You can still react and reply in threads.</Notice.Detail>
-      </Notice.Text>
+        <Notice.Text>You can still react and reply in threads.</Notice.Text>
+      </Notice.Body>
     </Notice>
   );
 }

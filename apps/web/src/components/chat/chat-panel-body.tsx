@@ -27,12 +27,14 @@ export function ChatPanelBody({
   const failure = unconnected ? data.workspacesFailure : null;
   if (failure) {
     return (
-      <div className="flex min-h-0 flex-1 items-start justify-center p-6 pt-12">
+      <div className="flex min-h-0 flex-1 items-center justify-center p-6">
         <InlineError
           error={failure.error}
           onRetry={failure.retry}
           subject="your workspaces"
-        />
+        >
+          Your mail and calendar still work.
+        </InlineError>
       </div>
     );
   }

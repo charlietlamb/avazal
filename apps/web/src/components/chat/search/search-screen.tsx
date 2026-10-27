@@ -1,5 +1,6 @@
 import type { SearchType } from "@avazal/schema/chat-search-api";
 import { EmptyState } from "@avazal/ui/components/empty-state";
+import { Notice } from "@avazal/ui/components/notice";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { cn } from "@avazal/ui/lib/utils";
 import { queryTerms } from "@/chat/search-highlight";
@@ -44,14 +45,18 @@ export function SearchScreen({
     }
     if (search.failed) {
       return (
-        <EmptyState variant="list">
-          <EmptyState.Content>
-            <EmptyState.Title>Search isn't working</EmptyState.Title>
-            <EmptyState.Description>
-              Something went wrong. Try again in a moment.
-            </EmptyState.Description>
-          </EmptyState.Content>
-        </EmptyState>
+        <div className="flex justify-center px-6 pt-16 pb-10">
+          <Notice variant="failure">
+            <Notice.Icon />
+            <Notice.Body>
+              <Notice.Title>Search isn't working</Notice.Title>
+              <Notice.Text>
+                Slack didn't answer. Try again in a moment.
+              </Notice.Text>
+            </Notice.Body>
+            <Notice.Action onClick={search.retry}>Try again</Notice.Action>
+          </Notice>
+        </div>
       );
     }
     if (empty) {
