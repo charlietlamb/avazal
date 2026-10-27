@@ -5,6 +5,7 @@ import {
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
 import { useMetaKeyLabel } from "@avazal/ui/hooks/use-meta-key-label";
+import { FLOATING_PANEL } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ComponentType, ReactElement, SVGProps } from "react";
 import { useOpenLink } from "@/chat/provider-links";
@@ -19,7 +20,6 @@ import {
   WorkflowIcon,
 } from "@/components/chat/composer/composer-icons";
 import {
-  COMPOSER_POPOVER,
   COMPOSER_ROW,
   COMPOSER_ROW_NOTE,
   COMPOSER_RULE,
@@ -55,7 +55,7 @@ export function PlusMenu({
     <DropdownMenu onOpenChange={onOpenChange} open={open}>
       <DropdownMenuTrigger render={trigger} />
       <DropdownMenuContent
-        className={cn("w-65", COMPOSER_POPOVER)}
+        className={cn("w-65", FLOATING_PANEL)}
         side="top"
         sideOffset={8}
       >

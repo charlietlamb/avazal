@@ -1,3 +1,4 @@
+import { FLOATING_PANEL } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { Fragment, type ReactNode } from "react";
 import type { PickerItem } from "@/components/chat/new-message/new-message-picker";
@@ -76,10 +77,7 @@ export function PickerResults({
   }
   return (
     <div className="p-1.5">
-      <div
-        className="flex flex-col rounded-md border-edge border-thin bg-raised p-1 shadow-floating"
-        role="listbox"
-      >
+      <div className={cn(FLOATING_PANEL, "flex flex-col")} role="listbox">
         {items.map((item, index) => {
           const { icon, name, note } = partsOf(item);
           const heading = index === 0 || items[index - 1]?.kind !== item.kind;

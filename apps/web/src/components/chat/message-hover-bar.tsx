@@ -3,6 +3,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@avazal/ui/components/popover";
+import { FLOATING_SURFACE } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { recordEmoji, useFrequentEmoji } from "@/chat/frequent-emoji";
 import {
@@ -63,7 +64,10 @@ export function MessageHoverBar({
   const canReplyHere = place === "stream" && message.deletedAt === null;
   return (
     <div
-      className="absolute -top-4 right-6 z-10 flex h-8.5 items-center gap-0.5 rounded-[9px] border-edge border-thin bg-raised p-0.75 shadow-floating"
+      className={cn(
+        FLOATING_SURFACE,
+        "absolute -top-4 right-6 z-10 flex h-8.5 items-center gap-0.5 rounded-[9px] p-0.75"
+      )}
       data-hover-bar
     >
       {frequent.slice(0, QUICK).map((name) => (

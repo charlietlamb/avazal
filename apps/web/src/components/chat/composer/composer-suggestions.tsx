@@ -1,4 +1,5 @@
 import type { BroadcastRange } from "@avazal/schema/chat-rich-text";
+import { FLOATING_PANEL } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { Fragment } from "react";
 import {
@@ -9,7 +10,6 @@ import {
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import {
   COMPOSER_HEADING,
-  COMPOSER_POPOVER,
   COMPOSER_ROW,
   COMPOSER_ROW_NOTE,
   COMPOSER_RULE,
@@ -129,7 +129,7 @@ export function ComposerSuggestions({
       className={cn(
         "absolute bottom-full left-0 z-20 mb-1.5 flex max-h-80 flex-col overflow-y-auto",
         WIDTH[trigger],
-        COMPOSER_POPOVER
+        FLOATING_PANEL
       )}
       id={SUGGESTIONS_ID}
       role="listbox"

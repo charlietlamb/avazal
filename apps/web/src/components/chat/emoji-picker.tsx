@@ -1,4 +1,5 @@
 import { Kbd } from "@avazal/ui/components/ui/kbd";
+import { FLOATING_SURFACE } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { Fragment, type KeyboardEvent, useState } from "react";
 import { STANDARD_EMOJI } from "@/chat/emoji";
@@ -8,8 +9,7 @@ import { useChatDirectory } from "@/components/chat/chat-context";
 import { SearchIcon } from "@/components/chat/chat-icons";
 import { EmojiGlyph } from "@/components/chat/emoji-glyph";
 
-export const PICKER_SURFACE =
-  "overflow-hidden rounded-lg border-edge border-thin bg-raised p-0 shadow-floating";
+export const PICKER_SURFACE = `${FLOATING_SURFACE} overflow-hidden rounded-lg p-0`;
 
 interface EmojiSection {
   readonly label: string;
