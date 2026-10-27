@@ -30,7 +30,7 @@ export function ComposerSchedule() {
         trigger={
           <button
             aria-label="Schedule message"
-            className="flex h-6 w-5.5 items-center justify-center rounded-r-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-default [&_svg]:opacity-80"
+            className="flex h-6 w-5.5 items-center justify-center rounded-r-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-default aria-expanded:bg-primary-foreground/12"
             onMouseDown={(event) => event.preventDefault()}
             type="button"
           >

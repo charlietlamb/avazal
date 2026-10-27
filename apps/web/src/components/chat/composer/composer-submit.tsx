@@ -23,19 +23,14 @@ export function ComposerSubmit({
     >
       <button
         aria-keyshortcuts="Enter"
-        className="flex h-6 items-center gap-1.5 rounded-l-sm px-2 font-medium text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-default"
+        className="group/button flex h-6 items-center gap-1.5 rounded-l-sm px-2 font-medium text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-default"
         disabled={!state.ready}
         onClick={actions.submit}
         onMouseDown={(event) => event.preventDefault()}
         type="button"
       >
         {label}
-        <KbdChord
-          aria-hidden
-          className={state.ready ? undefined : "text-disabled-key"}
-          keys="mod+enter"
-          variant="brand-label"
-        />
+        <KbdChord aria-hidden keys="mod+enter" variant="brand-tile" />
       </button>
       {children}
     </span>

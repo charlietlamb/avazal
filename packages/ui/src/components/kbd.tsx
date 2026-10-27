@@ -12,6 +12,7 @@ const kbdVariants = cva("font-sans", {
       default: `${TILE} h-4.5 min-w-4.5 rounded-tile bg-key px-1.25 font-medium text-2xs text-ink-muted leading-3 shadow-key`,
       inline: `${TILE} h-4 min-w-4 rounded border border-current/15 bg-current/10 px-1 font-medium text-3xs text-current/70 leading-none`,
       brand: `${TILE} size-4 rounded bg-brand-key text-2xs text-brand-key-foreground leading-3`,
+      "brand-tile": `${TILE} h-4 rounded-tile bg-brand-key px-0.75 font-medium text-2xs text-brand-key-foreground leading-3 group-disabled/button:bg-transparent group-disabled/button:text-disabled-key`,
       "brand-label":
         "font-medium text-2xs text-brand-key-foreground leading-4 group-disabled/button:text-disabled-key",
     },
