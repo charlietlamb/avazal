@@ -49,7 +49,7 @@ export const ThreadRow = memo(function ThreadRow({
       </span>
       <RowLane align="end" className="w-30 gap-2">
         {unread ? (
-          <CountBadge className="h-4.5 leading-4" count={row.newReplies} />
+          <CountBadge count={row.newReplies} />
         ) : null}
         <span className="truncate text-ink-subtle text-xs leading-4">
           {repliesLabel(row.replyCount)}

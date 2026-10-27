@@ -334,7 +334,7 @@ The command menu is app-wide. ⌘K (Ctrl+K off the Mac, also while typing) opens
 
 ### Count badge and unread dot
 
-`packages/ui/src/components/count-badge.tsx` and `unread-dot.tsx`. The count badge is 16px tall, at least 18px wide, 5px sides, fully round, `brand` fill with 11 / 12 semibold `primary-foreground` tabular figures (tabs, the All tabs menu). The unread dot is a 6px `brand` circle; `ringed` makes it 7px with a 2px `background` ring for the rail. Both are brand blue, never `unread`.
+`packages/ui/src/components/count-badge.tsx` and `unread-dot.tsx`. The count badge is 16px tall, at least 18px wide, 5px sides, fully round, `brand` fill with 11 / 12 semibold `primary-foreground` tabular figures (tabs, the All tabs menu, Threads new replies). It takes no class: R04–07 draws it 16px and the Threads board's 18px is the one outlier, so every caller uses this one size. The unread dot is a 6px `brand` circle; `ringed` makes it 7px with a 2px `background` ring for the rail. Both are brand blue, never `unread`.
 
 ### Popovers
 
