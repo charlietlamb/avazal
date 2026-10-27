@@ -10,6 +10,7 @@ import {
   clockOf,
   conversation,
   id,
+  link,
   mention,
   paragraph,
   person,
@@ -305,14 +306,28 @@ const engMessages = (clock: ReturnType<typeof clockOf>) => {
   };
 };
 
+const supportDraftText = paragraph(
+  t("Support agent drafted a reply to "),
+  link("mailto:sarah@harbor.io", "sarah@harbor.io")
+);
+
 const billingMessages = (clock: ReturnType<typeof clockOf>) => {
   const approvals = [
-    APP_BLOCKS.refundRequest,
-    APP_BLOCKS.planChange,
-    APP_BLOCKS.usageLimit,
-    APP_BLOCKS.supportDraft,
-  ].map((entry, index) =>
-    say(clock.minutesAgo(200 - index * 6), AUTUMN_BILLING, plain(entry.text), {
+    {
+      entry: APP_BLOCKS.refundRequest,
+      content: plain(APP_BLOCKS.refundRequest.text),
+    },
+    {
+      entry: APP_BLOCKS.planChange,
+      content: plain(APP_BLOCKS.planChange.text),
+    },
+    {
+      entry: APP_BLOCKS.usageLimit,
+      content: plain(APP_BLOCKS.usageLimit.text),
+    },
+    { entry: APP_BLOCKS.supportDraft, content: supportDraftText },
+  ].map(({ entry, content }, index) =>
+    say(clock.minutesAgo(200 - index * 6), AUTUMN_BILLING, content, {
       attachments: blocks(entry),
     })
   );

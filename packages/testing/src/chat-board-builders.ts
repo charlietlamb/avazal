@@ -82,6 +82,12 @@ export const mention = (memberId: string): Inline => ({
   memberId: id(memberId),
 });
 
+export const link = (url: string, text: string): Inline => ({
+  _tag: "Link",
+  url,
+  text,
+});
+
 export const paragraph = (...inlines: readonly Inline[]): RichText => ({
   blocks: [{ _tag: "Section", inlines }],
 });
