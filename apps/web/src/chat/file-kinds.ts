@@ -1,8 +1,14 @@
 import type { Conversation } from "@avazal/schema/chat";
+import type { ExternalId } from "@avazal/schema/chat-ids";
 import type { ChatFile } from "@avazal/schema/chat-message";
-import type { FileFilter, FileKind } from "@avazal/schema/chat-surfaces";
+import {
+  type FileEntry,
+  type FileFilter,
+  FileKind,
+} from "@avazal/schema/chat-surfaces";
 import { isDirect } from "@/chat/chat-directory";
 import { chatDay, sidebarTime } from "@/chat/chat-time";
+import { type FilterOption, includesText } from "@/chat/filter-option";
 
 interface FilterCopy {
   readonly label: string;
@@ -24,26 +30,50 @@ const FILTER_COPY: Readonly<Record<FileFilter, FilterCopy>> = {
 const capitalized = (text: string) =>
   `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 
-export const emptyFilesCopy = (filter: FileFilter) => {
-  const { noun } = FILTER_COPY[filter];
+export const FILE_TYPE_OPTIONS: readonly FilterOption<FileFilter>[] = [
+  "all" as const,
+  ...FileKind.literals,
+].map((value) => ({ value, label: FILTER_COPY[value].label }));
+
+export interface FileFilters {
+  readonly kind: FileFilter;
+  readonly query: string;
+  readonly sharer: ExternalId | null;
+}
+
+export const NO_FILE_FILTERS: FileFilters = {
+  kind: "all",
+  query: "",
+  sharer: null,
+};
+
+export const filterFiles = (
+  entries: readonly FileEntry[],
+  filters: FileFilters
+) =>
+  entries.filter(
+    (entry) =>
+      (filters.kind === "all" || entry.kind === filters.kind) &&
+      (filters.sharer === null || entry.sharedBy === filters.sharer) &&
+      includesText(filters.query, fileTitle(entry.file), entry.file.name)
+  );
+
+export const fileCount = (count: number) =>
+  `${count} ${count === 1 ? "file" : "files"}`;
+
+export const emptyFilesCopy = (filters: FileFilters) => {
+  if (filters.query.trim() !== "" || filters.sharer !== null) {
+    return {
+      title: "No files match",
+      description: "Try another name or clear the filters.",
+    };
+  }
+  const { noun } = FILTER_COPY[filters.kind];
   return {
     title: `No ${noun} yet`,
-    description: `${capitalized(noun)} shared in your channels and DMs will show up here.`,
+    description: `${capitalized(noun)} shared in this conversation will show up here.`,
   };
 };
-
-const KIND_LABEL: Readonly<Record<FileKind, string>> = {
-  canvases: "Canvas",
-  lists: "List",
-  images: "Image",
-  pdfs: "PDF",
-  documents: "Document",
-  spreadsheets: "Spreadsheet",
-  snippets: "Snippet",
-  other: "File",
-};
-
-export const kindLabel = (kind: FileKind) => KIND_LABEL[kind];
 
 const BADGE_BY_MODE: Partial<Record<ChatFile["mode"], string>> = {
   canvas: "CNV",

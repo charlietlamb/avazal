@@ -27,12 +27,5 @@ export function FilesPanel({
       />
     );
   }
-  return (
-    <FilesBrowser
-      filter="all"
-      layout="list"
-      page={files.data}
-      toolbar={<div className="h-3 shrink-0" />}
-    />
-  );
+  return <FilesBrowser key={conversation.id} page={files.data} />;
 }

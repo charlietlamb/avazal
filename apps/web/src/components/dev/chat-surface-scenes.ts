@@ -3,8 +3,6 @@ import { INITIAL_SURFACES_UI, type SurfacesUi } from "@/chat/surfaces-ui";
 
 const SURFACE_SCENES = [
   "preview",
-  "grid",
-  "empty",
   "edit-cell",
   "add-bookmark",
   "lists-off",
@@ -16,8 +14,6 @@ export const isSurfaceScene = (value: unknown): value is SurfaceScene =>
 
 const SCENE_UI: Readonly<Record<SurfaceScene, Partial<SurfacesUi>>> = {
   preview: { selectedFile: ExternalId.make("F0INVOICE") },
-  grid: { layout: "grid" },
-  empty: { filter: "snippets" },
   "edit-cell": {
     editingCell: { itemId: ExternalId.make("Rec4"), columnId: "due" },
   },

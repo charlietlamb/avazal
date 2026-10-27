@@ -148,6 +148,55 @@ export const FIXTURE_FILES: readonly FileEntry[] = [
     sharedBy: "U0ANA",
     sharedAt: daysAgo(4, 10, 0),
   }),
+  entry({
+    file: file("F0CALLNOTES", {
+      name: "call-notes.pdf",
+      mimeType: "application/pdf",
+      fileType: "pdf",
+      size: 421_888,
+    }),
+    kind: "pdfs",
+    conversation: "C0DESIGN",
+    sharedBy: "U0MAYA",
+    sharedAt: daysAgo(0, 9, 40),
+  }),
+  entry({
+    file: file("F0PILOTMETRICS", {
+      name: "pilot-metrics.xlsx",
+      mimeType:
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      fileType: "xlsx",
+      size: 90_112,
+    }),
+    kind: "spreadsheets",
+    conversation: "C0DESIGN",
+    sharedBy: "U0DANIEL",
+    sharedAt: daysAgo(1, 11, 5),
+  }),
+  entry({
+    file: file("F0MSASIGNED", {
+      name: "northwind-msa-signed.pdf",
+      mimeType: "application/pdf",
+      fileType: "pdf",
+      size: 2_516_582,
+    }),
+    kind: "pdfs",
+    conversation: "C0DESIGN",
+    sharedBy: "U0PRIYA",
+    sharedAt: daysAgo(6, 15, 0),
+  }),
+  entry({
+    file: file("F0OCTCLOSE", {
+      name: "october-close.csv",
+      mimeType: "text/csv",
+      fileType: "csv",
+      size: 34_816,
+    }),
+    kind: "spreadsheets",
+    conversation: "C0DESIGN",
+    sharedBy: "U0SARAH",
+    sharedAt: daysAgo(9, 10, 30),
+  }),
 ];
 
 const IMAGE_SVG = [

@@ -80,6 +80,8 @@ export const fixtureSurfacesBackend = (
       later(() => ({
         files: FIXTURE_FILES.filter(
           (entry) => entry.conversationId === conversationId
+        ).toSorted(
+          (left, right) => right.sharedAt.getTime() - left.sharedAt.getTime()
         ),
         members: SURFACE_MEMBERS,
       })),
