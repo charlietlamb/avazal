@@ -9,6 +9,7 @@ Decisions the boards carry:
 - No formatting bar. The composer is the editor plus one row of buttons (+, emoji, @, More, Send). Bold, italic, lists and code come from the keyboard only. The Aa button, `FormattingBar`, its link field and `CodeLanguageMenu` go away (board 78 is on the superseded page).
 - Mentions follow Slack, the same in the composer and the stream (section 5, board 50): `@Name`, `@group`, `#channel` as plain 15 / 22 text in `mention` on `mention-surface`, 4px radius, 3px sides, no face, no ring. Anything that includes you (`@you`, a group you're in, `@here`, `@channel`, `@everyone`) uses `attention` on `attention-surface`. The message row itself doesn't change. New tokens: `mention` (dark `#1D9BD1`, light `#1264A3`) and `mention-surface` (`#1D9BD1` at 13% dark, 10% light).
 - @ opens one menu for everything: people, groups, channels, mail threads and events (parked), then here / channel.
+- Text carets are `ink` (foreground), never `brand`.
 - Brand appears once: the send button when there's something to send (and its dialogs' confirm buttons).
 - Send waits for uploads and says so ("Waiting for 1 upload").
 - One `ComposerNotice` for every "can't post" state, including sending paused (replaces the 44px `ReconnectComposerNotice` line).
@@ -81,7 +82,7 @@ Decisions the boards carry:
 
 ## Snippet dialog (85)
 
-520px, `menu` fill, `rounded-panel`, `border` ring, scrim. "Create a snippet" 15 / 20 semibold, close ×. Title (flex, "invoice-diff.ts") + Type (160px select, `CODE_LANGUAGES`); Content mono 13 / 20, 150px growing to 320px; Message (optional). Footer: error left 12 / 16 `destructive` ("Add some content to share.", "Couldn't share the snippet."), Cancel (quiet), Share snippet (brand, ⌘↵); "Sharing…" on `brand/60`. Fields 32px, `alpha-4`, `line-strong` ring, `rounded-control`.
+520px, `menu` fill, `rounded-panel`, `border` ring, scrim. "Create a snippet" 15 / 20 semibold, close ×. Title (flex, "invoice-diff.ts") + Type (160px select, `CODE_LANGUAGES`); Content mono 13 / 20, 150px growing to 320px; Message (optional). Field error under Content ("Add some content to share."); a failed share shows `DialogFailure` above the footer ("Couldn't share the snippet" / "The upload didn't finish. Share snippet tries again."). Footer: Cancel (quiet), Share snippet (brand, ⌘↵); "Sharing…" on `brand/60`. Fields 32px, `alpha-4`, `line-strong` ring, `rounded-control`.
 
 ## Composer notices (87)
 

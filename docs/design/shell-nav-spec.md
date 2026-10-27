@@ -230,7 +230,7 @@ Owner: `apps/web/src/components/shell/command-menu.tsx`, `command-menu-row.tsx`,
 | Element | Value |
 |---|---|
 | Panel | 600px (`w-150`), 140px from the top (`top-35`), `menu` fill, 14px radius (`rounded-palette`, added in phase 1), `shadow-palette`, `overflow-clip`, scrim behind (`SCRIM_BACKDROP`). Today `rounded-panel bg-raised shadow-menu`; switch all three. |
-| Input row | 52px (`h-13`), `px-4`, 10px gap, bottom rule 1px `border-subtle`. 16px search glyph stroke 1.4 `ink-faint`; input 15 / 20 (`text-title`) `ink`, placeholder `ink-subtle`; caret `brand`, 1.5px. Trailing `<Kbd>esc</Kbd>`. |
+| Input row | 52px (`h-13`), `px-4`, 10px gap, bottom rule 1px `border-subtle`. 16px search glyph stroke 1.4 `ink-faint`; input 15 / 20 (`text-title`) `ink`, placeholder `ink-subtle`; caret `ink`, 1.5px. Trailing `<Kbd>esc</Kbd>`. |
 | Placeholder | "Jump to a conversation or run a command" (chat source today says "Type a command or jump to a conversation"; use the Paper string everywhere). |
 | List | `p-1.5`, max height 420px (`max-h-105`). |
 | Group label | `MENU_LABEL` look with `pb-1.5`; first `pt-2`, later `pt-3`. Labels: "Recent", "Go to", "Actions". |
