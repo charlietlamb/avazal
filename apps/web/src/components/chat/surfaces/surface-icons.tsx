@@ -71,3 +71,11 @@ export const TickIcon = glyph(
   <path d="m3.5 8.5 3 3 6-7" strokeWidth="2" {...STROKE} />,
   10
 );
+
+export const ListIcon = glyph(
+  <path
+    d="M6 4.5h7M6 8h7M6 11.5h7M3 4.5h.5M3 8h.5M3 11.5h.5"
+    strokeWidth="1.4"
+    {...STROKE}
+  />
+);

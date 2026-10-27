@@ -39,8 +39,6 @@ export const conversationTabs = (
     count: null,
     panel: { kind: "messages" },
   },
-  ...fileTabs(tabs, "canvas"),
-  ...fileTabs(tabs, "list"),
   { key: "files", label: "Files", count: null, panel: { kind: "files" } },
   ...(pins
     ? [
@@ -52,6 +50,8 @@ export const conversationTabs = (
         },
       ]
     : []),
+  ...fileTabs(tabs, "canvas"),
+  ...fileTabs(tabs, "list"),
 ];
 
 export const panelKey = (panel: ConversationPanel) =>

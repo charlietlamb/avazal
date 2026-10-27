@@ -23,7 +23,7 @@ const labels = (
   );
 
 describe("conversationTabs", () => {
-  test("Slack order: messages, canvases, lists, files, pins", () => {
+  test("Avazal order: messages, files, pins, canvases, lists", () => {
     expect(
       labels(
         [
@@ -37,10 +37,10 @@ describe("conversationTabs", () => {
       )
     ).toEqual([
       "Messages",
-      "Pilot plan",
-      "Q4 launch tracker",
       "Files",
       "Pins 3",
+      "Pilot plan",
+      "Q4 launch tracker",
     ]);
   });
 
@@ -50,11 +50,11 @@ describe("conversationTabs", () => {
         [tab("canvas", "Plan", "F1"), tab("canvas", "Plan again", "F1")],
         false
       )
-    ).toEqual(["Messages", "Plan", "Files"]);
+    ).toEqual(["Messages", "Files", "Plan"]);
   });
 
   test("file tabs carry their panel", () => {
-    const [, canvas] = conversationTabs([tab("canvas", "Plan", "F1")], null);
+    const [, , canvas] = conversationTabs([tab("canvas", "Plan", "F1")], null);
     expect(canvas?.panel).toEqual({
       kind: "canvas",
       fileId: ExternalId.make("F1"),
