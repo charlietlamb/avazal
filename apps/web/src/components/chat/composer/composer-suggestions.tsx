@@ -33,7 +33,7 @@ export function ComposerSuggestions() {
   const { highlighted, query, trigger } = autocomplete;
   return (
     <SuggestionMenu
-      className={`absolute bottom-full left-0 z-20 mb-1.5 ${WIDTH[trigger]}`}
+      className={`absolute bottom-full left-0 z-20 mb-1.5 max-w-full ${WIDTH[trigger]}`}
     >
       {suggestions.length === 0 ? (
         <SuggestionMenu.Empty>
