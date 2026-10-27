@@ -22,6 +22,7 @@ export type ChannelDialog =
   | { readonly kind: "unarchive"; readonly conversation: Conversation };
 
 let current: ChannelDialog | null = null;
+let returnFocusTo: HTMLElement | null = null;
 const listeners = new Set<() => void>();
 
 const subscribe = (listener: () => void) => {
@@ -38,9 +39,20 @@ const set = (next: ChannelDialog | null) => {
   }
 };
 
-export const openChannelDialog = (dialog: ChannelDialog) => set(dialog);
+export const openChannelDialog = (
+  dialog: ChannelDialog,
+  returnFocus: HTMLElement | null = null
+) => {
+  if (current === null) {
+    returnFocusTo = returnFocus;
+  }
+  set(dialog);
+};
 
 export const closeChannelDialog = () => set(null);
+
+export const restoreChannelDialogFocus = () =>
+  current === null ? (returnFocusTo ?? true) : false;
 
 export const useChannelDialog = () =>
   useSyncExternalStore(

@@ -19,7 +19,10 @@ import { cn } from "@avazal/ui/lib/utils";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { type KeyboardEvent, useState } from "react";
-import { openChannelDialog } from "@/chat/channel-dialogs";
+import {
+  openChannelDialog,
+  restoreChannelDialogFocus,
+} from "@/chat/channel-dialogs";
 import { patchChatSearch } from "@/chat/chat-view";
 import { failureReason } from "@/chat/composer/send-failure";
 import { useDirectoryBackend } from "@/chat/directory-backend";
@@ -132,6 +135,7 @@ export function BrowseChannelsDialog({
     <CommandDialog
       className={cn(PALETTE_PANEL, "w-140 sm:max-w-140", SCRIM_BACKDROP)}
       description="Find a channel to join or open"
+      finalFocus={restoreChannelDialogFocus}
       onOpenChange={(next) => {
         if (!next) {
           onClose();

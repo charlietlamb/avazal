@@ -11,3 +11,7 @@
 ## Checks
 
 `bunx ultracite check`, `bun run typecheck`, `bun run knip`, `bun run test`. UI work previews on `/dev/chat` in light and dark.
+
+## Desktop QA
+
+Do not launch visible Electron QA on Charlie's working desktop. AeroSpace workspace rules and `showInactive()` did not prevent focus disruption. Use headless browser and command-line checks here; run native Electron verification in a separate desktop session or VM. Do not restart the installed app while Charlie is working.

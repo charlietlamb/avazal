@@ -47,6 +47,7 @@ export const createMainWindow = (path = "/") => {
     ...MIN_SIZE,
     title: "Avazal",
     show: !(config.background || config.hidden),
+    focusable: !config.hidden,
     paintWhenInitiallyHidden: true,
     titleBarStyle: "hiddenInset",
     trafficLightPosition: { x: 16, y: 15 },

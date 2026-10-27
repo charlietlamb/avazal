@@ -6,6 +6,7 @@ import { useAppForm } from "@avazal/ui/hooks/use-app-form";
 import { useStore } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { isChannelName } from "@/chat/channel-admin";
+import { restoreChannelDialogFocus } from "@/chat/channel-dialogs";
 import { failureReason } from "@/chat/composer/send-failure";
 import { useChannelActions } from "@/chat/use-channel-actions";
 import { ChannelNameField } from "@/components/chat/channels/channel-name-field";
@@ -42,6 +43,7 @@ export function CreateChannelNameStep({
   };
   return (
     <ChatDialog
+      finalFocus={restoreChannelDialogFocus}
       onClose={onClose}
       open
       pending={save.isPending}

@@ -1,8 +1,10 @@
+import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import { Option, Schema } from "effect";
 import { useSyncExternalStore } from "react";
 import {
   type ChatTab,
   closeTab,
+  isChatTab,
   type OpenTab,
   openTab,
   replaceTab,
@@ -91,6 +93,18 @@ export const openTabs = () => snapshot();
 export const previewTabs = (tabs: readonly OpenTab[]) => {
   persisting = false;
   write(tabs);
+};
+
+export const forgetUnavailableWorkspaceTabs = (
+  workspaceIds: ReadonlySet<ChatWorkspaceId>
+) => {
+  const tabs = snapshot();
+  const kept = tabs.filter(
+    (tab) => !isChatTab(tab) || workspaceIds.has(tab.workspaceId)
+  );
+  if (kept.length !== tabs.length) {
+    write(kept);
+  }
 };
 
 export const forgetTab = (id: string) => {

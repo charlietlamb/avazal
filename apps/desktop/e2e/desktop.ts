@@ -16,11 +16,13 @@ const SIGN_IN_TIMEOUT_MS = 60_000;
 const CONTINUE_AS = /^Continue as /;
 
 interface OpenedWindow {
+  __focusEvents?: number[];
   __opened?: string[];
 }
 
 export interface Desktop {
   readonly app: ElectronApplication;
+  readonly focusEvents: () => Promise<readonly number[]>;
   readonly nextExternalUrl: () => Promise<string>;
   readonly openDeepLink: (url: string) => Promise<void>;
   readonly window: Page;
@@ -29,8 +31,27 @@ export interface Desktop {
 export const launchDesktop = async (
   userData = mkdtempSync(join(tmpdir(), "avazal-desktop-"))
 ): Promise<Desktop> => {
+  if (process.env.E2E_DESKTOP_VISIBLE) {
+    throw new Error(
+      "Visible Electron QA is disabled on this shared desktop. Run hidden tests instead."
+    );
+  }
+  const executablePath =
+    process.env.ELECTRON_EXEC_PATH ??
+    (typeof electronBinary === "string" ? electronBinary : undefined);
+  if (executablePath === undefined) {
+    throw new Error("Electron executable is not configured");
+  }
   const app = await electron.launch({
-    executablePath: electronBinary as unknown as string,
+    executablePath,
+    ...(process.env.E2E_DESKTOP_RECORD
+      ? {
+          recordVideo: {
+            dir: join(APP_DIR, "e2e/test-results/videos"),
+            size: { width: 1440, height: 1000 },
+          },
+        }
+      : {}),
     args: ["--use-mock-keychain", APP_DIR],
     env: {
       ...process.env,
@@ -39,9 +60,23 @@ export const launchDesktop = async (
       AVAZAL_USER_DATA: userData,
     },
   });
-  await app.evaluate(({ shell }) => {
+  await app.evaluate(({ app: electronApp, BrowserWindow, shell }) => {
     const store = globalThis as OpenedWindow;
     store.__opened = [];
+    const focusEvents: number[] = [];
+    store.__focusEvents = focusEvents;
+    const record = (window: import("electron").BrowserWindow) => {
+      if (window.isFocused()) {
+        focusEvents.push(Date.now());
+      }
+      window.on("focus", () => focusEvents.push(Date.now()));
+    };
+    electronApp.on("browser-window-created", (_event, window) =>
+      record(window)
+    );
+    for (const window of BrowserWindow.getAllWindows()) {
+      record(window);
+    }
     shell.openExternal = (url: string) => {
       store.__opened?.push(url);
       return Promise.resolve();
@@ -64,7 +99,9 @@ export const launchDesktop = async (
     app.evaluate(({ app: electronApp }, link) => {
       electronApp.emit("open-url", { preventDefault: () => undefined }, link);
     }, url);
-  return { app, window, nextExternalUrl, openDeepLink };
+  const focusEvents = () =>
+    app.evaluate(() => (globalThis as OpenedWindow).__focusEvents ?? []);
+  return { app, window, nextExternalUrl, openDeepLink, focusEvents };
 };
 
 export type BrowserSignIn = (page: Page, origin: string) => Promise<void>;

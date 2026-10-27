@@ -26,7 +26,8 @@ Decisions the boards carry:
 | Tab tile | `apps/web/src/components/tabs/tab-styles.ts` | `TAB`, `ACTIVE_TAB`, `UNREAD_TAB`, `TAB_LINK`, `TAB_TITLE`, `TAB_MARK`, `ACTIVE_TAB_MARK`, `TAB_OVERFLOW`. |
 | Tab face | `apps/web/src/components/tabs/tab-face.tsx` | `<TabFace active mark title />`: 16px mark slot then the fading title. |
 | Tab slot | `apps/web/src/components/tabs/tab-slot.tsx` | `<TabSlot active indicator close={{ label, onClose }} />`: one 18px slot. `indicator` shows; `close` replaces it on hover, focus and when active. Omit `close` for home tabs. |
-| Tab indicator | `apps/web/src/components/tabs/tab-view.tsx` | `TabView.indicator: TabIndicator \| null`, `TabIndicator = { kind: "count"; count } \| { kind: "dot" }`. Every view returns `null` today; R04–07 wires real unread data. A non-null indicator also makes the title medium (`UNREAD_TAB`). |
+| Tab indicator | `apps/web/src/components/tabs/tab-view.tsx` | `TabView.indicator: TabIndicator \| null`, `TabIndicator = { kind: "count"; count } \| { kind: "dot" }`. A non-null indicator also makes the title medium (`UNREAD_TAB`). |
+| Saved workspace tabs | `apps/web/src/tabs/tab-store.ts`, `apps/web/src/routes/_authed/chat.tsx` | A successful workspace read removes tabs for workspaces no longer available. Mail, calendar and connected workspace tabs remain. Obsolete workspace links recover to Chat Activity. Failed workspace reads preserve saved tabs. |
 | Strip capacity | `apps/web/src/tabs/tab-model.ts` | `tabCapacity` reserves the 28px new-tab button and the 48px `+N` tile; `slotsBesideMenu(width)`. |
 | Toast frame | `packages/ui/src/components/toast.tsx` (`Toast`) | 480 × 36, `raised`, `shadow-toast`, `rounded-md`, `pl-3 pr-1`, 10px gap. |
 

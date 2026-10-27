@@ -15,7 +15,7 @@ import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { MENU_ICON, MENU_ITEM } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { openChannelDialog } from "@/chat/channel-dialogs";
 import { patchChatSearch, workspaceSearch } from "@/chat/chat-view";
 import { PROVIDER_LABEL } from "@/chat/provider-display";
@@ -87,6 +87,7 @@ export function WorkspaceMenu({
   readonly connections: readonly WorkspaceConnection[];
 }) {
   const [confirming, setConfirming] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
   const { disconnect } = useWorkspaceActions();
   const { connectable } = useChatDirectory();
   const { workspace } = connection;
@@ -100,6 +101,7 @@ export function WorkspaceMenu({
         <DropdownMenuTrigger
           className={`flex h-7 min-w-0 items-center gap-1.5 rounded-control px-2 outline-none hover:bg-chip ${FOCUS_RING} data-popup-open:bg-chip`}
           data-design="workspace-menu-trigger"
+          ref={trigger}
         >
           <span className="truncate font-semibold text-ink text-label leading-4">
             {workspace.name}
@@ -125,7 +127,9 @@ export function WorkspaceMenu({
           </div>
           <DropdownMenuSeparator />
           <DropdownMenuItem
-            onClick={() => openChannelDialog({ kind: "browse" })}
+            onClick={() =>
+              openChannelDialog({ kind: "browse" }, trigger.current)
+            }
           >
             <HashIcon className={MENU_ICON} />
             Browse channels

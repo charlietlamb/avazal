@@ -1,12 +1,6 @@
-import { execFileSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
 import { type Desktop, launchDesktop, signInDesktop } from "../desktop";
 
-const SEED_SCRIPT = fileURLToPath(
-  new URL("../../../server/scripts/seed-chat.ts", import.meta.url)
-);
-const DESKTOP_DIR = fileURLToPath(new URL("../..", import.meta.url));
 const CONVERSATION_URL = /conversation=/;
 const THREADS_URL = /view=threads/;
 const CALENDAR_URL = /\/calendar/;
@@ -17,14 +11,6 @@ const GO_TO_EMAIL = /^Go to Email ⌘3$/;
 const SLACK_AUTHORIZE = "http://127.0.0.1:9/slack/authorize";
 
 let desktop: Desktop;
-
-test.beforeAll(() => {
-  execFileSync("bun", ["run", SEED_SCRIPT, "canonical"], {
-    cwd: DESKTOP_DIR,
-    env: process.env,
-    stdio: "pipe",
-  });
-});
 
 test.beforeEach(async ({ browser }) => {
   desktop = await launchDesktop();

@@ -1,6 +1,6 @@
 # Sidebar spec
 
-Source: Paper file "Charlie 2", page "Avazal run", section 2 "Sidebar". Boards: R11–13 (nav, channel and DM rows; the master shell sidebar), R14–15 (channel right-click and the Channels + menu), AW D2 (Browse channels and Create channel), R17 1–4 (Slack connection, full app). 16 (workspace menu) has no design and stays as it is. Paper is the source of truth: when a decision changes, the board changes first, then this spec, then the code. Values were read with `get_jsx` (dark only) and mapped to tokens with the hex table in `shell-nav-spec.md`. Build from the section 1 primitives; do not add parallel versions. The old reference boards (CP C1, AW S1, SF A1, AW D1) are on the "Avazal run · superseded" page.
+Source: Paper file "Charlie 2", page "Avazal run", section 2 "Sidebar". Boards: R11–13 (nav, channel and DM rows; the master shell sidebar), R14–15 (channel right-click and the Channels + button), AW D2 (Browse channels and Create channel), R17 1–4 (Slack connection, full app). 16 (workspace menu) has no design and stays as it is. Paper is the source of truth: when a decision changes, the board changes first, then this spec, then the code. Values were read with `get_jsx` (dark only) and mapped to tokens with the hex table in `shell-nav-spec.md`. Build from the section 1 primitives; do not add parallel versions. The old reference boards (CP C1, AW S1, SF A1, AW D1) are on the "Avazal run · superseded" page.
 
 Decisions the boards carry:
 
@@ -16,7 +16,7 @@ Decisions the boards carry:
 | Sidebar row | `packages/ui/src/components/sidebar-item.tsx` `SidebarItem`, `.Button` (`SIDEBAR_ITEM`, the `List` `compact` geometry), `.Icon`, `.Label`, `.Slot` | every nav, channel and DM row |
 | Count slot | `SidebarItem.Slot variant="count"` (`Badge variant="tally"` stays the People pill) | nav counts, channel counts; shared with mail nav rows |
 | Keycap | `packages/ui/src/components/kbd.tsx` via `KbdKeys` | New message `C`, menu shortcuts, browse `esc` / `↵`, connect `⌘↵` |
-| Menus | `packages/ui/src/lib/popup.ts`, `dropdown-menu.tsx`, `context-menu.tsx` | channel right-click, Channels + menu |
+| Menus | `packages/ui/src/lib/popup.ts`, `dropdown-menu.tsx`, `context-menu.tsx` | channel right-click and workspace menu |
 | Command list | `packages/ui/src/components/ui/command.tsx`, `packages/ui/src/lib/popup.ts` (`PALETTE_*`), `command-menu-footer.tsx`, `command-menu-glyphs.tsx` | Browse channels dialog |
 | Connect screen | `EmptyState variant="connect"` (`packages/ui/src/components/empty-state.tsx`), `apps/web/src/components/shell/empty-art.tsx` | chat not connected and connecting main area (same layout as Inbox and Calendar) |
 | Avatar | `apps/web/src/components/chat/chat-avatar.tsx` `size="xs"` | DM rows |
@@ -82,11 +82,11 @@ Owner: `apps/web/src/components/chat/channels/sidebar-channel-menu.tsx`, `channe
 
 Open in split view, a Notifications submenu and Move to section are not in the menu: nothing backs them (R14–15 notes). Mark as read uses `useMarkConversationRead`.
 
-## 15 · Channels + menu and Browse channels
+## 15 · Channels + button and Browse channels
 
-Owner: `apps/web/src/components/chat/channels/channels-add-menu.tsx`, `browse-channels-dialog.tsx` (+ `browse-channel-row.tsx`), `channel-dialogs-host.tsx`.
+Owner: `apps/web/src/components/chat/channels/create-channel-button.tsx`, `browse-channels-dialog.tsx` (+ `browse-channel-row.tsx`), `channel-dialogs-host.tsx`.
 
-Channels + menu: a 20px (`size-5`) `rounded-tile` button at the right of the Channels header, 12px plus `ink-faint`, hidden until the section is hovered or focused (`group-hover/section:opacity-100`, always on coarse pointers, kept while open). Opens `DropdownMenuContent className="w-60"`: "Create a channel" (plus), "Browse channels" (`#`). Drawn on R14–15.
+Channels + button: a 20px (`size-5`) `rounded-tile` button at the right of the Channels header, 12px plus `ink-faint`, hidden until the section is hovered or focused (always on coarse pointers). One click opens Create a channel directly. Browse channels remains in the workspace menu. Updated on R14–15; the previous menu board is on the superseded page.
 
 Browse channels, styled like ⌘K:
 

@@ -71,7 +71,9 @@ const openDeepLink = async (url: string) => {
       .catch((error: unknown) => {
         const reason = error instanceof Error ? error.message : String(error);
         send("signInFailed", reason);
-        new Notification({ title: "Sign-in failed", body: reason }).show();
+        if (!config.hidden) {
+          new Notification({ title: "Sign-in failed", body: reason }).show();
+        }
       });
   } else if (link.kind === "open") {
     navigate(link.path);
@@ -132,6 +134,9 @@ const start = async () => {
     requestUpdate: () => send("update", currentUpdate()),
     installUpdate: () => installUpdate(),
     notify: ({ title, body, path }) => {
+      if (config.hidden) {
+        return;
+      }
       const notification = new Notification({ title, body });
       notification.on("click", () => navigate(path));
       notification.show();
@@ -155,12 +160,14 @@ if (config.hidden) {
 }
 
 if (app.requestSingleInstanceLock()) {
-  if (process.defaultApp && process.argv[1]) {
-    app.setAsDefaultProtocolClient(DESKTOP_SCHEME, process.execPath, [
-      resolve(process.argv[1]),
-    ]);
-  } else {
-    app.setAsDefaultProtocolClient(DESKTOP_SCHEME);
+  if (!config.hidden) {
+    if (process.defaultApp && process.argv[1]) {
+      app.setAsDefaultProtocolClient(DESKTOP_SCHEME, process.execPath, [
+        resolve(process.argv[1]),
+      ]);
+    } else {
+      app.setAsDefaultProtocolClient(DESKTOP_SCHEME);
+    }
   }
   app.on("open-url", (event, url) => {
     event.preventDefault();

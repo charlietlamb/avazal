@@ -4,21 +4,25 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 electron_bin="$(bun -e 'console.log(require("electron"))')"
 source_app="${electron_bin%/Contents/MacOS/*}"
-name="Avazal Dev"
-target_app="$PWD/.dev-app/$name.app"
+case "${1:-dev}" in
+  dev) name="Avazal Dev"; bundle_id="com.avazal.desktop.dev"; app_dir="$PWD/.dev-app" ;;
+  qa) name="Avazal QA"; bundle_id="com.avazal.desktop.qa"; app_dir="$PWD/.qa-app" ;;
+  *) echo "Expected dev or qa" >&2; exit 1 ;;
+esac
+target_app="$app_dir/$name.app"
 stamp="$(cat "$source_app/Contents/Info.plist" icons/icon-dev.icns scripts/dev-app.sh | shasum | cut -c1-16)"
-stamp_file="$PWD/.dev-app/stamp"
+stamp_file="$app_dir/stamp"
 
 if [[ ! -f "$stamp_file" || "$(cat "$stamp_file")" != "$stamp" ]]; then
   rm -rf "$target_app"
-  mkdir -p "$PWD/.dev-app"
+  mkdir -p "$app_dir"
   ditto "$source_app" "$target_app"
   cp icons/icon-dev.icns "$target_app/Contents/Resources/icon-dev.icns"
   plist="$target_app/Contents/Info.plist"
   plistbuddy=/usr/libexec/PlistBuddy
   $plistbuddy -c "Set :CFBundleName $name" "$plist"
   $plistbuddy -c "Set :CFBundleDisplayName $name" "$plist"
-  $plistbuddy -c "Set :CFBundleIdentifier com.avazal.desktop.dev" "$plist"
+  $plistbuddy -c "Set :CFBundleIdentifier $bundle_id" "$plist"
   $plistbuddy -c "Set :CFBundleIconFile icon-dev.icns" "$plist"
   $plistbuddy -c "Set :CFBundleExecutable $name" "$plist"
   mv "$target_app/Contents/MacOS/Electron" "$target_app/Contents/MacOS/$name"
@@ -31,6 +35,9 @@ if [[ ! -f "$stamp_file" || "$(cat "$stamp_file")" != "$stamp" ]]; then
     done
     mv "$helper" "$target_app/Contents/Frameworks/$new_name.app"
   done
+  if [[ "${1:-dev}" = qa ]]; then
+    $plistbuddy -c "Add :LSUIElement bool true" "$plist"
+  fi
   codesign --force --deep --sign - "$target_app" 2>/dev/null
   echo "$stamp" >"$stamp_file"
 fi

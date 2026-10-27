@@ -13,7 +13,7 @@ import {
   type WorkspaceState,
   workspaceState,
 } from "@/chat/workspace-state";
-import { ChannelsAddMenu } from "@/components/chat/channels/channels-add-menu";
+import { CreateChannelButton } from "@/components/chat/channels/create-channel-button";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ChatLink } from "@/components/chat/chat-link";
 import { ChatSidebarNav } from "@/components/chat/chat-sidebar-nav";
@@ -75,7 +75,7 @@ function ConversationSections({
   return (
     <div className="flex flex-col px-2 pt-2.5 pb-4">
       <Section
-        action={<ChannelsAddMenu />}
+        action={<CreateChannelButton />}
         activeId={activeId}
         label="Channels"
         rows={channels}

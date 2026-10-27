@@ -5,6 +5,7 @@ import { useAppForm } from "@avazal/ui/hooks/use-app-form";
 import { plural } from "@avazal/ui/lib/plural";
 import { useStore } from "@tanstack/react-form";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { restoreChannelDialogFocus } from "@/chat/channel-dialogs";
 import { failureReason } from "@/chat/composer/send-failure";
 import { useDirectoryBackend } from "@/chat/directory-backend";
 import { conversationMembersQuery } from "@/chat/directory-queries";
@@ -59,6 +60,7 @@ export function AddPeopleDialog({
   return (
     <ChatDialog
       description="They'll see the full history, in Slack too."
+      finalFocus={restoreChannelDialogFocus}
       onClose={onClose}
       open
       pending={save.isPending}
