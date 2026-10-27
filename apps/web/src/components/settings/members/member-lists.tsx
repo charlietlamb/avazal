@@ -1,11 +1,12 @@
 import { parseOrganizationRole } from "@avazal/schema/access/org-permissions";
 import type { OrganizationSettings } from "@avazal/schema/organization";
+import { List } from "@avazal/ui/components/list";
 import { ContactAvatar } from "@/components/mail/contact-avatar";
 import { InvitationRow } from "@/components/settings/members/invitation-row";
 import { MemberRoleSelect } from "@/components/settings/members/member-role-select";
 import { MemberRow } from "@/components/settings/members/member-row";
 import { SettingsCard } from "@/components/settings/settings-card";
-import { SettingsRow } from "@/components/settings/settings-row";
+import { SettingsLane } from "@/components/settings/settings-lane";
 import { useSessionUser } from "@/lib/auth-client";
 import { memberAccess } from "@/settings/member-access";
 import type { FullOrganization } from "@/settings/settings-queries";
@@ -18,9 +19,9 @@ const memberCount = (count: number) =>
 
 function NoPendingInvites() {
   return (
-    <p className="flex min-h-12 items-center px-4 py-2 text-ink-faint text-label leading-5">
+    <li className="flex min-h-12 items-center px-4 py-2 text-ink-faint text-label leading-5">
       No pending invites.
-    </p>
+    </li>
   );
 }
 
@@ -28,26 +29,26 @@ export function MemberListsPlaceholder() {
   return (
     <>
       <SettingsCard title="People" trailing={memberCount(1)}>
-        <SettingsRow
-          control={
+        <List.Row>
+          <ContactAvatar
+            className="size-7.5"
+            email="you@example.com"
+            name="Your name"
+            size="md"
+          />
+          <List.Content>
+            <List.Title>Your name</List.Title>
+            <List.Description>you@example.com</List.Description>
+          </List.Content>
+          <SettingsLane kind="control">
             <MemberRoleSelect
               label="Role"
               onChange={() => undefined}
               options={[]}
               value="owner"
             />
-          }
-          description="you@example.com"
-          leading={
-            <ContactAvatar
-              className="size-7.5"
-              email="you@example.com"
-              name="Your name"
-              size="md"
-            />
-          }
-          title="Your name"
-        />
+          </SettingsLane>
+        </List.Row>
       </SettingsCard>
       <SettingsCard title="Pending invites" trailing={INVITE_EXPIRY}>
         <NoPendingInvites />

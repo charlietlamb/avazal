@@ -1,8 +1,9 @@
 import { Button } from "@avazal/ui/components/button";
+import { List } from "@avazal/ui/components/list";
 import { cn } from "@avazal/ui/lib/utils";
 import { ArrowClockwiseIcon } from "@phosphor-icons/react";
 import { WorkspaceLogo } from "@/components/mail/workspace-logo";
-import { SettingsRow } from "@/components/settings/settings-row";
+import { SettingsLane } from "@/components/settings/settings-lane";
 import { useBrandRefresh } from "@/settings/use-brand-refresh";
 
 const logoNote = (logo: string | null, domain: string | null) => {
@@ -30,8 +31,19 @@ export function LogoRow({
   const { error, refresh, refreshing } = useBrandRefresh(domain);
   const refetchable = manager && domain !== null;
   return (
-    <SettingsRow
-      control={
+    <List.Row>
+      <List.Content>
+        <List.Title>Logo</List.Title>
+        <List.Description>
+          {logoNote(logo, refetchable ? domain : null)}
+          {error ? (
+            <span className="mt-1 block text-destructive" role="alert">
+              {error}
+            </span>
+          ) : null}
+        </List.Description>
+      </List.Content>
+      <SettingsLane kind="control">
         <div className="flex items-center gap-2.5">
           <WorkspaceLogo
             logo={logo}
@@ -55,18 +67,7 @@ export function LogoRow({
             </Button>
           ) : null}
         </div>
-      }
-      description={
-        <>
-          {logoNote(logo, refetchable ? domain : null)}
-          {error ? (
-            <span className="mt-1 block text-destructive" role="alert">
-              {error}
-            </span>
-          ) : null}
-        </>
-      }
-      title="Logo"
-    />
+      </SettingsLane>
+    </List.Row>
   );
 }

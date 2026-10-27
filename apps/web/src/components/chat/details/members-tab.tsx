@@ -1,4 +1,5 @@
 import type { Conversation } from "@avazal/schema/chat";
+import { List } from "@avazal/ui/components/list";
 import { cn } from "@avazal/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { Fragment, useState } from "react";
@@ -48,9 +49,9 @@ export function MembersTab({
           />
         </div>
       </div>
-      <div className="flex flex-col">
+      <List>
         {editable ? (
-          <div className="flex h-11 shrink-0 items-center gap-2.5 rounded-lg px-2 hover:bg-alpha-4">
+          <List.Row className="h-11 rounded-lg px-2">
             <button
               className="flex min-w-0 flex-1 items-center gap-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
               onClick={() =>
@@ -68,14 +69,14 @@ export function MembersTab({
             <LinkOutNote to={conversation.id}>
               Invite external people
             </LinkOutNote>
-          </div>
+          </List.Row>
         ) : null}
         {memberGroups(shown, orgMap).map((group) => (
           <Fragment key={group.label ?? "all"}>
             {group.label === null ? null : (
-              <p className="px-2 pt-2.5 pb-1 text-2xs text-ink-subtle leading-3.5">
+              <List.Heading className="block h-auto px-2 pt-2.5 pb-1 font-normal text-2xs leading-3.5">
                 {group.label}
-              </p>
+              </List.Heading>
             )}
             {group.members.map((member) => (
               <MemberRow
@@ -97,7 +98,7 @@ export function MembersTab({
             ))}
           </Fragment>
         ))}
-      </div>
+      </List>
     </div>
   );
 }

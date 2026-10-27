@@ -1,4 +1,5 @@
 import type { SchedulingPreferences } from "@avazal/schema/scheduling";
+import { List } from "@avazal/ui/components/list";
 import { Switch } from "@avazal/ui/components/switch";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { LeaveGuard } from "@/components/settings/leave-guard";
@@ -10,7 +11,7 @@ import { HintRow } from "@/components/settings/scheduling/hint-row";
 import { OptionSelect } from "@/components/settings/scheduling/option-select";
 import { WeekRows } from "@/components/settings/scheduling/week-rows";
 import { SettingsCard } from "@/components/settings/settings-card";
-import { SettingsRow } from "@/components/settings/settings-row";
+import { SettingsLane } from "@/components/settings/settings-lane";
 import { SettingsSection } from "@/components/settings/settings-section";
 import {
   BUFFER_OPTIONS,
@@ -83,8 +84,11 @@ export function SchedulingForm({
           <SettingsCard>
             <form.Field name="timeZone">
               {(field) => (
-                <SettingsRow
-                  control={
+                <List.Row>
+                  <List.Content>
+                    <List.Title>Time zone</List.Title>
+                  </List.Content>
+                  <SettingsLane kind="control">
                     <OptionSelect
                       className="w-50"
                       label={timeZoneLabel}
@@ -93,16 +97,15 @@ export function SchedulingForm({
                       options={timeZoneOptions(field.state.value)}
                       value={field.state.value}
                     />
-                  }
-                  title="Time zone"
-                />
+                  </SettingsLane>
+                </List.Row>
               )}
             </form.Field>
             <CalendarRow />
           </SettingsCard>
           <section aria-labelledby={WORKING_HOURS_TITLE}>
             <SettingsCard>
-              <div className="flex flex-col py-1.5">
+              <li className="flex flex-col py-1.5">
                 <CardHeading
                   id={WORKING_HOURS_TITLE}
                   title="Working hours"
@@ -119,7 +122,7 @@ export function SchedulingForm({
                     />
                   )}
                 </form.Field>
-              </div>
+              </li>
               <form.Field name="focusBlocks">
                 {(field) => (
                   <FocusTime
@@ -132,7 +135,7 @@ export function SchedulingForm({
           </section>
           <section aria-labelledby={MEETINGS_TITLE}>
             <SettingsCard>
-              <div className="flex flex-col py-1.5">
+              <li className="flex flex-col py-1.5">
                 <CardHeading
                   className="h-8.5"
                   id={MEETINGS_TITLE}
@@ -216,7 +219,7 @@ export function SchedulingForm({
                     />
                   )}
                 </form.Field>
-              </div>
+              </li>
             </SettingsCard>
           </section>
         </form>

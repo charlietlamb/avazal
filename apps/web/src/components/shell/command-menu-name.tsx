@@ -1,9 +1,6 @@
+import { PALETTE_NAME, PALETTE_SELECTED_NAME } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { matchSpan } from "@/command-menu/menu-score";
-import {
-  COMMAND_ROW_NAME,
-  SELECTED_NAME,
-} from "@/components/shell/command-menu-styles";
 
 export function CommandMenuName({
   label,
@@ -19,8 +16,10 @@ export function CommandMenuName({
     return (
       <span
         className={cn(
-          COMMAND_ROW_NAME,
-          unread ? "font-semibold text-ink" : cn("text-ink-menu", SELECTED_NAME)
+          PALETTE_NAME,
+          unread
+            ? "font-semibold text-ink"
+            : cn("text-ink-menu", PALETTE_SELECTED_NAME)
         )}
       >
         {label}
@@ -28,7 +27,7 @@ export function CommandMenuName({
     );
   }
   return (
-    <span className={cn(COMMAND_ROW_NAME, "text-ink-muted")}>
+    <span className={cn(PALETTE_NAME, "text-ink-muted")}>
       {label.slice(0, span.start)}
       <span className="font-semibold text-ink">
         {label.slice(span.start, span.end)}

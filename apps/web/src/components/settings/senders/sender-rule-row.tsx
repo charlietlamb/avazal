@@ -1,9 +1,10 @@
 import { Button } from "@avazal/ui/components/button";
+import { List } from "@avazal/ui/components/list";
 import { cn } from "@avazal/ui/lib/utils";
 import { useMutation } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { ContactAvatar } from "@/components/mail/contact-avatar";
-import { SettingsRow } from "@/components/settings/settings-row";
+import { SettingsLane } from "@/components/settings/settings-lane";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { overrideLabel, type SenderRuleRow } from "@/settings/sender-rules";
 
@@ -19,19 +20,23 @@ export function SenderRuleLine({
   readonly email: string;
 }) {
   return (
-    <SettingsRow
-      action={<span className="flex min-h-10 items-center">{action}</span>}
-      description={description}
-      leading={
-        <ContactAvatar
-          className={cn("size-7.5", dimmed && "opacity-50")}
-          email={email}
-          name={email}
-          size="md"
-        />
-      }
-      title={<span className={cn(dimmed && "text-ink-faint")}>{email}</span>}
-    />
+    <List.Row>
+      <ContactAvatar
+        className={cn("size-7.5", dimmed && "opacity-50")}
+        email={email}
+        name={email}
+        size="md"
+      />
+      <List.Content>
+        <List.Title>
+          <span className={cn(dimmed && "text-ink-faint")}>{email}</span>
+        </List.Title>
+        <List.Description>{description}</List.Description>
+      </List.Content>
+      <SettingsLane kind="action">
+        <span className="flex min-h-10 items-center">{action}</span>
+      </SettingsLane>
+    </List.Row>
   );
 }
 

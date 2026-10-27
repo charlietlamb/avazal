@@ -24,7 +24,7 @@ export function FocusTime({
   const broken = rangesProblem(ranges) !== null;
   const open = editing || broken;
   return (
-    <div className="flex flex-col pb-1.5">
+    <li className="flex flex-col pb-1.5">
       <div className="flex h-10 shrink-0 items-center justify-between gap-4 px-4">
         <div className="flex min-w-0 items-center gap-2">
           <h3 className="shrink-0 text-ink-secondary text-label leading-5">
@@ -62,6 +62,6 @@ export function FocusTime({
           />
         </div>
       ) : null}
-    </div>
+    </li>
   );
 }

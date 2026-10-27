@@ -1,4 +1,5 @@
 import type { SuppressedRecipient } from "@avazal/schema/deliverability";
+import { List } from "@avazal/ui/components/list";
 import { formatDate } from "@avazal/ui/lib/format-date";
 
 export function SuppressedList({
@@ -13,13 +14,10 @@ export function SuppressedList({
       <p className="max-w-130 text-ink-muted text-xs leading-4">
         These addresses bounced, so Avazal won't send to them again.
       </p>
-      <ul
-        aria-label="Suppressed recipients"
-        className="flex flex-col overflow-clip rounded-md border border-border"
-      >
+      <List aria-label="Suppressed recipients" density="card">
         {recipients.map((recipient) => (
-          <li
-            className="flex min-h-9 items-center gap-4 border-border border-b px-3 py-2.5 last:border-b-0"
+          <List.Row
+            className="min-h-9 gap-4"
             key={`${recipient.mailbox}:${recipient.address}`}
           >
             <code className="min-w-0 flex-1 truncate font-mono text-ink-body text-xs leading-4">
@@ -33,9 +31,9 @@ export function SuppressedList({
             <span className="shrink-0 text-ink-faint text-xs tabular-nums leading-4">
               Bounced {formatDate(recipient.suppressedAt)}
             </span>
-          </li>
+          </List.Row>
         ))}
-      </ul>
+      </List>
     </div>
   );
 }

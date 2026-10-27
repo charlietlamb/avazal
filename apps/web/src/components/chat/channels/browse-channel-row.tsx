@@ -1,14 +1,14 @@
 import type { DirectoryChannel } from "@avazal/schema/chat-channels-api";
 import { Kbd } from "@avazal/ui/components/kbd";
 import { CommandItem, CommandShortcut } from "@avazal/ui/components/ui/command";
+import {
+  PALETTE_HINT,
+  PALETTE_ITEM,
+  PALETTE_SELECTED_NAME,
+} from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { ArchiveIcon, CheckIcon } from "@/components/chat/chat-icons";
 import { ConversationIcon } from "@/components/chat/conversation-icon";
-import {
-  COMMAND_ROW,
-  COMMAND_ROW_HINT,
-  SELECTED_NAME,
-} from "@/components/shell/command-menu-styles";
 
 const SELECTED_ICON =
   "size-3.5 text-icon group-data-[selected=true]/command-item:text-ink-secondary";
@@ -47,7 +47,7 @@ export function BrowseChannelRow({
   const { archived } = conversation;
   return (
     <CommandItem
-      className={cn(COMMAND_ROW, "pr-1.5")}
+      className={cn(PALETTE_ITEM, "pr-1.5")}
       data-design="browse-channel-row"
       onSelect={onSelect}
       value={conversation.id}
@@ -65,7 +65,7 @@ export function BrowseChannelRow({
       <span
         className={cn(
           "min-w-0 max-w-1/2 shrink-0 truncate",
-          archived ? "text-ink-faint" : SELECTED_NAME
+          archived ? "text-ink-faint" : PALETTE_SELECTED_NAME
         )}
       >
         {conversation.name}
@@ -79,9 +79,7 @@ export function BrowseChannelRow({
         {archived ? "Read only" : conversation.purpose}
       </span>
       {archived ? null : (
-        <span className={cn(COMMAND_ROW_HINT, "tabular-nums")}>
-          {memberCount}
-        </span>
+        <span className={cn(PALETTE_HINT, "tabular-nums")}>{memberCount}</span>
       )}
       <CommandShortcut className="ml-0 flex w-16 justify-end">
         <Trailing channel={channel} />

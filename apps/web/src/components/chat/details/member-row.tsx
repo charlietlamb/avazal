@@ -1,5 +1,6 @@
 import type { ChatOrg, Member } from "@avazal/schema/chat";
 import { Button } from "@avazal/ui/components/button";
+import { List } from "@avazal/ui/components/list";
 import { MemberLink } from "@/components/chat/member-link";
 import { OrgBadge } from "@/components/chat/org-badge";
 import { ContactAvatar } from "@/components/mail/contact-avatar";
@@ -16,7 +17,7 @@ export function MemberRow({
   readonly org: ChatOrg | null;
 }) {
   return (
-    <div className="group flex h-11 shrink-0 items-center gap-2.5 rounded-lg px-2 focus-within:bg-alpha-4 hover:bg-alpha-4">
+    <List.Row className="h-11 rounded-lg px-2 focus-within:bg-alpha-4">
       <ContactAvatar
         className="rounded-md"
         email={member.externalId}
@@ -24,7 +25,7 @@ export function MemberRow({
         name={member.name}
         size="md"
       />
-      <div className="flex min-w-0 flex-1 flex-col">
+      <List.Content>
         <span className="flex min-w-0 items-center gap-1.5">
           <MemberLink
             className="truncate font-medium text-ink text-label leading-5"
@@ -37,16 +38,16 @@ export function MemberRow({
           ) : null}
           {org === null ? null : <OrgBadge org={org} size="sm" />}
         </span>
-        <span className="truncate text-ink-faint text-xs">
+        <List.Description>
           {[member.title, org === null ? null : "external"]
             .filter(Boolean)
             .join(" · ")}
-        </span>
-      </div>
-      <div className="flex w-30 shrink-0 justify-end">
+        </List.Description>
+      </List.Content>
+      <List.Actions className="w-30">
         {onRemove === null ? null : (
           <Button
-            className="font-medium text-ink opacity-0 pointer-coarse:opacity-100 focus-visible:opacity-100 group-hover:opacity-100"
+            className="font-medium text-ink"
             onClick={onRemove}
             size="mail-sm"
             variant="line"
@@ -54,7 +55,7 @@ export function MemberRow({
             Remove
           </Button>
         )}
-      </div>
-    </div>
+      </List.Actions>
+    </List.Row>
   );
 }

@@ -7,6 +7,7 @@ import {
   CommandSeparator,
 } from "@avazal/ui/components/ui/command";
 import { CommandDialog } from "@avazal/ui/components/ui/command-dialog";
+import { PALETTE_GROUP, PALETTE_PANEL } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { type KeyboardEvent, useState } from "react";
 import type {
@@ -18,10 +19,6 @@ import { CommandMenuFooter } from "@/components/shell/command-menu-footer";
 import { MenuSearchGlyph } from "@/components/shell/command-menu-glyphs";
 import { CommandMenuRow } from "@/components/shell/command-menu-row";
 import { CommandMenuSearchRow } from "@/components/shell/command-menu-search-row";
-import {
-  COMMAND_GROUP,
-  PALETTE_PANEL,
-} from "@/components/shell/command-menu-styles";
 import { SCRIM_BACKDROP } from "@/components/shell/scrim-backdrop";
 import { openInNewTab } from "@/tabs/tab-store";
 
@@ -119,7 +116,7 @@ export function CommandMenu({
           ) : null}
           {sections.map((section) => (
             <CommandGroup
-              className={COMMAND_GROUP}
+              className={PALETTE_GROUP}
               heading={section.heading ?? undefined}
               key={section.heading ?? "matches"}
             >

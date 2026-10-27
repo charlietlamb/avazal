@@ -1,7 +1,7 @@
 import type { DomainHealth } from "@avazal/schema/deliverability";
+import { List } from "@avazal/ui/components/list";
 import { useShortAge } from "@avazal/ui/hooks/use-relative-time";
 import { HealthStatePill } from "@/components/settings/sending-health/health-state-pill";
-import { SettingsList } from "@/components/settings/settings-list";
 import { checkedLabel } from "@/settings/health-view";
 
 function CheckedNote({
@@ -41,8 +41,8 @@ export function DomainCard({
   readonly health: DomainHealth;
 }) {
   return (
-    <SettingsList>
-      <div className="flex min-h-13 flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2">
+    <List density="divided">
+      <List.Row className="min-h-13 justify-between gap-x-4 gap-y-1">
         <div className="flex min-w-0 items-center gap-2.5">
           <h2 className="truncate font-medium text-ink text-sm leading-5">
             {health.domain}
@@ -54,7 +54,7 @@ export function DomainCard({
           checking={checking}
           failed={failed}
         />
-      </div>
-    </SettingsList>
+      </List.Row>
+    </List>
   );
 }

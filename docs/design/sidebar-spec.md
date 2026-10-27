@@ -17,7 +17,7 @@ Decisions the boards carry:
 | Count slot | `apps/web/src/components/mail/sidebar-slot.tsx` `SidebarSlot` (new; `sidebar-count.tsx` stays the People pill) | nav counts, channel counts; shared with mail nav rows |
 | Keycap | `packages/ui/src/components/kbd.tsx` via `KbdKeys` | New message `C`, menu shortcuts, browse `esc` / `↵`, connect `⌘↵` |
 | Menus | `packages/ui/src/lib/popup.ts`, `dropdown-menu.tsx`, `context-menu.tsx` | channel right-click, Channels + menu |
-| Command list | `packages/ui/src/components/ui/command.tsx`, `apps/web/src/components/shell/command-menu-styles.ts`, `command-menu-footer.tsx`, `command-menu-glyphs.tsx` | Browse channels dialog |
+| Command list | `packages/ui/src/components/ui/command.tsx`, `packages/ui/src/lib/popup.ts` (`PALETTE_*`), `command-menu-footer.tsx`, `command-menu-glyphs.tsx` | Browse channels dialog |
 | Connect screen | `EmptyState variant="connect"` (`packages/ui/src/components/empty-state.tsx`), `apps/web/src/components/shell/empty-art.tsx` | chat not connected and connecting main area (same layout as Inbox and Calendar) |
 | Avatar | `apps/web/src/components/chat/chat-avatar.tsx` `size="xs"` | DM rows |
 
@@ -93,10 +93,10 @@ Browse channels, styled like ⌘K:
 | Element | Value |
 |---|---|
 | Panel | `CommandDialog`, 560px (`w-140`), `top-35`, `menu` fill, 14px `rounded-palette`, `shadow-palette`, `overflow-clip`, `SCRIM_BACKDROP`. |
-| Search row | `CommandInput` (52px `h-13`, `px-4`, 10px gap, bottom `border-subtle` rule): 16px search glyph stroke 1.4 `ink-faint`, input 15 / 20 `ink`, placeholder "Browse channels" `ink-subtle`, then "38 public" 12 / 16 `ink-subtle` (`COMMAND_ROW_HINT`), then `<Kbd>esc</Kbd>`. |
+| Search row | `CommandInput` (52px `h-13`, `px-4`, 10px gap, bottom `border-subtle` rule): 16px search glyph stroke 1.4 `ink-faint`, input 15 / 20 `ink`, placeholder "Browse channels" `ink-subtle`, then "38 public" 12 / 16 `ink-subtle` (`PALETTE_HINT`), then `<Kbd>esc</Kbd>`. |
 | List | `p-1.5`, max 420px (`max-h-105`). |
-| Groups | ⌘K group headings (`COMMAND_GROUP`): "Not joined", "Joined", "Archived", sentence case, 12 / 16 medium `ink-subtle`, first `pt-2`, later `pt-3`, `pb-1.5`. Empty groups are dropped. |
-| Row | `COMMAND_ROW`: 36px (`h-9`), `px-2.5`, 10px gap, 8px radius. 16px slot with the 14px channel glyph (stroke 1.3) `icon` (`ink-secondary` when highlighted); name 14 / 20 regular `ink-menu`, `shrink-0`, truncates past half the row; description 13 / 20 `ink-faint`, `flex-1`, one line; member count 12 / 16 `ink-subtle`, tabular. |
+| Groups | ⌘K group headings (`PALETTE_GROUP`): "Not joined", "Joined", "Archived", sentence case, 12 / 16 medium `ink-subtle`, first `pt-2`, later `pt-3`, `pb-1.5`. Empty groups are dropped. |
+| Row | `PALETTE_ITEM`: 36px (`h-9`), `px-2.5`, 10px gap, 8px radius. 16px slot with the 14px channel glyph (stroke 1.3) `icon` (`ink-secondary` when highlighted); name 14 / 20 regular `ink-menu`, `shrink-0`, truncates past half the row; description 13 / 20 `ink-faint`, `flex-1`, one line; member count 12 / 16 `ink-subtle`, tabular. |
 | Highlighted | `menu-selected` fill, name medium `ink`. Not-joined rows add a "Join" chip: 24px (`h-6`), `pl-2 pr-1.5`, 6px radius, `chip` fill, 6px gap, "Join" 12 / 16 medium `ink`, `<Kbd>↵</Kbd>`. Every row ends in a fixed 64px trailing slot (`w-16`, right-aligned) holding the chip, the check or nothing, so member counts line up across rows and never move when the highlight does. |
 | Joined | trailing 12px check (stroke 1.3, `icon`) in an 18px slot. |
 | Archived | box glyph `ink-subtle`, name `ink-faint`, description slot "Read only" `ink-subtle`, no count. |

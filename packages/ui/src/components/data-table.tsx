@@ -11,6 +11,18 @@ export interface DataColumn<Row> {
   readonly id: string;
 }
 
+const VARIANTS = {
+  list: { head: "gap-4 px-3", headCell: "", row: "gap-4", cell: "" },
+  sheet: {
+    head: "border-border-subtle border-b",
+    headCell: "px-3",
+    row: "gap-0 px-0",
+    cell: "self-stretch",
+  },
+} as const;
+
+export type DataTableVariant = keyof typeof VARIANTS;
+
 const laneClass = <Row,>(column: DataColumn<Row>) =>
   cn(
     "flex min-w-0 items-center gap-2 p-0 text-left font-normal",
@@ -30,6 +42,7 @@ export function DataTable<Row>({
   rowKey,
   rowOverlay,
   rows,
+  variant = "list",
 }: {
   readonly actions?: (row: Row) => ReactNode;
   readonly actionsClassName?: string;
@@ -40,16 +53,19 @@ export function DataTable<Row>({
   readonly rowKey: (row: Row) => string;
   readonly rowOverlay?: (row: Row) => ReactNode;
   readonly rows: readonly Row[];
+  readonly variant?: DataTableVariant;
 }) {
+  const look = VARIANTS[variant];
   return (
     <table aria-label={label} className={cn("flex flex-col", className)}>
       <thead className="contents">
-        <tr className="flex h-8 shrink-0 items-center gap-4 px-3">
+        <tr className={cn("flex h-8 shrink-0 items-center", look.head)}>
           {columns.map((column) => (
             <th
               className={cn(
                 laneClass(column),
-                "truncate font-medium text-ink-subtle text-xs leading-4"
+                "truncate font-medium text-ink-subtle text-xs leading-4",
+                look.headCell
               )}
               key={column.id}
               scope="col"
@@ -65,13 +81,13 @@ export function DataTable<Row>({
       <tbody className="contents">
         {rows.map((row) => (
           <ListRow
-            className="gap-4"
+            className={look.row}
             key={rowKey(row)}
             render={<tr />}
             selected={isSelected?.(row) ?? false}
           >
             {columns.map((column, index) => (
-              <td className={laneClass(column)} key={column.id}>
+              <td className={cn(laneClass(column), look.cell)} key={column.id}>
                 {index === 0 ? rowOverlay?.(row) : null}
                 {column.cell(row)}
               </td>

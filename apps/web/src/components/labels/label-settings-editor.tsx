@@ -1,5 +1,6 @@
 import { MAX_SMART_LABELS, type SmartLabel } from "@avazal/schema/mail-ai";
 import { EmptyState } from "@avazal/ui/components/empty-state";
+import { List } from "@avazal/ui/components/list";
 import { useStore } from "@tanstack/react-form";
 import { LabelEditRow } from "@/components/labels/label-edit-row";
 import { LabelLeaveGuard } from "@/components/labels/label-leave-guard";
@@ -55,12 +56,12 @@ export function LabelSettingsEditor({
       <LabelLeaveGuard unsaved={dirty && !submitting} />
       <LabelList count={labels.length}>
         {labels.length === 0 && mode.kind !== "create" ? (
-          <EmptyState variant="inline">
+          <List.Empty variant="inline">
             <EmptyState.Title>No labels yet</EmptyState.Title>
             <EmptyState.Description>
               Labels group mail by what it's about, like investors or customers.
             </EmptyState.Description>
-          </EmptyState>
+          </List.Empty>
         ) : null}
         {labels.map((label) =>
           label.id === editingLabel?.id ? (

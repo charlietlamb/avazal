@@ -1,6 +1,7 @@
 import type { OrganizationSettings } from "@avazal/schema/organization";
+import { List } from "@avazal/ui/components/list";
 import { Switch } from "@avazal/ui/components/switch";
-import { SettingsRow } from "@/components/settings/settings-row";
+import { SettingsLane } from "@/components/settings/settings-lane";
 import { useDomainJoin } from "@/settings/use-domain-join";
 
 const SWITCH_ID = "domain-join";
@@ -12,27 +13,28 @@ export function DomainJoinRow({
 }) {
   const { view, error, toggle } = useDomainJoin(settings);
   return (
-    <SettingsRow
-      control={
-        <Switch
-          checked={view.checked}
-          disabled={view.disabled}
-          id={SWITCH_ID}
-          onCheckedChange={toggle}
-        />
-      }
-      description={
-        <>
+    <List.Row>
+      <List.Content>
+        <List.Title>
+          <label htmlFor={SWITCH_ID}>{view.title}</label>
+        </List.Title>
+        <List.Description>
           {view.description}
           {error ? (
             <span className="mt-1 block text-destructive" role="alert">
               {error}
             </span>
           ) : null}
-        </>
-      }
-      htmlFor={SWITCH_ID}
-      title={view.title}
-    />
+        </List.Description>
+      </List.Content>
+      <SettingsLane kind="control">
+        <Switch
+          checked={view.checked}
+          disabled={view.disabled}
+          id={SWITCH_ID}
+          onCheckedChange={toggle}
+        />
+      </SettingsLane>
+    </List.Row>
   );
 }
