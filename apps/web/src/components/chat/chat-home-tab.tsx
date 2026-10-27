@@ -8,10 +8,7 @@ import {
   ThreadsIcon,
 } from "@/components/chat/chat-icons";
 import { ChatLink } from "@/components/chat/chat-link";
-import {
-  FileOutlineIcon,
-  HuddleIcon,
-} from "@/components/chat/surfaces/surface-icons";
+import { HuddleIcon } from "@/components/chat/surfaces/surface-icons";
 import { TabFace } from "@/components/tabs/tab-face";
 import { BellMark } from "@/components/tabs/tab-icons";
 import { TabSlot } from "@/components/tabs/tab-slot";
@@ -48,7 +45,6 @@ const HOME_TABS: Readonly<Record<HomeKind, HomeTab>> = {
     label: "Later",
     to: { kind: "later", state: "in_progress" },
   },
-  files: { icon: <FileOutlineIcon />, label: "Files", to: { kind: "files" } },
   huddles: { icon: <HuddleIcon />, label: "Huddles", to: { kind: "huddles" } },
 };
 

@@ -76,7 +76,7 @@ describe("chatMenuGroups", () => {
           ["Threads", null],
           ["Later", null],
           ["Drafts & sent", null],
-          ["Files", null],
+          ["Huddles", null],
         ],
       ],
       ["Actions", "always", [["New message", "C"]]],

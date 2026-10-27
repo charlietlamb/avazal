@@ -12,7 +12,6 @@ import type { ChatView } from "@/chat/chat-view";
 import { useSavedBackend } from "@/chat/saved-backend";
 import { draftsQuery } from "@/chat/saved-queries";
 import { useChatPreferences } from "@/chat/use-chat-preferences";
-import { useChatDirectory } from "@/components/chat/chat-context";
 import {
   ActivityIcon,
   BookmarkIcon,
@@ -22,20 +21,14 @@ import {
 } from "@/components/chat/chat-icons";
 import { ChatLink } from "@/components/chat/chat-link";
 import { NewMessageNavRow } from "@/components/chat/new-message/new-message-nav-row";
-import {
-  FileOutlineIcon,
-  HuddleIcon,
-} from "@/components/chat/surfaces/surface-icons";
 import { SIDEBAR_ITEM } from "@/components/mail/sidebar-nav-item";
 import { SidebarSlot } from "@/components/mail/sidebar-slot";
 
 function NavTrailing({
   count,
-  live,
   note,
 }: {
   readonly count: number;
-  readonly live: boolean;
   readonly note: string | undefined;
 }) {
   if (note !== undefined) {
@@ -43,14 +36,6 @@ function NavTrailing({
       <span className="shrink-0 font-normal text-2xs text-ink-subtle leading-3.5">
         {note}
       </span>
-    );
-  }
-  if (live) {
-    return (
-      <SidebarSlot>
-        <span className="size-1.5 rounded-full bg-presence" />
-        <span className="sr-only">Live now</span>
-      </SidebarSlot>
     );
   }
   return <SidebarSlot>{count > 0 ? count : null}</SidebarSlot>;
@@ -61,7 +46,6 @@ function NavRow({
   count,
   icon,
   label,
-  live = false,
   note,
   to,
 }: {
@@ -69,7 +53,6 @@ function NavRow({
   readonly count: number;
   readonly icon: ReactNode;
   readonly label: string;
-  readonly live?: boolean;
   readonly note?: string;
   readonly to: ChatView;
 }) {
@@ -82,7 +65,7 @@ function NavRow({
       >
         <span className="flex w-3.5 shrink-0 justify-center">{icon}</span>
         <span className="flex-1 truncate">{label}</span>
-        <NavTrailing count={count} live={live} note={note} />
+        <NavTrailing count={count} note={note} />
       </SidebarMenuButton>
     </SidebarMenuItem>
   );
@@ -97,7 +80,6 @@ export function ChatSidebarNav({
   readonly view: ChatView;
   readonly workspaceId: ChatWorkspaceId;
 }) {
-  const { capabilities } = useChatDirectory();
   const { preferences } = useChatPreferences();
   const savedBackend = useSavedBackend();
   const drafts = useQuery(draftsQuery(workspaceId, savedBackend));
@@ -128,23 +110,6 @@ export function ChatSidebarNav({
         label="Drafts & sent"
         to={{ kind: "drafts", tab: "drafts" }}
       />
-      <NavRow
-        active={view.kind === "files"}
-        count={0}
-        icon={<FileOutlineIcon />}
-        label="Files"
-        to={{ kind: "files" }}
-      />
-      {capabilities?.huddles ? (
-        <NavRow
-          active={view.kind === "huddles"}
-          count={0}
-          icon={<HuddleIcon />}
-          label="Huddles"
-          live={rows.some((row) => row.conversation.huddle !== null)}
-          to={{ kind: "huddles" }}
-        />
-      ) : null}
       <NavRow
         active={view.kind === "later"}
         count={0}

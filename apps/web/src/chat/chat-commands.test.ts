@@ -23,7 +23,7 @@ describe("chat desktop commands", () => {
       ["Navigate", "Activity", undefined],
       ["Navigate", "Threads", undefined],
       ["Navigate", "Drafts & sent", undefined],
-      ["Navigate", "Files", undefined],
+      ["Navigate", "Huddles", undefined],
       ["Navigate", "Later", undefined],
       ["Navigate", "Search", undefined],
       ["Compose", "New message", "CmdOrCtrl+N"],

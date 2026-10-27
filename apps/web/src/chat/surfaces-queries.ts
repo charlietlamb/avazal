@@ -3,11 +3,7 @@ import type {
   ConversationId,
   ExternalId,
 } from "@avazal/schema/chat-ids";
-import {
-  keepPreviousData,
-  queryOptions,
-  skipToken,
-} from "@tanstack/react-query";
+import { queryOptions, skipToken } from "@tanstack/react-query";
 import { workspaceKey } from "@/chat/chat-queries";
 import type { FilesInput } from "@/chat/surfaces-api";
 import type { SurfacesBackend } from "@/chat/surfaces-backend";
@@ -16,21 +12,6 @@ import { INLINE_ERRORS } from "@/errors/error-policy";
 const SURFACES_STALE_MS = 30_000;
 const HUDDLES_POLL_MS = 60_000;
 const CONVERSATION_FILES: FilesInput = { kind: "all", sort: "recent" };
-
-export const filesQuery = (
-  backend: SurfacesBackend,
-  workspaceId: ChatWorkspaceId | null,
-  input: FilesInput
-) =>
-  queryOptions({
-    queryKey: [...workspaceKey(workspaceId), "files", input.kind, input.sort],
-    queryFn: workspaceId
-      ? () => backend.fetchFiles(workspaceId, input)
-      : skipToken,
-    staleTime: SURFACES_STALE_MS,
-    placeholderData: keepPreviousData,
-    meta: INLINE_ERRORS,
-  });
 
 export const huddlesQuery = (
   backend: SurfacesBackend,

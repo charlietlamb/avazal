@@ -21,23 +21,6 @@ const FILTER_COPY: Readonly<Record<FileFilter, FilterCopy>> = {
   other: { label: "Other", noun: "other files" },
 };
 
-export const PRIMARY_FILTERS: readonly FileFilter[] = [
-  "all",
-  "canvases",
-  "lists",
-  "images",
-  "pdfs",
-  "documents",
-];
-
-export const MORE_FILTERS: readonly FileFilter[] = [
-  "spreadsheets",
-  "snippets",
-  "other",
-];
-
-export const filterLabel = (filter: FileFilter) => FILTER_COPY[filter].label;
-
 const capitalized = (text: string) =>
   `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 

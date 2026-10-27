@@ -16,7 +16,6 @@ import { ConversationScreen } from "@/components/chat/conversation-screen";
 import { DirectoryScreen } from "@/components/chat/directory/directory-screen";
 import { DisconnectedCard } from "@/components/chat/disconnected-card";
 import { DraftsSentScreen } from "@/components/chat/drafts/drafts-sent-screen";
-import { FilesScreen } from "@/components/chat/files/files-screen";
 import { HuddlesScreen } from "@/components/chat/huddles/huddles-screen";
 import { LaterScreen } from "@/components/chat/later/later-screen";
 import { SearchScreen } from "@/components/chat/search/search-screen";
@@ -110,8 +109,6 @@ export function ChatMain({
       return <DraftsSentScreen tab={view.tab} />;
     case "later":
       return <LaterScreen state={view.state} />;
-    case "files":
-      return <FilesScreen />;
     case "huddles":
       return <HuddlesScreen />;
     case "threads":

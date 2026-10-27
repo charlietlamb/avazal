@@ -40,7 +40,6 @@ export type ChatView =
   | { readonly kind: "threads" }
   | { readonly kind: "drafts"; readonly tab: DraftsTab }
   | { readonly kind: "later"; readonly state: LaterState }
-  | { readonly kind: "files" }
   | { readonly kind: "huddles" }
   | { readonly kind: "directory"; readonly tab: DirectoryTab }
   | {
@@ -60,7 +59,6 @@ const VIEWS = [
   "search",
   "drafts",
   "later",
-  "files",
   "huddles",
 ] as const;
 type ViewParam = (typeof VIEWS)[number];
@@ -131,7 +129,6 @@ const viewParams = (search: ChatSearchInput): ChatSearch => {
   const view = Option.getOrUndefined(decodeView(search.view));
   switch (view) {
     case "threads":
-    case "files":
     case "huddles":
       return { view };
     case "drafts": {
@@ -211,8 +208,6 @@ export const chatView = (search: ChatSearch): ChatView => {
   switch (search.view) {
     case "threads":
       return { kind: "threads" };
-    case "files":
-      return { kind: "files" };
     case "huddles":
       return { kind: "huddles" };
     case "drafts":
@@ -255,7 +250,6 @@ export const searchFor = (view: ChatView): ChatSearch => {
         thread: view.threadId ?? undefined,
       };
     case "threads":
-    case "files":
     case "huddles":
       return { ...CLEARED, view: view.kind };
     case "drafts":

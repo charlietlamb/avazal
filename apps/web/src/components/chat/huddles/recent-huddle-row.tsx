@@ -1,8 +1,9 @@
 import type { HuddleEntry } from "@avazal/schema/chat-surfaces";
+import { Link } from "@tanstack/react-router";
+import { panelSearch, patchChatSearch } from "@/chat/chat-view";
 import { durationLabel, huddleDay, participantsLine } from "@/chat/huddle-text";
 import { setSurfacesUi } from "@/chat/surfaces-ui";
 import { useChatDirectory } from "@/components/chat/chat-context";
-import { ChatLink } from "@/components/chat/chat-link";
 import { HuddlePlace } from "@/components/chat/huddles/huddle-place";
 import {
   FileOutlineIcon,
@@ -32,16 +33,25 @@ export function RecentHuddleRow({ entry }: { readonly entry: HuddleEntry }) {
         {notesFileId === null ? (
           <span className="pl-4.5 text-ink-subtle text-xs">No notes</span>
         ) : (
-          <ChatLink
+          <Link
             className="flex items-center gap-1.5 rounded-sm font-medium text-ink-body text-xs outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-ring/30 [&_svg]:size-3 [&_svg]:text-ink-muted"
             onClick={() =>
               setSurfacesUi({ filter: "all", selectedFile: notesFileId })
             }
-            to={{ kind: "files" }}
+            search={(prev) =>
+              panelSearch({ kind: "files" })(
+                patchChatSearch({
+                  kind: "conversation",
+                  conversationId: entry.conversationId,
+                  threadId: null,
+                })(prev)
+              )
+            }
+            to="."
           >
             <FileOutlineIcon />
             Huddle notes
-          </ChatLink>
+          </Link>
         )}
       </span>
       <span className="w-17.5 shrink-0 truncate text-right text-ink-subtle text-xs tabular-nums">

@@ -291,14 +291,3 @@ test("Later keeps saved messages across its tabs", async ({ page }) => {
   await tabs.getByRole("link", { name: "Archived" }).click();
   await expect(main).not.toContainText("Harbor renewed for two more years.");
 });
-
-test("Files lists shared files and filters them", async ({ page }) => {
-  await openChat(page);
-  await chatSidebar(page).getByRole("link", { name: "Files" }).click();
-  const main = page.getByRole("main");
-  await expect(main).toContainText("Harbor PM — call notes.pdf");
-  await expect(main).toContainText("Screenshot 2026-10-19.png");
-  await main.getByRole("button", { name: "PDFs" }).click();
-  await expect(main).toContainText("Harbor PM — call notes.pdf");
-  await expect(main).not.toContainText("Screenshot 2026-10-19.png");
-});

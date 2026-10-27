@@ -37,10 +37,10 @@ const CHAT_COMMANDS = {
     group: "Navigate",
     view: { kind: "drafts", tab: "drafts" },
   },
-  "chat.files": {
-    label: "Files",
+  "chat.huddles": {
+    label: "Huddles",
     group: "Navigate",
-    view: { kind: "files" },
+    view: { kind: "huddles" },
   },
   "chat.later": {
     label: "Later",

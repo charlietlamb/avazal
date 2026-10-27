@@ -16,7 +16,7 @@ import { conversationKey } from "@/command-menu/recent-place-key";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { PaperPlaneIcon } from "@/components/chat/chat-icons";
 import { ConversationIcon } from "@/components/chat/conversation-icon";
-import { FileOutlineIcon } from "@/components/chat/surfaces/surface-icons";
+import { HuddleIcon } from "@/components/chat/surfaces/surface-icons";
 import {
   MenuActivityGlyph,
   MenuComposeGlyph,
@@ -34,7 +34,7 @@ const CHAT_GO_TO: readonly ChatMenuCommand[] = [
   ["chat.threads", MenuThreadsGlyph, null],
   ["chat.later", MenuLaterGlyph, null],
   ["chat.drafts", PaperPlaneIcon, null],
-  ["chat.files", FileOutlineIcon, null],
+  ["chat.huddles", HuddleIcon, null],
 ];
 
 const CHAT_ACTIONS: readonly ChatMenuCommand[] = [

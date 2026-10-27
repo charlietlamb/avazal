@@ -33,7 +33,6 @@ const VIEWS: readonly string[] = [
   "/chat?view=later",
   "/chat?view=later&later=archived",
   "/chat?view=later&later=completed",
-  "/chat?view=files",
   "/chat?view=huddles",
   "/chat?view=search&q=Northwind",
 ];
@@ -57,7 +56,7 @@ const KNOWN_SHIFTS: Readonly<Record<string, string>> = {
   "/chat?view=later&later=archived": LATER_SKELETON,
   "/chat?view=later&later=completed": LATER_SKELETON,
 };
-const NAV_ROWS = ["Threads", "Drafts & sent", "Files", /^Later/] as const;
+const NAV_ROWS = ["Threads", "Drafts & sent", /^Later/] as const;
 
 const expectFirstLoadStill = async (
   page: Page,
