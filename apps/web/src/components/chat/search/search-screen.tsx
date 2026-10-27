@@ -10,6 +10,7 @@ import { SearchHeader } from "@/components/chat/search/search-header";
 import {
   resultCount,
   SearchResults,
+  sideCount,
 } from "@/components/chat/search/search-results";
 import { useSearchScreen } from "@/components/chat/search/use-search-screen";
 
@@ -25,7 +26,9 @@ export function SearchScreen({
   const { page } = search;
   const terms = queryTerms(query);
   const empty =
-    search.searched && !search.loading && resultCount(page, type) === 0;
+    search.searched &&
+    !search.loading &&
+    resultCount(page, type) + sideCount(page, type) === 0;
   const body = () => {
     if (!search.searched) {
       return (

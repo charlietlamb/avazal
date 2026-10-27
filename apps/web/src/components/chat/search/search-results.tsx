@@ -2,6 +2,7 @@ import type { SearchPage, SearchType } from "@avazal/schema/chat-search-api";
 import { providerNote } from "@/chat/search-format";
 import type { SearchLookups } from "@/chat/search-lookups";
 import { useChatDirectory } from "@/components/chat/chat-context";
+import { ListEmpty } from "@/components/chat/home/list-empty";
 import { SearchCard } from "@/components/chat/search/search-card";
 import { SearchChannelRow } from "@/components/chat/search/search-channel-row";
 import { SearchFileRow } from "@/components/chat/search/search-file-row";
@@ -10,6 +11,12 @@ import { SearchPersonRow } from "@/components/chat/search/search-person-row";
 import { SearchSideSection } from "@/components/chat/search/search-side-section";
 
 const SIDE_ROWS = 3;
+
+const hasMessageResults = (type: SearchType) =>
+  type === "messages" || type === "dms";
+
+export const sideCount = (page: SearchPage, type: SearchType) =>
+  hasMessageResults(type) ? page.people.length + page.files.length : 0;
 
 export const resultCount = (page: SearchPage, type: SearchType) => {
   switch (type) {
@@ -40,7 +47,12 @@ function MainList({
   switch (type) {
     case "messages":
     case "dms":
-      return (
+      return page.messages.length === 0 ? (
+        <ListEmpty
+          description="Try different words, or remove a filter."
+          title="No messages"
+        />
+      ) : (
         <>
           {page.messages.map((hit) => (
             <SearchMessageRow
@@ -160,7 +172,7 @@ export function SearchResults({
   readonly terms: readonly string[];
   readonly type: SearchType;
 }) {
-  const withSide = type === "messages" || type === "dms";
+  const withSide = hasMessageResults(type);
   return (
     <div className="flex min-h-0 flex-1 gap-6 overflow-y-auto px-6 pb-6 [scrollbar-gutter:stable]">
       <div className="flex min-w-0 max-w-227.5 flex-1 flex-col">
