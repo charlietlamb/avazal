@@ -1,11 +1,11 @@
 import type { LocalDate } from "@avazal/schema/zoned-time";
+import { SidebarItem } from "@avazal/ui/components/sidebar-item";
 import { SidebarMenu } from "@avazal/ui/components/ui/sidebar-menu";
 import type { ReactNode } from "react";
 import type { CalendarPlace } from "@/calendar/calendar-header";
 import { MiniMonth } from "@/calendar/mini-month";
 import { SidebarCalendars } from "@/calendar/sidebar-calendars";
 import { PlusIcon } from "@/components/mail/nav-icons";
-import { SidebarActionItem } from "@/components/mail/sidebar-nav-item";
 import { SIDEBAR_PANEL } from "@/components/shell/app-sidebar-style";
 
 export interface CalendarSidebarPanelProps extends CalendarPlace {
@@ -30,13 +30,17 @@ export function CalendarSidebarPanel({
       </div>
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
         <SidebarMenu className="gap-px px-2 pt-1.5 pb-2">
-          <SidebarActionItem
-            design="nav-new-event"
-            label="New event"
-            marker={<PlusIcon />}
-            onClick={onNewEvent}
-            trailing={null}
-          />
+          <SidebarItem>
+            <SidebarItem.Button
+              data-design="nav-new-event"
+              onClick={onNewEvent}
+            >
+              <SidebarItem.Icon>
+                <PlusIcon />
+              </SidebarItem.Icon>
+              <SidebarItem.Label>New event</SidebarItem.Label>
+            </SidebarItem.Button>
+          </SidebarItem>
         </SidebarMenu>
         <MiniMonth date={date} onPlace={onPlace} today={today} view={view} />
         <div className="shrink-0 px-4">

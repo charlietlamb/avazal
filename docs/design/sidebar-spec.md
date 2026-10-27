@@ -13,8 +13,8 @@ Decisions the boards carry:
 
 | Primitive | Path | Used for |
 |---|---|---|
-| Sidebar row | `packages/ui/src/lib/list-styles.ts` `SIDEBAR_ITEM` (the `List` `compact` geometry) | every nav, channel and DM row |
-| Count slot | `apps/web/src/components/mail/sidebar-slot.tsx` `SidebarSlot` (new; `Badge variant="tally"` stays the People pill) | nav counts, channel counts; shared with mail nav rows |
+| Sidebar row | `packages/ui/src/components/sidebar-item.tsx` `SidebarItem`, `.Button` (`SIDEBAR_ITEM`, the `List` `compact` geometry), `.Icon`, `.Label`, `.Slot` | every nav, channel and DM row |
+| Count slot | `SidebarItem.Slot variant="count"` (`Badge variant="tally"` stays the People pill) | nav counts, channel counts; shared with mail nav rows |
 | Keycap | `packages/ui/src/components/kbd.tsx` via `KbdKeys` | New message `C`, menu shortcuts, browse `esc` / `↵`, connect `⌘↵` |
 | Menus | `packages/ui/src/lib/popup.ts`, `dropdown-menu.tsx`, `context-menu.tsx` | channel right-click, Channels + menu |
 | Command list | `packages/ui/src/components/ui/command.tsx`, `packages/ui/src/lib/popup.ts` (`PALETTE_*`), `command-menu-footer.tsx`, `command-menu-glyphs.tsx` | Browse channels dialog |
@@ -23,7 +23,7 @@ Decisions the boards carry:
 
 ## 11 · Nav rows
 
-Owner: `apps/web/src/components/chat/chat-sidebar-nav.tsx` (`ChatSidebarNav`, `NavRow`), `chat-sidebar.tsx`, `chat/new-message/new-message-nav-row.tsx`, `mail/sidebar-nav-item.tsx`.
+Owner: `apps/web/src/components/chat/chat-sidebar-nav.tsx` (`ChatSidebarNav`, `NavRow`), `chat-sidebar.tsx`, `chat/new-message/new-message-nav-row.tsx`, `mail/mail-nav-item.tsx`.
 
 | Element | Value |
 |---|---|
@@ -32,7 +32,7 @@ Owner: `apps/web/src/components/chat/chat-sidebar-nav.tsx` (`ChatSidebarNav`, `N
 | Nav list | `px-2 pt-1.5 pb-2.5`, 1px gap (`gap-px`). |
 | Row | `SIDEBAR_ITEM`: 28px (`h-7`), `px-2`, 8px gap, 8px radius (`rounded-md`), 13 / 16 medium `ink-muted`, `tracking-control` (-0.13px). Icon slot 14px (`w-3.5`), glyph 14px `icon`. |
 | Active row | `tab-active` fill, 1px inset `tab-edge` ring, `shadow-panel`, label and glyph `ink`. |
-| Trailing slot | one 18px slot (`SidebarSlot`: `flex h-4.5 min-w-4.5 shrink-0 items-center justify-center`), last in the row. Because the New message keycap is 18px wide (`Kbd` `min-w-4.5`) and sits last in the same row, every count centres under the `C`. Empty slots still render so nothing moves when a count appears. |
+| Trailing slot | one 18px slot (`SidebarItem.Slot variant="count"`: `flex h-4.5 min-w-4.5 shrink-0 items-center justify-center`), last in the row. Because the New message keycap is 18px wide (`Kbd` `min-w-4.5`) and sits last in the same row, every count centres under the `C`. Empty slots still render so nothing moves when a count appears. |
 | Count | 11 / 14 regular `ink-faint`, `tabular-nums` (`text-2xs leading-3.5`). Hidden when 0 (slot kept). |
 | New message | compose glyph, "New message", `<KbdKeys keys={["c"]} />` (18px keycap, 11 / 12 medium `ink-muted`). |
 | Activity | bell glyph, count = unread total. |

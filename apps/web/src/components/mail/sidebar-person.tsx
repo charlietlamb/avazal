@@ -1,11 +1,6 @@
 import type { ContactId, ContactSummary } from "@avazal/schema/contacts";
 import { Badge } from "@avazal/ui/components/badge";
-import {
-  SidebarMenuButton,
-  SidebarMenuItem,
-} from "@avazal/ui/components/ui/sidebar-menu";
-import { SIDEBAR_ITEM } from "@avazal/ui/lib/list-styles";
-import { cn } from "@avazal/ui/lib/utils";
+import { SidebarItem } from "@avazal/ui/components/sidebar-item";
 import { MailLink } from "@/components/mail/mail-link";
 import { ContactAvatar } from "@/contacts/contact-avatar";
 import { personTime } from "@/mail/mail-time";
@@ -25,12 +20,9 @@ export function SidebarPerson({
   const [newest] = person.threads;
   const unread = person.unread > 0;
   return (
-    <SidebarMenuItem>
-      <SidebarMenuButton
-        className={cn(
-          SIDEBAR_ITEM,
-          unread ? "font-strong text-ink" : "font-book text-ink-muted"
-        )}
+    <SidebarItem>
+      <SidebarItem.Button
+        className={unread ? "font-strong text-ink" : "font-book text-ink-muted"}
         data-design="person"
         render={<MailLink go={{ thread: newest?.id }} />}
       >
@@ -41,12 +33,12 @@ export function SidebarPerson({
           name={person.name}
           size={16}
         />
-        <span className="flex-1 truncate">{person.name}</span>
+        <SidebarItem.Label>{person.name}</SidebarItem.Label>
         {unread ? <Badge variant="tally">{person.unread}</Badge> : null}
-        <span className="w-7 shrink-0 text-right font-normal text-2xs text-ink-faint tabular-nums leading-3.5">
+        <SidebarItem.Slot variant="time">
           {personTime(person.latestAt, now)}
-        </span>
-      </SidebarMenuButton>
+        </SidebarItem.Slot>
+      </SidebarItem.Button>
       {contact ? (
         <button
           aria-label={`Open contact card for ${person.name}`}
@@ -55,6 +47,6 @@ export function SidebarPerson({
           type="button"
         />
       ) : null}
-    </SidebarMenuItem>
+    </SidebarItem>
   );
 }

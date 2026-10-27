@@ -1,6 +1,6 @@
 import type { SidebarRow } from "@avazal/schema/chat-api";
+import { SidebarItem } from "@avazal/ui/components/sidebar-item";
 import { RingSpinner } from "@/components/chat/ring-spinner";
-import { SidebarSlot } from "@/components/mail/sidebar-slot";
 
 export function ChannelRowCount({
   row,
@@ -13,20 +13,26 @@ export function ChannelRowCount({
 }) {
   if (syncing) {
     return (
-      <SidebarSlot>
+      <SidebarItem.Slot variant="count">
         <RingSpinner
           className="size-3! stroke-ink-faint"
           size={12}
           strokeWidth={1.8}
         />
         <span className="sr-only">Syncing</span>
-      </SidebarSlot>
+      </SidebarItem.Slot>
     );
   }
   if (row.conversation.shared === "pending") {
-    return <SidebarSlot className="text-ink-subtle">Pending</SidebarSlot>;
+    return (
+      <SidebarItem.Slot className="text-ink-subtle" variant="count">
+        Pending
+      </SidebarItem.Slot>
+    );
   }
   return (
-    <SidebarSlot>{unread ? row.mentions || row.unread : null}</SidebarSlot>
+    <SidebarItem.Slot variant="count">
+      {unread ? row.mentions || row.unread : null}
+    </SidebarItem.Slot>
   );
 }
